@@ -58,7 +58,8 @@ namespace Hollowtide.World
                 }
             }
             if (move != Vector3.zero) Unlock();
-            if (Input.GetKeyDown(KeyCode.H)) Relock();
+            // H finds the hero: back to following him, and a jump there at once, even with a build tool in hand (11 Nov).
+            if (Input.GetKeyDown(KeyCode.H)) { Relock(); if (HeroFocus != null) Focus = HeroFocus(); }
             if (Input.GetKeyDown(KeyCode.Home) && HomeFocus != null) Focus = HomeFocus();
             // Turn on Q and E (Yassine vetoed moving them; the bar letters moved instead).
             if (Input.GetKey(KeyCode.Q)) Yaw -= 70f * dt;
@@ -103,7 +104,7 @@ namespace Hollowtide.World
             // A short shake (a catapult rock landing): a small random nudge that fades out.
             if (shake > 0f)
             {
-                shake = Mathf.Max(0f, shake - dt * 2.5f);
+                shake = Mathf.Max(0f, shake - dt * shakeFade);
                 transform.position += new Vector3(UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(-0.5f, 0.5f), UnityEngine.Random.Range(-1f, 1f)) * shake * 0.6f;
             }
         }
@@ -118,8 +119,15 @@ namespace Hollowtide.World
             transform.SetPositionAndRotation(Focus - rot * Vector3.forward * Distance, rot);
         }
 
-        float shake;
-        public void Shake(float amount) { shake = Mathf.Min(0.6f, Mathf.Max(shake, amount)); }
+        float shake, shakeFade = 2.5f;
+        public void Shake(float amount) { if (amount >= shake) shakeFade = 2.5f; shake = Mathf.Min(0.6f, Mathf.Max(shake, amount)); }
+        // A shake that lasts (feel, 10 Nov: bosses): strength 0 to 0.6, fading to nothing over seconds.
+        public void Shake(float strength, float seconds)
+        {
+            strength = Mathf.Min(0.6f, strength);
+            if (strength < shake) return;
+            shake = strength; shakeFade = strength / Mathf.Max(0.05f, seconds);
+        }
 
         // Phone: one finger on the world slides the map, in build mode too, where the tools aim at the middle of
         // the screen. Two fingers: pinch zooms toward their middle, sliding them pans. A finger that landed on a UI

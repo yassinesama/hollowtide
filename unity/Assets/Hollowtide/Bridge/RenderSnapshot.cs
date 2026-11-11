@@ -60,7 +60,40 @@ namespace Hollowtide.Bridge
         public readonly int[] BillFromPlanks = new int[MaxBill];   // on the wood line: how many of it planks pay
         public float HearthHp = 1f, HearthMaxHp = 1f;
         // Rifts, in the order of MapView.Rifts: open, seen (an outpost or the map shows it), tonight's wave.
+        // The bodies on the ground (sim 23c2ac9, World.Corpses): a plain enemy's body where it fell, CorpseLeft more
+        // seconds out of CorpseLifetime (a necromancer may stand it up). Bosses, flyers and the raised leave none.
+        public const int MaxCorpses = 256;
+        public const float CorpseLifetime = Hollowtide.Core.EnemyKind.CorpseSeconds;
+        public int CorpseCount;
+        public readonly int[] CorpseKind = new int[MaxCorpses];
+        public readonly float[] CorpseX = new float[MaxCorpses], CorpseY = new float[MaxCorpses], CorpseLeft = new float[MaxCorpses];
+        // Is there a sim body of this kind within reach metres of (x, y)? The world keeps its drawn bodies to these.
+        public bool HasCorpseNear(int kind, float x, float y, float reach = 0.75f)
+        {
+            float r2 = reach * reach;
+            for (int i = 0; i < CorpseCount; i++)
+            {
+                if (CorpseKind[i] != kind) continue;
+                float dx = CorpseX[i] - x, dy = CorpseY[i] - y;
+                if (dx * dx + dy * dy <= r2) return true;
+            }
+            return false;
+        }
         public int RiftCount;
+        // The rift that attacks tonight, by its index in MapView.Rifts, from dusk (design, 10 Nov); -1 when the sim
+        // does not say (until sim's RiftChosen lands) or when every open rift attacks (a boss night).
+        public int RiftChosen = -1;   // sim's State.Clock.ActiveRift (0fee40f)
+        // The hero's id for unit orders (MoveUnits, AttackTarget, AttackMove): he is a unit to the sim (63c6783).
+        public int HeroId;
+        // Seconds until a recalled hero stands at the fire (sim bd7170c, Hero.RecallIn), 0 when not recalling.
+        public float HeroRecallIn;
+        // The night is past its time and a necromancer still lives, so dawn waits (sim b789bea, State.Clock.NightHeld).
+        public bool NightHeld;
+        // The living enemy whose kind holds the night (content "holdsNight"), the one nearest the hearth; -1 when none.
+        public int HolderSlot = -1;
+        // His next summons (sim f7ec370): seconds until the next boss stands up and its kind; -1 and -1 once his list is done.
+        public float HolderSummonIn = -1f;
+        public int HolderSummonKind = -1;
         public readonly bool[] RiftOpen = new bool[32], RiftVisible = new bool[32];
         public readonly List<(int enemy, int count)>[] RiftWave = NewWaves();
         static List<(int, int)>[] NewWaves() { var a = new List<(int, int)>[32]; for (int i = 0; i < a.Length; i++) a[i] = new List<(int, int)>(); return a; }
@@ -176,6 +209,8 @@ namespace Hollowtide.Bridge
         public readonly float[] BuildingHalf;   // half its width in world units: the footprint is its centre plus and minus this (a 3 by 3 on 1 m tiles is 1.5)
         public readonly bool[] BuildingWrecked;
         public readonly byte[] BuildingStall;
+        // Stopped by the player (sim bd7170c, Building.Paused); its stall then reads "paused" (9).
+        public readonly bool[] BuildingPaused;
         // The lantern on the roof: Hollowtide.Core.BuildingLight (None, Green, Amber, Red) and LightReason, as bytes.
         public readonly byte[] BuildingLight, BuildingLightReason;
         // The same as bytes for the world, which does not reference the sim.
@@ -186,7 +221,7 @@ namespace Hollowtide.Bridge
         // The side a junction last gave an item on (0 north to 3 west), 255 before the first: its paddle points there.
         public readonly byte[] BuildingLastOut;
         // The words for a building's stall number; null when it works.
-        static readonly string[] StallNames = { null, "node_empty", "waiting_for_input", "output_full", "frozen", "no_recipe", "nothing_picked", "pile_empty" };
+        static readonly string[] StallNames = { null, "node_empty", "waiting_for_input", "output_full", "frozen", "no_recipe", "nothing_picked", "pile_empty", "unit_cap", "paused" };   // 9 paused: stopped by the player (sim bd7170c)   // 8 unit_cap: a barracks at the unit cap (sim 0fee40f)
         public readonly int[] BuildingUnloaderItem;   // the item an unloader takes, -1 for none and for every other building
         public static string StallName(byte stall) => StallNames[Math.Min((int)stall, StallNames.Length - 1)];
         public readonly int[] BuildingLastShot;
@@ -194,6 +229,8 @@ namespace Hollowtide.Bridge
         public readonly bool[] BuildingStone;
         // A tower: its reload, 0 just shot to 1 ready (1 for every other building), and what it aims at now (0 none).
         public readonly float[] BuildingReload;
+        // How full a tower is, 0 to 1 (sim 639358a, State.AmmoFraction: loaded shots plus the hopper's items); 0 for other buildings.
+        public readonly float[] BuildingAmmoFraction;
         public readonly int[] BuildingTarget;
         // A tower's ammo: up to MaxAmmo lines per building, at index building * MaxAmmo + line.
         public const int MaxAmmo = 4;
@@ -249,7 +286,7 @@ namespace Hollowtide.Bridge
             BuildingId = new int[caps.Buildings]; BuildingKind = new int[caps.Buildings];
             BuildingRotation = new int[caps.Buildings]; BuildingHopper = new int[caps.Buildings];
             BuildingHopperMax = new int[caps.Buildings]; BuildingHopperItem = new int[caps.Buildings];
-            BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingUnloaderItem = new int[caps.Buildings]; BuildingLastShot = new int[caps.Buildings]; BuildingWorkNode = new int[caps.Buildings]; BuildingStone = new bool[caps.Buildings]; BuildingReload = new float[caps.Buildings]; BuildingTarget = new int[caps.Buildings];
+            BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingPaused = new bool[caps.Buildings]; BuildingUnloaderItem = new int[caps.Buildings]; BuildingLastShot = new int[caps.Buildings]; BuildingWorkNode = new int[caps.Buildings]; BuildingStone = new bool[caps.Buildings]; BuildingReload = new float[caps.Buildings]; BuildingAmmoFraction = new float[caps.Buildings]; BuildingTarget = new int[caps.Buildings];
             BuildingRising = new bool[caps.Buildings];
             BuildingLight = new byte[caps.Buildings]; BuildingLightReason = new byte[caps.Buildings];
             BuildingInSides = new byte[caps.Buildings]; BuildingOutSides = new byte[caps.Buildings]; BuildingLastOut = new byte[caps.Buildings];
@@ -276,6 +313,12 @@ namespace Hollowtide.Bridge
         // carrion kite), in lake or river water now (a swimmer). Units leave them at 0, -1, false.
         public readonly int[] Target, Carry;
         public readonly bool[] InWater;
+        // Enemies: the shield husk's shield burnt away (sim e06fbbb, Enemies.ShieldGone); draw it without. Units false.
+        public readonly bool[] ShieldGone;
+        // Enemies: a day roamer wanders within this many metres of its rift (sim 639358a, Enemies.HomeRadius); 0 for a night attacker.
+        public readonly float[] HomeRadius;
+        // Enemies: part of a wave still gathering on the dead soil by day (sim Enemies.Gathering); false once released to march. Units false.
+        public readonly bool[] Gathering;
         // Units: the building that made it (the sim's MadeBy, c4f5e2f), 0 when none. Enemies leave it at 0.
         public readonly int[] Home;
 
@@ -284,7 +327,7 @@ namespace Hollowtide.Bridge
             Alive = new bool[cap]; Generation = new int[cap]; Kind = new int[cap];
             X = new float[cap]; Y = new float[cap]; Facing = new float[cap]; Hp01 = new float[cap]; MaxHp = new float[cap];
             State = new byte[cap]; Effects = new byte[cap]; Rule = new byte[cap];
-            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap];
+            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap]; ShieldGone = new bool[cap]; HomeRadius = new float[cap]; Gathering = new bool[cap];
         }
 
         public int Capacity => Alive.Length;
@@ -387,6 +430,25 @@ namespace Hollowtide.Bridge
         public const int SeasonChanged = (int)Hollowtide.Game.EventType.SeasonChanged;
         public const int WavePreview = (int)Hollowtide.Game.EventType.WavePreview;
         public const int WaveStarted = (int)Hollowtide.Game.EventType.WaveStarted;
+        // At dusk on a oneRiftPerNight map: Id the rift's index that sends tonight (-1 every rift), Other the night, Pos that rift or the core (sim 0fee40f).
+        public const int RiftChosen = (int)Hollowtide.Game.EventType.RiftChosen;
+        // Sim e06fbbb. Id the archer, Kind its kind, Other the building, Amount the damage, Pos the building (damage lands when the arrow arrives).
+        public const int FireArrow = (int)Hollowtide.Game.EventType.FireArrow;
+        // Id the enemy, Kind its kind, Other whose fire did it, Pos the enemy: the husk's shield is gone for good.
+        public const int ShieldBurnt = (int)Hollowtide.Game.EventType.ShieldBurnt;
+        // Sim 23c2ac9. Id the boss, Kind its kind, Other how many it raised, Amount the radius in metres, Pos the boss:
+        // the necromancer's call. Each raised one also raises EnemySpawned with Other the boss and Amount 1.
+        public const int BossSpecial = (int)Hollowtide.Game.EventType.BossSpecial;
+        // Sim ebdcc6b. Id the building, Kind the item, Other where it went (belt piece, fork or building), Pos the belt start: an item really left the out stock.
+        public const int ItemOut = (int)Hollowtide.Game.EventType.ItemOut;
+        // Sim bd7170c. Id the hero, Pos the fire's spot he now stands on: a recall (after 3 s, or at once when he was dead).
+        public const int HeroRecalled = (int)Hollowtide.Game.EventType.HeroRecalled;
+        // Sim bd7170c. Id the unit, Kind its unit kind, Pos where it stood: sent away for good (no Died event).
+        public const int UnitDismissed = (int)Hollowtide.Game.EventType.UnitDismissed;
+        // Sim b789bea. Id the necromancer, Kind the boss kind called, Other the new boss id, Amount its place in his list (1 the first), Pos where it stands.
+        public const int Summoned = (int)Hollowtide.Game.EventType.Summoned;
+        // Sim 639358a. Id the tower, Kind its building kind, Other the enemy in range, Pos the tower: it would shoot but holds no ammo (at most one per 3 s per tower).
+        public const int TowerDry = (int)Hollowtide.Game.EventType.TowerDry;
         public const int HearthfireLevel = (int)Hollowtide.Game.EventType.HearthfireLevel;
         public const int HearthfireOut = (int)Hollowtide.Game.EventType.HearthfireOut;
         public const int RiftClosed = (int)Hollowtide.Game.EventType.RiftClosed;

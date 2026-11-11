@@ -20,12 +20,19 @@ namespace Hollowtide.World
             var c = RealSim.SnapTile(at.Value);
             float tile = RenderSnapshot.TileSize;
             int reach = Mathf.Max(3, Mathf.CeilToInt(ReachMetres / tile));
-            float half = (reach + 0.5f) * tile, length = half * 2f;
+            float half = (reach + 0.5f) * tile;
+            // Each line in one-tile pieces, each at the ground under its own middle (11 Nov: one long bar at the height
+            // under its middle floated over the valley floor and the ramps near a cliff).
+            int pieces = reach * 2 + 1;
             for (int k = 0; k <= reach * 2 + 1; k++)
             {
                 float edge = -half + k * tile;
-                lines.Add(Matrix4x4.TRS(WorldKit.ToWorld(c.x + edge, c.y, Lift), Quaternion.identity, new Vector3(Line, 0.01f, length)));
-                lines.Add(Matrix4x4.TRS(WorldKit.ToWorld(c.x, c.y + edge, Lift), Quaternion.identity, new Vector3(length, 0.01f, Line)));
+                for (int q = 0; q < pieces; q++)
+                {
+                    float along = -half + (q + 0.5f) * tile;
+                    lines.Add(Matrix4x4.TRS(WorldKit.ToWorld(c.x + edge, c.y + along, Lift), Quaternion.identity, new Vector3(Line, 0.01f, tile)));
+                    lines.Add(Matrix4x4.TRS(WorldKit.ToWorld(c.x + along, c.y + edge, Lift), Quaternion.identity, new Vector3(tile, 0.01f, Line)));
+                }
             }
             lines.Draw();
         }

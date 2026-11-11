@@ -26,6 +26,18 @@ namespace Hollowtide.World
             Object.Destroy(temp);
         }
 
+        // A season tint over every part (design, 10 Nov: orange leaves in autumn), multiplied with each part's own colour.
+        readonly List<Color> baseColors = new List<Color>();
+        public void Tint(Color by)
+        {
+            for (int i = 0; i < parts.Count; i++)
+            {
+                var m = parts[i].batch.Material;
+                if (baseColors.Count <= i) baseColors.Add(m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : Color.white);
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", baseColors[i] * by);
+            }
+        }
+
         public void Clear() { foreach (var p in parts) p.batch.Clear(); }
         public void Add(in Matrix4x4 at) { foreach (var p in parts) p.batch.Add(at * p.local); }
         public void Draw() { foreach (var p in parts) p.batch.Draw(); }

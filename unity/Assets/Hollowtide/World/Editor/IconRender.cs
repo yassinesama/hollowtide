@@ -54,8 +54,8 @@ namespace Hollowtide.World.Editor
             made += Shoot(cam, stage, Path.Combine(buildings, "unloader.png"), r => WorkBenches.Unloader(r, 2.4f));
             made += Shoot(cam, stage, Path.Combine(buildings, "plank.png"), PlankRow);
             // Content's oak pieces with no hex look (design, 9 Nov): the overflow junction and a water belt piece, as built.
-            if (Oak.Has("belt_overflow")) made += Shoot(cam, stage, Path.Combine(buildings, "belt_overflow.png"), r => Oak.Make(r, "belt_overflow"));
-            if (Oak.Has("belt_water_straight")) made += Shoot(cam, stage, Path.Combine(buildings, "belt_water.png"), r => Oak.Make(r, "belt_water_straight"));
+            if (Oak.Has("belt_overflow")) made += Shoot(cam, stage, Path.Combine(buildings, "belt_overflow.png"), r => Oak.Make(r, "belt_overflow", Oak.Tread()));   // the treads take the slats, not the palette (content, 9 Nov)
+            if (Oak.Has("belt_water_straight")) made += Shoot(cam, stage, Path.Combine(buildings, "belt_water.png"), r => Oak.Make(r, "belt_water_straight", Oak.Tread()));
 
             var colors = content.TryGetValue("items", out var it) ? JObject.Parse(it) : new JObject();
             foreach (var p in colors.Properties())
@@ -72,6 +72,13 @@ namespace Hollowtide.World.Editor
             if (content.TryGetValue("enemies", out var et))
                 foreach (var p in JObject.Parse(et).Properties())
                 {
+                    // A kind with its own creature model (CreatureLook: necromancer, husk, archer, kite...) is drawn as the game draws it.
+                    string kindName = p.Name;
+                    if (System.Array.IndexOf(CreatureLook.Names, kindName) >= 0 && ArtTable.Model(kindName) != null)
+                    {
+                        made += Shoot(cam, stage, Path.Combine(enemiesDir, kindName + ".png"), r => CreatureLook.Picture(r, kindName), true);
+                        continue;
+                    }
                     var (model, tint) = EnemyBody(p.Name);
                     made += Shoot(cam, stage, Path.Combine(enemiesDir, p.Name + ".png"), r => WorldKit.Model(r, model, skel, tint, 2f, true), true);
                 }

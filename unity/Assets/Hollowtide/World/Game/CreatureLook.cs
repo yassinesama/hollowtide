@@ -14,7 +14,7 @@ namespace Hollowtide.World
     // so feel can play its fall, then goes.
     public sealed class CreatureLook : MonoBehaviour
     {
-        public static readonly string[] Names = { "carrion_kite", "mire_eel", "drowned", "bone_archer", "shield_husk", "golem" };   // golem: content 7818765, 9 Nov
+        public static readonly string[] Names = { "carrion_kite", "mire_eel", "drowned", "bone_archer", "shield_husk", "golem", "necromancer" };   // necromancer: 10 Nov, feel binds its gait   // golem: content 7818765, 9 Nov
         public const byte Dying = 255;   // the State a dead creature's row carries while its anchor lingers
         const float DeathSeconds = 2f, FlashSeconds = 0.06f, FlashEvery = 0.4f, WaterTop = 0.02f;
         static readonly Color Frozen = new Color(0.55f, 0.85f, 1.6f, 1f), Flash = new Color(1.5f, 1.5f, 1.5f, 1f);
@@ -28,7 +28,28 @@ namespace Hollowtide.World
             public bool InWater, Flies;
             public int Target, Carry = -1;   // what it attacks now (0 none), the item it carries off (-1 none)
             public float HitAt = -9f, DiedAt = -1f;
+            // Raised from a corpse (feel, 10 Nov: the necromancer): when it stood up, -1 for one that came out of a
+            // rift. Feel plays the death clip backwards over RiseSeconds from then.
+            public float RaisedAt = -1f, Sunk;
+            // The shield husk's shield burnt away (sim e06fbbb, Enemies.ShieldGone): feel draws it without from then on.
+            public bool ShieldGone;
             public Renderer[] Renderers;
+        }
+
+        // Bodies stay (feel, 10 Nov): a dead creature lies on its last death frame CorpseSeconds after it died (the
+        // sim's corpse lifetime once it keeps corpses), sinking SinkDepth into the ground over the last SinkSeconds.
+        public static float CorpseSeconds = RenderSnapshot.CorpseLifetime;
+        public const float SinkSeconds = 1.5f, SinkDepth = 0.8f, RiseSeconds = 0.7f;
+        readonly Dictionary<int, float> raisedAt = new Dictionary<int, float>();
+
+        // An enemy came up from a corpse (FeelHooks.EnemyRaised): the nearest body within 2 m of where it stands goes
+        // (it is the one that stood up), and the new creature is marked raised now.
+        public void Raised(int slot, Vector3 at)
+        {
+            Creature best = null; float bd = 4f;
+            foreach (var d in dying) { if (d.Anchor == null) continue; float dd = (d.Anchor.position - at).sqrMagnitude; if (dd < bd) { bd = dd; best = d; } }
+            if (best != null) { Object.Destroy(best.Anchor.gameObject); dying.Remove(best); }
+            if (bySlot.TryGetValue(slot, out var b)) b.RaisedAt = Time.time; else raisedAt[slot] = Time.time;
         }
 
         public IReadOnlyList<string> KindNames;
@@ -81,7 +102,11 @@ namespace Hollowtide.World
             for (int s = 0; s < c.High; s++)
             {
                 if (!c.Alive[s] || !files.TryGetValue(c.Kind[s], out var file)) continue;
-                if (!bySlot.TryGetValue(s, out var b)) { b = Make(s, c.Kind[s], c.Generation[s], file); if (b == null) continue; bySlot[s] = b; }
+                if (!bySlot.TryGetValue(s, out var b))
+                {
+                    b = Make(s, c.Kind[s], c.Generation[s], file); if (b == null) continue; bySlot[s] = b;
+                    if (raisedAt.TryGetValue(s, out var up)) { b.RaisedAt = up; raisedAt.Remove(s); }
+                }
                 float x = c.X[s], y = c.Y[s], face = c.Facing[s];
                 if (s < p.High && p.Alive[s] && p.Generation[s] == c.Generation[s])
                 {
@@ -90,30 +115,45 @@ namespace Hollowtide.World
                 }
                 bool seen = FogRenderer.Revealed(cur, x, y);
                 if (b.Anchor.gameObject.activeSelf != seen) b.Anchor.gameObject.SetActive(seen);
-                b.InWater = c.InWater[s];
+                b.InWater = c.InWater[s]; b.ShieldGone = c.ShieldGone[s];
                 b.Target = c.Target[s]; b.Carry = c.Carry[s];
                 var at = b.InWater ? new Vector3(x, WaterTop, y) : WorldKit.ToWorld(x, y);
                 if (b.Flies) at.y += FlyHeight;
                 b.Anchor.SetPositionAndRotation(at, WorldKit.Facing(face));
                 b.State = c.State[s]; b.Effects = c.Effects[s];
-                Tint(b, t);
+                // One bad creature never stops the rest (11 Nov): it is skipped this frame and said once in the log.
+                try { Tint(b, t); }
+                catch (System.Exception ex) { if (!tintFailed) { tintFailed = true; Debug.LogWarning($"creature {b.Name} {b.Id}: tint skipped: {ex.Message}"); } }
                 All.Add(b);
             }
             for (int i = dying.Count - 1; i >= 0; i--)
             {
                 var b = dying[i];
-                if (t - b.DiedAt > DeathSeconds) { Object.Destroy(b.Anchor.gameObject); dying.RemoveAt(i); continue; }
+                float dead = t - b.DiedAt;
+                // A body the sim keeps none of (a flyer, a boss, one raised before) goes once its death has played.
+                bool kept = cur.HasCorpseNear(b.Kind, b.Anchor != null ? b.Anchor.position.x : 0f, b.Anchor != null ? b.Anchor.position.z : 0f, 1f);
+                if (dead > Mathf.Max(DeathSeconds, CorpseSeconds) || (dead > DeathSeconds && !kept)) { Object.Destroy(b.Anchor.gameObject); dying.RemoveAt(i); continue; }
+                // Sinking into the ground over the last SinkSeconds (the toon look has no see-through fade).
+                float left = Mathf.Max(DeathSeconds, CorpseSeconds) - dead;
+                float sinkNow = left < SinkSeconds ? SinkDepth * (1f - left / SinkSeconds) : 0f;
+                if (b.Anchor != null) { var ap = b.Anchor.position; b.Anchor.position = new Vector3(ap.x, ap.y - (sinkNow - b.Sunk), ap.z); b.Sunk = sinkNow; }
                 All.Add(b);
             }
         }
 
         // White for a moment when hit, blue while slowed or frozen, its own colour otherwise.
+        bool tintFailed;
+
         void Tint(Creature b, float t)
         {
             var tint = t - b.HitAt < FlashSeconds ? Flash : (b.Effects & 14) != 0 ? Frozen : Color.white;
             block ??= new MaterialPropertyBlock();
             block.SetColor("_BaseColor", tint);
-            foreach (var r in b.Renderers) r.SetPropertyBlock(block);
+            // A part can be gone (11 Nov: feel's burnt shield falls off and is destroyed later, and the husk kept tinting it,
+            // which threw every frame and hid every creature after it): skip it, and drop it from the list once.
+            bool gone = false;
+            foreach (var r in b.Renderers) { if (r == null) { gone = true; continue; } r.SetPropertyBlock(block); }
+            if (gone) b.Renderers = System.Array.FindAll(b.Renderers, r => r != null);
         }
 
         public void Hit(int slot)
@@ -132,6 +172,40 @@ namespace Hollowtide.World
             return null;
         }
 
+        // A still creature for a picture (the icons, 10 Nov: the necromancer drew as a plain skeleton): the model
+        // in its own palette and glow, scaled to tall metres, standing on the parent. Null when the file is missing.
+        public static GameObject Picture(Transform parent, string file, float tall = 2f)
+        {
+            var prefab = ArtTable.Model(file);
+            if (prefab == null) return null;
+            var root = new GameObject(file).transform;
+            root.SetParent(parent, false);
+            var go = Object.Instantiate(prefab, root, false);
+            go.name = prefab.name;
+            var body = WorldKit.Toon(Color.white, Oak.Picture("creature_palette"), 2f);
+            var shine = WorldKit.Toon(new Color(0.45f, 0.88f, 1f), null, 0f, new Color(0.4f, 0.8f, 1.3f));
+            if (GlowOf.TryGetValue(file, out var gc)) shine = WorldKit.Toon(gc.color, null, 0f, gc.emission);
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = new Material[r.sharedMaterials.Length];
+                for (int i = 0; i < mats.Length; i++) mats[i] = r.name.EndsWith("_glow") ? shine : body;
+                r.sharedMaterials = mats;
+            }
+            // Scaled to tall metres, then moved so its feet stand centred on the parent.
+            var b = Measure(go);
+            if (b.size.y > 0.001f) root.localScale = Vector3.one * (tall / b.size.y);
+            b = Measure(go);
+            root.position += parent.position - new Vector3(b.center.x, b.min.y, b.center.z);
+            return root.gameObject;
+        }
+
+        static Bounds Measure(GameObject go)
+        {
+            var b = new Bounds(); bool first = true;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true)) { if (first) { b = r.bounds; first = false; } else b.Encapsulate(r.bounds); }
+            return b;
+        }
+
         Creature Make(int slot, int kind, int generation, string file)
         {
             if (ArtTable.Model(file) == null) return null;
@@ -144,9 +218,9 @@ namespace Hollowtide.World
             var go = Object.Instantiate(prefab, anchor, false);
             go.name = prefab.name;
             // Content's one "creature" material over its palette picture, in our toon look (point filter, as the oak set).
-            skin ??= WorldKit.Toon(Color.white, Oak.Picture("creature_palette"), 2f);
+            skin ??= WorldKit.NoSnow(WorldKit.Toon(Color.white, Oak.Picture("creature_palette"), 2f));
             // A part named ..._glow (the eyes, the husk's visor slit) takes the bright glow instead and no tint.
-            glow ??= WorldKit.Toon(new Color(0.45f, 0.88f, 1f), null, 0f, new Color(0.4f, 0.8f, 1.3f));
+            glow ??= WorldKit.NoSnow(WorldKit.Toon(new Color(0.45f, 0.88f, 1f), null, 0f, new Color(0.4f, 0.8f, 1.3f)));
             var all = go.GetComponentsInChildren<Renderer>(true);
             var tinted = new List<Renderer>();
             foreach (var r in all)
@@ -155,7 +229,7 @@ namespace Hollowtide.World
                 var mats = new Material[r.sharedMaterials.Length];
                 var glowHere = glow;
                 if (isGlow && GlowOf.TryGetValue(file, out var gc) && !glowByKind.TryGetValue(file, out glowHere))
-                    glowByKind[file] = glowHere = WorldKit.Toon(gc.color, null, 0f, gc.emission);
+                    glowByKind[file] = glowHere = WorldKit.NoSnow(WorldKit.Toon(gc.color, null, 0f, gc.emission));
                 for (int i = 0; i < mats.Length; i++) mats[i] = isGlow ? glowHere : skin;
                 r.sharedMaterials = mats;
                 if (!isGlow) tinted.Add(r);
@@ -170,7 +244,7 @@ namespace Hollowtide.World
         {
             foreach (var b in bySlot.Values) if (b.Anchor != null) Object.Destroy(b.Anchor.gameObject);
             foreach (var b in dying) if (b.Anchor != null) Object.Destroy(b.Anchor.gameObject);
-            bySlot.Clear(); dying.Clear(); All.Clear();
+            bySlot.Clear(); dying.Clear(); All.Clear(); raisedAt.Clear();
         }
     }
 }

@@ -23,6 +23,7 @@ MonoBehaviour:
   - drowned
   - golem
   - mire_eel
+  - necromancer
   - shield_husk
   - chest
   - rubble_large
@@ -144,6 +145,25 @@ MonoBehaviour:
   - unloader
   - wall_plank
   - wall_stone
+  - prop_bones
+  - prop_boulder_small
+  - prop_bush
+  - prop_dead_tree
+  - prop_fallen_log
+  - prop_flowers_blue
+  - prop_flowers_white
+  - prop_flowers_yellow
+  - prop_grass_tuft
+  - prop_grass_tuft_tall
+  - prop_pebbles
+  - prop_reeds
+  - prop_sand_arch
+  - prop_sand_boulders
+  - prop_sand_slab
+  - prop_sand_stack
+  - prop_sand_stack_tall
+  - prop_scree
+  - prop_stump
   Models:
   - {fileID: 8771091787928289351, guid: 618330215729f46fbbe4fbeaefdc0743, type: 3}
   - {fileID: 8771091787928289351, guid: ddcc2f114536d4638b51ac030a184b85, type: 3}
@@ -155,6 +175,7 @@ MonoBehaviour:
   - {fileID: 1411521181349924767, guid: c770f95ce57f045b9957fd94b8e9840b, type: 3}
   - {fileID: 7436502355103134550, guid: 375caf8a741cb4425acc2e5b4d7fea75, type: 3}
   - {fileID: -4565422287931778766, guid: 813a29fef78e146abbfbde95857c5ee5, type: 3}
+  - {fileID: -1056395337575451926, guid: baf5b13961aa84eb7a206170029e9beb, type: 3}
   - {fileID: 3024037921988049816, guid: e6faee30560d94726843d12a942fe483, type: 3}
   - {fileID: -3175522730760737897, guid: 6afbb02538b5f42228ff12ef9990df65, type: 3}
   - {fileID: -873618719359055413, guid: 91d70fc385f454ebb8b19ee7ae4bf1e5, type: 3}
@@ -276,6 +297,25 @@ MonoBehaviour:
   - {fileID: 8771091787928289351, guid: af5eb7417374343ea991a301a2f8ba1f, type: 3}
   - {fileID: -1525686898412405360, guid: 5f74481f099834bd29ef8cccbd264219, type: 3}
   - {fileID: 1271268160940047822, guid: 4dcf6fb09ab1948afadf460638b80896, type: 3}
+  - {fileID: 3138032807000519313, guid: db3b81dde477f41279347d9ba00a4fb7, type: 3}
+  - {fileID: -6252129091376760344, guid: b8fa8ac47a05842709487355739544dd, type: 3}
+  - {fileID: -5333570373826596307, guid: 61e740f1cdcfe4a0b92698a131cd209b, type: 3}
+  - {fileID: -3746045530329989464, guid: f18c5a00c0efe41c79ef1d327ead7c8d, type: 3}
+  - {fileID: -8910266893108327670, guid: f12a8b6715cc94b03a29783874537583, type: 3}
+  - {fileID: -5916914995335450981, guid: b60a85cf409fd471c9582e987b5a3eac, type: 3}
+  - {fileID: 7141887926883048089, guid: 0215d472b8315411ba42305890edeaa1, type: 3}
+  - {fileID: 8617331337659120205, guid: c4846049f827a4a69b230ea1e94f6ef7, type: 3}
+  - {fileID: 1250351305106324110, guid: 37f9c9f7e6ce444f1a6fc327a74efb4c, type: 3}
+  - {fileID: 6508940970614306918, guid: 11ba99702412d4275abeb3d7e26e9742, type: 3}
+  - {fileID: 2622860107856334711, guid: 60de758f47112406c9134145f23797e0, type: 3}
+  - {fileID: 8062689597585324123, guid: 0cd3ce99704764ef1b95feee133bd7c1, type: 3}
+  - {fileID: 973585327667792554, guid: ea529e1b82bdf4c728c7bb897e0a27bc, type: 3}
+  - {fileID: 1979570911890047097, guid: fcce5b2e48e644b0097371b93d75da87, type: 3}
+  - {fileID: -6220419770697760127, guid: b9d86b43f63d649a5a9c6c2a5950ce21, type: 3}
+  - {fileID: -5406144966770095411, guid: fb5c0e082fbbb4d71ac05b8a1d4c3732, type: 3}
+  - {fileID: -112475840650588189, guid: e897f7be0d2d040b29896a3168882bb9, type: 3}
+  - {fileID: 8611577029380078525, guid: 8902bd1fb6e0f4b9f98615300e23d334, type: 3}
+  - {fileID: 7935598313097189246, guid: 0ab17525284624111abc797e103673a7, type: 3}
   TextureNames:
   - bone_dragon
   - bone_hound
@@ -288,6 +328,7 @@ MonoBehaviour:
   - drowned
   - golem
   - mire_eel
+  - necromancer
   - shield_husk
   - chest
   - rubble_large
@@ -364,6 +405,25 @@ MonoBehaviour:
   - unloader
   - wall_plank
   - wall_stone
+  - prop_bones
+  - prop_boulder_small
+  - prop_bush
+  - prop_dead_tree
+  - prop_fallen_log
+  - prop_flowers_blue
+  - prop_flowers_white
+  - prop_flowers_yellow
+  - prop_grass_tuft
+  - prop_grass_tuft_tall
+  - prop_pebbles
+  - prop_reeds
+  - prop_sand_arch
+  - prop_sand_boulders
+  - prop_sand_slab
+  - prop_sand_stack
+  - prop_sand_stack_tall
+  - prop_scree
+  - prop_stump
   Textures:
   - {fileID: -4491038712689858836, guid: 618330215729f46fbbe4fbeaefdc0743, type: 3}
   - {fileID: -4491038712689858836, guid: ddcc2f114536d4638b51ac030a184b85, type: 3}
@@ -376,6 +436,7 @@ MonoBehaviour:
   - {fileID: 566454183269474178, guid: c770f95ce57f045b9957fd94b8e9840b, type: 3}
   - {fileID: 566454183269474178, guid: 375caf8a741cb4425acc2e5b4d7fea75, type: 3}
   - {fileID: 566454183269474178, guid: 813a29fef78e146abbfbde95857c5ee5, type: 3}
+  - {fileID: 566454183269474178, guid: baf5b13961aa84eb7a206170029e9beb, type: 3}
   - {fileID: 566454183269474178, guid: e6faee30560d94726843d12a942fe483, type: 3}
   - {fileID: -5896859550113696748, guid: 6afbb02538b5f42228ff12ef9990df65, type: 3}
   - {fileID: -5896859550113696748, guid: 91d70fc385f454ebb8b19ee7ae4bf1e5, type: 3}
@@ -452,7 +513,30 @@ MonoBehaviour:
   - {fileID: 1889088186296702588, guid: af5eb7417374343ea991a301a2f8ba1f, type: 3}
   - {fileID: 1889088186296702588, guid: 5f74481f099834bd29ef8cccbd264219, type: 3}
   - {fileID: 1889088186296702588, guid: 4dcf6fb09ab1948afadf460638b80896, type: 3}
+  - {fileID: 1889088186296702588, guid: db3b81dde477f41279347d9ba00a4fb7, type: 3}
+  - {fileID: 1889088186296702588, guid: b8fa8ac47a05842709487355739544dd, type: 3}
+  - {fileID: 1889088186296702588, guid: 61e740f1cdcfe4a0b92698a131cd209b, type: 3}
+  - {fileID: 1889088186296702588, guid: f18c5a00c0efe41c79ef1d327ead7c8d, type: 3}
+  - {fileID: 1889088186296702588, guid: f12a8b6715cc94b03a29783874537583, type: 3}
+  - {fileID: 1889088186296702588, guid: b60a85cf409fd471c9582e987b5a3eac, type: 3}
+  - {fileID: 1889088186296702588, guid: 0215d472b8315411ba42305890edeaa1, type: 3}
+  - {fileID: 1889088186296702588, guid: c4846049f827a4a69b230ea1e94f6ef7, type: 3}
+  - {fileID: 1889088186296702588, guid: 37f9c9f7e6ce444f1a6fc327a74efb4c, type: 3}
+  - {fileID: 1889088186296702588, guid: 11ba99702412d4275abeb3d7e26e9742, type: 3}
+  - {fileID: 1889088186296702588, guid: 60de758f47112406c9134145f23797e0, type: 3}
+  - {fileID: 1889088186296702588, guid: 0cd3ce99704764ef1b95feee133bd7c1, type: 3}
+  - {fileID: 1889088186296702588, guid: ea529e1b82bdf4c728c7bb897e0a27bc, type: 3}
+  - {fileID: 1889088186296702588, guid: fcce5b2e48e644b0097371b93d75da87, type: 3}
+  - {fileID: 1889088186296702588, guid: b9d86b43f63d649a5a9c6c2a5950ce21, type: 3}
+  - {fileID: 1889088186296702588, guid: fb5c0e082fbbb4d71ac05b8a1d4c3732, type: 3}
+  - {fileID: 1889088186296702588, guid: e897f7be0d2d040b29896a3168882bb9, type: 3}
+  - {fileID: 1889088186296702588, guid: 8902bd1fb6e0f4b9f98615300e23d334, type: 3}
+  - {fileID: 1889088186296702588, guid: 0ab17525284624111abc797e103673a7, type: 3}
   ClipNames:
+  - alert_enemy_spotted_1.ogg
+  - alert_enemy_spotted_2.ogg
+  - alert_enemy_spotted_3.ogg
+  - alert_under_attack.ogg
   - ballista_shot_1.ogg
   - ballista_shot_2.ogg
   - banner_flap_1.ogg
@@ -494,6 +578,8 @@ MonoBehaviour:
   - chop_wood_1.ogg
   - chop_wood_2.ogg
   - chop_wood_3.ogg
+  - corpse_raise_1.ogg
+  - corpse_raise_2.ogg
   - crack.ogg
   - dawn.ogg
   - dawn_fanfare.ogg
@@ -507,6 +593,9 @@ MonoBehaviour:
   - die_runner.ogg
   - dismantle.ogg
   - dusk_horn.ogg
+  - fire_arrow_1.ogg
+  - fire_arrow_2.ogg
+  - fire_arrow_3.ogg
   - fire_burning_loop.ogg
   - fire_caught_1.ogg
   - fire_caught_2.ogg
@@ -525,6 +614,8 @@ MonoBehaviour:
   - kite_screech_2.ogg
   - lost.ogg
   - music_day.ogg
+  - necromancer_death_1.ogg
+  - necromancer_death_2.ogg
   - night_creak.ogg
   - night_crickets.ogg
   - night_crickets_loop.mp3
@@ -536,11 +627,15 @@ MonoBehaviour:
   - pause.ogg
   - pick_stone.ogg
   - place_building.ogg
+  - rift_woke.ogg
   - roar_bone_dragon.ogg
   - roar_bone_hound.ogg
   - roar_rift_ox.ogg
   - roar_skull_colossus.ogg
   - ruin_loot.ogg
+  - shield_burnt_1.ogg
+  - shield_burnt_2.ogg
+  - shield_burnt_3.ogg
   - shot_arrow.ogg
   - shot_arrow_release.wav
   - shot_catapult_hit.wav
@@ -578,13 +673,20 @@ MonoBehaviour:
   - stone_hit_2.ogg
   - stone_hit_3.ogg
   - tesla_crackle_loop.wav
+  - tower_dry_1.ogg
+  - tower_dry_2.ogg
   - tree_trampled.ogg
   - ui_click.ogg
   - unit_made.ogg
   - unpause.ogg
   - winter_wind_loop.ogg
   - won.ogg
+  - work_sawmill.ogg
   Clips:
+  - {fileID: 8300000, guid: 97c2ae93aef643579d4a189c7531aa4e, type: 3}
+  - {fileID: 8300000, guid: 36cb24f96dba4268bde0179a99e984c8, type: 3}
+  - {fileID: 8300000, guid: 55f6f6e993554249a937081bbaf6ce1f, type: 3}
+  - {fileID: 8300000, guid: 373f146849b240ed9588399b8acb82e2, type: 3}
   - {fileID: 8300000, guid: d6b5d75dbad14534865a0fa2d650f5a4, type: 3}
   - {fileID: 8300000, guid: 83d6bfb76ba64b8194c825e162099091, type: 3}
   - {fileID: 8300000, guid: 8acae227a9004f80b471bcaf4c07cd5d, type: 3}
@@ -626,6 +728,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: af15b79979a84df4b9622ee3894d8b0f, type: 3}
   - {fileID: 8300000, guid: e4991ac85a6848788d95f3acfb2ff19e, type: 3}
   - {fileID: 8300000, guid: b2aa5a20223342adbb1f290254cee9fa, type: 3}
+  - {fileID: 8300000, guid: 1d1710cd4f7f469b997cbb3c0419727f, type: 3}
+  - {fileID: 8300000, guid: 1b6e25b2e523462f9cf940da25a062af, type: 3}
   - {fileID: 8300000, guid: a109cd4657a2b43cc8affdceb0569e6a, type: 3}
   - {fileID: 8300000, guid: eb810f570d7d04389ae2c602558a4993, type: 3}
   - {fileID: 8300000, guid: 695e1159e71b4fa3a50299c5fc9e168f, type: 3}
@@ -639,6 +743,9 @@ MonoBehaviour:
   - {fileID: 8300000, guid: aa46629561fe4498c887f2ea4827124c, type: 3}
   - {fileID: 8300000, guid: c09d4b656b70e477090b31dc39b476d1, type: 3}
   - {fileID: 8300000, guid: a7c35de168bf04a2380b93934872b832, type: 3}
+  - {fileID: 8300000, guid: cb82b2159539495bae85b1ea3e9f0e18, type: 3}
+  - {fileID: 8300000, guid: 8729f5a5b945462d8f4459954353389d, type: 3}
+  - {fileID: 8300000, guid: 2851447227894394b321faf5b5b7bbdd, type: 3}
   - {fileID: 8300000, guid: 67f548503a5c4c1c9bc6908133c39174, type: 3}
   - {fileID: 8300000, guid: 3537c0012143491a978120531c4cfce1, type: 3}
   - {fileID: 8300000, guid: bd5e81ba81564e8ba07d72fc4459aedc, type: 3}
@@ -657,6 +764,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 1aa9fea6d9a8451dbfafa34e7fcc9031, type: 3}
   - {fileID: 8300000, guid: 0d2ef48ed4a354795b733d811c8447c2, type: 3}
   - {fileID: 8300000, guid: 4e2a15aae9b248f59664ba53f8787e0d, type: 3}
+  - {fileID: 8300000, guid: 11504a7387b4499fa1085a5bbe8095ad, type: 3}
+  - {fileID: 8300000, guid: efce517ed2914316a7edc7603a3f15cf, type: 3}
   - {fileID: 8300000, guid: bef6c16f8bdb4d4eae4063e6362b4e87, type: 3}
   - {fileID: 8300000, guid: 4bccb9a8824e4609b02eb19b8140c151, type: 3}
   - {fileID: 8300000, guid: dbf4f715a6f574f6b862b138ce9430c8, type: 3}
@@ -668,11 +777,15 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 180dca8edf0440f7ae5d6e5d5e6b405e, type: 3}
   - {fileID: 8300000, guid: ff973626a4fd47aaa8ec44234a912f6e, type: 3}
   - {fileID: 8300000, guid: 2f0fe0ad99327423b9a6b8efd741807d, type: 3}
+  - {fileID: 8300000, guid: 4d33de899e4a47aebf797b1788f711e1, type: 3}
   - {fileID: 8300000, guid: cb99103c624c4cc2ae4808ba8401cc48, type: 3}
   - {fileID: 8300000, guid: d5cb44fcf654403f923b56e70dc1d8d2, type: 3}
   - {fileID: 8300000, guid: 6b3c71c63a15432c847b0a44c1b53574, type: 3}
   - {fileID: 8300000, guid: 7f919f5dd3b94e28886286deefcd507b, type: 3}
   - {fileID: 8300000, guid: d564e160f3e754a7a8a092f74c08b5c3, type: 3}
+  - {fileID: 8300000, guid: 2518d35c1a644e24a33af383822b86e8, type: 3}
+  - {fileID: 8300000, guid: 342bb18b0cd54707a172a546d2bf315a, type: 3}
+  - {fileID: 8300000, guid: 25b8cf89c17c4f8b8c6fec2351e77e5f, type: 3}
   - {fileID: 8300000, guid: 904384e8e59904571ab1c224bd583abf, type: 3}
   - {fileID: 8300000, guid: 2b7a34758bd3342fd8aa2c6fdca1b061, type: 3}
   - {fileID: 8300000, guid: 8560415e93f04459b8c36817108baee7, type: 3}
@@ -710,9 +823,12 @@ MonoBehaviour:
   - {fileID: 8300000, guid: de921bceda214410aa3f3295011c7093, type: 3}
   - {fileID: 8300000, guid: ce7648fb7daa4ed293eec798736440cc, type: 3}
   - {fileID: 8300000, guid: a170bceadb5d74f0dab39b23b634c1a0, type: 3}
+  - {fileID: 8300000, guid: bd924a7bcf9044549edfb756f7219614, type: 3}
+  - {fileID: 8300000, guid: 7359c85047644733a0dd9ed9992c40cf, type: 3}
   - {fileID: 8300000, guid: 5d06b62fcbb94a5db26f6940e3002888, type: 3}
   - {fileID: 8300000, guid: 0534a72d22b484ee8aed183011349e1e, type: 3}
   - {fileID: 8300000, guid: 001681a6729554d08b9c75c6b9a501b6, type: 3}
   - {fileID: 8300000, guid: a585f0d7e464448e96d92a197de04c4c, type: 3}
   - {fileID: 8300000, guid: 7e73736f205094057b24b7e5733dcae8, type: 3}
   - {fileID: 8300000, guid: 8ddec1f4080ce4a6b88da747a49e5514, type: 3}
+  - {fileID: 8300000, guid: 88c3330b332a42fdba06c5389aa0aba4, type: 3}

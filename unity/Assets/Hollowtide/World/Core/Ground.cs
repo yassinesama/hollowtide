@@ -10,7 +10,11 @@ namespace Hollowtide.World
     // stands on the ground it is on.
     public static class Ground
     {
-        public const float PlateauHeight = 2f, RampLength = 4f, Cell = 0.5f;
+        // 11 Nov canyon (design, "The valley as a canyon"): 6 m, not the asked 8, since the half-size valley's floors are
+        // about 20 m wide and an 8 m wall hid half the floor from the rim camera; ramps 9 m long (about 34 degrees).
+        public const float PlateauHeight = 6f, RampLength = 9f, Cell = 0.5f;
+        // Each plateau's drawn rim (CliffShape), made here once per map and drawn by WorldGame.BuildPlateaus.
+        public static readonly List<CliffShape.Rim> Rims = new List<CliffShape.Rim>();
         static float[] heights;
         static int w, h;
         static float ox, oy;
@@ -28,6 +32,7 @@ namespace Hollowtide.World
         public static void Build(MapView map)
         {
             heights = null;
+            Rims.Clear();
             if (map.Plateaus.Count == 0) return;
             ox = -map.Width / 2f - 10f; oy = -map.Height / 2f - 10f;
             w = Mathf.CeilToInt((map.Width + 20f) / Cell); h = Mathf.CeilToInt((map.Height + 20f) / Cell);
@@ -35,10 +40,18 @@ namespace Hollowtide.World
             foreach (var (poly, ramps) in map.Plateaus)
             {
                 Bounds(poly, out float minX, out float minY, out float maxX, out float maxY);
-                // The top.
-                for (int cy = Mathf.Max(0, (int)((minY - oy) / Cell)); cy < h && oy + cy * Cell <= maxY; cy++)
-                    for (int cx = Mathf.Max(0, (int)((minX - ox) / Cell)); cx < w && ox + cx * Cell <= maxX; cx++)
-                        if (MapView.Inside(poly, ox + (cx + 0.5f) * Cell, oy + (cy + 0.5f) * Cell)) grid[cy * w + cx] = PlateauHeight;
+                var rim = CliffShape.Of(poly, ramps);
+                Rims.Add(rim);
+                // The top, out to the drawn rim: content's polygon decides far from an edge, the rim's many points only
+                // within reach of the wander (a few thousand cells, not the whole map against hundreds of points).
+                float m = CliffShape.Wander + 0.5f;
+                for (int cy = Mathf.Max(0, (int)((minY - m - oy) / Cell)); cy < h && oy + cy * Cell <= maxY + m; cy++)
+                    for (int cx = Mathf.Max(0, (int)((minX - m - ox) / Cell)); cx < w && ox + cx * Cell <= maxX + m; cx++)
+                    {
+                        float x = ox + (cx + 0.5f) * Cell, y = oy + (cy + 0.5f) * Cell;
+                        bool top = EdgeDistance(poly, x, y) > m ? MapView.Inside(poly, x, y) : CliffShape.Inside(rim.Points, x, y);
+                        if (top) grid[cy * w + cx] = PlateauHeight;
+                    }
                 // The ramps: from the edge segment outward, down to the plain over RampLength.
                 foreach (var (ax, ay, bx, by) in ramps)
                 {
@@ -60,6 +73,20 @@ namespace Hollowtide.World
                 }
             }
             heights = grid;
+        }
+
+        static float EdgeDistance(List<(float x, float y)> poly, float x, float y)
+        {
+            float best = float.MaxValue;
+            var p = new Vector2(x, y);
+            for (int i = 0; i < poly.Count; i++)
+            {
+                var a = new Vector2(poly[i].x, poly[i].y); var b = new Vector2(poly[(i + 1) % poly.Count].x, poly[(i + 1) % poly.Count].y);
+                var d = b - a;
+                float t = Mathf.Clamp01(Vector2.Dot(p - a, d) / Mathf.Max(0.0001f, d.sqrMagnitude));
+                best = Mathf.Min(best, Vector2.Distance(a + d * t, p));
+            }
+            return best;
         }
 
         public static void Bounds(List<(float x, float y)> poly, out float minX, out float minY, out float maxX, out float maxY)

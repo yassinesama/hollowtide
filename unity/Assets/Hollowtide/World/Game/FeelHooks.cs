@@ -24,6 +24,10 @@ namespace Hollowtide.World
         public static event Action<int, string, Vector3> BeltItemArrived;
         // A building made an item (a drill, a refiner, a fletcher). (building id, item, building position)
         public static event Action<int, string, Vector3> BuildingProduced;
+        // An item really left a maker's or extractor's out stock onto a belt, fork or building (sim's ItemOut, 10 Nov):
+        // (building id, item, where it went). BuildingProduced is when it was made into the out stock; the hop out of
+        // the front plays on this one, so a jammed maker shows nothing leaving.
+        public static event Action<int, string, Vector3> BuildingItemOut;
         // One item went onto the hero's back. (item, source id: node or building, from, to = the hero)
         public static event Action<string, int, Vector3, Vector3> HeroLoaded;
         // One item gathered by hand from a node, a swing's worth. (node id, item, node position)
@@ -74,6 +78,54 @@ namespace Hollowtide.World
         // A ranged enemy shot a building over the walls: (enemy id, kind, the building's id, from: the enemy at
         // bow height, to: the building, damage). The bone archer's loose.
         public static event Action<int, string, int, Vector3, Vector3, float> EnemyShot;
+        // Design, 10 Nov (towers starving, buildings that work, seasons you see).
+        // A tower ran out of shots (none left in any of its ammo lines; a wreck or a frame never counts): (tower id,
+        // kind, its centre on the ground). TowerRefilled is the way back, the first shot loaded again.
+        public static event Action<int, string, Vector3> TowerDry, TowerRefilled;
+        // An empty tower tried to shoot (sim's TowerDry event, at most one per 3 s per tower): the dry click and the
+        // minimap pulse. (tower id, kind, the tower on the ground, the enemy in range it could not shoot.)
+        public static event Action<int, string, Vector3, int> TowerDryShot;
+        // How full a tower's rack is, 0 to 1 (the sim's AmmoFraction: shots loaded and in its hopper over its largest
+        // store). -1 for something that is not a tower.
+        public static float TowerAmmo(int tower) => AmmoFraction(tower);
+        // Every tower and every building seen in the last snapshot, by id (feel, 10 Nov).
+        public static IEnumerable<int> TowerIds => ammoFraction.Keys;
+        public static IEnumerable<int> BuildingIds => buildingAt.Keys;
+        public static float AmmoFraction(int tower) => ammoFraction.TryGetValue(tower, out var f) ? f : -1f;
+        public static bool IsDry(int tower) => towerDry.TryGetValue(tower, out var d) && d;
+        // Is this building working right now (not stalled, not a wreck, not still rising)? BuildingStallChanged says
+        // why it stopped. False when it is not on the map.
+        public static bool Working(int building) => working.TryGetValue(building, out var w) && w;
+        // The season by its content name ("summer", "autumn", "winter"...), and when it turns: (was, now).
+        public static string Season { get; private set; }
+        public static event Action<string, string> SeasonChanged;
+        static readonly Dictionary<int, float> ammoFraction = new Dictionary<int, float>();
+        static readonly Dictionary<int, bool> towerDry = new Dictionary<int, bool>(), working = new Dictionary<int, bool>();
+
+        // An enemy took damage, for a knockback: (enemy id, where the blow came from: the nearest tower that shoots,
+        // or the hero when he is nearer, on the ground; the damage). Raised once per sim Hit on an enemy.
+        public static event Action<int, Vector3, float> EnemyHit;
+
+        // Design, 10 Nov (enemy archers, shield husk, necromancer). Declared now so feel can write against them; the
+        // bridge raises them from sim e06fbbb and 23c2ac9.
+        // The enemy archer's fire arrow, its building skill every few seconds: (enemy id, the building's id, from: the
+        // archer at bow height, to: the building). Raised besides EnemyShot for the same shot.
+        public static event Action<int, int, Vector3, Vector3> FireArrow;
+        // A shield husk's shield burnt away by fire (it blocks no more): (enemy id, where).
+        public static event Action<int, Vector3> ShieldBurnt;
+        // A boss's own move that is not one of the above: (enemy id, the move's name, e.g. "raise" for the
+        // necromancer raising the dead, its centre, its reach in metres).
+        public static event Action<int, string, Vector3, float> BossSpecial;
+        // An enemy that came up from a corpse rather than out of a rift: (the new enemy's id, its kind, where, the
+        // id of the one who raised it). From sim's EnemySpawned with Amount 1, right after its EnemySpawned hook.
+        public static event Action<int, string, Vector3, int> EnemyRaised;
+        // The necromancer called a boss to its side (sim b789bea Summoned): (the necromancer id, the new boss id, its
+        // kind, where it stands, its place in his list, 1 the first). The boss also gets its EnemySpawned hook, not EnemyRaised.
+        public static event Action<int, int, string, Vector3, int> Summoned;
+        // The bodies the sim keeps on the ground (the necromancer raises them), from the snapshot each frame (sim
+        // 23c2ac9). Facing is 0: the sim does not keep it. Age is seconds since it fell, Lifetime the sim's 60 s.
+        public struct CorpseRow { public Vector3 At; public float Facing, Age, Lifetime; public string Kind; }
+        public static readonly List<CorpseRow> Corpses = new List<CorpseRow>();
         // An enemy took an item: (enemy id, item, the belt piece or building it came from, where). The kite's grab.
         public static event Action<int, string, int, Vector3> ItemLost;
         // A swimmer came up out of the water onto land: (enemy id, kind, where).
@@ -93,6 +145,9 @@ namespace Hollowtide.World
         public static event Action<string, Vector3, Vector3> TowerShot;
         internal static void Shot(string kind, Vector3 muzzle, Vector3 direction) => TowerShot?.Invoke(kind, muzzle, direction);
         internal static Action<float> shake;
+        // A shake that lasts (strength 0 to 0.6, fading to nothing over seconds), for a boss's blow.
+        public static void Shake(float strength, float seconds) => shakeFor?.Invoke(strength, seconds);
+        internal static Action<float, float> shakeFor;
 
         // Lookups. Null when the thing is not on the map.
         public static Transform Hero => hero?.Invoke();
@@ -283,7 +338,20 @@ namespace Hollowtide.World
             enemiesKnown = true;
         }
 
-        internal static void Reset() { enemiesKnown = false; Array.Clear(enemyAt, 0, enemyAt.Length); stallBefore.Clear(); buildingAt.Clear(); buildingHalf.Clear(); buildingTurn.Clear(); sidesCache.Clear(); towerAmmo.Clear(); worksites.Clear(); stores.Clear(); burning.Clear(); pileByName.Clear(); PileTotal = 0; NodesDrawnByFeel.Clear(); }
+        // Where a blow on an enemy at (x, y) came from: the nearest tower that shoots, or the hero when nearer.
+        static Vector3 HitFrom(RenderSnapshot s, float x, float y)
+        {
+            float bx = s.HeroX, by = s.HeroY, bd = (s.HeroX - x) * (s.HeroX - x) + (s.HeroY - y) * (s.HeroY - y);
+            for (int i = 0; i < s.BuildingCount; i++)
+            {
+                if (!s.BuildingShowsAmmo[i]) continue;
+                float dx = s.BuildingX[i] - x, dy = s.BuildingY[i] - y, d = dx * dx + dy * dy;
+                if (d < bd) { bd = d; bx = s.BuildingX[i]; by = s.BuildingY[i]; }
+            }
+            return WorldKit.ToWorld(bx, by);
+        }
+
+        internal static void Reset() { enemiesKnown = false; Array.Clear(enemyAt, 0, enemyAt.Length); stallBefore.Clear(); buildingAt.Clear(); buildingHalf.Clear(); buildingTurn.Clear(); sidesCache.Clear(); towerAmmo.Clear(); ammoFraction.Clear(); towerDry.Clear(); working.Clear(); Season = null; worksites.Clear(); stores.Clear(); burning.Clear(); pileByName.Clear(); PileTotal = 0; NodesDrawnByFeel.Clear(); }
 
         // Called by WorldGame once per frame.
         internal static void Raise(RenderSnapshot s, IReadOnlyList<WorldEvent> events, ISimSource sim)
@@ -291,7 +359,7 @@ namespace Hollowtide.World
             NewEnemies(s, sim);
             lastSnap = s;
             towerReload.Clear(); towerTarget.Clear();
-            buildingAt.Clear();
+            buildingAt.Clear(); ammoFraction.Clear(); working.Clear();   // only what stands now (TowerIds, BuildingIds)
             buildingHalf.Clear();
             buildingTurn.Clear();
             BeltSpeedScale = s.BeltSpeedScale;
@@ -306,6 +374,14 @@ namespace Hollowtide.World
                 if (name != null) pileByName[name] = s.Pile[k];
             }
             PileTotal = pile;
+            Corpses.Clear();
+            for (int i = 0; i < s.CorpseCount; i++)
+                Corpses.Add(new CorpseRow { At = WorldKit.ToWorld(s.CorpseX[i], s.CorpseY[i]), Facing = 0f, Age = RenderSnapshot.CorpseLifetime - s.CorpseLeft[i], Lifetime = RenderSnapshot.CorpseLifetime, Kind = Name(sim.EnemyNames, s.CorpseKind[i]) });
+            if (!string.Equals(Season, s.SeasonName, StringComparison.OrdinalIgnoreCase))
+            {
+                string was = Season; Season = s.SeasonName ?? "";
+                if (was != null) SeasonChanged?.Invoke(was, Season);
+            }
             GameSpeed = s.Speed;
             for (int i = 0; i < s.BuildingCount; i++)
             {
@@ -332,6 +408,20 @@ namespace Hollowtide.World
                 for (int h = 0; h < hn; h++) left += s.HopperCount[i * RenderSnapshot.MaxHoppers + h];
                 towerAmmo[s.BuildingId[i]] = left;
                 towerReload[s.BuildingId[i]] = s.BuildingReload[i];
+                // The ammo rack (design, 10 Nov): the shots a tower holds over the most it can hold; dry when it hits 0.
+                if (s.BuildingShowsAmmo[i])
+                {
+                    float frac = Mathf.Clamp01(s.BuildingAmmoFraction[i]);   // the sim's (639358a): loaded shots and the hopper's items
+                    bool dryNow = frac <= 0f && !s.BuildingWrecked[i] && !s.BuildingRising[i];
+                    if (towerDry.TryGetValue(s.BuildingId[i], out var dryBefore) && dryBefore != dryNow)
+                    {
+                        if (dryNow) TowerDry?.Invoke(s.BuildingId[i], kind, buildingAt[s.BuildingId[i]]);
+                        else TowerRefilled?.Invoke(s.BuildingId[i], kind, buildingAt[s.BuildingId[i]]);
+                    }
+                    towerDry[s.BuildingId[i]] = dryNow;
+                    ammoFraction[s.BuildingId[i]] = frac;
+                }
+                working[s.BuildingId[i]] = s.BuildingStall[i] == 0 && !s.BuildingWrecked[i] && !s.BuildingRising[i];
                 towerTarget[s.BuildingId[i]] = s.BuildingTarget[i];
             }
             shots.Clear();
@@ -355,6 +445,9 @@ namespace Hollowtide.World
                         break;
                     case EventTypes.ItemArrived:
                         BeltItemArrived?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), buildingAt.TryGetValue(e.Id, out var ba) ? ba : at);
+                        break;
+                    case EventTypes.ItemOut:
+                        BuildingItemOut?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), at);
                         break;
                     case EventTypes.ItemProduced:
                         BuildingProduced?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), buildingAt.TryGetValue(e.Id, out var bpr) ? bpr : at);
@@ -404,9 +497,14 @@ namespace Hollowtide.World
                         break;
                     case EventTypes.EnemySpawned:
                         EnemySpawned?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), at, e.Other);
+                        // Amount 1: it stood up from a body (the necromancer's raise, sim 23c2ac9), Other the necromancer.
+                        if (e.Amount > 0.5f && e.Amount < 1.5f) EnemyRaised?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), at, e.Other);
                         break;
                     case EventTypes.FireBreath:
                         FireBreath?.Invoke(e.Id, WorldKit.ToWorld(e.X, e.Y, 1.5f), e.Kind, e.Other, e.Amount);
+                        break;
+                    case EventTypes.Hit:
+                        if (SimIds.IsEnemy(e.Id) && EnemyHit != null) EnemyHit(e.Id, HitFrom(s, e.X, e.Y), e.Amount);
                         break;
                     case EventTypes.ChargeStarted:
                     {
@@ -441,7 +539,39 @@ namespace Hollowtide.World
                         AttackWindup?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), WorldKit.ToWorld(e.X, e.Y, 1f), e.Amount);
                         break;
                     case EventTypes.EnemyShot:
-                        EnemyShot?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), e.Other, WorldKit.ToWorld(e.X, e.Y, 1.2f), buildingAt.TryGetValue(e.Other, out var shotAt) ? shotAt + Vector3.up * 1.5f : at, e.Amount);
+                    {
+                        // Its target: a building (1.5 m up) or, since sim e06fbbb, a unit (chest height).
+                        Vector3 shotTo = at;
+                        if (buildingAt.TryGetValue(e.Other, out var shotAt)) shotTo = shotAt + Vector3.up * 1.5f;
+                        else if (SimIds.IsUnit(e.Other) && UnitAt(e.Other, out var unitAt, out _)) shotTo = unitAt + Vector3.up * 1f;
+                        EnemyShot?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), e.Other, WorldKit.ToWorld(e.X, e.Y, 1.2f), shotTo, e.Amount);
+                        break;
+                    }
+                    case EventTypes.FireArrow:
+                    {
+                        // From the archer at bow height (its slot in this snapshot) to the building it burns.
+                        int fs = SimIds.Slot(e.Id);
+                        var en = s.Enemies;
+                        var from = fs < en.High && en.Alive[fs] ? WorldKit.ToWorld(en.X[fs], en.Y[fs], 1.2f) : at + Vector3.up * 1.2f;
+                        var to = buildingAt.TryGetValue(e.Other, out var burnAt) ? burnAt + Vector3.up * 1.5f : at + Vector3.up * 1.5f;
+                        FireArrow?.Invoke(e.Id, e.Other, from, to);
+                        break;
+                    }
+                    case EventTypes.ShieldBurnt:
+                        ShieldBurnt?.Invoke(e.Id, WorldKit.ToWorld(e.X, e.Y, 1f));
+                        break;
+                    case EventTypes.TowerDry:
+                        TowerDryShot?.Invoke(e.Id, Name(sim.BuildingNames, e.Kind), at, e.Other);
+                        break;
+                    case EventTypes.BossSpecial:
+                    {
+                        // The move by the boss's name: the necromancer's is "raise" (Other how many stood up).
+                        string boss = Name(sim.EnemyNames, e.Kind);
+                        BossSpecial?.Invoke(e.Id, boss == "necromancer" ? "raise" : boss, at, e.Amount);
+                        break;
+                    }
+                    case EventTypes.Summoned:
+                        Summoned?.Invoke(e.Id, e.Other, Name(sim.EnemyNames, e.Kind), at, Mathf.RoundToInt(e.Amount));
                         break;
                     case EventTypes.ItemLost:
                         ItemLost?.Invoke(e.Other, Name(sim.ItemNames, e.Kind), e.Id, WorldKit.ToWorld(e.X, e.Y, 0.3f));

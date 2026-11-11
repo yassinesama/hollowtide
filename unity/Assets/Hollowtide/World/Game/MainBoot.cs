@@ -72,11 +72,15 @@ namespace Hollowtide.World
             UiGameBridge.TutorialRun = Array.IndexOf(cmd, "-tutorial") >= 0 || (replay != null && replay.Tutorial);
             if (UiGameBridge.TutorialRun && map == null) runner.MapName = GameMaps.Tutorial;   // First Night stays on its own map
             var allContent = ContentSource.LoadAll();
-            // A plain launch carries on with the saved game, if there is one.
+            // A plain launch opens on the start menu (design, 11 Nov): nothing resumes by itself, since replaying a
+            // long save took three minutes before the first frame. Behind the menu a paused stand-in run on the
+            // play map, which never writes the save (SaveSlot.Held); Continue or a new game replaces it.
             SaveSlot.Init(map == null && replay == null);
-            var saved = UiGameBridge.TutorialRun ? null : SaveSlot.Load(allContent);
-            if (saved != null) { runner.MapName = saved.MapName; runner.Seed = saved.Seed; }
-            MaxRing = saved != null ? saved.Ring : replay != null ? replay.Ring : UiGameBridge.MapRing(runner.MapName, MaxRing);
+            UiGameBridge.Saved = UiGameBridge.TutorialRun ? null : SaveSlot.Load(allContent);
+            bool menuFirst = SaveSlot.Enabled && !UiGameBridge.TutorialRun;
+            UiGameBridge.MenuUp = menuFirst;
+            SaveSlot.Held = menuFirst;
+            MaxRing = replay != null ? replay.Ring : UiGameBridge.MapRing(runner.MapName, MaxRing);
             // -ring 2: a test run (muted, never the player's game) may open later rings, for units in a look check.
             int ringAt = Array.IndexOf(cmd, "-ring");
             if (TestRun.Muted && replay == null && ringAt >= 0 && ringAt + 1 < cmd.Length && int.TryParse(cmd[ringAt + 1], out var testRing)) MaxRing = testRing;
@@ -86,10 +90,8 @@ namespace Hollowtide.World
                 gameObject.AddComponent<ReplayBanner>().File = replay;
                 if (replay.HasBox) { WorldGame.LookAt = replay.Centre; WorldGame.LookDistance = replay.Distance; }
             }
-            // The factory runs again on every restart: only the first sim resumes.
-            string resume = saved?.Text;
-            RealSim Make() { var sim = new RealSim { MaxRing = MaxRing, UseBot = useBot, Replay = replay, ResumeText = resume }; resume = null; return sim; }
-            try { runner.Begin(Make); }
+            RealSim Make() => new RealSim { MaxRing = MaxRing, UseBot = useBot, Replay = replay };
+            try { runner.Begin(Make); if (menuFirst) runner.SetSpeed(0); }
             catch (Exception e)
             {
                 // A map that fails to load never stops the game: say why, start the first map.
@@ -118,11 +120,10 @@ namespace Hollowtide.World
                     var cam = Camera.main;
                     if (cam == null || !hud.Placement.Active) return null;
                     var mouse = hud.ScriptedInput.HasValue ? hud.ScriptedInput.Value.mouse : (Vector2)Input.mousePosition;
-                    var ray = cam.ScreenPointToRay(mouse);
-                    if (!new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float d)) return null;
-                    var p = ray.GetPoint(d);
-                    return new Vector2(p.x, p.z);
+                    return WorldKit.PickGround(cam.ScreenPointToRay(mouse));   // plateaus included (11 Nov)
                 };
+                hud.PickGround = WorldKit.PickGround;   // clicks, ghosts and placements on the plateaus land where pointed (11 Nov)
+                Ghost.HeightAt = p => Ground.At(p.x, p.y);   // what ui draws on the ground stands on the plateaus too (a grid read)
                 hud.SnapPoint = RealSim.SnapTile;
                 hud.SnapBuilding = RealSim.SnapBuilding;
                 HeroLook.RingOn = () => hud.HeroRingOn;

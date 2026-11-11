@@ -49,11 +49,20 @@ namespace Hollowtide.World
                 {
                     float secs = e.Other / 20f;   // ticks to seconds (20 ticks a second)
                     int ws = SimIds.Slot(e.Id);
-                    crowd.Hold(ws, secs);
+                    crowd.Swing(ws, secs);   // the attack clip, timed so the blow lands when the sim deals the damage
                     if (e.Kind >= 0 && e.Kind < runner.Sim.EnemyNames.Count && runner.Sim.EnemyNames[e.Kind] == "rift_warden" && ws < cur.Enemies.High && cur.Enemies.Alive[ws]
                         && FogRenderer.Revealed(cur, cur.Enemies.X[ws], cur.Enemies.Y[ws]))
                         marks.Spawn(GroundMarks.Kind.WarnRing, WorldKit.ToWorld(cur.Enemies.X[ws], cur.Enemies.Y[ws]), 1f, 8f, secs + 0.1f, secs, 0.1f);
                 }
+                // A unit sent away (sim bd7170c, no death): a puff of dust and a pale wisp rising where it stood, no fall.
+                if (e.Type == EventTypes.UnitDismissed)
+                {
+                    marks.Spawn(GroundMarks.Kind.DustRing, WorldKit.ToWorld(e.X, e.Y), 0.4f, 1.6f, 0.6f, 0.6f, 0.4f);
+                    marks.Spawn(GroundMarks.Kind.Wisp, WorldKit.ToWorld(e.X, e.Y, 0.6f), 0.5f, 0.3f, 1.1f, 1.1f, 0.8f, Vector3.up * 1.2f);
+                }
+                // The hero recalled to the fire: a warm ring where he arrives.
+                if (e.Type == EventTypes.HeroRecalled)
+                    marks.Spawn(GroundMarks.Kind.HolyRing, WorldKit.ToWorld(e.X, e.Y), 0.6f, 3f, 0.7f, 0.7f, 0.5f);
                 // A bare tree or rock has grown back: a small puff where it stands.
                 if (e.Type == EventTypes.NodeRegrown && FogRenderer.Revealed(cur, e.X, e.Y))
                     marks.Spawn(GroundMarks.Kind.Mist, WorldKit.ToWorld(e.X, e.Y), 0.5f, 1.4f, 0.8f, 0.8f, 0.5f, default, 0.4f);

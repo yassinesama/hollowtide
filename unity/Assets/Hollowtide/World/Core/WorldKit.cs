@@ -29,6 +29,33 @@ namespace Hollowtide.World
             return m;
         }
 
+        // Terrain (ground, plateaus, cliffs, ramps) marks the screen where it is drawn, so a body it hides is drawn again as a
+        // flat silhouette (11 Nov, the hero lost at the foot of a 6 m rim).
+        public static Material Terrain(Material m) { if (m != null && m.HasProperty("_StencilRef")) m.SetFloat("_StencilRef", 1f); return m; }
+
+        // A flat mark drawn over everything, so a cliff never hides it (the hero's ring, 11 Nov).
+        public static Material OverTerrain(Material m) { if (m != null && m.HasProperty("_ZTest")) m.SetFloat("_ZTest", 8f); return m; }
+
+        static Shader silhouette;
+        // A flat colour drawn only where terrain hides the body (hero gold, units blue, enemies red).
+        public static Material Silhouette(Color c)
+        {
+            if (silhouette == null) silhouette = Resources.Load<Shader>("World/WorldSilhouette");
+            var m = new Material(silhouette) { enableInstancing = true };
+            m.SetColor("_BaseColor", c);
+            return m;
+        }
+        public static readonly Color HeroSeen = new Color(1f, 0.78f, 0.2f, 0.8f), UnitSeen = new Color(0.3f, 0.55f, 1f, 0.75f), EnemySeen = new Color(1f, 0.22f, 0.18f, 0.75f);
+
+        // A body that moves (enemies, units, the hero, bosses) keeps its colours in winter: no snow on its top faces.
+        // The same bodies wear a cool rim light, stronger at night, so they pop against the ground (11 Nov).
+        public static Material NoSnow(Material m)
+        {
+            if (m != null && m.HasProperty("_NoSnow")) m.SetFloat("_NoSnow", 1f);
+            if (m != null && m.HasProperty("_Rim")) m.SetFloat("_Rim", 1f);
+            return m;
+        }
+
         public static Material Flat(Color c)
         {
             if (flat == null) flat = Resources.Load<Shader>("World/WorldFlat");
@@ -93,6 +120,39 @@ namespace Hollowtide.World
             return b;
         }
 
+        // The ground point under a screen ray, plateaus and ramps included (11 Nov: on the valley's high ground every
+        // click hit the flat plane at height 0 instead, metres past what the player pointed at, so "No trees in reach").
+        // Walks the ray from where it crosses the plateau height down to where it crosses 0, in 0.25 m steps, and stops
+        // at the first point under the ground (Ground.At), then halves the last step a few times. Null when the ray
+        // never comes down.
+        public static Vector2? PickGround(Ray ray)
+        {
+            if (ray.direction.y > -1e-4f) return null;
+            float top = Ground.PlateauHeight + 0.5f;
+            float t0 = Mathf.Max(0f, (ray.origin.y - top) / -ray.direction.y), t1 = ray.origin.y / -ray.direction.y;
+            if (t1 <= 0f) return null;
+            float step = 0.25f / Mathf.Max(0.05f, new Vector2(ray.direction.x, ray.direction.z).magnitude + -ray.direction.y);
+            float prev = t0;
+            for (float t = t0; t <= t1 + step; t += step)
+            {
+                var p = ray.GetPoint(Mathf.Min(t, t1));
+                if (p.y <= Ground.At(p.x, p.z))
+                {
+                    float lo = prev, hi = Mathf.Min(t, t1);
+                    for (int k = 0; k < 8; k++)
+                    {
+                        float mid = (lo + hi) * 0.5f; var q = ray.GetPoint(mid);
+                        if (q.y <= Ground.At(q.x, q.z)) hi = mid; else lo = mid;
+                    }
+                    var hit = ray.GetPoint(hi);
+                    return new Vector2(hit.x, hit.z);
+                }
+                prev = t;
+            }
+            var flat = ray.GetPoint(t1);
+            return new Vector2(flat.x, flat.z);
+        }
+
         // The rectangle of ground (x and z) the camera sees, a little enlarged, for culling.
         public static Rect GroundRect(Camera cam, float margin = 4f)
         {
@@ -136,6 +196,15 @@ namespace Hollowtide.World
 
         public static int DrawnLastFrame;
         static readonly bool Instancing = SystemInfo.supportsInstancing;
+
+        // The same bodies again with another material and no shadows (the silhouette behind terrain).
+        public void DrawWith(Material other)
+        {
+            if (count == 0 || Mesh == null || other == null || !Instancing) return;
+            var rp = new RenderParams(other) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false, worldBounds = new Bounds(Vector3.zero, new Vector3(2000, 200, 2000)) };
+            for (int c = 0; c * 1023 < count; c++)
+                Graphics.RenderMeshInstanced(rp, Mesh, 0, chunks[c], Mathf.Min(1023, count - c * 1023));
+        }
 
         public void Draw()
         {

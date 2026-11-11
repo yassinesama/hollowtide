@@ -38,7 +38,7 @@ namespace Hollowtide.World
         {
             mountainMats.Clear(); mountainSeason = -1; rockFog = -1;
             rocks.Clear(); rockBatches.Clear();
-            tall.Clear(); tallFog = -1;
+            tall.Clear(); tallFog = -1; treeTints.Clear(); treeBase.Clear(); treeAutumnShown = -1f;
             if (map.GridCell <= 0f) return;
             var mat = WorldKit.Toon(RockGrey, hexTex, 3f);
             mountainMats.Add(mat);
@@ -167,7 +167,8 @@ namespace Hollowtide.World
                 t.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
                 int k = rng.Next(models.Length);
                 // Measured across, so the crown never spreads past the cell.
-                WorldKit.Model(t, models[k], hexTex, new Color(0.75f, 0.85f, 0.75f), size * 1.05f);
+                var tree = WorldKit.Model(t, models[k], hexTex, new Color(0.75f, 0.85f, 0.75f), size * 1.05f);
+                foreach (var r in tree.GetComponentsInChildren<Renderer>()) foreach (var m in r.sharedMaterials) if (m != null && m.HasProperty("_BaseColor") && treeTints.Add(m)) treeBase[m] = m.GetColor("_BaseColor");
                 tall.Add(t);
             }
             for (int y = 0; y < h; y += step)
@@ -184,30 +185,104 @@ namespace Hollowtide.World
                 }
         }
 
-        // Plateaus: the raised top (the polygon at PlateauHeight), a rock cliff down every edge
-        // except the ramps, and a sloped ramp from each ramp segment out to the plain.
+        // Plateaus as a canyon (design, 11 Nov "The valley as a canyon", after Yassine's "a low straight flat grey band"; the
+        // Algarve cliffs): the top out to the wandering rim (CliffShape, the same shape Ground stands things on), a sandstone
+        // wall down every edge but the ramps, in horizontal bands (cream top, rust and ochre strata, a darker foot) that
+        // wave a little, pushed in and out by up to 1.5 m in buttresses and gullies and flaring at the foot, a grass lip
+        // over the top edge, a scree and sand strip at the foot, and the ramps down to the floor.
+        const int WallRows = 8;
+        const float InsetFromRim = CliffShape.Wander + 0.4f, LipOut = 0.45f, LipDrop = 0.3f, ScreeWide = 2.5f;
+
         void BuildPlateaus(MapView map)
         {
             if (map.Plateaus.Count == 0) return;
-            var top = WorldKit.Toon(new Color(0.46f, 0.62f, 0.3f), null, 0f);
-            var cliff = WorldKit.Toon(new Color(0.44f, 0.4f, 0.36f), null, 2f);
-            var ramp = WorldKit.Toon(new Color(0.58f, 0.48f, 0.33f), null, 0f);
+            // On a painted map the top, the lip and the ramps wear the ground's picture (their uv is their map place).
+            // All terrain: what they hide gets a silhouette (WorldSilhouette, 11 Nov).
+            var top = groundPainted ? ground : WorldKit.Terrain(WorldKit.Toon(new Color(0.46f, 0.62f, 0.3f), null, 0f));
+            var wallMat = WorldKit.Terrain(WorldKit.Toon(Color.white, StrataTexture(), 0f));
+            var sand = WorldKit.Terrain(WorldKit.Toon(new Color(0.55f, 0.45f, 0.31f), null, 0f));
+            var ramp = groundPainted ? ground : WorldKit.Terrain(WorldKit.Toon(new Color(0.58f, 0.48f, 0.33f), null, 0f));
             float H = Ground.PlateauHeight;
-            foreach (var (poly, ramps) in map.Plateaus)
+            for (int pi = 0; pi < map.Plateaus.Count; pi++)
             {
-                if (poly.Count < 3) continue;
-                // The top: the polygon cut into triangles (ear clipping, works for any simple shape).
-                var verts = new List<Vector3>();
-                foreach (var (x, y) in poly) verts.Add(new Vector3(x, H, y));
-                AddMesh("plateau top", verts, Triangulate(poly), top);
-                // The cliff: one wall per edge, from the top down to the plain, skipping ramp stretches.
-                for (int i = 0; i < poly.Count; i++)
+                var (poly, ramps) = map.Plateaus[pi];
+                if (poly.Count < 3 || pi >= Ground.Rims.Count) continue;
+                var rim = Ground.Rims[pi];
+                int n = rim.Points.Count;
+
+                // The top: content's polygon pulled in past the wander (cut into triangles), then a strip from it out to the rim.
+                var inset = new List<(float x, float y)>();
+                var insetAt = new Vector2[n];
+                for (int c = 0; c < rim.Corner.Count; c++)
                 {
-                    var a = poly[i]; var b = poly[(i + 1) % poly.Count];
-                    if (OnRamp(ramps, a, b)) continue;
-                    var wall = new List<Vector3> { new Vector3(a.x, H, a.y), new Vector3(b.x, H, b.y), new Vector3(b.x, -0.05f, b.y), new Vector3(a.x, -0.05f, a.y) };
-                    AddMesh("cliff", wall, new List<int> { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 }, cliff);
+                    int j = rim.Corner[c];
+                    // The miter: the bisector against this corner's own edge, so the pulled-in edges stay parallel to content's.
+                    var ea = new Vector2(poly[c].x, poly[c].y); var eb = new Vector2(poly[(c + 1) % poly.Count].x, poly[(c + 1) % poly.Count].y);
+                    var ed = (eb - ea).normalized;
+                    var edgeN = new Vector2(ed.y, -ed.x);
+                    if (Vector2.Dot(edgeN, rim.Outward[j]) < 0f) edgeN = -edgeN;
+                    float miter = 1f / Mathf.Max(0.35f, Vector2.Dot(rim.Outward[j], edgeN));
+                    var q = rim.Base[j] - rim.Outward[j] * InsetFromRim * miter;
+                    inset.Add((q.x, q.y));
                 }
+                for (int j = 0; j < n; j++)
+                {
+                    int c = rim.Corner.IndexOf(j);
+                    insetAt[j] = c >= 0 ? new Vector2(inset[c].x, inset[c].y) : rim.Base[j] - rim.Outward[j] * InsetFromRim;
+                }
+                var topVerts = new List<Vector3>();
+                foreach (var (x, y) in inset) topVerts.Add(new Vector3(x, H, y));
+                AddMesh("plateau top", topVerts, Triangulate(inset), top);
+                var sv = new List<Vector3>(); var st = new List<int>();
+                for (int j = 0; j < n; j++)
+                {
+                    int k = (j + 1) % n;
+                    Quad(sv, st, new Vector3(insetAt[j].x, H, insetAt[j].y), new Vector3(insetAt[k].x, H, insetAt[k].y),
+                        new Vector3(rim.Points[k].x, H, rim.Points[k].y), new Vector3(rim.Points[j].x, H, rim.Points[j].y), Vector3.up);
+                }
+                AddMesh("plateau rim", sv, st, top);
+
+                // The wall: one column of WallRows + 1 points under each rim point, pushed out and in.
+                var wv = new List<Vector3>(); var wuv = new List<Vector2>(); var wt = new List<int>();
+                var lv = new List<Vector3>(); var lt = new List<int>();
+                var gv = new List<Vector3>(); var gt = new List<int>();
+                var columns = new int[n];
+                for (int j = 0; j < n; j++)
+                {
+                    columns[j] = wv.Count;
+                    float s = rim.Along[j];
+                    for (int r = 0; r <= WallRows; r++)
+                    {
+                        float y = H * (1f - r / (float)WallRows);
+                        var at = rim.Points[j] + rim.Outward[j] * Push(s, y, H);
+                        wv.Add(new Vector3(at.x, r == WallRows ? -0.05f : y, at.y));
+                        float wave = 0.5f * (CliffShape.Noise(s * 0.05f, 3.3f) * 2f - 1f);
+                        wuv.Add(new Vector2(s / 6f, Mathf.Clamp01((y + wave) / H)));
+                    }
+                }
+                for (int j = 0; j < n; j++)
+                {
+                    if (rim.RampAfter[j]) continue;
+                    int k = (j + 1) % n;
+                    var outward = ((rim.Outward[j] + rim.Outward[k]) * 0.5f).normalized;
+                    for (int r = 0; r < WallRows; r++)
+                        QuadIdx(wv, wt, columns[j] + r, columns[k] + r, columns[k] + r + 1, columns[j] + r + 1, new Vector3(outward.x, 0f, outward.y));
+                    // The grass lip: out over the top of the wall and a little down.
+                    var a = rim.Points[j]; var b = rim.Points[k];
+                    var ao = a + rim.Outward[j] * LipOut; var bo = b + rim.Outward[k] * LipOut;
+                    Quad(lv, lt, new Vector3(a.x, H + 0.01f, a.y), new Vector3(b.x, H + 0.01f, b.y), new Vector3(bo.x, H - LipDrop, bo.y), new Vector3(ao.x, H - LipDrop, ao.y), new Vector3(outward.x, 1f, outward.y));
+                    // The scree: sand and stones from the foot out about ScreeWide metres, a ragged outer edge.
+                    var fa = new Vector2(wv[columns[j] + WallRows].x, wv[columns[j] + WallRows].z);
+                    var fb = new Vector2(wv[columns[k] + WallRows].x, wv[columns[k] + WallRows].z);
+                    float wa = ScreeWide * (0.6f + 0.8f * CliffShape.Noise(rim.Along[j] * 0.4f, 9f));
+                    float wb = ScreeWide * (0.6f + 0.8f * CliffShape.Noise(rim.Along[k] * 0.4f, 9f));
+                    var fa2 = fa + rim.Outward[j] * wa; var fb2 = fb + rim.Outward[k] * wb;
+                    Quad(gv, gt, new Vector3(fa.x, 0.05f, fa.y), new Vector3(fb.x, 0.05f, fb.y), new Vector3(fb2.x, 0.03f, fb2.y), new Vector3(fa2.x, 0.03f, fa2.y), Vector3.up);
+                }
+                AddMeshUv("cliff", wv, wuv, wt, wallMat);
+                AddMesh("cliff lip", lv, lt, top);
+                AddMesh("cliff scree", gv, gt, sand);
+
                 foreach (var (ax, ay, bx, by) in ramps)
                 {
                     var a = new Vector2(ax, ay); var b = new Vector2(bx, by);
@@ -216,30 +291,84 @@ namespace Hollowtide.World
                     var mid = (a + b) / 2f;
                     if (MapView.Inside(poly, mid.x + outward.x * 0.5f, mid.y + outward.y * 0.5f)) outward = -outward;
                     var a2 = a + outward * Ground.RampLength; var b2 = b + outward * Ground.RampLength;
-                    var slope = new List<Vector3> { new Vector3(a.x, H + 0.02f, a.y), new Vector3(b.x, H + 0.02f, b.y), new Vector3(b2.x, 0.02f, b2.y), new Vector3(a2.x, 0.02f, a2.y) };
-                    AddMesh("ramp", slope, new List<int> { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 }, ramp);
+                    var rv = new List<Vector3>(); var rt = new List<int>();
+                    Quad(rv, rt, new Vector3(a.x, H + 0.02f, a.y), new Vector3(b.x, H + 0.02f, b.y), new Vector3(b2.x, 0.02f, b2.y), new Vector3(a2.x, 0.02f, a2.y), Vector3.up);
+                    AddMesh("ramp", rv, rt, ramp);
                 }
             }
         }
 
-        static bool OnRamp(List<(float ax, float ay, float bx, float by)> ramps, (float x, float y) a, (float x, float y) b)
+        // How far the wall stands out (+) or in (-) from the rim at this height: buttresses and gullies along the rim,
+        // a little rough per row, nothing at the very top (it meets the rim and its lip), and flaring out at the foot.
+        static float Push(float s, float y, float h)
         {
-            // An edge is a ramp's when the ramp's middle lies on it.
-            foreach (var (ax, ay, bx, by) in ramps)
+            float bn = CliffShape.Noise(s * 0.3f, 1.7f) * 2f - 1f;
+            float buttress = Mathf.Sign(bn) * Mathf.Pow(Mathf.Abs(bn), 0.6f);
+            float rough = CliffShape.Noise(s * 0.9f, y * 0.7f + 20f) * 2f - 1f;
+            float fromTop = Mathf.Clamp01((h - y) / 1.2f);
+            float foot = 1f - y / h;
+            return Mathf.Clamp(fromTop * (1.1f * buttress + 0.35f * rough) + 1.2f * foot * foot * foot, -1.5f, 2.2f);
+        }
+
+        // A quad whose face looks toward facing (its winding picked so), added to the lists.
+        static void Quad(List<Vector3> v, List<int> t, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 facing)
+        {
+            int i = v.Count;
+            v.Add(a); v.Add(b); v.Add(c); v.Add(d);
+            AddQuad(t, v, i, i + 1, i + 2, i + 3, facing);
+        }
+
+        static void QuadIdx(List<Vector3> v, List<int> t, int a, int b, int c, int d, Vector3 facing) => AddQuad(t, v, a, b, c, d, facing);
+
+        static void AddQuad(List<int> t, List<Vector3> v, int a, int b, int c, int d, Vector3 facing)
+        {
+            // Unity's front face is clockwise seen from the front: cross(b - a, c - a) points to the front.
+            bool flip = Vector3.Dot(Vector3.Cross(v[b] - v[a], v[c] - v[a]), facing) < 0f;
+            if (!flip) { t.Add(a); t.Add(b); t.Add(c); t.Add(a); t.Add(c); t.Add(d); }
+            else { t.Add(a); t.Add(c); t.Add(b); t.Add(a); t.Add(d); t.Add(c); }
+        }
+
+        // The sandstone's bands, foot (v 0) to top (v 1): a darker foot, rust and ochre strata, a cream top.
+        static Texture2D StrataTexture()
+        {
+            var bands = new (float upTo, Color c)[]
             {
-                var m = new Vector2((ax + bx) / 2f, (ay + by) / 2f);
-                var p = new Vector2(a.x, a.y); var q = new Vector2(b.x, b.y);
-                var d = q - p;
-                float t = Mathf.Clamp01(Vector2.Dot(m - p, d) / Mathf.Max(0.0001f, d.sqrMagnitude));
-                if (Vector2.Distance(p + d * t, m) < 0.5f) return true;
+                (0.12f, new Color(0.24f, 0.17f, 0.12f)), (0.30f, new Color(0.42f, 0.23f, 0.13f)), (0.38f, new Color(0.53f, 0.39f, 0.2f)),
+                (0.48f, new Color(0.47f, 0.29f, 0.17f)), (0.66f, new Color(0.56f, 0.42f, 0.23f)), (0.72f, new Color(0.43f, 0.25f, 0.15f)),
+                (0.88f, new Color(0.6f, 0.49f, 0.31f)), (1.01f, new Color(0.65f, 0.6f, 0.47f)),
+            };
+            const int Tall = 128;
+            var tex = new Texture2D(1, Tall, TextureFormat.RGBA32, false) { name = "cliff strata", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            for (int i = 0; i < Tall; i++)
+            {
+                float v = (i + 0.5f) / Tall;
+                var c = bands[bands.Length - 1].c;
+                foreach (var (upTo, col) in bands) if (v < upTo) { c = col; break; }
+                tex.SetPixel(0, i, c);
             }
-            return false;
+            tex.Apply();
+            return tex;
+        }
+
+        void AddMeshUv(string name, List<Vector3> verts, List<Vector2> uv, List<int> tris, Material mat)
+        {
+            var mesh = new Mesh { indexFormat = verts.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
         }
 
         void AddMesh(string name, List<Vector3> verts, List<int> tris, Material mat)
         {
-            var mesh = new Mesh();
+            var mesh = new Mesh { indexFormat = verts.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
             mesh.SetVertices(verts);
+            if (groundPainted) { var uv = new List<Vector2>(verts.Count); foreach (var v in verts) uv.Add(GroundPaint.UvOf(v.x, v.z)); mesh.SetUVs(0, uv); }
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();

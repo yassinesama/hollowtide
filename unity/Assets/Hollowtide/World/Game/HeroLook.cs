@@ -40,6 +40,14 @@ namespace Hollowtide.World
             root.SetParent(parent, false);
             var tex = Resources.Load<Texture2D>("Characters/barbarian_texture");
             var go = WorldKit.Model(root, "Characters/Barbarian", tex, Color.white, 2.4f * scale, true);
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) foreach (var m in r.sharedMaterials) WorldKit.NoSnow(m);   // no snow on the hero in winter
+            // Behind a cliff he stays seen (11 Nov): each part drawn once more as a flat gold silhouette where terrain hides it.
+            var seen = WorldKit.Silhouette(WorldKit.HeroSeen);
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = new List<Material>(r.sharedMaterials) { seen };
+                r.sharedMaterials = mats.ToArray();
+            }
             model = go.transform;
             anim = go.GetComponentInChildren<Animation>();
             if (anim != null) foreach (var n in Clips.Hero) if (anim[n] == null) Debug.LogError("hero model has no clip " + n);
@@ -68,6 +76,7 @@ namespace Hollowtide.World
                     upper.layer = 1;
                     upper.wrapMode = WrapMode.Loop;
                     upper.AddMixingTransform(spine, true);
+                    upper.speed = ShootSpeed();
                 }
             }
             // Every action loops while it lasts, except the cheer.
@@ -95,11 +104,11 @@ namespace Hollowtide.World
             fullSign.fontSize = 48; fullSign.characterSize = 0.06f; fullSign.anchor = TextAnchor.MiddleCenter;
             fullSign.color = new Color(1f, 0.85f, 0.3f);
             signGo.SetActive(false);
-            auraMat = WorldKit.Flat(new Color(1f, 0.85f, 0.35f, 0f));
+            auraMat = WorldKit.OverTerrain(WorldKit.Flat(new Color(1f, 0.85f, 0.35f, 0f)));
             aura = WorldKit.Box(root, root.position + Vector3.up * 0.06f, Quaternion.identity, Vector3.one, auraMat, PrimitiveType.Cylinder).transform;
             // A round marker on the ground under him, a child of the same object the body moves with,
             // so it can never lag or shake against the body.
-            marker = WorldKit.Box(root, root.position + Vector3.up * 0.04f, Quaternion.identity, new Vector3(1.6f, 0.01f, 1.6f), WorldKit.Flat(new Color(1f, 0.85f, 0.3f, 0.55f)), PrimitiveType.Cylinder).transform;
+            marker = WorldKit.Box(root, root.position + Vector3.up * 0.04f, Quaternion.identity, new Vector3(1.6f, 0.01f, 1.6f), WorldKit.OverTerrain(WorldKit.Flat(new Color(1f, 0.85f, 0.3f, 0.55f))), PrimitiveType.Cylinder).transform;
             WorldKit.Box(marker, marker.position + Vector3.up * 0.005f, Quaternion.identity, new Vector3(0.82f, 1f, 0.82f), WorldKit.Flat(new Color(0.3f, 0.5f, 0.2f, 1f)), PrimitiveType.Cylinder);
         }
 
@@ -154,7 +163,7 @@ namespace Hollowtide.World
                 shoot = true;
                 root.rotation = Quaternion.Slerp(root.rotation, WorldKit.Facing(cur.HeroFacing), 0.3f);
                 if (cur.HeroWeapon == 1) { clip = (swing / 60) % 2 == 0 ? Clips.SliceAcross : Clips.SliceDown; speed = 1.2f; swing++; }
-                else clip = Clips.Shoot2H;
+                else { clip = Clips.Shoot2H; speed = ShootSpeed(); }
             }
             else clip = Clips.Idle;
             Play(clip, speed);
@@ -230,6 +239,11 @@ namespace Hollowtide.World
         }
 
         // Two columns on his back, side by side, each one item kind, both swaying with his walk.
+        // The bow fires 1.6 times a second (content f5a85c5): one draw and release fits in ShootCycle seconds, so the
+        // hands keep up with the arrows (design, 11 Nov). Never slower than the clip as made.
+        const float ShootCycle = 0.6f;
+        float ShootSpeed() => anim != null && anim[Clips.Shoot2H] != null ? Mathf.Max(1f, anim[Clips.Shoot2H].length / ShootCycle) : 1f;
+
         void DrawStack(RenderSnapshot cur, BeltRenderer looks)
         {
             if (current != this) Hook();

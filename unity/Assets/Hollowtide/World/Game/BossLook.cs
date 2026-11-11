@@ -482,7 +482,7 @@ namespace Hollowtide.World
         static Material glow;
         static void Dress(Boss b, GameObject go)
         {
-            glow ??= WorldKit.Toon(new Color(0.45f, 0.8f, 1f), null, 0f, new Color(0.4f, 0.75f, 1.4f));
+            glow ??= WorldKit.NoSnow(WorldKit.Toon(new Color(0.45f, 0.8f, 1f), null, 0f, new Color(0.4f, 0.75f, 1.4f)));
             Material bone = null;
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
@@ -497,7 +497,7 @@ namespace Hollowtide.World
                         Texture tex = null;
                         if (mats[i] != null) tex = mats[i].HasProperty("baseColorTexture") ? mats[i].GetTexture("baseColorTexture") : mats[i].mainTexture;
                         if (tex != null) tex.filterMode = FilterMode.Point;
-                        bone = WorldKit.Toon(Color.white, tex, 3f);
+                        bone = WorldKit.NoSnow(WorldKit.Toon(Color.white, tex, 3f));
                         b.Bone.Add(bone);
                     }
                     mats[i] = bone;

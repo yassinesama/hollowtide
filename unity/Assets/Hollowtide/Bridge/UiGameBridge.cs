@@ -141,16 +141,34 @@ namespace Hollowtide.Bridge
                     made.cookingUnit = answer.CookUnit >= 0 ? Name(runner.Sim.UnitNames, answer.CookUnit) : null;
                     made.progress = answer.Progress; made.secondsLeft = answer.SecondsLeft;
                     foreach (var m in answer.Missing) made.missing[Name(runner.Sim.ItemNames, m.Item)] = m.Short;
-                    foreach (var r in answer.Rates) made.rates.Add(new UiItemRate { item = Name(runner.Sim.ItemNames, r.Item), madePerMinute = r.MadePerMinute, neededPerMinute = r.NeededPerMinute });
+                    foreach (var r in answer.Rates) made.rates.Add(new UiItemRate { item = Name(runner.Sim.ItemNames, r.Item), madePerMinute = r.MadePerMinute, neededPerMinute = r.NeededPerMinute, plainMadePerMinute = r.MadePerMinute / Mathf.Max(0.01f, answer.RateScale) });
+                    // The ember tree on it (11 Nov): the techs that boost it, and the tower's numbers without them.
+                    made.boosts.AddRange(answer.Boosts);
+                    if (answer.Tower) { made.plainRange = ts.Range - answer.RangeAdd; made.plainShotsPerMinute = ts.ShotsPerMinute * answer.ReloadScale; }
+                    // The maker card (sim ebdcc6b), mapped as agreed with ui: the stall is the building's, the queue stays empty.
+                    foreach (var m in answer.Makes)
+                    {
+                        var slot = new UiMakeSlot { item = m.Item >= 0 ? Name(runner.Sim.ItemNames, m.Item) : null, unit = m.Unit >= 0 ? Name(runner.Sim.UnitNames, m.Unit) : null, progress = m.Progress, running = m.Running, queued = m.Queued };
+                        if (m.ShortItem >= 0) { var sn = Name(runner.Sim.ItemNames, m.ShortItem); if (sn != null) slot.missing[sn] = m.ShortOfItem; }
+                        made.making.Add(slot);
+                    }
+                    foreach (var k in answer.Ins) made.stocksIn.Add(new UiStock { item = Name(runner.Sim.ItemNames, k.Item), count = k.Count, cap = k.Cap });
+                    foreach (var k in answer.Outs) made.stocksOut.Add(new UiStock { item = Name(runner.Sim.ItemNames, k.Item), count = k.Count, cap = k.Cap });
                     return made;
                 });
             if (!have || hit == null) return false;
             into.rates.Clear();
-            foreach (var r in hit.rates) into.rates.Add(new UiItemRate { item = r.item, madePerMinute = r.madePerMinute, neededPerMinute = r.neededPerMinute });
+            foreach (var r in hit.rates) into.rates.Add(new UiItemRate { item = r.item, madePerMinute = r.madePerMinute, neededPerMinute = r.neededPerMinute, plainMadePerMinute = r.plainMadePerMinute });
+            into.boosts.Clear(); into.boosts.AddRange(hit.boosts);
+            into.plainRange = hit.plainRange; into.plainShotsPerMinute = hit.plainShotsPerMinute;
             into.isTower = hit.isTower; into.shotsPerMinute = hit.shotsPerMinute; into.maxShotsPerMinute = hit.maxShotsPerMinute; into.range = hit.range; into.damagePerShot = hit.damagePerShot;
             into.cookingItem = hit.cookingItem; into.cookingUnit = hit.cookingUnit; into.progress = hit.progress; into.secondsLeft = hit.secondsLeft;
             into.missing.Clear();
             foreach (var m in hit.missing) into.missing[m.Key] = m.Value;
+            into.making.Clear(); into.making.AddRange(hit.making);
+            into.stocksIn.Clear(); into.stocksIn.AddRange(hit.stocksIn);
+            into.stocksOut.Clear(); into.stocksOut.AddRange(hit.stocksOut);
+            into.queue.Clear(); into.queueMax = 0;
             return true;
         }
 
@@ -301,18 +319,136 @@ namespace Hollowtide.Bridge
         public static bool TutorialRun;
         bool startingGame;
 
-        // done always comes, even after a failure: the UI's menu closes on it.
+        // done always comes, even after a failure: the UI's menu closes on it. Modes (11 Nov start menu): "campaign"
+        // the valley, "play" mountain hold (both a new game in the save slot), "endless" the endless world,
+        // "tutorial" First Night, "sandbox" as endless, "map:<id>" a test map (never saved, so a test never
+        // replaces the player's game).
         public void StartGame(string mode, Action done = null)
         {
-            if (startingGame) { done?.Invoke(); return; }
+            if (startingGame || SaveResume.Busy) { done?.Invoke(); return; }
             startingGame = true;
             TutorialRun = mode == "tutorial";
-            if (mode == "play") { SaveSlot.Clear(); SaveSlot.ResumeDiffers = false; }   // Play is a new game
-            try { RestartOnMap(GameMaps.Id(mode == "sandbox" ? GameMaps.Sandbox : mode == "tutorial" ? GameMaps.Tutorial : GameMaps.Play), null); }
+            bool test = mode != null && mode.StartsWith("map:");
+            TestMapRun = test;
+            SaveSlot.Held = false;
+            bool fresh = mode == "play" || mode == "campaign";
+            if (fresh) { SaveSlot.Clear(); SaveSlot.ResumeDiffers = false; Saved = null; }   // a new game takes the slot
+            string map = test ? mode.Substring(4)
+                : GameMaps.Id(mode == "campaign" ? GameMaps.Campaign : mode == "sandbox" || mode == "endless" ? GameMaps.Sandbox : mode == "tutorial" ? GameMaps.Tutorial : GameMaps.Play);
+            try { RestartOnMap(map, null); }
             catch (Exception e) { Debug.LogError("start game failed: " + e.Message); }
             startingGame = false;
+            MenuUp = false;
             runner.SetSpeed(1);
             done?.Invoke();
+        }
+
+        // The start menu (design and ui, 11 Nov). A plain launch opens on it with a paused stand-in run behind
+        // (MainBoot sets MenuUp and SaveSlot.Held); nothing resumes by itself any more.
+        public static bool MenuUp;
+        // The one saved game, read at boot without replaying it; null when none.
+        public static SaveSlot.Found Saved;
+        // A test map from the menu's Tests row: its run never writes the save.
+        public static bool TestMapRun;
+        public bool MenuFirst => MenuUp;
+        public bool HasSave => Saved != null;
+        public string SaveSummary
+        {
+            get
+            {
+                if (Saved == null) return null;
+                string map = MapTitle(Saved.MapName) ?? GameMaps.Id(Saved.MapName);
+                if (Saved.Night > 0) return $"Night {Saved.Night}, {map}";
+                int minutes = Mathf.RoundToInt(Saved.EndTick * Hollowtide.Core.SimTime.Dt / 60f);
+                return $"{map}, {minutes} min in";
+            }
+        }
+        public float LoadProgress => SaveResume.Progress;
+        Action continueDone;
+
+        // Continue: the save replays off the main thread (SaveResume) while the menu shows LoadProgress; done comes
+        // once the resumed run is up. A save that cannot be resumed is dropped and a new game on mountain hold starts.
+        public void ContinueSave(Action done)
+        {
+            if (Saved == null || SaveResume.Busy || continueDone != null) { done?.Invoke(); return; }
+            continueDone = done ?? (() => { });
+            SaveResume.Begin(Saved, ContentSource.LoadAll(), Application.platform == RuntimePlatform.WebGLPlayer);
+        }
+
+        void PollContinue()
+        {
+            if (continueDone == null) return;
+            SaveResume.Slice();
+            if (SaveResume.Busy) return;
+            var done = continueDone;
+            continueDone = null;
+            if (!SaveResume.Ready)
+            {
+                SaveSlot.Held = false; SaveSlot.Clear(); Saved = null;
+                StartGame("play", done);
+                return;
+            }
+            TutorialRun = false; TestMapRun = false;
+            SaveSlot.Held = false;
+            runner.MapName = Saved.MapName;
+            runner.MaxRing = Saved.Ring;
+            if (Catalog != null) Catalog.maxRing = Saved.Ring;
+            Restart(() => { MenuUp = false; runner.SetSpeed(1); done(); });
+        }
+
+        // The pause menu's "Back to menu": the run is written now, then held paused behind the menu.
+        public void SaveAndLeave(Action done)
+        {
+            void Leave()
+            {
+                runner.SetSpeed(0);
+                SaveSlot.Held = true;
+                MenuUp = true;
+                Saved = SaveSlot.Load(ContentSource.LoadAll());
+                done?.Invoke();
+            }
+            if (runner.Sim is RealSim) runner.Ask(() => runner.Sim is RealSim real ? real.SaveNow() : "no sim", _ => Leave());
+            else Leave();
+        }
+
+        // The menu's Tests row.
+        static readonly string[] TestMapIds = { "mountain-hold", "first", "barracks", "testbed", "equilibrium" };
+        static readonly Dictionary<string, string> TestMapLines = new Dictionary<string, string>
+        {
+            { "mountain-hold", "The first map: one hold in the hills." }, { "first", "First light, the small starter map." },
+            { "barracks", "Everything prebuilt and fed, units from the start." }, { "testbed", "A flat test field." },
+            { "equilibrium", "The endless world." },
+        };
+        List<UiMenuMap> testMaps;
+        public List<UiMenuMap> TestMaps
+        {
+            get
+            {
+                if (testMaps != null) return testMaps;
+                testMaps = new List<UiMenuMap>();
+                foreach (var id in TestMapIds)
+                {
+                    string title = MapTitle("maps/" + id);
+                    if (title != null) testMaps.Add(new UiMenuMap { id = id, name = title, line = TestMapLines[id] });
+                }
+                return testMaps;
+            }
+        }
+
+        // A map's own "name" ("Mountain hold"), else its file name; null when the content has no such map. Read once.
+        static readonly Dictionary<string, string> mapTitles = new Dictionary<string, string>();
+        static string MapTitle(string map)
+        {
+            if (mapTitles.TryGetValue(map, out var known)) return known;
+            string title = null;
+            try
+            {
+                if (ContentSource.LoadAll().TryGetValue(map, out var text))
+                    title = JObject.Parse(text)["name"] is JToken n && n.Type == JTokenType.String ? (string)n : GameMaps.Id(map);
+            }
+            catch (Exception) { title = GameMaps.Id(map); }
+            mapTitles[map] = title;
+            return title;
         }
 
         // The top strip's two toggles, kept across launches. The world's sound player reads them.
@@ -408,6 +544,141 @@ namespace Hollowtide.Bridge
             return true;
         }
 
+        // A single click (design, 10 Nov: left click on an enemy makes the selection attack it): the id of what is
+        // under the screen point, enemies first, then units, then buildings, the nearest body on screen within
+        // radiusPx pixels of the point (its middle, about a metre up). what is "enemy", "unit" or "building".
+        // Only what the fog shows can be picked (the enemy rows are already the visible ones). False when nothing
+        // is there or there is no camera.
+        public bool TryPickAt(Vector2 screen, out int id, out string what, float radiusPx = 28f)
+        {
+            id = 0; what = null;
+            var cam = Camera.main;
+            if (cam == null) return false;
+            var st = State;
+            float best = radiusPx * radiusPx;
+            for (int i = 0; i < st.enemyCount; i++) Nearer(cam, screen, st.enemies[i].pos, 0.9f, st.enemies[i].id, "enemy", ref best, ref id, ref what);
+            if (what != null) return true;
+            for (int i = 0; i < st.unitCount; i++) Nearer(cam, screen, st.units[i].pos, 0.8f, st.units[i].id, "unit", ref best, ref id, ref what);
+            if (what != null) return true;
+            best = Mathf.Max(best, 45f * 45f);   // a building is bigger on screen than a body
+            foreach (var b in st.buildings) Nearer(cam, screen, b.pos, 1f, b.id, "building", ref best, ref id, ref what);
+            return what != null;
+        }
+
+        static void Nearer(Camera cam, Vector2 screen, Vector2 at, float above, int candidate, string kind, ref float best, ref int id, ref string what)
+        {
+            var p = cam.WorldToScreenPoint(new Vector3(at.x, (GroundAt != null ? GroundAt(at.x, at.y) : 0f) + above, at.y));
+            if (p.z <= 0f) return;
+            float d = (new Vector2(p.x, p.y) - screen).sqrMagnitude;
+            if (d < best) { best = d; id = candidate; what = kind; }
+        }
+
+        // A double click (design, 10 Nov): every unit, building or visible enemy of this kind whose middle is on
+        // the screen now, by id. The kind is the content name ("archer", "knight", "tower_fire"). Units are looked
+        // at first, then buildings, then enemies; a name used by both a unit and a building returns both.
+        public bool VisibleActorsOfKind(string kind, List<int> into)
+        {
+            into.Clear();
+            var cam = Camera.main;
+            if (cam == null || string.IsNullOrEmpty(kind)) return false;
+            var all = new Rect(0f, 0f, Screen.width, Screen.height);
+            var st = State;
+            for (int i = 0; i < st.unitCount; i++) if (st.units[i].kind == kind && OnScreenIn(cam, all, st.units[i].pos, 0.8f)) into.Add(st.units[i].id);
+            foreach (var b in st.buildings) if (b.kind == kind && OnScreenIn(cam, all, b.pos, 1f)) into.Add(b.id);
+            for (int i = 0; i < st.enemyCount; i++) if (st.enemies[i].kind == kind && OnScreenIn(cam, all, st.enemies[i].pos, 0.9f)) into.Add(st.enemies[i].id);
+            return true;
+        }
+
+        // Alerts (Yassine, 10 Nov). "spotted": enemies first come into sight, once per group (20 s apart; a day
+        // roamer only the first time it is seen). "attack": one of ours (building, wall, belt, unit or the hero) takes
+        // damage, at most once per 20 m square every 15 s. Each adds a ping for the screen (UiState.attackPings 8 s,
+        // spottedPings 5 s) and raises Alerted ("spotted" or "attack") for the sound player.
+        public static event Action<string> Alerted;
+        const float SpottedEvery = 20f, AttackEvery = 15f, AttackCell = 20f, AttackPingSeconds = 8f, SpottedPingSeconds = 5f;
+        readonly HashSet<int> seenEnemies = new HashSet<int>();
+        readonly HashSet<int> seenNow = new HashSet<int>();
+        readonly Dictionary<long, float> attackCellAt = new Dictionary<long, float>();
+        readonly List<(Vector2 pos, float at, string kind)> attackPingsAt = new List<(Vector2, float, string)>(), spottedPingsAt = new List<(Vector2, float, string)>();
+        UiNightHolder holderKept;   // one holder object reused, so the bar gets no new object a frame
+        float spottedAt = -999f;
+
+        void FillAlerts(RenderSnapshot s, ISimSource sim)
+        {
+            float now = Time.time;
+            // Spotted (11 Nov, Yassine: on the open valley "Incoming" never stopped, the horde gathering on the dead soil
+            // being in sight all day): only enemies coming at us count. Never one still gathering (it counts the moment it
+            // is released to march), a day roamer only within RoamerNear metres of something of ours, and every marching
+            // one once, in sight (on a fogged map that is when it is first seen).
+            seenNow.Clear();
+            Vector2 firstAt = default; string firstKind = null; bool fresh = false;
+            var e = s.Enemies;
+            for (int i = 0; i < e.High; i++)
+            {
+                if (!e.Alive[i] || !s.Visible(e.X[i], e.Y[i])) continue;
+                if (e.Gathering[i]) continue;
+                if (e.HomeRadius[i] > 0f && !NearOurs(s, e.X[i], e.Y[i], RoamerNear)) continue;
+                int id = (e.Generation[i] << 20) | (1 << 16) | i;
+                seenNow.Add(id);
+                if (seenEnemies.Contains(id)) continue;
+                if (!fresh) { fresh = true; firstAt = new Vector2(e.X[i], e.Y[i]); firstKind = Name(sim.EnemyNames, e.Kind[i]); }
+            }
+            // A night attacker leaving sight may be spotted again; a roamer stays known.
+            seenEnemies.RemoveWhere(id => !seenNow.Contains(id) && !IsRoamer(s, id));
+            foreach (var id in seenNow) seenEnemies.Add(id);
+            if (fresh && now - spottedAt >= SpottedEvery)
+            {
+                spottedAt = now;
+                spottedPingsAt.Add((firstAt, now, firstKind));
+                Alerted?.Invoke("spotted");
+            }
+            // Under attack.
+            foreach (var ev in runner.Events)
+            {
+                string what = null;
+                if (ev.Type == EventTypes.BuildingDamaged) what = "building";
+                else if (ev.Type == EventTypes.Hit)
+                {
+                    int k = Hollowtide.Core.Ids.Kind(ev.Id);
+                    what = k == Hollowtide.Core.Ids.KindUnit ? "unit" : k == Hollowtide.Core.Ids.KindWall ? "wall" : k == Hollowtide.Core.Ids.KindBelt ? "belt" : k == Hollowtide.Core.Ids.KindBuilding ? "building" : null;
+                }
+                if (what == null) continue;
+                long cell = ((long)Mathf.FloorToInt(ev.X / AttackCell) << 32) ^ (uint)Mathf.FloorToInt(ev.Y / AttackCell);
+                if (attackCellAt.TryGetValue(cell, out var last) && now - last < AttackEvery) continue;
+                attackCellAt[cell] = now;
+                attackPingsAt.Add((new Vector2(ev.X, ev.Y), now, what));
+                Alerted?.Invoke("attack");
+            }
+            Ages(attackPingsAt, State.attackPings, AttackPingSeconds, now);
+            Ages(spottedPingsAt, State.spottedPings, SpottedPingSeconds, now);
+        }
+
+        const float RoamerNear = 25f;
+
+        // Something of ours within reach metres: the fire, the hero or a standing building.
+        static bool NearOurs(RenderSnapshot s, float x, float y, float reach)
+        {
+            float r2 = reach * reach;
+            if (Sq(x - s.HearthX, y - s.HearthY) < r2 || Sq(x - s.HeroX, y - s.HeroY) < r2) return true;
+            for (int b = 0; b < s.BuildingCount; b++)
+                if (!s.BuildingWrecked[b] && Sq(x - s.BuildingX[b], y - s.BuildingY[b]) < r2) return true;
+            return false;
+        }
+
+        static float Sq(float dx, float dy) => dx * dx + dy * dy;
+
+        static bool IsRoamer(RenderSnapshot s, int id)
+        {
+            int slot = id & 0xFFFF;
+            return slot < s.Enemies.High && s.Enemies.Alive[slot] && s.Enemies.HomeRadius[slot] > 0f;
+        }
+
+        static void Ages(List<(Vector2 pos, float at, string kind)> from, List<UiPing> into, float keep, float now)
+        {
+            from.RemoveAll(p => now - p.at > keep);
+            into.Clear();
+            foreach (var p in from) into.Add(new UiPing { pos = p.pos, age = now - p.at, kind = p.kind });
+        }
+
         // The ground height at a map point, set by the world (Ground.At), so a thing on a hill is boxed where it is drawn.
         public static Func<float, float, float> GroundAt;
 
@@ -429,11 +700,22 @@ namespace Hollowtide.Bridge
         int nodeSig;
         void FillNodes(RenderSnapshot s)
         {
-            nodeSig = s.NodeSig;
+            nodeSig = s.NodeSig; nodeLevel = s.HearthLevel;
             State.nodes.Clear();
+            // The core level its ore opens at (content's item level, 11 Nov), 0 once open: refilled when the fire levels up.
+            var content = runner.Sim is RealSim real ? real.Sim.Content : null;
             for (int i = 0; i < s.NodeCount; i++)
-                State.nodes.Add(new UiNode { id = s.NodeId[i], kind = s.NodeKind[i], pos = new Vector2(s.NodeX[i], s.NodeY[i]), radius = s.NodeRadius[i], remaining = s.NodeAmount[i] });
+            {
+                int open = 0;
+                if (content != null && s.NodeKind[i] != null && content.NodeItem.TryGetValue(s.NodeKind[i], out int item) && item >= 0 && item < content.Tables.ItemLevel.Length)
+                {
+                    int level = content.Tables.ItemLevel[item];
+                    if (level > s.HearthLevel) open = level;
+                }
+                State.nodes.Add(new UiNode { id = s.NodeId[i], kind = s.NodeKind[i], pos = new Vector2(s.NodeX[i], s.NodeY[i]), radius = s.NodeRadius[i], remaining = s.NodeAmount[i], openLevel = open });
+            }
         }
+        int nodeLevel = -1;
 
         // Id to row of the snapshot's site rows, this frame.
         readonly Dictionary<int, int> siteRow = new Dictionary<int, int>();
@@ -516,13 +798,15 @@ namespace Hollowtide.Bridge
         // Called once per frame by the Main scene, after the runner took its snapshot for the frame.
         public void Refresh()
         {
+            PollContinue();
             var s = runner.Cur;
             if (s != null && TutorialRun && s.TutWantsRealGame) StartGame("play");
-            if (s != null && s.NodeSig != 0 && s.NodeSig != nodeSig) FillNodes(s);
+            if (s != null && s.NodeSig != 0 && (s.NodeSig != nodeSig || s.HearthLevel != nodeLevel)) FillNodes(s);
             var sim = runner.Sim;
             var st = State;
             FillTakenDown(sim);
             FillSites(s);
+            if (s != null) FillAlerts(s, sim);
             // What came in by belt lately, per building (storehouses show it; items, each once).
             foreach (var ev in runner.Events)
                 if (ev.Type == EventTypes.ItemArrived)
@@ -565,9 +849,14 @@ namespace Hollowtide.Bridge
             st.hearthfire.hp = s.HearthHp; st.hearthfire.maxHp = s.HearthMaxHp;
             var h = st.hero;
             h.pos = new Vector2(s.HeroX, s.HeroY);
+            h.id = s.HeroId;   // his unit id, for MoveUnits, AttackTarget and AttackMove
             st.waveMultiplier = s.WaveMultiplier;
             h.hasMoveTo = s.HeroHasMoveTo; h.moveTo = new Vector2(s.HeroMoveToX, s.HeroMoveToY);
             h.hp = s.HeroHp01; h.maxHp = 1;
+            // A recall counting down (sim bd7170c), and "lost" when he cannot be shown: a position that is no number or off the map.
+            h.recallIn = s.HeroRecallIn;
+            h.lost = float.IsNaN(s.HeroX) || float.IsNaN(s.HeroY) || float.IsInfinity(s.HeroX) || float.IsInfinity(s.HeroY)
+                || (runner.Sim != null && runner.Sim.Map.Width > 0 && (Mathf.Abs(s.HeroX) > runner.Sim.Map.Width / 2f + 1f || Mathf.Abs(s.HeroY) > runner.Sim.Map.Height / 2f + 1f));
             h.weapon = (UiWeapon)s.HeroWeapon;
             h.stackItem = s.HeroStackCount > 0 ? Name(names, s.HeroStackItem) : null;
             h.stackCount = s.HeroStackCount;
@@ -609,6 +898,9 @@ namespace Hollowtide.Bridge
                 b.rotation = s.BuildingRotation[i];
                 b.maxHp = s.BuildingMaxHp[i] > 0 ? s.BuildingMaxHp[i] : 1f; b.hp = s.BuildingHp01[i] * b.maxHp;
                 b.targetRule = RuleOf(s.BuildingRule[i]);
+                // A tower with no shot left in any ammo line (design, 10 Nov: towers starving). Same rule as the
+                // world's TowerDry hook: a wreck or a frame still rising is never dry.
+                b.dry = s.BuildingShowsAmmo[i] && !s.BuildingWrecked[i] && !s.BuildingRising[i] && s.BuildingAmmoFraction[i] <= 0f;   // sim's AmmoFraction (639358a)
                 b.hasRally = s.BuildingRallyX[i] != 0f || s.BuildingRallyY[i] != 0f;
                 b.rally = new Vector2(s.BuildingRallyX[i], s.BuildingRallyY[i]);
                 b.hasHopper = s.BuildingHopperMax[i] > 0;
@@ -617,6 +909,7 @@ namespace Hollowtide.Bridge
                 b.fedPercent = s.BuildingFed[i];
                 b.wrecked = s.BuildingWrecked[i];
                 b.stall = RenderSnapshot.StallName(s.BuildingStall[i]);
+                b.paused = s.BuildingPaused[i];   // the card's Pause or Resume (sim bd7170c)
                 b.light = (UiLight)s.BuildingLight[i]; b.lightReason = LightReasonName(s.BuildingLightReason[i]);
                 b.pickedItem = Name(names, s.BuildingUnloaderItem[i]);
                 b.lastAmmo = Name(names, s.BuildingLastShot[i]);
@@ -661,6 +954,11 @@ namespace Hollowtide.Bridge
                 if (!rift.open) closed++;
             }
             st.allRiftsClosed = s.RiftCount > 0 && closed == s.RiftCount;
+            // The rifts that attack tonight (ui's ids, index plus 1): the sim's chosen one when it says, else every open
+            // rift with a wave written for tonight (two on a boss night). The world's rift glow reads the same rule.
+            st.wakingRifts.Clear();
+            for (int r = 0; r < st.rifts.Count && r < s.RiftCount; r++)
+                if (s.RiftChosen >= 0 ? r == s.RiftChosen : s.RiftOpen[r] && s.RiftWave[r].Count > 0) st.wakingRifts.Add(r + 1);
             // Outposts: the buildings of that kind, with how far they see.
             st.outposts.Clear();
             for (int i = 0; i < s.BuildingCount; i++)
@@ -695,6 +993,23 @@ namespace Hollowtide.Bridge
                 n++;
             }
             st.enemyCount = n;
+
+            // The necromancer holding the night (sim b789bea): set while he lives, fog or not, so the bar can lead the
+            // player to him; nightHeld once the night's time is up and dawn waits on him. His next summons from sim f7ec370.
+            st.nightHeld = s.NightHeld;
+            int hs = s.HolderSlot;
+            if (hs >= 0 && hs < e.High && e.Alive[hs])
+            {
+                var ho = st.holder ?? (holderKept ??= new UiNightHolder());
+                ho.enemyId = (e.Generation[hs] << 20) | (1 << 16) | hs;
+                ho.kind = Name(sim.EnemyNames, e.Kind[hs]);
+                ho.pos = new Vector2(e.X[hs], e.Y[hs]);
+                ho.maxHp = e.MaxHp[hs] > 0 ? e.MaxHp[hs] : 1f;
+                ho.hp = e.Hp01[hs] * ho.maxHp;
+                ho.nextSummonIn = s.HolderSummonIn; ho.nextSummonKind = s.HolderSummonIn >= 0f ? Name(sim.EnemyNames, s.HolderSummonKind) : null;   // -1 and null once his list is done
+                st.holder = ho;
+            }
+            else st.holder = null;
 
             // Walls: health, how they mend (content walls.<kind>.repairItem and repairPerItem), and
             // whether they can fall at all.
@@ -751,6 +1066,7 @@ namespace Hollowtide.Bridge
         const float MinimapRampReach = 4f;   // world units from a ramp's edge that the minimap paints as ramp
         int minimapFog = -1, minimapRun = -1;
         bool minimapFrozen;
+        int minimapFogRun = -1;
         void FillMinimap(RenderSnapshot s, ISimSource sim)
         {
             var m = State.map;
@@ -759,6 +1075,9 @@ namespace Hollowtide.Bridge
             m.cellSize = s.FogCell; m.width = w; m.height = h;
             m.bounds = new Rect(s.FogOriginX, s.FogOriginY, w * s.FogCell, h * s.FogCell);
             if (m.fog == null || m.fog.Length != n) { m.fog = new byte[n]; m.explored = new byte[n]; minimapFog = -1; }
+            // A new run restarts the sim's fog count, so the same number can come back with other cells: copy again then
+            // (11 Nov, so the minimap never keeps the last run's fog on a map of the same size).
+            if (minimapFogRun != runner.RunNumber) { minimapFogRun = runner.RunNumber; minimapFog = -1; }
             if (s.FogVersion != minimapFog)
             {
                 // fog: in sight now (1) or not (0); explored: seen at least once (1) or never (0).

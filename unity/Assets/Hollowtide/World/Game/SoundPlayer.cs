@@ -44,8 +44,14 @@ namespace Hollowtide.World
         SimRunner runner;
         CameraRig rig;
 
+        // Alerts (Yassine, 10 Nov), heard everywhere: rows Alert.EnemySpotted and Alert.UnderAttack. The bridge decides
+        // when (UiGameBridge.FillAlerts: once per group, cooldowns per area) and gives the screen its pings.
+        void Alert(string what) { if (this != null) Play(what == "spotted" ? "Alert.EnemySpotted" : "Alert.UnderAttack", 1f, null); }
+        void OnDestroy() { UiGameBridge.Alerted -= Alert; }
+
         public void Setup(SimRunner runner, CameraRig rig, IReadOnlyDictionary<string, string> content)
         {
+            UiGameBridge.Alerted -= Alert; UiGameBridge.Alerted += Alert;
             this.runner = runner;
             this.rig = rig;
             for (int i = 0; i < Voices; i++) { voices[i] = gameObject.AddComponent<AudioSource>(); voices[i].playOnAwake = false; }
@@ -103,16 +109,24 @@ namespace Hollowtide.World
             // The hero's death comes as HeroDied and as a unit's Died: play it once.
             int heroDied = 0;
             foreach (var e in runner.Events) if (e.Type == EventTypes.HeroDied) heroDied = e.Id;
+            // A rift wakes this frame (one rift per night): its RiftWoke replaces the dusk horn, they would overlap (design, 10 Nov).
+            bool riftWoke = false;
+            foreach (var e in runner.Events) if (e.Type == EventTypes.RiftChosen) riftWoke = true;
 
             foreach (var e in runner.Events)
             {
+                // A rift wakes at dusk (design, 10 Nov): one call heard from anywhere, placed at that rift so it comes
+                // from its side of the screen, fog or not. Sound's row "RiftWoke"; silent until it exists.
+                if (e.Type == EventTypes.RiftChosen) { Play("RiftWoke", 1f, new Vector2(e.X, e.Y)); continue; }
+                if (riftWoke && e.Type == EventTypes.PhaseChanged && e.Kind == 1) continue;   // 1: dusk
                 if (e.Type == EventTypes.Died && (e.Other == 3 || (e.Other == 2 && heroDied != 0 && e.Id == heroDied))) continue;   // the hero's own death has its sound
                 // The sound key for this event and its detail, worked out once and reused (no strings
                 // built per event): ShotFired by projectile, Died by enemy (or "unit"), Hit by damage
                 // kind (or the Hearthfire), PhaseChanged by phase, WaveStarted with a boss ("boss").
                 // A building's stone (Material 1) is read from the last tick's rows: a broken one is gone from this one.
                 int stone = (e.Type == EventTypes.BuildingDamaged || e.Type == EventTypes.BuildingDestroyed) && stoneIds.Contains(e.Id) ? 2 : 0;
-                int detail = e.Type == EventTypes.ShotFired || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.HeroGathered ? e.Kind
+                int detail = e.Type == EventTypes.ShotFired || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.HeroGathered
+                    || e.Type == EventTypes.FireArrow || e.Type == EventTypes.ShieldBurnt || e.Type == EventTypes.BossSpecial || e.Type == EventTypes.TowerDry ? e.Kind
                     : e.Type == EventTypes.Died ? (e.Other == 2 ? -2 : e.Kind)
                     : e.Type == EventTypes.Hit ? (e.Id == s.HearthId ? -3 : e.Kind)
                     : e.Type == EventTypes.WaveStarted ? (e.Kind >= 0 ? BossBase + e.Kind : -5)
@@ -159,9 +173,10 @@ namespace Hollowtide.World
             foreach (var l in loops)
             {
                 float want;
-                if (l.Near == "hearthfire") want = l.Volume * Near(s.HearthX, s.HearthY) * (0.7f + 0.15f * s.HearthLevel);
+                if (l.Near == "hearthfire") want = l.Volume * NearLoop(s.HearthX, s.HearthY) * (0.7f + 0.15f * s.HearthLevel);
                 else if (l.Near == "belt") want = l.Volume * (s.BeltItemCount > 0 ? NearestBelt(s) : 0f);
                 else if (l.Near == "burning") want = l.Volume * (s.BurnCount > 0 ? NearestBurning(s) : 0f);
+                else if (l.Near != null && l.Near.StartsWith("working:")) want = l.Volume * NearestWorking(s, sim, l.Near.Substring(8)) * WorkingSoft;
                 else if (l.Near != null) want = 0f;   // tower loops wait for a tower look that says it is fed
                 else want = l == music || l == bed ? l.Volume : 0f;
                 // The top strip's toggles: music for the music loops, sounds for everything else.
@@ -309,11 +324,37 @@ namespace Hollowtide.World
             return Mathf.Clamp01(1f - d / Hearing) * Mathf.Lerp(0.7f, 1f, zoom);
         }
 
+        // A "near": "working:<building kind>" loop (design, 10 Nov: work.sawmill, work.forge, work.kiln): the nearest
+        // building of that kind that is working now (FeelHooks.Working), the same falloff as everything else, kept soft.
+        const float WorkingSoft = 0.6f;
+        float NearestWorking(RenderSnapshot s, ISimSource sim, string kind)
+        {
+            float best = 0f;
+            for (int i = 0; i < s.BuildingCount; i++)
+            {
+                int k = s.BuildingKind[i];
+                if (k < 0 || k >= sim.BuildingNames.Count || sim.BuildingNames[k] != kind || !FeelHooks.Working(s.BuildingId[i])) continue;
+                best = Mathf.Max(best, NearLoop(s.BuildingX[i], s.BuildingY[i]));
+            }
+            return best;
+        }
+
+        // The "near" loops (Yassine, 10 Nov: heard only when the camera is over the thing): full within LoopFull metres of
+        // the camera's ground point, silent by LoopSilent, a smooth fade between.
+        const float LoopFull = 6f, LoopSilent = 12f;
+        float NearLoop(float x, float y)
+        {
+            if (rig == null) return 1f;
+            float d = Vector2.Distance(new Vector2(rig.Focus.x, rig.Focus.z), new Vector2(x, y));
+            float k = Mathf.Clamp01((LoopSilent - d) / (LoopSilent - LoopFull));
+            return k * k * (3f - 2f * k);
+        }
+
         float NearestBelt(RenderSnapshot s)
         {
             float best = 0f;
             for (int i = 0; i < s.BeltCount; i++)
-                best = Mathf.Max(best, Near((s.BeltFromX[i] + s.BeltToX[i]) / 2f, (s.BeltFromY[i] + s.BeltToY[i]) / 2f));
+                best = Mathf.Max(best, NearLoop((s.BeltFromX[i] + s.BeltToX[i]) / 2f, (s.BeltFromY[i] + s.BeltToY[i]) / 2f));
             return best * best;
         }
 
@@ -321,7 +362,7 @@ namespace Hollowtide.World
         float NearestBurning(RenderSnapshot s)
         {
             float best = 0f;
-            for (int i = 0; i < s.BurnCount; i++) best = Mathf.Max(best, Near(s.BurnX[i], s.BurnY[i]));
+            for (int i = 0; i < s.BurnCount; i++) best = Mathf.Max(best, NearLoop(s.BurnX[i], s.BurnY[i]));
             return best * best;
         }
 
@@ -365,6 +406,9 @@ namespace Hollowtide.World
                 extra = "boss";
             }
             else if (type == EventTypes.HeroGathered) extra = Name(sim.ItemNames, detail);
+            // 10 Nov: FireArrow.<enemy>, ShieldBurnt.<enemy>, BossSpecial.<boss>, TowerDry.<tower kind>, each falling back to the bare name.
+            else if (type == EventTypes.FireArrow || type == EventTypes.ShieldBurnt || type == EventTypes.BossSpecial) extra = Name(sim.EnemyNames, detail);
+            else if (type == EventTypes.TowerDry) extra = Name(sim.BuildingNames, detail);
             else if (type == EventTypes.WallDestroyed && detail == 1) extra = "burnt";
             else if (type == EventTypes.BuildingDestroyed)
             {

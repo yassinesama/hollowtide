@@ -54,6 +54,21 @@ namespace Hollowtide.World
         // The dead: the sim frees a slot the tick it dies, so the death is played here, from the Died
         // event: the dying frames once, then the last frame held a moment, then gone.
         struct Corpse { public int Kind; public float X, Y, Face, Born; }
+        // Bodies stay (feel, 10 Nov): after the death clip a body lies on its last frame for CorpseSeconds in all
+        // (the sim's corpse lifetime once it keeps corpses), sinking SinkDepth into the ground over the last SinkSeconds.
+        public static float CorpseSeconds = RenderSnapshot.CorpseLifetime;
+        float pruneAt;
+        const float SinkSeconds = 1.5f, SinkDepth = 0.8f, RiseSeconds = 0.7f;
+        readonly float[] riseAt = new float[8192];
+        // An enemy came up from a corpse (FeelHooks.EnemyRaised): the nearest body within 2 m goes, and the new one
+        // stands up, its death clip played backwards over RiseSeconds.
+        public void Raised(int slot, float x, float y)
+        {
+            int best = -1; float bd = 4f;
+            for (int i = 0; i < corpses.Count; i++) { float dx = corpses[i].X - x, dy = corpses[i].Y - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
+            if (best >= 0) corpses.RemoveAt(best);
+            if (slot >= 0 && slot < riseAt.Length) riseAt[slot] = Time.time;
+        }
         readonly List<Corpse> corpses = new List<Corpse>();
         public void AddCorpse(int kind, float x, float y, float face)
         {
@@ -73,6 +88,13 @@ namespace Hollowtide.World
         // A wind-up (the sim's AttackWindup): the body holds its frame, weapon raised, until the blow.
         public void Hold(int slot, float seconds) { if (slot >= 0 && slot < holdUntil.Length) { holdUntil[slot] = Time.time + seconds; heldFrame[slot] = -1; } }
         readonly int[] heldFrame = new int[8192];
+        // A swing timed by the sim (design, 10 Nov: the small monsters hurt only at the end of a wind-up). The
+        // AttackWindup event starts the attack clip at its first frame and plays it so its middle frame, where the
+        // weapon comes down, lands when the wind-up ends (that is when the sim deals the damage); then the rest of the
+        // clip plays at its own speed.
+        public const int StrikeFrame = Frames / 2;
+        readonly float[] swingAt = new float[8192], swingLen = new float[8192];
+        public void Swing(int slot, float seconds) { if (slot >= 0 && slot < swingAt.Length) { swingAt[slot] = Time.time; swingLen[slot] = Mathf.Max(0.05f, seconds); holdUntil[slot] = 0f; } }
         readonly bool[] wasFrozen = new bool[8192];
 
         // The status looks (VFX brief 3), drawn with the ground marks' pictures when set.
@@ -180,7 +202,7 @@ namespace Hollowtide.World
 
         public static KindLook Bake(string modelPath, Texture tex, Color tint, Color glow, string walk, string attack, string die, float scale = 1f, float lift = 0f)
         {
-            var look = new KindLook { Material = WorldKit.Toon(tint, tex, 3f, glow), Scale = scale, Lift = lift };
+            var look = new KindLook { Material = WorldKit.NoSnow(WorldKit.Toon(tint, tex, 3f, glow)), Scale = scale, Lift = lift };
             var prefab = Resources.Load<GameObject>(modelPath);
             // Loud on every way a bake can come out empty or frozen (9 Nov: pyromancers seen as none), so a missing
             // model, clip or mesh shows in the log as an error, never as an invisible unit.
@@ -275,6 +297,18 @@ namespace Hollowtide.World
                 float fps = look.FramesPerSecond[st] * ((fxBits & 2) != 0 ? 0.5f : 1f);
                 int frame = (fxBits & 12) != 0 ? (slot * 3) % Frames : ((int)(t * fps) + slot * 3) % Frames;
                 if (t < holdUntil[slot]) { if (heldFrame[slot] < 0) heldFrame[slot] = frame; frame = heldFrame[slot]; }
+                else if (st != 2 && riseAt[slot] > 0f && t - riseAt[slot] < RiseSeconds)
+                {
+                    st = 2; frame = Mathf.Clamp(Frames - 1 - (int)((t - riseAt[slot]) / RiseSeconds * Frames), 0, Frames - 1);
+                }
+                else if (st != 2 && (fxBits & 12) == 0 && swingLen[slot] > 0f)
+                {
+                    float into = t - swingAt[slot], len = swingLen[slot];
+                    float after = (Frames - StrikeFrame) / Mathf.Max(1f, look.FramesPerSecond[1]);
+                    if (into >= 0f && into < len) { st = 1; frame = Mathf.Min(StrikeFrame, (int)(into / len * StrikeFrame)); }
+                    else if (into >= len && into < len + after) { st = 1; frame = Mathf.Min(Frames - 1, StrikeFrame + (int)((into - len) * look.FramesPerSecond[1])); }
+                    else swingLen[slot] = 0f;
+                }
                 // Hit: a white flash for a tenth of a second and a small flinch away from the shot.
                 // Burning: orange; slowed or frozen: blue (the effect bits: 1 burning, 2 slowed, 4 frozen).
                 float since = t - (slot < hitAt.Length ? hitAt[slot] : -9f);
@@ -309,21 +343,33 @@ namespace Hollowtide.World
                     Marks.Now(GroundMarks.Kind.Flame, tip, 0.22f * flick, 0.95f);
                 }
             }
+            bool prune = t >= pruneAt;
+            if (prune) pruneAt = t + 0.25f;
             for (int i = corpses.Count - 1; i >= 0; i--)
             {
                 var d = corpses[i];
                 var look = Looks[d.Kind];
                 float fps = Mathf.Max(1f, look.FramesPerSecond[2]);
-                float age = t - d.Born, playTime = Frames / fps;
-                if (age > playTime + 3f) { corpses.RemoveAt(i); continue; }   // the body lies 3 s, so a death reads
+                // An enemy's body lies the sim's corpse lifetime and only while the sim keeps it (a boss, a flyer or a
+                // raised one leaves none; a raised body is gone). A unit's body lies 3 s after its death plays.
+                float age = t - d.Born, playTime = Frames / fps, life = UseUnits ? playTime + 3f : Mathf.Max(playTime + 0.5f, CorpseSeconds);
+                if (age > life) { corpses.RemoveAt(i); continue; }
+                if (!UseUnits && prune && age > playTime + 0.5f && !cur.HasCorpseNear(d.Kind, d.X, d.Y)) { corpses.RemoveAt(i); continue; }
+                float sink = life - age < SinkSeconds ? SinkDepth * (1f - (life - age) / SinkSeconds) : 0f;
                 if (!view.Contains(new Vector2(d.X, d.Y)) || (HideInFog && !FogRenderer.Revealed(cur, d.X, d.Y))) continue;
                 int frame = Mathf.Min(Frames - 1, (int)(age * fps));
-                var m = Matrix4x4.TRS(WorldKit.ToWorld(d.X, d.Y, look.Lift), WorldKit.Facing(d.Face), Vector3.one * look.Scale);
+                var m = Matrix4x4.TRS(WorldKit.ToWorld(d.X, d.Y, look.Lift) + Vector3.down * sink, WorldKit.Facing(d.Face), Vector3.one * look.Scale);
                 batches[((d.Kind * States + 2) * Frames + frame) * Tints].Add(m);
             }
             Drawn = drawn;
             foreach (var b in batches) b.Draw();
+            // Behind a cliff they stay seen (11 Nov): the living again as a flat blue (units) or red (enemies) silhouette,
+            // drawn only where terrain is in front of them; the dying and the bodies are left out.
+            seenBehind ??= WorldKit.Silhouette(UseUnits ? WorldKit.UnitSeen : WorldKit.EnemySeen);
+            for (int i = 0; i < batches.Count; i++)
+                if ((i / (Frames * Tints)) % States != 2) batches[i].DrawWith(seenBehind);
         }
+        Material seenBehind;
     }
 
     // Shots: each one flies on an arc from where it left to where it is headed (the height from how

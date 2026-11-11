@@ -44,12 +44,43 @@ namespace Hollowtide.World
             // frost tower's motes. Where the tower aims now (FeelHooks.TowerTargetAt) and where its last shot went.
             public int Id;
             public Transform CatTurn, Breath, Motes;
+            public float JetLogged = -1f;
             public Transform Jet;   // the flame's jet, made on the first shot: mouth to target for JetSeconds (design, 9 Nov)
             public Quaternion CatTurnRot, FireRot, MotesRot, ShardRot;
             public Vector3 BreathScale, BallScale;
             public float CatYaw;
             public bool HasTarget;
             public Vector3 TargetPos, ShotAt;
+            // Towers starving (design, 10 Nov): the head droops while the tower is dry (FeelHooks.IsDry), eased
+            // in and out. Put on after the frame's animation and taken off before the next, so aims never drift.
+            public float Droop;
+            public Quaternion DroopOn = Quaternion.identity;
+            public float DroopSink;
+            public Transform DroopHead;
+        }
+        const float DroopDegrees = 45f, DroopSinkMetres = 0.2f, DroopSeconds = 0.8f, EmptyMarkUp = 1.2f, EmptyMarkSize = 0.9f;   // 11 Nov: 28 degrees did not read at 12 m
+
+        // The part that hangs: an oak tower's bow, catapult turntable, fire or crystal; else the made head.
+        static Transform HeadOf(Part p) => p.Oak ? (p.Bow != null ? p.Bow : p.CatTurn != null ? p.CatTurn : p.Fire != null ? p.Fire : p.Crystal) : p.Turn;
+
+        static void DroopOff(Part p)
+        {
+            if (p.DroopHead == null) return;
+            p.DroopHead.localRotation = p.DroopHead.localRotation * Quaternion.Inverse(p.DroopOn);
+            p.DroopHead.position -= Vector3.down * p.DroopSink;
+            p.DroopOn = Quaternion.identity; p.DroopSink = 0f;
+        }
+
+        static void DroopOnNow(Part p, float dt)
+        {
+            p.Droop = Mathf.MoveTowards(p.Droop, FeelHooks.IsDry(p.Id) ? 1f : 0f, dt / DroopSeconds);
+            p.DroopHead = HeadOf(p);
+            if (p.DroopHead == null || p.Droop <= 0f) return;
+            float k = p.Droop * p.Droop * (3f - 2f * p.Droop);
+            p.DroopOn = Quaternion.Euler(DroopDegrees * k, 0f, 0f);
+            p.DroopSink = DroopSinkMetres * k;
+            p.DroopHead.localRotation = p.DroopHead.localRotation * p.DroopOn;
+            p.DroopHead.position += Vector3.down * p.DroopSink;
         }
 
         // The loop between two shots, as parts of the time between them (Interval): recover from the shot,
@@ -119,6 +150,7 @@ namespace Hollowtide.World
                 if (!parts.TryGetValue(id, out var p) || p.Root != root || p.Kind != kind)
                 {
                     if (p != null && p.Turn != null) Object.Destroy(p.Turn.gameObject);
+                    if (p != null && p.Jet != null) Object.Destroy(p.Jet.gameObject);
                     p = Make(root, kind); parts[id] = p;
                 }
                 bool shown = root.gameObject.activeInHierarchy;
@@ -131,12 +163,17 @@ namespace Hollowtide.World
                     p.Interval = content <= 0f ? (p.Measured > 0f ? p.Measured : p.Interval) : p.Measured > 0f && p.Measured < content * 0.8f ? p.Measured : content;
                     p.Id = id;
                     p.HasTarget = FeelHooks.TowerTargetAt(id, out p.TargetPos);
+                    DroopOff(p);
                     Animate(p, t, dt, night, s.BuildingFed[i] > 0f || s.BuildingHopper[i] > 0);
+                    DroopOnNow(p, dt);
+                    // The empty sign over a dry tower, in time with the droop (design, 11 Nov), bobbing a little.
+                    if (p.Droop > 0.05f && buildings.Roof(id, out var mid, out float top, out _))
+                        marks.Now(GroundMarks.Kind.Empty, new Vector3(mid.x, top + EmptyMarkUp + 0.1f * Mathf.Sin(t * 3f + id), mid.z), EmptyMarkSize, p.Droop);
                 }
             }
             gone.Clear();
             foreach (var id in parts.Keys) if (!seen.Contains(id)) gone.Add(id);
-            foreach (var id in gone) { var p = parts[id]; if (p.Turn != null) Object.Destroy(p.Turn.gameObject); parts.Remove(id); }
+            foreach (var id in gone) { var p = parts[id]; if (p.Turn != null) Object.Destroy(p.Turn.gameObject); if (p.Jet != null) Object.Destroy(p.Jet.gameObject); parts.Remove(id); }
         }
 
         // The towers whose every moving part is feel's (Feel, 8 Nov): neither this nor OakMotion turns them.
@@ -256,6 +293,9 @@ namespace Hollowtide.World
             if (p.LimbL != null) p.LimbLRot = p.LimbL.localRotation;
             if (p.LimbR != null) p.LimbRRot = p.LimbR.localRotation;
             p.Bolt = Oak.Find(root, kind + "_bolt");
+            // The fixed arrow bundle (content's arrow_tower_quiver, once split out): hidden, feel's ammo rack stands there instead (11 Nov).
+            var quiver = Oak.Find(root, kind + "_quiver"); if (quiver != null) quiver.gameObject.SetActive(false);
+            if (CameraRig.NoInput && kind.StartsWith("arrow")) Debug.Log($"tower parts: {kind} under {root.name}, quiver {(quiver != null ? "found and hidden" : "not found")}, bow {(p.Bow != null ? "found" : "not found")}");   // picture runs (11 Nov: the crate still showed)
             p.Stone = Deepest(root, kind + "_stone");   // not the stone model's own top object, which has the same name
             p.Winch = Oak.Find(root, kind + "_winch");
             p.Ball = Oak.Find(root, kind + "_ball");
@@ -307,8 +347,8 @@ namespace Hollowtide.World
 
         // The catapult's turntable: a quarter turn in 0.6 s. The fire's lean on the shot, degrees. The breath: out
         // this long after the shot; the model's cone length at rest (content e75ab32).
-        const float JetSeconds = 0.3f, JetWide = 0.45f, ConeReach = 2f;
-        static Material jetMat;
+        const float JetSeconds = 0.45f, JetWide = 1.1f, ConeReach = 2f, JetStream = 2.5f;
+        const int JetPuffs = 26;
         const float TurnPerSecond = 150f, FireLean = 25f, BreathSeconds = 0.45f, BreathLength = 0.95f, BreathWide = 1.2f, BreathDip = 0.35f;
         const float CatWind = 0.7f;   // the catapult winds its arm down over this share of the reload (9 Nov: 5 s shots, no 3 s freeze)
         const float ThrowTop = 100f, ThrowSeconds = 0.15f, WinchTurns = 1.5f;   // the winch turns 1.5 times for the whole wind down
@@ -458,36 +498,36 @@ namespace Hollowtide.World
                     float along = Mathf.Max(0.05f, reach / BreathLength), wide = Mathf.Min(along, BreathWide);
                     p.Breath.localScale = Vector3.Scale(p.BreathScale, new Vector3(wide, wide, along)) * fade;
                 }
-                // The jet (design, 9 Nov: the cone alone read as puffs on the husks, nothing from the mouth): a straight
-                // flame from the ball to where the shot went, full at once, thinning to nothing over JetSeconds. A
-                // cylinder (2 tall along y, 1 across) under the tower, set in world terms each frame it shows.
+                // The jet (design, 9 Nov: the cone alone read as puffs on the husks, nothing from the mouth), out for JetSeconds.
                 bool jetOut = p.LastShot > 0f && since < JetSeconds;
                 // Where this tower's own flame shot is going, while it flies: the jet and cone follow it, so they point
                 // where the hits land (9 Nov: aimed at the nearest husk, the hits went to the front group).
                 if (jetOut) foreach (var ls in FeelHooks.Shots) if (ls.SourceId == p.Id && ls.Kind == "flame") { p.ShotAt = ls.Target + Vector3.up; break; }
-                if (jetOut && p.Jet == null)
-                {
-                    if (jetMat == null) jetMat = WorldKit.Flat(new Color(1f, 0.55f, 0.15f, 0.85f));
-                    var jg = new GameObject("flame_jet");
-                    jg.AddComponent<MeshFilter>().sharedMesh = WorldKit.Primitive(PrimitiveType.Cylinder);
-                    var jmr = jg.AddComponent<MeshRenderer>(); jmr.sharedMaterial = jetMat; jmr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    jg.transform.SetParent(p.Breath.parent, false);
-                    p.Jet = jg.transform;
-                }
-                Show(p.Jet, jetOut);
+                // The flame itself (design, 11 Nov: the old thin jet read as a brown pole): a wide cone of flame puffs
+                // streaming from the mouth to the aim point, yellow hot near the mouth, orange and wider toward the target,
+                // fading over JetSeconds. Unlit marks, so it burns as bright at night as by day.
                 if (jetOut)
                 {
                     var jFrom = p.Breath.position; var jDir = p.ShotAt - jFrom; float jLen = jDir.magnitude;
                     if (jLen > 0.05f)
                     {
-                        float jw = JetWide * (1f - Smooth(since / JetSeconds)) + 0.02f;
-                        p.Jet.position = jFrom + jDir * 0.5f;
-                        p.Jet.rotation = Quaternion.FromToRotation(Vector3.up, jDir / jLen);
-                        var jls = p.Jet.parent != null ? p.Jet.parent.lossyScale : Vector3.one;
-                        float jk = Mathf.Max(1e-4f, (Mathf.Abs(jls.x) + Mathf.Abs(jls.y) + Mathf.Abs(jls.z)) / 3f);
-                        p.Jet.localScale = new Vector3(jw, jLen * 0.5f, jw) / jk;
+                        float life = 1f - Smooth(since / JetSeconds);
+                        var along = jDir / jLen;
+                        var side = Vector3.Cross(along, Vector3.up); if (side.sqrMagnitude < 0.01f) side = Vector3.right; side.Normalize();
+                        var lift = Vector3.Cross(side, along);
+                        for (int k = 0; k < JetPuffs; k++)
+                        {
+                            float along01 = Mathf.Repeat(k / (float)JetPuffs + since * JetStream, 1f);
+                            // One cone (design, 11 Nov): round puffs leave the mouth small and swell as they travel to the target,
+                            // centred on the line (a mark stands on its foot, so it is lowered by half its size).
+                            float a = k * 2.399f, spread = JetWide * along01 * 0.8f;
+                            var at = jFrom + jDir * along01 + (side * Mathf.Cos(a) + lift * Mathf.Sin(a)) * spread;
+                            float size = (0.25f + 1.35f * along01) * (0.9f + 0.2f * Mathf.Sin(t * 23f + k));
+                            marks.Now(along01 < 0.3f ? GroundMarks.Kind.Fireball : GroundMarks.Kind.FireTail, at - Vector3.up * (size * 0.5f), size, life * (1f - 0.35f * along01));
+                        }
+                        // One line per shot in picture runs, so a picture with no visible flame can be read (10 Nov).
+                        if (CameraRig.NoInput && p.JetLogged != p.LastShot) { p.JetLogged = p.LastShot; Debug.Log($"flame jet: from {jFrom} to {p.ShotAt}, {jLen:F1} m long, {JetPuffs} puffs, cone {JetWide * 1.25f:F1} m wide at the target"); }
                     }
-                    else Show(p.Jet, false);
                 }
             }
 

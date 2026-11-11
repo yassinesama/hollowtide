@@ -29,6 +29,8 @@ namespace Hollowtide.World
         BossLook bossLook;
         CreatureLook creatures;
         BuildingLights lights;
+        NightMood night;
+        readonly PropLayer props = new PropLayer();
         readonly List<Vector3> chain = new List<Vector3>();
         ProjectileRenderer shots;
         BarLayer bars;
@@ -143,9 +145,15 @@ namespace Hollowtide.World
         Texture2D hexTex;
         bool ready;
         int builtRun;
-        float dayness = 1f, duskness, winter;
+        float dayness = 1f, duskness, winter, autumn, treeAutumnShown = -1f;
+        bool groundPainted;
+        // Seasons you see (design, 10 Nov), World's half: the forest's and the nodes' trees turn orange in autumn
+        // (feel does the falling leaves, snow caps and frozen sheen). The forest's own materials, with their colour.
+        readonly HashSet<Material> treeTints = new HashSet<Material>();
+        readonly Dictionary<Material, Color> treeBase = new Dictionary<Material, Color>();
+        static readonly Color AutumnTint = new Color(1.35f, 0.72f, 0.32f);
 
-        static readonly Color GrassSummer = new Color(0.3f, 0.5f, 0.2f), GrassWinter = new Color(0.82f, 0.86f, 0.9f);
+        static readonly Color GrassSummer = new Color(0.3f, 0.5f, 0.2f);
 
         void Update()
         {
@@ -190,9 +198,15 @@ namespace Hollowtide.World
             // before the hero (his carry flyers start from these events).
             FeelHooks.Raise(cur, runner.Events, runner.Sim);
             towers?.Show(cur, buildings, runner.Sim.BuildingNames);
+            // A building the player paused (sim bd7170c): the pause sign over its roof; its motion and smoke already stop as for any stall.
+            for (int i = 0; i < cur.BuildingCount; i++)
+                if (cur.BuildingPaused[i] && !cur.BuildingWrecked[i] && FogRenderer.Revealed(cur, cur.BuildingX[i], cur.BuildingY[i]) && buildings.Roof(cur.BuildingId[i], out var pmid, out float ptop, out _))
+                    marks.Now(GroundMarks.Kind.Paused, new Vector3(pmid.x, ptop + 1.1f + 0.08f * Mathf.Sin(Time.time * 2.5f + i), pmid.z), 0.8f, 1f);
             oakMotion?.Show(cur, buildings, runner.Sim.BuildingNames);
             makerPass?.Show();
             lights?.Show(cur, buildings, rig.Cam);
+            night?.Show(cur, buildings, rig.Cam);
+            props.Show(cur, rig.Cam);
             walls.Show(cur);
             LiftGates(cur, a);
             belts.Show(cur, a, view2);
@@ -318,12 +332,17 @@ namespace Hollowtide.World
             var sunGo = new GameObject("Sun");
             sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.shadows = LightShadows.Hard;
+            sun.shadows = LightShadows.Soft;   // soft edges: hard ones showed the shadow map as a jagged staircase on the lake at night (10 Nov)
 
             // Terrain and fog
-            ground = WorldKit.Toon(GrassSummer, null, 0f);
+            ground = WorldKit.Terrain(WorldKit.Toon(GrassSummer, null, 0f));   // terrain: what it hides gets a silhouette
             terrain = Add<TerrainRenderer>("terrain");
             terrain.Ground = ground;
+            // The painted ground by zone (design, 10 Nov), when the map has ground zones; else the old flat green.
+            var paint = GroundPaint.Paint(sim.Map, new Vector2(runner.Cur.HearthX, runner.Cur.HearthY));
+            groundPainted = paint != null;
+            if (groundPainted) { ground.SetTexture("_BaseMap", paint); ground.SetColor("_BaseColor", Color.white); }
+            terrain.Painted = groundPainted;
             terrain.NodeColor = NodeColor;
             terrain.Decorate = DecorateNode;
             Ground.Build(sim.Map);   // plateau heights first: everything placed after stands on them
@@ -331,6 +350,7 @@ namespace Hollowtide.World
             BuildMountains(sim.Map);
             BuildForest(sim.Map);
             BuildPlateaus(sim.Map);
+            props.Build(sim.Map);   // content's detail props, drawn instanced (PropLayer)
             BuildRiftsAndRuins(sim.Map);
             fog = Add<FogRenderer>("fog");
 
@@ -526,6 +546,8 @@ namespace Hollowtide.World
             makerPass = new MakerPass(sawRoot);
             lights = Add<BuildingLights>("building lights");
             lights.KindNames = sim.BuildingNames;
+            night = Add<NightMood>("night mood");
+            night.WallNames = sim.WallNames; night.BuildingNames = sim.BuildingNames; night.Marks = marks;
             booms = Add<HitEffects>("fire bursts");
             booms.Color = new Color(1f, 0.55f, 0.12f, 0.9f); booms.Size = 0.4f; booms.Reach = 1.6f; booms.Life = 0.4f;
             frosts = Add<HitEffects>("frost bursts");
@@ -563,7 +585,9 @@ namespace Hollowtide.World
             }
             FeelHooks.towerRoof = id => towers != null ? towers.RoofOf(id) : 0f;
             FeelHooks.makerSides = (kind, rotation) => runner.Sim is RealSim real ? real.MakerSides(kind, rotation) : null;
+            FeelHooks.EnemyRaised -= RaisedFromCorpse; FeelHooks.EnemyRaised += RaisedFromCorpse;
             FeelHooks.shake = amount => rig?.Shake(amount);
+            FeelHooks.shakeFor = (amount, seconds) => rig?.Shake(amount, seconds);
             FeelHooks.itemNames = runner.Sim.ItemNames;
             FeelHooks.itemLooks = belts.Looks;
             FeelHooks.RaiseRunStarted();
@@ -633,7 +657,7 @@ namespace Hollowtide.World
             boulderStamps[kind] = st;
             return st;
         }
-        sealed class NodeLook { public int SimId; public bool Woods, Boulder, Known = true; public string Kind; public Vector3 Pos; public Quaternion Rot; public float Scale = 1f; public GameObject Root; public GameObject[] Pieces; public GameObject Dry; public int Shown = -1, Row = -1, Round; public float Left = 1f; }
+        sealed class NodeLook { public int SimId; public bool Woods, Boulder, Dead, Known = true; public string Kind; public Vector3 Pos; public Quaternion Rot; public float Scale = 1f; public GameObject Root; public GameObject[] Pieces; public GameObject Dry; public int Shown = -1, Row = -1, Round; public float Left = 1f; }
         int nodeFog = -1;
         readonly List<NodeLook> nodeLooks = new List<NodeLook>();
         readonly Dictionary<int, Transform> nodeRoots = new Dictionary<int, Transform>();
@@ -677,6 +701,15 @@ namespace Hollowtide.World
             }
         }
 
+        // A blighted filler tree (content's "look": "dead", a98ba55): drawn as a dead tree (prop_dead_tree).
+        bool DeadSpot(float x, float y)
+        {
+            var dead = runner.Sim.Map.DeadNodes;
+            for (int i = 0; i < dead.Count; i++) { float dx = dead[i].x - x, dy = dead[i].y - y; if (dx * dx + dy * dy < 0.25f) return true; }
+            return false;
+        }
+        ModelStamp deadTreeStamp;
+
         void DecorateNode(NodeView n, Transform root)
         {
             var rng = new System.Random(n.Id.GetHashCode());
@@ -688,7 +721,7 @@ namespace Hollowtide.World
             {
                 // One big tree per node, drawn instanced in ShowNodes (thousands on the wooded maps):
                 // no GameObject per tree.
-                nodeLooks.Add(new NodeLook { SimId = n.SimId, Kind = n.Kind, Woods = true, Root = root.gameObject, Pos = root.position, Rot = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), Scale = scale });
+                nodeLooks.Add(new NodeLook { SimId = n.SimId, Kind = n.Kind, Woods = true, Dead = DeadSpot(n.X, n.Y), Root = root.gameObject, Pos = root.position, Rot = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), Scale = scale });
                 if (n.SimId != 0) nodeRoots[n.SimId] = root;
                 return;
             }
@@ -1012,10 +1045,11 @@ namespace Hollowtide.World
         // shown once their spot is seen (or an outpost sees them). Ruins: rubble, dark once looted.
         readonly List<(GameObject root, Material glow, GameObject tear, float x, float y)> riftLooks = new List<(GameObject, Material, GameObject, float, float)>();
         readonly List<PortalPlane> portalPlanes = new List<PortalPlane>();
+        readonly List<RiftMotes> riftMotes = new List<RiftMotes>();
         readonly List<(GameObject root, float x, float y, bool looted)> ruinLooks = new List<(GameObject, float, float, bool)>();
         void BuildRiftsAndRuins(MapView map)
         {
-            riftLooks.Clear(); ruinLooks.Clear(); portalPlanes.Clear();
+            riftLooks.Clear(); ruinLooks.Clear(); portalPlanes.Clear(); riftMotes.Clear();
             var core = new Vector2(runner.Cur.HearthX, runner.Cur.HearthY);
             foreach (var (id, x, y) in map.Rifts)
             {
@@ -1031,6 +1065,10 @@ namespace Hollowtide.World
                 var glow = WorldKit.Toon(new Color(0.45f, 0.15f, 0.6f), null, 0f, new Color(0.6f, 0.2f, 0.9f));
                 WorldKit.Box(root, root.TransformPoint(0f, 0.06f, 0.5f), root.rotation, new Vector3(PortalLook.Width - 1f, 0.05f, 3f), glow, PrimitiveType.Cylinder);
                 riftLooks.Add((root.gameObject, glow, tear, x, y));
+                // Feel's violet motes rising off the rift (10 Nov): faint by day, strong at night on the one that attacks.
+                var motes = root.gameObject.AddComponent<RiftMotes>();
+                motes.Radius = PortalLook.Width * 0.5f; motes.Strength = 0f;
+                riftMotes.Add(motes);
                 portalPlanes.Add(new PortalPlane { Centre = root.position, Out = way, Width = PortalLook.Width, Height = PortalLook.Height });
             }
             foreach (var (id, x, y) in map.Ruins)
@@ -1043,7 +1081,24 @@ namespace Hollowtide.World
             }
         }
 
+        // A body stands back up (the necromancer's raise): the crowd or the creature model takes the nearest corpse.
+        void RaisedFromCorpse(int id, string kind, Vector3 at, int raiser)
+        {
+            if (this == null) { FeelHooks.EnemyRaised -= RaisedFromCorpse; return; }
+            int slot = SimIds.Slot(id);
+            crowd?.Raised(slot, at.x, at.z);
+            creatures?.Raised(slot, at);
+        }
+        void OnDestroy() { FeelHooks.EnemyRaised -= RaisedFromCorpse; }
+
         int riftFog = -1;
+        // The rift that attacks tonight: the sim's chosen one when it says (RiftChosen), else any rift with a wave
+        // written for tonight (boss nights open both, so both glow).
+        static bool Chosen(RenderSnapshot s, int rift)
+        {
+            if (s.RiftChosen >= 0) return rift == s.RiftChosen;
+            return rift < s.RiftCount && s.RiftWave[rift].Count > 0;
+        }
         bool portalClosed;
         void ShowRiftsAndRuins(RenderSnapshot s)
         {
@@ -1055,9 +1110,15 @@ namespace Hollowtide.World
                 bool open = i >= s.RiftCount || s.RiftOpen[i];
                 if (tear.activeSelf != open) { tear.SetActive(open); portalClosed = true; }
                 // A dark violet pool that breathes, not a flat sticker: low base, a soft glow pulse.
+                // From dusk (design, 10 Nov "the glowing side") the rift that attacks tonight glows strongly and
+                // the others go dim, so the player sees which side to defend.
                 float pulse = open ? 0.25f + 0.15f * Mathf.Sin(Time.time * 2.5f + i) : 0f;
+                if (open && s.Phase >= 1) pulse = Chosen(s, i) ? (1.6f + 0.6f * Mathf.Sin(Time.time * 3.5f + i)) * Mathf.Max(0.3f, NightMood.Amount) + pulse : pulse * 0.4f;
                 glow.SetColor("_EmissionColor", open ? new Color(0.55f, 0.2f, 0.85f) * pulse : Color.black);
                 glow.SetColor("_BaseColor", open ? new Color(0.22f, 0.08f, 0.3f) : new Color(0.32f, 0.32f, 0.32f));
+                // The motes: none by day or once closed; at night the chosen rift up to 1, a sleeping one about 0.3.
+                if (i < riftMotes.Count && riftMotes[i] != null)
+                    riftMotes[i].Strength = !open ? 0f : NightMood.Amount * (Chosen(s, i) ? 1f : 0.3f);
             }
             if (portalClosed)
             {
@@ -1161,6 +1222,7 @@ namespace Hollowtide.World
                     new ModelStamp("Hex/tree_single_A", hexTex, Color.white, 2.0f, true),
                     new ModelStamp("World/Hex/trees_A_cut", hexTex, Color.white, 1.6f),
                 };
+            if (treeAutumnShown < 0f) foreach (var st in treeStamps) st.Tint(Color.Lerp(Color.white, AutumnTint, autumn));
             foreach (var st in treeStamps) st.Clear();
             var view = WorldKit.GroundRect(rig != null ? rig.Cam : null, 8f);
             bool feelDraws = FeelHooks.NodesDrawnByFeel.Count > 0;
@@ -1186,7 +1248,12 @@ namespace Hollowtide.World
                 if (look.Woods)
                 {
                     if (!look.Known || !view.Contains(new Vector2(look.Pos.x, look.Pos.z))) continue;
-                    treeStamps[want == 0 ? 3 : 3 - want].Add(Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale));
+                    if (look.Dead && want > 0 && Oak.Has("prop_dead_tree"))
+                    {
+                        deadTreeStamp ??= new ModelStamp("prop_dead_tree", Oak.Picture("oak_palette"), Color.white, 3.2f, true);
+                        deadTreeStamp.Add(Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale));
+                    }
+                    else treeStamps[want == 0 ? 3 : 3 - want].Add(Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale));
                     continue;
                 }
                 if (look.Shown == want) continue;
@@ -1196,6 +1263,7 @@ namespace Hollowtide.World
                 look.Dry.SetActive(want == 0);
             }
             foreach (var st in treeStamps) st.Draw();
+            if (deadTreeStamp != null) { deadTreeStamp.Draw(); deadTreeStamp.Clear(); }
             foreach (var st in boulderStamps.Values) { st.Draw(); st.Clear(); }
         }
 
@@ -1583,17 +1651,32 @@ namespace Hollowtide.World
             dayness = Mathf.MoveTowards(dayness, s.Phase == 0 ? 1f : s.Phase == 1 ? 0.55f : 0f, dt / 3f);
             duskness = Mathf.MoveTowards(duskness, s.Phase == 1 ? 1f : 0f, dt / 3f);
             winter = Mathf.MoveTowards(winter, s.Winter ? 1f : 0f, dt / 4f);
+            bool isAutumn = string.Equals(s.SeasonName, "autumn", System.StringComparison.OrdinalIgnoreCase) || string.Equals(s.SeasonName, "fall", System.StringComparison.OrdinalIgnoreCase);
+            autumn = Mathf.MoveTowards(autumn, isAutumn ? 1f : 0f, dt / 4f);
+            if (Mathf.Abs(autumn - treeAutumnShown) > 0.01f)
+            {
+                treeAutumnShown = autumn;
+                var tint = Color.Lerp(Color.white, AutumnTint, autumn);
+                foreach (var m in treeTints) if (m != null) m.SetColor("_BaseColor", treeBase[m] * tint);
+                if (treeStamps != null) foreach (var st in treeStamps) st.Tint(tint);
+            }
             var daySun = new Color(1f, 0.95f, 0.85f);
             var duskSun = new Color(1f, 0.6f, 0.35f);
             var nightSun = new Color(0.45f, 0.55f, 1f);
             var sunCol = Color.Lerp(Color.Lerp(nightSun, daySun, dayness), duskSun, duskness * 0.8f);
             sun.color = sunCol;
-            sun.intensity = Mathf.Lerp(0.75f, 1.3f, dayness);
+            sun.intensity = Mathf.Lerp(0.95f, 1.3f, dayness);   // 11 Nov: night is a cool colour mood, not darkness (was 0.75)
             sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(25f, 55f, dayness), 35f + 70f * (1 - dayness), 0);
-            var amb = Color.Lerp(new Color(0.17f, 0.21f, 0.4f), new Color(0.36f, 0.4f, 0.47f), dayness);
+            // 11 Nov (Yassine after night 6: "I couldn't follow what was happening"): the night ambient lifted so a big base
+            // stays readable, still blue and cool (was 0.17, 0.21, 0.40).
+            var amb = Color.Lerp(new Color(0.27f, 0.32f, 0.52f), new Color(0.36f, 0.4f, 0.47f), dayness);
+            Shader.SetGlobalFloat("_HollowtideNight", 1f - dayness);   // the bodies' rim light grows at night (WorldToon)
             Shader.SetGlobalColor("_HollowtideAmbient", amb);
+            Shader.SetGlobalFloat("_HollowtideSnow", winter);   // snow on every face that looks up (WorldToon)
             rig.Cam.backgroundColor = Color.Lerp(new Color(0.04f, 0.05f, 0.12f), new Color(0.45f, 0.65f, 0.9f), dayness);
-            ground.SetColor("_BaseColor", Color.Lerp(GrassSummer, GrassWinter, winter) * Mathf.Lerp(0.75f, 1f, dayness));
+            // A painted ground keeps its own colours (the shader's snow whitens it in winter); the plain one is tinted.
+            // Winter's white comes from the shader's patchy snow on every map now, so the ground keeps its own colour.
+            ground.SetColor("_BaseColor", (groundPainted ? Color.white : GrassSummer) * Mathf.Lerp(0.88f, 1f, dayness));
         }
 
         // The core, a dummy 2 by 2 until the real one arrives (DESIGN.md, 5 Nov 13:40). It grows with its

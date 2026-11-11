@@ -342,6 +342,16 @@ namespace Hollowtide.Bridge
                 while (answers.Count > 0) { var (done, answer) = answers.Dequeue(); done(answer); }
         }
 
+        // Closing the app: stop the sim thread, then one last whole save (text and state) from the main thread.
+        void OnApplicationQuit()
+        {
+            running = false;
+            thread?.Join(1000);
+            if (thread != null && thread.IsAlive) { Debug.LogWarning("save: sim thread still busy at quit, the 10 s save stands"); return; }
+            thread = null;
+            if (Sim is RealSim real) real.SaveOnQuit();
+        }
+
         void OnDestroy()
         {
             running = false;

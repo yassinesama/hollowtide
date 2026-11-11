@@ -4,6 +4,8 @@ Shader "Hollowtide/WorldFlat"
     Properties
     {
         _BaseColor ("Colour", Color) = (1, 1, 1, 1)
+        // 4 (less or equal) as usual; 8 (always) for what must show over a cliff: the hero's ring, health bars (11 Nov).
+        _ZTest ("Depth test", Float) = 4
     }
     SubShader
     {
@@ -13,6 +15,7 @@ Shader "Hollowtide/WorldFlat"
             Tags { "LightMode" = "UniversalForward" }
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
+            ZTest [_ZTest]
             Cull Off
             HLSLPROGRAM
             #pragma vertex vert

@@ -29,6 +29,14 @@ namespace Hollowtide.World
         float pairAfter = 0.3f;
         // Live units by kind from the snapshot, with where each kind stands ("archer 1 at 0.5,6.5; ..."), so a picture
         // where units stand on one spot can still be counted.
+        // Every tower's ammo share and whether the world counts it dry (the droop), e.g. "1048580 ammo 0.00 dry".
+        static string TowerAmmo()
+        {
+            var parts = new List<string>();
+            foreach (var id in FeelHooks.TowerIds) parts.Add($"{id} ammo {FeelHooks.AmmoFraction(id):F2}{(FeelHooks.IsDry(id) ? " dry" : "")}");
+            return parts.Count == 0 ? "none" : string.Join("; ", parts);
+        }
+
         string UnitCounts()
         {
             var u = runner.Cur.Units; var names = runner.Sim.UnitNames;
@@ -47,7 +55,10 @@ namespace Hollowtide.World
         bool feelBoss;   // -feelboss: the spawn is one boss from the rift nearest the hero, the camera on it
         bool sideView, pausedForShot;   // side=1: the -feelboss camera looks at the boss's flank
 
-        string gatherKind;
+        string gatherKind, followKind;
+        Vector2? pickAt; bool pickLogged;   // pickcheck=x_y: is the ground picked under that map point where it is drawn (plateaus)
+        Vector2? spawnAt;          // spawnat=x_y: the -spawn enemies stand there (sim DebugSpawnEnemyAt), not at a rift
+        float spawnHp = 1f;        // hp=0.3: with spawnat=, they start at that share of their health
         Vector2? unitAt;
         readonly List<(string kind, int count)> toUnits = new List<(string, int)>();   // unit=archer_2, repeatable
         bool fillHoppers, looksDone, fxLog, heroLog;
@@ -113,6 +124,10 @@ namespace Hollowtide.World
                 if (k == "speed" && int.TryParse(v, out var sp)) ui.Send(new SetSpeed { speed = sp }, null);
                 if (k == "opening" && v == "1") opening = new Opening(runner);
                 if (k == "night" && v == "1") ui.Send(new DebugSetPhase { phase = "Night" }, r => Debug.Log("night: " + (r.ok ? "ok" : r.reason)));
+                // phase=dusk (or day, night): the sim's phase forced at once, for a dusk picture of the canyon (11 Nov).
+                if (k == "phase" && v.Length > 0) { string ph = char.ToUpperInvariant(v[0]) + v.Substring(1).ToLowerInvariant(); ui.Send(new DebugSetPhase { phase = ph }, r => Debug.Log("phase " + ph + ": " + (r.ok ? "ok" : r.reason))); }
+                // season=winter (or autumn, summer...): the season set at start, for snow and leaf pictures (feel, 10 Nov).
+                if (k == "season") ui.Send(new DebugSetSeason { season = char.ToUpperInvariant(v[0]) + v.Substring(1) }, r => Debug.Log("season " + v + ": " + (r.ok ? "ok" : r.reason)));
                 // splitter=-26_17: give wood and place a junction there (forks are gone), for a look at one.
                 if (k == "splitter") { var xy = v.Split('_'); if (xy.Length == 2 && float.TryParse(xy[0], out var sx) && float.TryParse(xy[1], out var sy)) { ui.Send(new DebugGive { item = "wood", count = 50 }, null); ui.Send(new PlaceBuilding { kind = "belt_junction", pos = new Vector2(sx, sy), rotation = 0 }, r => Debug.Log("splitter: " + (r.ok ? "ok" : r.reason))); } }
                 // wall=palisade_-11_8_-5_8: a wall from (-11, 8) to (-5, 8) six seconds in, for a look at a gate.
@@ -138,6 +153,12 @@ namespace Hollowtide.World
                 if (k == "unit") { var u = v.Split('_'); if (u.Length == 2 && int.TryParse(u[1], out var uc)) toUnits.Add((u[0], uc)); }
                 // unitat=-1_12: the unit= units stand there instead of beside the fire (a boss's path, say).
                 if (k == "unitat") { var ua = v.Split('_'); if (ua.Length == 2 && float.TryParse(ua[0], out var ux) && float.TryParse(ua[1], out var uy)) unitAt = new Vector2(ux, uy); }
+                // spawnat=40_-60 with -spawn kind n: they stand on open ground there, any phase; hp=0.3 starts them hurt.
+                if (k == "spawnat") { var sa = v.Split('_'); if (sa.Length == 2 && float.TryParse(sa[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var sx) && float.TryParse(sa[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var sy)) spawnAt = new Vector2(sx, sy); }
+                // pickcheck=-60_-100: once at 4 s, the drawn spot of that map point is turned back into a map point through the
+                // screen, by the height-aware pick and by the old flat plane, and both errors are logged (11 Nov, high ground).
+                if (k == "pickcheck") { var pc = v.Split('_'); if (pc.Length == 2 && float.TryParse(pc[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pcx) && float.TryParse(pc[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pcy)) pickAt = new Vector2(pcx, pcy); }
+                if (k == "hp" && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var shp)) spawnHp = Mathf.Clamp(shp, 0.01f, 1f);
                 if (k == "place") { int c1 = v.LastIndexOf('_'), c2 = v.LastIndexOf('_', c1 - 1); if (c2 > 0 && float.TryParse(v.Substring(c2 + 1, c1 - c2 - 1), out var px) && float.TryParse(v.Substring(c1 + 1), out var py)) toPlace.Add((v.Substring(0, c2), new Vector2(px, py), 0)); }
                 // placeturn=sawmill_4_-6_2: as place=, turned r quarter turns (0 to 3), to picture a maker at each turn.
                 if (k == "placeturn")
@@ -169,6 +190,7 @@ namespace Hollowtide.World
                 if (k == "fork") { var fp = v.Split('_'); if (fp.Length == 2 && float.TryParse(fp[0], out var fx) && float.TryParse(fp[1], out var fy)) toLay.Add(new PlaceBuilding { kind = "belt_junction", pos = new Vector2(fx, fy), rotation = 0 }); }
                 // yaw=45: a look check's camera turn.
                 if (k == "yaw" && float.TryParse(v, out var yw)) WorldGame.LookYaw = yw;
+                if (k == "follow") followKind = v;
                 // side=1: with -feelboss, the camera turns to look at the boss from its side.
                 if (k == "side" && v == "1") sideView = true;
                 // camera=x_y_distance: a look check's camera, close in on a spot.
@@ -351,6 +373,24 @@ namespace Hollowtide.World
                 ui.Send(w, r => Debug.Log($"wall {kind}: {(r.ok ? "ok" : r.reason)}, {r.plan?.Count ?? 0} pieces, gates {r.plan?.FindAll(x => x.gate).Count ?? 0}"));
             }
             if (Time.time > wallAt) wallsToLay.Clear();
+            if (pickAt.HasValue && !pickLogged && Time.time > 4f && Camera.main != null)
+            {
+                pickLogged = true;
+                var cam = Camera.main;
+                var want = pickAt.Value;
+                var screen = cam.WorldToScreenPoint(WorldKit.ToWorld(want.x, want.y));
+                var ray = cam.ScreenPointToRay(screen);
+                var picked = WorldKit.PickGround(ray);
+                string flat = new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float fd) ? $"({ray.GetPoint(fd).x:F2}, {ray.GetPoint(fd).z:F2}) off {Vector2.Distance(new Vector2(ray.GetPoint(fd).x, ray.GetPoint(fd).z), want):F2} m" : "none";
+                Debug.Log($"pickcheck: ({want.x:F2}, {want.y:F2}) ground {Ground.At(want.x, want.y):F2} m high, screen ({screen.x:F0}, {screen.y:F0}); picked {(picked.HasValue ? $"({picked.Value.x:F2}, {picked.Value.y:F2}) off {Vector2.Distance(picked.Value, want):F2} m" : "none")}; flat plane {flat}");
+            }
+            if (spawnKind != null && !spawned && Time.time > 3f && spawnAt.HasValue)
+            {
+                spawned = true;
+                string sk = spawnKind; int sn = spawnCount; float shp = spawnHp; var sp = spawnAt.Value;
+                runner.Ask(() => runner.Sim is RealSim real ? real.DebugSpawnAt(sk, sp.x, sp.y, sn, shp) : "no sim",
+                    r => Debug.Log($"spawn {sk} x{sn} at ({sp.x:F0}, {sp.y:F0}) hp {shp:F2}: {r}"));
+            }
             if (spawnKind != null && !spawned && Time.time > 3f)
             {
                 spawned = true;
@@ -368,6 +408,34 @@ namespace Hollowtide.World
                     }
                 }
                 ui.Send(new DebugSpawnEnemy { kind = spawnKind, riftIndex = rift, count = spawnCount }, r => Debug.Log($"spawn {spawnKind} x{spawnCount} at rift {rift}: " + (r.ok ? "ok" : r.reason)));
+            }
+            // follow=runner: the camera stays on the live enemy of that kind nearest the camera's spot (10 Nov, so a
+            // picture keeps its subject); it keeps the camera= distance, else 14 m.
+            // follow=hero: the camera stays on the hero (11 Nov, for the bow picture).
+            if (followKind == "hero" && runner.Cur != null)
+            {
+                WorldGame.LookAt = new Vector2(runner.Cur.HeroX, runner.Cur.HeroY);
+                if (WorldGame.LookDistance <= 0f) WorldGame.LookDistance = 10f;
+                CameraRig.NoInput = true;
+            }
+            else if (followKind != null && runner.Sim != null && runner.Cur != null)
+            {
+                var e = runner.Cur.Enemies;
+                var names = runner.Sim.EnemyNames;
+                var from = WorldGame.LookAt ?? new Vector2(runner.Cur.HeroX, runner.Cur.HeroY);
+                int best = -1; float bd = float.MaxValue;
+                for (int s = 0; s < e.High; s++)
+                {
+                    if (!e.Alive[s] || e.Kind[s] >= names.Count || names[e.Kind[s]] != followKind) continue;
+                    float d = (new Vector2(e.X[s], e.Y[s]) - from).sqrMagnitude;
+                    if (d < bd) { bd = d; best = s; }
+                }
+                if (best >= 0)
+                {
+                    WorldGame.LookAt = new Vector2(e.X[best], e.Y[best]);
+                    if (WorldGame.LookDistance <= 0f) WorldGame.LookDistance = 14f;
+                    CameraRig.NoInput = true;
+                }
             }
             // -feelboss: the camera follows the boss once it is out, so it stays in every picture.
             if (feelBoss && spawned && runner.Sim != null && runner.Cur != null)
@@ -427,6 +495,7 @@ namespace Hollowtide.World
                 ScreenCapture.CaptureScreenshot(shotPath);
                 Debug.Log("worldshot saved: " + shotPath);
                 if (runner.Cur != null && runner.Sim != null) Debug.Log($"worldshot units at tick {runner.Cur.Tick}: " + UnitCounts());
+                Debug.Log("worldshot towers: " + TowerAmmo());
                 if (!pair) host.StartCoroutine(QuitSoon());
             }
             if (pair && shot && !shot2 && Time.time > shotAt + pairAfter)

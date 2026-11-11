@@ -12,7 +12,7 @@ namespace Hollowtide.World
     {
         public enum Kind { Scorch, FireBurst, FrostRing, Rime, Crystal, DustRing, Crack, Chip, HolyRing, HolyShaft, SpawnRing, SpawnHole,
             Flame, Smoke, IceBlock, IceChip, Star, Wisp, Mist, Fireball, FireTail,
-            WarmGlow, Shadow, PurpleGlow, PurpleWisp, Bone, Wing, Spark, WarnRing }
+            WarmGlow, Shadow, PurpleGlow, PurpleWisp, Bone, Wing, Spark, WarnRing, Empty, Paused }
 
         // Pictures that stand up and turn to the camera (the rest lie on the ground), and how tall
         // each is for its width.
@@ -129,6 +129,8 @@ namespace Hollowtide.World
                 case Kind.Wing: return (WingTex(), new Color(0.18f, 0.12f, 0.2f, 1f));
                 case Kind.Spark: return (StarTex(), Color.white);
                 case Kind.WarnRing: return (Ring(0.9f, 0.1f), new Color(1f, 0.2f, 0.15f, 0.9f));
+                case Kind.Empty: return (NoSign(), new Color(0.95f, 0.15f, 0.12f, 1f));
+                case Kind.Paused: return (PauseSign(), new Color(0.96f, 0.86f, 0.42f, 1f));
                 case Kind.FireTail: return (Hot(), new Color(1f, 0.55f, 0.2f, 0.85f));
                 case Kind.Smoke: return (Disc(0.6f), new Color(0.25f, 0.23f, 0.22f, 0.55f));
                 case Kind.IceBlock: return (Block(), new Color(0.72f, 0.9f, 1f, 0.6f));
@@ -154,6 +156,34 @@ namespace Hollowtide.World
         }
 
         // A ring: radius r (0 to 1 of the half size), thickness w, soft both sides.
+        // A tower with nothing to shoot (11 Nov): a red ring with a bar across, the usual "none" sign.
+        static Texture2D NoSign()
+        {
+            var t = New(); var px = new Color32[Size * Size];
+            for (int y = 0; y < Size; y++) for (int x = 0; x < Size; x++)
+            {
+                float r = R(x, y), dx = (x + 0.5f) / Size * 2f - 1f, dy = (y + 0.5f) / Size * 2f - 1f;
+                float ring = Mathf.Clamp01(1f - Mathf.Abs(r - 0.72f) / 0.13f);
+                float bar = r < 0.72f ? Mathf.Clamp01(1f - Mathf.Abs(dx + dy) * 0.7071f / 0.11f) : 0f;
+                px[y * Size + x] = new Color(1, 1, 1, Mathf.Max(ring, bar));
+            }
+            t.SetPixels32(px); t.Apply(); return t;
+        }
+
+        // A building the player paused (11 Nov): the usual pause sign, two upright bars in a ring.
+        static Texture2D PauseSign()
+        {
+            var t = New(); var px = new Color32[Size * Size];
+            for (int y = 0; y < Size; y++) for (int x = 0; x < Size; x++)
+            {
+                float r = R(x, y), dx = (x + 0.5f) / Size * 2f - 1f, dy = (y + 0.5f) / Size * 2f - 1f;
+                float ring = Mathf.Clamp01(1f - Mathf.Abs(r - 0.78f) / 0.1f);
+                float bars = Mathf.Abs(dy) < 0.4f && (Mathf.Abs(dx - 0.2f) < 0.1f || Mathf.Abs(dx + 0.2f) < 0.1f) ? 1f : 0f;
+                px[y * Size + x] = new Color(1, 1, 1, Mathf.Max(ring, bars));
+            }
+            t.SetPixels32(px); t.Apply(); return t;
+        }
+
         static Texture2D Ring(float r0, float w)
         {
             var t = New(); var px = new Color32[Size * Size];

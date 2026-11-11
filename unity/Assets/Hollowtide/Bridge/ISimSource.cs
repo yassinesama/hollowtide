@@ -83,6 +83,16 @@ namespace Hollowtide.Bridge
             return GridTerrain[cy * GridWidth + cx];
         }
         public readonly List<(string id, float x, float y)> Ruins = new List<(string, float, float)>();
+        // Map detail (content a98ba55, 10 Nov), read from the map file (the sim does not keep it), in map metres.
+        // Ground zones in the file's order ("high", "floor", "shore", "rift"; a later one wins where they overlap).
+        public readonly List<(string zone, List<(float x, float y)> polygon)> GroundZones = new List<(string, List<(float, float)>)>();
+        // Cart tracks painted into the ground: the points and the width in metres.
+        public readonly List<(List<(float x, float y)> points, float width)> Tracks = new List<(List<(float, float)>, float)>();
+        // Detail props: the kinds (prop_<kind> in Art/Models/props) and each item: kind index, where, yaw in degrees, scale.
+        public readonly List<string> PropKinds = new List<string>();
+        public readonly List<(int kind, float x, float y, float yaw, float scale)> Props = new List<(int, float, float, float, float)>();
+        // Where the nodes with "look": "dead" stand (blighted filler trees), drawn as dead trees.
+        public readonly List<(float x, float y)> DeadNodes = new List<(float, float)>();
     }
 
     public sealed class NodeView

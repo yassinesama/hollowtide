@@ -22,6 +22,7 @@ Shader "Hollowtide/WorldFog"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             TEXTURE2D(_FogTex);
             SAMPLER(sampler_FogTex);
+            float4 _FogTex_TexelSize;
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
                 float4 _MapRect;
@@ -39,7 +40,19 @@ Shader "Hollowtide/WorldFog"
             half4 frag (Varyings i) : SV_Target
             {
                 float2 uv = (i.positionWS.xz - _MapRect.xy) / _MapRect.zw;
-                half seen = SAMPLE_TEXTURE2D(_FogTex, sampler_FogTex, uv).r;
+                // Nine taps a cell apart, weighted to the middle (10 Nov: one bilinear tap showed the fog cells as a
+                // jagged staircase along a lake shore at night): a soft edge about a cell and a half wide.
+                float2 t = _FogTex_TexelSize.xy;
+                half seen = SAMPLE_TEXTURE2D(_FogTex, sampler_FogTex, uv).r * 4;
+                seen += SAMPLE_TEXTURE2D(_FogTex, sampler_FogTex, uv + float2(t.x, 0)).r * 2;
+                seen += SAMPLE_TEXTURE2D(_FogTex, sampler_FogTex, uv - float2(t.x, 0)).r * 2;
+                seen += SAMPLE_TEXTURE2D(_FogTex, sampler_FogTex, uv + float2(0, t.y)).r * 2;
+                seen += SAMPLE_TEXTURE2D(_FogTex, sampler_FogTex, uv - float2(0, t.y)).r * 2;
+                seen += SAMPLE_TEXTURE2D(_FogTex, sampler_FogTex, uv + t).r;
+                seen += SAMPLE_TEXTURE2D(_FogTex, sampler_FogTex, uv - t).r;
+                seen += SAMPLE_TEXTURE2D(_FogTex, sampler_FogTex, uv + float2(t.x, -t.y)).r;
+                seen += SAMPLE_TEXTURE2D(_FogTex, sampler_FogTex, uv + float2(-t.x, t.y)).r;
+                seen /= 16;
                 half outside = any(uv < 0) || any(uv > 1) ? 1 : 0;
                 // seen: 0 never seen (solid black, nothing shows through), 0.5 seen before (the dim veil
                 // in _Color), 1 in sight (clear). Soft edges come from the texture's filtering.

@@ -18,12 +18,14 @@ namespace Hollowtide.Bridge
     public static class SaveSlot
     {
         // What a save holds that a launch needs before the sim exists.
-        public sealed class Found { public string Text, MapName; public ulong Seed; public int Ring; }
+        public sealed class Found { public string Text, MapName; public ulong Seed; public int Ring, Night, EndTick; }
 
         // Off for check runs, and for launches that name their own map or replay.
         public static bool Enabled { get; private set; }
         // The resumed game came from older content or an older sim: still playable, the menu says so.
         public static bool ResumeDiffers;
+        // While the start menu is up the run behind it is a paused stand-in: it never writes or clears the save.
+        public static bool Held;
         static string path;
         const string MapLine = "#map ";
 
@@ -36,7 +38,9 @@ namespace Hollowtide.Bridge
         }
 
         // A save as it goes on disk: the map's stamp, then the sim's text.
-        public static string Stamped(string mapHash, string saveText) => MapLine + mapHash + "\n" + saveText;
+        // The night it was saved on rides on the stamp line ("#map <hash> night 3"), so the menu can name it
+        // without replaying the run.
+        public static string Stamped(string mapHash, string saveText, int night = 0) => MapLine + mapHash + (night > 0 ? " night " + night : "") + "\n" + saveText;
 
         // On the main thread, before the sim starts.
         public static void Init(bool enabled)
@@ -61,12 +65,15 @@ namespace Hollowtide.Bridge
                 int cut = text.IndexOf('\n');
                 if (cut < 0 || !text.StartsWith(MapLine, StringComparison.Ordinal)) { Debug.Log("save: no map stamp, starting new"); Clear(); return null; }
                 string stamp = text.Substring(MapLine.Length, cut - MapLine.Length);
+                int night = 0;
+                int sp = stamp.IndexOf(' ');
+                if (sp > 0) { var parts = stamp.Substring(sp + 1).Split(' '); if (parts.Length == 2 && parts[0] == "night") int.TryParse(parts[1], out night); stamp = stamp.Substring(0, sp); }
                 text = text.Substring(cut + 1);
                 var log = CommandLog.Read(text.Split('\n'));
                 string map = "maps/" + Path.GetFileNameWithoutExtension(log.Map ?? "");
                 if (log.Tutorial || log.Problems.Count > 0 || !content.ContainsKey(map)) { Debug.Log("save: not usable, starting new"); Clear(); return null; }
                 if (MapHash(content[map]) != stamp) { Debug.Log("save: the map changed, starting new"); Clear(); return null; }
-                return new Found { Text = text, MapName = map, Seed = log.Seed, Ring = log.Ring };
+                return new Found { Text = text, MapName = map, Seed = log.Seed, Ring = log.Ring, Night = night, EndTick = log.EndTick };
             }
             catch (Exception e) { Debug.LogWarning("save: not read, starting new: " + e.Message); Clear(); return null; }
         }
@@ -74,7 +81,7 @@ namespace Hollowtide.Bridge
         // From the sim's thread on the Mac: a failed write never stops the game.
         public static void Write(string text)
         {
-            if (!Enabled) return;
+            if (!Enabled || Held) return;
             try
             {
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -89,9 +96,62 @@ namespace Hollowtide.Bridge
             catch (Exception e) { Debug.LogWarning("save: not written: " + e.Message); }
         }
 
+        // The game state beside the text (sim f7ec370, SaveState): Continue loads it at once, then plays only the commands
+        // after it. Mac only (a few MB, too big for the browser's storage). The file starts with the run's seed, how many
+        // commands of the log it already holds, and its tick, so a state of another run is never paired with this log.
+        public sealed class State { public byte[] Bytes; public ulong Seed; public int Commands, Tick; }
+
+        public static void WriteState(byte[] state, ulong seed, int commands, int tick)
+        {
+            if (!Enabled || Held || state == null) return;
+#if !(UNITY_WEBGL && !UNITY_EDITOR)
+            try
+            {
+                string aside = StatePath + ".new";
+                using (var f = new BinaryWriter(File.Create(aside))) { f.Write(seed); f.Write(commands); f.Write(tick); f.Write(state.Length); f.Write(state); }
+                if (File.Exists(StatePath)) File.Delete(StatePath);
+                File.Move(aside, StatePath);
+            }
+            catch (Exception e) { Debug.LogWarning("save: state not written: " + e.Message); }
+#endif
+        }
+
+        public static State ReadState()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return null;
+#else
+            try
+            {
+                if (path == null || !File.Exists(StatePath)) return null;
+                using (var f = new BinaryReader(File.OpenRead(StatePath)))
+                {
+                    var st = new State { Seed = f.ReadUInt64(), Commands = f.ReadInt32(), Tick = f.ReadInt32() };
+                    int n = f.ReadInt32();
+                    st.Bytes = f.ReadBytes(n);
+                    return st.Bytes.Length == n ? st : null;
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("save: state not read: " + e.Message); return null; }
+#endif
+        }
+
+        // A new run starts: the old run's state must not be paired with the new run's log.
+        public static void ClearState()
+        {
+            if (!Enabled || Held) return;
+#if !(UNITY_WEBGL && !UNITY_EDITOR)
+            try { if (File.Exists(StatePath)) File.Delete(StatePath); }
+            catch (Exception e) { Debug.LogWarning("save: state not cleared: " + e.Message); }
+#endif
+        }
+
+        static string StatePath => path + ".state";
+
         public static void Clear()
         {
-            if (!Enabled) return;
+            if (!Enabled || Held) return;
+            ClearState();
             try
             {
 #if UNITY_WEBGL && !UNITY_EDITOR

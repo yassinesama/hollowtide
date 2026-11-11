@@ -62,6 +62,14 @@ namespace Hollowtide.Bridge
             public bool Tower; public G.TowerStatsView Stats;
             public int CookItem = -1, CookUnit = -1; public float Progress, SecondsLeft;
             public readonly List<G.ItemShort> Missing = new List<G.ItemShort>();
+            // The maker card (sim ebdcc6b): one line per recipe, the in and out stock with their caps.
+            public readonly List<G.MakeLine> Makes = new List<G.MakeLine>();
+            public readonly List<G.StockLine> Ins = new List<G.StockLine>(), Outs = new List<G.StockLine>();
+            // The ember tree on this building (design, 11 Nov "tech boosts show on the building"): the bought techs that
+            // boost it now, and how its numbers stand without them (rates are measured, so made / RateScale is the plain
+            // rate; a tower's range and shots already carry the techs, so RangeAdd and ReloadScale give the plain ones).
+            public readonly List<string> Boosts = new List<string>();
+            public float RateScale = 1f, RangeAdd, ReloadScale = 1f;
         }
 
         public CardAnswer StatsOf(int buildingId)
@@ -78,6 +86,8 @@ namespace Hollowtide.Bridge
                 var kind = st.BuildingKindOf(b);
                 a.Tower = kind.FeedByItem != null;
                 if (a.Tower) a.Stats = st.TowerStats(b);
+                st.MakerCard(b, a.Makes, a.Ins, a.Outs);
+                Boosts(kind, a);
                 var job = st.BuildingJob(b, a.Missing);
                 if (job.Recipe >= 0 && job.Recipe < kind.Recipes.Length)
                 {
@@ -90,6 +100,39 @@ namespace Hollowtide.Bridge
                 return a;
             }
             return null;
+        }
+
+        // Which bought techs reach this kind, as the sim applies them (Sim.ApplyTech): every tower gets range and reload,
+        // arrow and bolt towers the arrow damage, the ballista its extra bolts, the catapult its lead; refiners the refiner
+        // speed; extractors on rock (not the few-node ones) the mine speed.
+        void Boosts(Hollowtide.Core.BuildingKind kind, CardAnswer a)
+        {
+            var w = sim.World;
+            bool tower = kind.Role == Hollowtide.Core.BuildingRole.Tower, refiner = kind.Role == Hollowtide.Core.BuildingRole.Refiner;
+            bool rockExtractor = kind.Role == Hollowtide.Core.BuildingRole.Extractor && kind.FewNodes == 0;
+            string name = kind.Name ?? "";
+            bool arrows = name.Contains("arrow") || name.Contains("ballista");
+            foreach (var id in sim.Researched)
+            {
+                G.TechKind t = null;
+                foreach (var k in sim.Content.Techs) if (k.Id == id) { t = k; break; }
+                if (t == null) continue;
+                bool hits = t.Effect switch
+                {
+                    G.TechEffects.TowerRangeAdd => tower,
+                    G.TechEffects.TowerReloadPct => tower,
+                    G.TechEffects.ArrowDamagePct => tower && arrows,
+                    G.TechEffects.BallistaBoltsPerShot => tower && name.Contains("ballista"),
+                    G.TechEffects.CatapultLeadShot => tower && name.Contains("catapult"),
+                    G.TechEffects.RefinerSpeedPct => refiner,
+                    G.TechEffects.MineSpeedPct => rockExtractor,
+                    _ => false,
+                };
+                if (hits) a.Boosts.Add(id);
+            }
+            if (tower) { a.RangeAdd = w.TowerRangeAdd; a.ReloadScale = w.ReloadScale; }
+            if (refiner) a.RateScale = w.RefinerSpeedScale;
+            if (rockExtractor) a.RateScale = w.ExtractSpeedScale;
         }
 
         public List<(UnityEngine.Vector2 pos, int side, bool input, bool free)> SocketsOf(int buildingId)
@@ -271,6 +314,14 @@ namespace Hollowtide.Bridge
             return r.Ok ? "fed" : r.Reason;
         }
 
+        // Look checks only (address switches spawnat=x_y and hp=0.3): the sim's DebugSpawnEnemyAt (b789bea), count of
+        // that kind on the nearest open ground to (x, y) at that share of their health. On the sim thread.
+        public string DebugSpawnAt(string kind, float x, float y, int count, float hp01)
+        {
+            var r = sim.Apply(new G.DebugSpawnEnemyAt(kind, new Hollowtide.Core.Vec2(x, y), count, hp01));
+            return r.Ok ? "ok" : r.Reason;
+        }
+
         // Look checks only (address switch beltfeed=x_y_item): one item of that kind put at the start of the belt
         // piece on the tile at (x, y), as if a maker had just given it. The sim's own way in (CanAppend, AppendItem)
         // is internal to Hollowtide.Core and the bridge is not a friend of it, so a test run reaches it by name;
@@ -304,6 +355,16 @@ namespace Hollowtide.Bridge
             bool web = caps.TicksPerFrame <= 2;
             var options = new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop", Tutorial = UiGameBridge.TutorialRun, CrowdSpacingScale = CrowdSpacing };
             bool resumed = false;
+            // Continue from the start menu: the save was already replayed off the main thread (SaveResume).
+            var ready = SaveResume.Take(map);
+            if (ready != null)
+            {
+                sim = ready;
+                resumed = true;
+                ResumeText = null;
+                sim.Apply(new G.SetSpeed(1));
+                UnityEngine.Debug.Log($"save: resumed at tick {sim.TickCount}, differs {SaveSlot.ResumeDiffers}");
+            }
             if (ResumeText != null)
             {
                 try
@@ -317,7 +378,11 @@ namespace Hollowtide.Bridge
                 ResumeText = null;
             }
             if (!resumed) sim = G.Sim.Create(mapData, ContentSet.FromJson(files), seed, options);
-            savesRun = SaveSlot.Enabled && !UiGameBridge.TutorialRun && map != GameMaps.Sandbox && Replay == null;
+            savesRun = SaveSlot.Enabled && !UiGameBridge.TutorialRun && !UiGameBridge.TestMapRun && map != GameMaps.Sandbox && Replay == null;
+            runSeed = ready != null ? SaveResume.Seed : seed;
+            lastPhase = -1;
+            // A new run: the old run's state file must never be paired with this run's log.
+            if (savesRun && !resumed) SaveSlot.ClearState();
             saveClock.Restart();
             saveDirty = false;
             // The command log for replays (Mac app only): a new file for this run, the old one closed.
@@ -387,6 +452,36 @@ namespace Hollowtide.Bridge
             }
             foreach (var r in st.Rifts) Map.Rifts.Add((r.Name, r.Pos.x, r.Pos.y));
             foreach (var r in st.Ruins) Map.Ruins.Add((r.Name, r.Pos.x, r.Pos.y));
+            ReadDetail(rawMap, fordScale);
+        }
+
+        // Map detail for the look only (content a98ba55): ground zones, tracks, props, dead looks. Missing keys leave
+        // the lists empty and the world draws the old flat ground.
+        void ReadDetail(Newtonsoft.Json.Linq.JObject raw, float scale)
+        {
+            Map.GroundZones.Clear(); Map.Tracks.Clear(); Map.PropKinds.Clear(); Map.Props.Clear(); Map.DeadNodes.Clear();
+            List<(float, float)> Points(Newtonsoft.Json.Linq.JToken t)
+            {
+                var l = new List<(float, float)>();
+                if (t is Newtonsoft.Json.Linq.JArray a) foreach (var p in a) if (p is Newtonsoft.Json.Linq.JArray xy && xy.Count >= 2) l.Add(((float)xy[0] * scale, (float)xy[1] * scale));
+                return l;
+            }
+            if (raw["groundZones"] is Newtonsoft.Json.Linq.JArray zones)
+                foreach (var z in zones) { var poly = Points(z["polygon"]); if (poly.Count >= 3) Map.GroundZones.Add(((string)z["zone"] ?? "", poly)); }
+            if (raw["tracks"] is Newtonsoft.Json.Linq.JArray tracks)
+                foreach (var tr in tracks) { var pts = Points(tr["points"]); if (pts.Count >= 2) Map.Tracks.Add((pts, ((float?)tr["width"] ?? 2f) * scale)); }
+            if (raw["props"] is Newtonsoft.Json.Linq.JObject props)
+            {
+                if (props["kinds"] is Newtonsoft.Json.Linq.JArray kinds) foreach (var k in kinds) Map.PropKinds.Add((string)k);
+                if (props["items"] is Newtonsoft.Json.Linq.JArray items)
+                    foreach (var it in items)
+                        if (it is Newtonsoft.Json.Linq.JArray a && a.Count >= 5)
+                            Map.Props.Add(((int)a[0], (float)a[1] * scale, (float)a[2] * scale, (float)a[3], (float)a[4]));
+            }
+            if (raw["nodes"] is Newtonsoft.Json.Linq.JArray nodes)
+                foreach (var n in nodes)
+                    if ((string)n["look"] == "dead" && n["pos"] is Newtonsoft.Json.Linq.JArray p && p.Count >= 2)
+                        Map.DeadNodes.Add(((float)p[0] * scale, (float)p[1] * scale));
         }
 
         static Vec2 V(UnityEngine.Vector2 v) => new Vec2(v.x, v.y);
@@ -424,6 +519,9 @@ namespace Hollowtide.Bridge
                 // Taking down an upgraded wall takes the upgrade back; the old wall stands there again.
                 case U.Remove r: return current != null && current.WasUpgraded(r.id) ? new G.UndoWallUpgrade(r.id) : new G.Remove(r.id);
                 case U.Research rs: return new G.Research(rs.id);
+                case U.SetPaused sp: return new G.SetPaused(sp.id, sp.paused);              // sim bd7170c
+                case U.RecallHero _: return new G.RecallHero();
+                case U.DismissUnit du: return new G.DismissUnit(new List<int>(du.ids));
                 case U.DebugWaveMultiplier wm: return new G.DebugWaveMultiplier(wm.multiplier);
                 case U.DebugBuildRadius br: return new G.DebugBuildRadius(br.tiles);
                 case U.PlaceBeltPiece bp: return new G.PlaceBeltPiece(V(bp.pos), bp.toSide) { Kind = bp.kind };
@@ -444,6 +542,9 @@ namespace Hollowtide.Bridge
                 case U.RebuildAll ra: return new G.RebuildAll(new List<int>(ra.ids));   // sim 839a70d, one answer per ruin (perId)
                 case U.DebugEndlessPile ep: return new G.EndlessPile(ep.on);
                 case U.MoveUnits mu: return new G.MoveUnits(new List<int>(mu.ids), new Vec2(mu.pos.x, mu.pos.y));
+                // 10 Nov unit orders (sim 63c6783): ids may hold units, the hero and (attack only) towers; per id answers.
+                case U.AttackTarget at: return new G.AttackTarget(new List<int>(at.ids), at.enemyId);
+                case U.AttackMove am: return new G.AttackMove(new List<int>(am.ids), new Vec2(am.pos.x, am.pos.y));
                 case U.HeroReleaseUnits _: return new G.HeroReleaseUnits();
                 case U.GrowHearthfire _: return new G.GrowHearthfire();
                 case U.Rebuild r: return new G.Rebuild(r.id);
@@ -638,6 +739,45 @@ namespace Hollowtide.Bridge
         string mapHash;
         readonly System.Diagnostics.Stopwatch saveClock = new System.Diagnostics.Stopwatch();
 
+        // The pause menu's "Back to menu" (11 Nov): written now, not at the next 10 s. On the sim thread.
+        public string SaveNow()
+        {
+            if (!savesRun || sim.Outcome != G.Outcome.Running) return "not saved";
+            SaveWhole();
+            return "saved";
+        }
+
+        // The text and the game state together (sim f7ec370): at dawn, on Back to menu and on quit. The state lets Continue
+        // load at once; the text stays the fallback when a newer build refuses the state. On the sim thread, or on the main
+        // thread once the sim thread has stopped (quit). Mac only for the state.
+        void SaveWhole()
+        {
+            saveClock.Restart();
+            saveDirty = false;
+            string text = sim.SaveText();
+            SaveSlot.Write(SaveSlot.Stamped(mapHash, text, sim.State.Clock.Day));
+            if (UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WebGLPlayer) return;
+            try
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                int commands = 0; foreach (char c in text) if (c == '\n') commands++;
+                commands -= 2;   // the header line and the end line
+                var state = sim.SaveState();
+                SaveSlot.WriteState(state, runSeed, commands, sim.TickCount);
+                UnityEngine.Debug.Log($"save: state written at tick {sim.TickCount}, {state.Length / 1024} KB, {commands} commands, {clock.ElapsedMilliseconds} ms");
+            }
+            catch (Exception e) { UnityEngine.Debug.LogWarning("save: state not written: " + e.Message); }
+        }
+
+        // The app is closing and the sim thread has stopped: one last whole save.
+        public void SaveOnQuit()
+        {
+            if (savesRun && sim != null && sim.Outcome == G.Outcome.Running) SaveWhole();
+        }
+
+        int lastPhase = -1;
+        ulong runSeed;
+
         void KeepSaved()
         {
             if (sim.Outcome != G.Outcome.Running) { savesRun = false; SaveSlot.Clear(); return; }
@@ -645,7 +785,7 @@ namespace Hollowtide.Bridge
             if (since < SaveEvery && !(saveDirty && since >= SaveAfterCommand)) return;
             saveClock.Restart();
             saveDirty = false;
-            SaveSlot.Write(SaveSlot.Stamped(mapHash, sim.SaveText()));
+            SaveSlot.Write(SaveSlot.Stamped(mapHash, sim.SaveText(), sim.State.Clock.Day));
         }
 
         public void Tick(List<WorldEvent> events)
@@ -658,7 +798,14 @@ namespace Hollowtide.Bridge
             }
             var span = sim.Tick();
             if (Replay != null) ReplayAfter();
-            if (savesRun) KeepSaved();
+            if (savesRun)
+            {
+                // Dawn: the whole game state too, so Continue is instant (design, 11 Nov).
+                int phase = (int)sim.State.Clock.Phase;
+                if (phase == 0 && lastPhase > 0 && sim.Outcome == G.Outcome.Running) SaveWhole();
+                lastPhase = phase;
+                KeepSaved();
+            }
             for (int i = 0; i < span.Length; i++)
             {
                 var e = span[i];
@@ -688,6 +835,8 @@ namespace Hollowtide.Bridge
             var st = sim.State;
             var clock = st.Clock;
             s.Tick = clock.Tick; s.Day = clock.Day; s.Phase = (byte)clock.Phase; s.SecondsLeftInPhase = clock.SecondsLeftInPhase;
+            s.RiftChosen = clock.ActiveRift;   // the rift that sends tonight from dusk, -1 by day or when every rift sends (sim 0fee40f)
+            s.NightHeld = clock.NightHeld;     // dawn waits on a living necromancer (sim b789bea)
             s.Season = (byte)clock.SeasonIndex; s.SeasonName = st.SeasonName(clock.SeasonIndex); s.SeasonCount = sim.Content.Calendar.Seasons.Count; s.NightsInRun = sim.Map.Endless != null ? 0 : clock.TotalNights; s.Speed = clock.Speed; s.EndlessPile = sim.World.EndlessPile; s.LakesFrozen = st.LakesFrozen; s.Outcome = (byte)st.Outcome;
 
             var pile = st.PileByItem;
@@ -750,7 +899,8 @@ namespace Hollowtide.Bridge
             var st = sim.State;
             var hero = st.Hero;
             s.HeroHasMoveTo = hero.HasMoveTarget; s.HeroMoveToX = hero.MoveTarget.x; s.HeroMoveToY = hero.MoveTarget.y;
-            s.HeroX = hero.Pos.x; s.HeroY = hero.Pos.y; s.HeroFacing = hero.Facing; s.HeroHp01 = hero.MaxHp > 0 ? hero.Hp / hero.MaxHp : 0;
+            s.HeroId = hero.Id;   // a unit id: unit orders take it (sim 63c6783)
+            s.HeroX = hero.Pos.x; s.HeroY = hero.Pos.y; s.HeroFacing = hero.Facing; s.HeroHp01 = hero.MaxHp > 0 ? hero.Hp / hero.MaxHp : 0; s.HeroRecallIn = hero.RecallIn;
             s.HeroWeapon = (byte)hero.Weapon; s.HeroStackItem = hero.StackItem; s.HeroStackCount = hero.StackCount; s.HeroStackMax = hero.StackMax;
             s.HeroStackItemA = hero.StackItems[0]; s.HeroStackCountA = hero.StackCounts[0];
             s.HeroStackItemB = hero.StackItems[1]; s.HeroStackCountB = hero.StackCounts[1];
@@ -764,6 +914,11 @@ namespace Hollowtide.Bridge
 
         void FillMovers(RenderSnapshot s)
         {
+            // The bodies on the ground (sim 23c2ac9).
+            var bodies = sim.World.Corpses;
+            int nb = Math.Min(bodies.Count, RenderSnapshot.MaxCorpses);
+            for (int i = 0; i < nb; i++) { var b = bodies[i]; s.CorpseKind[i] = b.Kind; s.CorpseX[i] = b.Pos.x; s.CorpseY[i] = b.Pos.y; s.CorpseLeft[i] = b.SecondsLeft; }
+            s.CorpseCount = nb;
             var st = sim.State;
             // Enemies by slot
             var en = st.Enemies;
@@ -771,7 +926,7 @@ namespace Hollowtide.Bridge
             int high = Math.Min(en.High, me.Capacity);
             me.High = high;
             var ek = en.Kind; var ex = en.X; var ey = en.Y; var ehp = en.Hp; var emax = en.MaxHp; var ef = en.Facing; var es = en.State; var eb = en.EffectBits;
-            var et = en.TargetId; var ec = en.CarryItem; var ew = en.InWater;
+            var et = en.TargetId; var ec = en.CarryItem; var ew = en.InWater; var esg = en.ShieldGone; var ehr = en.HomeRadius; var egt = en.Gathering;
             for (int i = 0; i < high; i++)
             {
                 bool alive = en.IsAlive(i);
@@ -779,7 +934,24 @@ namespace Hollowtide.Bridge
                 if (!alive) continue;
                 me.Generation[i] = Ids.Generation(en.IdOf(i)); me.Kind[i] = ek[i]; me.X[i] = ex[i]; me.Y[i] = ey[i]; me.Facing[i] = ef[i];
                 me.Hp01[i] = emax[i] > 0 ? ehp[i] / emax[i] : 0; me.MaxHp[i] = emax[i]; me.State[i] = es[i] == 3 ? (byte)0 : es[i]; me.Effects[i] = eb[i];
-                me.Target[i] = et[i]; me.Carry[i] = ec[i]; me.InWater[i] = ew[i];
+                me.Target[i] = et[i]; me.Carry[i] = ec[i]; me.InWater[i] = ew[i]; me.ShieldGone[i] = esg[i]; me.HomeRadius[i] = ehr[i]; me.Gathering[i] = egt[i];
+            }
+            // The one holding the night (content "holdsNight", the necromancer), nearest the hearth when there are several.
+            s.HolderSlot = -1;
+            float holderD = float.MaxValue;
+            var kinds = sim.Content.Tables.Enemies;
+            for (int i = 0; i < high; i++)
+            {
+                if (!me.Alive[i] || ehp[i] <= 0 || ek[i] < 0 || ek[i] >= kinds.Count || !kinds[ek[i]].HoldsPhase) continue;
+                float dx = ex[i] - s.HearthX, dy = ey[i] - s.HearthY, d = dx * dx + dy * dy;
+                if (d < holderD) { holderD = d; s.HolderSlot = i; }
+            }
+            // His next summons (sim f7ec370): seconds to go and the boss kind, -1 and 0 once his list is done.
+            s.HolderSummonIn = -1f; s.HolderSummonKind = -1;
+            if (s.HolderSlot >= 0)
+            {
+                s.HolderSummonIn = en.SummonIn[s.HolderSlot];
+                s.HolderSummonKind = s.HolderSummonIn >= 0f ? en.NextSummonKind[s.HolderSlot] : -1;
             }
 
             // Units by slot, the hero (a special unit) left out: he has his own look
@@ -797,7 +969,7 @@ namespace Hollowtide.Bridge
                 mu.Generation[i] = Ids.Generation(un.IdOf(i)); mu.Kind[i] = un.Kind[i]; mu.X[i] = un.X[i]; mu.Y[i] = un.Y[i]; mu.Facing[i] = un.Facing[i];
                 mu.Hp01[i] = un.MaxHp[i] > 0 ? un.Hp[i] / un.MaxHp[i] : 0; mu.State[i] = un.State[i]; mu.Effects[i] = 0;
                 mu.MaxHp[i] = un.MaxHp[i]; mu.Rule[i] = un.Rule[i];
-                mu.Target[i] = 0; mu.Carry[i] = -1; mu.InWater[i] = false; mu.Home[i] = un.MadeBy[i];
+                mu.Target[i] = 0; mu.Carry[i] = -1; mu.InWater[i] = false; mu.ShieldGone[i] = false; mu.HomeRadius[i] = 0f; mu.Gathering[i] = false; mu.Home[i] = un.MadeBy[i];
                 if (un.Following[i]) leading = true;
             }
             s.HeroLeading = leading;
@@ -996,7 +1168,7 @@ namespace Hollowtide.Bridge
                 s.BuildingRising[bc] = b.Rising;
                 s.BuildingWrecked[bc] = b.Wrecked;
                 s.BuildingStone[bc] = b.Material == 1;
-                s.BuildingReload[bc] = b.Reload; s.BuildingTarget[bc] = b.TargetId;
+                s.BuildingReload[bc] = b.Reload; s.BuildingTarget[bc] = b.TargetId; s.BuildingAmmoFraction[bc] = sim.State.AmmoFraction(b);
                 // What a tower can shoot, an entry per kind of ammo, in feed order.
                 s.BuildingShowsAmmo[bc] = st.BuildingKindOf(b).FeedByItem != null;
                 st.TowerAmmo(b, ammoLines);
@@ -1009,6 +1181,7 @@ namespace Hollowtide.Bridge
                     s.BuildingAmmoItem[at] = line.Item; s.BuildingAmmoShots[at] = line.Shots; s.BuildingAmmoMaxShots[at] = line.MaxShots;
                 }
                 s.BuildingStall[bc] = (byte)b.Stall;
+                s.BuildingPaused[bc] = b.Paused;
                 s.BuildingLight[bc] = (byte)b.Light; s.BuildingLightReason[bc] = (byte)b.LightReason;
                 // A junction's sides, from its links: where a belt brings items in, where one takes them away.
                 byte ins = 0, outs = 0;

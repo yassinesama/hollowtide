@@ -633,6 +633,7 @@ namespace Hollowtide.Game
                 }
                 k.ShieldBurns = J.B(e, "shieldBurns", false);
                 k.FireArrowEverySeconds = J.F(e, "fireArrowEverySeconds", 0);
+                k.FireArrowDrawSeconds = J.F(e, "fireArrowDrawSeconds", 3f);                    // 11 Nov evening: 3 s with the bow drawn
                 k.FireArrowDamage = J.F(e, "fireArrowDamage", 0);
                 k.RaiseEverySeconds = J.F(e, "raiseEverySeconds", 0);
                 k.RaiseRadius = Len(e, "raiseRadius", 6);

@@ -33,6 +33,9 @@ namespace Hollowtide.Core
         internal readonly float[] windup;
         /// <summary>Seconds to its next fire arrow (the bone archer, 10 Nov); and a shield burnt away by fire (the shield husk), for the rest of its life.</summary>
         internal readonly float[] fireArrowIn;
+        /// <summary>11 Nov evening: seconds left of a fire arrow's draw (0: not drawing) and the building it aims at.</summary>
+        internal readonly float[] drawLeft;
+        internal readonly int[] drawTarget;
         internal readonly bool[] shieldGone;
         /// <summary>The necromancer's seconds to its next raise; and an enemy raised from a corpse (it leaves no corpse again).</summary>
         internal readonly float[] raiseIn;
@@ -103,7 +106,7 @@ namespace Hollowtide.Core
             ignoreUnit = new int[capacity];
             pending = new float[capacity];
             windup = new float[capacity];
-            fireArrowIn = new float[capacity]; shieldGone = new bool[capacity]; raiseIn = new float[capacity]; raised = new bool[capacity]; summonIn = new float[capacity]; summonNext = new int[capacity]; nextSummon = new int[capacity];
+            fireArrowIn = new float[capacity]; drawLeft = new float[capacity]; drawTarget = new int[capacity]; shieldGone = new bool[capacity]; raiseIn = new float[capacity]; raised = new bool[capacity]; summonIn = new float[capacity]; summonNext = new int[capacity]; nextSummon = new int[capacity];
             homeX = new float[capacity]; homeY = new float[capacity]; homeR = new float[capacity]; wanderX = new float[capacity]; wanderY = new float[capacity]; wanderIn = new float[capacity];
             gatherer = new bool[capacity]; releaseIn = new float[capacity];
             laneX = new float[capacity];

@@ -19,6 +19,8 @@ namespace Hollowtide.Core
         public const float RangedFrom = 3f;
         /// <summary>Set only while FindFocused looks for a match: FindTarget then skips every enemy the focus does not name.</summary>
         int focusFilter;
+        /// <summary>Set while FindFocused looks for a holder with a focus: a tower then no longer puts its own attacker first.</summary>
+        bool focusSet;
 
         /// <summary>Whether an enemy of this kind is one the focus code names (boss, flyers, ranged, one kind).</summary>
         public bool FocusMatches(int focus, int enemyKind)
@@ -39,9 +41,17 @@ namespace Hollowtide.Core
         /// </summary>
         int FindFocused(int focus, Vec2 pos, float range, float minRange, bool hitsAir, TargetRule rule, int towerSlot, bool tower, bool hitsGround = true, bool waterOnly = false)
         {
+            if (focus == FocusNone) return FindTarget(pos, range, minRange, hitsAir, rule, towerSlot, tower, hitsGround, waterOnly);
+            focusSet = true;
+            int found = FindFocusedSet(focus, pos, range, minRange, hitsAir, towerSlot, tower, hitsGround, waterOnly);
+            focusSet = false;
+            return found;
+        }
+
+        int FindFocusedSet(int focus, Vec2 pos, float range, float minRange, bool hitsAir, int towerSlot, bool tower, bool hitsGround, bool waterOnly)
+        {
             switch (focus)
             {
-                case FocusNone: return FindTarget(pos, range, minRange, hitsAir, rule, towerSlot, tower, hitsGround, waterOnly);
                 case FocusNearest: return FindTarget(pos, range, minRange, hitsAir, TargetRule.Nearest, towerSlot, tower, hitsGround, waterOnly);
                 case FocusLowestHp: return FindTarget(pos, range, minRange, hitsAir, TargetRule.Weakest, towerSlot, tower, hitsGround, waterOnly);
             }
@@ -91,6 +101,8 @@ namespace Hollowtide.Core
                 }
                 // 11 Nov: a tower whose shots hit one that holds the night twice as hard or more (the light tower and the necromancer) takes him first, whatever its rule.
                 if (towerSlot >= 0 && k.HoldsPhase && HitsDoubly(Buildings.items[towerSlot], k)) score -= 1e30f;
+                // 11 Nov evening: a tower shoots first whatever is attacking it (the archer counter), unless the player set it a focus.
+                else if (towerSlot >= 0 && !focusSet && Enemies.targetId[s] == Buildings.items[towerSlot].Id && (Enemies.state[s] == (byte)EnemyState.Attacking || Enemies.drawLeft[s] > 0)) score -= 1e29f;
                 int id = Enemies.IdOf(s);
                 if (!tower && k.OnlyTowersHurt)
                 {
@@ -873,6 +885,18 @@ namespace Hollowtide.Core
 
                 if (e.attackCooldown[s] > 0) e.attackCooldown[s] -= dt;
                 if (e.fireArrowIn[s] > 0) e.fireArrowIn[s] -= dt;
+                if (e.drawLeft[s] > 0)
+                {
+                    // The fire arrow's draw (11 Nov evening): it stands still with the bow drawn, then the arrow flies at what it aimed at.
+                    e.state[s] = (byte)EnemyState.Attacking;
+                    e.drawLeft[s] -= dt;
+                    if (e.drawLeft[s] <= 0)
+                    {
+                        e.drawLeft[s] = 0;
+                        if (Buildings.TryResolve(e.drawTarget[s], out int dbs) && !Buildings.items[dbs].Wrecked) { loosing = true; AttackBuilding(s, k, ref Buildings.items[dbs], events); loosing = false; }
+                    }
+                    continue;
+                }
                 if (e.gatherer[s] && Releasing)
                 {
                     e.releaseIn[s] -= dt;
@@ -1669,6 +1693,9 @@ namespace Hollowtide.Core
             events.Add(CoreEvents.Hit, Units.IdOf(us), (int)kind, Enemies.IdOf(s), dmg, at);
         }
 
+        /// <summary>True while a drawn fire arrow is let go: AttackBuilding then fires at once, with no new draw or wind-up.</summary>
+        bool loosing;
+
         void AttackBuilding(int s, EnemyKind k, ref Building b, EventBuffer events)
         {
             if (k.AttacksNothing || b.Wrecked) { Enemies.state[s] = (byte)EnemyState.Idle; return; }
@@ -1677,11 +1704,21 @@ namespace Hollowtide.Core
             FaceEnemy(s, new Vec2(b.Pos.x - Enemies.x[s], b.Pos.y - Enemies.y[s]));
             // The fire arrow (10 Nov): a building only ever takes its hard hit, once every FireArrowEverySeconds; it waits in between.
             if (k.FireArrowEverySeconds > 0 && Enemies.fireArrowIn[s] > 0) return;
-            if (!ReadyToStrike(s, k, b.Pos, events)) return;
+            if (k.FireArrowEverySeconds > 0 && k.FireArrowDrawSeconds > 0 && !loosing)
+            {
+                // The draw first (11 Nov evening): the arrow flies when it ends, from the enemy step.
+                if (Enemies.attackCooldown[s] > 0) return;
+                Enemies.drawLeft[s] = k.FireArrowDrawSeconds;
+                Enemies.drawTarget[s] = b.Id;
+                Enemies.windup[s] = 0;
+                events.Add(CoreEvents.FireArrowDraw, Enemies.IdOf(s), Enemies.kind[s], b.Id, k.FireArrowDrawSeconds, b.Pos);
+                return;
+            }
+            if (!loosing && !ReadyToStrike(s, k, b.Pos, events)) return;
             float dmg = (k.FireArrowEverySeconds > 0 ? k.FireArrowDamage : k.DamageToBuildings >= 0 ? k.DamageToBuildings : k.Damage) * Enemies.strength[s];
             if (k.FireArrowEverySeconds > 0)
             {
-                Enemies.fireArrowIn[s] = k.FireArrowEverySeconds;
+                Enemies.fireArrowIn[s] = loosing ? Math.Max(0f, k.FireArrowEverySeconds - k.FireArrowDrawSeconds) : k.FireArrowEverySeconds; // the draw is part of the cycle: one arrow every FireArrowEverySeconds still
                 events.Add(CoreEvents.FireArrow, Enemies.IdOf(s), Enemies.kind[s], b.Id, dmg, b.Pos);
             }
             else if (k.AttackRange > MeleeRange) events.Add(CoreEvents.EnemyShot, Enemies.IdOf(s), Enemies.kind[s], b.Id, dmg, new Vec2(Enemies.x[s], Enemies.y[s])); // an archer's arrow, over any wall

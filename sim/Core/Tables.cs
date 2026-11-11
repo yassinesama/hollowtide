@@ -89,6 +89,8 @@ namespace Hollowtide.Core
         public float WindupSeconds;
         /// <summary>10 Nov, the bone archer: its only hit on buildings, FireArrowDamage every FireArrowEverySeconds (FireArrow event); between them it shoots units. 0: a plain shooter.</summary>
         public float FireArrowEverySeconds, FireArrowDamage;
+        /// <summary>11 Nov evening: the archer stands still this long with the burning arrow drawn before it flies (FireArrowDraw event at the start). 0: it flies at once.</summary>
+        public float FireArrowDrawSeconds;
         /// <summary>10 Nov, the shield husk: a fire hit burns its shield away for good (ShieldBurnt event).</summary>
         public bool ShieldBurns;
         /// <summary>10 Nov, the necromancer: every RaiseEverySeconds it raises every corpse within RaiseRadius as its enemy, full health. 0: never.</summary>

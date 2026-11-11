@@ -792,3 +792,7 @@ Played, the valley is too big. It goes to half its size in each direction (100 b
 ## Recall the hero, dismiss a unit, 11 Nov 2026
 
 After his hero vanished or got stuck on the valley: the hero panel gets a Recall button that brings the hero back to the Hearthfire after a few seconds (the same as dying and coming back, without the wait penalty), usable any time. A selected unit gets Dismiss, which removes it and frees its place under the cap. These are the player's way out of any stuck spot; the stuck spots themselves still get fixed.
+
+## Counts as number plus picture, 11 Nov 2026
+
+Anywhere the player takes a quick look at amounts (what a building is missing, stocks, costs, the barracks), show "3/10" next to the item's picture, not a sentence. Colours: red when there is not enough, green once there is enough for one batch or one unit, amber when full, the normal colour otherwise. Words stay only in tooltips.

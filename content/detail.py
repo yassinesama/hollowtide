@@ -6,8 +6,10 @@ keys World reads (agreed with shift-world):
 - "props": {"kinds": [...], "items": [[kindIndex, x, y, yawDegrees, scale], ...]}, the props drawn instanced, blocking
   nothing. Art/Models/props/prop_<kind>.glb is each kind's model.
 - "tracks": [{"id", "points", "width"}], the summer road from each rift to the fire, painted into the ground.
-- "groundZones": [{"zone", "polygon"}], zones "high" (plateaus), "floor" (beltOnly), "shore" (round each lake) and "rift"
-  (round each rift); where they overlap, the later one wins.
+- "groundZones": [{"zone", "polygon"}], zones "high" (plateaus), "floor" (beltOnly), "shore" (round each lake), "scree"
+  (along the cliff feet, canyon maps only) and "rift" (round each rift); where they overlap, the later one wins.
+
+A map with "canyon": true also gets the sandstone props (CANYON_KINDS) along its cliff feet and in its lakes.
 
 Seeded by the map's name, so the same map gets the same detail. Never on water, rock, a tree, an ore or stone node, a
 prebuilt building, belt or wall, the middle of a road or the fire's own ground.
@@ -56,6 +58,18 @@ EDGE_REACH = 2.5     # metres from a tree
 FIRE_BARE = 5.0      # metres round the fire's middle
 ROAD_BARE = 1        # tiles either side of a road's middle
 SCALE = {"dead_tree": (0.9, 1.2), "fallen_log": (0.8, 1.1), "boulder_small": (0.7, 1.3)}
+# The canyon (11 Nov, DESIGN.md "The valley as a canyon"), on a map with "canyon": true: sandstone at the foot of every cliff
+# of a floor (a beltOnly zone traced by the plateau), a few stacks standing in the lakes, one arch on each floor, and a
+# "scree" ground zone along the feet. Kind: (chance per 2 m of cliff, metres out from the foot, scale range).
+CANYON_KINDS = ["sand_stack_tall", "sand_stack", "sand_boulders", "sand_slab", "sand_arch", "scree"]
+CANYON_FOOT = [("scree", 0.55, (0.6, 1.6), (0.8, 1.3)), ("sand_boulders", 0.18, (1.5, 2.5), (0.8, 1.2)),
+               ("sand_slab", 0.04, (1.2, 2.0), (0.9, 1.1)), ("sand_stack", 0.1, (2.5, 3.5), (0.85, 1.15)),
+               ("sand_stack_tall", 0.06, (3.0, 4.0), (0.9, 1.1))]
+CANYON_BIG = {"sand_stack_tall", "sand_stack", "sand_arch"}
+CANYON_RAMP_CLEAR = 3.0    # metres a big piece stays off a ramp mouth (shift-world, 11 Nov), plus its own size
+CANYON_ROAD_CLEAR = 3.0    # metres a big piece stays off a road's middle
+CANYON_SCREE = 2.5         # metres of scree out from the cliff foot
+CANYON_LAKE_STACKS = 2
 
 
 def _near(cells, x, y, reach):
@@ -85,6 +99,104 @@ def _grown(poly, by):
         d = math.hypot(x - cx, y - cy) or 1.0
         out.append([round(x + (x - cx) / d * by, 2), round(y + (y - cy) / d * by, 2)])
     return out
+
+
+def _seg_dist(p, a, b):
+    ax, ay, bx, by = a[0], a[1], b[0], b[1]
+    dx, dy = bx - ax, by - ay
+    t = max(0.0, min(1.0, ((p[0] - ax) * dx + (p[1] - ay) * dy) / ((dx * dx + dy * dy) or 1.0)))
+    return math.hypot(p[0] - ax - dx * t, p[1] - ay - dy * t)
+
+
+def cliff_edges(m):
+    """The floor edges that are cliffs: both ends on a plateau's outline, not on the map's edge, no ramp on them. Each as
+    (a, b, inward normal)."""
+    verts = {tuple(p) for pl in m.get("plateaus", []) for p in pl["polygon"]}
+    ramps = [r for pl in m.get("plateaus", []) for r in pl.get("ramps", [])]
+    hw, hh = m["width"] / 2, m["height"] / 2
+    out = []
+    for z in m.get("beltOnly", []):
+        poly = z["polygon"]
+        for i in range(len(poly)):
+            a, b = tuple(poly[i]), tuple(poly[(i + 1) % len(poly)])
+            if a not in verts or b not in verts:
+                continue
+            if (abs(a[0]) >= hw and abs(b[0]) >= hw) or (abs(a[1]) >= hh and abs(b[1]) >= hh):
+                continue
+            if any(_seg_dist(((r[0][0] + r[-1][0]) / 2, (r[0][1] + r[-1][1]) / 2), a, b) < 0.5 for r in ramps):
+                continue
+            length = math.dist(a, b)
+            nx, ny = -(b[1] - a[1]) / length, (b[0] - a[0]) / length
+            mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            if not terrain.inside(poly, mid[0] + nx * 0.2, mid[1] + ny * 0.2):
+                nx, ny = -nx, -ny
+            out.append((a, b, (nx, ny), z["id"]))
+    return out, ramps
+
+
+def canyon(m, rng, t, taken, road, nodes, items, counts):
+    """Sandstone along the cliff feet, stacks in the lakes and an arch on each floor (see CANYON_FOOT). Appends to items
+    and returns the scree strips, one quad per cliff edge."""
+    base = len(KINDS)
+    edges, ramps = cliff_edges(m)
+    hw, hh = m["width"] / 2, m["height"] / 2
+
+    def free(x, y, big, size):
+        c = terrain.on_tile(x, y)
+        if not (-hw < x < hw and -hh < y < hh) or c in taken or c in t.water:
+            return False
+        if any(math.dist((x, y), n["pos"]) < n["radius"] + 1.0 + size for n in nodes):
+            return False
+        clear = (CANYON_RAMP_CLEAR + size) if big else 1.5
+        if any(_seg_dist((x, y), r[0], r[-1]) < clear for r in ramps):
+            return False
+        return not (big and _near(road, c[0], c[1], CANYON_ROAD_CLEAR + size))
+
+    def put(kind, x, y, yaw, lo_hi):
+        items.append([base + CANYON_KINDS.index(kind), round(x, 2), round(y, 2), int(yaw) % 360, round(rng.uniform(*lo_hi), 2)])
+        counts[kind] += 1
+
+    scree, arch_spots = [], {}
+    for a, b, (nx, ny), zid in edges:
+        length = math.dist(a, b)
+        scree.append([list(a), list(b), [round(b[0] + nx * CANYON_SCREE, 2), round(b[1] + ny * CANYON_SCREE, 2)],
+                      [round(a[0] + nx * CANYON_SCREE, 2), round(a[1] + ny * CANYON_SCREE, 2)]])
+        along = -math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))   # a prop's x axis along the cliff
+        for k in range(int(length // 2) + 1):
+            u = (k + rng.uniform(0, 1)) * 2 / max(length, 0.01)
+            if u > 1:
+                break
+            px, py = a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u
+            for kind, chance, (o0, o1), lo_hi in CANYON_FOOT:
+                if rng.random() >= chance:
+                    continue
+                o = rng.uniform(o0, o1)
+                x, y = px + nx * o, py + ny * o
+                big = kind in CANYON_BIG
+                if free(x, y, big, 1.2 if big else 0.0):
+                    put(kind, x, y, along + rng.uniform(-25, 25) if kind != "scree" else rng.randrange(360), lo_hi)
+                break
+            o = rng.uniform(4.0, 5.0)   # a spot for the floor's arch, its span along the cliff
+            x, y = px + nx * o, py + ny * o
+            if free(x, y, True, 2.5):
+                arch_spots.setdefault(zid, []).append((x, y, along))
+    for zid in sorted(arch_spots):
+        x, y, yaw = rng.choice(arch_spots[zid])
+        put("sand_arch", x, y, yaw, (0.95, 1.05))
+    for w in m.get("water", []):   # a few stacks standing in each lake, well off its shore
+        if w.get("kind") == "river":
+            continue
+        xs, ys = [p[0] for p in w["polygon"]], [p[1] for p in w["polygon"]]
+        placed = 0
+        for _ in range(200):
+            if placed >= CANYON_LAKE_STACKS:
+                break
+            x, y = rng.uniform(min(xs), max(xs)), rng.uniform(min(ys), max(ys))
+            if not all(terrain.on_tile(x + dx, y + dy) in t.water for dx, dy in ((0, 0), (3, 0), (-3, 0), (0, 3), (0, -3))):
+                continue
+            put(rng.choice(["sand_stack", "sand_stack_tall"]), x, y, rng.randrange(360), (0.85, 1.1))
+            placed += 1
+    return scree
 
 
 def add(m):
@@ -144,7 +256,7 @@ def add(m):
     nodes = [n for n in m["nodes"] if n["kind"] != "woods"]
     floors = [z["polygon"] for z in m.get("beltOnly", [])]
 
-    counts = {k: 0 for k in KINDS}
+    counts = {k: 0 for k in KINDS + CANYON_KINDS}
     items = []
     for x in range(-hw, hw):
         for y in range(-hh, hh):
@@ -177,11 +289,14 @@ def add(m):
                           rng.randrange(360), round(rng.uniform(lo, hi), 2)])
             counts[kind] += 1
 
+    scree = canyon(m, rng, t, taken, road, nodes, items, counts) if m.get("canyon") else []
+
     zones = [{"zone": "high", "polygon": p["polygon"]} for p in m.get("plateaus", [])]
     zones += [{"zone": "floor", "polygon": p} for p in floors]
     zones += [{"zone": "shore", "polygon": _grown(w["polygon"], SHORE_REACH + 1.0)} for w in m.get("water", []) if w.get("kind") != "river"]
+    zones += [{"zone": "scree", "polygon": q} for q in scree]
     zones += [{"zone": "rift", "polygon": b} for b in blights]
-    m["props"] = {"kinds": KINDS, "items": items}
+    m["props"] = {"kinds": KINDS + (CANYON_KINDS if m.get("canyon") else []), "items": items}
     m["tracks"] = tracks
     m["groundZones"] = zones
     top = ", ".join(f"{k} {v}" for k, v in sorted(counts.items(), key=lambda kv: -kv[1])[:4])

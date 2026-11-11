@@ -564,8 +564,12 @@ def testbed():
 # layout at half the size. Kept at full size: the 8 m dry lane beside each lake, a 10 m mouth at the foot of each floor with
 # its 6 m ramp, the amount in each node. Fewer nodes, about Mountain hold's count times 1.5.
 VALLEY_W = [(-25, 32.5), (-15, 32.5), (-7.5, 7.5), (-7.5, -15), (-8.5, -20), (-13.5, -20), (-20, -17.5), (-22.5, 7.5), (-25, 17.5)]   # the west floor
-VALLEY_HIGH = [(-25, -32.5), (-25, 17.5), (-22.5, 7.5), (-20, -17.5), (-13.5, -20), (-8.5, -20), (-7.5, -15), (-7.5, 7.5), (-15, 32.5),
-               (15, 32.5), (7.5, 7.5), (7.5, -15), (8.5, -20), (13.5, -20), (20, -17.5), (22.5, 7.5), (25, 17.5), (25, -32.5)]
+# The canyon (11 Nov, DESIGN.md "The valley as a canyon"): no ruler lines. Each cliff edge of the floor and each lake shore
+# gets gentle bays and noses, old tiles out (+) or in (-) from the straight line, per edge in order; None stays straight
+# (the map's edge, the mouth and its ramp). The ridge cliff by the lane and the lake's lane side only move away from the
+# lane, and the outer cliff and the lake's outer side only away from each other, so the 8 m lane never narrows.
+VALLEY_W_BENDS = [None, (-1.0, 1.5), (0.0, 1.5), None, None, (0.0, 1.0), (0.0, 1.5), (-1.0, 0.0), None]
+VALLEY_LAKE_BENDS = [(-0.75, 0.75), (-1.0, 0.0), (-0.75, 0.75), None, (-0.75, 0.0), (-0.75, 0.0)]
 VALLEY_RAMP_W = [(-12.5, -20), (-9.5, -20)]   # 6 m of slope in the 10 m mouth at the foot of the west floor
 # The lake fills the floor from its outer cliff to 4 old tiles (8 m) short of the ridge cliff, so the summer road runs
 # down that dry lane under the ridge towers (arrow tower range 18 m); in winter the road crosses the ice further out.
@@ -585,7 +589,7 @@ VALLEY_ORES = [("silver_top", "silver", 0, 28.5), ("iron_w", "iron", -5.5, 23.5)
                ("coal_w", "coal", -3.5, 18), ("coal_e", "coal", 3.5, 18), ("copper_mid", "copper", -2.5, 11),
                ("lapis_mid", "lapis", 2.5, 11)]
 VALLEY_ROCKS = [("quarry_base_w", -8.5, -30.5), ("quarry_base_e", 8.5, -30.5), ("quarry_ridge", 0, -11)]
-VALLEY_GROVES = [("woods_low_w", -19, -28, 9), ("woods_low_e", 19, -28, 9)]
+VALLEY_GROVES = [("woods_low_w", -19, -28, 9), ("woods_low_e", 19, -28, 9), ("woods_ridge_w", -4, -14.5, 6), ("woods_ridge_e", 4, -14.5, 6)]
 # Two groves 11 m from the fire, one each side, the first lumber camp's obvious spot (11 Nov), and two more further out.
 VALLEY_LIGHT_GROVES = [(-4.5, -25.5, 8), (4.5, -25.5, 8), (-14, -28, 8), (14, -28, 8)]
 # 11 Nov (early game audit): one poor iron and one poor coal on the ridge about 35 m up from the fire, so iron arrows are in
@@ -600,8 +604,46 @@ def mirror_x(pts):
     return [(-x, y) for x, y in reversed(pts)]
 
 
+def wavy(poly, bends, rng, step=3.0):
+    """The polygon with gentle bays and noses along the edges that have a bend (lo, hi): extra points every step old tiles,
+    pushed out from the polygon (+) or in (-) along a slow wave between lo and hi, back to the line at both corners."""
+    out = []
+    n = len(poly)
+    for i in range(n):
+        a, b = poly[i], poly[(i + 1) % n]
+        out.append(tuple(a))
+        if bends[i] is None:
+            continue
+        lo, hi = bends[i]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        length = math.hypot(dx, dy)
+        nx, ny = dy / length, -dx / length
+        mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+        if terrain.inside([list(p) for p in poly], mx + nx * 0.1, my + ny * 0.1):
+            nx, ny = -nx, -ny   # (nx, ny) points out of the polygon
+        k = max(2, int(round(length / step)))
+        phase, waves = rng.uniform(0, 2 * math.pi), rng.uniform(0.8, 1.8)
+        for j in range(1, k):
+            t = j / k
+            wave = 0.5 + 0.5 * math.sin(phase + 2 * math.pi * waves * t)
+            off = (lo + (hi - lo) * wave) * math.sin(math.pi * t) ** 0.5
+            out.append((round((a[0] + dx * t + nx * off) * 4) / 4, round((a[1] + dy * t + ny * off) * 4) / 4))
+    return out
+
+
+def valley_outlines():
+    """The west floor, the plateau traced round both floors, and the west lake, all with their bays (seeded)."""
+    rng = random.Random("valley-edges")
+    floor = wavy(VALLEY_W, VALLEY_W_BENDS, rng)
+    west = list(reversed(floor[1:]))   # the plateau's edge along the west floor, from its outer bank round to the ridge top
+    high = [(-25, -32.5)] + west + mirror_x(west) + [(25, -32.5)]
+    lake = wavy(VALLEY_LAKE_W, VALLEY_LAKE_BENDS, rng)
+    return floor, high, lake
+
+
 def valley():
     fire = VALLEY_FIRE
+    floor_w, high, lake_w = valley_outlines()
     nodes = []
     for gid, x, y, n in VALLEY_GROVES:
         nodes += groves.nodes(gid, x, y, n, groves.TREE_WOOD, 1.0, turn=groves.away(x, y, fire))
@@ -621,15 +663,15 @@ def valley():
                   {"from": [x1, gate_y], "to": [x1, rim], "kind": "palisade"}]
     hn = hold_nights()
     m = {"lengthsIn": "tiles", "name": "The valley", "width": 50, "height": 65, "origin": "centre", "maxRing": 3,
-         "hearthfire": {"pos": fire}, "startRevealRadius": VALLEY_SIGHT, "fireClearTiles": 5, "blightMetres": VALLEY_BLIGHT, "startPile": {"wood": 40, "stone": 40},
+         "hearthfire": {"pos": fire}, "startRevealRadius": VALLEY_SIGHT, "fireClearTiles": 5, "blightMetres": VALLEY_BLIGHT, "canyon": True, "startPile": {"wood": 40, "stone": 40},
          "riftsAlwaysVisible": True, "woodedPlateaus": True, "nodes": nodes,
-         "water": [{"id": "lake_west", "freezes": True, "polygon": [list(p) for p in VALLEY_LAKE_W]},
-                   {"id": "lake_east", "freezes": True, "polygon": [list(p) for p in mirror_x(VALLEY_LAKE_W)]}],
+         "water": [{"id": "lake_west", "freezes": True, "polygon": [list(p) for p in lake_w]},
+                   {"id": "lake_east", "freezes": True, "polygon": [list(p) for p in mirror_x(lake_w)]}],
          "mountains": [], "forest": [],
-         "plateaus": [{"id": "high_ground", "polygon": [list(p) for p in VALLEY_HIGH],
+         "plateaus": [{"id": "high_ground", "polygon": [list(p) for p in high],
                        "ramps": [[list(p) for p in VALLEY_RAMP_W], [list(p) for p in ramp_e]]}],
-         "beltOnly": [{"id": "valley_west", "polygon": [list(p) for p in VALLEY_W]},
-                      {"id": "valley_east", "polygon": [list(p) for p in mirror_x(VALLEY_W)]}],
+         "beltOnly": [{"id": "valley_west", "polygon": [list(p) for p in floor_w]},
+                      {"id": "valley_east", "polygon": [list(p) for p in mirror_x(floor_w)]}],
          "rifts": [{"id": "rift_west", "pos": list(VALLEY_RIFT_W)}, {"id": "rift_east", "pos": [-VALLEY_RIFT_W[0], VALLEY_RIFT_W[1]]}],
          "ruins": [],
          "waves": {"nightlyStrength": HOLD_STRENGTH, "oneRiftPerNight": True,
@@ -638,6 +680,9 @@ def valley():
     add_light_groves(m, VALLEY_LIGHT_GROVES)
     # Keep the woods off the prebuilt towers and the wall lines (sim refused a tower standing in a tree, "blocked").
     avoid = [(t[0], t[1], 2.0) for t in VALLEY_TOWERS]
+    # and off every rock and ore, the poor ones placed later included, so no tree has to make way afterwards
+    avoid += [(n["pos"][0], n["pos"][1], n["radius"] + 0.75) for n in m["nodes"] if n["kind"] != "woods"]
+    avoid += [(x, y, 1.75) for _, _, x, y in VALLEY_POOR]
     for w in walls:
         (ax, ay), (bx, by) = w["from"], w["to"]
         steps = max(1, int(max(abs(ax - bx), abs(ay - by)) * 2))

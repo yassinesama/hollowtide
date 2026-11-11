@@ -80,7 +80,7 @@
   "lumber_camp": {
     "displayName": "Lumber camp", "what": "Put it among trees. It cuts the trees around it and puts the wood on a belt.",
     "kind": "extractor", "nodeKinds": ["woods"], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 15}, "stoneUpgradeCost": {"block": 8}, "hp": 400, "tiles": 2,
-    "secondsPerItem": 2.0, "workRadius": 6
+    "secondsPerItem": 2.0, "workRadius": 8
   },
   "mine": {
     "displayName": "Mine", "what": "Put it on rocks. It digs stone, iron ore, coal, copper, lapis or silver and puts it on a belt.",

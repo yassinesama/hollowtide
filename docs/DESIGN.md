@@ -779,3 +779,7 @@ The campaign's first map (the valley) starts with the whole map revealed: no dar
 ## The valley as a canyon, 11 Nov 2026
 
 Yassine's screenshot shows the cliff as a low, straight, flat grey band. He wants a real canyon, like the Algarve cliffs in Portugal: much higher, natural, not a ruler line. Target: cliffs about 8 m high, golden ochre sandstone in layered bands (lighter top, rust and cream strata, darker foot), an irregular edge with bays and noses, rock stacks and fallen boulders at the foot, a strip of scree and sand where cliff meets floor, grass overhanging the top. Lake shores get the same natural, uneven line.
+
+## The valley at half size, 11 Nov 2026
+
+Played, the valley is too big. It goes to half its size in each direction (100 by 130 tiles, Mountain hold's size), same layout: two rifts, two valleys with their lakes, the ridge, two gates.

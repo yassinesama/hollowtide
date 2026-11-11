@@ -1,0 +1,359 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Hollowtide.UI
+{
+    // Units you can command, Age of Mythology style but simple (docs/DESIGN.md, 10 Nov):
+    // - the selection holds the hero and units together (click, shift click, drag box), a right
+    //   click moves all of them;
+    // - a double click on a unit or building takes every one of that kind on the screen;
+    // - Ctrl (Cmd) and 1 to 9 keep the selection as a group, the number alone takes it back, small
+    //   chips at the bottom show the groups and their counts;
+    // - a click on an enemy with units, the hero or a tower selected attacks it (a sword cursor);
+    // - M then a click is an attack-move (crossed swords), Escape lets go (A stays the camera's);
+    // - every order says its voice line through UiVoice (feel owns the clips).
+    public partial class HollowtideUI
+    {
+        readonly SavedGroups savedGroups = new SavedGroups();
+        GroupChips chips;
+        SwordCursor sword;
+        bool attackArmed;
+        int swordWanted;                 // 0 none, 1 a sword (attack this one), 2 crossed swords (attack-move)
+        float lastClickTime = -9f;
+        Vector2 lastClickAt;
+        GroupMember? lastClickMember;
+
+        public bool AttackMoveArmed => attackArmed;
+        public int SwordKind => swordWanted;
+        // For the screenshot log: "hero:-1,archer:104".
+        public string SelectionWords => Game == null ? "" : string.Join(",", Selected(Game.State, true).ConvertAll(m => m.type + ":" + m.id));
+        public int SavedCount(int n) => savedGroups.Count(n);
+        public void ClearSavedGroups() => savedGroups.ClearAll();
+        public string BannerWakes => banners != null ? banners.WakesWords : null;   // the dusk banner's waking line (10 Nov)
+
+        bool IsTower(string kind) { var r = Catalog.Row(kind); return r != null && r.isTower; }
+
+        void MakeOrderParts()
+        {
+            if (chips != null) return;
+            chips = new GroupChips(safeRoot, bar.Root.sizeDelta.y + 14f, n => { var s = Game.State; Recall(n, s); });
+            sword = new SwordCursor(canvas);
+        }
+
+        // What is selected now as members. heroWhenNone: nothing selected means the hero (that is how
+        // the game plays, a right click drives him).
+        List<GroupMember> Selected(UiState s, bool heroWhenNone)
+        {
+            if (group != null && group.Active) return new List<GroupMember>(group.Members);
+            var list = new List<GroupMember>();
+            if (selection != null && selection.SelectedId != 0)
+            {
+                var m = MemberOf(selection.SelectedId, selection.SelectedIsUnit, s);
+                if (m != null) list.Add(m.Value);
+            }
+            else if (heroWhenNone && !s.hero.dead) list.Add(OrderPlan.Hero);
+            return list;
+        }
+
+        GroupMember? MemberOf(int id, bool unit, UiState s)
+        {
+            var one = new List<int> { id };
+            var none = new List<int>();
+            var list = unit ? GroupPanel.From(s, Catalog, none, none, one, null) : GroupPanel.From(s, Catalog, one, one, none, null);
+            return list.Count > 0 ? list[0] : (GroupMember?)null;
+        }
+
+        // One member is the normal selection (the hero alone is no selection), several the group panel.
+        void SetSelected(List<GroupMember> list, UiState s, bool voice)
+        {
+            selection.Clear(); group.Clear();
+            attackArmed = false;
+            if (list.Count == 1)
+            {
+                var m = list[0];
+                if (m.thing != GroupThing.Hero) selection.Select(m.id, m.thing == GroupThing.Unit);
+            }
+            else if (list.Count > 1) group.Set(list);
+            if (voice) UiVoice.Say(OrderPlan.VoiceKind(list), UiVoice.Select);
+        }
+
+        bool NearHero(UiState s, Vector2 ground) => !s.hero.dead && (s.hero.pos - ground).sqrMagnitude < 0.9f * 0.9f;
+
+        // The member under the click: a unit first, then the hero, then a building or wall piece.
+        GroupMember? MemberAt(Picked hit, Vector2 ground, UiState s)
+        {
+            if (hit.kind == Picked.Kind.Unit) return MemberOf(hit.id, true, s);
+            if (NearHero(s, ground)) return OrderPlan.Hero;
+            if (hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Wall) return MemberOf(hit.id, false, s);
+            return null;
+        }
+
+        // A seen enemy under the mouse, 0 when none.
+        int EnemyAt(UiState s, Vector2 ground, out Vector2 at)
+        {
+            int best = 0; float bestD = 1.1f * 1.1f; at = ground;
+            for (int i = 0; i < s.enemyCount; i++)
+            {
+                var p = s.enemies[i].pos;
+                float d = (p - ground).sqrMagnitude;
+                if (d >= bestD || (IsSeen != null && !IsSeen(p))) continue;
+                bestD = d; best = s.enemies[i].id; at = p;
+            }
+            return best;
+        }
+
+        bool CanAttackNow(UiState s) => OrderPlan.CanAttack(Selected(s, false), IsTower);
+
+        void AttackOne(UiState s, int enemyId, Vector2 at)
+        {
+            var sel = Selected(s, false);
+            var cmd = new AttackTarget { enemyId = enemyId };
+            cmd.ids.AddRange(OrderPlan.AttackIds(sel, s.hero.id, IsTower));
+            if (cmd.ids.Count > 0) Send(cmd, at);
+            UiVoice.Say(OrderPlan.VoiceKind(sel), UiVoice.Attack);
+        }
+
+        void AttackMoveTo(UiState s, Vector2 pos)
+        {
+            var sel = Selected(s, false);
+            var cmd = new AttackMove { pos = pos };
+            cmd.ids.AddRange(OrderPlan.MoveIds(sel, s.hero.id));
+            if (s.hero.id == 0 && OrderPlan.HasHero(sel)) Send(new HeroMove { pos = pos });
+            if (cmd.ids.Count > 0) Send(cmd, pos);
+            UiVoice.Say(OrderPlan.VoiceKind(sel), UiVoice.Attack);
+            hero.MarkMove(pos);
+        }
+
+        // Every one of that kind whose middle is on the screen and in sight.
+        List<GroupMember> AllOnScreen(GroupMember like, UiState s)
+        {
+            var cam = Cam;
+            var b = new List<int>(); var u = new List<int>(); var none = new List<int>();
+            bool OnScreen(Vector2 p)
+            {
+                if (cam == null) return true;
+                var q = cam.WorldToScreenPoint(Ghost.Ground(p, 1f));
+                return q.z > 0 && q.x >= 0 && q.y >= 0 && q.x <= Screen.width && q.y <= Screen.height;
+            }
+            if (like.thing == GroupThing.Unit) { for (int i = 0; i < s.unitCount; i++) if (OnScreen(s.units[i].pos)) u.Add(s.units[i].id); }
+            else foreach (var x in s.buildings) if (OnScreen(x.pos)) b.Add(x.id);
+            var all = GroupPanel.From(s, Catalog, b, none, u, IsSeen);
+            all.RemoveAll(m => m.thing != like.thing || m.type != like.type);
+            if (!all.Exists(m => m.id == like.id)) all.Insert(0, like);
+            return all;
+        }
+
+        // Left click with nothing in hand. True when the click was an order or a selection made here.
+        bool OrderClick(UiInput input, Picked hit, Vector2 ground, UiState s)
+        {
+            int enemy = EnemyAt(s, ground, out var enemyAt);
+            if (enemy != 0 && CanAttackNow(s)) { AttackOne(s, enemy, enemyAt); return true; }
+            var m = MemberAt(hit, ground, s);
+            float now = Time.unscaledTime;
+            bool dbl = m != null && lastClickMember != null && m.Value.thing != GroupThing.Hero && m.Value.thing != GroupThing.Wall
+                && lastClickMember.Value.thing == m.Value.thing && lastClickMember.Value.type == m.Value.type
+                && OrderPlan.IsDouble(lastClickTime, lastClickAt.x, lastClickAt.y, now, input.mouse.x, input.mouse.y);
+            lastClickTime = dbl ? -9f : now; lastClickAt = input.mouse; lastClickMember = m;
+            if (dbl) { SetSelected(AllOnScreen(m.Value, s), s, true); return true; }
+            if (input.shift && m != null) { SetSelected(OrderPlan.Toggle(Selected(s, true), m.Value), s, true); return true; }
+            if (m != null && (m.Value.thing == GroupThing.Hero || m.Value.thing == GroupThing.Unit)) { SetSelected(new List<GroupMember> { m.Value }, s, true); return true; }
+            return false;
+        }
+
+        // Right click with walkers selected: on an enemy they attack it, elsewhere they walk there.
+        bool OrderRightClick(UiInput input, Vector2 ground, UiState s)
+        {
+            if (Selected(s, false).Count == 0) return false;
+            int enemy = EnemyAt(s, ground, out var enemyAt);
+            if (enemy != 0 && CanAttackNow(s)) { AttackOne(s, enemy, enemyAt); return true; }
+            if (group.TryMove(ground, s)) return true;
+            if (selection.SelectedId != 0 && selection.SelectedIsUnit)
+            {
+                var mv = new MoveUnits { pos = ground };
+                mv.ids.Add(selection.SelectedId);
+                Send(mv, ground);
+                UiVoice.Say(OrderPlan.VoiceKind(Selected(s, false)), UiVoice.Move);
+                return true;
+            }
+            return false;
+        }
+
+        // A arms, a left click sends, Escape or a right click lets go. True when the frame is taken.
+        bool AttackMoveFrame(UiInput input, Vector2? ground, UiState s, ref string cursorText)
+        {
+            if (input.attackKey && !input.overUi && OrderPlan.CanMove(Selected(s, false))) attackArmed = true;
+            if (!attackArmed) return false;
+            if (!OrderPlan.CanMove(Selected(s, false)) || input.cancel || input.rightDown) { attackArmed = false; return input.cancel; }
+            cursorText = "Attack-move: click where they go, they fight on the way. Esc cancels";
+            swordWanted = 2;
+            if (input.leftDown && ground != null && !input.overUi) { AttackMoveTo(s, ground.Value); attackArmed = false; }
+            return true;
+        }
+
+        // The number keys: with Ctrl (Cmd) they keep the selection, alone they take it back.
+        bool GroupKey(UiInput input, UiState s)
+        {
+            int n = input.numberKey;
+            if (n <= 0) return false;
+            if (input.groupSave)
+            {
+                var sel = Selected(s, true);
+                savedGroups.Save(n, sel);
+                Say(sel.Count == 0 ? "Group " + n + " cleared" : "Group " + n + ": " + GroupPlan.Counted(sel.Count, "thing"));
+                return true;
+            }
+            if (savedGroups.Count(n) == 0) return false;
+            Recall(n, s);
+            return true;
+        }
+
+        void Recall(int n, UiState s)
+        {
+            if (savedGroups.Count(n) == 0) return;
+            SetSelected(savedGroups.Get(n), s, true);
+        }
+
+        // Each frame: dead ones leave the groups, the chips follow, the sword cursor shows.
+        void OrdersFrame(UiState s, UiInput input)
+        {
+            MakeOrderParts();
+            savedGroups.Prune(m => m.thing == GroupThing.Hero ? true
+                : m.thing == GroupThing.Unit ? UnitIsAlive(s, m.id)
+                : m.thing == GroupThing.Wall ? s.walls.Exists(w => w.id == m.id)
+                : s.buildings.Exists(b => b.id == m.id));
+            chips.Refresh(savedGroups, IsTouch);
+            sword.Show(input.overUi || IsTouch ? 0 : swordWanted, input.mouse);
+        }
+
+        static bool UnitIsAlive(UiState s, int id)
+        {
+            for (int i = 0; i < s.unitCount; i++) if (s.units[i].id == id) return true;
+            return false;
+        }
+    }
+
+    // The saved groups along the bottom: "1" and the count, a click takes the group back.
+    public class GroupChips
+    {
+        const float W = 46f, H = 30f, Gap = 4f;
+        readonly RectTransform root;
+        readonly Button[] buttons = new Button[SavedGroups.Slots + 1];
+        readonly Text[] texts = new Text[SavedGroups.Slots + 1];
+
+        public RectTransform Root => root;
+
+        public GroupChips(Transform parent, float bottom, System.Action<int> onClick)
+        {
+            root = UiKit.Rect("GroupChips", parent).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, bottom), new Vector2(10, H));
+            for (int i = 1; i <= SavedGroups.Slots; i++)
+            {
+                int n = i;
+                var b = UiKit.Button("group chip " + i, root, "", 15, () => onClick(n));
+                buttons[i] = b;
+                texts[i] = b.GetComponentInChildren<Text>();
+                texts[i].supportRichText = true;
+                b.gameObject.SetActive(false);
+            }
+        }
+
+        public void Refresh(SavedGroups groups, bool touch)
+        {
+            int shown = 0;
+            for (int i = 1; i <= SavedGroups.Slots; i++)
+            {
+                int c = groups.Count(i);
+                bool on = c > 0 && !touch;
+                buttons[i].gameObject.SetActive(on);
+                if (!on) continue;
+                texts[i].text = "<color=#ffd34d><size=12>" + i + "</size></color>  " + c;
+                buttons[i].GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(shown * (W + Gap), 0), new Vector2(W, H));
+                shown++;
+            }
+            root.sizeDelta = new Vector2(Mathf.Max(10f, shown * (W + Gap) - Gap), H);
+            root.gameObject.SetActive(shown > 0);
+        }
+    }
+
+    // A small sword drawn in code (no picture file) that follows the mouse: one sword over an enemy
+    // that a click attacks, two crossed while the attack-move is armed. The arrow hides meanwhile.
+    public class SwordCursor
+    {
+        const int Px = 32;
+        readonly Image image;
+        readonly Sprite one, crossed;
+        readonly Canvas canvas;
+        int showing;
+
+        public SwordCursor(Canvas canvas)
+        {
+            this.canvas = canvas;
+            one = Make(false);
+            crossed = Make(true);
+            image = UiKit.Image("SwordCursor", canvas.transform, Color.white);
+            image.raycastTarget = false;
+            var rt = image.rectTransform;
+            rt.anchorMin = rt.anchorMax = Vector2.zero;
+            rt.sizeDelta = new Vector2(Px, Px);
+            image.gameObject.SetActive(false);
+        }
+
+        public void Show(int kind, Vector2 mouse)
+        {
+            if (kind != showing)
+            {
+                showing = kind;
+                image.gameObject.SetActive(kind != 0);
+                if (kind != 0) image.sprite = kind == 1 ? one : crossed;
+                Cursor.visible = kind == 0;
+            }
+            if (kind == 0) return;
+            float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
+            var rt = image.rectTransform;
+            // One sword: its tip on the mouse. Crossed: centred on it.
+            rt.pivot = kind == 1 ? new Vector2(0.05f, 0.95f) : new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = mouse / k;
+            rt.SetAsLastSibling();
+        }
+
+        static Sprite Make(bool twin)
+        {
+            var tex = new Texture2D(Px, Px, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[Px * Px];
+            var edge = new Color32(20, 16, 12, 255);
+            var steel = new Color32(222, 228, 236, 255);
+            var guard = new Color32(255, 211, 77, 255);
+            var grip = new Color32(120, 72, 40, 255);
+            for (int pass = 0; pass < 2; pass++)
+                for (int t = 0; t < (twin ? 2 : 1); t++)
+                {
+                    bool flip = t == 1;
+                    int grow = pass == 0 ? 1 : 0;
+                    Line(px, 3, 28, 20, 11, 1 + grow, pass == 0 ? edge : steel, flip);   // blade, tip top left
+                    Line(px, 16, 8, 23, 15, 1 + grow, pass == 0 ? edge : guard, flip);   // cross guard
+                    Line(px, 22, 9, 26, 5, 1 + grow, pass == 0 ? edge : grip, flip);     // grip
+                    Line(px, 27, 4, 27, 4, 1 + grow, pass == 0 ? edge : guard, flip);    // pommel
+                }
+            tex.SetPixels32(px);
+            tex.Apply(false);
+            return Sprite.Create(tex, new Rect(0, 0, Px, Px), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        static void Line(Color32[] px, int x0, int y0, int x1, int y1, int r, Color32 c, bool flip)
+        {
+            int n = Mathf.Max(Mathf.Abs(x1 - x0), Mathf.Abs(y1 - y0), 1);
+            for (int i = 0; i <= n; i++)
+            {
+                int cx = Mathf.RoundToInt(Mathf.Lerp(x0, x1, i / (float)n)), cy = Mathf.RoundToInt(Mathf.Lerp(y0, y1, i / (float)n));
+                if (flip) cx = Px - 1 - cx;
+                for (int dy = -r; dy <= r; dy++)
+                    for (int dx = -r; dx <= r; dx++)
+                    {
+                        if (dx * dx + dy * dy > r * r + 1) continue;
+                        int x = cx + dx, y = cy + dy;
+                        if (x >= 0 && y >= 0 && x < Px && y < Px) px[y * Px + x] = c;
+                    }
+            }
+        }
+    }
+}

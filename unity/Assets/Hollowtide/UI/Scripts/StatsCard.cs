@@ -149,6 +149,7 @@ namespace Hollowtide.UI
             eatNumbers.Clear(); makeNumbers.Clear(); eatFills.Clear(); ammoFills.Clear(); ammoNumbers.Clear(); eatCounts.Clear();
             cookRow = null; cookRing = cookIcon = null; cookNeeds = null; waitIcons.Clear(); waitNumbers.Clear();
             cardRow = row;
+            makeRects.Clear(); stockInTexts.Clear(); stallText = null;
             rangeText = shotsText = null;
             for (int i = 0; i < 5; i++) { ruleFrames[i] = null; ruleButtons[i] = null; }
             y = 0;
@@ -181,7 +182,7 @@ namespace Hollowtide.UI
             if (makes.Count > 0 || makesUnits)
             {
                 Line();
-                BuildCookRow();
+                BuildMakerBlock(row);
                 foreach (var item in makes)
                 {
                     var ic = ItemIcon(body, item, Pad, y);
@@ -227,6 +228,130 @@ namespace Hollowtide.UI
                 y -= 42;
             }
             root.sizeDelta = new Vector2(W, Pad + 42 - y + Pad);
+        }
+
+        // ----- the maker block (Makers that make sense, 10 Nov) -----
+        // One rectangle per thing it makes: its picture with a green veil rising as it is made, a thin
+        // bar under it, the output stock "3/10" at its foot. Under them the inputs as "7/10" and why it
+        // is stopped in plain words. A barracks has no queue: a unit walks out as soon as it is made.
+        const float RectW = 52f, RectH = 70f, RectGap = 6f;
+        class MakeRect { public string item, unit, tip; public Image frame, pic, veil, bar; public Text stock; public Image[] pips; }
+        readonly List<MakeRect> makeRects = new List<MakeRect>();
+        readonly Dictionary<string, Text> stockInTexts = new Dictionary<string, Text>();
+        Text stallText;
+
+        void BuildMakerBlock(BarRow row)
+        {
+            int per = MakerPlan.PerRow(W - Pad * 2);
+            int n = 0;
+            var ins = new List<string>();
+            foreach (var r in row.recipes)
+            {
+                foreach (var kv in r.input) if (!ins.Contains(kv.Key)) ins.Add(kv.Key);
+                string unit = string.IsNullOrEmpty(r.unit) ? null : r.unit, item = null;
+                if (unit == null) foreach (var kv in r.output) { item = kv.Key; break; }
+                if (unit == null && item == null) continue;
+                float x = Pad + (n % per) * (RectW + RectGap), yy = y - (n / per) * (RectH + RectGap);
+                var mr = new MakeRect { item = item, unit = unit };
+                mr.frame = UiKit.Image("make " + (unit ?? item), body, new Color(0f, 0f, 0f, 0.45f));
+                mr.frame.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, yy), new Vector2(RectW, RectH));
+                mr.pic = UiKit.Image("pic", mr.frame.transform, Color.white);
+                mr.pic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -4), new Vector2(40, 40));
+                if (unit != null) UiIcons.Apply(mr.pic, UiIcons.Group.Units, unit, UiKit.Gold, UiKit.Circle);
+                else UiIcons.Apply(mr.pic, UiIcons.Group.Items, item, catalog.ItemColor(item));
+                mr.pic.raycastTarget = false;
+                mr.veil = UiKit.Image("progress", mr.pic.transform, new Color(0.5f, 0.9f, 0.4f, 0.4f));
+                mr.veil.rectTransform.anchorMin = Vector2.zero; mr.veil.rectTransform.anchorMax = new Vector2(1, 0);
+                mr.veil.rectTransform.offsetMin = mr.veil.rectTransform.offsetMax = Vector2.zero;
+                mr.veil.raycastTarget = false;
+                var back = Bar(mr.frame.transform, 5, -47, RectW - 10, 5, Made, out mr.bar);
+                back.raycastTarget = false;
+                mr.stock = UiKit.Label("out", mr.frame.transform, "", 12, UiKit.Text, TextAnchor.MiddleCenter, true);
+                mr.stock.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 2), new Vector2(0, 16));
+                mr.stock.raycastTarget = false;
+                // A unit: five small pips at the foot instead of a stock, filled for each one queued.
+                if (unit != null)
+                {
+                    mr.pips = new Image[MakerPlan.QueueShown];
+                    for (int p = 0; p < mr.pips.Length; p++)
+                    {
+                        mr.pips[p] = UiKit.Image("pip " + p, mr.frame.transform, Dim, UiKit.Circle);
+                        mr.pips[p].rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2((p - 2) * 9, 5), new Vector2(7, 7));
+                        mr.pips[p].raycastTarget = false;
+                    }
+                }
+                TipLive(mr.frame.gameObject, () => mr.tip);
+                makeRects.Add(mr);
+                n++;
+            }
+            y -= ((n + per - 1) / per) * (RectH + RectGap);
+            // The inputs: a small picture and "7/10" each, wrapping.
+            float ix = Pad;
+            foreach (var item in ins)
+            {
+                if (ix > W - Pad - 60) { ix = Pad; y -= 22; }
+                var ic = ItemIcon(body, item, ix, y);
+                Tip(ic.gameObject, catalog.ItemName(item) + " inside, and the most it holds");
+                var t = UiKit.Label("in " + item, body, "", 12, UiKit.Text, TextAnchor.MiddleLeft, true);
+                t.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(ix + 22, y), new Vector2(40, RowH));
+                stockInTexts[item] = t;
+                ix += 66;
+            }
+            if (ins.Count > 0) y -= RowH;
+            stallText = UiKit.Label("stall", body, "", 13, Needed, TextAnchor.MiddleLeft, true);
+            stallText.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(Pad, y), new Vector2(-Pad * 2, 20));
+            y -= 22;
+        }
+
+        void RefreshMaker(UiBuilding b, bool known)
+        {
+            if (makeRects.Count == 0 && stallText == null) return;
+            string firstWords = null;
+            foreach (var mr in makeRects)
+            {
+                UiMakeSlot slot = null;
+                if (known) foreach (var m in stats.making) if ((mr.unit != null && m.unit == mr.unit) || (mr.item != null && m.item == mr.item)) { slot = m; break; }
+                bool running; float prog; string words;
+                // The game gives the stall per building: a stopped recipe takes the building's reason
+                // and what it is short of, unless its own slot says more.
+                if (slot != null) { running = slot.running; prog = slot.progress; words = running ? null : MakerPlan.Stall(slot.stall ?? b.stall, slot.missing.Count > 0 ? slot.missing : stats.missing, catalog.ItemName); }
+                else
+                {
+                    // An older game: only what is cooking, and the building's own stall.
+                    running = known && ((mr.item != null && stats.cookingItem == mr.item) || (mr.unit != null && stats.cookingUnit == mr.unit));
+                    prog = running ? stats.progress : 0f;
+                    words = null;
+                }
+                mr.veil.rectTransform.anchorMax = new Vector2(1, Mathf.Clamp01(prog));
+                mr.veil.rectTransform.offsetMax = Vector2.zero;
+                SetFill(mr.bar, prog);
+                mr.pic.color = new Color(1f, 1f, 1f, running ? 1f : 0.55f);
+                mr.frame.color = running ? new Color(0.1f, 0.25f, 0.08f, 0.6f) : words != null ? new Color(0.3f, 0.08f, 0.05f, 0.6f) : new Color(0f, 0f, 0f, 0.45f);
+                string outWords = "";
+                bool full = false;
+                if (mr.item != null && known)
+                    foreach (var st in stats.stocksOut) if (st.item == mr.item) { outWords = MakerPlan.Stock(st.count, st.cap); full = MakerPlan.Full(st.count, st.cap); }
+                mr.stock.text = outWords;
+                int queued = slot != null ? Mathf.Clamp(slot.queued, 0, MakerPlan.QueueShown) : 0;
+                if (mr.pips != null) for (int p = 0; p < mr.pips.Length; p++) mr.pips[p].color = p < queued ? Made : new Color(0.25f, 0.23f, 0.2f);
+
+                mr.stock.color = full ? Needed : UiKit.Text;
+                string name = mr.unit ?? catalog.ItemName(mr.item);
+                mr.tip = name + (running ? ", " + Mathf.RoundToInt(prog * 100f) + " percent made" : words != null ? ": " + words : ", ready to start") + (outWords.Length > 0 ? ". Stock " + outWords : "") + (mr.pips != null ? ". Enough in stock for " + queued + " more" : "");
+                if (firstWords == null) firstWords = words;
+            }
+            foreach (var kv in stockInTexts)
+            {
+                string words = ""; bool full = false;
+                bool found = false;
+                if (known) foreach (var st in stats.stocksIn) if (st.item == kv.Key) { words = MakerPlan.Stock(st.count, st.cap); full = MakerPlan.Full(st.count, st.cap); found = true; }
+                if (!found) { var h = HopperOf(b, kv.Key); if (h != null) { words = MakerPlan.Stock(h.count, h.max); full = MakerPlan.Full(h.count, h.max); } }
+                kv.Value.text = words;
+                kv.Value.color = full ? Needed : UiKit.Text;
+            }
+            // Why it is stopped: the first stopped recipe's words, else the building's own reason.
+            if (firstWords == null) firstWords = MakerPlan.Stall(b.stall, known ? stats.missing : null, catalog.ItemName);
+            stallText.text = firstWords ?? "";
         }
 
         // The cooking row at the top of the makes block.
@@ -289,7 +414,7 @@ namespace Hollowtide.UI
                 {
                     if (next.isUnit) UiIcons.Apply(cookIcon, UiIcons.Group.Units, next.kind, UiKit.Gold, UiKit.Circle);
                     else UiIcons.Apply(cookIcon, UiIcons.Group.Items, next.kind, catalog.ItemColor(next.kind));
-                    cookIcon.color = new Color(0.55f, 0.55f, 0.55f, 0.6f);   // greyed: not started
+                    cookIcon.color = new Color(1f, 1f, 1f, 0.55f);   // faded: not started, still readable on the dark ring
                 }
                 string nextName = next.kind == null ? null : next.isUnit ? next.kind : catalog.ItemName(next.kind);
                 string needs = known ? CardPlan.Needs(stats.missing, catalog.ItemName) : "";
@@ -416,6 +541,7 @@ namespace Hollowtide.UI
                 eatCounts[kv.Key].text = h != null ? h.count + "/" + h.max : "";
             }
             RefreshCook(known);
+            RefreshMaker(b, known);
             if (liveTip != null) HoverTip = liveTip();
             foreach (var kv in makeNumbers) kv.Value.text = CardPlan.PerMinute(known ? Rate(kv.Key, true) : (float?)null);
             if (rangeText != null)

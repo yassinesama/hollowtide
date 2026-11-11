@@ -7,7 +7,7 @@ namespace Hollowtide.UI
     // A box selection with no Unity in it, so a plain dotnet test can check it (make ui-check).
     // Many things at once, grouped by type with counts ("12 plank walls, 3 arrow towers, 8 archers"),
     // and the summed bill of one action over every member it applies to.
-    public enum GroupThing { Building, Wall, Unit }
+    public enum GroupThing { Building, Wall, Unit, Hero }   // Hero: in a selection with his units (10 Nov)
 
     public struct GroupMember
     {

@@ -286,7 +286,7 @@ namespace Hollowtide.UI
                 title.text = char.ToUpper(u.kind[0]) + u.kind.Substring(1);
                 info.text = "Health " + Mathf.CeilToInt(u.hp) + " of " + Mathf.CeilToInt(u.maxHp);
                 rule = u.targetRule; showRules = true;
-                hint.text = "Right click the ground to move it.";
+                hint.text = "Right click the ground to move it. " + BarKeyMap.AttackMoveKey + " then a click: attack-move.";
                 dismantle.SetActive(false);
             }
             else if (s.walls.Exists(x => x.id == SelectedId))
@@ -395,10 +395,14 @@ namespace Hollowtide.UI
                 if (row != null && row.hasRally)
                 {
                     int outNow = UnitsOut(s, b.id);
-                    info.text += "\n" + (outNow == 1 ? "1 unit out" : outNow + " units out");
+                    // The rally words ride on this line: the bottom row is full with Find, Edit and Take down.
+                    // "5 of 8 units, 3 from here" (10 Nov); at the cap it says why it waits instead.
+                    int cap = s.hearthfire.unitCap;
+                    var paused = UnitCap.Paused(b.stall, s.unitCount, cap, s.hearthfire.nextUnitCap);
+                    info.text += "\n" + UnitCap.Line(s.unitCount, cap, outNow) + (paused != null ? ". " + paused : ". Right click the ground moves the rally flag");
                     findAt = b.hasRally ? b.rally : b.pos;
                     find.SetActive(true);
-                    hint.rectTransform.sizeDelta = new Vector2(-276, 30);
+                    hint.text = "";
                 }
                 dismantle.SetActive(true);
                 // Greyed with the sim's reason while it refuses (for example under attack).
@@ -511,6 +515,13 @@ namespace Hollowtide.UI
         readonly Dictionary<string, int> waveTotal = new Dictionary<string, int>();
         readonly List<string> waveOrder = new List<string>();
         public System.Action OnPlayAgain;
+        // Sim point to screen pixels for the dusk arrows (null behind the camera); unset: compass arrows.
+        public System.Func<Vector2, Vector2?> ToScreen;
+        readonly Image[] wakeArrows = new Image[2];
+        // The banner is on screen (the necromancer bar steps under it).
+        public bool Showing => banner.gameObject.activeSelf;
+        // For the screenshot log: the words of the last dusk banner's waking line, null when none.
+        public string WakesWords { get; private set; }
         // The end screen's second button: leave the game (Quit), or the start menu on the web (Main menu).
         public System.Action OnQuit;
         public string QuitWords = "Quit";
@@ -549,6 +560,18 @@ namespace Hollowtide.UI
                 counts[i].rectTransform.anchorMin = counts[i].rectTransform.anchorMax = new Vector2(0.5f, 0);
                 tags[i].rectTransform.anchorMin = tags[i].rectTransform.anchorMax = new Vector2(0.5f, 0);
             }
+            // Under the banner at dusk: an arrow toward each rift that wakes tonight (10 Nov).
+            var arrowSprite = ArrowSprite();
+            for (int i = 0; i < wakeArrows.Length; i++)
+            {
+                var a = UiKit.Image("wake arrow " + i, b.transform, UiKit.Flame, arrowSprite);
+                a.raycastTarget = false;
+                var o = a.gameObject.AddComponent<Outline>();
+                o.effectColor = new Color(0, 0, 0, 0.8f); o.effectDistance = new Vector2(1.5f, -1.5f);
+                a.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f), new Vector2(0, -26), new Vector2(40, 40));
+                a.enabled = false;
+                wakeArrows[i] = a;
+            }
             notes = UiKit.Label("notes", b.transform, "", 13, new Color(1f, 0.75f, 0.6f), TextAnchor.LowerCenter);
             notes.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(0, 40));
             banner.gameObject.SetActive(false);
@@ -585,6 +608,7 @@ namespace Hollowtide.UI
             bool show = c.phase == UiPhase.Dusk || age < 3.5f;
             if (s.result != UiRunResult.Playing) show = false;
             banner.gameObject.SetActive(show);
+            if (!show) WakesWords = null;
             if (show)
             {
                 float punch = 1f + 0.25f * Mathf.Clamp01(1f - age / 0.4f);
@@ -604,15 +628,22 @@ namespace Hollowtide.UI
                         big.text = "Dusk. " + char.ToUpper(bossName[0]) + bossName.Substring(1) + " comes from the " + bossFrom;
                         big.color = new Color(1f, 0.4f, 0.3f);
                     }
+                    // Only the side that wakes attacks tonight: it takes the big line, or leads the
+                    // small one on a boss night, with an arrow toward each waking rift.
+                    WakesWords = Wakes(s);
+                    if (WakesWords != null && bossName == null) big.text = WakesWords;
+                    else if (WakesWords != null) small.text = WakesWords + ".\n" + small.text;
                 }
                 else if (c.phase == UiPhase.Night)
                 {
+                    HideArrows();
                     big.text = "Night " + c.day;
                     big.color = new Color(0.6f, 0.72f, 1f);
                     small.text = "Hold the core.";
                 }
                 else
                 {
+                    HideArrows();
                     big.text = "Dawn, day " + c.day;
                     big.color = new Color(1f, 0.85f, 0.4f);
                     small.text = "Build while the sun is up.";
@@ -655,6 +686,7 @@ namespace Hollowtide.UI
                     tags[i].rectTransform.anchoredPosition += new Vector2(0, iconsUp);
                 }
                 float extraLine = c.phase == UiPhase.Dusk && tonightLine != null ? 18f : 0f;
+                if (c.phase == UiPhase.Dusk && WakesWords != null && bossName != null) extraLine += 18f;
                 float width = Mathf.Max(bossName != null ? 720 : 520, small.preferredWidth + 40f);
                 banner.sizeDelta = new Vector2(width, (n > 0 ? (boss ? 116 : 100) : 72) + iconsUp + extraLine);
             }
@@ -686,6 +718,58 @@ namespace Hollowtide.UI
                 + "\nItems produced:  " + Stat("itemsProduced")
                 + "\nRuins rebuilt:  " + Stat("wreckedRebuilt")
                 + "\nCore level:  " + s.hearthfire.level;
+        }
+
+        void HideArrows() { foreach (var a in wakeArrows) a.enabled = false; }
+
+        // The waking rifts' line, and an arrow under the banner toward each of them.
+        string Wakes(UiState s)
+        {
+            HideArrows();
+            var sides = new List<string>();
+            int shown = 0;
+            foreach (var id in s.wakingRifts)
+            {
+                var r = s.rifts.Find(x => x.id == id);
+                if (r == null) continue;
+                var d = r.pos - s.hearthfire.pos;
+                var side = RiftWords.Side(d.x, d.y);
+                sides.Add(side);
+                if (shown >= wakeArrows.Length) continue;
+                // Toward the rift as the camera sees it; the compass when it cannot tell.
+                float angle = side == "west" ? 180f : side == "north" ? 90f : side == "south" ? -90f : 0f;
+                var core = ToScreen?.Invoke(s.hearthfire.pos);
+                var to = ToScreen?.Invoke(r.pos);
+                if (core != null && to != null && (to.Value - core.Value).sqrMagnitude > 1f)
+                    angle = Mathf.Atan2(to.Value.y - core.Value.y, to.Value.x - core.Value.x) * Mathf.Rad2Deg;
+                shown++;
+                var a = wakeArrows[shown - 1];
+                a.enabled = true;
+                a.rectTransform.localEulerAngles = new Vector3(0, 0, angle);
+            }
+            // Two arrows sit side by side.
+            for (int i = 0; i < shown; i++)
+                wakeArrows[i].rectTransform.anchoredPosition = new Vector2(shown == 1 ? 0 : (i == 0 ? -28 : 28), -26);
+            return RiftWords.Wakes(sides);
+        }
+
+        // A plain arrow pointing right, drawn in code: a shaft and a head.
+        static Sprite ArrowSprite()
+        {
+            const int P = 32;
+            var tex = new Texture2D(P, P, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[P * P];
+            for (int y = 0; y < P; y++)
+                for (int x = 0; x < P; x++)
+                {
+                    bool shaft = x >= 3 && x <= 18 && y >= 13 && y <= 18;
+                    int half = 30 - x;   // the head narrows to the tip at x 30
+                    bool head = x >= 16 && x <= 30 && System.Math.Abs(y - 15.5f) <= half * 0.9f;
+                    px[y * P + x] = shaft || head ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 0);
+                }
+            tex.SetPixels32(px);
+            tex.Apply(false);
+            return Sprite.Create(tex, new Rect(0, 0, P, P), new Vector2(0.5f, 0.5f), 100f);
         }
 
         static string Singular(string plural)

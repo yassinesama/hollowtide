@@ -27,6 +27,7 @@ namespace Hollowtide.UI
             ["stack_empty"] = "The hero carries nothing",
             ["not_a_storehouse"] = "Load from a storehouse",
             ["no_target"] = "Nothing to aim at there",
+            ["cannot_hit_air"] = "They cannot hit a flyer",
             ["not_a_ruin"] = "That is not a ruin",
             ["rock"] = "That is solid rock",
             ["forest"] = "That is a wall of trees",

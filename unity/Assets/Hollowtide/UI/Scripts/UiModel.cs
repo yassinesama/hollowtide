@@ -85,6 +85,8 @@ namespace Hollowtide.UI
         public List<string> accepts = new List<string>();
         // Storehouses: the items that arrived by belt in the last few seconds (from ItemArrived events).
         public List<string> arriving = new List<string>();
+        // A tower with nothing to fire (sim TowerDry, 10 Nov): it pulses on the minimap.
+        public bool dry;
     }
 
     public class UiBelt
@@ -108,7 +110,28 @@ namespace Hollowtide.UI
         public string cookingItem, cookingUnit;
         public float progress, secondsLeft;
         public Dictionary<string, int> missing = new Dictionary<string, int>();
+        // Makers that make sense (10 Nov): one entry per recipe, the stocks in and out with their caps,
+        // and for a barracks the units waiting to come out (oldest first, up to queueMax). Empty while
+        // the game does not say: the card then falls back to cookingItem, progress and the hoppers.
+        public List<UiMakeSlot> making = new List<UiMakeSlot>();
+        public List<UiStock> stocksIn = new List<UiStock>(), stocksOut = new List<UiStock>();
+        public List<string> queue = new List<string>();
+        public int queueMax;
     }
+
+    // One thing a maker makes: an item, or a unit for a barracks. stall is a snake_case word
+    // (output_full, no_input, unit_cap...), null while running; missing names what it is short of.
+    public class UiMakeSlot
+    {
+        public string item, unit;
+        public float progress;
+        public bool running;
+        public string stall;
+        public Dictionary<string, int> missing = new Dictionary<string, int>();
+        public int queued;   // a unit recipe: how many more the stock on hand makes, at most 5 (sim MakeLine.Queued)
+    }
+
+    public struct UiStock { public string item; public int count, cap; }
 
     public class UiWall
     {
@@ -160,6 +183,7 @@ namespace Hollowtide.UI
     // The hero: where he is, his health, his weapon and the stack on his back.
     public class UiHero
     {
+        public int id;   // the sim's id for orders (MoveUnits, AttackTarget, AttackMove); 0 until the bridge says it (10 Nov)
         public Vector2 pos;
         public float hp = 1, maxHp = 1;
         public UiWeapon weapon;
@@ -250,6 +274,17 @@ namespace Hollowtide.UI
         public Dictionary<string, float> spawnRates = new Dictionary<string, float>();
         public float waveMultiplier = 1f;   // every night's wave size times this (admin slider, DebugWaveMultiplier)
         public int spawnBatchSeconds = 10;  // keep-spawning monsters come out as a batch this often (DebugSetSpawnBatch)
+        // The rifts that wake tonight (sim RiftChosen, 10 Nov): only that side attacks; a boss night
+        // has two. Empty while the game has not chosen (or does not say).
+        public List<int> wakingRifts = new List<int>();
+        // Alerts from the world (10 Nov): something of ours under attack (kept 8 s), enemies newly in
+        // sight (kept about 5 s). age in seconds since it rang, newest has the smallest age.
+        public List<UiPing> attackPings = new List<UiPing>();
+        public List<UiPing> spottedPings = new List<UiPing>();
+        // A necromancer lives (sim NightHeld, 10 Nov): the night does not end and he calls a boss every
+        // minute. holder is the one nearest the core, null when none.
+        public bool nightHeld;
+        public UiNightHolder holder;
         public bool endlessPile;            // sim EndlessPile on: the strip tags the pile "endless" so a recording is never taken for a real game
         public float buildRadiusTiles;      // the build circle round the hero in tiles, 0 is off (admin slider, DebugBuildRadius)
         // Where things can be built now: the hero first (the Hearthfire while he is dead), then each
@@ -289,7 +324,11 @@ namespace Hollowtide.UI
     // Buy one technology of the ember tree with an ember; refusals no_ember, locked, already (sim, 8 Nov).
     public sealed class Research : UiCommand { public string id; }
     public sealed class CallUnits : UiCommand { public List<int> ids = new List<int>(); }
-    public sealed class MoveUnits : UiCommand { public List<int> ids = new List<int>(); public Vector2 pos; }
+    public sealed class MoveUnits : UiCommand { public List<int> ids = new List<int>(); public Vector2 pos; }   // ids may hold the hero (UiHero.id, 10 Nov)
+    // Units, the hero and towers (building ids) attack one enemy (10 Nov).
+    public sealed class AttackTarget : UiCommand { public List<int> ids = new List<int>(); public int enemyId; }   // sim AttackTarget(Ids, EnemyId)
+    // Walk to pos and fight anything met on the way (A then a click, 10 Nov).
+    public sealed class AttackMove : UiCommand { public List<int> ids = new List<int>(); public Vector2 pos; }
     public sealed class GrowHearthfire : UiCommand { }
     public sealed class SkipTutorial : UiCommand { }
     public sealed class StartRealGame : UiCommand { }
@@ -347,6 +386,14 @@ namespace Hollowtide.UI
     // "fork" or a building kind), whether this piece feeds it (outFlow) and on which side of this
     // piece (0 north, 1 east, 2 south, 3 west).
     public struct UiPieceLink { public int otherId; public string otherKind; public bool outFlow; public int side; }
+
+    // The enemy holding the night: where he is, his health, seconds to his next boss and its kind (may be null).
+    public class UiNightHolder { public int enemyId; public string kind; public Vector2 pos; public float hp, maxHp; public float nextSummonIn; public string nextSummonKind; }
+
+    // A map the start menu's Tests row offers: its id (StartGame("map:" + id)), its name, one line about it.
+    public class UiMenuMap { public string id, name, line; }
+
+    public struct UiPing { public Vector2 pos; public float age; public string kind; }   // kind: an enemy kind for "Runners spotted", may be null
 
     public struct UiIdAnswer { public int id; public string reason; }   // reason null: done
 
@@ -416,8 +463,20 @@ namespace Hollowtide.UI
         // again every half second. False while the game cannot answer: the card hides those lines.
         bool TryBuildingStats(int buildingId, UiBuildingStats into) => false;
         bool TryPickInRect(Rect screen, List<int> buildingIds, List<int> wallIds, List<int> unitIds) { buildingIds.Clear(); wallIds.Clear(); unitIds.Clear(); return false; }
-        // A new game from the start menu: mode is StartMenu.Play, FirstNight or Sandbox.
+        // A new game from the start menu: mode is StartMenu.Campaign (the valley), Endless, Play (mountain
+        // hold), or "map:" plus a test map's id.
         void StartGame(string mode, System.Action done) { UnityEngine.Debug.LogWarning("StartGame is not wired in this IUiGame yet"); done?.Invoke(); }
+        // The start menu shown first (11 Nov). MenuFirst is true from boot until a pick has loaded;
+        // the UI opens the menu over a dark screen then. One save slot: HasSave, its words ("Night 3,
+        // Mountain hold"), ContinueSave resumes it. SaveAndLeave is the in-game "Back to menu".
+        // LoadProgress is 0 to 1 while a map or save loads, -1 when idle. TestMaps fill the Tests row.
+        bool MenuFirst => false;
+        bool HasSave => false;
+        string SaveSummary => null;
+        void ContinueSave(System.Action done) { UnityEngine.Debug.LogWarning("ContinueSave is not wired in this IUiGame yet"); done?.Invoke(); }
+        void SaveAndLeave(System.Action done) { done?.Invoke(); }
+        float LoadProgress => -1f;
+        List<UiMenuMap> TestMaps => new List<UiMenuMap>();
         // Belt auto-connect: the shortest straight-line belt from a free output of one building to a
         // free input of the other (sim.RouteBelt). False with a reason: no_output, no_input, no_route,
         // or unchecked when the game cannot answer.

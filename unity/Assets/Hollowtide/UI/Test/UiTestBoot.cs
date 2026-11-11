@@ -114,8 +114,89 @@ namespace Hollowtide.UI.Test
             {
                 yield return null;
                 // A click lasts one frame, like a real one; the button stays held.
-                if (ui.ScriptedInput.HasValue) { var inp = ui.ScriptedInput.Value; inp.leftDown = false; inp.rightDown = false; inp.leftUp = false; ui.ScriptedInput = inp; }
+                if (ui.ScriptedInput.HasValue) { var inp = ui.ScriptedInput.Value; inp.leftDown = false; inp.rightDown = false; inp.leftUp = false; inp.attackKey = false; inp.numberKey = 0; inp.cancel = false; inp.home = false; ui.ScriptedInput = inp; }
             }
+        }
+
+        // 20d to 20j. Units you can command (10 Nov): hero and units together, double click, saved
+        // groups, a sword over an enemy, attack-move with A. The log says every command sent.
+        IEnumerator UnitOrderShots(string dir)
+        {
+            var s = game.State;
+            var heroStart = s.hero.pos;
+            var u0 = s.units[0];
+            // Shift click on a unit with nothing selected: the hero and that unit.
+            ui.ScriptedInput = new UiInput { mouse = ToScreen(u0.pos), leftDown = true, shift = true };
+            yield return Frames(3);
+            Debug.Log("ui shot: shift click, selected " + ui.SelectionWords);
+            yield return Shot(dir, "ui-20d-hero-and-unit.png");
+            var to = u0.pos + new Vector2(-4f, 3f);
+            Mouse(to, right: true);
+            yield return Frames(2);
+            Mouse(to);
+            yield return new WaitForSeconds(0.3f);
+            Debug.Log("ui shot: group move, unit at " + s.units[0].pos + ", hero heads to " + (s.hero.hasMoveTo ? s.hero.moveTo.ToString() : "nowhere") + " (asked " + to + ")");
+            yield return Shot(dir, "ui-20e-group-moved.png");
+
+            // Ctrl 1 keeps it, Escape lets go, 1 takes it back: a chip "1  2" at the bottom.
+            ui.ScriptedInput = new UiInput { mouse = ToScreen(to), numberKey = 1, groupSave = true };
+            yield return Frames(2);
+            ui.ClearGroup();
+            ui.Select(0);
+            Mouse(to);
+            yield return Frames(2);
+            ui.ScriptedInput = new UiInput { mouse = ToScreen(to), numberKey = 1 };
+            yield return Frames(3);
+            Debug.Log("ui shot: group 1 holds " + ui.SavedCount(1) + ", after 1 selected " + ui.SelectionWords + ", speed " + s.clock.speed);
+            yield return Shot(dir, "ui-20f-group-chip.png");
+
+            // Double click on a unit: every one of its kind on the screen.
+            ui.ClearGroup();
+            ui.Select(0);
+            var kind = s.units[0].kind;
+            Mouse(s.units[0].pos, down: true);
+            yield return Frames(2);
+            Mouse(s.units[0].pos, down: true);
+            yield return Frames(3);
+            int same = 0;
+            for (int i = 0; i < s.unitCount; i++) if (s.units[i].kind == kind) same++;
+            Debug.Log("ui shot: double click on a " + kind + ", " + same + " of that kind, selected " + ui.SelectionWords);
+            yield return Shot(dir, "ui-20g-double-click.png");
+
+            // An enemy near them: a sword over it, a click attacks it.
+            var foe = s.units[0].pos + new Vector2(5f, 0f);
+            game.AddEnemy("runner", foe, 30, 30);
+            Mouse(foe);
+            yield return Frames(3);
+            Debug.Log("ui shot: over the enemy, sword " + ui.SwordKind);
+            yield return Shot(dir, "ui-20h-attack-sword.png");
+            Mouse(foe, down: true);
+            yield return new WaitForSeconds(0.3f);
+            Debug.Log("ui shot: after the attack click, selected " + ui.SelectionWords);
+
+            // A arms the attack-move: crossed swords. Escape lets go and keeps the selection.
+            var far = s.units[0].pos + new Vector2(0f, 8f);
+            ui.ScriptedInput = new UiInput { mouse = ToScreen(far), attackKey = true };
+            yield return Frames(3);
+            Debug.Log("ui shot: A pressed, armed " + ui.AttackMoveArmed + ", sword " + ui.SwordKind);
+            yield return Shot(dir, "ui-20i-attack-move-armed.png");
+            ui.ScriptedInput = new UiInput { mouse = ToScreen(far), cancel = true };
+            yield return Frames(2);
+            Debug.Log("ui shot: Escape, armed " + ui.AttackMoveArmed + ", selected " + ui.SelectionWords);
+            ui.ScriptedInput = new UiInput { mouse = ToScreen(far), attackKey = true };
+            yield return Frames(2);
+            Mouse(far, down: true);
+            yield return new WaitForSeconds(0.3f);
+            Debug.Log("ui shot: attack-move sent, armed " + ui.AttackMoveArmed + ", unit at " + s.units[0].pos + " (asked " + far + ")");
+            yield return Shot(dir, "ui-20j-attack-moved.png");
+
+            // Back as it was for the shots after: the hero home, nothing selected, no groups.
+            game.Send(new HeroMove { pos = heroStart }, null);
+            ui.ClearGroup();
+            ui.Select(0);
+            ui.ClearSavedGroups();
+            Mouse(heroStart);
+            yield return Frames(2);
         }
 
         IEnumerator Shot(string dir, string name)
@@ -725,8 +806,22 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "ui-08h-route.png");
             ui.Placement.Cancel();
 
-            // 9. Dusk: the banner and tonight's wave over the outpost.
+            // 9a. The glowing side (10 Nov): one rift wakes, the banner says which with an arrow, the
+            // minimap pulses it; a dry tower blinks red on the minimap.
             game.SetPhase(UiPhase.Dusk, 30f);
+            game.State.wakingRifts.Clear();
+            game.State.wakingRifts.Add(game.State.rifts[0].id);
+            var dryTower = game.State.buildings.Find(b => !b.wrecked && ui.Catalog.Row(b.kind) != null && ui.Catalog.Row(b.kind).isTower);
+            if (dryTower != null) dryTower.dry = true;
+            focus = new Vector3(0, 0, 22);
+            Mouse(new Vector2(-20, -14));
+            yield return new WaitForSeconds(0.6f);
+            Debug.Log("ui shot: dusk wakes '" + ui.BannerWakes + "', dry tower " + (dryTower != null ? dryTower.kind : "none") + ", rifts " + game.State.rifts.Count);
+            yield return Shot(dir, "ui-09a-rift-wakes.png");
+
+            // 9. Dusk: the banner and tonight's wave over the outpost. A boss night: every rift wakes.
+            game.SetPhase(UiPhase.Dusk, 30f);
+            foreach (var wr in game.State.rifts) if (!game.State.wakingRifts.Contains(wr.id)) game.State.wakingRifts.Add(wr.id);
             game.State.rifts[0].nextWave.Add(new UiWaveEntry { enemyKind = "rift_mother", count = 1 });   // a boss night
             focus = new Vector3(0, 0, 22);
             // Two hurt runners: one in sight (body and bar), one in the fog north of y 32 (neither).
@@ -734,6 +829,7 @@ namespace Hollowtide.UI.Test
             game.AddEnemy("runner", new Vector2(8, 36), 12, 30);
             Mouse(new Vector2(-20, -14));
             yield return new WaitForSeconds(0.6f);
+            Debug.Log("ui shot: boss dusk wakes '" + ui.BannerWakes + "'");
             yield return Shot(dir, "ui-09-dusk.png");
 
             // 10. Night: enemies, the empty flame tower alarm, a selected tower with its target rule,
@@ -746,6 +842,26 @@ namespace Hollowtide.UI.Test
             Mouse(new Vector2(2, 12));
             yield return new WaitForSeconds(3.8f);
             yield return Shot(dir, "ui-10-night.png");
+
+            // 10a. Under attack and enemy spotted (10 Nov): rings on the minimap, two chips above it;
+            // Home jumps to the newest alert.
+            game.State.attackPings.Add(new UiPing { pos = new Vector2(-6, 20), age = 0.4f, kind = "wall" });
+            game.State.spottedPings.Add(new UiPing { pos = new Vector2(14, 30), age = 1.2f, kind = "runner" });
+            yield return Frames(4);
+            var jumpTo = ui.LastAlert(game.State);
+            ui.ScriptedInput = new UiInput { mouse = ToScreen(new Vector2(2, 12)), home = true };
+            yield return Frames(2);
+            Debug.Log("ui shot: alerts '" + ui.AlertWords + "', Home jumps to " + jumpTo);
+            yield return Shot(dir, "ui-10a-alerts.png");
+            game.State.attackPings.Clear(); game.State.spottedPings.Clear();
+
+            // 10b. The necromancer holds the night: the bar, its countdown, Home jumps to him.
+            game.State.nightHeld = true;
+            game.State.holder = new UiNightHolder { enemyId = 999, kind = "necromancer", pos = new Vector2(10, 26), hp = 700, maxHp = 1000, nextSummonIn = 42f, nextSummonKind = "rift_mother" };
+            yield return Frames(4);
+            Debug.Log("ui shot: holder '" + ui.HolderWords + "', Home goes to " + ui.LastAlert(game.State));
+            yield return Shot(dir, "ui-10b-night-held.png");
+            game.State.nightHeld = false; game.State.holder = null;
 
             // 11. and 12. The end screens.
             game.State.stats["enemiesKilled"] = 212; game.State.stats["itemsProduced"] = 1840; game.State.stats["towersLost"] = 3;
@@ -799,6 +915,7 @@ namespace Hollowtide.UI.Test
             yield return Frames(2);
             Press("Yes");
             yield return Frames(2);
+            Debug.Log("ui shot: start menu " + ui.MenuWords);
             yield return Shot(dir, "ui-17a-menu-credits-button.png");
             Press("credits");
             yield return Frames(2);
@@ -841,6 +958,7 @@ namespace Hollowtide.UI.Test
                 var barracks = game.State.buildings.Find(x => !x.wrecked && x.kind == "barracks");
                 if (barracks != null)
                 {
+                    game.State.hearthfire.unitCap = 8; game.State.hearthfire.nextUnitCap = 10;
                     ui.Select(barracks.id);
                     yield return Frames(3);
                     yield return Shot(dir, "ui-19c-card-barracks.png");
@@ -850,6 +968,13 @@ namespace Hollowtide.UI.Test
                     yield return Frames(4);
                     Debug.Log("ui shot: barracks find, units out " + SelectionPanel.UnitsOut(game.State, barracks.id) + ", rally " + barracks.rally);
                     yield return Shot(dir, "ui-20b-barracks-find.png");
+
+                    // 20k. At the cap the barracks says it waits, and what lifts the cap (10 Nov).
+                    game.State.hearthfire.unitCap = game.State.unitCount;
+                    yield return Frames(3);
+                    Debug.Log("ui shot: barracks at the cap, " + game.State.unitCount + " of " + game.State.hearthfire.unitCap);
+                    yield return Shot(dir, "ui-20k-barracks-cap.png");
+                    game.State.hearthfire.unitCap = 8;
                 }
 
                 // 20a. A unit clicked: its small panel. A right click on the ground then moves it, and the hero
@@ -869,6 +994,8 @@ namespace Hollowtide.UI.Test
                     Debug.Log("ui shot: unit moved to " + game.State.units[0].pos + " (asked " + unitTarget + "), hero moved " + (game.State.hero.pos - heroBeforeUnitMove).magnitude.ToString("0.00") + " m");
                     yield return Shot(dir, "ui-20c-unit-moved.png");
                     ui.Select(0);
+                    yield return Frames(2);
+                    yield return UnitOrderShots(dir);
                 }
                 var tower = game.State.buildings.Find(x => !x.wrecked && x.kind == "arrow_tower");
                 if (tower != null)

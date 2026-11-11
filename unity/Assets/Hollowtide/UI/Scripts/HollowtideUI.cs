@@ -40,6 +40,7 @@ namespace Hollowtide.UI
         StampPanel stamps;
         TutorialCard tutorial;
         StartMenu menu;
+        bool menuFirstShown;
         PauseMenu pause;
         TechPage tech;
         int speedBeforeMenu = 1;
@@ -342,7 +343,10 @@ namespace Hollowtide.UI
             pause = new PauseMenu(safeRoot);
             pause.OnResume = ClosePause;
             pause.OnRestart = () => { ClosePause(); PlayAgain(); };
-            pause.OnMainMenu = () => { pause.Hide(); menu.Ask(); };   // "Leave this game?"; No carries on playing
+            // "Back to menu": the game saves, then the start menu (11 Nov).
+            pause.OnMainMenu = BackToMenu;
+            menu.Game = () => Game;
+            menu.OnContinue = done => { banners.SetRestarting(true); Game.ContinueSave(() => { done(); NewRunReady(); }); };
             pause.OnMusic = v => Game.SetMusicVolume(v);
             pause.OnEffects = v => Game.SetEffectsVolume(v);
             top.OnMenu = OpenPause;
@@ -355,11 +359,12 @@ namespace Hollowtide.UI
             tutorial.BarButton = kind => bar.ButtonOnScreen(kind);
             tutorial.WorldToScreen = p => { var q = Cam.WorldToScreenPoint(Ghost.Ground(p)); return new Vector2(q.x, q.y); };
             banners = new Banners(safeRoot, Catalog);
+            banners.ToScreen = p => { var cam = Cam; if (cam == null) return null; var q = cam.WorldToScreenPoint(Ghost.Ground(p)); return q.z > 0 ? new Vector2(q.x, q.y) : (Vector2?)null; };
             banners.OnPlayAgain = PlayAgain;
             // A desktop build quits; the web has nothing to quit to, so it goes to the start menu.
             bool web = Application.platform == RuntimePlatform.WebGLPlayer;
             banners.QuitWords = web ? "Main menu" : "Quit";
-            banners.OnQuit = () => { if (web) menu.Ask(); else Application.Quit(); };
+            banners.OnQuit = () => { if (web) BackToMenu(); else Application.Quit(); };
             cursor = new CursorLabel(canvas);
             hoverCard = new BuildingCard(safeRoot, Catalog, "HoverCard");
             hoverCard.Root.anchorMin = hoverCard.Root.anchorMax = hoverCard.Root.pivot = Vector2.zero;
@@ -426,6 +431,13 @@ namespace Hollowtide.UI
         public void ToggleAdmin() => admin.Toggle();
         // "Leave this game?" straight away (the pause menu's Main menu goes through here).
         public void OpenMenu() => menu.Ask();
+        public string MenuWords => menu.Words;
+        // The pause menu's "Back to menu", and the web's Main menu at the end: save, then the start menu.
+        public void BackToMenu()
+        {
+            pause.Hide();
+            Game.SaveAndLeave(() => menu.ShowStart());
+        }
 
         // Stops or restarts the world through the same pause as Space (SetSpeed 0), so the game's
         // Paused and Unpaused sounds play. A second stop while already stopped keeps the speed it had
@@ -473,6 +485,7 @@ namespace Hollowtide.UI
             Placement.Cancel();
             selection.Clear();
             group.Clear();
+            savedGroups.ClearAll(); attackArmed = false;   // unit ids start over with the run
             hero.CloseLoadMenu();
             pause.Hide();
             tech.Hide();
@@ -528,6 +541,14 @@ namespace Hollowtide.UI
                 return;
             }
             if (cmd is RepairWall) { Sound("place", at); overlay.Float("Mended", at, UiKit.Good); return; }
+            // A unit order some of them refused (a knight cannot hit a flyer): "2 cannot: they cannot hit a flyer" (10 Nov).
+            if ((cmd is MoveUnits || cmd is AttackTarget || cmd is AttackMove) && r.perId != null)
+            {
+                int no = 0; string why = null;
+                foreach (var a in r.perId) if (a.reason != null) { no++; why ??= a.reason; }
+                if (no > 0) overlay.Float(no + " cannot: " + Catalog.Words.Refused(why).ToLower(), at, UiKit.Flame);
+                return;
+            }
             if (cmd is PlaceBuilding || cmd is PlaceBelt || cmd is PlaceWall) Sound("place", at);
             if (!string.IsNullOrEmpty(r.warning)) overlay.Float(Catalog.ReasonText(r.warning), at, UiKit.Flame);   // placed, with a caution (9 Nov)
             if (cmd is Remove || cmd is RemoveBeltRun)
@@ -631,6 +652,8 @@ namespace Hollowtide.UI
             // A save from an older version came back: ask once, before anything else.
             if (!Game.State.resumedOld) resumeAsked = false;
             else if (menu != null && !resumeAsked) { resumeAsked = true; menu.AskResume(); speedBeforeMenu = Mathf.Max(1, speedBeforeMenu); }   // Continue never lands on a paused game
+            // The game opens on the start menu, before any real map (11 Nov).
+            if (menu != null && Game.MenuFirst && !menu.Open && !menuFirstShown) { menuFirstShown = true; menu.ShowStart(true); }
             if (menu != null && menu.Open) { hints.Hide(); menu.Keys(); return; }
             // While paused the keyboard belongs to the menu: Escape (or Space) carries on.
             if (pause.Open)
@@ -645,19 +668,21 @@ namespace Hollowtide.UI
             // Escape closes an open bar list; with a tool in hand it goes on to drop the tool too.
             if (input.cancel && bar.ListOpen) { bar.CloseList(); if (!Placement.Active) input.cancel = false; }
             // Escape with nothing to let go of: leave for the menu. Read now, before the tools let go.
-            bool escapeToMenu = input.cancel && !Placement.Active && selection.SelectedId == 0 && !hero.LoadMenuOpen && !admin.Open && !(touch != null && touch.DrawerOpen);
+            bool escapeToMenu = input.cancel && !Placement.Active && selection.SelectedId == 0 && !group.Active && !attackArmed && !hero.LoadMenuOpen && !admin.Open && !(touch != null && touch.DrawerOpen);
             if (touch != null && ScriptedInput == null)
                 input = touch.Shape(input, s, Placement, id => selection.Select(id, s.units != null && System.Array.Exists(s.units, u => u.id == id && id != 0)),
                     p => { var g = GroundUnder(p); return g == null ? default : Picked.At(s, g.Value, Catalog, true); });
             var ground = GroundUnder(input.mouse);
             bool ended = s.result != UiRunResult.Playing;
 
-            // Space pauses and comes back to the speed before; 1, 2, 3 pick a speed.
+            // Space pauses and comes back to the speed before; F1, F2, F3 pick a speed.
             if (!ended && input.pause) Send(new SetSpeed { speed = s.clock.speed > 0 ? 0 : Mathf.Max(1, speedBeforePause) });
             if (s.clock.speed > 0) speedBeforePause = s.clock.speed;
-            // 1 to 3 are the speeds, except in build mode or with a group open, where the numbers pick the groups.
+            // The numbers pick the bar's groups in build mode or with a group open; otherwise they are the
+            // saved unit groups (Ctrl or Cmd with one saves). The speeds moved to F1 F2 F3 (10 Nov).
             bool numbersPickGroups = BuildMode || bar.ListOpen;
-            if (!ended && input.speedKey > 0 && !numbersPickGroups) Send(new SetSpeed { speed = input.speedKey });
+            if (!ended && !numbersPickGroups && input.numberKey > 0) GroupKey(input, s);
+            if (!ended && input.speedKey > 0) Send(new SetSpeed { speed = input.speedKey });
             if (BuildMode) input.load = false;   // Enter confirms a line there; it opens the load menu only outside it
             // A bar key picks its button when the bar is there (always with a mouse, the drawer open on a phone).
             if (escapeToMenu) { if (ended) menu.Ask(); else OpenPause(); }
@@ -676,6 +701,7 @@ namespace Hollowtide.UI
 
             string cursorText = null; Color cursorColor = UiKit.Text;
             hoverBuilding = null;
+            swordWanted = 0;
             if (!ended && Placement.Active)
             {
                 Placement.WallLooks.Make = MakeWallLook;
@@ -734,10 +760,14 @@ namespace Hollowtide.UI
             overlay.EnemyBars = EnemyHealthBars;
             overlay.Refresh(s, Cam);
             banners.Refresh(s);
+            OrdersFrame(s, input);
+            AlertsFrame(s, input);
+            HolderFrame(s);
             // A finger does not hover: on touch, hints under the finger only while placing.
             if (IsTouch && !Placement.Active) cursorText = null;
             if (input.overUi && top.RedHovered && !IsTouch) { cursor.Show(redIds.Count == 1 ? "1 building stopped. Click to go there" : redIds.Count + " buildings stopped. Click for the next", UiKit.Text, input.mouse); return; }
             if (input.overUi && statsCard.HoverTip != null && !IsTouch) { cursor.Show(statsCard.HoverTip, UiKit.Text, input.mouse); return; }
+            if (input.overUi && top.SpeedTip != null && !IsTouch) { cursor.Show(top.SpeedTip, UiKit.Text, input.mouse); return; }
             if (input.overUi && top.HoveredItem != null) { cursor.Show(top.HoveredItem + " in the pile", UiKit.Text, input.mouse); return; }
             cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse);
             HoverCard(s, input);
@@ -892,17 +922,15 @@ namespace Hollowtide.UI
         {
             // E, or the panel's Edit: the selected building in hand as a ghost.
             if (input.edit && !input.overUi && EditKeyTaken) EditSelected();
+            if (Placement.Active || BuildMode) attackArmed = false;
+            else if (AttackMoveFrame(input, ground, s, ref cursorText)) return;
             if (input.cancel && !hero.LoadMenuOpen) { selection.Clear(); group.Clear(); }
             if (BoxDrag(input, s)) return;
-            if (input.rightDown && ground != null && !input.overUi && group.TryMove(ground.Value)) return;
-            // One unit selected: a right click on the ground walks it there, not the hero (9 Nov, 13:27 game).
-            if (input.rightDown && ground != null && !input.overUi && selection.SelectedId != 0 && selection.SelectedIsUnit)
-            {
-                var mv = new MoveUnits { pos = ground.Value };
-                mv.ids.Add(selection.SelectedId);
-                Send(mv, ground.Value);
-                return;
-            }
+            // Units (and the hero with them) selected: a right click walks them there, or attacks the
+            // enemy under it (10 Nov). One unit alone walks, not the hero (9 Nov, 13:27 game).
+            if (input.rightDown && ground != null && !input.overUi && OrderRightClick(input, ground.Value, s)) return;
+            // Something that can attack is selected: a sword over an enemy.
+            if (ground != null && !input.overUi && CanAttackNow(s) && EnemyAt(s, ground.Value, out _) != 0) { swordWanted = 1; cursorText = "Attack"; }
             if (group.MoveArmed) cursorText = "Right click where they should stand";
             var hit = ground != null && !input.overUi ? Picked.At(s, ground.Value, Catalog, true) : default;
             bool rallyClick = false;
@@ -922,6 +950,7 @@ namespace Hollowtide.UI
             if (input.leftDown)
             {
                 hero.CloseLoadMenu();
+                if (OrderClick(input, hit, ground.Value, s)) return;
                 group.Clear();
                 if (hit.kind == Picked.Kind.Unit) selection.Select(hit.id, true);
                 else if (hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Wall) selection.Select(hit.id, false);
@@ -986,18 +1015,25 @@ namespace Hollowtide.UI
                 bool was = boxOn;
                 boxArmed = boxOn = false;
                 ShowBox(false, default);
-                if (was) { PickInBox(r, s); return true; }
+                if (was) { PickInBox(r, s, input.shift); return true; }
             }
             return boxOn;
         }
 
-        void PickInBox(Rect r, UiState s)
+        void PickInBox(Rect r, UiState s, bool add)
         {
             if (!Game.TryPickInRect(r, boxBuildings, boxWalls, boxUnits)) ProjectInBox(r, s);
             var list = GroupPanel.From(s, Catalog, boxBuildings, boxWalls, boxUnits, IsSeen);
-            selection.Clear(); group.Clear();
-            if (list.Count == 1) selection.Select(list[0].id, list[0].thing == GroupThing.Unit);
-            else if (list.Count > 1) group.Set(list);
+            // The hero comes too when the box holds him (10 Nov).
+            var cam = Cam;
+            if (!s.hero.dead && cam != null)
+            {
+                var q = cam.WorldToScreenPoint(Ghost.Ground(s.hero.pos, 1f));
+                if (q.z > 0 && r.Contains(new Vector2(q.x, q.y))) list.Insert(0, OrderPlan.Hero);
+            }
+            // Shift: the box adds to what was selected.
+            if (add) list = OrderPlan.Merge(Selected(s, true), list);
+            SetSelected(list, s, true);
         }
 
         // The game could not tell: the middles through our own camera, on flat ground.
@@ -1112,6 +1148,7 @@ namespace Hollowtide.UI
             {
                 if (m.thing == GroupThing.Wall) { var w = s.walls.Find(x => x.id == m.id); if (w != null) marks.Bar(w.from, w.to, 0.7f, 0.06f, new Color(0.4f, 1f, 0.4f, 0.9f)); }
                 else if (m.thing == GroupThing.Unit) { for (int i = 0; i < s.unitCount; i++) if (s.units[i].id == m.id) marks.Square(s.units[i].pos, 1.2f, new Color(0.4f, 1f, 0.4f, 0.9f)); }
+                else if (m.thing == GroupThing.Hero) { if (!s.hero.dead) marks.Square(s.hero.pos, 1.4f, new Color(0.4f, 1f, 0.4f, 0.9f)); }
                 else { var b = s.buildings.Find(x => x.id == m.id); if (b != null) { var row = Catalog.Row(b.kind); marks.Square(b.pos, (row != null ? row.size : PlacementTool.Tile) + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f)); } }
             }
             HeroRingOn = !s.hero.dead && selection.SelectedId == 0 && !group.Active;

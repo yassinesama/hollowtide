@@ -14,6 +14,7 @@ namespace Hollowtide.UI.Test
         public float RevealRadius = 45f;
         readonly UiCatalog catalog;
         int nextId = 100;
+        public const int HeroId = 7;   // the fake hero's id for orders (MoveUnits, AttackTarget, AttackMove)
         Vector2 heroTarget = new Vector2(3, -3);
         UiNode gatherNode;
         float gatherTimer;
@@ -64,6 +65,17 @@ namespace Hollowtide.UI.Test
 
         // The building card's numbers, made up but steady: each item a maker eats 4 a minute, each it
         // makes 6; a tower fires 30 of 60 a minute at its catalog range, 10 a shot.
+        // The start menu (11 Nov): a save to continue and the test maps.
+        public bool HasSave => true;
+        public string SaveSummary => "Night 3, Mountain hold";
+        public float LoadProgress => 0.4f;
+        public List<UiMenuMap> TestMaps => new List<UiMenuMap>
+        {
+            new UiMenuMap { id = "mountain", name = "Mountain hold" }, new UiMenuMap { id = "first", name = "First light" },
+            new UiMenuMap { id = "barracks", name = "Barracks" }, new UiMenuMap { id = "testbed", name = "Testbed" },
+            new UiMenuMap { id = "equilibrium", name = "Equilibrium" },
+        };
+
         public bool TryBuildingStats(int buildingId, UiBuildingStats into)
         {
             var b = State.buildings.Find(x => x.id == buildingId);
@@ -88,6 +100,25 @@ namespace Hollowtide.UI.Test
                 var makes = CardPlan.Makes(row.makes, row.recipes.ConvertAll(r => (IDictionary<string, int>)r.output));
                 if (makes.Count > 0) { into.cookingItem = makes[0]; into.progress = 0.6f; into.secondsLeft = 4f; }
             }
+            // Makers that make sense: the first recipe 60 percent made, a second one stopped with its
+            // output full; the barracks waits for iron.
+            into.making.Clear(); into.stocksIn.Clear(); into.stocksOut.Clear(); into.queue.Clear(); into.queueMax = 0;
+            if (row != null)
+            {
+                int k = 0;
+                foreach (var r in row.recipes)
+                {
+                    var slot = new UiMakeSlot { unit = string.IsNullOrEmpty(r.unit) ? null : r.unit };
+                    if (slot.unit == null) foreach (var kv in r.output) { slot.item = kv.Key; break; }
+                    if (b.kind == "barracks") { if (k == 0) { slot.running = true; slot.progress = 0.4f; slot.queued = 3; } else { slot.stall = "no_input"; slot.missing["iron"] = 5; } }
+                    else if (k == 0) { slot.running = true; slot.progress = 0.6f; }
+                    else slot.stall = "output_full";
+                    into.making.Add(slot);
+                    if (slot.item != null) into.stocksOut.Add(new UiStock { item = slot.item, count = k == 0 ? 3 : 10, cap = 10 });
+                    foreach (var kv in r.input) if (!into.stocksIn.Exists(x => x.item == kv.Key)) into.stocksIn.Add(new UiStock { item = kv.Key, count = into.stocksIn.Count == 0 ? 7 : 10, cap = 10 });
+                    k++;
+                }
+            }
             return true;
         }
 
@@ -104,6 +135,7 @@ namespace Hollowtide.UI.Test
             queue.Clear();
             heroTarget = new Vector2(3, -3); gatherNode = null;
             var s = State;
+            s.hero.id = HeroId;
             s.embers = 2;   // two embers to spend, so the tree shows a choice
             s.clock.day = 2; s.clock.phase = UiPhase.Day; s.clock.secondsLeftInPhase = 74f; s.clock.speed = 1;
             s.clock.seasonName = "summer"; s.clock.seasonCount = 4; s.clock.nightCount = 12;
@@ -412,6 +444,8 @@ namespace Hollowtide.UI.Test
                 case RepairWall rw: return "RepairWall " + rw.id;
                 case SetSpeed s: return "SetSpeed " + s.speed;
                 case HeroMove m: return "HeroMove " + P(m.pos);
+                case AttackTarget at: return "AttackTarget " + at.enemyId + " by " + string.Join(",", at.ids);
+                case AttackMove am: return "AttackMove " + P(am.pos) + " by " + string.Join(",", am.ids);
                 case HeroGather g: return "HeroGather node " + g.nodeId;
                 case HeroLoad l: return "HeroLoad " + l.item + " from " + l.storehouseId;
                 case HeroUnload u: return "HeroUnload into " + u.targetId;
@@ -898,12 +932,31 @@ namespace Hollowtide.UI.Test
                     return UiResult.Ok;
                 case MoveUnits mu:
                     if (mu.ids.Count == 0) return UiResult.No("no_units");
-                    if (commit)
-                        for (int i = 0, n = 0; i < State.unitCount; i++)
-                            if (mu.ids.Contains(State.units[i].id)) { State.units[i].pos = mu.pos + new Vector2((n % 4) * 0.9f, (n / 4) * 0.9f); n++; }
+                    if (commit) WalkUnits(mu.ids, mu.pos);
                     return UiResult.Ok;
+                case AttackMove amv:
+                    if (amv.ids.Count == 0) return UiResult.No("no_units");
+                    if (commit) WalkUnits(amv.ids, amv.pos);
+                    return UiResult.Ok;
+                case AttackTarget atk:
+                {
+                    if (atk.ids.Count == 0) return UiResult.No("no_units");
+                    int e = -1;
+                    for (int i = 0; i < State.enemyCount; i++) if (State.enemies[i].id == atk.enemyId) e = i;
+                    if (e < 0) return UiResult.No("no_target");
+                    if (commit) { WalkUnits(atk.ids, State.enemies[e].pos + new Vector2(1.2f, 0)); State.enemies[e].hp = Mathf.Max(1f, State.enemies[e].hp - State.enemies[e].maxHp * 0.4f); }
+                    return UiResult.Ok;
+                }
             }
             return UiResult.No("unknown_kind");
+        }
+
+        // Units stand in rows of four at the spot; the hero's id walks the hero there.
+        void WalkUnits(List<int> ids, Vector2 pos)
+        {
+            for (int i = 0, n = 0; i < State.unitCount; i++)
+                if (ids.Contains(State.units[i].id)) { State.units[i].pos = pos + new Vector2((n % 4) * 0.9f, (n / 4) * 0.9f); n++; }
+            if (ids.Contains(HeroId) && !State.hero.dead) { heroTarget = Reachable(pos + new Vector2(-1f, 0)); gatherNode = null; }
         }
 
         UiWall GateAt(Vector2 mid) => State.walls.Find(wl => wl.kind.StartsWith("gate") && ((wl.from + wl.to) / 2f - mid).magnitude < 0.3f);

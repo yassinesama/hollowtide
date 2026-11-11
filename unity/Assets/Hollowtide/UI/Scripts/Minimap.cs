@@ -32,6 +32,7 @@ namespace Hollowtide.UI
             Rock = new Color32(70, 68, 66, 255), Dark = new Color32(8, 8, 10, 255), BeltC = new Color32(60, 45, 35, 255),
             Hero = new Color32(255, 255, 255, 255), Units = new Color32(90, 200, 255, 255), Enemy = new Color32(230, 40, 40, 255), RiftC = new Color32(160, 70, 200, 255),
             Fire = new Color32(255, 150, 40, 255), Frame = new Color32(255, 255, 255, 255), Outpost = new Color32(230, 200, 120, 255),
+            Wake = new Color32(255, 170, 60, 255), Dry = new Color32(255, 60, 40, 255),
             Forest = new Color32(30, 80, 35, 255), Plateau = new Color32(196, 172, 118, 255), Ramp = new Color32(232, 220, 180, 255);
 
         public RectTransform Root => root;
@@ -78,6 +79,10 @@ namespace Hollowtide.UI
             var r = image.rectTransform.rect;
             var uv = new Vector2((local.x - r.xMin) / r.width, (local.y - r.yMin) / r.height);
             var sim = ToSim(uv);
+            // A tap on an alert's ring jumps there (10 Nov).
+            float ring = Bounds.width / Px * 8f;
+            foreach (var p in state.attackPings) if (p.age < AlertPlan.AttackSeconds && (sim - p.pos).magnitude < ring) { OnGo?.Invoke(p.pos); return; }
+            foreach (var p in state.spottedPings) if (p.age < AlertPlan.SpottedSeconds && (sim - p.pos).magnitude < ring) { OnGo?.Invoke(p.pos); return; }
             // A tap close to the hero dot re-locks the camera on him.
             float near = Bounds.width / Px * 5f;
             if (!state.hero.dead && (sim - state.hero.pos).magnitude < near) { OnFindHero?.Invoke(); return; }
@@ -155,6 +160,19 @@ namespace Hollowtide.UI
                 }
         }
 
+        // A square outline r pixels out from the middle.
+        void SquareRing(Vector2 sim, int r, Color32 c)
+        {
+            if (!ToPx(sim, out int x, out int y)) return;
+            for (int i = -r; i <= r; i++)
+            {
+                Put(x + i, y - r, c); Put(x + i, y + r, c);
+                Put(x - r, y + i, c); Put(x + r, y + i, c);
+            }
+        }
+
+        void Put(int x, int y, Color32 c) { if (x >= 0 && y >= 0 && x < Px && y < Px) px[y * Px + x] = c; }
+
         void Line(Vector2 a, Vector2 b, Color32 c)
         {
             var b0 = Bounds;
@@ -208,6 +226,7 @@ namespace Hollowtide.UI
                     px[i] = Seen(sim) ? baseLayer[i] : Ever(sim) ? Dim(baseLayer[i]) : Dark;
                 }
 
+            float beat = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f);   // the pulse of a waking rift and a dry tower
             // Things that stand still show wherever the map was seen once; nothing in never seen ground.
             foreach (var b in s.belts) if (Ever((b.from + b.to) / 2f)) Line(b.from, b.to, BeltC);
             foreach (var w in s.walls) if (Ever((w.from + w.to) / 2f)) Line(w.from, w.to, new Color32(150, 120, 80, 255));
@@ -219,8 +238,20 @@ namespace Hollowtide.UI
                 Color32 c = row != null ? (Color32)row.icon : new Color32(150, 150, 150, 255);
                 if (b.wrecked) c = new Color32(90, 85, 80, 255);
                 Square(b.pos, row != null && row.isTower ? 2 : 1, c);
+                // A dry tower (nothing to fire) blinks a red frame (10 Nov).
+                if (b.dry && !b.wrecked && beat > 0.35f) SquareRing(b.pos, 4, Dry);
             }
             foreach (var r in s.rifts) if (r.open && Ever(r.pos)) Dot(r.pos, 3, RiftC);
+            // The rift that wakes tonight pulses from dusk to dawn, seen or not (10 Nov).
+            if (s.clock.phase != UiPhase.Day)
+                foreach (var id in s.wakingRifts)
+                {
+                    var r = s.rifts.Find(x => x.id == id);
+                    if (r == null) continue;
+                    float px1 = Bounds.width / Px;
+                    Ring(r.pos, px1 * (5f + 4f * beat), Wake);
+                    Ring(r.pos, px1 * (5.5f + 4f * beat), Wake);
+                }
             Dot(s.hearthfire.pos, 3, Fire);
             for (int i = 0; i < s.unitCount; i++) Dot(s.units[i].pos, 1, Units);   // your units, easy to find (9 Nov)
             for (int i = 0; i < s.enemyCount; i++)
@@ -229,6 +260,16 @@ namespace Hollowtide.UI
                 if (isSeen != null ? isSeen(p) : Seen(p)) Dot(p, 1, Enemy);
             }
             if (!s.hero.dead) Dot(s.hero.pos, 2, Hero);
+            // Alerts: a red ring growing at what is under attack, an amber one where enemies came in sight.
+            float onePx = Bounds.width / Px;
+            foreach (var p in s.spottedPings) if (p.age < AlertPlan.SpottedSeconds) { Ring(p.pos, onePx * AlertPlan.RingPixels(p.age), Wake); Dot(p.pos, 1, Wake); }
+            foreach (var p in s.attackPings)
+                if (p.age < AlertPlan.AttackSeconds)
+                {
+                    float r = AlertPlan.RingPixels(p.age);
+                    Ring(p.pos, onePx * r, Enemy); Ring(p.pos, onePx * (r + 0.6f), Enemy);
+                    Dot(p.pos, 1, Enemy);
+                }
             CameraFrame();
 
             tex.SetPixels32(px);

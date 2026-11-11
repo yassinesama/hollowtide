@@ -33,7 +33,7 @@ namespace Hollowtide.UI
             music = Row(t, "Music", -164, out musicValue, v => OnMusic?.Invoke(v));
             effects = Row(t, "Effects", -214, out effectsValue, v => OnEffects?.Invoke(v));
             Big(t, "restart", "Restart", -290, () => OnRestart?.Invoke(), true);
-            Big(t, "mainmenu", "Main menu", -356, () => OnMainMenu?.Invoke(), true);
+            Big(t, "mainmenu", "Back to menu", -356, () => OnMainMenu?.Invoke(), true);   // saves first (11 Nov)
             root.gameObject.SetActive(false);
         }
 

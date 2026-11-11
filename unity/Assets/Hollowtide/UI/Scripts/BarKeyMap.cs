@@ -4,10 +4,13 @@ namespace Hollowtide.UI
 {
     // Which key picks what, with no Unity in it so a plain dotnet test can check it against the table in
     // docs/CONTRACT.md section 7a (make ui-check). A letter picks its own row from any mode. The numbers
-    // 1 to 7 are the groups (BarGroups); 1 2 3 are also the speeds, so those three pick only in build mode.
+    // 1 to 7 are the groups (BarGroups); outside build mode the numbers are the saved unit groups, so they pick only in build mode.
     public static class BarKeyMap
     {
         public const string TakeDownKey = "X";   // Backspace still works as a second key (8 Nov, Yassine)
+        // Attack-move, then a click (10 Nov). A stays the camera's; F (junction) and G (gate) are bar keys,
+        // M is the one letter left. One place to change it.
+        public const string AttackMoveKey = "M";
 
         static readonly Dictionary<string, string> Keys = new Dictionary<string, string>
         {
@@ -17,8 +20,8 @@ namespace Hollowtide.UI
             { "storehouse", "T" }, { "unloader", "K" }, { "barracks", "U" }, { "outpost", "Z" },
             { "gate", "G" }, { "dismantle", TakeDownKey }, { "repair", "Y" },
         };
-        // The keys nothing on the bar may take: the camera's, R (turn), H (find the hero), C and V (units).
-        public static readonly string[] Taken = { "W", "A", "S", "D", "Q", "E", "R", "H", "C", "V" };
+        // The keys nothing on the bar may take: the camera's, R (turn), H (find the hero), C and V (units), M (attack-move).
+        public static readonly string[] Taken = { "W", "A", "S", "D", "Q", "E", "R", "H", "C", "V", AttackMoveKey };
 
         // What the core has not unlocked cannot be picked, so its key picks nothing.
         public static bool Shown(int rowLevel, int coreLevel) => rowLevel <= coreLevel;
@@ -30,8 +33,9 @@ namespace Hollowtide.UI
         public static bool OnStep(string kind, ICollection<string> stepBar) => stepBar == null || stepBar.Contains(kind);
 
         public static string KeyOf(string kind) => Keys.TryGetValue(kind, out var k) ? k : null;
-        public static bool IsSpeed(string key) => key == "1" || key == "2" || key == "3";
-        public static bool Picks(string key, bool buildMode) => !string.IsNullOrEmpty(key) && (buildMode || !IsSpeed(key));
+        // Outside build mode the number keys are the saved unit groups (10 Nov; the speeds moved to F1 F2 F3).
+        public static bool IsNumber(string key) => key != null && key.Length == 1 && key[0] >= '0' && key[0] <= '9';
+        public static bool Picks(string key, bool buildMode) => !string.IsNullOrEmpty(key) && (buildMode || !IsNumber(key));
 
         // The tool in hand after picking a row: that row, or none when it was already in hand.
         public static T ToolAfter<T>(T current, T picked) where T : class => ReferenceEquals(current, picked) ? null : picked;

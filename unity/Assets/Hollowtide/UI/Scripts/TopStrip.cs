@@ -44,6 +44,7 @@ namespace Hollowtide.UI
 
         // The name of the pile item under the mouse, so the cursor label can say "coal".
         public string HoveredItem { get; private set; }
+        public string SpeedTip { get; set; }   // the speed button under the mouse, with its key; set by the shots too
 
         // "+10 wood" under a pile counter when the hero brings something in, so the player sees
         // where the carried items went. Gains close together add up on one label.
@@ -239,13 +240,23 @@ namespace Hollowtide.UI
             rateLine.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);
 
             // Speed buttons, far right.
-            string[] names = { "||", "1x", "2x", "3x" };   // keys: Space pauses, 1 2 3 pick the speed
+            // Keys: Space pauses, F1 F2 F3 pick the speed (the numbers belong to the unit groups, 10 Nov).
+            string[] names = { "||", "1x", "2x", "3x" };
+            string[] tips = { "Pause (Space)", "Normal speed (F1)", "Fast (F2)", "Fastest (F3)" };
             for (int i = 0; i < 4; i++)
             {
                 int speed = i;
                 var b = UiKit.Button("speed " + i, t, names[i], 15, () => onSpeed(speed));
                 b.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-84 - (3 - i) * 40, 0), new Vector2(36, 30));
                 speedFrames[i] = b.GetComponent<Image>();
+                string tip = tips[i];
+                var trig = b.gameObject.AddComponent<EventTrigger>();
+                var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+                enter.callback.AddListener(_ => SpeedTip = tip);
+                trig.triggers.Add(enter);
+                var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+                exit.callback.AddListener(_ => { if (SpeedTip == tip) SpeedTip = null; });
+                trig.triggers.Add(exit);
             }
 
             // Admin, far right: opens the admin panel (same as the backquote key).
@@ -350,7 +361,7 @@ namespace Hollowtide.UI
             day.text = "Day " + c.day;
             phase.text = c.phase.ToString();
             phase.color = c.phase == UiPhase.Night ? new Color(0.6f, 0.7f, 1f) : c.phase == UiPhase.Dusk ? UiKit.Flame : UiKit.Text;
-            timeLeft.text = UiKit.Clock(c.secondsLeftInPhase);
+            timeLeft.text = s.nightHeld ? "held" : UiKit.Clock(c.secondsLeftInPhase);   // the necromancer holds the night: time is up, no dawn yet (sim NightHeld, 10 Nov)
             float left = phaseLength > 0 ? Mathf.Clamp01(c.secondsLeftInPhase / phaseLength) : 0f;
             phaseBar.rectTransform.sizeDelta = new Vector2(112 * left, 0);
             phaseBar.color = phase.color;

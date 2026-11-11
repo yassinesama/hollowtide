@@ -15,11 +15,16 @@ namespace Hollowtide.UI
         public bool edit;            // E: pick the selected building up to move it
         public bool weapon, call, release, load;   // the hero keys, see HeroControls
         public bool pause;           // Space: pause, or back to the speed before
-        public int speedKey;         // 1, 2 or 3 pressed this frame, 0 when none
+        public int speedKey;         // F1, F2 or F3 pressed this frame (speed 1, 2, 3), 0 when none
         public bool admin;           // the backquote key: open or close the admin panel
         public bool undo;            // Cmd Z on the Mac, Ctrl Z elsewhere
         public bool copy;            // Cmd C on the Mac, Ctrl C elsewhere: the Copy tool
         public bool overUi;          // the mouse is on a button or panel, the world must ignore clicks
+        public bool shift;           // Shift held: a click adds to the selection or takes out (10 Nov)
+        public bool attackKey;       // the attack-move key (BarKeyMap.AttackMoveKey, M) pressed: the next left click is an attack-move
+        public int numberKey;        // 1 to 9 pressed this frame (saved groups), 0 when none
+        public bool groupSave;       // Ctrl or Cmd held with the number: save the selection under it
+        public bool home;            // Home: the camera jumps to the last alert (10 Nov)
 
         // Cmd or Ctrl held: the letters belong to the shortcut then, not to the bar.
         public static bool CommandHeld => Input.GetKey(KeyCode.LeftCommand) || Input.GetKey(KeyCode.RightCommand) || Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
@@ -45,9 +50,21 @@ namespace Hollowtide.UI
                 admin = Input.GetKeyDown(AdminPanel.ToggleKey),
                 undo = CommandHeld && Input.GetKeyDown(KeyCode.Z),
                 copy = CommandHeld && Input.GetKeyDown(KeyCode.C),
-                speedKey = Input.GetKeyDown(KeyCode.Alpha1) ? 1 : Input.GetKeyDown(KeyCode.Alpha2) ? 2 : Input.GetKeyDown(KeyCode.Alpha3) ? 3 : 0,
+                speedKey = Input.GetKeyDown(KeyCode.F1) ? 1 : Input.GetKeyDown(KeyCode.F2) ? 2 : Input.GetKeyDown(KeyCode.F3) ? 3 : 0,
                 overUi = es != null && es.IsPointerOverGameObject(),
+                shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift),
+                attackKey = !CommandHeld && Input.GetKeyDown(KeyCode.A + (BarKeyMap.AttackMoveKey[0] - 'A')),
+                numberKey = NumberDown(),
+                groupSave = CommandHeld,
+                home = Input.GetKeyDown(KeyCode.Home),
             };
+        }
+
+        static int NumberDown()
+        {
+            for (int i = 1; i <= 9; i++)
+                if (Input.GetKeyDown(KeyCode.Alpha0 + i) || Input.GetKeyDown(KeyCode.Keypad0 + i)) return i;
+            return 0;
         }
     }
 }

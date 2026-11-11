@@ -50,6 +50,9 @@ namespace Hollowtide.UI.Check
         public void Let_go_has_a_key_no_bar_row_takes()
         {
             Assert.Contains(AllKeys()["Let go"], BarKeyMap.Taken);
+            // Attack-move has its own letter: not the camera's A, not a bar row's.
+            Assert.Contains(BarKeyMap.AttackMoveKey, BarKeyMap.Taken);
+            Assert.NotEqual("A", BarKeyMap.AttackMoveKey);
             Assert.Equal("X", Table()["Take down"]);
         }
 
@@ -134,11 +137,11 @@ namespace Hollowtide.UI.Check
         [InlineData("1", false)]
         [InlineData("2", false)]
         [InlineData("3", false)]
-        [InlineData("4", true)]
-        [InlineData("5", true)]
-        [InlineData("6", true)]
-        [InlineData("7", true)]
-        public void Outside_build_mode_one_to_three_stay_the_speeds(string key, bool picks)
+        [InlineData("4", false)]
+        [InlineData("5", false)]
+        [InlineData("6", false)]
+        [InlineData("7", false)]
+        public void Outside_build_mode_the_numbers_are_the_unit_groups(string key, bool picks)
         {
             Assert.Equal(picks, BarKeyMap.Picks(key, false));
             Assert.True(BarKeyMap.Picks(key, true));

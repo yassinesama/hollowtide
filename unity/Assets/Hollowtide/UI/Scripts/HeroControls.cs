@@ -64,6 +64,8 @@ namespace Hollowtide.UI
         static bool Takes(UiBuilding b, string item) => b.accepts.Count == 0 || b.accepts.Contains(item) || b.hopper.item == item;
         public Vector2 MoveMarker { get; private set; }
         public float MoveMarkerAge { get; private set; } = 99f;
+        // An order the UI sent for him (a group move, an attack-move): the same green marker.
+        public void MarkMove(Vector2 to) { MoveMarker = to; MoveMarkerAge = 0f; }
 
         public HeroControls(Transform parent, Canvas canvas, UiCatalog catalog, float bottom, System.Action<UiCommand, Vector2?> send, System.Action<string, Vector2> sayNo)
         {

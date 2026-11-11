@@ -168,6 +168,7 @@ namespace Hollowtide.UI
         }
 
         int UnitCount() { int n = 0; foreach (var m in members) if (m.thing == GroupThing.Unit) n++; return n; }
+        int WalkerCount() { int n = 0; foreach (var m in members) if (m.thing == GroupThing.Unit || m.thing == GroupThing.Hero) n++; return n; }
 
         // The summed bill of one action: every member's Check, added up.
         public GroupBill Bill(Act act, UiState s)
@@ -219,15 +220,19 @@ namespace Hollowtide.UI
             if (act == Act.TakeDown) Clear();
         }
 
-        // Move armed and a right click on the ground: every unit of the group walks there.
-        public bool TryMove(Vector2 ground)
+        // Move armed and a right click on the ground: every unit of the group walks there, the hero
+        // too when he is in it (one MoveUnits with his id, 10 Nov; his own HeroMove while the game has
+        // not said his id).
+        public bool TryMove(Vector2 ground, UiState s)
         {
-            // With units in the group a right click on the ground moves them, the hero stays (9 Nov).
-            if (!MoveArmed && UnitCount() == 0) return false;
-            var mv = new MoveUnits { pos = ground };
-            foreach (var m in members) if (m.thing == GroupThing.Unit) mv.ids.Add(m.id);
+            if (!MoveArmed && !OrderPlan.CanMove(members)) return false;
             MoveArmed = false;
+            int heroId = s != null ? s.hero.id : 0;
+            var mv = new MoveUnits { pos = ground };
+            mv.ids.AddRange(OrderPlan.MoveIds(members, heroId));
+            if (heroId == 0 && OrderPlan.HasHero(members)) Send?.Invoke(new HeroMove { pos = ground }, null);
             if (mv.ids.Count > 0) Send?.Invoke(mv, ground);
+            UiVoice.Say(OrderPlan.VoiceKind(members), UiVoice.Move);
             return true;
         }
 
@@ -237,7 +242,7 @@ namespace Hollowtide.UI
         {
             lastState = s;
             // Gone since the box (taken down, killed): out of the group.
-            members.RemoveAll(m => m.thing == GroupThing.Unit ? !UnitAlive(s, m.id) : m.thing == GroupThing.Wall ? !s.walls.Exists(w => w.id == m.id) : !s.buildings.Exists(b => b.id == m.id));
+            members.RemoveAll(m => m.thing == GroupThing.Hero ? false : m.thing == GroupThing.Unit ? !UnitAlive(s, m.id) : m.thing == GroupThing.Wall ? !s.walls.Exists(w => w.id == m.id) : !s.buildings.Exists(b => b.id == m.id));
             if (members.Count == 0) { MoveArmed = false; root.gameObject.SetActive(false); return; }
             rows = GroupPlan.Rows(members);
             title.text = members.Count + " selected";
@@ -259,7 +264,7 @@ namespace Hollowtide.UI
                 bool show; string words; bool can;
                 if (act == Act.Move || act == Act.Call)
                 {
-                    int n = UnitCount();
+                    int n = act == Act.Move ? WalkerCount() : UnitCount();
                     show = n > 0;
                     words = act == Act.Move ? (MoveArmed ? "Right click the ground" : "Move " + n) : "Call " + n;
                     can = true;

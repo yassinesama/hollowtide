@@ -40,12 +40,12 @@
     }
   },
   "holy_tower": {
-    "displayName": "Light tower", "what": "Hurts ghosts and mends walls near it. Feed it silver.", 
+    "displayName": "Light tower", "what": "Hurts ghosts and mends walls near it. Feed it silver, 1 = 5 pulses.", 
     "kind": "tower", "revealRadius": 18, "level": 5, "ring": 3, "buildSeconds": 4, "cost": {"block": 4, "silver": 5, "frost_crystal": 3}, "stoneUpgradeCost": {"block": 7}, "hp": 250, "tiles": 2,
     "hopperMax": 10, "range": 12, "minRange": 0, "hitsAir": true,
     "wallRepairPerSecond": 2.0,
     "feeds": {
-      "silver": {"projectile": "holyPulse", "damageKind": "holy", "damage": 30, "shotsPerSecond": 0.5, "effect": null, "splashRadius": 6}
+      "silver": {"projectile": "holyPulse", "damageKind": "holy", "damage": 30, "shotsPerSecond": 0.5, "effect": null, "splashRadius": 6, "shotsPerItem": 5, "storeMax": 50}
     }
   },
   "catapult": {

@@ -100,9 +100,6 @@ DIES_AT_FULL_DAMAGE = {
 }
 
 
-# Views where one arrow maker feeds two arrow towers through a belt fork, on purpose (see the rule near the end of check_view).
-# Empty since 2026-11-04: ring 0 has no arrow maker any more, its towers eat wood.
-ONE_MAKER_FEEDS_TWO = set()
 
 
 def load(folder, name):
@@ -958,15 +955,8 @@ def check_view(folder, label, walk_maps):
         if r["in"].get("plank") != 1 or "wood" in r["in"]:
             errors.append(f"combiner recipe {r['in']} must take exactly 1 plank and no wood")
 
-    tower = buildings["arrow_tower"]["feeds"]
-    arrow_recipes = [r for r in buildings["combiner"]["recipes"] if "iron_arrow" in r["out"] or "fire_arrow" in r["out"]]
-    for r in ([] if label in ONE_MAKER_FEEDS_TWO else arrow_recipes):
-        for item, n in r["out"].items():
-            if item in tower:
-                made = 60 * n / r["seconds"]
-                used = 60 * tower[item]["shotsPerSecond"] / tower[item].get("shotsPerItem", 1)
-                if abs(made - used) > 0.01:
-                    errors.append(f"the combiner makes {made:g} {item} a minute but an arrow tower at full fire uses {used:g}: one maker per tower is not true")
+    # "One combiner feeds one tower" for iron and fire arrows is gone (11 Nov, early game audit): they now give 10 shots an
+    # arrow like stone arrows give 30, so the ore mine, not the combiner, sets how many towers they feed.
 
     return [f"{label}: {e}" for e in errors]
 

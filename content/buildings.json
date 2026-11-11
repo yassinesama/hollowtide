@@ -1,6 +1,6 @@
 {
   "arrow_tower": {
-    "displayName": "Arrow tower", "what": "Eats wood, 1 = 10 arrows, or planks, 1 = 30. Stone arrows hit 4 times as hard. Iron arrows for husks, fire arrows for ghosts.", 
+    "displayName": "Arrow tower", "what": "Eats wood, 1 = 10 arrows, or planks, 1 = 30. Stone arrows hit 4 times as hard, 1 = 30. Iron arrows for husks, fire arrows for ghosts, 1 = 10.", 
     "kind": "tower", "revealRadius": 27, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 10}, "stoneUpgradeCost": {"block": 5}, "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 18, "minRange": 0, "hitsAir": true, "feedPriority": ["iron_arrow", "fire_arrow", "stone_arrow", "arrow", "plank", "wood"],
     "feeds": {
@@ -8,8 +8,8 @@
       "plank":      {"projectile": "arrow",     "damageKind": "physical", "damage": 4,  "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 30, "storeMax": 100},
       "stone_arrow": {"projectile": "stoneArrow", "damageKind": "physical", "damage": 16, "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 30, "storeMax": 100},
       "arrow":      {"projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
-      "iron_arrow": {"projectile": "ironArrow", "damageKind": "pierce",   "damage": 14, "shotsPerSecond": 1.0, "effect": "pierce"},
-      "fire_arrow": {"projectile": "fireArrow", "damageKind": "fire",     "damage": 8,  "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0, "burnDamagePerSecond": 3, "burnSeconds": 3.0}
+      "iron_arrow": {"projectile": "ironArrow", "damageKind": "pierce",   "damage": 14, "shotsPerSecond": 1.0, "effect": "pierce", "shotsPerItem": 10, "storeMax": 100},
+      "fire_arrow": {"projectile": "fireArrow", "damageKind": "fire",     "damage": 8,  "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0, "burnDamagePerSecond": 3, "burnSeconds": 3.0, "shotsPerItem": 10, "storeMax": 100}
     }
   },
   "flame_tower": {
@@ -49,11 +49,11 @@
     }
   },
   "catapult": {
-    "displayName": "Catapult", "what": "Throws big rocks far. Feed it stone, or pots of fire or ice.", 
+    "displayName": "Catapult", "what": "Throws big rocks far. Feed it stone, 1 = 2 rocks, or pots of fire or ice.", 
     "kind": "tower", "revealRadius": 48, "level": 2, "ring": 2, "buildSeconds": 4, "cost": {"plank": 5, "block": 8}, "stoneUpgradeCost": {"block": 13}, "hp": 250, "tiles": 3,
     "hopperMax": 10, "range": 32, "minRange": 5, "hitsAir": false, "feedPriority": ["ice_pot", "fire_pot", "stone"],
     "feeds": {
-      "stone":    {"projectile": "rock", "speed": 7,    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.2, "effect": null,     "splashRadius": 2.5, "fullUpToHp": 60},
+      "stone":    {"projectile": "rock", "speed": 7,    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.2, "effect": null,     "splashRadius": 2.5, "fullUpToHp": 60, "shotsPerItem": 2, "storeMax": 20},
       "fire_pot": {"projectile": "firePot", "speed": 7, "damageKind": "fire", "damage": 30, "shotsPerSecond": 0.2, "effect": "burn",   "effectSeconds": 4.0, "burnDamagePerSecond": 6, "burnSeconds": 4.0, "splashRadius": 3},
       "ice_pot":  {"projectile": "icePot", "speed": 7,  "damageKind": "frost", "damage": 30, "shotsPerSecond": 0.2, "effect": "freeze", "effectSeconds": 2.0, "freezeSeconds": 2.0, "splashRadius": 3}
     }

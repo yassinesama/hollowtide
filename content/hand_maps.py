@@ -336,10 +336,12 @@ HOLD_CAMP_GROVE = (8.5, -7.5)  # a camp on its middle tree, its belt to the towe
 # night, batches, runners a batch, seconds apart. Four times the batch sizes swept on 6 Nov (Yassine, build 7, held at x5 on
 # the Admin slider). What the sweep said at a quarter of these: 1 holds on the towers' own arrows, 2 needs the belt, 3 needs
 # three fed towers. Nothing here is swept at this size.
-HOLD_NIGHTS = [(1, 2, 40, 20), (2, 3, 40, 20), (3, 3, 80, 15), (4, 4, 80, 15), (5, 5, 80, 15), (6, 6, 80, 15)]
+# 11 Nov (early game audit): night 2 up to 160 runners and night 3 down to 240 (was 120 and 360), so the bow alone no
+# longer carries night 2 and night 3 is no cliff; the eels move from night 3 to night 4.
+HOLD_NIGHTS = [(1, 2, 40, 20), (2, 4, 40, 20), (3, 4, 40, 15), (4, 4, 80, 15), (5, 5, 80, 15), (6, 6, 80, 15)]
 # The second wave (8 Nov evening): from night 3 the new enemies come with the runners, ring 1 first, ring 2 from night 4.
 # (enemy, count) a night, one group each, after the runners.
-HOLD_EXTRAS = {3: [("bone_archer", 6), ("mire_eel", 6)],
+HOLD_EXTRAS = {3: [("bone_archer", 6)],
                4: [("bone_archer", 8), ("mire_eel", 8), ("carrion_kite", 4)],
                5: [("bone_archer", 8), ("mire_eel", 8), ("carrion_kite", 6), ("drowned", 6), ("shield_husk", 4)],
                6: [("bone_archer", 10), ("mire_eel", 10), ("carrion_kite", 8), ("drowned", 8), ("shield_husk", 6)]}
@@ -568,6 +570,10 @@ VALLEY_ROCKS = [("quarry_base_w", -9, -57), ("quarry_base_e", 9, -57), ("quarry_
                 ("quarry_bank_w", -45, -50), ("quarry_bank_e", 45, -50)]
 VALLEY_GROVES = [("woods_base_w", -20, -55, 9), ("woods_base_e", 20, -55, 9), ("woods_bank_w", -46, -12, 8),
                  ("woods_bank_e", 46, -12, 8), ("woods_ridge", 0, -25, 9), ("woods_low_w", -32, -58, 9), ("woods_low_e", 32, -58, 9)]
+# 11 Nov (early game audit): one poor iron and one poor coal on the ridge about 65 m up from the fire, so iron arrows are in
+# reach by night 4; the rich ones stay out by the rifts. Placed after the random woods so those stay as they were.
+VALLEY_POOR = [("iron_poor", "iron", -6, -16), ("coal_poor", "coal", 6, -16)]
+VALLEY_POOR_AMOUNT = 200
 VALLEY_ROAMERS = [("mire_eel", 2, 0), ("carrion_kite", 2, 1), ("carrion_kite", 2, 0), ("mire_eel", 2, 1)]   # enemy, count, rift
 
 
@@ -619,6 +625,10 @@ def valley():
         avoid += [(ax + (bx - ax) * k / steps, ay + (by - ay) * k / steps, 1.5) for k in range(steps + 1)]
     say = clusters.add(m, random.Random("valley"), terrain, groves, share=0.14, avoid=avoid)
     m["nodes"] = [n for n in m["nodes"] if "_loose_" not in n["id"] or n["kind"] != "quarry"]
+    for nid, kind, x, y in VALLEY_POOR:
+        node = {"id": nid, "kind": kind, "pos": [x, y], "radius": 1.0, "amount": VALLEY_POOR_AMOUNT, "purity": 0.5}
+        m["nodes"] = [n for n in m["nodes"] if n["kind"] != "woods" or math.dist(n["pos"], node["pos"]) >= node["radius"] + n["radius"]]
+        m["nodes"].append(node)
     m["prebuilt"] = {"buildings": [{"kind": "arrow_tower", "pos": t, "rotation": 0, "fill": 1.0} for t in VALLEY_TOWERS],
                      "splitters": [], "belts": [], "walls": walls}
     return "valley", m, say

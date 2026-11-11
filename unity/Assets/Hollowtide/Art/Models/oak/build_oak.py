@@ -16,7 +16,8 @@ from mathutils import Matrix, Vector
 
 HERE = os.environ.get("OAK_OUT") or os.path.dirname(os.path.abspath(__file__))
 # Review pictures stay out of Assets: the art table lists every texture under Art/Models, so they would ship in the build.
-RENDERS = os.environ.get("OAK_RENDERS") or os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "..", "..", "docs", "art", "oak"))
+# The renders go to docs/art/oak, or next to the models when OAK_OUT points elsewhere (a scratch run writes nothing in the repo).
+RENDERS = os.environ.get("OAK_RENDERS") or (os.path.join(HERE, "renders") if os.environ.get("OAK_OUT") else os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "..", "..", "docs", "art", "oak")))
 
 # Sizes in Unity units, one unit a metre. One tile is 1 by 1 since the grid was halved (8 Nov); buildings cover several.
 TILE = 1.0
@@ -101,8 +102,10 @@ def cell_uv(name):
     return ((i % GRID + 0.5) / GRID, (i // GRID + 0.5) / GRID)
 
 
-def write_pictures():
-    """The palette and the slat strip, both tiny. Returns the two Blender images."""
+def write_pictures(folder=None):
+    """The palette and the slat strip, both tiny, saved in folder (this builder's output folder by default). Returns the
+    two Blender images."""
+    folder = folder or HERE
     size = CELL * GRID
     px = [0.0] * (size * size * 4)
     names = list(COLOURS)
@@ -113,7 +116,7 @@ def write_pictures():
             px[(y * size + x) * 4:(y * size + x) * 4 + 4] = [c[0], c[1], c[2], 1.0]
     palette = bpy.data.images.new("oak_palette", size, size, alpha=False)
     palette.pixels = px
-    palette.filepath_raw = os.path.join(HERE, "oak_palette.png")
+    palette.filepath_raw = os.path.join(folder, "oak_palette.png")
     palette.file_format = "PNG"
     palette.save()
 
@@ -125,7 +128,7 @@ def write_pictures():
             px[(y * w + x) * 4:(y * w + x) * 4 + 4] = [c[0], c[1], c[2], 1.0]
     slats = bpy.data.images.new("oak_slats", w, h, alpha=False)
     slats.pixels = px
-    slats.filepath_raw = os.path.join(HERE, "oak_slats.png")
+    slats.filepath_raw = os.path.join(folder, "oak_slats.png")
     slats.file_format = "PNG"
     slats.save()
     return palette, slats

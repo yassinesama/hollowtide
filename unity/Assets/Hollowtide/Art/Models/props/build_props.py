@@ -3,16 +3,21 @@ kit's flat look. One glb a kind, origin at the base centre on the ground, game a
 part in the shared oak palette so World draws them with Oak.Palette. They block nothing.
 
 Run: OAK_SCRIPT=<build_oak.py> PROPS_OUT=<folder> Blender -b --python-exit-code 1 -P build_props.py
-Also renders props_sheet.png in PROPS_OUT: every prop in a row from the game camera (pitch 50), beside a 1 m tile.
+Also renders props_sheet.png and props_sheet_canyon.png in PROPS_OUT (or PROPS_SHEET): every prop from the game camera
+(pitch 50), beside a 1 m tile. Writes only into PROPS_OUT and the sheet's folder: the oak palette it draws with goes to a
+temporary folder (the glbs carry it), and no bytecode is cached beside build_oak.py, so a scratch run never touches Art/.
 """
 import importlib.util
 import math
 import os
 import random
+import sys
+import tempfile
 
 import bpy
 from mathutils import Vector
 
+sys.dont_write_bytecode = True   # no __pycache__ beside build_oak.py
 OAK_SCRIPT = os.environ["OAK_SCRIPT"]
 _spec = importlib.util.spec_from_file_location("build_oak", OAK_SCRIPT)
 bo = importlib.util.module_from_spec(_spec)
@@ -318,7 +323,7 @@ PROPS = [("grass_tuft", lambda n: grass_tuft(n)), ("grass_tuft_tall", lambda n: 
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    palette, _ = bo.write_pictures()
+    palette, _ = bo.write_pictures(tempfile.mkdtemp(prefix="props-palette-"))
     mat = bo.material("oak", palette)
     objs = {}
     for name, make in PROPS:

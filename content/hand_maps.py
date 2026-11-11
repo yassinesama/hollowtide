@@ -336,14 +336,12 @@ HOLD_CAMP_GROVE = (8.5, -7.5)  # a camp on its middle tree, its belt to the towe
 # night, batches, runners a batch, seconds apart. Four times the batch sizes swept on 6 Nov (Yassine, build 7, held at x5 on
 # the Admin slider). What the sweep said at a quarter of these: 1 holds on the towers' own arrows, 2 needs the belt, 3 needs
 # three fed towers. Nothing here is swept at this size.
-# 11 Nov (early game audit): night 2 up to 160 runners and night 3 down to 240 (was 120 and 360), so the bow alone no
-# longer carries night 2 and night 3 is no cliff; the eels move from night 3 to night 4.
+# 11 Nov (early game audit): night 2 up to 160 runners (was 120), so the bow alone no longer carries it. Nights 3 and 4
+# are written out in HOLD_EARLY below; their rows here are not used.
 HOLD_NIGHTS = [(1, 2, 40, 20), (2, 4, 40, 20), (3, 4, 40, 15), (4, 4, 80, 15), (5, 5, 80, 15), (6, 6, 80, 15)]
-# The second wave (8 Nov evening): from night 3 the new enemies come with the runners, ring 1 first, ring 2 from night 4.
+# The second wave (8 Nov evening, from night 5 since 11 Nov): the new enemies come with the runners.
 # (enemy, count) a night, one group each, after the runners.
-HOLD_EXTRAS = {3: [("bone_archer", 6)],
-               4: [("bone_archer", 8), ("mire_eel", 8), ("carrion_kite", 4)],
-               5: [("bone_archer", 8), ("mire_eel", 8), ("carrion_kite", 6), ("drowned", 6), ("shield_husk", 4)],
+HOLD_EXTRAS = {5: [("bone_archer", 8), ("mire_eel", 8), ("carrion_kite", 6), ("drowned", 6), ("shield_husk", 4)],
                6: [("bone_archer", 10), ("mire_eel", 10), ("carrion_kite", 8), ("drowned", 8), ("shield_husk", 6)]}
 # Twelve nights, four seasons of three (8 Nov night, the whole game on one map): past night 6 every row is about a quarter
 # bigger each night, the golem (ring 3) comes from night 7, and five bosses come out of the one rift. Every enemy is also
@@ -352,7 +350,7 @@ HOLD_LAST_NIGHT = 12
 HOLD_LATE_GROWTH = 1.25
 HOLD_STRENGTH = 1.06
 HOLD_GOLEMS = (7, 6)  # first night, golems that night
-HOLD_BOSSES = {3: "bone_hound", 5: "rift_ox", 7: "rift_mother", 8: "necromancer", 9: "bone_dragon", 12: "skull_colossus"}   # necromancer 10 Nov
+HOLD_BOSSES = {4: "bone_hound", 5: "rift_ox", 7: "rift_mother", 8: "necromancer", 9: "bone_dragon", 12: "skull_colossus"}   # necromancer 10 Nov
 HOLD_LIGHT_GROVES =[(-9.5, -10.5, 9), (9.5, -10.5, 8)]  # either side of the fire, clear of the first belt to the towers
 HOLD_RING_NODES = [("lapis_south", "lapis", -5.5, -14.5), ("copper_east", "copper", 4.5, -7.5), ("coal_south", "coal", -1.5, -15.5)]
 # Outside the base toward the rift: the iron across the river by the ford, and a rich stone group on the open ground where a
@@ -375,12 +373,22 @@ def grown(night, count):
     return int(math.ceil(count * HOLD_GROWTH)) if night >= 3 else count
 
 
+# 11 Nov (sim's newcomer bot fell on night 3 every time): one new threat a night, the counts as written, not grown.
+# Night 3 brings the bone archers in (240 runners, 4 archers, no boss); night 4 the bone hound, the first boss, with 320
+# runners and 6 archers; the eels and kites wait for night 5. Night, groups, runners, seconds apart, extras.
+HOLD_EARLY = {3: (4, 240, 15, [("bone_archer", 4)]), 4: (4, 320, 15, [("bone_archer", 6)])}
+
+
 def hold_nights():
     """Nights 1 to 6 as swept, then each row a quarter bigger a night up to HOLD_LAST_NIGHT, golems and bosses on top."""
     out = []
     last_n, last_b, last_size, last_gap = HOLD_NIGHTS[-1]
     for n in range(1, HOLD_LAST_NIGHT + 1):
-        if n <= last_n:
+        if n in HOLD_EARLY:
+            b, total, gap, extras = HOLD_EARLY[n]
+            rows = [{"enemy": "runner", "count": total, "groups": b, "secondsApart": gap}]
+            rows += [{"enemy": e, "count": c, "groups": 1} for e, c in extras]
+        elif n <= last_n:
             _, b, size, gap = HOLD_NIGHTS[n - 1]
             rows = [{"enemy": "runner", "count": grown(n, size * b), "groups": b, "secondsApart": gap}]
             rows += [{"enemy": e, "count": grown(n, c), "groups": 1} for e, c in HOLD_EXTRAS.get(n, [])]

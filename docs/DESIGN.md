@@ -759,3 +759,9 @@ Yassine saw a maker with a full output keep taking inputs and keep producing on 
 ## Attack-move key, 10 Nov 2026
 
 A stays a camera key (WASD). Attack-move is M, then a click (F and G are bar keys: junction and gate; M was the only free letter).
+
+## Start menu, save and resume, a fast start, 11 Nov 2026
+
+- The game opens on a start menu, fast, without loading a map first. Entries for now: Campaign (the valley, twelve nights), Endless, Continue (resume the last save), and a Tests group (barracks, testbed, equilibrium, Mountain hold, First light).
+- Save and resume: the game saves on its own at each dawn and on quit; Continue resumes it. One slot for now.
+- `make play` must reach the menu in a few seconds. Measure where the start time goes first.

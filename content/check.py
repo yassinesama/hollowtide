@@ -162,6 +162,13 @@ def check_props(m, mname, errors):
         bad = [it for it in props["items"] if not (0 <= it[0] < len(props["kinds"]) and abs(it[1]) <= hw and abs(it[2]) <= hh)]
         if bad:
             errors.append(f"{mname}: {len(bad)} props name no kind or lie off the map, for example {bad[0]}")
+        # A prop must never look like a resource (11 Nov): rock-like props stay 4 m from every rock and ore node.
+        rocky = {"boulder_small", "pebbles", "sand_boulders", "sand_slab", "sand_stack", "sand_stack_tall", "sand_arch", "scree"}
+        ores = [n for n in m["nodes"] if n["kind"] != "woods"]
+        near = [it for it in props["items"] if 0 <= it[0] < len(props["kinds"]) and props["kinds"][it[0]] in rocky
+                and any(math.dist((it[1], it[2]), n["pos"]) - n["radius"] < 4.0 for n in ores)]
+        if near:
+            errors.append(f"{mname}: {len(near)} rock-like props stand within 4 m of a rock or ore node, for example {near[0]}")
     for n in m["nodes"]:
         if "look" in n and (n["look"] != "dead" or n["kind"] != "woods"):
             errors.append(f"{mname}: node {n['id']} look {n['look']}: only a tree may look dead")

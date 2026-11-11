@@ -85,7 +85,7 @@
   "mine": {
     "displayName": "Mine", "what": "Put it on rocks. It digs stone, iron ore, coal, copper, lapis or silver and puts it on a belt.",
     "kind": "extractor", "nodeKinds": ["quarry", "iron", "coal", "copper", "lapis", "silver"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"plank": 8}, "stoneUpgradeCost": {"block": 8}, "hp": 400, "tiles": 2,
-    "secondsPerItem": 6.0, "workRadius": 6
+    "secondsPerItem": 6.0, "workRadius": 8
   },
 
   "sawmill": {

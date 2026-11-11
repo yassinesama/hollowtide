@@ -57,7 +57,11 @@ SHORE_REACH = 2.5    # metres from water
 EDGE_REACH = 2.5     # metres from a tree
 FIRE_BARE = 5.0      # metres round the fire's middle
 ROAD_BARE = 1        # tiles either side of a road's middle
-SCALE = {"dead_tree": (0.9, 1.2), "fallen_log": (0.8, 1.1), "boulder_small": (0.7, 1.3)}
+SCALE = {"dead_tree": (0.9, 1.2), "fallen_log": (0.8, 1.1), "boulder_small": (0.5, 0.85)}
+# Props that look like rock stay this far from any rock or ore node (11 Nov: a detail boulder beside the poor iron passed for
+# a mine spot, "No rocks in reach"). A prop must never look like a resource.
+ROCKY = {"boulder_small", "pebbles", "sand_boulders", "sand_slab", "sand_stack", "sand_stack_tall", "sand_arch", "scree"}
+ROCK_CLEAR = 4.0
 # The canyon (11 Nov, DESIGN.md "The valley as a canyon"), on a map with "canyon": true: sandstone at the foot of every cliff
 # of a floor (a beltOnly zone traced by the plateau), a few stacks standing in the lakes, one arch on each floor, and a
 # "scree" ground zone along the feet. Kind: (chance per 2 m of cliff, metres out from the foot, scale range).
@@ -145,7 +149,7 @@ def canyon(m, rng, t, taken, road, nodes, items, counts):
         c = terrain.on_tile(x, y)
         if not (-hw < x < hw and -hh < y < hh) or c in taken or c in t.water:
             return False
-        if any(math.dist((x, y), n["pos"]) < n["radius"] + 1.0 + size for n in nodes):
+        if any(math.dist((x, y), n["pos"]) < n["radius"] + ROCK_CLEAR + size for n in nodes):
             return False
         clear = (CANYON_RAMP_CLEAR + size) if big else 1.5
         if any(_seg_dist((x, y), r[0], r[-1]) < clear for r in ramps):
@@ -263,7 +267,8 @@ def add(m):
             c = (x + 0.5, y + 0.5)
             if c in taken or math.dist(c, fire) < FIRE_BARE:
                 continue
-            if any(math.dist(c, n["pos"]) < n["radius"] + 1.0 for n in nodes):
+            near_node = min((math.dist(c, n["pos"]) - n["radius"] for n in nodes), default=1e9)
+            if near_node < 1.0:
                 continue
             rd = min((math.dist(c, r) for r in rifts), default=1e9)
             if rd < RIFT_PORTAL:
@@ -284,6 +289,8 @@ def add(m):
             if rng.random() >= rate:
                 continue
             kind = rng.choices([k for k, _ in mix], [w for _, w in mix])[0]
+            if kind in ROCKY and near_node < ROCK_CLEAR + 0.6:   # the prop may sit 0.4 off the tile middle
+                continue
             lo, hi = SCALE.get(kind, (0.8, 1.25))
             items.append([KINDS.index(kind), round(c[0] + rng.uniform(-0.4, 0.4), 2), round(c[1] + rng.uniform(-0.4, 0.4), 2),
                           rng.randrange(360), round(rng.uniform(lo, hi), 2)])

@@ -21,10 +21,24 @@ namespace Hollowtide.Headless
             Console.WriteLine($"replay {file}: map {log.Map}, ring {log.Ring}, seed {log.Seed}, {log.Commands.Count} commands");
             int refused = 0;
             int after = 0;
+            // REPLAY_CHECKS=1: before each tick, Check the next command of the log (as the game's preview ghosts do every frame), to see whether
+            // a Check leaves anything behind in the sim: a replay with them should end on the same hash as one without.
+            bool checks = Environment.GetEnvironmentVariable("REPLAY_CHECKS") == "1";
+            bool saves = Environment.GetEnvironmentVariable("REPLAY_SAVES") == "1";
+            int lastPhase = -1;
             foreach (var (tick, cmd) in log.Commands)
             {
                 while (sim.TickCount < tick && sim.Outcome == Outcome.Running)
                 {
+                    if (checks) sim.Check(cmd);
+                    if (saves)
+                    {
+                        // REPLAY_SAVES=1: what the game does while it runs: the text save every 10 s, the whole state at each dawn.
+                        if (sim.TickCount % 200 == 0) sim.SaveText();
+                        int phase = (int)sim.State.Clock.Phase;
+                        if (phase == 0 && lastPhase > 0) sim.SaveState();
+                        lastPhase = phase;
+                    }
                     foreach (var e in sim.Tick())
                         if (e.Type == CoreEvents.ItemProduced) Made[e.Id] = (Made.TryGetValue(e.Id, out int n) ? n : 0) + (int)e.Amount;
                         else if (e.Type == CoreEvents.UnitMade) { Made[e.Other] = (Made.TryGetValue(e.Other, out int n) ? n : 0) + 1; UnitsMade.Add((e.Id, e.Kind, e.Other, sim.TickCount)); }

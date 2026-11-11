@@ -373,6 +373,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
     }
 
+    [Xunit.Collection(Hollowtide.Sim.Tests.Alone.Name)] // counts its own thread's bytes: runs with nothing beside it
     public class DeterminismTests
     {
         static ulong Play(ulong seed)

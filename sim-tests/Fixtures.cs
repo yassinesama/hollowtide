@@ -7,6 +7,13 @@ using System.IO;
 
 namespace Hollowtide.Sim.Tests
 {
+    /// <summary>
+    /// The classes that check a tick allocates nothing run in this collection, alone, after the others (11 Nov: on all twelve cores a check
+    /// counted 6768 bytes, code compiled for the first time on its thread while every core was busy; on four cores it never did).
+    /// </summary>
+    [Xunit.CollectionDefinition(Name, DisableParallelization = true)]
+    public sealed class Alone { public const string Name = "alone"; }
+
     public static class Fixtures
     {
         /// <summary>The repo root, found by walking up from the test binary until the sim folder appears.</summary>

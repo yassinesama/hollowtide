@@ -502,6 +502,7 @@ namespace Hollowtide.Sim.Tests.Core
         }
     }
 
+    [Xunit.Collection(Hollowtide.Sim.Tests.Alone.Name)] // counts its own thread's bytes: runs with nothing beside it
     public class AllocationTests
     {
         [Fact]

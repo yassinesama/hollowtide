@@ -10,6 +10,7 @@ namespace Hollowtide.Sim.Tests.Game
 {
     // DESIGN.md, 7 Nov morning: building happens in a wide circle around the hero, takes time, and so does taking down. T(x, y) is the
     // centre of tile (x, y); the hero starts just south of the Hearthfire. These tests read the shipping content, numbers read from it.
+    [Xunit.Collection(Hollowtide.Sim.Tests.Alone.Name)] // counts its own thread's bytes: runs with nothing beside it
     public class BuildTimeTests
     {
         static Vec2 T(int x, int y) => G.T(x, y);

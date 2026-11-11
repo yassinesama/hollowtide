@@ -559,32 +559,40 @@ def testbed():
 # the ridge between the valleys, the base at the bottom) is one plateau traced round both valleys, so it is one height
 # with cliffs along the floors. Lakes sit on the outer side of each floor so the road hugs the ridge and its towers.
 # Valuable nodes (silver, iron, coal) sit high on the ridge near the rifts, wood and stone near the base. Twice the
-# resources of Mountain hold. Drawn in old two metre tiles (the map is 100 by 130 of them), then grown.
-VALLEY_W = [(-50, 65), (-30, 65), (-15, 15), (-15, -30), (-17, -40), (-22, -40), (-40, -35), (-45, 15), (-50, 35)]   # the west floor
-VALLEY_HIGH = [(-50, -65), (-50, 35), (-45, 15), (-40, -35), (-22, -40), (-17, -40), (-15, -30), (-15, 15), (-30, 65),
-               (30, 65), (15, 15), (15, -30), (17, -40), (22, -40), (40, -35), (45, 15), (50, 35), (50, -65)]
-VALLEY_RAMP_W = [(-21, -40), (-18, -40)]   # 6 m of slope at the bottom of the west floor
+# resources of Mountain hold. Drawn in old two metre tiles, then grown.
+# 11 Nov (Yassine, after playing: "too big, halve it"): 50 by 65 old tiles (100 by 130 m, Mountain hold's size), the same
+# layout at half the size. Kept at full size: the 8 m dry lane beside each lake, a 10 m mouth at the foot of each floor with
+# its 6 m ramp, the amount in each node. Fewer nodes, about Mountain hold's count times 1.5.
+VALLEY_W = [(-25, 32.5), (-15, 32.5), (-7.5, 7.5), (-7.5, -15), (-8.5, -20), (-13.5, -20), (-20, -17.5), (-22.5, 7.5), (-25, 17.5)]   # the west floor
+VALLEY_HIGH = [(-25, -32.5), (-25, 17.5), (-22.5, 7.5), (-20, -17.5), (-13.5, -20), (-8.5, -20), (-7.5, -15), (-7.5, 7.5), (-15, 32.5),
+               (15, 32.5), (7.5, 7.5), (7.5, -15), (8.5, -20), (13.5, -20), (20, -17.5), (22.5, 7.5), (25, 17.5), (25, -32.5)]
+VALLEY_RAMP_W = [(-12.5, -20), (-9.5, -20)]   # 6 m of slope in the 10 m mouth at the foot of the west floor
 # The lake fills the floor from its outer cliff to 4 old tiles (8 m) short of the ridge cliff, so the summer road runs
 # down that dry lane under the ridge towers (arrow tower range 18 m); in winter the road crosses the ice further out.
-VALLEY_LAKE_W = [(-44.5, 13), (-19, 12), (-19, -27), (-38, -30), (-40.2, -30), (-41.4, -20)]
-VALLEY_TOWERS = [[-25.5, -43.5], [25.5, -43.5]]   # one fed arrow tower beside each gate, the ramp top in reach
-VALLEY_RIFT_W = (-40, 60)
-VALLEY_FIRE = [0, -48]
+VALLEY_LAKE_W = [(-22, 6.5), (-11.5, 6), (-11.5, -13.5), (-19, -15), (-19.8, -15), (-20.6, -10)]
+VALLEY_TOWERS = [[-16.5, -22.5], [16.5, -22.5]]   # one fed arrow tower beside each gate, the ramp top in reach
+VALLEY_GATE_Y = -22                               # the U of palisade round each ramp top, its gate in the bottom
+VALLEY_U = (14.5, 7.5)                            # the U's outer and inner side, from the middle
+VALLEY_GATE_X = 11                                # the west gate runs from -11 to -10, the east one from 10 to 11
+VALLEY_RIFT_W = (-20, 30)
+VALLEY_FIRE = [0, -24]
+VALLEY_BLIGHT = 15.0   # metres of dead soil round each rift (detail.py), 25 on the big maps
 # 11 Nov (Yassine): the first map has no fog, the fire sees the whole map from minute one, the horde on the dead soil too.
-# 125 old tiles is 250 m, past the furthest corner (about 247 m from the fire).
-VALLEY_SIGHT = 125
-VALLEY_LASTS = 2.0   # twice Mountain hold's stone and ore
-VALLEY_ORES = [("silver_top", "silver", 0, 57), ("iron_w", "iron", -11, 47), ("iron_e", "iron", 11, 47),
-               ("coal_w", "coal", -7, 36), ("coal_e", "coal", 7, 36), ("copper_mid", "copper", -5, 22),
-               ("lapis_mid", "lapis", 5, 22), ("coal_low", "coal", 0, 6)]
-VALLEY_ROCKS = [("quarry_base_w", -9, -57), ("quarry_base_e", 9, -57), ("quarry_ridge", 0, -14),
-                ("quarry_bank_w", -45, -50), ("quarry_bank_e", 45, -50)]
-VALLEY_GROVES = [("woods_base_w", -20, -55, 9), ("woods_base_e", 20, -55, 9), ("woods_bank_w", -46, -12, 8),
-                 ("woods_bank_e", 46, -12, 8), ("woods_ridge", 0, -25, 9), ("woods_low_w", -32, -58, 9), ("woods_low_e", 32, -58, 9)]
-# 11 Nov (early game audit): one poor iron and one poor coal on the ridge about 65 m up from the fire, so iron arrows are in
+# 63 old tiles is 126 m, past the furthest corner (about 124 m from the fire).
+VALLEY_SIGHT = 63
+VALLEY_LASTS = 2.0   # twice Mountain hold's stone and ore in each node
+VALLEY_ORES = [("silver_top", "silver", 0, 28.5), ("iron_w", "iron", -5.5, 23.5), ("iron_e", "iron", 5.5, 23.5),
+               ("coal_w", "coal", -3.5, 18), ("coal_e", "coal", 3.5, 18), ("copper_mid", "copper", -2.5, 11),
+               ("lapis_mid", "lapis", 2.5, 11)]
+VALLEY_ROCKS = [("quarry_base_w", -8.5, -30.5), ("quarry_base_e", 8.5, -30.5), ("quarry_ridge", 0, -11)]
+VALLEY_GROVES = [("woods_low_w", -19, -28, 9), ("woods_low_e", 19, -28, 9)]
+# Two groves 11 m from the fire, one each side, the first lumber camp's obvious spot (11 Nov), and two more further out.
+VALLEY_LIGHT_GROVES = [(-4.5, -25.5, 8), (4.5, -25.5, 8), (-14, -28, 8), (14, -28, 8)]
+# 11 Nov (early game audit): one poor iron and one poor coal on the ridge about 35 m up from the fire, so iron arrows are in
 # reach by night 4; the rich ones stay out by the rifts. Placed after the random woods so those stay as they were.
-VALLEY_POOR = [("iron_poor", "iron", -6, -16), ("coal_poor", "coal", 6, -16)]
+VALLEY_POOR = [("iron_poor", "iron", -3, -6.5), ("coal_poor", "coal", 3, -6.5)]
 VALLEY_POOR_AMOUNT = 200
+VALLEY_ROAM = 10   # metres the roamers wander from their rift (radiusTiles is read in the grown one metre tiles)
 VALLEY_ROAMERS = [("mire_eel", 2, 0), ("carrion_kite", 2, 1), ("carrion_kite", 2, 0), ("mire_eel", 2, 1)]   # enemy, count, rift
 
 
@@ -602,18 +610,18 @@ def valley():
     for nid, kind, x, y in VALLEY_ORES:
         nodes.append({"id": nid, "kind": kind, "pos": [x, y], "radius": 1.25, "amount": int(500 * STONE_LASTS * VALLEY_LASTS), "purity": 1.0})
     ramp_e = [(-x, y) for x, y in reversed(VALLEY_RAMP_W)]
-    gate_y = -42
+    gate_y, rim = VALLEY_GATE_Y, VALLEY_RAMP_W[0][1]
     walls = []
     for sign in (-1, 1):   # a U of palisade round each ramp top, its gate at the bottom of the U
-        x0, x1 = sorted((sign * 23, sign * 16))
-        gx = sign * 20 if sign < 0 else sign * 19
+        x0, x1 = sorted((sign * VALLEY_U[0], sign * VALLEY_U[1]))
+        gx = -VALLEY_GATE_X if sign < 0 else VALLEY_GATE_X - 1
         walls += [{"from": [gx, gate_y], "to": [gx + 1, gate_y], "kind": "gate"},
-                  {"from": [x0, -40], "to": [x0, gate_y], "kind": "palisade"},
+                  {"from": [x0, rim], "to": [x0, gate_y], "kind": "palisade"},
                   {"from": [x0, gate_y], "to": [x1, gate_y], "kind": "palisade"},
-                  {"from": [x1, gate_y], "to": [x1, -40], "kind": "palisade"}]
+                  {"from": [x1, gate_y], "to": [x1, rim], "kind": "palisade"}]
     hn = hold_nights()
-    m = {"lengthsIn": "tiles", "name": "The valley", "width": 100, "height": 130, "origin": "centre", "maxRing": 3,
-         "hearthfire": {"pos": fire}, "startRevealRadius": VALLEY_SIGHT, "fireClearTiles": 7, "startPile": {"wood": 40, "stone": 40},
+    m = {"lengthsIn": "tiles", "name": "The valley", "width": 50, "height": 65, "origin": "centre", "maxRing": 3,
+         "hearthfire": {"pos": fire}, "startRevealRadius": VALLEY_SIGHT, "fireClearTiles": 5, "blightMetres": VALLEY_BLIGHT, "startPile": {"wood": 40, "stone": 40},
          "riftsAlwaysVisible": True, "woodedPlateaus": True, "nodes": nodes,
          "water": [{"id": "lake_west", "freezes": True, "polygon": [list(p) for p in VALLEY_LAKE_W]},
                    {"id": "lake_east", "freezes": True, "polygon": [list(p) for p in mirror_x(VALLEY_LAKE_W)]}],
@@ -625,9 +633,9 @@ def valley():
          "rifts": [{"id": "rift_west", "pos": list(VALLEY_RIFT_W)}, {"id": "rift_east", "pos": [-VALLEY_RIFT_W[0], VALLEY_RIFT_W[1]]}],
          "ruins": [],
          "waves": {"nightlyStrength": HOLD_STRENGTH, "oneRiftPerNight": True,
-                   "roamers": [{"enemy": e, "count": c, "rift": r, "radiusTiles": 20} for e, c, r in VALLEY_ROAMERS],
+                   "roamers": [{"enemy": e, "count": c, "rift": r, "radiusTiles": VALLEY_ROAM} for e, c, r in VALLEY_ROAMERS],
                    "nights": hn}}
-    add_light_groves(m, [(-6.5, -45.5, 8), (6.5, -45.5, 8)])
+    add_light_groves(m, VALLEY_LIGHT_GROVES)
     # Keep the woods off the prebuilt towers and the wall lines (sim refused a tower standing in a tree, "blocked").
     avoid = [(t[0], t[1], 2.0) for t in VALLEY_TOWERS]
     for w in walls:
@@ -640,6 +648,9 @@ def valley():
         node = {"id": nid, "kind": kind, "pos": [x, y], "radius": 1.0, "amount": VALLEY_POOR_AMOUNT, "purity": 0.5}
         m["nodes"] = [n for n in m["nodes"] if n["kind"] != "woods" or math.dist(n["pos"], node["pos"]) >= node["radius"] + n["radius"]]
         m["nodes"].append(node)
+    # On the halved map a grove's edge can reach a rock or ore: the tree makes way.
+    rocks = [n for n in m["nodes"] if n["kind"] != "woods"]
+    m["nodes"] = [n for n in m["nodes"] if n["kind"] != "woods" or all(math.dist(n["pos"], r["pos"]) >= n["radius"] + r["radius"] + 0.5 for r in rocks)]
     m["prebuilt"] = {"buildings": [{"kind": "arrow_tower", "pos": t, "rotation": 0, "fill": 1.0} for t in VALLEY_TOWERS],
                      "splitters": [], "belts": [], "walls": walls}
     return "valley", m, say

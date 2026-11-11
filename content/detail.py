@@ -94,11 +94,12 @@ def add(m):
     hw, hh = int(m["width"] / 2), int(m["height"] / 2)
     fire = m["hearthfire"]["pos"]
     rifts = [r["pos"] for r in m.get("rifts", [])]
+    blight = m.get("blightMetres", BLIGHT)   # a smaller map may ask for less dead soil (the valley, 15 m)
     blights = []
     for r in rifts:   # a ragged blob round each rift, the same shape every run
         rr = random.Random(f"blight:{m.get('name', '')}:{r[0]}:{r[1]}")
-        blights.append([[round(r[0] + BLIGHT * rr.uniform(0.8, 1.2) * math.cos(2 * math.pi * k / 16), 2),
-                         round(r[1] + BLIGHT * rr.uniform(0.8, 1.2) * math.sin(2 * math.pi * k / 16), 2)] for k in range(16)])
+        blights.append([[round(r[0] + blight * rr.uniform(0.8, 1.2) * math.cos(2 * math.pi * k / 16), 2),
+                         round(r[1] + blight * rr.uniform(0.8, 1.2) * math.sin(2 * math.pi * k / 16), 2)] for k in range(16)])
     # Living filler trees inside the blight die: they stay wood nodes (still cut for wood), drawn dead ("look": "dead").
     # Resource groves the player needs are left alive.
     dead = 0

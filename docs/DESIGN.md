@@ -796,3 +796,7 @@ After his hero vanished or got stuck on the valley: the hero panel gets a Recall
 ## Counts as number plus picture, 11 Nov 2026
 
 Anywhere the player takes a quick look at amounts (what a building is missing, stocks, costs, the barracks), show "3/10" next to the item's picture, not a sentence. Colours: red when there is not enough, green once there is enough for one batch or one unit, amber when full, the normal colour otherwise. Words stay only in tooltips.
+
+## Tech boosts show on the building, 11 Nov 2026
+
+A tech that boosts a building shows on that building: a small badge on its card (and over the building when selected), one per boost, with a tooltip naming the tech and its effect ("Sharp saws: 20 percent faster"). The card's rate per minute shows the boosted number.

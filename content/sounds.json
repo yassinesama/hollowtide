@@ -69,8 +69,8 @@
     "Died.unit":               {"clip": "die_generic_2.ogg", "volume": 0.6},
     "Died.necromancer":        {"clip": ["necromancer_death_1.ogg", "necromancer_death_2.ogg"], "volume": 1.0, "pitchJitter": 0, "note": "a last roar, a rush of dust, bones (N2)"},
     "BossSpecial.necromancer": {"clip": ["corpse_raise_1.ogg", "corpse_raise_2.ogg"], "volume": 1.0, "maxAtOnce": 1, "note": "the necromancer raises the dead: a low call, a rising rush, bones (R1); once per raise however many bodies stand"},
-    "FireArrow.bone_archer":   {"clip": ["fire_arrow_1.ogg", "fire_arrow_2.ogg", "fire_arrow_3.ogg"], "volume": 1.0, "maxAtOnce": 2, "note": "the fire arrow skill thunks into a building and catches (F1)"},
-    "ShieldBurnt.shield_husk": {"clip": ["shield_burnt_1.ogg", "shield_burnt_2.ogg", "shield_burnt_3.ogg"], "volume": 1.0, "maxAtOnce": 2, "note": "the shield flares up and drops with a clang (S0)"},
+    "FireArrow.bone_archer":   {"clip": ["fire_arrow_1.ogg", "fire_arrow_2.ogg"], "volume": 1.0, "maxAtOnce": 2, "note": "the fire arrow skill: a whoosh and a heavier flaming impact (F2, 11 Nov)"},
+    "ShieldBurnt.shield_husk": {"clip": ["shield_burnt_1.ogg", "shield_burnt_2.ogg", "shield_burnt_3.ogg"], "volume": 1.0, "maxAtOnce": 2, "note": "the shield catches, cracks and hits the ground, short and dry (S2, 11 Nov)"},
     "WaveStarted.boss":        {"clip": "boss_roar.ogg", "volume": 1.0, "note": "when the wave holds a boss; the fallback when no row below names the boss"},
     "WaveStarted.boss.bone_hound":     {"clip": "roar_bone_hound.ogg", "volume": 1.0, "pitchJitter": 0, "note": "the boss walks out of the rift, chosen by boss kind like Died.<kind>"},
     "WaveStarted.boss.rift_ox":        {"clip": "roar_rift_ox.ogg", "volume": 1.0, "pitchJitter": 0},
@@ -111,6 +111,8 @@
     "belt.hum":         {"clip": "belt_hum.ogg", "volume": 0.15, "near": "belt", "note": "3D, only for belts on screen and moving"},
     "fire.burning":     {"clip": "fire_burning_loop.ogg", "volume": 0.25, "near": "burning", "note": "3D, only while something near the camera burns (State.Burning), louder the closer it is; -32 dB right over it (10 Nov: loops quiet and local)"},
     "work.sawmill":     {"clip": "work_sawmill.ogg", "volume": 1.0, "near": "working:sawmill", "note": "G1 water-driven blade (10 Nov), a seamless 3.4 s loop; played at 0.6 of this right over a working sawmill, so about -32 dB, under the night wind"},
+    "work.forge":       {"clip": "work_forge.ogg", "volume": 1.0, "near": "working:forge", "note": "O0 hammer on anvil (11 Nov), a 2.45 s loop, four strikes then the ring; played at 0.6 right over a working forge, about -32 dB on the strikes"},
+    "work.kiln":        {"clip": "work_kiln.ogg", "volume": 1.0, "near": "working:kiln", "note": "C2 fireplace crackle (11 Nov), a seamless 6 s loop; played at 0.6 right over a working kiln, about -32 dB"},
     "tesla.idle":       {"clip": "tesla_crackle_loop.wav", "volume": 0.2, "near": "tesla_tower", "note": "3D, only while fed"}
   },
 

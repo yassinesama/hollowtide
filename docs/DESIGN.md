@@ -800,3 +800,9 @@ Anywhere the player takes a quick look at amounts (what a building is missing, s
 ## Tech boosts show on the building, 11 Nov 2026
 
 A tech that boosts a building shows on that building: a small badge on its card (and over the building when selected), one per boost, with a tooltip naming the tech and its effect ("Sharp saws: 20 percent faster"). The card's rate per minute shows the boosted number.
+
+## Focus orders and the enemy card, 11 Nov 2026
+
+- A selected group (units, towers, the hero, or a mix) gets a "Focus first" choice: which kind of enemy they shoot before the others (for example archers first, the boss first, flyers first, nearest). It stays until changed.
+- The hero can be told to focus one enemy: with the hero selected, a click on an enemy makes him attack that one until it dies.
+- Clicking an enemy with nothing selected opens its card: name, health, damage, speed, what it resists, what it is weak to, its special and its cooldown.

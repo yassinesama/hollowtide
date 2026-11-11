@@ -1,0 +1,234 @@
+using UnityEngine;
+
+namespace Hollowtide.World
+{
+    // Every bow user carries the KayKit crossbow and shows a reload, an aim and a shot on each shot (design, 11 Nov,
+    // Yassine: "crossbow is fine if you only have that"), with the pack's own clips (2H_Ranged_Reload,
+    // 2H_Ranged_Aiming, 2H_Ranged_Shoot) sped to fit the time between shots. They play on the upper body only (from the
+    // spine up, a copy of each clip on layer 2), so the legs keep whatever the body's own walk or stand is. A bolt sits on
+    // the crossbow from the end of the reload until the shot; for the bone archer's fire arrow the aim holds for the
+    // sim's draw (FireArrowDraw, 3 s) with a flame on the bolt's tip. The caller says when a cycle starts and when the
+    // shot leaves (the hero: HeroShot; the bone archer: its wind-up or draw, then EnemyShot or FireArrow).
+    public sealed class CrossbowShot
+    {
+        const string Reload = "2H_Ranged_Reload", Aim = "2H_Ranged_Aiming", Shoot = "2H_Ranged_Shoot";
+        // Shares of a cycle; the shot gets the rest. A short cycle (under 1 s: the hero, a plain enemy shot) gives the aim
+        // more of it, so the raised crossbow is seen (11 Nov: 0.3 s each read as nothing).
+        float ReloadShare => cycleSeconds < 1f ? 0.28f : 0.45f;
+        float AimShare => cycleSeconds < 1f ? 0.42f : 0.25f;
+        const string Copy = "xb_";   // the upper body copies
+
+        static Material shaftMat, headMat, flameMat;
+
+        readonly Animation anim;
+        readonly Transform crossbow, bolt, flame;
+        float cycleStart = -99f, cycleSeconds = 0.6f, holdUntil = -99f, shotAt = -99f;
+        string playing;
+
+        public bool OnFire;
+        public bool AutoReload;
+        public float Cycle { get => cycleSeconds; set => cycleSeconds = Mathf.Max(0.2f, value); }   // seconds between shots
+
+        // ---- the push (11 Nov, bows2: KayKit's reload, aim and shot looked alike from the game camera, the crossbow low
+        // across the hips): a turn of a few bones on top of the clip, after the body is posed, within what shoulders do.
+        //   aim:    both upper arms raised 35 degrees forward, the chest back 6: the stock comes up to the shoulder
+        //   reload: the crossbow's nose tipped 40 degrees down at the right hand, the chest bowed 10 over it
+        //   shot:   both upper arms kicked up 12 degrees in 0.08 s, back over 0.25 s
+        // Each eases in and out over 0.12 s. Elbows are left to the clip.
+        const float AimArms = 35f, AimChest = -6f, ReloadNose = 40f, ReloadChest = 10f, Kick = 12f, Ease = 0.12f;
+        Transform armL, armR, chest, handR, body;
+        float wAim, wReload, wShot;
+        int phase;   // 0 nothing, 1 reload, 2 aim, 3 shot
+        int logged = -1;
+        readonly int id;
+        static int next;
+
+        CrossbowShot(Animation anim, Transform crossbow, Transform spine)
+        {
+            this.anim = anim; this.crossbow = crossbow; id = ++next;
+            body = anim.transform;
+            foreach (var t in body.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "upperarm.l") armL = t;
+                if (t.name == "upperarm.r") armR = t;
+                if (t.name == "chest") chest = t;
+                if (t.name == "handslot.r") handR = t;
+            }
+            shaftMat ??= WorldKit.NoSnow(WorldKit.Toon(new Color(0.95f, 0.88f, 0.68f), null, 1.5f));   // light, against the dark crossbow (design, 11 Nov)
+            headMat ??= WorldKit.NoSnow(WorldKit.Toon(new Color(0.25f, 0.25f, 0.28f), null, 1f));
+            flameMat ??= WorldKit.NoSnow(WorldKit.Toon(new Color(1f, 0.55f, 0.15f), null, 0f, new Color(2.4f, 1.1f, 0.3f)));
+            // Drawn with the bodies, after world's seen-through silhouette (world, 11 Nov), so it never shows through.
+            shaftMat.renderQueue = headMat.renderQueue = flameMat.renderQueue = WorldKit.BodyQueue;
+            var cube = WorldKit.Primitive(PrimitiveType.Cube);
+            // The bolt lies along the crossbow's long side, on top of it, in metres whatever the crossbow node's own scale
+            // (11 Nov: the pack's node is scaled, and a bolt sized in its space was too small to see). The long side and
+            // the top come from the crossbow's meshes, in its own space.
+            var local = new Bounds(Vector3.zero, Vector3.zero); bool any = false;
+            foreach (var mf in crossbow.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                var mb = mf.sharedMesh.bounds;
+                for (int c = 0; c < 8; c++)
+                {
+                    var corner = mb.center + Vector3.Scale(mb.extents, new Vector3((c & 1) == 0 ? -1 : 1, (c & 2) == 0 ? -1 : 1, (c & 4) == 0 ? -1 : 1));
+                    var p = crossbow.InverseTransformPoint(mf.transform.TransformPoint(corner));
+                    if (!any) { local = new Bounds(p, Vector3.zero); any = true; } else local.Encapsulate(p);
+                }
+            }
+            float unit = Mathf.Max(1e-4f, Mathf.Abs(crossbow.lossyScale.x));   // metres per crossbow unit
+            bool alongX = any && local.size.x > local.size.z;
+            float lengthM = any ? Mathf.Clamp((alongX ? local.size.x : local.size.z) * unit * 1.1f, 0.45f, 0.75f) : 0.5f;   // a little past the nose, so it reads
+            bolt = new GameObject("feel: bolt").transform;
+            bolt.SetParent(crossbow, false);
+            bolt.localPosition = any ? new Vector3(local.center.x, local.max.y, local.center.z) : Vector3.zero;
+            bolt.localRotation = alongX ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
+            bolt.localScale = Vector3.one / unit;   // children below are in metres
+            Piece(bolt, cube, shaftMat, new Vector3(0f, 0.03f, 0.08f), new Vector3(0.04f, 0.04f, lengthM));
+            Piece(bolt, cube, headMat, new Vector3(0f, 0.03f, 0.08f + lengthM * 0.5f), new Vector3(0.07f, 0.07f, 0.08f));
+            flame = Piece(bolt, WorldKit.Primitive(PrimitiveType.Sphere), flameMat, new Vector3(0f, 0.03f, 0.08f + lengthM * 0.5f + 0.06f), Vector3.one * 0.14f);
+            bolt.gameObject.SetActive(false);
+            foreach (var n in new[] { Reload, Aim, Shoot })
+            {
+                if (anim[n] == null || anim[Copy + n] != null) continue;
+                anim.AddClip(anim[n].clip, Copy + n);
+                var st = anim[Copy + n];
+                st.layer = 2; st.wrapMode = WrapMode.ClampForever; st.speed = 0f; st.weight = 0f; st.enabled = false;
+                if (spine != null) st.AddMixingTransform(spine, true);
+            }
+        }
+
+        // body: the skinned model. crossbowModel: RogueHooded's 2H_Crossbow node, copied into handslot.r when the body
+        // has no crossbow of its own (world places one on the hero and our units). Null when the body has no Animation,
+        // no right hand or no crossbow.
+        public static CrossbowShot Attach(Transform body, Animation anim, GameObject crossbowModel)
+        {
+            if (anim == null || body == null) return null;
+            Transform cb = null, hand = null, spine = null;
+            foreach (var t in body.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "2H_Crossbow") cb = t;
+                if (t.name == "handslot.r") hand = t;
+                if (spine == null && t.name.ToLowerInvariant().Contains("spine")) spine = t;
+            }
+            if (cb == null && hand != null && crossbowModel != null)
+            {
+                cb = Object.Instantiate(crossbowModel, hand, false).transform;
+                cb.name = "2H_Crossbow";
+                cb.localPosition = Vector3.zero; cb.localRotation = Quaternion.identity;
+            }
+            if (cb == null) return null;
+            cb.gameObject.SetActive(true);
+            // The pack's crossbow imports with its renderer off (fbx visibility off; world, 11 Nov): every one on, on a
+            // copy and on a crossbow the body already had.
+            foreach (var rend in cb.GetComponentsInChildren<Renderer>(true)) rend.enabled = true;
+            return new CrossbowShot(anim, cb, spine);
+        }
+
+        // RogueHooded's crossbow, the one model every bow user carries (found once).
+        static GameObject model; static bool looked;
+        public static GameObject Model()
+        {
+            if (looked) return model;
+            looked = true;
+            var rogue = Resources.Load<GameObject>("Characters/RogueHooded");
+            if (rogue != null) foreach (var t in rogue.GetComponentsInChildren<Transform>(true)) if (t.name == "2H_Crossbow") model = t.gameObject;
+            if (model == null) Debug.LogWarning("CrossbowShot: no 2H_Crossbow in Characters/RogueHooded");
+            return model;
+        }
+
+        public void Show(bool on) { if (crossbow != null && crossbow.gameObject.activeSelf != on) crossbow.gameObject.SetActive(on); }
+
+        // A new cycle: the reload and the aim over seconds, then held on the aim until hold more seconds have gone.
+        public void Begin(float now, float seconds, float hold = 0f)
+        {
+            cycleStart = now; cycleSeconds = Mathf.Max(0.2f, seconds);
+            holdUntil = now + cycleSeconds * (ReloadShare + AimShare) + Mathf.Max(0f, hold);
+        }
+
+        // The shot left: the shot clip plays from its start, the bolt is gone.
+        public void Shot(float now)
+        {
+            if (now > AimEnd + cycleSeconds) Begin(now - cycleSeconds * (ReloadShare + AimShare), cycleSeconds);   // a shot with no cycle just before it: shoot from the aim
+            shotAt = now;
+        }
+
+        float AimEnd => Mathf.Max(cycleStart + cycleSeconds * (ReloadShare + AimShare), holdUntil);
+        float ShotSeconds => cycleSeconds * (1f - ReloadShare - AimShare);
+
+        // The cycle owns the upper body: reloading, aiming or holding, or the shot still playing out.
+        public bool Busy(float now) => now >= cycleStart && (now < AimEnd || (shotAt >= cycleStart && now - shotAt < ShotSeconds + 0.05f));
+
+        public bool Loaded(float now) => now >= cycleStart + cycleSeconds * ReloadShare && !(shotAt >= cycleStart && now >= shotAt);
+
+        // Each frame; lets the upper body go when the cycle is over.
+        public void Tick(float now)
+        {
+            // A steady shooter (the hero, our archers: only the shot is told): once the shot has played, reload and aim
+            // for the next one at once, and hold the aim two cycles before lowering.
+            if (AutoReload && shotAt >= cycleStart && now >= shotAt + ShotSeconds) Begin(now, cycleSeconds, cycleSeconds * 2f);
+            if (!Busy(now)) { Release(); phase = 0; return; }
+            float reloadEnd = cycleStart + cycleSeconds * ReloadShare;
+            if (shotAt >= cycleStart && now >= shotAt) { Pose(Shoot, (now - shotAt) / Mathf.Max(0.05f, ShotSeconds)); phase = 3; }
+            else if (now < reloadEnd) { Pose(Reload, (now - cycleStart) / (reloadEnd - cycleStart)); phase = 1; }
+            else { Pose(Aim, (now - reloadEnd) / (cycleSeconds * AimShare)); phase = 2; }
+            if (Hollowtide.Bridge.TestRun.Muted && phase != logged) { logged = phase; Debug.Log("crossbow " + id + ": " + (phase == 1 ? "reload" : phase == 2 ? "aim" : "shot") + ", clip " + playing + (anim[Copy + playing] != null ? " found" : " MISSING") + " at " + now.ToString("F2")); }
+            bool loaded = Loaded(now);
+            if (bolt.gameObject.activeSelf != loaded) bolt.gameObject.SetActive(loaded);
+            bool fire = loaded && OnFire;
+            if (flame.gameObject.activeSelf != fire) flame.gameObject.SetActive(fire);
+            if (fire) flame.localScale = Vector3.one * (0.09f + 0.025f * Mathf.Sin(now * 23f) + 0.015f * Mathf.Sin(now * 37f));
+        }
+
+        // After the body is posed this frame (after Animation, or after Sample): the push, eased toward the phase.
+        public void Push(float dt)
+        {
+            if (armL == null || armR == null || body == null) return;
+            float step = dt / Ease;
+            wReload = Mathf.MoveTowards(wReload, phase == 1 ? 1f : 0f, step);
+            wAim = Mathf.MoveTowards(wAim, phase == 2 ? 1f : 0f, step);
+            float kickTarget = phase == 3 ? 1f : 0f;
+            wShot = Mathf.MoveTowards(wShot, kickTarget, dt / (kickTarget > wShot ? 0.08f : 0.25f));
+            if (wReload + wAim + wShot < 0.001f) return;
+            var right = body.right;
+            // Raising an arm forward is a turn about the body's right axis, negative in Unity's left hand.
+            var arms = Quaternion.AngleAxis(-(AimArms * wAim + Kick * wShot), right);
+            armL.rotation = arms * armL.rotation;
+            armR.rotation = arms * armR.rotation;
+            if (chest != null) chest.rotation = Quaternion.AngleAxis(AimChest * wAim + ReloadChest * wReload, right) * chest.rotation;
+            if (handR != null) handR.rotation = Quaternion.AngleAxis(ReloadNose * wReload, right) * handR.rotation;
+        }
+
+        // One clip's upper body copy at full weight, at that share of its length.
+        void Pose(string clip, float share)
+        {
+            var st = anim[Copy + clip];
+            if (st == null) return;
+            if (playing != clip)
+            {
+                if (playing != null && anim[Copy + playing] != null) { anim[Copy + playing].enabled = false; anim[Copy + playing].weight = 0f; }
+                st.enabled = true; st.weight = 1f; st.speed = 0f; playing = clip;
+            }
+            st.time = Mathf.Clamp01(share) * st.length;
+        }
+
+        public void Release()
+        {
+            if (playing != null && anim != null && anim[Copy + playing] != null) { anim[Copy + playing].enabled = false; anim[Copy + playing].weight = 0f; }
+            playing = null; phase = 0;
+            if (bolt != null && bolt.gameObject.activeSelf) bolt.gameObject.SetActive(false);
+        }
+
+        // Stop for good (the archer died, the hero was rebuilt): no clip, no bolt, no flame.
+        public void Stop() { Release(); OnFire = false; cycleStart = -99f; shotAt = -99f; holdUntil = -99f; }
+
+        static Transform Piece(Transform parent, Mesh mesh, Material mat, Vector3 at, Vector3 size)
+        {
+            var go = new GameObject("part");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = at; go.transform.localScale = size;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            return go.transform;
+        }
+    }
+}

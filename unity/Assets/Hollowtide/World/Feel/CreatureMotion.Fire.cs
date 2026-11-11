@@ -17,6 +17,7 @@ namespace Hollowtide.World
 
         void Hit(int enemy, Vector3 from, float damage)
         {
+            skinned.Struck(enemy, now);
             if (!rigs.TryGetValue(enemy, out var r) || r.DiedAt >= 0f) return;
             var away = r.Anchor.position - from; away.y = 0f;
             if (away.sqrMagnitude < 1e-4f) return;
@@ -71,6 +72,7 @@ namespace Hollowtide.World
             go.transform.localScale = new Vector3(0.07f, 0.07f, 0.6f);
             arrows.Add(new Arrow { Go = go, From = from, To = to, At = now, Seconds = Mathf.Clamp(dist / 22f, 0.25f, 0.8f), Arc = dist * 0.12f });
             FeelClips.Event("fire_arrow");
+            skinned.Shot(enemy, now);   // the held flaming bolt leaves
             if (rigs.TryGetValue(enemy, out var r)) Snap(r, "fire-arrow", 0.1f);
         }
 
@@ -160,6 +162,7 @@ namespace Hollowtide.World
         {
             if (move != "raise") return;
             FeelClips.Event("necro_raise");
+            skinned.Raise(enemy, now);
             if (rigs.TryGetValue(enemy, out var r)) { r.RaiseAt = now; Snap(r, "raise", 0.5f); }
             if (!FeelHooks.InSight(at.x, at.z)) return;
             FeelHooks.Shake(0.15f);

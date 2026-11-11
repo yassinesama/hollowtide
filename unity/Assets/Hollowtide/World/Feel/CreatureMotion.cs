@@ -212,9 +212,11 @@ namespace Hollowtide.World
             gloom = Puffs("feel: raise gloom", new Color(0.32f, 0.12f, 0.45f, 0.9f), 0.22f, 0.5f, -1.6f, 0.8f);
             dust = Puffs("feel: rock dust", new Color(0.55f, 0.47f, 0.36f, 0.9f), 0.24f, 0.7f, -0.6f, 0.6f);
             FeelHooks.ProjectileLanded += Landed;
+            FeelHooks.FireArrowDraw += FireDraw;
         }
 
         readonly HitEffects fire, smoke, embers, gloom, dust;
+        readonly SkinnedMotion skinned = new SkinnedMotion();
 
         HitEffects Puffs(string name, Color color, float size, float reach, float fall, float life)
         {
@@ -239,6 +241,7 @@ namespace Hollowtide.World
             FeelHooks.EnemyRaised -= Raised;
             FeelHooks.EnemyHit -= Hit;
             FeelHooks.ProjectileLanded -= Landed;
+            FeelHooks.FireArrowDraw -= FireDraw;
             CreatureLook.FlyHeight = 3.6f;
             Clear();
         }
@@ -247,6 +250,7 @@ namespace Hollowtide.World
         {
             foreach (var r in rigs.Values) DropCarry(r);
             rigs.Clear();
+            skinned.Clear();
             launchers.Clear();
             foreach (var a in arrows) if (a.Go != null) Object.Destroy(a.Go);
             arrows.Clear();
@@ -264,13 +268,30 @@ namespace Hollowtide.World
             r.WindStart = now; r.WindSeconds = Mathf.Max(0.1f, seconds); r.WindTarget = target;
             if (r.Kind == "golem" || r.Kind == "necromancer") r.SlamDue = now + r.WindSeconds;   // a boss blow shakes the camera as it lands
             float real = r.WindSeconds / Mathf.Max(1, FeelHooks.GameSpeed);   // pictures go by real seconds
+            if (skinned.Windup(id, now, r.WindSeconds))
+            {
+                // The crossbow cycle's own moments (CrossbowShot: reload over the first 45 %, aim after).
+                float cyc = Mathf.Min(r.WindSeconds, 1.2f) / Mathf.Max(1, FeelHooks.GameSpeed);
+                Snap(r, "reload", cyc * 0.25f);
+                Snap(r, "aim", cyc * 0.6f);
+                return;
+            }
             Snap(r, "attack-up", real - 0.05f);
             Snap(r, "attack-hit", real + 0.25f);
         }
 
         void Loosed(int id, string kind, int building, Vector3 from, Vector3 to, float damage)
         {
+            skinned.Shot(id, now);
             if (rigs.TryGetValue(id, out var r) && now - r.ShotAt > 0.3f) { r.ShotAt = now; Snap(r, "loosed", 0.05f); }
+        }
+
+        // The bone archer's fire arrow draw (sim FireArrowDraw, 3 s): reload, then the aim held with a flaming bolt.
+        void FireDraw(int enemy, int building, float seconds, Vector3 at)
+        {
+            skinned.FireDraw(enemy, now, seconds);
+            if (rigs.TryGetValue(enemy, out var r)) Snap(r, "fire-hold", 1.5f / Mathf.Max(1, FeelHooks.GameSpeed));
+            FeelClips.Event("fire_draw");
         }
 
         // A swimmer came up onto land: the splash where it broke the surface.
@@ -361,11 +382,13 @@ namespace Hollowtide.World
                 r.LastAt = at; r.LastYaw = yaw; r.HasLast = true;
                 if (r.InWater && !r.WasInWater && r.HasLast && r.Kind != "carrion_kite") Splash(r);   // into the water; out of it is Surfaced
                 r.WasInWater = r.InWater;
-                if (Walkers.TryGetValue(r.Kind, out var g)) Walk(r, g, step, moved, dt);
+                if (row.Anim != null) skinned.Tick(row.Id, r.Kind, row.Anim, step > 0f ? moved : 0f, now, r.DiedAt >= 0f);   // on the human skeleton: clips, not parts
+                else if (Walkers.TryGetValue(r.Kind, out var g)) Walk(r, g, step, moved, dt);
                 else if (r.Kind == "carrion_kite") Kite(r, step);
                 else if (r.Kind == "mire_eel") Eel(r, step, moved, dt);
                 if (shotFolder != null) Moments(r, moved);
             }
+            skinned.Sweep();
             TakeDue();
             gone.Clear();
             foreach (var id in rigs.Keys) if (!seen.Contains(id)) gone.Add(id);
@@ -385,7 +408,7 @@ namespace Hollowtide.World
             var middle = r.Kind == "carrion_kite" && r.P.TryGetValue("body", out var kb) ? kb.T.position : r.Anchor.position + Vector3.up * (r.Kind == "mire_eel" ? 0.2f : 0.8f);
             // The walk pictures from the side (11 Nov: from behind, the robe hid the necromancer's steps), then the
             // camera back to north. The raise gets a wide picture too, for its whole 20 m ring.
-            bool walkDue = Walkers.ContainsKey(r.Kind) && !taken.Contains("walk-b") && now - r.Born >= 5f;
+            bool walkDue = (Walkers.ContainsKey(r.Kind) || skinned.WalkBeat(r.Id, out _)) && !taken.Contains("walk-b") && now - r.Born >= 5f;
             if (walkDue) { WorldGame.LookYaw = r.LastYaw + 90f; sideOn = true; }
             else if (sideOn) { WorldGame.LookYaw = 0f; sideOn = false; }
             float since = now - r.RaiseAt;
@@ -394,11 +417,13 @@ namespace Hollowtide.World
             Follow(middle, wide ? 30f : r.Kind == "carrion_kite" ? 12f : r.Kind == "necromancer" ? (walkDue ? 9f : 13f) : 6f);
             if (wide) Snap(r, "raise-wide", 0.1f);
             if (now - r.Born < 5f) return;   // clear of the rift's rock first
-            if (Walkers.ContainsKey(r.Kind) && r.Walk >= 0.99f && moved > 0f)
+            // A skinned body walks on its walk clip's beat (SkinnedMotion), a parts body on its own.
+            bool skinnedWalk = skinned.WalkBeat(r.Id, out var beat);
+            if ((skinnedWalk || (Walkers.ContainsKey(r.Kind) && r.Walk >= 0.99f)) && moved > 0f)
             {
                 // On the walk's own beat, not a guessed time (11 Nov: 0.52 s apart came out the same step): walk-a at
                 // one foot's furthest reach, walk-b at the other's, the next half stride.
-                float s = Mathf.Sin(r.Phase * Mathf.PI * 2f);
+                float s = Mathf.Sin((skinnedWalk ? beat : r.Phase) * Mathf.PI * 2f);
                 if (!taken.Contains("walk-a") && s > 0.95f) Snap(r, "walk-a");
                 else if (taken.Contains("walk-a") && s < -0.95f) Snap(r, "walk-b");
             }

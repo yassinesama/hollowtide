@@ -814,3 +814,7 @@ The unloader's item picker (and the storehouse load menu, and any list of items 
 ## No tower light cones, 11 Nov 2026
 
 The light cones on towers at night are removed (Yassine: a bad addition, they muddied the night). Torches on gates and walls and the glowing rift stay.
+
+## Sound picks, second pass, 11 Nov 2026
+
+From docs/sound/new-sounds.html: fire arrow F2 (was F1), shield burns S2 (was S0), necromancer raise R1 and death N2 unchanged, forge O0, working fire C2. Sawmill stays G1, rift W3, empty tower E2.

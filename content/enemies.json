@@ -85,7 +85,7 @@
   },
   "bone_archer": {
     "behaviour": "walker", "ring": 1, "hp": 40, "speed": 3, "size": 0.8, "damage": 6, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
-    "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner", "range": 10, "shootsOverWalls": true, "fireArrowEverySeconds": 5, "fireArrowDamage": 60,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner", "range": 10, "shootsOverWalls": true, "fireArrowEverySeconds": 5, "fireArrowDamage": 30,
     "resist": {}, "immune": [], "weakTo": {"rock": 2.0, "physical": 1.5}
   },
   "shield_husk": {

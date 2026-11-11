@@ -783,3 +783,8 @@ Yassine's screenshot shows the cliff as a low, straight, flat grey band. He want
 ## The valley at half size, 11 Nov 2026
 
 Played, the valley is too big. It goes to half its size in each direction (100 by 130 tiles, Mountain hold's size), same layout: two rifts, two valleys with their lakes, the ridge, two gates.
+
+## Pausing a building, and refined pays double, 11 Nov 2026
+
+- Any producing building (camp, mine, refiner, combiner, barracks) can be paused and resumed by the player. Paused, it takes no inputs and makes nothing, and shows it.
+- A refined material is worth twice its raw one when paying a cost: something that costs 10 wood can be paid with 5 planks (same for blocks against stone). The pile's raw material is spent first unless there is not enough.

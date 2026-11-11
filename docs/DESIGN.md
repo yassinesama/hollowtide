@@ -775,3 +775,7 @@ A stays a camera key (WASD). Attack-move is M, then a click (F and G are bar key
 ## The valley is fully visible, 11 Nov 2026
 
 The campaign's first map (the valley) starts with the whole map revealed: no dark fog, the rifts, roads, lakes and resources all seen from minute one. Later maps may keep the fog.
+
+## The valley as a canyon, 11 Nov 2026
+
+Yassine's screenshot shows the cliff as a low, straight, flat grey band. He wants a real canyon, like the Algarve cliffs in Portugal: much higher, natural, not a ruler line. Target: cliffs about 8 m high, golden ochre sandstone in layered bands (lighter top, rust and cream strata, darker foot), an irregular edge with bays and noses, rock stacks and fallen boulders at the foot, a strip of scree and sand where cliff meets floor, grass overhanging the top. Lake shores get the same natural, uneven line.

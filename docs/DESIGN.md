@@ -771,3 +771,7 @@ A stays a camera key (WASD). Attack-move is M, then a click (F and G are bar key
 - Focus: the early game, up to the catapult and iron arrows. That is how far most jam players get. No more necromancer balancing for now (he stays as built).
 - The hero shoots faster: 1.6 arrows a second (was 1.0), same damage.
 - Yassine wants more things in the game now that the base works (to be detailed with him).
+
+## The valley is fully visible, 11 Nov 2026
+
+The campaign's first map (the valley) starts with the whole map revealed: no dark fog, the rifts, roads, lakes and resources all seen from minute one. Later maps may keep the fog.

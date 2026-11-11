@@ -7,7 +7,7 @@
   "origin": "centre",
   "maxRing": 3,
   "hearthfire": {"pos": [0.0, -96.0]},
-  "startRevealRadius": 32,
+  "startRevealRadius": 250,
   "fireClearTiles": 14,
   "startPile": {"wood": 40, "stone": 40},
   "riftsAlwaysVisible": true,

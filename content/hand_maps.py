@@ -570,6 +570,9 @@ VALLEY_LAKE_W = [(-44.5, 13), (-19, 12), (-19, -27), (-38, -30), (-40.2, -30), (
 VALLEY_TOWERS = [[-25.5, -43.5], [25.5, -43.5]]   # one fed arrow tower beside each gate, the ramp top in reach
 VALLEY_RIFT_W = (-40, 60)
 VALLEY_FIRE = [0, -48]
+# 11 Nov (Yassine): the first map has no fog, the fire sees the whole map from minute one, the horde on the dead soil too.
+# 125 old tiles is 250 m, past the furthest corner (about 247 m from the fire).
+VALLEY_SIGHT = 125
 VALLEY_LASTS = 2.0   # twice Mountain hold's stone and ore
 VALLEY_ORES = [("silver_top", "silver", 0, 57), ("iron_w", "iron", -11, 47), ("iron_e", "iron", 11, 47),
                ("coal_w", "coal", -7, 36), ("coal_e", "coal", 7, 36), ("copper_mid", "copper", -5, 22),
@@ -610,7 +613,7 @@ def valley():
                   {"from": [x1, gate_y], "to": [x1, -40], "kind": "palisade"}]
     hn = hold_nights()
     m = {"lengthsIn": "tiles", "name": "The valley", "width": 100, "height": 130, "origin": "centre", "maxRing": 3,
-         "hearthfire": {"pos": fire}, "startRevealRadius": 16, "fireClearTiles": 7, "startPile": {"wood": 40, "stone": 40},
+         "hearthfire": {"pos": fire}, "startRevealRadius": VALLEY_SIGHT, "fireClearTiles": 7, "startPile": {"wood": 40, "stone": 40},
          "riftsAlwaysVisible": True, "woodedPlateaus": True, "nodes": nodes,
          "water": [{"id": "lake_west", "freezes": True, "polygon": [list(p) for p in VALLEY_LAKE_W]},
                    {"id": "lake_east", "freezes": True, "polygon": [list(p) for p in mirror_x(VALLEY_LAKE_W)]}],

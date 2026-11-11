@@ -810,3 +810,7 @@ A tech that boosts a building shows on that building: a small badge on its card 
 ## Pickers never move, 11 Nov 2026
 
 The unloader's item picker (and the storehouse load menu, and any list of items the player clicks) keeps every item at a fixed place: all the known items always shown, a zero shown as 0 and greyed, grouped by kind of resource (raw, refined, arrows and ammo, other). Nothing shifts when an amount goes from 0 to 1.
+
+## No tower light cones, 11 Nov 2026
+
+The light cones on towers at night are removed (Yassine: a bad addition, they muddied the night). Torches on gates and walls and the glowing rift stay.

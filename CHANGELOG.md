@@ -1,3 +1,20 @@
+## 2026-11-11
+
+### Shipped
+- Handover 09:45, the 09:32 app: start menu first (Continue, Campaign on the valley, Endless, Tests), no silent resume, loading bar; bigger necromancer (15000 hp, 20 m raise, a boss a minute, the night held, bar on top); maker card with stocks and barracks queue pips; attack-move on M, A is the camera again; darker valley floor; chosen rift glows against the sleeping one.
+- Found: the 3 minute start was the save resume replaying 33,657 ticks on the main thread (world). The 34 minute test suite was the Mac asleep with the lid shut.
+- content f5a85c5, b45893c: hero bow 1.6 shots a second; light tower 1 silver = 5 pulses. Early game audit of nights 1 to 4 written; fixes approved (night 2 at 160, night 3 at 240, eels to night 4, iron and fire arrows 10 shots, catapult stone 2 shots, quarry cap 180, poor iron and coal 65 m up the valley ridge).
+- ui 3b8f048, a881b9e: 289 ui tests, shots of the menu, maker card, necromancer bar, alerts, groups.
+- docs: start menu and save, early game focus, necromancer bigger, rift warden removed, underworld idea parked, key table (CONTRACT 7a).
+
+### Next
+- Sim: snapshot save (instant Continue), nights 1 to 4 bot runs. World: flame jet that reads as fire, bigger dry droop, winter by day less white, icons. UI: menu on a dark ground with the HUD hidden. Feel: necromancer walk from the side, death.
+- Yassine: what "more things" means (variety or amount), forge O and fire C sound picks, the golden belt test.
+
+### Notes
+- Known gaps in the 09:32 app: the menu shows over the game HUD; runner swing, tower jet, dry droop and necromancer walk and death are still unproven in pictures; winter by day too white; necromancer icon wrong; next boss countdown reads 0.
+- Yassine stopped necromancer balancing: polish the early game up to the catapult and iron arrows.
+
 ## 2026-11-10
 
 ### Shipped

@@ -270,6 +270,31 @@ namespace Hollowtide.Game
                 case StartRealGame _:
                     return DoTutorialEnd(apply);
                 case GrowHearthfire _: return DoGrowHearthfire(apply);
+                case RecallHero _:
+                    if (heroRecallTicks > 0) return Result.Fail(Reasons.AlreadyRecalling);
+                    if (!apply) return Result.Success;
+                    if (heroRespawnTicks > 0) heroRespawnTicks = 1;                                   // dead: he respawns at the Hearthfire on the next tick
+                    else heroRecallTicks = 3 * SimTime.TicksPerSecond;
+                    return Result.Success;
+                case DismissUnit c:
+                    {
+                        var u = World.Units;
+                        var answers = new List<UnitAnswer>();
+                        int gone = 0;
+                        foreach (int id in c.Ids ?? new List<int>())
+                        {
+                            string why = !u.TryResolve(id, out int us) || u.hp[us] <= 0 || u.special[us] ? Reasons.NoTarget : null;
+                            answers.Add(new UnitAnswer { Id = id, Reason = why });
+                            if (why != null) continue;
+                            gone++;
+                            if (!apply) continue;
+                            events.Add((int)EventType.UnitDismissed, id, u.kind[us], 0, 0, new Vec2(u.x[us], u.y[us]));
+                            u.slots.Free(us);
+                        }
+                        var r = gone > 0 ? new Result(true, null) : Result.Fail(Reasons.NoTarget);
+                        r.PerUnit = answers;
+                        return r;
+                    }
                 case HeroReleaseUnits _:
                     if (apply)
                     {

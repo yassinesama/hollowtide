@@ -47,6 +47,8 @@ namespace Hollowtide.Game
 
         void TakeFromSlot(int slot) { slotCount[slot]--; if (slotCount[slot] == 0) slotItem[slot] = -1; }
         internal int heroRespawnTicks;
+        /// <summary>Ticks until RecallHero puts him at the Hearthfire (11 Nov); 0: not recalling.</summary>
+        internal int heroRecallTicks;
         internal Weapon weapon = Weapon.Bow;
         HeroTask task;
         /// <summary>The stick direction while held (unit length), or zero.</summary>
@@ -126,6 +128,14 @@ namespace Hollowtide.Game
             }
             if (!HeroSlot(out int s)) return;
             var u = World.Units;
+            if (heroRecallTicks > 0 && --heroRecallTicks == 0)
+            {
+                // Home: at the Hearthfire, whatever he was doing; what he carries stays on his back.
+                var home = Map.Hearthfire + new Vec2(0, -3);
+                u.x[s] = home.x; u.y[s] = home.y; u.orderX[s] = home.x; u.orderY[s] = home.y;
+                task = HeroTask.None; steer = Vec2.Zero; heroState = HeroState.Idle;
+                events.Add((int)EventType.HeroRecalled, heroUnitId, 0, 0, 0, home);
+            }
             heroPos = new Vec2(u.x[s], u.y[s]);
             float dt = SimTime.Dt;
             // The stick: aim a little ahead of him every tick; walls stop him (the unit step refuses solid cells).

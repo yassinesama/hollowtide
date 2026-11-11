@@ -41,5 +41,27 @@ namespace Hollowtide.Sim.Tests.Game
             }
             Assert.NotNull(placed);
         }
+    
+        [Fact]
+        public void A_mine_beside_an_ore_the_core_has_not_opened_says_the_level_not_no_rocks()
+        {
+            // 11 Nov, Yassine's valley night 5: mines 2 m from coal, iron and lapis said "no rocks in reach" at core level 2.
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 2, new SimOptions { MaxRing = 3, IgnoreFog = true });
+            sim.Apply(new DebugBuildRadius(0));
+            foreach (var item in new[] { "wood", "plank", "block" }) sim.Apply(new DebugGive(item, 500));
+            sim.Apply(new DebugSetCoreLevel(2));
+            var st = sim.State;
+            var w = sim.World;
+            int ore = Enumerable.Range(0, st.Nodes.High).First(s => st.Nodes.IsAlive(s) && !w.ItemOpen(st.Nodes.Items[s].Item) && st.NodeKindName(st.Nodes.Items[s].Kind) != "woods");
+            var at = st.Nodes.Items[ore].Pos;
+            string reason = null;
+            foreach (var off in new[] { new Vec2(3, 0), new Vec2(-3, 0), new Vec2(0, 3), new Vec2(0, -3) })
+            {
+                reason = sim.Check(new PlaceBuilding("mine", sim.SnapBuilding(at + off, 2), 0)).Reason;
+                if (reason != null && reason.StartsWith("locked_")) break;
+            }
+            Assert.StartsWith("locked_", reason);
+        }
     }
 }

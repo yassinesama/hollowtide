@@ -131,6 +131,8 @@ namespace Hollowtide.Game
         public int StackMax;
         public HeroState State;
         public float RespawnIn;
+        /// <summary>Seconds until a RecallHero puts him at the Hearthfire; 0 when not recalling.</summary>
+        public float RecallIn;
         public float AuraRadius;
         public float RevealRadius;
         /// <summary>Where a walk order (HeroMove) will really stop him: the click itself, or the closest point he can reach to it. Valid while Walking toward it (HasMoveTarget).</summary>
@@ -624,6 +626,7 @@ namespace Hollowtide.Game
             he.StackMax = sim.HeroStackMax;
             he.State = sim.heroState;
             he.RespawnIn = sim.heroRespawnTicks * SimTime.Dt;
+            he.RecallIn = sim.heroRecallTicks * SimTime.Dt;
             he.AuraRadius = cfg.AuraRadius;
             he.RevealRadius = cfg.RevealRadius;
             int heroTick = sim.World.Units.TryResolve(sim.heroUnitId, out int hsl) ? sim.World.Units.lastShotTick[hsl] : -100000;

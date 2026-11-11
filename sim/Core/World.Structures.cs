@@ -77,7 +77,7 @@ namespace Hollowtide.Core
             {
                 // Working a circle: the nearest node to its centre fixes the kind; it needs one of that kind with something left in reach.
                 nodeSlot = CircleNode(pos, half, k.WorkRadius, -1, out int circleKind, out lastInReach, k);
-                if (lastInReach == 0) return "no_node";
+                if (lastInReach == 0) return LockedInReach(pos, k) is int level ? "locked_" + level : "no_node"; // 11 Nov: an ore in reach not open yet says its level, not "nothing in reach"
             }
             else if (k.Role == BuildingRole.Extractor && nodeSlot < 0) return "not_a_node";
 
@@ -184,6 +184,23 @@ namespace Hollowtide.Core
         /// kind of the node nearest the centre), within radius of the centre and not under the footprint (that one is cleared away).
         /// Returns its slot or -1; kind and the number of such nodes come out.
         /// </summary>
+        /// <summary>The lowest unlock level among the nodes this extractor works that are in its reach but whose item is not open yet; null if none.</summary>
+        int? LockedInReach(Vec2 pos, BuildingKind k)
+        {
+            int? best = null;
+            for (int s = 0; s < Nodes.High; s++)
+            {
+                if (!Nodes.IsAlive(s)) continue;
+                ref readonly Node n = ref Nodes.items[s];
+                if (n.Kind < 0 || !k.Works(n.Kind) || n.Remaining < 1f || ItemOpen(n.Item) || n.Item >= Tables.ItemLevel.Length) continue;
+                float reach = k.WorkRadius + n.Radius;
+                if (Vec2.DistSq(n.Pos, pos) > reach * reach) continue;
+                int level = Tables.ItemLevel[n.Item];
+                if (best == null || level < best) best = level;
+            }
+            return best;
+        }
+
         int CircleNode(Vec2 pos, float half, float radius, int kind, out int nodeKind, out int inReach, BuildingKind works = null)
         {
             nodeKind = kind; inReach = 0;

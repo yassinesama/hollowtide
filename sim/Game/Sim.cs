@@ -258,7 +258,7 @@ namespace Hollowtide.Game
             {
                 case 0: h.Add(day); h.Add((int)phase); h.Add(phaseTicksLeft); h.Add(seasonIndex); h.Add((int)outcome); break;
                 case 1: h.Add(hearthfireLevel); h.Add(lit); break;
-                case 2: h.Add(heroUnitId); h.Add(activeRift); h.Add(gatheredNight); h.Add(releasedNight); h.Add(nightHeld); h.Add(slotItem[0]); h.Add(slotCount[0]); h.Add(slotItem[1]); h.Add(slotCount[1]); h.Add(heroRespawnTicks); h.Add((int)weapon); break;
+                case 2: h.Add(heroUnitId); h.Add(activeRift); h.Add(gatheredNight); h.Add(releasedNight); h.Add(nightHeld); h.Add(slotItem[0]); h.Add(slotCount[0]); h.Add(slotItem[1]); h.Add(slotCount[1]); h.Add(heroRespawnTicks); h.Add(heroRecallTicks); h.Add((int)weapon); break;
                 case 3: foreach (var r in rifts) h.Add(r.Open); foreach (var r in ruins) h.Add(r.Looted); break;
                 case 4: h.Add(rateSpawned); h.Add(dayTrickleTicks); h.Add(World.SpawnStrength); break;
                 case 5: h.Add(tutStep); h.Add(tutDoneTicks); h.Add(tutWaitTicks); break;

@@ -78,6 +78,10 @@ namespace Hollowtide.Game
     public record GrowHearthfire() : Command;
     public record HeroCallUnits(float Radius) : Command;
     public record HeroReleaseUnits() : Command;
+    /// <summary>11 Nov: after 3 seconds the hero stands at the Hearthfire, cargo kept, whatever he was doing (State Hero.RecallIn counts down). Dead, he respawns there now. Again while it counts: already_recalling.</summary>
+    public record RecallHero() : Command;
+    /// <summary>11 Nov: these units leave for good (event UnitDismissed, no death). Answered per id in Result.PerUnit, like MoveUnits.</summary>
+    public record DismissUnit(List<int> Ids) : Command;
     /// <summary>Box selection (8 Nov evening): these units follow the hero. Result.PerUnit answers for each id; Ok when at least one follows.</summary>
     public record CallUnits(List<int> Ids) : Command;
     /// <summary>The ember tree (8 Nov evening): spend one ember on this technology. Reasons unknown_kind, already, locked, no_ember.</summary>
@@ -228,7 +232,8 @@ namespace Hollowtide.Game
         public const string WrongItem = "wrong_item";
         public const string BadShape = "bad_shape";
         public const string UnknownKind = "unknown_kind";
-        public const string CannotPause = "cannot_pause";   // SetPaused on a building that does not produce (a tower, a wall, the core)
+        public const string CannotPause = "cannot_pause";
+        public const string AlreadyRecalling = "already_recalling";   // SetPaused on a building that does not produce (a tower, a wall, the core)
         /// <summary>The core's level is too low for this building, wall, item or upgrade.</summary>
         public const string Locked = "locked";
         /// <summary>The reason a locked thing gives: locked_2 when it opens at core level 2.</summary>
@@ -313,6 +318,8 @@ namespace Hollowtide.Game
         PhaseChanged = 103,        // Kind phase (Phase enum)
         SeasonChanged = 104,       // Kind season index
         WavePreview = 105,         // Id rift
+        HeroRecalled = 124,        // Id hero unit, Pos the Hearthfire spot he now stands on (after RecallHero's 3 s, or at once when he was dead)
+        UnitDismissed = 125,       // Id the unit, Kind its unit kind, Pos where it stood: sent away by DismissUnit (no Died event)
         RiftChosen = 123,          // Id the rift's index in the map's list that sends tonight (-1: every rift, a boss night), Other the night, Pos that rift (the core for -1); at dusk on a oneRiftPerNight map
         WaveStarted = 106,         // Id rift, Kind the boss's enemy kind when this rift sends the boss tonight (else -1), Other enemy count
         HearthfireLevel = 107,     // Other level

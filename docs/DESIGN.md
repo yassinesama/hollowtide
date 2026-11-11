@@ -806,3 +806,7 @@ A tech that boosts a building shows on that building: a small badge on its card 
 - A selected group (units, towers, the hero, or a mix) gets a "Focus first" choice: which kind of enemy they shoot before the others (for example archers first, the boss first, flyers first, nearest). It stays until changed.
 - The hero can be told to focus one enemy: with the hero selected, a click on an enemy makes him attack that one until it dies.
 - Clicking an enemy with nothing selected opens its card: name, health, damage, speed, what it resists, what it is weak to, its special and its cooldown.
+
+## Pickers never move, 11 Nov 2026
+
+The unloader's item picker (and the storehouse load menu, and any list of items the player clicks) keeps every item at a fixed place: all the known items always shown, a zero shown as 0 and greyed, grouped by kind of resource (raw, refined, arrows and ammo, other). Nothing shifts when an amount goes from 0 to 1.

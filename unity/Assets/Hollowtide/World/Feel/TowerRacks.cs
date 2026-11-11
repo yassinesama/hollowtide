@@ -56,6 +56,8 @@ namespace Hollowtide.World
 
         // Two posts and a bar on the ground just off the tower's south face (the usual camera's side), the bolts
         // standing in a row behind the bar, points up.
+        // Where the tower model has its own quiver (a node named <kind>_quiver, which world hides; 11 Nov, one ammo
+        // display per tower), the bolts stand there instead, in a bundle of two rows, with no posts.
         Rack Make(Transform home, float half)
         {
             if (half <= 0f) half = 1f;
@@ -64,6 +66,18 @@ namespace Hollowtide.World
             var cube = WorldKit.Primitive(PrimitiveType.Cube);
             var root = new GameObject("feel: ammo rack").transform;
             root.SetParent(parent, false);
+            var quiver = Quiver(home);
+            if (quiver != null)
+            {
+                root.SetPositionAndRotation(quiver.position, Quaternion.Euler(0f, quiver.eulerAngles.y, 0f));
+                var bundle = new GameObject[Bolts];
+                for (int b = 0; b < Bolts; b++)
+                {
+                    float x = ((b % 3) - 1) * 0.07f, z = (b / 3 - 0.5f) * 0.07f;
+                    bundle[b] = Box(root, cube, bolt, new Vector3(x, Height * 0.5f, z), new Vector3(0.03f, Height * 0.95f, 0.03f));
+                }
+                return new Rack { Home = home, Root = root, Bolts = bundle };
+            }
             root.position = home.position + Vector3.back * (half + Gap);
             Box(root, cube, wood, new Vector3(-Width / 2f, Height / 2f, 0f), new Vector3(0.05f, Height, 0.05f));
             Box(root, cube, wood, new Vector3(Width / 2f, Height / 2f, 0f), new Vector3(0.05f, Height, 0.05f));
@@ -75,6 +89,13 @@ namespace Hollowtide.World
                 bolts[b] = Box(root, cube, bolt, new Vector3(x, Height * 0.5f, 0.05f), new Vector3(0.03f, Height * 0.95f, 0.03f));
             }
             return new Rack { Home = home, Root = root, Bolts = bolts };
+        }
+
+        static Transform Quiver(Transform home)
+        {
+            foreach (var t in home.GetComponentsInChildren<Transform>(true))
+                if (t.name.EndsWith("_quiver")) return t;
+            return null;
         }
 
         static GameObject Box(Transform root, Mesh mesh, Material mat, Vector3 at, Vector3 size)

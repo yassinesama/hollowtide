@@ -17,7 +17,7 @@ namespace Hollowtide.World
         readonly float[] leafSeed = new float[Leaves];
         readonly Transform parent;
         readonly Dictionary<int, (Transform home, Transform cap)> caps = new Dictionary<int, (Transform, Transform)>();
-        readonly HashSet<int> seen = new HashSet<int>();
+        readonly HashSet<int> seen = new HashSet<int>(), rising = new HashSet<int>();
         readonly List<int> gone = new List<int>();
         static Material capWhite;
 
@@ -80,8 +80,15 @@ namespace Hollowtide.World
         {
             seen.Clear();
             if (winter)
+            {
+                rising.Clear();
+                var sites = FeelHooks.Worksites;
+                for (int i = 0; i < sites.Count; i++) if (sites[i].Rising || sites[i].Wrecked) rising.Add(sites[i].BuildingId);
+            }
+            if (winter)
                 foreach (var id in FeelHooks.BuildingIds)
                 {
+                    if (rising.Contains(id)) continue;   // an unfinished frame or a wreck holds no snow
                     var home = FeelHooks.Building(id);
                     if (home == null || !home.gameObject.activeInHierarchy || home.localScale.y < 1f) continue;
                     var p = home.position;
@@ -100,21 +107,24 @@ namespace Hollowtide.World
         // bounds in world axes; it goes when the building does (the dictionary is checked each frame).
         static Transform Cap(Transform home, Transform parent)
         {
-            capWhite ??= WorldKit.Toon(new Color(0.94f, 0.96f, 1f), null, 2f);
+            capWhite ??= WorldKit.NoSnow(WorldKit.Toon(new Color(0.40f, 0.43f, 0.50f), null, 2f));   // world's shader snow (11 Nov), so caps and ground snow match
             var b = new Bounds(home.position, Vector3.zero);
             bool any = false;
             foreach (var r in home.GetComponentsInChildren<Renderer>())
             {
                 if (r.name.StartsWith("feel:")) continue;
+                if (!(r is MeshRenderer) && !(r is SkinnedMeshRenderer)) continue;   // no particles, lines or trails
+                if (r.sharedMaterial != null && r.sharedMaterial.renderQueue >= 3000) continue;   // no see-through range cones or glows (11 Nov)
                 if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
             }
             var go = new GameObject("feel: snow cap");
             go.transform.SetParent(parent, false);
-            go.transform.position = new Vector3(b.center.x, b.max.y - 0.06f, b.center.z);   // sunk a little into a peak
+            go.transform.position = new Vector3(b.center.x, b.max.y - 0.04f, b.center.z);   // sunk a little into a peak
             var slab = WorldKit.Primitive(PrimitiveType.Cube);
             go.AddComponent<MeshFilter>().sharedMesh = slab;
             go.AddComponent<MeshRenderer>().sharedMaterial = capWhite;
-            go.transform.localScale = new Vector3(b.size.x * 0.55f, 0.08f, b.size.z * 0.55f);
+            // 0.15 m short of each roof edge, so the roof shows at the eaves (11 Nov, world)
+            go.transform.localScale = new Vector3(Mathf.Max(0.1f, b.size.x - 0.3f), 0.16f, Mathf.Max(0.1f, b.size.z - 0.3f));
             return go.transform;
         }
 

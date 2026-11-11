@@ -37,6 +37,23 @@ namespace Hollowtide.World
             return space.InverseTransformDirection(r.KnockDir) * r.KnockSize * k;
         }
 
+        // ---- a catapult rock coming down (11 Nov, so a catapult hit feels heavier than an arrow): a small shake and a
+        // ring of dust thrown out round where it lands, as wide as its splash, at least 0.8 m. In sight only.
+
+        void Landed(int shooter, string projectile, Vector3 at, float splash, float effectSeconds)
+        {
+            if (projectile != "rock" || !FeelHooks.InSight(at.x, at.z)) return;
+            FeelHooks.Shake(0.06f);
+            float radius = Mathf.Max(0.8f, splash);
+            for (int n = 0; n < 10; n++)
+            {
+                float a = n * Mathf.PI * 2f / 10f;
+                dust.Spawn(new Vector3(at.x + Mathf.Cos(a) * radius, at.y + 0.1f, at.z + Mathf.Sin(a) * radius));
+            }
+            dust.Spawn(new Vector3(at.x, at.y + 0.1f, at.z));
+            FeelClips.Event("catapult_hit");
+        }
+
         // ---- the fire arrow: a glowing shot on a low arc, embers behind it, a burst of flame and smoke on the building
 
         sealed class Arrow { public GameObject Go; public Vector3 From, To; public float At, Seconds, Arc, NextEmber; }
@@ -46,7 +63,7 @@ namespace Hollowtide.World
         void FireArrow(int enemy, int building, Vector3 from, Vector3 to)
         {
             float dist = Vector3.Distance(from, to);
-            arrowGlow ??= WorldKit.Toon(new Color(1f, 0.55f, 0.15f), null, 0f, new Color(2.2f, 1.1f, 0.3f));
+            arrowGlow ??= WorldKit.NoSnow(WorldKit.Toon(new Color(1f, 0.55f, 0.15f), null, 0f, new Color(2.2f, 1.1f, 0.3f)));   // a moving shot: no winter white top
             var go = new GameObject("feel: fire arrow");
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = WorldKit.Primitive(PrimitiveType.Cube);
@@ -100,8 +117,12 @@ namespace Hollowtide.World
             Snap(r, "shield-burnt", 0.4f);
             if (!r.P.TryGetValue("shield", out var shield) || shield.T == null) return;
             r.P.Remove("shield");
-            var t = shield.T;
-            t.SetParent(parent, true);   // keeps where it is; the husk walks on without it
+            // A copy falls, the husk's own shield is only hidden (11 Nov: destroying the real one later left a dead
+            // renderer in CreatureLook's tint list and the creatures went invisible). The copy is ours to destroy.
+            var t = Object.Instantiate(shield.T.gameObject, shield.T.position, shield.T.rotation, parent).transform;
+            t.localScale = shield.T.lossyScale;
+            t.name = "feel: fallen shield";
+            shield.T.gameObject.SetActive(false);
             fallen.Add(new Falling { T = t, At = now, From = t.position, R0 = t.rotation, Spin = r.Anchor.right, NextFlame = now });
         }
 
@@ -198,7 +219,7 @@ namespace Hollowtide.World
         void Ring(Vector3 at, float radius)
         {
             ringMesh ??= MakeRing(0.94f, 48);
-            ringDark ??= WorldKit.Toon(new Color(0.18f, 0.05f, 0.26f), null, 0f, new Color(0.35f, 0.08f, 0.55f));
+            ringDark ??= WorldKit.NoSnow(WorldKit.Toon(new Color(0.18f, 0.05f, 0.26f), null, 0f, new Color(0.35f, 0.08f, 0.55f)));   // flat on the ground: snow would hide it
             var go = new GameObject("feel: raise ring");
             go.transform.SetParent(parent, false);
             go.transform.position = at + Vector3.up * 0.06f;

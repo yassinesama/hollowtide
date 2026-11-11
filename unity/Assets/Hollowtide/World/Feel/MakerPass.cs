@@ -32,6 +32,7 @@ namespace Hollowtide.World
             public string Item;
             public float Along, OutSpeed, MadeAt, Work, Side;
             public bool Made, Split;   // Split: a bundle the saw has cut in two, its half logs A and B
+            public bool Held;          // made, waiting at the working part until the sim says it really left (ItemOut)
             public float PoppedAt = -1f;   // real time the half logs turned into plank stacks (their bounce)
         }
 
@@ -82,6 +83,7 @@ namespace Hollowtide.World
             }
             FeelHooks.BeltItemArrived += Arrived;
             FeelHooks.BuildingProduced += Produced;
+            FeelHooks.BuildingItemOut += Out;
             live = this;
         }
 
@@ -98,6 +100,7 @@ namespace Hollowtide.World
         {
             FeelHooks.BeltItemArrived -= Arrived;
             FeelHooks.BuildingProduced -= Produced;
+            FeelHooks.BuildingItemOut -= Out;
             Clear();
             if (live == this) live = null;
         }
@@ -166,7 +169,7 @@ namespace Hollowtide.World
             ahead[0] = ahead[1] = ahead[2] = float.MaxValue;
             foreach (var p in m.Pieces)
             {
-                if (p.Made) { p.Along += Mathf.Max(speed, p.OutSpeed) * dt; continue; }
+                if (p.Made) { if (!p.Held) p.Along += Mathf.Max(speed, p.OutSpeed) * dt; continue; }
                 int lane = LaneOf(p);
                 float stop = Mathf.Min(spot, ahead[lane] - Spacing);
                 p.Along = Mathf.Min(p.Along + speed * dt, Mathf.Max(p.Along, stop));
@@ -337,20 +340,57 @@ namespace Hollowtide.World
             }
             var look = Make(item, 1f);
             if (look == null) return;
-            // A second item made in the same breath (an iron arrow gives two) starts a little behind the first.
-            float queued = m.OutQueue, start = m.Half - queued / OutSeconds * Spacing;
-            m.OutQueue += OutSeconds;
-            var became = new Piece { A = look, Item = item, Made = true, Along = start, MadeAt = m.Half };
-            became.OutSpeed = (m.Half * 2f - start) / (OutSeconds + queued);
-            m.Pieces.Add(became);
-            if (watched == null && shotFolder != null && m.Kind == shotKind && shotsTaken == 2) watched = became;
-            var exitTile = m.Root.position + m.OutDir * (m.Half + 0.5f);
-            BeltRenderer.Hide(new Vector2(exitTile.x, exitTile.z), 0.75f, OutSeconds + queued);
+            if (outSeen)
+            {
+                // The sim says when it really leaves (ItemOut): until then it waits at the working part, so a maker
+                // whose out belt is full shows its item stuck there instead of one riding out that never arrives.
+                var held = new Piece { A = look, Item = item, Made = true, Held = true, Along = m.Half, MadeAt = m.Half };
+                m.Pieces.Add(held);
+                if (watched == null && shotFolder != null && m.Kind == shotKind && shotsTaken == 2) watched = held;
+            }
+            else
+            {
+                // No ItemOut from this sim yet: it rides out at once, as before.
+                // A second item made in the same breath (an iron arrow gives two) starts a little behind the first.
+                float queued = m.OutQueue, start = m.Half - queued / OutSeconds * Spacing;
+                m.OutQueue += OutSeconds;
+                var became = new Piece { A = look, Item = item, Made = true, Along = start, MadeAt = m.Half };
+                became.OutSpeed = (m.Half * 2f - start) / (OutSeconds + queued);
+                m.Pieces.Add(became);
+                if (watched == null && shotFolder != null && m.Kind == shotKind && shotsTaken == 2) watched = became;
+                var exitTile = m.Root.position + m.OutDir * (m.Half + 0.5f);
+                BeltRenderer.Hide(new Vector2(exitTile.x, exitTile.z), 0.75f, OutSeconds + queued);
+            }
             if (m.Kind == "kiln")
             {
                 var top = m.Root.position + Vector3.up * 1.2f;
                 if (FeelHooks.InSight(top.x, top.z)) frost.Spawn(top);
             }
+        }
+
+        // An item really left the maker onto its out belt or the pile (sim ItemOut, 10 Nov; Yassine's "out animation
+        // bug": it used to ride out on Produced even with the out belt full). The first made item waiting at the working
+        // part, of that kind if one is, rides out of the front now. From the first ItemOut on, every made item waits
+        // for its own (outSeen); a sim that never sends it keeps the old ride out on Produced.
+        static bool outSeen;
+
+        void Out(int building, string item, Vector3 at)
+        {
+            outSeen = true;
+            if (!makers.TryGetValue(building, out var m)) return;
+            Piece go = null, any = null;
+            foreach (var p in m.Pieces)
+            {
+                if (!p.Made || !p.Held) continue;
+                if (any == null) any = p;
+                if (p.Item == item) { go = p; break; }
+            }
+            go ??= any;
+            if (go == null) return;
+            go.Held = false;
+            go.OutSpeed = (m.Half * 2f - go.Along) / OutSeconds;
+            var exitTile = m.Root.position + m.OutDir * (m.Half + 0.5f);
+            BeltRenderer.Hide(new Vector2(exitTile.x, exitTile.z), 0.75f, OutSeconds);
         }
 
         // The bundle at the blade is cut once the sim's work is CutAt done (Yassine, 8 Nov: "cut in two and bam, planks
@@ -467,9 +507,13 @@ namespace Hollowtide.World
                 p.Made = true;
                 p.Along = Mathf.Max(p.Along, m.Half - 0.05f * cut);
                 p.MadeAt = p.Along;
-                p.OutSpeed = (m.Half * 2f - p.Along) / OutSeconds;
-                var exitTile = m.Root.position + m.OutDir * (m.Half + 0.5f);
-                BeltRenderer.Hide(new Vector2(exitTile.x, exitTile.z), 0.75f, OutSeconds);
+                p.Held = outSeen;   // with ItemOut, the planks wait at the blade until they really leave
+                if (!p.Held)
+                {
+                    p.OutSpeed = (m.Half * 2f - p.Along) / OutSeconds;
+                    var exitTile = m.Root.position + m.OutDir * (m.Half + 0.5f);
+                    BeltRenderer.Hide(new Vector2(exitTile.x, exitTile.z), 0.75f, OutSeconds);
+                }
                 var plank = Make("plank", 1f);
                 if (p.Split)
                 {

@@ -59,6 +59,8 @@ namespace Hollowtide.World
             FeelHooks.HeroGatherTick += HeroSwing;
             FeelHooks.NodeDry -= Dry;
             FeelHooks.NodeDry += Dry;
+            FeelHooks.BuildingItemOut -= ItemOut;
+            FeelHooks.BuildingItemOut += ItemOut;
             FeelHooks.BeltItemArrived -= Arrived;
             FeelHooks.BeltItemArrived += Arrived;
             FeelHooks.RunStarted -= NewRun;
@@ -139,7 +141,8 @@ namespace Hollowtide.World
             }
             if (me.shops.TryGetValue(building, out var shop) && shop.Home)
             {
-                if (shop.Home.gameObject.activeInHierarchy) shop.GiveOut(me.hops, item, at);
+                // The hop out waits for the item to really leave (ItemOut) once this sim sends that; before, on Produced.
+                if (!outSeen && shop.Home.gameObject.activeInHierarchy) shop.GiveOut(me.hops, item, at);
                 return;
             }
             var sites = FeelHooks.Worksites;
@@ -165,6 +168,18 @@ namespace Hollowtide.World
                 float a = Random.Range(0f, Mathf.PI * 2f);
                 marks.Spawn(kind, root.position + Vector3.up * 0.6f, 0.15f, 0.15f, 0.6f, 0f, 0.3f, new Vector3(Mathf.Cos(a), 1f, Mathf.Sin(a)) * 1.6f);
             }
+        }
+
+        // An item really left a refiner (sim ItemOut, 10 Nov): it hops out of the giving side now, not when it was made,
+        // so a refiner whose out belt is full shows nothing leaving. The makers MakerPass draws handle their own.
+        static bool outSeen;
+
+        static void ItemOut(int building, string item, Vector3 at)
+        {
+            outSeen = true;
+            if (me == null || !me.shops.TryGetValue(building, out var shop) || !shop.Home) return;
+            // From the building's middle, as on Produced ("at" here is where the item went: the belt's start).
+            if (shop.Home.gameObject.activeInHierarchy) shop.GiveOut(me.hops, item, shop.Home.position);
         }
 
         // The hero's own swing cuts a tree or a rock the same way.

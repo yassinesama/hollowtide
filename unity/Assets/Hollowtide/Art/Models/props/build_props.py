@@ -75,9 +75,12 @@ def pebbles(name):
 def boulder_small(name):
     s = Shape(name)
     rng = random.Random(5)
-    s.lump((0.0, 0.16, 0.0), 0.3, (1.15, 0.75, 0.95), "stone", rng)
-    s.lump((0.16, 0.08, 0.14), 0.16, (1.0, 0.7, 1.0), "stone_dark", rng)
-    s.lump((-0.05, 0.36, 0.0), 0.09, (1.6, 0.4, 1.4), "grass_dark", rng)   # a cap of moss
+    # Never like a quarry rock (11 Nov): one dark, low, half sunk stone under a thick moss cap with grass at its foot, alone.
+    s.lump((0.0, 0.1, 0.0), 0.24, (1.2, 0.6, 1.0), "stone_dark", rng)
+    s.lump((-0.02, 0.22, 0.0), 0.19, (1.4, 0.45, 1.25), "grass_dark", rng)   # the moss cap
+    for k in range(4):
+        a = 2 * math.pi * k / 4 + 0.3
+        s.lump((0.27 * math.cos(a), 0.04, 0.22 * math.sin(a)), 0.07, (1.0, 0.8, 1.0), "grass", rng)
     return s
 
 

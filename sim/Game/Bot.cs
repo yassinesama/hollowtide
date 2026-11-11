@@ -391,7 +391,8 @@ namespace Hollowtide.Game
                     if (!SafeToRebuild(step, g)) { WaitNote(step, "an enemy is near or it is night without 100 wood"); continue; }
                     // Something keeps breaking it: after three losses in one day it waits for tomorrow instead of eating the wood.
                     if (step.LostDay != st.Clock.Day) { step.LostDay = st.Clock.Day; step.LostToday = 0; }
-                    if (step.LostToday >= 3) continue;
+                    bool beltAfterDay = genericPlan && step.Command is PlaceBelt && st.Clock.Phase != Phase.Day; // 11 Nov: a free belt is re-laid at dusk and between waves, however often it fell
+                    if (step.LostToday >= 3 && !beltAfterDay) continue;
                     var r = Restore(step);
                     if (r.Ok)
                     {
@@ -506,7 +507,7 @@ namespace Hollowtide.Game
         {
             var st = sim.State;
             int wood = st.PileByItem[st.ItemIndex("wood")];
-            if (st.Clock.Phase == Phase.Night && wood <= 100) return false;
+            if (st.Clock.Phase == Phase.Night && wood <= 100 && !(genericPlan && step.Command is PlaceBelt)) return false; // a belt costs nothing: re-laid at night when no enemy is near
             if (g.MinWood > 0 && wood < g.MinWood) return false;
             switch (step.Command)
             {

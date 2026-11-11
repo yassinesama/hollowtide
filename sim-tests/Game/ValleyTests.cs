@@ -33,7 +33,10 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Valley();
             Assert.True(sim.Waves.OneRiftPerNight);
             var picks = new List<int>();
-            var bossNights = new HashSet<int> { 3, 5, 7, 8, 9, 12 };
+            var bossNights = new HashSet<int>();                                                // the nights content gives a boss
+            var scratch = new List<WaveEntry>();
+            for (int n = 1; n <= 12; n++) { sim.WaveFor(n, scratch, out int b, out _); if (b >= 0) bossNights.Add(n); }
+            Assert.NotEmpty(bossNights);
             for (int night = 1; night <= 12; night++)
             {
                 Assert.Equal(night, sim.State.Clock.Day);

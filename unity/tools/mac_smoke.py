@@ -260,6 +260,10 @@ def parade_seconds():
     if os.path.exists(plog):
         os.remove(plog)
     subprocess.run(["caffeinate", "-u", "-t", "3"])   # a window stalls with the screen off
+    # Never takes the focus (Yassine, 11 and 12 Nov): Unity may still bring itself to the front, so whatever was in front
+    # gets it straight back, every half second while the stage runs.
+    front = subprocess.run(["osascript", "-e", 'tell application "System Events" to get the bundle identifier of first process whose frontmost is true'],
+                           capture_output=True, text=True).stdout.strip()
     subprocess.run(["open", "-g", "-n", app, "--args", "-mute", "-screen-fullscreen", "0", "-screen-width", "960", "-screen-height", "540",
                     "-ApplePersistenceIgnoreState", "YES", "-logFile", plog, "-switch", "map=maps/valley", "-switch", "reveal=1",
                     "-switch", "parade=1", "-switch", "spawnat=-21_-34", "-switch", "camera=0_-30_45",
@@ -270,7 +274,14 @@ def parade_seconds():
         return 1
     awake = subprocess.Popen(["caffeinate", "-d", "-i", "-w", str(pid)])
     try:
-        time.sleep(PARADE_SECONDS)
+        end = time.time() + PARADE_SECONDS
+        while time.time() < end:
+            if front:
+                now = subprocess.run(["osascript", "-e", 'tell application "System Events" to get the unix id of first process whose frontmost is true'],
+                                     capture_output=True, text=True).stdout.strip()
+                if now == str(pid):
+                    subprocess.run(["osascript", "-e", f'tell application id "{front}" to activate'], capture_output=True)
+            time.sleep(0.5)
     finally:
         if alive(pid):
             os.kill(pid, signal.SIGTERM)

@@ -67,11 +67,18 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Played(out _);
             var bytes = sim.SaveState();
             Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), bytes, Keep);              // the first read builds the type caches
-            var clock = Stopwatch.StartNew();
-            var back = Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), bytes, Keep);
-            clock.Stop();
+            // 12 Nov: the best of three loads, so a busy Mac (his game open beside the tests) does not fail it; a slow load is slow every time.
+            double best = double.MaxValue;
+            Hollowtide.Game.Sim back = null;
+            for (int i = 0; i < 3; i++)
+            {
+                var clock = Stopwatch.StartNew();
+                back = Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), bytes, Keep);
+                clock.Stop();
+                best = System.Math.Min(best, clock.Elapsed.TotalSeconds);
+            }
             Assert.Equal(sim.Hash(), back.Hash());
-            Assert.True(clock.Elapsed.TotalSeconds < 1.0, $"{clock.Elapsed.TotalSeconds:0.00} s for {bytes.Length / 1024} KB");
+            Assert.True(best < 1.0, $"{best:0.00} s at best of three for {bytes.Length / 1024} KB");
             Assert.True(bytes.Length < 8 * 1024 * 1024, $"{bytes.Length / 1024} KB is a lot to write at every dawn");
         }
 

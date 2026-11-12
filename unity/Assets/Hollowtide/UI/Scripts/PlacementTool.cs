@@ -727,6 +727,15 @@ namespace Hollowtide.UI
         void RoadPoints(IUiGame game, List<Vector2> into)
         {
             into.Clear(); roadKnown = true; roadRefusal = null; roadTurned = false;
+            // A guided belt step lays one fixed line whatever corner the mouse takes (sim BeltLine, 12 Nov):
+            // the ghost is that line, giver to taker, never the live route.
+            var line = game.State.tutorial.Guided ? game.State.tutorial.beltLine : null;
+            if (line != null && line.Count >= 2)
+            {
+                into.AddRange(line);
+                roadTurned = (dragFrom.p - line[line.Count - 1]).sqrMagnitude < (dragFrom.p - line[0]).sqrMagnitude;
+                return;
+            }
             stops.Clear(); stops.Add(dragFrom.p); stops.AddRange(waypoints); stops.Add(dragTo.p);
             for (int i = 1; i < stops.Count; i++)
             {

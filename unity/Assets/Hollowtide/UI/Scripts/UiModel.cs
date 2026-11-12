@@ -192,6 +192,8 @@ namespace Hollowtide.UI
         public int mission = -1, missionCount, missionTotal;
         public string missionText;
         public bool missionDone;
+        // A guided belt step's one line (sim BeltLine, tile centres giver to taker); empty on other steps.
+        public List<Vector2> beltLine = new List<Vector2>();
         // True when the step lists what it allows: the spotlight hides the rest. Old First Night steps list nothing.
         public bool Guided => active && allow.Count > 0;
         public bool Allows(string token) => !Guided || allow.Contains(token);

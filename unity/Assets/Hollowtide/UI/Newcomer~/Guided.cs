@@ -159,8 +159,10 @@ namespace Hollowtide.UI.Newcomer
                 if (a == "belt")
                 {
                     if (!Once("belt")) return;
+                    // The step's one line when the sim gives it (BeltLine); else the route a drag from From to To gets.
                     var r = sim.RouteBeltPoints(tv.From, tv.To);
-                    var pts = r.Ok && r.Points != null && r.Points.Count >= 2 ? new List<Vec2>(r.Points) : new List<Vec2> { tv.From, tv.To };
+                    var pts = tv.BeltLine != null && tv.BeltLine.Length >= 2 ? new List<Vec2>(tv.BeltLine)
+                        : r.Ok && r.Points != null && r.Points.Count >= 2 ? new List<Vec2>(r.Points) : new List<Vec2> { tv.From, tv.To };
                     Do(new PlaceBelt(pts), "the glowing line" + (r.Ok ? "" : " (no route: " + r.Reason + ")"), refusals);
                     return;
                 }

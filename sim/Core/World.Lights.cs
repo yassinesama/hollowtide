@@ -32,6 +32,7 @@ namespace Hollowtide.Core
                 if (!Buildings.IsAlive(s)) continue;
                 ref Building b = ref Buildings.items[s];
                 var k = Tables.Buildings[b.Kind];
+                b.Idle = b.Wrecked || b.Rising ? IdleReason.None : IdleOf(b, k);
                 if (b.Wrecked || b.Rising || !(s == goalSlot || IsLit(k))) { b.Light = BuildingLight.None; b.LightReason = LightReason.NotLit; continue; }
                 CountWork(ref b, k, s);
                 if (Tick - b.StoodTick < LightGraceTicks) { b.Light = BuildingLight.None; b.LightReason = LightReason.Grace; continue; }
@@ -39,7 +40,9 @@ namespace Hollowtide.Core
                 else
                 {
                     var now = LightOf(b, k, out var why);
-                    if (b.Light == BuildingLight.None || now == b.Light) { b.Light = now; b.LightReason = why; b.PendingLight = now; b.PendingSince = Tick; }
+                    // 11 Nov night: a tower red for no shots leaves red the tick it holds one again, so a fed tower never shows red (Yassine's red column beside a full belt).
+                    bool refilled = b.Light == BuildingLight.Red && b.LightReason == LightReason.EmptyShots && now != BuildingLight.Red;
+                    if (b.Light == BuildingLight.None || now == b.Light || refilled) { b.Light = now; b.LightReason = why; b.PendingLight = now; b.PendingSince = Tick; }
                     else
                     {
                         if (now != b.PendingLight) { b.PendingLight = now; b.PendingReason = why; b.PendingSince = Tick; }
@@ -79,7 +82,12 @@ namespace Hollowtide.Core
                     return;
             }
             b.IdleTicks = busy ? 0 : b.IdleTicks + 1;
+            // 11 Nov night: when a tower runs dry, remember it (the last two times), for "feed too slow".
+            if (k.Role == BuildingRole.Tower && b.IdleTicks == 1) { b.DryPrevTick = b.DryLastTick; b.DryLastTick = Tick; }
         }
+
+        /// <summary>"Feed too slow" (11 Nov night): a tower that ran dry twice within this many ticks and holds shots again shows amber.</summary>
+        public const int LightFeedSlowTicks = 60 * 20;
 
         public const int RateBucketTicks = 200, RateBuckets = 6;
 
@@ -168,12 +176,40 @@ namespace Hollowtide.Core
             return BuildingLight.Green;
         }
 
+        /// <summary>Why this standing building is doing nothing now (IdleReason), from what the tick left on it: its shots, HoldFire, target and stall.</summary>
+        IdleReason IdleOf(in Building b, BuildingKind k)
+        {
+            if (k.Role == BuildingRole.Tower)
+            {
+                if (b.FrozenLeft > 0) return IdleReason.Frozen;
+                if (!InfiniteAmmo && !HasShots(b, k)) return IdleReason.NoAmmo;
+                if (b.HoldFire == HoldFire.OnlyImmune) return IdleReason.WrongAmmo;
+                if (b.HoldFire == HoldFire.TooClose) return IdleReason.HoldingFire;
+                if (b.TargetId == 0 && b.Cooldown <= 0) return IdleReason.NoTarget;
+                return IdleReason.None;
+            }
+            switch (b.Stall)
+            {
+                case StallReason.NoInput: return IdleReason.NoInput;
+                case StallReason.OutputFull: return IdleReason.OutputFull;
+                case StallReason.Frozen: return IdleReason.Frozen;
+                case StallReason.Paused: return IdleReason.Paused;
+                case StallReason.NodeEmpty: return IdleReason.NodeEmpty;
+                case StallReason.NoRecipe: return IdleReason.NoRecipe;
+                case StallReason.NothingPicked: return IdleReason.NothingPicked;
+                case StallReason.PileEmpty: return IdleReason.PileEmpty;
+                case StallReason.UnitCap: return IdleReason.UnitCap;
+                default: return IdleReason.None;
+            }
+        }
+
         BuildingLight TowerLight(in Building b, BuildingKind k, out LightReason why)
         {
             why = LightReason.None;
             if (!InfiniteAmmo)
             {
                 if (b.IdleTicks >= LightStoppedTicks) { why = LightReason.EmptyShots; return BuildingLight.Red; }
+                if (b.DryPrevTick > 0 && Tick - b.DryPrevTick <= LightFeedSlowTicks) { why = LightReason.FeedSlow; return BuildingLight.Amber; } // ran dry twice in the last minute
                 if (!ShotsAboveFifth(b, k)) { why = LightReason.LowShots; return BuildingLight.Amber; }
             }
             if (b.FrozenLeft > 0) { why = LightReason.Frozen; return BuildingLight.Amber; }

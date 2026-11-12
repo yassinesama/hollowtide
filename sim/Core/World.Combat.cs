@@ -351,6 +351,7 @@ namespace Hollowtide.Core
             events.Add(CoreEvents.ShotFired, sourceId, shot.Projectile, Enemies.IdOf(targetSlot), aim, from);
             if (shot.ConeDegrees > 0)
             {
+                if (shot.Swing) events.Add(CoreEvents.MeleeSwing, sourceId, (int)Math.Round(shot.ConeDegrees), (int)Math.Round(aim), range, from);
                 ConeHit(shot, damage, from, tp, range, hitsAir, events);
                 return;
             }
@@ -454,6 +455,7 @@ namespace Hollowtide.Core
                 if (d2 > r2) continue;
                 float d = (float)Math.Sqrt(d2);
                 if (d > 0.01f && (dx * aim.x + dy * aim.y) / d < cosHalf) continue;
+                if (shot.Swing && !MeleeReachesFromUnit(from, s)) continue; // 11 Nov night: a blade stays on its floor
                 DamageEnemy(s, damage, shot, events);
             }
         }
@@ -632,6 +634,7 @@ namespace Hollowtide.Core
             {
                 if (!u.IsAlive(s) || u.hp[s] <= 0) continue;
                 if (u.cooldown[s] > 0) u.cooldown[s] -= dt;
+                u.idle[s] = IdleReason.None; // set again below if it stops (11 Nov night)
                 if ((u.focus[s] != 0 || u.attackMove[s]) && StepOrdered(s, events)) continue;
                 var pos = new Vec2(u.x[s], u.y[s]);
                 var order = new Vec2(u.orderX[s], u.orderY[s]);
@@ -642,14 +645,14 @@ namespace Hollowtide.Core
                     var dir = UnitDirection(pos, order, d);
                     // Walls (not gates) and open water stop our own people: never step into one from outside it.
                     int here = Grid.CellOf(pos), there = Grid.CellOf(pos.x + dir.x * step, pos.y + dir.y * step);
-                    if (there != here && (StopsUnits(there) || Grid.CliffBetween(here, there) || Grid.WallStopsUnits(here, there))) { u.state[s] = (byte)UnitState.Idle; continue; }
+                    if (there != here && (StopsUnits(there) || Grid.CliffBetween(here, there) || Grid.WallStopsUnits(here, there))) { u.state[s] = (byte)UnitState.Idle; u.idle[s] = IdleReason.NoPath; continue; }
                     if (DiagonalCorner(here, there, out int side1, out int side2) && !StopsUnits(here)
                         && (StopsUnits(side1) || StopsUnits(side2) || Grid.CliffBetween(here, side1) || Grid.CliffBetween(here, side2)))
                     {
                         // Squeezing past a corner: slide along whichever side is open instead.
                         if (!StopsUnits(side1) && !Grid.CliffBetween(here, side1) && !Grid.WallStopsUnits(here, side1)) { u.x[s] += dir.x * step; }
                         else if (!StopsUnits(side2) && !Grid.CliffBetween(here, side2) && !Grid.WallStopsUnits(here, side2)) { u.y[s] += dir.y * step; }
-                        else { u.state[s] = (byte)UnitState.Idle; continue; }
+                        else { u.state[s] = (byte)UnitState.Idle; u.idle[s] = IdleReason.NoPath; continue; }
                         u.state[s] = (byte)UnitState.Walking;
                         continue;
                     }
@@ -676,7 +679,7 @@ namespace Hollowtide.Core
                 if (u.holdFire[s]) { u.state[s] = (byte)UnitState.Idle; u.targetId[s] = 0; continue; } // busy hands: no shooting
                 var shot = shots[u.shot[s]];
                 int target = FindFocused(u.focusFirst[s], pos, u.range[s], 0f, u.hitsAir[s], (TargetRule)u.rule[s], -1, false);
-                if (target < 0) { u.state[s] = (byte)UnitState.Idle; u.targetId[s] = 0; continue; }
+                if (target < 0) { u.state[s] = (byte)UnitState.Idle; u.targetId[s] = 0; u.idle[s] = IdleReason.NoTarget; continue; }
                 u.state[s] = (byte)UnitState.Attacking;
                 u.targetId[s] = Enemies.IdOf(target);
                 u.facing[s] = new Vec2(Enemies.x[target] - pos.x, Enemies.y[target] - pos.y).AngleDegrees;
@@ -1642,7 +1645,7 @@ namespace Hollowtide.Core
 
         const float MeleeRange = 1f;        // the kind's default reach; more is a ranged kind
         /// <summary>A unit whose reach is this or less fights hand to hand (a 1.5 m reach); more is a shooter.</summary>
-        internal const float UnitMeleeRange = 2f;
+        internal const float UnitMeleeRange = 3f;
         const float WallTouchMargin = 0.15f;
 
         // ----- height (11 Nov night, DESIGN.md "height, one rule set") -----
@@ -1655,6 +1658,13 @@ namespace Hollowtide.Core
         /// shoots across a cliff; everything else on foot only reaches what is on its own floor or with it on a ramp.
         /// </summary>
         internal bool MeleeReaches(EnemyKind k, Vec2 from, Vec2 to) => k.Flies || k.Ethereal || k.AttackRange > MeleeRange || Joined(from, to);
+
+        /// <summary>Does a blow from "from" (one of ours) reach this enemy: one that flies or is a ghost always, one on foot on the same floor or a shared ramp.</summary>
+        bool MeleeReachesFromUnit(Vec2 from, int enemySlot)
+        {
+            var k = Tables.Enemies[Enemies.kind[enemySlot]];
+            return k.Flies || k.Ethereal || Joined(from, new Vec2(Enemies.x[enemySlot], Enemies.y[enemySlot]));
+        }
 
         /// <summary>Where a wall piece stands for a blow from "from": just past its line on the far side (a wall on a cliff edge belongs to the floor beyond it).</summary>
         Vec2 WallSpot(Vec2 from, Vec2 a, Vec2 b)

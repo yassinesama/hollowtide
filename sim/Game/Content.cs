@@ -376,6 +376,8 @@ namespace Hollowtide.Game
         public float BowDamage = 10, BowRange = 9, BowShotsPerSecond = 1;
         public DamageKind BowDamageKind = DamageKind.Pierce;
         public float SwordDamage = 25, SwordRange = 1.8f, SwordHitsPerSecond = 1.2f;
+        /// <summary>11 Nov night: the sword swings through an arc this wide in front of him and hits every enemy on his floor inside it (0: one enemy, as before).</summary>
+        public float SwordArcDegrees = 120;
         public DamageKind SwordDamageKind = DamageKind.Physical;
         public float GatherSecondsPerItem = 1, LoadSecondsPerItem = 0.2f, RevealRadius = 10, RespawnSeconds = 20;
         /// <summary>How far from the hero things are built and taken down; 0 anywhere.</summary>
@@ -704,14 +706,14 @@ namespace Hollowtide.Game
                 AuraRadius = Len(h, "auraRadius", 6), AuraSpeedBonus = J.F(h, "auraSpeedBonus", 0.5f),
                 BowDamage = J.F(h, "bowDamage", 10), BowRange = Len(h, "bowRange", 9), BowShotsPerSecond = J.F(h, "bowShotsPerSecond", 1),
                 BowDamageKind = Damage(J.S(h, "bowDamageKind") ?? "pierce", "hero"),
-                SwordDamage = J.F(h, "swordDamage", 25), SwordRange = Len(h, "swordRange", 1.8f), SwordHitsPerSecond = J.F(h, "swordHitsPerSecond", 1.2f),
+                SwordDamage = J.F(h, "swordDamage", 25), SwordRange = Len(h, "swordRange", 1.8f), SwordHitsPerSecond = J.F(h, "swordHitsPerSecond", 1.2f), SwordArcDegrees = J.F(h, "swordArcDegrees", 120),
                 SwordDamageKind = Damage(J.S(h, "swordDamageKind") ?? "physical", "hero"),
                 GatherSecondsPerItem = J.F(h, "gatherSecondsPerItem", 1), LoadSecondsPerItem = J.F(h, "loadSecondsPerItem", 0.2f),
                 RevealRadius = Len(h, "revealRadius", 10), RespawnSeconds = J.F(h, "respawnSeconds", 20), BuildRadius = Len(h, "buildRadius", 0),
             };
             int arrow = t.Projectiles.Add("arrow");
             g.BowShot = new ShotKind { Projectile = arrow, Damage = g.Hero.BowDamage, ShotsPerSecond = g.Hero.BowShotsPerSecond, DamageKind = g.Hero.BowDamageKind, ProjectileSpeed = Speed("arrow", h) };
-            g.SwordShot = new ShotKind { Projectile = -1, Damage = g.Hero.SwordDamage, ShotsPerSecond = g.Hero.SwordHitsPerSecond, DamageKind = g.Hero.SwordDamageKind };
+            g.SwordShot = new ShotKind { Projectile = -1, Damage = g.Hero.SwordDamage, ShotsPerSecond = g.Hero.SwordHitsPerSecond, DamageKind = g.Hero.SwordDamageKind, ConeDegrees = g.Hero.SwordArcDegrees, Swing = g.Hero.SwordArcDegrees > 0 };
             g.HeroUnitKind = t.Units.Count;
             t.Units.Add(new UnitKind { Name = "hero", Hp = g.Hero.Hp, Speed = g.Hero.Speed, Range = g.Hero.BowRange, HitsAir = true, Shot = g.BowShot });
 

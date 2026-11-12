@@ -221,6 +221,8 @@ namespace Hollowtide.Core
         public float FullUpToHp;
         /// <summary>When above 0, the shot is a cone: everything in range inside this angle is hit at once, no projectile flies.</summary>
         public float ConeDegrees;
+        /// <summary>11 Nov night: a swing (a blade): its cone reaches only those on its own floor, and it says so with MeleeSwing.</summary>
+        public bool Swing;
         /// <summary>Metres per second. 0 means the hit lands at once (a lightning arc, a pulse).</summary>
         public float ProjectileSpeed = 18f;
     }

@@ -243,6 +243,8 @@ namespace Hollowtide.Core
         internal readonly float[] destX, destY;
         /// <summary>11 Nov "Focus first" (SetFocus): which enemies it shoots before the others, a World.Focus* code; 0 none set (its own rule).</summary>
         internal readonly int[] focusFirst;
+        /// <summary>11 Nov night: why this unit is doing nothing (IdleReason: None while it walks or fights, NoTarget standing with no enemy in reach, NoPath stopped short of where it was sent by a wall, a cliff or water).</summary>
+        internal readonly IdleReason[] idle;
 
         public UnitStore(int capacity)
         {
@@ -265,6 +267,7 @@ namespace Hollowtide.Core
             burnLeft = new float[capacity]; burnDps = new float[capacity];
             focus = new int[capacity]; attackMove = new bool[capacity]; destX = new float[capacity]; destY = new float[capacity];
             focusFirst = new int[capacity];
+            idle = new IdleReason[capacity];
         }
 
         public int High => slots.High;
@@ -281,6 +284,7 @@ namespace Hollowtide.Core
         public ReadOnlySpan<bool> Healing => healing;
         /// <summary>Each unit's "Focus first" choice as a World.Focus* code (0: none set). Sim.FocusOf(id) gives it as its rule word.</summary>
         public ReadOnlySpan<int> FocusFirst => focusFirst;
+        public ReadOnlySpan<IdleReason> Idle => idle;
         public ReadOnlySpan<int> Kind => kind;
         public ReadOnlySpan<float> X => x;
         public ReadOnlySpan<float> Y => y;
@@ -340,6 +344,17 @@ namespace Hollowtide.Core
     /// </summary>
     public enum HoldFire : byte { None = 0, OnlyImmune = 1, TooClose = 2 }
 
+    /// <summary>
+    /// 11 Nov night (DESIGN.md "audit": every idle thing names its reason): why a building is doing nothing right now, one code for every kind, for the
+    /// card and the light. None: it is working. NoAmmo: a tower with nothing to fire. WrongAmmo: its ammo hurts none of the enemies in its range.
+    /// HoldingFire: the one it could hurt is inside its minimum range. NoTarget: a tower with ammo and no enemy in range. The rest are the maker's stall.
+    /// </summary>
+    public enum IdleReason : byte
+    {
+        None = 0, NoAmmo = 1, WrongAmmo = 2, HoldingFire = 3, NoTarget = 4, NoInput = 5, OutputFull = 6, Frozen = 7, Paused = 8,
+        NodeEmpty = 9, NoRecipe = 10, NothingPicked = 11, PileEmpty = 12, UnitCap = 13, NoPath = 14,
+    }
+
     /// <summary>The light on a standing building. None: no light at all; its reason says NotLit or Grace.</summary>
     public enum BuildingLight : byte { None = 0, Green = 1, Amber = 2, Red = 3 }
 
@@ -352,7 +367,7 @@ namespace Hollowtide.Core
     {
         None = 0, NoTrees = 1, NoInput = 2, OutputFull = 3, Frozen = 4, WrongMix = 5, NothingPicked = 6, PileEmpty = 7,
         FewTrees = 8, BackingUp = 9, Slow = 10, LowShots = 11, EmptyShots = 12, QuietStore = 13, NoBelt = 14, PileLow = 15, GoalLow = 16, GoalGoingOut = 17,
-        RockEmpty = 18, NotLit = 19, Grace = 20, Paused = 21,
+        RockEmpty = 18, NotLit = 19, Grace = 20, Paused = 21, FeedSlow = 22,
     }
 
     public struct Building
@@ -429,6 +444,10 @@ namespace Hollowtide.Core
         public int DryNextTick;
         /// <summary>11 Nov evening: why a tower with ammo is not shooting while enemies are in its range (the card says it); None when it shoots, is empty or sees no one. Looked at twice a second.</summary>
         public HoldFire HoldFire;
+        /// <summary>Why it is doing nothing right now (IdleReason), every tick, for every standing building; None while it works. Screen only, out of the hash.</summary>
+        public IdleReason Idle;
+        /// <summary>The ticks a tower last ran dry, and the time before that (0: never), for the "feed too slow" light.</summary>
+        internal int DryLastTick, DryPrevTick;
         /// <summary>The tick from which HoldFire is looked at again.</summary>
         public int HoldNextTick;
         /// <summary>For a tower: 0 to 100, items delivered against shots it could fire, over the last 10 seconds.</summary>

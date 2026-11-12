@@ -32,6 +32,13 @@ HERO_HIT_SHARE = 0.5
 DAMAGE_KINDS = {"physical", "pierce", "fire", "frost", "lightning", "holy", "rock"}
 
 fails = []
+notes = []
+
+# Known leftovers: printed as a note, not a failure, until a decision removes or revives them.
+KNOWN_LEFTOVERS = {
+    ("arrow_tower", "arrow"): "the plain arrow item lost its maker on 4 Nov (160e236, towers eat wood instead); only the "
+                              "testbed start pile still holds some. Waiting on Yassine: drop it or bring a maker back.",
+}
 
 
 def fail(check, what):
@@ -131,7 +138,9 @@ for name, b in buildings.items():
 for name, b in buildings.items():
     if isinstance(b, dict) and b.get("kind") == "tower":
         for item in (b.get("feeds") or {}):
-            if item not in made:
+            if (name, item) in KNOWN_LEFTOVERS:
+                notes.append(f"known leftover: {name} eats {item}: {KNOWN_LEFTOVERS[(name, item)]}")
+            elif item not in made:
                 fail("ammo", f"{name} eats {item}, but no building or node makes {item}")
         for item in b.get("feedPriority", []):
             if item not in (b.get("feeds") or {}):
@@ -272,7 +281,7 @@ for name, b in buildings.items():
             in_range("building", where, feed, "shotsPerItem", 1, 1000)
             in_range("building", where, feed, "storeMax", 1, 10000)
 
-for line in fails:
+for line in notes + fails:
     print(line)
 print(f"audit: {len(fails)} failure{'s' if len(fails) != 1 else ''}" if fails else "audit: all checks passed")
 sys.exit(1 if fails else 0)

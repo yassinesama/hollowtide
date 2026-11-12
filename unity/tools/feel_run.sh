@@ -24,5 +24,7 @@ while read -r log args; do
   # shellcheck disable=SC2086
   "$ROOT/unity/tools/open_game.sh" 300 -mute -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -ApplePersistenceIgnoreState YES -logFile "$log" $args > /dev/null 2>&1 < /dev/null
   code=$?
-  echo "$(date +%H:%M:%S) exit $code, $(ls "$(dirname "$log")" | grep -c '\.png$') pictures in $(dirname "$log")"
+  # 12 Nov: each picture checks its subject is on screen first (LookChecks.CheckSubject); a miss is said here, not found later.
+  off="$(grep -c 'subject .* off screen' "$log" 2>/dev/null)"
+  echo "$(date +%H:%M:%S) exit $code, $(ls "$(dirname "$log")" | grep -c '\.png$') pictures in $(dirname "$log")$([ "${off:-0}" != 0 ] && echo ", SUBJECT OFF SCREEN in $off")"
 done < "$1"

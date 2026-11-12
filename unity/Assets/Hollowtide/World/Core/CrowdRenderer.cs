@@ -384,6 +384,12 @@ namespace Hollowtide.World
             // Drawn before the bodies (queue 2001, bodies at BodyQueue), so only terrain can light it: drawn after, it lit every
             // place a body hides its own parts (11 Nov night: runners' chests red under their skulls in plain view, as the hero's face was).
             seenBehind ??= WorldKit.SilhouetteFirst(UseUnits ? WorldKit.UnitSeen : WorldKit.EnemySeen);
+            if (!queuesLogged && batches.Count > 0)
+            {
+                queuesLogged = true;
+                var bq = Looks.Count > 0 && Looks[0].Material != null ? Looks[0].Material.renderQueue : -1;
+                Debug.Log($"crowd {(UseUnits ? "units" : "enemies")}: body queue {bq} (tinted {Looks[0].Tinted(1)?.renderQueue}), outline queue {seenBehind.renderQueue}, outline {(NoSeen ? "off" : "on")}");
+            }
             if (!NoSeen)
                 for (int i = 0; i < batches.Count; i++)
                     if ((i / (Frames * Tints)) % States != 2) batches[i].DrawWith(seenBehind);
@@ -391,6 +397,7 @@ namespace Hollowtide.World
         Material seenBehind;
         // Look checks only (noseen=1): no see-through outline, to tell it apart from any other red on a body.
         public static bool NoSeen;
+        bool queuesLogged;
     }
 
     // Shots: each one flies on an arc from where it left to where it is headed (the height from how

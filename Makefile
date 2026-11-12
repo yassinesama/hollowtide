@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: content-check play-barracks play-testbed play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: parade content-check play-barracks play-testbed play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -286,3 +286,7 @@ colossus-sweep:
 
 difficulty:
 	$(DOTNET) run -c Release --project tools/headless -- difficulty
+
+# Headless proofs by numbers: plays the parade scenes on the test maps with no window and fails on any check.
+parade: quiet
+	$(LOCKED) bash unity/tools/parade.sh

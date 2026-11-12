@@ -413,6 +413,12 @@ namespace Hollowtide.Core
         /// <summary>Counts up each time the fields are rebuilt, so a road drawn from them is redone only then.</summary>
         public int FlowVersion { get; private set; }
 
+        /// <summary>
+        /// 11 Nov night (option B): while the lakes are frozen every walker counts the time to break a wall, so an open way over the ice beats breaking
+        /// one; the rest of the year walls are free on the road and only seeksWeakSpot kinds weigh them. The one place to change it (true: always).
+        /// </summary>
+        bool WalkersWeighWalls => lakesFrozen;
+
         void RefreshFlow()
         {
             flowDirty = false;
@@ -423,7 +429,7 @@ namespace Hollowtide.Core
             for (int i = 0; i < classFields.Count; i++)
             {
                 classFields[i].CostPerHp = i == ghostClass ? 0f : Tables.BlockerCostPerHp >= 0 ? Tables.BlockerCostPerHp : classCostPerHp[i];
-                classFields[i].WallCostPerHp = classSeeksWeakSpot[i] ? classFields[i].CostPerHp : 0f;
+                classFields[i].WallCostPerHp = classSeeksWeakSpot[i] || WalkersWeighWalls ? classFields[i].CostPerHp : 0f;
                 if (classFields[i].Swim == 2 && LandingCell >= 0)
                 {
                     var lc = Grid.CellCentre(LandingCell);

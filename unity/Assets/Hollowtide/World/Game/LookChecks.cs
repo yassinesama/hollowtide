@@ -198,6 +198,7 @@ namespace Hollowtide.World
                 // fxlog=1: once a second, how many enemies burn, are slowed, frozen, stunned.
                 if (k == "fxlog" && v == "1") fxLog = true;
                 if (k == "noseen" && v == "1") CrowdRenderer.NoSeen = true;
+                if (k == "plainbody" && v == "1") CrowdRenderer.PlainBodies = true;
                 if (k == "clickenemy" && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ce)) clickEnemyAt = ce;
                 // herolog=1: once a second, where the hero stands (the click check reads it).
                 if (k == "herolog" && v == "1") heroLog = true;

@@ -284,7 +284,16 @@ namespace Hollowtide.World
                 int mesh = (i / Tints) % (States * Frames);
                 batches.Add(new InstancedBatch(look.Meshes[mesh], look.Tinted(i % Tints), true));
             }
+            if (PlainBodies && !plained)
+            {
+                plained = true;   // look checks only: every body's texture off, its tinted copies too
+                foreach (var l in Looks) for (int k = 0; k < Tints; k++) { var m = l.Tinted(k); if (m != null && m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", null); }
+            }
             foreach (var b in batches) b.Clear();
+            foreach (var b in hiddenBatches) b?.Clear();
+            seenBehind ??= WorldKit.SilhouetteFirst(UseUnits ? WorldKit.UnitSeen : WorldKit.EnemySeen);
+            var eye = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
+            bool anyCliff = Ground.Rims.Count > 0 && Camera.main != null;
             var p = UseUnits ? prev.Units : prev.Enemies;
             var c = UseUnits ? cur.Units : cur.Enemies;
             float t = Time.time;
@@ -348,6 +357,14 @@ namespace Hollowtide.World
                 }
                 var m = Matrix4x4.TRS(pos, WorldKit.Facing(face), size);
                 batches[((kind * States + st) * Frames + frame) * Tints + tint].Add(m);
+                // The see-through outline only for a body a cliff really hides from the camera (11 Nov night: drawn for every
+                // body, it painted red where runners overlap each other in plain view; pictures eighth-4, outline on and off).
+                // Each body is tested every fourth frame, staggered by slot, and keeps its answer between (200 runners stay cheap).
+                if (anyCliff && st != 2 && !NoSeen && slot < hiddenNow.Length)
+                {
+                    if ((slot + Time.frameCount) % 4 == 0) hiddenNow[slot] = HiddenByTerrain(eye, pos, look.Scale);
+                    if (hiddenNow[slot]) Hidden((kind * States + st) * Frames + frame, look).Add(m);
+                }
                 if (st != 2 && slot < drawnFrame.Length) { drawnAt[slot] = pos; drawnScale[slot] = look.Scale; drawnFrame[slot] = Time.frameCount; }
                 drawn++;
                 if (Marks != null && !UseUnits) { StatusLooks(slot, fx, sunburnt, pos, look.Scale, t); KindLooks(kind, slot, pos, look.Scale, t); }
@@ -390,13 +407,45 @@ namespace Hollowtide.World
                 var bq = Looks.Count > 0 && Looks[0].Material != null ? Looks[0].Material.renderQueue : -1;
                 Debug.Log($"crowd {(UseUnits ? "units" : "enemies")}: body queue {bq} (tinted {Looks[0].Tinted(1)?.renderQueue}), outline queue {seenBehind.renderQueue}, outline {(NoSeen ? "off" : "on")}");
             }
-            if (!NoSeen)
-                for (int i = 0; i < batches.Count; i++)
-                    if ((i / (Frames * Tints)) % States != 2) batches[i].DrawWith(seenBehind);
+            foreach (var b in hiddenBatches) b?.Draw();
+        }
+
+        readonly List<InstancedBatch> hiddenBatches = new List<InstancedBatch>();
+        readonly bool[] hiddenNow = new bool[8192];
+        InstancedBatch Hidden(int index, KindLook look)
+        {
+            while (hiddenBatches.Count <= index) hiddenBatches.Add(null);
+            return hiddenBatches[index] ??= new InstancedBatch(look.Meshes[index % (States * Frames)], seenBehind, false);
+        }
+
+        // Whether the ground (a plateau or a cliff) stands between the camera and this body's feet or head: a walk along the
+        // line from the body toward the eye, 1 m at a time over the first 40 m, against the drawn ground height.
+        static bool HiddenByTerrain(Vector3 eye, Vector3 feet, float scale)
+        {
+            var head = feet + Vector3.up * 1.6f * scale;
+            return Blocked(eye, feet + Vector3.up * 0.3f) || Blocked(eye, head);
+        }
+
+        static bool Blocked(Vector3 eye, Vector3 from)
+        {
+            var d = eye - from;
+            float len = d.magnitude;
+            if (len < 0.01f) return false;
+            d /= len;
+            float most = Mathf.Min(len, 40f);
+            for (float t = 1f; t < most; t += 1f)
+            {
+                var q = from + d * t;
+                if (Ground.At(q.x, q.z) > q.y) return true;
+            }
+            return false;
         }
         Material seenBehind;
         // Look checks only (noseen=1): no see-through outline, to tell it apart from any other red on a body.
         public static bool NoSeen;
+        // Look checks only (plainbody=1): bodies without their texture, plain white, to tell a texture's colour from an effect.
+        public static bool PlainBodies;
+        bool plained;
         bool queuesLogged;
     }
 

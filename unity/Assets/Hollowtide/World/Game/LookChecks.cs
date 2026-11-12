@@ -197,6 +197,7 @@ namespace Hollowtide.World
                 if (k == "camera") { CameraRig.NoInput = true; var c3 = v.Split('_'); if (c3.Length == 3 && float.TryParse(c3[0], out var cx) && float.TryParse(c3[1], out var cy) && float.TryParse(c3[2], out var cd)) { WorldGame.LookAt = new Vector2(cx, cy); WorldGame.LookDistance = cd; } }
                 // fxlog=1: once a second, how many enemies burn, are slowed, frozen, stunned.
                 if (k == "fxlog" && v == "1") fxLog = true;
+                if (k == "noseen" && v == "1") CrowdRenderer.NoSeen = true;
                 if (k == "clickenemy" && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ce)) clickEnemyAt = ce;
                 // herolog=1: once a second, where the hero stands (the click check reads it).
                 if (k == "herolog" && v == "1") heroLog = true;

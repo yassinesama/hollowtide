@@ -367,7 +367,7 @@ namespace Hollowtide.UI
         // strip, on a dark band, and the income and tonight lines step down. Phone: its own centred line already.
         bool pileBelow;
         Image pileBand;
-        const float BelowH = 36f;
+        const float BelowH = 42f;   // the band's height plus a gap, so the income line does not touch it (12 Nov)
         void FitPile()
         {
             float stripW = stripRect.rect.width;
@@ -405,6 +405,24 @@ namespace Hollowtide.UI
 
         // For the shots: the row sits on its own line under the strip.
         public bool PileBelow => pileBelow;
+
+        // How far down from the top of the screen, in screen pixels, the strip and its lines reach: the
+        // strip, the resource row when it has its own line, the income line and the tonight line.
+        // World signs stay out of it (12 Nov: a "Core level 2" tag showed through the resource band).
+        static readonly Vector3[] corners = new Vector3[4];
+        public float CoverPx
+        {
+            get
+            {
+                float lowest = Screen.height;
+                void Low(RectTransform r) { if (r == null || !r.gameObject.activeInHierarchy) return; r.GetWorldCorners(corners); lowest = Mathf.Min(lowest, corners[0].y); }
+                Low(stripRect);
+                if (pileBelow || twoRows) Low(pileRow);
+                if (!string.IsNullOrEmpty(rateLine.text)) Low(rateLine.rectTransform);
+                Low(nightLine.rectTransform);
+                return Screen.height - lowest;
+            }
+        }
 
         public void Refresh(UiState s, float phaseLength)
         {

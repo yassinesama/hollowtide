@@ -845,6 +845,7 @@ namespace Hollowtide.UI
             if (!admin.Open) minimap.Refresh(s, Cam, IsSeen);
             overlay.IsSeen = IsSeen;
             overlay.EnemyBars = EnemyHealthBars;
+            overlay.TopCoverPx = top != null ? top.CoverPx : 0f;
             overlay.Refresh(s, Cam);
             banners.Refresh(s);
             OrdersFrame(s, input);
@@ -898,6 +899,9 @@ namespace Hollowtide.UI
             toastShowAt = Time.unscaledTime;
             toastUntil = toastShowAt + 2f;
         }
+
+        // Screen pixels the top strip and its lines cover, for the overlay and the shots' overlap check.
+        public float TopCoverPx => top != null ? top.CoverPx : 0f;
 
         // Takes the last placement back (Cmd Z, the Undo button on a phone).
         public void UndoLast()

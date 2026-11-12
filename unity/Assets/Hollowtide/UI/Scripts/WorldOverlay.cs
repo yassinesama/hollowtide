@@ -172,6 +172,9 @@ namespace Hollowtide.UI
         // Enemy health bars belong to the world renderer in the game (one call for the whole crowd).
         // Only the UI test scene turns these on.
         public bool EnemyBars;
+        // Screen pixels at the top that the strip and its lines cover; a sign whose spot lands there is
+        // not drawn, it would only show through the strip's bands (12 Nov).
+        public float TopCoverPx;
 
         // Where a world spot lands on the canvas. False when it is in the fog or outside the
         // camera picture: every sign goes through here, so nothing in the fog ever shows.
@@ -183,6 +186,8 @@ namespace Hollowtide.UI
             if (sp.z <= 0f) return false;
             if (sp.x < -margin || sp.y < -margin || sp.x > Screen.width + margin || sp.y > Screen.height + margin) return false;
             float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
+            // A sign grows up from its spot, about 22 high: keep its top clear of the strip.
+            if (TopCoverPx > 0f && sp.y + 22f * k > Screen.height - TopCoverPx) return false;
             pos = new Vector2(sp.x / k, sp.y / k);
             return true;
         }

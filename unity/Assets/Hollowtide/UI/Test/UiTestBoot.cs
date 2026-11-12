@@ -298,6 +298,17 @@ namespace Hollowtide.UI.Test
                              .Append(t.text.Length > 40 ? t.text.Substring(0, 40) : t.text).Append("'\n");
                 }
             }
+            // The strip rule (12 Nov): no world sign shows under the top strip, its band or its lines.
+            float coverBottom = Screen.height - ui.TopCoverPx;
+            foreach (var t in texts)
+            {
+                if (!t.enabled || string.IsNullOrEmpty(t.text) || !t.gameObject.activeInHierarchy) continue;
+                var layer = t.transform;
+                while (layer != null && layer.name != "WorldOverlay") layer = layer.parent;
+                if (layer == null) continue;
+                if (GlyphRect(t).yMax > coverBottom + 2f)
+                    found.Append(shot).Append(": world sign '").Append(t.text.Length > 40 ? t.text.Substring(0, 40) : t.text).Append("' under the top strip\n");
+            }
             if (found.Length == 0) return;
             System.IO.File.AppendAllText(file, found.ToString());
             Debug.LogWarning("ui overlap:\n" + found);

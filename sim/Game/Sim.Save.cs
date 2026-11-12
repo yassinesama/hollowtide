@@ -17,7 +17,7 @@ namespace Hollowtide.Game
         /// <summary>The run so far as text: the log's header, one line per command, and a last line with this tick and its hash. Store it whole, replacing the last one. Hand it back to Resume.</summary>
         public string SaveText()
         {
-            if (savedLines.Length == 0) savedLines.Append(CommandLog.Header(startSeed, Path.GetFileName(Map.Key) + ".json", Content.MaxRing, tutorial != null, beganUnderOldBelts)).Append('\n');
+            if (savedLines.Length == 0) savedLines.Append(CommandLog.Header(startSeed, Path.GetFileName(Map.Key) + ".json", Content.MaxRing, tutorial != null, beganUnderOldBelts, tutGame)).Append('\n');
             for (; savedCount < played.Count; savedCount++) savedLines.Append(CommandLog.Line(played[savedCount].tick, played[savedCount].cmd)).Append('\n');
             return savedLines + CommandLog.End(TickCount, new string[0], Hash()) + "\n";
         }
@@ -40,6 +40,8 @@ namespace Hollowtide.Game
             var o = (options ?? new SimOptions()).Clone();
             o.MaxRing = log.Ring;
             o.Tutorial = log.Tutorial;
+            o.GuidedGame = log.GuidedGame;
+            o.GuidedId = log.GuidedId;
             var sim = Create(map, content, log.Seed, o);
             sim.World.LegacyBeltJoins = log.LegacyBelts;                    // 12 Nov: an old game replays with the joins it was built with...
             sim.beganUnderOldBelts = log.LegacyBelts;
@@ -64,7 +66,7 @@ namespace Hollowtide.Game
         /// </summary>
         public byte[] SaveState() => Snapshot.Write(this, new Snapshot.Header
         {
-            Map = Path.GetFileName(Map.Key), Seed = startSeed, Ring = Content.MaxRing, Tutorial = tutorial != null, Tick = TickCount, Hash = Hash(),
+            Map = Path.GetFileName(Map.Key), Seed = startSeed, Ring = Content.MaxRing, Tutorial = tutorial != null, GuidedGame = tutGame, Tick = TickCount, Hash = Hash(),
         }, SnapshotExternals());
 
         /// <summary>
@@ -80,6 +82,7 @@ namespace Hollowtide.Game
             var o = (options ?? new SimOptions()).Clone();
             o.MaxRing = h.Ring;
             o.Tutorial = h.Tutorial;
+            o.GuidedGame = h.GuidedGame;
             var sim = Create(map, content, h.Seed, o);
             Snapshot.ReadInto(state, sim, sim.SnapshotExternals());
             sim.World.OnEnemyDied = sim.OnEnemyDied;                         // delegates are not saved: wire them as Create does

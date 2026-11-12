@@ -17,7 +17,7 @@ namespace Hollowtide.Headless
             var log = CommandLog.Read(File.ReadAllLines(file));
             foreach (var p in log.Problems) Console.WriteLine("UNREAD " + p);
             string mapPath = Path.IsPathRooted(log.Map) || File.Exists(log.Map) ? log.Map : Path.Combine(content, "maps", Path.GetFileName(log.Map));
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(mapPath), ContentSet.FromDirectory(content), log.Seed, new SimOptions { MaxRing = log.Ring, Tutorial = log.Tutorial, CrowdSpacingScale = 1f } /* the game's crowd spacing, as the bridge plays it */);
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(mapPath), ContentSet.FromDirectory(content), log.Seed, new SimOptions { MaxRing = log.Ring, Tutorial = log.Tutorial, GuidedGame = log.GuidedGame, GuidedId = log.GuidedId, CrowdSpacingScale = 1f } /* the game's crowd spacing, as the bridge plays it */);
             sim.World.LegacyBeltJoins = log.LegacyBelts && Environment.GetEnvironmentVariable("REPLAY_NEWBELTS") != "1"; // a game begun before 12 Nov keeps the old belt joins (REPLAY_NEWBELTS=1: the new rule from the start)
             Console.WriteLine($"replay {file}: map {log.Map}, ring {log.Ring}, seed {log.Seed}, {log.Commands.Count} commands, written by sim {log.SimCommit ?? "unstamped"} content {log.ContentCommit ?? "unstamped"}, replayed by sim {SimBuild.Commit}");
             if (log.SimCommit != null && log.SimCommit != "dev" && SimBuild.Commit != "dev" && log.SimCommit != SimBuild.Commit) Console.WriteLine("WARNING: another sim wrote this log; check out that commit to replay it exactly");

@@ -8,7 +8,7 @@ namespace Hollowtide.Sim.Tests.Game
 {
     public class TutorialTests
     {
-        static Hollowtide.Game.Sim New() => Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { Tutorial = true });
+        static Hollowtide.Game.Sim New() => Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { Tutorial = true, GuidedId = "first-night" });
 
         internal static void Until(Hollowtide.Game.Sim sim, int step, int seconds = 90)
         {
@@ -61,7 +61,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = New();
             var t = sim.State.Tutorial;
-            var plan = sim.Content.Tutorial;
+            var plan = sim.tutorial;
             Assert.Equal("", t.TouchText);                                                      // the walk step has none of its own
             Assert.Equal("Tap the ground to walk.", t.TouchHelperText);
             sim.Apply(new HeroMove(plan.Places["grove"].Pos));
@@ -75,7 +75,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = New();
             var t = sim.State.Tutorial;
-            var plan = sim.Content.Tutorial;
+            var plan = sim.tutorial;
             sim.Apply(new HeroMove(plan.Places["grove"].Pos));
             Until(sim, 1);
             Assert.True(sim.Apply(new HeroGather(NearestTree(sim))).Ok);

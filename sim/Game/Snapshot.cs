@@ -28,7 +28,7 @@ namespace Hollowtide.Game
     static class Snapshot
     {
         const int Magic = 0x31535448;   // "HTS1"
-        const int Format = 1;
+        const int Format = 2;                                                     // 2 (12 Nov): the guided game in the header
 
         const byte TagNull = 0, TagRef = 1, TagExternal = 2, TagNew = 3, TagString = 4, TagBoxed = 5;
 
@@ -42,6 +42,8 @@ namespace Hollowtide.Game
             public ulong Seed;
             public int Ring;
             public bool Tutorial;
+            /// <summary>The guided game (12 Nov, format 2).</summary>
+            public int GuidedGame;
             public int Tick;
             public ulong Hash;
         }
@@ -63,6 +65,7 @@ namespace Hollowtide.Game
             o.Write(header.Seed);
             o.Write(header.Ring);
             o.Write(header.Tutorial);
+            o.Write(header.GuidedGame);
             o.Write(header.Tick);
             o.Write(header.Hash);
             o.Write(root.GetType().AssemblyQualifiedName);
@@ -88,7 +91,7 @@ namespace Hollowtide.Game
             {
                 if (r.ReadInt32() != Magic) throw new SnapshotRefused("not a game state");
                 if (r.ReadInt32() != Format) throw new SnapshotRefused("an older save format");
-                return new Header { Map = r.ReadString(), Seed = r.ReadUInt64(), Ring = r.ReadInt32(), Tutorial = r.ReadBoolean(), Tick = r.ReadInt32(), Hash = r.ReadUInt64() };
+                return new Header { Map = r.ReadString(), Seed = r.ReadUInt64(), Ring = r.ReadInt32(), Tutorial = r.ReadBoolean(), GuidedGame = r.ReadInt32(), Tick = r.ReadInt32(), Hash = r.ReadUInt64() };
             }
             catch (EndOfStreamException) { throw new SnapshotRefused("the save is cut short"); }
         }
@@ -101,7 +104,7 @@ namespace Hollowtide.Game
             {
                 ReadHeader(data);
                 r.BaseStream.Position = 0;
-                r.ReadInt32(); r.ReadInt32(); r.ReadString(); r.ReadUInt64(); r.ReadInt32(); r.ReadBoolean(); r.ReadInt32(); r.ReadUInt64();
+                r.ReadInt32(); r.ReadInt32(); r.ReadString(); r.ReadUInt64(); r.ReadInt32(); r.ReadBoolean(); r.ReadInt32(); r.ReadInt32(); r.ReadUInt64();
                 if (r.ReadString() != root.GetType().AssemblyQualifiedName || r.ReadUInt64() != Shape(root.GetType())) throw new SnapshotRefused("the game has changed since this save");
                 var externals = Walk(externalRoots);
                 if (r.ReadInt32() != externals.list.Count || r.ReadUInt64() != externals.shape) throw new SnapshotRefused("the content has changed since this save");

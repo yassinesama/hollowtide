@@ -124,7 +124,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_tutorial_save_comes_back_as_a_tutorial()
         {
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { Tutorial = true });
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { Tutorial = true, GuidedId = "first-night" });
             G.Run(sim, 40);
             var back = Hollowtide.Game.Sim.Resume(G.Map(), G.Content(), sim.SaveText());
             Assert.True(back.State.Tutorial.Active);

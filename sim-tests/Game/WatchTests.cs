@@ -41,7 +41,7 @@ namespace Hollowtide.Sim.Tests.Game
             Seconds(1);
         }
 
-        static Hollowtide.Game.Sim Make(bool tutorial) => Hollowtide.Game.Sim.Create(G.Map(), G.Content(), Seed, new SimOptions { MaxRing = Ring, Tutorial = tutorial });
+        static Hollowtide.Game.Sim Make(bool tutorial) => Hollowtide.Game.Sim.Create(G.Map(), G.Content(), Seed, new SimOptions { MaxRing = Ring, Tutorial = tutorial, GuidedId = tutorial ? "first-night" : null });
 
         public List<SimEvent> Seconds(float s) => G.Run(Sim, (int)(s * 20));
 
@@ -176,7 +176,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var w = new Scene(tutorial: true);
             var t = w.Sim.State.Tutorial;
-            w.Do(new HeroMove(w.Sim.Content.Tutorial.Places["grove"].Pos));
+            w.Do(new HeroMove(w.Sim.tutorial.Places["grove"].Pos));
             TutorialTests.Until(w.Sim, 1);
             w.Do(new HeroGather(TutorialTests.NearestTree(w.Sim)));
             TutorialTests.Until(w.Sim, 2);
@@ -231,7 +231,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var w = new Scene(tutorial: true);
             var t = w.Sim.State.Tutorial;
-            var plan = w.Sim.Content.Tutorial;
+            var plan = w.Sim.tutorial;
             int started = w.Sim.TickCount;
             for (int i = 0; i < plan.Steps.Count; i++)
             {

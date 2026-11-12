@@ -88,7 +88,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_tutorial_has_no_next_night()
         {
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { Tutorial = true });
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { Tutorial = true, GuidedId = "first-night" });
             Assert.Equal(0, sim.State.NextNightNumber);
             Assert.Empty(sim.State.NextNight);
         }

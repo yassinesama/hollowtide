@@ -43,6 +43,8 @@ namespace Hollowtide.Game
     }
     /// <summary>Tutorial only: leave it now. State.Tutorial.WantsRealGame then asks the screen for the first map.</summary>
     public record SkipTutorial() : Command;
+    /// <summary>The guided step's button (12 Nov), by its label: passes a buttonPressed step. Never refused by the guided gate; refused off such a step.</summary>
+    public record TutorialButton(string Label) : Command;
     /// <summary>Tutorial only: the last step's button. Same answer as SkipTutorial, once the tutorial is done or from any step.</summary>
     public record StartRealGame() : Command;
     /// <summary>Dismantle: refunds the full cost and anything inside to the pile. On a ruin: refunds half the cost. On a tree (a node id): the tree is gone, nothing back, its tile free at once; not_removable for any other node.</summary>
@@ -248,6 +250,8 @@ namespace Hollowtide.Game
         public const string StackFull = "stack_full";
         /// <summary>HeroGather on a node with nothing left to take (12 Nov).</summary>
         public const string NothingLeft = "nothing_left";
+        /// <summary>The guided start (12 Nov): the step's own thing, but not on the marked spot (guided_spot); anything the step does not show (guided_step).</summary>
+        public const string GuidedSpot = "guided_spot", GuidedStep = "guided_step";
         public const string WrongItem = "wrong_item";
         public const string BadShape = "bad_shape";
         public const string UnknownKind = "unknown_kind";

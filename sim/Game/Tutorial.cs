@@ -34,17 +34,34 @@ namespace Hollowtide.Game
         public int ThenCount, ThenGroups = 1, WallBreakPercent, WallBreakGroup;
         public float SecondsApart;
         public TutorialHelper Helper;
+        /// <summary>
+        /// 12 Nov, the guided start: the only controls this step shows and accepts (ui's tokens: bar:kind, place:kind, belt, select:id,
+        /// card:pause|reinforce|target, core:grow, hero:gather|unload|load|move, none). Null: the step gates nothing (the old First Night).
+        /// </summary>
+        public string[] Allow;
+        /// <summary>A watch step: the building kind whose standing one the world lights (TutorialView.LookAt).</summary>
+        public string Look;
+        /// <summary>pass.stall for buildingStalled: output_full, no_input, node_empty and the other StallReason words.</summary>
+        public string Stall;
     }
 
     /// <summary>content/tutorial.json, lengths turned into world units.</summary>
     public sealed class TutorialPlan
     {
         public string Name;
+        /// <summary>The game's id in tutorial.json's "games" (guided-wood).</summary>
+        public string Id;
+        /// <summary>The map this game is played on ("first"), for the screen to load.</summary>
+        public string Map;
+        /// <summary>Tokens every step of this game accepts besides its own (hero:move).</summary>
+        public string[] AlwaysAllow = new string[0];
         public int Ring;
         public float SightRadius, NightMaxSeconds, DawnSeconds, HeroRespawnSeconds, StallSeconds;
         public bool CoreCanDie = true;
         public Dictionary<string, int> StartPile = new Dictionary<string, int>();
         public Prebuilt Prebuilt = new Prebuilt();
+        /// <summary>12 Nov: the file names its own pieces and pile; without them the map's own stand (a guided game's base drawn on its map).</summary>
+        public bool HasPrebuilt, HasStartPile;
         public readonly Dictionary<string, TutorialPlace> Places = new Dictionary<string, TutorialPlace>();
         public readonly List<TutorialStep> Steps = new List<TutorialStep>();
 
@@ -52,8 +69,9 @@ namespace Hollowtide.Game
 
         public static TutorialPlan Read(JObject j)
         {
-            var t = new TutorialPlan { Name = J.S(j, "name"), Ring = J.I(j, "ring", 0), SightRadius = J.F(j, "sightTiles", 10) * GameContent.TileSize };
-            if (j["startPile"] is JObject pile) t.StartPile = J.ItemMap(pile);
+            var t = new TutorialPlan { Name = J.S(j, "name"), Id = J.S(j, "id"), Map = J.S(j, "map"), Ring = J.I(j, "ring", 0), SightRadius = J.F(j, "sightTiles", 10) * GameContent.TileSize };
+            t.AlwaysAllow = Strings(j["alwaysAllow"]) ?? t.AlwaysAllow;
+            if (j["startPile"] is JObject pile) { t.StartPile = J.ItemMap(pile); t.HasStartPile = true; }
             if (j["clock"] is JObject clock) { t.NightMaxSeconds = J.F(clock, "nightMaxSeconds", 45); t.DawnSeconds = J.F(clock, "dawnSeconds", 3); }
             if (j["rules"] is JObject rules)
             {
@@ -63,6 +81,7 @@ namespace Hollowtide.Game
             }
             if (j["prebuilt"] is JObject pb)
             {
+                t.HasPrebuilt = true;
                 if (pb["buildings"] is JArray bs) foreach (JObject b in bs) t.Prebuilt.Buildings.Add((J.S(b, "kind"), P(b["pos"]), J.I(b, "rotation", 0)));
                 if (pb["splitters"] is JArray ss) foreach (JObject s in ss) t.Prebuilt.Splitters.Add((P(s["pos"]), J.I(s, "rotation", 0)));
                 if (pb["belts"] is JArray bl)
@@ -87,10 +106,12 @@ namespace Hollowtide.Game
                 {
                     var step = new TutorialStep { Id = J.S(s, "id"), Icon = J.S(s, "icon"), Text = J.S(s, "text"), TouchText = J.S(s, "touchText"), Seconds = J.F(s, "seconds", 0) };
                     if (s["bar"] is JArray bar) { step.Bar = new string[bar.Count]; for (int i = 0; i < bar.Count; i++) step.Bar[i] = (string)bar[i]; }
+                    step.Allow = Strings(s["allow"]);
+                    step.Look = J.S(s, "look");
                     if (s["pass"] is JObject pass)
                     {
                         step.Trigger = J.S(pass, "trigger"); step.Item = J.S(pass, "item"); step.Kind = J.S(pass, "kind");
-                        step.Place = J.S(pass, "place"); step.Button = J.S(pass, "button"); step.Count = J.I(pass, "count", 1);
+                        step.Place = J.S(pass, "place"); step.Button = J.S(pass, "button"); step.Count = J.I(pass, "count", 1); step.Stall = J.S(pass, "stall");
                     }
                     if (s["then"] is JObject then)
                     {
@@ -107,6 +128,44 @@ namespace Hollowtide.Game
                     t.Steps.Add(step);
                 }
             return t;
+        }
+
+        static string[] Strings(JToken t)
+        {
+            if (!(t is JArray a)) return null;
+            var r = new string[a.Count];
+            for (int i = 0; i < a.Count; i++) r[i] = (string)a[i];
+            return r;
+        }
+
+        /// <summary>12 Nov: tutorial.json as a list of guided games ("games": [...]); a file without "games" is one game.</summary>
+        public static List<TutorialPlan> ReadAll(JObject j)
+        {
+            var list = new List<TutorialPlan>();
+            if (j["games"] is JArray games) foreach (JObject g in games) list.Add(Read(g));
+            else list.Add(Read(j));
+            return list;
+        }
+
+        /// <summary>
+        /// Which game to play: by id when one is given, else by number, else the file's "start" game (its first when it names none). 0 for a
+        /// file without "games". Throws ContentException for an id or number the file does not have.
+        /// </summary>
+        public static int Resolve(JObject j, int game, string id)
+        {
+            if (!(j["games"] is JArray games)) return 0;
+            if (id == null && game >= 0) { if (game >= games.Count) throw new ContentException($"tutorial.json has no guided game {game}"); return game; }
+            id = id ?? (string)j["start"];
+            if (id == null) return 0;
+            for (int i = 0; i < games.Count; i++) if ((string)games[i]["id"] == id) return i;
+            throw new ContentException($"tutorial.json has no guided game {id}");
+        }
+
+        /// <summary>The ring a guided game is played at, from the raw file (before the content is built), or -1 when the file has none.</summary>
+        public static int RingOf(JObject j, int game)
+        {
+            var g = j["games"] is JArray games ? (game >= 0 && game < games.Count ? games[game] as JObject : null) : j;
+            return g?["ring"] != null ? (int)g["ring"] : -1;
         }
     }
 
@@ -133,6 +192,19 @@ namespace Hollowtide.Game
         public Vec2 Spot, From, To;
         /// <summary>All done or skipped. WantsRealGame: the screen starts the first map at level 1 with the ladder.</summary>
         public bool Finished, WantsRealGame;
+        /// <summary>12 Nov, the guided start: the only controls this step shows and accepts (TutorialStep.Allow plus the game's alwaysAllow); empty: no gating.</summary>
+        public string[] Allow = new string[0];
+        /// <summary>A watch step: the building to light (its id), 0 none.</summary>
+        public int LookAt;
+        /// <summary>This guided game (0 the first) and how many there are.</summary>
+        public int Game, Games;
+        /// <summary>Set when a game ends on nextGame: start a new Sim with SimOptions { Tutorial = true, GuidedGame = NextGame } on NextMap. -1 otherwise.</summary>
+        public int NextGame = -1;
+        public string NextMap;
+        /// <summary>The game's id (guided-wood) and the next one's, for the screen.</summary>
+        public string GameId, NextGameId;
+        /// <summary>A buttonPressed step: the button's label ("Got it"); "" none. The button sends TutorialButton(label).</summary>
+        public string Button = "";
     }
 
     // The tutorial: steps from content, each passed by something the player really does, each followed by an action. There are no waves
@@ -144,6 +216,10 @@ namespace Hollowtide.Game
         string tutSay;
         bool tutHurtWall;
         bool tutFinished, tutWantsGame, tutButton;
+        /// <summary>12 Nov, the guided start: this game's number, the next one asked for (-1 none), items counted for this step, a night seen since it began.</summary>
+        internal int tutGame;
+        int tutNext = -1, tutCounted;
+        bool tutNightSeen;
 
         TutorialStep TutStep => tutStep < tutorial.Steps.Count ? tutorial.Steps[tutStep] : null;
 
@@ -158,10 +234,12 @@ namespace Hollowtide.Game
             if (tutWaitTicks > 0) { tutWaitTicks--; return; }
             if (tutDoneTicks > 0)
             {
-                if (--tutDoneTicks == 0) { Act(step); tutStep++; tutHanded = 0; tutStallTicks = 0; tutButton = false; }
+                if (--tutDoneTicks == 0) { Act(step); tutStep++; tutHanded = 0; tutStallTicks = 0; tutButton = false; tutCounted = 0; }
                 return;
             }
             tutStallTicks++;
+            CountForStep(step);
+            if (phase == Phase.Night) tutNightSeen = true;
             if (Passed(step) || AlreadyAhead(step)) tutDoneTicks = SimTime.TicksPerSecond;
         }
 
@@ -225,7 +303,62 @@ namespace Hollowtide.Game
                         return true;
                     }
                 case "buttonPressed": return tutButton;
+                // 12 Nov, the guided start.
+                case "buildingStalled":
+                    {
+                        var b = World.Buildings;
+                        for (int i = 0; i < b.High; i++)
+                            if (World.Working(i) && Content.Tables.Buildings[b.items[i].Kind].Name == s.Kind && StallWord(b.items[i].Stall) == s.Stall && (place == null || place.Holds(b.items[i].Pos))) return true;
+                        return false;
+                    }
+                case "itemsArrived":
+                case "itemsMade": return tutCounted >= s.Count;
+                case "towerHolding":
+                    {
+                        int item = Content.Tables.Items.Find(s.Item), held = 0;
+                        var b = World.Buildings;
+                        for (int i = 0; i < b.High; i++)
+                        {
+                            if (!World.Working(i) || Content.Tables.Buildings[b.items[i].Kind].Name != s.Kind) continue;
+                            ref readonly Building t = ref b.items[i];
+                            if (item < 0 ? t.Ammo >= 0 : (t.Stock != null && t.Stock[item] > 0) || (t.Shots != null && t.Shots[item] > 0)) held++;
+                        }
+                        return held >= s.Count;
+                    }
+                case "coreLevel": return hearthfireLevel >= s.Count;
+                case "nightOver": return tutNightSeen && phase == Phase.Day;
                 default: return false;
+            }
+        }
+
+        /// <summary>The words content uses for a stall: output_full, no_input, node_empty, frozen, no_recipe, nothing_picked, pile_empty, unit_cap, paused.</summary>
+        static string StallWord(StallReason r)
+        {
+            switch (r)
+            {
+                case StallReason.NodeEmpty: return "node_empty";
+                case StallReason.NoInput: return "no_input";
+                case StallReason.OutputFull: return "output_full";
+                case StallReason.Frozen: return "frozen";
+                case StallReason.NoRecipe: return "no_recipe";
+                case StallReason.NothingPicked: return "nothing_picked";
+                case StallReason.PileEmpty: return "pile_empty";
+                case StallReason.UnitCap: return "unit_cap";
+                case StallReason.Paused: return "paused";
+                default: return "none";
+            }
+        }
+
+        /// <summary>itemsArrived and itemsMade: this tick's arrivals in, or items made by, a building of the step's kind (and item, when named).</summary>
+        void CountForStep(TutorialStep s)
+        {
+            int type = s.Trigger == "itemsArrived" ? CoreEvents.ItemArrived : s.Trigger == "itemsMade" ? CoreEvents.ItemProduced : 0;
+            if (type == 0) return;
+            int item = s.Item != null ? Content.Tables.Items.Find(s.Item) : -1;
+            foreach (var e in events.Span)
+            {
+                if (e.Type != type || (item >= 0 && e.Kind != item) || !World.Buildings.TryResolve(e.Id, out int bs)) continue;
+                if (s.Kind == null || Content.Tables.Buildings[World.Buildings.items[bs].Kind].Name == s.Kind) tutCounted++;
             }
         }
 
@@ -234,6 +367,19 @@ namespace Hollowtide.Game
             tutSay = s.ThenText;
             switch (s.Do)
             {
+                case "wave":                                                                    // 12 Nov: a second group, the night and clock as they are
+                    {
+                        int enemy = Content.Tables.FindEnemy(s.ThenEnemy);
+                        if (enemy < 0 || !tutorial.Places.TryGetValue(s.ThenFrom, out var from)) break;
+                        World.AddSpawnGroups(from.Pos, enemy, s.ThenCount, s.ThenGroups, s.SecondsApart, 1);
+                        events.Add((int)EventType.WaveStarted, 0, -1, s.ThenCount, 0, from.Pos);
+                        break;
+                    }
+                case "nextGame":
+                    FinishTutorial();
+                    tutNext = tutGame + 1 < Content.Guided.Count ? tutGame + 1 : -1;
+                    if (tutNext < 0) tutWantsGame = true;                                       // no game after it: the real one
+                    break;
                 case "night":
                     {
                         int enemy = Content.Tables.FindEnemy(s.ThenEnemy);
@@ -337,6 +483,15 @@ namespace Hollowtide.Game
             events.Add((int)EventType.TutorialFinished, 0, 0, 0, 0, Map.Hearthfire);
         }
 
+        /// <summary>The step's button (12 Nov): passes a buttonPressed step whose label it is. Refused off such a step.</summary>
+        Result DoTutorialButton(TutorialButton c, bool apply)
+        {
+            var s = tutorial == null || tutFinished ? null : TutStep;
+            if (s == null || s.Trigger != "buttonPressed" || (s.Button != null && c.Label != s.Button)) return Result.Fail(Reasons.GuidedStep);
+            if (apply) tutButton = true;
+            return Result.Success;
+        }
+
         Result DoTutorialEnd(bool apply)
         {
             if (tutorial == null) return Result.Fail("no_tutorial");
@@ -360,6 +515,12 @@ namespace Hollowtide.Game
             var s = TutStep;
             v.Id = s?.Id; v.Text = s?.Text; v.Icon = s?.Icon; v.TouchText = s?.TouchText ?? "";
             v.Bar = s?.Bar ?? v.Bar;
+            v.Game = tutGame; v.Games = Math.Max(1, Content.Guided.Count);
+            v.NextGame = tutNext; v.NextMap = tutNext >= 0 ? Content.Guided[tutNext].Map : null;
+            v.GameId = tutorial.Id; v.NextGameId = tutNext >= 0 ? Content.Guided[tutNext].Id : null;
+            v.Button = s?.Trigger == "buttonPressed" ? s.Button ?? "" : "";
+            v.Allow = s?.Allow == null ? new string[0] : Concat(s.Allow, tutorial.AlwaysAllow);
+            v.LookAt = s?.Look != null ? LookAtId(s.Look) : 0;
             var h = s?.Helper;
             v.HelperKind = h?.Kind; v.HelperText = h?.Text; v.TouchHelperText = h?.TouchText ?? ""; v.BarKind = h?.Building;
             if (h?.From != null && h.To != null && tutorial.Places.ContainsKey(h.From) && tutorial.Places.ContainsKey(h.To))
@@ -374,6 +535,85 @@ namespace Hollowtide.Game
             if (!v.HasSpot) return;
             var p = tutorial.Places[name];
             v.Spot = PlacePos(name); v.IsLine = p.IsLine; v.From = p.From; v.To = p.To;
+        }
+
+        static string[] Concat(string[] a, string[] b)
+        {
+            var r = new string[a.Length + b.Length];
+            a.CopyTo(r, 0); b.CopyTo(r, a.Length);
+            return r;
+        }
+
+        /// <summary>The first standing building of this kind, by id, or 0.</summary>
+        int LookAtId(string kind)
+        {
+            var b = World.Buildings;
+            for (int i = 0; i < b.High; i++) if (b.IsAlive(i) && !b.items[i].Wrecked && Content.Tables.Buildings[b.items[i].Kind].Name == kind) return b.items[i].Id;
+            return 0;
+        }
+
+        /// <summary>
+        /// 12 Nov, the guided start: why this command is refused on the current step, or null. A step with no allow list gates nothing; SetSpeed,
+        /// the tutorial's own commands and every Debug command always pass. guided_spot: the right thing in the wrong place; guided_step: not this step.
+        /// </summary>
+        string GuidedRefuses(Command c)
+        {
+            if (tutorial == null || tutFinished) return null;
+            var s = TutStep;
+            if (s?.Allow == null) return null;
+            string type = c.GetType().Name;
+            if (type.StartsWith("Debug") || c is SetSpeed || c is SkipTutorial || c is StartRealGame || c is EndlessPile || c is BeltRuleTwo || c is TutorialButton) return null;
+            bool spotWrong = false;
+            foreach (var list in new[] { s.Allow, tutorial.AlwaysAllow })
+                foreach (var token in list)
+                {
+                    int colon = token.IndexOf(':');
+                    string head = colon < 0 ? token : token.Substring(0, colon), arg = colon < 0 ? null : token.Substring(colon + 1);
+                    switch (head)
+                    {
+                        case "place":
+                            if (c is PlaceBuilding pb && pb.Kind == arg)
+                            {
+                                var place = StepPlace(s);
+                                if (place == null || place.Holds(pb.Pos)) return null;
+                                spotWrong = true;
+                            }
+                            break;
+                        case "belt":
+                            {
+                                var h = s.Helper;
+                                TutorialPlace from = h?.From != null && tutorial.Places.TryGetValue(h.From, out var f) ? f : null;
+                                TutorialPlace to = h?.To != null && tutorial.Places.TryGetValue(h.To, out var tt) ? tt : null;
+                                if (c is PlaceBelt bl && bl.Points != null && bl.Points.Count > 0)
+                                {
+                                    if ((from == null || from.Holds(bl.Points[0])) && (to == null || to.Holds(bl.Points[bl.Points.Count - 1]))) return null;
+                                    spotWrong = true;
+                                }
+                                else if (c is PlaceBeltPiece bp)
+                                {
+                                    if ((from == null || from.Holds(bp.Pos)) || (to == null || to.Holds(bp.Pos))) return null;
+                                    spotWrong = true;
+                                }
+                                break;
+                            }
+                        case "core": if (arg == "grow" && c is GrowHearthfire) return null; break;
+                        case "hero":
+                            if ((arg == "gather" && c is HeroGather) || (arg == "unload" && c is HeroUnload) || (arg == "load" && c is HeroLoad)
+                                || (arg == "move" && (c is HeroMove || c is HeroSteer))) return null;
+                            break;
+                        case "card":
+                            if ((arg == "pause" && c is SetPaused) || (arg == "reinforce" && c is UpgradeBuilding) || (arg == "target" && c is SetTargetRule)) return null;
+                            break;
+                    }
+                }
+            return spotWrong ? Reasons.GuidedSpot : Reasons.GuidedStep;
+        }
+
+        /// <summary>Where this step's building goes: pass.place, else helper.place, else helper.ghostAt; null: anywhere.</summary>
+        TutorialPlace StepPlace(TutorialStep s)
+        {
+            string name = s.Place ?? s.Helper?.Place ?? s.Helper?.GhostAt;
+            return name != null && tutorial.Places.TryGetValue(name, out var p) ? p : null;
         }
 
         const string TowerPlace = "towerSpot", TowerKind = "arrow_tower";

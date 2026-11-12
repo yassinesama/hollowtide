@@ -162,8 +162,8 @@ namespace Hollowtide.Game
         internal MapData ForTutorial(TutorialPlan t)
         {
             var m = (MapData)MemberwiseClone();
-            m.StartPile = t.StartPile;
-            m.Prebuilt = t.Prebuilt;
+            if (t.HasStartPile) m.StartPile = t.StartPile;
+            if (t.HasPrebuilt) m.Prebuilt = t.Prebuilt;
             return m;
         }
         /// <summary>Lower left corner: the map is centred on (0, 0).</summary>
@@ -409,6 +409,10 @@ namespace Hollowtide.Game
         public int EmbersFromLevel = 2;
         /// <summary>tutorial.json, or null.</summary>
         public TutorialPlan Tutorial;
+        /// <summary>12 Nov: the guided games in order (tutorial.json "games"); Tutorial is the first. Empty without tutorial.json.</summary>
+        public List<TutorialPlan> Guided = new List<TutorialPlan>();
+        /// <summary>The "start" game's number in Guided (0 when the file names none).</summary>
+        public int GuidedStart;
         public CalendarConfig Calendar = new CalendarConfig();
         public WavesConfig Waves = new WavesConfig();
         public HeroConfig Hero = new HeroConfig();
@@ -510,7 +514,7 @@ namespace Hollowtide.Game
         {
             var g = new GameContent { MaxRing = maxRing, RingPatch = c.Rings[maxRing.ToString(CultureInfo.InvariantCulture)] as JObject };
             c = c.ForRing(maxRing);
-            if (c.Tutorial.Count > 0) g.Tutorial = TutorialPlan.Read(c.Tutorial);
+            if (c.Tutorial.Count > 0) { g.Guided = TutorialPlan.ReadAll(c.Tutorial); g.GuidedStart = TutorialPlan.Resolve(c.Tutorial, -1, null); g.Tutorial = g.Guided[g.GuidedStart]; }
             g.EmbersFromLevel = J.I(c.Tech, "embersFromLevel", 2);
             if (c.Tech["techs"] is JArray techs)
                 foreach (JObject tr in techs)

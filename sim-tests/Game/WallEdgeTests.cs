@@ -205,7 +205,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         // ----- the tutorial's road and tower -----
 
-        static Hollowtide.Game.Sim Tutorial() => Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { Tutorial = true });
+        static Hollowtide.Game.Sim Tutorial() => Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { Tutorial = true, GuidedId = "first-night" });
 
         [Fact]
         public void The_tutorial_shows_one_road_from_its_spawn_place_to_the_core()
@@ -215,7 +215,7 @@ namespace Hollowtide.Sim.Tests.Game
             var road = Assert.Single(sim.State.EnemyRoad);
             Assert.True(road.Known);
             Assert.False(road.Open);                                             // no night yet
-            Assert.True(Vec2.Dist(road.Points[0], sim.Content.Tutorial.Places["spawn"].Pos) <= 2);
+            Assert.True(Vec2.Dist(road.Points[0], sim.tutorial.Places["spawn"].Pos) <= 2);
             Assert.True(Vec2.Dist(road.Points[road.Points.Count - 1], sim.State.Hearthfire.Pos) <= 3);   // at the 4 by 4 core's edge
         }
 
@@ -223,12 +223,12 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_tower_place_follows_the_tower_once_one_stands()
         {
             var sim = Tutorial();
-            var spot = sim.Content.Tutorial.Places["towerSpot"].Pos;
+            var spot = sim.tutorial.Places["towerSpot"].Pos;
             Assert.Equal(spot, sim.PlacePos("towerSpot"));
             var built = new Vec2(19, 11);
             sim.World.AddBuilding(sim.Content.Tables.FindBuilding("arrow_tower"), built, 0, -1);
             Assert.Equal(built, sim.PlacePos("towerSpot"));
-            Assert.Equal(sim.Content.Tutorial.Places["fork"].Pos, sim.PlacePos("fork"));
+            Assert.Equal(sim.tutorial.Places["fork"].Pos, sim.PlacePos("fork"));
         }
 
         // ----- a merge laid before the piece that feeds it -----

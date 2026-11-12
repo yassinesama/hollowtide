@@ -49,7 +49,7 @@ namespace Hollowtide.Headless
                 try
                 {
                     string mapPath = Path.Combine(content, "maps", Path.GetFileName(log.Map));
-                    var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(mapPath), set, log.Seed, new SimOptions { MaxRing = log.Ring, Tutorial = log.Tutorial });
+                    var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(mapPath), set, log.Seed, new SimOptions { MaxRing = log.Ring, Tutorial = log.Tutorial, GuidedGame = log.GuidedGame, GuidedId = log.GuidedId });
                     foreach (var (tick, cmd) in log.Commands)
                     {
                         while (sim.TickCount < tick && sim.Outcome == Outcome.Running) sim.Tick();

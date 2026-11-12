@@ -35,10 +35,11 @@ namespace Hollowtide.Game
             }
         }
 
-        public static string Header(ulong seed, string map, int ring, bool tutorial = false, bool legacyBelts = false)
+        public static string Header(ulong seed, string map, int ring, bool tutorial = false, bool legacyBelts = false, int guided = 0)
         {
             var o = new JObject { ["seed"] = seed, ["map"] = map, ["ring"] = ring, ["sim"] = SimBuild.Commit, ["content"] = SimBuild.ContentCommit }; // the build stamp (11 Nov night)
             if (tutorial) o["tutorial"] = true;
+            if (tutorial) o["guided"] = guided;                             // 12 Nov: the guided start's game
             if (legacyBelts) o["legacyBelts"] = true;                       // 12 Nov: a game begun before the belt rule keeps the old joins
             return o.ToString(Formatting.None);
         }
@@ -65,6 +66,10 @@ namespace Hollowtide.Game
             public bool LegacyBelts;
             /// <summary>Played in tutorial mode (SimOptions.Tutorial).</summary>
             public bool Tutorial;
+            /// <summary>The guided game played (SimOptions.GuidedGame), 0 the first.</summary>
+            public int GuidedGame;
+            /// <summary>A tutorial log from before the guided start (no "guided"): it was First Night, by id.</summary>
+            public string GuidedId;
             public readonly List<(int tick, Command cmd)> Commands = new List<(int, Command)>();
             /// <summary>From a last line with no cmd: the tick the claim holds at (0 none), the claim in words, the world hash at that tick.</summary>
             public int EndTick;
@@ -109,6 +114,8 @@ namespace Hollowtide.Game
                         log.Map = (string)o["map"] ?? log.Map;
                         log.Ring = o["ring"] != null ? (int)o["ring"] : log.Ring;
                         log.Tutorial = o["tutorial"] != null && (bool)o["tutorial"];
+                        log.GuidedGame = o["guided"] != null ? (int)o["guided"] : -1;
+                        if (log.Tutorial && o["guided"] == null) log.GuidedId = "first-night";
                         log.SimCommit = (string)o["sim"]; log.ContentCommit = (string)o["content"];
                         // 12 Nov: a log with no build stamp was begun before the belt rule; one stamped later says so itself.
                         log.LegacyBelts = log.SimCommit == null || (o["legacyBelts"] != null && (bool)o["legacyBelts"]);

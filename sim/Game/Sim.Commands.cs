@@ -207,6 +207,8 @@ namespace Hollowtide.Game
 
         Result Run(Command command, bool apply)
         {
+            var guided = GuidedRefuses(command);                                                // 12 Nov: the guided start takes only its step's command
+            if (guided != null) return Result.Fail(guided);
             command = Snap(command);
             // Any other hero command takes over from the stick.
             bool otherHeroCommand = command is HeroMove || command is HeroGather || command is HeroLoad || command is HeroUnload;
@@ -276,6 +278,7 @@ namespace Hollowtide.Game
                 case MoveBuilding c: return DoMoveBuilding(c, apply);
                 case Rebuild c: return DoRebuild(c, apply);
                 case RebuildAll c: return DoRebuildAll(c, apply);
+                case TutorialButton c: return DoTutorialButton(c, apply);
                 case SkipTutorial _:
                 case StartRealGame _:
                     return DoTutorialEnd(apply);

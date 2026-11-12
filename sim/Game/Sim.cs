@@ -21,6 +21,10 @@ namespace Hollowtide.Game
         public int StartLevel = 0;
         /// <summary>Play content/tutorial.json: its pile and pieces on this map, its steps in place of the calendar and the waves.</summary>
         public bool Tutorial = false;
+        /// <summary>12 Nov, the guided start: which game of tutorial.json's "games" to play (0 the first, -1 the file's "start"). Only with Tutorial.</summary>
+        public int GuidedGame = -1;
+        /// <summary>Or the guided game by id (guided-wood, first-night). Neither: the file's "start" game.</summary>
+        public string GuidedId;
         /// <summary>World.CrowdSpacingScale from the start of the run, 0 for limits.json's. Not stored in a save: give Resume the same value.</summary>
         public float CrowdSpacingScale = 0f;
 
@@ -89,7 +93,15 @@ namespace Hollowtide.Game
         public static Sim Create(MapData map, ContentSet content, ulong seed, SimOptions options = null)
         {
             options = options ?? new SimOptions();
-            int ring = options.Tutorial && content.Tutorial["ring"] != null ? (int)content.Tutorial["ring"] : map.MaxRing;
+            int guidedRing = -1;
+            if (options.Tutorial)
+            {
+                options = options.Clone();
+                options.GuidedGame = TutorialPlan.Resolve(content.Tutorial, options.GuidedGame, options.GuidedId);
+                options.GuidedId = null;
+                guidedRing = TutorialPlan.RingOf(content.Tutorial, options.GuidedGame);
+            }
+            int ring = guidedRing >= 0 ? guidedRing : map.MaxRing;
             if (ring >= 0)
             {
                 options = options.Clone();
@@ -107,6 +119,16 @@ namespace Hollowtide.Game
             if (options.Tutorial)
             {
                 tutorial = content.Tutorial ?? throw new ContentException("tutorial.json is missing");
+                int g = options.GuidedGame;
+                if (options.GuidedId != null || g < 0)                                          // the GameContent overload: resolve here
+                {
+                    g = content.Guided.FindIndex(x => x.Id != null && x.Id == options.GuidedId);
+                    if (g < 0 && options.GuidedId != null) throw new ContentException($"tutorial.json has no guided game {options.GuidedId}");
+                    if (g < 0) g = Math.Max(0, content.GuidedStart);
+                }
+                if (g >= content.Guided.Count) throw new ContentException($"tutorial.json has no guided game {g}");
+                if (content.Guided.Count > 0) tutorial = content.Guided[g];
+                tutGame = g;
                 map = map.ForTutorial(tutorial);
             }
             Map = map;

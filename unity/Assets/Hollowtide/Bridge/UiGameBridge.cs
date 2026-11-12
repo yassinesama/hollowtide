@@ -1034,6 +1034,8 @@ namespace Hollowtide.Bridge
             tut.lookAt = s.TutLookAt; tut.tiles = s.TutTiles; tut.button = s.TutButton ?? "";
             tut.game = s.TutGame; tut.games = s.TutGames; tut.nextGame = s.TutNextGame;
             tut.gameId = s.TutGameId; tut.nextGameId = s.TutNextGameId; tut.nextMap = s.TutNextMap;
+            tut.beltLine.Clear(); tut.beltLine.AddRange(s.TutBeltLine);
+            tut.mission = s.TutMission; tut.missionText = s.TutMissionText; tut.missionCount = s.TutMissionCount; tut.missionTotal = s.TutMissionTotal; tut.missionDone = s.TutMissionDone;
             st.hearthfire.bill.Clear();
             for (int i = 0; i < s.BillCount; i++) st.hearthfire.bill.Add(new UiBillLine { item = Name(sim.ItemNames, s.BillItem[i]), count = s.BillAsked[i], delivered = s.BillDelivered[i], fromPlanks = s.BillFromPlanks[i] });
             st.hearthfire.nextUnitCap = 0;

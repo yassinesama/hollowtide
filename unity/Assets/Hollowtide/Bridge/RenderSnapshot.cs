@@ -58,6 +58,13 @@ namespace Hollowtide.Bridge
         public string[] TutAllow;
         public int TutLookAt, TutGame, TutGames, TutNextGame = -1, TutTiles;
         public string TutNextMap, TutGameId, TutNextGameId, TutButton = "";
+        // The quest log (sim d4ac6a2): the mission number (-1 none), its words, its count of a total, and whether it is done.
+        public int TutMission = -1, TutMissionCount, TutMissionTotal;
+        public string TutMissionText;
+        public bool TutMissionDone;
+        // A guided belt step's line (sim TutorialView.BeltLine): tile centres from giver to taker, empty off a belt step. The world's
+        // gold strip and ui's belt ghost both draw these same points.
+        public readonly System.Collections.Generic.List<UnityEngine.Vector2> TutBeltLine = new System.Collections.Generic.List<UnityEngine.Vector2>();
         // The core's bill for its next level: item index, how many it asks, how many came. Empty at the top level.
         public const int MaxBill = 8;
         public int BillCount;

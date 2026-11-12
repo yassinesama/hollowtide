@@ -519,6 +519,7 @@ namespace Hollowtide.Bridge
                 // 12 Nov: a second Remove is refused (already_coming_down); Undo of a take down calls it off (sim e1dbc97).
                 case U.CancelTakeDown ct: return new G.CancelTakeDown(ct.id);
                 case U.TutorialButton tb: return new G.TutorialButton(tb.label);   // a guided step's button ("Got it"), sim 425fc3f
+                case U.SelectBuilding sb: return new G.SelectBuilding(sb.id);       // a building's card opened in a guided game, sim d4ac6a2
                 case U.Research rs: return new G.Research(rs.id);
                 case U.SetPaused sp: return new G.SetPaused(sp.id, sp.paused);              // sim bd7170c
                 case U.RecallHero _: return new G.RecallHero();
@@ -858,6 +859,8 @@ namespace Hollowtide.Bridge
             // its button; tiles: the size of the building the step wants placed (the first building in its allow list).
             s.TutAllow = tut.Allow; s.TutLookAt = tut.LookAt; s.TutGame = tut.Game; s.TutGames = tut.Games; s.TutNextGame = tut.NextGame;
             s.TutNextMap = tut.NextMap; s.TutGameId = tut.GameId; s.TutNextGameId = tut.NextGameId; s.TutButton = tut.Button ?? "";
+            s.TutBeltLine.Clear(); if (tut.BeltLine != null) foreach (var p in tut.BeltLine) s.TutBeltLine.Add(new UnityEngine.Vector2(p.x, p.y));   // the exact line a guided belt step lays (sim eca6d6c)
+            s.TutMission = tut.Mission; s.TutMissionText = tut.MissionText; s.TutMissionCount = tut.MissionCount; s.TutMissionTotal = tut.MissionTotal; s.TutMissionDone = tut.MissionDone;   // the quest log (sim d4ac6a2)
             s.TutTiles = 0;
             if (tut.HasSpot && tut.Allow != null)
             {

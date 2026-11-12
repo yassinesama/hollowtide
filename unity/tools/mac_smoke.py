@@ -249,4 +249,50 @@ for l in bad[:5]:
 if bad or not booted or (early and proc.returncode not in (0, None)):
     say("FAILED")
     sys.exit(1)
+
+
+def parade_seconds():
+    """12 Nov: the hidden run above has no graphics, so nothing is drawn and a draw that throws every frame passed it (the
+    crossbow material blanked the crowd, the hero and the units). Now a real small window, opened behind the others and never
+    focused, muted: one of every enemy kind (parade=1, baked, live and bosses), the hero and one unit of each kind, close to the
+    camera, for PARADE_SECONDS. Any exception line fails it. The seed of make parade."""
+    plog = os.path.join(here, "Logs/mac-smoke-parade.log")
+    if os.path.exists(plog):
+        os.remove(plog)
+    subprocess.run(["caffeinate", "-u", "-t", "3"])   # a window stalls with the screen off
+    subprocess.run(["open", "-g", "-n", app, "--args", "-mute", "-screen-fullscreen", "0", "-screen-width", "960", "-screen-height", "540",
+                    "-ApplePersistenceIgnoreState", "YES", "-logFile", plog, "-switch", "map=maps/valley", "-switch", "reveal=1",
+                    "-switch", "parade=1", "-switch", "spawnat=-21_-34", "-switch", "camera=0_-30_45",
+                    "-switch", "unit=archer_1", "-switch", "unit=knight_1", "-switch", "unit=pyromancer_1"])
+    pid = game_pid()
+    if pid is None:
+        say("parade: the game did not start")
+        return 1
+    awake = subprocess.Popen(["caffeinate", "-d", "-i", "-w", str(pid)])
+    try:
+        time.sleep(PARADE_SECONDS)
+    finally:
+        if alive(pid):
+            os.kill(pid, signal.SIGTERM)
+        end = time.time() + 5
+        while time.time() < end and alive(pid):
+            time.sleep(0.2)
+        if alive(pid):
+            os.kill(pid, signal.SIGKILL)
+        awake.wait(timeout=5)
+    ptext = open(plog, errors="replace").read() if os.path.exists(plog) else ""
+    lines = ptext.splitlines()
+    pbad = [l for l in lines if re.search(r"corrupted|Exception|out of bounds|^Error|error CS|step \d+ threw|is not instanced|crowd bake:", l)]
+    kinds = sum(1 for l in lines if l.startswith("parade ") and l.endswith(": ok"))
+    tried = sum(1 for l in lines if l.startswith("parade "))
+    say(f"parade: log {plog}: {len(lines)} lines, {kinds} of {tried} enemy kinds stood up, {len(pbad)} bad lines")
+    for l in pbad[:5]:
+        say("  " + l[:200])
+    return 1 if pbad or tried == 0 else 0
+
+
+PARADE_SECONDS = 12
+if parade_seconds() != 0:
+    say("FAILED")
+    sys.exit(1)
 say("passed")

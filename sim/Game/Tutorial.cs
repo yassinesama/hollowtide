@@ -18,6 +18,8 @@ namespace Hollowtide.Game
     public sealed class TutorialHelper
     {
         public string Kind, Text, TouchText, Place, Building, GhostAt, GhostLine, From, To;
+        /// <summary>12 Nov: a belt step's exact line, tile centres from giver to taker; null: the sim routes From to To once when the step begins.</summary>
+        public List<Vec2> Path;
     }
 
     public sealed class TutorialStep
@@ -148,6 +150,7 @@ namespace Hollowtide.Game
                             Kind = J.S(h, "kind"), Text = J.S(h, "text"), TouchText = J.S(h, "touchText"), Place = J.S(h, "place"), Building = J.S(h, "building"),
                             GhostAt = J.S(h, "ghostAt"), GhostLine = J.S(h, "ghostLine"), From = J.S(h, "from"), To = J.S(h, "to"),
                         };
+                    if (s["helper"] is JObject hp && hp["path"] is JArray path) { step.Helper.Path = new List<Vec2>(); foreach (var pt in path) step.Helper.Path.Add(P(pt)); }
                     t.Steps.Add(step);
                 }
             t.ReadMissions(j);
@@ -262,6 +265,11 @@ namespace Hollowtide.Game
         public string MissionText;
         public int MissionCount, MissionTotal;
         public bool MissionDone;
+        /// <summary>
+        /// 12 Nov: a guided belt step's fixed line, tile centres from giver to taker; empty otherwise. Any drag from From to To lays exactly
+        /// this (the ghost should show it); a belt anywhere else is refused guided_spot.
+        /// </summary>
+        public Vec2[] BeltLine = new Vec2[0];
         /// <summary>A buttonPressed step: the button's label ("Got it"); "" none. The button sends TutorialButton(label).</summary>
         public string Button = "";
     }
@@ -279,6 +287,9 @@ namespace Hollowtide.Game
         internal int tutGame;
         int tutNext = -1, tutCounted;
         bool tutSelected;
+        /// <summary>The current belt step's fixed line (null none) and the step it was fixed for.</summary>
+        List<Vec2> tutLine;
+        int tutLineStep = -1;
         bool tutNightSeen;
 
         TutorialStep TutStep => tutStep < tutorial.Steps.Count ? tutorial.Steps[tutStep] : null;
@@ -291,10 +302,11 @@ namespace Hollowtide.Game
             if (tutFinished) return;
             var step = TutStep;
             if (step == null) { FinishTutorial(); return; }
+            FixLine(step);
             if (tutWaitTicks > 0) { tutWaitTicks--; return; }
             if (tutDoneTicks > 0)
             {
-                if (--tutDoneTicks == 0) { Act(step); tutStep++; tutHanded = 0; tutStallTicks = 0; tutButton = false; tutCounted = 0; tutSelected = false; }
+                if (--tutDoneTicks == 0) { Act(step); tutStep++; tutHanded = 0; tutStallTicks = 0; tutButton = false; tutCounted = 0; tutSelected = false; if (TutStep != null) FixLine(TutStep); }
                 return;
             }
             tutStallTicks++;
@@ -669,6 +681,7 @@ namespace Hollowtide.Game
             v.GameId = tutorial.Id; v.NextGameId = tutNext >= 0 ? Content.Guided[tutNext].Id : null;
             v.Button = s?.Trigger == "buttonPressed" ? s.Button ?? "" : "";
             FillMission(v, s);
+            v.BeltLine = tutLine != null && tutLineStep == tutStep ? tutLine.ToArray() : new Vec2[0];
             v.Allow = s?.Allow == null ? new string[0] : Concat(s.Allow, tutorial.AlwaysAllow);
             v.LookAt = s?.Look != null ? LookAtId(s.Look) : 0;
             var h = s?.Helper;
@@ -685,6 +698,20 @@ namespace Hollowtide.Game
             if (!v.HasSpot) return;
             var p = tutorial.Places[name];
             v.Spot = PlacePos(name); v.IsLine = p.IsLine; v.From = p.From; v.To = p.To;
+        }
+
+        static bool SameLine(IReadOnlyList<Vec2> a, List<Vec2> b)
+        {
+            if (a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++) if (Vec2.Dist(a[i], b[i]) > 0.01f) return false;
+            return true;
+        }
+
+        /// <summary>A tile centre on the polyline (its corners joined by straight runs).</summary>
+        static bool OnLine(Vec2 p, List<Vec2> line)
+        {
+            for (int i = 0; i + 1 < line.Count; i++) if (World.DistPointSegment(p, line[i], line[i + 1]) < 0.3f) return true;
+            return line.Count == 1 && Vec2.Dist(p, line[0]) < 0.3f;
         }
 
         static string[] Concat(string[] a, string[] b)
@@ -736,11 +763,13 @@ namespace Hollowtide.Game
                                 TutorialPlace to = h?.To != null && tutorial.Places.TryGetValue(h.To, out var tt) ? tt : null;
                                 if (c is PlaceBelt bl && bl.Points != null && bl.Points.Count > 0)
                                 {
+                                    if (tutLine != null && tutLineStep == tutStep) { if (SameLine(bl.Points, tutLine)) return null; spotWrong = true; break; }
                                     if ((from == null || from.Holds(bl.Points[0])) && (to == null || to.Holds(bl.Points[bl.Points.Count - 1]))) return null;
                                     spotWrong = true;
                                 }
                                 else if (c is PlaceBeltPiece bp)
                                 {
+                                    if (tutLine != null && tutLineStep == tutStep) { if (OnLine(bp.Pos, tutLine)) return null; spotWrong = true; break; }
                                     if ((from == null || from.Holds(bp.Pos)) || (to == null || to.Holds(bp.Pos))) return null;
                                     spotWrong = true;
                                 }
@@ -757,6 +786,39 @@ namespace Hollowtide.Game
                     }
                 }
             return spotWrong ? Reasons.GuidedSpot : Reasons.GuidedStep;
+        }
+
+        bool IsBeltStep(TutorialStep s) => s?.Allow != null && Array.IndexOf(s.Allow, "belt") >= 0 && s.Helper?.From != null && s.Helper.To != null
+            && tutorial.Places.ContainsKey(s.Helper.From) && tutorial.Places.ContainsKey(s.Helper.To);
+
+        /// <summary>
+        /// 12 Nov: a guided belt step's line is fixed when the step begins (content's path, else the route From to To as the screen draws it),
+        /// so the tiles later steps stand on are known whatever corner the drag takes.
+        /// </summary>
+        void FixLine(TutorialStep s)
+        {
+            if (tutLineStep == tutStep) return;
+            tutLineStep = tutStep;
+            tutLine = null;
+            if (!IsBeltStep(s)) return;
+            if (s.Helper.Path != null && s.Helper.Path.Count >= 2) { tutLine = new List<Vec2>(s.Helper.Path); return; }
+            var path = World.RouteBeltPoints(PlacePos(s.Helper.From), PlacePos(s.Helper.To), out _);
+            if (path != null) tutLine = path;
+        }
+
+        /// <summary>A belt dragged from the step's From to its To lays the fixed line, whatever way the drag went.</summary>
+        Command GuidedLine(Command c)
+        {
+            if (tutorial == null || tutFinished || !(c is PlaceBelt bl) || bl.Points == null || bl.Points.Count == 0) return c;
+            var s = TutStep;
+            if (!IsBeltStep(s)) return c;
+            FixLine(s);
+            if (tutLine == null) return c;
+            var from = tutorial.Places[s.Helper.From]; var to = tutorial.Places[s.Helper.To];
+            Vec2 a = bl.Points[0], b = bl.Points[bl.Points.Count - 1];
+            bool ends(Vec2 p, TutorialPlace place, Vec2 lineEnd) => place.Holds(p) || Vec2.Dist(p, lineEnd) <= 1f;
+            if (ends(a, from, tutLine[0]) && ends(b, to, tutLine[tutLine.Count - 1])) return bl with { Points = new List<Vec2>(tutLine) };
+            return c;
         }
 
         /// <summary>Where this step's building goes: pass.place, else helper.place, else helper.ghostAt; null: anywhere.</summary>

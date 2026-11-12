@@ -207,6 +207,7 @@ namespace Hollowtide.Game
 
         Result Run(Command command, bool apply)
         {
+            command = GuidedLine(command);                                                      // 12 Nov: a guided belt drag lays the step's fixed line
             var guided = GuidedRefuses(command);                                                // 12 Nov: the guided start takes only its step's command
             if (guided != null) return Result.Fail(guided);
             command = Snap(command);

@@ -209,13 +209,51 @@ namespace Hollowtide.Sim.Tests.Game
             for (int t = 0; t < 20 * 60 && v.Id != step && !v.Finished; t++) sim.Tick();
             Assert.Equal(step, v.Id);
             Assert.True(v.IsLine, $"{step}: no From and To on the screen");
-            var route = sim.RouteBeltPoints(v.From, v.To);
-            output.WriteLine($"{v.GameId} {step}: route {v.From} to {v.To}: {(route.Ok ? string.Join(" ", route.Points) : route.Reason)}");
-            Assert.True(route.Ok, $"{step}: no route, {route.Reason}");
-            var cmd = new PlaceBelt(new List<Vec2>(route.Points));
+            Assert.True(v.BeltLine.Length >= 2, $"{step}: no fixed line");
+            output.WriteLine($"{v.GameId} {step}: line {v.From} to {v.To}: {string.Join(" ", v.BeltLine)}");
+            var cmd = new PlaceBelt(new List<Vec2>(v.BeltLine));                                // the shown line, at the pile the step starts with
             var check = sim.Check(cmd);
             Assert.True(check.Ok, $"{step}: the dragged belt is refused {check.Reason}");
             return Do(sim, step, cmd, seconds);
+        }
+
+        static int FirstOf(Hollowtide.Game.Sim sim, string kind)
+        {
+            var b = sim.World.Buildings;
+            for (int i = 0; i < b.High; i++) if (b.IsAlive(i) && sim.State.BuildingKindName(b.Items[i].Kind) == kind) return b.Items[i].Id;
+            return 0;
+        }
+
+        [Fact]
+        public void A_guided_belt_step_lays_the_shown_line_whatever_way_it_is_dragged()
+        {
+            var tiles = new List<string>();
+            var drags = new[]
+            {
+                L(-7.5f, 7.5f, -1.5f, 2.5f),                                  // straight from mark to mark
+                L(-7.5f, 7.5f, -7.5f, 2.5f, -1.5f, 2.5f),                    // down first, then across
+                L(-7f, 8f, -7f, 7f, -1f, 7f, -1f, 2f),                        // across first, off the tile centres
+            };
+            foreach (var drag in drags)
+            {
+                var sim = Start(0);
+                sim.Tick();
+                Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-7, 9), 0)).Ok);
+                Until(sim, "belt", 120);
+                var shown = sim.State.Tutorial.BeltLine;
+                Assert.NotEmpty(shown);
+                var r = sim.Apply(new PlaceBelt(drag));
+                Assert.True(r.Ok, r.Reason);
+                var laid = new List<string>();
+                var bp = sim.World.BeltPieces;
+                for (int p = 0; p < bp.High; p++) if (bp.IsAlive(p)) laid.Add(bp.Items[p].Pos.ToString());
+                laid.Sort();
+                tiles.Add(string.Join(" ", laid));
+                output.WriteLine($"shown {string.Join(" ", shown)}; laid {tiles[tiles.Count - 1]}");
+                Assert.Equal(Reasons.GuidedSpot, sim.Check(new PlaceBelt(L(-7.5f, 7.5f, -12.5f, 7.5f))).Reason);   // elsewhere: refused
+            }
+            Assert.Equal(tiles[0], tiles[1]);
+            Assert.Equal(tiles[0], tiles[2]);
         }
 
         [Fact]
@@ -229,14 +267,14 @@ namespace Hollowtide.Sim.Tests.Game
             Do(sim, "camp", new PlaceBuilding("lumber_camp", new Vec2(5, 11), 0), 10);
             Do(sim, "stops", null, 120);
             Belt(sim, "belt", 60);
+            Do(sim, "sawmill", new PlaceBuilding("sawmill", new Vec2(4.5f, 4.5f), 0), 120);
+            Do(sim, "readSawmill", new SelectBuilding(FirstOf(sim, "sawmill")), 10);
             Do(sim, "camp2", new PlaceBuilding("lumber_camp", new Vec2(-5, 11), 0), 10);
-            Do(sim, "junction", new PlaceBuilding("belt_junction", new Vec2(5.5f, 7.5f), 0), 10);
+            Do(sim, "junction", new PlaceBuilding("belt_junction", new Vec2(4.5f, 7.5f), 0), 10);
             Belt(sim, "join", 30);
-            Do(sim, "sawmill", new PlaceBuilding("sawmill", new Vec2(5.5f, 4.5f), 0), 120);
-            Assert.Equal("Got it", sim.State.Tutorial.Button);
-            Do(sim, "lights", new TutorialButton("Got it"), 10);
+            Do(sim, "green", null, 120);
             Do(sim, "tower", new PlaceBuilding("arrow_tower", new Vec2(12, 2), 0), 10);
-            Do(sim, "feedJunction", new PlaceBuilding("belt_junction", new Vec2(5.5f, 2.5f), 0), 10);
+            Do(sim, "feedJunction", new PlaceBuilding("belt_junction", new Vec2(4.5f, 2.5f), 0), 10);
             Belt(sim, "feed", 120);
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);
             Do(sim, "right", null, 120);
@@ -257,7 +295,7 @@ namespace Hollowtide.Sim.Tests.Game
             Belt(two, "plankBelt", 120);
             Do(two, "towerA", new PlaceBuilding("arrow_tower", new Vec2(6, -8), 0), 10);
             Belt(two, "feedA", 120);
-            Do(two, "towerB", new PlaceBuilding("arrow_tower", new Vec2(2, -8), 0), 10);
+            Do(two, "towerB", new PlaceBuilding("arrow_tower", new Vec2(2, -6), 0), 10);
             Do(two, "junctionB", new PlaceBuilding("belt_junction", new Vec2(6.5f, -5.5f), 0), 10);
             Belt(two, "feedB", 120);
             Do(two, "towerC", new PlaceBuilding("arrow_tower", new Vec2(4, -11), 0), 10);

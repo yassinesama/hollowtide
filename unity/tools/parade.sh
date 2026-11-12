@@ -13,7 +13,7 @@ mkdir -p "$OUT"
 map_of() {
   case "$1" in
     hero) echo maps/valley ;;
-    legs|bodies|feel|picks|idle|units) echo maps/test-flat-arena ;;
+    legs|bodies|feel|picks|idle|units|guided) echo maps/test-flat-arena ;;
     shots|cliffmelee) echo maps/test-cliff-ramp ;;
     fire) echo maps/test-walled-ring ;;
     lake) echo maps/test-frozen-lake ;;
@@ -21,7 +21,7 @@ map_of() {
   esac
 }
 
-scenes="${*:-feel hero legs bodies units picks idle shots cliffmelee fire lake}"
+scenes="${*:-feel hero legs bodies units picks idle shots cliffmelee fire lake guided}"
 bad=0
 start=$SECONDS
 for scene in $scenes; do

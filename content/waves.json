@@ -3,13 +3,13 @@
   "nightlyStrength": 1.0,
   "nights": [
     {"night": 1, "total": [{"enemy": "runner", "count": 32}]},
-    {"night": 2, "perRift": [{"enemy": "runner", "count": 40}, {"enemy": "fire_elemental", "count": 8}]},
-    {"night": 3, "perRift": [{"enemy": "runner", "count": 72}, {"enemy": "bat", "count": 6}, {"enemy": "fire_elemental", "count": 18}], "boss": "bone_hound", "bossRift": 0},
-    {"night": 4, "perRift": [{"enemy": "runner", "count": 72}, {"enemy": "ice_elemental", "count": 12}, {"enemy": "husk", "count": 12}, {"enemy": "bat", "count": 12}]},
-    {"night": 5, "perRift": [{"enemy": "runner", "count": 90}, {"enemy": "ice_elemental", "count": 18}, {"enemy": "husk", "count": 18}, {"enemy": "bat", "count": 12}], "boss": "rift_ox", "bossRift": 0},
-    {"night": 6, "perRift": [{"enemy": "runner", "count": 120}, {"enemy": "ice_elemental", "count": 36}, {"enemy": "husk", "count": 30}, {"enemy": "ghost", "count": 12}, {"enemy": "golem", "count": 12}, {"enemy": "bat", "count": 18}], "boss": "rift_mother", "bossRift": 1},
-    {"night": 7, "perRift": [{"enemy": "runner", "count": 144}, {"enemy": "ice_elemental", "count": 44}, {"enemy": "husk", "count": 36}, {"enemy": "ghost", "count": 15}, {"enemy": "golem", "count": 15}, {"enemy": "bat", "count": 21}], "boss": "bone_dragon", "bossRift": 0},
-    {"night": 8, "perRift": [{"enemy": "runner", "count": 173}, {"enemy": "ice_elemental", "count": 53}, {"enemy": "husk", "count": 44}, {"enemy": "ghost", "count": 18}, {"enemy": "golem", "count": 18}, {"enemy": "bat", "count": 26}]},
+    {"night": 2, "perRift": [{"enemy": "runner", "count": 20}, {"enemy": "fire_elemental", "count": 4}]},
+    {"night": 3, "perRift": [{"enemy": "runner", "count": 27}, {"enemy": "bat", "count": 2}, {"enemy": "fire_elemental", "count": 7}], "boss": "bone_hound", "bossRift": 0},
+    {"night": 4, "perRift": [{"enemy": "runner", "count": 36}, {"enemy": "ice_elemental", "count": 6}, {"enemy": "husk", "count": 6}, {"enemy": "bat", "count": 6}]},
+    {"night": 5, "perRift": [{"enemy": "runner", "count": 52}, {"enemy": "ice_elemental", "count": 10}, {"enemy": "husk", "count": 10}, {"enemy": "bat", "count": 7}], "boss": "rift_ox", "bossRift": 0},
+    {"night": 6, "perRift": [{"enemy": "runner", "count": 63}, {"enemy": "ice_elemental", "count": 19}, {"enemy": "husk", "count": 16}, {"enemy": "ghost", "count": 6}, {"enemy": "golem", "count": 6}, {"enemy": "bat", "count": 9}], "boss": "rift_mother", "bossRift": 1},
+    {"night": 7, "perRift": [{"enemy": "runner", "count": 93}, {"enemy": "ice_elemental", "count": 28}, {"enemy": "husk", "count": 23}, {"enemy": "ghost", "count": 10}, {"enemy": "golem", "count": 10}, {"enemy": "bat", "count": 14}], "boss": "bone_dragon", "bossRift": 0},
+    {"night": 8, "perRift": [{"enemy": "runner", "count": 138}, {"enemy": "ice_elemental", "count": 42}, {"enemy": "husk", "count": 35}, {"enemy": "ghost", "count": 14}, {"enemy": "golem", "count": 14}, {"enemy": "bat", "count": 21}]},
     {"night": 9, "perRift": [{"enemy": "runner", "count": 207}, {"enemy": "ice_elemental", "count": 62}, {"enemy": "husk", "count": 53}, {"enemy": "ghost", "count": 21}, {"enemy": "golem", "count": 21}, {"enemy": "bat", "count": 32}], "boss": "skull_colossus", "bossRift": 0}
   ]
 }

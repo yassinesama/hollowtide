@@ -36,6 +36,7 @@ clusters = load_module("clusters")
 mapgen = load_module("mapgen")
 halve_grid = load_module("halve_grid")
 detail = load_module("detail")
+smooth_waves = load_module("smooth_waves")
 FILLER = re.compile(r"_wood_|_loose_")
 LIGHT_GROVES = "woods_light_"  # the two groves add_light_groves puts in
 
@@ -402,7 +403,9 @@ def hold_nights():
         if n in HOLD_BOSSES:
             night.update({"boss": HOLD_BOSSES[n], "bossRift": 0})
         out.append(night)
-    return out
+    # 12 Nov (Yassine): no night more than about 1.5 times the one before. Nights 1 and 12 stay as above; every night
+    # between is scaled onto an even curve (count times strength), each row by the same factor so who comes is unchanged.
+    return smooth_waves.smooth(out, HOLD_STRENGTH, rifts=1)
 
 
 def mountain_hold():

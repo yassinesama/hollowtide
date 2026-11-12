@@ -16,8 +16,8 @@ Checks:
    map: no single hit kills a unit at full health. The worst three hits of each night are printed either way.
 7. towers: every tower is good (1.5 times or more) against at least one enemy, and no enemy is untouchable by every
    tower open at its ring (immune, or out of reach: a flyer needs hitsAir, a water only tower hits only swimmers).
-8. waves: a table per map of each night's enemy count, strength and the two multiplied, with "jump" where that
-   product more than doubles from the night before. Printed only, never a failure.
+8. waves: a table per map (and the ring 0 nights) of each night's enemy count, strength and the two multiplied, with
+   "jump" where it more than doubles. Fails when a night is more than 1.6 times the night before.
 9. costs: every building, wall and Hearthfire step can be paid with items some building of that core level or below
    makes (camps and mines on nodes, refiners whose inputs are themselves makeable).
 10. files: every icon content names, every sound clip in sounds.json, every model in the ArtTable, every literal
@@ -357,10 +357,16 @@ for ename, e in enemies.items():
         fail("towers", f"{ename} (ring {e.get('ring', 0)}) cannot be hurt by any tower open at its ring: {', '.join(open_towers)}")
 
 # 8. waves ------------------------------------------------------------------------------------------------------
-for map_name, waves in wave_sets():
+WAVE_STEP_MAX = 1.6   # 12 Nov (Yassine): no night more than about 1.5 times the night before; smooth_waves.py aims at 1.5
+rings_waves = (load("rings.json").get("0") or {}).get("waves")
+ring0 = [("rings.json ring 0", rings_waves)] if rings_waves else []
+for map_name, waves in list(wave_sets()) + ring0:
     path = os.path.join(HERE, "maps", map_name)
-    with open(path) as f:
-        rifts = 1 if (waves.get("oneRiftPerNight")) else max(1, len(json.load(f).get("rifts", [])))
+    if not os.path.exists(path):
+        rifts = 2   # ring 0 nights play on the two rift maps (first and the generated ones)
+    else:
+        with open(path) as f:
+            rifts = 1 if (waves.get("oneRiftPerNight")) else max(1, len(json.load(f).get("rifts", [])))
     s = waves.get("nightlyStrength", base_waves.get("nightlyStrength", 1.0))
     cells, last = [], None
     for night in waves.get("nights", []):
@@ -369,6 +375,8 @@ for map_name, waves in wave_sets():
         count = sum(r.get("count", 0) for r in night.get("perRift", [])) * rifts + sum(r.get("count", 0) for r in night.get("total", []))
         power = count * s ** (n - 1)
         jump = " jump" if last and power > 2 * last else ""
+        if last and power > WAVE_STEP_MAX * last:
+            fail("waves", f"{map_name} night {n} is {power / last:.2f} times night {n - 1} (count x strength {last:.0f} to {power:.0f}); the most allowed is {WAVE_STEP_MAX}")
         boss = f" +{night['boss']}" if night.get("boss") else ""
         cells.append(f"n{n} {count} x{s ** (n - 1):.2f}={power:.0f}{boss}{jump}")
         last = power

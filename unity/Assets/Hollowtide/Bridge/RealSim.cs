@@ -516,6 +516,8 @@ namespace Hollowtide.Bridge
                 case U.PlaceWall w: return new G.PlaceWall(V(w.from), V(w.to), w.kind);
                 // Taking down an upgraded wall takes the upgrade back; the old wall stands there again.
                 case U.Remove r: return current != null && current.WasUpgraded(r.id) ? new G.UndoWallUpgrade(r.id) : new G.Remove(r.id);
+                // 12 Nov: a second Remove is refused (already_coming_down); Undo of a take down calls it off (sim e1dbc97).
+                case U.CancelTakeDown ct: return new G.CancelTakeDown(ct.id);
                 case U.Research rs: return new G.Research(rs.id);
                 case U.SetPaused sp: return new G.SetPaused(sp.id, sp.paused);              // sim bd7170c
                 case U.RecallHero _: return new G.RecallHero();

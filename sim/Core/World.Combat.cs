@@ -634,6 +634,7 @@ namespace Hollowtide.Core
                 if (!u.IsAlive(s) || u.hp[s] <= 0) continue;
                 if (u.cooldown[s] > 0) u.cooldown[s] -= dt;
                 u.idle[s] = IdleReason.None; // set again below if it stops (11 Nov night)
+                u.stepFromX[s] = u.x[s]; u.stepFromY[s] = u.y[s];       // for MoveX, MoveY (12 Nov, screen only)
                 if ((u.focus[s] != 0 || u.attackMove[s]) && StepOrdered(s, events)) continue;
                 var pos = new Vec2(u.x[s], u.y[s]);
                 var order = new Vec2(u.orderX[s], u.orderY[s]);
@@ -686,6 +687,29 @@ namespace Hollowtide.Core
                 Fire(shot, shot.Damage, u.IdOf(s), pos, target, u.hitsAir[s], u.range[s], events);
                 u.cooldown[s] = 1f / Math.Max(0.01f, shot.ShotsPerSecond);
                 u.lastShotTick[s] = Tick;
+            }
+            AimAndMove();
+        }
+
+        /// <summary>
+        /// 12 Nov, for the screen only (the weapon faces the target, the legs the walk): after the step, each unit's move this tick as a unit vector,
+        /// and the enemy it aims at: its target this tick, else the one it last shot while that one lives and stays within its range plus half a metre.
+        /// Reads the step, changes nothing in it.
+        /// </summary>
+        void AimAndMove()
+        {
+            var u = Units;
+            for (int s = 0; s < u.High; s++)
+            {
+                if (!u.IsAlive(s)) continue;
+                float dx = u.x[s] - u.stepFromX[s], dy = u.y[s] - u.stepFromY[s];
+                float len = (float)Math.Sqrt(dx * dx + dy * dy);
+                if (len > 1e-4f) { u.moveX[s] = dx / len; u.moveY[s] = dy / len; } else { u.moveX[s] = 0; u.moveY[s] = 0; }
+                if (u.targetId[s] != 0 && Ids.Kind(u.targetId[s]) == Ids.KindEnemy) { u.aimId[s] = u.targetId[s]; continue; }
+                int aim = u.aimId[s];
+                if (aim == 0) continue;
+                float reach = u.range[s] + 0.5f;
+                if (!Enemies.TryResolve(aim, out int es) || Enemies.hp[es] <= 0 || Vec2.DistSq(new Vec2(u.x[s], u.y[s]), new Vec2(Enemies.x[es], Enemies.y[es])) > reach * reach) u.aimId[s] = 0;
             }
         }
 

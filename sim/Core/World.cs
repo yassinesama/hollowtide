@@ -906,6 +906,7 @@ namespace Hollowtide.Core
             u.burnLeft[s] = 0; u.burnDps[s] = 0;
             u.focus[s] = 0; u.attackMove[s] = false; u.destX[s] = order.x; u.destY[s] = order.y;
             u.focusFirst[s] = FocusNone;
+            u.aimId[s] = 0; u.moveX[s] = 0; u.moveY[s] = 0; u.stepFromX[s] = pos.x; u.stepFromY[s] = pos.y; u.idle[s] = IdleReason.None;
             return id;
         }
 

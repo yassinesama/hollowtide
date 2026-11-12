@@ -146,6 +146,9 @@ namespace Hollowtide.Core
         public ReadOnlySpan<byte> EffectBits => effects;
         /// <summary>What it is attacking now (a wall, a building, a unit) or 0.</summary>
         public ReadOnlySpan<int> TargetId => targetId;
+        /// <summary>12 Nov, for the screen: the way it is walking (a unit vector), which can differ from Facing while it turns to strike.</summary>
+        public ReadOnlySpan<float> HeadX => headX;
+        public ReadOnlySpan<float> HeadY => headY;
         /// <summary>The item it carries (a carrion kite after a dive), -1 for none.</summary>
         public ReadOnlySpan<int> CarryItem => carry;
         /// <summary>A swimmer in lake or river water now (the drowned, the mire eel).</summary>
@@ -245,6 +248,11 @@ namespace Hollowtide.Core
         internal readonly int[] focusFirst;
         /// <summary>11 Nov night: why this unit is doing nothing (IdleReason: None while it walks or fights, NoTarget standing with no enemy in reach, NoPath stopped short of where it was sent by a wall, a cliff or water).</summary>
         internal readonly IdleReason[] idle;
+        /// <summary>12 Nov, for the screen only: the enemy it is aiming at, kept between shots while it walks, cleared when that one dies or leaves its range (0 none).</summary>
+        internal readonly int[] aimId;
+        /// <summary>12 Nov, for the screen only: which way it moved this tick (a unit vector; 0, 0 standing).</summary>
+        internal readonly float[] moveX, moveY;
+        internal readonly float[] stepFromX, stepFromY;
 
         public UnitStore(int capacity)
         {
@@ -268,6 +276,7 @@ namespace Hollowtide.Core
             focus = new int[capacity]; attackMove = new bool[capacity]; destX = new float[capacity]; destY = new float[capacity];
             focusFirst = new int[capacity];
             idle = new IdleReason[capacity];
+            aimId = new int[capacity]; moveX = new float[capacity]; moveY = new float[capacity]; stepFromX = new float[capacity]; stepFromY = new float[capacity];
         }
 
         public int High => slots.High;
@@ -285,6 +294,9 @@ namespace Hollowtide.Core
         /// <summary>Each unit's "Focus first" choice as a World.Focus* code (0: none set). Sim.FocusOf(id) gives it as its rule word.</summary>
         public ReadOnlySpan<int> FocusFirst => focusFirst;
         public ReadOnlySpan<IdleReason> Idle => idle;
+        public ReadOnlySpan<int> AimId => aimId;
+        public ReadOnlySpan<float> MoveX => moveX;
+        public ReadOnlySpan<float> MoveY => moveY;
         public ReadOnlySpan<int> Kind => kind;
         public ReadOnlySpan<float> X => x;
         public ReadOnlySpan<float> Y => y;

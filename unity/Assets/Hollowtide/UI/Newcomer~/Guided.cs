@@ -78,7 +78,7 @@ namespace Hollowtide.UI.Newcomer
                 {
                     if (lastStep >= 0) report.AppendLine("- step " + (lastStep + 1) + " passed in " + ((T - stepAt) / Tps) + " s");
                     lastStep = tv.Step; stepAt = T; stuckSaid = false; lastActKey = null; doneThisStep.Clear();
-                    Say("step " + (tv.Step + 1) + " of " + tv.Steps + ": \"" + tv.Text + "\"  allow: " + string.Join(" ", tv.Allow) + (tv.Button.Length > 0 ? "  button: " + tv.Button : ""));
+                    Say("step " + (tv.Step + 1) + " of " + tv.Steps + ", mission " + tv.Mission + " \"" + MissionPlan.Line(tv.MissionText, tv.MissionCount, tv.MissionTotal) + "\": \"" + tv.Text + "\"  allow: " + string.Join(" ", tv.Allow) + (tv.Button.Length > 0 ? "  button: " + tv.Button : ""));
                 }
                 if (T % Every == 0) Act(tv, refusals);
                 if (T - stepAt > StuckAfter && !stuckSaid)
@@ -164,6 +164,13 @@ namespace Hollowtide.UI.Newcomer
                     Do(new PlaceBelt(pts), "the glowing line" + (r.Ok ? "" : " (no route: " + r.Reason + ")"), refusals);
                     return;
                 }
+                // "Click the sawmill": he opens the card of the lit building, or of one of that kind.
+                if (a.StartsWith("select:"))
+                {
+                    int id = tv.LookAt != 0 ? tv.LookAt : int.TryParse(a.Substring(7), out int n) ? n : FirstOf(a.Substring(7));
+                    if (id != 0 && Once("select " + id)) { Do(new SelectBuilding(id), "click the " + a.Substring(7), refusals); return; }
+                    continue;
+                }
                 if (a == "core:grow") { if (Once("grow") && sim.Check(new GrowHearthfire()).Ok) Do(new GrowHearthfire(), "Level up", refusals); return; }
                 if (a == "card:reinforce" && tv.LookAt != 0) { if (Once("reinforce")) Do(new UpgradeBuilding(tv.LookAt), "card: Reinforce", refusals); return; }
                 if (a == "card:pause" && tv.LookAt != 0) { if (Once("pause")) Do(new SetPaused(tv.LookAt, true), "card: Pause", refusals); return; }
@@ -176,6 +183,14 @@ namespace Hollowtide.UI.Newcomer
                 var h = sim.State.Hero.Pos;
                 if (Math.Abs(h.x - tv.Spot.x) + Math.Abs(h.y - tv.Spot.y) > 3f && Once("move")) Do(new HeroMove(tv.Spot), "click the ground there", refusals);
             }
+        }
+
+        int FirstOf(string kind)
+        {
+            var st = sim.State;
+            for (int i = 0; i < st.Buildings.High; i++)
+                if (st.Buildings.IsAlive(i) && st.BuildingKindName(st.Buildings.Get(i).Kind) == kind) return st.Buildings.Get(i).Id;
+            return 0;
         }
 
         void Gather(Dictionary<string, int> refusals)

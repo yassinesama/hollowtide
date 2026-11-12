@@ -187,6 +187,11 @@ namespace Hollowtide.UI
         public string button = "";
         public int game, games, nextGame = -1;
         public string gameId, nextGameId, nextMap;
+        // The mission the quest log shows (12 Nov, Yassine): its number (a new one means a new mission), its title,
+        // its count and total (0: no count), and done for about a second after its last step passes.
+        public int mission = -1, missionCount, missionTotal;
+        public string missionText;
+        public bool missionDone;
         // True when the step lists what it allows: the spotlight hides the rest. Old First Night steps list nothing.
         public bool Guided => active && allow.Count > 0;
         public bool Allows(string token) => !Guided || allow.Contains(token);
@@ -344,7 +349,8 @@ namespace Hollowtide.UI
     public sealed class Remove : UiCommand { public int id; }   // dismantle, refunds the full cost
     public sealed class RemoveBeltRun : UiCommand { public int id; }   // every belt piece joined end to end with this one
     public sealed class CancelTakeDown : UiCommand { public int id; }   // calls off a take down still under way (sim e1dbc97)
-    public sealed class TutorialButton : UiCommand { public string label; }   // a guided step's button ("Got it"), sim TutorialButton(Label)
+    public sealed class TutorialButton : UiCommand { public string label; }
+    public sealed class SelectBuilding : UiCommand { public int id; }   // a card opened in a tutorial: passes a "click the sawmill" step (sim, never refused)   // a guided step's button ("Got it"), sim TutorialButton(Label)
     public sealed class SetTargetRule : UiCommand { public int id; public UiTargetRule rule; }
     public sealed class SetRally : UiCommand { public int barracksId; public Vector2 pos; }
     public sealed class SetUnloaderItem : UiCommand { public int id; public string item; }   // item null clears the pick

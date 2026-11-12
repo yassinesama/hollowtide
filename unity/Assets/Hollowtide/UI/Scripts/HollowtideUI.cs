@@ -391,6 +391,10 @@ namespace Hollowtide.UI
             // The next guided game, asked from the finish card (the bridge starts it: GuidedId and NextMap).
             tutorial.OnNextGame = id => { banners.SetRestarting(true); Game.StartGame("guided:" + id, () => { menu?.Close(); NewRunReady(); }); };
             spotlight = new Spotlight(canvas.transform, safeRoot);
+            questLog = new QuestLog(safeRoot);
+            questLog.OnStepButton = tutorial.OnStepButton;
+            questLog.OnNextGame = tutorial.OnNextGame;
+            questLog.OnRealGame = tutorial.OnRealGame;
             tutorial.WorldToScreen = p => { var q = Cam.WorldToScreenPoint(Ghost.Ground(p)); return new Vector2(q.x, q.y); };
             banners = new Banners(safeRoot, Catalog);
             banners.ToScreen = p => { var cam = Cam; if (cam == null) return null; var q = cam.WorldToScreenPoint(Ghost.Ground(p)); return q.z > 0 ? new Vector2(q.x, q.y) : (Vector2?)null; };
@@ -903,8 +907,10 @@ namespace Hollowtide.UI
         }
 
         // A short word in the middle of the screen, the same place F12 says Saved.
+        string heldToast;   // a toast waiting while a mission shows big
         void Say(string words)
         {
+            if (questLog != null && questLog.Plan.HoldsOthers) { heldToast = words; return; }
             ToastFrame();
             toast.text = words;
             toast.transform.SetAsLastSibling();   // above the ember tree and the menus
@@ -915,11 +921,21 @@ namespace Hollowtide.UI
         // The guided start (12 Nov): only what the step allows shows, lit; a building it does not name cannot be
         // opened. Last in the frame, after every panel refreshed.
         Spotlight spotlight;
+        QuestLog questLog;
+        public QuestLog Quests => questLog;
         readonly List<Rect> spotLit = new List<Rect>();
+        int selectedSent;
         void SpotlightFrame(UiState s)
         {
             if (spotlight == null) return;
             var t = s.tutorial;
+            // The mission: big, then into the log under the strip; one popup at a time (12 Nov, Yassine).
+            bool toastUp = toast != null && toast.gameObject.activeSelf;
+            questLog.Refresh(t, CoverUnits(), banners.Showing || toastUp);
+            if (!questLog.Plan.HoldsOthers && heldToast != null) { var w = heldToast; heldToast = null; Say(w); }
+            // A card opened in a tutorial tells the sim, for a "click the sawmill" step.
+            if (t.active && selection.SelectedId != 0 && selection.SelectedId != selectedSent) { selectedSent = selection.SelectedId; Send(new SelectBuilding { id = selectedSent }); }
+            if (selection.SelectedId == 0) selectedSent = 0;
             spotLit.Clear();
             if (t.Guided)
             {

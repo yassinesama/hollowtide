@@ -99,7 +99,8 @@ namespace Hollowtide.UI
 
         public void Refresh(UiTutorial t)
         {
-            if (!t.active) { Hide(); return; }
+            // A guided game's sentence lives in the quest log (12 Nov, Yassine); the card stays for First Night.
+            if (!t.active || t.Guided || t.games > 0) { Hide(); return; }
             root.gameObject.SetActive(true);
             lastStep = t.finished || t.step >= t.steps - 1;
             line.text = Words(t.touchText, t.text);

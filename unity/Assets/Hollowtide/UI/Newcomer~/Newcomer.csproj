@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- shift-ui's newcomer run (make ui-newcomer): a player who only does what the screen says, on the valley,
+       for the first four nights, with no window. It reads the sim like the screen does and words it with the
+       same UI word tables the panels use. The folder ends in ~ so Unity never imports it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>Hollowtide.Newcomer</AssemblyName>
+    <RootNamespace>Hollowtide.UI.Newcomer</RootNamespace>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Scripts/ReasonWords.cs" />
+    <Compile Include="../Scripts/NightWords.cs" />
+    <Compile Include="../Scripts/LightWords.cs" />
+    <Compile Include="../Scripts/AlertPlan.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../../sim/Core/Hollowtide.Core.csproj" />
+    <ProjectReference Include="../../../../../sim/Game/Hollowtide.Game.csproj" />
+  </ItemGroup>
+</Project>

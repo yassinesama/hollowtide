@@ -17,6 +17,8 @@ namespace Hollowtide.World
             foreach (var e in runner.Events)
             {
                 EventSeen?.Invoke(e.Type, e.Id, e.Amount);
+                // The node the hero works (sim: HeroGathered, Other the node id): his tool and clip follow it, not the nearest node.
+                if (e.Type == EventTypes.HeroGathered && hero != null) hero.WorkNode = e.Other;
                 // Nothing in the fog makes a spark.
                 if (!FogRenderer.Revealed(cur, e.X, e.Y)) continue;
                 if (e.Type == EventTypes.Hit || e.Type == EventTypes.Died) hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.0f));

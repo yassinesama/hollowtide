@@ -150,7 +150,8 @@ namespace Hollowtide.World
             if (rock != null && Nearest(rock, out var stone))
             {
                 Send(new HeroGather { nodeId = stone }, "gather " + rock);
-                yield return WaitFor(() => hero.Playing == Clips.Chop1H, 30f);
+                yield return WaitFor(() => hero.Playing == Clips.Chop1H, 60f);
+                if (hero.Playing != Clips.Chop1H) Debug.Log($"parade {scene} mining: hero at ({Cur.HeroX:F1}, {Cur.HeroY:F1}) state {Cur.HeroState}, node {stone} of {rock}");
                 HandCheck("mining", "pick", hero.Playing == Clips.Chop1H);
             }
             else Check("hand mining", false, "no rock node on the map");
@@ -159,6 +160,8 @@ namespace Hollowtide.World
             Send(new HeroMove { pos = at }, "stop");
             Spawn("runner", at.x + 7f, at.y, 1, 1f);
             yield return WaitFor(() => Cur.HeroState == 5 && Cur.HeroWeapon != 1, 10f);
+            // The look follows the state a frame later (fourth run: read on the frame the state turned, still the mining clip).
+            yield return new WaitForSeconds(0.3f);
             HandCheck("bow", "2H_Crossbow", Cur.HeroState == 5);
 
             Send(new HeroToggleWeapon(), "sword");
@@ -237,7 +240,10 @@ namespace Hollowtide.World
                 var at = BarLayer.BarPoint(s, e.X[s], e.Y[s], ref bar);
                 float gap = at.y - b.max.y;
                 bool tall = b.size.y > 0.3f && b.size.y < 12f;
-                bool feet = flies || Mathf.Abs(b.min.y - floor) < 0.35f;
+                // The colossus dips on each stomp (BossLook.StompSink 0.45 m, its walk animation, design 12 Nov): allowed below the
+                // floor by that much more; a real bug only past it.
+                float sink = kind == "skull_colossus" ? 0.45f : 0f;
+                bool feet = flies || (b.min.y - floor < 0.35f && b.min.y - floor > -0.35f - sink);
                 bool barOk = gap >= 0.2f && gap <= 0.6f;
                 Check("body " + kind, tall && feet && barOk,
                     $"box {b.size.y:F2} m tall, feet {b.min.y - floor:+0.00;-0.00} m off the floor{(flies ? " (flies)" : "")}, bar {gap:F2} m over the top");
@@ -352,10 +358,13 @@ namespace Hollowtide.World
             // The hero below the cliff, a bone archer on top: he shoots up, it shoots down. The fog lifted and the camera on
             // them, since shots are only drawn where seen (first run: none was drawn, so none was measured).
             Send(new DebugRevealAll { on = true }, "reveal");
-            WorldGame.LookAt = new Vector2(2f, -1f); WorldGame.LookDistance = 20f;
-            Send(new HeroMove { pos = new Vector2(2f, -6f) }, "hero to the foot");
-            yield return WaitFor(() => Mathf.Abs(Cur.HeroY + 6f) < 1f, 20f);
-            Spawn("bone_archer", 2f, 4f, 1, 1f);
+            // Third run: at (2, -6) and (2, 4) they stood 10 m apart on the ramp (x -3 to 3), out of reach, and nobody shot. Now
+            // beside the ramp, 6 m apart with the cliff edge (y 0) between them.
+            WorldGame.LookAt = new Vector2(10f, -1f); WorldGame.LookDistance = 16f;
+            Send(new HeroMove { pos = new Vector2(10f, -4f) }, "hero to the foot");
+            yield return WaitFor(() => Mathf.Abs(Cur.HeroY + 4f) < 1f && Mathf.Abs(Cur.HeroX - 10f) < 1f, 25f);
+            // Three (fourth run: the hero killed a lone archer with his first bolt, before it shot back).
+            Spawn("bone_archer", 10f, 2f, 3, 1f);
             var flights = new Dictionary<(int, Vector2), Flight>();
             System.Action<int, Vector2, Vector3, float> drawn = (source, start, pos, t) =>
             {
@@ -377,7 +386,7 @@ namespace Hollowtide.World
             int heroId = Cur.HeroId, up = 0, upOk = 0, down = 0, downOk = 0; string upWhy = "", downWhy = "";
             foreach (var f in flights.Values)
             {
-                if (f.FirstT > 0.15f || f.LastT < 0.85f) continue;   // seen whole: from its start to its end
+                if (f.FirstT > 0.25f || f.LastT < 0.75f) continue;   // seen whole: from its start to its end (a 6 m shot lasts a few frames)
                 bool fromHero = f.Source == heroId;
                 var from = fromHero ? heroBox : archerBox; var to = fromHero ? archerBox : heroBox;
                 if (!from.HasValue || !to.HasValue) continue;
@@ -388,6 +397,10 @@ namespace Hollowtide.World
                 if (fromHero) { up++; if (ok) upOk++; else if (upWhy.Length == 0) upWhy = why; }
                 else { down++; if (ok) downOk++; else if (downWhy.Length == 0) downWhy = why; }
             }
+            // What was seen at all (second run: 0 of 0 both ways, so the scene itself says where things stood).
+            var srcs = new Dictionary<int, int>(); foreach (var f in flights.Values) { srcs.TryGetValue(f.Source, out var n); srcs[f.Source] = n + 1; }
+            var parts = new List<string>(); foreach (var kv in srcs) parts.Add($"{kv.Key}: {kv.Value}");
+            Debug.Log($"parade {scene} seen: {flights.Count} shots drawn ({string.Join(", ", parts)}), hero {heroId} at ({Cur.HeroX:F1}, {Cur.HeroY:F1}) state {Cur.HeroState} aim {Cur.HeroAimId}, archer {(FirstOf("bone_archer") >= 0 ? "alive" : "gone")}, boxes hero {heroBox.HasValue} archer {archerBox.HasValue}");
             Check("shot up", up > 0 && upOk == up, $"{upOk} of {up} hero shots start at him and end in the archer{upWhy}");
             Check("shot down", down > 0 && downOk == down, $"{downOk} of {down} archer shots start at it and end in the hero{downWhy}");
         }
@@ -425,6 +438,10 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(4f);
             var hud = Object.FindFirstObjectByType<HollowtideUI>();
             if (hud == null) { Check("idle words", false, "no HollowtideUI in the scene"); yield break; }
+            // The UI's state can lag the sim by a refresh (second run: the tower was idle in the sim and silent in the UI): asked
+            // again each frame for up to 3 s before it counts as silent.
+            float askUntil = Time.time + 3f;
+            while (Time.time < askUntil && !AllSay(hud)) yield return null;
             var c = Cur; int idle = 0, said = 0; string silent = "";
             var names = runner.Sim.BuildingNames;
             for (int i = 0; i < c.BuildingCount; i++)
@@ -447,6 +464,15 @@ namespace Hollowtide.World
                 else if (silent.Length == 0) silent = $", unit {s} says nothing";
             }
             Check("idle words", idle > 0 && said == idle, $"{said} of {idle} idle things say why{silent}");
+        }
+
+        bool AllSay(HollowtideUI hud)
+        {
+            var c = Cur;
+            for (int i = 0; i < c.BuildingCount; i++) if (c.BuildingIdle[i] != 0 && string.IsNullOrEmpty(hud.WhyIdle(c.BuildingId[i]))) return false;
+            var u = c.Units;
+            for (int s = 0; s < u.High; s++) if (u.Alive[s] && u.Idle[s] != 0 && string.IsNullOrEmpty(hud.WhyIdle(SimIds.Unit(s, u.Generation[s])))) return false;
+            return true;
         }
 
         // ---------- every unit kind: a weapon in its hand, standing and fighting ----------

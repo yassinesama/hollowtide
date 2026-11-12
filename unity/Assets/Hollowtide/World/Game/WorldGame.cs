@@ -627,6 +627,7 @@ namespace Hollowtide.World
             tinks.Color = new Color(0.85f, 0.88f, 0.92f, 1f); tinks.Size = 0.08f; tinks.Reach = 0.45f; tinks.Life = 0.15f;
             burns = Add<HitEffects>("sun burns");
             burns.Color = new Color(1f, 0.55f, 0.15f, 0.9f); burns.Size = 0.25f; burns.Reach = 0.8f; burns.Life = 1.2f;
+            HeroLook.NodeById = id => nodeIndex.TryGetValue(id, out var ni) ? (nodeLooks[ni].Kind, new Vector2(nodeLooks[ni].Pos.x, nodeLooks[ni].Pos.z)) : ((string, Vector2)?)null;
             HeroLook.NodeNear = (x, y) =>
             {
                 (string, Vector2)? best = null; float bd = 16f;

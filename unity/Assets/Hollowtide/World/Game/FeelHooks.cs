@@ -113,6 +113,35 @@ namespace Hollowtide.World
         public static event Action<int, int, Vector3, Vector3> FireArrow;
         // The bone archer starts its draw (sim 6a60943): archer id, building id, draw seconds, the building. FireArrow follows at release.
         public static event Action<int, int, float, Vector3> FireArrowDraw;
+        // The crowd bake (12 Nov): kind ("bone_archer"), pose ("aim", "reload", "shoot", "fire_draw" or a clip name), t01 through it,
+        // and the node holding the Animation, raised between the clip's sample and the mesh bake so feel's bone push is baked in.
+        public static event Action<string, string, float, Transform> BakePose;
+        public static void RaiseBakePose(string kind, string pose, float t01, Transform model) => BakePose?.Invoke(kind, pose, t01, model);
+        // Weapon faces the target (12 Nov): every frame, for each body with a target (the hero and our units; sim Units.AimId),
+        // its id and the point it aims at (the middle of the enemy's drawn body). Feel turns the torso and crossbow to it.
+        public static event Action<int, Vector3> UnitAim;
+
+        // The point to aim at on a living enemy: its drawn body's middle, else a metre above its ground spot. False when gone.
+        public static bool EnemyPoint(RenderSnapshot s, int enemyId, out Vector3 point)
+        {
+            point = default;
+            if (enemyId == 0 || !SimIds.IsEnemy(enemyId)) return false;
+            int slot = SimIds.Slot(enemyId);
+            var e = s.Enemies;
+            if (slot < 0 || slot >= e.High || !e.Alive[slot]) return false;
+            var box = BodyPicks.EnemyBox(slot);
+            point = box.HasValue ? box.Value.center : WorldKit.ToWorld(e.X[slot], e.Y[slot], 1f);
+            return true;
+        }
+
+        static void RaiseAims(RenderSnapshot s)
+        {
+            if (UnitAim == null) return;
+            if (s.HeroId != 0 && EnemyPoint(s, s.HeroAimId, out var heroAt)) UnitAim(s.HeroId, heroAt);
+            var u = s.Units;
+            for (int i = 0; i < u.High; i++)
+                if (u.Alive[i] && u.AimId[i] != 0 && EnemyPoint(s, u.AimId[i], out var at)) UnitAim(SimIds.Unit(i, u.Generation[i]), at);
+        }
         // Our units as real models (UnitLook, 11 Nov): made (unit id, kind name, model, its legacy Animation), gone (id; the body sank),
         // and a shot (unit id, from at 1.2 m, flat unit direction) on its ShotFired, so the bolt on its crossbow hides that frame.
         public static event Action<int, string, Transform, Animation> UnitMade;
@@ -381,6 +410,7 @@ namespace Hollowtide.World
         // Called by WorldGame once per frame.
         internal static void Raise(RenderSnapshot s, IReadOnlyList<WorldEvent> events, ISimSource sim)
         {
+            RaiseAims(s);
             NewEnemies(s, sim);
             lastSnap = s;
             towerReload.Clear(); towerTarget.Clear();

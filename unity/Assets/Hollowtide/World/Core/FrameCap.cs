@@ -4,7 +4,7 @@ namespace Hollowtide.World
 {
     // How fast the game draws (docs/PERFORMANCE.md). Without a cap the Mac app drew as fast as the
     // graphics card allowed and kept it at full load. The rule:
-    // - Mac: vsync on (one frame per screen refresh) and a 60 frames a second target;
+    // - Mac: vsync on (one frame per screen refresh) and a 60 frames a second target, only while in front (12 Nov);
     // - web: the browser paces the frames itself, the target is 60;
     // - 15 frames a second while the window is not in front or the game is paused;
     // - Cap (60 or 30) from the admin panel's "Frame cap" row, for playing on battery.
@@ -14,17 +14,29 @@ namespace Hollowtide.World
         public static int Cap => Hollowtide.Bridge.SimRunner.FrameCapFps;
         // Set by the game: true while the clock is stopped (speed 0).
         public static System.Func<bool> Paused;
-        public const int Idle = 15;
+        public const int Idle = 15, Behind = 30;
 
-        bool focused = true;
-        int applied = -1;
+        bool focused;
+        int applied = -1, appliedSync = -1;
+        // A scripted run (look checks, pictures, replays) is never paced by the screen: a window macOS does not show, behind
+        // others or with the display asleep, never gets a refresh, and a vsync'd frame then waits forever (the start
+        // freezes of 11 and 12 Nov; feel's hang sample: main thread and graphics worker both on Unity's frame semaphore).
+        static readonly bool Scripted = IsScripted();
+
+        static bool IsScripted()
+        {
+            foreach (var a in System.Environment.GetCommandLineArgs())
+                if (a == "-switch" || a == "-worldshot" || a == "-spawn" || a == "-replay" || a == "-clips" || a == "-uishots") return true;
+            return false;
+        }
 
         void Awake()
         {
-            bool web = Application.platform == RuntimePlatform.WebGLPlayer;
-            // On the web vsync is the browser's; elsewhere one frame per refresh.
-            if (!web) QualitySettings.vSyncCount = 1;
+            // Started from what macOS says now: a window opened behind others was never focused, so it never got
+            // OnApplicationFocus(false) and kept vsync on for a window nobody could see (12 Nov).
+            focused = Application.isFocused;
             Apply();
+            Debug.Log($"frame cap: {(Scripted ? "scripted run, never vsync" : "vsync only while in front")}, focused {focused}");
         }
 
         void OnApplicationFocus(bool on) { focused = on; Apply(); }
@@ -33,12 +45,17 @@ namespace Hollowtide.World
 
         void Apply()
         {
-            bool idle = !focused || (Paused != null && Paused());
-            int want = idle ? Idle : Mathf.Clamp(Cap, 15, 120);
-            if (want == applied) return;
-            applied = want;
-            // A target under the refresh rate only holds with vsync off (vsync would round it up).
-            if (Application.platform != RuntimePlatform.WebGLPlayer) QualitySettings.vSyncCount = want >= 60 ? 1 : 0;
+            // Paused: 15. Behind other windows: 30 (design, 12 Nov). A scripted run always 60, focused or not, so its pictures
+            // and clips keep their timing.
+            bool paused = Paused != null && Paused();
+            bool idle = !Scripted && (paused || !focused);
+            int want = Scripted ? 60 : paused ? Idle : !focused ? Behind : Mathf.Clamp(Cap, 15, 120);
+            // Vsync only while he plays in front at 60 or more (no tearing in his fullscreen play). Behind, paused, at the
+            // 30 battery cap or in a scripted run the frame rate target paces it instead (PERFORMANCE.md section 10).
+            int sync = Application.platform == RuntimePlatform.WebGLPlayer ? -1 : (!Scripted && focused && !idle && want >= 60 ? 1 : 0);
+            if (want == applied && sync == appliedSync) return;
+            applied = want; appliedSync = sync;
+            if (sync >= 0) QualitySettings.vSyncCount = sync;
             Application.targetFrameRate = want;
         }
     }

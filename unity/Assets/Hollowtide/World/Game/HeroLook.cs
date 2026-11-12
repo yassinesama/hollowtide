@@ -111,6 +111,8 @@ namespace Hollowtide.World
             }
             // The 2H axe and the sword are the pack's own (Yassine, 11 Nov: "he should have an axe or sword"); the fbx imports its
             // spare weapons with the renderer off, so they are switched on here.
+            // Barbarian.fbx has no sword (12 Nov, "hands empty" in sword mode): his melee weapon is the pack's 1H axe.
+            if (sword == null) sword = axe;
             foreach (var part in new[] { bigAxe, sword })
                 if (part != null) foreach (var r in part.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
             // The "full" sign over his head when a column fills.
@@ -176,7 +178,20 @@ namespace Hollowtide.World
             float mdx = cur.HeroX - prev.HeroX, mdy = cur.HeroY - prev.HeroY;
             if (mdx * mdx + mdy * mdy > UnitLook.MoveStep * UnitLook.MoveStep) movedAt = Time.time;
             bool walking = cur.HeroState == RenderSnapshot.HeroWalking && Time.time - movedAt < UnitLook.WalkHold;
-            if (walking) root.rotation = Quaternion.Slerp(root.rotation, WorldKit.Facing(Mathf.LerpAngle(prev.HeroFacing, cur.HeroFacing, alpha)), 0.3f);
+            // The weapon faces the target, the legs the walk (12 Nov, feel's AimLegs): with a target (sim AimId) the root and the
+            // leg clip come from AimLegs; without one he faces his walk as before. Not with the axe out (melee turns to its swing).
+            Vector3 aimAt = default;
+            bool aiming = cur.HeroAimId != 0 && cur.HeroWeapon != 1 && FeelHooks.EnemyPoint(cur, cur.HeroAimId, out aimAt);
+            string legsClip = null;
+            if (aiming || walking)
+            {
+                bool hasMove = cur.HeroMoveX * cur.HeroMoveX + cur.HeroMoveY * cur.HeroMoveY > 0.01f;
+                float moveYaw = hasMove ? AimLegs.YawOf(new Vector3(cur.HeroMoveX, 0f, cur.HeroMoveY)) : AimLegs.FromSim(Mathf.LerpAngle(prev.HeroFacing, cur.HeroFacing, alpha));
+                float aimYaw = aiming ? AimLegs.YawOf(aimAt - root.position) : 0f;
+                var legs = AimLegs.Pick(cur.HeroId, walking, moveYaw, aiming, aimYaw, Time.deltaTime, out float rootYaw);
+                root.rotation = Quaternion.Euler(0f, rootYaw, 0f);
+                if (walking) legsClip = AimLegs.Clip(legs);
+            }
             bool loaded = cur.HeroStackCountA + cur.HeroStackCountB > 0;
             // Each state its clip and what is in his hand (VFX brief 4): the overhead axe chop at a
             // tree, a low pick swing at a rock, the bow (the crossbow for now) or the sword when he
@@ -191,7 +206,7 @@ namespace Hollowtide.World
                 root.rotation = Quaternion.Slerp(root.rotation, WorldKit.Facing(swungAim), 0.5f);
             }
             else if (Time.time < cheerUntil && !walking) clip = Clips.Cheer;
-            else if (walking) { clip = loaded ? Clips.WalkA : Clips.RunA; speed = loaded ? 1.3f : 1f; }
+            else if (walking) { clip = legsClip ?? (loaded ? Clips.WalkA : Clips.RunA); speed = legsClip != null ? 1f : loaded ? 1.3f : 1f; }
             else if (st == 2)
             {
                 var node = NodeNear?.Invoke(cur.HeroX, cur.HeroY);
@@ -204,7 +219,7 @@ namespace Hollowtide.World
             else if (st == 5)
             {
                 shoot = true;
-                root.rotation = Quaternion.Slerp(root.rotation, WorldKit.Facing(cur.HeroFacing), 0.3f);
+                if (!aiming) root.rotation = Quaternion.Slerp(root.rotation, WorldKit.Facing(cur.HeroFacing), 0.3f);
                 if (cur.HeroWeapon == 1) { clip = (swing / 60) % 2 == 0 ? Clips.SliceAcross : Clips.SliceDown; speed = 1.2f; swing++; }
                 else { clip = Clips.Shoot2H; speed = ShootSpeed(); }
             }
@@ -219,7 +234,7 @@ namespace Hollowtide.World
             }
             if (walkShoot) shoot = true;
             bool swordOut = (cur.HeroWeapon == 1 || swinging) && !chop && !mine;
-            if (axe != null) axe.SetActive(false);
+            if (axe != null && axe != sword) axe.SetActive(false);
             if (bigAxe != null) bigAxe.SetActive(chop);
             if (pick != null) pick.SetActive(mine);
             if (sword != null) sword.SetActive(swordOut);

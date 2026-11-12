@@ -87,6 +87,9 @@ namespace Hollowtide.Bridge
         public int HeroId;
         // The enemy he was told to attack (AttackTarget), its enemy id; 0 when none or once it died (11 Nov).
         public int HeroTarget;
+        // The enemy he aims at (sim Units.AimId for his slot, 0 none) and his move this tick as a unit vector (0, 0 standing).
+        public int HeroAimId;
+        public float HeroMoveX, HeroMoveY;
         // Seconds until a recalled hero stands at the fire (sim bd7170c, Hero.RecallIn), 0 when not recalling.
         public float HeroRecallIn;
         public bool HeroHealing;
@@ -332,6 +335,10 @@ namespace Hollowtide.Bridge
         public readonly bool[] Healing;
         // Why a unit does nothing (sim 2777f21, Units.Idle): an IdleReason value, 0 when busy; always 0 for enemies.
         public readonly byte[] Idle;
+        // Weapon faces the target (sim 703b335): units: the enemy id aimed at (0 none) and this tick's move as a unit vector (0, 0
+        // standing); enemies: the walk heading as a unit vector, which can differ from Facing while turning to strike.
+        public readonly int[] AimId;
+        public readonly float[] MoveX, MoveY, HeadX, HeadY;
         // Units: the "Focus first" rule word (sim 6baec9d, FocusOf), null none. Enemies null.
         public readonly string[] Focus;
         // Units: the building that made it (the sim's MadeBy, c4f5e2f), 0 when none. Enemies leave it at 0.
@@ -342,7 +349,7 @@ namespace Hollowtide.Bridge
             Alive = new bool[cap]; Generation = new int[cap]; Kind = new int[cap];
             X = new float[cap]; Y = new float[cap]; Facing = new float[cap]; Hp01 = new float[cap]; MaxHp = new float[cap];
             State = new byte[cap]; Effects = new byte[cap]; Rule = new byte[cap];
-            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap]; ShieldGone = new bool[cap]; HomeRadius = new float[cap]; Gathering = new bool[cap]; Healing = new bool[cap]; Focus = new string[cap]; Idle = new byte[cap];
+            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap]; ShieldGone = new bool[cap]; HomeRadius = new float[cap]; Gathering = new bool[cap]; Healing = new bool[cap]; Focus = new string[cap]; Idle = new byte[cap]; AimId = new int[cap]; MoveX = new float[cap]; MoveY = new float[cap]; HeadX = new float[cap]; HeadY = new float[cap];
         }
 
         public int Capacity => Alive.Length;

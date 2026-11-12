@@ -11,7 +11,10 @@ namespace Hollowtide.World
     public sealed class CrowdRenderer : MonoBehaviour
     {
         public const int Frames = 8;
-        public const int States = 3;     // 0 walking, 1 attacking, 2 dying (the snapshot's state byte)
+        // 0 walking, 1 attacking, 2 dying (the snapshot's state byte); 3 to 6 the archer's baked poses (12 Nov: the skinned
+        // crowd baked with feel's pose push): aim, reload, shoot and holding the fire arrow. A kind without them reuses its walk.
+        public const int States = 7;
+        public const int Aim = 3, Reload = 4, Shoot = 5, FireDraw = 6;
 
         // Four looks per body: as it is, a white flash for a hit, orange while burning, blue while
         // slowed or frozen. Each is its own material so the crowd still draws in a few calls.
@@ -37,6 +40,15 @@ namespace Hollowtide.World
                 return tinted[t];
             }
             public float Scale = 1f, Lift;
+            // The extra materials of a body made of several (submesh i + 1 draws with Subs[i]): a skeleton's glow eyes.
+            public Material[] Subs;
+            // Baked poses (aim, reload, shoot, fire arrow) exist for this kind, and each state's clip length in seconds.
+            public bool HasPoses;
+            public readonly float[] Seconds = new float[States];
+            // The right hand's point in each baked frame (the body's own space, unscaled), for the fire arrow's flame.
+            public readonly Vector3[] Hands = new Vector3[States * Frames];
+            // The body's size over its walk (height and width in the body's own space, unscaled), for the one body box.
+            public float Height = 1.8f, Width = 0.9f;
         }
 
         public readonly List<KindLook> Looks = new List<KindLook>();
@@ -92,14 +104,24 @@ namespace Hollowtide.World
         // with the frame so a slot not drawn (out of view, in fog, gone) answers nothing.
         readonly Vector3[] drawnAt = new Vector3[8192];
         readonly float[] drawnScale = new float[8192];
-        readonly int[] drawnFrame = new int[8192];
+        readonly int[] drawnFrame = new int[8192], drawnKind = new int[8192];
         System.Func<int, Bounds?> picks;
+        // The one body box (12 Nov): the kind's measured baked size, not a guess.
         Bounds? Body(int slot)
         {
             if (slot < 0 || slot >= drawnFrame.Length || drawnFrame[slot] < Time.frameCount - 1) return null;
-            float h = 1.8f * drawnScale[slot], w = 0.9f * drawnScale[slot];
+            var look = drawnKind[slot] >= 0 && drawnKind[slot] < Looks.Count ? Looks[drawnKind[slot]] : null;
+            float h = (look != null ? look.Height : 1.8f) * drawnScale[slot], w = (look != null ? look.Width : 0.9f) * drawnScale[slot];
             return new Bounds(drawnAt[slot] + Vector3.up * (h * 0.5f), new Vector3(w, h, w));
         }
+
+        // The archer's shot timeline (12 Nov, the baked crowd): ShotFired starts shoot then reload then aim; FireArrowDraw holds
+        // the fire arrow drawn for its seconds, its flame at the baked hand. Slots whose kind has no baked poses ignore these.
+        readonly float[] shotAt = new float[8192], drawFrom = new float[8192], drawUntil = new float[8192];
+        public void Shot(int slot) { if (slot >= 0 && slot < shotAt.Length) { shotAt[slot] = Time.time; drawUntil[slot] = 0f; } }
+        public void StartFireDraw(int slot, float seconds) { if (slot >= 0 && slot < drawFrom.Length) { drawFrom[slot] = Time.time; drawUntil[slot] = Time.time + Mathf.Max(0.1f, seconds); } }
+        // Slots drawn elsewhere this frame (the near skinned set, CreatureLook): skipped here, alive or not.
+        public System.Func<int, bool> SkipSlot;
         void OnDestroy() { if (picks != null) BodyPicks.Enemy.Remove(picks); }
         // A swing timed by the sim (design, 10 Nov: the small monsters hurt only at the end of a wind-up). The
         // AttackWindup event starts the attack clip at its first frame and plays it so its middle frame, where the
@@ -215,25 +237,58 @@ namespace Hollowtide.World
 
         public static KindLook Bake(string modelPath, Texture tex, Color tint, Color glow, string walk, string attack, string die, float scale = 1f, float lift = 0f)
         {
-            var look = new KindLook { Material = WorldKit.NoSnow(WorldKit.Toon(tint, tex, 3f, glow)), Scale = scale, Lift = lift };
-            look.Material.renderQueue = WorldKit.BodyQueue;   // after the see-through silhouette (SilhouetteFirst)
             var prefab = Resources.Load<GameObject>(modelPath);
             // Loud on every way a bake can come out empty or frozen (9 Nov: pyromancers seen as none), so a missing
             // model, clip or mesh shows in the log as an error, never as an invisible unit.
-            if (prefab == null) { Debug.LogError("crowd bake: missing model " + modelPath + ", this kind draws nothing"); return look; }
+            if (prefab == null)
+            {
+                Debug.LogError("crowd bake: missing model " + modelPath + ", this kind draws nothing");
+                var empty = new KindLook { Material = WorldKit.NoSnow(WorldKit.Toon(tint, tex, 3f, glow)), Scale = scale, Lift = lift };
+                empty.Material.renderQueue = WorldKit.BodyQueue;
+                return empty;
+            }
+            var material = WorldKit.NoSnow(WorldKit.Toon(tint, tex, 3f, glow));
+            return BakeModel(modelPath, prefab, go => { foreach (var r in go.GetComponentsInChildren<Renderer>(true)) { var mats = new Material[r.sharedMaterials.Length]; for (int i = 0; i < mats.Length; i++) mats[i] = material; r.sharedMaterials = mats; } },
+                walk, attack, die, null, null, scale, lift);
+        }
+
+        // The general bake (12 Nov, the skinned crowd): the prefab dressed as the live one (dress: its materials, a staff or a
+        // crossbow in the hand), each clip sampled Frames times into one mesh per frame, one submesh per material. poses: the
+        // extra baked states (Aim, Reload, Shoot, FireDraw) with their clip and pose name; between the clip's sample and the
+        // bake, pose(poseName, t01, the node holding the Animation) lets feel push its bones (CrossbowShot.PoseAt), so every
+        // body of the crowd shows the same aim, reload and drawn fire arrow as a live one.
+        public static KindLook BakeModel(string name, GameObject prefab, System.Action<GameObject> dress, string walk, string attack, string die,
+            (int state, string clip, string pose)[] poses, System.Action<string, float, Transform> pose, float scale = 1f, float lift = 0f)
+        {
+            var look = new KindLook { Scale = scale, Lift = lift };
             var go = Object.Instantiate(prefab, new Vector3(0, -1000, 0), Quaternion.identity);
+            dress?.Invoke(go);
+            go.transform.localScale = Vector3.one;   // the crowd scales each instance; the bake stays in the model's own size
             var anim = go.GetComponentInChildren<Animation>();
             var skinned = go.GetComponentsInChildren<SkinnedMeshRenderer>();
             var statics = go.GetComponentsInChildren<MeshFilter>();
+            Transform hand = null;
+            foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t.name == "handslot.r") { hand = t; break; }
+            // The materials in order of first use: the body first, the rest (eyes, staff) as submeshes.
+            var materials = new List<Material>();
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+                foreach (var m in r.sharedMaterials) if (m != null && !materials.Contains(m)) materials.Add(m);
+            if (materials.Count == 0) materials.Add(WorldKit.NoSnow(WorldKit.Toon(Color.white, null, 3f)));
+            foreach (var m in materials) m.renderQueue = WorldKit.BodyQueue;   // after the see-through silhouette (SilhouetteFirst)
+            look.Material = materials[0];
+            look.Subs = materials.Count > 1 ? materials.GetRange(1, materials.Count - 1).ToArray() : null;
+            if (anim != null) { anim.playAutomatically = false; anim.Stop(); }
             string[] clips = { walk, attack, die };
-            if (anim == null) Debug.LogError($"crowd bake: {modelPath} has no Animation (import it as Legacy), it stands still");
-            else foreach (var c in clips) if (anim[c] == null) Debug.LogError($"crowd bake: {modelPath} has no clip {c}, the walk is used instead");
-            if (skinned.Length == 0 && statics.Length == 0) Debug.LogError($"crowd bake: {modelPath} has no mesh, this kind draws nothing");
-            for (int st = 0; st < States; st++)
+            if (anim == null) Debug.LogError($"crowd bake: {name} has no Animation (import it as Legacy), it stands still");
+            else foreach (var c in clips) if (anim[c] == null) Debug.LogError($"crowd bake: {name} has no clip {c}, the walk is used instead");
+            if (skinned.Length == 0 && statics.Length == 0) Debug.LogError($"crowd bake: {name} has no mesh, this kind draws nothing");
+            var toRoot = go.transform.worldToLocalMatrix;
+            void BakeState(int st, string clip, string poseName)
             {
-                string clip = anim != null && anim[clips[st]] != null ? clips[st] : walk;
+                if (anim == null || anim[clip] == null) clip = walk;
                 float len = anim != null && anim[clip] != null ? anim[clip].length : 1f;
                 look.FramesPerSecond[st] = Frames / Mathf.Max(0.1f, len);
+                look.Seconds[st] = len;
                 for (int f = 0; f < Frames; f++)
                 {
                     if (anim != null && anim[clip] != null)
@@ -245,31 +300,66 @@ namespace Hollowtide.World
                         anim.Sample();
                         state.enabled = false;
                     }
-                    look.Meshes[st * Frames + f] = Combine(go.transform, skinned, statics);
+                    if (poseName != null && pose != null && anim != null) pose(poseName, f / (float)(Frames - 1), anim.transform);
+                    look.Meshes[st * Frames + f] = Combine(go.transform, skinned, statics, materials);
+                    look.Hands[st * Frames + f] = hand != null ? toRoot.MultiplyPoint3x4(hand.position) : new Vector3(0.3f, 1f, 0.2f);
                 }
             }
+            for (int st = 0; st < 3; st++) BakeState(st, clips[st], null);
+            // States the kind has no pose for reuse the walk (meshes shared, nothing more in memory).
+            for (int st = 3; st < States; st++)
+            {
+                for (int f = 0; f < Frames; f++) { look.Meshes[st * Frames + f] = look.Meshes[f]; look.Hands[st * Frames + f] = look.Hands[f]; }
+                look.FramesPerSecond[st] = look.FramesPerSecond[0]; look.Seconds[st] = look.Seconds[0];
+            }
+            if (poses != null) foreach (var (st, clip, poseName) in poses) if (st >= 3 && st < States) BakeState(st, clip, poseName);
+            look.HasPoses = poses != null && poses.Length > 0;
+            // Its size over the walk, for the one body box.
+            float tall = 0f, wide = 0f;
+            for (int f = 0; f < Frames; f++) { var m = look.Meshes[f]; if (m == null) continue; tall = Mathf.Max(tall, m.bounds.max.y); wide = Mathf.Max(wide, Mathf.Max(m.bounds.size.x, m.bounds.size.z)); }
+            if (tall > 0.05f) { look.Height = tall; look.Width = Mathf.Max(0.3f, wide); }
             Object.Destroy(go);
             return look;
         }
 
-        static Mesh Combine(Transform root, SkinnedMeshRenderer[] skinned, MeshFilter[] statics)
+        // One mesh per baked frame, one submesh per material (in the order of materials), in the root's own space.
+        static Mesh Combine(Transform root, SkinnedMeshRenderer[] skinned, MeshFilter[] statics, List<Material> materials)
         {
-            var parts = new List<CombineInstance>();
             var toRoot = root.worldToLocalMatrix;
+            var groups = new List<CombineInstance>[materials.Count];
+            for (int i = 0; i < groups.Length; i++) groups[i] = new List<CombineInstance>();
+            void Add(Mesh mesh, Material[] mats, Matrix4x4 m)
+            {
+                for (int sub = 0; sub < mesh.subMeshCount; sub++)
+                {
+                    var mat = mats != null && sub < mats.Length ? mats[sub] : null;
+                    int g = mat != null ? materials.IndexOf(mat) : 0;
+                    groups[g < 0 ? 0 : g].Add(new CombineInstance { mesh = mesh, subMeshIndex = sub, transform = m });
+                }
+            }
             foreach (var s in skinned)
             {
-                if (!s.gameObject.activeInHierarchy) continue;
+                if (!s.gameObject.activeInHierarchy || !s.enabled) continue;
                 var m = new Mesh();
                 s.BakeMesh(m, true);
-                parts.Add(new CombineInstance { mesh = m, transform = toRoot * Matrix4x4.TRS(s.transform.position, s.transform.rotation, Vector3.one) });
+                Add(m, s.sharedMaterials, toRoot * Matrix4x4.TRS(s.transform.position, s.transform.rotation, Vector3.one));
             }
             foreach (var f in statics)
             {
                 if (!f.gameObject.activeInHierarchy || f.sharedMesh == null) continue;
-                parts.Add(new CombineInstance { mesh = f.sharedMesh, transform = toRoot * f.transform.localToWorldMatrix });
+                var r = f.GetComponent<Renderer>();
+                if (r != null && !r.enabled) continue;
+                Add(f.sharedMesh, r != null ? r.sharedMaterials : null, toRoot * f.transform.localToWorldMatrix);
+            }
+            var parts = new List<CombineInstance>();
+            foreach (var g in groups)
+            {
+                var part = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                if (g.Count > 0) part.CombineMeshes(g.ToArray(), true, true);
+                parts.Add(new CombineInstance { mesh = part, transform = Matrix4x4.identity });
             }
             var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-            mesh.CombineMeshes(parts.ToArray(), true, true);
+            mesh.CombineMeshes(parts.ToArray(), false, false);
             mesh.RecalculateBounds();
             return mesh;
         }
@@ -282,7 +372,7 @@ namespace Hollowtide.World
                 int i = batches.Count;
                 var look = Looks[i / (States * Frames * Tints)];
                 int mesh = (i / Tints) % (States * Frames);
-                batches.Add(new InstancedBatch(look.Meshes[mesh], look.Tinted(i % Tints), true));
+                batches.Add(new InstancedBatch(look.Meshes[mesh], look.Tinted(i % Tints), true) { Subs = look.Subs });
             }
             if (PlainBodies && !plained)
             {
@@ -304,6 +394,7 @@ namespace Hollowtide.World
                 if (!c.Alive[slot]) continue;
                 int kind = c.Kind[slot];
                 if (kind < 0 || kind >= Looks.Count || (SkipKinds != null && SkipKinds.Contains(kind))) continue;
+                if (SkipSlot != null && SkipSlot(slot)) continue;   // the near skinned set draws this one (CreatureLook)
                 float x = c.X[slot], y = c.Y[slot], face = c.Facing[slot];
                 if (slot < p.High && p.Alive[slot] && p.Generation[slot] == c.Generation[slot])
                 {
@@ -332,6 +423,17 @@ namespace Hollowtide.World
                     if (into >= 0f && into < len) { st = 1; frame = Mathf.Min(StrikeFrame, (int)(into / len * StrikeFrame)); }
                     else if (into >= len && into < len + after) { st = 1; frame = Mathf.Min(Frames - 1, StrikeFrame + (int)((into - len) * look.FramesPerSecond[1])); }
                     else swingLen[slot] = 0f;
+                }
+                // The baked archer (12 Nov): its shot plays shoot, then reload, then holds the aim while it fights; the fire
+                // arrow is drawn and held for its seconds. All from the baked poses, so the whole crowd shows them.
+                bool drawing = false;
+                if (look.HasPoses && st != 2 && slot < shotAt.Length)
+                {
+                    float sinceShot = t - shotAt[slot], sLen = look.Seconds[Shoot], rLen = look.Seconds[Reload];
+                    if (t < drawUntil[slot]) { st = FireDraw; frame = Mathf.Clamp((int)((t - drawFrom[slot]) / (drawUntil[slot] - drawFrom[slot]) * Frames), 0, Frames - 1); drawing = true; }
+                    else if (shotAt[slot] > 0f && sinceShot < sLen) { st = Shoot; frame = Mathf.Clamp((int)(sinceShot / sLen * Frames), 0, Frames - 1); }
+                    else if (shotAt[slot] > 0f && sinceShot < sLen + rLen) { st = Reload; frame = Mathf.Clamp((int)((sinceShot - sLen) / rLen * Frames), 0, Frames - 1); }
+                    else if (c.State[slot] == 1) { st = Aim; frame = ((int)(t * look.FramesPerSecond[Aim]) + slot * 3) % Frames; }
                 }
                 // Hit: a white flash for a tenth of a second and a small flinch away from the shot.
                 // Burning: orange; slowed or frozen: blue (the effect bits: 1 burning, 2 slowed, 4 frozen).
@@ -365,7 +467,13 @@ namespace Hollowtide.World
                     if ((slot + Time.frameCount) % 4 == 0) hiddenNow[slot] = HiddenByTerrain(eye, pos, look.Scale);
                     if (hiddenNow[slot]) Hidden((kind * States + st) * Frames + frame, look).Add(m);
                 }
-                if (st != 2 && slot < drawnFrame.Length) { drawnAt[slot] = pos; drawnScale[slot] = look.Scale; drawnFrame[slot] = Time.frameCount; }
+                if (st != 2 && slot < drawnFrame.Length) { drawnAt[slot] = pos; drawnScale[slot] = look.Scale; drawnFrame[slot] = Time.frameCount; drawnKind[slot] = kind; }
+                // The drawn fire arrow's flame at the baked hand (the live archer's flame is feel's, on the near set).
+                if (drawing && Marks != null)
+                {
+                    var handAt = m.MultiplyPoint3x4(look.Hands[st * Frames + frame]);
+                    Marks.Now(GroundMarks.Kind.Flame, handAt, 0.3f * (0.85f + 0.25f * Mathf.Sin(t * 14f + slot)), 0.95f);
+                }
                 drawn++;
                 if (Marks != null && !UseUnits) { StatusLooks(slot, fx, sunburnt, pos, look.Scale, t); KindLooks(kind, slot, pos, look.Scale, t); }
                 // The pyromancer's staff tip: a small flickering flame by its right hand, so it reads as a fire mage.

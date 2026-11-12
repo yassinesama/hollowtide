@@ -78,8 +78,21 @@ namespace Hollowtide.World
                 }
                 bool shown = FogRenderer.Revealed(cur, x, y);
                 if (u.Anchor.gameObject.activeSelf != shown) u.Anchor.gameObject.SetActive(shown);
-                u.Anchor.SetPositionAndRotation(WorldKit.ToWorld(x, y), WorldKit.Facing(face));
-                Play(u, Clip(u, c.State[s], t));
+                // Weapon faces the target, legs the walk (12 Nov, feel's AimLegs): an archer with a target (sim AimId) takes its root
+                // and leg clip from AimLegs; the others, and an archer with none, face as before.
+                var anchorAt = WorldKit.ToWorld(x, y);
+                bool walking = t - u.MovedAt < WalkHold;
+                string legsClip = null;
+                if (u.Name == "archer" && FeelHooks.EnemyPoint(cur, c.AimId[s], out var aimAt))
+                {
+                    bool hasMove = c.MoveX[s] * c.MoveX[s] + c.MoveY[s] * c.MoveY[s] > 0.01f;
+                    float moveYaw = hasMove ? AimLegs.YawOf(new Vector3(c.MoveX[s], 0f, c.MoveY[s])) : AimLegs.FromSim(face);
+                    var legs = AimLegs.Pick(u.Id, walking, moveYaw, true, AimLegs.YawOf(aimAt - anchorAt), Time.deltaTime, out float rootYaw);
+                    u.Anchor.SetPositionAndRotation(anchorAt, Quaternion.Euler(0f, rootYaw, 0f));
+                    if (walking) legsClip = AimLegs.Clip(legs);
+                }
+                else u.Anchor.SetPositionAndRotation(anchorAt, WorldKit.Facing(face));
+                Play(u, legsClip ?? Clip(u, c.State[s], t));
                 // The pyromancer's staff tip: a small flickering flame at its right hand, so it reads as a fire mage.
                 if (shown && Marks != null && u.Name == "pyromancer" && u.Hand != null)
                     Marks.Now(GroundMarks.Kind.Flame, u.Hand.position + Vector3.up * 0.1f, 0.22f * (0.8f + 0.3f * Mathf.Sin(t * 13f + s)), 0.95f);

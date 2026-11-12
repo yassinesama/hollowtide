@@ -44,7 +44,7 @@ namespace Hollowtide.World
         // Their bodies (design and content, 11 Nov evening): the pack's skeletons retextured, not content's glbs. The archer on
         // Skeleton_Rogue (sky-blue hood), the necromancer on Skeleton_Mage (violet robe) at boss size with the pack's staff.
         // The eyes are the pack's separate Glow material, drawn glow blue.
-        static (string model, string tex, float size) SkinnedSource(string file) => file switch
+        public static (string model, string tex, float size) SkinnedSource(string file) => file switch
         {
             "bone_archer" => ("Characters/Skeleton_Rogue", "Characters/skeleton_archer_texture", 0.55f),
             "necromancer" => ("Characters/Skeleton_Mage", "Characters/skeleton_necromancer_texture", 0.55f * 1.6f),
@@ -63,7 +63,7 @@ namespace Hollowtide.World
         static Material eyes, staffMat;
 
         // A skinned kind's materials (its texture, the glow eyes), its size, and the necromancer's staff in its right hand.
-        static void DressSkinned(GameObject go, string file)
+        public static void DressSkinned(GameObject go, string file)
         {
             var sk = SkinnedSource(file);
             if (!skinnedBody.TryGetValue(file, out var body))
@@ -142,6 +142,64 @@ namespace Hollowtide.World
 
         public bool Owns(int kind) => files.ContainsKey(kind);
 
+        // The skinned crowd (12 Nov): these kinds are baked into the instanced crowd; only the NearPerKind nearest to the camera
+        // of each stay live skinned bodies here (feel's full motion on them), taken from a pool made at start and given back
+        // when they leave the near set or die (no Instantiate or Destroy during a wave). The crowd skips exactly these slots.
+        public const int NearPerKind = 6;
+        static readonly string[] BakedNames = { "bone_archer", "necromancer" };
+        public static bool Baked(string file) => System.Array.IndexOf(BakedNames, file) >= 0;
+        public HashSet<int> BakedKinds()
+        {
+            var set = new HashSet<int>();
+            foreach (var kv in files) if (Baked(kv.Value)) set.Add(kv.Key);
+            return set;
+        }
+        readonly HashSet<int> near = new HashSet<int>();
+        public bool IsNear(int slot) => near.Contains(slot);
+        readonly Dictionary<string, Stack<Creature>> pool = new Dictionary<string, Stack<Creature>>();
+        readonly List<(float d, int slot)> nearby = new List<(float, int)>();
+        bool pooled;
+
+        void PickNear(RenderSnapshot cur)
+        {
+            near.Clear();
+            var cam = Camera.main;
+            if (cam == null) return;
+            var eye = cam.transform.position;
+            var c = cur.Enemies;
+            foreach (var kv in files)
+            {
+                if (!Baked(kv.Value)) continue;
+                nearby.Clear();
+                for (int s = 0; s < c.High; s++)
+                {
+                    if (!c.Alive[s] || c.Kind[s] != kv.Key) continue;
+                    float dx = c.X[s] - eye.x, dz = c.Y[s] - eye.z;
+                    nearby.Add((dx * dx + dz * dz, s));
+                }
+                nearby.Sort((a, b) => a.d.CompareTo(b.d));
+                for (int i = 0; i < nearby.Count && i < NearPerKind; i++) near.Add(nearby[i].slot);
+            }
+        }
+
+        // A live body back to its pool: hidden, out of the slot table, ready for the next near one.
+        void Release(Creature b)
+        {
+            if (b.Anchor != null) b.Anchor.gameObject.SetActive(false);
+            if (!pool.TryGetValue(b.Name, out var stack)) pool[b.Name] = stack = new Stack<Creature>();
+            stack.Push(b);
+        }
+
+        Creature Take(int slot, int kind, int generation, string file)
+        {
+            if (!pool.TryGetValue(file, out var stack) || stack.Count == 0) return Make(slot, kind, generation, file);
+            var b = stack.Pop();
+            b.Id = SimIds.Enemy(slot, generation); b.Slot = slot; b.Kind = kind; b.Generation = generation;
+            b.DiedAt = -1f; b.HitAt = -9f; b.RaisedAt = -1f; b.Sunk = 0f; b.State = 0; b.Effects = 0;
+            if (b.Anchor != null) { b.Anchor.name = file + " " + b.Id; b.Anchor.gameObject.SetActive(true); }
+            return b;
+        }
+
         // The click pick (BodyPicks, 11 Nov): a living creature's box from its switched-on renderers, so a flyer up high
         // or a golem's chest picks it; null for a dying one or one hidden in the fog.
         System.Func<int, Bounds?> picks;
@@ -163,22 +221,35 @@ namespace Hollowtide.World
             float t = Time.time;
             if (picks == null) { picks = Body; BodyPicks.Enemy.Add(picks); }
             var p = prev.Enemies; var c = cur.Enemies;
+            if (!pooled)
+            {
+                pooled = true;   // the near set's bodies made once, before any wave
+                foreach (var kv in files) if (Baked(kv.Value)) for (int i = 0; i < NearPerKind; i++) { var b = Make(0, kv.Key, 0, kv.Value); if (b != null) Release(b); }
+            }
+            PickNear(cur);
             gone.Clear();
             foreach (var kv in bySlot)
             {
                 var b = kv.Value;
                 int s = kv.Key;
-                if (s >= c.High || !c.Alive[s] || c.Generation[s] != b.Generation || c.Kind[s] != b.Kind) gone.Add(s);
+                if (s >= c.High || !c.Alive[s] || c.Generation[s] != b.Generation || c.Kind[s] != b.Kind || (Baked(b.Name) && !near.Contains(s))) gone.Add(s);
             }
-            foreach (var s in gone) { var b = bySlot[s]; bySlot.Remove(s); if (b.DiedAt < 0f) b.DiedAt = t; b.State = Dying; dying.Add(b); }
+            foreach (var s in gone)
+            {
+                var b = bySlot[s]; bySlot.Remove(s);
+                // A baked kind's live body goes back to the pool at once; the crowd plays its death and draws it on.
+                if (Baked(b.Name)) { Release(b); continue; }
+                if (b.DiedAt < 0f) b.DiedAt = t; b.State = Dying; dying.Add(b);
+            }
 
             All.Clear();
             for (int s = 0; s < c.High; s++)
             {
                 if (!c.Alive[s] || !files.TryGetValue(c.Kind[s], out var file)) continue;
+                if (Baked(file) && !near.Contains(s)) continue;
                 if (!bySlot.TryGetValue(s, out var b))
                 {
-                    b = Make(s, c.Kind[s], c.Generation[s], file); if (b == null) continue; bySlot[s] = b;
+                    b = Take(s, c.Kind[s], c.Generation[s], file); if (b == null) continue; bySlot[s] = b;
                     if (raisedAt.TryGetValue(s, out var up)) { b.RaisedAt = up; raisedAt.Remove(s); }
                 }
                 float x = c.X[s], y = c.Y[s], face = c.Facing[s];
@@ -338,6 +409,8 @@ namespace Hollowtide.World
         {
             foreach (var b in bySlot.Values) if (b.Anchor != null) Object.Destroy(b.Anchor.gameObject);
             foreach (var b in dying) if (b.Anchor != null) Object.Destroy(b.Anchor.gameObject);
+            foreach (var st in pool.Values) foreach (var b in st) if (b.Anchor != null) Object.Destroy(b.Anchor.gameObject);
+            pool.Clear(); pooled = false; near.Clear();
             bySlot.Clear(); dying.Clear(); All.Clear(); raisedAt.Clear();
         }
     }

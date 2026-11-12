@@ -16,7 +16,11 @@ caffeinate -u -t 5
 # window behind, and if Unity still brings itself to the front, the app that was in front gets it straight back.
 # Rendering goes on behind (Player settings: runInBackground and visibleInBackground are on).
 front="$(osascript -e 'tell application "System Events" to get the bundle identifier of first process whose frontmost is true' 2>/dev/null)"
-open -g -n "$APP" --args "$@"
+# 12 Nov: opened in front for a moment, then the focus goes straight back (below). A window opened behind (-g) was never
+# focused, so the app kept vsync on for a window macOS did not show and froze at start (feel's hang sample, 12 Nov).
+# Once it has had the focus and lost it, the app runs unfocused with vsync off. FrameCap fixes this inside the app in the
+# next build; then -g can come back.
+open -n "$APP" --args "$@"
 pid=""
 for _ in $(seq 1 60); do
   pid="$(pgrep -n -f 'Hollowtide[.]ap[p]/Contents/MacOS/Hollowtide')"

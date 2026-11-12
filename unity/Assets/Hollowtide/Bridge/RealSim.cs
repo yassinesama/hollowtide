@@ -900,6 +900,9 @@ namespace Hollowtide.Bridge
             s.HeroHasMoveTo = hero.HasMoveTarget; s.HeroMoveToX = hero.MoveTarget.x; s.HeroMoveToY = hero.MoveTarget.y;
             s.HeroId = hero.Id;   // a unit id: unit orders take it (sim 63c6783)
             s.HeroTarget = st.Units.TryResolve(hero.Id, out int heroSlot) ? st.Units.Focus[heroSlot] : 0;   // the enemy he was told to attack, for its mark (11 Nov)
+            bool heroIn = st.Units.TryResolve(hero.Id, out heroSlot);
+            s.HeroAimId = heroIn ? st.Units.AimId[heroSlot] : 0;
+            s.HeroMoveX = heroIn ? st.Units.MoveX[heroSlot] : 0f; s.HeroMoveY = heroIn ? st.Units.MoveY[heroSlot] : 0f;
             s.HeroX = hero.Pos.x; s.HeroY = hero.Pos.y; s.HeroFacing = hero.Facing; s.HeroHp01 = hero.MaxHp > 0 ? hero.Hp / hero.MaxHp : 0; s.HeroRecallIn = hero.RecallIn; s.HeroHealing = hero.Healing; s.HeroFocus = sim.FocusOf(hero.Id);
             s.HeroWeapon = (byte)hero.Weapon; s.HeroStackItem = hero.StackItem; s.HeroStackCount = hero.StackCount; s.HeroStackMax = hero.StackMax;
             s.HeroStackItemA = hero.StackItems[0]; s.HeroStackCountA = hero.StackCounts[0];
@@ -926,6 +929,7 @@ namespace Hollowtide.Bridge
             int high = Math.Min(en.High, me.Capacity);
             me.High = high;
             var ek = en.Kind; var ex = en.X; var ey = en.Y; var ehp = en.Hp; var emax = en.MaxHp; var ef = en.Facing; var es = en.State; var eb = en.EffectBits;
+            var ehx = en.HeadX; var ehy = en.HeadY;
             var et = en.TargetId; var ec = en.CarryItem; var ew = en.InWater; var esg = en.ShieldGone; var ehr = en.HomeRadius; var egt = en.Gathering;
             for (int i = 0; i < high; i++)
             {
@@ -934,7 +938,7 @@ namespace Hollowtide.Bridge
                 if (!alive) continue;
                 me.Generation[i] = Ids.Generation(en.IdOf(i)); me.Kind[i] = ek[i]; me.X[i] = ex[i]; me.Y[i] = ey[i]; me.Facing[i] = ef[i];
                 me.Hp01[i] = emax[i] > 0 ? ehp[i] / emax[i] : 0; me.MaxHp[i] = emax[i]; me.State[i] = es[i] == 3 ? (byte)0 : es[i]; me.Effects[i] = eb[i];
-                me.Target[i] = et[i]; me.Carry[i] = ec[i]; me.InWater[i] = ew[i]; me.ShieldGone[i] = esg[i]; me.HomeRadius[i] = ehr[i]; me.Gathering[i] = egt[i]; me.Healing[i] = false; me.Focus[i] = null;
+                me.Target[i] = et[i]; me.Carry[i] = ec[i]; me.InWater[i] = ew[i]; me.ShieldGone[i] = esg[i]; me.HomeRadius[i] = ehr[i]; me.Gathering[i] = egt[i]; me.Healing[i] = false; me.Focus[i] = null; me.HeadX[i] = ehx[i]; me.HeadY[i] = ehy[i];
             }
             // The one holding the night (content "holdsNight", the necromancer), nearest the hearth when there are several.
             s.HolderSlot = -1;
@@ -962,6 +966,7 @@ namespace Hollowtide.Bridge
             var special = un.Special;
             var heal = un.Healing;
             var uidle = un.Idle;
+            var uaim = un.AimId; var umx = un.MoveX; var umy = un.MoveY;
             bool leading = false;
             for (int i = 0; i < high; i++)
             {
@@ -971,7 +976,7 @@ namespace Hollowtide.Bridge
                 mu.Generation[i] = Ids.Generation(un.IdOf(i)); mu.Kind[i] = un.Kind[i]; mu.X[i] = un.X[i]; mu.Y[i] = un.Y[i]; mu.Facing[i] = un.Facing[i];
                 mu.Hp01[i] = un.MaxHp[i] > 0 ? un.Hp[i] / un.MaxHp[i] : 0; mu.State[i] = un.State[i]; mu.Effects[i] = 0;
                 mu.MaxHp[i] = un.MaxHp[i]; mu.Rule[i] = un.Rule[i];
-                mu.Target[i] = 0; mu.Carry[i] = -1; mu.InWater[i] = false; mu.ShieldGone[i] = false; mu.HomeRadius[i] = 0f; mu.Gathering[i] = false; mu.Healing[i] = heal[i]; mu.Focus[i] = sim.FocusOf(un.IdOf(i)); mu.Home[i] = un.MadeBy[i]; mu.Idle[i] = (byte)uidle[i];
+                mu.Target[i] = 0; mu.Carry[i] = -1; mu.InWater[i] = false; mu.ShieldGone[i] = false; mu.HomeRadius[i] = 0f; mu.Gathering[i] = false; mu.Healing[i] = heal[i]; mu.Focus[i] = sim.FocusOf(un.IdOf(i)); mu.Home[i] = un.MadeBy[i]; mu.Idle[i] = (byte)uidle[i]; mu.AimId[i] = uaim[i]; mu.MoveX[i] = umx[i]; mu.MoveY[i] = umy[i];
                 if (un.Following[i]) leading = true;
             }
             s.HeroLeading = leading;

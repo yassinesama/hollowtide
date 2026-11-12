@@ -15,7 +15,7 @@ namespace Hollowtide.World.Editor
     public sealed class SmallerImports : AssetPostprocessor
     {
         // Raising this number makes Unity import the models and sounds again.
-        public override uint GetVersion() => 4;   // 11 Nov: reload, aim, raise, summon, hit, skeleton death
+        public override uint GetVersion() => 5;   // 12 Nov: walking backwards and the two strafes (feel's AimLegs)
 
         static readonly HashSet<string> KeptClips = new HashSet<string>(Clips.All);
 

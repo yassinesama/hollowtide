@@ -181,6 +181,8 @@ namespace Hollowtide.World
     {
         public Mesh Mesh;
         public Material Material;
+        // A body of several materials (a skeleton's glow eyes, 12 Nov): submesh i + 1 draws with Subs[i].
+        public Material[] Subs;
         public bool Shadows;
         readonly List<Matrix4x4[]> chunks = new List<Matrix4x4[]>();
         int count;
@@ -207,8 +209,9 @@ namespace Hollowtide.World
         {
             if (count == 0 || Mesh == null || other == null || !Instancing) return;
             var rp = new RenderParams(other) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false, worldBounds = new Bounds(Vector3.zero, new Vector3(2000, 200, 2000)) };
-            for (int c = 0; c * 1023 < count; c++)
-                Graphics.RenderMeshInstanced(rp, Mesh, 0, chunks[c], Mathf.Min(1023, count - c * 1023));
+            for (int sub = 0; sub < Mesh.subMeshCount; sub++)
+                for (int c = 0; c * 1023 < count; c++)
+                    Graphics.RenderMeshInstanced(rp, Mesh, sub, chunks[c], Mathf.Min(1023, count - c * 1023));
         }
 
         public void Draw()
@@ -221,6 +224,14 @@ namespace Hollowtide.World
             var rp = new RenderParams(Material) { shadowCastingMode = Shadows ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, worldBounds = new Bounds(Vector3.zero, new Vector3(2000, 200, 2000)) };
             for (int c = 0; c * 1023 < count; c++)
                 Graphics.RenderMeshInstanced(rp, Mesh, 0, chunks[c], Mathf.Min(1023, count - c * 1023));
+            if (Subs == null) return;
+            for (int sub = 1; sub < Mesh.subMeshCount && sub - 1 < Subs.Length; sub++)
+            {
+                if (Subs[sub - 1] == null) continue;
+                var sp = new RenderParams(Subs[sub - 1]) { shadowCastingMode = Shadows ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, worldBounds = rp.worldBounds };
+                for (int c = 0; c * 1023 < count; c++)
+                    Graphics.RenderMeshInstanced(sp, Mesh, sub, chunks[c], Mathf.Min(1023, count - c * 1023));
+            }
         }
     }
 }

@@ -713,6 +713,11 @@ namespace Hollowtide.Bridge
         // For ui's chips above the minimap, if it wants them to follow the same state as the voice: true from the moment it spoke until it re-arms.
         public bool AttackAlertOn => attackSaid;
         public bool MarchAlertOn => marchSaid;
+        // Every alert that is on now (design, 12 Nov: ui shows one chip per entry and keeps no timers of its own): its kind
+        // ("attack", "march", any later one) and where it is on the map. Rebuilt each fill, the same list object.
+        public IReadOnlyList<(string kind, Vector2 at)> ActiveAlerts => activeAlerts;
+        readonly List<(string kind, Vector2 at)> activeAlerts = new List<(string, Vector2)>();
+        Vector2 attackAtLast, marchAtLast;
         float lastHitOnUsAt = -999f;
         readonly HashSet<int> gatheringBefore = new HashSet<int>(), gatheringNow = new HashSet<int>();
         readonly List<float> releasedAt = new List<float>();
@@ -744,7 +749,7 @@ namespace Hollowtide.Bridge
             int waveCount = 0;
             foreach (var ev in runner.Events) if (ev.Type == EventTypes.WaveStarted) waveCount = Mathf.Max(waveCount, (int)ev.Other);
             bool marching = releasedAt.Count >= VoiceGroup || (waveCount >= VoiceGroup && gatheringNow.Count == 0);
-            if (marching && !marchSaid) { marchSaid = true; releasedAt.Clear(); Alerted?.Invoke("spotted"); }
+            if (marching && !marchSaid) { marchSaid = true; releasedAt.Clear(); marchAtLast = MarchCentre(e); Alerted?.Invoke("spotted"); }
             if (marchSaid)
             {
                 bool anyMarching = false;
@@ -781,6 +786,7 @@ namespace Hollowtide.Bridge
                 }
                 if (what == null) continue;
                 lastHitOnUsAt = now;
+                attackAtLast = new Vector2(ev.X, ev.Y);
                 // Who hits: the attacker on a hit, every enemy aiming at the building on a building's damage.
                 if (ev.Type == EventTypes.Hit) { if (SimIds.IsEnemy(ev.Other)) attackersAt[ev.Other] = now; }
                 else for (int i = 0; i < e.High; i++) if (e.Alive[i] && e.Target[i] == ev.Id) attackersAt[(e.Generation[i] << 20) | (1 << 16) | i] = now;
@@ -794,11 +800,22 @@ namespace Hollowtide.Bridge
             foreach (var id in attackersGone) attackersAt.Remove(id);
             if (attackSaid && now - lastHitOnUsAt >= CalmSeconds) attackSaid = false;
             if (attackersAt.Count >= VoiceAttackers && !attackSaid) { attackSaid = true; Alerted?.Invoke("attack"); }
+            activeAlerts.Clear();
+            if (attackSaid) activeAlerts.Add(("attack", attackAtLast));
+            if (marchSaid) activeAlerts.Add(("march", marchAtLast));
             Ages(attackPingsAt, State.attackPings, AttackPingSeconds, now, attackSaid);   // the last one stays while the attack lasts (ui's Home jump)
             Ages(spottedPingsAt, State.spottedPings, SpottedPingSeconds, now);
         }
 
         const float RoamerNear = 25f;
+
+        // Where a march is: the middle of the enemies walking at us (not gathering, not roamers).
+        static Vector2 MarchCentre(Movers e)
+        {
+            Vector2 sum = default; int n = 0;
+            for (int i = 0; i < e.High; i++) if (e.Alive[i] && !e.Gathering[i] && e.HomeRadius[i] <= 0f) { sum += new Vector2(e.X[i], e.Y[i]); n++; }
+            return n > 0 ? sum / n : default;
+        }
 
         // Something of ours within reach metres: the fire, the hero or a standing building.
         static bool NearOurs(RenderSnapshot s, float x, float y, float reach)

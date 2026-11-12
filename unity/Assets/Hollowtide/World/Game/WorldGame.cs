@@ -561,7 +561,7 @@ namespace Hollowtide.World
             creatures.KindNames = sim.EnemyNames;
             creatures.Flying = sim.EnemyFlying;
             FeelHooks.creatures = creatures;
-            if (crowd != null) { var skip = bossLook.Kinds(); skip.UnionWith(creatures.Kinds()); crowd.SkipKinds = skip; }
+            if (crowd != null) { var skip = bossLook.Kinds(); skip.UnionWith(creatures.Kinds()); skip.ExceptWith(creatures.BakedKinds()); crowd.SkipKinds = skip; crowd.SkipSlot = creatures.IsNear; }
             oakMotion = new OakMotion();
             // A new run disposes the old one first, so its belt hooks never stay subscribed twice.
             makerPass?.Dispose();
@@ -1436,6 +1436,23 @@ namespace Hollowtide.World
         {
             const string atk = Clips.Chop1H, die = Clips.DeathA;
             float s = CrowdScale;
+            // The skinned skeletons (12 Nov): baked into the crowd with their live dress and feel's poses, so hundreds cost what
+            // runners cost (150 skinned archers: 49 fps against 109). The nearest few stay live (CreatureLook's near set).
+            if (CreatureLook.Baked(name))
+            {
+                var src = CreatureLook.SkinnedSource(name);
+                var prefab = Resources.Load<GameObject>(src.model);
+                if (prefab != null)
+                {
+                    (int, string, string)[] poses = name == "bone_archer"
+                        ? new[] { (CrowdRenderer.Aim, Clips.Aim2H, "aim"), (CrowdRenderer.Reload, Clips.Aim2H, "reload"), (CrowdRenderer.Shoot, Clips.Aim2H, "shoot"), (CrowdRenderer.FireDraw, Clips.Aim2H, "fire_draw") }
+                        : null;
+                    string attack = name == "bone_archer" ? Clips.Aim2H : Clips.SpellRaise;
+                    var baked = CrowdRenderer.BakeModel(name, prefab, go => CreatureLook.DressSkinned(go, name), Clips.WalkSkeleton, attack, Clips.DeathSkeleton,
+                        poses, (pose, t01, model) => FeelHooks.RaiseBakePose(name, pose, t01, model), src.size);
+                    return baked;
+                }
+            }
             return name switch
             {
                 "runner" => CrowdRenderer.Bake("Characters/Skeleton_Minion", skel, Color.white, Color.black, Clips.RunC, atk, die, s),

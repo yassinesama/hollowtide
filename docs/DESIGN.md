@@ -835,3 +835,88 @@ Asked by Yassine while playing the 16:49 build.
 - **Reload then shoot (11 Nov, evening):** every bow user (hero, our archers, enemy archers) shows a proper cycle on each shot: take an arrow, put it on the string, draw, release. It may be fast but it must be visible. Reuse a free animation if one exists on the human rig before making one.
 - **Crossbow is fine (11 Nov, evening):** if the free pack only has a crossbow, bow users carry a crossbow. Use the pack's own crossbow model and its own aim, shoot and reload animations rather than building a bow.
 - **Standing is not walking (11 Nov, evening):** our characters (hero and units) play the walk while standing still. Standing plays the pack's idle animation; walk plays only while moving.
+
+- **Bug, catapult starves with stone in hand** (reported 11 Nov, evening, build 17:52): the catapult tower receives stone but says it has no ammo and does not shoot. Routed to shift-sim to find the cause and add a test (built, stone delivered, enemy in range, must fire). Fix narrow.
+- **Bug, cannot pick an enemy for the hero** (11 Nov, evening, build 17:52): he expects to click one enemy and have the hero attack that one. Routed to shift-ui (click and button) and shift-sim (single enemy focus). The focus row stays.
+- **Bug, hero climbs down the canyon** (same build): the canyon is a wall for anything on foot, the hero included. Routed to shift-sim to find why the hero passes.
+- **Bug, monsters drawn red in plain view** (11 Nov, evening, build 17:52): the red see-through outline must only show where an enemy is hidden behind something. Routed to shift-world.
+- **Report, towers red and blocked beside a full belt** (screenshot 21:36): shift-sim reads his save to say why each tower refuses the belt.
+- **Hero tools and melee** (11 Nov, evening): he must not mine with the crossbow: a tool in hand while gathering. In melee mode he holds an axe or sword (whatever KayKit ships) and a swing hits every enemy in a zone in front of him. World shows the weapon, sim makes melee hit an arc, feel draws the swing. Crossbow stays for bow mode.
+- **Bug, arrows start at ground level from high ground** (11 Nov, evening, build 17:52): a shot from the plateau must leave from the shooter and land on the target at their real heights. Routed to shift-feel (world if the arrow is drawn there).
+- **Voice alert only on a real attack** (11 Nov, evening): the voice says they are coming once, when a wave launches its attack, not when enemies are only visible on the map. One lone zombie never triggers the alert. Routed to shift-sound.
+- **Frozen lake is a road for enemies** (11 Nov, evening): when the lake freezes, enemies cross the ice instead of still hitting the walls on their old route. Routed to shift-sim.
+- **Bug, golem hits the plateau from below** (11 Nov, evening, shot 21:52): melee must not reach across a cliff. An enemy on low ground walks to a ramp to hit things on high ground. Arrows and towers still shoot across levels. Routed to shift-sim.
+- **Health bar on every enemy** (11 Nov, evening): some mobs, the golem for one, show no health. Every hurt enemy shows a bar. Routed to shift-world.
+- **Under attack said once per attack** (same): once the attack has started the alert never repeats until we are no longer attacked (calm for a while), then it may speak again. Routed to shift-world.
+- **Golem must not one shot the hero** (11 Nov, evening, night 7): no single normal enemy hit kills a full health hero. Golem hit on the hero to about 40 percent of his health, building damage unchanged. Routed to shift-content.
+
+## 11 Nov 2026, night: height, one rule set
+
+Asked by Yassine after an evening of height bugs (hero seems to climb down the canyon, golem hits the base from below, arrows leave from floor level, monsters red in plain view, golem health bar hidden). Root cause of all of them: height existed in two places that did not agree, and most rules did not know about it at all. The rule book (sim) knew height only for walking. Fighting, splash, spawning and knockback ignored it. The picture (world) had its own height lookup with a bumpy cliff edge up to 1.5 m off the real one.
+
+### The idea in one line
+
+There are floors, like in a building. Every 2 m ground cell is on floor 0 (low ground) or on a plateau (6 m up). A ramp is the staircase. The rule book owns that map, everybody else reads it, nobody guesses.
+
+### Rule 1: one truth
+
+- The sim's grid says for each cell: which floor, and whether it is a ramp. That is the only source.
+- The world's ground height (Ground.At) must give exactly that floor for every spot a body can stand. The drawn cliff edge sits on the cell border. Bumps and rough rock are decoration only: at most 0.3 m, and they never change which floor a spot belongs to.
+- On a ramp the height goes up smoothly from bottom to top, no steps.
+- Feel, sound and UI never look up the ground themselves. They read the drawn body (its position, its box). So bars, marks, rings, outlines, clicks and arrows follow automatically.
+
+### Rule 2: who may change floor
+
+| Who | How |
+|---|---|
+| Hero, our units, walkers, golem, bosses, hounds | Only by a ramp |
+| Flyers (bat, kite) and ghosts | Freely |
+| Knockback, leap, spawn, summon, respawn | Always land on the same floor they started from, on a free cell |
+
+Found while writing this: content says the golem "climbs": true, so it walks straight up cliffs with no animation. That is why he saw golems climb. Decision here: off. Nothing on foot climbs. If a climber is wanted later it needs a visible climb that takes time.
+
+### Rule 3: what reaches across a cliff
+
+| Action | Across a cliff? |
+|---|---|
+| Melee hit (enemy on building, enemy on unit or hero, hero sword, unit melee) | No. Same floor only, or both on the same ramp. The attacker walks to the ramp |
+| Choosing a melee target | By walking distance, not by straight line, so nobody stands under a cliff swinging at the air |
+| Arrows, bolts, fire arrows, towers, catapult | Yes. Flies in a straight slope from the weapon to the body |
+| Splash (catapult rock, any area damage), hero sword zone | Same floor as the impact point only |
+| Auras and "near" effects (Hearthfire heal, call units, hero aura) | Same floor only |
+| Buildings, belts, walls | A footprint sits on one floor. Belts and walls do not cross a cliff (belts go by the ramp) |
+| Sight and fog | Unchanged, height does not block sight |
+
+No high ground bonus for now (no extra range or damage from above). It can be added later as one number.
+
+### Rule 4: proof, so this never comes back
+
+1. Sim, one test table "nothing crosses a cliff": for every enemy kind and every action above (walk, melee on building, melee on unit, splash, knockback, spawn), on the real valley map, a cliff with no ramp in between means no effect. Any new enemy kind is covered automatically because the table loops over content.
+2. World, one check "the picture agrees with the rules": for every grid cell, the drawn height at its centre and just inside each of its four edges equals its floor (ramps: between the two). Runs with the bridge check, so a build cannot ship if they disagree.
+3. One "cliff scene" picture set before every handover that touched height: hero, a golem and an archer on each side of a cliff and on the ramp, a shot going up, a shot going down, a melee attempt across.
+
+### Who does what
+
+- shift-sim: floor checks in melee, target choice, splash, auras, knockback, leap, spawn, summon. Expose one helper (same floor or joined by ramp) and use it everywhere. The test table.
+- shift-world: Ground.At from the sim grid, rim on the cell border, smooth ramps, the agreement check, the cliff scene.
+- shift-content: golem "climbs" off.
+- shift-feel, shift-ui, shift-sound: read the drawn body only.
+
+## 11 Nov 2026, night: audit, build the general thing once
+
+Asked by Yassine: "we are running in circle fixing small things that shouldn't be there in the first place". Tonight's bugs sorted by their real cause. Each cause gets one general mechanism, so the whole family of bugs cannot happen again, and a new creature or building works without anyone remembering a list.
+
+| Tonight's bugs | Real cause | The general mechanism |
+|---|---|---|
+| Golem health bar inside its body, clicks miss big or flying enemies, target mark, arrows from the wrong height, red outline in plain view | Every overlay worked out "where is this creature" by itself, with a default that only fits small walkers | **One body box.** Every drawn creature reports its box (feet, top, centre) once. Health bar, click, mark, ring, arrow start and end, outline all read that box. A new creature gets all of them for free |
+| Hero seems to climb, golem hits from below, golem walks up cliffs | Height in two places, and most rules ignored it | **One floor map** (section above) |
+| Golem one shots the hero, golem flagged as climber, key read for arrows only | Numbers and flags typed by hand, nothing checks them, each attack reads content its own way | **Content checker** run before every build: no normal enemy hit above 50 percent of hero health on any night, no climber that does not fly, every tower's ammo can be made and delivered, every enemy has icon, model, death. Plus **one damage function** in sim that every attack goes through |
+| "No ammo" on a fed catapult, towers red beside a full belt and nobody can say why | A thing that does nothing does not say why | **Every idle thing names its reason.** One reason code for every building, tower and unit (no ammo, wrong ammo, holding fire, blocked output, no target in reach, no path). The card and the light show it in words |
+| Voice repeating, alert on one zombie | Alerts were timers fired per event | **Alerts are states** (calm, marching, under attack): speak on change only. One small alert manager for every future alert |
+| Mining with the crossbow, walking while standing, knife beside the bow | What is in the hand and which animation plays were decided in code, case by case | **One table: what he is doing gives what he holds and how he moves** (standing, walking, mining, chopping, bow, sword, dead). A new action is a new row |
+| Bug logs that do not replay, saves that need the old version to load | The game and the test tool run the rules on two different engines; builds are not stamped | **Stamp every build and save** with the rules version, and replay inside the game itself |
+| Most of the above found by Yassine while playing | We check what we changed, not everything | **Parade check** before every handover: a scene that walks every enemy, unit and tower through walk, hit, get hit, die, on flat ground and at a cliff, and fails if any has no health bar above its head, cannot be clicked, or has no reason shown when idle. Pictures of it reviewed before `make play` |
+
+Order, by how much play time each saves: body box, floor map, parade check, idle reasons, content checker, alert states (done tonight), hand table, build stamp.
+
+Rule for all sessions from now: when a bug is reported, first ask "which family is this", fix the family where one of the mechanisms above covers it, and add the case to the parade or the checker so it stays fixed.

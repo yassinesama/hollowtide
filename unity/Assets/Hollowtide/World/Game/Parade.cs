@@ -159,8 +159,9 @@ namespace Hollowtide.World
 
             var at = ui.State.hero.pos;
             Send(new HeroMove { pos = at }, "stop");
-            Spawn("runner", at.x + 7f, at.y, 1, 1f);
-            yield return WaitFor(() => Cur.HeroState == 5 && Cur.HeroWeapon != 1, 10f);
+            // 4 m off and two of them (fifth run: one runner 7 m off never drew him into a fight).
+            Spawn("runner", at.x + 4f, at.y, 2, 1f);
+            yield return WaitFor(() => Cur.HeroState == 5 && Cur.HeroWeapon != 1, 15f);
             // The look follows the state a frame later (fourth run: read on the frame the state turned, still the mining clip).
             yield return new WaitForSeconds(0.3f);
             HandCheck("bow", "2H_Crossbow", Cur.HeroState == 5);
@@ -350,60 +351,65 @@ namespace Hollowtide.World
             return -1;
         }
 
-        // ---------- shots on the cliff map, both ways: each starts at its shooter and ends in its target ----------
 
-        sealed class Flight { public int Source; public Vector3 First, Last; public float FirstT = 2f, LastT = -1f; }
+        // ---------- shots on the cliff map, both ways: each leaves from its shooter's weapon and ends in its target ----------
+        // Up: the hero at the cliff foot shoots bone archers on top. Down: our archer unit on top shoots a husk at the foot (fifth run:
+        // the enemy archers walked off before they shot back; a unit holds its spot). Each shot's first drawn frame must sit within its
+        // flown metres (plus 0.3) of the weapon point the world found for it (ProjectileRenderer.Launched), and the shot must be seen
+        // ending inside its target's box (plus 1 m).
+
+        sealed class Flight { public int Source; public bool Muzzle; public Vector3 Tip, First, Last; public float Done, LastT = -1f; }
 
         IEnumerator Shots()
         {
-            // The hero below the cliff, a bone archer on top: he shoots up, it shoots down. The fog lifted and the camera on
-            // them, since shots are only drawn where seen (first run: none was drawn, so none was measured).
             Send(new DebugRevealAll { on = true }, "reveal");
-            // Third run: at (2, -6) and (2, 4) they stood 10 m apart on the ramp (x -3 to 3), out of reach, and nobody shot. Now
-            // beside the ramp, 6 m apart with the cliff edge (y 0) between them.
             WorldGame.LookAt = new Vector2(10f, -1f); WorldGame.LookDistance = 16f;
             Send(new HeroMove { pos = new Vector2(10f, -4f) }, "hero to the foot");
             yield return WaitFor(() => Mathf.Abs(Cur.HeroY + 4f) < 1f && Mathf.Abs(Cur.HeroX - 10f) < 1f, 25f);
-            // Three (fourth run: the hero killed a lone archer with his first bolt, before it shot back).
+            Send(new DebugSpawnUnit { kind = "archer", pos = new Vector2(16f, 3f), count = 1 }, "archer on top");
             Spawn("bone_archer", 10f, 2f, 3, 1f);
-            var flights = new Dictionary<(int, Vector2), Flight>();
-            System.Action<int, Vector2, Vector3, float> drawn = (source, start, pos, t) =>
-            {
-                if (!flights.TryGetValue((source, start), out var f)) flights[(source, start)] = f = new Flight { Source = source };
-                if (t < f.FirstT) { f.FirstT = t; f.First = pos; }
-                if (t > f.LastT) { f.LastT = t; f.Last = pos; }
-            };
+            Spawn("husk", 16f, -4f, 1, 1f);
+            var launches = new List<Flight>();
+            System.Action<int, bool, Vector3, Vector3, float> launch = (source, has, tip, pos, done) => launches.Add(new Flight { Source = source, Muzzle = has, Tip = tip, First = pos, Done = done });
+            var lasts = new Dictionary<(int, Vector2), (Vector3 pos, float t)>();
+            System.Action<int, Vector2, Vector3, float> drawn = (source, start, pos, t) => { if (!lasts.TryGetValue((source, start), out var l) || t > l.t) lasts[(source, start)] = (pos, t); };
+            ProjectileRenderer.Launched += launch;
             ProjectileRenderer.Drawn += drawn;
-            Bounds? heroBox = null, archerBox = null;
+            Bounds? heroBox = null, huskBox = null; var archerBoxes = new List<Bounds>();
             float end = Time.time + 12f;
             while (Time.time < end)
             {
                 yield return null;
                 heroBox = BodyPicks.Hero?.Invoke() ?? heroBox;
-                int a = FirstOf("bone_archer");
-                if (a >= 0) archerBox = BodyPicks.EnemyBox(a) ?? archerBox;
+                int h = FirstOf("husk"); if (h >= 0) huskBox = BodyPicks.EnemyBox(h) ?? huskBox;
+                int a = FirstOf("bone_archer"); if (a >= 0 && BodyPicks.EnemyBox(a).HasValue) archerBoxes.Add(BodyPicks.EnemyBox(a).Value);
             }
+            ProjectileRenderer.Launched -= launch;
             ProjectileRenderer.Drawn -= drawn;
-            int heroId = Cur.HeroId, up = 0, upOk = 0, down = 0, downOk = 0; string upWhy = "", downWhy = "";
-            foreach (var f in flights.Values)
+            int heroId = Cur.HeroId;
+            int upAt = 0, upN = 0, downAt = 0, downN = 0; string upWhy = "", downWhy = "";
+            foreach (var f in launches)
             {
-                if (f.FirstT > 0.25f || f.LastT < 0.75f) continue;   // seen whole: from its start to its end (a 6 m shot lasts a few frames)
-                bool fromHero = f.Source == heroId;
-                var from = fromHero ? heroBox : archerBox; var to = fromHero ? archerBox : heroBox;
-                if (!from.HasValue || !to.HasValue) continue;
-                var fb = from.Value; fb.Expand(1.0f);    // the weapon is held up to half a metre off the body
-                var tb = to.Value; tb.Expand(1.0f);
-                bool ok = fb.Contains(f.First) && tb.Contains(f.Last);
-                string why = ok ? "" : $" (first {f.First}, last {f.Last})";
-                if (fromHero) { up++; if (ok) upOk++; else if (upWhy.Length == 0) upWhy = why; }
-                else { down++; if (ok) downOk++; else if (downWhy.Length == 0) downWhy = why; }
+                bool fromHero = f.Source == heroId, fromUnit = SimIds.IsUnit(f.Source) && f.Source != heroId;
+                if (!fromHero && !fromUnit) continue;
+                float off = f.Muzzle ? Vector3.Distance(f.First, f.Tip) : 99f;
+                bool ok = f.Muzzle && off <= f.Done + 0.3f;
+                string why = f.Muzzle ? $" (first drawn {off:F2} m from the tip after {f.Done:F2} m flown)" : " (no weapon point found)";
+                if (fromHero) { upN++; if (ok) upAt++; else if (upWhy.Length == 0) upWhy = why; }
+                else { downN++; if (ok) downAt++; else if (downWhy.Length == 0) downWhy = why; }
             }
-            // What was seen at all (second run: 0 of 0 both ways, so the scene itself says where things stood).
-            var srcs = new Dictionary<int, int>(); foreach (var f in flights.Values) { srcs.TryGetValue(f.Source, out var n); srcs[f.Source] = n + 1; }
-            var parts = new List<string>(); foreach (var kv in srcs) parts.Add($"{kv.Key}: {kv.Value}");
-            Debug.Log($"parade {scene} seen: {flights.Count} shots drawn ({string.Join(", ", parts)}), hero {heroId} at ({Cur.HeroX:F1}, {Cur.HeroY:F1}) state {Cur.HeroState} aim {Cur.HeroAimId}, archer {(FirstOf("bone_archer") >= 0 ? "alive" : "gone")}, boxes hero {heroBox.HasValue} archer {archerBox.HasValue}");
-            Check("shot up", up > 0 && upOk == up, $"{upOk} of {up} hero shots start at him and end in the archer{upWhy}");
-            Check("shot down", down > 0 && downOk == down, $"{downOk} of {down} archer shots start at it and end in the hero{downWhy}");
+            int upEnd = 0, upSeen = 0, downEnd = 0, downSeen = 0;
+            foreach (var kv in lasts)
+            {
+                if (kv.Value.t < 0.75f) continue;
+                bool fromHero = kv.Key.Item1 == heroId;
+                if (fromHero) { upSeen++; foreach (var b in archerBoxes) { var bb = b; bb.Expand(1f); if (bb.Contains(kv.Value.pos)) { upEnd++; break; } } }
+                else if (SimIds.IsUnit(kv.Key.Item1) && huskBox.HasValue) { downSeen++; var hb = huskBox.Value; hb.Expand(1f); if (hb.Contains(kv.Value.pos)) downEnd++; }
+            }
+            Check("shot up from the weapon", upN > 0 && upAt == upN, $"{upAt} of {upN} hero shots leave his crossbow tip{upWhy}");
+            Check("shot down from the weapon", downN > 0 && downAt == downN, $"{downAt} of {downN} archer unit shots leave its crossbow tip{downWhy}");
+            Check("shot up ends in the target", upSeen > 0 && upEnd == upSeen, $"{upEnd} of {upSeen} hero shots seen ending inside a bone archer");
+            Check("shot down ends in the target", downSeen > 0 && downEnd == downSeen, $"{downEnd} of {downSeen} unit shots seen ending inside the husk");
         }
 
         // ---------- melee across a cliff: a golem below never hits a tower on top ----------

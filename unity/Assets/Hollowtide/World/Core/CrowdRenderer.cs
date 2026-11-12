@@ -121,6 +121,14 @@ namespace Hollowtide.World
         public void Shot(int slot) { if (slot >= 0 && slot < shotAt.Length) { shotAt[slot] = Time.time; drawUntil[slot] = 0f; } }
         // The baked state this slot was drawn in on the last frame it was queued (walk 0, attack 1, die 2, Aim, Reload, Shoot, FireDraw), or
         // -1 when it was not queued in the last two frames. The parade check reads it: no picture needed to know the pose (12 Nov).
+        // Where this slot's baked hand was drawn on the last frame it was queued: a crowd archer's shot leaves from it (12 Nov).
+        readonly Vector3[] drawnHand = new Vector3[8192];
+        public bool HandOf(int slot, out Vector3 at)
+        {
+            bool ok = slot >= 0 && slot < drawnHand.Length && Time.frameCount - drawnStateFrame[slot] <= 1;
+            at = ok ? drawnHand[slot] : default;
+            return ok;
+        }
         public int ShownState(int slot) => slot >= 0 && slot < drawnState.Length && Time.frameCount - drawnStateFrame[slot] <= 1 ? drawnState[slot] : -1;
         public void StartFireDraw(int slot, float seconds) { if (slot >= 0 && slot < drawFrom.Length) { drawFrom[slot] = Time.time; drawUntil[slot] = Time.time + Mathf.Max(0.1f, seconds); } }
         // Slots drawn elsewhere this frame (the near skinned set, CreatureLook): skipped here, alive or not.
@@ -473,7 +481,7 @@ namespace Hollowtide.World
                     if (hiddenNow[slot]) Hidden((kind * States + st) * Frames + frame, look).Add(m);
                 }
                 if (st != 2 && slot < drawnFrame.Length) { drawnAt[slot] = pos; drawnScale[slot] = look.Scale; drawnFrame[slot] = Time.frameCount; drawnKind[slot] = kind; }
-                if (slot < drawnState.Length) { drawnState[slot] = st; drawnStateFrame[slot] = Time.frameCount; }
+                if (slot < drawnState.Length) { drawnState[slot] = st; drawnStateFrame[slot] = Time.frameCount; drawnHand[slot] = m.MultiplyPoint3x4(look.Hands[st * Frames + frame]); }
                 // The drawn fire arrow's flame at the baked hand (the live archer's flame is feel's, on the near set).
                 if (drawing && Marks != null)
                 {
@@ -591,6 +599,15 @@ namespace Hollowtide.World
         // false: the drawn shot starts there and blends into the sim's path over its first BlendMetres.
         public delegate bool MuzzleFn(float x, float y, out Vector3 muzzle);
         public MuzzleFn Muzzle;
+        // Where a shot from this shooter (its sim id: the hero, a unit, an enemy) leaves its weapon, or false (12 Nov: shots from bodies
+        // started at a fixed 1.6 m over the shooter's feet and climbed the line to the target's ground, 2 m over the hero's head a fifth
+        // of the way up a cliff). Tried before Muzzle; the shot blends from it into the sim's path over BlendMetres, as from a tower.
+        public delegate bool ShooterMuzzleFn(int source, out Vector3 muzzle);
+        public ShooterMuzzleFn ShooterMuzzle;
+        // A shot's first drawn frame: its shooter, whether a weapon point was found, that point, the drawn point, the metres flown.
+        // For the parade check (null in play).
+        public static System.Action<int, bool, Vector3, Vector3, float> Launched;
+        readonly HashSet<(int, Vector2)> launched = new HashSet<(int, Vector2)>();
         const float BlendMetres = 3f;
         readonly List<InstancedBatch> batches = new List<InstancedBatch>();
         readonly Dictionary<Material, InstancedBatch> trails = new Dictionary<Material, InstancedBatch>();
@@ -636,11 +653,17 @@ namespace Hollowtide.World
                 float g0 = Ground.At(sx, sy), g1 = Ground.At(cur.ProjTargetX[i], cur.ProjTargetY[i]);
                 var pos = new Vector3(x, Mathf.Lerp(g0, g1, t) + h, y);
                 if (total > 0.01f && dir.sqrMagnitude > 0.0001f) along = (dir.normalized * total + Vector3.up * (g1 - g0 + arc * 4f * (1f - 2f * t))).normalized;
-                if (Muzzle != null && done < BlendMetres && Muzzle(sx, sy, out var muzzle))
+                Vector3 muzzle = default; bool hasMuzzle = false;
+                if (done < BlendMetres)
                 {
-                    float w = 1f - done / BlendMetres;
-                    pos += (muzzle - new Vector3(sx, g0 + Height, sy)) * (w * w * (3f - 2f * w));
+                    hasMuzzle = (ShooterMuzzle != null && cur.ProjSource[i] != 0 && ShooterMuzzle(cur.ProjSource[i], out muzzle)) || (Muzzle != null && Muzzle(sx, sy, out muzzle));
+                    if (hasMuzzle)
+                    {
+                        float w = 1f - done / BlendMetres;
+                        pos += (muzzle - new Vector3(sx, g0 + Height, sy)) * (w * w * (3f - 2f * w));
+                    }
                 }
+                if (Launched != null && launched.Add((cur.ProjSource[i], new Vector2(sx, sy)))) Launched(cur.ProjSource[i], hasMuzzle, muzzle, pos, done);
                 Drawn?.Invoke(cur.ProjSource[i], new Vector2(sx, sy), pos, t);
                 if (!look.Hidden) batches[k].Add(Matrix4x4.TRS(pos, Quaternion.LookRotation(along) * look.Turn, look.Scale));
                 if (look.Fireball > 0f && Marks != null)

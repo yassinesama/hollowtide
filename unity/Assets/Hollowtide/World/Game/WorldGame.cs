@@ -281,6 +281,48 @@ namespace Hollowtide.World
             }
         }
 
+        // Where a body's shot leaves its weapon (12 Nov, design: a shot leaves from the weapon tip, not from a fixed height over the
+        // feet): the crossbow's nose end on the hero, a unit or a live archer, the baked hand on a crowd archer. False for anything else
+        // (towers have their own muzzle).
+        bool ShooterMuzzle(int source, out Vector3 at)
+        {
+            at = default;
+            var cur = runner?.Cur;
+            if (cur == null) return false;
+            if (source == cur.HeroId) return hero != null && Tip(hero.Model, out at);
+            if (SimIds.IsUnit(source)) { var u = units?.At(SimIds.Slot(source)); return u != null && (Tip(u.Model, out at) || Hand(u.Hand, out at)); }
+            if (SimIds.IsEnemy(source))
+            {
+                int slot = SimIds.Slot(source);
+                var live = creatures?.Anchor(source);
+                if (live != null && live.gameObject.activeInHierarchy && Tip(live, out at)) return true;
+                return crowd != null && crowd.HandOf(slot, out at);
+            }
+            return false;
+        }
+
+        static bool Hand(Transform hand, out Vector3 at) { at = hand != null ? hand.position : default; return hand != null; }
+
+        // The crossbow's nose end in the world: found once per body, its tip in the crossbow's own space from its meshes (feel's Shape).
+        readonly Dictionary<Transform, (Transform cb, Vector3 tip)> tips = new Dictionary<Transform, (Transform, Vector3)>();
+        bool Tip(Transform body, out Vector3 at)
+        {
+            at = default;
+            if (body == null) return false;
+            if (!tips.TryGetValue(body, out var t) || t.cb == null)
+            {
+                Transform cb = null;
+                foreach (var tr in body.GetComponentsInChildren<Transform>(true)) if (tr.name == "2H_Crossbow") { cb = tr; break; }
+                Vector3 tip = Vector3.zero;
+                if (cb != null && CrossbowShot.Shape(cb, out var local, out var nose, out _))
+                    tip = local.center + Vector3.Scale(nose, local.extents);
+                tips[body] = t = (cb, tip);
+            }
+            if (t.cb == null || !t.cb.gameObject.activeInHierarchy) return false;
+            at = t.cb.TransformPoint(t.tip);
+            return true;
+        }
+
         // The pause signs, the heal pluses and the hero's target mark.
         void FrameMarks(RenderSnapshot cur)
         {
@@ -566,6 +608,7 @@ namespace Hollowtide.World
             // Projectiles
             shots = Add<ProjectileRenderer>("projectiles");
             shots.Muzzle = TowerMotion.MuzzleAt;
+            shots.ShooterMuzzle = ShooterMuzzle;
             var arrowMesh = MeshOf("Props/arrow");
             foreach (var name in sim.ProjectileNames) shots.Looks.Add(ShotLook(name, arrowMesh));
 

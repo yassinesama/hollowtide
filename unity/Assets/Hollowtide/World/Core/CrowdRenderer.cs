@@ -608,6 +608,10 @@ namespace Hollowtide.World
         // For the parade check (null in play).
         public static System.Action<int, bool, Vector3, Vector3, float> Launched;
         readonly HashSet<(int, Vector2)> launched = new HashSet<(int, Vector2)>();
+        // Each shot's flown metres when first drawn, by shooter and start; forgotten once it is gone.
+        readonly Dictionary<(int, Vector2), float> firstDone = new Dictionary<(int, Vector2), float>();
+        readonly HashSet<(int, Vector2)> seenShots = new HashSet<(int, Vector2)>();
+        readonly List<(int, Vector2)> goneShots = new List<(int, Vector2)>();
         const float BlendMetres = 3f;
         readonly List<InstancedBatch> batches = new List<InstancedBatch>();
         readonly Dictionary<Material, InstancedBatch> trails = new Dictionary<Material, InstancedBatch>();
@@ -625,6 +629,7 @@ namespace Hollowtide.World
             foreach (var b in batches) b.Clear();
             foreach (var t in trails.Values) t.Clear();
             int lit = 0;
+            seenShots.Clear();
             for (int i = 0; i < cur.ProjectileCount; i++)
             {
                 int k = cur.ProjKind[i];
@@ -633,6 +638,12 @@ namespace Hollowtide.World
                 // Ahead between ticks at the shot's own speed from the sim (not a guess per kind).
                 float ahead = cur.ProjSpeed[i] * alpha * 0.05f;
                 float x = cur.ProjX[i] + cur.ProjDirX[i] * ahead, y = cur.ProjY[i] + cur.ProjDirY[i] * ahead;
+                // Its flown metres when it first appeared in the sim, kept even while off screen, so a shot that comes into view
+                // later never snaps back to its shooter.
+                var key = (cur.ProjSource[i], new Vector2(cur.ProjStartX[i], cur.ProjStartY[i]));
+                float flown = Vector2.Distance(key.Item2, new Vector2(x, y));
+                if (!firstDone.TryGetValue(key, out float from)) firstDone[key] = from = flown;
+                seenShots.Add(key);
                 if (!view.Contains(new Vector2(x, y))) continue;
                 // A shot over the fog would give the hidden fight away: drawn, and lit, only where seen.
                 if (!FogRenderer.Revealed(cur, x, y)) continue;
@@ -654,13 +665,17 @@ namespace Hollowtide.World
                 var pos = new Vector3(x, Mathf.Lerp(g0, g1, t) + h, y);
                 if (total > 0.01f && dir.sqrMagnitude > 0.0001f) along = (dir.normalized * total + Vector3.up * (g1 - g0 + arc * 4f * (1f - 2f * t))).normalized;
                 Vector3 muzzle = default; bool hasMuzzle = false;
-                if (done < BlendMetres)
+                // The blend counts from where the shot was first seen (sixth parade run: a crossbow bolt is already 1.3 m out at its
+                // first tick, so it appeared 2.6 m off the tip): the first frame it is drawn sits on the weapon, then it eases onto
+                // the sim's path over BlendMetres.
+                float since = done - from;
+                if (since < BlendMetres)
                 {
                     hasMuzzle = (ShooterMuzzle != null && cur.ProjSource[i] != 0 && ShooterMuzzle(cur.ProjSource[i], out muzzle)) || (Muzzle != null && Muzzle(sx, sy, out muzzle));
                     if (hasMuzzle)
                     {
-                        float w = 1f - done / BlendMetres;
-                        pos += (muzzle - new Vector3(sx, g0 + Height, sy)) * (w * w * (3f - 2f * w));
+                        float w = 1f - since / BlendMetres;
+                        pos = Vector3.Lerp(pos, muzzle, w * w * (3f - 2f * w));
                     }
                 }
                 if (Launched != null && launched.Add((cur.ProjSource[i], new Vector2(sx, sy)))) Launched(cur.ProjSource[i], hasMuzzle, muzzle, pos, done);
@@ -694,6 +709,9 @@ namespace Hollowtide.World
                 }
             }
             for (int i = lit; i < Lights; i++) lights[i].enabled = false;
+            goneShots.Clear();
+            foreach (var key in firstDone.Keys) if (!seenShots.Contains(key)) goneShots.Add(key);
+            foreach (var key in goneShots) { firstDone.Remove(key); launched.Remove(key); }
             foreach (var b in batches) b.Draw();
             foreach (var t in trails.Values) t.Draw();
         }

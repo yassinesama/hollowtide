@@ -398,18 +398,28 @@ namespace Hollowtide.World
                 if (fromHero) { upN++; if (ok) upAt++; else if (upWhy.Length == 0) upWhy = why; }
                 else { downN++; if (ok) downAt++; else if (downWhy.Length == 0) downWhy = why; }
             }
-            int upEnd = 0, upSeen = 0, downEnd = 0, downSeen = 0;
+            int upEnd = 0, upSeen = 0, downEnd = 0, downSeen = 0; string upEndWhy = "", downEndWhy = "";
             foreach (var kv in lasts)
             {
                 if (kv.Value.t < 0.75f) continue;
                 bool fromHero = kv.Key.Item1 == heroId;
-                if (fromHero) { upSeen++; foreach (var b in archerBoxes) { var bb = b; bb.Expand(1f); if (bb.Contains(kv.Value.pos)) { upEnd++; break; } } }
-                else if (SimIds.IsUnit(kv.Key.Item1) && huskBox.HasValue) { downSeen++; var hb = huskBox.Value; hb.Expand(1f); if (hb.Contains(kv.Value.pos)) downEnd++; }
+                if (fromHero)
+                {
+                    upSeen++; bool hit = false; float near = 99f;
+                    foreach (var b in archerBoxes) { var bb = b; bb.Expand(1f); if (bb.Contains(kv.Value.pos)) { hit = true; break; } near = Mathf.Min(near, Vector3.Distance(b.ClosestPoint(kv.Value.pos), kv.Value.pos)); }
+                    if (hit) upEnd++; else if (upEndWhy.Length == 0) upEndWhy = $" (last seen {kv.Value.pos} at {kv.Value.t:F2} of its flight, {near:F1} m from the nearest archer box)";
+                }
+                else if (SimIds.IsUnit(kv.Key.Item1) && huskBox.HasValue)
+                {
+                    downSeen++; var hb = huskBox.Value; hb.Expand(1f);
+                    if (hb.Contains(kv.Value.pos)) downEnd++;
+                    else if (downEndWhy.Length == 0) downEndWhy = $" (last seen {kv.Value.pos} at {kv.Value.t:F2}, husk box {huskBox.Value.center} size {huskBox.Value.size})";
+                }
             }
             Check("shot up from the weapon", upN > 0 && upAt == upN, $"{upAt} of {upN} hero shots leave his crossbow tip{upWhy}");
             Check("shot down from the weapon", downN > 0 && downAt == downN, $"{downAt} of {downN} archer unit shots leave its crossbow tip{downWhy}");
-            Check("shot up ends in the target", upSeen > 0 && upEnd == upSeen, $"{upEnd} of {upSeen} hero shots seen ending inside a bone archer");
-            Check("shot down ends in the target", downSeen > 0 && downEnd == downSeen, $"{downEnd} of {downSeen} unit shots seen ending inside the husk");
+            Check("shot up ends in the target", upSeen > 0 && upEnd == upSeen, $"{upEnd} of {upSeen} hero shots seen ending inside a bone archer{upEndWhy}");
+            Check("shot down ends in the target", downSeen > 0 && downEnd == downSeen, $"{downEnd} of {downSeen} unit shots seen ending inside the husk{downEndWhy}");
         }
 
         // ---------- melee across a cliff: a golem below never hits a tower on top ----------

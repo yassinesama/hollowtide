@@ -364,7 +364,7 @@ TUTORIAL_TRIGGERS = {"heroNear": ["place"], "heroCarrying": ["item", "count"], "
                      "towerFed": ["kind", "count"], "enemiesDead": [], "wallEdges": ["kind", "count", "place"], "wallMended": ["place"], "buttonPressed": ["button"],
                      # the guided start (12 Nov, agreed with shift-sim)
                      "buildingStalled": ["kind", "stall"], "itemsArrived": ["kind", "item", "count"], "itemsMade": ["kind", "item", "count"],
-                     "towerHolding": ["kind", "item", "count"], "coreLevel": ["count"], "nightOver": []}
+                     "towerHolding": ["kind", "item", "count"], "coreLevel": ["count"], "nightOver": [], "itemsOut": ["kind", "place", "count"]}
 TUTORIAL_THEN = {"next": [], "night": ["enemy", "count", "groups", "secondsApart", "from", "text"], "dawn": ["text"], "openRealGame": [],
                  "wave": ["enemy", "count", "from", "text"], "nextGame": []}
 # A guided game's step sentence: one short sentence, what to do and why (Yassine's guided start, 12 Nov). First Night's

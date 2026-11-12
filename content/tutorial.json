@@ -180,14 +180,13 @@
           }
         },
         {
-          "id": "join",
+          "id": "junction",
           "icon": "Buildings/belt_junction",
           "allow": [
-            "belt",
             "bar:belt_junction",
             "place:belt_junction"
           ],
-          "text": "Put a junction on the first belt, then draw the new camp's belt into it: a junction joins belts.",
+          "text": "Put a junction on the belt: it lets a second belt join.",
           "pass": {
             "trigger": "buildingPlaced",
             "kind": "belt_junction",
@@ -197,10 +196,33 @@
             "do": "next"
           },
           "helper": {
+            "kind": "arrowToBar",
+            "building": "belt_junction",
+            "ghostAt": "join",
+            "text": "Pick the junction, then the glowing tile on the belt."
+          }
+        },
+        {
+          "id": "join",
+          "icon": "Buildings/belt",
+          "allow": [
+            "belt"
+          ],
+          "text": "Draw a belt from the new camp into the junction.",
+          "pass": {
+            "trigger": "itemsOut",
+            "kind": "lumber_camp",
+            "place": "groveB",
+            "count": 3
+          },
+          "then": {
+            "do": "next"
+          },
+          "helper": {
             "kind": "greenRoad",
             "from": "groveB",
             "to": "join",
-            "text": "Press on the new camp, let go on the first belt."
+            "text": "Press on the new camp, let go on the junction."
           }
         },
         {
@@ -268,14 +290,35 @@
           }
         },
         {
-          "id": "feed",
-          "icon": "Items/plank",
+          "id": "feedJunction",
+          "icon": "Buildings/belt_junction",
           "allow": [
-            "belt",
             "bar:belt_junction",
             "place:belt_junction"
           ],
-          "text": "Add a junction under the sawmill and belt planks to the tower: towers shoot only what you feed them.",
+          "text": "Put a junction on the belt under the sawmill: planks can then go two ways.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "belt_junction",
+            "place": "sawmillOut"
+          },
+          "then": {
+            "do": "next"
+          },
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "belt_junction",
+            "ghostAt": "sawmillOut",
+            "text": "Pick the junction, then the glowing tile under the sawmill."
+          }
+        },
+        {
+          "id": "feed",
+          "icon": "Items/plank",
+          "allow": [
+            "belt"
+          ],
+          "text": "Draw a belt from the junction to the tower: towers shoot only what you feed them.",
           "pass": {
             "trigger": "towerFed",
             "kind": "arrow_tower",
@@ -294,7 +337,7 @@
             "kind": "greenRoad",
             "from": "sawmillOut",
             "to": "towerSpot",
-            "text": "Press under the sawmill, let go on the tower."
+            "text": "Press on the junction, let go on the tower."
           }
         },
         {
@@ -418,33 +461,23 @@
         },
         "combinerSpot": {
           "pos": [
-            9.5,
+            6.5,
             -2.5
           ],
-          "radius": 2
+          "radius": 1.5
         },
         "plankLine": {
           "pos": [
-            9.5,
+            7.5,
             2.5
-          ]
+          ],
+          "radius": 1
         },
         "combinerOut": {
           "pos": [
-            9.5,
-            -4.5
+            6.5,
+            -3.5
           ]
-        },
-        "towerRow": {
-          "from": [
-            16,
-            -14
-          ],
-          "to": [
-            16,
-            14
-          ],
-          "radius": 3
         },
         "spawnRight": {
           "pos": [
@@ -462,6 +495,47 @@
             30
           ],
           "radius": 2
+        },
+        "combinerIn": {
+          "pos": [
+            7.5,
+            -2.5
+          ]
+        },
+        "towerA": {
+          "pos": [
+            6,
+            -8
+          ],
+          "radius": 1.5
+        },
+        "towerB": {
+          "pos": [
+            2,
+            -8
+          ],
+          "radius": 1.5
+        },
+        "towerC": {
+          "pos": [
+            4,
+            -11
+          ],
+          "radius": 1.5
+        },
+        "junctionB": {
+          "pos": [
+            6.5,
+            -5.5
+          ],
+          "radius": 1
+        },
+        "junctionC": {
+          "pos": [
+            4.5,
+            -5.5
+          ],
+          "radius": 1
         }
       },
       "steps": [
@@ -549,19 +623,40 @@
           "helper": {
             "kind": "greenRoad",
             "from": "mineOut",
-            "to": "combinerSpot",
+            "to": "combinerIn",
             "text": "Press on the mine, let go on the combiner."
+          }
+        },
+        {
+          "id": "plankJunction",
+          "icon": "Buildings/belt_junction",
+          "allow": [
+            "bar:belt_junction",
+            "place:belt_junction"
+          ],
+          "text": "Put a junction on the plank belt: planks can then go to the combiner too.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "belt_junction",
+            "place": "plankLine"
+          },
+          "then": {
+            "do": "next"
+          },
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "belt_junction",
+            "ghostAt": "plankLine",
+            "text": "Pick the junction, then the glowing tile on the plank belt."
           }
         },
         {
           "id": "plankBelt",
           "icon": "Items/plank",
           "allow": [
-            "belt",
-            "bar:belt_junction",
-            "place:belt_junction"
+            "belt"
           ],
-          "text": "Put a junction on the plank belt, then belt planks into the combiner: it needs both inputs.",
+          "text": "Draw a belt from the junction into the combiner: it needs a plank and a stone.",
           "pass": {
             "trigger": "itemsMade",
             "kind": "combiner",
@@ -575,20 +670,177 @@
             "kind": "greenRoad",
             "from": "plankLine",
             "to": "combinerSpot",
-            "text": "Press on the plank belt, let go on the combiner."
+            "text": "Press on the junction, let go on the combiner."
           }
         },
         {
-          "id": "towers",
-          "icon": "Items/stone_arrow",
+          "id": "towerA",
+          "icon": "Buildings/arrow_tower",
           "allow": [
             "bar:arrow_tower",
-            "place:arrow_tower",
-            "belt",
+            "place:arrow_tower"
+          ],
+          "text": "Build an arrow tower below the combiner.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "arrow_tower",
+            "place": "towerA"
+          },
+          "then": {
+            "do": "next"
+          },
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "arrow_tower",
+            "ghostAt": "towerA",
+            "text": "Pick the tower, then the glowing spot."
+          }
+        },
+        {
+          "id": "feedA",
+          "icon": "Items/stone_arrow",
+          "allow": [
+            "belt"
+          ],
+          "text": "Draw a belt of stone arrows from the combiner to it: they hit 4 times as hard.",
+          "pass": {
+            "trigger": "towerHolding",
+            "kind": "arrow_tower",
+            "item": "stone_arrow",
+            "count": 1
+          },
+          "then": {
+            "do": "next"
+          },
+          "helper": {
+            "kind": "greenRoad",
+            "from": "combinerOut",
+            "to": "towerA",
+            "text": "Press inside the combiner, let go on the tower."
+          }
+        },
+        {
+          "id": "towerB",
+          "icon": "Buildings/arrow_tower",
+          "allow": [
+            "bar:arrow_tower",
+            "place:arrow_tower"
+          ],
+          "text": "Build a second tower: one is not enough tonight.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "arrow_tower",
+            "place": "towerB"
+          },
+          "then": {
+            "do": "next"
+          },
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "arrow_tower",
+            "ghostAt": "towerB",
+            "text": "Pick the tower, then the glowing spot."
+          }
+        },
+        {
+          "id": "junctionB",
+          "icon": "Buildings/belt_junction",
+          "allow": [
             "bar:belt_junction",
             "place:belt_junction"
           ],
-          "text": "Build towers by the wall and belt stone arrows to them: they hit 4 times as hard as planks.",
+          "text": "Put a junction on the stone arrow belt.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "belt_junction",
+            "place": "junctionB"
+          },
+          "then": {
+            "do": "next"
+          },
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "belt_junction",
+            "ghostAt": "junctionB",
+            "text": "Pick the junction, then the glowing tile."
+          }
+        },
+        {
+          "id": "feedB",
+          "icon": "Items/stone_arrow",
+          "allow": [
+            "belt"
+          ],
+          "text": "Draw a belt from that junction to the second tower.",
+          "pass": {
+            "trigger": "towerHolding",
+            "kind": "arrow_tower",
+            "item": "stone_arrow",
+            "count": 2
+          },
+          "then": {
+            "do": "next"
+          },
+          "helper": {
+            "kind": "greenRoad",
+            "from": "junctionB",
+            "to": "towerB",
+            "text": "Press on the junction, let go on the tower."
+          }
+        },
+        {
+          "id": "towerC",
+          "icon": "Buildings/arrow_tower",
+          "allow": [
+            "bar:arrow_tower",
+            "place:arrow_tower"
+          ],
+          "text": "Build a third tower.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "arrow_tower",
+            "place": "towerC"
+          },
+          "then": {
+            "do": "next"
+          },
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "arrow_tower",
+            "ghostAt": "towerC",
+            "text": "Pick the tower, then the glowing spot."
+          }
+        },
+        {
+          "id": "junctionC",
+          "icon": "Buildings/belt_junction",
+          "allow": [
+            "bar:belt_junction",
+            "place:belt_junction"
+          ],
+          "text": "Put a junction on the second tower's belt.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "belt_junction",
+            "place": "junctionC"
+          },
+          "then": {
+            "do": "next"
+          },
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "belt_junction",
+            "ghostAt": "junctionC",
+            "text": "Pick the junction, then the glowing tile."
+          }
+        },
+        {
+          "id": "feedC",
+          "icon": "Items/stone_arrow",
+          "allow": [
+            "belt"
+          ],
+          "text": "Draw a belt from that junction to the third tower.",
           "pass": {
             "trigger": "towerHolding",
             "kind": "arrow_tower",
@@ -605,10 +857,10 @@
             "text": "Night! A bigger wave. Three towers with stone arrows should hold it."
           },
           "helper": {
-            "kind": "arrowToBar",
-            "building": "arrow_tower",
-            "ghostAt": "towerRow",
-            "text": "Three towers with stone arrows, then night falls."
+            "kind": "greenRoad",
+            "from": "junctionC",
+            "to": "towerC",
+            "text": "Press on the junction, let go on the tower."
           }
         },
         {

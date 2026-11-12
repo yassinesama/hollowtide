@@ -45,6 +45,8 @@ namespace Hollowtide.Game
     public record SkipTutorial() : Command;
     /// <summary>The guided step's button (12 Nov), by its label: passes a buttonPressed step. Never refused by the guided gate; refused off such a step.</summary>
     public record TutorialButton(string Label) : Command;
+    /// <summary>The player opened a building's card (12 Nov, the guided start's "selected" steps). Changes nothing else; never refused. Send it only while State.Tutorial.Active.</summary>
+    public record SelectBuilding(int Id) : Command;
     /// <summary>Tutorial only: the last step's button. Same answer as SkipTutorial, once the tutorial is done or from any step.</summary>
     public record StartRealGame() : Command;
     /// <summary>Dismantle: refunds the full cost and anything inside to the pile. On a ruin: refunds half the cost. On a tree (a node id): the tree is gone, nothing back, its tile free at once; not_removable for any other node.</summary>

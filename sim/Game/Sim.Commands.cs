@@ -279,6 +279,7 @@ namespace Hollowtide.Game
                 case Rebuild c: return DoRebuild(c, apply);
                 case RebuildAll c: return DoRebuildAll(c, apply);
                 case TutorialButton c: return DoTutorialButton(c, apply);
+                case SelectBuilding c: return DoSelectBuilding(c, apply);
                 case SkipTutorial _:
                 case StartRealGame _:
                     return DoTutorialEnd(apply);

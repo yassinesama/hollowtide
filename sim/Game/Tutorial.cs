@@ -43,6 +43,24 @@ namespace Hollowtide.Game
         public string Look;
         /// <summary>pass.stall for buildingStalled: output_full, no_input, node_empty and the other StallReason words.</summary>
         public string Stall;
+        /// <summary>pass.light for selected: green, amber or red; null any.</summary>
+        public string Light;
+        /// <summary>12 Nov, the quest log: the mission's title (steps next to each other with the same title are one mission); null: a mission of its own.</summary>
+        public string Mission;
+        /// <summary>This step counts toward its mission's count ("Build 3 towers": towerA, towerB, towerC).</summary>
+        public bool MissionCounts;
+    }
+
+    /// <summary>
+    /// 12 Nov, the quest log ("Build 3 towers 1/3"): a run of steps under one title. Its count is the steps of the run already passed, or, with a
+    /// "count" condition (same fields as a step's pass: towerHolding, buildingPlaced, towerFed, coreLevel, wallEdges), that number now, out of total.
+    /// </summary>
+    public sealed class TutorialMission
+    {
+        public string Id, Title;
+        public int Total;
+        /// <summary>The counted condition, or null to count the passed steps.</summary>
+        public TutorialStep Count;
     }
 
     /// <summary>content/tutorial.json, lengths turned into world units.</summary>
@@ -64,6 +82,9 @@ namespace Hollowtide.Game
         public bool HasPrebuilt, HasStartPile;
         public readonly Dictionary<string, TutorialPlace> Places = new Dictionary<string, TutorialPlace>();
         public readonly List<TutorialStep> Steps = new List<TutorialStep>();
+        public readonly Dictionary<string, TutorialMission> Missions = new Dictionary<string, TutorialMission>();
+        /// <summary>Per step: its mission's number in the game (runs of one mission, or a lone step, counted from 0).</summary>
+        public int[] MissionOf = new int[0];
 
         static Vec2 P(JToken t) => new Vec2((float)t[0] * GameContent.TileSize, (float)t[1] * GameContent.TileSize);
 
@@ -107,11 +128,13 @@ namespace Hollowtide.Game
                     var step = new TutorialStep { Id = J.S(s, "id"), Icon = J.S(s, "icon"), Text = J.S(s, "text"), TouchText = J.S(s, "touchText"), Seconds = J.F(s, "seconds", 0) };
                     if (s["bar"] is JArray bar) { step.Bar = new string[bar.Count]; for (int i = 0; i < bar.Count; i++) step.Bar[i] = (string)bar[i]; }
                     step.Allow = Strings(s["allow"]);
+                    step.Mission = J.S(s, "mission");
+                    step.MissionCounts = J.B(s, "missionCounts", false);
                     step.Look = J.S(s, "look");
                     if (s["pass"] is JObject pass)
                     {
                         step.Trigger = J.S(pass, "trigger"); step.Item = J.S(pass, "item"); step.Kind = J.S(pass, "kind");
-                        step.Place = J.S(pass, "place"); step.Button = J.S(pass, "button"); step.Count = J.I(pass, "count", 1); step.Stall = J.S(pass, "stall");
+                        ReadPass(step, pass);
                     }
                     if (s["then"] is JObject then)
                     {
@@ -127,7 +150,35 @@ namespace Hollowtide.Game
                         };
                     t.Steps.Add(step);
                 }
+            t.ReadMissions(j);
             return t;
+        }
+
+        static void ReadPass(TutorialStep step, JObject pass)
+        {
+            step.Trigger = J.S(pass, "trigger"); step.Item = J.S(pass, "item"); step.Kind = J.S(pass, "kind");
+            step.Place = J.S(pass, "place"); step.Button = J.S(pass, "button"); step.Count = J.I(pass, "count", 1); step.Stall = J.S(pass, "stall");
+            step.Light = J.S(pass, "light");
+        }
+
+        /// <summary>The missions block and each step's mission number.</summary>
+        void ReadMissions(JObject j)
+        {
+            if (j["missions"] is JObject ms)
+                foreach (var kv in ms.Properties())
+                {
+                    var o = (JObject)kv.Value;
+                    var m = new TutorialMission { Id = kv.Name, Title = J.S(o, "title"), Total = J.I(o, "total", 0) };
+                    if (o["count"] is JObject c) { m.Count = new TutorialStep(); ReadPass(m.Count, c); }
+                    Missions[kv.Name] = m;
+                }
+            MissionOf = new int[Steps.Count];
+            int n = -1;
+            for (int i = 0; i < Steps.Count; i++)
+            {
+                if (i == 0 || Steps[i].Mission == null || Steps[i].Mission != Steps[i - 1].Mission) n++;
+                MissionOf[i] = n;
+            }
         }
 
         static string[] Strings(JToken t)
@@ -203,6 +254,14 @@ namespace Hollowtide.Game
         public string NextMap;
         /// <summary>The game's id (guided-wood) and the next one's, for the screen.</summary>
         public string GameId, NextGameId;
+        /// <summary>
+        /// 12 Nov, the quest log: the mission's number in this game (from 0; a new number, a new mission), its title (the step's Text when it has
+        /// none), done so far out of total (total 0: no count shown), and true for the second after its last step passed (the tick).
+        /// </summary>
+        public int Mission;
+        public string MissionText;
+        public int MissionCount, MissionTotal;
+        public bool MissionDone;
         /// <summary>A buttonPressed step: the button's label ("Got it"); "" none. The button sends TutorialButton(label).</summary>
         public string Button = "";
     }
@@ -219,6 +278,7 @@ namespace Hollowtide.Game
         /// <summary>12 Nov, the guided start: this game's number, the next one asked for (-1 none), items counted for this step, a night seen since it began.</summary>
         internal int tutGame;
         int tutNext = -1, tutCounted;
+        bool tutSelected;
         bool tutNightSeen;
 
         TutorialStep TutStep => tutStep < tutorial.Steps.Count ? tutorial.Steps[tutStep] : null;
@@ -234,7 +294,7 @@ namespace Hollowtide.Game
             if (tutWaitTicks > 0) { tutWaitTicks--; return; }
             if (tutDoneTicks > 0)
             {
-                if (--tutDoneTicks == 0) { Act(step); tutStep++; tutHanded = 0; tutStallTicks = 0; tutButton = false; tutCounted = 0; }
+                if (--tutDoneTicks == 0) { Act(step); tutStep++; tutHanded = 0; tutStallTicks = 0; tutButton = false; tutCounted = 0; tutSelected = false; }
                 return;
             }
             tutStallTicks++;
@@ -327,6 +387,15 @@ namespace Hollowtide.Game
                         return held >= s.Count;
                     }
                 case "coreLevel": return hearthfireLevel >= s.Count;
+                case "selected": return tutSelected;
+                case "buildingLight":
+                    {
+                        var b = World.Buildings;
+                        for (int i = 0; i < b.High; i++)
+                            if (World.Working(i) && Content.Tables.Buildings[b.items[i].Kind].Name == s.Kind && string.Equals(b.items[i].Light.ToString(), s.Light, StringComparison.OrdinalIgnoreCase)
+                                && (place == null || place.Holds(b.items[i].Pos))) return true;
+                        return false;
+                    }
                 case "nightOver": return tutNightSeen && phase == Phase.Day;
                 default: return false;
             }
@@ -498,6 +567,80 @@ namespace Hollowtide.Game
             return Result.Success;
         }
 
+        /// <summary>
+        /// The player opened a building's card (12 Nov): passes a "selected" step when it is of the step's kind (in its place) and its light is the
+        /// one asked. Always accepted, also outside a tutorial (it changes nothing else).
+        /// </summary>
+        Result DoSelectBuilding(SelectBuilding c, bool apply)
+        {
+            if (!apply) return Result.Success;
+            var s = tutorial == null || tutFinished ? null : TutStep;
+            if (s == null || s.Trigger != "selected" || !World.Buildings.TryResolve(c.Id, out int bs)) return Result.Success;
+            ref readonly Building b = ref World.Buildings.items[bs];
+            var place = s.Place != null && tutorial.Places.TryGetValue(s.Place, out var p) ? p : null;
+            if (s.Kind != null && Content.Tables.Buildings[b.Kind].Name != s.Kind) return Result.Success;
+            if (place != null && !place.Holds(b.Pos)) return Result.Success;
+            if (s.Light != null && !string.Equals(b.Light.ToString(), s.Light, StringComparison.OrdinalIgnoreCase)) return Result.Success;
+            tutSelected = true;
+            return Result.Success;
+        }
+
+        /// <summary>How far a counted condition is now (a mission's count): buildings placed, towers fed or holding, wall edges, the core's level.</summary>
+        int CountNow(TutorialStep s)
+        {
+            var place = s.Place != null && tutorial.Places.TryGetValue(s.Place, out var found) ? found : null;
+            int item = s.Item != null ? Content.Tables.Items.Find(s.Item) : -1, n = 0;
+            var b = World.Buildings;
+            switch (s.Trigger)
+            {
+                case "coreLevel": return hearthfireLevel;
+                case "wallEdges":
+                    {
+                        var w = World.Walls;
+                        for (int i = 0; i < w.High; i++)
+                            if (w.IsAlive(i) && Content.Tables.Walls[w.items[i].Kind].Name == s.Kind && (place == null || place.Holds((w.items[i].From + w.items[i].To) * 0.5f))) n++;
+                        return n;
+                    }
+            }
+            for (int i = 0; i < b.High; i++)
+            {
+                if (!b.IsAlive(i) || Content.Tables.Buildings[b.items[i].Kind].Name != s.Kind || (place != null && !place.Holds(b.items[i].Pos))) continue;
+                ref readonly Building t = ref b.items[i];
+                switch (s.Trigger)
+                {
+                    case "buildingPlaced": n++; break;
+                    case "towerFed": if (t.Ammo >= 0) n++; break;
+                    case "towerHolding": if (World.Working(i) && (item < 0 ? t.Ammo >= 0 : (t.Stock != null && t.Stock[item] > 0) || (t.Shots != null && t.Shots[item] > 0))) n++; break;
+                }
+            }
+            return n;
+        }
+
+        void FillMission(TutorialView v, TutorialStep s)
+        {
+            var plan = tutorial;
+            int i = Math.Min(tutStep, plan.Steps.Count - 1);
+            if (i < 0 || s == null) { v.MissionText = null; v.MissionCount = v.MissionTotal = 0; v.MissionDone = false; return; }
+            v.Mission = plan.MissionOf[i];
+            // The title is the step's "mission"; a "missions" block may give a key a longer title and a counted condition.
+            var m = s.Mission != null && plan.Missions.TryGetValue(s.Mission, out var def) ? def : null;
+            v.MissionText = m?.Title ?? s.Mission ?? s.Text;
+            bool last = i + 1 >= plan.Steps.Count || plan.MissionOf[i + 1] != v.Mission;
+            v.MissionDone = tutDoneTicks > 0 && last;
+            v.MissionCount = v.MissionTotal = 0;
+            if (s.Mission == null) return;
+            int first = i;
+            while (first > 0 && plan.MissionOf[first - 1] == v.Mission) first--;
+            if (m?.Count != null) { v.MissionTotal = m.Total > 0 ? m.Total : m.Count.Count; v.MissionCount = Math.Min(v.MissionTotal, CountNow(m.Count)); }
+            else
+            {
+                // The marked steps ("missionCounts"): how many there are, how many have passed (the current one once it is done).
+                for (int k = first; k < plan.Steps.Count && plan.MissionOf[k] == v.Mission; k++)
+                    if (plan.Steps[k].MissionCounts) { v.MissionTotal++; if (k < i || (k == i && tutDoneTicks > 0)) v.MissionCount++; }
+            }
+            if (v.MissionDone) v.MissionCount = v.MissionTotal;
+        }
+
         Result DoTutorialEnd(bool apply)
         {
             if (tutorial == null) return Result.Fail("no_tutorial");
@@ -525,6 +668,7 @@ namespace Hollowtide.Game
             v.NextGame = tutNext; v.NextMap = tutNext >= 0 ? Content.Guided[tutNext].Map : null;
             v.GameId = tutorial.Id; v.NextGameId = tutNext >= 0 ? Content.Guided[tutNext].Id : null;
             v.Button = s?.Trigger == "buttonPressed" ? s.Button ?? "" : "";
+            FillMission(v, s);
             v.Allow = s?.Allow == null ? new string[0] : Concat(s.Allow, tutorial.AlwaysAllow);
             v.LookAt = s?.Look != null ? LookAtId(s.Look) : 0;
             var h = s?.Helper;
@@ -568,7 +712,7 @@ namespace Hollowtide.Game
             var s = TutStep;
             if (s?.Allow == null) return null;
             string type = c.GetType().Name;
-            if (type.StartsWith("Debug") || c is SetSpeed || c is SkipTutorial || c is StartRealGame || c is EndlessPile || c is BeltRuleTwo || c is TutorialButton) return null;
+            if (type.StartsWith("Debug") || c is SetSpeed || c is SkipTutorial || c is StartRealGame || c is EndlessPile || c is BeltRuleTwo || c is TutorialButton || c is SelectBuilding) return null;
             bool spotWrong = false;
             foreach (var list in new[] { s.Allow, tutorial.AlwaysAllow })
                 foreach (var token in list)

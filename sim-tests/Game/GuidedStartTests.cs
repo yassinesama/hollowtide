@@ -202,6 +202,22 @@ namespace Hollowtide.Sim.Tests.Game
             return v.Finished ? "finished" : v.Id;
         }
 
+        /// <summary>A belt step played as a player drags it: the step's glowing line, From to To, routed by RouteBeltPoints; Check must be Ok.</summary>
+        string Belt(Hollowtide.Game.Sim sim, string step, int seconds)
+        {
+            var v = sim.State.Tutorial;
+            for (int t = 0; t < 20 * 60 && v.Id != step && !v.Finished; t++) sim.Tick();
+            Assert.Equal(step, v.Id);
+            Assert.True(v.IsLine, $"{step}: no From and To on the screen");
+            var route = sim.RouteBeltPoints(v.From, v.To);
+            output.WriteLine($"{v.GameId} {step}: route {v.From} to {v.To}: {(route.Ok ? string.Join(" ", route.Points) : route.Reason)}");
+            Assert.True(route.Ok, $"{step}: no route, {route.Reason}");
+            var cmd = new PlaceBelt(new List<Vec2>(route.Points));
+            var check = sim.Check(cmd);
+            Assert.True(check.Ok, $"{step}: the dragged belt is refused {check.Reason}");
+            return Do(sim, step, cmd, seconds);
+        }
+
         [Fact]
         public void The_scripted_player_completes_content_guided_wood_and_guided_stone()
         {
@@ -212,16 +228,16 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(Reasons.GuidedStep, sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(12, 2), 0)).Reason);
             Do(sim, "camp", new PlaceBuilding("lumber_camp", new Vec2(5, 11), 0), 10);
             Do(sim, "stops", null, 120);
-            Do(sim, "belt", new PlaceBelt(L(5.5f, 10.5f, 5.5f, 2.5f, 1.5f, 2.5f, 1.5f, 1.5f)), 60);
+            Belt(sim, "belt", 60);
             Do(sim, "camp2", new PlaceBuilding("lumber_camp", new Vec2(-5, 11), 0), 10);
             Do(sim, "junction", new PlaceBuilding("belt_junction", new Vec2(5.5f, 7.5f), 0), 10);
-            Do(sim, "join", new PlaceBelt(L(-4.5f, 10.5f, -4.5f, 7.5f, 4.5f, 7.5f)), 30);
+            Belt(sim, "join", 30);
             Do(sim, "sawmill", new PlaceBuilding("sawmill", new Vec2(5.5f, 4.5f), 0), 120);
             Assert.Equal("Got it", sim.State.Tutorial.Button);
             Do(sim, "lights", new TutorialButton("Got it"), 10);
             Do(sim, "tower", new PlaceBuilding("arrow_tower", new Vec2(12, 2), 0), 10);
             Do(sim, "feedJunction", new PlaceBuilding("belt_junction", new Vec2(5.5f, 2.5f), 0), 10);
-            Do(sim, "feed", new PlaceBelt(L(6.5f, 2.5f, 11.5f, 2.5f)), 120);
+            Belt(sim, "feed", 120);
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);
             Do(sim, "right", null, 120);
             Do(sim, "hero", new HeroMove(new Vec2(-14, 0)), 60);
@@ -236,17 +252,17 @@ namespace Hollowtide.Sim.Tests.Game
             Do(two, "grow", new GrowHearthfire(), 10);
             Do(two, "mine", new PlaceBuilding("mine", new Vec2(13, -5), 0), 10);
             Do(two, "combiner", new PlaceBuilding("combiner", new Vec2(6.5f, -2.5f), 0), 10);
-            Do(two, "stoneBelt", new PlaceBelt(L(12.5f, -4.5f, 12.5f, -3.5f, 7.5f, -3.5f)), 60);
+            Belt(two, "stoneBelt", 60);
             Do(two, "plankJunction", new PlaceBuilding("belt_junction", new Vec2(7.5f, 2.5f), 0), 10);
-            Do(two, "plankBelt", new PlaceBelt(L(7.5f, 1.5f, 7.5f, -1.5f)), 120);
+            Belt(two, "plankBelt", 120);
             Do(two, "towerA", new PlaceBuilding("arrow_tower", new Vec2(6, -8), 0), 10);
-            Do(two, "feedA", new PlaceBelt(L(6.5f, -3.5f, 6.5f, -7.5f)), 120);
+            Belt(two, "feedA", 120);
             Do(two, "towerB", new PlaceBuilding("arrow_tower", new Vec2(2, -8), 0), 10);
             Do(two, "junctionB", new PlaceBuilding("belt_junction", new Vec2(6.5f, -5.5f), 0), 10);
-            Do(two, "feedB", new PlaceBelt(L(5.5f, -5.5f, 2.5f, -5.5f, 2.5f, -7.5f)), 120);
+            Belt(two, "feedB", 120);
             Do(two, "towerC", new PlaceBuilding("arrow_tower", new Vec2(4, -11), 0), 10);
             Do(two, "junctionC", new PlaceBuilding("belt_junction", new Vec2(4.5f, -5.5f), 0), 10);
-            Do(two, "feedC", new PlaceBelt(L(4.5f, -6.5f, 4.5f, -10.5f)), 180);
+            Belt(two, "feedC", 180);
             Assert.Equal(Phase.Night, two.State.Clock.Phase);
             for (int t = 0; t < 20 * 400 && !w.Finished; t++) two.Tick();
             output.WriteLine($"guided-stone ends on {w.Id} at {two.TickCount / 20} s, outcome {two.Outcome}");
@@ -266,6 +282,53 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(w.Finished, $"stuck on {w.Id}");
             Assert.True(w.WantsRealGame);
             Assert.Equal(Outcome.Running, two.Outcome);
+        }
+
+
+        const string Missions = @"{
+  ""name"": ""Missions"", ""map"": ""first"", ""ring"": 0, ""sightTiles"": 40, ""startPile"": {""wood"": 400},
+  ""clock"": {""nightMaxSeconds"": 30, ""dawnSeconds"": 1}, ""rules"": {""coreCanDie"": false},
+  ""places"": {""campSpot"": {""pos"": [-7, 9], ""radius"": 2}, ""campSpot2"": {""pos"": [9, 11], ""radius"": 2}},
+  ""steps"": [
+    {""id"": ""camp1"", ""mission"": ""Build 2 camps"", ""missionCounts"": true, ""allow"": [""place:lumber_camp""], ""text"": ""One."",
+     ""pass"": {""trigger"": ""buildingPlaced"", ""kind"": ""lumber_camp"", ""place"": ""campSpot""}, ""then"": {""do"": ""next""}},
+    {""id"": ""look"", ""mission"": ""Build 2 camps"", ""allow"": [""none""], ""text"": ""Its light."",
+     ""pass"": {""trigger"": ""buildingLight"", ""kind"": ""lumber_camp"", ""light"": ""red""}, ""then"": {""do"": ""next""}},
+    {""id"": ""camp2"", ""mission"": ""Build 2 camps"", ""missionCounts"": true, ""allow"": [""place:lumber_camp""], ""text"": ""Two."",
+     ""pass"": {""trigger"": ""buildingPlaced"", ""kind"": ""lumber_camp"", ""place"": ""campSpot2""}, ""then"": {""do"": ""next""}},
+    {""id"": ""click"", ""allow"": [""select:lumber_camp""], ""text"": ""Click a stopped camp."",
+     ""pass"": {""trigger"": ""selected"", ""kind"": ""lumber_camp"", ""light"": ""red""}, ""then"": {""do"": ""openRealGame""}}
+  ]
+}";
+
+        [Fact]
+        public void The_quest_log_counts_the_marked_steps_and_a_click_on_a_red_camp_passes_its_step()
+        {
+            var c = G.Content();
+            c.Tutorial = JObject.Parse(Missions);
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f });
+            var v = sim.State.Tutorial;
+            sim.Tick();
+            Assert.Equal(("Build 2 camps", 0, 2, 0), (v.MissionText, v.MissionCount, v.MissionTotal, v.Mission));
+            Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-7, 9), 0)).Ok);
+            Until(sim, "look", 10);
+            Assert.Equal((1, 2), (v.MissionCount, v.MissionTotal));
+            Until(sim, "camp2", 120);                                                            // a camp with nowhere to send its wood goes red
+            Assert.Equal("camp2", v.Id);
+            Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(9, 11), 0)).Ok);
+            bool sawDone = false;
+            for (int t = 0; t < 20 * 5 && v.Id == "camp2"; t++) { sim.Tick(); sawDone |= v.MissionDone && v.MissionCount == 2; }
+            Assert.True(sawDone, "the tick at 2/2");
+            Assert.Equal("click", v.Id);
+            Assert.Equal(1, v.Mission);                                                         // a step with no mission is one of its own
+            Assert.Equal(("Click a stopped camp.", 0), (v.MissionText, v.MissionTotal));
+            int camp = 0;
+            for (int i = 0; i < sim.World.Buildings.High; i++)
+                if (sim.World.Buildings.IsAlive(i) && sim.State.BuildingKindName(sim.World.Buildings.Items[i].Kind) == "lumber_camp" && sim.World.Buildings.Items[i].Pos.x < 0) camp = sim.World.Buildings.Items[i].Id;
+            Assert.Equal(BuildingLight.Red, sim.World.Buildings.Items[sim.World.Buildings.TryResolve(camp, out int cs) ? cs : 0].Light);
+            Assert.True(sim.Apply(new SelectBuilding(camp)).Ok);
+            for (int t = 0; t < 20 * 3 && !v.Finished; t++) sim.Tick();
+            Assert.True(v.Finished);
         }
 
         static ContentSet Content() { var c = G.Content(); c.Tutorial = JObject.Parse(Guided); return c; }

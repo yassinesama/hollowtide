@@ -652,6 +652,13 @@ for path in sorted(glob.glob(os.path.join(HERE, "maps", "*.json"))):
         m = json.load(f)
     if not (m.get("prebuilt") or {}).get("walls") or m.get("lengthsIn") != "tiles":
         continue
+    # A gate has one width (buildings.json walls, "width"): a prebuilt gate drawn longer leaves the rest of its length open,
+    # which is how test-walled-ring's 4 long gate let walkers through at its east end (sim WallSiegeTests, 12 Nov).
+    for w in m["prebuilt"]["walls"]:
+        width = buildings["walls"].get(w.get("kind"), {}).get("width")
+        length = abs(w["to"][0] - w["from"][0]) + abs(w["to"][1] - w["from"][1])
+        if width and length != width:
+            fail("wall_holes", f"{os.path.basename(path)}: prebuilt {w['kind']} from {w['from']} to {w['to']} is {length:g} long, a gate is {width} wide")
     hole = leak(m)
     if hole is not None and os.path.basename(path) in OPEN_ON_PURPOSE:
         notes.append(f"wall_holes: {os.path.basename(path)} walls do not close the fire (on purpose: {OPEN_ON_PURPOSE[os.path.basename(path)]})")

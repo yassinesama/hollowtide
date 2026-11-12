@@ -11,7 +11,7 @@ test-cliff-ramp: a plateau 6 m high (the game's one plateau height) over the nor
 test-frozen-lake: a ridge of rock across the map from edge to edge at y = 0. It has one land gap, closed by a palisade that
     runs into the rock at both ends, and a lake that cuts the ridge. Frozen, the ice is the shorter way; thawed, the
     palisade is the only way.
-test-walled-ring: a ring of palisades round the Hearthfire with one plank gate in the south side, room for a sawmill
+test-walled-ring: a ring of palisades round the Hearthfire with one gate (3 wide, the only width a gate has) in the south side, room for a sawmill
     inside, open ground outside.
 """
 import json
@@ -64,7 +64,7 @@ def frozen_lake():
 def walled_ring():
     m = base("Test: walled ring", [0, 0], [[0, 26]])
     # A square of palisades 24 by 24 round the fire (prebuilt walls run on tile corners, north, south, east or west),
-    # with a plank gate 4 wide in the middle of the south side. A sawmill at (0, 6) is 6 m from the north wall, and a
+    # with a gate 3 wide (buildings.json walls gate "width") near the middle of the south side. A sawmill at (0, 6) is 6 m from the north wall, and a
     # bone archer (range 10) at (0, 15) outside reaches it.
     r = 12
     m["prebuilt"] = {"walls": [
@@ -72,8 +72,8 @@ def walled_ring():
         {"from": [r, -r], "to": [r, r], "kind": "palisade"},
         {"from": [-r, -r], "to": [-r, r], "kind": "palisade"},
         {"from": [-r, -r], "to": [-2, -r], "kind": "palisade"},
-        {"from": [-2, -r], "to": [2, -r], "kind": "gate_plank"},
-        {"from": [2, -r], "to": [r, -r], "kind": "palisade"},
+        {"from": [-2, -r], "to": [1, -r], "kind": "gate"},
+        {"from": [1, -r], "to": [r, -r], "kind": "palisade"},
     ]}
     return m
 

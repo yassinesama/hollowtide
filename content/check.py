@@ -361,8 +361,16 @@ def check_nights(nights, enemies, rifts, where, errors):
 
 
 TUTORIAL_TRIGGERS = {"heroNear": ["place"], "heroCarrying": ["item", "count"], "handedToCore": ["item", "count"], "buildingPlaced": ["kind", "place"],
-                     "towerFed": ["kind", "count"], "enemiesDead": [], "wallEdges": ["kind", "count", "place"], "wallMended": ["place"], "buttonPressed": ["button"]}
-TUTORIAL_THEN = {"next": [], "night": ["enemy", "count", "groups", "secondsApart", "from", "text"], "dawn": ["text"], "openRealGame": []}
+                     "towerFed": ["kind", "count"], "enemiesDead": [], "wallEdges": ["kind", "count", "place"], "wallMended": ["place"], "buttonPressed": ["button"],
+                     # the guided start (12 Nov, agreed with shift-sim)
+                     "buildingStalled": ["kind", "stall"], "itemsArrived": ["kind", "item", "count"], "itemsMade": ["kind", "item", "count"],
+                     "towerHolding": ["kind", "item", "count"], "coreLevel": ["count"], "nightOver": []}
+TUTORIAL_THEN = {"next": [], "night": ["enemy", "count", "groups", "secondsApart", "from", "text"], "dawn": ["text"], "openRealGame": [],
+                 "wave": ["enemy", "count", "from", "text"], "nextGame": []}
+# A guided game's step sentence: one short sentence, what to do and why (Yassine's guided start, 12 Nov). First Night's
+# old steps keep their 45 letter line.
+GUIDED_TEXT_MAX = 100
+GUIDED_ALLOW = re.compile(r"^(bar:\w+|place:\w+|belt|select:\w+|card:(pause|reinforce|target)|core:grow|hero:(gather|unload|load|move)|none)$")
 TUTORIAL_HELPERS = {"arrowToPlace", "arrowToCore", "arrowToBar", "greenRoad", "arrowToEnemy", "arrowToWall"}
 
 
@@ -520,10 +528,90 @@ def check_raw_costs(buildings, errors):
 
 
 def check_tutorial(folder, items, buildings, enemies, errors):
-    """First Night (content/tutorial.json, decided 5 Nov 14:50): every step has one short instruction, a trigger the sim
-    can check, what happens next and a helper for a stalled player; names exist; the planned time fits; the prebuilt
-    pieces and the marked spots stand on free tiles of the map."""
+    """tutorial.json holds its games under "games" (12 Nov: the two guided games, then First Night); a file with no
+    "games" is one game. "start" names the game a new player gets."""
     t = load(folder, "tutorial.json")
+    games = t.get("games", [t])
+    ids = [g.get("id", "tutorial") for g in games]
+    if len(set(ids)) != len(ids):
+        errors.append("tutorial: two games share an id")
+    if "games" in t and t.get("start") not in ids:
+        errors.append(f"tutorial: start {t.get('start')} is not a game id")
+    for k, g in enumerate(games):
+        if "allow" in g["steps"][0]:
+            next_guided = k + 1 < len(games) and "allow" in games[k + 1]["steps"][0]
+            check_guided(folder, g, ids[k], next_guided, items, buildings, enemies, errors)
+        else:
+            check_first_night(folder, g, items, buildings, enemies, errors)
+
+
+def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors):
+    """A guided game (DESIGN.md "12 Nov 2026: the guided start"): every step says one short sentence, allows only known
+    controls, has a trigger the sim checks and what happens next; places stand on the map; a step the player acts on
+    has a helper; the game ends on nightOver, then nextGame or openRealGame."""
+    m = load(folder, os.path.join("maps", g["map"] + ".json"))
+    hw, hh = m["width"] / 2, m["height"] / 2
+    places = g["places"]
+    for name, p in places.items():
+        for pt in ([p["pos"]] if "pos" in p else [p["from"], p["to"]]):
+            if not (-hw <= pt[0] <= hw and -hh <= pt[1] <= hh):
+                errors.append(f"tutorial {gid}: place {name} at {pt} is off the map")
+    sids = [s["id"] for s in g["steps"]]
+    if len(set(sids)) != len(sids):
+        errors.append(f"tutorial {gid}: two steps share an id")
+    for s in g["steps"]:
+        where = f"tutorial {gid} step {s['id']}"
+        if not 0 < len(s["text"]) <= GUIDED_TEXT_MAX:
+            errors.append(f"{where}: the sentence must be short, {GUIDED_TEXT_MAX} letters at most")
+        for a in s["allow"]:
+            if not GUIDED_ALLOW.match(a):
+                errors.append(f"{where}: unknown allow token {a}")
+            kind = a.split(":", 1)[1] if a.startswith(("bar:", "place:")) else None
+            if kind and kind not in buildings and kind not in buildings["walls"]:
+                errors.append(f"{where}: unknown building {kind}")
+        if s.get("look") and s["look"] not in buildings:
+            errors.append(f"{where}: unknown look {s['look']}")
+        passing, then = s["pass"], s["then"]
+        need = TUTORIAL_TRIGGERS.get(passing["trigger"])
+        if need is None:
+            errors.append(f"{where}: unknown trigger {passing['trigger']}")
+        for field in need or []:
+            if field not in passing:
+                errors.append(f"{where}: trigger {passing['trigger']} needs {field}")
+        need = TUTORIAL_THEN.get(then["do"])
+        if need is None:
+            errors.append(f"{where}: unknown action {then['do']}")
+        for field in need or []:
+            if field not in then:
+                errors.append(f"{where}: action {then['do']} needs {field}")
+        if then["do"] in ("night", "wave"):
+            if then["enemy"] not in enemies:
+                errors.append(f"{where}: unknown enemy {then['enemy']}")
+            if then["from"] not in places:
+                errors.append(f"{where}: unknown place {then['from']}")
+            check_swarm(then, where, errors)
+        if passing.get("item") and passing["item"] not in items:
+            errors.append(f"{where}: unknown item {passing['item']}")
+        if passing.get("kind") and passing["kind"] not in buildings and passing["kind"] not in buildings["walls"]:
+            errors.append(f"{where}: unknown building {passing['kind']}")
+        if "place" in passing and passing["place"] not in places:
+            errors.append(f"{where}: unknown place {passing['place']}")
+        helper = s.get("helper")
+        acts = any(a not in ("none",) and not a.startswith("select:") for a in s["allow"]) and passing["trigger"] not in ("enemiesDead", "nightOver")
+        if acts and (not helper or helper.get("kind") not in TUTORIAL_HELPERS or not helper.get("text")):
+            errors.append(f"{where}: a step the player acts on needs a helper, with words")
+        for key in ("place", "ghostAt", "from", "to"):
+            if helper and key in helper and helper[key] not in places:
+                errors.append(f"{where}: helper {key} {helper[key]} is not a place")
+    last = g["steps"][-1]
+    if last["pass"]["trigger"] != "nightOver" or last["then"]["do"] != ("nextGame" if next_guided else "openRealGame"):
+        errors.append(f"tutorial {gid}: the last step waits for nightOver, then goes to the next game (the last guided game opens the real game)")
+
+
+def check_first_night(folder, t, items, buildings, enemies, errors):
+    """First Night (decided 5 Nov 14:50, kept 12 Nov beside the guided games): every step has one short instruction, a
+    trigger the sim can check, what happens next and a helper for a stalled player; names exist; the planned time fits;
+    the prebuilt pieces and the marked spots stand on free tiles of the map."""
     places = t["places"]
     m = load(folder, os.path.join("maps", t["map"] + ".json"))
     trees = {c: n["id"] for n in m["nodes"] if n["kind"] == "woods" for c in TERRAIN.tree_cells(n)}

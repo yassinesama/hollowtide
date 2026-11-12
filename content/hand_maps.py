@@ -737,7 +737,14 @@ def dump_prebuilt(m):
     for key in ("buildings", "splitters", "belts", "walls"):
         rows.append(f'    "{key}": [\n' + ",\n".join("      " + json.dumps(x) for x in pre[key]) + "\n    ]")
     block = '  "prebuilt": {\n' + ",\n".join(rows) + "\n  },\n"
-    return text.replace('  "endless":', block + '  "endless":') if '  "endless":' in text else text.replace('  "waves":', block + '  "waves":')
+    for anchor in ('  "endless":', '  "waves":'):
+        if anchor in text:
+            return text.replace(anchor, block + anchor)
+    # Neither (a map on waves.json, like the guided maps, 12 Nov): the block goes last, so it is never dropped.
+    body = text.rstrip()
+    if not body.endswith("}"):
+        raise SystemExit("dump_prebuilt: the map text does not end with }")
+    return body[:-1].rstrip() + ",\n" + block.rstrip().rstrip(",") + "\n}\n"
 
 
 def main():

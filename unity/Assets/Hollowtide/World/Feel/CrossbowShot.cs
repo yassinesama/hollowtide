@@ -36,7 +36,11 @@ namespace Hollowtide.World
         //   shot:   both upper arms kicked up 12 degrees in 0.08 s, back over 0.25 s, on top of the aim, which holds through the shot
         // Each eases in and out over 0.06 s (12 Nov: at the hero's 0.6 s cycle, 0.12 never reached the shoulder before the
         // shot, and the aim dropped as the shot began). Elbows are left to the clip.
-        const float AimArms = 60f, AimChest = -10f, ReloadNose = 40f, ReloadChest = 10f, Kick = 12f, Ease = 0.06f;
+        // 12 Nov, third parade: each clip holds the crossbow its own way (the bone archer's aim clip 46 down, the hero's shot
+        // clip far up and aside), so a fixed raise suited none. The aim is now solved from the pose: both upper arms turn by
+        // the one rotation that lays the crossbow's nose on the level line to the target, at most AimMax, so the kick on
+        // top stays inside 80. AimArms is kept only for a body whose crossbow is not found.
+        const float AimArms = 60f, AimMax = 68f, AimChest = -10f, ReloadNose = 40f, ReloadChest = 10f, Kick = 12f, Ease = 0.06f;
         Transform armL, armR, chest, handR, body, spineBone;
         float wAim, wReload, wShot;
 
@@ -244,7 +248,7 @@ namespace Hollowtide.World
             float kickTarget = phase == 3 ? 1f : 0f;
             wShot = Mathf.MoveTowards(wShot, kickTarget, dt / (kickTarget > wShot ? 0.08f : 0.25f));
             if (wReload + wAim + wShot < 0.001f) return;
-            Turn(armL, armR, chest, handR, Quaternion.AngleAxis(TwistYaw, Vector3.up) * body.right, wReload, wAim, wShot);
+            Turn(armL, armR, chest, handR, crossbow, noseLocal, Quaternion.AngleAxis(TwistYaw, Vector3.up) * body.right, AimDir(), wReload, wAim, wShot);
         }
 
         // The torso toward the aim point while there is one, back to the hips when it lapses.
@@ -268,14 +272,32 @@ namespace Hollowtide.World
         }
 
         // The push itself, shared by the live body and world's bake so the two never drift apart.
-        static void Turn(Transform armL, Transform armR, Transform chest, Transform handR, Vector3 right, float wReload, float wAim, float wShot)
+        // want: the level line the crossbow should lie on. The chest and the hand go first, so the solve sees them.
+        static void Turn(Transform armL, Transform armR, Transform chest, Transform handR, Transform crossbow, Vector3 noseLocal,
+                         Vector3 right, Vector3 want, float wReload, float wAim, float wShot)
         {
-            // Raising an arm forward is a turn about the body's right axis, negative in Unity's left hand.
-            var arms = Quaternion.AngleAxis(-(AimArms * wAim + Kick * wShot), right);
-            armL.rotation = arms * armL.rotation;
-            armR.rotation = arms * armR.rotation;
             if (chest != null) chest.rotation = Quaternion.AngleAxis(AimChest * wAim + ReloadChest * wReload, right) * chest.rotation;
             if (handR != null) handR.rotation = Quaternion.AngleAxis(ReloadNose * wReload, right) * handR.rotation;
+            Quaternion aim;
+            if (crossbow != null && want.sqrMagnitude > 1e-6f)
+            {
+                Quaternion.FromToRotation(crossbow.TransformDirection(noseLocal), want).ToAngleAxis(out float ang, out var axis);
+                if (ang > 180f) ang -= 360f;
+                aim = Quaternion.AngleAxis(Mathf.Clamp(ang, -AimMax, AimMax) * wAim, axis);
+            }
+            else aim = Quaternion.AngleAxis(-AimArms * wAim, right);   // raising an arm forward: negative about right in Unity's left hand
+            var arms = Quaternion.AngleAxis(-Kick * wShot, right) * aim;
+            armL.rotation = arms * armL.rotation;
+            armR.rotation = arms * armR.rotation;
+        }
+
+        // The level line toward the aim point while there is one, else the way the body faces.
+        Vector3 AimDir()
+        {
+            Vector3 d = Time.time < aimUntil && crossbow != null ? aimPoint - crossbow.position : body.forward;
+            d.y = 0f;
+            if (d.sqrMagnitude < 0.0001f) { d = body.forward; d.y = 0f; }
+            return d.normalized;
         }
 
         // World's baked crowds (12 Nov): the same push on any model at a point of a pose, with no state of its own. Called
@@ -293,16 +315,20 @@ namespace Hollowtide.World
                 case "shoot": wAim = 1f; wShot = t01 < 0.25f ? t01 / 0.25f : 1f - (t01 - 0.25f) / 0.75f; break;
                 default: return;
             }
-            Transform armL = null, armR = null, chest = null, handR = null;
+            Transform armL = null, armR = null, chest = null, handR = null, cb = null;
             foreach (var t in model.GetComponentsInChildren<Transform>(true))
             {
                 if (t.name == "upperarm.l") armL = t;
                 if (t.name == "upperarm.r") armR = t;
                 if (t.name == "chest") chest = t;
                 if (t.name == "handslot.r") handR = t;
+                if (t.name == "2H_Crossbow") cb = t;
             }
             if (armL == null || armR == null) return;
-            Turn(armL, armR, chest, handR, model.right, wReload, wAim, wShot);
+            var nose = Vector3.forward;
+            if (cb != null && !Shape(cb, out _, out nose, out _)) cb = null;
+            var want = model.forward; want.y = 0f;
+            Turn(armL, armR, chest, handR, cb, nose, model.right, want.normalized, wReload, wAim, wShot);
         }
 
         // One clip's upper body copy at full weight, at that share of its length.

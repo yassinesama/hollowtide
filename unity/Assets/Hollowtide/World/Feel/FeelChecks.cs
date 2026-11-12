@@ -181,6 +181,25 @@ namespace Hollowtide.World
         // target. 12 Nov: the first run measured the bolt's forward and got about 107 everywhere; the bolt was laid across.
         static float OffTarget(Rig g, Vector3 target) => Vector3.Angle(CrossbowShot.NoseOf(g.Bow.Crossbow), target - g.Bow.Crossbow.position);
 
+        // Where each of the crossbow's own axes points at this moment: up (degrees above level) and turn (degrees aside
+        // from the target, seen from above). Tells a crossbow tipped up apart from one turned aside (12 Nov: 70 off everywhere).
+        static string Split(Transform cb, Vector3 target)
+        {
+            var to = target - cb.position; to.y = 0f;
+            var sb = new StringBuilder();
+            var names = new[] { "-x", "+x", "-z", "+z" };
+            var axes = new[] { Vector3.left, Vector3.right, Vector3.back, Vector3.forward };
+            for (int i = 0; i < 4; i++)
+            {
+                var d = cb.TransformDirection(axes[i]);
+                float up = 90f - Vector3.Angle(d, Vector3.up);
+                var flat = d; flat.y = 0f;
+                float turn = flat.sqrMagnitude > 1e-6f ? Vector3.SignedAngle(to, flat, Vector3.up) : 0f;
+                sb.Append(" " + names[i] + " up " + up.ToString("F0") + " turn " + turn.ToString("F0") + ";");
+            }
+            return sb.ToString();
+        }
+
         // The shape found, and the bolt along it, so a wrong axis shows in the log by itself.
         static void Shape(List<Result> r, string who, Rig g)
         {
@@ -220,7 +239,7 @@ namespace Hollowtide.World
             AtMost(r, who + ": clips on the model", lost, 0f, lost == 0 ? "reload, aim, shot, backward walk, both strafes" : "missing:" + lostNames);
 
             g.Bow.AutoReload = true; g.Bow.Cycle = cycle;
-            float worst = 0f, worstFirst = 0f; int badCycles = 0, cycles = 0;
+            float worst = 0f, worstFirst = 0f, midAim = -1f; int badCycles = 0, cycles = 0; string split = "";
             var detail = new StringBuilder(); string sample = "";
             foreach (float offset in Offsets)
             {
@@ -235,9 +254,11 @@ namespace Hollowtide.World
                     if (shoot) { g.Bow.Shot(now); next += cycle; }
                     Frame(g, now);
                     int p = g.Bow.Phase;
+                    if (offset == 0f && shots == 3 && p == 2 && midAim < 0f && now >= next - cycle * 0.12f) midAim = OffTarget(g, target);
                     if (shoot)
                     {
                         float off = OffTarget(g, target);
+                        if (offset == 0f && shots == 3) split = Split(g.Bow.Crossbow, target);
                         if (shots == 0) worstFirst = Mathf.Max(worstFirst, off); else { worst = Mathf.Max(worst, off); atShot = Mathf.Max(atShot, off); }
                         // the phases between the last shot and this one: shot, reload, aim, once each
                         if (shots >= 2)
@@ -254,7 +275,7 @@ namespace Hollowtide.World
                 }
                 detail.Append(" target " + offset + ": " + atShot.ToString("F1") + ";");
             }
-            AtMost(r, who + ": crossbow on the target at the shot", worst, AimError, "worst of shots 2 to 6, by target:" + detail);
+            AtMost(r, who + ": crossbow on the target at the shot", worst, AimError, "worst of shots 2 to 6, by target:" + detail + " At target 0, mid aim " + midAim.ToString("F1") + ", axes at the shot:" + split);
             AtMost(r, who + ": crossbow on the target at a first shot from rest", worstFirst, AimError, "(the arms start low and ease up over 0.06 s)");
             AtMost(r, who + ": torso turn", g.MaxTwist, AimLegs.TwistLimit, "(targets out to 80 each side)");
             AtMost(r, who + ": phases shot, reload, aim once per cycle", badCycles, 0f, cycles + " cycles of " + cycle + " s " + (badCycles == 0 ? "in order" : sample + " (3 shot, 1 reload, 2 aim, 0 down)"));
@@ -283,7 +304,7 @@ namespace Hollowtide.World
                     bool shoot = now >= wind - 1e-4f && now < wind + Dt - 1e-4f;
                     if (shoot) g.Bow.Shot(now);
                     Frame(g, now);
-                    if (shoot) { float off = OffTarget(g, target); worst = Mathf.Max(worst, off); detail.Append(" target " + offset + ": " + off.ToString("F1") + ";"); }
+                    if (shoot) { float off = OffTarget(g, target); worst = Mathf.Max(worst, off); detail.Append(" target " + offset + ": " + off.ToString("F1") + ";" + (offset == 0f ? " axes at the shot:" + Split(g.Bow.Crossbow, target) : "")); }
                     if (now < wind && g.Bow.Phase == 0) downWind += Dt;
                     if (g.Bow.Phase != last) { seq.Add(g.Bow.Phase); last = g.Bow.Phase; }
                 }
@@ -333,7 +354,9 @@ namespace Hollowtide.World
                     g.Base.time = t * g.Base.length;
                     g.Anim.Sample();
                     for (int i = 0; i < 5; i++) if (g.Bones[i] != null) g.Sampled[i] = g.Bones[i].localRotation;
+                    if (pose == "aim" && t == 0f) detail.Append(" clip alone, axes:" + Split(g.Bow.Crossbow, Target(g, 0f)));
                     CrossbowShot.PoseAt(g.Anim.transform, pose, t);
+                    if (pose == "aim" && t == 0f) detail.Append(" pushed, axes:" + Split(g.Bow.Crossbow, Target(g, 0f)));
                     for (int i = 0; i < 5; i++)
                     {
                         var b = g.Bones[i]; if (b == null) continue;

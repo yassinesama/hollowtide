@@ -954,7 +954,7 @@ Two short guided games, then the normal game. In the guided games the screen sho
 | 1 | Clicks Gather, lumber camp (the only button shown) | Where things are built from |
 | 2 | Places it at the marked spot among trees | More trees around is better: they have time to grow back |
 | 3 | Watches it cut, then stop | A building with nowhere to send its goods stops. The light on it says so |
-| 4 | Draws a belt from the camp to the store | Belts carry goods; draw from the giver to the taker |
+| 4 | Draws a belt from the camp to the Hearthfire (there is no storehouse yet, it costs 80 planks; the fire keeps what arrives) | Belts carry goods; draw from the giver to the taker |
 | 5 | Builds a second lumber camp and joins its belt to the first belt | The junction (the router) joins belts |
 | 6 | Builds a sawmill on the line | Wood becomes planks. The sawmill takes 2 wood, which is why 2 camps: one camp would leave it waiting |
 | 7 | Reads the lights | Green works, amber is slow, red is stopped, and the card says why |
@@ -969,7 +969,7 @@ Starts from a ready made base, not from what he built: 2 lumber camps, 1 sawmill
 |---|---|---|
 | 1 | Feeds the Hearthfire to raise its level | Levels unlock buildings |
 | 2 | Builds a mine on stone | A second resource |
-| 3 | Builds a combiner: stone plus wood gives stone arrows | Recipes with two inputs |
+| 3 | Builds a combiner: a plank plus a stone gives a stone arrow | Recipes with two inputs |
 | 4 | Builds towers and feeds them stone arrows | Better ammo |
 | 5 | Night falls when 3 towers hold stone arrows; a bigger wave | A wave that needs what he just built. If it is too much for him, it breaks the barrier, not the game |
 
@@ -987,3 +987,5 @@ The normal game, as it is today.
 ### The hero in the guided start (Yassine, same day)
 
 The hero must be explained too. In guided game 1 the tower is built on the right side and the first wave comes from the right, where the tower handles it. Then a surprise group comes from the left, where there is no tower: the step lights the hero and says to send him there and fight. He learns to move the hero, that the hero shoots by himself in range, and Tab for the axe. The left group is small enough for the hero alone.
+
+Checked against the game by shift-content (12 Nov): the sawmill takes 2 wood for 1 plank (a camp makes 30 wood a minute, the sawmill eats 60, hence 2 camps); mine and combiner unlock at level 2, which is 30 wood fed to the fire. Waves: game 1 is 6 runners from the right then 5 from the left for the hero; game 2 is 30 runners in 3 groups (a stone arrow kills in one shot, a plank shot takes 4). The older First Night tutorial stays in the data until the guided games are proven.

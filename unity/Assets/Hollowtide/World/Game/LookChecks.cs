@@ -300,6 +300,8 @@ namespace Hollowtide.World
                 if (!en.Alive[i]) continue;
                 var b = BodyPicks.EnemyBox(i);
                 if (!b.HasValue || b.Value.size.y <= biggest) continue;
+                var onScreen = cam != null ? cam.WorldToScreenPoint(b.Value.center) : Vector3.zero;   // only one the player can see
+                if (onScreen.z <= 0f || onScreen.x < 0f || onScreen.y < 0f || onScreen.x > Screen.width || onScreen.y > Screen.height) continue;
                 biggest = b.Value.size.y; aim = i; aimBox = b.Value;
             }
             if (aim < 0 || cam == null) { Debug.Log("clickenemy: no enemy drawn"); return; }

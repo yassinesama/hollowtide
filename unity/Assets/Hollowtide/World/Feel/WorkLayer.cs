@@ -26,6 +26,7 @@ namespace Hollowtide.World
         TowerRacks racks;
         SeasonLooks seasons;
         BowUsers bowUsers;
+        SwingArc swings;
         readonly TowerFlash flashes = new TowerFlash();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -41,6 +42,7 @@ namespace Hollowtide.World
             me.racks = new TowerRacks(go.transform);
             me.seasons = new SeasonLooks(go.transform);
             me.bowUsers = new BowUsers();
+            me.swings = new SwingArc(go.transform);
             FeelHooks.ChargeStarted -= ChargeStarted;
             FeelHooks.ChargeStarted += ChargeStarted;
             FeelHooks.ChargeHit -= ChargeHit;
@@ -104,6 +106,7 @@ namespace Hollowtide.World
             me.racks.Clear();
             me.seasons.Clear();
             me.bowUsers.Clear();
+            me.swings.Clear();
         }
 
         static void ChargeStarted(int enemy, Vector3 from, Vector3 to, float seconds) { if (me != null) me.bosses.ChargeStarted(enemy, from, to, seconds); }
@@ -240,6 +243,7 @@ namespace Hollowtide.World
             bosses.Tick();
             creatures.Show();
             bowUsers.Tick();
+            swings.Tick();
             chimneys.Show(Time.time);
             racks.Show();
             UnitVoice.Tick();

@@ -31,11 +31,11 @@ namespace Hollowtide.World
 
         // ---- the push (11 Nov, bows2: KayKit's reload, aim and shot looked alike from the game camera, the crossbow low
         // across the hips): a turn of a few bones on top of the clip, after the body is posed, within what shoulders do.
-        //   aim:    both upper arms raised 35 degrees forward, the chest back 6: the stock comes up to the shoulder
+        //   aim:    both upper arms raised 60 degrees forward, the chest back 10 (11 Nov: 35 left it at the chest): the stock comes up to the shoulder
         //   reload: the crossbow's nose tipped 40 degrees down at the right hand, the chest bowed 10 over it
         //   shot:   both upper arms kicked up 12 degrees in 0.08 s, back over 0.25 s
         // Each eases in and out over 0.12 s. Elbows are left to the clip.
-        const float AimArms = 35f, AimChest = -6f, ReloadNose = 40f, ReloadChest = 10f, Kick = 12f, Ease = 0.12f;
+        const float AimArms = 60f, AimChest = -10f, ReloadNose = 40f, ReloadChest = 10f, Kick = 12f, Ease = 0.12f;
         Transform armL, armR, chest, handR, body;
         float wAim, wReload, wShot;
         int phase;   // 0 nothing, 1 reload, 2 aim, 3 shot

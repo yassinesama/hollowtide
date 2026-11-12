@@ -417,7 +417,11 @@ namespace Hollowtide.Core
         /// 11 Nov night (option B): while the lakes are frozen every walker counts the time to break a wall, so an open way over the ice beats breaking
         /// one; the rest of the year walls are free on the road and only seeksWeakSpot kinds weigh them. The one place to change it (true: always).
         /// </summary>
-        bool WalkersWeighWalls => lakesFrozen;
+        bool WalkersWeighWalls => lakesFrozen || WeighWallsAlways;
+
+        /// <summary>12 Nov, tests only for now (game design is confirming with Yassine): every walker goes round walls first all year, breaks one second.</summary>
+        internal bool WeighWallsAlways { get => weighWallsAlways; set { if (weighWallsAlways != value) { weighWallsAlways = value; flowDirty = true; } } }
+        bool weighWallsAlways;
 
         void RefreshFlow()
         {

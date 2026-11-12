@@ -56,8 +56,8 @@ def frozen_lake():
     m["mountains"] = [{"id": f"ridge_{i + 1}", "polygon": [[x0, -2], [x1, -2], [x1, 2], [x0, 2]]}
                       for i, (x0, x1) in enumerate(rock)]
     m["water"] = [{"id": "test_lake", "freezes": True, "polygon": [[4, -8], [20, -8], [20, 8], [4, 8]]}]
-    # The fence goes one tile into the rock at both ends, so there is no lane round either end.
-    m["prebuilt"] = {"walls": [{"from": [-21, 0], "to": [-15, 0], "kind": "palisade"}]}
+    # The fence goes from rock edge to rock edge across the gap (a wall may not stand on rock), so there is no lane round either end.
+    m["prebuilt"] = {"walls": [{"from": [-20, 0], "to": [-16, 0], "kind": "palisade"}]}
     return m
 
 

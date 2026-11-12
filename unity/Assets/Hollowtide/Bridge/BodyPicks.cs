@@ -42,7 +42,7 @@ namespace Hollowtide.Bridge
             Bounds? all = null;
             foreach (var r in model.GetComponentsInChildren<Renderer>())
             {
-                if (!r.enabled || r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer) continue;
+                if (!r.enabled || !(r is MeshRenderer || r is SkinnedMeshRenderer)) continue;   // bodies only: no trails, lines or effects (the particle module is not in this project)
                 if (all.HasValue) { var b = all.Value; b.Encapsulate(r.bounds); all = b; }
                 else all = r.bounds;
             }

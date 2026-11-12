@@ -30,6 +30,8 @@ namespace Hollowtide.World
         public float Scale = 0.55f;
         public GroundMarks Marks;
         readonly Dictionary<int, Unit> bySlot = new Dictionary<int, Unit>();
+        // The live unit in a sim slot, or null (the headless parade check reads its model, hand and clip, 12 Nov).
+        public Unit At(int slot) => bySlot.TryGetValue(slot, out var u) ? u : null;
         readonly List<Unit> dying = new List<Unit>();
         readonly List<int> gone = new List<int>();
         public readonly List<Unit> All = new List<Unit>();

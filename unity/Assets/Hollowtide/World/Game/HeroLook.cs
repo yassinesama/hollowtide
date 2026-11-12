@@ -14,6 +14,8 @@ namespace Hollowtide.World
         readonly Transform root, model;
         public Transform Root => root;
         public Transform Model => model;
+        // The clip he plays now (the parade check reads the legs clip by target angle, 12 Nov).
+        public string Playing => playing;
         // The ring under him goes right after the ground and before his body, so it never paints over his legs (11 Nov).
         const int RingQueue = 2001, BodyQueue = WorldKit.BodyQueue;
         readonly Animation anim;

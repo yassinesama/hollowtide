@@ -108,6 +108,14 @@ namespace Hollowtide.World
         Light sun;
         Material ground;
         HeroLook hero;
+        // For the headless parade check (12 Nov): the live world and its looks, read only.
+        public static WorldGame Current { get; private set; }
+        public HeroLook Hero => hero;
+        public CrowdRenderer Crowd => crowd;
+        public CreatureLook Creatures => creatures;
+        public BarLayer Bars => bars;
+        public UnitLook Units => units;
+        public CameraRig Rig => rig;
         HearthLook hearth;
         TileGrid tileGrid;
         EnemyRoad enemyRoad;
@@ -172,6 +180,7 @@ namespace Hollowtide.World
                 Build();
                 builtRun = runner.RunNumber;
                 ready = true;
+                Current = this;
             }
             var prev = runner.Prev;
             var cur = runner.Cur;

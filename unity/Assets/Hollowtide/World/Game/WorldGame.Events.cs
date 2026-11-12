@@ -8,11 +8,15 @@ namespace Hollowtide.World
 {
     public sealed partial class WorldGame
     {
+        // Every sim event as the world sees it (type, id, amount), for the headless parade check (12 Nov). Null in play.
+        public static System.Action<int, int, float> EventSeen;
+
         // What this frame's sim events look like: sparks, deaths, landings and the marks they leave.
         void PlayEvents(RenderSnapshot prev, RenderSnapshot cur)
         {
             foreach (var e in runner.Events)
             {
+                EventSeen?.Invoke(e.Type, e.Id, e.Amount);
                 // Nothing in the fog makes a spark.
                 if (!FogRenderer.Revealed(cur, e.X, e.Y)) continue;
                 if (e.Type == EventTypes.Hit || e.Type == EventTypes.Died) hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.0f));

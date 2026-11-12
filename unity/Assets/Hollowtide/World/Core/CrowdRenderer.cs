@@ -104,7 +104,7 @@ namespace Hollowtide.World
         // with the frame so a slot not drawn (out of view, in fog, gone) answers nothing.
         readonly Vector3[] drawnAt = new Vector3[8192];
         readonly float[] drawnScale = new float[8192];
-        readonly int[] drawnFrame = new int[8192], drawnKind = new int[8192];
+        readonly int[] drawnFrame = new int[8192], drawnKind = new int[8192], drawnState = new int[8192], drawnStateFrame = new int[8192];
         System.Func<int, Bounds?> picks;
         // The one body box (12 Nov): the kind's measured baked size, not a guess.
         Bounds? Body(int slot)
@@ -119,6 +119,9 @@ namespace Hollowtide.World
         // the fire arrow drawn for its seconds, its flame at the baked hand. Slots whose kind has no baked poses ignore these.
         readonly float[] shotAt = new float[8192], drawFrom = new float[8192], drawUntil = new float[8192];
         public void Shot(int slot) { if (slot >= 0 && slot < shotAt.Length) { shotAt[slot] = Time.time; drawUntil[slot] = 0f; } }
+        // The baked state this slot was drawn in on the last frame it was queued (walk 0, attack 1, die 2, Aim, Reload, Shoot, FireDraw), or
+        // -1 when it was not queued in the last two frames. The parade check reads it: no picture needed to know the pose (12 Nov).
+        public int ShownState(int slot) => slot >= 0 && slot < drawnState.Length && Time.frameCount - drawnStateFrame[slot] <= 1 ? drawnState[slot] : -1;
         public void StartFireDraw(int slot, float seconds) { if (slot >= 0 && slot < drawFrom.Length) { drawFrom[slot] = Time.time; drawUntil[slot] = Time.time + Mathf.Max(0.1f, seconds); } }
         // Slots drawn elsewhere this frame (the near skinned set, CreatureLook): skipped here, alive or not.
         public System.Func<int, bool> SkipSlot;
@@ -470,6 +473,7 @@ namespace Hollowtide.World
                     if (hiddenNow[slot]) Hidden((kind * States + st) * Frames + frame, look).Add(m);
                 }
                 if (st != 2 && slot < drawnFrame.Length) { drawnAt[slot] = pos; drawnScale[slot] = look.Scale; drawnFrame[slot] = Time.frameCount; drawnKind[slot] = kind; }
+                if (slot < drawnState.Length) { drawnState[slot] = st; drawnStateFrame[slot] = Time.frameCount; }
                 // The drawn fire arrow's flame at the baked hand (the live archer's flame is feel's, on the near set).
                 if (drawing && Marks != null)
                 {
@@ -580,6 +584,9 @@ namespace Hollowtide.World
         public GroundMarks Marks;
         public readonly List<Look> Looks = new List<Look>();
         public float Height = 1.6f;
+        // Each shot where it is drawn this frame (the shooter's id, where it left in the sim, the drawn point, how far along 0 to 1),
+        // for the headless parade check: it starts at the weapon and ends in the target (12 Nov). Null in play.
+        public static System.Action<int, Vector2, Vector3, float> Drawn;
         // Where a shot from the shooter standing at (x, y) left its muzzle (the tower's firing loop), or
         // false: the drawn shot starts there and blends into the sim's path over its first BlendMetres.
         public delegate bool MuzzleFn(float x, float y, out Vector3 muzzle);
@@ -634,6 +641,7 @@ namespace Hollowtide.World
                     float w = 1f - done / BlendMetres;
                     pos += (muzzle - new Vector3(sx, g0 + Height, sy)) * (w * w * (3f - 2f * w));
                 }
+                Drawn?.Invoke(cur.ProjSource[i], new Vector2(sx, sy), pos, t);
                 if (!look.Hidden) batches[k].Add(Matrix4x4.TRS(pos, Quaternion.LookRotation(along) * look.Turn, look.Scale));
                 if (look.Fireball > 0f && Marks != null)
                 {

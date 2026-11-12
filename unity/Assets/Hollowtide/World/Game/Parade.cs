@@ -1,0 +1,514 @@
+using System.Collections;
+using System.Collections.Generic;
+using Hollowtide.Bridge;
+using Hollowtide.UI;
+using UnityEngine;
+
+namespace Hollowtide.World
+{
+    // make parade (12 Nov, Yassine: pictures are slow and cost tokens; prove by numbers instead). The Mac app started with
+    // -batchmode -nographics -parade <scene> -map maps/test-... plays one scripted scene on a small test map and checks facts in
+    // code: where bodies, bars and weapons are, which clip and baked pose plays, what the sim did. One line per check
+    // ("parade <scene> <check>: ok ..." or "parade <scene> <check>: FAIL ..."), a last line with the count, and the app quits
+    // with exit 1 on any failure. Nobody looks at a picture. unity/tools/parade.sh runs every scene.
+    //
+    // Scenes: hero (valley: the hand table, what he holds in each state), legs (arena: the leg clip by the target's angle),
+    // bodies (arena: every enemy kind's body box on its floor and its bar just over it), fire (walled ring: the fire arrow drawn
+    // and held 3 s on live and baked archers), lake (frozen lake: enemies cross the ice through the gap in the fence only).
+    public sealed class Parade
+    {
+        readonly SimRunner runner;
+        readonly UiGameBridge ui;
+        readonly MonoBehaviour host;
+        readonly string scene;
+        int checks, failed;
+
+        public static string SceneArg()
+        {
+            var a = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i + 1 < a.Length; i++) if (a[i] == "-parade") return a[i + 1];
+            return null;
+        }
+
+        public Parade(SimRunner runner, UiGameBridge ui, MonoBehaviour host, string scene)
+        {
+            this.runner = runner; this.ui = ui; this.host = host; this.scene = scene;
+            host.StartCoroutine(Run());
+        }
+
+        void Check(string name, bool ok, string detail)
+        {
+            checks++;
+            if (!ok) failed++;
+            string line = $"parade {scene} {name}: {(ok ? "ok" : "FAIL")} {detail}";
+            if (ok) Debug.Log(line); else Debug.LogWarning(line);
+        }
+
+        IEnumerator Run()
+        {
+            // The world and the sim up first.
+            float until = Time.realtimeSinceStartup + 30f;
+            while ((WorldGame.Current == null || runner.Cur == null || runner.Sim == null) && Time.realtimeSinceStartup < until) yield return null;
+            if (WorldGame.Current == null) { Check("start", false, "the world never came up"); Finish(); yield break; }
+            yield return new WaitForSeconds(1f);
+            var throws = 0;
+            Application.logMessageReceived += (text, stack, type) => { if (type == LogType.Exception || text.Contains(" threw, the other steps still draw")) throws++; };
+            IEnumerator body = scene switch
+            {
+                "hero" => Hero(),
+                "legs" => Legs(),
+                "bodies" => Bodies(),
+                "fire" => Fire(),
+                "lake" => Lake(),
+                "feel" => Feel(),
+                "picks" => Picks(),
+                "shots" => Shots(),
+                "cliffmelee" => CliffMelee(),
+                "idle" => IdleWords(),
+                "units" => UnitHands(),
+                _ => null,
+            };
+            if (body == null) Check("scene", false, "no scene called " + scene);
+            else yield return host.StartCoroutine(body);
+            Check("no exceptions", throws == 0, $"{throws} exceptions or draw steps that threw");
+            Finish();
+        }
+
+        void Finish()
+        {
+            Debug.Log($"parade {scene}: {checks} checks, {failed} failed");
+            Application.Quit(failed > 0 ? 1 : 0);
+        }
+
+        void Send(UiCommand c, string what) => ui.Send(c, r => { if (!r.ok) Debug.Log($"parade {scene} {what}: refused, {r.reason}"); });
+        void Spawn(string kind, float x, float y, int n, float hp) =>
+            runner.Ask(() => runner.Sim is RealSim real ? real.DebugSpawnAt(kind, x, y, n, hp) : "no sim", r => { if (!"ok".Equals(r)) Debug.Log($"parade {scene} spawn {kind}: {r}"); });
+
+        static RenderSnapshot Cur => WorldGame.Current != null ? SimRunner.Instance.Cur : null;
+
+        // ---------- the hand table: what the hero holds in each state ----------
+
+        // Every enabled, visible renderer under one of his hand bones (a bone whose name has "hand"), by name.
+        static List<string> Held(Transform model)
+        {
+            var held = new List<string>();
+            if (model == null) return held;
+            foreach (var r in model.GetComponentsInChildren<Renderer>(false))
+            {
+                if (!r.enabled || r is SkinnedMeshRenderer) continue;
+                for (var p = r.transform.parent; p != null && p != model; p = p.parent)
+                    if (p.name.ToLowerInvariant().Contains("hand")) { held.Add(Top(r.transform, p)); break; }
+            }
+            return held;
+        }
+
+        // The node right under the hand bone (the tool's own name, not its mesh part).
+        static string Top(Transform t, Transform hand) { while (t.parent != null && t.parent != hand) t = t.parent; return t.name; }
+
+        IEnumerator WaitFor(System.Func<bool> ok, float seconds)
+        {
+            float end = Time.time + seconds;
+            while (!ok() && Time.time < end) yield return null;
+        }
+
+        void HandCheck(string state, string want, bool reached)
+        {
+            var hero = WorldGame.Current.Hero;
+            var held = Held(hero.Model);
+            string list = held.Count == 0 ? "nothing" : string.Join(", ", held);
+            if (!reached) { Check("hand " + state, false, $"never reached the state (clip {hero.Playing}), holds {list}"); return; }
+            bool ok = want == null ? held.Count == 0 : held.Exists(h => h.Contains(want));
+            Check("hand " + state, ok, $"clip {hero.Playing}, holds {list}, wants {want ?? "nothing"}");
+        }
+
+        IEnumerator Hero()
+        {
+            var hero = WorldGame.Current.Hero;
+            Send(new DebugSetCoreLevel { level = 3 }, "core");   // the quarry opens at level 2 (first run: locked_2)
+            Send(new SetSpeed { speed = 2 }, "speed");
+            yield return new WaitForSeconds(1f);
+            HandCheck("standing", "2H_Crossbow", hero.Playing == Clips.Idle);
+
+            var st = ui.State;
+            Send(new HeroMove { pos = st.hero.pos + new Vector2(6f, 0f) }, "walk");
+            yield return WaitFor(() => Cur.HeroState == RenderSnapshot.HeroWalking && hero.Playing != Clips.Idle, 5f);
+            HandCheck("walking", "2H_Crossbow", Cur.HeroState == RenderSnapshot.HeroWalking);
+
+            if (Nearest("woods", out var wood))
+            {
+                Send(new HeroGather { nodeId = wood }, "gather wood");
+                yield return WaitFor(() => hero.Playing == Clips.Chop2H, 30f);
+                HandCheck("chopping", "2H_Axe", hero.Playing == Clips.Chop2H);
+                yield return WaitFor(() => Cur.HeroStackCountA + Cur.HeroStackCountB > 0 && Cur.HeroState == RenderSnapshot.HeroWalking, 30f);
+                var loaded = Held(hero.Model);
+                Check("hand carrying", true, $"clip {hero.Playing}, holds {(loaded.Count == 0 ? "nothing" : string.Join(", ", loaded))} (no rule yet, for the hand table)");
+            }
+            else Check("hand chopping", false, "no woods node on the map");
+
+            string rock = null;
+            foreach (var n in ui.State.nodes) if (n.kind != "woods") { rock = n.kind; break; }
+            if (rock != null && Nearest(rock, out var stone))
+            {
+                Send(new HeroGather { nodeId = stone }, "gather " + rock);
+                yield return WaitFor(() => hero.Playing == Clips.Chop1H, 30f);
+                HandCheck("mining", "pick", hero.Playing == Clips.Chop1H);
+            }
+            else Check("hand mining", false, "no rock node on the map");
+
+            var at = ui.State.hero.pos;
+            Send(new HeroMove { pos = at }, "stop");
+            Spawn("runner", at.x + 7f, at.y, 1, 1f);
+            yield return WaitFor(() => Cur.HeroState == 5 && Cur.HeroWeapon != 1, 10f);
+            HandCheck("bow", "2H_Crossbow", Cur.HeroState == 5);
+
+            Send(new HeroToggleWeapon(), "sword");
+            Spawn("runner", at.x - 2f, at.y, 1, 1f);
+            yield return WaitFor(() => Cur.HeroWeapon == 1 && (hero.Playing == Clips.SliceAcross || hero.Playing == Clips.SliceDown), 10f);
+            HandCheck("sword", "1H_Axe", Cur.HeroWeapon == 1 && (hero.Playing == Clips.SliceAcross || hero.Playing == Clips.SliceDown));
+        }
+
+        bool Nearest(string kind, out int id)
+        {
+            id = 0; float bd = float.MaxValue; var st = ui.State;
+            foreach (var n in st.nodes) { if (n.kind != kind) continue; float d = (n.pos - st.hero.pos).sqrMagnitude; if (d < bd) { bd = d; id = n.id; } }
+            return id != 0;
+        }
+
+        // ---------- legs by the target's angle ----------
+
+        IEnumerator Legs()
+        {
+            var hero = WorldGame.Current.Hero;
+            var home = ui.State.hero.pos;
+            // A target beside him while he walks: a strafe. Then one behind him while he walks away: the backward walk. The strafe
+            // first (first run: done second, he still aimed at the husk behind him, so no frame was ever beside).
+            yield return LegCase("strafe", null, home + new Vector2(9f, 0f), home + new Vector2(0f, 14f), 90f, 115f, hero);
+            Send(new HeroMove { pos = home }, "back");
+            yield return WaitFor(() => Cur.HeroState != RenderSnapshot.HeroWalking, 15f);
+            yield return LegCase("backward", AimLegs.WalkBackward, home + new Vector2(0f, -7f), home + new Vector2(0f, 14f), 150f, 180f, hero);
+        }
+
+        IEnumerator LegCase(string name, string want, Vector2 enemyAt, Vector2 walkTo, float fromDeg, float toDeg, HeroLook hero)
+        {
+            Spawn("husk", enemyAt.x, enemyAt.y, 1, 1f);   // slow and sturdy: it stays a target the whole walk
+            yield return new WaitForSeconds(1.5f);
+            Send(new HeroMove { pos = walkTo }, "walk " + name);
+            int seen = 0, right = 0; string wrong = "";
+            float end = Time.time + 8f;
+            while (Time.time < end)
+            {
+                yield return null;
+                var c = Cur;
+                if (c.HeroState != RenderSnapshot.HeroWalking || c.HeroAimId == 0) continue;
+                if (!FeelHooks.EnemyPoint(c, c.HeroAimId, out var aim)) continue;
+                var me = WorldKit.ToWorld(c.HeroX, c.HeroY);
+                float moveYaw = AimLegs.YawOf(new Vector3(c.HeroMoveX, 0f, c.HeroMoveY)), aimYaw = AimLegs.YawOf(aim - me);
+                float off = Mathf.Abs(Mathf.DeltaAngle(moveYaw, aimYaw));
+                if (off < fromDeg || off > toDeg) continue;
+                seen++;
+                bool ok = want != null ? hero.Playing == want : hero.Playing == AimLegs.StrafeLeftClip || hero.Playing == AimLegs.StrafeRightClip;
+                if (ok) right++; else if (wrong.Length == 0) wrong = $", wrong clip {hero.Playing} at {off:F0} degrees";
+            }
+            Check("legs " + name, seen >= 5 && right >= seen * 0.8f, $"{right} of {seen} frames with the target {fromDeg:F0} to {toDeg:F0} degrees off the walk play {want ?? "a strafe"}{wrong}");
+        }
+
+        // ---------- every enemy kind: body box on its floor, bar just over it ----------
+
+        IEnumerator Bodies()
+        {
+            var names = runner.Sim.EnemyNames;
+            for (int i = 0; i < names.Count; i++) Spawn(names[i], -20f + (i % 6) * 8f, 6f + (i / 6) * 8f, 1, 0.5f);
+            // Then the game stops, so none is shot dead before it is measured (first run: the hero killed the fire elemental).
+            yield return new WaitForSeconds(0.4f);
+            Send(new SetSpeed { speed = 0 }, "pause");
+            yield return new WaitForSeconds(2f);
+            var c = Cur; var e = c.Enemies;
+            var done = new HashSet<int>();
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.Alive[s] || e.Kind[s] >= names.Count || !done.Add(e.Kind[s])) continue;
+                string kind = names[e.Kind[s]];
+                var box = BodyPicks.EnemyBox(s);
+                if (!box.HasValue) { Check("body " + kind, false, "no body box (not drawn, cannot be picked, bar at a guess)"); continue; }
+                var b = box.Value;
+                float floor = Ground.At(e.X[s], e.Y[s]);
+                bool flies = b.min.y - floor > 0.6f;
+                var bar = new BarLayer.KindBar { Top = 2.4f, Width = 1f };
+                var at = BarLayer.BarPoint(s, e.X[s], e.Y[s], ref bar);
+                float gap = at.y - b.max.y;
+                bool tall = b.size.y > 0.3f && b.size.y < 12f;
+                bool feet = flies || Mathf.Abs(b.min.y - floor) < 0.35f;
+                bool barOk = gap >= 0.2f && gap <= 0.6f;
+                Check("body " + kind, tall && feet && barOk,
+                    $"box {b.size.y:F2} m tall, feet {b.min.y - floor:+0.00;-0.00} m off the floor{(flies ? " (flies)" : "")}, bar {gap:F2} m over the top");
+            }
+            for (int i = 0; i < names.Count; i++) if (!done.Contains(i)) Check("body " + names[i], false, "none alive 2.5 s after the spawn");
+        }
+
+        // ---------- the fire arrow: drawn, held 3 s, then let go, on live and baked archers ----------
+
+        IEnumerator Fire()
+        {
+            foreach (var item in new[] { "wood", "plank", "stone" }) Send(new DebugGive { item = item, count = 200 }, "give");
+            Send(new PlaceBuilding { kind = "sawmill", pos = new Vector2(0f, 6f) }, "sawmill");
+            yield return new WaitForSeconds(0.5f);
+            Spawn("bone_archer", 0f, 16f, 10, 1f);   // 6 stay live (the near set), the rest are baked
+            var drawAt = new Dictionary<int, float>(); var holds = new List<float>();
+            int liveDraws = 0, bakedDraws = 0, bakedHeld = 0, bakedWrong = 0;
+            System.Action<int, int, float> seen = (type, id, amount) =>
+            {
+                if (!SimIds.IsEnemy(id)) return;
+                int slot = SimIds.Slot(id);
+                if (type == EventTypes.FireArrowDraw) drawAt[slot] = Time.time;
+                if (type == EventTypes.FireArrow && drawAt.TryGetValue(slot, out var t0)) { holds.Add(Time.time - t0); drawAt.Remove(slot); }
+            };
+            WorldGame.EventSeen += seen;
+            var crowd = WorldGame.Current.Crowd; var creatures = WorldGame.Current.Creatures;
+            float end = Time.time + 14f;
+            var counted = new HashSet<int>();
+            while (Time.time < end)
+            {
+                yield return null;
+                foreach (var kv in drawAt)
+                {
+                    bool live = creatures != null && creatures.IsNear(kv.Key);
+                    if (counted.Add(kv.Key * 1000 + (int)kv.Value)) { if (live) liveDraws++; else bakedDraws++; }
+                    // The first frames are skipped: the world reads the events after the crowd has drawn that frame, so the frame
+                    // the draw starts on still shows the pose before it (first run: 4 frames of 660).
+                    if (live || Time.time - kv.Value > 2.8f || Time.time - kv.Value < 0.1f) continue;
+                    int shown = crowd.ShownState(kv.Key);
+                    if (shown == CrowdRenderer.FireDraw) bakedHeld++; else if (shown >= 0) bakedWrong++;
+                }
+            }
+            WorldGame.EventSeen -= seen;
+            Check("fire draws", liveDraws > 0 && bakedDraws > 0, $"{liveDraws} live and {bakedDraws} baked archers drew a fire arrow");
+            bool held = holds.Count > 0 && holds.TrueForAll(h => Mathf.Abs(h - 3f) < 0.25f);
+            Check("fire hold", held, holds.Count == 0 ? "no arrow was let go after a draw" : $"{holds.Count} holds, {Mathf.Min(holds.ToArray()):F2} to {Mathf.Max(holds.ToArray()):F2} s (want 3.0)");
+            Check("fire baked pose", bakedHeld > 0 && bakedWrong == 0, $"baked bodies in the fire draw pose for {bakedHeld} frames, another pose for {bakedWrong} frames during a hold");
+        }
+
+        // ---------- feel's own number checks (aim, legs table, torso, bow cycle order, fire draw hold, joint limits) ----------
+
+        IEnumerator Feel()
+        {
+            yield return null;
+            bool all = FeelChecks.Log();
+            var results = FeelChecks.All();
+            int bad = 0; foreach (var r in results) if (!r.Pass) bad++;
+            Check("feel", all, $"{results.Count} feel checks, {bad} failed (lines starting \"feel check\")");
+        }
+
+        // ---------- picks: a click on a body's drawn middle returns that body ----------
+
+        IEnumerator Picks()
+        {
+            var home = ui.State.hero.pos;
+            Spawn("golem", home.x + 8f, home.y + 8f, 1, 1f);
+            Spawn("bat", home.x - 8f, home.y + 8f, 1, 1f);
+            Spawn("runner", home.x, home.y + 12f, 1, 1f);
+            yield return new WaitForSeconds(0.5f);
+            Send(new SetSpeed { speed = 0 }, "pause");   // they stand still while they are clicked
+            var names = runner.Sim.EnemyNames;
+            foreach (var kind in new[] { "golem", "bat", "runner" })
+            {
+                int slot = FirstOf(kind);
+                if (slot < 0) { Check("pick " + kind, false, "none alive"); continue; }
+                var e = Cur.Enemies;
+                WorldGame.LookAt = new Vector2(e.X[slot], e.Y[slot]); WorldGame.LookDistance = 16f;
+                yield return null; yield return null;
+                var box = BodyPicks.EnemyBox(slot);
+                var cam = WorldGame.Current.Rig.Cam;
+                if (!box.HasValue || cam == null) { Check("pick " + kind, false, "no body box or no camera"); continue; }
+                var p = cam.WorldToScreenPoint(box.Value.center);
+                bool got = ui.TryPickEnemy(new Vector2(p.x, p.y), out int id);
+                int want = SimIds.Enemy(slot, e.Generation[slot]);
+                Check("pick " + kind, got && id == want, $"click at its middle ({p.x:F0}, {p.y:F0}) picked {(got ? id.ToString() : "nothing")}, wants {want}");
+            }
+            {
+                var c = Cur;
+                WorldGame.LookAt = new Vector2(c.HeroX, c.HeroY); WorldGame.LookDistance = 12f;
+                yield return null; yield return null;
+                var box = BodyPicks.Hero?.Invoke();
+                var cam = WorldGame.Current.Rig.Cam;
+                bool over = box.HasValue && cam != null && ui.IsOverHero((Vector2)cam.WorldToScreenPoint(box.Value.center));
+                Check("pick hero", over, box.HasValue ? "a click at his middle is over him" : "no hero body box");
+            }
+            Send(new SetSpeed { speed = 1 }, "resume");
+        }
+
+        int FirstOf(string kind)
+        {
+            var e = Cur.Enemies; var names = runner.Sim.EnemyNames;
+            for (int s = 0; s < e.High; s++) if (e.Alive[s] && e.Kind[s] < names.Count && names[e.Kind[s]] == kind) return s;
+            return -1;
+        }
+
+        // ---------- shots on the cliff map, both ways: each starts at its shooter and ends in its target ----------
+
+        sealed class Flight { public int Source; public Vector3 First, Last; public float FirstT = 2f, LastT = -1f; }
+
+        IEnumerator Shots()
+        {
+            // The hero below the cliff, a bone archer on top: he shoots up, it shoots down. The fog lifted and the camera on
+            // them, since shots are only drawn where seen (first run: none was drawn, so none was measured).
+            Send(new DebugRevealAll { on = true }, "reveal");
+            WorldGame.LookAt = new Vector2(2f, -1f); WorldGame.LookDistance = 20f;
+            Send(new HeroMove { pos = new Vector2(2f, -6f) }, "hero to the foot");
+            yield return WaitFor(() => Mathf.Abs(Cur.HeroY + 6f) < 1f, 20f);
+            Spawn("bone_archer", 2f, 4f, 1, 1f);
+            var flights = new Dictionary<(int, Vector2), Flight>();
+            System.Action<int, Vector2, Vector3, float> drawn = (source, start, pos, t) =>
+            {
+                if (!flights.TryGetValue((source, start), out var f)) flights[(source, start)] = f = new Flight { Source = source };
+                if (t < f.FirstT) { f.FirstT = t; f.First = pos; }
+                if (t > f.LastT) { f.LastT = t; f.Last = pos; }
+            };
+            ProjectileRenderer.Drawn += drawn;
+            Bounds? heroBox = null, archerBox = null;
+            float end = Time.time + 12f;
+            while (Time.time < end)
+            {
+                yield return null;
+                heroBox = BodyPicks.Hero?.Invoke() ?? heroBox;
+                int a = FirstOf("bone_archer");
+                if (a >= 0) archerBox = BodyPicks.EnemyBox(a) ?? archerBox;
+            }
+            ProjectileRenderer.Drawn -= drawn;
+            int heroId = Cur.HeroId, up = 0, upOk = 0, down = 0, downOk = 0; string upWhy = "", downWhy = "";
+            foreach (var f in flights.Values)
+            {
+                if (f.FirstT > 0.15f || f.LastT < 0.85f) continue;   // seen whole: from its start to its end
+                bool fromHero = f.Source == heroId;
+                var from = fromHero ? heroBox : archerBox; var to = fromHero ? archerBox : heroBox;
+                if (!from.HasValue || !to.HasValue) continue;
+                var fb = from.Value; fb.Expand(1.0f);    // the weapon is held up to half a metre off the body
+                var tb = to.Value; tb.Expand(1.0f);
+                bool ok = fb.Contains(f.First) && tb.Contains(f.Last);
+                string why = ok ? "" : $" (first {f.First}, last {f.Last})";
+                if (fromHero) { up++; if (ok) upOk++; else if (upWhy.Length == 0) upWhy = why; }
+                else { down++; if (ok) downOk++; else if (downWhy.Length == 0) downWhy = why; }
+            }
+            Check("shot up", up > 0 && upOk == up, $"{upOk} of {up} hero shots start at him and end in the archer{upWhy}");
+            Check("shot down", down > 0 && downOk == down, $"{downOk} of {down} archer shots start at it and end in the hero{downWhy}");
+        }
+
+        // ---------- melee across a cliff: a golem below never hits a tower on top ----------
+
+        IEnumerator CliffMelee()
+        {
+            Send(new DebugBuildRadius { tiles = 80f }, "radius");
+            foreach (var item in new[] { "wood", "plank", "stone", "block" }) Send(new DebugGive { item = item, count = 300 }, "give");
+            Send(new PlaceBuilding { kind = "arrow_tower", pos = new Vector2(8f, 2f) }, "tower on top");
+            yield return new WaitForSeconds(1f);
+            int tower = -1; var c = Cur;
+            for (int i = 0; i < c.BuildingCount; i++) if (Mathf.Abs(c.BuildingX[i] - 8f) < 2f && Mathf.Abs(c.BuildingY[i] - 2f) < 2f) tower = c.BuildingId[i];
+            if (tower == 0 || tower == -1) { Check("cliff melee", false, "the tower was not placed on top"); yield break; }
+            Spawn("golem", 8f, -2.5f, 1, 1f);
+            Send(new SetSpeed { speed = 3 }, "speed");
+            yield return new WaitForSeconds(20f / 3f);
+            float hp = 1f; c = Cur;
+            for (int i = 0; i < c.BuildingCount; i++) if (c.BuildingId[i] == tower) hp = c.BuildingHp01[i];
+            Check("cliff melee", hp >= 0.999f, $"tower on top at {hp * 100f:F0} % after 20 game seconds with a golem at the cliff foot");
+        }
+
+        // ---------- idle words: everything that stands idle says why ----------
+
+        IEnumerator IdleWords()
+        {
+            Send(new DebugBuildRadius { tiles = 80f }, "radius");
+            foreach (var item in new[] { "wood", "plank", "stone", "block" }) Send(new DebugGive { item = item, count = 300 }, "give");
+            // A camp with no trees, a tower with no ammo, a sawmill with no wood, and units with nothing to do.
+            Send(new PlaceBuilding { kind = "lumber_camp", pos = new Vector2(8f, 0f) }, "camp");
+            Send(new PlaceBuilding { kind = "arrow_tower", pos = new Vector2(-8f, 0f) }, "tower");
+            Send(new PlaceBuilding { kind = "sawmill", pos = new Vector2(0f, 8f) }, "sawmill");
+            Send(new DebugSpawnUnit { kind = "archer", pos = new Vector2(4f, -6f), count = 1 }, "unit");
+            yield return new WaitForSeconds(4f);
+            var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            if (hud == null) { Check("idle words", false, "no HollowtideUI in the scene"); yield break; }
+            var c = Cur; int idle = 0, said = 0; string silent = "";
+            var names = runner.Sim.BuildingNames;
+            for (int i = 0; i < c.BuildingCount; i++)
+            {
+                if (c.BuildingIdle[i] == 0) continue;
+                idle++;
+                var words = hud.WhyIdle(c.BuildingId[i]);
+                string kind = c.BuildingKind[i] >= 0 && c.BuildingKind[i] < names.Count ? names[c.BuildingKind[i]] : "?";
+                if (!string.IsNullOrEmpty(words)) { said++; Debug.Log($"parade {scene} idle {kind}: \"{words}\""); }
+                else if (silent.Length == 0) silent = $", {kind} says nothing";
+            }
+            var u = c.Units;
+            for (int s = 0; s < u.High; s++)
+            {
+                if (!u.Alive[s] || u.Idle[s] == 0) continue;
+                idle++;
+                int id = SimIds.Unit(s, u.Generation[s]);
+                var words = hud.WhyIdle(id);
+                if (!string.IsNullOrEmpty(words)) { said++; Debug.Log($"parade {scene} idle unit {s}: \"{words}\""); }
+                else if (silent.Length == 0) silent = $", unit {s} says nothing";
+            }
+            Check("idle words", idle > 0 && said == idle, $"{said} of {idle} idle things say why{silent}");
+        }
+
+        // ---------- every unit kind: a weapon in its hand, standing and fighting ----------
+
+        IEnumerator UnitHands()
+        {
+            var unitNames = new[] { "archer", "knight", "pyromancer" };
+            for (int i = 0; i < unitNames.Length; i++) Send(new DebugSpawnUnit { kind = unitNames[i], pos = new Vector2(-6f + i * 6f, -6f), count = 1 }, "unit " + unitNames[i]);
+            yield return new WaitForSeconds(2f);
+            UnitHandsNow("standing");
+            Spawn("husk", 0f, 2f, 3, 1f);
+            yield return new WaitForSeconds(4f);
+            UnitHandsNow("fighting");
+        }
+
+        void UnitHandsNow(string state)
+        {
+            var looks = WorldGame.Current.Units; var u = Cur.Units;
+            var seen = new HashSet<int>();
+            for (int s = 0; s < u.High; s++)
+            {
+                if (!u.Alive[s]) continue;
+                var unit = looks.At(s);
+                if (unit == null || !seen.Add(unit.Kind)) continue;
+                var held = Held(unit.Model);
+                Check($"hand {unit.Name} {state}", held.Count > 0, $"clip {unit.Playing}, holds {(held.Count == 0 ? "nothing" : string.Join(", ", held))}");
+            }
+            if (seen.Count == 0) Check("hand units " + state, false, "no unit is drawn");
+        }
+
+        // ---------- the frozen lake: across the ice through the gap only ----------
+
+        IEnumerator Lake()
+        {
+            Send(new DebugSetSeason { season = "Winter" }, "winter");
+            Send(new DebugBuildRadius { tiles = 80f }, "radius");
+            foreach (var item in new[] { "wood", "plank" }) Send(new DebugGive { item = item, count = 400 }, "give");
+            // The fence across the lake along y = 0, a gap from x 11 to 13.
+            Send(new PlaceWall { kind = "palisade", from = new Vector2(4f, 0f), to = new Vector2(11f, 0f) }, "fence west");
+            Send(new PlaceWall { kind = "palisade", from = new Vector2(13f, 0f), to = new Vector2(20f, 0f) }, "fence east");
+            Send(new SetSpeed { speed = 3 }, "speed");
+            yield return new WaitForSeconds(1f);
+            Spawn("runner", 12f, 18f, 12, 1f);
+            var lastY = new Dictionary<int, float>(); var crossings = new List<float>();
+            float end = Time.time + 25f;
+            while (Time.time < end)
+            {
+                yield return null;
+                var e = Cur.Enemies;
+                for (int s = 0; s < e.High; s++)
+                {
+                    if (!e.Alive[s]) continue;
+                    int key = s * 100000 + e.Generation[s];
+                    if (lastY.TryGetValue(key, out var y0) && y0 >= 0f && e.Y[s] < 0f) crossings.Add(e.X[s]);
+                    lastY[key] = e.Y[s];
+                }
+            }
+            int onIce = crossings.FindAll(x => x >= 4f && x <= 20f).Count;
+            int throughGap = crossings.FindAll(x => x >= 10.5f && x <= 13.5f).Count;
+            int throughFence = crossings.FindAll(x => (x >= 4f && x < 10.5f) || (x > 13.5f && x <= 20f)).Count;
+            Check("lake crossing", onIce > 0, $"{crossings.Count} crossings of y 0, {onIce} over the lake");
+            Check("lake fence", throughFence == 0 && throughGap == onIce, $"{throughGap} through the gap, {throughFence} through the fence");
+        }
+    }
+}

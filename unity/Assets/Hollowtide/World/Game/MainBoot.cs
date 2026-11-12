@@ -158,6 +158,9 @@ namespace Hollowtide.World
             }
             looks = new LookChecks(runner, ui, this);
             looks.Read();
+            // -parade <scene>: the headless check plays its scene and quits with its verdict (12 Nov, make parade).
+            var paradeScene = Parade.SceneArg();
+            if (paradeScene != null) new Parade(runner, ui, this, paradeScene);
         }
 
         HollowtideUI hud;

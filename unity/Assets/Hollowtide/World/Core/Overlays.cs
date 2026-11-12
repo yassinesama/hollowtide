@@ -38,16 +38,7 @@ namespace Hollowtide.World
                 var p = prev.Enemies;
                 if (slot < p.High && p.Alive[slot] && p.Generation[slot] == c.Generation[slot]) { x = Mathf.Lerp(p.X[slot], x, alpha); y = Mathf.Lerp(p.Y[slot], y, alpha); }
                 if (!view.Contains(new Vector2(x, y)) || !FogRenderer.Revealed(cur, x, y)) continue;
-                var at = WorldKit.ToWorld(x, y, bar.Top);
-                // Over the drawn body when the drawer knows it (Yassine, 11 Nov: "some mobs I can't see their hp, like the golem"):
-                // a skinned creature or a boss has no crowd mesh to measure, so its bar sat at 2.4 m, inside a big body.
-                var box = BodyPicks.EnemyBox(slot);
-                if (box.HasValue)
-                {
-                    var bb = box.Value;
-                    at = new Vector3(bb.center.x, Mathf.Max(at.y, bb.max.y + 0.35f), bb.center.z);   // never lower than the measured crowd height
-                    bar.Width = Mathf.Clamp(Mathf.Max(bb.size.x, bb.size.z) * 0.9f, Width, Width * 3f);
-                }
+                var at = BarPoint(slot, x, y, ref bar);
                 back.Add(Matrix4x4.TRS(at, face, new Vector3(bar.Width + 0.08f, 0.2f, 1)));
                 float hp = Mathf.Clamp01(c.Hp01[slot]);
                 fill.Add(Matrix4x4.TRS(at - right * (bar.Width * (1 - hp) / 2f) - face * Vector3.forward * 0.01f, face, new Vector3(bar.Width * hp, 0.13f, 1)));
@@ -61,6 +52,19 @@ namespace Hollowtide.World
                 fill.Add(Matrix4x4.TRS(at - right * (w * (1 - hp) / 2f) - face * Vector3.forward * 0.01f, face, new Vector3(w * hp, 0.22f, 1)));
             }
             back.Draw(); fill.Draw();
+        }
+
+        // Where an enemy's bar sits: BarGap over the top of its drawn body (the one body box) when the drawer knows it, else at the kind's
+        // measured height. 12 Nov: the box alone decides; the old rule took the higher of the box and the kind's crowd height, so the
+        // golem (a live model over a tall crowd bake) had its bar 2 m over its head. The parade check reads this same point.
+        public const float BarGap = 0.35f;
+        public static Vector3 BarPoint(int slot, float x, float y, ref KindBar bar)
+        {
+            var box = BodyPicks.EnemyBox(slot);
+            if (!box.HasValue) return WorldKit.ToWorld(x, y, bar.Top);
+            var bb = box.Value;
+            bar.Width = Mathf.Clamp(Mathf.Max(bb.size.x, bb.size.z) * 0.9f, 1f, 3f);
+            return new Vector3(bb.center.x, bb.max.y + BarGap, bb.center.z);
         }
     }
 

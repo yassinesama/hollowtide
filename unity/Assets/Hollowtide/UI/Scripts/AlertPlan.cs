@@ -30,6 +30,25 @@ namespace Hollowtide.UI
             return char.ToUpperInvariant(kind[0]) + kind.Substring(1) + " under attack";
         }
 
+        // One chip per alert the game says is on (audit, 12 Nov: alerts are states, no timers here). attack and
+        // march have their own words; any later kind shows its own name, so a new alert is never silent.
+        // detail: what was hit for an attack, the plural enemy name for a march.
+        public static string Words(string alert, string detail)
+        {
+            switch (alert)
+            {
+                case "attack": return UnderAttack(detail);
+                case "march": return Spotted(detail);
+                default:
+                    if (string.IsNullOrEmpty(alert)) return "Alert";
+                    var w = alert.Replace('_', ' ');
+                    return char.ToUpperInvariant(w[0]) + w.Substring(1);
+            }
+        }
+
+        // Red for an attack, amber for the rest.
+        public static bool IsRed(string alert) => alert == "attack";
+
         // "Runners spotted" from the kind's plural name, "Enemy spotted" without one.
         public static string Spotted(string pluralName)
         {

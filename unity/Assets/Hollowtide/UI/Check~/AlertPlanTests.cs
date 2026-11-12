@@ -8,6 +8,16 @@ namespace Hollowtide.UI.Check
     public class AlertPlanTests
     {
         [Fact]
+        public void Every_alert_state_has_words_even_a_new_one()
+        {
+            Assert.Equal("Wall under attack", AlertPlan.Words("attack", "wall"));
+            Assert.Equal("Runners spotted", AlertPlan.Words("march", "runners"));
+            Assert.Equal("Rift opening", AlertPlan.Words("rift_opening", null));
+            Assert.True(AlertPlan.IsRed("attack"));
+            Assert.False(AlertPlan.IsRed("march"));
+        }
+
+        [Fact]
         public void The_newest_ping_still_showing_wins()
         {
             Assert.Equal(2, AlertPlan.Latest(new List<float> { 6f, 3f, 1f }, AlertPlan.AttackSeconds));

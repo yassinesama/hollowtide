@@ -486,6 +486,17 @@ namespace Hollowtide.UI
                     pickRow.gameObject.SetActive(true);
                 }
             }
+            // The panel grows with its text (12 Nov rule: no button on a line, no line on a line). A wrapped info
+            // pushes the rules down; a wrapped hint makes the bottom taller instead of climbing over the rules.
+            if (factsH <= 0f)
+            {
+                float ih = Mathf.Max(20f, info.preferredHeight + 2f);
+                info.rectTransform.sizeDelta = new Vector2(-70, ih);
+                factsH = ih - 20f;
+            }
+            float hintH = hint.text.Length > 0 ? hint.preferredHeight + 2f : 0f;
+            hint.rectTransform.sizeDelta = new Vector2(-200, Mathf.Max(30f, hintH));
+            float bottomH = Mathf.Max(showRules ? 40f : 46f, hintH + 16f);
             rulesBox.SetActive(showRules);
             ((RectTransform)rulesBox.transform).anchoredPosition = new Vector2(0, -58 - factsH);
             for (int i = 0; i < 3; i++)
@@ -495,7 +506,7 @@ namespace Hollowtide.UI
                 ruleFrames[i].transform.GetChild(0).GetComponent<Image>().color = on ? new Color(0.45f, 0.34f, 0.14f) : UiKit.PanelLight;
                 if (on) ruleLine.text = Rules[i].line;
             }
-            root.sizeDelta = new Vector2(330, (showRules ? 168 : 104) + factsH + upgradeH + pickH);
+            root.sizeDelta = new Vector2(330, 58f + (showRules ? 70f : 0f) + bottomH + factsH + upgradeH + pickH);
             root.gameObject.SetActive(true);
         }
     }
@@ -597,6 +608,9 @@ namespace Hollowtide.UI
             againButton.interactable = !on;
             againText.text = on ? "Restarting..." : "Restart";
         }
+
+        // How far down from the top the banner reaches while it shows, 0 when hidden (the toast goes under it).
+        public float Bottom => banner.gameObject.activeInHierarchy ? -banner.anchoredPosition.y + banner.sizeDelta.y : 0f;
 
         // Back to a fresh run: no banner left over from the old one.
         public void ResetRun() { lastPhase = (UiPhase)(-1); shownAt = -10f; SetRestarting(false); }

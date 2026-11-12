@@ -118,6 +118,18 @@ namespace Hollowtide.UI
                 }
             foreach (var id in dryGone) dryTowers.Remove(id);
         }
+        // For world's parade check (audit, 12 Nov): the words the cards show on why this building or unit is idle
+        // or not well, exactly as the panel prints them; null when they say nothing. No screen needed.
+        public string WhyIdle(int id)
+        {
+            var s = Game != null ? Game.State : null;
+            if (s == null || id == 0) return null;
+            var b = s.buildings.Find(x => x.id == id);
+            if (b != null) return LightWords.IdleLine(b.idle, b.holdFire) ?? LightWords.Text(b.light, b.lightReason, b.kind);
+            for (int i = 0; i < s.unitCount; i++) if (s.units[i].id == id) return LightWords.Idle(s.units[i].idle);
+            return null;
+        }
+
         public void FindHero() { if (Game != null && HeroLost(Game.State)) Say("Hero lost: press Recall (Shift+H)"); else OnFindHero?.Invoke(); }
 
         // The game says it cannot show him, or his spot is not a real place on the map.
@@ -903,6 +915,9 @@ namespace Hollowtide.UI
             bool on = now >= toastShowAt && now < toastUntil;
             toast.gameObject.SetActive(on);
             if (on) { var c = toast.color; c.a = Mathf.Clamp01((toastUntil - now) / 0.4f); toast.color = c; }
+            // Under the phase banner while it shows, never on its title (12 Nov: "Hero lost" over "Dusk").
+            float below = banners != null ? banners.Bottom : 0f;
+            toast.rectTransform.anchoredPosition = new Vector2(0, below > 0f ? -below - 6f : -60f);
         }
 
         // ----- the red badge: how many buildings have stopped, a press goes to the next -----

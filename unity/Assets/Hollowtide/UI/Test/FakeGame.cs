@@ -69,6 +69,8 @@ namespace Hollowtide.UI.Test
         public bool HasSave => true;
         // The attack alert stays on while any attack ping is listed (the shots add one, then clear them).
         public bool AttackAlertOn => State.attackPings.Count > 0;
+        // The march alert stays on while any sighting ping is listed.
+        public bool MarchAlertOn => State.spottedPings.Count > 0;
         public string SaveSummary => "Night 3, Mountain hold";
         public float LoadProgress => 0.4f;
         public List<UiMenuMap> TestMaps => new List<UiMenuMap>

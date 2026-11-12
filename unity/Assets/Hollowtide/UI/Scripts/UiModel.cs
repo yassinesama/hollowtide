@@ -522,6 +522,10 @@ namespace Hollowtide.UI
         // until the attack is over. The "Under attack" chip follows it, so it never pops again mid attack.
         bool AttackAlertOn => false;
         bool MarchAlertOn => false;
+        // Every alert that is on now, from world's alert states (audit, 12 Nov): its kind ("attack", "march",
+        // or any later one) and where it is. Null when the game does not list them: the UI then reads the two
+        // flags above.
+        IReadOnlyList<(string kind, Vector2 at)> ActiveAlerts => null;
         bool TryPickInRect(Rect screen, List<int> buildingIds, List<int> wallIds, List<int> unitIds) { buildingIds.Clear(); wallIds.Clear(); unitIds.Clear(); return false; }
         // A new game from the start menu: mode is StartMenu.Campaign (the valley), Endless, Play (mountain
         // hold), or "map:" plus a test map's id.

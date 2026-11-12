@@ -4,40 +4,58 @@ using UnityEngine.UI;
 
 namespace Hollowtide.UI
 {
-    // Under attack and enemy spotted (10 Nov): the world rings a ping (UiState.attackPings, 8 s;
-    // spottedPings, 5 s), the minimap draws a growing ring there, a small chip above the minimap
-    // says it, and a click on the chip, on the ring, or the Home key jumps the camera there.
+    // The alert chips above the minimap (audit, 12 Nov: alerts are states). One chip per alert the game says
+    // is on (IUiGame.ActiveAlerts, or the AttackAlertOn and MarchAlertOn flags until it lists them), no timer
+    // of our own: a chip appears once when its alert turns on, keeps its words while it is on, and goes when
+    // it turns off. A click on a chip, or the Home key, jumps the camera to the newest alert's place. The
+    // minimap still draws its growing rings from the pings.
     public partial class HollowtideUI
     {
         AlertChips alerts;
         readonly List<float> ageScratch = new List<float>();
+        readonly List<(string kind, Vector2 at)> alertsNow = new List<(string kind, Vector2 at)>();
+        // Words held per alert kind while it is on, so a chip does not change under the eye.
+        readonly Dictionary<string, string> alertWords = new Dictionary<string, string>();
 
-        // The newest ping of a list still showing, or null.
-        UiPing? Newest(List<UiPing> pings, float keep)
+        // The newest ping of a list, however old, or null.
+        UiPing? Newest(List<UiPing> pings)
         {
             ageScratch.Clear();
             foreach (var p in pings) ageScratch.Add(p.age);
-            int i = AlertPlan.Latest(ageScratch, keep);
+            int i = AlertPlan.Latest(ageScratch, float.MaxValue);
             return i < 0 ? (UiPing?)null : pings[i];
         }
 
-        // The last alert: an attack first, else a sighting.
-        public Vector2? LastAlert(UiState s)
+        // The alerts on now: the game's list, else built from its two flags and the newest pings.
+        void ReadAlerts(UiState s)
         {
-            var a = LatestHit(s);
-            if (a != null) return a.Value.pos;
-            if (s.holder != null) return s.holder.pos;   // the necromancer holding the night (10 Nov)
-            var e = Newest(s.spottedPings, AlertPlan.SpottedSeconds);
-            return e != null ? e.Value.pos : (Vector2?)null;
+            alertsNow.Clear();
+            if (Game == null) return;
+            var listed = Game.ActiveAlerts;
+            if (listed != null) { foreach (var a in listed) alertsNow.Add(a); return; }
+            if (Game.AttackAlertOn) { var p = Newest(s.attackPings); alertsNow.Add(("attack", p != null ? p.Value.pos : s.hearthfire.pos)); }
+            if (Game.MarchAlertOn)
+            {
+                var p = Newest(s.spottedPings);
+                alertsNow.Add(("march", s.holder != null ? s.holder.pos : p != null ? p.Value.pos : s.hearthfire.pos));
+            }
         }
 
-        string attackWordsHeld;
-
-        // The place of the latest hit, however old, while the attack goes on; else the newest ping still fresh.
-        UiPing? LatestHit(UiState s)
+        // Where the Home key goes: the first alert on (the game lists the attack first), else the holder.
+        public Vector2? LastAlert(UiState s)
         {
-            bool on = Game != null && Game.AttackAlertOn;
-            return Newest(s.attackPings, on ? float.MaxValue : AlertPlan.AttackSeconds);
+            ReadAlerts(s);
+            if (alertsNow.Count > 0) return alertsNow[0].at;
+            if (s.holder != null) return s.holder.pos;   // the necromancer holding the night (10 Nov)
+            return null;
+        }
+
+        // The detail an alert's words need: what was hit for an attack, the enemy's plural for a march.
+        string AlertDetail(UiState s, string kind)
+        {
+            if (kind == "attack") { var p = Newest(s.attackPings); return p != null ? p.Value.kind : null; }
+            if (kind == "march") { var p = Newest(s.spottedPings); return p != null && p.Value.kind != null ? Catalog.EnemyName(p.Value.kind) : null; }
+            return null;
         }
 
         void AlertsFrame(UiState s, UiInput input)
@@ -45,75 +63,83 @@ namespace Hollowtide.UI
             if (alerts == null)
             {
                 alerts = new AlertChips(safeRoot);
-                alerts.OnAttack = () => { var a = LatestHit(Game.State); if (a != null) OnMinimapGo?.Invoke(a.Value.pos); };
-                alerts.OnSpotted = () => { var e = Newest(Game.State.spottedPings, AlertPlan.SpottedSeconds); if (e != null) OnMinimapGo?.Invoke(e.Value.pos); };
+                alerts.OnClick = at => OnMinimapGo?.Invoke(at);
             }
-            if (input.home) { var at = LastAlert(s); if (at != null) OnMinimapGo?.Invoke(at.Value); }
-            // The chip follows the voice's state (Yassine, 11 Nov: "once the attack started, it should never repeat
-            // it until we are no longer attacked"): on while the game says the attack goes on, whatever the age of
-            // the last hit; it keeps the words of the first hit so it does not change under the eye.
-            var attack = LatestHit(s);
-            var spotted = Newest(s.spottedPings, AlertPlan.SpottedSeconds);
-            bool attackOn = Game != null && Game.AttackAlertOn;
-            if (!attackOn) attackWordsHeld = null;
-            else if (attackWordsHeld == null) attackWordsHeld = AlertPlan.UnderAttack(attack != null ? attack.Value.kind : null);
-            string attackWords = attackWordsHeld;
-            string spottedWords = spotted != null ? AlertPlan.Spotted(spotted.Value.kind != null ? Catalog.EnemyName(spotted.Value.kind) : null) : null;
+            ReadAlerts(s);
+            if (input.home && alertsNow.Count > 0) OnMinimapGo?.Invoke(alertsNow[0].at);
+            else if (input.home && s.holder != null) OnMinimapGo?.Invoke(s.holder.pos);
+            // Words held while on, dropped when the alert turns off.
+            var gone = new List<string>();
+            foreach (var k in alertWords.Keys) if (!alertsNow.Exists(a => a.kind == k)) gone.Add(k);
+            foreach (var k in gone) alertWords.Remove(k);
+            foreach (var a in alertsNow)
+                if (!alertWords.ContainsKey(a.kind)) alertWords[a.kind] = AlertPlan.Words(a.kind, AlertDetail(s, a.kind));
             bool shown = minimap.Root.gameObject.activeSelf && s.result == UiRunResult.Playing;
-            alerts.Refresh(shown ? attackWords : null, shown ? spottedWords : null, minimap.Root);
+            alerts.Refresh(shown ? alertsNow : null, alertWords, minimap.Root);
         }
 
         // For the screenshot log.
         public string AlertWords => alerts != null ? alerts.Words : "";
     }
 
-    // Two small chips stacked above the minimap: red "Under attack", amber "Runners spotted".
+    // The chips stacked above the minimap, the first alert lowest: red for an attack, amber for the rest.
     public class AlertChips
     {
-        readonly RectTransform attackRoot, spottedRoot;
-        readonly Text attackText, spottedText;
-        public System.Action OnAttack, OnSpotted;
-        public string Words => (attackRoot.gameObject.activeSelf ? attackText.text : "") + (spottedRoot.gameObject.activeSelf ? " | " + spottedText.text : "");
+        readonly Transform parent;
+        readonly List<(RectTransform root, Text text, Image back)> chips = new List<(RectTransform, Text, Image)>();
+        readonly List<Vector2> places = new List<Vector2>();
+        public System.Action<Vector2> OnClick;
 
-        public AlertChips(Transform parent)
+        public AlertChips(Transform parent) { this.parent = parent; }
+
+        public string Words
         {
-            attackRoot = Chip(parent, "alert attack", new Color(0.55f, 0.08f, 0.06f, 0.95f), () => OnAttack?.Invoke(), out attackText);
-            spottedRoot = Chip(parent, "alert spotted", new Color(0.5f, 0.32f, 0.05f, 0.95f), () => OnSpotted?.Invoke(), out spottedText);
+            get
+            {
+                var sb = new System.Text.StringBuilder();
+                foreach (var c in chips) if (c.root.gameObject.activeSelf) sb.Append(sb.Length > 0 ? " | " : "").Append(c.text.text);
+                return sb.ToString();
+            }
         }
 
-        static RectTransform Chip(Transform parent, string name, Color back, System.Action click, out Text text)
+        (RectTransform, Text, Image) Chip(int i)
         {
-            var b = UiKit.Button(name, parent, "", 14, click);
-            b.GetComponent<Image>().color = back;
-            text = b.GetComponentInChildren<Text>();
-            text.color = Color.white;
-            var rt = b.GetComponent<RectTransform>();
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1, 0);
-            b.gameObject.SetActive(false);
-            return rt;
+            while (chips.Count <= i)
+            {
+                int index = chips.Count;
+                var b = UiKit.Button("alert " + index, parent, "", 14, () => { if (index < places.Count) OnClick?.Invoke(places[index]); });
+                var text = b.GetComponentInChildren<Text>();
+                text.color = Color.white;
+                var rt = b.GetComponent<RectTransform>();
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1, 0);
+                b.gameObject.SetActive(false);
+                chips.Add((rt, text, b.GetComponent<Image>()));
+            }
+            return chips[i];
         }
 
-        // Above the minimap's top edge, right aligned with it; the attack chip lowest.
-        public void Refresh(string attack, string spotted, RectTransform minimap)
+        // Above the minimap's top edge, right aligned with it.
+        public void Refresh(List<(string kind, Vector2 at)> on, Dictionary<string, string> words, RectTransform minimap)
         {
+            int n = on != null ? on.Count : 0;
+            places.Clear();
             float y = minimap.anchoredPosition.y + minimap.sizeDelta.y + 6f;
-            Place(attackRoot, attackText, attack, minimap.anchoredPosition.x, ref y);
-            Place(spottedRoot, spottedText, spotted, minimap.anchoredPosition.x, ref y);
-        }
-
-        static void Place(RectTransform rt, Text text, string words, float x, ref float y)
-        {
-            bool on = words != null;
-            if (rt.gameObject.activeSelf != on) rt.gameObject.SetActive(on);
-            if (!on) return;
-            // A slow blink so it catches the eye without shouting.
-            float a = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 6f);
-            text.text = words + "  (Home)";
-            text.color = new Color(1f, 1f, 1f, a);
-            rt.sizeDelta = new Vector2(text.preferredWidth + 20f, 26f);
-            rt.anchoredPosition = new Vector2(x, y);
-            rt.SetAsLastSibling();
-            y += 30f;
+            for (int i = 0; i < Mathf.Max(n, chips.Count); i++)
+            {
+                if (i >= n) { if (i < chips.Count && chips[i].root.gameObject.activeSelf) chips[i].root.gameObject.SetActive(false); continue; }
+                var (rt, text, back) = Chip(i);
+                var a = on[i];
+                places.Add(a.at);
+                if (!rt.gameObject.activeSelf) { rt.gameObject.SetActive(true); rt.SetAsLastSibling(); }   // pops once, when it turns on
+                back.color = AlertPlan.IsRed(a.kind) ? new Color(0.55f, 0.08f, 0.06f, 0.95f) : new Color(0.5f, 0.32f, 0.05f, 0.95f);
+                // A slow blink so it catches the eye without shouting.
+                float alpha = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 6f);
+                text.text = (words.TryGetValue(a.kind, out var w) ? w : a.kind) + "  (Home)";
+                text.color = new Color(1f, 1f, 1f, alpha);
+                rt.sizeDelta = new Vector2(text.preferredWidth + 20f, 26f);
+                rt.anchoredPosition = new Vector2(minimap.anchoredPosition.x, y);
+                y += 30f;
+            }
         }
     }
 }

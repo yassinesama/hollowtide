@@ -238,8 +238,12 @@ namespace Hollowtide.UI.Test
             Debug.Log("ui shot: enemy card for " + ui.EnemyCardId + ", selected " + ui.SelectionWords);
             yield return Shot(dir, "ui-20p-enemy-card.png");
             ui.ScriptedInput = new UiInput { mouse = ToScreen(dragonAt), cancel = true };
-            yield return Frames(2);
-            Debug.Log("ui shot: Escape, enemy card " + ui.EnemyCardId);
+            yield return Frames(1);
+            // One Escape only: a second frame of it opened the pause menu, which then sat over 19b (12 Nov).
+            Mouse(dragonAt);
+            yield return Frames(1);
+            if (ui.PauseOpen) { Press("resume"); yield return Frames(2); }
+            Debug.Log("ui shot: Escape, enemy card " + ui.EnemyCardId + ", pause open " + ui.PauseOpen);
 
             // Back as it was for the shots after: the hero home, nothing selected, no groups.
             game.Send(new HeroMove { pos = heroStart }, null);
@@ -256,7 +260,75 @@ namespace Hollowtide.UI.Test
             var path = System.IO.Path.Combine(dir, name);
             ScreenCapture.CaptureScreenshot(path);
             Debug.Log("screenshot saved: " + path);
+            CheckOverlaps(dir, name);
             yield return Frames(3);
+        }
+
+        // The card rule (12 Nov): no button may sit on a line of text of its own panel. Every shot is checked;
+        // each overlap goes to ui-overlaps.txt beside the pictures, and the file is empty when all is well.
+        bool overlapsStarted;
+        // A run starts with an empty overlap file, so a stale one from an old run never fails make ui-shots.
+        void StartOverlaps(string dir)
+        {
+            System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "");
+            overlapsStarted = true;
+        }
+        void CheckOverlaps(string dir, string shot)
+        {
+            var file = System.IO.Path.Combine(dir, "ui-overlaps.txt");
+            if (!overlapsStarted) { overlapsStarted = true; System.IO.File.WriteAllText(file, ""); }
+            var buttons = ui.GetComponentsInChildren<UnityEngine.UI.Button>(false);
+            var texts = ui.GetComponentsInChildren<UnityEngine.UI.Text>(false);
+            var found = new System.Text.StringBuilder();
+            foreach (var b in buttons)
+            {
+                if (!b.gameObject.activeInHierarchy) continue;
+                var panel = PanelOf(b.transform);
+                var br = ScreenRect((RectTransform)b.transform);
+                foreach (var t in texts)
+                {
+                    if (!t.enabled || string.IsNullOrEmpty(t.text) || t.color.a < 0.1f) continue;
+                    if (t.GetComponentInParent<UnityEngine.UI.Button>() != null) continue;   // a button's own words
+                    if (PanelOf(t.transform) != panel) continue;   // another panel drawn over or under it
+                    var tr = GlyphRect(t);
+                    float w = Mathf.Min(br.xMax, tr.xMax) - Mathf.Max(br.xMin, tr.xMin);
+                    float h = Mathf.Min(br.yMax, tr.yMax) - Mathf.Max(br.yMin, tr.yMin);
+                    if (w > 2f && h > 2f)
+                        found.Append(shot).Append(": button '").Append(b.name).Append("' over text '")
+                             .Append(t.text.Length > 40 ? t.text.Substring(0, 40) : t.text).Append("'\n");
+                }
+            }
+            if (found.Length == 0) return;
+            System.IO.File.AppendAllText(file, found.ToString());
+            Debug.LogWarning("ui overlap:\n" + found);
+        }
+
+        // The panel a piece belongs to: its ancestor straight under the UI root or its safe area.
+        Transform PanelOf(Transform t)
+        {
+            while (t.parent != null && t.parent != ui.transform && t.parent.name != "Safe" && t.parent.GetComponent<Canvas>() == null) t = t.parent;
+            return t;
+        }
+
+        static Rect ScreenRect(RectTransform rt)
+        {
+            var c = new Vector3[4];
+            rt.GetWorldCorners(c);
+            return Rect.MinMaxRect(c[0].x, c[0].y, c[2].x, c[2].y);
+        }
+
+        // Where the words really are inside a Text's box: its preferred size, placed by its alignment.
+        static Rect GlyphRect(UnityEngine.UI.Text t)
+        {
+            var box = ScreenRect(t.rectTransform);
+            float sx = box.width / Mathf.Max(1f, t.rectTransform.rect.width), sy = box.height / Mathf.Max(1f, t.rectTransform.rect.height);
+            float w = Mathf.Min(box.width, t.preferredWidth * sx), h = Mathf.Min(box.height, t.preferredHeight * sy);
+            var a = t.alignment;
+            float x = a == TextAnchor.UpperLeft || a == TextAnchor.MiddleLeft || a == TextAnchor.LowerLeft ? box.xMin
+                : a == TextAnchor.UpperRight || a == TextAnchor.MiddleRight || a == TextAnchor.LowerRight ? box.xMax - w : box.center.x - w / 2f;
+            float y = a == TextAnchor.UpperLeft || a == TextAnchor.UpperCenter || a == TextAnchor.UpperRight ? box.yMax - h
+                : a == TextAnchor.LowerLeft || a == TextAnchor.LowerCenter || a == TextAnchor.LowerRight ? box.yMin : box.center.y - h / 2f;
+            return new Rect(x, y, w, h);
         }
 
         // Presses a UI button by its name, as a click would.
@@ -273,6 +345,7 @@ namespace Hollowtide.UI.Test
             var dir = System.Environment.GetEnvironmentVariable("UI_SHOTS_DIR");
             if (string.IsNullOrEmpty(dir)) dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "..", "..", "UiShots"));
             System.IO.Directory.CreateDirectory(dir);
+            StartOverlaps(dir);
             game.Frozen = true; game.AnswerDelay = 0f;
             game.State.hero.pos = new Vector2(1.5f, -2.5f);   // next to the Hearthfire, so Act has a target
             yield return new WaitForSeconds(1.5f);
@@ -333,6 +406,7 @@ namespace Hollowtide.UI.Test
             var dir = System.Environment.GetEnvironmentVariable("UI_SHOTS_DIR");
             if (string.IsNullOrEmpty(dir)) dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "..", "..", "UiShots"));
             System.IO.Directory.CreateDirectory(dir);
+            StartOverlaps(dir);
             game.Frozen = true;
             game.AnswerDelay = 0f;
             yield return new WaitForSeconds(1.5f);
@@ -1068,12 +1142,41 @@ namespace Hollowtide.UI.Test
                 var tower = game.State.buildings.Find(x => !x.wrecked && x.kind == "arrow_tower");
                 if (tower != null)
                 {
+                    if (ui.PauseOpen) { Press("resume"); yield return Frames(2); }
                     ui.Select(tower.id);
                     yield return Frames(3);
                     Press("rule pic 2");
                     yield return new WaitForSeconds(0.3f);
                     Debug.Log("ui shot: card for the arrow tower, rule now " + tower.targetRule);
                     yield return Shot(dir, "ui-19b-card-tower.png");
+
+                    // 21a to 21c. Every idle thing names its reason (12 Nov): the tower with no ammo, the tower
+                    // holding fire, and the amber light that says the feed is too slow.
+                    var lightWas = tower.light; var reasonWas = tower.lightReason;
+                    tower.idle = "NoAmmo";
+                    yield return Frames(3);
+                    Debug.Log("ui shot: tower idle " + tower.idle);
+                    yield return Shot(dir, "ui-21a-tower-no-ammo.png");
+                    tower.idle = "HoldingFire";
+                    yield return Frames(3);
+                    Debug.Log("ui shot: tower idle " + tower.idle);
+                    yield return Shot(dir, "ui-21b-tower-holding-fire.png");
+                    tower.idle = null;
+                    tower.light = UiLight.Amber; tower.lightReason = "FeedSlow";
+                    yield return Frames(3);
+                    Debug.Log("ui shot: tower light " + tower.light + " " + tower.lightReason);
+                    yield return Shot(dir, "ui-21c-feed-slow.png");
+                    tower.light = lightWas; tower.lightReason = reasonWas;
+                }
+                // 21d. A unit that cannot reach where it was sent says so on its panel.
+                if (game.State.unitCount > 0)
+                {
+                    game.State.units[0].idle = "NoPath";
+                    ui.Select(game.State.units[0].id, true);
+                    yield return Frames(3);
+                    Debug.Log("ui shot: unit idle " + game.State.units[0].idle);
+                    yield return Shot(dir, "ui-21d-unit-no-path.png");
+                    game.State.units[0].idle = null;
                 }
                 ui.Select(0);
                 yield return Frames(2);

@@ -363,15 +363,48 @@ namespace Hollowtide.UI
         bool twoRows;
 
         // The resource row shrinks to the room it has, so a big pile never runs under the level and the
-        // buttons (11 Nov). One row: from its left edge (372) to just left of the level gem (580 from the
-        // right, 64 more on a phone layout). Phone: its own centred line, the strip's width.
+        // buttons (11 Nov), but never below 85 percent (12 Nov): past that it takes its own line under the
+        // strip, on a dark band, and the income and tonight lines step down. Phone: its own centred line already.
+        bool pileBelow;
+        Image pileBand;
+        const float BelowH = 36f;
         void FitPile()
         {
             float stripW = stripRect.rect.width;
-            float room = twoRows ? stripW - 16f : stripW - 610f - 372f;   // the gem spans 598 to 580 from the right
-            float s = PileList.Fit(pileRow.rect.width, room);
+            if (twoRows)
+            {
+                float s1 = PileList.Fit(pileRow.rect.width, stripW - 16f);
+                if (Mathf.Abs(pileRow.localScale.x - s1) > 0.001f) pileRow.localScale = new Vector3(s1, s1, 1f);
+                return;
+            }
+            var (below, s) = PileList.Place(pileRow.rect.width, stripW - 610f - 372f, stripW - 16f);   // the gem spans 598 to 580 from the right
             if (Mathf.Abs(pileRow.localScale.x - s) > 0.001f) pileRow.localScale = new Vector3(s, s, 1f);
+            if (below == pileBelow) return;
+            pileBelow = below;
+            if (pileBand == null)
+            {
+                pileBand = pileRow.gameObject.AddComponent<Image>();
+                pileBand.raycastTarget = false;
+            }
+            pileBand.color = below ? new Color(UiKit.Panel.r, UiKit.Panel.g, UiKit.Panel.b, 0.92f) : new Color(0, 0, 0, 0);
+            if (below)
+            {
+                pileRow.anchorMin = pileRow.anchorMax = new Vector2(0.5f, 0f);
+                pileRow.pivot = new Vector2(0.5f, 1f);
+                pileRow.anchoredPosition = new Vector2(0, -2f);
+            }
+            else
+            {
+                pileRow.anchorMin = pileRow.anchorMax = pileRow.pivot = new Vector2(0, 0.5f);
+                pileRow.anchoredPosition = new Vector2(372, 0);
+            }
+            float drop = below ? BelowH : 0f;
+            rateLine.rectTransform.anchoredPosition = new Vector2(0, -2f - drop);
+            nightLine.rectTransform.anchoredPosition = new Vector2(0, -H - RateLineH - drop);
         }
+
+        // For the shots: the row sits on its own line under the strip.
+        public bool PileBelow => pileBelow;
 
         public void Refresh(UiState s, float phaseLength)
         {

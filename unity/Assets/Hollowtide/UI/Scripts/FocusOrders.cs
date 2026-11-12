@@ -182,7 +182,7 @@ namespace Hollowtide.UI
             hpFill = UiKit.Image("fill", hpBack.transform, UiKit.Bad);
             hpFill.rectTransform.Place(Vector2.zero, new Vector2(1, 1), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
             lines = UiKit.Label("lines", t, "", 13, UiKit.Text, TextAnchor.UpperLeft);
-            lines.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -64), new Vector2(-24, -72));
+            lines.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -64), new Vector2(-24, -64 - ButtonsH));
             lines.horizontalOverflow = HorizontalWrapMode.Wrap;
             lines.verticalOverflow = VerticalWrapMode.Overflow;
             var close = UiKit.Button("close", t, "Close", 12, Close);
@@ -209,7 +209,7 @@ namespace Hollowtide.UI
             hpFill.rectTransform.anchorMax = new Vector2(max > 0 ? Mathf.Clamp01(hp / max) : 0f, 1f);
             var sb = new System.Text.StringBuilder();
             sb.Append("Health ").Append(Mathf.CeilToInt(hp)).Append('/').Append(Mathf.CeilToInt(max));
-            if (!known) { tags.text = ""; lines.text = sb.ToString(); return; }
+            if (!known) { tags.text = ""; lines.text = sb.ToString(); FitHeight(); return; }
             tags.text = EnemyCardPlan.Tags(card.boss, card.flies, card.onlyTowersHurt);
             sb.Append('\n').Append("Damage ").Append(EnemyCardPlan.Damage(card.damage, card.attacksPerSecond));
             sb.Append('\n').Append("Speed ").Append(card.speed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture));
@@ -222,6 +222,15 @@ namespace Hollowtide.UI
             var sp = EnemyCardPlan.SpecialLine(card.special, card.specialEverySeconds, card.specialIn);
             if (sp != null) sb.Append('\n').Append(sp);
             lines.text = sb.ToString();
+            FitHeight();
+        }
+
+        // The card grows with its text, so the buttons never sit on a line (12 Nov rule: every card).
+        const float ButtonsH = 38f;
+        void FitHeight()
+        {
+            float h = Mathf.Ceil(64f + lines.preferredHeight + 4f + ButtonsH);
+            if (Mathf.Abs(root.sizeDelta.y - h) > 0.5f) root.sizeDelta = new Vector2(root.sizeDelta.x, h);
         }
     }
 }

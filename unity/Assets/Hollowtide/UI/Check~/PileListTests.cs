@@ -17,6 +17,19 @@ namespace Hollowtide.UI.Check
             Assert.True(PileList.Fit(800f, 0f) > 0f);
         }
 
+        [Fact]
+        public void The_resource_row_takes_its_own_line_below_85_percent()
+        {
+            // 900 wide in 800 of room: 89 percent, stays in the strip.
+            var a = PileList.Place(900f, 800f, 1500f);
+            Assert.False(a.below);
+            Assert.Equal(800f / 900f, a.scale, 3);
+            // 1200 wide in 600: it would be 50 percent, so it goes under the strip at full size.
+            var b = PileList.Place(1200f, 600f, 1500f);
+            Assert.True(b.below);
+            Assert.Equal(1f, b.scale);
+        }
+
         static readonly List<string> Order = new List<string> { "wood", "stone", "arrow", "stone_arrow", "iron_arrow" };
 
         [Fact]

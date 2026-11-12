@@ -15,6 +15,18 @@ namespace Hollowtide.UI
             return room <= 0f ? 0.01f : room / width;
         }
 
+        // Never smaller than this in the strip itself (12 Nov: 15 counts at 60 percent could not be read).
+        public const float LeastScale = 0.85f;
+
+        // Where the row goes and how big: in the strip while it fits at LeastScale or more, else on its own
+        // line under the strip, shrunk only if even the whole width is too small.
+        public static (bool below, float scale) Place(float width, float roomInline, float roomBelow)
+        {
+            float inline = Fit(width, roomInline);
+            if (inline >= LeastScale) return (false, inline);
+            return (true, Fit(width, roomBelow));
+        }
+
         public static List<string> Kinds(IList<string> order, IDictionary<string, int> pile)
         {
             var list = new List<string>();

@@ -52,12 +52,12 @@ LOCK_ONLY := $(LOCKED) --no-grant
 unity-open:
 	open -a $(UNITY) --args -projectPath $(UPROJ)
 
-# Build the Mac app into unity/build/mac.
-unity-# Checks the numbers and flags in content/ (one line per failure). To be made a step of mac once it passes.
+# Checks the numbers and flags in content/ (one line per failure). To be made a step of mac once it passes.
 content-check:
 	python3 -I content/audit.py
 
-mac: quiet
+# Build the Mac app into unity/build/mac.
+unity-mac: quiet
 	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Editor.Build.Mac -logFile $(ULOGS)/build-mac.log
 
 # Run the Mac app in a window.

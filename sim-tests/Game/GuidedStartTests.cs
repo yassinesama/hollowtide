@@ -178,9 +178,6 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Real(string id)
         {
             var c = G.Content();
-            // Until content's join step lets the junction be placed (its pass waits for a belt_junction; a belt alone makes none).
-            foreach (JObject s in ((JArray)c.Tutorial["games"]).SelectMany(g => (JArray)g["steps"]))
-                if (new[] { "join", "feed", "plankBelt", "towers" }.Contains((string)s["id"]) && !s["allow"].Any(t => (string)t == "place:belt_junction")) { ((JArray)s["allow"]).Add("bar:belt_junction"); ((JArray)s["allow"]).Add("place:belt_junction"); }
             var game = TutorialPlan.ReadAll(c.Tutorial).Find(x => x.Id == id);
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", game.Map + ".json"));
             return Hollowtide.Game.Sim.Create(map, c, 5, new SimOptions { Tutorial = true, GuidedId = id, CrowdSpacingScale = 1f });

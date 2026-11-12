@@ -183,9 +183,11 @@
           "id": "join",
           "icon": "Buildings/belt_junction",
           "allow": [
-            "belt"
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction"
           ],
-          "text": "Draw its belt onto the first belt. A junction joins the two belts into one.",
+          "text": "Put a junction on the first belt, then draw the new camp's belt into it: a junction joins belts.",
           "pass": {
             "trigger": "buildingPlaced",
             "kind": "belt_junction",
@@ -269,9 +271,11 @@
           "id": "feed",
           "icon": "Items/plank",
           "allow": [
-            "belt"
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction"
           ],
-          "text": "Draw a belt of planks from the sawmill to the tower. A tower shoots only what you feed it.",
+          "text": "Add a junction under the sawmill and belt planks to the tower: towers shoot only what you feed them.",
           "pass": {
             "trigger": "towerFed",
             "kind": "arrow_tower",
@@ -532,7 +536,7 @@
           "allow": [
             "belt"
           ],
-          "text": "Draw a belt of stone from the mine into the combiner.",
+          "text": "Draw a belt from inside the mine to the combiner: a belt starts at the one who gives.",
           "pass": {
             "trigger": "itemsArrived",
             "kind": "combiner",
@@ -553,9 +557,11 @@
           "id": "plankBelt",
           "icon": "Items/plank",
           "allow": [
-            "belt"
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction"
           ],
-          "text": "Now a belt of planks from the plank line into the combiner. A recipe with two inputs needs both.",
+          "text": "Put a junction on the plank belt, then belt planks into the combiner: it needs both inputs.",
           "pass": {
             "trigger": "itemsMade",
             "kind": "combiner",
@@ -578,9 +584,11 @@
           "allow": [
             "bar:arrow_tower",
             "place:arrow_tower",
-            "belt"
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction"
           ],
-          "text": "Build towers by the wall and feed them stone arrows. They hit 4 times as hard as planks.",
+          "text": "Build towers by the wall and belt stone arrows to them: they hit 4 times as hard as planks.",
           "pass": {
             "trigger": "towerHolding",
             "kind": "arrow_tower",

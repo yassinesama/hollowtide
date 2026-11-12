@@ -203,6 +203,8 @@ namespace Hollowtide.World
             var sand = WorldKit.Terrain(WorldKit.Toon(new Color(0.55f, 0.45f, 0.31f), null, 0f));
             var ramp = groundPainted ? ground : WorldKit.Terrain(WorldKit.Toon(new Color(0.58f, 0.48f, 0.33f), null, 0f));
             float H = Ground.PlateauHeight;
+            bool simRamps = map.GridRampRise.Length == map.GridLevel.Length && map.GridLevel.Length > 0;
+            if (simRamps) BuildRamps(map, ramp);
             for (int pi = 0; pi < map.Plateaus.Count; pi++)
             {
                 var (poly, ramps) = map.Plateaus[pi];
@@ -263,6 +265,7 @@ namespace Hollowtide.World
                 AddMesh("cliff scree", gv, gt, sand);
                 }
 
+                if (simRamps) continue;   // drawn once below from the sim's ramp cells
                 foreach (var (ax, ay, bx, by) in ramps)
                 {
                     var a = new Vector2(ax, ay); var b = new Vector2(bx, by);
@@ -276,6 +279,59 @@ namespace Hollowtide.World
                     AddMesh("ramp", rv, rt, ramp);
                 }
             }
+        }
+
+        // The ramps from the sim's own ramp cells (11 Nov night, sim 2eea63b): every low ramp cell is a small grid whose
+        // heights are Ground.SimHeight, the same numbers bodies stand on, and a skirt down to the floor along every side
+        // that meets plain floor, so a ramp never floats.
+        void BuildRamps(MapView map, Material mat)
+        {
+            const int Sub = 4;
+            float c = map.GridCell, step = c / Sub;
+            var v = new List<Vector3>(); var t = new List<int>();
+            var sv = new List<Vector3>(); var st = new List<int>();
+            bool LowRamp(int cx, int cy)
+            {
+                if (cx < 0 || cy < 0 || cx >= map.GridWidth || cy >= map.GridHeight) return false;
+                int i = cy * map.GridWidth + cx;
+                return map.GridLevel[i] == 0 && map.GridRamp[i];
+            }
+            bool Floor(int cx, int cy) => cx >= 0 && cy >= 0 && cx < map.GridWidth && cy < map.GridHeight && map.GridLevel[cy * map.GridWidth + cx] == 0 && !LowRamp(cx, cy);
+            Vector3 At(float x, float y) => new Vector3(x, Ground.SimHeight(map, x, y) + 0.02f, y);
+            void Flush()
+            {
+                if (v.Count > 0) { AddMesh("ramp", v, t, mat); v = new List<Vector3>(); t = new List<int>(); }
+            }
+            for (int cy = 0; cy < map.GridHeight; cy++)
+                for (int cx = 0; cx < map.GridWidth; cx++)
+                {
+                    if (!LowRamp(cx, cy)) continue;
+                    float x0 = map.GridOriginX + cx * c, y0 = map.GridOriginY + cy * c;
+                    // Inside a cell the slope is one plane; the corners take the next cells' own values, so they meet.
+                    for (int j = 0; j < Sub; j++)
+                        for (int i = 0; i < Sub; i++)
+                        {
+                            float xa = x0 + i * step, ya = y0 + j * step;
+                            Quad(v, t, At(xa, ya), At(xa + step, ya), At(xa + step, ya + step), At(xa, ya + step), Vector3.up);
+                        }
+                    if (v.Count > 60000) Flush();
+                    // Skirts on the sides that meet plain floor.
+                    if (Floor(cx, cy - 1)) Skirt(sv, st, map, x0, y0, x0 + c, y0, new Vector3(0, 0, -1));
+                    if (Floor(cx + 1, cy)) Skirt(sv, st, map, x0 + c, y0, x0 + c, y0 + c, new Vector3(1, 0, 0));
+                    if (Floor(cx, cy + 1)) Skirt(sv, st, map, x0 + c, y0 + c, x0, y0 + c, new Vector3(0, 0, 1));
+                    if (Floor(cx - 1, cy)) Skirt(sv, st, map, x0, y0 + c, x0, y0, new Vector3(-1, 0, 0));
+                }
+            Flush();
+            if (sv.Count > 0) AddMesh("ramp side", sv, st, mat);
+        }
+
+        static void Skirt(List<Vector3> v, List<int> t, MapView map, float ax, float ay, float bx, float by, Vector3 facing)
+        {
+            // Just inside the cell, so the height is this cell's, not the floor cell's next to it.
+            var inward = -facing * 0.001f;
+            float ha = Ground.SimHeight(map, ax + inward.x, ay + inward.z), hb = Ground.SimHeight(map, bx + inward.x, by + inward.z);
+            if (ha < 0.03f && hb < 0.03f) return;
+            Quad(v, t, new Vector3(ax, ha + 0.02f, ay), new Vector3(bx, hb + 0.02f, by), new Vector3(bx, 0f, by), new Vector3(ax, 0f, ay), facing);
         }
 
         // How far the wall stands out (+) or in (-) from the rim at this height: buttresses and gullies along the rim,

@@ -391,6 +391,8 @@ namespace Hollowtide.Bridge
             Map.GridTerrain = grid.Terrain.ToArray();
             Map.GridLevel = (byte[])grid.level.Clone();
             Map.GridRamp = (bool[])grid.ramp.Clone();
+            Map.GridRampRise = (float[])grid.RampRise.Clone(); Map.GridRampUpX = (float[])grid.RampUpX.Clone(); Map.GridRampUpY = (float[])grid.RampUpY.Clone();
+            Map.GridRampRun = Hollowtide.Core.Grid.RampRunMetres;
             if (UseBot) bot = new G.Bot(sim);
             outpostSees = sim.Content.OutpostSeesRiftWithin;
 

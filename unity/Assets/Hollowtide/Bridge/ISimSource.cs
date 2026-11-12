@@ -80,6 +80,10 @@ namespace Hollowtide.Bridge
         // cross from one floor to the other (the sim's ramps). The world's ground height is built from these, never guessed.
         public byte[] GridLevel = new byte[0];
         public bool[] GridRamp = new bool[0];
+        // Per ramp cell (sim 2eea63b): how far up its centre is, 0 at the foot RampRun metres out to 1 at the cliff edge and on
+        // the top, and the uphill direction (a unit vector into the plateau; 0, 0 off ramps).
+        public float[] GridRampRise = new float[0], GridRampUpX = new float[0], GridRampUpY = new float[0];
+        public float GridRampRun = 9f;
         public byte TerrainAt(float x, float y)
         {
             if (GridCell <= 0f) return 0;

@@ -21,17 +21,19 @@ namespace Hollowtide.World
 
         public static float At(float x, float y)
         {
+            if (simMap != null) return SimHeight(simMap, x, y);   // exact and smooth on ramps, no 0.5 m steps
             if (heights == null) return 0f;
             int cx = (int)((x - ox) / Cell), cy = (int)((y - oy) / Cell);
             if (cx < 0 || cy < 0 || cx >= w || cy >= h) return 0f;
             return heights[cy * w + cx];
         }
 
-        public static void Clear() { heights = null; }
+        public static void Clear() { heights = null; simMap = null; }
+        static MapView simMap;
 
         public static void Build(MapView map)
         {
-            heights = null;
+            heights = null; simMap = null;
             Rims.Clear();
             if (map.Plateaus.Count == 0) return;
             ox = -map.Width / 2f - 10f; oy = -map.Height / 2f - 10f;
@@ -44,7 +46,7 @@ namespace Hollowtide.World
             {
                 for (int cy = 0; cy < h; cy++)
                     for (int cx = 0; cx < w; cx++)
-                        if (SimLevel(map, ox + (cx + 0.5f) * Cell, oy + (cy + 0.5f) * Cell) > 0) grid[cy * w + cx] = PlateauHeight;
+                        grid[cy * w + cx] = SimHeight(map, ox + (cx + 0.5f) * Cell, oy + (cy + 0.5f) * Cell);
                 for (int pi = 0; pi < map.Plateaus.Count; pi++)
                     foreach (var rim in CliffShape.FromCells(map.GridLevel, map.GridRamp, map.GridWidth, map.GridHeight, map.GridOriginX, map.GridOriginY, map.GridCell, (byte)(pi + 1)))
                     {
@@ -54,7 +56,7 @@ namespace Hollowtide.World
             }
             foreach (var (poly, ramps) in map.Plateaus)
             {
-                if (!simGrid)
+                if (simGrid) continue;   // the sim's ramp cells already gave the slope (SimHeight)
                 {
                     // No sim grid (a test map with none): content's polygon decides, its rim the old wandering one.
                     var rim = CliffShape.Of(poly, ramps);
@@ -87,6 +89,22 @@ namespace Hollowtide.World
                 }
             }
             heights = grid;
+            if (simGrid) simMap = map;
+        }
+
+        // The drawn height the rules give a map point: its cell's floor, and on a low ramp cell the slope (sim 2eea63b): the
+        // cell's rise at its centre plus how far the point is uphill of it, over the ramp's run, so the slope is smooth
+        // across cells, 0 at the foot and the plateau's height at the edge.
+        public static float SimHeight(MapView map, float x, float y)
+        {
+            int cx = (int)System.Math.Floor((x - map.GridOriginX) / map.GridCell), cy = (int)System.Math.Floor((y - map.GridOriginY) / map.GridCell);
+            if (cx < 0 || cy < 0 || cx >= map.GridWidth || cy >= map.GridHeight) return 0f;
+            int c = cy * map.GridWidth + cx;
+            if (map.GridLevel[c] > 0) return PlateauHeight;
+            if (map.GridRamp.Length != map.GridLevel.Length || !map.GridRamp[c] || map.GridRampRise.Length != map.GridLevel.Length) return 0f;
+            float mx = map.GridOriginX + (cx + 0.5f) * map.GridCell, my = map.GridOriginY + (cy + 0.5f) * map.GridCell;
+            float up = (x - mx) * map.GridRampUpX[c] + (y - my) * map.GridRampUpY[c];
+            return PlateauHeight * Mathf.Clamp01(map.GridRampRise[c] + up / Mathf.Max(0.01f, map.GridRampRun));
         }
 
         // The sim's floor number at a map point (0 the low ground), from its cell.

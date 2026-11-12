@@ -280,7 +280,9 @@ namespace Hollowtide.Sim.Tests.Game
             Do(sim, "right", null, 120);
             Do(sim, "hero", new HeroMove(new Vec2(-14, 0)), 60);
             Do(sim, "fight", null, 150);
-            Assert.Equal("finished", Do(sim, "dawn1", null, 160));
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);                                     // the fight's dawn: at once, not at the night's longest
+            Assert.Equal("Next", v.Button);
+            Assert.Equal("finished", Do(sim, "dawn1", new TutorialButton("Next"), 6));
             Assert.Equal(1, v.NextGame);
             Assert.Equal("guided-stone", v.NextGameId);
 
@@ -302,7 +304,9 @@ namespace Hollowtide.Sim.Tests.Game
             Do(two, "junctionC", new PlaceBuilding("belt_junction", new Vec2(4.5f, -5.5f), 0), 10);
             Belt(two, "feedC", 180);
             Assert.Equal(Phase.Night, two.State.Clock.Phase);
-            for (int t = 0; t < 20 * 400 && !w.Finished; t++) two.Tick();
+            Do(two, "hold", null, 150);
+            Assert.Equal(Phase.Day, two.State.Clock.Phase);
+            Assert.Equal("finished", Do(two, "dawn2", new TutorialButton("Play"), 6));
             output.WriteLine($"guided-stone ends on {w.Id} at {two.TickCount / 20} s, outcome {two.Outcome}");
             var bs = two.World.Buildings;
             for (int i = 0; i < bs.High; i++)

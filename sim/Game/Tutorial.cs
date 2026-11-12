@@ -77,6 +77,11 @@ namespace Hollowtide.Game
         public string[] AlwaysAllow = new string[0];
         public int Ring;
         public float SightRadius, NightMaxSeconds, DawnSeconds, HeroRespawnSeconds, StallSeconds;
+        /// <summary>
+        /// 12 Nov: a guided game's night ends this many seconds after its last enemy is dead and none is still to come (clock.dawnWhenClearSeconds;
+        /// 3 by default in a game whose steps have allow lists, 0 off, as in First Night, whose own steps call the dawn).
+        /// </summary>
+        public float DawnWhenClearSeconds = -1;
         public bool CoreCanDie = true;
         public Dictionary<string, int> StartPile = new Dictionary<string, int>();
         public Prebuilt Prebuilt = new Prebuilt();
@@ -95,7 +100,7 @@ namespace Hollowtide.Game
             var t = new TutorialPlan { Name = J.S(j, "name"), Id = J.S(j, "id"), Map = J.S(j, "map"), Ring = J.I(j, "ring", 0), SightRadius = J.F(j, "sightTiles", 10) * GameContent.TileSize };
             t.AlwaysAllow = Strings(j["alwaysAllow"]) ?? t.AlwaysAllow;
             if (j["startPile"] is JObject pile) { t.StartPile = J.ItemMap(pile); t.HasStartPile = true; }
-            if (j["clock"] is JObject clock) { t.NightMaxSeconds = J.F(clock, "nightMaxSeconds", 45); t.DawnSeconds = J.F(clock, "dawnSeconds", 3); }
+            if (j["clock"] is JObject clock) { t.NightMaxSeconds = J.F(clock, "nightMaxSeconds", 45); t.DawnSeconds = J.F(clock, "dawnSeconds", 3); t.DawnWhenClearSeconds = J.F(clock, "dawnWhenClearSeconds", -1); }
             if (j["rules"] is JObject rules)
             {
                 t.CoreCanDie = J.B(rules, "coreCanDie", true);
@@ -154,6 +159,7 @@ namespace Hollowtide.Game
                     t.Steps.Add(step);
                 }
             t.ReadMissions(j);
+            if (t.DawnWhenClearSeconds < 0) t.DawnWhenClearSeconds = t.Steps.Exists(x => x.Allow != null) ? 3 : 0;
             return t;
         }
 
@@ -285,7 +291,7 @@ namespace Hollowtide.Game
         bool tutFinished, tutWantsGame, tutButton;
         /// <summary>12 Nov, the guided start: this game's number, the next one asked for (-1 none), items counted for this step, a night seen since it began.</summary>
         internal int tutGame;
-        int tutNext = -1, tutCounted;
+        int tutNext = -1, tutCounted, tutClearTicks;
         bool tutSelected;
         /// <summary>The current belt step's fixed line (null none) and the step it was fixed for.</summary>
         List<Vec2> tutLine;
@@ -298,6 +304,12 @@ namespace Hollowtide.Game
         void TutorialAfterStep()
         {
             if (phase == Phase.Night && ++tutNightTicks > tutorial.NightMaxSeconds * SimTime.TicksPerSecond) SetPhase(Phase.Day); // dawn burns whoever is left
+            // 12 Nov: in a guided game the night ends soon after its last enemy is dead, not at the night's longest.
+            if (phase == Phase.Night && tutorial.DawnWhenClearSeconds > 0)
+            {
+                if (World.PendingSpawns == 0 && WalkingEnemies() == 0) { if (++tutClearTicks > tutorial.DawnWhenClearSeconds * SimTime.TicksPerSecond) { SetPhase(Phase.Day); tutClearTicks = 0; } }
+                else tutClearTicks = 0;
+            }
             if (World.MarchTag != 0) WatchTheWall();
             if (tutFinished) return;
             var step = TutStep;

@@ -18,6 +18,7 @@ namespace Hollowtide.World
 
         Opening opening;
         string spawnKind, shotPath;
+        bool parade, paraded;
         int spawnCount;
         float shotAt;
         string fireKind; float fireAfter; bool fireSeen;
@@ -198,6 +199,7 @@ namespace Hollowtide.World
                 // fxlog=1: once a second, how many enemies burn, are slowed, frozen, stunned.
                 if (k == "fxlog" && v == "1") fxLog = true;
                 if (k == "noseen" && v == "1") CrowdRenderer.NoSeen = true;
+                if (k == "parade" && v == "1") parade = true;
                 if (k == "plainbody" && v == "1") CrowdRenderer.PlainBodies = true;
                 if (k == "perflog" && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pl)) perfFrom = pl;
                 if (k == "clickenemy" && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ce)) clickEnemyAt = ce;
@@ -444,6 +446,20 @@ namespace Hollowtide.World
                 var picked = WorldKit.PickGround(ray);
                 string flat = new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float fd) ? $"({ray.GetPoint(fd).x:F2}, {ray.GetPoint(fd).z:F2}) off {Vector2.Distance(new Vector2(ray.GetPoint(fd).x, ray.GetPoint(fd).z), want):F2} m" : "none";
                 Debug.Log($"pickcheck: ({want.x:F2}, {want.y:F2}) ground {Ground.At(want.x, want.y):F2} m high, screen ({screen.x:F0}, {screen.y:F0}); picked {(picked.HasValue ? $"({picked.Value.x:F2}, {picked.Value.y:F2}) off {Vector2.Distance(picked.Value, want):F2} m" : "none")}; flat plane {flat}");
+            }
+            // parade=1 (12 Nov, the seed of the parade check): at 3 s one of every enemy kind, half hurt so its bar shows, in rows of
+            // eight 6 m apart from spawnat (or 14 m in front of the fire), so every look (baked, skinned, boss) draws at least once.
+            if (parade && !paraded && Time.time > 3f && runner.Sim != null && runner.Cur != null)
+            {
+                paraded = true;
+                var names = runner.Sim.EnemyNames;
+                var from = spawnAt ?? new Vector2(runner.Cur.HearthX - 21f, runner.Cur.HearthY + 14f);
+                for (int i = 0; i < names.Count; i++)
+                {
+                    string kind = names[i]; float px = from.x + (i % 8) * 6f, py = from.y + (i / 8) * 6f;
+                    runner.Ask(() => runner.Sim is RealSim real ? real.DebugSpawnAt(kind, px, py, 1, 0.5f) : "no sim",
+                        r => Debug.Log($"parade {kind} at ({px:F0}, {py:F0}): {r}"));
+                }
             }
             if (spawnKind != null && !spawned && Time.time > 3f && spawnAt.HasValue)
             {

@@ -179,26 +179,100 @@ namespace Hollowtide.World
             var view = WorldKit.GroundRect(rig.Cam);
             var view2 = new Rect(view.x, view.y, view.width, view.height);   // ground x and z are sim x and y
 
-            terrain.Show(cur);
-            ShowNodes(cur);
-            ShowMountains(cur);
-            ShowRiftsAndRuins(cur);
-            ShowPiles(cur);
-            ShowSplitters(cur);
-            // Socket arrows on placed buildings are drawn by the UI now (shift-ui, 2026-11-04): not here too.
-            // ShowSockets();
-            ShowStuck();
-            ShowFlashes();
-            fog.Show(cur);
-            buildings.Show(cur);
-            ShowJunctions(cur);
-            siteBars.Show(cur, buildings);
-            ShowUnloaderSigns(cur);
-            HideUnknownBuildings(cur);
-            // After the buildings took this snapshot (a hook may look up a building placed this frame),
-            // before the hero (his carry flyers start from these events).
-            FeelHooks.Raise(cur, runner.Events, runner.Sim);
-            towers?.Show(cur, buildings, runner.Sim.BuildingNames);
+            // 12 Nov (the crossbow material threw inside the crowd draw and blanked the crowd, the hero and the units for the whole
+            // run): each step runs on its own, a step that throws is reported once with its stack and every other step still draws.
+            for (int step = 0; step < Steps; step++)
+            {
+                try { DrawStep(step, prev, cur, a, view2); }
+                catch (System.Exception e) { StepFailed(step, e); }
+            }
+            if (Time.frameCount % 600 == 0) Debug.Log($"WorldGame: {cur.BeltItemCount} belt items, {cur.ProjectileCount} projectiles, hero stack {cur.HeroStackCount}, instances drawn last frame {InstancedBatch.DrawnLastFrame}");
+            InstancedBatch.DrawnLastFrame = 0;
+            if (!logged && Time.time > 6f)
+            {
+                logged = true;
+                var c = rig.Cam.transform;
+                Debug.Log($"WorldGame camera: at {c.position}, looking {c.forward}, distance {rig.Distance:F1}, fov {rig.Cam.fieldOfView}, ortho {rig.Cam.orthographic}, rect {rig.Cam.rect}, view {view}, enemies drawn {crowd.Drawn}");
+            }
+        }
+
+        const int Steps = 37;
+        readonly int[] stepFails = new int[Steps];
+
+        // The first throw of a step with its stack, then a count every 600 more, so a broken part is seen in the log but never
+        // floods it or stops the frame.
+        void StepFailed(int step, System.Exception e)
+        {
+            int n = ++stepFails[step];
+            if (n == 1) Debug.LogError($"WorldGame step {step} threw, the other steps still draw: {e}");
+            else if (n % 600 == 0) Debug.LogError($"WorldGame step {step} has thrown {n} times: {e.GetType().Name}: {e.Message}");
+        }
+
+        // One part of the frame, in the order they always ran.
+        void DrawStep(int step, RenderSnapshot prev, RenderSnapshot cur, float a, Rect view2)
+        {
+            switch (step)
+            {
+                case 0: terrain.Show(cur); break;
+                case 1: ShowNodes(cur); break;
+                case 2: ShowMountains(cur); break;
+                case 3: ShowRiftsAndRuins(cur); break;
+                case 4: ShowPiles(cur); break;
+                case 5: ShowSplitters(cur); break;
+                // Socket arrows on placed buildings are drawn by the UI now (shift-ui, 2026-11-04): not here too.
+                case 6: ShowStuck(); break;
+                case 7: ShowFlashes(); break;
+                case 8: fog.Show(cur); break;
+                case 9: buildings.Show(cur); break;
+                case 10: ShowJunctions(cur); break;
+                case 11: siteBars.Show(cur, buildings); break;
+                case 12: ShowUnloaderSigns(cur); break;
+                case 13: HideUnknownBuildings(cur); break;
+                // After the buildings took this snapshot (a hook may look up a building placed this frame),
+                // before the hero (his carry flyers start from these events).
+                case 14: FeelHooks.Raise(cur, runner.Events, runner.Sim); break;
+                case 15: towers?.Show(cur, buildings, runner.Sim.BuildingNames); break;
+                case 16: FrameMarks(cur); break;
+                case 17: oakMotion?.Show(cur, buildings, runner.Sim.BuildingNames); break;
+                case 18: makerPass?.Show(); break;
+                case 19: lights?.Show(cur, buildings, rig.Cam); break;
+                case 20: night?.Show(cur, buildings, rig.Cam); break;
+                case 21: props.Show(cur, rig.Cam); break;
+                case 22: walls.Show(cur); break;
+                case 23: LiftGates(cur, a); break;
+                case 24: belts.Show(cur, a, view2); break;
+                case 25: crowd.Show(prev, cur, a, view2); break;
+                case 26: bossLook?.Show(prev, cur, a); break;
+                case 27: creatures?.Show(prev, cur, a); break;
+                case 28: units.Show(prev, cur, a); break;
+                case 29: shots.Show(cur, a, view2); break;
+                case 30: bars.Show(prev, cur, a, view2, rig.Cam); break;
+                case 31: hero.Show(prev, cur, a, belts); break;
+                case 32: hearth?.Show(cur); break;
+                case 33: tileGrid.Show(GridAt?.Invoke()); break;
+                case 34: enemyRoad.Show(cur.Roads); break;
+                case 35:
+                    if (LookAt.HasValue && rig != null)
+                    {
+                        rig.Yaw = LookYaw;
+                        rig.Jump(WorldKit.ToWorld(LookAt.Value.x, LookAt.Value.y), LookDistance);
+                        rig.Locked = false;
+                        LookAt = null;
+                    }
+                    break;
+                case 36:
+                    Lightning(cur);
+                    WardenSpin(prev, cur);
+                    PlayEvents(prev, cur);
+                    Light(cur);
+                    if (Follow) FollowAction(cur);
+                    break;
+            }
+        }
+
+        // The pause signs, the heal pluses and the hero's target mark.
+        void FrameMarks(RenderSnapshot cur)
+        {
             // A building the player paused (sim bd7170c): the pause sign over its roof; its motion and smoke already stop as for any stall.
             for (int i = 0; i < cur.BuildingCount; i++)
                 if (cur.BuildingPaused[i] && !cur.BuildingWrecked[i] && FogRenderer.Revealed(cur, cur.BuildingX[i], cur.BuildingY[i]) && buildings.Roof(cur.BuildingId[i], out var pmid, out float ptop, out _))
@@ -223,44 +297,6 @@ namespace Hollowtide.World
                     var ground = ts < cur.Enemies.High && cur.Enemies.Alive[ts] ? WorldKit.ToWorld(cur.Enemies.X[ts], cur.Enemies.Y[ts], 0f) : new Vector3(b.center.x, b.min.y, b.center.z);
                     marks.Now(GroundMarks.Kind.WarnRing, ground, feet, 0.8f);
                 }
-            }
-            oakMotion?.Show(cur, buildings, runner.Sim.BuildingNames);
-            makerPass?.Show();
-            lights?.Show(cur, buildings, rig.Cam);
-            night?.Show(cur, buildings, rig.Cam);
-            props.Show(cur, rig.Cam);
-            walls.Show(cur);
-            LiftGates(cur, a);
-            belts.Show(cur, a, view2);
-            crowd.Show(prev, cur, a, view2);
-            bossLook?.Show(prev, cur, a);
-            creatures?.Show(prev, cur, a);
-            units.Show(prev, cur, a);
-            shots.Show(cur, a, view2);
-            bars.Show(prev, cur, a, view2, rig.Cam);
-            hero.Show(prev, cur, a, belts);
-            hearth?.Show(cur);
-            tileGrid.Show(GridAt?.Invoke());
-            enemyRoad.Show(cur.Roads);
-            if (LookAt.HasValue && rig != null)
-            {
-                rig.Yaw = LookYaw;
-                rig.Jump(WorldKit.ToWorld(LookAt.Value.x, LookAt.Value.y), LookDistance);
-                rig.Locked = false;
-                LookAt = null;
-            }
-            Lightning(cur);
-            WardenSpin(prev, cur);
-            PlayEvents(prev, cur);
-            Light(cur);
-            if (Follow) FollowAction(cur);
-            if (Time.frameCount % 600 == 0) Debug.Log($"WorldGame: {cur.BeltItemCount} belt items, {cur.ProjectileCount} projectiles, hero stack {cur.HeroStackCount}, instances drawn last frame {InstancedBatch.DrawnLastFrame}");
-            InstancedBatch.DrawnLastFrame = 0;
-            if (!logged && Time.time > 6f)
-            {
-                logged = true;
-                var c = rig.Cam.transform;
-                Debug.Log($"WorldGame camera: at {c.position}, looking {c.forward}, distance {rig.Distance:F1}, fov {rig.Cam.fieldOfView}, ortho {rig.Cam.orthographic}, rect {rig.Cam.rect}, view {view}, enemies drawn {crowd.Drawn}");
             }
         }
 
@@ -1432,6 +1468,29 @@ namespace Hollowtide.World
             return new BeltRenderer.ItemLook { Mesh = mesh, Material = WorldKit.Toon(tint, tex, 2.5f), Scale = Vector3.one * scale, Size = b.size * scale, Lift = -b.min.y * scale, Turn = Quaternion.identity };
         }
 
+        // The crossbow in a baked archer's right hand (12 Nov, first bake pictures: the crowd had none). A live archer gets it from
+        // feel at run time (SkinnedMotion, CrossbowShot.Attach), which the bake never runs: the same RogueHooded crossbow is copied
+        // into handslot.r here, renderers on (the pack imports it hidden), on its own copies of the materials so the bake's draw
+        // order change never touches the hero's crossbow.
+        static void BakeCrossbow(GameObject go)
+        {
+            var model = Hollowtide.World.CrossbowShot.Model();
+            Transform hand = null;
+            foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t.name == "handslot.r") { hand = t; break; }
+            if (model == null || hand == null) { Debug.LogError("crowd bake: bone_archer has no crossbow (no hand slot or no RogueHooded crossbow)"); return; }
+            var cb = Object.Instantiate(model, hand, false).transform;
+            cb.name = "2H_Crossbow";
+            cb.localPosition = Vector3.zero; cb.localRotation = Quaternion.identity;
+            cb.gameObject.SetActive(true);
+            foreach (var r in cb.GetComponentsInChildren<Renderer>(true))
+            {
+                r.enabled = true;
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) if (mats[i] != null) mats[i] = new Material(mats[i]);
+                r.sharedMaterials = mats;
+            }
+        }
+
         CrowdRenderer.KindLook EnemyLook(string name, Texture skel)
         {
             const string atk = Clips.Chop1H, die = Clips.DeathA;
@@ -1448,7 +1507,7 @@ namespace Hollowtide.World
                         ? new[] { (CrowdRenderer.Aim, Clips.Aim2H, "aim"), (CrowdRenderer.Reload, Clips.Aim2H, "reload"), (CrowdRenderer.Shoot, Clips.Aim2H, "shoot"), (CrowdRenderer.FireDraw, Clips.Aim2H, "fire_draw") }
                         : null;
                     string attack = name == "bone_archer" ? Clips.Aim2H : Clips.SpellRaise;
-                    var baked = CrowdRenderer.BakeModel(name, prefab, go => CreatureLook.DressSkinned(go, name), Clips.WalkSkeleton, attack, Clips.DeathSkeleton,
+                    var baked = CrowdRenderer.BakeModel(name, prefab, go => { CreatureLook.DressSkinned(go, name); if (name == "bone_archer") BakeCrossbow(go); }, Clips.WalkSkeleton, attack, Clips.DeathSkeleton,
                         poses, (pose, t01, model) => FeelHooks.RaiseBakePose(name, pose, t01, model), src.size);
                     return baked;
                 }

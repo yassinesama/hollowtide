@@ -22,11 +22,20 @@ namespace Hollowtide.World
         // others or with the display asleep, never gets a refresh, and a vsync'd frame then waits forever (the start
         // freezes of 11 and 12 Nov; feel's hang sample: main thread and graphics worker both on Unity's frame semaphore).
         static readonly bool Scripted = IsScripted();
+        // -switch uncapped=1 (12 Nov, measuring): a scripted run with no frame target at all, so perflog shows the real cost and
+        // how far it is under 16.7 ms, not the 60 cap.
+        static readonly bool Uncapped = HasArg("uncapped=1");
 
         static bool IsScripted()
         {
             foreach (var a in System.Environment.GetCommandLineArgs())
                 if (a == "-switch" || a == "-worldshot" || a == "-spawn" || a == "-replay" || a == "-clips" || a == "-uishots") return true;
+            return false;
+        }
+
+        static bool HasArg(string s)
+        {
+            foreach (var a in System.Environment.GetCommandLineArgs()) if (a == s) return true;
             return false;
         }
 
@@ -36,7 +45,7 @@ namespace Hollowtide.World
             // OnApplicationFocus(false) and kept vsync on for a window nobody could see (12 Nov).
             focused = Application.isFocused;
             Apply();
-            Debug.Log($"frame cap: {(Scripted ? "scripted run, never vsync" : "vsync only while in front")}, focused {focused}");
+            Debug.Log($"frame cap: {(Scripted ? (Uncapped ? "scripted run, never vsync, uncapped" : "scripted run, never vsync") : "vsync only while in front")}, focused {focused}");
         }
 
         void OnApplicationFocus(bool on) { focused = on; Apply(); }
@@ -49,7 +58,7 @@ namespace Hollowtide.World
             // and clips keep their timing.
             bool paused = Paused != null && Paused();
             bool idle = !Scripted && (paused || !focused);
-            int want = Scripted ? 60 : paused ? Idle : !focused ? Behind : Mathf.Clamp(Cap, 15, 120);
+            int want = Scripted ? (Uncapped ? -1 : 60) : paused ? Idle : !focused ? Behind : Mathf.Clamp(Cap, 15, 120);
             // Vsync only while he plays in front at 60 or more (no tearing in his fullscreen play). Behind, paused, at the
             // 30 battery cap or in a scripted run the frame rate target paces it instead (PERFORMANCE.md section 10).
             int sync = Application.platform == RuntimePlatform.WebGLPlayer ? -1 : (!Scripted && focused && !idle && want >= 60 ? 1 : 0);

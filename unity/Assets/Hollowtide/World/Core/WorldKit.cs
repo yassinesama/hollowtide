@@ -203,11 +203,12 @@ namespace Hollowtide.World
 
         public static int DrawnLastFrame;
         static readonly bool Instancing = SystemInfo.supportsInstancing;
+        static readonly HashSet<Material> saidNoInstancing = new HashSet<Material>();
 
         // The same bodies again with another material and no shadows (the silhouette behind terrain).
         public void DrawWith(Material other)
         {
-            if (count == 0 || Mesh == null || other == null || !Instancing) return;
+            if (count == 0 || Mesh == null || other == null || !Instancing || !other.enableInstancing) return;
             var rp = new RenderParams(other) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false, worldBounds = new Bounds(Vector3.zero, new Vector3(2000, 200, 2000)) };
             for (int sub = 0; sub < Mesh.subMeshCount; sub++)
                 for (int c = 0; c * 1023 < count; c++)
@@ -219,6 +220,7 @@ namespace Hollowtide.World
             if (count == 0 || Mesh == null) return;
             // No instancing (the hidden launch check has no graphics device): skip, never throw every frame.
             if (!Instancing) return;
+            if (Material == null || !Material.enableInstancing) { if (Material != null && saidNoInstancing.Add(Material)) Debug.LogError($"crowd: material {Material.name} is not instanced, these bodies are not drawn"); return; }
             DrawnLastFrame += count;
             // Bounds that cover the whole map: without them Unity may treat the batch as off screen.
             var rp = new RenderParams(Material) { shadowCastingMode = Shadows ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, worldBounds = new Bounds(Vector3.zero, new Vector3(2000, 200, 2000)) };
@@ -228,6 +230,9 @@ namespace Hollowtide.World
             for (int sub = 1; sub < Mesh.subMeshCount && sub - 1 < Subs.Length; sub++)
             {
                 if (Subs[sub - 1] == null) continue;
+                // A part whose material cannot draw instanced is skipped with one error, never a throw that stops the whole frame's
+                // drawing (12 Nov: the crossbow's model material blanked every crowd, the hero and the units).
+                if (!Subs[sub - 1].enableInstancing) { if (saidNoInstancing.Add(Subs[sub - 1])) Debug.LogError($"crowd: material {Subs[sub - 1].name} is not instanced, that part is not drawn"); continue; }
                 var sp = new RenderParams(Subs[sub - 1]) { shadowCastingMode = Shadows ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, worldBounds = rp.worldBounds };
                 for (int c = 0; c * 1023 < count; c++)
                     Graphics.RenderMeshInstanced(sp, Mesh, sub, chunks[c], Mathf.Min(1023, count - c * 1023));

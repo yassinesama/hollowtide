@@ -274,7 +274,9 @@ namespace Hollowtide.World
             foreach (var r in go.GetComponentsInChildren<Renderer>())
                 foreach (var m in r.sharedMaterials) if (m != null && !materials.Contains(m)) materials.Add(m);
             if (materials.Count == 0) materials.Add(WorldKit.NoSnow(WorldKit.Toon(Color.white, null, 3f)));
-            foreach (var m in materials) m.renderQueue = WorldKit.BodyQueue;   // after the see-through silhouette (SilhouetteFirst)
+            // After the see-through silhouette (SilhouetteFirst); and drawn instanced, which a material from a model file (the
+            // archer's crossbow, 12 Nov) does not allow until told: without it every crowd draw threw and the whole crowd vanished.
+            foreach (var m in materials) { m.renderQueue = WorldKit.BodyQueue; m.enableInstancing = true; }
             look.Material = materials[0];
             look.Subs = materials.Count > 1 ? materials.GetRange(1, materials.Count - 1).ToArray() : null;
             if (anim != null) { anim.playAutomatically = false; anim.Stop(); }

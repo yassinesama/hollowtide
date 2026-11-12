@@ -12,7 +12,11 @@ limit="$1"; shift
 
 bash "$ROOT/tools/one-game.sh" || exit 3
 caffeinate -u -t 5
-open -n "$APP" --args "$@"
+# Never takes the focus (Yassine, 11 Nov night: "each time it starts the game it takes the focus"): open -g keeps the
+# window behind, and if Unity still brings itself to the front, the app that was in front gets it straight back.
+# Rendering goes on behind (Player settings: runInBackground and visibleInBackground are on).
+front="$(osascript -e 'tell application "System Events" to get the bundle identifier of first process whose frontmost is true' 2>/dev/null)"
+open -g -n "$APP" --args "$@"
 pid=""
 for _ in $(seq 1 60); do
   pid="$(pgrep -n -f 'Hollowtide[.]ap[p]/Contents/MacOS/Hollowtide')"
@@ -22,6 +26,14 @@ done
 [ -z "$pid" ] && { echo "the game did not start"; exit 2; }
 echo "$pid"
 caffeinate -d -i -w "$pid" &
+if [ -n "$front" ]; then
+  ( for _ in $(seq 1 40); do
+      kill -0 "$pid" 2>/dev/null || break
+      now="$(osascript -e 'tell application "System Events" to get the unix id of first process whose frontmost is true' 2>/dev/null)"
+      [ "$now" = "$pid" ] && osascript -e "tell application id \"$front\" to activate" >/dev/null 2>&1
+      sleep 0.5
+    done ) &
+fi
 ends=$((SECONDS + ${limit%.*}))
 while kill -0 "$pid" 2>/dev/null; do
   if [ "$SECONDS" -ge "$ends" ]; then

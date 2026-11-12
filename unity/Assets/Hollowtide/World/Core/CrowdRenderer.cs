@@ -216,6 +216,7 @@ namespace Hollowtide.World
         public static KindLook Bake(string modelPath, Texture tex, Color tint, Color glow, string walk, string attack, string die, float scale = 1f, float lift = 0f)
         {
             var look = new KindLook { Material = WorldKit.NoSnow(WorldKit.Toon(tint, tex, 3f, glow)), Scale = scale, Lift = lift };
+            look.Material.renderQueue = WorldKit.BodyQueue;   // after the see-through silhouette (SilhouetteFirst)
             var prefab = Resources.Load<GameObject>(modelPath);
             // Loud on every way a bake can come out empty or frozen (9 Nov: pyromancers seen as none), so a missing
             // model, clip or mesh shows in the log as an error, never as an invisible unit.
@@ -380,7 +381,9 @@ namespace Hollowtide.World
             foreach (var b in batches) b.Draw();
             // Behind a cliff they stay seen (11 Nov): the living again as a flat blue (units) or red (enemies) silhouette,
             // drawn only where terrain is in front of them; the dying and the bodies are left out.
-            seenBehind ??= WorldKit.Silhouette(UseUnits ? WorldKit.UnitSeen : WorldKit.EnemySeen);
+            // Drawn before the bodies (queue 2001, bodies at BodyQueue), so only terrain can light it: drawn after, it lit every
+            // place a body hides its own parts (11 Nov night: runners' chests red under their skulls in plain view, as the hero's face was).
+            seenBehind ??= WorldKit.SilhouetteFirst(UseUnits ? WorldKit.UnitSeen : WorldKit.EnemySeen);
             for (int i = 0; i < batches.Count; i++)
                 if ((i / (Frames * Tints)) % States != 2) batches[i].DrawWith(seenBehind);
         }

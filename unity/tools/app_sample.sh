@@ -11,7 +11,7 @@ if ! bash "$ROOT/tools/one-game.sh"; then echo "sample held"; exit 0; fi
 mkdir -p "$out"
 caffeinate -u -t 5
 # Through open: the game sits in its own process group, never the terminal's (the panic of 2026-11-06).
-open -n "$APP" --args -mute -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -ApplePersistenceIgnoreState YES -logFile "$out/$name.log" "$@"
+open -g -n "$APP" --args -mute -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -ApplePersistenceIgnoreState YES -logFile "$out/$name.log" "$@"
 pid=""
 for _ in $(seq 1 60); do
   pid="$(pgrep -n -f 'Hollowtide[.]ap[p]/Contents/MacOS/Hollowtide')"

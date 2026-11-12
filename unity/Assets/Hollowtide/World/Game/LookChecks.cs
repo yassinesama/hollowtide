@@ -197,6 +197,7 @@ namespace Hollowtide.World
                 if (k == "camera") { CameraRig.NoInput = true; var c3 = v.Split('_'); if (c3.Length == 3 && float.TryParse(c3[0], out var cx) && float.TryParse(c3[1], out var cy) && float.TryParse(c3[2], out var cd)) { WorldGame.LookAt = new Vector2(cx, cy); WorldGame.LookDistance = cd; } }
                 // fxlog=1: once a second, how many enemies burn, are slowed, frozen, stunned.
                 if (k == "fxlog" && v == "1") fxLog = true;
+                if (k == "clickenemy" && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ce)) clickEnemyAt = ce;
                 // herolog=1: once a second, where the hero stands (the click check reads it).
                 if (k == "herolog" && v == "1") heroLog = true;
                 // feed=catapult.fire_pot: that tower kind loaded with that ammo (after the fill).
@@ -286,10 +287,38 @@ namespace Hollowtide.World
             }
         }
 
+        // clickenemy=<seconds> (11 Nov night): at that time, a click on the chest of the biggest enemy in view, where it is
+        // drawn; logs what the pick returned against what was aimed at, then tells the hero to attack it (the target mark).
+        float clickEnemyAt = -1f;
+        void ClickEnemy()
+        {
+            var cam = Camera.main;
+            var en = runner.Cur.Enemies;
+            int aim = -1; Bounds aimBox = default; float biggest = 0f;
+            for (int i = 0; i < en.High; i++)
+            {
+                if (!en.Alive[i]) continue;
+                var b = BodyPicks.EnemyBox(i);
+                if (!b.HasValue || b.Value.size.y <= biggest) continue;
+                biggest = b.Value.size.y; aim = i; aimBox = b.Value;
+            }
+            if (aim < 0 || cam == null) { Debug.Log("clickenemy: no enemy drawn"); return; }
+            var chest = aimBox.center + Vector3.up * aimBox.extents.y * 0.3f;
+            var sp = cam.WorldToScreenPoint(chest);
+            int want = SimIds.Enemy(aim, en.Generation[aim]);
+            bool hit = ui.TryPickEnemy(new Vector2(sp.x, sp.y), out int got);
+            Debug.Log($"clickenemy: aimed at slot {aim} (box {aimBox.size.y:F1} m tall, its feet at {aimBox.min.y:F1} m) on screen ({sp.x:F0}, {sp.y:F0}): picked {(hit ? (got == want ? "it" : "another enemy " + got) : "nothing")}; hero over? {ui.IsOverHero(new Vector2(sp.x, sp.y))}");
+            if (!hit) return;
+            var cmd = new AttackTarget { enemyId = got };
+            cmd.ids.Add(ui.State.hero.id);
+            ui.Send(cmd, r => Debug.Log("clickenemy: hero attack order " + (r.ok ? "ok" : r.reason)));
+        }
+
         // Every frame.
         public void Step()
         {
             AtThreeSeconds();
+            if (clickEnemyAt >= 0f && Time.time >= clickEnemyAt) { clickEnemyAt = -1f; ClickEnemy(); }
             if (fxLog && Time.time > fxLogAt)
             {
                 fxLogAt = Time.time + 1f;

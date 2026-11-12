@@ -24,8 +24,19 @@ namespace Hollowtide.UI
         public System.Func<string, Vector2?> BarButton;
         public System.Func<Vector2, Vector2> WorldToScreen;
 
+        // Every frame: under whatever the top strip covers now, never higher than where it was made (12 Nov).
+        readonly float firstTop;
+        public void Under(float cover)
+        {
+            float top = Mathf.Max(firstTop, cover + 8f);
+            if (Mathf.Abs(-root.anchoredPosition.y - top) < 0.5f) return;
+            root.anchoredPosition = new Vector2(0, -top);
+            say.rectTransform.anchoredPosition = new Vector2(0, -top - Height - helperHeight - 12f);
+        }
+
         public TutorialCard(Transform parent, float top, bool touch)
         {
+            firstTop = top;
             this.touch = touch;
             helperHeight = touch ? 40f : 22f;
             root =UiKit.Framed("Tutorial", parent, UiKit.Panel).rectTransform;

@@ -290,6 +290,9 @@ namespace Hollowtide.UI.Test
                     if (!t.enabled || string.IsNullOrEmpty(t.text) || t.color.a < 0.1f) continue;
                     if (t.GetComponentInParent<UnityEngine.UI.Button>() != null) continue;   // a button's own words
                     if (PanelOf(t.transform) != panel) continue;   // another panel drawn over or under it
+                    // A click area over its own little sign (the red badge's 'hit' over its count): one piece.
+                    var own = b.transform.parent;
+                    if (own != null && own != panel && t.transform.IsChildOf(own)) continue;
                     var tr = GlyphRect(t);
                     float w = Mathf.Min(br.xMax, tr.xMax) - Mathf.Max(br.xMin, tr.xMin);
                     float h = Mathf.Min(br.yMax, tr.yMax) - Mathf.Max(br.yMin, tr.yMin);
@@ -308,6 +311,35 @@ namespace Hollowtide.UI.Test
                 if (layer == null) continue;
                 if (GlyphRect(t).yMax > coverBottom + 2f)
                     found.Append(shot).Append(": world sign '").Append(t.text.Length > 40 ? t.text.Substring(0, 40) : t.text).Append("' under the top strip\n");
+            }
+            // The panel rule (12 Nov): no panel lies over the strip's words (the Dusk banner hid the resource row).
+            var panels = new System.Collections.Generic.List<RectTransform>();
+            foreach (var img in ui.GetComponentsInChildren<UnityEngine.UI.Image>(false))
+            {
+                var root = PanelOf(img.transform) as RectTransform;
+                if (root == null || root != img.transform || !img.enabled || img.color.a < 0.3f) continue;
+                if (root.name == "TopStrip" || root.name == "WorldOverlay") continue;
+                var r = ScreenRect(root);
+                if (r.width * r.height > 0.8f * Screen.width * Screen.height) continue;   // a whole screen dim (pause, end)
+                panels.Add(root);
+            }
+            foreach (var t in texts)
+            {
+                if (!t.enabled || string.IsNullOrEmpty(t.text) || !t.gameObject.activeInHierarchy) continue;
+                if (t.GetComponentInParent<UnityEngine.UI.Button>() != null) continue;
+                var home = PanelOf(t.transform);
+                if (home.name != "TopStrip" && t.name != "tonight") continue;
+                var tr = GlyphRect(t);
+                foreach (var p in panels)
+                {
+                    if (p == home || t.transform.IsChildOf(p)) continue;
+                    var pr = ScreenRect(p);
+                    float w = Mathf.Min(pr.xMax, tr.xMax) - Mathf.Max(pr.xMin, tr.xMin);
+                    float h = Mathf.Min(pr.yMax, tr.yMax) - Mathf.Max(pr.yMin, tr.yMin);
+                    if (w > 2f && h > 2f)
+                        found.Append(shot).Append(": panel '").Append(p.name).Append("' over strip text '")
+                             .Append(t.text.Length > 40 ? t.text.Substring(0, 40) : t.text).Append("'\n");
+                }
             }
             if (found.Length == 0) return;
             System.IO.File.AppendAllText(file, found.ToString());
@@ -714,6 +746,18 @@ namespace Hollowtide.UI.Test
             game.State.takenDown.Clear();
             yield return Frames(2);
             yield return Shot(dir, "ui-06a-coming-down.png");
+
+            // 6a2. Its card: the greyed "Coming down 40%" and Keep it beside it; Keep it calls the take down off.
+            ui.Placement.Cancel();
+            going.takeDownProgress = 0.4f;
+            ui.Select(going.id);
+            yield return Frames(3);
+            yield return Shot(dir, "ui-06a2-keep-it.png");
+            Press("keep");
+            yield return Frames(3);
+            Debug.Log("ui shot: Keep it, still coming down " + (going.takeDownProgress > 0f));
+            ui.Select(0);
+            going.takeDownProgress = 0f;
             game.State.sites.Clear();
 
             // 6b. A crossed tile: two belts at one place, Take down names the bridge first.

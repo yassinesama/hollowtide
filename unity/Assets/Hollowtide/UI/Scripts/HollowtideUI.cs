@@ -847,6 +847,10 @@ namespace Hollowtide.UI
             overlay.EnemyBars = EnemyHealthBars;
             overlay.TopCoverPx = top != null ? top.CoverPx : 0f;
             overlay.Refresh(s, Cam);
+            // Panels hung from the top start under what the strip covers now, in the safe area's units.
+            float coverUnits = CoverUnits();
+            banners.Under(coverUnits);
+            tutorial?.Under(coverUnits);
             banners.Refresh(s);
             OrdersFrame(s, input);
             FocusFrame(s, input, ended);
@@ -902,6 +906,16 @@ namespace Hollowtide.UI
 
         // Screen pixels the top strip and its lines cover, for the overlay and the shots' overlap check.
         public float TopCoverPx => top != null ? top.CoverPx : 0f;
+
+        // The same, measured down from the top of the safe area in canvas units.
+        static readonly Vector3[] safeCorners = new Vector3[4];
+        float CoverUnits()
+        {
+            if (top == null) return 0f;
+            safeRoot.GetWorldCorners(safeCorners);
+            float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
+            return Mathf.Max(0f, (safeCorners[1].y - (Screen.height - top.CoverPx)) / k);
+        }
 
         // Takes the last placement back (Cmd Z, the Undo button on a phone).
         public void UndoLast()

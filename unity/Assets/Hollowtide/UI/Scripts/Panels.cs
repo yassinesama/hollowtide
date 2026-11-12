@@ -617,6 +617,13 @@ namespace Hollowtide.UI
         Text quitText;
         // Under a taller top strip (the phone's two rows).
         public void BelowStrip(float stripHeight) => banner.anchoredPosition = new Vector2(0, -stripHeight - 12f);
+        // Every frame: under whatever the strip covers now, its resource band and lines included (12 Nov:
+        // the Dusk banner hid the resource row once it took its own line). Never higher than its old spot.
+        public void Under(float cover)
+        {
+            float y = -Mathf.Max(56f, cover + 8f);
+            if (Mathf.Abs(banner.anchoredPosition.y - y) > 0.5f) banner.anchoredPosition = new Vector2(0, y);
+        }
         Text againText;
         Button againButton;
         bool restarting;

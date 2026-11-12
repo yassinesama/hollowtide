@@ -75,7 +75,7 @@
   },
   "mire_eel": {
     "behaviour": "walker", "ring": 1, "hp": 60, "speed": 6, "size": 0.9, "damage": 8, "attacksPerSecond": 1.0, "windupSeconds": 0.4,
-    "flies": false, "swims": "only", "ethereal": false, "armor": 0, "targets": "nearest_building", "landsAtShoreNearest": "hearthfire",
+    "flies": false, "swims": "only", "ethereal": false, "armor": 0, "targets": "nearest_building",
     "resist": {}, "immune": [], "weakTo": {"pierce": 1.5, "lightning": 1.5}
   },
   "drowned": {

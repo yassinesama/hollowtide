@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: ui-newcomer parade content-check play-barracks play-testbed play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: ui-newcomer-guided ui-newcomer parade content-check play-barracks play-testbed play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -294,3 +294,7 @@ parade: quiet
 # The scripted beginner: a bot that only does what the screen texts point to, for the first nights. Report in unity/build/newcomer.
 ui-newcomer: quiet
 	$(DOTNET) run -c Release --project "unity/Assets/Hollowtide/UI/Newcomer~/Newcomer.csproj" -- --seed 7 --nights 4
+
+# The scripted beginner on the two guided games: does only what each step shows. Report in unity/build/newcomer/guided-report.txt.
+ui-newcomer-guided: quiet
+	$(DOTNET) run -c Release --project "unity/Assets/Hollowtide/UI/Newcomer~/Newcomer.csproj" -- --guided --seed 7

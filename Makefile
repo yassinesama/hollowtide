@@ -76,6 +76,7 @@ unity-ui-mac: quiet
 # then take its screenshots into unity/build/ui-shots (named ui-*.png) and quit.
 ui-shots: quiet
 	$(LOCKED) $(MAKE) --no-print-directory ui-shots-steps
+	@if [ -s unity/build/ui-shots/ui-overlaps.txt ]; then echo "ui-shots: a button covers text, see unity/build/ui-shots/ui-overlaps.txt"; cat unity/build/ui-shots/ui-overlaps.txt; exit 1; fi
 
 # One grant, one run: the build and the shots go under one lock.
 ui-shots-steps:
@@ -229,6 +230,7 @@ sim-sync:
 	git archive $(SIM_REF) sim/Core sim/Game | tar -x -C unity/Temp/sim-sync --strip-components=1
 	rsync -a --delete --exclude bin --exclude obj --exclude .build --exclude .gitignore --exclude "*.csproj" --exclude "*.meta" unity/Temp/sim-sync/Core unity/Temp/sim-sync/Game unity/Assets/Hollowtide/Bridge/Sim/
 	git rev-parse --short $(SIM_REF) > unity/Assets/Hollowtide/Bridge/Sim/SYNCED_FROM
+	bash unity/tools/sim_stamp.sh
 
 # Build and test the sim. It no longer copies into Unity: commit, then tell the hash; shift-world syncs it.
 sim-check:

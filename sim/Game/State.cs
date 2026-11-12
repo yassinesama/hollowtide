@@ -309,6 +309,18 @@ namespace Hollowtide.Game
         }
         List<string> loadedBuildings;
 
+        /// <summary>
+        /// 12 Nov, for the newcomer bot: the building and wall kinds the core's level lets him place now, by name (the Hearthfire left out).
+        /// PlaceBuilding and PlaceWall refuse the others with locked_at_N. A new list each call.
+        /// </summary>
+        public List<string> Unlocked()
+        {
+            var list = new List<string>();
+            for (int k = 0; k < t.Buildings.Count; k++) if (k != sim.Content.HearthfireKind && sim.LevelReached(t.Buildings[k].Level)) list.Add(t.Buildings[k].Name);
+            foreach (var w in t.Walls) if (sim.LevelReached(w.Level)) list.Add(w.Name);
+            return list;
+        }
+
         /// <summary>How many buildings show red, for the count on the top bar. Each building's own light is on it: Building.Light and Building.LightReason.</summary>
         public int RedLights => sim.World.RedLights;
         /// <summary>The light of anything by id; a belt, a fork, a wall or a gate answers None with NotLit.</summary>

@@ -69,14 +69,15 @@ namespace Hollowtide.Game
         bool genericPlan;
         int calledOnDay;
 
-        public Bot(Sim sim, bool bossLane = false, bool feedByHand = true, bool buildPlan = true, bool generic = false, bool newcomer = false)
+        /// <param name="keepBuildCircle">12 Nov, the newcomer bot: leave the build circle as a player has it (no DebugBuildRadius), so a screen driven bot that asks this one for a step plays under the player's rules.</param>
+        public Bot(Sim sim, bool bossLane = false, bool feedByHand = true, bool buildPlan = true, bool generic = false, bool newcomer = false, bool keepBuildCircle = false)
         {
             this.sim = sim;
             Newcomer = newcomer;
             BossLane = bossLane;
             FeedByHand = feedByHand;
             BuildPlan = buildPlan;
-            sim.Apply(new DebugBuildRadius(0)); // a bot has no hand on the map: it places from anywhere, but what it places takes its time. A command, so a save of it replays.
+            if (!keepBuildCircle) sim.Apply(new DebugBuildRadius(0)); // a bot has no hand on the map: it places from anywhere, but what it places takes its time. A command, so a save of it replays.
             if (!buildPlan) return;
             // The first map has its own tuned layout; any other map (a generated one) gets one found from the map itself.
             if (generic || sim.Map.Key != "maps/first") { genericPlan = true; BuildGenericPlan(); return; } // generic: the difficulty bench plays every map alike

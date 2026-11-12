@@ -31,6 +31,19 @@ namespace Hollowtide.Core
 
         public bool CliffBetween(int a, int b) => level[a] != level[b] && !ramp[a] && !ramp[b];
 
+        /// <summary>
+        /// 11 Nov night, height (DESIGN.md "height, one rule set"): can something standing on cell a touch something on cell b? The same floor,
+        /// or both on a ramp. A melee blow, a splash, an aura, a landing spot all ask this; walking keeps CliffBetween; arrows ignore it.
+        /// </summary>
+        public bool Joined(int a, int b) => level[a] == level[b] || (ramp[a] && ramp[b]);
+
+        /// <summary>How far a drawn ramp runs out from the cliff edge on the low side, in metres (shift-world draws the slope this long).</summary>
+        public const float RampRunMetres = 9f;
+        /// <summary>Per ramp cell: how far up the slope its centre is, 0 at the foot (RampRunMetres out) to 1 at the cliff edge and on the top. 0 off ramps.</summary>
+        public readonly float[] RampRise;
+        /// <summary>Per ramp cell: the uphill direction (a unit vector into the plateau). 0, 0 off ramps.</summary>
+        public readonly float[] RampUpX, RampUpY;
+
         /// <summary>Per cell: a standing tree (a blocking node with wood left). Solid for walkers, units and climbers; fliers pass over.</summary>
         public readonly bool[] tree;
 
@@ -91,6 +104,9 @@ namespace Hollowtide.Core
             terrain = new byte[Width * Height];
             level = new byte[Width * Height];
             ramp = new bool[Width * Height];
+            RampRise = new float[Width * Height];
+            RampUpX = new float[Width * Height];
+            RampUpY = new float[Width * Height];
             beltOnly = new bool[Width * Height];
             deadSoil = new bool[Width * Height];
             tree = new bool[Width * Height];
@@ -165,15 +181,34 @@ namespace Hollowtide.Core
         }
 
         /// <summary>A ramp: the cells on both sides of this stretch of cliff (centres within 1.5 m of it) can be walked up and down.</summary>
-        public void MarkRamp(Vec2 a, Vec2 b)
+        public void MarkRamp(Vec2 a, Vec2 b) => MarkRamp(a, b, null);
+
+        /// <summary>
+        /// A ramp on the edge of this plateau (11 Nov night): as above, and on the low side the whole drawn slope too, RampRunMetres out along the
+        /// segment's length, with each cell's rise (0 at the foot, 1 at the edge) and the uphill direction. polygon null: the short ramp only.
+        /// </summary>
+        public void MarkRamp(Vec2 a, Vec2 b, Vec2[] polygon)
         {
+            var ab = b - a;
+            float len = (float)Math.Sqrt(ab.LengthSq);
+            // Uphill: the segment's normal that points into the plateau (tested a little inside from the middle).
+            var n = len < 1e-3f ? new Vec2(0, 0) : new Vec2(-ab.y / len, ab.x / len);
+            if (polygon != null && len >= 1e-3f && !PointInPolygon((a + b) * 0.5f + n * 0.5f, polygon)) n = new Vec2(-n.x, -n.y);
             for (int cy = 0; cy < Height; cy++)
                 for (int cx = 0; cx < Width; cx++)
                 {
+                    int cell = cy * Width + cx;
                     var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
-                    var ab = b - a;
-                    float t = ab.LengthSq < 1e-6f ? 0 : Math.Max(0, Math.Min(1, ((c.x - a.x) * ab.x + (c.y - a.y) * ab.y) / ab.LengthSq));
-                    if (Vec2.Dist(c, a + ab * t) <= 1.5f) ramp[cy * Width + cx] = true;
+                    float raw = ab.LengthSq < 1e-6f ? 0 : ((c.x - a.x) * ab.x + (c.y - a.y) * ab.y) / ab.LengthSq;
+                    float t = Math.Max(0, Math.Min(1, raw));
+                    bool near = Vec2.Dist(c, a + ab * t) <= 1.5f;
+                    float into = (c.x - a.x) * n.x + (c.y - a.y) * n.y;           // metres into the plateau, negative out on the low side
+                    bool slope = polygon != null && raw >= 0 && raw <= 1 && into < 0 && -into <= RampRunMetres;
+                    if (!near && !slope) continue;
+                    ramp[cell] = true;
+                    if (polygon == null) continue;
+                    float rise = into >= 0 ? 1f : Math.Max(0f, 1f + into / RampRunMetres);
+                    if (rise >= RampRise[cell]) { RampRise[cell] = rise; RampUpX[cell] = n.x; RampUpY[cell] = n.y; }
                 }
         }
 

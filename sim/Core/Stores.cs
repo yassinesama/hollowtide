@@ -336,7 +336,7 @@ namespace Hollowtide.Core
 
     /// <summary>
     /// Why a tower that holds ammo holds its fire (11 Nov evening). OnlyImmune: every enemy in its range is one none of its ammo hurts (a ghost under rocks).
-    /// TooClose: the only ones it could hurt stand inside its minimum range (the catapult's 5 m). Both at once say TooClose: there is one it could hurt, only too near.
+    /// TooClose: the only ones it could hurt stand inside its minimum range. Both at once say TooClose: there is one it could hurt, only too near.
     /// </summary>
     public enum HoldFire : byte { None = 0, OnlyImmune = 1, TooClose = 2 }
 

@@ -140,7 +140,7 @@ namespace Hollowtide.Game
             for (int i = 0; i < map.Plateaus.Count; i++)
             {
                 World.Grid.MarkPlateau(map.Plateaus[i].Polygon, (byte)(i + 1));
-                foreach (var (ra, rb) in map.Plateaus[i].Ramps) World.Grid.MarkRamp(ra, rb);
+                foreach (var (ra, rb) in map.Plateaus[i].Ramps) World.Grid.MarkRamp(ra, rb, map.Plateaus[i].Polygon);
             }
             var groves = new Dictionary<string, int>();
             foreach (var n in map.Nodes)
@@ -236,6 +236,7 @@ namespace Hollowtide.Game
                 if (!u.IsAlive(s) || u.hp[s] <= 0 || u.hp[s] >= u.maxHp[s]) continue;
                 float dx = u.x[s] - core.x, dy = u.y[s] - core.y;
                 if (dx * dx + dy * dy > r2) continue;
+                if (!World.Joined(core, new Vec2(u.x[s], u.y[s]))) continue; // 11 Nov night: the fire's warmth stays on its own floor
                 float rate = u.IdOf(s) == heroUnitId ? Content.HeroHealPerSecond : Content.UnitHealPerSecond;
                 if (rate <= 0) continue;
                 u.hp[s] = Math.Min(u.maxHp[s], u.hp[s] + rate * dt);

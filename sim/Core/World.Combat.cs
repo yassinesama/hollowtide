@@ -89,6 +89,8 @@ namespace Hollowtide.Core
                 float d2 = dx * dx + dy * dy;
                 if (d2 > r2 || d2 < min2) continue;
                 if (towerSlot >= 0 && !CanHurt(Buildings.items[towerSlot], Enemies.kind[s])) continue;
+                // 11 Nov night: a unit's blow (a reach of UnitMeleeRange or less) never lands across a cliff on one on foot; arrows and towers do.
+                if (!tower && range <= UnitMeleeRange && !k.Flies && !k.Ethereal && !Joined(pos, new Vec2(Enemies.x[s], Enemies.y[s]))) continue;
                 if (focusFilter != FocusNone && (!FocusMatches(focusFilter, Enemies.kind[s]) || (!tower && k.OnlyTowersHurt))) continue;
                 float score;
                 switch (rule)
@@ -469,6 +471,8 @@ namespace Hollowtide.Core
                     if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
                     if (!hitsAir && Tables.Enemies[Enemies.kind[s]].Flies) continue;
                     if (shot.Skims && !InWater(s)) continue; // a skimming barrel bursts on the water: only swimmers in it
+                    var sk = Tables.Enemies[Enemies.kind[s]];
+                    if (!sk.Flies && !sk.Ethereal && !Joined(at, new Vec2(Enemies.x[s], Enemies.y[s]))) continue; // 11 Nov night: the burst stays on the floor it lands on
                     float dx = Enemies.x[s] - at.x, dy = Enemies.y[s] - at.y;
                     if (dx * dx + dy * dy <= r2) DamageEnemy(s, damage, shot, events);
                 }
@@ -963,7 +967,7 @@ namespace Hollowtide.Core
                         e.spawnCooldown[s] += k.SpawnEverySeconds;
                         for (int c = 0; c < k.SpawnsCount; c++)
                         {
-                            var at = new Vec2(pos.x + Rng.Range(-1f, 1f), pos.y + Rng.Range(-1f, 1f));
+                            var at = SameFloorSpot(pos, new Vec2(pos.x + Rng.Range(-1f, 1f), pos.y + Rng.Range(-1f, 1f)));
                             int child = SpawnEnemy(k.SpawnsKind, at);
                             if (child == 0) Stats.SpawnsDelayed++;
                             else events.Add(CoreEvents.EnemySpawned, child, k.SpawnsKind, e.IdOf(s), 0, at);
@@ -988,7 +992,7 @@ namespace Hollowtide.Core
                 if (k.FreezesTowerSeconds > 0) FreezeTowersNear(s, k, pos, k.FreezeAuraRadius, k.FreezesTowerSeconds, e.IdOf(s), events);
 
                 // 1. A unit within reach: fight it.
-                int victim = k.AttacksNothing ? -1 : NearestUnit(pos, reach + 0.5f);
+                int victim = k.AttacksNothing ? -1 : NearestUnit(pos, reach + 0.5f, k);
                 if (victim >= 0 && Units.IdOf(victim) == e.ignoreUnit[s]) victim = -1; // gave up on that one: walk on
                 if (victim >= 0 && !k.Boss && !k.Flies && k.AttackRange <= MeleeRange)
                 {
@@ -1024,7 +1028,7 @@ namespace Hollowtide.Core
                 // 2a. A breaker smashes the nearest wall or building it sees on its way (looked up again once a second).
                 if (k.Breaker && !k.Flies && !k.Ethereal)
                 {
-                    if ((Tick + s) % SimTime.TicksPerSecond == 0 || !SmashAlive(e.smashId[s])) e.smashId[s] = FindSmash(pos, BreakerSight);
+                    if ((Tick + s) % SimTime.TicksPerSecond == 0 || !SmashAlive(e.smashId[s])) e.smashId[s] = FindSmash(pos, BreakerSight, k);
                     int sid = e.smashId[s];
                     if (sid != 0)
                     {
@@ -1107,7 +1111,7 @@ namespace Hollowtide.Core
                     if (e.retargetIn[s] <= 0 || !ChaseAlive(e.chaseId[s]))
                     {
                         // The archer (tower_or_refiner) only turns to one within its range; till then it walks the road to the core like a runner.
-                        e.chaseId[s] = FindChase(targets, pos, targets == EnemyTarget.TowerOrRefiner ? k.AttackRange + k.Radius : float.MaxValue);
+                        e.chaseId[s] = FindChase(targets, pos, targets == EnemyTarget.TowerOrRefiner ? k.AttackRange + k.Radius : float.MaxValue, k);
                         e.retargetIn[s] = 1f;
                     }
                     int cid = e.chaseId[s];
@@ -1128,7 +1132,7 @@ namespace Hollowtide.Core
                     bool near = k.Damage <= 0 && k.SmashRadius > 0
                         ? RectGap(pos, db) <= reach // a crusher measures as its crush does, round, or it stops at a corner just out of it
                         : Math.Abs(pos.x - db.Pos.x) <= destHalf + reach && Math.Abs(pos.y - db.Pos.y) <= destHalf + reach;
-                    if (near)
+                    if (near && MeleeReaches(k, pos, db.Pos)) // below a cliff it walks on (the road goes by the ramp) instead of swinging at it
                     {
                         AttackBuilding(s, k, ref db, events);
                         continue;
@@ -1381,7 +1385,7 @@ namespace Hollowtide.Core
             {
                 if (!Working(b)) continue;
                 ref Building t = ref Buildings.items[b];
-                if (Tables.Buildings[t.Kind].Role != BuildingRole.Tower || RectGap(pos, t) > reach) continue;
+                if (Tables.Buildings[t.Kind].Role != BuildingRole.Tower || RectGap(pos, t) > reach || !Joined(pos, t.Pos)) continue; // 11 Nov night: an aura, its own floor only
                 if (k.FreezeOncePerTower)
                 {
                     bool done = false;
@@ -1407,23 +1411,24 @@ namespace Hollowtide.Core
         /// What a breaker goes for, of everything of ours within sight: walls first, then buildings, then belt pieces and splitters last,
         /// so a wall in front of a belt protects it. The nearest within that class; ties go to the lower id. 0 when nothing is in sight.
         /// </summary>
-        int FindSmash(Vec2 pos, float sight)
+        int FindSmash(Vec2 pos, float sight, EnemyKind by = null)
         {
             int best = 0, bestClass = int.MaxValue;
             float bestD = float.MaxValue;
-            void Consider(int id, int cls, float d)
+            void Consider(int id, int cls, float d, Vec2 at)
             {
                 if (d > sight) return;
+                if (by != null && !MeleeReaches(by, pos, at)) return; // 11 Nov night: on another floor, it cannot hit it from here
                 if (cls < bestClass || (cls == bestClass && (d < bestD || (d == bestD && id < best)))) { best = id; bestClass = cls; bestD = d; }
             }
             for (int w = 0; w < Walls.High; w++)
-                if (Walls.IsAlive(w)) Consider(Walls.items[w].Id, 0, DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To));
+                if (Walls.IsAlive(w)) Consider(Walls.items[w].Id, 0, DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To), WallSpot(pos, Walls.items[w].From, Walls.items[w].To));
             for (int b = 0; b < Buildings.High; b++)
-                if (Working(b)) Consider(Buildings.items[b].Id, 1, RectGap(pos, Buildings.items[b]));
+                if (Working(b)) Consider(Buildings.items[b].Id, 1, RectGap(pos, Buildings.items[b]), Buildings.items[b].Pos);
             for (int p = 0; p < BeltPieces.High; p++)
-                if (BeltPieces.IsAlive(p)) Consider(BeltPieces.items[p].Id, 2, DistPointSegment(pos, BeltPieces.items[p].From, BeltPieces.items[p].To));
+                if (BeltPieces.IsAlive(p)) Consider(BeltPieces.items[p].Id, 2, DistPointSegment(pos, BeltPieces.items[p].From, BeltPieces.items[p].To), BeltPieces.items[p].Pos);
             for (int p = 0; p < Splitters.High; p++)
-                if (Splitters.IsAlive(p)) Consider(Splitters.items[p].Id, 2, Vec2.Dist(pos, Splitters.items[p].Pos));
+                if (Splitters.IsAlive(p)) Consider(Splitters.items[p].Id, 2, Vec2.Dist(pos, Splitters.items[p].Pos), Splitters.items[p].Pos);
             return best;
         }
 
@@ -1451,10 +1456,12 @@ namespace Hollowtide.Core
         {
             Enemies.state[s] = (byte)EnemyState.Attacking;
             Enemies.targetId[s] = id;
+            if (!MeleeReaches(k, new Vec2(Enemies.x[s], Enemies.y[s]), at)) { Enemies.state[s] = (byte)EnemyState.Idle; Enemies.targetId[s] = 0; Enemies.windup[s] = 0; return; } // across a cliff
             if (!ReadyToStrike(s, k, at, events)) return;
-            hp -= k.Damage * Enemies.strength[s];
+            float hit = StructureHit(s, k);
+            hp -= hit;
             Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
-            events.Add(CoreEvents.Hit, id, (int)DamageKind.Physical, Enemies.IdOf(s), k.Damage * Enemies.strength[s], at);
+            events.Add(CoreEvents.Hit, id, (int)DamageKind.Physical, Enemies.IdOf(s), hit, at);
         }
 
         /// <summary>Distance from a point to the edge of a building's footprint (0 inside).</summary>
@@ -1580,7 +1587,7 @@ namespace Hollowtide.Core
             return v.Normalized;
         }
 
-        int NearestUnit(Vec2 pos, float radius)
+        int NearestUnit(Vec2 pos, float radius, EnemyKind by = null)
         {
             if (Units.Count == 0) return -1;
             int n = unitBuckets.Query(pos, radius, queryBuffer);
@@ -1590,6 +1597,7 @@ namespace Hollowtide.Core
             {
                 int s = queryBuffer[i];
                 if (!Units.IsAlive(s) || Units.hp[s] <= 0) continue;
+                if (by != null && !MeleeReaches(by, pos, new Vec2(Units.x[s], Units.y[s]))) continue; // above or below a cliff: not in reach
                 float d2 = Vec2.DistSq(pos, new Vec2(Units.x[s], Units.y[s]));
                 if (d2 < bestD || (d2 == bestD && s < best)) { bestD = d2; best = s; }
             }
@@ -1599,15 +1607,19 @@ namespace Hollowtide.Core
         bool ChaseAlive(int id) => id != 0 && ((Buildings.TryResolve(id, out int b) && !Buildings.items[b].Wrecked) || Units.TryResolve(id, out _));
 
         /// <summary>The id of the nearest thing of the hunted sort, or 0 (then it goes for the goal).</summary>
-        int FindChase(EnemyTarget t, Vec2 pos, float within = float.MaxValue)
+        int FindChase(EnemyTarget t, Vec2 pos, float within = float.MaxValue, EnemyKind by = null)
         {
             int best = 0;
             float bestD = float.MaxValue;
+            // 11 Nov night: one on foot that hits in melee hunts only what is on its own floor; with none there it takes the road (which knows the ramps).
+            bool sameFloor = by != null && !by.Flies && !by.Ethereal && by.AttackRange <= MeleeRange;
+            byte floor = Grid.level[Grid.CellOf(pos)];
             if (t == EnemyTarget.Units)
             {
                 for (int s = 0; s < Units.High; s++)
                 {
                     if (!Units.IsAlive(s) || Units.hp[s] <= 0) continue;
+                    if (sameFloor && Grid.level[Grid.CellOf(Units.x[s], Units.y[s])] != floor) continue;
                     float d2 = Vec2.DistSq(pos, new Vec2(Units.x[s], Units.y[s]));
                     if (d2 < bestD) { bestD = d2; best = Units.IdOf(s); }
                 }
@@ -1621,6 +1633,7 @@ namespace Hollowtide.Core
                 if (t == EnemyTarget.TowerOrRefiner && Tables.Buildings[b.Kind].Role != BuildingRole.Tower && Tables.Buildings[b.Kind].Role != BuildingRole.Refiner) continue;
                 if (t == EnemyTarget.Refiners && Tables.Buildings[b.Kind].Role != BuildingRole.Refiner) continue;
                 if (within < float.MaxValue && RectGap(pos, b) > within) continue;
+                if (sameFloor && Grid.level[Grid.CellOf(b.Pos)] != floor) continue;
                 float d2 = Vec2.DistSq(pos, b.Pos);
                 if (d2 < bestD) { bestD = d2; best = b.Id; }
             }
@@ -1628,7 +1641,37 @@ namespace Hollowtide.Core
         }
 
         const float MeleeRange = 1f;        // the kind's default reach; more is a ranged kind
+        /// <summary>A unit whose reach is this or less fights hand to hand (a 1.5 m reach); more is a shooter.</summary>
+        internal const float UnitMeleeRange = 2f;
         const float WallTouchMargin = 0.15f;
+
+        // ----- height (11 Nov night, DESIGN.md "height, one rule set") -----
+
+        /// <summary>Do these two spots touch: the same floor, or both on a ramp (Grid.Joined)?</summary>
+        internal bool Joined(Vec2 a, Vec2 b) => Grid.Joined(Grid.CellOf(a), Grid.CellOf(b));
+
+        /// <summary>
+        /// May this enemy's blow from "from" land on something at "to"? Flyers and ghosts change floor freely and reach anything; a ranged kind
+        /// shoots across a cliff; everything else on foot only reaches what is on its own floor or with it on a ramp.
+        /// </summary>
+        internal bool MeleeReaches(EnemyKind k, Vec2 from, Vec2 to) => k.Flies || k.Ethereal || k.AttackRange > MeleeRange || Joined(from, to);
+
+        /// <summary>Where a wall piece stands for a blow from "from": just past its line on the far side (a wall on a cliff edge belongs to the floor beyond it).</summary>
+        Vec2 WallSpot(Vec2 from, Vec2 a, Vec2 b)
+        {
+            var at = ClosestOnSegment(from, a, b);
+            var d = at - from;
+            return d.LengthSq < 1e-6f ? at : at + d.Normalized * 0.3f;
+        }
+
+        /// <summary>A spot near "want" on the same floor as "home": want itself when it is, else home (a child spawned beside its parent, a landing).</summary>
+        Vec2 SameFloorSpot(Vec2 home, Vec2 want) => Joined(home, want) ? want : home;
+
+        /// <summary>
+        /// What an enemy's blow does to a building, a wall or a belt: damageToBuildings when the kind has it, else its damage, times tonight's strength.
+        /// The one place every blow on a structure reads its number (11 Nov night).
+        /// </summary>
+        float StructureHit(int s, EnemyKind k) => (k.DamageToBuildings >= 0 ? k.DamageToBuildings : k.Damage) * Enemies.strength[s];
 
         void AttackBlocker(int s, EnemyKind k, int blockerId, EventBuffer events)
         {
@@ -1636,6 +1679,10 @@ namespace Hollowtide.Core
             if (Ids.Kind(blockerId) == Ids.KindWall)
             {
                 if (!Walls.TryResolve(blockerId, out int ws)) return;
+                {
+                    var from = new Vec2(Enemies.x[s], Enemies.y[s]);
+                    if (!MeleeReaches(k, from, WallSpot(from, Walls.items[ws].From, Walls.items[ws].To))) { Enemies.state[s] = (byte)EnemyState.Idle; Enemies.targetId[s] = 0; Enemies.windup[s] = 0; return; } // across a cliff
+                }
                 if (StartLeap(s, k, blockerId, events)) return; // a low wall: over it, not through it
                 ref Wall w = ref Walls.items[ws];
                 // Melee only reaches what its body touches: it walks on up to the wall, and those behind the first line wait behind it.
@@ -1669,7 +1716,7 @@ namespace Hollowtide.Core
                 Enemies.targetId[s] = blockerId;
                 FaceEnemy(s, ClosestOnSegment(new Vec2(Enemies.x[s], Enemies.y[s]), w.From, w.To) - new Vec2(Enemies.x[s], Enemies.y[s]));
                 if (!ReadyToStrike(s, k, (w.From + w.To) * 0.5f, events)) return;
-                float wallHit = k.Damage * Enemies.strength[s];
+                float wallHit = StructureHit(s, k);
                 w.Hp -= wallHit;
                 WideHit(k, ClosestOnSegment(new Vec2(Enemies.x[s], Enemies.y[s]), w.From, w.To), wallHit, blockerId);
                 if (k.IgnitesOnTouch && Tables.Walls[w.Kind].Burns) { w.BurnLeft = Math.Max(w.BurnLeft, 5f); w.BurnDps = Math.Max(w.BurnDps, k.BurnPerSecondOnBuildings); }
@@ -1680,6 +1727,7 @@ namespace Hollowtide.Core
             else if (Ids.Kind(blockerId) == Ids.KindUnit)
             {
                 if (!Units.TryResolve(blockerId, out int us)) return;
+                if (!MeleeReaches(k, new Vec2(Enemies.x[s], Enemies.y[s]), new Vec2(Units.x[us], Units.y[us]))) { Enemies.state[s] = (byte)EnemyState.Idle; Enemies.targetId[s] = 0; Enemies.windup[s] = 0; return; } // across a cliff
                 Enemies.state[s] = (byte)EnemyState.Attacking;
                 Enemies.targetId[s] = blockerId;
                 // Same rule as a unit in reach: three seconds on one it cannot hurt, and it walks through past it.
@@ -1732,6 +1780,7 @@ namespace Hollowtide.Core
         void AttackBuilding(int s, EnemyKind k, ref Building b, EventBuffer events)
         {
             if (k.AttacksNothing || b.Wrecked) { Enemies.state[s] = (byte)EnemyState.Idle; return; }
+            if (!loosing && !MeleeReaches(k, new Vec2(Enemies.x[s], Enemies.y[s]), b.Pos)) { Enemies.state[s] = (byte)EnemyState.Idle; Enemies.targetId[s] = 0; Enemies.windup[s] = 0; return; } // across a cliff
             Enemies.state[s] = (byte)EnemyState.Attacking;
             Enemies.targetId[s] = b.Id;
             FaceEnemy(s, new Vec2(b.Pos.x - Enemies.x[s], b.Pos.y - Enemies.y[s]));
@@ -1748,7 +1797,7 @@ namespace Hollowtide.Core
                 return;
             }
             if (!loosing && !ReadyToStrike(s, k, b.Pos, events)) return;
-            float dmg = (k.FireArrowEverySeconds > 0 ? k.FireArrowDamage : k.DamageToBuildings >= 0 ? k.DamageToBuildings : k.Damage) * Enemies.strength[s];
+            float dmg = k.FireArrowEverySeconds > 0 ? k.FireArrowDamage * Enemies.strength[s] : StructureHit(s, k);
             if (k.FireArrowEverySeconds > 0)
             {
                 Enemies.fireArrowIn[s] = loosing ? Math.Max(0f, k.FireArrowEverySeconds - k.FireArrowDrawSeconds) : k.FireArrowEverySeconds; // the draw is part of the cycle: one arrow every FireArrowEverySeconds still
@@ -1890,7 +1939,7 @@ namespace Hollowtide.Core
                 MoveEnemy(s, k, pos, (new Vec2(Units.x[u], Units.y[u]) - pos).Normalized, step, events);
                 return;
             }
-            int sid = k.AttacksNothing ? 0 : FindSmash(pos, RoamSight);
+            int sid = k.AttacksNothing ? 0 : FindSmash(pos, RoamSight, k);
             if (sid != 0 && sid != GoalId)
             {
                 Vec2 at;
@@ -1977,7 +2026,7 @@ namespace Hollowtide.Core
             for (int i = 0; i < corpses.Count; i++)
             {
                 var c = corpses[i];
-                if (Vec2.DistSq(c.Pos, pos) > r2) { corpses[keep++] = c; continue; }
+                if (Vec2.DistSq(c.Pos, pos) > r2 || !Joined(pos, c.Pos)) { corpses[keep++] = c; continue; } // 11 Nov night: an aura, its own floor only
                 int child = SpawnEnemy(c.Kind, c.Pos, e.tag[s]);
                 if (child == 0) { corpses[keep++] = c; Stats.SpawnsDelayed++; continue; }
                 if (Enemies.TryResolve(child, out int cs)) e.raised[cs] = true;
@@ -1999,7 +2048,7 @@ namespace Hollowtide.Core
             if (e.summonIn[s] > 0) return;
             int n = e.summonNext[s];
             float a = n * 2.4f;                                                  // each one on another side
-            var at = pos + new Vec2(DetMath.Cos(a), DetMath.Sin(a)) * (k.Radius + 2f);
+            var at = SameFloorSpot(pos, pos + new Vec2(DetMath.Cos(a), DetMath.Sin(a)) * (k.Radius + 2f));
             int child = SpawnEnemy(k.Summons[n], at, e.tag[s]);
             if (child == 0) { e.summonIn[s] = 1f; Stats.SpawnsDelayed++; return; } // the store is full: try again in a second
             e.summonIn[s] += k.SummonEverySeconds;

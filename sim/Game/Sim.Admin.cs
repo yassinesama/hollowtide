@@ -23,7 +23,7 @@ namespace Hollowtide.Game
                     {
                         if (Math.Max(Math.Abs(x - cx), Math.Abs(y - cy)) != r || x < 0 || y < 0 || x >= g.Width || y >= g.Height) continue;
                         int c = y * g.Width + x;
-                        if (g.Solid(c, World.LakesFrozen) || g.blocker[c] != 0) continue;
+                        if (g.Solid(c, World.LakesFrozen) || g.blocker[c] != 0 || !g.Joined(c0, c)) continue; // 11 Nov night: on the floor asked for
                         float d = Vec2.DistSq(g.CellCentre(c), p);
                         if (d < bestD) { bestD = d; best = c; }
                     }

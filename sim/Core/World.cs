@@ -685,6 +685,7 @@ namespace Hollowtide.Core
                         if (x < 0 || y < 0 || x >= Grid.Width || y >= Grid.Height) continue;
                         var at = Grid.CellCentre(y * Grid.Width + x);
                         if (!CanStartAt(kind, at)) continue;
+                        if (!Tables.Enemies[kind].Flies && !Grid.Joined(c0, y * Grid.Width + x)) continue; // 11 Nov night: a start spot on the floor asked for
                         float d = Vec2.DistSq(at, p);
                         if (d < bestD) { bestD = d; best = y * Grid.Width + x; }
                     }

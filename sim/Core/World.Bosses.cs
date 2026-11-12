@@ -158,6 +158,7 @@ namespace Hollowtide.Core
             if (away.LengthSq < 1e-6f) away = Facing(s);
             var land = at + away.Normalized * (k.Radius + 0.5f);
             if (!Grid.InMap(land) || Grid.Solid(Grid.CellOf(land), lakesFrozen)) return false;
+            if (!k.Flies && !k.Ethereal && !Joined(pos, land)) return false; // 11 Nov night: a leap lands on the floor it left
             e.leapLeft[s] = Math.Max(SimTime.Dt, k.LeapSeconds);
             e.leapFromX[s] = pos.x; e.leapFromY[s] = pos.y;
             e.leapToX[s] = land.x; e.leapToY[s] = land.y;
@@ -309,14 +310,14 @@ namespace Hollowtide.Core
                 if (!Walls.IsAlive(w)) continue;
                 ref Wall tw = ref Walls.items[w];
                 if (tw.Id == exceptId || tw.Hp <= 0) continue;
-                if (DistPointSegment(at, tw.From, tw.To) <= r) tw.Hp -= damage;
+                if (DistPointSegment(at, tw.From, tw.To) <= r && Joined(at, WallSpot(at, tw.From, tw.To))) tw.Hp -= damage; // 11 Nov night: same floor only
             }
             for (int b = 0; b < Buildings.High; b++)
             {
                 if (!Working(b) || b == goalSlot) continue;
                 ref Building tb = ref Buildings.items[b];
                 if (tb.Id == exceptId) continue;
-                if (RectGap(at, tb) <= r) HurtBuilding(ref tb, damage);
+                if (RectGap(at, tb) <= r && Joined(at, tb.Pos)) HurtBuilding(ref tb, damage);
             }
         }
 
@@ -684,7 +685,7 @@ namespace Hollowtide.Core
             var pos = new Vec2(e.x[s], e.y[s]);
             for (int c = 0; c < k.OnDeathCount; c++)
             {
-                var at = new Vec2(pos.x + Rng.Range(-1f, 1f), pos.y + Rng.Range(-1f, 1f));
+                var at = SameFloorSpot(pos, new Vec2(pos.x + Rng.Range(-1f, 1f), pos.y + Rng.Range(-1f, 1f)));
                 int child = SpawnEnemy(k.OnDeathKind, at);
                 if (child == 0) Stats.SpawnsDelayed++;
                 else events.Add(CoreEvents.EnemySpawned, child, k.OnDeathKind, e.IdOf(s), 0, at);

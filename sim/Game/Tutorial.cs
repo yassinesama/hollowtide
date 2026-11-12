@@ -312,7 +312,8 @@ namespace Hollowtide.Game
                         return false;
                     }
                 case "itemsArrived":
-                case "itemsMade": return tutCounted >= s.Count;
+                case "itemsMade":
+                case "itemsOut": return tutCounted >= s.Count;
                 case "towerHolding":
                     {
                         int item = Content.Tables.Items.Find(s.Item), held = 0;
@@ -349,16 +350,21 @@ namespace Hollowtide.Game
             }
         }
 
-        /// <summary>itemsArrived and itemsMade: this tick's arrivals in, or items made by, a building of the step's kind (and item, when named).</summary>
+        /// <summary>
+        /// itemsArrived, itemsMade and itemsOut: this tick's arrivals in, items made by, or items that left (onto a belt, a junction or a building) a
+        /// building of the step's kind (and item, when named), standing in pass.place when the step names one (12 Nov: "camp B's belt carries").
+        /// </summary>
         void CountForStep(TutorialStep s)
         {
-            int type = s.Trigger == "itemsArrived" ? CoreEvents.ItemArrived : s.Trigger == "itemsMade" ? CoreEvents.ItemProduced : 0;
+            int type = s.Trigger == "itemsArrived" ? CoreEvents.ItemArrived : s.Trigger == "itemsMade" ? CoreEvents.ItemProduced : s.Trigger == "itemsOut" ? CoreEvents.ItemOut : 0;
             if (type == 0) return;
             int item = s.Item != null ? Content.Tables.Items.Find(s.Item) : -1;
+            var place = s.Place != null && tutorial.Places.TryGetValue(s.Place, out var found) ? found : null;
             foreach (var e in events.Span)
             {
                 if (e.Type != type || (item >= 0 && e.Kind != item) || !World.Buildings.TryResolve(e.Id, out int bs)) continue;
-                if (s.Kind == null || Content.Tables.Buildings[World.Buildings.items[bs].Kind].Name == s.Kind) tutCounted++;
+                ref readonly Building b = ref World.Buildings.items[bs];
+                if ((s.Kind == null || Content.Tables.Buildings[b.Kind].Name == s.Kind) && (place == null || place.Holds(b.Pos))) tutCounted++;
             }
         }
 

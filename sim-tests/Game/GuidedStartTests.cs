@@ -214,13 +214,13 @@ namespace Hollowtide.Sim.Tests.Game
             Do(sim, "stops", null, 120);
             Do(sim, "belt", new PlaceBelt(L(5.5f, 10.5f, 5.5f, 2.5f, 1.5f, 2.5f, 1.5f, 1.5f)), 60);
             Do(sim, "camp2", new PlaceBuilding("lumber_camp", new Vec2(-5, 11), 0), 10);
-            Assert.True(sim.Apply(new PlaceBuilding("belt_junction", new Vec2(5.5f, 7.5f), 0)).Ok);
+            Do(sim, "junction", new PlaceBuilding("belt_junction", new Vec2(5.5f, 7.5f), 0), 10);
             Do(sim, "join", new PlaceBelt(L(-4.5f, 10.5f, -4.5f, 7.5f, 4.5f, 7.5f)), 30);
             Do(sim, "sawmill", new PlaceBuilding("sawmill", new Vec2(5.5f, 4.5f), 0), 120);
             Assert.Equal("Got it", sim.State.Tutorial.Button);
             Do(sim, "lights", new TutorialButton("Got it"), 10);
             Do(sim, "tower", new PlaceBuilding("arrow_tower", new Vec2(12, 2), 0), 10);
-            Assert.True(sim.Apply(new PlaceBuilding("belt_junction", new Vec2(5.5f, 2.5f), 0)).Ok);
+            Do(sim, "feedJunction", new PlaceBuilding("belt_junction", new Vec2(5.5f, 2.5f), 0), 10);
             Do(sim, "feed", new PlaceBelt(L(6.5f, 2.5f, 11.5f, 2.5f)), 120);
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);
             Do(sim, "right", null, 120);
@@ -235,24 +235,19 @@ namespace Hollowtide.Sim.Tests.Game
             two.Tick();
             Do(two, "grow", new GrowHearthfire(), 10);
             Do(two, "mine", new PlaceBuilding("mine", new Vec2(13, -5), 0), 10);
-            Do(two, "combiner", new PlaceBuilding("combiner", new Vec2(9.5f, -2.5f), 0), 10);
-            Do(two, "stoneBelt", new PlaceBelt(L(12.5f, -4.5f, 12.5f, -3.5f, 10.5f, -3.5f)), 60);
-            Assert.True(two.Apply(new PlaceBuilding("belt_junction", new Vec2(9.5f, 2.5f), 0)).Ok);
-            Do(two, "plankBelt", new PlaceBelt(L(9.5f, 1.5f, 9.5f, -0.5f)), 90);
-            Assert.Equal("towers", w.Id);
-            foreach (var cmd in new Command[] {
-                new PlaceBelt(L(9.5f, -3.5f, 9.5f, -4.5f, 11.5f, -4.5f, 11.5f, -9.5f, 12.5f, -9.5f)),
-                new PlaceBuilding("belt_junction", new Vec2(13.5f, -9.5f), 0),
-                new PlaceBelt(L(14.5f, -9.5f, 16.5f, -9.5f)),
-                new PlaceBuilding("belt_junction", new Vec2(17.5f, -9.5f), 0),
-                new PlaceBuilding("arrow_tower", new Vec2(13, -8), 0),
-                new PlaceBuilding("arrow_tower", new Vec2(13, -11), 0),
-                new PlaceBuilding("arrow_tower", new Vec2(17, -8), 0),
-                new PlaceBuilding("arrow_tower", new Vec2(17, -11), 0) })
-            {
-                var r = two.Apply(cmd);
-                output.WriteLine($"  towers: {cmd.GetType().Name} {(r.Ok ? "ok" : r.Reason)}");
-            }
+            Do(two, "combiner", new PlaceBuilding("combiner", new Vec2(6.5f, -2.5f), 0), 10);
+            Do(two, "stoneBelt", new PlaceBelt(L(12.5f, -4.5f, 12.5f, -3.5f, 7.5f, -3.5f)), 60);
+            Do(two, "plankJunction", new PlaceBuilding("belt_junction", new Vec2(7.5f, 2.5f), 0), 10);
+            Do(two, "plankBelt", new PlaceBelt(L(7.5f, 1.5f, 7.5f, -1.5f)), 120);
+            Do(two, "towerA", new PlaceBuilding("arrow_tower", new Vec2(6, -8), 0), 10);
+            Do(two, "feedA", new PlaceBelt(L(6.5f, -3.5f, 6.5f, -7.5f)), 120);
+            Do(two, "towerB", new PlaceBuilding("arrow_tower", new Vec2(2, -8), 0), 10);
+            Do(two, "junctionB", new PlaceBuilding("belt_junction", new Vec2(6.5f, -5.5f), 0), 10);
+            Do(two, "feedB", new PlaceBelt(L(5.5f, -5.5f, 2.5f, -5.5f, 2.5f, -7.5f)), 120);
+            Do(two, "towerC", new PlaceBuilding("arrow_tower", new Vec2(4, -11), 0), 10);
+            Do(two, "junctionC", new PlaceBuilding("belt_junction", new Vec2(4.5f, -5.5f), 0), 10);
+            Do(two, "feedC", new PlaceBelt(L(4.5f, -6.5f, 4.5f, -10.5f)), 180);
+            Assert.Equal(Phase.Night, two.State.Clock.Phase);
             for (int t = 0; t < 20 * 400 && !w.Finished; t++) two.Tick();
             output.WriteLine($"guided-stone ends on {w.Id} at {two.TickCount / 20} s, outcome {two.Outcome}");
             var bs = two.World.Buildings;

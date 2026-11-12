@@ -37,7 +37,8 @@ namespace Hollowtide.World
                 float off = Mathf.DeltaAngle(moveYaw, aimYaw);   // + the target is to the right of the walk
                 float a = Mathf.Abs(off);
                 // the edges move Margin outward for the mode he is in, so he stays in it on the line
-                float twistEdge = TwistLimit + (b.Legs == Legs.Forward ? Margin : -Margin);
+                // (the forward edge never goes past TwistLimit, so the torso never has to turn more than it can: 12 Nov, FeelChecks)
+                float twistEdge = TwistLimit - (b.Legs == Legs.Forward ? 0f : Margin);
                 float strafeEdge = StrafeLimit + (b.Legs == Legs.Backward ? -Margin : Margin);
                 if (a < twistEdge) { legs = Legs.Forward; want = moveYaw; }
                 else if (a < strafeEdge)

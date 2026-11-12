@@ -74,25 +74,13 @@ namespace Hollowtide.World
             // The bolt lies along the crossbow's long side, on top of it, in metres whatever the crossbow node's own scale
             // (11 Nov: the pack's node is scaled, and a bolt sized in its space was too small to see). The long side and
             // the top come from the crossbow's meshes, in its own space.
-            var local = new Bounds(Vector3.zero, Vector3.zero); bool any = false;
-            foreach (var mf in crossbow.GetComponentsInChildren<MeshFilter>(true))
-            {
-                if (mf.sharedMesh == null) continue;
-                var mb = mf.sharedMesh.bounds;
-                for (int c = 0; c < 8; c++)
-                {
-                    var corner = mb.center + Vector3.Scale(mb.extents, new Vector3((c & 1) == 0 ? -1 : 1, (c & 2) == 0 ? -1 : 1, (c & 4) == 0 ? -1 : 1));
-                    var p = crossbow.InverseTransformPoint(mf.transform.TransformPoint(corner));
-                    if (!any) { local = new Bounds(p, Vector3.zero); any = true; } else local.Encapsulate(p);
-                }
-            }
+            bool any = Shape(crossbow, out var local, out noseLocal, out var top);
             float unit = Mathf.Max(1e-4f, Mathf.Abs(crossbow.lossyScale.x));   // metres per crossbow unit
-            bool alongX = any && local.size.x > local.size.z;
-            float lengthM = any ? Mathf.Clamp((alongX ? local.size.x : local.size.z) * unit * 1.1f, 0.45f, 0.75f) : 0.5f;   // a little past the nose, so it reads
+            float lengthM = any ? Mathf.Clamp(Mathf.Abs(Vector3.Dot(local.size, noseLocal)) * unit * 1.1f, 0.45f, 0.75f) : 0.5f;   // a little past the nose, so it reads
             bolt = new GameObject("feel: bolt").transform;
             bolt.SetParent(crossbow, false);
-            bolt.localPosition = any ? new Vector3(local.center.x, local.max.y, local.center.z) : Vector3.zero;
-            bolt.localRotation = alongX ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
+            bolt.localPosition = any ? local.center + Vector3.Scale(local.extents, top) : Vector3.zero;
+            bolt.localRotation = any ? Quaternion.LookRotation(noseLocal, top) : Quaternion.identity;
             bolt.localScale = Vector3.one / unit;   // children below are in metres
             Piece(bolt, cube, shaftMat, new Vector3(0f, 0.03f, 0.08f), new Vector3(0.04f, 0.04f, lengthM));
             Piece(bolt, cube, headMat, new Vector3(0f, 0.03f, 0.08f + lengthM * 0.5f), new Vector3(0.07f, 0.07f, 0.08f));
@@ -107,6 +95,41 @@ namespace Hollowtide.World
                 if (spine != null) st.AddMixingTransform(spine, true);
             }
         }
+
+        // The crossbow's own way, from its meshes in its own space (12 Nov, FeelChecks: the bolt was laid along x or z only,
+        // and every crossbow measured about 107 degrees off its target whatever the target, so its long side is another
+        // axis). nose: the longest of x, y and z, signed toward the end farther from the hand (the grip sits behind the
+        // middle). top: the thinnest axis, positive. False when the crossbow has no mesh.
+        public static bool Shape(Transform crossbow, out Bounds local, out Vector3 nose, out Vector3 top)
+        {
+            local = new Bounds(Vector3.zero, Vector3.zero); bool any = false;
+            nose = Vector3.forward; top = Vector3.up;
+            if (crossbow == null) return false;
+            foreach (var mf in crossbow.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                var mb = mf.sharedMesh.bounds;
+                for (int c = 0; c < 8; c++)
+                {
+                    var corner = mb.center + Vector3.Scale(mb.extents, new Vector3((c & 1) == 0 ? -1 : 1, (c & 2) == 0 ? -1 : 1, (c & 4) == 0 ? -1 : 1));
+                    var p = crossbow.InverseTransformPoint(mf.transform.TransformPoint(corner));
+                    if (!any) { local = new Bounds(p, Vector3.zero); any = true; } else local.Encapsulate(p);
+                }
+            }
+            if (!any) return false;
+            var s = local.size;
+            int longest = s.x >= s.y && s.x >= s.z ? 0 : s.y >= s.z ? 1 : 2;
+            int thinnest = s.x <= s.y && s.x <= s.z ? 0 : s.y <= s.z ? 1 : 2;
+            if (thinnest == longest) thinnest = (longest + 1) % 3;
+            nose = Vector3.zero; nose[longest] = local.center[longest] >= 0f ? 1f : -1f;
+            top = Vector3.zero; top[thinnest] = 1f;
+            return true;
+        }
+
+        // The way the crossbow points, in the world (for the checks, and the bake which has no CrossbowShot).
+        public static Vector3 NoseOf(Transform crossbow) => crossbow != null && Shape(crossbow, out _, out var n, out _) ? crossbow.TransformDirection(n).normalized : Vector3.zero;
+        Vector3 noseLocal = Vector3.forward;
+        public Vector3 Nose => crossbow.TransformDirection(noseLocal).normalized;
 
         // body: the skinned model. crossbowModel: RogueHooded's 2H_Crossbow node, copied into handslot.r when the body
         // has no crossbow of its own (world places one on the hero and our units). Null when the body has no Animation,
@@ -155,6 +178,26 @@ namespace Hollowtide.World
             cycleStart = now; cycleSeconds = Mathf.Max(0.2f, seconds);
             holdUntil = now + cycleSeconds * (ReloadShare + AimShare) + Mathf.Max(0f, hold);
         }
+
+        // The bone archer's wind-up (sim AttackWindup) and fire draw (FireArrowDraw), here so the checks drive the same
+        // timing as the game. Reload and aim fit in the first part (at most 1.2 s), then the aim holds until the shot is
+        // due, plus Grace so a shot a frame late never finds the arms lowered (12 Nov, FeelChecks: the wind-up's hold ended
+        // 0.36 s before the shot, so the archer dropped its crossbow just before every plain shot).
+        const float Grace = 0.1f;
+        public void Windup(float now, float seconds) { OnFire = false; Ready(now, seconds); }
+        public void FireDraw(float now, float seconds) { OnFire = true; Ready(now, seconds); }
+        void Ready(float now, float seconds)
+        {
+            float c = Mathf.Clamp(seconds, 0.2f, 1.2f);
+            Begin(now, c);
+            holdUntil = now + Mathf.Max(seconds, c * (ReloadShare + AimShare)) + Grace;
+        }
+
+        // For the checks (FeelChecks) and anyone who needs to read the cycle.
+        public int Phase => phase;   // 0 nothing, 1 reload, 2 aim, 3 shot
+        public Transform Crossbow => crossbow;
+        public Transform Bolt => bolt;   // its forward is the way the crossbow points
+        public bool Burning => flame != null && flame.gameObject.activeSelf;
 
         // The shot left: the shot clip plays from its start, the bolt is gone.
         public void Shot(float now)

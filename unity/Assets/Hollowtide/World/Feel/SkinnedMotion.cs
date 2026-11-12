@@ -95,8 +95,7 @@ namespace Hollowtide.World
         public bool Windup(int id, float now, float seconds)
         {
             if (!bodies.TryGetValue(id, out var b) || b.Bow == null || b.DiedAt >= 0f) return false;
-            b.Bow.OnFire = false;
-            b.Bow.Begin(now, Mathf.Min(seconds, 1.2f), Mathf.Max(0f, seconds - 1.2f));
+            b.Bow.Windup(now, seconds);
             return true;
         }
 
@@ -104,8 +103,7 @@ namespace Hollowtide.World
         public void FireDraw(int id, float now, float seconds)
         {
             if (!bodies.TryGetValue(id, out var b) || b.Bow == null || b.DiedAt >= 0f) return;
-            b.Bow.OnFire = true;
-            b.Bow.Begin(now, 1.2f, Mathf.Max(0f, seconds - 1.2f * 0.7f));
+            b.Bow.FireDraw(now, seconds);
         }
 
         public void Shot(int id, float now) { if (bodies.TryGetValue(id, out var b) && b.Bow != null && b.DiedAt < 0f) b.Bow.Shot(now); }

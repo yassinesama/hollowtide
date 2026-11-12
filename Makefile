@@ -118,7 +118,7 @@ icons: quiet
 	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.IconRender.All -logFile $(ULOGS)/icons.log
 	grep "icons:" $(ULOGS)/icons.log
 
-mac: quiet
+mac: quiet content-check
 	$(LOCKED) $(MAKE) --no-print-directory mac-steps
 
 # Plays the built app with real mouse clicks. Takes over the cursor: a grant, and nobody on the Mac.

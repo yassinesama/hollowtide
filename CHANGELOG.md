@@ -18,11 +18,19 @@
 - Archer counter without a new tower: towers shoot first whatever shoots them, fire arrow does 30 to buildings, down from 60.
 - Hero and units heal near the Hearthfire (green plus), tech boosts and boosted rates on the building card, Focus first row for units, hero and towers, enemy card on click.
 
+- Night build 22:33 (handed over): height as one floor map. The drawn ground now comes from the sim grid (cliff edge on the cell border, smooth 9 m ramps), with a HeightCheck in the bridge check that fails when picture and rules disagree (6 maps, 0 cells). Sim 2eea63b: no melee, splash, spawn, summon, heal or call across a cliff (Grid.Joined), tested for every enemy kind; melee on buildings reads damageToBuildings. Golem: climbs off, damage 39 on units and 140 on buildings. World: one body box per creature feeding clicks, health bars above heads and the target mark; arrows fly in a straight slope between real heights; hero holds pick, axe or sword by what he does, crossbow only in bow mode; voice and Under attack alert are states (once per march, once per attack, re-armed after 20 s calm); crowd outline only for bodies a cliff really hides. UI: Hero attacks it button, hold fire reason on the tower card. Content checker content/audit.py with make content-check. Test runs open behind his windows.
+
 ### Next
 - Sim: snapshot save (instant Continue), nights 1 to 4 bot runs. World: flame jet that reads as fire, bigger dry droop, winter by day less white, icons. UI: menu on a dark ground with the HUD hidden. Feel: necromancer walk from the side, death.
 - Yassine: what "more things" means (variety or amount), forge O and fire C sound picks, the golden belt test.
 
 ### Notes
+- Height bugs all came from two sources of truth (sim grid, world's own bumpy rim) and from rules that ignored floors. Design and audit in docs/DESIGN.md, 11 Nov night: fix the family, not the case.
+- The red horde was the see-through outline painting runners hidden by other runners; queue order and stencil did not stop it for the instanced crowd (GPU reason not found), so the crowd decides on the CPU per body. Three picture passes were lost to camera framing: check the first frame shows the subject.
+- The dotnet compile check references every UnityEngine module, so it missed a type from a module the project does not enable (ParticleSystemRenderer). To fix in the check.
+- A python replace on the Makefile matched inside unity-mac and broke every target for a few minutes. Anchor such edits on a whole line.
+- Headless cannot read Unity built .state saves (private fields of collections differ between Mono and .NET 8). Route: stamp builds and replay inside the app.
+- Open after 22:33: outline behind a wall unproven, golem bar when hurt unproven, idle reasons, frozen lake, sword zone, parade check, ui-shots, icons.
 - Lesson: look for a free asset already in the repo before building one. The skeleton rogue, skeleton mage, crossbow and reload clips were all sitting in the character pack.
 - Lesson: the pack ships spare weapons with their renderer switched off; SetActive does not turn them on.
 - Lesson: the dotnet compile lets World see the sim, Unity does not; one error only showed in the bridge check.

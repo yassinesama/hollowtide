@@ -31,7 +31,7 @@
   },
   "golem": {
     "behaviour": "breaker", "ring": 3, "hp": 600, "speed": 1.2, "size": 2, "damage": 140, "attacksPerSecond": 0.33, "windupSeconds": 0.8,
-    "flies": false, "climbs": true, "ethereal": false, "armor": 0, "targets": "hearthfire",
+    "flies": false, "climbs": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
     "resist": {"holy": 0.5}, "immune": ["physical", "pierce", "fire", "frost"], "weakTo": {"rock": 2.0, "lightning": 1.5}
   },
   "rift_mother": {

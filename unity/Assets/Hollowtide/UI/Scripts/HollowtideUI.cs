@@ -106,7 +106,9 @@ namespace Hollowtide.UI
                 foreach (var b in s.buildings)
                 {
                     var row = Catalog.Row(b.kind);
-                    if (row == null || !row.isTower || b.wrecked || !b.hasHopper || b.hopper.count > 0) continue;
+                    // A tower that lists its ammo is judged on it: a catapult keeps its stone as shots, not in the hopper (11 Nov).
+                    bool dry = b.showsAmmo ? b.ammo.Count == 0 : b.hasHopper && b.hopper.count <= 0;
+                    if (row == null || !row.isTower || b.wrecked || !dry) continue;
                     dryGone.Remove(b.id);
                     if (!dryTowers.TryGetValue(b.id, out var lastAt) || Time.unscaledTime - lastAt >= 10f)
                     {

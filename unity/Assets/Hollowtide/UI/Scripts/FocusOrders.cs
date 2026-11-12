@@ -33,7 +33,19 @@ namespace Hollowtide.UI
                 if (cmd.ids.Count > 0) Send(cmd);
             });
             enemyCard = new EnemyCardPanel(safeRoot, Catalog);
+            enemyCard.OnAttack = enemyId =>
+            {
+                if (cardHeroId == 0) return;
+                var cmd = new AttackTarget { enemyId = enemyId };
+                cmd.ids.Add(cardHeroId);
+                Send(cmd);
+                UiVoice.Say(OrderPlan.VoiceKind(new List<GroupMember> { OrderPlan.Hero }), UiVoice.Attack);
+                enemyCard.Close();
+            };
         }
+
+        // The hero's id while he can fight, for the card's attack button.
+        int cardHeroId;
 
         // Opens the card for a seen enemy and drops the selection.
         void OpenEnemyCard(UiState s, int enemyId)
@@ -55,6 +67,7 @@ namespace Hollowtide.UI
         void FocusFrame(UiState s, UiInput input, bool ended)
         {
             MakeFocusParts();
+            cardHeroId = !ended && !s.hero.dead ? s.hero.id : 0;
             // Who would take the order: the selection, or the hero when nothing is selected.
             focusIds.Clear();
             if (!ended && !enemyCard.Shown) focusIds.AddRange(OrderPlan.AttackIds(Selected(s, true), s.hero.id, IsTower));
@@ -148,6 +161,7 @@ namespace Hollowtide.UI
         bool known;
         public int EnemyId { get; private set; }
         public bool Shown => EnemyId != 0;
+        public System.Action<int> OnAttack;
 
         public EnemyCardPanel(Transform parent, UiCatalog catalog)
         {
@@ -173,6 +187,9 @@ namespace Hollowtide.UI
             lines.verticalOverflow = VerticalWrapMode.Overflow;
             var close = UiKit.Button("close", t, "Close", 12, Close);
             close.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-8, 8), new Vector2(56, 22));
+            // The hero goes for this one enemy (Yassine, 11 Nov: "I can't select an enemy to attack with the hero").
+            var attack = UiKit.Button("attack this", t, "Hero attacks it", 12, () => { if (EnemyId != 0) OnAttack?.Invoke(EnemyId); });
+            attack.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-70, 8), new Vector2(110, 22));
             root.gameObject.SetActive(false);
         }
 

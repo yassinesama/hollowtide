@@ -364,12 +364,16 @@ TUTORIAL_TRIGGERS = {"heroNear": ["place"], "heroCarrying": ["item", "count"], "
                      "towerFed": ["kind", "count"], "enemiesDead": [], "wallEdges": ["kind", "count", "place"], "wallMended": ["place"], "buttonPressed": ["button"],
                      # the guided start (12 Nov, agreed with shift-sim)
                      "buildingStalled": ["kind", "stall"], "itemsArrived": ["kind", "item", "count"], "itemsMade": ["kind", "item", "count"],
-                     "towerHolding": ["kind", "item", "count"], "coreLevel": ["count"], "nightOver": [], "itemsOut": ["kind", "place", "count"]}
+                     "towerHolding": ["kind", "item", "count"], "coreLevel": ["count"], "nightOver": [], "itemsOut": ["kind", "place", "count"], "buildingLight": ["kind", "light"], "selected": ["kind"]}
 TUTORIAL_THEN = {"next": [], "night": ["enemy", "count", "groups", "secondsApart", "from", "text"], "dawn": ["text"], "openRealGame": [],
                  "wave": ["enemy", "count", "from", "text"], "nextGame": []}
 # A guided game's step sentence: one short sentence, what to do and why (Yassine's guided start, 12 Nov). First Night's
 # old steps keep their 45 letter line.
 GUIDED_TEXT_MAX = 100
+# The quest line's title (ui, 12 Nov): every guided step has a "mission"; a run of steps with the same one is one mission,
+# its "missionCounts" steps make the count shown beside it ("Build 3 towers 1/3"). The docked line is narrow.
+MISSION_MAX = 40
+LIGHTS = {"green", "amber", "red"}
 GUIDED_ALLOW = re.compile(r"^(bar:\w+|place:\w+|belt|select:\w+|card:(pause|reinforce|target)|core:grow|hero:(gather|unload|load|move)|none)$")
 TUTORIAL_HELPERS = {"arrowToPlace", "arrowToCore", "arrowToBar", "greenRoad", "arrowToEnemy", "arrowToWall"}
 
@@ -563,6 +567,12 @@ def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors)
         where = f"tutorial {gid} step {s['id']}"
         if not 0 < len(s["text"]) <= GUIDED_TEXT_MAX:
             errors.append(f"{where}: the sentence must be short, {GUIDED_TEXT_MAX} letters at most")
+        if not 0 < len(s.get("mission", "")) <= MISSION_MAX:
+            errors.append(f"{where}: needs a mission title, {MISSION_MAX} letters at most")
+        if "missionCounts" in s and s["missionCounts"] is not True:
+            errors.append(f"{where}: missionCounts is true or left out")
+        if s["pass"]["trigger"] == "buildingLight" and s["pass"].get("light") not in LIGHTS:
+            errors.append(f"{where}: light must be one of {sorted(LIGHTS)}")
         for a in s["allow"]:
             if not GUIDED_ALLOW.match(a):
                 errors.append(f"{where}: unknown allow token {a}")

@@ -830,6 +830,11 @@ namespace Hollowtide.Bridge
         // The ground height at a map point, set by the world (Ground.At), so a thing on a hill is boxed where it is drawn.
         public static Func<float, float, float> GroundAt;
 
+        // The sim's IdleReason name ("NoAmmo", "WrongAmmo"...), null when working (11 Nov night, ui's words). Names cached, no string per frame.
+        static readonly string[] idleNames = BuildIdleNames();
+        static string[] BuildIdleNames() { var n = new string[256]; foreach (Hollowtide.Core.IdleReason r in Enum.GetValues(typeof(Hollowtide.Core.IdleReason))) if (r != Hollowtide.Core.IdleReason.None) n[(byte)r] = r.ToString(); return n; }
+        static string IdleName(byte v) => idleNames[v];
+
         static bool OnScreenIn(Camera cam, Rect box, Vector2 at, float above)
         {
             var p = cam.WorldToScreenPoint(new Vector3(at.x, (GroundAt != null ? GroundAt(at.x, at.y) : 0f) + above, at.y));
@@ -1058,6 +1063,7 @@ namespace Hollowtide.Bridge
                 b.wrecked = s.BuildingWrecked[i];
                 b.stall = RenderSnapshot.StallName(s.BuildingStall[i]);
                 b.holdFire = s.BuildingHoldFire[i] == 1 ? "OnlyImmune" : s.BuildingHoldFire[i] == 2 ? "TooClose" : null;   // ui's words (11 Nov)
+                b.idle = IdleName(s.BuildingIdle[i]);
                 b.focus = s.BuildingFocus[i];
                 b.paused = s.BuildingPaused[i];   // the card's Pause or Resume (sim bd7170c)
                 b.light = (UiLight)s.BuildingLight[i]; b.lightReason = LightReasonName(s.BuildingLightReason[i]);
@@ -1191,6 +1197,7 @@ namespace Hollowtide.Bridge
                 st.units[n].pos = new Vector2(u.X[i], u.Y[i]);
                 st.units[n].maxHp = u.MaxHp[i] > 0 ? u.MaxHp[i] : 1f;
                 st.units[n].hp = u.Hp01[i] * st.units[n].maxHp;
+                st.units[n].idle = IdleName(u.Idle[i]);
                 st.units[n].targetRule = RuleOf(u.Rule[i]);
                 st.units[n].focus = u.Focus[i];
                 st.units[n].homeId = u.Home[i];   // the barracks that made it, 0 when none

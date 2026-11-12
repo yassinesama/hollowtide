@@ -117,6 +117,8 @@ namespace Hollowtide.World
                 // The holy pulse: a ring that grows from the tower to its 6 m reach, with rising shafts.
                 // One of our units shot: an archer's shoot, reload, aim starts now (UnitLook).
                 if (e.Type == EventTypes.ShotFired && SimIds.IsUnit(e.Id)) units.Shot(SimIds.Slot(e.Id));
+                // The hero's sword swing (sim MeleeSwing): one slice toward the aim; feel draws the arc it hits (SwingArc).
+                if (e.Type == EventTypes.MeleeSwing && e.Id == cur.HeroId && cur.HeroId != 0) hero?.Swung(e.Other);
                 if (e.Type == EventTypes.ShotFired && e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count && runner.Sim.ProjectileNames[e.Kind] == "flame")
                     FlameCone(cur, e, SimIds.IsUnit(e.Id) ? 4f : 5f, SimIds.IsUnit(e.Id) ? 4 : 8);
                 if (e.Type == EventTypes.ShotFired && e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count && runner.Sim.ProjectileNames[e.Kind] == "holyPulse")

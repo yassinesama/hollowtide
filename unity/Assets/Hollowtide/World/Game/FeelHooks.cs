@@ -173,6 +173,9 @@ namespace Hollowtide.World
         // The hero's arrow leaves (his ShotFired): from where the sim fires it, the unit direction it flies. Feel hides the
         // arrow on its bow this frame.
         public static event Action<Vector3, Vector3> HeroShot;
+        // A sword swing (sim 2777f21, event 51, for feel's SwingArc): the swinger's id, where he stands, the aim in degrees (0 east,
+        // 90 north), the arc in degrees and the reach in metres. The zone it hits, on his floor only.
+        public static event Action<int, Vector3, float, float, float> MeleeSwing;
         public static Transform Building(int id) => building?.Invoke(id);
         // Half a building's width in metres, its footprint is its centre plus and minus this (a 4 by 4
         // storehouse is 2, a 3 by 3 refiner 1.5, a tower 1). 0 when it is not on the map.
@@ -604,6 +607,9 @@ namespace Hollowtide.World
                         break;
                     case EventTypes.Surfaced:
                         Surfaced?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), at);
+                        break;
+                    case EventTypes.MeleeSwing:
+                        MeleeSwing?.Invoke(e.Id, WorldKit.ToWorld(e.X, e.Y), e.Other, e.Kind, e.Amount);
                         break;
                     case EventTypes.ShotFired:
                         if (e.Id == s.HeroId && s.HeroId != 0)

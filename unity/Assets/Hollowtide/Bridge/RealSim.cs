@@ -961,6 +961,7 @@ namespace Hollowtide.Bridge
             mu.High = high;
             var special = un.Special;
             var heal = un.Healing;
+            var uidle = un.Idle;
             bool leading = false;
             for (int i = 0; i < high; i++)
             {
@@ -970,7 +971,7 @@ namespace Hollowtide.Bridge
                 mu.Generation[i] = Ids.Generation(un.IdOf(i)); mu.Kind[i] = un.Kind[i]; mu.X[i] = un.X[i]; mu.Y[i] = un.Y[i]; mu.Facing[i] = un.Facing[i];
                 mu.Hp01[i] = un.MaxHp[i] > 0 ? un.Hp[i] / un.MaxHp[i] : 0; mu.State[i] = un.State[i]; mu.Effects[i] = 0;
                 mu.MaxHp[i] = un.MaxHp[i]; mu.Rule[i] = un.Rule[i];
-                mu.Target[i] = 0; mu.Carry[i] = -1; mu.InWater[i] = false; mu.ShieldGone[i] = false; mu.HomeRadius[i] = 0f; mu.Gathering[i] = false; mu.Healing[i] = heal[i]; mu.Focus[i] = sim.FocusOf(un.IdOf(i)); mu.Home[i] = un.MadeBy[i];
+                mu.Target[i] = 0; mu.Carry[i] = -1; mu.InWater[i] = false; mu.ShieldGone[i] = false; mu.HomeRadius[i] = 0f; mu.Gathering[i] = false; mu.Healing[i] = heal[i]; mu.Focus[i] = sim.FocusOf(un.IdOf(i)); mu.Home[i] = un.MadeBy[i]; mu.Idle[i] = (byte)uidle[i];
                 if (un.Following[i]) leading = true;
             }
             s.HeroLeading = leading;
@@ -1183,6 +1184,7 @@ namespace Hollowtide.Bridge
                 }
                 s.BuildingStall[bc] = (byte)b.Stall;
                 s.BuildingHoldFire[bc] = (byte)b.HoldFire;
+                s.BuildingIdle[bc] = (byte)b.Idle;
                 s.BuildingPaused[bc] = b.Paused;
                 s.BuildingFocus[bc] = sim.FocusOf(b.Id);
                 s.BuildingLight[bc] = (byte)b.Light; s.BuildingLightReason[bc] = (byte)b.LightReason;

@@ -199,6 +199,7 @@ namespace Hollowtide.World
                 if (k == "fxlog" && v == "1") fxLog = true;
                 if (k == "noseen" && v == "1") CrowdRenderer.NoSeen = true;
                 if (k == "plainbody" && v == "1") CrowdRenderer.PlainBodies = true;
+                if (k == "perflog" && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pl)) perfFrom = pl;
                 if (k == "clickenemy" && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ce)) clickEnemyAt = ce;
                 // herolog=1: once a second, where the hero stands (the click check reads it).
                 if (k == "herolog" && v == "1") heroLog = true;
@@ -318,10 +319,37 @@ namespace Hollowtide.World
             ui.Send(cmd, r => Debug.Log("clickenemy: hero attack order " + (r.ok ? "ok" : r.reason)));
         }
 
+        // perflog=<seconds> (12 Nov, the skinned crowd cost): from that time, 10 s of frame times, then one line with the average,
+        // the 95th percentile, the worst, draw calls and batches (Unity's counters, 0 when this player does not keep them) and how many
+        // enemies live and how many skinned bodies are in the scene.
+        float perfFrom = -1f;
+        readonly List<float> perfFrames = new List<float>();
+        Unity.Profiling.ProfilerRecorder drawCalls, batchesCount;
+        long drawSum, batchSum;
+        void PerfStep()
+        {
+            if (perfFrom < 0f || Time.time < perfFrom) return;
+            if (!drawCalls.Valid) { drawCalls = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count"); batchesCount = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Batches Count"); }
+            perfFrames.Add(Time.unscaledDeltaTime * 1000f);
+            drawSum += drawCalls.LastValue; batchSum += batchesCount.LastValue;
+            if (Time.time < perfFrom + 10f) return;
+            perfFrom = -1f;
+            var sorted = new List<float>(perfFrames); sorted.Sort();
+            float avg = 0f; foreach (var f in sorted) avg += f; avg /= Mathf.Max(1, sorted.Count);
+            float p95 = sorted.Count > 0 ? sorted[Mathf.Min(sorted.Count - 1, (int)(sorted.Count * 0.95f))] : 0f;
+            float worst = sorted.Count > 0 ? sorted[sorted.Count - 1] : 0f;
+            int n = Mathf.Max(1, perfFrames.Count), alive = 0;
+            var en = runner.Cur.Enemies; for (int i = 0; i < en.High; i++) if (en.Alive[i]) alive++;
+            int skinned = UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None).Length;
+            Debug.Log($"perf: {perfFrames.Count} frames, average {avg:F2} ms ({1000f / Mathf.Max(0.01f, avg):F0} fps), 95th {p95:F2} ms, worst {worst:F2} ms, draw calls {drawSum / n}, batches {batchSum / n}, enemies alive {alive}, skinned bodies {skinned}");
+            drawCalls.Dispose(); batchesCount.Dispose();
+        }
+
         // Every frame.
         public void Step()
         {
             AtThreeSeconds();
+            PerfStep();
             if (clickEnemyAt >= 0f && Time.time >= clickEnemyAt) { clickEnemyAt = -1f; ClickEnemy(); }
             if (fxLog && Time.time > fxLogAt)
             {

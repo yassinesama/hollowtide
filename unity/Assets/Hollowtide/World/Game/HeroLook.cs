@@ -24,6 +24,15 @@ namespace Hollowtide.World
         AnimationState upper;
         bool upperOn;
         int swing;
+        // A sword swing from the sim (MeleeSwing, 11 Nov night): one slice played whole, turned to the aim, the sword in hand.
+        float swungUntil = -9f, swungAim; bool swungDown;
+        public void Swung(float aimDegrees)
+        {
+            swungUntil = Time.time + 0.55f; swungAim = aimDegrees; swungDown = !swungDown;
+            playing = null;
+            var c = swungDown ? Clips.SliceDown : Clips.SliceAcross;
+            if (anim != null && anim[c] != null) anim[c].time = 0f;   // from the start, even if the same slice still plays
+        }
         // Set by WorldGame: the kind of the resource node nearest a map point within 4 m, or null.
         public static System.Func<float, float, (string kind, Vector2 pos)?> NodeNear;
         readonly Transform aura, marker;
@@ -175,7 +184,13 @@ namespace Hollowtide.World
             string clip; float speed = 1f;
             bool chop = false, mine = false, shoot = false;
             int st = cur.HeroState;
-            if (Time.time < cheerUntil && !walking) clip = Clips.Cheer;
+            bool swinging = Time.time < swungUntil;
+            if (swinging)
+            {
+                clip = swungDown ? Clips.SliceDown : Clips.SliceAcross; speed = 1.4f;
+                root.rotation = Quaternion.Slerp(root.rotation, WorldKit.Facing(swungAim), 0.5f);
+            }
+            else if (Time.time < cheerUntil && !walking) clip = Clips.Cheer;
             else if (walking) { clip = loaded ? Clips.WalkA : Clips.RunA; speed = loaded ? 1.3f : 1f; }
             else if (st == 2)
             {
@@ -203,7 +218,7 @@ namespace Hollowtide.World
                 anim.Blend("upper_shoot", walkShoot ? 1f : 0f, walkShoot ? 0.1f : 0.15f);
             }
             if (walkShoot) shoot = true;
-            bool swordOut = cur.HeroWeapon == 1 && !chop && !mine;
+            bool swordOut = (cur.HeroWeapon == 1 || swinging) && !chop && !mine;
             if (axe != null) axe.SetActive(false);
             if (bigAxe != null) bigAxe.SetActive(chop);
             if (pick != null) pick.SetActive(mine);
@@ -211,7 +226,7 @@ namespace Hollowtide.World
             // The bow is out whenever it is his weapon (design, 11 Nov: he wants to see the hero carrying it), not only while shooting.
             // Barbarian.fbx has no bow node, so this is null today and feel's SharedBow (on FeelHooks.HeroMade) draws it.
             // Put away while he chops or mines (Yassine, 11 Nov: "He is mining with the bow now").
-            if (bow != null) bow.SetActive(cur.HeroWeapon != 1 && !chop && !mine);
+            if (bow != null) bow.SetActive(cur.HeroWeapon != 1 && !chop && !mine && !swinging);
             if (fullSign != null)
             {
                 bool showSign = Time.time < signUntil;

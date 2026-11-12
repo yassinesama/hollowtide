@@ -7,6 +7,14 @@ namespace Hollowtide.UI
     // item from content shows up instead of hiding. No Unity in here, so the plain checks run it.
     public static class PileList
     {
+        // How much the top strip's resource row shrinks so it never runs under the level and the
+        // buttons (11 Nov, cliff.png): 1 while it fits, else room over width. Width 0 or less: 1.
+        public static float Fit(float width, float room)
+        {
+            if (width <= 0f || width <= room) return 1f;
+            return room <= 0f ? 0.01f : room / width;
+        }
+
         public static List<string> Kinds(IList<string> order, IDictionary<string, int> pile)
         {
             var list = new List<string>();

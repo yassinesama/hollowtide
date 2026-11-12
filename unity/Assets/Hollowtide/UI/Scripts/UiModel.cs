@@ -49,6 +49,7 @@ namespace Hollowtide.UI
         public float progress;
         public UiTargetRule targetRule = UiTargetRule.ClosestToHearthfire;
         public string focus;   // towers: focus first (sim FocusOf, 11 Nov), null for none
+        public string idle;    // why it does nothing (sim Building.Idle, an IdleReason name), null or "None" when working
         public bool hasRally;
         public Vector2 rally;
         // How well a tower is fed, 0 to 100: shots the belt delivers against shots it could fire.
@@ -239,6 +240,7 @@ namespace Hollowtide.UI
         public UiTargetRule targetRule;
         public int homeId;   // the barracks that made it, 0 when the game does not say (9 Nov)
         public string focus;  // focus first (sim FocusOf, 11 Nov): a FocusPlan word or an enemy kind, null for none
+        public string idle;   // units: why it does nothing (sim Units.Idle, an IdleReason name), null or "None" when busy
     }
 
     // The map for the minimap: its bounds in sim metres and a grid that matches the fog.

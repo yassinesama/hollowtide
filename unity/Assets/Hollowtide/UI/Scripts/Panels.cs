@@ -305,6 +305,8 @@ namespace Hollowtide.UI
                 var u = s.units[i];
                 title.text = char.ToUpper(u.kind[0]) + u.kind.Substring(1);
                 info.text = "Health " + Mathf.CeilToInt(u.hp) + " of " + Mathf.CeilToInt(u.maxHp);
+                var unitIdle = LightWords.Idle(u.idle);   // why it stands there (11 Nov night)
+                if (unitIdle != null) info.text += ". " + unitIdle;
                 rule = u.targetRule; showRules = true;
                 hint.text = "Right click the ground to move it. " + BarKeyMap.AttackMoveKey + " then a click: attack-move.";
                 dismantle.SetActive(true);
@@ -456,10 +458,9 @@ namespace Hollowtide.UI
                     upgrade.gameObject.SetActive(true);
                     upgradeH = 34f;   // the button sits above the bottom row
                 }
-                var why = LightWords.Text(b.light, b.lightReason, b.kind);
+                // One line on why: the idle reason when it does nothing (11 Nov night), else the light's words.
+                var why = LightWords.IdleLine(b.idle, b.holdFire) ?? LightWords.Text(b.light, b.lightReason, b.kind);
                 if (why != null) info.text += "\n" + why;
-                var hold = LightWords.HoldFire(b.holdFire);
-                if (hold != null) info.text += "\n" + hold;
                 // The lines sit under the info, however many lines it has; the long description
                 // stays on the bar's card, so the bottom line is free for the rally hint only.
                 float infoH = Mathf.Max(20f, info.preferredHeight + 2f);

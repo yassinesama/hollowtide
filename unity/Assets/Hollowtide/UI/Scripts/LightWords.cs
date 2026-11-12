@@ -33,7 +33,35 @@ namespace Hollowtide.UI
             { "GoalGoingOut", "Core almost broken" },
             { "Frozen", "Frozen" },
             { "Paused", "Paused" },   // the player paused it (11 Nov)
+            { "FeedSlow", "Feed too slow" },   // ran dry twice in the last minute (11 Nov night)
         };
+
+        // Why a building or unit is doing nothing (sim IdleReason, 11 Nov night: every idle thing names its
+        // reason). Keyed by the enum's names; a test walks the enum so a new code cannot arrive without words.
+        static readonly Dictionary<string, string> IdleWordsByName = new Dictionary<string, string>
+        {
+            { "NoAmmo", "Idle: no ammo" },
+            { "WrongAmmo", "Holding fire: targets immune to this ammo" },
+            { "HoldingFire", "Holding fire: enemy too close" },
+            { "NoTarget", "Idle: no enemy in range" },
+            { "NoInput", "Idle: nothing coming in" },
+            { "OutputFull", "Idle: no way out" },
+            { "Frozen", "Idle: frozen" },
+            { "Paused", "Idle: paused" },
+            { "NodeEmpty", "Idle: nothing left to gather" },
+            { "NoRecipe", "Idle: wrong mix" },
+            { "NothingPicked", "Idle: nothing picked" },
+            { "PileEmpty", "Idle: pile empty" },
+            { "UnitCap", "Idle: unit cap reached" },
+            { "NoPath", "Idle: no way to get there" },
+        };
+
+        // A building's one "why idle" line: the idle reason once the game sends it, else the older hold fire code.
+        public static string IdleLine(string idle, string holdFire) => Idle(idle) ?? HoldFire(holdFire);
+
+        // The idle reason in words, null for None, empty or an unknown code.
+        public static string Idle(string reason) =>
+            !string.IsNullOrEmpty(reason) && IdleWordsByName.TryGetValue(reason, out var w) ? w : null;
 
         // Amber and red say why; green and no lantern add nothing. Only the arrow tower says arrows:
         // the others shoot flame, frost, sparks or rocks. A barracks backs up on the unit cap, not on a belt.

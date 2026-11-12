@@ -8,6 +8,15 @@ namespace Hollowtide.UI.Check
     // a kind the catalog does not list yet, and nothing at zero.
     public class PileListTests
     {
+        [Fact]
+        public void The_resource_row_shrinks_only_when_it_does_not_fit()
+        {
+            Assert.Equal(1f, PileList.Fit(500f, 600f));
+            Assert.Equal(0.5f, PileList.Fit(800f, 400f), 3);
+            Assert.Equal(1f, PileList.Fit(0f, 400f));
+            Assert.True(PileList.Fit(800f, 0f) > 0f);
+        }
+
         static readonly List<string> Order = new List<string> { "wood", "stone", "arrow", "stone_arrow", "iron_arrow" };
 
         [Fact]

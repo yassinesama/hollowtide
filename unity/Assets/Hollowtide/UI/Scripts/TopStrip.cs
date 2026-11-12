@@ -112,6 +112,7 @@ namespace Hollowtide.UI
             }
             stripRect.sizeDelta = new Vector2(stripRect.sizeDelta.x, tall);
             nightLine.rectTransform.anchoredPosition = new Vector2(0, -tall - RateLineH);
+            twoRows = true;
             return tall;
         }
 
@@ -359,8 +360,22 @@ namespace Hollowtide.UI
             redBadge?.SetAsLastSibling();   // the badge stays after the last item
         }
 
+        bool twoRows;
+
+        // The resource row shrinks to the room it has, so a big pile never runs under the level and the
+        // buttons (11 Nov). One row: from its left edge (372) to just left of the level gem (580 from the
+        // right, 64 more on a phone layout). Phone: its own centred line, the strip's width.
+        void FitPile()
+        {
+            float stripW = stripRect.rect.width;
+            float room = twoRows ? stripW - 16f : stripW - 610f - 372f;   // the gem spans 598 to 580 from the right
+            float s = PileList.Fit(pileRow.rect.width, room);
+            if (Mathf.Abs(pileRow.localScale.x - s) > 0.001f) pileRow.localScale = new Vector3(s, s, 1f);
+        }
+
         public void Refresh(UiState s, float phaseLength)
         {
+            FitPile();
             var c = s.clock;
             day.text = "Day " + c.day;
             phase.text = c.phase.ToString();

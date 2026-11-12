@@ -52,6 +52,20 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void Every_idle_reason_of_the_sim_has_words()
+        {
+            foreach (IdleReason r in System.Enum.GetValues(typeof(IdleReason)))
+            {
+                if (r == IdleReason.None) { Assert.Null(LightWords.Idle(r.ToString())); continue; }
+                Assert.NotNull(LightWords.Idle(r.ToString()));
+            }
+            Assert.Equal("Feed too slow", LightWords.Text(UiLight.Amber, "FeedSlow"));
+            // The idle code wins over the older hold fire code; with no idle code the hold fire words stay.
+            Assert.Equal("Idle: no ammo", LightWords.IdleLine("NoAmmo", "TooClose"));
+            Assert.Equal("Holding fire: enemy too close", LightWords.IdleLine("None", "TooClose"));
+        }
+
+        [Fact]
         public void Our_colours_stay_in_step_with_the_sim()
         {
             Assert.Equal(new[] { "None", "Green", "Amber", "Red" }, System.Enum.GetNames(typeof(BuildingLight)));

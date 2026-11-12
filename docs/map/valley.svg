@@ -353,9 +353,11 @@
 <line x1="147.0" y1="735.0" x2="147.0" y2="763.0" stroke="#6b6b6b" stroke-width="7" stroke-linecap="square"/>
 <line x1="147.0" y1="763.0" x2="245.0" y2="763.0" stroke="#6b6b6b" stroke-width="7" stroke-linecap="square"/>
 <line x1="245.0" y1="763.0" x2="245.0" y2="735.0" stroke="#6b6b6b" stroke-width="7" stroke-linecap="square"/>
+<line x1="217.0" y1="735.0" x2="245.0" y2="735.0" stroke="#6b6b6b" stroke-width="7" stroke-linecap="square"/>
 <line x1="455.0" y1="735.0" x2="455.0" y2="763.0" stroke="#6b6b6b" stroke-width="7" stroke-linecap="square"/>
 <line x1="455.0" y1="763.0" x2="553.0" y2="763.0" stroke="#6b6b6b" stroke-width="7" stroke-linecap="square"/>
 <line x1="553.0" y1="763.0" x2="553.0" y2="735.0" stroke="#6b6b6b" stroke-width="7" stroke-linecap="square"/>
+<line x1="455.0" y1="735.0" x2="483.0" y2="735.0" stroke="#6b6b6b" stroke-width="7" stroke-linecap="square"/>
 <line x1="189.0" y1="763.0" x2="210.0" y2="763.0" stroke="#f0c040" stroke-width="7" stroke-linecap="square"/>
 <line x1="483.0" y1="763.0" x2="504.0" y2="763.0" stroke="#f0c040" stroke-width="7" stroke-linecap="square"/>
 <rect x="112.0" y="763.0" width="14.0" height="14.0" fill="#2f6b2f" stroke="#111" stroke-width="2"/>

@@ -352,6 +352,7 @@ namespace Hollowtide.UI
             group.Send = (cmd, at) => Send(cmd, at);
             group.WalkThenDo = WalkThenDo;
             selection.WalkThenDo = WalkThenDo;
+            selection.OnKeep = id => { var b = Game.State.buildings.Find(x => x.id == id); Send(new CancelTakeDown { id = id }, b != null ? b.pos : (Vector2?)null); };
             selection.OnDismiss = id => { var du = new DismissUnit(); du.ids.Add(id); Vector2? at = null; var st = Game.State; for (int i = 0; i < st.unitCount; i++) if (st.units[i].id == id) at = st.units[i].pos; Send(du, at); selection.Clear(); };
             // Any order that moves the hero drops a walk-then-do errand.
             hero = new HeroControls(safeRoot, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => { if (MovesHero(cmd)) errand = null; Send(cmd, at); }, SayNo);
@@ -616,6 +617,7 @@ namespace Hollowtide.UI
                 return;
             }
             if (cmd is RepairWall) { Sound("place", at); overlay.Float("Mended", at, UiKit.Good); return; }
+            if (cmd is CancelTakeDown) { Sound("place", at); overlay.Float("Kept", at, UiKit.Good); return; }
             // A unit order some of them refused (a knight cannot hit a flyer): "2 cannot: they cannot hit a flyer" (10 Nov).
             if ((cmd is MoveUnits || cmd is AttackTarget || cmd is AttackMove) && r.perId != null)
             {
@@ -631,6 +633,7 @@ namespace Hollowtide.UI
                 Sound("dismantle", at);
                 // A timed take down has only started: its refund floats when it ends (WatchTakenDown).
                 if (!(cmd is Remove once) || refundShown.Add(once.id)) FloatRefund(r.refund, at);
+                if (cmd is Remove taken) Placement.NoteTakeDown(taken.id);   // Undo can call it off while it is coming down
                 if (selection.SelectedId != 0 && cmd is Remove rm && rm.id == selection.SelectedId) selection.Clear();
             }
         }
@@ -899,7 +902,8 @@ namespace Hollowtide.UI
         // Takes the last placement back (Cmd Z, the Undo button on a phone).
         public void UndoLast()
         {
-            int n = Placement.Undo(Game);
+            int n = Placement.Undo(Game, out int kept);
+            if (kept > 0) { Say(kept == 1 ? "Kept it, the take down is called off" : "Kept " + kept + ", the take downs are called off"); return; }
             Say(n == 0 ? "Nothing to undo" : n == 1 ? "Took 1 piece back" : "Took " + n + " pieces back");
         }
 

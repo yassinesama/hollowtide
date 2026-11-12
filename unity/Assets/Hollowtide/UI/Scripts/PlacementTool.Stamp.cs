@@ -253,7 +253,21 @@ namespace Hollowtide.UI
         {
             public readonly List<Vector2> tiles = new List<Vector2>();
             public readonly List<Vector2> edges = new List<Vector2>();   // wall pieces, by their middles
-            public bool Holds => tiles.Count > 0 || edges.Count > 0;
+            public readonly List<int> downs = new List<int>();   // take downs: undo calls them off (12 Nov)
+            public float at;
+            public bool Holds(UiState s) => tiles.Count > 0 || edges.Count > 0 || downs.Exists(id => StillComingDown(s, id));
+        }
+
+        static bool StillComingDown(UiState s, int id) =>
+            UiCatalog.ComingDown(s, id) || s.buildings.Exists(b => b.id == id && b.takeDownProgress > 0f);
+
+        // A take down the game accepted: one undo calls off every thing taken down within half a second.
+        public void NoteTakeDown(int id)
+        {
+            float now = Time.unscaledTime;
+            var last = undo.Last;
+            if (last == null || last.downs.Count == 0 || now - last.at > 0.5f) { last = new UndoEntry { at = now }; undo.Add(last); }
+            if (!last.downs.Contains(id)) last.downs.Add(id);
         }
 
         readonly UndoPlan<UndoEntry> undo = new UndoPlan<UndoEntry>();
@@ -313,13 +327,16 @@ namespace Hollowtide.UI
             else entry.tiles.AddRange(fresh);
         }
 
-        // Takes the last placement back through the existing Remove, with the game's refund. Returns how
-        // many pieces it asked to remove.
-        public int Undo(IUiGame game)
+        // Takes the last placement back through the existing Remove, with the game's refund, or calls off the
+        // last take down. Returns how many pieces it asked to remove; kept is how many take downs it called off.
+        public int Undo(IUiGame game, out int kept)
         {
-            var entry = undo.Take(e => e.Holds);
-            if (entry == null) return 0;
+            kept = 0;
             var s = game.State;
+            var entry = undo.Take(e => e.Holds(s));
+            if (entry == null) return 0;
+            foreach (var id in entry.downs)
+                if (StillComingDown(s, id)) { game.Send(new CancelTakeDown { id = id }, _ => { }); kept++; }
             int n = 0;
             foreach (var mid in entry.edges)
                 foreach (var w in s.walls)

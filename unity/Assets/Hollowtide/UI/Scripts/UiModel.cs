@@ -330,6 +330,7 @@ namespace Hollowtide.UI
     public sealed class PlaceWall : UiCommand { public Vector2 from, to; public string kind; public List<Vector2> points = new List<Vector2>(); }
     public sealed class Remove : UiCommand { public int id; }   // dismantle, refunds the full cost
     public sealed class RemoveBeltRun : UiCommand { public int id; }   // every belt piece joined end to end with this one
+    public sealed class CancelTakeDown : UiCommand { public int id; }   // calls off a take down still under way (sim e1dbc97)
     public sealed class SetTargetRule : UiCommand { public int id; public UiTargetRule rule; }
     public sealed class SetRally : UiCommand { public int barracksId; public Vector2 pos; }
     public sealed class SetUnloaderItem : UiCommand { public int id; public string item; }   // item null clears the pick

@@ -206,6 +206,7 @@ namespace Hollowtide.UI
         public const int Depth = 5;
         readonly List<T> entries = new List<T>();
         public int Count => entries.Count;
+        public T Last => entries.Count > 0 ? entries[entries.Count - 1] : null;
         public void Add(T entry) { entries.Add(entry); if (entries.Count > Depth) entries.RemoveAt(0); }
         public T Take(Func<T, bool> holdsSomething)
         {

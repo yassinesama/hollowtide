@@ -182,6 +182,7 @@ namespace Hollowtide.UI.Check
             var undo = new UndoPlan<string>();
             foreach (var e in new[] { "a", "b", "", "c", "d", "e", "f" }) undo.Add(e);
             Assert.Equal(UndoPlan<string>.Depth, undo.Count);
+            Assert.NotNull(undo.Last);
             Assert.Equal("f", undo.Take(e => e.Length > 0));
             Assert.Equal("e", undo.Take(e => e.Length > 0));
             Assert.Equal("d", undo.Take(e => e.Length > 0));

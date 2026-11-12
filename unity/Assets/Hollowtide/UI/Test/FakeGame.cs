@@ -751,6 +751,13 @@ namespace Hollowtide.UI.Test
                     return r;
                 }
                 case Remove rm: return RemoveThing(rm.id, commit);
+                case CancelTakeDown ct:
+                {
+                    var down = State.buildings.Find(x => x.id == ct.id && x.takeDownProgress > 0f);
+                    if (down == null) return UiResult.No("not_coming_down");
+                    if (commit) down.takeDownProgress = 0f;
+                    return new UiResult { ok = true };
+                }
                 case RemoveBeltRun rr: return RemoveThing(rr.id, commit);
                 case SetTargetRule t:
                 {

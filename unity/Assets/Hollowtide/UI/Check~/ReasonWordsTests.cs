@@ -12,6 +12,7 @@ namespace Hollowtide.UI.Check
             Assert.Equal("Coming down 40%", ReasonWords.ComingDown(0.4f));
             Assert.Equal("Coming down", ReasonWords.ComingDown(0f));
             Assert.Equal("Already coming down", W.Text("already_coming_down"));
+            Assert.Equal("It is not coming down", W.Text("not_coming_down"));
         }
 
         [Theory]

@@ -44,6 +44,7 @@ namespace Hollowtide.UI
             ["too_far"] = "Too far: walk closer",
             ["busy"] = "Still building",
             ["already_coming_down"] = "Already coming down",   // a second Take down is ignored (sim, 12 Nov)
+            ["not_coming_down"] = "It is not coming down",   // Keep it after the take down ended (sim e1dbc97)
             ["no_ember"] = "No ember to spend: level up the core",
             ["already"] = "Already learnt",
             ["not_water"] = "A water belt lays only over water",

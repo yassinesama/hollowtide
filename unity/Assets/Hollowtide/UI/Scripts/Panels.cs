@@ -62,6 +62,8 @@ namespace Hollowtide.UI
         // "Take down (walk 40 m)" needs room: the button grows left and Edit moves with it.
         // Dismiss a unit (11 Nov): the first click arms, a second within 3 s sends it. No dialog.
         public System.Action<int> OnDismiss;
+        public System.Action<int> OnKeep;
+        GameObject keep;
         int dismissArmedId; float dismissArmedUntil;
         bool DismissArmed => dismissArmedId == SelectedId && Time.unscaledTime < dismissArmedUntil;
         void DismissClick()
@@ -163,7 +165,12 @@ namespace Hollowtide.UI
             var e = UiKit.Button("edit", t, "Edit (E)", 13, () => OnEdit?.Invoke());
             e.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-118, 10), new Vector2(68, 28));
             edit = e.gameObject;
-            upgrade = UiKit.Button("upgrade", t, "Reinforce", 13, () => { if (!Go(upgradeWalk)) OnUpgrade?.Invoke(SelectedId); });
+            // Calls off a take down still under way (12 Nov), beside the greyed "Coming down 40%".
+            var k = UiKit.Button("keep", t, "Keep it", 13, () => OnKeep?.Invoke(SelectedId));
+            k.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-118, 10), new Vector2(68, 28));
+            keep = k.gameObject;
+            keep.SetActive(false);
+            upgrade =UiKit.Button("upgrade", t, "Reinforce", 13, () => { if (!Go(upgradeWalk)) OnUpgrade?.Invoke(SelectedId); });
             upgrade.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 44), new Vector2(-24, 28));
             upgradeText = upgrade.GetComponentInChildren<Text>();
             dismantleText = d.GetComponentInChildren<Text>();
@@ -233,6 +240,7 @@ namespace Hollowtide.UI
             facts.Root.gameObject.SetActive(false);
             picture.enabled = false;
             edit.SetActive(false);
+            keep.SetActive(false);
             upgrade.gameObject.SetActive(false);
             pickRow.gameObject.SetActive(false);
             dismantleWalk = upgradeWalk = rebuildWalk = null;
@@ -454,6 +462,8 @@ namespace Hollowtide.UI
                     dismantleText.text = ReasonWords.ComingDown(downAt);
                     dismantle.GetComponent<Button>().interactable = false;
                     dismantleWalk = null;
+                    edit.SetActive(false);   // Keep it takes Edit's place while it comes down
+                    keep.SetActive(true);
                 }
                 // Upgrade to stone, with the game's price and its reason when it says no.
                 var upPrice = b.upgradeCost.Count > 0 ? b.upgradeCost : row != null ? row.upgradeCost : null;

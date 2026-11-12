@@ -200,6 +200,8 @@ namespace Hollowtide.World
                 if (k == "fxlog" && v == "1") fxLog = true;
                 if (k == "noseen" && v == "1") CrowdRenderer.NoSeen = true;
                 if (k == "parade" && v == "1") parade = true;
+                // buildradius=60: the build circle that wide (tiles), so a fence or tower can stand anywhere in a picture (12 Nov).
+                if (k == "buildradius" && int.TryParse(v, out var brt)) ui.Send(new DebugBuildRadius { tiles = brt }, r => Debug.Log($"build radius {brt}: " + (r.ok ? "ok" : r.reason)));
                 if (k == "plainbody" && v == "1") CrowdRenderer.PlainBodies = true;
                 if (k == "perflog" && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pl)) perfFrom = pl;
                 if (k == "clickenemy" && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ce)) clickEnemyAt = ce;
@@ -489,6 +491,9 @@ namespace Hollowtide.World
             // follow=runner: the camera stays on the live enemy of that kind nearest the camera's spot (10 Nov, so a
             // picture keeps its subject); it keeps the camera= distance, else 14 m.
             // follow=hero: the camera stays on the hero (11 Nov, for the bow picture).
+            // 12 Nov (design: framing kept costing passes): a scripted picture follows its subject by default, the spawned kind
+            // or else the hero; follow=none keeps the camera= spot fixed (the speed measures, a wide map view).
+            if (followKind == null && shotPath != null && !feelBoss) followKind = spawnKind ?? "hero";
             if (followKind == "hero" && runner.Cur != null)
             {
                 WorldGame.LookAt = new Vector2(runner.Cur.HeroX, runner.Cur.HeroY);
@@ -569,6 +574,7 @@ namespace Hollowtide.World
             if (shotPath != null && !shot && Time.time > shotAt)
             {
                 shot = true;
+                CheckSubject();
                 ScreenCapture.CaptureScreenshot(shotPath);
                 Debug.Log("worldshot saved: " + shotPath);
                 if (runner.Cur != null && runner.Sim != null) Debug.Log($"worldshot units at tick {runner.Cur.Tick}: " + UnitCounts());
@@ -578,11 +584,44 @@ namespace Hollowtide.World
             if (pair && shot && !shot2 && Time.time > shotAt + pairAfter)
             {
                 shot2 = true;
+                CheckSubject();
                 string second = shotPath.EndsWith(".png") ? shotPath.Substring(0, shotPath.Length - 4) + "-b.png" : shotPath + "-b.png";
                 ScreenCapture.CaptureScreenshot(second);
                 Debug.Log("worldshot saved: " + second);
                 host.StartCoroutine(QuitSoon());
             }
+        }
+
+        // Before each picture (12 Nov): is the subject (the follow kind, the spawned kind or the hero) on screen? One line either
+        // way, with its body box size; "subject off screen" fails the pass (unity/tools/feel_run.sh counts it).
+        void CheckSubject()
+        {
+            var cam = Camera.main;
+            if (cam == null || runner.Cur == null || runner.Sim == null) return;
+            string subject = followKind == "none" ? (spawnKind ?? "hero") : followKind ?? spawnKind ?? "hero";
+            Vector3 at; Bounds? box = null;
+            if (subject == "hero") { at = WorldKit.ToWorld(runner.Cur.HeroX, runner.Cur.HeroY, 1f); box = BodyPicks.Hero?.Invoke(); }
+            else
+            {
+                var e = runner.Cur.Enemies; var names = runner.Sim.EnemyNames;
+                var mid = new Vector2(cam.transform.position.x, cam.transform.position.z);
+                int best = -1; float bd = float.MaxValue;
+                for (int s = 0; s < e.High; s++)
+                {
+                    if (!e.Alive[s] || e.Kind[s] >= names.Count || names[e.Kind[s]] != subject) continue;
+                    float d = (new Vector2(e.X[s], e.Y[s]) - mid).sqrMagnitude;
+                    if (d < bd) { bd = d; best = s; }
+                }
+                if (best < 0) { Debug.LogError($"worldshot: subject {subject} off screen (none alive)"); return; }
+                at = WorldKit.ToWorld(e.X[best], e.Y[best], 1f);
+                box = BodyPicks.EnemyBox(best);
+            }
+            if (box.HasValue) at = box.Value.center;
+            var v = cam.WorldToViewportPoint(at);
+            bool on = v.z > 0f && v.x > 0.03f && v.x < 0.97f && v.y > 0.03f && v.y < 0.97f;
+            string size = box.HasValue ? $", body box {box.Value.size.x:F1} x {box.Value.size.y:F1} x {box.Value.size.z:F1} m, top {box.Value.max.y:F1} m" : ", no body box";
+            if (on) Debug.Log($"worldshot: subject {subject} on screen at ({v.x:F2}, {v.y:F2}){size}");
+            else Debug.LogError($"worldshot: subject {subject} off screen at ({v.x:F2}, {v.y:F2}, depth {v.z:F1}){size}");
         }
 
         // Every frame, after the UI has been refreshed.

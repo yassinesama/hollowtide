@@ -109,6 +109,9 @@ namespace Hollowtide.World
         }
 
         public void Shot(int id, float now) { if (bodies.TryGetValue(id, out var b) && b.Bow != null && b.DiedAt < 0f) b.Bow.Shot(now); }
+
+        // The enemy archer's torso turns toward what it shoots (12 Nov: it still stops to fire; only the turn, no strafe).
+        public void AimAt(int id, Vector3 point, float holdSeconds) { if (bodies.TryGetValue(id, out var b) && b.Bow != null && b.DiedAt < 0f) b.Bow.AimAt(point, holdSeconds); }
         public void Raise(int id, float now) { if (bodies.TryGetValue(id, out var b)) b.CastAt = now; }
         public void Struck(int id, float now) { if (bodies.TryGetValue(id, out var b) && b.DiedAt < 0f && now - b.CastAt > Length(b, Cast)) b.HitAt = now; }
 

@@ -45,8 +45,11 @@ namespace Hollowtide.World
             if (hero != null) { hero.AutoReload = true; hero.Cycle = HeroCycle; }
         }
 
-        void HeroShot(Vector3 from, Vector3 dir) { hero?.Shot(now); FeelClips.Event("hero_shot"); }
+        // Each shot also says where he aims, so the torso turns that way (CrossbowShot.Twist). Held a little over a cycle, so a
+        // steady shooter stays turned between shots and lets go soon after the last one.
+        const float AimHold = 1.2f;
 
+        void HeroShot(Vector3 from, Vector3 dir) { if (hero != null) { hero.Shot(now); hero.AimAt(from + dir * 12f, AimHold); } FeelClips.Event("hero_shot"); }
         void UnitMade(int id, string kind, Transform model, Animation anim)
         {
             if (kind != "archer") return;
@@ -57,7 +60,7 @@ namespace Hollowtide.World
             units[id] = new User { Bow = bow };
         }
 
-        void UnitGone(int id) { if (units.TryGetValue(id, out var u)) { u.Bow?.Stop(); units.Remove(id); } }
+        void UnitGone(int id) { if (units.TryGetValue(id, out var u)) { u.Bow?.Stop(); units.Remove(id); } AimLegs.Forget(id); }
 
         void UnitShot(int id, Vector3 from, Vector3 dir)
         {
@@ -66,6 +69,7 @@ namespace Hollowtide.World
             if (gap > 0.2f && gap < MaxCycle) u.Bow.Cycle = gap;
             u.LastShot = now;
             u.Bow.Shot(now);
+            u.Bow.AimAt(from + dir * 12f, Mathf.Max(AimHold, u.Bow.Cycle + 0.2f));
             FeelClips.Event("unit_shot");   // a test run's -clipevent unit_shot records the archer's own shot, not a tower's
         }
 

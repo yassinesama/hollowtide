@@ -42,7 +42,7 @@ namespace Hollowtide.World
             var body = Body(id);
             var at = body != null ? body.position : pos;
             if (!FeelHooks.InSight(at.x, at.z)) return;
-            fanMat ??= WorldKit.NoSnow(WorldKit.Toon(new Color(1f, 0.86f, 0.55f), null, 0f, new Color(1f, 0.7f, 0.3f)));
+            fanMat ??= WorldKit.NoSnow(WorldKit.Toon(new Color(1f, 0.62f, 0.2f), null, 0f, new Color(1f, 0.5f, 0.15f)));   // deeper amber (12 Nov: cream was pale on the sand)
             var go = new GameObject("feel: swing arc");
             go.transform.SetParent(parent, false);
             go.transform.position = at + Vector3.up * 0.07f;

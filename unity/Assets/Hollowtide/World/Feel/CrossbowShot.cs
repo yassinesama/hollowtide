@@ -33,11 +33,22 @@ namespace Hollowtide.World
         // across the hips): a turn of a few bones on top of the clip, after the body is posed, within what shoulders do.
         //   aim:    both upper arms raised 60 degrees forward, the chest back 10 (11 Nov: 35 left it at the chest): the stock comes up to the shoulder
         //   reload: the crossbow's nose tipped 40 degrees down at the right hand, the chest bowed 10 over it
-        //   shot:   both upper arms kicked up 12 degrees in 0.08 s, back over 0.25 s
-        // Each eases in and out over 0.12 s. Elbows are left to the clip.
-        const float AimArms = 60f, AimChest = -10f, ReloadNose = 40f, ReloadChest = 10f, Kick = 12f, Ease = 0.12f;
-        Transform armL, armR, chest, handR, body;
+        //   shot:   both upper arms kicked up 12 degrees in 0.08 s, back over 0.25 s, on top of the aim, which holds through the shot
+        // Each eases in and out over 0.06 s (12 Nov: at the hero's 0.6 s cycle, 0.12 never reached the shoulder before the
+        // shot, and the aim dropped as the shot began). Elbows are left to the clip.
+        const float AimArms = 60f, AimChest = -10f, ReloadNose = 40f, ReloadChest = 10f, Kick = 12f, Ease = 0.06f;
+        Transform armL, armR, chest, handR, body, spineBone;
         float wAim, wReload, wShot;
+
+        // ---- the turn toward the target (Yassine, 12 Nov: the weapon faces the target, the body follows): the spine and
+        // chest turn about up, half each, toward the aim point, clamped to AimLegs.TwistLimit; the legs keep the walk.
+        // AimLegs decides when the legs give way. The arms' push then lifts about the turned chest's right, not the hips'.
+        const float TwistRate = 400f;   // degrees a second, so a new target swings the torso round, never snaps it
+        Vector3 aimPoint; float aimUntil = -99f;
+        public float TwistYaw { get; private set; }
+
+        // Where he aims, for holdSeconds (each shot sets it; a steady target from the sim can set it every frame).
+        public void AimAt(Vector3 point, float holdSeconds) { aimPoint = point; aimUntil = Time.time + holdSeconds; }
         int phase;   // 0 nothing, 1 reload, 2 aim, 3 shot
         int logged = -1;
         readonly int id;
@@ -46,7 +57,7 @@ namespace Hollowtide.World
         CrossbowShot(Animation anim, Transform crossbow, Transform spine)
         {
             this.anim = anim; this.crossbow = crossbow; id = ++next;
-            body = anim.transform;
+            body = anim.transform; spineBone = spine;
             foreach (var t in body.GetComponentsInChildren<Transform>(true))
             {
                 if (t.name == "upperarm.l") armL = t;
@@ -183,19 +194,72 @@ namespace Hollowtide.World
         public void Push(float dt)
         {
             if (armL == null || armR == null || body == null) return;
+            Twist(dt);
             float step = dt / Ease;
             wReload = Mathf.MoveTowards(wReload, phase == 1 ? 1f : 0f, step);
-            wAim = Mathf.MoveTowards(wAim, phase == 2 ? 1f : 0f, step);
+            wAim = Mathf.MoveTowards(wAim, phase == 2 || phase == 3 ? 1f : 0f, step);   // held through the shot, the kick on top
             float kickTarget = phase == 3 ? 1f : 0f;
             wShot = Mathf.MoveTowards(wShot, kickTarget, dt / (kickTarget > wShot ? 0.08f : 0.25f));
             if (wReload + wAim + wShot < 0.001f) return;
-            var right = body.right;
+            Turn(armL, armR, chest, handR, Quaternion.AngleAxis(TwistYaw, Vector3.up) * body.right, wReload, wAim, wShot);
+        }
+
+        // The torso toward the aim point while there is one, back to the hips when it lapses.
+        void Twist(float dt)
+        {
+            float want = 0f;
+            if (Time.time < aimUntil)
+            {
+                var to = aimPoint - body.position; to.y = 0f;
+                var fwd = body.forward; fwd.y = 0f;
+                if (to.sqrMagnitude > 0.01f && fwd.sqrMagnitude > 0.0001f)
+                    want = Mathf.Clamp(Vector3.SignedAngle(fwd, to, Vector3.up), -AimLegs.TwistLimit, AimLegs.TwistLimit);
+            }
+            TwistYaw = Mathf.MoveTowards(TwistYaw, want, TwistRate * dt);
+            if (Mathf.Abs(TwistYaw) < 0.01f) return;
+            // half on the spine, half on the chest (the chest rides the spine's half, so it ends at the whole)
+            var half = Quaternion.AngleAxis(TwistYaw * 0.5f, Vector3.up);
+            if (spineBone != null) spineBone.rotation = half * spineBone.rotation;
+            if (chest != null) chest.rotation = half * chest.rotation;
+            else if (spineBone != null) spineBone.rotation = half * spineBone.rotation;
+        }
+
+        // The push itself, shared by the live body and world's bake so the two never drift apart.
+        static void Turn(Transform armL, Transform armR, Transform chest, Transform handR, Vector3 right, float wReload, float wAim, float wShot)
+        {
             // Raising an arm forward is a turn about the body's right axis, negative in Unity's left hand.
             var arms = Quaternion.AngleAxis(-(AimArms * wAim + Kick * wShot), right);
             armL.rotation = arms * armL.rotation;
             armR.rotation = arms * armR.rotation;
             if (chest != null) chest.rotation = Quaternion.AngleAxis(AimChest * wAim + ReloadChest * wReload, right) * chest.rotation;
             if (handR != null) handR.rotation = Quaternion.AngleAxis(ReloadNose * wReload, right) * handR.rotation;
+        }
+
+        // World's baked crowds (12 Nov): the same push on any model at a point of a pose, with no state of its own. Called
+        // between SampleAnimation and BakeMesh through FeelHooks.BakePose. pose: "reload", "aim", "shoot" or "fire_draw";
+        // anything else is left as the clip has it. t01: 0 to 1 through the pose.
+        public static void PoseAt(Transform model, string pose, float t01)
+        {
+            if (model == null) return;
+            float wReload = 0f, wAim = 0f, wShot = 0f;
+            t01 = Mathf.Clamp01(t01);
+            switch (pose)
+            {
+                case "reload": wReload = Mathf.Clamp01(t01 / 0.2f); break;
+                case "aim": case "fire_draw": wAim = 1f; break;
+                case "shoot": wAim = 1f; wShot = t01 < 0.25f ? t01 / 0.25f : 1f - (t01 - 0.25f) / 0.75f; break;
+                default: return;
+            }
+            Transform armL = null, armR = null, chest = null, handR = null;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "upperarm.l") armL = t;
+                if (t.name == "upperarm.r") armR = t;
+                if (t.name == "chest") chest = t;
+                if (t.name == "handslot.r") handR = t;
+            }
+            if (armL == null || armR == null) return;
+            Turn(armL, armR, chest, handR, model.right, wReload, wAim, wShot);
         }
 
         // One clip's upper body copy at full weight, at that share of its length.

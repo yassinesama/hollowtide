@@ -43,6 +43,8 @@ namespace Hollowtide.World
             me.seasons = new SeasonLooks(go.transform);
             me.bowUsers = new BowUsers();
             me.swings = new SwingArc(go.transform);
+            FeelHooks.BakePose -= BakePose;
+            FeelHooks.BakePose += BakePose;
             FeelHooks.ChargeStarted -= ChargeStarted;
             FeelHooks.ChargeStarted += ChargeStarted;
             FeelHooks.ChargeHit -= ChargeHit;
@@ -107,7 +109,11 @@ namespace Hollowtide.World
             me.seasons.Clear();
             me.bowUsers.Clear();
             me.swings.Clear();
+            AimLegs.Clear();
         }
+
+        // World's baked crowds: the crossbow push on each baked frame, so every baked archer shows the reload, aim, shot and fire draw.
+        static void BakePose(string kind, string pose, float t01, Transform model) { if (kind == "bone_archer") CrossbowShot.PoseAt(model, pose, t01); }
 
         static void ChargeStarted(int enemy, Vector3 from, Vector3 to, float seconds) { if (me != null) me.bosses.ChargeStarted(enemy, from, to, seconds); }
         static void ChargeHit(int enemy, Vector3 at, bool broke) { if (me != null) me.bosses.ChargeHit(enemy, at, broke); }

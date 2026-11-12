@@ -283,6 +283,7 @@ namespace Hollowtide.World
         void Loosed(int id, string kind, int building, Vector3 from, Vector3 to, float damage)
         {
             skinned.Shot(id, now);
+            skinned.AimAt(id, to, 1.5f);
             if (rigs.TryGetValue(id, out var r) && now - r.ShotAt > 0.3f) { r.ShotAt = now; Snap(r, "loosed", 0.05f); }
         }
 
@@ -290,6 +291,7 @@ namespace Hollowtide.World
         void FireDraw(int enemy, int building, float seconds, Vector3 at)
         {
             skinned.FireDraw(enemy, now, seconds);
+            skinned.AimAt(enemy, at, seconds + 0.5f);   // the building it will set alight
             if (rigs.TryGetValue(enemy, out var r)) Snap(r, "fire-hold", 1.5f / Mathf.Max(1, FeelHooks.GameSpeed));
             FeelClips.Event("fire_draw");
         }

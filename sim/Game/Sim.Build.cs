@@ -49,7 +49,7 @@ namespace Hollowtide.Game
         /// <summary>One thing, already checked: a frame goes at once with its whole price back, anything else starts on its clock, a kind that takes no time goes at once.</summary>
         void TakeDown(int id)
         {
-            if (World.ComingDown(id)) { World.CancelTakeDown(id, events); return; }
+            if (World.ComingDown(id)) return;                            // 12 Nov: already on its way down; only CancelTakeDown calls it off
             bool frame = World.Rising(id);
             float seconds = World.TakeDownSeconds(id);
             if (!frame && seconds > 0) { World.StartTakeDown(id, seconds, events); return; }

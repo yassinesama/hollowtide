@@ -49,6 +49,13 @@ namespace Hollowtide.Game
     public record Remove(int Id) : Command;
     /// <summary>Takes back a wall upgrade (Walls: UpgradedFrom at 0 or more): the old kind stands there again with the same share of its health, and the price paid comes back. no_target for any other wall.</summary>
     public record UndoWallUpgrade(int Id) : Command;
+    /// <summary>12 Nov: calls off a take down under way (the screen's Undo); it stays as it was. not_coming_down when nothing is on its way down there.</summary>
+    public record CancelTakeDown(int Id) : Command;
+    /// <summary>
+    /// 12 Nov: belt rule 2 from this tick. Written by Resume into the log of a game begun before the rule, at the tick it is resumed: the belts laid
+    /// before keep the joins they have (World.FreezeBeltJoins), every belt laid after takes only from the side it was drawn from.
+    /// </summary>
+    public record BeltRuleTwo() : Command;
     /// <summary>Mends a damaged wall whole at once from the pile: Cost says the price (Check and Apply). Pile short: not_enough_item and Missing, item name to what lacks. Whole: not_damaged.</summary>
     public record RepairWall(int Id) : Command;
     /// <summary>Puts a ruin (a building the Hollow destroyed) back up on the spot for half its cost. Reasons no_target, not_a_ruin, not_enough_x.</summary>
@@ -255,6 +262,7 @@ namespace Hollowtide.Game
         public const string StackEmpty = "stack_empty";
         public const string NotAStorehouse = "not_a_storehouse";
         public const string NoTarget = "no_target";
+        public const string AlreadyComingDown = "already_coming_down", NotComingDown = "not_coming_down";
         public const string RunOver = "run_over";
         public const string Unchecked = "unchecked";
         public const string MaxLevel = "max_level";

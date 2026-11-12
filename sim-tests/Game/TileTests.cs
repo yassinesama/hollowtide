@@ -91,7 +91,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void An_L_laid_tile_by_tile_in_either_order_looks_like_one_drag()
+        public void An_L_laid_tile_by_tile_in_path_order_looks_like_one_drag_and_in_reverse_still_carries()
         {
             string Look(Hollowtide.Game.Sim s)
             {
@@ -106,8 +106,11 @@ namespace Hollowtide.Sim.Tests.Game
             var backward = Rich();
             foreach (var (at, side) in new[] { (T(8, 4), 2), (T(8, 5), 2), (T(8, 6), 2), (T(7, 6), 1), (T(6, 6), 1) })
                 Assert.True(backward.Apply(new PlaceBeltPiece(at, side)).Ok);
-            Assert.Equal(Look(drag), Look(forward));
-            Assert.Equal(Look(drag), Look(backward));
+            Assert.Equal(Look(drag), Look(forward));                                           // each piece continues the end pointing into it
+            // 12 Nov, belt rule 2: laid backwards, the corner tile was laid first and takes from behind; it never turns afterwards, so the line
+            // coming in joins it from the side (items take turns) and still reaches the end.
+            G.Run(backward, 1);
+            Assert.Equal(1, backward.State.BeltTiles.Count(t => t.OpenEnd));
         }
 
         [Fact]
@@ -311,7 +314,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_belt_into_a_junction_feeds_it_and_a_belt_starting_on_its_flank_takes_from_it()
+        public void A_belt_into_a_junction_feeds_it_and_a_belt_drawn_out_of_it_takes_from_it()
         {
             var sim = Rich();
             Assert.True(sim.Apply(new PlaceBuilding("belt_junction", T(6, 8), 0)).Ok);
@@ -320,7 +323,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.False(into.EndsBesideBelt);
             var j = sim.Apply(new PlaceBuilding("belt_junction", T(6, 12), 0));
             Assert.True(j.Ok);
-            var from = sim.Apply(new PlaceBelt(L(T(7, 12), T(7, 15))));                          // leaves the junction east, then north
+            var from = sim.Apply(new PlaceBelt(L(T(6, 12), T(7, 12), T(7, 15))));                // drawn out of the junction east, then north (12 Nov: started inside it)
             Assert.True(from.Ok, from.ToString());
             G.Run(sim, 1);
             sim.State.Buildings.TryResolve(j.Id, out int js);
@@ -935,7 +938,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_junction_links_a_belt_starting_beside_it_in_the_check_and_after_it_stands()
+        public void A_junction_links_a_belt_whose_back_faces_it_not_one_that_only_runs_beside()
         {
             foreach (bool corner in new[] { true, false })
             {
@@ -945,12 +948,14 @@ namespace Hollowtide.Sim.Tests.Game
                 Assert.True(other.Ok, other.ToString());
                 var check = sim.Check(new PlaceBuilding("belt_junction", T(6, 8), 0));
                 Assert.True(check.Ok, check.ToString());
-                Assert.Contains(check.Links, l => l.OtherId == other.Id && l.Out);
+                // 12 Nov, belt rule 2: the straight belt's back faces the junction's tile, so it takes from it; the corner one only runs beside it.
+                if (corner) Assert.DoesNotContain(check.Links, l => l.OtherId == other.Id && l.Out);
+                else Assert.Contains(check.Links, l => l.OtherId == other.Id && l.Out);
                 var j = sim.Apply(new PlaceBuilding("belt_junction", T(6, 8), 0));
                 Assert.True(j.Ok);
                 G.Run(sim, 1);
                 sim.State.Buildings.TryResolve(j.Id, out int js);
-                Assert.Equal(2, sim.State.Buildings.Items[js].OutWayCount);
+                Assert.Equal(corner ? 1 : 2, sim.State.Buildings.Items[js].OutWayCount);
             }
         }
 
@@ -1036,7 +1041,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void An_open_end_beside_what_goes_up_turns_to_feed_it()
+        public void An_open_end_beside_what_goes_up_does_not_turn_into_it()
         {
             foreach (string what in new[] { "belt_junction", "arrow_tower" })
             {
@@ -1049,15 +1054,15 @@ namespace Hollowtide.Sim.Tests.Game
                 if (what == "belt_junction")
                 {
                     var check = sim.Check(new PlaceBuilding(what, spot, 0));
-                    Assert.Contains(check.Links, l => !l.Out && l.Side == 0);
+                    Assert.DoesNotContain(check.Links, l => !l.Out && l.Side == 0);
                     Assert.True(sim.Apply(new PlaceBuilding(what, spot, 0)).Ok);
                     tower = Tower(sim, T(8, 5));
                 }
                 else tower = Tower(sim, T(8, 6));                                               // 2 by 2: its top left tile is the spot
                 G.Run(sim, 1);
-                Assert.Equal(2, Tile(sim, T(8, 8)).Out);
+                Assert.Equal(1, Tile(sim, T(8, 8)).Out);                                       // 12 Nov, belt rule 2: it keeps going east
                 Feed(sim, belt.Id, 3);
-                Assert.True(Arrows(sim, tower) > 0, what);
+                Assert.Equal(0, Arrows(sim, tower));                                            // to feed it, draw the end into it
             }
         }
 

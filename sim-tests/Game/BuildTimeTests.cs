@@ -278,7 +278,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_second_take_down_cancels_and_it_stays_with_no_refund()
+        public void A_second_take_down_is_refused_and_cancel_take_down_keeps_it_with_no_refund()
         {
             var sim = Real();
             int id = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(4, 3, 2), 0)).Id;
@@ -286,8 +286,10 @@ namespace Hollowtide.Sim.Tests.Game
             int wood = sim.World.PileOf(sim.State.ItemIndex("wood"));
             sim.Apply(new Remove(id));
             G.Run(sim, 5);
-            Assert.True(sim.Apply(new Remove(id)).Ok);
+            Assert.Equal(Reasons.AlreadyComingDown, sim.Apply(new Remove(id)).Reason);        // 12 Nov: a second click never cancels
+            Assert.True(sim.Apply(new CancelTakeDown(id)).Ok);                                 // Undo does
             Assert.Contains(sim.Tick().ToArray(), e => e.Type == (int)EventType.TakeDownCancelled && e.Id == id);
+            Assert.Equal(Reasons.NotComingDown, sim.Apply(new CancelTakeDown(id)).Reason);
             Assert.Equal(0f, sim.State.TakeDownProgress(id));
             G.Run(sim, Second * 10);
             Assert.True(sim.World.Buildings.TryResolve(id, out _));
@@ -311,7 +313,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_tree_takes_its_cut_seconds_and_gives_nothing_and_a_second_click_saves_it()
+        public void A_tree_takes_its_cut_seconds_and_gives_nothing_and_cancel_saves_it()
         {
             var sim = Real(G.Map());
             int tree = 0;
@@ -325,7 +327,8 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, ticks / 2);
             Assert.True(sim.World.Nodes.TryResolve(tree, out _));
             Assert.True(sim.State.TakeDownProgress(tree) > 0);
-            Assert.True(sim.Apply(new Remove(tree)).Ok);                                       // called off
+            Assert.Equal(Reasons.AlreadyComingDown, sim.Apply(new Remove(tree)).Reason);
+            Assert.True(sim.Apply(new CancelTakeDown(tree)).Ok);                               // called off
             G.Run(sim, ticks * 2);
             Assert.True(sim.World.Nodes.TryResolve(tree, out _));
             Assert.True(sim.Apply(new Remove(tree)).Ok);
@@ -337,7 +340,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_belt_run_comes_down_tile_by_tile_on_the_clock_and_a_second_click_calls_it_off()
+        public void A_belt_run_comes_down_tile_by_tile_on_the_clock_and_a_second_click_is_refused()
         {
             var sim = Real();
             int first = sim.Apply(new PlaceBelt(L(T(1, 3), T(4, 3)))).Id;
@@ -345,9 +348,8 @@ namespace Hollowtide.Sim.Tests.Game
             int tiles = sim.World.BeltPieces.Count;
             Assert.True(sim.Apply(new RemoveBeltRun(first)).Ok);
             Assert.Equal(tiles, sim.State.Sites.Length);
-            Assert.True(sim.Apply(new RemoveBeltRun(first)).Ok);
-            Assert.Equal(0, sim.State.Sites.Length);
-            Assert.True(sim.Apply(new RemoveBeltRun(first)).Ok);
+            Assert.Equal(Reasons.AlreadyComingDown, sim.Apply(new RemoveBeltRun(first)).Reason);
+            Assert.Equal(tiles, sim.State.Sites.Length);
             G.Run(sim, Second * 2);
             Assert.Equal(0, sim.World.BeltPieces.Count);
         }

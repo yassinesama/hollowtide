@@ -40,7 +40,7 @@ namespace Hollowtide.Game
                 else
                 {
                     World.LayingWater = water && !under;
-                    id = under ? World.AddBeltUnder(cell, outSide) : World.AddBeltTile(cell, outSide);
+                    id = under ? World.AddBeltUnder(cell, outSide) : World.AddBeltTile(cell, outSide, World.EndPointingInto(cell, outSide));
                     World.LayingWater = false;
                     if (water && !under) World.Pay(Content.Tables.Belt.WaterCost, 1f, id, at);
                     else World.PayTiles(1f, id, at);

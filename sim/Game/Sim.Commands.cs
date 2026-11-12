@@ -235,6 +235,14 @@ namespace Hollowtide.Game
                 case PlaceWall c: return DoPlaceWall(c, apply);
                 case Remove c: return DoRemove(c, apply);
                 case UndoWallUpgrade c: return DoUndoWallUpgrade(c, apply);
+                case BeltRuleTwo _:
+                    if (!World.LegacyBeltJoins) return Result.Fail(Reasons.Already);
+                    if (apply) World.FreezeBeltJoins();
+                    return Result.Success;
+                case CancelTakeDown c:
+                    if (!World.ComingDown(c.Id)) return Result.Fail(Reasons.NotComingDown);
+                    if (apply) World.CancelTakeDown(c.Id, events);
+                    return Result.Success;
                 case RepairWall c: return DoRepairWall(c, apply);
                 case RemoveBeltRun c: return DoRemoveBeltRun(c, apply);
                 case SetTargetRule c: return DoSetTargetRule(c, apply);
@@ -740,8 +748,9 @@ namespace Hollowtide.Game
                 ids.Add(tile);
                 allComingDown &= World.ComingDown(tile);
             }
-            // A second Take down on the whole run calls it off; on a run partly coming down it takes the rest too.
-            foreach (int id in ids) if (allComingDown || !World.ComingDown(id)) TakeDown(id);
+            // 12 Nov: a run already all coming down is refused (already_coming_down); on a run partly coming down it takes the rest too.
+            if (ids.Count > 0 && allComingDown) return Result.Fail(Reasons.AlreadyComingDown);
+            foreach (int id in ids) if (!World.ComingDown(id)) TakeDown(id);
             var refund = new Dictionary<string, int>();
             var after = World.Pile;
             for (int i = 0; i < after.Length; i++)
@@ -753,11 +762,9 @@ namespace Hollowtide.Game
         {
             c = c with { Id = World.TopPiece(c.Id) }; // on a crossed tile the bridge goes first, the belt below on the next call
             int kind = Ids.Kind(c.Id);
-            if (World.ComingDown(c.Id))
-            {
-                if (apply) World.CancelTakeDown(c.Id, events);
-                return new Result(true, null, new Dictionary<string, int>());
-            }
+            // 12 Nov (Yassine clicked Remove five times on a junction: start, cancel, start, cancel, start): a second Remove is refused, it never
+            // cancels; the screen shows the thing coming down (State.TakeDownProgress), and Undo sends CancelTakeDown.
+            if (World.ComingDown(c.Id)) return Result.Fail(Reasons.AlreadyComingDown);
             if (kind == Ids.KindStatic)
             {
                 if (!World.Nodes.TryResolve(c.Id, out int ns) || World.Nodes.items[ns].Kind < 0) return Result.Fail(Reasons.NoTarget);

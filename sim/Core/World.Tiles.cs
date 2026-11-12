@@ -241,6 +241,8 @@ namespace Hollowtide.Core
         {
             int back = Opposite(outSide);
             if (Pinned(cell)) return back;
+            int drawn = DrawnSide(cell);                                     // 12 Nov: it takes from where it was drawn from, never turning by itself
+            if (drawn >= 0) return drawn != outSide ? drawn : back;
             int behind = Neighbour(cell, back);
             if (FedFrom(cell, back) || (behind >= 0 && forkAt[behind] > 0)) return back;
             int feeders = 0, only = -1;
@@ -269,6 +271,8 @@ namespace Hollowtide.Core
             int o = OutOn(cell, side);
             if (o < 0 || o == side) return false;
             int back = Opposite(o);
+            int drawn = DrawnSide(cell);
+            if (drawn >= 0 && !Pinned(cell)) return side == (drawn != o ? drawn : back); // 12 Nov: only the side it was drawn from
             if (side == back) return true;
             if (Pinned(cell)) return false;
             int behind = Neighbour(cell, back);
@@ -286,6 +290,7 @@ namespace Hollowtide.Core
         {
             int n = Neighbour(cell, side), back = Opposite(side);
             if (n < 0 || beltAt[n] == 0 || WallBars(n, cell) || Pinned(n)) return false;
+            if (DrawnSide(n) >= 0) return false;                            // 12 Nov: an end that merely touches a new building does not turn into it
             int o = TileOut(n);
             if (o == back || TileHasNext(n, o) || InSide(n, o) == back) return false;
             for (int s = 0; s < 4; s++) if (s != o && s != back && (FedFrom(n, s) || FreeGiverOn(n, s))) return true;
@@ -695,22 +700,80 @@ namespace Hollowtide.Core
                 if (buildingAt[c] > 0 || forkAt[c] > 0) continue;
                 if (beltAt[c] > 0)
                 {
-                    if (bridgeCells.Contains(c)) ids.Add(AddBeltTile(c, walkOuts[i], true));
+                    if (bridgeCells.Contains(c)) ids.Add(AddBeltTile(c, walkOuts[i], true, DrawnFrom(i)));
                     else if (underCells.Contains(c)) ids.Add(AddBeltUnder(c, walkOuts[i]));
-                    else if (i == 0 && !Pinned(c)) BeltPieces.items[beltAt[c] - 1].Out = (byte)walkOuts[0]; // the open end it carries on from turns to follow
+                    else if (i == 0 && !Pinned(c)) TurnBeltTile(c, walkOuts[0]); // the open end it carries on from turns to follow
                     continue;
                 }
-                ids.Add(AddBeltTile(c, walkOuts[i]));
+                ids.Add(AddBeltTile(c, walkOuts[i], false, DrawnFrom(i)));
             }
             LinksChanged();
             return ids.ToArray();
+
+            // The side of tile i toward the cell drawn before it (a line started inside a building or a junction takes from it, even turning
+            // sideways on its first tile); the first point of the line: behind it.
+            int DrawnFrom(int i)
+            {
+                if (i == 0) return Opposite(walkOuts[0]);
+                for (int sd = 0; sd < 4; sd++) if (Neighbour(walkCells[i], sd) == walkCells[i - 1]) return sd;
+                return Opposite(walkOuts[i]);
+            }
+        }
+
+        /// <summary>
+        /// 12 Nov: lay belts by the old rule (a save from before the build stamp): a tile's In follows its neighbours, a first tile turns toward a
+        /// lone feeder on its flank, open ends turn into a building put up beside them. Set by Sim.Resume from the save header.
+        /// </summary>
+        public bool LegacyBeltJoins;
+
+        /// <summary>
+        /// 12 Nov, belt rule 2 from this tick (Sim's BeltRuleTwo, written into an old game's log when it is resumed): every tile laid under the old
+        /// rule keeps the join it has now, written down as the side it takes from, so it never turns again when something is placed beside it;
+        /// every tile laid from now on follows the new rule.
+        /// </summary>
+        public void FreezeBeltJoins()
+        {
+            if (linksDirty) Relink();
+            for (int p = 0; p < BeltPieces.High; p++)
+                if (BeltPieces.IsAlive(p) && BeltPieces.items[p].DrawnInPlus1 == 0) BeltPieces.items[p].DrawnInPlus1 = (byte)(BeltPieces.items[p].In + 1);
+            LegacyBeltJoins = false;
+            LinksChanged();
+        }
+
+        /// <summary>The side this cell's belt tile was drawn from, or -1 for a tile under the old rule (or no tile).</summary>
+        int DrawnSide(int cell)
+        {
+            int p = beltAt[cell] - 1;
+            return p >= 0 && BeltPieces.items[p].DrawnInPlus1 != 0 ? BeltPieces.items[p].DrawnInPlus1 - 1 : -1;
         }
 
         /// <summary>One belt tile, without checks or payment. Its look and links come at the next Relink.</summary>
         public int AddBeltTile(int cell, int outSide) => AddBeltTile(cell, outSide, false);
 
-        /// <summary>The same; bridge, for a tile riding over the belt that stands on the cell.</summary>
-        int AddBeltTile(int cell, int outSide, bool bridge)
+        /// <summary>One belt tile that takes from this side (drawnIn; -1: from behind).</summary>
+        public int AddBeltTile(int cell, int outSide, int drawnIn) => AddBeltTile(cell, outSide, false, drawnIn);
+
+        /// <summary>
+        /// 12 Nov, a piece laid on its own: the side it continues a belt from, as if drawn on from that belt's end. Behind it when a belt end there
+        /// points into the cell; else the one flank where a belt's open end points into it; else -1 (from behind).
+        /// </summary>
+        public int EndPointingInto(int cell, int outSide)
+        {
+            int back = Opposite(outSide), found = -1, count = 0;
+            for (int s = 0; s < 4; s++)
+            {
+                if (s == outSide) continue;
+                int n = Neighbour(cell, s);
+                if (n < 0 || beltAt[n] == 0 || WallBars(n, cell) || Pinned(n)) continue;
+                if (TileOut(n) != Opposite(s)) continue;                       // not aimed at this cell
+                if (s == back) return back;
+                found = s; count++;
+            }
+            return count == 1 ? found : -1;
+        }
+
+        /// <summary>The same; bridge, for a tile riding over the belt that stands on the cell. drawnIn: the side it was drawn from (-1: behind it).</summary>
+        int AddBeltTile(int cell, int outSide, bool bridge, int drawnIn = -1)
         {
             if (!BeltPieces.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many belt pieces");
             var pos = Grid.CellCentre(cell);
@@ -720,6 +783,7 @@ namespace Hollowtide.Core
                 Speed = Tables.Belt.Speed, Head = -1, Tail = -1, ItemCount = 0, NextType = BeltNext.None, NextSlot = -1,
                 Hp = bridge ? Tables.Belt.BridgeHp : Tables.Belt.PieceHp, MaxHp = bridge ? Tables.Belt.BridgeHp : Tables.Belt.PieceHp, Bridge = bridge,
              Water = LayingWater && !bridge, };
+            if (!LegacyBeltJoins) { int d = drawnIn >= 0 && drawnIn != outSide ? drawnIn : Opposite(outSide); BeltPieces.items[slot].DrawnInPlus1 = (byte)(d + 1); BeltPieces.items[slot].In = (byte)d; }
             SetBeltEnds(ref BeltPieces.items[slot]);
             if (bridge) bridgeAt[cell] = slot + 1; else beltAt[cell] = slot + 1;
             for (int g = beltGaps.Count - 1; g >= 0; g--) // a tile laid over a gap fills it
@@ -814,7 +878,9 @@ namespace Hollowtide.Core
         /// <summary>Turns an open belt tile to give by another side.</summary>
         public void TurnBeltTile(int cell, int outSide)
         {
-            BeltPieces.items[beltAt[cell] - 1].Out = (byte)outSide;
+            ref var turned = ref BeltPieces.items[beltAt[cell] - 1];
+            turned.Out = (byte)outSide;
+            if (turned.DrawnInPlus1 != 0 && turned.DrawnInPlus1 - 1 == outSide) turned.DrawnInPlus1 = (byte)(Opposite(outSide) + 1); // turned back on itself: it takes from behind
             LinksChanged();
         }
 

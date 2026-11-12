@@ -543,6 +543,11 @@ namespace Hollowtide.Core
         public Vec2 Pos;
         /// <summary>The sides items come in and leave by: 0 north, 1 east, 2 south, 3 west.</summary>
         public byte In, Out;
+        /// <summary>
+        /// 12 Nov, the belt rule: the side it was drawn from plus one (it takes from there and never turns by itself); 0 for a tile laid under the
+        /// old rule (a save from before 12 Nov), whose In follows its neighbours as it did.
+        /// </summary>
+        public byte DrawnInPlus1;
         /// <summary>The middles of those two sides: where its items start and end.</summary>
         public Vec2 From, To;
         /// <summary>Its length along the items' way: one tile.</summary>

@@ -35,10 +35,11 @@ namespace Hollowtide.Game
             }
         }
 
-        public static string Header(ulong seed, string map, int ring, bool tutorial = false)
+        public static string Header(ulong seed, string map, int ring, bool tutorial = false, bool legacyBelts = false)
         {
             var o = new JObject { ["seed"] = seed, ["map"] = map, ["ring"] = ring, ["sim"] = SimBuild.Commit, ["content"] = SimBuild.ContentCommit }; // the build stamp (11 Nov night)
             if (tutorial) o["tutorial"] = true;
+            if (legacyBelts) o["legacyBelts"] = true;                       // 12 Nov: a game begun before the belt rule keeps the old joins
             return o.ToString(Formatting.None);
         }
 
@@ -60,6 +61,8 @@ namespace Hollowtide.Game
             public int Ring = 3;
             /// <summary>The build stamp the log was written under (SimBuild), or null for a log from before 12 Nov.</summary>
             public string SimCommit, ContentCommit;
+            /// <summary>Lay its belts by the old joining rule (World.LegacyBeltJoins): begun before 12 Nov.</summary>
+            public bool LegacyBelts;
             /// <summary>Played in tutorial mode (SimOptions.Tutorial).</summary>
             public bool Tutorial;
             public readonly List<(int tick, Command cmd)> Commands = new List<(int, Command)>();
@@ -107,6 +110,8 @@ namespace Hollowtide.Game
                         log.Ring = o["ring"] != null ? (int)o["ring"] : log.Ring;
                         log.Tutorial = o["tutorial"] != null && (bool)o["tutorial"];
                         log.SimCommit = (string)o["sim"]; log.ContentCommit = (string)o["content"];
+                        // 12 Nov: a log with no build stamp was begun before the belt rule; one stamped later says so itself.
+                        log.LegacyBelts = log.SimCommit == null || (o["legacyBelts"] != null && (bool)o["legacyBelts"]);
                         first = false;
                         continue;
                     }

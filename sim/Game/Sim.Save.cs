@@ -10,12 +10,14 @@ namespace Hollowtide.Game
         readonly List<(int tick, Command cmd)> played = new List<(int, Command)>();
         readonly StringBuilder savedLines = new StringBuilder();
         int savedCount;
+        /// <summary>12 Nov: this game was begun before the belt rule (its log replays with the old joins up to its BeltRuleTwo line).</summary>
+        bool beganUnderOldBelts;
         ulong startSeed;
 
         /// <summary>The run so far as text: the log's header, one line per command, and a last line with this tick and its hash. Store it whole, replacing the last one. Hand it back to Resume.</summary>
         public string SaveText()
         {
-            if (savedLines.Length == 0) savedLines.Append(CommandLog.Header(startSeed, Path.GetFileName(Map.Key) + ".json", Content.MaxRing, tutorial != null)).Append('\n');
+            if (savedLines.Length == 0) savedLines.Append(CommandLog.Header(startSeed, Path.GetFileName(Map.Key) + ".json", Content.MaxRing, tutorial != null, beganUnderOldBelts)).Append('\n');
             for (; savedCount < played.Count; savedCount++) savedLines.Append(CommandLog.Line(played[savedCount].tick, played[savedCount].cmd)).Append('\n');
             return savedLines + CommandLog.End(TickCount, new string[0], Hash()) + "\n";
         }
@@ -39,12 +41,15 @@ namespace Hollowtide.Game
             o.MaxRing = log.Ring;
             o.Tutorial = log.Tutorial;
             var sim = Create(map, content, log.Seed, o);
+            sim.World.LegacyBeltJoins = log.LegacyBelts;                    // 12 Nov: an old game replays with the joins it was built with...
+            sim.beganUnderOldBelts = log.LegacyBelts;
             foreach (var (tick, cmd) in log.Commands)
             {
                 while (sim.TickCount < tick && sim.Outcome == Outcome.Running) sim.Tick();
                 sim.Apply(cmd);
             }
             while (sim.TickCount < log.EndTick && sim.Outcome == Outcome.Running) sim.Tick();
+            if (sim.World.LegacyBeltJoins) sim.Apply(new BeltRuleTwo());     // ...up to here: from this tick on, belt rule 2 (written into its log)
             sim.ResumeDiffers = log.Hash != null && log.Hash != sim.Hash().ToString("x16");
             return sim;
         }

@@ -12,6 +12,16 @@ Checks:
    and a death (a death clip in its model, the crowd's death clip, or the parts creatures' built in fall).
 5. keys: every key written in enemies, units, buildings and hero is one the game code reads (a typo is silently
    ignored otherwise), required keys are there, and numbers sit in a sane range.
+6. unit_hits: every unit against every normal enemy on nights 1, 7 and 12 at the strongest nightly strength of any
+   map: no single hit kills a unit at full health. The worst three hits of each night are printed either way.
+7. towers: every tower is good (1.5 times or more) against at least one enemy, and no enemy is untouchable by every
+   tower open at its ring (immune, or out of reach: a flyer needs hitsAir, a water only tower hits only swimmers).
+8. waves: a table per map of each night's enemy count, strength and the two multiplied, with "jump" where that
+   product more than doubles from the night before. Printed only, never a failure.
+9. costs: every building, wall and Hearthfire step can be paid with items some building of that core level or below
+   makes (camps and mines on nodes, refiners whose inputs are themselves makeable).
+10. files: every icon content names, every sound clip in sounds.json, every model in the ArtTable, every literal
+    Resources path in the code, and every animation clip a look plays on a character model exist on disk.
 """
 import glob
 import json
@@ -20,8 +30,9 @@ import re
 import struct
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.dirname(HERE)
+# CONTENT_DIR lets a copy of this script run from elsewhere against the repo's content folder.
+HERE = os.environ.get("CONTENT_DIR") or os.path.dirname(os.path.abspath(__file__))
+REPO = os.environ.get("REPO_DIR") or os.path.dirname(HERE)
 HOLLOW = os.path.join(REPO, "unity", "Assets", "Hollowtide")
 ICONS = os.path.join(HOLLOW, "UI", "Resources", "Icons")
 MODELS = os.path.join(HOLLOW, "Art", "Models")
@@ -79,7 +90,7 @@ def wave_sets():
 
 def night_enemies(waves):
     """{night: set of enemy names} including day runners, roamers and what bosses or enemies spawn."""
-    nights = {n["night"]: {e["enemy"] for e in n.get("perRift", [])} | ({n["boss"]} if n.get("boss") else set())
+    nights = {n["night"]: {e["enemy"] for e in n.get("perRift", []) + n.get("total", [])} | ({n["boss"]} if n.get("boss") else set())
               for n in waves.get("nights", [])}
     last = max(nights) if nights else 1
     for r in waves.get("roamers", []):
@@ -196,7 +207,7 @@ code_words = set()
 for path in glob.glob(os.path.join(HOLLOW, "**", "*.cs"), recursive=True):
     code_words |= set(re.findall(r'"([A-Za-z_][A-Za-z0-9_]*)"', read(path)))
 
-DOC_KEYS = {"what", "displayName", "_comment"}
+DOC_KEYS = {"what", "displayName", "plural", "_comment"}   # words for the screen, checked by the names rule instead
 
 
 def unread_keys(group, name, row):
@@ -280,6 +291,258 @@ for name, b in buildings.items():
             in_range("building", where, feed, "shotsPerSecond", 0.05, 20, True)
             in_range("building", where, feed, "shotsPerItem", 1, 1000)
             in_range("building", where, feed, "storeMax", 1, 10000)
+
+# Names: the UI reads names only from content, so every enemy and unit has displayName (one) and plural (many,
+# for "Tonight: 40 runners"), and every wall a displayName.
+for group, table in (("enemy", enemies), ("unit", units)):
+    for name, row in table.items():
+        for key in ("displayName", "plural"):
+            if not isinstance(row.get(key), str) or not row[key].strip():
+                fail("names", f"{group} {name} has no {key}")
+for name, w in (buildings.get("walls") or {}).items():
+    if not isinstance(w.get("displayName"), str) or not w["displayName"].strip():
+        fail("names", f"wall {name} has no displayName")
+
+# 6. unit_hits --------------------------------------------------------------------------------------------------
+def multiplier(row, kind):
+    """What one point of `kind` damage does to `row`: 0 when immune, else (1 - resist) x weakTo."""
+    if kind in (row.get("immune") or []):
+        return 0.0
+    return (1 - (row.get("resist") or {}).get(kind, 0)) * (row.get("weakTo") or {}).get(kind, 1)
+
+
+MELEE = 2.0   # an enemy reaching further than this shoots (pierce); closer, a blow (physical), as the sim's HurtUnitBy
+max_s = max([(w.get("nightlyStrength", base_waves.get("nightlyStrength", 1.0))) for _, w in wave_sets()] or [1.0])
+for n in (1, 7, 12):
+    rows = []
+    for uname, u in units.items():
+        for ename, e in enemies.items():
+            if e.get("boss") or not e.get("damage"):
+                continue
+            kind = "pierce" if e.get("range", 0) > MELEE else "physical"
+            hit = e["damage"] * max_s ** (n - 1) * multiplier(u, kind)
+            rows.append((hit / u["hp"], hit, uname, ename, kind))
+            if hit >= u["hp"]:
+                fail("unit_hits", f"night {n}: one {ename} hit kills a full health {uname} ({hit:.0f} {kind} against {u['hp']} hp)")
+    rows.sort(reverse=True)
+    worst = ", ".join(f"{e} on {u} {h:.0f} ({s:.0%})" for s, h, u, e, _ in rows[:3])
+    notes.append(f"unit_hits night {n} worst (strength {max_s ** (n - 1):.2f}): {worst}")
+
+# 7. towers -----------------------------------------------------------------------------------------------------
+towers = {k: b for k, b in buildings.items() if isinstance(b, dict) and b.get("kind") == "tower"}
+
+
+def reaches(tower, e):
+    if tower.get("hitsWaterOnly"):
+        return bool(e.get("swims"))
+    if e.get("flies"):
+        return bool(tower.get("hitsAir"))
+    return tower.get("hitsGround", True)
+
+
+def best(tower, e):
+    """The tower's best multiplier on enemy e over everything it can eat, 0 if out of reach."""
+    if not reaches(tower, e):
+        return 0.0
+    return max([multiplier(e, f.get("damageKind", "physical")) for f in (tower.get("feeds") or {}).values()] or [0.0])
+
+
+for tname, t in towers.items():
+    good = [ename for ename, e in enemies.items() if best(t, e) >= 1.5]
+    if not good:
+        fail("towers", f"{tname} is not good (1.5 times or more) against any enemy")
+for ename, e in enemies.items():
+    open_towers = [tname for tname, t in towers.items() if t.get("ring", 0) <= e.get("ring", 0)]
+    if not any(best(towers[t], e) > 0 for t in open_towers):
+        fail("towers", f"{ename} (ring {e.get('ring', 0)}) cannot be hurt by any tower open at its ring: {', '.join(open_towers)}")
+
+# 8. waves ------------------------------------------------------------------------------------------------------
+for map_name, waves in wave_sets():
+    path = os.path.join(HERE, "maps", map_name)
+    with open(path) as f:
+        rifts = 1 if (waves.get("oneRiftPerNight")) else max(1, len(json.load(f).get("rifts", [])))
+    s = waves.get("nightlyStrength", base_waves.get("nightlyStrength", 1.0))
+    cells, last = [], None
+    for night in waves.get("nights", []):
+        n = night["night"]
+        # perRift counts come from each rift; total counts are the whole night, shared out between rifts
+        count = sum(r.get("count", 0) for r in night.get("perRift", [])) * rifts + sum(r.get("count", 0) for r in night.get("total", []))
+        power = count * s ** (n - 1)
+        jump = " jump" if last and power > 2 * last else ""
+        boss = f" +{night['boss']}" if night.get("boss") else ""
+        cells.append(f"n{n} {count} x{s ** (n - 1):.2f}={power:.0f}{boss}{jump}")
+        last = power
+    notes.append(f"waves {map_name} ({rifts} rift{'s' if rifts > 1 else ''}): " + " | ".join(cells))
+
+# 9. costs ------------------------------------------------------------------------------------------------------
+def makeable(level):
+    """Items some building of core level `level` or below makes, refiners only when their inputs are makeable."""
+    extractors = {k: b for k, b in buildings.items() if isinstance(b, dict) and b.get("kind") == "extractor"}
+    got = set()
+    for b in extractors.values():
+        if b.get("level", 1) <= level:
+            got |= {nodes[n]["item"] for n in b.get("nodeKinds", []) if n in nodes}
+    grew = True
+    while grew:
+        grew = False
+        for b in buildings.values():
+            if not isinstance(b, dict) or b.get("level", 1) > level:
+                continue
+            for r in b.get("recipes", []) or []:
+                outs = set((r.get("out") or {}).keys())
+                if outs - got and set((r.get("in") or {}).keys()) <= got:
+                    got |= outs
+                    grew = True
+    return got
+
+
+def payable(what, level, cost):
+    missing = [i for i in (cost or {}) if i not in makeable(level)]
+    if missing:
+        fail("costs", f"{what} (level {level}) costs {', '.join(missing)}, which nothing at level {level} or below makes")
+
+
+for name, b in buildings.items():
+    if name == "walls" or not isinstance(b, dict):
+        continue
+    payable(name, b.get("level", 1), b.get("cost") or b.get("costPerTile"))
+    for r in b.get("recipes", []) or []:
+        if r.get("unit"):
+            payable(f"{name} making {r['unit']}", b.get("level", 1), r.get("in"))
+for name, w in (buildings.get("walls") or {}).items():
+    payable(f"wall {name}", w.get("level", 1), w.get("cost") or w.get("costPerTile"))
+for step in buildings.get("hearthfire", {}).get("levels", []):
+    payable(f"Hearthfire step {step['level']} to {step['level'] + 1}", step["level"], {x["item"]: x["count"] for x in step.get("toNext", [])})
+
+# 10. files -----------------------------------------------------------------------------------------------------
+ASSETS = os.path.join(REPO, "unity", "Assets")
+
+
+def icon_fields(node, where):
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k == "icon" and isinstance(v, str):
+                yield where, v
+            else:
+                yield from icon_fields(v, f"{where}.{k}")
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            yield from icon_fields(v, f"{where}[{i}]")
+
+
+for fname in sorted(glob.glob(os.path.join(HERE, "*.json"))):
+    with open(fname) as f:
+        data = json.load(f)
+    for where, icon in icon_fields(data, os.path.basename(fname)):
+        if not os.path.exists(os.path.join(ICONS, icon + ".png")):
+            fail("files", f"{where} names icon {icon}, but UI/Resources/Icons/{icon}.png is missing")
+# Icons world's icon pass owes (12 Nov): a note, not a failure, while missing. Once the file exists the entry must go,
+# so the build fails until this list is cleaned and the rule is strict again for that icon.
+OWED_ICONS = {"ballista_mast", "harpoon_pier", "belt_bridge", "gate_plank", "gate_stone"}
+building_icons = [n for n, b in buildings.items() if n != "walls" and isinstance(b, dict) and b.get("kind") != "hearthfire"]
+for name in building_icons + list(buildings.get("walls") or {}):
+    there = os.path.exists(os.path.join(ICONS, "Buildings", name + ".png"))
+    if name in OWED_ICONS:
+        if there:
+            fail("files", f"icon {name} now exists: take it out of OWED_ICONS in content/audit.py")
+        else:
+            notes.append(f"known, owed by world's icon pass: no icon at UI/Resources/Icons/Buildings/{name}.png")
+    elif not there:
+        fail("files", f"{'wall' if name in (buildings.get('walls') or {}) else 'building'} {name} has no icon at UI/Resources/Icons/Buildings/{name}.png")
+
+sounds = load("sounds.json")
+sound_dir = os.path.join(REPO, "unity", sounds.get("folder", "Assets/Hollowtide/Art/Audio"))
+
+
+def clip_names(node):
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k == "clip":
+                yield from ([v] if isinstance(v, str) else v)
+            else:
+                yield from clip_names(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from clip_names(v)
+
+
+for clip in sorted(set(clip_names(sounds))):
+    if not glob.glob(os.path.join(sound_dir, "**", clip), recursive=True):
+        fail("files", f"sounds.json plays {clip}, missing under {sounds.get('folder')}")
+
+# The ArtTable holds each model by its file id (guid); a guid with no .meta anywhere is a file that is gone.
+guids = set()
+for meta in glob.glob(os.path.join(ASSETS, "**", "*.meta"), recursive=True):
+    m = re.search(r"^guid: (\w+)", read(meta), re.M)
+    if m:
+        guids.add(m.group(1))
+art = read(ART_TABLE)
+for field, names_field in (("Models", "ModelNames"), ("Textures", "TextureNames"), ("Clips", "ClipNames")):
+    names = re.search(rf"^  {names_field}:\n((?:  - .*\n)*)", art, re.M)
+    refs = re.search(rf"^  {field}:\n((?:  - .*\n)*)", art, re.M)
+    names = re.findall(r"  - (.*)", names.group(1)) if names else []
+    refs = re.findall(r"guid: (\w+)", refs.group(1)) if refs else []
+    for n, g in zip(names, refs):
+        if g not in guids:
+            fail("files", f"ArtTable {field[:-1].lower()} {n} points at a file that is not in the project (guid {g})")
+
+resource_dirs = glob.glob(os.path.join(ASSETS, "**", "Resources"), recursive=True)
+resource_files = set()
+for d in resource_dirs:
+    for p in glob.glob(os.path.join(d, "**", "*"), recursive=True):
+        if not p.endswith(".meta") and os.path.isfile(p):
+            resource_files.add(os.path.splitext(os.path.relpath(p, d))[0])
+code = {p: read(p) for p in glob.glob(os.path.join(HOLLOW, "**", "*.cs"), recursive=True)}
+for p, text in sorted(code.items()):
+    for path in sorted(set(re.findall(r'Resources\.Load(?:<\w+>)?\("([^"]+)"\)', text) + re.findall(r'"(Characters/\w+)"', text))):
+        if path not in resource_files:
+            fail("files", f"{os.path.relpath(p, HOLLOW)} loads {path}, not in any Resources folder")
+
+# Animation clips: the names each look plays, checked inside the character model they play on.
+clip_const = dict(re.findall(r'(\w+) = "([^"]+)"', read(os.path.join(HOLLOW, "World", "Core", "Clips.cs"))))
+char_dir = os.path.join(HOLLOW, "Resources", "Characters")
+fbx_clips = {}
+
+
+def has_clip(model, clip):
+    if model not in fbx_clips:
+        b = b""
+        try:
+            with open(os.path.join(char_dir, model + ".fbx"), "rb") as f:
+                b = f.read()
+        except OSError:
+            pass
+        fbx_clips[model] = {m.decode() for m in re.findall(rb"([A-Za-z0-9_]+)\x00\x01AnimStack", b)}
+    return clip in fbx_clips[model]
+
+
+plays = []   # (who, model, clip name)
+for line in crowd_block.splitlines():
+    m = re.search(r'Bake\("Characters/(\w+)"', line)
+    if m:
+        who = line.split("=>")[0].strip()
+        for c in re.findall(r"Clips\.(\w+)", line) + ["Chop1H"] * (" atk," in line) + ["DeathA"] * (" die," in line):
+            plays.append((who, m.group(1), clip_const.get(c, c)))
+unit_common = [clip_const[c] for c in ("WalkA", "Idle", "DeathA")]
+for m in re.finditer(r'"(\w+)" => \("Characters/(\w+)".*Clips\.(\w+)\)', unit_look):
+    for c in unit_common + [clip_const.get(m.group(3), m.group(3))] + ([clip_const[c] for c in ("Shoot2H", "Reload2H", "Aim2H")] if m.group(1) == "archer" else []):
+        plays.append((m.group(1), m.group(2), c))
+if unit_default:
+    for c in unit_common + [clip_const["Chop1H"]]:
+        plays.append(("knight", unit_default.group(1), c))
+hero_clips = re.search(r"Hero = \{([^}]*)\}", read(os.path.join(HOLLOW, "World", "Core", "Clips.cs")))
+for c in re.findall(r"\w+", hero_clips.group(1)) if hero_clips else []:
+    plays.append(("hero", "Barbarian", clip_const.get(c, c)))
+skinned_const = re.search(r'const string ([^;]*);', read(os.path.join(HOLLOW, "World", "Feel", "SkinnedMotion.cs")))
+skinned_clips = re.findall(r'= "([^"]+)"', skinned_const.group(1)) if skinned_const else []
+for m in re.finditer(r'"(\w+)" => \("Characters/(\w+)"', creature_look):
+    for c in skinned_clips:
+        plays.append((m.group(1), m.group(2), c))
+for who, model, clip in plays:
+    if not has_clip(model, clip):
+        fail("files", f"{who} plays clip {clip}, which Characters/{model}.fbx does not hold")
+notes.append(f"files checked: {len(plays)} clip uses on {len(fbx_clips)} models, {len(resource_files)} Resources files, "
+             f"{len(set(clip_names(sounds)))} sound clips, {len(guids)} project files by id")
 
 for line in notes + fails:
     print(line)

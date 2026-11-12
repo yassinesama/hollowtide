@@ -1,0 +1,141 @@
+{
+  "lengthsIn": "tiles",
+  "tileMetres": 1,
+  "name": "Test: frozen lake",
+  "width": 60,
+  "height": 60,
+  "origin": "centre",
+  "maxRing": 3,
+  "hearthfire": {
+    "pos": [
+      0,
+      -22
+    ]
+  },
+  "startRevealRadius": 60,
+  "fireClearTiles": 4,
+  "startLevel": 5,
+  "startPile": {
+    "wood": 200,
+    "stone": 200,
+    "plank": 200,
+    "block": 200
+  },
+  "riftsAlwaysVisible": true,
+  "nodes": [],
+  "water": [
+    {
+      "id": "test_lake",
+      "freezes": true,
+      "polygon": [
+        [
+          4,
+          -8
+        ],
+        [
+          20,
+          -8
+        ],
+        [
+          20,
+          8
+        ],
+        [
+          4,
+          8
+        ]
+      ]
+    }
+  ],
+  "mountains": [
+    {
+      "id": "ridge_1",
+      "polygon": [
+        [
+          -30,
+          -2
+        ],
+        [
+          -20,
+          -2
+        ],
+        [
+          -20,
+          2
+        ],
+        [
+          -30,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "ridge_2",
+      "polygon": [
+        [
+          -16,
+          -2
+        ],
+        [
+          5,
+          -2
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          -16,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "ridge_3",
+      "polygon": [
+        [
+          19,
+          -2
+        ],
+        [
+          30,
+          -2
+        ],
+        [
+          30,
+          2
+        ],
+        [
+          19,
+          2
+        ]
+      ]
+    }
+  ],
+  "forest": [],
+  "plateaus": [],
+  "rifts": [
+    {
+      "id": "rift_1",
+      "pos": [
+        0,
+        24
+      ]
+    }
+  ],
+  "prebuilt": {
+    "walls": [
+      {
+        "from": [
+          -21,
+          0
+        ],
+        "to": [
+          -15,
+          0
+        ],
+        "kind": "palisade"
+      }
+    ]
+  }
+}

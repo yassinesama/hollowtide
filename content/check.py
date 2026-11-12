@@ -32,6 +32,10 @@ _spec.loader.exec_module(RING_VIEW)
 
 DAMAGE_KINDS = {"physical", "pierce", "fire", "frost", "lightning", "holy", "rock"}
 
+# The headless scene test's small maps (content/test_maps.py, 12 Nov): bare on purpose, so the player map rules on wood
+# in sight and quarry rocks at the start do not apply to them. Every other check still does.
+TEST_MAP_PREFIX = "test-"
+
 # DESIGN.md section 4, written as (tower, feed item) pairs. "dies" must do at least 1.5x damage
 # (a weakness), "shrugs" must do nothing (immune, or the tower cannot hit it at all).
 MATRIX = {
@@ -263,7 +267,7 @@ def check_terrain(m, mname, errors, buildings=None):
                     errors.append(f"{mname}: ruin {r['id']} cannot be reached on foot")
     # Wood in sight everywhere (Yassine, 2026-11-04): every open point outside the fire's and the rifts' clearings has a
     # tree in sight (clusters.py NEAR, the same rule the generator fills to).
-    far = CLUSTERS.far_from_trees(m, t)
+    far = [] if mname.startswith(TEST_MAP_PREFIX) else CLUSTERS.far_from_trees(m, t)
     if far:
         errors.append(f"{mname}: {len(far)} open tiles have no tree within {CLUSTERS.NEAR * k:g} tiles, for example {far[0]}")
 
@@ -881,7 +885,7 @@ def check_view(folder, label, walk_maps):
             check_terrain(load(folder, os.path.join("maps", mname)), mname, errors, buildings)
     # Two quarry rocks inside every start ring (8 Nov night, DESIGN.md "Raw and refined"): stone from the first day.
     for mname in sorted(os.listdir(os.path.join(folder, "maps"))):
-        if mname.endswith(".json"):
+        if mname.endswith(".json") and not mname.startswith(TEST_MAP_PREFIX):
             m = load(folder, os.path.join("maps", mname))
             c, r = m["hearthfire"]["pos"], m.get("startRevealRadius", 0)
             near = [n for n in m["nodes"] if n["kind"] == "quarry" and math.dist(n["pos"], c) <= r]

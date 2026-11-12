@@ -155,6 +155,13 @@ namespace Hollowtide.World
             root.gameObject.SetActive(!dead);
             if (dead) return;
             root.position = WorldKit.ToWorld(x, y);
+            // The ring and aura lie on the ground's slope (11 Nov night: on a ramp half the flat ring sank into it).
+            float gx = Ground.At(x + 0.5f, y) - Ground.At(x - 0.5f, y), gz = Ground.At(x, y + 0.5f) - Ground.At(x, y - 0.5f);
+            if (Mathf.Abs(gx) > 1.5f) gx = 0f;   // a cliff edge beside him, not a slope
+            if (Mathf.Abs(gz) > 1.5f) gz = 0f;
+            var tilt = Quaternion.FromToRotation(Vector3.up, new Vector3(-gx, 1f, -gz).normalized);
+            if (marker != null) marker.rotation = tilt;
+            if (aura != null) aura.rotation = tilt;
             // Walking only while the sim really moves him (11 Nov: he walked on the spot): at least UnitLook.MoveStep in a tick,
             // held UnitLook.WalkHold seconds so one still tick does not flicker to idle. Before, any 0.1 mm nudge counted.
             float mdx = cur.HeroX - prev.HeroX, mdy = cur.HeroY - prev.HeroY;

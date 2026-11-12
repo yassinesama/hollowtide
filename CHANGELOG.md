@@ -1,3 +1,24 @@
+## 2026-11-12
+
+### Shipped
+
+- Morning build 09:13 (handed over about 10:15): hero sword hits a zone (120 degree arc, 2.5 m, MeleeSwing 51, fan and sparks by feel, proven in pictures); frozen lake: in winter walkers weigh the time to break a wall so open ice wins (sim test; on screen only the frozen lake is proven); one idle reason per building and unit (Building.Idle, Units.Idle) with words on cards; a fed tower is never red, amber Feed too slow; golem 39 on units; top strip shrinks.
+- Sim aca3498 (676 tests): one damage function for both sides, build stamp in saves and logs (SimBuild), melee target choice by walking distance (200 hounds 2.4 ms a tick), DebugHit and DebugKill for the parade check, content loops for tower ammo and idle reasons.
+- Audit approved in full by Yassine; orders sent to every worker (docs/DESIGN.md, 11 Nov night). content/audit.py is a step of make mac.
+- Measured: 150 skinned bone archers 49 fps and 4176 draw calls, 300 runners 102 fps and 503. Decision: bake skinned crowds onto the instanced path, poses kept.
+
+### Next
+
+- World: skinned crowd bake, FrameCap (vsync off, 60 focused, 30 not) with 10 launches proof, body box finished, parade check (make parade), hand table, stamp and replay in the app, icons.
+- UI: cards grow with their text, strip second line, shots 21a to 21d, alert list from world's states, catalog check.
+- Waiting on Yassine: weapon faces the target (about a day), frozen lake winter only or all year, wave jumps on nights 2 and 5.
+
+### Notes
+
+- Scripted run freezes at start were a window macOS does not show: a vsync present never returns on a fully covered window. open -g made it more likely. Fix in the app (FrameCap), until then the window opens in front and hands focus back.
+- The UI shots fake game never set idle reasons, so new words shipped unpictured: every new UI state needs its shot in the same change.
+- Golem at 39 still one shot a 60 hp archer on night 12 (found by the checker): archer hp 75.
+
 ## 2026-11-11
 
 ### Shipped

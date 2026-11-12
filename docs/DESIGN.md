@@ -920,3 +920,5 @@ Asked by Yassine: "we are running in circle fixing small things that shouldn't b
 Order, by how much play time each saves: body box, floor map, parade check, idle reasons, content checker, alert states (done tonight), hand table, build stamp.
 
 Rule for all sessions from now: when a bug is reported, first ask "which family is this", fix the family where one of the mechanisms above covers it, and add the case to the parade or the checker so it stays fixed.
+
+Approved in full by Yassine on 12 Nov morning ("I agree with all"): every mechanism of this audit is to be built. First priority he set: animated models drawn in one go like the runners (measured 12 Nov: 150 bone archers 49 fps and 4176 draw calls, 300 runners 102 fps and 503), keeping reload, aim, shot and fire arrow hold on every archer.

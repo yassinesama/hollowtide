@@ -15,6 +15,27 @@ namespace Hollowtide.UI.Check
             Assert.Equal("It is not coming down", W.Text("not_coming_down"));
         }
 
+        // 12 Nov newcomer run: every no says what to do.
+        [Fact]
+        public void The_newcomer_refusals_say_what_to_do()
+        {
+            var w = new ReasonWords(k => k == "plank" ? "planks" : k);
+            Assert.Equal("Crossing another belt needs a bridge: 1 plank. Not enough planks",
+                w.BridgeShort("not_enough_plank", 1, new System.Collections.Generic.Dictionary<string, int> { ["plank"] = 1 }));
+            Assert.Null(w.BridgeShort("not_enough_plank", 0, null));
+            Assert.Null(w.BridgeShort("not_enough_wood", 1, new System.Collections.Generic.Dictionary<string, int> { ["plank"] = 1 }));
+            Assert.StartsWith("No way through: draw the belt by hand", W.Text("no_route"));
+            Assert.StartsWith("Nothing left to gather here", W.Text("nothing_left"));
+            Assert.Equal("Not here: build it on the glowing spot", W.Text("guided_spot"));
+        }
+
+        [Theory]
+        [InlineData("nothing_left")]
+        [InlineData("cannot_reach")]
+        [InlineData("stack_full")]
+        [InlineData("taken")]
+        public void Every_hero_stop_has_words(string reason) => Assert.NotNull(LightWords.HeroIdle(reason));
+
         [Theory]
         [InlineData(null, "")]
         [InlineData("", "")]

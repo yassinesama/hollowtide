@@ -40,7 +40,7 @@ namespace Hollowtide.UI.Newcomer
                     if (p.Value.ValueKind == JsonValueKind.Object && p.Value.TryGetProperty("plural", out var pl)) EnemyPlural[p.Name] = pl.GetString();
             using (var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(content, "items.json"))))
                 foreach (var p in doc.RootElement.EnumerateObject())
-                    if (p.Value.ValueKind == JsonValueKind.Object && p.Value.TryGetProperty("name", out var n)) ItemName[p.Name] = n.GetString();
+                    if (p.Value.ValueKind == JsonValueKind.Object && (p.Value.TryGetProperty("plural", out var n) || p.Value.TryGetProperty("name", out n))) ItemName[p.Name] = n.GetString();   // the UI catalog names items in the plural
         }
 
         void Add(string id, JsonElement row)
@@ -72,7 +72,7 @@ namespace Hollowtide.UI.Newcomer
         // An alert the screen shows for a few seconds: our building hit, with where.
         public sealed class Alert { public string Words; public Vec2 At; public int Tick; }
         public readonly List<Alert> Alerts = new List<Alert>();
-        public string LastRefusal; public int LastRefusalTick;
+        public string LastRefusal, LastRefusalWords; public int LastRefusalTick;
 
         public void Events(ReadOnlySpan<SimEvent> events)
         {
@@ -144,7 +144,7 @@ namespace Hollowtide.UI.Newcomer
             if (LastRefusal != null && Now - LastRefusalTick < 40)
             {
                 string pts = LastRefusal.StartsWith("not_enough_") ? "gather:" + LastRefusal.Substring("not_enough_".Length) : LastRefusal == "too_far" ? "walk" : null;
-                lines.Add(new ScreenLine { Where = "refusal", Words = Reasons.Refused(LastRefusal), Points = pts });
+                lines.Add(new ScreenLine { Where = "refusal", Words = LastRefusalWords ?? Reasons.Refused(LastRefusal), Points = pts });
             }
             return lines;
         }

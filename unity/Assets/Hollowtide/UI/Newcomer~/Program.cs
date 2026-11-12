@@ -59,7 +59,7 @@ namespace Hollowtide.UI.Newcomer
         public readonly StringBuilder Log = new StringBuilder();
 
         // What the report counts.
-        int firstBuilding = -1, firstBelt = -1, firstShot = -1, firstBuildingFallback = -1;
+        int firstBuilding = -1, firstBelt = -1, firstShot = -1;
         readonly List<string> stuck = new List<string>();
         readonly HashSet<string> unlockedSeen = new HashSet<string>();
         readonly HashSet<string> namedByText = new HashSet<string>();
@@ -75,7 +75,7 @@ namespace Hollowtide.UI.Newcomer
         bool lost; int lostNight;
 
         // One errand at a time for the hero.
-        string task; int taskId; int taskUntil; Vec2 taskAt; string taskItem;
+        string task; int taskId; int taskUntil; Vec2 taskAt;
 
         public Run(string content, ulong seed, int nights)
         {
@@ -128,6 +128,10 @@ namespace Hollowtide.UI.Newcomer
                 }
                 lastPhase = st.Clock.Phase;
                 Say("phase " + st.Clock.Phase + ", day " + st.Clock.Day);
+                if (st.Clock.Phase == Phase.Day) defending = false;
+                // Night: the tonight line said they come; a beginner stands by the tower nearest his core.
+                if (st.Clock.Phase == Phase.Night && task == null)
+                    Defend(new ScreenLine { Where = "tonight", Words = "night falls", At = st.Hearthfire.Pos });
             }
             if (sim.Outcome == Outcome.Lost && !lost) { lost = true; lostNight = nightsDone + 1; nightsLog.Add("night " + lostNight + " lost: the core went out"); Say("LOST on night " + lostNight); }
         }
@@ -135,10 +139,16 @@ namespace Hollowtide.UI.Newcomer
         Result Do(Command cmd, string why, bool byScreen = true)
         {
             var r = sim.Apply(cmd);
-            Say((r.Ok ? "do " : "REFUSED ") + cmd + "  (" + why + ")" + (r.Ok ? "" : ": " + r.Reason + " = \"" + screen.Reasons.Refused(r.Reason) + "\""));
+            // The same words the screen floats: a belt short of bridge planks says so (HollowtideUI.Applied).
+            string words = null;
+            if (!r.Ok && (cmd is PlaceBelt || cmd is PlaceBeltPiece))
+                words = screen.Reasons.BridgeShort(r.Reason, r.Bridges != null ? r.Bridges.Count : 0, r.BridgeCost != null ? new Dictionary<string, int>(r.BridgeCost) : null);
+            if (!r.Ok) words ??= screen.Reasons.Refused(r.Reason);
+            Say((r.Ok ? "do " : "REFUSED ") + cmd + "  (" + why + ")" + (r.Ok ? "" : ": " + r.Reason + " = \"" + words + "\""));
             if (!r.Ok)
             {
-                screen.LastRefusal = r.Reason; screen.LastRefusalTick = T;
+                screen.LastRefusal = r.Reason; screen.LastRefusalWords = words; screen.LastRefusalTick = T;
+                if (r.Reason != null && r.Reason.StartsWith("locked")) { coreAsked = true; coreWhy = screen.Reasons.Refused(r.Reason); }
                 if (!screen.Plain(r.Reason)) plainless[r.Reason] = plainless.TryGetValue(r.Reason, out var n) ? n + 1 : 1;
             }
             else
@@ -237,11 +247,18 @@ namespace Hollowtide.UI.Newcomer
         bool Try(ScreenLine l)
         {
             var p = l.Points;
-            if (p == "grow_core") return Do(new GrowHearthfire(), "core: Level up").Ok;
-            if (p == "defend") { if (task == "defend") return false; return Walk(l.At, "alert: " + l.Words, "defend"); }
+            // The core's Level up sits on its panel: a newcomer opens it only when a line sent him there (a "Needs level" refusal).
+            if (p == "grow_core") return coreAsked && Do(new GrowHearthfire(), "core: Level up (after \"" + coreWhy + "\")").Ok;
+            if (p == "defend") return Defend(l);
             if (p == "walk") return taskAt.x != 0 || taskAt.y != 0 ? Walk(taskAt, "refusal: " + l.Words, "walk") : false;
             if (p.StartsWith("gather:")) return Gather(p.Substring(7), "refusal: " + l.Words, then: sim.State.Hearthfire.Id);
-            if (p.StartsWith("feed:")) return Feed(int.Parse(p.Substring(5)), l.Words);
+            if (p.StartsWith("feed:"))
+            {
+                int id = int.Parse(p.Substring(5));
+                // At night he leaves his tower only to feed a tower, never a maker.
+                if (sim.State.Clock.Phase == Phase.Night && sim.State.Buildings.TryResolve(id, out int fs) && !sim.State.IsTower(sim.State.Buildings.Get(fs))) return false;
+                return Feed(id, l.Words);
+            }
             if (p.StartsWith("belt:")) return Belt(int.Parse(p.Substring(5)), "card: " + l.Words);
             return false;
         }
@@ -299,6 +316,28 @@ namespace Hollowtide.UI.Newcomer
             task = "unload"; taskUntil = T + 40 * Tps;
             return true;
         }
+
+        // An alert: a fair beginner goes to the tower nearest the trouble and stands there, his bow does the
+        // rest. Once there he stays until a new alert lands somewhere else (one walk order per place).
+        Vec2 defendSpot; bool defending;
+        bool Defend(ScreenLine l)
+        {
+            var st = sim.State;
+            Vec2 best = l.At; float bestD = float.MaxValue;
+            for (int i = 0; i < st.Buildings.High; i++)
+            {
+                if (!st.Buildings.IsAlive(i)) continue;
+                ref readonly var b = ref st.Buildings.Get(i);
+                if (!st.IsTower(b) || b.Wrecked) continue;
+                float d = Dist(b.Pos, l.At);
+                if (d < bestD) { bestD = d; best = b.Pos; }
+            }
+            if (defending && Dist(best, defendSpot) < 3f) return false;
+            defending = true; defendSpot = best;
+            return Walk(best, "alert: " + l.Words + " (stand by the nearest tower)", "defend");
+        }
+
+        bool coreAsked; string coreWhy;
 
         bool Walk(Vec2 at, string why, string kind)
         {

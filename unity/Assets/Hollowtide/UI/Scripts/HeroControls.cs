@@ -264,7 +264,10 @@ namespace Hollowtide.UI
                 if (hero.dead) status.text = "Down. Back at the core in " + Mathf.CeilToInt(hero.respawnIn) + " s";
                 else if (hero.Carrying) status.text = "Carrying " + load + (hero.leadingUnits ? ", units follow him" : "");
                 else status.text = "Carrying nothing" + (hero.leadingUnits ? ", units follow him" : "");
-                status.color = hero.dead ? UiKit.Bad : UiKit.Text;
+                // Why he stopped, with what to do (sim bd47290), in place of the carry line while it holds.
+                var stopped = hero.dead ? null : LightWords.HeroIdle(hero.idle);
+                if (stopped != null) status.text = stopped;
+                status.color = hero.dead ? UiKit.Bad : stopped != null ? UiKit.Flame : UiKit.Text;
                 for (int i = 0; i < stack.Length; i++)
                 {
                     int col = i / 10, slotIndex = i % 10;

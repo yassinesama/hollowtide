@@ -250,11 +250,20 @@ namespace Hollowtide.UI.Check
             foreach (var kind in new[] { "belt", "lumber_camp", "arrow_tower", "dismantle" }) Assert.True(BarKeyMap.Shown(LevelOf(kind), 1));
         }
 
-        // Each step of First Night, from content: what it names is a real row.
+        // Each step of every guided game (First Night too), from content: what its bar shows, from "bar" or
+        // its "bar:<kind>" allow tokens (the guided start, 12 Nov), is a real row.
         public static IEnumerable<object[]> TutorialSteps()
         {
             var t = JObject.Parse(File.ReadAllText(Path.Combine(Repo, "content", "tutorial.json")));
-            foreach (var step in (JArray)t["steps"]) yield return new object[] { (string)step["id"], ((JArray)step["bar"]).Select(x => (string)x).ToList(), (string)step["helper"]?["building"] };
+            var games = t["games"] is JArray g ? g.Cast<JObject>() : new[] { t };
+            foreach (var game in games)
+                foreach (var step in (JArray)game["steps"])
+                {
+                    var bar = step["bar"] is JArray b ? b.Select(x => (string)x).ToList() : new List<string>();
+                    if (step["allow"] is JArray allow)
+                        foreach (var a in allow.Select(x => (string)x)) if (a.StartsWith("bar:")) bar.Add(a.Substring(4));
+                    yield return new object[] { (string)game["id"] + "/" + (string)step["id"], bar, (string)step["helper"]?["building"] };
+                }
         }
 
         [Theory]

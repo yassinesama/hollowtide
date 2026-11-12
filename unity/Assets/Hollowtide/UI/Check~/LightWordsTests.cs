@@ -17,7 +17,7 @@ namespace Hollowtide.UI.Check
         }
 
         [Theory]
-        [InlineData("NoInput", "Nothing coming in")]
+        [InlineData("NoInput", "No belt brings it anything")]
         [InlineData("BackingUp", "Output belt full")]
         [InlineData("OutputFull", "No way out")]
         [InlineData("Slow", "Working slowly")]

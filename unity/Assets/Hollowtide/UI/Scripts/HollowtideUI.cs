@@ -600,7 +600,8 @@ namespace Hollowtide.UI
         {
             if (!r.ok)
             {
-                var no = Catalog.ReasonText(r.reason, Game.State, TargetOf(cmd));
+                var no = (cmd is PlaceBelt || cmd is PlaceBeltPiece ? Catalog.Words.BridgeShort(r.reason, r.bridges != null ? r.bridges.Count : 0, r.bridgeCost) : null)
+                    ?? Catalog.ReasonText(r.reason, Game.State, TargetOf(cmd));
                 overlay.Float(string.IsNullOrEmpty(no) ? ReasonWords.NoReason : no, at, UiKit.Bad);   // never a silent no
                 Sound("refused", at);
                 return;

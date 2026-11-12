@@ -178,6 +178,18 @@ namespace Hollowtide.UI
         public string touchText, helperTouchText;   // the phone's words, null when the same as above
         public List<string> bar = new List<string>();   // the kinds the bar shows on this step
         public Vector2 spot, from, to;
+        // The guided start (12 Nov, docs/DESIGN.md "the guided start"): the only controls this step shows and
+        // accepts (sim's tokens: bar:<kind>, place:<kind>, belt, select:<kind or id>, card:<button>, core:grow,
+        // hero:<order>, none), the thing the world lights (a building id, 0 none), the building's size in tiles
+        // for the ground mark, the "Got it" label on a button step ("" none), and which guided game this is.
+        public List<string> allow = new List<string>();
+        public int lookAt, tiles;
+        public string button = "";
+        public int game, games, nextGame = -1;
+        public string gameId, nextGameId, nextMap;
+        // True when the step lists what it allows: the spotlight hides the rest. Old First Night steps list nothing.
+        public bool Guided => active && allow.Count > 0;
+        public bool Allows(string token) => !Guided || allow.Contains(token);
     }
 
     public class UiHearthfire
@@ -196,6 +208,7 @@ namespace Hollowtide.UI
     // The hero: where he is, his health, his weapon and the stack on his back.
     public class UiHero
     {
+        public string idle = "";   // why he stopped: nothing_left, cannot_reach, stack_full, taken; "" while he works (sim bd47290)
         public int id;   // the sim's id for orders (MoveUnits, AttackTarget, AttackMove); 0 until the bridge says it (10 Nov)
         public Vector2 pos;
         public float hp = 1, maxHp = 1;
@@ -331,6 +344,7 @@ namespace Hollowtide.UI
     public sealed class Remove : UiCommand { public int id; }   // dismantle, refunds the full cost
     public sealed class RemoveBeltRun : UiCommand { public int id; }   // every belt piece joined end to end with this one
     public sealed class CancelTakeDown : UiCommand { public int id; }   // calls off a take down still under way (sim e1dbc97)
+    public sealed class TutorialButton : UiCommand { public string label; }   // a guided step's button ("Got it"), sim TutorialButton(Label)
     public sealed class SetTargetRule : UiCommand { public int id; public UiTargetRule rule; }
     public sealed class SetRally : UiCommand { public int barracksId; public Vector2 pos; }
     public sealed class SetUnloaderItem : UiCommand { public int id; public string item; }   // item null clears the pick

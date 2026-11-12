@@ -14,7 +14,7 @@ namespace Hollowtide.UI
         // they need no words. A test walks the enum, so a new reason cannot arrive without its words.
         static readonly Dictionary<string, string> Words = new Dictionary<string, string>
         {
-            { "NoInput", "Nothing coming in" },
+            { "NoInput", "No belt brings it anything" },   // 12 Nov: "nothing coming in" read as "carry it by hand"
             { "BackingUp", "Output belt full" },
             { "OutputFull", "No way out" },
             { "Slow", "Working slowly" },
@@ -44,7 +44,7 @@ namespace Hollowtide.UI
             { "WrongAmmo", "Holding fire: targets immune to this ammo" },
             { "HoldingFire", "Holding fire: enemy too close" },
             { "NoTarget", "Idle: no enemy in range" },
-            { "NoInput", "Idle: nothing coming in" },
+            { "NoInput", "Idle: no belt brings it anything" },
             { "OutputFull", "Idle: no way out" },
             { "Frozen", "Idle: frozen" },
             { "Paused", "Idle: paused" },
@@ -55,6 +55,19 @@ namespace Hollowtide.UI
             { "UnitCap", "Idle: unit cap reached" },
             { "NoPath", "Idle: no way to get there" },
         };
+
+        // Why the hero stopped (sim HeroIdle, 12 Nov), keyed by the bridge's snake case names, each with what to do.
+        static readonly Dictionary<string, string> HeroIdleWords = new Dictionary<string, string>
+        {
+            { "nothing_left", "Nothing left here: click other trees" },
+            { "cannot_reach", "Cannot get there: click where he can walk" },
+            { "stack_full", "His back is full: bring it to the core" },
+            { "taken", "A camp works this one: click another" },
+        };
+
+        // The hero's "why he stopped" line, null when he works or the code is unknown.
+        public static string HeroIdle(string reason) =>
+            !string.IsNullOrEmpty(reason) && HeroIdleWords.TryGetValue(reason, out var w) ? w : null;
 
         // A building's one "why idle" line: the idle reason once the game sends it, else the older hold fire code.
         public static string IdleLine(string idle, string holdFire) => Idle(idle) ?? HoldFire(holdFire);

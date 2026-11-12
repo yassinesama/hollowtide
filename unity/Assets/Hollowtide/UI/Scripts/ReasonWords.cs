@@ -49,7 +49,11 @@ namespace Hollowtide.UI
             ["already"] = "Already learnt",
             ["not_water"] = "A water belt lays only over water",
             ["water"] = "Belts cannot cross water: use a water belt",
-            ["belt_in_the_way"] = "A belt is in the way, take it down first"
+            ["belt_in_the_way"] = "A belt is in the way, take it down first",
+            ["nothing_left"] = "Nothing left to gather here: pick other trees or rocks",   // sim bd47290
+            ["no_route"] = "No way through: draw the belt by hand, round what is in the way",   // 12 Nov newcomer run: "No route" said nothing to do
+            ["guided_spot"] = "Not here: build it on the glowing spot",
+            ["guided_step"] = "Not this step: do what the card says"
         };
 
         readonly Func<string, string> itemName;
@@ -132,6 +136,25 @@ namespace Hollowtide.UI
         {
             if (count <= 0) return "";
             return ((count == 1 ? "Bridge " : count + " bridges ") + Bill(cost)).TrimEnd();
+        }
+
+        // A belt refused for lack of something while it crosses other belts: the bridges are why (12 Nov,
+        // newcomer run: "Not enough plank" never said a bridge was the reason). Null when it is not that case.
+        public string BridgeShort(string reason, int bridges, IDictionary<string, int> bridgeCost)
+        {
+            if (bridges <= 0 || reason == null || !reason.StartsWith("not_enough_")) return null;
+            string item = reason.Substring("not_enough_".Length);
+            if (bridgeCost != null && bridgeCost.Count > 0 && !bridgeCost.ContainsKey(item)) return null;
+            var parts = new List<string>();
+            if (bridgeCost != null)
+                foreach (var kv in bridgeCost)
+                {
+                    string n = itemName(kv.Key);
+                    parts.Add(kv.Value + " " + (kv.Value == 1 && n.EndsWith("s") ? n.Substring(0, n.Length - 1) : n));   // "1 plank", "2 planks"
+                }
+            string price = parts.Count > 0 ? ": " + string.Join(", ", parts) : "";
+            return (bridges == 1 ? "Crossing another belt needs a bridge" : "Crossing other belts needs " + bridges + " bridges") + price
+                + ". Not enough " + itemName(item);
         }
 
         // Why the game has no road for a hand drawn line.

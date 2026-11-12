@@ -16,6 +16,7 @@
     <Compile Include="../Scripts/NightWords.cs" />
     <Compile Include="../Scripts/LightWords.cs" />
     <Compile Include="../Scripts/AlertPlan.cs" />
+    <Compile Include="../Scripts/HintPlan.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../../../sim/Core/Hollowtide.Core.csproj" />

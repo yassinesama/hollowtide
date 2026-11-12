@@ -996,6 +996,7 @@ namespace Hollowtide.UI
         // selected and otherwise drives the hero, Escape clears, hovering a tower says how well it is fed.
         void WorldClicks(UiInput input, Vector2? ground, UiState s, ref string cursorText)
         {
+            pickScreen = input.mouse;
             // E, or the panel's Edit: the selected building in hand as a ghost.
             if (input.edit && !input.overUi && EditKeyTaken) EditSelected();
             if (Placement.Active || BuildMode) attackArmed = false;

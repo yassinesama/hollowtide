@@ -58,6 +58,9 @@ namespace Hollowtide.UI
         // it has nothing to fire. showsAmmo is true for every tower.
         public bool showsAmmo;
         public List<UiAmmoLine> ammo = new List<UiAmmoLine>();
+        // Why a fed tower holds fire by design (sim Building.HoldFire, 11 Nov): "OnlyImmune" (every target in
+        // range shrugs this ammo off) or "TooClose" (an enemy inside its least range). Null or "None": it is not.
+        public string holdFire;
         public int arrows = -1, tips = -1, arrowsMax = 100, tipsMax = 100;   // old: unread, go when the bridge stops filling them
         // Upgraded to stone: double health. upgradeCost is what the upgrade would cost now (empty: none).
         public bool stone;
@@ -508,6 +511,15 @@ namespace Hollowtide.UI
         // The enemy card (11 Nov): one live enemy (false once it is gone), or a kind not on the map.
         bool TryEnemyCard(int enemyId, UiEnemyCard into) => false;
         bool TryEnemyKindCard(string kind, UiEnemyCard into) => false;
+        // Picking on the drawn bodies (world, 11 Nov): the seen enemy whose body is under or near the screen point
+        // (pixels, origin bottom left), and whether the point is on the hero. False when the game cannot tell: the
+        // UI then falls back to the ground spot under the mouse.
+        bool TryPickEnemy(Vector2 screen, out int id, float slackPx = 16f) { id = 0; return false; }
+        bool IsOverHero(Vector2 screen, float slackPx = 16f) => false;
+        // The voice's alert state (world, 11 Nov): on from the moment "under attack" (or "they march") is said
+        // until the attack is over. The "Under attack" chip follows it, so it never pops again mid attack.
+        bool AttackAlertOn => false;
+        bool MarchAlertOn => false;
         bool TryPickInRect(Rect screen, List<int> buildingIds, List<int> wallIds, List<int> unitIds) { buildingIds.Clear(); wallIds.Clear(); unitIds.Clear(); return false; }
         // A new game from the start menu: mode is StartMenu.Campaign (the valley), Endless, Play (mountain
         // hold), or "map:" plus a test map's id.

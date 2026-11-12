@@ -67,6 +67,8 @@ namespace Hollowtide.UI.Test
         // makes 6; a tower fires 30 of 60 a minute at its catalog range, 10 a shot.
         // The start menu (11 Nov): a save to continue and the test maps.
         public bool HasSave => true;
+        // The attack alert stays on while any attack ping is listed (the shots add one, then clear them).
+        public bool AttackAlertOn => State.attackPings.Count > 0;
         public string SaveSummary => "Night 3, Mountain hold";
         public float LoadProgress => 0.4f;
         public List<UiMenuMap> TestMaps => new List<UiMenuMap>

@@ -84,7 +84,12 @@ namespace Hollowtide.UI
             if (voice) UiVoice.Say(OrderPlan.VoiceKind(list), UiVoice.Select);
         }
 
-        bool NearHero(UiState s, Vector2 ground) => !s.hero.dead && (s.hero.pos - ground).sqrMagnitude < 0.9f * 0.9f;
+        // The screen point of this frame's clicks, for picking on the drawn bodies (set in WorldClicks).
+        Vector2 pickScreen;
+
+        // On the hero: his drawn body when the game can tell (11 Nov), else within 0.9 m of his ground spot.
+        bool NearHero(UiState s, Vector2 ground) => !s.hero.dead
+            && ((Game != null && Game.IsOverHero(pickScreen)) || (s.hero.pos - ground).sqrMagnitude < 0.9f * 0.9f);
 
         // The member under the click: a unit first, then the hero, then a building or wall piece.
         GroupMember? MemberAt(Picked hit, Vector2 ground, UiState s)
@@ -99,6 +104,10 @@ namespace Hollowtide.UI
         int EnemyAt(UiState s, Vector2 ground, out Vector2 at)
         {
             int best = 0; float bestD = 1.1f * 1.1f; at = ground;
+            // The drawn body under the mouse first (11 Nov): a flyer high up or a golem's chest picks too.
+            if (Game != null && Game.TryPickEnemy(pickScreen, out int picked))
+                for (int i = 0; i < s.enemyCount; i++)
+                    if (s.enemies[i].id == picked && (IsSeen == null || IsSeen(s.enemies[i].pos))) { at = s.enemies[i].pos; return picked; }
             for (int i = 0; i < s.enemyCount; i++)
             {
                 var p = s.enemies[i].pos;

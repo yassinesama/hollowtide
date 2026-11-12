@@ -458,6 +458,8 @@ namespace Hollowtide.UI
                 }
                 var why = LightWords.Text(b.light, b.lightReason, b.kind);
                 if (why != null) info.text += "\n" + why;
+                var hold = LightWords.HoldFire(b.holdFire);
+                if (hold != null) info.text += "\n" + hold;
                 // The lines sit under the info, however many lines it has; the long description
                 // stays on the bar's card, so the bottom line is free for the rally hint only.
                 float infoH = Mathf.Max(20f, info.preferredHeight + 2f);

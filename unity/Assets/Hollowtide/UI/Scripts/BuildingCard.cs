@@ -81,6 +81,8 @@ namespace Hollowtide.UI
             {
                 if (b.ammo.Count == 0) sb.Append(". Nothing to fire");
                 foreach (var a in b.ammo) sb.Append('\n').Append(catalog.ItemName(a.item)).Append(' ').Append(a.shots).Append(" of ").Append(a.maxShots).Append(" shots");
+                var hold = LightWords.HoldFire(b.holdFire);
+                if (hold != null) sb.Append('\n').Append(hold);
                 return sb.ToString();
             }
             if (b.hasHopper)

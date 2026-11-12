@@ -46,6 +46,17 @@ namespace Hollowtide.UI
             return Words.TryGetValue(reason, out var words) ? words : null;
         }
 
+        // A fed tower that holds fire on purpose says why (11 Nov), so it never reads as out of ammo.
+        public static string HoldFire(string holdFire)
+        {
+            switch (holdFire)
+            {
+                case "OnlyImmune": return "Holding fire: targets immune to this ammo";
+                case "TooClose": return "Holding fire: enemy too close";
+                default: return null;
+            }
+        }
+
         // The stopped building after the last one visited, in id order, back to the first after the
         // end. So a building that stops or starts meanwhile does not upset the round. 0 when none.
         public static int NextRed(List<int> reds, int last)

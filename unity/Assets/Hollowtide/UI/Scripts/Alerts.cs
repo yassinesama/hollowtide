@@ -24,11 +24,20 @@ namespace Hollowtide.UI
         // The last alert: an attack first, else a sighting.
         public Vector2? LastAlert(UiState s)
         {
-            var a = Newest(s.attackPings, AlertPlan.AttackSeconds);
+            var a = LatestHit(s);
             if (a != null) return a.Value.pos;
             if (s.holder != null) return s.holder.pos;   // the necromancer holding the night (10 Nov)
             var e = Newest(s.spottedPings, AlertPlan.SpottedSeconds);
             return e != null ? e.Value.pos : (Vector2?)null;
+        }
+
+        string attackWordsHeld;
+
+        // The place of the latest hit, however old, while the attack goes on; else the newest ping still fresh.
+        UiPing? LatestHit(UiState s)
+        {
+            bool on = Game != null && Game.AttackAlertOn;
+            return Newest(s.attackPings, on ? float.MaxValue : AlertPlan.AttackSeconds);
         }
 
         void AlertsFrame(UiState s, UiInput input)
@@ -36,13 +45,19 @@ namespace Hollowtide.UI
             if (alerts == null)
             {
                 alerts = new AlertChips(safeRoot);
-                alerts.OnAttack = () => { var a = Newest(Game.State.attackPings, AlertPlan.AttackSeconds); if (a != null) OnMinimapGo?.Invoke(a.Value.pos); };
+                alerts.OnAttack = () => { var a = LatestHit(Game.State); if (a != null) OnMinimapGo?.Invoke(a.Value.pos); };
                 alerts.OnSpotted = () => { var e = Newest(Game.State.spottedPings, AlertPlan.SpottedSeconds); if (e != null) OnMinimapGo?.Invoke(e.Value.pos); };
             }
             if (input.home) { var at = LastAlert(s); if (at != null) OnMinimapGo?.Invoke(at.Value); }
-            var attack = Newest(s.attackPings, AlertPlan.AttackSeconds);
+            // The chip follows the voice's state (Yassine, 11 Nov: "once the attack started, it should never repeat
+            // it until we are no longer attacked"): on while the game says the attack goes on, whatever the age of
+            // the last hit; it keeps the words of the first hit so it does not change under the eye.
+            var attack = LatestHit(s);
             var spotted = Newest(s.spottedPings, AlertPlan.SpottedSeconds);
-            string attackWords = attack != null ? AlertPlan.UnderAttack(attack.Value.kind) : null;
+            bool attackOn = Game != null && Game.AttackAlertOn;
+            if (!attackOn) attackWordsHeld = null;
+            else if (attackWordsHeld == null) attackWordsHeld = AlertPlan.UnderAttack(attack != null ? attack.Value.kind : null);
+            string attackWords = attackWordsHeld;
             string spottedWords = spotted != null ? AlertPlan.Spotted(spotted.Value.kind != null ? Catalog.EnemyName(spotted.Value.kind) : null) : null;
             bool shown = minimap.Root.gameObject.activeSelf && s.result == UiRunResult.Playing;
             alerts.Refresh(shown ? attackWords : null, shown ? spottedWords : null, minimap.Root);

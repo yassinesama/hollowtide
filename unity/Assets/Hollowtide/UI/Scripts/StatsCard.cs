@@ -671,6 +671,9 @@ namespace Hollowtide.UI
                 shotsText.color = shotsUp ? UiKit.Gold : UiKit.Text;
                 boostNotes["range"] = rangeUp ? ". Boosted by your techs; " + Mathf.RoundToInt(stats.plainRange) + " m without" : "";
                 boostNotes["shots"] = shotsUp ? ". Boosted by your techs; " + Mathf.RoundToInt(stats.plainShotsPerMinute) + "/min without" : "";
+                // A fed tower holding fire on purpose says why on the shots line (11 Nov), never "no ammo".
+                var hold = LightWords.HoldFire(b.holdFire);
+                if (hold != null) { shotsText.text = hold; shotsText.color = UiKit.Flame; }
                 foreach (var kv in ammoNumbers)
                 {
                     float dmg = row != null && row.damage.TryGetValue(kv.Key, out var d) ? d : 0f;

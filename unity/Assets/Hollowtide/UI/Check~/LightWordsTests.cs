@@ -7,6 +7,15 @@ namespace Hollowtide.UI.Check
 {
     public class LightWordsTests
     {
+        [Fact]
+        public void A_fed_tower_holding_fire_says_why()
+        {
+            Assert.Equal("Holding fire: targets immune to this ammo", LightWords.HoldFire("OnlyImmune"));
+            Assert.Equal("Holding fire: enemy too close", LightWords.HoldFire("TooClose"));
+            Assert.Null(LightWords.HoldFire("None"));
+            Assert.Null(LightWords.HoldFire(null));
+        }
+
         [Theory]
         [InlineData("NoInput", "Nothing coming in")]
         [InlineData("BackingUp", "Output belt full")]

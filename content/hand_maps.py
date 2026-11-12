@@ -666,6 +666,12 @@ def valley():
                   {"from": [x0, rim], "to": [x0, gate_y], "kind": "palisade"},
                   {"from": [x0, gate_y], "to": [x1, gate_y], "kind": "palisade"},
                   {"from": [x1, gate_y], "to": [x1, rim], "kind": "palisade"}]
+        # 12 Nov (Yassine's game, found by sim): the plateau's middle tongue meets the U's inner corner at the rim, so a
+        # walker stepped round the wall's end onto it. A short palisade along the rim, from the ramp's inner end to the
+        # U's inner side, closes that corner and leaves the tongue inside the base.
+        inner = x1 if sign < 0 else x0
+        ramp_end = sign * min(abs(x) for x, _ in VALLEY_RAMP_W)
+        walls.append({"from": [min(inner, ramp_end), rim], "to": [max(inner, ramp_end), rim], "kind": "palisade"})
     hn = hold_nights()
     m = {"lengthsIn": "tiles", "name": "The valley", "width": 50, "height": 65, "origin": "centre", "maxRing": 3,
          "hearthfire": {"pos": fire}, "startRevealRadius": VALLEY_SIGHT, "fireClearTiles": 5, "blightMetres": VALLEY_BLIGHT, "canyon": True, "startPile": {"wood": 40, "stone": 40},

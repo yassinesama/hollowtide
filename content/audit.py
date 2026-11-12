@@ -562,6 +562,102 @@ for who, model, clip in plays:
 notes.append(f"files checked: {len(plays)} clip uses on {len(fbx_clips)} models, {len(resource_files)} Resources files, "
              f"{len(set(clip_names(sounds)))} sound clips, {len(guids)} project files by id")
 
+# Maps whose start walls are not meant to close the fire off, with why.
+OPEN_ON_PURPOSE = {"equilibrium.json": "a bench map: four stone wall pieces either side of a gap in the middle of each lane"}
+
+# 11. wall_holes ------------------------------------------------------------------------------------------------
+# A map with walls built at the start must close the Hearthfire off: walking from any rift, a walker meets a wall or a
+# gate before the fire. A flood fill on a 1 tile grid from each rift: cells inside a mountain, thick forest or water
+# (fords excepted) are solid, plateau and low ground only meet on a ramp (nothing on foot climbs), and a step may not cross a wall.
+def inside(poly, x, y):
+    hit = False
+    for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
+        if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+            hit = not hit
+    return hit
+
+
+def crosses(p, q, a, b):
+    """Whether step p to q touches wall a to b (ends count, so a wall end cannot be slipped past on a grid line)."""
+    def side(o, s, t):
+        v = (s[0] - o[0]) * (t[1] - o[1]) - (s[1] - o[1]) * (t[0] - o[0])
+        return (v > 1e-9) - (v < -1e-9)
+    d1, d2, d3, d4 = side(a, b, p), side(a, b, q), side(p, q, a), side(p, q, b)
+    if d1 != d2 and d3 != d4:
+        return True
+    def on(o, s, t):
+        return min(o[0], s[0]) - 1e-9 <= t[0] <= max(o[0], s[0]) + 1e-9 and min(o[1], s[1]) - 1e-9 <= t[1] <= max(o[1], s[1]) + 1e-9
+    return any(d == 0 and on(*pts) for d, pts in ((d1, (a, b, p)), (d2, (a, b, q)), (d3, (p, q, a)), (d4, (p, q, b))))
+
+
+def leak(m):
+    """The first rift a walker can walk from to the Hearthfire without crossing a wall, with the wall-free cell it
+    reaches next to the fire's wall ring, or None when every way in meets a wall."""
+    w, h = int(m["width"]), int(m["height"])
+    x0, y0 = (-w / 2, -h / 2) if m.get("origin") == "centre" else (0, 0)
+    solid_polys = [p["polygon"] for p in m.get("mountains", []) if not p.get("passable", False)]
+    solid_polys += [p["polygon"] for p in m.get("forest", [])]   # thick woods are solid like rock for walking (sim Grid.Forest)
+    water = [p["polygon"] for p in m.get("water", [])]
+    fords = [f for p in m.get("water", []) for f in p.get("fords", [])]
+    highs = [p["polygon"] for p in m.get("plateaus", [])]
+    ramps = [r for p in m.get("plateaus", []) for r in p.get("ramps", [])]
+    ramp_lines = [(tuple(r[0]), tuple(r[1])) for r in ramps if len(r) == 2]   # a ramp written as a stretch of cliff edge
+    ramps = [r for r in ramps if len(r) > 2]                                  # or as an area
+    walls = [(tuple(s["from"]), tuple(s["to"])) for s in (m.get("prebuilt") or {}).get("walls", [])]
+    cells = {}
+    for i in range(w):
+        for j in range(h):
+            x, y = x0 + i + 0.5, y0 + j + 0.5
+            if any(inside(p, x, y) for p in solid_polys):
+                continue
+            if any(inside(p, x, y) for p in water) and not any(abs(x - fx) < 1.5 and abs(y - fy) < 1.5 for fx, fy in fords):
+                continue
+            cells[(i, j)] = (any(inside(p, x, y) for p in highs), any(inside(p, x, y) for p in ramps))
+    fx, fy = m["hearthfire"]["pos"]
+    goal = (int(fx - x0), int(fy - y0))
+    near = {(goal[0] + a, goal[1] + b) for a in range(-2, 3) for b in range(-2, 3)}
+    for rift in m.get("rifts", []):
+        start = (int(rift["pos"][0] - x0), int(rift["pos"][1] - y0))
+        seen, todo, came = {start}, [start], {}
+        while todo:
+            c = todo.pop(0)
+            if c in near:
+                path, k = [], c
+                while k in came:   # the cells where the walk turns from low to high ground or back, as map points
+                    k0 = came[k]
+                    if cells[k0][0] != cells[k][0]:
+                        path.append((x0 + k[0] + 0.5, y0 + k[1] + 0.5))
+                    k = k0
+                last_turn = path[0] if path else None
+                return f"{rift.get('id', rift['pos'])} (last climb at {last_turn})"
+            for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                n = (c[0] + d[0], c[1] + d[1])
+                if n in seen or n not in cells or c not in cells:
+                    continue
+                (hc, rc), (hn, rn) = cells[c], cells[n]
+                p = (x0 + c[0] + 0.5, y0 + c[1] + 0.5)
+                q = (x0 + n[0] + 0.5, y0 + n[1] + 0.5)
+                if hc != hn and not (rc or rn) and not any(crosses(p, q, a, b) for a, b in ramp_lines):
+                    continue
+                if any(crosses(p, q, a, b) for a, b in walls):
+                    continue
+                seen.add(n)
+                came[n] = c
+                todo.append(n)
+    return None
+
+
+for path in sorted(glob.glob(os.path.join(HERE, "maps", "*.json"))):
+    with open(path) as f:
+        m = json.load(f)
+    if not (m.get("prebuilt") or {}).get("walls") or m.get("lengthsIn") != "tiles":
+        continue
+    hole = leak(m)
+    if hole is not None and os.path.basename(path) in OPEN_ON_PURPOSE:
+        notes.append(f"wall_holes: {os.path.basename(path)} walls do not close the fire (on purpose: {OPEN_ON_PURPOSE[os.path.basename(path)]})")
+    elif hole is not None:
+        fail("wall_holes", f"{os.path.basename(path)}: a walker from rift {hole} reaches the Hearthfire without crossing a wall or gate")
+
 for line in notes + fails:
     print(line)
 print(f"audit: {len(fails)} failure{'s' if len(fails) != 1 else ''}" if fails else "audit: all checks passed")

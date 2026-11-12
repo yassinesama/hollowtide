@@ -358,6 +358,13 @@ for ename, e in enemies.items():
 
 # 8. waves ------------------------------------------------------------------------------------------------------
 WAVE_STEP_MAX = 1.6   # 12 Nov (Yassine): no night more than about 1.5 times the night before; smooth_waves.py aims at 1.5
+# Steps above that a decision set on purpose: a note, not a failure.
+# Keyed (map, night); map None means every table.
+DECIDED_STEPS = {
+    (None, 2): "night 2 is the first real test (valley and hold: 160 runners, Yassine 11 Nov, so the bow alone no longer carries it)",
+    ("valley.json", 3): "nights 3 and 4 as written 11 Nov (HOLD_EARLY, one new threat a night), kept 12 Nov",
+    ("mountain-hold.json", 3): "nights 3 and 4 as written 11 Nov (HOLD_EARLY, one new threat a night), kept 12 Nov",
+}
 rings_waves = (load("rings.json").get("0") or {}).get("waves")
 ring0 = [("rings.json ring 0", rings_waves)] if rings_waves else []
 for map_name, waves in list(wave_sets()) + ring0:
@@ -375,7 +382,10 @@ for map_name, waves in list(wave_sets()) + ring0:
         count = sum(r.get("count", 0) for r in night.get("perRift", [])) * rifts + sum(r.get("count", 0) for r in night.get("total", []))
         power = count * s ** (n - 1)
         jump = " jump" if last and power > 2 * last else ""
-        if last and power > WAVE_STEP_MAX * last:
+        why = DECIDED_STEPS.get((map_name, n)) or DECIDED_STEPS.get((None, n))
+        if last and power > WAVE_STEP_MAX * last and why:
+            notes.append(f"decided: {map_name} night {n} is {power / last:.2f} times night {n - 1}: {why}")
+        elif last and power > WAVE_STEP_MAX * last:
             fail("waves", f"{map_name} night {n} is {power / last:.2f} times night {n - 1} (count x strength {last:.0f} to {power:.0f}); the most allowed is {WAVE_STEP_MAX}")
         boss = f" +{night['boss']}" if night.get("boss") else ""
         cells.append(f"n{n} {count} x{s ** (n - 1):.2f}={power:.0f}{boss}{jump}")

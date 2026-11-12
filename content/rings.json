@@ -16,9 +16,9 @@
       "nights": [
         {"night": 1, "perRift": [{"enemy": "runner", "count": 16, "groups": 2, "secondsApart": 20}]},
         {"night": 2, "perRift": [{"enemy": "runner", "count": 24}]},
-        {"night": 3, "perRift": [{"enemy": "runner", "count": 37}]},
-        {"night": 4, "perRift": [{"enemy": "runner", "count": 56}]},
-        {"night": 5, "perRift": [{"enemy": "runner", "count": 84}]},
+        {"night": 3, "perRift": [{"enemy": "runner", "count": 32}]},
+        {"night": 4, "perRift": [{"enemy": "runner", "count": 51}]},
+        {"night": 5, "perRift": [{"enemy": "runner", "count": 81}]},
         {"night": 6, "perRift": [{"enemy": "runner", "count": 128}]}
       ]
     },

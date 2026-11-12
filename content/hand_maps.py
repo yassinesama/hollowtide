@@ -348,6 +348,7 @@ HOLD_EXTRAS = {5: [("bone_archer", 8), ("mire_eel", 8), ("carrion_kite", 6), ("d
 # bigger each night, the golem (ring 3) comes from night 7, and five bosses come out of the one rift. Every enemy is also
 # 6 percent stronger each night (nightlyStrength, the sim scales hp and damage by it to the power of night minus 1).
 HOLD_LAST_NIGHT = 12
+HOLD_SMOOTH_FROM = 4   # nights up to this one as written, the rest on an even curve to the last night (12 Nov)
 HOLD_LATE_GROWTH = 1.25
 HOLD_STRENGTH = 1.06
 HOLD_GOLEMS = (7, 6)  # first night, golems that night
@@ -403,9 +404,10 @@ def hold_nights():
         if n in HOLD_BOSSES:
             night.update({"boss": HOLD_BOSSES[n], "bossRift": 0})
         out.append(night)
-    # 12 Nov (Yassine): no night more than about 1.5 times the one before. Nights 1 and 12 stay as above; every night
-    # between is scaled onto an even curve (count times strength), each row by the same factor so who comes is unchanged.
-    return smooth_waves.smooth(out, HOLD_STRENGTH, rifts=1)
+    # 12 Nov (Yassine): no later doubling. Nights 1 to 4 stay as above (night 2's 160 runners is his 11 Nov call), and
+    # nights 5 to 11 are scaled onto an even curve from night 4 to night 12 (count times strength, about 1.4 a night),
+    # each row by the same factor so who comes is unchanged.
+    return smooth_waves.smooth(out, HOLD_STRENGTH, rifts=1, start=HOLD_SMOOTH_FROM)
 
 
 def mountain_hold():

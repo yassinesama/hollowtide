@@ -85,6 +85,8 @@ namespace Hollowtide.Bridge
         public int RiftChosen = -1;   // sim's State.Clock.ActiveRift (0fee40f)
         // The hero's id for unit orders (MoveUnits, AttackTarget, AttackMove): he is a unit to the sim (63c6783).
         public int HeroId;
+        // The enemy he was told to attack (AttackTarget), its enemy id; 0 when none or once it died (11 Nov).
+        public int HeroTarget;
         // Seconds until a recalled hero stands at the fire (sim bd7170c, Hero.RecallIn), 0 when not recalling.
         public float HeroRecallIn;
         public bool HeroHealing;
@@ -211,6 +213,8 @@ namespace Hollowtide.Bridge
         public readonly float[] BuildingHalf;   // half its width in world units: the footprint is its centre plus and minus this (a 3 by 3 on 1 m tiles is 1.5)
         public readonly bool[] BuildingWrecked;
         public readonly byte[] BuildingStall;
+        // Why a tower with ammo holds fire (sim 253cd7f, Building.HoldFire): 0 none, 1 only immune enemies in range, 2 too close.
+        public readonly byte[] BuildingHoldFire;
         // Stopped by the player (sim bd7170c, Building.Paused); its stall then reads "paused" (9).
         public readonly bool[] BuildingPaused;
         public readonly string[] BuildingFocus;   // a tower's "Focus first" rule word, null none (sim 6baec9d)
@@ -289,7 +293,7 @@ namespace Hollowtide.Bridge
             BuildingId = new int[caps.Buildings]; BuildingKind = new int[caps.Buildings];
             BuildingRotation = new int[caps.Buildings]; BuildingHopper = new int[caps.Buildings];
             BuildingHopperMax = new int[caps.Buildings]; BuildingHopperItem = new int[caps.Buildings];
-            BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingPaused = new bool[caps.Buildings]; BuildingFocus = new string[caps.Buildings]; BuildingUnloaderItem = new int[caps.Buildings]; BuildingLastShot = new int[caps.Buildings]; BuildingWorkNode = new int[caps.Buildings]; BuildingStone = new bool[caps.Buildings]; BuildingReload = new float[caps.Buildings]; BuildingAmmoFraction = new float[caps.Buildings]; BuildingTarget = new int[caps.Buildings];
+            BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingPaused = new bool[caps.Buildings]; BuildingFocus = new string[caps.Buildings]; BuildingUnloaderItem = new int[caps.Buildings]; BuildingLastShot = new int[caps.Buildings]; BuildingWorkNode = new int[caps.Buildings]; BuildingStone = new bool[caps.Buildings]; BuildingReload = new float[caps.Buildings]; BuildingAmmoFraction = new float[caps.Buildings]; BuildingTarget = new int[caps.Buildings]; BuildingHoldFire = new byte[caps.Buildings];
             BuildingRising = new bool[caps.Buildings];
             BuildingLight = new byte[caps.Buildings]; BuildingLightReason = new byte[caps.Buildings];
             BuildingInSides = new byte[caps.Buildings]; BuildingOutSides = new byte[caps.Buildings]; BuildingLastOut = new byte[caps.Buildings];

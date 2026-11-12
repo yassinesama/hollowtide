@@ -610,14 +610,51 @@ namespace Hollowtide.Bridge
             var cam = Camera.main;
             if (cam == null) return false;
             var st = State;
+            if (TryPickEnemy(screen, out id)) { what = "enemy"; return true; }
             float best = radiusPx * radiusPx;
-            for (int i = 0; i < st.enemyCount; i++) Nearer(cam, screen, st.enemies[i].pos, 0.9f, st.enemies[i].id, "enemy", ref best, ref id, ref what);
-            if (what != null) return true;
             for (int i = 0; i < st.unitCount; i++) Nearer(cam, screen, st.units[i].pos, 0.8f, st.units[i].id, "unit", ref best, ref id, ref what);
             if (what != null) return true;
             best = Mathf.Max(best, 45f * 45f);   // a building is bigger on screen than a body
             foreach (var b in st.buildings) Nearer(cam, screen, b.pos, 1f, b.id, "building", ref best, ref id, ref what);
             return what != null;
+        }
+
+        // The seen enemy whose drawn body is under or near the screen point (Yassine, 11 Nov: the hero could not be
+        // told to attack). Its body is the box the World draws (BodyPicks: a flyer high up, a golem's chest), else a
+        // body about a metre up on its ground spot; slackPx pixels around the body count too. The nearest on screen
+        // wins, as a share of its size, so a click on a small one in front of a big one still takes the small one.
+        public bool TryPickEnemy(Vector2 screen, out int id, float slackPx = 16f)
+        {
+            id = 0;
+            var cam = Camera.main;
+            if (cam == null) return false;
+            var st = State;
+            float best = 1f;
+            for (int i = 0; i < st.enemyCount; i++)
+            {
+                var e = st.enemies[i];
+                var box = BodyPicks.EnemyBox(SimIds.Slot(e.id)) ?? GroundBody(e.pos, 0.9f, 0.45f);
+                float score = BodyPicks.ScreenScore(cam, box, screen, slackPx);
+                if (score < best) { best = score; id = e.id; }
+            }
+            return id != 0;
+        }
+
+        // True when the screen point is on or near the hero's drawn body (11 Nov: before, only within 0.9 m of his
+        // ground spot). False when he is dead or there is no camera.
+        public bool IsOverHero(Vector2 screen, float slackPx = 16f)
+        {
+            var cam = Camera.main;
+            var st = State;
+            if (cam == null || st.hero.dead) return false;
+            var box = (BodyPicks.Hero != null ? BodyPicks.Hero() : null) ?? GroundBody(st.hero.pos, 0.9f, 0.4f);
+            return BodyPicks.ScreenScore(cam, box, screen, slackPx) < 1f;
+        }
+
+        static Bounds GroundBody(Vector2 at, float halfHigh, float halfWide)
+        {
+            float ground = GroundAt != null ? GroundAt(at.x, at.y) : 0f;
+            return new Bounds(new Vector3(at.x, ground + halfHigh, at.y), new Vector3(halfWide * 2f, halfHigh * 2f, halfWide * 2f));
         }
 
         static void Nearer(Camera cam, Vector2 screen, Vector2 at, float above, int candidate, string kind, ref float best, ref int id, ref string what)
@@ -656,6 +693,24 @@ namespace Hollowtide.Bridge
         readonly List<(Vector2 pos, float at, string kind)> attackPingsAt = new List<(Vector2, float, string)>(), spottedPingsAt = new List<(Vector2, float, string)>();
         UiNightHolder holderKept;   // one holder object reused, so the bar gets no new object a frame
         float spottedAt = -999f;
+        // The voice (design, 11 Nov night: "they're coming" too often, one lone zombie set it off). The map pings above stay
+        // as they are; the voice only speaks for a real attack. "spotted": a group of VoiceGroup or more starts marching on us
+        // (their Gathering flags clear within GroupSeconds of each other, or a rift wave that big starts with nobody
+        // gathering). "attack": VoiceAttackers or more enemies hit our things within AttackersSeconds. Each is a state, not a
+        // timer (Yassine, 11 Nov night: "once the attack started, it should never repeat it until we are no longer attacked"):
+        // "attack" speaks once, then waits for CalmSeconds with no hit on our things; "spotted" speaks once per march, then
+        // waits until no enemy marches any more (every one dead, gone or gathering again).
+        const int VoiceGroup = 8, VoiceAttackers = 3;
+        const float GroupSeconds = 3f, AttackersSeconds = 5f, CalmSeconds = 20f;
+        bool attackSaid, marchSaid;
+        // For ui's chips above the minimap, if it wants them to follow the same state as the voice: true from the moment it spoke until it re-arms.
+        public bool AttackAlertOn => attackSaid;
+        public bool MarchAlertOn => marchSaid;
+        float lastHitOnUsAt = -999f;
+        readonly HashSet<int> gatheringBefore = new HashSet<int>(), gatheringNow = new HashSet<int>();
+        readonly List<float> releasedAt = new List<float>();
+        readonly Dictionary<int, float> attackersAt = new Dictionary<int, float>();
+        readonly List<int> attackersGone = new List<int>();
 
         void FillAlerts(RenderSnapshot s, ISimSource sim)
         {
@@ -667,6 +722,28 @@ namespace Hollowtide.Bridge
             seenNow.Clear();
             Vector2 firstAt = default; string firstKind = null; bool fresh = false;
             var e = s.Enemies;
+            // The voice: who stopped gathering since last frame (released to march), seen or not.
+            gatheringNow.Clear();
+            for (int i = 0; i < e.High; i++)
+            {
+                if (!e.Alive[i]) continue;
+                int gid = (e.Generation[i] << 20) | (1 << 16) | i;
+                if (e.Gathering[i]) gatheringNow.Add(gid);
+                else if (gatheringBefore.Contains(gid)) releasedAt.Add(now);
+            }
+            gatheringBefore.Clear();
+            foreach (var gid in gatheringNow) gatheringBefore.Add(gid);
+            releasedAt.RemoveAll(at => now - at > GroupSeconds);
+            int waveCount = 0;
+            foreach (var ev in runner.Events) if (ev.Type == EventTypes.WaveStarted) waveCount = Mathf.Max(waveCount, (int)ev.Other);
+            bool marching = releasedAt.Count >= VoiceGroup || (waveCount >= VoiceGroup && gatheringNow.Count == 0);
+            if (marching && !marchSaid) { marchSaid = true; releasedAt.Clear(); Alerted?.Invoke("spotted"); }
+            if (marchSaid)
+            {
+                bool anyMarching = false;
+                for (int i = 0; i < e.High && !anyMarching; i++) anyMarching = e.Alive[i] && !e.Gathering[i] && e.HomeRadius[i] <= 0f;
+                if (!anyMarching) marchSaid = false;
+            }
             for (int i = 0; i < e.High; i++)
             {
                 if (!e.Alive[i] || !s.Visible(e.X[i], e.Y[i])) continue;
@@ -684,7 +761,6 @@ namespace Hollowtide.Bridge
             {
                 spottedAt = now;
                 spottedPingsAt.Add((firstAt, now, firstKind));
-                Alerted?.Invoke("spotted");
             }
             // Under attack.
             foreach (var ev in runner.Events)
@@ -697,13 +773,21 @@ namespace Hollowtide.Bridge
                     what = k == Hollowtide.Core.Ids.KindUnit ? "unit" : k == Hollowtide.Core.Ids.KindWall ? "wall" : k == Hollowtide.Core.Ids.KindBelt ? "belt" : k == Hollowtide.Core.Ids.KindBuilding ? "building" : null;
                 }
                 if (what == null) continue;
+                lastHitOnUsAt = now;
+                // Who hits: the attacker on a hit, every enemy aiming at the building on a building's damage.
+                if (ev.Type == EventTypes.Hit) { if (SimIds.IsEnemy(ev.Other)) attackersAt[ev.Other] = now; }
+                else for (int i = 0; i < e.High; i++) if (e.Alive[i] && e.Target[i] == ev.Id) attackersAt[(e.Generation[i] << 20) | (1 << 16) | i] = now;
                 long cell = ((long)Mathf.FloorToInt(ev.X / AttackCell) << 32) ^ (uint)Mathf.FloorToInt(ev.Y / AttackCell);
                 if (attackCellAt.TryGetValue(cell, out var last) && now - last < AttackEvery) continue;
                 attackCellAt[cell] = now;
                 attackPingsAt.Add((new Vector2(ev.X, ev.Y), now, what));
-                Alerted?.Invoke("attack");
             }
-            Ages(attackPingsAt, State.attackPings, AttackPingSeconds, now);
+            attackersGone.Clear();
+            foreach (var kv in attackersAt) if (now - kv.Value > AttackersSeconds) attackersGone.Add(kv.Key);
+            foreach (var id in attackersGone) attackersAt.Remove(id);
+            if (attackSaid && now - lastHitOnUsAt >= CalmSeconds) attackSaid = false;
+            if (attackersAt.Count >= VoiceAttackers && !attackSaid) { attackSaid = true; Alerted?.Invoke("attack"); }
+            Ages(attackPingsAt, State.attackPings, AttackPingSeconds, now, attackSaid);   // the last one stays while the attack lasts (ui's Home jump)
             Ages(spottedPingsAt, State.spottedPings, SpottedPingSeconds, now);
         }
 
@@ -727,9 +811,11 @@ namespace Hollowtide.Bridge
             return slot < s.Enemies.High && s.Enemies.Alive[slot] && s.Enemies.HomeRadius[slot] > 0f;
         }
 
-        static void Ages(List<(Vector2 pos, float at, string kind)> from, List<UiPing> into, float keep, float now)
+        static void Ages(List<(Vector2 pos, float at, string kind)> from, List<UiPing> into, float keep, float now, bool keepLast = false)
         {
+            var last = from.Count > 0 ? from[from.Count - 1] : default;
             from.RemoveAll(p => now - p.at > keep);
+            if (keepLast && from.Count == 0 && last.kind != null) from.Add(last);
             into.Clear();
             foreach (var p in from) into.Add(new UiPing { pos = p.pos, age = now - p.at, kind = p.kind });
         }
@@ -964,6 +1050,7 @@ namespace Hollowtide.Bridge
                 b.fedPercent = s.BuildingFed[i];
                 b.wrecked = s.BuildingWrecked[i];
                 b.stall = RenderSnapshot.StallName(s.BuildingStall[i]);
+                b.holdFire = s.BuildingHoldFire[i] == 1 ? "OnlyImmune" : s.BuildingHoldFire[i] == 2 ? "TooClose" : null;   // ui's words (11 Nov)
                 b.focus = s.BuildingFocus[i];
                 b.paused = s.BuildingPaused[i];   // the card's Pause or Resume (sim bd7170c)
                 b.light = (UiLight)s.BuildingLight[i]; b.lightReason = LightReasonName(s.BuildingLightReason[i]);

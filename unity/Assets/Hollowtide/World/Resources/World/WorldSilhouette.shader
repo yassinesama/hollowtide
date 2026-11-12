@@ -7,6 +7,7 @@ Shader "Hollowtide/WorldSilhouette"
     Properties
     {
         _BaseColor ("Colour", Color) = (1, 0.8, 0.2, 0.75)
+        _Margin ("Only when hidden by more than (m)", Float) = 1.0
     }
 
     SubShader
@@ -31,6 +32,7 @@ Shader "Hollowtide/WorldSilhouette"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
+                float _Margin;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -40,7 +42,12 @@ Shader "Hollowtide/WorldSilhouette"
             {
                 UNITY_SETUP_INSTANCE_ID(i);
                 Varyings o;
-                o.positionCS = TransformObjectToHClip(i.positionOS.xyz);
+                // Pulled _Margin metres toward the camera before the depth test (Yassine, 11 Nov: a crowd on a slope stood
+                // a little in the ground and showed red legs in plain view). Only a body hidden by more than that, behind a
+                // rim or a cliff, gets its colour; feet in the grass and the ground right under them never do.
+                float3 ws = TransformObjectToWorld(i.positionOS.xyz);
+                ws += GetWorldSpaceNormalizeViewDir(ws) * _Margin;   // toward the camera, perspective or flat
+                o.positionCS = TransformWorldToHClip(ws);
                 return o;
             }
 

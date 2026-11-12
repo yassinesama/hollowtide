@@ -88,6 +88,19 @@ namespace Hollowtide.World
         // A wind-up (the sim's AttackWindup): the body holds its frame, weapon raised, until the blow.
         public void Hold(int slot, float seconds) { if (slot >= 0 && slot < holdUntil.Length) { holdUntil[slot] = Time.time + seconds; heldFrame[slot] = -1; } }
         readonly int[] heldFrame = new int[8192];
+        // Where each enemy was drawn last frame, for the click pick (BodyPicks, 11 Nov): its feet and size, stamped
+        // with the frame so a slot not drawn (out of view, in fog, gone) answers nothing.
+        readonly Vector3[] drawnAt = new Vector3[8192];
+        readonly float[] drawnScale = new float[8192];
+        readonly int[] drawnFrame = new int[8192];
+        System.Func<int, Bounds?> picks;
+        Bounds? Body(int slot)
+        {
+            if (slot < 0 || slot >= drawnFrame.Length || drawnFrame[slot] < Time.frameCount - 1) return null;
+            float h = 1.8f * drawnScale[slot], w = 0.9f * drawnScale[slot];
+            return new Bounds(drawnAt[slot] + Vector3.up * (h * 0.5f), new Vector3(w, h, w));
+        }
+        void OnDestroy() { if (picks != null) BodyPicks.Enemy.Remove(picks); }
         // A swing timed by the sim (design, 10 Nov: the small monsters hurt only at the end of a wind-up). The
         // AttackWindup event starts the attack clip at its first frame and plays it so its middle frame, where the
         // weapon comes down, lands when the wind-up ends (that is when the sim deals the damage); then the rest of the
@@ -275,6 +288,7 @@ namespace Hollowtide.World
             var c = UseUnits ? cur.Units : cur.Enemies;
             float t = Time.time;
             int drawn = 0;
+            if (!UseUnits && picks == null) { picks = Body; BodyPicks.Enemy.Add(picks); }
             for (int slot = 0; slot < c.High; slot++)
             {
                 if (!c.Alive[slot]) continue;
@@ -333,6 +347,7 @@ namespace Hollowtide.World
                 }
                 var m = Matrix4x4.TRS(pos, WorldKit.Facing(face), size);
                 batches[((kind * States + st) * Frames + frame) * Tints + tint].Add(m);
+                if (st != 2 && slot < drawnFrame.Length) { drawnAt[slot] = pos; drawnScale[slot] = look.Scale; drawnFrame[slot] = Time.frameCount; }
                 drawn++;
                 if (Marks != null && !UseUnits) { StatusLooks(slot, fx, sunburnt, pos, look.Scale, t); KindLooks(kind, slot, pos, look.Scale, t); }
                 // The pyromancer's staff tip: a small flickering flame by its right hand, so it reads as a fire mage.
@@ -436,11 +451,16 @@ namespace Hollowtide.World
                 var dir = new Vector3(cur.ProjDirX[i], 0, cur.ProjDirY[i]);
                 float slope = total > 0.01f ? arc * 4f * (1f - 2f * t) / total : 0f;
                 var along = dir.sqrMagnitude > 0.0001f ? (dir + Vector3.up * slope).normalized : Vector3.forward;
-                var pos = WorldKit.ToWorld(x, y, h);
+                // The line runs from the ground under the shooter to the ground under the target, not the ground under the shot
+                // (Yassine, 11 Nov: from high ground "the arrow goes from like if he was at level 0": over the cliff foot it
+                // dropped to the floor's height at once).
+                float g0 = Ground.At(sx, sy), g1 = Ground.At(cur.ProjTargetX[i], cur.ProjTargetY[i]);
+                var pos = new Vector3(x, Mathf.Lerp(g0, g1, t) + h, y);
+                if (total > 0.01f && dir.sqrMagnitude > 0.0001f) along = (dir.normalized * total + Vector3.up * (g1 - g0 + arc * 4f * (1f - 2f * t))).normalized;
                 if (Muzzle != null && done < BlendMetres && Muzzle(sx, sy, out var muzzle))
                 {
                     float w = 1f - done / BlendMetres;
-                    pos += (muzzle - WorldKit.ToWorld(sx, sy, Height)) * (w * w * (3f - 2f * w));
+                    pos += (muzzle - new Vector3(sx, g0 + Height, sy)) * (w * w * (3f - 2f * w));
                 }
                 if (!look.Hidden) batches[k].Add(Matrix4x4.TRS(pos, Quaternion.LookRotation(along) * look.Turn, look.Scale));
                 if (look.Fireball > 0f && Marks != null)

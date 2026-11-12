@@ -208,6 +208,22 @@ namespace Hollowtide.World
                 for (int i = 0; i < cur.Units.High; i++)
                     if (cur.Units.Alive[i] && cur.Units.Healing[i] && FogRenderer.Revealed(cur, cur.Units.X[i], cur.Units.Y[i]))
                         marks.Now(GroundMarks.Kind.Heal, WorldKit.ToWorld(cur.Units.X[i], cur.Units.Y[i], 2.1f + 0.06f * Mathf.Sin(Time.time * 3f + i)), 0.35f, 1f);
+            // The enemy the hero was told to attack (Yassine, 11 Nov): a red arrow bobbing over its drawn body and a red ring
+            // at its feet, gone when it dies or the order changes (the sim clears his focus then).
+            if (cur.HeroTarget != 0 && SimIds.IsEnemy(cur.HeroTarget))
+            {
+                int ts = SimIds.Slot(cur.HeroTarget);
+                var box = BodyPicks.EnemyBox(ts);
+                if (box.HasValue)
+                {
+                    var b = box.Value;
+                    float bob = 0.12f * Mathf.Sin(Time.time * 4f);
+                    marks.Now(GroundMarks.Kind.TargetArrow, new Vector3(b.center.x, b.max.y + 0.35f + bob, b.center.z), 0.6f, 1f);
+                    float feet = Mathf.Max(b.extents.x, b.extents.z) * 2.2f + 0.4f;
+                    var ground = ts < cur.Enemies.High && cur.Enemies.Alive[ts] ? WorldKit.ToWorld(cur.Enemies.X[ts], cur.Enemies.Y[ts], 0f) : new Vector3(b.center.x, b.min.y, b.center.z);
+                    marks.Now(GroundMarks.Kind.WarnRing, ground, feet, 0.8f);
+                }
+            }
             oakMotion?.Show(cur, buildings, runner.Sim.BuildingNames);
             makerPass?.Show();
             lights?.Show(cur, buildings, rig.Cam);

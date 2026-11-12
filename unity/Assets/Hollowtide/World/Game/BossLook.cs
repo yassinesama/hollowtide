@@ -73,9 +73,15 @@ namespace Hollowtide.World
             return set;
         }
 
+        // The click pick (BodyPicks, 11 Nov): a living boss's box from its model, so a click on its body picks it.
+        System.Func<int, Bounds?> picks;
+        Bounds? Body(int slot) => bySlot.TryGetValue(slot, out var b) && b.Go != null && b.DiedAt < 0f ? BodyPicks.Of(b.Go.transform) : null;
+        void OnDestroy() { if (picks != null) BodyPicks.Enemy.Remove(picks); }
+
         public void Show(RenderSnapshot prev, RenderSnapshot cur, float alpha)
         {
             float t = Time.time, dt = Mathf.Max(0.0001f, Time.deltaTime);
+            if (picks == null) { picks = Body; BodyPicks.Enemy.Add(picks); }
             var p = prev.Enemies; var c = cur.Enemies;
             gone.Clear();
             foreach (var kv in bySlot)

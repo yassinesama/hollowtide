@@ -895,6 +895,7 @@ namespace Hollowtide.Bridge
             var hero = st.Hero;
             s.HeroHasMoveTo = hero.HasMoveTarget; s.HeroMoveToX = hero.MoveTarget.x; s.HeroMoveToY = hero.MoveTarget.y;
             s.HeroId = hero.Id;   // a unit id: unit orders take it (sim 63c6783)
+            s.HeroTarget = st.Units.TryResolve(hero.Id, out int heroSlot) ? st.Units.Focus[heroSlot] : 0;   // the enemy he was told to attack, for its mark (11 Nov)
             s.HeroX = hero.Pos.x; s.HeroY = hero.Pos.y; s.HeroFacing = hero.Facing; s.HeroHp01 = hero.MaxHp > 0 ? hero.Hp / hero.MaxHp : 0; s.HeroRecallIn = hero.RecallIn; s.HeroHealing = hero.Healing; s.HeroFocus = sim.FocusOf(hero.Id);
             s.HeroWeapon = (byte)hero.Weapon; s.HeroStackItem = hero.StackItem; s.HeroStackCount = hero.StackCount; s.HeroStackMax = hero.StackMax;
             s.HeroStackItemA = hero.StackItems[0]; s.HeroStackCountA = hero.StackCounts[0];
@@ -1177,6 +1178,7 @@ namespace Hollowtide.Bridge
                     s.BuildingAmmoItem[at] = line.Item; s.BuildingAmmoShots[at] = line.Shots; s.BuildingAmmoMaxShots[at] = line.MaxShots;
                 }
                 s.BuildingStall[bc] = (byte)b.Stall;
+                s.BuildingHoldFire[bc] = (byte)b.HoldFire;
                 s.BuildingPaused[bc] = b.Paused;
                 s.BuildingFocus[bc] = sim.FocusOf(b.Id);
                 s.BuildingLight[bc] = (byte)b.Light; s.BuildingLightReason[bc] = (byte)b.LightReason;

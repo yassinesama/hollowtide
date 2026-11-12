@@ -142,9 +142,26 @@ namespace Hollowtide.World
 
         public bool Owns(int kind) => files.ContainsKey(kind);
 
+        // The click pick (BodyPicks, 11 Nov): a living creature's box from its switched-on renderers, so a flyer up high
+        // or a golem's chest picks it; null for a dying one or one hidden in the fog.
+        System.Func<int, Bounds?> picks;
+        Bounds? Body(int slot)
+        {
+            if (!bySlot.TryGetValue(slot, out var b) || b.DiedAt >= 0f || b.Renderers == null) return null;
+            Bounds? all = null;
+            foreach (var r in b.Renderers)
+            {
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                if (all.HasValue) { var a = all.Value; a.Encapsulate(r.bounds); all = a; } else all = r.bounds;
+            }
+            return all;
+        }
+        void OnDestroy() { if (picks != null) BodyPicks.Enemy.Remove(picks); }
+
         public void Show(RenderSnapshot prev, RenderSnapshot cur, float alpha)
         {
             float t = Time.time;
+            if (picks == null) { picks = Body; BodyPicks.Enemy.Add(picks); }
             var p = prev.Enemies; var c = cur.Enemies;
             gone.Clear();
             foreach (var kv in bySlot)

@@ -53,6 +53,7 @@ namespace Hollowtide.World
                 r.sharedMaterials = mats.ToArray();
             }
             model = go.transform;
+            BodyPicks.Hero = () => model != null && model.gameObject.activeInHierarchy ? BodyPicks.Of(model) : null;   // a click on his body selects him (11 Nov)
             // The pack's crossbow in his right hand (design, 11 Nov: Barbarian.fbx has no "2H_Crossbow" node, so no bow showed).
             UnitLook.AttachCrossbow(go.transform);
             anim = go.GetComponentInChildren<Animation>();
@@ -88,7 +89,7 @@ namespace Hollowtide.World
             // Every action loops while it lasts, except the cheer.
             foreach (var n in new[] { Clips.Chop2H, Clips.Chop1H, Clips.Shoot2H, Clips.SliceAcross, Clips.SliceDown })
                 if (anim != null && anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
-            // No pick in the rig: a stick with a bent head, made here, in the right hand.
+            // No pick in the rig: a stick with a bent head, made here, in the right hand (kept, design 11 Nov: an axe on a rock reads wrong).
             if (hand != null)
             {
                 pick = new GameObject("pick");
@@ -99,6 +100,10 @@ namespace Hollowtide.World
                 WorldKit.Box(pick.transform, hand.position + hand.up * 0.25f, hand.rotation, new Vector3(0.32f, 0.06f, 0.06f), iron);
                 pick.SetActive(false);
             }
+            // The 2H axe and the sword are the pack's own (Yassine, 11 Nov: "he should have an axe or sword"); the fbx imports its
+            // spare weapons with the renderer off, so they are switched on here.
+            foreach (var part in new[] { bigAxe, sword })
+                if (part != null) foreach (var r in part.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
             // The "full" sign over his head when a column fills.
             var signGo = new GameObject("full sign");
             signGo.transform.SetParent(root, false);
@@ -110,14 +115,16 @@ namespace Hollowtide.World
             fullSign.fontSize = 48; fullSign.characterSize = 0.06f; fullSign.anchor = TextAnchor.MiddleCenter;
             fullSign.color = new Color(1f, 0.85f, 0.3f);
             signGo.SetActive(false);
-            auraMat = WorldKit.OverTerrain(WorldKit.Flat(new Color(1f, 0.85f, 0.35f, 0f)));
+            // Normal depth test (11 Nov evening: drawn over everything it tinted the enemies standing in it yellow); lifted a
+            // little so the ground does not cut it on a slope.
+            auraMat = WorldKit.Flat(new Color(1f, 0.85f, 0.35f, 0f));
             auraMat.renderQueue = RingQueue;
             aura = WorldKit.Box(root, root.position + Vector3.up * 0.06f, Quaternion.identity, Vector3.one, auraMat, PrimitiveType.Cylinder).transform;
             // A round marker on the ground under him, a child of the same object the body moves with,
             // so it can never lag or shake against the body.
-            var ringMat = WorldKit.OverTerrain(WorldKit.Flat(new Color(1f, 0.85f, 0.3f, 0.55f)));
+            var ringMat = WorldKit.Flat(new Color(1f, 0.85f, 0.3f, 0.55f));
             ringMat.renderQueue = RingQueue;
-            marker = WorldKit.Box(root, root.position + Vector3.up * 0.04f, Quaternion.identity, new Vector3(1.6f, 0.01f, 1.6f), ringMat, PrimitiveType.Cylinder).transform;
+            marker = WorldKit.Box(root, root.position + Vector3.up * 0.1f, Quaternion.identity, new Vector3(1.6f, 0.01f, 1.6f), ringMat, PrimitiveType.Cylinder).transform;
             foreach (var r in go.GetComponentsInChildren<Renderer>(true)) foreach (var m in r.sharedMaterials) if (m != null && m != seen && m.renderQueue < BodyQueue) m.renderQueue = BodyQueue;
             WorldKit.Box(marker, marker.position + Vector3.up * 0.005f, Quaternion.identity, new Vector3(0.82f, 1f, 0.82f), WorldKit.Flat(new Color(0.3f, 0.5f, 0.2f, 1f)), PrimitiveType.Cylinder);
         }
@@ -196,7 +203,8 @@ namespace Hollowtide.World
             if (sword != null) sword.SetActive(swordOut);
             // The bow is out whenever it is his weapon (design, 11 Nov: he wants to see the hero carrying it), not only while shooting.
             // Barbarian.fbx has no bow node, so this is null today and feel's SharedBow (on FeelHooks.HeroMade) draws it.
-            if (bow != null) bow.SetActive(cur.HeroWeapon != 1);
+            // Put away while he chops or mines (Yassine, 11 Nov: "He is mining with the bow now").
+            if (bow != null) bow.SetActive(cur.HeroWeapon != 1 && !chop && !mine);
             if (fullSign != null)
             {
                 bool showSign = Time.time < signUntil;

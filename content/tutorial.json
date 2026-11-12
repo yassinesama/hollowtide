@@ -453,14 +453,15 @@
           "id": "fight",
           "icon": "Enemies/runner",
           "allow": [
-            "hero:move"
+            "none"
           ],
           "text": "Fight! Your bow fires by itself. Press Tab for the axe when they are close.",
           "pass": {
             "trigger": "enemiesDead"
           },
           "then": {
-            "do": "next"
+            "do": "dawn",
+            "text": "The left is clear."
           },
           "helper": {
             "kind": "arrowToEnemy",
@@ -476,7 +477,8 @@
           ],
           "text": "Dawn. Next: stone and better arrows.",
           "pass": {
-            "trigger": "nightOver"
+            "trigger": "buttonPressed",
+            "button": "Next"
           },
           "then": {
             "do": "nextGame"
@@ -1011,6 +1013,26 @@
           "mission": "Build 3 towers"
         },
         {
+          "id": "hold",
+          "icon": "Enemies/runner",
+          "allow": [
+            "none"
+          ],
+          "mission": "Hold until dawn",
+          "text": "Hold until dawn: your towers shoot by themselves, the hero can help.",
+          "pass": {
+            "trigger": "enemiesDead"
+          },
+          "then": {
+            "do": "dawn",
+            "text": "The wave is gone."
+          },
+          "helper": {
+            "kind": "arrowToEnemy",
+            "text": "Walk your hero near them to help."
+          }
+        },
+        {
           "id": "dawn2",
           "icon": "Buildings/storehouse",
           "allow": [
@@ -1018,7 +1040,8 @@
           ],
           "text": "Dawn. You are ready for the real game.",
           "pass": {
-            "trigger": "nightOver"
+            "trigger": "buttonPressed",
+            "button": "Play"
           },
           "then": {
             "do": "openRealGame"

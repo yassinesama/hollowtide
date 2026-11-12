@@ -614,8 +614,12 @@ def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors)
             if helper and key in helper and helper[key] not in places:
                 errors.append(f"{where}: helper {key} {helper[key]} is not a place")
     last = g["steps"][-1]
-    if last["pass"]["trigger"] != "nightOver" or last["then"]["do"] != ("nextGame" if next_guided else "openRealGame"):
-        errors.append(f"tutorial {gid}: the last step waits for nightOver, then goes to the next game (the last guided game opens the real game)")
+    # The last step comes after the night: it waits for nightOver, or (12 Nov, no two minutes of waiting) the step before
+    # ends the night with "dawn" once the wave is dead and the last step is the Dawn line with its button.
+    after_night = last["pass"]["trigger"] == "nightOver" or (len(g["steps"]) > 1 and g["steps"][-2]["then"]["do"] == "dawn"
+                                                             and last["pass"]["trigger"] == "buttonPressed")
+    if not after_night or last["then"]["do"] != ("nextGame" if next_guided else "openRealGame"):
+        errors.append(f"tutorial {gid}: the last step comes after the night (nightOver, or a button after a dawn step), then goes to the next game (the last guided game opens the real game)")
 
 
 def check_first_night(folder, t, items, buildings, enemies, errors):

@@ -935,3 +935,55 @@ Approved in full by Yassine on 12 Nov morning ("I agree with all"): every mechan
 - **Hole in the pre-built walls** (12 Nov, build 09:13, near his last tower): find and close it. New headless test asked by Yassine: with only the walls standing, a walker from each side tries to reach the base, going round first and breaking a wall only as second choice; reaching the base without breaking anything means a hole and the test fails. For every map.
 - **Belts attach to things beside them** (12 Nov, build 09:13, live save lines 224 to 251): next to a junction at (5.5,33.5) he laid the same short belt four times in four shapes, removed pieces in between and ended with a detour. He asks to review the belt building and attach rules: unrelated belts must be able to run side by side, even past an input or output. Routed to shift-sim: replay, then one general rule (a belt joins only what it is drawn into or out of, never what sits beside it), with tests.
 - **Proofs by numbers, not pictures** (Yassine, 12 Nov): picture tests are slow and token expensive. The parade check becomes headless: small purpose made test maps (cliff with a ramp, frozen lake with a fence, walled ring, flat arena), a scripted scene with an expected outcome, checks done in code with pass or fail lines. Animation too: bone angles and clip names at event times (weapon points at the target at the shot, backward legs when the target is behind, no foot sliding, joints inside their limits, reload then aim then shot once per cycle). Pictures only when a look is new or changed, compared by script against a kept reference so only changes are opened.
+
+## 12 Nov 2026: the guided start (Yassine's design)
+
+Two short guided games, then the normal game. In the guided games the screen shows only what the step needs, highlights it, and only that can be clicked.
+
+### Rule of the guided games
+
+- Only the control needed for the current step is visible and lit (at first the build bar shows just Gather with the lumber camp). Everything else is hidden, not greyed.
+- Only the lit thing accepts a click. In the world, the place to build is marked on the ground and only that place accepts the building.
+- One short sentence per step says what to do and why. The next step starts when the thing actually works, not on a timer.
+- No day timer. The night comes when the last step is done.
+
+### Guided game 1: wood, belts, planks, first wave
+
+| Step | He does | He learns |
+|---|---|---|
+| 1 | Clicks Gather, lumber camp (the only button shown) | Where things are built from |
+| 2 | Places it at the marked spot among trees | More trees around is better: they have time to grow back |
+| 3 | Watches it cut, then stop | A building with nowhere to send its goods stops. The light on it says so |
+| 4 | Draws a belt from the camp to the store | Belts carry goods; draw from the giver to the taker |
+| 5 | Builds a second lumber camp and joins its belt to the first belt | The junction (the router) joins belts |
+| 6 | Builds a sawmill on the line | Wood becomes planks. The sawmill takes 2 wood, which is why 2 camps: one camp would leave it waiting |
+| 7 | Reads the lights | Green works, amber is slow, red is stopped, and the card says why |
+| 8 | Builds an arrow tower and sends planks to it | Towers must be fed |
+| 9 | Night falls, a first small wave | Boom |
+
+### Guided game 2: stone and better arrows
+
+Starts from a ready made base, not from what he built: 2 lumber camps, 1 sawmill, their belts, a tower.
+
+| Step | He does | He learns |
+|---|---|---|
+| 1 | Feeds the Hearthfire to raise its level | Levels unlock buildings |
+| 2 | Builds a mine on stone | A second resource |
+| 3 | Builds a combiner: stone plus wood gives stone arrows | Recipes with two inputs |
+| 4 | Builds towers and feeds them stone arrows | Better ammo |
+| 5 | Night falls when 3 towers hold stone arrows; a bigger wave | A wave that needs what he just built. If it is too much for him, it breaks the barrier, not the game |
+
+### After that
+
+The normal game, as it is today.
+
+### Who does what
+
+- shift-ui: the spotlight (show only the step's control, light it, block other clicks), the step sentence, the step list.
+- shift-sim: a guided script (steps, what each step allows, the condition that ends it, night on the last step), the ready made base for game 2, soft fail on the wave.
+- shift-world: the mark on the ground where to build, the highlight on the thing to look at.
+- shift-content: the two small guided maps, the ready made base, the two waves, every sentence.
+
+### The hero in the guided start (Yassine, same day)
+
+The hero must be explained too. In guided game 1 the tower is built on the right side and the first wave comes from the right, where the tower handles it. Then a surprise group comes from the left, where there is no tower: the step lights the hero and says to send him there and fight. He learns to move the hero, that the hero shoots by himself in range, and Tab for the axe. The left group is small enough for the hero alone.

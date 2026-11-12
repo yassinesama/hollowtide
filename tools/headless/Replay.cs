@@ -18,7 +18,8 @@ namespace Hollowtide.Headless
             foreach (var p in log.Problems) Console.WriteLine("UNREAD " + p);
             string mapPath = Path.IsPathRooted(log.Map) || File.Exists(log.Map) ? log.Map : Path.Combine(content, "maps", Path.GetFileName(log.Map));
             var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(mapPath), ContentSet.FromDirectory(content), log.Seed, new SimOptions { MaxRing = log.Ring, Tutorial = log.Tutorial, CrowdSpacingScale = 1f } /* the game's crowd spacing, as the bridge plays it */);
-            Console.WriteLine($"replay {file}: map {log.Map}, ring {log.Ring}, seed {log.Seed}, {log.Commands.Count} commands");
+            Console.WriteLine($"replay {file}: map {log.Map}, ring {log.Ring}, seed {log.Seed}, {log.Commands.Count} commands, written by sim {log.SimCommit ?? "unstamped"} content {log.ContentCommit ?? "unstamped"}, replayed by sim {SimBuild.Commit}");
+            if (log.SimCommit != null && log.SimCommit != "dev" && SimBuild.Commit != "dev" && log.SimCommit != SimBuild.Commit) Console.WriteLine("WARNING: another sim wrote this log; check out that commit to replay it exactly");
             int refused = 0;
             int after = 0;
             // REPLAY_CHECKS=1: before each tick, Check the next command of the log (as the game's preview ghosts do every frame), to see whether

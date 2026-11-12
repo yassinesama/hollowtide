@@ -211,5 +211,30 @@ namespace Hollowtide.Sim.Tests.Game
             }
             Assert.True(slope > 0, "cells halfway down a ramp and lower are ramp cells");
         }
+
+        [Fact]
+        public void A_hound_below_a_cliff_hunts_the_knight_it_can_walk_to_not_the_nearer_one_on_top()
+        {
+            var sim = Valley();
+            sim.Apply(new DebugSetPhase("night"));
+            var (low, high, dir) = Edge(sim);
+            var g = sim.World.Grid;
+            // Along the floor, away from the cliff: the first open floor cell 6 to 10 m out.
+            Vec2 far = low;
+            for (float m = 6f; m <= 10f; m += 1f)
+            {
+                var p = low - dir * m;
+                int c = g.CellOf(p);
+                if (g.level[c] == 0 && !g.Solid(c, false)) { far = p; break; }
+            }
+            Assert.NotEqual(low, far);
+            int onTop = UnitAt(sim, high);
+            int onFloor = UnitAt(sim, far);
+            int hound = EnemyAt(sim, "bone_hound", low);
+            G.Run(sim, 20 * 2);
+            Assert.True(sim.World.Enemies.TryResolve(hound, out int hs));
+            Assert.Equal(onFloor, sim.World.Enemies.chaseId[hs]);                             // the walk decides, not the straight line
+            Assert.NotEqual(onTop, sim.World.Enemies.chaseId[hs]);
+        }
     }
 }

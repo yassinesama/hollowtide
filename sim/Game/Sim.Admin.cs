@@ -10,6 +10,22 @@ namespace Hollowtide.Game
         byte[] fogBeforeReveal;
 
         /// <summary>The centre of the nearest cell to p a walker can stand on (no rock, water, tree or building), searched up to 16 cells out; NaN if none.</summary>
+        /// <summary>Is there something standing with this id that can be hit (DebugHit, DebugKill)?</summary>
+        bool HasHealth(int id)
+        {
+            var w = World;
+            switch (Ids.Kind(id))
+            {
+                case Ids.KindEnemy: return w.Enemies.TryResolve(id, out int e) && w.Enemies.Hp[e] > 0;
+                case Ids.KindUnit: return w.Units.TryResolve(id, out int u) && w.Units.Hp[u] > 0;
+                case Ids.KindBuilding: return w.Buildings.TryResolve(id, out int b) && !w.Buildings.Items[b].Wrecked;
+                case Ids.KindWall: return w.Walls.TryResolve(id, out _);
+                case Ids.KindBelt: return w.BeltPieces.TryResolve(id, out _);
+                case Ids.KindSplitter: return w.Splitters.TryResolve(id, out _);
+            }
+            return false;
+        }
+
         Vec2 NearestOpenGround(Vec2 p)
         {
             var g = World.Grid;
@@ -187,6 +203,15 @@ namespace Hollowtide.Game
                 case DebugKillAllEnemies _:
                     if (apply) KillEnemies(includeGuards: false);
                     return Result.Success;
+                case DebugHit c:
+                    {
+                        if (!(c.Amount > 0)) return Result.Fail(Reasons.BadShape);
+                        if (!apply) return HasHealth(c.Id) ? Result.Success : Result.Fail(Reasons.NoTarget);
+                        return World.ForceHit(c.Id, c.Amount, false, events) ? Result.Success : Result.Fail(Reasons.NoTarget);
+                    }
+                case DebugKill c:
+                    if (!apply) return HasHealth(c.Id) ? Result.Success : Result.Fail(Reasons.NoTarget);
+                    return World.ForceHit(c.Id, 0, true, events) ? Result.Success : Result.Fail(Reasons.NoTarget);
                 case DebugHeroGodMode c:
                     if (!apply) return Result.Success;
                     heroGodMode = c.On;

@@ -436,7 +436,7 @@ namespace Hollowtide.Core
             if (Vec2.Dist(pos, at) - k.Radius <= WallTouchMargin + 0.1f)
             {
                 ThrowUnitsInLine(s, k, pos, pos, Facing(s), events);
-                float charge = k.ChargeDamage * e.strength[s];
+                float charge = EnemyDamage(s, k.ChargeDamage);
                 w.Hp -= charge;
                 bool broke = w.Hp <= 0;
                 WideHit(k, at, charge, w.Id);
@@ -542,7 +542,7 @@ namespace Hollowtide.Core
 
             int id = Enemies.IdOf(s);
             events.Add(CoreEvents.FireBreath, id, ((int)Math.Round(Enemies.facing[s]) % 360 + 360) % 360, (int)Math.Round(k.BreathHalfAngle), len, mouth);
-            float secs = k.BreathBurnSeconds, dps = k.BreathBurnPerSecond * Enemies.strength[s], stone = secs * dps * k.BreathStoneScale;
+            float secs = k.BreathBurnSeconds, dps = EnemyDamage(s, k.BreathBurnPerSecond), stone = secs * dps * k.BreathStoneScale;
             for (int w = 0; w < Walls.High; w++)
             {
                 if (!Walls.IsAlive(w)) continue;
@@ -583,7 +583,7 @@ namespace Hollowtide.Core
                     if (!InCone(mouth, dir, len, cosHalf, at, 0.5f)) continue;
                     if (u.burnLeft[i] <= 0) events.Add(CoreEvents.CaughtFire, u.IdOf(i), 3, id, k.BreathUnitBurnSeconds, at);
                     u.burnLeft[i] = Math.Max(u.burnLeft[i], k.BreathUnitBurnSeconds);
-                    u.burnDps[i] = Math.Max(u.burnDps[i], k.BreathUnitBurnPerSecond * Enemies.strength[s]);
+                    u.burnDps[i] = Math.Max(u.burnDps[i], EnemyDamage(s, k.BreathUnitBurnPerSecond));
                 }
             }
             return true;
@@ -651,7 +651,7 @@ namespace Hollowtide.Core
                     u.hp[i] = 0;
                     killed++;
                 }
-            float crush = k.SmashDamage * Enemies.strength[s];
+            float crush = EnemyDamage(s, k.SmashDamage);
             if (crush > 0)
             {
                 for (int w = 0; w < Walls.High; w++)

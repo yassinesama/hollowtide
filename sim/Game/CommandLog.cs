@@ -37,7 +37,7 @@ namespace Hollowtide.Game
 
         public static string Header(ulong seed, string map, int ring, bool tutorial = false)
         {
-            var o = new JObject { ["seed"] = seed, ["map"] = map, ["ring"] = ring };
+            var o = new JObject { ["seed"] = seed, ["map"] = map, ["ring"] = ring, ["sim"] = SimBuild.Commit, ["content"] = SimBuild.ContentCommit }; // the build stamp (11 Nov night)
             if (tutorial) o["tutorial"] = true;
             return o.ToString(Formatting.None);
         }
@@ -58,6 +58,8 @@ namespace Hollowtide.Game
             public ulong Seed = 1;
             public string Map = "first.json";
             public int Ring = 3;
+            /// <summary>The build stamp the log was written under (SimBuild), or null for a log from before 12 Nov.</summary>
+            public string SimCommit, ContentCommit;
             /// <summary>Played in tutorial mode (SimOptions.Tutorial).</summary>
             public bool Tutorial;
             public readonly List<(int tick, Command cmd)> Commands = new List<(int, Command)>();
@@ -104,6 +106,7 @@ namespace Hollowtide.Game
                         log.Map = (string)o["map"] ?? log.Map;
                         log.Ring = o["ring"] != null ? (int)o["ring"] : log.Ring;
                         log.Tutorial = o["tutorial"] != null && (bool)o["tutorial"];
+                        log.SimCommit = (string)o["sim"]; log.ContentCommit = (string)o["content"];
                         first = false;
                         continue;
                     }

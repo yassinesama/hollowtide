@@ -136,6 +136,10 @@ namespace Hollowtide.Game
     public record DebugRevealAll(bool On) : Command;
     /// <summary>Kills every enemy except the rift guards.</summary>
     public record DebugKillAllEnemies() : Command;
+    /// <summary>11 Nov night, the parade check: a hit of Amount points on anything with an id (enemy, unit, building, wall, belt, junction), through the normal path, with its Hit event. no_target when it is gone.</summary>
+    public record DebugHit(int Id, float Amount) : Command;
+    /// <summary>11 Nov night, the parade check: a sure death for anything with an id, as if hit for all it has left; it dies the normal death next step. no_target when it is gone.</summary>
+    public record DebugKill(int Id) : Command;
     public record DebugHeroGodMode(bool On) : Command;
     /// <summary>Every tower full of its first feed.</summary>
     public record DebugFillHoppers() : Command;

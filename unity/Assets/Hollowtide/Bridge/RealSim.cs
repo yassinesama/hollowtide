@@ -347,7 +347,7 @@ namespace Hollowtide.Bridge
             var mapData = MapData.FromJson(mapText, map);
             mapHash = SaveSlot.MapHash(mapText);
             bool web = caps.TicksPerFrame <= 2;
-            var options = new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop", Tutorial = UiGameBridge.TutorialRun, CrowdSpacingScale = CrowdSpacing };
+            var options = new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop", Tutorial = UiGameBridge.TutorialRun, GuidedId = UiGameBridge.TutorialRun ? UiGameBridge.GuidedRunId : null, CrowdSpacingScale = CrowdSpacing };
             bool resumed = false;
             // Continue from the start menu: the save was already replayed off the main thread (SaveResume).
             var ready = SaveResume.Take(map);
@@ -382,7 +382,7 @@ namespace Hollowtide.Bridge
             // The command log for replays (Mac app only): a new file for this run, the old one closed.
             runMap = map;
             current?.log?.Dispose();
-            log = RunLog.Start(map, seed, MaxRing, web ? "web" : "desktop", UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WebGLPlayer, UiGameBridge.TutorialRun);
+            log = RunLog.Start(map, seed, MaxRing, web ? "web" : "desktop", UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WebGLPlayer, UiGameBridge.TutorialRun, UnityEngine.Mathf.Max(0, sim.State.Tutorial.Game));   // the guided game this run plays (the sim resolved its id)
             current = this;
             var st = sim.State;
             var grid = st.Grid;
@@ -518,6 +518,7 @@ namespace Hollowtide.Bridge
                 case U.Remove r: return current != null && current.WasUpgraded(r.id) ? new G.UndoWallUpgrade(r.id) : new G.Remove(r.id);
                 // 12 Nov: a second Remove is refused (already_coming_down); Undo of a take down calls it off (sim e1dbc97).
                 case U.CancelTakeDown ct: return new G.CancelTakeDown(ct.id);
+                case U.TutorialButton tb: return new G.TutorialButton(tb.label);   // a guided step's button ("Got it"), sim 425fc3f
                 case U.Research rs: return new G.Research(rs.id);
                 case U.SetPaused sp: return new G.SetPaused(sp.id, sp.paused);              // sim bd7170c
                 case U.RecallHero _: return new G.RecallHero();
@@ -853,6 +854,16 @@ namespace Hollowtide.Bridge
             s.TutActive = tut.Active; s.TutDone = tut.Done; s.TutStalled = tut.Stalled; s.TutFinished = tut.Finished; s.TutWantsRealGame = tut.WantsRealGame; s.TutHasSpot = tut.HasSpot; s.TutIsLine = tut.IsLine;
             s.TutStep = tut.Step; s.TutSteps = tut.Steps; s.TutText = tut.Text; s.TutSay = tut.Say; s.TutHelperText = tut.HelperText; s.TutTouchText = tut.TouchText; s.TutTouchHelperText = tut.TouchHelperText; s.TutBarKind = tut.BarKind; s.TutBar = tut.Bar;
             s.TutSpotX = tut.Spot.x; s.TutSpotY = tut.Spot.y; s.TutFromX = tut.From.x; s.TutFromY = tut.From.y; s.TutToX = tut.To.x; s.TutToY = tut.To.y;
+            // The guided start (sim 425fc3f): what the step allows, the thing it points at, which game of how many, what comes next,
+            // its button; tiles: the size of the building the step wants placed (the first building in its allow list).
+            s.TutAllow = tut.Allow; s.TutLookAt = tut.LookAt; s.TutGame = tut.Game; s.TutGames = tut.Games; s.TutNextGame = tut.NextGame;
+            s.TutNextMap = tut.NextMap; s.TutGameId = tut.GameId; s.TutNextGameId = tut.NextGameId; s.TutButton = tut.Button ?? "";
+            s.TutTiles = 0;
+            if (tut.HasSpot && tut.Allow != null)
+            {
+                var tables = sim.Content.Tables;
+                foreach (var a in tut.Allow) { if (a == null || !a.StartsWith("place:")) continue; int k = tables.FindBuilding(a.Substring(6)); if (k >= 0) { s.TutTiles = UnityEngine.Mathf.Max(1, UnityEngine.Mathf.RoundToInt(tables.Buildings[k].Size / G.GameContent.TileSize)); break; } }
+            }
             s.BillCount = Math.Min(h.Bill.Count, RenderSnapshot.MaxBill);
             for (int i = 0; i < s.BillCount; i++) { var line = h.Bill[i]; s.BillItem[i] = line.Item; s.BillAsked[i] = line.Count; s.BillDelivered[i] = line.Delivered; s.BillFromPlanks[i] = line.FromPlanks; }
         }
@@ -902,6 +913,7 @@ namespace Hollowtide.Bridge
             s.HeroHasMoveTo = hero.HasMoveTarget; s.HeroMoveToX = hero.MoveTarget.x; s.HeroMoveToY = hero.MoveTarget.y;
             s.HeroId = hero.Id;   // a unit id: unit orders take it (sim 63c6783)
             s.HeroTarget = st.Units.TryResolve(hero.Id, out int heroSlot) ? st.Units.Focus[heroSlot] : 0;   // the enemy he was told to attack, for its mark (11 Nov)
+            s.HeroIdle = (byte)hero.Idle;   // why he stopped the gathering he was sent to (sim bd47290), 0 while he works
             bool heroIn = st.Units.TryResolve(hero.Id, out heroSlot);
             s.HeroAimId = heroIn ? st.Units.AimId[heroSlot] : 0;
             s.HeroMoveX = heroIn ? st.Units.MoveX[heroSlot] : 0f; s.HeroMoveY = heroIn ? st.Units.MoveY[heroSlot] : 0f;

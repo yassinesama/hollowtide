@@ -66,6 +66,7 @@ namespace Hollowtide.World
                 "cliffmelee" => CliffMelee(),
                 "idle" => IdleWords(),
                 "units" => UnitHands(),
+                "guided" => Guided(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -501,6 +502,34 @@ namespace Hollowtide.World
                 Check($"hand {unit.Name} {state}", held.Count > 0, $"clip {unit.Playing}, holds {(held.Count == 0 ? "nothing" : string.Join(", ", held))}");
             }
             if (seen.Count == 0) Check("hand units " + state, false, "no unit is drawn");
+        }
+
+        // ---------- the guided start: the step's place is marked, its thing pointed at, and only that place accepted ----------
+
+        IEnumerator Guided()
+        {
+            bool started = false;
+            ui.StartGame("guided:guided-wood", () => started = true);
+            yield return WaitFor(() => started, 10f);
+            yield return WaitFor(() => WorldGame.Current != null && Cur != null && Cur.TutActive, 10f);
+            Check("guided start", Cur != null && Cur.TutActive && Cur.TutGameId == "guided-wood", $"guided game {Cur?.TutGameId}, step {Cur?.TutStep} of {Cur?.TutSteps}");
+            // The first step that wants a building at one place, within 60 s (the guided game moves on as its steps are met).
+            yield return WaitFor(() => Cur.TutHasSpot && !Cur.TutIsLine, 60f);
+            var c = Cur;
+            if (!c.TutHasSpot) { Check("guided mark", false, "no step asked for a place within 60 s"); yield break; }
+            yield return null; yield return null;
+            var sq = GuideMarks.SquareAt;
+            bool onSpot = sq.HasValue && Mathf.Abs(sq.Value.x - c.TutSpotX) < 0.05f && Mathf.Abs(sq.Value.z - c.TutSpotY) < 0.05f;
+            Check("guided mark", onSpot && GuideMarks.SquareSide >= c.TutTiles * RenderSnapshot.TileSize, $"gold square at {(sq.HasValue ? sq.Value.ToString() : "none")}, side {GuideMarks.SquareSide:F1}, step spot ({c.TutSpotX:F1}, {c.TutSpotY:F1}) {c.TutTiles} tiles");
+            string kind = null;
+            if (c.TutAllow != null) foreach (var a in c.TutAllow) if (a != null && a.StartsWith("place:")) { kind = a.Substring(6); break; }
+            if (kind == null) { Check("guided refuse", false, "the step allows no place:<kind>"); yield break; }
+            foreach (var item in new[] { "wood", "plank", "stone" }) Send(new DebugGive { item = item, count = 200 }, "give");
+            string reason = null; bool answered = false;
+            ui.Send(new PlaceBuilding { kind = kind, pos = new Vector2(c.TutSpotX + 9f, c.TutSpotY + 9f) }, r => { answered = true; reason = r.ok ? "accepted" : r.reason; });
+            yield return WaitFor(() => answered, 3f);
+            Check("guided refuse", reason == "guided_spot", $"a {kind} 9 m off the spot: {reason ?? "no answer"} (wants guided_spot)");
+            if (c.TutLookAt != 0) Check("guided arrow", GuideMarks.ArrowOn == c.TutLookAt, $"arrow on {GuideMarks.ArrowOn}, the step looks at {c.TutLookAt}");
         }
 
         // ---------- the frozen lake: across the ice through the gap only ----------

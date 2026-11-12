@@ -372,7 +372,22 @@ namespace Hollowtide.Bridge
         // Which game runs: the menu's three choices. "play" the first map at level 1 with the ladder,
         // "tutorial" First Night, "sandbox" the equilibrium world. RealSim reads TutorialRun when it makes a sim.
         public static bool TutorialRun;
+        // The guided game to play by its id (tutorial.json "games"), null for the file's start game. RealSim passes it as SimOptions.GuidedId.
+        public static string GuidedRunId;
         bool startingGame;
+
+        // A guided game's map from content (tutorial.json: each game names its map), the file's start game when id is null.
+        string GuidedMap(string id)
+        {
+            if (runner.Sim is RealSim real)
+            {
+                var c = real.Sim.Content;
+                if (id == null && c.GuidedStart >= 0 && c.GuidedStart < c.Guided.Count) return c.Guided[c.GuidedStart].Map;
+                foreach (var plan in c.Guided) if (plan.Id == id && !string.IsNullOrEmpty(plan.Map)) return plan.Map;
+            }
+            Debug.LogWarning("guided game " + (id ?? "start") + ": no map in content, First Night's map instead");
+            return GameMaps.Id(GameMaps.Tutorial);
+        }
 
         // done always comes, even after a failure: the UI's menu closes on it. Modes (11 Nov start menu): "campaign"
         // the valley, "play" mountain hold (both a new game in the save slot), "endless" the endless world,
@@ -382,13 +397,17 @@ namespace Hollowtide.Bridge
         {
             if (startingGame || SaveResume.Busy) { done?.Invoke(); return; }
             startingGame = true;
-            TutorialRun = mode == "tutorial";
+            // "guided:<id>" a guided game by its id (the finish card's Next), "guided:" the file's start game (sim 425fc3f).
+            bool guided = mode != null && mode.StartsWith("guided:");
+            GuidedRunId = guided && mode.Length > 7 ? mode.Substring(7) : null;
+            TutorialRun = mode == "tutorial" || guided;
             bool test = mode != null && mode.StartsWith("map:");
             TestMapRun = test;
             SaveSlot.Held = false;
             bool fresh = mode == "play" || mode == "campaign";
             if (fresh) { SaveSlot.Clear(); SaveSlot.ResumeDiffers = false; Saved = null; }   // a new game takes the slot
             string map = test ? mode.Substring(4)
+                : guided ? GuidedMap(GuidedRunId)
                 : GameMaps.Id(mode == "campaign" ? GameMaps.Campaign : mode == "sandbox" || mode == "endless" ? GameMaps.Sandbox : mode == "tutorial" ? GameMaps.Tutorial : GameMaps.Play);
             try { RestartOnMap(map, null); }
             catch (Exception e) { Debug.LogError("start game failed: " + e.Message); }
@@ -1009,6 +1028,12 @@ namespace Hollowtide.Bridge
             tut.bar.Clear();
             if (s.TutBar != null) tut.bar.AddRange(s.TutBar);
             tut.spot = new Vector2(s.TutSpotX, s.TutSpotY); tut.from = new Vector2(s.TutFromX, s.TutFromY); tut.to = new Vector2(s.TutToX, s.TutToY);
+            // The guided start (sim 425fc3f).
+            tut.allow.Clear();
+            if (s.TutAllow != null) tut.allow.AddRange(s.TutAllow);
+            tut.lookAt = s.TutLookAt; tut.tiles = s.TutTiles; tut.button = s.TutButton ?? "";
+            tut.game = s.TutGame; tut.games = s.TutGames; tut.nextGame = s.TutNextGame;
+            tut.gameId = s.TutGameId; tut.nextGameId = s.TutNextGameId; tut.nextMap = s.TutNextMap;
             st.hearthfire.bill.Clear();
             for (int i = 0; i < s.BillCount; i++) st.hearthfire.bill.Add(new UiBillLine { item = Name(sim.ItemNames, s.BillItem[i]), count = s.BillAsked[i], delivered = s.BillDelivered[i], fromPlanks = s.BillFromPlanks[i] });
             st.hearthfire.nextUnitCap = 0;
@@ -1049,6 +1074,7 @@ namespace Hollowtide.Bridge
             FillMinimap(s, sim);
             st.mapName = mapLabel ??= sim.Map.Name + BuildStamp() + (LastMapError != null ? " (" + LastMapError + ")" : "");
             h.dead = s.HeroState == RenderSnapshot.HeroDead;
+            h.idle = RenderSnapshot.HeroIdleName(s.HeroIdle);   // why he stopped gathering, "" while he works (sim bd47290)
             h.respawnIn = s.HeroRespawnIn;
             h.leadingUnits = s.HeroLeading;
             st.hearthfire.level = s.HearthLevel;

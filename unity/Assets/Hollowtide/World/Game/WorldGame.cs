@@ -38,6 +38,7 @@ namespace Hollowtide.World
         public static SoundPlayer Sounds;
         HitEffects hits, planks, burns, tinks, booms, frosts, dusts;
         GroundMarks marks;
+        GuideMarks guide;
         SiteBars siteBars;
 
         // Two flash lights for landings (the shots in the air hold six more: eight in all, the cap).
@@ -205,7 +206,7 @@ namespace Hollowtide.World
             }
         }
 
-        const int Steps = 37;
+        const int Steps = 38;
         readonly int[] stepFails = new int[Steps];
 
         // The first throw of a step with its stack, then a count every 600 more, so a broken part is seen in the log but never
@@ -269,6 +270,7 @@ namespace Hollowtide.World
                         LookAt = null;
                     }
                     break;
+                case 37: guide?.Show(cur, marks, buildings); break;
                 case 36:
                     Lightning(cur);
                     WardenSpin(prev, cur);
@@ -579,6 +581,7 @@ namespace Hollowtide.World
             planks = Add<HitEffects>("plank bits");
             planks.Color = new Color(0.55f, 0.36f, 0.2f, 1f); planks.Size = 0.22f; planks.Reach = 1.6f; planks.Fall = 0.8f; planks.Life = 0.7f;
             marks = Add<GroundMarks>("ground marks");
+            guide = new GuideMarks(transform);   // the guided start's place and thing (12 Nov)
             siteBars = Add<SiteBars>("site bars");
             if (crowd != null) crowd.Marks = marks;
             if (shots != null) shots.Marks = marks;

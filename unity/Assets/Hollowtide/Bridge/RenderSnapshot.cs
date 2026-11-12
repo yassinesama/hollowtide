@@ -53,6 +53,11 @@ namespace Hollowtide.Bridge
         public string TutText, TutTouchText, TutSay, TutHelperText, TutTouchHelperText, TutBarKind;
         public string[] TutBar;
         public float TutSpotX, TutSpotY, TutFromX, TutFromY, TutToX, TutToY;
+        // The guided start (sim 425fc3f, TutorialView): allowed kinds, the building pointed at (0 none), game n of games, the next game
+        // (-1 none) and its map and id, the step's button ("" none), and the size in tiles of the building it wants placed (0 none).
+        public string[] TutAllow;
+        public int TutLookAt, TutGame, TutGames, TutNextGame = -1, TutTiles;
+        public string TutNextMap, TutGameId, TutNextGameId, TutButton = "";
         // The core's bill for its next level: item index, how many it asks, how many came. Empty at the top level.
         public const int MaxBill = 8;
         public int BillCount;
@@ -89,6 +94,11 @@ namespace Hollowtide.Bridge
         public int HeroTarget;
         // The enemy he aims at (sim Units.AimId for his slot, 0 none) and his move this tick as a unit vector (0, 0 standing).
         public int HeroAimId;
+        // Why he stopped the gathering he was sent to (sim bd47290, Hollowtide.Game.HeroIdle): 0 none, 1 nothing left, 2 cannot reach,
+        // 3 stack full, 4 taken. HeroIdleName gives the words key.
+        public byte HeroIdle;
+        static readonly string[] HeroIdleNames = { "", "nothing_left", "cannot_reach", "stack_full", "taken" };
+        public static string HeroIdleName(byte idle) => idle < HeroIdleNames.Length ? HeroIdleNames[idle] : "";
         public float HeroMoveX, HeroMoveY;
         // Seconds until a recalled hero stands at the fire (sim bd7170c, Hero.RecallIn), 0 when not recalling.
         public float HeroRecallIn;

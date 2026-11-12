@@ -12,7 +12,7 @@ namespace Hollowtide.World
     {
         public enum Kind { Scorch, FireBurst, FrostRing, Rime, Crystal, DustRing, Crack, Chip, HolyRing, HolyShaft, SpawnRing, SpawnHole,
             Flame, Smoke, IceBlock, IceChip, Star, Wisp, Mist, Fireball, FireTail,
-            WarmGlow, Shadow, PurpleGlow, PurpleWisp, Bone, Wing, Spark, WarnRing, Empty, Paused, Heal, TargetArrow }
+            WarmGlow, Shadow, PurpleGlow, PurpleWisp, Bone, Wing, Spark, WarnRing, Empty, Paused, Heal, TargetArrow, GuideArrow, GuideRing }
 
         // Pictures that stand up and turn to the camera (the rest lie on the ground), and how tall
         // each is for its width.
@@ -133,6 +133,8 @@ namespace Hollowtide.World
                 case Kind.Paused: return (PauseSign(), new Color(0.96f, 0.86f, 0.42f, 1f));
                 case Kind.Heal: return (PlusSign(), new Color(0.45f, 0.85f, 0.35f, 1f));   // ui's Good green, as on the hero panel
                 case Kind.TargetArrow: return (DownArrow(), new Color(1f, 0.3f, 0.2f, 1f));   // the hero's ordered enemy (11 Nov)
+                case Kind.GuideArrow: return (DownArrow(), new Color(1f, 0.82f, 0.2f, 1f));   // the guided step's thing to look at (12 Nov)
+                case Kind.GuideRing: return (Ring(0.9f, 0.08f), new Color(1f, 0.82f, 0.2f, 0.9f));
                 case Kind.FireTail: return (Hot(), new Color(1f, 0.55f, 0.2f, 0.85f));
                 case Kind.Smoke: return (Disc(0.6f), new Color(0.25f, 0.23f, 0.22f, 0.55f));
                 case Kind.IceBlock: return (Block(), new Color(0.72f, 0.9f, 1f, 0.6f));

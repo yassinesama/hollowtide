@@ -43,6 +43,7 @@ namespace Hollowtide.UI
             ["not_enough_item"] = "Not enough in your pile",
             ["too_far"] = "Too far: walk closer",
             ["busy"] = "Still building",
+            ["already_coming_down"] = "Already coming down",   // a second Take down is ignored (sim, 12 Nov)
             ["no_ember"] = "No ember to spend: level up the core",
             ["already"] = "Already learnt",
             ["not_water"] = "A water belt lays only over water",
@@ -100,6 +101,13 @@ namespace Hollowtide.UI
 
         // Why the hero cannot mend the wall he was sent to: it is whole, or he lacks its own material.
         public string NoMend(bool whole, string repairItem) => whole ? "Not damaged" : "Bring " + itemName(repairItem) + " to mend it";
+
+        // The tag over a thing on its way out, and the line on its card: "Coming down 40%" (12 Nov).
+        public static string ComingDown(float progress)
+        {
+            int pct = (int)System.Math.Round(System.Math.Max(0f, System.Math.Min(1f, progress)) * 100f);
+            return pct > 0 ? "Coming down " + pct + "%" : "Coming down";
+        }
 
         // The game says "busy" for both: a frame still rising, or a thing on its way down.
         public static string Busy(bool comingDown) => comingDown ? "Coming down" : "Still building";

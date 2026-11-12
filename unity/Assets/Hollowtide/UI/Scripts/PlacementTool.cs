@@ -1627,7 +1627,8 @@ namespace Hollowtide.UI
             string name = hit.kind == Picked.Kind.Building ? (catalog.Row(hit.building.kind)?.label ?? hit.building.kind) : isBelt ? "belt " + unit : "wall";
             bool comingDown = UiCatalog.ComingDown(state, hit.id);
             if (!check.ok) { CursorText = catalog.ReasonText(check.reason, state, hit.id); CursorColor = UiKit.Bad; }
-            else if (comingDown) { CursorText = ConfirmMode ? "Coming down. Take down again stops it" : "Coming down. Click to stop it"; CursorColor = UiKit.Text; }
+            // Already on its way out (12 Nov): a second Take down does nothing, so the cursor says so, no toggle.
+            else if (comingDown) { CursorText = "Already coming down"; CursorColor = UiKit.TextDim; }
             else if (TargetIsBelt)
             {
                 CursorText = ConfirmMode

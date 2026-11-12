@@ -246,6 +246,9 @@ namespace Hollowtide.UI
                 }
                 var top = Ghost.Ground(b.pos, height + 0.4f);
                 HealthBar(Ghost.Ground(b.pos, height + 0.2f), b.hp, b.maxHp, Mathf.Clamp(size * 16f, 30f, 60f));
+                // Coming down (12 Nov: five Remove clicks on a junction because nothing said so): a tag over it
+                // with how far along it is; its counters step aside.
+                if (ComingDownTag(s, b.id, b.takeDownProgress, top)) continue;
                 if (row == null) continue;
                 bool empty = b.showsAmmo ? b.ammo.Count == 0 : b.hasHopper && b.hopper.count <= 0;
                 if (row.isTower && night && empty)
@@ -393,6 +396,20 @@ namespace Hollowtide.UI
                 w.rect.sizeDelta = new Vector2(w.text.preferredWidth + 34, 22);
                 w.rect.anchoredPosition = p;
             }
+        }
+
+        // The "Coming down 40%" tag over a thing on its way out. True when it drew one.
+        bool ComingDownTag(UiState s, int id, float progress, Vector3 over)
+        {
+            float p = progress;
+            bool down = p > 0f;
+            foreach (var site in s.sites) if (site.id == id && site.down) { down = true; p = Mathf.Max(p, site.progress); }
+            if (!down || !ToCanvas(over, out var at)) return down;
+            var w = warnings.Take();
+            w.text.text = ReasonWords.ComingDown(p);
+            w.rect.sizeDelta = new Vector2(w.text.preferredWidth + 34, 22);
+            w.rect.anchoredPosition = at + new Vector2(0, 8);
+            return true;
         }
 
         void End() { counters.End(); bars.End(); waves.End(); alarms.End(); floatLabels.End(); warnings.End(); }

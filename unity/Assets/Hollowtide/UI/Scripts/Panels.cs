@@ -445,6 +445,16 @@ namespace Hollowtide.UI
                 dismantleWalk = FarWalk(new Remove { id = b.id }, b.pos, s, out string takeWalk);
                 if (dismantleWalk != null) { canTake = true; dismantleText.text = "Take down (" + takeWalk + ")"; WideTakeDown(); }
                 dismantle.GetComponent<Button>().interactable = canTake;
+                // Already coming down (12 Nov): the button says so and takes no second click.
+                float downAt = b.takeDownProgress;
+                bool goingDown = downAt > 0f;
+                foreach (var site in s.sites) if (site.id == b.id && site.down) { goingDown = true; downAt = Mathf.Max(downAt, site.progress); }
+                if (goingDown)
+                {
+                    dismantleText.text = ReasonWords.ComingDown(downAt);
+                    dismantle.GetComponent<Button>().interactable = false;
+                    dismantleWalk = null;
+                }
                 // Upgrade to stone, with the game's price and its reason when it says no.
                 var upPrice = b.upgradeCost.Count > 0 ? b.upgradeCost : row != null ? row.upgradeCost : null;
                 if (!b.stone && upPrice != null && upPrice.Count > 0)

@@ -6,6 +6,14 @@ namespace Hollowtide.UI.Check
     {
         static readonly ReasonWords W = new ReasonWords(k => k == "iron" ? "iron ore" : k);
 
+        [Fact]
+        public void A_thing_coming_down_says_so_and_a_second_click_is_named()
+        {
+            Assert.Equal("Coming down 40%", ReasonWords.ComingDown(0.4f));
+            Assert.Equal("Coming down", ReasonWords.ComingDown(0f));
+            Assert.Equal("Already coming down", W.Text("already_coming_down"));
+        }
+
         [Theory]
         [InlineData(null, "")]
         [InlineData("", "")]

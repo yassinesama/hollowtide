@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: play-barracks play-testbed play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: content-check play-barracks play-testbed play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -53,7 +53,11 @@ unity-open:
 	open -a $(UNITY) --args -projectPath $(UPROJ)
 
 # Build the Mac app into unity/build/mac.
-unity-mac: quiet
+unity-# Checks the numbers and flags in content/ (one line per failure). To be made a step of mac once it passes.
+content-check:
+	python3 -I content/audit.py
+
+mac: quiet
 	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Editor.Build.Mac -logFile $(ULOGS)/build-mac.log
 
 # Run the Mac app in a window.

@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: parade content-check play-barracks play-testbed play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: ui-newcomer parade content-check play-barracks play-testbed play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -290,3 +290,7 @@ difficulty:
 # Headless proofs by numbers: plays the parade scenes on the test maps with no window and fails on any check.
 parade: quiet
 	$(LOCKED) bash unity/tools/parade.sh
+
+# The scripted beginner: a bot that only does what the screen texts point to, for the first nights. Report in unity/build/newcomer.
+ui-newcomer: quiet
+	$(DOTNET) run -c Release --project "unity/Assets/Hollowtide/UI/Newcomer~/Newcomer.csproj" -- --seed 7 --nights 4

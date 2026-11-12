@@ -387,6 +387,10 @@ namespace Hollowtide.UI
             tutorial.OnSkip = () => Send(new SkipTutorial());
             tutorial.OnRealGame = () => Send(new StartRealGame());
             tutorial.BarButton = kind => bar.ButtonOnScreen(kind);
+            tutorial.OnStepButton = label => Send(new TutorialButton { label = label });
+            // The next guided game, asked from the finish card (the bridge starts it: GuidedId and NextMap).
+            tutorial.OnNextGame = id => { banners.SetRestarting(true); Game.StartGame("guided:" + id, () => { menu?.Close(); NewRunReady(); }); };
+            spotlight = new Spotlight(canvas.transform, safeRoot);
             tutorial.WorldToScreen = p => { var q = Cam.WorldToScreenPoint(Ghost.Ground(p)); return new Vector2(q.x, q.y); };
             banners = new Banners(safeRoot, Catalog);
             banners.ToScreen = p => { var cam = Cam; if (cam == null) return null; var q = cam.WorldToScreenPoint(Ghost.Ground(p)); return q.z > 0 ? new Vector2(q.x, q.y) : (Vector2?)null; };
@@ -724,11 +728,13 @@ namespace Hollowtide.UI
             // The bar lists what the core has unlocked: a level up adds rows and keeps the tool in hand.
             // First Night: each step says what the bar shows, and the sim asks for the real game at the end.
             var tut = Game.State.tutorial;
-            string stepBar = tut.active ? "step:" + string.Join(",", tut.bar) : "";
+            // A guided step (12 Nov) names its bar in its allow list: bar:<kind>, and the belt for a belt step.
+            var stepKinds = tut.Guided ? Spotlight.BarOf(tut) : tut.bar;
+            string stepBar = tut.active ? "step:" + string.Join(",", stepKinds) : "";
             if (stepBar != builtStepBar)
             {
                 builtStepBar = stepBar;
-                Catalog.stepBar = tut.active ? tut.bar : null;
+                Catalog.stepBar = tut.active ? stepKinds : null;
                 RebuildForRing(true);
             }
             int coreLevel = Game.State.hearthfire.level;
@@ -856,6 +862,7 @@ namespace Hollowtide.UI
             OrdersFrame(s, input);
             FocusFrame(s, input, ended);
             KnownItemsFrame(s);
+            SpotlightFrame(s);
             AlertsFrame(s, input);
             HolderFrame(s);
             // A finger does not hover: on touch, hints under the finger only while placing.
@@ -903,6 +910,32 @@ namespace Hollowtide.UI
             toast.transform.SetAsLastSibling();   // above the ember tree and the menus
             toastShowAt = Time.unscaledTime;
             toastUntil = toastShowAt + 2f;
+        }
+
+        // The guided start (12 Nov): only what the step allows shows, lit; a building it does not name cannot be
+        // opened. Last in the frame, after every panel refreshed.
+        Spotlight spotlight;
+        readonly List<Rect> spotLit = new List<Rect>();
+        void SpotlightFrame(UiState s)
+        {
+            if (spotlight == null) return;
+            var t = s.tutorial;
+            spotLit.Clear();
+            if (t.Guided)
+            {
+                if (selection.SelectedId != 0)
+                {
+                    var b = s.buildings.Find(x => x.id == selection.SelectedId);
+                    if (!Spotlight.MaySelect(t, selection.SelectedId, b?.kind)) selection.Clear();
+                }
+                float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
+                foreach (var kind in Spotlight.BarOf(t))
+                {
+                    var at = bar.ButtonOnScreen(kind);
+                    if (at.HasValue) spotLit.Add(new Rect(at.Value.x - 36f * k, at.Value.y - 36f * k, 72f * k, 72f * k));
+                }
+            }
+            spotlight.Apply(t, spotLit);
         }
 
         // Screen pixels the top strip and its lines cover, for the overlay and the shots' overlap check.

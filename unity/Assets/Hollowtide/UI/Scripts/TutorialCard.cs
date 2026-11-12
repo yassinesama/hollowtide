@@ -31,7 +31,7 @@ namespace Hollowtide.UI
             float top = Mathf.Max(firstTop, cover + 8f);
             if (Mathf.Abs(-root.anchoredPosition.y - top) < 0.5f) return;
             root.anchoredPosition = new Vector2(0, -top);
-            say.rectTransform.anchoredPosition = new Vector2(0, -top - Height - helperHeight - 12f);
+            say.rectTransform.anchoredPosition = new Vector2(0, -top - root.sizeDelta.y - 12f);
         }
 
         public TutorialCard(Transform parent, float top, bool touch)
@@ -44,8 +44,9 @@ namespace Hollowtide.UI
             tick = UiKit.Label("tick", root, "", 22, UiKit.Good, TextAnchor.MiddleCenter, true);
             tick.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -7), new Vector2(26, 30));
             line = UiKit.Label("line", root, "", 17, UiKit.Text, TextAnchor.MiddleLeft, true);
+            line.horizontalOverflow = HorizontalWrapMode.Wrap;   // a guided sentence wraps and the card grows (12 Nov)
             line.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(38, -7), new Vector2(-210, 30));
-            button = UiKit.Button("tutorial button", root, "Skip tutorial", 13, () => { if (lastStep) OnRealGame?.Invoke(); else OnSkip?.Invoke(); });
+            button = UiKit.Button("tutorial button", root, "Skip tutorial", 13, Pressed);
             button.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-8, -7), new Vector2(160, 30));
             buttonText = button.GetComponentInChildren<Text>();
             helper = UiKit.Label("helper", root, "", 13, UiKit.TextDim, TextAnchor.MiddleLeft);
@@ -82,6 +83,20 @@ namespace Hollowtide.UI
 
         string Words(string phone, string mouse) => touch && !string.IsNullOrEmpty(phone) ? phone : mouse;
 
+        // A guided step's own button ("Got it", 12 Nov): pressed, it sends TutorialButton with this label.
+        public System.Action<string> OnStepButton;
+        string stepButton = "";
+        public System.Action<string> OnNextGame;
+        string nextGameId;
+        void Pressed()
+        {
+            if (stepButton.Length > 0) OnStepButton?.Invoke(stepButton);
+            else if (nextGameId != null) OnNextGame?.Invoke(nextGameId);
+            else if (lastStep) OnRealGame?.Invoke();
+            else OnSkip?.Invoke();
+        }
+        public float Bottom { get; private set; }
+
         public void Refresh(UiTutorial t)
         {
             if (!t.active) { Hide(); return; }
@@ -89,12 +104,22 @@ namespace Hollowtide.UI
             lastStep = t.finished || t.step >= t.steps - 1;
             line.text = Words(t.touchText, t.text);
             tick.text = t.done ? "✓" : "";
-            buttonText.text = lastStep ? "Start the real game" : "Skip tutorial";
+            stepButton = t.button ?? "";
+            // A guided game done with another to follow: the button starts it, at a moment the player sees.
+            nextGameId = t.finished && t.nextGame >= 0 && !string.IsNullOrEmpty(t.nextGameId) ? t.nextGameId : null;
+            buttonText.text = stepButton.Length > 0 ? stepButton : nextGameId != null ? "Next game" : lastStep ? "Start the real game" : "Skip tutorial";
 
             string tip = Words(t.helperTouchText, t.helperText);
             bool help = t.stalled && !t.done && !string.IsNullOrEmpty(tip);
             helper.text = help ? "Tip: " + tip : "";
-            root.sizeDelta = new Vector2(620, help ? Height + helperHeight : Height);
+            // The card grows with its sentence (a guided step's is up to 100 letters: two or three lines).
+            float lineH = Mathf.Max(30f, Mathf.Ceil(line.preferredHeight) + 2f);
+            line.rectTransform.sizeDelta = new Vector2(line.rectTransform.sizeDelta.x, lineH);
+            float h = Height - 30f + lineH;
+            helper.rectTransform.anchoredPosition = new Vector2(38, -h + 4f);
+            root.sizeDelta = new Vector2(620, help ? h + helperHeight : h);
+            Bottom = -root.anchoredPosition.y + root.sizeDelta.y;
+            say.rectTransform.anchoredPosition = new Vector2(0, -Bottom - 12f);
             say.text = t.say ?? "";
             say.gameObject.SetActive(!string.IsNullOrEmpty(t.say));
 

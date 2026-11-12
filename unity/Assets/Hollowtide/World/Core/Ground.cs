@@ -37,22 +37,36 @@ namespace Hollowtide.World
             ox = -map.Width / 2f - 10f; oy = -map.Height / 2f - 10f;
             w = Mathf.CeilToInt((map.Width + 20f) / Cell); h = Mathf.CeilToInt((map.Height + 20f) / Cell);
             var grid = new float[w * h];
+            // One truth (design, 11 Nov night "height, one rule set"): a spot's floor is the sim's cell floor, the cell its
+            // point falls in; the drawn rim sits on those cell borders (CliffShape.FromCells), its bumps only decoration.
+            bool simGrid = map.GridCell > 0f && map.GridLevel != null && map.GridLevel.Length == map.GridWidth * map.GridHeight;
+            if (simGrid)
+            {
+                for (int cy = 0; cy < h; cy++)
+                    for (int cx = 0; cx < w; cx++)
+                        if (SimLevel(map, ox + (cx + 0.5f) * Cell, oy + (cy + 0.5f) * Cell) > 0) grid[cy * w + cx] = PlateauHeight;
+                for (int pi = 0; pi < map.Plateaus.Count; pi++)
+                    foreach (var rim in CliffShape.FromCells(map.GridLevel, map.GridRamp, map.GridWidth, map.GridHeight, map.GridOriginX, map.GridOriginY, map.GridCell, (byte)(pi + 1)))
+                    {
+                        rim.Plateau = pi;
+                        Rims.Add(rim);
+                    }
+            }
             foreach (var (poly, ramps) in map.Plateaus)
             {
-                Bounds(poly, out float minX, out float minY, out float maxX, out float maxY);
-                var rim = CliffShape.Of(poly, ramps);
-                Rims.Add(rim);
-                // The top, out to the drawn rim: content's polygon decides far from an edge, the rim's many points only
-                // within reach of the wander (a few thousand cells, not the whole map against hundreds of points).
-                float m = CliffShape.Wander + 0.5f;
-                for (int cy = Mathf.Max(0, (int)((minY - m - oy) / Cell)); cy < h && oy + cy * Cell <= maxY + m; cy++)
-                    for (int cx = Mathf.Max(0, (int)((minX - m - ox) / Cell)); cx < w && ox + cx * Cell <= maxX + m; cx++)
-                    {
-                        float x = ox + (cx + 0.5f) * Cell, y = oy + (cy + 0.5f) * Cell;
-                        bool top = EdgeDistance(poly, x, y) > m ? MapView.Inside(poly, x, y) : CliffShape.Inside(rim.Points, x, y);
-                        if (top) grid[cy * w + cx] = PlateauHeight;
-                    }
-                // The ramps: from the edge segment outward, down to the plain over RampLength.
+                if (!simGrid)
+                {
+                    // No sim grid (a test map with none): content's polygon decides, its rim the old wandering one.
+                    var rim = CliffShape.Of(poly, ramps);
+                    rim.Plateau = Rims.Count;
+                    Rims.Add(rim);
+                    Bounds(poly, out float minX, out float minY, out float maxX, out float maxY);
+                    for (int cy = Mathf.Max(0, (int)((minY - oy) / Cell)); cy < h && oy + cy * Cell <= maxY; cy++)
+                        for (int cx = Mathf.Max(0, (int)((minX - ox) / Cell)); cx < w && ox + cx * Cell <= maxX; cx++)
+                            if (MapView.Inside(poly, ox + (cx + 0.5f) * Cell, oy + (cy + 0.5f) * Cell)) grid[cy * w + cx] = PlateauHeight;
+                }
+                // The ramps: from the edge segment outward, down to the plain over RampLength (the sim's ramp covers the same
+                // footprint, sim 11 Nov night; its per-cell RampRise replaces this once it lands).
                 foreach (var (ax, ay, bx, by) in ramps)
                 {
                     var a = new Vector2(ax, ay); var b = new Vector2(bx, by);
@@ -73,6 +87,14 @@ namespace Hollowtide.World
                 }
             }
             heights = grid;
+        }
+
+        // The sim's floor number at a map point (0 the low ground), from its cell.
+        public static int SimLevel(MapView map, float x, float y)
+        {
+            int cx = (int)System.Math.Floor((x - map.GridOriginX) / map.GridCell), cy = (int)System.Math.Floor((y - map.GridOriginY) / map.GridCell);
+            if (cx < 0 || cy < 0 || cx >= map.GridWidth || cy >= map.GridHeight) return 0;
+            return map.GridLevel[cy * map.GridWidth + cx];
         }
 
         static float EdgeDistance(List<(float x, float y)> poly, float x, float y)

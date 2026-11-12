@@ -12,7 +12,18 @@ namespace Hollowtide.Bridge
     public static class BodyPicks
     {
         public static readonly List<Func<int, Bounds?>> Enemy = new List<Func<int, Bounds?>>();
+        public static readonly List<Func<int, Bounds?>> Unit = new List<Func<int, Bounds?>>();   // our units, by snapshot slot
         public static Func<Bounds?> Hero;
+
+        public static Bounds? UnitBox(int slot)
+        {
+            for (int i = 0; i < Unit.Count; i++)
+            {
+                var b = Unit[i](slot);
+                if (b.HasValue) return b;
+            }
+            return null;
+        }
 
         public static Bounds? EnemyBox(int slot)
         {

@@ -14,6 +14,7 @@ namespace Hollowtide.World
 
         public sealed class Rim
         {
+            public int Plateau;                                              // its index in map.Plateaus
             public readonly List<Vector2> Points = new List<Vector2>();     // the wandering rim, in order round the plateau
             public readonly List<Vector2> Base = new List<Vector2>();       // the same points on content's straight edge
             public readonly List<Vector2> Outward = new List<Vector2>();    // away from the top, per point
@@ -69,6 +70,108 @@ namespace Hollowtide.World
                     rim.Along.Add(along + t * len);
                 }
                 along += len;
+            }
+            return rim;
+        }
+
+        // The rule (design, 11 Nov night "height, one rule set"): the drawn edge is the sim's own, the borders of the 2 m cells
+        // of floor `id` (a cell is on the plateau when its centre is inside content's polygon). Bumps are decoration only,
+        // at most Bump metres, and fade out at every corner, so no spot a body stands on changes floor. One Rim per closed
+        // border, its points in order with the plateau on the left; a border piece between two of the sim's ramp cells is a
+        // ramp (no wall). Plateau is filled in by the caller.
+        public const float Bump = 0.3f;
+
+        public static List<Rim> FromCells(byte[] level, bool[] ramp, int w, int h, float ox, float oy, float cell, byte id)
+        {
+            var rims = new List<Rim>();
+            bool On(int cx, int cy) => cx >= 0 && cy >= 0 && cx < w && cy < h && level[cy * w + cx] == id;
+            bool Ramp(int cx, int cy) => cx >= 0 && cy >= 0 && cx < w && cy < h && ramp != null && ramp.Length == level.Length && ramp[cy * w + cx];
+            // Every border edge, as corner points (integer grid corners), directed so the plateau is on its left.
+            var next = new Dictionary<long, List<(int x, int y, bool ramp)>>();
+            void Edge(int ax, int ay, int bx, int by, bool r)
+            {
+                long k = ((long)ax << 32) | (uint)ay;
+                if (!next.TryGetValue(k, out var l)) next[k] = l = new List<(int, int, bool)>();
+                l.Add((bx, by, r));
+            }
+            for (int cy = 0; cy < h; cy++)
+                for (int cx = 0; cx < w; cx++)
+                {
+                    if (!On(cx, cy)) continue;
+                    if (!On(cx, cy - 1)) Edge(cx, cy, cx + 1, cy, Ramp(cx, cy) && Ramp(cx, cy - 1));               // below: west to east
+                    if (!On(cx + 1, cy)) Edge(cx + 1, cy, cx + 1, cy + 1, Ramp(cx, cy) && Ramp(cx + 1, cy));       // right: south to north
+                    if (!On(cx, cy + 1)) Edge(cx + 1, cy + 1, cx, cy + 1, Ramp(cx, cy) && Ramp(cx, cy + 1));       // above: east to west
+                    if (!On(cx - 1, cy)) Edge(cx, cy + 1, cx, cy, Ramp(cx, cy) && Ramp(cx - 1, cy));               // left: north to south
+                }
+            while (next.Count > 0)
+            {
+                // One closed border: walk edge to edge from any start.
+                long startKey = 0; foreach (var k in next.Keys) { startKey = k; break; }
+                var corners = new List<(int x, int y, bool ramp)>();
+                int sx = (int)(startKey >> 32), sy = (int)(uint)startKey, x = sx, y = sy;
+                int guard = w * h * 4 + 8;
+                while (guard-- > 0)
+                {
+                    long k = ((long)x << 32) | (uint)y;
+                    if (!next.TryGetValue(k, out var outs) || outs.Count == 0) break;
+                    var e = outs[outs.Count - 1];
+                    outs.RemoveAt(outs.Count - 1);
+                    if (outs.Count == 0) next.Remove(k);
+                    corners.Add((x, y, e.ramp));
+                    x = e.x; y = e.y;
+                    if (x == sx && y == sy) break;
+                }
+                if (corners.Count >= 4) rims.Add(Pieces(corners, ox, oy, cell));
+            }
+            return rims;
+        }
+
+        // A closed border of grid corners to a rim: straight runs (a turn or a change between wall and ramp ends a run), each
+        // cut into pieces about Step long, pushed out and in by up to Bump, nothing at the run's ends.
+        static Rim Pieces(List<(int x, int y, bool ramp)> corners, float ox, float oy, float cell)
+        {
+            var rim = new Rim();
+            int n = corners.Count;
+            Vector2 P(int i) { var c = corners[(i % n + n) % n]; return new Vector2(ox + c.x * cell, oy + c.y * cell); }
+            bool R(int i) => corners[(i % n + n) % n].ramp;
+            // Start at a run's first corner, so every run is whole.
+            int first = 0;
+            for (int i = 0; i < n; i++)
+            {
+                var din = P(i) - P(i - 1); var dout = P(i + 1) - P(i);
+                if (Vector2.Dot(din.normalized, dout.normalized) < 0.99f || R(i) != R(i - 1)) { first = i; break; }
+            }
+            float along = 0f;
+            int at = first;
+            for (int done = 0; done < n;)
+            {
+                // The run from corner `at` while the direction and the ramp flag stay the same.
+                int end = at + 1, steps = 1;
+                var d = (P(at + 1) - P(at)).normalized;
+                while (steps < n && Vector2.Dot((P(end + 1) - P(end)).normalized, d) > 0.99f && R(end) == R(at)) { end++; steps++; }
+                var a = P(at); var b = P(end);
+                float len = Vector2.Distance(a, b);
+                var outward = new Vector2(d.y, -d.x);   // plateau on the left: right is outward
+                bool isRamp = R(at);
+                int pieces = isRamp ? 1 : Mathf.Max(1, Mathf.CeilToInt(len / Step));
+                rim.Corner.Add(rim.Points.Count);
+                var dPrev = (P(at) - P(at - 1)).normalized;
+                var outPrev = new Vector2(dPrev.y, -dPrev.x);
+                for (int k = 0; k < pieces; k++)
+                {
+                    float t = k / (float)pieces;
+                    var p = Vector2.Lerp(a, b, t);
+                    var nrm = k == 0 ? (outward + outPrev).normalized : outward;
+                    float fade = isRamp ? 0f : Mathf.Clamp01(Mathf.Min(t * len, (1f - t) * len) / 1f);
+                    rim.Points.Add(p + nrm * (Bump * fade * Wobble(p.x, p.y)));
+                    rim.Base.Add(p);
+                    rim.Outward.Add(nrm);
+                    rim.RampAfter.Add(isRamp);
+                    rim.Along.Add(along + t * len);
+                }
+                along += len;
+                done += steps;
+                at = end;
             }
             return rim;
         }

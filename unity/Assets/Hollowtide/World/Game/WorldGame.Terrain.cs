@@ -191,7 +191,7 @@ namespace Hollowtide.World
         // wave a little, pushed in and out by up to 1.5 m in buttresses and gullies and flaring at the foot, a grass lip
         // over the top edge, a scree and sand strip at the foot, and the ramps down to the floor.
         const int WallRows = 8;
-        const float InsetFromRim = CliffShape.Wander + 0.4f, LipOut = 0.45f, LipDrop = 0.3f, ScreeWide = 2.5f;
+        const float LipOut = 0.45f, LipDrop = 0.3f, ScreeWide = 2.5f;
 
         void BuildPlateaus(MapView map)
         {
@@ -206,41 +206,20 @@ namespace Hollowtide.World
             for (int pi = 0; pi < map.Plateaus.Count; pi++)
             {
                 var (poly, ramps) = map.Plateaus[pi];
-                if (poly.Count < 3 || pi >= Ground.Rims.Count) continue;
-                var rim = Ground.Rims[pi];
+                if (poly.Count < 3) continue;
+                foreach (var rim in Ground.Rims)
+                {
+                if (rim.Plateau != pi) continue;
                 int n = rim.Points.Count;
+                if (n < 3) continue;
 
-                // The top: content's polygon pulled in past the wander (cut into triangles), then a strip from it out to the rim.
-                var inset = new List<(float x, float y)>();
-                var insetAt = new Vector2[n];
-                for (int c = 0; c < rim.Corner.Count; c++)
-                {
-                    int j = rim.Corner[c];
-                    // The miter: the bisector against this corner's own edge, so the pulled-in edges stay parallel to content's.
-                    var ea = new Vector2(poly[c].x, poly[c].y); var eb = new Vector2(poly[(c + 1) % poly.Count].x, poly[(c + 1) % poly.Count].y);
-                    var ed = (eb - ea).normalized;
-                    var edgeN = new Vector2(ed.y, -ed.x);
-                    if (Vector2.Dot(edgeN, rim.Outward[j]) < 0f) edgeN = -edgeN;
-                    float miter = 1f / Mathf.Max(0.35f, Vector2.Dot(rim.Outward[j], edgeN));
-                    var q = rim.Base[j] - rim.Outward[j] * InsetFromRim * miter;
-                    inset.Add((q.x, q.y));
-                }
-                for (int j = 0; j < n; j++)
-                {
-                    int c = rim.Corner.IndexOf(j);
-                    insetAt[j] = c >= 0 ? new Vector2(inset[c].x, inset[c].y) : rim.Base[j] - rim.Outward[j] * InsetFromRim;
-                }
+                // The top: the rim itself, cut into triangles (11 Nov night: the rim is the sim's cell border, so the top ends
+                // exactly where the plateau's cells do).
+                var outline = new List<(float x, float y)>();
+                foreach (var q in rim.Points) outline.Add((q.x, q.y));
                 var topVerts = new List<Vector3>();
-                foreach (var (x, y) in inset) topVerts.Add(new Vector3(x, H, y));
-                AddMesh("plateau top", topVerts, Triangulate(inset), top);
-                var sv = new List<Vector3>(); var st = new List<int>();
-                for (int j = 0; j < n; j++)
-                {
-                    int k = (j + 1) % n;
-                    Quad(sv, st, new Vector3(insetAt[j].x, H, insetAt[j].y), new Vector3(insetAt[k].x, H, insetAt[k].y),
-                        new Vector3(rim.Points[k].x, H, rim.Points[k].y), new Vector3(rim.Points[j].x, H, rim.Points[j].y), Vector3.up);
-                }
-                AddMesh("plateau rim", sv, st, top);
+                foreach (var (x, y) in outline) topVerts.Add(new Vector3(x, H, y));
+                AddMesh("plateau top", topVerts, Triangulate(outline), top);
 
                 // The wall: one column of WallRows + 1 points under each rim point, pushed out and in.
                 var wv = new List<Vector3>(); var wuv = new List<Vector2>(); var wt = new List<int>();
@@ -282,6 +261,7 @@ namespace Hollowtide.World
                 AddMeshUv("cliff", wv, wuv, wt, wallMat);
                 AddMesh("cliff lip", lv, lt, top);
                 AddMesh("cliff scree", gv, gt, sand);
+                }
 
                 foreach (var (ax, ay, bx, by) in ramps)
                 {
@@ -307,7 +287,9 @@ namespace Hollowtide.World
             float rough = CliffShape.Noise(s * 0.9f, y * 0.7f + 20f) * 2f - 1f;
             float fromTop = Mathf.Clamp01((h - y) / 1.2f);
             float foot = 1f - y / h;
-            return Mathf.Clamp(fromTop * (1.1f * buttress + 0.35f * rough) + 1.2f * foot * foot * foot, -1.5f, 2.2f);
+            // Never out past the rim (11 Nov night): the rim's own bumps are already the CliffShape.Bump allowed onto the floor
+            // cells bodies walk on, so buttresses and the foot only go in.
+            return Mathf.Clamp(fromTop * (1.1f * buttress + 0.35f * rough) + 1.2f * foot * foot * foot, -1.5f, 0f);
         }
 
         // A quad whose face looks toward facing (its winding picked so), added to the lists.

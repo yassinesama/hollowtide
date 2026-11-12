@@ -612,7 +612,14 @@ namespace Hollowtide.Bridge
             var st = State;
             if (TryPickEnemy(screen, out id)) { what = "enemy"; return true; }
             float best = radiusPx * radiusPx;
-            for (int i = 0; i < st.unitCount; i++) Nearer(cam, screen, st.units[i].pos, 0.8f, st.units[i].id, "unit", ref best, ref id, ref what);
+            // Our units by their drawn body too (11 Nov night, the one body box).
+            float bestUnit = 1f;
+            for (int i = 0; i < st.unitCount; i++)
+            {
+                var u = st.units[i];
+                float score = BodyPicks.ScreenScore(cam, BodyPicks.UnitBox(SimIds.Slot(u.id)) ?? GroundBody(u.pos, 0.8f, 0.4f), screen, 16f);
+                if (score < bestUnit) { bestUnit = score; id = u.id; what = "unit"; }
+            }
             if (what != null) return true;
             best = Mathf.Max(best, 45f * 45f);   // a building is bigger on screen than a body
             foreach (var b in st.buildings) Nearer(cam, screen, b.pos, 1f, b.id, "building", ref best, ref id, ref what);

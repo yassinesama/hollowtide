@@ -389,6 +389,8 @@ namespace Hollowtide.Bridge
             Map.GridOriginX = grid.Origin.x; Map.GridOriginY = grid.Origin.y; Map.GridCell = grid.CellSize;
             Map.GridWidth = grid.Width; Map.GridHeight = grid.Height;
             Map.GridTerrain = grid.Terrain.ToArray();
+            Map.GridLevel = (byte[])grid.level.Clone();
+            Map.GridRamp = (bool[])grid.ramp.Clone();
             if (UseBot) bot = new G.Bot(sim);
             outpostSees = sim.Content.OutpostSeesRiftWithin;
 

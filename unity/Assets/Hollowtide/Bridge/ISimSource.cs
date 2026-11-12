@@ -75,6 +75,11 @@ namespace Hollowtide.Bridge
         public float GridOriginX, GridOriginY, GridCell;
         public int GridWidth, GridHeight;
         public byte[] GridTerrain = new byte[0];
+        // Height (design, 11 Nov night "height, one rule set"): each cell's floor, 0 the low ground, n the plateau numbered n
+        // (map.Plateaus[n - 1]), decided by whether the cell's centre is inside content's polygon; and the cells a body may
+        // cross from one floor to the other (the sim's ramps). The world's ground height is built from these, never guessed.
+        public byte[] GridLevel = new byte[0];
+        public bool[] GridRamp = new bool[0];
         public byte TerrainAt(float x, float y)
         {
             if (GridCell <= 0f) return 0;

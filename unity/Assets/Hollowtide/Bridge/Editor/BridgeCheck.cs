@@ -63,6 +63,11 @@ namespace Hollowtide.Bridge.Editor
             Debug.Log($"bridge check: {ticks} ticks, tick plus fill {avgMs:F3} ms on average, {worstMs:F3} ms worst");
             Debug.Log($"bridge check: belts {b.BeltCount} pieces, peak {peakItems} items; {b.BuildingCount} buildings; peak {peakEnemies} enemies, {peakProj} projectiles; {shots} shots, {deaths} kills, {arrivals} items delivered; fog {b.FogWidth} x {b.FogHeight}");
             BridgeProof.Run(content);
+            // The picture agrees with the rules (design, 11 Nov night): the world's own check, called by name since the bridge
+            // cannot see the world. It quits with 1 when a drawn height is off its sim floor.
+            var height = System.Type.GetType("Hollowtide.World.Editor.HeightCheck, Hollowtide.World.Editor");
+            if (height == null) { Debug.LogError("bridge check: no height check found (Hollowtide.World.Editor.HeightCheck)"); EditorApplication.Exit(1); }
+            else height.GetMethod("RunOrFail").Invoke(null, new object[] { content });
             Debug.Log("bridge check: done");
         }
     }

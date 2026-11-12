@@ -44,9 +44,15 @@ namespace Hollowtide.World
             _ => ("Characters/Knight", "Characters/knight_texture", Color.white, Color.black, Clips.Chop1H),
         };
 
+        // The one body box (design, 11 Nov night "build the general thing once"): a living unit's box from its model.
+        System.Func<int, Bounds?> picks;
+        Bounds? Body(int slot) => bySlot.TryGetValue(slot, out var u) && u.DiedAt < 0f && u.Model != null ? BodyPicks.Of(u.Model) : null;
+        void OnDestroy() { if (picks != null) BodyPicks.Unit.Remove(picks); }
+
         public void Show(RenderSnapshot prev, RenderSnapshot cur, float alpha)
         {
             float t = Time.time;
+            if (picks == null) { picks = Body; BodyPicks.Unit.Add(picks); }
             var p = prev.Units; var c = cur.Units;
             gone.Clear();
             foreach (var kv in bySlot)

@@ -129,6 +129,7 @@ namespace Hollowtide.Sim.Tests.Game
             int post = Enemy(sim, "test_post", h0 + new Vec2(16, 0));
             Assert.True(sim.World.Enemies.TryResolve(post, out int ps));
             sim.World.Enemies.hp[ps] = 40;
+            Assert.True(sim.Apply(new SetFocus(new List<int> { hero }, "boss")).Ok);             // 11 Nov evening: the one clicked enemy goes over a focus, the focus stays
             var r = sim.Apply(new AttackTarget(new List<int> { hero }, post));
             Assert.True(r.Ok, r.ToString());
             int hits = 0;
@@ -138,7 +139,8 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 2);
             Assert.True(sim.World.Units.TryResolve(hero, out int hs));
             Assert.Equal(0, sim.World.Units.Focus[hs]);
-            var to = At(sim, hero) + new Vec2(-4, 2);
+            Assert.Equal("boss", sim.FocusOf(hero));                                            // back to the focus he had
+            var to =At(sim, hero) + new Vec2(-4, 2);
             Assert.True(sim.Apply(new HeroMove(to)).Ok);                                       // he takes his ordinary orders again
             G.Run(sim, 20 * 4);
             Assert.True(Vec2.Dist(At(sim, hero), to) < 1.5f, $"hero at {At(sim, hero)}");

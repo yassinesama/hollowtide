@@ -334,6 +334,12 @@ namespace Hollowtide.Core
     /// <summary>Why a building is not working. NoRecipe: its hoppers hold items that no recipe takes together (a combiner given a pair it has no recipe for).</summary>
     public enum StallReason : byte { None = 0, NodeEmpty = 1, NoInput = 2, OutputFull = 3, Frozen = 4, NoRecipe = 5, NothingPicked = 6, PileEmpty = 7, UnitCap = 8, Paused = 9 }
 
+    /// <summary>
+    /// Why a tower that holds ammo holds its fire (11 Nov evening). OnlyImmune: every enemy in its range is one none of its ammo hurts (a ghost under rocks).
+    /// TooClose: the only ones it could hurt stand inside its minimum range (the catapult's 5 m). Both at once say TooClose: there is one it could hurt, only too near.
+    /// </summary>
+    public enum HoldFire : byte { None = 0, OnlyImmune = 1, TooClose = 2 }
+
     /// <summary>The light on a standing building. None: no light at all; its reason says NotLit or Grace.</summary>
     public enum BuildingLight : byte { None = 0, Green = 1, Amber = 2, Red = 3 }
 
@@ -421,6 +427,10 @@ namespace Hollowtide.Core
         public int FocusFirst;
         /// <summary>The tick from which an empty tower may raise TowerDry again (at most one per 3 s).</summary>
         public int DryNextTick;
+        /// <summary>11 Nov evening: why a tower with ammo is not shooting while enemies are in its range (the card says it); None when it shoots, is empty or sees no one. Looked at twice a second.</summary>
+        public HoldFire HoldFire;
+        /// <summary>The tick from which HoldFire is looked at again.</summary>
+        public int HoldNextTick;
         /// <summary>For a tower: 0 to 100, items delivered against shots it could fire, over the last 10 seconds.</summary>
         public float FedPercent;
         internal float[] FedDelivered;

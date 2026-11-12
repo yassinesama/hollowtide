@@ -471,7 +471,7 @@ namespace Hollowtide.Core
             Array.Clear(b.Stock, 0, b.Stock.Length);
             Array.Clear(b.Shots, 0, b.Shots.Length);
             Array.Clear(b.Out, 0, b.Out.Length);
-            b.StockTotal = 0; b.OutTotal = 0; b.Ammo = -1; b.Recipe = -1; b.Progress = 0; b.Cooldown = 0; b.FrozenLeft = 0; b.BurnLeft = 0; b.BurnDps = 0; b.TargetId = 0;
+            b.StockTotal = 0; b.OutTotal = 0; b.Ammo = -1; b.Recipe = -1; b.Progress = 0; b.Cooldown = 0; b.FrozenLeft = 0; b.BurnLeft = 0; b.BurnDps = 0; b.TargetId = 0; b.HoldFire = HoldFire.None;
             b.PendingDamage = 0; b.ExtractCarry = 0; b.FedPercent = 0;
             Stats.BuildingsLost++;
             if (Tables.Buildings[b.Kind].Role == BuildingRole.Tower) Stats.TowersLost++;

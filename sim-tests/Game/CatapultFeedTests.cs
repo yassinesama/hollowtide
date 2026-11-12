@@ -104,6 +104,27 @@ namespace Hollowtide.Sim.Tests.Game
             sim.State.TowerAmmo(b, lines);
             Assert.Contains(lines, l => l.Item == stone && l.Shots == 6);
             Assert.Equal(0, b.TargetId);
+            Assert.Equal(HoldFire.TooClose, b.HoldFire);                                       // the runner it could hurt is only too near
+        }
+
+        [Fact]
+        public void Holding_fire_says_why_only_immune_then_nothing_once_it_shoots()
+        {
+            var sim = Real();
+            int cat = BuiltCatapult(sim, out int cs);
+            int stone = sim.State.ItemIndex("stone");
+            var ev0 = new EventBuffer(64);
+            for (int i = 0; i < 3; i++) sim.World.Insert(ref sim.World.Buildings.items[cs], stone, ev0);
+            var pos = sim.State.Buildings.Items[cs].Pos;
+            G.Run(sim, 20);
+            Assert.Equal(HoldFire.None, sim.State.Buildings.Items[cs].HoldFire);               // no one in range: nothing to explain
+            Assert.True(sim.Apply(new DebugSpawnEnemyAt("ghost", pos + new Vec2(15, 0), 1, 1f)).Ok);
+            G.Run(sim, 20);
+            Assert.Equal(HoldFire.OnlyImmune, sim.State.Buildings.Items[cs].HoldFire);
+            Assert.True(sim.Apply(new DebugSpawnEnemyAt("runner", pos + new Vec2(0, 15), 1, 1f)).Ok);
+            var ev = G.Run(sim, 20 * 2);
+            Assert.Contains(ev, e => e.Type == (int)EventType.ShotFired && e.Id == cat);
+            Assert.Equal(HoldFire.None, sim.State.Buildings.Items[cs].HoldFire);
         }
     }
 }

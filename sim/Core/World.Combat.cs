@@ -129,7 +129,7 @@ namespace Hollowtide.Core
                 if (k.WallRepairPerSecond > 0) RepairWalls(b.Pos, k.Range, k.WallRepairPerSecond * dt, b.Id, k.WallRepairPerSecond, events);
                 if (k.Role != BuildingRole.Tower) continue;
                 TrackFed(ref b, k);
-                if (b.FrozenLeft > 0) { b.FrozenLeft -= dt; b.Stall = StallReason.Frozen; continue; }
+                if (b.FrozenLeft > 0) { b.FrozenLeft -= dt; b.Stall = StallReason.Frozen; b.HoldFire = HoldFire.None; continue; }
                 b.Stall = BestAmmo(b, k) < 0 ? StallReason.NoInput : StallReason.None;
                 if (b.Cooldown > 0) b.Cooldown -= dt * b.RateScale;
                 if (b.Cooldown > 0) continue;
@@ -141,6 +141,7 @@ namespace Hollowtide.Core
                 if (ammo < 0)
                 {
                     b.TargetId = 0;
+                    b.HoldFire = HoldFire.None;
                     // Empty with an enemy in range (10 Nov): say so, at most once every 3 s; looked for twice a second, not every tick.
                     if (Tick >= b.DryNextTick)
                     {
@@ -154,7 +155,13 @@ namespace Hollowtide.Core
                 if (target < 0) target = FindFocused(b.FocusFirst, b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly); // only what its ammo can hurt, a night holder it hits doubly first
                 // Never spend ammo on what it cannot hurt (a ghost under plain arrows): aim at one it can hurt, or hold fire and keep the ammo.
                 if (target >= 0 && !CanHurt(b, Enemies.kind[target])) target = FindFocused(b.FocusFirst, b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly);
-                if (target < 0) { b.TargetId = 0; continue; }
+                if (target < 0)
+                {
+                    b.TargetId = 0;
+                    if (Tick >= b.HoldNextTick) { b.HoldFire = WhyHold(s, k, range); b.HoldNextTick = Tick + SimTime.TicksPerSecond / 2; }
+                    continue;
+                }
+                b.HoldFire = HoldFire.None;
                 b.TargetId = Enemies.IdOf(target);
                 // Of the ammo it holds, the one that hurts this enemy most (feed priority breaks ties).
                 ammo = AmmoFor(b, k, Enemies.kind[target]);
@@ -180,6 +187,32 @@ namespace Hollowtide.Core
                 b.Cooldown += ReloadScale / Math.Max(0.01f, shot.ShotsPerSecond);
                 b.ReloadSeconds = b.Cooldown;
             }
+        }
+
+        /// <summary>
+        /// Why a tower with ammo found no target (11 Nov evening): of the enemies in its range it could aim at (air, ground, water as its kind allows),
+        /// one it could hurt inside its minimum range gives TooClose; otherwise any it cannot hurt gives OnlyImmune; none at all gives None.
+        /// </summary>
+        HoldFire WhyHold(int towerSlot, BuildingKind k, float range)
+        {
+            ref Building b = ref Buildings.items[towerSlot];
+            int n = enemyBuckets.Query(b.Pos, range, queryBuffer);
+            float r2 = range * range, min2 = k.MinRange * k.MinRange;
+            bool immune = false;
+            for (int i = 0; i < n; i++)
+            {
+                int s = queryBuffer[i];
+                if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
+                var ek = Tables.Enemies[Enemies.kind[s]];
+                if (ek.Flies ? !k.HitsAir : !k.HitsGround) continue;
+                if (k.HitsWaterOnly && !InWater(s)) continue;
+                float dx = Enemies.x[s] - b.Pos.x, dy = Enemies.y[s] - b.Pos.y;
+                float d2 = dx * dx + dy * dy;
+                if (d2 > r2) continue;
+                if (!CanHurt(b, Enemies.kind[s])) { immune = true; continue; }
+                if (d2 < min2) return HoldFire.TooClose;
+            }
+            return immune ? HoldFire.OnlyImmune : HoldFire.None;
         }
 
         /// <summary>The tower's ordered enemy (AttackTarget) when it is alive, in range and one it can hurt, else -1. A dead one clears the order.</summary>

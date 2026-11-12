@@ -1,4 +1,4 @@
-{"seed":1,"map":"first.json","ring":3}
+{"seed":1,"map":"first.json","ring":3,"sim":"dev","content":"dev"}
 {"tick":0,"cmd":"DebugSetCoreLevel","args":{"Level":5}}
 {"tick":0,"cmd":"DebugGive","args":{"Item":"wood","Count":500}}
 {"tick":0,"cmd":"DebugGive","args":{"Item":"plank","Count":200}}
@@ -9,4 +9,4 @@
 {"tick":20,"cmd":"PlaceBuilding","args":{"Kind":"lumber_camp","Pos":{"x":-7.0,"y":9.0},"Rotation":0}}
 {"tick":20,"cmd":"PlaceBuilding","args":{"Kind":"arrow_tower","Pos":{"x":-7.0,"y":1.0},"Rotation":0}}
 {"tick":20,"cmd":"PlaceBelt","args":{"Points":[{"x":-7.0,"y":2.0},{"x":-7.0,"y":7.0}],"Reversed":false}}
-{"tick":820,"assertions":["the east belt is drawn camp to tower, the west one tower to camp","both flow from the camp into the tower: 100 and 100 arrows"],"hash":"8bd0bac23cf99371"}
+{"tick":820,"assertions":["the east belt is drawn camp to tower, the west one tower to camp","both flow from the camp into the tower: 100 and 100 arrows"],"hash":"eae74fb2febc69dc"}

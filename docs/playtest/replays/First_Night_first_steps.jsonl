@@ -1,5 +1,5 @@
-{"seed":1,"map":"first.json","ring":0,"tutorial":true}
+{"seed":1,"map":"first.json","ring":0,"sim":"dev","content":"dev","tutorial":true}
 {"tick":0,"cmd":"HeroMove","args":{"Pos":{"x":-7.0,"y":11.0}}}
 {"tick":39,"cmd":"HeroGather","args":{"NodeId":1048599}}
 {"tick":119,"cmd":"HeroUnload","args":{"TargetId":1310720}}
-{"tick":205,"assertions":["he walks to the trees, chops three logs and hands them to the core","each step passes as he does it, and the next one shows"],"hash":"56812ef1972a4dc9"}
+{"tick":205,"assertions":["he walks to the trees, chops three logs and hands them to the core","each step passes as he does it, and the next one shows"],"hash":"fee35ab2cd6f19e4"}

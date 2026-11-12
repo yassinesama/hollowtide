@@ -1,4 +1,4 @@
-{"seed":1,"map":"first.json","ring":3}
+{"seed":1,"map":"first.json","ring":3,"sim":"dev","content":"dev"}
 {"tick":0,"cmd":"DebugSetCoreLevel","args":{"Level":5}}
 {"tick":0,"cmd":"DebugGive","args":{"Item":"wood","Count":500}}
 {"tick":0,"cmd":"DebugGive","args":{"Item":"plank","Count":200}}
@@ -7,4 +7,4 @@
 {"tick":20,"cmd":"HeroLoad","args":{"StorehouseId":1310720,"Item":"stone"}}
 {"tick":260,"cmd":"HeroLoad","args":{"StorehouseId":1310720,"Item":"wood"}}
 {"tick":500,"cmd":"HeroUnload","args":{"TargetId":1310721}}
-{"tick":800,"assertions":["he loads stone first, then wood","at the arrow tower he hands over the 10 logs and keeps the stone: stone alone is no ammo"],"hash":"86fd3a0b5c7cf214"}
+{"tick":800,"assertions":["he loads stone first, then wood","at the arrow tower he hands over the 10 logs and keeps the stone: stone alone is no ammo"],"hash":"d20778925d24aeb5"}

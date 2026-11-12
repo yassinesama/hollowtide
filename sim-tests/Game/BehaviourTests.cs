@@ -46,12 +46,15 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Each_kind_weighs_a_wall_by_its_own_damage_and_speed()
+        public void Kinds_that_walk_the_same_way_share_one_road_whatever_their_damage_and_speed()
         {
-            var t = GameContent.Build(G.Content()).Tables;
+            // 12 Nov (game design): classes split only on how a kind walks (climbing, weighing walls, swimming, body width, a ghost), no longer on its
+            // damage and speed; 20 roads on the valley, each rebuilt at every change, were most of a tick.
+            var t = GameContent.Build(G.RealContent()).Tables;
             var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
-            Assert.True(w.BreakClassCount >= 2, "runners and golems should not share a field");
-            Assert.NotSame(w.FieldFor(t.FindEnemy("runner")), w.FieldFor(t.FindEnemy("golem")));
+            int runner = t.FindEnemy("runner"), husk = t.FindEnemy("husk");
+            Assert.Same(w.FieldFor(runner), w.FieldFor(husk));
+            Assert.True(w.BreakClassCount <= 8, $"{w.BreakClassCount} roads");
         }
 
         [Fact]

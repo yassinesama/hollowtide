@@ -43,6 +43,7 @@ namespace Hollowtide.Headless
             try
             {
                 if (mode == "bench") return Bench.Run(content, seed);
+                if (mode == "night-bench") return NightBench.Run(content);
                 if (mode == "bosses") return BossBench.Run(content);
                 if (mode == "difficulty") return Difficulty.Run(content, args);
                 if (mode == "colossus-sweep") return ColossusSweep.Run(content);

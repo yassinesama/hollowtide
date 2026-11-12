@@ -414,7 +414,13 @@ namespace Hollowtide.Core
             dir = new byte[n];
             heapCost = new int[n * 8 + 16];
             heapCell = new int[n * 8 + 16];
+            open = new bool[n];
+            walled = new bool[n];
+            levelEdge = new bool[n];
         }
+
+        /// <summary>Per build: the cell can be walked by this field's kind; a wall stands on one of its four edges.</summary>
+        readonly bool[] open, walled, levelEdge;
 
         /// <summary>The cells a walker steps through from one point to the goal, as cell centres, in order. Empty when no way leads there or before the first Build.</summary>
         public void Trace(Vec2 from, List<Vec2> into)
@@ -520,6 +526,28 @@ namespace Hollowtide.Core
             int w = grid.Width, h = grid.Height;
             for (int i = 0; i < dist.Length; i++) { dist[i] = Unreachable; dir[i] = NoDirection; }
             heapCount = 0;
+            // 12 Nov, speed: what each cell is, worked out once per build instead of at every one of its eight steps (same answers).
+            int[] eEast = grid.edgeEast, eNorth = grid.edgeNorth;
+            for (int c = 0; c < open.Length; c++)
+            {
+                open[c] = Walkable(c, lakesFrozen);
+                int x = c % w;
+                walled[c] = eEast[c] != 0 || eNorth[c] != 0 || (x > 0 && eEast[c - 1] != 0) || (c >= w && eNorth[c - w] != 0);
+                // Next to a cell of another level (a cliff may be crossed in its steps); elsewhere every step round it is on one level.
+                bool edge = false;
+                if (!Climbs)
+                {
+                    byte lv = grid.level[c];
+                    int y = c / w;
+                    for (int d = 0; d < 8 && !edge; d++)
+                    {
+                        int nx = x + DX[d], ny = y + DY[d];
+                        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                        if (grid.level[ny * w + nx] != lv) edge = true;
+                    }
+                }
+                levelEdge[c] = edge;
+            }
 
             int gx0 = grid.CellX(goalMin.x + 0.01f), gx1 = grid.CellX(goalMax.x - 0.01f);
             int gy0 = grid.CellY(goalMin.y + 0.01f), gy1 = grid.CellY(goalMax.y - 0.01f);
@@ -538,22 +566,23 @@ namespace Hollowtide.Core
                 Pop(out int cost, out int cell);
                 if (cost != dist[cell]) continue; // an old, stale entry
                 int cx = cell % w, cy = cell / w;
+                bool cliffs = levelEdge[cell];
                 for (int d = 0; d < 8; d++)
                 {
                     int nx = cx + DX[d], ny = cy + DY[d];
                     if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
                     int nc = ny * w + nx;
-                    if (!Walkable(nc, lakesFrozen)) continue;
-                    if (Cliff(cell, nc)) continue;
-                    int wallHp = grid.StepWallCost(nc, cell, solidMode);
+                    if (!open[nc]) continue;
+                    if (cliffs && Cliff(cell, nc)) continue;
+                    int wallHp = walled[nc] || walled[cell] ? grid.StepWallCost(nc, cell, solidMode) : 0;
                     if (wallHp < 0) continue;
                     bool diagonal = (d & 1) == 1;
                     if (diagonal)
                     {
                         // No cutting corners: both side cells must be free plain ground, on the same level.
                         int s1 = cy * w + nx, s2 = ny * w + cx;
-                        if (!Walkable(s1, lakesFrozen) || !Walkable(s2, lakesFrozen)) continue;
-                        if (Cliff(cell, s1) || Cliff(cell, s2) || Cliff(s1, nc) || Cliff(s2, nc)) continue;
+                        if (!open[s1] || !open[s2]) continue;
+                        if (cliffs && (Cliff(cell, s1) || Cliff(cell, s2) || Cliff(s1, nc) || Cliff(s2, nc))) continue;
                         if (!solidMode && ((blk[s1] != 0 && blk[s1] != ignoreBlockerId) || (blk[s2] != 0 && blk[s2] != ignoreBlockerId))) continue;
                     }
                     int step = diagonal ? DiagonalCost : StraightCost;
@@ -584,16 +613,16 @@ namespace Hollowtide.Core
                         if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
                         int nc = ny * w + nx;
                         if (dist[nc] == Unreachable) continue;
-                        int wallHp = grid.StepWallCost(c, nc, solidMode);
+                        int wallHp = walled[c] || walled[nc] ? grid.StepWallCost(c, nc, solidMode) : 0;
                         if (wallHp < 0) continue;
                         int via = dist[nc] + (int)(wallHp * WallCostPerHp); // for a kind that weighs walls, one on the way counts as the time to break it
                         if (via >= best) continue;
-                        if (Cliff(c, nc)) continue;
+                        if (levelEdge[c] && Cliff(c, nc)) continue;
                         if ((d & 1) == 1)
                         {
                             int s1 = cy * w + nx, s2 = ny * w + cx;
                             if (dist[s1] == Unreachable || dist[s2] == Unreachable) continue;
-                            if (Cliff(c, s1) || Cliff(c, s2) || Cliff(s1, nc) || Cliff(s2, nc)) continue;
+                            if (levelEdge[c] && (Cliff(c, s1) || Cliff(c, s2) || Cliff(s1, nc) || Cliff(s2, nc))) continue;
                             if (!solidMode && ((blk[s1] != 0 && blk[s1] != ignoreBlockerId) || (blk[s2] != 0 && blk[s2] != ignoreBlockerId))) continue;
                         }
                         best = via;
@@ -602,6 +631,7 @@ namespace Hollowtide.Core
                     dir[c] = bestDir;
                 }
         }
+
 
         /// <summary>The cell a walker standing in this cell steps into next, or -1.</summary>
         public int NextCell(int cell)

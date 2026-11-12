@@ -21,14 +21,30 @@ namespace Hollowtide.Headless
             Console.WriteLine($"replay {file}: map {log.Map}, ring {log.Ring}, seed {log.Seed}, {log.Commands.Count} commands, written by sim {log.SimCommit ?? "unstamped"} content {log.ContentCommit ?? "unstamped"}, replayed by sim {SimBuild.Commit}");
             if (log.SimCommit != null && log.SimCommit != "dev" && SimBuild.Commit != "dev" && log.SimCommit != SimBuild.Commit) Console.WriteLine("WARNING: another sim wrote this log; check out that commit to replay it exactly");
             int refused = 0;
+            // REPLAY_PROFILE=1 (12 Nov): time each part of the tick and print where it goes; REPLAY_UPTO=tick stops the replay there.
+            bool profile = Environment.GetEnvironmentVariable("REPLAY_PROFILE") == "1";
+            int.TryParse(Environment.GetEnvironmentVariable("REPLAY_UPTO"), out int upTo);
+            sim.World.Profile = profile;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
             int after = 0;
             // REPLAY_CHECKS=1: before each tick, Check the next command of the log (as the game's preview ghosts do every frame), to see whether
             // a Check leaves anything behind in the sim: a replay with them should end on the same hash as one without.
             bool checks = Environment.GetEnvironmentVariable("REPLAY_CHECKS") == "1";
             bool saves = Environment.GetEnvironmentVariable("REPLAY_SAVES") == "1";
             int lastPhase = -1;
+            // REPLAY_TRACE=x,y,r,t0,t1 (12 Nov): for each command between ticks t0 and t1, its result and every belt piece, junction and building
+            // within r metres of x,y right after it (what the player's drawing did to the layout there).
+            (Vec2 at, float r, int t0, int t1)? trace = null;
+            var traceArg = Environment.GetEnvironmentVariable("REPLAY_TRACE");
+            if (!string.IsNullOrEmpty(traceArg))
+            {
+                var a = traceArg.Split(',');
+                var ci = System.Globalization.CultureInfo.InvariantCulture;
+                trace = (new Vec2(float.Parse(a[0], ci), float.Parse(a[1], ci)), float.Parse(a[2], ci), int.Parse(a[3]), int.Parse(a[4]));
+            }
             foreach (var (tick, cmd) in log.Commands)
             {
+                if (upTo > 0 && tick > upTo) break;
                 while (sim.TickCount < tick && sim.Outcome == Outcome.Running)
                 {
                     if (checks) sim.Check(cmd);
@@ -48,9 +64,20 @@ namespace Hollowtide.Headless
                 if (sim.Outcome != Outcome.Running) { after++; continue; } // the game ended here: what the log holds after it is not played (as the bridge does)
                 var r = sim.Apply(cmd);
                 if (!r.Ok) { refused++; Console.WriteLine($"t={tick / 20,5}s REFUSED {r.Reason}: {cmd}"); }
+                if (trace != null && tick >= trace.Value.t0 && tick <= trace.Value.t1) Trace(sim, tick, cmd, r, trace.Value);
             }
             if (sim.Outcome == Outcome.Running) sim.Tick();
             if (Lines) Line(sim);
+            if (profile)
+            {
+                double f = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                Console.WriteLine($"rebuilt: belt links {sim.World.Relinks} times, enemy roads {sim.World.FlowRefreshes} times, class roads built {sim.World.ClassBuilds}");
+                for (int i = 0; i < sim.World.ClassTime.Length; i++) Console.WriteLine($"  road class {i}: wide radius {sim.World.ClassClearRadius(i):0.0}, {sim.World.ClassTime[i] * 1000.0 / System.Diagnostics.Stopwatch.Frequency / System.Math.Max(1, sim.World.FlowRefreshes):0.0} ms a rebuild");
+                Console.WriteLine($"grid {sim.World.Grid.Width} x {sim.World.Grid.Height} cells of {sim.World.Grid.CellSize} m");
+                Console.WriteLine($"profile: {sim.TickCount} ticks in {clock.Elapsed.TotalSeconds:0.0} s, {clock.Elapsed.TotalMilliseconds / System.Math.Max(1, sim.TickCount):0.000} ms a tick on average");
+                for (int i = 0; i < sim.World.PhaseTime.Length; i++)
+                    Console.WriteLine($"  {World.PhaseNames[i],-36} {sim.World.PhaseTime[i] * f / System.Math.Max(1, sim.TickCount):0.000} ms a tick");
+            }
             if (after > 0) Console.WriteLine($"the run ended ({sim.Outcome}) at tick {sim.TickCount}; {after} later commands not played");
             Console.WriteLine($"{refused} refused of {log.Commands.Count}");
             Layout(sim);
@@ -229,6 +256,29 @@ namespace Hollowtide.Headless
 
         /// <summary>REPLAY_PARTS=1: under each line, the hash of each part (Sim.HashReport), to see which part two runs differ in.</summary>
         static readonly bool Parts = Environment.GetEnvironmentVariable("REPLAY_PARTS") == "1";
+
+        static void Trace(Hollowtide.Game.Sim sim, int tick, Command cmd, Result r, (Vec2 at, float r, int t0, int t1) tr)
+        {
+            var st = sim.State;
+            var w = sim.World;
+            Console.WriteLine($"--- t{tick} {cmd} => {(r.Ok ? "ok" : "REFUSED " + r.Reason)}{(r.Id != 0 ? " id " + r.Id : "")}");
+            for (int p = 0; p < w.BeltPieces.High; p++)
+            {
+                if (!w.BeltPieces.IsAlive(p)) continue;
+                var q = w.BeltPieces.Items[p];
+                if (Vec2.Dist(q.Pos, tr.at) > tr.r) continue;
+                string next = q.NextType == BeltNext.None ? "open end" : q.NextType == BeltNext.Piece ? $"piece {w.BeltPieces.IdOf(q.NextSlot)} at {w.BeltPieces.Items[q.NextSlot].Pos}"
+                    : q.NextType == BeltNext.Building ? $"{st.BuildingKindName(w.Buildings.Items[q.NextSlot].Kind)} {w.Buildings.Items[q.NextSlot].Id}" : q.NextType.ToString();
+                Console.WriteLine($"    belt {w.BeltPieces.IdOf(p)} at {q.Pos} {q.From} > {q.To}, {q.ItemCount} items, into {next}");
+            }
+            for (int b = 0; b < w.Buildings.High; b++)
+            {
+                if (!w.Buildings.IsAlive(b)) continue;
+                var x = w.Buildings.Items[b];
+                if (Vec2.Dist(x.Pos, tr.at) > tr.r) continue;
+                Console.WriteLine($"    {st.BuildingKindName(x.Kind)} {x.Id} at {x.Pos} rot {x.Rotation}, stall {x.Stall}, stock {x.StockTotal}");
+            }
+        }
 
         static void Layout(Hollowtide.Game.Sim sim)
         {

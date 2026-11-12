@@ -382,32 +382,56 @@ namespace Hollowtide.Core
         /// <summary>Advances the world by one tick. Events go into the buffer. Allocates nothing.</summary>
         public void Step(EventBuffer events)
         {
+            long t0 = Profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             if (Tick % SimTime.TicksPerSecond == 0) CheckBlockingUnits();
             if (clearedNodes.Count > 0) SayClearedNodes(events);
             if (siteCount > 0) StepSites(events);
             CheckTreesFelled();
             if (Tick % SimTime.TicksPerSecond == 0) StepRegrow(events);
-            if (linksDirty) Relink();
-            if (flowDirty) RefreshFlow();
+            if (linksDirty) { Relink(); Relinks++; }
+            Lap(7, ref t0);
+            if (flowDirty) { RefreshFlow(); FlowRefreshes++; }
+            StepRoads();
+            Lap(0, ref t0);
 
             StepSpawner(events);
             StepProduction(events);
             StepBelts(events);
+            Lap(1, ref t0);
 
             enemyBuckets.Build(Enemies.slots, Enemies.x, Enemies.y);
             unitBuckets.Build(Units.slots, Units.x, Units.y);
 
             StepTowers(events);
+            Lap(2, ref t0);
             StepUnits(events);
+            Lap(3, ref t0);
             StepEnemies(events);
+            Lap(4, ref t0);
             if (CrowdSpacing) SpaceOutEnemies();
+            Lap(5, ref t0);
             StepProjectiles(events);
             StepWalls();
             AgeCorpses(SimTime.Dt);
             SweepDead(events);
             StepLights();
+            Lap(6, ref t0);
 
             Tick++;
+        }
+
+        /// <summary>12 Nov, tools only: when set, Step adds the time of each part into PhaseTime (Stopwatch ticks), named by PhaseNames.</summary>
+        public bool Profile;
+        /// <summary>How many times the belt links and the enemy roads were rebuilt (tools: how often something marks them dirty).</summary>
+        public int Relinks, FlowRefreshes;
+        public readonly long[] PhaseTime = new long[8];
+        public static readonly string[] PhaseNames = { "enemy roads", "production and belts", "towers", "units", "enemies", "crowd spacing", "projectiles, walls, deaths, lights", "belt links" };
+        void Lap(int phase, ref long t0)
+        {
+            if (!Profile) return;
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            PhaseTime[phase] += now - t0;
+            t0 = now;
         }
 
         /// <summary>Counts up each time the fields are rebuilt, so a road drawn from them is redone only then.</summary>
@@ -428,21 +452,59 @@ namespace Hollowtide.Core
             flowDirty = false;
             if (goalSlot < 0) return;
             FlowVersion++;
-            ref readonly Building g = ref Buildings.items[goalSlot];
             if (LandingCell == -2) FindLandingCell();
-            for (int i = 0; i < classFields.Count; i++)
-            {
-                classFields[i].CostPerHp = i == ghostClass ? 0f : Tables.BlockerCostPerHp >= 0 ? Tables.BlockerCostPerHp : classCostPerHp[i];
-                classFields[i].WallCostPerHp = classSeeksWeakSpot[i] || WalkersWeighWalls ? classFields[i].CostPerHp : 0f;
-                if (classFields[i].Swim == 2 && LandingCell >= 0)
-                {
-                    var lc = Grid.CellCentre(LandingCell);
-                    float h = Grid.CellSize * 0.5f;
-                    classFields[i].Build(new Vec2(lc.x - h, lc.y - h), new Vec2(lc.x + h, lc.y + h), 0, lakesFrozen);
-                }
-                else classFields[i].Build(g.Min, g.Max, g.Id, lakesFrozen);
-            }
+            // 12 Nov: a change no longer rebuilds every road at once. Each class is marked stale and StepRoads builds one a tick (the shared road
+            // first, then classes with an enemy on the map, in class order); until then enemies keep the road they had. A class never built yet
+            // is built when first asked for.
+            if (classDirty.Length != classFields.Count) { classDirty = new bool[classFields.Count]; classBuilt = new bool[classFields.Count]; }
+            for (int i = 0; i < classDirty.Length; i++) classDirty[i] = true;
         }
+
+        bool[] classBuilt = new bool[0];
+
+        /// <summary>One stale road a tick: the shared one first, then the lowest class with an enemy on the map. Deterministic.</summary>
+        void StepRoads()
+        {
+            if (classDirty.Length == 0) return;
+            if (classDirty[0]) { BuildClass(0); return; }
+            int best = int.MaxValue;
+            for (int s = 0; s < Enemies.High; s++)
+                if (Enemies.IsAlive(s)) { int c = kindClass[Enemies.kind[s]]; if (c >= 0 && c < best && classDirty[c]) best = c; }
+            if (best != int.MaxValue) BuildClass(best);
+        }
+
+        bool[] classDirty = new bool[0];
+
+        /// <summary>Builds this class's road now if it is stale (and the point walkers' road a wide class falls back on).</summary>
+        void BuildClass(int i)
+        {
+            if (i < 0 || i >= classDirty.Length || !classDirty[i]) return;
+            classDirty[i] = false;
+            classBuilt[i] = true;
+            if (goalSlot < 0) return;
+            var f = classFields[i];
+            if (f.Fallback != null) BuildClass(classFields.IndexOf(f.Fallback));
+            ref readonly Building g = ref Buildings.items[goalSlot];
+            f.CostPerHp = i == ghostClass ? 0f : Tables.BlockerCostPerHp >= 0 ? Tables.BlockerCostPerHp : classCostPerHp[i];
+            f.WallCostPerHp = classSeeksWeakSpot[i] || WalkersWeighWalls ? f.CostPerHp : 0f;
+            long t = Profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+            if (f.Swim == 2 && LandingCell >= 0)
+            {
+                var lc = Grid.CellCentre(LandingCell);
+                float h = Grid.CellSize * 0.5f;
+                f.Build(new Vec2(lc.x - h, lc.y - h), new Vec2(lc.x + h, lc.y + h), 0, lakesFrozen);
+            }
+            else f.Build(g.Min, g.Max, g.Id, lakesFrozen);
+            if (Profile) { if (ClassTime.Length != classFields.Count) ClassTime = new long[classFields.Count]; ClassTime[i] += System.Diagnostics.Stopwatch.GetTimestamp() - t; ClassBuilds++; }
+        }
+
+        /// <summary>Tools: how many class roads were built in all (Profile).</summary>
+        public int ClassBuilds;
+
+        /// <summary>Tools: the time spent building each class's road (Profile), and that class's wide radius in cells.</summary>
+        public long[] ClassTime = new long[0];
+        public float ClassClearRadius(int i) => classFields[i].ClearRadius;
+        public int ClassCount => classFields.Count;
 
         /// <summary>
         /// Where a swim only kind comes ashore (the mire eel, 8 Nov: it lands at the shore nearest the goal): the water tile with land beside it nearest the
@@ -506,9 +568,10 @@ namespace Hollowtide.Core
                     continue;
                 }
                 int found = -1;
-                // Same class: within 10 percent on cost, and the same answer on climbing cliffs and on weighing walls.
+                // Same class (12 Nov): the same answer on climbing cliffs and on weighing walls. The cost per hit point of what stands in the way
+                // no longer splits classes (it made 20 roads on the valley, each rebuilt at every change); the class takes its first kind's.
                 for (int j = 0; j < classCostPerHp.Count; j++)
-                    if (classFields[j].Climbs == k.Climbs && classSeeksWeakSpot[j] == k.SeeksWeakSpot && Math.Abs(classCostPerHp[j] - c) <= 0.1f * Math.Max(c, classCostPerHp[j])) { found = j; break; }
+                    if (classFields[j].Climbs == k.Climbs && classSeeksWeakSpot[j] == k.SeeksWeakSpot && classFields[j].Swim == 0 && classFields[j].ClearRadius == 0 && j != ghostClass) { found = j; break; }
                 if (found < 0 && first) { classCostPerHp[0] = c; classFields[0].Climbs = k.Climbs; classSeeksWeakSpot[0] = k.SeeksWeakSpot; found = 0; }
                 else if (found < 0) { found = classFields.Count; classFields.Add(new FlowField(Grid) { Climbs = k.Climbs }); classCostPerHp.Add(c); classSeeksWeakSpot.Add(k.SeeksWeakSpot); }
                 first = false;
@@ -545,11 +608,15 @@ namespace Hollowtide.Core
         }
 
         /// <summary>The field this enemy kind walks by.</summary>
-        public FlowField FieldFor(int enemyKind) => classFields[kindClass[enemyKind]];
+        public FlowField FieldFor(int enemyKind) { EnsureBuilt(kindClass[enemyKind]); return classFields[kindClass[enemyKind]]; }
+
+        /// <summary>A class never built yet is built now; a stale one keeps its old road until StepRoads reaches it.</summary>
+        void EnsureBuilt(int i) { if (i >= 0 && i < classBuilt.Length && !classBuilt[i]) BuildClass(i); }
 
         /// <summary>The field an enemy of this kind standing in this cell walks by: a wide body's own, or the point walkers' where its own has no road.</summary>
         public FlowField FieldAt(int enemyKind, int cell)
         {
+            EnsureBuilt(kindClass[enemyKind]);
             var f = classFields[kindClass[enemyKind]];
             return f.Fallback != null && f.dist[cell] == FlowField.Unreachable ? f.Fallback : f;
         }
@@ -875,7 +942,7 @@ namespace Hollowtide.Core
             e.ignoreUnit[s] = 0;
             e.doomed[s] = tag < 0; // a negative tag spares it from daylight (admin spawns)
             e.laneX[s] = 0; e.laneY[s] = 0;
-            e.retargetIn[s] = 0;
+            e.retargetIn[s] = (s % SimTime.TicksPerSecond) * SimTime.Dt; // 12 Nov: a wave spawns in one tick; spread its hunters' once a second target search over the second
             e.abilityIn[s] = 0; // a breath, a charge or a crush as soon as something is in reach
             e.leapLeft[s] = 0;
             e.chargeLeft[s] = 0; e.chargeWall[s] = 0; e.backLeft[s] = 0;

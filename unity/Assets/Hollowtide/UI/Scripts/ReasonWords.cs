@@ -152,9 +152,11 @@ namespace Hollowtide.UI
                     string n = itemName(kv.Key);
                     parts.Add(kv.Value + " " + (kv.Value == 1 && n.EndsWith("s") ? n.Substring(0, n.Length - 1) : n));   // "1 plank", "2 planks"
                 }
-            string price = parts.Count > 0 ? ": " + string.Join(", ", parts) : "";
-            return (bridges == 1 ? "Crossing another belt needs a bridge" : "Crossing other belts needs " + bridges + " bridges") + price
-                + ". Not enough " + itemName(item);
+            string price = parts.Count > 0 ? " (" + string.Join(", ", parts) + ")" : "";
+            // The junction is offered: joining two belts is often what the player meant (12 Nov, design).
+            return bridges == 1
+                ? "Crossing a belt needs a bridge" + price + ". To join them, put a junction here"
+                : "Crossing " + bridges + " belts needs " + bridges + " bridges" + price + ". To join belts, put a junction where they meet";
         }
 
         // Why the game has no road for a hand drawn line.

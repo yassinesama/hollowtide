@@ -12,7 +12,7 @@ namespace Hollowtide.UI
     public class Spotlight
     {
         // Panels with nothing for a guided step: hidden whole.
-        static readonly string[] Never = { "FocusRow", "Minimap", "Group", "GroupList", "Stamps", "PileMenu", "AdminPanel", "EnemyCard" };
+        public static readonly string[] Never = { "FocusRow", "Minimap", "Group", "GroupList", "Stamps", "PileMenu", "AdminPanel", "EnemyCard", "night holder" };
         // Panels whose buttons are sorted one by one.
         static readonly string[] Sorted = { "TopStrip", "HeroPanel", "Selection", "StatsCard" };
 
@@ -35,7 +35,7 @@ namespace Hollowtide.UI
                 case "recall": return "hero:recall";
                 case "weapon": return "hero:weapon";
                 case "call": case "release": return "hero:call";
-                case "tech": case "admin": case "fullscreen": case "night holder": return "never";
+                case "tech": case "admin": case "fullscreen": case "night holder": case "hit": return "never";   // hit: the red alert badge
             }
             if (name.StartsWith("speed ") || name.StartsWith("alert ")) return "never";
             return null;

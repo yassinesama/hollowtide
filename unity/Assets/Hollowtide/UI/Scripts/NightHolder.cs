@@ -18,7 +18,10 @@ namespace Hollowtide.UI
                 holderBar.OnClick = () => { var h = Game.State.holder; if (h != null) OnMinimapGo?.Invoke(h.pos); };
             }
             bool show = s.holder != null && s.result == UiRunResult.Playing && !(menu != null && menu.Open);
-            holderBar.Refresh(show ? s.holder : null, stripHeight, banners.Showing);
+            // Under whatever the strip covers now and under the banner while it shows (12 Nov: it sat on the resource row).
+            float top = Mathf.Max(Mathf.Max(stripHeight, 48f) + 24f, CoverUnits() + 6f);
+            if (banners.Showing) top = Mathf.Max(top, banners.Bottom + 6f);
+            holderBar.Refresh(show ? s.holder : null, top);
         }
 
         // For the screenshot log.
@@ -58,7 +61,7 @@ namespace Hollowtide.UI
         }
 
         // Under the top strip, and under the dusk or night banner while it shows.
-        public void Refresh(UiNightHolder h, float stripHeight, bool bannerShowing)
+        public void Refresh(UiNightHolder h, float top)
         {
             bool on = h != null;
             if (root.gameObject.activeSelf != on) root.gameObject.SetActive(on);
@@ -69,7 +72,7 @@ namespace Hollowtide.UI
             float f = h.maxHp > 0 ? Mathf.Clamp01(h.hp / h.maxHp) : 0f;
             hpFill.rectTransform.anchorMax = new Vector2(f, 1);
             hpFill.rectTransform.offsetMax = Vector2.zero;
-            root.anchoredPosition = new Vector2(0, -(stripHeight > 0 ? stripHeight : 48f) - 24f - (bannerShowing ? 130f : 0f));   // under the pile's "a minute" line
+            root.anchoredPosition = new Vector2(0, -top);
             Words = title.text + " | " + line.text;
         }
     }

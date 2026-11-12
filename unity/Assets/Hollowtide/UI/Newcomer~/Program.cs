@@ -29,6 +29,17 @@ namespace Hollowtide.UI.Newcomer
             string content = Path.Combine(root, "content");
             outDir ??= Path.Combine(root, "unity", "build", "newcomer");
             Directory.CreateDirectory(outDir);
+            if (Array.IndexOf(args, "--guided") >= 0)
+            {
+                // The guided start (12 Nov): both guided games, only what the spotlight shows.
+                var guided = new GuidedRun(content, seed);
+                guided.Play();
+                File.WriteAllText(Path.Combine(outDir, "guided-log.txt"), guided.Log.ToString());
+                File.WriteAllText(Path.Combine(outDir, "guided-report.txt"), guided.Report());
+                Console.WriteLine(guided.Report());
+                Console.WriteLine("log: " + Path.Combine(outDir, "guided-log.txt"));
+                return 0;
+            }
             var run = new Run(content, seed, nights);
             run.Play();
             File.WriteAllText(Path.Combine(outDir, "newcomer-log.txt"), run.Log.ToString());

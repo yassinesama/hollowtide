@@ -20,7 +20,7 @@ namespace Hollowtide.UI.Check
         public void The_newcomer_refusals_say_what_to_do()
         {
             var w = new ReasonWords(k => k == "plank" ? "planks" : k);
-            Assert.Equal("Crossing another belt needs a bridge: 1 plank. Not enough planks",
+            Assert.Equal("Crossing a belt needs a bridge (1 plank). To join them, put a junction here",
                 w.BridgeShort("not_enough_plank", 1, new System.Collections.Generic.Dictionary<string, int> { ["plank"] = 1 }));
             Assert.Null(w.BridgeShort("not_enough_plank", 0, null));
             Assert.Null(w.BridgeShort("not_enough_wood", 1, new System.Collections.Generic.Dictionary<string, int> { ["plank"] = 1 }));

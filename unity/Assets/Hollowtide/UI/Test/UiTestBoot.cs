@@ -374,6 +374,42 @@ namespace Hollowtide.UI.Test
             return new Rect(x, y, w, h);
         }
 
+        // The buttons a player can see and click now: active, under no CanvasGroup that hides them (the spotlight's).
+        System.Collections.Generic.List<string> VisibleButtons()
+        {
+            var list = new System.Collections.Generic.List<string>();
+            foreach (var b in ui.GetComponentsInChildren<UnityEngine.UI.Button>(false))
+            {
+                if (!b.gameObject.activeInHierarchy) continue;
+                bool seen = true;
+                foreach (var cg in b.GetComponentsInParent<CanvasGroup>()) if (cg.alpha < 0.05f || !cg.blocksRaycasts) { seen = false; break; }
+                if (seen) list.Add(PanelOf(b.transform).name + "/" + b.name);
+            }
+            return list;
+        }
+
+        // The guided rule (12 Nov): a step shows only what it allows. A visible button with a token the step does not
+        // list, or any button on a panel the spotlight hides whole, goes to the overlap file, so make ui-shots fails.
+        static string[] GuidedHidden => Spotlight.Never;
+        void GuidedCheck(string dir, string shot, UiTutorial t)
+        {
+            var seen = VisibleButtons();
+            Debug.Log("ui shot: " + shot + " visible buttons: " + string.Join(", ", seen));
+            var found = new System.Text.StringBuilder();
+            foreach (var s in seen)
+            {
+                int cut = s.IndexOf('/');
+                string panel = s.Substring(0, cut), name = s.Substring(cut + 1);
+                string token = Spotlight.TokenOf(name);
+                bool wrongPanel = System.Array.IndexOf(GuidedHidden, panel) >= 0 || (panel == "HeroPanel" && !Spotlight.HeroShown(t));
+                bool wrongToken = token != null && (token == "never" || !t.allow.Contains(token));
+                if (wrongPanel || wrongToken) found.Append(shot).Append(": guided step shows '").Append(s).Append("' it does not allow\n");
+            }
+            if (found.Length == 0) return;
+            System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), found.ToString());
+            Debug.LogWarning("ui guided:\n" + found);
+        }
+
         // Presses a UI button by its name, as a click would.
         void Press(string name)
         {
@@ -1235,6 +1271,50 @@ namespace Hollowtide.UI.Test
                 }
                 ui.Select(0);
                 yield return Frames(2);
+            }
+
+            // 22. The guided start's spotlight (12 Nov): only the step's control shows, lit. Number checks: each
+            // shot logs the buttons still visible, and a visible one the step does not allow goes to the overlap file.
+            {
+                var tut = game.State.tutorial;
+                void Guided(string text, string button, params string[] allow)
+                {
+                    tut.active = true; tut.finished = false; tut.nextGame = -1; tut.nextGameId = null;
+                    tut.text = text; tut.button = button ?? ""; tut.step = 0; tut.steps = 9; tut.game = 0; tut.games = 2; tut.gameId = "guided-wood";
+                    tut.allow.Clear(); tut.allow.AddRange(allow); tut.bar.Clear();
+                }
+                var camp = game.State.buildings.Find(x => x.kind == "lumber_camp") ?? game.State.buildings[0];
+
+                ui.Select(0);
+                Guided("Build a lumber camp on the marked trees. More trees around is better: they have time to grow back.", null, "bar:lumber_camp", "place:lumber_camp", "hero:move");
+                tut.hasSpot = true; tut.spot = camp.pos + new Vector2(4, 0); tut.tiles = 2;
+                yield return Frames(4);
+                GuidedCheck(dir, "ui-22a-guided-camp.png", tut);
+                yield return Shot(dir, "ui-22a-guided-camp.png");
+                tut.hasSpot = false;
+
+                Guided("Read the lights: green works, amber is slow, red is stopped. Click a building and its card says why.", "Got it", "select:" + camp.kind, "hero:move");
+                ui.Select(camp.id);
+                yield return Frames(4);
+                GuidedCheck(dir, "ui-22b-guided-lights.png", tut);
+                yield return Shot(dir, "ui-22b-guided-lights.png");
+
+                Guided("Feed the Hearthfire to raise its level: levels unlock buildings.", null, "core:grow", "select:hearthfire", "select:" + game.State.hearthfire.id, "hero:move");
+                ui.Select(game.State.hearthfire.id);
+                yield return Frames(4);
+                GuidedCheck(dir, "ui-22c-guided-grow.png", tut);
+                yield return Shot(dir, "ui-22c-guided-grow.png");
+
+                ui.Select(0);
+                Guided("Well done. Next: stone and better arrows.", null, "hero:move");
+                tut.finished = true; tut.nextGame = 1; tut.nextGameId = "guided-stone"; tut.nextMap = "guided-stone";
+                yield return Frames(4);
+                GuidedCheck(dir, "ui-22d-guided-next.png", tut);
+                yield return Shot(dir, "ui-22d-guided-next.png");
+
+                tut.active = false; tut.finished = false; tut.allow.Clear(); tut.nextGame = -1;
+                yield return Frames(3);
+                Debug.Log("ui shot: guided over, visible buttons " + VisibleButtons().Count);
             }
 
             // A hold swept over two buildings takes both, a press alone takes one: the log says.

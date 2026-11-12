@@ -58,6 +58,7 @@ namespace Hollowtide.Game
         int taskItem;
         float taskTimer;
         internal HeroState heroState = HeroState.Idle;
+        internal HeroIdle heroIdle;
         internal Vec2 heroPos;
         internal float heroFacing;
 
@@ -157,15 +158,21 @@ namespace Hollowtide.Game
                 case HeroTask.Gather:
                     {
                         var nodes = World.Nodes;
-                        if (!nodes.IsAlive(taskTarget)) { task = HeroTask.None; break; }
+                        if (!nodes.IsAlive(taskTarget)) { task = HeroTask.None; heroIdle = HeroIdle.NothingLeft; break; }
                         ref Node n = ref nodes.items[taskTarget];
-                        if (n.OccupiedBy != 0 && World.Buildings.TryResolve(n.OccupiedBy, out _)) { task = HeroTask.None; break; } // a camp was put on it
+                        if (n.OccupiedBy != 0 && World.Buildings.TryResolve(n.OccupiedBy, out _)) { task = HeroTask.None; heroIdle = HeroIdle.Taken; break; } // a camp was put on it
                         // A tree blocks its 2 m path cell, so he may have to work it from the next cell.
                         float reach = n.Radius + ReachMargin + (World.Grid.tree[World.Grid.CellOf(n.Pos)] ? World.Grid.CellSize * 0.75f : 0f);
-                        if (Vec2.Dist(heroPos, n.Pos) > reach) { Order(taskPos); break; }
+                        if (Vec2.Dist(heroPos, n.Pos) > reach)
+                        {
+                            // 12 Nov: standing on the spot he was sent to and still out of reach, he says so instead of standing there for ever.
+                            if (Vec2.Dist(heroPos, taskPos) <= 0.5f && !(World.Units.TryResolve(heroUnitId, out int hs) && World.Units.state[hs] == (byte)UnitState.Walking)) { task = HeroTask.None; heroIdle = HeroIdle.CannotReach; break; }
+                            Order(taskPos); break;
+                        }
                         StopWalking(); working = true;
                         int gs = SlotFor(n.Item);
-                        if (gs < 0 || slotCount[gs] >= HeroStackMax || n.Remaining < 1f) { task = HeroTask.None; break; }
+                        if (gs < 0 || slotCount[gs] >= HeroStackMax) { task = HeroTask.None; heroIdle = HeroIdle.StackFull; break; }
+                        if (n.Remaining < 1f) { task = HeroTask.None; heroIdle = HeroIdle.NothingLeft; break; }
                         taskTimer += dt;
                         if (taskTimer >= h.GatherSecondsPerItem)
                         {

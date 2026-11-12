@@ -142,6 +142,8 @@ namespace Hollowtide.Game
         /// <summary>How many items one column holds.</summary>
         public int StackMax;
         public HeroState State;
+        /// <summary>Why he stopped what he was sent to do (HeroIdle), None while he works or was never sent.</summary>
+        public HeroIdle Idle;
         public float RespawnIn;
         /// <summary>Seconds until a RecallHero puts him at the Hearthfire; 0 when not recalling.</summary>
         public float RecallIn;
@@ -744,6 +746,7 @@ namespace Hollowtide.Game
             he.StackCount = sim.slotCount[first];
             he.StackMax = sim.HeroStackMax;
             he.State = sim.heroState;
+            he.Idle = sim.heroIdle;
             he.RespawnIn = sim.heroRespawnTicks * SimTime.Dt;
             he.RecallIn = sim.heroRecallTicks * SimTime.Dt;
             he.Healing = sim.World.Units.TryResolve(sim.heroUnitId, out int healSlot) && sim.World.Units.Healing[healSlot];

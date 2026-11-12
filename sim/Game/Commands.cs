@@ -246,6 +246,8 @@ namespace Hollowtide.Game
         public const string NotANode = "not_a_node";
         public const string NightNoBuild = "night_no_build";
         public const string StackFull = "stack_full";
+        /// <summary>HeroGather on a node with nothing left to take (12 Nov).</summary>
+        public const string NothingLeft = "nothing_left";
         public const string WrongItem = "wrong_item";
         public const string BadShape = "bad_shape";
         public const string UnknownKind = "unknown_kind";
@@ -368,4 +370,9 @@ namespace Hollowtide.Game
     public enum Outcome : byte { Running = 0, Won = 1, Lost = 2 }
     public enum Weapon : byte { Bow = 0, Sword = 1 }
     public enum HeroState : byte { Idle = 0, Walking = 1, Gathering = 2, Loading = 3, Unloading = 4, Shooting = 5, Dead = 6 }
+    /// <summary>
+    /// 12 Nov (audit: no one stands still without a reason): why the hero stopped the gathering he was sent to. NothingLeft the node gave its
+    /// last, CannotReach no spot he can walk to is close enough, StackFull that column is full, Taken a building now stands on it. Cleared by his next order.
+    /// </summary>
+    public enum HeroIdle : byte { None = 0, NothingLeft = 1, CannotReach = 2, StackFull = 3, Taken = 4 }
 }

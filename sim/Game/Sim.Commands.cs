@@ -13,7 +13,9 @@ namespace Hollowtide.Game
         {
             Recorder?.Invoke(TickCount, command);
             played.Add((TickCount, command));
-            return Run(command, apply: true);
+            var r = Run(command, apply: true);
+            if (r.Ok && command is HeroMove || r.Ok && command is HeroGather || r.Ok && command is HeroLoad || r.Ok && command is HeroUnload || r.Ok && command is HeroSteer) heroIdle = HeroIdle.None; // a new order: the last stop's reason is over
+            return r;
         }
 
         /// <summary>Told every command Apply receives, with the tick, in the order they came (a test that writes a replay file).</summary>
@@ -900,6 +902,7 @@ namespace Hollowtide.Game
             if (n.OccupiedBy != 0 && World.Buildings.TryResolve(n.OccupiedBy, out _)) return Result.Fail(Reasons.Occupied);
             int gs = SlotFor(n.Item);
             if (gs < 0 || slotCount[gs] >= HeroStackMax) return Result.Fail(Reasons.StackFull);
+            if (n.Remaining < 1f) return Result.Fail(Reasons.NothingLeft);
             if (!apply) return Result.Success;
             task = HeroTask.Gather;
             taskTarget = ns;

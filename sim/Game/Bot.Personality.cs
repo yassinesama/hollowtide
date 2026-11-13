@@ -427,6 +427,7 @@ namespace Hollowtide.Game
             Step(g, new PlaceBelt(new List<Vec2> { a, b }));
             reserved.Add(((a + b) * 0.5f, pairs + 0.5f));
             int first = -1, last = -1;
+            int campsAt = towersGroup.Steps.Count;                                                // round 8: the trunk's wood comes first, before its towers
             for (int k = 0; k < pairs; k++)
             {
                 // Trunk tiles are on tile centres (halves); a junction on one, the 2 by 2 towers (on whole numbers) beside it covering it and the next.
@@ -441,6 +442,18 @@ namespace Hollowtide.Game
                     Step(towersGroup, new PlaceBuilding("arrow_tower", tp, 0));
                 }
                 if (k == (pairs - 1) / 2) unloaderAfter = towersGroup.Steps.Count;                 // round 5: the source comes after half the towers, not all
+            }
+            // Round 8 (yassine's worst valley games: 11 to 15 towers at night 2's dusk, no combiner, no unloader, the towers dry for 800 to 1300
+            // tower-seconds): two lumber camps belted into the trunk's head, before its towers, so the columns shoot wood (10 arrows a log) from day 1.
+            for (int c = 0; c < 2; c++)
+            {
+                var woods = NearestNode("woods", at, take: false);
+                if (woods == null || Vec2.Dist(woods.Value, at) > 30f) break;
+                woods = NearestNode("woods", at);
+                towersGroup.Steps.Insert(campsAt, new PlanStep { Command = Drill("woods", woods.Value, at) });
+                towersGroup.Steps.Insert(campsAt + 1, new PlanStep { RouteFrom = (towersGroup.Name, campsAt), RouteTo = (g.Name, first) });
+                campsAt += 2;
+                if (unloaderAfter >= 0) unloaderAfter += 2;
             }
             // Round 5: a group waits at its first step that cannot be done yet, so what works without the combiner comes first: the tail into
             // the fire, then the unloader; the combiner's belt (it needs core level 2) last.

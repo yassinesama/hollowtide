@@ -39,6 +39,8 @@ namespace Hollowtide.Headless
             moversUpTo = int.Parse(Arg("--movers-up-to", "0"));
             saveAt = int.Parse(Arg("--save-at", "0"));
             int film = int.Parse(Arg("--film", "0"));
+            simStamp = GitStamp(HeadlessDir(), "../../sim");
+            contentStamp = GitStamp(contentDir, ".");
             filmEvery = int.Parse(Arg("--film-every", "4"));
             string outDir = Path.Combine(HeadlessDir(), "out", outName);
             Directory.CreateDirectory(outDir);
@@ -132,6 +134,29 @@ namespace Hollowtide.Headless
         }
         /// <summary>A film frame every this many ticks (4: five frames a second, the viewer smooths between; a night 5 game is about 21 MB).</summary>
         static int filmEvery = 4;
+        /// <summary>The commits the games are played on, for the record logs' header ("+dirty" when the folder has uncommitted changes; "unknown" outside git).</summary>
+        static string simStamp = "unknown", contentStamp = "unknown";
+
+        static string GitStamp(string dir, string path)
+        {
+            try
+            {
+                string Git(params string[] a)
+                {
+                    var psi = new ProcessStartInfo("git") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = dir };
+                    foreach (var x in a) psi.ArgumentList.Add(x);
+                    using var pr = Process.Start(psi);
+                    string o = pr.StandardOutput.ReadToEnd().Trim();
+                    pr.WaitForExit();
+                    return pr.ExitCode == 0 ? o : null;
+                }
+                string commit = Git("log", "-1", "--format=%h", "--", path);
+                if (string.IsNullOrEmpty(commit)) return "unknown";
+                string dirty = Git("status", "--porcelain", "--", path);
+                return commit + (string.IsNullOrEmpty(dirty) ? "" : "+dirty");
+            }
+            catch { return "unknown"; }
+        }
 
         static List<ulong> Seeds(string s)
         {
@@ -295,7 +320,8 @@ namespace Hollowtide.Headless
                 var j = new Json();
                 j.S("id", id).S("file", record ? id : id + ".film").S("personality", r.Who).S("map", r.Map).N("seed", r.Seed).S("dials", r.Dials).S("bot_version", r.Version)
                  .S("result", r.Won ? "won" : r.LostNight > 0 ? "lost" : "cut").N("last_night", r.LastNight).F("lowest_core_pct", r.LowestCorePct)
-                 .S("why", $"{why}: {cause}").N("ticks", r.Ticks).N("bytes", sizes[i]).Arr("marks", again.Marks);
+                 .S("why", $"{why}: {cause}").N("ticks", r.Ticks).N("end_tick", r.Ticks).S("hash", r.SimHash.ToString("x16")).S("sim", simStamp).S("content", contentStamp)
+                 .N("bytes", sizes[i]).Arr("marks", again.Marks);
                 entries[i] = j.Done();
             });
             File.WriteAllText(Path.Combine(dir, "index.json"), "[\n" + string.Join(",\n", entries) + "\n]\n");
@@ -321,7 +347,9 @@ namespace Hollowtide.Headless
             if (logPath != null)
             {
                 commandLog = new StreamWriter(logPath);
-                commandLog.WriteLine(CommandLog.Header(seed, mapName + ".json", sim.State.Ring));
+                var header = Newtonsoft.Json.Linq.JObject.Parse(CommandLog.Header(seed, mapName + ".json", sim.State.Ring));
+                header["sim"] = simStamp; header["content"] = contentStamp;                     // the real commits (the headless build itself says "dev")
+                commandLog.WriteLine(header.ToString(Newtonsoft.Json.Formatting.None));
                 sim.Recorder = (tick, cmd) => commandLog.WriteLine(CommandLog.Line(tick, cmd));
             }
             var bot = human != null ? null : new Bot(sim, personality: p, jitterSeed: seed);
@@ -537,7 +565,11 @@ namespace Hollowtide.Headless
                 if (trace > 0 && day <= trace && st.Clock.Phase != Phase.Day && st.Clock.Tick % 100 == 0) TraceLine(sim, bot);
                 if (sim.Outcome == Outcome.Lost) r.LostNight = day;
             }
-            commandLog?.Dispose();
+            if (commandLog != null)
+            {
+                commandLog.WriteLine(CommandLog.End(sim.TickCount, new[] { sim.Outcome == Outcome.Lost ? $"lost on night {sim.State.Clock.Day}" : $"played to tick {sim.TickCount}" }, sim.Hash()));
+                commandLog.Dispose();
+            }
             if (filmWriter != null || recordDir != null)
             {
                 if (lowestTick > 0) r.Marks.Add($"{lowestTick}:lowest_hearthfire:the fire at its lowest");

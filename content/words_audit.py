@@ -49,15 +49,14 @@ UNREACHED = {
     "night_no_build": "a constant nothing returns (shift-sim, 12 Nov)",
     "not_on_belt": "an inner answer meaning place normally; Run never returns it (shift-sim, 12 Nov)",
     "no_stone": "the reinforce bill is in blocks, so a short pile says not_enough_block (shift-sim, 12 Nov)",
-    "no_fit": "reachable, test to come: a junction on a belt tile where no turn fits (shift-sim, 12 Nov)",
-    "cannot_hit_air": "reachable, test to come: a unit that cannot hit air ordered onto a flyer (shift-sim, 12 Nov)",
+    "no_fit": "a tile would need feeders on all four sides, merges take on every side but their front (shift-sim 9bf7d39)",
     "already_linked": "reachable, test to come: a belt between two things already joined (shift-sim bb4b226)",
     "occupied": "every extractor in content works a circle (workRadius 8), so none occupies a node (shift-sim a08df40)",
 }
 
 # Failures in shift-ui's files, sent to ui on 12 Nov: printed as "owed by ui" instead of failing, so make mac is not
 # blocked. Remove a line when ui fixes it; a new failure in a ui file still fails.
-OWED_BY_UI = []   # all fixed by ui in 2f0f0d9
+OWED_BY_UI = []
 
 
 def num(s):
@@ -390,7 +389,7 @@ def check_reasons(fail, note):
             continue
         if c not in has_words and not any(c.startswith(p) for p in handled_prefix):
             fail("reasons", f"the sim can answer {c}, the screen has no words for it (UI/Scripts/ReasonWords.cs)")
-        met = f'"{c}"' in tests or (c in const_of and f"Reasons.{const_of[c]}" in tests)
+        met = f'"{c}"' in tests or (c in const_of and re.search(rf"\.{const_of[c]}\b", tests) is not None)   # Reasons.X or Sim.X
         if not met and c not in UNREACHED:
             unmet.append(c)
     if unmet:

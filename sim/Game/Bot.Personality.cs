@@ -42,10 +42,16 @@ namespace Hollowtide.Game
         /// match; with wood to spare it adds a camp into the core. Stone arrows for every personality (the best ammo a rule bot makes).
         /// </summary>
         public bool ScaleToWave;
+        /// <summary>
+        /// Above 0 (the yassine bot, 13 Nov, from his 11 Nov valley log): on each lane two columns of arrow towers this many pairs long, across
+        /// the road, a trunk belt of junctions between them so each junction feeds the tower on either side, stone arrows from the combiner
+        /// at its head and its tail running on into the Hearthfire (arrows made by day are stored, not lost).
+        /// </summary>
+        public int Columns;
 
         /// <summary>The dials in one line, for the data file and the replay index.</summary>
         public string Dials() =>
-            $"walls={Walls} towers={Towers} ammo={Ammo} mix={Mix} economyFirst={EconomyFirst} bank={Bank} hero={Hero} tech={Tech} units={Units} reinforce={Reinforce} newcomer={NewcomerPlan} reference={Reference} scale={ScaleToWave}";
+            $"walls={Walls} towers={Towers} ammo={Ammo} mix={Mix} economyFirst={EconomyFirst} bank={Bank} hero={Hero} tech={Tech} units={Units} reinforce={Reinforce} newcomer={NewcomerPlan} reference={Reference} scale={ScaleToWave} columns={Columns}";
 
         public Personality Copy() => (Personality)MemberwiseClone();
 
@@ -60,7 +66,7 @@ namespace Hollowtide.Game
         }
 
         /// <summary>The named personalities, in the order they are reported.</summary>
-        public static readonly string[] Names = { "optimiser", "newcomer", "turtle", "greedy", "hero_carry", "many_towers", "few_strong", "combiner", "upgrader" };
+        public static readonly string[] Names = { "optimiser", "newcomer", "turtle", "greedy", "hero_carry", "many_towers", "few_strong", "combiner", "upgrader", "yassine" };
 
         public static Personality Named(string name)
         {
@@ -75,6 +81,7 @@ namespace Hollowtide.Game
                 case "few_strong": return new Personality { Name = name, Walls = WallDial.Bit, Towers = TowerDial.FewStrong, Ammo = AmmoDial.Best, Mix = MixDial.All, Hero = HeroDial.Carrier, Tech = TechDial.Towers, Reinforce = true };
                 case "combiner": return new Personality { Name = name, Walls = WallDial.Bit, Ammo = AmmoDial.StoneArrows, Mix = MixDial.ArrowOnly, Hero = HeroDial.Carrier, Tech = TechDial.Towers };
                 case "upgrader": return new Personality { Name = name, Walls = WallDial.Bit, Towers = TowerDial.FewStrong, Mix = MixDial.All, Hero = HeroDial.Carrier, Tech = TechDial.Balanced, Reinforce = true, Units = UnitDial.Some };
+                case "yassine": return new Personality { Name = name, EconomyFirst = true, Bank = 20, Walls = WallDial.Lot, Ammo = AmmoDial.StoneArrows, Mix = MixDial.PlusCatapult, Hero = HeroDial.Fighter, Tech = TechDial.Towers, Columns = 5 };
                 default: throw new ArgumentException("no personality " + name);
             }
         }
@@ -208,6 +215,14 @@ namespace Hollowtide.Game
                 g.Steps.Add(new PlanStep { RouteFrom = (g.Name, mason), RouteTo = core });
             });
 
+            if (P.Columns > 0)
+            {
+                // His economy (11 Nov log, by day 2): about 6 camps and 3 sawmills, a mason, mines for the combiner. Two more sawmills and two
+                // more camps into the core on top of the works above.
+                for (int extra = 0; extra < 2; extra++) works.Add(works[1]);
+                works.Add(works[0]); works.Add(works[0]);
+            }
+
             // More plain towers: two more on each lane, each with its own camp when woods are near (else the hero feeds it).
             if (P.Towers == Personality.TowerDial.Many)
                 defence.Add(() =>
@@ -245,8 +260,12 @@ namespace Hollowtide.Game
                     RouteStep(g, saw2, comb);
                     int m1 = Step(g, Drill("quarry", q1.Value, combPos));
                     RouteStep(g, m1, comb);
+                    if (P.Columns > 0) return;                                                     // the columns' trunk takes the arrows
                     foreach (var (_, to) in feed.ToArray()) g.Steps.Add(new PlanStep { RouteFrom = (g.Name, comb), RouteTo = to });
                 });
+
+            if (P.Columns > 0)
+                defence.Add(() => { for (int i = 0; i < lanes.Count; i++) ColumnsOn(i, Lane(i), core); });
 
             if (P.Mix != Personality.MixDial.ArrowOnly)
                 defence.Add(() =>
@@ -307,6 +326,41 @@ namespace Hollowtide.Game
         }
 
         (string group, int index) barracksStep;
+
+        /// <summary>
+        /// Two columns of arrow towers across the road at this lane, his way: a straight trunk belt along the line, a junction on it at each
+        /// pair (it feeds the tower on either side), the combiner's arrows routed into its head and its tail routed on into the Hearthfire.
+        /// </summary>
+        void ColumnsOn(int lane, Vec2 at, (string, int) core)
+        {
+            var fire = sim.Map.Hearthfire;
+            var toFire = (fire - at).Normalized;
+            bool alongY = Math.Abs(toFire.x) >= Math.Abs(toFire.y);                               // the road runs east to west: the line runs north to south
+            int pairs = P.Columns;
+            // The trunk on tile centres; towers (2 by 2, on whole numbers) one tile each side of it.
+            float tx = (float)Math.Floor(at.x) + 0.5f, ty = (float)Math.Floor(at.y) + 0.5f;
+            var g = NewGroup($"columns {lane + 1}");
+            var a = alongY ? new Vec2(tx, ty - pairs) : new Vec2(tx - pairs, ty);
+            var b = alongY ? new Vec2(tx, ty + pairs) : new Vec2(tx + pairs, ty);
+            Step(g, new PlaceBelt(new List<Vec2> { a, b }));
+            int first = -1, last = -1;
+            for (int k = 0; k < pairs; k++)
+            {
+                var j = alongY ? new Vec2(tx, a.y + 0.5f + 2 * k) : new Vec2(a.x + 0.5f + 2 * k, ty);
+                int js = Step(g, new PlaceBuilding(CommandLog.Junction, j, 0));
+                if (first < 0) first = js;
+                last = js;
+                foreach (float side in new[] { -1.5f, 1.5f })
+                {
+                    var tp = alongY ? new Vec2(tx + side, j.y + 0.5f) : new Vec2(j.x + 0.5f, ty + side);
+                    reserved.Add((tp, 2f));
+                    Step(g, new PlaceBuilding("arrow_tower", tp, 0));
+                }
+            }
+            var comb = groups.Find(x => x.Name == "stone arrows");
+            if (comb != null && comb.Steps.Count > 3) RouteStep(g, ("stone arrows", 3), first);
+            if (last >= 0) g.Steps.Add(new PlanStep { RouteFrom = (g.Name, last), RouteTo = core });   // the tail runs on into the fire: arrows are stored
+        }
         List<Vec2> planLanes = new List<Vec2>();
         List<List<Vec2>> planRoads = new List<List<Vec2>>();
         int scaleCooldown, scaled, scaledCamps;

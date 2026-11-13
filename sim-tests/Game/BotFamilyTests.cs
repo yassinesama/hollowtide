@@ -53,6 +53,7 @@ namespace Hollowtide.Sim.Tests.Game
         [InlineData("few_strong")]
         [InlineData("combiner")]
         [InlineData("upgrader")]
+        [InlineData("yassine")]
         public void Each_personality_plays_night_one_and_replays_the_same(string name)
         {
             var a = Play(name, 3);

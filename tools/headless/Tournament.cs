@@ -80,7 +80,7 @@ namespace Hollowtide.Headless
                 int errors = mine.Count(r => r.Error != null);
                 int won = mine.Count(r => r.Won);
                 double meanSeconds = mine.Where(r => r.Error == null).Select(r => r.RunSeconds).DefaultIfEmpty(0).Average();
-                string dials = who == "human" ? $"his command log {humanFile}, {human.Commands.Count} commands, replayed to night {mine[0].ReplayedToNight}, {mine[0].CommandsRefused} refused by today's sim" : Personality.Named(who).Dials();
+                string dials = who == "human" ? $"his command log {humanFile}, {human.Commands.Count} commands, replayed to night {mine[0].ReplayedToNight}, {mine[0].CommandsRefused} refused by today's sim" : mine.Count > 0 && mine[0].Dials != null ? mine[0].Dials : Personality.Named(who).Dials();   // the dials the games played (family-2 included)
                 runs.AppendLine($"{who}: {mine.Count} games ran ({errors} errors), {won} won, {meanSeconds:0.0} s of computer time per game on average; {dials}");
             }
             runs.AppendLine($"tournament hash {hash:x16}");

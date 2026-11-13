@@ -298,7 +298,13 @@ namespace Hollowtide.Game
             return Math.Max(0.5f, d - 0.05f);
         }
 
-        Group NewGroup(string name) { var g = new Group { Name = name }; groups.Add(g); return g; }
+        Group NewGroup(string name)
+        {
+            // Routes find their ends by group name: a second group of the same plan (a second sawmill) is numbered.
+            string unique = name;
+            for (int n = 2; groups.Exists(x => x.Name == unique); n++) unique = $"{name} {n}";
+            var g = new Group { Name = unique }; groups.Add(g); return g;
+        }
 
         int Step(Group g, Command c) { g.Steps.Add(new PlanStep { Command = c }); return g.Steps.Count - 1; }
 

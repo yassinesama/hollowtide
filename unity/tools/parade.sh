@@ -13,7 +13,7 @@ mkdir -p "$OUT"
 map_of() {
   case "$1" in
     hero) echo maps/valley ;;
-    legs|bodies|feel|picks|idle|units|guided|play|replay|nightframe) echo maps/test-flat-arena ;;
+    legs|bodies|feel|picks|idle|units|guided|play|replay|nightframe|film) echo maps/test-flat-arena ;;
     shots|cliffmelee) echo maps/test-cliff-ramp ;;
     fire) echo maps/test-walled-ring ;;
     lake) echo maps/test-frozen-lake ;;

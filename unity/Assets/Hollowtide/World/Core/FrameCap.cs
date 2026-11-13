@@ -29,7 +29,7 @@ namespace Hollowtide.World
         static bool IsScripted()
         {
             foreach (var a in System.Environment.GetCommandLineArgs())
-                if (a == "-switch" || a == "-worldshot" || a == "-spawn" || a == "-replay" || a == "-clips" || a == "-uishots" || a == "-parade" || a == "-botrun") return true;
+                if (a == "-switch" || a == "-worldshot" || a == "-spawn" || a == "-replay" || a == "-clips" || a == "-uishots" || a == "-parade" || a == "-botrun" || a == "-statecheck") return true;
             return false;
         }
 

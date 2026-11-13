@@ -21,6 +21,45 @@ namespace Hollowtide.Bridge
     public static class ReplayStore
     {
         public static string Root => Path.Combine(Application.persistentDataPath, "replays");
+        // The tournament's films (sim/View/Film.cs, shift-sim's round runs): films/<id>.film plus sim's films/index.json,
+        // copied in by unity/tools/install_films.sh. Played by FilmSource, no simulation.
+        public static string FilmsRoot => Path.Combine(Application.persistentDataPath, "films");
+        public sealed class Film { public string id, path, personality, map, result, why; public int lastNight, ticks; public ulong seed; public List<Mark> marks = new List<Mark>(); }
+
+        public static List<Film> Films()
+        {
+            var list = new List<Film>();
+            string index = Path.Combine(FilmsRoot, "index.json");
+            if (!File.Exists(index)) return list;
+            try
+            {
+                foreach (var f in JArray.Parse(File.ReadAllText(index)))
+                {
+                    var film = new Film
+                    {
+                        id = (string)f["id"], path = Path.Combine(FilmsRoot, (string)f["file"]), personality = (string)f["personality"], map = (string)f["map"],
+                        result = (string)f["result"], why = (string)f["why"], lastNight = (int?)f["last_night"] ?? 0, ticks = (int?)f["ticks"] ?? 0, seed = (ulong?)f["seed"] ?? 0,
+                    };
+                    // Marks as sim writes them: "tick:kind:label".
+                    if (f["marks"] is JArray marks)
+                        foreach (var m in marks)
+                        {
+                            var parts = ((string)m).Split(new[] { ':' }, 3);
+                            if (parts.Length == 3 && int.TryParse(parts[0], out int t)) film.marks.Add(new Mark { tick = t, kind = parts[1], label = parts[2] });
+                        }
+                    if (File.Exists(film.path)) list.Add(film);
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("films: index could not be read: " + e.Message); }
+            return list;
+        }
+
+        // Whether this app can play a film (its RenderSnapshot shape and format version): null when it can, else why not.
+        public static string FilmNotPlayable(Film f)
+        {
+            try { using (new Hollowtide.View.FilmReader(f.path)) return null; }
+            catch (Exception e) { return e.Message; }
+        }
         // The sim this app carries, for the World (which does not see the sim's assembly).
         public static string SimCommit => SimBuild.Commit;
 
@@ -97,6 +136,26 @@ namespace Hollowtide.Bridge
             : null;
     }
 
+    // -statecheck <state file> -map <map> (13 Nov, sim's cross-runtime proof): load a saved game state written by another runtime
+    // (headless .NET), print its hash, run 600 ticks with no bot and no commands, print the hash again, and quit. Options as the
+    // tournament's: MaxRing 3, crowd spacing 1, the tournament's nights.
+    public static class StateCheck
+    {
+        public static void Run(string statePath, string map)
+        {
+            var content = ContentSource.LoadAll();
+            var files = new Dictionary<string, string>();
+            foreach (var name in ContentSet.FileNames) if (content.TryGetValue(name, out var t)) files[name] = t;
+            var mapData = MapData.FromJson(content[map], map);
+            var set = ContentSet.FromJson(files);
+            var options = new SimOptions { MaxRing = 3, Profile = "desktop", CrowdSpacingScale = 1f, ExtraNights = Math.Max(0, 12 - GameContent.Build(ContentSet.FromJson(files), 3, "desktop").Calendar.TotalNights) };
+            var sim = Hollowtide.Game.Sim.ResumeState(mapData, set, File.ReadAllBytes(statePath), options);
+            Debug.Log($"statecheck: loaded {Path.GetFileName(statePath)} at tick {sim.TickCount}, hash {sim.Hash():x16}");
+            for (int i = 0; i < 600; i++) sim.Tick();
+            Debug.Log($"statecheck: after 600 ticks at tick {sim.TickCount}, hash {sim.Hash():x16}");
+        }
+    }
+
     // -botrun <personality> -seed <n> -map <maps/id> [-out <id>] [-why "<line>"] (13 Nov): the app plays one bot game with no
     // window and writes it to replays/<id>/, then quits. The sim is made by RealSim.Create exactly as the viewer makes it.
     public static class BotRecord
@@ -146,6 +205,8 @@ namespace Hollowtide.Bridge
                     break;
                 }
             };
+            StreamWriter movers = null;
+            static string Bits(float f) => BitConverter.SingleToInt32Bits(f).ToString("x8");
             var events = new List<WorldEvent>();
             int cap = SimTime.TicksPerSecond * 60 * 60 * 3;
             double loopStart = clock.Elapsed.TotalMilliseconds;   // three hours of game: a bot that never ends is stopped
@@ -166,6 +227,17 @@ namespace Hollowtide.Bridge
                 }
                 // The hash part by part at tick 600, to name the part where the app and headless .NET part (sim 13 Nov).
                 if (sim.TickCount == 600) File.WriteAllText(Path.Combine(dir, "report-600.txt"), sim.HashReport());
+                // Every live unit, then enemy, for ticks 1 to 600: id and the exact bits of x, y and hp, so sim can find the first tick and the
+                // first body where the app and headless .NET part (sim's ask, 13 Nov; it writes the same lines headless and diffs).
+                if (sim.TickCount <= 600)
+                {
+                    movers ??= new StreamWriter(Path.Combine(dir, "movers-600.txt"));
+                    var us = sim.World.Units; var ux = us.X; var uy = us.Y; var uh = us.Hp;
+                    for (int i = 0; i < us.High; i++) if (us.IsAlive(i)) movers.WriteLine($"{sim.TickCount} u {us.IdOf(i)} {Bits(ux[i])} {Bits(uy[i])} {Bits(uh[i])}");
+                    var es = sim.World.Enemies; var ex = es.X; var ey = es.Y; var eh = es.Hp;
+                    for (int i = 0; i < es.High; i++) if (es.IsAlive(i)) movers.WriteLine($"{sim.TickCount} e {es.IdOf(i)} {Bits(ex[i])} {Bits(ey[i])} {Bits(eh[i])}");
+                    if (sim.TickCount == 600) { movers.Dispose(); movers = null; }
+                }
                 var h = sim.State.Hearthfire;
                 if (h.MaxHp > 0 && h.Hp / h.MaxHp < lowest) { lowest = h.Hp / h.MaxHp; lowestTick = sim.TickCount; }
                 int phase = (int)sim.State.Clock.Phase;

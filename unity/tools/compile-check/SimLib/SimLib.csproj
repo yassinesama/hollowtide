@@ -14,6 +14,7 @@
   <ItemGroup>
     <Compile Include="$(Sim)Core/**/*.cs" />
     <Compile Include="$(Sim)Game/**/*.cs" Exclude="$(Sim)Game/AssemblyInfo.cs" />
+    <Compile Include="$(Sim)View/**/*.cs" Exclude="$(Sim)View/.build/**" />
     <Reference Include="$(Repo)unity/Library/PackageCache/com.unity.nuget.newtonsoft-json*/Runtime/Newtonsoft.Json.dll" />
   </ItemGroup>
 </Project>

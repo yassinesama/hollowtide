@@ -7,10 +7,11 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 personalities="${1:?personalities}"; maps="${2:?maps}"; first="${3:?first seed}"; last="${4:?last seed}"
+# BATCH_PREFIX names the games apart (il2cpp-) so another engine's batch never overwrites these; BOTRUN_APP picks the app.
 WORKERS="${WORKERS:-2}"   # two side by side (design 13 Nov: the Mac crashed once with two full copies; these are lighter)
 if ! bash "$ROOT/tools/one-game.sh"; then echo "batch held (a game is open)"; exit 2; fi
 list="$(mktemp)"; results="$(mktemp)"
-for map in $maps; do for p in $personalities; do for seed in $(seq "$first" "$last"); do echo "$p $seed $map $p-$(basename "$map")-$seed"; done; done; done > "$list"
+for map in $maps; do for p in $personalities; do for seed in $(seq "$first" "$last"); do echo "$p $seed $map ${BATCH_PREFIX:-}$p-$(basename "$map")-$seed"; done; done; done > "$list"
 total="$(wc -l < "$list" | tr -d ' ')"
 echo "batch: $total games, $WORKERS side by side"
 start=$SECONDS
@@ -19,4 +20,5 @@ BOTRUN_BATCH=1 xargs -P "$WORKERS" -L 1 bash -c 'bash "$0/unity/tools/botrun.sh"
 ok="$(grep -c "^botrun: .* at tick" "$results")"
 echo "batch: $ok of $total recorded, $((SECONDS - start)) s"
 rm -f "$list" "$results"
-python3 -I "$ROOT/unity/tools/pick_replays.py"
+# A comparison batch (BATCH_PREFIX set) leaves the menu as it is.
+[ -z "${BATCH_PREFIX:-}" ] && python3 -I "$ROOT/unity/tools/pick_replays.py"

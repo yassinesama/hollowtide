@@ -136,6 +136,28 @@ namespace Hollowtide.World.Editor
             MacBuild();
         }
 
+        // The Mac app compiled ahead of time with IL2CPP instead of Mono (13 Nov, Yassine: "try the other engine and report"), into its
+        // own folder, never over the Mono app he plays. The project's backend is set back to what it was, whatever happens. Needs the
+        // Unity module "Mac Build Support (IL2CPP)".
+        public static void MacIl2cpp()
+        {
+            var nt = UnityEditor.Build.NamedBuildTarget.Standalone;
+            var before = PlayerSettings.GetScriptingBackend(nt);
+            try
+            {
+                PlayerSettings.SetScriptingBackend(nt, ScriptingImplementation.IL2CPP);
+                NormalTraces();
+                FileUtil.DeleteFileOrDirectory("build/mac-il2cpp");
+                Build(BuildTarget.StandaloneOSX, "build/mac-il2cpp/Hollowtide.app");
+            }
+            finally
+            {
+                PlayerSettings.SetScriptingBackend(nt, before);
+                AssetDatabase.SaveAssets();
+                Debug.Log($"mac il2cpp: backend set back to {before}");
+            }
+        }
+
         // The app is built into an empty staging folder, then swapped in whole: never written over an
         // older app (an app rebuilt in place crashed at launch with "level0 is corrupted").
         static void MacBuild()

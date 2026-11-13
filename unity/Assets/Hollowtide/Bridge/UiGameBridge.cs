@@ -524,6 +524,12 @@ namespace Hollowtide.Bridge
                     string why = ReplayStore.NotPlayable(m);
                     list.Add(new UiReplayEntry { id = m.id, personality = m.personality, map = System.IO.Path.GetFileName(m.map), reached = m.reached, why = m.why, playable = why == null, notPlayable = why });
                 }
+                // The tournament's films (13 Nov): its best and worst games per bot, played like a video.
+                foreach (var f in ReplayStore.Films())
+                {
+                    string why = ReplayStore.FilmNotPlayable(f);
+                    list.Add(new UiReplayEntry { id = "film:" + f.id, personality = f.personality, map = f.map, reached = $"{f.personality}, {f.map}, {f.result} night {f.lastNight}", why = f.why, playable = why == null, notPlayable = why });
+                }
                 return list;
             }
         }
@@ -532,6 +538,8 @@ namespace Hollowtide.Bridge
 
         public void StartReplay(string id, Action done)
         {
+            if (id != null && id.StartsWith("film:")) { StartFilm(id.Substring(5), done); return; }
+            filmOn = false;
             var found = ReplayStore.All().Find(e => e.meta.id == id);
             if (found.meta == null || ReplayStore.NotPlayable(found.meta) != null) { Debug.LogWarning("replay: cannot play " + id); done?.Invoke(); return; }
             ReplayFile file;
@@ -555,6 +563,42 @@ namespace Hollowtide.Bridge
                 Debug.Log($"replay: {found.meta.id} on {found.meta.map}, seed {found.meta.seed}, {file.CommandCount} commands, {replayKeys.Count} keyframes");
                 done?.Invoke();
             });
+        }
+
+        // A tournament film: FilmSource in place of the sim, the same transport (play, speeds, jumps, marks), no kill counts.
+        bool filmOn;
+        void StartFilm(string id, Action done)
+        {
+            var f = ReplayStore.Films().Find(x => x.id == id);
+            if (f == null || ReplayStore.FilmNotPlayable(f) != null) { Debug.LogWarning("film: cannot play " + id); done?.Invoke(); return; }
+            replayDir = null; replayKeys = new List<int>(); replayMarks = f.marks;
+            replayMeta = new ReplayStore.Meta { id = "film:" + f.id, personality = f.personality, map = "maps/" + f.map, seed = f.seed, ring = 3, ticks = f.ticks };
+            FilmSource.NextFilm = f.path;
+            RunLog.Enabled = false;
+            TutorialRun = false; TestMapRun = false; GuidedRunId = null;
+            SaveSlot.Held = true;
+            runner.MapName = "maps/" + f.map; runner.MaxRing = 3;
+            if (Catalog != null) Catalog.maxRing = 3;
+            runner.MaxSpeed = 10;
+            runner.Restart(f.seed, () =>
+            {
+                if (runner.Sim is FilmSource film) replayMeta.ticks = film.LastTick;
+                lock (killsLock) killsNow.Clear();
+                runner.SetSpeed(0); replayPlaying = false; replaySpeed = 1;
+                replayOn = true; filmOn = true; replaySeeking = false; MenuUp = false;
+                SetCameraFollow?.Invoke(true);
+                Debug.Log($"film: {f.id} on {f.map}, ticks {replayMeta.ticks}");
+                done?.Invoke();
+            });
+        }
+
+        // A film's jump: straight to the tick, then one step so the picture shows it (nothing is simulated).
+        void SeekFilm(int target)
+        {
+            replaySeeking = true;
+            runner.SetSpeed(0);
+            runner.Ask(() => { if (runner.Sim is FilmSource film) film.SeekTo(target - 1); return null; }, _ =>
+                runner.Advance(1, () => { replaySeeking = false; runner.SetSpeed(replayPlaying ? replaySpeed : 0); }));
         }
 
         // Kills by source from the replayed sim's own events (sim c317db1, SourceCounter), started from a keyframe's counts.
@@ -610,6 +654,7 @@ namespace Hollowtide.Bridge
         {
             if (replaySeeking) return;
             target = Mathf.Clamp(target, 0, replayMeta.ticks);
+            if (filmOn) { SeekFilm(target); return; }
             int now = runner.Cur != null ? runner.Cur.Tick : 0;
             int key = -1;
             foreach (int k in replayKeys) if (k <= target) key = k;
@@ -633,7 +678,7 @@ namespace Hollowtide.Bridge
         // Back to the start menu's replay list: the replay run stays paused behind the menu as its stand-in, never saved.
         public void LeaveReplay(Action done)
         {
-            replayOn = false; replaySeeking = false; replayPlaying = false;
+            replayOn = false; replaySeeking = false; replayPlaying = false; filmOn = false;
             runner.SetSpeed(0);
             runner.MaxSpeed = 3;
             RunLog.Enabled = true;
@@ -1209,7 +1254,7 @@ namespace Hollowtide.Bridge
             tut.lookAt = s.TutLookAt; tut.tiles = s.TutTiles; tut.button = s.TutButton ?? "";
             tut.game = s.TutGame; tut.games = s.TutGames; tut.nextGame = s.TutNextGame;
             tut.gameId = s.TutGameId; tut.nextGameId = s.TutNextGameId; tut.nextMap = s.TutNextMap;
-            tut.beltLine.Clear(); tut.beltLine.AddRange(s.TutBeltLine);
+            tut.beltLine.Clear(); foreach (var p in s.TutBeltLine) tut.beltLine.Add(new Vector2(p.x, p.y));
             tut.mission = s.TutMission; tut.missionText = s.TutMissionText; tut.missionCount = s.TutMissionCount; tut.missionTotal = s.TutMissionTotal; tut.missionDone = s.TutMissionDone;
             // The sim holds each step on screen for stepShowSeconds itself (sim ffb616d): the screen adds no hold of its own.
             tut.missionMinShow = 0f;

@@ -24,20 +24,21 @@ namespace Hollowtide.World
         public readonly List<Vector2> Rifts = new List<Vector2>();
 
         Mesh mesh;
-        IReadOnlyList<IReadOnlyList<Vector2>> shown;
+        IReadOnlyList<IReadOnlyList<Hollowtide.Core.Vec2>> shown;
         readonly List<Vector3> corners = new List<Vector3>();
         readonly List<Color32> strength = new List<Color32>();
         readonly List<int> triangles = new List<int>();
         readonly List<Vector2[]> lines = new List<Vector2[]>();
 
         // roads: one list of tile centres per rift, in order, a new object when they change.
-        public void Show(IReadOnlyList<IReadOnlyList<Vector2>> roads)
+        public void Show(IReadOnlyList<IReadOnlyList<Hollowtide.Core.Vec2>> roads)
         {
             if (roads == null || ReferenceEquals(roads, shown)) return;
             shown = roads;
             if (mesh == null) Make();
             corners.Clear(); strength.Clear(); triangles.Clear(); lines.Clear();
-            foreach (var tiles in roads) AddStrip(tiles);
+            // The road's tile centres as the sim gives them (Vec2, since the snapshot moved to sim/View on 13 Nov).
+            foreach (var tiles in roads) { var pts = new List<Vector2>(tiles.Count); foreach (var p in tiles) pts.Add(new Vector2(p.x, p.y)); AddStrip(pts); }
             foreach (var rift in Rifts) AddDisc(rift);
             mesh.Clear();
             mesh.SetVertices(corners);

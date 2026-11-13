@@ -1,7 +1,7 @@
 {
     "name": "Hollowtide.World.Editor",
     "rootNamespace": "Hollowtide.World.Editor",
-    "references": ["Hollowtide.World", "Hollowtide.Bridge", "Hollowtide.UI"],
+    "references": ["Hollowtide.World", "Hollowtide.Bridge", "Hollowtide.View", "Hollowtide.Core", "Hollowtide.UI"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

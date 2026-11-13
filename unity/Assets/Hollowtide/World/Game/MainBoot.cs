@@ -70,6 +70,15 @@ namespace Hollowtide.World
             }
             // -botrun <personality> -seed <n> -map <map> [-out <id>] [-why "<line>"] (13 Nov): one bot game for the replay viewer,
             // played and written with no window, then the app quits (Bridge/Replays.cs). Never the player's save.
+            int statecheck = Array.IndexOf(cmd, "-statecheck");
+            if (statecheck >= 0 && statecheck + 1 < cmd.Length)
+            {
+                SaveSlot.Init(false);
+                try { StateCheck.Run(cmd[statecheck + 1], runner.MapName); }
+                catch (Exception e) { Debug.LogError("statecheck failed: " + e); }
+                Application.Quit();
+                return;
+            }
             int botrun = Array.IndexOf(cmd, "-botrun");
             if (botrun >= 0 && botrun + 1 < cmd.Length)
             {
@@ -110,7 +119,7 @@ namespace Hollowtide.World
                 gameObject.AddComponent<ReplayBanner>().File = replay;
                 if (replay.HasBox) { WorldGame.LookAt = replay.Centre; WorldGame.LookDistance = replay.Distance; }
             }
-            RealSim Make() => new RealSim { MaxRing = MaxRing, UseBot = useBot, Replay = replay };
+            ISimSource Make() => FilmSource.NextFilm != null ? new FilmSource() : new RealSim { MaxRing = MaxRing, UseBot = useBot, Replay = replay };   // a film plays from FilmSource (13 Nov)
             try { runner.Begin(Make); if (menuFirst) runner.SetSpeed(0); }
             catch (Exception e)
             {
@@ -120,7 +129,7 @@ namespace Hollowtide.World
                 runner.MapName = GameMaps.Fallback;
                 MaxRing = UiGameBridge.MapRing(runner.MapName, 0);
                 runner.MaxRing = MaxRing;
-                runner.Begin(() => new RealSim { MaxRing = MaxRing, UseBot = useBot });
+                runner.Begin(() => FilmSource.NextFilm != null ? new FilmSource() : new RealSim { MaxRing = MaxRing, UseBot = useBot });
             }
             if (playtest != null) { log = new PlaytestLog(runner); WorldGame.Follow = true; CameraRig.ExternalControl = true; }
             ui = new UiGameBridge(runner);

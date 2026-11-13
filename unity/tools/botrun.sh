@@ -4,7 +4,8 @@
 # Usage: unity/tools/with-lock.sh bash unity/tools/botrun.sh <personality> <seed> <map> [id] [why]
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-APP="$ROOT/unity/build/mac/Hollowtide.app"
+# BOTRUN_APP picks another build of the app (the IL2CPP one: unity/build/mac-il2cpp/Hollowtide.app); the Mono app by default.
+APP="${BOTRUN_APP:-$ROOT/unity/build/mac/Hollowtide.app}"
 personality="${1:?personality}"; seed="${2:?seed}"; map="${3:?map}"; id="${4:-}"; why="${5:-}"
 mkdir -p "$ROOT/unity/Logs/botrun"
 log="$ROOT/unity/Logs/botrun/${id:-$personality-$seed}.log"
@@ -25,7 +26,10 @@ args=(-batchmode -nographics -mute -ApplePersistenceIgnoreState YES -logFile "$l
 [ -n "$id" ] && args+=(-out "$id")
 [ -n "$why" ] && args+=(-why "$why")
 # Through open: the game sits in its own process group, never the terminal's.
-open -g -n "$APP" --args "${args[@]}"
+# MONO_ENV_OPTIONS reaches the app only through open's --env (13 Nov, sim's float test: --optimize=float32).
+envs=()
+[ -n "${MONO_ENV_OPTIONS:-}" ] && envs+=(--env "MONO_ENV_OPTIONS=$MONO_ENV_OPTIONS")
+open -g -n ${envs[@]+"${envs[@]}"} "$APP" --args "${args[@]}"
 pid=""
 # Found by its own log file, so several recordings side by side never mix up their copies.
 for _ in $(seq 1 60); do pid="$(pgrep -n -f "Hollowtide[.]ap[p]/Contents/MacOS/Hollowtide.*$(basename "$log")")"; [ -n "$pid" ] && break; sleep 0.5; done

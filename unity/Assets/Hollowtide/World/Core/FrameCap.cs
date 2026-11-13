@@ -45,12 +45,49 @@ namespace Hollowtide.World
             // OnApplicationFocus(false) and kept vsync on for a window nobody could see (12 Nov).
             focused = Application.isFocused;
             Apply();
+            NativeSize("boot");
+            if (Scripted) KeepPlayerKeys();
             Debug.Log($"frame cap: {(Scripted ? (Uncapped ? "scripted run, never vsync, uncapped" : "scripted run, never vsync") : "vsync only while in front")}, focused {focused}");
         }
 
         void OnApplicationFocus(bool on) { focused = on; Apply(); }
 
-        void Update() => Apply();
+        void Update()
+        {
+            Apply();
+            // Fullscreen entered (the green button, the menu's Full) at a smaller render size: back to the display's own size.
+            if (!Scripted && Screen.fullScreen != wasFull) { wasFull = Screen.fullScreen; if (wasFull) NativeSize("fullscreen"); }
+        }
+
+        bool wasFull;
+
+        // A scripted run never leaves its small window in the player's preferences: the keys Unity keeps the window in are read at
+        // start and written back on quit (the native size at boot covers it anyway, if Unity writes its own after this).
+        static readonly string[] WindowKeys = { "Screenmanager Resolution Width", "Screenmanager Resolution Height", "Screenmanager Fullscreen mode", "Screenmanager Resolution Use Native" };
+        readonly int[] kept = new int[4];
+        readonly bool[] had = new bool[4];
+        void KeepPlayerKeys() { for (int i = 0; i < WindowKeys.Length; i++) { had[i] = PlayerPrefs.HasKey(WindowKeys[i]); kept[i] = PlayerPrefs.GetInt(WindowKeys[i], 0); } }
+        void OnApplicationQuit()
+        {
+            if (!Scripted) return;
+            for (int i = 0; i < WindowKeys.Length; i++) { if (had[i]) PlayerPrefs.SetInt(WindowKeys[i], kept[i]); else PlayerPrefs.DeleteKey(WindowKeys[i]); }
+            PlayerPrefs.Save();
+        }
+
+        // The player's own launch renders at the display's real pixel size (12 Nov, Yassine: "all the screen is pixelised like it kept
+        // the render from small"): our scripted runs open small windows, Unity keeps the last size in the app's preferences
+        // (com.hollowtide.game, "Screenmanager Resolution Width"), and his next launch started at 640 x 360 stretched to his screen.
+        // A normal launch now always starts fullscreen at the display's native size, and entering fullscreen again does the same;
+        // a scripted run keeps the size it asked for. The log line is what the parade reads.
+        void NativeSize(string why)
+        {
+            if (Scripted || Application.platform == RuntimePlatform.WebGLPlayer) return;
+            int w = Display.main.systemWidth, h = Display.main.systemHeight;
+            if (w <= 0 || h <= 0) { var r = Screen.currentResolution; w = r.width; h = r.height; }
+            if (Screen.width != w || Screen.height != h || !Screen.fullScreen) Screen.SetResolution(w, h, FullScreenMode.FullScreenWindow);
+            wasFull = true;
+            Debug.Log($"screen: {why}, native {w} x {h} (was {Screen.width} x {Screen.height})");
+        }
 
         void Apply()
         {

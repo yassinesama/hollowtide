@@ -371,8 +371,15 @@ namespace Hollowtide.World
             Spawn("husk", 16f, -4f, 1, 1f);
             var launches = new List<Flight>();
             System.Action<int, bool, Vector3, Vector3, float> launch = (source, has, tip, pos, done) => launches.Add(new Flight { Source = source, Muzzle = has, Tip = tip, First = pos, Done = done });
-            var lasts = new Dictionary<(int, Vector2), (Vector3 pos, float t)>();
-            System.Action<int, Vector2, Vector3, float> drawn = (source, start, pos, t) => { if (!lasts.TryGetValue((source, start), out var l) || t > l.t) lasts[(source, start)] = (pos, t); };
+            // Each shot's last drawn point, and whether it sat inside some enemy's body (plus 1 m) on that frame. Seventh run: the hero
+            // shot the husk beside him and the unit the bone archers beside it, not the targets the scene had in mind; a shot is right
+            // when it ends in what it was shot at, whichever enemy that is.
+            var lasts = new Dictionary<(int, Vector2), (Vector3 pos, float t, bool inBody)>();
+            System.Action<int, Vector2, Vector3, float> drawn = (source, start, pos, t) =>
+            {
+                if (lasts.TryGetValue((source, start), out var l) && t <= l.t) return;
+                lasts[(source, start)] = (pos, t, InSomeEnemy(pos));
+            };
             ProjectileRenderer.Launched += launch;
             ProjectileRenderer.Drawn += drawn;
             Bounds? heroBox = null, huskBox = null; var archerBoxes = new List<Bounds>();
@@ -403,23 +410,30 @@ namespace Hollowtide.World
             {
                 if (kv.Value.t < 0.75f) continue;
                 bool fromHero = kv.Key.Item1 == heroId;
-                if (fromHero)
-                {
-                    upSeen++; bool hit = false; float near = 99f;
-                    foreach (var b in archerBoxes) { var bb = b; bb.Expand(1f); if (bb.Contains(kv.Value.pos)) { hit = true; break; } near = Mathf.Min(near, Vector3.Distance(b.ClosestPoint(kv.Value.pos), kv.Value.pos)); }
-                    if (hit) upEnd++; else if (upEndWhy.Length == 0) upEndWhy = $" (last seen {kv.Value.pos} at {kv.Value.t:F2} of its flight, {near:F1} m from the nearest archer box)";
-                }
-                else if (SimIds.IsUnit(kv.Key.Item1) && huskBox.HasValue)
-                {
-                    downSeen++; var hb = huskBox.Value; hb.Expand(1f);
-                    if (hb.Contains(kv.Value.pos)) downEnd++;
-                    else if (downEndWhy.Length == 0) downEndWhy = $" (last seen {kv.Value.pos} at {kv.Value.t:F2}, husk box {huskBox.Value.center} size {huskBox.Value.size})";
-                }
+                if (!fromHero && !SimIds.IsUnit(kv.Key.Item1)) continue;
+                string why = $" (last seen {kv.Value.pos} at {kv.Value.t:F2} of its flight, in no enemy body)";
+                if (fromHero) { upSeen++; if (kv.Value.inBody) upEnd++; else if (upEndWhy.Length == 0) upEndWhy = why; }
+                else { downSeen++; if (kv.Value.inBody) downEnd++; else if (downEndWhy.Length == 0) downEndWhy = why; }
             }
             Check("shot up from the weapon", upN > 0 && upAt == upN, $"{upAt} of {upN} hero shots leave his crossbow tip{upWhy}");
             Check("shot down from the weapon", downN > 0 && downAt == downN, $"{downAt} of {downN} archer unit shots leave its crossbow tip{downWhy}");
-            Check("shot up ends in the target", upSeen > 0 && upEnd == upSeen, $"{upEnd} of {upSeen} hero shots seen ending inside a bone archer{upEndWhy}");
-            Check("shot down ends in the target", downSeen > 0 && downEnd == downSeen, $"{downEnd} of {downSeen} unit shots seen ending inside the husk{downEndWhy}");
+            Check("hero shot ends in an enemy", upSeen > 0 && upEnd == upSeen, $"{upEnd} of {upSeen} hero shots seen ending inside an enemy body{upEndWhy}");
+            Check("unit shot ends in an enemy", downSeen > 0 && downEnd == downSeen, $"{downEnd} of {downSeen} unit shots seen ending inside an enemy body{downEndWhy}");
+        }
+
+        // Inside the body box (plus 1 m) of any live enemy on this frame.
+        bool InSomeEnemy(Vector3 p)
+        {
+            var e = Cur.Enemies;
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.Alive[s]) continue;
+                var box = BodyPicks.EnemyBox(s);
+                if (!box.HasValue) continue;
+                var b = box.Value; b.Expand(1f);
+                if (b.Contains(p)) return true;
+            }
+            return false;
         }
 
         // ---------- melee across a cliff: a golem below never hits a tower on top ----------

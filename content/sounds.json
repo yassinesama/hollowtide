@@ -104,7 +104,7 @@
   },
 
   "loops": {
-    "music.day":        {"clip": "music_day.ogg", "volume": 0.35, "playIn": ["Day"], "fadeSeconds": 4, "note": "Day only: Thatched Villagers, Kevin MacLeod, CC-BY 4.0, credit line in docs/sound/CREDITS.md. Dusk fades it out over the 20 s of dusk; no music at night, on purpose"},
+    "music.day":        {"clip": ["music_day.ogg", "music_day_village_consort.ogg", "music_day_pippin.ogg", "music_day_minstrel_guild.ogg", "music_day_master_of_the_feast.ogg", "music_day_the_britons.ogg"], "volume": 0.35, "playIn": ["Day"], "fadeSeconds": 4, "note": "Day only, six tracks in turn (13 Nov, Yassine: more of the same sort): Thatched Villagers, Village Consort, Pippin the Hunchback, Minstrel Guild, Master of the Feast, The Britons, all Kevin MacLeod, CC-BY 4.0, credit lines in docs/sound/CREDITS.md; the new five made as loud as the first (docs/sound/build_more_music.py). Dusk fades it out over the 20 s of dusk; no music at night, on purpose"},
     "ambience.night":   {"clip": "night_wind_loop.ogg", "volume": 0.2, "playIn": ["Dusk", "Night"], "fadeSeconds": 6, "note": "the night bed, a soft wind at -34 dB, any season but winter (B1 of the night page, 8 Nov). No music at night, on purpose"},
     "ambience.night.winter": {"clip": "winter_wind_loop.ogg", "volume": 0.37, "playIn": ["Dusk", "Night"], "season": "Winter", "fadeSeconds": 6, "note": "the winter night bed at -34 dB (B4); a row with a season wins over one without"},
     "ambience.wind":    {"clip": "winter_wind_loop.ogg", "volume": 0.3, "playIn": ["Day"], "season": "Winter", "fadeSeconds": 6, "note": "winter days; at dusk and night ambience.night.winter takes over"},

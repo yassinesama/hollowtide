@@ -331,12 +331,13 @@ namespace Hollowtide.Game
         /// Two columns of arrow towers across the road at this lane, his way: a straight trunk belt along the line, a junction on it at each
         /// pair (it feeds the tower on either side), the combiner's arrows routed into its head and its tail routed on into the Hearthfire.
         /// </summary>
-        void ColumnsOn(int lane, Vec2 at, (string, int) core)
+        void ColumnsOn(int lane, Vec2 at, (string, int) core) => ColumnsOn(lane, at, core, P.Columns);
+
+        void ColumnsOn(int lane, Vec2 at, (string, int) core, int pairs)
         {
             var fire = sim.Map.Hearthfire;
             var toFire = (fire - at).Normalized;
             bool alongY = Math.Abs(toFire.x) >= Math.Abs(toFire.y);                               // the road runs east to west: the line runs north to south
-            int pairs = P.Columns;
             // The trunk on tile centres; towers (2 by 2, on whole numbers) one tile each side of it.
             float tx = (float)Math.Floor(at.x) + 0.5f, ty = (float)Math.Floor(at.y) + 0.5f;
             var g = NewGroup($"columns {lane + 1}");
@@ -364,6 +365,7 @@ namespace Hollowtide.Game
         List<Vec2> planLanes = new List<Vec2>();
         List<List<Vec2>> planRoads = new List<List<Vec2>>();
         int scaleCooldown, scaled, scaledCamps;
+        readonly Dictionary<int, int> blocksOn = new Dictionary<int, int>();
         /// <summary>Family-2's last judgement, for the log: tonight's hit points against a night of the towers' shots.</summary>
         float lastNeed, lastHave;
 
@@ -497,6 +499,33 @@ namespace Hollowtide.Game
             int wood = st.PileByItem[st.ItemIndex("wood")];
             lastNeed = WaveHitPoints();
             lastHave = NightOfShots() * 0.35f;
+            if (lastHave < lastNeed && wood >= 25 && P.Columns > 0)
+            {
+                // His way: the defence grows by blocks. Every third step a catapult on its own mine; else one more block of columns on the
+                // next lane, beside the last one across the road (the line gets longer), fed from the combiner by a junction where it says.
+                var lanesNow = TonightLanes();
+                int li = lanesNow.Count > 0 ? lanesNow[scaled % lanesNow.Count] : scaled % planLanes.Count;
+                var lane = planLanes[li];
+                scaled++;
+                if (scaled % 3 == 0)
+                {
+                    var g = NewGroup($"scale catapult {scaled}");
+                    var cp = TowerSpot("catapult", lane, planRoads.Count > li ? planRoads[li] : null, 20 + scaled);
+                    int cat = Step(g, new PlaceBuilding("catapult", cp, 0));
+                    var q = NearestNode("quarry", cp);
+                    if (q != null) { int m = Step(g, Drill("quarry", q.Value, cp)); RouteStep(g, m, cat); }
+                    Log.Add($"t={st.Clock.Tick / 20,4}s tonight {lastNeed:0} hit points against {lastHave:0} landed: a catapult at {cp}");
+                    return;
+                }
+                var toFire = (sim.Map.Hearthfire - lane).Normalized;
+                var across = Math.Abs(toFire.x) >= Math.Abs(toFire.y) ? new Vec2(0, 1) : new Vec2(1, 0);
+                int block = blocksOn.TryGetValue(li, out int bn) ? bn + 1 : 1;
+                blocksOn[li] = block;
+                float shift = (2 * P.Columns + 2) * ((block + 1) / 2) * (block % 2 == 1 ? 1f : -1f);
+                ColumnsOn(li, lane + across * shift, ("#" + st.Hearthfire.Id, 0), P.Columns);
+                Log.Add($"t={st.Clock.Tick / 20,4}s tonight {lastNeed:0} hit points against {lastHave:0} landed: block {block + 1} of columns on lane {li + 1}");
+                return;
+            }
             if (lastHave < lastNeed && wood >= 25)
             {
                 var tonight = TonightLanes();

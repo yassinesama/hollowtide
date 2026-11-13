@@ -326,6 +326,13 @@ namespace Hollowtide.Game
             if (StepDropped(step.RouteFrom) || StepDropped(step.RouteTo)) { why = "end_dropped"; return null; }
             if (a == 0 || b == 0) { why = "waiting_for_ends"; return null; }
             var r = sim.RouteBelt(a, b);
+            // 13 Nov: the maker's output is taken. Do what the screen says: draw from the junction it names, or put one where it says and
+            // route from it next time round (a combiner feeding several trunks).
+            if (!r.Ok && r.Reason == "no_output" && Shaped)
+            {
+                if (r.FromJunction) r = sim.RouteBelt(r.OutputTo, b);
+                else if (r.OutputTo != 0 && sim.Apply(new PlaceBuilding(CommandLog.Junction, r.OutputAt, 0)).Ok) { why = "waiting_for_ends"; return null; }
+            }
             if (!r.Ok) { why = r.Reason; return null; }
             return new PlaceBelt(new List<Vec2>(r.Points));
         }

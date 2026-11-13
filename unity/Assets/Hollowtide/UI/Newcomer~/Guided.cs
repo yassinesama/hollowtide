@@ -68,7 +68,7 @@ namespace Hollowtide.UI.Newcomer
             Log.AppendLine("== guided game " + tv.GameId + " (" + (tv.Game + 1) + " of " + tv.Games + ") on " + Path.GetFileName(path) + " ==");
             report.AppendLine();
             report.AppendLine("Game " + tv.GameId + ":");
-            lastStep = -1; stepAt = 0; stuckSaid = false;
+            lastStep = -1; stepAt = 0; stuckSaid = false; fedTowers.Clear();
             var refusals = new Dictionary<string, int>();
             var nights = new List<string>();
             Phase lastPhase = sim.State.Clock.Phase;
@@ -79,7 +79,10 @@ namespace Hollowtide.UI.Newcomer
                 if (tv.Step != lastStep)
                 {
                     if (lastStep >= 0) report.AppendLine("- step " + (lastStep + 1) + " passed in " + ((T - stepAt) / Tps) + " s");
-                    lastStep = tv.Step; stepAt = T; stuckSaid = false; lastActKey = null; doneThisStep.Clear();
+                    lastStep = tv.Step; stepAt = T; stuckSaid = false; lastActKey = null;
+                    // A belt that fed a tower last step keeps feeding it: remember the tower (split or straight).
+                    foreach (var k in doneThisStep) if (k.StartsWith("feed ") && int.TryParse(k.Substring(k.LastIndexOf(' ') + 1), out int fedId)) fedTowers.Add(fedId);
+                    doneThisStep.Clear();
                     Say("step " + (tv.Step + 1) + " of " + tv.Steps + ", mission " + tv.Mission + " \"" + MissionPlan.Line(tv.MissionText, tv.MissionCount, tv.MissionTotal) + "\": \"" + tv.Text + "\"  allow: " + string.Join(" ", tv.Allow) + (tv.Button.Length > 0 ? "  button: " + tv.Button : ""));
                 }
                 if (T % Every == 0) Act(tv, refusals);
@@ -292,7 +295,7 @@ namespace Hollowtide.UI.Newcomer
                         var towers = Of(kind);
                         if (towers.Count < count) return Place(kind, allow, refusals);
                         string what = item ?? (Of("sawmill").Count > 0 ? "plank" : "wood");
-                        foreach (var t in towers) if (Feed(what, t, allow, refusals)) return true;
+                        foreach (var t in towers) if (!fedTowers.Contains(t) && Feed(what, t, allow, refusals)) return true;
                         return false;
                     }
                 case "selected":
@@ -329,10 +332,14 @@ namespace Hollowtide.UI.Newcomer
             int from = makers[makers.Count - 1];
             if (doneThisStep.Contains("feed " + from + " " + to)) return false;
             var r = sim.RouteBelt(from, to);
-            if (r.Ok) return Belt(from, to, "feed " + item, allow, refusals, "feed " + from + " " + to);
+            if (r.Ok) return Belt(from, to, "feed " + item, allow, refusals, "feed " + from + " " + to) && Fed(to);
             // The maker's output is taken: split its belt. The target's input is taken: join into its belt.
-            if (r.Reason == "no_output") return Junction(PosOf(from), j => Belt(j, to, "split " + item + " off at a junction", allow, refusals, "feed " + from + " " + to), allow, refusals);
+            // No free output, or no way round the belts already there (sim a08df40 answers no_route for a maker
+            // whose one output is taken): split its belt with a junction, as the step's sentence says.
+            if ((r.Reason == "no_output" || r.Reason == "no_route") && !doneThisStep.Contains("split tried " + from + " " + to) && Junction(PosOf(from), j => Belt(j, to, "split " + item + " off at a junction", allow, refusals, "feed " + from + " " + to), allow, refusals)) return true;
             if (r.Reason == "no_input") return Junction(PosOf(to), j => Belt(from, j, "join " + item + " in at a junction", allow, refusals, "feed " + from + " " + to), allow, refusals);
+            // Any other no from the route planner: said once a step, with the player's words for it.
+            if (Once("route no " + from + " " + to)) { acting = null; Say("ROUTE NO from " + mk + " to " + to + " for " + item + ": " + r.Reason + " = \"" + reasons.Route(r.Reason, mk, "tower") + "\""); }
             return false;
         }
 
@@ -366,8 +373,15 @@ namespace Hollowtide.UI.Newcomer
                         if (after.Count > 0) pendingJunction = after[0];
                         return true;
                     }
+            // No belt tile takes a junction: try the nearest once, so the log says why.
+            if (tiles.Count > 0 && Once("junction why " + tiles[0].Pos.x + "," + tiles[0].Pos.y)) { Do(new PlaceBuilding("belt_junction", tiles[0].Pos, 0), "a junction, though the check said no", refusals); return true; }
+            if (tiles.Count == 0 && Once("junction none")) Say("no belt tile within 10 m to put a junction on");
             return false;
         }
+
+        // Towers fed in an earlier step stay fed: the next step's second tower is the one to feed.
+        readonly HashSet<int> fedTowers = new HashSet<int>();
+        bool Fed(int to) { if (doneThisStep.Any(k => k.EndsWith(" " + to))) fedTowers.Add(to); return true; }
 
         bool Belt(int from, int to, string why, HashSet<string> allow, Dictionary<string, int> refusals, string key = null)
         {

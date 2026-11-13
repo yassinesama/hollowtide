@@ -289,6 +289,8 @@ namespace Hollowtide.Game
         public const string FewTrees = "few_trees";
         /// <summary>RouteBelt (12 Nov): the two are already joined by a belt; nothing to lay.</summary>
         public const string AlreadyLinked = "already_linked";
+        /// <summary>RouteBelt (13 Nov): the two touch with no tile between them for a belt (a maker's front flush against the fire); they are not linked.</summary>
+        public const string NoRoom = "no_room";
         /// <summary>Result.Warning on an extractor placed with no free cell beside it for a belt (trees all round): still placed, its goods cannot leave yet.</summary>
         public const string BoxedIn = "boxed_in";
         public const string WrongItem = "wrong_item";

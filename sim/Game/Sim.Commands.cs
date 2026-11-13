@@ -58,6 +58,12 @@ namespace Hollowtide.Game
             public bool Ok;
             public string Reason;
             public IReadOnlyList<Vec2> Points = new Vec2[0];
+            /// <summary>
+            /// 12 Nov (ui's bot): no_output because the maker's output already runs somewhere: the belt piece it gives into (0 none) and where,
+            /// so the screen can say "its output is taken: put a junction on its belt".
+            /// </summary>
+            public int OutputTo;
+            public Vec2 OutputAt;
         }
 
         readonly Dictionary<(int, int), BeltRoute> routeCache = new Dictionary<(int, int), BeltRoute>();
@@ -88,10 +94,16 @@ namespace Hollowtide.Game
         /// </summary>
         BeltRoute Laid(BeltRoute route, int fromId, int toId)
         {
+            if (!route.Ok && route.Reason == "no_route") return OutputTaken(fromId) ?? route;
             if (!route.Ok) return route;
             var check = DoPlaceBelt((PlaceBelt)Snap(new PlaceBelt(new List<Vec2>(route.Points))), false);   // judged as PlaceBelt will judge it, snap included
             if (check.Ok) return route;
-            if (check.Reason == Reasons.BadShape) return new BeltRoute { Ok = false, Reason = Reasons.AlreadyLinked };   // a route the router made is square: nothing new to lay
+            if (check.Reason == Reasons.BadShape)                                               // a route the router made is square: nothing new to lay
+            {
+                bool feeds = false;
+                foreach (var l in BuildingLinks(fromId)) if (l.Out) feeds = true;
+                return new BeltRoute { Ok = false, Reason = feeds && route.Points.Count > 2 ? Reasons.AlreadyLinked : Reasons.NoRoom };   // touching, no tile between: no room
+            }
             if (check.Reason != null && check.Reason.StartsWith("not_enough") && check.Bridges.Count > 0)
             {
                 World.RouteWithoutBridges = true;
@@ -101,6 +113,17 @@ namespace Hollowtide.Game
                 if (round != null && DoPlaceBelt((PlaceBelt)Snap(new PlaceBelt(round)), false).Ok) return new BeltRoute { Ok = true, Points = round.ToArray(), Reversed = World.LastRouteReversed };
             }
             return new BeltRoute { Ok = false, Reason = check.Reason, Points = route.Points, Reversed = route.Reversed };
+        }
+
+        /// <summary>No way out because every side the maker gives on is already taken by a belt: no_output, and that belt. Null when it is not so.</summary>
+        BeltRoute OutputTaken(int fromId)
+        {
+            var links = BuildingLinks(fromId);
+            int to = 0;
+            foreach (var l in links) if (l.Out) { to = l.OtherId; break; }
+            if (to == 0) return null;
+            var at = World.BeltPieces.TryResolve(to, out int ps) ? World.BeltPieces.items[ps].Pos : default;
+            return new BeltRoute { Ok = false, Reason = "no_output", OutputTo = to, OutputAt = at };
         }
 
         readonly Dictionary<(int, int, int, int), BeltRoute> pointRouteCache = new Dictionary<(int, int, int, int), BeltRoute>();

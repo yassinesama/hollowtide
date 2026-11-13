@@ -101,6 +101,65 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_sawmill_dropped_against_the_fire_says_no_room_for_a_belt()
+        {
+            var sim = Valley();
+            var h = sim.Map.Hearthfire;
+            var line = sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { h + new Vec2(0.5f, 10.5f), h + new Vec2(0.5f, 1.5f) }));   // wood would come down this into the fire
+            Assert.True(line.Ok, line.Reason);
+            var mill = sim.Apply(new PlaceBuilding("sawmill", h + new Vec2(0.5f, 3.5f), 0));        // across it, its front row against the fire (seed 7)
+            output.WriteLine($"mill: {mill.Ok} {mill.Reason}");
+            Assert.True(mill.Ok, mill.Reason);
+            for (int t = 0; t < 20 * 6; t++) sim.Tick();
+            var again = sim.RouteBelt(mill.Id, First(sim, "hearthfire"));
+            output.WriteLine($"route: {again.Ok} {again.Reason} {string.Join(" ", again.Points)}");
+            Assert.False(again.Ok);
+            Assert.Equal(Reasons.NoRoom, again.Reason);                                         // touching, no belt between: not linked, and no room for one
+        }
+
+        [Fact]
+        public void A_ground_tower_asked_to_shoot_a_bat_says_cannot_hit_air()
+        {
+            var sim = Valley();
+            var cat = sim.Apply(new PlaceBuilding("catapult", sim.Map.Hearthfire + new Vec2(8, 8), 0));
+            Assert.True(cat.Ok, cat.Reason);
+            sim.Apply(new DebugSpawnEnemyAt("bat", sim.Map.Hearthfire + new Vec2(14, 14), 1, 1f));
+            int bat = 0;
+            var e = sim.World.Enemies;
+            for (int s = 0; s < e.High; s++) if (e.IsAlive(s) && sim.Content.Tables.Enemies[e.kind[s]].Name == "bat") bat = e.IdOf(s);
+            Assert.NotEqual(0, bat);
+            var r = sim.Check(new AttackTarget(new System.Collections.Generic.List<int> { cat.Id }, bat));
+            Assert.Equal(Hollowtide.Game.Sim.CannotHitAir, r.Reason);
+        }
+
+        [Fact]
+        public void A_maker_whose_output_already_runs_somewhere_says_no_output_and_where()
+        {
+            var sim = Valley();
+            var h = sim.Map.Hearthfire;
+            var mill = sim.Apply(new PlaceBuilding("sawmill", h + new Vec2(8.5f, 8.5f), 0));
+            Assert.True(mill.Ok, mill.Reason);
+            int belts = 0;
+            for (int i = 0; i < 4; i++)                                                         // every front tile it gives on, belted to the fire
+            {
+                var toFire = sim.RouteBelt(mill.Id, First(sim, "hearthfire"));
+                if (!toFire.Ok) break;
+                Assert.True(sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2>(toFire.Points))).Ok);
+                belts++;
+                sim.Tick();
+            }
+            Assert.True(belts > 0);
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", h + new Vec2(16, 2), 0));
+            Assert.True(tower.Ok, tower.Reason);
+            sim.Tick();
+            var r = sim.RouteBelt(mill.Id, tower.Id);
+            output.WriteLine($"mill to tower: {r.Ok} {r.Reason} output to {r.OutputTo} at {r.OutputAt}");
+            Assert.False(r.Ok);
+            Assert.Equal("no_output", r.Reason);
+            Assert.NotEqual(0, r.OutputTo);
+        }
+
+        [Fact]
         public void A_belt_route_between_ids_that_are_not_buildings_says_not_found()
         {
             var sim = Valley();

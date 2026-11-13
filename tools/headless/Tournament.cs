@@ -612,6 +612,12 @@ namespace Hollowtide.Headless
                 if (!w.Buildings.IsAlive(s)) continue;
                 var b = w.Buildings.Items[s];
                 var k = sim.Content.Tables.Buildings[b.Kind];
+                if (k.Name == "combiner" || k.Name == "unloader")
+                {
+                    var stock = new List<string>();
+                    if (b.Stock != null) for (int i = 0; i < b.Stock.Length; i++) if (b.Stock[i] > 0) stock.Add($"{b.Stock[i]} {sim.State.ItemName(i)}");
+                    towers.Add($"{k.Name}@{b.Pos.x:0},{b.Pos.y:0}{(b.Wrecked ? " WRECK" : "")} holds {string.Join(", ", stock.DefaultIfEmpty("nothing"))}, out {b.OutTotal}, stall {b.Stall}, ways out {b.OutWayCount}");
+                }
                 if (k.Name == "barracks")
                 {
                     var stock = new List<string>();

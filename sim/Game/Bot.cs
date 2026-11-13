@@ -22,6 +22,8 @@ namespace Hollowtide.Game
         internal sealed class PlanStep
         {
             public Command Command; public int Id; public bool Done; public int BlockedSeconds; public bool Abandoned; public int LostDay; public int LostToday; public int WaitNoteDay; public string WaitNoteWhy;
+            /// <summary>Round 10: how often this building moved to a free spot because something stood on its planned one.</summary>
+            public int Moves;
             /// <summary>A belt routed when it is built, between two planned buildings (group name, step index); Command is set then.</summary>
             public (string group, int index) RouteFrom, RouteTo;
             public bool Routed => RouteFrom.group != null;
@@ -508,10 +510,15 @@ namespace Hollowtide.Game
                     }
                     // 11 Nov: a belt laid since the plan was made crosses the spot: the generic plan moves the building to the nearest free spot
                     // (an extractor to the nearest free node of its kind) instead of dropping it, since nothing is routed to it yet.
-                    if (genericPlan && step.Command is PlaceBuilding moved && r.Reason.StartsWith("belt_crosses") && Moved(moved) is PlaceBuilding again)
+                    // Round 10 (the stone arrow chain lost its mine and combiner: moved once, blocked again, dropped): a personality's building also moves
+                    // when its spot is blocked, up to 5 times, before the step is dropped.
+                    bool movable = r.Reason.StartsWith("belt_crosses") || (Shaped && (r.Reason == "blocked" || r.Reason.StartsWith("overlaps")) && step.Moves < 5);
+                    if (genericPlan && step.Command is PlaceBuilding moved && movable && Moved(moved) is PlaceBuilding again)
                     {
                         step.Command = again;
-                        Log.Add($"t={st.Clock.Tick / 20,4}s a belt crosses the {Describe(moved)}: moved to {again.Pos}");
+                        step.Moves++;
+                        step.BlockedSeconds = 0;
+                        Log.Add($"t={st.Clock.Tick / 20,4}s the {Describe(moved)} is {r.Reason}: moved to {again.Pos}");
                         break;
                     }
                     // Blocked here: only this group waits. After a minute of trying, this one step is dropped and the group goes on.

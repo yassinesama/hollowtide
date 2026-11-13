@@ -1,0 +1,109 @@
+"""Keeps about 20 recorded bot games for the replay viewer's menu (13 Nov, design).
+
+Reads every replays/<id>/meta.json and marks.json in the app's data folder. Per map, it keeps the games that went furthest
+and the ones that ended differently from the rest (a win, the earliest loss, the lowest Hearthfire survived longest), and
+writes each kept game's "why" line from what happened in that game. The others move to replays-pool/, out of the menu,
+kept on disk. Then it rewrites replays/index.json. Usage: python3 -I unity/tools/pick_replays.py [how many, default 20]
+"""
+import json
+import os
+import shutil
+import sys
+
+DATA = os.path.expanduser("~/Library/Application Support/hollowtide/Hollowtide")
+LIVE, POOL = os.path.join(DATA, "replays"), os.path.join(DATA, "replays-pool")
+
+
+def load(folder):
+    games = []
+    if not os.path.isdir(folder):
+        return games
+    for name in sorted(os.listdir(folder)):
+        d = os.path.join(folder, name)
+        try:
+            meta = json.load(open(os.path.join(d, "meta.json")))
+            marks = json.load(open(os.path.join(d, "marks.json")))
+        except (OSError, ValueError):
+            continue
+        nights = [m for m in marks if m["kind"] == "night"]
+        low = next((m for m in marks if m["kind"] == "lowest_hearthfire"), None)
+        loss = next((m for m in marks if m["kind"] == "first_big_loss"), None)
+        games.append({"dir": d, "meta": meta, "nights": len(nights), "low": low, "loss": loss})
+    return games
+
+
+def why(g):
+    m = g["meta"]
+    parts = []
+    if m["outcome"] == "won":
+        parts.append("holds every night")
+    else:
+        parts.append(f"falls on night {g['nights']}")
+    if g["loss"]:
+        parts.append(g["loss"]["label"].lower())
+    if g["low"]:
+        parts.append(g["low"]["label"].lower())
+    return f"{m['personality']}: " + ", ".join(parts)
+
+
+def main():
+    want = int(sys.argv[1]) if len(sys.argv) > 1 else 20
+    games = load(LIVE) + load(POOL)
+    # Only games made on the sim this app carries replay exactly; the rest go to the pool.
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    build = open(os.path.join(root, "unity/Assets/Hollowtide/Bridge/Sim/Game/SimBuild.cs")).read()
+    sim_now = build.split('public const string Commit = "')[1].split('"')[0]
+    old = [g for g in games if g["meta"].get("simCommit") != sim_now]
+    games = [g for g in games if g["meta"].get("simCommit") == sim_now]
+    for g in old:
+        if os.path.dirname(g["dir"]) == LIVE:
+            os.makedirs(POOL, exist_ok=True)
+            shutil.move(g["dir"], os.path.join(POOL, os.path.basename(g["dir"])))
+    if old:
+        print(f"pick: {len(old)} games made on another sim set aside")
+    if not games:
+        print("pick: no recorded games")
+        return
+    by_map = {}
+    for g in games:
+        by_map.setdefault(g["meta"]["map"], []).append(g)
+    keep = []
+    per_map = max(1, want // max(1, len(by_map)))
+    for mp, gs in sorted(by_map.items()):
+        gs.sort(key=lambda g: (g["meta"]["outcome"] == "won", g["nights"], g["meta"]["ticks"]), reverse=True)
+        chosen = []
+        for g in gs:   # different endings first: a win, then the earliest loss, then furthest
+            if g["meta"]["outcome"] == "won" and g not in chosen:
+                chosen.append(g)
+                break
+        earliest = min(gs, key=lambda g: (g["nights"], g["meta"]["ticks"]))
+        if earliest not in chosen:
+            chosen.append(earliest)
+        for g in gs:
+            if len(chosen) >= per_map:
+                break
+            if g not in chosen:
+                chosen.append(g)
+        keep += chosen
+    os.makedirs(LIVE, exist_ok=True)
+    os.makedirs(POOL, exist_ok=True)
+    kept_ids = set()
+    for g in keep:
+        g["meta"]["why"] = why(g)
+        target = os.path.join(LIVE, os.path.basename(g["dir"]))
+        if g["dir"] != target:
+            shutil.move(g["dir"], target)
+            g["dir"] = target
+        json.dump(g["meta"], open(os.path.join(target, "meta.json"), "w"), indent=1)
+        kept_ids.add(g["meta"]["id"])
+    for g in games:
+        if g["meta"]["id"] not in kept_ids and os.path.dirname(g["dir"]) == LIVE:
+            shutil.move(g["dir"], os.path.join(POOL, os.path.basename(g["dir"])))
+    index = [{k: g["meta"].get(k) for k in ("id", "personality", "map", "reached", "why", "ticks")} | {"simHash": g["meta"].get("simCommit")} for g in keep]
+    json.dump(index, open(os.path.join(LIVE, "index.json"), "w"), indent=1)
+    print(f"pick: {len(keep)} of {len(games)} games kept for the menu")
+    for g in keep:
+        print(f"  {g['meta']['id']}: {g['meta']['reached']} ({g['meta']['why']})")
+
+
+main()

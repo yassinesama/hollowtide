@@ -36,12 +36,28 @@ namespace Hollowtide.Game
         public bool NewcomerPlan;
         /// <summary>The generic bot of before, untouched: towers on the road, its own walls and groups. Every other personality uses the placement rule.</summary>
         public bool Reference;
+        /// <summary>
+        /// Family-2 (13 Nov, after the first tournament: every bot under built). Each day it reads tonight's announced wave, weighs its hit points
+        /// against what its fed towers shoot in a night, and adds a fed tower (with its camp, and stone arrows when a combiner stands) until they
+        /// match; with wood to spare it adds a camp into the core. Stone arrows for every personality (the best ammo a rule bot makes).
+        /// </summary>
+        public bool ScaleToWave;
 
         /// <summary>The dials in one line, for the data file and the replay index.</summary>
         public string Dials() =>
-            $"walls={Walls} towers={Towers} ammo={Ammo} mix={Mix} economyFirst={EconomyFirst} bank={Bank} hero={Hero} tech={Tech} units={Units} reinforce={Reinforce} newcomer={NewcomerPlan} reference={Reference}";
+            $"walls={Walls} towers={Towers} ammo={Ammo} mix={Mix} economyFirst={EconomyFirst} bank={Bank} hero={Hero} tech={Tech} units={Units} reinforce={Reinforce} newcomer={NewcomerPlan} reference={Reference} scale={ScaleToWave}";
 
         public Personality Copy() => (Personality)MemberwiseClone();
+
+        /// <summary>The same personality as family-2: scaled to the wave, stone arrows. The reference stays as it was.</summary>
+        public Personality Scaled()
+        {
+            var c = Copy();
+            if (c.Reference) return c;
+            c.ScaleToWave = true;
+            if (c.Ammo == AmmoDial.Wood) c.Ammo = AmmoDial.StoneArrows;
+            return c;
+        }
 
         /// <summary>The named personalities, in the order they are reported.</summary>
         public static readonly string[] Names = { "optimiser", "newcomer", "turtle", "greedy", "hero_carry", "many_towers", "few_strong", "combiner", "upgrader" };
@@ -66,8 +82,8 @@ namespace Hollowtide.Game
 
     public sealed partial class Bot
     {
-        /// <summary>Which version of the bot family played a row of tournament data: family-1 the first dials (13 Nov), family-2 the bots that scale to the wave.</summary>
-        public const string FamilyVersion = "family-1";
+        /// <summary>Which bot played a row of tournament data: reference (the generic bot of before), family-1 (the first dials, 13 Nov), family-2 (scaled to the wave), or none.</summary>
+        public string Version => P == null ? "none" : P.Reference ? "reference" : P.ScaleToWave ? "family-2" : "family-1";
 
         /// <summary>The personality playing, or null for the bots of before (first map plan, newcomer hook, benches).</summary>
         public readonly Personality P;
@@ -285,17 +301,179 @@ namespace Hollowtide.Game
                     }
                 });
 
+            planLanes = lanes; planRoads = roads;
             foreach (var a in P.EconomyFirst ? works : defence) a();
             foreach (var a in P.EconomyFirst ? defence : works) a();
         }
 
         (string group, int index) barracksStep;
+        List<Vec2> planLanes = new List<Vec2>();
+        List<List<Vec2>> planRoads = new List<List<Vec2>>();
+        int scaleCooldown, scaled, scaledCamps;
+        /// <summary>Family-2's last judgement, for the log: tonight's hit points against a night of the towers' shots.</summary>
+        float lastNeed, lastHave;
+
+        /// <summary>The lanes the wave preview shows tonight (a rift with a next wave), by index in planLanes; empty before dusk or with none shown.</summary>
+        List<int> TonightLanes()
+        {
+            var st = sim.State;
+            var lanes = new List<int>();
+            foreach (var r in st.Rifts)
+            {
+                if (!r.Open || r.NextWave.Count == 0) continue;
+                int best = -1; float bd = float.MaxValue;
+                for (int i = 0; i < planLanes.Count; i++) { float d = Vec2.Dist(planLanes[i], r.Pos); if (d < bd) { bd = d; best = i; } }
+                if (best >= 0 && !lanes.Contains(best)) lanes.Add(best);
+            }
+            return lanes;
+        }
+
+        int emergencyCooldown;
+
+        /// <summary>The hero at night: bow range of the enemy nearest the fire, between it and the fire; nothing near: the stand of tonight's lane.</summary>
+        void EngageAtNight()
+        {
+            var st = sim.State;
+            var h = st.Hero;
+            var fire = st.Hearthfire.Pos;
+            float bow = sim.Content.Hero.BowRange;
+            int target = -1; float td = 45f;
+            for (int s = 0; s < st.Enemies.High; s++)
+            {
+                if (!st.Enemies.IsAlive(s)) continue;
+                float d = Vec2.Dist(new Vec2(st.Enemies.X[s], st.Enemies.Y[s]), fire);
+                if (d < td) { td = d; target = s; }
+            }
+            if (target >= 0)
+            {
+                var e = new Vec2(st.Enemies.X[target], st.Enemies.Y[target]);
+                if (Vec2.Dist(h.Pos, e) > bow - 1f)
+                {
+                    var stand = e + (fire - e).Normalized * Math.Min(bow - 2f, Vec2.Dist(e, fire));
+                    sim.Apply(new HeroMove(stand));
+                }
+                return;
+            }
+            var lanes = TonightLanes();
+            Vec2 wait = nightStands.Count == 0 ? fire : nightStands[Math.Min(lanes.Count > 0 ? lanes[0] : 0, nightStands.Count - 1)];
+            if (Vec2.Dist(h.Pos, wait) > 1.5f) sim.Apply(new HeroMove(wait));
+        }
+
+        /// <summary>
+        /// At night (every personality but the reference), when 5 or more enemies are within 12 m of the fire: an arrow tower on the nearest free spot between them and the
+        /// fire, fed by the hero from the pile (one every 15 seconds, while 10 wood is left).
+        /// </summary>
+        void EmergencyTower()
+        {
+            var st = sim.State;
+            if (--emergencyCooldown > 0) return;
+            var fire = st.Hearthfire.Pos;
+            int n = 0; var sum = Vec2.Zero;
+            for (int s = 0; s < st.Enemies.High; s++)
+            {
+                if (!st.Enemies.IsAlive(s)) continue;
+                var p = new Vec2(st.Enemies.X[s], st.Enemies.Y[s]);
+                if (Vec2.Dist(p, fire) < 12f) { n++; sum = sum + p; }
+            }
+            if (n < 5 || st.PileByItem[st.ItemIndex("wood")] < 10) return;
+            var at = sum * (1f / n);
+            var spot = Spot("arrow_tower", fire + (at - fire).Normalized * 4f);
+            var r = sim.Apply(new PlaceBuilding("arrow_tower", spot, 0));
+            emergencyCooldown = 15;
+            if (!r.Ok) return;
+            handFed[r.Id] = "wood";
+            sim.Apply(new SetFocus(new List<int> { r.Id }, "ranged"));
+            Log.Add($"t={st.Clock.Tick / 20,4}s {n} enemies at the fire: an arrow tower at {spot}");
+        }
+
+        /// <summary>Tonight's announced wave in hit points: each entry's count times its groups times its hit points, on every rift.</summary>
+        float WaveHitPoints()
+        {
+            var t = sim.Content.Tables;
+            float shown = 0;
+            foreach (var r in sim.State.Rifts) foreach (var w in r.NextWave) shown += t.Enemies[w.Enemy].Hp * w.Count * Math.Max(1, w.Groups);
+            if (shown > 0) return shown;                                                         // at dusk: what the preview shows
+            var wave = new List<WaveEntry>();
+            sim.WaveFor(sim.State.Clock.Day, wave, out int boss, out _);
+            float hp = 0;
+            foreach (var w in wave) hp += t.Enemies[w.Enemy].Hp * w.Count * Math.Max(1, w.Groups);
+            if (boss >= 0) hp += t.Enemies[boss].Hp;
+            return hp * Math.Max(1, sim.State.Rifts.Count);
+        }
+
+        /// <summary>What the standing towers shoot in a night: each one's best feed it can be given (stone arrows once a combiner stands), damage times shots a second, times the night's seconds.</summary>
+        float NightOfShots()
+        {
+            var st = sim.State;
+            var t = sim.Content.Tables;
+            bool stone = groups.Exists(g => g.Name == "stone arrows" && g.Steps.Count > 3 && g.Steps[3].Done);
+            int stoneItem = st.ItemIndex("stone_arrow"), wood = st.ItemIndex("wood");
+            float dps = 0;
+            for (int s = 0; s < st.Buildings.High; s++)
+            {
+                if (!st.Buildings.IsAlive(s)) continue;
+                var b = st.Buildings.Items[s];
+                if (b.Wrecked || !st.IsTower(b)) continue;
+                var feeds = t.Buildings[b.Kind].FeedByItem;
+                if (feeds == null) continue;
+                ShotKind best = null;
+                if (stone && stoneItem >= 0 && stoneItem < feeds.Length) best = feeds[stoneItem];
+                if (best == null && wood >= 0 && wood < feeds.Length) best = feeds[wood];
+                if (best == null) foreach (var f in feeds) if (f != null) { best = f; break; }
+                if (best != null) dps += best.Damage * best.ShotsPerSecond;
+            }
+            return dps * sim.Content.Calendar.NightSeconds;
+        }
+
+        /// <summary>
+        /// Family-2, every 5 seconds by day and dusk: when a night of shots is short of tonight's hit points (a tower lands about a third of
+        /// its shots), one more fed tower on the next lane; else, with 200 wood spare, one more camp into the core (two a day at most).
+        /// </summary>
+        void ScaleStep()
+        {
+            if (!Shaped || !P.ScaleToWave) return;
+            var st = sim.State;
+            if (planLanes.Count == 0) return;
+            if (st.Clock.Phase == Phase.Night) return;
+            if (--scaleCooldown > 0) return;
+            scaleCooldown = 5;
+            foreach (var g in groups)
+                if (g.Name.StartsWith("scale") && !g.Skipped)
+                    foreach (var step in g.Steps) if (!step.Done && !step.Abandoned) return;   // the last one first
+            int wood = st.PileByItem[st.ItemIndex("wood")];
+            lastNeed = WaveHitPoints();
+            lastHave = NightOfShots() * 0.35f;
+            if (lastHave < lastNeed && wood >= 25)
+            {
+                var tonight = TonightLanes();
+                int i = tonight.Count > 0 ? tonight[scaled % tonight.Count] : scaled % planLanes.Count;   // at dusk: the side the preview shows
+                var g = NewGroup($"scale tower {++scaled}");
+                var tp = TowerSpot("arrow_tower", planLanes[i], planRoads.Count > i ? planRoads[i] : null, 8 + scaled);
+                int tw = Step(g, new PlaceBuilding("arrow_tower", tp, 0));
+                var wn = NearestNode("woods", tp, take: false);
+                if (wn != null && Vec2.Dist(wn.Value, tp) <= 14f) { wn = NearestNode("woods", tp); int camp = Step(g, Drill("woods", wn.Value, tp)); RouteStep(g, camp, tw); }
+                var comb = groups.Find(x => x.Name == "stone arrows");
+                if (comb != null && comb.Steps.Count > 3) RouteStep(g, ("stone arrows", 3), tw);
+                Log.Add($"t={st.Clock.Tick / 20,4}s tonight {lastNeed:0} hit points against {lastHave:0} landed: one more tower at {tp}");
+                return;
+            }
+            if (st.Clock.Phase == Phase.Day && wood > 200 && scaledCamps < 2 * st.Clock.Day)
+            {
+                var w = NearestNode("woods", sim.Map.Hearthfire);
+                if (w == null) return;
+                var g = NewGroup($"scale camp {++scaledCamps}");
+                int c = Step(g, Drill("woods", w.Value, sim.Map.Hearthfire));
+                g.Steps.Add(new PlanStep { RouteFrom = (g.Name, c), RouteTo = ("#" + st.Hearthfire.Id, 0) });
+                Log.Add($"t={st.Clock.Tick / 20,4}s {wood} wood spare: one more camp into the core at {w.Value}");
+            }
+        }
 
         /// <summary>Once a second, by day: research, reinforce, walls to the strongest kind as they come back. Returns nothing; each is one command at most.</summary>
         void PersonalityStep()
         {
             if (!Shaped) return;
             var st = sim.State;
+            if (!heroFocusSet) { heroFocusSet = sim.Apply(new SetFocus(new List<int> { st.Hero.Id }, "ranged")).Ok; }   // the hero takes archers first too
             // Research: every ember as it comes, down the dial's column (balanced: round the three columns in turn).
             if (P.Tech != Personality.TechDial.None && sim.Embers > 0)
             {
@@ -316,6 +494,7 @@ namespace Hollowtide.Game
                     if (pick != null && sim.Apply(new Research(pick)).Ok) { Bought.Add((pick, st.Clock.Day)); Log.Add($"t={st.Clock.Tick / 20,4}s researched {pick}"); break; }
                 }
             }
+            if (st.Clock.Phase == Phase.Night) EmergencyTower();                                // every personality builds where they get through
             if (st.Clock.Phase != Phase.Day) return;
             // Reinforce: one tower a second to stone, while the pile keeps 10 blocks for walls and rebuilding.
             if (P.Reinforce && st.PileByItem[st.ItemIndex("block")] > 15)
@@ -327,6 +506,8 @@ namespace Hollowtide.Game
                     if (sim.Check(new UpgradeBuilding(b.Id)).Ok) { sim.Apply(new UpgradeBuilding(b.Id)); Log.Add($"t={st.Clock.Tick / 20,4}s reinforced the {st.BuildingKindName(b.Kind)} at {b.Pos}"); break; }
                 }
         }
+
+        bool heroFocusSet;
 
         int TierOf(string id) { foreach (var t in sim.Content.Techs) if (t.Id == id) return t.Tier; return int.MaxValue; }
 

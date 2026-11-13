@@ -30,10 +30,22 @@ namespace Hollowtide.Headless
             int nights = int.Parse(Arg("--nights", "12"));
             int threads = int.Parse(Arg("--threads", Math.Max(1, Environment.ProcessorCount - 2).ToString()));
             string outName = Arg("--out", "tournament");
+            family = int.Parse(Arg("--family", "1"));
+            trace = int.Parse(Arg("--trace", "0"));
             string outDir = Path.Combine(HeadlessDir(), "out", outName);
             Directory.CreateDirectory(outDir);
 
             var jobs = new List<(string who, string map, ulong seed)>();
+            // 13 Nov, the human reference: --human <command log> plays a player's own game through the same counters (his commands, no bot).
+            string humanFile = Arg("--human", null);
+            CommandLog.Log human = null;
+            if (humanFile != null)
+            {
+                human = CommandLog.Read(File.ReadAllLines(humanFile));
+                names = new[] { "human" };
+                maps = new[] { Path.GetFileNameWithoutExtension(human.Map) };
+                seeds = new List<ulong> { human.Seed };
+            }
             foreach (var who in names) foreach (var map in maps) foreach (var seed in seeds) jobs.Add((who, map, seed));
             Console.WriteLine($"tournament: {names.Length} personalities, {maps.Length} maps, {seeds.Count} seeds: {jobs.Count} games on {threads} threads, to night {nights}");
             var results = new GameResult[jobs.Count];
@@ -43,7 +55,7 @@ namespace Hollowtide.Headless
             Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = threads }, i =>
             {
                 var (who, map, seed) = jobs[i];
-                try { results[i] = Play(contentDir, content.Value, who, map, seed, nights); }
+                try { results[i] = Play(contentDir, content.Value, who, map, seed, nights, human); }
                 catch (Exception e) { results[i] = new GameResult { Who = who, Map = map, Seed = seed, Error = e.GetType().Name + ": " + e.Message }; }
                 int n = Interlocked.Increment(ref done);
                 if (n % 10 == 0 || n == jobs.Count) Console.WriteLine($"  {n}/{jobs.Count} games, {clock.Elapsed.TotalSeconds:0} s");
@@ -68,7 +80,8 @@ namespace Hollowtide.Headless
                 int errors = mine.Count(r => r.Error != null);
                 int won = mine.Count(r => r.Won);
                 double meanSeconds = mine.Where(r => r.Error == null).Select(r => r.RunSeconds).DefaultIfEmpty(0).Average();
-                runs.AppendLine($"{who}: {mine.Count} games ran ({errors} errors), {won} won, {meanSeconds:0.0} s of computer time per game on average; dials {Personality.Named(who).Dials()}");
+                string dials = who == "human" ? $"his command log {humanFile}, {human.Commands.Count} commands, replayed to night {mine[0].ReplayedToNight}, {mine[0].CommandsRefused} refused by today's sim" : Personality.Named(who).Dials();
+                runs.AppendLine($"{who}: {mine.Count} games ran ({errors} errors), {won} won, {meanSeconds:0.0} s of computer time per game on average; {dials}");
             }
             runs.AppendLine($"tournament hash {hash:x16}");
             File.WriteAllText(Path.Combine(outDir, "runs.txt"), runs.ToString());
@@ -76,6 +89,11 @@ namespace Hollowtide.Headless
             Console.WriteLine($"written to {outDir}");
             return results.Any(r => r.Error != null) ? 1 : 0;
         }
+
+        /// <summary>1: the personalities as named; 2: each scaled to the wave (Personality.Scaled).</summary>
+        static int family = 1;
+        /// <summary>Above 0: print what happens every 5 s of nights up to this one (run it with one game: one personality, map and seed).</summary>
+        static int trace;
 
         static List<ulong> Seeds(string s)
         {
@@ -111,11 +129,17 @@ namespace Hollowtide.Headless
             public int WoodSpentRebuilding, ItemsMade, PileAdded, PileSpent, ItemsStolen;
             public int Embers;
             public readonly List<string> Techs = new List<string>();
+            /// <summary>What stood at that day's dusk: buildings by kind (ruins left out), wall pieces, belt tiles, the core level.</summary>
+            public float HeroDamageTaken;
+            public int TowersLostToArchers;
+            public readonly SortedDictionary<string, int> ArcherKillsBy = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            public readonly SortedDictionary<string, int> StandingAtDusk = new SortedDictionary<string, int>(StringComparer.Ordinal);
         }
 
         public sealed class GameResult
         {
-            public string Who, Map, Error, Dials;
+            public string Who, Map, Error, Dials, Version;
+            public int ReplayedToNight, CommandsRefused;
             public ulong Seed, SimHash;
             public int Ring, LostNight, LastNight, Ticks;
             public bool Won, ReachedWinter, SurvivedWinter;
@@ -125,7 +149,7 @@ namespace Hollowtide.Headless
             public string GameJson()
             {
                 var j = new Json();
-                j.S("bot_version", Bot.FamilyVersion).S("personality", Who).S("map", Map).N("seed", Seed).N("ring", Ring).S("dials", Dials);
+                j.S("bot_version", Version).S("personality", Who).S("map", Map).N("seed", Seed).N("ring", Ring).S("dials", Dials);
                 if (Error != null) return j.S("error", Error).Done();
                 string killer = ""; float share = 0;
                 if (LostNight > 0 && LostNight <= Nights.Count)
@@ -136,7 +160,7 @@ namespace Hollowtide.Headless
                     if (killer != "" && total > 0) share = on.CoreDamageBy[killer] / total * 100f;
                 }
                 j.S("result", Won ? "won" : LostNight > 0 ? "lost" : "cut").N("lost_night", LostNight).N("last_night", LastNight).S("killed_by", killer).F("killed_by_share_pct", share)
-                 .B("reached_winter", ReachedWinter).B("survived_winter", SurvivedWinter).F("lowest_core_pct", LowestCorePct)
+                 .B("reached_winter", ReachedWinter).B("survived_winter", SurvivedWinter).F("lowest_core_pct", LowestCorePct).F("crowd_spacing", 1f)
                  .N("ticks", Ticks).F("game_minutes", Ticks / 20f / 60f).F("computer_seconds", RunSeconds).S("sim_hash", SimHash.ToString("x16"));
                 var dmg = new SortedDictionary<string, float>(StringComparer.Ordinal); var kills = new SortedDictionary<string, int>(StringComparer.Ordinal);
                 foreach (var n in Nights) { foreach (var kv in n.DamageBy) dmg[kv.Key] = (dmg.TryGetValue(kv.Key, out var d) ? d : 0) + kv.Value; foreach (var kv in n.KillsBy) kills[kv.Key] = (kills.TryGetValue(kv.Key, out var k) ? k : 0) + kv.Value; }
@@ -147,35 +171,46 @@ namespace Hollowtide.Headless
                  .N("tower_empty_seconds_at_night", Nights.Sum(n => n.TowerEmptySeconds)).N("hero_deaths", Nights.Sum(n => n.HeroDeaths)).N("hero_dead_seconds", Nights.Sum(n => n.HeroDeadSeconds))
                  .N("units_lost", Nights.Sum(n => n.UnitsLost)).N("peak_enemies", Nights.Select(n => n.PeakEnemies).DefaultIfEmpty(0).Max())
                  .F("wall_damage_taken", Nights.Sum(n => n.WallDamageTaken)).N("embers", Nights.Count > 0 ? Nights[Nights.Count - 1].Embers : 0)
-                 .Arr("techs", Nights.SelectMany(n => n.Techs.Select(t => t + "@n" + n.Night)));
+                 .Arr("techs", Nights.SelectMany(n => n.Techs.Select(t => t + "@n" + n.Night)))
+                 .F("hero_damage_taken", Nights.Sum(n => n.HeroDamageTaken)).F("hero_bow_damage", Nights.Sum(n => n.DamageBy.Where(kv => kv.Key == "hero_bow").Sum(kv => kv.Value)))
+                 .F("hero_sword_damage", Nights.Sum(n => n.DamageBy.Where(kv => kv.Key == "hero_sword").Sum(kv => kv.Value))).N("towers_lost_to_archers", Nights.Sum(n => n.TowersLostToArchers))
+                 .N("archer_kills", Nights.Sum(n => n.ArcherKillsBy.Values.Sum()));
                 return j.Done();
             }
 
             public string NightJson(NightStats n)
             {
                 var j = new Json();
-                j.S("bot_version", Bot.FamilyVersion).S("personality", Who).S("map", Map).N("seed", Seed).N("night", n.Night)
+                j.S("bot_version", Version).S("personality", Who).S("map", Map).N("seed", Seed).N("night", n.Night)
                  .F("core_damage", n.CoreDamage).MapF("core_damage_by", n.CoreDamageBy).F("lowest_core_pct", n.LowestCorePct).MapF("damage_by", n.DamageBy).MapN("kills_by", n.KillsBy)
                  .F("wall_damage_taken", n.WallDamageTaken).N("buildings_lost", n.BuildingsLost).N("walls_lost", n.WallsLost).N("belt_tiles_lost", n.BeltTilesLost)
                  .N("wood_spent_rebuilding", n.WoodSpentRebuilding).N("items_made", n.ItemsMade).N("pile_added", n.PileAdded).N("pile_spent", n.PileSpent).N("items_stolen", n.ItemsStolen)
                  .N("belt_stopped_tile_seconds", n.BeltStoppedTileSeconds).N("tower_empty_seconds_at_night", n.TowerEmptySeconds)
                  .N("hero_deaths", n.HeroDeaths).N("hero_dead_seconds", n.HeroDeadSeconds).N("units_lost", n.UnitsLost).N("peak_enemies", n.PeakEnemies)
-                 .N("embers", n.Embers).Arr("techs", n.Techs);
+                 .N("embers", n.Embers).Arr("techs", n.Techs).MapN("standing_at_dusk", n.StandingAtDusk)
+                 .F("hero_damage_taken", n.HeroDamageTaken).F("hero_bow_damage", n.DamageBy.Where(kv => kv.Key == "hero_bow").Sum(kv => kv.Value)).F("hero_sword_damage", n.DamageBy.Where(kv => kv.Key == "hero_sword").Sum(kv => kv.Value))
+                 .N("towers_lost_to_archers", n.TowersLostToArchers).MapN("archer_kills_by", n.ArcherKillsBy);
                 return j.Done();
             }
         }
 
         /// <summary>One game. A "night" counts from that day's dawn to the next dawn (the day's building, then the night's fight), so night 1 holds day 1.</summary>
-        public static GameResult Play(string contentDir, ContentSet set, string who, string mapName, ulong seed, int nights)
+        public static GameResult Play(string contentDir, ContentSet set, string who, string mapName, ulong seed, int nights, CommandLog.Log human = null)
         {
             var watch = Stopwatch.StartNew();
             var map = MapData.FromFile(Path.Combine(contentDir, "maps", mapName + ".json"));
             var probe = Hollowtide.Game.Sim.Create(map, set, seed);
             int extra = Math.Max(0, nights - probe.Content.Calendar.TotalNights);
-            var sim = Hollowtide.Game.Sim.Create(map, set, seed, new SimOptions { ExtraNights = extra });
-            var p = Personality.Named(who);
-            var bot = new Bot(sim, personality: p, jitterSeed: seed);
-            var r = new GameResult { Who = who, Map = mapName, Seed = seed, Dials = p.Dials(), Ring = sim.State.Ring };
+            // Crowd spacing 1, as the app plays (limits.json says 1.25 for the benches); the family-1 run of 13 Nov used 1.25.
+            var options = new SimOptions { ExtraNights = extra, CrowdSpacingScale = 1f };
+            if (human != null) { options.MaxRing = human.Ring; options.Tutorial = human.Tutorial; options.GuidedGame = human.GuidedGame; options.GuidedId = human.GuidedId; }
+            var sim = Hollowtide.Game.Sim.Create(map, set, seed, options);
+            if (human != null) sim.World.LegacyBeltJoins = human.LegacyBelts;
+            var p = human != null ? null : family == 2 ? Personality.Named(who).Scaled() : Personality.Named(who);
+            var bot = human != null ? null : new Bot(sim, personality: p, jitterSeed: seed);
+            var r = new GameResult { Who = who, Map = mapName, Seed = seed, Dials = p?.Dials() ?? "human", Version = human != null ? "human" : bot.Version, Ring = sim.State.Ring };
+            int nextCommand = 0;
+            var lastPhase = sim.State.Clock.Phase;
             var t = sim.Content.Tables;
             int winterFirst = WinterFirstNight(sim, nights);
             NightStats cur = null;
@@ -192,6 +227,12 @@ namespace Hollowtide.Headless
                 else cur.DamageBy[src] = (cur.DamageBy.TryGetValue(src, out var dd) ? dd : 0) + dmg;
             };
             float wallSeen = 0; int unitsSeen = 0;
+            counter.OnKill = (src, enemyKind) =>
+            {
+                if (cur == null || enemyKind < 0 || !t.Enemies[enemyKind].Name.Contains("archer")) return;
+                cur.ArcherKillsBy[src] = (cur.ArcherKillsBy.TryGetValue(src, out var ak) ? ak : 0) + 1;
+            };
+            var lastAttacker = new Dictionary<int, int>();                                       // building id: the enemy kind that last hurt it
             int woodRebuiltSeen = 0, techsSeen = 0;
             bool heroWasDead = false;
             sim.World.OnCoreHurt = (kind, dmg) =>
@@ -206,7 +247,17 @@ namespace Hollowtide.Headless
             int maxTicks = 20 * 60 * 90;
             while (sim.Outcome == Outcome.Running && sim.TickCount < maxTicks)
             {
-                bot.Step();
+                if (bot != null) bot.Step();
+                else
+                {
+                    if (nextCommand >= human.Commands.Count) break;                                // his log ends here: the row says how far it went
+                    while (nextCommand < human.Commands.Count && human.Commands[nextCommand].tick <= sim.TickCount)
+                    {
+                        if (!sim.Apply(human.Commands[nextCommand].cmd).Ok) r.CommandsRefused++;
+                        nextCommand++;
+                    }
+                    r.ReplayedToNight = sim.State.Clock.Day;
+                }
                 var events = sim.Tick();
                 var st = sim.State;
                 int day = st.Clock.Day;
@@ -219,7 +270,16 @@ namespace Hollowtide.Headless
                 {
                     switch (e.Type)
                     {
-                        case CoreEvents.BuildingDestroyed: cur.BuildingsLost++; break;
+                        case CoreEvents.BuildingDestroyed:
+                            cur.BuildingsLost++;
+                            if (lastAttacker.TryGetValue(e.Id, out int ak2) && t.Enemies[ak2].Name.Contains("archer") && e.Kind >= 0 && t.Buildings[e.Kind].Role == BuildingRole.Tower) cur.TowersLostToArchers++;
+                            lastAttacker.Remove(e.Id);
+                            break;
+                        case CoreEvents.EnemyShot: case CoreEvents.FireArrow: lastAttacker[e.Other] = e.Kind; break;
+                        case CoreEvents.Hit:
+                            if (e.Id == st.Hero.Id) cur.HeroDamageTaken += e.Amount;
+                            else if (Ids.Kind(e.Id) == Ids.KindBuilding && Ids.Kind(e.Other) == Ids.KindEnemy && sim.World.Enemies.TryResolve(e.Other, out int es)) lastAttacker[e.Id] = sim.World.Enemies.kind[es];
+                            break;
                         case CoreEvents.WallDestroyed: cur.WallsLost++; break;
                         case CoreEvents.BeltDestroyed: cur.BeltTilesLost++; break;
                         case CoreEvents.ItemProduced: cur.ItemsMade++; break;
@@ -231,8 +291,10 @@ namespace Hollowtide.Headless
                 bool heroDead = st.Hero.State == HeroState.Dead;
                 if (heroDead && !heroWasDead) cur.HeroDeaths++;
                 heroWasDead = heroDead;
-                if (bot.WoodSpentRebuilding != woodRebuiltSeen) { cur.WoodSpentRebuilding += bot.WoodSpentRebuilding - woodRebuiltSeen; woodRebuiltSeen = bot.WoodSpentRebuilding; }
-                while (techsSeen < bot.Bought.Count) { cur.Techs.Add(bot.Bought[techsSeen].tech); techsSeen++; }
+                if (st.Clock.Phase == Phase.Dusk && lastPhase == Phase.Day) Standing(sim, cur.StandingAtDusk);
+                lastPhase = st.Clock.Phase;
+                if (bot != null && bot.WoodSpentRebuilding != woodRebuiltSeen) { cur.WoodSpentRebuilding += bot.WoodSpentRebuilding - woodRebuiltSeen; woodRebuiltSeen = bot.WoodSpentRebuilding; }
+                while (bot != null && techsSeen < bot.Bought.Count) { cur.Techs.Add(bot.Bought[techsSeen].tech); techsSeen++; }
                 cur.Embers = sim.EmbersEarned;
                 if (st.Clock.Phase != Phase.Day && st.Hearthfire.MaxHp > 0)
                 {
@@ -257,6 +319,7 @@ namespace Hollowtide.Headless
                             if (b.StockTotal == 0 && (b.Shots == null || b.Shots.Sum() == 0)) cur.TowerEmptySeconds++;
                         }
                 }
+                if (trace > 0 && day <= trace && st.Clock.Phase != Phase.Day && st.Clock.Tick % 100 == 0) TraceLine(sim, bot);
                 if (sim.Outcome == Outcome.Lost) r.LostNight = day;
             }
             r.Ticks = sim.TickCount;
@@ -268,6 +331,64 @@ namespace Hollowtide.Headless
             r.SimHash = sim.Hash();
             r.RunSeconds = (float)watch.Elapsed.TotalSeconds;
             return r;
+        }
+
+        static void TraceLine(Hollowtide.Game.Sim sim, Bot bot)
+        {
+            var st = sim.State;
+            var h = st.Hero;
+            var fire = st.Hearthfire.Pos;
+            int nearFire = 0, alive = 0, nearHero = 0;
+            float heroNearest = float.MaxValue;
+            for (int s = 0; s < st.Enemies.High; s++)
+            {
+                if (!st.Enemies.IsAlive(s)) continue;
+                alive++;
+                var p = new Vec2(st.Enemies.X[s], st.Enemies.Y[s]);
+                if (Vec2.Dist(p, fire) < 6) nearFire++;
+                float dh = Vec2.Dist(p, h.Pos);
+                if (dh < 12) nearHero++;
+                if (dh < heroNearest) heroNearest = dh;
+            }
+            var towers = new List<string>();
+            var w = sim.World;
+            for (int s = 0; s < w.Buildings.High; s++)
+            {
+                if (!w.Buildings.IsAlive(s)) continue;
+                var b = w.Buildings.Items[s];
+                var k = sim.Content.Tables.Buildings[b.Kind];
+                if (k.Name == "barracks")
+                {
+                    var stock = new List<string>();
+                    if (b.Stock != null) for (int i = 0; i < b.Stock.Length; i++) if (b.Stock[i] > 0) stock.Add($"{b.Stock[i]} {sim.State.ItemName(i)}");
+                    towers.Add($"barracks@{b.Pos.x:0},{b.Pos.y:0}{(b.Wrecked ? " WRECK" : "")} holds {string.Join(", ", stock.DefaultIfEmpty("nothing"))}; units alive {st.Units.Count}");
+                }
+                if (k.Role != BuildingRole.Tower) continue;
+                int inRange = 0;
+                for (int e = 0; e < st.Enemies.High; e++) if (st.Enemies.IsAlive(e) && Vec2.Dist(new Vec2(st.Enemies.X[e], st.Enemies.Y[e]), b.Pos) <= k.Range) inRange++;
+                towers.Add($"{k.Name}@{b.Pos.x:0},{b.Pos.y:0}{(b.Wrecked ? " WRECK" : "")} ammo {b.StockTotal}+{(b.Shots == null ? 0 : b.Shots.Sum())} in range {inRange}");
+            }
+            Console.WriteLine($"t={st.Clock.Tick / 20,4}s d{st.Clock.Day} {st.Clock.Phase} fire {st.Hearthfire.Hp:0}/{st.Hearthfire.MaxHp:0} at {fire.x:0},{fire.y:0}; enemies {alive}, {nearFire} at the fire; hero {h.State} {h.Weapon} hp {h.Hp:0} at {h.Pos.x:0},{h.Pos.y:0} carrying {h.StackCount}, {nearHero} enemies within 12 m (nearest {heroNearest:0} m)");
+            foreach (var tw in towers) Console.WriteLine("    " + tw);
+            if (bot != null) { foreach (var l in bot.Log) Console.WriteLine("    bot " + l); bot.Log.Clear(); }
+        }
+
+        /// <summary>What stands: buildings by kind (ruins left out), wall pieces, belt tiles, the core level.</summary>
+        static void Standing(Hollowtide.Game.Sim sim, SortedDictionary<string, int> into)
+        {
+            into.Clear();
+            var w = sim.World;
+            for (int s = 0; s < w.Buildings.High; s++)
+            {
+                if (!w.Buildings.IsAlive(s) || w.Buildings.Items[s].Wrecked) continue;
+                string k = sim.Content.Tables.Buildings[w.Buildings.Items[s].Kind].Name;
+                into[k] = into.TryGetValue(k, out int n) ? n + 1 : 1;
+            }
+            into["wall_pieces"] = w.Walls.Count;
+            int belts = 0;
+            for (int s = 0; s < w.BeltPieces.High; s++) if (w.BeltPieces.IsAlive(s)) belts++;
+            into["belt_tiles"] = belts;
+            into["core_level"] = sim.State.Hearthfire.Level;
         }
 
         /// <summary>The first night of winter in this run's calendar, or 0 when the run has none.</summary>

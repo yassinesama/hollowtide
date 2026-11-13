@@ -22,6 +22,8 @@ namespace Hollowtide.Game
         public int UnitsLost;
         /// <summary>Called for each counted hit and kill (source, damage or 0, true for a kill), for a caller that splits by night.</summary>
         public Action<string, float, bool> OnCount;
+        /// <summary>Called for each kill with its source and the enemy kind killed (archer kills by source, 13 Nov).</summary>
+        public Action<string, int> OnKill;
 
         public SourceCounter(Sim sim) { this.sim = sim; }
 
@@ -49,6 +51,7 @@ namespace Hollowtide.Game
                             lastHit.Remove(e.Id);
                             KillsBy[src] = (KillsBy.TryGetValue(src, out var k) ? k : 0) + 1;
                             OnCount?.Invoke(src, 0, true);
+                            OnKill?.Invoke(src, e.Kind);
                         }
                         else if (e.Other == 2) UnitsLost++;
                         break;

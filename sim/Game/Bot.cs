@@ -195,6 +195,7 @@ namespace Hollowtide.Game
             if (st0.Clock.Tick % SimTime.TicksPerSecond == 0)
             {
                 PersonalityStep();
+                ScaleStep();
                 BuildStep();
                 GrowStep();
                 if (BossLane) BossLaneBuild();
@@ -343,6 +344,12 @@ namespace Hollowtide.Game
                 bool carrying = h.StackCount > 0 && h.StackItem == ammoItem;
                 int refillBelow = ammoName == "coal" && GhostsTonight() ? 10 : 6; // ghosts: every flame tower full
                 if (hopper >= 10 || (!carrying && (hopper >= refillBelow || st.PileByItem[ammoItem] <= 0))) return;
+                if (Shaped && st.Clock.Phase == Phase.Night)                                          // 13 Nov: at night only a tower that has run dry is worth leaving the fight for
+                {
+                    var shots = st.Buildings.Items[bs].Shots;
+                    int left = hopper; if (shots != null) foreach (int n in shots) left += n;
+                    if (left > 0) return;
+                }
                 if (genericPlan && !sim.World.Accepts(st.Buildings.Items[bs], ammoItem)) return; // full of arrows already: an empty hopper is not hunger
                 int rank = ammoName == "coal" && hopper == 0 ? -1 : hopper; // an empty flame tower comes before anything else
                 if (rank < bestHopper) { bestHopper = rank; bestId = id; bestAmmo = ammoName; }
@@ -464,6 +471,8 @@ namespace Hollowtide.Game
                             if (pb.Kind == "arrow_tower") { if (pb.Pos.x < 0) westTowerId = r.Id; else eastTowerId = r.Id; }
                             if (pb.Kind == "flame_tower") handFed[r.Id] = "coal"; // every flame tower has the hero as backup when its belt dies
                             if (pb.Kind == "arrow_tower" && genericPlan) handFed[r.Id] = "wood"; // so does every generic arrow tower (night one)
+                            if (Shaped && st.IsTower(st.Buildings.Items[st.Buildings.TryResolve(r.Id, out int ts0) ? ts0 : 0]))
+                                sim.Apply(new SetFocus(new List<int> { r.Id }, "ranged"));                          // 13 Nov, Yassine: archers first, they break towers
                         }
                         continue;
                     }
@@ -639,6 +648,14 @@ namespace Hollowtide.Game
                 int towerId = WestHasMoreEnemies() ? westTowerId : eastTowerId;
                 if (BossLane && laneTowerId != 0 && BossRiftTonight() >= 0) towerId = laneTowerId;
                 if (towerId == 0) towerId = westTowerId != 0 ? westTowerId : eastTowerId;
+                if (Shaped)
+                {
+                    // 13 Nov (Yassine: night 1 must cost nothing): the hero fights. He walks to bow range of the enemy nearest the fire and stands
+                    // between it and the fire; with nothing near, he waits at the stand of the lane the wave preview shows.
+                    if (calledOnDay != st.Clock.Day && st.Units.Count > 0) { calledOnDay = st.Clock.Day; sim.Apply(new HeroCallUnits(30f)); }
+                    EngageAtNight();
+                    return;
+                }
                 if (genericPlan && fighter && nightStands.Count > 0)
                 {
                     // The newcomer stands just inside the busier lane and shoots what comes (his bow fires by itself at what is in range).

@@ -8,7 +8,7 @@
       "ring": 0,
       "sightTiles": 28,
       "startPile": {
-        "wood": 80
+        "wood": 90
       },
       "alwaysAllow": [
         "hero:move"
@@ -357,7 +357,7 @@
       "ring": 0,
       "sightTiles": 28,
       "startPile": {
-        "wood": 80,
+        "wood": 90,
         "plank": 40
       },
       "alwaysAllow": [
@@ -903,7 +903,7 @@
           "icon": "Buildings/storehouse",
           "seconds": 15,
           "bar": [],
-          "text": "Hand the wood to the core.",
+          "text": "Hand the wood to the Hearthfire.",
           "pass": {
             "trigger": "handedToCore",
             "item": "wood",
@@ -914,8 +914,8 @@
           },
           "helper": {
             "kind": "arrowToCore",
-            "text": "Right click the core. What you bring pays for building.",
-            "touchText": "Tap the core. What you bring pays for building."
+            "text": "Right click the Hearthfire. What you bring pays for building.",
+            "touchText": "Tap the Hearthfire. What you bring pays for building."
           }
         },
         {
@@ -950,8 +950,8 @@
             "arrow_tower",
             "belt"
           ],
-          "text": "Drag a belt from the fork to your tower.",
-          "touchText": "Lay a belt from the fork to your tower.",
+          "text": "Drag a belt from the junction to your tower.",
+          "touchText": "Lay a belt from the junction to your tower.",
           "pass": {
             "trigger": "towerFed",
             "kind": "arrow_tower",
@@ -970,8 +970,8 @@
             "kind": "greenRoad",
             "from": "fork",
             "to": "towerSpot",
-            "text": "Pick the belt, press on the fork, let go on the tower.",
-            "touchText": "Pick the belt. Put the fork in the middle of the screen, tap Place, slide the map to the tower, tap Place."
+            "text": "Pick the belt, press on the junction, let go on the tower.",
+            "touchText": "Pick the belt. Put the junction in the middle of the screen, tap Place, slide the map to the tower, tap Place."
           }
         },
         {

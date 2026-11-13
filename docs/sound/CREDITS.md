@@ -12,6 +12,16 @@ Grass footsteps: "Footsteps on different surfaces" by congusbongus (https://open
 
 Day music: Thatched Villagers Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . The track page: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100720
 
+Day music: Village Consort Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . The track page: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700007
+
+Day music: Pippin the Hunchback Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . The track page: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400005
+
+Day music: Minstrel Guild Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . The track page: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200098
+
+Day music: Master of the Feast Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . The track page: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400019
+
+Day music: The Britons Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . The track page: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2600004
+
 ## Hero footsteps
 
 Today, card 0: the clip in the game, Kenney, RPG Audio. CC0. https://opengameart.org/content/50-rpg-sound-effects
@@ -114,6 +124,8 @@ New sounds, page new-sounds.html (10 Nov 2026, not picked yet: fire arrow, burni
 Picked by Yassine on 10 Nov 2026: F1 thunk and catch, S0 flare and clatter, R1 call and rising earth, N2 roar and dust, W3 horn over drone, E2 catch click; cut by build_new_sound_picks.py into fire_arrow, shield_burnt, corpse_raise, necromancer_death, rift_woke and tower_dry. The sawmill row G was redone the same day as a spinning blade. Second pass on 11 Nov: F2 fireball hit and S2 catch, crack, thud replace F1 and S0, forge O0 hammer on anvil and fire C2 fireplace, cut into work_forge and work_kiln.
 
 Unit voices, page voices.html (10 Nov 2026, not picked yet). Cards 1 to 3 of each row are spoken by Kokoro-82M (hexgrad, Apache 2.0, https://huggingface.co/hexgrad/Kokoro-82M) through kokoro-onnx (thewh1teagle, MIT, model files from https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0), lines in voice_lines.json, spoken by speak.py, pitch and a small room added by build_voices.py. Apache 2.0 lets the game ship them; the credit line for the game and the itch page: Voices made with Kokoro-82M by hexgrad, Apache License 2.0. Card 0 is shift-feel's Mac speech (the say command), shown for comparison only: Apple's licence keeps the Mac voices to personal, non-commercial use.
+
+Music round three, page more-music.html (13 Nov 2026, Yassine: "find some other song of the same sort. The type is perfect, just more"; licence read on https://incompetech.com/music/royalty-free/faq.html on 13 Nov 2026, all his music is CC-BY 4.0). Wired for the day with Thatched Villagers, played in turn: Village Consort, Pippin the Hunchback, Minstrel Guild, Master of the Feast, The Britons (credit lines at the top), made by build_more_music.py. On the page only: spares Fiddles McGinty, Galway, Lord of the Land; night candidates Midnight Tale, Suonatore di Liuto, Enchanted Journey (nights stay without music, the 8 Nov pick). No CC0 track was searched this round: same composer first, as game design agreed.
 
 Music round two, page music.html (Yassine picked D7, Thatched Villagers, for the day on 8 Nov 2026, in the game as music_day.ogg; no night music at all, the night gets sound effects only; licence read on https://incompetech.com/music/royalty-free/faq.html on 7 Nov 2026). All six are by Kevin MacLeod under CC-BY 4.0 and need a credit line in the game and on the itch page, in this shape: Title Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
 - Village Consort: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700007

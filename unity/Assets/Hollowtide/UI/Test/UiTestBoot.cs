@@ -1037,6 +1037,17 @@ namespace Hollowtide.UI.Test
                 Debug.Log("ui shot: camp too far: " + ui.Placement.CursorText);
                 yield return Shot(dir, "ui-08j-camp-too-far.png");
                 ui.Placement.Cancel();
+                // The game has not answered yet (the real game, a frame or two on a new spot): the words are
+                // "Checking..." and never the UI's own count or verdict (12 Nov sweep).
+                game.LateChecks = true;
+                ui.PickTool("lumber_camp");
+                Mouse(reachWoods.pos + new Vector2(reachWoods.radius + 4f, 0));
+                yield return Frames(3);
+                string waiting = ui.Placement.CursorText;
+                Debug.Log("ui shot: camp before the game answers: '" + waiting + "'");
+                if (waiting != "Checking...") System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "ui-08i-camp-reach.png: before the game answered the ghost said '" + waiting + "', not Checking...\n");
+                game.LateChecks = false;
+                ui.Placement.Cancel();
             }
 
             // 9a. The glowing side (10 Nov): one rift wakes, the banner says which with an arrow, the

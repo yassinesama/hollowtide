@@ -126,7 +126,7 @@ namespace Hollowtide.UI
         {
             if (!Open) return;
             Build();
-            embersLine.text = TechPlan.EmberWords(s.embers) + ". One ember a core level, from level 2. Each column opens top to bottom.";
+            embersLine.text = TechPlan.EmberWords(s.embers) + ". Growing the Hearthfire gives embers. Each column opens top to bottom.";   // no typed level: content says when
             foreach (var n in nodes)
             {
                 var look = TechPlan.Look(n.row, built, s.researched, s.embers);

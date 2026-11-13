@@ -335,16 +335,11 @@ namespace Hollowtide.UI
 
         // Where a kind's button is on the screen, for the tutorial's arrow: its line in the open list,
         // else its group's button; null when it is not on the bar.
+        // The middle of the button's own rect (12 Nov sweep: its pivot is not its middle).
         public Vector2? ButtonOnScreen(string kind)
         {
-            if (!Root.gameObject.activeInHierarchy) return null;
-            if (listFor != null)
-            {
-                var e = listEntries.Find(x => x.row != null && x.row.kind == kind);
-                if (e != null) return (Vector2)e.button.transform.position;
-            }
-            var s = SlotOf(kind);
-            return s != null ? (Vector2)s.rect.position : (Vector2?)null;
+            var rt = ButtonRect(kind);
+            return rt != null ? Spotlight.ScreenRect(rt).center : (Vector2?)null;
         }
 
         // The row a key picked this frame, or null. A group's number opens its list and gives what it
@@ -380,8 +375,16 @@ namespace Hollowtide.UI
         static int Need(BarRow row, string item) => row.costIsPerMetre ? Mathf.Max(1, row.LineCost(item, 1f)) : row.cost[item];
 
         // What the pile is short of for this row, or null when it can pay.
+        // The sim's bill when the game gives it (12 Nov sweep): set by HollowtideUI from IUiGame.TryBill.
+        public static System.Func<string, (bool known, string shortItem, int shortBy)> SimBill;
+
         public static string Missing(BarRow row, UiState state, UiCatalog catalog, out int shortBy)
         {
+            if (!row.costIsPerMetre && SimBill != null)
+            {
+                var b = SimBill(row.kind);
+                if (b.known) { shortBy = b.shortBy; return b.shortItem; }
+            }
             // Planks stand in for wood (WoodPay, 8 Nov): short only when both fall short.
             shortBy = 0;
             var need = new Dictionary<string, double>();

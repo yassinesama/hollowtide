@@ -9,14 +9,14 @@ namespace Hollowtide.UI
         public static readonly string[] Lines =
         {
             "Right click a tree to gather wood",
-            "Bring it to the core, it joins your pile",
+            "Bring it to the Hearthfire, it joins your pile",
             "Build a Lumber camp on the woods, then a belt",
             "Walls do not mend by themselves: bring a damaged piece its own wood, planks or blocks",
         };
         public static readonly string[] TouchLines =
         {
             "Walk to a tree with the stick, then press Act",
-            "Bring it to the core and press Act: it joins your pile",
+            "Bring it to the Hearthfire and press Act: it joins your pile",
             "Tap Build, pick the Lumber camp, slide the map onto the woods, tap Place",
             "Walls do not mend by themselves: bring its own wood, planks or blocks and press Act",
         };

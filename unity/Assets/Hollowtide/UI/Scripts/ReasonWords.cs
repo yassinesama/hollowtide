@@ -18,8 +18,6 @@ namespace Hollowtide.UI
             ["night_no_build"] = "No building at night",
             ["stack_full"] = "The hero's back is full",
             ["wrong_item"] = "It does not take that",
-            ["too_short"] = "Drag further",
-            ["on_water"] = "Not on water",
             ["bad_shape"] = "Lines run north, south, east or west only",
             ["unknown_kind"] = "The game does not know this building",
             ["not_removable"] = "This cannot be taken down",
@@ -34,7 +32,7 @@ namespace Hollowtide.UI
             ["occupied"] = "A camp works this one already",
             ["no_stone"] = "Not enough stone",
             ["no_fit"] = "Nothing fits here: turn it (R) or move it",
-            ["belt_crossing"] = "Crosses your belt, use a merge",
+            ["belt_crossing"] = "Crosses your belt, use a junction",
             ["no_cross"] = "Cannot cross here",
             ["already_stone"] = "Already stone",
             ["no_node"] = "Nothing to work within reach",
@@ -45,7 +43,7 @@ namespace Hollowtide.UI
             ["busy"] = "Still building",
             ["already_coming_down"] = "Already coming down",   // a second Take down is ignored (sim, 12 Nov)
             ["not_coming_down"] = "It is not coming down",   // Keep it after the take down ended (sim e1dbc97)
-            ["no_ember"] = "No ember to spend: level up the core",
+            ["no_ember"] = "No ember to spend: level up the Hearthfire",
             ["already"] = "Already learnt",
             ["not_water"] = "A water belt lays only over water",
             ["water"] = "Belts cannot cross water: use a water belt",
@@ -60,6 +58,10 @@ namespace Hollowtide.UI
             ["run_over"] = "This game is over",
             ["max_level"] = "Already at its top level",
             ["not_damaged"] = "Not damaged",
+            ["not_movable"] = "This one cannot be moved",
+            ["not_on_belt"] = "It must sit on a belt",
+            ["not_shore"] = "A water belt ends on the shore",
+            ["wrecked"] = "It is wrecked: rebuild it first",
             ["boxed_in"] = "No free tile beside it for a belt: leave room round it",   // a warning, it is still placed (sim, 12 Nov)
             ["at_limit"] = "You have as many of these as this map allows",
             ["locked"] = "Not unlocked yet"
@@ -180,6 +182,7 @@ namespace Hollowtide.UI
             : reason == "no_output" ? "No free output on the " + fromName.ToLower()
             : reason == "no_route" ? "No way through from the " + fromName.ToLower() + " to the " + toName.ToLower()
             : reason == "unchecked" ? "The game cannot plan a belt here yet. Draw it by hand"
+            : reason == "not_found" ? "Start and end the belt on a building or a belt"   // an end on neither (sim World.Tiles RouteBelt)
             : Text(reason);
     }
 }

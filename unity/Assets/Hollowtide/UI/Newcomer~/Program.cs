@@ -32,12 +32,18 @@ namespace Hollowtide.UI.Newcomer
             if (Array.IndexOf(args, "--guided") >= 0)
             {
                 // The guided start (12 Nov): both guided games, only what the spotlight shows.
-                var guided = new GuidedRun(content, seed);
-                guided.Play();
-                File.WriteAllText(Path.Combine(outDir, "guided-log.txt"), guided.Log.ToString());
-                File.WriteAllText(Path.Combine(outDir, "guided-report.txt"), guided.Report());
-                Console.WriteLine(guided.Report());
-                Console.WriteLine("log: " + Path.Combine(outDir, "guided-log.txt"));
+                // Free steps (12 Nov): three seeds, three sets of spots and routes, so a pass is not one lucky layout.
+                var all = new System.Text.StringBuilder();
+                for (ulong k = 0; k < 3; k++)
+                {
+                    var guided = new GuidedRun(content, seed + k);
+                    guided.Play();
+                    string log = Path.Combine(outDir, "guided-log-seed" + (seed + k) + ".txt");
+                    File.WriteAllText(log, guided.Log.ToString());
+                    all.AppendLine("=== seed " + (seed + k) + " ===").AppendLine(guided.Report()).AppendLine("log: " + log).AppendLine();
+                }
+                File.WriteAllText(Path.Combine(outDir, "guided-report.txt"), all.ToString());
+                Console.WriteLine(all.ToString());
                 return 0;
             }
             var run = new Run(content, seed, nights);

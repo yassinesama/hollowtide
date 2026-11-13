@@ -142,7 +142,7 @@ namespace Hollowtide.UI
             Row = row; Rotation = b.rotation; MovingId = b.id;
         }
 
-        public void Cancel() { Stamp = null; boxing = false; MovingId = 0; waypoints.Clear(); Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; sweeping = false; PlaceHeld = false; heldLast = false; actedThisHold = false; ghost.Begin(); WallLooks.Begin(); DrawPending(); ghost.End(); WallLooks.End(); }
+        public void Cancel() { lastSureText = null; Stamp = null; boxing = false; MovingId = 0; waypoints.Clear(); Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; sweeping = false; PlaceHeld = false; heldLast = false; actedThisHold = false; ghost.Begin(); WallLooks.Begin(); DrawPending(); ghost.End(); WallLooks.End(); }
 
         // The Rotate button (R with a keyboard): a building turns a quarter, a line swaps its corner.
         public void Rotate()
@@ -387,12 +387,6 @@ namespace Hollowtide.UI
             return check;
         }
 
-        static bool OverNode(UiState s, Vector2 p, float size)
-        {
-            if (s.nodes == null) return false;
-            foreach (var n in s.nodes) if ((n.pos - p).magnitude <= n.radius + size * 0.5f) return true;
-            return false;
-        }
 
         Color SpotColor(bool sure, bool yes)
         {
@@ -418,9 +412,11 @@ namespace Hollowtide.UI
             string turns = GhostArrows.HasAxis(Row.inSides, Row.outSides) ? (manyIns ? ". R turns it: belts in at the red arrows, out at the blue" : ". R turns it: belts in at the red arrow, out at the blue") : ". R turns it";
             CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + (ConfirmMode ? "" : MovingId != 0 ? (sided ? turns + ". Escape puts it back" : ". Escape puts it back") : sided ? turns : "") : catalog.ReasonText(check.reason, game.State, MovingId);
             if (check.ok && MovingId == 0 && Row.buildSeconds > 0f) CursorText += ". " + ReasonWords.BuildTime(Row.buildSeconds);
-            // A mine on a rock the map has not opened yet: the sim says unknown_kind until it has resource_locked (8 Nov).
-            if (!check.ok && check.reason == "unknown_kind" && Row.kind == "mine" && OverNode(game.State, p, Row.size)) CursorText += ": this rock is not open on this map yet";
+
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
+            // Refused for the pile (sim d264560): what it lacks, in numbers. Refused at a tile: a red mark there.
+            if (sure && !check.ok && check.missing != null && check.missing.Count > 0) CursorText = "Need " + catalog.Words.Short(check.missing);
+            if (sure && !check.ok && check.refusedAt is Vector2 refusedTile) MarkTile(refusedTile);
             // A gate's price is the game's own answer: on a wall it knows what that wall gives back.
             if (Row.mode == PlaceMode.Gate && check.ok) CursorText += Priced(sure && check.cost != null ? check.cost : Row.cost);
             // The same circles placing and moving: what it works, how far it shoots, what it shows.
@@ -432,18 +428,25 @@ namespace Hollowtide.UI
                     : GhostArrows.Counted(GhostArrows.ForFork(null, BeltDown)) ?? GhostArrows.Words(null, planKinds, LinkName));
             if (check.turned) CursorText += ". Turned to follow the belt";
             if (Row.workRadius > 0f) WorkCircle(game, game.State, p, check, sure);   // its circle and the count replace the hint
-            if (Row.range > 0f) { Ring(p, Row.range, new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
+            float simRange = Row.range > 0f ? game.GhostRange(Row.kind) : -1f;   // the sim's range with research (d264560)
+            if (Row.range > 0f) { Ring(p, simRange >= 0f ? simRange : Row.range + (Row.isTower ? TechPlan.Added(catalog.techs, game.State.researched, "towerRangeAdd") : 0f), new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
             if (Row.sight > 0f) Ring(p, Row.sight, new Color(0.6f, 0.85f, 1f, 0.5f));
             // Over a belt line (11:00 rule, 9 Nov): a building splices in, belt in at its back and out at
             // its front; the game warns, still allowing it, when the belt carries what it does not take.
-            if (check.ok && sure && MovingId == 0 && Row.mode == PlaceMode.Point && OverBelt(game.State, p, Row.size))
+            if (check.ok && sure && MovingId == 0 && Row.mode == PlaceMode.Point && (check.spliced || check.replaced > 0))   // the sim says it replaces belt pieces, not the UI's footprint test (12 Nov sweep)
             {
                 // The pieces under it go and their price comes back (sim's Replaced and Refund for a splice).
-                CursorText = Row.label + (spliceTurned ? ", turned to fit the belt" : "") + ". Splices into the belt" + (check.replaced > 0 && check.refund != null && check.refund.Count > 0 ? ", " + check.replaced + (check.replaced == 1 ? " belt piece" : " belt pieces") + " give back " + catalog.Words.Bill(check.refund) : "");
+                CursorText = Row.label + (spliceTurned ? ", turned to fit the belt" : "") + ". Splices into the belt" + (check.refund != null && check.refund.Count > 0 ? ", " + check.replaced + (check.replaced == 1 ? " belt piece" : " belt pieces") + " give back " + catalog.Words.Bill(check.refund) : "");
                 CursorColor = UiKit.Good;
             }
             if (check.ok && sure && !string.IsNullOrEmpty(check.warning)) { CursorText += ". " + WarningWords(check.warning); CursorColor = UiKit.Flame; }
+            // No answer yet (the real game answers a frame or two later): never the UI's own guess as a fact
+            // (12 Nov sweep: a local tree count showed as "No trees in reach"). The last answer of this
+            // placement stays a frame or two, else "Checking...".
+            if (sure) { lastSureText = CursorText; lastSureColor = CursorColor; }
+            else { CursorText = lastSureText ?? "Checking..."; CursorColor = lastSureText != null ? lastSureColor : UiKit.TextDim; }
         }
+        string lastSureText; Color lastSureColor;
 
         // "This belt carries stone, the sawmill takes wood": the game's code plus this row's name and inputs.
         string WarningWords(string warning)
@@ -456,17 +459,6 @@ namespace Hollowtide.UI
             return "This belt carries " + carried + ", the " + Row.label.ToLower() + " takes " + string.Join(" and ", takes.ConvertAll(catalog.ItemName));
         }
 
-        // Any belt piece under the footprint of a building this size at p.
-        static bool OverBelt(UiState s, Vector2 p, float size)
-        {
-            float h = size / 2f;
-            foreach (var bl in s.belts)
-            {
-                var m = (bl.from + bl.to) / 2f;
-                if (Mathf.Abs(m.x - p.x) < h && Mathf.Abs(m.y - p.y) < h) return true;
-            }
-            return false;
-        }
 
         string Priced(Dictionary<string, int> cost)
         {
@@ -887,6 +879,7 @@ namespace Hollowtide.UI
         void MarkNoCross(UiResult r)
         {
             if (r.reason == "no_cross" && r.crossAt is Vector2 at) MarkTile(at);
+            else if (!r.ok && r.refusedAt is Vector2 rt) MarkTile(rt);   // the tree, cliff or building the belt met (sim d264560)
         }
 
         void MarkTile(Vector2 q) => ghost.Over.Box(Ghost.Ground(q, 0.3f), new Vector3(Tile, 0.25f, Tile), 0f, CrossingGhost);
@@ -921,14 +914,14 @@ namespace Hollowtide.UI
         {
             float r = Row.workRadius;
             bool trees = BarRow.WorksTrees(Row);
-            // The game's count only when its answer is about reach: a refusal for another reason (guided_spot,
-            // 12 Nov) carries a count of 0 that means nothing, and showed "No trees in reach" among trees.
+            // The game's count on every answer, refused or not (sim d264560); no count of our own. Before it
+            // answers, the ring is plain and the words say "Checking..." (end of ShowSpot).
             bool aboutReach = check.ok || check.reason == "no_node";
-            int n = check.inReach.HasValue && aboutReach ? check.inReach.Value : CountInReach(s, p, r, trees);
+            int n = check.inReach ?? -1;
             // The reach ring says only reach (11 Nov, the valley's "No trees in reach"): green with at
             // least one tree or rock inside, red with none. Each nearby node lights up too, green inside
             // the reach, red just outside it, so the refusal shows before the click.
-            Ring(p, r, n > 0 ? GreenGhost : RedGhost);
+            Ring(p, r, n < 0 || !sure ? PlainGhost : n > 0 ? GreenGhost : RedGhost);
             // The trees in reach blink in the world now (world's WorkReach, 12 Nov); the red and green rings on
             // them are gone, red read as forbidden.
             game?.HoldWorkReach(p, r, trees);
@@ -937,13 +930,14 @@ namespace Hollowtide.UI
             if (check.reason != null && check.reason.StartsWith("locked_"))
             {
                 string level = check.reason.Substring("locked_".Length);
-                string ore = LockedOre(s, p, r, trees);
-                CursorText = (ore != null ? char.ToUpper(ore[0]) + ore.Substring(1) : "This ore") + " opens at core level " + level;
+                string ore = check.lockedItem != null ? catalog.ItemName(check.lockedItem) : null;   // the sim's own item (d264560)
+                CursorText = (ore != null ? char.ToUpper(ore[0]) + ore.Substring(1) : "This ore") + " opens at Hearthfire level " + level;
                 CursorColor = UiKit.Bad;
                 return;
             }
             // Whatever else the game refuses for, its own words: a wrong reason on screen is worse than none.
             if (sure && !check.ok && !aboutReach && !string.IsNullOrEmpty(check.reason) && check.reason != "unchecked") { CursorText = catalog.ReasonText(check.reason); CursorColor = UiKit.Bad; return; }
+            if (!sure || n < 0) return;   // no answer yet: "Checking..." at the end of ShowSpot
             if (n == 0 || check.reason == "no_node") { CursorText = "No " + (trees ? "trees" : "rocks") + " in reach: move it closer"; CursorColor = UiKit.Bad; return; }
             // Enough to grow back? (12 Nov, Yassine: build at any group of trees) "Trees in reach 5 / 4 needed",
             // green when enough, amber when not; still allowed either way.
@@ -977,39 +971,8 @@ namespace Hollowtide.UI
             }
         }
 
-        // A ring round every tree patch or rock of the right kind near the reach: green when the camp
-        // reaches it, red when it is close but out of reach (within 6 m more).
-        void LightNodes(UiState s, Vector2 p, float r, bool trees)
-        {
-            foreach (var nd in s.nodes)
-            {
-                if ((nd.kind == "woods") != trees || nd.remaining <= 0) continue;
-                float edge = (nd.pos - p).magnitude - nd.radius;
-                if (edge > r + 6f) continue;
-                bool locked = nd.openLevel > s.hearthfire.level;
-                Ring(nd.pos, nd.radius + 0.3f, edge <= r && !locked ? GreenGhost : RedGhost);   // a locked ore is red even in reach
-            }
-        }
 
-        // The name of the locked ore in reach, for "Coal opens at core level 3".
-        string LockedOre(UiState s, Vector2 p, float r, bool trees)
-        {
-            foreach (var nd in s.nodes)
-            {
-                if ((nd.kind == "woods") != trees || nd.openLevel <= s.hearthfire.level) continue;
-                if ((nd.pos - p).magnitude - nd.radius > r) continue;
-                return nd.kind == "quarry" ? "stone" : catalog.ItemName(nd.kind == "iron" ? "iron_ore" : nd.kind);
-            }
-            return null;
-        }
 
-        static int CountInReach(UiState s, Vector2 p, float r, bool trees)
-        {
-            int n = 0;
-            foreach (var nd in s.nodes)
-                if ((nd.kind == "woods") == trees && nd.remaining > 0 && (nd.pos - p).magnitude <= r + nd.radius) n++;   // the circle reaches its edge, like the sim
-            return n;
-        }
 
         readonly List<UiSocket> entrySockets = new List<UiSocket>();
         // ----- the links a fork or merge will make (the game's Check answer) -----
@@ -1183,7 +1146,7 @@ namespace Hollowtide.UI
         {
             if (Row.kind != "palisade") return "";
             var stone = catalog.Row("stone");
-            return stone != null && catalog.InRun(stone) && stone.level > catalog.coreLevel ? ". " + stone.label + " opens at core level " + stone.level : "";
+            return stone != null && catalog.InRun(stone) && stone.level > catalog.coreLevel ? ". " + stone.label + " opens at Hearthfire level " + stone.level : "";
         }
 
         static readonly Color CrossingGhost = new Color(1f, 0.1f, 0.05f, 0.9f);
@@ -1281,7 +1244,7 @@ namespace Hollowtide.UI
         {
             var s = game.State;
             if (taker.id == 0) return "Runs back to where you started";
-            if (taker.id == s.hearthfire.id) return "Runs toward the core";
+            if (taker.id == s.hearthfire.id) return "Runs toward the Hearthfire";
             var b = s.buildings.Find(x => x.id == taker.id);
             var row = b != null ? catalog.Row(b.kind) : null;
             return row != null ? "Runs toward the " + row.label.ToLower() : "Runs back to where you started";
@@ -1304,7 +1267,7 @@ namespace Hollowtide.UI
                 SendPiece(game, piece);
                 return;
             }
-            string Name(Picked h) => h.kind == Picked.Kind.Hearthfire ? "Core" : (catalog.Row(h.building.kind)?.label ?? h.building.kind);
+            string Name(Picked h) => h.kind == Picked.Kind.Hearthfire ? "Hearthfire" : (catalog.Row(h.building.kind)?.label ?? h.building.kind);
             if (routeFrom == 0 || linePending)
             {
                 // Refused only on the game's answer: before it comes, the route may start. The game
@@ -1329,7 +1292,7 @@ namespace Hollowtide.UI
             var fromB = s.buildings.Find(x => x.id == routeFrom);
             string fromName = fromB != null ? (catalog.Row(fromB.kind)?.label ?? fromB.kind) : "building";
             var toB = s.buildings.Find(x => x.id == routeAskTo);
-            string toName = routeAskTo == s.hearthfire.id ? "Core" : toB != null ? (catalog.Row(toB.kind)?.label ?? toB.kind) : "building";
+            string toName = routeAskTo == s.hearthfire.id ? "Hearthfire" : toB != null ? (catalog.Row(toB.kind)?.label ?? toB.kind) : "building";
             if (game.TryRouteBelt(routeFrom, routeAskTo, pts, out string reason) && pts.Count >= 2)
             {
                 BuildLineCommands();

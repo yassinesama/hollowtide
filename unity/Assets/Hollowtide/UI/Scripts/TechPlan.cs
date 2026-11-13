@@ -39,6 +39,16 @@ namespace Hollowtide.UI
             new TechRow("quick_belts", "Works", 4, "Quick belts", "Belts run 25 percent faster."),
         };
 
+        // What the bought technologies add for one effect (content's "effect" and "amount", e.g. towerRangeAdd 2),
+        // so a tower's range ring after Long sight is the range it really has (12 Nov sweep).
+        public static float Added(IList<TechRow> all, IList<string> researched, string effect)
+        {
+            float sum = 0f;
+            if (all == null || researched == null) return 0f;
+            foreach (var t in all) if (t.effect == effect && researched.Contains(t.id)) sum += t.amount;
+            return sum;
+        }
+
         // content/tech.json writes "towers", the page heads "Towers": the same column.
         public static bool SameColumn(string a, string b) => string.Equals(a, b, System.StringComparison.OrdinalIgnoreCase);
 
@@ -73,7 +83,7 @@ namespace Hollowtide.UI
             look == TechLook.Bought ? "Learnt"
             : look == TechLook.Buyable ? "1 ember"
             : look == TechLook.Locked ? "After " + (above != null ? above.name : "the one above")
-            : "Level up the core";
+            : "Level up the Hearthfire";
 
         // Embers a core level gives in all, one a level from level 2.
         public static int EmbersEarned(int coreLevel) => coreLevel >= 2 ? coreLevel - 1 : 0;

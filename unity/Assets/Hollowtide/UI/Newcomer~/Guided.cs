@@ -9,8 +9,10 @@ using Hollowtide.Game;
 namespace Hollowtide.UI.Newcomer
 {
     // The newcomer on the guided start (12 Nov): plays guided-wood then guided-stone doing only what the
-    // spotlight shows (the step's Allow list, its sentence, its button, its glowing spot or line), like a
-    // player who sees nothing else. Each step's time, every refusal with its words, every step where the
+    // spotlight shows (the step's Allow list, its sentence, its button), like a player who sees nothing else.
+    // Free steps (12 Nov, Yassine: "let me build whatever I want"): the step's spot and line are hints only.
+    // The bot builds at a spot the seed picks among the valid ones near the hint (a camp where the trees
+    // in reach are enough, when it can), and lays belts between the buildings that really stand there. Each step's time, every refusal with its words, every step where the
     // shown control could not do what the sentence asks, and how the night went.
     public sealed class GuidedRun
     {
@@ -139,33 +141,14 @@ namespace Hollowtide.UI.Newcomer
             if (T - stepAt < 2 * Tps) return;   // he reads the sentence first
             var allow = new HashSet<string>(tv.Allow);
             if (tv.Button.Length > 0) { if (Once("button")) Do(new TutorialButton(tv.Button), "card button " + tv.Button, refusals); return; }
+            // Free steps (12 Nov): what the step wants is its pass rule; he builds and belts towards it his own way.
+            if (PlanStep(tv, allow, refusals)) return;
             // The sentence's order: a building to put down comes before the belt that joins it ("Put a junction
             // on the first belt, then draw..."), so place: tokens are tried first.
             foreach (var a in tv.Allow.OrderBy(x => x.StartsWith("place:") ? 0 : x == "belt" ? 1 : 2))
             {
                 if (a.StartsWith("place:") && doneThisStep.Contains("place " + a.Substring(6))) continue;
                 if (a == "belt" && doneThisStep.Contains("belt")) continue;
-                if (a.StartsWith("place:"))
-                {
-                    if (!tv.HasSpot) continue;
-                    string kind = a.Substring(6);
-                    if (!Once("place " + kind)) return;
-                    foreach (int rot in new[] { 0, 90, 180, 270 })
-                        foreach (var at in Near(tv.Spot))
-                            if (sim.Check(new PlaceBuilding(kind, at, rot)).Ok) { Do(new PlaceBuilding(kind, at, rot), "the glowing spot", refusals); return; }
-                    Do(new PlaceBuilding(kind, tv.Spot, 0), "the glowing spot, nothing fits", refusals);
-                    return;
-                }
-                if (a == "belt")
-                {
-                    if (!Once("belt")) return;
-                    // The step's one line when the sim gives it (BeltLine); else the route a drag from From to To gets.
-                    var r = sim.RouteBeltPoints(tv.From, tv.To);
-                    var pts = tv.BeltLine != null && tv.BeltLine.Length >= 2 ? new List<Vec2>(tv.BeltLine)
-                        : r.Ok && r.Points != null && r.Points.Count >= 2 ? new List<Vec2>(r.Points) : new List<Vec2> { tv.From, tv.To };
-                    Do(new PlaceBelt(pts), "the glowing line" + (r.Ok ? "" : " (no route: " + r.Reason + ")"), refusals);
-                    return;
-                }
                 // "Click the sawmill": he opens the card of the lit building, or of one of that kind.
                 if (a.StartsWith("select:"))
                 {
@@ -210,12 +193,253 @@ namespace Hollowtide.UI.Newcomer
             if (best != 0) Do(new HeroGather(best), "hero: gather", refusals);
         }
 
-        static IEnumerable<Vec2> Near(Vec2 s)
+        // ----- the planner: the step's pass rule, then the shortest way there with the shown tools -----
+
+        Newtonsoft.Json.Linq.JObject tutorialJson, buildingsJson;
+        Newtonsoft.Json.Linq.JToken StepRule(TutorialView tv)
         {
-            yield return s;
-            for (int dx = -1; dx <= 1; dx++)
-                for (int dy = -1; dy <= 1; dy++)
-                    if (dx != 0 || dy != 0) yield return new Vec2(s.x + dx * 0.5f, s.y + dy * 0.5f);
+            tutorialJson ??= Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(content, "tutorial.json")));
+            if (tutorialJson["games"] is Newtonsoft.Json.Linq.JArray games)
+                foreach (var g in games)
+                    if ((string)g["id"] == tv.GameId && g["steps"] is Newtonsoft.Json.Linq.JArray steps)
+                        foreach (var st in steps) if ((string)st["id"] == tv.Id) return st["pass"];
+            return null;
+        }
+
+        // Each maker's recipes from content (in and out items); raw items come from a camp or a mine.
+        List<(Dictionary<string, int> ins, Dictionary<string, int> outs)> Recipes(string kind)
+        {
+            buildingsJson ??= Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(content, "buildings.json")));
+            var list = new List<(Dictionary<string, int>, Dictionary<string, int>)>();
+            Newtonsoft.Json.Linq.JToken row = buildingsJson[kind] ?? (buildingsJson["buildings"] is Newtonsoft.Json.Linq.JObject bo ? bo[kind] : null);
+            if (row == null && buildingsJson["buildings"] is Newtonsoft.Json.Linq.JArray ba) foreach (var r in ba) if ((string)r["id"] == kind) row = r;
+            if (row?["recipes"] is Newtonsoft.Json.Linq.JArray rs)
+                foreach (var r in rs)
+                    list.Add((((Newtonsoft.Json.Linq.JObject)r["in"]).Properties().ToDictionary(q => q.Name, q => (int)q.Value),
+                              ((Newtonsoft.Json.Linq.JObject)r["out"]).Properties().ToDictionary(q => q.Name, q => (int)q.Value)));
+            return list;
+        }
+
+        static readonly string[] Makers = { "lumber_camp", "mine", "sawmill", "combiner" };
+        string MakerOf(string item)
+        {
+            if (item == "wood") return "lumber_camp";
+            if (item == "stone") return "mine";
+            foreach (var k in Makers) foreach (var r in Recipes(k)) if (r.outs.ContainsKey(item)) return k;
+            return null;
+        }
+
+        List<int> Of(string kind)
+        {
+            var st = sim.State; var ids = new List<int>();
+            if (kind == "hearthfire" || kind == "core") { ids.Add(st.Hearthfire.Id); return ids; }
+            for (int i = 0; i < st.Buildings.High; i++)
+                if (st.Buildings.IsAlive(i) && st.BuildingKindName(st.Buildings.Get(i).Kind) == kind) ids.Add(st.Buildings.Get(i).Id);
+            ids.Sort();
+            return ids;
+        }
+
+        Vec2 PosOf(int id)
+        {
+            var st = sim.State;
+            if (id == st.Hearthfire.Id) return st.Hearthfire.Pos;
+            for (int i = 0; i < st.Buildings.High; i++) if (st.Buildings.IsAlive(i) && st.Buildings.Get(i).Id == id) return st.Buildings.Get(i).Pos;
+            return st.Hearthfire.Pos;
+        }
+
+        bool Allowed(HashSet<string> allow, string token) => allow.Count == 0 || allow.Contains(token);
+
+        // One action a call at most; true when he did (or tried) something this second.
+        bool PlanStep(TutorialView tv, HashSet<string> allow, Dictionary<string, int> refusals)
+        {
+            var rule = StepRule(tv);
+            if (rule == null) return false;
+            string trigger = (string)rule["trigger"], kind = (string)rule["kind"], item = (string)rule["item"];
+            int count = (int?)rule["count"] ?? 1;
+            switch (trigger)
+            {
+                case "buildingPlaced":
+                    return Place(kind, allow, refusals);
+                case "itemsArrived":
+                    {
+                        var to = Of(kind);
+                        if (to.Count == 0) return Place(kind, allow, refusals);
+                        return Feed(item, to[to.Count - 1], allow, refusals);
+                    }
+                case "itemsMade":
+                case "buildingLight":
+                    {
+                        var at = Of(kind);
+                        if (at.Count == 0) return Place(kind, allow, refusals);
+                        int maker = at[at.Count - 1];
+                        foreach (var r in Recipes(kind))
+                        {
+                            if (item != null && !r.outs.ContainsKey(item)) continue;
+                            foreach (var input in r.ins.Keys)
+                            {
+                                // A light wants every producer joined in (the green step: a second camp into the sawmill).
+                                if (trigger == "buildingLight") { foreach (var p in Of(MakerOf(input) ?? "")) if (Join(p, maker, allow, refusals)) return true; }
+                                else if (Feed(input, maker, allow, refusals)) return true;
+                            }
+                            if (item != null) break;
+                        }
+                        // Its output must go somewhere or it stops: to the fire.
+                        return Belt(maker, sim.State.Hearthfire.Id, "out of the " + kind + " to the fire", allow, refusals);
+                    }
+                case "towerFed":
+                case "towerHolding":
+                    {
+                        var towers = Of(kind);
+                        if (towers.Count < count) return Place(kind, allow, refusals);
+                        string what = item ?? (Of("sawmill").Count > 0 ? "plank" : "wood");
+                        foreach (var t in towers) if (Feed(what, t, allow, refusals)) return true;
+                        return false;
+                    }
+                case "selected":
+                    {
+                        var ids = Of(kind);
+                        if (ids.Count > 0 && Once("select " + ids[0])) { Do(new SelectBuilding(ids[0]), "click the " + kind, refusals); return true; }
+                        return false;
+                    }
+                case "coreLevel":
+                    if (Allowed(allow, "core:grow") && sim.Check(new GrowHearthfire()).Ok && Once("grow")) { Do(new GrowHearthfire(), "Level up", refusals); return true; }
+                    return false;
+            }
+            return false;
+        }
+
+        bool Place(string kind, HashSet<string> allow, Dictionary<string, int> refusals)
+        {
+            if (kind == null || !Allowed(allow, "place:" + kind)) return false;
+            if (!Once("place " + kind)) return false;
+            var near = Around(kind);
+            if (FreeSpot(kind, near, out var at, out int rot, out string why)) { Do(new PlaceBuilding(kind, at, rot), why, refusals); return true; }
+            Do(new PlaceBuilding(kind, near, 0), "nothing fits near where he looked", refusals);
+            return true;
+        }
+
+        // A belt of the item into the target: from its maker straight, else a junction on a belt near the maker
+        // splits one off. No maker yet: build one first.
+        bool Feed(string item, int to, HashSet<string> allow, Dictionary<string, int> refusals)
+        {
+            string mk = MakerOf(item);
+            if (mk == null) return false;
+            var makers = Of(mk);
+            if (makers.Count == 0) return Place(mk, allow, refusals);
+            int from = makers[makers.Count - 1];
+            if (doneThisStep.Contains("feed " + from + " " + to)) return false;
+            var r = sim.RouteBelt(from, to);
+            if (r.Ok) return Belt(from, to, "feed " + item, allow, refusals, "feed " + from + " " + to);
+            // The maker's output is taken: split its belt. The target's input is taken: join into its belt.
+            if (r.Reason == "no_output") return Junction(PosOf(from), j => Belt(j, to, "split " + item + " off at a junction", allow, refusals, "feed " + from + " " + to), allow, refusals);
+            if (r.Reason == "no_input") return Junction(PosOf(to), j => Belt(from, j, "join " + item + " in at a junction", allow, refusals, "feed " + from + " " + to), allow, refusals);
+            return false;
+        }
+
+        // A producer joined into a target that already has its input belt: straight if it can, else into a
+        // junction on a belt near the target.
+        bool Join(int from, int to, HashSet<string> allow, Dictionary<string, int> refusals)
+        {
+            if (doneThisStep.Contains("join " + from + " " + to)) return false;
+            var r = sim.RouteBelt(from, to);
+            if (r.Ok) return Belt(from, to, "join into the " + to, allow, refusals, "join " + from + " " + to);
+            if (r.Reason != "no_input") return false;   // no free output: this one is joined already
+            return Junction(PosOf(to), j => Belt(from, j, "join at a junction", allow, refusals, "join " + from + " " + to), allow, refusals);
+        }
+
+        // A junction on the belt tile nearest a point (within 10 m), then the belt the caller wants from or to it.
+        int pendingJunction;
+        bool Junction(Vec2 near, Func<int, bool> then, HashSet<string> allow, Dictionary<string, int> refusals)
+        {
+            if (!Allowed(allow, "place:belt_junction") || !Allowed(allow, "belt")) return false;
+            if (pendingJunction != 0 && Of("belt_junction").Contains(pendingJunction)) { int j = pendingJunction; pendingJunction = 0; return then(j); }
+            var tiles = sim.State.BeltTiles.Where(t => Math.Abs(t.Pos.x - near.x) + Math.Abs(t.Pos.y - near.y) <= 10f)
+                .OrderBy(t => Math.Abs(t.Pos.x - near.x) + Math.Abs(t.Pos.y - near.y)).ToList();
+            foreach (var t in tiles)
+                foreach (int rot in new[] { 0, 90, 180, 270 })
+                    if (sim.Check(new PlaceBuilding("belt_junction", t.Pos, rot)).Ok)
+                    {
+                        if (!Once("junction " + t.Pos.x + "," + t.Pos.y)) return false;
+                        var before = Of("belt_junction");
+                        Do(new PlaceBuilding("belt_junction", t.Pos, rot), "a junction on the belt", refusals);
+                        var after = Of("belt_junction").Except(before).ToList();
+                        if (after.Count > 0) pendingJunction = after[0];
+                        return true;
+                    }
+            return false;
+        }
+
+        bool Belt(int from, int to, string why, HashSet<string> allow, Dictionary<string, int> refusals, string key = null)
+        {
+            if (!Allowed(allow, "belt")) return false;
+            key ??= "belt " + from + " " + to;
+            if (doneThisStep.Contains(key)) return false;
+            var r = sim.RouteBelt(from, to);
+            if (!r.Ok || r.Points == null || r.Points.Count < 2) return false;
+            if (!Once(key)) return true;
+            Do(new PlaceBelt(new List<Vec2>(r.Points)), why, refusals);
+            return true;
+        }
+
+        // A valid spot within 6 tiles of the hint, picked by the seed (so three seeds build in three places).
+        // A camp or mine takes the spot whose reach is enough (InReach >= Needed) when there is one.
+        bool FreeSpot(string kind, Vec2 hint, out Vec2 at, out int rot, out string why)
+        {
+            var ok = new List<(Vec2 p, int rot, int inReach, int needed)>();
+            for (int dx = -6; dx <= 6; dx++)
+                for (int dy = -6; dy <= 6; dy++)
+                    foreach (int r in new[] { 0, 90, 180, 270 })
+                    {
+                        var p = new Vec2(hint.x + dx, hint.y + dy);
+                        var c = sim.Check(new PlaceBuilding(kind, p, r));
+                        if (c.Ok) { ok.Add((p, r, c.InReach, c.Needed)); break; }
+                    }
+            at = hint; rot = 0; why = null;
+            if (ok.Count == 0) return false;
+            var enough = ok.Where(o => o.needed <= 0 || o.inReach >= o.needed).ToList();
+            var pool = enough.Count > 0 ? enough : ok;
+            var pick = pool[(int)((seed * 2654435761UL) % (ulong)pool.Count)];
+            at = pick.p; rot = pick.rot;
+            why = "his own spot, " + ok.Count + " valid near the hint" + (pick.needed > 0 ? ", trees in reach " + pick.inReach + " / " + pick.needed + " needed" : "");
+            return true;
+        }
+
+        // Where a player looks for a spot with no hint: the nearest seen trees for a camp, rocks for a mine
+        // (the seed picks among the three nearest), else the Hearthfire.
+        Vec2 Around(string kind)
+        {
+            var st = sim.State; var core = st.Hearthfire.Pos;
+            bool camp = kind == "lumber_camp", mine = kind == "mine";
+            if (!camp && !mine) return core;
+            var found = new List<(float d, Vec2 p)>();
+            for (int i = 0; i < st.Nodes.High; i++)
+            {
+                if (!st.Nodes.IsAlive(i)) continue;
+                ref readonly var n = ref st.Nodes.Get(i);
+                if (n.Remaining <= 0 || !st.NodeKnown(n)) continue;
+                bool woods = st.NodeKindName(n.Kind) == "woods";
+                if (woods != camp) continue;
+                found.Add((Math.Abs(n.Pos.x - core.x) + Math.Abs(n.Pos.y - core.y), n.Pos));
+            }
+            if (found.Count == 0) return core;
+            found.Sort((x, y) => x.d.CompareTo(y.d));
+            return found[(int)(seed % (ulong)Math.Min(3, found.Count))].p;
+        }
+
+        // The building whose middle is nearest this point, 0 when none within 10 tiles (his own spot may sit up
+        // to 6 tiles from the hint).
+        int Nearest(Vec2 p)
+        {
+            var st = sim.State; int best = 0; float bestD = 10f;
+            for (int i = 0; i < st.Buildings.High; i++)
+            {
+                if (!st.Buildings.IsAlive(i)) continue;
+                var b = st.Buildings.Get(i);
+                float d = Math.Abs(b.Pos.x - p.x) + Math.Abs(b.Pos.y - p.y);
+                if (d < bestD) { bestD = d; best = b.Id; }
+            }
+            if (best == 0 && Math.Abs(st.Hearthfire.Pos.x - p.x) + Math.Abs(st.Hearthfire.Pos.y - p.y) < 6f) best = st.Hearthfire.Id;
+            return best;
         }
 
         public string Report() => report.ToString();

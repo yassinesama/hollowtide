@@ -426,7 +426,10 @@ namespace Hollowtide.UI.Test
             return true;
         }
 
-        public bool TryCheck(UiCommand c, out UiResult result) { result = Judge(c, false); return true; }
+        // LateChecks: answer nothing, as the real game does for a frame or two on a new spot (12 Nov sweep), so
+        // a shot sees what the screen shows while it waits.
+        public bool LateChecks;
+        public bool TryCheck(UiCommand c, out UiResult result) { if (LateChecks) { result = default; return false; } result = Judge(c, false); return true; }
 
         // A toy point router: one bend, longer side first, ends on tile centres.
         public bool TryRoutePoints(Vector2 from, Vector2 to, List<Vector2> into, out string reason)

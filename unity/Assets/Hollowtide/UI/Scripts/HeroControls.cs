@@ -173,7 +173,7 @@ namespace Hollowtide.UI
             switch (hit.kind)
             {
                 case Picked.Kind.Node: hint = "Right click: gather " + Gives(hit.node); break;
-                case Picked.Kind.Hearthfire: hint = carrying ? "Right click: put " + load + " in your pile" : "The core keeps your pile. Click it to level up"; break;
+                case Picked.Kind.Hearthfire: hint = carrying ? "Right click: put " + load + " in your pile" : "The Hearthfire keeps your pile. Click it to level up"; break;
                 case Picked.Kind.Building:
                     if (hit.building.kind == "storehouse") hint = carrying ? "Right click: put " + load + " in the storehouse" : "Right click: load from here";
                     else if (carrying && hit.building.hasHopper)
@@ -261,7 +261,7 @@ namespace Hollowtide.UI
                 hpFill.rectTransform.sizeDelta = new Vector2(118 * f, -2);
                 hpFill.color = f > 0.5f ? UiKit.Good : f > 0.25f ? new Color(1f, 0.8f, 0.2f) : UiKit.Bad;
                 healPlus.enabled = hero.healing && !hero.dead && Mathf.Repeat(Time.unscaledTime, 1f) < 0.7f;   // a soft blink
-                if (hero.dead) status.text = "Down. Back at the core in " + Mathf.CeilToInt(hero.respawnIn) + " s";
+                if (hero.dead) status.text = "Down. Back at the Hearthfire in " + Mathf.CeilToInt(hero.respawnIn) + " s";
                 else if (hero.Carrying) status.text = "Carrying " + load + (hero.leadingUnits ? ", units follow him" : "");
                 else status.text = "Carrying nothing" + (hero.leadingUnits ? ", units follow him" : "");
                 // Why he stopped, with what to do (sim bd47290), in place of the carry line while it holds.

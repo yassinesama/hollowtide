@@ -356,7 +356,8 @@ namespace Hollowtide.UI
                     case "outpost": row.sight = 14f; break;
                     case "arrow_tower":
                         row.eats.AddRange(new[] { "wood", "stone" }); row.shotsPerItem["wood"] = 10; row.shotsPerItem["stone"] = 10;
-                        row.feedNote["wood"] = "1 = 10 arrows"; row.feedNote["stone"] = "1 = 10 stone tips, double damage";
+                        // No typed feed notes (12 Nov sweep): the card says "1 = N shots" from shotsPerItem, which
+                        // the bridge reads from content; a typed "1 = 10 arrows" stayed when content changed.
                         row.upgradeCost["stone"] = 12;
                         break;
                     case "flame_tower": row.eats.AddRange(new[] { "coal", "fire_pot" }); break;

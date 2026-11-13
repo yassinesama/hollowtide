@@ -262,7 +262,7 @@ namespace Hollowtide.UI
             if (isFire)
             {
                 var hf = s.hearthfire;
-                title.text = "Core, level " + hf.level;
+                title.text = "Hearthfire, level " + hf.level;
                 // A light wider than the map (the valley has no fog, 11 Nov) says so instead of "250 tiles".
                 bool allLit = hf.lightRadius >= Mathf.Max(s.map.bounds.width, s.map.bounds.height);
                 info.text = "Room for " + hf.unitCap + " units, " + (allLit ? "the whole map is lit" : "light reaches " + Mathf.RoundToInt(hf.lightRadius / PlacementTool.WorldPerTile) + " tiles");
@@ -274,7 +274,7 @@ namespace Hollowtide.UI
                 int lines = 1;
                 if (hf.bill.Count == 0)
                 {
-                    growLine.text = "The core is at its top level.";
+                    growLine.text = "The Hearthfire is at its top level.";
                     billLines.Root.gameObject.SetActive(false);
                     growLine.rectTransform.anchoredPosition = new Vector2(12, -56);
                     growText.text = "Top level";
@@ -740,7 +740,7 @@ namespace Hollowtide.UI
                     HideArrows();
                     big.text = "Night " + c.day;
                     big.color = new Color(0.6f, 0.72f, 1f);
-                    small.text = "Hold the core.";
+                    small.text = "Hold the Hearthfire.";
                 }
                 else
                 {
@@ -800,15 +800,15 @@ namespace Hollowtide.UI
             int Stat(string k) => s.stats.TryGetValue(k, out var v) ? v : 0;
             if (s.result == UiRunResult.Lost)
             {
-                endTitle.text = "The core is out";
+                endTitle.text = "The Hearthfire is out";
                 endTitle.color = UiKit.Bad;
-                endLine.text = "The Hollow reached the core on night " + c.day + ".";
+                endLine.text = "The Hollow reached the Hearthfire on night " + c.day + ".";
             }
             else
             {
                 endTitle.text = "You held the light";
                 endTitle.color = UiKit.Gold;
-                endLine.text = s.allRiftsClosed ? "Every rift is closed. The Hollow are gone." : "Dawn after the sixth night. The core still stands.";
+                endLine.text = s.allRiftsClosed ? "Every rift is closed. The Hollow are gone." : "Dawn after the sixth night. The Hearthfire still stands.";
             }
             int nights = s.stats.ContainsKey("nightsSurvived") ? Stat("nightsSurvived") : (s.result == UiRunResult.Won ? c.day : c.day - 1);
             endStats.text = "Night reached:  " + c.day

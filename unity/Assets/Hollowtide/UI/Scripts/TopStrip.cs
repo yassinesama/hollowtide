@@ -60,8 +60,10 @@ namespace Hollowtide.UI
         {
             if (!gains.TryGetValue(item, out var g))
             {
-                var t = UiKit.Label("gain " + item, stripRoot, "", 18, UiKit.Good, TextAnchor.UpperCenter, true);
+                var t = UiKit.Label("gain " + item, stripRoot, "", 15, UiKit.Good, TextAnchor.MiddleCenter, true);
+                t.rectTransform.pivot = new Vector2(0.5f, 0.5f);
                 t.rectTransform.sizeDelta = new Vector2(140, 22);
+                t.raycastTarget = false;
                 g = gains[item] = new Gain { text = t };
             }
             if (Time.unscaledTime - g.last > 1.5f) g.total = 0;
@@ -483,15 +485,18 @@ namespace Hollowtide.UI
                 if (!on) continue;
                 var cell = pile.Find(p => p.item == kv.Key).go;
                 if (cell == null || !cell.activeSelf) { g.text.enabled = false; continue; }
-                g.text.rectTransform.position = cell.transform.position;
-                g.text.rectTransform.anchoredPosition += new Vector2(10, -30 - age * 8f);
+                // On its own cell (12 Nov sweep): it drifted 30 px down from the cell's pivot, out of the strip and
+                // under the dusk banner. Now it sits on the cell's middle and rises a few pixels inside it as it fades.
+                var cr = Spotlight.ScreenRect((RectTransform)cell.transform);
+                g.text.rectTransform.position = new Vector3(cr.center.x, cr.center.y + Mathf.Min(age, 1f) * cr.height * 0.2f, 0f);
+                g.text.transform.SetAsLastSibling();
                 g.text.text = "+" + g.total + " " + catalog.ItemName(kv.Key);
                 var col = UiKit.Good; col.a = Mathf.Clamp01(2f - age);
                 g.text.color = col;
             }
 
             var hf = s.hearthfire;
-            fireText.text = hf.lit ? "Level " + hf.level : "Core out";
+            fireText.text = hf.lit ? "Level " + hf.level : "Hearthfire out";
             float pulse = 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 6f);
             flame.rectTransform.localScale = hf.lit ? new Vector3(pulse, pulse, 1) : Vector3.one * 0.6f;
             flame.color = hf.lit ? UiKit.Gem : new Color(0.3f, 0.3f, 0.3f);

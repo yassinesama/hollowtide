@@ -399,7 +399,7 @@ namespace Hollowtide.UI
                 if (IsSeen != null && !IsSeen(n.pos)) continue;
                 if (!ToCanvas(Ghost.Ground(n.pos, 1.5f), out var p)) continue;
                 var w = warnings.Take();
-                w.text.text = "Core level " + n.openLevel;
+                w.text.text = "Hearthfire level " + n.openLevel;
                 w.rect.sizeDelta = new Vector2(w.text.preferredWidth + 34, 22);
                 w.rect.anchoredPosition = p;
             }

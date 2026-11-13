@@ -378,6 +378,15 @@ namespace Hollowtide.UI
             // Exit game (12 Nov, Yassine): the save first, then the app closes.
             pause.OnExit = () => { Debug.Log("ui: exit game from the pause menu, saving first"); Game.SaveAndLeave(QuitApp); };
             menu.Game = () => Game;
+            // The bar's "need wood" from the sim's own bill when the game gives one (12 Nov sweep).
+            var billPays = new Dictionary<string, int>(); var billMissing = new Dictionary<string, int>();
+            BuildBar.SimBill = kind =>
+            {
+                billPays.Clear(); billMissing.Clear();
+                if (Game == null || !Game.TryBill(kind, out string why, billPays, billMissing)) return (false, null, 0);
+                string item = why != null && why.StartsWith("not_enough_") ? why.Substring("not_enough_".Length) : null;
+                return (true, item, item != null && billMissing.TryGetValue(item, out int n) ? n : 0);
+            };
             menu.OnExit = QuitApp;   // the start menu has no game running: "Back to menu" saved already
             menu.OnContinue = done => { banners.SetRestarting(true); Game.ContinueSave(() => { done(); NewRunReady(); }); };
             pause.OnMusic = v => Game.SetMusicVolume(v);

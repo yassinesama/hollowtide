@@ -483,7 +483,7 @@ namespace Hollowtide.UI
         public List<UiPieceLink> links;           // for a fork or merge: the links the placement will make, may be null
         public int? inReach;                      // for a lumber camp or mine: trees or rocks of its kind inside its circle (the sim's count)
         public int? inReachNeeded;                // how many it needs so they grow back before all are cut (sim, 12 Nov); null: not sent
-        public List<Vector2> points;              // for PlaceBelt and PlaceBeltPiece: the belt as it will be laid, first to last the way items flow; null when refused
+        public List<Vector2> points;              // for PlaceBelt and PlaceBeltPiece: the belt as it will be laid, first to last the way items flow; kept on a refusal since sim d264560
         public bool reversed;                     // the same: true when the drag was turned round to follow the flow
         public bool endsBesideBelt;               // for PlaceBelt: it ends against a belt's side, items wait there for a merge
         public bool cutAtCircle;                  // for PlaceBelt: it ran past the build circle, points is only the stretch inside
@@ -492,7 +492,10 @@ namespace Hollowtide.UI
         public List<UiIdAnswer> perId;            // for RebuildAll, CallUnits, MoveUnits: one answer per id (sim's Result.PerUnit, reason null when it went), may be null
         public Dictionary<string, int> bridgeCost; // the same: what those bridge tiles cost, item to count, may be null
         public Vector2? crossAt;                  // refused "no_cross": the tile that cannot be crossed, for a red mark
-        public Dictionary<string, int> missing;   // for GrowHearthfire and RepairWall: item to how many short, may be null
+        public Dictionary<string, int> missing;   // for GrowHearthfire, RepairWall and PlaceBuilding (sim d264560): item to how many short, may be null
+        public Vector2? refusedAt;                // a refusal's tile (sim d264560): the tree, cliff or building a belt or building met, for a red mark
+        public string lockedItem;                 // refused locked_<level> (sim d264560): the ore's item, e.g. "coal"
+        public bool spliced;                      // for PlaceBuilding (sim d264560): it goes onto a belt (a junction, or a building replacing belt tiles)
         public int? rotation;                     // for a merge: the rotation it will take on a belt, null or -1 off a belt
         public bool turned;                       // for a merge: the rotation asked for could not fit
         public int upgraded;                      // for a wall line: weaker wall pieces it turns into this wall in place
@@ -563,6 +566,11 @@ namespace Hollowtide.UI
         // While a lumber camp or mine is held (12 Nov): the world blinks the trees or rocks it would reach, every
         // frame it is called; it goes stale by itself a frame after the calls stop.
         void HoldWorkReach(Vector2 ghostPos, float radius, bool trees) { }
+        // The sim's own answers for what the screen used to work out (12 Nov sweep, sim d264560). Bill: can the pile
+        // pay one of this kind now (short: null, or not_enough_<item>), what it would take (raw and planks), what it
+        // lacks. GhostRange: a tower kind's range with bought research, -1 when the game cannot say.
+        bool TryBill(string kind, out string shortReason, Dictionary<string, int> pays, Dictionary<string, int> missing) { shortReason = null; return false; }
+        float GhostRange(string kind) => -1f;
         bool MenuFirst => false;
         bool HasSave => false;
         string SaveSummary => null;

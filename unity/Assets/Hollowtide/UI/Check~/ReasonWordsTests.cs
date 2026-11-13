@@ -53,7 +53,7 @@ namespace Hollowtide.UI.Check
         [InlineData("resource_locked", "This rock is not open on this map yet")]
         [InlineData("max_level", "Already at its top level")]
         [InlineData("no_cross", "Cannot cross here")]
-        [InlineData("belt_crossing", "Crosses your belt, use a merge")]
+        [InlineData("belt_crossing", "Crosses your belt, use a junction")]
         [InlineData("belt_in_the_way", "A belt is in the way, take it down first")]
         [InlineData("belt_crosses_sawmill", "A belt crosses here sideways, it cannot feed the sawmill")]
         [InlineData("belt_item_not_taken_iron", "This belt carries iron ore, the building does not take it")]
@@ -106,6 +106,7 @@ namespace Hollowtide.UI.Check
         [InlineData("no_output", "No free output on the mine")]
         [InlineData("no_route", "No way through from the mine to the core")]
         [InlineData("unchecked", "The game cannot plan a belt here yet. Draw it by hand")]
+        [InlineData("not_found", "Start and end the belt on a building or a belt")]
         [InlineData("blocked", "Something is in the way")]
         public void A_planned_belt_names_its_ends(string reason, string words) => Assert.Equal(words, W.Route(reason, "Mine", "Core"));
 

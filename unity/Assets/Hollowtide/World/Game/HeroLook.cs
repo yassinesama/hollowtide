@@ -35,8 +35,6 @@ namespace Hollowtide.World
             var c = swungDown ? Clips.SliceDown : Clips.SliceAcross;
             if (anim != null && anim[c] != null) anim[c].time = 0f;   // from the start, even if the same slice still plays
         }
-        // Set by WorldGame: the kind of the resource node nearest a map point within 4 m, or null.
-        public static System.Func<float, float, (string kind, Vector2 pos)?> NodeNear;
         // A node by its sim id, and the one he last gathered from (set by the world on HeroGathered, 0 none).
         public static System.Func<int, (string kind, Vector2 pos)?> NodeById;
         public int WorkNode;
@@ -214,10 +212,11 @@ namespace Hollowtide.World
             else if (walking) { clip = legsClip ?? (loaded ? Clips.WalkA : Clips.RunA); speed = legsClip != null ? 1f : loaded ? 1.3f : 1f; }
             else if (st == 2)
             {
-                // The node the sim says he gathers from (HeroGathered names it), else the nearest one. 12 Nov parade: at the
-                // quarry the nearest node within 4 m was a tree, so he mined stone with the axe and the chop clip.
-                var node = WorkNode != 0 ? NodeById?.Invoke(WorkNode) : null;
-                if (node == null) node = NodeNear?.Invoke(cur.HeroX, cur.HeroY);
+                // The node the sim says he is sent to gather (State.Hero.TaskNode, sim a08df40, from the order on), else the one he
+                // last took an item from (HeroGathered). No nearest-node guess any more (the sweep of 12 Nov: he swung the previous
+                // node's tool for the first seconds at a new one; the parade once saw him mine stone with the axe beside a tree).
+                int nodeId = cur.HeroTaskNode != 0 ? cur.HeroTaskNode : WorkNode;
+                var node = nodeId != 0 ? NodeById?.Invoke(nodeId) : null;
                 chop = node == null || node.Value.kind == "woods";
                 mine = !chop;
                 clip = chop ? Clips.Chop2H : Clips.Chop1H;

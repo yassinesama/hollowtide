@@ -489,6 +489,10 @@ namespace Hollowtide.World
             var heroAt = WorldKit.ToWorld(s.HeroX, s.HeroY, 1.4f);
             var fire = WorldKit.ToWorld(s.HearthX, s.HearthY, 1f);
             Vector3 lastPlacedAt = heroAt;
+            // Where each shooter's target stood when the shot left (sim a08df40, ShotAimed right after ShotFired): the aim when the
+            // target died in the same tick, instead of the nearest live enemy (the sweep of 12 Nov).
+            aimedAt.Clear();
+            foreach (var e in events) if (e.Type == EventTypes.ShotAimed) aimedAt[e.Id] = WorldKit.ToWorld(e.X, e.Y, 1f);
 
             foreach (var e in events)
             {
@@ -688,25 +692,12 @@ namespace Hollowtide.World
             return killed.ToArray();
         }
 
-        // Where a target stands: an enemy's slot from its id, else the event's spot.
-        // A shot that names no enemy (a cone: the flame) goes toward the live enemy nearest where it was fired, within
-        // reach metres; the fallback when none is that near (9 Nov: the flame jet aimed into its own tower).
-        static Vector3 NearestEnemy(RenderSnapshot s, float x, float y, float reach, Vector3 fallback)
-        {
-            var en = s.Enemies; int best = -1; float bestD = reach * reach;
-            for (int i = 0; i < en.High; i++)
-            {
-                if (!en.Alive[i]) continue;
-                float dx = en.X[i] - x, dy = en.Y[i] - y, d = dx * dx + dy * dy;
-                if (d < bestD) { bestD = d; best = i; }
-            }
-            return best >= 0 ? WorldKit.ToWorld(en.X[best], en.Y[best], 1f) : fallback;
-        }
-
+        // Where a target stands: an enemy's slot from its id; dead already, where it stood when the shot left (ShotAimed); else the event's spot.
         // Where a shot is going, for the jets and cones. A flame is a cone that hits at once and often kills its target in
         // the same tick, so it carries its aim in Amount, in degrees (0 east, 90 north, sim 0274759): it goes FlameReach
         // metres from where it was fired along that angle, no enemy looked up. Any other shot goes to the enemy it names.
         const float FlameReach = 4.5f;
+        static readonly System.Collections.Generic.Dictionary<int, Vector3> aimedAt = new System.Collections.Generic.Dictionary<int, Vector3>();
         static Vector3 ShotAimAt(RenderSnapshot s, string kind, in WorldEvent e, Vector3 fallback)
         {
             if (kind == "flame")
@@ -714,7 +705,8 @@ namespace Hollowtide.World
                 float rad = e.Amount * Mathf.Deg2Rad;
                 return WorldKit.ToWorld(e.X + Mathf.Cos(rad) * FlameReach, e.Y + Mathf.Sin(rad) * FlameReach, 1f);
             }
-            return TargetAt(s, e.Other, NearestEnemy(s, e.X, e.Y, 9f, fallback));
+            // The named enemy where it is now; dead already, where it stood when aimed (ShotAimed). No nearest-enemy guess.
+            return TargetAt(s, e.Other, aimedAt.TryGetValue(e.Id, out var stood) ? stood : fallback);
         }
 
         static Vector3 TargetAt(RenderSnapshot s, int id, Vector3 fallback)

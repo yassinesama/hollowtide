@@ -46,13 +46,25 @@ namespace Hollowtide.World
             _ => ("Characters/Knight", "Characters/knight_texture", Color.white, Color.black, Clips.Chop1H),
         };
 
+        // The pack props a unit never shows (its kept weapons are what remains in its hands; the hand table, 12 Nov).
+        static string[] PropsHidden(string name) => name switch
+        {
+            "archer" => new[] { "Knife", "Knife_Offhand", "1H_Crossbow", "Throwable" },
+            "pyromancer" => new[] { "Spellbook", "Spellbook_open", "1H_Wand" },
+            _ => new[] { "Rectangle_Shield", "Spike_Shield", "Badge_Shield", "1H_Sword_Offhand", "2H_Sword" },
+        };
+
         // The one body box (design, 11 Nov night "build the general thing once"): a living unit's box from its model.
         System.Func<int, Bounds?> picks;
         Bounds? Body(int slot) => bySlot.TryGetValue(slot, out var u) && u.DiedAt < 0f && u.Model != null ? BodyPicks.Of(u.Model) : null;
         void OnDestroy() { if (picks != null) BodyPicks.Unit.Remove(picks); }
 
+        // How many burning units got their flames this frame (the parade reads it).
+        public static int BurningShown;
+
         public void Show(RenderSnapshot prev, RenderSnapshot cur, float alpha)
         {
+            BurningShown = 0;
             float t = Time.time;
             if (picks == null) { picks = Body; BodyPicks.Unit.Add(picks); }
             var p = prev.Units; var c = cur.Units;
@@ -95,6 +107,16 @@ namespace Hollowtide.World
                 }
                 else u.Anchor.SetPositionAndRotation(anchorAt, WorldKit.Facing(face));
                 Play(u, legsClip ?? Clip(u, c.State[s], t));
+                // Burning (the sim's BurnLeft, mapped to Effects since the sweep of 13 Nov): flames on its body while it burns, as an
+                // enemy shows its fire. Measured from its body box, so a small or tall unit burns where its body is.
+                var burnBox = shown && Marks != null && (c.Effects[s] & 1) != 0 ? BodyPicks.Of(u.Model) : null;
+                if (burnBox.HasValue)
+                {
+                    float tall = burnBox.Value.size.y;
+                    float flick = 0.85f + 0.3f * Mathf.Sin(t * 11f + s * 1.7f);
+                    Marks.Now(GroundMarks.Kind.Flame, anchorAt + Vector3.up * (tall * 0.55f), tall * 0.45f * flick, 0.95f);
+                    BurningShown++;
+                }
                 // The pyromancer's staff tip: a small flickering flame at its right hand, so it reads as a fire mage.
                 if (shown && Marks != null && u.Name == "pyromancer" && u.Hand != null)
                     Marks.Now(GroundMarks.Kind.Flame, u.Hand.position + Vector3.up * 0.1f, 0.22f * (0.8f + 0.3f * Mathf.Sin(t * 13f + s)), 0.95f);
@@ -114,11 +136,14 @@ namespace Hollowtide.World
             }
         }
 
-        // State 1 attacking, else standing or walking by whether the sim moved it. An archer after a shot: shoot,
+        // The sim's own unit state (Hollowtide.Core.UnitState: 0 idle, 1 walking, 2 attacking), never a number of our own. The
+        // sweep of 12 Nov found this read 1 as attacking: knights and pyromancers swung while they walked and stood idle in a
+        // fight. Attacking: its attack; else standing or walking by whether the sim moved it. An archer after a shot: shoot,
         // reload, then aim until the next one.
+        public const byte Attacking = RenderSnapshot.UnitAttacking;
         string Clip(Unit u, byte state, float t)
         {
-            if (state == 1)
+            if (state == Attacking)
             {
                 if (u.Name != "archer") return Look(u.Name).attack;
                 float since = t - u.ShotAt, shoot = Length(u, Clips.Shoot2H), reload = Length(u, Clips.Reload2H);
@@ -208,11 +233,13 @@ namespace Hollowtide.World
             }
             var u = new Unit { Id = SimIds.Unit(slot, generation), Slot = slot, Generation = generation, Kind = kind, Name = name, Anchor = anchor, Model = go.transform, Anim = anim };
             u.Hand = Find(go.transform, "handslot.r");
-            if (name == "archer")
-            {
-                AttachCrossbow(go.transform);
-                foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t.name == "Knife" || t.name == "Knife_Offhand" || t.name == "1H_Crossbow" || t.name == "Throwable") t.gameObject.SetActive(false);
-            }
+            if (name == "archer") AttachCrossbow(go.transform);
+            // One weapon set per unit (12 Nov, the hand table): the pack models come with every prop of their kit shown, and
+            // the parade read a knight holding four shields and three swords, a pyromancer two spellbooks, a wand and a staff.
+            // The same choice as the cast showcase (Scripts/CastShowcase.cs): knight sword and round shield, mage staff,
+            // archer the crossbow only.
+            var hide = PropsHidden(name);
+            foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (System.Array.IndexOf(hide, t.name) >= 0) t.gameObject.SetActive(false);
             Play(u, Clips.Idle);
             FeelHooks.RaiseUnitMade(u.Id, name, u.Model, anim);
             return u;

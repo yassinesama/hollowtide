@@ -257,6 +257,14 @@ namespace Hollowtide.Bridge
             return hit.ok;
         }
 
+        // Where the maker's output already runs (RouteBelt answered no_output, sim 9bf7d39), for ui's red mark; false otherwise or
+        // before the answer came.
+        public bool TryRouteOutputAt(int fromId, int toId, out Vector2 at)
+        {
+            at = default;
+            return runner.Sim is RealSim real && real.RouteOutputAt(fromId, toId, out at);
+        }
+
         public bool TryRouteBelt(int fromId, int toId, List<Vector2> into, out string reason)
         {
             into.Clear(); reason = "unchecked";
@@ -393,6 +401,26 @@ namespace Hollowtide.Bridge
         // the valley, "play" mountain hold (both a new game in the save slot), "endless" the endless world,
         // "tutorial" First Night, "sandbox" as endless, "map:<id>" a test map (never saved, so a test never
         // replaces the player's game).
+        // ui's build bar (sim d264560, sim.Bill): what a kind costs now, whether the pile pays and what it lacks. False when the
+        // game cannot say (no real sim, an unknown kind): the screen then keeps its own count.
+        public bool TryBill(string kind, out string shortReason, Dictionary<string, int> pays, Dictionary<string, int> missing)
+        {
+            shortReason = null;
+            var bill = runner.Sim is RealSim real ? real.Sim.Bill(kind) : null;
+            if (bill == null) return false;
+            shortReason = bill.Short;
+            pays?.Clear(); missing?.Clear();
+            if (bill.Pays != null && pays != null) foreach (var kv in bill.Pays) pays[kv.Key] = kv.Value;
+            if (bill.Missing != null && missing != null) foreach (var kv in bill.Missing) missing[kv.Key] = kv.Value;
+            return true;
+        }
+
+        // A tower kind's reach now with bought research (sim.GhostRange); -1 when the game cannot say.
+        public float GhostRange(string kind) => runner.Sim is RealSim real ? real.Sim.GhostRange(kind) : -1f;
+
+        // ui's placement tool, every frame a lumber camp or mine is held (12 Nov): the world makes the trees in its reach blink.
+        public void HoldWorkReach(Vector2 ghostPos, float radius, bool trees) => WorkReach.Hold(ghostPos, radius, trees);
+
         public void StartGame(string mode, Action done = null)
         {
             if (startingGame || SaveResume.Busy) { done?.Invoke(); return; }
@@ -883,7 +911,9 @@ namespace Hollowtide.Bridge
         public static string PlacedUpgrade;
         public static bool PlacedOverBelts;
         // Content's wall kinds are palisade, plank, stone and gate, gate_plank, gate_stone.
-        static string MaterialOf(string kind) => kind == null ? null : kind == "stone" || kind.EndsWith("_stone") ? "stone" : kind == "plank" || kind.EndsWith("_plank") ? "plank" : null;
+        // A wall kind's material from the sim (State.WallMaterial, sim a08df40: "wood", "plank" or "stone"), not from its name's
+        // suffix (the sweep of 12 Nov).
+        string MaterialOf(string kind) => kind == null ? null : runner.Sim is RealSim real ? real.Sim.State.WallMaterial(kind) : null;
 
         // The UI's node list follows the live nodes: a tree cleared or sprouted changes the set.
         int nodeSig;
@@ -1036,6 +1066,8 @@ namespace Hollowtide.Bridge
             tut.gameId = s.TutGameId; tut.nextGameId = s.TutNextGameId; tut.nextMap = s.TutNextMap;
             tut.beltLine.Clear(); tut.beltLine.AddRange(s.TutBeltLine);
             tut.mission = s.TutMission; tut.missionText = s.TutMissionText; tut.missionCount = s.TutMissionCount; tut.missionTotal = s.TutMissionTotal; tut.missionDone = s.TutMissionDone;
+            // The sim holds each step on screen for stepShowSeconds itself (sim ffb616d): the screen adds no hold of its own.
+            tut.missionMinShow = 0f;
             st.hearthfire.bill.Clear();
             for (int i = 0; i < s.BillCount; i++) st.hearthfire.bill.Add(new UiBillLine { item = Name(sim.ItemNames, s.BillItem[i]), count = s.BillAsked[i], delivered = s.BillDelivered[i], fromPlanks = s.BillFromPlanks[i] });
             st.hearthfire.nextUnitCap = 0;

@@ -3,75 +3,49 @@ using UnityEngine;
 
 namespace Hollowtide.World
 {
-    // The guided start in the world (12 Nov, docs/DESIGN.md "the guided start"; sim 425fc3f, TutorialView): while a step wants a
-    // building at one place, a gold square pulses on those tiles (only that place is accepted); while it wants a belt, a gold strip
-    // runs from its start to its end with a ring at each end; the thing the step talks about (LookAt, a building: the stalled
-    // camp, the tower to feed) gets a gold arrow bobbing over its roof and a gold ring at its foot. Gold, never the red of enemies.
+    // The guided start in the world: gentle hints only (12 Nov, Yassine after playing guided-wood: the steps are free, any trees,
+    // any belt route; sim dropped guided_spot and the enforced belt line). No gold square on a forced tile and no enforced strip.
+    // What stays: the thing the step talks about (LookAt, a building: the stalled camp, the tower to feed) gets a gold arrow
+    // bobbing over its roof and a gold ring at its foot; a belt step may show a faint dashed suggestion line he is free to ignore.
+    // The trees a held lumber camp would reach blink in the world itself (WorkReach, WorldGame.ShowNodes), not here.
     public sealed class GuideMarks
     {
-        static readonly Color Gold = new Color(1f, 0.82f, 0.2f, 1f);
+        // A muted gold for the suggestion dashes: a hint beside the bright arrow, never a rule.
+        static readonly Color Muted = new Color(0.78f, 0.68f, 0.38f, 1f);
         const float Line = 0.14f, Lift = 0.06f;
         readonly Transform root;
-        readonly Transform[] sides = new Transform[4];
         readonly System.Collections.Generic.List<Transform> strips = new System.Collections.Generic.List<Transform>();
-        readonly Material mat;
+        readonly Material faint;
 
         public GuideMarks(Transform parent)
         {
             root = new GameObject("guide marks").transform;
             root.SetParent(parent, false);
-            mat = WorldKit.Flat(Gold);
-            for (int i = 0; i < 4; i++) sides[i] = WorldKit.Box(root, Vector3.zero, Quaternion.identity, Vector3.one, mat).transform;
+            faint = WorldKit.Flat(Muted);
             Hide();
         }
 
         void Hide()
         {
-            foreach (var s in sides) if (s.gameObject.activeSelf) s.gameObject.SetActive(false);
             foreach (var s in strips) if (s.gameObject.activeSelf) s.gameObject.SetActive(false);
         }
 
-        // What was drawn this frame, for the parade check: the square's centre and side (null none), the building given the arrow (0 none).
-        public static Vector3? SquareAt; public static float SquareSide; public static int ArrowOn;
+        // What was drawn this frame, for the parade check: the building given the arrow (0 none), the suggestion dashes.
+        public static int ArrowOn, SuggestDashes;
 
         public void Show(RenderSnapshot cur, GroundMarks marks, BuildingRenderer buildings)
         {
             Hide();
-            SquareAt = null; ArrowOn = 0;
+            ArrowOn = 0; SuggestDashes = 0;
             if (cur == null || !cur.TutActive || cur.TutFinished) return;
-            float pulse = 0.55f + 0.45f * Mathf.Sin(Time.time * 4f);
-            if (cur.TutHasSpot && !cur.TutIsLine)
+            if (cur.TutHasSpot && cur.TutIsLine)
             {
-                // The square on the step's tiles: its side the building's size, a little wider as it pulses.
-                float side = Mathf.Max(1, cur.TutTiles) * RenderSnapshot.TileSize + 0.2f * pulse;
-                float h = Ground.At(cur.TutSpotX, cur.TutSpotY) + Lift;
-                var c = new Vector3(cur.TutSpotX, h, cur.TutSpotY);
-                float half = side * 0.5f;
-                Place(sides[0], c + new Vector3(0f, 0f, half), new Vector3(side + Line, Line * 0.5f, Line));
-                Place(sides[1], c - new Vector3(0f, 0f, half), new Vector3(side + Line, Line * 0.5f, Line));
-                Place(sides[2], c + new Vector3(half, 0f, 0f), new Vector3(Line, Line * 0.5f, side + Line));
-                Place(sides[3], c - new Vector3(half, 0f, 0f), new Vector3(Line, Line * 0.5f, side + Line));
-                marks?.Now(GroundMarks.Kind.GuideArrow, c + Vector3.up * (1.6f + 0.15f * Mathf.Sin(Time.time * 4f)), 0.6f, 1f);
-                SquareAt = c; SquareSide = side;
-            }
-            else if (cur.TutHasSpot && cur.TutIsLine)
-            {
-                // The belt to draw: the step's tile line when sim gives it (the same points ui's belt ghost draws, round its
-                // corners), else straight from its start to its end; a ring at each end.
+                // A suggestion, not a rule: short thin dashes along content's optional helper path (sim's BeltLine, never
+                // enforced), a muted gold, no end rings. No path given: nothing drawn (no made-up straight line).
                 var line = cur.TutBeltLine;
-                Vector3 a, b;
-                if (line.Count >= 2)
-                {
-                    for (int i = 1; i < line.Count; i++) Segment(i - 1, WorldKit.ToWorld(line[i - 1].x, line[i - 1].y, Lift), WorldKit.ToWorld(line[i].x, line[i].y, Lift), pulse);
-                    a = WorldKit.ToWorld(line[0].x, line[0].y, Lift); b = WorldKit.ToWorld(line[line.Count - 1].x, line[line.Count - 1].y, Lift);
-                }
-                else
-                {
-                    a = WorldKit.ToWorld(cur.TutFromX, cur.TutFromY, Lift); b = WorldKit.ToWorld(cur.TutToX, cur.TutToY, Lift);
-                    Segment(0, a, b, pulse);
-                }
-                marks?.Now(GroundMarks.Kind.GuideRing, a, 1.2f + 0.3f * pulse, 0.9f);
-                marks?.Now(GroundMarks.Kind.GuideRing, b, 1.2f + 0.3f * pulse, 0.9f);
+                int dash = 0;
+                for (int i = 1; i < line.Count; i++) Dashes(ref dash, WorldKit.ToWorld(line[i - 1].x, line[i - 1].y, Lift), WorldKit.ToWorld(line[i].x, line[i].y, Lift));
+                SuggestDashes = dash;
             }
             if (cur.TutLookAt != 0 && buildings != null && buildings.Roof(cur.TutLookAt, out var mid, out float top, out _))
             {
@@ -80,20 +54,25 @@ namespace Hollowtide.World
                 ArrowOn = cur.TutLookAt;
                 float half = 1.5f;
                 for (int i = 0; i < cur.BuildingCount; i++) if (cur.BuildingId[i] == cur.TutLookAt) { half = cur.BuildingHalf[i]; break; }
-                marks?.Now(GroundMarks.Kind.GuideRing, new Vector3(mid.x, Ground.At(mid.x, mid.z) + Lift, mid.z), half * 2.4f + 0.3f * pulse, 0.9f);
+                marks?.Now(GroundMarks.Kind.GuideRing, new Vector3(mid.x, Ground.At(mid.x, mid.z) + Lift, mid.z), half * 2.4f + 0.3f * (0.55f + 0.45f * Mathf.Sin(Time.time * 4f)), 0.9f);
             }
         }
 
-        // One straight piece of the belt line, from a pool that grows as long lines need it.
-        void Segment(int i, Vector3 a, Vector3 b, float pulse)
+        // Dashes 0.5 m long every 1.2 m from a to b, from a pool that grows as long lines need it.
+        void Dashes(ref int i, Vector3 a, Vector3 b)
         {
             var d = b - a; d.y = 0f;
-            if (d.sqrMagnitude < 0.0001f) return;
-            while (strips.Count <= i) strips.Add(WorldKit.Box(root, Vector3.zero, Quaternion.identity, Vector3.one, mat).transform);
-            var s = strips[i];
-            s.gameObject.SetActive(true);
-            s.SetPositionAndRotation((a + b) * 0.5f, Quaternion.LookRotation(d.normalized));
-            s.localScale = new Vector3(0.25f + 0.1f * pulse, Line * 0.5f, d.magnitude + 0.25f);   // a little longer, so the corners close
+            float len = d.magnitude;
+            if (len < 0.01f) return;
+            var dir = d / len; var rot = Quaternion.LookRotation(dir);
+            for (float at = 0.3f; at < len; at += 1.2f, i++)
+            {
+                while (strips.Count <= i) strips.Add(WorldKit.Box(root, Vector3.zero, Quaternion.identity, Vector3.one, faint).transform);
+                var s = strips[i];
+                s.gameObject.SetActive(true);
+                s.SetPositionAndRotation(a + dir * (at + 0.25f), rot);
+                s.localScale = new Vector3(0.12f, Line * 0.3f, 0.5f);
+            }
         }
 
         static void Place(Transform t, Vector3 at, Vector3 size)

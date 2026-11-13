@@ -162,7 +162,18 @@ namespace Hollowtide.Bridge
             var r = sim.RouteBelt(fromId, toId);
             var pts = new List<UnityEngine.Vector2>();
             if (r.Points != null) foreach (var p in r.Points) pts.Add(new UnityEngine.Vector2(p.x, p.y));
+            // no_output (sim 9bf7d39): the maker's output already runs into a belt; where, for ui's red mark. Kept per pair, read
+            // from the main thread (TryRouteOutputAt), so behind a lock.
+            long key = ((long)fromId << 32) | (uint)toId;
+            lock (outputAt) { if (r.Reason == "no_output") outputAt[key] = new UnityEngine.Vector2(r.OutputAt.x, r.OutputAt.y); else outputAt.Remove(key); }
             return (r.Ok, r.Reason, pts);
+        }
+
+        readonly Dictionary<long, UnityEngine.Vector2> outputAt = new Dictionary<long, UnityEngine.Vector2>();
+        public bool RouteOutputAt(int fromId, int toId, out UnityEngine.Vector2 at)
+        {
+            long key = ((long)fromId << 32) | (uint)toId;
+            lock (outputAt) return outputAt.TryGetValue(key, out at);
         }
 
         // A belt from any point to any point, the way the sim would lay it (RouteBeltPoints).
@@ -598,7 +609,7 @@ namespace Hollowtide.Bridge
             var (plan, cost) = PlanOf(r);
             Dictionary<string, int> refund = null;
             if (r.Ok && r.Refund != null && r.Refund.Count > 0) { refund = new Dictionary<string, int>(); foreach (var kv in r.Refund) refund[kv.Key] = kv.Value; }
-            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, cutAtCircle = r.CutAtCircle, bridges = BridgesOf(r), bridgeCost = BridgeCostOf(r), crossAt = CrossAtOf(r), missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned, replaced = r.Replaced, upgraded = r.Upgraded, pays = PaysOf(r), perId = PerIdOf(r), warning = r.Warning };
+            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), inReachNeeded = NeededOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, cutAtCircle = r.CutAtCircle, bridges = BridgesOf(r), bridgeCost = BridgeCostOf(r), crossAt = CrossAtOf(r), missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned, replaced = r.Replaced, upgraded = r.Upgraded, pays = PaysOf(r), perId = PerIdOf(r), warning = r.Warning, refusedAt = r.RefusedAt.HasValue ? new UnityEngine.Vector2(r.RefusedAt.Value.x, r.RefusedAt.Value.y) : (UnityEngine.Vector2?)null, lockedItem = r.LockedItem, spliced = r.Spliced };
         }
         float outpostSees = 14f;
         // A merge dropped on a belt: the rotation it takes; null off a belt.
@@ -657,6 +668,8 @@ namespace Hollowtide.Bridge
         // A lumber camp or mine: how many trees or rocks of its kind lie inside its circle (the sim's
         // count); null for anything else.
         static int? InReachOf(object command, G.Result r) => command is U.PlaceBuilding pb && (pb.kind == "lumber_camp" || pb.kind == "mine") ? r.InReach : (int?)null;
+        // How many trees a camp needs so they grow back before all are cut (sim ffb616d, Result.Needed); a camp only, null otherwise.
+        static int? NeededOf(object command, G.Result r) => command is U.PlaceBuilding pb && pb.kind == "lumber_camp" ? r.Needed : (int?)null;
 
         // A belt piece's tiles from a Check or Apply answer, copied (the sim reuses its list).
         static List<U.UiTile> TilesOf(G.Result r)
@@ -916,6 +929,7 @@ namespace Hollowtide.Bridge
             s.HeroHasMoveTo = hero.HasMoveTarget; s.HeroMoveToX = hero.MoveTarget.x; s.HeroMoveToY = hero.MoveTarget.y;
             s.HeroId = hero.Id;   // a unit id: unit orders take it (sim 63c6783)
             s.HeroTarget = st.Units.TryResolve(hero.Id, out int heroSlot) ? st.Units.Focus[heroSlot] : 0;   // the enemy he was told to attack, for its mark (11 Nov)
+            s.HeroTaskNode = hero.TaskNode;   // the node he is sent to gather, from the order on (sim a08df40); 0 when not gathering
             s.HeroIdle = (byte)hero.Idle;   // why he stopped the gathering he was sent to (sim bd47290), 0 while he works
             bool heroIn = st.Units.TryResolve(hero.Id, out heroSlot);
             s.HeroAimId = heroIn ? st.Units.AimId[heroSlot] : 0;
@@ -954,7 +968,7 @@ namespace Hollowtide.Bridge
                 me.Alive[i] = alive;
                 if (!alive) continue;
                 me.Generation[i] = Ids.Generation(en.IdOf(i)); me.Kind[i] = ek[i]; me.X[i] = ex[i]; me.Y[i] = ey[i]; me.Facing[i] = ef[i];
-                me.Hp01[i] = emax[i] > 0 ? ehp[i] / emax[i] : 0; me.MaxHp[i] = emax[i]; me.State[i] = es[i] == 3 ? (byte)0 : es[i]; me.Effects[i] = eb[i];
+                me.Hp01[i] = emax[i] > 0 ? ehp[i] / emax[i] : 0; me.MaxHp[i] = emax[i]; me.State[i] = es[i] == (byte)Hollowtide.Core.EnemyState.Idle ? (byte)0 : es[i]; me.Standing[i] = es[i] == (byte)Hollowtide.Core.EnemyState.Idle; me.Effects[i] = eb[i];
                 me.Target[i] = et[i]; me.Carry[i] = ec[i]; me.InWater[i] = ew[i]; me.ShieldGone[i] = esg[i]; me.HomeRadius[i] = ehr[i]; me.Gathering[i] = egt[i]; me.Healing[i] = false; me.Focus[i] = null; me.HeadX[i] = ehx[i]; me.HeadY[i] = ehy[i];
             }
             // The one holding the night (content "holdsNight", the necromancer), nearest the hearth when there are several.
@@ -984,6 +998,7 @@ namespace Hollowtide.Bridge
             var heal = un.Healing;
             var uidle = un.Idle;
             var uaim = un.AimId; var umx = un.MoveX; var umy = un.MoveY;
+            var uburn = un.BurnLeft; var utarget = un.TargetId;   // the sweep of 12 Nov: these were dropped as 0 (a burning unit read as not burning)
             bool leading = false;
             for (int i = 0; i < high; i++)
             {
@@ -991,9 +1006,9 @@ namespace Hollowtide.Bridge
                 mu.Alive[i] = alive;
                 if (!alive) continue;
                 mu.Generation[i] = Ids.Generation(un.IdOf(i)); mu.Kind[i] = un.Kind[i]; mu.X[i] = un.X[i]; mu.Y[i] = un.Y[i]; mu.Facing[i] = un.Facing[i];
-                mu.Hp01[i] = un.MaxHp[i] > 0 ? un.Hp[i] / un.MaxHp[i] : 0; mu.State[i] = un.State[i]; mu.Effects[i] = 0;
+                mu.Hp01[i] = un.MaxHp[i] > 0 ? un.Hp[i] / un.MaxHp[i] : 0; mu.State[i] = un.State[i]; mu.Effects[i] = uburn[i] > 0f ? (byte)Hollowtide.Core.Effects.Burning : (byte)0;
                 mu.MaxHp[i] = un.MaxHp[i]; mu.Rule[i] = un.Rule[i];
-                mu.Target[i] = 0; mu.Carry[i] = -1; mu.InWater[i] = false; mu.ShieldGone[i] = false; mu.HomeRadius[i] = 0f; mu.Gathering[i] = false; mu.Healing[i] = heal[i]; mu.Focus[i] = sim.FocusOf(un.IdOf(i)); mu.Home[i] = un.MadeBy[i]; mu.Idle[i] = (byte)uidle[i]; mu.AimId[i] = uaim[i]; mu.MoveX[i] = umx[i]; mu.MoveY[i] = umy[i];
+                mu.Target[i] = utarget[i]; mu.Carry[i] = -1; mu.InWater[i] = false; mu.ShieldGone[i] = false; mu.HomeRadius[i] = 0f; mu.Gathering[i] = false; mu.Healing[i] = heal[i]; mu.Focus[i] = sim.FocusOf(un.IdOf(i)); mu.Home[i] = un.MadeBy[i]; mu.Idle[i] = (byte)uidle[i]; mu.AimId[i] = uaim[i]; mu.MoveX[i] = umx[i]; mu.MoveY[i] = umy[i];
                 if (un.Following[i]) leading = true;
             }
             s.HeroLeading = leading;
@@ -1038,7 +1053,9 @@ namespace Hollowtide.Bridge
                     s.BeltPosX[b] = centre.x; s.BeltPosY[b] = centre.y; s.BeltIn[b] = p.In; s.BeltOut[b] = p.Out;
                     s.BeltFromX[b] = p.From.x; s.BeltFromY[b] = p.From.y; s.BeltToX[b] = p.To.x; s.BeltToY[b] = p.To.y;
                     s.BeltId[b] = p.Id; s.BeltBridge[b] = p.Bridge; s.BeltWater[b] = p.Water;
-                    s.BeltDeadEnd[b] = p.NextType == Hollowtide.Core.BeltNext.None; b++;
+                    s.BeltDeadEnd[b] = p.NextType == Hollowtide.Core.BeltNext.None;
+                    s.BeltFed[b] = sim.World.BeltFedAt(centre);   // something feeds its in side (sim a08df40); false: the belt starts here, its cap
+                    b++;
                 }
                 s.BeltCount = b; s.BeltVersion = beltVersion;
             }

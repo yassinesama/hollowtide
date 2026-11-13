@@ -67,6 +67,7 @@ namespace Hollowtide.World
                 "idle" => IdleWords(),
                 "units" => UnitHands(),
                 "guided" => Guided(),
+                "play" => PlayFromMenu(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -118,7 +119,9 @@ namespace Hollowtide.World
             var held = Held(hero.Model);
             string list = held.Count == 0 ? "nothing" : string.Join(", ", held);
             if (!reached) { Check("hand " + state, false, $"never reached the state (clip {hero.Playing}), holds {list}"); return; }
-            bool ok = want == null ? held.Count == 0 : held.Exists(h => h.Contains(want));
+            // The whole set and nothing more (12 Nov, the hand table): a tool in the hand never shows beside another.
+            var distinct = new HashSet<string>(held);
+            bool ok = want == null ? held.Count == 0 : distinct.Count == 1 && held.Exists(h => h.Contains(want));
             Check("hand " + state, ok, $"clip {hero.Playing}, holds {list}, wants {want ?? "nothing"}");
         }
 
@@ -142,7 +145,8 @@ namespace Hollowtide.World
                 HandCheck("chopping", "2H_Axe", hero.Playing == Clips.Chop2H);
                 yield return WaitFor(() => Cur.HeroStackCountA + Cur.HeroStackCountB > 0 && Cur.HeroState == RenderSnapshot.HeroWalking, 30f);
                 var loaded = Held(hero.Model);
-                Check("hand carrying", true, $"clip {hero.Playing}, holds {(loaded.Count == 0 ? "nothing" : string.Join(", ", loaded))} (no rule yet, for the hand table)");
+                // The carrying rule (hand table, 12 Nov): the load goes on his back, the crossbow stays in his hand.
+                Check("hand carrying", new HashSet<string>(loaded).SetEquals(new[] { "2H_Crossbow" }), $"clip {hero.Playing}, holds {(loaded.Count == 0 ? "nothing" : string.Join(", ", loaded))}, wants 2H_Crossbow");
             }
             else Check("hand chopping", false, "no woods node on the map");
 
@@ -221,6 +225,11 @@ namespace Hollowtide.World
 
         IEnumerator Bodies()
         {
+            // Every building kind the sim knows has a model of its own, never the plain box (the sweep of 12 Nov: a check that
+            // covers every kind, not only those a test map happens to build).
+            var bnames = runner.Sim.BuildingNames; var boxed = new List<string>();
+            for (int i = 0; i < bnames.Count; i++) if (!WorldGame.Current.Buildings.HasModel(bnames[i])) boxed.Add(bnames[i]);
+            Check("building models", boxed.Count == 0, $"{bnames.Count - boxed.Count} of {bnames.Count} building kinds have a model{(boxed.Count > 0 ? ", a box for: " + string.Join(", ", boxed) : "")}");
             var names = runner.Sim.EnemyNames;
             for (int i = 0; i < names.Count; i++) Spawn(names[i], -20f + (i % 6) * 8f, 6f + (i / 6) * 8f, 1, 0.5f);
             // Then the game stops, so none is shot dead before it is measured (first run: the hero killed the fire elemental).
@@ -513,13 +522,40 @@ namespace Hollowtide.World
             var unitNames = new[] { "archer", "knight", "pyromancer" };
             for (int i = 0; i < unitNames.Length; i++) Send(new DebugSpawnUnit { kind = unitNames[i], pos = new Vector2(-6f + i * 6f, -6f), count = 1 }, "unit " + unitNames[i]);
             yield return new WaitForSeconds(2f);
-            UnitHandsNow("standing");
-            Spawn("husk", 0f, 2f, 3, 1f);
-            yield return new WaitForSeconds(4f);
-            UnitHandsNow("fighting");
+            UnitHandsNow("standing", false);
+            // Fighting (the ninth run judged the clip name a bad signal): the sim's own unit state says when a unit attacks
+            // (Hollowtide.Core.UnitState.Attacking); at that moment the screen must play its attack and hold its set. A husk beside each unit, 20 s.
+            for (int i = 0; i < unitNames.Length; i++) Spawn("husk", -6f + i * 6f, -3f, 1, 1f);
+            // The knight is melee: the archer and the pyromancer shot its husk dead before it got there (tenth run). Two shield
+            // husks (200 health each) right at it, so it has something to swing at.
+            Spawn("shield_husk", 0f, -4.5f, 2, 1f);   // the knight stands at (0, -6)
+            fought.Clear(); attackSince.Clear();
+            for (float t = 0f; t < 20f && fought.Count < unitNames.Length; t += Time.deltaTime) { UnitHandsNow("fighting", true); yield return null; }
+            foreach (var n in unitNames) if (!fought.Contains(n)) Check($"hand {n} fighting", false, "the sim never put it in its attack state within 20 s");
+            // Burning (13 Nov): a dragon's breath sets units on fire (sim BurnLeft); while the sim says one burns, flames show on it.
+            Spawn("bone_dragon", 0f, 4f, 1, 1f);
+            bool burning = false, flames = false;
+            for (float t = 0f; t < 25f && !flames; t += Time.deltaTime)
+            {
+                var uu = Cur.Units; burning = false;
+                for (int s = 0; s < uu.High; s++) if (uu.Alive[s] && (uu.Effects[s] & 1) != 0) burning = true;
+                yield return null;
+                if (burning && UnitLook.BurningShown > 0) flames = true;
+            }
+            Check("burning unit flames", flames, flames ? $"{UnitLook.BurningShown} burning units drawn with flames" : burning ? "the sim says a unit burns, no flames drawn" : "no unit caught fire within 25 s");
         }
 
-        void UnitHandsNow(string state)
+        // The hand table for units (12 Nov): what each kind holds, the whole set and nothing more.
+        static string[] UnitWants(string name) => name switch
+        {
+            "archer" => new[] { "2H_Crossbow" },
+            "pyromancer" => new[] { "2H_Staff" },
+            _ => new[] { "1H_Sword", "Round_Shield" },
+        };
+        readonly HashSet<string> fought = new HashSet<string>();
+        readonly Dictionary<string, float> attackSince = new Dictionary<string, float>();
+
+        void UnitHandsNow(string state, bool attacking)
         {
             var looks = WorldGame.Current.Units; var u = Cur.Units;
             var seen = new HashSet<int>();
@@ -528,10 +564,22 @@ namespace Hollowtide.World
                 if (!u.Alive[s]) continue;
                 var unit = looks.At(s);
                 if (unit == null || !seen.Add(unit.Kind)) continue;
-                var held = Held(unit.Model);
-                Check($"hand {unit.Name} {state}", held.Count > 0, $"clip {unit.Playing}, holds {(held.Count == 0 ? "nothing" : string.Join(", ", held))}");
+                if (attacking && (fought.Contains(unit.Name) || u.State[s] != UnitLook.Attacking)) { if (attacking && u.State[s] != UnitLook.Attacking) attackSince.Remove(unit.Name); continue; }
+                // Read 0.15 s into the attack state, so the draw has had its frames whichever runs first.
+                if (attacking) { if (!attackSince.TryGetValue(unit.Name, out var since)) { attackSince[unit.Name] = Time.time; continue; } if (Time.time - since < 0.15f) continue; }
+                var held = new SortedSet<string>(Held(unit.Model));
+                var want = new SortedSet<string>(UnitWants(unit.Name));
+                if (attacking)
+                {
+                    fought.Add(unit.Name);
+                    // One frame after the sim says attack, the screen plays an attack (the archer: shoot, reload, aim, or "" right
+                    // at a shot), never idle or walk.
+                    bool attackClip = unit.Playing != Clips.Idle && unit.Playing != Clips.WalkA;
+                    Check($"attack {unit.Name} fighting", attackClip, $"sim state attack, screen plays {(unit.Playing == "" ? "a shot" : unit.Playing)}");
+                }
+                Check($"hand {unit.Name} {state}", held.SetEquals(want), $"clip {unit.Playing}, holds {(held.Count == 0 ? "nothing" : string.Join(", ", held))}, wants {string.Join(", ", want)}");
             }
-            if (seen.Count == 0) Check("hand units " + state, false, "no unit is drawn");
+            if (!attacking && seen.Count == 0) Check("hand units " + state, false, "no unit is drawn");
         }
 
         // ---------- the guided start: the step's place is marked, its thing pointed at, and only that place accepted ----------
@@ -545,23 +593,45 @@ namespace Hollowtide.World
             yield return WaitFor(() => started, 10f);
             yield return WaitFor(() => WorldGame.Current != null && Cur != null && Cur.TutActive, 10f);
             Check("guided start", Cur != null && Cur.TutActive && Cur.TutGameId == "guided-wood" && Cur.TutStep == 0, $"menu \"guided:\" gave guided game {Cur?.TutGameId}, step {Cur?.TutStep} of {Cur?.TutSteps} (wants guided-wood, step 0)");
-            // The first step that wants a building at one place, within 60 s (the guided game moves on as its steps are met).
-            yield return WaitFor(() => Cur.TutHasSpot && !Cur.TutIsLine, 60f);
-            var c = Cur;
-            if (!c.TutHasSpot) { Check("guided mark", false, "no step asked for a place within 60 s"); yield break; }
-            yield return null; yield return null;
-            var sq = GuideMarks.SquareAt;
-            bool onSpot = sq.HasValue && Mathf.Abs(sq.Value.x - c.TutSpotX) < 0.05f && Mathf.Abs(sq.Value.z - c.TutSpotY) < 0.05f;
-            Check("guided mark", onSpot && GuideMarks.SquareSide >= c.TutTiles * RenderSnapshot.TileSize, $"gold square at {(sq.HasValue ? sq.Value.ToString() : "none")}, side {GuideMarks.SquareSide:F1}, step spot ({c.TutSpotX:F1}, {c.TutSpotY:F1}) {c.TutTiles} tiles");
-            string kind = null;
-            if (c.TutAllow != null) foreach (var a in c.TutAllow) if (a != null && a.StartsWith("place:")) { kind = a.Substring(6); break; }
-            if (kind == null) { Check("guided refuse", false, "the step allows no place:<kind>"); yield break; }
+            // The steps are free (12 Nov): holding a lumber camp beside trees, the trees in its reach blink, and a camp at any
+            // trees is not refused for the guided game's sake (guided_spot is gone).
+            UiNode wood = null;
+            foreach (var n in ui.State.nodes) if (n.kind == "woods" && n.remaining > 0 && (wood == null || (n.pos - ui.State.hearthfire.pos).sqrMagnitude < (wood.pos - ui.State.hearthfire.pos).sqrMagnitude)) wood = n;
+            if (wood == null) { Check("guided blink", false, "no trees on the map"); yield break; }
+            var at = wood.pos + new Vector2(3f, 0f);
+            Send(new DebugRevealAll { on = true }, "reveal");
+            WorldGame.LookAt = wood.pos; WorldGame.LookDistance = 16f;
+            yield return new WaitForSeconds(0.5f);
+            for (int f = 0; f < 4; f++) { WorkReach.Hold(at, 8f, true); yield return null; }
+            int lit = WorldGame.TreesBlinking;
+            WorkReach.Drop(); yield return null; yield return null;
+            Check("guided blink", lit > 0 && WorldGame.TreesBlinking == 0, $"{lit} trees blinking while a camp is held 3 m from trees, {WorldGame.TreesBlinking} after it is put down");
             foreach (var item in new[] { "wood", "plank", "stone" }) Send(new DebugGive { item = item, count = 200 }, "give");
             string reason = null; bool answered = false;
-            ui.Send(new PlaceBuilding { kind = kind, pos = new Vector2(c.TutSpotX + 9f, c.TutSpotY + 9f) }, r => { answered = true; reason = r.ok ? "accepted" : r.reason; });
+            ui.Send(new PlaceBuilding { kind = "lumber_camp", pos = at }, r => { answered = true; reason = r.ok ? "accepted" : r.reason; });
             yield return WaitFor(() => answered, 3f);
-            Check("guided refuse", reason == "guided_spot", $"a {kind} 9 m off the spot: {reason ?? "no answer"} (wants guided_spot)");
-            if (c.TutLookAt != 0) Check("guided arrow", GuideMarks.ArrowOn == c.TutLookAt, $"arrow on {GuideMarks.ArrowOn}, the step looks at {c.TutLookAt}");
+            Check("guided free", reason != "guided_spot", $"a lumber camp at trees of his choosing: {reason ?? "no answer"} (anything but guided_spot)");
+            if (Cur.TutLookAt != 0) Check("guided arrow", GuideMarks.ArrowOn == Cur.TutLookAt, $"arrow on {GuideMarks.ArrowOn}, the step looks at {Cur.TutLookAt}");
+        }
+
+        // ---------- the player's path: the start menu's Play to a running game (the sweep of 13 Nov: only guided went through the menu) ----------
+
+        IEnumerator PlayFromMenu()
+        {
+            // A check run never touches his saved game (SaveSlot is off for -mute and -map launches); said, not assumed.
+            Check("save off", !SaveSlot.Enabled, $"save slot {(SaveSlot.Enabled ? "ON: this run could clear his game" : "off for this run")}");
+            if (SaveSlot.Enabled) yield break;
+            bool started = false;
+            ui.StartGame("play", () => started = true);
+            yield return WaitFor(() => started, 15f);
+            yield return WaitFor(() => WorldGame.Current != null && Cur != null && Cur.Tick > 0, 15f);
+            string want = GameMaps.Play;   // "maps/mountain-hold", as RestartOnMap writes it
+            Check("play start", started && runner.MapName == want && !UiGameBridge.MenuUp && Cur != null && !Cur.TutActive,
+                $"menu \"play\" gave map {runner.MapName} (wants {want}), menu {(UiGameBridge.MenuUp ? "still up" : "down")}, guided {(Cur != null && Cur.TutActive ? "on" : "off")}");
+            // A few seconds of the real game on the real map: the hero drawn, the clock running, nothing thrown.
+            int t0 = Cur.Tick;
+            yield return new WaitForSeconds(4f);
+            Check("play runs", Cur.Tick > t0 && WorldGame.Current.Hero != null && WorldGame.Current.Hero.Model != null, $"ticks {t0} to {Cur.Tick}, hero {(WorldGame.Current.Hero?.Model != null ? "drawn" : "missing")}");
         }
 
         // ---------- the frozen lake: across the ice through the gap only ----------

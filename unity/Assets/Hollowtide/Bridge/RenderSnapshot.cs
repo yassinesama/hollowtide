@@ -104,6 +104,8 @@ namespace Hollowtide.Bridge
         // Why he stopped the gathering he was sent to (sim bd47290, Hollowtide.Game.HeroIdle): 0 none, 1 nothing left, 2 cannot reach,
         // 3 stack full, 4 taken. HeroIdleName gives the words key.
         public byte HeroIdle;
+        // The node he is sent to gather, from the order on, before the first item (sim a08df40, State.Hero.TaskNode); 0 when not gathering.
+        public int HeroTaskNode;
         static readonly string[] HeroIdleNames = { "", "nothing_left", "cannot_reach", "stack_full", "taken" };
         public static string HeroIdleName(byte idle) => idle < HeroIdleNames.Length ? HeroIdleNames[idle] : "";
         public float HeroMoveX, HeroMoveY;
@@ -143,6 +145,8 @@ namespace Hollowtide.Bridge
         public bool HeroShooting;   // he shoots this moment, also while walking (State.Hero.Shooting)
         public byte HeroState;      // 0 idle, 1 walking, 2 gathering, 3 loading, 4 unloading, 5 shooting, 6 dead
         public const byte HeroDead = (byte)Hollowtide.Game.HeroState.Dead, HeroWalking = (byte)Hollowtide.Game.HeroState.Walking;
+        // A unit's state numbers are the sim's (Hollowtide.Core.UnitState: 0 idle, 1 walking, 2 attacking); the world reads these, never a number of its own.
+        public const byte UnitIdle = (byte)Hollowtide.Core.UnitState.Idle, UnitWalking = (byte)Hollowtide.Core.UnitState.Walking, UnitAttacking = (byte)Hollowtide.Core.UnitState.Attacking;
         public float AuraRadius = 6f;
         public float HeroRespawnIn;
         public bool HeroLeading;
@@ -179,6 +183,8 @@ namespace Hollowtide.Bridge
         public readonly byte[] BeltIn, BeltOut;
         // DeadEnd: nothing takes what leaves this tile.
         public readonly bool[] BeltDeadEnd;
+        // Something feeds this tile on its in side (sim a08df40, World.BeltFedAt); false: the belt starts here and gets its cap.
+        public readonly bool[] BeltFed;
         public readonly bool[] BeltBridge;   // rides over another belt: that tile has a second row at the same place
         public readonly bool[] BeltWater;    // a water belt on piles over a lake or river (the sim's belt_water)
         public readonly bool[] BeltStopped;   // per tile, every tick: backed up or burning, nothing moves on it
@@ -307,7 +313,7 @@ namespace Hollowtide.Bridge
             ItemKind = new int[caps.BeltItems]; ItemBridge = new bool[caps.BeltItems];
             BeltFromX = new float[caps.BeltPieces]; BeltFromY = new float[caps.BeltPieces];
             BeltPosX = new float[caps.BeltPieces]; BeltPosY = new float[caps.BeltPieces]; BeltIn = new byte[caps.BeltPieces]; BeltOut = new byte[caps.BeltPieces];
-            BeltDeadEnd = new bool[caps.BeltPieces]; BeltBridge = new bool[caps.BeltPieces]; BeltWater = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces]; BeltStopped = new bool[caps.BeltPieces]; BeltGrey = new bool[caps.BeltPieces];
+            BeltDeadEnd = new bool[caps.BeltPieces]; BeltFed = new bool[caps.BeltPieces]; BeltBridge = new bool[caps.BeltPieces]; BeltWater = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces]; BeltStopped = new bool[caps.BeltPieces]; BeltGrey = new bool[caps.BeltPieces];
             int burns = caps.BeltPieces + caps.Buildings + MaxBurningWalls;
             BurnId = new int[burns]; BurnThing = new byte[burns]; BurnX = new float[burns]; BurnY = new float[burns]; BurnHalf = new float[burns]; BurnLeft = new float[burns];
             HopperItem = new int[caps.Buildings * MaxHoppers]; HopperCount = new int[caps.Buildings * MaxHoppers]; HopperN = new int[caps.Buildings];
@@ -352,6 +358,9 @@ namespace Hollowtide.Bridge
         public readonly bool[] Healing;
         // Why a unit does nothing (sim 2777f21, Units.Idle): an IdleReason value, 0 when busy; always 0 for enemies.
         public readonly byte[] Idle;
+        // Enemies: standing still by the sim's own state (EnemyState.Idle; State then reads 0 so the walk pose is kept), for a still
+        // frame instead of walking on the spot (the sweep of 12 Nov). Units false.
+        public readonly bool[] Standing;
         // Weapon faces the target (sim 703b335): units: the enemy id aimed at (0 none) and this tick's move as a unit vector (0, 0
         // standing); enemies: the walk heading as a unit vector, which can differ from Facing while turning to strike.
         public readonly int[] AimId;
@@ -366,7 +375,7 @@ namespace Hollowtide.Bridge
             Alive = new bool[cap]; Generation = new int[cap]; Kind = new int[cap];
             X = new float[cap]; Y = new float[cap]; Facing = new float[cap]; Hp01 = new float[cap]; MaxHp = new float[cap];
             State = new byte[cap]; Effects = new byte[cap]; Rule = new byte[cap];
-            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap]; ShieldGone = new bool[cap]; HomeRadius = new float[cap]; Gathering = new bool[cap]; Healing = new bool[cap]; Focus = new string[cap]; Idle = new byte[cap]; AimId = new int[cap]; MoveX = new float[cap]; MoveY = new float[cap]; HeadX = new float[cap]; HeadY = new float[cap];
+            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap]; ShieldGone = new bool[cap]; HomeRadius = new float[cap]; Gathering = new bool[cap]; Healing = new bool[cap]; Focus = new string[cap]; Idle = new byte[cap]; Standing = new bool[cap]; AimId = new int[cap]; MoveX = new float[cap]; MoveY = new float[cap]; HeadX = new float[cap]; HeadY = new float[cap];
         }
 
         public int Capacity => Alive.Length;
@@ -421,6 +430,8 @@ namespace Hollowtide.Bridge
         public const int BuildingPlaced = (int)Hollowtide.Game.EventType.BuildingPlaced;
         public const int BuildingDestroyed = (int)Hollowtide.Game.EventType.BuildingDestroyed;
         public const int ShotFired = (int)Hollowtide.Game.EventType.ShotFired;
+        // Right after a ShotFired at an enemy: Id the shooter, Other the target, Pos where it stood when the shot left (sim a08df40).
+        public const int ShotAimed = (int)Hollowtide.Game.EventType.ShotAimed;
         public const int Hit = (int)Hollowtide.Game.EventType.Hit;
         public const int Died = (int)Hollowtide.Game.EventType.Died;
         // The bosses: Id enemy, Kind its kind, Other the wall, Amount seconds in the air, Pos where it lands.

@@ -18,6 +18,9 @@ namespace Hollowtide.World
         public static readonly Dictionary<string, Func<Transform, GameObject>> LooksFirst = new Dictionary<string, Func<Transform, GameObject>>();
 
         // A building's look: LooksFirst, then Makers. Null if neither has it.
+        // Whether a kind has a model of its own, without making one (making some, the Hearthfire, rebinds a live look; parade, 13 Nov).
+        public bool HasModel(string kind) => kind != null && (LooksFirst.ContainsKey(kind) || Makers.ContainsKey(kind));
+
         public GameObject Make(string kind, Transform root, bool stone = false)
         {
             if (kind == null) return null;
@@ -27,6 +30,7 @@ namespace Hollowtide.World
         }
 
         public Func<Transform, GameObject> Wreck;
+        readonly HashSet<string> boxed = new HashSet<string>();
         public IReadOnlyList<string> KindNames;
 
         sealed class Entry { public Transform Root, Model; public bool Wrecked, Stone; public Vector3 Home; public float Shake; public GameObject Frame; public float FrameTop; public bool OnSite; public int SiteStamp; public bool Measured; public float Top; public Vector3 Mid; }
@@ -102,7 +106,12 @@ namespace Hollowtide.World
                     GameObject model;
                     MakingWidth = s.BuildingHalf[i] > 0f ? s.BuildingHalf[i] * 2f : RenderSnapshot.TileSize;
                     if (wrecked && Wreck != null) model = Wreck(root);
-                    else model = Make(kind, root, s.BuildingStone[i]) ?? Fallback?.Invoke(root);
+                    else
+                    {
+                        model = Make(kind, root, s.BuildingStone[i]);
+                        // No model for this kind: a plain box, said once in the log so the smoke and the parade see it (sweep, 12 Nov).
+                        if (model == null) { model = Fallback?.Invoke(root); if (boxed.Add(kind ?? "?")) Debug.LogError($"building drawn as a box: {kind ?? "unknown kind " + s.BuildingKind[i]} has no model"); }
+                    }
                     byId[id] = new Entry { Root = root, Model = model != null ? model.transform : root, Wrecked = wrecked, Stone = s.BuildingStone[i], Home = model != null ? model.transform.localPosition : Vector3.zero };
                 }
                 gone.Clear();

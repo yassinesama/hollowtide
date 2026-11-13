@@ -116,6 +116,7 @@ namespace Hollowtide.World
         public CreatureLook Creatures => creatures;
         public BarLayer Bars => bars;
         public UnitLook Units => units;
+        public BuildingRenderer Buildings => buildings;
         public CameraRig Rig => rig;
         HearthLook hearth;
         TileGrid tileGrid;
@@ -674,12 +675,6 @@ namespace Hollowtide.World
             burns = Add<HitEffects>("sun burns");
             burns.Color = new Color(1f, 0.55f, 0.15f, 0.9f); burns.Size = 0.25f; burns.Reach = 0.8f; burns.Life = 1.2f;
             HeroLook.NodeById = id => nodeIndex.TryGetValue(id, out var ni) ? (nodeLooks[ni].Kind, new Vector2(nodeLooks[ni].Pos.x, nodeLooks[ni].Pos.z)) : ((string, Vector2)?)null;
-            HeroLook.NodeNear = (x, y) =>
-            {
-                (string, Vector2)? best = null; float bd = 16f;
-                foreach (var n in nodeLooks) { float d = (n.Pos.x - x) * (n.Pos.x - x) + (n.Pos.z - y) * (n.Pos.z - y); if (d < bd) { bd = d; best = (n.Kind, new Vector2(n.Pos.x, n.Pos.z)); } }
-                return best;
-            };
             hero = new HeroLook(transform, HeroScale);
             // The feel layer's lookups (World/Game/FeelHooks.cs).
             FeelHooks.Reset();
@@ -764,6 +759,10 @@ namespace Hollowtide.World
         // third, 1 below, then a stump or gravel when dry. Purity (0.5, 1, 2) makes the cluster a
         // little smaller or bigger.
         ModelStamp[] treeStamps;
+        // The trees in a held camp's reach, drawn pulsing (WorkReach); how bright at the top of a blink; how many this frame (parade).
+        ModelStamp[] litStamps;
+        const float BlinkBright = 1.7f;
+        public static int TreesBlinking;
         // One boulder stamp per rock kind, made at 1 m and scaled per node: grey for stone, the
         // ore's own colour for the rest.
         readonly Dictionary<string, ModelStamp> boulderStamps = new Dictionary<string, ModelStamp>();
@@ -1342,6 +1341,24 @@ namespace Hollowtide.World
                 };
             if (treeAutumnShown < 0f) foreach (var st in treeStamps) st.Tint(Color.Lerp(Color.white, AutumnTint, autumn));
             foreach (var st in treeStamps) st.Clear();
+            // Trees a held lumber camp would reach blink slowly, about once a second (12 Nov, Yassine after guided-wood: the
+            // one small gold square was lost among the trees). The same trees drawn by a second set of stamps whose colour
+            // pulses brighter; trees out of reach are drawn as always, nothing on them.
+            bool blink = Hollowtide.Bridge.WorkReach.Now && Hollowtide.Bridge.WorkReach.Trees;
+            if (blink)
+            {
+                litStamps ??= new[]
+                {
+                    new ModelStamp("Hex/tree_single_A", hexTex, Color.white, 3.6f, true),
+                    new ModelStamp("Hex/tree_single_B", hexTex, Color.white, 2.8f, true),
+                    new ModelStamp("Hex/tree_single_A", hexTex, Color.white, 2.0f, true),
+                    new ModelStamp("World/Hex/trees_A_cut", hexTex, Color.white, 1.6f),
+                };
+                float pulse = 0.5f - 0.5f * Mathf.Cos(Time.unscaledTime * Mathf.PI * 2f);
+                var lit = Color.Lerp(Color.white, AutumnTint, autumn) * Mathf.Lerp(1f, BlinkBright, pulse);
+                foreach (var st in litStamps) { st.Tint(lit); st.Clear(); }
+            }
+            TreesBlinking = 0;
             var view = WorldKit.GroundRect(rig != null ? rig.Cam : null, 8f);
             bool feelDraws = FeelHooks.NodesDrawnByFeel.Count > 0;
             for (int i = 0; i < n; i++)
@@ -1371,6 +1388,11 @@ namespace Hollowtide.World
                         deadTreeStamp ??= new ModelStamp("prop_dead_tree", Oak.Picture("oak_palette"), Color.white, 3.2f, true);
                         deadTreeStamp.Add(Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale));
                     }
+                    else if (blink && want > 0 && Hollowtide.Bridge.WorkReach.Reaches(look.Pos.x, look.Pos.z, s.NodeRadius[look.Row]))
+                    {
+                        litStamps[3 - want].Add(Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale));
+                        TreesBlinking++;
+                    }
                     else treeStamps[want == 0 ? 3 : 3 - want].Add(Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale));
                     continue;
                 }
@@ -1381,6 +1403,7 @@ namespace Hollowtide.World
                 look.Dry.SetActive(want == 0);
             }
             foreach (var st in treeStamps) st.Draw();
+            if (blink) foreach (var st in litStamps) st.Draw();
             if (deadTreeStamp != null) { deadTreeStamp.Draw(); deadTreeStamp.Clear(); }
             foreach (var st in boulderStamps.Values) { st.Draw(); st.Clear(); }
         }

@@ -150,42 +150,13 @@ namespace Hollowtide.World
             if (oak) FindStarts(s);
         }
 
-        // A run starts where the tile on a belt's in side holds nothing: no belt leaving toward it, no
-        // fork, no building (a building feeding a belt is its start, the roller would sit against its wall).
-        readonly Dictionary<Vector2Int, int> outsAt = new Dictionary<Vector2Int, int>();
-        readonly HashSet<Vector2Int> held = new HashSet<Vector2Int>();
-        static readonly Vector2Int[] Step = { new Vector2Int(0, 1), new Vector2Int(1, 0), new Vector2Int(0, -1), new Vector2Int(-1, 0) };   // 0 north, 1 east, 2 south, 3 west
 
-        static Vector2Int Cell(float x, float y) { float tile = RenderSnapshot.TileSize; return new Vector2Int(Mathf.FloorToInt(x / tile), Mathf.FloorToInt(y / tile)); }
 
+        // A belt's first tile gets its start cap: the sim says whether anything feeds each tile's in side (BeltFed, World.BeltFedAt,
+        // sim a08df40). The world no longer guesses it from neighbour cells (the sweep of 12 Nov).
         void FindStarts(RenderSnapshot s)
         {
-            outsAt.Clear(); held.Clear();
-            for (int i = 0; i < s.BeltCount; i++)
-            {
-                var c = Cell(s.BeltPosX[i], s.BeltPosY[i]);
-                outsAt.TryGetValue(c, out int mask);
-                outsAt[c] = mask | (1 << s.BeltOut[i]);
-            }
-            for (int i = 0; i < s.SplitterCount; i++) held.Add(Cell(s.SplitterX[i], s.SplitterY[i]));
-            float tile = RenderSnapshot.TileSize;
-            // A building covers every tile under its footprint, its centre plus and minus its half width.
-            for (int i = 0; i < s.BuildingCount; i++)
-            {
-                float half = s.BuildingHalf[i] > 0f ? s.BuildingHalf[i] : tile / 2f;
-                var lo = Cell(s.BuildingX[i] - half + 0.05f, s.BuildingY[i] - half + 0.05f);
-                var hi = Cell(s.BuildingX[i] + half - 0.05f, s.BuildingY[i] + half - 0.05f);
-                for (int cx = lo.x; cx <= hi.x; cx++)
-                    for (int cy = lo.y; cy <= hi.y; cy++)
-                        held.Add(new Vector2Int(cx, cy));
-            }
-            for (int i = 0; i < s.BeltCount; i++)
-            {
-                int from = s.BeltIn[i];
-                var n = Cell(s.BeltPosX[i], s.BeltPosY[i]) + Step[from];
-                bool fed = outsAt.TryGetValue(n, out int mask) && (mask & (1 << ((from + 2) % 4))) != 0;
-                starts[i] = !fed && !held.Contains(n) && !outsAt.ContainsKey(n);
-            }
+            for (int i = 0; i < s.BeltCount; i++) starts[i] = !s.BeltFed[i];
         }
 
         // The middle line of a tile, the sim's curve (World.BeltItemPosition): from the side items come

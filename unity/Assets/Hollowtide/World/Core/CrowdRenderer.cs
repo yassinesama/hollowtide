@@ -423,7 +423,9 @@ namespace Hollowtide.World
                 byte fxBits = UseUnits ? (byte)0 : c.Effects[slot];
                 // Frozen (4) or stunned (8): the body stops on its frame; slowed (2): half speed.
                 float fps = look.FramesPerSecond[st] * ((fxBits & 2) != 0 ? 0.5f : 1f);
-                int frame = (fxBits & 12) != 0 ? (slot * 3) % Frames : ((int)(t * fps) + slot * 3) % Frames;
+                // Frozen or stunned, or standing still by the sim (Standing, the sweep of 12 Nov: idle enemies walked on the spot): one still frame.
+                bool still = (fxBits & 12) != 0 || (!UseUnits && c.Standing[slot]);
+                int frame = still ? (slot * 3) % Frames : ((int)(t * fps) + slot * 3) % Frames;
                 if (t < holdUntil[slot]) { if (heldFrame[slot] < 0) heldFrame[slot] = frame; frame = heldFrame[slot]; }
                 else if (st != 2 && riseAt[slot] > 0f && t - riseAt[slot] < RiseSeconds)
                 {
@@ -477,7 +479,7 @@ namespace Hollowtide.World
                 // Each body is tested every fourth frame, staggered by slot, and keeps its answer between (200 runners stay cheap).
                 if (anyCliff && st != 2 && !NoSeen && slot < hiddenNow.Length)
                 {
-                    if ((slot + Time.frameCount) % 4 == 0) hiddenNow[slot] = HiddenByTerrain(eye, pos, look.Scale);
+                    if ((slot + Time.frameCount) % 4 == 0) hiddenNow[slot] = HiddenByTerrain(eye, pos, look.Height * look.Scale);
                     if (hiddenNow[slot]) Hidden((kind * States + st) * Frames + frame, look).Add(m);
                 }
                 if (st != 2 && slot < drawnFrame.Length) { drawnAt[slot] = pos; drawnScale[slot] = look.Scale; drawnFrame[slot] = Time.frameCount; drawnKind[slot] = kind; }
@@ -542,9 +544,11 @@ namespace Hollowtide.World
 
         // Whether the ground (a plateau or a cliff) stands between the camera and this body's feet or head: a walk along the
         // line from the body toward the eye, 1 m at a time over the first 40 m, against the drawn ground height.
-        static bool HiddenByTerrain(Vector3 eye, Vector3 feet, float scale)
+        // The head is the kind's measured height (the one body box, sweep 12 Nov), not a 1.6 m guess: a golem's head stood
+        // over a cliff edge while its guessed head was hidden, and it lost its silhouette.
+        static bool HiddenByTerrain(Vector3 eye, Vector3 feet, float tall)
         {
-            var head = feet + Vector3.up * 1.6f * scale;
+            var head = feet + Vector3.up * tall;
             return Blocked(eye, feet + Vector3.up * 0.3f) || Blocked(eye, head);
         }
 

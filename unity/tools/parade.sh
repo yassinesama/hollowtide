@@ -13,7 +13,7 @@ mkdir -p "$OUT"
 map_of() {
   case "$1" in
     hero) echo maps/valley ;;
-    legs|bodies|feel|picks|idle|units|guided) echo maps/test-flat-arena ;;
+    legs|bodies|feel|picks|idle|units|guided|play) echo maps/test-flat-arena ;;
     shots|cliffmelee) echo maps/test-cliff-ramp ;;
     fire) echo maps/test-walled-ring ;;
     lake) echo maps/test-frozen-lake ;;
@@ -30,7 +30,7 @@ window_keys() {
 }
 keys_before="$(window_keys)"
 
-scenes="${*:-feel hero legs bodies units picks idle shots cliffmelee fire lake guided}"
+scenes="${*:-feel hero legs bodies units picks idle shots cliffmelee fire lake guided play}"
 bad=0
 start=$SECONDS
 for scene in $scenes; do

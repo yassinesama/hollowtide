@@ -83,6 +83,22 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void The_state_copies_arrays_the_way_unity_allows_and_a_game_with_units_saves()
+        {
+            // 13 Nov (world): the app's dawn save threw "Object must be an array of primitives": Unity will not block copy an enum array, .NET
+            // will. The snapshot's copy now refuses what Unity refuses, so this .NET test fails where the app would.
+            Assert.Throws<System.ArgumentException>(() => Snapshot.PrimitiveBytes(new Phase[3]));
+            Assert.Equal(12, Snapshot.PrimitiveBytes(new int[3]));
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
+            var o = new SimOptions { CrowdSpacingScale = 1f };
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, o);
+            sim.Apply(new DebugSpawnUnit("knight", sim.Map.Hearthfire + new Vec2(4, 0), 3));             // units hold enum arrays (their idle reasons)
+            for (int t = 0; t < 40; t++) sim.Tick();
+            var back = Hollowtide.Game.Sim.ResumeState(map, G.Content(), sim.SaveState(), o);
+            Assert.Equal(sim.Hash(), back.Hash());
+        }
+
+        [Fact]
         public void A_state_this_build_cannot_load_is_refused_cleanly()
         {
             var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 7, Keep);

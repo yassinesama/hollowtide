@@ -320,9 +320,10 @@ namespace Hollowtide.Game
                     var et = t.GetElementType();
                     if (et.IsPrimitive || et.IsEnum)
                     {
-                        int bytes = Buffer.ByteLength(a);
+                        var raw = et.IsEnum ? EnumAsNumbers(a, et) : a;                              // 13 Nov: Unity's runtime will not block copy an enum array
+                        int bytes = PrimitiveBytes(raw);
                         var buf = new byte[bytes];
-                        Buffer.BlockCopy(a, 0, buf, 0, bytes);
+                        PrimitiveCopy(raw, buf, bytes, toBytes: true);
                         w.Write(buf);
                     }
                     else for (int i = 0; i < a.Length; i++) WriteValue(a.GetValue(i), et);
@@ -350,6 +351,31 @@ namespace Hollowtide.Game
                     default: throw new InvalidOperationException("a game state holds an odd number type: " + t.FullName);
                 }
             }
+        }
+
+        /// <summary>
+        /// 13 Nov (world: the app's dawn save failed with "Object must be an array of primitives"): Unity's runtime will not block copy an
+        /// enum array, .NET will. The enum array as an array of its number type, the same bytes, so saves written either way read alike.
+        /// </summary>
+        static Array EnumAsNumbers(Array a, Type et)
+        {
+            var under = Enum.GetUnderlyingType(et);
+            var raw = Array.CreateInstance(under, a.Length);
+            for (int i = 0; i < a.Length; i++) raw.SetValue(Convert.ChangeType(a.GetValue(i), under), i);
+            return raw;
+        }
+
+        /// <summary>Buffer.ByteLength as Unity's runtime allows it: primitive element types only (.NET also takes enums; refused here so a .NET test fails the same way).</summary>
+        internal static int PrimitiveBytes(Array a)
+        {
+            if (!a.GetType().GetElementType().IsPrimitive) throw new ArgumentException("Object must be an array of primitives.");
+            return Buffer.ByteLength(a);
+        }
+
+        static void PrimitiveCopy(Array a, byte[] buf, int bytes, bool toBytes)
+        {
+            if (!a.GetType().GetElementType().IsPrimitive) throw new ArgumentException("Object must be an array of primitives.");
+            if (toBytes) Buffer.BlockCopy(a, 0, buf, 0, bytes); else Buffer.BlockCopy(buf, 0, a, 0, bytes);
         }
 
         // ----- reader -----
@@ -404,10 +430,12 @@ namespace Hollowtide.Game
                                 objects.Add(a);
                                 if (et.IsPrimitive || et.IsEnum)
                                 {
-                                    int bytes = Buffer.ByteLength(a);
+                                    var raw = et.IsEnum ? Array.CreateInstance(Enum.GetUnderlyingType(et), n) : a;   // the same bytes, through the enum's number type
+                                    int bytes = PrimitiveBytes(raw);
                                     var buf = r.ReadBytes(bytes);
                                     if (buf.Length != bytes) throw new EndOfStreamException();
-                                    Buffer.BlockCopy(buf, 0, a, 0, bytes);
+                                    PrimitiveCopy(raw, buf, bytes, toBytes: false);
+                                    if (et.IsEnum) for (int i = 0; i < n; i++) a.SetValue(Enum.ToObject(et, raw.GetValue(i)), i);
                                 }
                                 else for (int i = 0; i < n; i++) a.SetValue(ReadValue(et), i);
                                 return a;

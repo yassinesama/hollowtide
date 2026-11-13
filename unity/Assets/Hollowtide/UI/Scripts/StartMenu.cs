@@ -26,7 +26,10 @@ namespace Hollowtide.UI
             "Models by KayKit and Quaternius, CC0",
         };
 
-        readonly RectTransform root, choices, question, resume, credits, loading, testsRow;
+        readonly RectTransform root, choices, question, resume, credits, loading, testsRow, replays, replayRows;
+        readonly Text replayEmpty;
+        readonly System.Collections.Generic.List<GameObject> replayLines = new System.Collections.Generic.List<GameObject>();
+        public System.Action<string> OnReplay;   // start this replay (the game loads it, then the menu closes)
         readonly Image shade, loadFill;
         readonly Text loadWords, testsHead;
         readonly Button continueButton, guidedButton, campaignButton, endlessButton;
@@ -73,18 +76,22 @@ namespace Hollowtide.UI
             replayRow = UiKit.Rect("replay", choices);
             replayRow.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0, -98), new Vector2(560, 40));
             // The replay row comes from MenuPlan, so the check sees the same labels and modes.
-            var replays = MenuPlan.Entries(false).FindAll(e => e.mode.StartsWith(GuidedStart) && e.mode != GuidedStart);
-            for (int i = 0; i < replays.Count; i++) { var r = replays[i]; Small(replayRow, r.label, (i - (replays.Count - 1) / 2f) * 284f, 276f, () => Pick(r.mode)); }
+            var guidedAgain = MenuPlan.Entries(false).FindAll(e => e.mode.StartsWith(GuidedStart) && e.mode != GuidedStart);
+            for (int i = 0; i < guidedAgain.Count; i++) { var r = guidedAgain[i]; Small(replayRow, r.label, (i - (guidedAgain.Count - 1) / 2f) * 284f, 276f, () => Pick(r.mode)); }
             // Tests: one small button per map the game lists.
             testsHead = UiKit.Label("tests head", choices, "Tests", 15, UiKit.TextDim, TextAnchor.MiddleCenter, true);
             testsHead.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -158), new Vector2(460, 22));
             testsRow = UiKit.Rect("tests", choices);
             testsRow.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0, -172), new Vector2(760, 40));
             var cb = UiKit.Button("credits", choices, "Credits", 16, ShowCredits);
-            cb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-90, -250), new Vector2(160, 40));
+            cb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-180, -250), new Vector2(160, 40));
+            // Replays (13 Nov, Yassine): the bots' games, watched with a transport bar.
+            var replayEntry = MenuPlan.Entries(false).Find(e => e.mode == MenuPlan.Replays);
+            var rb = UiKit.Button("replays", choices, replayEntry.label, 16, ShowReplays);
+            rb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -250), new Vector2(160, 40));
             var exitEntry = MenuPlan.Entries(false).Find(e => e.mode == MenuPlan.Exit);
             var xb = UiKit.Button("exit", choices, exitEntry.label, 16, () => OnExit?.Invoke());
-            xb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(90, -250), new Vector2(160, 40));
+            xb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(180, -250), new Vector2(160, 40));
 
             // After a pick: the words and a bar that follows the game's LoadProgress.
             loading = UiKit.Rect("loading", root).Fill();
@@ -109,6 +116,20 @@ namespace Hollowtide.UI
             var back = UiKit.Button("back", credits, "Back", 22, HideCredits);
             back.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 50), new Vector2(180, 56));
             credits.gameObject.SetActive(false);
+
+            // The replay list: one line a game, greyed with its reason when it cannot replay on this build.
+            replays = UiKit.Rect("replay list", root).Fill();
+            var rcard = UiKit.Image("card", replays, new Color(0.07f, 0.06f, 0.05f, 0.97f));
+            rcard.rectTransform.Place(new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.97f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            var rhead = UiKit.Label("head", replays, "Replays", 30, UiKit.Gold, TextAnchor.MiddleCenter, true);
+            rhead.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -40), new Vector2(600, 44));
+            replayRows = UiKit.Rect("rows", replays);
+            replayRows.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -92), new Vector2(1100, 680));
+            replayEmpty = UiKit.Label("empty", replays, "No replays yet: the bots' games come with the next build.", 18, UiKit.TextDim, TextAnchor.MiddleCenter);
+            replayEmpty.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(800, 40));
+            var rback = UiKit.Button("back", replays, "Back", 22, HideReplays);
+            rback.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 40), new Vector2(180, 52));
+            replays.gameObject.SetActive(false);
 
             question = UiKit.Rect("question", root).Fill();
             var words = UiKit.Label("words", question, "Leave this game?", 30, UiKit.Text, TextAnchor.MiddleCenter, true);
@@ -188,6 +209,46 @@ namespace Hollowtide.UI
             }
             At(replayHead, -66, new Vector2(460, 22));
             At(continueButton, 190, new Vector2(460, 60)); At(continueLine, 150, new Vector2(460, 22));
+        }
+
+        // The list, built fresh each time from the game's index (about 20).
+        public void ShowReplays()
+        {
+            onPause(true);
+            root.SetAsLastSibling();
+            root.gameObject.SetActive(true);
+            choices.gameObject.SetActive(false); credits.gameObject.SetActive(false); question.gameObject.SetActive(false);
+            resume.gameObject.SetActive(false); loading.gameObject.SetActive(false);
+            replays.gameObject.SetActive(true);
+            foreach (var g in replayLines) Object.Destroy(g);
+            replayLines.Clear();
+            var list = Game?.Invoke()?.Replays ?? new System.Collections.Generic.List<UiReplayEntry>();
+            replayEmpty.enabled = list.Count == 0;
+            const float h = 32f;
+            for (int i = 0; i < list.Count && i < 20; i++)
+            {
+                var e = list[i];
+                string words = (e.personality ?? "Bot") + " on " + (e.map ?? "?") + ": " + (e.reached ?? "") + (string.IsNullOrEmpty(e.why) ? "" : ". " + e.why);
+                if (!e.playable) words += "   (" + (e.notPlayable ?? "cannot replay on this build") + ")";
+                string id = e.id;
+                var b = UiKit.Button("replay " + i, replayRows, words, 15, () => PickReplay(id));
+                b.interactable = e.playable;
+                var t = b.GetComponentInChildren<Text>();
+                if (t != null) { t.alignment = TextAnchor.MiddleLeft; t.horizontalOverflow = HorizontalWrapMode.Overflow; if (!e.playable) t.color = UiKit.TextDim; }
+                b.GetComponent<RectTransform>().Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -i * (h + 2f)), new Vector2(1100, h));
+                replayLines.Add(b.gameObject);
+            }
+            Debug.Log("ui: replay list shown, " + list.Count + " games");
+        }
+
+        void HideReplays() { replays.gameObject.SetActive(false); choices.gameObject.SetActive(true); RefreshChoices(); }
+
+        void PickReplay(string id)
+        {
+            Debug.Log("ui: replay picked " + id);
+            replays.gameObject.SetActive(false);
+            ShowLoading("Loading the replay...");
+            OnReplay?.Invoke(id);
         }
 
         void ShowCredits() { choices.gameObject.SetActive(false); credits.gameObject.SetActive(true); }
@@ -323,6 +384,7 @@ namespace Hollowtide.UI
 
         public void Close()
         {
+            replays.gameObject.SetActive(false);
             if (root.gameObject.activeSelf) Debug.Log("ui: start menu closed, the game is on after " + Time.realtimeSinceStartup.ToString("0.0") + " s");
             resume.gameObject.SetActive(false);
             loading.gameObject.SetActive(false);
@@ -330,7 +392,7 @@ namespace Hollowtide.UI
         }
 
         // For the screenshot log: what the choices show.
-        public string Words => (continueButton.gameObject.activeSelf ? "Continue (" + continueLine.text + "), " : "") + (GuidedBothDone ? "Campaign (big), Guided start, Endless" : "Guided start (big), Campaign, Endless") + ", Guided 1, Guided 2, Exit game" + (testButtons.Count > 0 ? ", tests " + testButtons.Count : "") + (loading.gameObject.activeSelf ? ", loading" : "");
+        public string Words => (continueButton.gameObject.activeSelf ? "Continue (" + continueLine.text + "), " : "") + (GuidedBothDone ? "Campaign (big), Guided start, Endless" : "Guided start (big), Campaign, Endless") + ", Guided 1, Guided 2, Replays, Exit game" + (testButtons.Count > 0 ? ", tests " + testButtons.Count : "") + (loading.gameObject.activeSelf ? ", loading" : "");
 
         // While open the keyboard belongs to the menu; the loading bar follows the game.
         public void Keys()
@@ -347,6 +409,11 @@ namespace Hollowtide.UI
             {
                 if (Input.GetKeyDown(KeyCode.Alpha1)) Stay();
                 else if (Input.GetKeyDown(KeyCode.Alpha2)) Pick(Campaign);
+                return;
+            }
+            if (replays.gameObject.activeSelf)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape)) HideReplays();
                 return;
             }
             if (credits.gameObject.activeSelf)

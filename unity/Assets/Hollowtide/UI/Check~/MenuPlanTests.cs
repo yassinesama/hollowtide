@@ -28,6 +28,7 @@ namespace Hollowtide.UI.Check
             Assert.Contains(e, x => x.mode == "guided:guided-stone" && x.label == "Guided 2: stone arrows");
             Assert.Contains(e, x => x.mode == "guided:");
             Assert.Contains(e, x => x.mode == "exit" && x.label == "Exit game");
+            Assert.Contains(e, x => x.mode == "replays" && x.label == "Replays");
         }
 
         [Fact]

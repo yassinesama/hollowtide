@@ -470,6 +470,29 @@ namespace Hollowtide.UI
 
     public struct UiIdAnswer { public int id; public string reason; }   // reason null: done
 
+    // The replay viewer (13 Nov, Yassine; agreed with world): one bot game in sim's index, and the state of the
+    // one playing.
+    public class UiReplayEntry
+    {
+        public string id, personality, map, reached, why;
+        public bool playable = true;
+        public string notPlayable;   // why it cannot replay exactly (made on another sim build): the list greys it out
+    }
+
+    public struct UiReplayMark { public int tick; public string kind, label; }   // kind: night, dusk, lowest_hearthfire, first_big_loss, end
+
+    public class UiReplay
+    {
+        public int tick, ticks, speed = 1, night;
+        public float tps = 20f, hearthHp, hearthMax;
+        // followHero is read back every frame (dragging the camera turns it off); seeking: a jump is loading.
+        public bool playing, followHero, seeking;
+        public List<UiReplayMark> marks = new List<UiReplayMark>();
+        public Dictionary<string, int> killsBy = new Dictionary<string, int>();   // empty until sim keeps it per source
+    }
+
+    public sealed class UiReplayCommand { public bool? play, followHero; public int? speed, seekTick; public float? jumpSeconds; }
+
     public struct UiResult
     {
         public bool ok;
@@ -571,6 +594,14 @@ namespace Hollowtide.UI
         // lacks. GhostRange: a tower kind's range with bought research, -1 when the game cannot say.
         bool TryBill(string kind, out string shortReason, Dictionary<string, int> pays, Dictionary<string, int> missing) { shortReason = null; return false; }
         float GhostRange(string kind) => -1f;
+        // The replay viewer (13 Nov): the index, start one (paused at tick 0, no commands while on), its state each
+        // frame, the transport, and back to the list.
+        List<UiReplayEntry> Replays => new List<UiReplayEntry>();
+        void StartReplay(string id, System.Action done) { done?.Invoke(); }
+        bool ReplayOn => false;
+        UiReplay Replay => null;
+        void ReplayControl(UiReplayCommand c) { }
+        void LeaveReplay(System.Action done) { done?.Invoke(); }
         bool MenuFirst => false;
         bool HasSave => false;
         string SaveSummary => null;

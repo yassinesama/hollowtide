@@ -9,7 +9,7 @@ namespace Hollowtide.UI
         // The pause menu's buttons, top to bottom (Exit game asks once before it saves and quits).
         public static readonly string[] Pause = { "Resume", "Restart", "Back to menu", "Exit game" };
 
-        public const string GuidedStart = "guided:", Campaign = "campaign", Endless = "endless", Exit = "exit";
+        public const string GuidedStart = "guided:", Campaign = "campaign", Endless = "endless", Exit = "exit", Replays = "replays";
         public const string GuidedWood = "guided-wood", GuidedStone = "guided-stone";
 
         public struct Entry
@@ -36,6 +36,7 @@ namespace Hollowtide.UI
             list.Add(new Entry("Endless", Endless, false));
             list.Add(new Entry("Guided 1: wood and belts", GuidedStart + GuidedWood, false));
             list.Add(new Entry("Guided 2: stone arrows", GuidedStart + GuidedStone, false));
+            list.Add(new Entry("Replays", Replays, false));   // 13 Nov, Yassine: watch the bots' games
             list.Add(new Entry("Exit game", Exit, false));   // 12 Nov, Yassine: "there should be an exit button"
             return list;
         }

@@ -378,6 +378,11 @@ namespace Hollowtide.UI
             // Exit game (12 Nov, Yassine): the save first, then the app closes.
             pause.OnExit = () => { Debug.Log("ui: exit game from the pause menu, saving first"); Game.SaveAndLeave(QuitApp); };
             menu.Game = () => Game;
+            // The replay viewer (13 Nov): the list starts one, the bar drives it, Back returns to the list.
+            replayView = new ReplayView(safeRoot);
+            menu.OnReplay = id => Game.StartReplay(id, () => menu.Close());
+            replayView.Send = c => Game.ReplayControl(c);
+            replayView.OnBack = () => Game.LeaveReplay(() => { replayView.Show(false); menu.ShowReplays(); });
             // The bar's "need wood" from the sim's own bill when the game gives one (12 Nov sweep).
             var billPays = new Dictionary<string, int>(); var billMissing = new Dictionary<string, int>();
             BuildBar.SimBill = kind =>
@@ -514,7 +519,7 @@ namespace Hollowtide.UI
             hudHidden = hide;
             foreach (Transform t in transform)
             {
-                if (t == safeRoot) { foreach (Transform c in safeRoot) if (c != menu.Root) Fade(c, hide); }
+                if (t == safeRoot) { foreach (Transform c in safeRoot) if (c != menu.Root && (replayView == null || c != replayView.Root)) Fade(c, hide); }
                 else Fade(t, hide);
             }
         }
@@ -770,7 +775,15 @@ namespace Hollowtide.UI
             else if (menu != null && !resumeAsked) { resumeAsked = true; menu.AskResume(); speedBeforeMenu = Mathf.Max(1, speedBeforeMenu); }   // Continue never lands on a paused game
             // The game opens on the start menu, before any real map (11 Nov).
             if (menu != null && Game.MenuFirst && !menu.Open && !menuFirstShown) { menuFirstShown = true; menu.ShowStart(true); }
-            if (menu != null && menu.Open) { hints.Hide(); HideHud(true); menu.Keys(); return; }
+            if (menu != null && menu.Open) { replayView?.Show(false); hints.Hide(); HideHud(true); menu.Keys(); return; }
+            // A replay plays: the world and the transport bar, no tools and no commands (13 Nov).
+            if (Game.ReplayOn && replayView != null)
+            {
+                hints.Hide(); HideHud(true); replayView.Show(true);
+                replayView.Frame(Game.Replay, ScriptedInput == null, k => k == "hero" ? "Hero" : Catalog.Row(k)?.label ?? k);
+                return;
+            }
+            replayView?.Show(false);
             HideHud(false);
             // While paused the keyboard belongs to the menu: Escape (or Space) carries on.
             if (pause.Open)
@@ -945,6 +958,7 @@ namespace Hollowtide.UI
         // opened. Last in the frame, after every panel refreshed.
         Spotlight spotlight;
         QuestLog questLog;
+        ReplayView replayView;
         public QuestLog Quests => questLog;
         // For the shots' frame check: what the spotlight lights (screen rects) and the frames it drew round them.
         public List<Rect> SpotTargets => spotLit;

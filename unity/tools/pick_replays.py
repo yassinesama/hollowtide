@@ -30,7 +30,7 @@ def load(folder):
         nights = [m for m in marks if m["kind"] == "night"]
         low = next((m for m in marks if m["kind"] == "lowest_hearthfire"), None)
         loss = next((m for m in marks if m["kind"] == "first_big_loss"), None)
-        games.append({"dir": d, "meta": meta, "nights": len(nights), "low": low, "loss": loss})
+        games.append({"dir": d, "meta": meta, "nights": len(nights), "low": low, "loss": loss, "last_night": nights[-1]["tick"] if nights else None})
     return games
 
 
@@ -39,12 +39,14 @@ def why(g):
     parts = []
     if m["outcome"] == "won":
         parts.append("holds every night")
+        if g["low"]:
+            parts.append(g["low"]["label"][0].lower() + g["low"]["label"][1:])   # only a survivor's lowest says anything
     else:
-        parts.append(f"falls on night {g['nights']}")
+        # How long the last night held (a lost game's lowest Hearthfire is always 0%).
+        held = (m["ticks"] - g["last_night"]) / 20 / 60 if g["last_night"] is not None else None
+        parts.append(f"falls {held:.0f} min into night {g['nights']}" if held is not None else f"falls on night {g['nights']}")
     if g["loss"]:
         parts.append(g["loss"]["label"][0].lower() + g["loss"]["label"][1:])
-    if g["low"]:
-        parts.append(g["low"]["label"].lower())
     return f"{m['personality']}: " + ", ".join(parts)
 
 

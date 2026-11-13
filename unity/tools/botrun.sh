@@ -11,6 +11,16 @@ log="$ROOT/unity/Logs/botrun/${id:-$personality-$seed}.log"
 rm -f "$log"
 # A batch checks once for an open game and then runs several recordings side by side (BOTRUN_BATCH=1).
 if [ -z "${BOTRUN_BATCH:-}" ] && ! bash "$ROOT/tools/one-game.sh"; then echo "botrun held (a game is open)"; exit 2; fi
+# In a batch, wait while the Mac is short of memory (design 13 Nov: watch memory, fewer copies if it strains): under 20% free,
+# this copy waits, so the batch runs fewer side by side by itself.
+if [ -n "${BOTRUN_BATCH:-}" ]; then
+  for _ in $(seq 1 600); do
+    free="$(memory_pressure -Q 2>/dev/null | sed -n 's/.*free percentage: \([0-9]*\)%.*/\1/p')"
+    [ -z "$free" ] || [ "$free" -ge 20 ] && break
+    [ "${waited:-}" = "" ] && echo "botrun: $id waits, memory $free% free" >&2 && waited=1
+    sleep 5
+  done
+fi
 args=(-batchmode -nographics -mute -ApplePersistenceIgnoreState YES -logFile "$log" -map "$map" -botrun "$personality" -seed "$seed")
 [ -n "$id" ] && args+=(-out "$id")
 [ -n "$why" ] && args+=(-why "$why")

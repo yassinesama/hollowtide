@@ -208,7 +208,12 @@ namespace Hollowtide.Game
         Result Run(Command command, bool apply)
         {
             var guided = GuidedRefuses(command);                                                // 12 Nov: the guided start takes only its step's command
-            if (guided != null) return Result.Fail(guided);
+            if (guided != null) return outcome == Outcome.Running ? RunCommand(command, false).Refused(guided) : Result.Fail(guided);   // the ghost still gets its fields
+            return RunCommand(command, apply);
+        }
+
+        Result RunCommand(Command command, bool apply)
+        {
             command = Snap(command);
             // Any other hero command takes over from the stick.
             bool otherHeroCommand = command is HeroMove || command is HeroGather || command is HeroLoad || command is HeroUnload;
@@ -224,21 +229,27 @@ namespace Hollowtide.Game
                         var links = pk < 0 ? null : new List<PieceLink>(BeltLinksAt(pk, c.Pos)); // worked out before it is laid
                         int onBeltRotation = merge && World.CheckMergeOnBelt(pk, c.Pos, Rotation(c.Rotation), out int fits) == null ? fits : -1;
                         var r = DoPlaceBuilding(c, apply);
-                        if (merge) return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links, Rotation = onBeltRotation, Turned = onBeltRotation >= 0 && onBeltRotation != Rotation(c.Rotation), Pays = r.Pays };
+                        if (merge) { var m = r.Copy(); m.Links = links; m.Rotation = onBeltRotation; m.Turned = onBeltRotation >= 0 && onBeltRotation != Rotation(c.Rotation); m.Spliced = onBeltRotation >= 0; return m; }
                         if (pk < 0) return r;
                         if (apply && r.Ok) TutorialHeardBuilt(r.Id);
-                        int inReach = Content.Tables.Buildings[pk].WorkRadius > 0 ? World.lastInReach : 0, needed = NodesNeeded(pk);
+                        int inReach = World.InReachAt(pk, c.Pos), needed = NodesNeeded(pk);   // counted whatever refused it (a blocked camp among trees still says its trees)
                         string warning = r.Warning ?? (!r.Ok ? null : Content.Tables.Buildings[pk].WorkRadius > 0 && !World.HasWayOut(pk, c.Pos) ? Reasons.BoxedIn
                             : needed > 0 && inReach < needed ? Reasons.FewTrees : null);
-                        return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links, Replaced = r.Replaced, Warning = warning, InReach = inReach, Needed = needed, Pays = r.Pays }; // the ghost's "7 trees in reach / 4 needed"
+                        var placed = r.Copy();                                                  // every field DoPlaceBuilding set (Missing, Pays, Replaced...) kept
+                        placed.Links = links; placed.Warning = warning; placed.InReach = inReach; placed.Needed = needed;   // the ghost's "7 trees in reach / 4 needed"
+                        if (!r.Ok && r.Reason == "blocked") placed.RefusedAt = World.BlockedAt;           // what stands in the way
+                        if (!r.Ok && r.Reason.StartsWith("locked_")) placed.LockedItem = World.LockedItem;
+                        placed.Spliced = r.Replaced > 0;
+                        return placed;
                     }
                 case PlaceBelt c: return DoPlaceBelt(c, apply);
                 case PlaceBeltPiece c: return DoPlaceBeltPiece(c, apply);
                 case PlaceSplitter c:
                     {
                         var links = new List<PieceLink>(ForkLinks(c.Pos)); // worked out before it is laid
-                        var r = DoPlaceSplitter(c, apply);
-                        return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links };
+                        var r = DoPlaceSplitter(c, apply).Copy();
+                        r.Links = links;
+                        return r;
                     }
                 case PlaceWall c: return DoPlaceWall(c, apply);
                 case Remove c: return DoRemove(c, apply);
@@ -495,7 +506,7 @@ namespace Hollowtide.Game
             // A drill on a node whose item belongs to a later ring is refused, naming the item (resource_locked_iron_ore): it is not open on this map yet.
             if (nodeSlot >= 0 && Content.ItemAllowed != null && !Content.ItemAllowed[World.Nodes.items[nodeSlot].Item]) return Result.Fail("resource_locked_" + Content.Tables.Items[World.Nodes.items[nodeSlot].Item]);
             why = World.MissingReason(k.Cost);
-            if (why != null) return Result.Fail(why);
+            if (why != null) return new Result(false, why) { Missing = World.MissingOf(k.Cost), Pays = PaysFor(k.Cost) };   // how many it lacks, for the ghost
             if (!apply)
             {
                 if (replaced == 0) return new Result(true, null) { Pays = PaysFor(k.Cost) };
@@ -536,12 +547,13 @@ namespace Hollowtide.Game
             var bridges = BridgeTiles(out var bridgeCost);
             if (why != null)
             {
-                var refused = new Result(false, why) { Bridges = bridges, BridgeCost = bridgeCost };
+                var refused = new Result(false, why) { Bridges = bridges, BridgeCost = bridgeCost, Points = points, Reversed = c.Reversed, CutAtCircle = cut };   // the ghost still draws the line
                 if (World.CrossRefused >= 0) refused.CrossAt = World.Grid.CellCentre(World.CrossRefused);
+                if (World.RefusedCell >= 0) refused.RefusedAt = World.Grid.CellCentre(World.RefusedCell);
                 return refused;
             }
             why = water ? World.MissingReason(Content.Tables.Belt.WaterCost, (float)Math.Ceiling(tiles - 1e-4f)) : World.MissingForTiles(tiles, bridges.Count);
-            if (why != null) return new Result(false, why) { Bridges = bridges, BridgeCost = bridgeCost };
+            if (why != null) return new Result(false, why) { Bridges = bridges, BridgeCost = bridgeCost, Points = points, Reversed = c.Reversed, CutAtCircle = cut };
             // Ruined junctions on the way come back with the line, each at its rebuild price (9 Nov).
             var ruins = new List<int>();
             foreach (int cell in World.RuinCells) ruins.Add(World.BuildingIdAt(cell));
@@ -1170,6 +1182,38 @@ namespace Hollowtide.Game
             var r = taken > 0 ? new Result(true, null) : Result.Fail(all ?? Reasons.NoTarget);
             r.PerUnit = answers;
             return r;
+        }
+
+        /// <summary>12 Nov (ui's ghost ring): a tower kind's reach now, its own range plus the ember tree's; 0 for an unknown kind or one that does not shoot.</summary>
+        public float GhostRange(string kind)
+        {
+            int k = Content.Tables.FindBuilding(kind);
+            return k < 0 || Content.Tables.Buildings[k].Role != BuildingRole.Tower ? 0 : Content.Tables.Buildings[k].Range + World.TowerRangeAdd;
+        }
+
+        /// <summary>12 Nov (ui's build bar): what a building kind costs now, whether the pile pays it and what it lacks. Null for an unknown kind.</summary>
+        public BuildBill Bill(string kind)
+        {
+            int k = Content.Tables.FindBuilding(kind);
+            if (k < 0) return null;
+            var cost = Content.Tables.Buildings[k].Cost;
+            return new BuildBill { Short = World.MissingReason(cost), Pays = PaysFor(cost), Missing = World.MissingOf(cost) };
+        }
+
+        /// <summary>
+        /// 12 Nov (ui's rows and stamps): for buildings placed one after another, which the pile still pays, in order: null where it pays, the
+        /// short reason where it runs out (the later ones are judged on what is left). Only the pile: each spot is still for Check.
+        /// </summary>
+        public List<string> PaysInOrder(IReadOnlyList<string> kinds)
+        {
+            var owed = new int[Content.Tables.Items.Count];
+            var answers = new List<string>();
+            foreach (var kind in kinds)
+            {
+                int k = Content.Tables.FindBuilding(kind);
+                answers.Add(k < 0 ? Reasons.UnknownKind : World.MissingReasonAfter(Content.Tables.Buildings[k].Cost, 1f, owed));
+            }
+            return answers;
         }
 
         /// <summary>What a cost takes from the pile now, item name to count: a raw line (wood, stone) split into the raw the pile has and the refined that stands in for the rest (11 Nov: one refined pays two raw).</summary>

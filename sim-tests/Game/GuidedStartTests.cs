@@ -604,6 +604,23 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_pile_floor_keeps_the_steps_own_action_paid_for()
+        {
+            const string json = @"{""games"": [{
+  ""name"": ""Floor"", ""map"": ""first"", ""ring"": 0, ""startPile"": {""wood"": 0}, ""pileFloor"": {""wood"": 30}, ""rules"": {""coreCanDie"": false},
+  ""steps"": [{""id"": ""camp"", ""allow"": [""place:lumber_camp""], ""pass"": {""trigger"": ""buildingPlaced"", ""kind"": ""lumber_camp"", ""count"": 3}, ""then"": {""do"": ""openRealGame""}}]}]}";
+            var c = G.Content();
+            c.Tutorial = JObject.Parse(json);
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f });
+            sim.Tick();
+            int wood = sim.State.ItemIndex("wood");
+            Assert.Equal(30, sim.World.PileOf(wood));
+            PlaceNear(sim, "lumber_camp", new Vec2(-7, 13), r => r.Warning == null);           // 15 wood: down to 15, back to 30 next tick
+            sim.Tick();
+            Assert.Equal(30, sim.World.PileOf(wood));
+        }
+
+        [Fact]
         public void A_passed_step_stays_on_screen_for_the_games_show_time()
         {
             var sim = Real("guided-wood");

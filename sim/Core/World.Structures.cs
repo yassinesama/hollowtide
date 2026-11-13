@@ -25,10 +25,27 @@ namespace Hollowtide.Core
             return false;
         }
 
+        /// <summary>
+        /// 12 Nov: the nodes an extractor working a circle would have in reach here, whatever else stands in its way (CheckBuilding stops at the
+        /// first refusal, before it counts: a camp on a blocked spot among trees must still say how many trees). 0 for other kinds.
+        /// </summary>
+        /// <summary>12 Nov: what the last CheckBuilding found "blocked" by (the building, node, wall or belt tile in the way), null otherwise or when it is the map's edge.</summary>
+        public Vec2? BlockedAt { get; private set; }
+
+        public int InReachAt(int kind, Vec2 pos)
+        {
+            var k = Tables.Buildings[kind];
+            if (k.Role != BuildingRole.Extractor || k.WorkRadius <= 0) return 0;
+            CircleNode(pos, k.Size * 0.5f, k.WorkRadius, -1, out _, out int inReach, k);
+            return inReach;
+        }
+
         public string CheckBuilding(int kind, Vec2 pos, out int nodeSlot)
         {
             nodeSlot = -1;
             lastInReach = 0;
+            BlockedAt = null;
+            LockedItem = null;
             var k = Tables.Buildings[kind];
             float half = k.Size * 0.5f;
             var min = new Vec2(pos.x - half, pos.y - half);
@@ -42,7 +59,7 @@ namespace Hollowtide.Core
                 if (!Buildings.IsAlive(s)) continue;
                 ref readonly Building b = ref Buildings.items[s];
                 if (b.Id == moveIgnore) continue; // the building being moved does not stand in its own way
-                if (RectsOverlap(min, max, b.Min, b.Max)) return "blocked";
+                if (RectsOverlap(min, max, b.Min, b.Max)) { BlockedAt = b.Pos; return "blocked"; }
             }
 
             for (int s = 0; s < Nodes.High; s++)
@@ -52,7 +69,7 @@ namespace Hollowtide.Core
                 if (n.Kind < 0) continue;
                 if (k.Role == BuildingRole.Extractor && k.Works(n.Kind) && Vec2.DistSq(pos, n.Pos) <= n.Radius * n.Radius)
                 {
-                    if (n.OccupiedBy != 0 && n.OccupiedBy != moveIgnore) return "blocked";
+                    if (n.OccupiedBy != 0 && n.OccupiedBy != moveIgnore) { BlockedAt = n.Pos; return "blocked"; }
                     nodeSlot = s;
                 }
             }
@@ -71,13 +88,13 @@ namespace Hollowtide.Core
                 for (int y = Math.Max(ny0, fy0); y <= Math.Min(ny1, fy1) && !hit; y++)
                     for (int x = Math.Max(nx0, fx0); x <= Math.Min(nx1, fx1) && !hit; x++)
                         hit = NodeHolds(n.Pos, n.Radius, y * Grid.Width + x);
-                if (hit) return "blocked";
+                if (hit) { BlockedAt = n.Pos; return "blocked"; }
             }
             if (k.Role == BuildingRole.Extractor && k.WorkRadius > 0)
             {
                 // Working a circle: the nearest node to its centre fixes the kind; it needs one of that kind with something left in reach.
                 nodeSlot = CircleNode(pos, half, k.WorkRadius, -1, out int circleKind, out lastInReach, k);
-                if (lastInReach == 0) return LockedInReach(pos, k) is int level ? "locked_" + level : "no_node"; // 11 Nov: an ore in reach not open yet says its level, not "nothing in reach"
+                if (lastInReach == 0) return LockedInReach(pos, k, out LockedItem) is int level ? "locked_" + level : "no_node"; // 11 Nov: an ore in reach not open yet says its level, not "nothing in reach"
             }
             else if (k.Role == BuildingRole.Extractor && nodeSlot < 0) return "not_a_node";
 
@@ -100,15 +117,14 @@ namespace Hollowtide.Core
                 for (int x = x0; x <= x1; x++)
                 {
                     int c = y * Grid.Width + x;
-                    if (x < x1 && Grid.WallBetween(c, c + 1) != 0) return "blocked";
-                    if (y < y1 && Grid.WallBetween(c, c + Grid.Width) != 0) return "blocked";
+                    if ((x < x1 && Grid.WallBetween(c, c + 1) != 0) || (y < y1 && Grid.WallBetween(c, c + Grid.Width) != 0)) { BlockedAt = Grid.CellCentre(c); return "blocked"; }
                 }
             // Belts and forks hold their tiles.
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)
                 {
                     int c = y * Grid.Width + x;
-                    if (forkAt[c] > 0 || (beltAt[c] > 0 && c != onBeltTile && !beltsGiveWay)) return "blocked";
+                    if (forkAt[c] > 0 || (beltAt[c] > 0 && c != onBeltTile && !beltsGiveWay)) { BlockedAt = Grid.CellCentre(c); return "blocked"; }
                 }
             if (k.Role == BuildingRole.Unloader && !TouchesStore(x0, x1, y0, y1)) return "no_store";
             return null;
@@ -185,9 +201,13 @@ namespace Hollowtide.Core
         /// Returns its slot or -1; kind and the number of such nodes come out.
         /// </summary>
         /// <summary>The lowest unlock level among the nodes this extractor works that are in its reach but whose item is not open yet; null if none.</summary>
-        int? LockedInReach(Vec2 pos, BuildingKind k)
+        /// <summary>12 Nov: the item of the ore that made the last CheckBuilding say locked_N (coal), null otherwise.</summary>
+        public string LockedItem;
+
+        int? LockedInReach(Vec2 pos, BuildingKind k, out string item)
         {
             int? best = null;
+            item = null;
             for (int s = 0; s < Nodes.High; s++)
             {
                 if (!Nodes.IsAlive(s)) continue;
@@ -196,7 +216,7 @@ namespace Hollowtide.Core
                 float reach = k.WorkRadius + n.Radius;
                 if (Vec2.DistSq(n.Pos, pos) > reach * reach) continue;
                 int level = Tables.ItemLevel[n.Item];
-                if (best == null || level < best) best = level;
+                if (best == null || level < best) { best = level; item = Tables.Items[n.Item]; }
             }
             return best;
         }

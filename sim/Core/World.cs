@@ -264,6 +264,18 @@ namespace Hollowtide.Core
 
         public bool CanAfford(Cost c, float scale = 1f) => MissingReason(c, scale) == null;
 
+        /// <summary>12 Nov: what the pile lacks of a cost, item name to count (wood counts the planks that stand in), or null when it has it all.</summary>
+        public Dictionary<string, int> MissingOf(Cost c, float scale = 1f)
+        {
+            Dictionary<string, int> m = null;
+            for (int i = 0; i < c.Items.Length; i++)
+            {
+                int lacks = Need(c.Counts[i], scale) - RawAvailable(c, c.Items[i], scale);
+                if (lacks > 0) (m = m ?? new Dictionary<string, int>())[Tables.Items[c.Items[i]]] = lacks;
+            }
+            return m;
+        }
+
         /// <summary>The short reason when the pile is short, like not_enough_wood (wood and planks together short), or null.</summary>
         public string MissingReason(Cost c, float scale = 1f)
         {

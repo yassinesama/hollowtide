@@ -93,6 +93,11 @@ namespace Hollowtide.Game
         public float DoneSeconds = -1;
         public bool CoreCanDie = true;
         public Dictionary<string, int> StartPile = new Dictionary<string, int>();
+        /// <summary>
+        /// 12 Nov: "pileFloor", item to count: while the game runs, the pile never stays below these (topped up each tick), so a step's own
+        /// action is always paid for whatever layout the player chose. Empty: no floor.
+        /// </summary>
+        public Dictionary<string, int> PileFloor = new Dictionary<string, int>();
         public Prebuilt Prebuilt = new Prebuilt();
         /// <summary>12 Nov: the file names its own pieces and pile; without them the map's own stand (a guided game's base drawn on its map).</summary>
         public bool HasPrebuilt, HasStartPile;
@@ -110,6 +115,7 @@ namespace Hollowtide.Game
             t.AlwaysAllow = Strings(j["alwaysAllow"]) ?? t.AlwaysAllow;
             t.DoneSeconds = J.F(j, "stepShowSeconds", -1);                                      // content's name for it; clock.doneSeconds also works
             if (j["startPile"] is JObject pile) { t.StartPile = J.ItemMap(pile); t.HasStartPile = true; }
+            if (j["pileFloor"] is JObject floor) t.PileFloor = J.ItemMap(floor);
             if (j["clock"] is JObject clock) { t.NightMaxSeconds = J.F(clock, "nightMaxSeconds", 45); t.DawnSeconds = J.F(clock, "dawnSeconds", 3); t.DawnWhenClearSeconds = J.F(clock, "dawnWhenClearSeconds", -1); if (clock["doneSeconds"] != null) t.DoneSeconds = J.F(clock, "doneSeconds", -1); }
             if (j["rules"] is JObject rules)
             {
@@ -321,6 +327,11 @@ namespace Hollowtide.Game
             }
             if (World.MarchTag != 0) WatchTheWall();
             if (tutFinished) return;
+            foreach (var kv in tutorial.PileFloor)                                              // the floor: what a step asks is always paid for
+            {
+                int item = Content.Tables.Items.Find(kv.Key);
+                if (item >= 0 && World.PileOf(item) < kv.Value) World.AddToPile(item, kv.Value - World.PileOf(item), hearthfireId, Map.Hearthfire);
+            }
             var step = TutStep;
             if (step == null) { FinishTutorial(); return; }
             if (tutWaitTicks > 0) { tutWaitTicks--; return; }

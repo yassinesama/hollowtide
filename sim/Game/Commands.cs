@@ -173,10 +173,17 @@ namespace Hollowtide.Game
     public enum TargetRule : byte { ClosestToHearthfire = 0, Strongest = 1, Weakest = 2, FlyersFirst = 3, Nearest = 4, First = 0, HighestHp = 1, LowestHp = 2 }
 
     /// <summary>The answer to Apply or Check. Reason is a short stable string the UI can show.</summary>
+    /// <summary>12 Nov: what a building kind costs now, for the build bar: null Short when the pile pays it, else the first short reason; what it would take (raw and the refined that stands in); what it lacks.</summary>
+    public sealed class BuildBill
+    {
+        public string Short;
+        public IReadOnlyDictionary<string, int> Pays, Missing;
+    }
+
     public sealed class Result
     {
-        public bool Ok { get; }
-        public string Reason { get; }
+        public bool Ok { get; private set; }
+        public string Reason { get; private set; }
         /// <summary>What a successful Remove gave back to the pile, item name to count. Null otherwise.</summary>
         public IReadOnlyDictionary<string, int> Refund { get; }
         /// <summary>The id of the thing just made (first belt piece for a belt, first wall piece for a wall), or 0.</summary>
@@ -203,11 +210,15 @@ namespace Hollowtide.Game
         /// <summary>PlaceBuilding of a merge on a belt: the rotation it takes, -1 off a belt. Turned: not the one asked, which could not fit.</summary>
         public int Rotation { get; internal set; } = -1;
         public bool Turned { get; internal set; }
+        /// <summary>PlaceBuilding (12 Nov): it goes onto a belt (a merge on a belt, or a building taking the place of belt tiles), as asked or turned.</summary>
+        public bool Spliced { get; internal set; }
+        /// <summary>PlaceBuilding refused locked_N for an ore in reach (12 Nov): that ore's item (coal), for "Coal opens at core level 3". Null otherwise.</summary>
+        public string LockedItem { get; internal set; }
         /// <summary>PlaceBuilding (Check and Apply): the belt pieces under the footprint it takes the place of (Apply refunds them in Refund). 0 otherwise.</summary>
         public int Replaced { get; internal set; }
         /// <summary>PlaceWall (Check and Apply): the pieces of the line that upgrade a weaker wall in place (Status Upgrade); Cost covers them. 0 otherwise.</summary>
         public int Upgraded { get; internal set; }
-        /// <summary>GrowHearthfire refused: what the pile lacks of the bill, item name to count. Null otherwise.</summary>
+        /// <summary>GrowHearthfire and PlaceBuilding (12 Nov) refused for the pile: what it lacks, item name to count. Null otherwise.</summary>
         public IReadOnlyDictionary<string, int> Missing { get; internal set; }
         /// <summary>PlaceBelt: laid, but it ends against a running belt's flank and stops there: it needs a merge on that tile.</summary>
         public bool EndsBesideBelt { get; internal set; }
@@ -227,6 +238,11 @@ namespace Hollowtide.Game
         public IReadOnlyDictionary<string, int> BridgeCost { get; internal set; }
         /// <summary>PlaceBelt refused with no_cross: the tile that cannot be crossed, for the red mark. Null otherwise.</summary>
         public Vec2? CrossAt { get; internal set; }
+        /// <summary>
+        /// Refused where (12 Nov), for the screen to point at: PlaceBelt, the tile (the tree, the cliff, the building in the way); PlaceBuilding
+        /// "blocked", what stands in the way (a building, a node, a wall or belt tile). Null when the whole thing is the reason (shape, pile).
+        /// </summary>
+        public Vec2? RefusedAt { get; internal set; }
         /// <summary>CallUnits, MoveUnits, AttackTarget and AttackMove: one answer per id asked, in order (Reason null: that unit takes the order). Null for other commands.</summary>
         public IReadOnlyList<UnitAnswer> PerUnit { get; internal set; }
         /// <summary>PlaceBuilding, PlaceWall and RepairWall: what it will take from the pile, item name to count, with planks standing in for the wood the pile lacks (8 Nov evening). Null otherwise.</summary>
@@ -240,6 +256,12 @@ namespace Hollowtide.Game
         public static readonly Result Success = new Result(true, null);
         public static readonly Result Unchecked = new Result(true, "unchecked");
         public static Result Fail(string reason) => new Result(false, reason);
+        /// <summary>
+        /// 12 Nov: this answer refused for another reason, every field the ghost reads kept (a guided step's refusal still says the trees in
+        /// reach, the links, the belt's tiles). Copies the lists by reference: they are the same reused lists as the answer's.
+        /// </summary>
+        internal Result Copy() => (Result)MemberwiseClone();
+        internal Result Refused(string reason) { var r = (Result)MemberwiseClone(); r.Ok = false; r.Reason = reason; return r; }
         public static Result Made(int id) => new Result(true, null, null, id);
         public override string ToString() => Ok ? (Reason == null ? "ok" : "ok " + Reason) : Reason;
     }

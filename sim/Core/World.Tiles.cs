@@ -568,11 +568,13 @@ namespace Hollowtide.Core
             bridgeCells.Clear();
             ruinCells.Clear();
             CrossRefused = -1;
+            RefusedCell = -1;
             if (!WalkTiles(points, walkCells, walkOuts)) return "bad_shape";
             int inRow = 0;
             for (int i = 0; i < walkCells.Count; i++)
             {
                 int c = walkCells[i], row = inRow;
+                RefusedCell = c;                                                                // a refusal below is on this tile
                 inRow = 0;
                 bool first = i == 0, last = i == walkCells.Count - 1;
                 var p = Grid.CellCentre(c);
@@ -627,6 +629,7 @@ namespace Hollowtide.Core
                 if (Grid.tree[c]) return "forest";
                 newTiles++;
             }
+            RefusedCell = -1;
             bool turnsEnd = walkCells.Count == 2 && TileOut(walkCells[0]) >= 0 && TileOut(walkCells[0]) != walkOuts[0];
             // A cut belt rejoined (9 Nov, his 09:27 game): its open end dragged onto the belt or building right after it lays no tile, it links them.
             int head = walkCells[0], tail = walkCells[walkCells.Count - 1];
@@ -650,6 +653,8 @@ namespace Hollowtide.Core
 
         /// <summary>The tile the last CheckBelt refused with no_cross, -1 for none.</summary>
         public int CrossRefused { get; private set; } = -1;
+        /// <summary>12 Nov: the tile the last CheckBelt refused on (forest, cliff, blocked, a crossing...), -1 when the refusal is the line's shape or none.</summary>
+        public int RefusedCell { get; private set; } = -1;
 
         /// <summary>A belt running this way across this tile goes under the bridge standing on it alone, and is the belt below from then on.</summary>
         public bool GoesUnder(int cell, int side) => beltAt[cell] > 0 && bridgeAt[cell] == 0 && BeltPieces.items[beltAt[cell] - 1].Bridge && BeltPieces.items[beltAt[cell] - 1].Out % 2 != side % 2;

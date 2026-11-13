@@ -346,14 +346,17 @@ namespace Hollowtide.Game
         void HearthfireAfterStep()
         {
             ref Building hf = ref World.GoalRef;
-            if (phase == Phase.Day && lit && hf.Hp < hf.MaxHp)
-                hf.Hp = Math.Min(hf.MaxHp, hf.Hp + HealPerSecondByDay * SimTime.Dt);
+            // 12 Nov: the fire goes out before the day heals it. Healed first, a fire brought to 0 by day (a straggler after dawn, a day raid)
+            // was back above 0 before this check and the run never ended.
             if (lit && hf.Hp <= 0 && !fireImmortal)
             {
                 lit = false;
                 events.Add((int)EventType.HearthfireOut, hearthfireId, 0, 0, 0, hf.Pos);
                 End(Outcome.Lost);
+                return;
             }
+            if (phase == Phase.Day && lit && hf.Hp < hf.MaxHp)
+                hf.Hp = Math.Min(hf.MaxHp, hf.Hp + HealPerSecondByDay * SimTime.Dt);
         }
 
         /// <summary>The levels carry bills: growing pays the whole bill from the pile at once. Content with none spends wood alone.</summary>

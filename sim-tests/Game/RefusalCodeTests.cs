@@ -70,6 +70,36 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("wrecked", sim.Check(new UpgradeBuilding(tower.Id)).Reason);
         }
 
+        [Theory]
+        [InlineData("day")]
+        [InlineData("night")]
+        public void Enemies_that_put_the_fire_out_end_the_run_by_day_or_night_and_a_command_after_says_run_over(string phase)
+        {
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 1, new SimOptions { Profile = "desktop", CrowdSpacingScale = 1f, IgnoreFog = true });
+            sim.Apply(new DebugSetPhase(phase));
+            int fire = First(sim, "hearthfire");
+            Assert.True(sim.World.Buildings.TryResolve(fire, out int fs));
+            sim.Apply(new DebugHit(fire, sim.World.Buildings.Items[fs].Hp - 5));                 // nearly out: what is left is the enemies' to take
+            sim.Apply(new DebugSpawnEnemyAt("runner", sim.Map.Hearthfire + new Vec2(4, 0), 12, 1f));
+            int t = 0;
+            for (; t < 20 * 60 && sim.Outcome == Outcome.Running; t++) sim.Tick();
+            output.WriteLine($"{phase}: {sim.Outcome} after {t / 20f} s, fire hp {sim.World.Buildings.Items[fs].Hp}");
+            Assert.Equal(Outcome.Lost, sim.Outcome);
+            Assert.Equal(Reasons.RunOver, sim.Check(new HeroMove(sim.Map.Hearthfire + new Vec2(3, 3))).Reason);
+        }
+
+        [Fact]
+        public void A_debug_kill_of_the_fire_by_day_ends_the_run_too()
+        {
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 1, new SimOptions { Profile = "desktop", CrowdSpacingScale = 1f, IgnoreFog = true });
+            sim.Apply(new DebugSetPhase("day"));
+            sim.Apply(new DebugKill(First(sim, "hearthfire")));
+            sim.Tick();
+            Assert.Equal(Outcome.Lost, sim.Outcome);
+        }
+
         [Fact]
         public void A_belt_route_between_ids_that_are_not_buildings_says_not_found()
         {

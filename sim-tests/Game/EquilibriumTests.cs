@@ -124,6 +124,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_spawn_rate_slider_sets_one_kind_live_day_and_night()
         {
             var sim = G.New();
+            sim.Apply(new DebugFireImmortal(true));                                             // 12 Nov: a minute of bats by day puts the fire out now (it could not die by day before); this test counts spawns
             sim.Apply(new HeroMove(new Vec2(-60, 60)));
             Assert.Equal("unknown_kind", sim.Apply(new DebugSetSpawnRate("dragon", 10)).Reason);
             Assert.Equal("bad_shape", sim.Apply(new DebugSetSpawnRate("runner", 121)).Reason);

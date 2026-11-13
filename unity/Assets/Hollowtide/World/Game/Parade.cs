@@ -68,6 +68,7 @@ namespace Hollowtide.World
                 "units" => UnitHands(),
                 "guided" => Guided(),
                 "play" => PlayFromMenu(),
+                "replay" => ReplayScene(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -635,6 +636,45 @@ namespace Hollowtide.World
             int t0 = Cur.Tick;
             yield return new WaitForSeconds(4f);
             Check("play runs", Cur.Tick > t0 && WorldGame.Current.Hero != null && WorldGame.Current.Hero.Model != null, $"ticks {t0} to {Cur.Tick}, hero {(WorldGame.Current.Hero?.Model != null ? "drawn" : "missing")}");
+        }
+
+        // ---------- the replay viewer: a recorded bot game, played, jumped back and forward, the same game at the end (13 Nov) ----------
+
+        IEnumerator ReplayScene()
+        {
+            Check("save off", !SaveSlot.Enabled, $"save slot {(SaveSlot.Enabled ? "ON" : "off for this run")}");
+            var games = ReplayStore.All();
+            var pick = games.Find(g => ReplayStore.NotPlayable(g.meta) == null);
+            Check("replay found", pick.meta != null, $"{games.Count} recorded games, {(pick.meta != null ? "playing " + pick.meta.id : "none playable on sim " + ReplayStore.SimCommit)}");
+            if (pick.meta == null) yield break;
+            var m = pick.meta;
+            bool started = false;
+            ui.StartReplay(m.id, () => started = true);
+            yield return WaitFor(() => started && ui.ReplayOn && Cur != null, 20f);
+            Check("replay start", ui.ReplayOn && Cur.Tick <= 1 && runner.MapName == m.map, $"on {runner.MapName} at tick {Cur?.Tick}, replay {(ui.ReplayOn ? "on" : "off")}");
+            // Plays at 10 for 2 s: the clock moves fast.
+            int t0 = Cur.Tick;
+            ui.ReplayControl(new UiReplayCommand { play = true, speed = 10 });
+            yield return new WaitForSeconds(2f);
+            Check("replay plays", Cur.Tick - t0 > 200, $"ticks {t0} to {Cur.Tick} in 2 s at speed 10");
+            // Forward to the middle, back to a quarter, then to the end: each lands on its tick.
+            foreach (int target in new[] { m.ticks / 2, m.ticks / 4, m.ticks })
+            {
+                ui.ReplayControl(new UiReplayCommand { play = false, seekTick = target });
+                yield return null;
+                yield return WaitFor(() => !ui.Replay.seeking, 60f);
+                yield return null; yield return null;
+                Check($"replay seek {target}", Mathf.Abs(Cur.Tick - target) <= 1, $"asked tick {target}, at {Cur.Tick}");
+            }
+            // The same game: the state at the end is the recorded one.
+            string hash = null; bool asked = false;
+            runner.Ask(() => runner.Sim is RealSim real ? real.StateHash() : "no sim", r => { hash = r as string; asked = true; });
+            yield return WaitFor(() => asked, 5f);
+            Check("replay exact", hash == m.hash, $"end hash {hash}, recorded {m.hash}, after jumps forward and back");
+            bool left = false;
+            ui.LeaveReplay(() => left = true);
+            yield return WaitFor(() => left, 5f);
+            Check("replay leave", !ui.ReplayOn && UiGameBridge.MenuUp, $"replay {(ui.ReplayOn ? "still on" : "off")}, menu {(UiGameBridge.MenuUp ? "up" : "down")}");
         }
 
         // ---------- the frozen lake: across the ice through the gap only ----------

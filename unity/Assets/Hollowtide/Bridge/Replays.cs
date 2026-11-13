@@ -21,10 +21,12 @@ namespace Hollowtide.Bridge
     public static class ReplayStore
     {
         public static string Root => Path.Combine(Application.persistentDataPath, "replays");
+        // The sim this app carries, for the World (which does not see the sim's assembly).
+        public static string SimCommit => SimBuild.Commit;
 
         public sealed class Meta
         {
-            public string id, personality, dials, map, simCommit, contentCommit, reached, why, outcome;
+            public string id, personality, dials, map, simCommit, contentCommit, reached, why, outcome, hash;   // hash: the sim's state hash at the last tick
             public ulong seed; public int ring, ticks; public bool tournamentNights;
         }
 
@@ -169,7 +171,7 @@ namespace Hollowtide.Bridge
             {
                 id = id, personality = personality, dials = Personality.Named(personality)?.Dials(), map = map, seed = seed, ring = ring,
                 tournamentNights = true, simCommit = SimBuild.Commit, contentCommit = SimBuild.ContentCommit,
-                reached = reached, why = why ?? "", outcome = outcome, ticks = sim.TickCount,
+                reached = reached, why = why ?? "", outcome = outcome, ticks = sim.TickCount, hash = sim.Hash().ToString("x16"),
             };
             File.WriteAllText(Path.Combine(dir, "meta.json"), JObject.FromObject(meta).ToString());
             ReplayStore.WriteIndex();

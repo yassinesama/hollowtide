@@ -32,6 +32,7 @@ namespace Hollowtide.Headless
             string outName = Arg("--out", "tournament");
             family = int.Parse(Arg("--family", "1"));
             trace = int.Parse(Arg("--trace", "0"));
+            hashEvery = int.Parse(Arg("--hash-every", "0"));
             string outDir = Path.Combine(HeadlessDir(), "out", outName);
             Directory.CreateDirectory(outDir);
 
@@ -94,6 +95,8 @@ namespace Hollowtide.Headless
         static int family = 1;
         /// <summary>Above 0: print what happens every 5 s of nights up to this one (run it with one game: one personality, map and seed).</summary>
         static int trace;
+        /// <summary>Above 0: print the sim's hash every this many ticks (world compares the app's run tick by tick; run one game).</summary>
+        static int hashEvery;
 
         static List<ulong> Seeds(string s)
         {
@@ -259,6 +262,7 @@ namespace Hollowtide.Headless
                     r.ReplayedToNight = sim.State.Clock.Day;
                 }
                 var events = sim.Tick();
+                if (hashEvery > 0 && sim.TickCount % hashEvery == 0) Console.WriteLine($"hash tick {sim.TickCount} {sim.Hash():x16}");
                 var st = sim.State;
                 int day = st.Clock.Day;
                 if (day > nights) break;

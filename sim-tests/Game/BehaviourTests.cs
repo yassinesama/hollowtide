@@ -230,6 +230,9 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var (sim, tower) = TowerUnderAttack();
             G.Run(sim, 20 * 30);
+            Assert.Contains(tower, sim.State.Wrecks);
+            sim.Apply(new DebugKillAllEnemies());                          // 13 Nov: with a 0.25 m reach the husk ends the tower at about 27 s: a ruin hit
+            G.Run(sim, 20 * 4);                                            // less than 3 s ago is under attack, so wait it out
             int wood = sim.State.Pile["wood"], stone = sim.State.Pile["stone"];
             var r = sim.Apply(new Remove(tower));
             Assert.True(r.Ok, r.Reason);

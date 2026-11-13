@@ -36,6 +36,8 @@ namespace Hollowtide.Headless
             profile = Array.IndexOf(args, "--profile") >= 0;
             logCommands = Arg("--log-commands", null);
             reportAt = int.Parse(Arg("--report-at", "0"));
+            int film = int.Parse(Arg("--film", "0"));
+            filmEvery = int.Parse(Arg("--film-every", "4"));
             string outDir = Path.Combine(HeadlessDir(), "out", outName);
             Directory.CreateDirectory(outDir);
 
@@ -88,6 +90,7 @@ namespace Hollowtide.Headless
                 runs.AppendLine($"{who}: {mine.Count} games ran ({errors} errors), {won} won, {meanSeconds:0.0} s of computer time per game on average; {dials}");
             }
             runs.AppendLine($"tournament hash {hash:x16}");
+            if (film > 0) runs.AppendLine(Films(contentDir, outDir, results, names, maps, film, nights, threads));
             File.WriteAllText(Path.Combine(outDir, "runs.txt"), runs.ToString());
             Console.Write(runs.ToString());
             Console.WriteLine($"written to {outDir}");
@@ -106,6 +109,8 @@ namespace Hollowtide.Headless
         static string logCommands;
         /// <summary>With --log-commands: the tick to write the sim's HashReport() text at, beside the log (to compare with the app line by line).</summary>
         static int reportAt;
+        /// <summary>A film frame every this many ticks (4: five frames a second, the viewer smooths between; a night 5 game is about 21 MB).</summary>
+        static int filmEvery = 4;
 
         static List<ulong> Seeds(string s)
         {
@@ -144,6 +149,12 @@ namespace Hollowtide.Headless
             /// <summary>What stood at that day's dusk: buildings by kind (ruins left out), wall pieces, belt tiles, the core level.</summary>
             public float HeroDamageTaken;
             public int TowersLostToArchers;
+            /// <summary>13 Nov, the breach account: damage to walls and gates by enemy kind; each wall piece broken (tick, the kind that broke it,
+            /// its distance from the fire, enemies alive then); buildings lost as "building by enemy kind"; the first hit on the fire.</summary>
+            public readonly SortedDictionary<string, float> WallDamageBy = new SortedDictionary<string, float>(StringComparer.Ordinal);
+            public readonly List<(int tick, string by, float dist, int alive)> Breaches = new List<(int, string, float, int)>();
+            public readonly SortedDictionary<string, int> BuildingsLostBy = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            public int FirstFireHitTick = -1;
             public readonly SortedDictionary<string, int> ArcherKillsBy = new SortedDictionary<string, int>(StringComparer.Ordinal);
             public readonly SortedDictionary<string, int> StandingAtDusk = new SortedDictionary<string, int>(StringComparer.Ordinal);
         }
@@ -152,6 +163,8 @@ namespace Hollowtide.Headless
         {
             public string Who, Map, Error, Dials, Version;
             public int ReplayedToNight, CommandsRefused;
+            /// <summary>The film's marks, "tick:kind:label": each dusk, the fire's lowest, the first breach, the end.</summary>
+            public readonly List<string> Marks = new List<string>();
             public ulong Seed, SimHash;
             public int Ring, LostNight, LastNight, Ticks;
             public bool Won, ReachedWinter, SurvivedWinter;
@@ -171,7 +184,14 @@ namespace Hollowtide.Headless
                     foreach (var kv in on.CoreDamageBy) if (killer == "" || kv.Value > on.CoreDamageBy[killer]) killer = kv.Key;
                     if (killer != "" && total > 0) share = on.CoreDamageBy[killer] / total * 100f;
                 }
-                j.S("result", Won ? "won" : LostNight > 0 ? "lost" : "cut").N("lost_night", LostNight).N("last_night", LastNight).S("killed_by", killer).F("killed_by_share_pct", share)
+                // The cause of loss: on the losing night, the kind that broke the first wall piece while 10 or more enemies were alive (a breach with
+                // nobody behind it opens nothing); the runner (or whatever hurt the fire most) only when nothing was breached or runners broke it.
+                string cause = killer, how = killer == "" ? "" : "no breach: walked in";
+                if (LostNight > 0 && LostNight <= Nights.Count)
+                    foreach (var b in Nights[LostNight - 1].Breaches)
+                        if (b.alive >= 10) { cause = b.by; how = $"opened a wall {b.dist:0} m from the fire at tick {b.tick} with {b.alive} enemies alive"; break; }
+                j.S("result", Won ? "won" : LostNight > 0 ? "lost" : "cut").N("lost_night", LostNight).N("last_night", LastNight).S("cause_of_loss", cause).S("cause_detail", how)
+                 .S("killed_by", killer).F("killed_by_share_pct", share)
                  .B("reached_winter", ReachedWinter).B("survived_winter", SurvivedWinter).F("lowest_core_pct", LowestCorePct).F("crowd_spacing", 1f)
                  .N("ticks", Ticks).F("game_minutes", Ticks / 20f / 60f).F("computer_seconds", RunSeconds).S("sim_hash", SimHash.ToString("x16"));
                 var dmg = new SortedDictionary<string, float>(StringComparer.Ordinal); var kills = new SortedDictionary<string, int>(StringComparer.Ordinal);
@@ -201,13 +221,59 @@ namespace Hollowtide.Headless
                  .N("hero_deaths", n.HeroDeaths).N("hero_dead_seconds", n.HeroDeadSeconds).N("units_lost", n.UnitsLost).N("peak_enemies", n.PeakEnemies)
                  .N("embers", n.Embers).Arr("techs", n.Techs).MapN("standing_at_dusk", n.StandingAtDusk)
                  .F("hero_damage_taken", n.HeroDamageTaken).F("hero_bow_damage", n.DamageBy.Where(kv => kv.Key == "hero_bow").Sum(kv => kv.Value)).F("hero_sword_damage", n.DamageBy.Where(kv => kv.Key == "hero_sword").Sum(kv => kv.Value))
-                 .N("towers_lost_to_archers", n.TowersLostToArchers).MapN("archer_kills_by", n.ArcherKillsBy);
+                 .N("towers_lost_to_archers", n.TowersLostToArchers).MapN("archer_kills_by", n.ArcherKillsBy)
+                 .MapF("wall_damage_by", n.WallDamageBy).MapN("buildings_lost_by", n.BuildingsLostBy)
+                 .N("first_breach_tick", n.Breaches.Count > 0 ? n.Breaches[0].tick : -1).N("first_fire_hit_tick", n.FirstFireHitTick)
+                 .N("alive_at_first_breach", n.Breaches.Count > 0 ? n.Breaches[0].alive : 0)
+                 .F("breach_to_fire_seconds", n.Breaches.Count > 0 && n.FirstFireHitTick >= n.Breaches[0].tick ? (n.FirstFireHitTick - n.Breaches[0].tick) / 20f : -1f)
+                 .Arr("breaches", n.Breaches.Select(b => $"{b.tick}:{b.by}:{b.dist:0}m:{b.alive}alive"));
                 return j.Done();
             }
         }
 
         /// <summary>One game. A "night" counts from that day's dawn to the next dawn (the day's building, then the night's fight), so night 1 holds day 1.</summary>
-        public static GameResult Play(string contentDir, ContentSet set, string who, string mapName, ulong seed, int nights, CommandLog.Log human = null)
+        /// <summary>
+        /// 13 Nov, the films: per personality and map, the best n and worst n games (by last night, then the fire's lowest life) played again with
+        /// the film on (same engine, same game: the hash is checked), to out/run/films/, with index.json for the app's menu.
+        /// </summary>
+        static string Films(string contentDir, string outDir, GameResult[] results, string[] names, string[] maps, int n, int nights, int threads)
+        {
+            var dir = Path.Combine(outDir, "films");
+            Directory.CreateDirectory(dir);
+            var picks = new List<(GameResult r, string why)>();
+            foreach (var who in names)
+                foreach (var map in maps)
+                {
+                    var mine = results.Where(r => r.Who == who && r.Map == map && r.Error == null).ToList();
+                    var best = mine.OrderByDescending(r => r.Won).ThenByDescending(r => r.LastNight).ThenByDescending(r => r.LowestCorePct).ThenBy(r => r.Seed).Take(n).ToList();
+                    var worst = mine.OrderBy(r => r.LastNight).ThenBy(r => r.LowestCorePct).ThenBy(r => r.Seed).Where(r => !best.Contains(r)).Take(n).ToList();
+                    for (int i = 0; i < best.Count; i++) picks.Add((best[i], $"best {i + 1} of {mine.Count} for {who} on {map}"));
+                    for (int i = 0; i < worst.Count; i++) picks.Add((worst[i], $"worst {i + 1} of {mine.Count} for {who} on {map}"));
+                }
+            var entries = new string[picks.Count];
+            var sizes = new long[picks.Count];
+            var content = new ThreadLocal<ContentSet>(() => ContentSet.FromDirectory(contentDir));
+            Parallel.For(0, picks.Count, new ParallelOptions { MaxDegreeOfParallelism = threads }, i =>
+            {
+                var (r, why) = picks[i];
+                string id = $"{r.Who}-{r.Map}-{r.Seed}";
+                string path = Path.Combine(dir, id + ".film");
+                var again = Play(contentDir, content.Value, r.Who, r.Map, r.Seed, nights, null, path);
+                if (again.SimHash != r.SimHash) throw new InvalidOperationException($"the film of {id} played another game ({again.SimHash:x16} against {r.SimHash:x16})");
+                sizes[i] = new FileInfo(path).Length;
+                string cause = r.LostNight > 0 ? $"lost on night {r.LostNight}" : r.Won ? "won" : $"reached night {r.LastNight}";
+                var j = new Json();
+                j.S("id", id).S("file", id + ".film").S("personality", r.Who).S("map", r.Map).N("seed", r.Seed).S("dials", r.Dials).S("bot_version", r.Version)
+                 .S("result", r.Won ? "won" : r.LostNight > 0 ? "lost" : "cut").N("last_night", r.LastNight).F("lowest_core_pct", r.LowestCorePct)
+                 .S("why", $"{why}: {cause}").N("ticks", r.Ticks).N("bytes", sizes[i]).Arr("marks", again.Marks);
+                entries[i] = j.Done();
+            });
+            File.WriteAllText(Path.Combine(dir, "index.json"), "[\n" + string.Join(",\n", entries) + "\n]\n");
+            long biggest = sizes.DefaultIfEmpty(0).Max();
+            return $"films: {picks.Count} written to {dir}, {sizes.Sum() / 1048576.0:0.0} MB in all, the biggest {biggest / 1048576.0:0.0} MB";
+        }
+
+        public static GameResult Play(string contentDir, ContentSet set, string who, string mapName, ulong seed, int nights, CommandLog.Log human = null, string filmPath = null)
         {
             var watch = Stopwatch.StartNew();
             var map = MapData.FromFile(Path.Combine(contentDir, "maps", mapName + ".json"));
@@ -230,6 +296,27 @@ namespace Hollowtide.Headless
             var r = new GameResult { Who = who, Map = mapName, Seed = seed, Dials = p?.Dials() ?? "human", Version = human != null ? "human" : bot.Version, Ring = sim.State.Ring };
             int nextCommand = 0;
             var lastPhase = sim.State.Clock.Phase;
+            Hollowtide.View.FilmWriter filmWriter = null;
+            Hollowtide.View.SnapshotFiller filler = null;
+            Hollowtide.Bridge.RenderSnapshot snap = null;
+            float lowestFire = float.MaxValue; int lowestTick = 0; bool breachMarked = false;
+            if (filmPath != null)
+            {
+                var files = new List<(string, string)>();
+                foreach (var f in Directory.GetFiles(contentDir, "*.json")) files.Add((Path.GetFileName(f), File.ReadAllText(f)));
+                string mapFile = Path.Combine(contentDir, "maps", mapName + ".json");
+                files.Add(("maps/" + mapName + ".json", File.ReadAllText(mapFile)));
+                var dict = new Dictionary<string, string>();
+                foreach (var (name, text) in files) dict[name] = text;
+                snap = new Hollowtide.Bridge.RenderSnapshot(Hollowtide.Bridge.Caps.FromLimits(dict, false));
+                filler = new Hollowtide.View.SnapshotFiller(sim);
+                var mapView = new Hollowtide.Bridge.MapView();
+                Hollowtide.View.MapFill.Fill(mapView, sim, map, File.ReadAllText(mapFile));
+                var meta = new Json().S("personality", who).S("map", mapName).N("seed", seed).S("dials", r.Dials).S("bot_version", r.Version).S("sim", SimBuild.Commit).Done();
+                filmWriter = new Hollowtide.View.FilmWriter(filmPath, meta, files, mapView);
+                filler.Fill(snap);
+                filmWriter.Frame(sim.TickCount, snap);
+            }
             var t = sim.Content.Tables;
             int winterFirst = WinterFirstNight(sim, nights);
             NightStats cur = null;
@@ -252,6 +339,14 @@ namespace Hollowtide.Headless
                 cur.ArcherKillsBy[src] = (cur.ArcherKillsBy.TryGetValue(src, out var ak) ? ak : 0) + 1;
             };
             var lastAttacker = new Dictionary<int, int>();                                       // building id: the enemy kind that last hurt it
+            var lastWallAttacker = new Dictionary<int, int>();                                   // wall piece id: the enemy kind that last hit it
+            void WallHit(int wallId, int enemyKind, float dmg)
+            {
+                if (cur == null || enemyKind < 0) return;
+                lastWallAttacker[wallId] = enemyKind;
+                string k = t.Enemies[enemyKind].Name;
+                cur.WallDamageBy[k] = (cur.WallDamageBy.TryGetValue(k, out var wd) ? wd : 0) + dmg;
+            }
             int woodRebuiltSeen = 0, techsSeen = 0;
             bool heroWasDead = false;
             sim.World.OnCoreHurt = (kind, dmg) =>
@@ -260,6 +355,7 @@ namespace Hollowtide.Headless
                 if (d < 1 || d > nights) return;
                 var ns = Night(d);
                 ns.CoreDamage += dmg;
+                if (ns.FirstFireHitTick < 0) ns.FirstFireHitTick = sim.TickCount;
                 string en = kind >= 0 ? sim.State.EnemyKindName(kind) : "other";
                 ns.CoreDamageBy[en] = (ns.CoreDamageBy.TryGetValue(en, out var cd) ? cd : 0) + dmg;
             };
@@ -293,6 +389,16 @@ namespace Hollowtide.Headless
                 }
                 tickClock.Restart();
                 var events = sim.Tick();
+                if (filmWriter != null)
+                {
+                    filmWriter.Events(events);
+                    if (sim.TickCount % filmEvery == 0 || sim.Outcome != Outcome.Running) { filler.Fill(snap); filmWriter.Frame(sim.TickCount, snap); }
+                    var hf = sim.State.Hearthfire;
+                    if (hf.Hp < lowestFire) { lowestFire = hf.Hp; lowestTick = sim.TickCount; }
+                    if (sim.State.Clock.Phase == Phase.Dusk && lastPhase == Phase.Day) r.Marks.Add($"{sim.TickCount}:dusk:dusk of night {sim.State.Clock.Day}");
+                    foreach (var e in events)
+                        if (!breachMarked && e.Type == CoreEvents.WallDestroyed && e.Other != 1) { breachMarked = true; r.Marks.Add($"{sim.TickCount}:first_breach:the first wall broken"); }
+                }
                 long took = tickClock.ElapsedTicks;
                 simTicks += took; if (took > worst) worst = took; ticksThisNight++;
                 if (profile && sim.State.Clock.Day != profNight) { ProfileLine(profNight); profNight = sim.State.Clock.Day; }
@@ -311,6 +417,12 @@ namespace Hollowtide.Headless
                     {
                         case CoreEvents.BuildingDestroyed:
                             cur.BuildingsLost++;
+                            {
+                                string lostKind = e.Kind >= 0 ? t.Buildings[e.Kind].Name : "building";
+                                string byKind = lastAttacker.TryGetValue(e.Id, out int bk) ? t.Enemies[bk].Name : "unknown";
+                                string key = lostKind + " by " + byKind;
+                                cur.BuildingsLostBy[key] = cur.BuildingsLostBy.TryGetValue(key, out int bl) ? bl + 1 : 1;
+                            }
                             if (lastAttacker.TryGetValue(e.Id, out int ak2) && t.Enemies[ak2].Name.Contains("archer") && e.Kind >= 0 && t.Buildings[e.Kind].Role == BuildingRole.Tower) cur.TowersLostToArchers++;
                             lastAttacker.Remove(e.Id);
                             break;
@@ -318,8 +430,20 @@ namespace Hollowtide.Headless
                         case CoreEvents.Hit:
                             if (e.Id == st.Hero.Id) cur.HeroDamageTaken += e.Amount;
                             else if (Ids.Kind(e.Id) == Ids.KindBuilding && Ids.Kind(e.Other) == Ids.KindEnemy && sim.World.Enemies.TryResolve(e.Other, out int es)) lastAttacker[e.Id] = sim.World.Enemies.kind[es];
+                            else if (Ids.Kind(e.Id) == Ids.KindWall && Ids.Kind(e.Other) == Ids.KindEnemy && sim.World.Enemies.TryResolve(e.Other, out int ws)) WallHit(e.Id, sim.World.Enemies.kind[ws], e.Amount);
                             break;
-                        case CoreEvents.WallDestroyed: cur.WallsLost++; break;
+                        case CoreEvents.ChargeHit: WallHit(e.Other, e.Kind >= 0 && sim.World.Enemies.TryResolve(e.Id, out int ox) ? sim.World.Enemies.kind[ox] : -1, e.Amount); break;
+                        case CoreEvents.WallDestroyed:
+                            cur.WallsLost++;
+                            if (e.Other != 1)                                                    // broken, not burnt down
+                            {
+                                int alive = 0;
+                                for (int s2 = 0; s2 < st.Enemies.High; s2++) if (st.Enemies.IsAlive(s2)) alive++;
+                                string by = lastWallAttacker.TryGetValue(e.Id, out int wk) && wk >= 0 ? t.Enemies[wk].Name : "unknown";
+                                cur.Breaches.Add((sim.TickCount, by, Vec2.Dist(e.Pos, st.Hearthfire.Pos), alive));
+                            }
+                            lastWallAttacker.Remove(e.Id);
+                            break;
                         case CoreEvents.BeltDestroyed: cur.BeltTilesLost++; break;
                         case CoreEvents.ItemProduced: cur.ItemsMade++; break;
                         case CoreEvents.PileAdded: cur.PileAdded += e.Other; break;
@@ -362,6 +486,12 @@ namespace Hollowtide.Headless
                 if (sim.Outcome == Outcome.Lost) r.LostNight = day;
             }
             commandLog?.Dispose();
+            if (filmWriter != null)
+            {
+                if (lowestTick > 0) r.Marks.Add($"{lowestTick}:lowest_hearthfire:the fire at its lowest");
+                r.Marks.Add($"{sim.TickCount}:end:{(sim.Outcome == Outcome.Lost ? "the fire goes out" : "the end")}");
+                filmWriter.Dispose();
+            }
             r.Ticks = sim.TickCount;
             r.LastNight = r.LostNight > 0 ? r.LostNight : Math.Min(nights, sim.State.Clock.Day > nights ? nights : sim.State.Clock.Day);
             r.Won = r.LostNight == 0 && (sim.Outcome == Outcome.Won || sim.State.Clock.Day > nights);

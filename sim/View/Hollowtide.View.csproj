@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Hollowtide.View (13 Nov): what the screen reads from a game, in plain C# with no Unity, so the app and the headless tools fill the same
+       RenderSnapshot. The fill (SnapshotFiller) and RenderSnapshot are world's to edit; the film recorder is sim's. Read-only on Sim and State. -->
+  <PropertyGroup>
+    <AssemblyName>Hollowtide.View</AssemblyName>
+    <RootNamespace>Hollowtide.View</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Hollowtide.Core.csproj" />
+    <ProjectReference Include="../Game/Hollowtide.Game.csproj" />
+  </ItemGroup>
+</Project>

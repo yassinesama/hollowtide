@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="../sim/Core/Hollowtide.Core.csproj" />
     <ProjectReference Include="../sim/Game/Hollowtide.Game.csproj" />
+    <ProjectReference Include="../sim/View/Hollowtide.View.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="fixtures/**/*" CopyToOutputDirectory="PreserveNewest" />

@@ -417,6 +417,7 @@ namespace Hollowtide.Game
                 fits = BlockFits(a, alongY, tx, ty, pairs);
             }
             if (!fits) { Log.Add($"no room for a block of columns near {at} on lane {lane + 1}"); return; }
+            int unloaderAfter = -1;
             var g = NewGroup($"columns {lane + 1}");
             var towersGroup = NewGroup($"column towers {lane + 1}");
             // The trunk (cheap: a belt and junctions) goes right after night one, before other belts can cross its line; the towers wait for wood.
@@ -438,6 +439,7 @@ namespace Hollowtide.Game
                     reserved.Add((tp, 2f));
                     Step(towersGroup, new PlaceBuilding("arrow_tower", tp, 0));
                 }
+                if (k == (pairs - 1) / 2) unloaderAfter = towersGroup.Steps.Count;                 // round 5: the source comes after half the towers, not all
             }
             // Round 5: a group waits at its first step that cannot be done yet, so what works without the combiner comes first: the tail into
             // the fire, then the unloader; the combiner's belt (it needs core level 2) last.
@@ -448,8 +450,9 @@ namespace Hollowtide.Game
                 // before), so the columns are fed from day 1 and at night the belt carries the day's stock, not only the combiner's pace.
                 unloaderOn.Add(lane);
                 var up = Spot("unloader", fire + (at - fire).Normalized * 3f);
-                int un = Step(towersGroup, new PlaceBuilding("unloader", up, 0));          // planks: after the towers, so the cheap trunk never waits for them
-                towersGroup.Steps.Add(new PlanStep { RouteFrom = (towersGroup.Name, un), RouteTo = (g.Name, first) });
+                int at0 = unloaderAfter >= 0 ? unloaderAfter : towersGroup.Steps.Count;
+                towersGroup.Steps.Insert(at0, new PlanStep { Command = new PlaceBuilding("unloader", up, 0) });   // planks: in the towers group, so the cheap trunk never waits for them
+                towersGroup.Steps.Insert(at0 + 1, new PlanStep { RouteFrom = (towersGroup.Name, at0), RouteTo = (g.Name, first) });
             }
             string combName = lane > 0 && groups.Exists(x => x.Name == "stone arrows 2") ? "stone arrows 2" : "stone arrows";   // a second lane has its own combiner
             var comb = groups.Find(x => x.Name == combName);
@@ -673,6 +676,13 @@ namespace Hollowtide.Game
             if (st.Clock.Phase == Phase.Night) EmergencyTower();                                // every personality builds where they get through
             else SetUnloaders();
             if (st.Clock.Phase != Phase.Day) return;
+            // Round 5 (a night 2 loss: no stone arrow fired, the combiner waits for core level 2): a stone arrow personality grows the fire to
+            // level 2 as soon as the pile pays for it, so the combiner and its mine open on day 1.
+            if (P.Ammo != Personality.AmmoDial.Wood && st.Hearthfire.Level < 2 && st.Wrecks.Count == 0 && sim.Check(new GrowHearthfire()).Ok)
+            {
+                sim.Apply(new GrowHearthfire());
+                Log.Add($"t={st.Clock.Tick / 20,4}s grew the Hearthfire to level 2 early, for the combiner");
+            }
             // Reinforce: one tower a second to stone, while the pile keeps 10 blocks for walls and rebuilding.
             if (P.Reinforce && st.PileByItem[st.ItemIndex("block")] > 15)
                 for (int s = 0; s < st.Buildings.High; s++)

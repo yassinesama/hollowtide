@@ -203,7 +203,8 @@ namespace Hollowtide.Headless
             public int FirstFireHitTick = -1;
             public readonly SortedDictionary<string, int> ArcherKillsBy = new SortedDictionary<string, int>(StringComparer.Ordinal);
             public readonly SortedDictionary<string, int> StandingAtDusk = new SortedDictionary<string, int>(StringComparer.Ordinal);
-            public int PlanksAtDusk, NotConnectedAtDusk, PlanksDelivered;
+            public int PlanksAtDusk, NotConnectedAtDusk, PlanksDelivered, WallLayersAtDusk;
+            public float ShareOutsideAtDusk;
             /// <summary>Seconds of the day each producer stood idle, by the game's idle reason.</summary>
             public readonly SortedDictionary<string, int> IdleProducerSeconds = new SortedDictionary<string, int>(StringComparer.Ordinal);
         }
@@ -218,7 +219,10 @@ namespace Hollowtide.Headless
             public int Ring, LostNight, LastNight, Ticks;
             public bool Won, ReachedWinter, SurvivedWinter;
             public float LowestCorePct = 100f, RunSeconds, PlannerSeconds;
-            public int WallsBuilt, WallsNeverTouched, PlannerCopies, PlannerRepairs;
+            public int WallsBuilt, WallsNeverTouched, PlannerCopies, PlannerRepairs, BlocksBuilt, BlocksDeliveringDusk1;
+            public float PlanksPerMinute, PlanksPerMinuteForecast;
+            public int LookAheads, LookAheadChanges;
+            public readonly SortedDictionary<string, int> RelinkCases = new SortedDictionary<string, int>(StringComparer.Ordinal);
             public readonly List<NightStats> Nights = new List<NightStats>();
 
             public string GameJson()
@@ -258,7 +262,8 @@ namespace Hollowtide.Headless
                  .F("hero_sword_damage", Nights.Sum(n => n.DamageBy.Where(kv => kv.Key == "hero_sword").Sum(kv => kv.Value))).N("towers_lost_to_archers", Nights.Sum(n => n.TowersLostToArchers))
                  .N("archer_kills", Nights.Sum(n => n.ArcherKillsBy.Values.Sum()))
                  .N("planks_at_dusk_1", Nights.Count > 0 ? Nights[0].PlanksAtDusk : 0).N("walls_built", WallsBuilt).N("walls_never_touched", WallsNeverTouched)
-                 .F("planner_seconds", PlannerSeconds).N("planner_copies", PlannerCopies).N("planner_repairs", PlannerRepairs)
+                 .F("planner_seconds", PlannerSeconds).N("planner_copies", PlannerCopies).N("planner_repairs", PlannerRepairs).MapN("relink_cases", RelinkCases)
+                 .N("blocks_built", BlocksBuilt).N("blocks_delivering_dusk_1", BlocksDeliveringDusk1).F("planks_per_minute", PlanksPerMinute).F("planks_per_minute_forecast", PlanksPerMinuteForecast).N("look_aheads", LookAheads).N("look_ahead_changes", LookAheadChanges)
                  .N("planks_delivered_day_1", Nights.Count > 0 ? Nights[0].PlanksDelivered : 0);
                 return j.Done();
             }
@@ -281,7 +286,8 @@ namespace Hollowtide.Headless
                  .F("breach_to_fire_seconds", n.Breaches.Count > 0 && n.FirstFireHitTick >= n.Breaches[0].tick ? (n.FirstFireHitTick - n.Breaches[0].tick) / 20f : -1f)
                  .Arr("breaches", n.Breaches.Select(b => $"{b.tick}:{b.by}:{b.dist:0}m:{b.alive}alive"))
                  .N("planks_at_dusk", n.PlanksAtDusk).N("not_connected_at_dusk", n.NotConnectedAtDusk)
-                 .N("planks_delivered", n.PlanksDelivered).MapN("idle_producer_seconds", n.IdleProducerSeconds);
+                 .N("planks_delivered", n.PlanksDelivered).MapN("idle_producer_seconds", n.IdleProducerSeconds)
+                 .N("wall_layers_at_dusk", n.WallLayersAtDusk).F("share_outside_walls_at_dusk", n.ShareOutsideAtDusk);
                 return j.Done();
             }
         }
@@ -555,6 +561,7 @@ namespace Hollowtide.Headless
                     // connection: nothing coming in (NoInput, a tower's NoAmmo) or their output with no way out (OutputFull, no belt out).
                     int plank = st.ItemIndex("plank");
                     cur.PlanksAtDusk = plank >= 0 ? st.PileByItem[plank] : 0;
+                    if (bot != null) { cur.WallLayersAtDusk = bot.WallLayersStanding(); cur.ShareOutsideAtDusk = bot.ShareOutsideWalls(); }
                     var wb = sim.World.Buildings;
                     for (int s = 0; s < wb.High; s++)
                     {
@@ -628,7 +635,7 @@ namespace Hollowtide.Headless
             r.RunSeconds = (float)watch.Elapsed.TotalSeconds;
             r.WallsBuilt = wallsSeen.Count;
             foreach (int id in wallsSeen) if (!wallsTouched.Contains(id)) r.WallsNeverTouched++;
-            if (bot != null) { r.PlannerSeconds = bot.PlannerMilliseconds / 1000f; r.PlannerCopies = bot.PlannerCopies; r.PlannerRepairs = bot.PlannerRepairs; }
+            if (bot != null) { r.PlannerSeconds = bot.PlannerMilliseconds / 1000f; r.PlannerCopies = bot.PlannerCopies; r.PlannerRepairs = bot.PlannerRepairs; r.BlocksBuilt = bot.BlocksBuilt; r.LookAheads = bot.LookAheads; r.LookAheadChanges = bot.LookAheadChanges; r.BlocksDeliveringDusk1 = bot.BlocksDeliveringDusk1; r.PlanksPerMinute = bot.PlanksPerMinuteMeasured; r.PlanksPerMinuteForecast = bot.PlanksPerMinuteForecast; foreach (var c in bot.Relinks) r.RelinkCases[c] = r.RelinkCases.TryGetValue(c, out int rc) ? rc + 1 : 1; }
             return r;
         }
 

@@ -77,12 +77,15 @@ namespace Hollowtide.Game
             // 13 Nov evening (the planner, Yassine's order of thought): the walls first, on the narrowest cut the enemies cross; the towers are
             // then scored on a night played with those walls standing.
             var laneWalls = new List<(Vec2, Vec2)?>();
+            var firstBeyond = new List<float>();
             for (int i = 0; i < lanes.Count; i++)
             {
                 float beyond = Shaped && P.Planner && P.Walls != Personality.WallDial.None ? TrafficWallBeyond(laneRoads[i], lanes[i], 2f) : -1f;
+                firstBeyond.Add(beyond);
                 laneWalls.Add(beyond >= 0 ? AcrossRoad(laneRoads[i], lanes[i], beyond) : null);
             }
             foreach (var lw in laneWalls) if (lw is (Vec2, Vec2) w) plannedWalls.Add(w);
+            if (Shaped && P.Planner) PlanSecondLayers(laneRoads, lanes, firstBeyond);
             for (int i = 0; i < lanes.Count; i++)
             {
                 int want = lanes.Count == 1 ? 3 : i == 0 ? 2 : 1;
@@ -112,6 +115,9 @@ namespace Hollowtide.Game
                 g.Steps.Add(new PlanStep { RouteFrom = (g.Name, camp), RouteTo = to });
             }
             Log.Add($"night one: {towers} new arrow towers, palisades across {lanes.Count} roads: " + string.Join("; ", g.Steps.ConvertAll(x => x.Command != null ? Describe(x.Command) : $"belt {x.RouteFrom.Item2} to {x.RouteTo.Item1}{x.RouteTo.Item2}")));
+            // (13 Nov evening: the newcomer's plan never grows its towers after night one: the wave scaling reads the lanes, which only the
+            // other personalities set. Turned on for the planner it lost: 3.30 nights, 3.45 with the look-ahead choosing the spots, against 4.15,
+            // its new towers dry 700 to 900 s a night on long belts from the combiner. Off until towers come with a short feed.)
             if (Newcomer) { BuildNewcomerPlan(fire, lanes, feed); return; }
             if (Shaped)
             {
@@ -213,11 +219,12 @@ namespace Hollowtide.Game
             if (w2 != null)
             {
                 g = NewGroup("planks");
-                var sp = Spot("sawmill", w2.Value + (fire - w2.Value).Normalized * 4f);
+                var sp = Shaped && P.Planner ? ProtectedSpot("sawmill", w2.Value + (fire - w2.Value).Normalized * 4f) : Spot("sawmill", w2.Value + (fire - w2.Value).Normalized * 4f);
                 int c2 = Step(g, Drill("woods", w2.Value, sp));
                 int saw = Step(g, new PlaceBuilding("sawmill", sp, 0));
                 RouteStep(g, c2, saw);
                 g.Steps.Add(new PlanStep { RouteFrom = (g.Name, saw), RouteTo = core });
+                if (Shaped && P.Planner) PlannerSecondCamp(g, saw, sp);
             }
 
             var away = (fire - lanes[0]).Normalized;                                  // behind the core, off the enemies' road
@@ -229,10 +236,11 @@ namespace Hollowtide.Game
             if (w3 != null && q1 != null)
             {
                 g = NewGroup("stone arrows");
-                var sp2 = Spot("sawmill", w3.Value + (combPos - w3.Value).Normalized * 4f);
+                var sp2 = Shaped && P.Planner ? ProtectedSpot("sawmill", w3.Value + (combPos - w3.Value).Normalized * 4f) : Spot("sawmill", w3.Value + (combPos - w3.Value).Normalized * 4f);
                 int c3 = Step(g, Drill("woods", w3.Value, sp2));
                 int saw2 = Step(g, new PlaceBuilding("sawmill", sp2, 0));
                 RouteStep(g, c3, saw2);
+                if (Shaped && P.Planner) PlannerSecondCamp(g, saw2, sp2);
                 int comb = Step(g, new PlaceBuilding("combiner", combPos, 0));
                 RouteStep(g, saw2, comb);
                 int m1 = Step(g, Drill("quarry", q1.Value, combPos));

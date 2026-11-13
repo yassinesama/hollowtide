@@ -199,7 +199,7 @@ namespace Hollowtide.Game
                 PersonalityStep();
                 ScaleStep();
                 BuildStep();
-                if (Shaped && P.Planner) RepairStep();
+                if (Shaped && P.Planner) { RepairStep(); ProveStep(); if (st0.Clock.Day == 1 && st0.Clock.Phase == Phase.Dusk && !dusk1Counted) { dusk1Counted = true; foreach (var b in blocks) if (b.Proven == 1) BlocksDeliveringDusk1++; } }
                 GrowStep();
                 if (BossLane) BossLaneBuild();
                 if (st0.Clock.Phase == Phase.Day)
@@ -469,6 +469,17 @@ namespace Hollowtide.Game
                         step.Abandoned = true;
                         Log.Add($"t={st.Clock.Tick / 20,4}s planner: no more {capped.Kind}s (the economy's cap): its wood goes to defence");
                         continue;
+                    }
+                    if (Shaped && P.Planner && (step.Command is PlaceBuilding || step.Command is PlaceBelt || step.Command is PlaceWall) && sim.Check(step.Command).Ok && RelinkCase(step.Command) is string relink)
+                    {
+                        // Yassine: a placement that re-links what already stands is undone and put elsewhere.
+                        Relinks.Add(relink);
+                        Log.Add($"t={st.Clock.Tick / 20,4}s planner: refused, {relink}");
+                        if (step.Command is PlaceBuilding rb && step.Moves < 5 && Moved(rb) is PlaceBuilding elsewhere) { step.Command = elsewhere; step.Moves++; break; }
+                        step.BlockedSeconds++;
+                        if (step.BlockedSeconds >= 60) { step.Abandoned = true; Log.Add($"t={st.Clock.Tick / 20,4}s dropping the {Describe(step.Command)}: every try re-linked something"); }
+                        else if (step.Routed) step.Command = null;
+                        break;
                     }
                     var r = sim.Apply(step.Command);
                     if (r.Ok)

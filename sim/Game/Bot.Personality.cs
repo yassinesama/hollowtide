@@ -66,6 +66,9 @@ namespace Hollowtide.Game
 
     public sealed partial class Bot
     {
+        /// <summary>Which version of the bot family played a row of tournament data: family-1 the first dials (13 Nov), family-2 the bots that scale to the wave.</summary>
+        public const string FamilyVersion = "family-1";
+
         /// <summary>The personality playing, or null for the bots of before (first map plan, newcomer hook, benches).</summary>
         public readonly Personality P;
         /// <summary>Seeded variation (13 Nov): small shifts in timing and spots so many seeds of one personality are not one game repeated.</summary>

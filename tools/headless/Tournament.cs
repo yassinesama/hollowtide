@@ -101,6 +101,8 @@ namespace Hollowtide.Headless
         {
             public int Night;
             public float CoreDamage, LowestCorePct = -1;
+            /// <summary>Damage to the Hearthfire by the enemy kind that dealt it.</summary>
+            public readonly SortedDictionary<string, float> CoreDamageBy = new SortedDictionary<string, float>(StringComparer.Ordinal);
             public readonly SortedDictionary<string, float> DamageBy = new SortedDictionary<string, float>(StringComparer.Ordinal);
             public readonly SortedDictionary<string, int> KillsBy = new SortedDictionary<string, int>(StringComparer.Ordinal);
             public float WallDamageTaken;
@@ -123,9 +125,17 @@ namespace Hollowtide.Headless
             public string GameJson()
             {
                 var j = new Json();
-                j.S("personality", Who).S("map", Map).N("seed", Seed).N("ring", Ring).S("dials", Dials);
+                j.S("bot_version", Bot.FamilyVersion).S("personality", Who).S("map", Map).N("seed", Seed).N("ring", Ring).S("dials", Dials);
                 if (Error != null) return j.S("error", Error).Done();
-                j.S("result", Won ? "won" : LostNight > 0 ? "lost" : "cut").N("lost_night", LostNight).N("last_night", LastNight)
+                string killer = ""; float share = 0;
+                if (LostNight > 0 && LostNight <= Nights.Count)
+                {
+                    var on = Nights[LostNight - 1];
+                    float total = on.CoreDamageBy.Values.Sum();
+                    foreach (var kv in on.CoreDamageBy) if (killer == "" || kv.Value > on.CoreDamageBy[killer]) killer = kv.Key;
+                    if (killer != "" && total > 0) share = on.CoreDamageBy[killer] / total * 100f;
+                }
+                j.S("result", Won ? "won" : LostNight > 0 ? "lost" : "cut").N("lost_night", LostNight).N("last_night", LastNight).S("killed_by", killer).F("killed_by_share_pct", share)
                  .B("reached_winter", ReachedWinter).B("survived_winter", SurvivedWinter).F("lowest_core_pct", LowestCorePct)
                  .N("ticks", Ticks).F("game_minutes", Ticks / 20f / 60f).F("computer_seconds", RunSeconds).S("sim_hash", SimHash.ToString("x16"));
                 var dmg = new SortedDictionary<string, float>(StringComparer.Ordinal); var kills = new SortedDictionary<string, int>(StringComparer.Ordinal);
@@ -133,7 +143,7 @@ namespace Hollowtide.Headless
                 j.MapF("damage_by", dmg).MapN("kills_by", kills);
                 j.N("buildings_lost", Nights.Sum(n => n.BuildingsLost)).N("walls_lost", Nights.Sum(n => n.WallsLost)).N("belt_tiles_lost", Nights.Sum(n => n.BeltTilesLost))
                  .N("wood_spent_rebuilding", Nights.Sum(n => n.WoodSpentRebuilding)).N("items_made", Nights.Sum(n => n.ItemsMade)).N("pile_added", Nights.Sum(n => n.PileAdded))
-                 .N("pile_spent", Nights.Sum(n => n.PileSpent)).N("items_stolen", Nights.Sum(n => n.ItemsStolen)).N("belt_stopped_tile_seconds", Nights.Sum(n => n.BeltStoppedTileSeconds))
+                 .N("pile_spent", Nights.Sum(n => n.PileSpent)).N("items_stolen", Nights.Sum(n => n.ItemsStolen)).N("wasted", Nights.Sum(n => n.ItemsStolen)).N("belt_stopped_tile_seconds", Nights.Sum(n => n.BeltStoppedTileSeconds))
                  .N("tower_empty_seconds_at_night", Nights.Sum(n => n.TowerEmptySeconds)).N("hero_deaths", Nights.Sum(n => n.HeroDeaths)).N("hero_dead_seconds", Nights.Sum(n => n.HeroDeadSeconds))
                  .N("units_lost", Nights.Sum(n => n.UnitsLost)).N("peak_enemies", Nights.Select(n => n.PeakEnemies).DefaultIfEmpty(0).Max())
                  .F("wall_damage_taken", Nights.Sum(n => n.WallDamageTaken)).N("embers", Nights.Count > 0 ? Nights[Nights.Count - 1].Embers : 0)
@@ -144,8 +154,8 @@ namespace Hollowtide.Headless
             public string NightJson(NightStats n)
             {
                 var j = new Json();
-                j.S("personality", Who).S("map", Map).N("seed", Seed).N("night", n.Night)
-                 .F("core_damage", n.CoreDamage).F("lowest_core_pct", n.LowestCorePct).MapF("damage_by", n.DamageBy).MapN("kills_by", n.KillsBy)
+                j.S("bot_version", Bot.FamilyVersion).S("personality", Who).S("map", Map).N("seed", Seed).N("night", n.Night)
+                 .F("core_damage", n.CoreDamage).MapF("core_damage_by", n.CoreDamageBy).F("lowest_core_pct", n.LowestCorePct).MapF("damage_by", n.DamageBy).MapN("kills_by", n.KillsBy)
                  .F("wall_damage_taken", n.WallDamageTaken).N("buildings_lost", n.BuildingsLost).N("walls_lost", n.WallsLost).N("belt_tiles_lost", n.BeltTilesLost)
                  .N("wood_spent_rebuilding", n.WoodSpentRebuilding).N("items_made", n.ItemsMade).N("pile_added", n.PileAdded).N("pile_spent", n.PileSpent).N("items_stolen", n.ItemsStolen)
                  .N("belt_stopped_tile_seconds", n.BeltStoppedTileSeconds).N("tower_empty_seconds_at_night", n.TowerEmptySeconds)
@@ -184,7 +194,15 @@ namespace Hollowtide.Headless
             float wallSeen = 0; int unitsSeen = 0;
             int woodRebuiltSeen = 0, techsSeen = 0;
             bool heroWasDead = false;
-            sim.World.OnCoreHurt = (kind, dmg) => { int d = sim.State.Clock.Day; if (d >= 1 && d <= nights) Night(d).CoreDamage += dmg; };
+            sim.World.OnCoreHurt = (kind, dmg) =>
+            {
+                int d = sim.State.Clock.Day;
+                if (d < 1 || d > nights) return;
+                var ns = Night(d);
+                ns.CoreDamage += dmg;
+                string en = kind >= 0 ? sim.State.EnemyKindName(kind) : "other";
+                ns.CoreDamageBy[en] = (ns.CoreDamageBy.TryGetValue(en, out var cd) ? cd : 0) + dmg;
+            };
             int maxTicks = 20 * 60 * 90;
             while (sim.Outcome == Outcome.Running && sim.TickCount < maxTicks)
             {

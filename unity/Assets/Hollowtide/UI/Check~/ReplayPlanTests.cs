@@ -29,6 +29,35 @@ namespace Hollowtide.UI.Check
             Assert.Equal(1000, ReplayPlan.Jump(950, 1000, 20f, 10f));
         }
 
+        [Theory]
+        [InlineData("yassine-valley-14", 14)] [InlineData("newcomer-mountain-hold-1", 1)] [InlineData("odd", -1)] [InlineData("", -1)]
+        public void The_seed_is_the_number_at_the_end_of_the_id(string id, int seed) => Assert.Equal(seed, ReplayPlan.Seed(id));
+
+        // 13 Nov, Yassine could not find yassine-valley-14 among twenty rows that all read alike.
+        [Fact]
+        public void The_list_names_each_seed_puts_playable_first_and_groups_by_bot_and_map()
+        {
+            ReplayPlan.Game G(string id, string who, string map, bool ok = true) => new ReplayPlan.Game { id = id, personality = who, map = map, reached = "night 4, Hearthfire lost", why = "best 1 of 20 for " + who + " on " + map, playable = ok, notPlayable = ok ? null : "made on build 812" };
+            var rows = ReplayPlan.ListRows(new List<ReplayPlan.Game>
+            {
+                G("yassine-valley-14", "yassine", "valley"),
+                G("newcomer-mountain-hold-1", "newcomer", "mountain-hold"),
+                G("yassine-valley-old-3", "yassine", "valley", false),
+                G("yassine-valley-1", "yassine", "valley"),
+            });
+            var lines = rows.ConvertAll(r => (r.heading ? "# " : "") + r.title);
+            Assert.Equal(new[]
+            {
+                "# newcomer on mountain-hold", "newcomer, mountain-hold, seed 1",
+                "# yassine on valley", "yassine, valley, seed 1", "yassine, valley, seed 14",
+                "# " + ReplayPlan.OldBuildHead, "yassine, valley, seed 3",
+            }, lines);
+            Assert.Equal("best 1 of 20 for yassine on valley", rows[3].why);
+            Assert.Equal("night 4, Hearthfire lost", rows[3].reached);
+            Assert.Equal("made on build 812", rows[6].why);
+            Assert.False(rows[6].playable);
+        }
+
         [Fact]
         public void Time_reads_minutes_and_seconds() => Assert.Equal("4:05 / 31:20", ReplayPlan.Time(4900, 37600, 20f));
 

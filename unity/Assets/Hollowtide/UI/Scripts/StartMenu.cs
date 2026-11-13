@@ -26,7 +26,7 @@ namespace Hollowtide.UI
             "Models by KayKit and Quaternius, CC0",
         };
 
-        readonly RectTransform root, choices, question, resume, credits, loading, testsRow, replays, replayRows;
+        readonly RectTransform root, choices, question, resume, credits, loading, testsRow, replays, replayRows, replayContent;
         readonly Text replayEmpty;
         readonly System.Collections.Generic.List<GameObject> replayLines = new System.Collections.Generic.List<GameObject>();
         public System.Action<string> OnReplay;   // start this replay (the game loads it, then the menu closes)
@@ -125,6 +125,19 @@ namespace Hollowtide.UI
             rhead.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -40), new Vector2(600, 44));
             replayRows = UiKit.Rect("rows", replays);
             replayRows.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -92), new Vector2(1100, 680));
+            // The rows scroll (mouse wheel or drag) when the groups run past the card.
+            var vpImg = UiKit.Image("viewport", replayRows, new Color(0, 0, 0, 0.01f));
+            vpImg.raycastTarget = true;
+            var viewport = vpImg.rectTransform;
+            viewport.anchorMin = Vector2.zero; viewport.anchorMax = Vector2.one; viewport.offsetMin = viewport.offsetMax = Vector2.zero;
+            viewport.gameObject.AddComponent<RectMask2D>();
+            replayContent = UiKit.Rect("content", viewport);
+            replayContent.anchorMin = new Vector2(0, 1); replayContent.anchorMax = new Vector2(1, 1); replayContent.pivot = new Vector2(0.5f, 1);
+            replayContent.anchoredPosition = Vector2.zero; replayContent.sizeDelta = new Vector2(0, 0);
+            var scroll = replayRows.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = viewport; scroll.content = replayContent;
+            scroll.horizontal = false; scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped; scroll.scrollSensitivity = 30f;
             replayEmpty = UiKit.Label("empty", replays, "No replays yet: the bots' games come with the next build.", 18, UiKit.TextDim, TextAnchor.MiddleCenter);
             replayEmpty.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(800, 40));
             var rback = UiKit.Button("back", replays, "Back", 22, HideReplays);
@@ -224,21 +237,44 @@ namespace Hollowtide.UI
             replayLines.Clear();
             var list = Game?.Invoke()?.Replays ?? new System.Collections.Generic.List<UiReplayEntry>();
             replayEmpty.enabled = list.Count == 0;
-            const float h = 32f;
-            for (int i = 0; i < list.Count && i < 20; i++)
+            // Each game reads apart (13 Nov, Yassine): "yassine, valley, seed 14", the night reached, the why line;
+            // playable first, a heading per bot and map, the greyed ones at the bottom. Three columns, scrolls past the card.
+            var rows = ReplayPlan.ListRows(list.ConvertAll(e => new ReplayPlan.Game { id = e.id, personality = e.personality, map = e.map, reached = e.reached, why = e.why, playable = e.playable, notPlayable = e.notPlayable }));
+            const float h = 30f, hh = 28f, gap = 2f;
+            float y = 0f;
+            for (int i = 0; i < rows.Count; i++)
             {
-                var e = list[i];
-                string words = (e.personality ?? "Bot") + " on " + (e.map ?? "?") + ": " + (e.reached ?? "") + (string.IsNullOrEmpty(e.why) ? "" : ". " + e.why);
-                if (!e.playable) words += "   (" + (e.notPlayable ?? "cannot replay on this build") + ")";
-                string id = e.id;
-                var b = UiKit.Button("replay " + i, replayRows, words, 15, () => PickReplay(id));
-                b.interactable = e.playable;
-                var t = b.GetComponentInChildren<Text>();
-                if (t != null) { t.alignment = TextAnchor.MiddleLeft; t.horizontalOverflow = HorizontalWrapMode.Overflow; if (!e.playable) t.color = UiKit.TextDim; }
-                b.GetComponent<RectTransform>().Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -i * (h + 2f)), new Vector2(1100, h));
+                var r = rows[i];
+                if (r.heading)
+                {
+                    if (i > 0) y += 8f;
+                    var head = UiKit.Label("group " + i, replayContent, r.title, 17, r.playable ? UiKit.Gold : UiKit.TextDim, TextAnchor.MiddleLeft, true);
+                    head.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -y), new Vector2(1080, hh));
+                    replayLines.Add(head.gameObject);
+                    y += hh + gap;
+                    continue;
+                }
+                string id = r.id;
+                var b = UiKit.Button("replay " + id, replayContent, "", 15, () => PickReplay(id));
+                b.interactable = r.playable;
+                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -y), new Vector2(1096, h));
+                var own = b.GetComponentInChildren<Text>(); if (own != null) own.enabled = false;
+                Color main = r.playable ? UiKit.Text : UiKit.TextDim;
+                void Col(string name, string words, float x, float w, Color c, bool bold)
+                {
+                    var t = UiKit.Label(name, b.transform, words, 15, c, TextAnchor.MiddleLeft, bold);
+                    t.raycastTarget = false;
+                    t.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(x, 0), new Vector2(w, 0));
+                }
+                Col("title", r.title, 24, 330, main, r.playable);
+                Col("reached", r.reached, 360, 300, main, false);
+                Col("why", r.why, 670, 420, r.playable ? UiKit.Gold : UiKit.TextDim, false);
                 replayLines.Add(b.gameObject);
+                y += h + gap;
             }
-            Debug.Log("ui: replay list shown, " + list.Count + " games");
+            replayContent.sizeDelta = new Vector2(replayContent.sizeDelta.x, y);
+            replayContent.anchoredPosition = Vector2.zero;
+            Debug.Log("ui: replay list shown, " + list.Count + " games, " + rows.Count + " lines");
         }
 
         void HideReplays() { replays.gameObject.SetActive(false); choices.gameObject.SetActive(true); RefreshChoices(); }

@@ -1165,6 +1165,13 @@ namespace Hollowtide.UI.Test
             yield return Frames(2);
             yield return Shot(dir, "ui-17b-credits.png");
             Press("back");
+            yield return Frames(2);
+            // 17c. Replays: each game names its seed, the night reached and why it was kept; playable
+            // games grouped by bot and map, the older build's game greyed at the bottom.
+            Press("replays");
+            yield return Frames(2);
+            yield return Shot(dir, "ui-17c-replay-list.png");
+            Press("back");
             ui.OpenMenu();
             yield return Frames(2);
             Press("No");

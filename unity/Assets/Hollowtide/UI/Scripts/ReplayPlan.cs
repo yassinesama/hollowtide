@@ -42,5 +42,67 @@ namespace Hollowtide.UI
 
         // A mark's colour group, so night marks and moment marks read apart on the line.
         public static bool IsNight(string kind) => kind == "night";
+
+        // One game of the index, as the list needs it (the menu copies UiReplayEntry into it, so the check runs without Unity).
+        public class Game
+        {
+            public string id, personality, map, reached, why, notPlayable;
+            public bool playable = true;
+        }
+
+        // One line of the replay list: a group heading ("yassine on valley") or a game.
+        public class Row
+        {
+            public bool heading, playable = true;
+            public string id, title, reached, why;
+        }
+
+        // The seed is the number at the end of the id: "yassine-valley-14" is seed 14. -1 when there is none.
+        public static int Seed(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return -1;
+            int i = id.Length;
+            while (i > 0 && char.IsDigit(id[i - 1])) i--;
+            return i < id.Length && int.TryParse(id.Substring(i), out int s) ? s : -1;
+        }
+
+        // "yassine, valley, seed 14", so twenty games of one bot on one map read apart (13 Nov, Yassine).
+        public static string Title(Game e)
+        {
+            int seed = Seed(e.id);
+            string who = string.IsNullOrEmpty(e.personality) ? "bot" : e.personality;
+            string map = string.IsNullOrEmpty(e.map) ? "?" : e.map;
+            return seed >= 0 ? who + ", " + map + ", seed " + seed : who + ", " + map + ", " + e.id;
+        }
+
+        static string Group(Game e) => (string.IsNullOrEmpty(e.personality) ? "bot" : e.personality) + " on " + (string.IsNullOrEmpty(e.map) ? "?" : e.map);
+
+        public const string OldBuildHead = "Made on an older build: cannot replay";
+
+        // The list: playable games first, a heading per bot and map, seeds in order; the greyed ones at the
+        // bottom under their own heading, with the reason where the "why" line would be.
+        public static List<Row> ListRows(IList<Game> games)
+        {
+            var rows = new List<Row>();
+            if (games == null) return rows;
+            var ordered = games.Where(g => g != null)
+                .OrderBy(g => g.playable ? 0 : 1)
+                .ThenBy(g => g.personality ?? "").ThenBy(g => g.map ?? "")
+                .ThenBy(g => Seed(g.id)).ThenBy(g => g.id ?? "")
+                .ToList();
+            string group = null; bool greyed = false;
+            foreach (var g in ordered)
+            {
+                if (!g.playable && !greyed) { greyed = true; group = null; rows.Add(new Row { heading = true, playable = false, title = OldBuildHead }); }
+                string gr = Group(g);
+                if (g.playable && gr != group) { group = gr; rows.Add(new Row { heading = true, title = gr }); }
+                rows.Add(new Row
+                {
+                    id = g.id, playable = g.playable, title = Title(g), reached = g.reached ?? "",
+                    why = g.playable ? (g.why ?? "") : (g.notPlayable ?? "cannot replay on this build"),
+                });
+            }
+            return rows;
+        }
     }
 }

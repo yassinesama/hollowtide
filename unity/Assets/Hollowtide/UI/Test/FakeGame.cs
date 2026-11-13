@@ -73,6 +73,14 @@ namespace Hollowtide.UI.Test
         public bool MarchAlertOn => State.spottedPings.Count > 0;
         public string SaveSummary => "Night 3, Mountain hold";
         public float LoadProgress => 0.4f;
+        // The replay list shot (13 Nov): two bots, two maps, seeds out of order, one game from an older build.
+        public List<UiReplayEntry> Replays => new List<UiReplayEntry>
+        {
+            new UiReplayEntry { id = "yassine-valley-14", personality = "yassine", map = "valley", reached = "night 4, Hearthfire lost", why = "best 1 of 20 for yassine on valley" },
+            new UiReplayEntry { id = "newcomer-mountain-hold-1", personality = "newcomer", map = "mountain-hold", reached = "night 6, Hearthfire lost", why = "longest game for newcomer on mountain-hold" },
+            new UiReplayEntry { id = "yassine-valley-old-3", personality = "yassine", map = "valley", reached = "night 2, Hearthfire lost", why = "", playable = false, notPlayable = "made on an older build" },
+            new UiReplayEntry { id = "yassine-valley-1", personality = "yassine", map = "valley", reached = "night 9, won", why = "worst 1 of 20 for yassine on valley" },
+        };
         public List<UiMenuMap> TestMaps => new List<UiMenuMap>
         {
             new UiMenuMap { id = "mountain", name = "Mountain hold" }, new UiMenuMap { id = "first", name = "First light" },

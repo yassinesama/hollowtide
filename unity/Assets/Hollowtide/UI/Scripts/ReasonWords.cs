@@ -62,6 +62,7 @@ namespace Hollowtide.UI
             ["not_on_belt"] = "It must sit on a belt",
             ["not_shore"] = "A water belt ends on the shore",
             ["wrecked"] = "It is wrecked: rebuild it first",
+            ["already_linked"] = "These two are joined already: nothing to lay",   // sim a08df40
             ["boxed_in"] = "No free tile beside it for a belt: leave room round it",   // a warning, it is still placed (sim, 12 Nov)
             ["at_limit"] = "You have as many of these as this map allows",
             ["locked"] = "Not unlocked yet"

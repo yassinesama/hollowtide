@@ -539,10 +539,12 @@ namespace Hollowtide.World
         IEnumerator Guided()
         {
             bool started = false;
-            ui.StartGame("guided:guided-wood", () => started = true);
+            // Started the way the start menu's "Guided start" entry does (12 Nov): "guided:" with no id, which must land on the
+            // first guided game, guided-wood, at its first step (Step is an index, 0 is the first).
+            ui.StartGame("guided:", () => started = true);
             yield return WaitFor(() => started, 10f);
             yield return WaitFor(() => WorldGame.Current != null && Cur != null && Cur.TutActive, 10f);
-            Check("guided start", Cur != null && Cur.TutActive && Cur.TutGameId == "guided-wood", $"guided game {Cur?.TutGameId}, step {Cur?.TutStep} of {Cur?.TutSteps}");
+            Check("guided start", Cur != null && Cur.TutActive && Cur.TutGameId == "guided-wood" && Cur.TutStep == 0, $"menu \"guided:\" gave guided game {Cur?.TutGameId}, step {Cur?.TutStep} of {Cur?.TutSteps} (wants guided-wood, step 0)");
             // The first step that wants a building at one place, within 60 s (the guided game moves on as its steps are met).
             yield return WaitFor(() => Cur.TutHasSpot && !Cur.TutIsLine, 60f);
             var c = Cur;

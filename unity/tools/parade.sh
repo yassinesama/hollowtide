@@ -21,6 +21,15 @@ map_of() {
   esac
 }
 
+# The player's window size (12 Nov, the blurry launch): Unity keeps it in the app's preferences; a scripted run must leave it
+# as it found it. Read before the parade and compared after.
+window_keys() {
+  for k in "Screenmanager Resolution Width" "Screenmanager Resolution Height" "Screenmanager Fullscreen mode" "Screenmanager Resolution Use Native"; do
+    printf '%s=%s;' "$k" "$(defaults read com.hollowtide.game "$k" 2>/dev/null || echo none)"
+  done
+}
+keys_before="$(window_keys)"
+
 scenes="${*:-feel hero legs bodies units picks idle shots cliffmelee fire lake guided}"
 bad=0
 start=$SECONDS
@@ -55,5 +64,8 @@ for scene in $scenes; do
   elif ! echo "$last" | grep -q ", 0 failed"; then bad=1; fi
   echo "parade $scene: $((SECONDS - t0)) s"
 done
+keys_after="$(window_keys)"
+if [ "$keys_before" = "$keys_after" ]; then echo "parade window keys: ok, the player's window size is unchanged"
+else echo "parade window keys: FAIL, before $keys_before after $keys_after"; bad=1; fi
 echo "parade: $((SECONDS - start)) s in all, $([ "$bad" = 0 ] && echo passed || echo FAILED), logs in $OUT"
 exit "$bad"

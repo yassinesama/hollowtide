@@ -360,7 +360,14 @@ namespace Hollowtide.UI.Newcomer
         bool Junction(Vec2 near, Func<int, bool> then, HashSet<string> allow, Dictionary<string, int> refusals)
         {
             if (!Allowed(allow, "place:belt_junction") || !Allowed(allow, "belt")) return false;
-            if (pendingJunction != 0 && Of("belt_junction").Contains(pendingJunction)) { int j = pendingJunction; pendingJunction = 0; return then(j); }
+            // One junction per feed: the one he just laid is used, kept for the next tries, never stacked with a second.
+            if (pendingJunction != 0 && Of("belt_junction").Contains(pendingJunction))
+            {
+                int j = pendingJunction;
+                if (then(j)) { pendingJunction = 0; return true; }
+                if (Once("junction route no " + j)) { acting = null; Say("ROUTE NO from the junction " + j + ": the belt from it was not laid"); }
+                return true;   // waits on this junction, no second one
+            }
             var tiles = sim.State.BeltTiles.Where(t => Math.Abs(t.Pos.x - near.x) + Math.Abs(t.Pos.y - near.y) <= 10f)
                 .OrderBy(t => Math.Abs(t.Pos.x - near.x) + Math.Abs(t.Pos.y - near.y)).ToList();
             foreach (var t in tiles)
@@ -390,7 +397,11 @@ namespace Hollowtide.UI.Newcomer
             key ??= "belt " + from + " " + to;
             if (doneThisStep.Contains(key)) return false;
             var r = sim.RouteBelt(from, to);
-            if (!r.Ok || r.Points == null || r.Points.Count < 2) return false;
+            if (!r.Ok || r.Points == null || r.Points.Count < 2)
+            {
+                if (!doneThisStep.Contains("said belt no " + from + " " + to)) { doneThisStep.Add("said belt no " + from + " " + to); Say("BELT NO " + why + " (" + from + " to " + to + "): " + r.Reason); }
+                return false;
+            }
             if (!Once(key)) return true;
             Do(new PlaceBelt(new List<Vec2>(r.Points)), why, refusals);
             return true;

@@ -1073,7 +1073,7 @@ namespace Hollowtide.Core
                 if (k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }
 
                 float speed = k.Speed * ((fx & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
-                float step = speed * dt;
+                float step = F32.Mul(speed, dt);
                 if (e.homeR[s] > 0) { StepRoamer(s, k, pos, reach, step, events); continue; }
 
                 // 2a. A breaker smashes the nearest wall or building it sees on its way (looked up again once a second).
@@ -2047,9 +2047,9 @@ namespace Hollowtide.Core
                     p.targetX[s] = Enemies.x[ts];
                     p.targetY[s] = Enemies.y[ts];
                 }
-                float dx = p.targetX[s] - p.x[s], dy = p.targetY[s] - p.y[s];
-                float d = (float)Math.Sqrt(dx * dx + dy * dy);
-                float step = shot.ProjectileSpeed * dt;
+                float dx = F32.Sub(p.targetX[s], p.x[s]), dy = F32.Sub(p.targetY[s], p.y[s]);
+                float d = F32.Sqrt(F32.SumSquares(dx, dy));
+                float step = F32.Mul(shot.ProjectileSpeed, dt);
                 if (d <= step + 0.3f)
                 {
                     // Arrived. A lost target (it died first) only matters for splash shots, which still burst on the spot.
@@ -2069,10 +2069,10 @@ namespace Hollowtide.Core
                     continue;
                 }
                 p.age[s] += dt;
-                p.vx[s] = dx / d * shot.ProjectileSpeed;
-                p.vy[s] = dy / d * shot.ProjectileSpeed;
-                p.x[s] += dx / d * step;
-                p.y[s] += dy / d * step;
+                p.vx[s] = F32.Mul(F32.Div(dx, d), shot.ProjectileSpeed);
+                p.vy[s] = F32.Mul(F32.Div(dy, d), shot.ProjectileSpeed);
+                p.x[s] = F32.MulAdd(F32.Div(dx, d), step, p.x[s]);
+                p.y[s] = F32.MulAdd(F32.Div(dy, d), step, p.y[s]);
             }
         }
 

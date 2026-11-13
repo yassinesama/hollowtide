@@ -13,10 +13,11 @@ namespace Hollowtide.Core
 
         public static readonly Vec2 Zero = new Vec2(0f, 0f);
 
-        public static Vec2 operator +(Vec2 a, Vec2 b) => new Vec2(a.x + b.x, a.y + b.y);
-        public static Vec2 operator -(Vec2 a, Vec2 b) => new Vec2(a.x - b.x, a.y - b.y);
-        public static Vec2 operator *(Vec2 a, float k) => new Vec2(a.x * k, a.y * k);
-        public static Vec2 operator /(Vec2 a, float k) => new Vec2(a.x / k, a.y / k);
+        // Rounded to float at each step on every runtime (F32, 13 Nov: Unity's Mono kept these at double precision).
+        public static Vec2 operator +(Vec2 a, Vec2 b) => new Vec2(F32.Add(a.x, b.x), F32.Add(a.y, b.y));
+        public static Vec2 operator -(Vec2 a, Vec2 b) => new Vec2(F32.Sub(a.x, b.x), F32.Sub(a.y, b.y));
+        public static Vec2 operator *(Vec2 a, float k) => new Vec2(F32.Mul(a.x, k), F32.Mul(a.y, k));
+        public static Vec2 operator /(Vec2 a, float k) => new Vec2(F32.Div(a.x, k), F32.Div(a.y, k));
 
         public float LengthSq => F32.SumSquares(x, y);                          // rounded at each step on every runtime (F32, 13 Nov)
         public float Length => F32.Sqrt(F32.SumSquares(x, y));

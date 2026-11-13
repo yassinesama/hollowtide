@@ -1318,8 +1318,14 @@ namespace Hollowtide.UI.Test
                 // 22e. The quest log (12 Nov, Yassine): a mission big for 1.5 s, then docked under the strip with its
                 // count. Number checks, written to the overlap file when wrong: big for its time, the log under the
                 // strip, the count the same as the game's.
+                // Missions take turns (one popup at a time): let the earlier shots' missions finish first (6 s at most).
+                float waitFrom = Time.unscaledTime;
+                while ((ui.Quests.Plan.HoldsOthers || ui.Quests.Plan.Now == MissionPlan.Phase.Waiting) && Time.unscaledTime - waitFrom < 6f) yield return null;
                 Guided("Build 3 towers on the marked spots: they will hold the left.", null, "bar:arrow_tower", "place:arrow_tower", "hero:move");
                 tut.missionText = "Build 3 towers"; tut.missionCount = 0; tut.missionTotal = 3;
+                // Time it from the frame it really turns big (3 s at most).
+                waitFrom = Time.unscaledTime;
+                while (ui.Quests.Plan.Now != MissionPlan.Phase.Big && Time.unscaledTime - waitFrom < 3f) yield return null;
                 float started = Time.unscaledTime;
                 yield return Frames(2);
                 bool bigAtStart = ui.Quests.BigShown;

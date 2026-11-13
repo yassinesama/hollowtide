@@ -9,14 +9,16 @@ personality="${1:?personality}"; seed="${2:?seed}"; map="${3:?map}"; id="${4:-}"
 mkdir -p "$ROOT/unity/Logs/botrun"
 log="$ROOT/unity/Logs/botrun/${id:-$personality-$seed}.log"
 rm -f "$log"
-if ! bash "$ROOT/tools/one-game.sh"; then echo "botrun held (a game is open)"; exit 2; fi
+# A batch checks once for an open game and then runs several recordings side by side (BOTRUN_BATCH=1).
+if [ -z "${BOTRUN_BATCH:-}" ] && ! bash "$ROOT/tools/one-game.sh"; then echo "botrun held (a game is open)"; exit 2; fi
 args=(-batchmode -nographics -mute -ApplePersistenceIgnoreState YES -logFile "$log" -map "$map" -botrun "$personality" -seed "$seed")
 [ -n "$id" ] && args+=(-out "$id")
 [ -n "$why" ] && args+=(-why "$why")
 # Through open: the game sits in its own process group, never the terminal's.
 open -g -n "$APP" --args "${args[@]}"
 pid=""
-for _ in $(seq 1 60); do pid="$(pgrep -n -f 'Hollowtide[.]ap[p]/Contents/MacOS/Hollowtide')"; [ -n "$pid" ] && break; sleep 0.5; done
+# Found by its own log file, so several recordings side by side never mix up their copies.
+for _ in $(seq 1 60); do pid="$(pgrep -n -f "Hollowtide[.]ap[p]/Contents/MacOS/Hollowtide.*$(basename "$log")")"; [ -n "$pid" ] && break; sleep 0.5; done
 [ -z "$pid" ] && { echo "botrun: the game did not start"; exit 1; }
 start=$SECONDS
 while kill -0 "$pid" 2>/dev/null; do

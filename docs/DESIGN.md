@@ -989,3 +989,9 @@ The normal game, as it is today.
 The hero must be explained too. In guided game 1 the tower is built on the right side and the first wave comes from the right, where the tower handles it. Then a surprise group comes from the left, where there is no tower: the step lights the hero and says to send him there and fight. He learns to move the hero, that the hero shoots by himself in range, and Tab for the axe. The left group is small enough for the hero alone.
 
 Checked against the game by shift-content (12 Nov): the sawmill takes 2 wood for 1 plank (a camp makes 30 wood a minute, the sawmill eats 60, hence 2 camps); mine and combiner unlock at level 2, which is 30 wood fed to the fire. Waves: game 1 is 6 runners from the right then 5 from the left for the hero; game 2 is 30 runners in 3 groups (a stone arrow kills in one shot, a plank shot takes 4). The older First Night tutorial stays in the data until the guided games are proven.
+
+### Guided start, changes by Yassine (12 Nov, afternoon)
+
+- **Order of game 1**: the sawmill comes right after the FIRST lumber camp. It runs slow and its light says so. The step then tells him where to click (the sawmill) to read "2 wood for 1 plank", and explains the lights (green works, amber slow, red stopped). Only then: "you need 2 camps", the second camp, the junction, its belt.
+- **How a mission is shown**: when a step starts, its sentence appears big in the middle of the screen so it is seen. Then it glides, shrinking, to its place at the top left under the top bar and stays there as the current mission, like a quest log. A step with a count shows it, for example "Build 3 towers 0/3", and ticks up as he builds. A finished mission is ticked before the next one appears.
+- One action per step stays the rule.

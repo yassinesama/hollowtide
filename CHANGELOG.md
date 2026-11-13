@@ -7,6 +7,11 @@
 - Audit approved in full by Yassine; orders sent to every worker (docs/DESIGN.md, 11 Nov night). content/audit.py is a step of make mac.
 - Measured: 150 skinned bone archers 49 fps and 4176 draw calls, 300 runners 102 fps and 503. Decision: bake skinned crowds onto the instanced path, poses kept.
 
+- Evening build 23:04 (guided start, ready for Yassine): two guided games before the normal game, as he designed them. One action per step, the screen shows only the step's control (spotlight), a gold mark where to build, a fixed belt line for any drag, missions that show big then glide into a quest log with counts, the night ends 3 s after the wave is dead. Start menu opens on a big Guided start with Normal game and both replays. The scripted beginner (make ui-newcomer-guided) finishes both games by only reading the screen (1:46 and 1:57, no refusal); on the normal game the same beginner lost night 1 at 4:56.
+- Proofs by numbers: make parade (headless, 12 scenes on four test maps, 64 checks, first clean run), feel checks (crossbow within 2.6 degrees of the target, legs, phases, joint limits), content/audit.py in make mac, a smoke that stands up all 18 enemy kinds, ui-shots failing on any button or panel over text.
+- Found by those checks and fixed: crossbow aimed 65 degrees up (aim now solved from each pose), hero shown chopping while mining, bolt lying crossways, shots starting 2 m from the weapon, golem bar 2 m too high, hero empty handed in sword mode (the Barbarian has no sword: 1H axe), crowd vanishing on a non instanced material, hole in the valley walls, 350 ms hitch on every map change (enemy roads: 20 classes rebuilt at once, now 9, one a tick).
+- Belt rule 2 (a belt joins only what it is drawn into or out of), Remove no longer toggles (Coming down, Keep it), skinned crowds baked and instanced (300 archers 35.9 ms to 4.17 ms), FrameCap, a normal launch at the display's native size, weapon faces the target with strafe and backward walk, sword zone, explainer page docs/how-the-game-runs.html.
+
 ### Next
 
 - World: skinned crowd bake, FrameCap (vsync off, 60 focused, 30 not) with 10 launches proof, body box finished, parade check (make parade), hand table, stamp and replay in the app, icons.

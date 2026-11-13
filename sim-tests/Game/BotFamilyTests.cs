@@ -24,6 +24,26 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Theory]
+        [InlineData("archer")]
+        [InlineData("knight")]
+        [InlineData("pyromancer")]
+        public void Units_a_player_has_fight_the_runners_that_come(string kind)
+        {
+            // 13 Nov: 1600 tournament games showed 0 unit damage. The bots never made one (no iron or coal for a recipe); this proves units fight (knights did not: their reach missed the body width, fixed in World.StepUnits).
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 1, new SimOptions { CrowdSpacingScale = 1f, IgnoreFog = true });
+            sim.Apply(new DebugSetPhase("night"));
+            var h = sim.Map.Hearthfire;
+            Assert.True(sim.Apply(new DebugSpawnUnit(kind, h + new Vec2(0, 30), 4)).Ok);                // far from the hero and the towers by the fire
+            Assert.True(sim.Apply(new DebugSpawnEnemyAt("runner", h + new Vec2(0, 34), 6, 1f)).Ok);
+            var counter = new SourceCounter(sim);
+            for (int t = 0; t < 20 * 30; t++) counter.Observe(sim.Tick());
+            float dealt = counter.DamageBy.TryGetValue("units", out var d) ? d : 0;
+            output.WriteLine($"{kind}: units dealt {dealt:0}, kills {(counter.KillsBy.TryGetValue("units", out var k) ? k : 0)}; all sources {string.Join(", ", counter.DamageBy)}");
+            Assert.True(dealt > 0, "units dealt no damage");
+        }
+
+        [Theory]
         [InlineData("optimiser")]
         [InlineData("newcomer")]
         [InlineData("turtle")]

@@ -679,13 +679,16 @@ namespace Hollowtide.Core
                 }
                 if (u.holdFire[s]) { u.state[s] = (byte)UnitState.Idle; u.targetId[s] = 0; continue; } // busy hands: no shooting
                 var shot = shots[u.shot[s]];
-                int target = FindFocused(u.focusFirst[s], pos, u.range[s], 0f, u.hitsAir[s], (TargetRule)u.rule[s], -1, false);
+                // 13 Nov (the bot tournament: melee units dealt nothing): a blow's reach is from body to body. Enemies stood 1.8 m off, centre to
+                // centre, hitting a unit whose 1.5 m never reached them; a melee unit's reach adds MeleeBodies for the two bodies touching.
+                float reach = u.range[s] <= UnitMeleeRange ? u.range[s] + MeleeBodies : u.range[s];
+                int target = FindFocused(u.focusFirst[s], pos, reach, 0f, u.hitsAir[s], (TargetRule)u.rule[s], -1, false);
                 if (target < 0) { u.state[s] = (byte)UnitState.Idle; u.targetId[s] = 0; u.idle[s] = IdleReason.NoTarget; continue; }
                 u.state[s] = (byte)UnitState.Attacking;
                 u.targetId[s] = Enemies.IdOf(target);
                 u.facing[s] = new Vec2(Enemies.x[target] - pos.x, Enemies.y[target] - pos.y).AngleDegrees;
                 if (u.cooldown[s] > 0) continue;
-                Fire(shot, shot.Damage, u.IdOf(s), pos, target, u.hitsAir[s], u.range[s], events);
+                Fire(shot, shot.Damage, u.IdOf(s), pos, target, u.hitsAir[s], reach, events);
                 u.cooldown[s] = 1f / Math.Max(0.01f, shot.ShotsPerSecond);
                 u.lastShotTick[s] = Tick;
             }
@@ -1716,6 +1719,8 @@ namespace Hollowtide.Core
         const float MeleeRange = 1f;        // the kind's default reach; more is a ranged kind
         /// <summary>A unit whose reach is this or less fights hand to hand (a 1.5 m reach); more is a shooter.</summary>
         internal const float UnitMeleeRange = 3f;
+        /// <summary>13 Nov: what a melee unit's reach adds for the two bodies touching (sizes near 0.9 m and 0.8 m, half each, and a little).</summary>
+        internal const float MeleeBodies = 1f;
         const float WallTouchMargin = 0.15f;
 
         // ----- height (11 Nov night, DESIGN.md "height, one rule set") -----

@@ -24,6 +24,11 @@ namespace Hollowtide.UI
         float phaseAt;
         bool doneSeen;
 
+        // What holds a new mission back: a toast, or the banner only in its first seconds. The dusk banner stays
+        // up all of dusk, and a mission arriving then ("Hold until dawn") must not wait for the night.
+        public const float BannerHoldSeconds = 3.5f;
+        public static bool PopupHolds(bool toastUp, bool bannerOn, float bannerAge) => toastUp || (bannerOn && bannerAge < BannerHoldSeconds);
+
         // While the big text shows, other popups (toasts, the banner) wait.
         public bool HoldsOthers => Now == Phase.Big || Now == Phase.Glide;
 

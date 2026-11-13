@@ -609,6 +609,8 @@ namespace Hollowtide.UI
         readonly Image[] wakeArrows = new Image[2];
         // The banner is on screen (the necromancer bar steps under it).
         public bool Showing => banner.gameObject.activeSelf;
+        // Seconds since the banner came up (it stays all through dusk; only its arrival holds a mission).
+        public float ShownFor => Time.unscaledTime - shownAt;
         // For the screenshot log: the words of the last dusk banner's waking line, null when none.
         public string WakesWords { get; private set; }
         // The end screen's second button: leave the game (Quit), or the start menu on the web (Main menu).

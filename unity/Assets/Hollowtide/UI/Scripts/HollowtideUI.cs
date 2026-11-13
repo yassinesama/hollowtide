@@ -932,7 +932,7 @@ namespace Hollowtide.UI
             var t = s.tutorial;
             // The mission: big, then into the log under the strip; one popup at a time (12 Nov, Yassine).
             bool toastUp = toast != null && toast.gameObject.activeSelf;
-            questLog.Refresh(t, CoverUnits(), banners.Showing || toastUp);
+            questLog.Refresh(t, CoverUnits(), MissionPlan.PopupHolds(toastUp, banners.Showing, banners.ShownFor));
             if (!questLog.Plan.HoldsOthers && heldToast != null) { var w = heldToast; heldToast = null; Say(w); }
             // A card opened in a tutorial tells the sim, for a "click the sawmill" step.
             if (t.active && selection.SelectedId != 0 && selection.SelectedId != selectedSent) { selectedSent = selection.SelectedId; Send(new SelectBuilding { id = selectedSent }); }

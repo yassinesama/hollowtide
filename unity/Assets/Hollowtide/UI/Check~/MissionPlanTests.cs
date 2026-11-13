@@ -7,6 +7,24 @@ namespace Hollowtide.UI.Check
     public class MissionPlanTests
     {
         [Fact]
+        public void A_mission_arriving_at_dusk_shows_big_while_the_dusk_banner_stays()
+        {
+            var p = new MissionPlan();
+            // The dusk banner came up 20 s ago and is still on: it holds nothing.
+            p.Update(0f, true, 4, "Hold until dawn", 0, 0, false, MissionPlan.PopupHolds(false, true, 20f));
+            Assert.Equal(MissionPlan.Phase.Big, p.Now);
+            // Its first seconds still hold one, and a toast does too.
+            Assert.True(MissionPlan.PopupHolds(false, true, 1f));
+            Assert.True(MissionPlan.PopupHolds(true, false, 0f));
+            Assert.False(MissionPlan.PopupHolds(false, false, 0f));
+            var q = new MissionPlan();
+            q.Update(0f, true, 4, "Hold until dawn", 0, 0, false, MissionPlan.PopupHolds(false, true, 1f));
+            Assert.Equal(MissionPlan.Phase.Waiting, q.Now);
+            q.Update(3f, true, 4, "Hold until dawn", 0, 0, false, MissionPlan.PopupHolds(false, true, 4f));
+            Assert.Equal(MissionPlan.Phase.Big, q.Now);
+        }
+
+        [Fact]
         public void A_mission_shows_big_then_docks_with_its_count()
         {
             var p = new MissionPlan();

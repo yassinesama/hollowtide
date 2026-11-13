@@ -1282,6 +1282,8 @@ namespace Hollowtide.UI.Test
                     tut.active = true; tut.finished = false; tut.nextGame = -1; tut.nextGameId = null;
                     tut.text = text; tut.button = button ?? ""; tut.step = 0; tut.steps = 9; tut.game = 0; tut.games = 2; tut.gameId = "guided-wood";
                     tut.allow.Clear(); tut.allow.AddRange(allow); tut.bar.Clear();
+                    // Each shot its own mission, so the quest log carries its sentence and button (12 Nov).
+                    tut.mission++; tut.missionText = text; tut.missionCount = 0; tut.missionTotal = 0; tut.missionDone = false;
                 }
                 var camp = game.State.buildings.Find(x => x.kind == "lumber_camp") ?? game.State.buildings[0];
 
@@ -1311,6 +1313,36 @@ namespace Hollowtide.UI.Test
                 yield return Frames(4);
                 GuidedCheck(dir, "ui-22d-guided-next.png", tut);
                 yield return Shot(dir, "ui-22d-guided-next.png");
+                tut.finished = false; tut.nextGame = -1; tut.nextGameId = null;
+
+                // 22e. The quest log (12 Nov, Yassine): a mission big for 1.5 s, then docked under the strip with its
+                // count. Number checks, written to the overlap file when wrong: big for its time, the log under the
+                // strip, the count the same as the game's.
+                Guided("Build 3 towers on the marked spots: they will hold the left.", null, "bar:arrow_tower", "place:arrow_tower", "hero:move");
+                tut.missionText = "Build 3 towers"; tut.missionCount = 0; tut.missionTotal = 3;
+                float started = Time.unscaledTime;
+                yield return Frames(2);
+                bool bigAtStart = ui.Quests.BigShown;
+                while (Time.unscaledTime - started < 1.3f) yield return null;
+                bool bigAt13 = ui.Quests.BigShown;
+                yield return Shot(dir, "ui-22e-quest-big.png");
+                while (Time.unscaledTime - started < 2.6f) yield return null;
+                tut.missionCount = 1;
+                yield return Frames(3);
+                var logRect = ui.Quests.LogRect;
+                float coverBottom = Screen.height - ui.TopCoverPx;
+                string questLine = ui.Quests.Plan.LogLine;
+                Debug.Log("ui shot: quest log big at start " + bigAtStart + ", big at 1.3 s " + bigAt13 + ", big shown " + ui.Quests.Plan.BigShown.ToString("0.00")
+                    + " s, log shown " + ui.Quests.LogShown + ", log top " + logRect.yMax.ToString("0") + " under strip bottom " + coverBottom.ToString("0") + ", line '" + questLine + "'");
+                var questWrong = new System.Text.StringBuilder();
+                if (!bigAtStart || !bigAt13) questWrong.Append("ui-22f-quest-log.png: the mission was not big for its 1.5 s\n");
+                if (!ui.Quests.LogShown) questWrong.Append("ui-22f-quest-log.png: the quest log is not shown after the glide\n");
+                if (logRect.yMax > coverBottom + 1f) questWrong.Append("ui-22f-quest-log.png: the quest log reaches under the top strip\n");
+                if (questLine != "Build 3 towers 1/3") questWrong.Append("ui-22f-quest-log.png: the count reads '" + questLine + "', the game says 1/3\n");
+                if (questWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), questWrong.ToString());
+                GuidedCheck(dir, "ui-22f-quest-log.png", tut);
+                yield return Shot(dir, "ui-22f-quest-log.png");
+                tut.mission = -1; tut.missionText = null; tut.missionTotal = 0;
 
                 tut.active = false; tut.finished = false; tut.allow.Clear(); tut.nextGame = -1;
                 yield return Frames(3);

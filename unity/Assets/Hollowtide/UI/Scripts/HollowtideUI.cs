@@ -829,6 +829,7 @@ namespace Hollowtide.UI
             bar.Root.gameObject.SetActive(!bar.Empty && (touch == null || touch.DrawerOpen));
             stamps?.Refresh();
             tutorial?.Refresh(s.tutorial);
+            StartMenu.NoteGuided(s.tutorial);
             touch?.Refresh(s, Placement, bar);
             if (touch == null)
             {

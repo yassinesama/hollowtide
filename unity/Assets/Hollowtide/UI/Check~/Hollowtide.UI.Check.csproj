@@ -44,6 +44,7 @@
     <Compile Include="../Scripts/EnemyCardPlan.cs" />
     <Compile Include="../Scripts/HintPlan.cs" />
     <Compile Include="../Scripts/MissionPlan.cs" />
+    <Compile Include="../Scripts/MenuPlan.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../../../sim/Core/Hollowtide.Core.csproj" />

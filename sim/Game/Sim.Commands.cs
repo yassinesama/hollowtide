@@ -93,6 +93,19 @@ namespace Hollowtide.Game
         }
 
         /// <summary>
+        /// 13 Nov (yassine's columns: other belts crossed the spots planned for its towers and drills, which then moved off the trunk): the
+        /// same, keeping off these cells when a way round exists; else the route RouteBelt gives. Not cached. Read only.
+        /// </summary>
+        public BeltRoute RouteBelt(int fromId, int toId, HashSet<int> avoid)
+        {
+            if (avoid == null || avoid.Count == 0) return RouteBelt(fromId, toId);
+            var path = World.RouteBelt(fromId, toId, out _, avoid);
+            if (path == null) return RouteBelt(fromId, toId);
+            var round = Laid(new BeltRoute { Ok = true, Points = path.ToArray(), Reversed = World.LastRouteReversed }, fromId, toId);
+            return round.Ok ? round : RouteBelt(fromId, toId);
+        }
+
+        /// <summary>
         /// 12 Nov (ui's newcomer: a route PlaceBelt refused 87 times): a proposed route is only Ok when PlaceBelt of its points is. Two pieces
         /// already joined say already_linked; a route whose bridge the pile cannot pay is routed again round the belts, else says the pile's
         /// reason. Judged on every ask: the pile is not part of the cache.

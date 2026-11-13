@@ -203,7 +203,9 @@ namespace Hollowtide.Headless
             public int FirstFireHitTick = -1;
             public readonly SortedDictionary<string, int> ArcherKillsBy = new SortedDictionary<string, int>(StringComparer.Ordinal);
             public readonly SortedDictionary<string, int> StandingAtDusk = new SortedDictionary<string, int>(StringComparer.Ordinal);
-            public int PlanksAtDusk, NotConnectedAtDusk;
+            public int PlanksAtDusk, NotConnectedAtDusk, PlanksDelivered;
+            /// <summary>Seconds of the day each producer stood idle, by the game's idle reason.</summary>
+            public readonly SortedDictionary<string, int> IdleProducerSeconds = new SortedDictionary<string, int>(StringComparer.Ordinal);
         }
 
         public sealed class GameResult
@@ -216,7 +218,7 @@ namespace Hollowtide.Headless
             public int Ring, LostNight, LastNight, Ticks;
             public bool Won, ReachedWinter, SurvivedWinter;
             public float LowestCorePct = 100f, RunSeconds, PlannerSeconds;
-            public int WallsBuilt, WallsNeverTouched, PlannerCopies;
+            public int WallsBuilt, WallsNeverTouched, PlannerCopies, PlannerRepairs;
             public readonly List<NightStats> Nights = new List<NightStats>();
 
             public string GameJson()
@@ -256,7 +258,8 @@ namespace Hollowtide.Headless
                  .F("hero_sword_damage", Nights.Sum(n => n.DamageBy.Where(kv => kv.Key == "hero_sword").Sum(kv => kv.Value))).N("towers_lost_to_archers", Nights.Sum(n => n.TowersLostToArchers))
                  .N("archer_kills", Nights.Sum(n => n.ArcherKillsBy.Values.Sum()))
                  .N("planks_at_dusk_1", Nights.Count > 0 ? Nights[0].PlanksAtDusk : 0).N("walls_built", WallsBuilt).N("walls_never_touched", WallsNeverTouched)
-                 .F("planner_seconds", PlannerSeconds).N("planner_copies", PlannerCopies);
+                 .F("planner_seconds", PlannerSeconds).N("planner_copies", PlannerCopies).N("planner_repairs", PlannerRepairs)
+                 .N("planks_delivered_day_1", Nights.Count > 0 ? Nights[0].PlanksDelivered : 0);
                 return j.Done();
             }
 
@@ -277,7 +280,8 @@ namespace Hollowtide.Headless
                  .N("alive_at_first_breach", n.Breaches.Count > 0 ? n.Breaches[0].alive : 0)
                  .F("breach_to_fire_seconds", n.Breaches.Count > 0 && n.FirstFireHitTick >= n.Breaches[0].tick ? (n.FirstFireHitTick - n.Breaches[0].tick) / 20f : -1f)
                  .Arr("breaches", n.Breaches.Select(b => $"{b.tick}:{b.by}:{b.dist:0}m:{b.alive}alive"))
-                 .N("planks_at_dusk", n.PlanksAtDusk).N("not_connected_at_dusk", n.NotConnectedAtDusk);
+                 .N("planks_at_dusk", n.PlanksAtDusk).N("not_connected_at_dusk", n.NotConnectedAtDusk)
+                 .N("planks_delivered", n.PlanksDelivered).MapN("idle_producer_seconds", n.IdleProducerSeconds);
                 return j.Done();
             }
         }
@@ -533,7 +537,10 @@ namespace Hollowtide.Headless
                             break;
                         case CoreEvents.BeltDestroyed: cur.BeltTilesLost++; break;
                         case CoreEvents.ItemProduced: cur.ItemsMade++; break;
-                        case CoreEvents.PileAdded: cur.PileAdded += e.Other; break;
+                        case CoreEvents.PileAdded:
+                            cur.PileAdded += e.Other;
+                            if (e.Kind == st.ItemIndex("plank")) cur.PlanksDelivered += e.Other;
+                            break;
                         case CoreEvents.PileSpent: cur.PileSpent += e.Other; break;
                         case CoreEvents.ItemLost: cur.ItemsStolen++; break;
                     }
@@ -569,6 +576,18 @@ namespace Hollowtide.Headless
                 if (st.Clock.Tick % 20 == 0)                                                     // once a game second
                 {
                     for (int s = 0; s < sim.World.Walls.High; s++) if (sim.World.Walls.IsAlive(s)) wallsSeen.Add(sim.World.Walls.IdOf(s));
+                    if (st.Clock.Phase == Phase.Day)                                              // Yassine: no idle workers; the game's own reason, by day
+                    {
+                        var pb = sim.World.Buildings;
+                        for (int s = 0; s < pb.High; s++)
+                        {
+                            if (!pb.IsAlive(s) || pb.Items[s].Wrecked) continue;
+                            var role = t.Buildings[pb.Items[s].Kind].Role;
+                            if ((role != BuildingRole.Extractor && role != BuildingRole.Refiner) || pb.Items[s].Idle == IdleReason.None) continue;
+                            string why = pb.Items[s].Idle.ToString();
+                            cur.IdleProducerSeconds[why] = cur.IdleProducerSeconds.TryGetValue(why, out int ip) ? ip + 1 : 1;
+                        }
+                    }
                     if (heroDead) cur.HeroDeadSeconds++;
                     int alive = 0;
                     for (int s = 0; s < st.Enemies.High; s++) if (st.Enemies.IsAlive(s)) alive++;
@@ -609,7 +628,7 @@ namespace Hollowtide.Headless
             r.RunSeconds = (float)watch.Elapsed.TotalSeconds;
             r.WallsBuilt = wallsSeen.Count;
             foreach (int id in wallsSeen) if (!wallsTouched.Contains(id)) r.WallsNeverTouched++;
-            if (bot != null) { r.PlannerSeconds = bot.PlannerMilliseconds / 1000f; r.PlannerCopies = bot.PlannerCopies; }
+            if (bot != null) { r.PlannerSeconds = bot.PlannerMilliseconds / 1000f; r.PlannerCopies = bot.PlannerCopies; r.PlannerRepairs = bot.PlannerRepairs; }
             return r;
         }
 

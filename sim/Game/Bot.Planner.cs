@@ -87,6 +87,120 @@ namespace Hollowtide.Game
             return true;
         }
 
+        /// <summary>The cells under every reserved footprint (its margin left out), for the router to go round while a way round exists.</summary>
+        HashSet<int> ReservedCells()
+        {
+            var grid = sim.World.Grid;
+            var cells = new HashSet<int>();
+            foreach (var (c, rh) in reserved)
+            {
+                float h = rh - 1f;
+                if (h <= 0f) continue;
+                for (float y = (float)Math.Floor(c.y - h) + 0.5f; y < c.y + h; y += 1f)
+                    for (float x = (float)Math.Floor(c.x - h) + 0.5f; x < c.x + h; x += 1f)
+                        if (Math.Abs(x - c.x) < h && Math.Abs(y - c.y) < h)
+                        {
+                            int cell = grid.CellOf(new Vec2(x, y));
+                            if (cell >= 0) cells.Add(cell);
+                        }
+            }
+            return cells;
+        }
+
+        /// <summary>Repairs made from the game's idle reasons (reported per game), and when the helper looks next.</summary>
+        public int PlannerRepairs;
+        int repairCooldown;
+        readonly Dictionary<int, int> idleLooks = new Dictionary<int, int>();
+
+        /// <summary>The plan still has a belt to lay from or to this building.</summary>
+        bool PendingRouteEnd(int id)
+        {
+            foreach (var g in groups)
+                foreach (var step in g.Steps)
+                    if (step.Routed && !step.Done && !step.Abandoned && (StepId(step.RouteFrom) == id || StepId(step.RouteTo) == id)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Yassine: "no idle workers, because it means something is wrong and blocking". Every 5 seconds by day the planner reads the game's own
+        /// idle reason on each producer and clears the first one it can: a camp or maker whose output has nowhere to go (OutputFull, no way out)
+        /// gets a belt into the fire; a maker with nothing coming in (NoInput) gets a belt from the nearest camp or maker whose output goes
+        /// nowhere. One repair a look, routed round the plan's reserved spots.
+        /// </summary>
+        void RepairStep()
+        {
+            var st = sim.State;
+            if (st.Clock.Phase != Phase.Day || --repairCooldown > 0) return;
+            repairCooldown = 5;
+            var w = sim.World;
+            var t = sim.Content.Tables;
+            int core = st.Hearthfire.Id;
+            for (int s = 0; s < w.Buildings.High; s++)
+            {
+                if (!w.Buildings.IsAlive(s)) continue;
+                var b = w.Buildings.Items[s];
+                if (b.Wrecked || w.OnSite(b.Id)) continue;
+                var role = t.Buildings[b.Kind].Role;
+                if (role != BuildingRole.Extractor && role != BuildingRole.Refiner) continue;
+                // Only an alarm that lasts: idle at 6 looks in a row (30 s), and not a building the plan still has a belt to lay for (a new camp
+                // waits for its sawmill; belting it into the fire first stole the sawmill's wood: 0 planks on day 1).
+                bool broken = (b.Idle == IdleReason.OutputFull && b.OutWayCount == 0) || (b.Idle == IdleReason.NoInput && role == BuildingRole.Refiner);
+                if (!broken) { idleLooks.Remove(b.Id); continue; }
+                idleLooks[b.Id] = idleLooks.TryGetValue(b.Id, out int looks) ? looks + 1 : 1;
+                if (idleLooks[b.Id] < 6 || PendingRouteEnd(b.Id)) continue;
+                int from = 0, to = 0;
+                if (b.Idle == IdleReason.OutputFull && b.OutWayCount == 0) { from = b.Id; to = core; }
+                else if (b.Idle == IdleReason.NoInput && role == BuildingRole.Refiner)
+                {
+                    float bd = float.MaxValue;
+                    for (int s2 = 0; s2 < w.Buildings.High; s2++)
+                    {
+                        if (s2 == s || !w.Buildings.IsAlive(s2)) continue;
+                        var o = w.Buildings.Items[s2];
+                        var orole = t.Buildings[o.Kind].Role;
+                        if (o.Wrecked || o.OutWayCount > 0 || (orole != BuildingRole.Extractor && orole != BuildingRole.Refiner)) continue;
+                        float d = Vec2.DistSq(o.Pos, b.Pos);
+                        if (d < bd && d < 30f * 30f) { bd = d; from = o.Id; }
+                    }
+                    to = b.Id;
+                }
+                if (from == 0) continue;
+                var r = sim.RouteBelt(from, to, ReservedCells());
+                if (!r.Ok) continue;
+                var laid = sim.Apply(new PlaceBelt(new List<Vec2>(r.Points)));
+                if (!laid.Ok) continue;
+                PlannerRepairs++;
+                Log.Add($"t={st.Clock.Tick / 20,4}s planner: the {t.Buildings[b.Kind].Name} at {b.Pos} was idle ({b.Idle}): belt laid from {from} to {to}");
+                return;
+            }
+        }
+
+        /// <summary>Yassine: at most 8 lumber camps and 4 sawmills, more than enough planks; past that, wood and planks go to defence.</summary>
+        bool OverEconomyCap(string kind)
+        {
+            int cap = kind == "lumber_camp" ? 8 : kind == "sawmill" ? 4 : 0;
+            if (cap == 0) return false;
+            var w = sim.World;
+            int k = sim.Content.Tables.FindBuilding(kind), n = 0;
+            for (int s = 0; s < w.Buildings.High; s++) if (w.Buildings.IsAlive(s) && w.Buildings.Items[s].Kind == k) n++;
+            return n >= cap;
+        }
+
+        /// <summary>A standing extractor (a lumber camp, a mine) works this node: it is within the building's work radius.</summary>
+        bool InExtractorReach(Vec2 node)
+        {
+            var w = sim.World;
+            var t = sim.Content.Tables;
+            for (int s = 0; s < w.Buildings.High; s++)
+            {
+                if (!w.Buildings.IsAlive(s)) continue;
+                var b = w.Buildings.Items[s];
+                float r = t.Buildings[b.Kind].WorkRadius;
+                if (r > 0 && Vec2.DistSq(b.Pos, node) <= r * r) return true;
+            }
+            return false;
+        }
+
         /// <summary>The distance from p to the nearest planned wall, or infinity without one.</summary>
         float WallDistance(Vec2 p)
         {

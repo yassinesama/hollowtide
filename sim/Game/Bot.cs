@@ -199,6 +199,7 @@ namespace Hollowtide.Game
                 PersonalityStep();
                 ScaleStep();
                 BuildStep();
+                if (Shaped && P.Planner) RepairStep();
                 GrowStep();
                 if (BossLane) BossLaneBuild();
                 if (st0.Clock.Phase == Phase.Day)
@@ -463,6 +464,12 @@ namespace Hollowtide.Game
                     if (Shaped && step.Command is PlaceWall newWall) step.Command = newWall with { Kind = WallKindFor(newWall) };   // always the strongest wall it can pay for
                     // Round 5: an unloader only works touching the fire, and its planned spot may be taken by then: look again round the fire.
                     if (Shaped && step.Command is PlaceBuilding up && up.Kind == "unloader" && !sim.Check(up).Ok && UnloaderSpot(up.Pos) is Vec2 free) step.Command = up with { Pos = free };
+                    if (Shaped && P.Planner && step.Command is PlaceBuilding capped && OverEconomyCap(capped.Kind))
+                    {
+                        step.Abandoned = true;
+                        Log.Add($"t={st.Clock.Tick / 20,4}s planner: no more {capped.Kind}s (the economy's cap): its wood goes to defence");
+                        continue;
+                    }
                     var r = sim.Apply(step.Command);
                     if (r.Ok)
                     {
@@ -743,6 +750,7 @@ namespace Hollowtide.Game
                 if (!st.Nodes.IsAlive(s)) continue;
                 var n = st.Nodes.Items[s];
                 if (n.Kind < 0 || n.Remaining < 1 || st.NodeKindName(n.Kind) != kind) continue;
+                if (Shaped && P.Planner && InExtractorReach(n.Pos)) continue;                   // Yassine: the hero cut the trees his own lumberjacks worked
                 float d = Vec2.DistSq(n.Pos, st.Hero.Pos);
                 if (d < bestD) { bestD = d; best = n.Id; }
             }

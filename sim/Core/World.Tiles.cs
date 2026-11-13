@@ -1310,7 +1310,9 @@ namespace Hollowtide.Core
         /// of the second (which PlaceBelt does not lay over). Null and a reason when there is none: no_output, no_input, no_route, or
         /// not_found for an id that is neither. Named the wrong way round, it runs the other way. Read only.
         /// </summary>
-        public List<Vec2> RouteBelt(int fromId, int toId, out string reason)
+        /// <param name="avoid">13 Nov (yassine's columns: other belts laid over the spots planned for its towers and drills): cells the walk
+        /// keeps off, unless one is an end. Null: none.</param>
+        public List<Vec2> RouteBelt(int fromId, int toId, out string reason, HashSet<int> avoid = null)
         {
             LastRouteReversed = false;
             if (!TilesOf(fromId, routeFrom) || !TilesOf(toId, routeTo)) { reason = "not_found"; return null; }
@@ -1322,7 +1324,7 @@ namespace Hollowtide.Core
             }
             if (!IdGives(fromId)) { reason = "no_output"; return null; }
             if (!IdTakes(toId)) { reason = "no_input"; return null; }
-            var path = RouteTiles(routeFrom, routeTo);
+            var path = RouteTiles(routeFrom, routeTo, 15, avoid);
             reason = path == null ? "no_route" : null;
             return path;
         }
@@ -1382,7 +1384,7 @@ namespace Hollowtide.Core
         public List<Vec2> RouteTiles(IReadOnlyList<int> starts, IReadOnlyList<int> goals) => RouteTiles(starts, goals, 15);
 
         /// <param name="startSides">The sides the walk may leave the start cells by, one bit each (15: all).</param>
-        List<Vec2> RouteTiles(IReadOnlyList<int> starts, IReadOnlyList<int> goals, int startSides)
+        List<Vec2> RouteTiles(IReadOnlyList<int> starts, IReadOnlyList<int> goals, int startSides, HashSet<int> avoid = null)
         {
             if (starts.Count == 0 || goals.Count == 0) return null;
             var isGoal = new HashSet<int>(goals);
@@ -1422,6 +1424,7 @@ namespace Hollowtide.Core
                     clean.Add(Grid.CellCentre(cells[cells.Count - 1]));
                     return clean;
                 }
+                if (avoid != null && avoid.Contains(n)) continue;
                 bool ruin = RuinedJunction(n); // a ruined junction is a free tile: the line rebuilds it (9 Nov)
                 bool under = !ruin && GoesUnder(n, dir), bridge = !ruin && !under && !TileEmpty(n);
                 if (bridge && RouteWithoutBridges) continue;                                    // 12 Nov: the pile has no planks for a bridge

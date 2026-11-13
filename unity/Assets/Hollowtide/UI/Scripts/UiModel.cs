@@ -585,6 +585,9 @@ namespace Hollowtide.UI
         // After a no_output answer (sim 9bf7d39 BeltRoute.OutputAt): where the maker's taken output belt starts, so the
         // screen can point at the place for a junction. False when the game cannot say.
         bool TryRouteOutputAt(int fromId, int toId, out Vector2 at) { at = default; return false; }
+        // The same answer when it names a junction already standing with a free side toward the target (sim 26c9b3c
+        // BeltRoute.FromJunction, OutputTo the junction): the player draws from that junction, nothing to place.
+        bool TryRouteFromJunction(int fromId, int toId) => false;
         // The sockets of a placed building (sim.Sockets). False when the game cannot answer.
         bool TrySockets(int buildingId, List<UiSocket> into) { into.Clear(); return false; }
         // The belts connected to a placed building (sim.BuildingLinks): outFlow true for a belt taking

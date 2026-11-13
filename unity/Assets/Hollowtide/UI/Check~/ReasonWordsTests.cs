@@ -105,6 +105,7 @@ namespace Hollowtide.UI.Check
         [InlineData("no_input", "No free input on the core")]
         [InlineData("no_output", "The mine's output is taken: put a junction on its belt")]
         [InlineData("no_room", "No room for a belt: they touch")]
+        [InlineData("no_branch", "No junction on the mine's belts can reach the core: move one of them")]
         [InlineData("no_route", "No way through from the mine to the core")]
         [InlineData("unchecked", "The game cannot plan a belt here yet. Draw it by hand")]
         [InlineData("not_found", "Start and end the belt on a building or a belt")]
@@ -118,6 +119,9 @@ namespace Hollowtide.UI.Check
         [InlineData(3, 6, "3 bridges 6 wood")]
         public void A_bridge_says_its_price_and_the_count_past_one(int count, int wood, string words) =>
             Assert.Equal(words, W.Bridges(count, new System.Collections.Generic.Dictionary<string, int> { ["wood"] = wood }));
+
+        [Fact]
+        public void A_standing_junction_is_named() => Assert.Equal("The combiner's output is taken: draw the belt from the junction on its belt", ReasonWords.FromJunction("Combiner"));
 
         [Fact]
         public void Too_far_says_what_to_do() => Assert.Equal("Too far: walk closer", W.Text("too_far"));

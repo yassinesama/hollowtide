@@ -1308,6 +1308,7 @@ namespace Hollowtide.UI
             int routeAskStoredTo = routeAskTo;
             routeAskTo = 0;
             routeNote = catalog.Words.Route(reason, fromName, toName);
+            if (reason == "no_output" && game.TryRouteFromJunction(routeFrom, routeAskStoredTo)) routeNote = ReasonWords.FromJunction(fromName);
             routeMark = reason == "no_output" && game.TryRouteOutputAt(routeFrom, routeAskStoredTo, out Vector2 outAt) ? outAt : (Vector2?)null;
             routeFrom = 0;
         }

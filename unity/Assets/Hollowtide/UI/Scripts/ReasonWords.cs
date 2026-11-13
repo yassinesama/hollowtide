@@ -63,6 +63,7 @@ namespace Hollowtide.UI
             ["not_shore"] = "A water belt ends on the shore",
             ["wrecked"] = "It is wrecked: rebuild it first",
             ["output_blocked"] = "Its output faces a building: leave one free tile for a belt, or turn it with R",   // a warning, still placed (sim; design's words)
+            ["no_branch"] = "No junction on its belts can reach there: move one of them",   // sim 26c9b3c
             ["no_room"] = "No room for a belt: they touch",   // sim 9bf7d39
             ["already_linked"] = "These two are joined already: nothing to lay",   // sim a08df40
             ["boxed_in"] = "No free tile beside it for a belt: leave room round it",   // a warning, it is still placed (sim, 12 Nov)
@@ -180,10 +181,14 @@ namespace Hollowtide.UI
         // Why the game has no road for a hand drawn line.
         public string Road(string reason) => reason == "no_route" ? "No way through, even round the obstacles" : Text(reason);
 
+        // A taken output whose belt already has a junction with a free side toward the target (sim 26c9b3c).
+        public static string FromJunction(string fromName) => "The " + fromName.ToLower() + "'s output is taken: draw the belt from the junction on its belt";
+
         // Why the game could not plan a belt between two buildings.
         public string Route(string reason, string fromName, string toName) => reason == "no_input" ? "No free input on the " + toName.ToLower()
             : reason == "no_output" ? "The " + fromName.ToLower() + "'s output is taken: put a junction on its belt"   // sim 9bf7d39 points at the belt
             : reason == "no_room" ? "No room for a belt: they touch"
+            : reason == "no_branch" ? "No junction on the " + fromName.ToLower() + "'s belts can reach the " + toName.ToLower() + ": move one of them"
             : reason == "no_route" ? "No way through from the " + fromName.ToLower() + " to the " + toName.ToLower()
             : reason == "unchecked" ? "The game cannot plan a belt here yet. Draw it by hand"
             : reason == "not_found" ? "Start and end the belt on a building or a belt"   // an end on neither (sim World.Tiles RouteBelt)

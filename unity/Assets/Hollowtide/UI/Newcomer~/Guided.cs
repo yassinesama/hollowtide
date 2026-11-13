@@ -82,7 +82,7 @@ namespace Hollowtide.UI.Newcomer
                     lastStep = tv.Step; stepAt = T; stuckSaid = false; lastActKey = null;
                     // A belt that fed a tower last step keeps feeding it: remember the tower (split or straight).
                     foreach (var k in doneThisStep) if (k.StartsWith("feed ") && int.TryParse(k.Substring(k.LastIndexOf(' ') + 1), out int fedId)) fedTowers.Add(fedId);
-                    doneThisStep.Clear();
+                    doneThisStep.Clear(); pendingJunction = 0;   // a junction laid for the last step is not this step's
                     Say("step " + (tv.Step + 1) + " of " + tv.Steps + ", mission " + tv.Mission + " \"" + MissionPlan.Line(tv.MissionText, tv.MissionCount, tv.MissionTotal) + "\": \"" + tv.Text + "\"  allow: " + string.Join(" ", tv.Allow) + (tv.Button.Length > 0 ? "  button: " + tv.Button : ""));
                 }
                 if (T % Every == 0) Act(tv, refusals);
@@ -337,6 +337,8 @@ namespace Hollowtide.UI.Newcomer
             // No free output, or no way round the belts already there (sim a08df40 answers no_route for a maker
             // whose one output is taken): split its belt with a junction, as the step's sentence says.
             // No free output: the junction goes on the taken output belt itself (sim 9bf7d39 OutputAt).
+            // sim 26c9b3c: a junction already standing with a free side toward the target: start the belt there.
+            if (r.Reason == "no_output" && r.FromJunction) return Belt(r.OutputTo, to, "from the junction already on the belt", allow, refusals, "feed " + from + " " + to);
             if ((r.Reason == "no_output" || r.Reason == "no_route") && !doneThisStep.Contains("split tried " + from + " " + to) && Junction(r.Reason == "no_output" ? r.OutputAt : PosOf(from), j => Belt(j, to, "split " + item + " off at a junction", allow, refusals, "feed " + from + " " + to), allow, refusals)) return true;
             if (r.Reason == "no_input") return Junction(PosOf(to), j => Belt(from, j, "join " + item + " in at a junction", allow, refusals, "feed " + from + " " + to), allow, refusals);
             // Any other no from the route planner: said once a step, with the player's words for it.

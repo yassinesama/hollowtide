@@ -207,7 +207,8 @@ for name in units:
 
 # 5. keys -------------------------------------------------------------------------------------------------------
 code_words = set()
-for path in glob.glob(os.path.join(HOLLOW, "**", "*.cs"), recursive=True):
+# The sim's own folder too: a key sim just wired is read there before it is synced into Unity's Bridge/Sim (13 Nov).
+for path in glob.glob(os.path.join(HOLLOW, "**", "*.cs"), recursive=True) + glob.glob(os.path.join(REPO, "sim", "**", "*.cs"), recursive=True):
     code_words |= set(re.findall(r'"([A-Za-z_][A-Za-z0-9_]*)"', read(path)))
 
 DOC_KEYS = {"what", "displayName", "plural", "_comment"}   # words for the screen, checked by the names rule instead
@@ -255,7 +256,7 @@ for name, e in enemies.items():
     in_range("enemy", name, e, "attacksPerSecond", 0.05, 5, True)
     in_range("enemy", name, e, "windupSeconds", 0, 3)
     in_range("enemy", name, e, "ring", 0, 3, True)
-    in_range("enemy", name, e, "range", 0.5, 30)
+    in_range("enemy", name, e, "range", 0.1, 30)   # a melee reach is about 0.25 m beyond the body (13 Nov)
     if e.get("attacksPerSecond") and e.get("windupSeconds", 0) > 1 / e["attacksPerSecond"]:
         fail("keys", f"enemy {name}: windupSeconds {e['windupSeconds']} is longer than one attack (1 / {e['attacksPerSecond']})")
     if e.get("summons") and not e.get("summonEverySeconds"):

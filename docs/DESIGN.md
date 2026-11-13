@@ -995,3 +995,69 @@ Checked against the game by shift-content (12 Nov): the sawmill takes 2 wood for
 - **Order of game 1**: the sawmill comes right after the FIRST lumber camp. It runs slow and its light says so. The step then tells him where to click (the sawmill) to read "2 wood for 1 plank", and explains the lights (green works, amber slow, red stopped). Only then: "you need 2 camps", the second camp, the junction, its belt.
 - **How a mission is shown**: when a step starts, its sentence appears big in the middle of the screen so it is seen. Then it glides, shrinking, to its place at the top left under the top bar and stays there as the current mission, like a quest log. A step with a count shows it, for example "Build 3 towers 0/3", and ticks up as he builds. A finished mission is ticked before the next one appears.
 - One action per step stays the rule.
+
+### Guided start, first play by Yassine (12 Nov, 23:15): what was wrong
+
+- The camp step forced one spot. He wants any group of trees. While holding the camp, the trees in its reach blink slowly, and the ghost shows trees in reach against trees needed for them to grow back before all are cut ("Trees in reach 5 / 4 needed"). Later steps follow where he really built.
+- The ghost said "No trees in reach" on a camp standing among trees: a wrong reason. The words on screen must be the rules' real reason.
+- The gold frame on the Gather button was drawn beside it on his retina screen.
+- Only one small gold square marked the spot, lost among red and green rings.
+- A guided game showed the night count and day clock though it has no timer.
+- Proven by his screenshots: the game opens sharp at 3456 x 2234.
+
+Lesson: all of these were visible in one look at the real game on his screen. The number checks ran on a test double of the interface and on a bot that never holds a ghost. From now on a new screen is not called ready until its checks run in the real app at his resolution, and one picture of each new step has been looked at.
+
+### Guided start: free building (Yassine, 12 Nov, 23:25). This replaces the forced spots and lines above.
+
+"Let me build whatever I want. You block so I can't do anything if it's not exactly the way you want."
+
+- A guided step names a kind of action and the result that completes it. It never names a place or a route. Any trees, any belt route, a junction or a side join: his choice, as in the normal game.
+- Nothing is refused for being in the wrong place. Only tools the step does not need are hidden from the bar.
+- Steps complete on results: wood arrives at the fire, the sawmill makes planks, the sawmill turns green, planks reach a tower, 3 towers hold stone arrows.
+- Hints are gentle and can be ignored: trees in reach blink while he holds a camp, an arrow sits over the building a step talks about.
+- No "watch it cut, then stop" step: it lasted a second or two and could not be read. The belt mission says why instead: the wood must go somewhere.
+- A success stays on screen long enough to be read (the tick at least 2.5 s; no mission leaves in under 3 s).
+- **Exit button** (Yassine, 12 Nov): the start menu and the pause menu get "Exit game". Routed to shift-ui.
+
+### Sweep ordered by Yassine (12 Nov, late): the screen must never guess
+
+Two wrong messages in ten minutes of play ("No trees in reach", "That is a wall of trees") came from the screen showing its own guess where the rules had the answer, after an audit that was meant to stop this family. The audit named idle reasons; nobody swept the rest. Ordered now, one complete sweep per session, listing every instance by file and line and fixing it or adding a failing check:
+
+- UI: text, colour, numbers and previews computed by the interface where the rules decide; marks placed by formula; defaults shown as facts; numbers typed into text; checks that only run on the stand-in game.
+- World: anything drawn from its own lookups where the rules give the value; "nearest thing" guesses; bridge fields dropped or defaulted; old fallbacks beside the single source.
+- Sim: refusals that return before filling what the screen shows; a Check that judges something other than what was sent; reasons shared by two causes; refusals that cannot say where.
+- Content: every sentence that states a number or rule checked against the data.
+- **No enemy route shown at dusk** (Yassine, 13 Nov): "we can already see from the monsters gathering". Dropped.
+
+## 13 Nov 2026: the bot tournament (Yassine)
+
+He wants several kinds of player as bots, many seeded games each, and truthful numbers on how far each gets and why, shown on a page with visuals.
+
+- One bot with a personality made of dials, so combinations can run: walls (none, a bit, a lot, always the strongest unlocked, a longer wall across the frozen lake in winter), many plain towers against few strong ones, ammo tier (planks only, stone arrows by the combiner, best available), tower mix, economy against defence, hero role, tech path, units.
+- His correction on placement: towers stand where they shoot the road from safety, on high ground above it when the map has it, not on the road where they get attacked.
+- The newcomer bot adds a bit of the strongest walls.
+- Measured per game and per night: the night lost or won, winter reached and passed, Hearthfire damage, damage and kills by source (hero, each tower, each ammo, units), losses and rebuild cost, resources made, spent and wasted, minutes towers starved, tech bought, hero deaths.
+- Page: docs/bot-tournament.html, rebuilt from the data file after each run.
+- His idea, not built, to judge with these numbers: masteries in the tech tree (a hero who becomes a tank and swings all around, a works path that makes faster, a towers path with stronger turrets).
+- **Replay viewer** (Yassine, 13 Nov): about 20 bot games picked from the tournament (the ones that go far, or win in different ways) can be watched from a "Replays" entry on the menu: speed 1 to 10, pause, jump back and forward, jump to a night. Sim picks and saves the games with keyframes, world builds the replay mode (the games are produced on the same engine as the viewer so they replay exactly), ui the list and the transport bar.
+
+### Tournament, first result and Yassine's orders (13 Nov)
+
+First run: 7200 games, none won, furthest night 6, most bots dead by night 3. His verdict: the bots play wrongly. Orders:
+
+- Night 1 must cost nothing: the hero on one side and two or three towers on the other handle it. A bot whose Hearthfire is hit on night 1 is playing wrong (hero not fighting, towers misplaced or unfed, no building at night). Fix the play first.
+- A bot that plays like him: economy first (about 6 lumber camps, 3 sawmills, a mason, 2 then 4 stone mines, a combiner for stone arrows, catapults on stone); at least 10 arrow towers a side on the canyon edge in two lines fed by one trunk belt with junctions; three layers of walls, plank then stone, short where the lake and canyon narrow the way; the arrow belt runs on past the towers into a store so arrows pile up by day, and an unloader at the combiner's output pours the stock back so the belt is flooded when the attack comes.
+- Goal: find a personality that reaches winter. Small rounds of 40 games per personality, improve, rerun.
+- Hero numbers: damage taken, damage dealt by arrows and by sword, deaths.
+- **Tower default stays "nearest"** (Yassine, 13 Nov): the player sets archers first himself; the bots set it as a player would.
+
+## 13 Nov 2026: hero melee, who hits first (Yassine)
+
+- Today enemies seem to hit the hero from too far as soon as they are close. To check: every enemy's melee reach and how it is measured against the hero's sword reach.
+- The mechanic he wants for the sword: if the hero faces an enemy and swings, the enemies in his arc are hit first and do not hit him; a runner dies to one swing. He is hit when an enemy is behind him or outside the arc, or while the sword is on cooldown. So he can kite: swing, run back while it recharges, turn, swing again.
+- Heavy enemies are not stopped by a swing. Enemy archers stay strong against him.
+- Balance direction: small enemies many and weak (the catapult kills them in groups); the others stronger, so the catapult is not the answer to everything.
+- A page drawing every range and reach to scale: docs/ranges.html
+- **What ends a game is the breach** (Yassine, 13 Nov): if an ox breaks the wall and runners then walk in, the ox ended the game. The tournament names the cause of loss by who opened the way (wall damage by kind, time from breach to the first hit on the fire, enemies alive at the breach), not by who landed the last hits.
+- He does not believe night 2 losses for bots on stone arrows; he reviews replays of the 3 best and 3 worst games of the top 3 personalities.
+- **Replays recorded by the tournament itself** (Yassine, 13 Nov): the tournament records its best 3 and worst 3 games per bot as a portable stream of what the screen draws, and the viewer plays it back like a film with no simulation (any speed, instant jumps, exact). This replaces re-playing seeds inside the game, which was slow and not the same game because the two engines round differently.

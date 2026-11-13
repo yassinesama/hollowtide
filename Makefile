@@ -227,8 +227,9 @@ SIM_REF ?= HEAD
 sim-sync:
 	mkdir -p unity/Assets/Hollowtide/Bridge/Sim unity/Temp/sim-sync
 	find unity/Temp/sim-sync -mindepth 1 -delete
-	git archive $(SIM_REF) sim/Core sim/Game | tar -x -C unity/Temp/sim-sync --strip-components=1
+	git archive $(SIM_REF) sim/Core sim/Game $$(git ls-tree -d --name-only $(SIM_REF) sim/View) | tar -x -C unity/Temp/sim-sync --strip-components=1
 	rsync -a --delete --exclude bin --exclude obj --exclude .build --exclude .gitignore --exclude "*.csproj" --exclude "*.meta" unity/Temp/sim-sync/Core unity/Temp/sim-sync/Game unity/Assets/Hollowtide/Bridge/Sim/
+	if [ -d unity/Temp/sim-sync/View ]; then rsync -a --delete --exclude bin --exclude obj --exclude .build --exclude .gitignore --exclude "*.csproj" --exclude "*.meta" unity/Temp/sim-sync/View unity/Assets/Hollowtide/Bridge/Sim/; fi
 	git rev-parse --short $(SIM_REF) > unity/Assets/Hollowtide/Bridge/Sim/SYNCED_FROM
 	bash unity/tools/sim_stamp.sh
 

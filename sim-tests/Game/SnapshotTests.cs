@@ -99,6 +99,35 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_state_names_its_types_without_any_assembly_so_it_loads_on_another_runtime()
+        {
+            // 13 Nov: the type table held assembly-qualified names (mscorlib on Unity's Mono, System.Private.CoreLib here, and Version=0.0.0.0
+            // against 1.0.0.0), so a state never loaded across runtimes. Every name a real state writes now carries no assembly, and reads back
+            // to the same type.
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { CrowdSpacingScale = 1f });
+            sim.Apply(new DebugSpawnUnit("knight", sim.Map.Hearthfire + new Vec2(4, 0), 2));
+            for (int t = 0; t < 200; t++) sim.Tick();
+            var bytes = sim.SaveState();
+            var names = Snapshot.TypeNames(bytes);
+            Assert.NotEmpty(names);
+            foreach (var n in names)
+            {
+                Assert.DoesNotContain("Version=", n);
+                Assert.DoesNotContain("mscorlib", n);
+                Assert.DoesNotContain("CoreLib", n);
+                Assert.DoesNotContain(", ", n);
+                var t = Snapshot.Resolve(n);
+                Assert.NotNull(t);
+                Assert.Equal(n, Snapshot.PortableName(t));
+            }
+            Assert.Equal("System.Collections.Generic.List`1[Hollowtide.Core.Vec2]", Snapshot.PortableName(typeof(System.Collections.Generic.List<Vec2>)));
+            Assert.Equal(typeof(System.Collections.Generic.Dictionary<string, int[]>), Snapshot.Resolve("System.Collections.Generic.Dictionary`2[System.String,System.Int32[]]"));
+            Assert.Equal(typeof(System.Collections.Generic.HashSet<int>), Snapshot.Resolve(Snapshot.PortableName(typeof(System.Collections.Generic.HashSet<int>))));
+            Assert.Equal(sim.Hash(), Hollowtide.Game.Sim.ResumeState(map, G.Content(), bytes, new SimOptions { CrowdSpacingScale = 1f }).Hash());
+        }
+
+        [Fact]
         public void A_state_this_build_cannot_load_is_refused_cleanly()
         {
             var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 7, Keep);

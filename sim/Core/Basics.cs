@@ -18,20 +18,20 @@ namespace Hollowtide.Core
         public static Vec2 operator *(Vec2 a, float k) => new Vec2(a.x * k, a.y * k);
         public static Vec2 operator /(Vec2 a, float k) => new Vec2(a.x / k, a.y / k);
 
-        public float LengthSq => x * x + y * y;
-        public float Length => (float)Math.Sqrt(x * x + y * y);
+        public float LengthSq => F32.SumSquares(x, y);                          // rounded at each step on every runtime (F32, 13 Nov)
+        public float Length => F32.Sqrt(F32.SumSquares(x, y));
 
         public Vec2 Normalized
         {
             get
             {
                 float l = Length;
-                return l > 1e-6f ? new Vec2(x / l, y / l) : Zero;
+                return l > 1e-6f ? new Vec2(F32.Div(x, l), F32.Div(y, l)) : Zero;
             }
         }
 
-        public static float DistSq(Vec2 a, Vec2 b) { float dx = a.x - b.x, dy = a.y - b.y; return dx * dx + dy * dy; }
-        public static float Dist(Vec2 a, Vec2 b) => (float)Math.Sqrt(DistSq(a, b));
+        public static float DistSq(Vec2 a, Vec2 b) => F32.SumSquares(F32.Sub(a.x, b.x), F32.Sub(a.y, b.y));
+        public static float Dist(Vec2 a, Vec2 b) => F32.Sqrt(DistSq(a, b));
 
         /// <summary>Angle in degrees, 0 is east, counter clockwise.</summary>
         /// <summary>For the screen only (facing): never feed it back into a rule, Math.Atan2 may differ between machines.</summary>

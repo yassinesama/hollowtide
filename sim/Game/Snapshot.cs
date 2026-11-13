@@ -28,7 +28,7 @@ namespace Hollowtide.Game
     static class Snapshot
     {
         const int Magic = 0x31535448;   // "HTS1"
-        const int Format = 2;                                                     // 2 (12 Nov): the guided game in the header
+        const int Format = 3;                                                     // 2 (12 Nov): the guided game in the header; 3 (13 Nov): portable type names
 
         const byte TagNull = 0, TagRef = 1, TagExternal = 2, TagNew = 3, TagString = 4, TagBoxed = 5;
 
@@ -68,14 +68,14 @@ namespace Hollowtide.Game
             o.Write(header.GuidedGame);
             o.Write(header.Tick);
             o.Write(header.Hash);
-            o.Write(root.GetType().AssemblyQualifiedName);
+            o.Write(PortableName(root.GetType()));
             o.Write(Shape(root.GetType()));
             o.Write(externals.list.Count);
             o.Write(externals.shape);
             o.Write(w.types.Count);
             foreach (var t in w.types)
             {
-                o.Write(t.AssemblyQualifiedName);
+                o.Write(PortableName(t));
                 o.Write(Shape(t));
             }
             var body = Pack(w.stream.ToArray());                         // squeezed: most of a game is zeros and repeats (44 MB raw, 11 Nov)
@@ -96,6 +96,20 @@ namespace Hollowtide.Game
             catch (EndOfStreamException) { throw new SnapshotRefused("the save is cut short"); }
         }
 
+        /// <summary>The type names in a state's type table, as written (for tests and tools).</summary>
+        internal static List<string> TypeNames(byte[] data)
+        {
+            var r = new BinaryReader(new MemoryStream(data));
+            ReadHeader(data);
+            r.BaseStream.Position = 0;
+            r.ReadInt32(); r.ReadInt32(); r.ReadString(); r.ReadUInt64(); r.ReadInt32(); r.ReadBoolean(); r.ReadInt32(); r.ReadInt32(); r.ReadUInt64();
+            var names = new List<string> { r.ReadString() };
+            r.ReadUInt64(); r.ReadInt32(); r.ReadUInt64();
+            int n = r.ReadInt32();
+            for (int i = 0; i < n; i++) { names.Add(r.ReadString()); r.ReadUInt64(); }
+            return names;
+        }
+
         /// <summary>Reads a state written by Write into root, a fresh object of the same type built from the same content and map.</summary>
         public static void ReadInto(byte[] data, object root, IEnumerable<object> externalRoots)
         {
@@ -105,7 +119,7 @@ namespace Hollowtide.Game
                 ReadHeader(data);
                 r.BaseStream.Position = 0;
                 r.ReadInt32(); r.ReadInt32(); r.ReadString(); r.ReadUInt64(); r.ReadInt32(); r.ReadBoolean(); r.ReadInt32(); r.ReadInt32(); r.ReadUInt64();
-                if (r.ReadString() != root.GetType().AssemblyQualifiedName || r.ReadUInt64() != Shape(root.GetType())) throw new SnapshotRefused("the game has changed since this save");
+                if (r.ReadString() != PortableName(root.GetType()) || r.ReadUInt64() != Shape(root.GetType())) throw new SnapshotRefused("the game has changed since this save");
                 var externals = Walk(externalRoots);
                 if (r.ReadInt32() != externals.list.Count || r.ReadUInt64() != externals.shape) throw new SnapshotRefused("the content has changed since this save");
                 int nTypes = r.ReadInt32();
@@ -114,7 +128,7 @@ namespace Hollowtide.Game
                 {
                     string name = r.ReadString();
                     ulong shape = r.ReadUInt64();
-                    var t = Type.GetType(name, false);
+                    var t = Resolve(name);
                     if (t == null) throw new SnapshotRefused("a part of the game is gone: " + name);
                     if (Shape(t) != shape) throw new SnapshotRefused("a part of the game changed shape: " + t.FullName);
                     types[i] = t;
@@ -196,6 +210,68 @@ namespace Hollowtide.Game
             }
         }
 
+        /// <summary>
+        /// 13 Nov (a state must load on the app's runtime and on .NET alike): a type's name with no assembly in it, generic arguments and arrays
+        /// spelled out the same way: "System.Collections.Generic.List`1[Hollowtide.Core.Vec2]", "System.Int32[]". Assembly-qualified names differ
+        /// between runtimes (mscorlib against System.Private.CoreLib, Version=0.0.0.0 against 1.0.0.0), which refused every state across them.
+        /// </summary>
+        internal static string PortableName(Type t)
+        {
+            if (t.IsArray) return PortableName(t.GetElementType()) + "[]";
+            if (t.IsGenericType && !t.IsGenericTypeDefinition)
+            {
+                var args = t.GetGenericArguments();
+                var parts = new string[args.Length];
+                for (int i = 0; i < args.Length; i++) parts[i] = PortableName(args[i]);
+                return t.GetGenericTypeDefinition().FullName + "[" + string.Join(",", parts) + "]";
+            }
+            return t.FullName ?? t.Name;
+        }
+
+        static readonly Dictionary<string, Type> resolved = new Dictionary<string, Type>();
+
+        /// <summary>The type a portable name stands for, looked up in the core library and the sim's own assemblies; null when it is gone.</summary>
+        internal static Type Resolve(string name)
+        {
+            lock (resolved)
+            {
+                if (resolved.TryGetValue(name, out var known)) return known;
+                var t = ResolveUncached(name);
+                resolved[name] = t;
+                return t;
+            }
+        }
+
+        static Type ResolveUncached(string name)
+        {
+            if (name.EndsWith("[]")) return ResolveUncached(name.Substring(0, name.Length - 2))?.MakeArrayType();
+            int open = name.IndexOf('[');
+            if (open > 0 && name.EndsWith("]"))
+            {
+                var def = ResolveUncached(name.Substring(0, open));
+                if (def == null) return null;
+                var args = new List<Type>();
+                int depth = 0, start = open + 1;
+                for (int i = open + 1; i < name.Length - 1; i++)
+                {
+                    if (name[i] == '[') depth++;
+                    else if (name[i] == ']') depth--;
+                    else if (name[i] == ',' && depth == 0) { args.Add(ResolveUncached(name.Substring(start, i - start))); start = i + 1; }
+                }
+                args.Add(ResolveUncached(name.Substring(start, name.Length - 1 - start)));
+                if (args.Contains(null)) return null;
+                return def.MakeGenericType(args.ToArray());
+            }
+            // The collections live in different assemblies on each runtime (HashSet: System.Collections on .NET, System.Core on Mono): ask them all.
+            foreach (var a in new[] { typeof(object).Assembly, typeof(List<>).Assembly, typeof(HashSet<>).Assembly, typeof(Queue<>).Assembly, typeof(SortedSet<>).Assembly,
+                                      typeof(SortedDictionary<,>).Assembly, typeof(LinkedList<>).Assembly, typeof(Hollowtide.Core.World).Assembly, typeof(Snapshot).Assembly })
+            {
+                var t = a.GetType(name, false);
+                if (t != null) return t;
+            }
+            return Type.GetType(name, false);
+        }
+
         static ulong Shape(Type t)
         {
             lock (shapeCache)
@@ -203,10 +279,10 @@ namespace Hollowtide.Game
                 if (shapeCache.TryGetValue(t, out ulong h)) return h;
                 h = 14695981039346656037UL;
                 void Mix(string s) { foreach (char c in s) { h ^= c; h *= 1099511628211UL; } h ^= 0xff; h *= 1099511628211UL; }
-                Mix(t.FullName ?? t.Name);
-                if (t.IsArray) Mix("[]" + t.GetElementType().FullName);
+                Mix(PortableName(t));
+                if (t.IsArray) Mix("[]" + PortableName(t.GetElementType()));
                 else if (!t.IsPrimitive && !t.IsEnum && t != typeof(string))
-                    foreach (var f in Fields(t)) { Mix(f.Name); Mix(f.FieldType.FullName ?? f.FieldType.Name); }
+                    foreach (var f in Fields(t)) { Mix(f.Name); Mix(PortableName(f.FieldType)); }
                 if (t.IsEnum) Mix(Enum.GetUnderlyingType(t).FullName);
                 shapeCache[t] = h;
                 return h;

@@ -672,13 +672,13 @@ namespace Hollowtide.Core
                         && (StopsUnits(side1) || StopsUnits(side2) || Grid.CliffBetween(here, side1) || Grid.CliffBetween(here, side2)))
                     {
                         // Squeezing past a corner: slide along whichever side is open instead.
-                        if (!StopsUnits(side1) && !Grid.CliffBetween(here, side1) && !Grid.WallStopsUnits(here, side1)) { u.x[s] += dir.x * step; }
-                        else if (!StopsUnits(side2) && !Grid.CliffBetween(here, side2) && !Grid.WallStopsUnits(here, side2)) { u.y[s] += dir.y * step; }
+                        if (!StopsUnits(side1) && !Grid.CliffBetween(here, side1) && !Grid.WallStopsUnits(here, side1)) { u.x[s] = F32.MulAdd(dir.x, step, u.x[s]); }
+                        else if (!StopsUnits(side2) && !Grid.CliffBetween(here, side2) && !Grid.WallStopsUnits(here, side2)) { u.y[s] = F32.MulAdd(dir.y, step, u.y[s]); }
                         else { u.state[s] = (byte)UnitState.Idle; u.idle[s] = IdleReason.NoPath; continue; }
                         u.state[s] = (byte)UnitState.Walking;
                         continue;
                     }
-                    u.x[s] += dir.x * step; u.y[s] += dir.y * step;
+                    u.x[s] = F32.MulAdd(dir.x, step, u.x[s]); u.y[s] = F32.MulAdd(dir.y, step, u.y[s]);
                     u.facing[s] = dir.AngleDegrees;
                     u.state[s] = (byte)UnitState.Walking;
                     u.targetId[s] = 0;
@@ -1442,7 +1442,7 @@ namespace Hollowtide.Core
         {
             Enemies.windup[s] = 0; // on the move: a swing being wound up is dropped
             var e = Enemies;
-            var to = new Vec2(pos.x + dir.x * step, pos.y + dir.y * step);
+            var to = new Vec2(F32.MulAdd(dir.x, step, pos.x), F32.MulAdd(dir.y, step, pos.y));   // rounded at each step on every runtime (F32)
             if (!k.Flies && !CanStep(k, pos, to))
             {
                 // Rock, woods, water or a cliff ahead (a walker with no road heads straight on): slide along it, or stand.

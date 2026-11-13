@@ -1117,6 +1117,24 @@ namespace Hollowtide.Core
             y0 = Grid.CellY(pos.y - half + 0.01f); y1 = Grid.CellY(pos.y + half - 0.01f);
         }
 
+        /// <summary>
+        /// 12 Nov (a camp among trees whose belt could not leave it): true when a cell beside this footprint can take a belt now (a free tile, or a
+        /// belt, fork or building already there to link to). False: placed here, nothing can carry its goods away until a tree beside it is cut.
+        /// </summary>
+        public bool HasWayOut(int kind, Vec2 pos)
+        {
+            FootprintCells(kind, pos, out int x0, out int y0, out int x1, out int y1);
+            bool free(int x, int y)
+            {
+                if (x < 0 || y < 0 || x >= Grid.Width || y >= Grid.Height) return false;
+                int c = y * Grid.Width + x;
+                return beltAt[c] > 0 || forkAt[c] > 0 || buildingAt[c] > 0 || CheckBeltTile(c) == null;
+            }
+            for (int x = x0; x <= x1; x++) if (free(x, y0 - 1) || free(x, y1 + 1)) return true;
+            for (int y = y0; y <= y1; y++) if (free(x0 - 1, y) || free(x1 + 1, y)) return true;
+            return false;
+        }
+
         static Vec2 Step(int side) => side == 0 ? new Vec2(0, 1) : side == 1 ? new Vec2(1, 0) : side == 2 ? new Vec2(0, -1) : new Vec2(-1, 0);
 
         // ----- links -----

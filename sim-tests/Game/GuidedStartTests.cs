@@ -134,17 +134,17 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Start(0);
             sim.Tick();
             Assert.Equal(Reasons.GuidedStep, sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-7, 9), 0)).Reason);
-            Assert.Equal(Reasons.GuidedSpot, sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(9, 11), 0)).Reason);
+            Assert.True(sim.Check(new PlaceBuilding("lumber_camp", new Vec2(-7, 13), 0)).Ok);                       // the step's kind, any trees (no spot)
             Assert.Equal(Reasons.GuidedStep, sim.Apply(new GrowHearthfire()).Reason);
             Assert.Equal(Reasons.GuidedStep, sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-7.5f, 7.5f), new Vec2(-7.5f, 3.5f) })).Reason);
             Assert.Equal(Reasons.GuidedStep, sim.Apply(new HeroGather(1)).Reason);
             Assert.True(sim.Apply(new HeroMove(new Vec2(2, 2))).Ok);                             // alwaysAllow
             Assert.True(sim.Apply(new DebugGive("wood", 1)).Ok);                                 // tools are never refused
             Assert.True(sim.Check(new PlaceBuilding("lumber_camp", new Vec2(-7, 9), 0)).Ok);
-            // A belt step: only a belt from the camp's mark to the core's.
+            // A belt step: any belt, any route; still nothing else.
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-7, 9), 0)).Ok);
             Until(sim, "belt", 120);
-            Assert.Equal(Reasons.GuidedSpot, sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-7.5f, 7.5f), new Vec2(-12.5f, 7.5f) })).Reason);
+            Assert.True(sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-7.5f, 7.5f), new Vec2(-12.5f, 7.5f) })).Ok);
             Assert.Equal(Reasons.GuidedStep, sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-7, 13), 0)).Reason);
         }
 
@@ -225,14 +225,13 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_guided_belt_step_lays_the_shown_line_whatever_way_it_is_dragged()
+        public void A_guided_belt_step_takes_any_route_and_passes_on_the_wood_that_arrives()
         {
-            var tiles = new List<string>();
             var drags = new[]
             {
-                L(-7.5f, 7.5f, -1.5f, 2.5f),                                  // straight from mark to mark
-                L(-7.5f, 7.5f, -7.5f, 2.5f, -1.5f, 2.5f),                    // down first, then across
-                L(-7f, 8f, -7f, 7f, -1f, 7f, -1f, 2f),                        // across first, off the tile centres
+                L(-7.5f, 8.5f, -7.5f, 3.5f, -1.5f, 3.5f, -1.5f, 2.5f),                               // from inside the camp: down, then across
+                L(-6.5f, 8.5f, -6.5f, 7.5f, -1.5f, 7.5f, -1.5f, 2.5f),                               // out, across, then down
+                L(-6.5f, 9.5f, 2.5f, 9.5f, 2.5f, -4.5f, 0.5f, -4.5f, 0.5f, -1.5f),                   // the long way round, into the core from below
             };
             foreach (var drag in drags)
             {
@@ -240,92 +239,382 @@ namespace Hollowtide.Sim.Tests.Game
                 sim.Tick();
                 Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-7, 9), 0)).Ok);
                 Until(sim, "belt", 120);
-                var shown = sim.State.Tutorial.BeltLine;
-                Assert.NotEmpty(shown);
+                Assert.Equal("belt", sim.State.Tutorial.Id);
                 var r = sim.Apply(new PlaceBelt(drag));
                 Assert.True(r.Ok, r.Reason);
-                var laid = new List<string>();
-                var bp = sim.World.BeltPieces;
-                for (int p = 0; p < bp.High; p++) if (bp.IsAlive(p)) laid.Add(bp.Items[p].Pos.ToString());
-                laid.Sort();
-                tiles.Add(string.Join(" ", laid));
-                output.WriteLine($"shown {string.Join(" ", shown)}; laid {tiles[tiles.Count - 1]}");
-                Assert.Equal(Reasons.GuidedSpot, sim.Check(new PlaceBelt(L(-7.5f, 7.5f, -12.5f, 7.5f))).Reason);   // elsewhere: refused
+                Until(sim, "grow", 180);
+                output.WriteLine($"laid {string.Join(" ", r.Points)}, now {sim.State.Tutorial.Id}");
+                output.WriteLine($"{string.Join(" ", drag)}: grow at {sim.TickCount / 20} s");
+                Assert.Equal("grow", sim.State.Tutorial.Id);
             }
-            Assert.Equal(tiles[0], tiles[1]);
-            Assert.Equal(tiles[0], tiles[2]);
         }
 
         [Fact]
-        public void The_scripted_player_completes_content_guided_wood_and_guided_stone()
+        public void A_camp_says_trees_in_reach_and_how_many_keep_it_cutting_and_fewer_is_placed_with_a_warning()
+        {
+            var sim = Start(0);
+            sim.Tick();
+            var good = sim.Check(new PlaceBuilding("lumber_camp", new Vec2(-7, 9), 0));
+            output.WriteLine($"camp at the grove: {good.InReach} in reach, {good.Needed} needed, warning {good.Warning}");
+            Assert.True(good.Ok);
+            Assert.Equal(4, good.Needed);                                                       // 1 wood every 2 s over 0.125 a second a tree
+            // Leave fewer than four trees standing in its reach: still placed, with the warning.
+            var n = sim.World.Nodes;
+            int woods = sim.World.Nodes.Items.Length > 0 ? sim.Content.Tables.NodeKinds.Find("woods") : -1;
+            int kept = 0;
+            for (int s = 0; s < n.High; s++)
+                if (n.IsAlive(s) && n.Items[s].Kind == woods && Vec2.Dist(n.Items[s].Pos, new Vec2(-7, 9)) < 12f && kept++ >= 2) n.items[s].Remaining = 0;
+            var few = sim.Check(new PlaceBuilding("lumber_camp", new Vec2(-7, 9), 0));
+            output.WriteLine($"thinned: {few.InReach} in reach, {few.Needed} needed, warning {few.Warning}, {few.Reason}");
+            Assert.True(few.Ok, few.Reason);
+            Assert.True(few.InReach > 0 && few.InReach < 4);
+            Assert.Equal(Reasons.FewTrees, few.Warning);
+            Assert.Equal(0, sim.Check(new PlaceBuilding("sawmill", new Vec2(-1.5f, 8.5f), 0)).Needed);
+        }
+
+        [Fact]
+        public void A_pass_can_count_only_what_was_built_on_a_named_step()
+        {
+            const string json = @"{""games"": [{
+  ""name"": ""Two camps"", ""map"": ""first"", ""ring"": 0, ""sightTiles"": 40, ""startPile"": {""wood"": 400}, ""rules"": {""coreCanDie"": false},
+  ""places"": {},
+  ""steps"": [
+    {""id"": ""camp"", ""allow"": [""place:lumber_camp""], ""pass"": {""trigger"": ""buildingPlaced"", ""kind"": ""lumber_camp""}, ""then"": {""do"": ""next""}},
+    {""id"": ""camp2"", ""allow"": [""place:lumber_camp"", ""belt""], ""pass"": {""trigger"": ""itemsOut"", ""kind"": ""lumber_camp"", ""built"": ""camp2"", ""count"": 3}, ""then"": {""do"": ""next""}},
+    {""id"": ""end"", ""allow"": [""none""], ""pass"": {""trigger"": ""buttonPressed"", ""button"": ""Play""}, ""then"": {""do"": ""openRealGame""}}
+  ]}]}";
+            var c = G.Content();
+            c.Tutorial = JObject.Parse(json);
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f });
+            sim.Tick();
+            Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-7, 9), 0)).Ok);
+            Until(sim, "camp2", 10);
+            Assert.True(sim.Apply(new PlaceBelt(L(-7.5f, 7.5f, -7.5f, 3.5f, -1.5f, 3.5f, -1.5f, 2.5f))).Ok);   // the first camp's wood flows: not counted
+            for (int t = 0; t < 20 * 60; t++) sim.Tick();
+            Assert.Equal("camp2", sim.State.Tutorial.Id);
+            int second = PlaceNear(sim, "lumber_camp", new Vec2(-7, 15), r => r.Warning == null);
+            BeltFrom(sim, second, FirstOf(sim, "hearthfire"), false, false, "second camp to the fire");
+            Until(sim, "end", 120);
+            Assert.Equal("end", sim.State.Tutorial.Id);
+        }
+
+        // ----- free building (12 Nov, Yassine: "let me build whatever I want"): a player who picks his own spots and routes -----
+
+        /// <summary>One way to play: which trees, which belt shape (the long way round or not), where the buildings go.</summary>
+        public sealed class Layout
+        {
+            public string Name;
+            public Vec2 Grove1, Grove2, Sawmill, Tower, Quarry, Combiner, Hub;
+            public Vec2[] Towers;
+            public bool LongBelt, YFirst;
+        }
+
+        public static readonly Layout[] Layouts =
+        {
+            new Layout { Name = "north groves, short belts", Grove1 = new Vec2(5, 13), Grove2 = new Vec2(-6, 9), Sawmill = new Vec2(-5.5f, 3.5f), Tower = new Vec2(10, 4),
+                Quarry = new Vec2(13, -5), Combiner = new Vec2(6.5f, -3.5f), Hub = new Vec2(6.5f, -7.5f), Towers = new[] { new Vec2(10, -10), new Vec2(3, -10), new Vec2(6, -13) } },
+            new Layout { Name = "far south grove, the long way round", Grove1 = new Vec2(1, -16), Grove2 = new Vec2(5, 9), Sawmill = new Vec2(-6.5f, -4.5f), Tower = new Vec2(-10, 2),
+                Quarry = new Vec2(9, -7), Combiner = new Vec2(4.5f, -4.5f), Hub = new Vec2(-0.5f, -6.5f), Towers = new[] { new Vec2(-4, -10), new Vec2(-6, -5), new Vec2(2, -10) }, LongBelt = true },
+            new Layout { Name = "west grove, belts turning the other way", Grove1 = new Vec2(-7, 13), Grove2 = new Vec2(5, 9), Sawmill = new Vec2(6.5f, 5.5f), Tower = new Vec2(4, -6),
+                Quarry = new Vec2(13, -1), Combiner = new Vec2(9.5f, -4.5f), Hub = new Vec2(9.5f, -9.5f), Towers = new[] { new Vec2(13, -11), new Vec2(6, -12), new Vec2(9, -14) }, YFirst = true },
+        };
+
+        public static IEnumerable<object[]> LayoutIndex() { for (int i = 0; i < Layouts.Length; i++) yield return new object[] { i }; }
+
+        Hollowtide.Game.Sim Pass(Hollowtide.Game.Sim sim, string step, int seconds)
+        {
+            var v = sim.State.Tutorial;
+            for (int t = 0; t < seconds * 20 && v.Id == step && !v.Finished; t++) sim.Tick();
+            output.WriteLine($"  {step} passed: {v.Id != step || v.Finished} at {sim.TickCount / 20} s, now {v.Id}");
+            Assert.True(v.Id != step || v.Finished, $"stuck on {step}");
+            return sim;
+        }
+
+        void At(Hollowtide.Game.Sim sim, string step)
+        {
+            var v = sim.State.Tutorial;
+            for (int t = 0; t < 20 * 10 && v.Id != step && !v.Finished; t++) sim.Tick();
+            Assert.Equal(step, v.Id);
+        }
+
+        static Building B(Hollowtide.Game.Sim sim, int id) { Assert.True(sim.World.Buildings.TryResolve(id, out int s)); return sim.World.Buildings.Items[s]; }
+
+        static IEnumerable<Vec2> Cells(Hollowtide.Game.Sim sim, int id)
+        {
+            var b = B(sim, id);
+            float h = sim.Content.Tables.Buildings[b.Kind].Size * 0.5f;
+            for (float x = b.Pos.x - h + 0.5f; x < b.Pos.x + h; x += 1) for (float y = b.Pos.y - h + 0.5f; y < b.Pos.y + h; y += 1) yield return new Vec2(x, y);
+        }
+
+        static List<Vec2> PathOf(params Vec2[] corners)
+        {
+            var r = new List<Vec2>();
+            foreach (var c in corners) if (r.Count == 0 || Vec2.Dist(r[r.Count - 1], c) > 0.01f) r.Add(c);
+            for (int i = r.Count - 2; i >= 1; i--)
+                if ((System.Math.Abs(r[i - 1].x - r[i].x) < 0.01f && System.Math.Abs(r[i].x - r[i + 1].x) < 0.01f) || (System.Math.Abs(r[i - 1].y - r[i].y) < 0.01f && System.Math.Abs(r[i].y - r[i + 1].y) < 0.01f)) r.RemoveAt(i);
+            return r;
+        }
+
+        static float Length(List<Vec2> p) { float n = 0; for (int i = 1; i < p.Count; i++) n += System.Math.Abs(p[i].x - p[i - 1].x) + System.Math.Abs(p[i].y - p[i - 1].y); return n; }
+
+        static IEnumerable<List<Vec2>> Routes(Vec2 a, Vec2 e, bool longWay, bool yFirst)
+        {
+            if (!longWay)
+            {
+                if (yFirst) { yield return PathOf(a, new Vec2(a.x, e.y), e); yield return PathOf(a, new Vec2(e.x, a.y), e); }
+                else { yield return PathOf(a, new Vec2(e.x, a.y), e); yield return PathOf(a, new Vec2(a.x, e.y), e); }
+                // A step out first, the way a player leaves a grove by its open side, then the corner.
+                for (int k = 1; k <= 6; k++)
+                    foreach (var dir in new[] { new Vec2(0, 1), new Vec2(1, 0), new Vec2(0, -1), new Vec2(-1, 0) })
+                    {
+                        var p = a + dir * k;
+                        yield return PathOf(a, p, new Vec2(e.x, p.y), e);
+                        yield return PathOf(a, p, new Vec2(p.x, e.y), e);
+                    }
+                yield break;
+            }
+            for (int d = 3; d <= 9; d += 2)                                                     // around: out past both ends, across, back in
+            {
+                float top = System.Math.Max(a.y, e.y) + d, bottom = System.Math.Min(a.y, e.y) - d, right = System.Math.Max(a.x, e.x) + d, left = System.Math.Min(a.x, e.x) - d;
+                yield return PathOf(a, new Vec2(a.x, top), new Vec2(e.x, top), e);
+                yield return PathOf(a, new Vec2(a.x, bottom), new Vec2(e.x, bottom), e);
+                yield return PathOf(a, new Vec2(right, a.y), new Vec2(right, e.y), e);
+                yield return PathOf(a, new Vec2(left, a.y), new Vec2(left, e.y), e);
+                yield return PathOf(a, new Vec2(right, a.y), new Vec2(right, top), new Vec2(e.x, top), e);    // round and in from above
+                yield return PathOf(a, new Vec2(left, a.y), new Vec2(left, top), new Vec2(e.x, top), e);
+            }
+        }
+
+        /// <summary>A belt from one building to another as a player drags it: the shortest that Check takes, or the shortest of the long ways round.</summary>
+        List<Vec2> BeltFrom(Hollowtide.Game.Sim sim, int from, int to, bool longWay, bool yFirst, string what, System.Func<List<Vec2>, bool> want = null)
+        {
+            List<Vec2> best = null; float bestLen = float.MaxValue;
+            foreach (var a in Cells(sim, from))
+                foreach (var e in Cells(sim, to))
+                    foreach (var r in Routes(a, e, longWay, yFirst))
+                    {
+                        float len = Length(r);
+                        if (len >= bestLen || (want != null && !want(r))) continue;
+                        var c = sim.Check(new PlaceBelt(r));
+                        if (c.Ok && !c.EndsBesideBelt) { best = r; bestLen = len; }
+                    }
+            if (best == null && longWay) return BeltFrom(sim, from, to, false, yFirst, what + " (no long way fits)", want);
+            if (best == null)
+            {
+                var why = new Dictionary<string, int>();
+                foreach (var a in Cells(sim, from)) foreach (var e in Cells(sim, to)) foreach (var r in Routes(a, e, false, yFirst)) { var c = sim.Check(new PlaceBelt(r)); string k = c.Ok ? "ends beside a belt" : c.Reason; why[k] = why.TryGetValue(k, out int n) ? n + 1 : 1; }
+                Assert.Fail($"{what}: no belt fits ({string.Join(", ", why.Select(x => x.Key + " " + x.Value))})");
+            }
+            var done = sim.Apply(new PlaceBelt(best));
+            Assert.True(done.Ok, $"{what}: {done.Reason}");
+            output.WriteLine($"  {what}: belt {string.Join(" ", done.Points)}");
+            return new List<Vec2>(done.Points);
+        }
+
+        /// <summary>A building of the kind at the free spot nearest the wish that Check takes (and the extra test, when given); its id.</summary>
+        int PlaceNear(Hollowtide.Game.Sim sim, string kind, Vec2 wish, System.Func<Result, bool> good = null, int rotation = 0)
+        {
+            float size = sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding(kind)].Size;
+            float off = ((int)size % 2 == 1) ? 0.5f : 0f;
+            var spots = new List<Vec2>();
+            for (int dx = -8; dx <= 8; dx++) for (int dy = -8; dy <= 8; dy++) spots.Add(new Vec2((float)System.Math.Floor(wish.x) + off + dx, (float)System.Math.Floor(wish.y) + off + dy));
+            spots.Sort((p, q) => Vec2.Dist(p, wish).CompareTo(Vec2.Dist(q, wish)));
+            foreach (var at in spots)
+            {
+                var c = sim.Check(new PlaceBuilding(kind, at, rotation));
+                if (!c.Ok || (good != null && !good(c))) continue;
+                var r = sim.Apply(new PlaceBuilding(kind, at, rotation));
+                Assert.True(r.Ok, r.Reason);
+                output.WriteLine($"  {kind} at {at}: in reach {c.InReach}, needed {c.Needed}, warning {c.Warning ?? "-"}");
+                return r.Id;
+            }
+            Assert.Fail($"no spot for {kind} near {wish}");
+            return 0;
+        }
+
+        static List<Vec2> TilesOf(List<Vec2> belt)
+        {
+            var tiles = new List<Vec2>();
+            for (int i = 0; i + 1 < belt.Count; i++)
+            {
+                var d = belt[i + 1] - belt[i];
+                int n = (int)System.Math.Round(System.Math.Abs(d.x) + System.Math.Abs(d.y));
+                for (int k = 0; k < n; k++) tiles.Add(belt[i] + d * (k / (float)n));
+            }
+            tiles.Add(belt[belt.Count - 1]);
+            return tiles;
+        }
+
+        /// <summary>A sawmill dropped across a laid belt (the belt runs in at its back and out at its front); its id and the tile it stands on.</summary>
+        int SawmillOn(Hollowtide.Game.Sim sim, List<Vec2> belt, out int at)
+        {
+            var tiles = TilesOf(belt);
+            for (int i = tiles.Count - 5; i >= 2; i--)                                           // the stretch nearest the fire: room for a junction before it
+            {
+                var d1 = tiles[i] - tiles[i - 1]; var d2 = tiles[i + 1] - tiles[i];
+                if (Vec2.Dist(d1, d2) > 0.01f || Vec2.Dist(tiles[i - 1] - tiles[i - 2], d1) > 0.01f || Vec2.Dist(tiles[i + 2] - tiles[i + 1], d1) > 0.01f) continue;   // straight through and a tile beyond
+                for (int rot = 0; rot < 4; rot++)
+                {
+                    var c = sim.Check(new PlaceBuilding("sawmill", tiles[i], rot));
+                    if (!c.Ok || c.Warning != null || c.Links == null || !c.Links.Any(l => l.Out) || !c.Links.Any(l => !l.Out)) continue;
+                    var r = sim.Apply(new PlaceBuilding("sawmill", tiles[i], rot));
+                    Assert.True(r.Ok, r.Reason);
+                    output.WriteLine($"  sawmill across the belt at {tiles[i]}, rotation {rot}");
+                    at = i;
+                    return r.Id;
+                }
+            }
+            var whyNot = new List<string>();
+            for (int i = 2; i + 3 < tiles.Count; i++) for (int rot = 0; rot < 4; rot++) { var c = sim.Check(new PlaceBuilding("sawmill", tiles[i], rot)); whyNot.Add($"{tiles[i]} r{rot} {(c.Ok ? "ok" : c.Reason)} {c.Warning} links {c.Links?.Count(l => l.Out)}/{c.Links?.Count(l => !l.Out)}"); }
+            Assert.Fail("no straight stretch of the belt takes a sawmill: " + string.Join("; ", whyNot.Take(24)));
+            at = 0;
+            return 0;
+        }
+
+        /// <summary>A junction dropped on a laid belt (between tiles lo and hi), on the tile nearest the given point that takes one.</summary>
+        int JunctionOn(Hollowtide.Game.Sim sim, List<Vec2> belt, Vec2 near, int lo = 1, int hi = -1)
+        {
+            var tiles = TilesOf(belt);
+            if (hi < 0) hi = tiles.Count - 2;
+            var order = Enumerable.Range(lo, System.Math.Max(0, hi - lo + 1)).OrderBy(i => Vec2.Dist(tiles[i], near));
+            foreach (int i in order)
+            {
+                var c = sim.Check(new PlaceBuilding("belt_junction", tiles[i], 0));
+                if (!c.Ok) continue;
+                var r = sim.Apply(new PlaceBuilding("belt_junction", tiles[i], 0));
+                output.WriteLine($"  junction on the belt at {tiles[i]}");
+                return r.Id;
+            }
+            Assert.Fail($"no tile of the belt takes a junction ({string.Join(", ", Enumerable.Range(lo, System.Math.Max(0, hi - lo + 1)).Select(i => sim.Check(new PlaceBuilding("belt_junction", tiles[i], 0)).Reason).Distinct())})");
+            return 0;
+        }
+
+        /// <summary>A belt with a straight run of eight tiles going south, where a sawmill can be dropped across it.</summary>
+        static bool SouthStretch(List<Vec2> p)
+        {
+            for (int i = 0; i + 1 < p.Count; i++)
+            {
+                if (System.Math.Abs(p[i].x - p[i + 1].x) > 0.01f || p[i].y - System.Math.Max(p[i + 1].y, 2f) < 8) continue;   // above the fire (its top edge at 2)
+                bool clear = true;                                                              // no other run alongside, where the sawmill's width goes
+                for (int k = 0; k + 1 < p.Count; k++) if (k != i && System.Math.Abs(p[k].x - p[k + 1].x) < 0.01f && System.Math.Abs(p[k].x - p[i].x) < 2.5f) clear = false;
+                if (clear) return true;
+            }
+            return false;
+        }
+
+        [Theory]
+        [MemberData(nameof(LayoutIndex))]
+        public void Guided_wood_finishes_whatever_trees_and_routes_the_player_picks(int layout)
+        {
+            var lay = Layouts[layout];
+            output.WriteLine($"layout: {lay.Name}");
+            var sim = Real("guided-wood");
+            var v = sim.State.Tutorial;
+            sim.Tick();
+            At(sim, "camp");
+            int camp = PlaceNear(sim, "lumber_camp", lay.Grove1, c => c.Warning == null && c.InReach >= c.Needed);
+            Pass(sim, "camp", 10);
+            At(sim, "belt");
+            var woodLine = BeltFrom(sim, camp, FirstOf(sim, "hearthfire"), lay.LongBelt, lay.YFirst, "camp to the fire", SouthStretch);   // room for a sawmill (in at its back, north)
+            Pass(sim, "belt", 90);
+            At(sim, "sawmill");
+            int mill = SawmillOn(sim, woodLine, out int millAt);                                // dropped across his belt
+            Pass(sim, "sawmill", 120);
+            At(sim, "readSawmill");
+            Assert.True(sim.Apply(new SelectBuilding(mill)).Ok);
+            Pass(sim, "readSawmill", 10);
+            At(sim, "camp2");
+            int camp2 = PlaceNear(sim, "lumber_camp", lay.Grove2, c => c.Warning == null && c.InReach >= c.Needed);
+            Pass(sim, "camp2", 10);
+            At(sim, "green");
+            int split = JunctionOn(sim, woodLine, B(sim, camp2).Pos, 1, millAt - 3);                         // on the wood, before the sawmill
+            BeltFrom(sim, camp2, split, false, lay.YFirst, "second camp to the junction");
+            Pass(sim, "green", 180);
+            At(sim, "tower");
+            int tower = PlaceNear(sim, "arrow_tower", lay.Tower);
+            Pass(sim, "tower", 10);
+            At(sim, "feed");
+            int feedJ = JunctionOn(sim, woodLine, B(sim, tower).Pos, millAt + 3);                             // on the planks, after the sawmill
+            BeltFrom(sim, feedJ, tower, false, lay.YFirst, "planks to the tower");
+            Pass(sim, "feed", 180);
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            Pass(sim, "right", 150);
+            At(sim, "fight");
+            Assert.True(sim.Apply(new HeroMove(new Vec2(-14, 0))).Ok);
+            Pass(sim, "fight", 150);
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            At(sim, "dawn1");
+            Assert.True(sim.Apply(new TutorialButton("Next")).Ok);
+            for (int t = 0; t < 20 * 20 && !v.Finished; t++) sim.Tick();
+            Assert.True(v.Finished);
+            Assert.Equal("guided-stone", v.NextGameId);
+            output.WriteLine($"guided-wood done at {sim.TickCount / 20} s");
+        }
+
+        [Theory]
+        [MemberData(nameof(LayoutIndex))]
+        public void Guided_stone_finishes_whatever_quarry_and_routes_the_player_picks(int layout)
+        {
+            var lay = Layouts[layout];
+            output.WriteLine($"layout: {lay.Name}");
+            var sim = Real("guided-stone");
+            var v = sim.State.Tutorial;
+            sim.Tick();
+            At(sim, "grow");
+            var grow = sim.Apply(new GrowHearthfire());
+            Assert.True(grow.Ok, grow.Reason);
+            Pass(sim, "grow", 10);
+            At(sim, "mine");
+            int mine = PlaceNear(sim, "mine", lay.Quarry, c => c.InReach > 0 && c.Warning != Reasons.BoxedIn);
+            Pass(sim, "mine", 10);
+            At(sim, "combiner");
+            int comb = PlaceNear(sim, "combiner", lay.Combiner);
+            Pass(sim, "combiner", 10);
+            At(sim, "stoneBelt");
+            BeltFrom(sim, mine, comb, lay.LongBelt, lay.YFirst, "stone to the combiner");
+            Pass(sim, "stoneBelt", 120);
+            At(sim, "plankBelt");
+            int plankJ = 0;                                                                      // the base's junction below the sawmill
+            var bs = sim.World.Buildings;
+            for (int i = 0; i < bs.High; i++)
+                if (bs.IsAlive(i) && sim.State.BuildingKindName(bs.Items[i].Kind) == "belt_junction" && bs.Items[i].Pos.y < 4) plankJ = bs.Items[i].Id;
+            Assert.NotEqual(0, plankJ);
+            BeltFrom(sim, plankJ, comb, false, lay.YFirst, "planks to the combiner");
+            Pass(sim, "plankBelt", 120);
+            At(sim, "tower1");
+            int hub = PlaceNear(sim, "belt_junction", lay.Hub);
+            BeltFrom(sim, comb, hub, false, lay.YFirst, "arrows to the hub");
+            for (int k = 0; k < 3; k++)
+            {
+                At(sim, "tower" + (k + 1));
+                int t = PlaceNear(sim, "arrow_tower", lay.Towers[k]);
+                BeltFrom(sim, hub, t, k == 2 && lay.LongBelt, lay.YFirst, $"hub to tower {k + 1}");
+                Pass(sim, "tower" + (k + 1), 180);
+            }
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            Pass(sim, "hold", 150);
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            At(sim, "dawn2");
+            Assert.True(sim.Apply(new TutorialButton("Play")).Ok);
+            for (int t = 0; t < 20 * 20 && !v.Finished; t++) sim.Tick();
+            Assert.True(v.Finished);
+            Assert.True(v.WantsRealGame);
+            Assert.Equal(Outcome.Running, sim.Outcome);
+            output.WriteLine($"guided-stone done at {sim.TickCount / 20} s");
+        }
+
+        [Fact]
+        public void A_passed_step_stays_on_screen_for_the_games_show_time()
         {
             var sim = Real("guided-wood");
             var v = sim.State.Tutorial;
             sim.Tick();
-            Assert.Equal("guided-wood", v.GameId);
-            Assert.Equal(Reasons.GuidedStep, sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(12, 2), 0)).Reason);
-            Do(sim, "camp", new PlaceBuilding("lumber_camp", new Vec2(5, 11), 0), 10);
-            Do(sim, "stops", null, 120);
-            Belt(sim, "belt", 60);
-            Do(sim, "sawmill", new PlaceBuilding("sawmill", new Vec2(4.5f, 4.5f), 0), 120);
-            Do(sim, "readSawmill", new SelectBuilding(FirstOf(sim, "sawmill")), 10);
-            Do(sim, "camp2", new PlaceBuilding("lumber_camp", new Vec2(-5, 11), 0), 10);
-            Do(sim, "junction", new PlaceBuilding("belt_junction", new Vec2(4.5f, 7.5f), 0), 10);
-            Belt(sim, "join", 30);
-            Do(sim, "green", null, 120);
-            Do(sim, "tower", new PlaceBuilding("arrow_tower", new Vec2(12, 2), 0), 10);
-            Do(sim, "feedJunction", new PlaceBuilding("belt_junction", new Vec2(4.5f, 2.5f), 0), 10);
-            Belt(sim, "feed", 120);
-            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
-            Do(sim, "right", null, 120);
-            Do(sim, "hero", new HeroMove(new Vec2(-14, 0)), 60);
-            Do(sim, "fight", null, 150);
-            Assert.Equal(Phase.Day, sim.State.Clock.Phase);                                     // the fight's dawn: at once, not at the night's longest
-            Assert.Equal("Next", v.Button);
-            Assert.Equal("finished", Do(sim, "dawn1", new TutorialButton("Next"), 6));
-            Assert.Equal(1, v.NextGame);
-            Assert.Equal("guided-stone", v.NextGameId);
-
-            var two = Real(v.NextGameId);
-            var w = two.State.Tutorial;
-            two.Tick();
-            Do(two, "grow", new GrowHearthfire(), 10);
-            Do(two, "mine", new PlaceBuilding("mine", new Vec2(13, -5), 0), 10);
-            Do(two, "combiner", new PlaceBuilding("combiner", new Vec2(6.5f, -2.5f), 0), 10);
-            Belt(two, "stoneBelt", 60);
-            Do(two, "plankJunction", new PlaceBuilding("belt_junction", new Vec2(7.5f, 2.5f), 0), 10);
-            Belt(two, "plankBelt", 120);
-            Do(two, "towerA", new PlaceBuilding("arrow_tower", new Vec2(6, -8), 0), 10);
-            Belt(two, "feedA", 120);
-            Do(two, "towerB", new PlaceBuilding("arrow_tower", new Vec2(2, -6), 0), 10);
-            Do(two, "junctionB", new PlaceBuilding("belt_junction", new Vec2(6.5f, -5.5f), 0), 10);
-            Belt(two, "feedB", 120);
-            Do(two, "towerC", new PlaceBuilding("arrow_tower", new Vec2(4, -11), 0), 10);
-            Do(two, "junctionC", new PlaceBuilding("belt_junction", new Vec2(4.5f, -5.5f), 0), 10);
-            Belt(two, "feedC", 180);
-            Assert.Equal(Phase.Night, two.State.Clock.Phase);
-            Do(two, "hold", null, 150);
-            Assert.Equal(Phase.Day, two.State.Clock.Phase);
-            Assert.Equal("finished", Do(two, "dawn2", new TutorialButton("Play"), 6));
-            output.WriteLine($"guided-stone ends on {w.Id} at {two.TickCount / 20} s, outcome {two.Outcome}");
-            var bs = two.World.Buildings;
-            for (int i = 0; i < bs.High; i++)
-            {
-                if (!bs.IsAlive(i)) continue;
-                ref readonly Building b = ref bs.Items[i];
-                var held = new List<string>();
-                for (int it = 0; it < two.State.ItemCount; it++)
-                {
-                    int n = (b.Stock?[it] ?? 0) + (b.Out?[it] ?? 0), sh = b.Shots?[it] ?? 0;
-                    if (n > 0 || sh > 0) held.Add($"{two.State.ItemName(it)} {n}/{sh}");
-                }
-                output.WriteLine($"  {two.State.BuildingKindName(b.Kind)} at {b.Pos}: stall {b.Stall}, idle {b.Idle}, ammo {(b.Ammo >= 0 ? two.State.ItemName(b.Ammo) : "-")}, {string.Join(", ", held)}");
-            }
-            Assert.True(w.Finished, $"stuck on {w.Id}");
-            Assert.True(w.WantsRealGame);
-            Assert.Equal(Outcome.Running, two.Outcome);
+            int camp = PlaceNear(sim, "lumber_camp", new Vec2(5, 13), c => c.Warning == null);
+            int ticks = 0;
+            for (; ticks < 20 * 10 && v.Id == "camp"; ticks++) sim.Tick();
+            output.WriteLine($"camp shown {ticks} ticks after it passed");
+            Assert.InRange(ticks, 3 * 20 - 2, 3 * 20 + 3);                                       // stepShowSeconds 3
         }
-
 
         const string Missions = @"{
   ""name"": ""Missions"", ""map"": ""first"", ""ring"": 0, ""sightTiles"": 40, ""startPile"": {""wood"": 400},
@@ -369,7 +658,7 @@ namespace Hollowtide.Sim.Tests.Game
                 if (sim.World.Buildings.IsAlive(i) && sim.State.BuildingKindName(sim.World.Buildings.Items[i].Kind) == "lumber_camp" && sim.World.Buildings.Items[i].Pos.x < 0) camp = sim.World.Buildings.Items[i].Id;
             Assert.Equal(BuildingLight.Red, sim.World.Buildings.Items[sim.World.Buildings.TryResolve(camp, out int cs) ? cs : 0].Light);
             Assert.True(sim.Apply(new SelectBuilding(camp)).Ok);
-            for (int t = 0; t < 20 * 3 && !v.Finished; t++) sim.Tick();
+            for (int t = 0; t < 20 * 6 && !v.Finished; t++) sim.Tick();
             Assert.True(v.Finished);
         }
 

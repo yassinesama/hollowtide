@@ -207,7 +207,6 @@ namespace Hollowtide.Game
 
         Result Run(Command command, bool apply)
         {
-            command = GuidedLine(command);                                                      // 12 Nov: a guided belt drag lays the step's fixed line
             var guided = GuidedRefuses(command);                                                // 12 Nov: the guided start takes only its step's command
             if (guided != null) return Result.Fail(guided);
             command = Snap(command);
@@ -227,7 +226,11 @@ namespace Hollowtide.Game
                         var r = DoPlaceBuilding(c, apply);
                         if (merge) return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links, Rotation = onBeltRotation, Turned = onBeltRotation >= 0 && onBeltRotation != Rotation(c.Rotation), Pays = r.Pays };
                         if (pk < 0) return r;
-                        return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links, Replaced = r.Replaced, Warning = r.Warning, InReach = Content.Tables.Buildings[pk].WorkRadius > 0 ? World.lastInReach : 0, Pays = r.Pays }; // the ghost's "7 trees in reach"
+                        if (apply && r.Ok) TutorialHeardBuilt(r.Id);
+                        int inReach = Content.Tables.Buildings[pk].WorkRadius > 0 ? World.lastInReach : 0, needed = NodesNeeded(pk);
+                        string warning = r.Warning ?? (!r.Ok ? null : Content.Tables.Buildings[pk].WorkRadius > 0 && !World.HasWayOut(pk, c.Pos) ? Reasons.BoxedIn
+                            : needed > 0 && inReach < needed ? Reasons.FewTrees : null);
+                        return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links, Replaced = r.Replaced, Warning = warning, InReach = inReach, Needed = needed, Pays = r.Pays }; // the ghost's "7 trees in reach / 4 needed"
                     }
                 case PlaceBelt c: return DoPlaceBelt(c, apply);
                 case PlaceBeltPiece c: return DoPlaceBeltPiece(c, apply);
@@ -425,6 +428,28 @@ namespace Hollowtide.Game
             ApplyHearthfireLevel(silent: false);
             State.Refresh();
             return Result.Success;
+        }
+
+        /// <summary>
+        /// 12 Nov (Yassine: "how many we need to have them repop"): nodes in reach that keep this extractor working for ever, its cut rate over one
+        /// node's regrowth now (season and tech in World.RegrowMultiplier): a camp takes 1 wood every 2 s, a tree grows 0.125 a second, so 4. 0 when
+        /// it works no circle or nothing it cuts grows back now.
+        /// </summary>
+        int NodesNeeded(int kind)
+        {
+            var k = Content.Tables.Buildings[kind];
+            if (k.WorkRadius <= 0 || k.NodeKinds == null) return 0;
+            int best = 0;
+            foreach (int nk in k.NodeKinds)
+            {
+                string name = Content.Tables.NodeKinds[nk];
+                if (!Content.NodeRegrow.TryGetValue(name, out var rg) || rg.perSecond <= 0) continue;
+                float grow = rg.perSecond * World.RegrowMultiplier;
+                if (grow <= 0) continue;
+                float seconds = Content.NodeSeconds.TryGetValue(name, out float sec) && sec > 0 ? sec : k.SecondsPerItem;
+                best = Math.Max(best, (int)Math.Ceiling(1f / Math.Max(0.01f, seconds) / grow - 0.001f));
+            }
+            return best;
         }
 
         Result DoPlaceBuilding(PlaceBuilding c, bool apply)

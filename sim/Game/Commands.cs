@@ -213,6 +213,12 @@ namespace Hollowtide.Game
         public bool EndsBesideBelt { get; internal set; }
         /// <summary>Done, but worth saying (9 Nov): belt_item_not_taken_<item> when a building spliced onto a belt line does not take what the line carries.</summary>
         public string Warning { get; internal set; }
+        /// <summary>
+        /// PlaceBuilding of an extractor whose nodes grow back (a lumber camp), Check and Apply: how many in reach keep it working for ever (its cut
+        /// rate over one node's regrowth this season: 4 trees for a camp in summer). 0 when nothing grows back now or for other commands.
+        /// Fewer in reach than this: Warning few_trees.
+        /// </summary>
+        public int Needed { get; internal set; }
         /// <summary>PlaceBelt: the line ran past the build circle: Points is only the stretch inside it, which is all that is laid.</summary>
         public bool CutAtCircle { get; internal set; }
         /// <summary>PlaceBelt (Check and Apply, also when it is refused for no_cross or the price): the tiles that ride over a belt, in order along the line. Empty otherwise.</summary>
@@ -252,8 +258,15 @@ namespace Hollowtide.Game
         public const string StackFull = "stack_full";
         /// <summary>HeroGather on a node with nothing left to take (12 Nov).</summary>
         public const string NothingLeft = "nothing_left";
-        /// <summary>The guided start (12 Nov): the step's own thing, but not on the marked spot (guided_spot); anything the step does not show (guided_step).</summary>
+        /// <summary>
+        /// The guided start (12 Nov): anything the step does not show (guided_step). guided_spot is no longer returned (a guided step takes its kinds
+        /// anywhere the normal game does); the name stays so older screens still build.
+        /// </summary>
         public const string GuidedSpot = "guided_spot", GuidedStep = "guided_step";
+        /// <summary>Result.Warning on a lumber camp placed with fewer trees in reach than keep it cutting for ever (Result.Needed); it is still placed.</summary>
+        public const string FewTrees = "few_trees";
+        /// <summary>Result.Warning on an extractor placed with no free cell beside it for a belt (trees all round): still placed, its goods cannot leave yet.</summary>
+        public const string BoxedIn = "boxed_in";
         public const string WrongItem = "wrong_item";
         public const string BadShape = "bad_shape";
         public const string UnknownKind = "unknown_kind";

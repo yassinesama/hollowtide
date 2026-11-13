@@ -18,7 +18,7 @@ namespace Hollowtide.Game
     public sealed class TutorialHelper
     {
         public string Kind, Text, TouchText, Place, Building, GhostAt, GhostLine, From, To;
-        /// <summary>12 Nov: a belt step's exact line, tile centres from giver to taker; null: the sim routes From to To once when the step begins.</summary>
+        /// <summary>12 Nov: a belt step's suggested line, tile centres from giver to taker, for the world to draw as a hint; never enforced. Null none.</summary>
         public List<Vec2> Path;
     }
 
@@ -51,6 +51,13 @@ namespace Hollowtide.Game
         public string Mission;
         /// <summary>This step counts toward its mission's count ("Build 3 towers": towerA, towerB, towerC).</summary>
         public bool MissionCounts;
+        /// <summary>
+        /// 12 Nov, the guided start: pass.built names a step; the pass then only counts buildings the player placed while that step was on
+        /// ("the second camp's wood": itemsOut of a lumber_camp built on camp2). Null: any building of the kind.
+        /// </summary>
+        public string Built;
+        /// <summary>Seconds the step stays on screen, ticked, after it passes and before the next shows (doneSeconds); -1: the game's.</summary>
+        public float DoneSeconds = -1;
     }
 
     /// <summary>
@@ -82,6 +89,8 @@ namespace Hollowtide.Game
         /// 3 by default in a game whose steps have allow lists, 0 off, as in First Night, whose own steps call the dawn).
         /// </summary>
         public float DawnWhenClearSeconds = -1;
+        /// <summary>12 Nov: seconds a passed step stays ticked on screen before the next (clock.doneSeconds; 3 in a guided game, 1 in First Night).</summary>
+        public float DoneSeconds = -1;
         public bool CoreCanDie = true;
         public Dictionary<string, int> StartPile = new Dictionary<string, int>();
         public Prebuilt Prebuilt = new Prebuilt();
@@ -99,8 +108,9 @@ namespace Hollowtide.Game
         {
             var t = new TutorialPlan { Name = J.S(j, "name"), Id = J.S(j, "id"), Map = J.S(j, "map"), Ring = J.I(j, "ring", 0), SightRadius = J.F(j, "sightTiles", 10) * GameContent.TileSize };
             t.AlwaysAllow = Strings(j["alwaysAllow"]) ?? t.AlwaysAllow;
+            t.DoneSeconds = J.F(j, "stepShowSeconds", -1);                                      // content's name for it; clock.doneSeconds also works
             if (j["startPile"] is JObject pile) { t.StartPile = J.ItemMap(pile); t.HasStartPile = true; }
-            if (j["clock"] is JObject clock) { t.NightMaxSeconds = J.F(clock, "nightMaxSeconds", 45); t.DawnSeconds = J.F(clock, "dawnSeconds", 3); t.DawnWhenClearSeconds = J.F(clock, "dawnWhenClearSeconds", -1); }
+            if (j["clock"] is JObject clock) { t.NightMaxSeconds = J.F(clock, "nightMaxSeconds", 45); t.DawnSeconds = J.F(clock, "dawnSeconds", 3); t.DawnWhenClearSeconds = J.F(clock, "dawnWhenClearSeconds", -1); if (clock["doneSeconds"] != null) t.DoneSeconds = J.F(clock, "doneSeconds", -1); }
             if (j["rules"] is JObject rules)
             {
                 t.CoreCanDie = J.B(rules, "coreCanDie", true);
@@ -138,6 +148,7 @@ namespace Hollowtide.Game
                     step.Mission = J.S(s, "mission");
                     step.MissionCounts = J.B(s, "missionCounts", false);
                     step.Look = J.S(s, "look");
+                    step.DoneSeconds = J.F(s, "doneSeconds", -1);
                     if (s["pass"] is JObject pass)
                     {
                         step.Trigger = J.S(pass, "trigger"); step.Item = J.S(pass, "item"); step.Kind = J.S(pass, "kind");
@@ -159,7 +170,9 @@ namespace Hollowtide.Game
                     t.Steps.Add(step);
                 }
             t.ReadMissions(j);
-            if (t.DawnWhenClearSeconds < 0) t.DawnWhenClearSeconds = t.Steps.Exists(x => x.Allow != null) ? 3 : 0;
+            bool guided = t.Steps.Exists(x => x.Allow != null);
+            if (t.DawnWhenClearSeconds < 0) t.DawnWhenClearSeconds = guided ? 3 : 0;
+            if (t.DoneSeconds < 0) t.DoneSeconds = guided ? 3 : 1;
             return t;
         }
 
@@ -167,7 +180,7 @@ namespace Hollowtide.Game
         {
             step.Trigger = J.S(pass, "trigger"); step.Item = J.S(pass, "item"); step.Kind = J.S(pass, "kind");
             step.Place = J.S(pass, "place"); step.Button = J.S(pass, "button"); step.Count = J.I(pass, "count", 1); step.Stall = J.S(pass, "stall");
-            step.Light = J.S(pass, "light");
+            step.Light = J.S(pass, "light"); step.Built = J.S(pass, "built");
         }
 
         /// <summary>The missions block and each step's mission number.</summary>
@@ -271,10 +284,7 @@ namespace Hollowtide.Game
         public string MissionText;
         public int MissionCount, MissionTotal;
         public bool MissionDone;
-        /// <summary>
-        /// 12 Nov: a guided belt step's fixed line, tile centres from giver to taker; empty otherwise. Any drag from From to To lays exactly
-        /// this (the ghost should show it); a belt anywhere else is refused guided_spot.
-        /// </summary>
+        /// <summary>12 Nov: a belt step's suggested line (helper.path), tile centres from giver to taker, a hint the world may draw; never enforced. Empty none.</summary>
         public Vec2[] BeltLine = new Vec2[0];
         /// <summary>A buttonPressed step: the button's label ("Got it"); "" none. The button sends TutorialButton(label).</summary>
         public string Button = "";
@@ -293,9 +303,8 @@ namespace Hollowtide.Game
         internal int tutGame;
         int tutNext = -1, tutCounted, tutClearTicks;
         bool tutSelected;
-        /// <summary>The current belt step's fixed line (null none) and the step it was fixed for.</summary>
-        List<Vec2> tutLine;
-        int tutLineStep = -1;
+        /// <summary>12 Nov: per step id, the buildings the player placed while it was on (pass.built).</summary>
+        Dictionary<string, List<int>> tutBuilt = new Dictionary<string, List<int>>();
         bool tutNightSeen;
 
         TutorialStep TutStep => tutStep < tutorial.Steps.Count ? tutorial.Steps[tutStep] : null;
@@ -314,17 +323,16 @@ namespace Hollowtide.Game
             if (tutFinished) return;
             var step = TutStep;
             if (step == null) { FinishTutorial(); return; }
-            FixLine(step);
             if (tutWaitTicks > 0) { tutWaitTicks--; return; }
             if (tutDoneTicks > 0)
             {
-                if (--tutDoneTicks == 0) { Act(step); tutStep++; tutHanded = 0; tutStallTicks = 0; tutButton = false; tutCounted = 0; tutSelected = false; if (TutStep != null) FixLine(TutStep); }
+                if (--tutDoneTicks == 0) { Act(step); tutStep++; tutHanded = 0; tutStallTicks = 0; tutButton = false; tutCounted = 0; tutSelected = false; }
                 return;
             }
             tutStallTicks++;
             CountForStep(step);
             if (phase == Phase.Night) tutNightSeen = true;
-            if (Passed(step) || AlreadyAhead(step)) tutDoneTicks = SimTime.TicksPerSecond;
+            if (Passed(step) || AlreadyAhead(step)) tutDoneTicks = Math.Max(1, (int)((step.DoneSeconds >= 0 ? step.DoneSeconds : tutorial.DoneSeconds) * SimTime.TicksPerSecond));
         }
 
         /// <summary>The hero's unload landed. A step that waits for his wood at the core counts it here: events are for the screen and may drop.</summary>
@@ -334,6 +342,17 @@ namespace Hollowtide.Game
             var step = TutStep;
             if (step != null && step.Trigger == "handedToCore" && Content.Tables.Items[item] == step.Item) tutHanded++;
         }
+
+        /// <summary>A building the player just placed: the current step's (pass.built).</summary>
+        void TutorialHeardBuilt(int id)
+        {
+            if (tutorial == null || tutFinished || TutStep?.Id == null || id == 0) return;
+            if (!tutBuilt.TryGetValue(TutStep.Id, out var list)) tutBuilt[TutStep.Id] = list = new List<int>();
+            list.Add(id);
+        }
+
+        /// <summary>The building is one pass.built asks for (any, when the step names none).</summary>
+        bool BuiltOn(TutorialStep s, int id) => s.Built == null || (tutBuilt.TryGetValue(s.Built, out var list) && list.Contains(id));
 
         /// <summary>A walk step is only the way to the trees: a player who chopped other trees first is past it, not stuck on it.</summary>
         bool AlreadyAhead(TutorialStep s)
@@ -355,12 +374,13 @@ namespace Hollowtide.Game
                         return slot >= 0 && slotCount[slot] >= s.Count;
                     }
                 case "handedToCore": return tutHanded >= s.Count;
-                case "buildingPlaced":
+                case "buildingPlaced":                                                          // pass.count of the kind standing (12 Nov: camp2 is count 2)
                     {
                         var b = World.Buildings;
+                        int n = 0;
                         for (int i = 0; i < b.High; i++)
-                            if (b.IsAlive(i) && Content.Tables.Buildings[b.items[i].Kind].Name == s.Kind && (place == null || place.Holds(b.items[i].Pos))) return true;
-                        return false;
+                            if (b.IsAlive(i) && Content.Tables.Buildings[b.items[i].Kind].Name == s.Kind && (place == null || place.Holds(b.items[i].Pos)) && BuiltOn(s, b.items[i].Id)) n++;
+                        return n >= Math.Max(1, s.Count);
                     }
                 case "towerFed":
                     {
@@ -392,7 +412,7 @@ namespace Hollowtide.Game
                     {
                         var b = World.Buildings;
                         for (int i = 0; i < b.High; i++)
-                            if (World.Working(i) && Content.Tables.Buildings[b.items[i].Kind].Name == s.Kind && StallWord(b.items[i].Stall) == s.Stall && (place == null || place.Holds(b.items[i].Pos))) return true;
+                            if (World.Working(i) && Content.Tables.Buildings[b.items[i].Kind].Name == s.Kind && StallWord(b.items[i].Stall) == s.Stall && (place == null || place.Holds(b.items[i].Pos)) && BuiltOn(s, b.items[i].Id)) return true;
                         return false;
                     }
                 case "itemsArrived":
@@ -404,7 +424,7 @@ namespace Hollowtide.Game
                         var b = World.Buildings;
                         for (int i = 0; i < b.High; i++)
                         {
-                            if (!World.Working(i) || Content.Tables.Buildings[b.items[i].Kind].Name != s.Kind) continue;
+                            if (!World.Working(i) || Content.Tables.Buildings[b.items[i].Kind].Name != s.Kind || !BuiltOn(s, b.items[i].Id)) continue;
                             ref readonly Building t = ref b.items[i];
                             if (item < 0 ? t.Ammo >= 0 : (t.Stock != null && t.Stock[item] > 0) || (t.Shots != null && t.Shots[item] > 0)) held++;
                         }
@@ -417,7 +437,7 @@ namespace Hollowtide.Game
                         var b = World.Buildings;
                         for (int i = 0; i < b.High; i++)
                             if (World.Working(i) && Content.Tables.Buildings[b.items[i].Kind].Name == s.Kind && string.Equals(b.items[i].Light.ToString(), s.Light, StringComparison.OrdinalIgnoreCase)
-                                && (place == null || place.Holds(b.items[i].Pos))) return true;
+                                && (place == null || place.Holds(b.items[i].Pos)) && BuiltOn(s, b.items[i].Id)) return true;
                         return false;
                     }
                 case "nightOver": return tutNightSeen && phase == Phase.Day;
@@ -457,7 +477,7 @@ namespace Hollowtide.Game
             {
                 if (e.Type != type || (item >= 0 && e.Kind != item) || !World.Buildings.TryResolve(e.Id, out int bs)) continue;
                 ref readonly Building b = ref World.Buildings.items[bs];
-                if ((s.Kind == null || Content.Tables.Buildings[b.Kind].Name == s.Kind) && (place == null || place.Holds(b.Pos))) tutCounted++;
+                if ((s.Kind == null || Content.Tables.Buildings[b.Kind].Name == s.Kind) && (place == null || place.Holds(b.Pos)) && BuiltOn(s, b.Id)) tutCounted++;
             }
         }
 
@@ -603,7 +623,7 @@ namespace Hollowtide.Game
             ref readonly Building b = ref World.Buildings.items[bs];
             var place = s.Place != null && tutorial.Places.TryGetValue(s.Place, out var p) ? p : null;
             if (s.Kind != null && Content.Tables.Buildings[b.Kind].Name != s.Kind) return Result.Success;
-            if (place != null && !place.Holds(b.Pos)) return Result.Success;
+            if ((place != null && !place.Holds(b.Pos)) || !BuiltOn(s, b.Id)) return Result.Success;
             if (s.Light != null && !string.Equals(b.Light.ToString(), s.Light, StringComparison.OrdinalIgnoreCase)) return Result.Success;
             tutSelected = true;
             return Result.Success;
@@ -628,7 +648,7 @@ namespace Hollowtide.Game
             }
             for (int i = 0; i < b.High; i++)
             {
-                if (!b.IsAlive(i) || Content.Tables.Buildings[b.items[i].Kind].Name != s.Kind || (place != null && !place.Holds(b.items[i].Pos))) continue;
+                if (!b.IsAlive(i) || Content.Tables.Buildings[b.items[i].Kind].Name != s.Kind || (place != null && !place.Holds(b.items[i].Pos)) || !BuiltOn(s, b.items[i].Id)) continue;
                 ref readonly Building t = ref b.items[i];
                 switch (s.Trigger)
                 {
@@ -693,7 +713,7 @@ namespace Hollowtide.Game
             v.GameId = tutorial.Id; v.NextGameId = tutNext >= 0 ? Content.Guided[tutNext].Id : null;
             v.Button = s?.Trigger == "buttonPressed" ? s.Button ?? "" : "";
             FillMission(v, s);
-            v.BeltLine = tutLine != null && tutLineStep == tutStep ? tutLine.ToArray() : new Vec2[0];
+            v.BeltLine = s?.Helper?.Path != null ? s.Helper.Path.ToArray() : new Vec2[0];
             v.Allow = s?.Allow == null ? new string[0] : Concat(s.Allow, tutorial.AlwaysAllow);
             v.LookAt = s?.Look != null ? LookAtId(s.Look) : 0;
             var h = s?.Helper;
@@ -712,20 +732,6 @@ namespace Hollowtide.Game
             v.Spot = PlacePos(name); v.IsLine = p.IsLine; v.From = p.From; v.To = p.To;
         }
 
-        static bool SameLine(IReadOnlyList<Vec2> a, List<Vec2> b)
-        {
-            if (a.Count != b.Count) return false;
-            for (int i = 0; i < a.Count; i++) if (Vec2.Dist(a[i], b[i]) > 0.01f) return false;
-            return true;
-        }
-
-        /// <summary>A tile centre on the polyline (its corners joined by straight runs).</summary>
-        static bool OnLine(Vec2 p, List<Vec2> line)
-        {
-            for (int i = 0; i + 1 < line.Count; i++) if (World.DistPointSegment(p, line[i], line[i + 1]) < 0.3f) return true;
-            return line.Count == 1 && Vec2.Dist(p, line[0]) < 0.3f;
-        }
-
         static string[] Concat(string[] a, string[] b)
         {
             var r = new string[a.Length + b.Length];
@@ -742,8 +748,9 @@ namespace Hollowtide.Game
         }
 
         /// <summary>
-        /// 12 Nov, the guided start: why this command is refused on the current step, or null. A step with no allow list gates nothing; SetSpeed,
-        /// the tutorial's own commands and every Debug command always pass. guided_spot: the right thing in the wrong place; guided_step: not this step.
+        /// 12 Nov, the guided start: why this command is refused on the current step (guided_step), or null. A step names kinds of action, never a
+        /// spot: place:kind takes that kind wherever the normal game does, belt takes any belt by any route. A step with no allow list gates nothing;
+        /// SetSpeed, the tutorial's own commands and every Debug command always pass.
         /// </summary>
         string GuidedRefuses(Command c)
         {
@@ -752,7 +759,6 @@ namespace Hollowtide.Game
             if (s?.Allow == null) return null;
             string type = c.GetType().Name;
             if (type.StartsWith("Debug") || c is SetSpeed || c is SkipTutorial || c is StartRealGame || c is EndlessPile || c is BeltRuleTwo || c is TutorialButton || c is SelectBuilding) return null;
-            bool spotWrong = false;
             foreach (var list in new[] { s.Allow, tutorial.AlwaysAllow })
                 foreach (var token in list)
                 {
@@ -760,33 +766,8 @@ namespace Hollowtide.Game
                     string head = colon < 0 ? token : token.Substring(0, colon), arg = colon < 0 ? null : token.Substring(colon + 1);
                     switch (head)
                     {
-                        case "place":
-                            if (c is PlaceBuilding pb && pb.Kind == arg)
-                            {
-                                var place = StepPlace(s);
-                                if (place == null || place.Holds(pb.Pos)) return null;
-                                spotWrong = true;
-                            }
-                            break;
-                        case "belt":
-                            {
-                                var h = s.Helper;
-                                TutorialPlace from = h?.From != null && tutorial.Places.TryGetValue(h.From, out var f) ? f : null;
-                                TutorialPlace to = h?.To != null && tutorial.Places.TryGetValue(h.To, out var tt) ? tt : null;
-                                if (c is PlaceBelt bl && bl.Points != null && bl.Points.Count > 0)
-                                {
-                                    if (tutLine != null && tutLineStep == tutStep) { if (SameLine(bl.Points, tutLine)) return null; spotWrong = true; break; }
-                                    if ((from == null || from.Holds(bl.Points[0])) && (to == null || to.Holds(bl.Points[bl.Points.Count - 1]))) return null;
-                                    spotWrong = true;
-                                }
-                                else if (c is PlaceBeltPiece bp)
-                                {
-                                    if (tutLine != null && tutLineStep == tutStep) { if (OnLine(bp.Pos, tutLine)) return null; spotWrong = true; break; }
-                                    if ((from == null || from.Holds(bp.Pos)) || (to == null || to.Holds(bp.Pos))) return null;
-                                    spotWrong = true;
-                                }
-                                break;
-                            }
+                        case "place": if (c is PlaceBuilding pb && pb.Kind == arg) return null; break;
+                        case "belt": if (c is PlaceBelt || c is PlaceBeltPiece) return null; break;
                         case "core": if (arg == "grow" && c is GrowHearthfire) return null; break;
                         case "hero":
                             if ((arg == "gather" && c is HeroGather) || (arg == "unload" && c is HeroUnload) || (arg == "load" && c is HeroLoad)
@@ -797,47 +778,7 @@ namespace Hollowtide.Game
                             break;
                     }
                 }
-            return spotWrong ? Reasons.GuidedSpot : Reasons.GuidedStep;
-        }
-
-        bool IsBeltStep(TutorialStep s) => s?.Allow != null && Array.IndexOf(s.Allow, "belt") >= 0 && s.Helper?.From != null && s.Helper.To != null
-            && tutorial.Places.ContainsKey(s.Helper.From) && tutorial.Places.ContainsKey(s.Helper.To);
-
-        /// <summary>
-        /// 12 Nov: a guided belt step's line is fixed when the step begins (content's path, else the route From to To as the screen draws it),
-        /// so the tiles later steps stand on are known whatever corner the drag takes.
-        /// </summary>
-        void FixLine(TutorialStep s)
-        {
-            if (tutLineStep == tutStep) return;
-            tutLineStep = tutStep;
-            tutLine = null;
-            if (!IsBeltStep(s)) return;
-            if (s.Helper.Path != null && s.Helper.Path.Count >= 2) { tutLine = new List<Vec2>(s.Helper.Path); return; }
-            var path = World.RouteBeltPoints(PlacePos(s.Helper.From), PlacePos(s.Helper.To), out _);
-            if (path != null) tutLine = path;
-        }
-
-        /// <summary>A belt dragged from the step's From to its To lays the fixed line, whatever way the drag went.</summary>
-        Command GuidedLine(Command c)
-        {
-            if (tutorial == null || tutFinished || !(c is PlaceBelt bl) || bl.Points == null || bl.Points.Count == 0) return c;
-            var s = TutStep;
-            if (!IsBeltStep(s)) return c;
-            FixLine(s);
-            if (tutLine == null) return c;
-            var from = tutorial.Places[s.Helper.From]; var to = tutorial.Places[s.Helper.To];
-            Vec2 a = bl.Points[0], b = bl.Points[bl.Points.Count - 1];
-            bool ends(Vec2 p, TutorialPlace place, Vec2 lineEnd) => place.Holds(p) || Vec2.Dist(p, lineEnd) <= 1f;
-            if (ends(a, from, tutLine[0]) && ends(b, to, tutLine[tutLine.Count - 1])) return bl with { Points = new List<Vec2>(tutLine) };
-            return c;
-        }
-
-        /// <summary>Where this step's building goes: pass.place, else helper.place, else helper.ghostAt; null: anywhere.</summary>
-        TutorialPlace StepPlace(TutorialStep s)
-        {
-            string name = s.Place ?? s.Helper?.Place ?? s.Helper?.GhostAt;
-            return name != null && tutorial.Places.TryGetValue(name, out var p) ? p : null;
+            return Reasons.GuidedStep;
         }
 
         const string TowerPlace = "towerSpot", TowerKind = "arrow_tower";

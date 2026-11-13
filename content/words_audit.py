@@ -350,19 +350,28 @@ def check_guided_pay(tutorial, buildings, fail):
 # 14. reasons -------------------------------------------------------------------------------------------------------
 
 def sim_codes():
-    """Every refusal or warning code the sim can give: the Reasons constants and the literal codes it returns."""
-    src = ""
+    """Every refusal or warning code the sim can give, and nothing else (13 Nov: kill source names such as hero_bow in
+    Game/SourceCounter.cs are not refusals): the constants of the Reasons class, any other constant the sim hands out as a
+    refusal (why = CannotHitAir), and the literal codes the command and placement code fails with (World*.cs, Sim.Commands*.cs)."""
+    src, said = "", ""
     for root, _, files in os.walk(SIM):
         for f in files:
             if f.endswith(".cs"):
-                src += read(os.path.join(root, f)) + "\n"
-    reasons = dict(re.findall(r'public const string \w+ = "([a-z_]+)"(?:, (\w+) = "[a-z_]+")?', src))
-    codes = set(re.findall(r'public const string \w+ = "([a-z_]+)"', src)) | set(re.findall(r', \w+ = "([a-z_]+)"', src))
-    codes |= set(re.findall(r'(?:return|Fail\(|Reason = |Warning = )\s*"([a-z][a-z_]+)"', src))
-    for call in re.findall(r'(?:Fail\(|reason = |(?:return|=>) [^;]*?\? )([^;]*)', src):   # every code inside a choice too: Fail(x == "a" ? "no_stone" : lack)
+                text = read(os.path.join(root, f))
+                src += text + "\n"
+                if f.startswith(("World", "Sim.Commands", "Commands")):
+                    said += text + "\n"
+    body = re.search(r"public static class Reasons\s*\{(.*?)\n    \}", src, re.S)
+    body = body.group(1) if body else ""
+    codes = set(re.findall(r'\w+ = "([a-z_]+)"', body))
+    for name, code in re.findall(r'public const string (\w+) = "([a-z_]+)"', src):
+        if re.search(rf"(?:\bwhy|\breason|\bReason|\bWarning) = [^;]*\b{name}\b|Fail\([^;]*\b{name}\b", src):
+            codes.add(code)
+    codes |= set(re.findall(r'(?:return|Fail\(|Reason = |Warning = )\s*"([a-z][a-z_]+)"', said))
+    for call in re.findall(r'(?:Fail\(|reason = |(?:return|=>) [^;]*?\? )([^;]*)', said):   # every code inside a choice too: Fail(x == "a" ? "no_stone" : lack)
         codes |= set(re.findall(r'"([a-z][a-z_]+[a-z])"(?! *\+)', call))
     prefixes = set(re.findall(r'Fail\("([a-z_]+_)" *\+', src)) | {"locked_"}
-    return codes, prefixes, src, reasons
+    return codes, prefixes, src, None
 
 
 def check_reasons(fail, note):

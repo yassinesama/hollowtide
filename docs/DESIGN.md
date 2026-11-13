@@ -1081,3 +1081,5 @@ First run: 7200 games, none won, furthest night 6, most bots dead by night 3. Hi
 - Speed, the same 10 games, 10 at once: .NET 36.8 s, IL2CPP 84 s, Mono 325 s.
 - Portable save (format 4): a state written headless on .NET loads to the same hash on both apps; IL2CPP then plays 600 ticks to the same hash as .NET, Mono drifts.
 - So with IL2CPP as the shipping build, one record serves saves, replays and tournament games: commands plus portable checkpoints. Waiting on Yassine's yes to make IL2CPP the normal build (a build takes about 4 minutes against 20 seconds).
+- **Decision (Yassine, 13 Nov): the game ships on IL2CPP.** Same results as the tournament, rules 3.9 times faster. Cost: a build takes about 4 minutes. The Mono build stays only as a side target for comparison.
+- The explainer page docs/how-the-game-runs.html is his notebook of what he learns during the project; each lesson is added there.

@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: ui-newcomer-guided ui-newcomer parade content-check play-barracks play-testbed play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: mac-mono ui-newcomer-guided ui-newcomer parade content-check play-barracks play-testbed play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -299,3 +299,7 @@ ui-newcomer: quiet
 # The scripted beginner on the two guided games: does only what each step shows. Report in unity/build/newcomer/guided-report.txt.
 ui-newcomer-guided: quiet
 	$(DOTNET) run -c Release --project "unity/Assets/Hollowtide/UI/Newcomer~/Newcomer.csproj" -- --guided --seed 7
+
+# The old Mono player, built beside the normal one (build/mac-mono), only to compare engines. The normal game (make mac) is IL2CPP since 13 Nov: same results as the tournament.
+mac-mono: quiet
+	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.MacMono -logFile $(ULOGS)/build-mac-mono.log

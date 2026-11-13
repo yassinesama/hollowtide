@@ -146,6 +146,8 @@ namespace Hollowtide.Bridge
                 real.Tick(events);
                 // The state hash every 600 ticks, to find the first tick an app game and a headless game part (13 Nov).
                 if (sim.TickCount % 600 == 0) Debug.Log($"botrun hash: tick {sim.TickCount} {sim.Hash():x16}");
+                // The hash part by part at tick 600, to name the part where the app and headless .NET part (sim 13 Nov).
+                if (sim.TickCount == 600) File.WriteAllText(Path.Combine(dir, "report-600.txt"), sim.HashReport());
                 var h = sim.State.Hearthfire;
                 if (h.MaxHp > 0 && h.Hp / h.MaxHp < lowest) { lowest = h.Hp / h.MaxHp; lowestTick = sim.TickCount; }
                 int phase = (int)sim.State.Clock.Phase;

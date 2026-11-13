@@ -25,52 +25,11 @@
         "stallSeconds": 20
       },
       "places": {
-        "groveA": {
-          "pos": [
-            5,
-            11
-          ],
-          "radius": 3
-        },
-        "groveB": {
-          "pos": [
-            -5,
-            11
-          ],
-          "radius": 3
-        },
         "core": {
           "pos": [
             1.5,
             1.5
           ]
-        },
-        "join": {
-          "pos": [
-            4.5,
-            7.5
-          ],
-          "radius": 1.5
-        },
-        "sawmillSpot": {
-          "pos": [
-            4.5,
-            4.5
-          ],
-          "radius": 2
-        },
-        "sawmillOut": {
-          "pos": [
-            4.5,
-            2.5
-          ]
-        },
-        "towerSpot": {
-          "pos": [
-            12,
-            2
-          ],
-          "radius": 4
         },
         "spawnRight": {
           "pos": [
@@ -83,65 +42,35 @@
             -34,
             0
           ]
-        },
-        "leftLane": {
-          "pos": [
-            -14,
-            0
-          ],
-          "radius": 6
         }
       },
       "steps": [
         {
           "id": "camp",
           "icon": "Buildings/lumber_camp",
-          "allow": [
-            "bar:lumber_camp",
-            "place:lumber_camp"
-          ],
-          "text": "Build a lumber camp on the marked trees. More trees around is better: they have time to grow back.",
+          "text": "Build a lumber camp near trees. Blinking trees are in its reach: more is better, they regrow slowly.",
           "pass": {
             "trigger": "buildingPlaced",
-            "kind": "lumber_camp",
-            "place": "groveA"
+            "kind": "lumber_camp"
           },
           "then": {
             "do": "next"
           },
+          "mission": "Build a lumber camp",
           "helper": {
             "kind": "arrowToBar",
             "building": "lumber_camp",
-            "ghostAt": "groveA",
-            "text": "Click Gather, then the lumber camp, then the glowing spot."
+            "text": "Click Gather, then the lumber camp, then a spot among trees."
           },
-          "mission": "Build a lumber camp"
-        },
-        {
-          "id": "stops",
-          "icon": "Buildings/lumber_camp",
           "allow": [
-            "none"
-          ],
-          "look": "lumber_camp",
-          "text": "Watch: the camp cuts wood, then stops. Its wood has nowhere to go, so its light turns red.",
-          "pass": {
-            "trigger": "buildingStalled",
-            "kind": "lumber_camp",
-            "stall": "output_full"
-          },
-          "then": {
-            "do": "next"
-          },
-          "mission": "Watch the camp stop"
+            "bar:lumber_camp",
+            "place:lumber_camp"
+          ]
         },
         {
           "id": "belt",
           "icon": "Buildings/belt",
-          "allow": [
-            "belt"
-          ],
-          "text": "Draw a belt from the camp to the Hearthfire: belts carry goods from the giver to the taker.",
+          "text": "The camp's wood must go somewhere: draw a belt from it to the fire.",
           "pass": {
             "trigger": "itemsArrived",
             "kind": "hearthfire",
@@ -151,36 +80,22 @@
           "then": {
             "do": "next"
           },
+          "mission": "Belt the wood to the fire",
           "helper": {
             "kind": "greenRoad",
-            "from": "groveA",
-            "to": "core",
             "text": "Press on the camp, let go on the fire.",
-            "path": [
-              [
-                4.5,
-                10.5
-              ],
-              [
-                4.5,
-                1.5
-              ],
-              [
-                1.5,
-                1.5
-              ]
-            ]
+            "to": "core"
           },
-          "mission": "Belt the wood to the fire"
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt"
+          ]
         },
         {
           "id": "sawmill",
           "icon": "Buildings/sawmill",
-          "allow": [
-            "bar:sawmill",
-            "place:sawmill"
-          ],
-          "text": "Build a sawmill on the belt: it turns wood into planks.",
+          "text": "Build a sawmill on the belt: it turns 2 wood into 1 plank.",
           "pass": {
             "trigger": "itemsMade",
             "kind": "sawmill",
@@ -190,21 +105,23 @@
           "then": {
             "do": "next"
           },
+          "mission": "Build a sawmill",
           "helper": {
             "kind": "arrowToBar",
             "building": "sawmill",
-            "ghostAt": "sawmillSpot",
-            "text": "Pick the sawmill, then the glowing spot on the belt."
+            "text": "Pick the sawmill, then a spot on the belt."
           },
-          "mission": "Build a sawmill"
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill"
+          ]
         },
         {
           "id": "readSawmill",
           "icon": "Buildings/sawmill",
-          "allow": [
-            "select:sawmill"
-          ],
-          "look": "sawmill",
           "text": "Click the sawmill: green works, amber is slow, red is stopped, and its card says why.",
           "pass": {
             "trigger": "selected",
@@ -213,102 +130,52 @@
           "then": {
             "do": "next"
           },
-          "mission": "Read the sawmill's light"
+          "mission": "Read the sawmill's light",
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "sawmill",
+            "text": "Click the sawmill itself."
+          },
+          "look": "sawmill",
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill",
+            "select:sawmill"
+          ]
         },
         {
           "id": "camp2",
           "icon": "Buildings/lumber_camp",
-          "allow": [
-            "bar:lumber_camp",
-            "place:lumber_camp"
-          ],
-          "text": "It eats 2 wood for 1 plank and one camp is too slow: build a second camp.",
+          "text": "One camp is too slow for the sawmill: build a second camp near other trees.",
           "pass": {
             "trigger": "buildingPlaced",
             "kind": "lumber_camp",
-            "place": "groveB"
+            "count": 2
           },
           "then": {
             "do": "next"
           },
+          "mission": "Feed the sawmill",
           "helper": {
             "kind": "arrowToBar",
             "building": "lumber_camp",
-            "ghostAt": "groveB",
-            "text": "Same as before, on the second glowing spot."
+            "text": "Same as before, among other trees."
           },
-          "mission": "Feed the sawmill"
-        },
-        {
-          "id": "junction",
-          "icon": "Buildings/belt_junction",
           "allow": [
-            "bar:belt_junction",
-            "place:belt_junction"
-          ],
-          "text": "Put a junction on the belt: it lets a second belt join.",
-          "pass": {
-            "trigger": "buildingPlaced",
-            "kind": "belt_junction",
-            "place": "join"
-          },
-          "then": {
-            "do": "next"
-          },
-          "helper": {
-            "kind": "arrowToBar",
-            "building": "belt_junction",
-            "ghostAt": "join",
-            "text": "Pick the junction, then the glowing tile on the belt."
-          },
-          "mission": "Feed the sawmill"
-        },
-        {
-          "id": "join",
-          "icon": "Buildings/belt",
-          "allow": [
-            "belt"
-          ],
-          "text": "Draw a belt from the new camp into the junction.",
-          "pass": {
-            "trigger": "itemsOut",
-            "kind": "lumber_camp",
-            "place": "groveB",
-            "count": 3
-          },
-          "then": {
-            "do": "next"
-          },
-          "helper": {
-            "kind": "greenRoad",
-            "from": "groveB",
-            "to": "join",
-            "text": "Press on the new camp, let go on the junction.",
-            "path": [
-              [
-                -4.5,
-                10.5
-              ],
-              [
-                -4.5,
-                7.5
-              ],
-              [
-                4.5,
-                7.5
-              ]
-            ]
-          },
-          "mission": "Feed the sawmill"
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill"
+          ]
         },
         {
           "id": "green",
           "icon": "Buildings/sawmill",
-          "allow": [
-            "none"
-          ],
-          "look": "sawmill",
-          "text": "Watch the sawmill turn green: two camps give it the 60 wood a minute it eats.",
+          "text": "Belt the new camp's wood into the sawmill too: a junction lets a belt join another.",
           "pass": {
             "trigger": "buildingLight",
             "kind": "sawmill",
@@ -317,63 +184,55 @@
           "then": {
             "do": "next"
           },
-          "mission": "Feed the sawmill"
+          "mission": "Feed the sawmill",
+          "helper": {
+            "kind": "greenRoad",
+            "text": "Put a junction on the first belt, then draw the new belt into it."
+          },
+          "look": "sawmill",
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill",
+            "bar:belt_junction",
+            "place:belt_junction"
+          ]
         },
         {
           "id": "tower",
           "icon": "Buildings/arrow_tower",
-          "allow": [
-            "bar:arrow_tower",
-            "place:arrow_tower"
-          ],
-          "text": "Build an arrow tower on the right. The monsters will come from there tonight.",
+          "text": "Build an arrow tower on the right: the monsters come from there tonight.",
           "pass": {
             "trigger": "buildingPlaced",
-            "kind": "arrow_tower",
-            "place": "towerSpot"
+            "kind": "arrow_tower"
           },
           "then": {
             "do": "next"
           },
+          "mission": "Build and feed a tower",
           "helper": {
             "kind": "arrowToBar",
             "building": "arrow_tower",
-            "ghostAt": "towerSpot",
-            "text": "Pick the tower, then the glowing spot."
+            "text": "Pick the tower, then a spot."
           },
-          "mission": "Build and feed a tower"
-        },
-        {
-          "id": "feedJunction",
-          "icon": "Buildings/belt_junction",
           "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill",
             "bar:belt_junction",
-            "place:belt_junction"
-          ],
-          "text": "Put a junction on the belt under the sawmill: planks can then go two ways.",
-          "pass": {
-            "trigger": "buildingPlaced",
-            "kind": "belt_junction",
-            "place": "sawmillOut"
-          },
-          "then": {
-            "do": "next"
-          },
-          "helper": {
-            "kind": "arrowToBar",
-            "building": "belt_junction",
-            "ghostAt": "sawmillOut",
-            "text": "Pick the junction, then the glowing tile under the sawmill."
-          },
-          "mission": "Build and feed a tower"
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower"
+          ]
         },
         {
           "id": "feed",
           "icon": "Items/plank",
-          "allow": [
-            "belt"
-          ],
-          "text": "Draw a belt from the junction to the tower: towers shoot only what you feed them.",
+          "text": "Towers shoot only what you feed them: belt planks from the sawmill to the tower.",
           "pass": {
             "trigger": "towerFed",
             "kind": "arrow_tower",
@@ -388,30 +247,26 @@
             "from": "spawnRight",
             "text": "Night! They come from the right. Your tower shoots by itself."
           },
+          "mission": "Build and feed a tower",
           "helper": {
             "kind": "greenRoad",
-            "from": "sawmillOut",
-            "to": "towerSpot",
-            "text": "Press on the junction, let go on the tower.",
-            "path": [
-              [
-                4.5,
-                2.5
-              ],
-              [
-                11.5,
-                2.5
-              ]
-            ]
+            "text": "A junction on the plank belt splits it in two."
           },
-          "mission": "Build and feed a tower"
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower"
+          ]
         },
         {
           "id": "right",
           "icon": "Enemies/runner",
-          "allow": [
-            "none"
-          ],
           "text": "Your tower holds the right side.",
           "pass": {
             "trigger": "enemiesDead"
@@ -425,37 +280,23 @@
             "from": "spawnLeft",
             "text": "More on the left, and no tower there!"
           },
-          "mission": "Hold the right side"
-        },
-        {
-          "id": "hero",
-          "icon": "Enemies/runner",
+          "mission": "Hold the right side",
           "allow": [
-            "hero:move"
-          ],
-          "text": "Send your hero to the left: click the ground there. He shoots by himself when they come close.",
-          "pass": {
-            "trigger": "heroNear",
-            "place": "leftLane"
-          },
-          "then": {
-            "do": "next"
-          },
-          "helper": {
-            "kind": "arrowToPlace",
-            "place": "leftLane",
-            "text": "Right click the ground to walk.",
-            "touchText": "Tap the ground to walk."
-          },
-          "mission": "Stop them on the left"
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower"
+          ]
         },
         {
           "id": "fight",
           "icon": "Enemies/runner",
-          "allow": [
-            "none"
-          ],
-          "text": "Fight! Your bow fires by itself. Press Tab for the axe when they are close.",
+          "text": "Send your hero: click the ground near them. His bow fires by itself, Tab gives the sword.",
           "pass": {
             "trigger": "enemiesDead"
           },
@@ -463,18 +304,27 @@
             "do": "dawn",
             "text": "The left is clear."
           },
+          "mission": "Stop them on the left",
           "helper": {
             "kind": "arrowToEnemy",
-            "text": "Stay near them, the bow does the rest."
+            "text": "Right click the ground to walk.",
+            "touchText": "Tap the ground to walk."
           },
-          "mission": "Stop them on the left"
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower"
+          ]
         },
         {
           "id": "dawn1",
           "icon": "Buildings/storehouse",
-          "allow": [
-            "none"
-          ],
           "text": "Dawn. Next: stone and better arrows.",
           "pass": {
             "trigger": "buttonPressed",
@@ -483,9 +333,22 @@
           "then": {
             "do": "nextGame"
           },
-          "mission": "Dawn"
+          "mission": "Dawn",
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower"
+          ],
+          "doneSeconds": 0
         }
-      ]
+      ],
+      "stepShowSeconds": 3
     },
     {
       "id": "guided-stone",
@@ -518,101 +381,10 @@
             1.5
           ]
         },
-        "stone": {
-          "pos": [
-            13,
-            -5
-          ],
-          "radius": 2
-        },
-        "mineOut": {
-          "pos": [
-            12.5,
-            -4.5
-          ]
-        },
-        "combinerSpot": {
-          "pos": [
-            6.5,
-            -2.5
-          ],
-          "radius": 1.5
-        },
-        "plankLine": {
-          "pos": [
-            7.5,
-            2.5
-          ],
-          "radius": 1
-        },
-        "combinerOut": {
-          "pos": [
-            6.5,
-            -3.5
-          ]
-        },
         "spawnRight": {
           "pos": [
             34,
             0
-          ]
-        },
-        "barrier": {
-          "from": [
-            20,
-            -30
-          ],
-          "to": [
-            20,
-            30
-          ],
-          "radius": 2
-        },
-        "combinerIn": {
-          "pos": [
-            7.5,
-            -2.5
-          ]
-        },
-        "towerA": {
-          "pos": [
-            6,
-            -8
-          ],
-          "radius": 1.5
-        },
-        "towerB": {
-          "pos": [
-            2,
-            -6
-          ],
-          "radius": 1.5
-        },
-        "towerC": {
-          "pos": [
-            4,
-            -11
-          ],
-          "radius": 1.5
-        },
-        "junctionB": {
-          "pos": [
-            6.5,
-            -5.5
-          ],
-          "radius": 1
-        },
-        "junctionC": {
-          "pos": [
-            4.5,
-            -5.5
-          ],
-          "radius": 1
-        },
-        "combinerTop": {
-          "pos": [
-            7.5,
-            -1.5
           ]
         }
       },
@@ -620,9 +392,6 @@
         {
           "id": "grow",
           "icon": "Buildings/storehouse",
-          "allow": [
-            "core:grow"
-          ],
           "text": "Feed the Hearthfire 30 wood to raise it to level 2. Each level unlocks new buildings.",
           "pass": {
             "trigger": "coreLevel",
@@ -631,67 +400,94 @@
           "then": {
             "do": "next"
           },
+          "mission": "Raise the fire to level 2",
           "helper": {
             "kind": "arrowToCore",
             "text": "Click the fire, then Grow."
           },
-          "mission": "Raise the fire to level 2"
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow"
+          ]
         },
         {
           "id": "mine",
           "icon": "Buildings/mine",
-          "allow": [
-            "bar:mine",
-            "place:mine"
-          ],
-          "text": "Build a mine on the grey rocks. Stone is your second resource.",
+          "text": "Build a mine on grey rocks: stone is your second resource.",
           "pass": {
             "trigger": "buildingPlaced",
-            "kind": "mine",
-            "place": "stone"
+            "kind": "mine"
           },
           "then": {
             "do": "next"
           },
+          "mission": "Dig stone",
           "helper": {
             "kind": "arrowToBar",
             "building": "mine",
-            "ghostAt": "stone",
-            "text": "Pick the mine, then the glowing rocks."
+            "text": "Pick the mine, then a spot on rocks."
           },
-          "mission": "Dig stone"
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine"
+          ]
         },
         {
           "id": "combiner",
           "icon": "Buildings/combiner",
-          "allow": [
-            "bar:combiner",
-            "place:combiner"
-          ],
-          "text": "Build a combiner. One plank and one stone make a stone arrow.",
+          "text": "Build a combiner: one plank and one stone make a stone arrow.",
           "pass": {
             "trigger": "buildingPlaced",
-            "kind": "combiner",
-            "place": "combinerSpot"
+            "kind": "combiner"
           },
           "then": {
             "do": "next"
           },
+          "mission": "Make stone arrows",
           "helper": {
             "kind": "arrowToBar",
             "building": "combiner",
-            "ghostAt": "combinerSpot",
-            "text": "Pick the combiner, then the glowing spot."
+            "text": "Pick the combiner, then a spot."
           },
-          "mission": "Make stone arrows"
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner"
+          ]
         },
         {
           "id": "stoneBelt",
           "icon": "Items/stone",
-          "allow": [
-            "belt"
-          ],
-          "text": "Draw a belt from inside the mine to the combiner: a belt starts at the one who gives.",
+          "text": "Belt the stone from the mine to the combiner.",
           "pass": {
             "trigger": "itemsArrived",
             "kind": "combiner",
@@ -701,59 +497,32 @@
           "then": {
             "do": "next"
           },
+          "mission": "Make stone arrows",
           "helper": {
             "kind": "greenRoad",
-            "from": "mineOut",
-            "to": "combinerIn",
-            "text": "Press on the mine, let go on the combiner.",
-            "path": [
-              [
-                12.5,
-                -4.5
-              ],
-              [
-                12.5,
-                -3.5
-              ],
-              [
-                7.5,
-                -3.5
-              ]
-            ]
+            "text": "Press on the mine, let go on the combiner."
           },
-          "mission": "Make stone arrows"
-        },
-        {
-          "id": "plankJunction",
-          "icon": "Buildings/belt_junction",
           "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill",
             "bar:belt_junction",
-            "place:belt_junction"
-          ],
-          "text": "Put a junction on the plank belt: planks can then go to the combiner too.",
-          "pass": {
-            "trigger": "buildingPlaced",
-            "kind": "belt_junction",
-            "place": "plankLine"
-          },
-          "then": {
-            "do": "next"
-          },
-          "helper": {
-            "kind": "arrowToBar",
-            "building": "belt_junction",
-            "ghostAt": "plankLine",
-            "text": "Pick the junction, then the glowing tile on the plank belt."
-          },
-          "mission": "Make stone arrows"
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner"
+          ]
         },
         {
           "id": "plankBelt",
           "icon": "Items/plank",
-          "allow": [
-            "belt"
-          ],
-          "text": "Draw a belt from the junction into the combiner: it needs a plank and a stone.",
+          "text": "It needs planks too: belt them in from the plank belt. A junction splits a belt.",
           "pass": {
             "trigger": "itemsMade",
             "kind": "combiner",
@@ -763,56 +532,32 @@
           "then": {
             "do": "next"
           },
+          "mission": "Make stone arrows",
           "helper": {
             "kind": "greenRoad",
-            "from": "plankLine",
-            "to": "combinerTop",
-            "text": "Press on the junction, let go on the combiner.",
-            "path": [
-              [
-                7.5,
-                2.5
-              ],
-              [
-                7.5,
-                -1.5
-              ]
-            ]
+            "text": "Put a junction on the plank belt, then draw from it to the combiner."
           },
-          "mission": "Make stone arrows"
-        },
-        {
-          "id": "towerA",
-          "icon": "Buildings/arrow_tower",
           "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill",
+            "bar:belt_junction",
+            "place:belt_junction",
             "bar:arrow_tower",
-            "place:arrow_tower"
-          ],
-          "text": "Build an arrow tower below the combiner.",
-          "pass": {
-            "trigger": "buildingPlaced",
-            "kind": "arrow_tower",
-            "place": "towerA"
-          },
-          "then": {
-            "do": "next"
-          },
-          "helper": {
-            "kind": "arrowToBar",
-            "building": "arrow_tower",
-            "ghostAt": "towerA",
-            "text": "Pick the tower, then the glowing spot."
-          },
-          "mission": "Build 3 towers",
-          "missionCounts": true
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner"
+          ]
         },
         {
-          "id": "feedA",
-          "icon": "Items/stone_arrow",
-          "allow": [
-            "belt"
-          ],
-          "text": "Draw a belt of stone arrows from the combiner to it: they hit 4 times as hard.",
+          "id": "tower1",
+          "icon": "Buildings/arrow_tower",
+          "text": "Build a tower and belt stone arrows to it: they hit 4 times as hard.",
           "pass": {
             "trigger": "towerHolding",
             "kind": "arrow_tower",
@@ -822,80 +567,34 @@
           "then": {
             "do": "next"
           },
-          "helper": {
-            "kind": "greenRoad",
-            "from": "combinerOut",
-            "to": "towerA",
-            "text": "Press inside the combiner, let go on the tower.",
-            "path": [
-              [
-                6.5,
-                -3.5
-              ],
-              [
-                6.5,
-                -7.5
-              ]
-            ]
-          },
-          "mission": "Build 3 towers"
-        },
-        {
-          "id": "towerB",
-          "icon": "Buildings/arrow_tower",
-          "allow": [
-            "bar:arrow_tower",
-            "place:arrow_tower"
-          ],
-          "text": "Build a second tower: one is not enough tonight.",
-          "pass": {
-            "trigger": "buildingPlaced",
-            "kind": "arrow_tower",
-            "place": "towerB"
-          },
-          "then": {
-            "do": "next"
-          },
+          "mission": "Build 3 towers",
           "helper": {
             "kind": "arrowToBar",
             "building": "arrow_tower",
-            "ghostAt": "towerB",
-            "text": "Pick the tower, then the glowing spot."
+            "text": "Pick the tower, then belt arrows from the combiner to it."
           },
-          "mission": "Build 3 towers",
-          "missionCounts": true
-        },
-        {
-          "id": "junctionB",
-          "icon": "Buildings/belt_junction",
+          "missionCounts": true,
           "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill",
             "bar:belt_junction",
-            "place:belt_junction"
-          ],
-          "text": "Put a junction on the stone arrow belt.",
-          "pass": {
-            "trigger": "buildingPlaced",
-            "kind": "belt_junction",
-            "place": "junctionB"
-          },
-          "then": {
-            "do": "next"
-          },
-          "helper": {
-            "kind": "arrowToBar",
-            "building": "belt_junction",
-            "ghostAt": "junctionB",
-            "text": "Pick the junction, then the glowing tile."
-          },
-          "mission": "Build 3 towers"
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner"
+          ]
         },
         {
-          "id": "feedB",
-          "icon": "Items/stone_arrow",
-          "allow": [
-            "belt"
-          ],
-          "text": "Draw a belt from that junction to the second tower.",
+          "id": "tower2",
+          "icon": "Buildings/arrow_tower",
+          "text": "One tower is not enough tonight: build a second one and feed it too.",
           "pass": {
             "trigger": "towerHolding",
             "kind": "arrow_tower",
@@ -905,80 +604,34 @@
           "then": {
             "do": "next"
           },
-          "helper": {
-            "kind": "greenRoad",
-            "from": "junctionB",
-            "to": "towerB",
-            "text": "Press on the junction, let go on the tower.",
-            "path": [
-              [
-                6.5,
-                -5.5
-              ],
-              [
-                2.5,
-                -5.5
-              ]
-            ]
-          },
-          "mission": "Build 3 towers"
-        },
-        {
-          "id": "towerC",
-          "icon": "Buildings/arrow_tower",
-          "allow": [
-            "bar:arrow_tower",
-            "place:arrow_tower"
-          ],
-          "text": "Build a third tower.",
-          "pass": {
-            "trigger": "buildingPlaced",
-            "kind": "arrow_tower",
-            "place": "towerC"
-          },
-          "then": {
-            "do": "next"
-          },
+          "mission": "Build 3 towers",
           "helper": {
             "kind": "arrowToBar",
             "building": "arrow_tower",
-            "ghostAt": "towerC",
-            "text": "Pick the tower, then the glowing spot."
+            "text": "A junction on the arrow belt feeds a second tower."
           },
-          "mission": "Build 3 towers",
-          "missionCounts": true
-        },
-        {
-          "id": "junctionC",
-          "icon": "Buildings/belt_junction",
+          "missionCounts": true,
           "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill",
             "bar:belt_junction",
-            "place:belt_junction"
-          ],
-          "text": "Put a junction on the second tower's belt.",
-          "pass": {
-            "trigger": "buildingPlaced",
-            "kind": "belt_junction",
-            "place": "junctionC"
-          },
-          "then": {
-            "do": "next"
-          },
-          "helper": {
-            "kind": "arrowToBar",
-            "building": "belt_junction",
-            "ghostAt": "junctionC",
-            "text": "Pick the junction, then the glowing tile."
-          },
-          "mission": "Build 3 towers"
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner"
+          ]
         },
         {
-          "id": "feedC",
-          "icon": "Items/stone_arrow",
-          "allow": [
-            "belt"
-          ],
-          "text": "Draw a belt from that junction to the third tower.",
+          "id": "tower3",
+          "icon": "Buildings/arrow_tower",
+          "text": "Build a third tower and feed it.",
           "pass": {
             "trigger": "towerHolding",
             "kind": "arrow_tower",
@@ -994,31 +647,33 @@
             "from": "spawnRight",
             "text": "Night! A bigger wave. Three towers with stone arrows should hold it."
           },
+          "mission": "Build 3 towers",
           "helper": {
-            "kind": "greenRoad",
-            "from": "junctionC",
-            "to": "towerC",
-            "text": "Press on the junction, let go on the tower.",
-            "path": [
-              [
-                4.5,
-                -5.5
-              ],
-              [
-                4.5,
-                -10.5
-              ]
-            ]
+            "kind": "arrowToBar",
+            "building": "arrow_tower",
+            "text": "Same again: a tower, a junction, a belt."
           },
-          "mission": "Build 3 towers"
+          "missionCounts": true,
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner"
+          ]
         },
         {
           "id": "hold",
           "icon": "Enemies/runner",
-          "allow": [
-            "none"
-          ],
-          "mission": "Hold until dawn",
           "text": "Hold until dawn: your towers shoot by themselves, the hero can help.",
           "pass": {
             "trigger": "enemiesDead"
@@ -1027,17 +682,31 @@
             "do": "dawn",
             "text": "The wave is gone."
           },
+          "mission": "Hold until dawn",
           "helper": {
             "kind": "arrowToEnemy",
             "text": "Walk your hero near them to help."
-          }
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner"
+          ]
         },
         {
           "id": "dawn2",
           "icon": "Buildings/storehouse",
-          "allow": [
-            "none"
-          ],
           "text": "Dawn. You are ready for the real game.",
           "pass": {
             "trigger": "buttonPressed",
@@ -1046,9 +715,27 @@
           "then": {
             "do": "openRealGame"
           },
-          "mission": "Dawn"
+          "mission": "Dawn",
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:sawmill",
+            "place:sawmill",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner"
+          ],
+          "doneSeconds": 0
         }
-      ]
+      ],
+      "stepShowSeconds": 3
     },
     {
       "id": "first-night",

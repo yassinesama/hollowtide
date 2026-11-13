@@ -360,7 +360,7 @@ def check_nights(nights, enemies, rifts, where, errors):
             errors.append(f"{where}night {n}: bossRift out of range")
 
 
-TUTORIAL_TRIGGERS = {"heroNear": ["place"], "heroCarrying": ["item", "count"], "handedToCore": ["item", "count"], "buildingPlaced": ["kind", "place"],
+TUTORIAL_TRIGGERS = {"heroNear": ["place"], "heroCarrying": ["item", "count"], "handedToCore": ["item", "count"], "buildingPlaced": ["kind"],
                      "towerFed": ["kind", "count"], "enemiesDead": [], "wallEdges": ["kind", "count", "place"], "wallMended": ["place"], "buttonPressed": ["button"],
                      # the guided start (12 Nov, agreed with shift-sim)
                      "buildingStalled": ["kind", "stall"], "itemsArrived": ["kind", "item", "count"], "itemsMade": ["kind", "item", "count"],
@@ -560,6 +560,10 @@ def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors)
         for pt in ([p["pos"]] if "pos" in p else [p["from"], p["to"]]):
             if not (-hw <= pt[0] <= hw and -hh <= pt[1] <= hh):
                 errors.append(f"tutorial {gid}: place {name} at {pt} is off the map")
+    # Free building (Yassine, 12 Nov, after playing): a step names a kind of action and the result that ends it, never a
+    # spot or a fixed belt line, and stays on screen a few seconds after its result.
+    if not isinstance(g.get("stepShowSeconds"), (int, float)) or g["stepShowSeconds"] <= 0:
+        errors.append(f"tutorial {gid}: needs stepShowSeconds, the seconds a step stays after its result")
     sids = [s["id"] for s in g["steps"]]
     if len(set(sids)) != len(sids):
         errors.append(f"tutorial {gid}: two steps share an id")
@@ -606,8 +610,13 @@ def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors)
             errors.append(f"{where}: unknown building {passing['kind']}")
         if "place" in passing and passing["place"] not in places:
             errors.append(f"{where}: unknown place {passing['place']}")
+        if "place" in passing and passing["trigger"] != "heroNear":
+            errors.append(f"{where}: a guided step names a result, not a spot (free building)")
         helper = s.get("helper")
-        acts = any(a not in ("none",) and not a.startswith("select:") for a in s["allow"]) and passing["trigger"] not in ("enemiesDead", "nightOver")
+        for key in ("ghostAt", "path", "from"):
+            if helper and key in helper:
+                errors.append(f"{where}: helper {key} pins a spot or a line; a guided step builds freely")
+        acts = any(a not in ("none",) and not a.startswith("select:") for a in s["allow"]) and passing["trigger"] not in ("enemiesDead", "nightOver", "buttonPressed")
         if acts and (not helper or helper.get("kind") not in TUTORIAL_HELPERS or not helper.get("text")):
             errors.append(f"{where}: a step the player acts on needs a helper, with words")
         for key in ("place", "ghostAt", "from", "to"):

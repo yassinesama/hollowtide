@@ -6,8 +6,9 @@ the places and game 2's prebuilt base as JSON for tutorial.json.
 
 Both maps are 80 by 60 metres, the Hearthfire in the middle, and have the same base ground, so what the player learned
 in game 1 sits in the same place in game 2.
-- Two groves north of the fire, 9 trees each. The east one (A) is the marked spot rich in trees; the second camp goes on
-  the west one (B). A camp needs 4 trees in reach to run forever, so 9 is plenty.
+- Three groves near the fire, 9 trees each: two north (A east, B west) and one south (C). The player builds camps
+  at any of them (free building, 12 Nov). A camp needs 4 trees in reach to run forever, so 9 is plenty. Inside 22 metres
+  of the fire there is no filler tree, so the ground between the groves stays free for belts.
 - Game 1 has a rift on each side: the first wave comes from the right, where the tower stands; the surprise group comes
   from the left, where there is no tower, and the hero meets it.
 - Game 2 has one rift, on the right, a palisade barrier across the map between it and the base with a gate on the road,
@@ -39,6 +40,7 @@ groves, clusters, terrain, halve_grid = hand_maps.groves, hand_maps.clusters, ha
 WIDTH, HEIGHT = 40, 30            # old tiles: 80 by 60 metres
 GROVE_A = (2.5, 5.5)              # old tiles; its first tree is the camp spot, (5, 11) in metres
 GROVE_B = (-2.5, 5.5)             # (-5, 11) in metres
+GROVE_C = (0, -7)                 # (0, -14) in metres, south of the fire
 RIFT_RIGHT, RIFT_LEFT = (17, 0), (-17, 0)
 STONE = (6, -3)                   # game 2 rock group, old tiles: (12, -6) in metres, well inside the barrier
 FAR_STONE = (-6, -6)              # a spare rock group, so the start ring holds stone on both maps (check.py)
@@ -62,7 +64,7 @@ BELTS = [
 def base_map(name, rifts, stone):
     fire = [0, 0]
     nodes = []
-    for gid, (x, y) in (("woods_rich", GROVE_A), ("woods_second", GROVE_B)):
+    for gid, (x, y) in (("woods_rich", GROVE_A), ("woods_second", GROVE_B), ("woods_south", GROVE_C)):
         nodes += groves.nodes(gid, x, y, 9, groves.TREE_WOOD, 1.0, turn=groves.away(x, y, fire))
     for gid, (x, y) in stone:
         # The base rocks are rich (2x): with one mine at normal speed the first stone arrow took 2 minutes (sim run, 12 Nov).

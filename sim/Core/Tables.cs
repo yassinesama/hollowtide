@@ -132,6 +132,8 @@ namespace Hollowtide.Core
         /// <summary>One enemy freezes a given tower only once (it remembers the last few towers it froze).</summary>
         public bool FreezeOncePerTower;
         public bool Boss;
+        /// <summary>13 Nov: a sword hit does not stop its blow (heavy kinds: content sets it; bosses never stagger either).</summary>
+        public bool NoStagger;
         /// <summary>Leaps any wall piece whose kind is at or below this level instead of breaking it (0: never), taking LeapSeconds in the air.</summary>
         public int LeapsWallLevel;
         public float LeapSeconds = 1f;

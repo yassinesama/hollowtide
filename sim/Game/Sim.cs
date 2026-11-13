@@ -145,6 +145,7 @@ namespace Hollowtide.Game
             });
             World.CrowdSpacingScale = options.CrowdSpacingScale > 0 ? options.CrowdSpacingScale : content.CrowdSpacing;
             World.PortalWidth = content.PortalWidth;
+            World.SwordStaggerSeconds = content.Hero.SwordStaggerSeconds;
             events = new EventBuffer(content.Tables.Limits.MaxEvents);
             var t = content.Tables;
 

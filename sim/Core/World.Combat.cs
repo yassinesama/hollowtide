@@ -457,8 +457,29 @@ namespace Hollowtide.Core
                 float d = (float)Math.Sqrt(d2);
                 if (d > 0.01f && (dx * aim.x + dy * aim.y) / d < cosHalf) continue;
                 if (shot.Swing && !OurBlowReaches(from, s)) continue; // 11 Nov night: a blade stays on its floor
+                bool shielded = shot.Swing && Shielded(s, Tables.Enemies[Enemies.kind[s]], shot.DamageKind);
                 DamageEnemy(s, damage, shot, events);
+                if (shot.Swing && !shielded) Stagger(s, events);
             }
+        }
+
+        /// <summary>13 Nov: seconds an enemy hit by the player's own sword cannot strike (Sim sets it from content); 0 none.</summary>
+        public float SwordStaggerSeconds;
+
+        /// <summary>
+        /// 13 Nov (Yassine: facing them and swinging, the player's own hits first): an enemy the player's own blade hits, still alive, drops the blow it
+        /// was winding up and cannot strike for SwordStaggerSeconds. Not a boss, a kind marked NoStagger, or a shield that took the blow.
+        /// Enemies outside the arc, behind him, or reaching him while his blade is between swings still hit.
+        /// </summary>
+        void Stagger(int s, EventBuffer events)
+        {
+            if (SwordStaggerSeconds <= 0 || !Enemies.IsAlive(s) || Enemies.hp[s] <= 0) return;
+            if (!Units.TryResolve(hitSource, out int us) || !Units.special[us]) return;
+            var k = Tables.Enemies[Enemies.kind[s]];
+            if (k.Boss || k.NoStagger) return;
+            Enemies.windup[s] = 0;
+            Enemies.attackCooldown[s] = Math.Max(Enemies.attackCooldown[s], SwordStaggerSeconds);
+            events.Add(CoreEvents.Staggered, Enemies.IdOf(s), Enemies.kind[s], hitSource, SwordStaggerSeconds, new Vec2(Enemies.x[s], Enemies.y[s]));
         }
 
         /// <summary>A shot arrives: splash around the spot, or one target plus any chain jumps.</summary>
@@ -681,7 +702,7 @@ namespace Hollowtide.Core
                 var shot = shots[u.shot[s]];
                 // 13 Nov (the bot tournament: melee units dealt nothing): a blow's reach is from body to body. Enemies stood 1.8 m off, centre to
                 // centre, hitting a unit whose 1.5 m never reached them; a melee unit's reach adds MeleeBodies for the two bodies touching.
-                float reach = u.range[s] <= UnitMeleeRange ? u.range[s] + MeleeBodies : u.range[s];
+                float reach = u.range[s] <= UnitMeleeRange && !u.special[s] ? u.range[s] + MeleeBodies : u.range[s];   // the player's own keeps his blade's own reach
                 int target = FindFocused(u.focusFirst[s], pos, reach, 0f, u.hitsAir[s], (TargetRule)u.rule[s], -1, false);
                 if (target < 0) { u.state[s] = (byte)UnitState.Idle; u.targetId[s] = 0; u.idle[s] = IdleReason.NoTarget; continue; }
                 u.state[s] = (byte)UnitState.Attacking;

@@ -378,6 +378,8 @@ namespace Hollowtide.Game
         public float SwordDamage = 25, SwordRange = 1.8f, SwordHitsPerSecond = 1.2f;
         /// <summary>11 Nov night: the sword swings through an arc this wide in front of him and hits every enemy on his floor inside it (0: one enemy, as before).</summary>
         public float SwordArcDegrees = 120;
+        /// <summary>13 Nov: seconds an enemy hit by the sword cannot strike (its wind-up is dropped); 0 turns the stagger off.</summary>
+        public float SwordStaggerSeconds = 0.5f;
         public DamageKind SwordDamageKind = DamageKind.Physical;
         public float GatherSecondsPerItem = 1, LoadSecondsPerItem = 0.2f, RevealRadius = 10, RespawnSeconds = 20;
         /// <summary>How far from the hero things are built and taken down; 0 anywhere.</summary>
@@ -638,6 +640,7 @@ namespace Hollowtide.Game
                     if (shield["blocks"] is JArray blocks) foreach (var bk in blocks) k.ShieldBlocks |= 1 << (int)Damage((string)bk, p.Name + " shield");
                 }
                 k.ShieldBurns = J.B(e, "shieldBurns", false);
+                k.NoStagger = J.B(e, "noStagger", false);
                 k.FireArrowEverySeconds = J.F(e, "fireArrowEverySeconds", 0);
                 k.FireArrowDrawSeconds = J.F(e, "fireArrowDrawSeconds", 3f);                    // 11 Nov evening: 3 s with the bow drawn
                 k.FireArrowDamage = J.F(e, "fireArrowDamage", 0);
@@ -710,7 +713,7 @@ namespace Hollowtide.Game
                 AuraRadius = Len(h, "auraRadius", 6), AuraSpeedBonus = J.F(h, "auraSpeedBonus", 0.5f),
                 BowDamage = J.F(h, "bowDamage", 10), BowRange = Len(h, "bowRange", 9), BowShotsPerSecond = J.F(h, "bowShotsPerSecond", 1),
                 BowDamageKind = Damage(J.S(h, "bowDamageKind") ?? "pierce", "hero"),
-                SwordDamage = J.F(h, "swordDamage", 25), SwordRange = Len(h, "swordRange", 1.8f), SwordHitsPerSecond = J.F(h, "swordHitsPerSecond", 1.2f), SwordArcDegrees = J.F(h, "swordArcDegrees", 120),
+                SwordDamage = J.F(h, "swordDamage", 25), SwordRange = Len(h, "swordRange", 1.8f), SwordHitsPerSecond = J.F(h, "swordHitsPerSecond", 1.2f), SwordArcDegrees = J.F(h, "swordArcDegrees", 120), SwordStaggerSeconds = J.F(h, "swordStaggerSeconds", 0.5f),
                 SwordDamageKind = Damage(J.S(h, "swordDamageKind") ?? "physical", "hero"),
                 GatherSecondsPerItem = J.F(h, "gatherSecondsPerItem", 1), LoadSecondsPerItem = J.F(h, "loadSecondsPerItem", 0.2f),
                 RevealRadius = Len(h, "revealRadius", 10), RespawnSeconds = J.F(h, "respawnSeconds", 20), BuildRadius = Len(h, "buildRadius", 0),

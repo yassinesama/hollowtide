@@ -92,7 +92,9 @@ namespace Hollowtide.Headless
                 runs.AppendLine($"{who}: {mine.Count} games ran ({errors} errors), {won} won, {meanSeconds:0.0} s of computer time per game on average; {dials}");
             }
             runs.AppendLine($"tournament hash {hash:x16}");
-            if (film > 0) runs.AppendLine(Films(contentDir, outDir, results, names, maps, film, nights, threads));
+            if (film > 0) runs.AppendLine(Films(contentDir, outDir, results, names, maps, film, nights, threads, false));
+            int record = int.Parse(Arg("--record", "0"));
+            if (record > 0) runs.AppendLine(Films(contentDir, outDir, results, names, maps, record, nights, threads, true));
             File.WriteAllText(Path.Combine(outDir, "runs.txt"), runs.ToString());
             Console.Write(runs.ToString());
             Console.WriteLine($"written to {outDir}");
@@ -255,9 +257,12 @@ namespace Hollowtide.Headless
         /// 13 Nov, the films: per personality and map, the best n and worst n games (by last night, then the fire's lowest life) played again with
         /// the film on (same engine, same game: the hash is checked), to out/run/films/, with index.json for the app's menu.
         /// </summary>
-        static string Films(string contentDir, string outDir, GameResult[] results, string[] names, string[] maps, int n, int nights, int threads)
+        /// <param name="record">13 Nov (Yassine's record of a game: commands plus checkpoints): instead of a film, a folder per game with the command
+        /// log, a portable state at each dusk and dawn, the marks and the night lines with the breach account; the viewer simulates from the nearest
+        /// checkpoint on an app that plays the same game as .NET (IL2CPP).</param>
+        static string Films(string contentDir, string outDir, GameResult[] results, string[] names, string[] maps, int n, int nights, int threads, bool record)
         {
-            var dir = Path.Combine(outDir, "films");
+            var dir = Path.Combine(outDir, record ? "records" : "films");
             Directory.CreateDirectory(dir);
             var picks = new List<(GameResult r, string why)>();
             foreach (var who in names)
@@ -276,23 +281,29 @@ namespace Hollowtide.Headless
             {
                 var (r, why) = picks[i];
                 string id = $"{r.Who}-{r.Map}-{r.Seed}";
-                string path = Path.Combine(dir, id + ".film");
-                var again = Play(contentDir, content.Value, r.Who, r.Map, r.Seed, nights, null, path);
-                if (again.SimHash != r.SimHash) throw new InvalidOperationException($"the film of {id} played another game ({again.SimHash:x16} against {r.SimHash:x16})");
-                sizes[i] = new FileInfo(path).Length;
+                string path = record ? Path.Combine(dir, id) : Path.Combine(dir, id + ".film");
+                var again = record ? Play(contentDir, content.Value, r.Who, r.Map, r.Seed, nights, null, null, path) : Play(contentDir, content.Value, r.Who, r.Map, r.Seed, nights, null, path);
+                if (again.SimHash != r.SimHash) throw new InvalidOperationException($"the {(record ? "record" : "film")} of {id} played another game ({again.SimHash:x16} against {r.SimHash:x16})");
+                if (record)
+                {
+                    File.WriteAllText(Path.Combine(path, "marks.json"), "[" + string.Join(",", again.Marks.Select(m => "\"" + m.Replace("\"", "'") + "\"")) + "]\n");
+                    File.WriteAllText(Path.Combine(path, "nights.jsonl"), string.Join("\n", again.Nights.Select(nn => again.NightJson(nn))) + "\n");
+                    sizes[i] = Directory.GetFiles(path, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length);
+                }
+                else sizes[i] = new FileInfo(path).Length;
                 string cause = r.LostNight > 0 ? $"lost on night {r.LostNight}" : r.Won ? "won" : $"reached night {r.LastNight}";
                 var j = new Json();
-                j.S("id", id).S("file", id + ".film").S("personality", r.Who).S("map", r.Map).N("seed", r.Seed).S("dials", r.Dials).S("bot_version", r.Version)
+                j.S("id", id).S("file", record ? id : id + ".film").S("personality", r.Who).S("map", r.Map).N("seed", r.Seed).S("dials", r.Dials).S("bot_version", r.Version)
                  .S("result", r.Won ? "won" : r.LostNight > 0 ? "lost" : "cut").N("last_night", r.LastNight).F("lowest_core_pct", r.LowestCorePct)
                  .S("why", $"{why}: {cause}").N("ticks", r.Ticks).N("bytes", sizes[i]).Arr("marks", again.Marks);
                 entries[i] = j.Done();
             });
             File.WriteAllText(Path.Combine(dir, "index.json"), "[\n" + string.Join(",\n", entries) + "\n]\n");
             long biggest = sizes.DefaultIfEmpty(0).Max();
-            return $"films: {picks.Count} written to {dir}, {sizes.Sum() / 1048576.0:0.0} MB in all, the biggest {biggest / 1048576.0:0.0} MB";
+            return $"{(record ? "records" : "films")}: {picks.Count} written to {dir}, {sizes.Sum() / 1048576.0:0.0} MB in all, the biggest {biggest / 1048576.0:0.0} MB";
         }
 
-        public static GameResult Play(string contentDir, ContentSet set, string who, string mapName, ulong seed, int nights, CommandLog.Log human = null, string filmPath = null)
+        public static GameResult Play(string contentDir, ContentSet set, string who, string mapName, ulong seed, int nights, CommandLog.Log human = null, string filmPath = null, string recordDir = null)
         {
             var watch = Stopwatch.StartNew();
             var map = MapData.FromFile(Path.Combine(contentDir, "maps", mapName + ".json"));
@@ -305,9 +316,11 @@ namespace Hollowtide.Headless
             if (human != null) sim.World.LegacyBeltJoins = human.LegacyBelts;
             var p = human != null ? null : family == 2 ? Personality.Named(who).Scaled() : Personality.Named(who);
             StreamWriter commandLog = null;
-            if (logCommands != null)
+            string logPath = recordDir != null ? Path.Combine(recordDir, "log.txt") : logCommands;
+            if (recordDir != null) Directory.CreateDirectory(Path.Combine(recordDir, "keys"));
+            if (logPath != null)
             {
-                commandLog = new StreamWriter(logCommands);
+                commandLog = new StreamWriter(logPath);
                 commandLog.WriteLine(CommandLog.Header(seed, mapName + ".json", sim.State.Ring));
                 sim.Recorder = (tick, cmd) => commandLog.WriteLine(CommandLog.Line(tick, cmd));
             }
@@ -408,10 +421,21 @@ namespace Hollowtide.Headless
                 }
                 tickClock.Restart();
                 var events = sim.Tick();
-                if (filmWriter != null)
+                if (recordDir != null)
                 {
-                    filmWriter.Events(events);
-                    if (sim.TickCount % filmEvery == 0 || sim.Outcome != Outcome.Running) { filler.Fill(snap); filmWriter.Frame(sim.TickCount, snap); }
+                    // A portable checkpoint at the start, at each dusk and at each dawn (save format 4: it loads on .NET and on the app alike).
+                    var ph = sim.State.Clock.Phase;
+                    bool dusk = ph == Phase.Dusk && lastPhase == Phase.Day, dawn = ph == Phase.Day && lastPhase != Phase.Day;
+                    if (sim.TickCount == 1 || dusk || dawn) File.WriteAllBytes(Path.Combine(recordDir, "keys", sim.TickCount + ".state"), sim.SaveState());
+                    if (dawn) r.Marks.Add($"{sim.TickCount}:dawn:dawn of day {sim.State.Clock.Day}");
+                }
+                if (filmWriter != null || recordDir != null)
+                {
+                    if (filmWriter != null)
+                    {
+                        filmWriter.Events(events);
+                        if (sim.TickCount % filmEvery == 0 || sim.Outcome != Outcome.Running) { filler.Fill(snap); filmWriter.Frame(sim.TickCount, snap); }
+                    }
                     var hf = sim.State.Hearthfire;
                     if (hf.Hp < lowestFire) { lowestFire = hf.Hp; lowestTick = sim.TickCount; }
                     if (sim.State.Clock.Phase == Phase.Dusk && lastPhase == Phase.Day) r.Marks.Add($"{sim.TickCount}:dusk:dusk of night {sim.State.Clock.Day}");
@@ -514,11 +538,12 @@ namespace Hollowtide.Headless
                 if (sim.Outcome == Outcome.Lost) r.LostNight = day;
             }
             commandLog?.Dispose();
-            if (filmWriter != null)
+            if (filmWriter != null || recordDir != null)
             {
                 if (lowestTick > 0) r.Marks.Add($"{lowestTick}:lowest_hearthfire:the fire at its lowest");
                 r.Marks.Add($"{sim.TickCount}:end:{(sim.Outcome == Outcome.Lost ? "the fire goes out" : "the end")}");
-                filmWriter.Dispose();
+                filmWriter?.Dispose();
+                if (recordDir != null) File.WriteAllBytes(Path.Combine(recordDir, "keys", sim.TickCount + ".state"), sim.SaveState());
             }
             r.Ticks = sim.TickCount;
             r.LastNight = r.LostNight > 0 ? r.LostNight : Math.Min(nights, sim.State.Clock.Day > nights ? nights : sim.State.Clock.Day);

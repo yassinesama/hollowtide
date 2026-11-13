@@ -49,7 +49,7 @@ for scene in $scenes; do
     sleep 0.5
   done
   if [ -z "$pid" ]; then echo "parade $scene: the game did not start"; bad=1; continue; fi
-  limit=$LIMIT; [ "$scene" = hero ] && limit=150   # the hero walks to a wood and a quarry on the big valley map
+  limit=$LIMIT; { [ "$scene" = hero ] || [ "$scene" = units ]; } && limit=150   # the hero walks to a wood and a quarry on the big valley map
   ends=$((SECONDS + limit))
   while kill -0 "$pid" 2>/dev/null; do
     if [ "$SECONDS" -ge "$ends" ]; then kill "$pid"; echo "parade $scene: stopped after ${limit}s"; bad=1; break; fi

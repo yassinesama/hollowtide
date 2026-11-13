@@ -533,16 +533,19 @@ namespace Hollowtide.World
             for (float t = 0f; t < 20f && fought.Count < unitNames.Length; t += Time.deltaTime) { UnitHandsNow("fighting", true); yield return null; }
             foreach (var n in unitNames) if (!fought.Contains(n)) Check($"hand {n} fighting", false, "the sim never put it in its attack state within 20 s");
             // Burning (13 Nov): a dragon's breath sets units on fire (sim BurnLeft); while the sim says one burns, flames show on it.
-            Spawn("bone_dragon", 0f, 4f, 1, 1f);
+            // It breathes only when it stops to attack, at what stands in its cone (sim World.Breathe): it comes from the north to
+            // the fire at (0, 0), so knights just south of the fire stand in the breath (eleventh run: none caught fire in 25 s).
+            Send(new DebugSpawnUnit { kind = "knight", pos = new Vector2(0f, -2.5f), count = 3 }, "knights in the breath");
+            Spawn("bone_dragon", 0f, 10f, 1, 1f);
             bool burning = false, flames = false;
-            for (float t = 0f; t < 25f && !flames; t += Time.deltaTime)
+            for (float t = 0f; t < 45f && !flames; t += Time.deltaTime)
             {
                 var uu = Cur.Units; burning = false;
                 for (int s = 0; s < uu.High; s++) if (uu.Alive[s] && (uu.Effects[s] & 1) != 0) burning = true;
                 yield return null;
                 if (burning && UnitLook.BurningShown > 0) flames = true;
             }
-            Check("burning unit flames", flames, flames ? $"{UnitLook.BurningShown} burning units drawn with flames" : burning ? "the sim says a unit burns, no flames drawn" : "no unit caught fire within 25 s");
+            Check("burning unit flames", flames, flames ? $"{UnitLook.BurningShown} burning units drawn with flames" : burning ? "the sim says a unit burns, no flames drawn" : "no unit caught fire within 45 s");
         }
 
         // The hand table for units (12 Nov): what each kind holds, the whole set and nothing more.

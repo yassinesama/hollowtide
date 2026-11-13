@@ -265,6 +265,9 @@ namespace Hollowtide.Bridge
             return runner.Sim is RealSim real && real.RouteOutputAt(fromId, toId, out at);
         }
 
+        // RouteBelt answered no_output with FromJunction (sim 26c9b3c): draw the belt from the junction already on its belt.
+        public bool TryRouteFromJunction(int fromId, int toId) => runner.Sim is RealSim real && real.RouteFromJunction(fromId, toId);
+
         public bool TryRouteBelt(int fromId, int toId, List<Vector2> into, out string reason)
         {
             into.Clear(); reason = "unchecked";

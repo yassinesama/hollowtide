@@ -165,11 +165,22 @@ namespace Hollowtide.Bridge
             // no_output (sim 9bf7d39): the maker's output already runs into a belt; where, for ui's red mark. Kept per pair, read
             // from the main thread (TryRouteOutputAt), so behind a lock.
             long key = ((long)fromId << 32) | (uint)toId;
-            lock (outputAt) { if (r.Reason == "no_output") outputAt[key] = new UnityEngine.Vector2(r.OutputAt.x, r.OutputAt.y); else outputAt.Remove(key); }
+            lock (outputAt)
+            {
+                if (r.Reason == "no_output") outputAt[key] = new UnityEngine.Vector2(r.OutputAt.x, r.OutputAt.y); else outputAt.Remove(key);
+                // The output is taken but an existing junction on its belt can carry it (sim 26c9b3c, FromJunction).
+                if (r.Reason == "no_output" && r.FromJunction) fromJunction.Add(key); else fromJunction.Remove(key);
+            }
             return (r.Ok, r.Reason, pts);
         }
 
         readonly Dictionary<long, UnityEngine.Vector2> outputAt = new Dictionary<long, UnityEngine.Vector2>();
+        readonly HashSet<long> fromJunction = new HashSet<long>();
+        public bool RouteFromJunction(int fromId, int toId)
+        {
+            long key = ((long)fromId << 32) | (uint)toId;
+            lock (outputAt) return fromJunction.Contains(key);
+        }
         public bool RouteOutputAt(int fromId, int toId, out UnityEngine.Vector2 at)
         {
             long key = ((long)fromId << 32) | (uint)toId;

@@ -59,6 +59,8 @@ namespace Hollowtide.Game
         float taskTimer;
         internal HeroState heroState = HeroState.Idle;
         internal HeroIdle heroIdle;
+        /// <summary>The node he is sent to gather (its id), 0 when his task is not Gather or the node is gone.</summary>
+        internal int HeroTaskNode => task == HeroTask.Gather && taskTarget >= 0 && World.Nodes.IsAlive(taskTarget) ? World.Nodes.items[taskTarget].Id : 0;
         internal Vec2 heroPos;
         internal float heroFacing;
 

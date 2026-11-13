@@ -349,6 +349,7 @@ namespace Hollowtide.Core
             // Other the aimed enemy, Amount the aim in degrees (0 east, 90 north): a cone kills at once, so its target may be gone when the jet is drawn (9 Nov).
             float aim = (float)(Math.Atan2(tp.y - from.y, tp.x - from.x) * 180.0 / Math.PI);
             events.Add(CoreEvents.ShotFired, sourceId, shot.Projectile, Enemies.IdOf(targetSlot), aim, from);
+            events.Add(CoreEvents.ShotAimed, sourceId, shot.Projectile, Enemies.IdOf(targetSlot), 0, tp);
             if (shot.ConeDegrees > 0)
             {
                 if (shot.Swing) events.Add(CoreEvents.MeleeSwing, sourceId, (int)Math.Round(shot.ConeDegrees), (int)Math.Round(aim), range, from);

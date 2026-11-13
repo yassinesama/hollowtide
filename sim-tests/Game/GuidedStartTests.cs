@@ -549,6 +549,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(v.Finished);
             Assert.Equal("guided-stone", v.NextGameId);
             output.WriteLine($"guided-wood done at {sim.TickCount / 20} s");
+            CheckMatchesApplyTests.RoutesHold(sim, new System.Random(layout), 200, output);       // every pair of his pieces: a route offered is a route laid
         }
 
         [Theory]
@@ -601,6 +602,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(v.WantsRealGame);
             Assert.Equal(Outcome.Running, sim.Outcome);
             output.WriteLine($"guided-stone done at {sim.TickCount / 20} s");
+            CheckMatchesApplyTests.RoutesHold(sim, new System.Random(layout), 200, output);
         }
 
         [Fact]

@@ -143,5 +143,42 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("not_enough_wood", none.Short);
             Assert.Equal(15, none.Missing["wood"]);
         }
+
+        /// <summary>Every route the sim proposes between standing pieces is one PlaceBelt takes, or the router says why not.</summary>
+        public static void RoutesHold(Hollowtide.Game.Sim sim, System.Random rng, int pairs, ITestOutputHelper output)
+        {
+            var b = sim.World.Buildings;
+            var ids = new List<int>();
+            for (int i = 0; i < b.High; i++) if (b.IsAlive(i) && !b.Items[i].Wrecked) ids.Add(b.Items[i].Id);
+            int ok = 0, no = 0;
+            var why = new Dictionary<string, int>();
+            bool all = ids.Count * (ids.Count - 1) <= pairs;                                     // few pieces: every pair, both ways
+            int total = all ? ids.Count * ids.Count : pairs;
+            for (int n = 0; n < total && ids.Count > 1; n++)
+            {
+                int a = all ? ids[n / ids.Count] : ids[rng.Next(ids.Count)], c = all ? ids[n % ids.Count] : ids[rng.Next(ids.Count)];
+                if (a == c) continue;
+                var r = sim.RouteBelt(a, c);
+                if (!r.Ok) { no++; why[r.Reason] = why.TryGetValue(r.Reason, out int k) ? k + 1 : 1; continue; }
+                var check = sim.Check(new PlaceBelt(new List<Vec2>(r.Points)));
+                Assert.True(check.Ok, $"route {sim.State.BuildingKindName(B(sim, a).Kind)} to {sim.State.BuildingKindName(B(sim, c).Kind)} {string.Join(" ", r.Points)} refused {check.Reason}");
+                ok++;
+            }
+            output.WriteLine($"routes: {ok} laid, {no} said no ({string.Join(", ", why)})");
+        }
+
+        static Building B(Hollowtide.Game.Sim sim, int id) { sim.World.Buildings.TryResolve(id, out int s); return sim.World.Buildings.Items[s]; }
+
+        [Theory]
+        [InlineData(true, 21)]
+        [InlineData(false, 22)]
+        public void A_route_the_sim_proposes_is_one_place_belt_takes(bool rich, int seed)
+        {
+            var sim = Valley(rich);
+            sim.Apply(new DebugBuildRadius(60));
+            var rng = new Random(seed);
+            for (int i = 0; i < 400; i++) { var cmd = Random(sim, rng); if (cmd is PlaceBuilding || cmd is PlaceBelt || cmd is PlaceSplitter) sim.Apply(cmd); if (i % 10 == 0) sim.Tick(); }
+            RoutesHold(sim, rng, 200, output);
+        }
     }
 }

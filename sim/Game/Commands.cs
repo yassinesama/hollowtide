@@ -287,6 +287,8 @@ namespace Hollowtide.Game
         public const string GuidedSpot = "guided_spot", GuidedStep = "guided_step";
         /// <summary>Result.Warning on a lumber camp placed with fewer trees in reach than keep it cutting for ever (Result.Needed); it is still placed.</summary>
         public const string FewTrees = "few_trees";
+        /// <summary>RouteBelt (12 Nov): the two are already joined by a belt; nothing to lay.</summary>
+        public const string AlreadyLinked = "already_linked";
         /// <summary>Result.Warning on an extractor placed with no free cell beside it for a belt (trees all round): still placed, its goods cannot leave yet.</summary>
         public const string BoxedIn = "boxed_in";
         public const string WrongItem = "wrong_item";
@@ -336,6 +338,7 @@ namespace Hollowtide.Game
         BuildingPlaced = CoreEvents.BuildingPlaced,
         BuildingDestroyed = CoreEvents.BuildingDestroyed,  // Id, Kind, Other 1 when it burnt down, Pos
         ShotFired = CoreEvents.ShotFired,
+        ShotAimed = CoreEvents.ShotAimed,              // Id the shooter, Kind the projectile, Other the aimed enemy, Pos where it stood: follows ShotFired
         Hit = CoreEvents.Hit,
         Died = CoreEvents.Died,                        // Id, Kind, Other 1 an enemy, 2 one of our units, 3 the hero's unit (HeroDied also fires: play one sound)
         ItemArrived = CoreEvents.ItemArrived,

@@ -72,11 +72,35 @@ namespace Hollowtide.Game
         {
             var key = (World.LayoutVersion, World.LakesFrozen, World.Options.PlaceOnlyInRevealed ? World.Fog.Version : 0);
             if (key != routeCacheKey) { routeCache.Clear(); pointRouteCache.Clear(); routeCacheKey = key; }
-            if (routeCache.TryGetValue((fromId, toId), out var known)) return known;
-            var path = World.RouteBelt(fromId, toId, out string reason);
-            var answer = path == null ? new BeltRoute { Ok = false, Reason = reason } : new BeltRoute { Ok = true, Points = path.ToArray(), Reversed = World.LastRouteReversed };
-            routeCache[(fromId, toId)] = answer;
-            return answer;
+            if (!routeCache.TryGetValue((fromId, toId), out var known))
+            {
+                var path = World.RouteBelt(fromId, toId, out string reason);
+                known = path == null ? new BeltRoute { Ok = false, Reason = reason } : new BeltRoute { Ok = true, Points = path.ToArray(), Reversed = World.LastRouteReversed };
+                routeCache[(fromId, toId)] = known;
+            }
+            return Laid(known, fromId, toId);
+        }
+
+        /// <summary>
+        /// 12 Nov (ui's newcomer: a route PlaceBelt refused 87 times): a proposed route is only Ok when PlaceBelt of its points is. Two pieces
+        /// already joined say already_linked; a route whose bridge the pile cannot pay is routed again round the belts, else says the pile's
+        /// reason. Judged on every ask: the pile is not part of the cache.
+        /// </summary>
+        BeltRoute Laid(BeltRoute route, int fromId, int toId)
+        {
+            if (!route.Ok) return route;
+            var check = DoPlaceBelt((PlaceBelt)Snap(new PlaceBelt(new List<Vec2>(route.Points))), false);   // judged as PlaceBelt will judge it, snap included
+            if (check.Ok) return route;
+            if (check.Reason == Reasons.BadShape) return new BeltRoute { Ok = false, Reason = Reasons.AlreadyLinked };   // a route the router made is square: nothing new to lay
+            if (check.Reason != null && check.Reason.StartsWith("not_enough") && check.Bridges.Count > 0)
+            {
+                World.RouteWithoutBridges = true;
+                List<Vec2> round;
+                try { round = World.RouteBelt(fromId, toId, out _); }
+                finally { World.RouteWithoutBridges = false; }
+                if (round != null && DoPlaceBelt((PlaceBelt)Snap(new PlaceBelt(round)), false).Ok) return new BeltRoute { Ok = true, Points = round.ToArray(), Reversed = World.LastRouteReversed };
+            }
+            return new BeltRoute { Ok = false, Reason = check.Reason, Points = route.Points, Reversed = route.Reversed };
         }
 
         readonly Dictionary<(int, int, int, int), BeltRoute> pointRouteCache = new Dictionary<(int, int, int, int), BeltRoute>();

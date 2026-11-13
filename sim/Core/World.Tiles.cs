@@ -407,6 +407,10 @@ namespace Hollowtide.Core
         {
             EndSays(first, out bool firstGives, out bool firstTakes);
             EndSays(last, out bool lastGives, out bool lastTakes);
+            // 12 Nov (the router's sawmill to a fed junction, refused no_input after it was turned round): drawn from a building that gives into
+            // a junction with a free side, it runs as drawn; a junction takes on any free side, fed or not.
+            if (firstGives && buildingAt[first] > 0 && buildingAt[last] > 0 && IsJunction(buildingAt[last] - 1))
+                for (int s = 0; s < 4; s++) if (SideFree(buildingAt[last] - 1, s)) return false;
             int along = (firstGives ? 1 : 0) + (lastTakes ? 1 : 0), against = (firstTakes ? 1 : 0) + (lastGives ? 1 : 0);
             return against > along;
         }
@@ -432,6 +436,20 @@ namespace Hollowtide.Core
                 gives |= GivesOn(b, Opposite(s)) && free;
                 takes |= TakesOn(b, Opposite(s)) && free;
             }
+        }
+
+        /// <summary>
+        /// 12 Nov (world drew belt start caps from its own guess): something feeds this belt tile on its in side (a belt behind or on a flank,
+        /// a building or fork giving into it). False: the belt starts here (draw its cap). False off a belt; a bridge tile always true.
+        /// </summary>
+        public bool BeltFedAt(Vec2 pos)
+        {
+            if (!Grid.InMap(pos)) return false;
+            int c = Grid.CellOf(pos);
+            if (beltAt[c] == 0) return false;
+            if (bridgeAt[c] > 0) return true;
+            TileSays(c, out _, out bool takes);
+            return !takes;
         }
 
         /// <summary>The same, for what stands on the tile itself. False when nothing does.</summary>
@@ -1358,6 +1376,9 @@ namespace Hollowtide.Core
         /// ends included, as tile centres at its ends and corners. It rides over a belt straight across at BridgeRouteSteps, at most
         /// MaxBridgesInRow in a row. Null when there is no way.
         /// </summary>
+        /// <summary>12 Nov: the router goes round other belts instead of bridging them (the pile cannot pay a bridge).</summary>
+        public bool RouteWithoutBridges;
+
         public List<Vec2> RouteTiles(IReadOnlyList<int> starts, IReadOnlyList<int> goals)
         {
             if (starts.Count == 0 || goals.Count == 0) return null;
@@ -1400,6 +1421,7 @@ namespace Hollowtide.Core
                 }
                 bool ruin = RuinedJunction(n); // a ruined junction is a free tile: the line rebuilds it (9 Nov)
                 bool under = !ruin && GoesUnder(n, dir), bridge = !ruin && !under && !TileEmpty(n);
+                if (bridge && RouteWithoutBridges) continue;                                    // 12 Nov: the pile has no planks for a bridge
                 if (bridge ? !CanRouteOver(n, dir, state, prev) : !under && !ruin && (!BeltGround(n) || Grid.tree[n])) continue;
                 if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(Grid.CellCentre(n))) continue;
                 for (int nd = 0; nd < 4; nd++)

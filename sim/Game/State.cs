@@ -144,6 +144,8 @@ namespace Hollowtide.Game
         public HeroState State;
         /// <summary>Why he stopped what he was sent to do (HeroIdle), None while he works or was never sent.</summary>
         public HeroIdle Idle;
+        /// <summary>12 Nov (world's tool in his hand): the node he is sent to gather, from the order on, before the first item; 0 when he is not gathering.</summary>
+        public int TaskNode;
         public float RespawnIn;
         /// <summary>Seconds until a RecallHero puts him at the Hearthfire; 0 when not recalling.</summary>
         public float RecallIn;
@@ -315,6 +317,18 @@ namespace Hollowtide.Game
         /// 12 Nov, for the newcomer bot: the building and wall kinds the core's level lets him place now, by name (the Hearthfire left out).
         /// PlaceBuilding and PlaceWall refuse the others with locked_at_N. A new list each call.
         /// </summary>
+        /// <summary>
+        /// 12 Nov (world guessed it from the name): a wall or gate kind's material, from what mends it: "wood" (palisade, gate), "plank" or
+        /// "stone" (mended with blocks). Null for an unknown kind. A building's own is Building.Material (0 as built, 1 reinforced in stone).
+        /// </summary>
+        public string WallMaterial(string kind)
+        {
+            int k = t.FindWall(kind);
+            if (k < 0 || t.Walls[k].RepairItem < 0) return null;
+            string item = t.Items[t.Walls[k].RepairItem];
+            return item == "block" || item == "stone" ? "stone" : item;
+        }
+
         public List<string> Unlocked()
         {
             var list = new List<string>();
@@ -747,6 +761,7 @@ namespace Hollowtide.Game
             he.StackMax = sim.HeroStackMax;
             he.State = sim.heroState;
             he.Idle = sim.heroIdle;
+            he.TaskNode = sim.HeroTaskNode;
             he.RespawnIn = sim.heroRespawnTicks * SimTime.Dt;
             he.RecallIn = sim.heroRecallTicks * SimTime.Dt;
             he.Healing = sim.World.Units.TryResolve(sim.heroUnitId, out int healSlot) && sim.World.Units.Healing[healSlot];

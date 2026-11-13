@@ -23,11 +23,11 @@ function stop() {
   if (activeButton) activeButton.classList.remove('on');
   activeButton = null;
 }
-function voice(url, jitter) {
+function voice(url, jitter, vol) {
   const a = new Audio(url);
   a.preservesPitch = a.webkitPreservesPitch = a.mozPreservesPitch = false;
   a.defaultPlaybackRate = a.playbackRate = 1 + (Math.random() * 2 - 1) * jitter;
-  a.volume = 0.8;
+  a.volume = vol === undefined ? 0.8 : vol;
   playing.push(a);
   return a;
 }
@@ -50,8 +50,8 @@ function order(count, length) {
 function play(button, list, plan) {
   let left = plan.length;
   const done = () => { left -= 1; if (left <= 0 && activeButton === button) stop(); };
-  plan.forEach(([n, at, jitter]) => {
-    const a = voice(list[n], jitter);
+  plan.forEach(([n, at, jitter, vol]) => {
+    const a = voice(list[n], jitter, vol);
     a.addEventListener('ended', done);
     a.addEventListener('error', done);
     if (at < 0.03) go(a); else { wake(a); timers.push(setTimeout(() => go(a), at * 1000)); }
@@ -67,7 +67,7 @@ function begin(button) {
 }
 """
 
-# build_choices.py pages: Once plays one take, the second button plays RUN.count takes spread out
+# build_choices.py pages: Once plays one take, the second button plays RUN.count takes spread out (pitch by RUN.jitter, volume down by up to RUN.vol, 0 to 1)
 # A card with a game moment clip (a muted video) restarts it on the press and plays the sound when the moment lands (data-at)
 CHOICES_PRESS = """function press(button) {
   const list = begin(button);
@@ -76,7 +76,7 @@ CHOICES_PRESS = """function press(button) {
   const at = v ? parseFloat(v.dataset.at) || 0 : 0;
   if (v) { v.currentTime = 0; const p = v.play(); if (p) p.catch(() => {}); }
   if (button.dataset.do === 'one') play(button, list, [[Math.floor(Math.random() * list.length), at, 0]]);
-  else play(button, list, order(RUN.count, list.length).map((n, i) => [n, at + i * RUN.gap + Math.random() * RUN.loose, RUN.jitter]));
+  else play(button, list, order(RUN.count, list.length).map((n, i) => [n, at + i * RUN.gap + Math.random() * RUN.loose, RUN.jitter, 0.8 * (1 - Math.random() * (RUN.vol || 0))]));
 }
 """
 

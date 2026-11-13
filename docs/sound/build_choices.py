@@ -172,7 +172,7 @@ def build(page, name):
     run = page.get("run") or {"count": 1, "gap": 0, "loose": 0, "jitter": 0}
     out = (PAGE.replace("TITLE", page["title"]).replace("SUB", page["sub"]).replace("BODY", "\n".join(sections)).replace("THEN", then)
            .replace("STEPS;", json.dumps(data, separators=(",", ":")) + ";")
-           .replace("RUNDATA", json.dumps({k: run[k] for k in ("count", "gap", "loose", "jitter")})))
+           .replace("RUNDATA", json.dumps({k: run[k] for k in ("count", "gap", "loose", "jitter", "vol") if k in run})))
     path = HERE / name
     path.write_text(out)
     print(f"wrote {path} {len(out) // 1024} KB")

@@ -123,6 +123,17 @@ New sounds, page new-sounds.html (10 Nov 2026, not picked yet: fire arrow, burni
 - AntumDeluge, Bicycle sounds (spokes, sawmill round two): https://opengameart.org/content/bicycle-sounds
 Picked by Yassine on 10 Nov 2026: F1 thunk and catch, S0 flare and clatter, R1 call and rising earth, N2 roar and dust, W3 horn over drone, E2 catch click; cut by build_new_sound_picks.py into fire_arrow, shield_burnt, corpse_raise, necromancer_death, rift_woke and tower_dry. The sawmill row G was redone the same day as a spinning blade. Second pass on 11 Nov: F2 fireball hit and S2 catch, crack, thud replace F1 and S0, forge O0 hammer on anvil and fire C2 fireplace, cut into work_forge and work_kiln.
 
+Combat sounds, page combat-sounds.html (13 Nov 2026, not picked yet: an arrow hitting an enemy, the hero's blade hitting an enemy, the swing; Yassine playing that night). All CC0, read on each pack page on 13 Nov 2026, fetched by fetch_oga.py, built by build_combat_sounds.py:
+- artisticdude, Swishes Sound Pack: https://opengameart.org/content/swishes-sound-pack
+- qubodup, Swish: bamboo stick weapon swooshes: https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes
+- StarNinjas, 20 sword sound effects (attacks and clashes): https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+- remaxim, 3 melee sounds: https://opengameart.org/content/3-melee-sounds
+- Kenney, 50 RPG sound effects (chop, knife slice): https://opengameart.org/content/50-rpg-sound-effects
+- Independent.nu, 37 hits and punches: https://opengameart.org/content/37-hitspunches
+- qubodup, Impact (wood, meat): https://opengameart.org/content/impact
+- rubberduck, 100 CC0 SFX (wooden, hit): https://opengameart.org/content/100-cc0-sfx
+- rubberduck, 75 CC0 breaking, falling and hit sfx (wood hit, wood breaking): https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+
 Unit voices, page voices.html (10 Nov 2026, not picked yet). Cards 1 to 3 of each row are spoken by Kokoro-82M (hexgrad, Apache 2.0, https://huggingface.co/hexgrad/Kokoro-82M) through kokoro-onnx (thewh1teagle, MIT, model files from https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0), lines in voice_lines.json, spoken by speak.py, pitch and a small room added by build_voices.py. Apache 2.0 lets the game ship them; the credit line for the game and the itch page: Voices made with Kokoro-82M by hexgrad, Apache License 2.0. Card 0 is shift-feel's Mac speech (the say command), shown for comparison only: Apple's licence keeps the Mac voices to personal, non-commercial use.
 
 Music round three, page more-music.html (13 Nov 2026, Yassine: "find some other song of the same sort. The type is perfect, just more"; licence read on https://incompetech.com/music/royalty-free/faq.html on 13 Nov 2026, all his music is CC-BY 4.0). Wired for the day with Thatched Villagers, played in turn: Village Consort, Pippin the Hunchback, Minstrel Guild, Master of the Feast, The Britons (credit lines at the top), made by build_more_music.py. On the page only: spares Fiddles McGinty, Galway, Lord of the Land; night candidates Midnight Tale, Suonatore di Liuto, Enchanted Journey (nights stay without music, the 8 Nov pick). No CC0 track was searched this round: same composer first, as game design agreed.

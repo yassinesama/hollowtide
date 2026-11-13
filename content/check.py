@@ -564,6 +564,29 @@ def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors)
     # spot or a fixed belt line, and stays on screen a few seconds after its result.
     if not isinstance(g.get("stepShowSeconds"), (int, float)) or g["stepShowSeconds"] <= 0:
         errors.append(f"tutorial {gid}: needs stepShowSeconds, the seconds a step stays after its result")
+    # The pile floor (sim d264560, 12 Nov): the sim keeps the pile at least this full, so it must cover the costliest
+    # single thing a step allows: a building, a 24 tile belt, or growing the core.
+    floor = g.get("pileFloor")
+    if not isinstance(floor, dict):
+        errors.append(f"tutorial {gid}: needs a pileFloor, so no step leaves the player unable to pay for its action")
+    else:
+        need = {}
+        allowed = {a for s in g["steps"] for a in s["allow"]} | set(g.get("alwaysAllow", []))
+        costs = [buildings[a[6:]].get("cost") or {} for a in allowed if a.startswith("place:") and a[6:] in buildings]
+        if "belt" in allowed:
+            costs.append({k: v * 24 for k, v in buildings["belt"]["costPerTile"].items()})
+        if "core:grow" in allowed:
+            costs += [{x["item"]: x["count"] for x in lv.get("toNext", [])} for lv in buildings["hearthfire"]["levels"]
+                      if lv["level"] < max([s["pass"]["count"] for s in g["steps"] if s["pass"]["trigger"] == "coreLevel"] or [1])]
+        for c in costs:
+            for item, n in c.items():
+                need[item] = max(need.get(item, 0), n)
+        for item, n in floor.items():
+            if item not in items:
+                errors.append(f"tutorial {gid}: pileFloor names {item}, not an item")
+        for item, n in need.items():
+            if floor.get(item, 0) < n:
+                errors.append(f"tutorial {gid}: pileFloor {item} {floor.get(item, 0)} is below the costliest allowed action ({n:g})")
     sids = [s["id"] for s in g["steps"]]
     if len(set(sids)) != len(sids):
         errors.append(f"tutorial {gid}: two steps share an id")

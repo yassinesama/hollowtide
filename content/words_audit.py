@@ -43,22 +43,19 @@ RETIRED = {"fork": "junction (7 Nov)", "merge": "junction (7 Nov)", "splitter": 
            "axe": "sword (the hero has a bow and a sword)", "tesla tower": "Lightning tower", "holy tower": "Light tower"}
 
 # Codes the sim may return that no sim test reaches yet, with why that is fine for now.
-UNREACHED = {}
+UNREACHED = {
+    "guided_spot": "never returned since free building (12 Nov); the constant stays so ui keeps building (shift-sim)",
+    "belt_in_the_way": "a constant nothing returns (shift-sim, 12 Nov)",
+    "night_no_build": "a constant nothing returns (shift-sim, 12 Nov)",
+    "not_on_belt": "an inner answer meaning place normally; Run never returns it (shift-sim, 12 Nov)",
+    "no_stone": "the reinforce bill is in blocks, so a short pile says not_enough_block (shift-sim, 12 Nov)",
+    "no_fit": "reachable, test to come: a junction on a belt tile where no turn fits (shift-sim, 12 Nov)",
+    "cannot_hit_air": "reachable, test to come: a unit that cannot hit air ordered onto a flyer (shift-sim, 12 Nov)",
+}
 
 # Failures in shift-ui's files, sent to ui on 12 Nov: printed as "owed by ui" instead of failing, so make mac is not
 # blocked. Remove a line when ui fixes it; a new failure in a ui file still fails.
 OWED_BY_UI = [
-    '"Bring it to the core, it joins your pile" says core',
-    '"Bring it to the core and press Act: it joins your pile" says core',
-    '"Core half broken" says core',
-    '"Core almost broken" says core',
-    '"His back is full: bring it to the core" says core',
-    '"Crosses your belt, use a merge" says merge',
-    '"No ember to spend: level up the core" says core',
-    "the sim can answer not_movable,",
-    "the sim can answer not_on_belt,",
-    "the sim can answer not_shore,",
-    "the sim can answer wrecked,",
     "the sim can answer not_found,",
 ]
 

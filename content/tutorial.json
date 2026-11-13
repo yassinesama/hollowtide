@@ -10,6 +10,9 @@
       "startPile": {
         "wood": 90
       },
+      "pileFloor": {
+        "wood": 20
+      },
       "alwaysAllow": [
         "hero:move"
       ],
@@ -359,6 +362,10 @@
       "startPile": {
         "wood": 90,
         "plank": 40
+      },
+      "pileFloor": {
+        "wood": 30,
+        "plank": 10
       },
       "alwaysAllow": [
         "hero:move"

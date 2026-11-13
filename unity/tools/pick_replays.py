@@ -1,9 +1,11 @@
-"""Keeps about 20 recorded bot games for the replay viewer's menu (13 Nov, design).
+"""Keeps each personality's best and worst recorded bot games for the replay viewer's menu (13 Nov, design: Yassine judges
+the bots himself).
 
-Reads every replays/<id>/meta.json and marks.json in the app's data folder. Per map, it keeps the games that went furthest
-and the ones that ended differently from the rest (a win, the earliest loss, the lowest Hearthfire survived longest), and
-writes each kept game's "why" line from what happened in that game. The others move to replays-pool/, out of the menu,
-kept on disk. Then it rewrites replays/index.json. Usage: python3 -I unity/tools/pick_replays.py [how many, default 20]
+Reads every replays/<id>/meta.json and marks.json in the app's data folder. Per map and personality it keeps the games that
+went furthest (best) and its earliest losses (worst), names each "yassine, valley, night 7 (best)" or "yassine, valley, lost
+night 2 (worst)", and writes its "why" line from what happened in that game: the night it fell, the first breach and by
+what, the lowest Hearthfire. Games made on another sim, and the rest, move to replays-pool/, out of the menu, kept on disk.
+Then it rewrites replays/index.json. Usage: python3 -I unity/tools/pick_replays.py [how many of each, default 3]
 """
 import json
 import os
@@ -40,14 +42,13 @@ def why(g):
     else:
         parts.append(f"falls on night {g['nights']}")
     if g["loss"]:
-        parts.append(g["loss"]["label"].lower())
+        parts.append(g["loss"]["label"][0].lower() + g["loss"]["label"][1:])
     if g["low"]:
         parts.append(g["low"]["label"].lower())
     return f"{m['personality']}: " + ", ".join(parts)
 
 
 def main():
-    want = int(sys.argv[1]) if len(sys.argv) > 1 else 20
     games = load(LIVE) + load(POOL)
     # Only games made on the sim this app carries replay exactly; the rest go to the pool.
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -64,27 +65,22 @@ def main():
     if not games:
         print("pick: no recorded games")
         return
-    by_map = {}
+    # Per map and personality (design 13 Nov, Yassine judges the bots): its 3 games that went furthest and its 3 earliest losses.
+    per = int(sys.argv[1]) if len(sys.argv) > 1 else 3
+    groups = {}
     for g in games:
-        by_map.setdefault(g["meta"]["map"], []).append(g)
+        groups.setdefault((g["meta"]["map"], g["meta"]["personality"]), []).append(g)
     keep = []
-    per_map = max(1, want // max(1, len(by_map)))
-    for mp, gs in sorted(by_map.items()):
+    for (mp, pers), gs in sorted(groups.items()):
         gs.sort(key=lambda g: (g["meta"]["outcome"] == "won", g["nights"], g["meta"]["ticks"]), reverse=True)
-        chosen = []
-        for g in gs:   # different endings first: a win, then the earliest loss, then furthest
-            if g["meta"]["outcome"] == "won" and g not in chosen:
-                chosen.append(g)
-                break
-        earliest = min(gs, key=lambda g: (g["nights"], g["meta"]["ticks"]))
-        if earliest not in chosen:
-            chosen.append(earliest)
-        for g in gs:
-            if len(chosen) >= per_map:
-                break
-            if g not in chosen:
-                chosen.append(g)
-        keep += chosen
+        best = gs[:per]
+        worst = [g for g in reversed(gs) if g not in best][:per]
+        place = os.path.basename(mp)
+        for g in best:
+            g["meta"]["reached"] = f"{pers}, {place}, " + ("won" if g["meta"]["outcome"] == "won" else f"night {g['nights']}") + " (best)"
+        for g in worst:
+            g["meta"]["reached"] = f"{pers}, {place}, lost night {g['nights']} (worst)"
+        keep += best + worst
     os.makedirs(LIVE, exist_ok=True)
     os.makedirs(POOL, exist_ok=True)
     kept_ids = set()

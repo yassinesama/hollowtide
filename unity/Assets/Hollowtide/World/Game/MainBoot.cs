@@ -213,10 +213,17 @@ namespace Hollowtide.World
             if (Input.GetKeyDown(KeyCode.F10)) runner.Ask(() => runner.Sim is RealSim real ? real.DumpLayout() : "no sim", r => Debug.Log("layout written: " + r));
         }
 
+        // The UI state built from the snapshot each frame (13 Nov: what a frame costs around the tick, read by the parade).
+        public static float AvgRefreshMs;
+        static readonly System.Diagnostics.Stopwatch refreshClock = System.Diagnostics.Stopwatch.StartNew();
+
         void LateUpdate()
         {
             if (runner == null || runner.Sim == null) return;
+            long r0 = refreshClock.ElapsedTicks;
             ui.Refresh();
+            float rms = (refreshClock.ElapsedTicks - r0) * 1000f / System.Diagnostics.Stopwatch.Frequency;
+            AvgRefreshMs = AvgRefreshMs <= 0f ? rms : AvgRefreshMs * 0.95f + rms * 0.05f;
             looks?.LateStep();
             log?.Step();
             admin?.Step();

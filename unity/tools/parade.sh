@@ -13,7 +13,7 @@ mkdir -p "$OUT"
 map_of() {
   case "$1" in
     hero) echo maps/valley ;;
-    legs|bodies|feel|picks|idle|units|guided|play|replay) echo maps/test-flat-arena ;;
+    legs|bodies|feel|picks|idle|units|guided|play|replay|nightframe) echo maps/test-flat-arena ;;
     shots|cliffmelee) echo maps/test-cliff-ramp ;;
     fire) echo maps/test-walled-ring ;;
     lake) echo maps/test-frozen-lake ;;
@@ -49,7 +49,7 @@ for scene in $scenes; do
     sleep 0.5
   done
   if [ -z "$pid" ]; then echo "parade $scene: the game did not start"; bad=1; continue; fi
-  limit=$LIMIT; { [ "$scene" = hero ] || [ "$scene" = units ] || [ "$scene" = replay ]; } && limit=150   # the hero walks to a wood and a quarry on the big valley map
+  limit=$LIMIT; { [ "$scene" = hero ] || [ "$scene" = units ] || [ "$scene" = replay ] || [ "$scene" = nightframe ]; } && limit=150   # the hero walks to a wood and a quarry on the big valley map
   ends=$((SECONDS + limit))
   while kill -0 "$pid" 2>/dev/null; do
     if [ "$SECONDS" -ge "$ends" ]; then kill "$pid"; echo "parade $scene: stopped after ${limit}s"; bad=1; break; fi

@@ -69,6 +69,7 @@ namespace Hollowtide.World
                 "guided" => Guided(),
                 "play" => PlayFromMenu(),
                 "replay" => ReplayScene(),
+                "nightframe" => NightFrame(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -675,6 +676,41 @@ namespace Hollowtide.World
             ui.LeaveReplay(() => left = true);
             yield return WaitFor(() => left, 5f);
             Check("replay leave", !ui.ReplayOn && UiGameBridge.MenuUp, $"replay {(ui.ReplayOn ? "still on" : "off")}, menu {(UiGameBridge.MenuUp ? "up" : "down")}");
+        }
+
+        // ---------- what a frame costs on a big night base at 3 times speed (13 Nov, design): the last night of a recorded game ----------
+
+        IEnumerator NightFrame()
+        {
+            var games = ReplayStore.All();
+            var pick = games.Find(g => ReplayStore.NotPlayable(g.meta) == null && g.meta.map == "maps/valley");
+            if (pick.meta == null) pick = games.Find(g => ReplayStore.NotPlayable(g.meta) == null);
+            Check("night base found", pick.meta != null, $"{games.Count} recorded games, {(pick.meta != null ? pick.meta.id : "none playable")}");
+            if (pick.meta == null) yield break;
+            bool started = false;
+            ui.StartReplay(pick.meta.id, () => started = true);
+            yield return WaitFor(() => started && ui.ReplayOn && Cur != null, 20f);
+            // The start of its last night.
+            int night = 0;
+            foreach (var mk in ui.Replay.marks) if (mk.kind == "night") night = mk.tick;
+            ui.ReplayControl(new UiReplayCommand { play = false, seekTick = night });
+            yield return null;
+            yield return WaitFor(() => !ui.Replay.seeking, 90f);
+            ui.ReplayControl(new UiReplayCommand { play = true, speed = 3 });
+            yield return new WaitForSeconds(2f);   // settle
+            var frames = new List<float>(); int t0 = Cur.Tick;
+            float tick = 0f, fill = 0f, refresh = 0f; int n = 0;
+            for (float t = 0f; t < 10f; t += Time.unscaledDeltaTime)
+            {
+                frames.Add(Time.unscaledDeltaTime * 1000f);
+                tick += runner.AvgTickMs; fill += runner.AvgFillMs; refresh += MainBoot.AvgRefreshMs; n++;
+                yield return null;
+            }
+            frames.Sort();
+            float avg = 0f; foreach (var f in frames) avg += f; avg /= Mathf.Max(1, frames.Count);
+            int ticks = Cur.Tick - t0;
+            Check("night frame", true, $"{pick.meta.id} night from tick {night}, 3x, {Cur.Units.High} unit slots: frame avg {avg:F1} ms, 95% {frames[(int)(frames.Count * 0.95f)]:F1} ms; per tick: sim {tick / n:F2} ms, snapshot fill {fill / n:F2} ms; UI state {refresh / n:F2} ms a frame; {ticks / 10f:F0} ticks a second (wants 60)");
+            bool left = false; ui.LeaveReplay(() => left = true); yield return WaitFor(() => left, 5f);
         }
 
         // ---------- the frozen lake: across the ice through the gap only ----------

@@ -39,6 +39,8 @@ namespace Hollowtide.Bridge
         // Timing, for the debug line and the benchmark.
         public float LastTickMs { get; private set; }
         public float AvgTickMs { get; private set; }
+        // The snapshot fill after each tick, on the same thread (13 Nov: what a frame costs around the tick at 3 times speed).
+        public float AvgFillMs { get; private set; }
         public int TicksDone => ticksDone;
 
         // Four snapshot buffers: the screen holds two (previous and current), one may be the newest
@@ -233,7 +235,10 @@ namespace Hollowtide.Bridge
             // Fill a buffer nobody holds, then publish it as the newest.
             int spare;
             lock (gate) spare = FreeBuffer();
+            long f0 = clock.ElapsedTicks;
             Sim.Fill(buffers[spare]);
+            float fms = (clock.ElapsedTicks - f0) * 1000f / Stopwatch.Frequency;
+            AvgFillMs = ticksDone <= 1 ? fms : AvgFillMs * 0.98f + fms * 0.02f;
             lock (gate)
             {
                 pubPrev = pubCur;

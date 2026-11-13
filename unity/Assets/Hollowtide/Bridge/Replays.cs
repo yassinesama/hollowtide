@@ -110,7 +110,7 @@ namespace Hollowtide.Bridge
             Directory.CreateDirectory(Path.Combine(dir, "keys"));
             var content = ContentSource.LoadAll();
             var caps = Caps.FromLimits(content, false);
-            var real = new RealSim { MaxRing = ring, BotName = personality, BotSeed = seed, TournamentNights = true };
+            var real = new RealSim { MaxRing = ring, BotName = personality, BotSeed = seed, TournamentNights = true, Timing = true };
             real.Create(content, map, seed, caps);
             var sim = real.Sim;
             var counter = new SourceCounter(sim);
@@ -125,27 +125,45 @@ namespace Hollowtide.Bridge
                 File.WriteAllText(Path.Combine(dir, "keys", t + ".json"), JObject.FromObject(counter.KillsBy).ToString());
             }
             Keyframe();   // tick 0, so a jump back to the start is a load too
+            // The first breach (a wall or a building destroyed) and by what: the enemy kind that last hit it (Hit names the attacker).
+            var lastHitBy = new Dictionary<int, string>();
             real.Watch = events =>
             {
                 counter.Observe(events);
-                if (firstLoss < 0)
-                    for (int i = 0; i < events.Length; i++)
-                        if (events[i].Type == Hollowtide.Core.CoreEvents.BuildingDestroyed)
-                        {
-                            firstLoss = sim.TickCount;
-                            string kind = sim.State.BuildingKindName(events[i].Kind) ?? "building";
-                            lossLabel = "First building lost: " + kind.Replace('_', ' ');
-                            break;
-                        }
+                if (firstLoss >= 0) return;
+                for (int i = 0; i < events.Length; i++)
+                {
+                    var e = events[i];
+                    if (e.Type == CoreEvents.Hit && (Ids.Kind(e.Id) == Ids.KindWall || Ids.Kind(e.Id) == Ids.KindBuilding) && Ids.Kind(e.Other) == Ids.KindEnemy
+                        && sim.World.Enemies.TryResolve(e.Other, out int es))
+                        lastHitBy[e.Id] = sim.State.EnemyKindName(sim.World.Enemies.Kind[es]);
+                    bool wall = e.Type == CoreEvents.WallDestroyed, building = e.Type == CoreEvents.BuildingDestroyed;
+                    if (!wall && !building) continue;
+                    firstLoss = sim.TickCount;
+                    string what = (wall ? sim.State.WallKindName(e.Kind) : sim.State.BuildingKindName(e.Kind)) ?? (wall ? "wall" : "building");
+                    string by = e.Other == 1 ? "fire" : lastHitBy.TryGetValue(e.Id, out var k) && k != null ? k.Replace('_', ' ') : null;
+                    lossLabel = "First breach: " + what.Replace('_', ' ') + (by != null ? " by " + by : "");
+                    break;
+                }
             };
             var events = new List<WorldEvent>();
-            int cap = SimTime.TicksPerSecond * 60 * 60 * 3;   // three hours of game: a bot that never ends is stopped
+            int cap = SimTime.TicksPerSecond * 60 * 60 * 3;
+            double loopStart = clock.Elapsed.TotalMilliseconds;   // three hours of game: a bot that never ends is stopped
             while (sim.Outcome == Outcome.Running && sim.TickCount < cap)
             {
                 events.Clear();
                 real.Tick(events);
                 // The state hash every 600 ticks, to find the first tick an app game and a headless game part (13 Nov).
                 if (sim.TickCount % 600 == 0) Debug.Log($"botrun hash: tick {sim.TickCount} {sim.Hash():x16}");
+                // Where the time goes, every 2400 ticks (2 minutes of game): ms per tick for the bot, the sim, the watcher, and the rest of
+                // this loop (the hearth and clock reads, marks, keyframes), and how many garbage collections ran.
+                if (sim.TickCount % 2400 == 0 && real.TimedTicks > 0)
+                {
+                    double all = clock.Elapsed.TotalMilliseconds - loopStart, n = real.TimedTicks;
+                    double bot = RealSim.Ms(real.BotTicks) / n, simMs = RealSim.Ms(real.SimTicks) / n, watch = RealSim.Ms(real.WatchTicks) / n;
+                    Debug.Log($"botrun pace: tick {sim.TickCount}, {all / n:F2} ms a tick: bot {bot:F2}, sim {simMs:F2}, watch {watch:F2}, rest {all / n - bot - simMs - watch:F2}; enemies {sim.World.Enemies.Count}, gc {System.GC.CollectionCount(0)}");
+                    real.BotTicks = real.SimTicks = real.WatchTicks = 0; real.TimedTicks = 0; loopStart = clock.Elapsed.TotalMilliseconds;
+                }
                 // The hash part by part at tick 600, to name the part where the app and headless .NET part (sim 13 Nov).
                 if (sim.TickCount == 600) File.WriteAllText(Path.Combine(dir, "report-600.txt"), sim.HashReport());
                 var h = sim.State.Hearthfire;

@@ -24,6 +24,10 @@ namespace Hollowtide.Bridge
         // Called after every tick with that tick's events (the recorder counts kills and watches the clock). On the sim thread.
         public delegate void TickWatch(ReadOnlySpan<Hollowtide.Core.SimEvent> events);
         public TickWatch Watch;
+        // Where a tick's time goes (13 Nov, the slow -botrun): the bot's Step, the sim's Tick and the watcher, summed while on.
+        public bool Timing; public long BotTicks, SimTicks, WatchTicks; public int TimedTicks;
+        public static readonly System.Diagnostics.Stopwatch TimingClock = System.Diagnostics.Stopwatch.StartNew();
+        public static double Ms(long ticks) => ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         // The next run is a replay (set by the bridge before a restart; taken by Create): the log, and whether it needs the
         // tournament's nights.
         public static ReplayFile NextReplay; public static bool NextTournamentNights;
@@ -854,13 +858,17 @@ namespace Hollowtide.Bridge
         public void Tick(List<WorldEvent> events)
         {
             if (Replay != null) ReplayBefore();
+            long tb = Timing ? TimingClock.ElapsedTicks : 0;
             if (bot != null)
             {
                 bot.Step();
                 if (bot.Log.Count > botLogRead) lock (botLines) { for (int i = botLogRead; i < bot.Log.Count; i++) botLines.Add(bot.Log[i]); botLogRead = bot.Log.Count; }
             }
+            long ts = Timing ? TimingClock.ElapsedTicks : 0;
             var span = sim.Tick();
+            long tw = Timing ? TimingClock.ElapsedTicks : 0;
             Watch?.Invoke(span);
+            if (Timing) { long te = TimingClock.ElapsedTicks; BotTicks += ts - tb; SimTicks += tw - ts; WatchTicks += te - tw; TimedTicks++; }
             if (Replay != null) ReplayAfter();
             if (savesRun)
             {

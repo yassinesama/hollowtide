@@ -1083,3 +1083,16 @@ First run: 7200 games, none won, furthest night 6, most bots dead by night 3. Hi
 - So with IL2CPP as the shipping build, one record serves saves, replays and tournament games: commands plus portable checkpoints. Waiting on Yassine's yes to make IL2CPP the normal build (a build takes about 4 minutes against 20 seconds).
 - **Decision (Yassine, 13 Nov): the game ships on IL2CPP.** Same results as the tournament, rules 3.9 times faster. Cost: a build takes about 4 minutes. The Mono build stays only as a side target for comparison.
 - The explainer page docs/how-the-game-runs.html is his notebook of what he learns during the project; each lesson is added there.
+
+## 13 Nov: work goes by release (Yassine)
+
+Decision: we stop rebuilding the game after each fix. Reports are queued, workers fix them in files, and the game is rebuilt only at a big milestone. Workers may still run headless checks; no `make mac` until the release is called.
+
+### Queue for the next release
+
+- Window starts small then jumps to full screen, and the picture is not sharp. Seen in the log of his 16:54 run: the app boots at 960 x 540, then goes full screen with a surface of 3456 x 2168 while the screen is 3456 x 2234. Wanted: full screen at the true screen size from the very first frame, nothing small first. Owner: shift-world.
+- Flames on burning units were never drawn (marks set before the marks layer existed). Fixed in files by shift-world, waits for the release build.
+- Replay viewer: seek to the end fix, in files, waits for the release build.
+- Screen, his wording: "something that makes sense and works all the time. At each resize, it should check the resolution and fix it." The frame cap routine compares the size and mode with what macOS gives every frame and fixes any difference. Root cause of the soft picture: the notch, full screen is 3456 x 2168 and we forced 2234. Owner: shift-world.
+- Replays list: rows did not show which game is which (20 rows "yassine on valley: night 4"). Each row shows the seed, the night and the reason it was picked, playable games first. Owner: shift-ui. Stale replays from an older version were moved to the Trash on 13 Nov.
+- Music: "The type is perfect, just more". More tracks of the same style for day and night, rotating. Owner: shift-sound.

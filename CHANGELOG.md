@@ -1,3 +1,28 @@
+## 2026-11-13
+
+### Shipped
+
+- Release build 18:51 on IL2CPP (sim c1ece6b, content 1b53c35), handed to Yassine at about 19:00. Yassine decided the game ships on IL2CPP: it computes exactly like the .NET tournament (10 of 10 games, same end tick and hash) and runs about 4 times faster than Mono; builds take about 4 minutes.
+- Work now goes by release (his decision): reports are queued in docs/DESIGN.md, fixed in files, and the game is rebuilt only at a milestone.
+- In this release: screen guard (the frame cap routine compares size and mode with macOS every frame and fixes any difference; full screen on his notched display is 3456 x 2168, we were forcing 2234, which made the picture soft); Replays list shows bot, map, seed, night and why each game was kept, playable first, no 20 row cap; 6 day music tracks played in turn (5 new Kevin MacLeod CC-BY); flames on burning units (they were never drawn); replay seek to the end; safer quit; tool runs no longer use caffeinate helpers.
+- Bot tournament: rounds 9 and 10, records (commands, checkpoints at each dusk and dawn, marks, night lines) with index.json; 60 records installed in the app on the release's exact commits; replay checked in the app to the same end hash.
+- One event sourced record (his design): commands are the source of truth, checkpoints for jumps, stats derived; Parquet measured at 32 times smaller than text lines for the night table.
+- Notebook page docs/how-the-game-runs.html: lesson on the engine split and the event sourced record. Listening page docs/sound/more-music.html
+
+### Next
+
+- Rounding helpers (F32 turn 1 is in c1ece6b): test on the Mono build whether the fast build can stay consistent.
+- Balance on the valley: every loss of the bot that plays like him is runners opening a wall into a wave of 600 or more around night 4; five bot variants did not move it. His call: wall strength, wave size, or bot.
+- Tool runs left a 960 x 540 window in his settings before his launch (mac_smoke.py had no save and restore): fixed in files, waits for the next build.
+- Open questions to him: refused clicks kept in a side table, hero speed 12 m/s, wooden wall lasting 15 s against runner packs.
+
+### Notes
+
+- The Mac froze and restarted at 17:03 when he closed the game. Same kernel lockup as 6 and 10 Nov (macos-issues session, notes in ~/workspace/personal/mac-freeze-hunt): a program stuck while starting in the terminal's group, everything asking for the list of running programs queues behind it, WindowServer goes silent, the watchdog restarts the Mac. Not graphics (that was my wrong guess in the brief). Made rarer: four Claude scripts start Python directly, no caffeinate helper ends with the game.
+- IL2CPP's linker stripped the Comparer property of Dictionary and HashSet, so every save from the app threw (the quit save and in-app recording were dead in every IL2CPP build). Caught by the parade's record scene, fixed with link.xml, and the smoke now writes and reloads a save inside the app.
+- The Replays menu greyed every record after any sim commit, even one that only touched the bots: records must be made on the build's exact sim and content commits, so recording is now the last step of a release.
+- Yassine bot, round 9 against round 10 over 20 valley seeds: 3.75 against 3.70 nights, seed 1 going from night 5 to 4 is noise.
+
 ## 2026-11-12
 
 ### Shipped

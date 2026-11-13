@@ -83,7 +83,7 @@ namespace Hollowtide.World
                     if (cmd[i] == "-why") why = cmd[i + 1];
                 }
                 string botMap = runner.MapName;
-                try { BotRecord.Run(cmd[botrun + 1], botSeed, botMap, outId, why, UiGameBridge.MapRing(botMap, 3)); }
+                try { BotRecord.Run(cmd[botrun + 1], botSeed, botMap, outId, why, 3); }   // ring 3: the tournament's SimOptions default, so the game matches its hash
                 catch (Exception e) { Debug.LogError("botrun failed: " + e); }
                 Application.Quit();
                 return;

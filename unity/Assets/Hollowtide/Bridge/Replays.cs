@@ -144,6 +144,8 @@ namespace Hollowtide.Bridge
             {
                 events.Clear();
                 real.Tick(events);
+                // The state hash every 600 ticks, to find the first tick an app game and a headless game part (13 Nov).
+                if (sim.TickCount % 600 == 0) Debug.Log($"botrun hash: tick {sim.TickCount} {sim.Hash():x16}");
                 var h = sim.State.Hearthfire;
                 if (h.MaxHp > 0 && h.Hp / h.MaxHp < lowest) { lowest = h.Hp / h.MaxHp; lowestTick = sim.TickCount; }
                 int phase = (int)sim.State.Clock.Phase;
@@ -169,7 +171,7 @@ namespace Hollowtide.Bridge
             File.WriteAllText(Path.Combine(dir, "marks.json"), arr.ToString());
             var meta = new ReplayStore.Meta
             {
-                id = id, personality = personality, dials = Personality.Named(personality)?.Dials(), map = map, seed = seed, ring = ring,
+                id = id, personality = personality, dials = Personality.Named(personality)?.Scaled().Dials(), map = map, seed = seed, ring = ring,
                 tournamentNights = true, simCommit = SimBuild.Commit, contentCommit = SimBuild.ContentCommit,
                 reached = reached, why = why ?? "", outcome = outcome, ticks = sim.TickCount, hash = sim.Hash().ToString("x16"),
             };

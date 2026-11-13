@@ -436,7 +436,7 @@ namespace Hollowtide.Bridge
             Map.GridRampRise = (float[])grid.RampRise.Clone(); Map.GridRampUpX = (float[])grid.RampUpX.Clone(); Map.GridRampUpY = (float[])grid.RampUpY.Clone();
             Map.GridRampRun = Hollowtide.Core.Grid.RampRunMetres;
             if (UseBot) bot = new G.Bot(sim);
-            else if (BotName != null) bot = new G.Bot(sim, personality: G.Personality.Named(BotName), jitterSeed: BotSeed);
+            else if (BotName != null) bot = new G.Bot(sim, personality: G.Personality.Named(BotName).Scaled(), jitterSeed: BotSeed);   // as sim's tournament plays it (sim e117f53)
             outpostSees = sim.Content.OutpostSeesRiftWithin;
 
             for (int i = 0; i < st.ItemCount; i++) items.Add(st.ItemName(i));

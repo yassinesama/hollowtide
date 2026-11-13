@@ -128,6 +128,28 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_bot_game_saved_in_its_second_night_and_resumed_plays_on_to_the_same_hash()
+        {
+            // 13 Nov, save format 4 (collections written by their contents and rebuilt): the yassine bot's game on the valley, saved at night 2
+            // with its dictionaries and sets well used (removals included), resumed, and both played on for a whole day and night with no commands:
+            // the same hash at every 600 ticks, so the rebuilt collections' order changes nothing the rules see.
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
+            var o = new SimOptions { CrowdSpacingScale = 1f };
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 2, o);
+            var bot = new Bot(sim, personality: Personality.Named("yassine").Scaled(), jitterSeed: 2);
+            while (sim.Outcome == Outcome.Running && !(sim.State.Clock.Day == 2 && sim.State.Clock.Phase == Phase.Night)) { bot.Step(); sim.Tick(); }
+            for (int t = 0; t < 400 && sim.Outcome == Outcome.Running; t++) { bot.Step(); sim.Tick(); }
+            var back = Hollowtide.Game.Sim.ResumeState(map, G.Content(), sim.SaveState(), o);
+            Assert.Equal(sim.Hash(), back.Hash());
+            for (int t = 1; t <= 20 * 330 && sim.Outcome == Outcome.Running; t++)
+            {
+                sim.Tick(); back.Tick();
+                if (t % 600 == 0) Assert.True(sim.Hash() == back.Hash(), $"parted by tick {sim.TickCount}");
+            }
+            Assert.Equal(sim.Hash(), back.Hash());
+        }
+
+        [Fact]
         public void A_state_this_build_cannot_load_is_refused_cleanly()
         {
             var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 7, Keep);

@@ -28,7 +28,7 @@ namespace Hollowtide.Game
     static class Snapshot
     {
         const int Magic = 0x31535448;   // "HTS1"
-        const int Format = 3;                                                     // 2 (12 Nov): the guided game in the header; 3 (13 Nov): portable type names
+        const int Format = 4;                                                     // 2 (12 Nov): the guided game in the header; 3 (13 Nov): portable type names; 4: collections by contents
 
         const byte TagNull = 0, TagRef = 1, TagExternal = 2, TagNew = 3, TagString = 4, TagBoxed = 5;
 
@@ -121,7 +121,9 @@ namespace Hollowtide.Game
                 r.ReadInt32(); r.ReadInt32(); r.ReadString(); r.ReadUInt64(); r.ReadInt32(); r.ReadBoolean(); r.ReadInt32(); r.ReadInt32(); r.ReadUInt64();
                 if (r.ReadString() != PortableName(root.GetType()) || r.ReadUInt64() != Shape(root.GetType())) throw new SnapshotRefused("the game has changed since this save");
                 var externals = Walk(externalRoots);
-                if (r.ReadInt32() != externals.list.Count || r.ReadUInt64() != externals.shape) throw new SnapshotRefused("the content has changed since this save");
+                int savedCount = r.ReadInt32(); ulong savedShape = r.ReadUInt64();
+                if (savedCount != externals.list.Count || savedShape != externals.shape)
+                    throw new SnapshotRefused($"the content has changed since this save ({savedCount} content objects, shape {savedShape:x16}; this build {externals.list.Count}, {externals.shape:x16})");
                 int nTypes = r.ReadInt32();
                 var types = new Type[nTypes];
                 for (int i = 0; i < nTypes; i++)
@@ -281,12 +283,54 @@ namespace Hollowtide.Game
                 void Mix(string s) { foreach (char c in s) { h ^= c; h *= 1099511628211UL; } h ^= 0xff; h *= 1099511628211UL; }
                 Mix(PortableName(t));
                 if (t.IsArray) Mix("[]" + PortableName(t.GetElementType()));
+                else if (Collection(t) != CollectionKind.None) { }                             // by its contents, never its private fields (they differ between runtimes)
                 else if (!t.IsPrimitive && !t.IsEnum && t != typeof(string))
                     foreach (var f in Fields(t)) { Mix(f.Name); Mix(PortableName(f.FieldType)); }
                 if (t.IsEnum) Mix(Enum.GetUnderlyingType(t).FullName);
                 shapeCache[t] = h;
                 return h;
             }
+        }
+
+        // ----- the BCL collections: by their contents, the same on every runtime (13 Nov) -----
+
+        internal enum CollectionKind { None, List, Dictionary, HashSet, Queue, Stack, SortedDictionary, SortedSet, LinkedList }
+
+        /// <summary>Which of the BCL collections a type is. Their private fields differ between .NET and Unity's class library, so a state holds them by contents.</summary>
+        internal static CollectionKind Collection(Type t)
+        {
+            if (!t.IsGenericType || t.IsGenericTypeDefinition) return CollectionKind.None;
+            var d = t.GetGenericTypeDefinition();
+            if (d == typeof(List<>)) return CollectionKind.List;
+            if (d == typeof(Dictionary<,>)) return CollectionKind.Dictionary;
+            if (d == typeof(HashSet<>)) return CollectionKind.HashSet;
+            if (d == typeof(Queue<>)) return CollectionKind.Queue;
+            if (d == typeof(Stack<>)) return CollectionKind.Stack;
+            if (d == typeof(SortedDictionary<,>)) return CollectionKind.SortedDictionary;
+            if (d == typeof(SortedSet<>)) return CollectionKind.SortedSet;
+            if (d == typeof(LinkedList<>)) return CollectionKind.LinkedList;
+            return CollectionKind.None;
+        }
+
+        const byte ComparerDefault = 0, ComparerOrdinal = 1, ComparerOwn = 2;
+
+        /// <summary>A collection's comparer: the default one, string ordinal, or one of the game's own objects; null for kinds without one.</summary>
+        static object ComparerOf(object c, CollectionKind k)
+        {
+            switch (k)
+            {
+                case CollectionKind.Dictionary: case CollectionKind.HashSet: case CollectionKind.SortedDictionary: case CollectionKind.SortedSet:
+                    return c.GetType().GetProperty("Comparer").GetValue(c);
+                default: return null;
+            }
+        }
+
+        static object DefaultComparer(Type t, CollectionKind k)
+        {
+            var key = t.GetGenericArguments()[0];
+            bool sorted = k == CollectionKind.SortedDictionary || k == CollectionKind.SortedSet;
+            var def = (sorted ? typeof(Comparer<>) : typeof(EqualityComparer<>)).MakeGenericType(key);
+            return def.GetProperty("Default").GetValue(null);
         }
 
         // ----- the content and map: matched by the order a fixed walk finds them in -----
@@ -321,6 +365,13 @@ namespace Hollowtide.Game
                     var et = t.GetElementType();
                     if (et.IsPrimitive || et.IsEnum) return;
                     foreach (var e in a) Visit(e);
+                    return;
+                }
+                if (Collection(t) != CollectionKind.None)
+                {
+                    // Its elements in its own order (keys then values for a dictionary), never its private fields: those differ between runtimes.
+                    if (o is System.Collections.IDictionary d) foreach (System.Collections.DictionaryEntry e in d) { Visit(e.Key); Visit(e.Value); }
+                    else foreach (var e in (System.Collections.IEnumerable)o) Visit(e);
                     return;
                 }
                 foreach (var f in Fields(t)) Visit(f.GetValue(o));
@@ -405,7 +456,32 @@ namespace Hollowtide.Game
                     else for (int i = 0; i < a.Length; i++) WriteValue(a.GetValue(i), et);
                     return;
                 }
+                var kind = Collection(t);
+                if (kind != CollectionKind.None) { WriteCollection(v, t, kind); return; }
                 WriteFields(v, t);
+            }
+
+            /// <summary>[comparer][count][elements in its own order]: a dictionary's as key, value; a stack's from the top.</summary>
+            void WriteCollection(object v, Type t, CollectionKind kind)
+            {
+                var args = t.GetGenericArguments();
+                if (kind == CollectionKind.Dictionary || kind == CollectionKind.HashSet || kind == CollectionKind.SortedDictionary || kind == CollectionKind.SortedSet)
+                {
+                    var cmp = ComparerOf(v, kind);
+                    if (cmp == null || ReferenceEquals(cmp, DefaultComparer(t, kind)) || cmp.Equals(DefaultComparer(t, kind))) w.Write(ComparerDefault);
+                    else if (ReferenceEquals(cmp, StringComparer.Ordinal)) w.Write(ComparerOrdinal);
+                    else { w.Write(ComparerOwn); WriteRef(cmp); }
+                }
+                var items = new List<object>();
+                foreach (var e in (System.Collections.IEnumerable)v) items.Add(e);
+                w.Write(items.Count);
+                if (kind == CollectionKind.Dictionary || kind == CollectionKind.SortedDictionary)
+                {
+                    var kv = typeof(KeyValuePair<,>).MakeGenericType(args);
+                    var key = kv.GetProperty("Key"); var val = kv.GetProperty("Value");
+                    foreach (var e in items) { WriteValue(key.GetValue(e), args[0]); WriteValue(val.GetValue(e), args[1]); }
+                }
+                else foreach (var e in items) WriteValue(e, args[0]);
             }
 
             void WritePrimitive(object v, Type t)
@@ -516,6 +592,8 @@ namespace Hollowtide.Game
                                 else for (int i = 0; i < n; i++) a.SetValue(ReadValue(et), i);
                                 return a;
                             }
+                            var kind = Collection(t);
+                            if (kind != CollectionKind.None) return ReadCollection(t, kind);
                             var o = FormatterServices.GetUninitializedObject(t);
                             objects.Add(o);
                             ReadFields(o, t);
@@ -523,6 +601,49 @@ namespace Hollowtide.Game
                         }
                     default: throw new SnapshotRefused("the save is damaged");
                 }
+            }
+
+            /// <summary>A collection written by WriteCollection: made new with its comparer, its elements added back in their order.</summary>
+            object ReadCollection(Type t, CollectionKind kind)
+            {
+                int slot = objects.Count;
+                objects.Add(null);                                                                  // its id is taken before its comparer is read
+                var args = t.GetGenericArguments();
+                object c;
+                if (kind == CollectionKind.Dictionary || kind == CollectionKind.HashSet || kind == CollectionKind.SortedDictionary || kind == CollectionKind.SortedSet)
+                {
+                    byte tag = r.ReadByte();
+                    object cmp = tag == ComparerDefault ? null : tag == ComparerOrdinal ? StringComparer.Ordinal : ReadRef();
+                    c = cmp == null ? Activator.CreateInstance(t) : Activator.CreateInstance(t, cmp);
+                }
+                else c = Activator.CreateInstance(t);
+                objects[slot] = c;
+                int n = r.ReadInt32();
+                switch (kind)
+                {
+                    case CollectionKind.Dictionary:
+                    case CollectionKind.SortedDictionary:
+                        {
+                            var d = (System.Collections.IDictionary)c;
+                            for (int i = 0; i < n; i++) { var k = ReadValue(args[0]); d.Add(k, ReadValue(args[1])); }
+                            break;
+                        }
+                    case CollectionKind.Stack:
+                        {
+                            var items = new object[n];
+                            for (int i = 0; i < n; i++) items[i] = ReadValue(args[0]);
+                            var push = t.GetMethod("Push");
+                            for (int i = n - 1; i >= 0; i--) push.Invoke(c, new[] { items[i] });   // written from the top: pushed back from the bottom
+                            break;
+                        }
+                    default:
+                        {
+                            var add = t.GetMethod(kind == CollectionKind.Queue ? "Enqueue" : kind == CollectionKind.LinkedList ? "AddLast" : "Add", new[] { args[0] });
+                            for (int i = 0; i < n; i++) add.Invoke(c, new[] { ReadValue(args[0]) });
+                            break;
+                        }
+                }
+                return c;
             }
 
             object ReadPrimitive(Type t)

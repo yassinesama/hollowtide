@@ -22,8 +22,11 @@ Checks:
    makes (camps and mines on nodes, refiners whose inputs are themselves makeable).
 10. files: every icon content names, every sound clip in sounds.json, every model in the ArtTable, every literal
     Resources path in the code, and every animation clip a look plays on a character model exist on disk.
+11 to 14. claims, names, guided_pay, reasons: what the player reads matches the game (numbers, names, keys), every
+    guided step can be paid for, and every refusal code has words on screen. See content/words_audit.py.
 """
 import glob
+import importlib.util
 import json
 import os
 import re
@@ -664,6 +667,12 @@ for path in sorted(glob.glob(os.path.join(HERE, "maps", "*.json"))):
         notes.append(f"wall_holes: {os.path.basename(path)} walls do not close the fire (on purpose: {OPEN_ON_PURPOSE[os.path.basename(path)]})")
     elif hole is not None:
         fail("wall_holes", f"{os.path.basename(path)}: a walker from rift {hole} reaches the Hearthfire without crossing a wall or gate")
+
+# 11 to 14. What the player reads matches the game: content/words_audit.py (12 Nov).
+_spec = importlib.util.spec_from_file_location("words_audit", os.path.join(os.path.dirname(os.path.abspath(__file__)), "words_audit.py"))
+words_audit = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(words_audit)
+words_audit.run(fail, notes.append)
 
 for line in notes + fails:
     print(line)

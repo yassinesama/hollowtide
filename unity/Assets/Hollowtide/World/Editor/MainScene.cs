@@ -130,32 +130,60 @@ namespace Hollowtide.World.Editor
             PlayerSettings.SetStackTraceLogType(LogType.Exception, StackTraceLogType.ScriptOnly);
         }
 
-        public static void Mac()
+        // The Mac app is IL2CPP since 13 Nov (Yassine: "go for the engine that works and has the same result"): compiled ahead of time, it
+        // rounds floats as written, like the headless .NET tournament, so its games, saves and records are the same game tick for tick
+        // (Mono kept float sums at double precision and drifted from tick 27). The project stays Mono for the editor; the build sets the
+        // backend for itself and sets it back. Its symbols folder (Hollowtide_BackUpThisFolder_ButDontShipItWithYourGame, about 2.3 GB)
+        // is written beside the app in the staging folder and deleted with it after the swap; never shipped or committed.
+        public static void Mac() => WithBackend(ScriptingImplementation.IL2CPP, () => { NormalTraces(); MacBuild(); });
+
+        // The Mono player, for comparison only, into its own folder (make mac-mono).
+        public static void MacMono() => WithBackend(ScriptingImplementation.Mono2x, () =>
         {
             NormalTraces();
-            MacBuild();
+            FileUtil.DeleteFileOrDirectory("build/mac-mono");
+            Build(BuildTarget.StandaloneOSX, "build/mac-mono/Hollowtide.app");
+        });
+
+        // A failed build inside WithBackend stops by an exception, not by quitting Unity, so the backend is always set back first (an
+        // EditorApplication.Exit there would skip the finally and leave the project on IL2CPP). Outside WithBackend (the web) it quits as before.
+        sealed class BuildStop : System.Exception { }
+        static int backendDepth;
+        static void Fail() { if (backendDepth > 0) throw new BuildStop(); EditorApplication.Exit(1); }
+
+        const string SettingsPath = "ProjectSettings/ProjectSettings.asset";
+        // The scriptingBackend block of ProjectSettings.asset, as text: what this build must leave exactly as it found it.
+        static string BackendBlock()
+        {
+            var lines = File.ReadAllLines(SettingsPath);
+            int i = System.Array.FindIndex(lines, l => l.TrimStart().StartsWith("scriptingBackend:"));
+            if (i < 0) return "";
+            var sb = new System.Text.StringBuilder(lines[i]);
+            for (int k = i + 1; k < lines.Length && lines[k].StartsWith("    "); k++) sb.Append('\n').Append(lines[k]);
+            return sb.ToString();
         }
 
-        // The Mac app compiled ahead of time with IL2CPP instead of Mono (13 Nov, Yassine: "try the other engine and report"), into its
-        // own folder, never over the Mono app he plays. The project's backend is set back to what it was, whatever happens. Needs the
-        // Unity module "Mac Build Support (IL2CPP)".
-        public static void MacIl2cpp()
+        static void WithBackend(ScriptingImplementation backend, System.Action build)
         {
             var nt = UnityEditor.Build.NamedBuildTarget.Standalone;
             var before = PlayerSettings.GetScriptingBackend(nt);
-            try
-            {
-                PlayerSettings.SetScriptingBackend(nt, ScriptingImplementation.IL2CPP);
-                NormalTraces();
-                FileUtil.DeleteFileOrDirectory("build/mac-il2cpp");
-                Build(BuildTarget.StandaloneOSX, "build/mac-il2cpp/Hollowtide.app");
-            }
+            string blockBefore = BackendBlock(), fileBefore = File.ReadAllText(SettingsPath);
+            bool failed = false;
+            backendDepth++;
+            try { PlayerSettings.SetScriptingBackend(nt, backend); build(); }
+            catch (BuildStop) { failed = true; }
+            catch (System.Exception e) { Debug.LogError("mac build: " + e); failed = true; }
             finally
             {
+                backendDepth--;
                 PlayerSettings.SetScriptingBackend(nt, before);
                 AssetDatabase.SaveAssets();
-                Debug.Log($"mac il2cpp: backend set back to {before}");
+                Debug.Log($"mac build: backend {backend}, set back to {before}");
             }
+            // Loud if the project's backend did not come back as it was (13 Nov, design: the editor stays Mono).
+            if (BackendBlock() != blockBefore) { Debug.LogError($"mac build: ProjectSettings scriptingBackend changed by the build: was [{blockBefore}], now [{BackendBlock()}]"); failed = true; }
+            else if (File.ReadAllText(SettingsPath) != fileBefore) Debug.LogWarning("mac build: ProjectSettings.asset changed outside the scripting backend during the build; check git");
+            if (failed) EditorApplication.Exit(1);
         }
 
         // The app is built into an empty staging folder, then swapped in whole: never written over an
@@ -166,10 +194,10 @@ namespace Hollowtide.World.Editor
             FileUtil.DeleteFileOrDirectory("build/mac-staging");
             Build(BuildTarget.StandaloneOSX, staging);
             var level0 = Path.Combine(staging, "Contents/Resources/Data/level0");
-            if (!File.Exists(level0) || new FileInfo(level0).Length == 0) { Debug.LogError("mac build: level0 missing or empty, the old app is kept"); EditorApplication.Exit(1); return; }
+            if (!File.Exists(level0) || new FileInfo(level0).Length == 0) { Debug.LogError("mac build: level0 missing or empty, the old app is kept"); Fail(); return; }
             // macOS lets a running app be deleted, so nothing would refuse this swap: check first. Someone
             // may be playing it. The new build waits in build/mac-staging.
-            if (AppIsRunning()) { Debug.LogError("mac build: the app is running, the swap is left undone; the new build waits in build/mac-staging"); EditorApplication.Exit(1); return; }
+            if (AppIsRunning()) { Debug.LogError("mac build: the app is running, the swap is left undone; the new build waits in build/mac-staging"); Fail(); return; }
             FileUtil.DeleteFileOrDirectory(final);
             Directory.CreateDirectory("build/mac");
             Directory.Move(staging, final);
@@ -210,7 +238,7 @@ namespace Hollowtide.World.Editor
             var report = UnityEditor.BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = output, target = target, options = BuildOptions.CleanBuildCache | extra });
             var s = report.summary;
             Debug.Log($"build {s.result}: {output}, {s.totalSize / 1_000_000} MB, {s.totalTime.TotalSeconds:F0}s, {s.totalErrors} errors");
-            if (s.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
+            if (s.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) Fail();
             // A script saved while the build ran makes the app read its scene with the wrong field
             // layout ("level0 is corrupted" at launch): the editor laid the scene out with the old
             // script and the player was compiled from the new one. Refuse such a build.
@@ -219,7 +247,7 @@ namespace Hollowtide.World.Editor
                 if (!f.Replace('\\', '/').Contains("/Editor/") && !f.Replace('\\', '/').Contains("~/") && File.GetLastWriteTime(f) > started.AddSeconds(-2))
                 {
                     Debug.LogError($"build refused: {f} changed at {File.GetLastWriteTime(f):HH:mm:ss} while the build ran; run it again");
-                    EditorApplication.Exit(1);
+                    Fail();
                 }
         }
     }

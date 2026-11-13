@@ -524,6 +524,12 @@ namespace Hollowtide.Bridge
                     string why = ReplayStore.NotPlayable(m);
                     list.Add(new UiReplayEntry { id = m.id, personality = m.personality, map = System.IO.Path.GetFileName(m.map), reached = m.reached, why = m.why, playable = why == null, notPlayable = why });
                 }
+                // The tournament's records (13 Nov, event sourced): played from their commands, only on a build that computes as .NET.
+                foreach (var r in ReplayStore.Records())
+                {
+                    string why = ReplayStore.RecordNotPlayable(r);
+                    list.Add(new UiReplayEntry { id = "rec:" + r.id, personality = r.personality, map = r.map, reached = $"{r.personality}, {r.map}, {r.result} night {r.lastNight}", why = r.why, playable = why == null, notPlayable = why });
+                }
                 // The tournament's films (13 Nov): its best and worst games per bot, played like a video.
                 foreach (var f in ReplayStore.Films())
                 {
@@ -540,27 +546,43 @@ namespace Hollowtide.Bridge
         {
             if (id != null && id.StartsWith("film:")) { StartFilm(id.Substring(5), done); return; }
             filmOn = false;
+            if (id != null && id.StartsWith("rec:"))
+            {
+                // A tournament record (event sourced, 13 Nov): its commands simulated from the nearest checkpoint, as the app's own recordings.
+                var r = ReplayStore.Records().Find(x => x.id == id.Substring(4));
+                if (r == null || ReplayStore.RecordNotPlayable(r) != null) { Debug.LogWarning("record: cannot play " + id + ": " + (r == null ? "not found" : ReplayStore.RecordNotPlayable(r))); done?.Invoke(); return; }
+                var meta = new ReplayStore.Meta { id = id, personality = r.personality, map = "maps/" + r.map, seed = r.seed, ring = 3, ticks = r.endTick > 0 ? r.endTick : r.ticks, tournamentNights = true, hash = r.hash };
+                StartFromLog(r.dir, meta, r.marks.Count > 0 ? r.marks : ReplayStore.ReadMarks(r.dir), done);
+                return;
+            }
             var found = ReplayStore.All().Find(e => e.meta.id == id);
             if (found.meta == null || ReplayStore.NotPlayable(found.meta) != null) { Debug.LogWarning("replay: cannot play " + id); done?.Invoke(); return; }
+            StartFromLog(found.dir, found.meta, ReplayStore.ReadMarks(found.dir), done);
+        }
+
+        // A game played from its command log: the sim made as the log says, the commands applied at their ticks, the checkpoints for jumps.
+        void StartFromLog(string dir, ReplayStore.Meta meta, List<ReplayStore.Mark> marks, Action done)
+        {
             ReplayFile file;
-            try { file = ReplayFile.Load(System.IO.Path.Combine(found.dir, "log.txt")); }
+            try { file = ReplayFile.Load(System.IO.Path.Combine(dir, "log.txt")); }
             catch (Exception e) { Debug.LogError("replay: log could not load: " + e.Message); done?.Invoke(); return; }
-            replayDir = found.dir; replayMeta = found.meta;
-            replayKeys = ReplayStore.Keyframes(found.dir); replayMarks = ReplayStore.ReadMarks(found.dir);
-            RealSim.NextReplay = file; RealSim.NextTournamentNights = found.meta.tournamentNights;
+            if (file.EndTick <= 0) file.EndTick = meta.ticks;   // a record's log may end on its last command, with no end line
+            replayDir = dir; replayMeta = meta;
+            replayKeys = ReplayStore.Keyframes(dir); replayMarks = marks;
+            RealSim.NextReplay = file; RealSim.NextTournamentNights = meta.tournamentNights;
             RunLog.Enabled = false;
             TutorialRun = false; TestMapRun = false; GuidedRunId = null;
             SaveSlot.Held = true;   // the save is off for a replay run anyway (RealSim: Replay set); held too, belt and braces
-            runner.MapName = found.meta.map; runner.MaxRing = found.meta.ring;
-            if (Catalog != null) Catalog.maxRing = found.meta.ring;
+            runner.MapName = meta.map; runner.MaxRing = meta.ring;
+            if (Catalog != null) Catalog.maxRing = meta.ring;
             runner.MaxSpeed = 10;
-            runner.Restart(found.meta.seed, () =>
+            runner.Restart(meta.seed, () =>
             {
                 WatchKills(new Dictionary<string, int>());
                 runner.SetSpeed(0); replayPlaying = false; replaySpeed = 1;
                 replayOn = true; replaySeeking = false; MenuUp = false;
                 SetCameraFollow?.Invoke(true);
-                Debug.Log($"replay: {found.meta.id} on {found.meta.map}, seed {found.meta.seed}, {file.CommandCount} commands, {replayKeys.Count} keyframes");
+                Debug.Log($"replay: {meta.id} on {meta.map}, seed {meta.seed}, {file.CommandCount} commands, {replayKeys.Count} keyframes");
                 done?.Invoke();
             });
         }
@@ -657,7 +679,9 @@ namespace Hollowtide.Bridge
             if (filmOn) { SeekFilm(target); return; }
             int now = runner.Cur != null ? runner.Cur.Tick : 0;
             int key = -1;
-            foreach (int k in replayKeys) if (k <= target) key = k;
+            // A checkpoint before the target, never on it: the picture is only filled by a tick, so a jump always runs at least one
+            // (a record's last checkpoint sits on its last tick; a jump to the end loaded it, ran none and showed the old picture).
+            foreach (int k in replayKeys) if (k < target || (target == 0 && k == 0)) key = k;
             bool load = target < now || (key >= 0 && target - key < target - now);
             replaySeeking = true;
             runner.SetSpeed(0);

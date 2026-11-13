@@ -8,7 +8,7 @@ set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
 # A window waits for ever on a screen that is off (2026-11-05): wake it, and keep it on during each run.
-caffeinate -u -t 5
+# The screen stays on from inside the app (KeepAwake.cs, 13 Nov): no caffeinate here, a helper in the terminal's group ending as the game quits locked the kernel.
 
 if [ "${2:-}" != "nobuild" ]; then
 echo "$(date +%H:%M:%S) build and smoke"

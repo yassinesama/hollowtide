@@ -5,7 +5,11 @@
 # Usage: unity/tools/with-lock.sh bash unity/tools/parade.sh [scene ...]   (default: every scene)
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-APP="$ROOT/unity/build/mac/Hollowtide.app"
+# The player's window settings back as they were when this run ends (window_keys.sh, 13 Nov).
+winkeys="$(mktemp -t hollowtide-winkeys)"; bash "$ROOT/unity/tools/window_keys.sh" save "$winkeys"
+trap 'bash "$ROOT/unity/tools/window_keys.sh" restore "$winkeys"' EXIT
+# PARADE_APP picks another build (the IL2CPP one); the Mono app by default.
+APP="${PARADE_APP:-$ROOT/unity/build/mac/Hollowtide.app}"
 OUT="$ROOT/unity/Logs/parade"
 LIMIT=90
 mkdir -p "$OUT"
@@ -13,7 +17,7 @@ mkdir -p "$OUT"
 map_of() {
   case "$1" in
     hero) echo maps/valley ;;
-    legs|bodies|feel|picks|idle|units|guided|play|replay|nightframe|film) echo maps/test-flat-arena ;;
+    legs|bodies|feel|picks|idle|units|guided|play|replay|nightframe|film|record|screen|music) echo maps/test-flat-arena ;;
     shots|cliffmelee) echo maps/test-cliff-ramp ;;
     fire) echo maps/test-walled-ring ;;
     lake) echo maps/test-frozen-lake ;;
@@ -30,6 +34,7 @@ window_keys() {
 }
 keys_before="$(window_keys)"
 
+front="$(osascript -e 'tell application "System Events" to get the bundle identifier of first process whose frontmost is true' 2>/dev/null)"
 scenes="${*:-feel hero legs bodies units picks idle shots cliffmelee fire lake guided play replay}"
 bad=0
 start=$SECONDS
@@ -37,11 +42,15 @@ for scene in $scenes; do
   if ! bash "$ROOT/tools/one-game.sh"; then echo "parade held (a game is open)"; exit 2; fi
   map="$(map_of "$scene")"
   [ -z "$map" ] && { echo "parade: no scene $scene"; bad=1; continue; }
+  # The replay scene needs a game recorded on this very build (older recordings are greyed): a short one first, 2400 ticks.
+  if [ "$scene" = replay ]; then BOTRUN_APP="$APP" BOTRUN_STOPAT=2400 bash "$ROOT/unity/tools/botrun.sh" yassine 1 maps/valley parade-replay-valley-1 | grep "^botrun: parade" | cut -c1-120; fi
   log="$OUT/$scene.log"
   rm -f "$log"
   t0=$SECONDS
   # Through open: the game sits in its own process group, never the terminal's (the panic of 2026-11-06).
-  open -g -n "$APP" --args -batchmode -nographics -mute -ApplePersistenceIgnoreState YES -logFile "$log" -map "$map" -parade "$scene"
+  # The screen scene needs a real window (the guard reads macOS's sizes): 960 x 540, behind the others, never fullscreen.
+  look=(-batchmode -nographics); [ "$scene" = screen ] && look=(-screen-width 960 -screen-height 540 -screen-fullscreen 0)
+  open -g -n "$APP" --args "${look[@]}" -mute -ApplePersistenceIgnoreState YES -logFile "$log" -map "$map" -parade "$scene"
   pid=""
   for _ in $(seq 1 60); do
     pid="$(pgrep -n -f 'Hollowtide[.]ap[p]/Contents/MacOS/Hollowtide')"
@@ -49,10 +58,15 @@ for scene in $scenes; do
     sleep 0.5
   done
   if [ -z "$pid" ]; then echo "parade $scene: the game did not start"; bad=1; continue; fi
-  limit=$LIMIT; { [ "$scene" = hero ] || [ "$scene" = units ] || [ "$scene" = replay ] || [ "$scene" = nightframe ]; } && limit=150   # the hero walks to a wood and a quarry on the big valley map
+  limit=$LIMIT; { [ "$scene" = hero ] || [ "$scene" = units ] || [ "$scene" = replay ] || [ "$scene" = nightframe ] || [ "$scene" = record ]; } && limit=300   # the hero walks to a wood and a quarry on the big valley map
   ends=$((SECONDS + limit))
   while kill -0 "$pid" 2>/dev/null; do
     if [ "$SECONDS" -ge "$ends" ]; then kill "$pid"; echo "parade $scene: stopped after ${limit}s"; bad=1; break; fi
+    # The screen scene has a real window: if Unity brings itself to the front, the app that was in front gets it straight back.
+    if [ "$scene" = screen ] && [ -n "$front" ]; then
+      now="$(osascript -e 'tell application "System Events" to get the unix id of first process whose frontmost is true' 2>/dev/null)"
+      [ "$now" = "$pid" ] && osascript -e "tell application id \"$front\" to activate" >/dev/null 2>&1
+    fi
     sleep 0.5
   done
   # A stopped copy takes a moment to close: wait for it, so the next scene never finds two games (third run, 12 Nov).
@@ -64,6 +78,8 @@ for scene in $scenes; do
   elif ! echo "$last" | grep -q ", 0 failed"; then bad=1; fi
   echo "parade $scene: $((SECONDS - t0)) s"
 done
+# Put the player's keys back first (window_keys.sh; the EXIT trap then has nothing left to do), then compare.
+bash "$ROOT/unity/tools/window_keys.sh" restore "$winkeys"
 keys_after="$(window_keys)"
 if [ "$keys_before" = "$keys_after" ]; then echo "parade window keys: ok, the player's window size is unchanged"
 else echo "parade window keys: FAIL, before $keys_before after $keys_after"; bad=1; fi

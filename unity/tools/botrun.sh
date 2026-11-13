@@ -4,6 +4,9 @@
 # Usage: unity/tools/with-lock.sh bash unity/tools/botrun.sh <personality> <seed> <map> [id] [why]
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# The player's window settings back as they were when this run ends (window_keys.sh, 13 Nov).
+winkeys="$(mktemp -t hollowtide-winkeys)"; bash "$ROOT/unity/tools/window_keys.sh" save "$winkeys"
+trap 'bash "$ROOT/unity/tools/window_keys.sh" restore "$winkeys"' EXIT
 # BOTRUN_APP picks another build of the app (the IL2CPP one: unity/build/mac-il2cpp/Hollowtide.app); the Mono app by default.
 APP="${BOTRUN_APP:-$ROOT/unity/build/mac/Hollowtide.app}"
 personality="${1:?personality}"; seed="${2:?seed}"; map="${3:?map}"; id="${4:-}"; why="${5:-}"
@@ -25,6 +28,8 @@ fi
 args=(-batchmode -nographics -mute -ApplePersistenceIgnoreState YES -logFile "$log" -map "$map" -botrun "$personality" -seed "$seed")
 [ -n "$id" ] && args+=(-out "$id")
 [ -n "$why" ] && args+=(-why "$why")
+# BOTRUN_STOPAT=N stops the game at tick N (the rounding loop only needs the first 600 ticks of movers).
+[ -n "${BOTRUN_STOPAT:-}" ] && args+=(-stopat "$BOTRUN_STOPAT")
 # Through open: the game sits in its own process group, never the terminal's.
 # MONO_ENV_OPTIONS reaches the app only through open's --env (13 Nov, sim's float test: --optimize=float32).
 envs=()

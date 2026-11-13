@@ -70,6 +70,15 @@ namespace Hollowtide.World
             }
             // -botrun <personality> -seed <n> -map <map> [-out <id>] [-why "<line>"] (13 Nov): one bot game for the replay viewer,
             // played and written with no window, then the app quits (Bridge/Replays.cs). Never the player's save.
+            // -savecheck (13 Nov): the game state written and read back in this very app (Bridge/Replays.cs SaveCheck), then quit.
+            if (Array.IndexOf(cmd, "-savecheck") >= 0)
+            {
+                SaveSlot.Init(false);
+                try { SaveCheck.Run(); }
+                catch (Exception e) { Debug.Log("savecheck: FAIL " + e); }
+                Application.Quit();
+                return;
+            }
             int statecheck = Array.IndexOf(cmd, "-statecheck");
             if (statecheck >= 0 && statecheck + 1 < cmd.Length)
             {
@@ -84,15 +93,16 @@ namespace Hollowtide.World
             {
                 SaveSlot.Init(false);
                 RunLog.Enabled = false;
-                ulong botSeed = 1; string outId = null, why = null;
+                ulong botSeed = 1; string outId = null, why = null; int stopAt = 0;
                 for (int i = 0; i + 1 < cmd.Length; i++)
                 {
                     if (cmd[i] == "-seed") ulong.TryParse(cmd[i + 1], out botSeed);
                     if (cmd[i] == "-out") outId = cmd[i + 1];
                     if (cmd[i] == "-why") why = cmd[i + 1];
+                    if (cmd[i] == "-stopat") int.TryParse(cmd[i + 1], out stopAt);
                 }
                 string botMap = runner.MapName;
-                try { BotRecord.Run(cmd[botrun + 1], botSeed, botMap, outId, why, 3); }   // ring 3: the tournament's SimOptions default, so the game matches its hash
+                try { BotRecord.Run(cmd[botrun + 1], botSeed, botMap, outId, why, 3, stopAt); }   // ring 3: the tournament's SimOptions default, so the game matches its hash
                 catch (Exception e) { Debug.LogError("botrun failed: " + e); }
                 Application.Quit();
                 return;

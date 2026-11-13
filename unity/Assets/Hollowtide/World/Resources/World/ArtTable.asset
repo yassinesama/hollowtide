@@ -613,6 +613,11 @@ MonoBehaviour:
   - kite_screech_2.ogg
   - lost.ogg
   - music_day.ogg
+  - music_day_master_of_the_feast.ogg
+  - music_day_minstrel_guild.ogg
+  - music_day_pippin.ogg
+  - music_day_the_britons.ogg
+  - music_day_village_consort.ogg
   - necromancer_death_1.ogg
   - necromancer_death_2.ogg
   - night_creak.ogg
@@ -764,6 +769,11 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 1aa9fea6d9a8451dbfafa34e7fcc9031, type: 3}
   - {fileID: 8300000, guid: 0d2ef48ed4a354795b733d811c8447c2, type: 3}
   - {fileID: 8300000, guid: 4e2a15aae9b248f59664ba53f8787e0d, type: 3}
+  - {fileID: 8300000, guid: 291f9e8859bb4ad7887e9599d1daa06d, type: 3}
+  - {fileID: 8300000, guid: c4cc8f3fc6f0492d8493d822560db488, type: 3}
+  - {fileID: 8300000, guid: f81699ad27f2442e807734d59b7ebcc6, type: 3}
+  - {fileID: 8300000, guid: dc072b3cad5e46779816af54fdd6d30b, type: 3}
+  - {fileID: 8300000, guid: 9cdc379f1ffc41d5823b1c411014a1a7, type: 3}
   - {fileID: 8300000, guid: 11504a7387b4499fa1085a5bbe8095ad, type: 3}
   - {fileID: 8300000, guid: efce517ed2914316a7edc7603a3f15cf, type: 3}
   - {fileID: 8300000, guid: bef6c16f8bdb4d4eae4063e6362b4e87, type: 3}

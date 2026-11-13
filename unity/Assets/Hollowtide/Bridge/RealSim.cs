@@ -669,13 +669,15 @@ namespace Hollowtide.Bridge
                 SaveSlot.WriteState(state, runSeed, commands, sim.TickCount);
                 UnityEngine.Debug.Log($"save: state written at tick {sim.TickCount}, {state.Length / 1024} KB, {commands} commands, {clock.ElapsedMilliseconds} ms");
             }
-            catch (Exception e) { UnityEngine.Debug.LogWarning("save: state not written: " + e.Message); }
+            catch (Exception e) { UnityEngine.Debug.LogWarning("save: state not written: " + e); }   // with its stack (13 Nov)
         }
 
         // The app is closing and the sim thread has stopped: one last whole save.
         public void SaveOnQuit()
         {
-            if (savesRun && sim != null && sim.Outcome == G.Outcome.Running) SaveWhole();
+            // Held: the paused stand-in behind the start menu (or a replay); the save files refuse it anyway, so nothing is built
+            // (13 Nov: every exit from the menu built a full state and logged "state not written").
+            if (savesRun && !SaveSlot.Held && sim != null && sim.Outcome == G.Outcome.Running) SaveWhole();
         }
 
         int lastPhase = -1;

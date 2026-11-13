@@ -61,10 +61,12 @@ namespace Hollowtide.World
 
         // How many burning units got their flames this frame (the parade reads it).
         public static int BurningShown;
+        // Why a burning unit got no flames this frame (the parade names it): hidden by the fog, no marks layer, or no body box.
+        public static int BurningHidden, BurningNoMarks, BurningNoBox;
 
         public void Show(RenderSnapshot prev, RenderSnapshot cur, float alpha)
         {
-            BurningShown = 0;
+            BurningShown = 0; BurningHidden = BurningNoMarks = BurningNoBox = 0;
             float t = Time.time;
             if (picks == null) { picks = Body; BodyPicks.Unit.Add(picks); }
             var p = prev.Units; var c = cur.Units;
@@ -109,7 +111,11 @@ namespace Hollowtide.World
                 Play(u, legsClip ?? Clip(u, c.State[s], t));
                 // Burning (the sim's BurnLeft, mapped to Effects since the sweep of 13 Nov): flames on its body while it burns, as an
                 // enemy shows its fire. Measured from its body box, so a small or tall unit burns where its body is.
-                var burnBox = shown && Marks != null && (c.Effects[s] & 1) != 0 ? BodyPicks.Of(u.Model) : null;
+                bool burns = (c.Effects[s] & 1) != 0;
+                if (burns && !shown) BurningHidden++;
+                if (burns && Marks == null) BurningNoMarks++;
+                var burnBox = shown && Marks != null && burns ? BodyPicks.Of(u.Model) : null;
+                if (burns && shown && Marks != null && !burnBox.HasValue) BurningNoBox++;
                 if (burnBox.HasValue)
                 {
                     float tall = burnBox.Value.size.y;

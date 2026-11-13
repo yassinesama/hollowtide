@@ -25,11 +25,14 @@ namespace Hollowtide.World
         // -switch uncapped=1 (12 Nov, measuring): a scripted run with no frame target at all, so perflog shows the real cost and
         // how far it is under 16.7 ms, not the 60 cap.
         static readonly bool Uncapped = HasArg("uncapped=1");
+        // A tool run that is not scripted (mac_smoke's play run: -map with -logFile; the player's own launch never passes -logFile):
+        // the screen guard leaves its asked window alone too (first release build, 13 Nov: the guard's boot fix tried to make it fullscreen).
+        static readonly bool ToolRun = HasArg("-logFile");
 
         static bool IsScripted()
         {
             foreach (var a in System.Environment.GetCommandLineArgs())
-                if (a == "-switch" || a == "-worldshot" || a == "-spawn" || a == "-replay" || a == "-clips" || a == "-uishots" || a == "-parade" || a == "-botrun" || a == "-statecheck") return true;
+                if (a == "-switch" || a == "-worldshot" || a == "-spawn" || a == "-replay" || a == "-clips" || a == "-uishots" || a == "-parade" || a == "-botrun" || a == "-statecheck" || a == "-savecheck") return true;
             return false;
         }
 
@@ -45,8 +48,11 @@ namespace Hollowtide.World
             // OnApplicationFocus(false) and kept vsync on for a window nobody could see (12 Nov).
             focused = Application.isFocused;
             Apply();
-            NativeSize("boot");
+            Guard("boot");
             if (Scripted) KeepPlayerKeys();
+            // A tool run (scripted, or any launch with -logFile: the tools all pass one, the player's own never does) wakes the screen
+            // and holds it on from inside the app (KeepAwake, 13 Nov): no caffeinate beside the game any more.
+            if (Scripted || HasArg("-logFile")) KeepAwake.Hold(Scripted ? "scripted run" : "tool run");
             Debug.Log($"frame cap: {(Scripted ? (Uncapped ? "scripted run, never vsync, uncapped" : "scripted run, never vsync") : "vsync only while in front")}, focused {focused}");
         }
 
@@ -55,11 +61,23 @@ namespace Hollowtide.World
         void Update()
         {
             Apply();
-            // Fullscreen entered (the green button, the menu's Full) at a smaller render size: back to the display's own size.
-            if (!Scripted && Screen.fullScreen != wasFull) { wasFull = Screen.fullScreen; if (wasFull) NativeSize("fullscreen"); }
+            Guard("frame");
+            // The size each frame really draws at, logged on the first frame and on every change (13 Nov, the screen check reads it:
+            // unity/tools/screen_check.py). Unity's own "Metal RecreateSurface ... surface size" line is the window's pixels; the two
+            // must match, or the frame is stretched into the window and goes soft.
+            if (Screen.width != loggedW || Screen.height != loggedH || Screen.fullScreen != loggedFull)
+            {
+                if (loggedW < 0) { FirstW = Screen.width; FirstH = Screen.height; FirstFull = Screen.fullScreen; }
+                Debug.Log($"screen: {(loggedW < 0 ? "first frame" : "now")} {Screen.width} x {Screen.height}, fullscreen {Screen.fullScreen}, display {DisplayW} x {DisplayH}, frame {Time.frameCount}");
+                loggedW = Screen.width; loggedH = Screen.height; loggedFull = Screen.fullScreen;
+            }
         }
 
-        bool wasFull;
+        int loggedW = -1, loggedH = -1;
+        bool loggedFull;
+        // The first frame's size, for the parade's screen scene.
+        public static int FirstW = -1, FirstH = -1;
+        public static bool FirstFull;
 
         // A scripted run never leaves its small window in the player's preferences: the keys Unity keeps the window in are read at
         // start and written back on quit (the native size at boot covers it anyway, if Unity writes its own after this).
@@ -74,19 +92,72 @@ namespace Hollowtide.World
             PlayerPrefs.Save();
         }
 
-        // The player's own launch renders at the display's real pixel size (12 Nov, Yassine: "all the screen is pixelised like it kept
-        // the render from small"): our scripted runs open small windows, Unity keeps the last size in the app's preferences
-        // (com.hollowtide.game, "Screenmanager Resolution Width"), and his next launch started at 640 x 360 stretched to his screen.
-        // A normal launch now always starts fullscreen at the display's native size, and entering fullscreen again does the same;
-        // a scripted run keeps the size it asked for. The log line is what the parade reads.
-        void NativeSize(string why)
+        // The screen guard (13 Nov, Yassine: "something that makes sense and works all the time; at each resize it should check the
+        // resolution and fix it"). Every frame the size the game draws at is compared with what macOS gives, and fixed on any
+        // difference: a resize, a move to another display, coming back from another app, a size left in the preferences.
+        // - Fullscreen: the display's width, and macOS's own fullscreen height. On a Mac with a camera notch a fullscreen window sits
+        //   below the notch strip (Yassine's 16:54 log: display 3456 x 2234, fullscreen window 3456 x 2168, 66 pixels = the 33 point
+        //   menu bar at 2x). Asking for the display's 2234 drew a 2234 high frame into the 2168 high window. So the height asked is
+        //   the one macOS settled on last time at this width (learned after each fix), the display's only before it is known.
+        // - A window: never bigger than the display's usable area (bigger is shrunk to fit, keeping its shape). Unity sizes the
+        //   frame to the window itself when the player drags it, so a window is never stretched.
+        // - A normal launch starts fullscreen whatever the preferences say (the "boot" fix); after that a window is the player's
+        //   own choice (the menu's Window button) and is kept.
+        // A scripted run keeps the size its command line asked for, unless the parade's screen scene turns the guard on.
+        // Each fix is one log line ("screen: fix"); the parade and unity/tools/screen_check.py read them.
+        public static bool GuardInScripted;
+        public static int Fixes;
+        // The parade's stand-in for a smaller display (width, usable height): the guard is tested by shrinking what it thinks it
+        // has, never by asking macOS for a window bigger than the display (13 Nov, the WindowServer hangs: no odd sizes at all).
+        public static Vector2Int? TestDisplay;
+        // Quitting (13 Nov: WindowServer hung right after a quit while fullscreen at a forced size): from Application.quitting on
+        // the guard asks for nothing, and nothing in the game touches the size or the mode on the way out.
+        static bool quitting;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void WatchQuit() { Application.quitting += () => quitting = true; }
+        int settle, learnedW = -1, learnedH = -1;
+
+        static int DisplayW { get { var d = Screen.mainWindowDisplayInfo; return d.width > 0 ? d.width : Display.main.systemWidth; } }
+        static int DisplayH { get { var d = Screen.mainWindowDisplayInfo; return d.height > 0 ? d.height : Display.main.systemHeight; } }
+        static int UsableH { get { var d = Screen.mainWindowDisplayInfo; return d.workArea.height > 0 ? d.workArea.height : DisplayH; } }
+
+        void Guard(string why)
         {
-            if (Scripted || Application.platform == RuntimePlatform.WebGLPlayer) return;
-            int w = Display.main.systemWidth, h = Display.main.systemHeight;
-            if (w <= 0 || h <= 0) { var r = Screen.currentResolution; w = r.width; h = r.height; }
-            if (Screen.width != w || Screen.height != h || !Screen.fullScreen) Screen.SetResolution(w, h, FullScreenMode.FullScreenWindow);
-            wasFull = true;
-            Debug.Log($"screen: {why}, native {w} x {h} (was {Screen.width} x {Screen.height})");
+            if (quitting || ((Scripted || ToolRun) && !GuardInScripted) || Application.platform == RuntimePlatform.WebGLPlayer) return;
+            int dw = DisplayW, dh = DisplayH;
+            if (TestDisplay.HasValue) dw = TestDisplay.Value.x;
+            if (dw <= 0 || dh <= 0) return;
+            int w = Screen.width, h = Screen.height;
+            bool full = Screen.fullScreen;
+            // After a fix macOS takes a few frames; then what it settled on is the truth for this display width.
+            if (settle > 0)
+            {
+                if (--settle == 0 && full && w == dw) { learnedW = dw; learnedH = h; }
+                return;
+            }
+            if (learnedW != dw) learnedH = -1;   // another display (or its resolution changed): learn again
+            if (why == "boot" && !Scripted && !full) { Fix(why, dw, learnedH > 0 ? learnedH : dh, FullScreenMode.FullScreenWindow, w, h, full); return; }
+            if (full)
+            {
+                int wantH = learnedH > 0 ? learnedH : dh;
+                if (w != dw || h > dh || (learnedH > 0 && h != learnedH)) Fix(why, dw, wantH, FullScreenMode.FullScreenWindow, w, h, full);
+                else if (learnedH < 0) { learnedW = dw; learnedH = h; }   // fullscreen at the display's width, macOS's height: right
+                return;
+            }
+            int uh = TestDisplay.HasValue ? TestDisplay.Value.y : UsableH;
+            if (w > dw || h > uh)
+            {
+                float k = Mathf.Min((float)dw / w, (float)uh / h);
+                Fix(why, Mathf.Max(320, (int)(w * k)), Mathf.Max(180, (int)(h * k)), FullScreenMode.Windowed, w, h, full);
+            }
+        }
+
+        void Fix(string why, int w, int h, FullScreenMode mode, int wasW, int wasH, bool wasFull)
+        {
+            Screen.SetResolution(w, h, mode);
+            settle = 10;
+            Fixes++;
+            Debug.Log($"screen: fix ({why}) {wasW} x {wasH} fullscreen {wasFull} -> {w} x {h} {mode}, display {DisplayW} x {DisplayH}, usable height {UsableH}");
         }
 
         void Apply()

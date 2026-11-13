@@ -6,10 +6,13 @@
 # Usage: unity/tools/with-lock.sh bash unity/tools/launch_proof.sh <out folder> [runs, default 10]
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# The player's window settings back as they were when this run ends (window_keys.sh, 13 Nov).
+winkeys="$(mktemp -t hollowtide-winkeys)"; bash "$ROOT/unity/tools/window_keys.sh" save "$winkeys"
+trap 'bash "$ROOT/unity/tools/window_keys.sh" restore "$winkeys"' EXIT
 APP="$ROOT/unity/build/mac/Hollowtide.app"
 out="$1"; runs="${2:-10}"; limit=60
 mkdir -p "$out"
-caffeinate -u -t 5
+# The screen stays on from inside the app (KeepAwake.cs, 13 Nov): no caffeinate here, a helper in the terminal's group ending as the game quits locked the kernel.
 echo "$(date +%H:%M:%S) launch proof: $runs launches behind other windows, app built $(stat -f %Sm "$APP/Contents/MacOS/Hollowtide")"
 froze=0
 for i in $(seq 1 "$runs"); do
@@ -24,7 +27,6 @@ for i in $(seq 1 "$runs"); do
     sleep 0.5
   done
   if [ -z "$pid" ]; then echo "$(date +%H:%M:%S) run $i: the game did not start"; froze=$((froze + 1)); continue; fi
-  caffeinate -d -i -w "$pid" &
   ends=$((SECONDS + limit)); stopped=0
   while kill -0 "$pid" 2>/dev/null; do
     if [ "$SECONDS" -ge "$ends" ]; then kill "$pid"; stopped=1; break; fi

@@ -26,6 +26,14 @@ here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 clicks = "--clicks" in sys.argv
 args = [a for a in sys.argv[1:] if a != "--clicks"]
 app = args[0] if len(args) > 0 else os.path.join(here, "build/mac/Hollowtide.app")
+
+# The player's window settings back after every run of this smoke (13 Nov: its 960 x 540 parade window stayed in his keys and his
+# next launch booted in it). Saved now, restored at exit once the app has fully quit, read back (window_keys.sh).
+import atexit
+import tempfile
+_keys = tempfile.mkstemp(prefix="hollowtide-winkeys-")[1]
+subprocess.run(["bash", os.path.join(here, "tools/window_keys.sh"), "save", _keys])
+atexit.register(lambda: subprocess.run(["bash", os.path.join(here, "tools/window_keys.sh"), "restore", _keys]))
 seconds = float(args[1]) if len(args) > 1 else 10
 binary = os.path.join(app, "Contents/MacOS/Hollowtide")
 log = os.path.join(here, "Logs/mac-smoke.log")
@@ -150,7 +158,7 @@ def play_with_clicks():
         return 2
     if click("trust") != 0:
         return 2
-    subprocess.run(["caffeinate", "-u", "-t", "3"])   # a window stalls with the screen off
+    # The app wakes the screen and keeps it on itself (KeepAwake.cs, 13 Nov): no caffeinate beside it, see the kernel lockups.
     start = time.time()
     if os.path.exists(log):
         os.remove(log)
@@ -161,7 +169,6 @@ def play_with_clicks():
     if pid is None:
         say("the game did not start")
         return 2
-    awake = subprocess.Popen(["caffeinate", "-d", "-i", "-w", str(pid)])
     result = 2
     shots = None
     try:
@@ -215,7 +222,6 @@ def play_with_clicks():
             time.sleep(0.2)
         if alive(pid):
             os.kill(pid, signal.SIGKILL)
-        awake.wait(timeout=5)
         say("passed" if result == 0 else "FAILED" if result == 1 else "could not try")
 
 
@@ -259,7 +265,7 @@ def parade_seconds():
     plog = os.path.join(here, "Logs/mac-smoke-parade.log")
     if os.path.exists(plog):
         os.remove(plog)
-    subprocess.run(["caffeinate", "-u", "-t", "3"])   # a window stalls with the screen off
+    # The app wakes the screen and keeps it on itself (KeepAwake.cs, 13 Nov): no caffeinate beside it, see the kernel lockups.
     # Never takes the focus (Yassine, 11 and 12 Nov): Unity may still bring itself to the front, so whatever was in front
     # gets it straight back, every half second while the stage runs.
     front = subprocess.run(["osascript", "-e", 'tell application "System Events" to get the bundle identifier of first process whose frontmost is true'],
@@ -272,7 +278,6 @@ def parade_seconds():
     if pid is None:
         say("parade: the game did not start")
         return 1
-    awake = subprocess.Popen(["caffeinate", "-d", "-i", "-w", str(pid)])
     try:
         end = time.time() + PARADE_SECONDS
         while time.time() < end:
@@ -290,7 +295,6 @@ def parade_seconds():
             time.sleep(0.2)
         if alive(pid):
             os.kill(pid, signal.SIGKILL)
-        awake.wait(timeout=5)
     ptext = open(plog, errors="replace").read() if os.path.exists(plog) else ""
     lines = ptext.splitlines()
     pbad = [l for l in lines if re.search(r"corrupted|Exception|out of bounds|^Error|error CS|step \d+ threw|is not instanced|crowd bake:", l)]
@@ -302,8 +306,37 @@ def parade_seconds():
     return 1 if pbad or tried == 0 else 0
 
 
+def save_check():
+    """13 Nov: the quit save threw in every IL2CPP build (the linker stripped what the state save reads by reflection) and no
+    check caught it. The app, with no window, writes a game state at tick 0, 300 and 1200 and reads each back (-savecheck);
+    every line must say ok."""
+    slog = os.path.join(here, "Logs/mac-smoke-save.log")
+    if os.path.exists(slog):
+        os.remove(slog)
+    subprocess.run(["open", "-g", "-n", app, "--args", "-batchmode", "-nographics", "-mute", "-ApplePersistenceIgnoreState", "YES",
+                    "-logFile", slog, "-savecheck"])
+    pid = game_pid()
+    if pid is None:
+        say("save check: the game did not start")
+        return 1
+    end = time.time() + 120
+    while time.time() < end and alive(pid):
+        time.sleep(0.5)
+    if alive(pid):
+        os.kill(pid, signal.SIGKILL)
+        say("save check: stopped after 120 s")
+        return 1
+    lines = [l for l in open(slog, errors="replace").read().splitlines() if l.startswith("savecheck:")] if os.path.exists(slog) else []
+    for l in lines:
+        say("save check: " + l[len("savecheck: "):][:200])
+    return 0 if any(l == "savecheck: done, 0 failed" for l in lines) else 1
+
+
 PARADE_SECONDS = 12
 if parade_seconds() != 0:
+    say("FAILED")
+    sys.exit(1)
+if save_check() != 0:
     say("FAILED")
     sys.exit(1)
 say("passed")

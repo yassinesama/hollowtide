@@ -16,7 +16,33 @@ namespace Hollowtide.World
         sealed class Shot { public AudioClip[] Clips; public float Volume, Jitter, Pitch = 1f, Delay; public int Max; }
         // Sounds waiting for their "delay" (the hound's landing, its air time after the leap).
         readonly List<(float at, string key, float volume, Vector2? where)> later = new List<(float, string, float, Vector2?)>();
-        sealed class Loop { public string Name; public AudioSource Src; public float Volume, Fade; public HashSet<string> In = new HashSet<string>(); public string Season, Near; }
+        sealed class Loop { public string Name; public AudioSource Src; public float Volume, Fade; public HashSet<string> In = new HashSet<string>(); public string Season, Near; public AudioClip[] Clips; public List<int> Bag = new List<int>(); public int Last = -1, Played; }
+        // Music rows with several clips (13 Nov, Yassine: more day music of the same kind) play them one after another: the next
+        // track when one ends and each time the row starts again (a new day), never the same track twice running. The order is a
+        // shuffle from the clock, not the sim's seed, so a replay or a seed never fixes the playlist.
+        static readonly System.Random Shuffle = new System.Random(System.Environment.TickCount);
+        AudioClip NextTrack(Loop l)
+        {
+            if (l.Bag.Count == 0)
+            {
+                for (int i = 0; i < l.Clips.Length; i++) l.Bag.Add(i);
+                for (int i = l.Bag.Count - 1; i > 0; i--) { int j = Shuffle.Next(i + 1); (l.Bag[i], l.Bag[j]) = (l.Bag[j], l.Bag[i]); }
+                // A new round never starts with the track that ended the last one.
+                if (l.Bag.Count > 1 && l.Bag[0] == l.Last) { int j = 1 + Shuffle.Next(l.Bag.Count - 1); (l.Bag[0], l.Bag[j]) = (l.Bag[j], l.Bag[0]); }
+            }
+            l.Last = l.Bag[0]; l.Bag.RemoveAt(0); l.Played++;
+            return l.Clips[l.Last];
+        }
+        // For the parade's music scene: the day music now, its clip, how many tracks it has played and how many it has.
+        public string MusicNow(out string clip, out int played, out int tracks)
+        {
+            clip = null; played = 0; tracks = 0;
+            foreach (var l in loops)
+                if (l.Name.StartsWith("music.") && l.Src.isPlaying) { clip = l.Src.clip != null ? l.Src.clip.name : null; played = l.Played; tracks = l.Clips.Length; return l.Name; }
+            return null;
+        }
+        // For the parade's music scene: ends the track playing now, as if it had run out.
+        public void EndTrack() { foreach (var l in loops) if (l.Name.StartsWith("music.") && l.Src.isPlaying) l.Src.Stop(); }
         // A random sound: one of its clips per play, never the same twice running; only in its phases and, when it
         // names one, its season.
         sealed class RandomSound { public AudioClip[] Clips; public int Last = -1; public float Volume, Pitch, Min, Max, Next; public string Season; public HashSet<string> In = new HashSet<string>(); }
@@ -72,12 +98,12 @@ namespace Hollowtide.World
                 {
                     var found = Clips(p.Value["clip"]);
                     if (found.Length == 0) continue;
-                    var clip = found[0];
                     var src = gameObject.AddComponent<AudioSource>();
                     // Not started here: a loop plays only while it is wanted (see Update), so no clip is
                     // ever alive at volume 0 waiting, and two music clips can never sound together.
-                    src.clip = clip; src.loop = true; src.volume = 0f; src.playOnAwake = false;
-                    var l = new Loop { Name = p.Name, Src = src, Volume = (float?)p.Value["volume"] ?? defaultVolume, Fade = (float?)p.Value["fadeSeconds"] ?? 3f, Season = (string)p.Value["season"], Near = (string)p.Value["near"] };
+                    // A row of several clips does not loop one: it plays its tracks in turn (NextTrack).
+                    src.clip = found[0]; src.loop = found.Length == 1; src.volume = 0f; src.playOnAwake = false;
+                    var l = new Loop { Name = p.Name, Src = src, Clips = found, Volume = (float?)p.Value["volume"] ?? defaultVolume, Fade = (float?)p.Value["fadeSeconds"] ?? 3f, Season = (string)p.Value["season"], Near = (string)p.Value["near"] };
                     if (p.Value["playIn"] is JArray pin) foreach (var s in pin) l.In.Add((string)s); else { l.In.Add("Day"); l.In.Add("Dusk"); l.In.Add("Night"); }
                     loops.Add(l);
                 }
@@ -185,6 +211,14 @@ namespace Hollowtide.World
                 want *= isMusic ? UiGameBridge.MusicLevel : UiGameBridge.EffectsLevel;   // the pause menu's sliders
                 if (want > 0f && !l.Src.isPlaying)
                 {
+                    // Several clips: the next track, whether the last one ran out or the row starts again (a new day).
+                    if (l.Clips.Length > 1)
+                    {
+                        bool ended = l.Src.volume > 0.001f;   // still faded in: the track ran out (a fresh start fades in from 0)
+                        l.Src.clip = NextTrack(l);
+                        Debug.Log($"playtest: sound track: {l.Name} plays {l.Src.clip.name} ({(ended ? "the last one ended" : "starting")}, track {l.Played}, {l.Clips.Length} in the row)");
+                        if (!ended) l.Src.volume = 0f;
+                    }
                     l.Src.Play();
                     Debug.Log($"playtest: sound loop start: {l.Name} ({phase}, {season})");
                     // The check on one music at a time: a second one starting while another still plays.

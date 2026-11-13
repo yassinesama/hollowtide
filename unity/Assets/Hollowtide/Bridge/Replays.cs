@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Hollowtide.Core;
 using Hollowtide.Game;
 using Newtonsoft.Json.Linq;
@@ -23,6 +24,67 @@ namespace Hollowtide.Bridge
         public static string Root => Path.Combine(Application.persistentDataPath, "replays");
         // The tournament's films (sim/View/Film.cs, shift-sim's round runs): films/<id>.film plus sim's films/index.json,
         // copied in by unity/tools/install_films.sh. Played by FilmSource, no simulation.
+        // The tournament's event-sourced records (13 Nov, Yassine's direction): records/<id>/ with log.txt (the commands), keys/<tick>.state
+        // (portable checkpoints, save format 4: start, each dusk and dawn), marks.json, nights.jsonl, and sim's records/index.json; copied in
+        // by unity/tools/install_records.sh. Played by simulating the commands from the nearest checkpoint, so only on a build that
+        // computes exactly as headless .NET (IL2CPP); Mono rounds floats differently and would drift.
+        public static string RecordsRoot => Path.Combine(Application.persistentDataPath, "records");
+        public sealed class Record { public string id, dir, personality, map, result, why, sim, content, hash; public int lastNight, ticks, endTick; public ulong seed; public List<Mark> marks = new List<Mark>(); }
+
+        public static bool ExactBuild =>
+#if ENABLE_IL2CPP
+            true;
+#else
+            false;
+#endif
+
+        public static List<Record> Records()
+        {
+            var list = new List<Record>();
+            string index = Path.Combine(RecordsRoot, "index.json");
+            if (!File.Exists(index)) return list;
+            try
+            {
+                foreach (var f in JArray.Parse(File.ReadAllText(index)))
+                {
+                    var r = new Record
+                    {
+                        id = (string)f["id"], dir = Path.Combine(RecordsRoot, (string)f["file"] ?? (string)f["id"]), personality = (string)f["personality"], map = (string)f["map"],
+                        result = (string)f["result"], why = (string)f["why"], lastNight = (int?)f["last_night"] ?? 0, ticks = (int?)f["ticks"] ?? 0, seed = (ulong?)f["seed"] ?? 0,
+                        hash = (string)f["hash"], endTick = (int?)f["end_tick"] ?? 0,
+                    };
+                    if (f["marks"] is JArray marks) r.marks = ParseMarks(marks);
+                    string log = Path.Combine(r.dir, "log.txt");
+                    if (!File.Exists(log)) continue;
+                    // The header names the sim and content it was made on ("dev" when the tournament did not stamp them).
+                    try { var head = JObject.Parse(File.ReadLines(log).First()); r.sim = (string)head["sim"]; r.content = (string)head["content"]; } catch { }
+                    list.Add(r);
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("records: index could not be read: " + e.Message); }
+            return list;
+        }
+
+        // Marks as sim writes them in its indexes: "tick:kind:label".
+        public static List<Mark> ParseMarks(JArray marks)
+        {
+            var list = new List<Mark>();
+            foreach (var m in marks)
+            {
+                if (m.Type == JTokenType.Object) { list.Add(new Mark { tick = (int)m["tick"], kind = (string)m["kind"], label = (string)m["label"] }); continue; }
+                var parts = ((string)m).Split(new[] { ':' }, 3);
+                if (parts.Length == 3 && int.TryParse(parts[0], out int t)) list.Add(new Mark { tick = t, kind = parts[1], label = parts[2] });
+            }
+            return list;
+        }
+
+        // Null when this build plays the record exactly, else why not.
+        public static string RecordNotPlayable(Record r) =>
+            !ExactBuild ? "this build computes differently (Mono rounds floats its own way): watch it in the IL2CPP build"
+            : r.sim != null && r.sim != "dev" && r.sim != SimBuild.Commit ? $"made on sim {r.sim}, this app is sim {SimBuild.Commit}"
+            : r.content != null && r.content != "dev" && r.content != SimBuild.ContentCommit ? $"made on content {r.content}, this app is content {SimBuild.ContentCommit}"
+            : null;
+
         public static string FilmsRoot => Path.Combine(Application.persistentDataPath, "films");
         public sealed class Film { public string id, path, personality, map, result, why; public int lastNight, ticks; public ulong seed; public List<Mark> marks = new List<Mark>(); }
 
@@ -84,7 +146,7 @@ namespace Hollowtide.Bridge
         public static List<Mark> ReadMarks(string dir)
         {
             var list = new List<Mark>();
-            try { foreach (var m in JArray.Parse(File.ReadAllText(Path.Combine(dir, "marks.json")))) list.Add(new Mark { tick = (int)m["tick"], kind = (string)m["kind"], label = (string)m["label"] }); }
+            try { list.AddRange(ParseMarks(JArray.Parse(File.ReadAllText(Path.Combine(dir, "marks.json"))))); }
             catch (Exception e) { Debug.LogWarning($"replay: no marks in {dir}: {e.Message}"); }
             return list;
         }
@@ -156,11 +218,46 @@ namespace Hollowtide.Bridge
         }
     }
 
+    // -savecheck (13 Nov, after the first release build: the quit save threw in every IL2CPP build and nothing caught it): the app
+    // makes the run the start menu makes (RealSim.Create, mountain-hold, seed 1), and at tick 0, 300 and 1200 writes its game state
+    // to a file, reads the file back with ResumeState and compares tick and hash. One line per case, "savecheck: ok" or
+    // "savecheck: FAIL" with the exception and its stack, then "savecheck: done, N failed". mac_smoke runs it on every build.
+    public static class SaveCheck
+    {
+        public static int Run()
+        {
+            var content = ContentSource.LoadAll();
+            var real = new RealSim();
+            real.Create(content, "maps/mountain-hold", 1, Caps.FromLimits(content, false));
+            var sim = real.Sim;
+            var files = new Dictionary<string, string>();
+            foreach (var name in ContentSet.FileNames) if (content.TryGetValue(name, out var t)) files[name] = t;
+            string path = Path.Combine(Application.temporaryCachePath, "savecheck.state");
+            int bad = 0;
+            foreach (int at in new[] { 0, 300, 1200 })
+            {
+                while (sim.TickCount < at) sim.Tick();
+                try
+                {
+                    File.WriteAllBytes(path, sim.SaveState());
+                    var back = Hollowtide.Game.Sim.ResumeState(MapData.FromJson(content["maps/mountain-hold"], "maps/mountain-hold"), ContentSet.FromJson(files), File.ReadAllBytes(path), new SimOptions { MaxRing = 0, Profile = "desktop", CrowdSpacingScale = 1f });
+                    bool same = back.TickCount == sim.TickCount && back.Hash() == sim.Hash();
+                    if (!same) bad++;
+                    Debug.Log($"savecheck: {(same ? "ok" : "FAIL")} tick {sim.TickCount}, {new FileInfo(path).Length / 1024} KB, reload {(same ? "same" : $"differs: tick {back.TickCount} hash {back.Hash():x16} against {sim.Hash():x16}")}");
+                }
+                catch (Exception e) { bad++; Debug.Log($"savecheck: FAIL tick {sim.TickCount}: {e}"); }
+            }
+            try { File.Delete(path); } catch (Exception) { }
+            Debug.Log($"savecheck: done, {bad} failed");
+            return bad;
+        }
+    }
+
     // -botrun <personality> -seed <n> -map <maps/id> [-out <id>] [-why "<line>"] (13 Nov): the app plays one bot game with no
     // window and writes it to replays/<id>/, then quits. The sim is made by RealSim.Create exactly as the viewer makes it.
     public static class BotRecord
     {
-        public static void Run(string personality, ulong seed, string map, string id, string why, int ring)
+        public static void Run(string personality, ulong seed, string map, string id, string why, int ring, int stopAt = 0)
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
             id ??= $"{personality}-{Path.GetFileName(map)}-{seed}";
@@ -210,6 +307,7 @@ namespace Hollowtide.Bridge
             var events = new List<WorldEvent>();
             int cap = SimTime.TicksPerSecond * 60 * 60 * 3;
             double loopStart = clock.Elapsed.TotalMilliseconds;   // three hours of game: a bot that never ends is stopped
+            if (stopAt > 0) cap = stopAt;   // -stopat N: only the first N ticks (the rounding loop needs the mover dump, not the game)
             while (sim.Outcome == Outcome.Running && sim.TickCount < cap)
             {
                 events.Clear();

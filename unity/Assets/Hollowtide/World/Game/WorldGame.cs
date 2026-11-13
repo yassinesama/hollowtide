@@ -606,7 +606,6 @@ namespace Hollowtide.World
             units = Add<UnitLook>("units");
             units.KindNames = sim.UnitNames;
             units.Scale = CrowdScale;
-            units.Marks = marks;
             FeelHooks.unitModel = id => { foreach (var u in units.All) if (u.Id == id) return u.Model; return null; };
 
             // Projectiles
@@ -631,6 +630,7 @@ namespace Hollowtide.World
             guide = new GuideMarks(transform);   // the guided start's place and thing (12 Nov)
             siteBars = Add<SiteBars>("site bars");
             if (crowd != null) crowd.Marks = marks;
+            units.Marks = marks;   // after marks exists (13 Nov: set before it, units had none, so no burning flames)
             if (shots != null) shots.Marks = marks;
             bolts = Add<BoltRenderer>("lightning");
             towers = new TowerMotion(marks, transform);

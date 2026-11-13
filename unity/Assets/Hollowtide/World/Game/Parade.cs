@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Hollowtide.Bridge;
 using Hollowtide.UI;
 using UnityEngine;
@@ -71,6 +72,9 @@ namespace Hollowtide.World
                 "replay" => ReplayScene(),
                 "nightframe" => NightFrame(),
                 "film" => FilmScene(),
+                "record" => RecordScene(),
+                "screen" => ScreenScene(),
+                "music" => MusicScene(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -548,7 +552,7 @@ namespace Hollowtide.World
                 yield return null;
                 if (burning && UnitLook.BurningShown > 0) flames = true;
             }
-            Check("burning unit flames", flames, flames ? $"{UnitLook.BurningShown} burning units drawn with flames" : burning ? "the sim says a unit burns, no flames drawn" : "no unit burning within 5 s of DebugBurnUnit");
+            Check("burning unit flames", flames, flames ? $"{UnitLook.BurningShown} burning units drawn with flames" : burning ? $"the sim says a unit burns, no flames drawn (hidden by fog {UnitLook.BurningHidden}, no marks {UnitLook.BurningNoMarks}, no body box {UnitLook.BurningNoBox})" : "no unit burning within 5 s of DebugBurnUnit");
         }
 
         // The hand table for units (12 Nov): what each kind holds, the whole set and nothing more.
@@ -677,6 +681,93 @@ namespace Hollowtide.World
             ui.LeaveReplay(() => left = true);
             yield return WaitFor(() => left, 5f);
             Check("replay leave", !ui.ReplayOn && UiGameBridge.MenuUp, $"replay {(ui.ReplayOn ? "still on" : "off")}, menu {(UiGameBridge.MenuUp ? "up" : "down")}");
+        }
+
+        // ---------- a tournament record (event sourced) played from its commands: only on an exact build, ends on the record's hash ----------
+
+        // Day music in turns (13 Nov, Yassine: more day music of the same kind): the day music row plays one of its tracks; when
+        // that track ends a different one starts. The end is forced (SoundPlayer.EndTrack) so the check does not wait minutes.
+        IEnumerator MusicScene()
+        {
+            var sounds = WorldGame.Sounds;
+            if (sounds == null) { Check("music", false, "no sound player"); yield break; }
+            string row = null, first = null; int played = 0, tracks = 0;
+            yield return WaitFor(() => (row = sounds.MusicNow(out first, out played, out tracks)) != null, 20f);
+            if (row == null) { Check("music plays", false, "no music row playing within 20 s of the day"); yield break; }
+            Check("music plays", true, $"{row} plays {first}, {tracks} tracks in the row");
+            if (tracks < 2) { Check("second track", false, $"{row} has {tracks} clip; the row needs a list of clips"); yield break; }
+            int before = played;
+            sounds.EndTrack();
+            string next = null;
+            yield return WaitFor(() => sounds.MusicNow(out next, out played, out _) != null && played > before, 3f);
+            Check("second track", played > before && next != null && next != first, $"after {first} ended: {next ?? "nothing"} (track {played})");
+        }
+
+        // The screen guard (13 Nov, Yassine: "at each resize it should check the resolution and fix it"). parade.sh opens this scene
+        // with graphics, in a 960 x 540 window behind the others (never fullscreen: it would cover his screen). Checks: the first
+        // frame drew at the size asked; then, guard on and told the display is only 800 x 450 (FrameCap.TestDisplay; macOS is
+        // never asked for a size the display does not have), the 960 x 540 window is fixed to fit within 3 s with a fix logged;
+        // then a window that fits is left alone.
+        IEnumerator ScreenScene()
+        {
+            int askW = ArgInt("-screen-width"), askH = ArgInt("-screen-height");
+            Check("first frame size", FrameCap.FirstW == askW && FrameCap.FirstH == askH && !FrameCap.FirstFull,
+                $"first frame {FrameCap.FirstW} x {FrameCap.FirstH} fullscreen {FrameCap.FirstFull}, asked {askW} x {askH} window");
+            const int tw = 800, th = 450;
+            FrameCap.TestDisplay = new Vector2Int(tw, th);
+            FrameCap.GuardInScripted = true;
+            int fixesBefore = FrameCap.Fixes;
+            yield return WaitFor(() => FrameCap.Fixes > fixesBefore && Screen.width <= tw && Screen.height <= th, 3f);
+            Check("too big window fixed", Screen.width <= tw && Screen.height <= th && !Screen.fullScreen && FrameCap.Fixes > fixesBefore,
+                $"window {askW} x {askH} on a stand-in display {tw} x {th}: now {Screen.width} x {Screen.height} fullscreen {Screen.fullScreen}, {FrameCap.Fixes - fixesBefore} fixes");
+            int fixesAfter = FrameCap.Fixes;
+            for (float t = 0f; t < 1.5f; t += Time.deltaTime) yield return null;
+            Check("right size left alone", FrameCap.Fixes == fixesAfter, $"{FrameCap.Fixes - fixesAfter} more fixes on a window that fits");
+            FrameCap.GuardInScripted = false;
+            FrameCap.TestDisplay = null;
+        }
+
+        static int ArgInt(string name)
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i + 1 < args.Length; i++) if (args[i] == name && int.TryParse(args[i + 1], out var v)) return v;
+            return -1;
+        }
+
+        IEnumerator RecordScene()
+        {
+            var records = ReplayStore.Records();
+            Check("records found", records.Count > 0, $"{records.Count} records installed, exact build {ReplayStore.ExactBuild}");
+            if (records.Count == 0) yield break;
+            if (!ReplayStore.ExactBuild)
+            {
+                // Mono: every record greyed with its reason, none playable.
+                int greyed = 0; foreach (var e in ui.Replays) if (e.id.StartsWith("rec:") && !e.playable) greyed++;
+                Check("records greyed on Mono", greyed == records.Count, $"{greyed} of {records.Count} greyed: {ReplayStore.RecordNotPlayable(records[0])}");
+                yield break;
+            }
+            // The shortest record, so the check plays a whole game quickly.
+            var r = records.OrderBy(x => x.ticks).First();
+            Check("record playable", ReplayStore.RecordNotPlayable(r) == null, $"{r.id}: {ReplayStore.RecordNotPlayable(r) ?? "playable"}, {r.ticks} ticks, sim {r.sim}, end hash {r.hash ?? "not in the index"}");
+            bool started = false;
+            ui.StartReplay("rec:" + r.id, () => started = true);
+            yield return WaitFor(() => started && ui.ReplayOn && Cur != null, 30f);
+            int end = ui.Replay.ticks;
+            // Through the checkpoints: jump to the middle, back to a quarter, then to the end.
+            foreach (int target in new[] { end / 2, end / 4, end })
+            {
+                float asked = Time.realtimeSinceStartup;
+                ui.ReplayControl(new UiReplayCommand { play = false, seekTick = target });
+                yield return null;
+                yield return WaitFor(() => !ui.Replay.seeking, 120f);
+                yield return null; yield return null;
+                Check($"record seek {target}", Mathf.Abs(Cur.Tick - target) <= 1, $"asked tick {target}, at {Cur.Tick}, in {(Time.realtimeSinceStartup - asked):F1} s");
+            }
+            string hash = null; bool asked2 = false;
+            runner.Ask(() => runner.Sim is RealSim real ? real.StateHash() : "no sim", h => { hash = h as string; asked2 = true; });
+            yield return WaitFor(() => asked2, 5f);
+            Check("record exact", r.hash == null ? hash != null : hash == r.hash, $"end hash {hash}, the record's {r.hash ?? "(not given: only logged)"}, at tick {Cur.Tick}");
+            bool left = false; ui.LeaveReplay(() => left = true); yield return WaitFor(() => left, 5f);
         }
 
         // ---------- a tournament film played like a video (13 Nov): start, 10 times, jumps land at once, the world drawn, leave ----------

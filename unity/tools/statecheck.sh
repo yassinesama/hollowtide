@@ -4,6 +4,9 @@
 # Usage: unity/tools/with-lock.sh bash unity/tools/statecheck.sh <state file> <map>
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# The player's window settings back as they were when this run ends (window_keys.sh, 13 Nov).
+winkeys="$(mktemp -t hollowtide-winkeys)"; bash "$ROOT/unity/tools/window_keys.sh" save "$winkeys"
+trap 'bash "$ROOT/unity/tools/window_keys.sh" restore "$winkeys"' EXIT
 APP="${BOTRUN_APP:-$ROOT/unity/build/mac/Hollowtide.app}"
 state="${1:?state file}"; map="${2:?map}"
 log="$ROOT/unity/Logs/statecheck-$(basename "$(dirname "$(dirname "$(dirname "$APP")")")").log"

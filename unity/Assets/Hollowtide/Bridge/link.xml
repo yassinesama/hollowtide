@@ -2,14 +2,27 @@
 <linker>
   <assembly fullname="Hollowtide.Core" preserve="all"/>
   <assembly fullname="Hollowtide.Game" preserve="all"/>
+  <assembly fullname="Hollowtide.View" preserve="all"/>   <!-- the snapshot and the film, walked by reflection (13 Nov) -->
   <assembly fullname="Hollowtide.Bridge" preserve="all"/>
   <assembly fullname="Hollowtide.UI" preserve="all"/>
   <assembly fullname="Hollowtide.World" preserve="all"/>
   <assembly fullname="Newtonsoft.Json" preserve="all"/>
+  <!-- The game state save (sim Snapshot, format 4) reads each collection's Comparer, KeyValuePair's Key and Value and the default
+       comparers by reflection. Stripped on IL2CPP, GetProperty("Comparer") came back null: every keyframe and every quit save threw
+       (first release build, 13 Nov). The generic collections stay whole, wherever this class library keeps them. -->
   <assembly fullname="mscorlib">
     <type fullname="System.Object" preserve="all"/>
+    <type fullname="System.Collections.Generic.*" preserve="all"/>
+    <type fullname="System.StringComparer" preserve="all"/>
+  </assembly>
+  <assembly fullname="System.Core" ignoreIfMissing="1">
+    <type fullname="System.Collections.Generic.*" preserve="all"/>
+  </assembly>
+  <assembly fullname="System.Collections" ignoreIfMissing="1">
+    <type fullname="System.Collections.Generic.*" preserve="all"/>
   </assembly>
   <assembly fullname="System">
+    <type fullname="System.Collections.Generic.*" preserve="all"/>
     <type fullname="System.ComponentModel.TypeConverter" preserve="all"/>
     <type fullname="System.ComponentModel.Int32Converter" preserve="all"/>
     <type fullname="System.ComponentModel.StringConverter" preserve="all"/>

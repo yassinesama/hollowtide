@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Save check (13 Nov): SaveState on the start menu run, the case that threw on every exit. No Unity. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <NoWarn>$(NoWarn);CS0649;CS0414;CS0169;CS0618;CS0219;CS0162;CS0067;CS0168;CS8632</NoWarn>
+    <Repo>$(MSBuildThisFileDirectory)../../../</Repo>
+    <Sim>$(Repo)sim/</Sim>
+    <BaseOutputPath>$(Repo)unity/Temp/savecheck/bin/</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(Repo)unity/Temp/savecheck/obj/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="$(Sim)Core/**/*.cs" Exclude="$(Sim)Core/.build/**;$(Sim)Core/bin/**;$(Sim)Core/obj/**" />
+    <Compile Include="$(Sim)Game/**/*.cs" Exclude="$(Sim)Game/AssemblyInfo.cs;$(Sim)Game/.build/**;$(Sim)Game/bin/**;$(Sim)Game/obj/**" />
+    <Compile Include="$(Sim)View/**/*.cs" Exclude="$(Sim)View/.build/**;$(Sim)View/bin/**;$(Sim)View/obj/**" />
+    <Reference Include="$(Repo)unity/Library/PackageCache/com.unity.nuget.newtonsoft-json*/Runtime/Newtonsoft.Json.dll" />
+  </ItemGroup>
+</Project>

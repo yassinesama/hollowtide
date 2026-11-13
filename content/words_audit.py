@@ -51,6 +51,8 @@ UNREACHED = {
     "no_stone": "the reinforce bill is in blocks, so a short pile says not_enough_block (shift-sim, 12 Nov)",
     "no_fit": "reachable, test to come: a junction on a belt tile where no turn fits (shift-sim, 12 Nov)",
     "cannot_hit_air": "reachable, test to come: a unit that cannot hit air ordered onto a flyer (shift-sim, 12 Nov)",
+    "run_over": "reachable, test to come: a command after the run ended (shift-sim a08df40)",
+    "occupied": "every extractor in content works a circle (workRadius 8), so none occupies a node (shift-sim a08df40)",
 }
 
 # Failures in shift-ui's files, sent to ui on 12 Nov: printed as "owed by ui" instead of failing, so make mac is not

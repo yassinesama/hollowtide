@@ -19,6 +19,14 @@ ARTIFACT = "--artifact" in sys.argv
 C = lambda name: json.loads((ROOT / "content" / name).read_text())
 HERO, ENEMIES, UNITS, BUILDINGS, TECH = C("hero.json"), C("enemies.json"), C("units.json"), C("buildings.json"), C("tech.json")
 
+# The reaches before Yassine's 13 Nov change: enemies.json as last committed before that day, read from git.
+import subprocess
+BEFORE_DAY = "2026-11-13"
+BEFORE_LABEL = "13 Nov"
+_rev = subprocess.run(["git", "-C", str(ROOT), "log", "-1", f"--before={BEFORE_DAY}T00:00", "--format=%h", "--", "content/enemies.json"], capture_output=True, text=True, check=True).stdout.strip()
+OLD = json.loads(subprocess.run(["git", "-C", str(ROOT), "show", f"{_rev}:content/enemies.json"], capture_output=True, text=True, check=True).stdout)
+TECH_SPEED = next(t["amount"] for t in TECH["techs"] if t["effect"] == "heroSpeedPct")
+
 # Defaults from sim/Game/Content.cs when content leaves a field out (metres).
 DEFAULTS = {
     "enemy_size": (0.8, "Content.cs: Radius = size 0.8 by default, halved"),
@@ -98,8 +106,8 @@ def f2(v):
 
 
 # ---------------- data, from content ----------------
-def enemy(k):
-    e = ENEMIES[k]
+def enemy(k, table=None):
+    e = (table or ENEMIES)[k]
     size = e.get("size", DEFAULTS["enemy_size"][0])
     reach = e.get("range", e.get("attackRange", e.get("reach", DEFAULTS["enemy_reach"][0])))
     return dict(key=k, name=e.get("displayName", k), r=size / 2, size=size, reach=reach, ranged=reach > 1.0, speed=e.get("speed", 0),
@@ -149,6 +157,14 @@ def enemy_on_unit(e):
     return e["reach"] + e["r"] + ENEMY_MARGIN
 
 
+def before(k):
+    """The reach on a unit before 13 Nov, or None when it did not change (or the kind is new)."""
+    if k not in OLD:
+        return None
+    old = enemy_on_unit(enemy(k, OLD))
+    return old if abs(old - enemy_on_unit(enemy(k))) > 1e-6 else None
+
+
 def unit_reach(u):
     return u["reach"] + (MELEE_BODIES if u["reach"] <= UNIT_MELEE else 0)
 
@@ -166,13 +182,15 @@ def enemy_cards():
         e = enemy(k)
         reach = enemy_on_unit(e)
         col = RANGED if e["ranged"] else MELEE
-        b = circle(0, 0, reach, col, fill=True) + disc(0, 0, e["r"], ENEMY) + arrow(0, 0, min(e["speed"], BOX / 2 - 0.5), 0, SPEED)
+        old = before(k)
+        b = (circle(0, 0, old, "#6b7480", dash=True, width=0.1) if old else "") + circle(0, 0, reach, col, fill=True) + disc(0, 0, e["r"], ENEMY) + arrow(0, 0, min(e["speed"], BOX / 2 - 0.5), 0, SPEED)
         kind = "shoots" if e["ranged"] else "hits"
-        sub = f"{kind} at {f2(reach)} m, walks {e['speed']:g} m/s"
+        sub = f"{kind} at {f2(reach)} m" + (f" (was {f2(old)})" if old else "") + f", walks {e['speed']:g} m/s"
         pop = (f"{e['name']}: body {e['size']:g} m across. Reaches the hero or a unit at {reach:.2f} m centre to centre "
                f"({e['reach']:g} reach + {e['r']:g} radius + {ENEMY_MARGIN:g}); a building at {e['reach'] + e['r']:.2f} m from its centre to the building's edge. "
                f"Walks {e['speed']:g} m a second (grey arrow: one second). Wind up before each blow {e['windup']:g} s, {e['aps']:g} blows a second, {e['dmg']:g} damage."
-               + (" Flies." if e["flies"] else "") + (" Boss." if e["boss"] else ""))
+               + (" Flies." if e["flies"] else "") + (" Boss." if e["boss"] else "")
+               + (f" Before {BEFORE_LABEL}: {f2(old)} m (faint dashed ring); now it must come {f2(old - reach)} m closer to hit." if old else ""))
         out.append(creature_card(e["name"], sub, svg(BOX, BOX, b, e["name"]), pop))
     return '<div class="cards">' + "".join(out) + '</div>'
 
@@ -196,9 +214,9 @@ def hero_drawing():
          + arrow(0, 0, min(HERO["speed"], 11), 0, SPEED))
     chips = [
         (BOW, f"bow {m(bow)}", f"Bow: hits an enemy whose centre is within {bow:g} m of his centre. {HERO['bowShotsPerSecond']:g} shots a second, {HERO['bowDamage']:g} damage."),
-        (SWORD, f"axe {m(sword)}, {arc:g} degrees", f"Axe swing: every enemy whose centre is within {sword:g} m and inside a {arc:g} degree slice centred on the enemy he swings at. {HERO['swordHitsPerSecond']:g} swings a second, {HERO['swordDamage']:g} damage each."),
+        (SWORD, f"axe {m(sword)}, {arc:g} degrees", f"Axe swing: every enemy whose centre is within {sword:g} m and inside a {arc:g} degree slice centred on the enemy he swings at. {HERO['swordHitsPerSecond']:g} swings a second, {HERO['swordDamage']:g} damage each." + (f" Each hit staggers for {HERO['swordStaggerSeconds']:g} s." if HERO.get("swordStaggerSeconds") else "")),
         (AURA, f"aura {m(aura)}", f"Aura: our units within {aura:g} m move {HERO['auraSpeedBonus'] * 100:g} percent faster."),
-        (SPEED, f"walks {HERO['speed']:g} m/s", f"The grey arrow is one second of walking: {HERO['speed']:g} m."),
+        (SPEED, f"walks {HERO['speed']:g} m/s", f"The grey arrow is one second of walking: {HERO['speed']:g} m. This is his base speed in hero.json, without boots; Quick boots add {TECH_SPEED:g} percent ({HERO['speed'] * (1 + TECH_SPEED / 100):g} m/s). It was set on 7 Nov when tiles became 1 m: every length doubled, the hero's speed four times (3 to 12), so he moves twice as fast as before. A runner walks {ENEMIES['runner']['speed']:g} m/s."),
         (BODY, f"body {HERO_R * 2:g} m", f"His body: {HERO_R * 2:g} m across, a constant in the code."),
     ]
     legend = "".join(tip(f'<span class="lg"><i style="background:{c}"></i>{E(t)}</span>', E(p)) for c, t, p in chips)
@@ -217,6 +235,9 @@ def duel(enemy_key):
     b += f'<line x1="{hx:.2f}" y1="-1.3" x2="{hx + bow:.2f}" y2="-1.3" stroke="{BOW}" stroke-width="0.3"/>'
     b += f'<line x1="{hx:.2f}" y1="-0.75" x2="{hx + sword:.2f}" y2="-0.75" stroke="{SWORD}" stroke-width="0.3"/>'
     b += f'<line x1="{ex:.2f}" y1="1.0" x2="{ex - theirs:.2f}" y2="1.0" stroke="{RANGED if e["ranged"] else MELEE}" stroke-width="0.3"/>'
+    old = before(enemy_key)
+    if old:
+        b += f'<line x1="{ex:.2f}" y1="1.5" x2="{ex - old:.2f}" y2="1.5" stroke="#6b7480" stroke-width="0.22" stroke-dasharray="0.4 0.25"/>'
     b += label(hx, 2.4, "hero", BODY, 0.75) + label(ex, 2.4, e["name"].lower(), ENEMY, 0.75)
     if bow > theirs:
         gap = bow - theirs
@@ -227,7 +248,9 @@ def duel(enemy_key):
     else:
         verdict = f"Both reach at {bow:g} m."
     sword_line = f"Axe against it: {sword:g} m against its {f2(theirs)} m, " + ("the axe lands first." if sword > theirs else "it lands first." if theirs > sword else "a draw.")
-    pop = verdict + " " + sword_line + " Green bar: bow. Amber: axe. Red or orange: the enemy's reach. Drawn at the distance where the first of them can hit."
+    old = before(enemy_key)
+    was = f" Before {BEFORE_LABEL} it reached at {f2(old)} m (grey dashed bar)." if old else ""
+    pop = verdict + " " + sword_line + was + " Green bar: bow. Amber: axe. Red or orange: the enemy's reach. Drawn at the distance where the first of them can hit."
     return tip(f'<span class="duel"><b class="cn">Hero against {E(e["name"].lower())}</b>{svg(W, 6, b, "duel")}<span class="cl">{E(verdict.split(":")[0])}</span></span>', E(pop), "dw")
 
 
@@ -306,7 +329,7 @@ JS = """
 
 
 def key():
-    items = [(BODY, "a body"), (BOW, "hero bow"), (SWORD, "hero axe"), (MELEE, "enemy blow"), (RANGED, "enemy shot"), (OURS, "ours: units, towers"), (SPEED, "one second of walking"), (AURA, "hero aura")]
+    items = [("#6b7480", f"before {BEFORE_LABEL}, dashed"), (BODY, "a body"), (BOW, "hero bow"), (SWORD, "hero axe"), (MELEE, "enemy blow"), (RANGED, "enemy shot"), (OURS, "ours: units, towers"), (SPEED, "one second of walking"), (AURA, "hero aura")]
     return '<div class="key">' + "".join(f'<span class="lg"><i style="background:{c}"></i>{E(t)}</span>' for c, t in items) + '</div>'
 
 

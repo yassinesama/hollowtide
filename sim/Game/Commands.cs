@@ -151,6 +151,8 @@ namespace Hollowtide.Game
     public record DebugHit(int Id, float Amount) : Command;
     /// <summary>11 Nov night, the parade check: a sure death for anything with an id, as if hit for all it has left; it dies the normal death next step. no_target when it is gone.</summary>
     public record DebugKill(int Id) : Command;
+    /// <summary>13 Nov (world's parade): sets a unit on fire for Seconds, losing DamagePerSecond as a dragon's breath would (0: it burns without harm). CaughtFire is raised when it was not burning.</summary>
+    public record DebugBurnUnit(int Id, float Seconds, float DamagePerSecond = 0) : Command;
     public record DebugHeroGodMode(bool On) : Command;
     /// <summary>Every tower full of its first feed.</summary>
     public record DebugFillHoppers() : Command;

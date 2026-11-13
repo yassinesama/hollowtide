@@ -1,0 +1,378 @@
+using System;
+using System.Collections.Generic;
+using Hollowtide.Core;
+
+namespace Hollowtide.Game
+{
+    /// <summary>
+    /// 13 Nov, the bot family (Yassine through shift-game-design): one bot whose way of playing is a set of dials, so the tournament can run any
+    /// mix. A named personality is one setting of every dial. "optimiser" is the generic bot exactly as it played before (the reference).
+    /// </summary>
+    public sealed class Personality
+    {
+        public enum WallDial { None, Bit, Lot }
+        public enum TowerDial { Normal, Many, FewStrong }
+        public enum AmmoDial { Wood, StoneArrows, Best }
+        public enum MixDial { ArrowOnly, PlusCatapult, All }
+        public enum HeroDial { Gatherer, Carrier, Fighter }
+        public enum TechDial { None, Towers, Hero, Works, Balanced }
+        public enum UnitDial { None, Some, Cap }
+
+        public string Name = "optimiser";
+        public WallDial Walls = WallDial.Bit;
+        public TowerDial Towers = TowerDial.Normal;
+        public AmmoDial Ammo = AmmoDial.Wood;
+        public MixDial Mix = MixDial.All;
+        /// <summary>Economy against defence: true builds the works (planks, blocks, storehouse) before any tower past night one, and grows the fire whenever it can.</summary>
+        public bool EconomyFirst;
+        /// <summary>Wood kept in the pile before the fire grows (the bot's WoodReserve).</summary>
+        public int Bank = 60;
+        public HeroDial Hero = HeroDial.Carrier;
+        public TechDial Tech = TechDial.None;
+        public UnitDial Units = UnitDial.None;
+        /// <summary>Upgrades its towers to stone (the reinforce) whenever the pile has the blocks, by day.</summary>
+        public bool Reinforce;
+        /// <summary>Plays the newcomer's plan (fire camp, sawmill, combiner, mason, catapult).</summary>
+        public bool NewcomerPlan;
+        /// <summary>The generic bot of before, untouched: towers on the road, its own walls and groups. Every other personality uses the placement rule.</summary>
+        public bool Reference;
+
+        /// <summary>The dials in one line, for the data file and the replay index.</summary>
+        public string Dials() =>
+            $"walls={Walls} towers={Towers} ammo={Ammo} mix={Mix} economyFirst={EconomyFirst} bank={Bank} hero={Hero} tech={Tech} units={Units} reinforce={Reinforce} newcomer={NewcomerPlan} reference={Reference}";
+
+        public Personality Copy() => (Personality)MemberwiseClone();
+
+        /// <summary>The named personalities, in the order they are reported.</summary>
+        public static readonly string[] Names = { "optimiser", "newcomer", "turtle", "greedy", "hero_carry", "many_towers", "few_strong", "combiner", "upgrader" };
+
+        public static Personality Named(string name)
+        {
+            switch (name)
+            {
+                case "optimiser": return new Personality { Name = name, Reference = true };
+                case "newcomer": return new Personality { Name = name, NewcomerPlan = true, Walls = WallDial.Bit, Ammo = AmmoDial.StoneArrows, Mix = MixDial.PlusCatapult, Bank = 10, Hero = HeroDial.Fighter };
+                case "turtle": return new Personality { Name = name, Walls = WallDial.Lot, Towers = TowerDial.Many, Mix = MixDial.PlusCatapult, Bank = 120, Hero = HeroDial.Carrier, Tech = TechDial.Towers, Reinforce = true };
+                case "greedy": return new Personality { Name = name, Walls = WallDial.None, EconomyFirst = true, Bank = 0, Hero = HeroDial.Gatherer, Tech = TechDial.Works, Mix = MixDial.All };
+                case "hero_carry": return new Personality { Name = name, Walls = WallDial.Bit, Towers = TowerDial.FewStrong, Mix = MixDial.ArrowOnly, Hero = HeroDial.Fighter, Tech = TechDial.Hero, Units = UnitDial.Some };
+                case "many_towers": return new Personality { Name = name, Walls = WallDial.Bit, Towers = TowerDial.Many, Mix = MixDial.All, Hero = HeroDial.Carrier, Tech = TechDial.Balanced };
+                case "few_strong": return new Personality { Name = name, Walls = WallDial.Bit, Towers = TowerDial.FewStrong, Ammo = AmmoDial.Best, Mix = MixDial.All, Hero = HeroDial.Carrier, Tech = TechDial.Towers, Reinforce = true };
+                case "combiner": return new Personality { Name = name, Walls = WallDial.Bit, Ammo = AmmoDial.StoneArrows, Mix = MixDial.ArrowOnly, Hero = HeroDial.Carrier, Tech = TechDial.Towers };
+                case "upgrader": return new Personality { Name = name, Walls = WallDial.Bit, Towers = TowerDial.FewStrong, Mix = MixDial.All, Hero = HeroDial.Carrier, Tech = TechDial.Balanced, Reinforce = true, Units = UnitDial.Some };
+                default: throw new ArgumentException("no personality " + name);
+            }
+        }
+    }
+
+    public sealed partial class Bot
+    {
+        /// <summary>The personality playing, or null for the bots of before (first map plan, newcomer hook, benches).</summary>
+        public readonly Personality P;
+        /// <summary>Seeded variation (13 Nov): small shifts in timing and spots so many seeds of one personality are not one game repeated.</summary>
+        System.Random jitter;
+        int startDelaySeconds;
+        /// <summary>The techs bought, each with the night it was bought on.</summary>
+        public readonly List<(string tech, int night)> Bought = new List<(string, int)>();
+        /// <summary>Wood the bot spent putting lost things back (ruins rebuilt, walls and belts laid again).</summary>
+        public int WoodSpentRebuilding;
+
+        bool Shaped => P != null && !P.Reference;
+
+        void SetUpJitter(ulong seed)
+        {
+            if (P == null) return;
+            ulong h = seed * 0x9E3779B97F4A7C15UL;
+            foreach (char c in P.Name) h = (h ^ c) * 1099511628211UL;
+            jitter = new System.Random((int)(h ^ (h >> 32)));
+            if (P.Reference) return;                                                        // the reference plays exactly as before
+            startDelaySeconds = jitter.Next(0, 16);
+            WoodReserve = Math.Max(0, P.Bank + jitter.Next(-10, 11));
+        }
+
+        /// <summary>The strongest wall kind this wall can be built in now, level, ring and pile allowing (stone, then plank, then palisade); its own kind when none can.</summary>
+        string WallKindFor(PlaceWall w)
+        {
+            foreach (var k in new[] { "stone", "plank", "palisade" })
+                if (sim.Check(w with { Kind = k }).Ok) return k;
+            return w.Kind;
+        }
+
+        /// <summary>
+        /// Yassine's placement rule (13 Nov): a tower stands where it shoots the road from safety. High ground above the road within its range
+        /// first (shots cross cliffs, melee does not); else beside the road, off it, on the fire's side (behind the lane wall).
+        /// </summary>
+        Vec2 TowerSpot(string kind, Vec2 lane, List<Vec2> road, int nth)
+        {
+            var t = sim.Content.Tables;
+            int k = t.FindBuilding(kind);
+            float range = k >= 0 ? t.Buildings[k].Range + sim.World.TowerRangeAdd : 12f;
+            var grid = sim.World.Grid;
+            var onRoad = new HashSet<int>();
+            if (road != null) foreach (var p in road) { int c = grid.CellOf(p); onRoad.Add(c); for (int s = 0; s < 4; s++) { int n = sim.World.Neighbour(c, s); if (n >= 0) onRoad.Add(n); } }
+            int roadLevel = grid.level[grid.CellOf(lane)];
+            float reach = Math.Max(4f, range - 3f);
+            var shift = jitter != null ? new Vec2(jitter.Next(-1, 2), jitter.Next(-1, 2)) : Vec2.Zero;
+            // High ground: a cell on a higher plateau, within reach of the lane point, nearest the lane first; the nth tower takes the nth spot.
+            var high = new List<(float d, Vec2 p)>();
+            for (float dy = -reach; dy <= reach; dy += 1f)
+                for (float dx = -reach; dx <= reach; dx += 1f)
+                {
+                    var q = lane + new Vec2(dx, dy);
+                    if (!grid.InMap(q)) continue;
+                    int c = grid.CellOf(q);
+                    if (grid.level[c] <= roadLevel || onRoad.Contains(c)) continue;
+                    float d = Vec2.Dist(q, lane);
+                    if (d > reach) continue;
+                    high.Add((d, q));
+                }
+            high.Sort((a, b) => a.d.CompareTo(b.d));
+            int skip = nth;
+            foreach (var (_, q) in high)
+            {
+                var p = sim.SnapBuilding(q + shift, k >= 0 ? t.Buildings[k].Size : 2f);
+                if (Overlaps(p, (k >= 0 ? t.Buildings[k].Size : 2f) * 0.5f + 1f) || (k >= 0 && sim.World.CheckBuilding(k, p, out _) != null)) continue;
+                if (skip-- > 0) continue;
+                float size = k >= 0 ? t.Buildings[k].Size : 2f;
+                reserved.Add((p, size * 0.5f + 1f));
+                return p;
+            }
+            // Beside the road: 4 m off it, on alternate sides, pulled 2 m toward the fire so the lane wall in front covers it.
+            var fire = sim.Map.Hearthfire;
+            var toFire = (fire - lane).Normalized;
+            var side = new Vec2(-toFire.y, toFire.x) * (nth % 2 == 0 ? 4f : -4f);
+            var want = lane + side + toFire * (2f + 2f * (nth / 2)) + shift;
+            var spot = Spot(kind, want);
+            if (onRoad.Contains(grid.CellOf(spot))) spot = Spot(kind, want + side * 0.5f);
+            return spot;
+        }
+
+        /// <summary>
+        /// The personality's own groups after night one: the works and the defence in the order its economy dial says, with its tower count,
+        /// ammo and mix.
+        /// </summary>
+        void BuildPersonalityGroups(Vec2 fire, List<Vec2> lanes, List<List<Vec2>> roads, List<(Vec2 at, (string, int) to)> feed)
+        {
+            Vec2 Lane(int i) => lanes[Math.Min(i, lanes.Count - 1)];
+            List<Vec2> Road(int i) => roads.Count == 0 ? null : roads[Math.Min(i, roads.Count - 1)];
+            var core = ("#" + sim.State.Hearthfire.Id, 0);
+            var works = new List<Action>();
+            var defence = new List<Action>();
+
+            works.Add(() =>
+            {
+                var w1 = NearestNode("woods", fire);
+                if (w1 == null) return;
+                var g = NewGroup("fire wood");
+                int c1 = Step(g, Drill("woods", w1.Value, fire));
+                g.Steps.Add(new PlanStep { RouteFrom = (g.Name, c1), RouteTo = core });
+            });
+            works.Add(() =>
+            {
+                var w2 = NearestNode("woods", fire);
+                if (w2 == null) return;
+                var g = NewGroup("planks");
+                var sp = Spot("sawmill", w2.Value + (fire - w2.Value).Normalized * 4f);
+                int c2 = Step(g, Drill("woods", w2.Value, sp));
+                int saw = Step(g, new PlaceBuilding("sawmill", sp, 0));
+                RouteStep(g, c2, saw);
+                g.Steps.Add(new PlanStep { RouteFrom = (g.Name, saw), RouteTo = core });
+            });
+            works.Add(() =>
+            {
+                var q = NearestNode("quarry", fire);
+                if (q == null) return;
+                var g = NewGroup("blocks");
+                var mp = Spot("mason", q.Value + (fire - q.Value).Normalized * 4f);
+                int m = Step(g, Drill("quarry", q.Value, mp));
+                int mason = Step(g, new PlaceBuilding("mason", mp, 0));
+                RouteStep(g, m, mason);
+                g.Steps.Add(new PlanStep { RouteFrom = (g.Name, mason), RouteTo = core });
+            });
+
+            // More plain towers: two more on each lane, each with its own camp when woods are near (else the hero feeds it).
+            if (P.Towers == Personality.TowerDial.Many)
+                defence.Add(() =>
+                {
+                    var g = NewGroup("more towers");
+                    for (int i = 0; i < lanes.Count; i++)
+                        for (int n = 0; n < 2; n++)
+                        {
+                            var tp = TowerSpot("arrow_tower", Lane(i), Road(i), 3 + n);
+                            int tw = Step(g, new PlaceBuilding("arrow_tower", tp, 0));
+                            feed.Add((tp, (g.Name, tw)));
+                            var wn = NearestNode("woods", tp, take: false);
+                            if (wn == null || Vec2.Dist(wn.Value, tp) > 14f) continue;
+                            wn = NearestNode("woods", tp);
+                            int camp = Step(g, Drill("woods", wn.Value, tp));
+                            RouteStep(g, camp, tw);
+                        }
+                });
+
+            // Stone arrows: a sawmill and a mine into a combiner behind the fire, its arrows belted to every tower fed so far.
+            if (P.Ammo != Personality.AmmoDial.Wood)
+                defence.Add(() =>
+                {
+                    var away = (fire - Lane(0)).Normalized;
+                    var combPos = Spot("combiner", fire + away * 6f);
+                    var w3 = NearestNode("woods", combPos);
+                    var q1 = NearestNode("quarry", combPos);
+                    if (w3 == null || q1 == null) return;
+                    var g = NewGroup("stone arrows");
+                    var sp2 = Spot("sawmill", w3.Value + (combPos - w3.Value).Normalized * 4f);
+                    int c3 = Step(g, Drill("woods", w3.Value, sp2));
+                    int saw2 = Step(g, new PlaceBuilding("sawmill", sp2, 0));
+                    RouteStep(g, c3, saw2);
+                    int comb = Step(g, new PlaceBuilding("combiner", combPos, 0));
+                    RouteStep(g, saw2, comb);
+                    int m1 = Step(g, Drill("quarry", q1.Value, combPos));
+                    RouteStep(g, m1, comb);
+                    foreach (var (_, to) in feed.ToArray()) g.Steps.Add(new PlanStep { RouteFrom = (g.Name, comb), RouteTo = to });
+                });
+
+            if (P.Mix != Personality.MixDial.ArrowOnly)
+                defence.Add(() =>
+                {
+                    var g = NewGroup("catapult");
+                    var cp = TowerSpot("catapult", Lane(0), Road(0), 5);
+                    int cat = Step(g, new PlaceBuilding("catapult", cp, 0));
+                    var q3 = NearestNode("quarry", cp);
+                    if (q3 != null) { int m3 = Step(g, Drill("quarry", q3.Value, cp)); RouteStep(g, m3, cat); }
+                });
+
+            if (P.Mix == Personality.MixDial.All)
+                defence.Add(() =>
+                {
+                    var lapis = NearestNode("lapis", fire);
+                    if (lapis != null)
+                    {
+                        var g = NewGroup("frost");
+                        var fp = TowerSpot("frost_tower", Lane(1), Road(1), 6);
+                        int frost = Step(g, new PlaceBuilding("frost_tower", fp, 0));
+                        int d = Step(g, Drill("lapis", lapis.Value, fp));
+                        RouteStep(g, d, frost);
+                    }
+                    var coal = NearestNode("coal", fire);
+                    if (coal != null)
+                    {
+                        var g = NewGroup("flame");
+                        var fp = TowerSpot("flame_tower", Lane(0), Road(0), 7);
+                        int flame = Step(g, new PlaceBuilding("flame_tower", fp, 0));
+                        int d = Step(g, Drill("coal", coal.Value, fp));
+                        RouteStep(g, d, flame);
+                    }
+                });
+
+            if (P.Units != Personality.UnitDial.None)
+                defence.Add(() =>
+                {
+                    var g = NewGroup("barracks");
+                    var bp = Spot("barracks", fire + (fire - Lane(0)).Normalized * 7f);
+                    barracksStep = (g.Name, Step(g, new PlaceBuilding("barracks", bp, 0)));
+                });
+
+            if (P.Walls == Personality.WallDial.Lot)
+                defence.Add(() =>
+                {
+                    var g = NewGroup("more walls");
+                    g.MinWood = 60;
+                    for (int i = 0; i < lanes.Count; i++)
+                    {
+                        if (AcrossRoad(Road(i), Lane(i), 8f) is (Vec2 a, Vec2 b)) Step(g, new PlaceWall(a, b, "palisade"));
+                        if (AcrossRoad(Road(i), Lane(i), 12f) is (Vec2 c, Vec2 d)) Step(g, new PlaceWall(c, d, "palisade"));
+                    }
+                });
+
+            foreach (var a in P.EconomyFirst ? works : defence) a();
+            foreach (var a in P.EconomyFirst ? defence : works) a();
+        }
+
+        (string group, int index) barracksStep;
+
+        /// <summary>Once a second, by day: research, reinforce, walls to the strongest kind as they come back. Returns nothing; each is one command at most.</summary>
+        void PersonalityStep()
+        {
+            if (!Shaped) return;
+            var st = sim.State;
+            // Research: every ember as it comes, down the dial's column (balanced: round the three columns in turn).
+            if (P.Tech != Personality.TechDial.None && sim.Embers > 0)
+            {
+                var order = P.Tech switch
+                {
+                    Personality.TechDial.Towers => new[] { "towers" },
+                    Personality.TechDial.Hero => new[] { "hero" },
+                    Personality.TechDial.Works => new[] { "works" },
+                    _ => new[] { "towers", "hero", "works" },
+                };
+                int start = P.Tech == Personality.TechDial.Balanced ? Bought.Count % 3 : 0;
+                for (int i = 0; i < order.Length; i++)
+                {
+                    string col = order[(start + i) % order.Length];
+                    string pick = null;
+                    foreach (var tech in sim.Content.Techs)
+                        if (tech.Column == col && sim.ResearchWhy(tech.Id) == null && (pick == null || tech.Tier < TierOf(pick))) pick = tech.Id;
+                    if (pick != null && sim.Apply(new Research(pick)).Ok) { Bought.Add((pick, st.Clock.Day)); Log.Add($"t={st.Clock.Tick / 20,4}s researched {pick}"); break; }
+                }
+            }
+            if (st.Clock.Phase != Phase.Day) return;
+            // Reinforce: one tower a second to stone, while the pile keeps 10 blocks for walls and rebuilding.
+            if (P.Reinforce && st.PileByItem[st.ItemIndex("block")] > 15)
+                for (int s = 0; s < st.Buildings.High; s++)
+                {
+                    if (!st.Buildings.IsAlive(s)) continue;
+                    var b = st.Buildings.Items[s];
+                    if (b.Wrecked || !st.IsTower(b)) continue;
+                    if (sim.Check(new UpgradeBuilding(b.Id)).Ok) { sim.Apply(new UpgradeBuilding(b.Id)); Log.Add($"t={st.Clock.Tick / 20,4}s reinforced the {st.BuildingKindName(b.Kind)} at {b.Pos}"); break; }
+                }
+        }
+
+        int TierOf(string id) { foreach (var t in sim.Content.Techs) if (t.Id == id) return t.Tier; return int.MaxValue; }
+
+        int unitsWanted => P == null ? 0 : P.Units == Personality.UnitDial.Cap ? 99 : P.Units == Personality.UnitDial.Some ? 4 : 0;
+
+        /// <summary>
+        /// By day, units: the hero brings the barracks what a recipe needs from the pile (wood and iron for archers, iron and stone for knights),
+        /// while there are fewer units than the dial wants. True while he is busy with it.
+        /// </summary>
+        bool UnitChore()
+        {
+            if (!Shaped || unitsWanted == 0 || barracksStep.group == null) return false;
+            var st = sim.State;
+            int bid = StepId(barracksStep);
+            if (bid == 0 || !st.Buildings.TryResolve(bid, out int bs) || st.Buildings.Items[bs].Wrecked) return false;
+            if (st.Units.Count >= unitsWanted) return false;
+            int source = storehouseId != 0 ? storehouseId : st.Hearthfire.Id;
+            var h = st.Hero;
+            var b = st.Buildings.Items[bs];
+            string want = null;
+            foreach (var item in new[] { "iron", "wood", "stone" })
+            {
+                int ix = st.ItemIndex(item);
+                if (ix < 0 || st.PileByItem[ix] < 5) continue;
+                if (b.Stock != null && b.Stock[ix] >= 5) continue;
+                if (!sim.World.Accepts(b, ix)) continue;
+                want = item; break;
+            }
+            if (h.StackCount > 0)
+            {
+                if (want != null && st.ItemName(h.StackItem) == want) return sim.Apply(new HeroUnload(bid)).Ok;
+                return false;
+            }
+            if (want == null) return false;
+            return sim.Apply(new HeroLoad(source, want)).Ok;
+        }
+
+        /// <summary>The fighter takes the sword in a crowd (4 or more enemies within 3 m) and goes back to the bow when it thins (Tab).</summary>
+        void SwordOrBow()
+        {
+            if (!Shaped || P.Hero != Personality.HeroDial.Fighter) return;
+            var st = sim.State;
+            var h = st.Hero;
+            if (h.State == HeroState.Dead) return;
+            int near = 0;
+            for (int s = 0; s < st.Enemies.High; s++)
+                if (st.Enemies.IsAlive(s) && Vec2.DistSq(new Vec2(st.Enemies.X[s], st.Enemies.Y[s]), h.Pos) < 9f) near++;
+            bool crowd = near >= 4;
+            if (crowd != (h.Weapon == Weapon.Sword)) sim.Apply(new HeroToggleWeapon());
+        }
+    }
+}

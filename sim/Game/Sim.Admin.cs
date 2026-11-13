@@ -212,6 +212,17 @@ namespace Hollowtide.Game
                 case DebugKill c:
                     if (!apply) return HasHealth(c.Id) ? Result.Success : Result.Fail(Reasons.NoTarget);
                     return World.ForceHit(c.Id, 0, true, events) ? Result.Success : Result.Fail(Reasons.NoTarget);
+                case DebugBurnUnit c:
+                    {
+                        if (!(c.Seconds > 0) || c.DamagePerSecond < 0) return Result.Fail(Reasons.BadShape);
+                        var u = World.Units;
+                        if (Ids.Kind(c.Id) != Ids.KindUnit || !u.TryResolve(c.Id, out int us)) return Result.Fail(Reasons.NoTarget);
+                        if (!apply) return Result.Success;
+                        if (u.burnLeft[us] <= 0) events.Add(CoreEvents.CaughtFire, c.Id, 3, 0, c.Seconds, new Vec2(u.x[us], u.y[us]));
+                        u.burnLeft[us] = Math.Max(u.burnLeft[us], c.Seconds);
+                        u.burnDps[us] = Math.Max(u.burnDps[us], c.DamagePerSecond);
+                        return Result.Success;
+                    }
                 case DebugHeroGodMode c:
                     if (!apply) return Result.Success;
                     heroGodMode = c.On;

@@ -70,9 +70,19 @@ namespace Hollowtide.Game
         int calledOnDay;
 
         /// <param name="keepBuildCircle">12 Nov, the newcomer bot: leave the build circle as a player has it (no DebugBuildRadius), so a screen driven bot that asks this one for a step plays under the player's rules.</param>
-        public Bot(Sim sim, bool bossLane = false, bool feedByHand = true, bool buildPlan = true, bool generic = false, bool newcomer = false, bool keepBuildCircle = false)
+        /// <param name="personality">13 Nov, the bot family: the dials it plays by (generic plan); null for the bots of before.</param>
+        /// <param name="jitterSeed">The seed of the small variation in timing and spots a personality adds (the game's seed, so a game replays).</param>
+        public Bot(Sim sim, bool bossLane = false, bool feedByHand = true, bool buildPlan = true, bool generic = false, bool newcomer = false, bool keepBuildCircle = false, Personality personality = null, ulong jitterSeed = 0)
         {
             this.sim = sim;
+            P = personality;
+            if (P != null)
+            {
+                generic = true;
+                newcomer = P.NewcomerPlan;
+                if (!P.Reference && P.Hero == Personality.HeroDial.Gatherer) feedByHand = false;
+                SetUpJitter(jitterSeed);
+            }
             Newcomer = newcomer;
             BossLane = bossLane;
             FeedByHand = feedByHand;
@@ -181,8 +191,10 @@ namespace Hollowtide.Game
         {
             if (!BuildPlan) { MendStep(); return; }
             var st0 = sim.State;
+            if (Shaped && st0.Clock.Tick < startDelaySeconds * SimTime.TicksPerSecond) { HeroStep(); return; }   // seeded: a player does not start on the first tick
             if (st0.Clock.Tick % SimTime.TicksPerSecond == 0)
             {
+                PersonalityStep();
                 BuildStep();
                 GrowStep();
                 if (BossLane) BossLaneBuild();
@@ -394,7 +406,10 @@ namespace Hollowtide.Game
                     if (step.LostDay != st.Clock.Day) { step.LostDay = st.Clock.Day; step.LostToday = 0; }
                     bool beltAfterDay = genericPlan && step.Command is PlaceBelt && st.Clock.Phase != Phase.Day; // 11 Nov: a free belt is re-laid at dusk and between waves, however often it fell
                     if (step.LostToday >= 3 && !beltAfterDay) continue;
+                    int woodItem = st.ItemIndex("wood"), woodBefore = st.PileByItem[woodItem];
+                    if (Shaped && step.Command is PlaceWall lostWall) step.Command = lostWall with { Kind = WallKindFor(lostWall) };
                     var r = Restore(step);
+                    if (r.Ok) WoodSpentRebuilding += Math.Max(0, woodBefore - st.PileByItem[woodItem]);
                     if (r.Ok)
                     {
                         // Count rebuilds, not attempts: a ruin waiting for materials must not use up its tries.
@@ -436,6 +451,7 @@ namespace Hollowtide.Game
                     }
                     // Remember the belt as laid (its end lands on the socket), so the check that it still stands compares the real pieces.
                     if (step.Command is PlaceBelt toLay) step.Command = sim.SnappedBelt(toLay);
+                    if (Shaped && step.Command is PlaceWall newWall) step.Command = newWall with { Kind = WallKindFor(newWall) };   // always the strongest wall it can pay for
                     var r = sim.Apply(step.Command);
                     if (r.Ok)
                     {
@@ -610,7 +626,9 @@ namespace Hollowtide.Game
             heroCooldown = 10; // think twice a second
 
             if (h.State == HeroState.Loading || h.State == HeroState.Unloading) return; // let busy hands finish
-            if (FeedByHand && st.Clock.Phase != Phase.Day && !(Newcomer && st.Clock.Phase == Phase.Night) && (h.State == HeroState.Idle || h.State == HeroState.Shooting || h.State == HeroState.Walking || h.State == HeroState.Gathering) && FeedLaneTower()) return;
+            bool fighter = Newcomer || (Shaped && P.Hero == Personality.HeroDial.Fighter);
+            if (st.Clock.Phase != Phase.Day) SwordOrBow();
+            if (FeedByHand && st.Clock.Phase != Phase.Day && !(fighter && st.Clock.Phase == Phase.Night) && (h.State == HeroState.Idle || h.State == HeroState.Shooting || h.State == HeroState.Walking || h.State == HeroState.Gathering) && FeedLaneTower()) return;
             if (FeedByHand && st.Clock.Phase == Phase.Day && lacking == null && HandAmmoShort() is string shortAmmo)
                 lacking = shortAmmo; // stock up before dusk on what the hand-fed towers eat
 
@@ -621,7 +639,7 @@ namespace Hollowtide.Game
                 int towerId = WestHasMoreEnemies() ? westTowerId : eastTowerId;
                 if (BossLane && laneTowerId != 0 && BossRiftTonight() >= 0) towerId = laneTowerId;
                 if (towerId == 0) towerId = westTowerId != 0 ? westTowerId : eastTowerId;
-                if (genericPlan && Newcomer && nightStands.Count > 0)
+                if (genericPlan && fighter && nightStands.Count > 0)
                 {
                     // The newcomer stands just inside the busier lane and shoots what comes (his bow fires by itself at what is in range).
                     var stand = NightStand();
@@ -668,6 +686,8 @@ namespace Hollowtide.Game
                 if (st.Fog.IsRevealed(revealTarget.Value)) revealTarget = null;
                 else { sim.Apply(new HeroMove(revealTarget.Value)); return; }
             }
+
+            if (UnitChore()) return;
 
             // Loot a ruin not yet visited (it gives iron, coal, copper and silver), but only once the base is going.
             if (storehouseId != 0)

@@ -337,6 +337,34 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_maker_with_its_output_taken_and_a_tower_walled_in_says_no_branch()
+        {
+            // 13 Nov: no junction on the maker's belts, standing or new, can reach a tower inside a closed ring of walls (belts do not cross walls).
+            var sim = Valley();
+            var h = sim.Map.Hearthfire;
+            var comb = sim.Apply(new PlaceBuilding("combiner", h + new Vec2(10.5f, 10.5f), 0));
+            Assert.True(comb.Ok, comb.Reason);
+            var t1 = sim.Apply(new PlaceBuilding("arrow_tower", h + new Vec2(11, 2), 0));
+            Assert.True(t1.Ok, t1.Reason);
+            for (int t = 0; t < 20 * 6; t++) sim.Tick();
+            var r1 = sim.RouteBelt(comb.Id, t1.Id);
+            Assert.True(r1.Ok, r1.Reason);
+            Assert.True(sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2>(r1.Points))).Ok);
+            var c = new Vec2((float)System.Math.Round(h.x) - 6, (float)System.Math.Round(h.y) + 14);   // a tower in a 6 by 6 ring of walls
+            var t2 = sim.Apply(new PlaceBuilding("arrow_tower", c, 0));
+            Assert.True(t2.Ok, t2.Reason);
+            foreach (var (a, b) in new[] { (c + new Vec2(-3, -3), c + new Vec2(3, -3)), (c + new Vec2(3, -3), c + new Vec2(3, 3)), (c + new Vec2(3, 3), c + new Vec2(-3, 3)), (c + new Vec2(-3, 3), c + new Vec2(-3, -3)) })
+            {
+                var w = sim.Apply(new PlaceWall(a, b, "palisade"));
+                Assert.True(w.Ok, w.Reason);
+            }
+            for (int t = 0; t < 20 * 6; t++) sim.Tick();
+            var r = sim.RouteBelt(comb.Id, t2.Id);
+            output.WriteLine($"to the walled tower: {r.Ok} {r.Reason}");
+            Assert.Equal(Reasons.NoBranch, r.Reason);
+        }
+
+        [Fact]
         public void A_belt_route_between_ids_that_are_not_buildings_says_not_found()
         {
             var sim = Valley();

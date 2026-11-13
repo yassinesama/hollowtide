@@ -77,20 +77,23 @@ namespace Hollowtide.Game
             for (int i = 0; i < lanes.Count; i++)
             {
                 int want = lanes.Count == 1 ? 3 : i == 0 ? 2 : 1;
+                if (Shaped && P.Towers == Personality.TowerDial.FewStrong) want = 1;                // few towers, made strong later
                 // The map's own towers by the lane count, and get a camp too: their first hopper does not last the night.
                 var standing = TowerIdsNear(lanes[i], 7f);
                 foreach (int id in standing)
                     if (sim.State.Buildings.TryResolve(id, out int bs)) { feed.Add((sim.State.Buildings.Items[bs].Pos, ("#" + id, 0))); handFed[id] = "wood"; }
                 for (int n = standing.Count; n < want; n++)
                 {
-                    var tp = Spot("arrow_tower", lanes[i] + (n == 0 ? Vec2.Zero : Side(i) * (n % 2 == 1 ? 1f : -1f)));
+                    var tp = Shaped ? TowerSpot("arrow_tower", lanes[i], laneRoads[i], n)            // above the road, or beside it behind the wall
+                                    : Spot("arrow_tower", lanes[i] + (n == 0 ? Vec2.Zero : Side(i) * (n % 2 == 1 ? 1f : -1f)));
                     reserved.Add((tp, 1f + 1f));
                     feed.Add((tp, (g.Name, Step(g, new PlaceBuilding("arrow_tower", tp, 0)))));
                     towers++;
                 }
             }
-            for (int i = 0; i < lanes.Count; i++)
-                if (AcrossRoad(laneRoads[i], lanes[i], 4f) is (Vec2 wa, Vec2 wb)) Step(g, new PlaceWall(wa, wb, "palisade"));
+            if (!(Shaped && P.Walls == Personality.WallDial.None))
+                for (int i = 0; i < lanes.Count; i++)
+                    if (AcrossRoad(laneRoads[i], lanes[i], 4f) is (Vec2 wa, Vec2 wb)) Step(g, new PlaceWall(wa, wb, "palisade"));
             foreach (var (at, to) in feed)
             {
                 var wn = NearestNode("woods", at, take: false);
@@ -101,6 +104,12 @@ namespace Hollowtide.Game
             }
             Log.Add($"night one: {towers} new arrow towers, palisades across {lanes.Count} roads: " + string.Join("; ", g.Steps.ConvertAll(x => x.Command != null ? Describe(x.Command) : $"belt {x.RouteFrom.Item2} to {x.RouteTo.Item1}{x.RouteTo.Item2}")));
             if (Newcomer) { BuildNewcomerPlan(fire, lanes, feed); return; }
+            if (Shaped)
+            {
+                foreach (var l in lanes) nightStands.Add(l + (l - fire).Normalized * 1.5f);   // where a fighter hero stands at night
+                BuildPersonalityGroups(fire, lanes, laneRoads, feed);
+                return;
+            }
 
             // 1. wood: the nearest woods into a storehouse by the fire.
             var w1 = NearestNode("woods", fire);

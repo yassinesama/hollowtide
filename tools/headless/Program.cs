@@ -46,6 +46,7 @@ namespace Hollowtide.Headless
                 if (mode == "night-bench") return NightBench.Run(content);
                 if (mode == "bosses") return BossBench.Run(content);
                 if (mode == "difficulty") return Difficulty.Run(content, args);
+                if (mode == "tournament") return Tournament.Run(content, args);
                 if (mode == "colossus-sweep") return ColossusSweep.Run(content);
                 if (mode == "enemy-sweep") return EnemySweep.Run(content);
                 if (mode == "boss-trace" && args.Length > 2) return BossBench.TraceOne(content, args[1], args[2], args.Length > 3 && !args[3].StartsWith("--") ? int.Parse(args[3]) : 120);

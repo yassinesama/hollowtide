@@ -33,6 +33,9 @@ namespace Hollowtide.Headless
             family = int.Parse(Arg("--family", "1"));
             trace = int.Parse(Arg("--trace", "0"));
             hashEvery = int.Parse(Arg("--hash-every", "0"));
+            profile = Array.IndexOf(args, "--profile") >= 0;
+            logCommands = Arg("--log-commands", null);
+            reportAt = int.Parse(Arg("--report-at", "0"));
             string outDir = Path.Combine(HeadlessDir(), "out", outName);
             Directory.CreateDirectory(outDir);
 
@@ -97,6 +100,12 @@ namespace Hollowtide.Headless
         static int trace;
         /// <summary>Above 0: print the sim's hash every this many ticks (world compares the app's run tick by tick; run one game).</summary>
         static int hashEvery;
+        /// <summary>Print the tick's cost per night (average and worst ms, and the sim's own parts, the bot's step apart). Run one game: timing is per process.</summary>
+        static bool profile;
+        /// <summary>A file to write the bot's commands to, one line each in the app's log format (run one game).</summary>
+        static string logCommands;
+        /// <summary>With --log-commands: the tick to write the sim's HashReport() text at, beside the log (to compare with the app line by line).</summary>
+        static int reportAt;
 
         static List<ulong> Seeds(string s)
         {
@@ -210,6 +219,13 @@ namespace Hollowtide.Headless
             var sim = Hollowtide.Game.Sim.Create(map, set, seed, options);
             if (human != null) sim.World.LegacyBeltJoins = human.LegacyBelts;
             var p = human != null ? null : family == 2 ? Personality.Named(who).Scaled() : Personality.Named(who);
+            StreamWriter commandLog = null;
+            if (logCommands != null)
+            {
+                commandLog = new StreamWriter(logCommands);
+                commandLog.WriteLine(CommandLog.Header(seed, mapName + ".json", sim.State.Ring));
+                sim.Recorder = (tick, cmd) => commandLog.WriteLine(CommandLog.Line(tick, cmd));
+            }
             var bot = human != null ? null : new Bot(sim, personality: p, jitterSeed: seed);
             var r = new GameResult { Who = who, Map = mapName, Seed = seed, Dials = p?.Dials() ?? "human", Version = human != null ? "human" : bot.Version, Ring = sim.State.Ring };
             int nextCommand = 0;
@@ -248,9 +264,23 @@ namespace Hollowtide.Headless
                 ns.CoreDamageBy[en] = (ns.CoreDamageBy.TryGetValue(en, out var cd) ? cd : 0) + dmg;
             };
             int maxTicks = 20 * 60 * 90;
+            sim.World.Profile = profile;
+            var tickClock = new Stopwatch();
+            long botTicks = 0, simTicks = 0, worst = 0; int ticksThisNight = 0, profNight = 1;
+            var phaseAtStart = new long[sim.World.PhaseTime.Length];
+            void ProfileLine(int night)
+            {
+                double f = 1000.0 / Stopwatch.Frequency;
+                var parts = new List<string>();
+                for (int i = 0; i < phaseAtStart.Length; i++)
+                    parts.Add($"{World.PhaseNames[i]} {(sim.World.PhaseTime[i] - phaseAtStart[i]) * f / Math.Max(1, ticksThisNight):0.00}");
+                Console.WriteLine($"night {night}: {ticksThisNight} ticks, sim {simTicks * f / Math.Max(1, ticksThisNight):0.00} ms a tick on average, worst {worst * f:0.0} ms; bot {botTicks * f / Math.Max(1, ticksThisNight):0.00} ms; {string.Join(", ", parts)}");
+                Array.Copy(sim.World.PhaseTime, phaseAtStart, phaseAtStart.Length);
+                botTicks = simTicks = worst = 0; ticksThisNight = 0;
+            }
             while (sim.Outcome == Outcome.Running && sim.TickCount < maxTicks)
             {
-                if (bot != null) bot.Step();
+                if (bot != null) { tickClock.Restart(); bot.Step(); botTicks += tickClock.ElapsedTicks; }
                 else
                 {
                     if (nextCommand >= human.Commands.Count) break;                                // his log ends here: the row says how far it went
@@ -261,8 +291,13 @@ namespace Hollowtide.Headless
                     }
                     r.ReplayedToNight = sim.State.Clock.Day;
                 }
+                tickClock.Restart();
                 var events = sim.Tick();
+                long took = tickClock.ElapsedTicks;
+                simTicks += took; if (took > worst) worst = took; ticksThisNight++;
+                if (profile && sim.State.Clock.Day != profNight) { ProfileLine(profNight); profNight = sim.State.Clock.Day; }
                 if (hashEvery > 0 && sim.TickCount % hashEvery == 0) Console.WriteLine($"hash tick {sim.TickCount} {sim.Hash():x16}");
+                if (reportAt > 0 && sim.TickCount == reportAt && logCommands != null) File.WriteAllText(logCommands + $".report-{reportAt}.txt", sim.HashReport());
                 var st = sim.State;
                 int day = st.Clock.Day;
                 if (day > nights) break;
@@ -326,6 +361,7 @@ namespace Hollowtide.Headless
                 if (trace > 0 && day <= trace && st.Clock.Phase != Phase.Day && st.Clock.Tick % 100 == 0) TraceLine(sim, bot);
                 if (sim.Outcome == Outcome.Lost) r.LostNight = day;
             }
+            commandLog?.Dispose();
             r.Ticks = sim.TickCount;
             r.LastNight = r.LostNight > 0 ? r.LostNight : Math.Min(nights, sim.State.Clock.Day > nights ? nights : sim.State.Clock.Day);
             r.Won = r.LostNight == 0 && (sim.Outcome == Outcome.Won || sim.State.Clock.Day > nights);

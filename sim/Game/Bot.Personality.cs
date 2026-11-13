@@ -243,8 +243,9 @@ namespace Hollowtide.Game
                 });
 
             // Stone arrows: a sawmill and a mine into a combiner behind the fire, its arrows belted to every tower fed so far.
+            Action stoneArrows = null;
             if (P.Ammo != Personality.AmmoDial.Wood)
-                defence.Add(() =>
+                defence.Add(stoneArrows = () =>
                 {
                     var away = (fire - Lane(0)).Normalized;
                     var combPos = Spot("combiner", fire + away * 6f);
@@ -264,8 +265,9 @@ namespace Hollowtide.Game
                     foreach (var (_, to) in feed.ToArray()) g.Steps.Add(new PlanStep { RouteFrom = (g.Name, comb), RouteTo = to });
                 });
 
+            Action columns = null;
             if (P.Columns > 0)
-                defence.Add(() => { for (int i = 0; i < lanes.Count; i++) ColumnsOn(i, Lane(i), core); });
+                defence.Add(columns = () => { for (int i = 0; i < lanes.Count; i++) ColumnsOn(i, Lane(i), core); });
 
             if (P.Mix != Personality.MixDial.ArrowOnly)
                 defence.Add(() =>
@@ -321,11 +323,74 @@ namespace Hollowtide.Game
                 });
 
             planLanes = lanes; planRoads = roads;
+            if (P.Columns > 0 && stoneArrows != null && columns != null)
+            {
+                // His pace (round 4: the bot built too slowly): the fire camp and one sawmill, then the combiner (a second one for a second
+                // lane) and the columns at once, then the rest of the works and the defence.
+                var order = new List<Action> { works[0], works[1], stoneArrows };
+                if (lanes.Count > 1) order.Add(stoneArrows);
+                order.Add(columns);
+                foreach (var a in defence) if (a != stoneArrows && a != columns) order.Add(a);
+                for (int i = 2; i < works.Count; i++) order.Add(works[i]);
+                foreach (var a in order) a();
+                return;
+            }
             foreach (var a in P.EconomyFirst ? works : defence) a();
             foreach (var a in P.EconomyFirst ? defence : works) a();
         }
 
         (string group, int index) barracksStep;
+
+        /// <summary>Every tower and trunk tile of a block of columns is free ground with nothing standing or planned on it.</summary>
+        bool BlockFits(Vec2 a, bool alongY, float tx, float ty, int pairs)
+        {
+            var t = sim.Content.Tables;
+            int tower = t.FindBuilding("arrow_tower");
+            var w = sim.World;
+            bool fog = w.Options.PlaceOnlyInRevealed;
+            w.Options.PlaceOnlyInRevealed = false;
+            try
+            {
+                for (int k = 0; k < pairs; k++)
+                {
+                    var j = alongY ? new Vec2(tx, a.y + 2 * k) : new Vec2(a.x + 2 * k, ty);
+                    foreach (float side in new[] { -1.5f, 1.5f })
+                    {
+                        var tp = alongY ? new Vec2(tx + side, j.y + 0.5f) : new Vec2(j.x + 0.5f, ty + side);
+                        if (Overlaps(tp, 1f) || w.CheckBuilding(tower, tp, out _) != null) return false;
+                    }
+                }
+                for (int i = 0; i <= 2 * pairs; i++)
+                {
+                    var p = alongY ? new Vec2(tx, a.y + i) : new Vec2(a.x + i, ty);
+                    int cell = w.Grid.CellOf(p);
+                    if (!w.TileEmpty(cell) || Overlaps(p, 0.5f)) return false;
+                }
+                return true;
+            }
+            finally { w.Options.PlaceOnlyInRevealed = fog; }
+        }
+
+        /// <summary>A free spot for an unloader touching the fire (it takes from the pile only beside it), or null.</summary>
+        Vec2? UnloaderSpot(Vec2 toward)
+        {
+            var t = sim.Content.Tables;
+            int k = t.FindBuilding("unloader"), f = t.FindBuilding("hearthfire");
+            float reach = (t.Buildings[f].Size + t.Buildings[k].Size) * 0.5f;
+            var fire = sim.State.Hearthfire.Pos;
+            Vec2? best = null; float bd = float.MaxValue;
+            for (float dy = -reach; dy <= reach; dy += 1f)
+                for (float dx = -reach; dx <= reach; dx += 1f)
+                {
+                    if (Math.Abs(dx) < reach && Math.Abs(dy) < reach) continue;                     // round the fire's edge only
+                    var p = sim.SnapBuilding(fire + new Vec2(dx, dy), t.Buildings[k].Size);
+                    if (!sim.Check(new PlaceBuilding("unloader", p, 0)).Ok && !sim.Check(new PlaceBuilding("unloader", p, 0)).Reason.StartsWith("not_enough")) continue;
+                    float d = Vec2.DistSq(p, toward);
+                    if (d < bd) { bd = d; best = p; }
+                }
+            return best;
+        }
+        readonly HashSet<int> unloaderOn = new HashSet<int>();
 
         /// <summary>
         /// Two columns of arrow towers across the road at this lane, his way: a straight trunk belt along the line, a junction on it at each
@@ -338,16 +403,32 @@ namespace Hollowtide.Game
             var fire = sim.Map.Hearthfire;
             var toFire = (fire - at).Normalized;
             bool alongY = Math.Abs(toFire.x) >= Math.Abs(toFire.y);                               // the road runs east to west: the line runs north to south
-            // The trunk on tile centres; towers (2 by 2, on whole numbers) one tile each side of it.
-            float tx = (float)Math.Floor(at.x) + 0.5f, ty = (float)Math.Floor(at.y) + 0.5f;
+            // Round 5: the whole block must fit (every tower and trunk tile free, nothing planned there): else it moves out toward its rift,
+            // 3 m at a time, up to 24 m; no fit, no block.
+            float tx = 0, ty = 0;
+            Vec2 a = default, b = default;
+            bool fits = false;
+            for (int step = 0; step <= 8 && !fits; step++)
+            {
+                var c = at - toFire * (3f * step);
+                tx = (float)Math.Floor(c.x) + 0.5f; ty = (float)Math.Floor(c.y) + 0.5f;
+                a = alongY ? new Vec2(tx, ty - pairs) : new Vec2(tx - pairs, ty);
+                b = alongY ? new Vec2(tx, ty + pairs) : new Vec2(tx + pairs, ty);
+                fits = BlockFits(a, alongY, tx, ty, pairs);
+            }
+            if (!fits) { Log.Add($"no room for a block of columns near {at} on lane {lane + 1}"); return; }
             var g = NewGroup($"columns {lane + 1}");
-            var a = alongY ? new Vec2(tx, ty - pairs) : new Vec2(tx - pairs, ty);
-            var b = alongY ? new Vec2(tx, ty + pairs) : new Vec2(tx + pairs, ty);
+            var towersGroup = NewGroup($"column towers {lane + 1}");
+            // The trunk (cheap: a belt and junctions) goes right after night one, before other belts can cross its line; the towers wait for wood.
+            groups.Remove(g);
+            groups.Insert(Math.Min(1, groups.Count), g);
             Step(g, new PlaceBelt(new List<Vec2> { a, b }));
+            reserved.Add(((a + b) * 0.5f, pairs + 0.5f));
             int first = -1, last = -1;
             for (int k = 0; k < pairs; k++)
             {
-                var j = alongY ? new Vec2(tx, a.y + 0.5f + 2 * k) : new Vec2(a.x + 0.5f + 2 * k, ty);
+                // Trunk tiles are on tile centres (halves); a junction on one, the 2 by 2 towers (on whole numbers) beside it covering it and the next.
+                var j = alongY ? new Vec2(tx, a.y + 2 * k) : new Vec2(a.x + 2 * k, ty);
                 int js = Step(g, new PlaceBuilding(CommandLog.Junction, j, 0));
                 if (first < 0) first = js;
                 last = js;
@@ -355,12 +436,24 @@ namespace Hollowtide.Game
                 {
                     var tp = alongY ? new Vec2(tx + side, j.y + 0.5f) : new Vec2(j.x + 0.5f, ty + side);
                     reserved.Add((tp, 2f));
-                    Step(g, new PlaceBuilding("arrow_tower", tp, 0));
+                    Step(towersGroup, new PlaceBuilding("arrow_tower", tp, 0));
                 }
             }
-            var comb = groups.Find(x => x.Name == "stone arrows");
-            if (comb != null && comb.Steps.Count > 3) RouteStep(g, ("stone arrows", 3), first);
+            // Round 5: a group waits at its first step that cannot be done yet, so what works without the combiner comes first: the tail into
+            // the fire, then the unloader; the combiner's belt (it needs core level 2) last.
             if (last >= 0) g.Steps.Add(new PlanStep { RouteFrom = (g.Name, last), RouteTo = core });   // the tail runs on into the fire: arrows are stored
+            if (!unloaderOn.Contains(lane))
+            {
+                // His stockpile trick: an unloader beside the fire pours the pile's best ammo onto this trunk (stone arrows once stocked, planks
+                // before), so the columns are fed from day 1 and at night the belt carries the day's stock, not only the combiner's pace.
+                unloaderOn.Add(lane);
+                var up = Spot("unloader", fire + (at - fire).Normalized * 3f);
+                int un = Step(towersGroup, new PlaceBuilding("unloader", up, 0));          // planks: after the towers, so the cheap trunk never waits for them
+                towersGroup.Steps.Add(new PlanStep { RouteFrom = (towersGroup.Name, un), RouteTo = (g.Name, first) });
+            }
+            string combName = lane > 0 && groups.Exists(x => x.Name == "stone arrows 2") ? "stone arrows 2" : "stone arrows";   // a second lane has its own combiner
+            var comb = groups.Find(x => x.Name == combName);
+            if (comb != null && comb.Steps.Count > 3) towersGroup.Steps.Add(new PlanStep { RouteFrom = (combName, 3), RouteTo = (g.Name, first) });
         }
         List<Vec2> planLanes = new List<Vec2>();
         List<List<Vec2>> planRoads = new List<List<Vec2>>();
@@ -578,6 +671,7 @@ namespace Hollowtide.Game
                 }
             }
             if (st.Clock.Phase == Phase.Night) EmergencyTower();                                // every personality builds where they get through
+            else SetUnloaders();
             if (st.Clock.Phase != Phase.Day) return;
             // Reinforce: one tower a second to stone, while the pile keeps 10 blocks for walls and rebuilding.
             if (P.Reinforce && st.PileByItem[st.ItemIndex("block")] > 15)
@@ -591,6 +685,21 @@ namespace Hollowtide.Game
         }
 
         bool heroFocusSet;
+        int unloaderItemSet = -1, unloaderCount;
+
+        /// <summary>The unloaders pour the pile's best ammo for arrow towers: stone arrows once 30 are stocked, else planks (above 40), else wood.</summary>
+        void SetUnloaders()
+        {
+            var st = sim.State;
+            int stone = st.ItemIndex("stone_arrow"), plank = st.ItemIndex("plank"), wood = st.ItemIndex("wood");
+            int want = stone >= 0 && st.PileByItem[stone] >= 30 ? stone : plank >= 0 && st.PileByItem[plank] > 40 ? plank : wood;
+            int n = 0;
+            for (int s = 0; s < st.Buildings.High; s++) if (st.Buildings.IsAlive(s) && st.BuildingKindName(st.Buildings.Items[s].Kind) == "unloader") n++;
+            if (want == unloaderItemSet && n == unloaderCount) return;
+            for (int s = 0; s < st.Buildings.High; s++)
+                if (st.Buildings.IsAlive(s) && st.BuildingKindName(st.Buildings.Items[s].Kind) == "unloader") sim.Apply(new SetUnloaderItem(st.Buildings.Items[s].Id, want));
+            unloaderItemSet = want; unloaderCount = n;
+        }
 
         int TierOf(string id) { foreach (var t in sim.Content.Techs) if (t.Id == id) return t.Tier; return int.MaxValue; }
 

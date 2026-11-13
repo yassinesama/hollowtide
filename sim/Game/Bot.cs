@@ -459,6 +459,8 @@ namespace Hollowtide.Game
                     // Remember the belt as laid (its end lands on the socket), so the check that it still stands compares the real pieces.
                     if (step.Command is PlaceBelt toLay) step.Command = sim.SnappedBelt(toLay);
                     if (Shaped && step.Command is PlaceWall newWall) step.Command = newWall with { Kind = WallKindFor(newWall) };   // always the strongest wall it can pay for
+                    // Round 5: an unloader only works touching the fire, and its planned spot may be taken by then: look again round the fire.
+                    if (Shaped && step.Command is PlaceBuilding up && up.Kind == "unloader" && !sim.Check(up).Ok && UnloaderSpot(up.Pos) is Vec2 free) step.Command = up with { Pos = free };
                     var r = sim.Apply(step.Command);
                     if (r.Ok)
                     {
@@ -634,7 +636,10 @@ namespace Hollowtide.Game
             if (heroCooldown > 0) { heroCooldown--; return; }
             heroCooldown = 10; // think twice a second
 
-            if (h.State == HeroState.Loading || h.State == HeroState.Unloading) return; // let busy hands finish
+            // Let busy hands finish, except at night with enemies within 15 m (round 5: the hero stood "Unloading" one item for 30 s while a
+            // hundred runners came): then the fight comes first, and his move calls the unloading off.
+            bool fightNow = Shaped && st.Clock.Phase != Phase.Day && EnemyNear(h.Pos, h.Pos, 15f);
+            if ((h.State == HeroState.Loading || h.State == HeroState.Unloading) && !fightNow) return;
             bool fighter = Newcomer || (Shaped && P.Hero == Personality.HeroDial.Fighter);
             if (st.Clock.Phase != Phase.Day) SwordOrBow();
             if (FeedByHand && st.Clock.Phase != Phase.Day && !(fighter && st.Clock.Phase == Phase.Night) && (h.State == HeroState.Idle || h.State == HeroState.Shooting || h.State == HeroState.Walking || h.State == HeroState.Gathering) && FeedLaneTower()) return;

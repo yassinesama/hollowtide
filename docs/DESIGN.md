@@ -1061,3 +1061,23 @@ First run: 7200 games, none won, furthest night 6, most bots dead by night 3. Hi
 - **What ends a game is the breach** (Yassine, 13 Nov): if an ox breaks the wall and runners then walk in, the ox ended the game. The tournament names the cause of loss by who opened the way (wall damage by kind, time from breach to the first hit on the fire, enemies alive at the breach), not by who landed the last hits.
 - He does not believe night 2 losses for bots on stone arrows; he reviews replays of the 3 best and 3 worst games of the top 3 personalities.
 - **Replays recorded by the tournament itself** (Yassine, 13 Nov): the tournament records its best 3 and worst 3 games per bot as a portable stream of what the screen draws, and the viewer plays it back like a film with no simulation (any speed, instant jumps, exact). This replaces re-playing seeds inside the game, which was slow and not the same game because the two engines round differently.
+
+## 13 Nov 2026: one record of a game, event sourced (Yassine)
+
+"It makes no sense that we keep the state of everything at every time. We should record the minimum and be able to rebuild everything... like event sourcing and building a read model at a certain time."
+
+- Source of truth: the player's commands, with the seed and the versions. A whole game is a few kilobytes.
+- Checkpoints: a snapshot now and then (each dusk and dawn), only so a jump does not replay from the start. They must be readable on both engines (our own field by field format).
+- Derived events: what the rules emit (A did 40 damage to B, spawned, died, built, item made, breach). Kept as a stream for statistics and marks; stored as tables (Parquet) for analysis.
+- The picture at time T is a read model rebuilt from those. It is not stored.
+- Condition: both engines must compute the same game from the same commands. Proof today: 30 games on both, 19 end on the same night, none is the same game; they part on movement numbers. Finding that root cause is first. Until then the film (the screen state per frame, 75 MB for a night 7 game) is a fallback only.
+- Also ordered: try Unity's other compiler (IL2CPP) for speed, and a fair comparison of 10 games at once on each engine.
+
+### Engine split: root cause and proof (13 Nov)
+
+- Root cause: Unity's Mono keeps float sums and products at double precision in registers and rounds only when stored; .NET and IL2CPP round every operation as written. The games part at tick 27 by one unit in the last place of one enemy position; Mono ignores --optimize=float32.
+- Proof on the same 30 games (Mono app against headless .NET): 19 end on the same night, none is the same game.
+- IL2CPP build of the Mac player: 10 of 10 games (yassine, valley, seeds 1 to 10) end on the same tick and hash as .NET.
+- Speed, the same 10 games, 10 at once: .NET 36.8 s, IL2CPP 84 s, Mono 325 s.
+- Portable save (format 4): a state written headless on .NET loads to the same hash on both apps; IL2CPP then plays 600 ticks to the same hash as .NET, Mono drifts.
+- So with IL2CPP as the shipping build, one record serves saves, replays and tournament games: commands plus portable checkpoints. Waiting on Yassine's yes to make IL2CPP the normal build (a build takes about 4 minutes against 20 seconds).

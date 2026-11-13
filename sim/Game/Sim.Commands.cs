@@ -280,11 +280,14 @@ namespace Hollowtide.Game
                         if (pk < 0) return r;
                         if (apply && r.Ok) TutorialHeardBuilt(r.Id);
                         int inReach = World.InReachAt(pk, c.Pos), needed = NodesNeeded(pk);   // counted whatever refused it (a blocked camp among trees still says its trees)
+                        Vec2 blockedBy = default;
                         string warning = r.Warning ?? (!r.Ok ? null : Content.Tables.Buildings[pk].WorkRadius > 0 && !World.HasWayOut(pk, c.Pos) ? Reasons.BoxedIn
+                            : World.OutputBlocked(pk, c.Pos, Rotation(c.Rotation), out blockedBy) ? Reasons.OutputBlocked   // 13 Nov: its front flush against a building
                             : needed > 0 && inReach < needed ? Reasons.FewTrees : null);
                         var placed = r.Copy();                                                  // every field DoPlaceBuilding set (Missing, Pays, Replaced...) kept
                         placed.Links = links; placed.Warning = warning; placed.InReach = inReach; placed.Needed = needed;   // the ghost's "7 trees in reach / 4 needed"
                         if (!r.Ok && r.Reason == "blocked") placed.RefusedAt = World.BlockedAt;           // what stands in the way
+                        if (warning == Reasons.OutputBlocked) placed.RefusedAt = blockedBy;               // what its output faces
                         if (!r.Ok && r.Reason.StartsWith("locked_")) placed.LockedItem = World.LockedItem;
                         placed.Spliced = r.Replaced > 0;
                         return placed;

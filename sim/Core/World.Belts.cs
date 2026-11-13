@@ -242,6 +242,9 @@ namespace Hollowtide.Core
                 {
                     var way = b.OutWays[b.OutRoundRobin % b.OutWayCount];
                     b.OutRoundRobin++;
+                    // 13 Nov (ui's seed 7, tower 2 starved for 3 minutes): a touching junction pulls the item itself (StepMerges, after this). Its turn
+                    // used to be skipped for the next belt, so beside other belts it got nothing until they all filled. On its turn the item waits for it.
+                    if (IntoJunction(way)) break;
                     int item = FirstStocked(b.Out);
                     if (item < 0 || !GiveOut(way, item, spacing, b.Pos, events)) continue;
                     b.Out[item]--;

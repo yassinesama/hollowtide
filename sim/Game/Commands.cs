@@ -239,7 +239,7 @@ namespace Hollowtide.Game
         /// <summary>PlaceBelt refused with no_cross: the tile that cannot be crossed, for the red mark. Null otherwise.</summary>
         public Vec2? CrossAt { get; internal set; }
         /// <summary>
-        /// Refused where (12 Nov), for the screen to point at: PlaceBelt, the tile (the tree, the cliff, the building in the way); PlaceBuilding
+        /// Refused where (12 Nov), for the screen to point at (and, with Warning output_blocked, what a placed maker's front faces): PlaceBelt, the tile (the tree, the cliff, the building in the way); PlaceBuilding
         /// "blocked", what stands in the way (a building, a node, a wall or belt tile). Null when the whole thing is the reason (shape, pile).
         /// </summary>
         public Vec2? RefusedAt { get; internal set; }
@@ -293,6 +293,8 @@ namespace Hollowtide.Game
         public const string NoRoom = "no_room";
         /// <summary>Result.Warning on an extractor placed with no free cell beside it for a belt (trees all round): still placed, its goods cannot leave yet.</summary>
         public const string BoxedIn = "boxed_in";
+        /// <summary>Result.Warning (13 Nov) on a maker placed with every side it gives on against a building or ground no belt takes: still placed; RefusedAt says what it faces.</summary>
+        public const string OutputBlocked = "output_blocked";
         public const string WrongItem = "wrong_item";
         public const string BadShape = "bad_shape";
         public const string UnknownKind = "unknown_kind";

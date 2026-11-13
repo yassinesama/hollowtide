@@ -7,6 +7,37 @@ namespace Hollowtide.Core
     // has its sides set. Rotation turns only those. A junction (role Merge) takes and gives on all four. See World.Tiles.cs for how they link.
     public sealed partial class World
     {
+        /// <summary>
+        /// 13 Nov (a sawmill dropped with its front flush against the fire made planks that went nowhere): every tile beside every side this
+        /// kind gives on, placed here turned so, is taken by a building or ground no belt can stand on, so its goods cannot leave. At: the first
+        /// such tile's thing (the building's centre, else the tile). False for a junction or a kind that gives nothing.
+        /// </summary>
+        public bool OutputBlocked(int kind, Vec2 pos, int rotation, out Vec2 at)
+        {
+            at = default;
+            var k = Tables.Buildings[kind];
+            if (k.Role == BuildingRole.Merge || !GivesOutput(kind)) return false;
+            int outs = Sides.Rotate(OutSidesOf(kind), rotation);
+            if (outs == 0) return false;
+            float half = k.Size * 0.5f;
+            int x0 = Grid.CellX(pos.x - half + 0.01f), x1 = Grid.CellX(pos.x + half - 0.01f), y0 = Grid.CellY(pos.y - half + 0.01f), y1 = Grid.CellY(pos.y + half - 0.01f);
+            bool any = false;
+            for (int side = 0; side < 4; side++)
+            {
+                if ((outs & (1 << side)) == 0) continue;
+                int n = side == 0 || side == 2 ? x1 - x0 + 1 : y1 - y0 + 1;
+                for (int i = 0; i < n; i++)
+                {
+                    int x = side == 1 ? x1 + 1 : side == 3 ? x0 - 1 : x0 + i, y = side == 0 ? y1 + 1 : side == 2 ? y0 - 1 : y0 + i;
+                    if (x < 0 || y < 0 || x >= Grid.Width || y >= Grid.Height) continue;
+                    int c = y * Grid.Width + x;
+                    if (beltAt[c] > 0 || forkAt[c] > 0 || (buildingAt[c] == 0 && CheckBeltTile(c) == null)) return false;   // a belt or fork to give into, or room for one
+                    if (!any) { at = buildingAt[c] > 0 ? Buildings.items[buildingAt[c] - 1].Pos : Grid.CellCentre(c); any = true; }
+                }
+            }
+            return any;
+        }
+
         /// <summary>The input sides of a kind at rotation 0, with the role's default when content gives none.</summary>
         public int InSidesOf(int kind) => InSidesFor(Tables.Buildings[kind]);
 

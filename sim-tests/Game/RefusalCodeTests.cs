@@ -107,6 +107,13 @@ namespace Hollowtide.Sim.Tests.Game
             var h = sim.Map.Hearthfire;
             var line = sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { h + new Vec2(0.5f, 10.5f), h + new Vec2(0.5f, 1.5f) }));   // wood would come down this into the fire
             Assert.True(line.Ok, line.Reason);
+            var ghost = sim.Check(new PlaceBuilding("sawmill", h + new Vec2(0.5f, 3.5f), 0));       // the ghost warns before he places it
+            output.WriteLine($"ghost: {ghost.Ok} {ghost.Warning} at {ghost.RefusedAt}");
+            Assert.True(ghost.Ok);
+            Assert.Equal(Reasons.OutputBlocked, ghost.Warning);
+            Assert.NotNull(ghost.RefusedAt);
+            Assert.True(Vec2.Dist(ghost.RefusedAt.Value, h) < 1f);                              // it faces the fire
+            Assert.Null(sim.Check(new PlaceBuilding("sawmill", h + new Vec2(0.5f, 6.5f), 0)).Warning);   // a tile further up, the belt below takes its planks
             var mill = sim.Apply(new PlaceBuilding("sawmill", h + new Vec2(0.5f, 3.5f), 0));        // across it, its front row against the fire (seed 7)
             output.WriteLine($"mill: {mill.Ok} {mill.Reason}");
             Assert.True(mill.Ok, mill.Reason);
@@ -157,6 +164,107 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.False(r.Ok);
             Assert.Equal("no_output", r.Reason);
             Assert.NotEqual(0, r.OutputTo);
+        }
+
+        [Fact]
+        public void A_junction_put_at_a_makers_taken_output_shares_arrows_with_a_second_tower()
+        {
+            // ui's guided-stone seed 7: the combiner's arrows run to tower 1; tower 2 asks, gets no_output at OutputAt; a junction goes there and a
+            // belt from it to tower 2. Tower 2 must get arrows too.
+            var sim = Valley();
+            var h = sim.Map.Hearthfire;
+            var comb = sim.Apply(new PlaceBuilding("combiner", h + new Vec2(10.5f, 10.5f), 0));
+            Assert.True(comb.Ok, comb.Reason);
+            var t1 = sim.Apply(new PlaceBuilding("arrow_tower", h + new Vec2(11, 2), 0));
+            Assert.True(t1.Ok, t1.Reason);
+            for (int t = 0; t < 20 * 6; t++) sim.Tick();
+            var r1 = sim.RouteBelt(comb.Id, t1.Id);
+            Assert.True(r1.Ok, r1.Reason);
+            Assert.True(sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2>(r1.Points))).Ok);
+            output.WriteLine($"to tower 1: {string.Join(" ", r1.Points)}");
+            var t2 = sim.Apply(new PlaceBuilding("arrow_tower", h + new Vec2(4, 6), 0));
+            Assert.True(t2.Ok, t2.Reason);
+            for (int t = 0; t < 20 * 6; t++) sim.Tick();
+            var r2 = sim.RouteBelt(comb.Id, t2.Id);
+            output.WriteLine($"to tower 2: {r2.Ok} {r2.Reason} at {r2.OutputAt}");
+            Vec2 jAt = r2.Ok ? r1.Points[0] + new Vec2(0, -1) : r2.OutputAt;                     // the belt's first tile, just out of the combiner's front
+            var j = sim.Apply(new PlaceBuilding("belt_junction", jAt, 0));
+            Assert.True(j.Ok, j.Reason);
+            sim.Tick();
+            var r3 = sim.RouteBelt(j.Id, t2.Id);
+            output.WriteLine($"junction at {jAt} to tower 2: {r3.Ok} {r3.Reason} {string.Join(" ", r3.Points)}");
+            Assert.True(r3.Ok, r3.Reason);
+            Assert.True(sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2>(r3.Points))).Ok);
+            int arrow = sim.State.ItemIndex("stone_arrow");
+            bool held(int id) { sim.World.Buildings.TryResolve(id, out int bs); var b = sim.World.Buildings.Items[bs]; return (b.Stock != null && b.Stock[arrow] > 0) || (b.Shots != null && b.Shots[arrow] > 0); }
+            int tk = 0;
+            for (; tk < 20 * 120 && !(held(t1.Id) && held(t2.Id)); tk++)
+            {
+                if (tk % 40 == 0 && sim.World.Buildings.TryResolve(comb.Id, out int feedSlot))       // its hopper kept topped up with planks and stone
+                {
+                    ref var cb = ref sim.World.Buildings.items[feedSlot];
+                    if (cb.Stock != null) { cb.Stock[sim.State.ItemIndex("plank")] = 5; cb.Stock[sim.State.ItemIndex("stone")] = 5; }
+                }
+                sim.Tick();
+            }
+            sim.World.Buildings.TryResolve(comb.Id, out int cs);
+            output.WriteLine($"after {tk / 20} s: tower 1 {held(t1.Id)}, tower 2 {held(t2.Id)}, combiner stall {sim.World.Buildings.Items[cs].Stall}");
+            Assert.True(held(t2.Id), "tower 2 never got a stone arrow");
+        }
+
+        [Fact]
+        public void A_junction_at_output_at_with_the_fire_and_tower_one_already_fed_shares_with_tower_two()
+        {
+            // ui's guided-stone seed 7: the combiner's arrows run to tower 1; tower 2 asks, gets no_output at OutputAt; a junction goes there and a
+            // belt from it to tower 2. Tower 2 must get arrows too.
+            var sim = Valley();
+            var h = sim.Map.Hearthfire;
+            var comb = sim.Apply(new PlaceBuilding("combiner", h + new Vec2(10.5f, 10.5f), 0));
+            Assert.True(comb.Ok, comb.Reason);
+            var t1 = sim.Apply(new PlaceBuilding("arrow_tower", h + new Vec2(11, 2), 0));
+            Assert.True(t1.Ok, t1.Reason);
+            for (int t = 0; t < 20 * 6; t++) sim.Tick();
+            var r1 = sim.RouteBelt(comb.Id, t1.Id);
+            Assert.True(r1.Ok, r1.Reason);
+            Assert.True(sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2>(r1.Points))).Ok);
+            output.WriteLine($"to tower 1: {string.Join(" ", r1.Points)}");
+            var t2 = sim.Apply(new PlaceBuilding("arrow_tower", h + new Vec2(4, 6), 0));
+            Assert.True(t2.Ok, t2.Reason);
+            for (int t = 0; t < 20 * 6; t++) sim.Tick();
+            for (int i = 0; i < 3 && sim.RouteBelt(comb.Id, t2.Id).Ok; i++)                   // as in seed 7: its other fronts run to the fire
+            {
+                var rf = sim.RouteBelt(comb.Id, First(sim, "hearthfire"));
+                if (!rf.Ok) break;
+                Assert.True(sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2>(rf.Points))).Ok);
+                output.WriteLine($"to the fire: {string.Join(" ", rf.Points)}");
+                sim.Tick();
+            }
+            var r2 = sim.RouteBelt(comb.Id, t2.Id);
+            Assert.False(r2.Ok);
+            output.WriteLine($"to tower 2: {r2.Ok} {r2.Reason} at {r2.OutputAt}");
+            Vec2 jAt = r2.OutputAt;                                                              // where the router says its output goes
+            var j = sim.Apply(new PlaceBuilding("belt_junction", jAt, 0));
+            Assert.True(j.Ok, j.Reason);
+            sim.Tick();
+            var r3 = sim.RouteBelt(j.Id, t2.Id);
+            output.WriteLine($"junction at {jAt} to tower 2: {r3.Ok} {r3.Reason} {string.Join(" ", r3.Points)}");
+            Assert.True(r3.Ok, r3.Reason);
+            Assert.True(sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2>(r3.Points))).Ok);
+            int arrow = sim.State.ItemIndex("stone_arrow");
+            bool held(int id) { sim.World.Buildings.TryResolve(id, out int bs); var b = sim.World.Buildings.Items[bs]; return (b.Stock != null && b.Stock[arrow] > 0) || (b.Shots != null && b.Shots[arrow] > 0); }
+            int tk = 0;
+            for (; tk < 20 * 120 && !(held(t1.Id) && held(t2.Id)); tk++)
+            {
+                if (tk % 40 == 0 && sim.World.Buildings.TryResolve(comb.Id, out int feedSlot))       // its hopper kept topped up with planks and stone
+                {
+                    ref var cb = ref sim.World.Buildings.items[feedSlot];
+                    if (cb.Stock != null) { cb.Stock[sim.State.ItemIndex("plank")] = 5; cb.Stock[sim.State.ItemIndex("stone")] = 5; }
+                }
+                sim.Tick();
+            }
+            sim.World.Buildings.TryResolve(comb.Id, out int cs);
+            output.WriteLine($"after {tk / 20} s: tower 1 {held(t1.Id)}, tower 2 {held(t2.Id)}, combiner stall {sim.World.Buildings.Items[cs].Stall}");
+            Assert.True(held(t2.Id), "tower 2 never got a stone arrow");
         }
 
         [Fact]

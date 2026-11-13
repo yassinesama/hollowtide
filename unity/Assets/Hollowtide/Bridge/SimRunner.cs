@@ -142,7 +142,9 @@ namespace Hollowtide.Bridge
 
         double Now => clock.Elapsed.TotalSeconds;
 
-        public void SetSpeed(int s) { speed = Mathf.Clamp(s, 0, 3); }
+        // The fastest pace: 3 in a game, 10 while the replay viewer plays (13 Nov).
+        public int MaxSpeed = 3;
+        public void SetSpeed(int s) { speed = Mathf.Clamp(s, 0, MaxSpeed); }
         // The pace the runner keeps now (0 paused). It changes the moment SetSpeed is called; the sim's own
         // speed in the snapshot only changes on the next tick, which never comes while paused.
         public int Speed => (int)speed;

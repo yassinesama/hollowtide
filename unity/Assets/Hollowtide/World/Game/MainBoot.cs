@@ -68,6 +68,26 @@ namespace Hollowtide.World
                 if (!map.StartsWith("maps/")) map = "maps/" + map;
                 runner.MapName = map;
             }
+            // -botrun <personality> -seed <n> -map <map> [-out <id>] [-why "<line>"] (13 Nov): one bot game for the replay viewer,
+            // played and written with no window, then the app quits (Bridge/Replays.cs). Never the player's save.
+            int botrun = Array.IndexOf(cmd, "-botrun");
+            if (botrun >= 0 && botrun + 1 < cmd.Length)
+            {
+                SaveSlot.Init(false);
+                RunLog.Enabled = false;
+                ulong botSeed = 1; string outId = null, why = null;
+                for (int i = 0; i + 1 < cmd.Length; i++)
+                {
+                    if (cmd[i] == "-seed") ulong.TryParse(cmd[i + 1], out botSeed);
+                    if (cmd[i] == "-out") outId = cmd[i + 1];
+                    if (cmd[i] == "-why") why = cmd[i + 1];
+                }
+                string botMap = runner.MapName;
+                try { BotRecord.Run(cmd[botrun + 1], botSeed, botMap, outId, why, UiGameBridge.MapRing(botMap, 3)); }
+                catch (Exception e) { Debug.LogError("botrun failed: " + e); }
+                Application.Quit();
+                return;
+            }
             // A plain launch is the normal game; -tutorial starts First Night, for scripts.
             UiGameBridge.TutorialRun = Array.IndexOf(cmd, "-tutorial") >= 0 || (replay != null && replay.Tutorial);
             if (UiGameBridge.TutorialRun && map == null) runner.MapName = GameMaps.Tutorial;   // First Night stays on its own map

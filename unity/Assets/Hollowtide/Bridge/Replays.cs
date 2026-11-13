@@ -1,0 +1,179 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace Hollowtide.Bridge
+{
+    // The replay viewer's games (13 Nov, Yassine through design: about 20 bot games worth watching). Each is a folder under the
+    // app's data folder, replays/<id>/:
+    // - log.txt: the run's command log (the save's own text, Sim.SaveText);
+    // - meta.json: who played it (the bot's personality and seed), the map, its ring, the sim and content commits it was made
+    //   on, how far it got, why it is worth watching, how long it is;
+    // - marks.json: the moments to jump to (each night and dusk, the lowest Hearthfire, the first building lost, the end);
+    // - keys/<tick>.state and keys/<tick>.json: the whole game state at each dawn and dusk (Sim.SaveState), and the kill
+    //   counts by source at that tick, so a jump loads the nearest one and runs forward.
+    // replays/index.json lists them all. A game is made by the Mac app itself in batchmode (BotRecord), on the same sim and the
+    // same options as the viewer, so it replays exactly. His own saved game is never read or written here.
+    public static class ReplayStore
+    {
+        public static string Root => Path.Combine(Application.persistentDataPath, "replays");
+
+        public sealed class Meta
+        {
+            public string id, personality, dials, map, simCommit, contentCommit, reached, why, outcome;
+            public ulong seed; public int ring, ticks; public bool tournamentNights;
+        }
+
+        public struct Mark { public int tick; public string kind, label; }
+
+        public static Meta ReadMeta(string dir)
+        {
+            try
+            {
+                var j = JObject.Parse(File.ReadAllText(Path.Combine(dir, "meta.json")));
+                return j.ToObject<Meta>();
+            }
+            catch (Exception e) { Debug.LogWarning($"replay: no meta in {dir}: {e.Message}"); return null; }
+        }
+
+        public static List<Mark> ReadMarks(string dir)
+        {
+            var list = new List<Mark>();
+            try { foreach (var m in JArray.Parse(File.ReadAllText(Path.Combine(dir, "marks.json")))) list.Add(new Mark { tick = (int)m["tick"], kind = (string)m["kind"], label = (string)m["label"] }); }
+            catch (Exception e) { Debug.LogWarning($"replay: no marks in {dir}: {e.Message}"); }
+            return list;
+        }
+
+        // The keyframe ticks, sorted.
+        public static List<int> Keyframes(string dir)
+        {
+            var ticks = new List<int>();
+            var keys = Path.Combine(dir, "keys");
+            if (!Directory.Exists(keys)) return ticks;
+            foreach (var f in Directory.GetFiles(keys, "*.state")) if (int.TryParse(Path.GetFileNameWithoutExtension(f), out int t)) ticks.Add(t);
+            ticks.Sort();
+            return ticks;
+        }
+
+        public static Dictionary<string, int> KillsAt(string dir, int tick)
+        {
+            var d = new Dictionary<string, int>();
+            try { foreach (var p in JObject.Parse(File.ReadAllText(Path.Combine(dir, "keys", tick + ".json"))).Properties()) d[p.Name] = (int)p.Value; }
+            catch { }
+            return d;
+        }
+
+        // Every game in the folder, its meta read; the index file is written from these.
+        public static List<(string dir, Meta meta)> All()
+        {
+            var list = new List<(string, Meta)>();
+            if (!Directory.Exists(Root)) return list;
+            foreach (var dir in Directory.GetDirectories(Root))
+            {
+                var m = ReadMeta(dir);
+                if (m != null) list.Add((dir, m));
+            }
+            list.Sort((a, b) => string.CompareOrdinal(a.Item2.id, b.Item2.id));
+            return list;
+        }
+
+        public static void WriteIndex()
+        {
+            var arr = new JArray();
+            foreach (var (_, m) in All()) arr.Add(JObject.FromObject(new { m.id, m.personality, m.map, m.reached, m.why, m.ticks, simHash = m.simCommit, m.contentCommit }));
+            File.WriteAllText(Path.Combine(Root, "index.json"), arr.ToString());
+        }
+
+        // Exact only on the sim and content it was made on.
+        public static string NotPlayable(Meta m) =>
+            m.simCommit != SimBuild.Commit ? $"made on sim {m.simCommit}, this app is sim {SimBuild.Commit}"
+            : m.contentCommit != SimBuild.ContentCommit ? $"made on content {m.contentCommit}, this app is content {SimBuild.ContentCommit}"
+            : null;
+    }
+
+    // -botrun <personality> -seed <n> -map <maps/id> [-out <id>] [-why "<line>"] (13 Nov): the app plays one bot game with no
+    // window and writes it to replays/<id>/, then quits. The sim is made by RealSim.Create exactly as the viewer makes it.
+    public static class BotRecord
+    {
+        public static void Run(string personality, ulong seed, string map, string id, string why, int ring)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            id ??= $"{personality}-{Path.GetFileName(map)}-{seed}";
+            string dir = Path.Combine(ReplayStore.Root, id);
+            if (Directory.Exists(dir)) foreach (var f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories)) File.Delete(f);
+            Directory.CreateDirectory(Path.Combine(dir, "keys"));
+            var content = ContentSource.LoadAll();
+            var caps = Caps.FromLimits(content, false);
+            var real = new RealSim { MaxRing = ring, BotName = personality, BotSeed = seed, TournamentNights = true };
+            real.Create(content, map, seed, caps);
+            var sim = real.Sim;
+            var counter = new SourceCounter(sim);
+            var marks = new List<ReplayStore.Mark>();
+            int lastPhase = (int)sim.State.Clock.Phase, lowestTick = 0, firstLoss = -1;
+            float lowest = float.MaxValue;
+            string lossLabel = null;
+            void Keyframe()
+            {
+                int t = sim.TickCount;
+                File.WriteAllBytes(Path.Combine(dir, "keys", t + ".state"), sim.SaveState());
+                File.WriteAllText(Path.Combine(dir, "keys", t + ".json"), JObject.FromObject(counter.KillsBy).ToString());
+            }
+            Keyframe();   // tick 0, so a jump back to the start is a load too
+            real.Watch = events =>
+            {
+                counter.Observe(events);
+                if (firstLoss < 0)
+                    for (int i = 0; i < events.Length; i++)
+                        if (events[i].Type == Hollowtide.Core.CoreEvents.BuildingDestroyed)
+                        {
+                            firstLoss = sim.TickCount;
+                            string kind = sim.State.BuildingKindName(events[i].Kind) ?? "building";
+                            lossLabel = "First building lost: " + kind.Replace('_', ' ');
+                            break;
+                        }
+            };
+            var events = new List<WorldEvent>();
+            int cap = SimTime.TicksPerSecond * 60 * 60 * 3;   // three hours of game: a bot that never ends is stopped
+            while (sim.Outcome == Outcome.Running && sim.TickCount < cap)
+            {
+                events.Clear();
+                real.Tick(events);
+                var h = sim.State.Hearthfire;
+                if (h.MaxHp > 0 && h.Hp / h.MaxHp < lowest) { lowest = h.Hp / h.MaxHp; lowestTick = sim.TickCount; }
+                int phase = (int)sim.State.Clock.Phase;
+                if (phase != lastPhase)
+                {
+                    int day = sim.State.Clock.Day;
+                    if (phase == (int)Phase.Night) marks.Add(new ReplayStore.Mark { tick = sim.TickCount, kind = "night", label = "Night " + day });
+                    if (phase == (int)Phase.Dusk) { marks.Add(new ReplayStore.Mark { tick = sim.TickCount, kind = "dusk", label = "Dusk " + day }); Keyframe(); }
+                    if (phase == (int)Phase.Day) Keyframe();
+                    lastPhase = phase;
+                }
+            }
+            if (lowest < float.MaxValue) marks.Add(new ReplayStore.Mark { tick = lowestTick, kind = "lowest_hearthfire", label = $"Lowest Hearthfire: {Mathf.RoundToInt(lowest * 100)}%" });
+            if (firstLoss >= 0) marks.Add(new ReplayStore.Mark { tick = firstLoss, kind = "first_big_loss", label = lossLabel });
+            string outcome = sim.Outcome == Outcome.Won ? "won" : sim.Outcome == Outcome.Lost ? "lost" : "stopped";
+            int nightsDone = sim.State.Clock.Day;
+            string reached = sim.Outcome == Outcome.Won ? $"won, night {nightsDone}" : sim.Outcome == Outcome.Lost ? $"night {nightsDone}, Hearthfire lost" : $"stopped at night {nightsDone}";
+            marks.Add(new ReplayStore.Mark { tick = sim.TickCount, kind = "end", label = "End: " + reached });
+            marks.Sort((a, b) => a.tick.CompareTo(b.tick));
+            File.WriteAllText(Path.Combine(dir, "log.txt"), sim.SaveText());
+            var arr = new JArray();
+            foreach (var m in marks) arr.Add(JObject.FromObject(new { m.tick, m.kind, m.label }));
+            File.WriteAllText(Path.Combine(dir, "marks.json"), arr.ToString());
+            var meta = new ReplayStore.Meta
+            {
+                id = id, personality = personality, dials = Personality.Named(personality)?.Dials(), map = map, seed = seed, ring = ring,
+                tournamentNights = true, simCommit = SimBuild.Commit, contentCommit = SimBuild.ContentCommit,
+                reached = reached, why = why ?? "", outcome = outcome, ticks = sim.TickCount,
+            };
+            File.WriteAllText(Path.Combine(dir, "meta.json"), JObject.FromObject(meta).ToString());
+            ReplayStore.WriteIndex();
+            Debug.Log($"botrun: {id} {outcome} at tick {sim.TickCount} ({reached}), {marks.Count} marks, {ReplayStore.Keyframes(dir).Count} keyframes, hash {sim.Hash():x16}, {clock.Elapsed.TotalSeconds:F0} s, in {dir}");
+        }
+    }
+}

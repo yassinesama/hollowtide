@@ -17,6 +17,16 @@ namespace Hollowtide.Bridge
         public static float CrowdSpacing = 1f;
         // Playtest: shift-sim's bot plays the run, one Step before every tick, through the same sim.
         public bool UseBot;
+        // A recorded bot game (the replay viewer, 13 Nov): shift-sim's bot with a personality and its jitter seed, as its tournament
+        // runs it (sim c317db1); TournamentNights gives the run the tournament's length (12 nights). The viewer replays the same
+        // log with the same flag, so the game comes out the same tick for tick.
+        public string BotName; public ulong BotSeed; public bool TournamentNights;
+        // Called after every tick with that tick's events (the recorder counts kills and watches the clock). On the sim thread.
+        public delegate void TickWatch(ReadOnlySpan<Hollowtide.Core.SimEvent> events);
+        public TickWatch Watch;
+        // The next run is a replay (set by the bridge before a restart; taken by Create): the log, and whether it needs the
+        // tournament's nights.
+        public static ReplayFile NextReplay; public static bool NextTournamentNights;
         G.Bot bot;
         int botLogRead;
         readonly List<string> botLines = new List<string>();
@@ -332,6 +342,13 @@ namespace Hollowtide.Bridge
 
         // Look checks only (address switches spawnat=x_y and hp=0.3): the sim's DebugSpawnEnemyAt (b789bea), count of
         // that kind on the nearest open ground to (x, y) at that share of their health. On the sim thread.
+        // Sets a unit burning for some seconds (sim c317db1, DebugBurnUnit): the parade's flames check, exact, with no dragon to steer.
+        public string DebugBurnUnit(int unitId, float seconds)
+        {
+            var r = sim.Apply(new G.DebugBurnUnit(unitId, seconds));
+            return r.Ok ? "ok" : r.Reason;
+        }
+
         public string DebugSpawnAt(string kind, float x, float y, int count, float hp01)
         {
             var r = sim.Apply(new G.DebugSpawnEnemyAt(kind, new Hollowtide.Core.Vec2(x, y), count, hp01));
@@ -366,10 +383,13 @@ namespace Hollowtide.Bridge
             var files = new Dictionary<string, string>();
             foreach (var name in ContentSet.FileNames) if (content.TryGetValue(name, out var t)) files[name] = t;
             if (!content.TryGetValue(map, out var mapText)) throw new Exception("map not found in content: " + map);
+            if (NextReplay != null) { Replay = NextReplay; TournamentNights = NextTournamentNights; NextReplay = null; NextTournamentNights = false; replayNext = 0; }
             var mapData = MapData.FromJson(mapText, map);
             mapHash = SaveSlot.MapHash(mapText);
             bool web = caps.TicksPerFrame <= 2;
             var options = new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop", Tutorial = UiGameBridge.TutorialRun, GuidedId = UiGameBridge.TutorialRun ? UiGameBridge.GuidedRunId : null, CrowdSpacingScale = CrowdSpacing };
+            if (TournamentNights) options.ExtraNights = Math.Max(0, 12 - GameContent.Build(ContentSet.FromJson(files), MaxRing, web ? "web" : "desktop").Calendar.TotalNights);   // the tournament's length (sim c317db1)
+            keptMap = mapData; keptFiles = files; keptOptions = options;
             bool resumed = false;
             // Continue from the start menu: the save was already replayed off the main thread (SaveResume).
             var ready = SaveResume.Take(map);
@@ -416,6 +436,7 @@ namespace Hollowtide.Bridge
             Map.GridRampRise = (float[])grid.RampRise.Clone(); Map.GridRampUpX = (float[])grid.RampUpX.Clone(); Map.GridRampUpY = (float[])grid.RampUpY.Clone();
             Map.GridRampRun = Hollowtide.Core.Grid.RampRunMetres;
             if (UseBot) bot = new G.Bot(sim);
+            else if (BotName != null) bot = new G.Bot(sim, personality: G.Personality.Named(BotName), jitterSeed: BotSeed);
             outpostSees = sim.Content.OutpostSeesRiftWithin;
 
             for (int i = 0; i < st.ItemCount; i++) items.Add(st.ItemName(i));
@@ -726,6 +747,21 @@ namespace Hollowtide.Bridge
             return r.Ok;
         }
 
+        // The replay viewer's jump (13 Nov): the game state saved at a keyframe becomes the sim, and the log goes on from the first
+        // command at or after that tick (a command at tick T goes in before the tick that leaves T). On the sim thread.
+        MapData keptMap; Dictionary<string, string> keptFiles; SimOptions keptOptions;
+        public string LoadKeyframe(byte[] state)
+        {
+            if (Replay == null || keptMap == null) return "not a replay";
+            sim = G.Sim.ResumeState(keptMap, ContentSet.FromJson(keptFiles), state, keptOptions);
+            var cmds = Replay.Log.Commands;
+            replayNext = 0;
+            while (replayNext < cmds.Count && cmds[replayNext].tick < sim.TickCount) replayNext++;
+            Replay.Applied = replayNext; Replay.Over = false;
+            lastPhase = -1;
+            return "ok";
+        }
+
         // -replay: each command at its tick, as tools/headless replay does, so the hash matches it.
         public ReplayFile Replay;
         int replayNext;
@@ -824,6 +860,7 @@ namespace Hollowtide.Bridge
                 if (bot.Log.Count > botLogRead) lock (botLines) { for (int i = botLogRead; i < bot.Log.Count; i++) botLines.Add(bot.Log[i]); botLogRead = bot.Log.Count; }
             }
             var span = sim.Tick();
+            Watch?.Invoke(span);
             if (Replay != null) ReplayAfter();
             if (savesRun)
             {

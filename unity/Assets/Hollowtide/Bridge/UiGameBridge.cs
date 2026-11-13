@@ -501,6 +501,148 @@ namespace Hollowtide.Bridge
             Restart(() => { MenuUp = false; runner.SetSpeed(1); done(); });
         }
 
+        // ---------- The replay viewer (13 Nov, Yassine through design; ui's contract a27218b) ----------
+        // A bot game from replays/<id>/ played with no player input on the normal world view, at 1 to 10 times, paused, jumped
+        // forward and back (the nearest keyframe loaded, then run forward), to a mark or a night. Exact: the same sim and options
+        // as the batchmode run that made it (BotRecord). His own saved game is never read or written while one plays.
+        static readonly int[] ReplaySpeeds = { 1, 2, 3, 5, 10 };
+        string replayDir; ReplayStore.Meta replayMeta; List<int> replayKeys; List<ReplayStore.Mark> replayMarks;
+        bool replayOn, replaySeeking, replayPlaying; int replaySpeed = 1;
+        readonly UiReplay replayView = new UiReplay();
+        readonly object killsLock = new object();
+        readonly Dictionary<string, int> killsNow = new Dictionary<string, int>();
+        // The world's camera (WorldGame sets these): whether it follows the hero, and turning that on or off.
+        public static Func<bool> CameraFollows; public static Action<bool> SetCameraFollow;
+
+        public List<UiReplayEntry> Replays
+        {
+            get
+            {
+                var list = new List<UiReplayEntry>();
+                foreach (var (_, m) in ReplayStore.All())
+                {
+                    string why = ReplayStore.NotPlayable(m);
+                    list.Add(new UiReplayEntry { id = m.id, personality = m.personality, map = System.IO.Path.GetFileName(m.map), reached = m.reached, why = m.why, playable = why == null, notPlayable = why });
+                }
+                return list;
+            }
+        }
+
+        public bool ReplayOn => replayOn;
+
+        public void StartReplay(string id, Action done)
+        {
+            var found = ReplayStore.All().Find(e => e.meta.id == id);
+            if (found.meta == null || ReplayStore.NotPlayable(found.meta) != null) { Debug.LogWarning("replay: cannot play " + id); done?.Invoke(); return; }
+            ReplayFile file;
+            try { file = ReplayFile.Load(System.IO.Path.Combine(found.dir, "log.txt")); }
+            catch (Exception e) { Debug.LogError("replay: log could not load: " + e.Message); done?.Invoke(); return; }
+            replayDir = found.dir; replayMeta = found.meta;
+            replayKeys = ReplayStore.Keyframes(found.dir); replayMarks = ReplayStore.ReadMarks(found.dir);
+            RealSim.NextReplay = file; RealSim.NextTournamentNights = found.meta.tournamentNights;
+            RunLog.Enabled = false;
+            TutorialRun = false; TestMapRun = false; GuidedRunId = null;
+            SaveSlot.Held = true;   // the save is off for a replay run anyway (RealSim: Replay set); held too, belt and braces
+            runner.MapName = found.meta.map; runner.MaxRing = found.meta.ring;
+            if (Catalog != null) Catalog.maxRing = found.meta.ring;
+            runner.MaxSpeed = 10;
+            runner.Restart(found.meta.seed, () =>
+            {
+                WatchKills(new Dictionary<string, int>());
+                runner.SetSpeed(0); replayPlaying = false; replaySpeed = 1;
+                replayOn = true; replaySeeking = false; MenuUp = false;
+                SetCameraFollow?.Invoke(true);
+                Debug.Log($"replay: {found.meta.id} on {found.meta.map}, seed {found.meta.seed}, {file.CommandCount} commands, {replayKeys.Count} keyframes");
+                done?.Invoke();
+            });
+        }
+
+        // Kills by source from the replayed sim's own events (sim c317db1, SourceCounter), started from a keyframe's counts.
+        void WatchKills(Dictionary<string, int> from)
+        {
+            lock (killsLock) { killsNow.Clear(); foreach (var kv in from) killsNow[kv.Key] = kv.Value; }
+            runner.Ask(() =>
+            {
+                if (!(runner.Sim is RealSim real)) return null;
+                var counter = new Hollowtide.Game.SourceCounter(real.Sim);
+                foreach (var kv in from) counter.KillsBy[kv.Key] = kv.Value;
+                real.Watch = events =>
+                {
+                    counter.Observe(events);
+                    lock (killsLock) { foreach (var kv in counter.KillsBy) killsNow[kv.Key] = kv.Value; }
+                };
+                return null;
+            }, _ => { });
+        }
+
+        public UiReplay Replay
+        {
+            get
+            {
+                if (!replayOn) return null;
+                var s = runner.Cur; var v = replayView;
+                v.tick = s != null ? s.Tick : 0; v.ticks = replayMeta.ticks; v.tps = Hollowtide.Core.SimTime.TicksPerSecond;
+                v.playing = replayPlaying && runner.Speed > 0; v.speed = replaySpeed; v.seeking = replaySeeking;
+                v.followHero = CameraFollows != null && CameraFollows();
+                v.night = s != null ? s.Day : 0; v.hearthHp = s != null ? s.HearthHp : 0f; v.hearthMax = s != null ? s.HearthMaxHp : 1f;
+                v.marks.Clear();
+                foreach (var m in replayMarks) v.marks.Add(new UiReplayMark { tick = m.tick, kind = m.kind, label = m.label });
+                lock (killsLock) { v.killsBy.Clear(); foreach (var kv in killsNow) v.killsBy[kv.Key] = kv.Value; }
+                return v;
+            }
+        }
+
+        public void ReplayControl(UiReplayCommand c)
+        {
+            if (!replayOn || c == null) return;
+            if (c.speed.HasValue) replaySpeed = Array.IndexOf(ReplaySpeeds, c.speed.Value) >= 0 ? c.speed.Value : replaySpeed;
+            if (c.play.HasValue) replayPlaying = c.play.Value;
+            if (c.followHero.HasValue) SetCameraFollow?.Invoke(c.followHero.Value);
+            if (!replaySeeking) runner.SetSpeed(replayPlaying ? replaySpeed : 0);
+            int now = runner.Cur != null ? runner.Cur.Tick : 0;
+            if (c.seekTick.HasValue) SeekReplay(c.seekTick.Value);
+            else if (c.jumpSeconds.HasValue) SeekReplay(now + Mathf.RoundToInt(c.jumpSeconds.Value * Hollowtide.Core.SimTime.TicksPerSecond));
+        }
+
+        // To a tick: forward from here when that is shorter than from a keyframe, else the nearest keyframe at or before it,
+        // loaded, then run forward. The clock holds still while it seeks; the picture shows the result.
+        void SeekReplay(int target)
+        {
+            if (replaySeeking) return;
+            target = Mathf.Clamp(target, 0, replayMeta.ticks);
+            int now = runner.Cur != null ? runner.Cur.Tick : 0;
+            int key = -1;
+            foreach (int k in replayKeys) if (k <= target) key = k;
+            bool load = target < now || (key >= 0 && target - key < target - now);
+            replaySeeking = true;
+            runner.SetSpeed(0);
+            void Done() { replaySeeking = false; runner.SetSpeed(replayPlaying ? replaySpeed : 0); }
+            if (!load) { runner.Advance(target - now, Done); return; }
+            byte[] state;
+            try { state = System.IO.File.ReadAllBytes(System.IO.Path.Combine(replayDir, "keys", key + ".state")); }
+            catch (Exception e) { Debug.LogError("replay: keyframe " + key + " could not load: " + e.Message); replaySeeking = false; return; }
+            var kills = ReplayStore.KillsAt(replayDir, key);
+            runner.Ask(() => runner.Sim is RealSim real ? real.LoadKeyframe(state) : "no sim", r =>
+            {
+                if (!"ok".Equals(r)) { Debug.LogError("replay: keyframe load: " + r); replaySeeking = false; return; }
+                WatchKills(kills);
+                runner.Advance(target - key, Done);
+            });
+        }
+
+        // Back to the start menu's replay list: the replay run stays paused behind the menu as its stand-in, never saved.
+        public void LeaveReplay(Action done)
+        {
+            replayOn = false; replaySeeking = false; replayPlaying = false;
+            runner.SetSpeed(0);
+            runner.MaxSpeed = 3;
+            RunLog.Enabled = true;
+            SaveSlot.Held = true;
+            MenuUp = true;
+            Saved = SaveSlot.Load(ContentSource.LoadAll());
+            done?.Invoke();
+        }
+
         // The pause menu's "Back to menu": the run is written now, then held paused behind the menu.
         public void SaveAndLeave(Action done)
         {

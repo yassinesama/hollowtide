@@ -413,6 +413,9 @@ namespace Hollowtide.World
             cam.fieldOfView = 40f; cam.farClipPlane = 600f; cam.clearFlags = CameraClearFlags.SolidColor;
             if (camGo.GetComponent<AudioListener>() == null) camGo.AddComponent<AudioListener>();
             rig = camGo.GetComponent<CameraRig>() ?? camGo.AddComponent<CameraRig>();
+            // The replay viewer's "follow the hero" (13 Nov): the rig's own lock, read back every frame (a pan lets go of it).
+            UiGameBridge.CameraFollows = () => rig != null && rig.Locked;
+            UiGameBridge.SetCameraFollow = on => { if (rig == null) return; if (on) rig.Relock(); else rig.Locked = false; };
             rig.Bounds = new Rect(-sim.Map.Width / 2, -sim.Map.Height / 2, sim.Map.Width, sim.Map.Height);
             rig.HeroFocus = () => WorldKit.ToWorld(runner.Cur.HeroX, runner.Cur.HeroY);
             rig.HomeFocus = () => WorldKit.ToWorld(runner.Cur.HearthX, runner.Cur.HearthY);

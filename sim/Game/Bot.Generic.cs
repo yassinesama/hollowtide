@@ -93,7 +93,7 @@ namespace Hollowtide.Game
             }
             if (!(Shaped && P.Walls == Personality.WallDial.None))
                 for (int i = 0; i < lanes.Count; i++)
-                    if (AcrossRoad(laneRoads[i], lanes[i], 4f) is (Vec2 wa, Vec2 wb)) Step(g, new PlaceWall(wa, wb, "palisade"));
+                    if (AcrossRoad(laneRoads[i], lanes[i], Shaped ? 2f : 4f) is (Vec2 wa, Vec2 wb)) Step(g, new PlaceWall(wa, wb, "palisade"));   // round 7: 2 m out, inside every lane tower's reach
             foreach (var (at, to) in feed)
             {
                 var wn = NearestNode("woods", at, take: false);

@@ -36,6 +36,7 @@ namespace Hollowtide.Headless
             profile = Array.IndexOf(args, "--profile") >= 0;
             logCommands = Arg("--log-commands", null);
             reportAt = int.Parse(Arg("--report-at", "0"));
+            moversUpTo = int.Parse(Arg("--movers-up-to", "0"));
             int film = int.Parse(Arg("--film", "0"));
             filmEvery = int.Parse(Arg("--film-every", "4"));
             string outDir = Path.Combine(HeadlessDir(), "out", outName);
@@ -109,6 +110,20 @@ namespace Hollowtide.Headless
         static string logCommands;
         /// <summary>With --log-commands: the tick to write the sim's HashReport() text at, beside the log (to compare with the app line by line).</summary>
         static int reportAt;
+        /// <summary>With --log-commands: every tick up to this one, each unit's and enemy's id, x, y and hp as the exact float bits, to find the first that differs between engines.</summary>
+        static int moversUpTo;
+
+        static void MoversLine(Hollowtide.Game.Sim sim, string path)
+        {
+            var w = sim.World;
+            var sb = new StringBuilder();
+            string Bits(float f) => BitConverter.SingleToInt32Bits(f).ToString("x8");
+            for (int s = 0; s < w.Units.High; s++)
+                if (w.Units.IsAlive(s)) sb.Append($"{sim.TickCount} u {w.Units.IdOf(s)} {Bits(w.Units.x[s])} {Bits(w.Units.y[s])} {Bits(w.Units.hp[s])}\n");
+            for (int s = 0; s < w.Enemies.High; s++)
+                if (w.Enemies.IsAlive(s)) sb.Append($"{sim.TickCount} e {w.Enemies.IdOf(s)} {Bits(w.Enemies.x[s])} {Bits(w.Enemies.y[s])} {Bits(w.Enemies.hp[s])}\n");
+            File.AppendAllText(path, sb.ToString());
+        }
         /// <summary>A film frame every this many ticks (4: five frames a second, the viewer smooths between; a night 5 game is about 21 MB).</summary>
         static int filmEvery = 4;
 
@@ -404,6 +419,7 @@ namespace Hollowtide.Headless
                 if (profile && sim.State.Clock.Day != profNight) { ProfileLine(profNight); profNight = sim.State.Clock.Day; }
                 if (hashEvery > 0 && sim.TickCount % hashEvery == 0) Console.WriteLine($"hash tick {sim.TickCount} {sim.Hash():x16}");
                 if (reportAt > 0 && sim.TickCount == reportAt && logCommands != null) File.WriteAllText(logCommands + $".report-{reportAt}.txt", sim.HashReport());
+                if (moversUpTo > 0 && logCommands != null && sim.TickCount <= moversUpTo) MoversLine(sim, logCommands + ".movers.txt");
                 var st = sim.State;
                 int day = st.Clock.Day;
                 if (day > nights) break;

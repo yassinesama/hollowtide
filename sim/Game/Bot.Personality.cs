@@ -317,8 +317,9 @@ namespace Hollowtide.Game
                     g.MinWood = 60;
                     for (int i = 0; i < lanes.Count; i++)
                     {
-                        if (AcrossRoad(Road(i), Lane(i), 8f) is (Vec2 a, Vec2 b)) Step(g, new PlaceWall(a, b, "palisade"));
-                        if (AcrossRoad(Road(i), Lane(i), 12f) is (Vec2 c, Vec2 d)) Step(g, new PlaceWall(c, d, "palisade"));
+                        // Round 7 (runners broke every wall themselves, 14 to 25 m out): layers close in front of the towers, where they all reach.
+                        if (AcrossRoad(Road(i), Lane(i), 5f) is (Vec2 a, Vec2 b)) Step(g, new PlaceWall(a, b, "palisade"));
+                        if (AcrossRoad(Road(i), Lane(i), 8f) is (Vec2 c, Vec2 d)) Step(g, new PlaceWall(c, d, "palisade"));
                     }
                 });
 
@@ -676,13 +677,7 @@ namespace Hollowtide.Game
             if (st.Clock.Phase == Phase.Night) EmergencyTower();                                // every personality builds where they get through
             else SetUnloaders();
             if (st.Clock.Phase != Phase.Day) return;
-            // Round 5 (a night 2 loss: no stone arrow fired, the combiner waits for core level 2): a stone arrow personality grows the fire to
-            // level 2 as soon as the pile pays for it, so the combiner and its mine open on day 1.
-            if (P.Ammo != Personality.AmmoDial.Wood && st.Hearthfire.Level < 2 && st.Wrecks.Count == 0 && sim.Check(new GrowHearthfire()).Ok)
-            {
-                sim.Apply(new GrowHearthfire());
-                Log.Add($"t={st.Clock.Tick / 20,4}s grew the Hearthfire to level 2 early, for the combiner");
-            }
+            // (Round 5 tried growing the fire to level 2 at once for the combiner; round 6 showed it took day 1's wood from the towers: removed.)
             // Reinforce: one tower a second to stone, while the pile keeps 10 blocks for walls and rebuilding.
             if (P.Reinforce && st.PileByItem[st.ItemIndex("block")] > 15)
                 for (int s = 0; s < st.Buildings.High; s++)

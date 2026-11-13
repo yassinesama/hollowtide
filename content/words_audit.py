@@ -55,9 +55,7 @@ UNREACHED = {
 
 # Failures in shift-ui's files, sent to ui on 12 Nov: printed as "owed by ui" instead of failing, so make mac is not
 # blocked. Remove a line when ui fixes it; a new failure in a ui file still fails.
-OWED_BY_UI = [
-    "the sim can answer not_found,",
-]
+OWED_BY_UI = []   # all fixed by ui in 2f0f0d9
 
 
 def num(s):

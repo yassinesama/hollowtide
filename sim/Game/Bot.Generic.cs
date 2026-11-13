@@ -74,6 +74,15 @@ namespace Hollowtide.Game
             var g = NewGroup("night one");
             int towers = 0;
             var feed = new List<(Vec2 at, (string, int) to)>(); // each tower to feed: where it stands, and its plan step or map id
+            // 13 Nov evening (the planner, Yassine's order of thought): the walls first, on the narrowest cut the enemies cross; the towers are
+            // then scored on a night played with those walls standing.
+            var laneWalls = new List<(Vec2, Vec2)?>();
+            for (int i = 0; i < lanes.Count; i++)
+            {
+                float beyond = Shaped && P.Planner && P.Walls != Personality.WallDial.None ? TrafficWallBeyond(laneRoads[i], lanes[i], 2f) : -1f;
+                laneWalls.Add(beyond >= 0 ? AcrossRoad(laneRoads[i], lanes[i], beyond) : null);
+            }
+            foreach (var lw in laneWalls) if (lw is (Vec2, Vec2) w) plannedWalls.Add(w);
             for (int i = 0; i < lanes.Count; i++)
             {
                 int want = lanes.Count == 1 ? 3 : i == 0 ? 2 : 1;
@@ -93,7 +102,7 @@ namespace Hollowtide.Game
             }
             if (!(Shaped && P.Walls == Personality.WallDial.None))
                 for (int i = 0; i < lanes.Count; i++)
-                    if (AcrossRoad(laneRoads[i], lanes[i], Shaped ? 2f : 4f) is (Vec2 wa, Vec2 wb)) Step(g, new PlaceWall(wa, wb, "palisade"));   // round 7: 2 m out, inside every lane tower's reach
+                    if ((Shaped && P.Planner ? laneWalls[i] : AcrossRoad(laneRoads[i], lanes[i], Shaped ? 2f : 4f)) is (Vec2 wa, Vec2 wb)) Step(g, new PlaceWall(wa, wb, "palisade"));   // round 7: 2 m out, inside every lane tower's reach
             foreach (var (at, to) in feed)
             {
                 var wn = NearestNode("woods", at, take: false);

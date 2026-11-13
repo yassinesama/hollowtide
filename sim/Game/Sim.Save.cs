@@ -70,6 +70,21 @@ namespace Hollowtide.Game
         }, SnapshotExternals());
 
         /// <summary>
+        /// 13 Nov evening (the planner bot looks ahead with the real game): an independent copy of this game at this tick, its own state and
+        /// world, sharing only the content and the map (read only). What happens in the copy never reaches this game. Throws when the copy does
+        /// not hash the same.
+        /// </summary>
+        public Sim Copy()
+        {
+            var state = SaveState();
+            var sim = new Sim(Map, Content, startSeed, options.Clone());
+            Snapshot.ReadInto(state, sim, sim.SnapshotExternals());
+            sim.World.OnEnemyDied = sim.OnEnemyDied;
+            if (sim.TickCount != TickCount || sim.Hash() != Hash()) throw new SnapshotRefused("the copy did not come out the same");
+            return sim;
+        }
+
+        /// <summary>
         /// The game from SaveState's bytes, exactly as it was (same tick, same hash). map and content must be what the game was started with; options
         /// as first started (the ring and tutorial come from the save). Throws SnapshotRefused when this build cannot load it (an older build, other
         /// content, another map, damaged bytes): fall back to Resume with the command log.

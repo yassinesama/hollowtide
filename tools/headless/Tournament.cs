@@ -203,6 +203,7 @@ namespace Hollowtide.Headless
             public int FirstFireHitTick = -1;
             public readonly SortedDictionary<string, int> ArcherKillsBy = new SortedDictionary<string, int>(StringComparer.Ordinal);
             public readonly SortedDictionary<string, int> StandingAtDusk = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            public int PlanksAtDusk, NotConnectedAtDusk;
         }
 
         public sealed class GameResult
@@ -214,7 +215,8 @@ namespace Hollowtide.Headless
             public ulong Seed, SimHash;
             public int Ring, LostNight, LastNight, Ticks;
             public bool Won, ReachedWinter, SurvivedWinter;
-            public float LowestCorePct = 100f, RunSeconds;
+            public float LowestCorePct = 100f, RunSeconds, PlannerSeconds;
+            public int WallsBuilt, WallsNeverTouched, PlannerCopies;
             public readonly List<NightStats> Nights = new List<NightStats>();
 
             public string GameJson()
@@ -252,7 +254,9 @@ namespace Hollowtide.Headless
                  .Arr("techs", Nights.SelectMany(n => n.Techs.Select(t => t + "@n" + n.Night)))
                  .F("hero_damage_taken", Nights.Sum(n => n.HeroDamageTaken)).F("hero_bow_damage", Nights.Sum(n => n.DamageBy.Where(kv => kv.Key == "hero_bow").Sum(kv => kv.Value)))
                  .F("hero_sword_damage", Nights.Sum(n => n.DamageBy.Where(kv => kv.Key == "hero_sword").Sum(kv => kv.Value))).N("towers_lost_to_archers", Nights.Sum(n => n.TowersLostToArchers))
-                 .N("archer_kills", Nights.Sum(n => n.ArcherKillsBy.Values.Sum()));
+                 .N("archer_kills", Nights.Sum(n => n.ArcherKillsBy.Values.Sum()))
+                 .N("planks_at_dusk_1", Nights.Count > 0 ? Nights[0].PlanksAtDusk : 0).N("walls_built", WallsBuilt).N("walls_never_touched", WallsNeverTouched)
+                 .F("planner_seconds", PlannerSeconds).N("planner_copies", PlannerCopies);
                 return j.Done();
             }
 
@@ -272,7 +276,8 @@ namespace Hollowtide.Headless
                  .N("first_breach_tick", n.Breaches.Count > 0 ? n.Breaches[0].tick : -1).N("first_fire_hit_tick", n.FirstFireHitTick)
                  .N("alive_at_first_breach", n.Breaches.Count > 0 ? n.Breaches[0].alive : 0)
                  .F("breach_to_fire_seconds", n.Breaches.Count > 0 && n.FirstFireHitTick >= n.Breaches[0].tick ? (n.FirstFireHitTick - n.Breaches[0].tick) / 20f : -1f)
-                 .Arr("breaches", n.Breaches.Select(b => $"{b.tick}:{b.by}:{b.dist:0}m:{b.alive}alive"));
+                 .Arr("breaches", n.Breaches.Select(b => $"{b.tick}:{b.by}:{b.dist:0}m:{b.alive}alive"))
+                 .N("planks_at_dusk", n.PlanksAtDusk).N("not_connected_at_dusk", n.NotConnectedAtDusk);
                 return j.Done();
             }
         }
@@ -400,9 +405,11 @@ namespace Hollowtide.Headless
             };
             var lastAttacker = new Dictionary<int, int>();                                       // building id: the enemy kind that last hurt it
             var lastWallAttacker = new Dictionary<int, int>();                                   // wall piece id: the enemy kind that last hit it
+            var wallsSeen = new HashSet<int>(); var wallsTouched = new HashSet<int>();   // 13 Nov evening: walls never touched (a wall with no purpose)
             void WallHit(int wallId, int enemyKind, float dmg)
             {
                 if (cur == null || enemyKind < 0) return;
+                wallsTouched.Add(wallId);
                 lastWallAttacker[wallId] = enemyKind;
                 string k = t.Enemies[enemyKind].Name;
                 cur.WallDamageBy[k] = (cur.WallDamageBy.TryGetValue(k, out var wd) ? wd : 0) + dmg;
@@ -534,7 +541,21 @@ namespace Hollowtide.Headless
                 bool heroDead = st.Hero.State == HeroState.Dead;
                 if (heroDead && !heroWasDead) cur.HeroDeaths++;
                 heroWasDead = heroDead;
-                if (st.Clock.Phase == Phase.Dusk && lastPhase == Phase.Day) Standing(sim, cur.StandingAtDusk);
+                if (st.Clock.Phase == Phase.Dusk && lastPhase == Phase.Day)
+                {
+                    Standing(sim, cur.StandingAtDusk);
+                    // 13 Nov evening (the planner's measures): planks in the pile, and buildings the game itself says are idle for want of a
+                    // connection: nothing coming in (NoInput, a tower's NoAmmo) or their output with no way out (OutputFull, no belt out).
+                    int plank = st.ItemIndex("plank");
+                    cur.PlanksAtDusk = plank >= 0 ? st.PileByItem[plank] : 0;
+                    var wb = sim.World.Buildings;
+                    for (int s = 0; s < wb.High; s++)
+                    {
+                        if (!wb.IsAlive(s) || wb.Items[s].Wrecked) continue;
+                        var bi = wb.Items[s];
+                        if (bi.Idle == IdleReason.NoInput || bi.Idle == IdleReason.NoAmmo || (bi.Idle == IdleReason.OutputFull && bi.OutWayCount == 0)) cur.NotConnectedAtDusk++;
+                    }
+                }
                 lastPhase = st.Clock.Phase;
                 if (bot != null && bot.WoodSpentRebuilding != woodRebuiltSeen) { cur.WoodSpentRebuilding += bot.WoodSpentRebuilding - woodRebuiltSeen; woodRebuiltSeen = bot.WoodSpentRebuilding; }
                 while (bot != null && techsSeen < bot.Bought.Count) { cur.Techs.Add(bot.Bought[techsSeen].tech); techsSeen++; }
@@ -547,6 +568,7 @@ namespace Hollowtide.Headless
                 }
                 if (st.Clock.Tick % 20 == 0)                                                     // once a game second
                 {
+                    for (int s = 0; s < sim.World.Walls.High; s++) if (sim.World.Walls.IsAlive(s)) wallsSeen.Add(sim.World.Walls.IdOf(s));
                     if (heroDead) cur.HeroDeadSeconds++;
                     int alive = 0;
                     for (int s = 0; s < st.Enemies.High; s++) if (st.Enemies.IsAlive(s)) alive++;
@@ -585,6 +607,9 @@ namespace Hollowtide.Headless
             r.SurvivedWinter = r.ReachedWinter && (r.LostNight == 0 ? r.LastNight >= Math.Min(winterLast, nights) : r.LostNight > winterLast);
             r.SimHash = sim.Hash();
             r.RunSeconds = (float)watch.Elapsed.TotalSeconds;
+            r.WallsBuilt = wallsSeen.Count;
+            foreach (int id in wallsSeen) if (!wallsTouched.Contains(id)) r.WallsNeverTouched++;
+            if (bot != null) { r.PlannerSeconds = bot.PlannerMilliseconds / 1000f; r.PlannerCopies = bot.PlannerCopies; }
             return r;
         }
 

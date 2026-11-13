@@ -48,10 +48,15 @@ namespace Hollowtide.Game
         /// at its head and its tail running on into the Hearthfire (arrows made by day are stored, not lost).
         /// </summary>
         public int Columns;
+        /// <summary>
+        /// 13 Nov evening (Yassine's review of the yassine bot: "play like in chess and guess what's next"; DESIGN.md, the planner): the
+        /// newcomer's dials, but towers and walls are placed from a traffic map, the coming night played on a copy of the game.
+        /// </summary>
+        public bool Planner;
 
         /// <summary>The dials in one line, for the data file and the replay index.</summary>
         public string Dials() =>
-            $"walls={Walls} towers={Towers} ammo={Ammo} mix={Mix} economyFirst={EconomyFirst} bank={Bank} hero={Hero} tech={Tech} units={Units} reinforce={Reinforce} newcomer={NewcomerPlan} reference={Reference} scale={ScaleToWave} columns={Columns}";
+            $"walls={Walls} towers={Towers} ammo={Ammo} mix={Mix} economyFirst={EconomyFirst} bank={Bank} hero={Hero} tech={Tech} units={Units} reinforce={Reinforce} newcomer={NewcomerPlan} reference={Reference} scale={ScaleToWave} columns={Columns}" + (Planner ? " planner=True" : "");
 
         public Personality Copy() => (Personality)MemberwiseClone();
 
@@ -66,7 +71,7 @@ namespace Hollowtide.Game
         }
 
         /// <summary>The named personalities, in the order they are reported.</summary>
-        public static readonly string[] Names = { "optimiser", "newcomer", "turtle", "greedy", "hero_carry", "many_towers", "few_strong", "combiner", "upgrader", "yassine" };
+        public static readonly string[] Names = { "optimiser", "newcomer", "turtle", "greedy", "hero_carry", "many_towers", "few_strong", "combiner", "upgrader", "yassine", "planner" };
 
         public static Personality Named(string name)
         {
@@ -82,6 +87,7 @@ namespace Hollowtide.Game
                 case "combiner": return new Personality { Name = name, Walls = WallDial.Bit, Ammo = AmmoDial.StoneArrows, Mix = MixDial.ArrowOnly, Hero = HeroDial.Carrier, Tech = TechDial.Towers };
                 case "upgrader": return new Personality { Name = name, Walls = WallDial.Bit, Towers = TowerDial.FewStrong, Mix = MixDial.All, Hero = HeroDial.Carrier, Tech = TechDial.Balanced, Reinforce = true, Units = UnitDial.Some };
                 case "yassine": return new Personality { Name = name, EconomyFirst = true, Bank = 20, Walls = WallDial.Lot, Ammo = AmmoDial.StoneArrows, Mix = MixDial.PlusCatapult, Hero = HeroDial.Fighter, Tech = TechDial.Towers, Columns = 5 };
+                case "planner": return new Personality { Name = name, NewcomerPlan = true, Walls = WallDial.Bit, Ammo = AmmoDial.StoneArrows, Mix = MixDial.PlusCatapult, Bank = 10, Hero = HeroDial.Fighter, Planner = true };
                 default: throw new ArgumentException("no personality " + name);
             }
         }
@@ -90,7 +96,7 @@ namespace Hollowtide.Game
     public sealed partial class Bot
     {
         /// <summary>Which bot played a row of tournament data: reference (the generic bot of before), family-1 (the first dials, 13 Nov), family-2 (scaled to the wave), or none.</summary>
-        public string Version => P == null ? "none" : P.Reference ? "reference" : P.ScaleToWave ? "family-2" : "family-1";
+        public string Version => P == null ? "none" : P.Reference ? "reference" : P.Planner ? "planner-1" : P.ScaleToWave ? "family-2" : "family-1";
 
         /// <summary>The personality playing, or null for the bots of before (first map plan, newcomer hook, benches).</summary>
         public readonly Personality P;
@@ -129,6 +135,7 @@ namespace Hollowtide.Game
         /// </summary>
         Vec2 TowerSpot(string kind, Vec2 lane, List<Vec2> road, int nth)
         {
+            if (Shaped && P.Planner && TrafficSpot(kind) is Vec2 planned) return planned;
             var t = sim.Content.Tables;
             int k = t.FindBuilding(kind);
             float range = k >= 0 ? t.Buildings[k].Range + sim.World.TowerRangeAdd : 12f;

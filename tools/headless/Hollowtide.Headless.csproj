@@ -12,6 +12,11 @@
     <TieredPGO>true</TieredPGO>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Small standalone checks with their own project (probes/fma: does .NET round a + b * c once or twice?), not part of this tool. -->
+    <Compile Remove="probes/**" />
+    <None Remove="probes/**" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../sim/Core/Hollowtide.Core.csproj" />
     <ProjectReference Include="../../sim/Game/Hollowtide.Game.csproj" />
     <ProjectReference Include="../../sim/View/Hollowtide.View.csproj" />

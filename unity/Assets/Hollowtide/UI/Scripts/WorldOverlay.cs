@@ -391,6 +391,8 @@ namespace Hollowtide.UI
         // A rock whose ore the core has not opened yet: "Core level 3" over it (11 Nov, sim locked_<level>).
         void LockedNodes(UiState s)
         {
+            // A guided game shows them only on a step about the core (12 Nov: "Core level 2" signs everywhere).
+            if (TopStrip.GuidedGame(s) && !s.tutorial.allow.Contains("core:grow")) return;
             foreach (var n in s.nodes)
             {
                 if (n.openLevel <= s.hearthfire.level || n.remaining <= 0) continue;

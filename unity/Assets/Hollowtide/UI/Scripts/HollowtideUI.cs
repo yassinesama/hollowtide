@@ -375,7 +375,10 @@ namespace Hollowtide.UI
             pause.OnRestart = () => { ClosePause(); PlayAgain(); };
             // "Back to menu": the game saves, then the start menu (11 Nov).
             pause.OnMainMenu = BackToMenu;
+            // Exit game (12 Nov, Yassine): the save first, then the app closes.
+            pause.OnExit = () => { Debug.Log("ui: exit game from the pause menu, saving first"); Game.SaveAndLeave(QuitApp); };
             menu.Game = () => Game;
+            menu.OnExit = QuitApp;   // the start menu has no game running: "Back to menu" saved already
             menu.OnContinue = done => { banners.SetRestarting(true); Game.ContinueSave(() => { done(); NewRunReady(); }); };
             pause.OnMusic = v => Game.SetMusicVolume(v);
             pause.OnEffects = v => Game.SetEffectsVolume(v);
@@ -533,6 +536,16 @@ namespace Hollowtide.UI
 
         // The pause menu: the top strip's Menu button, or Escape with nothing in hand.
         public bool PauseOpen => pause != null && pause.Open;
+
+        static void QuitApp()
+        {
+            Debug.Log("ui: exit game");
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
         public void OpenPause()
         {
             if (pause.Open || menu.Open) return;
@@ -754,7 +767,7 @@ namespace Hollowtide.UI
             if (pause.Open)
             {
                 hints.Hide();
-                if (ScriptedInput == null && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Space))) ClosePause();
+                if (ScriptedInput == null && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Space))) { if (pause.Asking) pause.CancelAsk(); else ClosePause(); }
                 return;
             }
             var input = ScriptedInput ?? UiInput.FromMouse();
@@ -924,6 +937,9 @@ namespace Hollowtide.UI
         Spotlight spotlight;
         QuestLog questLog;
         public QuestLog Quests => questLog;
+        // For the shots' frame check: what the spotlight lights (screen rects) and the frames it drew round them.
+        public List<Rect> SpotTargets => spotLit;
+        public List<Rect> SpotFrames => spotlight != null ? spotlight.FrameRects() : new List<Rect>();
         readonly List<Rect> spotLit = new List<Rect>();
         int selectedSent;
         void SpotlightFrame(UiState s)
@@ -945,11 +961,11 @@ namespace Hollowtide.UI
                     var b = s.buildings.Find(x => x.id == selection.SelectedId);
                     if (!Spotlight.MaySelect(t, selection.SelectedId, b?.kind)) selection.Clear();
                 }
-                float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
+                // The button's own rect, never a square guessed round a point (a retina screen showed it off by half a button).
                 foreach (var kind in Spotlight.BarOf(t))
                 {
-                    var at = bar.ButtonOnScreen(kind);
-                    if (at.HasValue) spotLit.Add(new Rect(at.Value.x - 36f * k, at.Value.y - 36f * k, 72f * k, 72f * k));
+                    var rt = bar.ButtonRect(kind);
+                    if (rt != null) spotLit.Add(Spotlight.ScreenRect(rt));
                 }
             }
             spotlight.Apply(t, spotLit);
@@ -1280,7 +1296,9 @@ namespace Hollowtide.UI
             }
             // First Night's glowing line, once the player stalls on it.
             var tl = s.tutorial;
-            if (tl.active && tl.stalled && !tl.done && tl.isLine) marks.Bar(tl.from, tl.to, 0.5f, 0.1f, new Color(1f, 0.85f, 0.3f, 0.8f));
+            // Old First Night only: a guided step is free (12 Nov), and a straight gold line from giver to taker
+            // read as "lay it here" beside the real route ghost.
+            if (tl.active && tl.stalled && !tl.done && tl.isLine && !TopStrip.GuidedGame(s)) marks.Bar(tl.from, tl.to, 0.5f, 0.1f, new Color(1f, 0.85f, 0.3f, 0.8f));
 
             // A belt that ends in the open: a small yellow post at its end, items will stop there.
             foreach (var b in s.belts)

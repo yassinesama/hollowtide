@@ -51,7 +51,7 @@ namespace Hollowtide.UI.Check
         [InlineData("resource_locked_iron", "Iron ore is not open on this map yet")]
         [InlineData("resource_locked_coal", "Coal is not open on this map yet")]
         [InlineData("resource_locked", "This rock is not open on this map yet")]
-        [InlineData("max_level", "Max level")]
+        [InlineData("max_level", "Already at its top level")]
         [InlineData("no_cross", "Cannot cross here")]
         [InlineData("belt_crossing", "Crosses your belt, use a merge")]
         [InlineData("belt_in_the_way", "A belt is in the way, take it down first")]

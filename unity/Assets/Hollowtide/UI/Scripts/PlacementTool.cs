@@ -431,7 +431,7 @@ namespace Hollowtide.UI
                 CursorText += ". " + (linksKnown && planLinks.Count > 0 ? GhostArrows.Words(planLinks, planKinds, LinkName)
                     : GhostArrows.Counted(GhostArrows.ForFork(null, BeltDown)) ?? GhostArrows.Words(null, planKinds, LinkName));
             if (check.turned) CursorText += ". Turned to follow the belt";
-            if (Row.workRadius > 0f) WorkCircle(game.State, p, check, sure);   // its circle and the count replace the hint
+            if (Row.workRadius > 0f) WorkCircle(game, game.State, p, check, sure);   // its circle and the count replace the hint
             if (Row.range > 0f) { Ring(p, Row.range, new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
             if (Row.sight > 0f) Ring(p, Row.sight, new Color(0.6f, 0.85f, 1f, 0.5f));
             // Over a belt line (11:00 rule, 9 Nov): a building splices in, belt in at its back and out at
@@ -727,15 +727,8 @@ namespace Hollowtide.UI
         void RoadPoints(IUiGame game, List<Vector2> into)
         {
             into.Clear(); roadKnown = true; roadRefusal = null; roadTurned = false;
-            // A guided belt step lays one fixed line whatever corner the mouse takes (sim BeltLine, 12 Nov):
-            // the ghost is that line, giver to taker, never the live route.
-            var line = game.State.tutorial.Guided ? game.State.tutorial.beltLine : null;
-            if (line != null && line.Count >= 2)
-            {
-                into.AddRange(line);
-                roadTurned = (dragFrom.p - line[line.Count - 1]).sqrMagnitude < (dragFrom.p - line[0]).sqrMagnitude;
-                return;
-            }
+            // Guided steps are free since 12 Nov (Yassine: "let me build whatever I want"): a belt step shows the
+            // normal route ghost, no fixed line.
             stops.Clear(); stops.Add(dragFrom.p); stops.AddRange(waypoints); stops.Add(dragTo.p);
             for (int i = 1; i < stops.Count; i++)
             {
@@ -924,16 +917,21 @@ namespace Hollowtide.UI
         // A thin ring on the ground at the work radius, and "7 trees in reach" (the game's own count
         // once it answers, which is the number behind its no_node refusal; a count from the nodes the
         // UI sees until then).
-        void WorkCircle(UiState s, Vector2 p, UiResult check, bool sure)
+        void WorkCircle(IUiGame game, UiState s, Vector2 p, UiResult check, bool sure)
         {
             float r = Row.workRadius;
             bool trees = BarRow.WorksTrees(Row);
-            int n = check.inReach ?? CountInReach(s, p, r, trees);
+            // The game's count only when its answer is about reach: a refusal for another reason (guided_spot,
+            // 12 Nov) carries a count of 0 that means nothing, and showed "No trees in reach" among trees.
+            bool aboutReach = check.ok || check.reason == "no_node";
+            int n = check.inReach.HasValue && aboutReach ? check.inReach.Value : CountInReach(s, p, r, trees);
             // The reach ring says only reach (11 Nov, the valley's "No trees in reach"): green with at
             // least one tree or rock inside, red with none. Each nearby node lights up too, green inside
             // the reach, red just outside it, so the refusal shows before the click.
             Ring(p, r, n > 0 ? GreenGhost : RedGhost);
-            LightNodes(s, p, r, trees);
+            // The trees in reach blink in the world now (world's WorkReach, 12 Nov); the red and green rings on
+            // them are gone, red read as forbidden.
+            game?.HoldWorkReach(p, r, trees);
             string what = trees ? (n == 1 ? "tree" : "trees") : (n == 1 ? "rock" : "rocks");
             // The ore is there but not open yet (11 Nov, sim locked_<level>): say which and when.
             if (check.reason != null && check.reason.StartsWith("locked_"))
@@ -944,7 +942,18 @@ namespace Hollowtide.UI
                 CursorColor = UiKit.Bad;
                 return;
             }
+            // Whatever else the game refuses for, its own words: a wrong reason on screen is worse than none.
+            if (sure && !check.ok && !aboutReach && !string.IsNullOrEmpty(check.reason) && check.reason != "unchecked") { CursorText = catalog.ReasonText(check.reason); CursorColor = UiKit.Bad; return; }
             if (n == 0 || check.reason == "no_node") { CursorText = "No " + (trees ? "trees" : "rocks") + " in reach: move it closer"; CursorColor = UiKit.Bad; return; }
+            // Enough to grow back? (12 Nov, Yassine: build at any group of trees) "Trees in reach 5 / 4 needed",
+            // green when enough, amber when not; still allowed either way.
+            if (check.inReachNeeded.HasValue && aboutReach && (check.ok || !sure))
+            {
+                int need = check.inReachNeeded.Value;
+                CursorText = (trees ? "Trees" : "Rocks") + " in reach " + n + " / " + need + " needed" + (n >= need ? "" : ": they will run out") + (ConfirmMode ? "" : ". Click to build");
+                CursorColor = n >= need ? UiKit.Good : UiKit.Flame;   // amber
+                return;
+            }
             CursorText = check.ok || !sure ? n + " " + what + " in reach" + (ConfirmMode ? "" : ". Click to build") : catalog.ReasonText(check.reason);
             CursorColor = check.ok || !sure ? UiKit.Text : UiKit.Bad;
         }

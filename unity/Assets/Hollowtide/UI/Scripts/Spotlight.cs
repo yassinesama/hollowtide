@@ -7,8 +7,8 @@ namespace Hollowtide.UI
     // The guided start's spotlight (12 Nov, docs/DESIGN.md "the guided start"): while a guided step lists what
     // it allows, the screen shows only that control, lit, and nothing else takes a click. Hidden, not greyed.
     // Runs last in the frame, after every panel refreshed itself, so what it hides stays hidden on screen.
-    // The sim refuses anything else with guided_step or guided_spot, so a key or a click that slips past is
-    // still a no with words. A step with no list (old First Night) leaves the screen alone.
+    // In the world nothing is refused for its position (12 Nov, free steps): a valid click for the tool in hand
+    // is built where the player chose. A step with no list (old First Night) leaves the screen alone.
     public class Spotlight
     {
         // Panels with nothing for a guided step: hidden whole.
@@ -53,9 +53,9 @@ namespace Hollowtide.UI
             return kinds;
         }
 
-        // A building the step lets the player open: select:<kind> or select:<id>.
-        public static bool MaySelect(UiTutorial t, int id, string kind) =>
-            !t.Guided || t.allow.Contains("select:" + id) || (kind != null && t.allow.Contains("select:" + kind));
+        // Any building may be opened on any step (12 Nov, guided steps are free); its card still shows only the
+        // buttons the step allows. Kept as the one place to change it back.
+        public static bool MaySelect(UiTutorial t, int id, string kind) => true;
 
         // The hero panel shows when the step asks something of the hero beyond walking.
         public static bool HeroShown(UiTutorial t)
@@ -116,6 +116,9 @@ namespace Hollowtide.UI
             layer.SetAsLastSibling();
             foreach (var name in Never) Hide(Find(name)?.gameObject);
             if (!HeroShown(t)) Hide(Find("HeroPanel")?.gameObject);
+            // The red "stopped buildings" badge is not a button of its own: hidden by name (12 Nov, a "1" showed on a step).
+            var strip = Find("TopStrip");
+            if (strip != null) foreach (var tr in strip.GetComponentsInChildren<RectTransform>(true)) if (tr.name == "red badge") Hide(tr.gameObject);
             foreach (var name in Sorted)
             {
                 var root = Find(name);
@@ -131,16 +134,36 @@ namespace Hollowtide.UI
             ShowAgain();   // whatever this step no longer hides comes back
             // A soft gold frame, breathing, round each lit control.
             float pulse = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 5f);
-            var canvas = layer.GetComponentInParent<Canvas>();
-            float k = canvas != null && canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
+            // The lit rect is in screen pixels; the frame is placed in the layer's own units from the same corners,
+            // so it matches the target at any canvas scale (Pad units of margin round it).
             foreach (var r in lit)
             {
                 var f = Frame(used++);
-                f.rectTransform.position = r.center;
-                f.rectTransform.sizeDelta = new Vector2(r.width / k + 10f, r.height / k + 10f);
+                Vector2 a = layer.InverseTransformPoint(new Vector3(r.xMin, r.yMin, 0f));
+                Vector2 b = layer.InverseTransformPoint(new Vector3(r.xMax, r.yMax, 0f));
+                f.rectTransform.anchoredPosition = Vector2.zero;
+                f.rectTransform.localPosition = new Vector3((a.x + b.x) / 2f, (a.y + b.y) / 2f, 0f);
+                f.rectTransform.sizeDelta = new Vector2(Mathf.Abs(b.x - a.x) + 2f * Pad, Mathf.Abs(b.y - a.y) + 2f * Pad);
                 var c = UiKit.Gold; c.a = pulse; f.GetComponent<Outline>().effectColor = c;
             }
             Frames(used);
+        }
+
+        // Margin round a lit control, in canvas units.
+        public const float Pad = 5f;
+
+        // The frames drawn this frame, in screen pixels, without their margin (for the frame against target check).
+        public List<Rect> FrameRects()
+        {
+            var list = new List<Rect>();
+            foreach (var f in frames)
+            {
+                if (!f.gameObject.activeSelf) continue;
+                var r = ScreenRect(f.rectTransform);
+                float m = Pad * f.rectTransform.lossyScale.x;
+                list.Add(Rect.MinMaxRect(r.xMin + m, r.yMin + m, r.xMax - m, r.yMax - m));
+            }
+            return list;
         }
 
         Image Frame(int i)

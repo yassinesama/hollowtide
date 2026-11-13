@@ -6,7 +6,8 @@ namespace Hollowtide.UI
     // The pause menu: Escape with nothing in hand, or the top strip's Menu button. The world stops
     // through the same pause as Space (SetSpeed 0), so the game's Paused and Unpaused sounds play and
     // the menu plays no click of its own when it opens or closes. Inside: Resume, two volume sliders
-    // (music, effects), Restart and Main menu. Escape closes it again.
+    // (music, effects), Restart, Back to menu and Exit game (12 Nov, Yassine), which asks once inside our own
+    // panel ("Exit the game? Your game is saved.") before the game saves and quits. Escape closes it again.
     public class PauseMenu
     {
         readonly RectTransform root;
@@ -15,7 +16,9 @@ namespace Hollowtide.UI
         bool filling;   // setting the sliders from the game: no change goes back
 
         public bool Open => root.gameObject.activeSelf;
-        public System.Action OnResume, OnRestart, OnMainMenu;
+        public System.Action OnResume, OnRestart, OnMainMenu, OnExit;
+        readonly RectTransform ask;
+        public bool Asking => ask.gameObject.activeSelf;
         public System.Action<float> OnMusic, OnEffects;   // 0 to 1
 
         public PauseMenu(Transform parent)
@@ -24,16 +27,30 @@ namespace Hollowtide.UI
             shade.raycastTarget = true;
             root = shade.rectTransform.Fill();
             var panel = UiKit.Framed("panel", root, UiKit.Panel);
-            panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(440, 430));
+            panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(440, 496));
             var t = panel.transform;
             var title = UiKit.Label("title", t, "Paused", 36, UiKit.Gold, TextAnchor.MiddleCenter, true);
             title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -18), new Vector2(0, 46));
 
-            Big(t, "resume", "Resume", -86, () => OnResume?.Invoke(), false);
+            Big(t, "resume", MenuPlan.Pause[0], -86, () => OnResume?.Invoke(), false);
             music = Row(t, "Music", -164, out musicValue, v => OnMusic?.Invoke(v));
             effects = Row(t, "Effects", -214, out effectsValue, v => OnEffects?.Invoke(v));
-            Big(t, "restart", "Restart", -290, () => OnRestart?.Invoke(), true);
-            Big(t, "mainmenu", "Back to menu", -356, () => OnMainMenu?.Invoke(), true);   // saves first (11 Nov)
+            Big(t, "restart", MenuPlan.Pause[1], -290, () => OnRestart?.Invoke(), true);
+            Big(t, "mainmenu", MenuPlan.Pause[2], -356, () => OnMainMenu?.Invoke(), true);   // saves first (11 Nov)
+            Big(t, "exit", MenuPlan.Pause[3], -422, AskExit, true);
+
+            // The one question before quitting, on a solid card over the menu.
+            var card = UiKit.Framed("exit ask", t, UiKit.Panel);
+            ask = card.rectTransform;
+            ask.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            card.raycastTarget = true;
+            var words = UiKit.Label("words", ask, "Exit the game?\nYour game is saved.", 24, UiKit.Text, TextAnchor.MiddleCenter, true);
+            words.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 60), new Vector2(-40, 80));
+            var yes = UiKit.Button("exit yes", ask, "Exit", 22, () => { ask.gameObject.SetActive(false); OnExit?.Invoke(); });
+            yes.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-90, -40), new Vector2(160, 52));
+            var no = UiKit.Button("exit no", ask, "Stay", 22, () => ask.gameObject.SetActive(false));
+            no.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(90, -40), new Vector2(160, 52));
+            ask.gameObject.SetActive(false);
             root.gameObject.SetActive(false);
         }
 
@@ -70,7 +87,10 @@ namespace Hollowtide.UI
             root.gameObject.SetActive(true);
         }
 
-        public void Hide() => root.gameObject.SetActive(false);
+        void AskExit() { ask.SetAsLastSibling(); ask.gameObject.SetActive(true); }
+        public void CancelAsk() => ask.gameObject.SetActive(false);
+
+        public void Hide() { ask.gameObject.SetActive(false); root.gameObject.SetActive(false); }
 
         // For the screenshot run: move a slider as if dragged.
         public void SetMusicSlider(float v01) => music.value = Mathf.Round(Mathf.Clamp01(v01) * 100f);

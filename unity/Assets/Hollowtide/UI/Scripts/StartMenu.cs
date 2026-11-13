@@ -36,7 +36,8 @@ namespace Hollowtide.UI
         readonly System.Collections.Generic.List<Button> testButtons = new System.Collections.Generic.List<Button>();
         // The game behind the menu: a save to continue, the test maps, the loading progress.
         public System.Func<IUiGame> Game;
-        public System.Action<System.Action> OnContinue;   // resume the save, then the callback when it stands
+        public System.Action<System.Action> OnContinue;
+        public System.Action OnExit;   // quit the app (the start menu has nothing unsaved)   // resume the save, then the callback when it stands
         string testsBuiltFor;
         readonly System.Action<string> onStart;
         readonly System.Action<bool> onPause;   // true: stop the world, false: carry on
@@ -80,7 +81,10 @@ namespace Hollowtide.UI
             testsRow = UiKit.Rect("tests", choices);
             testsRow.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0, -172), new Vector2(760, 40));
             var cb = UiKit.Button("credits", choices, "Credits", 16, ShowCredits);
-            cb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -250), new Vector2(160, 40));
+            cb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-90, -250), new Vector2(160, 40));
+            var exitEntry = MenuPlan.Entries(false).Find(e => e.mode == MenuPlan.Exit);
+            var xb = UiKit.Button("exit", choices, exitEntry.label, 16, () => OnExit?.Invoke());
+            xb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(90, -250), new Vector2(160, 40));
 
             // After a pick: the words and a bar that follows the game's LoadProgress.
             loading = UiKit.Rect("loading", root).Fill();
@@ -326,7 +330,7 @@ namespace Hollowtide.UI
         }
 
         // For the screenshot log: what the choices show.
-        public string Words => (continueButton.gameObject.activeSelf ? "Continue (" + continueLine.text + "), " : "") + (GuidedBothDone ? "Campaign (big), Guided start, Endless" : "Guided start (big), Campaign, Endless") + ", Guided 1, Guided 2" + (testButtons.Count > 0 ? ", tests " + testButtons.Count : "") + (loading.gameObject.activeSelf ? ", loading" : "");
+        public string Words => (continueButton.gameObject.activeSelf ? "Continue (" + continueLine.text + "), " : "") + (GuidedBothDone ? "Campaign (big), Guided start, Endless" : "Guided start (big), Campaign, Endless") + ", Guided 1, Guided 2, Exit game" + (testButtons.Count > 0 ? ", tests " + testButtons.Count : "") + (loading.gameObject.activeSelf ? ", loading" : "");
 
         // While open the keyboard belongs to the menu; the loading bar follows the game.
         public void Keys()

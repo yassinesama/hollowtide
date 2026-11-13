@@ -192,8 +192,10 @@ namespace Hollowtide.UI
         public int mission = -1, missionCount, missionTotal;
         public string missionText;
         public bool missionDone;
+        // The least time the mission stays on screen, in seconds, from the sim per step (0: the UI's own 3 s).
+        public float missionMinShow;
         // A guided belt step's one line (sim BeltLine, tile centres giver to taker); empty on other steps.
-        public List<Vector2> beltLine = new List<Vector2>();
+        public List<Vector2> beltLine = new List<Vector2>();   // unused since free steps (12 Nov); kept for the bridge
         // True when the step lists what it allows: the spotlight hides the rest. Old First Night steps list nothing.
         public bool Guided => active && allow.Count > 0;
         public bool Allows(string token) => !Guided || allow.Contains(token);
@@ -480,6 +482,7 @@ namespace Hollowtide.UI
         public List<UiTile> tiles;                // for PlaceBeltPiece: the tiles it adds and the old ones whose look changes, may be null
         public List<UiPieceLink> links;           // for a fork or merge: the links the placement will make, may be null
         public int? inReach;                      // for a lumber camp or mine: trees or rocks of its kind inside its circle (the sim's count)
+        public int? inReachNeeded;                // how many it needs so they grow back before all are cut (sim, 12 Nov); null: not sent
         public List<Vector2> points;              // for PlaceBelt and PlaceBeltPiece: the belt as it will be laid, first to last the way items flow; null when refused
         public bool reversed;                     // the same: true when the drag was turned round to follow the flow
         public bool endsBesideBelt;               // for PlaceBelt: it ends against a belt's side, items wait there for a merge
@@ -557,6 +560,9 @@ namespace Hollowtide.UI
         // the UI opens the menu over a dark screen then. One save slot: HasSave, its words ("Night 3,
         // Mountain hold"), ContinueSave resumes it. SaveAndLeave is the in-game "Back to menu".
         // LoadProgress is 0 to 1 while a map or save loads, -1 when idle. TestMaps fill the Tests row.
+        // While a lumber camp or mine is held (12 Nov): the world blinks the trees or rocks it would reach, every
+        // frame it is called; it goes stale by itself a frame after the calls stop.
+        void HoldWorkReach(Vector2 ghostPos, float radius, bool trees) { }
         bool MenuFirst => false;
         bool HasSave => false;
         string SaveSummary => null;

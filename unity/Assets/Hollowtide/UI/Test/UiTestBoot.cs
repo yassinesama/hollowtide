@@ -1293,6 +1293,31 @@ namespace Hollowtide.UI.Test
                 yield return Frames(4);
                 GuidedCheck(dir, "ui-22a-guided-camp.png", tut);
                 yield return Shot(dir, "ui-22a-guided-camp.png");
+                // The gold frame against its button at three canvas scales (1, 1.5, 2: a retina screen is 2):
+                // every frame within 2 px of the button it lights, or a line in the overlap file.
+                {
+                    var scaler = ui.GetComponent<UnityEngine.UI.CanvasScaler>();
+                    var keepRes = scaler.referenceResolution;
+                    var frameWrong = new System.Text.StringBuilder();
+                    foreach (float scale in new[] { 1f, 1.5f, 2f })
+                    {
+                        scaler.referenceResolution = new Vector2(Screen.width / scale, Screen.height / scale);
+                        yield return Frames(3);
+                        var targets = ui.SpotTargets; var drawn = ui.SpotFrames;
+                        float worst = targets.Count == drawn.Count && targets.Count > 0 ? 0f : 999f;
+                        for (int i = 0; i < Mathf.Min(targets.Count, drawn.Count); i++)
+                        {
+                            var x = targets[i]; var y = drawn[i];
+                            worst = Mathf.Max(worst, Mathf.Max(Mathf.Max(Mathf.Abs(x.xMin - y.xMin), Mathf.Abs(x.xMax - y.xMax)), Mathf.Max(Mathf.Abs(x.yMin - y.yMin), Mathf.Abs(x.yMax - y.yMax))));
+                        }
+                        Debug.Log("ui shot: spotlight frame at canvas scale " + scale.ToString("0.0") + ": " + drawn.Count + " frames for " + targets.Count + " buttons, worst gap " + worst.ToString("0.0") + " px"
+                            + (targets.Count > 0 ? ", button " + targets[0] + (drawn.Count > 0 ? ", frame " + drawn[0] : "") : ""));
+                        if (worst > 2f) frameWrong.Append("ui-22a-guided-camp.png: at canvas scale " + scale.ToString("0.0") + " the gold frame is " + worst.ToString("0.0") + " px off its button\n");
+                    }
+                    scaler.referenceResolution = keepRes;
+                    yield return Frames(3);
+                    if (frameWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), frameWrong.ToString());
+                }
                 tut.hasSpot = false;
 
                 Guided("Read the lights: green works, amber is slow, red is stopped. Click a building and its card says why.", "Got it", "select:" + camp.kind, "hero:move");
@@ -1320,12 +1345,12 @@ namespace Hollowtide.UI.Test
                 // strip, the count the same as the game's.
                 // Missions take turns (one popup at a time): let the earlier shots' missions finish first (6 s at most).
                 float waitFrom = Time.unscaledTime;
-                while ((ui.Quests.Plan.HoldsOthers || ui.Quests.Plan.Now == MissionPlan.Phase.Waiting) && Time.unscaledTime - waitFrom < 6f) yield return null;
+                while ((ui.Quests.Plan.HoldsOthers || ui.Quests.Plan.Now == MissionPlan.Phase.Waiting || ui.Quests.Plan.Now == MissionPlan.Phase.Ticked) && Time.unscaledTime - waitFrom < 12f) yield return null;
                 Guided("Build 3 towers on the marked spots: they will hold the left.", null, "bar:arrow_tower", "place:arrow_tower", "hero:move");
                 tut.missionText = "Build 3 towers"; tut.missionCount = 0; tut.missionTotal = 3;
-                // Time it from the frame it really turns big (3 s at most).
+                // Time it from the frame it really turns big (the last mission's 2.5 s tick first, 6 s at most).
                 waitFrom = Time.unscaledTime;
-                while (ui.Quests.Plan.Now != MissionPlan.Phase.Big && Time.unscaledTime - waitFrom < 3f) yield return null;
+                while (ui.Quests.Plan.Now != MissionPlan.Phase.Big && Time.unscaledTime - waitFrom < 6f) yield return null;
                 float started = Time.unscaledTime;
                 yield return Frames(2);
                 bool bigAtStart = ui.Quests.BigShown;

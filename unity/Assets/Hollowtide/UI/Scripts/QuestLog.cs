@@ -12,6 +12,9 @@ namespace Hollowtide.UI
         public readonly MissionPlan Plan = new MissionPlan();
         readonly RectTransform bigRoot, log;
         readonly Text big, title, sentence, tick;
+        // The instruction line flashes gold when it changes inside the same mission (12 Nov), so a new step is seen.
+        string lastSentence; int lastMission = -2; float flashAt = -10f;
+        public bool Flashing => MissionPlan.Flash(Time.unscaledTime - flashAt) > 0f;
         readonly Button button;
         readonly Text buttonText;
         public System.Action<string> OnStepButton, OnNextGame;
@@ -60,6 +63,7 @@ namespace Hollowtide.UI
         // cover: how far down the strip reaches, in the parent's units. otherPopup: a toast or banner is up.
         public void Refresh(UiTutorial t, float cover, bool otherPopup)
         {
+            Plan.MinShowSeconds = t.missionMinShow;
             Plan.Update(Time.unscaledTime, t.Guided || (t.active && t.games > 0), t.mission, t.missionText ?? t.text, t.missionCount, t.missionTotal, t.missionDone, otherPopup);
             if (Plan.Now == MissionPlan.Phase.None) { Hide(); return; }
 
@@ -92,9 +96,17 @@ namespace Hollowtide.UI
             bool logOn = Plan.Now == MissionPlan.Phase.Docked || Plan.Now == MissionPlan.Phase.Ticked || Plan.Now == MissionPlan.Phase.Waiting && Plan.Text.Length > 0;
             log.gameObject.SetActive(logOn);
             if (!logOn) return;
-            title.text = Plan.LogLine;
-            tick.text = Plan.Now == MissionPlan.Phase.Ticked ? "✓" : "";
-            sentence.text = t.text ?? "";
+            // Done looks done (12 Nov, Yassine): green "Done", the tick, for the whole 2.5 s.
+            bool ticked = Plan.Now == MissionPlan.Phase.Ticked;
+            title.text = ticked ? "Done: " + Plan.LogLine : Plan.LogLine;
+            title.color = ticked ? UiKit.Good : UiKit.Gold;
+            tick.text = ticked ? "✓" : "";
+            // While the tick shows, the next step's words wait for their own mission (no mixed done and new).
+            string now = ticked ? "" : t.text ?? "";
+            if (!ticked && t.mission == lastMission && lastSentence != null && now != lastSentence) flashAt = Time.unscaledTime;
+            if (!ticked) { lastMission = t.mission; lastSentence = now; }
+            sentence.text = now;
+            sentence.color = Color.Lerp(UiKit.Text, UiKit.Gold, MissionPlan.Flash(Time.unscaledTime - flashAt));
             stepButton = t.button ?? "";
             nextGameId = t.finished && t.nextGame >= 0 && !string.IsNullOrEmpty(t.nextGameId) ? t.nextGameId : null;
             realGame = t.finished && nextGameId == null;

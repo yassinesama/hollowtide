@@ -7,7 +7,11 @@ namespace Hollowtide.UI
     // One thing at a time: a new mission waits while another popup shows, and holds the others while it is big.
     public sealed class MissionPlan
     {
-        public const float BigSeconds = 1.5f, GlideSeconds = 0.6f, TickSeconds = 1.0f;
+        // A success stays readable (12 Nov, Yassine: "it lasts 1 or 2 s and I barely have the time to see"): the
+        // tick shows TickSeconds, and a mission never leaves less than MinTotalSeconds after it came up big, or
+        // the step's own minimum from the sim (MinShowSeconds) when that is longer.
+        public const float BigSeconds = 1.5f, GlideSeconds = 0.6f, TickSeconds = 2.5f, MinTotalSeconds = 3f;
+        public float MinShowSeconds;
         public enum Phase { None, Waiting, Big, Glide, Docked, Ticked }
 
         public Phase Now { get; private set; } = Phase.None;
@@ -21,13 +25,22 @@ namespace Hollowtide.UI
 
         int mission = -1, pending = -1;
         string pendingText;
-        float phaseAt;
+        float phaseAt, bigAt;
         bool doneSeen;
 
         // What holds a new mission back: a toast, or the banner only in its first seconds. The dusk banner stays
         // up all of dusk, and a mission arriving then ("Hold until dawn") must not wait for the night.
         public const float BannerHoldSeconds = 3.5f;
         public static bool PopupHolds(bool toastUp, bool bannerOn, float bannerAge) => toastUp || (bannerOn && bannerAge < BannerHoldSeconds);
+
+        // The instruction line's gold flash when it changes inside a mission: two pulses, then plain (0 none, 1 full gold).
+        public const float FlashSeconds = 1.2f;
+        public static float Flash(float age)
+        {
+            if (age < 0f || age >= FlashSeconds) return 0f;
+            float pulse = (float)System.Math.Abs(System.Math.Sin(age / FlashSeconds * System.Math.PI * 2));
+            return pulse * (1f - age / FlashSeconds * 0.5f);
+        }
 
         // While the big text shows, other popups (toasts, the banner) wait.
         public bool HoldsOthers => Now == Phase.Big || Now == Phase.Glide;
@@ -50,18 +63,21 @@ namespace Hollowtide.UI
             switch (Now)
             {
                 case Phase.None:
-                case Phase.Docked:
-                    if (doneSeen && Now == Phase.Docked) { doneSeen = false; Now = Phase.Ticked; phaseAt = now; Count = Total; break; }
                     if (pending >= 0) { Now = Phase.Waiting; phaseAt = now; }
                     break;
+                case Phase.Docked:
+                    // Done, or the next mission came (missions only move on when one succeeds): the tick first.
+                    if (doneSeen || pending >= 0) { doneSeen = false; Now = Phase.Ticked; phaseAt = now; Count = Total; }
+                    break;
                 case Phase.Ticked:
-                    if (now - phaseAt >= TickSeconds) { Now = pending >= 0 ? Phase.Waiting : Phase.Docked; phaseAt = now; }
+                    if (now - phaseAt >= TickSeconds && now - bigAt >= System.Math.Max(MinTotalSeconds, MinShowSeconds))
+                    { Now = pending >= 0 ? Phase.Waiting : Phase.Docked; phaseAt = now; }
                     break;
             }
             if (Now == Phase.Waiting && !otherPopup)
             {
                 mission = pending; pending = -1; Text = pendingText ?? ""; Count = count; Total = total; doneSeen = false;
-                Now = Phase.Big; phaseAt = now; Glide = 0f; BigShown = 0f;
+                Now = Phase.Big; phaseAt = bigAt = now; Glide = 0f; BigShown = 0f;
             }
             if (Now == Phase.Big)
             {

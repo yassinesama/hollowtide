@@ -7,6 +7,16 @@ namespace Hollowtide.UI.Check
     public class MissionPlanTests
     {
         [Fact]
+        public void A_changed_instruction_flashes_gold_then_goes_plain()
+        {
+            Assert.Equal(0f, MissionPlan.Flash(-1f));
+            Assert.True(MissionPlan.Flash(MissionPlan.FlashSeconds * 0.25f) > 0.8f);
+            Assert.True(MissionPlan.Flash(MissionPlan.FlashSeconds * 0.75f) > 0.5f);
+            Assert.Equal(0f, MissionPlan.Flash(MissionPlan.FlashSeconds));
+            Assert.Equal(0f, MissionPlan.Flash(10f));
+        }
+
+        [Fact]
         public void A_mission_arriving_at_dusk_shows_big_while_the_dusk_banner_stays()
         {
             var p = new MissionPlan();
@@ -50,10 +60,43 @@ namespace Hollowtide.UI.Check
             p.Update(3.1f, true, 0, "Camp", 0, 0, true, false);
             Assert.Equal(MissionPlan.Phase.Ticked, p.Now);
             p.Update(3.5f, true, 1, "Belt", 0, 0, false, false);
-            Assert.Equal(MissionPlan.Phase.Ticked, p.Now);     // the tick stays its second
-            p.Update(4.2f, true, 1, "Belt", 0, 0, false, false);
+            Assert.Equal(MissionPlan.Phase.Ticked, p.Now);
+            p.Update(5.5f, true, 1, "Belt", 0, 0, false, false);
+            Assert.Equal(MissionPlan.Phase.Ticked, p.Now);     // the tick stays its 2.5 s
+            p.Update(5.7f, true, 1, "Belt", 0, 0, false, false);
             Assert.Equal(MissionPlan.Phase.Big, p.Now);
             Assert.Equal("Belt", p.Text);
+        }
+
+        [Fact]
+        public void A_mission_done_at_once_still_shows_3_s_and_its_tick()
+        {
+            var p = new MissionPlan();
+            p.Update(0f, true, 0, "Camp", 0, 0, false, false);
+            p.Update(0.1f, true, 0, "Camp", 0, 0, true, false);      // its step passed at once
+            p.Update(0.2f, true, 1, "Belt", 0, 0, false, false);     // and the next mission came
+            p.Update(1.6f, true, 1, "Belt", 0, 0, false, false);
+            p.Update(2.2f, true, 1, "Belt", 0, 0, false, false);     // docked
+            p.Update(2.3f, true, 1, "Belt", 0, 0, false, false);
+            Assert.Equal(MissionPlan.Phase.Ticked, p.Now);          // it ticks before Belt shows
+            p.Update(4.7f, true, 1, "Belt", 0, 0, false, false);
+            Assert.Equal(MissionPlan.Phase.Ticked, p.Now);
+            p.Update(4.9f, true, 1, "Belt", 0, 0, false, false);
+            Assert.Equal(MissionPlan.Phase.Big, p.Now);              // 4.9 s on screen, at least 3
+        }
+
+        [Fact]
+        public void The_steps_own_minimum_holds_a_mission_longer()
+        {
+            var p = new MissionPlan { MinShowSeconds = 8f };
+            p.Update(0f, true, 0, "Camp", 0, 0, false, false);
+            p.Update(2f, true, 0, "Camp", 0, 0, false, false);
+            p.Update(3f, true, 0, "Camp", 0, 0, true, false);
+            p.Update(3.1f, true, 1, "Belt", 0, 0, false, false);
+            p.Update(6f, true, 1, "Belt", 0, 0, false, false);
+            Assert.Equal(MissionPlan.Phase.Ticked, p.Now);
+            p.Update(8.1f, true, 1, "Belt", 0, 0, false, false);
+            Assert.Equal(MissionPlan.Phase.Big, p.Now);
         }
 
         [Fact]

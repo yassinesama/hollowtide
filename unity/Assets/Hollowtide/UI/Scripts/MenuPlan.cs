@@ -6,7 +6,10 @@ namespace Hollowtide.UI
     // big entry, a player who finished both guided games gets the campaign. Unity free, so make ui-check counts it.
     public static class MenuPlan
     {
-        public const string GuidedStart = "guided:", Campaign = "campaign", Endless = "endless";
+        // The pause menu's buttons, top to bottom (Exit game asks once before it saves and quits).
+        public static readonly string[] Pause = { "Resume", "Restart", "Back to menu", "Exit game" };
+
+        public const string GuidedStart = "guided:", Campaign = "campaign", Endless = "endless", Exit = "exit";
         public const string GuidedWood = "guided-wood", GuidedStone = "guided-stone";
 
         public struct Entry
@@ -33,6 +36,7 @@ namespace Hollowtide.UI
             list.Add(new Entry("Endless", Endless, false));
             list.Add(new Entry("Guided 1: wood and belts", GuidedStart + GuidedWood, false));
             list.Add(new Entry("Guided 2: stone arrows", GuidedStart + GuidedStone, false));
+            list.Add(new Entry("Exit game", Exit, false));   // 12 Nov, Yassine: "there should be an exit button"
             return list;
         }
 

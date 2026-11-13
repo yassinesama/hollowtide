@@ -319,6 +319,20 @@ namespace Hollowtide.UI
 
         public bool Empty => slots.Count == 0;
 
+        // The kind's button itself (its line in the open list, else its group's button), for the spotlight's
+        // frame: the frame is drawn from this rect, so it sits on the button at every resolution and scale.
+        public RectTransform ButtonRect(string kind)
+        {
+            if (!Root.gameObject.activeInHierarchy) return null;
+            if (listFor != null)
+            {
+                var e = listEntries.Find(x => x.row != null && x.row.kind == kind);
+                if (e != null) return (RectTransform)e.button.transform;
+            }
+            var s = SlotOf(kind);
+            return s != null ? s.rect : null;
+        }
+
         // Where a kind's button is on the screen, for the tutorial's arrow: its line in the open list,
         // else its group's button; null when it is not on the bar.
         public Vector2? ButtonOnScreen(string kind)

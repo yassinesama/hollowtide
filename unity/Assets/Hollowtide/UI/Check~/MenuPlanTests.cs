@@ -27,7 +27,12 @@ namespace Hollowtide.UI.Check
             Assert.Contains(e, x => x.mode == "guided:guided-wood" && x.label == "Guided 1: wood and belts");
             Assert.Contains(e, x => x.mode == "guided:guided-stone" && x.label == "Guided 2: stone arrows");
             Assert.Contains(e, x => x.mode == "guided:");
+            Assert.Contains(e, x => x.mode == "exit" && x.label == "Exit game");
         }
+
+        [Fact]
+        public void The_pause_menu_ends_with_exit_game() =>
+            Assert.Equal(new[] { "Resume", "Restart", "Back to menu", "Exit game" }, MenuPlan.Pause);
 
         [Fact]
         public void A_player_who_finished_both_gets_the_campaign_big()

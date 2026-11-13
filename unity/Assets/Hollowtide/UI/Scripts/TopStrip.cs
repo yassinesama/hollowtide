@@ -406,6 +406,9 @@ namespace Hollowtide.UI
         // For the shots: the row sits on its own line under the strip.
         public bool PileBelow => pileBelow;
 
+        // A guided game: the guided start's games, no clock and no night count.
+        public static bool GuidedGame(UiState s) => s.tutorial != null && s.tutorial.active && (s.tutorial.games > 0 || s.tutorial.Guided);
+
         // How far down from the top of the screen, in screen pixels, the strip and its lines reach: the
         // strip, the resource row when it has its own line, the income line and the tonight line.
         // World signs stay out of it (12 Nov: a "Core level 2" tag showed through the resource band).
@@ -441,6 +444,9 @@ namespace Hollowtide.UI
             seasonIcon.color = new Color(tint.r, tint.g, tint.b);
             seasonText.text = SeasonWords.Name(sn);
             day.text = SeasonWords.Nights(c.day, c.nightCount).Replace(" of ", "<size=14> of ") + (c.nightCount > 0 ? "</size>" : "");   // the total smaller, so it fits
+            // A guided game has no timer and no twelve nights (12 Nov, Yassine's shot "Night 1 of 12, Day 3:00"):
+            // the phase word stays (Day, Dusk, Night), the clock, its bar and the night count go.
+            if (GuidedGame(s)) { day.text = ""; timeLeft.text = ""; phaseBar.rectTransform.sizeDelta = new Vector2(0, 0); }
             mapText.text = string.IsNullOrEmpty(s.mapName) ? "" : s.mapName;
             bool tipOn = (mapTipWanted || MapTipForced) && mapText.text.Length > 0;
             if (tipOn) mapTip.rectTransform.sizeDelta = new Vector2(Mathf.Max(80f, mapText.preferredWidth + 16f), 24f);

@@ -53,8 +53,21 @@ namespace Hollowtide.UI
             ["nothing_left"] = "Nothing left to gather here: pick other trees or rocks",   // sim bd47290
             ["no_route"] = "No way through: draw the belt by hand, round what is in the way",   // 12 Nov newcomer run: "No route" said nothing to do
             ["guided_spot"] = "Not here: build it on the glowing spot",
-            ["guided_step"] = "Not this step: do what the card says"
+            ["guided_step"] = "Not this step: do what the card says",
+            ["few_trees"] = "Few trees in reach: they will run out before they grow back",
+            ["cannot_pause"] = "This one cannot be paused",
+            ["already_recalling"] = "The hero is already on his way back",
+            ["run_over"] = "This game is over",
+            ["max_level"] = "Already at its top level",
+            ["not_damaged"] = "Not damaged",
+            ["boxed_in"] = "No free tile beside it for a belt: leave room round it",   // a warning, it is still placed (sim, 12 Nov)
+            ["at_limit"] = "You have as many of these as this map allows",
+            ["locked"] = "Not unlocked yet"
         };
+
+        // For the check: whether a code has a sentence of its own in the table (not the made-up fallback).
+        public static bool Knows(string reason) => Table.ContainsKey(reason);
+        public static IEnumerable<KeyValuePair<string, string>> All => Table;
 
         readonly Func<string, string> itemName;
 

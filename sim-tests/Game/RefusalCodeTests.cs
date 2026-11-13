@@ -267,6 +267,75 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(held(t2.Id), "tower 2 never got a stone arrow");
         }
 
+        [Theory]
+        [InlineData(3)]
+        [InlineData(4)]
+        public void Following_the_branch_advice_each_time_feeds_every_tower_from_one_maker(int towers)
+        {
+            // 13 Nov, ui's guided-stone seed 7: tower 3 got no_output at OutputAt, a junction there had no free side, and the route from it said
+            // no_output again for 3 minutes. Each tower now follows the advice once: draw from the junction it names, or put one where it says.
+            var sim = Valley();
+            var h = sim.Map.Hearthfire;
+            var comb = sim.Apply(new PlaceBuilding("combiner", h + new Vec2(10.5f, 10.5f), 0));
+            Assert.True(comb.Ok, comb.Reason);
+            var spots = new[] { new Vec2(11, 2), new Vec2(4, 6), new Vec2(18, 12), new Vec2(10, 19) };
+            var ids = new System.Collections.Generic.List<int>();
+            for (int k = 0; k < towers; k++)
+            {
+                var want = h + spots[k];
+                for (int d = 1; d < 8 && !sim.Check(new PlaceBuilding("arrow_tower", want, 0)).Ok; d++)   // the nearest open ground to the wish
+                    foreach (var o in new[] { new Vec2(d, 0), new Vec2(-d, 0), new Vec2(0, d), new Vec2(0, -d) })
+                        if (sim.Check(new PlaceBuilding("arrow_tower", h + spots[k] + o, 0)).Ok) { want = h + spots[k] + o; break; }
+                var t = sim.Apply(new PlaceBuilding("arrow_tower", want, 0));
+                Assert.True(t.Ok, $"tower {k + 1}: {t.Reason}");
+                ids.Add(t.Id);
+                for (int s = 0; s < 20 * 6; s++) sim.Tick();
+                if (k == 1)                                                                     // as in seed 7: its other fronts run to the fire
+                    for (int i = 0; i < 3 && sim.RouteBelt(comb.Id, t.Id).Ok; i++)
+                    {
+                        var rf = sim.RouteBelt(comb.Id, First(sim, "hearthfire"));
+                        if (!rf.Ok) break;
+                        Assert.True(sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2>(rf.Points))).Ok);
+                        sim.Tick();
+                    }
+                var r = sim.RouteBelt(comb.Id, t.Id);
+                output.WriteLine($"tower {k + 1}: {r.Ok} {r.Reason} at {r.OutputAt} from junction {r.FromJunction}");
+                int from = comb.Id;
+                if (!r.Ok)
+                {
+                    Assert.Equal("no_output", r.Reason);
+                    if (r.FromJunction) from = r.OutputTo;
+                    else
+                    {
+                        var j = sim.Apply(new PlaceBuilding("belt_junction", r.OutputAt, 0));
+                        Assert.True(j.Ok, $"junction at {r.OutputAt}: {j.Reason}");
+                        from = j.Id;
+                        sim.Tick();
+                    }
+                    r = sim.RouteBelt(from, t.Id);
+                    output.WriteLine($"  then from {from}: {r.Ok} {r.Reason} {string.Join(" ", r.Points)}");
+                    Assert.True(r.Ok, $"tower {k + 1}: the advice did not work: {r.Reason}");
+                }
+                var laid = sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2>(r.Points)));
+                Assert.True(laid.Ok, $"tower {k + 1}: {laid.Reason}");
+                sim.Tick();
+            }
+            int arrow = sim.State.ItemIndex("stone_arrow");
+            bool held(int id) { sim.World.Buildings.TryResolve(id, out int bs); var b = sim.World.Buildings.Items[bs]; return (b.Stock != null && b.Stock[arrow] > 0) || (b.Shots != null && b.Shots[arrow] > 0); }
+            int tk = 0;
+            for (; tk < 20 * 240 && !ids.TrueForAll(held); tk++)
+            {
+                if (tk % 40 == 0 && sim.World.Buildings.TryResolve(comb.Id, out int feedSlot))       // its hopper kept topped up with planks and stone
+                {
+                    ref var cb = ref sim.World.Buildings.items[feedSlot];
+                    if (cb.Stock != null) { cb.Stock[sim.State.ItemIndex("plank")] = 5; cb.Stock[sim.State.ItemIndex("stone")] = 5; }
+                }
+                sim.Tick();
+            }
+            output.WriteLine($"after {tk / 20} s: " + string.Join(", ", ids.ConvertAll(id => held(id).ToString())));
+            for (int k = 0; k < towers; k++) Assert.True(held(ids[k]), $"tower {k + 1} never got a stone arrow");
+        }
+
         [Fact]
         public void A_belt_route_between_ids_that_are_not_buildings_says_not_found()
         {

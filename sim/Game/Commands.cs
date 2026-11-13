@@ -291,6 +291,8 @@ namespace Hollowtide.Game
         public const string AlreadyLinked = "already_linked";
         /// <summary>RouteBelt (13 Nov): the two touch with no tile between them for a belt (a maker's front flush against the fire); they are not linked.</summary>
         public const string NoRoom = "no_room";
+        /// <summary>RouteBelt (13 Nov): the maker's output is taken and no junction on any of its belts, standing or new, has a free side with a way to the target.</summary>
+        public const string NoBranch = "no_branch";
         /// <summary>Result.Warning on an extractor placed with no free cell beside it for a belt (trees all round): still placed, its goods cannot leave yet.</summary>
         public const string BoxedIn = "boxed_in";
         /// <summary>Result.Warning (13 Nov) on a maker placed with every side it gives on against a building or ground no belt takes: still placed; RefusedAt says what it faces.</summary>

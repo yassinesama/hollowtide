@@ -1379,7 +1379,10 @@ namespace Hollowtide.Core
         /// <summary>12 Nov: the router goes round other belts instead of bridging them (the pile cannot pay a bridge).</summary>
         public bool RouteWithoutBridges;
 
-        public List<Vec2> RouteTiles(IReadOnlyList<int> starts, IReadOnlyList<int> goals)
+        public List<Vec2> RouteTiles(IReadOnlyList<int> starts, IReadOnlyList<int> goals) => RouteTiles(starts, goals, 15);
+
+        /// <param name="startSides">The sides the walk may leave the start cells by, one bit each (15: all).</param>
+        List<Vec2> RouteTiles(IReadOnlyList<int> starts, IReadOnlyList<int> goals, int startSides)
         {
             if (starts.Count == 0 || goals.Count == 0) return null;
             var isGoal = new HashSet<int>(goals);
@@ -1391,7 +1394,7 @@ namespace Hollowtide.Core
             foreach (int cell in starts)
                 for (int d = 0; d < 4; d++)
                 {
-                    if (!CanLeave(cell, d)) continue;
+                    if ((startSides & (1 << d)) == 0 || !CanLeave(cell, d)) continue;
                     cost[cell * 4 + d] = 0; prev[cell * 4 + d] = -1;
                     open.Add((0, cell * 4 + d));
                 }
@@ -1433,6 +1436,75 @@ namespace Hollowtide.Core
                 }
             }
             return null;
+        }
+
+        /// <summary>
+        /// 13 Nov (ui's guided-stone seed 7, a third tower): what a maker's output runs into, nearest first: the junctions standing on its
+        /// belts (building ids) and its belt tiles (cells), followed belt by belt and through every junction. Read only.
+        /// </summary>
+        public void OutputNetwork(int makerId, List<int> junctionIds, List<int> beltCells)
+        {
+            junctionIds.Clear(); beltCells.Clear();
+            if (!Buildings.TryResolve(makerId, out int m)) return;
+            var seen = new HashSet<int>();
+            var queue = new Queue<(int cell, int piece)>();
+            void Reach(int n, int back)
+            {
+                if (n < 0 || seen.Contains(n)) return;
+                if (buildingAt[n] > 0)
+                {
+                    if (buildingAt[n] - 1 == m || !IsJunction(buildingAt[n] - 1)) return;
+                    seen.Add(n); queue.Enqueue((n, -1));
+                    return;
+                }
+                if (beltAt[n] == 0) return;
+                int p = PieceTouching(n, back);
+                ref readonly BeltPiece t = ref BeltPieces.items[p];
+                if (t.Out == back || (t.In != back && !BeltJoins(n, back))) return;      // runs into this side, or only passes by
+                seen.Add(n); queue.Enqueue((n, p));
+            }
+            TilesOf(makerId, routeFrom);
+            foreach (int c in routeFrom)
+                for (int side = 0; side < 4; side++)
+                    if (GivesOn(m, side)) Reach(Neighbour(c, side), Opposite(side));
+            while (queue.Count > 0 && seen.Count < 4000)
+            {
+                var (cell, piece) = queue.Dequeue();
+                if (piece < 0)
+                {
+                    junctionIds.Add(Buildings.items[buildingAt[cell] - 1].Id);
+                    for (int side = 0; side < 4; side++) Reach(Neighbour(cell, side), Opposite(side));
+                    continue;
+                }
+                beltCells.Add(cell);
+                int o = BeltPieces.items[piece].Out;
+                Reach(Neighbour(cell, o), Opposite(o));
+            }
+        }
+
+        /// <summary>
+        /// A belt to any tile of a building or fork from a junction that would stand on this belt tile, leaving by its free sides only (not
+        /// back into the belt that feeds it nor along the one it gives into). Null when there is none. Read only.
+        /// </summary>
+        public List<Vec2> RouteFromBeltTile(int cell, int toId)
+        {
+            if (beltAt[cell] == 0 || bridgeAt[cell] > 0 || BeltPieces.items[beltAt[cell] - 1].Bridge || !TilesOf(toId, routeTo)) return null;
+            int p = beltAt[cell] - 1;
+            ref readonly BeltPiece t = ref BeltPieces.items[p];
+            int sides = 15 & ~(1 << t.In) & ~(1 << t.Out);
+            routeFrom.Clear(); routeFrom.Add(cell);
+            return RouteTiles(routeFrom, routeTo, sides);
+        }
+
+        /// <summary>A junction building stands on a tile touching this one.</summary>
+        public bool TouchesJunction(int cell)
+        {
+            for (int side = 0; side < 4; side++)
+            {
+                int n = Neighbour(cell, side);
+                if (n >= 0 && buildingAt[n] > 0 && IsJunction(buildingAt[n] - 1)) return true;
+            }
+            return false;
         }
 
         /// <summary>The walk can ride straight over the belt on this tile. The tiles it comes from count: a run of bridges has its limit.</summary>

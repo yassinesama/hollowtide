@@ -64,6 +64,11 @@ namespace Hollowtide.Game
             /// </summary>
             public int OutputTo;
             public Vec2 OutputAt;
+            /// <summary>
+            /// 13 Nov: OutputTo is a junction already standing on the maker's belts with a free side toward the target: draw from it (RouteBelt
+            /// from its id), no new junction. False: OutputAt is a belt tile where a new junction has a way to the target.
+            /// </summary>
+            public bool FromJunction;
         }
 
         readonly Dictionary<(int, int), BeltRoute> routeCache = new Dictionary<(int, int), BeltRoute>();
@@ -94,7 +99,7 @@ namespace Hollowtide.Game
         /// </summary>
         BeltRoute Laid(BeltRoute route, int fromId, int toId)
         {
-            if (!route.Ok && route.Reason == "no_route") return OutputTaken(fromId) ?? route;
+            if (!route.Ok && route.Reason == "no_route") return OutputTaken(fromId, toId) ?? route;
             if (!route.Ok) return route;
             var check = DoPlaceBelt((PlaceBelt)Snap(new PlaceBelt(new List<Vec2>(route.Points))), false);   // judged as PlaceBelt will judge it, snap included
             if (check.Ok) return route;
@@ -115,15 +120,41 @@ namespace Hollowtide.Game
             return new BeltRoute { Ok = false, Reason = check.Reason, Points = route.Points, Reversed = route.Reversed };
         }
 
-        /// <summary>No way out because every side the maker gives on is already taken by a belt: no_output, and that belt. Null when it is not so.</summary>
-        BeltRoute OutputTaken(int fromId)
+        bool seekingBranch;
+
+        /// <summary>
+        /// No way out because every side the maker gives on is already taken by a belt: no_output, and where to branch off for this target.
+        /// 13 Nov (ui's guided-stone seed 7, a third tower: the first belt tile was walled in by the other belts and the first junction, so
+        /// the junction put there had no free side): the advice is always one that works. Nearest first along the maker's belts, a junction
+        /// standing on them that routes to the target (FromJunction, OutputTo its id), else a belt tile where a new junction has a free side
+        /// with a way to the target (OutputTo the belt piece, OutputAt the tile). Neither: no_branch. Null when the output is not taken.
+        /// </summary>
+        BeltRoute OutputTaken(int fromId, int toId)
         {
-            var links = BuildingLinks(fromId);
-            int to = 0;
-            foreach (var l in links) if (l.Out) { to = l.OtherId; break; }
-            if (to == 0) return null;
-            var at = World.BeltPieces.TryResolve(to, out int ps) ? World.BeltPieces.items[ps].Pos : default;
-            return new BeltRoute { Ok = false, Reason = "no_output", OutputTo = to, OutputAt = at };
+            bool taken = false;
+            foreach (var l in BuildingLinks(fromId)) if (l.Out) { taken = true; break; }
+            if (!taken) return null;
+            if (seekingBranch) return new BeltRoute { Ok = false, Reason = "no_output" };       // asked from inside the search below
+            var junctions = new List<int>(); var cells = new List<int>();
+            World.OutputNetwork(fromId, junctions, cells);
+            seekingBranch = true;
+            try
+            {
+                foreach (int j in junctions)
+                    if (j != toId && RouteBelt(j, toId).Ok && World.Buildings.TryResolve(j, out int js))
+                        return new BeltRoute { Ok = false, Reason = "no_output", OutputTo = j, OutputAt = World.Buildings.Items[js].Pos, FromJunction = true };
+            }
+            finally { seekingBranch = false; }
+            int junctionKind = Content.Tables.FindBuilding(CommandLog.Junction);
+            foreach (int cell in cells)
+            {
+                if (World.TouchesJunction(cell)) continue;                                      // two junctions touching do not link
+                var at = World.Grid.CellCentre(cell);
+                if (junctionKind < 0 || !DoPlaceBuilding(new PlaceBuilding(CommandLog.Junction, at, 0), false).Ok) continue;
+                if (World.RouteFromBeltTile(cell, toId) == null) continue;
+                return new BeltRoute { Ok = false, Reason = "no_output", OutputTo = World.BeltPieces.IdOf(World.BeltOn(cell)), OutputAt = at };
+            }
+            return new BeltRoute { Ok = false, Reason = Reasons.NoBranch };
         }
 
         readonly Dictionary<(int, int, int, int), BeltRoute> pointRouteCache = new Dictionary<(int, int, int, int), BeltRoute>();

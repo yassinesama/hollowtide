@@ -103,7 +103,8 @@ namespace Hollowtide.UI.Check
 
         [Theory]
         [InlineData("no_input", "No free input on the core")]
-        [InlineData("no_output", "No free output on the mine")]
+        [InlineData("no_output", "The mine's output is taken: put a junction on its belt")]
+        [InlineData("no_room", "No room for a belt: they touch")]
         [InlineData("no_route", "No way through from the mine to the core")]
         [InlineData("unchecked", "The game cannot plan a belt here yet. Draw it by hand")]
         [InlineData("not_found", "Start and end the belt on a building or a belt")]

@@ -142,7 +142,7 @@ namespace Hollowtide.UI
             Row = row; Rotation = b.rotation; MovingId = b.id;
         }
 
-        public void Cancel() { lastSureText = null; Stamp = null; boxing = false; MovingId = 0; waypoints.Clear(); Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; sweeping = false; PlaceHeld = false; heldLast = false; actedThisHold = false; ghost.Begin(); WallLooks.Begin(); DrawPending(); ghost.End(); WallLooks.End(); }
+        public void Cancel() { lastSureText = null; Stamp = null; boxing = false; MovingId = 0; waypoints.Clear(); Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; routeMark = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; sweeping = false; PlaceHeld = false; heldLast = false; actedThisHold = false; ghost.Begin(); WallLooks.Begin(); DrawPending(); ghost.End(); WallLooks.End(); }
 
         // The Rotate button (R with a keyboard): a building turns a quarter, a line swaps its corner.
         public void Rotate()
@@ -439,7 +439,11 @@ namespace Hollowtide.UI
                 CursorText = Row.label + (spliceTurned ? ", turned to fit the belt" : "") + ". Splices into the belt" + (check.refund != null && check.refund.Count > 0 ? ", " + check.replaced + (check.replaced == 1 ? " belt piece" : " belt pieces") + " give back " + catalog.Words.Bill(check.refund) : "");
                 CursorColor = UiKit.Good;
             }
-            if (check.ok && sure && !string.IsNullOrEmpty(check.warning)) { CursorText += ". " + WarningWords(check.warning); CursorColor = UiKit.Flame; }
+            if (check.ok && sure && !string.IsNullOrEmpty(check.warning))
+            {
+                CursorText += ". " + WarningWords(check.warning); CursorColor = UiKit.Flame;
+                if (check.refusedAt is Vector2 faces) MarkTile(faces);   // output_blocked: what its output faces (sim)
+            }
             // No answer yet (the real game answers a frame or two later): never the UI's own guess as a fact
             // (12 Nov sweep: a local tree count showed as "No trees in reach"). The last answer of this
             // placement stays a frame or two, else "Checking...".
@@ -560,6 +564,7 @@ namespace Hollowtide.UI
         int routeFrom;                 // building id picked first, 0 when none
         bool routed;                   // pts hold a route the game proposed
         string routeNote;              // the game's reason when it could not route
+        Vector2? routeMark;            // where the taken output's belt is, for "put a junction on its belt"
         readonly List<UiSocket> sockets = new List<UiSocket>();
         public bool Proposed => routed && linePending;
         int routeAskTo;                // the second building, while the game is still planning the route
@@ -587,7 +592,7 @@ namespace Hollowtide.UI
             // The finger or mouse has to move a little before it counts as drawing.
             if (pressing && !drawn && input.leftHeld && (input.mouse - pressScreen).magnitude > 12f)
             {
-                drawn = true; Dragging = true; dragFrom = EndAt(pressRaw, pressGround, game); linePending = false; routed = false; routeFrom = 0; routeNote = null;
+                drawn = true; Dragging = true; dragFrom = EndAt(pressRaw, pressGround, game); linePending = false; routed = false; routeFrom = 0; routeNote = null; routeMark = null;
                 waypoints.Clear();
             }
             if (pressing && (input.leftUp || !input.leftHeld))
@@ -654,7 +659,7 @@ namespace Hollowtide.UI
                 return;
             }
 
-            if (routeNote != null) { CursorText = routeNote; CursorColor = UiKit.Bad; }
+            if (routeNote != null) { CursorText = routeNote; CursorColor = UiKit.Bad; if (routeMark is Vector2 rm) MarkTile(rm); }
             if (routeFrom == 0 && routeNote == null && Row.mode == PlaceMode.Belt)
             {
                 // Before anything: the one piece a click would lay here, green or red.
@@ -1256,7 +1261,7 @@ namespace Hollowtide.UI
             if (Row.mode != PlaceMode.Belt) return;
             var s = game.State;
             var hit = Picked.At(s, g, catalog, false);
-            routeNote = null;
+            routeNote = null; routeMark = null;
             if (hit.kind != Picked.Kind.Building && hit.kind != Picked.Kind.Hearthfire)
             {
                 bool wasRouting = routeFrom != 0;
@@ -1300,8 +1305,10 @@ namespace Hollowtide.UI
                 return;
             }
             if (reason == "unchecked" && Time.unscaledTime - routeAskSince < 2f) { CursorText = "Planning the belt..."; CursorColor = UiKit.Text; return; }
+            int routeAskStoredTo = routeAskTo;
             routeAskTo = 0;
             routeNote = catalog.Words.Route(reason, fromName, toName);
+            routeMark = reason == "no_output" && game.TryRouteOutputAt(routeFrom, routeAskStoredTo, out Vector2 outAt) ? outAt : (Vector2?)null;
             routeFrom = 0;
         }
 

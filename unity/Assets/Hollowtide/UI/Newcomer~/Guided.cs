@@ -336,7 +336,8 @@ namespace Hollowtide.UI.Newcomer
             // The maker's output is taken: split its belt. The target's input is taken: join into its belt.
             // No free output, or no way round the belts already there (sim a08df40 answers no_route for a maker
             // whose one output is taken): split its belt with a junction, as the step's sentence says.
-            if ((r.Reason == "no_output" || r.Reason == "no_route") && !doneThisStep.Contains("split tried " + from + " " + to) && Junction(PosOf(from), j => Belt(j, to, "split " + item + " off at a junction", allow, refusals, "feed " + from + " " + to), allow, refusals)) return true;
+            // No free output: the junction goes on the taken output belt itself (sim 9bf7d39 OutputAt).
+            if ((r.Reason == "no_output" || r.Reason == "no_route") && !doneThisStep.Contains("split tried " + from + " " + to) && Junction(r.Reason == "no_output" ? r.OutputAt : PosOf(from), j => Belt(j, to, "split " + item + " off at a junction", allow, refusals, "feed " + from + " " + to), allow, refusals)) return true;
             if (r.Reason == "no_input") return Junction(PosOf(to), j => Belt(from, j, "join " + item + " in at a junction", allow, refusals, "feed " + from + " " + to), allow, refusals);
             // Any other no from the route planner: said once a step, with the player's words for it.
             if (Once("route no " + from + " " + to)) { acting = null; Say("ROUTE NO from " + mk + " to " + to + " for " + item + ": " + r.Reason + " = \"" + reasons.Route(r.Reason, mk, "tower") + "\""); }

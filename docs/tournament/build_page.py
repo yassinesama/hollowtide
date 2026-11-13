@@ -24,14 +24,15 @@ NIGHTS = [json.loads(l) for l in open(run / "nights.jsonl") if l.strip()]
 RUNS = (run / "runs.txt").read_text().splitlines()
 TECH = json.loads((ROOT / "content/tech.json").read_text())
 WINTER = (7, 8, 9)
-PALETTE = ["#4b8fc9", "#e0883c", "#2fb59a", "#9b7be0", "#d9a441", "#c97bb0", "#8cc4ff", "#a4c96b"]
+PALETTE = ["#4b8fc9", "#e0883c", "#2fb59a", "#9b7be0", "#d9a441", "#c97bb0", "#8cc4ff", "#a4c96b", "#ef8a8a", "#e6e8eb"]
 
 PEOPLE = sorted({g["personality"] for g in GAMES})
 BY = {p: [g for g in GAMES if g["personality"] == p] for p in PEOPLE}
 NBY = {p: [n for n in NIGHTS if n["personality"] == p] for p in PEOPLE}
 header = RUNS[0] if RUNS else ""
 MAXN = max(max(g["last_night"] for g in GAMES), 9, int(header.split("to night ")[1].split()[0].strip(",")) if "to night " in header else 0)
-thash = next((l.split()[-1] for l in RUNS if l.startswith("tournament hash")), "")
+thash = "+".join(l.split()[-1] for l in RUNS if l.startswith("tournament hash"))
+MAPS = sorted({g["map"] for g in GAMES})
 
 
 def tip(text, pop, cls=""):
@@ -59,8 +60,14 @@ DIALS = {
     "mix": {"All": "every tower kind", "ArrowOnly": "arrow towers only"},
     "hero": {"Carrier": "the hero carries goods", "Fighter": "the hero fights", "Archer": "the hero shoots"},
     "tech": {"None": "no tech", "Towers": "tower tech", "Hero": "hero tech", "Works": "works tech"},
-    "units": {"None": "no units"},
+    "units": {"None": "no units", "Some": "some units"},
+    "towers": {"Normal": "a normal number of towers", "Many": "many towers", "FewStrong": "a few strong towers"},
 }
+DIALS["walls"].update({"Lot": "lots of walls"})
+DIALS["ammo"].update({"Best": "the best ammo it can make"})
+DIALS["mix"].update({"PlusCatapult": "arrow towers and catapults"})
+DIALS["hero"].update({"Gatherer": "the hero gathers"})
+DIALS["tech"].update({"Balanced": "tech from every column"})
 
 
 def dials(p):
@@ -72,13 +79,15 @@ def dials(p):
 def plays(p):
     d = dials(p)
     bits = []
-    for k in ("mix", "ammo", "walls", "hero", "tech", "units"):
+    for k in ("towers", "mix", "ammo", "walls", "hero", "tech", "units"):
         if k in d:
             bits.append(DIALS.get(k, {}).get(d[k], f"{k} {d[k]}"))
     if d.get("economyFirst") == "True":
         bits.append("economy first")
     if d.get("reinforce") == "True":
         bits.append("rebuilds what falls")
+    if d.get("newcomer") == "True":
+        bits.append("plays like a newcomer")
     return ", ".join(bits)
 
 
@@ -228,16 +237,61 @@ def damage_sources():
 def deaths():
     rows = []
     for p in RANK:
-        s = STATS[p]
-        dots = []
+        st_ = STATS[p]
+        cells = []
         for n in range(1, MAXN + 1):
-            k = s["lost_at"].get(n, 0)
-            col = "".join(f'<i class="dd" style="background:{COLOR[p]}"></i>' for _ in range(k))
-            dots.append(tip(f'<span class="dc">{col}</span>', E(f"{p}: {k} of {s['games']} games lost on night {n}.")) if k else '<span class="dc"></span>')
-        rows.append(f'<div class="dr"><span class="cdn">{pname(p)}</span><span class="dcs">{"".join(dots)}</span></div>')
+            k = st_["lost_at"].get(n, 0)
+            h = k / st_["games"] * 100
+            cells.append(tip(f'<span class="lb"><i style="height:{max(h, 3 if k else 0):.0f}%;background:{COLOR[p]}"></i></span>',
+                             E(f"{p}: {k} of {st_['games']} games lost on night {n} ({h:.0f}%)."), "lbt"))
+        rows.append(f'<div class="dr"><span class="cdn">{pname(p)}</span><span class="dcs">{"".join(cells)}</span></div>')
     head = "".join(f'<span class="{"w" if n in WINTER else ""}">{n}</span>' for n in range(1, MAXN + 1))
     return (f'<div class="box"><div class="dr"><span class="cdn"></span><span class="dcs hd">{head}</span></div>{"".join(rows)}'
-            f'<p class="note">One dot per game, in the column of the night it was lost. Which enemy kind did it is not in the run files yet (asked of shift-sim).</p></div>')
+            f'<p class="note">Bar height: share of that bot\'s games lost on that night.</p></div>')
+
+
+KIND_COLORS = ["#d04a3a", "#e0883c", "#8cc4ff", "#9b7be0", "#d9a441", "#2fb59a", "#c97bb0", "#aab2bc"]
+
+
+def killers():
+    lost = [g for g in GAMES if g["result"] == "lost" and g.get("killed_by")]
+    if not lost:
+        return '<div class="box"><p class="note">This run has no killed_by field.</p></div>'
+    order = [k for k, _ in collections.Counter(g["killed_by"] for g in lost).most_common()]
+    col = {k: KIND_COLORS[i % len(KIND_COLORS)] for i, k in enumerate(order)}
+    rows = []
+    for p in RANK:
+        c = collections.Counter(g["killed_by"] for g in BY[p] if g["result"] == "lost" and g.get("killed_by"))
+        tot = sum(c.values()) or 1
+        segs = "".join(tip(f'<i class="sg" style="width:{v / tot * 100:.2f}%;background:{col[k]}"></i>',
+                           E(f"{p}: {k.replace('_', ' ')} did the most Hearthfire damage on the losing night in {v} of {tot} lost games ({v / tot * 100:.0f}%)."), "sgt")
+                       for k, v in sorted(c.items(), key=lambda kv: order.index(kv[0])))
+        rows.append(f'<div class="sbr"><span class="cdn">{pname(p)}</span><span class="sb">{segs}</span><span class="sv">{tot}</span></div>')
+    legend = "".join(f'<span class="lg"><i style="background:{col[k]}"></i>{E(k.replace("_", " "))}</span>' for k in order)
+    return f'<div class="box">{"".join(rows)}<div class="lgs">{legend}</div><p class="note">The enemy kind that did the most damage to the Hearthfire on the night the game was lost. Right: lost games.</p></div>'
+
+
+def by_map():
+    if len(MAPS) < 2:
+        return ""
+    head = "".join(f'<span>{E(m)}</span>' for m in MAPS)
+    rows = []
+    top = max(MAXN, 1)
+    best = max(st.mean(nights_lasted(g) for g in BY[p] if g["map"] == m) for p in PEOPLE for m in MAPS if any(g["map"] == m for g in BY[p])) or 1
+    for p in RANK:
+        cells = []
+        for m in MAPS:
+            gs = [g for g in BY[p] if g["map"] == m]
+            if not gs:
+                cells.append('<i class="cd off"></i>')
+                continue
+            v = st.mean(nights_lasted(g) for g in gs)
+            a = 0.12 + 0.88 * v / best
+            cells.append(tip(f'<span class="mc" style="background:rgba(47,163,90,{a:.2f})">{v:.1f}</span>', E(f"{p} on {m}: {v:.2f} nights survived on average over {len(gs)} games, best {max(nights_lasted(g) for g in gs)}."), "cdt"))
+        rows.append(f'<div class="mr"><span class="cdn">{pname(p)}</span><span class="mcs">{"".join(cells)}</span></div>')
+    avg = "".join(tip(f'<span class="mc avg">{st.mean(nights_lasted(g) for g in GAMES if g["map"] == m):.1f}</span>', E(f"{m}: {st.mean(nights_lasted(g) for g in GAMES if g['map'] == m):.2f} nights on average over {sum(1 for g in GAMES if g['map'] == m)} games, all bots."), "cdt") for m in MAPS)
+    return (f'<div class="box tw"><div class="mr"><span class="cdn"></span><span class="mcs hd">{head}</span></div>{"".join(rows)}'
+            f'<div class="mr"><span class="cdn"><b>all bots</b></span><span class="mcs">{avg}</span></div><p class="note">Average nights survived. Greener: lasted longer.</p></div>')
 
 
 ECON = [
@@ -306,7 +360,17 @@ def tech_tree():
         cols.append(f'<div class="tc"><b class="tch" style="color:{c}">{title}</b>{lis}</div>')
     embers = (f"One ember per Hearthfire level from level {TECH['embersFromLevel']}; each tech costs one ember and a column is bought top down "
               f"(sim/Game/Sim.Tech.cs). {len(TECH['techs'])} techs in content/tech.json.")
-    hero_line = (f"Hero tech bots in this run: {', '.join(hero_bot)}." if hero_bot else "No bot in this run buys hero tech, so the hero column has no numbers yet.")
+    hero_line = "No bot in this run buys hero tech, so the hero column has no numbers yet."
+    if hero_bot:
+        parts = []
+        for hb in hero_bot:
+            gs = BY[hb]
+            c = collections.Counter(t.split("@")[0] for g in gs for t in g["techs"])
+            dm = sum(sum(g["damage_by"].values()) for g in gs) or 1
+            hero = sum(g["damage_by"].get("hero_bow", 0) + g["damage_by"].get("hero_sword", 0) for g in gs)
+            got = ", ".join(f"{tname(t)} in {k} of {len(gs)} games" for t, k in c.most_common() if any(x["id"] == t and x["column"] == "hero" for x in TECH["techs"]))
+            parts.append(f"{hb}, the hero tech bot: bought {got or 'no hero tech'}; its hero dealt {hero / dm * 100:.0f}% of its damage; it survived {STATS[hb]['mean_lasted']:.2f} nights on average, rank {RANK.index(hb) + 1} of {len(RANK)}.")
+        hero_line = " ".join(parts)
     return (f'<div class="box"><div class="tcs">{"".join(cols)}</div><p class="note">{E(embers)}</p></div>'
             f'<div class="box prop"><b class="nb">NOT BUILT</b> <b>Masteries, your idea</b>'
             f'<div class="tcs">'
@@ -318,7 +382,20 @@ def tech_tree():
 
 # Findings per run, by tournament hash. Each: (title, one line, which chart, what it suggests). Numbers quoted are checked
 # against the computed STATS in check_findings() so a stale finding fails the build.
+FULL = "79b3934307cf067c+fbab6768353c6757+a3d1c7f3147a58c7+738fe830bbddac74"
 FINDINGS = {
+    FULL: [
+        ("Runners end almost every game", "Runners did the most Hearthfire damage in 6,828 of 7,200 lost games (95%). No game reached winter; the furthest any game got was night 6 (16 games).", "What ended each run",
+         "The runner wave on nights 2 and 3 is the wall, not the bosses or special enemies. Look at runner count and speed on nights 2 and 3, or at what an early defence costs."),
+        ("Night 2 is where most games end", "4,122 of 7,200 games (57%) are lost on night 2, and 1,715 more on night 3.", "Lost on night",
+         "The jump from night 1 to night 2 is too steep for every style the bots play. Smoothing it, or giving more time before night 2, would show whether the later nights work."),
+        ("Ammo beats tower count", "Stone arrows and catapults last longest: newcomer 2.11 nights, combiner 1.80, few_strong 1.72. Many towers on wood arrows do not: many_towers 1.39, turtle 1.37 (with lots of walls).", "Ranking",
+         "Wood arrows are too weak for night 2 runners; what matters is better ammo, not more towers or walls. Either wood arrows need more bite or stone should come sooner."),
+        ("The hero carries the weak bots", "The hero deals 31% of all damage (bow and sword), and 66% for hero_carry, which still finishes last (0.74 nights). Hero tech bought: Big pack in 798 games, Quick boots in 348.", "Damage by source",
+         "Leaning on the hero does not hold: the first hero techs (carry and speed) do not add fighting power. Your masteries idea (tougher, axe all around, better bow) targets exactly that gap."),
+        ("Units never fight", "hero_carry and upgrader are set to build some units, yet units dealt 0 damage and none was lost in their 1,600 games.", "Damage by source",
+         "Either the bots never get a unit out or units do not engage. Worth a check by shift-sim before reading anything into units."),
+    ],
     "8bdc3ab890c733c6": [
         ("No game reaches winter", "All 40 games are lost by night 3; winter starts on night 7.", "Survival",
          "For these two bots the early nights are a wall. Before reading balance into it, a stronger bot (walls all round, units) should be in the full run."),
@@ -334,10 +411,26 @@ FINDINGS = {
 }
 
 
+def share_hero(gs):
+    dm = sum(sum(g["damage_by"].values()) for g in gs) or 1
+    return sum(g["damage_by"].get("hero_bow", 0) + g["damage_by"].get("hero_sword", 0) for g in gs) / dm * 100
+
+
 def check_findings():
     f = FINDINGS.get(thash)
     if not f:
         return None
+    if thash == FULL:
+        m = lambda p: round(STATS[p]["mean_lasted"], 2)
+        lost = collections.Counter(g["lost_night"] for g in GAMES if g["result"] == "lost")
+        techc = collections.Counter(t.split("@")[0] for g in BY["hero_carry"] for t in g["techs"])
+        ok = (len(GAMES) == 7200 and sum(g.get("killed_by") == "runner" for g in GAMES) == 6828 and sum(g["reached_winter"] for g in GAMES) == 0
+              and max(lost) == 6 and lost[6] == 16 and lost[2] == 4122 and lost[3] == 1715
+              and m("newcomer") == 2.11 and m("combiner") == 1.80 and m("few_strong") == 1.72 and m("many_towers") == 1.39 and m("turtle") == 1.37 and m("hero_carry") == 0.74
+              and round(share_hero(GAMES)) == 31 and round(share_hero(BY["hero_carry"])) == 66 and techc["big_pack"] == 798 and techc["quick_boots"] == 348
+              and sum(g["damage_by"].get("units", 0) + g["units_lost"] for g in BY["hero_carry"] + BY["upgrader"]) == 0 and RANK[-1] == "hero_carry")
+        assert ok, "findings do not match this run's numbers"
+        return f
     # Numbers quoted above, recomputed; a different run gets no findings rather than wrong ones.
     s = {p: STATS[p] for p in PEOPLE}
     ok = (thash == "8bdc3ab890c733c6" and len(GAMES) == 40 and all(STATS[p]["won"] == 0 for p in PEOPLE)
@@ -384,7 +477,11 @@ svg.chart { width:100%; height:auto; display:block; }
 .cdn { font-size:14px; min-width:0; overflow-wrap:anywhere; }
 .cdc, .dcs { display:grid; grid-template-columns:repeat(var_cols, 1fr); gap:2px; }
 .hd span { text-align:center; font-size:11px; color:#8b939d; } .hd span.w { color:#8cc4ff; font-weight:700; }
-.cd { display:block; height:18px; border-radius:3px; } .cd.off { background:#0f1216; } .cdt { display:block; }
+.cd { display:block; height:18px; border-radius:3px; }
+.lbt { display:block; } .lb { position:relative; display:block; height:34px; background:#0f1216; border-radius:3px; } .lb i { position:absolute; left:2px; right:2px; bottom:0; border-radius:2px 2px 0 0; }
+.mr { display:grid; grid-template-columns:96px 1fr; gap:8px; align-items:center; margin:4px 0; min-width:560px; }
+.mcs { display:grid; grid-template-columns:repeat(var_maps, 1fr); gap:2px; } .mcs.hd span { font-size:10px; overflow-wrap:anywhere; }
+.mc { display:block; text-align:center; font-size:12px; font-weight:700; padding:3px 0; border-radius:3px; } .mc.avg { background:#2d343d; } .cd.off { background:#0f1216; } .cdt { display:block; }
 .sb { display:flex; height:18px; border-radius:3px; overflow:hidden; background:#0f1216; } .sgt { display:contents; } .sg { display:block; height:100%; }
 .dc { display:flex; flex-wrap:wrap; gap:2px; justify-content:center; min-height:18px; align-content:flex-start; } .dd { display:block; width:7px; height:7px; border-radius:50%; }
 .tw { overflow-x:auto; } .et { border-collapse:collapse; width:100%; font-size:13px; } .et th, .et td { padding:4px 6px; text-align:left; } .et th { font-weight:600; color:#cfd3d8; }
@@ -399,7 +496,7 @@ svg.chart { width:100%; height:auto; display:block; }
 .fd b { display:block; } .fl { display:block; font-size:14px; color:#cfd3d8; } .fc { display:block; font-size:12px; color:#8b939d; }
 details { background:#1c2128; border-radius:10px; padding:10px 14px; margin:12px 0; } summary { cursor:pointer; font-weight:700; } details li { font-size:13px; overflow-wrap:anywhere; }
 @media (max-width:700px) { .tcs { grid-template-columns:1fr; } .rrow { grid-template-columns:20px 84px 1fr 34px; } .cdr, .dr, .tr { grid-template-columns:76px 1fr; } .sbr { grid-template-columns:76px 1fr 48px; } }
-""".replace("var_cols", str(MAXN))
+""".replace("var_cols", str(MAXN)).replace("var_maps", str(max(1, len(MAPS))))
 
 JS = """
 (function () {
@@ -442,13 +539,16 @@ def page():
         p.append('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
                  '<title>Bot tournament</title><style>' + CSS + '</style></head><body><main>')
     p.append('<h1>Bot tournament</h1>')
-    p.append(f'<p class="sub">{len(PEOPLE)} bot personalities, {games} games on {", ".join(maps)}, seeds {seeds[0]} to {seeds[-1]}. Every number is counted from the games, never estimated. Tap anything.</p>')
+    p.append(f'<p class="sub">{len(PEOPLE)} bot personalities, {games:,} games on {len(maps)} map{"s" if len(maps) > 1 else ""} ({", ".join(maps)}), seeds {seeds[0]} to {seeds[-1]}. Every number is counted from the games, never estimated. Tap anything.</p>')
     p.append(tip(f'<span class="badge">{"small run" if games <= 60 else "full run"}</span>', E(f"{header}. Tournament hash {thash}. Files: {run}.")))
     p.append('<h2>Ranking: nights survived</h2>' + ranking())
     p.append('<h2>How each one plays</h2>' + cards())
     p.append('<h2>How far they last</h2>' + survival())
     p.append('<h2>Hearthfire damage, night by night</h2>' + core_damage())
     p.append('<h2>Lost on night</h2>' + deaths())
+    p.append('<h2>What ended each run</h2>' + killers())
+    if len(MAPS) > 1:
+        p.append('<h2>Map by map</h2>' + by_map())
     p.append('<h2>Damage by source</h2>' + damage_sources())
     p.append('<h2>Economy and the hero</h2>' + economy())
     p.append('<h2>Tech bought</h2>' + techs())

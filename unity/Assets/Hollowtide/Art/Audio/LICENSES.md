@@ -1,10 +1,20 @@
 # Audio licences
 
-Every sound in this folder is CC0 1.0 (public domain, https://creativecommons.org/publicdomain/zero/1.0/), except the grass footsteps and the day music. No credit is required for the CC0 ones; the authors are thanked here and on the itch page anyway. First written by /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/import_audio.py and kept by hand since the sound pass: do not run that script over this folder, it would drop the rows below and put back old cuts.
+Every sound in this folder is CC0 1.0 (public domain, https://creativecommons.org/publicdomain/zero/1.0/), except the grass footsteps and the day music (music_day*.ogg). No credit is required for the CC0 ones; the authors are thanked here and on the itch page anyway. First written by /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/import_audio.py and kept by hand since the sound pass: do not run that script over this folder, it would drop the rows below and put back old cuts.
 
 step_grass_1.ogg to step_grass_5.ogg are CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/), so credit is required. "Footsteps on different surfaces" by congusbongus (https://opengameart.org/content/footsteps-on-different-surfaces), made from "footstep-grass.wav" by swuing (https://freesound.org/people/swuing/sounds/38874/). Cut and levelled for this game.
 
 music_day.ogg is CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/), so credit is required, in the composer's own words: Thatched Villagers Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . Turned 4.3 dB down for this game.
+
+music_day_village_consort.ogg is CC-BY 4.0 too, credit: Village Consort Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . Levelled to play as loud as music_day.ogg (13 Nov 2026).
+
+music_day_pippin.ogg is CC-BY 4.0 too, credit: Pippin the Hunchback Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . Levelled to play as loud as music_day.ogg (13 Nov 2026).
+
+music_day_minstrel_guild.ogg is CC-BY 4.0 too, credit: Minstrel Guild Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . Levelled to play as loud as music_day.ogg (13 Nov 2026).
+
+music_day_master_of_the_feast.ogg is CC-BY 4.0 too, credit: Master of the Feast Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . Levelled to play as loud as music_day.ogg (13 Nov 2026).
+
+music_day_the_britons.ogg is CC-BY 4.0 too, credit: The Britons Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . Levelled to play as loud as music_day.ogg (13 Nov 2026).
 
 | File | Used for | Source | Page |
 |---|---|---|---|
@@ -33,7 +43,12 @@ music_day.ogg is CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/), so cr
 | dusk_horn.ogg | dusk: they are coming | StumpyStrust, Their Coming (generic horn sound) | https://opengameart.org/content/their-coming-generic-horn-sound |
 | winter_wind_loop.ogg | winter ambience, a steady wind | Sketchman3, wind whoosh loop | https://opengameart.org/content/wind-whoosh-loop |
 | hearthfire_crackle.ogg | the Hearthfire, looped | AntumDeluge, Fire Crackling | https://opengameart.org/content/fire-crackling |
-| music_day.ogg | day music, the whole 4 min track, which loops (CC-BY 4.0, see the top of this file) | Kevin MacLeod, Thatched Villagers | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100720 |
+| music_day.ogg | day music, the whole 4 min track, first of the six day tracks played in turn (CC-BY 4.0, see the top of this file) | Kevin MacLeod, Thatched Villagers | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100720 |
+| music_day_village_consort.ogg | day music, played in turn with the others (CC-BY 4.0, see the top of this file) | Kevin MacLeod, Village Consort | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700007 |
+| music_day_pippin.ogg | day music, played in turn with the others (CC-BY 4.0, see the top of this file) | Kevin MacLeod, Pippin the Hunchback | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400005 |
+| music_day_minstrel_guild.ogg | day music, played in turn with the others (CC-BY 4.0, see the top of this file) | Kevin MacLeod, Minstrel Guild | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200098 |
+| music_day_master_of_the_feast.ogg | day music, played in turn with the others (CC-BY 4.0, see the top of this file) | Kevin MacLeod, Master of the Feast | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400019 |
+| music_day_the_britons.ogg | day music, played in turn with the others (CC-BY 4.0, see the top of this file) | Kevin MacLeod, The Britons | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2600004 |
 | night_crickets_loop.mp3 | not played since 8 Nov 2026 (the night bed is now night_wind_loop.ogg), kept as a source of the night page | Wolfgang_, Crickets Ambient Noise (loopable) | https://opengameart.org/content/crickets-ambient-noise-loopable |
 | night_howl.ogg | not played since 8 Nov 2026, the source of night_howl_far.ogg | rubberduck, 80 CC0 creature SFX | https://opengameart.org/content/80-cc0-creature-sfx |
 | shot_arrow_release.wav | arrow leaving the bow, a light swish (no CC0 bow twang found) | artisticdude, Swishes Sound Pack | https://opengameart.org/content/swishes-sound-pack |

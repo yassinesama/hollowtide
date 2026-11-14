@@ -22,6 +22,7 @@ namespace Hollowtide.Sim.Tests.Game
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", Path.GetFileName(log.Map)));
             var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), log.Seed, new SimOptions { MaxRing = log.Ring, CrowdSpacingScale = 1f });
             sim.World.LegacyBeltJoins = true;
+            sim.DayCircleAtNight = !log.NightCircle;                                              // begun before the small night circle (14 Nov)
             bool switched = false;
             foreach (var (tick, cmd) in log.Commands)
             {

@@ -17,7 +17,7 @@ namespace Hollowtide.Game
         /// <summary>The run so far as text: the log's header, one line per command, and a last line with this tick and its hash. Store it whole, replacing the last one. Hand it back to Resume.</summary>
         public string SaveText()
         {
-            if (savedLines.Length == 0) savedLines.Append(CommandLog.Header(startSeed, Path.GetFileName(Map.Key) + ".json", Content.MaxRing, tutorial != null, beganUnderOldBelts, tutGame)).Append('\n');
+            if (savedLines.Length == 0) savedLines.Append(CommandLog.Header(startSeed, Path.GetFileName(Map.Key) + ".json", Content.MaxRing, tutorial != null, beganUnderOldBelts, tutGame, BeganWithDayCircle)).Append('\n');
             for (; savedCount < played.Count; savedCount++) savedLines.Append(CommandLog.Line(played[savedCount].tick, played[savedCount].cmd)).Append('\n');
             return savedLines + CommandLog.End(TickCount, new string[0], Hash()) + "\n";
         }
@@ -45,6 +45,7 @@ namespace Hollowtide.Game
             var sim = Create(map, content, log.Seed, o);
             sim.World.LegacyBeltJoins = log.LegacyBelts;                    // 12 Nov: an old game replays with the joins it was built with...
             sim.beganUnderOldBelts = log.LegacyBelts;
+            sim.DayCircleAtNight = sim.BeganWithDayCircle = !log.NightCircle;  // 14 Nov: likewise the day's build circle at night...
             foreach (var (tick, cmd) in log.Commands)
             {
                 while (sim.TickCount < tick && sim.Outcome == Outcome.Running) sim.Tick();
@@ -52,6 +53,7 @@ namespace Hollowtide.Game
             }
             while (sim.TickCount < log.EndTick && sim.Outcome == Outcome.Running) sim.Tick();
             if (sim.World.LegacyBeltJoins) sim.Apply(new BeltRuleTwo());     // ...up to here: from this tick on, belt rule 2 (written into its log)
+            if (sim.DayCircleAtNight) sim.Apply(new NightCircle());          // ...and the small circle at night from here
             sim.ResumeDiffers = log.Hash != null && log.Hash != sim.Hash().ToString("x16");
             return sim;
         }

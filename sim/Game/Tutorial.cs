@@ -769,7 +769,7 @@ namespace Hollowtide.Game
             var s = TutStep;
             if (s?.Allow == null) return null;
             string type = c.GetType().Name;
-            if (type.StartsWith("Debug") || c is SetSpeed || c is SkipTutorial || c is StartRealGame || c is EndlessPile || c is BeltRuleTwo || c is TutorialButton || c is SelectBuilding) return null;
+            if (type.StartsWith("Debug") || c is SetSpeed || c is SkipTutorial || c is StartRealGame || c is EndlessPile || c is BeltRuleTwo || c is NightCircle || c is TutorialButton || c is SelectBuilding) return null;
             foreach (var list in new[] { s.Allow, tutorial.AlwaysAllow })
                 foreach (var token in list)
                 {

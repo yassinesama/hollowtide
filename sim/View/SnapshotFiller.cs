@@ -216,7 +216,7 @@ namespace Hollowtide.View
             float total = 0f;
             for (int i = 0; i < s.SpawnRates.Length; i++) { float r = i < rates.Length ? rates[i] : 0f; s.SpawnRates[i] = r; total += r; }
             s.EndlessPerMinute = total;
-            s.BuildRadius = st.BuildRadius; s.OutpostReveal = sim.Content.OutpostReveal;
+            s.BuildRadius = st.BuildRadius; s.BuildCentreX = st.BuildCentre.x; s.BuildCentreY = st.BuildCentre.y; s.OutpostReveal = sim.Content.OutpostReveal;
             s.WaveMultiplier = st.WaveMultiplier; s.HeroShooting = hero.Shooting; s.HeroState = (byte)hero.State; s.AuraRadius = hero.AuraRadius; s.HeroRespawnIn = hero.RespawnIn;
         }
 

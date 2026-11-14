@@ -17,7 +17,7 @@ namespace Hollowtide.Game
             if (water && !Content.Tables.Belt.WaterAllowed) return Result.Fail(Reasons.UnknownKind);
             if (water && !LevelReached(Content.Tables.Belt.WaterLevel)) return Result.Fail(Reasons.LockedAt(Content.Tables.Belt.WaterLevel));
             var at = SnapTile(c.Pos);
-            if (!InBuildCircle(at)) return Result.Fail(Reasons.TooFar);
+            if (!InBuildCircle(at)) return Result.Fail(FarWhy(at));
             int cell = World.Grid.CellOf(at);
             int side = ((c.ToSide % 4) + 4) % 4;
             int ahead = World.Neighbour(cell, side), behind = World.Neighbour(cell, World.Opposite(side));

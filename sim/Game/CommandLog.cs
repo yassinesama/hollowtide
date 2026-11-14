@@ -35,12 +35,13 @@ namespace Hollowtide.Game
             }
         }
 
-        public static string Header(ulong seed, string map, int ring, bool tutorial = false, bool legacyBelts = false, int guided = 0)
+        public static string Header(ulong seed, string map, int ring, bool tutorial = false, bool legacyBelts = false, int guided = 0, bool dayCircleAtNight = false)
         {
             var o = new JObject { ["seed"] = seed, ["map"] = map, ["ring"] = ring, ["sim"] = SimBuild.Commit, ["content"] = SimBuild.ContentCommit }; // the build stamp (11 Nov night)
             if (tutorial) o["tutorial"] = true;
             if (tutorial) o["guided"] = guided;                             // 12 Nov: the guided start's game
             if (legacyBelts) o["legacyBelts"] = true;                       // 12 Nov: a game begun before the belt rule keeps the old joins
+            if (!dayCircleAtNight) o["nightCircle"] = true;                 // 14 Nov: begun with the small build circle at night
             return o.ToString(Formatting.None);
         }
 
@@ -64,6 +65,8 @@ namespace Hollowtide.Game
             public string SimCommit, ContentCommit;
             /// <summary>Lay its belts by the old joining rule (World.LegacyBeltJoins): begun before 12 Nov.</summary>
             public bool LegacyBelts;
+            /// <summary>14 Nov: begun with the small build circle at night (header "nightCircle"); without it the day's circle holds at night (Sim.DayCircleAtNight).</summary>
+            public bool NightCircle;
             /// <summary>Played in tutorial mode (SimOptions.Tutorial).</summary>
             public bool Tutorial;
             /// <summary>The guided game played (SimOptions.GuidedGame), 0 the first.</summary>
@@ -119,6 +122,7 @@ namespace Hollowtide.Game
                         log.SimCommit = (string)o["sim"]; log.ContentCommit = (string)o["content"];
                         // 12 Nov: a log with no build stamp was begun before the belt rule; one stamped later says so itself.
                         log.LegacyBelts = log.SimCommit == null || (o["legacyBelts"] != null && (bool)o["legacyBelts"]);
+                        log.NightCircle = o["nightCircle"] != null && (bool)o["nightCircle"];
                         first = false;
                         continue;
                     }

@@ -73,6 +73,8 @@ namespace Hollowtide.Game
     /// before keep the joins they have (World.FreezeBeltJoins), every belt laid after takes only from the side it was drawn from.
     /// </summary>
     public record BeltRuleTwo() : Command;
+    /// <summary>14 Nov: the small build circle at night from this tick (written into the log of a game begun before it, when it is resumed).</summary>
+    public record NightCircle() : Command;
     /// <summary>Mends a damaged wall whole at once from the pile: Cost says the price (Check and Apply). Pile short: not_enough_item and Missing, item name to what lacks. Whole: not_damaged.</summary>
     public record RepairWall(int Id) : Command;
     /// <summary>Puts a ruin (a building the Hollow destroyed) back up on the spot for half its cost. Reasons no_target, not_a_ruin, not_enough_x.</summary>
@@ -349,6 +351,8 @@ namespace Hollowtide.Game
         public const string NoStore = "no_store";
         /// <summary>Outside every build circle: the hero's and those of the outposts.</summary>
         public const string TooFar = "too_far";
+        /// <summary>14 Nov: inside the day's circle but outside the hero's small circle at night (hero.json nightBuildRadius, the bow's range).</summary>
+        public const string TooFarAtNight = "too_far_at_night";
         /// <summary>A frame still rising, or a thing coming down: it takes no upgrade, move, repair or items.</summary>
         public const string Busy = "busy";
         /// <summary>A belt cannot ride over this: a bend of either belt, a merge, a building, another bridge, or more than three bridge tiles in a row.</summary>

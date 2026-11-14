@@ -130,7 +130,8 @@ namespace Hollowtide.Bridge
         static List<(int, int)>[] NewWaves() { var a = new List<(int, int)>[32]; for (int i = 0; i < a.Length; i++) a[i] = new List<(int, int)>(); return a; }
         public float OutpostSees = 14f;
         public float OutpostReveal = 14f;     // how far an outpost sees: its build circle, world units
-        public float BuildRadius;             // the build circle round the hero, in tiles; 0 is off (State.BuildRadius)
+        public float BuildRadius;             // the build circle round the hero, in tiles; 0 is off (State.BuildRadius); at night the small one (14 Nov)
+        public float BuildCentreX, BuildCentreY;   // its centre: the hero, or the Hearthfire while he is dead (State.BuildCentre)
         public float HearthReveal;
         public bool HearthLit = true;
         // The core's lantern, as for a building: Hollowtide.Core.BuildingLight and LightReason as bytes.

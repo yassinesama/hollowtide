@@ -225,7 +225,10 @@ namespace Hollowtide.Game
         /// <summary>The admin wave size (DebugWaveMultiplier): 1 is the content's waves.</summary>
         public float WaveMultiplier => sim.waveMultiplier;
         /// <summary>The build circle around the hero, in tiles (DebugBuildRadius; 0: off). An outpost's sight circle is one too.</summary>
-        public float BuildRadius => sim.buildRadius / GameContent.TileSize;
+        public float BuildRadius => sim.HeroBuildRadius / GameContent.TileSize;
+        /// <summary>14 Nov: the centre of the hero's build circle (the hero, or the Hearthfire while he is dead). At night the circle is the
+        /// small one (hero.json nightBuildRadius, the bow's range): BuildRadius is today's radius, day or night.</summary>
+        public Vec2 BuildCentre => sim.BuildCentre;
         /// <summary>This spot is inside a build circle (always, when the circle is off): the ghost's "Too far".</summary>
         public bool InBuildCircle(Vec2 p) => sim.InBuildCircle(p);
         /// <summary>One row per thing rising or coming down. Reading it changes nothing and no row counts as a change to the building list.</summary>

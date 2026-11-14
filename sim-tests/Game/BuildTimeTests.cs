@@ -409,5 +409,65 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(frames, "what it placed started as frames");
             Assert.DoesNotContain(bot.Log, l => l.Contains(Reasons.TooFar));
         }
+
+        [Fact]
+        public void At_night_the_circle_shrinks_to_the_bow_s_range_and_by_day_it_comes_back()
+        {
+            // 14 Nov, Yassine: "the zone of building of the hero during the night should be very small, like his range of bow".
+            var sim = Real();
+            Assert.Equal(40f, sim.State.BuildRadius);
+            float bow = sim.Content.Hero.BowRange / GameContent.TileSize;
+            Assert.Equal(sim.Content.Hero.BowRange, sim.Content.Hero.NightBuildRadius);           // no number in hero.json: the bow's range
+            var centre = sim.State.BuildCentre;
+            Vec2? Spot(float tiles)
+            {
+                // A free tile about that far from the hero, the junction taking it by day.
+                for (int a = 0; a < 16; a++)
+                {
+                    double ang = a * Math.PI / 8;
+                    var p = sim.World.Grid.CellCentre(sim.World.Grid.CellOf(centre + new Vec2((float)Math.Cos(ang), (float)Math.Sin(ang)) * tiles * GameContent.TileSize));
+                    if (sim.Check(new PlaceBuilding("belt_junction", p, 0)).Ok) return p;
+                }
+                return null;
+            }
+            var near = Spot(bow - 3).Value;
+            var mid = Spot(20).Value;
+            Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
+            Assert.Equal(bow, sim.State.BuildRadius);
+            Assert.Equal(centre, sim.State.BuildCentre);
+            Assert.True(sim.Check(new PlaceBuilding("belt_junction", near, 0)).Ok, "inside the bow's range at night");
+            Assert.Equal(Reasons.TooFarAtNight, sim.Check(new PlaceBuilding("belt_junction", mid, 0)).Reason);
+            Assert.Equal(Reasons.TooFarAtNight, sim.Check(new PlaceBelt(L(mid, mid + new Vec2(3, 0)))).Reason);
+            Assert.Equal(Reasons.TooFar, sim.Check(new PlaceBuilding("belt_junction", centre + new Vec2(60, 0), 0)).Reason);   // past the day's circle too
+            Assert.True(sim.Apply(new DebugSetPhase("day")).Ok);
+            Assert.Equal(40f, sim.State.BuildRadius);
+            Assert.True(sim.Check(new PlaceBuilding("belt_junction", mid, 0)).Ok, "by day the wide circle again");
+        }
+
+        [Fact]
+        public void With_the_circle_off_night_changes_nothing()
+        {
+            var sim = Real();
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
+            Assert.Equal(0f, sim.State.BuildRadius);
+            Assert.True(sim.State.InBuildCircle(sim.State.BuildCentre + new Vec2(30, 0)));
+        }
+
+        [Fact]
+        public void A_game_begun_before_the_night_circle_keeps_the_day_s_circle_until_it_is_resumed()
+        {
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 3, new SimOptions());
+            G.Run(sim, 20);
+            string save = sim.SaveText();
+            Assert.Contains("\"nightCircle\":true", save.Split('\n')[0]);                        // a new game says so in its header
+            var old = save.Replace(",\"nightCircle\":true", "");
+            Assert.True(CommandLog.Read(old.Split('\n')).NightCircle == false);
+            var back = Hollowtide.Game.Sim.Resume(G.Map(), G.Content(), old);
+            Assert.False(back.DayCircleAtNight);                                                  // resumed: the small circle from here on...
+            Assert.Contains("NightCircle", back.SaveText());                                       // ...written into its log
+            Assert.DoesNotContain("nightCircle", back.SaveText().Split('\n')[0]);                   // its header still says it began without
+            Assert.Equal(Reasons.Already, back.Check(new NightCircle()).Reason);
+        }
     }
 }

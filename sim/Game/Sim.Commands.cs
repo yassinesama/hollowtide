@@ -376,6 +376,10 @@ namespace Hollowtide.Game
                 case PlaceWall c: return DoPlaceWall(c, apply);
                 case Remove c: return DoRemove(c, apply);
                 case UndoWallUpgrade c: return DoUndoWallUpgrade(c, apply);
+                case NightCircle _:
+                    if (!DayCircleAtNight) return Result.Fail(Reasons.Already);
+                    if (apply) DayCircleAtNight = false;
+                    return Result.Success;
                 case BeltRuleTwo _:
                     if (!World.LegacyBeltJoins) return Result.Fail(Reasons.Already);
                     if (apply) World.FreezeBeltJoins();
@@ -492,7 +496,7 @@ namespace Hollowtide.Game
             string why = World.CheckMove(c.Id, c.Pos, out int moveNode);
             if (why != null) return Result.Fail(why);
             if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
-            if (!InBuildCircle(c.Pos)) return Result.Fail(Reasons.TooFar);
+            if (!InBuildCircle(c.Pos)) return Result.Fail(FarWhy(c.Pos));
             if (!apply) return Result.Success;
             int rot = Rotation(c.Rotation);
             World.MoveBuilding(c.Id, c.Pos, rot, moveNode);
@@ -508,7 +512,7 @@ namespace Hollowtide.Game
             if (why != null) return Result.Fail(why);
             World.Buildings.TryResolve(c.Id, out int rs);
             if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
-            if (!InBuildCircle(World.Buildings.items[rs].Pos)) return Result.Fail(Reasons.TooFar);
+            if (!InBuildCircle(World.Buildings.items[rs].Pos)) return Result.Fail(FarWhy(World.Buildings.items[rs].Pos));
             var cost = Content.Tables.Buildings[World.Buildings.items[rs].Kind].Cost;
             // Rebuilding a ruin on the spot costs half the building's price (rounded up).
             why = World.MissingReason(cost, 0.5f);
@@ -593,7 +597,7 @@ namespace Hollowtide.Game
             var k = t.Buildings[kind];
             if (!LevelReached(k.Level)) return Result.Fail(Reasons.LockedAt(k.Level));
             if (k.MaxPerMap > 0 && CountOf(kind) >= k.MaxPerMap) return Result.Fail(Reasons.AtLimit);
-            if (!InBuildCircle(c.Pos)) return Result.Fail(Reasons.TooFar);
+            if (!InBuildCircle(c.Pos)) return Result.Fail(FarWhy(c.Pos));
             // A junction dropped on a belt tile takes that tile's place: the belt in feeds it, the belt on takes from it.
             if (k.Role == BuildingRole.Merge)
             {
@@ -668,7 +672,7 @@ namespace Hollowtide.Game
             if (water && !Content.Tables.Belt.WaterAllowed) return Result.Fail(Reasons.UnknownKind);
             if (water && !LevelReached(Content.Tables.Belt.WaterLevel)) return Result.Fail(Reasons.LockedAt(Content.Tables.Belt.WaterLevel));
             var points = InsideCircle(c.Points, out bool cut);
-            if (points == null) return Result.Fail(Reasons.TooFar);
+            if (points == null) return Result.Fail(FarWhy(c.Points[0]));
             bool drawnByHand = c.PressedOn.HasValue && c.ReleasedOn.HasValue;   // 13 Nov evening: a line drawn with the mouse gets belt over belt and is laid up to a blocked tile
             string why = World.CheckBelt(points, out float tiles, water, drawnByHand);
             // 14 Nov (his belt lab: a leg drawn again refused bad_shape, the whole line again belt_crossing): a line drawn by hand over a belt
@@ -773,7 +777,7 @@ namespace Hollowtide.Game
         Result DoPlaceSplitter(PlaceSplitter c, bool apply)
         {
             if (!Content.SplitterAllowed) return Result.Fail(Reasons.UnknownKind);
-            if (!InBuildCircle(c.Pos)) return Result.Fail(Reasons.TooFar);
+            if (!InBuildCircle(c.Pos)) return Result.Fail(FarWhy(c.Pos));
             string why = World.CheckSplitter(c.Pos);
             if (why != null) return Result.Fail(why);
             why = World.MissingReason(Content.Tables.Belt.SplitterCost);
@@ -818,9 +822,9 @@ namespace Hollowtide.Game
                 var piece = pieces[k];
                 if (!WallPieces.Lays(piece.Status) || InBuildCircle((piece.From + piece.To) * 0.5f)) continue;
                 piece.Status = WallPieceStatus.Blocked;
-                piece.Reason = Reasons.TooFar;
+                piece.Reason = FarWhy((piece.From + piece.To) * 0.5f);
                 pieces[k] = piece;
-                why = Reasons.TooFar;
+                why = piece.Reason;
             }
             var totals = new int[Content.Tables.Items.Count];
             World.PlanCost(pieces, totals);
@@ -942,7 +946,7 @@ namespace Hollowtide.Game
         Result DoRemoveBeltRun(RemoveBeltRun c, bool apply)
         {
             if (Ids.Kind(c.Id) != Ids.KindBelt || !World.BeltPieces.TryResolve(c.Id, out int first)) return Result.Fail(Reasons.NoTarget);
-            if (!InBuildCircle(World.BeltPieces.items[first].Pos)) return Result.Fail(Reasons.TooFar);
+            if (!InBuildCircle(World.BeltPieces.items[first].Pos)) return Result.Fail(FarWhy(World.BeltPieces.items[first].Pos));
             if (!apply) return Result.Success;
             // Walk both ways along tiles that hand on to each other. A fork, a building or a side join ends the run.
             var run = new List<int> { first };
@@ -985,7 +989,7 @@ namespace Hollowtide.Game
             {
                 if (!World.Nodes.TryResolve(c.Id, out int ns) || World.Nodes.items[ns].Kind < 0) return Result.Fail(Reasons.NoTarget);
                 if (!World.Blocks(World.Nodes.items[ns].Kind)) return Result.Fail(Reasons.NotRemovable);
-                if (!InBuildCircle(World.Nodes.items[ns].Pos)) return Result.Fail(Reasons.TooFar);
+                if (!InBuildCircle(World.Nodes.items[ns].Pos)) return Result.Fail(FarWhy(World.Nodes.items[ns].Pos));
                 if (apply)
                 {
                     Content.NodeCutSeconds.TryGetValue(Content.Tables.NodeKinds[World.Nodes.items[ns].Kind], out float cut);
@@ -1009,7 +1013,7 @@ namespace Hollowtide.Game
                 if (rb.Protected) return Result.Fail(Reasons.NotRemovable);
                 if (rb.LastHitTick > 0 && World.Tick - rb.LastHitTick < 3 * SimTime.TicksPerSecond) return Result.Fail(Reasons.UnderAttack);
             }
-            if (World.PlaceOf(c.Id, out var at) && !InBuildCircle(at)) return Result.Fail(Reasons.TooFar);
+            if (World.PlaceOf(c.Id, out var at) && !InBuildCircle(at)) return Result.Fail(FarWhy(at));
             if (!apply) return Result.Success;
             var before = World.Pile.ToArray();
             TakeDown(c.Id);

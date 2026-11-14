@@ -40,6 +40,10 @@ namespace Hollowtide.UI
         // The game behind the menu: a save to continue, the test maps, the loading progress.
         public System.Func<IUiGame> Game;
         public System.Action<System.Action> OnContinue;
+        // "Test: his builds" (14 Nov, design): plays back Yassine's reported belt gestures in the watch scene. Set by the
+        // game (world's MainBoot, from UiGameBridge.StartWatch); the entry is hidden while it is null.
+        public static System.Action StartWatch;
+        public const string HisBuildsWords = "Test: his builds";
         public System.Action OnExit;   // quit the app (the start menu has nothing unsaved)   // resume the save, then the callback when it stands
         string testsBuiltFor;
         readonly System.Action<string> onStart;
@@ -419,17 +423,24 @@ namespace Hollowtide.UI
             continueLine.text = save ? (g.SaveSummary ?? "Your last game") : "";
             Arrange();
             var maps = g != null ? g.TestMaps : null;
-            string key = maps == null ? "" : string.Join("|", maps.ConvertAll(m => m.id));
+            string key = (maps == null ? "" : string.Join("|", maps.ConvertAll(m => m.id))) + (StartWatch != null ? "|his builds" : "");
             if (key == testsBuiltFor) return;
             testsBuiltFor = key;
             foreach (var b in testButtons) Object.Destroy(b.gameObject);
             testButtons.Clear();
-            int n = maps != null ? maps.Count : 0;
+            int maps0 = maps != null ? maps.Count : 0, n = maps0 + (StartWatch != null ? 1 : 0);
             testsHead.enabled = n > 0;
             const float w = 140f, gap = 8f;
             float x0 = -(n * w + (n - 1) * gap) / 2f + w / 2f;
             for (int i = 0; i < n; i++)
             {
+                if (i == maps0)
+                {
+                    var hb = UiKit.Button("test his builds", testsRow, HisBuildsWords, 14, () => { Debug.Log("ui: start menu pick his builds"); Close(); StartWatch?.Invoke(); });
+                    hb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * (w + gap), 0), new Vector2(w, 34));
+                    testButtons.Add(hb);
+                    continue;
+                }
                 var m = maps[i];
                 var b = UiKit.Button("test " + m.id, testsRow, m.name, 14, () => Pick(MapPrefix + m.id));
                 b.GetComponent<RectTransform>().Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * (w + gap), 0), new Vector2(w, 34));

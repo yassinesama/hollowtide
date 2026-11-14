@@ -1162,8 +1162,15 @@ namespace Hollowtide.UI
                 toastBack.rectTransform.anchoredPosition = toast.rectTransform.anchoredPosition;
                 toastBack.rectTransform.sizeDelta = new Vector2(Mathf.Min(toast.preferredWidth, toast.rectTransform.rect.width) + 24f, toast.rectTransform.rect.height);
                 var bc = toastBack.color; bc.a = 0.85f * toast.color.a; toastBack.color = bc;
+                // Its box on the screen, for world's building tags to hide under it (14 Nov: "Hero lost" crossed by a tag).
+                var corners = new Vector3[4]; toastBack.rectTransform.GetWorldCorners(corners);
+                MessageScreenRect = new Rect(corners[0].x, corners[0].y, corners[2].x - corners[0].x, corners[2].y - corners[0].y);
             }
+            else MessageScreenRect = null;
         }
+
+        // The floating message's box in screen pixels while it shows, null otherwise. World hides its tags that overlap it.
+        public Rect? MessageScreenRect { get; private set; }
         Image toastBack;
         const float ToastTop = 112f;
 

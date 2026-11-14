@@ -348,7 +348,12 @@ perf-dashboard:
 # Measured runs in the real app, full screen and muted, starting from Yassine's slow winter game (14 Nov). Each waits for a
 # key before its 5 measured minutes, closes itself, then build the page with make perf-latest.
 # perf-replay: his game as it was. perf-stress: his last night's wave doubled, enemy cap raised to 4500.
-.PHONY: perf-replay perf-stress
+.PHONY: perf-replay perf-stress perf-resume
+# perf-resume SAVE=<save .txt with its .state beside it>: loads a copy of a save of this same version (his own slot is never
+# touched) and plays 5 measured minutes.
+perf-resume:
+	bash tools/one-game.sh
+	open -n $(UPROJ)/build/mac-mono/Hollowtide.app --args -mute -screen-fullscreen 1 -screen-width 3456 -screen-height 2168 -logFile $(UPROJ)/Logs/perfresume.log -map maps/valley -parade perfresume -savefile $(SAVE)
 perf-replay:
 	bash tools/one-game.sh
 	open -n $(UPROJ)/build/mac-mono/Hollowtide.app --args -mute -screen-fullscreen 1 -screen-width 3456 -screen-height 2168 -logFile $(UPROJ)/Logs/perfreplay.log -map maps/valley -parade perfreplay -waitkey

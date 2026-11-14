@@ -1180,6 +1180,40 @@ namespace Hollowtide.UI.Test
                 if (bendWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), bendWrong.ToString());
             }
 
+            // 8n2. Pressed on a building, out one tile past its edge, then released on a belt one tile to the side (14 Nov,
+            // his lumber camp: a 2 point stub beside the belt, the one tile turn taken for a wobble). The line sent must go
+            // on into the belt tile. Checked into ui-overlaps.txt; no picture.
+            {
+                var mine = game.State.buildings.Find(x => (x.pos - new Vector2(13, -7)).sqrMagnitude < 4f);
+                if (mine != null)
+                {
+                    float t = PlacementTool.Tile;
+                    var at = PlacementTool.SnapPoint(mine.pos);
+                    var row = ui.Catalog.Row(mine.kind);
+                    float half = (row != null ? row.size : t) / 2f;
+                    int k = 1;
+                    while (Mathf.Abs(at.x - k * t - mine.pos.x) <= half) k++;
+                    var outside = at + new Vector2(-k * t, 0);
+                    var beltTile = outside + new Vector2(0, -t);
+                    var temp = new UiBelt { id = 99001, from = beltTile + new Vector2(0, t / 2f), to = beltTile - new Vector2(0, t / 2f) };
+                    game.State.belts.Add(temp);
+                    ui.PickTool("belt");
+                    int sentBefore = game.Sent.Count;
+                    Mouse(at, down: true, held: true); yield return Frames(1);
+                    for (int i = 1; i <= k; i++) { Mouse(at + new Vector2(-i * t, 0), held: true); yield return Frames(1); }
+                    Mouse(beltTile, held: true); yield return Frames(1);
+                    Mouse(beltTile, up: true); yield return Frames(2);
+                    PlaceBelt sent = null;
+                    for (int i = sentBefore; i < game.Sent.Count; i++) if (game.Sent[i] is PlaceBelt pb) sent = pb;
+                    string pts = sent == null ? "nothing sent" : string.Join(" ", sent.points.ConvertAll(q => "(" + q.x + "," + q.y + ")"));
+                    Debug.Log("ui shot: belt from the mine onto a belt one tile to the side: sent " + pts + (sent != null ? ", pressedOn " + sent.pressedOn : ""));
+                    bool reaches = sent != null && sent.pressedOn == mine.id && (sent.points[sent.points.Count - 1] - beltTile).sqrMagnitude < 0.01f;
+                    if (!reaches) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "ui-08n2: pressed on the mine, released on a belt one tile to the side, sent " + pts + ", wanted the last point on " + beltTile + "\n");
+                    ui.Placement.Cancel(); ui.ScriptedInput = null; yield return Frames(1);
+                    game.State.belts.Remove(temp);
+                }
+            }
+
             // 8o. A drawn belt laid only up to a blocking tile (13 Nov evening, his row through a mine: 2 of 7 tiles, silently).
             // The ghost: green up to the mine, the mine's tile red, the rest dim and crossed, "Stops here: N of M tiles. The mine
             // is in the way". After the release a toast "Laid N of M tiles: the mine is in the way".
@@ -1758,6 +1792,36 @@ namespace Hollowtide.UI.Test
                 tut.active = false; tut.finished = false; tut.allow.Clear(); tut.nextGame = -1;
                 yield return Frames(3);
                 Debug.Log("ui shot: guided over, visible buttons " + VisibleButtons().Count);
+            }
+
+            // Take down on a belt (14 Nov, Yassine): a short click sends Remove for that tile, a press held still for
+            // HoldForRun sends RemoveBeltRun for the joined line. Checked into ui-overlaps.txt.
+            {
+                var holdWrong = new System.Text.StringBuilder();
+                var pieces = game.State.belts.FindAll(b => game.State.belts.Exists(o => o != b && (o.from - b.to).sqrMagnitude < 0.01f));
+                if (pieces.Count >= 2)
+                {
+                    ui.PickTool("dismantle");
+                    var mid = (pieces[0].from + pieces[0].to) / 2f;
+                    int sent0 = game.Sent.Count;
+                    Mouse(mid); yield return Frames(2);
+                    Mouse(mid, down: true, held: true); yield return Frames(1);
+                    Mouse(mid, up: true); yield return Frames(2);
+                    if (!(game.Sent.Count > sent0 && game.Sent[game.Sent.Count - 1] is Remove)) holdWrong.Append("take down: a short click on a belt did not send Remove\n");
+                    var mid2 = (pieces[1].from + pieces[1].to) / 2f;
+                    int sent1 = game.Sent.Count;
+                    Mouse(mid2); yield return Frames(2);
+                    Mouse(mid2, down: true, held: true); yield return Frames(1);
+                    float t0 = Time.unscaledTime;
+                    while (Time.unscaledTime - t0 < PlacementTool.HoldForRun + 0.2f) { Mouse(mid2, held: true); yield return Frames(1); }
+                    Mouse(mid2, up: true); yield return Frames(2);
+                    bool run = false;
+                    for (int i = sent1; i < game.Sent.Count; i++) if (game.Sent[i] is RemoveBeltRun) run = true;
+                    if (!run) holdWrong.Append("take down: a press held still on a belt did not send RemoveBeltRun\n");
+                    ui.Placement.Cancel(); ui.ScriptedInput = null; yield return Frames(1);
+                }
+                else holdWrong.Append("take down: no two joined belt pieces to hold on\n");
+                if (holdWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), holdWrong.ToString());
             }
 
             // A hold swept over two buildings takes both, a press alone takes one: the log says.

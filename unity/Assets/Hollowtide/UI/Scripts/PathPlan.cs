@@ -46,6 +46,29 @@ namespace Hollowtide.UI
             return c;
         }
 
+        // The pointer is on a belt the drawn path stops short of (14 Nov, Yassine: a drag out of a lumber camp onto a belt one
+        // tile below the end laid a straight stub, the sketch took the one tile turn for a wobble). The path goes on into that
+        // belt tile, carrying on the way it was going first, then turning. Only for a belt within `most` tile steps of the end
+        // and not already on the path; false (cells untouched) otherwise.
+        public static bool ReachBelt(List<(int x, int y)> cells, (int x, int y) belt, int most = Sketch.Turn)
+        {
+            if (cells == null || cells.Count == 0 || cells.Contains(belt)) return false;
+            var c = cells[cells.Count - 1];
+            int dx = belt.x - c.x, dy = belt.y - c.y;
+            if (System.Math.Abs(dx) + System.Math.Abs(dy) > most) return false;
+            bool acrossFirst = cells.Count >= 2 ? cells[cells.Count - 2].y == c.y : System.Math.Abs(dx) >= System.Math.Abs(dy);
+            var add = new List<(int x, int y)>();
+            while (c != belt)
+            {
+                bool goX = c.x != belt.x && (acrossFirst || c.y == belt.y);
+                if (goX) c.x += belt.x > c.x ? 1 : -1; else c.y += belt.y > c.y ? 1 : -1;
+                if (cells.Contains(c)) return false;   // it would run back over his path
+                add.Add(c);
+            }
+            cells.AddRange(add);
+            return true;
+        }
+
         // A straight press and release with no bend (a flick): there is no path to follow, the game routes it.
         public static bool IsFlick(IList<(int x, int y)> cells) => Corners(cells).Count <= 2;
 
@@ -67,6 +90,21 @@ namespace Hollowtide.UI
 
             public Sketch(int x, int y) { corners.Add((x, y)); hard.Add(true); end = (x, y); }
 
+            // Pressed on a building (14 Nov, his unloader: "I can't bend the belt"): the path starts on the building's tile
+            // beside where the pointer first left it, and the first tile outside is a kept corner, so a 1 tile step out
+            // followed by a turn is a real L. Without it the step out was a wobble and the leg ran along the building.
+            public static Sketch OutOf((int x, int y) lastInside, (int x, int y) firstOutside)
+            {
+                int dx = lastInside.x - firstOutside.x, dy = lastInside.y - firstOutside.y;
+                var inside = System.Math.Abs(dx) >= System.Math.Abs(dy)
+                    ? (firstOutside.x + System.Math.Sign(dx), firstOutside.y)
+                    : (firstOutside.x, firstOutside.y + System.Math.Sign(dy));
+                if (dx == 0 && dy == 0) inside = firstOutside;
+                var sk = new Sketch(inside.Item1, inside.Item2);
+                if (inside != firstOutside) sk.Hard(firstOutside.x, firstOutside.y);
+                return sk;
+            }
+
             static int Along((int x, int y) d, int ax) => ax == 0 ? d.x : d.y;
             static int Across((int x, int y) d, int ax) => ax == 0 ? d.y : d.x;
             static (int x, int y) Sub((int x, int y) a, (int x, int y) b) => (a.x - b.x, a.y - b.y);
@@ -79,9 +117,16 @@ namespace Hollowtide.UI
                 return p.x == a.x && p.y >= System.Math.Min(a.y, b.y) && p.y <= System.Math.Max(a.y, b.y);
             }
 
-            // The pointer is over this tile now.
-            public void Move(int x, int y)
+            // Once he has made one 1 tile turn in this drag, every turn locks after 1 tile (a zigzag keeps going, 14 Nov).
+            public bool Zigzag { get; private set; }
+            public (int x, int y) LastCorner => corners[corners.Count - 1];
+
+            // The pointer is over this tile now. precise (14 Nov, Yassine: "if there is a building nearby, we have to be more
+            // precise so we can have the 1 tile bit"): near something built or blocking, or resting on the tile, a turn
+            // locks after 1 tile; in open ground after Turn tiles, so a hand wobble stays straight.
+            public void Move(int x, int y, bool precise = false)
             {
+                int turn = precise || Zigzag ? 1 : Turn;
                 var p = (x, y);
                 // Back onto an earlier part of the path (before the last committed leg): cut it there.
                 for (int i = 0; i + 2 < corners.Count; i++)
@@ -99,7 +144,7 @@ namespace Hollowtide.UI
                     int ax = AxisOf(prev, last);
                     int dir = System.Math.Sign(Along(Sub(last, prev), ax));
                     var d = Sub(p, last);
-                    if (Along(d, ax) * dir < 0 && System.Math.Abs(Across(d, ax)) < Turn)
+                    if (Along(d, ax) * dir < 0 && System.Math.Abs(Across(d, ax)) < turn)
                     {
                         corners.RemoveAt(corners.Count - 1); hard.RemoveAt(hard.Count - 1);
                         axis = ax;
@@ -111,11 +156,12 @@ namespace Hollowtide.UI
                 var dl = Sub(p, l);
                 if (dl.x == 0 && dl.y == 0) { end = l; return; }
                 // The way he is going: picked again while the leg is shorter than a turn and the other way is longer.
-                if (axis < 0 || (System.Math.Abs(Along(dl, axis)) < Turn && System.Math.Abs(Across(dl, axis)) > System.Math.Abs(Along(dl, axis))))
+                if (axis < 0 || (System.Math.Abs(Along(dl, axis)) < turn && System.Math.Abs(Across(dl, axis)) > System.Math.Abs(Along(dl, axis))))
                     axis = System.Math.Abs(dl.x) >= System.Math.Abs(dl.y) ? 0 : 1;
                 int along = Along(dl, axis), across = Across(dl, axis);
-                if (System.Math.Abs(across) >= Turn && along != 0)
+                if (System.Math.Abs(across) >= turn && along != 0)
                 {
+                    if (System.Math.Abs(across) < Turn) Zigzag = true;
                     // A clear turn: the corner is where he turned, the new leg runs to the pointer.
                     var k = Step(l, axis, along);
                     corners.Add(k); hard.Add(false);

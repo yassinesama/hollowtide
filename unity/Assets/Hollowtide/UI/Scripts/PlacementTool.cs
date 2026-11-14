@@ -142,7 +142,7 @@ namespace Hollowtide.UI
             Row = row; Rotation = b.rotation; MovingId = b.id;
         }
 
-        public void Cancel() { lastSureText = null; Stamp = null; boxing = false; MovingId = 0; waypoints.Clear(); Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; routeMark = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; sweeping = false; PlaceHeld = false; heldLast = false; actedThisHold = false; ghost.Begin(); WallLooks.Begin(); DrawPending(); ghost.End(); WallLooks.End(); }
+        public void Cancel() { gesture = null; lastSureText = null; Stamp = null; boxing = false; MovingId = 0; waypoints.Clear(); Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; routeMark = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; sweeping = false; PlaceHeld = false; heldLast = false; actedThisHold = false; ghost.Begin(); WallLooks.Begin(); DrawPending(); ghost.End(); WallLooks.End(); }
 
         // The Rotate button (R with a keyboard): a building turns a quarter, a line swaps its corner.
         public void Rotate()
@@ -482,11 +482,11 @@ namespace Hollowtide.UI
             public string Done => "Laid " + laid + " of " + all + " tiles: " + why.ToLower();
         }
 
-        LineCut? CutAtBlock(IUiGame game, UiResult r)
+        LineCut? CutAtBlock(IUiGame game, UiResult r, List<Vector2> sent = null)
         {
-            if (!r.ok || r.lineTiles == null) return null;
-            int k = r.lineTiles.FindIndex(t => t.Blocked);
-            if (k < 1) return null;
+            if (!r.ok) return null;
+            int k = r.lineTiles == null ? -1 : r.lineTiles.FindIndex(t => t.Blocked);
+            if (k < 1) return ShortAnswer(game, r, sent);
             var points = new List<Vector2>();
             if (r.points != null && r.points.Count >= 2) points.AddRange(r.points);
             else for (int i = 0; i < k; i++) points.Add(r.lineTiles[i].pos);
@@ -499,7 +499,25 @@ namespace Hollowtide.UI
             return new LineCut { points = points, laid = k, all = r.lineTiles.Count, at = at, why = why };
         }
 
-        static readonly Color NotBuiltGhost = new Color(0.55f, 0.55f, 0.55f, 0.85f);
+        // A yes whose laid points stop short of the line sent, with no refused tile named (14 Nov, his line to the combiner:
+        // half a belt and a yellow flag, no words). Still a cut: the tile after the laid end says why, else the game's reason.
+        LineCut? ShortAnswer(IUiGame game, UiResult r, List<Vector2> sent)
+        {
+            if (sent == null || sent.Count < 2 || r.points == null || r.points.Count < 2) return null;
+            float laidLen = Length(r.points), allLen = Length(sent);
+            if (laidLen > allLen - Tile * 0.5f) return null;
+            var end = r.points[r.points.Count - 1];
+            var dir = (end - r.points[r.points.Count - 2]).normalized;
+            var at = end + dir * Tile;
+            string why = InTheWay(game.State, at);
+            if (why.StartsWith("Something") && !string.IsNullOrEmpty(r.reason)) why = catalog.ReasonText(r.reason);
+            int colon = why.IndexOf(':');
+            if (colon > 0) why = why.Substring(0, colon);
+            int laid = Mathf.RoundToInt(laidLen / Tile) + 1, all = Mathf.RoundToInt(allLen / Tile) + 1;
+            return new LineCut { points = new List<Vector2>(r.points), laid = laid, all = all, at = at, why = why };
+        }
+
+        static readonly Color NotBuiltGhost =new Color(0.55f, 0.55f, 0.55f, 0.85f);
         // A grey cross on a tile the line will not build.
         void NotBuilt(Vector2 q)
         {
@@ -667,13 +685,18 @@ namespace Hollowtide.UI
                     return;
                 }
             }
-            if (input.leftDown && !input.overUi) { pressing = true; drawn = false; pressScreen = input.mouse; pressGround = p; pressRaw = groundRaw; }
+            if (input.leftDown && !input.overUi) { pressing = true; drawn = false; gesture = null; pressScreen = input.mouse; pressGround = p; pressRaw = groundRaw; }
             // The finger or mouse has to move a little before it counts as drawing.
             if (pressing && !drawn && input.leftHeld && (input.mouse - pressScreen).magnitude > 12f)
             {
                 drawn = true; Dragging = true; dragFrom = EndAt(pressRaw, pressGround, game); linePending = false; routed = false; routeFrom = 0; routeNote = null; routeMark = null;
                 waypoints.Clear();
-                crossed.Clear(); crossOrigin = SnapPoint(pressRaw); sketch = new PathPlan.Sketch(0, 0); crossed.AddRange(sketch.Cells());
+                crossed.Clear(); crossOrigin = SnapPoint(pressRaw);
+                // The drawn belt goes through BeltGesture, the same code sim's HisBuilds suite replays (14 Nov).
+                gesture = Row.mode == PlaceMode.Belt && !ConfirmMode ? new BeltGesture(Tile, new GameBeltAnswers(game, catalog, BeltKind, Tile)) : null;
+                gesture?.Press((crossOrigin.x, crossOrigin.y), dragFrom.id);
+                if (gesture != null) crossed.Add((0, 0));
+                restCell = (0, 0); restSince = Time.unscaledTime;
             }
             if (pressing && (input.leftUp || !input.leftHeld))
             {
@@ -702,7 +725,14 @@ namespace Hollowtide.UI
                 dragTo = EndAt(groundRaw, p, game);
                 // The tiles the pointer crosses, for a belt that follows the mouse (13 Nov). Not on touch: there the map slides.
                 // Committed corners plus one live leg (13 Nov, "keep the last turn as true"): PathPlan.Sketch.
-                if (Row.mode == PlaceMode.Belt && !ConfirmMode && sketch != null) { var c = CellOf(SnapPoint(groundRaw)); sketch.Move(c.x, c.y); crossed.Clear(); crossed.AddRange(sketch.Cells()); }
+                if (gesture != null)
+                {
+                    var snapped = SnapPoint(groundRaw); var c = CellOf(snapped);
+                    // Resting a quarter of a second on a tile makes a 1 tile turn lock there (14 Nov, his canyon zigzag).
+                    if (c != restCell) { restCell = c; restSince = Time.unscaledTime; }
+                    bool rested = Time.unscaledTime - restSince >= BeltGesture.RestSeconds;
+                    gesture.Move((snapped.x, snapped.y), TileEnd(groundRaw, game).id, rested);
+                }
                 // The far end too (13 Nov, Yassine: "true for output"): a building under the pointer lights green, the belt goes into it.
                 if (Row.mode == PlaceMode.Belt && dragTo.id != 0 && dragTo.id != dragFrom.id) { EndLit = dragTo.id; LightGreen(state, dragTo.id); }
                 if (SameTile)
@@ -848,7 +878,7 @@ namespace Hollowtide.UI
         {
             var w = SnapPoint(ground);
             // A mouse drag: a hard corner in the sketch, kept when going back (13 Nov).
-            if (!ConfirmMode && sketch != null && Row != null && Row.mode == PlaceMode.Belt) { var c = CellOf(w); sketch.Hard(c.x, c.y); crossed.Clear(); crossed.AddRange(sketch.Cells()); return; }
+            if (!ConfirmMode && gesture != null && Row != null && Row.mode == PlaceMode.Belt) { gesture.Bend((w.x, w.y)); return; }
             if (waypoints.Count == 0 || (waypoints[waypoints.Count - 1] - w).sqrMagnitude > 0.01f) waypoints.Add(w);
         }
         public int WaypointCount => waypoints.Count;
@@ -858,13 +888,19 @@ namespace Hollowtide.UI
             into.Clear(); roadKnown = true; roadRefusal = null; roadTurned = false;
             // Guided steps are free since 12 Nov (Yassine: "let me build whatever I want"): a belt step shows the
             // normal route ghost, no fixed line.
-            if (Row.mode == PlaceMode.Belt && !ConfirmMode && crossed.Count > 0 && !(PathPlan.IsFlick(crossed) && dragFrom.id != 0 && dragTo.id != 0 && dragFrom.id != dragTo.id))
+            // A mouse drag: BeltGesture makes the line, the same code the HisBuilds suite runs (14 Nov).
+            if (Row.mode == PlaceMode.Belt && gesture != null && gesture.Pressed)
             {
-                if (FollowPoints(game, into)) { roadWay = "followed the drag (" + PathPlan.Corners(crossed).Count + " points drawn)"; return; }
-                roadWay = "drawn line refused (" + followWhy + ") with a building end: the game's route instead";
-                into.Clear(); roadKnown = true; roadRefusal = null; roadTurned = false;
+                var line = gesture.Line();
+                crossed.Clear(); crossed.AddRange(gesture.LastCells);
+                foreach (var q in line.points) into.Add(new Vector2(q.x, q.y));
+                roadWay = line.how;
+                if (line.refusal != null && line.refusal != "unchecked" && line.refusal != "not_mapped") roadRefusal = line.refusal;
+                if (line.how == "no route: one bend") roadKnown = false;
+                Straighten(into);
+                return;
             }
-            else roadWay = Row.mode != PlaceMode.Belt ? "line" : ConfirmMode ? "touch: start and end" : crossed.Count == 0 ? "no drawn tiles" : "a flick from building to building: the game's route";
+            roadWay = Row.mode != PlaceMode.Belt ? "line" : ConfirmMode ? "touch: start and end" : "no drawn tiles";
             stops.Clear(); stops.Add(dragFrom.p); stops.AddRange(waypoints); stops.Add(dragTo.p);
             bool intoBuilding = Row.mode == PlaceMode.Belt && dragTo.id != 0 && dragTo.id != dragFrom.id;
             // Building to building with no bend points (13 Nov): the game's route between the two, out of a free output into a free input.
@@ -947,10 +983,10 @@ namespace Hollowtide.UI
         // the game refuses (its per tile answer, else the one tile it names) are rerouted, each run between the good tiles
         // on either side (PathPlan.Legs). A straight flick from a building onto another is routed whole (TryRouteBelt).
         readonly List<(int x, int y)> crossed = new List<(int x, int y)>();   // the sketch's tiles now
-        string roadWay, followWhy;   // how the last belt line was made, for the log line when it is sent (13 Nov: his corners went missing)
+        string roadWay;   // how the last belt line was made, for the log line when it is sent (13 Nov: his corners went missing)
         public string lastCutWords;   // the last "Laid N of M tiles" toast, for shots
-        PathPlan.Sketch sketch;
-        readonly HashSet<(int x, int y)> blockedCells = new HashSet<(int x, int y)>();
+        BeltGesture gesture;   // the drawn belt of this drag (null on touch and for walls)
+        (int x, int y) restCell; float restSince;       // the tile the pointer rests on, and since when
         Vector2 crossOrigin;
         (int x, int y) CellOf(Vector2 q) => (Mathf.RoundToInt((q.x - crossOrigin.x) / Tile), Mathf.RoundToInt((q.y - crossOrigin.y) / Tile));
         Vector2 CentreOf((int x, int y) c) => crossOrigin + new Vector2(c.x, c.y) * Tile;
@@ -963,51 +999,6 @@ namespace Hollowtide.UI
             if (belt == null || Row == null || Row.mode != PlaceMode.Belt) return;
             belt.pressedOn = dragFrom.id;
             belt.releasedOn = dragTo.id;
-        }
-
-        // False: his path cannot reach the building at an end; RoadPoints routes the old way.
-        bool FollowPoints(IUiGame game, List<Vector2> into)
-        {
-            into.Clear(); roadKnown = true; roadRefusal = null; roadTurned = false;
-            var corners = PathPlan.Corners(crossed);
-            var asDrawn = new PlaceBelt { kind = BeltKind };
-            MarkEnds(asDrawn);
-            foreach (var c in corners) asDrawn.points.Add(CentreOf(c));
-            if (asDrawn.points.Count < 2) { into.AddRange(asDrawn.points); return true; }
-            var check = Ask(game, asDrawn, out bool known);
-            blockedCells.Clear();
-            if (known && !check.ok)
-            {
-                if (check.lineTiles != null) foreach (var t in check.lineTiles) if (t.Blocked) blockedCells.Add(CellOf(t.pos));
-                if (blockedCells.Count == 0 && check.refusedAt is Vector2 ra) blockedCells.Add(CellOf(ra));
-                if (blockedCells.Count == 0 && check.crossAt is Vector2 ca) blockedCells.Add(CellOf(ca));
-                blockedCells.RemoveWhere(c => !crossed.Contains(c));   // a tile off his path is not his path's to reroute
-            }
-            // Refused with no tile named, and an end on a building (its output or input does not face his path): the
-            // game's route out of or into that building instead (the start and end legs, RoadPoints' building path).
-            bool endOnBuilding = dragFrom.id != 0 || (dragTo.id != 0 && dragTo.id != dragFrom.id);
-            followWhy = known ? check.reason : "unchecked";
-            if (blockedCells.Count == 0 && known && !check.ok && endOnBuilding) { into.Clear(); return false; }
-            if (blockedCells.Count == 0) { into.AddRange(asDrawn.points); return true; }
-            foreach (var part in PathPlan.Legs(crossed, (x, y) => blockedCells.Contains((x, y))))
-            {
-                if (!part.reroute) { foreach (var c in PathPlan.Corners(part.cells)) into.Add(CentreOf(c)); continue; }
-                var a = CentreOf(part.cells[0]); var b = CentreOf(part.cells[1]);
-                if (game.TryRoutePoints(a, b, leg, out string why, out bool _) && leg.Count >= 2)
-                {
-                    if ((leg[leg.Count - 1] - a).sqrMagnitude < (leg[0] - a).sqrMagnitude) leg.Reverse();
-                    into.AddRange(leg);
-                }
-                else
-                {
-                    if (why != "unchecked") roadRefusal ??= why;
-                    roadKnown = false;
-                    LinePoints(a, b, cornerFlip, leg);
-                    into.AddRange(leg);
-                }
-            }
-            Straighten(into);
-            return true;
         }
 
         // Drops repeated points and the middle of three in a row on one line.
@@ -1484,8 +1475,23 @@ namespace Hollowtide.UI
             return rest;
         }
 
+        UiLineTile? redTile;   // the first red tile of the ghost that the cut words do not already explain
+        string lastRedLogged;
+
+        // The words for one red tile: what is on it, else the game's status for it in words, else the status itself.
+        string RedWhy(IUiGame game, UiLineTile t)
+        {
+            string why = InTheWay(game.State, t.pos);
+            if (why.StartsWith("Something")) why = catalog.ReasonText(t.status);
+            if (string.IsNullOrEmpty(why)) why = t.status.Replace('_', ' ');
+            string key = t.status + "@" + t.pos;
+            if (key != lastRedLogged) { lastRedLogged = key; Debug.Log("ui: red ghost tile " + t.pos + " status " + t.status + ": " + why); }
+            return why;
+        }
+
         void ShowLine(IUiGame game, string tail)
         {
+            redTile = null;
             if (Row.mode == PlaceMode.Wall && ShowWallPlan(game, tail)) return;
             var res = CheckAll(game, out bool known);
             var col = !known ? PlainGhost : res.ok ? YesGhost : RedGhost;
@@ -1498,7 +1504,7 @@ namespace Hollowtide.UI
             int replacing = 0;
             if (perTile != null && perTile.Count > 0) col = YesGhost;
             // A yes with a blocking tile in it: the game lays the line only up to that tile (13 Nov evening, his row through a mine).
-            var cut = Row.mode == PlaceMode.Belt && known && cmds.Count > 0 ? CutAtBlock(game, Ask(game, cmds[0], out _)) : null;
+            var cut = Row.mode == PlaceMode.Belt && known && cmds.Count > 0 ? CutAtBlock(game, Ask(game, cmds[0], out _), (cmds[0] as PlaceBelt)?.points) : null;
             if (Row.mode == PlaceMode.Belt)
             {
                 if (cut != null)
@@ -1510,12 +1516,13 @@ namespace Hollowtide.UI
                 }
                 else if (laid != null) { CurvedPath(ghost, Beyond(pts, laid[laid.Count - 1]), Row.size, h, CutGhost); CurvedPath(ghost, laid, Row.size, h, col); }
                 else CurvedPath(ghost, pts, Row.size, h, col);
+                redTile = null;
                 if (perTile != null)
                     for (int i = 0; i < perTile.Count; i++)
                     {
                         var t = perTile[i];
                         if (cut != null && i > cut.Value.laid) continue;   // past the stop nothing is laid, nothing replaced
-                        if (t.Blocked) MarkTile(t.pos);
+                        if (t.Blocked) { MarkTile(t.pos); if (redTile == null && (cut == null || i != cut.Value.laid)) redTile = t; }
                         else if (t.status == "replace") { replacing++; ghost.Over.Box(Ghost.Ground(t.pos, 0.3f), new Vector3(Tile * 0.9f, 0.2f, Tile * 0.9f), 0f, ReplaceGhost); }
                     }
             }
@@ -1524,6 +1531,8 @@ namespace Hollowtide.UI
             if (res.ok) DrawBridges(plan);
             CursorText = res.ok ? DrawnCost(game, cut?.points ?? laid) + BridgeWords(plan) + tail : !known ? "Checking the line..." : catalog.Words.Refused(res.reason);   // a red ghost always says why
             if (cut != null) CursorText += ". " + cut.Value.Words;
+            // Every red tile says why next to the cursor (14 Nov, Yassine: "it got red for some reason").
+            if (redTile is UiLineTile red) CursorText += ". Red tile: " + RedWhy(game, red);
             if (res.ok && laid != null) CursorText += ". Stops at your build circle";
             if (replacing > 0) CursorText += ". " + replacing + (replacing == 1 ? " tile replaces your belt" : " tiles replace your belt");
             CursorColor = res.ok ? UiKit.Text : UiKit.Bad;
@@ -1732,16 +1741,33 @@ namespace Hollowtide.UI
                 Debug.Log("ui: belt sent with " + sentBelt.points.Count + " points, " + (roadWay ?? "?") + ", pressed on " + (sentBelt.pressedOn?.ToString() ?? "-") + ", released on " + (sentBelt.releasedOn?.ToString() ?? "-"));
                 // A line laid only up to a blocking tile says so once it is down (13 Nov evening: 2 of 7 tiles, silently).
                 var cutAnswer = Ask(game, sentBelt, out bool askedBefore);
-                var cutLine = askedBefore ? CutAtBlock(game, cutAnswer) : null;
+                var cutLine = askedBefore ? CutAtBlock(game, cutAnswer, sentBelt.points) : null;
                 if (cutLine != null) { OnStampDone?.Invoke(cutLine.Value.Done); lastCutWords = cutLine.Value.Done; }
+                // No answer asked yet (14 Nov, his half line to the combiner, no words): the laid answer itself says it.
+                else if (!askedBefore)
+                {
+                    var sentPts = new List<Vector2>(sentBelt.points);
+                    var first = sentBelt;
+                    var shape0 = new Pending { line = true, size = Row.size, height = h };
+                    shape0.pts.AddRange(sentPts);
+                    SendTracked(game, first, at, shape0, rowEntry, r =>
+                    {
+                        var late = CutAtBlock(game, r, sentPts);
+                        if (late != null) { OnStampDone?.Invoke(late.Value.Done); lastCutWords = late.Value.Done; }
+                    });
+                    for (int i = 1; i < cmds.Count; i++) SendOne(game, cmds[i], at, h);
+                    return;
+                }
             }
-            foreach (var c in cmds)
-            {
-                var shape = new Pending { line = true, size = Row.size, height = h };
-                if (c is PlaceBelt b) shape.pts.AddRange(b.points);
-                else if (c is PlaceWall w) { if (w.points.Count >= 2) shape.pts.AddRange(w.points); else { shape.pts.Add(w.from); shape.pts.Add(w.to); } }
-                SendNow(game, c, at, shape);
-            }
+            foreach (var c in cmds) SendOne(game, c, at, h);
+        }
+
+        void SendOne(IUiGame game, UiCommand c, Vector2 at, float h)
+        {
+            var shape = new Pending { line = true, size = Row.size, height = h };
+            if (c is PlaceBelt b) shape.pts.AddRange(b.points);
+            else if (c is PlaceWall w) { if (w.points.Count >= 2) shape.pts.AddRange(w.points); else { shape.pts.Add(w.from); shape.pts.Add(w.to); } }
+            SendNow(game, c, at, shape);
         }
 
         // A belt ghost the way the world draws placed belts: straight runs, and a quarter circle of
@@ -1877,9 +1903,58 @@ namespace Hollowtide.UI
                 {
                     if (run.Contains(b)) continue;
                     foreach (var r in run)
-                        if ((b.from - r.to).sqrMagnitude < 0.01f || (b.to - r.from).sqrMagnitude < 0.01f) { run.Add(b); grew = true; break; }
+                        if (((b.from - r.to).sqrMagnitude < 0.01f || (b.to - r.from).sqrMagnitude < 0.01f) && !Fork(s, b.from) && !Fork(s, b.to)) { run.Add(b); grew = true; break; }
                 }
             }
+        }
+
+        // A point where more than two belt ends meet: the run stops there, as the sim's RemoveBeltRun does (14 Nov).
+        static bool Fork(UiState s, Vector2 q)
+        {
+            int ends = 0;
+            foreach (var b in s.belts) { if ((b.from - q).sqrMagnitude < 0.01f) ends++; if ((b.to - q).sqrMagnitude < 0.01f) ends++; }
+            return ends > 2;
+        }
+
+        // Take down: press and stay still on a belt (14 Nov, Yassine) and after HoldForRun the whole joined line goes
+        // (RemoveBeltRun), its tiles lighting up while the press builds. A short click takes one tile; moving off sweeps.
+        public const float HoldForRun = 0.5f;
+        int holdBelt; float holdSince; Vector2 holdScreen, holdAt;
+        public float HoldProgress => holdBelt == 0 ? 0f : Mathf.Clamp01((Time.unscaledTime - holdSince) / HoldForRun);   // shots
+
+        // True while a hold on a belt is deciding; it draws and sends what it decides.
+        bool BeltHold(UiInput input, IUiGame game)
+        {
+            if (holdBelt == 0) return false;
+            var s = game.State;
+            var piece = s.belts.Find(b => b.id == holdBelt);
+            if (piece == null) { holdBelt = 0; return false; }
+            int id = holdBelt;
+            if (!input.leftHeld)
+            {
+                // A short click: this tile, as before.
+                holdBelt = 0;
+                SendNow(game, new Remove { id = id }, holdAt, new Pending { a = holdAt, size = 0.5f, height = 0.1f });
+                return true;
+            }
+            if ((input.mouse - holdScreen).magnitude > 12f)
+            {
+                // He moved: the sweep, starting with the tile he pressed.
+                holdBelt = 0;
+                SendNow(game, new Remove { id = id }, holdAt, new Pending { a = holdAt, size = 0.5f, height = 0.1f });
+                return false;
+            }
+            FindRun(s, piece);
+            float t = HoldProgress;
+            var lit = new Color(1f, 0.25f, 0.2f, 0.2f + 0.45f * t);
+            foreach (var b in run) BeltBars(ghost, b, 0.8f, 0.4f + 0.3f * t, lit);
+            CursorText = run.Count > 1 ? "Keep holding: the whole line (" + run.Count + " tiles)" : "Take down this belt tile"; CursorColor = UiKit.Text;
+            if (t < 1f) return true;
+            holdBelt = 0;
+            var shape = new Pending { line = true, size = 0.8f, height = 0.1f };
+            foreach (var b in run) { shape.pts.Add(b.from); shape.pts.Add(b.to); sweepDone.Add(b.id); }
+            SendNow(game, new RemoveBeltRun { id = id }, holdAt, shape);
+            return true;
         }
 
         // Take down and Repair act on a press, and while it is held on everything passed over. With a
@@ -1918,6 +1993,7 @@ namespace Hollowtide.UI
             bool take = SweepPress(input, out bool sweep);
             bool wantRun = runRequested;
             runRequested = false;
+            if (!ConfirmMode && BeltHold(input, game)) return;
             var hit = Picked.At(state, g, catalog, false);
             TargetIsBelt = false;
             bool tree = hit.kind == Picked.Kind.Node && hit.node.kind == "woods";
@@ -1968,6 +2044,12 @@ namespace Hollowtide.UI
             if (!take) return;
             sweepDone.Add(hit.id);
             if (crossed) bridgesTaken.Add(heldTile);
+            // A fresh mouse press on a belt, no shift: wait to see if it is a click, a hold or a sweep (BeltHold).
+            if (!ConfirmMode && isBelt && !whole && !sweep)
+            {
+                holdBelt = hit.id; holdSince = Time.unscaledTime; holdScreen = input.mouse; holdAt = hit.pos;
+                return;
+            }
             if (whole)
             {
                 var shape = new Pending { line = true, size = 0.8f, height = 0.1f };

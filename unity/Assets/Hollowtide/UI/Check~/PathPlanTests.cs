@@ -23,6 +23,56 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void A_belt_one_turn_away_is_reached_not_left_beside()
+        {
+            // 14 Nov, his lumber camp: one tile west, then the pointer on a belt one tile south. The sketch alone keeps a stub.
+            var sk = new PathPlan.Sketch(0, 0);
+            sk.Move(-1, 0); sk.Move(-1, -1);
+            var cells = sk.Cells();
+            Assert.Equal(new[] { (0, 0), (-1, 0) }, PathPlan.Corners(cells));
+            Assert.True(PathPlan.ReachBelt(cells, (-1, -1)));
+            Assert.Equal(new[] { (0, 0), (-1, 0), (-1, -1) }, PathPlan.Corners(cells));
+            // Already on the path, or too far: untouched.
+            Assert.False(PathPlan.ReachBelt(cells, (0, 0)));
+            Assert.False(PathPlan.ReachBelt(cells, (-1, -5)));
+            // Two steps off the end of a straight run: on the way it was going first, then the turn.
+            var run = new List<(int x, int y)> { (0, 0), (1, 0), (2, 0) };
+            Assert.True(PathPlan.ReachBelt(run, (3, 1)));
+            Assert.Equal(new[] { (0, 0), (3, 0), (3, 1) }, PathPlan.Corners(run));
+        }
+
+        [Fact]
+        public void One_tile_out_of_a_building_then_a_turn_is_an_L()
+        {
+            // 14 Nov, his unloader: pressed on it at (0,0), out one tile down to (0,-1), then west along y -1.
+            var sk = PathPlan.Sketch.OutOf((0, 0), (0, -1));
+            sk.Move(-1, -1); sk.Move(-2, -1); sk.Move(-3, -1);
+            Assert.Equal(new[] { (0, 0), (0, -1), (-3, -1) }, sk.Points());
+            // Only one tile west: still an L, not a stub.
+            var one = PathPlan.Sketch.OutOf((0, 0), (0, -1));
+            one.Move(-1, -1);
+            Assert.Equal(new[] { (0, 0), (0, -1), (-1, -1) }, one.Points());
+            // A fast pointer that left the building two tiles away from the last tile on it starts beside the exit.
+            var fast = PathPlan.Sketch.OutOf((1, 0), (-1, 0));
+            Assert.Equal(new[] { (0, 0), (-1, 0) }, fast.Points());
+        }
+
+        [Fact]
+        public void Near_something_a_one_tile_step_is_a_turn_and_the_zigzag_keeps_going()
+        {
+            var sk = new PathPlan.Sketch(0, 0);
+            sk.Move(0, 1, true); sk.Move(1, 1, true);
+            Assert.True(sk.Zigzag);
+            sk.Move(1, 2); sk.Move(0, 2);   // no longer near anything: still precise, he is zigzagging
+            Assert.Equal(new[] { (0, 0), (0, 1), (1, 1), (1, 2), (0, 2) }, sk.Points());
+            // In open ground the same one tile steps are a wobble.
+            var open = new PathPlan.Sketch(0, 0);
+            open.Move(0, 1); open.Move(1, 1); open.Move(1, 2);
+            Assert.False(open.Zigzag);
+            Assert.Equal(new[] { (0, 0), (0, 2) }, open.Points());
+        }
+
+        [Fact]
         public void A_wobbly_straight_drag_is_straight() =>
             Assert.Equal(new[] { (0, 0), (6, 0) }, Sketch((1, 0), (2, 1), (3, 0), (4, 1), (5, 0), (6, 1)));
 

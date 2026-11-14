@@ -51,6 +51,7 @@
     <Compile Include="../Scripts/LoadPlan.cs" />
     <Compile Include="../Scripts/VersionPlan.cs" />
     <Compile Include="../Scripts/RefusalSound.cs" />
+    <Compile Include="../Scripts/BeltGesture.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../../../sim/Core/Hollowtide.Core.csproj" />

@@ -1,0 +1,151 @@
+using System.Collections.Generic;
+using Hollowtide.UI;
+using Xunit;
+
+namespace Hollowtide.UI.Check
+{
+    // The drawn belt from press to line, against a small stand-in game (14 Nov, Yassine's belt reports). sim's HisBuilds
+    // suite runs the same BeltGesture against the real sim.
+    public class BeltGestureTests
+    {
+        // One 2 by 2 building, id 1, on tiles (0.5..1.5, 0.5..1.5), with an input on each side; belts on some tiles.
+        sealed class Stand : IBeltAnswers
+        {
+            public HashSet<(float, float)> belts = new HashSet<(float, float)>();
+            public bool takenNorth;
+            static bool OnBuilding((float x, float y) p) => p.x > 0f && p.x < 2f && p.y > 0f && p.y < 2f;
+            public BeltCheck Check(List<(float x, float y)> points, int pressedOn, int releasedOn)
+            {
+                var c = new BeltCheck { known = true, ok = true };
+                for (int i = 1; i < points.Count; i++)
+                {
+                    var a = points[i - 1]; var b = points[i];
+                    int n = (int)System.Math.Round(System.Math.Abs(b.x - a.x) + System.Math.Abs(b.y - a.y));
+                    for (int s = i == 1 ? 0 : 1; s <= n; s++)
+                    {
+                        float t = n == 0 ? 0f : s / (float)n;
+                        var q = (a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+                        bool own = OnBuilding(q) && (pressedOn == 1 && s == 0 && i == 1 || releasedOn == 1 && i == points.Count - 1 && s == n);
+                        string st = OnBuilding(q) && !own ? "blocked" : belts.Contains(q) ? "replace" : "new";
+                        if (st == "blocked") c.ok = false;
+                        c.tiles.Add((q, st));
+                    }
+                }
+                return c;
+            }
+            public List<BeltPort> Inputs(int building) => new List<BeltPort>
+            {
+                new BeltPort { tile = (1.5f, 2.5f), side = 0, taken = takenNorth }, new BeltPort { tile = (2.5f, 1.5f), side = 1 },
+                new BeltPort { tile = (0.5f, -0.5f), side = 2 }, new BeltPort { tile = (-0.5f, 0.5f), side = 3 },
+            };
+            public List<BeltPort> Outputs(int building) => Inputs(building);
+            public bool RouteIn((float x, float y) from, int building, int port, List<(float x, float y)> into, out string why)
+            {
+                why = null; var p = Inputs(building)[port < 0 ? 3 : port].tile;
+                into.Add(from); into.Add((p.x, from.y)); into.Add(p); return true;
+            }
+            public bool RouteOut(int building, (float x, float y) to, int port, List<(float x, float y)> into, out string why) { why = null; into.Add((1.5f, 0.5f)); into.Add((1.5f, -0.5f)); return true; }
+            public bool RouteBelt(int a, int b, int o, int i, List<(float x, float y)> into, out string why) { why = "unchecked"; return false; }
+            public bool RoutePoints((float x, float y) a, (float x, float y) b, List<(float x, float y)> into, out string why) { why = null; into.Add(a); into.Add((b.x, a.y)); into.Add(b); return true; }
+            public bool BeltOn((float x, float y) t) => belts.Contains(t);
+            public List<(float x, float y)> towers = new List<(float x, float y)>();
+            public bool Near((float x, float y) at, float metres)
+            {
+                // The building's box, the towers (one tile each) and the belts.
+                float bx = System.Math.Max(0f, System.Math.Max(0f - at.x, at.x - 2f)), by = System.Math.Max(0f, System.Math.Max(0f - at.y, at.y - 2f));
+                if (bx <= metres && by <= metres) return true;
+                foreach (var t in towers) if (System.Math.Abs(t.x - at.x) <= metres && System.Math.Abs(t.y - at.y) <= metres) return true;
+                foreach (var b in belts) if (System.Math.Abs(b.Item1 - at.x) <= metres && System.Math.Abs(b.Item2 - at.y) <= metres) return true;
+                return false;
+            }
+        }
+
+        [Fact]
+        public void Out_of_a_building_one_tile_then_a_turn_is_an_L()
+        {
+            // His unloader: pressed on its tile (0.5,0.5), one tile down out of it, then west three tiles.
+            var game = new Stand();
+            var g = new BeltGesture(1f, game);
+            g.Press((0.5f, 0.5f), 1);
+            g.Move((0.5f, -0.5f), 0); g.Move((-0.5f, -0.5f), 0); g.Move((-1.5f, -0.5f), 0); g.Move((-2.5f, -0.5f), 0);
+            var line = g.Line();
+            Assert.Equal(new List<(float, float)> { (0.5f, 0.5f), (0.5f, -0.5f), (-2.5f, -0.5f) }, line.points);
+            Assert.Equal(1, line.pressedOn);
+        }
+
+        [Fact]
+        public void Let_go_on_a_belt_one_turn_away_goes_into_it()
+        {
+            var game = new Stand();
+            game.belts.Add((-0.5f, -1.5f));
+            var g = new BeltGesture(1f, game);
+            g.Press((-3.5f, -0.5f), 0);
+            g.Move((-2.5f, -0.5f), 0); g.Move((-1.5f, -0.5f), 0); g.Move((-0.5f, -0.5f), 0); g.Move((-0.5f, -1.5f), 0);
+            var line = g.Line();
+            Assert.Equal((-0.5f, -1.5f), line.points[line.points.Count - 1]);
+        }
+
+        [Fact]
+        public void The_entry_follows_the_cursor_round_the_building()
+        {
+            var game = new Stand();
+            var g = new BeltGesture(1f, game);
+            g.Press((-4.5f, 4.5f), 0);
+            g.Move((-3.5f, 4.5f), 0);
+            var seen = new List<int>();
+            foreach (var at in new[] { (1.5f, 1.9f), (1.9f, 1.5f), (0.5f, 0.1f), (0.1f, 0.5f) })
+            {
+                g.Move(at, 1);
+                seen.Add(g.Line().inPort);
+            }
+            Assert.Equal(new List<int> { 0, 1, 2, 3 }, seen);
+            // A taken input is skipped.
+            game.takenNorth = true;
+            g.Move((1.5f, 1.9f), 1);
+            Assert.NotEqual(0, g.Line().inPort);
+        }
+
+        [Fact]
+        public void A_stair_of_one_tile_steps_beside_towers_keeps_every_step()
+        {
+            // 14 Nov, his canyon turrets: a column of towers at x 30.5, he zigzags beside them one tile at a time.
+            var game = new Stand();
+            for (int y = 0; y < 8; y++) game.towers.Add((30.5f, 20.5f + y));
+            var g = new BeltGesture(1f, game);
+            g.Press((28.5f, 20.5f), 0);
+            var path = new[] { (28.5f, 21.5f), (29.5f, 21.5f), (29.5f, 22.5f), (28.5f, 22.5f), (28.5f, 23.5f), (29.5f, 23.5f) };
+            foreach (var p in path) g.Move(p, 0);
+            var line = g.Line();
+            Assert.Equal(new List<(float, float)> { (28.5f, 20.5f), (28.5f, 21.5f), (29.5f, 21.5f), (29.5f, 22.5f), (28.5f, 22.5f), (28.5f, 23.5f), (29.5f, 23.5f) }, line.points);
+        }
+
+        [Fact]
+        public void A_long_drag_in_open_ground_with_a_hand_wobble_stays_straight()
+        {
+            var game = new Stand();
+            var g = new BeltGesture(1f, game);
+            g.Press((-40.5f, 40.5f), 0);
+            for (int x = 1; x <= 10; x++) g.Move((-40.5f + x, x == 5 || x == 6 ? 41.5f : 40.5f), 0);
+            Assert.Equal(new List<(float, float)> { (-40.5f, 40.5f), (-30.5f, 40.5f) }, g.Line().points);
+        }
+
+        [Fact]
+        public void Resting_on_the_side_tile_locks_a_one_tile_turn_in_open_ground()
+        {
+            var g = new BeltGesture(1f, new Stand());
+            g.Press((-40.5f, 40.5f), 0);
+            g.Move((-39.5f, 40.5f), 0); g.Move((-38.5f, 40.5f), 0);
+            g.Move((-38.5f, 41.5f), 0, rested: true);
+            g.Move((-37.5f, 41.5f), 0);
+            Assert.Equal(new List<(float, float)> { (-40.5f, 40.5f), (-38.5f, 40.5f), (-38.5f, 41.5f), (-37.5f, 41.5f) }, g.Line().points);
+        }
+
+        [Fact]
+        public void A_line_never_runs_over_itself()
+        {
+            var g = new BeltGesture(1f, new Stand());
+            Assert.True(g.Revisits(new List<(float, float)> { (0.5f, 0.5f), (3.5f, 0.5f), (0.5f, 0.5f) }));
+            Assert.False(g.Revisits(new List<(float, float)> { (0.5f, 0.5f), (3.5f, 0.5f), (3.5f, 2.5f) }));
+        }
+    }
+}

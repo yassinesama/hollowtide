@@ -79,6 +79,14 @@ namespace Hollowtide.World
                 Application.Quit();
                 return;
             }
+            // -resumecheck (14 Nov): a save written, offered, continued and drawn, and a save of another sim deleted, on a file of its own.
+            if (Array.IndexOf(cmd, "-resumecheck") >= 0)
+            {
+                try { ResumeCheck.Run(); }
+                catch (Exception e) { Debug.Log("resumecheck: FAIL " + e); }
+                Application.Quit();
+                return;
+            }
             int statecheck = Array.IndexOf(cmd, "-statecheck");
             if (statecheck >= 0 && statecheck + 1 < cmd.Length)
             {

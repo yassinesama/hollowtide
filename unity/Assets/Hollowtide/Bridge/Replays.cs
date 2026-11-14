@@ -258,6 +258,87 @@ namespace Hollowtide.Bridge
         }
     }
 
+    // -resumecheck (14 Nov: his valley Continue threw "Object reference not set" after the state loaded, and no check ever resumed
+    // a save in the app): on a save file of its own (SaveSlot.InitForCheck, never the player's), a bot plays the valley for 2400
+    // ticks and the game is saved as Back to menu saves it; the save is read as the menu reads it, Continue loads it (SaveResume,
+    // the state way) and the run is made from it exactly as the game makes it (RealSim.Create, two snapshot fills, 200 ticks
+    // played and drawn). Then the same save stamped with another sim: the launch must delete it and offer no Continue. One line
+    // per check, "resumecheck: ok" or "resumecheck: FAIL" with the exception and its stack, then "resumecheck: done, N failed".
+    public static class ResumeCheck
+    {
+        static int bad;
+        static void Check(bool ok, string what) { if (!ok) bad++; Debug.Log($"resumecheck: {(ok ? "ok" : "FAIL")} {what}"); }
+
+        public static int Run(string map = "maps/valley")
+        {
+            bad = 0;
+            string file = Path.Combine(Application.temporaryCachePath, "resumecheck-save.txt");
+            SaveSlot.InitForCheck(file);
+            SaveSlot.Clear();
+            var content = ContentSource.LoadAll();
+            var caps = Caps.FromLimits(content, false);
+            int ring = UiGameBridge.MapRing(map, 0);
+            int savedTick = -1;
+            try
+            {
+                var played = new RealSim { MaxRing = ring, UseBot = true };
+                played.Create(content, map, 2, caps);
+                var events = new List<WorldEvent>();
+                while (played.Sim.TickCount < 2400 && played.Sim.Outcome == Outcome.Running) { events.Clear(); played.Tick(events); }
+                Check(played.SaveNow() == "saved", $"a bot game on {map} saved at tick {played.Sim.TickCount}");
+                savedTick = played.Sim.TickCount;
+            }
+            catch (Exception e) { Check(false, "the game to save: " + e); }
+
+            // Same version: Continue as the menu does it.
+            var found = SaveSlot.Load(content);
+            Check(found != null && found.MapName == map && found.EndTick == savedTick, $"the save is offered: {(found == null ? "none" : $"{found.MapName} at tick {found.EndTick}")}");
+            if (found != null)
+            {
+                try
+                {
+                    SaveResume.Begin(found, content, false);
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    while (SaveResume.Busy && clock.Elapsed.TotalSeconds < 120) System.Threading.Thread.Sleep(20);
+                    Check(SaveResume.Ready && SaveResume.Error == null, $"Continue loaded it by {SaveResume.Way ?? "nothing"} in {clock.ElapsedMilliseconds} ms{(SaveResume.Error != null ? ": " + SaveResume.Error : "")}{(SaveResume.WhyReplay != null ? ", replay because " + SaveResume.WhyReplay : "")}");
+                    Check(SaveResume.Way == "state", "the state was taken, not a replay");
+                    var resumed = new RealSim { MaxRing = found.Ring };
+                    resumed.Create(content, found.MapName, found.Seed, caps);
+                    Check(resumed.Sim.TickCount == savedTick, $"the run starts at tick {resumed.Sim.TickCount}, the save's {savedTick}");
+                    var snap = new RenderSnapshot(caps);
+                    resumed.Fill(snap); resumed.Fill(new RenderSnapshot(caps));
+                    var events = new List<WorldEvent>();
+                    for (int i = 0; i < 200; i++) { events.Clear(); resumed.Tick(events); resumed.Fill(snap); }
+                    Check(resumed.Sim.Outcome == Outcome.Running, $"played and drawn 200 ticks after it, at tick {resumed.Sim.TickCount}");
+                }
+                catch (Exception e) { Check(false, "the resumed run: " + e); }
+            }
+
+            // Another version: the launch deletes the save and offers no Continue.
+            try
+            {
+                SaveSlot.Clear();
+                var played = new RealSim { MaxRing = ring, UseBot = true };
+                played.Create(content, map, 3, caps);
+                var events = new List<WorldEvent>();
+                while (played.Sim.TickCount < 600) { events.Clear(); played.Tick(events); }
+                played.SaveNow();
+                string text = File.ReadAllText(file);
+                string stamp = $"\"sim\":\"{SimBuild.Commit}\"";
+                Check(text.Contains(stamp), "the save carries this app's sim stamp");
+                File.WriteAllText(file, text.Replace(stamp, "\"sim\":\"0000000\""));
+                var old = SaveSlot.Load(content);
+                bool editor = SimBuild.Commit == "dev";
+                Check(editor || old == null, $"a save of another sim is not offered{(editor ? " (editor: kept)" : "")}");
+                Check(editor || (!File.Exists(file) && !File.Exists(file + ".state")), "and it is deleted, its state too");
+            }
+            catch (Exception e) { Check(false, "the mismatched save: " + e); }
+            SaveSlot.Clear();
+            Debug.Log($"resumecheck: done, {bad} failed");
+            return bad;
+        }
+    }
+
     // -botrun <personality> -seed <n> -map <maps/id> [-out <id>] [-why "<line>"] (13 Nov): the app plays one bot game with no
     // window and writes it to replays/<id>/, then quits. The sim is made by RealSim.Create exactly as the viewer makes it.
     public static class BotRecord

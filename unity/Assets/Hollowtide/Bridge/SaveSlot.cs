@@ -54,6 +54,9 @@ namespace Hollowtide.Bridge
 #endif
         }
 
+        // -resumecheck only (14 Nov): the slot on a file of the check's own, never the player's save, written and read as a game's.
+        public static void InitForCheck(string file) { path = file; Enabled = true; Held = false; }
+
         // The save, if there is one for a map in this content. An unreadable one is dropped: a new game.
         public static Found Load(IReadOnlyDictionary<string, string> content)
         {

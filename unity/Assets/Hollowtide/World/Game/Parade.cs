@@ -22,7 +22,7 @@ namespace Hollowtide.World
         readonly UiGameBridge ui;
         readonly MonoBehaviour host;
         readonly string scene;
-        int checks, failed;
+        int checks, failed, waiting;
 
         public static string SceneArg()
         {
@@ -44,6 +44,9 @@ namespace Hollowtide.World
             string line = $"parade {scene} {name}: {(ok ? "ok" : "FAIL")} {detail}";
             if (ok) Debug.Log(line); else Debug.LogWarning(line);
         }
+
+        // A check that cannot run on this build yet (what it needs is not in): said as WAITING, never counted as passed.
+        void Waiting(string name, string detail) { waiting++; Debug.Log($"parade {scene} {name}: WAITING {detail}"); }
 
         IEnumerator Run()
         {
@@ -93,7 +96,7 @@ namespace Hollowtide.World
 
         void Finish()
         {
-            Debug.Log($"parade {scene}: {checks} checks, {failed} failed");
+            Debug.Log($"parade {scene}: {checks} checks, {failed} failed{(waiting > 0 ? $", {waiting} waiting" : "")}");
             Application.Quit(failed > 0 ? 1 : 0);
         }
 
@@ -838,18 +841,30 @@ namespace Hollowtide.World
             var sent = new List<string>();
             Application.logMessageReceived += (text, stack, type) => { if (text.StartsWith("ui: belt sent with")) sent.Add(text); };
             Send(new PlaceBuilding { kind = "mine", pos = new Vector2(-20f, 6f), byPlayer = true }, "mine");
+            // 14 Nov: a press on a building, one tile out of it, then the turn (a mine on the iron, an unloader beside the lab's storehouse).
+            Send(new PlaceBuilding { kind = "mine", pos = new Vector2(-20f, -6f), byPlayer = true }, "mine on the iron");
+            Send(new PlaceBuilding { kind = "unloader", pos = new Vector2(11f, -5f), byPlayer = true }, "unloader");
             yield return new WaitForSeconds(2f);
             rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(-10f, 8f), 34f);
             yield return null; yield return null;
             float tile = RenderSnapshot.TileSize;
-            foreach (var (name, start) in new[] { ("from the mine", new Vector2(-20f, 6f)), ("from open ground", new Vector2(-6f, 14f)) })
+            var drags = new[]
             {
+                ("from the mine", new Vector2(-20f, 6f), new Vector2(1f, 0f), 4, new Vector2(0f, 1f)),
+                ("from open ground", new Vector2(-6f, 14f), new Vector2(1f, 0f), 4, new Vector2(0f, 1f)),
+                ("from a mine, one tile out, then the turn", new Vector2(-20f, -6f), new Vector2(1f, 0f), 2, new Vector2(0f, 1f)),
+                ("from an unloader, one tile out, then the turn", new Vector2(11f, -5f), new Vector2(-1f, 0f), 2, new Vector2(0f, -1f)),
+            };
+            foreach (var (name, start, out1, outTiles, turn) in drags)
+            {
+                rig.Jump(WorldKit.ToWorld(start.x + out1.x * outTiles, start.y + out1.y * outTiles), 22f);
+                yield return null; yield return null;
                 hud.PickTool("belt");
                 yield return null;
                 int before = sent.Count;
                 var path = new List<Vector2> { start };
-                for (int i = 1; i <= 4; i++) path.Add(start + new Vector2(i * tile, 0f));
-                for (int i = 1; i <= 3; i++) path.Add(start + new Vector2(4 * tile, i * tile));
+                for (int i = 1; i <= outTiles; i++) path.Add(start + out1 * (i * tile));
+                for (int i = 1; i <= 3; i++) path.Add(start + out1 * (outTiles * tile) + turn * (i * tile));
                 for (int i = 0; i < path.Count; i++)
                 {
                     var sp = cam.WorldToScreenPoint(WorldKit.ToWorld(path[i].x, path[i].y));
@@ -864,7 +879,7 @@ namespace Hollowtide.World
                 string line = sent.Count > before ? sent[sent.Count - 1] : "no belt sent";
                 var m = System.Text.RegularExpressions.Regex.Match(line, @"with (\d+) points");
                 int points = m.Success ? int.Parse(m.Groups[1].Value) : 0;
-                var corner = start + new Vector2(4 * tile, 0f);
+                var corner = start + out1 * (outTiles * tile);
                 bool built = false; var c = Cur;
                 for (int i = 0; i < c.BeltCount; i++) if (Mathf.Abs(c.BeltPosX[i] - corner.x) < tile * 0.6f && Mathf.Abs(c.BeltPosY[i] - corner.y) < tile * 0.6f) built = true;
                 Check($"drag {name}", points == 3 && built, $"{line}; corner tile ({corner.x}, {corner.y}) built {built}");
@@ -874,6 +889,183 @@ namespace Hollowtide.World
                 yield return null;
             }
             hud.ScriptedInput = null;
+            yield return host.StartCoroutine(HisDrags(hud, cam, rig));
+        }
+
+        // ---------- his gestures of 14 Nov (docs/DESIGN.md "the list of his builds", HisBuilds cases 2, 4 and 5) ----------
+        // ui's shots run these on a stand-in game; here they go through the real UI and bridge on his own game: the valley, seed 4, his
+        // commands (docs/playtest/replays/2026-11-14-camp-combiner-hearthfire-valley.jsonl) applied up to the case's tick with no waves,
+        // then his drag with the scripted mouse. Each check reads the sim after the drag, never the points sent.
+        const int HisMill = 1310734, HisCombiner = 1310735, HisHearthfire = 1310720;
+
+        static string HisLogPath()
+        {
+            var env = System.Environment.GetEnvironmentVariable("HOLLOWTIDE_REPO");
+            for (var d = env != null ? new System.IO.DirectoryInfo(env) : new System.IO.DirectoryInfo(Application.dataPath); d != null; d = d.Parent)
+            {
+                var f = System.IO.Path.Combine(d.FullName, "docs", "playtest", "replays", "2026-11-14-camp-combiner-hearthfire-valley.jsonl");
+                if (System.IO.File.Exists(f)) return f;
+            }
+            return null;
+        }
+
+        // A new run on the valley, seed 4, his commands up to (not including) tick, under his log's rules, then today's.
+        IEnumerator HisGameUpTo(int tick, System.Action<bool> ready)
+        {
+            var path = HisLogPath();
+            if (path == null) { Check($"his game to {tick}", false, "the log is not found (set HOLLOWTIDE_REPO)"); ready(false); yield break; }
+            var log = Hollowtide.Game.CommandLog.Read(System.IO.File.ReadAllLines(path));
+            runner.MapName = "maps/valley"; runner.MaxRing = log.Ring; runner.Seed = log.Seed - 1;   // ui.Restart plays seed + 1
+            int runBefore = runner.RunNumber; bool restarted = false;
+            ui.Restart(() => restarted = true);
+            yield return WaitFor(() => restarted && runner.RunNumber != runBefore && WorldGame.Current != null && runner.Cur != null, 20f);
+            runner.SetSpeed(0);
+            string said = null;
+            runner.Ask(() =>
+            {
+                if (!(runner.Sim is RealSim real)) return "no sim";
+                var sim = real.Sim;
+                log.RulesOn(sim);
+                sim.Apply(new Hollowtide.Game.DebugWaveMultiplier(0));
+                int refused = 0;
+                foreach (var (t, cmd) in log.Commands)
+                {
+                    if (t >= tick) break;
+                    while (sim.TickCount < t && sim.Outcome == Hollowtide.Game.Outcome.Running) sim.Tick();
+                    if (!sim.Apply(cmd).Ok) refused++;
+                }
+                while (sim.TickCount < tick - 1 && sim.Outcome == Hollowtide.Game.Outcome.Running) sim.Tick();
+                sim.World.Rules = Hollowtide.Core.World.RulesNow;
+                return $"at tick {sim.TickCount}, {refused} of his commands refused, {sim.Outcome}";
+            }, r => said = r as string);
+            yield return WaitFor(() => said != null, 60f);
+            Check($"his game to {tick}", said != null && said.EndsWith("Running"), said ?? "no answer");
+            yield return new WaitForSeconds(0.5f);   // drawn
+            ready(said != null && said.EndsWith("Running"));
+        }
+
+        // The sim's answer to a question, on its own thread, waited for.
+        IEnumerator AskSim(System.Func<Hollowtide.Game.Sim, string> question, System.Action<string> answer)
+        {
+            string said = null;
+            runner.Ask(() => runner.Sim is RealSim real ? question(real.Sim) : "no sim", r => said = r as string ?? "no answer");
+            yield return WaitFor(() => said != null, 10f);
+            answer(said ?? "no answer");
+        }
+
+        static Vector2 PosOf(Hollowtide.Game.Sim sim, int id) =>
+            sim.World.Buildings.TryResolve(id, out int s) ? new Vector2(sim.World.Buildings.Items[s].Pos.x, sim.World.Buildings.Items[s].Pos.y) : new Vector2(float.NaN, float.NaN);
+
+        // One drag with the scripted mouse along the given points (every half tile between them), the belt tool picked.
+        IEnumerator Drag(HollowtideUI hud, Camera cam, List<Vector2> stops, bool release = true)
+        {
+            hud.PickTool("belt");
+            yield return null;
+            var path = new List<Vector2> { stops[0] };
+            for (int k = 1; k < stops.Count; k++)
+            {
+                int n = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(stops[k - 1], stops[k]) / 0.5f));
+                for (int i = 1; i <= n; i++) path.Add(Vector2.Lerp(stops[k - 1], stops[k], i / (float)n));
+            }
+            for (int i = 0; i < path.Count; i++)
+            {
+                var sp = cam.WorldToScreenPoint(WorldKit.ToWorld(path[i].x, path[i].y));
+                hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y), leftDown = i == 0, leftHeld = true };
+                yield return null;
+            }
+            var end = cam.WorldToScreenPoint(WorldKit.ToWorld(path[path.Count - 1].x, path[path.Count - 1].y));
+            if (release)
+            {
+                hud.ScriptedInput = new UiInput { mouse = new Vector2(end.x, end.y), leftUp = true };
+                yield return null;
+                hud.ScriptedInput = new UiInput { mouse = new Vector2(end.x, end.y) };
+                yield return new WaitForSeconds(1f);
+            }
+            hud.ScriptedInput = new UiInput { mouse = new Vector2(end.x, end.y), cancel = true };
+            yield return null;
+            hud.ScriptedInput = null;
+            yield return null;
+        }
+
+        IEnumerator HisDrags(HollowtideUI hud, Camera cam, CameraRig rig)
+        {
+            // Case 2 (tick 3106): pressed on the open tile at his sawmill's exit, his path east along y -52.5, south, east along y -55.5 past
+            // the tree at (-13,-55), let go on the combiner. Wanted: one drag reaches a free input of the combiner, nothing on the tree, no open end.
+            bool ok = false;
+            yield return host.StartCoroutine(HisGameUpTo(3106, r => ok = r));
+            if (ok)
+            {
+                rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(-14f, -54f), 20f);
+                yield return null; yield return null;
+                string before = null;
+                yield return host.StartCoroutine(AskSim(sim => sim.BuildingLinks(HisCombiner).Count(l => !l.Out).ToString(), a => before = a));
+                yield return host.StartCoroutine(Drag(hud, cam, new List<Vector2> { new Vector2(-17.5f, -52.5f), new Vector2(-14.5f, -52.5f), new Vector2(-14.5f, -55.5f), new Vector2(-11.5f, -55.5f), new Vector2(-11.5f, -56.5f) }));
+                yield return new WaitForSeconds(1f);
+                string after = null;
+                yield return host.StartCoroutine(AskSim(sim =>
+                {
+                    bool millOut = sim.BuildingLinks(HisMill).Any(l => l.Out);
+                    int ins = sim.BuildingLinks(HisCombiner).Count(l => !l.Out);
+                    var tiles = sim.State.BeltTiles;
+                    int open = tiles.Count(t => t.OpenEnd && t.Pos.x > -18.5f && t.Pos.x < -10f && t.Pos.y > -58f && t.Pos.y < -51f);
+                    bool onTree = tiles.Any(t => Mathf.Abs(t.Pos.x + 13.5f) < 0.1f && Mathf.Abs(t.Pos.y + 55.5f) < 0.1f);
+                    return $"{(millOut && open == 0 && !onTree ? "yes" : "no")} mill feeds {millOut}, combiner inputs {ins}, open ends {open}, a tile on the tree {onTree}";
+                }, a => after = a));
+                bool reached = after.StartsWith("yes") && int.TryParse(before, out int b0) && after.Contains($"combiner inputs {b0 + 1}");
+                Check("his case 2: sawmill to combiner past the tree", reached, $"combiner inputs before {before}; after: {after}");
+            }
+
+            // Case 4 (tick 3821): pressed on the combiner, let go on the Hearthfire; his old line runs up x -1.5 into it. Wanted: the new
+            // line lands in another entry, the old line's tiles and links unchanged.
+            yield return host.StartCoroutine(HisGameUpTo(3821, r => ok = r));
+            if (ok)
+            {
+                Vector2 from = default, to = default; string oldLine = null; int hearthIns = -1;
+                yield return host.StartCoroutine(AskSim(sim =>
+                {
+                    from = PosOf(sim, HisCombiner); to = PosOf(sim, HisHearthfire);
+                    hearthIns = sim.BuildingLinks(HisHearthfire).Count(l => !l.Out);
+                    return string.Join(";", sim.State.BeltTiles.Where(t => Mathf.Abs(t.Pos.x + 1.5f) < 0.01f).Select(t => $"{t.Pos.x},{t.Pos.y},{t.FromSide},{t.ToSide}"));
+                }, a => oldLine = a));
+                Check("his case 4: his old line is there", !string.IsNullOrEmpty(oldLine), $"{oldLine?.Split(';').Length ?? 0} tiles on x -1.5, the Hearthfire has {hearthIns} inputs");
+                rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld((from.x + to.x) / 2f, (from.y + to.y) / 2f), 26f);
+                yield return null; yield return null;
+                yield return host.StartCoroutine(Drag(hud, cam, new List<Vector2> { from, new Vector2(to.x, from.y), to }));
+                yield return new WaitForSeconds(1f);
+                string after = null, nowLine = null;
+                yield return host.StartCoroutine(AskSim(sim =>
+                {
+                    nowLine = string.Join(";", sim.State.BeltTiles.Where(t => Mathf.Abs(t.Pos.x + 1.5f) < 0.01f).Select(t => $"{t.Pos.x},{t.Pos.y},{t.FromSide},{t.ToSide}"));
+                    return $"combiner feeds {sim.BuildingLinks(HisCombiner).Any(l => l.Out)}, Hearthfire inputs {sim.BuildingLinks(HisHearthfire).Count(l => !l.Out)}";
+                }, a => after = a));
+                Check("his case 4: a new line into another entry", after.Contains("combiner feeds True") && after.Contains($"Hearthfire inputs {hearthIns + 1}"), $"before {hearthIns} inputs; after: {after}");
+                Check("his case 4: his old line untouched", oldLine == nowLine, oldLine == nowLine ? "same tiles, same ways" : $"before {oldLine}; after {nowLine}");
+            }
+
+            // Case 5: one press on the sawmill, the pointer on each of the 4 sides of the Hearthfire: 4 different entries. Needs the sim's named
+            // entries (the free one nearest the cursor); until they are in, waiting, never a pass.
+            bool named = typeof(Hollowtide.Game.Sim).GetMethod("RouteToEntry") != null || typeof(Hollowtide.Game.Sim).GetMethod("Entries") != null;
+            if (!named) Waiting("his case 5: four sides of the Hearthfire, four entries", "the sim's named entries are not in this build");
+            else
+            {
+                var entries = new List<string>();
+                foreach (var side in new[] { new Vector2(0f, 3f), new Vector2(3f, 0f), new Vector2(0f, -3f), new Vector2(-3f, 0f) })
+                {
+                    yield return host.StartCoroutine(HisGameUpTo(3821, r => ok = r));
+                    if (!ok) break;
+                    Vector2 mill = default, hearth = default; string before = null;
+                    yield return host.StartCoroutine(AskSim(sim => { mill = PosOf(sim, HisMill); hearth = PosOf(sim, HisHearthfire); return string.Join(";", sim.BuildingLinks(HisHearthfire).Where(l => !l.Out).Select(l => l.Side)); }, a => before = a));
+                    rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld((mill.x + hearth.x) / 2f, (mill.y + hearth.y) / 2f), 30f);
+                    yield return null; yield return null;
+                    yield return host.StartCoroutine(Drag(hud, cam, new List<Vector2> { mill, hearth + side }));
+                    yield return new WaitForSeconds(1f);
+                    string after = null;
+                    yield return host.StartCoroutine(AskSim(sim => string.Join(";", sim.BuildingLinks(HisHearthfire).Where(l => !l.Out).Select(l => l.Side)), a => after = a));
+                    var added = after.Split(';').Except(before.Split(';')).ToList();
+                    entries.Add(added.Count == 1 ? added[0] : "none");
+                }
+                Check("his case 5: four sides of the Hearthfire, four entries", entries.Count == 4 && !entries.Contains("none") && entries.Distinct().Count() == 4, string.Join(", ", entries));
+            }
         }
 
         int Pile(string item) => ui.State.pile.TryGetValue(item, out var n) ? n : 0;
@@ -933,10 +1125,7 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(4f);
         }
 
-        // A wall across a cliff edge (13 Nov, Yassine's stone wall closing the valley up the cliff: "it looks weird going from the
-        // floor up to upstairs", one slab tilted up the face). On test-cliff-ramp a stone wall from the low ground (8, -5) over the
-        // edge to the top (8, 4). Every piece must stand upright (no tilt), stand on the lowest ground under it, and the piece over
-        // the edge must reach from the low ground to above the top: a pier, not a slant. Picture cliff-wall.png beside the log.
+        // A wall at a cliff (13 Nov, his stone wall up the face; 14 Nov, his valley wall ending in a pier up the rock): see below.
         IEnumerator CliffWallScene()
         {
             // 14 Nov, Yassine's valley wall (run 2026-11-14-135512-valley, tick 9445): from the lake to the right cliff, its last leg

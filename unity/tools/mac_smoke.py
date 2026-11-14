@@ -351,6 +351,35 @@ def save_check():
     return 0 if any(l == "savecheck: done, 0 failed" for l in lines) and not sbad else 1
 
 
+def resume_check():
+    """14 Nov: his valley Continue threw after the state loaded and no check had ever resumed a save in the app. -resumecheck, on
+    a save file of its own (never his): a bot game saved, offered, continued by the state and drawn 200 ticks; then a save of
+    another sim must be deleted with no Continue. Hidden, no graphics, muted."""
+    clog = os.path.join(here, "Logs/mac-smoke-resume.log")
+    if os.path.exists(clog):
+        os.remove(clog)
+    subprocess.run(["open", "-g", "-n", app, "--args", "-batchmode", "-nographics", "-mute", "-ApplePersistenceIgnoreState", "YES",
+                    "-logFile", clog, "-resumecheck"])
+    pid = game_pid()
+    if pid is None:
+        say("resume check: the game did not start")
+        return 1
+    end = time.time() + 240
+    while time.time() < end and alive(pid):
+        time.sleep(0.5)
+    if alive(pid):
+        os.kill(pid, signal.SIGKILL)
+        say("resume check: stopped after 240 s")
+        return 1
+    lines = [l for l in open(clog, errors="replace").read().splitlines() if l.startswith("resumecheck:")] if os.path.exists(clog) else []
+    for l in lines:
+        say("resume check: " + l[len("resumecheck: "):][:300])
+    cbad = bad_lines(clog)
+    for l in cbad[:5]:
+        say("resume check bad line: " + l[:200])
+    return 0 if any(l == "resumecheck: done, 0 failed" for l in lines) and not cbad else 1
+
+
 def restart_check():
     """13 Nov night: the world kept two landing lights across a new run after they were destroyed with the first, and every frame
     of his game threw in the draw (ShowFlashes, 152400 times by night 6). This smoke never started a second run, so it never saw it.
@@ -398,7 +427,7 @@ def drag_check():
     if pid is None:
         say("drag: the game did not start")
         return 1
-    end = time.time() + 90
+    end = time.time() + 300   # 14 Nov: his three gestures each replay his valley game up to their tick
     while time.time() < end and alive(pid):
         if front:
             now = subprocess.run(["osascript", "-e", 'tell application "System Events" to get the unix id of first process whose frontmost is true'],
@@ -408,11 +437,11 @@ def drag_check():
         time.sleep(0.5)
     if alive(pid):
         os.kill(pid, signal.SIGKILL)
-        say("drag: stopped after 90 s")
+        say("drag: stopped after 300 s")
         return 1
     lines = open(dlog, errors="replace").read().splitlines() if os.path.exists(dlog) else []
     for l in lines:
-        if l.startswith("parade beltdrag") or l.startswith("ui: belt sent with"):
+        if l.startswith("parade beltdrag") or l.startswith("ui: belt sent with"):   # WAITING lines too: never read as a pass
             say("drag: " + l[:260])
     dbad = bad_lines(dlog)
     for l in dbad[:5]:
@@ -425,6 +454,9 @@ if parade_seconds() != 0:
     say("FAILED")
     sys.exit(1)
 if save_check() != 0:
+    say("FAILED")
+    sys.exit(1)
+if resume_check() != 0:
     say("FAILED")
     sys.exit(1)
 if restart_check() != 0:

@@ -11,11 +11,12 @@ namespace Hollowtide.UI
     // Reinforce, Take down for buildings and walls; Call and Move for units.
     public class GroupPanel
     {
-        public enum Act { Repair, Rebuild, Reinforce, TakeDown, Call, Move, Dismiss }
+        public enum Act { Repair, Rebuild, Reinforce, TakeDown, Call, Move, Dismiss, Copy, Relocate }
         static readonly (Act act, string verb)[] Acts =
         {
             (Act.Rebuild, "Rebuild"), (Act.Repair, "Repair"), (Act.Reinforce, "Reinforce"),   // ruins first (9 Nov)
             (Act.TakeDown, "Take down"), (Act.Call, "Call"), (Act.Move, "Move"), (Act.Dismiss, "Dismiss"),
+            (Act.Copy, "Copy (Cmd/Ctrl C)"), (Act.Relocate, "Move buildings (E)"),   // 14 Nov, Yassine: move and copy a group
         };
         const int MaxRows = 6;
         const string RuinTag = "ruin:";
@@ -45,7 +46,7 @@ namespace Hollowtide.UI
         static Vector2 TilePos(int i) => new Vector2(12 + (i % PerLine) * (TileW + TileGap), -36 - (i / PerLine) * (TileH + TileGap));
         public string TileWords { get; private set; } = "";   // shots: "x6 Archer, x2 Knight"
         readonly Button[] actButtons = new Button[Acts.Length];
-        readonly float[] farSeen = { -9f, -9f, -9f, -9f, -9f, -9f, -9f };   // per action: when the game last said too far
+        readonly float[] farSeen = { -9f, -9f, -9f, -9f, -9f, -9f, -9f, -9f, -9f };   // per action: when the game last said too far
         readonly bool[] actFar = new bool[Acts.Length];
         public System.Action<Vector2> OnTooFar;   // a click on a greyed (too far) button: the message and the line to the hero
         readonly Text[] actTexts = new Text[Acts.Length];
@@ -62,6 +63,7 @@ namespace Hollowtide.UI
         // Sends one command; the position is where its answer floats.
         public System.Action<UiCommand, Vector2?> Send;
         public System.Action<List<(UiCommand cmd, Vector2 at)>, Vector2> WalkThenDo;   // walk the hero to the point, then send these
+        public System.Action OnCopy, OnRelocate;   // the group in hand as a stamp, or to be moved (HollowtideUI.CopyGroup, MoveGroupNow)
 
         public GroupPanel(Transform canvas, UiCatalog catalog, float bottom)
         {
@@ -245,6 +247,8 @@ namespace Hollowtide.UI
             var s = lastState;
             if (s == null) return;
             if (act == Act.Move) { MoveArmed = !MoveArmed; return; }
+            if (act == Act.Copy) { OnCopy?.Invoke(); return; }
+            if (act == Act.Relocate) { OnRelocate?.Invoke(); return; }
             if (act == Act.Dismiss)
             {
                 // A second click within 3 s sends it (11 Nov); the first only arms.
@@ -328,7 +332,7 @@ namespace Hollowtide.UI
             for (int i = 0; i < Acts.Length; i++)
             {
                 var a = Acts[i].act;
-                if (a == Act.Move || a == Act.Call || a == Act.Dismiss || a == Act.TakeDown) continue;
+                if (a == Act.Move || a == Act.Call || a == Act.Dismiss || a == Act.TakeDown || a == Act.Copy || a == Act.Relocate) continue;
                 bills[i] = Bill(a, s);
                 if (bills[i].asked > 0 && bills[i].pending == 0 && bills[i].cost.Count > 0) { costLines.Line(Acts[i].verb); costLines.Bill(bills[i].cost, s.Pile); }
             }
@@ -341,7 +345,15 @@ namespace Hollowtide.UI
                 var act = Acts[i].act;
                 var b = actButtons[i];
                 bool show; string words; bool can;
-                if (act == Act.Move || act == Act.Call || act == Act.Dismiss)
+                if (act == Act.Copy || act == Act.Relocate)
+                {
+                    int built = 0, walls = 0;
+                    foreach (var m in members) { if (m.thing == GroupThing.Building && !m.type.StartsWith(RuinTag)) built++; else if (m.thing == GroupThing.Wall) walls++; }
+                    show = act == Act.Copy ? built + walls > 0 : built > 0;
+                    words = Acts[i].verb;
+                    can = true;
+                }
+                else if (act == Act.Move || act == Act.Call || act == Act.Dismiss)
                 {
                     int n = act == Act.Move ? WalkerCount() : UnitCount();
                     show = n > 0;

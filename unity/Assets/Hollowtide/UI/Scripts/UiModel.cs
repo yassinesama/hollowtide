@@ -425,6 +425,17 @@ namespace Hollowtide.UI
     // Edit mode: pick a placed building up and drop it elsewhere, turned (the sim's Move).
     public sealed class MoveBuilding : UiCommand { public int id; public Vector2 pos; public int rotation; }
 
+    // A box of buildings and belts picked up together and dropped elsewhere (E on a group, agreed with sim 14 Nov). First
+    // turns quarter turns clockwise inside the group's box (the Blueprint.Turned rule: tile (x, y) of a box w wide goes to
+    // (y, w - 1 - x)), then the box's lower left tile moves by dx, dy tiles. All or nothing: the sim refuses the whole move
+    // with its reason. Walls stay where they are.
+    public sealed class MoveGroup : UiCommand
+    {
+        public readonly List<int> buildingIds = new List<int>(), beltIds = new List<int>();
+        public int dx, dy, turns;
+        public int boxX, boxY, boxW, boxH;   // the group's box in tiles before the move: lower left tile, width, height
+    }
+
     // One place where a belt can join a building: its spot, which side (0 east, 90 north, 180
     // west, 270 south), whether items go in or out there, and whether a belt already uses it.
     public struct UiSocket { public Vector2 pos; public int angle; public bool input; public bool free; }

@@ -945,6 +945,52 @@ namespace Hollowtide.UI.Test
                 foreach (var w in walls) if (hpBefore.TryGetValue(w.id, out var hp)) w.hp = hp;
             }
 
+            // 6n, 6o. Group copy and move (14 Nov, Yassine): the storehouse and the unloader beside it in a group. Cmd/Ctrl C
+            // puts them in hand as a stamp; E (Move buildings) picks them up and a click sends one MoveGroup.
+            {
+                var grpWrong = new System.Text.StringBuilder();
+                var pair = game.State.buildings.FindAll(x => !x.wrecked && (x.kind == "storehouse" || x.kind == "unloader"));
+                if (pair.Count < 2) grpWrong.Append("ui-06n: no storehouse and unloader in the fake game\n");
+                else
+                {
+                    float t = PlacementTool.Tile;
+                    var mid = (pair[0].pos + pair[1].pos) / 2f;
+                    ui.GroupOf(pair.ConvertAll(x => x.id)); yield return Frames(2);
+                    bool copied = ui.CopyGroup(); yield return Frames(1);
+                    var spot = mid + new Vector2(0, -8 * t);
+                    Mouse(spot); yield return Frames(3);
+                    int pieces = ui.Placement.Stamp != null ? ui.Placement.Stamp.pieces.Count : 0;
+                    Debug.Log("ui shot: group copy: " + (copied ? "in hand, " + pieces + " pieces" : "nothing in hand") + ", words '" + ui.Placement.CursorText + "'");
+                    yield return Shot(dir, "ui-06n-group-copy.png");
+                    if (!copied || pieces < 2) grpWrong.Append("ui-06n-group-copy.png: Cmd/Ctrl C on a group of 2 buildings held " + pieces + " pieces\n");
+                    ui.Placement.Cancel(); ui.ScriptedInput = null; yield return Frames(1);
+
+                    var keepPos = pair.ConvertAll(x => x.pos);
+                    var keepBelts = new System.Collections.Generic.List<(UiBelt b, Vector2 from, Vector2 to)>();
+                    foreach (var b in game.State.belts) keepBelts.Add((b, b.from, b.to));
+                    ui.GroupOf(pair.ConvertAll(x => x.id)); yield return Frames(2);
+                    bool picked = ui.MoveGroupNow(); yield return Frames(1);
+                    Mouse(spot, held: false); yield return Frames(3);
+                    Debug.Log("ui shot: group move: " + (picked ? "in hand" : "nothing in hand") + ", words '" + ui.Placement.CursorText + "'");
+                    yield return Shot(dir, "ui-06o-group-move-ghost.png");
+                    int sentBefore = game.Sent.Count;
+                    Mouse(spot, down: true); yield return Frames(1);
+                    Mouse(spot, up: true); yield return new WaitForSeconds(0.4f);
+                    MoveGroup sent = null;
+                    for (int i = sentBefore; i < game.Sent.Count; i++) if (game.Sent[i] is MoveGroup m) sent = m;
+                    Debug.Log("ui shot: group move sent " + (sent == null ? "nothing" : sent.buildingIds.Count + " buildings, " + sent.beltIds.Count + " belt tiles, by " + sent.dx + ", " + sent.dy + ", turns " + sent.turns) + "; storehouse now at " + pair[0].pos);
+                    yield return Shot(dir, "ui-06o-group-moved.png");
+                    if (!picked) grpWrong.Append("ui-06o-group-move-ghost.png: E on a group of 2 buildings picked nothing up\n");
+                    else if (sent == null || sent.buildingIds.Count != 2) grpWrong.Append("ui-06o-group-moved.png: the click sent " + (sent == null ? "no MoveGroup" : "a MoveGroup with " + sent.buildingIds.Count + " buildings") + "\n");
+                    else if ((pair[0].pos - keepPos[0] - new Vector2(sent.dx, sent.dy) * t).sqrMagnitude > 0.01f) grpWrong.Append("ui-06o-group-moved.png: the storehouse went from " + keepPos[0] + " to " + pair[0].pos + ", wanted a shift of " + sent.dx + ", " + sent.dy + " tiles\n");
+                    // Back where they were for the shots after this one.
+                    for (int i = 0; i < pair.Count; i++) pair[i].pos = keepPos[i];
+                    foreach (var (b, from, to) in keepBelts) { b.from = from; b.to = to; }
+                    ui.Placement.Cancel(); ui.ScriptedInput = null; ui.ClearGroup(); yield return Frames(1);
+                }
+                if (grpWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), grpWrong.ToString());
+            }
+
             // 6j, 6k. A box over a wrecked forward base (9 Nov): every tower and junction a ruin, so the
             // first button is "Rebuild N (cost)", no Reinforce; pressed, one RebuildAll puts them back.
             {

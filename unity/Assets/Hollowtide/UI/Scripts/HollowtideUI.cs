@@ -394,6 +394,8 @@ namespace Hollowtide.UI
             group = new GroupPanel(safeRoot, Catalog, bar.Root.sizeDelta.y + 14f);
             group.Check = cmd => Game.TryCheck(cmd, out var gr) ? gr : (UiResult?)null;
             group.Send = (cmd, at) => Send(cmd, at);
+            group.OnCopy = () => CopyGroup();
+            group.OnRelocate = () => MoveGroupNow();
             group.WalkThenDo = WalkThenDo;
             selection.WalkThenDo = WalkThenDo;
             group.OnTooFar = HeroTooFar;
@@ -916,7 +918,8 @@ namespace Hollowtide.UI
                 lastHeroKey = twice ? -10f : Time.unscaledTime;
                 if (twice) FindHero(); else SelectHero();
             }
-            if (!ended && input.copy) PickTool("stamp");
+            // Ctrl or Cmd C: a box selection in hand as a stamp (14 Nov, Yassine); with nothing selected, the Copy tool's box.
+            if (!ended && input.copy) { if (!CopyGroup()) PickTool("stamp"); }
             if (!ended && ScriptedInput == null && !UiInput.CommandHeld && (touch == null || touch.DrawerOpen))
             {
                 var keyed = bar.KeyPressed(numbersPickGroups);
@@ -1312,7 +1315,39 @@ namespace Hollowtide.UI
         // the game's MoveBuilding, Escape or right click puts it back where it was.
         // E picks the selected building up when one is selected and no tool is in hand; otherwise it
         // stays the camera's turn key (the camera checks this before turning).
-        public bool EditKeyTaken => Placement != null && !Placement.Active && selection != null && selection.SelectedId != 0 && !selection.SelectedIsUnit;
+        public bool EditKeyTaken => Placement != null && !Placement.Active && ((selection != null && selection.SelectedId != 0 && !selection.SelectedIsUnit) || GroupHasBuildings);
+
+        // A box selection with at least one building: E picks the group up, the camera does not turn.
+        bool GroupHasBuildings
+        {
+            get
+            {
+                if (group == null || !group.Active) return false;
+                foreach (var m in group.Members) if (m.thing == GroupThing.Building) return true;
+                return false;
+            }
+        }
+
+        // The box selection in hand as a stamp to lay copies of. False when nothing in it can be copied.
+        public bool CopyGroup()
+        {
+            if (group == null || !group.Active) return false;
+            int n = Placement.HoldGroup(Game.State, group.Members, false);
+            if (n == 0) return false;
+            group.Clear();
+            Say("Copied " + n + " pieces: R turns it, click lays a copy");
+            return true;
+        }
+
+        // The box selection's buildings and the belts between them in hand, to drop elsewhere with one MoveGroup.
+        public bool MoveGroupNow()
+        {
+            if (!GroupHasBuildings) return false;
+            int n = Placement.HoldGroup(Game.State, group.Members, true);
+            if (n == 0) return false;
+            group.Clear();
+            return true;
+        }
 
         public void EditSelected()
         {
@@ -1329,7 +1364,7 @@ namespace Hollowtide.UI
         {
             pickScreen = input.mouse;
             // E, or the panel's Edit: the selected building in hand as a ghost.
-            if (input.edit && !input.overUi && EditKeyTaken) EditSelected();
+            if (input.edit && !input.overUi && EditKeyTaken) { if (!MoveGroupNow()) EditSelected(); }
             if (Placement.Active || BuildMode) attackArmed = false;
             else if (AttackMoveFrame(input, ground, s, ref cursorText)) return;
             if (input.cancel && !hero.LoadMenuOpen) { selection.Clear(); group.Clear(); heroPicked = false; nodeCard.Hide(); attackRingId = 0; }

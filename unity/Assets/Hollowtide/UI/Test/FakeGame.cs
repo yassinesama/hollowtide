@@ -1049,6 +1049,41 @@ namespace Hollowtide.UI.Test
                     if (commit) { mb.pos = mv.pos; mb.rotation = mv.rotation; }
                     return UiResult.Ok;
                 }
+                case MoveGroup mg:
+                {
+                    // Like the sim: turned inside the box (tile (x, y) of a box w wide to (y, w - 1 - x)), then shifted.
+                    if (mg.buildingIds.Count == 0) return UiResult.No("no_target");
+                    float t = PlacementTool.Tile;
+                    Vector2 Moved(Vector2 p, float n)
+                    {
+                        // p is a centre; n its side in tiles. Work on its lower left tile inside the box.
+                        float lx = p.x / t - n / 2f - mg.boxX, ly = p.y / t - n / 2f - mg.boxY;
+                        int w = mg.boxW, h = mg.boxH;
+                        for (int k = 0; k < mg.turns; k++) { float nx = ly, ny = w - n - lx; lx = nx; ly = ny; int sw = w; w = h; h = sw; }
+                        return new Vector2((mg.boxX + mg.dx + lx + n / 2f) * t, (mg.boxY + mg.dy + ly + n / 2f) * t);
+                    }
+                    if (commit)
+                    {
+                        foreach (var id in mg.buildingIds)
+                        {
+                            var b = State.buildings.Find(x => x.id == id);
+                            if (b == null) continue;
+                            var row = catalog.Row(b.kind);
+                            b.pos = Moved(b.pos, row != null ? row.tiles : 1);
+                            b.rotation = (b.rotation + 90 * mg.turns) % 360;
+                        }
+                        foreach (var id in mg.beltIds)
+                        {
+                            var bl = State.belts.Find(x => x.id == id);
+                            if (bl == null) continue;
+                            var mid = Moved((bl.from + bl.to) / 2f, 1);
+                            var d = bl.to - bl.from;
+                            for (int k = 0; k < mg.turns; k++) d = new Vector2(d.y, -d.x);   // a quarter clockwise
+                            bl.from = mid - d / 2f; bl.to = mid + d / 2f;
+                        }
+                    }
+                    return UiResult.Ok;
+                }
                 case DebugWaveMultiplier wm:
                     if (commit) State.waveMultiplier = Mathf.Max(0f, wm.multiplier);
                     return UiResult.Ok;

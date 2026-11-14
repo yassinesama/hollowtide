@@ -21,7 +21,7 @@ namespace Hollowtide.UI
         readonly HashSet<int> skip = new HashSet<int>();
         readonly List<string> reasons = new List<string>();
 
-        public void Hold(Blueprint stamp) { Stamp = stamp; boxing = false; }
+        public void Hold(Blueprint stamp) { Stamp = stamp; boxing = false; moveGroup = null; }
         public void TurnStamp() { if (Stamp != null) Stamp = Stamp.Turned(); }
 
         static int TileIndex(float v) => Mathf.FloorToInt(v / Tile);
@@ -29,9 +29,96 @@ namespace Hollowtide.UI
         // Where a building n tiles square stands when its lower left tile is (x, y): an even side on a tile corner, an odd one on a centre.
         static Vector2 Foot(int x, int y, int n) => new Vector2((x + n * 0.5f) * Tile, (y + n * 0.5f) * Tile);
 
+        // ----- a box selection copied (Ctrl or Cmd C, the Copy button) or moved (E, the Move button) -----
+        // Copy: the group's buildings and walls, with every belt tile inside their box, become the stamp in hand; the stamp
+        // tool does the rest. Move: the same ghost, without walls; a click sends one MoveGroup and the sim moves it all or
+        // says why not.
+        MoveGroup moveGroup;      // set while a group is in hand to be moved: its ids and its box before the move
+        public bool MovingGroup => moveGroup != null;
+
+        // Puts the group in hand. Returns how many pieces it holds (0: nothing that can be copied or moved, nothing changes).
+        public int HoldGroup(UiState s, IReadOnlyList<GroupMember> members, bool move)
+        {
+            var buildingIds = new HashSet<int>(); var wallIds = new HashSet<int>();
+            foreach (var m in members)
+                if (m.thing == GroupThing.Building) buildingIds.Add(m.id);
+                else if (m.thing == GroupThing.Wall && !move) wallIds.Add(m.id);
+            var found = new List<BpPiece>();
+            var mg = move ? new MoveGroup() : null;
+            int x0 = int.MaxValue, y0 = int.MaxValue, x1 = int.MinValue, y1 = int.MinValue;
+            foreach (var b in s.buildings)
+            {
+                if (!buildingIds.Contains(b.id) || b.wrecked || b.id == s.hearthfire.id) continue;
+                int n = catalog.Row(b.kind)?.tiles ?? 1;
+                int x = Mathf.RoundToInt(b.pos.x / Tile - n * 0.5f), y = Mathf.RoundToInt(b.pos.y / Tile - n * 0.5f);
+                found.Add(new BpPiece { kind = b.kind == "belt_junction" ? BpKind.Fork : BpKind.Building, name = b.kind, x = x, y = y, rotation = b.rotation, size = n });
+                mg?.buildingIds.Add(b.id);
+                x0 = Mathf.Min(x0, x); y0 = Mathf.Min(y0, y); x1 = Mathf.Max(x1, x + n - 1); y1 = Mathf.Max(y1, y + n - 1);
+            }
+            foreach (var w in s.walls)
+            {
+                if (!wallIds.Contains(w.id)) continue;
+                int ax = Mathf.RoundToInt(w.from.x / Tile), ay = Mathf.RoundToInt(w.from.y / Tile), bx = Mathf.RoundToInt(w.to.x / Tile), by = Mathf.RoundToInt(w.to.y / Tile);
+                found.Add(new BpPiece { kind = BpKind.Wall, name = w.kind, x = ax, y = ay, x2 = bx, y2 = by });
+                x0 = Mathf.Min(x0, Mathf.Min(ax, bx)); y0 = Mathf.Min(y0, Mathf.Min(ay, by)); x1 = Mathf.Max(x1, Mathf.Max(ax, bx) - 1); y1 = Mathf.Max(y1, Mathf.Max(ay, by) - 1);
+            }
+            if (found.Count == 0) return 0;
+            // The belts inside the box go with it: the links between the buildings.
+            foreach (var b in s.belts)
+            {
+                var c = (b.from + b.to) / 2f;
+                int x = TileIndex(c.x), y = TileIndex(c.y);
+                if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+                found.Add(new BpPiece { kind = BpKind.Belt, name = "belt", x = x, y = y, outSide = SideOf(BeltRun(b)) });
+                mg?.beltIds.Add(b.id);
+            }
+            if (found.Count > Blueprint.MaxPieces) return 0;
+            var stamp = Blueprint.From(null, found);
+            var stampRow = catalog.Row("stamp");
+            if (stampRow == null) return 0;
+            Cancel();
+            Row = stampRow;
+            Stamp = stamp;
+            if (mg != null)
+            {
+                // Blueprint.From crops to the pieces: its lower left tile is the box's (walls are left out of a move).
+                mg.boxX = x0; mg.boxY = y0; mg.boxW = stamp.width; mg.boxH = stamp.height;
+                moveGroup = mg;
+            }
+            return found.Count;
+        }
+
+        // The group in hand to be moved: all of it plain (the game checks the whole move at once), a click sends MoveGroup.
+        void MoveGroupFrame(UiInput input, Vector2 g, IUiGame game)
+        {
+            var (ox, oy) = Stamp.Corner(TileIndex(g.x), TileIndex(g.y));
+            int turns = ((Stamp.turns % 4) + 4) % 4;
+            bool still = ox == moveGroup.boxX && oy == moveGroup.boxY && turns == 0;
+            for (int i = 0; i < Stamp.pieces.Count; i++)
+            {
+                var p = Stamp.pieces[i];
+                var (a, b) = PieceAtMap(p, ox, oy);
+                DrawPiece(p, a, b, still ? SameGhost : PlainGhost);
+            }
+            int n = moveGroup.buildingIds.Count, belts = moveGroup.beltIds.Count;
+            CursorText = (still ? "Where it stands now. " : "") + "Move " + n + (n == 1 ? " building" : " buildings") + (belts > 0 ? " and " + belts + " belt tiles" : "")
+                + (ConfirmMode ? ". Tap Place to drop it" : ". R turns it, click drops it, Escape puts it back");
+            CursorColor = UiKit.Text;
+            bool lay = ConfirmMode ? confirmRequested : input.leftDown && !input.overUi;
+            confirmRequested = false;
+            if (!lay || still) return;
+            var cmd = new MoveGroup { dx = ox - moveGroup.boxX, dy = oy - moveGroup.boxY, turns = turns, boxX = moveGroup.boxX, boxY = moveGroup.boxY, boxW = moveGroup.boxW, boxH = moveGroup.boxH };
+            cmd.buildingIds.AddRange(moveGroup.buildingIds); cmd.beltIds.AddRange(moveGroup.beltIds);
+            Debug.Log("ui: move group, " + n + " buildings and " + belts + " belt tiles by " + cmd.dx + ", " + cmd.dy + " tiles, " + turns + " quarter turns");
+            var done = OnStampDone;
+            game.Send(cmd, r => { if (!r.ok) done?.Invoke("Not moved: " + catalog.ReasonText(r.reason).ToLower()); });
+            Cancel();
+        }
+
         void StampFrame(UiInput input, Vector2 g, IUiGame game)
         {
             if (Stamp == null) { BoxFrame(input, g, game); return; }
+            if (moveGroup != null) { MoveGroupFrame(input, g, game); return; }
             var state = game.State;
             var (ox, oy) = Stamp.Corner(TileIndex(g.x), TileIndex(g.y));
             skip.Clear(); reasons.Clear();

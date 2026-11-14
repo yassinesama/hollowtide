@@ -1596,13 +1596,25 @@ namespace Hollowtide.UI.Test
             yield return new WaitForSeconds(0.3f);
             Debug.Log("ui shot: after Resume speed " + game.State.clock.speed + ", pause open " + ui.PauseOpen);
 
-            // 17. Menu, Yes, Credits: the licence lines; Back, then No carries on.
+            // 17. Menu, Yes, Credits: the licence lines; Back, then No carries on. The game's "Test: his builds" hook stands in
+            // here (world sets it in the real game), so the entry shows in the tests row; and the Menu shows the
+            // performance switch (14 Nov).
+            StartMenu.StartWatch = () => Debug.Log("ui shot: Test: his builds pressed");
             ui.OpenMenu();
             yield return Frames(2);
+            yield return Shot(dir, "ui-17-menu-perf-switch.png");
+            var menuWrong = new System.Text.StringBuilder();
+            var perfSwitch = System.Array.Find(ui.GetComponentsInChildren<UnityEngine.UI.Button>(), x => x.name == "perf switch");
+            string switchWords = perfSwitch != null ? perfSwitch.GetComponentInChildren<UnityEngine.UI.Text>().text : null;
+            Debug.Log("ui shot: menu performance switch '" + switchWords + "'");
+            if (switchWords == null || !switchWords.StartsWith("Show performance numbers")) menuWrong.Append("ui-17-menu-perf-switch.png: no 'Show performance numbers' switch in the Menu\n");
             Press("Yes");
             yield return Frames(2);
             Debug.Log("ui shot: start menu " + ui.MenuWords + ", version '" + ui.MenuVersion + "', strip '" + ui.StripVersion + "'");
             yield return Shot(dir, "ui-17a-menu-credits-button.png");
+            var hisBuilds = System.Array.Find(ui.GetComponentsInChildren<UnityEngine.UI.Button>(), x => x.name == "test his builds");
+            if (hisBuilds == null) menuWrong.Append("ui-17a-menu-credits-button.png: no 'Test: his builds' entry in the tests row\n");
+            if (menuWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), menuWrong.ToString());
             // Which build (13 Nov): the menu's line and the strip's stamp, from the fake game's build time.
             {
                 var versionWrong = new System.Text.StringBuilder();

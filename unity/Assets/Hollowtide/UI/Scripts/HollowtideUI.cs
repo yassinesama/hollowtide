@@ -56,6 +56,16 @@ namespace Hollowtide.UI
         public void HideNodeCard() => nodeCard?.Hide();
         CursorLabel cursor;
         PerfPanel perf;
+        HeroPortrait portrait;
+        public HeroPortrait Portrait => portrait;   // shots
+        float lastHeroKey = -10f;
+
+        // The hero alone selected (the portrait's click, H): his square and his orders, nothing else.
+        public void SelectHero()
+        {
+            selection.Clear(); group.Clear(); attackArmed = false;
+            heroPicked = Game != null && !Game.State.hero.dead;
+        }
         public PerfPanel Perf => perf;   // shots
         Banners banners;
         HeroControls hero;
@@ -459,6 +469,9 @@ namespace Hollowtide.UI
             banners.OnQuit = () => { if (web) BackToMenu(); else Application.Quit(); };
             cursor = new CursorLabel(canvas);
             perf = new PerfPanel(safeRoot);
+            portrait = new HeroPortrait(safeRoot);
+            portrait.OnSelect = SelectHero;
+            portrait.OnCentre = FindHero;
             menu.OnPerfToggle = perf.Toggle;
             menu.PerfOn = () => perf.On;
             cursor.catalogForBill = Catalog;
@@ -894,7 +907,13 @@ namespace Hollowtide.UI
             if (!ended && input.undo) UndoLast();
             // Shift+H recalls the hero; H with nowhere to show him says what to do (11 Nov).
             if (!ended && input.recall) Send(new RecallHero(), s.hero.pos);
-            if (!ended && input.findHero && HeroLost(s)) Say("Hero lost: press Recall (Shift+H)");
+            // H selects the hero, H twice quickly centres the camera on him and follows (14 Nov, Yassine); Shift+H stays Recall.
+            if (!ended && input.findHero && !input.overUi)
+            {
+                bool twice = Time.unscaledTime - lastHeroKey <= HeroPortrait.DoubleClick;
+                lastHeroKey = twice ? -10f : Time.unscaledTime;
+                if (twice) FindHero(); else SelectHero();
+            }
             if (!ended && input.copy) PickTool("stamp");
             if (!ended && ScriptedInput == null && !UiInput.CommandHeld && (touch == null || touch.DrawerOpen))
             {
@@ -935,6 +954,7 @@ namespace Hollowtide.UI
             top.ShowEmbers(s.embers);
             if (Input.GetKeyDown(KeyCode.F4)) perf.Toggle();   // the performance numbers (14 Nov); F1 to F3 are the speeds
             perf.Frame(s);
+            portrait.Refresh(s.hero, CoverUnits());
             tech.Refresh(s);
             // The tutorial card sits where this line goes, and it says what comes itself.
             if (Time.frameCount % 30 == 0) top.ShowVersion(VersionPlan.Strip(Game.BuildTime, Game.BuildKind), safeRoot);   // which build (13 Nov)

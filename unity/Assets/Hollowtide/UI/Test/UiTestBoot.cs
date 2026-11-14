@@ -1933,6 +1933,33 @@ namespace Hollowtide.UI.Test
                 ui.ScriptedInput = null;
             }
 
+            // The hero portrait and the camera (14 Nov, Yassine: "something annoying which always brings me back to the hero").
+            // The UI asks the camera to find the hero (OnFindHero) only when he asks: the portrait's double click or H twice.
+            // Placing, a refused click, a selection, Recall: none of them ask. One click selects him.
+            {
+                var camWrong = new System.Text.StringBuilder();
+                int asked = 0;
+                var keepFind = ui.OnFindHero;
+                ui.OnFindHero = () => asked++;
+                ui.SelectHero(); ui.Select(0); yield return Frames(2);
+                var anyB = game.State.buildings.Find(x => !x.wrecked);
+                ui.Select(anyB.id); yield return Frames(2); ui.Select(0);
+                ui.PickTool("arrow_tower"); Mouse(game.State.hero.pos + new Vector2(5, 5), down: true); yield return Frames(3);
+                Mouse(game.State.hearthfire.pos, down: true); yield return Frames(3);   // a refused click on the fire
+                ui.Placement.Cancel(); ui.ScriptedInput = null; yield return Frames(2);
+                game.Send(new RecallHero(), null); yield return new WaitForSeconds(0.3f);
+                if (asked != 0) camWrong.Append("camera: the UI asked to find the hero " + asked + " time(s) on its own (select, place, refused click, recall)\n");
+                ui.Portrait.Click(); yield return Frames(2);
+                if (!ui.HeroPicked) camWrong.Append("ui-20s-hero-portrait.png: one click on the portrait did not select the hero\n");
+                if (asked != 0) camWrong.Append("ui-20s-hero-portrait.png: one click on the portrait moved the camera\n");
+                ui.Portrait.Click(); yield return Frames(2);
+                if (asked != 1) camWrong.Append("ui-20s-hero-portrait.png: a double click on the portrait did not centre the camera (asked " + asked + ")\n");
+                yield return Shot(dir, "ui-20s-hero-portrait.png");
+                Debug.Log("ui shot: hero portrait, asked the camera " + asked + " time(s), words '" + ui.Portrait.Words + "'");
+                ui.OnFindHero = keepFind;
+                if (camWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), camWrong.ToString());
+            }
+
             // Leaks, the building card (14 Nov): every building selected in turn, twice. The second round must create nothing:
             // one card body per layout, reused.
             {

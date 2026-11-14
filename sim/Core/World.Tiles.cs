@@ -887,6 +887,9 @@ namespace Hollowtide.Core
             int c = walkCells[i];
             if (beltAt[c] == 0 || buildingAt[c] > 0 || forkAt[c] > 0 || Pinned(c)) return false;
             int o = TileOut(c), arriving = walkOuts[i - 1], leaving = walkOuts[i];
+            // 14 Nov evening (HisBuilds 20, his two mines: the second line bridged the first line's last tile and its stone ran on into nothing): a line
+            // crossing a belt's open end is no crossing; it takes that tile, and the end's items come in from the side (a side join).
+            if (Rules >= RulesCornerJoin && !LegacyBeltJoins && o % 2 != arriving % 2 && arriving == leaving && !TileHasNext(c, o) && bridgeAt[c] == 0) return true;
             if (o % 2 != arriving % 2 && o % 2 != leaving % 2) return false;                    // across it
             int prev = walkCells[i - 1], next = walkCells[i + 1];
             bool prevBelt = beltAt[prev] > 0 && buildingAt[prev] == 0, nextBelt = beltAt[next] > 0 && buildingAt[next] == 0;
@@ -1277,7 +1280,10 @@ namespace Hollowtide.Core
             rotation = wantRotation;
             int cell = Grid.CellOf(p);
             if (beltAt[cell] == 0) return "not_on_belt";
-            if (Pinned(cell)) return "no_cross";
+            // 14 Nov evening (HisBuilds 20: "Cannot cross here" for a router on a crossing): from level 8 a router goes on a crossing too, taking
+            // both belts as they flow; a fork or a piece still cannot.
+            bool crossing = Pinned(cell);
+            if (crossing && (Rules < RulesCornerJoin || !IsJunctionKind(kind))) return "no_cross";
             int outSide = BeltPieces.items[beltAt[cell] - 1].Out;
             bool leaves = TileHasNext(cell, outSide); // an open end has no road to keep: the player chooses where it gives
             int Fits(int rot)
@@ -1305,11 +1311,21 @@ namespace Hollowtide.Core
         {
             int cell = Grid.CellOf(p), o = TileOut(cell);
             byte way = (byte)(o >= 0 && TileHasNext(cell, o) ? 1 << o : 0);                     // the way the tile's items went on, kept by the junction
+            if (bridgeAt[cell] > 0)
+            {
+                // A crossing (level 8): the bridge goes too, its price back, and its way on is kept as well.
+                int up = bridgeAt[cell] - 1, upId = BeltPieces.items[up].Id, upOut = BeltPieces.items[up].Out;
+                if (TileHasNext(cell, upOut)) way |= (byte)(1 << upOut);
+                Refund(Tables.Belt.BridgeCost, 1f, upId, Grid.CellCentre(cell));
+                FreeBeltTile(up, true, upId, Grid.CellCentre(cell));
+            }
             ReplaceBeltTile(cell);
             int id = AddBuilding(kind, p, rotation, -1);
             if (way != 0) { (junctionWays ??= new Dictionary<int, int>())[id] = way; LinksChanged(); }
             return id;
         }
+
+        bool IsJunctionKind(int kind) => Tables.Buildings[kind].Role == BuildingRole.Merge;
 
         /// <summary>While checking a merge on a belt: the tile it replaces (its belt does not stand in the way).</summary>
         int onBeltTile = -1;

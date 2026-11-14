@@ -181,9 +181,11 @@ namespace Hollowtide.Sim.Tests.Game
             var crossed = Rich();
             Lay(crossed, T(7, 9), T(7, 3));
             Lay(crossed, T(4, 6), T(10, 6));
-            Assert.Equal(Reasons.NoCross, crossed.Check(new PlaceBuilding("belt_junction", T(7, 6), 0)).Reason);
-            Assert.Equal(Reasons.NoCross, crossed.Check(new PlaceBuilding("belt_junction", T(7, 6), 0)).Reason);
             Assert.Equal(Reasons.NoCross, crossed.Check(new PlaceBeltPiece(T(7, 6), 1)).Reason);
+            // A router on a crossing: refused up to rules level 7; from 8 (14 Nov evening, HisBuilds 20) it goes on and takes both belts.
+            Assert.True(crossed.Check(new PlaceBuilding("belt_junction", T(7, 6), 0)).Ok);
+            crossed.World.Rules = World.RulesCornerJoin - 1;
+            Assert.Equal(Reasons.NoCross, crossed.Check(new PlaceBuilding("belt_junction", T(7, 6), 0)).Reason);
         }
 
         [Fact]

@@ -49,6 +49,9 @@ namespace Hollowtide.Sim.Tests.Game
             return sim;
         }
 
+        static Vec2 T(int x, int y) => G.T(x, y);
+        static System.Collections.Generic.List<Vec2> L(params Vec2[] p) => new System.Collections.Generic.List<Vec2>(p);
+
         static Command Sent(int tick, string file = Valley4) => Log(file).Commands.First(c => c.tick == tick).cmd;
         static BeltTile Tile(Hollowtide.Game.Sim sim, float x, float y) => sim.State.BeltTiles.Last(t => Vec2.DistSq(t.Pos, new Vec2(x, y)) < 0.01f && !t.Bridge);
         static bool HasTile(Hollowtide.Game.Sim sim, float x, float y) => sim.State.BeltTiles.Any(t => Vec2.DistSq(t.Pos, new Vec2(x, y)) < 0.01f);
@@ -319,6 +322,41 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(3, t.ToSide);                                                         // still west
             Assert.Equal(corner ? 2 : 1, t.FromSide);                                          // in from the mine (south), not from behind (east)
             Assert.Contains(sim.BuildingLinks(1310752).ToList(), l => l.Out);
+        }
+        /// <summary>
+        /// Case 20 (15:10 build, shot 15-24-57): two mines side by side at (10,45) and (12,45). Tick 12924: from the right one, west along y 43.5,
+        /// ending at (9.5,43.5). Tick 13055: from the left one, south down x 9.5 through that end tile and on to the forge. Under level 7 the second
+        /// line bridged the first line's end, whose stone ran west into nothing, and a router dropped there was refused "Cannot cross here".
+        /// Wanted: the south line takes the end tile, the right mine's stone joins it from the side, and a router there is accepted anyway.
+        /// </summary>
+        [Theory]
+        [InlineData(7, false)]
+        [InlineData(World.RulesNow, true)]
+        public void A_line_through_another_line_s_end_takes_it_in(int rules, bool joins)
+        {
+            var sim = Play(13056, rules, 12000, Valley2);
+            var w = sim.World;
+            int cell = w.Grid.CellOf(new Vec2(9.5f, 43.5f));
+            Assert.Equal(!joins, w.BridgeOn(cell) >= 0 || w.Pinned(cell));
+            Assert.Equal(joins ? 2 : 3, Tile(sim, 9.5f, 43.5f).ToSide);                         // south, the line runs on; under 7 the end below the bridge points west into nothing
+            if (joins) Assert.False(Tile(sim, 10.5f, 43.5f).OpenEnd);                           // the first line's last tile now ends in it
+            var router = sim.Check(new PlaceBuilding(CommandLog.Junction, new Vec2(9.5f, 43.5f), 0) { ByPlayer = true });
+            Assert.True(router.Ok || router.Reason.StartsWith("not_enough") || !joins, router.Reason);
+        }
+
+        [Fact]
+        public void A_router_goes_on_a_crossing()
+        {
+            var sim = G.Rich(map: G.Treeless());
+            Assert.True(sim.Apply(new PlaceBelt(L(T(2, 5), T(9, 5))) { PressedOn = 0, ReleasedOn = 0 }).Ok);
+            Assert.True(sim.Apply(new PlaceBelt(L(T(5, 8), T(5, 2))) { PressedOn = 0, ReleasedOn = 0 }).Ok);   // straight across: a bridge
+            G.Run(sim, 2);
+            Assert.True(sim.World.Pinned(sim.World.Grid.CellOf(T(5, 5))));
+            var r = sim.Apply(new PlaceBuilding(CommandLog.Junction, T(5, 5), 0) { ByPlayer = true });
+            Assert.True(r.Ok, r.Reason);
+            G.Run(sim, 20 * 3);
+            Assert.False(sim.World.Pinned(sim.World.Grid.CellOf(T(5, 5))));
+            Assert.Equal(4, sim.BuildingLinks(r.Id).Count());                                    // in from west and north, out east and south
         }
     }
 }

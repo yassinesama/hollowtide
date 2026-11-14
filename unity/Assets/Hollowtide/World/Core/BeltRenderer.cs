@@ -175,8 +175,27 @@ namespace Hollowtide.World
                 {
                     if ((bits & (1 << side)) == 0) continue;
                     var dir = Quaternion.Euler(0, side * 90f, 0) * Vector3.forward;   // 0 north (+z), 1 east (+x), as the tiles turn
-                    inletAt.Add(Matrix4x4.TRS(mid + dir * (tile * 0.3f) + Vector3.up * (Top * 0.5f), Quaternion.LookRotation(dir), new Vector3(Width * fit * 0.62f, Top, tile * 0.4f)));
-                    inletTile.Add(i);
+                    var outDir = Quaternion.Euler(0, s.BeltOut[i] * 90f, 0) * Vector3.forward;
+                    if (Vector3.Dot(dir, outDir) < -0.5f || Vector3.Dot(dir, outDir) > 0.5f)
+                    {
+                        // Straight across (fed from behind or ahead): the short tread from the edge.
+                        inletAt.Add(Matrix4x4.TRS(mid + dir * (tile * 0.3f) + Vector3.up * (Top * 0.5f), Quaternion.LookRotation(dir), new Vector3(Width * fit * 0.62f, Top, tile * 0.4f)));
+                        inletTile.Add(i);
+                        continue;
+                    }
+                    // A flank: a quarter arc round the corner between the fed side and the way out, so the side belt curves in.
+                    var corner = mid + (dir + outDir) * (tile * 0.5f);
+                    float r = tile * 0.5f;
+                    const int Bits = 4;
+                    for (int b = 0; b < Bits; b++)
+                    {
+                        float a0 = b * 90f / Bits, a1 = (b + 1) * 90f / Bits;
+                        Vector3 P(float a) => corner + (-outDir * Mathf.Cos(a * Mathf.Deg2Rad) - dir * Mathf.Sin(a * Mathf.Deg2Rad)) * r;
+                        var p0 = P(a0); var p1 = P(a1);
+                        var seg = p1 - p0;
+                        inletAt.Add(Matrix4x4.TRS((p0 + p1) * 0.5f + Vector3.up * (Top * 0.5f), Quaternion.LookRotation(seg), new Vector3(Width * fit * 0.62f, Top, seg.magnitude * 1.15f)));
+                        inletTile.Add(i);
+                    }
                 }
             }
         }

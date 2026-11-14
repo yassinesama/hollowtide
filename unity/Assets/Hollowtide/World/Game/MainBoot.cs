@@ -171,6 +171,7 @@ namespace Hollowtide.World
                 CameraRig.OneFingerPanAllowed = () => hud.IsTouch && !hud.UsingPointer;
                 hud.CameraPanning = () => CameraRig.Panning;
                 hud.OnSound = (name, at) => WorldGame.Sounds?.PlayUi(name, at);
+                WorldGame.Shrugged = hud.HitShrugged;   // immune and resisted hits (14 Nov)
                 // The ghost of a building placed reinforced: the world's own look, in stone.
                 hud.MakeBuildingLook = (kind, stone, parent) => { var wg = FindAnyObjectByType<WorldGame>(); return wg != null ? wg.MakeLook(kind, stone, parent) : null; };
                 // The wall ghost and the wall upgrade preview: the world's own pieces for that wall or gate kind.

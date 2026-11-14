@@ -365,7 +365,7 @@ namespace Hollowtide.Bridge
             // The command log for replays (Mac app only): a new file for this run, the old one closed.
             runMap = map;
             current?.log?.Dispose();
-            log = RunLog.Start(map, seed, MaxRing, web ? "web" : "desktop", UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WebGLPlayer, UiGameBridge.TutorialRun, UnityEngine.Mathf.Max(0, sim.State.Tutorial.Game), sim.DayCircleAtNight, sim.World.OldDeposits);   // "nightCircle" and "deposits" in the header (sim 84e85c0, 78ef7a5): a replay gets the same rules   // the guided game this run plays (the sim resolved its id)
+            log = RunLog.Start(map, seed, MaxRing, web ? "web" : "desktop", UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WebGLPlayer, UiGameBridge.TutorialRun, UnityEngine.Mathf.Max(0, sim.State.Tutorial.Game), sim.World.Rules);   // "rules" in the header (sim c7d278a, World.Rules): a replay gets the same rules   // the guided game this run plays (the sim resolved its id)
             current = this;
             ErrorLog.TickNow = () => current?.sim?.TickCount ?? -1;   // the errors side file's tick
             ErrorInbox.TickNow = ErrorLog.TickNow;

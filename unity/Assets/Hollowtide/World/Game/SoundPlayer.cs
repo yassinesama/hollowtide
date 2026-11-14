@@ -13,7 +13,7 @@ namespace Hollowtide.World
     // A distant howl now and then at night. The UI plays its own clicks.
     public sealed class SoundPlayer : MonoBehaviour
     {
-        sealed class Shot { public AudioClip[] Clips; public float Volume, Jitter, Pitch = 1f, Delay, VolumeJitter; public int Max; }   // VolumeJitter: each play quieter by up to this share (row "volumeJitter", 13 Nov)
+        sealed class Shot { public AudioClip[] Clips; public float Volume, Jitter, Pitch = 1f, Delay, VolumeJitter, Cooldown, LastAt = -999f; public int Max; }   // Cooldown: at most once every that many seconds (row "cooldownSeconds", 14 Nov)   // VolumeJitter: each play quieter by up to this share (row "volumeJitter", 13 Nov)
         // Sounds waiting for their "delay" (the hound's landing, its air time after the leap).
         readonly List<(float at, string key, float volume, Vector2? where)> later = new List<(float, string, float, Vector2?)>();
         sealed class Loop { public string Name; public AudioSource Src; public float Volume, Fade; public HashSet<string> In = new HashSet<string>(); public string Season, Near; public AudioClip[] Clips; public List<int> Bag = new List<int>(); public int Last = -1, Played; }
@@ -91,7 +91,7 @@ namespace Hollowtide.World
                 {
                     var clips = Clips(p.Value["clip"]);
                     if (clips.Length == 0) continue;
-                    shots[p.Name] = new Shot { Clips = clips, Volume = (float?)p.Value["volume"] ?? defaultVolume, Jitter = (float?)p.Value["pitchJitter"] ?? defaultJitter, Max = (int?)p.Value["maxAtOnce"] ?? defaultMax, Pitch = (float?)p.Value["pitch"] ?? 1f, Delay = (float?)p.Value["delay"] ?? 0f, VolumeJitter = Mathf.Clamp01((float?)p.Value["volumeJitter"] ?? 0f) };
+                    shots[p.Name] = new Shot { Clips = clips, Volume = (float?)p.Value["volume"] ?? defaultVolume, Jitter = (float?)p.Value["pitchJitter"] ?? defaultJitter, Max = (int?)p.Value["maxAtOnce"] ?? defaultMax, Pitch = (float?)p.Value["pitch"] ?? 1f, Delay = (float?)p.Value["delay"] ?? 0f, VolumeJitter = Mathf.Clamp01((float?)p.Value["volumeJitter"] ?? 0f), Cooldown = Mathf.Max(0f, (float?)p.Value["cooldownSeconds"] ?? 0f) };
                 }
             if (t["loops"] is JObject lo)
                 foreach (var p in lo.Properties())
@@ -138,6 +138,8 @@ namespace Hollowtide.World
             // A rift wakes this frame (one rift per night): its RiftWoke replaces the dusk horn, they would overlap (design, 10 Nov).
             bool riftWoke = false;
             foreach (var e in runner.Events) if (e.Type == EventTypes.RiftChosen) riftWoke = true;
+            resisted.Clear();
+            foreach (var e in runner.Events) if (e.Type == EventTypes.Resisted) resisted.Add(e.Id);   // its Hit plays EnemyHit.resisted (sim c7d278a)
 
             foreach (var e in runner.Events)
             {
@@ -167,6 +169,7 @@ namespace Hollowtide.World
                 if (!everywhere && !FogRenderer.Revealed(s, e.X, e.Y)) continue;
                 float vol = everywhere ? 1f : Near(e.X, e.Y);
                 Vector2? where = everywhere ? (Vector2?)null : new Vector2(e.X, e.Y);
+                if (e.Type == EventTypes.Hit && resisted.Contains(e.Id) && shots.ContainsKey("EnemyHit.resisted")) key = "EnemyHit.resisted";
                 if (shots.TryGetValue(key, out var delayed) && delayed.Delay > 0f) later.Add((now + delayed.Delay, key, vol, where));
                 else Play(key, vol, where);
             }
@@ -293,6 +296,8 @@ namespace Hollowtide.World
         // The UI's own sounds: a click, a placement, a refusal, a dismantle, a tower's hopper empty at
         // night (at the tower). "place" stays quiet when the sim's BuildingPlaced just played.
         float lastPlaced;
+        readonly HashSet<string> unknownUi = new HashSet<string>();
+        readonly HashSet<int> resisted = new HashSet<int>();
         public void PlayUi(string name, Vector2? at)
         {
             float near = at.HasValue ? Near(at.Value.x, at.Value.y) : 1f;
@@ -310,13 +315,28 @@ namespace Hollowtide.World
                 case "refused": Play(shots.ContainsKey("Refused") ? "Refused" : "UiClick", 1f, at); break;
                 case "dismantle": Play("Dismantled", 1f, at); break;
                 case "hopper_empty": Play("HopperEmptyAtNight", Mathf.Max(0.5f, near), at); break;
+                // Any other ui event (14 Nov: ui raises its own, the refusal sound among them) plays sound's row "Ui.<name>", else a
+                // row named as the event itself; silent until one of them exists, so ui can add events without a code change here.
+                default:
+                    // A row in its cooldown (the hero's voice, Ui.refused_far: once every 4 s) gives way to the plain refusal for a refused_
+                    // event, so every click still answers.
+                    if (name != null && Ready("Ui." + name)) Play("Ui." + name, 1f, at);
+                    else if (name != null && !name.StartsWith("Ui.") && Ready(name)) Play(name, 1f, at);
+                    else if (name != null && name.StartsWith("refused_")) Play(shots.ContainsKey("Refused") ? "Refused" : "UiClick", 1f, at);   // refused_far, refused_hero_down: the plain refusal
+                    else if (name != null && !shots.ContainsKey("Ui." + name) && !shots.ContainsKey(name) && unknownUi.Add(name)) Debug.Log($"sounds: no row for ui event {name} (Ui.{name} or {name})");
+                    break;
             }
         }
+
+        // Whether a row can sound now: it exists and is out of its cooldown.
+        bool Ready(string key) => shots.TryGetValue(key, out var sh) && Time.time - sh.LastAt >= sh.Cooldown;
 
         void Play(string key, float distanceVolume, Vector2? at = null)
         {
             if (key == "BuildingPlaced") lastPlaced = Time.time;
             if (distanceVolume <= 0.01f || !shots.TryGetValue(key, out var sh)) return;
+            if (Time.time - sh.LastAt < sh.Cooldown) return;   // a row with a cooldown (the hero's voice) speaks at most that often
+            sh.LastAt = Time.time;
             playingPerKey.TryGetValue(key, out var n);
             if (n >= sh.Max) return;   // a crowd: this sound is already playing enough times
             FeelHooks.Sounded(key, at.HasValue ? WorldKit.ToWorld(at.Value.x, at.Value.y) : (Vector3?)null);

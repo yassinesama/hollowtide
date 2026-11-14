@@ -36,6 +36,8 @@ namespace Hollowtide.World
         ProjectileRenderer shots;
         BarLayer bars;
         public static SoundPlayer Sounds;
+        // ui's mark for a hit that did nothing (HollowtideUI.HitShrugged), wired by MainBoot.
+        public static System.Action<int, Vector2, bool> Shrugged;
         HitEffects hits, planks, burns, tinks, booms, frosts, dusts;
         GroundMarks marks;
         GuideMarks guide;
@@ -211,6 +213,11 @@ namespace Hollowtide.World
                 try { DrawStep(step, prev, cur, a, view2); }
                 catch (System.Exception e) { StepFailed(step, e); }
             }
+            // A hit that did nothing (sim Bounced: immune or armoured) gets ui's shrug mark (14 Nov, the golems that resist arrows;
+            // ui keeps one mark per enemy every 0.8 s). The sim's "resisted" Hit flag will call it with immune false when it lands.
+            if (Shrugged != null)
+                foreach (var e in runner.Events)
+                    if (e.Type == EventTypes.Bounced) { try { Shrugged(e.Id, new Vector2(e.X, e.Y), true); } catch (System.Exception ex) { StepFailed(Steps - 1, ex); } }
             if (Time.frameCount % 600 == 0) Debug.Log($"WorldGame: {cur.BeltItemCount} belt items, {cur.ProjectileCount} projectiles, hero stack {cur.HeroStackCount}, instances drawn last frame {InstancedBatch.DrawnLastFrame}");
             InstancedBatch.DrawnLastFrame = 0;
             if (!logged && Time.time > 6f)

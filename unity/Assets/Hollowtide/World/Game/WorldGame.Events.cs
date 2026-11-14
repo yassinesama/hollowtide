@@ -12,8 +12,18 @@ namespace Hollowtide.World
         public static System.Action<int, int, float> EventSeen;
 
         // What this frame's sim events look like: sparks, deaths, landings and the marks they leave.
+        // This frame's resisted hits (sim c7d278a: Resisted follows its Hit), by enemy id and by spot, so the Hit before it and the
+        // arrow's landing are drawn as a shrug (14 Nov, Yassine: "the arrow hitting him should do an animation on his skin to show he
+        // resists"): no blood spark, a hard pale glint on the skin, the arrow breaking off instead of sticking.
+        readonly HashSet<int> resistedNow = new HashSet<int>();
+        readonly List<Vector2> resistedAt = new List<Vector2>();
+        bool ResistedNear(float x, float y) { foreach (var p in resistedAt) if ((p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) < 0.8f) return true; return false; }
+
         void PlayEvents(RenderSnapshot prev, RenderSnapshot cur)
         {
+            resistedNow.Clear(); resistedAt.Clear();
+            foreach (var e in runner.Events)
+                if (e.Type == EventTypes.Resisted) { resistedNow.Add(e.Id); resistedAt.Add(new Vector2(e.X, e.Y)); }
             foreach (var e in runner.Events)
             {
                 EventSeen?.Invoke(e.Type, e.Id, e.Amount);
@@ -21,7 +31,16 @@ namespace Hollowtide.World
                 if (e.Type == EventTypes.HeroGathered && hero != null) hero.WorkNode = e.Other;
                 // Nothing in the fog makes a spark.
                 if (!FogRenderer.Revealed(cur, e.X, e.Y)) continue;
-                if (e.Type == EventTypes.Hit || e.Type == EventTypes.Died) hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.0f));
+                if (e.Type == EventTypes.Died || (e.Type == EventTypes.Hit && !resistedNow.Contains(e.Id))) hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.0f));
+                if (e.Type == EventTypes.Resisted && SimIds.IsEnemy(e.Id))
+                {
+                    // The glint: two hard pale sparks on the skin at the hit point, the second a little out, as the arrow glances off.
+                    var at = WorldKit.ToWorld(e.X, e.Y, 1.0f);
+                    marks.Spawn(GroundMarks.Kind.Spark, at, 0.75f, 0.2f, 0.18f, 0.18f, 0.12f);
+                    marks.Spawn(GroundMarks.Kind.Spark, at + Vector3.up * 0.35f + Random.insideUnitSphere * 0.25f, 0.4f, 0.1f, 0.3f, 0.3f, 0.2f, Vector3.up * 1.5f);
+                    crowd.Hit(SimIds.Slot(e.Id), LastShooterNear(cur, e.X, e.Y), true);
+                    try { Shrugged?.Invoke(e.Id, new Vector2(e.X, e.Y), false); } catch (System.Exception) { }
+                }
                 if (e.Type == EventTypes.RuinLooted) LootRuinNear(e.X, e.Y);
                 // The death played out where it fell (facing from the last frame it was alive).
                 if (e.Type == EventTypes.Died)
@@ -112,7 +131,7 @@ namespace Hollowtide.World
                     string shot = e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count ? runner.Sim.ProjectileNames[e.Kind] : "";
                     var ground = WorldKit.ToWorld(e.X, e.Y);
                     float radius = e.Amount, seconds = e.Other / 1000f;
-                    if (shot == "arrow" || shot == "ironArrow") StickArrow(e.X, e.Y);   // stays stuck a moment
+                    if ((shot == "arrow" || shot == "ironArrow") && !ResistedNear(e.X, e.Y)) StickArrow(e.X, e.Y);   // stays stuck a moment; a resisted one broke off
                     if (shot == "flame") radius = Mathf.Min(radius, 0.8f);   // the cone's reach is not a splash: a small scorch per tongue
                     if (shot == "fireArrow" || shot == "flame" || shot == "firePot") Landing.Fire(marks, ground, this, radius);
                     else if (shot == "frost" || shot == "icePot") Landing.Frost(marks, ground, this, radius, seconds);

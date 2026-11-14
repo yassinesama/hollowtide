@@ -11,11 +11,12 @@ BG, CARD, DIM, LINE, TXT, WHITE = "#0f1216", "#1c2128", "#39414c", "#6b7480", "#
 RED, GREEN, AMBER, BLUE, TEAL, PURPLE = "#d04a3a", "#2fa35a", "#d9a441", "#4b8fc9", "#2fb59a", "#9b7be0"
 FONT = "-apple-system,Helvetica,Arial,sans-serif"
 
-# Full fix, measured by shift-sim: (enemies, built things, wall in rift range) -> (before ms, after ms). None until the numbers arrive.
-AFTER = {(1000, 875, False): None, (2000, 875, False): None, (4000, 875, False): None,
-         (1000, 3000, False): None, (2000, 3000, False): None, (4000, 3000, False): None, (2000, 875, True): None}
-# The earlier, narrower fix (labelled as such on the page): enemies -> (before ms, after ms).
-EARLIER = [(1000, 14.2, 0.55), (2000, 27.8, 1.09), (4000, 55.6, 2.07)]
+# Measured by shift-sim (sim b72dfa1, .NET, roamers at the two rifts): the enemies part of the rules step, ms a tick.
+ENEMIES = (1000, 2000, 4000)
+BEFORE = (14.2, 27.8, 55.6)          # whole map scan, about 400 things built
+AFTER_HIS = (0.56, 1.06, 2.15)       # about 930 built, his size, away from the rifts
+AFTER_BIG = (1.19, 2.18, 4.23)       # about 2800 built, reaching within the roamers' sight of the rifts
+CROWD = (0.9, 1.9, 4.2)              # crowd spacing, now the biggest part, linear
 
 
 def S(body, w=200, h=110):
@@ -204,13 +205,13 @@ def d_bucket():
 
 def g_after():
     top = 60.0
-    b = t(10, 12, "rules step, ms (earlier, narrower fix)", TXT, 7.5, "start")
-    for i, (n, before, after) in enumerate(EARLIER):
+    b = t(10, 12, "enemies part of the rules step, ms a tick", TXT, 7.5, "start")
+    for i, (n, before, after) in enumerate(zip(ENEMIES, BEFORE, AFTER_HIS)):
         y = 22 + i * 26
         b += t(36, y + 9, f"{n}", TXT, 7.5, "end")
         b += r(40, y, before / top * 150, 9, RED, None, 1) + t(44 + before / top * 150, y + 8, f"{before}", RED, 7.5, "start", 700)
         b += r(40, y + 11, max(1.0, after / top * 150), 9, GREEN, None, 1) + t(44 + after / top * 150, y + 19, f"{after}", GREEN, 7.5, "start", 700)
-    b += t(100, 104, "enemies on the left; red before, green after", TXT, 7)
+    b += t(100, 104, "enemies on the left; red before, green after (his size)", TXT, 7)
     return S(b)
 
 
@@ -245,22 +246,19 @@ STEPS = [
      "A table nobody ever purges.",
      "Still open, his to decide: march the pile at dusk, cap it per rift, or both."),
     ("The fix was already in the game", g_bucket, d_bucket,
-     "Towers find enemies near them with a square map (a bucket grid): the map is cut into squares, each square lists what stands in it. We put the built things into the same kind of map, and an enemy asks only the squares around it.",
+     "Towers find enemies near them with a square map: the map is cut into squares, each square lists what stands in it. FindSmash now asks only the tiles within an enemy's sight, through the tile maps the game already keeps, behind a coarse map with one flag per 8 by 8 tile block (\"a structure stands here\"), remade when the layout changes. It gives the same answer as the full scan at all 3475 spots of a test.",
      "Use the index or the partition you already have: a full scan becomes a lookup.",
-     "His words: \"Do we not have that map built that we use for the tower? Can we not reuse something like that?\" Yes."),
+     "His words: \"Do we not have that map built that we use for the tower? Can we not reuse something like that?\" Yes. The cost no longer follows how much he has built, only what stands near the enemies."),
     ("Measure again", g_after, d_after,
-     "The same measurement after the fix. The numbers drawn are from the earlier, narrower fix: 14.2, 27.8 and 55.6 ms before against 0.55, 1.09 and 2.07 after, at 1000, 2000 and 4000 enemies. The full table comes from shift-sim (below).",
+     "The same measurement after the fix, by shift-sim: at 1000, 2000 and 4000 enemies the enemies part went from 14.2, 27.8 and 55.6 ms a tick to 0.56, 1.06 and 2.15, about 25 times less. With a base three times bigger reaching the rifts: 1.19, 2.18 and 4.23. On his own save the before was 67.6 ms with 1383 roamers.",
      "Time the same query on the same data with both plans.",
-     "Below: the full before and after table; empty cells wait for shift-sim's run."),
+     "Measured by shift-sim on sim b72dfa1, .NET, roamers at the two rifts. The biggest part is now crowd spacing, 0.9, 1.9 and 4.2 ms: it grows in a straight line with the enemies, not with enemies times buildings."),
 ]
 
 
 def after_table():
-    head = "<tr><th>enemies</th><th>built things</th><th>a wall in a rift's range</th><th>before ms</th><th>after ms</th></tr>"
-    rows = []
-    for (n, built, wall), v in AFTER.items():
-        b, a = (f"{v[0]:g}", f"{v[1]:g}") if v else ("waiting", "waiting")
-        rows.append(f"<tr><td>{n}</td><td>{built}</td><td>{'yes' if wall else 'no'}</td><td>{b}</td><td>{a}</td></tr>")
+    head = "<tr><th>enemies</th><th>before: whole map scan, ~400 built</th><th>after: ~930 built, his size</th><th>after: ~2800 built, near the rifts</th><th>crowd spacing, now the biggest</th></tr>"
+    rows = [f"<tr><td>{n}</td><td>{b:g}</td><td><b>{a:g}</b></td><td>{c:g}</td><td>{d:g}</td></tr>" for n, b, a, c, d in zip(ENEMIES, BEFORE, AFTER_HIS, AFTER_BIG, CROWD)]
     return f'<div class="tw"><table class="lt">{head}{"".join(rows)}</table></div>'
 
 
@@ -284,8 +282,9 @@ def lesson():
         p.append(f'<div class="par">{tip(f"<span class=q><span class=num>{i}</span>{E(title)}</span>", E(more))}<div class="two">'
                  f'<div class="half"><b class="ht game">Game</b>{game()}<p class="tx">{E(gtext)}</p></div>'
                  f'<div class="half"><b class="ht data">Data</b>{data()}<p class="tx">{E(dtext)}</p></div></div>'
-                 + (after_table() + '<p class="an">Before and after from shift-sim, on the same map: enemies at the two rifts, his built things or a bigger base of 3000, and a case with a wall inside a rift\'s range (enemies then have something near them to smash).</p>' if i == 7 else "")
+                 + (after_table() + '<p class="an">Measured by shift-sim (sim b72dfa1, .NET): the enemies part of one rules step, in ms a tick, roamers at the two rifts. The budget for the whole step is 50 ms.</p>' if i == 7 else "")
                  + '</div>')
-    p.append('</div><div class="oneline">Measure, reproduce on real data, find the one hot loop, reuse what exists, measure again.</div>')
-    p.append('<p class="an">Sources: docs/DESIGN.md, 14 Nov (performance is tracked always; the slowdown measured, and his fix); his perf file 2026-11-14-184056-valley.perf.jsonl. 71.4, 67.6 and 0.03 ms were measured on his save with .NET; 56 ns a check is 67.6 ms divided by the 1.2 million checks.</p>')
+    p.append('</div><div class="par"><span class=q>The same pattern, found by looking for it</span><p class="tx">Once we knew the shape (every one of these against every one of those, each tick), an audit looked for it on purpose and found three more, fixed next: fire walkers checked against every belt piece, icy walkers against every building, and the wall queue against every wall.</p><p class="an">Data twin: once one unindexed join hurt, grep the query log for the same plan.</p></div>')
+    p.append('<div class="oneline">Measure, reproduce on real data, find the one hot loop, reuse what exists, measure again.</div>')
+    p.append('<p class="an">Sources: docs/DESIGN.md, 14 Nov (performance is tracked always; the slowdown measured, and his fix); his perf file 2026-11-14-184056-valley.perf.jsonl. 71.4, 67.6 and 0.03 ms were measured on his save with .NET; 56 ns a check is 67.6 ms divided by the 1.2 million checks; the before and after table is the run by shift-sim on sim b72dfa1.</p>')
     return "".join(p)

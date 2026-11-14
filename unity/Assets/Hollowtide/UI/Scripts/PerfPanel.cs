@@ -21,6 +21,7 @@ namespace Hollowtide.UI
         public string HoverTip => On && hovered >= 0 && hovered < tips.Count ? tips[hovered] : null;
         public bool On { get; private set; }
         public string FirstLine => lines.Count > 0 ? lines[0].text : null;   // shots
+        public List<string> Shown => lines.FindAll(l => l.gameObject.activeSelf).ConvertAll(l => l.text);   // shots
 
         public PerfPanel(RectTransform parent)
         {

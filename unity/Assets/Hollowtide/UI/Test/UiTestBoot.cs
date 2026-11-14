@@ -288,6 +288,7 @@ namespace Hollowtide.UI.Test
                 string first = ui.Perf.FirstLine;
                 Debug.Log("ui shot: performance numbers on, first line '" + first + "'");
                 if (first == null || !first.Contains("frames a second")) perfWrong.Append("ui-20p-perf-on.png: no 'frames a second' line, saw '" + first + "'\n");
+                if (ui.Perf.Shown.Exists(l => l.Contains("waiting"))) perfWrong.Append("ui-20p-perf-on.png: the game's numbers say 'waiting' though a sample is there\n");
                 ui.Perf.Set(false);
                 yield return Frames(2);
                 yield return Shot(dir, "ui-20p-perf-off.png");

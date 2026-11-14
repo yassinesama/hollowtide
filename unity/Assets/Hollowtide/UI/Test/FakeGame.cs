@@ -206,6 +206,8 @@ namespace Hollowtide.UI.Test
         void Fill()
         {
             State = new UiState();
+            // A performance sample like world's PerfLog sends (14 Nov), so shot 20p shows every line.
+            State.perf = new UiPerf { simStepMs = 2.4f, simWorstMs = 6.1f, behindTicks = 0f, beltItems = 236, enemies = 18, instances = 2550, slowest = "belts 3.1 ms", rssMb = 812f, monoHeapMb = 96f };
             queue.Clear();
             heroTarget = new Vector2(3, -3); gatherNode = null;
             var s = State;

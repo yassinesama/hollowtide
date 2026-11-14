@@ -1,3 +1,30 @@
+## 2026-11-14
+
+### Shipped
+
+- Quick build 11:55 on Mono (sim c7d278a, content 3bf8a86, ui 5ec892d), smoke passed: start, 18 enemy kinds, save, restart, belt drags from a mine and from open ground. Quick builds on Mono are now the way to iterate (make quick, make play opens the newest build); the exact IL2CPP build only when tournament replays matter.
+- Belts, from his reports of the night and his answers on the decisions page docs/decisions-2026-11-14.html: the preview is what gets built, a hand drawn line follows the mouse and can run over an existing belt, bends work again, a router can sit on any belt tile, a building feeds a belt drawn straight away from it ("M ----") but not one passing across ("M |"), straight crossings bridge on their own, routers stay by hand. His belt principle: building next to existing belts never changes them unless he does it on purpose.
+- Saves survive new fields in a command (his night 7 save loads again), old games keep their old rules through one "rules" number in the log header, and loading shows a panel with Cancel.
+- Golems take a quarter damage from arrows and blades with a mark on the skin, a breaking arrow sound and chips on their card; enemies waiting behind a wall's attackers go to a free piece; the build zone at night and in winter is a small circle around the hero; deposits are unlimited with up to 4 mines each.
+- Version stamp in the menu and in game; refused clicks logged beside each run; every game error lands in one inbox file; test map "Test: belt lab".
+- Sounds picked by him: arrow hit, blade hit, swing, resisted hit, refusal, the hero's "too far" and "I am down" lines.
+- New bot "planner": walls on the narrowest cut, towers scored by enemy seconds in range. Step 1: 4.15 nights against 3.70 for the bot that plays like him.
+
+### Next
+
+- Next quick build: fog fix for the black band at the map edge, snow patches (never yet seen in a real run), the refusal sounds.
+- Sim: the belt principle as a test that tries random builds next to existing belts; planner steps 2 and 3.
+- Open to him: limit of 3 bridges in a row, wall at the cliff, any music track to drop.
+- Still owed: the rounding helpers test on Mono, an exact IL2CPP build with re-recorded replays.
+
+### Notes
+
+- The 21:15 quick build of 13 Nov threw an error every frame after a restart from the menu (landing flash lights already destroyed), which was the lag he felt; the smoke had not caught it. The smoke now fails on any error line and a restart scene runs in the parade.
+- make play opened the older IL2CPP build while he thought it was the new one: it now opens the newest build and the version shows on screen.
+- A save was refused because the belt command had gained two fields, and the fallback replayed 7 nights with no way out. Commands in a save are now kept as text lines and new fields are tolerated.
+- Tests running at full speed while his game was open nearly froze the laptop at dusk: while he plays, tests run at low priority on 2 threads.
+- The black band at the map edge is the fog sheet painting everything outside the map black, not the terrain.
+
 ## 2026-11-13
 
 ### Shipped

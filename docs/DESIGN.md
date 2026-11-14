@@ -1188,3 +1188,27 @@ The belt gesture is the same at both ends: what he said for the start (press on 
 - Open question to Yassine, also 14 Nov: a building feeds a belt tile that touches its giving side (built behind World.BuildingsFeedBeside, off).
 - Night build zone, built (sim 84e85c0): 40 tiles round the hero by day as before, 9 tiles at night (the bow's range, hero.json "nightBuildRadius"). Outposts unchanged. Old games keep the day circle at night.
 - Wall ending at a cliff: already sealed in the rules (tests added, sim 6267401). Walking enemies never go round walls, they walk straight and break what they meet.
+
+## 14 Nov: Yassine's answers on the decisions page (docs/decisions-2026-11-14.html)
+
+1. A building next to a belt: yes, but only for a belt going the right way. His drawing: "M ----" (the belt starts at the mine and runs away from it) flows by itself. "M |" (a belt passing across in front of the mine) does not connect by itself. If he drags from M onto that crossing belt, the game joins them and corrects the belt's look with a curve.
+2. Golems: both (arrows do a quarter damage, fire and frost still immune) and it must be clear: clicking a golem shows what it resists; an arrow that hits it plays an effect on its skin that shows it resists, and a different hit sound, like an arrow breaking.
+3. A greyed button clicked when the hero is too far: the message and the hero walks there and does it. And every refusal gets a sound. When the reason is the hero's distance (not a lack of wood or anything else) it has its own feedback: the hero says something like "I am too far", or "I am down, wait for me" when he is dead.
+4. A belt drawn straight across another: not understood ("Is it the bridge belt?"); explained again in chat, stays as today until he says.
+5. Enemies queueing at a wall: keep the fix.
+6. Coal: several mines per deposit is enough, no charcoal burner. His wish for later: higher level buildings should need more complex things to build, or depend on more things.
+7. Night build zone of 9 tiles: fine. "Make it the night size for winter": in winter the zone is the night size by day too (my reading, told to him).
+8. Belt corner threshold: he asked what a wobble is; explained in chat, stays at 2 tiles.
+9. Hero speed 12 m a second: keep.
+10. Wooden wall falling in about 15 s to a pack of runners: fine.
+- Hit sounds picked by Yassine on docs/sound/combat-sounds.html : A1 (arrow hit), H3 (blade hit), W3 (swing).
+- Item 4 answered: "Keep as it is. Do the bridge automatically, router is done by hand." A belt drawn straight across another makes a belt bridge on the crossing tile by itself; a router is always placed by hand.
+- Item 8 answered: the 2 tile corner threshold stays, to be tried.
+
+## 14 Nov: the belt principle (Yassine)
+
+"I want a maximum that building new arrangement next to existing belts, router etc doesn't perturbate them. It has to be voluntary to actually change existing things. So others just get around for the new stuff."
+
+Rule above all the belt rules: placing something new never changes what already exists (its links, its direction, its bends, what feeds it) unless the action is aimed at that existing thing: pressed on it, released on it, or drawn over it. Everything else adapts to what is there. The exceptions he asked for himself stay narrow: a loose belt end (connected to nothing at that end) joins a router placed against it; a building feeds a belt that starts at it and runs away from it.
+- Refusal sounds picked by Yassine on docs/sound/refusals.html : B4 (the resisted arrow), R4 (the refusal sound), all four "too far" lines, and for "hero down" his words "D0,1,2".
+- Look checks on the 11:55 build: the black band past the map edge is the fog sheet painting everything outside the map black, not the sky colour; fixed in files for the next build. Snow patches still unverified (the check never reached winter).

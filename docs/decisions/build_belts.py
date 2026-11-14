@@ -785,11 +785,11 @@ QUESTIONS = [
     ("Build the proposed router model?", "Section 5: exit chosen once in the middle, smooth motion at belt speed, exits and entries take turns, sides are the belts touching it, card says what is inside.", d_model,
      [("Yes", "Build it", "Rules level 9: items move through routers like on a belt, no jumps, fair splitting. Your router cases (6, 7, 22, 23) get tested against it.", True),
       ("No", "Fix only the two jumps", "Smaller change: keep today's router and stop the two teleports. The hitch, the dead column and the wrong card stay.", False)],
-     "Game design's pick: yes. Source: the router review of 14 Nov, section C."),
+     "Your answer, 14 Nov: yes (\"I agree with the approach\"). Source: the router review of 14 Nov, section C."),
     ("Two routers touching each other", "Who gives to whom when two routers sit side by side with no belt between them.", d_touch,
      [("A", "The first placed feeds the second; a belt between them always wins", "One direction per pair, set by the order you placed them. If you draw a belt between them, the belt's direction decides instead.", True),
       ("B", "Touching routers never pass to each other", "Simple and predictable: you always draw a belt between two routers to link them.", False)],
-     "Game design's pick: A. Today a direction spreads along the whole row, which is what kills the column at your towers (defect 4)."),
+     "Your answer, 14 Nov: A. Today a direction spreads along the whole row, which is what kills the column at your towers (defect 4)."),
 ]
 
 
@@ -894,6 +894,15 @@ summary { cursor:pointer; font-weight:700; }
 .tw { overflow-x:auto; } table { border-collapse:collapse; width:100%; font-size:14px; margin-top:8px; }
 td { padding:5px 8px; border-top:1px solid #2a3039; vertical-align:top; } td.n { width:28px; font-weight:800; }
 td .st { display:inline-block; border-radius:6px; padding:1px 7px; font-size:12px; font-weight:700; color:#0f1216; margin:1px 4px 1px 0; }
+.algo { display:grid; grid-template-columns:minmax(0,300px) minmax(0,1fr); gap:14px; background:#171b21; border:1px solid #2a3039; border-radius:14px; padding:12px; margin-top:12px; }
+.ad, .ab { min-width:0; } .ab .tt { margin-bottom:6px; }
+pre.code { margin:0; background:#0f1216; border:1px solid #2a3039; border-radius:8px; padding:10px 12px; font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace; color:#dfe3e7; overflow-x:auto; white-space:pre; }
+pre.code u { text-decoration-color:#5aa0e0; text-underline-offset:3px; }
+.two { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+.fms { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+.fm { background:#1c2128; border:1px solid #39414c; border-radius:9px; padding:8px 10px; font-size:13px; display:flex; flex-direction:column; gap:3px; min-width:0; }
+.fm code { font:12.5px ui-monospace,Menlo,Consolas,monospace; color:#d9a441; } .fm span { color:#cfd3d8; }
+@media (max-width:900px) { .algo { grid-template-columns:1fr; } .ad { max-width:340px; } .two, .fms { grid-template-columns:1fr; } }
 .row { background:#171b21; border:1px solid #2a3039; border-radius:14px; padding:12px; margin-top:14px; }
 .rh { font-size:18px; font-weight:800; margin-bottom:8px; }
 .pair { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px; }
@@ -956,10 +965,198 @@ def legend():
     return '<div class="legend">' + "".join(f"<span>{s}{E(w)}</span>" for s, w in keys) + "</div>"
 
 
+# ---------------- the algorithm (read from sim/Core/World.Belts.cs and World.ForkChain.cs, content/buildings.json) ----------------
+
+V, S, L, DT = 1.5, 0.75, 1.0, 0.05   # belt speed m/s, spacing m, tile length m, tick s (content belt row; Basics.cs TicksPerSecond 20; Content.cs TileSize 1)
+
+
+def a_data():
+    g = G(8, 4, grid=False)
+    g.add(f'<rect x="{0.3 * C}" y="{0.4 * C}" width="{4.4 * C}" height="{1.4 * C}" rx="5" fill="{BELT}" stroke="{BELT_EDGE}" stroke-width="1.4"/>')
+    g.text(0.3, 0.25, "0 m", TXT, 8, "start").text(4.7, 0.25, "L = 1 m", TXT, 8, "end")
+    for fx, lab in ((4.0, "head"), (2.2, ""), (0.6, "tail")):
+        g.item(fx, 1.1, ITEM, 5)
+        if lab:
+            g.text(fx, 2.35, lab, AMBER, 8, weight=700)
+    g.arrow(3.75, 1.1, 2.5, 1.1, BLUE, w=1.2).arrow(1.95, 1.1, 0.9, 1.1, BLUE, w=1.2)
+    g.text(2.5, 2.95, "next: front to back", BLUE, 8)
+    g.add(f'<rect x="{5.1 * C}" y="{0.4 * C}" width="{2.8 * C}" height="{2.6 * C}" rx="6" fill="#232932" stroke="{LINE}"/>')
+    for i, row in enumerate(("item", "kind: plank", "tile: 412", "dist: 0.90", "next: 7")):
+        g.add(G._t(5.3 * C, (0.95 + i * 0.47) * C, row, WHITE if i == 0 else TXT, 8.5, "start", 700 if i == 0 else 400))
+    return g.svg()
+
+
+def a_tick():
+    g = G(8, 4, grid=False)
+    steps = [("1", "buildings", "push", STONE), ("2", "routers", "take, give", PURPLE), ("3", "tiles", "move", AMBER)]
+    for i, (n, a, b, col) in enumerate(steps):
+        x = 0.25 + i * 2.6
+        g.add(f'<rect x="{x * C}" y="{0.8 * C}" width="{2.3 * C}" height="{1.8 * C}" rx="6" fill="#232932" stroke="{col}" stroke-width="1.4"/>')
+        g.text(x + 1.15, 1.5, n, col, 13, weight=800).text(x + 1.15, 2.05, a, TXT, 8).text(x + 1.15, 2.45, b, TXT, 8)
+        if i < 2:
+            g.arrow(x + 2.32, 1.7, x + 2.58, 1.7, LINE, w=1.2)
+    g.text(4.0, 0.45, "one tick = 1/20 s = 0.05 s", WHITE, 9, weight=700)
+    g.text(4.0, 3.45, "every item moves v x dt = 0.075 m", AMBER, 8.5, weight=700)
+    return g.svg()
+
+
+def a_full():
+    g = G(8, 3)
+    g.line([(0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1)], dout="E")
+    g.box(7, 0, 1, 3, "", STONE)
+    for k in range(9):
+        g.item(7.0 - k * 0.75, 1.5)
+    for k in range(3):
+        a, b = 7.0 - k * 0.75, 7.0 - (k + 1) * 0.75
+        g.add(f'<path d="M{b * C},{2.3 * C} L{b * C},{2.45 * C} L{a * C},{2.45 * C} L{a * C},{2.3 * C}" stroke="{AMBER}" fill="none"/>')
+    g.text(5.9, 2.95, "0.75 m each", AMBER, 8, weight=700)
+    g.text(3.6, 0.55, "full: every item at its limit, nothing moves", RED, 8, weight=700)
+    return g.svg()
+
+
+def a_cost():
+    g = G(8, 4, grid=False)
+    rows = [("his game, ~315", 315 * 20, GREEN), ("3000 items", 3000 * 20, AMBER), ("10000 items", 10000 * 20, RED)]
+    top = 10000 * 20
+    for i, (lab, n, col) in enumerate(rows):
+        y = 0.45 + i * 1.15
+        g.add(f'<rect x="{2.7 * C}" y="{y * C}" width="{max(2, 5.0 * C * n / top):.1f}" height="{0.6 * C}" rx="3" fill="{col}"/>')
+        g.text(2.55, y + 0.45, lab, TXT, 8, "end")
+        g.text(2.75 + 5.0 * n / top + 0.1 if n < top * 0.6 else 2.85, y + 0.45, f"{n:,} a s", WHITE if n >= top * 0.6 else col, 8, "start", 700)
+    g.text(4.0, 3.9, "item updates a second (x 20 ticks)", TXT, 8)
+    return g.svg()
+
+
+def a_router():
+    g = G(5, 5)
+    g.line([(0, 2), (1, 2)], din="E")
+    g.router(2, 2)
+    g.line([(3, 2), (4, 2)], din="E")
+    g.line([(2, 1), (2, 0)], din="N")
+    g.item(2.5, 2.5, GREEN, 4)
+    g.add(f'<circle cx="{2.5 * C}" cy="{2.5 * C}" r="9" fill="none" stroke="{GREEN}" stroke-width="1.4" stroke-dasharray="2 2"/>')
+    g.arrow(2.75, 2.5, 3.7, 2.5, GREEN)
+    g.text(2.5, 4.4, "exit fixed at the centre", GREEN, 8.5, weight=700)
+    return g.svg()
+
+
+def code(text, terms=()):
+    out = E(text)
+    for word_, pop in terms:
+        out = out.replace(E(word_), tip(f'<u>{E(word_)}</u>', E(pop)), 1)
+    return f'<pre class="code">{out}</pre>'
+
+
+TICK_CODE = """every tick (dt = 0.05 s, v = 1.5 m/s, s = 0.75 m, L = 1 m):
+
+  # 1. buildings push (StepBelts, step 1)
+  for b in buildings:                      # in slot order
+    for each exit of b, starting at b.rr:  # round robin
+      b.rr += 1
+      if exit is a router: break           # the router pulls it in step 2
+      if exit.can_take(item): give(item); break
+
+  # 2. routers (StepMerges)
+  for r in routers: slide, give, take      # see the router block below
+
+  # 3. tiles (StepBelts, step 3)
+  for tile in tiles:                       # slot order, not line order
+    if tile.count == 0: continue
+    limit = L
+    a = tile ahead's last item
+    if a and a.dist < s: limit = L - (s - a.dist)   # spacing over the edge
+    for it in tile.queue, front to back:
+      d = it.dist + v * dt                 # + 0.075 m
+      if it is the front and d >= L:
+        if hand_over(it, d - L): continue  # gone to the next thing
+        d = L; tile.stopped = true
+      d = min(d, limit)                    # keep spacing
+      d = max(d, it.dist)                  # never roll back
+      it.dist = d; limit = d - s"""
+
+TICK_TERMS = (
+    ("slot order", "The order tiles sit in the game's memory, which is the order they were built, not the order along a line. Read, not run: an item handed to a tile that comes later in that order moves a second time in the same tick."),
+    ("hand_over", "Next tile: it takes the item only if it is empty or its last item is at least s = 0.75 m in (CanAppend), and when two belts feed one tile the one that went last waits if the other has an item ready. Building: only if it Accepts that kind. Router: only if it has room inside. The item keeps its leftover distance d - L."),
+    ("b.rr", "The building's round robin pointer over its exits: each try moves it on by one, so exits take turns."),
+)
+
+ROUTER_TODAY = """router today (StepMerges), every tick:
+  for item inside: slide v * dt toward its exit, s behind the one ahead
+  if the front item reached its exit edge:
+    if its exit was wiped by a relink: pick again        # jump one
+    give it; if that exit has no room this tick:
+      give it to any other exit with room                # jump two
+    after giving to a building: wait s / v = 0.5 s
+  if room inside: take the next feeder's item in turn,
+    pick its exit now, at the door: first open one from r.rr
+    r.rr = exit + 1"""
+
+ROUTER_NEW = """router proposed:
+  for item inside (front first):
+    move v * dt, carrying the leftover from the belt, s behind the one ahead
+    if item reaches the centre and item.exit is None:
+      item.exit = next exit from r.rr that can take it by arrival
+      if none: wait at the centre
+      else: r.rr = item.exit + 1           # skip full exits, take turns
+    if item reaches its exit edge: hand over, keeping the leftover
+      if no room yet: wait there           # the exit never changes
+  if room inside: take from the next feeder in turn (r.in_rr)
+on relink: keep item.exit if that side still exists, else exit = None
+sides = exactly the belts touching it: into it = entry, out of it = exit"""
+
+LINES_CODE = """line = items[1..n], gaps[1..n], first_loose
+  # gaps[1] = from the line's end to the front item
+  # gaps[i] = from item i-1 to item i, never under s
+every tick, for line in lines:
+  move = v * dt
+  i = line.first_loose                     # first gap that can shrink
+  while move > 0 and i <= n:
+    room = gaps[i] - (0 if i == 1 else s)
+    take = min(move, room)
+    gaps[i] -= take; move -= take          # everyone behind moves with it
+    if room == take: i += 1
+  line.first_loose = i
+  if gaps[1] == 0: hand the front item over, pop it
+place a router inside a line: split items and gaps at that point, once"""
+
+FORMULAS = [
+    ("Step per tick", "v x dt", "1.5 x 0.05 = 0.075 m a tick"),
+    ("Tile capacity", "floor(L / s) + 1", "1 / 0.75 = 1.33, so 2 items fit in one tile; a long full line holds 1.33 a tile on average"),
+    ("Belt rate", "v / s", "1.5 / 0.75 = 2 items a second, 120 a minute; Quick belts (+25%): 2.5 a second"),
+    ("Travel time", "n x L / v", "10 tiles: 10 / 1.5 = 6.7 s"),
+    ("Full belt", "every gap = s, movement = 0", "each tick every item gets +0.075 m and is clamped straight back, yet still visited"),
+    ("Two feeders, one tile", "they alternate", "both full: 1 item a second each, 2 together, the belt's rate"),
+    ("Router size", "path / s", "in edge to centre to out edge = 1 m; 1 / 0.75: 2 items at once (3 slots kept)"),
+    ("Router into a building", "wait s / v", "0.75 / 1.5 = 0.5 s, so at most 2 a second, the belt's rate"),
+    ("Router turns", "rr = exit + 1", "2 exits, both open: items go A, B, A, B; one full: all go to the other"),
+]
+
+
+def algorithm():
+    blk = lambda draw, title, body, why: (f'<div class="algo"><div class="ad">{draw}</div><div class="ab"><div class="tt">{tip(E(title), E(why))}</div>{body}</div></div>')
+    out = ['<h2>The algorithm <span class="tag">read in the code, sim of 14 Nov</span></h2>',
+           '<p class="sub">How the game really moves items, in the code\'s own order. Numbers from content/buildings.json (belt speed 1.5 m/s, spacing 0.75 m), Basics.cs (20 ticks a second) and Content.cs (a tile is 1 m). Underlined words have a note.</p>']
+    out.append(blk(a_data(), "1. The data", code("tile = { head, tail, count, length L = 1 m, next thing }\nitem = { kind, tile, dist (0 to L), next }   # next = the item behind it\n\na tile's items form a queue: head is the front, tail the back"),
+                   "Each belt tile is its own short conveyor holding a linked queue of its items. dist is how far an item has gone along its tile."))
+    out.append(blk(a_tick(), "2. One tick", code(TICK_CODE, TICK_TERMS), "StepBelts in sim/Core/World.Belts.cs, which calls StepMerges in World.ForkChain.cs between steps 1 and 3."))
+    cards = "".join(f'<div class="fm"><b>{E(n)}</b><code>{E(f)}</code><span>{E(w)}</span></div>' for n, f, w in FORMULAS)
+    out.append(blk(a_full(), "3. The formulas, with numbers", f'<div class="fms">{cards}</div>', "v = belt speed, s = spacing, L = tile length, dt = one tick."))
+    cost = code("work per tick  = buildings + routers + tiles + items\nwork per second = 20 x that\n\nitems updated a second = 20 x items on belts\nany change on the map  = every link recomputed (all tiles, routers, buildings)")
+    cost += ('<p class="ln">Each item update is a few additions and comparisons. Full and stopped lines cost the same as moving ones. Your game had about 315 items on belts (reported by game design): 6,300 item updates a second. 3000 items: 60,000. 10000 items: 200,000. '
+             'None of this is measured yet; the next build measures it.</p>')
+    out.append(blk(a_cost(), "4. What it costs", cost, "The item count is per tick, so it scales straight with the number of items, moving or not."))
+    out.append(blk(o_b(), "5. Option B in the same terms: lines", code(LINES_CODE, (("first_loose", "The front-most gap that is still bigger than its minimum. Everything in front of it is packed tight and cannot move, so it is skipped."),)) +
+                   '<p class="ln">Shrinking one gap moves every item behind it at once, so the cost per tick is per line, not per item. A full line has no loose gap: it costs nothing. For example, 10000 items on 200 lines would be about 200 updates a tick instead of 10000 (an estimate, not measured).</p>',
+                   "A line is a run of belt between two buildings or routers. Items are stored by the gaps between them, not by their positions."))
+    out.append(blk(a_router(), "6. Routers, today and proposed", '<div class="two">' + code(ROUTER_TODAY) + code(ROUTER_NEW) + '</div>',
+                   "Left: StepMerges today, with the two jumps marked. Right: the model you agreed on. A router holds 2 items at once."))
+    return "".join(out)
+
+
 def q_card(title, line, draw, opts, source):
     o = []
     for k, label, detail, pick in opts:
-        mine = '<span class="mine">pick</span>' if pick else ""
+        mine = '<span class="mine">your answer</span>' if pick else ""
         body = f'<span class="k">{E(k)}</span><span>{E(label)}</span>{mine}'
         o.append(tip(body, E(detail), "opt" + (" pick" if pick else "")))
     return (f'<div class="card"><div class="tt">{E(title)}</div><p class="ln">{E(line)}</p>{draw()}'
@@ -978,14 +1175,15 @@ def page():
     p.append('<div class="real">Router drawings come from reading the code (router review of 14 Nov, sim 7b38de6); nothing was run. The router side on the right is a proposal, not built.</div>')
     p.append(legend())
     p.append(compare_rows())
-    p.append('<h2>Two decisions for you</h2>')
-    p.append('<p class="sub">Answer in chat, for example "1 yes, 2A". Green is game design\'s pick.</p>')
+    p.append('<h2>Two decisions <span class="tag" style="background:#3fbf6a">answered</span></h2>')
+    p.append('<p class="sub">You agreed with the approach (14 Nov): build the proposed router model, and between two touching routers the first placed feeds the second, a belt between them always winning.</p>')
     p.append('<div class="cards">' + "".join(q_card(*q) for q in QUESTIONS) + '</div>')
     if FIRST:
         p.append('<p class="src">More coming on this page: how drawing a belt works step by step, what feeds what, and your 23 builds with their state.</p>')
         p.append('</main><script>' + JS + '</script>' + ('' if ARTIFACT else '</body></html>'))
         return "\n".join(p)
     p.append('<h2 style="margin-top:44px">The details</h2>')
+    p.append(algorithm())
     p.append(legend())
     p.append('<h2>1. Drawing a belt</h2><div class="grid">' + p_flow() + p_corner_out() + p_lock() + p_entry() + p_block() + '</div>')
     p.append('<h2>2. Old belts are never changed unless you aim at them</h2><div class="grid">' + p_redraw() + p_join() + p_bridge() + p_beside() + p_stop() + '</div>')

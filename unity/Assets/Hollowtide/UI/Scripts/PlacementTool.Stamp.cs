@@ -94,21 +94,27 @@ namespace Hollowtide.UI
             var (ox, oy) = Stamp.Corner(TileIndex(g.x), TileIndex(g.y));
             int turns = ((Stamp.turns % 4) + 4) % 4;
             bool still = ox == moveGroup.boxX && oy == moveGroup.boxY && turns == 0;
+            var cmd = new MoveGroup { dx = ox - moveGroup.boxX, dy = oy - moveGroup.boxY, turns = turns, boxX = moveGroup.boxX, boxY = moveGroup.boxY, boxW = moveGroup.boxW, boxH = moveGroup.boxH };
+            cmd.buildingIds.AddRange(moveGroup.buildingIds); cmd.beltIds.AddRange(moveGroup.beltIds);
+            // The sim checks the whole move (5db6a84): green, or red with its reason; plain while it has not answered.
+            bool sure = false;
+            var check = still ? default(UiResult) : Ask(game, cmd, out sure);
+            bool known = !still && sure;
+            bool no = known && !check.ok;
             for (int i = 0; i < Stamp.pieces.Count; i++)
             {
                 var p = Stamp.pieces[i];
                 var (a, b) = PieceAtMap(p, ox, oy);
-                DrawPiece(p, a, b, still ? SameGhost : PlainGhost);
+                DrawPiece(p, a, b, still ? SameGhost : no ? RedGhost : known ? GreenGhost : PlainGhost);
             }
             int n = moveGroup.buildingIds.Count, belts = moveGroup.beltIds.Count;
-            CursorText = (still ? "Where it stands now. " : "") + "Move " + n + (n == 1 ? " building" : " buildings") + (belts > 0 ? " and " + belts + " belt tiles" : "")
+            CursorText = no ? "Cannot move here: " + catalog.ReasonText(check.reason).ToLower() + ". R turns it, Escape puts it back"
+                : (still ? "Where it stands now. " : "") + "Move " + n + (n == 1 ? " building" : " buildings") + (belts > 0 ? " and " + belts + " belt tiles" : "")
                 + (ConfirmMode ? ". Tap Place to drop it" : ". R turns it, click drops it, Escape puts it back");
-            CursorColor = UiKit.Text;
+            CursorColor = no ? UiKit.Bad : UiKit.Text;
             bool lay = ConfirmMode ? confirmRequested : input.leftDown && !input.overUi;
             confirmRequested = false;
-            if (!lay || still) return;
-            var cmd = new MoveGroup { dx = ox - moveGroup.boxX, dy = oy - moveGroup.boxY, turns = turns, boxX = moveGroup.boxX, boxY = moveGroup.boxY, boxW = moveGroup.boxW, boxH = moveGroup.boxH };
-            cmd.buildingIds.AddRange(moveGroup.buildingIds); cmd.beltIds.AddRange(moveGroup.beltIds);
+            if (!lay || still || no) return;
             Debug.Log("ui: move group, " + n + " buildings and " + belts + " belt tiles by " + cmd.dx + ", " + cmd.dy + " tiles, " + turns + " quarter turns");
             var done = OnStampDone;
             game.Send(cmd, r => { if (!r.ok) done?.Invoke("Not moved: " + catalog.ReasonText(r.reason).ToLower()); });

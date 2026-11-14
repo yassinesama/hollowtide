@@ -134,7 +134,7 @@ Combat sounds, page combat-sounds.html (13 Nov 2026; picked by Yassine on 14 Nov
 - rubberduck, 100 CC0 SFX (wooden, hit): https://opengameart.org/content/100-cc0-sfx
 - rubberduck, 75 CC0 breaking, falling and hit sfx (wood hit, wood breaking): https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
 
-Refusals and resisted hits, page refusals.html (14 Nov 2026, not picked yet: an arrow an enemy resists, one refusal sound, the hero's lines when he is too far or down), built by build_refusals.py from the combat packs above and these, all CC0, read on each pack page on 14 Nov 2026:
+Refusals and resisted hits, page refusals.html (14 Nov 2026; picked by Yassine the same day: B4 Glance, R4 Low thud, all four F lines, D0 to D2, cut by build_refusal_picks.py into enemy_hit_resisted, refused, hero_far and hero_down; an arrow an enemy resists, one refusal sound, the hero's lines when he is too far or down), built by build_refusals.py from the combat packs above and these, all CC0, read on each pack page on 14 Nov 2026:
 - Kenney, Interface sounds (error): https://opengameart.org/content/interface-sounds
 - LokiF, GUI sound effects (negative): https://opengameart.org/content/gui-sound-effects
 The hero's lines are in voice_lines.json (refusals), spoken by speak.py --only refusals with Kokoro-82M (Apache 2.0, speaker am_adam), the same model and voice as his alerts.

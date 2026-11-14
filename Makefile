@@ -323,6 +323,13 @@ play-quick:
 
 
 # The full build (IL2CPP, with replays), whichever is newer.
+# Watch the scripted mouse replay Yassine's belt examples one by one, slowly, with a caption and PASS or FAIL (world's
+# parade scene "watchbuilds"). Windowed and muted.
+.PHONY: watch-builds
+watch-builds:
+	bash tools/one-game.sh
+	open -n $(UPROJ)/build/mac-mono/Hollowtide.app --args -mute -screen-fullscreen 0 -screen-width 1600 -screen-height 1000 -map maps/valley -parade watchbuilds
+
 .PHONY: play-full
 play-full:
 	bash tools/one-game.sh

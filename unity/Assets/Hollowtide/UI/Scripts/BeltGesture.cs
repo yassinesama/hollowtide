@@ -159,11 +159,19 @@ namespace Hollowtide.UI
             {
                 // The game answers a frame or two later (world asks on the sim thread): meanwhile the last good line into
                 // this building stands, so a quick release never falls back to a line that links nothing.
-                if (why == "unchecked" && lastInto != null && lastIntoBuilding == line.releasedOn)
+                if (why == "unchecked")
                 {
-                    line.points.AddRange(lastInto); line.inPort = lastIntoPort;
-                    line.how = "his path, then into the input nearest the pointer (last answer)";
-                    return true;
+                    // Only the same port's last line: an older line into another port would take the wrong entry (14 Nov,
+                    // case 5 on the 18:35 build: port 8 W kept while the pointer was on port 12 N).
+                    if (lastInto != null && lastIntoBuilding == line.releasedOn && lastIntoPort == line.inPort && line.inPort >= 0)
+                    {
+                        line.points.AddRange(lastInto);
+                        line.how = "his path, then into the input nearest the pointer (last answer)";
+                        return true;
+                    }
+                    // A port is chosen but its route is not answered yet: his path, then one bend to that port's tile, the
+                    // side that does not cross the building. The game checks it when it is sent.
+                    if (line.inPort >= 0 && Provisional(outside, from, line)) return true;
                 }
                 line.refusal = why; return false;
             }
@@ -181,6 +189,42 @@ namespace Hollowtide.UI
             return true;
         }
         List<(float x, float y)> lastInto; int lastIntoBuilding, lastIntoPort = -1;
+
+        bool Provisional(List<(int x, int y)> outside, (float x, float y) from, BeltLine line)
+        {
+            var ports = game.Inputs(line.releasedOn);
+            if (line.inPort >= ports.Count) return false;
+            var to = ports[line.inPort].tile;
+            foreach (var mid in new[] { (to.x, from.y), (from.x, to.y) })
+            {
+                var pts = new List<(float x, float y)>();
+                foreach (var c in PathPlan.Corners(outside)) pts.Add(Centre(c));
+                pts.Add(from); pts.Add(mid); pts.Add(to);
+                Straighten(pts);
+                if (Revisits(pts) || CrossesBuilding(pts, line.releasedOn)) continue;
+                line.points.AddRange(pts);
+                line.how = "his path, then into the input nearest the pointer (route not answered yet)";
+                return true;
+            }
+            return false;
+        }
+
+        // True when the line steps on the building anywhere but its last tile.
+        bool CrossesBuilding(List<(float x, float y)> pts, int building)
+        {
+            for (int i = 1; i < pts.Count; i++)
+            {
+                var a = pts[i - 1]; var b = pts[i];
+                int n = (int)System.Math.Round(System.Math.Sqrt(D2(a, b)) / tile);
+                for (int s = 1; s <= n; s++)
+                {
+                    float t = s / (float)n;
+                    var q = (a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+                    if (game.BuildingAt(q) == building) return true;
+                }
+            }
+            return false;
+        }
 
         // His path as drawn, or with the refused stretches mended. False: the game's route instead.
         bool Follow(List<(int x, int y)> cells, BeltLine line)

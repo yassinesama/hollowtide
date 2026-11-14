@@ -14,7 +14,11 @@ namespace Hollowtide.UI.Check
             public HashSet<(float, float)> belts = new HashSet<(float, float)>();
             public bool takenNorth;
             public HashSet<(float, float)> refuse = new HashSet<(float, float)>();
-            static bool OnBuilding((float x, float y) p) => p.x > 0f && p.x < 2f && p.y > 0f && p.y < 2f;
+            public float x0 = 0f, y0 = 0f, x1 = 2f, y1 = 2f;   // the building's box
+            bool OnBuilding((float x, float y) p) => p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1;
+            public bool portsKnown = true;                 // false: the game has not answered the port list yet
+            public int anyPort = 3;                        // the port a route to "any free input" (-1) takes
+            public HashSet<int> pending = new HashSet<int>();   // ports whose route is not answered yet
             public BeltCheck Check(List<(float x, float y)> points, int pressedOn, int releasedOn)
             {
                 var c = new BeltCheck { known = true, ok = true };
@@ -36,7 +40,7 @@ namespace Hollowtide.UI.Check
             }
             public List<BeltPort> ports;   // set: these instead of the four below
             public int BuildingAt((float x, float y) at) => OnBuilding(at) ? 1 : 0;
-            public List<BeltPort> Inputs(int building) => ports ?? new List<BeltPort>
+            public List<BeltPort> Inputs(int building) => !portsKnown ? new List<BeltPort>() : ports ?? new List<BeltPort>
             {
                 new BeltPort { tile = (1.5f, 2.5f), side = 0, taken = takenNorth }, new BeltPort { tile = (2.5f, 1.5f), side = 1 },
                 new BeltPort { tile = (0.5f, -0.5f), side = 2 }, new BeltPort { tile = (-0.5f, 0.5f), side = 3 },
@@ -44,8 +48,13 @@ namespace Hollowtide.UI.Check
             public List<BeltPort> Outputs(int building) => Inputs(building);
             public bool RouteIn((float x, float y) from, int building, int port, List<(float x, float y)> into, out string why)
             {
-                why = null; var p = Inputs(building)[port < 0 ? 3 : port].tile;
-                into.Add(from); into.Add((p.x, from.y)); into.Add(p); return true;
+                why = null;
+                if (pending.Contains(port)) { why = "unchecked"; return false; }
+                var all = ports ?? Inputs(building);
+                var p = all[port < 0 ? anyPort : port].tile;
+                // One bend, the side that does not cross the building.
+                var mid = OnBuilding((p.x, from.y)) ? (from.x, p.y) : (p.x, from.y);
+                into.Add(from); into.Add(mid); into.Add(p); return true;
             }
             public bool RouteOut(int building, (float x, float y) to, int port, List<(float x, float y)> into, out string why) { why = null; into.Add((1.5f, 0.5f)); into.Add((1.5f, -0.5f)); return true; }
             public bool RouteBelt(int a, int b, int o, int i, List<(float x, float y)> into, out string why) { why = "unchecked"; return false; }
@@ -185,6 +194,33 @@ namespace Hollowtide.UI.Check
                 Assert.Equal(game.ports[port].tile, line.points[line.points.Count - 1]);
                 Assert.Equal(1, line.releasedOn);
             }
+        }
+
+        [Fact]
+        public void The_entry_is_the_free_port_nearest_the_pointer_even_while_its_route_is_pending()
+        {
+            // 14 Nov, case 5 on the 18:35 build: the Hearthfire (4 by 4, centre (0,-48)) lists 16 ports, 0 S and 5 S taken. The
+            // pointer at (0,-46.5): free port 12 N at (-0.5,-45.5) is 1.1 away, port 8 W at (-2.5,-47.5) 2.7. Over the building
+            // the port list came late, so the first route went to "any" (port 8); then port 12's route was still pending.
+            var game = new Stand { x0 = -2f, y0 = -50f, x1 = 2f, y1 = -46f, portsKnown = false, anyPort = 8 };
+            game.ports = new List<BeltPort>();
+            for (int i = 0; i < 16; i++) game.ports.Add(new BeltPort { tile = (9.5f, 9.5f), side = 0 });
+            game.ports[0] = new BeltPort { tile = (-0.5f, -50.5f), side = 2, taken = true };
+            game.ports[5] = new BeltPort { tile = (0.5f, -50.5f), side = 2, taken = true };
+            game.ports[8] = new BeltPort { tile = (-2.5f, -47.5f), side = 3 };
+            game.ports[12] = new BeltPort { tile = (-0.5f, -45.5f), side = 0 };
+            var g = new BeltGesture(1f, game);
+            g.Press((-12.5f, -47.5f), 0);
+            for (int x = 1; x <= 10; x++) g.Move((-12.5f + x, -47.5f), 0);   // along y -47.5: his path ends on port 8's tile
+            g.Move((0f, -46.5f), 1);
+            var first = g.Line();
+            Assert.Equal(-1, first.inPort);                                    // no port list yet: "any", the game picks 8
+            game.portsKnown = true; game.pending.Add(12);
+            var line = g.Line();
+            Assert.Equal(12, line.inPort);
+            Assert.Equal((-0.5f, -45.5f), line.points[line.points.Count - 1]);
+            game.pending.Clear();
+            Assert.Equal((-0.5f, -45.5f), g.Line().points[g.Line().points.Count - 1]);
         }
 
         [Fact]

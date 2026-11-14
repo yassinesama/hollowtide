@@ -277,6 +277,25 @@ namespace Hollowtide.UI.Test
             if (ui.PauseOpen) { Press("resume"); yield return Frames(2); }
             Debug.Log("ui shot: Escape, enemy card " + ui.EnemyCardId + ", pause open " + ui.PauseOpen);
 
+            // 20p. The performance numbers (14 Nov, Yassine): on, top right under the strip, covering nothing (ui-overlaps checks
+            // the panel against the strip); then off. What he had before comes back.
+            {
+                var perfWrong = new System.Text.StringBuilder();
+                bool was = ui.Perf.On;
+                ui.Perf.Set(true);
+                yield return new WaitForSecondsRealtime(PerfPlan.Refresh + 0.2f);
+                yield return Shot(dir, "ui-20p-perf-on.png");
+                string first = ui.Perf.FirstLine;
+                Debug.Log("ui shot: performance numbers on, first line '" + first + "'");
+                if (first == null || !first.Contains("frames a second")) perfWrong.Append("ui-20p-perf-on.png: no 'frames a second' line, saw '" + first + "'\n");
+                ui.Perf.Set(false);
+                yield return Frames(2);
+                yield return Shot(dir, "ui-20p-perf-off.png");
+                if (ui.Perf.On) perfWrong.Append("ui-20p-perf-off.png: the panel is still on\n");
+                ui.Perf.Set(was);
+                if (perfWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), perfWrong.ToString());
+            }
+
             // 20q. The golem's card (14 Nov, Yassine): what it resists and what hurts it as chips, "immune", "x0.25", "x2"; then
             // a shot it shrugs off pops "immune" over it.
             {

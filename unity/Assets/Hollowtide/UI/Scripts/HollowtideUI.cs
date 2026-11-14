@@ -54,6 +54,8 @@ namespace Hollowtide.UI
         public string NodeCardWords => nodeCard != null ? nodeCard.Words : "";   // shots
         public void HideNodeCard() => nodeCard?.Hide();
         CursorLabel cursor;
+        PerfPanel perf;
+        public PerfPanel Perf => perf;   // shots
         Banners banners;
         HeroControls hero;
         TouchLayout touch;
@@ -430,6 +432,9 @@ namespace Hollowtide.UI
             banners.QuitWords = web ? "Main menu" : "Quit";
             banners.OnQuit = () => { if (web) BackToMenu(); else Application.Quit(); };
             cursor = new CursorLabel(canvas);
+            perf = new PerfPanel(safeRoot);
+            menu.OnPerfToggle = perf.Toggle;
+            menu.PerfOn = () => perf.On;
             cursor.catalogForBill = Catalog;
             hoverCard = new BuildingCard(safeRoot, Catalog, "HoverCard");
             hoverCard.Root.anchorMin = hoverCard.Root.anchorMax = hoverCard.Root.pivot = Vector2.zero;
@@ -901,6 +906,8 @@ namespace Hollowtide.UI
             CountReds(s);
             top.ShowSound(Game.IsMusicOn, Game.IsSoundsOn);
             top.ShowEmbers(s.embers);
+            if (Input.GetKeyDown(KeyCode.F4)) perf.Toggle();   // the performance numbers (14 Nov); F1 to F3 are the speeds
+            perf.Frame(s);
             tech.Refresh(s);
             // The tutorial card sits where this line goes, and it says what comes itself.
             if (Time.frameCount % 30 == 0) top.ShowVersion(VersionPlan.Strip(Game.BuildTime, Game.BuildKind), safeRoot);   // which build (13 Nov)
@@ -968,6 +975,7 @@ namespace Hollowtide.UI
             if (IsTouch && !Placement.Active) cursorText = null;
             if (input.overUi && top.RedHovered && !IsTouch) { cursor.Show(redIds.Count == 1 ? "1 building stopped. Click to go there" : redIds.Count + " buildings stopped. Click for the next", UiKit.Text, input.mouse); return; }
             if (input.overUi && statsCard.HoverTip != null && !IsTouch) { cursor.Show(statsCard.HoverTip, UiKit.Text, input.mouse); return; }
+            if (input.overUi && perf.HoverTip != null && !IsTouch) { cursor.Show(perf.HoverTip, UiKit.Text, input.mouse); return; }
             if (input.overUi && FocusTip != null && !IsTouch) { cursor.Show(FocusTip, UiKit.Text, input.mouse); return; }
             if (input.overUi && top.SpeedTip != null && !IsTouch) { cursor.Show(top.SpeedTip, UiKit.Text, input.mouse); return; }
             if (input.overUi && top.HoveredItem != null) { cursor.Show(top.HoveredItem + " in the pile", UiKit.Text, input.mouse); return; }

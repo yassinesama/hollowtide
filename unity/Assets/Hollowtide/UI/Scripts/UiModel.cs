@@ -287,6 +287,7 @@ namespace Hollowtide.UI
 
     public class UiState
     {
+        public UiPerf perf = new UiPerf();   // the performance numbers' sample from world (14 Nov)
         public UiMap map = new UiMap();
         public UiClock clock = new UiClock();
         public Dictionary<string, int> pile = new Dictionary<string, int>();
@@ -547,6 +548,16 @@ namespace Hollowtide.UI
 
     // The one door between the UI and the game. The bridge implements it over the real sim,
     // the fake provider in UI/Test implements it with example data.
+    // One performance sample (14 Nov, Yassine's performance numbers; shape from world, filled every 5 s from PerfLog's latest
+    // sample in the bridge's Refresh). All 0 or null until the first sample. slowest: "belts 3.1 ms".
+    public sealed class UiPerf
+    {
+        public float frameMs, frameP95Ms, frameWorstMs, fps, simStepMs, simWorstMs, behindTicks, monoHeapMb, rssMb, cpuPercent;
+        public int beltItems, enemies, instances;
+        public string slowest;
+        public bool Sent => simStepMs > 0f || rssMb > 0f || instances > 0;
+    }
+
     public interface IUiGame
     {
         UiState State { get; }

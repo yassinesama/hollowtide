@@ -165,6 +165,9 @@ namespace Hollowtide.UI
             words.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 60), new Vector2(600, 50));
             Answer("Yes", -110, Leave);
             Answer("No", 110, Stay);
+            // The options (14 Nov, Yassine): the performance numbers, on or off, remembered (also F4 in the game).
+            perfSwitch = UiKit.Button("perf switch", question, PerfPlan.SwitchOff, 17, () => { OnPerfToggle?.Invoke(); ShowPerfSwitch(); });
+            perfSwitch.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -110), new Vector2(400, 44));
 
             resume = UiKit.Rect("resume", root).Fill();
             var old = UiKit.Label("words", resume, "This save comes from an older version of the game.\nIt may play differently now.", 24, UiKit.Text, TextAnchor.MiddleCenter, true);
@@ -464,6 +467,18 @@ namespace Hollowtide.UI
             credits.gameObject.SetActive(false);
             question.gameObject.SetActive(true);
             choices.gameObject.SetActive(false);
+            ShowPerfSwitch();
+        }
+
+        Button perfSwitch;
+        public System.Action OnPerfToggle;
+        public System.Func<bool> PerfOn;
+        void ShowPerfSwitch()
+        {
+            if (perfSwitch == null) return;
+            perfSwitch.gameObject.SetActive(OnPerfToggle != null);
+            var t = perfSwitch.GetComponentInChildren<Text>();
+            if (t != null) t.text = (PerfOn != null && PerfOn() ? PerfPlan.SwitchOn : PerfPlan.SwitchOff) + " (" + PerfPlan.KeyName + ")";
         }
 
         void Leave()

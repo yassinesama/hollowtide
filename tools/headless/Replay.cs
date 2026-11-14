@@ -19,7 +19,7 @@ namespace Hollowtide.Headless
             string mapPath = Path.IsPathRooted(log.Map) || File.Exists(log.Map) ? log.Map : Path.Combine(content, "maps", Path.GetFileName(log.Map));
             var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(mapPath), ContentSet.FromDirectory(content), log.Seed, new SimOptions { MaxRing = log.Ring, Tutorial = log.Tutorial, GuidedGame = log.GuidedGame, GuidedId = log.GuidedId, CrowdSpacingScale = 1f, FireCannotGoOut = Environment.GetEnvironmentVariable("REPLAY_FIREON") == "1" } /* REPLAY_FIREON=1: the run never ends, for layouts past where a replay drifts; the game's crowd spacing, as the bridge plays it */);
             log.RulesOn(sim);                                               // 14 Nov: the rules the log was begun under (World.Rules)
-            if (Environment.GetEnvironmentVariable("REPLAY_PEACE") == "1") sim.Apply(new DebugWaveMultiplier(0));   // 14 Nov: no waves, his layout without his fights (past where a replay drifts)
+            if (Environment.GetEnvironmentVariable("REPLAY_PEACE") == "1") { sim.Apply(new DebugWaveMultiplier(0)); sim.Apply(new DebugHeroGodMode(true)); }   // 14 Nov: no waves, his layout without his fights (past where a replay drifts)
             sim.World.LegacyBeltJoins = log.LegacyBelts && Environment.GetEnvironmentVariable("REPLAY_NEWBELTS") != "1"; // a game begun before 12 Nov keeps the old belt joins (REPLAY_NEWBELTS=1: the new rule from the start)
             Console.WriteLine($"replay {file}: map {log.Map}, ring {log.Ring}, seed {log.Seed}, {log.Commands.Count} commands, written by sim {log.SimCommit ?? "unstamped"} content {log.ContentCommit ?? "unstamped"}, replayed by sim {SimBuild.Commit}");
             if (log.SimCommit != null && log.SimCommit != "dev" && SimBuild.Commit != "dev" && log.SimCommit != SimBuild.Commit) Console.WriteLine("WARNING: another sim wrote this log; check out that commit to replay it exactly");
@@ -29,6 +29,7 @@ namespace Hollowtide.Headless
             int.TryParse(Environment.GetEnvironmentVariable("REPLAY_UPTO"), out int upTo);
             // REPLAY_RULESAT=tick,level (14 Nov): from that tick the game plays by that rules level (his layout under today's rules).
             int rulesAt = 0, rulesLevel = World.RulesNow;
+            int.TryParse(Environment.GetEnvironmentVariable("REPLAY_NOCIRCLE"), out int noCircleAt);
             var rulesArg = Environment.GetEnvironmentVariable("REPLAY_RULESAT");
             if (!string.IsNullOrEmpty(rulesArg)) { var ra = rulesArg.Split(','); rulesAt = int.Parse(ra[0]); if (ra.Length > 1) rulesLevel = int.Parse(ra[1]); }
             sim.World.Profile = profile;
@@ -53,6 +54,8 @@ namespace Hollowtide.Headless
             {
                 if (upTo > 0 && tick > upTo) break;
                 if (rulesAt > 0 && tick >= rulesAt) sim.World.Rules = rulesLevel;
+                // REPLAY_NOCIRCLE=tick (14 Nov evening): from that tick the build circle is off, where a rebuilt layout's hero stands elsewhere than his did.
+                if (noCircleAt > 0 && tick >= noCircleAt) { sim.Apply(new DebugBuildRadius(0)); noCircleAt = 0; }
                 while (sim.TickCount < tick && sim.Outcome == Outcome.Running)
                 {
                     if (checks) sim.Check(cmd);

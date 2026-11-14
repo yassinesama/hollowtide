@@ -777,7 +777,7 @@ namespace Hollowtide.World
             yield return WaitFor(() => ui.TryRouteBelt(coalMine, store, line, out why) || (why != null && why != "unchecked"), 5f);
             Check("route mine to store", line.Count >= 2, $"{line.Count} points, {why ?? "ok"}");
             if (line.Count < 2) yield break;
-            Send(new PlaceBelt { points = new List<Vector2>(line), kind = "belt" }, "belt coal");
+            Send(new PlaceBelt { points = new List<Vector2>(line) }, "belt coal");
             int coal0 = Pile("coal");
             yield return new WaitForSeconds(25f);
             Check("coal arrives", Pile("coal") > coal0, $"coal {coal0} then {Pile("coal")}");
@@ -786,11 +786,14 @@ namespace Hollowtide.World
             Send(new PlaceBuilding { kind = "mine", pos = new Vector2(-20f, -6f), byPlayer = true }, "iron mine");
             int ironMine = 0;
             yield return WaitFor(() => (ironMine = BuildingNear(new Vector2(-20f, -6f), 3f)) > 0, 5f);
-            var mid = line[line.Count / 2];
+            // A flank spot: a tile in the middle of the coal line's longest leg (not a corner: a corner is the end of a leg).
+            int leg = 0; for (int i = 1; i + 1 < line.Count; i++) if ((line[i + 1] - line[i]).magnitude > (line[leg + 1] - line[leg]).magnitude) leg = i;
+            var legDir = (line[leg + 1] - line[leg]).normalized; float legLen = (line[leg + 1] - line[leg]).magnitude;
+            var mid = line[leg] + legDir * Mathf.Round(legLen / 2f / RenderSnapshot.TileSize) * RenderSnapshot.TileSize;
             var side = new List<Vector2>(); why = null;
             yield return WaitFor(() => ui.TryRouteOut(ironMine, mid, side, out why) || (why != null && why != "unchecked"), 5f);
             Check("route out onto the belt", side.Count >= 2, $"{side.Count} points to ({mid.x}, {mid.y}), {why ?? "ok"}");
-            if (side.Count >= 2) Send(new PlaceBelt { points = new List<Vector2>(side), kind = "belt" }, "belt iron");
+            if (side.Count >= 2) Send(new PlaceBelt { points = new List<Vector2>(side) }, "belt iron");
             int iron0 = Pile("iron");
             yield return new WaitForSeconds(25f);
             Check("iron arrives by the flank", Pile("iron") > iron0, $"iron {iron0} then {Pile("iron")}");
@@ -813,7 +816,7 @@ namespace Hollowtide.World
             // 4. the first part of the coal belt drawn again over itself
             var again = line.GetRange(0, Mathf.Min(4, line.Count));
             string answer = null;
-            ui.Send(new PlaceBelt { points = again, kind = "belt" }, r => answer = r.ok ? "ok" : r.reason);
+            ui.Send(new PlaceBelt { points = again }, r => answer = r.ok ? "ok" : r.reason);
             yield return WaitFor(() => answer != null, 5f);
             int coal2 = Pile("coal");
             yield return new WaitForSeconds(20f);

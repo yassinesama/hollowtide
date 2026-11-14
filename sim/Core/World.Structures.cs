@@ -58,7 +58,7 @@ namespace Hollowtide.Core
             {
                 if (!Buildings.IsAlive(s)) continue;
                 ref readonly Building b = ref Buildings.items[s];
-                if (b.Id == moveIgnore) continue; // the building being moved does not stand in its own way
+                if (Lifted(b.Id)) continue; // the building being moved (or a moved group) does not stand in its own way
                 if (RectsOverlap(min, max, b.Min, b.Max)) { BlockedAt = b.Pos; return "blocked"; }
             }
 
@@ -69,7 +69,7 @@ namespace Hollowtide.Core
                 if (n.Kind < 0) continue;
                 if (k.Role == BuildingRole.Extractor && k.Works(n.Kind) && Vec2.DistSq(pos, n.Pos) <= n.Radius * n.Radius)
                 {
-                    if (n.OccupiedBy != 0 && n.OccupiedBy != moveIgnore) { BlockedAt = n.Pos; return "blocked"; }
+                    if (n.OccupiedBy != 0 && !Lifted(n.OccupiedBy)) { BlockedAt = n.Pos; return "blocked"; }
                     nodeSlot = s;
                 }
             }
@@ -131,7 +131,7 @@ namespace Hollowtide.Core
                 for (int x = x0; x <= x1; x++)
                 {
                     int c = y * Grid.Width + x;
-                    if (forkAt[c] > 0 || (beltAt[c] > 0 && c != onBeltTile && !beltsGiveWay)) { BlockedAt = Grid.CellCentre(c); return "blocked"; }
+                    if (forkAt[c] > 0 || (beltAt[c] > 0 && c != onBeltTile && !beltsGiveWay && !LiftedBelt(c))) { BlockedAt = Grid.CellCentre(c); return "blocked"; }
                 }
             if (k.Role == BuildingRole.Unloader && !TouchesStore(x0, x1, y0, y1)) return "no_store";
             return null;
@@ -292,7 +292,7 @@ namespace Hollowtide.Core
             {
                 if (!Buildings.IsAlive(s)) continue;
                 ref readonly Building b = ref Buildings.items[s];
-                if (b.NodeSlot == nodeSlot && !b.Wrecked && b.Id != moveIgnore && Tables.Buildings[b.Kind].Role == BuildingRole.Extractor) count++;
+                if (b.NodeSlot == nodeSlot && !b.Wrecked && !Lifted(b.Id) && Tables.Buildings[b.Kind].Role == BuildingRole.Extractor) count++;
             }
             return count;
         }

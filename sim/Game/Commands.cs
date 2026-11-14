@@ -81,6 +81,13 @@ namespace Hollowtide.Game
     public record Rebuild(int Id) : Command;
     /// <summary>Moves a building to a new place and rotation, for free; its hoppers, stock and level stay. Check(MoveBuilding) for the ghost.</summary>
     public record MoveBuilding(int Id, Vec2 Pos, int Rotation) : Command;
+    /// <summary>
+    /// 15 Nov (ui's MoveGroup, 556bff6): buildings and belt tiles picked up together, for free. Turns quarter turns clockwise inside the box (its lower
+    /// left tile BoxX, BoxY and size in tiles before the move; Blueprint.Turned's rule), then a shift of Dx, Dy tiles. Ids, stock and items on the belts
+    /// stay. All or nothing: refused with the first reason (no_target, not_movable, wrecked, busy, bridge, too_far, blocked, rock, forest, cliff...).
+    /// Walls are never moved.
+    /// </summary>
+    public record MoveGroup(List<int> BuildingIds, List<int> BeltIds, int Dx, int Dy, int Turns, int BoxX, int BoxY, int BoxW, int BoxH) : Command;
     /// <summary>The stone upgrade: pays the row's stoneUpgradeCost, Material 1 (stone), hit points times stoneHpScale (healed by the difference). Refused: no_stone, already_stone, wrecked, unknown_kind (no upgrade for this kind), no_target.</summary>
     public record UpgradeBuilding(int Id) : Command;
     public record SetTargetRule(int Id, TargetRule Rule) : Command;

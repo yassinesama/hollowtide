@@ -407,7 +407,7 @@ namespace Hollowtide.Game
             if (guided != null) return outcome == Outcome.Running ? RunCommand(command, false).Refused(guided) : Result.Fail(guided);   // the ghost still gets its fields
             var r = RunCommand(command, apply);
             // 14 Nov (his hero hidden inside a building moved onto him): whoever of ours stands where a building just went steps out of it.
-            if (apply && r.Ok && (command is PlaceBuilding || command is MoveBuilding) && World.Rules >= World.RulesRunOnIntoBelt) World.StepUnitsOut();
+            if (apply && r.Ok && (command is PlaceBuilding || command is MoveBuilding || command is MoveGroup) && World.Rules >= World.RulesRunOnIntoBelt) World.StepUnitsOut();
             return r;
         }
 
@@ -497,6 +497,7 @@ namespace Hollowtide.Game
                 case AttackTarget c: return DoAttackTarget(c, apply);
                 case UpgradeBuilding c: return DoUpgradeBuilding(c, apply);
                 case MoveBuilding c: return DoMoveBuilding(c, apply);
+                case MoveGroup c: return DoMoveGroup(c, apply);
                 case Rebuild c: return DoRebuild(c, apply);
                 case RebuildAll c: return DoRebuildAll(c, apply);
                 case TutorialButton c: return DoTutorialButton(c, apply);
@@ -584,6 +585,30 @@ namespace Hollowtide.Game
             events.Add((int)EventType.BuildingMoved, c.Id, World.Buildings.items[mvs].Kind, rot, 0, c.Pos);
             UpdateSight();
             return Result.Made(c.Id);
+        }
+
+
+
+        Result DoMoveGroup(MoveGroup c, bool apply)
+        {
+            var groupBuildings = new List<World.GroupPlace>(); var groupBelts = new List<World.GroupPlace>();   // locals: a field would be saved state
+            string why = World.CheckMoveGroup(c.BuildingIds, c.BeltIds, c.Dx, c.Dy, c.Turns, c.BoxX, c.BoxY, c.BoxW, c.BoxH, groupBuildings, groupBelts);
+            if (why != null) return Result.Fail(why);
+            foreach (var g in groupBuildings)
+            {
+                if (World.OnSite(World.Buildings.items[g.Slot].Id)) return Result.Fail(Reasons.Busy);
+                if (!InBuildCircle(g.Pos)) return Result.Fail(FarWhy(g.Pos));
+            }
+            foreach (var g in groupBelts) if (!InBuildCircle(g.Pos)) return Result.Fail(FarWhy(g.Pos));
+            if (!apply) return Result.Success;
+            World.MoveGroup(groupBuildings, groupBelts, c.Dx, c.Dy, c.Turns, c.BoxX, c.BoxY, c.BoxW, c.BoxH);
+            foreach (var g in groupBuildings)
+            {
+                ref readonly var b = ref World.Buildings.items[g.Slot];
+                events.Add((int)EventType.BuildingMoved, b.Id, b.Kind, b.Rotation, 0, b.Pos);
+            }
+            UpdateSight();
+            return Result.Success;
         }
 
         Result DoRebuild(Rebuild c, bool apply)

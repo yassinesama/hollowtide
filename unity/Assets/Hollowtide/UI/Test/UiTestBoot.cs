@@ -282,7 +282,7 @@ namespace Hollowtide.UI.Test
             {
                 var golemWrong = new System.Text.StringBuilder();
                 // In the middle of the view, right of the card, so the "immune" mark is in the picture.
-                var golemRay = cam.ScreenPointToRay(new Vector3(Screen.width * 0.6f, Screen.height * 0.5f, 0f));
+                var golemRay = cam.ScreenPointToRay(new Vector3(Screen.width * 0.78f, Screen.height * 0.68f, 0f));   // open grass, clear of the wall
                 var golemHit = golemRay.origin + golemRay.direction * (-golemRay.origin.y / golemRay.direction.y);
                 var golemAt = new Vector2(golemHit.x, golemHit.z);
                 game.AddEnemy("golem", golemAt, 800, 900);

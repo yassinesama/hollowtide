@@ -1153,16 +1153,19 @@ namespace Hollowtide.UI
             if (on) { var c = toast.color; c.a = Mathf.Clamp01((toastUntil - now) / 0.4f); toast.color = c; }
             // Under the phase banner while it shows, never on its title (12 Nov: "Hero lost" over "Dusk").
             float below = banners != null ? banners.Bottom : 0f;
-            toast.rectTransform.anchoredPosition = new Vector2(0, below > 0f ? -below - 6f : -60f);
+            // With no banner: under the resource strip and its "a minute" line, never on them (14 Nov shots: the plate hid the numbers).
+            toast.rectTransform.anchoredPosition = new Vector2(0, below > 0f ? -below - 6f : -ToastTop);
             toastBack.gameObject.SetActive(on);
             if (on)
             {
+                toastBack.transform.SetAsLastSibling(); toast.transform.SetAsLastSibling();   // over any other line of this canvas
                 toastBack.rectTransform.anchoredPosition = toast.rectTransform.anchoredPosition;
                 toastBack.rectTransform.sizeDelta = new Vector2(Mathf.Min(toast.preferredWidth, toast.rectTransform.rect.width) + 24f, toast.rectTransform.rect.height);
                 var bc = toastBack.color; bc.a = 0.85f * toast.color.a; toastBack.color = bc;
             }
         }
         Image toastBack;
+        const float ToastTop = 112f;
 
         // ----- the red badge: how many buildings have stopped, a press goes to the next -----
         readonly System.Collections.Generic.List<int> redIds = new System.Collections.Generic.List<int>();

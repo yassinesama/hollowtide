@@ -56,7 +56,7 @@ UNREACHED = {
 
 # Failures in shift-ui's files, sent to ui on 12 Nov: printed as "owed by ui" instead of failing, so make mac is not
 # blocked. Remove a line when ui fixes it; a new failure in a ui file still fails.
-OWED_BY_UI = []
+OWED_BY_UI = []   # a code here: the sim sends it before ui has its words; printed as owed, a failure once the words exist
 
 # Codes ui has words for before the sim sends them (13 Nov, design): printed as "expected soon", and a failure once the
 # sim sends one, so the entry is taken out. The number in deposit_full's sentence is checked the same way.
@@ -413,6 +413,10 @@ def check_reasons(fail, note):
     for p in sorted(prefixes):
         if p not in handled_prefix and p.rstrip("_") not in handled_prefix:
             fail("reasons", f"the sim answers {p}..., the screen has no words for that family")
+    for c in OWED_BY_UI:
+        if c in has_words:
+            # Written with spaces, so the owed match above does not soften this failure too.
+            fail("reasons", f"ui now has words for {c.replace('_', ' ')}: take it out of OWED_BY_UI in content/words_audit.py")
     for c in sorted(EXPECTED_SOON):
         if c in codes:
             fail("reasons", f"the sim now gives {c}: take it out of EXPECTED_SOON in content/words_audit.py")

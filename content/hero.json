@@ -19,5 +19,6 @@
   "revealRadius": 20,
   "buildRadius": 40,
   "nightBuildRadius": 9,
+  "winterBuildRadius": 9,
   "respawnSeconds": 20
 }

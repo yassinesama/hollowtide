@@ -712,8 +712,20 @@ def valley():
     return "valley", m, say
 
 
+RUNNER_SCALE = 3   # 14 Nov (Yassine): "throw x3 the runners we used to have"; every night's runner rows, other kinds and the day trickle unchanged
+
+
+def scale_runners(m):
+    for night in m.get("waves", {}).get("nights", []):
+        for key in ("perRift", "total"):
+            for row in night.get(key, []):
+                if row["enemy"] == "runner":
+                    row["count"] *= RUNNER_SCALE
+
+
 def write(stem, m, say):
     """Grows the map to one metre tiles (halve_grid.py, 8 Nov), then writes it and its picture."""
+    scale_runners(m)
     m = halve_grid.grow(m)
     say += "; " + detail.add(m)   # map detail: props, tracks and ground zones (10 Nov)
     path = os.path.join(HERE, "maps", f"{stem}.json")

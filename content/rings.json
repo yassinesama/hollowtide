@@ -14,12 +14,12 @@
     },
     "waves": {
       "nights": [
-        {"night": 1, "perRift": [{"enemy": "runner", "count": 16, "groups": 2, "secondsApart": 20}]},
-        {"night": 2, "perRift": [{"enemy": "runner", "count": 24}]},
-        {"night": 3, "perRift": [{"enemy": "runner", "count": 32}]},
-        {"night": 4, "perRift": [{"enemy": "runner", "count": 51}]},
-        {"night": 5, "perRift": [{"enemy": "runner", "count": 81}]},
-        {"night": 6, "perRift": [{"enemy": "runner", "count": 128}]}
+        {"night": 1, "perRift": [{"enemy": "runner", "count": 48, "groups": 2, "secondsApart": 20}]},
+        {"night": 2, "perRift": [{"enemy": "runner", "count": 72}]},
+        {"night": 3, "perRift": [{"enemy": "runner", "count": 96}]},
+        {"night": 4, "perRift": [{"enemy": "runner", "count": 153}]},
+        {"night": 5, "perRift": [{"enemy": "runner", "count": 243}]},
+        {"night": 6, "perRift": [{"enemy": "runner", "count": 384}]}
       ]
     },
     "maps/first": {

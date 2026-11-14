@@ -365,7 +365,7 @@ WAVE_STEP_MAX = 1.6   # 12 Nov (Yassine): no night more than about 1.5 times the
 # Steps above that a decision set on purpose: a note, not a failure.
 # Keyed (map, night); map None means every table.
 DECIDED_STEPS = {
-    (None, 2): "night 2 is the first real test (valley and hold: 160 runners, Yassine 11 Nov, so the bow alone no longer carries it)",
+    (None, 2): "night 2 is the first real test (valley and hold: 160 runners, Yassine 11 Nov, 480 since runners x3 on 14 Nov, so the bow alone no longer carries it)",
     ("valley.json", 3): "nights 3 and 4 as written 11 Nov (HOLD_EARLY, one new threat a night), kept 12 Nov",
     ("mountain-hold.json", 3): "nights 3 and 4 as written 11 Nov (HOLD_EARLY, one new threat a night), kept 12 Nov",
 }

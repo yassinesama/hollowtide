@@ -1,7 +1,7 @@
 {
   "runner": {
     "displayName": "Runner", "plural": "runners",
-    "behaviour": "walker", "ring": 0, "hp": 30, "speed": 4, "size": 0.8, "range": 0.25, "damage": 5, "attacksPerSecond": 1.0, "windupSeconds": 0.4,
+    "behaviour": "walker", "ring": 0, "hp": 30, "speed": 4.5,"size": 0.8, "range": 0.25, "damage": 5, "attacksPerSecond": 1.0, "windupSeconds": 0.4,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
     "resist": {}, "immune": [], "weakTo": {"physical": 1.5, "pierce": 1.5, "fire": 1.5, "frost": 1.5}
   },

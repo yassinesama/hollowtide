@@ -123,7 +123,7 @@ New sounds, page new-sounds.html (10 Nov 2026, not picked yet: fire arrow, burni
 - AntumDeluge, Bicycle sounds (spokes, sawmill round two): https://opengameart.org/content/bicycle-sounds
 Picked by Yassine on 10 Nov 2026: F1 thunk and catch, S0 flare and clatter, R1 call and rising earth, N2 roar and dust, W3 horn over drone, E2 catch click; cut by build_new_sound_picks.py into fire_arrow, shield_burnt, corpse_raise, necromancer_death, rift_woke and tower_dry. The sawmill row G was redone the same day as a spinning blade. Second pass on 11 Nov: F2 fireball hit and S2 catch, crack, thud replace F1 and S0, forge O0 hammer on anvil and fire C2 fireplace, cut into work_forge and work_kiln.
 
-Combat sounds, page combat-sounds.html (13 Nov 2026, not picked yet: an arrow hitting an enemy, the hero's blade hitting an enemy, the swing; Yassine playing that night). All CC0, read on each pack page on 13 Nov 2026, fetched by fetch_oga.py, built by build_combat_sounds.py:
+Combat sounds, page combat-sounds.html (13 Nov 2026; picked by Yassine on 14 Nov: A1 Thunk into bone, H3 Heavy chop, W3 Short swish, cut by build_combat_picks.py into enemy_hit_arrow, enemy_hit_blade and melee_swing: an arrow hitting an enemy, the hero's blade hitting an enemy, the swing; Yassine playing that night). All CC0, read on each pack page on 13 Nov 2026, fetched by fetch_oga.py, built by build_combat_sounds.py:
 - artisticdude, Swishes Sound Pack: https://opengameart.org/content/swishes-sound-pack
 - qubodup, Swish: bamboo stick weapon swooshes: https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes
 - StarNinjas, 20 sword sound effects (attacks and clashes): https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes

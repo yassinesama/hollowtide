@@ -915,8 +915,9 @@ namespace Hollowtide.UI.Test
                 foreach (var w in wrecks) w.wrecked = wasWrecked[w.id];
             }
 
-            // 6l, 6m. The same ruins out of the hero's reach (9 Nov): the button reads "Rebuild N (walk
-            // M m)"; pressed, the hero walks there and the rebuild goes out when he arrives.
+            // 6l, 6m. The same ruins out of the hero's reach (13 Nov, Yassine: the walk distance flickered at every step):
+            // the button is greyed with no number in it; pressed, the middle of the screen says "The hero needs to be
+            // closer" with a line to the hero, and nothing is sent. Checked into ui-overlaps.txt.
             {
                 var wrecks = game.State.buildings.FindAll(x => x.kind == "arrow_tower");
                 var heroWas = game.State.hero.pos;
@@ -928,14 +929,24 @@ namespace Hollowtide.UI.Test
                 game.State.buildCircles.Add(new UiBuildCircle { pos = heroWas, radius = 6f });
                 ui.GroupOf(wrecks.ConvertAll(x => x.id));
                 yield return new WaitForSeconds(0.4f);
-                yield return Shot(dir, "ui-06l-rebuild-walk.png");
-                game.Frozen = false;   // the hero has to really walk
+                yield return Shot(dir, "ui-06l-rebuild-greyed.png");
+                var farWrong = new System.Text.StringBuilder();
+                var rebuildBtn = System.Array.Find(ui.GetComponentsInChildren<UnityEngine.UI.Button>(), x => x.name == "group rebuild");
+                var rebuildWords = rebuildBtn != null ? rebuildBtn.GetComponentInChildren<UnityEngine.UI.Text>() : null;
+                string label = rebuildWords != null ? rebuildWords.text : "";
+                // The count of ruins stays ("Rebuild 4"); no distance ("m", "walk") and no other number.
+                string labelNoCount = System.Text.RegularExpressions.Regex.Replace(label, "^Rebuild \\d+", "Rebuild");
+                if (label.Contains("walk") || label.Contains(" m") || System.Text.RegularExpressions.Regex.IsMatch(labelNoCount, "\\d")) farWrong.Append("ui-06l-rebuild-greyed.png: the button still shows a distance: '" + label + "'\n");
+                if (rebuildWords != null && rebuildWords.color != UiKit.TextDim) farWrong.Append("ui-06l-rebuild-greyed.png: the too far button is not grey\n");
+                int sentBefore = game.Sent.Count;
                 Press("group rebuild");
-                float waited = 0f;
-                while (ui.ErrandWaiting && waited < 8f) { waited += Time.unscaledDeltaTime; yield return null; }
-                yield return new WaitForSeconds(0.4f);
-                Debug.Log("ui shot: walked " + waited.ToString("0.0") + " s, ruins left " + wrecks.FindAll(x => x.wrecked).Count + ", errand " + ui.ErrandWaiting);
-                yield return Shot(dir, "ui-06m-rebuild-arrived.png");
+                yield return Frames(3);
+                string message = ui.FarMessageShown;
+                Debug.Log("ui shot: too far, label '" + label + "', message '" + message + "', sent " + (game.Sent.Count - sentBefore));
+                yield return Shot(dir, "ui-06m-hero-closer.png");
+                if (message != HollowtideUI.HeroCloserWords) farWrong.Append("ui-06m-hero-closer.png: the click said '" + message + "', wanted '" + HollowtideUI.HeroCloserWords + "'\n");
+                if (game.Sent.Count != sentBefore) farWrong.Append("ui-06m-hero-closer.png: the too far click sent " + (game.Sent.Count - sentBefore) + " command(s)\n");
+                if (farWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), farWrong.ToString());
                 ui.ClearGroup();
                 game.FarReach = 0f;
                 game.State.buildCircles.Clear();

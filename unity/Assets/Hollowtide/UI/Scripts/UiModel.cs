@@ -349,7 +349,9 @@ namespace Hollowtide.UI
     public abstract class UiCommand { }
     public sealed class PlaceBuilding : UiCommand { public string kind; public Vector2 pos; public int rotation; }
     // kind null is a plain belt; "belt_water" lays only over water (8 Nov).
-    public sealed class PlaceBelt : UiCommand { public List<Vector2> points = new List<Vector2>(); public string kind; }
+    // pressedOn, releasedOn (sim PressedOn, ReleasedOn, 13 Nov): the building a drag was pressed or released on, 0 for open
+    // ground or a belt (that end then never joins a building beside it); null keeps the old rule (routes, stamps, old saves).
+    public sealed class PlaceBelt : UiCommand { public List<Vector2> points = new List<Vector2>(); public string kind; public int? pressedOn, releasedOn; }
     // A wall line: points is the whole line with its corners (two or more points, straight
     // north, south, east or west), planned, paid and laid as one; from and to are a gate's ends.
     public sealed class PlaceWall : UiCommand { public Vector2 from, to; public string kind; public List<Vector2> points = new List<Vector2>(); }

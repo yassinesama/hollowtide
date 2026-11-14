@@ -356,6 +356,8 @@ namespace Hollowtide.UI
             group.Send = (cmd, at) => Send(cmd, at);
             group.WalkThenDo = WalkThenDo;
             selection.WalkThenDo = WalkThenDo;
+            group.OnTooFar = HeroTooFar;
+            selection.OnTooFar = HeroTooFar;
             selection.OnKeep = id => { var b = Game.State.buildings.Find(x => x.id == id); Send(new CancelTakeDown { id = id }, b != null ? b.pos : (Vector2?)null); };
             selection.OnDismiss = id => { var du = new DismissUnit(); du.ids.Add(id); Vector2? at = null; var st = Game.State; for (int i = 0; i < st.unitCount; i++) if (st.units[i].id == id) at = st.units[i].pos; Send(du, at); selection.Clear(); };
             // Any order that moves the hero drops a walk-then-do errand.
@@ -962,6 +964,37 @@ namespace Hollowtide.UI
             catch (System.Exception e) { Debug.LogWarning("[ui] screenshot failed: " + e.Message); }
         }
 
+        // A click on a greyed, too far button (13 Nov, Yassine: "say the hero needs to be closer, make it more obvious"):
+        // big words in the middle of the screen for 2 s and a line from the hero to the thing.
+        public const string HeroCloserWords = "The hero needs to be closer";
+        Text farMessage;
+        float farUntil;
+        Vector2 farAt;
+        public string FarMessageShown => farMessage != null && farMessage.gameObject.activeSelf ? farMessage.text : "";   // shots
+        public void HeroTooFar(Vector2 at)
+        {
+            if (farMessage == null)
+            {
+                farMessage = UiKit.Label("hero closer", safeRoot, HeroCloserWords, 28, UiKit.Flame, TextAnchor.MiddleCenter, true);
+                farMessage.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 60), new Vector2(700, 44));
+                farMessage.raycastTarget = false;
+                farMessage.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.95f);
+            }
+            farAt = at;
+            farUntil = Time.unscaledTime + 2f;
+            farMessage.transform.SetAsLastSibling();
+            farMessage.gameObject.SetActive(true);
+            Debug.Log("ui: too far, the hero needs to be closer to " + at);
+        }
+
+        void FarMessageFrame(UiState s)
+        {
+            if (farMessage == null) return;
+            bool on = Time.unscaledTime < farUntil;
+            if (farMessage.gameObject.activeSelf != on) farMessage.gameObject.SetActive(on);
+            if (on && !s.hero.dead) marks.Bar(s.hero.pos, farAt, 0.18f, 0.08f, new Color(1f, 0.6f, 0.2f, 0.85f));
+        }
+
         // A short word in the middle of the screen, the same place F12 says Saved.
         string heldToast;   // a toast waiting while a mission shows big
         void Say(string words)
@@ -1323,6 +1356,7 @@ namespace Hollowtide.UI
         void DrawMarks(UiState s)
         {
             marks.Begin();
+            FarMessageFrame(s);   // a too far click: the line from the hero to the thing, and the words
             // The enemy the last attack order went at: a red ring until it dies or another order goes out (13 Nov).
             if (attackRingId != 0)
             {

@@ -627,7 +627,7 @@ namespace Hollowtide.UI
             {
                 drawn = true; Dragging = true; dragFrom = EndAt(pressRaw, pressGround, game); linePending = false; routed = false; routeFrom = 0; routeNote = null; routeMark = null;
                 waypoints.Clear();
-                crossed.Clear(); crossOrigin = SnapPoint(pressRaw); PathPlan.Cross(crossed, 0, 0);
+                crossed.Clear(); crossOrigin = SnapPoint(pressRaw); sketch = new PathPlan.Sketch(0, 0); crossed.AddRange(sketch.Cells());
             }
             if (pressing && (input.leftUp || !input.leftHeld))
             {
@@ -655,7 +655,8 @@ namespace Hollowtide.UI
             {
                 dragTo = EndAt(groundRaw, p, game);
                 // The tiles the pointer crosses, for a belt that follows the mouse (13 Nov). Not on touch: there the map slides.
-                if (Row.mode == PlaceMode.Belt && !ConfirmMode) { var c = CellOf(SnapPoint(groundRaw)); PathPlan.Cross(crossed, c.x, c.y); }
+                // Committed corners plus one live leg (13 Nov, "keep the last turn as true"): PathPlan.Sketch.
+                if (Row.mode == PlaceMode.Belt && !ConfirmMode && sketch != null) { var c = CellOf(SnapPoint(groundRaw)); sketch.Move(c.x, c.y); crossed.Clear(); crossed.AddRange(sketch.Cells()); }
                 // The far end too (13 Nov, Yassine: "true for output"): a building under the pointer lights green, the belt goes into it.
                 if (Row.mode == PlaceMode.Belt && dragTo.id != 0 && dragTo.id != dragFrom.id) { EndLit = dragTo.id; LightGreen(state, dragTo.id); }
                 if (SameTile)
@@ -792,7 +793,13 @@ namespace Hollowtide.UI
             Blocked(game, LineTool, at, "too_short", words);
         }
 
-        public void AddWaypoint(Vector2 ground) { var w = SnapPoint(ground); if (waypoints.Count == 0 || (waypoints[waypoints.Count - 1] - w).sqrMagnitude > 0.01f) waypoints.Add(w); }
+        public void AddWaypoint(Vector2 ground)
+        {
+            var w = SnapPoint(ground);
+            // A mouse drag: a hard corner in the sketch, kept when going back (13 Nov).
+            if (!ConfirmMode && sketch != null && Row != null && Row.mode == PlaceMode.Belt) { var c = CellOf(w); sketch.Hard(c.x, c.y); crossed.Clear(); crossed.AddRange(sketch.Cells()); return; }
+            if (waypoints.Count == 0 || (waypoints[waypoints.Count - 1] - w).sqrMagnitude > 0.01f) waypoints.Add(w);
+        }
         public int WaypointCount => waypoints.Count;
 
         void RoadPoints(IUiGame game, List<Vector2> into)
@@ -886,12 +893,22 @@ namespace Hollowtide.UI
         // The tiles the pointer crossed, in tile steps from the press. The belt is that path with its bends; only the tiles
         // the game refuses (its per tile answer, else the one tile it names) are rerouted, each run between the good tiles
         // on either side (PathPlan.Legs). A straight flick from a building onto another is routed whole (TryRouteBelt).
-        readonly List<(int x, int y)> crossed = new List<(int x, int y)>();
+        readonly List<(int x, int y)> crossed = new List<(int x, int y)>();   // the sketch's tiles now
+        PathPlan.Sketch sketch;
         readonly HashSet<(int x, int y)> blockedCells = new HashSet<(int x, int y)>();
         Vector2 crossOrigin;
         (int x, int y) CellOf(Vector2 q) => (Mathf.RoundToInt((q.x - crossOrigin.x) / Tile), Mathf.RoundToInt((q.y - crossOrigin.y) / Tile));
         Vector2 CentreOf((int x, int y) c) => crossOrigin + new Vector2(c.x, c.y) * Tile;
         public int CrossedCount => crossed.Count;   // shots
+
+        // A drawn belt says which building it was pressed and released on, 0 for open ground or a belt (13 Nov, sim
+        // PressedOn and ReleasedOn): a press beside a building then never joins it. The two-tap route leaves them null.
+        void MarkEnds(PlaceBelt belt)
+        {
+            if (belt == null || Row == null || Row.mode != PlaceMode.Belt) return;
+            belt.pressedOn = dragFrom.id;
+            belt.releasedOn = dragTo.id;
+        }
 
         // False: his path cannot reach the building at an end; RoadPoints routes the old way.
         bool FollowPoints(IUiGame game, List<Vector2> into)
@@ -899,6 +916,7 @@ namespace Hollowtide.UI
             into.Clear(); roadKnown = true; roadRefusal = null; roadTurned = false;
             var corners = PathPlan.Corners(crossed);
             var asDrawn = new PlaceBelt { kind = BeltKind };
+            MarkEnds(asDrawn);
             foreach (var c in corners) asDrawn.points.Add(CentreOf(c));
             if (asDrawn.points.Count < 2) { into.AddRange(asDrawn.points); return true; }
             var check = Ask(game, asDrawn, out bool known);
@@ -1231,6 +1249,7 @@ namespace Hollowtide.UI
             if (Row.mode == PlaceMode.Belt) { RoadPoints(game, pts); TrimInside(game.State); }
             else LinePoints(dragFrom.p, dragTo.p, cornerFlip, pts);
             BuildLineCommands();
+            MarkEnds(cmds.Count > 0 ? cmds[0] as PlaceBelt : null);
             usingRoad = Row.mode == PlaceMode.Belt && roadKnown; roadReason = Row.mode == PlaceMode.Belt ? roadRefusal : null;
             if (Row.mode == PlaceMode.Belt) return;
             if (Row.mode != PlaceMode.Belt || dragFrom.id == 0 || dragTo.id == 0 || dragFrom.id == dragTo.id || cmds.Count == 0) return;

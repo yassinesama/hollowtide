@@ -40,6 +40,8 @@ namespace Hollowtide.UI
             ["no_store"] = "It must touch a storehouse",
             ["not_enough_item"] = "Not enough in your pile",
             ["too_far"] = "Too far: walk closer",
+            ["too_far_at_night"] = "Too far from the hero at night: build closer to him",   // sim, 13 Nov: the build circle is his bow range at night
+            ["deposit_full"] = "This deposit already has 4 mines: build on another one",   // sim, 13 Nov: the 4 mines cap
             ["busy"] = "Still building",
             ["already_coming_down"] = "Already coming down",   // a second Take down is ignored (sim, 12 Nov)
             ["not_coming_down"] = "It is not coming down",   // Keep it after the take down ended (sim e1dbc97)

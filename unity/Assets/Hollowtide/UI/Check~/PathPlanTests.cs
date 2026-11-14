@@ -14,6 +14,55 @@ namespace Hollowtide.UI.Check
             return cells;
         }
 
+        // ----- corners plus one live leg (13 Nov, Yassine: following every tile overfit) -----
+        static List<(int x, int y)> Sketch(params (int x, int y)[] pointer)
+        {
+            var sk = new PathPlan.Sketch(0, 0);
+            foreach (var p in pointer) sk.Move(p.x, p.y);
+            return sk.Points();
+        }
+
+        [Fact]
+        public void A_wobbly_straight_drag_is_straight() =>
+            Assert.Equal(new[] { (0, 0), (6, 0) }, Sketch((1, 0), (2, 1), (3, 0), (4, 1), (5, 0), (6, 1)));
+
+        [Fact]
+        public void A_clear_turn_makes_an_L() =>
+            Assert.Equal(new[] { (0, 0), (4, 0), (4, 3) }, Sketch((1, 0), (2, 0), (3, 0), (4, 0), (4, 1), (4, 2), (4, 3)));
+
+        [Fact]
+        public void Two_clear_turns_make_an_S() =>
+            Assert.Equal(new[] { (0, 0), (3, 0), (3, 3), (6, 3) }, Sketch((1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (3, 3), (4, 3), (5, 3), (6, 3)));
+
+        [Fact]
+        public void Out_six_back_three_is_three() =>
+            Assert.Equal(new[] { (0, 0), (3, 0) }, Sketch((1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (6, 0), (5, 0), (4, 0), (3, 0)));
+
+        [Fact]
+        public void Back_behind_the_corner_undoes_the_turn() =>
+            Assert.Equal(new[] { (0, 0), (4, 0) }, Sketch((1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (5, 1), (5, 2), (5, 3), (5, 2), (5, 1), (4, 1)));
+
+        [Fact]
+        public void A_zigzag_of_one_tile_steps_is_straight() =>
+            Assert.Equal(new[] { (0, 0), (4, 0) }, Sketch((1, 0), (1, 1), (2, 1), (2, 0), (3, 0), (3, 1), (4, 1), (4, 0)));
+
+        [Fact]
+        public void Landing_on_an_earlier_leg_cuts_the_path_back_there() =>
+            Assert.Equal(new[] { (0, 0), (2, 0) }, Sketch((1, 0), (2, 0), (3, 0), (4, 0), (4, 1), (4, 2), (4, 3), (3, 3), (2, 3), (1, 3), (1, 2), (1, 1), (2, 0)));
+
+        // Right click bend points are hard corners: a one tile step a drag alone would call a wobble stays.
+        [Fact]
+        public void Right_click_bends_keep_a_one_tile_step()
+        {
+            var sk = new PathPlan.Sketch(0, 0);
+            foreach (var p in new[] { (1, 0), (2, 0), (3, 0), (4, 0) }) sk.Move(p.Item1, p.Item2);
+            sk.Hard(4, 0);
+            sk.Move(4, 1);
+            sk.Hard(4, 1);
+            sk.Move(5, 1); sk.Move(6, 1);
+            Assert.Equal(new[] { (0, 0), (4, 0), (4, 1), (6, 1) }, sk.Points());
+        }
+
         [Fact]
         public void An_L_is_built_where_he_bent()
         {

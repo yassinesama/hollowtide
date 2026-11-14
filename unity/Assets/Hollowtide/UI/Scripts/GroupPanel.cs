@@ -45,6 +45,9 @@ namespace Hollowtide.UI
         static Vector2 TilePos(int i) => new Vector2(12 + (i % PerLine) * (TileW + TileGap), -36 - (i / PerLine) * (TileH + TileGap));
         public string TileWords { get; private set; } = "";   // shots: "x6 Archer, x2 Knight"
         readonly Button[] actButtons = new Button[Acts.Length];
+        readonly float[] farSeen = { -9f, -9f, -9f, -9f, -9f, -9f, -9f };   // per action: when the game last said too far
+        readonly bool[] actFar = new bool[Acts.Length];
+        public System.Action<Vector2> OnTooFar;   // a click on a greyed (too far) button: the message and the line to the hero
         readonly Text[] actTexts = new Text[Acts.Length];
         readonly List<GroupMember> members = new List<GroupMember>();
         readonly ItemLines costLines;
@@ -255,8 +258,14 @@ namespace Hollowtide.UI
                 if (dm.ids.Count > 0) Send?.Invoke(dm, at);
                 return;
             }
-            // Too far only: the hero walks there, and the action goes out when he arrives.
-            if (Bill(act, s).OnlyFar && WalkStop(act, s, out var stop, out _)) { WalkThenDo?.Invoke(ToSend(act, s), stop); return; }
+            // Too far (greyed): no walk any more, the message says the hero needs to be closer (13 Nov).
+            int ai = System.Array.FindIndex(Acts, x => x.act == act);
+            if (ai >= 0 && actFar[ai])
+            {
+                var cmds = Commands(act, s);
+                OnTooFar?.Invoke(cmds.Count > 0 ? cmds[0].at : s.hero.pos);
+                return;
+            }
             foreach (var (cmd, at) in ToSend(act, s)) Send?.Invoke(cmd, at);
             if (act == Act.TakeDown) Clear();
         }
@@ -345,10 +354,14 @@ namespace Hollowtide.UI
                     // A price shows above as pictures: the button keeps the verb and the count.
                     words = bill.cost.Count > 0 && bill.pending == 0 ? GroupPlan.VerbWords(Acts[i].verb, bill) : GroupPlan.ButtonWords(Acts[i].verb, bill, catalog.ItemName, s.Pile);
                     bool pays = GroupPlan.CanPay(bill.cost, s.Pile);
-                    if (bill.OnlyFar && WalkStop(act, s, out _, out float walk))
+                    // Too far only: grey, no distance (13 Nov, it changed at every step); a click says the hero needs to
+                    // be closer. Held FarHold seconds after the last too far answer, so the edge does not flicker.
+                    if (bill.OnlyFar) farSeen[i] = Time.unscaledTime;
+                    bool far = bill.OnlyFar || (Time.unscaledTime - farSeen[i] < SelectionPanel.FarHold && bill.refused == 0);
+                    actFar[i] = far;
+                    if (far)
                     {
-                        // "Rebuild 6 (walk 60 m)": a click walks the hero there and then does it.
-                        words = Acts[i].verb + " " + bill.asked + " (" + WalkPlan.Words(walk) + ")";
+                        words = Acts[i].verb + " " + bill.asked;
                         can = true;
                     }
                     else
@@ -361,6 +374,7 @@ namespace Hollowtide.UI
                 b.gameObject.SetActive(show);
                 if (!show) continue;
                 actTexts[i].text = words;
+                actTexts[i].color = actFar[i] ? UiKit.TextDim : UiKit.Text;   // too far: grey (13 Nov)
                 b.interactable = can;
                 b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -y - placed * 32), new Vector2(-24, 28));
                 placed++;

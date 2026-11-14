@@ -49,6 +49,114 @@ namespace Hollowtide.UI
         // A straight press and release with no bend (a flick): there is no path to follow, the game routes it.
         public static bool IsFlick(IList<(int x, int y)> cells) => Corners(cells).Count <= 2;
 
+        // ----- the drawn belt as corners and one live leg (13 Nov, Yassine: "keep the last turn as true and then you see what we
+        // try to do next"; following every tile overfit, above all going back to erase) -----
+        // Committed corners, then a live leg from the last corner to the pointer, always straight (a sideways wobble under
+        // Turn tiles is ignored). A turn commits a corner once the pointer is Turn tiles along the new way. Going back
+        // shrinks the live leg; back behind the last corner (and near its line) removes that corner and its leg is live
+        // again. Landing on an earlier part of the path cuts the path back there. A right click bend point is a hard
+        // corner that going back does not remove.
+        public sealed class Sketch
+        {
+            public const int Turn = 2;   // tiles along the new way before a turn counts (one tile sideways is a wobble)
+
+            readonly List<(int x, int y)> corners = new List<(int x, int y)>();
+            readonly List<bool> hard = new List<bool>();
+            int axis = -1;               // the live leg's way: 0 across (x), 1 up and down (y), -1 not yet
+            (int x, int y) end;          // where the live leg ends, on its line
+
+            public Sketch(int x, int y) { corners.Add((x, y)); hard.Add(true); end = (x, y); }
+
+            static int Along((int x, int y) d, int ax) => ax == 0 ? d.x : d.y;
+            static int Across((int x, int y) d, int ax) => ax == 0 ? d.y : d.x;
+            static (int x, int y) Sub((int x, int y) a, (int x, int y) b) => (a.x - b.x, a.y - b.y);
+            static int AxisOf((int x, int y) a, (int x, int y) b) => a.y == b.y ? 0 : 1;
+            static (int x, int y) Step((int x, int y) from, int ax, int n) => ax == 0 ? (from.x + n, from.y) : (from.x, from.y + n);
+
+            static bool OnSegment((int x, int y) a, (int x, int y) b, (int x, int y) p)
+            {
+                if (a.y == b.y) return p.y == a.y && p.x >= System.Math.Min(a.x, b.x) && p.x <= System.Math.Max(a.x, b.x);
+                return p.x == a.x && p.y >= System.Math.Min(a.y, b.y) && p.y <= System.Math.Max(a.y, b.y);
+            }
+
+            // The pointer is over this tile now.
+            public void Move(int x, int y)
+            {
+                var p = (x, y);
+                // Back onto an earlier part of the path (before the last committed leg): cut it there.
+                for (int i = 0; i + 2 < corners.Count; i++)
+                    if (OnSegment(corners[i], corners[i + 1], p))
+                    {
+                        int ax = AxisOf(corners[i], corners[i + 1]);
+                        corners.RemoveRange(i + 1, corners.Count - i - 1); hard.RemoveRange(i + 1, hard.Count - i - 1);
+                        axis = ax;
+                        break;
+                    }
+                // Back behind the last corner, near its line: that turn is undone.
+                while (corners.Count >= 2 && !hard[hard.Count - 1])
+                {
+                    var prev = corners[corners.Count - 2]; var last = corners[corners.Count - 1];
+                    int ax = AxisOf(prev, last);
+                    int dir = System.Math.Sign(Along(Sub(last, prev), ax));
+                    var d = Sub(p, last);
+                    if (Along(d, ax) * dir < 0 && System.Math.Abs(Across(d, ax)) < Turn)
+                    {
+                        corners.RemoveAt(corners.Count - 1); hard.RemoveAt(hard.Count - 1);
+                        axis = ax;
+                        continue;
+                    }
+                    break;
+                }
+                var l = corners[corners.Count - 1];
+                var dl = Sub(p, l);
+                if (dl.x == 0 && dl.y == 0) { end = l; return; }
+                // The way he is going: picked again while the leg is shorter than a turn and the other way is longer.
+                if (axis < 0 || (System.Math.Abs(Along(dl, axis)) < Turn && System.Math.Abs(Across(dl, axis)) > System.Math.Abs(Along(dl, axis))))
+                    axis = System.Math.Abs(dl.x) >= System.Math.Abs(dl.y) ? 0 : 1;
+                int along = Along(dl, axis), across = Across(dl, axis);
+                if (System.Math.Abs(across) >= Turn && along != 0)
+                {
+                    // A clear turn: the corner is where he turned, the new leg runs to the pointer.
+                    var k = Step(l, axis, along);
+                    corners.Add(k); hard.Add(false);
+                    axis = 1 - axis;
+                    end = p;
+                    return;
+                }
+                end = Step(l, axis, along);   // straight, a sideways wobble ignored
+            }
+
+            // A right click while drawing: where the leg ends now becomes a corner that going back keeps.
+            public void Hard(int x, int y)
+            {
+                Move(x, y);
+                if (end != corners[corners.Count - 1]) { corners.Add(end); hard.Add(true); }
+                else hard[hard.Count - 1] = true;
+                axis = -1;
+            }
+
+            // The belt's points: the corners and the live end, with no point twice and none in the middle of a straight run.
+            public List<(int x, int y)> Points() => PathPlan.Corners(Cells());
+
+            // Every tile along it, one step at a time, for the per tile answer and the reroutes.
+            public List<(int x, int y)> Cells()
+            {
+                var stops = new List<(int x, int y)>(corners) { end };
+                var cells = new List<(int x, int y)> { stops[0] };
+                for (int i = 1; i < stops.Count; i++)
+                {
+                    var c = cells[cells.Count - 1];
+                    while (c != stops[i])
+                    {
+                        if (c.x != stops[i].x) c.x += stops[i].x > c.x ? 1 : -1; else c.y += stops[i].y > c.y ? 1 : -1;
+                        int at = cells.IndexOf(c);
+                        if (at >= 0) cells.RemoveRange(at + 1, cells.Count - at - 1); else cells.Add(c);   // a leg back over itself
+                    }
+                }
+                return cells;
+            }
+        }
+
         public struct Leg
         {
             public bool reroute;                 // true: the game finds a road from cells[0] to cells[1]

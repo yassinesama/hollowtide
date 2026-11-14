@@ -46,18 +46,26 @@ namespace Hollowtide.UI
         class Walk { public UiCommand cmd; public Vector2 at, stop; }
         Walk dismantleWalk, upgradeWalk, rebuildWalk;
 
-        // too_far from the game: the stop in reach and "walk 40 m" words; null when it is not about distance.
+        // too_far from the game: the button greys and a click says "The hero needs to be closer" (13 Nov, Yassine: the
+        // "walk 40 m" on the button changed at every step he took). No distance in the words any more (words stays null).
+        // Steady at the edge: once too far, it stays grey until the game has said yes for FarHold seconds.
+        public const float FarHold = 1f;
+        readonly Dictionary<string, float> farSeen = new Dictionary<string, float>();
         Walk FarWalk(UiCommand cmd, Vector2 at, UiState s, out string words)
         {
             words = null;
             var r = Check?.Invoke(cmd);
-            if (r == null || r.Value.ok || r.Value.reason != GroupPlan.TooFar) return null;
-            float reach = s.buildCircles.Count > 0 ? s.buildCircles[0].radius : 0f;
-            var w = WalkPlan.Stop(s.hero.pos.x, s.hero.pos.y, new List<(float x, float y)> { (at.x, at.y) }, reach);
-            if (!w.far) return null;
-            words = WalkPlan.Words(w.metres);
-            return new Walk { cmd = cmd, at = at, stop = new Vector2(w.x, w.y) };
+            string key = cmd.GetType().Name + "@" + Mathf.RoundToInt(at.x * 2) + "," + Mathf.RoundToInt(at.y * 2);
+            float now = Time.unscaledTime;
+            bool tooFar = r != null && !r.Value.ok && r.Value.reason == GroupPlan.TooFar;
+            if (tooFar) farSeen[key] = now;
+            else if (!(farSeen.TryGetValue(key, out float last) && now - last < FarHold && (r == null || r.Value.ok))) return null;
+            return new Walk { cmd = cmd, at = at, stop = at };
         }
+
+        // A too far button: its words in grey (it still takes the click, to say why).
+        static void Greyed(Text t, bool far) => t.color = far ? UiKit.TextDim : UiKit.Text;
+        public System.Action<Vector2> OnTooFar;   // the click on a greyed button: the message and the line to the hero
 
         // "Take down (walk 40 m)" needs room: the button grows left and Edit moves with it.
         // Dismiss a unit (11 Nov): the first click arms, a second within 3 s sends it. No dialog.
@@ -159,7 +167,7 @@ namespace Hollowtide.UI
             hint = UiKit.Label("hint", t, "", 13, UiKit.TextDim, TextAnchor.LowerLeft);
             hint.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(12, 12), new Vector2(-200, 30));
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
-            var d = UiKit.Button("dismantle", t, "Take down", 13, () => { if (SelectedIsUnit) { DismissClick(); return; } if (!Go(dismantleWalk)) onDismantle(); });
+            var d = UiKit.Button("dismantle", t, "Take down", 13, () => { if (SelectedIsUnit) { DismissClick(); return; } if (dismantleWalk != null) { OnTooFar?.Invoke(dismantleWalk.at); return; } onDismantle(); });
             d.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));
             dismantle = d.gameObject;
             var e = UiKit.Button("edit", t, "Edit (E)", 13, () => OnEdit?.Invoke());
@@ -170,11 +178,11 @@ namespace Hollowtide.UI
             k.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-118, 10), new Vector2(68, 28));
             keep = k.gameObject;
             keep.SetActive(false);
-            upgrade =UiKit.Button("upgrade", t, "Reinforce", 13, () => { if (!Go(upgradeWalk)) OnUpgrade?.Invoke(SelectedId); });
+            upgrade =UiKit.Button("upgrade", t, "Reinforce", 13, () => { if (upgradeWalk != null) { OnTooFar?.Invoke(upgradeWalk.at); return; } OnUpgrade?.Invoke(SelectedId); });
             upgrade.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 44), new Vector2(-24, 28));
             upgradeText = upgrade.GetComponentInChildren<Text>();
             dismantleText = d.GetComponentInChildren<Text>();
-            rebuild = UiKit.Button("rebuild", t, "Rebuild", 13, () => { if (!Go(rebuildWalk)) onRebuild(); });
+            rebuild = UiKit.Button("rebuild", t, "Rebuild", 13, () => { if (rebuildWalk != null) { OnTooFar?.Invoke(rebuildWalk.at); return; } onRebuild(); });
             rebuild.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 10), new Vector2(180, 28));
             rebuildText = rebuild.GetComponentInChildren<Text>();
 
@@ -335,8 +343,8 @@ namespace Hollowtide.UI
                 dismantle.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));
                 var wallMid = (w.from + w.to) / 2f;
                 dismantleWalk = FarWalk(new Remove { id = w.id }, wallMid, s, out string wallWalk);
-                dismantleText.text = dismantleWalk != null ? "Take down (" + wallWalk + ")" : "Take down";
-                if (dismantleWalk != null) WideTakeDown();
+                dismantleText.text = "Take down"; Greyed(dismantleText, dismantleWalk != null);
+
                 // A gate steps up one kind at the next gate's price, with the sim's reason when it says no.
                 float gateH = 0f;
                 var gateUp = w.kind.StartsWith("gate") ? GroupPanel.ReinforceCommand(w) : null;
@@ -351,7 +359,8 @@ namespace Hollowtide.UI
                     string to = nextRow != null ? nextRow.label.ToLower() : gateUp.kind;
                     upgradeText.text = canUp ? "Reinforce to " + to + (words.Length > 0 ? " (" + words + ")" : "") : "Reinforce: " + catalog.ReasonText(answer.Value.reason).ToLower();
                     upgradeWalk = FarWalk(gateUp, wallMid, s, out string gateWalk);
-                    if (upgradeWalk != null) { upgradeText.text = "Reinforce to " + to + " (" + gateWalk + ")"; canUp = true; }
+                    if (upgradeWalk != null) { upgradeText.text = "Reinforce to " + to; canUp = true; }
+                    Greyed(upgradeText, upgradeWalk != null);
                     upgrade.interactable = canUp;
                     upgrade.gameObject.SetActive(true);
                     gateH = 34f;
@@ -387,13 +396,13 @@ namespace Hollowtide.UI
                     rebuildText.text = "Rebuild";
                     rebuildWalk = FarWalk(new Rebuild { id = b.id }, b.pos, s, out string ruinWalk);
                     if (!afford) rebuildWalk = null;
-                    if (rebuildWalk != null) rebuildText.text = "Rebuild (" + ruinWalk + ")";
+                    Greyed(rebuildText, rebuildWalk != null);
                     rebuild.interactable = afford;
                     rebuild.gameObject.SetActive(true);
                     string refund = WoodPay.Words(WoodPay.Of(back), null, catalog.ItemName);   // a refund comes back as itself: no planks standing in
                     dismantleText.text = "Clear";
                     dismantleWalk = FarWalk(new Remove { id = b.id }, b.pos, s, out string clearWalk);
-                    if (dismantleWalk != null) dismantleText.text += " (" + clearWalk + ")";
+                    Greyed(dismantleText, dismantleWalk != null);
                     info.text = "Destroyed. Rebuild or clear: half the cost.";
                     hint.text = "";   // the red counts say it
                     rulesBox.SetActive(false);
@@ -452,7 +461,8 @@ namespace Hollowtide.UI
                 bool canTake = check == null || check.Value.ok;
                 dismantleText.text = canTake ? "Take down" : catalog.ReasonText(check.Value.reason);
                 dismantleWalk = FarWalk(new Remove { id = b.id }, b.pos, s, out string takeWalk);
-                if (dismantleWalk != null) { canTake = true; dismantleText.text = "Take down (" + takeWalk + ")"; WideTakeDown(); }
+                if (dismantleWalk != null) { canTake = true; dismantleText.text = "Take down"; }
+                Greyed(dismantleText, dismantleWalk != null);
                 dismantle.GetComponent<Button>().interactable = canTake;
                 // Already coming down (12 Nov): the button says so and takes no second click.
                 float downAt = b.takeDownProgress;
@@ -474,7 +484,8 @@ namespace Hollowtide.UI
                     bool canUp = up == null || up.Value.ok;
                     upgradeText.text = canUp ? "Reinforce (" + CostText(upPrice, s, out _) + ")" : "Reinforce: " + catalog.ReasonText(up.Value.reason).ToLower();
                     upgradeWalk = FarWalk(new UpgradeBuilding { id = b.id }, b.pos, s, out string upWalk);
-                    if (upgradeWalk != null) { canUp = true; upgradeText.text = "Reinforce (" + CostText(upPrice, s, out _) + ", " + upWalk + ")"; }
+                    if (upgradeWalk != null) { canUp = true; upgradeText.text = "Reinforce (" + CostText(upPrice, s, out _) + ")"; }
+                    Greyed(upgradeText, upgradeWalk != null);
                     upgrade.interactable = canUp;
                     upgrade.gameObject.SetActive(true);
                     upgradeH = 34f;   // the button sits above the bottom row

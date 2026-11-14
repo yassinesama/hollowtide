@@ -64,10 +64,13 @@ namespace Hollowtide.Game
         /// The whole game as it stands, as bytes: load it with ResumeState in well under a second, however long the run. Save it at dawn and on quit,
         /// one slot, and keep SaveText beside it: a state from an older build is refused, and the command log plays the run back instead (slowly).
         /// </summary>
-        public byte[] SaveState() => Snapshot.Write(this, new Snapshot.Header
+        public byte[] SaveState() => SaveState(false);
+
+        /// <summary>Tests only (13 Nov evening): the state as a build from before the [SaveAdded] fields saved it.</summary>
+        internal byte[] SaveState(bool asBefore) => Snapshot.Write(this, new Snapshot.Header
         {
             Map = Path.GetFileName(Map.Key), Seed = startSeed, Ring = Content.MaxRing, Tutorial = tutorial != null, GuidedGame = tutGame, Tick = TickCount, Hash = Hash(),
-        }, SnapshotExternals());
+        }, SnapshotExternals(), asBefore);
 
         /// <summary>
         /// 13 Nov evening (the planner bot looks ahead with the real game): an independent copy of this game at this tick, its own state and

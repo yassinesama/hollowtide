@@ -186,6 +186,8 @@ namespace Hollowtide.Bridge
         // 3 west), and the middles of those two sides (on a tile that turns, not a straight line).
         public readonly float[] BeltPosX, BeltPosY, BeltFromX, BeltFromY, BeltToX, BeltToY;
         public readonly byte[] BeltIn, BeltOut;
+        /// <summary>13 Nov evening: per belt tile, the sides besides BeltIn that feed it (a maker joined on its flank, a belt end arriving), bits 1 << side (0 north, 1 east, 2 south, 3 west).</summary>
+        public readonly byte[] BeltSideIn;
         // DeadEnd: nothing takes what leaves this tile.
         public readonly bool[] BeltDeadEnd;
         // Something feeds this tile on its in side (sim a08df40, World.BeltFedAt); false: the belt starts here and gets its cap.
@@ -317,7 +319,7 @@ namespace Hollowtide.Bridge
             ItemPrevX = new float[caps.BeltItems]; ItemPrevY = new float[caps.BeltItems];
             ItemKind = new int[caps.BeltItems]; ItemBridge = new bool[caps.BeltItems];
             BeltFromX = new float[caps.BeltPieces]; BeltFromY = new float[caps.BeltPieces];
-            BeltPosX = new float[caps.BeltPieces]; BeltPosY = new float[caps.BeltPieces]; BeltIn = new byte[caps.BeltPieces]; BeltOut = new byte[caps.BeltPieces];
+            BeltPosX = new float[caps.BeltPieces]; BeltPosY = new float[caps.BeltPieces]; BeltIn = new byte[caps.BeltPieces]; BeltOut = new byte[caps.BeltPieces]; BeltSideIn = new byte[caps.BeltPieces];
             BeltDeadEnd = new bool[caps.BeltPieces]; BeltFed = new bool[caps.BeltPieces]; BeltBridge = new bool[caps.BeltPieces]; BeltWater = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces]; BeltStopped = new bool[caps.BeltPieces]; BeltGrey = new bool[caps.BeltPieces];
             int burns = caps.BeltPieces + caps.Buildings + MaxBurningWalls;
             BurnId = new int[burns]; BurnThing = new byte[burns]; BurnX = new float[burns]; BurnY = new float[burns]; BurnHalf = new float[burns]; BurnLeft = new float[burns];

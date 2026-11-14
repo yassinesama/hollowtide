@@ -324,7 +324,7 @@ namespace Hollowtide.View
                     ref readonly var p = ref belts.Get(i);
                     // From its cell, never a stored point: a tile cannot be drawn off the grid.
                     var centre = st.Grid.CellCentre(p.Cell);
-                    s.BeltPosX[b] = centre.x; s.BeltPosY[b] = centre.y; s.BeltIn[b] = p.In; s.BeltOut[b] = p.Out;
+                    s.BeltPosX[b] = centre.x; s.BeltPosY[b] = centre.y; s.BeltIn[b] = p.In; s.BeltOut[b] = p.Out; s.BeltSideIn[b] = sim.World.FlankInputs(p.Cell);
                     s.BeltFromX[b] = p.From.x; s.BeltFromY[b] = p.From.y; s.BeltToX[b] = p.To.x; s.BeltToY[b] = p.To.y;
                     s.BeltId[b] = p.Id; s.BeltBridge[b] = p.Bridge; s.BeltWater[b] = p.Water;
                     s.BeltDeadEnd[b] = p.NextType == Hollowtide.Core.BeltNext.None;

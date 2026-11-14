@@ -382,6 +382,14 @@ namespace Hollowtide.Core
         RockEmpty = 18, NotLit = 19, Grace = 20, Paused = 21, FeedSlow = 22,
     }
 
+    /// <summary>
+    /// A field added after saves were made (13 Nov evening): a save from before it loads, the field left at its default. Read by the game's
+    /// Snapshot; any other change of a saved type's shape still refuses the save. Only on a field of a class: a struct held in an array (Building,
+    /// BeltPiece...) is written without its shape, so a field added to one cannot be told apart in an old save.
+    /// </summary>
+    [System.AttributeUsage(System.AttributeTargets.Field)]
+    public sealed class SaveAddedAttribute : System.Attribute { }
+
     public struct Building
     {
         public int Id;

@@ -9,6 +9,11 @@ namespace Hollowtide.Game
     /// <summary>rotation is 0, 90, 180 or 270 degrees.</summary>
     public record PlaceBuilding(string Kind, Vec2 Pos, int Rotation) : Command
     {
+        /// <summary>
+        /// 13 Nov evening: true when the player placed it by hand (ui sets it). A junction placed by the player takes in the loose belt ends touching
+        /// it (World.LooseEndJoin). Null (bots, scripts, old logs): the rules before.
+        /// </summary>
+        [field: SaveAdded] public bool? ByPlayer { get; init; }
     }
     /// <summary>A polyline of straight, axis aligned segments. The sim splits it into pieces.</summary>
     public record PlaceBelt(List<Vec2> Points) : Command
@@ -22,9 +27,9 @@ namespace Hollowtide.Game
         /// the drag was pressed on, 0 for open ground or a belt. With 0 the first tile takes from no building beside it and the line is not
         /// turned round by its neighbours. Null (old logs, bots, the guided start): the rules before.
         /// </summary>
-        public int? PressedOn { get; init; }
+        [field: SaveAdded] public int? PressedOn { get; init; }
         /// <summary>The same for where the drag was released: with 0 the last tile is not bent into a taker beside it.</summary>
-        public int? ReleasedOn { get; init; }
+        [field: SaveAdded] public int? ReleasedOn { get; init; }
     }
     /// <summary>
     /// One belt tile at Pos, its items leaving by ToSide (0 north, 1 east, 2 south, 3 west) unless its neighbours say the other way. On an open

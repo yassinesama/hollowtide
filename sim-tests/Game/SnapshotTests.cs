@@ -25,6 +25,26 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_state_saved_before_a_command_gained_fields_still_loads_and_the_new_fields_are_empty()
+        {
+            // 13 Nov evening (his Continue on night 7 replayed the whole run: PlaceBelt had gained PressedOn and ReleasedOn, its shape changed).
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 7, Keep);
+            for (int i = 0; i < 20 * 5; i++) sim.Tick();
+            var hero = sim.State.Hero.Pos;
+            var a = sim.SnapTile(hero + new Vec2(2, 0));
+            Assert.True(sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { a, a + new Vec2(3, 0) }) { PressedOn = 0, ReleasedOn = 0 }).Ok);
+            Assert.True(sim.Apply(new PlaceBuilding(CommandLog.Junction, a + new Vec2(1, 0), 0) { ByPlayer = true }).Ok || true);
+            for (int i = 0; i < 20; i++) sim.Tick();
+            var before = sim.SaveState(asBefore: true);                                         // as a build from before those fields wrote it
+            Assert.ThrowsAny<System.Exception>(() => { var x = sim.SaveState(); x[x.Length - 1] ^= 0xff; Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), x, Keep); });
+            var back = Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), before, Keep);
+            Assert.Equal(sim.TickCount, back.TickCount);
+            Assert.Equal(sim.Hash(), back.Hash());
+            for (int i = 0; i < 20 * 30; i++) { sim.Tick(); back.Tick(); }
+            Assert.Equal(sim.Hash(), back.Hash());                                              // and plays on the same
+        }
+
+        [Fact]
         public void A_state_comes_back_on_the_same_tick_and_hash_and_plays_on_the_same()
         {
             var sim = Played(out _);

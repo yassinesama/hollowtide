@@ -162,6 +162,13 @@ namespace Hollowtide.Core
         /// </summary>
         int[] junctionPush = new int[0];
 
+        /// <summary>
+        /// 13 Nov evening (his stuck arrows: a junction dropped on the bend at the top of a column of junctions forgot the bend went south, and
+        /// nothing passed down the column): per junction id put on a belt tile, that tile's way out as a side bit; it spreads along the row like a
+        /// belt's. Null until the first one (a save from before it loads with none).
+        /// </summary>
+        [SaveAdded] Dictionary<int, int> junctionWays;
+
         void FillJunctionPush()
         {
             if (junctionPush.Length < Buildings.High) junctionPush = new int[Math.Max(Buildings.High, 64)];
@@ -176,6 +183,7 @@ namespace Hollowtide.Core
             for (int b = 0; b < Buildings.High; b++)
             {
                 if (!Buildings.IsAlive(b) || !IsJunction(b)) continue;
+                if (junctionWays != null && junctionWays.TryGetValue(Buildings.items[b].Id, out int way)) { junctionPush[b] |= way; any = true; }   // the way of the belt tile it replaced
                 int cell = Grid.CellOf(Buildings.items[b].Pos);
                 for (int side = 0; side < 4; side++)
                 {
@@ -308,6 +316,26 @@ namespace Hollowtide.Core
             return t.In == side && !(touched == beltAt[cell] - 1 && (t.DrawnInPlus1 & 8) != 0);
         }
 
+        /// <summary>
+        /// 13 Nov evening (world draws side joins): the sides of this belt tile, other than its own way in, that really feed it, as bits 1 << side:
+        /// a building giving into it on that side (a maker joined on its flank) or a belt end arriving there. 0 when only its way in feeds it.
+        /// </summary>
+        public byte FlankInputs(int cell)
+        {
+            if (beltAt[cell] == 0) return 0;
+            ref readonly BeltPiece t = ref BeltPieces.items[beltAt[cell] - 1];
+            int bits = 0;
+            for (int side = 0; side < 4; side++)
+            {
+                if (side == t.In || side == t.Out) continue;
+                int n = Neighbour(cell, side);
+                if (n < 0) continue;
+                bool building = buildingAt[n] > 0 && GivesOn(buildingAt[n] - 1, Opposite(side)) && BuildingFeeds(cell, side);
+                if (building || BeltEndArrives(cell, side)) bits |= 1 << side;
+            }
+            return (byte)bits;
+        }
+
         /// <summary>The tile on this side of a belt tile is a belt tile (not a bridge, nothing between) whose items leave toward this one.</summary>
         bool BeltEndArrives(int cell, int side)
         {
@@ -345,6 +373,72 @@ namespace Hollowtide.Core
                         LinksChanged();
                     }
                 }
+        }
+
+        /// <summary>
+        /// Read only, for the ghost and the build alike: how the belt tile on side s of a junction's cell would join it. 0 not at all, 1 a loose
+        /// output end (it turns to give into the junction), 2 a loose start (it takes from the junction).
+        /// </summary>
+        public int LooseEndJoin(int junctionCell, int s)
+        {
+            int n = Neighbour(junctionCell, s), toward = Opposite(s);
+            if (LegacyBeltJoins || n < 0 || beltAt[n] == 0 || buildingAt[n] > 0 || Pinned(n) || WallBars(n, junctionCell)) return 0;
+            ref readonly BeltPiece t = ref BeltPieces.items[beltAt[n] - 1];
+            int o = t.Out, drawn = DrawnSide(n);
+            if (o == toward) return 0;                                                           // it already runs into the junction
+            if (!TileHasNext(n, o) && drawn != toward) return 1;
+            int inSide = drawn >= 0 ? drawn : t.In;
+            if (inSide != toward && !FedFrom(n, inSide) && !BeltEndArrives(n, inSide)) return 2;
+            return 0;
+        }
+
+        /// <summary>
+        /// 13 Nov evening (Yassine: "if the belt isn't properly connected to some other things, it could be attached to the router nearby"): the belt
+        /// tile on side s of a junction's cell joins it when it is a loose end. An end whose output goes nowhere bends its last tile into the junction;
+        /// a start fed by nothing takes from the junction. An end already linked, and a belt passing alongside, are left exactly as they are.
+        /// True when it joined.
+        /// </summary>
+        bool JoinLooseEnd(int junctionCell, int s)
+        {
+            int mode = LooseEndJoin(junctionCell, s);
+            if (mode == 0) return false;
+            int n = Neighbour(junctionCell, s), toward = Opposite(s);
+            ref BeltPiece t = ref BeltPieces.items[beltAt[n] - 1];
+            int drawn = DrawnSide(n);
+            if (mode == 1)
+            {
+                // A loose output end: its last tile turns to give into the junction (its drawn side stays: a straight end becomes a bend).
+                t.Out = (byte)toward;
+                if (drawn < 0) t.In = (byte)Opposite(toward);
+                SetBeltEnds(ref t);
+                LinksChanged();
+                return true;
+            }
+            // A loose start: it takes from the junction instead of from nothing.
+            t.DrawnInPlus1 = (byte)((t.DrawnInPlus1 & 0xF8) | (toward + 1));
+            t.In = (byte)toward;
+            SetBeltEnds(ref t);
+            LinksChanged();
+            return true;
+        }
+
+        /// <summary>A junction the player just placed takes in the loose belt ends touching it (JoinLooseEnd on each side).</summary>
+        public void JoinLooseEndsAround(int junctionId)
+        {
+            if (LegacyBeltJoins || !Buildings.TryResolve(junctionId, out int b) || !IsJunction(b)) return;
+            int cell = Grid.CellOf(Buildings.items[b].Pos);
+            for (int s = 0; s < 4; s++) JoinLooseEnd(cell, s);
+        }
+
+        /// <summary>After a belt is laid: its first and last tiles join a junction they touch when they are loose ends (JoinLooseEnd).</summary>
+        void JoinEndsToJunctions(int cell)
+        {
+            if (LegacyBeltJoins || beltAt[cell] == 0) return;
+            for (int s = 0; s < 4; s++)
+            {
+                int j = Neighbour(cell, s);
+                if (j >= 0 && buildingAt[j] > 0 && IsJunction(buildingAt[j] - 1) && JoinLooseEnd(j, Opposite(s))) return;
+            }
         }
 
         void TurnOpenEndsInto(int building)
@@ -628,7 +722,7 @@ namespace Hollowtide.Core
         /// fork is passed through, a building blocks, a belt straight across gets a bridge tile (BridgeCells), any other belt is refused.
         /// The first tile may be a belt's open end, which then carries on; the last may be any belt tile not facing it.
         /// </summary>
-        public string CheckBelt(IReadOnlyList<Vec2> points, out float newTiles, bool water = false)
+        public string CheckBelt(IReadOnlyList<Vec2> points, out float newTiles, bool water = false, bool drawn = false)
         {
             newTiles = 0;
             bridgeCells.Clear();
@@ -682,13 +776,13 @@ namespace Hollowtide.Core
                         // 13 Nov evening (Yassine: "starting on an existing belt is always fine"): from any belt tile, which turns to follow the
                         // line; only a tile pinned under or over a bridge keeps its way.
                         int leaving = OutOn(c, walkOuts[0]);
-                        if (!BeltOverBelt && TileHasNext(c, leaving)) return "belt_crossing";
+                        if (!drawn && TileHasNext(c, leaving)) return "belt_crossing";
                         if (Pinned(c) && leaving != walkOuts[0]) return "no_cross";
                         if (leaving != walkOuts[0]) replaced++;
                         continue;
                     }
                     if (arriving == walkOuts[i] && GoesUnder(c, arriving)) { newTiles++; continue; }
-                    if (BeltOverBelt && ReplacesBeltAt(i)) { replaced++; continue; }
+                    if (drawn && ReplacesBeltAt(i)) { replaced++; continue; }
                     string cross = CrossWhy(c, arriving, walkOuts[i]);
                     if (cross == null && row == MaxBridgesInRow) cross = "no_cross";
                     if (cross == null) { bridgeCells.Add(c); inRow = row + 1; continue; }
@@ -709,7 +803,10 @@ namespace Hollowtide.Core
             // 13 Nov evening (his mason joined to the belt in front of it, refused bad_shape three times): a building drawn straight onto the
             // flank of a belt touching it joins it there; nothing crosses, nothing is laid.
             if (SideJoin(walkCells, walkOuts)) return null;
-            if (walkCells.Count == 2 && buildingAt[head] > 0 && TileOut(tail) >= 0) return BuildingFeeds(tail, Opposite(walkOuts[0])) ? "already_linked" : "no_output";
+            if (walkCells.Count == 2 && buildingAt[head] > 0 && TileOut(tail) >= 0)
+                return BuildingFeeds(tail, Opposite(walkOuts[0])) ? "already_linked"
+                     : !GivesOn(buildingAt[head] - 1, walkOuts[0]) ? "no_output"                 // the maker gives on another side: turn it, or draw from its front
+                     : TileOut(tail) == Opposite(walkOuts[0]) ? "belt_crossing" : "bad_shape";   // the belt runs into the maker there
             return "bad_shape";
         }
 
@@ -737,7 +834,9 @@ namespace Hollowtide.Core
             int side = outs[0], back = Opposite(side);
             if (!GivesOn(buildingAt[cells[0]] - 1, side)) return false;
             int o = TileOut(cells[1]);
-            return o != back && o != side && !BuildingFeeds(cells[1], back);
+            // On its flank or behind it (13 Nov evening, his two camps at the start of one belt: the one behind its first tile was refused
+            // no_output); never head on. A tile can take from several makers this way, no junction needed.
+            return o != back && !BuildingFeeds(cells[1], back);
         }
 
         readonly List<int> bridgeCells = new List<int>(), underCells = new List<int>(), ruinCells = new List<int>();
@@ -790,7 +889,7 @@ namespace Hollowtide.Core
 
         /// <param name="startsOnOpenGround">13 Nov evening (PlaceBelt.PressedOn 0, the drag began on open ground): the first new tile takes from
         /// no building beside it.</param>
-        public int[] AddBelt(IReadOnlyList<Vec2> points, bool startsOnOpenGround = false)
+        public int[] AddBelt(IReadOnlyList<Vec2> points, bool startsOnOpenGround = false, bool drawn = false)
         {
             if (!WalkTiles(points, walkCells, walkOuts)) return new int[0];
             if (SideJoin(walkCells, walkOuts))
@@ -810,7 +909,7 @@ namespace Hollowtide.Core
                 int c = walkCells[i];
                 if (beltAt[c] == 0 || buildingAt[c] > 0 || forkAt[c] > 0) continue;
                 if (walkOuts[i - 1] == walkOuts[i] && GoesUnder(c, walkOuts[i])) underCells.Add(c);
-                else if (BeltOverBelt && ReplacesBeltAt(i)) replaceAt.Add(c);                    // in CheckBelt's order: under, along, across
+                else if (drawn && ReplacesBeltAt(i)) replaceAt.Add(c);                    // in CheckBelt's order: under, along, across
                 else if (CrossWhy(c, walkOuts[i - 1], walkOuts[i]) == null) bridgeCells.Add(c);
             }
             for (int i = 0; i < walkCells.Count; i++)
@@ -837,6 +936,8 @@ namespace Hollowtide.Core
                 ids.Add(AddBeltTile(c, walkOuts[i], false, DrawnFrom(i)));
                 if (i == 0 && startsOnOpenGround && !LegacyBeltJoins) BeltPieces.items[beltAt[c] - 1].DrawnInPlus1 |= 8;
             }
+            // 13 Nov evening: the line's loose ends join a junction they touch (JoinLooseEnd); only when drawn by hand, so bots and scripts lay as before.
+            if (drawn && walkCells.Count > 0) { JoinEndsToJunctions(walkCells[walkCells.Count - 1]); JoinEndsToJunctions(walkCells[0]); }
             LinksChanged();
             return ids.ToArray();
 
@@ -858,11 +959,8 @@ namespace Hollowtide.Core
         /// </summary>
         public bool LegacyBeltJoins;
 
-        /// <summary>
-        /// 13 Nov evening, built and off until the rule is settled (it changes 14 tests of earlier rules, the guided start's wood routes among them):
-        /// a line may start on any belt tile, and drawn along or bending on a belt it takes that tile's place. Off: the 12 Nov rules.
-        /// </summary>
-        public static bool BeltOverBelt = false;
+        // (13 Nov evening: belt over belt is keyed on the drag, CheckBelt's and AddBelt's "drawn": a line the player drew with the mouse,
+        // PlaceBelt.PressedOn and ReleasedOn set. Bots, the guided start's scripted routes and old logs keep the 12 Nov rules.)
 
         /// <summary>
         /// 12 Nov, belt rule 2 from this tick (Sim's BeltRuleTwo, written into an old game's log when it is resumed): every tile laid under the old
@@ -1120,8 +1218,12 @@ namespace Hollowtide.Core
         /// <summary>Puts a merge on a belt tile (checked first with CheckMergeOnBelt), in that tile's place. Returns its id.</summary>
         public int AddMergeOnBelt(int kind, Vec2 p, int rotation)
         {
-            ReplaceBeltTile(Grid.CellOf(p));
-            return AddBuilding(kind, p, rotation, -1);
+            int cell = Grid.CellOf(p), o = TileOut(cell);
+            byte way = (byte)(o >= 0 && TileHasNext(cell, o) ? 1 << o : 0);                     // the way the tile's items went on, kept by the junction
+            ReplaceBeltTile(cell);
+            int id = AddBuilding(kind, p, rotation, -1);
+            if (way != 0) { (junctionWays ??= new Dictionary<int, int>())[id] = way; LinksChanged(); }
+            return id;
         }
 
         /// <summary>While checking a merge on a belt: the tile it replaces (its belt does not stand in the way).</summary>

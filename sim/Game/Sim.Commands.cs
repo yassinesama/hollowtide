@@ -345,7 +345,7 @@ namespace Hollowtide.Game
                     {
                         int pk = Content.Tables.FindBuilding(c.Kind);
                         bool merge = pk >= 0 && Content.Tables.Buildings[pk].Role == BuildingRole.Merge;
-                        var links = pk < 0 ? null : new List<PieceLink>(BeltLinksAt(pk, c.Pos, Rotation(c.Rotation))); // worked out before it is laid, at the rotation asked
+                        var links = pk < 0 ? null : new List<PieceLink>(BeltLinksAt(pk, c.Pos, Rotation(c.Rotation), c.ByPlayer == true)); // worked out before it is laid, at the rotation asked, with the loose ends a player junction takes in
                         int onBeltRotation = merge && World.CheckMergeOnBelt(pk, c.Pos, Rotation(c.Rotation), out int fits) == null ? fits : -1;
                         var r = DoPlaceBuilding(c, apply);
                         if (merge) { var m = r.Copy(); m.Links = links; m.Rotation = onBeltRotation; m.Turned = onBeltRotation >= 0 && onBeltRotation != Rotation(c.Rotation); m.Spliced = onBeltRotation >= 0; return m; }
@@ -605,6 +605,7 @@ namespace Hollowtide.Game
                     if (lack != null) return Result.Fail(lack);
                     if (!apply) return Result.Success;
                     int mid = World.AddMergeOnBelt(kind, c.Pos, k.Overflow ? Rotation(c.Rotation) : mergeRot); // an overflow junction keeps the way it was turned
+                    if (c.ByPlayer == true) World.JoinLooseEndsAround(mid);                        // 13 Nov evening: the loose ends touching it join it
                     World.Pay(k.Cost, 1f, mid, c.Pos);
                     events.Add((int)EventType.BuildingPlaced, mid, kind, 0, 0, c.Pos);
                     World.StartFrame(mid, events);
@@ -649,6 +650,7 @@ namespace Hollowtide.Game
                     if (after[i] != before[i]) refund[Content.Tables.Items[i]] = after[i] - before[i];
             }
             int id = World.AddBuilding(kind, c.Pos, Rotation(c.Rotation), nodeSlot);
+            if (c.ByPlayer == true && k.Role == BuildingRole.Merge) World.JoinLooseEndsAround(id);  // 13 Nov evening: the loose ends touching it join it
             World.Pay(k.Cost, 1f, id, c.Pos);
             events.Add((int)EventType.BuildingPlaced, id, kind, 0, 0, c.Pos);
             World.StartFrame(id, events);
@@ -665,7 +667,8 @@ namespace Hollowtide.Game
             if (water && !LevelReached(Content.Tables.Belt.WaterLevel)) return Result.Fail(Reasons.LockedAt(Content.Tables.Belt.WaterLevel));
             var points = InsideCircle(c.Points, out bool cut);
             if (points == null) return Result.Fail(Reasons.TooFar);
-            string why = World.CheckBelt(points, out float tiles, water);
+            bool drawnByHand = c.PressedOn.HasValue && c.ReleasedOn.HasValue;   // 13 Nov evening: a line drawn with the mouse gets belt over belt and is laid up to a blocked tile
+            string why = World.CheckBelt(points, out float tiles, water, drawnByHand);
             // 13 Nov evening (his red line: one tree at the end refused the whole drag): every tile's own answer, and a line refused on a tile is
             // laid up to the tile before it when that leaves two tiles or more. The rest of the line still shows what each tile would be.
             var cells = new List<int>();
@@ -673,11 +676,11 @@ namespace Hollowtide.Game
             int stop = why != null && World.RefusedCell >= 0 && why != "no_input" && why != "no_output" && why != "belt_crossing" ? cells.IndexOf(World.RefusedCell) : -1;   // a wrong side or head on refuses the line
             string stopWhy = why;
             Vec2? laidUpTo = null;
-            if (stop >= 2 && LayUpToBlocked)
+            if (stop >= 2 && drawnByHand)
             {
                 var prefix = new List<Vec2>(stop);
                 for (int i = 0; i < stop; i++) prefix.Add(World.Grid.CellCentre(cells[i]));
-                string prefixWhy = World.CheckBelt(prefix, out float prefixTiles, water);
+                string prefixWhy = World.CheckBelt(prefix, out float prefixTiles, water, drawnByHand);
                 if (prefixWhy == null) { points = prefix; tiles = prefixTiles; why = null; laidUpTo = prefix[prefix.Count - 1]; }
             }
             var lineTiles = LineStatuses(cells, stop, stopWhy, water);
@@ -703,7 +706,7 @@ namespace Hollowtide.Game
             if (!apply) return new Result(true, null) { Points = points, Reversed = c.Reversed, EndsBesideBelt = beside, CutAtCircle = cut, Bridges = bridges, BridgeCost = bridgeCost, LineTiles = lineTiles, LaidUpTo = laidUpTo };
             foreach (int ruin in ruins) DoRebuild(new Rebuild(ruin), true);
             World.LayingWater = water;
-            var ids = World.AddBelt(points, c.Reversed ? c.ReleasedOn == 0 : c.PressedOn == 0);   // the end the line starts from was open ground
+            var ids = World.AddBelt(points, c.Reversed ? c.ReleasedOn == 0 : c.PressedOn == 0, drawnByHand);   // the end the line starts from was open ground
             World.LayingWater = false;
             // Nothing new when an open end only turned into what it was drawn to.
             int firstBelt = World.BeltOn(World.Grid.CellOf(points[0])), lastBelt = World.BeltOn(World.Grid.CellOf(points[points.Count - 1]));
@@ -726,9 +729,6 @@ namespace Hollowtide.Game
         /// line's way), "bridge" or "join" (the last tile, onto a belt or a building); the refused tile its reason; after it, each tile's own
         /// answer ("new", "replace" or what refuses it alone). stop -1: none refused.
         /// </summary>
-        /// <summary>13 Nov evening, built and off until the rule is settled (World.BeltOverBelt's note): a line refused on a tile is laid up to the tile before it.</summary>
-        public static bool LayUpToBlocked = false;
-
         List<LineTile> LineStatuses(List<int> cells, int stop, string stopWhy, bool water)
         {
             var list = new List<LineTile>(cells.Count);

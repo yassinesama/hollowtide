@@ -70,13 +70,14 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Contains(sim.BuildingLinks(placed.Id).ToList(), l => l.Out && l.Side == 0);
         }
 
-        [Fact(Skip = "belt over belt and laying up to a blocked tile are built and off (World.BeltOverBelt, Sim.LayUpToBlocked) until the rule is settled")]
-        public void A_line_drawn_over_a_belt_replaces_it_and_one_ending_on_a_tree_is_laid_up_to_it()
+        [Fact]
+        public void A_line_drawn_by_hand_over_a_belt_replaces_it_and_one_ending_on_a_tree_is_laid_up_to_it()
         {
             var sim = G.Rich();
             Assert.True(sim.Apply(new PlaceBelt(L(T(1, 3), T(8, 3)))).Ok);
             G.Run(sim, 20);
-            var over = sim.Apply(new PlaceBelt(L(T(4, 3), T(4, 8))));                          // starts mid-belt and goes north
+            Assert.Equal("belt_crossing", sim.Check(new PlaceBelt(L(T(4, 3), T(4, 8)))).Reason);  // a scripted line (no drag fields): the old rule
+            var over = sim.Apply(new PlaceBelt(L(T(4, 3), T(4, 8))) { PressedOn = 0, ReleasedOn = 0 });   // drawn by hand: starts mid-belt and goes north
             Assert.True(over.Ok, over.Reason);
             G.Run(sim, 20);
             Assert.Equal(0, TileAt(sim, T(4, 3)).ToSide);                                       // the tile it started on now runs north
@@ -88,7 +89,7 @@ namespace Hollowtide.Sim.Tests.Game
             tree.Pos = T(6, 6);
             map.Nodes.Add(tree);
             var sim2 = G.Rich(map: map);
-            var check = sim2.Check(new PlaceBelt(L(T(6, 1), T(6, 6))));
+            var check = sim2.Check(new PlaceBelt(L(T(6, 1), T(6, 6))) { PressedOn = 0, ReleasedOn = 0 });
             Assert.True(check.Ok, check.Reason);
             Assert.Equal(6, check.LineTiles.Count);
             int first = check.LineTiles.ToList().FindIndex(t => t.Status == "forest");            // the tree holds the tile its trunk stands on, and maybe the one before
@@ -97,7 +98,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("forest", check.LineTiles[5].Status);
             var before = check.LineTiles[first - 1].Pos;
             Assert.True(check.LaidUpTo.HasValue && Vec2.DistSq(check.LaidUpTo.Value, before) < 0.01f);
-            Assert.True(sim2.Apply(new PlaceBelt(L(T(6, 1), T(6, 6)))).Ok);
+            Assert.True(sim2.Apply(new PlaceBelt(L(T(6, 1), T(6, 6))) { PressedOn = 0, ReleasedOn = 0 }).Ok);
             Assert.Equal(-1, sim2.World.TileOut(sim2.World.Grid.CellOf(T(6, 6))));
             Assert.True(sim2.World.TileOut(sim2.World.Grid.CellOf(before)) >= 0);
         }
@@ -112,12 +113,134 @@ namespace Hollowtide.Sim.Tests.Game
             map.Nodes.Add(tree);
             var sim = G.Rich(map: map);
             var check = sim.Check(new PlaceBelt(L(T(6, 1), T(6, 6))));
-            Assert.Equal("forest", check.Reason);                                                // whole line refused while Sim.LayUpToBlocked is off
+            Assert.Equal("forest", check.Reason);                                                // a scripted line (no drag fields) is refused whole
             Assert.Equal(6, check.LineTiles.Count);
             int first = check.LineTiles.ToList().FindIndex(t => t.Status == "forest");
             Assert.True(first >= 2, $"statuses {string.Join(",", check.LineTiles.Select(t => t.Status))}");
             Assert.All(check.LineTiles.Take(first), t => Assert.Equal("new", t.Status));
             Assert.Equal("forest", check.LineTiles[5].Status);
+        }
+
+        /// <summary>A rich game with a lumber camp on the first woods node that leaves room east and north, and the camp's position; null when none fits.</summary>
+        static (Hollowtide.Game.Sim sim, Vec2 camp)? CampWithRoom()
+        {
+            var probe = G.Rich();
+            for (int s = 0; s < probe.World.Nodes.High; s++)
+            {
+                if (!probe.World.Nodes.IsAlive(s) || probe.State.NodeKindName(probe.World.Nodes.items[s].Kind) != "woods") continue;
+                var p = probe.World.Nodes.items[s].Pos;
+                var at = new Vec2((float)System.Math.Round(p.x), (float)System.Math.Round(p.y));
+                var sim = G.Rich();
+                if (!sim.Apply(new PlaceBuilding("lumber_camp", at, 0)).Ok) continue;
+                G.Run(sim, 20 * 6);
+                var a = at + new Vec2(1.5f, 0.5f);                                               // the tile east of the camp
+                var corner = a + new Vec2(3, 0);
+                var end = corner + new Vec2(0, 3);
+                var line = sim.Check(new PlaceBelt(L(a, corner, end)) { PressedOn = 0, ReleasedOn = 0 });
+                var tower = sim.Check(new PlaceBuilding("arrow_tower", end + new Vec2(0.5f, 1.5f), 0));
+                if (line.Ok && tower.Ok) return (sim, at);
+            }
+            return null;
+        }
+
+        [Fact]
+        public void A_junction_on_any_tile_of_an_L_belt_corner_included_still_carries_the_wood_to_the_end()
+        {
+            // His stuck arrows, 13 Nov evening: a junction dropped on the corner of a belt; he fixed it by putting a plain bend back.
+            var found = CampWithRoom();
+            Assert.True(found.HasValue, "no camp with room on the map");
+            for (int k = 0; k <= 6; k++)
+            {
+                var (sim, at) = CampWithRoom().Value;
+                var a = at + new Vec2(1.5f, 0.5f);
+                var corner = a + new Vec2(3, 0);
+                var end = corner + new Vec2(0, 3);
+                var tower = sim.Apply(new PlaceBuilding("arrow_tower", end + new Vec2(0.5f, 1.5f), 0));
+                Assert.True(tower.Ok, tower.Reason);
+                int campId = sim.World.BuildingIdAt(sim.World.Grid.CellOf(at + new Vec2(0.5f, 0.5f)));
+                Assert.True(sim.Apply(new PlaceBelt(L(a, corner, end)) { PressedOn = campId, ReleasedOn = tower.Id }).Ok);   // drawn out of the camp
+                G.Run(sim, 20 * 6);
+                var tile = k <= 3 ? a + new Vec2(k, 0) : corner + new Vec2(0, k - 3);           // k = 3 is the corner
+                var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, tile, 0));
+                Assert.True(j.Ok, $"junction on tile {k} at {tile}: {j.Reason}");
+                G.Run(sim, 20 * 60);
+                sim.World.Buildings.TryResolve(tower.Id, out int ts);
+                var tb = sim.World.Buildings.Items[ts];
+                int held = tb.StockTotal + (tb.Shots == null ? 0 : tb.Shots.Sum());
+                string links = string.Join(" ", sim.BuildingLinks(j.Id).Select(l => $"{(l.Out ? "out" : "in")}{"NESW"[l.Side]}:{l.OtherKind}"));
+                string tiles = string.Join(" ", sim.State.BeltTiles.Where(t => Vec2.Dist(t.Pos, tile) < 2.6f).Select(t => $"({t.Pos.x},{t.Pos.y}){t.FromSide}>{t.ToSide}{(t.OpenEnd ? " open" : "")}"));
+                sim.World.Buildings.TryResolve(j.Id, out int jsl);
+                Assert.True(held > 0, $"junction on tile {k} ({(k == 3 ? "the corner" : "straight")}) at {tile}: the tower got nothing; junction rot {sim.World.Buildings.Items[jsl].Rotation} stock {sim.World.Buildings.Items[jsl].StockTotal} links {links}; tiles {tiles}");
+            }
+        }
+
+        [Fact]
+        public void Junctions_on_the_corner_and_every_tile_after_it_still_pass_the_wood_down_the_chain()
+        {
+            // His stuck arrows (22:23 game): a column of junctions, the top one dropped on the belt's bend; nothing passed down the column.
+            var (sim, at) = CampWithRoom().Value;
+            var a = at + new Vec2(1.5f, 0.5f);
+            var corner = a + new Vec2(3, 0);
+            var end = corner + new Vec2(0, 3);
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", end + new Vec2(0.5f, 1.5f), 0));
+            Assert.True(tower.Ok, tower.Reason);
+            int campId = sim.World.BuildingIdAt(sim.World.Grid.CellOf(at + new Vec2(0.5f, 0.5f)));
+            Assert.True(sim.Apply(new PlaceBelt(L(a, corner, end)) { PressedOn = campId, ReleasedOn = tower.Id }).Ok);
+            G.Run(sim, 20 * 6);
+            for (int k = 0; k <= 3; k++)
+            {
+                var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, corner + new Vec2(0, k), 0));
+                Assert.True(j.Ok, $"junction {k}: {j.Reason}");
+                G.Run(sim, 20);
+            }
+            G.Run(sim, 20 * 60);
+            sim.World.Buildings.TryResolve(tower.Id, out int ts);
+            var tb = sim.World.Buildings.Items[ts];
+            Assert.True(tb.StockTotal + (tb.Shots == null ? 0 : tb.Shots.Sum()) > 0, "the tower at the end of the junction chain got nothing");
+        }
+
+        [Fact]
+        public void A_camp_pressed_on_and_released_on_the_first_tile_of_a_belt_behind_it_feeds_it()
+        {
+            // His two camps (23:09 game): the belt was drawn from open ground beside them; joining the one behind its first tile was refused no_output.
+            var (sim, at) = CampWithRoom().Value;
+            var a = at + new Vec2(1.5f, 0.5f);
+            Assert.True(sim.Apply(new PlaceBelt(L(a, a + new Vec2(4, 0))) { PressedOn = 0, ReleasedOn = 0 }).Ok);
+            G.Run(sim, 2);
+            int campId = sim.World.BuildingIdAt(sim.World.Grid.CellOf(at + new Vec2(0.5f, 0.5f)));
+            Assert.DoesNotContain(sim.BuildingLinks(campId).ToList(), l => l.Out);                  // drawn beside it: not fed
+            var join = sim.Apply(new PlaceBelt(L(a - new Vec2(1, 0), a)) { PressedOn = campId, ReleasedOn = 0 });
+            Assert.True(join.Ok, join.Reason);
+            G.Run(sim, 2);
+            Assert.Contains(sim.BuildingLinks(campId).ToList(), l => l.Out);
+        }
+
+        [Fact]
+        public void A_loose_belt_end_joins_a_junction_placed_beside_it_and_a_linked_end_or_a_passing_belt_does_not()
+        {
+            var sim = G.Rich();
+            Assert.True(sim.Apply(new PlaceBelt(L(T(2, 4), T(5, 4)))).Ok);                       // its end (5, 4) gives nowhere
+            Assert.True(sim.Apply(new PlaceBelt(L(T(2, 8), T(10, 8)))).Ok);                      // runs past (6, 8)
+            G.Run(sim, 2);
+            Assert.True(sim.Apply(new PlaceBuilding(CommandLog.Junction, T(5, 5), 0) { ByPlayer = true }).Ok);         // north of the loose end
+            Assert.True(sim.Apply(new PlaceBuilding(CommandLog.Junction, T(6, 9), 0) { ByPlayer = true }).Ok);         // north of the passing belt
+            G.Run(sim, 2);
+            Assert.Equal(0, TileAt(sim, T(5, 4)).ToSide);                                          // the loose end turned north into the junction
+            Assert.Equal(1, TileAt(sim, T(6, 8)).ToSide);                                          // the passing belt still runs east
+            Assert.False(TileAt(sim, T(5, 4)).OpenEnd);
+        }
+
+        [Fact]
+        public void A_belt_drawn_by_hand_ending_beside_a_junction_joins_it()
+        {
+            var sim = G.Rich();
+            Assert.True(sim.Apply(new PlaceBuilding(CommandLog.Junction, T(6, 5), 0)).Ok);
+            G.Run(sim, 20);
+            var r = sim.Apply(new PlaceBelt(L(T(2, 4), T(6, 4))) { PressedOn = 0, ReleasedOn = 0 });   // ends below the junction
+            Assert.True(r.Ok, r.Reason);
+            G.Run(sim, 2);
+            Assert.Equal(0, TileAt(sim, T(6, 4)).ToSide);
+            Assert.False(TileAt(sim, T(6, 4)).OpenEnd);
         }
 
         [Fact]

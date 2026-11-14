@@ -136,7 +136,8 @@ namespace Hollowtide.Game
             startSeed = seed;
             Waves = map.Raw?["waves"] is JObject mapWaves ? content.ReadMapWaves(mapWaves, map.Name) : content.Waves;
             this.options = options;
-            buildRadius = map.Endless != null ? 0 : content.Hero.BuildRadius; // the equilibrium world builds anywhere
+            // The equilibrium world builds anywhere; so does a map with "buildAnywhere": true (13 Nov evening, the belt lab). Read from the map text, no new field.
+            buildRadius = map.Endless != null || (map.Raw?["buildAnywhere"] is JToken anywhere && anywhere.Type == JTokenType.Boolean && (bool)anywhere) ? 0 : content.Hero.BuildRadius;
             fireImmortal = options.FireCannotGoOut || (tutorial != null && !tutorial.CoreCanDie);
             World = new World(content.Tables, new WorldOptions
             {

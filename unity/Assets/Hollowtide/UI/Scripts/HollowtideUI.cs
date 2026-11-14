@@ -91,6 +91,8 @@ namespace Hollowtide.UI
         // kind from a to b (world points) under a parent. The wall ghost and the upgrade preview lay them
         // under their tint; null keeps the plain bars.
         public System.Func<string, Vector3, Vector3, Transform, GameObject> MakeWallLook;
+        // shift-world's refit (WorldGame.RefitWallLook): an old wall look fitted to new ends, so wall ghosts are reused.
+        public System.Func<GameObject, string, Vector3, Vector3, bool> RefitWallLook;
         Minimap minimap;
 
         // One audio hook (shift-world plays the sounds): "click" for any UI button, "place" when a
@@ -887,6 +889,7 @@ namespace Hollowtide.UI
             if (!ended && Placement.Active)
             {
                 Placement.WallLooks.Make = MakeWallLook;
+                Placement.WallLooks.Refit = RefitWallLook;
                 Placement.Update(input, ground, Game);
                 cursorText = Placement.CursorText; cursorColor = Placement.CursorColor;
             }

@@ -11,6 +11,12 @@ namespace Hollowtide.UI
     {
         // kind, from, to (world points), parent: the pieces, or null for a kind with no look.
         public System.Func<string, Vector3, Vector3, Transform, GameObject> Make;
+        // World's refit (WorldGame.RefitWallLook): an old holder fitted to new ends, false when it cannot (then Make).
+        // 14 Nov, the leak rule: a holder no longer shown is hidden and kept for the next line, never destroyed.
+        public System.Func<GameObject, string, Vector3, Vector3, bool> Refit;
+        readonly List<GameObject> spare = new List<GameObject>();
+        public const int MaxSpare = 64;
+        public int SpareCount => spare.Count;   // shots
 
         Transform root;
         readonly Dictionary<string, GameObject> shown = new Dictionary<string, GameObject>();
@@ -27,7 +33,15 @@ namespace Hollowtide.UI
             if (!shown.TryGetValue(key, out var g))
             {
                 if (root == null) root = new GameObject("WallLooks").transform;
-                g = Make(kind, Ghost.Ground(a), Ghost.Ground(b), root);
+                g = null;
+                while (spare.Count > 0 && g == null)
+                {
+                    var old = spare[spare.Count - 1]; spare.RemoveAt(spare.Count - 1);
+                    if (old == null) continue;
+                    if (Refit != null && Refit(old, kind, Ghost.Ground(a), Ghost.Ground(b))) g = old;
+                    else { spare.Add(old); break; }   // this one cannot be refitted: keep it, make a new one
+                }
+                if (g == null) g = Make(kind, Ghost.Ground(a), Ghost.Ground(b), root);
                 if (g != null) foreach (var c in g.GetComponentsInChildren<Collider>()) Object.Destroy(c);   // never in the way of a click
                 shown[key] = g;
             }
@@ -42,7 +56,14 @@ namespace Hollowtide.UI
             if (shown.Count == 0) return;
             gone.Clear();
             foreach (var kv in shown) if (!used.Contains(kv.Key)) gone.Add(kv.Key);
-            foreach (var k in gone) { if (shown[k] != null) Object.Destroy(shown[k]); shown.Remove(k); }
+            foreach (var k in gone)
+            {
+                var g = shown[k]; shown.Remove(k);
+                if (g == null) continue;
+                // Kept for the next line; only past the cap is one let go (a wall drag uses a handful).
+                if (spare.Count < MaxSpare && Refit != null) { g.SetActive(false); spare.Add(g); }
+                else Object.Destroy(g);
+            }
         }
 
         // The wall's own gate: a plank wall gets a plank gate, a stone wall a stone gate.

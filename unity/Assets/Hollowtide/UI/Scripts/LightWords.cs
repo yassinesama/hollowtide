@@ -54,6 +54,7 @@ namespace Hollowtide.UI
             { "PileEmpty", "Idle: pile empty" },
             { "UnitCap", "Idle: unit cap reached" },
             { "NoPath", "Idle: no way to get there" },
+            { "NoTaker", "Stuck: nothing it feeds can take this item" },   // a router holding an item no exit takes (sim, 14 Nov evening)
         };
 
         // Why the hero stopped (sim HeroIdle, 12 Nov), keyed by the bridge's snake case names, each with what to do.

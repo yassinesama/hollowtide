@@ -951,6 +951,7 @@ namespace Hollowtide.UI
             overlay.IsSeen = IsSeen;
             overlay.EnemyBars = EnemyHealthBars;
             overlay.TopCoverPx = top != null ? top.CoverPx : 0f;
+            overlay.MessageBox = MessageScreenRect;
             overlay.Refresh(s, Cam);
             // Panels hung from the top start under what the strip covers now, in the safe area's units.
             float coverUnits = CoverUnits();

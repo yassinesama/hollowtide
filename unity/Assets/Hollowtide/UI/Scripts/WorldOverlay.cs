@@ -34,7 +34,23 @@ namespace Hollowtide.UI
                 return t;
             }
             public void End() { for (int i = used; i < items.Count; i++) { var g = go(items[i]); if (g.activeSelf) g.SetActive(false); } }
+            // Hides this frame's labels whose screen box overlaps r (the floating message, 14 Nov).
+            public void HideUnder(Rect r)
+            {
+                var c = new Vector3[4];
+                for (int i = 0; i < used; i++)
+                {
+                    var g = go(items[i]);
+                    if (!g.activeSelf || !(g.transform is RectTransform rt)) continue;
+                    rt.GetWorldCorners(c);
+                    if (new Rect(c[0].x, c[0].y, c[2].x - c[0].x, c[2].y - c[0].y).Overlaps(r)) g.SetActive(false);
+                }
+            }
         }
+
+        // The floating message's screen box while it shows (HollowtideUI.MessageScreenRect): tags under it are hidden (14 Nov:
+        // "Hero lost: press Recall" crossed by a building's tag).
+        public Rect? MessageBox;
 
         // Up to three hoppers side by side: a tower keeps one per ammo kind, a two input building one per input.
         class Counter { public RectTransform rect; public Image icon; public Text text; public Image back; public Image[] icons2 = new Image[2]; public Text[] texts2 = new Text[2]; }
@@ -419,6 +435,10 @@ namespace Hollowtide.UI
             return true;
         }
 
-        void End() { counters.End(); bars.End(); waves.End(); alarms.End(); floatLabels.End(); warnings.End(); }
+        void End()
+        {
+            if (MessageBox is Rect m) { counters.HideUnder(m); bars.HideUnder(m); waves.HideUnder(m); alarms.HideUnder(m); floatLabels.HideUnder(m); warnings.HideUnder(m); }
+            counters.End(); bars.End(); waves.End(); alarms.End(); floatLabels.End(); warnings.End();
+        }
     }
 }

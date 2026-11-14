@@ -37,7 +37,8 @@ FIELDS = {
 PARTS = {"frame": "parts", "sim": "sim_parts"}
 EVENT, EVENT_MS = "event", "ms"
 PHASES = {0: "day", 1: "dusk", 2: "night"}
-SAMPLE_S = 5.0   # one sample line every 5 s
+SAMPLE_S = 5.0
+MIN_FRAMES = 10   # a 5 s window with fewer images than this is loading (his 14 Nov run: 1 image of 473 s), not play   # one sample line every 5 s
 WORDS = {
     "frame": {"terrain_fog": "ground and fog", "buildings_walls": "buildings and walls", "belts": "belts and belt items", "enemies": "enemies",
               "units_hero": "units and the hero", "shots_effects": "shots and effects", "ui_bridge": "the interface", "other_world": "other world drawing",
@@ -71,7 +72,8 @@ class Run:
         self.path = pathlib.Path(path)
         self.stamp = self.path.name.replace(".perf.jsonl", "")
         self.rows, self.events, self.meta, self.skipped = [], [], {}, 0
-        self.breakdowns = []   # kind "breakdown": 20 s in, then every 3 min (world, 14 Nov)
+        self.breakdowns = []
+        self.loading = 0   # kind "breakdown": 20 s in, then every 3 min (world, 14 Nov)
         for raw in self.path.read_text(errors="replace").splitlines():
             raw = raw.strip()
             if not raw:
@@ -100,6 +102,9 @@ class Run:
                 rest = (row["frame_avg"] or 0) - sum(fp.values())
                 if rest > 0:
                     fp["rest"] = rest
+                if row["frames"] is not None and row["frames"] < MIN_FRAMES:
+                    self.loading += 1   # a window with almost no images: loading or a stall, kept out of averages and charts
+                    continue
                 self.rows.append(row)
             else:
                 self.meta.update(d)
@@ -195,7 +200,7 @@ def judge(run):
             for k, v in row["sim_parts"].items():
                 sp[k] = sp.get(k, 0) + (v or 0)
         sim_top = max(sp, key=sp.get) if sp else None
-        b = f"The game rules thread: {busy_hi:.0f}% busy in its busiest quarter" + (f", {behind} ticks late or dropped" if behind else "")
+        b = f"The game rules thread: {busy_hi:.0f}% busy in its busiest quarter" + (f", {behind:,.0f} ticks late or dropped" if behind else "")
         b += (f", mostly {word('sim', sim_top)}." if sim_top else ". The file has no rules parts yet to say which part.")
         words.insert(0, "the rules cannot keep up" if behind else "the rules thread is nearly full")
         colour = RED if behind else (AMBER if colour == GREEN else colour)
@@ -536,6 +541,8 @@ def page(runs, refresh=None):
     if any(r.sample for r in runs):
         p.append('<div class="warn">MADE UP SAMPLE: these numbers were invented to build the page (tools/perf/make_sample.py). Nothing here is measured.</div>')
     for r in runs:
+        if r.loading:
+            p.append(f'<div class="warn">{E(r.label)}: {r.loading} window(s) with fewer than {MIN_FRAMES} images (loading or a freeze) left out of the averages and charts.</div>')
         if r.skipped:
             p.append(f'<div class="warn">{E(r.label)}: {r.skipped} unreadable line(s) skipped, usually the last line still being written.</div>')
     if two:

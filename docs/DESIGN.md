@@ -1306,3 +1306,21 @@ Open, his to decide: the pile itself (monsters on dead soil survive the day and 
 "Did we not say we MUST reuse object always and not create / remove?" Yes: the contract (docs/CONTRACT.md section 2b and docs/PERFORMANCE.md) asks for pools and pooled renderers. The rules code and the world drawing follow it; the feel effects (the item passing through a maker, ammo racks, worker figures) and the placement preview did not, and leaked: drawn objects 362 to 3417 in 23 minutes of his game, frame 34 to 38 ms.
 
 Rule, for every session, checked by the build: while a game runs nothing is created or destroyed per event. Every visual comes from a pool sized once, is hidden when not used, shares its material (colour through a property block), and is drawn instanced where there can be many. The smoke fails if the count of drawn objects or materials keeps growing over three minutes of play.
+
+## 14 Nov night: flame tower against pyromancer, to think about (Yassine)
+
+"The fire towers are useless, they consume 1 coal per shot, and they shoot so fast that they end up empty almost all the time during the night. While a pyromancer cost so cheap and attack non stop and cost nothing after. We need something different. Maybe the flame tower could have a bigger zone when it hits. Pyromancer should cost more than just 2 coal. Maybe 10 or 20 or something like that, let us think about it on the side."
+
+Not decided. shift-content is gathering the numbers (coal per minute, damage per coal for each) and two or three options.
+- Case 27 corrected by him: the stuck router is the one at (13.5,17.5), head of the arrow tower column; removing and re-placing it (ticks 19957, 19988) made it work. A stale router under the new model.
+
+## 14 Nov night: window checks run in parallel (Yassine)
+
+The checks that open the game run two or three copies side by side, each with its own log and data folder; only the measuring runs stay alone ("there are not many that need that, they can be isolated, plus usually they fit in 1 core"). The one copy at a time rule of 6 Nov is to be re-examined with the freeze investigation before the first parallel run.
+
+## 14 Nov night: the camera never jumps to the hero by itself (Yassine)
+
+"There is something annoying which always bring me back to the hero while I play or place thing. Stop that. But have the hero icon on the top left maybe so that we can click on him to select him or double click to move to where he is and attach the camera until we move it. We should have a shortcut, maybe h if not taken for the same thing."
+
+The camera moves only when he moves it or asks. Hero portrait top left: click selects, double click centres and follows until he moves the camera. H does the same; Shift+H stays Recall. His sentence about registering a team with Ctrl plus a key was cut off: asked.
+- 14 Nov night, after the measured resume (19:57 build: no more growth, but 30 frames a second from 3000 to 5800 draw calls): "go for that opti, draw by batch for all." Everything that can appear many times is drawn in instanced batches with shared materials: building parts, wall pieces, outlines, worker figures. Target under 1000 draw calls and 60 frames a second on his day 5 save.

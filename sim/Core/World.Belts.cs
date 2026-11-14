@@ -384,7 +384,7 @@ namespace Hollowtide.Core
             return -1;
         }
 
-        bool CanAppend(int pieceSlot, float spacing)
+        internal bool CanAppend(int pieceSlot, float spacing)
         {
             if (!BeltPieces.IsAlive(pieceSlot)) return false;
             ref readonly BeltPiece p = ref BeltPieces.items[pieceSlot];

@@ -264,7 +264,7 @@ namespace Hollowtide.Core
                 int way = OpenWay(ref m, item, spacing);
                 // 14 Nov evening (his iron arrows packed at a router whose every exit led to a flame tower): the card says why it takes nothing in.
                 if (way < 0) { if (m.CrossCount == 0) m.Stall = NoWayTakes(ref m, item) ? StallReason.NoTaker : StallReason.OutputFull; continue; }
-                m.Stall = StallReason.None;
+                if (!MergeLeadWaiting(ref m)) m.Stall = StallReason.None;   // 15 Nov: a lead still held at its exit keeps the card's reason (it read None between items, his day 5 save)
                 var from = MergeFeederPoint(ref m, feeder);
                 var to = SideNearest(m.Pos, m.Half, WayPoint(m.OutWays[way]));
                 var next = new ForkItem { Item = item, From = from, To = to, Way = way, Leg1 = Vec2.Dist(from, m.Pos), Leg2 = Vec2.Dist(m.Pos, to), Dist = peekLeft };
@@ -404,7 +404,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Per router (building slot): seconds its lead has waited at its exit (level 10; at 1 s it gives that exit up). Out of the hash.</summary>
-        [SaveAdded] float[] leadWaited;
+        [SaveAdded(2)] float[] leadWaited;
 
         /// <summary>A way out other than this one that can take the item now (room on a belt, a building that takes it), in turn from the round robin; -1 for none.</summary>
         int OpenWayBut(ref Building m, int item, float spacing, int but)

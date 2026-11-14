@@ -388,16 +388,27 @@ namespace Hollowtide.Core
     /// A field added after saves were made (13 Nov evening): a save from before it loads, the field left at its default. Read by the game's
     /// Snapshot; any other change of a saved type's shape still refuses the save. Only on a field of a class: a struct held in an array (Building,
     /// BeltPiece...) is written without its shape, so a field added to one cannot be told apart in an old save.
+    /// 15 Nov (his day 5 save refused by the next build): each one says from which save generation on it is saved, so a save made between two
+    /// generations loads too, with exactly the fields it had. Generation 1 is every field added up to the build he plays on 15 Nov (c24b967);
+    /// a field added later takes the next number (Snapshot.TopGeneration is the highest in use). A save made before any is generation 0.
     /// </summary>
     [System.AttributeUsage(System.AttributeTargets.Field)]
-    public sealed class SaveAddedAttribute : System.Attribute { }
+    public sealed class SaveAddedAttribute : System.Attribute
+    {
+        public readonly int Since;
+        public SaveAddedAttribute(int since = 1) { Since = since; }
+    }
 
     /// <summary>
     /// 14 Nov: a field no longer saved, kept only so a save made while it was can still be read (read from such a save, never written). The
-    /// type converts it after loading. Same rule as SaveAdded: a field of a class only.
+    /// type converts it after loading. Same rule as SaveAdded: a field of a class only. Since: the first save generation without it.
     /// </summary>
     [System.AttributeUsage(System.AttributeTargets.Field)]
-    public sealed class SaveRemovedAttribute : System.Attribute { }
+    public sealed class SaveRemovedAttribute : System.Attribute
+    {
+        public readonly int Since;
+        public SaveRemovedAttribute(int since = 1) { Since = since; }
+    }
 
     public struct Building
     {

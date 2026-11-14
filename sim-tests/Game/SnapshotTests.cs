@@ -49,6 +49,44 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_state_of_every_save_generation_loads_and_plays_on_the_same()
+        {
+            // 15 Nov (his day 5 save refused by the build after c24b967: it held the fields added up to then, not leadWaited, and the loader knew
+            // only "all of them" or "none"): a state written as each generation wrote it loads with the fields it had and plays on the same.
+            Assert.True(Snapshot.TopGeneration >= 2);
+            var sim = Played(out _);
+            for (int g = 0; g <= Snapshot.TopGeneration; g++)
+            {
+                var back = Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), sim.SaveStateAt(g), Keep);
+                Assert.Equal(sim.TickCount, back.TickCount);
+                Assert.Equal(sim.Hash(), back.Hash());
+                var again = Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), sim.SaveStateAt(g), Keep);
+                for (int i = 0; i < 20 * 10; i++) { back.Tick(); again.Tick(); }
+                Assert.Equal(again.Hash(), back.Hash());
+            }
+        }
+
+        [Fact]
+        public void His_day_5_save_from_the_build_he_plays_loads()
+        {
+            // 15 Nov: the state the game wrote when he quit on day 5 (sim c24b967, content cae228a, seed 2). Every later build must load it; only a
+            // content change may refuse it (that is by design: the build then plays the command log instead).
+            var path = Path.Combine(Fixtures.RepoRoot, "docs", "playtest", "replays", "2026-11-14-day5-save-c24b967.state");
+            var bytes = File.ReadAllBytes(path);
+            int at = 0;   // the game's slot file puts a header of its own before the sim's "HTS1"
+            for (int i = 0; i + 4 <= bytes.Length && i < 256; i++)
+                if (bytes[i] == (byte)'H' && bytes[i + 1] == (byte)'T' && bytes[i + 2] == (byte)'S' && bytes[i + 3] == (byte)'1') { at = i; break; }
+            bytes = bytes.Skip(at).ToArray();
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
+            Hollowtide.Game.Sim sim;
+            try { sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(Fixtures.ContentDir), bytes, new SimOptions { CrowdSpacingScale = 1f }); }
+            catch (SnapshotRefused e) when (e.Message.StartsWith("the content has changed")) { return; }   // content moved on since cae228a: by design
+            Assert.Equal(26018, sim.TickCount);
+            Assert.Equal(5, sim.State.Clock.Day);
+            for (int i = 0; i < 20 * 5; i++) sim.Tick();   // and plays on (leadWaited, added after it, starts empty)
+        }
+
+        [Fact]
         public void A_state_comes_back_on_the_same_tick_and_hash_and_plays_on_the_same()
         {
             var sim = Played(out _);

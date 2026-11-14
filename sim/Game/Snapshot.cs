@@ -50,13 +50,16 @@ namespace Hollowtide.Game
 
         // ----- writing -----
 
-        public static byte[] Write(object root, Header header, IEnumerable<object> externalRoots) => Write(root, header, externalRoots, false);
+        public static byte[] Write(object root, Header header, IEnumerable<object> externalRoots) => Write(root, header, externalRoots, -1);
 
-        /// <param name="asBefore">Tests only (13 Nov evening): the state as a build from before the [SaveAdded] fields wrote it.</param>
-        internal static byte[] Write(object root, Header header, IEnumerable<object> externalRoots, bool asBefore)
+        /// <param name="generation">Tests only (13 Nov evening, generations 15 Nov): the state as a build of that save generation wrote it (0: before
+        /// any [SaveAdded] field); -1 is this build.</param>
+        internal static byte[] Write(object root, Header header, IEnumerable<object> externalRoots, int generation)
         {
             var externals = Walk(externalRoots);
-            var w = new Writer(externals.index, asBefore);
+            bool asBefore = generation >= 0 && generation < TopGeneration;
+            Func<Type, ulong> shapeOf = t => asBefore ? ShapeAt(t, generation) : Shape(t);
+            var w = new Writer(externals.index, asBefore ? generation : -1);
             w.ids[root] = 0;
             w.WriteFields(root, root.GetType());
 
@@ -72,14 +75,14 @@ namespace Hollowtide.Game
             o.Write(header.Tick);
             o.Write(header.Hash);
             o.Write(PortableName(root.GetType()));
-            o.Write(asBefore ? OldShape(root.GetType()) : Shape(root.GetType()));
+            o.Write(shapeOf(root.GetType()));
             o.Write(externals.list.Count);
-            o.Write(externals.shape);
+            o.Write(asBefore ? externals.shapes[generation] : externals.shape);
             o.Write(w.types.Count);
             foreach (var t in w.types)
             {
                 o.Write(PortableName(t));
-                o.Write(asBefore ? OldShape(t) : Shape(t));
+                o.Write(shapeOf(t));
             }
             var body = Pack(w.stream.ToArray());                         // squeezed: most of a game is zeros and repeats (44 MB raw, 11 Nov)
             o.Write(body.Length);
@@ -124,16 +127,19 @@ namespace Hollowtide.Game
                 r.ReadInt32(); r.ReadInt32(); r.ReadString(); r.ReadUInt64(); r.ReadInt32(); r.ReadBoolean(); r.ReadInt32(); r.ReadInt32(); r.ReadUInt64();
                 if (r.ReadString() != PortableName(root.GetType())) throw new SnapshotRefused("the game has changed since this save");
                 ulong rootShape = r.ReadUInt64();
-                bool rootOlder = rootShape != Shape(root.GetType());
-                if (rootOlder && rootShape != OldShape(root.GetType())) throw new SnapshotRefused("the game has changed since this save");
+                var olderTypes = new Dictionary<Type, int>();
+                if (rootShape != Shape(root.GetType()))
+                {
+                    int g = GenerationOf(root.GetType(), rootShape);
+                    if (g < 0) throw new SnapshotRefused("the game has changed since this save");
+                    olderTypes[root.GetType()] = g;
+                }
                 var externals = Walk(externalRoots);
                 int savedCount = r.ReadInt32(); ulong savedShape = r.ReadUInt64();
-                if (savedCount != externals.list.Count || (savedShape != externals.shape && savedShape != externals.oldShape))   // 14 Nov: content numbers added since ([SaveAdded]) keep old saves
+                if (savedCount != externals.list.Count || (savedShape != externals.shape && Array.IndexOf(externals.shapes, savedShape) < 0))   // 14 Nov: content numbers added since ([SaveAdded]) keep old saves
                     throw new SnapshotRefused($"the content has changed since this save ({savedCount} content objects, shape {savedShape:x16}; this build {externals.list.Count}, {externals.shape:x16})");
                 int nTypes = r.ReadInt32();
                 var types = new Type[nTypes];
-                var olderTypes = new HashSet<Type>();
-                if (rootOlder) olderTypes.Add(root.GetType());
                 for (int i = 0; i < nTypes; i++)
                 {
                     string name = r.ReadString();
@@ -143,9 +149,11 @@ namespace Hollowtide.Game
                     if (Shape(t) != shape)
                     {
                         // 13 Nov evening (his Continue refused after PlaceBelt gained PressedOn and ReleasedOn): saved before fields marked
-                        // [SaveAdded] existed, it loads without them; any other change of shape still refuses.
-                        if (OldShape(t) != shape) throw new SnapshotRefused("a part of the game changed shape: " + t.FullName);
-                        olderTypes.Add(t);
+                        // [SaveAdded] existed, it loads without them; any other change of shape still refuses. 15 Nov: by generation, so a save
+                        // made between two added fields (his day 5 save, before leadWaited) loads with the fields it had.
+                        int g = GenerationOf(t, shape);
+                        if (g < 0) throw new SnapshotRefused("a part of the game changed shape: " + t.FullName);
+                        olderTypes[t] = g;
                     }
                     types[i] = t;
                 }
@@ -153,7 +161,7 @@ namespace Hollowtide.Game
                 var body = r.ReadBytes(len);
                 if (body.Length != len) throw new SnapshotRefused("the save is cut short");
                 var rd = new Reader(new BinaryReader(new MemoryStream(Unpack(body))), types, externals.list);
-                foreach (var ot in olderTypes) rd.older.Add(ot);
+                foreach (var ot in olderTypes) rd.older[ot.Key] = ot.Value;
                 rd.objects.Add(root);
                 rd.ReadFields(root, root.GetType());
                 foreach (var o in rd.objects) Rehash(o);
@@ -307,38 +315,79 @@ namespace Hollowtide.Game
         }
 
 
-        static readonly Dictionary<Type, FieldInfo[]> oldFieldCache = new Dictionary<Type, FieldInfo[]>();
-        static readonly Dictionary<Type, ulong> oldShapeCache = new Dictionary<Type, ulong>();
+        static readonly Dictionary<(Type, int), FieldInfo[]> oldFieldCache = new Dictionary<(Type, int), FieldInfo[]>();
+        static readonly Dictionary<(Type, int), ulong> oldShapeCache = new Dictionary<(Type, int), ulong>();
+        static int topGeneration = -1;
 
-        /// <summary>The type's fields as saves made before its [SaveAdded] fields had them.</summary>
-        static FieldInfo[] OldFields(Type t)
+        /// <summary>
+        /// 15 Nov: the highest save generation any [SaveAdded] or [SaveRemoved] field names (Core and Game). A save of generation g holds the fields
+        /// added up to g and not removed by g; this build writes the top one and reads any from 0 up.
+        /// </summary>
+        internal static int TopGeneration
+        {
+            get
+            {
+                if (topGeneration >= 0) return topGeneration;
+                int top = 0;
+                foreach (var a in new[] { typeof(Hollowtide.Core.World).Assembly, typeof(Snapshot).Assembly })
+                    foreach (var t in a.GetTypes())
+                        foreach (var fi in t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                        {
+                            var add = fi.GetCustomAttribute<Hollowtide.Core.SaveAddedAttribute>();
+                            var rem = fi.GetCustomAttribute<Hollowtide.Core.SaveRemovedAttribute>();
+                            if (add != null) top = Math.Max(top, add.Since);
+                            if (rem != null) top = Math.Max(top, rem.Since);
+                        }
+                return topGeneration = top;
+            }
+        }
+
+        /// <summary>The type's fields as a save of that generation wrote them (0: before any [SaveAdded] field).</summary>
+        static FieldInfo[] FieldsAt(Type t, int generation)
         {
             lock (oldFieldCache)
             {
-                if (oldFieldCache.TryGetValue(t, out var f)) return f;
+                if (oldFieldCache.TryGetValue((t, generation), out var f)) return f;
                 var list = new List<FieldInfo>();
-                foreach (var fi in AllFields(t)) if (fi.GetCustomAttribute<Hollowtide.Core.SaveAddedAttribute>() == null) list.Add(fi);   // removed ones were there then
+                foreach (var fi in AllFields(t))
+                {
+                    var add = fi.GetCustomAttribute<Hollowtide.Core.SaveAddedAttribute>();
+                    var rem = fi.GetCustomAttribute<Hollowtide.Core.SaveRemovedAttribute>();
+                    if (add != null && add.Since > generation) continue;     // not saved yet then
+                    if (rem != null && rem.Since <= generation) continue;    // no longer saved by then
+                    list.Add(fi);
+                }
                 f = list.ToArray();
-                oldFieldCache[t] = f;
+                oldFieldCache[(t, generation)] = f;
                 return f;
             }
         }
 
-        /// <summary>Shape over OldFields: what a save made before the [SaveAdded] fields wrote for this type.</summary>
-        internal static ulong OldShape(Type t)
+        /// <summary>Shape over FieldsAt: what a save of that generation wrote for this type.</summary>
+        internal static ulong ShapeAt(Type t, int generation)
         {
             lock (oldShapeCache)
             {
-                if (oldShapeCache.TryGetValue(t, out ulong h)) return h;
-                if (t.IsArray || t.IsPrimitive || t.IsEnum || t == typeof(string) || Collection(t) != CollectionKind.None) { h = Shape(t); oldShapeCache[t] = h; return h; }
+                if (oldShapeCache.TryGetValue((t, generation), out ulong h)) return h;
+                if (t.IsArray || t.IsPrimitive || t.IsEnum || t == typeof(string) || Collection(t) != CollectionKind.None) { h = Shape(t); oldShapeCache[(t, generation)] = h; return h; }
                 h = 14695981039346656037UL;
                 void Mix(string s) { foreach (char c in s) { h ^= c; h *= 1099511628211UL; } h ^= 0xff; h *= 1099511628211UL; }
                 Mix(PortableName(t));
-                foreach (var f in OldFields(t)) { Mix(f.Name); Mix(PortableName(f.FieldType)); }
-                oldShapeCache[t] = h;
+                foreach (var f in FieldsAt(t, generation)) { Mix(f.Name); Mix(PortableName(f.FieldType)); }
+                oldShapeCache[(t, generation)] = h;
                 return h;
             }
         }
+
+        /// <summary>The generation whose shape of this type is that one, newest first; -1 when none is.</summary>
+        static int GenerationOf(Type t, ulong shape)
+        {
+            if (Shape(t) == shape) return TopGeneration;
+            for (int g = TopGeneration; g >= 0; g--) if (ShapeAt(t, g) == shape) return g;
+            return -1;
+        }
+
+        internal static ulong OldShape(Type t) => ShapeAt(t, 0);
 
         static ulong Shape(Type t)
         {
@@ -411,12 +460,14 @@ namespace Hollowtide.Game
         /// <summary>A leaf of the walk: its own object is matched but nothing inside it is followed (the content's JSON tree).</summary>
         static bool Leaf(Type t) => t.Namespace != null && t.Namespace.StartsWith("Newtonsoft", StringComparison.Ordinal);
 
-        static (List<object> list, Dictionary<object, int> index, ulong shape, ulong oldShape) Walk(IEnumerable<object> roots)
+        static (List<object> list, Dictionary<object, int> index, ulong shape, ulong[] shapes) Walk(IEnumerable<object> roots)
         {
             var list = new List<object>();
             var index = new Dictionary<object, int>(RefEq.Instance);
             var stack = new Stack<object>();
-            ulong h = 14695981039346656037UL, ho = h;   // ho: the same over OldShape, as a build before the content's [SaveAdded] fields saw it
+            ulong h = 14695981039346656037UL;
+            var ho = new ulong[TopGeneration + 1];   // the same over each generation's shapes, as a build of that generation saw the content
+            for (int g = 0; g < ho.Length; g++) ho[g] = h;
             void Visit(object o)
             {
                 if (o == null || o is string || o is Delegate || o is Type || index.ContainsKey(o)) return;
@@ -425,7 +476,7 @@ namespace Hollowtide.Game
                 index[o] = list.Count;
                 list.Add(o);
                 h ^= Shape(t); h *= 1099511628211UL;
-                ho ^= OldShape(t); ho *= 1099511628211UL;
+                for (int g = 0; g < ho.Length; g++) { ho[g] ^= ShapeAt(t, g); ho[g] *= 1099511628211UL; }
                 if (Leaf(t)) return;
                 if (o is Array a)
                 {
@@ -458,10 +509,10 @@ namespace Hollowtide.Game
             readonly Dictionary<Type, int> typeIndex = new Dictionary<Type, int>();
             readonly Dictionary<object, int> externals;
 
-            /// <summary>Tests only: write as a build from before the [SaveAdded] fields did (without them, their old shapes).</summary>
-            public readonly bool asBefore;
+            /// <summary>Tests only: write as a build of this save generation did (its fields, their shapes); -1 is this build.</summary>
+            public readonly int generation;
 
-            public Writer(Dictionary<object, int> externals, bool asBefore = false) { w = new BinaryWriter(stream); this.externals = externals; this.asBefore = asBefore; }
+            public Writer(Dictionary<object, int> externals, int generation = -1) { w = new BinaryWriter(stream); this.externals = externals; this.generation = generation; }
 
             int TypeId(Type t)
             {
@@ -476,7 +527,7 @@ namespace Hollowtide.Game
 
             public void WriteFields(object o, Type t)
             {
-                foreach (var f in asBefore ? OldFields(t) : Fields(t)) WriteValue(f.GetValue(o), f.FieldType);
+                foreach (var f in generation >= 0 ? FieldsAt(t, generation) : Fields(t)) WriteValue(f.GetValue(o), f.FieldType);
             }
 
             public void WriteValue(object v, Type declared)
@@ -608,14 +659,14 @@ namespace Hollowtide.Game
             readonly Type[] types;
             readonly List<object> externals;
             public readonly List<object> objects = new List<object>();
-            /// <summary>Types saved before their [SaveAdded] fields existed: read without them (they keep their default).</summary>
-            public readonly HashSet<Type> older = new HashSet<Type>();
+            /// <summary>Types saved by an older generation: read with the fields that generation saved (the others keep their default).</summary>
+            public readonly Dictionary<Type, int> older = new Dictionary<Type, int>();
 
             public Reader(BinaryReader r, Type[] types, List<object> externals) { this.r = r; this.types = types; this.externals = externals; }
 
             public void ReadFields(object o, Type t)
             {
-                foreach (var f in older.Contains(t) ? OldFields(t) : Fields(t)) f.SetValue(o, ReadValue(f.FieldType));
+                foreach (var f in older.TryGetValue(t, out int g) ? FieldsAt(t, g) : Fields(t)) f.SetValue(o, ReadValue(f.FieldType));
             }
 
             public object ReadValue(Type declared)

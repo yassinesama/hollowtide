@@ -96,6 +96,97 @@ namespace Hollowtide.Headless
                 }
                 Console.WriteLine($"belt {w.BeltPieces.IdOf(p)} {q.From} > {q.To} into {next}{(q.Stopped ? " STOPPED" : "")}: {string.Join(", ", items.Select(kv => kv.Key + " " + kv.Value))}");
             }
+            // Routers (15 Nov, his day 5 exit save): as loaded, then run on INSPECT_RUN ticks (default 2400) and time how long each one's lead item
+            // sits at its edge, and how long it sat there while another exit could have taken it (OPENWAIT). INSPECT_RULES=n runs on under that level.
+            if (int.TryParse(Environment.GetEnvironmentVariable("INSPECT_RULES"), out int rulesAt)) { w.Rules = rulesAt; Console.WriteLine($"rules level set to {rulesAt}"); }
+            Func<OutWay, string> wayName = o => o.Kind == OutWayKind.BeltStart ? $"belt {w.BeltPieces.IdOf(o.Slot)}" : o.Kind == OutWayKind.Fork ? "fork" : $"{t.Buildings[w.Buildings.Items[o.Slot].Kind].Name} {w.Buildings.Items[o.Slot].Id}";
+            Action<string> dump = label =>
+            {
+                for (int b = 0; b < w.Buildings.High; b++)
+                {
+                    if (!w.Buildings.IsAlive(b)) continue;
+                    var m = w.Buildings.Items[b];
+                    if (t.Buildings[m.Kind].Role != BuildingRole.Merge) continue;
+                    var cross = new List<string>();
+                    for (int i = 0; i < m.CrossCount; i++) { var f = m.Crossing[i]; cross.Add($"{st.ItemName(f.Item)} way {f.Way} {f.Dist:0.00}/{f.Leg1 + f.Leg2:0.00}"); }
+                    var outs = new List<string>();
+                    for (int i = 0; i < m.OutWayCount; i++) outs.Add($"{i}:{wayName(m.OutWays[i])}");
+                    Console.WriteLine($"{label} router {m.Id} at {m.Pos}: idle {m.Idle}, ins {m.InPieceCount}+{m.InFromCount}+{m.InForkCount}, outs [{string.Join(", ", outs)}], crossing [{string.Join("; ", cross)}]");
+                }
+            };
+            dump("LOADED");
+            int run = int.TryParse(Environment.GetEnvironmentVariable("INSPECT_RUN"), out int rr) ? rr : 2400;
+            var waitSince = new Dictionary<int, (int item, int tick)>();
+            var worst = new Dictionary<int, (int ticks, int item, int way, int atTick)>();
+            var stuckOpen = new Dictionary<int, int>();
+            var lastCount = new Dictionary<int, int>();
+            for (int k2 = 0; k2 < run && sim.Outcome == Outcome.Running; k2++)
+            {
+                sim.Tick();
+                // INSPECT_TRACE=routerId[,every]: that router's crossing and what each exit would take, every n ticks (default 20).
+                var traceArg = Environment.GetEnvironmentVariable("INSPECT_TRACE");
+                if (!string.IsNullOrEmpty(traceArg))
+                {
+                    var ta = traceArg.Split(',');
+                    int every = ta.Length > 1 ? int.Parse(ta[1]) : 20;
+                    if (sim.TickCount % every == 0)
+                        for (int b = 0; b < w.Buildings.High; b++)
+                        {
+                            if (!w.Buildings.IsAlive(b) || w.Buildings.Items[b].Id != int.Parse(ta[0])) continue;
+                            var m = w.Buildings.Items[b];
+                            var cross = new List<string>();
+                            for (int i = 0; i < m.CrossCount; i++) { var f = m.Crossing[i]; cross.Add($"{st.ItemName(f.Item)} way {f.Way} {f.Dist:0.00}/{f.Leg1 + f.Leg2:0.00}"); }
+                            var outs = new List<string>();
+                            for (int i = 0; i < m.OutWayCount; i++)
+                            {
+                                var o = m.OutWays[i];
+                                string s = wayName(o);
+                                if (o.Kind == OutWayKind.Building)
+                                {
+                                    var ob = w.Buildings.Items[o.Slot];
+                                    s += m.CrossCount > 0 ? $" takes {w.Accepts(ob, m.Crossing[0].Item)}" : "";
+                                    if (t.Buildings[ob.Kind].Role == BuildingRole.Merge) s += $" crossing {ob.CrossCount}";
+                                    else { var sh = new List<string>(); for (int i2 = 0; i2 < ob.Shots.Length; i2++) if (ob.Shots[i2] > 0 || ob.Stock[i2] > 0) sh.Add($"{st.ItemName(i2)} {ob.Stock[i2]}/{ob.Shots[i2]}"); s += $" [{string.Join(" ", sh)}]"; }
+                                }
+                                outs.Add($"{i}:{s}");
+                            }
+                            Console.WriteLine($"TRACE t{sim.TickCount} router {m.Id}: stall {m.Stall}, robin {m.OutRoundRobin}, crossing [{string.Join("; ", cross)}], outs [{string.Join(", ", outs)}]");
+                        }
+                }
+                for (int b = 0; b < w.Buildings.High; b++)
+                {
+                    if (!w.Buildings.IsAlive(b)) continue;
+                    var m = w.Buildings.Items[b];
+                    if (t.Buildings[m.Kind].Role != BuildingRole.Merge) continue;
+                    bool waiting = m.CrossCount > 0 && m.Crossing[0].Dist >= m.Crossing[0].Leg1 + m.Crossing[0].Leg2 - 1e-4f;
+                    if (!waiting) { waitSince.Remove(m.Id); continue; }
+                    var lead = m.Crossing[0];
+                    if (!waitSince.TryGetValue(m.Id, out var ws) || ws.item != lead.Item) { ws = (lead.Item, sim.TickCount); waitSince[m.Id] = ws; }
+                    int held = sim.TickCount - ws.tick;
+                    if (!worst.TryGetValue(m.Id, out var wv) || held > wv.ticks) worst[m.Id] = (held, lead.Item, lead.Way, sim.TickCount);
+                    // Another exit could take it right now while it waits for its own: the fault level 10 fixes.
+                    bool otherOpen = false;
+                    for (int i = 0; i < m.OutWayCount && !otherOpen; i++)
+                    {
+                        if (i == lead.Way) continue;
+                        var o = m.OutWays[i];
+                        if (o.Kind == OutWayKind.BeltStart) otherOpen = w.CanAppend(o.Slot, w.Tables.Belt.Spacing);
+                        else if (o.Kind == OutWayKind.Building)
+                        {
+                            var ob = w.Buildings.Items[o.Slot];
+                            otherOpen = t.Buildings[ob.Kind].Role != BuildingRole.Merge && w.Working(o.Slot) && w.Accepts(ob, lead.Item);   // a router beside it only pulls what it can pass on: not counted, as the sim's own give-up
+                        }
+                    }
+                    if (otherOpen) { stuckOpen[m.Id] = (stuckOpen.TryGetValue(m.Id, out int so) ? so : 0) + 1; }
+                }
+            }
+            Console.WriteLine($"ran {run} ticks to tick {sim.TickCount}");
+            foreach (var kv in worst.OrderByDescending(kv => kv.Value.ticks))
+                Console.WriteLine($"WAIT router {kv.Key}: lead held up to {kv.Value.ticks} ticks ({kv.Value.ticks / 20f:0.0} s), {st.ItemName(kv.Value.item)} on way {kv.Value.way}, ending tick {kv.Value.atTick}");
+            foreach (var kv in stuckOpen.OrderByDescending(kv => kv.Value))
+                Console.WriteLine($"OPENWAIT router {kv.Key}: {kv.Value} ticks ({kv.Value / 20f:0.0} s) its lead waited while another exit could take it");
+            Console.WriteLine($"OPENWAIT total routers {stuckOpen.Count}");
+            dump("AFTER");
             return 0;
         }
     }

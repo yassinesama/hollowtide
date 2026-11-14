@@ -73,16 +73,19 @@ namespace Hollowtide.Game
         public byte[] SaveState() => SaveState(false);
 
         /// <summary>Tests only (13 Nov evening): the state as a build from before the [SaveAdded] fields saved it.</summary>
-        internal byte[] SaveState(bool asBefore)
+        internal byte[] SaveState(bool asBefore) => SaveStateAt(asBefore ? 0 : -1);
+
+        /// <summary>Tests only (15 Nov): the state as a build of that save generation saved it (Snapshot.TopGeneration is this build; -1 too).</summary>
+        internal byte[] SaveStateAt(int generation)
         {
-            // As before 14 Nov: the commands as objects (played), not as text.
-            if (asBefore) { played.Clear(); played.AddRange(CommandLog.Read(playedLines.ToArray()).Commands); }
+            // As before 14 Nov (generation 0): the commands as objects (played), not as text.
+            if (generation == 0) { played.Clear(); played.AddRange(CommandLog.Read(playedLines.ToArray()).Commands); }
             try
             {
                 return Snapshot.Write(this, new Snapshot.Header
                 {
                     Map = Path.GetFileName(Map.Key), Seed = startSeed, Ring = Content.MaxRing, Tutorial = tutorial != null, GuidedGame = tutGame, Tick = TickCount, Hash = Hash(),
-                }, SnapshotExternals(), asBefore);
+                }, SnapshotExternals(), generation);
             }
             finally { played.Clear(); }
         }

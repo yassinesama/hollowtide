@@ -46,7 +46,10 @@ namespace Hollowtide.World
         float[] flashEnd;
         public void Flash(Vector3 at, Color c, float seconds)
         {
-            if (flashes == null)
+            // 13 Nov night: a new run (the start menu's game, Play again) destroys every child of the world, the two lights with
+            // it, while this array kept pointing at them: every frame after, ShowFlashes threw on a destroyed light (152400 times
+            // in his night 6, one exception with its stack a frame, and no landing flash ever lit). Made again when gone.
+            if (flashes == null || flashes[0] == null || flashes[1] == null)
             {
                 flashes = new Light[2]; flashEnd = new float[2];
                 for (int i = 0; i < 2; i++) { var go = new GameObject("landing flash"); go.transform.SetParent(transform, false); flashes[i] = go.AddComponent<Light>(); flashes[i].type = LightType.Point; flashes[i].range = 7f; flashes[i].intensity = 4f; flashes[i].enabled = false; }
@@ -60,7 +63,7 @@ namespace Hollowtide.World
         void ShowFlashes()
         {
             if (flashes == null) return;
-            for (int i = 0; i < 2; i++) if (flashes[i].enabled && Time.time > flashEnd[i]) flashes[i].enabled = false;
+            for (int i = 0; i < 2; i++) if (flashes[i] != null && flashes[i].enabled && Time.time > flashEnd[i]) flashes[i].enabled = false;
         }
 
         // Arrows that hit stay in the ground at the spot for a second, then go.
@@ -165,6 +168,16 @@ namespace Hollowtide.World
         static readonly Color AutumnTint = new Color(1.35f, 0.72f, 0.32f);
 
         static readonly Color GrassSummer = new Color(0.3f, 0.5f, 0.2f);
+        // The land past the map's edges (13 Nov, Yassine's shot 20:48: zoomed at the valley's north end the camera saw past the
+        // edge onto the black clear colour). A wide flat skirt under the map in a hazy land colour by season, and the clear
+        // colour the same, so past the edge the land just fades on: never a void. Darker at night with the rest of the light.
+        static readonly Color EdgeSummer = new Color(0.26f, 0.40f, 0.22f), EdgeAutumn = new Color(0.42f, 0.36f, 0.20f), EdgeWinter = new Color(0.78f, 0.82f, 0.86f);
+        const float SkirtSize = 1400f;
+        // Winter snow patches on buildings, walls and bodies (WorldToon _SnowPatch): about a third of the up faces covered, a face
+        // counts as up past normal y 0.75, patches about 0.45 m across.
+        public static float PatchCover = 0.33f, PatchUp = 0.75f, PatchSize = 0.45f;   // past the far clip (600 m) from any spot the camera can stand
+        Material skirt;
+        public static Color EdgeNow { get; private set; }
 
         void Update()
         {
@@ -173,6 +186,7 @@ namespace Hollowtide.World
                 // A new run (Play again): throw the old models away and build again.
                 foreach (Transform child in transform) Destroy(child.gameObject);
                 if (sun != null) Destroy(sun.gameObject);
+                flashes = null;   // its lights were children: made again on the next landing
                 ready = false;
             }
             if (!ready)
@@ -460,6 +474,7 @@ namespace Hollowtide.World
             terrain.Painted = groundPainted;
             terrain.NodeColor = NodeColor;
             terrain.Decorate = DecorateNode;
+            BuildSkirt();
             Ground.Build(sim.Map);   // plateau heights first: everything placed after stands on them
             terrain.Build(sim.Map);
             BuildMountains(sim.Map);
@@ -1843,10 +1858,39 @@ namespace Hollowtide.World
             Shader.SetGlobalFloat("_HollowtideNight", 1f - dayness);   // the bodies' rim light grows at night (WorldToon)
             Shader.SetGlobalColor("_HollowtideAmbient", amb);
             Shader.SetGlobalFloat("_HollowtideSnow", winter);   // snow on every face that looks up (WorldToon)
-            rig.Cam.backgroundColor = Color.Lerp(new Color(0.04f, 0.05f, 0.12f), new Color(0.45f, 0.65f, 0.9f), dayness);
+            // Buildings, walls and bodies wear patches (13 Nov, Yassine: "snow residuals"): the three numbers in one place.
+            Shader.SetGlobalFloat("_HollowtidePatchCover", PatchCover);
+            Shader.SetGlobalFloat("_HollowtidePatchUp", PatchUp);
+            Shader.SetGlobalFloat("_HollowtidePatchSize", PatchSize);
+            // Past the map: the skirt and the clear colour share the season's land colour, dimmed at night (was a sky blue by day
+            // and near black by night, which showed as a black band past the far edge).
+            var edge = Color.Lerp(Color.Lerp(EdgeSummer, EdgeAutumn, autumn), EdgeWinter, winter) * Mathf.Lerp(0.42f, 1f, dayness);
+            edge.a = 1f;
+            EdgeNow = edge;
+            if (skirt != null) skirt.SetColor("_BaseColor", edge);
+            rig.Cam.backgroundColor = edge;
             // A painted ground keeps its own colours (the shader's snow whitens it in winter); the plain one is tinted.
             // Winter's white comes from the shader's patchy snow on every map now, so the ground keeps its own colour.
             ground.SetColor("_BaseColor", (groundPainted ? Color.white : GrassSummer) * Mathf.Lerp(0.88f, 1f, dayness));
+        }
+
+        // A flat skirt far wider than any view, a little under the map's ground so it never shows through it; lit by nothing
+        // (its colour is set each frame with the light, so it matches the clear colour exactly), casts and takes no shadow.
+        void BuildSkirt()
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = "edge skirt";
+            Destroy(go.GetComponent<Collider>());
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = new Vector3(0f, -0.25f, 0f);
+            go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            go.transform.localScale = new Vector3(SkirtSize, SkirtSize, 1f);
+            skirt = WorldKit.Flat(EdgeSummer);   // the flat unlit colour (in Resources, so in every build)
+            skirt.renderQueue = 1990;   // drawn before everything, writing no depth: anything on the map draws over it
+            var r = go.GetComponent<MeshRenderer>();
+            r.sharedMaterial = skirt;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
         }
 
         // The core, a dummy 2 by 2 until the real one arrives (DESIGN.md, 5 Nov 13:40). It grows with its

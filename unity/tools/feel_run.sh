@@ -3,6 +3,7 @@
 # each stopped after 5 minutes if it does not quit by itself. Never runs beside the player's open game.
 # Usage: unity/tools/with-lock.sh unity/tools/feel_run.sh <run file> [nobuild]
 # nobuild runs on the app already built.
+# HOLLOWTIDE_APP=<repo>/unity/build/mac-mono/Hollowtide.app runs the quick (Mono) build; the build step is then make quick-steps.
 # Each line of the run file: <log path> <app arguments>
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -12,10 +13,12 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
 if [ "${2:-}" != "nobuild" ]; then
 echo "$(date +%H:%M:%S) build and smoke"
-make -C "$ROOT" --no-print-directory mac-steps > "$ROOT/unity/Logs/build-set.log" 2>&1 || { echo "build or swap stopped, see $ROOT/unity/Logs/build-set.log"; tail -3 "$ROOT/unity/Logs/build-set.log" | cut -c1-200; exit 1; }
+case "${HOLLOWTIDE_APP:-}" in *mac-mono*) steps=quick-steps ;; *) steps=mac-steps ;; esac
+make -C "$ROOT" --no-print-directory "$steps" > "$ROOT/unity/Logs/build-set.log" 2>&1 || { echo "build or swap stopped, see $ROOT/unity/Logs/build-set.log"; tail -3 "$ROOT/unity/Logs/build-set.log" | cut -c1-200; exit 1; }
 tail -1 "$ROOT/unity/Logs/build-set.log" | cut -c1-200
 fi
 
+echo "$(date +%H:%M:%S) app: ${HOLLOWTIDE_APP:-$ROOT/unity/build/mac/Hollowtide.app}"
 while read -r log args; do
   [ -z "$log" ] && continue
   if ! bash "$ROOT/tools/one-game.sh"; then echo "runs held"; exit 0; fi

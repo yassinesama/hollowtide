@@ -67,7 +67,7 @@ namespace Hollowtide.World
         {
             var sk = SkinnedSource(file);
             if (!skinnedBody.TryGetValue(file, out var body))
-                skinnedBody[file] = body = WorldKit.NoSnow(WorldKit.Toon(Color.white, Resources.Load<Texture2D>(sk.tex), 3f));
+                skinnedBody[file] = body = WorldKit.BodySnow(WorldKit.Toon(Color.white, Resources.Load<Texture2D>(sk.tex), 3f));
             eyes ??= WorldKit.NoSnow(WorldKit.Toon(EyeGlow, null, 0f, EyeGlow * 1.3f));
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
@@ -375,7 +375,7 @@ namespace Hollowtide.World
             bool skinnedKind = SkinnedSource(file).model != null;
             if (skinnedKind) DressSkinned(go, file);
             // Content's one "creature" material over its palette picture, in our toon look (point filter, as the oak set).
-            skin ??= WorldKit.NoSnow(WorldKit.Toon(Color.white, Oak.Picture("creature_palette"), 2f));
+            skin ??= WorldKit.BodySnow(WorldKit.Toon(Color.white, Oak.Picture("creature_palette"), 2f));
             // A part named ..._glow (the eyes, the husk's visor slit) takes the bright glow instead and no tint.
             glow ??= WorldKit.NoSnow(WorldKit.Toon(new Color(0.45f, 0.88f, 1f), null, 0f, new Color(0.4f, 0.8f, 1.3f)));
             var all = go.GetComponentsInChildren<Renderer>(true);

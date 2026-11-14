@@ -13,7 +13,7 @@ namespace Hollowtide.World
     // A distant howl now and then at night. The UI plays its own clicks.
     public sealed class SoundPlayer : MonoBehaviour
     {
-        sealed class Shot { public AudioClip[] Clips; public float Volume, Jitter, Pitch = 1f, Delay; public int Max; }
+        sealed class Shot { public AudioClip[] Clips; public float Volume, Jitter, Pitch = 1f, Delay, VolumeJitter; public int Max; }   // VolumeJitter: each play quieter by up to this share (row "volumeJitter", 13 Nov)
         // Sounds waiting for their "delay" (the hound's landing, its air time after the leap).
         readonly List<(float at, string key, float volume, Vector2? where)> later = new List<(float, string, float, Vector2?)>();
         sealed class Loop { public string Name; public AudioSource Src; public float Volume, Fade; public HashSet<string> In = new HashSet<string>(); public string Season, Near; public AudioClip[] Clips; public List<int> Bag = new List<int>(); public int Last = -1, Played; }
@@ -91,7 +91,7 @@ namespace Hollowtide.World
                 {
                     var clips = Clips(p.Value["clip"]);
                     if (clips.Length == 0) continue;
-                    shots[p.Name] = new Shot { Clips = clips, Volume = (float?)p.Value["volume"] ?? defaultVolume, Jitter = (float?)p.Value["pitchJitter"] ?? defaultJitter, Max = (int?)p.Value["maxAtOnce"] ?? defaultMax, Pitch = (float?)p.Value["pitch"] ?? 1f, Delay = (float?)p.Value["delay"] ?? 0f };
+                    shots[p.Name] = new Shot { Clips = clips, Volume = (float?)p.Value["volume"] ?? defaultVolume, Jitter = (float?)p.Value["pitchJitter"] ?? defaultJitter, Max = (int?)p.Value["maxAtOnce"] ?? defaultMax, Pitch = (float?)p.Value["pitch"] ?? 1f, Delay = (float?)p.Value["delay"] ?? 0f, VolumeJitter = Mathf.Clamp01((float?)p.Value["volumeJitter"] ?? 0f) };
                 }
             if (t["loops"] is JObject lo)
                 foreach (var p in lo.Properties())
@@ -154,7 +154,7 @@ namespace Hollowtide.World
                 int detail = e.Type == EventTypes.ShotFired || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.HeroGathered
                     || e.Type == EventTypes.FireArrow || e.Type == EventTypes.ShieldBurnt || e.Type == EventTypes.BossSpecial || e.Type == EventTypes.TowerDry ? e.Kind
                     : e.Type == EventTypes.Died ? (e.Other == 2 ? -2 : e.Kind)
-                    : e.Type == EventTypes.Hit ? (e.Id == s.HearthId ? -3 : e.Kind)
+                    : e.Type == EventTypes.Hit ? HitDetail(e.Id, e.Kind, s.HearthId)
                     : e.Type == EventTypes.WaveStarted ? (e.Kind >= 0 ? BossBase + e.Kind : -5)
                     : e.Type == EventTypes.WallDestroyed ? e.Other   // 1 when it burnt down
                     : e.Type == EventTypes.BuildingDestroyed ? e.Other + stone   // 1 burnt down, 2 stone
@@ -321,7 +321,7 @@ namespace Hollowtide.World
             if (n >= sh.Max) return;   // a crowd: this sound is already playing enough times
             FeelHooks.Sounded(key, at.HasValue ? WorldKit.ToWorld(at.Value.x, at.Value.y) : (Vector3?)null);
             if (!UiGameBridge.SoundsOn) return;
-            PlayClip(key, sh.Clips[Random.Range(0, sh.Clips.Length)], sh.Volume * distanceVolume, sh.Pitch, sh.Jitter, 0f);
+            PlayClip(key, sh.Clips[Random.Range(0, sh.Clips.Length)], sh.Volume * distanceVolume * (1f - Random.Range(0f, sh.VolumeJitter)), sh.Pitch, sh.Jitter, 0f);
         }
 
         void PlayClip(string key, AudioClip clip, float volume, float pitch, float jitter, float _)
@@ -430,7 +430,17 @@ namespace Hollowtide.World
                     if ((extra == null || !shots.ContainsKey("Died." + extra)) && shots.ContainsKey("EnemyDied")) return "EnemyDied";
                 }
             }
-            else if (type == EventTypes.Hit) { if (detail == -3) return "HearthfireHit"; extra = detail >= 0 && detail < DamageKinds.Names.Length ? DamageKinds.Names[detail] : null; }
+            else if (type == EventTypes.Hit)
+            {
+                if (detail == -3) return "HearthfireHit";
+                // 13 Nov (sound, for his hit sounds): a hit on an enemy tries EnemyHit.<damage kind> first (EnemyHit.pierce: an
+                // arrow in an enemy, EnemyHit.physical: a blade), then the Hit.<damage kind> every hit had; walls, buildings and
+                // units never take the EnemyHit rows.
+                bool onEnemy = detail >= EnemyHitBase;
+                if (onEnemy) detail -= EnemyHitBase;
+                extra = detail >= 0 && detail < DamageKinds.Names.Length ? DamageKinds.Names[detail] : null;
+                if (onEnemy && extra != null && shots.ContainsKey("EnemyHit." + extra)) return "EnemyHit." + extra;
+            }
             else if (type == EventTypes.PhaseChanged) extra = detail >= 0 && detail < 3 ? Phases[detail] : null;
             else if (type == EventTypes.WaveStarted && detail >= BossBase)
             {
@@ -460,7 +470,26 @@ namespace Hollowtide.World
             return extra != null && shots.ContainsKey(name + "." + extra) ? name + "." + extra : name;
         }
 
-        const int BossBase = 1000;   // a wave's detail: the boss's enemy kind plus this
+        const int BossBase = 1000;
+        const int EnemyHitBase = 2000;   // a hit's detail: the damage kind plus this when the target is an enemy
+        static int HitDetail(int targetId, int damageKind, int hearthId)
+            => targetId == hearthId ? -3 : Hollowtide.Core.Ids.Kind(targetId) == Hollowtide.Core.Ids.KindEnemy ? EnemyHitBase + damageKind : damageKind;
+
+        // For the parade (scene "hitsound"): the key a Hit on this target with this damage kind plays, by the very code a real
+        // event takes. TestRow puts a row in under a key with another row's clips when sound's row is not in yet, so the routing
+        // is checked before the clips land; it says whether it had to.
+        public string HitKey(ISimSource sim, int targetId, string damageKind, int hearthId = 0)
+        {
+            int k = System.Array.IndexOf(DamageKinds.Names, damageKind);
+            return k < 0 ? null : KeyFor(sim, EventTypes.Hit, HitDetail(targetId, k, hearthId));
+        }
+        public bool TestRow(string key)
+        {
+            if (shots.ContainsKey(key)) return false;
+            foreach (var sh in shots.Values) { shots[key] = new Shot { Clips = sh.Clips, Volume = 0f, Max = 1 }; break; }
+            keyCache.Clear();
+            return true;
+        }   // a wave's detail: the boss's enemy kind plus this
         static string Name(IReadOnlyList<string> list, int i) => i >= 0 && i < list.Count ? list[i] : null;
     }
 }

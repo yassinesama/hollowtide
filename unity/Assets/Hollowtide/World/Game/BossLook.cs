@@ -503,7 +503,7 @@ namespace Hollowtide.World
                         Texture tex = null;
                         if (mats[i] != null) tex = mats[i].HasProperty("baseColorTexture") ? mats[i].GetTexture("baseColorTexture") : mats[i].mainTexture;
                         if (tex != null) tex.filterMode = FilterMode.Point;
-                        bone = WorldKit.NoSnow(WorldKit.Toon(Color.white, tex, 3f));
+                        bone = WorldKit.BodySnow(WorldKit.Toon(Color.white, tex, 3f));
                         b.Bone.Add(bone);
                     }
                     mats[i] = bone;

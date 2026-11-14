@@ -56,6 +56,13 @@ namespace Hollowtide.World
         readonly InstancedBatch[] frames = new InstancedBatch[Shapes], rails = new InstancedBatch[Shapes], running = new InstancedBatch[Shapes], still = new InstancedBatch[Shapes];
         readonly InstancedBatch[] greyFrames = new InstancedBatch[Shapes], greyRails = new InstancedBatch[Shapes], greyTops = new InstancedBatch[Shapes];
         InstancedBatch caps, wood, greyWood;
+        // A side join (13 Nov night, Yassine: "nothing has changed on the belt but I saw it starting to produce"): a tile fed on a
+        // flank (sim BeltSideIn: a maker joined on its side, a belt end arriving) wears an inlet on that side, a short tread from
+        // the tile's edge to its middle, so the join shows.
+        InstancedBatch inlets;
+        readonly List<Matrix4x4> inletAt = new List<Matrix4x4>();
+        readonly List<int> inletTile = new List<int>();
+        public static int InletsShown;   // the parade's side join check reads it
         bool oak;
         // How much each tile's shapes are scaled across the ground to fill one tile: the shapes reach the
         // tile's edges at plus and minus 1 (a 2 unit tile), so on a 1 unit tile they are drawn at half.
@@ -105,6 +112,15 @@ namespace Hollowtide.World
             }
             for (int k = 0; k < Shapes; k++) { frames[k].Draw(); rails[k].Draw(); running[k].Draw(); still[k].Draw(); greyFrames[k].Draw(); greyRails[k].Draw(); greyTops[k].Draw(); }
             caps.Draw(); wood.Draw(); greyWood.Draw();
+            inlets ??= new InstancedBatch(WorldKit.Primitive(PrimitiveType.Cube), WorldKit.Toon(new Color(0.66f, 0.48f, 0.28f), null, 2f), false);
+            inlets.Clear();
+            for (int j = 0; j < inletAt.Count; j++)
+            {
+                int t = inletTile[j];
+                if (t < cur.BeltCount && view.Contains(new Vector2(cur.BeltPosX[t], cur.BeltPosY[t])) && !cur.BeltGrey[t]) inlets.Add(inletAt[j]);
+            }
+            InletsShown = inletAt.Count;
+            inlets.Draw();
 
             while (batches.Count < Looks.Count) { var l = Looks[batches.Count]; batches.Add(new InstancedBatch(l.Mesh, l.Material, false)); }
             foreach (var b in batches) b.Clear();
@@ -148,6 +164,21 @@ namespace Hollowtide.World
                 startCap[i] = Matrix4x4.TRS(at, Quaternion.Euler(0, from * 90f, 0), scale);   // the roller on the side items come in by
             }
             if (oak) FindStarts(s);
+            inletAt.Clear(); inletTile.Clear();
+            float tile = RenderSnapshot.TileSize;
+            for (int i = 0; i < s.BeltCount; i++)
+            {
+                int bits = s.BeltSideIn[i];
+                if (bits == 0 || s.BeltBridge[i]) continue;
+                var mid = WorldKit.ToWorld(s.BeltPosX[i], s.BeltPosY[i]);
+                for (int side = 0; side < 4; side++)
+                {
+                    if ((bits & (1 << side)) == 0) continue;
+                    var dir = Quaternion.Euler(0, side * 90f, 0) * Vector3.forward;   // 0 north (+z), 1 east (+x), as the tiles turn
+                    inletAt.Add(Matrix4x4.TRS(mid + dir * (tile * 0.3f) + Vector3.up * (Top * 0.5f), Quaternion.LookRotation(dir), new Vector3(Width * fit * 0.62f, Top, tile * 0.4f)));
+                    inletTile.Add(i);
+                }
+            }
         }
 
 

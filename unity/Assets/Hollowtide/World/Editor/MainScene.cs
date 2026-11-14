@@ -212,6 +212,7 @@ namespace Hollowtide.World.Editor
             return pgrep.ExitCode == 0;
         }
 
+        const string BuildStampPath = "Assets/Hollowtide/World/Resources/World/BuildStamp.txt";
         static void Build(BuildTarget target, string output, BuildOptions extra = BuildOptions.None)
         {
             // A remade scene has new ids throughout, so it stays as it is unless it is missing or a
@@ -219,6 +220,12 @@ namespace Hollowtide.World.Editor
             if (!File.Exists(ScenePath) || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-remakescene") >= 0) Make();
             else FillArtTable();
             KeepInstancingVariants();
+            // The build's own stamp (13 Nov night, Yassine played the 18:51 build for an hour thinking it was the new one): when it was
+            // built, local time, and which kind, read at run time by Hollowtide.Bridge.BuildStamp for the menu, the log and the title.
+            Directory.CreateDirectory(Path.GetDirectoryName(BuildStampPath));
+            var backend = PlayerSettings.GetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone);
+            File.WriteAllText(BuildStampPath, System.DateTime.Now.ToString("yyyy-MM-dd'T'HH:mm") + "|" + (backend == ScriptingImplementation.IL2CPP ? "full" : "quick"));
+            AssetDatabase.ImportAsset(BuildStampPath, ImportAssetOptions.ForceUpdate);
             // The app and its program are both called Hollowtide.
             PlayerSettings.productName = "Hollowtide";
             PlayerSettings.forceSingleInstance = true;   // two copies at once panicked the Mac on 2026-11-06

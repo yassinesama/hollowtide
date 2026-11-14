@@ -56,7 +56,7 @@ namespace Hollowtide.World
             root.SetParent(parent, false);
             var tex = Resources.Load<Texture2D>("Characters/barbarian_texture");
             var go = WorldKit.Model(root, "Characters/Barbarian", tex, Color.white, 2.4f * scale, true);
-            foreach (var r in go.GetComponentsInChildren<Renderer>()) foreach (var m in r.sharedMaterials) WorldKit.NoSnow(m);   // no snow on the hero in winter
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) foreach (var m in r.sharedMaterials) WorldKit.BodySnow(m);   // winter: snow patches on his shoulders and head (13 Nov)
             // Behind a cliff he stays seen (11 Nov): each part drawn once more as a flat gold silhouette where terrain hides it.
             var seen = WorldKit.SilhouetteFirst(WorldKit.HeroSeen);
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))

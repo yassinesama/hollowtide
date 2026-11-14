@@ -29,6 +29,7 @@ namespace Hollowtide.Bridge
             kindCards = new AskedCache<int, UiEnemyCard>(runner, 64);
             pointRoutes = new AskedCache<(int, int, int, int), (bool ok, string reason, List<Vector2> points, bool reversed)>(runner, 512);
             routes = new AskedCache<long, (bool ok, string reason, List<Vector2> points)>(runner, 256);
+            sideRoutes = new AskedCache<(int, int, int, int), (bool ok, string reason, List<Vector2> points)>(runner, 512);
             FillStatic();
         }
 
@@ -49,6 +50,7 @@ namespace Hollowtide.Bridge
         // buttons for these, so no button can name a kind the game does not have.
         void FillLoaded()
         {
+            ammoByKind.Clear();   // a new run may load other kinds
             if (Catalog == null || runner.Sim == null) return;
             Catalog.loaded.Clear();
             foreach (var n in runner.Sim.BuildingNames) Catalog.loaded.Add(n);
@@ -265,6 +267,34 @@ namespace Hollowtide.Bridge
             return runner.Sim is RealSim real && real.RouteOutputAt(fromId, toId, out at);
         }
 
+        // His belt gesture (13 Nov evening): a belt out of a building to where the drag ends, and from open ground or a belt into a
+        // building. Asked on the sim thread like TryRoutePoints (false until the answer is in, then the cached answer), only routes
+        // PlaceBelt takes, the sim's reason as is.
+        public bool TryRouteOut(int fromId, Vector2 to, List<Vector2> into, out string reason) => SideRoute(1, fromId, to, into, out reason);
+        public bool TryRouteIn(Vector2 from, int toId, List<Vector2> into, out string reason) => SideRoute(2, toId, from, into, out reason);
+        bool SideRoute(int way, int id, Vector2 spot, List<Vector2> into, out string reason)
+        {
+            into.Clear(); reason = "unchecked";
+            if (!(runner.Sim is RealSim real)) return false;
+            var key = (id, way, Mathf.RoundToInt(spot.x * 4), Mathf.RoundToInt(spot.y * 4));
+            bool have = sideRoutes.Get(key, out var hit, out bool askNow);
+            if (askNow) sideRoutes.Ask<(bool, string, List<Vector2>)>(key, () => way == 1 ? real.RouteOut(id, spot) : real.RouteIn(spot, id), r => r);
+            if (!have) return false;
+            reason = hit.reason;
+            into.AddRange(hit.points);
+            return hit.ok;
+        }
+        readonly AskedCache<(int, int, int, int), (bool ok, string reason, List<Vector2> points)> sideRoutes;
+
+        // A click the screen blocked before sending anything (13 Nov, the refused side file beside the run log): ui calls it with
+        // the tool tried ("PlaceBuilding", "PlaceBelt", "PlaceWall", "MoveUnits", ...), the kind (building, wall or unit kind, or
+        // null), the world spot clicked (or null), the reason code and the sentence shown (null: the table's words for the code).
+        // Never sent to the sim, never in the command record, never read by a replay. Main thread.
+        public void NoteBlocked(string tried, string kind, Vector2? at, string reason, string words = null)
+        {
+            if (runner.Sim is RealSim real) real.NoteBlocked(tried, kind, at, reason, words);
+        }
+
         // RouteBelt answered no_output with FromJunction (sim 26c9b3c): draw the belt from the junction already on its belt.
         public bool TryRouteFromJunction(int fromId, int toId) => runner.Sim is RealSim real && real.RouteFromJunction(fromId, toId);
 
@@ -313,10 +343,13 @@ namespace Hollowtide.Bridge
         {
             switch (c)
             {
-                case PlaceBuilding a when lastKeyed is PlaceBuilding b: return a.kind == b.kind && a.rotation == b.rotation && Close(a.pos, b.pos);
+                case PlaceBuilding a when lastKeyed is PlaceBuilding b: return a.kind == b.kind && a.rotation == b.rotation && a.byPlayer == b.byPlayer && Close(a.pos, b.pos);
                 case PlaceWall a when lastKeyed is PlaceWall b: return a.kind == b.kind && Close(a.from, b.from) && Close(a.to, b.to) && SamePoints(a.points, b.points);
                 case Remove a when lastKeyed is Remove b: return a.id == b.id;
                 case PlaceBeltPiece a when lastKeyed is PlaceBeltPiece b: return a.toSide == b.toSide && Close(a.pos, b.pos);
+                // A belt drag: the same line from the same ends (13 Nov evening: pressedOn and releasedOn, the building the drag was
+                // pressed and released on, 0 open ground or a belt, null the two tap route), so a check is never reused when the ends changed.
+                case PlaceBelt a when lastKeyed is PlaceBelt b: return a.kind == b.kind && a.pressedOn == b.pressedOn && a.releasedOn == b.releasedOn && SamePoints(a.points, b.points);
                 case UpgradeBuilding a when lastKeyed is UpgradeBuilding b: return a.id == b.id;
                 case MoveBuilding a when lastKeyed is MoveBuilding b: return a.id == b.id && a.rotation == b.rotation && Close(a.pos, b.pos);
                 default: return false;
@@ -332,12 +365,13 @@ namespace Hollowtide.Bridge
         static bool Close(Vector2 a, Vector2 b) => Mathf.RoundToInt(a.x * 100) == Mathf.RoundToInt(b.x * 100) && Mathf.RoundToInt(a.y * 100) == Mathf.RoundToInt(b.y * 100);
         static object Copy(object c) => c switch
         {
-            PlaceBuilding a => new PlaceBuilding { kind = a.kind, pos = a.pos, rotation = a.rotation },
+            PlaceBuilding a => new PlaceBuilding { kind = a.kind, pos = a.pos, rotation = a.rotation, byPlayer = a.byPlayer },
             PlaceWall a => new PlaceWall { kind = a.kind, from = a.from, to = a.to, points = a.points != null ? new List<Vector2>(a.points) : null },
             Remove a => new Remove { id = a.id },
             MoveBuilding a => new MoveBuilding { id = a.id, pos = a.pos, rotation = a.rotation },
             UpgradeBuilding a => new UpgradeBuilding { id = a.id },
             PlaceBeltPiece a => new PlaceBeltPiece { pos = a.pos, toSide = a.toSide },
+            PlaceBelt a => new PlaceBelt { kind = a.kind, pressedOn = a.pressedOn, releasedOn = a.releasedOn, points = a.points != null ? new List<Vector2>(a.points) : null },
             _ => null,
         };
         static string MakeKey(object c)
@@ -468,7 +502,25 @@ namespace Hollowtide.Bridge
                 return $"{map}, {minutes} min in";
             }
         }
+        // The build, for the menu and the top strip (13 Nov night; ui's names): local build time in ISO ("2026-11-13T23:09", "editor"
+        // in the editor), "quick" (Mono) or "full" (IL2CPP), the sim and content commits it was built on. BuildStamp.Text is one line.
+        public string BuildTime => Hollowtide.Bridge.BuildStamp.BuiltAt;
+        public string BuildKind => Hollowtide.Bridge.BuildStamp.Kind;
+        public string SimCommit => Hollowtide.Bridge.BuildStamp.Sim;
+        public string ContentCommit => Hollowtide.Bridge.BuildStamp.Content;
         public float LoadProgress => SaveResume.Progress;
+        // The Continue panel's numbers (13 Nov night): the tick reached and the tick to reach, "state" or "replay", and why a full
+        // replay (the state's refusal in its words). Read any time; zeros when idle.
+        public int LoadTickReached => SaveResume.TickReached;
+        public int LoadTickTarget => SaveResume.TickTarget;
+        public string LoadWay => SaveResume.Way;
+        public string LoadWhyReplay => SaveResume.WhyReplay;
+        // After Continue: why the game shown is not exactly his (the replay ended at another tick or state), null when it is.
+        public string ResumeMismatch => SaveResume.Mismatch;
+        // Cancel or Escape on the panel: the replay stops, the menu stays, the save is kept as it was (never written, never dropped).
+        public void CancelLoad() => SaveResume.Cancel();
+        // True when the last Continue ended by CancelLoad (its done is then called with the menu still up).
+        public bool LoadCancelled => SaveResume.Cancelled;
         Action continueDone;
 
         // Continue: the save replays off the main thread (SaveResume) while the menu shows LoadProgress; done comes
@@ -487,6 +539,7 @@ namespace Hollowtide.Bridge
             if (SaveResume.Busy) return;
             var done = continueDone;
             continueDone = null;
+            if (SaveResume.Cancelled) { done(); return; }   // stopped by the player: done with LoadCancelled true, the menu stays, the save kept
             if (!SaveResume.Ready)
             {
                 SaveSlot.Held = false; SaveSlot.Clear(); Saved = null;
@@ -728,12 +781,13 @@ namespace Hollowtide.Bridge
         }
 
         // The menu's Tests row.
-        static readonly string[] TestMapIds = { "mountain-hold", "first", "barracks", "testbed", "equilibrium" };
+        static readonly string[] TestMapIds = { "mountain-hold", "first", "barracks", "testbed", "equilibrium", "test-belt-lab" };   // the belt lab shows once content's map lands (13 Nov night)
         static readonly Dictionary<string, string> TestMapLines = new Dictionary<string, string>
         {
             { "mountain-hold", "The first map: one hold in the hills." }, { "first", "First light, the small starter map." },
             { "barracks", "Everything prebuilt and fed, units from the start." }, { "testbed", "A flat test field." },
             { "equilibrium", "The endless world." },
+            { "test-belt-lab", "Try belts: deposits on one side, a storehouse on the other, free building, no enemies." },
         };
         List<UiMenuMap> testMaps;
         public List<UiMenuMap> TestMaps
@@ -787,8 +841,23 @@ namespace Hollowtide.Bridge
         // Set when a map failed to load and the first map was started instead: one line for the UI.
         public static string LastMapError;
 
+        // A building kind's ammo line, by its role (AmmoRule): the snapshot's flag is true for every building. Kept per kind;
+        // a stand-in sim with no tables keeps the snapshot's flag.
+        readonly Dictionary<string, bool> ammoByKind = new Dictionary<string, bool>();
+        bool ShowsAmmo(string kind, bool snapshotSays)
+        {
+            if (kind == null || !(runner.Sim is RealSim real)) return snapshotSays;
+            if (!ammoByKind.TryGetValue(kind, out bool shows))
+            {
+                var tables = real.Sim.Content.Tables;
+                int k = tables.FindBuilding(kind);
+                ammoByKind[kind] = shows = k >= 0 && AmmoRule.ShowsAmmo(tables.Buildings[k]);
+            }
+            return shows;
+        }
+
         // The catalog the UI was bound with; a map change sets its maxRing to the new map's own ring.
-        public UiCatalog Catalog { get => catalog; set { catalog = value; FillLoaded(); } }
+        public UiCatalog Catalog { get => catalog; set { catalog = value; if (value != null) RefusedLog.Words = value.Words.Refused; FillLoaded(); } }   // the refused side file holds the screen's own words
 
         // The admin panel's "Frame cap: 30 / 60" row (docs/PERFORMANCE.md): the frames a second while
         // playing. The world's FrameCap reads it.
@@ -807,7 +876,7 @@ namespace Hollowtide.Bridge
         public void Restart(Action done)
         {
             mapLabel = null;
-            checks.Reset(); routes.Reset(); pointRoutes.Reset(); sockets.Reset();
+            checks.Reset(); routes.Reset(); pointRoutes.Reset(); sideRoutes.Reset(); sockets.Reset();
             Asked.Clear();
             try { runner.Restart(runner.Seed + 1, () => { FillStatic(); done?.Invoke(); }); }
             catch (Exception e)
@@ -830,7 +899,7 @@ namespace Hollowtide.Bridge
         {
             // Anything sent can change what fits where: old answers go, so a ghost on the spot just
             // built is neutral until the sim answers again, never green from before.
-            checks.Clear(); routes.Clear(); pointRoutes.Clear(); sockets.Clear();
+            checks.Clear(); routes.Clear(); pointRoutes.Clear(); sideRoutes.Clear(); sockets.Clear();
             if (command is SetSpeed sp) runner.SetSpeed(sp.speed);
             runner.SendFull(command, r =>
             {
@@ -1376,7 +1445,7 @@ namespace Hollowtide.Bridge
                     foreach (var (item, at) in came) if (Time.time - at < ArrivingSeconds && !b.arriving.Contains(item)) b.arriving.Add(item);
                 b.hopper.max = s.BuildingHopperMax[i];
                 b.stone = s.BuildingStone[i];
-                b.showsAmmo = s.BuildingShowsAmmo[i];
+                b.showsAmmo = ShowsAmmo(b.kind, s.BuildingShowsAmmo[i]);   // towers only (AmmoRule, 13 Nov: the kiln said "nothing to fire")
                 b.ammo.Clear();
                 for (int k = 0; k < s.BuildingAmmoCount[i]; k++)
                 {

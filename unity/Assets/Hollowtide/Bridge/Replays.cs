@@ -80,7 +80,7 @@ namespace Hollowtide.Bridge
 
         // Null when this build plays the record exactly, else why not.
         public static string RecordNotPlayable(Record r) =>
-            !ExactBuild ? "this build computes differently (Mono rounds floats its own way): watch it in the IL2CPP build"
+            !ExactBuild ? QuickBuildWhy
             : r.sim != null && r.sim != "dev" && r.sim != SimBuild.Commit ? $"made on sim {r.sim}, this app is sim {SimBuild.Commit}"
             : r.content != null && r.content != "dev" && r.content != SimBuild.ContentCommit ? $"made on content {r.content}, this app is content {SimBuild.ContentCommit}"
             : null;
@@ -191,9 +191,14 @@ namespace Hollowtide.Bridge
             File.WriteAllText(Path.Combine(Root, "index.json"), arr.ToString());
         }
 
-        // Exact only on the sim and content it was made on.
+        // The quick build's line on every greyed record and replay (13 Nov evening, Yassine: iteration builds are Mono, make quick;
+        // Mono rounds decimals its own way, so a replay would drift from the game it records).
+        public const string QuickBuildWhy = "Replays need the exact build: this is the quick build, open the full one to watch";
+
+        // Exact only on the exact build (IL2CPP), and on the sim and content it was made on.
         public static string NotPlayable(Meta m) =>
-            m.simCommit != SimBuild.Commit ? $"made on sim {m.simCommit}, this app is sim {SimBuild.Commit}"
+            !ExactBuild ? QuickBuildWhy
+            : m.simCommit != SimBuild.Commit ? $"made on sim {m.simCommit}, this app is sim {SimBuild.Commit}"
             : m.contentCommit != SimBuild.ContentCommit ? $"made on content {m.contentCommit}, this app is content {SimBuild.ContentCommit}"
             : null;
     }

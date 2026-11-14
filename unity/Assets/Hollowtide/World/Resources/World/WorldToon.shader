@@ -11,7 +11,11 @@ Shader "Hollowtide/WorldToon"
         _EmissionColor ("Glow", Color) = (0, 0, 0, 0)
         _OutlineColor ("Outline colour", Color) = (0.05, 0.04, 0.07, 1)
         _OutlineWidth ("Outline width in pixels", Float) = 4
-        _NoSnow ("No winter snow (creatures, units)", Float) = 0
+        _NoSnow ("No winter snow (glows, shots)", Float) = 0
+        // Winter as patches, not a coat (13 Nov, Yassine: "all the buildings and unit with some snow residuals on them"):
+        // 0 the full snow (ground, trees, rocks), 1 patches placed in world space (buildings, walls), 2 patches placed in the
+        // body's own space so they ride with it (hero, units, enemies, the instanced crowd).
+        _SnowPatch ("Snow as patches", Float) = 0
         // 1 on terrain (ground, plateaus, cliffs): what it hides gets a silhouette (WorldSilhouette, 11 Nov); 0 on the rest.
         _StencilRef ("Terrain stencil", Float) = 0
         // 1 on moving bodies (hero, units, enemies): a cool rim light so they stand out from the ground, stronger at night (11 Nov).
@@ -31,12 +35,16 @@ Shader "Hollowtide/WorldToon"
             half4 _OutlineColor;
             float _OutlineWidth;
             float _NoSnow;
+            float _SnowPatch;
             float _Rim;
         CBUFFER_END
         half4 _HollowtideAmbient;
         // Winter (design, 10 Nov): 0 to 1, set by the world's light code as the season turns. Faces that look up
         // (roofs, tree tops, wall tops, rock tops, props) go white; sides keep their colour, with a little speckle.
         float _HollowtideSnow;
+        // The patches' three numbers, set by WorldGame (WinterPatches): the share of up faces covered, how much a face must
+        // look up (normal y), and the patch size in metres.
+        float _HollowtidePatchCover, _HollowtidePatchUp, _HollowtidePatchSize;
         // 0 by day, 1 at full night (WorldGame's light code).
         float _HollowtideNight;
         ENDHLSL
@@ -71,13 +79,14 @@ Shader "Hollowtide/WorldToon"
             }
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 normalWS : TEXCOORD1; float3 positionWS : TEXCOORD2; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 normalWS : TEXCOORD1; float3 positionWS : TEXCOORD2; float3 positionOS : TEXCOORD3; };
 
             Varyings vert (Attributes i)
             {
                 UNITY_SETUP_INSTANCE_ID(i);
                 Varyings o;
                 o.positionWS = TransformObjectToWorld(i.positionOS.xyz);
+                o.positionOS = i.positionOS.xyz;
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(i.normalOS);
                 o.uv = TRANSFORM_TEX(i.uv, _BaseMap);
@@ -99,6 +108,22 @@ Shader "Hollowtide/WorldToon"
                 // that lands near 0.6 to 0.7 lit, like the night winter picture's contrast.
                 half3 snowCol = lerp(half3(0.31, 0.35, 0.43), half3(0.40, 0.43, 0.50),
                      saturate(n1 * 0.7 + n2 * 0.3));
+                if (_SnowPatch > 0.5)
+                {
+                    // Patches: only on faces that look up (roofs, ledges, tower tops, shoulders, heads) and only where a
+                    // noise passes its mark, about _HollowtidePatchCover of them; clean white with a slightly blue edge,
+                    // the model's own colours between them and on every side face.
+                    float3 q3 = (_SnowPatch > 1.5 ? i.positionOS : i.positionWS) / max(0.05, _HollowtidePatchSize);
+                    float2 q = q3.xz + q3.y * float2(0.37, 0.61);
+                    float pn = SnowNoise(q) * 0.7 + SnowNoise(q * 2.7 + 5.3) * 0.3;
+                    float mark = 0.5 + (0.5 - saturate(_HollowtidePatchCover)) * 0.45;
+                    float clump = smoothstep(mark - 0.025, mark + 0.025, pn);
+                    float up = saturate((nrm.y - _HollowtidePatchUp) / 0.08);
+                    snow = _HollowtideSnow * (1.0 - _NoSnow) * clump * up;
+                    // lit about 1.6 times by day: 0.62 lands near white, the edge a light blue
+                    half3 white = half3(0.62, 0.64, 0.67), edge = half3(0.47, 0.53, 0.66);
+                    snowCol = lerp(edge, white, smoothstep(mark + 0.005, mark + 0.04, pn));
+                }
                 tex.rgb = lerp(tex.rgb, snowCol, snow);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS + nrm * 0.05));
                 float facing = dot(nrm, sun.direction);

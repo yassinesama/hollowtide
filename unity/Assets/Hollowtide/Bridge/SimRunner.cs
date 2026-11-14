@@ -255,8 +255,33 @@ namespace Hollowtide.Bridge
             return pubPrev; // cannot happen with four buffers
         }
 
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("/usr/lib/libSystem.dylib")] static extern int pthread_set_qos_class_self_np(uint qos, int relativePriority);
+        const uint QosUserInteractive = 0x21;
+#endif
+        // 13 Nov night (his "laggy at night 6" game, while dotnet tests took 300 to 370 % of the CPU): the sim thread asks macOS
+        // for the user-interactive class, the one the main thread has, so other busy processes cannot starve it. IsBackground
+        // only means it does not keep the app alive; it says nothing about priority. Logged once.
+        static void AskForegroundPriority()
+        {
+            try
+            {
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+                // The macOS class alone: setting a thread's old style priority first opts it out of the classes (the first build
+                // answered error 1, EPERM, in that order).
+                int qos = pthread_set_qos_class_self_np(QosUserInteractive, 0);
+                Debug.Log("sim thread: macOS class user-interactive " + (qos == 0 ? "ok" : "error " + qos));
+#else
+                Thread.CurrentThread.Priority = System.Threading.ThreadPriority.Highest;
+                Debug.Log("sim thread: priority highest");
+#endif
+            }
+            catch (Exception e) { Debug.LogWarning("sim thread: priority not raised: " + e.Message); }
+        }
+
         void ThreadLoop()
         {
+            AskForegroundPriority();
             const double dt = 1.0 / 20.0;
             double last = Now;
             double acc = 0;

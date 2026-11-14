@@ -212,7 +212,7 @@ namespace Hollowtide.World
             go.transform.localScale *= Scale;
             if (!bodies.TryGetValue(name, out var body))
             {
-                bodies[name] = body = WorldKit.NoSnow(WorldKit.Toon(look.tint, Resources.Load<Texture2D>(look.tex), 3f, look.glow));
+                bodies[name] = body = WorldKit.BodySnow(WorldKit.Toon(look.tint, Resources.Load<Texture2D>(look.tex), 3f, look.glow));
                 body.renderQueue = WorldKit.BodyQueue;   // after its silhouette (WorldKit.SilhouetteFirst)
             }
             // Behind a cliff they stay seen (11 Nov): each part drawn once more as a flat blue silhouette.

@@ -6,7 +6,7 @@
 # Usage: window_keys.sh save <file> | restore <file>   (restore waits for every tool run to exit, then reads the keys back)
 set -u
 DOMAIN=com.hollowtide.game
-KEYS=("Screenmanager Resolution Width" "Screenmanager Resolution Height" "Screenmanager Fullscreen mode" "Screenmanager Resolution Use Native" "Screenmanager Window Position X" "Screenmanager Window Position Y")
+KEYS=("Screenmanager Resolution Width" "Screenmanager Resolution Height" "Screenmanager Fullscreen mode" "Screenmanager Resolution Use Native" "Screenmanager Window Position X" "Screenmanager Window Position Y" "hollowtide.windowed")
 what="$1"; file="$2"
 
 if [ "$what" = save ]; then

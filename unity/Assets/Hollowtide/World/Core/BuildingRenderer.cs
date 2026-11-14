@@ -26,8 +26,12 @@ namespace Hollowtide.World
             if (kind == null) return null;
             if (!LooksFirst.TryGetValue(kind, out var make) && !Makers.TryGetValue(kind, out make)) return null;
             MakingStone = stone;
-            try { return make(root); } finally { MakingStone = false; }
+            try { var go = make(root); LightSnow(go); return go; } finally { MakingStone = false; }
         }
+
+        // Winter on a building is patches of snow on its up faces, never a cap or a coat (13 Nov, Yassine: "why during the winter
+        // all building have a roof", then "some snow residuals on them to show it's winter"): WorldKit.SnowPatches.
+        static void LightSnow(GameObject go) => WorldKit.SnowPatches(go);
 
         public Func<Transform, GameObject> Wreck;
         readonly HashSet<string> boxed = new HashSet<string>();

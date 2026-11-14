@@ -254,11 +254,11 @@ namespace Hollowtide.World
             if (prefab == null)
             {
                 Debug.LogError("crowd bake: missing model " + modelPath + ", this kind draws nothing");
-                var empty = new KindLook { Material = WorldKit.NoSnow(WorldKit.Toon(tint, tex, 3f, glow)), Scale = scale, Lift = lift };
+                var empty = new KindLook { Material = WorldKit.BodySnow(WorldKit.Toon(tint, tex, 3f, glow)), Scale = scale, Lift = lift };
                 empty.Material.renderQueue = WorldKit.BodyQueue;
                 return empty;
             }
-            var material = WorldKit.NoSnow(WorldKit.Toon(tint, tex, 3f, glow));
+            var material = WorldKit.BodySnow(WorldKit.Toon(tint, tex, 3f, glow));
             return BakeModel(modelPath, prefab, go => { foreach (var r in go.GetComponentsInChildren<Renderer>(true)) { var mats = new Material[r.sharedMaterials.Length]; for (int i = 0; i < mats.Length; i++) mats[i] = material; r.sharedMaterials = mats; } },
                 walk, attack, die, null, null, scale, lift);
         }
@@ -284,7 +284,7 @@ namespace Hollowtide.World
             var materials = new List<Material>();
             foreach (var r in go.GetComponentsInChildren<Renderer>())
                 foreach (var m in r.sharedMaterials) if (m != null && !materials.Contains(m)) materials.Add(m);
-            if (materials.Count == 0) materials.Add(WorldKit.NoSnow(WorldKit.Toon(Color.white, null, 3f)));
+            if (materials.Count == 0) materials.Add(WorldKit.BodySnow(WorldKit.Toon(Color.white, null, 3f)));
             // After the see-through silhouette (SilhouetteFirst); and drawn instanced, which a material from a model file (the
             // archer's crossbow, 12 Nov) does not allow until told: without it every crowd draw threw and the whole crowd vanished.
             foreach (var m in materials) { m.renderQueue = WorldKit.BodyQueue; m.enableInstancing = true; }

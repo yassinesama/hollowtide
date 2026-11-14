@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Refused clicks check (13 Nov): a placement on trees writes one line to the side file beside the run log. No Unity.
+       Built from the shipped copies: Bridge/Sim (the sim the app runs), Bridge/RefusedLog.cs and UI's ReasonWords.cs. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <NoWarn>$(NoWarn);CS0649;CS0414;CS0169;CS0618;CS0219;CS0162;CS0067;CS0168;CS8632</NoWarn>
+    <Repo>$(MSBuildThisFileDirectory)../../../</Repo>
+    <Hollow>$(Repo)unity/Assets/Hollowtide/</Hollow>
+    <BaseOutputPath>$(Repo)unity/Temp/refusedcheck/bin/</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(Repo)unity/Temp/refusedcheck/obj/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="$(Hollow)Bridge/RefusedLog.cs" />
+    <Compile Include="$(Hollow)UI/Scripts/ReasonWords.cs" />
+    <Compile Include="$(Hollow)Bridge/Sim/Core/**/*.cs" />
+    <Compile Include="$(Hollow)Bridge/Sim/Game/**/*.cs" Exclude="$(Hollow)Bridge/Sim/Game/AssemblyInfo.cs" />
+    <Compile Include="$(Hollow)Bridge/Sim/View/**/*.cs" />
+    <Reference Include="$(Repo)unity/Library/PackageCache/com.unity.nuget.newtonsoft-json*/Runtime/Newtonsoft.Json.dll" />
+  </ItemGroup>
+</Project>

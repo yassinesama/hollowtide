@@ -188,6 +188,17 @@ namespace Hollowtide.Bridge
             return (r.Ok, r.Reason, pts);
         }
 
+        // His belt gesture (13 Nov evening, sim 1b7e1cd): a belt out of a building to the tile or belt where the drag ends (RouteOut),
+        // and from open ground or a belt into a building (RouteIn). Ok only for a route PlaceBelt takes; the sim's reason as is.
+        public (bool ok, string reason, List<UnityEngine.Vector2> points) RouteOut(int fromId, UnityEngine.Vector2 to) => Points(sim.RouteOut(fromId, new Vec2(to.x, to.y)));
+        public (bool ok, string reason, List<UnityEngine.Vector2> points) RouteIn(UnityEngine.Vector2 from, int toId) => Points(sim.RouteIn(new Vec2(from.x, from.y), toId));
+        static (bool ok, string reason, List<UnityEngine.Vector2> points) Points(G.Sim.BeltRoute r)
+        {
+            var pts = new List<UnityEngine.Vector2>();
+            if (r.Points != null) foreach (var p in r.Points) pts.Add(new UnityEngine.Vector2(p.x, p.y));
+            return (r.Ok, r.Reason, pts);
+        }
+
         readonly Dictionary<long, UnityEngine.Vector2> outputAt = new Dictionary<long, UnityEngine.Vector2>();
         readonly HashSet<long> fromJunction = new HashSet<long>();
         public bool RouteFromJunction(int fromId, int toId)
@@ -212,6 +223,10 @@ namespace Hollowtide.Bridge
 
         RunLog log;
         string runMap;
+
+        // A click the screen blocked before sending (UiGameBridge.NoteBlocked), into the refused side file. Main thread.
+        public void NoteBlocked(string tried, string kind, UnityEngine.Vector2? at, string reason, string words)
+            => log?.Refused?.Screen(sim.TickCount, tried, kind, at.HasValue ? new[] { at.Value.x, at.Value.y } : null, reason, words);
         static RealSim current;
 
         // F10: the current layout as a map-style file next to the run log (buildings, belts, forks,
@@ -341,6 +356,9 @@ namespace Hollowtide.Bridge
             runSeed = ready != null ? SaveResume.Seed : seed;
             lastPhase = -1;
             // A new run: the old run's state file must never be paired with this run's log.
+            // A resumed game that is not exactly his (SaveResume.Mismatch, the replay's tick or hash differ): played, never written
+            // over his save (13 Nov night).
+            if (resumed && ready != null && SaveSlot.ResumeDiffers) { savesRun = false; UnityEngine.Debug.Log("save: resumed game differs from the save: the slot is not written by this run"); }
             if (savesRun && !resumed) SaveSlot.ClearState();
             saveClock.Restart();
             saveDirty = false;
@@ -349,6 +367,8 @@ namespace Hollowtide.Bridge
             current?.log?.Dispose();
             log = RunLog.Start(map, seed, MaxRing, web ? "web" : "desktop", UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WebGLPlayer, UiGameBridge.TutorialRun, UnityEngine.Mathf.Max(0, sim.State.Tutorial.Game));   // the guided game this run plays (the sim resolved its id)
             current = this;
+            ErrorLog.TickNow = () => current?.sim?.TickCount ?? -1;   // the errors side file's tick
+            ErrorInbox.TickNow = ErrorLog.TickNow;
             var st = sim.State;
             if (UseBot) bot = new G.Bot(sim);
             else if (BotName != null) bot = new G.Bot(sim, personality: G.Personality.Named(BotName).Scaled(), jitterSeed: BotSeed);   // as sim's tournament plays it (sim e117f53)
@@ -387,8 +407,8 @@ namespace Hollowtide.Bridge
             switch (c)
             {
                 case Command g: return g;
-                case U.PlaceBuilding b: return new G.PlaceBuilding(b.kind, V(b.pos), b.rotation);
-                case U.PlaceBelt b: { var pts = new List<Vec2>(); foreach (var p in b.points) pts.Add(V(p)); return new G.PlaceBelt(pts) { Kind = b.kind }; }
+                case U.PlaceBuilding b: return new G.PlaceBuilding(b.kind, V(b.pos), b.rotation) { ByPlayer = b.byPlayer ? true : (bool?)null };   // the player's own: loose belt ends beside a junction join it (sim ed28461)
+                case U.PlaceBelt b: { var pts = new List<Vec2>(); foreach (var p in b.points) pts.Add(V(p)); return new G.PlaceBelt(pts) { Kind = b.kind, PressedOn = b.pressedOn, ReleasedOn = b.releasedOn }; }   // the drag's ends (sim e26fa93): kept in the run log
                 // A drawn wall, straight or with corners, is one polyline: one plan, all legs or none.
                 case U.PlaceWall w when w.points != null && w.points.Count >= 2:
                 {
@@ -468,8 +488,10 @@ namespace Hollowtide.Bridge
             var c = ToSim(command);
             if (c == null) return U.UiResult.No("unknown_command");
             int tickNow = sim.TickCount;
+            if (!(c is G.SetSpeed)) ErrorInbox.Doing = c.GetType().Name;   // what the player was doing, for the errors inbox
             var r = sim.Apply(c);
             log?.Command(tickNow, c);
+            if (!r.Ok) log?.Refused?.Sim(tickNow, c, r.Reason);   // the player's refused click, in the side file (13 Nov)
             saveDirty = true;
             return ToUi(r, command);
         }
@@ -481,9 +503,19 @@ namespace Hollowtide.Bridge
             var (plan, cost) = PlanOf(r);
             Dictionary<string, int> refund = null;
             if (r.Ok && r.Refund != null && r.Refund.Count > 0) { refund = new Dictionary<string, int>(); foreach (var kv in r.Refund) refund[kv.Key] = kv.Value; }
-            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), inReachNeeded = NeededOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, cutAtCircle = r.CutAtCircle, bridges = BridgesOf(r), bridgeCost = BridgeCostOf(r), crossAt = CrossAtOf(r), missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned, replaced = r.Replaced, upgraded = r.Upgraded, pays = PaysOf(r), perId = PerIdOf(r), warning = r.Warning, refusedAt = r.RefusedAt.HasValue ? new UnityEngine.Vector2(r.RefusedAt.Value.x, r.RefusedAt.Value.y) : (UnityEngine.Vector2?)null, lockedItem = r.LockedItem, spliced = r.Spliced };
+            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), inReachNeeded = NeededOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, cutAtCircle = r.CutAtCircle, bridges = BridgesOf(r), bridgeCost = BridgeCostOf(r), crossAt = CrossAtOf(r), missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned, replaced = r.Replaced, upgraded = r.Upgraded, pays = PaysOf(r), perId = PerIdOf(r), warning = r.Warning, refusedAt = r.RefusedAt.HasValue ? new UnityEngine.Vector2(r.RefusedAt.Value.x, r.RefusedAt.Value.y) : (UnityEngine.Vector2?)null, lockedItem = r.LockedItem, spliced = r.Spliced, lineTiles = LineTilesOf(r) };
         }
         // A merge dropped on a belt: the rotation it takes; null off a belt.
+        // A drawn belt line's answer tile by tile (sim 1b7e1cd, Result.LineTiles): "new", "replace", "bridge", "join" or the tile's
+        // refusal code, for ui's ghost; null when the sim gave none (not a belt). Copied: the sim reuses its own list.
+        static List<U.UiLineTile> LineTilesOf(G.Result r)
+        {
+            if (r.LineTiles == null) return null;
+            var list = new List<U.UiLineTile>(r.LineTiles.Count);
+            foreach (var t in r.LineTiles) list.Add(new U.UiLineTile { pos = new UnityEngine.Vector2(t.Pos.x, t.Pos.y), status = t.Status });
+            return list;
+        }
+
         static int? RotationOf(G.Result r) => r.Rotation >= 0 ? r.Rotation : (int?)null;
         // What a placement takes from the pile, item by item, with planks standing in for wood (sim's Result.Pays); null
         // when the sim does not say, and the screen then works it out from the pile.

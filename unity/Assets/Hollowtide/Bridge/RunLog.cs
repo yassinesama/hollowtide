@@ -17,6 +17,19 @@ namespace Hollowtide.Bridge
         public static bool Enabled = true;
         public string Path { get; }
         StreamWriter writer;
+        // The player's refused clicks, in a side file beside this one (<name>.refused.jsonl), never in this record (13 Nov).
+        public RefusedLog Refused { get; private set; }
+        // Every distinct error of this run, once (<name>.errors.jsonl, 13 Nov night). Fed from Unity's log on any thread.
+        public ErrorLog Errors { get; private set; }
+        static RunLog current;
+        static bool hooked;
+        static void OnLog(string text, string stack, UnityEngine.LogType type)
+        {
+            var log = current;
+            if (log?.Errors == null) return;
+            if (text != null && text.StartsWith("run log")) return;
+            log.Errors.Note(type.ToString(), text, stack);
+        }
 
         public static string Folder => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Personal), "Library", "Logs", "hollowtide", "runs");
 
@@ -32,9 +45,19 @@ namespace Hollowtide.Bridge
                 string name = map.Replace("maps/", "").Replace('/', '-');
                 var log = new RunLog(System.IO.Path.Combine(Folder, $"{DateTime.Now:yyyy-MM-dd-HHmmss}-{name}.jsonl"));
                 log.writer = new StreamWriter(log.Path, false) { AutoFlush = true };
+                log.Refused = new RefusedLog(log.Path);
+                log.Errors = new ErrorLog(log.Path);
+                ErrorInbox.NewRun(System.IO.Path.GetFileName(log.Path));
+                current = log;
+                if (!hooked) { hooked = true; UnityEngine.Application.logMessageReceivedThreaded += OnLog; }
+                RefusedLog.Warn = UnityEngine.Debug.LogWarning;
                 // The sim's own format (Hollowtide.Game.CommandLog, CONTRACT.md section 5), so it never
                 // drifts from shift-sim's replay: {"seed": 1, "map": "first.json", "ring": 0}.
-                log.writer.WriteLine(Hollowtide.Game.CommandLog.Header(seed, name + ".json", ring, tutorial, false, guided));   // guided: which guided game ran, so a replay plays the same one
+                // guided: which guided game ran, so a replay plays the same one. "build": "quick" marks a Mono run (make quick, 13 Nov
+                // evening): Mono rounds decimals its own way, so a headless replay of its log may drift from what he saw.
+                var header = JObject.Parse(Hollowtide.Game.CommandLog.Header(seed, name + ".json", ring, tutorial, false, guided));
+                if (!ReplayStore.ExactBuild) header["build"] = "quick";
+                log.writer.WriteLine(header.ToString(Formatting.None));
                 UnityEngine.Debug.Log("run log: " + log.Path);
                 return log;
             }
@@ -51,6 +74,6 @@ namespace Hollowtide.Bridge
         }
 
 
-        public void Dispose() { try { writer?.Dispose(); } catch { } writer = null; }
+        public void Dispose() { try { writer?.Dispose(); } catch { } writer = null; Refused?.Dispose(); Errors?.Dispose(); if (current == this) current = null; }
     }
 }

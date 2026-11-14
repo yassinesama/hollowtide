@@ -40,11 +40,20 @@ namespace Hollowtide.Bridge
         public static string Error;
         // How the last Continue got there: "state" (instant) or "replay" (the whole log).
         public static string Way;
+        // 13 Nov night (his night 7 save in the quick build: the state was refused after PlaceBelt gained two fields, the whole run
+        // replayed and he could not stop it): the load in numbers for ui's panel, why a full replay, and a cancel.
+        public static volatile int TickReached, TickTarget;
+        public static string WhyReplay;         // the state's refusal in its own words, null when the state loaded or none was kept
+        public static volatile bool Cancelled;  // the last Continue was stopped by the player: back to the menu, the save untouched
+        static volatile bool cancel;
+        // How the finished replay differs from the save, in the player's words; null when it is the same game (tick and hash).
+        public static string Mismatch;
+        public static void Cancel() { if (Busy) cancel = true; }
 
         public static void Begin(SaveSlot.Found save, IReadOnlyDictionary<string, string> content, bool web)
         {
             if (Busy || save == null) return;
-            Error = null; Way = null;
+            Error = null; Way = null; WhyReplay = null; Mismatch = null; Cancelled = false; cancel = false; TickReached = 0; TickTarget = 0;
             try
             {
                 var files = new Dictionary<string, string>();
@@ -84,7 +93,7 @@ namespace Hollowtide.Bridge
                     Way = "state";
                     UnityEngine.Debug.Log($"save: state loaded at tick {building.TickCount} in {clock.ElapsedMilliseconds} ms, {log.Commands.Count - next} commands and {log.EndTick - building.TickCount} ticks to play after it");
                 }
-                catch (Exception e) { UnityEngine.Debug.Log("save: state refused, playing the whole run again: " + e.Message); building = null; }
+                catch (Exception e) { UnityEngine.Debug.Log("save: state refused, playing the whole run again: " + e.Message); building = null; WhyReplay = e.Message; }
             }
             if (building == null)
             {
@@ -92,7 +101,9 @@ namespace Hollowtide.Bridge
                 next = 0;
                 Way = "replay";
             }
+            if (Way == "replay" && WhyReplay == null) WhyReplay = "no saved state for this game";
             startTick = building.TickCount;
+            TickReached = startTick; TickTarget = log.EndTick;
             state = null;
         }
 
@@ -115,6 +126,14 @@ namespace Hollowtide.Bridge
                 while (true)
                 {
                     if (clock.Elapsed.TotalSeconds > budget) return;
+                    if (cancel)
+                    {
+                        // Stopped by the player: nothing kept, nothing written (the slot is only ever written by a running game).
+                        UnityEngine.Debug.Log($"save: load cancelled at tick {sim.TickCount} of {log.EndTick}, the save is kept as it was");
+                        Cancelled = true; cancel = false; Error = null;
+                        building = null; progress = -1f; thread = null;
+                        return;
+                    }
                     if (sim.Outcome != Outcome.Running) break;
                     if (next < cmds.Count)
                     {
@@ -124,9 +143,14 @@ namespace Hollowtide.Bridge
                     }
                     else if (sim.TickCount < log.EndTick) sim.Tick();
                     else break;
-                    if ((sim.TickCount & 63) == 0) { progress = Math.Min(0.99f, (sim.TickCount - startTick) / span); night = sim.State.Clock.Day; }
+                    if ((sim.TickCount & 63) == 0) { TickReached = sim.TickCount; progress = Math.Min(0.99f, (sim.TickCount - startTick) / span); night = sim.State.Clock.Day; }
                 }
+                TickReached = sim.TickCount;
                 SaveSlot.ResumeDiffers = log.Hash != null && log.Hash != sim.Hash().ToString("x16");
+                // Not his game when the replay ends elsewhere than the save: said to the player, and the slot is not written over
+                // by it (RealSim: savesRun off), so his real save stays for a build that plays it exactly.
+                if (sim.TickCount != log.EndTick) { Mismatch = $"This replay stopped at tick {sim.TickCount}, your save was at tick {log.EndTick}: it is not exactly your game. Your save is kept as it was."; SaveSlot.ResumeDiffers = true; }
+                else if (SaveSlot.ResumeDiffers) Mismatch = "This build replays your game a little differently: what you see is not exactly your game. Your save is kept as it was.";
                 if (sim.Outcome != Outcome.Running) throw new ContentException("the saved run had already ended");
                 lock (gate) { ready = sim; readyMap = buildingMap; }
                 building = null;

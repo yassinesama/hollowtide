@@ -54,6 +54,43 @@ namespace Hollowtide.World
 
         // A body that moves (enemies, units, the hero, bosses) keeps its colours in winter: no snow on its top faces.
         // The same bodies wear a cool rim light, stronger at night, so they pop against the ground (11 Nov).
+        // A body in winter (13 Nov, Yassine: "snow residuals" on units too): snow as patches on its up faces (shoulders, head),
+        // placed in its own space so they ride with it, plus the cool rim light. Glows, shots and weapons keep NoSnow.
+        public static Material BodySnow(Material m)
+        {
+            if (m != null && m.HasProperty("_NoSnow")) m.SetFloat("_NoSnow", 0f);
+            if (m != null && m.HasProperty("_SnowPatch")) m.SetFloat("_SnowPatch", 2f);
+            if (m != null && m.HasProperty("_Rim")) m.SetFloat("_Rim", 1f);
+            return m;
+        }
+
+        // A built thing in winter (buildings, walls): its materials copied once with snow as patches placed in world space, so
+        // the ground, trees and rocks that share a material keep their full snow. Copies are kept by the original.
+        static readonly System.Collections.Generic.Dictionary<Material, Material> patched = new System.Collections.Generic.Dictionary<Material, Material>();
+        static readonly System.Collections.Generic.HashSet<Material> patchCopies = new System.Collections.Generic.HashSet<Material>();
+        public static void SnowPatches(GameObject go)
+        {
+            if (go == null) return;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i];
+                    if (m == null || patchCopies.Contains(m) || !m.HasProperty("_SnowPatch") || m.GetFloat("_NoSnow") >= 1f) continue;
+                    if (!patched.TryGetValue(m, out var copy))
+                    {
+                        copy = new Material(m) { name = m.name + " (snow patches)" };
+                        copy.SetFloat("_SnowPatch", 1f);
+                        patched[m] = copy; patchCopies.Add(copy);
+                    }
+                    mats[i] = copy; changed = true;
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
+        }
+
         public static Material NoSnow(Material m)
         {
             if (m != null && m.HasProperty("_NoSnow")) m.SetFloat("_NoSnow", 1f);

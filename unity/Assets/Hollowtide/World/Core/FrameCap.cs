@@ -70,6 +70,7 @@ namespace Hollowtide.World
                 if (loggedW < 0) { FirstW = Screen.width; FirstH = Screen.height; FirstFull = Screen.fullScreen; }
                 Debug.Log($"screen: {(loggedW < 0 ? "first frame" : "now")} {Screen.width} x {Screen.height}, fullscreen {Screen.fullScreen}, display {DisplayW} x {DisplayH}, frame {Time.frameCount}");
                 loggedW = Screen.width; loggedH = Screen.height; loggedFull = Screen.fullScreen;
+                Hollowtide.Bridge.BuildStamp.Title(!Screen.fullScreen);   // the build in the title while windowed (13 Nov night)
             }
         }
 
@@ -81,9 +82,9 @@ namespace Hollowtide.World
 
         // A scripted run never leaves its small window in the player's preferences: the keys Unity keeps the window in are read at
         // start and written back on quit (the native size at boot covers it anyway, if Unity writes its own after this).
-        static readonly string[] WindowKeys = { "Screenmanager Resolution Width", "Screenmanager Resolution Height", "Screenmanager Fullscreen mode", "Screenmanager Resolution Use Native" };
-        readonly int[] kept = new int[4];
-        readonly bool[] had = new bool[4];
+        static readonly string[] WindowKeys = { "Screenmanager Resolution Width", "Screenmanager Resolution Height", "Screenmanager Fullscreen mode", "Screenmanager Resolution Use Native", PrefWindowed };
+        readonly int[] kept = new int[5];
+        readonly bool[] had = new bool[5];
         void KeepPlayerKeys() { for (int i = 0; i < WindowKeys.Length; i++) { had[i] = PlayerPrefs.HasKey(WindowKeys[i]); kept[i] = PlayerPrefs.GetInt(WindowKeys[i], 0); } }
         void OnApplicationQuit()
         {
@@ -121,6 +122,21 @@ namespace Hollowtide.World
         static int DisplayH { get { var d = Screen.mainWindowDisplayInfo; return d.height > 0 ? d.height : Display.main.systemHeight; } }
         static int UsableH { get { var d = Screen.mainWindowDisplayInfo; return d.workArea.height > 0 ? d.workArea.height : DisplayH; } }
 
+        // The player's own choice of mode (13 Nov night, Yassine: "I usually can't get out of the full screen"). Two faults, both from
+        // today's guard: every launch was forced fullscreen ("boot"), so a window was never remembered; and while macOS animates out
+        // of fullscreen (the Window button, Cmd+Ctrl+F, the green button) Unity still reports fullscreen for a few frames while the
+        // size changes, and the guard "fixed" that size back to fullscreen. Now the guard follows his mode and only fixes the SIZE:
+        // - a mode change it did not ask for is his choice: kept (PrefWindowed, so the next launch opens the same way); leaving
+        //   fullscreen gives a 1600 x 1000 window (fitted to the display) centred, movable and resizable;
+        // - nothing is fixed until the size and mode have held still for StableFrames frames (the animations, Mission Control,
+        //   Cmd+Tab are left to finish);
+        // - fullscreen: the display's width and macOS's fullscreen height; a window: never bigger than the usable area.
+        public const string PrefWindowed = "hollowtide.windowed";
+        public const int StableFrames = 30, WindowW = 1600, WindowH = 1000;
+        static bool WantsWindow { get => PlayerPrefs.GetInt(PrefWindowed, 0) == 1; set { PlayerPrefs.SetInt(PrefWindowed, value ? 1 : 0); PlayerPrefs.Save(); } }
+        int stable, lastW = -1, lastH = -1;
+        bool lastFull, ourMode;   // ourMode: the last mode change was asked by the guard itself
+
         void Guard(string why)
         {
             if (quitting || ((Scripted || ToolRun) && !GuardInScripted) || Application.platform == RuntimePlatform.WebGLPlayer) return;
@@ -129,14 +145,35 @@ namespace Hollowtide.World
             if (dw <= 0 || dh <= 0) return;
             int w = Screen.width, h = Screen.height;
             bool full = Screen.fullScreen;
-            // After a fix macOS takes a few frames; then what it settled on is the truth for this display width.
+            int uh = TestDisplay.HasValue ? TestDisplay.Value.y : UsableH;
+            if (why == "boot")
+            {
+                lastW = w; lastH = h; lastFull = full;
+                // A normal launch opens the way he left it: fullscreen unless he chose a window.
+                if (!Scripted && WantsWindow && full) { WindowFor(why, dw, uh, w, h, full); return; }
+                if (!Scripted && !WantsWindow && !full) { Fix(why, dw, learnedH > 0 ? learnedH : dh, FullScreenMode.FullScreenWindow, w, h, full); ourMode = true; return; }
+                return;
+            }
+            if (w != lastW || h != lastH || full != lastFull)
+            {
+                // His mode change (not the guard's): remember it; leaving fullscreen asks for a sensible window once it has settled.
+                if (full != lastFull && settle == 0 && !ourMode)
+                {
+                    WantsWindow = !full;
+                    Debug.Log($"screen: player chose {(full ? "fullscreen" : "a window")} ({lastW} x {lastH} -> {w} x {h})");
+                    leftFull = !full;
+                }
+                if (full != lastFull) ourMode = false;
+                lastW = w; lastH = h; lastFull = full; stable = 0;
+                return;
+            }
             if (settle > 0)
             {
                 if (--settle == 0 && full && w == dw) { learnedW = dw; learnedH = h; }
                 return;
             }
+            if (++stable < StableFrames) return;   // a transition still running: wait
             if (learnedW != dw) learnedH = -1;   // another display (or its resolution changed): learn again
-            if (why == "boot" && !Scripted && !full) { Fix(why, dw, learnedH > 0 ? learnedH : dh, FullScreenMode.FullScreenWindow, w, h, full); return; }
             if (full)
             {
                 int wantH = learnedH > 0 ? learnedH : dh;
@@ -144,12 +181,24 @@ namespace Hollowtide.World
                 else if (learnedH < 0) { learnedW = dw; learnedH = h; }   // fullscreen at the display's width, macOS's height: right
                 return;
             }
-            int uh = TestDisplay.HasValue ? TestDisplay.Value.y : UsableH;
+            // A window: just out of fullscreen (his choice), a sensible size centred; else only shrunk when bigger than the display.
+            if (leftFull) { leftFull = false; WindowFor(why, dw, uh, w, h, full); return; }
             if (w > dw || h > uh)
             {
                 float k = Mathf.Min((float)dw / w, (float)uh / h);
                 Fix(why, Mathf.Max(320, (int)(w * k)), Mathf.Max(180, (int)(h * k)), FullScreenMode.Windowed, w, h, full);
             }
+        }
+        bool leftFull;
+
+        // His window: 1600 x 1000 (shrunk to fit a smaller display, its shape kept), centred on the display.
+        void WindowFor(string why, int dw, int uh, int w, int h, bool full)
+        {
+            float k = Mathf.Min(1f, Mathf.Min(dw * 0.9f / WindowW, uh * 0.9f / WindowH));
+            int ww = Mathf.Max(320, (int)(WindowW * k)), wh = Mathf.Max(180, (int)(WindowH * k));
+            Fix(why, ww, wh, FullScreenMode.Windowed, w, h, full);
+            ourMode = full;
+            try { Screen.MoveMainWindowTo(Screen.mainWindowDisplayInfo, new Vector2Int((dw - ww) / 2, (uh - wh) / 2)); } catch (System.Exception) { }
         }
 
         void Fix(string why, int w, int h, FullScreenMode mode, int wasW, int wasH, bool wasFull)

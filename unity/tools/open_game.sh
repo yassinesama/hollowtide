@@ -10,7 +10,10 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 # The player's window settings back as they were when this run ends (window_keys.sh, 13 Nov).
 winkeys="$(mktemp -t hollowtide-winkeys)"; bash "$ROOT/unity/tools/window_keys.sh" save "$winkeys"
 trap 'bash "$ROOT/unity/tools/window_keys.sh" restore "$winkeys"' EXIT
-APP="$ROOT/unity/build/mac/Hollowtide.app"
+# Which app: the full build by default; HOLLOWTIDE_APP=$ROOT/unity/build/mac-mono/Hollowtide.app runs the quick build (13 Nov evening).
+# Both are Hollowtide.app, so the process checks below and one-game.sh see either copy.
+APP="${HOLLOWTIDE_APP:-$ROOT/unity/build/mac/Hollowtide.app}"
+[ -x "$APP/Contents/MacOS/Hollowtide" ] || { echo "open_game: no app at $APP" >&2; exit 2; }
 limit="$1"; shift
 
 bash "$ROOT/tools/one-game.sh" || exit 3

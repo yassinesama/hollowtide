@@ -63,7 +63,8 @@ namespace Hollowtide.World
                 var holder = Lay(kind, a, b, root, GateBars);
                 if (holder == null) continue;
                 holders[s.WallId[i]] = holder;
-                var dir = (b - a).sqrMagnitude > 0.000001f ? (b - a).normalized : Vector3.right;
+                var flatAb = new Vector3(b.x - a.x, 0f, b.z - a.z);   // the posts stand upright too
+                var dir = flatAb.sqrMagnitude > 0.000001f ? flatAb.normalized : Vector3.right;
                 AddEnd(s.WallFromX[i], s.WallFromY[i], dir, kind);
                 AddEnd(s.WallToX[i], s.WallToY[i], -dir, kind);
             }
@@ -78,6 +79,7 @@ namespace Hollowtide.World
                 if (!corner && !end) continue;
                 if (IsGate(kind)) continue;
                 var at = new Vector3(kv.Key.x / 10f, 0, kv.Key.y / 10f);
+                at.y = Ground.At(at.x, at.z);   // on the ground under it, the cliff top included (was always 0)
                 bool stone = kind == "stone";
                 var mat = stone ? (stoneMat ??= WorldKit.Toon(new Color(0.62f, 0.6f, 0.57f)))
                     : kind == "plank" ? (plankMat ??= WorldKit.Toon(WorkBenches.Planed)) : (woodMat ??= WorldKit.Toon(new Color(0.45f, 0.3f, 0.18f)));
@@ -97,8 +99,13 @@ namespace Hollowtide.World
         public Transform Lay(string kind, Vector3 a, Vector3 b, Transform parent, List<(Transform bar, Vector3 at, Quaternion rest)> bars = null)
         {
             if (kind == null || !Looks.TryGetValue(kind, out var look)) return null;
-            float len = Vector3.Distance(a, b);
-            var dir = len > 0.001f ? (b - a) / len : Vector3.right;
+            // Every piece stands upright on the ground under it (13 Nov, Yassine's stone wall closing the valley up the cliff: "it looks
+            // weird going from the floor up to upstairs"). The line was laid along the 3D line between its ends, so a wall from the
+            // low ground to the cliff top tilted each piece up the face. Now the line runs flat, each piece stands at the lowest ground
+            // under its own span, and a piece whose span climbs the cliff is drawn taller, a pier from the low ground up to the top.
+            var flat = new Vector3(b.x - a.x, 0f, b.z - a.z);
+            float len = flat.magnitude;
+            var dir = len > 0.001f ? flat / len : Vector3.right;
             int n = Mathf.Max(1, Mathf.RoundToInt(len / look.PieceLength));
             var holder = new GameObject("wall").transform;
             holder.SetParent(parent, false);
@@ -107,9 +114,18 @@ namespace Hollowtide.World
                 var spot = new GameObject("piece").transform;
                 spot.SetParent(holder, false);
                 var mid = a + dir * (len * (k + 0.5f) / n);
+                var (low, high) = GroundSpan(a + dir * (len * k / n), a + dir * (len * (k + 1) / n));
+                mid.y = low;
                 spot.position = mid;
                 spot.rotation = Quaternion.LookRotation(dir);
                 look.Piece(spot);
+                if (high - low > ClimbMin)
+                {
+                    // Up the cliff: stretched straight up from the low ground to the top, plus its own height above the top.
+                    float h = WorldKit.Bounds(spot).size.y;
+                    if (h > 0.05f) { var sc = spot.localScale; sc.y *= (h + high - low) / h; spot.localScale = sc; }
+                }
+                WorldKit.SnowPatches(spot.gameObject);   // winter: snow patches on the wall tops, not a coat (13 Nov)
                 var bar = Oak.Find(spot, "gate_bar");
                 if (bar != null) bars?.Add((bar, mid, bar.localRotation));
                 if (look.Exact) continue;
@@ -134,6 +150,22 @@ namespace Hollowtide.World
                 spot.position += off;
             }
             return holder;
+        }
+
+        // A piece taller than this between the low and high ground under it is drawn as a pier up the cliff.
+        const float ClimbMin = 0.3f;
+        // The lowest and highest ground along a piece's span (world x, z), sampled every 0.25 m.
+        static (float low, float high) GroundSpan(Vector3 from, Vector3 to)
+        {
+            float low = float.MaxValue, high = float.MinValue;
+            int steps = Mathf.Max(2, Mathf.CeilToInt(Vector3.Distance(from, to) / 0.25f));
+            for (int i = 0; i <= steps; i++)
+            {
+                var p = Vector3.Lerp(from, to, i / (float)steps);
+                float h = Ground.At(p.x, p.z);
+                low = Mathf.Min(low, h); high = Mathf.Max(high, h);
+            }
+            return (low, high);
         }
 
         readonly Dictionary<Vector2Int, (int count, string kind, Vector3 d0, Vector3 d1)> ends = new Dictionary<Vector2Int, (int, string, Vector3, Vector3)>();

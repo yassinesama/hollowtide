@@ -46,6 +46,22 @@ SPEED_BUTTON = (0.9075, 0.022)   # the top strip's 2x, as a share of the game's 
 TALLEST_TITLE_BAR = 60           # points; more than this means the window is not the 16:9 picture we asked for
 
 
+# A bad line in any log of the smoke (13 Nov night: a draw step caught its NullReferenceException and logged "step 7 threw" every
+# frame of his game): any Exception, anything that threw, any NullReference, caught or not, fails the build.
+BAD = r"corrupted|Exception|NullReference|threw|out of bounds|^Error|error CS"
+
+
+def is_bad(line):
+    """BAD, except a parade check that passed (its own words name what it looked for: "0 exceptions or draw steps that threw")."""
+    return bool(re.search(BAD, line)) and not re.match(r"parade \S+ .*: ok ", line)
+
+
+def bad_lines(path):
+    """The bad lines of a log (BAD), the first few said."""
+    lines = open(path, errors="replace").read().splitlines() if os.path.exists(path) else []
+    return [l for l in lines if is_bad(l)]
+
+
 def say(text):
     print(time.strftime("%H:%M:%S") + " mac smoke: " + text, flush=True)
 
@@ -206,7 +222,7 @@ def play_with_clicks():
         spots = {l for l in text.splitlines() if l.startswith("hero: ")}
         moved = len(spots) > 1
         say(f"hero: {'moved' if moved else 'NEVER MOVED'}, {len(spots)} different spots")
-        bad = [l for l in text.splitlines() if re.search(r"corrupted|Exception|out of bounds|^Error|error CS", l)]
+        bad = [l for l in text.splitlines() if is_bad(l)]
         for l in bad[:5]:
             say("  " + l[:200])
         result = 0 if played == 0 and sped and moved and not bad else 1
@@ -247,7 +263,7 @@ except subprocess.TimeoutExpired:
         proc.kill()
 
 text = open(log, errors="replace").read() if os.path.exists(log) else ""
-bad = [l for l in text.splitlines() if re.search(r"corrupted|Exception|out of bounds|^Error|error CS", l)]
+bad = [l for l in text.splitlines() if is_bad(l)]
 booted = "MainBoot" in text or "sounds:" in text or "art table" in text
 say(f"log {log}: {len(text.splitlines())} lines, booted {booted}, exited early {early}, {len(bad)} bad lines")
 for l in bad[:5]:
@@ -297,7 +313,7 @@ def parade_seconds():
             os.kill(pid, signal.SIGKILL)
     ptext = open(plog, errors="replace").read() if os.path.exists(plog) else ""
     lines = ptext.splitlines()
-    pbad = [l for l in lines if re.search(r"corrupted|Exception|out of bounds|^Error|error CS|step \d+ threw|is not instanced|crowd bake:", l)]
+    pbad = [l for l in lines if is_bad(l) or re.search(r"is not instanced|crowd bake:", l)]
     kinds = sum(1 for l in lines if l.startswith("parade ") and l.endswith(": ok"))
     tried = sum(1 for l in lines if l.startswith("parade "))
     say(f"parade: log {plog}: {len(lines)} lines, {kinds} of {tried} enemy kinds stood up, {len(pbad)} bad lines")
@@ -329,7 +345,79 @@ def save_check():
     lines = [l for l in open(slog, errors="replace").read().splitlines() if l.startswith("savecheck:")] if os.path.exists(slog) else []
     for l in lines:
         say("save check: " + l[len("savecheck: "):][:200])
-    return 0 if any(l == "savecheck: done, 0 failed" for l in lines) else 1
+    sbad = bad_lines(slog)
+    for l in sbad[:5]:
+        say("save check bad line: " + l[:200])
+    return 0 if any(l == "savecheck: done, 0 failed" for l in lines) and not sbad else 1
+
+
+def restart_check():
+    """13 Nov night: the world kept two landing lights across a new run after they were destroyed with the first, and every frame
+    of his game threw in the draw (ShowFlashes, 152400 times by night 6). This smoke never started a second run, so it never saw it.
+    The parade scene "restart" (Parade.RestartScene) plays, starts a new run, plays again; it fails on any draw step that throws.
+    Hidden, no graphics, muted."""
+    rlog = os.path.join(here, "Logs/mac-smoke-restart.log")
+    if os.path.exists(rlog):
+        os.remove(rlog)
+    subprocess.run(["open", "-g", "-n", app, "--args", "-batchmode", "-nographics", "-mute", "-ApplePersistenceIgnoreState", "YES",
+                    "-logFile", rlog, "-map", "maps/test-flat-arena", "-parade", "restart"])
+    pid = game_pid()
+    if pid is None:
+        say("restart: the game did not start")
+        return 1
+    end = time.time() + 90
+    while time.time() < end and alive(pid):
+        time.sleep(0.5)
+    if alive(pid):
+        os.kill(pid, signal.SIGKILL)
+        say("restart: stopped after 90 s")
+        return 1
+    lines = open(rlog, errors="replace").read().splitlines() if os.path.exists(rlog) else []
+    for l in lines:
+        if l.startswith("parade restart") and ("FAIL" in l or "checks" in l):
+            say("restart: " + l[:240])
+    rbad = bad_lines(rlog)
+    for l in rbad[:5]:
+        say("restart bad line: " + l[:200])
+    return 0 if any(re.match(r"parade restart: \d+ checks, 0 failed", l) for l in lines) and not rbad else 1
+
+
+def drag_check():
+    """13 Nov night: in his game every belt drag reached the sim as a straight two point line, while ui's bend test passed on the
+    fake game. Parade scene "beltdrag" on the belt lab drives the UI's scripted mouse on the real bridge: press, 4 tiles east,
+    3 north, release, from a mine and from open ground; each must reach the sim as 3 points and be built with its corner. A real
+    window (the UI needs one), 960 x 540, behind the others and muted; focus handed straight back."""
+    dlog = os.path.join(here, "Logs/mac-smoke-drag.log")
+    if os.path.exists(dlog):
+        os.remove(dlog)
+    front = subprocess.run(["osascript", "-e", 'tell application "System Events" to get the bundle identifier of first process whose frontmost is true'],
+                           capture_output=True, text=True).stdout.strip()
+    subprocess.run(["open", "-g", "-n", app, "--args", "-mute", "-screen-fullscreen", "0", "-screen-width", "960", "-screen-height", "540",
+                    "-ApplePersistenceIgnoreState", "YES", "-logFile", dlog, "-map", "maps/test-belt-lab", "-parade", "beltdrag"])
+    pid = game_pid()
+    if pid is None:
+        say("drag: the game did not start")
+        return 1
+    end = time.time() + 90
+    while time.time() < end and alive(pid):
+        if front:
+            now = subprocess.run(["osascript", "-e", 'tell application "System Events" to get the unix id of first process whose frontmost is true'],
+                                 capture_output=True, text=True).stdout.strip()
+            if now == str(pid):
+                subprocess.run(["osascript", "-e", f'tell application id "{front}" to activate'], capture_output=True)
+        time.sleep(0.5)
+    if alive(pid):
+        os.kill(pid, signal.SIGKILL)
+        say("drag: stopped after 90 s")
+        return 1
+    lines = open(dlog, errors="replace").read().splitlines() if os.path.exists(dlog) else []
+    for l in lines:
+        if l.startswith("parade beltdrag") or l.startswith("ui: belt sent with"):
+            say("drag: " + l[:260])
+    dbad = bad_lines(dlog)
+    for l in dbad[:5]:
+        say("drag bad line: " + l[:200])
+    return 0 if any(re.match(r"parade beltdrag: \d+ checks, 0 failed", l) for l in lines) and not dbad else 1
 
 
 PARADE_SECONDS = 12
@@ -337,6 +425,12 @@ if parade_seconds() != 0:
     say("FAILED")
     sys.exit(1)
 if save_check() != 0:
+    say("FAILED")
+    sys.exit(1)
+if restart_check() != 0:
+    say("FAILED")
+    sys.exit(1)
+if drag_check() != 0:
     say("FAILED")
     sys.exit(1)
 say("passed")

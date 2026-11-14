@@ -75,6 +75,14 @@ namespace Hollowtide.World
                 "record" => RecordScene(),
                 "screen" => ScreenScene(),
                 "music" => MusicScene(),
+                "hitsound" => HitSoundScene(),
+                _ when scene.StartsWith("edges") => EdgesScene(),
+                "snow" => SnowScene(),
+                "restart" => RestartScene(),
+                "dusk" => DuskScene(),
+                "beltlab" => BeltLabScene(),
+                "beltdrag" => BeltDragScene(),
+                "cliffwall" => CliffWallScene(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -703,6 +711,363 @@ namespace Hollowtide.World
             Check("second track", played > before && next != null && next != first, $"after {first} ended: {next ?? "nothing"} (track {played})");
         }
 
+        // The map's four edges (13 Nov, Yassine's shot 20:48: a black band past the valley's north edge). parade.sh opens it with
+        // graphics in a small window behind the others ("edges" on the valley, "edges-<map id>" on any map). For each edge the
+        // camera is put at the edge's middle, looking out, at the farthest and the closest zoom; one frame is drawn with the clear
+        // colour swapped for magenta, and the share of magenta pixels is the void the player would see. Passes under 0.2 %.
+        // Pictures go next to the log (edges-<edge>-<far|close>.png) for a look by eye.
+        IEnumerator EdgesScene()
+        {
+            var cam = Camera.main;
+            var rig = cam != null ? cam.GetComponent<CameraRig>() : null;
+            if (rig == null) { Check("edges", false, "no camera rig"); yield break; }
+            rig.Locked = false;
+            var b = rig.Bounds;
+            var spots = new (string name, Vector3 focus, float yaw)[]
+            {
+                ("north", new Vector3(b.center.x, 0f, b.yMax), 0f), ("south", new Vector3(b.center.x, 0f, b.yMin), 180f),
+                ("east", new Vector3(b.xMax, 0f, b.center.y), 90f), ("west", new Vector3(b.xMin, 0f, b.center.y), 270f),
+            };
+            string dir = System.IO.Path.GetDirectoryName(Application.consoleLogPath ?? "") ?? "";
+            var rt = new RenderTexture(480, 270, 24);
+            var tex = new Texture2D(480, 270, TextureFormat.RGB24, false);
+            float yaw0 = rig.Yaw;
+            foreach (var (name, focus, yaw) in spots)
+                foreach (var (zoom, dist) in new[] { ("far", rig.MaxDistance), ("close", rig.MinDistance) })
+                {
+                    rig.Yaw = yaw;
+                    rig.Jump(focus, dist);
+                    yield return null; yield return null;   // the rig places the camera on its next update
+                    var bg = cam.backgroundColor; var target = cam.targetTexture;
+                    cam.backgroundColor = Color.magenta; cam.targetTexture = rt;
+                    cam.Render();
+                    cam.backgroundColor = bg; cam.targetTexture = target;
+                    var was = RenderTexture.active; RenderTexture.active = rt;
+                    tex.ReadPixels(new Rect(0, 0, 480, 270), 0, 0); tex.Apply();
+                    RenderTexture.active = was;
+                    int voidPx = 0; var px = tex.GetPixels32();
+                    foreach (var p in px) if (p.r > 240 && p.g < 15 && p.b > 240) voidPx++;
+                    float share = 100f * voidPx / px.Length;
+                    if (dir.Length > 0) try { System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, $"edges-{name}-{zoom}.png"), tex.EncodeToPNG()); } catch (System.Exception) { }
+                    Check($"{name} edge {zoom}", share < 0.2f, $"{share:0.00} % of the view is void (sky colour now {WorldGame.EdgeNow})");
+                }
+            rig.Yaw = yaw0;
+            Object.Destroy(tex); rt.Release(); Object.Destroy(rt);
+        }
+
+        // The belt lab (content's test-belt-lab, 13 Nov night): Yassine's belt gestures, each judged by items arriving at the
+        // storehouse (14, -5) and by what is drawn.
+        // 1. a mine on the coal, a belt routed from it to the storehouse (start to end): coal reaches the pile;
+        // 2. a mine on the iron, a belt out of it onto the FLANK of the first belt (RouteOut): iron arrives too, and the joined tile
+        //    wears an inlet (BeltRenderer.InletsShown above 0: the same belt without the join had none);
+        // 3. a junction dropped on a corner of the first belt by the player (byPlayer): coal still arrives;
+        // 4. a belt drawn again along part of the first one (overwrite): accepted, coal still arrives.
+        IEnumerator BeltLabScene()
+        {
+            if (runner.MapName != "maps/test-belt-lab") { Check("belt lab map", false, "run on maps/test-belt-lab, not " + runner.MapName); yield break; }
+            Send(new SetSpeed { speed = 3 }, "speed");
+            int store = BuildingNear(new Vector2(14f, -5f), 3f);
+            Check("storehouse", store > 0, "the lab's storehouse at (14, -5)");
+            if (store <= 0) yield break;
+            // 1. coal, start to end
+            Send(new PlaceBuilding { kind = "mine", pos = new Vector2(-20f, 0f), byPlayer = true }, "coal mine");
+            int coalMine = 0;
+            yield return WaitFor(() => (coalMine = BuildingNear(new Vector2(-20f, 0f), 3f)) > 0, 5f);
+            var line = new List<Vector2>(); string why = null;
+            yield return WaitFor(() => ui.TryRouteBelt(coalMine, store, line, out why) || (why != null && why != "unchecked"), 5f);
+            Check("route mine to store", line.Count >= 2, $"{line.Count} points, {why ?? "ok"}");
+            if (line.Count < 2) yield break;
+            Send(new PlaceBelt { points = new List<Vector2>(line), kind = "belt" }, "belt coal");
+            int coal0 = Pile("coal");
+            yield return new WaitForSeconds(25f);
+            Check("coal arrives", Pile("coal") > coal0, $"coal {coal0} then {Pile("coal")}");
+            // 2. iron onto the flank of the coal belt
+            int inletsBefore = BeltRenderer.InletsShown;
+            Send(new PlaceBuilding { kind = "mine", pos = new Vector2(-20f, -6f), byPlayer = true }, "iron mine");
+            int ironMine = 0;
+            yield return WaitFor(() => (ironMine = BuildingNear(new Vector2(-20f, -6f), 3f)) > 0, 5f);
+            var mid = line[line.Count / 2];
+            var side = new List<Vector2>(); why = null;
+            yield return WaitFor(() => ui.TryRouteOut(ironMine, mid, side, out why) || (why != null && why != "unchecked"), 5f);
+            Check("route out onto the belt", side.Count >= 2, $"{side.Count} points to ({mid.x}, {mid.y}), {why ?? "ok"}");
+            if (side.Count >= 2) Send(new PlaceBelt { points = new List<Vector2>(side), kind = "belt" }, "belt iron");
+            int iron0 = Pile("iron");
+            yield return new WaitForSeconds(25f);
+            Check("iron arrives by the flank", Pile("iron") > iron0, $"iron {iron0} then {Pile("iron")}");
+            Check("side join drawn", BeltRenderer.InletsShown > inletsBefore, $"inlets {inletsBefore} then {BeltRenderer.InletsShown}");
+            // 3. a junction on a corner of the coal belt
+            int corner = -1;
+            for (int i = 1; i + 1 < line.Count && corner < 0; i++)
+            {
+                var a = line[i] - line[i - 1]; var b = line[i + 1] - line[i];
+                if (Mathf.Abs(a.x * b.y - a.y * b.x) > 0.01f) corner = i;
+            }
+            if (corner > 0)
+            {
+                Send(new PlaceBuilding { kind = "belt_junction", pos = line[corner], byPlayer = true }, "junction on the corner");
+                int coal1 = Pile("coal");
+                yield return new WaitForSeconds(20f);
+                Check("coal through the junction", Pile("coal") > coal1, $"junction at ({line[corner].x}, {line[corner].y}): coal {coal1} then {Pile("coal")}");
+            }
+            else Debug.Log($"parade {scene}: the coal route has no corner, the junction step is skipped");
+            // 4. the first part of the coal belt drawn again over itself
+            var again = line.GetRange(0, Mathf.Min(4, line.Count));
+            string answer = null;
+            ui.Send(new PlaceBelt { points = again, kind = "belt" }, r => answer = r.ok ? "ok" : r.reason);
+            yield return WaitFor(() => answer != null, 5f);
+            int coal2 = Pile("coal");
+            yield return new WaitForSeconds(20f);
+            Check("belt drawn over itself", answer == "ok" && Pile("coal") > coal2, $"answer {answer ?? "none"}, coal {coal2} then {Pile("coal")}");
+        }
+
+        // His drag on the REAL bridge (13 Nov night: ui's bend test passed on the fake game, but in his game every drag reached the
+        // sim as a straight two point line). The UI's own scripted mouse, one tile a frame: press, 4 tiles east, 3 north, release.
+        // Twice: pressed on a mine (on the lab's quarry), and pressed on open ground. Each must reach the sim as 3 points (ui logs
+        // "ui: belt sent with N points, <way>") and be built with its corner tile. The smoke runs it (mac_smoke.py).
+        IEnumerator BeltDragScene()
+        {
+            if (runner.MapName != "maps/test-belt-lab") { Check("belt lab map", false, "run on maps/test-belt-lab, not " + runner.MapName); yield break; }
+            var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            var cam = Camera.main; var rig = cam != null ? cam.GetComponent<CameraRig>() : null;
+            if (hud == null || rig == null) { Check("belt drag", false, "no UI or camera"); yield break; }
+            var sent = new List<string>();
+            Application.logMessageReceived += (text, stack, type) => { if (text.StartsWith("ui: belt sent with")) sent.Add(text); };
+            Send(new PlaceBuilding { kind = "mine", pos = new Vector2(-20f, 6f), byPlayer = true }, "mine");
+            yield return new WaitForSeconds(2f);
+            rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(-10f, 8f), 34f);
+            yield return null; yield return null;
+            float tile = RenderSnapshot.TileSize;
+            foreach (var (name, start) in new[] { ("from the mine", new Vector2(-20f, 6f)), ("from open ground", new Vector2(-6f, 14f)) })
+            {
+                hud.PickTool("belt");
+                yield return null;
+                int before = sent.Count;
+                var path = new List<Vector2> { start };
+                for (int i = 1; i <= 4; i++) path.Add(start + new Vector2(i * tile, 0f));
+                for (int i = 1; i <= 3; i++) path.Add(start + new Vector2(4 * tile, i * tile));
+                for (int i = 0; i < path.Count; i++)
+                {
+                    var sp = cam.WorldToScreenPoint(WorldKit.ToWorld(path[i].x, path[i].y));
+                    hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y), leftDown = i == 0, leftHeld = true };
+                    yield return null;
+                }
+                var end = cam.WorldToScreenPoint(WorldKit.ToWorld(path[path.Count - 1].x, path[path.Count - 1].y));
+                hud.ScriptedInput = new UiInput { mouse = new Vector2(end.x, end.y), leftUp = true };
+                yield return null;
+                hud.ScriptedInput = new UiInput { mouse = new Vector2(end.x, end.y) };
+                yield return new WaitForSeconds(2f);
+                string line = sent.Count > before ? sent[sent.Count - 1] : "no belt sent";
+                var m = System.Text.RegularExpressions.Regex.Match(line, @"with (\d+) points");
+                int points = m.Success ? int.Parse(m.Groups[1].Value) : 0;
+                var corner = start + new Vector2(4 * tile, 0f);
+                bool built = false; var c = Cur;
+                for (int i = 0; i < c.BeltCount; i++) if (Mathf.Abs(c.BeltPosX[i] - corner.x) < tile * 0.6f && Mathf.Abs(c.BeltPosY[i] - corner.y) < tile * 0.6f) built = true;
+                Check($"drag {name}", points == 3 && built, $"{line}; corner tile ({corner.x}, {corner.y}) built {built}");
+                hud.ScriptedInput = new UiInput { mouse = new Vector2(end.x, end.y), cancel = true };
+                yield return null;
+                hud.ScriptedInput = new UiInput { mouse = new Vector2(end.x, end.y) };   // Escape for one frame only: a held one cancelled the next pick
+                yield return null;
+            }
+            hud.ScriptedInput = null;
+        }
+
+        int Pile(string item) => ui.State.pile.TryGetValue(item, out var n) ? n : 0;
+        int BuildingNear(Vector2 at, float within)
+        {
+            var c = Cur;
+            for (int i = 0; i < c.BuildingCount; i++)
+                if (Mathf.Abs(c.BuildingX[i] - at.x) < within && Mathf.Abs(c.BuildingY[i] - at.y) < within) return c.BuildingId[i];
+            return 0;
+        }
+
+        // The dusk hitch (13 Nov night, Yassine: "the dusk announce almost made my laptop crash"). On the valley with a built base
+        // (towers, camps, sawmills, a crowd of units), at 3x: 4 s of day, then the phase set to dusk, then 6 s. The worst frame and
+        // the average of each part are logged with the instances drawn; a dusk frame over 100 ms fails. Graphics on (parade.sh).
+        IEnumerator DuskScene()
+        {
+            Send(new DebugBuildRadius { tiles = 120f }, "radius");
+            foreach (var item in new[] { "wood", "plank", "stone", "block", "arrow" }) Send(new DebugGive { item = item, count = 2000 }, "give");
+            var hearth = new Vector2(Cur.HearthX, Cur.HearthY);
+            for (int i = 0; i < 12; i++)
+            {
+                float ang = i * Mathf.PI * 2f / 12f;
+                Send(new PlaceBuilding { kind = "arrow_tower", pos = hearth + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * 14f }, "tower");
+                Send(new PlaceBuilding { kind = i % 2 == 0 ? "sawmill" : "lumber_camp", pos = hearth + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * 8f }, "maker");
+            }
+            foreach (var u in new[] { "archer", "knight", "pyromancer" }) Send(new DebugSpawnUnit { kind = u, pos = hearth + new Vector2(0f, -4f), count = 15 }, u);
+            Send(new SetSpeed { speed = 3 }, "speed");
+            yield return new WaitForSeconds(8f);   // built
+            var day = new List<float>(); var dusk = new List<float>();
+            float until = Time.realtimeSinceStartup + 4f;
+            while (Time.realtimeSinceStartup < until) { yield return null; day.Add(Time.unscaledDeltaTime * 1000f); }
+            Send(new DebugSetPhase { phase = "Dusk" }, "dusk");
+            until = Time.realtimeSinceStartup + 6f;
+            while (Time.realtimeSinceStartup < until) { yield return null; dusk.Add(Time.unscaledDeltaTime * 1000f); }
+            string Sum(List<float> f) => f.Count == 0 ? "no frames" : $"{f.Count} frames, average {f.Average():0.0} ms, worst {f.Max():0.0} ms";
+            Debug.Log($"parade {scene} frames: day {Sum(day)}; dusk {Sum(dusk)}; enemy slots {Cur.Enemies.High}, units {Cur.Units.High}");
+            Check("dusk hitch", dusk.Count > 0 && dusk.Max() < 100f, $"worst dusk frame {(dusk.Count > 0 ? dusk.Max() : 0):0.0} ms (day worst {(day.Count > 0 ? day.Max() : 0):0.0} ms)");
+        }
+
+        // A second run in the same app (13 Nov night: the world's landing lights were destroyed with the first run and every frame of
+        // his night 6 threw in the draw; no check ever started a second run). A landing flash in the first run, Play again, then
+        // flashes and a few seconds of drawing in the second: the scene's "no exceptions" check fails on any draw step that throws.
+        // The smoke runs it (mac_smoke.py), so no build with a step throwing after a restart is handed over.
+        IEnumerator RestartScene()
+        {
+            var first = WorldGame.Current;
+            first.Flash(WorldKit.ToWorld(0f, 0f), Color.white, 0.3f);
+            yield return new WaitForSeconds(1f);
+            int runBefore = runner.RunNumber;
+            bool done = false;
+            ui.Restart(() => done = true);
+            yield return WaitFor(() => done && runner.RunNumber != runBefore && WorldGame.Current != null && runner.Cur != null, 20f);
+            Check("second run", runner.RunNumber != runBefore, $"run {runBefore} then {runner.RunNumber}");
+            yield return new WaitForSeconds(1f);   // the world rebuilt on its next frame
+            WorldGame.Current.Flash(WorldKit.ToWorld(2f, 0f), Color.white, 0.3f);
+            Send(new SetSpeed { speed = 3 }, "speed");
+            yield return new WaitForSeconds(4f);
+        }
+
+        // A wall across a cliff edge (13 Nov, Yassine's stone wall closing the valley up the cliff: "it looks weird going from the
+        // floor up to upstairs", one slab tilted up the face). On test-cliff-ramp a stone wall from the low ground (8, -5) over the
+        // edge to the top (8, 4). Every piece must stand upright (no tilt), stand on the lowest ground under it, and the piece over
+        // the edge must reach from the low ground to above the top: a pier, not a slant. Picture cliff-wall.png beside the log.
+        IEnumerator CliffWallScene()
+        {
+            Send(new DebugBuildRadius { tiles = 80f }, "radius");
+            foreach (var item in new[] { "wood", "plank", "stone", "block" }) Send(new DebugGive { item = item, count = 400 }, "give");
+            Send(new PlaceWall { kind = "stone", from = new Vector2(8f, -5f), to = new Vector2(8f, 4f) }, "wall over the edge");
+            Send(new SetSpeed { speed = 3 }, "speed");
+            yield return new WaitForSeconds(10f);
+            float lowGround = Ground.At(8f, -5f), highGround = Ground.At(8f, 4f);
+            Check("cliff here", highGround - lowGround > 1f, $"ground {lowGround:0.0} m at the low end, {highGround:0.0} m on top");
+            var walls = WorldGame.Current != null ? WorldGame.Current.GetComponentsInChildren<Transform>(true).Where(t => t.name == "piece").ToList() : new List<Transform>();
+            Check("wall pieces drawn", walls.Count > 0, $"{walls.Count} pieces");
+            if (walls.Count == 0) yield break;
+            int tilted = 0, floating = 0; float pierBottom = float.MaxValue, pierTop = float.MinValue;
+            foreach (var p in walls)
+            {
+                if (Mathf.Abs(p.forward.y) > 0.01f) tilted++;
+                var bb = WorldKit.Bounds(p);
+                float under = float.MaxValue;
+                for (float f = -0.4f; f <= 0.4f; f += 0.2f) under = Mathf.Min(under, Ground.At(p.position.x + p.forward.x * f, p.position.z + p.forward.z * f));
+                if (bb.min.y > under + 0.35f) floating++;
+                if (bb.min.y < lowGround + 0.5f && bb.max.y > pierTop) { pierTop = bb.max.y; pierBottom = bb.min.y; }
+            }
+            Check("pieces upright", tilted == 0, $"{tilted} of {walls.Count} pieces tilted");
+            Check("pieces on the ground", floating == 0, $"{floating} of {walls.Count} pieces float above the ground under them");
+            Check("pier up the cliff", pierTop > highGround + 0.5f, $"the tallest piece standing on the low ground runs from {pierBottom:0.0} m to {pierTop:0.0} m; the top is at {highGround:0.0} m");
+            var cam = Camera.main; var rig = cam != null ? cam.GetComponent<CameraRig>() : null;
+            if (rig != null) { rig.Locked = false; rig.Yaw = 270f; rig.Jump(WorldKit.ToWorld(8f, 0f), 18f); yield return null; yield return null; Picture(cam, "cliff-wall.png"); }
+        }
+
+        // Winter snow patches (13 Nov, Yassine: "all the buildings and unit with some snow residuals on them to show it's winter",
+        // after the flat caps hid what each building was). A sawmill, an arrow tower, a palisade and an archer, a knight and a
+        // pyromancer, pictured in summer and then in winter from the same camera (snow-summer.png, snow-winter.png beside the
+        // log). Each thing's box on the picture is compared: in winter some of it must change (snow shows: over 2 %) and most of
+        // it must not (still recognisable: under 40 % changed). Graphics on, parade.sh opens it in a small window behind the others.
+        IEnumerator SnowScene()
+        {
+            var cam = Camera.main;
+            var rig = cam != null ? cam.GetComponent<CameraRig>() : null;
+            if (rig == null) { Check("snow", false, "no camera rig"); yield break; }
+            Send(new DebugSetSeason { season = "summer" }, "summer");
+            Send(new DebugBuildRadius { tiles = 80f }, "radius");
+            foreach (var item in new[] { "wood", "plank", "stone", "block" }) Send(new DebugGive { item = item, count = 400 }, "give");
+            var things = new List<(string name, Vector2 at, float half)>
+            {
+                ("sawmill", new Vector2(-6f, 4f), 3f), ("arrow tower", new Vector2(4f, 4f), 2.5f), ("palisade", new Vector2(0f, -2f), 3f),
+                ("archer", new Vector2(-4f, -6f), 1.2f), ("knight", new Vector2(0f, -6f), 1.2f), ("pyromancer", new Vector2(4f, -6f), 1.2f),
+            };
+            Send(new PlaceBuilding { kind = "sawmill", pos = things[0].at }, "sawmill");
+            Send(new PlaceBuilding { kind = "arrow_tower", pos = things[1].at }, "tower");
+            Send(new PlaceWall { kind = "palisade", from = new Vector2(-3f, -2f), to = new Vector2(3f, -2f) }, "wall");
+            Send(new DebugSpawnUnit { kind = "archer", pos = things[3].at, count = 1 }, "archer");
+            Send(new DebugSpawnUnit { kind = "knight", pos = things[4].at, count = 1 }, "knight");
+            Send(new DebugSpawnUnit { kind = "pyromancer", pos = things[5].at, count = 1 }, "pyromancer");
+            Send(new SetSpeed { speed = 3 }, "speed");
+            yield return new WaitForSeconds(12f);   // built, the light eased into summer
+            Send(new SetSpeed { speed = 0 }, "hold");   // the units stand still between the two pictures
+            rig.Locked = false;
+            rig.Jump(WorldKit.ToWorld(0f, -1f), 26f);
+            yield return null; yield return null;
+            var summer = Picture(cam, "snow-summer.png");
+            Send(new DebugSetSeason { season = "winter" }, "winter");
+            yield return new WaitForSeconds(6f);   // the snow eases in over 4 s
+            var winter = Picture(cam, "snow-winter.png");
+            foreach (var (name, at, half) in things)
+            {
+                // The thing's box on screen: its spot and a cube of its size round it, projected.
+                var w = WorldKit.ToWorld(at.x, at.y);
+                Vector2 lo = new Vector2(float.MaxValue, float.MaxValue), hi = new Vector2(float.MinValue, float.MinValue);
+                for (int c = 0; c < 8; c++)
+                {
+                    var corner = w + new Vector3((c & 1) == 0 ? -half : half, (c & 2) == 0 ? 0f : half * 2f, (c & 4) == 0 ? -half : half);
+                    var sp = cam.WorldToViewportPoint(corner);
+                    lo = Vector2.Min(lo, sp); hi = Vector2.Max(hi, sp);
+                }
+                int x0 = Mathf.Clamp((int)(lo.x * PicW), 0, PicW - 1), x1 = Mathf.Clamp((int)(hi.x * PicW), 0, PicW - 1);
+                int y0 = Mathf.Clamp((int)(lo.y * PicH), 0, PicH - 1), y1 = Mathf.Clamp((int)(hi.y * PicH), 0, PicH - 1);
+                int all = 0, changed = 0;
+                for (int y = y0; y <= y1; y++)
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        var a = summer[y * PicW + x]; var b = winter[y * PicW + x];
+                        all++;
+                        if (Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) > 90) changed++;
+                    }
+                float share = all > 0 ? 100f * changed / all : 0f;
+                Check($"snow on the {name}", all > 0 && share > 2f && share < 40f, $"{share:0.0} % of its box changed in winter ({all} px; wants some snow, still recognisable)");
+            }
+        }
+
+        const int PicW = 960, PicH = 540;
+        // One frame of the camera into a picture beside the log, its pixels back for comparing.
+        Color32[] Picture(Camera cam, string file)
+        {
+            var rt = new RenderTexture(PicW, PicH, 24);
+            var tex = new Texture2D(PicW, PicH, TextureFormat.RGB24, false);
+            // Only the things themselves: the ground (it turns white in winter) and the land past the edge are hidden, the
+            // background held black, so a box compares the model and nothing round it.
+            var hidden = new List<GameObject>();
+            if (WorldGame.Current != null)
+                foreach (Transform t in WorldGame.Current.transform)
+                    if ((t.name == "terrain" || t.name == "edge skirt" || t.name == "fog") && t.gameObject.activeSelf) { t.gameObject.SetActive(false); hidden.Add(t.gameObject); }
+            var target = cam.targetTexture; var bg = cam.backgroundColor;
+            cam.targetTexture = rt; cam.backgroundColor = Color.black; cam.Render(); cam.targetTexture = target; cam.backgroundColor = bg;
+            foreach (var g in hidden) g.SetActive(true);
+            var was = RenderTexture.active; RenderTexture.active = rt;
+            tex.ReadPixels(new Rect(0, 0, PicW, PicH), 0, 0); tex.Apply();
+            RenderTexture.active = was;
+            string dir = System.IO.Path.GetDirectoryName(Application.consoleLogPath ?? "") ?? "";
+            if (dir.Length > 0) try { System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, file), tex.EncodeToPNG()); } catch (System.Exception) { }
+            var px = tex.GetPixels32();
+            Object.Destroy(tex); rt.Release(); Object.Destroy(rt);
+            return px;
+        }
+
+        // Hit sounds by target (13 Nov, sound for his hit sounds): an arrow (pierce) on an enemy plays EnemyHit.pierce, a blade
+        // (physical) on an enemy EnemyHit.physical, and the same blows on a wall or a building keep Hit.<kind>, never EnemyHit.
+        // The keys come from SoundPlayer's own routing (HitKey); a row sound has not delivered yet is stood in (TestRow), said in the line.
+        IEnumerator HitSoundScene()
+        {
+            var sounds = WorldGame.Sounds;
+            var sim = runner.Sim;
+            if (sounds == null || sim == null) { Check("hit sounds", false, "no sound player or sim"); yield break; }
+            bool stoodIn = sounds.TestRow("EnemyHit.pierce") | sounds.TestRow("EnemyHit.physical");
+            string note = stoodIn ? " (EnemyHit rows stood in: sound's rows not in the table yet)" : "";
+            int enemy = Hollowtide.Core.Ids.Make(1, Hollowtide.Core.Ids.KindEnemy, 5);
+            int wall = Hollowtide.Core.Ids.Make(1, Hollowtide.Core.Ids.KindWall, 5);
+            int building = Hollowtide.Core.Ids.Make(1, Hollowtide.Core.Ids.KindBuilding, 5);
+            string arrowOnEnemy = sounds.HitKey(sim, enemy, "pierce"), bladeOnEnemy = sounds.HitKey(sim, enemy, "physical");
+            string bladeOnWall = sounds.HitKey(sim, wall, "physical"), arrowOnBuilding = sounds.HitKey(sim, building, "pierce");
+            Check("arrow on an enemy", arrowOnEnemy == "EnemyHit.pierce", $"plays {arrowOnEnemy ?? "nothing"}{note}");
+            Check("blade on an enemy", bladeOnEnemy == "EnemyHit.physical", $"plays {bladeOnEnemy ?? "nothing"}{note}");
+            Check("blow on a wall", bladeOnWall != null && !bladeOnWall.StartsWith("EnemyHit"), $"plays {bladeOnWall ?? "nothing"}");
+            Check("arrow on a building", arrowOnBuilding != null && !arrowOnBuilding.StartsWith("EnemyHit"), $"plays {arrowOnBuilding ?? "nothing"}");
+            yield break;
+        }
+
         // The screen guard (13 Nov, Yassine: "at each resize it should check the resolution and fix it"). parade.sh opens this scene
         // with graphics, in a 960 x 540 window behind the others (never fullscreen: it would cover his screen). Checks: the first
         // frame drew at the size asked; then, guard on and told the display is only 800 x 450 (FrameCap.TestDisplay; macOS is
@@ -723,8 +1088,32 @@ namespace Hollowtide.World
             int fixesAfter = FrameCap.Fixes;
             for (float t = 0f; t < 1.5f; t += Time.deltaTime) yield return null;
             Check("right size left alone", FrameCap.Fixes == fixesAfter, $"{FrameCap.Fixes - fixesAfter} more fixes on a window that fits");
-            FrameCap.GuardInScripted = false;
             FrameCap.TestDisplay = null;
+            // His way out of fullscreen (13 Nov night, "I usually can't get out of the full screen"): fullscreen, then a window that
+            // must stay a window at its own size, then back. It covers the whole screen for a few seconds, so only with -fulltest
+            // (parade.sh passes it when FULLTEST=1, when nobody is at the Mac). His remembered choice is put back after.
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-fulltest") >= 0)
+            {
+                bool hadPref = PlayerPrefs.HasKey(FrameCap.PrefWindowed); int pref = PlayerPrefs.GetInt(FrameCap.PrefWindowed, 0);
+                int dispW = Screen.mainWindowDisplayInfo.width;
+                Screen.fullScreen = true;
+                for (float t = 0f; t < 4f; t += Time.unscaledDeltaTime) yield return null;
+                Check("to fullscreen", Screen.fullScreen && Screen.width == dispW, $"now {Screen.width} x {Screen.height} fullscreen {Screen.fullScreen}, display width {dispW}");
+                Screen.fullScreen = false;   // the Window button's own call
+                for (float t = 0f; t < 3f; t += Time.unscaledDeltaTime) yield return null;
+                bool stillWindow = !Screen.fullScreen;
+                for (float t = 0f; t < 3f; t += Time.unscaledDeltaTime) yield return null;
+                Check("window stays a window", stillWindow && !Screen.fullScreen && Screen.width <= FrameCap.WindowW && Screen.height <= FrameCap.WindowH && PlayerPrefs.GetInt(FrameCap.PrefWindowed, 0) == 1,
+                    $"6 s after leaving: {Screen.width} x {Screen.height} fullscreen {Screen.fullScreen}, remembered as a window {PlayerPrefs.GetInt(FrameCap.PrefWindowed, 0) == 1}");
+                Screen.fullScreen = true;
+                for (float t = 0f; t < 4f; t += Time.unscaledDeltaTime) yield return null;
+                Check("back to fullscreen", Screen.fullScreen && Screen.width == dispW, $"now {Screen.width} x {Screen.height} fullscreen {Screen.fullScreen}");
+                Screen.fullScreen = false;   // leave as it came: a small window
+                for (float t = 0f; t < 2f; t += Time.unscaledDeltaTime) yield return null;
+                if (hadPref) PlayerPrefs.SetInt(FrameCap.PrefWindowed, pref); else PlayerPrefs.DeleteKey(FrameCap.PrefWindowed);
+                PlayerPrefs.Save();
+            }
+            FrameCap.GuardInScripted = false;
         }
 
         static int ArgInt(string name)

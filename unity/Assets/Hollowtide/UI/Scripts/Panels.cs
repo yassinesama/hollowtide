@@ -673,6 +673,19 @@ namespace Hollowtide.UI
         // How far down from the top the banner reaches while it shows, 0 when hidden (the toast goes under it).
         public float Bottom => banner.gameObject.activeInHierarchy ? -banner.anchoredPosition.y + banner.sizeDelta.y : 0f;
 
+        // Its box in screen pixels while it shows, null otherwise: building tags under it are hidden (14 Nov shots 20s:
+        // "Endless: about 40 a minute" peeked out under the Dusk box).
+        static readonly Vector3[] screenCorners = new Vector3[4];
+        public Rect? ScreenRect
+        {
+            get
+            {
+                if (!banner.gameObject.activeInHierarchy) return null;
+                banner.GetWorldCorners(screenCorners);
+                return new Rect(screenCorners[0].x, screenCorners[0].y, screenCorners[2].x - screenCorners[0].x, screenCorners[2].y - screenCorners[0].y);
+            }
+        }
+
         // Back to a fresh run: no banner left over from the old one.
         public void ResetRun() { lastPhase = (UiPhase)(-1); shownAt = -10f; SetRestarting(false); }
 

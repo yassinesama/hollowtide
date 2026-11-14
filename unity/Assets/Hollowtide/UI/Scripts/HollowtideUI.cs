@@ -47,6 +47,8 @@ namespace Hollowtide.UI
         string builtStepBar = "";
         TopStrip top;
         WorldOverlay overlay;
+        public WorldOverlay Overlay => overlay;   // shots
+        public Rect? BannerScreenRect => banners?.ScreenRect;   // shots
         SelectionPanel selection;
         GroupPanel group;
         StatsCard statsCard;
@@ -1006,6 +1008,7 @@ namespace Hollowtide.UI
             overlay.EnemyBars = EnemyHealthBars;
             overlay.TopCoverPx = top != null ? top.CoverPx : 0f;
             overlay.MessageBox = MessageScreenRect;
+            overlay.BannerBox = banners.ScreenRect;
             overlay.Refresh(s, Cam);
             // Panels hung from the top start under what the strip covers now, in the safe area's units.
             float coverUnits = CoverUnits();

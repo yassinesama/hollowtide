@@ -459,6 +459,54 @@ namespace Hollowtide.UI.Test
             return true;
         }
 
+        // Shots (case 5, 14 Nov): answer the port calls like world does. Off: the old route calls only, as before.
+        public bool PortsOn;
+
+        // One port per tile along each side the kind uses, on the tile just outside the footprint (sim BeltPorts).
+        public bool TryPorts(int buildingId, bool inputs, List<UiPort> into)
+        {
+            into.Clear();
+            if (!PortsOn) return false;
+            var b = State.buildings.Find(x => x.id == buildingId);
+            var row = b != null ? catalog.Row(b.kind) : null;
+            if (row == null) return false;
+            SidesOf(row, out var inSides, out var outSides);
+            float t = PlacementTool.Tile, half = row.size / 2f;
+            int n = Mathf.Max(1, Mathf.RoundToInt(row.size / t));
+            foreach (var s in inputs ? inSides : outSides)
+            {
+                int a = ((SideMath.Turned(s, b.rotation) % 360) + 360) % 360;
+                var d = new Vector2(Mathf.Round(Mathf.Cos(a * Mathf.Deg2Rad)), Mathf.Round(Mathf.Sin(a * Mathf.Deg2Rad)));
+                var along = new Vector2(-d.y, d.x);
+                int side = a == 90 ? 0 : a == 0 ? 1 : a == 270 ? 2 : 3;
+                for (int k = 0; k < n; k++)
+                    into.Add(new UiPort { tile = b.pos + d * (half + t / 2f) + along * (-half + t / 2f + k * t), side = side });
+            }
+            return true;
+        }
+
+        // Into one port: from the drag's tile, one bend on the side that does not cross the building, ending on the port's tile.
+        public bool TryRouteInPort(Vector2 from, int toId, int port, List<Vector2> into, out string reason)
+        {
+            into.Clear(); reason = null;
+            var ports = new List<UiPort>();
+            if (!TryPorts(toId, true, ports)) { reason = "not_mapped"; return false; }
+            if (ports.Count == 0) { reason = "no_input"; return false; }
+            var b = State.buildings.Find(x => x.id == toId);
+            float half = catalog.Row(b.kind).size / 2f;
+            bool Inside(Vector2 q) => Mathf.Abs(q.x - b.pos.x) < half && Mathf.Abs(q.y - b.pos.y) < half;
+            var p = ports[port < 0 || port >= ports.Count ? 0 : port].tile;
+            var a = PlacementTool.SnapPoint(from);
+            into.Add(a);
+            if (Mathf.Abs(a.x - p.x) > 0.01f && Mathf.Abs(a.y - p.y) > 0.01f)
+            {
+                var mid = new Vector2(p.x, a.y);
+                into.Add(Inside(mid) ? new Vector2(a.x, p.y) : mid);
+            }
+            into.Add(p);   // also when the drag already stands on the port, like the test fake (the gesture drops repeats)
+            return true;
+        }
+
         // A toy out-of-a-building router (13 Nov): from the tile beside its first free output, an L to the drag's tile.
         public bool TryRouteOut(int fromId, Vector2 to, List<Vector2> into, out string reason)
         {

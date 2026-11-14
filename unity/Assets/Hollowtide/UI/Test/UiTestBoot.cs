@@ -1288,6 +1288,110 @@ namespace Hollowtide.UI.Test
                 }
             }
 
+            // 8n4. HisBuilds 5, the entry chosen by the pointer (14 Nov, the 18:35 build kept port 8 W while the pointer was on
+            // port 12 N). Two drags into the storehouse with the fake game answering ports like world: released by the north
+            // edge, the belt ends on the north port above the pointer; released by the south edge, on the south port below it.
+            // 8n5. HisBuilds 26, the ghost is what gets laid: a zigzag drag, the last ghost shown before the release must be
+            // the line the game lays, tile for tile. Both checked into ui-overlaps.txt, one picture each.
+            {
+                var portWrong = new System.Text.StringBuilder();
+                var entryStore = game.State.buildings.Find(x => x.kind == "storehouse" && !x.wrecked);
+                var storeRow = entryStore != null ? ui.Catalog.Row(entryStore.kind) : null;
+                if (storeRow == null) portWrong.Append("ui-08n4: no storehouse in the fake game\n");
+                else
+                {
+                    float t = PlacementTool.Tile, half = storeRow.size / 2f;
+                    var sc = entryStore.pos;
+                    game.PortsOn = true;
+                    var drags = new System.Collections.Generic.List<(string name, Vector2 start, Vector2 step, int steps, Vector2 release, Vector2 want, string shot)>
+                    {
+                        ("north edge from the west", sc + new Vector2(-half - 4.5f * t, half + 0.5f * t), new Vector2(t, 0), 4,
+                            sc + new Vector2(-half + 0.5f * t, half - 0.1f * t), sc + new Vector2(-half + 0.5f * t, half + 0.5f * t), "ui-08n4-entry-north.png"),
+                        ("south edge from below", sc + new Vector2(-half + 0.5f * t, -half - 4.5f * t), new Vector2(0, t), 4,
+                            sc + new Vector2(-half + 0.5f * t, -half + 0.1f * t), sc + new Vector2(-half + 0.5f * t, -half - 0.5f * t), "ui-08n4-entry-south.png"),
+                    };
+                    foreach (var (name, start, step, steps, release, want, shot) in drags)
+                    {
+                        ui.PickTool("belt");
+                        int sentBefore = game.Sent.Count;
+                        Mouse(start, down: true, held: true); yield return Frames(1);
+                        for (int i = 1; i <= steps; i++) { Mouse(start + step * i, held: true); yield return Frames(1); }
+                        Mouse(release, held: true); yield return Frames(3);
+                        yield return Shot(dir, shot);
+                        Mouse(release, up: true); yield return Frames(2);
+                        PlaceBelt sent = null;
+                        for (int i = sentBefore; i < game.Sent.Count; i++) if (game.Sent[i] is PlaceBelt pb) sent = pb;
+                        string pts = sent == null ? "nothing sent" : string.Join(" ", sent.points.ConvertAll(q => "(" + q.x + "," + q.y + ")"));
+                        Debug.Log("ui shot: HisBuilds 5, released by the " + name + ": sent " + pts + ", wanted the end on (" + want.x + "," + want.y + ")");
+                        bool ends = sent != null && sent.points.Count >= 2 && (sent.points[sent.points.Count - 1] - want).sqrMagnitude < 0.01f;
+                        if (!ends) portWrong.Append(shot + ": released by the " + name + ", sent " + pts + ", wanted the last point on the port at (" + want.x + "," + want.y + ")\n");
+                        ui.Placement.Cancel(); ui.ScriptedInput = null; yield return Frames(1);
+                    }
+                    game.PortsOn = false;
+                }
+
+                // 8n5: right 3, up 1, right 3, up 1, right 2 on open ground west of the Hearthfire.
+                {
+                    float t = PlacementTool.Tile;
+                    var start = PlacementTool.SnapPoint(game.State.hearthfire.pos + new Vector2(-14 * t, 6 * t));
+                    var moves = new[] { new Vector2(t, 0), new Vector2(t, 0), new Vector2(t, 0), new Vector2(0, t), new Vector2(t, 0), new Vector2(t, 0), new Vector2(t, 0), new Vector2(0, t), new Vector2(t, 0), new Vector2(t, 0) };
+                    ui.PickTool("belt");
+                    int sentBefore = game.Sent.Count, beltsBefore = game.State.belts.Count;
+                    var at = start;
+                    Mouse(at, down: true, held: true); yield return Frames(1);
+                    foreach (var m in moves) { at += m; Mouse(at, held: true); yield return Frames(1); }
+                    yield return Frames(3);
+                    var ghost = new System.Collections.Generic.List<Vector2>(ui.Placement.LastGhost);
+                    yield return Shot(dir, "ui-08n5-ghost-before-release.png");
+                    Mouse(at, up: true); yield return new WaitForSeconds(0.4f);
+                    PlaceBelt sent = null;
+                    for (int i = sentBefore; i < game.Sent.Count; i++) if (game.Sent[i] is PlaceBelt pb) sent = pb;
+                    // What the fake game laid: the tile centres of the new belt pieces, against the ghost's tiles.
+                    var laidTiles = new System.Collections.Generic.HashSet<Vector2>();
+                    for (int i = beltsBefore; i < game.State.belts.Count; i++) { var b = game.State.belts[i]; laidTiles.Add(PlacementTool.SnapPoint((b.from + b.to) / 2f)); }
+                    var ghostTiles = new System.Collections.Generic.HashSet<Vector2>();
+                    for (int i = 0; i + 1 < ghost.Count; i++)
+                    {
+                        var a = ghost[i]; var b = ghost[i + 1];
+                        int n = Mathf.RoundToInt(Mathf.Max(Mathf.Abs(b.x - a.x), Mathf.Abs(b.y - a.y)) / t);
+                        for (int k = 0; k <= n; k++) ghostTiles.Add(PlacementTool.SnapPoint(Vector2.Lerp(a, b, n == 0 ? 0 : (float)k / n)));
+                    }
+                    string W(System.Collections.Generic.IEnumerable<Vector2> ps) { var l = new System.Collections.Generic.List<string>(); foreach (var q in ps) l.Add("(" + q.x + "," + q.y + ")"); return string.Join(" ", l); }
+                    bool sameSent = sent != null && sent.points.Count == ghost.Count;
+                    for (int i = 0; sameSent && i < ghost.Count; i++) sameSent = (sent.points[i] - ghost[i]).sqrMagnitude < 0.01f;
+                    bool sameLaid = laidTiles.Count == 0 || laidTiles.SetEquals(ghostTiles);   // pieces as tiles when the fake lays per tile
+                    Debug.Log("ui shot: HisBuilds 26 zigzag: ghost " + W(ghost) + " | sent " + (sent == null ? "nothing" : W(sent.points)) + " | laid " + laidTiles.Count + " tiles, ghost " + ghostTiles.Count + " tiles");
+                    yield return Shot(dir, "ui-08n5-laid.png");
+                    if (ghost.Count < 2) portWrong.Append("ui-08n5-ghost-before-release.png: no ghost shown for the zigzag drag\n");
+                    else if (!sameSent) portWrong.Append("ui-08n5-laid.png: the ghost " + W(ghost) + " but sent " + (sent == null ? "nothing" : W(sent.points)) + "\n");
+                    else if (!sameLaid) portWrong.Append("ui-08n5-laid.png: the ghost covers " + ghostTiles.Count + " tiles, the game laid " + laidTiles.Count + " others\n");
+                    ui.Placement.Cancel(); ui.ScriptedInput = null; yield return Frames(1);
+                }
+
+                // 8n6. A router stuck with an item none of its exits takes (sim NoTaker): the "Stuck: <item>" tag over it.
+                {
+                    // One the camera sees, so its tag can show.
+                    var cam = Camera.main;
+                    bool OnScreen(Vector2 p) { if (cam == null) return true; var q = cam.WorldToViewportPoint(Ghost.Ground(p)); return q.z > 0 && q.x > 0.1f && q.x < 0.9f && q.y > 0.15f && q.y < 0.85f; }
+                    var stuckOn = game.State.buildings.Find(x => !x.wrecked && x.hasHopper && !string.IsNullOrEmpty(x.hopper.item) && OnScreen(x.pos))
+                        ?? game.State.buildings.Find(x => !x.wrecked && x.hasHopper && !string.IsNullOrEmpty(x.hopper.item));
+                    if (stuckOn == null) portWrong.Append("ui-08n6: no building with a hopper to mark stuck\n");
+                    else
+                    {
+                        var keepIdle = stuckOn.idle;
+                        stuckOn.idle = "NoTaker";
+                        ui.Select(0); yield return Frames(3);
+                        var tags = ui.Overlay.StuckTags();
+                        Debug.Log("ui shot: stuck tag on " + stuckOn.kind + ": " + (tags.Count == 0 ? "none" : string.Join(", ", tags)));
+                        yield return Shot(dir, "ui-08n6-stuck-tag.png");
+                        if (tags.Count == 0) portWrong.Append("ui-08n6-stuck-tag.png: a " + stuckOn.kind + " with idle NoTaker shows no 'Stuck' tag\n");
+                        else if (!tags.Exists(x => x.StartsWith("Stuck: "))) portWrong.Append("ui-08n6-stuck-tag.png: the tag says '" + tags[0] + "', wanted 'Stuck: <item>'\n");
+                        stuckOn.idle = keepIdle;
+                    }
+                }
+                if (portWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), portWrong.ToString());
+            }
+
             // 8o. A drawn belt laid only up to a blocking tile (13 Nov evening, his row through a mine: 2 of 7 tiles, silently).
             // The ghost: green up to the mine, the mine's tile red, the rest dim and crossed, "Stops here: N of M tiles. The mine
             // is in the way". After the release a toast "Laid N of M tiles: the mine is in the way".
@@ -1929,7 +2033,8 @@ namespace Hollowtide.UI.Test
                 yield return Frames(3);
                 int r1 = Renderers(), m1 = Materials(), g1 = Ghost.MaterialCount;
                 Debug.Log("ui shot: leaks, 200 belt tools: renderers " + r0 + " to " + r1 + ", materials " + m0 + " to " + m1 + ", ghost materials " + g0 + " to " + g1);
-                if (r1 > r0 || m1 - m0 > g1 - g0 || g1 > 40)   // ghost materials: at most one per shader and draw band, 34 in all System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "leaks: 200 belt tools over buildings grew renderers " + r0 + " to " + r1 + ", materials " + m0 + " to " + m1 + ", ghost materials " + g0 + " to " + g1 + "\n");
+                // Ghost materials: at most one per shader and draw band, 34 in all.
+                if (r1 > r0 || m1 - m0 > g1 - g0 || g1 > 40) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "leaks: 200 belt tools over buildings grew renderers " + r0 + " to " + r1 + ", materials " + m0 + " to " + m1 + ", ghost materials " + g0 + " to " + g1 + "\n");
                 ui.ScriptedInput = null;
             }
 
@@ -1956,6 +2061,13 @@ namespace Hollowtide.UI.Test
                 if (asked != 1) camWrong.Append("ui-20s-hero-portrait.png: a double click on the portrait did not centre the camera (asked " + asked + ")\n");
                 yield return Shot(dir, "ui-20s-hero-portrait.png");
                 Debug.Log("ui shot: hero portrait, asked the camera " + asked + " time(s), words '" + ui.Portrait.Words + "'");
+                // The 14 Nov run: "Endless: about 40 a minute" peeked out under the Dusk box. No tag may show under it.
+                if (ui.BannerScreenRect is Rect banner)
+                {
+                    int under = ui.Overlay.ShownUnder(banner);
+                    Debug.Log("ui shot: tags showing under the phase banner: " + under);
+                    if (under > 0) camWrong.Append("ui-20s-hero-portrait.png: " + under + " building tag(s) show under the phase banner\n");
+                }
                 ui.OnFindHero = keepFind;
                 if (camWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), camWrong.ToString());
             }

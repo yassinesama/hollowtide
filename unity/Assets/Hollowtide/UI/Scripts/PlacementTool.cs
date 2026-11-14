@@ -1795,6 +1795,7 @@ namespace Hollowtide.UI
         }
 
         readonly List<Vector2> lastGhost = new List<Vector2>();
+        public IReadOnlyList<Vector2> LastGhost => lastGhost;   // shots: case 26, the ghost against what is laid
         static bool SamePoints(List<Vector2> a, List<Vector2> b)
         {
             if (a.Count != b.Count) return false;

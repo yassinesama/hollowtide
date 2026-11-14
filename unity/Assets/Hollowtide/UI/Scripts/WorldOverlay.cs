@@ -46,11 +46,26 @@ namespace Hollowtide.UI
                     if (new Rect(c[0].x, c[0].y, c[2].x - c[0].x, c[2].y - c[0].y).Overlaps(r)) g.SetActive(false);
                 }
             }
+            public int CountUnder(Rect r)
+            {
+                var c = new Vector3[4]; int n = 0;
+                for (int i = 0; i < items.Count; i++)
+                {
+                    var g = go(items[i]);
+                    if (!g.activeSelf || !(g.transform is RectTransform rt)) continue;
+                    rt.GetWorldCorners(c);
+                    if (new Rect(c[0].x, c[0].y, c[2].x - c[0].x, c[2].y - c[0].y).Overlaps(r)) n++;
+                }
+                return n;
+            }
+            public void Each(System.Action<T> f) { for (int i = 0; i < items.Count; i++) f(items[i]); }
         }
 
         // The floating message's screen box while it shows (HollowtideUI.MessageScreenRect): tags under it are hidden (14 Nov:
         // "Hero lost: press Recall" crossed by a building's tag).
         public Rect? MessageBox;
+        // The phase banner's screen box while it shows (Banners.ScreenRect): tags under it are hidden too.
+        public Rect? BannerBox;
 
         // Up to three hoppers side by side: a tower keeps one per ammo kind, a two input building one per input.
         class Counter { public RectTransform rect; public Image icon; public Text text; public Image back; public Image[] icons2 = new Image[2]; public Text[] texts2 = new Text[2]; }
@@ -448,9 +463,23 @@ namespace Hollowtide.UI
             return true;
         }
 
+        void HideAllUnder(Rect r) { counters.HideUnder(r); bars.HideUnder(r); waves.HideUnder(r); alarms.HideUnder(r); floatLabels.HideUnder(r); warnings.HideUnder(r); }
+
+        // Shots: how many tags of this frame overlap r while still showing (0 once HideUnder did its job).
+        public int ShownUnder(Rect r) => counters.CountUnder(r) + bars.CountUnder(r) + waves.CountUnder(r) + alarms.CountUnder(r) + floatLabels.CountUnder(r) + warnings.CountUnder(r);
+
+        // Shots: the words of every "Stuck" tag showing now.
+        public List<string> StuckTags()
+        {
+            var into = new List<string>();
+            warnings.Each(w => { if (w.text.gameObject.activeInHierarchy && w.text.text.StartsWith("Stuck")) into.Add(w.text.text); });
+            return into;
+        }
+
         void End()
         {
-            if (MessageBox is Rect m) { counters.HideUnder(m); bars.HideUnder(m); waves.HideUnder(m); alarms.HideUnder(m); floatLabels.HideUnder(m); warnings.HideUnder(m); }
+            if (MessageBox is Rect m) HideAllUnder(m);
+            if (BannerBox is Rect bb) HideAllUnder(bb);
             counters.End(); bars.End(); waves.End(); alarms.End(); floatLabels.End(); warnings.End();
         }
     }

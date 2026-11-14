@@ -550,6 +550,10 @@ namespace Hollowtide.UI
     // the fake provider in UI/Test implements it with example data.
     // One performance sample (14 Nov, Yassine's performance numbers; shape from world, filled every 5 s from PerfLog's latest
     // sample in the bridge's Refresh). All 0 or null until the first sample. slowest: "belts 3.1 ms".
+    // One input or output of a building (sim's BeltPort): the belt tile just outside it, its side (0 north, 1 east, 2 south,
+    // 3 west), and whether a belt already feeds it.
+    public struct UiPort { public Vector2 tile; public int side; public bool taken; }
+
     public sealed class UiPerf
     {
         public float frameMs, frameP95Ms, frameWorstMs, fps, simStepMs, simWorstMs, behindTicks, monoHeapMb, rssMb, cpuPercent;
@@ -693,6 +697,13 @@ namespace Hollowtide.UI
         // started on (or a belt there) into that building's free input. "not_mapped": the point to point road as before.
         // Both ends on buildings use TryRouteBelt.
         bool TryRouteIn(Vector2 from, int toId, List<Vector2> into, out string reason) { into.Clear(); reason = "not_mapped"; return false; }
+        // A building's inputs or outputs (14 Nov, case 5, sim's Inputs and Outputs): the belt tile just outside each, its side,
+        // and whether it is already fed. The index in the list is the port number. False: not mapped yet.
+        bool TryPorts(int buildingId, bool inputs, List<UiPort> into) { into.Clear(); return false; }
+        // The same routes into or out of a named port (-1: any free one, as the calls above).
+        bool TryRouteInPort(Vector2 from, int toId, int port, List<Vector2> into, out string reason) => TryRouteIn(from, toId, into, out reason);
+        bool TryRouteOutPort(int fromId, Vector2 to, int port, List<Vector2> into, out string reason) => TryRouteOut(fromId, to, into, out reason);
+        bool TryRouteBeltPorts(int fromId, int toId, int outPort, int inPort, List<Vector2> into, out string reason) => TryRouteBelt(fromId, toId, into, out reason);
 
         // A new run on another map (an id from the catalog's maps list). Defaults to a plain restart.
         void RestartOnMap(string mapId, System.Action done) => Restart(done);

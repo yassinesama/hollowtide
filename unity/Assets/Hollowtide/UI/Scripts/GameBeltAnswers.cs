@@ -34,27 +34,40 @@ namespace Hollowtide.UI
             return c;
         }
 
-        // The route calls take no port yet (sim is adding named inputs and outputs): -1 and a named one both mean "any free".
+        // A named port, or -1 for any free one (14 Nov, case 5: the entry follows the pointer).
         public bool RouteIn((float x, float y) from, int building, int port, List<(float x, float y)> into, out string why)
         {
-            bool ok = game.TryRouteIn(V(from), building, leg, out why); Copy(leg, into); return ok;
+            bool ok = game.TryRouteInPort(V(from), building, port, leg, out why); Copy(leg, into); return ok;
         }
         public bool RouteOut(int building, (float x, float y) to, int port, List<(float x, float y)> into, out string why)
         {
-            bool ok = game.TryRouteOut(building, V(to), leg, out why); Copy(leg, into); return ok;
+            bool ok = game.TryRouteOutPort(building, V(to), port, leg, out why); Copy(leg, into); return ok;
         }
         public bool RouteBelt(int fromBuilding, int toBuilding, int outPort, int inPort, List<(float x, float y)> into, out string why)
         {
-            bool ok = game.TryRouteBelt(fromBuilding, toBuilding, leg, out why); Copy(leg, into); return ok;
+            bool ok = game.TryRouteBeltPorts(fromBuilding, toBuilding, outPort, inPort, leg, out why); Copy(leg, into); return ok;
         }
         public bool RoutePoints((float x, float y) a, (float x, float y) b, List<(float x, float y)> into, out string why)
         {
             bool ok = game.TryRoutePoints(V(a), V(b), leg, out why); Copy(leg, into); return ok;
         }
 
-        // Not in the UI's view yet (sim is adding them): no ports listed, so the route picks any free side.
-        public List<BeltPort> Inputs(int building) => new List<BeltPort>();
-        public List<BeltPort> Outputs(int building) => new List<BeltPort>();
+        readonly List<UiPort> ports = new List<UiPort>();
+        List<BeltPort> Ports(int building, bool inputs)
+        {
+            var list = new List<BeltPort>();
+            if (!game.TryPorts(building, inputs, ports)) return list;
+            foreach (var p in ports) list.Add(new BeltPort { tile = T(p.tile), side = p.side, taken = p.taken });
+            return list;
+        }
+        public List<BeltPort> Inputs(int building) => Ports(building, true);
+        public List<BeltPort> Outputs(int building) => Ports(building, false);
+
+        public int BuildingAt((float x, float y) at)
+        {
+            var hit = Picked.At(game.State, V(at), catalog, false);
+            return hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire ? hit.id : 0;
+        }
 
         public bool BeltOn((float x, float y) at)
         {

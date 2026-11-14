@@ -31,6 +31,8 @@ namespace Hollowtide.UI
         List<BeltPort> Inputs(int building);
         List<BeltPort> Outputs(int building);
         bool BeltOn((float x, float y) tile);
+        // The building on that tile, 0 for none (the Hearthfire counts).
+        int BuildingAt((float x, float y) at);
         // Anything built or blocking within metres of the point: a building, tower, router, belt, wall, tree, rock, cliff or water.
         bool Near((float x, float y) at, float metres);
     }
@@ -124,9 +126,47 @@ namespace Hollowtide.UI
                 if (game.RouteBelt(pressedOn, line.releasedOn, line.outPort, line.inPort, line.points, out string why) && line.points.Count >= 2) { line.how = "a flick from building to building: the game's route"; return line; }
                 line.refusal = why;
             }
+            else if (line.releasedOn != 0 && IntoPort(cells, line)) return line;
             else if (Follow(cells, line)) { if (line.how != null) return line; line.how = "followed the drag (" + PathPlan.Corners(cells).Count + " points drawn" + (reached ? ", on into the belt under the pointer" : "") + ")"; return line; }
             Route(line);
             return line;
+        }
+
+        // Let go on a building (14 Nov, case 5: "select the end where it would enter ... by moving my cursor I should see it
+        // moving around"): his path up to the building's edge, then the game's belt into the free input nearest the pointer.
+        // Pressed on a building and never out of it: the game's belt between the two, from and to the chosen ports.
+        // False: nothing usable (the old ways then try).
+        bool IntoPort(List<(int x, int y)> cells, BeltLine line)
+        {
+            int k = cells.FindIndex(c => game.BuildingAt(Centre(c)) == line.releasedOn);
+            var outside = cells.GetRange(0, k < 0 ? cells.Count : k);
+            // The tiles still on the pressed building do not count as his path out.
+            int own = 0;
+            while (pressedOn != 0 && own < outside.Count && game.BuildingAt(Centre(outside[own])) == pressedOn) own++;
+            var leg = new List<(float x, float y)>();
+            string why;
+            if (outside.Count - own < 1)
+            {
+                if (pressedOn == 0) return false;
+                if (!game.RouteBelt(pressedOn, line.releasedOn, line.outPort, line.inPort, leg, out why) || leg.Count < 2) { line.refusal = why; return false; }
+                line.points.AddRange(leg);
+                Straighten(line.points);
+                line.how = "from building to building, into the input nearest the pointer";
+                return true;
+            }
+            var from = Centre(outside[outside.Count - 1]);
+            if (!game.RouteIn(from, line.releasedOn, line.inPort, leg, out why) || leg.Count < 2) { line.refusal = why; return false; }
+            if (D2(leg[leg.Count - 1], from) < D2(leg[0], from)) leg.Reverse();
+            foreach (var c in PathPlan.Corners(outside)) line.points.Add(Centre(c));
+            line.points.AddRange(leg);
+            Straighten(line.points);
+            // Never over itself, never over a tile the game refuses: then the other ways.
+            var check = game.Check(line.points, pressedOn, line.releasedOn);
+            var refused = new HashSet<(int x, int y)>();
+            if (check.known && !check.ok && check.tiles != null) foreach (var t in check.tiles) if (BeltCheck.Refused(t.status)) refused.Add(Cell(t.pos));
+            if (Revisits(line.points) || Passes(line.points, refused)) { line.points.Clear(); return false; }
+            line.how = "his path, then into the input nearest the pointer";
+            return true;
         }
 
         // His path as drawn, or with the refused stretches mended. False: the game's route instead.

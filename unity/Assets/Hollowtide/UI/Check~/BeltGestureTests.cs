@@ -34,7 +34,9 @@ namespace Hollowtide.UI.Check
                 }
                 return c;
             }
-            public List<BeltPort> Inputs(int building) => new List<BeltPort>
+            public List<BeltPort> ports;   // set: these instead of the four below
+            public int BuildingAt((float x, float y) at) => OnBuilding(at) ? 1 : 0;
+            public List<BeltPort> Inputs(int building) => ports ?? new List<BeltPort>
             {
                 new BeltPort { tile = (1.5f, 2.5f), side = 0, taken = takenNorth }, new BeltPort { tile = (2.5f, 1.5f), side = 1 },
                 new BeltPort { tile = (0.5f, -0.5f), side = 2 }, new BeltPort { tile = (-0.5f, 0.5f), side = 3 },
@@ -154,6 +156,35 @@ namespace Hollowtide.UI.Check
             Assert.Equal(new List<(float, float)> { (-10.5f, 5.5f), (-8.5f, 5.5f) }, line.points);
             Assert.Equal("no_cross", line.refusal);
             Assert.Equal((-7.5f, 5.5f), g.StoppedBefore.Value);
+        }
+
+        [Fact]
+        public void Let_go_on_a_building_with_eleven_ports_enters_by_the_free_one_nearest_the_pointer()
+        {
+            // 14 Nov, case 5: the Hearthfire lists 11 ports, two south ones taken; one press, let go near each side.
+            var game = new Stand();
+            game.ports = new List<BeltPort>
+            {
+                new BeltPort { tile = (0.5f, -0.5f), side = 2, taken = true },  new BeltPort { tile = (0.5f, 2.5f), side = 0 },
+                new BeltPort { tile = (1.5f, 2.5f), side = 0 },                 new BeltPort { tile = (2.5f, 0.5f), side = 1 },
+                new BeltPort { tile = (2.5f, 1.5f), side = 1 },                 new BeltPort { tile = (1.5f, -0.5f), side = 2, taken = true },
+                new BeltPort { tile = (-0.5f, 0.5f), side = 3 },                new BeltPort { tile = (-0.5f, 1.5f), side = 3 },
+                new BeltPort { tile = (3.5f, 0.5f), side = 1 },                 new BeltPort { tile = (0.5f, 3.5f), side = 0 },
+                new BeltPort { tile = (1.5f, -1.5f), side = 2 },
+            };
+            var wanted = new[] { ((1.5f, 1.9f), 2), ((1.9f, 0.5f), 3), ((0.5f, 0.1f), 6), ((0.1f, 1.5f), 7) };
+            foreach (var (at, port) in wanted)
+            {
+                var g = new BeltGesture(1f, game);
+                g.Press((-6.5f, 4.5f), 0);
+                for (int x = 1; x <= 5; x++) g.Move((-6.5f + x, 4.5f), 0);
+                g.Move(at, 1);
+                var line = g.Line();
+                Assert.Equal(port, line.inPort);
+                Assert.False(game.ports[line.inPort].taken);
+                Assert.Equal(game.ports[port].tile, line.points[line.points.Count - 1]);
+                Assert.Equal(1, line.releasedOn);
+            }
         }
 
         [Fact]

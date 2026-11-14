@@ -1183,6 +1183,36 @@ namespace Hollowtide.UI.Test
                 if (cutWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), cutWrong.ToString());
             }
 
+            // 8p. The build circle at dusk and dawn (14 Nov, sim 84e85c0: 40 tiles by day, 9 at night): the ring slides down over a
+            // second with "At night you can only build near the hero", and back up at dawn. With no tool in hand.
+            {
+                var reachWrong = new System.Text.StringBuilder();
+                float t = PlacementTool.Tile;
+                bool added = game.State.buildCircles.Count == 0;
+                if (added) game.State.buildCircles.Add(new UiBuildCircle { pos = game.State.hero.pos, radius = 40 * t });
+                var keep = game.State.buildCircles[0];
+                game.State.buildCircles[0] = new UiBuildCircle { pos = keep.pos, radius = 40 * t };
+                ui.Placement.Cancel(); yield return Frames(3);
+                ui.Placement.LastReachWords = null;
+                game.State.buildCircles[0] = new UiBuildCircle { pos = keep.pos, radius = 9 * t };
+                yield return new WaitForSecondsRealtime(0.4f);
+                float mid = ui.Placement.ShownReach;
+                yield return Shot(dir, "ui-08p-night-circle-shrinking.png");
+                yield return new WaitForSecondsRealtime(0.9f);
+                float end = ui.Placement.ShownReach;
+                yield return Shot(dir, "ui-08p-night-circle.png");
+                Debug.Log("ui shot: night circle: mid slide " + mid + ", after " + end + ", words '" + ui.Placement.LastReachWords + "'");
+                if (!(mid < 40 * t - 0.5f && mid > 9 * t + 0.5f)) reachWrong.Append("ui-08p-night-circle-shrinking.png: 0.4 s into the shrink the ring is " + mid + " m, wanted between " + 9 * t + " and " + 40 * t + "\n");
+                if (Mathf.Abs(end - 9 * t) > 0.05f) reachWrong.Append("ui-08p-night-circle.png: after the shrink the ring is " + end + " m, wanted " + 9 * t + "\n");
+                if (ui.Placement.LastReachWords != PlacementTool.NightReachWords) reachWrong.Append("ui-08p-night-circle.png: no '" + PlacementTool.NightReachWords + "' line at dusk\n");
+                game.State.buildCircles[0] = new UiBuildCircle { pos = keep.pos, radius = 40 * t };
+                yield return new WaitForSecondsRealtime(1.3f);
+                if (ui.Placement.LastReachWords != PlacementTool.DayReachWords || Mathf.Abs(ui.Placement.ShownReach - 40 * t) > 0.05f) reachWrong.Append("ui-08p: at dawn the ring is " + ui.Placement.ShownReach + " m with '" + ui.Placement.LastReachWords + "', wanted " + 40 * t + " m and the day line\n");
+                if (added) game.State.buildCircles.RemoveAt(0); else game.State.buildCircles[0] = keep;
+                yield return new WaitForSecondsRealtime(PlacementTool.ReachShowFor);
+                if (reachWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), reachWrong.ToString());
+            }
+
             // 8k. The "Tonight:" line with 7 and 10 kinds (13 Nov, night 5 ran off the screen): short words, at most two
             // lines, inside the screen. The night that was set comes back after.
             {

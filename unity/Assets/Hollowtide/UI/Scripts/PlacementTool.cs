@@ -278,7 +278,13 @@ namespace Hollowtide.UI
             CursorText = null;
             CursorBill.Clear();
             StartLit = 0; EndLit = 0;
-            if (Row == null) { ghost.End(); WallLooks.End(); return; }
+            WatchReach(game.State);
+            if (Row == null)
+            {
+                // The shrink at dusk and the growth at dawn show even with no tool in hand.
+                if (ReachShowing && game.State.buildCircles.Count > 0) Ring(game.State.buildCircles[0].pos, ShownReach, ReachChangeColor);
+                ghost.End(); WallLooks.End(); return;
+            }
             if ((Row.mode == PlaceMode.Point || Row.mode == PlaceMode.Gate) && !Row.costIsPerMetre)
                 foreach (var kv in Row.cost) CursorBill[kv.Key] = kv.Value;
             if (input.rightDown && Dragging && Row.mode == PlaceMode.Belt && ground != null) { AddWaypoint(ground.Value); input.rightDown = false; }
@@ -1199,7 +1205,42 @@ namespace Hollowtide.UI
         // Where things can be built: faint, the hero's first, then each outpost's. None when the circle is off.
         void DrawBuildCircles(UiState s)
         {
-            foreach (var c in s.buildCircles) Ring(c.pos, c.radius, BuildCircleColor);
+            for (int i = 0; i < s.buildCircles.Count; i++)
+            {
+                var c = s.buildCircles[i];
+                if (i == 0) Ring(c.pos, ShownReach > 0f ? ShownReach : c.radius, ReachShowing ? ReachChangeColor : BuildCircleColor);
+                else Ring(c.pos, c.radius, BuildCircleColor);
+            }
+        }
+
+        // The hero's build circle changing size (14 Nov, sim 84e85c0: 40 tiles by day, 9 at night): the ring slides to its new
+        // size over a second, drawn brighter for a moment, with one line when it shrinks a lot and one when it grows back.
+        public const float ReachSlide = 1f, ReachShowFor = 3f;
+        public const string NightReachWords = "At night you can only build near the hero";
+        public const string DayReachWords = "Day: you can build far from the hero again";
+        static readonly Color ReachChangeColor = new Color(1f, 0.75f, 0.35f, 0.7f);
+        float reachFrom, reachTo = -1f, reachStart = -10f;
+        public float ShownReach { get; private set; }
+        public bool ReachShowing => Time.unscaledTime < reachStart + ReachShowFor;
+        public string LastReachWords;   // shots
+
+        void WatchReach(UiState s)
+        {
+            float now = Time.unscaledTime;
+            float target = s.buildCircles.Count > 0 ? s.buildCircles[0].radius : 0f;
+            if (reachTo < 0f) { reachFrom = reachTo = ShownReach = target; return; }   // the first frame: no slide
+            if (Mathf.Abs(target - reachTo) > 0.01f)
+            {
+                bool big = reachTo > 0f && target > 0f && Mathf.Abs(target - reachTo) / Mathf.Max(target, reachTo) > 0.3f;
+                if (big)
+                {
+                    LastReachWords = target < reachTo ? NightReachWords : DayReachWords;
+                    OnStampDone?.Invoke(LastReachWords);
+                }
+                reachFrom = ShownReach; reachTo = target; reachStart = big ? now : now - ReachShowFor;   // a small change slides quietly
+            }
+            float k = Mathf.Clamp01((now - reachStart) / ReachSlide);
+            ShownReach = !ReachShowing ? reachTo : Mathf.Lerp(reachFrom, reachTo, k * k * (3f - 2f * k));
         }
 
         // A thin ring on the ground.

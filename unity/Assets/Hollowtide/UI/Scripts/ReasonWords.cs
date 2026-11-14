@@ -10,7 +10,7 @@ namespace Hollowtide.UI
         static readonly Dictionary<string, string> Table = new Dictionary<string, string>
         {
             ["under_attack"] = "Under attack",
-            ["blocked"] = "Something is in the way",
+            ["blocked"] = "Something is in the way here: pick a free tile",   // says what to do (13 Nov); the placement tool names the thing when it can
             ["out_of_fog"] = "You cannot see there yet",
             ["not_a_node"] = "It must sit on trees or rocks",
             ["target_full"] = "It is full",
@@ -28,7 +28,7 @@ namespace Hollowtide.UI
             ["cannot_hit_air"] = "They cannot hit a flyer",
             ["not_a_ruin"] = "That is not a ruin",
             ["rock"] = "That is solid rock",
-            ["forest"] = "That is a wall of trees",
+            ["forest"] = "Trees in the way here: take them down or go around",   // "That is a wall of trees" rejected 12 Nov ("WTf is that")
             ["occupied"] = "A camp works this one already",
             ["no_stone"] = "Not enough stone",
             ["no_fit"] = "Nothing fits here: turn it (R) or move it",

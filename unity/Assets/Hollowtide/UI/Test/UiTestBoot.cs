@@ -175,6 +175,38 @@ namespace Hollowtide.UI.Test
             yield return new WaitForSeconds(0.3f);
             Debug.Log("ui shot: after the attack click, selected " + ui.SelectionWords);
 
+            // 20h2. The hero driven the way Yassine plays (13 Nov): nothing selected, a right click on the enemy attacks it
+            // with the hero (AttackTarget with his id), never a HeroMove to the ground under it; the sword shows first and
+            // the enemy gets a ring. Then the same with the hero clicked on (selected).
+            {
+                int foeId = 0;
+                for (int i = 0; i < s.enemyCount; i++) if ((s.enemies[i].pos - foe).sqrMagnitude < 0.01f) foeId = s.enemies[i].id;
+                var heroWrong = new System.Text.StringBuilder();
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    string name = pass == 0 ? "nothing selected" : "hero selected";
+                    ui.ClearGroup(); ui.Select(0);
+                    if (pass == 1) { Mouse(s.hero.pos, down: true); yield return Frames(2); }
+                    Mouse(foe); yield return Frames(3);
+                    int swordBefore = ui.SwordKind;
+                    int sentBefore = game.Sent.Count;
+                    Mouse(foe, right: true); yield return Frames(2);
+                    Mouse(foe); yield return Frames(1);
+                    bool attacked = false, walked = false;
+                    for (int i = sentBefore; i < game.Sent.Count; i++)
+                    {
+                        if (game.Sent[i] is AttackTarget at && at.enemyId == foeId && at.ids.Contains(FakeGame.HeroId)) attacked = true;
+                        if (game.Sent[i] is HeroMove) walked = true;
+                    }
+                    Debug.Log("ui shot: hero right click on the enemy, " + name + ": sword " + swordBefore + ", attack " + attacked + ", walk " + walked + ", selected " + ui.SelectionWords);
+                    if (pass == 0) yield return Shot(dir, "ui-20h2-hero-attacks.png");
+                    if (swordBefore != 1) heroWrong.Append("ui-20h2 (" + name + "): no sword over the enemy before the right click\n");
+                    if (!attacked) heroWrong.Append("ui-20h2 (" + name + "): the right click on the enemy sent no AttackTarget with the hero's id\n");
+                    if (walked) heroWrong.Append("ui-20h2 (" + name + "): the right click on the enemy sent a HeroMove\n");
+                }
+                if (heroWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), heroWrong.ToString());
+            }
+
             // A arms the attack-move: crossed swords. Escape lets go and keeps the selection.
             var far = s.units[0].pos + new Vector2(0f, 8f);
             ui.ScriptedInput = new UiInput { mouse = ToScreen(far), attackKey = true };
@@ -1021,6 +1053,171 @@ namespace Hollowtide.UI.Test
             Mouse(new Vector2(6, 4)); yield return Frames(1);
             yield return Shot(dir, "ui-08h-route.png");
             ui.Placement.Cancel();
+
+            // 8j. Belt out of a building (13 Nov, Yassine): pressing ON the mine lights it green as the start; dragging
+            // draws the game's belt out of it to the drag's tile. Pressing beside it lights nothing (a plain belt). Nothing
+            // is laid: Cancel before the button lifts, so later shots see the same world.
+            {
+                var mine = game.State.buildings.Find(x => (x.pos - new Vector2(13, -7)).sqrMagnitude < 4f);
+                var startWrong = new System.Text.StringBuilder();
+                if (mine == null) startWrong.Append("ui-08j: no building near (13,-7) to start a belt from\n");
+                else
+                {
+                    float half = (ui.Catalog.Row(mine.kind)?.size ?? 1f) / 2f;
+                    ui.PickTool("belt");
+                    Mouse(mine.pos, down: true, held: true); yield return Frames(1);
+                    Mouse(mine.pos, held: true); yield return Frames(2);
+                    int litOnPress = ui.Placement.StartLit;
+                    yield return Shot(dir, "ui-08j-belt-start-lit.png");
+                    var dragEnd = mine.pos + new Vector2(-7f, -5f);
+                    Mouse(dragEnd, held: true); yield return Frames(3);
+                    int litOnDrag = ui.Placement.StartLit;
+                    string dragWords = ui.Placement.CursorText;
+                    Debug.Log("ui shot: belt out of the " + mine.kind + ": lit on press " + litOnPress + ", on drag " + litOnDrag + ", words '" + dragWords + "'");
+                    yield return Shot(dir, "ui-08j-belt-out-route.png");
+                    // The far end lights too (13 Nov, "true for output"): the pointer on another building, the belt goes into it.
+                    var target = game.State.buildings.Find(x => x.id != mine.id && x.kind != "belt_junction" && (x.pos - mine.pos).magnitude < 30f);
+                    int litEnd = 0;
+                    if (target != null)
+                    {
+                        Mouse(target.pos, held: true); yield return Frames(3);
+                        litEnd = ui.Placement.EndLit;
+                        Debug.Log("ui shot: belt into the " + target.kind + ": end lit " + litEnd + ", start lit " + ui.Placement.StartLit + ", words '" + ui.Placement.CursorText + "'");
+                        yield return Shot(dir, "ui-08j-belt-into.png");
+                        if (litEnd != target.id) startWrong.Append("ui-08j-belt-into.png: the pointer on the " + target.kind + " lit " + litEnd + ", wanted " + target.id + "\n");
+                        if (ui.Placement.StartLit != mine.id) startWrong.Append("ui-08j-belt-into.png: the start went dark at the far end\n");
+                    }
+                    else startWrong.Append("ui-08j-belt-into.png: no second building within 30 m of the " + mine.kind + "\n");
+                    ui.Placement.Cancel(); ui.ScriptedInput = null; yield return Frames(1);
+                    if (litOnPress != mine.id) startWrong.Append("ui-08j-belt-start-lit.png: pressing on the " + mine.kind + " lit " + litOnPress + ", wanted " + mine.id + "\n");
+                    if (litOnDrag != mine.id) startWrong.Append("ui-08j-belt-out-route.png: the start went dark while dragging (" + litOnDrag + ")\n");
+
+                    ui.PickTool("belt");
+                    var beside = PlacementTool.SnapPoint(mine.pos + new Vector2(half + 0.5f, 0f));
+                    Mouse(beside, down: true, held: true); yield return Frames(1);
+                    Mouse(beside, held: true); yield return Frames(2);
+                    int litBeside = ui.Placement.StartLit;
+                    yield return Shot(dir, "ui-08j-belt-beside.png");
+                    ui.Placement.Cancel(); ui.ScriptedInput = null; yield return Frames(1);
+                    if (litBeside != 0) startWrong.Append("ui-08j-belt-beside.png: pressing beside the " + mine.kind + " lit " + litBeside + ", wanted nothing\n");
+                }
+                if (startWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), startWrong.ToString());
+            }
+
+            // 8k. The "Tonight:" line with 7 and 10 kinds (13 Nov, night 5 ran off the screen): short words, at most two
+            // lines, inside the screen. The night that was set comes back after.
+            {
+                var keepNight = new System.Collections.Generic.List<UiNightGroup>(game.State.nextNight);
+                string[] kinds = { "runner", "bone_archer", "mire_eel", "carrion_kite", "drowned", "shield_husk", "rift_ox", "brute", "wisp", "dragon" };
+                foreach (int many in new[] { 7, 10 })
+                {
+                    game.State.nextNight.Clear();
+                    for (int k = 0; k < many; k++) game.State.nextNight.Add(new UiNightGroup { enemy = kinds[k], swarms = k == 0 ? 5 : 1, count = k == 0 ? 159 : 16 - k, secondsApart = 15f });
+                    yield return Frames(35);   // the line refreshes every 30 frames
+                    var label = ui.NightLabel;
+                    string shot = "ui-08k-tonight-" + many + ".png";
+                    yield return Shot(dir, shot);
+                    var nightWrong = new System.Text.StringBuilder();
+                    if (label == null || !label.gameObject.activeInHierarchy) Debug.Log("ui shot: " + shot + ": the Tonight line is hidden now (night or guided), not checked");
+                    else
+                    {
+                        int lines = label.cachedTextGenerator.lineCount;
+                        var corners = new Vector3[4]; label.rectTransform.GetWorldCorners(corners);
+                        float wide = label.preferredWidth * label.canvas.scaleFactor;
+                        Debug.Log("ui shot: " + shot + ": " + lines + " line(s), '" + label.text + "'");
+                        if (lines > 2) nightWrong.Append(shot + ": the Tonight line takes " + lines + " lines, wanted 2 at most\n");
+                        if (corners[0].x < 0f || corners[2].x > Screen.width) nightWrong.Append(shot + ": the Tonight line's box leaves the screen\n");
+                        if (lines == 1 && wide > Screen.width) nightWrong.Append(shot + ": the Tonight line is wider than the screen\n");
+                    }
+                    if (nightWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), nightWrong.ToString());
+                }
+                game.State.nextNight.Clear(); game.State.nextNight.AddRange(keepNight);
+                yield return Frames(35);
+            }
+
+            // 8l. A click on a tree clump opens its card: what is left as a bar (13 Nov, deposits and mines). Then a deposit
+            // that never runs out, with its mines. The fake numbers stand in until sim and world send them.
+            {
+                ui.Placement.Cancel();
+                var nodeWrong = new System.Text.StringBuilder();
+                var trees = game.State.nodes.Find(n => n.kind == "woods");
+                var rock = game.State.nodes.Find(n => n.kind != "woods");
+                if (trees != null)
+                {
+                    trees.maxRemaining = Mathf.Max(trees.remaining, 1) * 2;
+                    Mouse(trees.pos, down: true); yield return Frames(2);
+                    Mouse(trees.pos); yield return Frames(2);
+                    string words = ui.NodeCardWords;
+                    Debug.Log("ui shot: tree card '" + words + "'");
+                    yield return Shot(dir, "ui-08l-node-trees.png");
+                    if (!words.StartsWith("Trees") || !words.Contains(" left")) nodeWrong.Append("ui-08l-node-trees.png: the tree card reads '" + words + "'\n");
+                    trees.maxRemaining = 0;
+                }
+                else nodeWrong.Append("ui-08l: no tree clump on the shot map\n");
+                if (rock != null)
+                {
+                    rock.unlimited = true; rock.mines = 2; rock.mineCap = 4;
+                    Mouse(rock.pos, down: true); yield return Frames(2);
+                    Mouse(rock.pos); yield return Frames(2);
+                    string words = ui.NodeCardWords;
+                    Debug.Log("ui shot: deposit card '" + words + "'");
+                    yield return Shot(dir, "ui-08l-node-deposit.png");
+                    if (!words.Contains("Unlimited") || !words.Contains("Mines here: 2 of 4")) nodeWrong.Append("ui-08l-node-deposit.png: the deposit card reads '" + words + "'\n");
+                    rock.unlimited = false; rock.mines = 0; rock.mineCap = 0;
+                }
+                ui.HideNodeCard();
+                yield return Frames(2);
+                if (nodeWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), nodeWrong.ToString());
+            }
+
+            // 8m. Several units of three kinds selected (13 Nov, Yassine: "mostly their image"): one picture tile a kind
+            // with "xN" on it, the name small under it and a thin health bar; no text list.
+            {
+                var ids = new System.Collections.Generic.List<int>();
+                var kindsSeen = new System.Collections.Generic.HashSet<string>();
+                var st = game.State;
+                // The fake map has only archers: two knights and a pyromancer join for this shot and leave after it.
+                int unitsBefore = st.unitCount;
+                var near = st.unitCount > 0 ? st.units[0].pos : st.hero.pos;
+                st.units[st.unitCount++] = new UiActor { id = 990001, kind = "knight", pos = near + new Vector2(1.5f, 0), hp = 40, maxHp = 60 };
+                st.units[st.unitCount++] = new UiActor { id = 990002, kind = "knight", pos = near + new Vector2(2.5f, 0), hp = 60, maxHp = 60 };
+                st.units[st.unitCount++] = new UiActor { id = 990003, kind = "pyromancer", pos = near + new Vector2(1.5f, 1), hp = 10, maxHp = 35 };
+                for (int i = 0; i < st.unitCount; i++)
+                    if (st.units[i].kind == "archer" || st.units[i].kind == "knight" || st.units[i].kind == "pyromancer") { ids.Add(st.units[i].id); kindsSeen.Add(st.units[i].kind); }
+                ui.SelectUnits(ids);
+                yield return Frames(3);
+                string tiles = ui.GroupTileWords;
+                Debug.Log("ui shot: group tiles '" + tiles + "' from " + ids.Count + " units, " + kindsSeen.Count + " kinds");
+                yield return Shot(dir, "ui-08m-group-pictures.png");
+                var groupWrong = new System.Text.StringBuilder();
+                if (kindsSeen.Count < 3) groupWrong.Append("ui-08m-group-pictures.png: the shot map has " + kindsSeen.Count + " of the 3 unit kinds, the shot shows fewer tiles\n");
+                foreach (var k in kindsSeen) if (!tiles.ToLowerInvariant().Contains(k)) groupWrong.Append("ui-08m-group-pictures.png: no tile for " + k + " in '" + tiles + "'\n");
+                if (groupWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), groupWrong.ToString());
+                ui.ClearGroup();
+                st.unitCount = unitsBefore;
+                yield return Frames(2);
+            }
+
+            // 8h2. A blocked click (13 Nov, the refused side file): a belt tap on the Hearthfire, which gives
+            // nothing out, sends nothing and is noted once, with the words the screen shows, however many frames pass.
+            {
+                ui.PickTool("belt");
+                int blockedBefore = game.Blocked.Count;
+                var fire = game.State.hearthfire.pos;
+                Mouse(fire, down: true, held: true); yield return Frames(1);
+                Mouse(fire, up: true); yield return Frames(2);
+                Mouse(fire); yield return Frames(6);
+                int notes = game.Blocked.Count - blockedBefore;
+                string seen = ui.Placement.CursorText;
+                var last = notes > 0 ? game.Blocked[game.Blocked.Count - 1] : default;
+                Debug.Log("ui shot: blocked click noted " + notes + " time(s): " + last.tried + ", " + last.reason + ", '" + last.words + "', cursor '" + seen + "'");
+                var blockedWrong = new System.Text.StringBuilder();
+                if (notes != 1) blockedWrong.Append("blocked click: noted " + notes + " times, wanted once\n");
+                else if (last.tried != "PlaceBelt" || last.reason != "gives_nothing" || string.IsNullOrEmpty(last.words) || seen == null || !seen.Contains(last.words))
+                    blockedWrong.Append("blocked click: noted '" + last.words + "' (" + last.reason + "), the screen shows '" + seen + "'\n");
+                if (blockedWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), blockedWrong.ToString());
+                ui.Placement.Cancel();
+            }
 
             // 8i. A lumber camp in hand (11 Nov): its reach ring, the tree patches lit green inside, red
             // just outside, so "No trees in reach" shows before the click.

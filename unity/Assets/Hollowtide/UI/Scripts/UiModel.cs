@@ -154,6 +154,9 @@ namespace Hollowtide.UI
     }
     public class UiNode { public int id; public string kind; public Vector2 pos; public float radius; public int remaining; public bool rising; public float buildProgress = 1f, takeDownProgress;
         public int openLevel;   // the core level its ore opens at (11 Nov, sim locked_<level>); 0 or below the core's level: open
+        // The resource card (13 Nov, Yassine): the most it holds (0: not sent yet), a deposit that never runs out, and
+        // the mines digging it of the most allowed (mineCap 0: not sent yet). Sim names them, world maps them.
+        public int maxRemaining; public bool unlimited; public int mines, mineCap;
     }
     // One thing on the clock, any kind: a frame rising, or coming down when down is true.
     public struct UiSite { public int id; public bool down; public float progress; }
@@ -470,6 +473,14 @@ namespace Hollowtide.UI
 
     public struct UiIdAnswer { public int id; public string reason; }   // reason null: done
 
+    // One tile of a belt line as the game answers it: status "new" (laid fresh), "replace" (over a belt already there,
+    // which it takes the place of), or a refusal code (forest, rock, cliff...) for a tile that blocks the line.
+    public struct UiLineTile
+    {
+        public Vector2 pos; public string status;
+        public bool Blocked => status != null && status != "new" && status != "replace";
+    }
+
     // The replay viewer (13 Nov, Yassine; agreed with world): one bot game in sim's index, and the state of the
     // one playing.
     public class UiReplayEntry
@@ -523,6 +534,9 @@ namespace Hollowtide.UI
         public bool turned;                       // for a merge: the rotation asked for could not fit
         public int upgraded;                      // for a wall line: weaker wall pieces it turns into this wall in place
         public int replaced;                    // for PlaceBuilding: belt pieces under the footprint it takes the place of (refund: what they give back)
+        // For PlaceBelt (13 Nov, Yassine's all red drag): the game's answer per tile, in line order, so only truly blocked tiles
+        // show red. Null until sim and world send it; the ghost then colours the whole line by ok as before.
+        public List<UiLineTile> lineTiles;
         public static UiResult Ok => new UiResult { ok = true };
         public static UiResult No(string reason) => new UiResult { ok = false, reason = reason };
     }
@@ -602,6 +616,11 @@ namespace Hollowtide.UI
         UiReplay Replay => null;
         void ReplayControl(UiReplayCommand c) { }
         void LeaveReplay(System.Action done) { done?.Invoke(); }
+
+        // A click the screen blocked before sending anything (13 Nov, the refused side file): the tool tried
+        // ("PlaceBuilding", "PlaceBelt", "PlaceWall"), the kind in hand, the spot, the reason code and the exact
+        // words shown. One call per click, never per frame. World's UiGameBridge writes it beside the run log.
+        void NoteBlocked(string tried, string kind, Vector2? at, string reason, string words = null) { }
         bool MenuFirst => false;
         bool HasSave => false;
         string SaveSummary => null;
@@ -632,6 +651,14 @@ namespace Hollowtide.UI
         bool TryRoutePoints(Vector2 from, Vector2 to, List<Vector2> into, out string reason) { into.Clear(); reason = "unchecked"; return false; }
         // The same road, and whether the game turned it round to run from giver to taker (into is in flow order).
         bool TryRoutePoints(Vector2 from, Vector2 to, List<Vector2> into, out string reason, out bool reversed) { reversed = false; return TryRoutePoints(from, to, into, out reason); }
+        // A drag that starts ON a building (13 Nov, Yassine): the best belt out of that building's free output to the tile
+        // the drag ends on, joining a belt that stands there (sim's building to tile route; world maps it). into is in flow
+        // order, first point on the building. "not_mapped" (this default): the screen falls back to the point to point road.
+        bool TryRouteOut(int fromId, Vector2 to, List<Vector2> into, out string reason) { into.Clear(); reason = "not_mapped"; return false; }
+        // The far end (13 Nov, Yassine: "true for output"): a drag that ends ON a building, the best belt from the tile it
+        // started on (or a belt there) into that building's free input. "not_mapped": the point to point road as before.
+        // Both ends on buildings use TryRouteBelt.
+        bool TryRouteIn(Vector2 from, int toId, List<Vector2> into, out string reason) { into.Clear(); reason = "not_mapped"; return false; }
 
         // A new run on another map (an id from the catalog's maps list). Defaults to a plain restart.
         void RestartOnMap(string mapId, System.Action done) => Restart(done);

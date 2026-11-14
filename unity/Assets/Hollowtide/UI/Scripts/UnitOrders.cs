@@ -118,14 +118,21 @@ namespace Hollowtide.UI
             return best;
         }
 
+        // A left click: only what is selected attacks (nothing selected opens the enemy card, 11 Nov).
         bool CanAttackNow(UiState s) => OrderPlan.CanAttack(Selected(s, false), IsTower);
+        // A right click (13 Nov, Yassine: "When I click on a mob with the hero, it is still a click on the floor"): the
+        // hero is the one driven when nothing is selected, so a right click on an enemy attacks with him.
+        bool CanAttackRight(UiState s) => OrderPlan.CanAttack(Selected(s, true), IsTower);
 
-        void AttackOne(UiState s, int enemyId, Vector2 at)
+        int attackRingId;   // the enemy the last attack order went at: a ring on it until another order or its death
+
+        void AttackOne(UiState s, int enemyId, Vector2 at, bool heroWhenNone = false)
         {
-            var sel = Selected(s, false);
+            var sel = Selected(s, heroWhenNone);
             var cmd = new AttackTarget { enemyId = enemyId };
             cmd.ids.AddRange(OrderPlan.AttackIds(sel, s.hero.id, IsTower));
-            if (cmd.ids.Count > 0) Send(cmd, at);
+            if (cmd.ids.Count > 0) { Send(cmd, at); attackRingId = enemyId; }
+            else Debug.LogWarning("ui: attack on " + enemyId + " not sent, no id to send (hero id " + s.hero.id + ")");
             UiVoice.Say(OrderPlan.VoiceKind(sel), UiVoice.Attack);
         }
 
@@ -179,11 +186,15 @@ namespace Hollowtide.UI
         }
 
         // Right click with walkers selected: on an enemy they attack it, elsewhere they walk there.
+        // Nothing selected: the hero (13 Nov fix; before it this returned false at once and hero.World walked him to the
+        // ground under the enemy, 147 HeroMove and no AttackTarget in Yassine's 18:51 run).
         bool OrderRightClick(UiInput input, Vector2 ground, UiState s)
         {
-            if (Selected(s, false).Count == 0) return false;
+            if (Selected(s, true).Count == 0) return false;
             int enemy = EnemyAt(s, ground, out var enemyAt);
-            if (enemy != 0 && CanAttackNow(s)) { AttackOne(s, enemy, enemyAt); return true; }
+            if (enemy != 0 && CanAttackRight(s)) { AttackOne(s, enemy, enemyAt, true); return true; }
+            attackRingId = 0;   // any other right click is another order
+            if (Selected(s, false).Count == 0) return false;   // the hero alone: hero.World walks him
             if (group.TryMove(ground, s)) return true;
             if (selection.SelectedId != 0 && selection.SelectedIsUnit)
             {

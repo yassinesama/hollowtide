@@ -121,6 +121,7 @@ namespace Hollowtide.UI
         // The small line under the income line: what tonight brings. Empty hides it.
         const float RateLineH = 16f;
         readonly Text nightLine;
+        public Text NightLabel => nightLine;   // shots: its lines and its box on the screen
         public void ShowNight(string words)
         {
             if (nightLine.text != words) nightLine.text = words;
@@ -162,7 +163,10 @@ namespace Hollowtide.UI
             stripRect = strip.rectTransform;
             strip.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, 2), new Vector2(-12, H));
             nightLine = UiKit.Label("tonight", canvas, "", 14, UiKit.Text, TextAnchor.MiddleCenter, true);
+            // Wraps to a second line rather than running off the screen (13 Nov, night 5 had 7 kinds); grows downward.
             nightLine.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -H - RateLineH), new Vector2(760, 20));
+            nightLine.horizontalOverflow = HorizontalWrapMode.Wrap; nightLine.verticalOverflow = VerticalWrapMode.Overflow;
+            nightLine.alignment = TextAnchor.UpperCenter;   // the second line goes down, never up over the rates
             nightLine.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);
             nightLine.gameObject.SetActive(false);
             var t = strip.transform;

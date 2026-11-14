@@ -37,6 +37,13 @@ namespace Hollowtide.UI
         readonly Text title, narrowHint;
         readonly Button[] rowButtons = new Button[MaxRows];
         readonly Text[] rowTexts = new Text[MaxRows];
+        readonly Image[] rowPics = new Image[MaxRows];
+        readonly Text[] rowCounts = new Text[MaxRows];
+        readonly Image[] rowHealth = new Image[MaxRows];
+        const float TileW = 98f, TileH = 98f, PicSize = 58f, TileGap = 6f;
+        const int PerLine = 3;
+        static Vector2 TilePos(int i) => new Vector2(12 + (i % PerLine) * (TileW + TileGap), -36 - (i / PerLine) * (TileH + TileGap));
+        public string TileWords { get; private set; } = "";   // shots: "x6 Archer, x2 Knight"
         readonly Button[] actButtons = new Button[Acts.Length];
         readonly Text[] actTexts = new Text[Acts.Length];
         readonly List<GroupMember> members = new List<GroupMember>();
@@ -63,17 +70,36 @@ namespace Hollowtide.UI
             title = UiKit.Label("title", t, "", 18, UiKit.Gold, TextAnchor.UpperLeft, true);
             title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -8), new Vector2(-24, 22));
             // Beside the count, small: what a row click does.
-            narrowHint = UiKit.Label("narrow hint", t, "click a row to keep it", 12, UiKit.TextDim, TextAnchor.UpperRight);
+            narrowHint = UiKit.Label("narrow hint", t, "click one to keep it", 12, UiKit.TextDim, TextAnchor.UpperRight);
             narrowHint.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-12, -12), new Vector2(-24, 18));
+            // One tile a kind (13 Nov, Yassine: "mostly their image, so it is visuals instead of reading"): the picture big,
+            // "x6" on it, the name small under it, a thin health bar. A click keeps only that kind.
             for (int i = 0; i < MaxRows; i++)
             {
                 int k = i;
-                var b = UiKit.Button("group row " + i, t, "", 14, () => NarrowTo(k));
-                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -36 - i * 28), new Vector2(-24, 24));
+                var b = UiKit.Button("group row " + i, t, "", 12, () => NarrowTo(k));
+                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), TilePos(i), new Vector2(TileW, TileH));
                 rowButtons[i] = b;
-                rowTexts[i] = b.GetComponentInChildren<Text>();
-                rowTexts[i].alignment = TextAnchor.MiddleLeft;
-                rowTexts[i].rectTransform.offsetMin = new Vector2(10, 0);
+                rowTexts[i] = b.GetComponentInChildren<Text>();   // the name, small, under the picture
+                rowTexts[i].fontSize = 12; rowTexts[i].alignment = TextAnchor.LowerCenter;
+                rowTexts[i].horizontalOverflow = HorizontalWrapMode.Wrap; rowTexts[i].verticalOverflow = VerticalWrapMode.Truncate;
+                rowTexts[i].rectTransform.offsetMin = new Vector2(2, 10); rowTexts[i].rectTransform.offsetMax = new Vector2(-2, 0);
+                var pic = UiKit.Image("picture", b.transform, Color.white);
+                pic.raycastTarget = false;
+                pic.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -4), new Vector2(PicSize, PicSize));
+                rowPics[i] = pic;
+                var count = UiKit.Label("count", pic.transform, "", 18, Color.white, TextAnchor.LowerRight, true);
+                count.raycastTarget = false;
+                count.rectTransform.Place(Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(8, -6), Vector2.zero);
+                count.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.95f);
+                rowCounts[i] = count;
+                var hpBack = UiKit.Image("health back", b.transform, new Color(0, 0, 0, 0.6f));
+                hpBack.raycastTarget = false;
+                hpBack.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 4), new Vector2(-12, 4));
+                var hpFill = UiKit.Image("health", hpBack.transform, new Color(0.35f, 0.85f, 0.35f));
+                hpFill.raycastTarget = false;
+                hpFill.rectTransform.anchorMin = Vector2.zero; hpFill.rectTransform.anchorMax = Vector2.one; hpFill.rectTransform.offsetMin = hpFill.rectTransform.offsetMax = Vector2.zero;
+                rowHealth[i] = hpFill;
             }
             for (int i = 0; i < Acts.Length; i++)
             {
@@ -264,14 +290,26 @@ namespace Hollowtide.UI
             title.text = members.Count + " selected";
             narrowHint.enabled = rows.Count > 1;
             int shown = Mathf.Min(rows.Count, MaxRows);
+            var tileWords = new System.Text.StringBuilder();
             for (int i = 0; i < MaxRows; i++)
             {
                 bool on = i < shown;
                 rowButtons[i].gameObject.SetActive(on);
-                if (on) rowTexts[i].text = rows[i].Words;
                 rowButtons[i].interactable = rows.Count > 1;
+                if (!on) continue;
+                var r = rows[i];
+                rowTexts[i].text = r.label;
+                rowCounts[i].text = "x" + r.count;
+                UiIcons.Apply(rowPics[i], IconGroup(r.thing), IconKind(r), new Color(0.55f, 0.5f, 0.4f, 1f));
+                float hp = RowHealth(s, r);
+                rowHealth[i].transform.parent.gameObject.SetActive(hp >= 0f);
+                if (hp >= 0f) { rowHealth[i].rectTransform.anchorMax = new Vector2(hp, 1); rowHealth[i].rectTransform.offsetMax = Vector2.zero; rowHealth[i].color = hp > 0.6f ? new Color(0.35f, 0.85f, 0.35f) : hp > 0.3f ? UiKit.Flame : UiKit.Bad; }
+                if (tileWords.Length > 0) tileWords.Append(", ");
+                tileWords.Append(rowCounts[i].text).Append(' ').Append(r.label);
             }
-            float y = 36 + shown * 28 + 8;
+            TileWords = tileWords.ToString();
+            int lines = (shown + PerLine - 1) / PerLine;
+            float y = 36 + lines * (TileH + TileGap) + 4;
             // The prices first, as pictures and "have/need" (11 Nov): one line an action that costs.
             var bills = new GroupBill[Acts.Length];
             costLines.Begin(306f);
@@ -329,6 +367,35 @@ namespace Hollowtide.UI
             }
             root.sizeDelta = new Vector2(330, y + placed * 32 + 8);
             root.gameObject.SetActive(true);
+        }
+
+        static UiIcons.Group IconGroup(GroupThing thing) => thing == GroupThing.Unit || thing == GroupThing.Hero ? UiIcons.Group.Units : UiIcons.Group.Buildings;
+
+        // The picture's kind: a ruin shows its building; the hero is "hero" (no picture yet: the coloured square).
+        static string IconKind(GroupRow r)
+        {
+            if (r.thing == GroupThing.Hero) return "hero";
+            return r.type != null && r.type.StartsWith(RuinTag) ? r.type.Substring(RuinTag.Length) : r.type;
+        }
+
+        // The kind's health, all its members together (0 to 1), -1 when none is known.
+        float RowHealth(UiState s, GroupRow r)
+        {
+            float hp = 0f, max = 0f;
+            foreach (var m in members)
+            {
+                if (m.thing != r.thing || m.type != r.type) continue;
+                switch (m.thing)
+                {
+                    case GroupThing.Unit:
+                        for (int i = 0; i < s.unitCount; i++) if (s.units[i].id == m.id) { hp += s.units[i].hp; max += s.units[i].maxHp; break; }
+                        break;
+                    case GroupThing.Hero: hp += s.hero.hp; max += s.hero.maxHp; break;
+                    case GroupThing.Wall: { var w = s.walls.Find(x => x.id == m.id); if (w != null) { hp += w.hp; max += w.maxHp; } break; }
+                    default: { var b = s.buildings.Find(x => x.id == m.id); if (b != null) { hp += b.hp; max += b.maxHp; } break; }
+                }
+            }
+            return max > 0f ? Mathf.Clamp01(hp / max) : -1f;
         }
 
         static bool UnitAlive(UiState s, int id)

@@ -22,6 +22,19 @@ namespace Hollowtide.UI.Check
             Assert.Equal("Tonight: 1 swarm of 1 runner", NightWords.Line(g, Name));
         }
 
+        // Night 5 had 7 kinds and the long line ran off the screen (13 Nov): past two kinds, the short form.
+        [Fact]
+        public void Many_kinds_read_short()
+        {
+            var g = new List<UiNightGroup>
+            {
+                new UiNightGroup { enemy = "runner", swarms = 5, count = 159, secondsApart = 15f },
+                new UiNightGroup { enemy = "bone archers", swarms = 1, count = 16 },
+                new UiNightGroup { enemy = "rift ox", swarms = 1, count = 1 },
+            };
+            Assert.Equal("Tonight: 5 x 159 runners, 16 bone archers, 1 rift ox", NightWords.Line(g, Name));
+        }
+
         [Fact]
         public void No_night_known_is_no_line()
         {

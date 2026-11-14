@@ -420,7 +420,7 @@ namespace Hollowtide.UI
                 if (b.stone) sb.Insert(0, "Reinforced. ");
                 if (b.showsAmmo)
                 {
-                    if (b.ammo.Count == 0) sb.Append(",  nothing to fire");
+                    if (b.ammo.Count == 0 && (row == null || row.isTower)) sb.Append(",  nothing to fire");   // tower words, never on a maker (13 Nov kiln shot)
                     foreach (var a in b.ammo) sb.Append('\n').Append(catalog.ItemName(a.item)).Append(' ').Append(a.shots).Append(" of ").Append(a.maxShots).Append(" shots");
                 }
                 else if (b.hasHopper) sb.Append(",  ").Append(b.hopper.count).Append(" of ").Append(b.hopper.max).Append(' ').Append(b.hopper.item != null ? catalog.ItemName(b.hopper.item) : "inside");
@@ -429,6 +429,7 @@ namespace Hollowtide.UI
                 if (!b.showsAmmo) foreach (var h in b.moreHoppers) sb.Append(" and ").Append(h.count).Append(" of ").Append(h.max).Append(' ').Append(h.item != null ? catalog.ItemName(h.item) : "inside");
                 var fed = FedText(b);
                 if (fed.Length > 0) sb.Append(",  ").Append(fed);
+                if (b.kind == "mine") sb.Append('\n').Append(NodePlan.MinesShare);   // 13 Nov, deposits and mines
                 info.text = sb.ToString();
                 showRules = row != null && row.hasTargetRule && !RulesOnCard;   // the building card carries them as pictures
                 rule = b.targetRule;

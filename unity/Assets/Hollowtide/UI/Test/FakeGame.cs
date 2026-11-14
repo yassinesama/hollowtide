@@ -73,6 +73,9 @@ namespace Hollowtide.UI.Test
         public bool MarchAlertOn => State.spottedPings.Count > 0;
         public string SaveSummary => "Night 3, Mountain hold";
         public float LoadProgress => 0.4f;
+        // Every blocked click, for the shot run's check: one per click, with the words shown (13 Nov).
+        public readonly List<(string tried, string kind, Vector2? at, string reason, string words)> Blocked = new List<(string, string, Vector2?, string, string)>();
+        public void NoteBlocked(string tried, string kind, Vector2? at, string reason, string words = null) => Blocked.Add((tried, kind, at, reason, words));
         // The replay list shot (13 Nov): two bots, two maps, seeds out of order, one game from an older build.
         public List<UiReplayEntry> Replays => new List<UiReplayEntry>
         {
@@ -434,6 +437,22 @@ namespace Hollowtide.UI.Test
             return true;
         }
 
+        // A toy out-of-a-building router (13 Nov): from the tile beside its first free output, an L to the drag's tile.
+        public bool TryRouteOut(int fromId, Vector2 to, List<Vector2> into, out string reason)
+        {
+            into.Clear(); reason = null;
+            var outs = new List<UiSocket>();
+            TrySockets(fromId, outs); outs.RemoveAll(x => x.input);
+            if (outs.Count == 0) { reason = "no_output"; return false; }
+            var d = new Vector2(Mathf.Round(Mathf.Cos(outs[0].angle * Mathf.Deg2Rad)), Mathf.Round(Mathf.Sin(outs[0].angle * Mathf.Deg2Rad)));
+            var a = PlacementTool.SnapPoint(outs[0].pos + d * 0.5f); var b = PlacementTool.SnapPoint(to);
+            into.Add(a);
+            if (Mathf.Abs(a.x - b.x) > 0.01f && Mathf.Abs(a.y - b.y) > 0.01f) into.Add(new Vector2(b.x, a.y));
+            if ((a - b).sqrMagnitude > 0.01f) into.Add(b);
+            if (into.Count < 2) { reason = "bad_shape"; into.Clear(); return false; }
+            return true;
+        }
+
         // LateChecks: answer nothing, as the real game does for a frame or two on a new spot (12 Nov sweep), so
         // a shot sees what the screen shows while it waits.
         public bool LateChecks;
@@ -455,8 +474,11 @@ namespace Hollowtide.UI.Test
         public float AnswerDelay = 0.15f;
         readonly List<(float due, UiCommand cmd, System.Action<UiResult> done)> queue = new List<(float, UiCommand, System.Action<UiResult>)>();
 
+        public readonly List<UiCommand> Sent = new List<UiCommand>();   // every command, for the shot run's click checks (13 Nov)
+
         public void Send(UiCommand c, System.Action<UiResult> done)
         {
+            Sent.Add(c);
             Debug.Log("[fake game] sent " + Describe(c));
             queue.Add((Time.unscaledTime + AnswerDelay, c, done));
         }

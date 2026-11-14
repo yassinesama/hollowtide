@@ -20,6 +20,7 @@ namespace Hollowtide.UI
         public static string Line(List<UiNightGroup> groups, Func<string, string> name)
         {
             if (groups == null || groups.Count == 0) return "";
+            if (groups.Count > ShortFrom) return Short(groups, name);
             var sb = new StringBuilder("Tonight: ");
             for (int i = 0; i < groups.Count; i++)
             {
@@ -30,6 +31,23 @@ namespace Hollowtide.UI
                 sb.Append(g.count == 1 && n.EndsWith("s") ? n.Substring(0, n.Length - 1) : n);
                 if (g.swarms > 1 && g.secondsApart > 0f)
                     sb.Append(", ").Append(g.secondsApart.ToString("0.#", CultureInfo.InvariantCulture)).Append(" s apart");
+            }
+            return sb.ToString();
+        }
+
+        // Past two kinds the long form ran off the screen (13 Nov, night 5, 7 kinds): "Tonight: 5 x 159 runners,
+        // 16 bone archers, 12 drowned". A count of swarms only when more than one; no gaps in seconds.
+        public const int ShortFrom = 2;
+        static string Short(List<UiNightGroup> groups, Func<string, string> name)
+        {
+            var sb = new StringBuilder("Tonight: ");
+            for (int i = 0; i < groups.Count; i++)
+            {
+                var g = groups[i];
+                if (i > 0) sb.Append(", ");
+                if (g.swarms > 1) sb.Append(g.swarms).Append(" x ");
+                string n = name(g.enemy).ToLowerInvariant();
+                sb.Append(g.count).Append(' ').Append(g.count == 1 && n.EndsWith("s") ? n.Substring(0, n.Length - 1) : n);
             }
             return sb.ToString();
         }

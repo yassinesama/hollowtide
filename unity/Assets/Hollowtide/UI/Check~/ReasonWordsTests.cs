@@ -39,10 +39,11 @@ namespace Hollowtide.UI.Check
         [Theory]
         [InlineData(null, "")]
         [InlineData("", "")]
-        [InlineData("blocked", "Something is in the way")]
+        [InlineData("blocked", "Something is in the way here: pick a free tile")]
         [InlineData("under_attack", "Under attack")]
         [InlineData("needs_gate", "A belt crosses here, build the gate first")]
         [InlineData("cliff", "A cliff edge, build on a ramp or beside it")]
+        [InlineData("forest", "Trees in the way here: take them down or go around")]   // "That is a wall of trees" rejected 12 Nov
         [InlineData("no_store", "It must touch a storehouse")]
         [InlineData("not_enough_item", "Not enough in your pile")]
         [InlineData("locked", "Not unlocked yet")]
@@ -80,7 +81,7 @@ namespace Hollowtide.UI.Check
         public void No_road_has_its_own_words()
         {
             Assert.Equal("No way through, even round the obstacles", W.Road("no_route"));
-            Assert.Equal("Something is in the way", W.Road("blocked"));
+            Assert.Equal("Something is in the way here: pick a free tile", W.Road("blocked"));
         }
 
         [Fact]
@@ -110,7 +111,7 @@ namespace Hollowtide.UI.Check
         [InlineData("unchecked", "The game cannot plan a belt here yet. Draw it by hand")]
         [InlineData("not_found", "Start and end the belt on a building or a belt")]
         [InlineData("already_linked", "These two are joined already: nothing to lay")]
-        [InlineData("blocked", "Something is in the way")]
+        [InlineData("blocked", "Something is in the way here: pick a free tile")]
         public void A_planned_belt_names_its_ends(string reason, string words) => Assert.Equal(words, W.Route(reason, "Mine", "Core"));
 
         [Theory]
@@ -122,6 +123,13 @@ namespace Hollowtide.UI.Check
 
         [Fact]
         public void A_standing_junction_is_named() => Assert.Equal("The combiner's output is taken: draw the belt from the junction on its belt", ReasonWords.FromJunction("Combiner"));
+
+        // Words Yassine turned down never come back, under any code (13 Nov, his shot of "That is a wall of trees").
+        [Fact]
+        public void Rejected_words_are_gone()
+        {
+            foreach (var kv in ReasonWords.All) Assert.DoesNotContain("wall of trees", kv.Value);
+        }
 
         [Fact]
         public void Too_far_says_what_to_do() => Assert.Equal("Too far: walk closer", W.Text("too_far"));

@@ -50,6 +50,9 @@ namespace Hollowtide.UI
         SelectionPanel selection;
         GroupPanel group;
         StatsCard statsCard;
+        NodeCard nodeCard;
+        public string NodeCardWords => nodeCard != null ? nodeCard.Words : "";   // shots
+        public void HideNodeCard() => nodeCard?.Hide();
         CursorLabel cursor;
         Banners banners;
         HeroControls hero;
@@ -343,6 +346,7 @@ namespace Hollowtide.UI
                 () => Send(new GrowHearthfire(), Game.State.hearthfire.pos),
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); if (b != null) Send(new Rebuild { id = b.id }, b.pos); });
             statsCard = new StatsCard(safeRoot, Catalog);
+            nodeCard = new NodeCard(safeRoot);
             statsCard.OnPause = (id, on) => { var pb = Game.State.buildings.Find(x => x.id == id); Send(new SetPaused { id = id, paused = on }, pb != null ? pb.pos : (Vector2?)null); };
             statsCard.OnRule = (id, rule) => { var tb = Game.State.buildings.Find(x => x.id == id); Send(new SetTargetRule { id = id, rule = rule }, tb != null ? tb.pos : (Vector2?)null); };
             statsCard.OnFocus = (id, word) => { var tb = Game.State.buildings.Find(x => x.id == id); var sf = new SetFocus { rule = word }; sf.ids.Add(id); Send(sf, tb != null ? tb.pos : (Vector2?)null); };
@@ -470,6 +474,9 @@ namespace Hollowtide.UI
         // For the screenshot run: what the group panel holds.
         public int GroupCount => group.Members.Count;
         public void ClearGroup() => group.Clear();
+        // Shots: these units as a box selection would take them, and the picture tiles' words ("x6 Archer, x2 Knight").
+        public void SelectUnits(List<int> unitIds) { selection.Clear(); group.Set(GroupPanel.From(Game.State, Catalog, new List<int>(), new List<int>(), unitIds, null)); }
+        public string GroupTileWords => group.TileWords;
         // Shots: the group panel as a box over these buildings would fill it.
         public void GroupOf(List<int> buildingIds) => group.Set(GroupPanel.From(Game.State, Catalog, buildingIds, new List<int>(), new List<int>(), null));
         public void OpenTech() => tech.Show();
@@ -798,7 +805,7 @@ namespace Hollowtide.UI
             // Escape closes an open bar list; with a tool in hand it goes on to drop the tool too.
             if (input.cancel && bar.ListOpen) { bar.CloseList(); if (!Placement.Active) input.cancel = false; }
             // Escape with nothing to let go of: leave for the menu. Read now, before the tools let go.
-            bool escapeToMenu = input.cancel && !Placement.Active && selection.SelectedId == 0 && !group.Active && !attackArmed && !hero.LoadMenuOpen && !admin.Open && !(touch != null && touch.DrawerOpen);
+            bool escapeToMenu = input.cancel && !Placement.Active && selection.SelectedId == 0 && !nodeCard.Open && !group.Active && !attackArmed && !hero.LoadMenuOpen && !admin.Open && !(touch != null && touch.DrawerOpen);
             if (touch != null && ScriptedInput == null)
                 input = touch.Shape(input, s, Placement, id => selection.Select(id, s.units != null && System.Array.Exists(s.units, u => u.id == id && id != 0)),
                     p => { var g = GroundUnder(p); return g == null ? default : Picked.At(s, g.Value, Catalog, true); });
@@ -885,6 +892,19 @@ namespace Hollowtide.UI
                 statsCard.Refresh(cardFor, Game, spot, canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f, safeRoot.rect.size);
             }
             else statsCard.Hide();
+            // The resource card (13 Nov): beside the tree clump, rock or deposit clicked last.
+            if (nodeCard.Open)
+            {
+                if (tech.Open || pause.Open || Placement.Active || selection.SelectedId != 0) nodeCard.Hide();
+                else
+                {
+                    var n = s.nodes.Find(x => x.id == nodeCard.NodeId);
+                    Vector2? nodeSpot = null;
+                    var ncam = Cam;
+                    if (n != null && ncam != null) { var q = ncam.WorldToScreenPoint(Ghost.Ground(n.pos, 1f)); if (q.z > 0) nodeSpot = new Vector2(q.x, q.y) / (canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f); }
+                    nodeCard.Frame(s, Catalog, nodeSpot, safeRoot.rect.size);
+                }
+            }
             hero.Refresh(s, Cam, selection.SelectedId == 0 && !group.Active && !ended);
             admin.Refresh(s, s.hearthfire.pos);
             // The admin panel uses the same corner: the minimap steps aside while it is open.
@@ -996,6 +1016,7 @@ namespace Hollowtide.UI
 
         // Screen pixels the top strip and its lines cover, for the overlay and the shots' overlap check.
         public float TopCoverPx => top != null ? top.CoverPx : 0f;
+        public Text NightLabel => top?.NightLabel;   // shots: the "Tonight:" line
 
         // The same, measured down from the top of the safe area in canvas units.
         static readonly Vector3[] safeCorners = new Vector3[4];
@@ -1128,13 +1149,14 @@ namespace Hollowtide.UI
             if (input.edit && !input.overUi && EditKeyTaken) EditSelected();
             if (Placement.Active || BuildMode) attackArmed = false;
             else if (AttackMoveFrame(input, ground, s, ref cursorText)) return;
-            if (input.cancel && !hero.LoadMenuOpen) { selection.Clear(); group.Clear(); heroPicked = false; }
+            if (input.cancel && !hero.LoadMenuOpen) { selection.Clear(); group.Clear(); heroPicked = false; nodeCard.Hide(); attackRingId = 0; }
             if (BoxDrag(input, s)) return;
             // Units (and the hero with them) selected: a right click walks them there, or attacks the
             // enemy under it (10 Nov). One unit alone walks, not the hero (9 Nov, 13:27 game).
             if (input.rightDown && ground != null && !input.overUi && OrderRightClick(input, ground.Value, s)) return;
             // Something that can attack is selected: a sword over an enemy.
-            if (ground != null && !input.overUi && CanAttackNow(s) && EnemyAt(s, ground.Value, out _) != 0) { swordWanted = 1; cursorText = "Attack"; }
+            // The sword before the click: a left click attacks with the selection, a right click with the hero too (13 Nov).
+            if (ground != null && !input.overUi && (CanAttackNow(s) || CanAttackRight(s)) && EnemyAt(s, ground.Value, out _) != 0) { swordWanted = 1; cursorText = CanAttackNow(s) ? "Attack" : "Right click: attack"; }
             if (group.MoveArmed) cursorText = "Right click where they should stand";
             var hit = ground != null && !input.overUi ? Picked.At(s, ground.Value, Catalog, true) : default;
             bool rallyClick = false;
@@ -1160,6 +1182,8 @@ namespace Hollowtide.UI
                 if (hit.kind == Picked.Kind.Unit) selection.Select(hit.id, true);
                 else if (hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Wall) selection.Select(hit.id, false);
                 else selection.Clear();
+                // A tree clump, rock or deposit: its card with what is left (13 Nov).
+                if (hit.kind == Picked.Kind.Node && hit.node != null) nodeCard.Show(hit.node.id); else nodeCard.Hide();
             }
             if (hit.kind == Picked.Kind.Gap)
             {
@@ -1299,6 +1323,14 @@ namespace Hollowtide.UI
         void DrawMarks(UiState s)
         {
             marks.Begin();
+            // The enemy the last attack order went at: a red ring until it dies or another order goes out (13 Nov).
+            if (attackRingId != 0)
+            {
+                bool alive = false;
+                for (int i = 0; i < s.enemyCount; i++)
+                    if (s.enemies[i].id == attackRingId) { alive = true; marks.Ring(s.enemies[i].pos, 0.9f, new Color(1f, 0.25f, 0.2f, 0.95f)); break; }
+                if (!alive) attackRingId = 0;
+            }
             if (selection.SelectedId != 0)
             {
                 if (selection.SelectedIsUnit)

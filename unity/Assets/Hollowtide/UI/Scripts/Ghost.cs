@@ -80,6 +80,17 @@ namespace Hollowtide.UI
             Bar(c + new Vector2(h, -h), c + new Vector2(h, h), w, 0.06f, color);
         }
 
+        // A round outline on the ground: an attacked enemy (13 Nov).
+        public void Ring(Vector2 c, float r, Color color)
+        {
+            const int n = 24;
+            for (int i = 0; i < n; i++)
+            {
+                float a0 = i * Mathf.PI * 2f / n, a1 = (i + 1) * Mathf.PI * 2f / n;
+                Bar(c + new Vector2(Mathf.Cos(a0), Mathf.Sin(a0)) * r, c + new Vector2(Mathf.Cos(a1), Mathf.Sin(a1)) * r, 0.12f, 0.06f, color);
+            }
+        }
+
         public void End()
         {
             Over?.End();

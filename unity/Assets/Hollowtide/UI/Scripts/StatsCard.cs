@@ -653,12 +653,15 @@ namespace Hollowtide.UI
             if (liveTip != null) HoverTip = liveTip();
             foreach (var kv in makeNumbers)
             {
-                kv.Value.text = CardPlan.PerMinute(known ? Rate(kv.Key, true) : (float?)null);
+                // Stopped (output full, waiting...): 0/min now, its running rate in the tip (13 Nov: "Output full" beside "7/min").
+                bool stopped = known && Stopped(b, kv.Key);
+                kv.Value.text = CardPlan.PerMinute(known ? (stopped ? 0f : Rate(kv.Key, true)) : (float?)null);
                 // Boosted by a tech: the number in gold, the plain one in its tip (11 Nov).
                 float plain = known ? PlainRate(kv.Key) : -1f;
-                bool boosted = plain >= 0f && Rate(kv.Key, true) > plain + 0.01f;
-                kv.Value.color = boosted ? UiKit.Gold : Made;
-                boostNotes["make " + kv.Key] = boosted ? ". Boosted by your techs; " + CardPlan.PerMinute(plain) + " without" : "";
+                bool boosted = !stopped && plain >= 0f && Rate(kv.Key, true) > plain + 0.01f;
+                kv.Value.color = stopped ? UiKit.TextDim : boosted ? UiKit.Gold : Made;
+                boostNotes["make " + kv.Key] = stopped ? ". Stopped now; " + CardPlan.PerMinute(Rate(kv.Key, true)) + " when running"
+                    : boosted ? ". Boosted by your techs; " + CardPlan.PerMinute(plain) + " without" : "";
             }
             if (rangeText != null)
             {
@@ -711,6 +714,13 @@ namespace Hollowtide.UI
             at.y = Mathf.Clamp(at.y, 150, area.y - size.y - 60);
             root.anchoredPosition = at;
             root.gameObject.SetActive(true);
+        }
+
+        // This item's recipe is not running now: its own slot says so, or (an older game) the building has a stall.
+        bool Stopped(UiBuilding b, string item)
+        {
+            foreach (var m in stats.making) if (m.item == item) return !m.running;
+            return !string.IsNullOrEmpty(b.stall) && b.stall != "none";
         }
 
         float PlainRate(string item)

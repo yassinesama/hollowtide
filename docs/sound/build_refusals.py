@@ -64,9 +64,9 @@ def page():
            "Pick one card in B and R, and one or more lines in F and D. The second button plays the card four times in a row, a little different each time, to hear it repeated. "
            "Nobody has listened: the words come from the pack names and from measuring each sound. Hover or tap a name for the source.")
     then = [
-        ("Refusal plus voice", "When the hero is the reason, the game can play the refusal sound and his line together, the line at most once every few seconds so a run of clicks does not make him repeat himself. That cooldown is a small change in the player code (world's)."),
+        ("Refusal plus voice", "When the hero is the reason he says his line at most once every 4 s; inside those 4 s each click plays the refusal sound instead, so every click still answers and he never repeats himself (world, 14 Nov)."),
         ("Ready to wire", "The refusal events already exist (ui, 14 Nov): refused, refused_far, refused_hero_down. Your picks only need rows in the sound table."),
-        ("Resisted hit", "Which event says an arrow was resisted is world's and sim's call; the clip is ready for it."),
+        ("Resisted hit", "Your B pick plays when an arrow hits an enemy that resists it (world's key EnemyHit.resisted, live once the rules mark such hits); other arrow hits keep A1."),
         ("Licences", "B and R are CC0. The lines are Kokoro-82M, Apache 2.0, the same voice model as the alerts already in the game."),
     ]
     run = {"count": 4, "gap": 0.6, "loose": 0.0, "jitter": 0.04, "vol": 0.2, "label": "4 in a row"}

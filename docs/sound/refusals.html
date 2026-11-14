@@ -163,9 +163,9 @@ button[data-do].on { background:#d9a441; color:#14171c; }
 </div>
 <h3>Comes with your pick</h3>
 <div class="then">
-<div class="t"><span class="tip" tabindex="0">Refusal plus voice<span class="pop">When the hero is the reason, the game can play the refusal sound and his line together, the line at most once every few seconds so a run of clicks does not make him repeat himself. That cooldown is a small change in the player code (world's).</span></span></div>
+<div class="t"><span class="tip" tabindex="0">Refusal plus voice<span class="pop">When the hero is the reason he says his line at most once every 4 s; inside those 4 s each click plays the refusal sound instead, so every click still answers and he never repeats himself (world, 14 Nov).</span></span></div>
 <div class="t"><span class="tip" tabindex="0">Ready to wire<span class="pop">The refusal events already exist (ui, 14 Nov): refused, refused_far, refused_hero_down. Your picks only need rows in the sound table.</span></span></div>
-<div class="t"><span class="tip" tabindex="0">Resisted hit<span class="pop">Which event says an arrow was resisted is world's and sim's call; the clip is ready for it.</span></span></div>
+<div class="t"><span class="tip" tabindex="0">Resisted hit<span class="pop">Your B pick plays when an arrow hits an enemy that resists it (world's key EnemyHit.resisted, live once the rules mark such hits); other arrow hits keep A1.</span></span></div>
 <div class="t"><span class="tip" tabindex="0">Licences<span class="pop">B and R are CC0. The lines are Kokoro-82M, Apache 2.0, the same voice model as the alerts already in the game.</span></span></div>
 </div>
 <script>

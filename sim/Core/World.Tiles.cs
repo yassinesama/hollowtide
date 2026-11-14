@@ -313,6 +313,7 @@ namespace Hollowtide.Core
             ref readonly BeltPiece t = ref BeltPieces.items[touched];
             if (t.Out == side) return false;
             if (touched == beltAt[cell] - 1 && (t.DrawnInPlus1 & (16 << side)) != 0) return true;
+            if (BuildingsFeedBeside && !LegacyBeltJoins && touched == beltAt[cell] - 1 && !t.Bridge) return true;
             return t.In == side && !(touched == beltAt[cell] - 1 && (t.DrawnInPlus1 & 8) != 0);
         }
 
@@ -811,6 +812,23 @@ namespace Hollowtide.Core
         }
 
         /// <summary>
+        /// 14 Nov (his belt lab, the same line drawn twice refused bad_shape, "Lines run north, south, east or west only"): every tile of the
+        /// line is already a belt running the line's way into the next one, the last any belt tile. Read only.
+        /// </summary>
+        public bool AlreadyLaid(IReadOnlyList<Vec2> points)
+        {
+            if (!WalkTiles(points, walkCells, walkOuts) || walkCells.Count < 2) return false;
+            for (int i = 0; i < walkCells.Count; i++)
+            {
+                int c = walkCells[i];
+                if (beltAt[c] == 0 || forkAt[c] > 0 || buildingAt[c] > 0) return false;
+                if (i == walkCells.Count - 1) break;
+                if (TileOut(c) != walkOuts[i] || Neighbour(c, walkOuts[i]) != walkCells[i + 1] || !TileHasNext(c, walkOuts[i])) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
         /// 13 Nov evening (Yassine: "When I try to overwrite an existing belt I can't"): the line's tile i (not its first or last) runs ALONG the belt
         /// on it and takes its place: that belt lies on the line's axis there (in or out), it is no bridge tile, and the tile before or after it
         /// on the line is a belt tile too, or the line started on a belt. A belt cut once straight across stays a crossing. Reads walkCells/walkOuts.
@@ -958,6 +976,13 @@ namespace Hollowtide.Core
         /// lone feeder on its flank, open ends turn into a building put up beside them. Set by Sim.Resume from the save header.
         /// </summary>
         public bool LegacyBeltJoins;
+
+        /// <summary>
+        /// 14 Nov (his belt lab: three mines beside one belt, no stone moved), off until Yassine says yes: a building that gives on a side feeds
+        /// the belt tile it touches there, a belt drawn past it or the building put up beside it, whatever the tile was drawn from; never a tile
+        /// running toward the building, never a bridge. Belt to belt keeps the 12 Nov rule (a tile takes only from its drawn side).
+        /// </summary>
+        public bool BuildingsFeedBeside;
 
         // (13 Nov evening: belt over belt is keyed on the drag, CheckBelt's and AddBelt's "drawn": a line the player drew with the mouse,
         // PlaceBelt.PressedOn and ReleasedOn set. Bots, the guided start's scripted routes and old logs keep the 12 Nov rules.)

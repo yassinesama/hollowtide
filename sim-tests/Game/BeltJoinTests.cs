@@ -329,5 +329,70 @@ namespace Hollowtide.Sim.Tests.Game
                 Assert.True(j.Ok || j.Reason.StartsWith("not_enough"), $"junction at tile {x}, 4: {j.Reason}");
             }
         }
+
+        [Fact]
+        public void A_line_drawn_again_over_the_same_belt_is_accepted_and_lays_nothing()
+        {
+            // His belt lab, 14 Nov: the leg he had just drawn, drawn again, was refused bad_shape ("Lines run north, south, east or west only").
+            var sim = G.Rich(map: G.Treeless());
+            Assert.True(sim.Apply(new PlaceBelt(L(T(2, 6), T(4, 6), T(4, 3))) { PressedOn = 0, ReleasedOn = 0 }).Ok);
+            G.Run(sim, 2);
+            int tiles = sim.State.BeltTiles.Count;
+            Assert.Equal(6, tiles);
+            var again = sim.Apply(new PlaceBelt(L(T(4, 5), T(4, 3))) { PressedOn = 0, ReleasedOn = 0 });
+            Assert.True(again.Ok, again.Reason);
+            var whole = sim.Apply(new PlaceBelt(L(T(2, 6), T(4, 6), T(4, 3))) { PressedOn = 0, ReleasedOn = 0 });
+            Assert.True(whole.Ok, whole.Reason);
+            G.Run(sim, 2);
+            Assert.Equal(tiles, sim.State.BeltTiles.Count);
+            Assert.Equal(2, TileAt(sim, T(4, 4)).ToSide);                                          // still south
+            var longer = sim.Apply(new PlaceBelt(L(T(4, 5), T(4, 1))) { PressedOn = 0, ReleasedOn = 0 });   // over it and on: laid as before
+            Assert.True(longer.Ok, longer.Reason);
+            G.Run(sim, 2);
+            Assert.Equal(tiles + 2, sim.State.BeltTiles.Count);
+            Assert.Equal(Reasons.BadShape, sim.Check(new PlaceBelt(L(T(8, 8), T(10, 10))) { PressedOn = 0, ReleasedOn = 0 }).Reason);   // a slant is still refused
+        }
+
+        [Fact]
+        public void With_buildings_feeding_beside_a_maker_feeds_a_belt_passing_its_front_and_a_belt_beside_a_belt_still_takes_nothing()
+        {
+            // His three mines beside one belt (belt lab, 14 Nov): off until his yes, so the switch is set here.
+            var sim = G.Rich(map: G.Treeless());
+            sim.World.BuildingsFeedBeside = true;
+            var saw = sim.Apply(new PlaceBuilding("sawmill", G.Foot(6, 6, 3), 0));             // gives south, its front tile (6, 5)
+            Assert.True(saw.Ok, saw.Reason);
+            G.Run(sim, 20 * 6);
+            Assert.True(sim.Apply(new PlaceBelt(L(T(2, 5), T(10, 5))) { PressedOn = 0, ReleasedOn = 0 }).Ok);   // drawn past its front, below
+            G.Run(sim, 2);
+            string near = string.Join(" ", sim.State.BeltTiles.Where(t => Vec2.Dist(t.Pos, T(6, 5)) < 2.6f).Select(t => $"({t.Pos.x},{t.Pos.y}){t.FromSide}>{t.ToSide}"));
+            Assert.True(sim.BuildingLinks(saw.Id).Any(l => l.Out && l.Side == 2), $"saw at {G.Foot(6, 6, 3)}, tiles {near}");
+            Assert.Equal(1, TileAt(sim, T(6, 5)).ToSide);                                          // the belt still runs east
+
+            Assert.True(sim.Apply(new PlaceBelt(L(T(-12, 5), T(-4, 5)))).Ok);                    // a belt first, the building put up beside it after
+            G.Run(sim, 2);
+            var saw2 = sim.Apply(new PlaceBuilding("sawmill", G.Foot(-9, 6, 3), 0));            // its front row touches the belt from the north
+            Assert.True(saw2.Ok, saw2.Reason);
+            G.Run(sim, 20 * 6);
+            Assert.Contains(sim.BuildingLinks(saw2.Id).ToList(), l => l.Out && l.Side == 2);
+
+            Assert.True(sim.Apply(new PlaceBelt(L(T(12, 3), T(12, 9)))).Ok);                     // belt beside a belt: rule 2 holds
+            Assert.True(sim.Apply(new PlaceBelt(L(T(13, 5), T(17, 5))) { PressedOn = 0, ReleasedOn = 0 }).Ok);
+            G.Run(sim, 2);
+            Assert.Equal(3, TileAt(sim, T(13, 5)).FromSide);
+            Assert.Equal(0, TileAt(sim, T(12, 5)).ToSide);
+        }
+
+        [Fact]
+        public void Without_the_switch_a_maker_beside_a_passing_belt_still_gives_it_nothing()
+        {
+            var sim = G.Rich();
+            Assert.False(sim.World.BuildingsFeedBeside);
+            var saw = sim.Apply(new PlaceBuilding("sawmill", G.Foot(6, 6, 3), 0));
+            Assert.True(saw.Ok, saw.Reason);
+            G.Run(sim, 20 * 6);
+            Assert.True(sim.Apply(new PlaceBelt(L(T(2, 5), T(10, 5))) { PressedOn = 0, ReleasedOn = 0 }).Ok);
+            G.Run(sim, 2);
+            Assert.DoesNotContain(sim.BuildingLinks(saw.Id).ToList(), l => l.Out);
+        }
     }
 }

@@ -658,6 +658,8 @@ namespace Hollowtide.Game
             return new Result(true, null, refund, id) { Replaced = replaced, Warning = warning };
         }
 
+        static List<Vec2> Backwards(IReadOnlyList<Vec2> points) { var r = new List<Vec2>(points); r.Reverse(); return r; }
+
         Result DoPlaceBelt(PlaceBelt c, bool apply)
         {
             if (!Content.BeltAllowed) return Result.Fail(Reasons.UnknownKind);
@@ -669,6 +671,10 @@ namespace Hollowtide.Game
             if (points == null) return Result.Fail(Reasons.TooFar);
             bool drawnByHand = c.PressedOn.HasValue && c.ReleasedOn.HasValue;   // 13 Nov evening: a line drawn with the mouse gets belt over belt and is laid up to a blocked tile
             string why = World.CheckBelt(points, out float tiles, water, drawnByHand);
+            // 14 Nov (his belt lab: a leg drawn again refused bad_shape, the whole line again belt_crossing): a line drawn by hand over a belt
+            // already running exactly that way is accepted and lays nothing. A line differing anywhere is checked as before.
+            if (why != null && drawnByHand && !water && (World.AlreadyLaid(points) || (c.Reversed && World.AlreadyLaid(Backwards(points)))))   // as he drew it, before Snap turned it round
+                return new Result(true, null, null, World.BeltPieces.items[World.BeltOn(World.Grid.CellOf(points[0]))].Id) { Points = points, Reversed = c.Reversed, CutAtCircle = cut };
             // 13 Nov evening (his red line: one tree at the end refused the whole drag): every tile's own answer, and a line refused on a tile is
             // laid up to the tile before it when that leaves two tiles or more. The rest of the line still shows what each tile would be.
             var cells = new List<int>();

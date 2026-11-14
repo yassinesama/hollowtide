@@ -57,20 +57,19 @@ namespace Hollowtide.World
 
         // ---- the fire arrow: a glowing shot on a low arc, embers behind it, a burst of flame and smoke on the building
 
-        sealed class Arrow { public GameObject Go; public Vector3 From, To; public float At, Seconds, Arc, NextEmber; }
+        // 14 Nov (design's rule, nothing made or destroyed per event): the arrows and the raise rings are no objects, only
+        // matrices drawn each frame in one instanced batch each; at most MostArrows arrows fly at once.
+        const int MostArrows = 40, MostRings = 6, MostFallen = 8;
+        sealed class Arrow { public Vector3 From, To; public float At, Seconds, Arc, NextEmber; }
         readonly List<Arrow> arrows = new List<Arrow>();
         static Material arrowGlow, ringDark;
+        InstancedBatch arrowBatch, ringBatch;
 
         void FireArrow(int enemy, int building, Vector3 from, Vector3 to)
         {
             float dist = Vector3.Distance(from, to);
-            arrowGlow ??= WorldKit.NoSnow(WorldKit.Toon(new Color(1f, 0.55f, 0.15f), null, 0f, new Color(2.2f, 1.1f, 0.3f)));   // a moving shot: no winter white top
-            var go = new GameObject("feel: fire arrow");
-            go.transform.SetParent(parent, false);
-            go.AddComponent<MeshFilter>().sharedMesh = WorldKit.Primitive(PrimitiveType.Cube);
-            go.AddComponent<MeshRenderer>().sharedMaterial = arrowGlow;
-            go.transform.localScale = new Vector3(0.07f, 0.07f, 0.6f);
-            arrows.Add(new Arrow { Go = go, From = from, To = to, At = now, Seconds = Mathf.Clamp(dist / 22f, 0.25f, 0.8f), Arc = dist * 0.12f });
+            if (arrows.Count < MostArrows)
+                arrows.Add(new Arrow { From = from, To = to, At = now, Seconds = Mathf.Clamp(dist / 22f, 0.25f, 0.8f), Arc = dist * 0.12f });
             FeelClips.Event("fire_arrow");
             skinned.Shot(enemy, now);   // the held flaming bolt leaves
             if (rigs.TryGetValue(enemy, out var r)) Snap(r, "fire-arrow", 0.1f);
@@ -78,6 +77,12 @@ namespace Hollowtide.World
 
         void Arrows()
         {
+            if (arrowBatch == null)
+            {
+                arrowGlow ??= WorldKit.NoSnow(WorldKit.Toon(new Color(1f, 0.55f, 0.15f), null, 0f, new Color(2.2f, 1.1f, 0.3f)));   // a moving shot: no winter white top
+                arrowBatch = new InstancedBatch(WorldKit.Primitive(PrimitiveType.Cube), arrowGlow, false);
+            }
+            arrowBatch.Clear();
             for (int i = arrows.Count - 1; i >= 0; i--)
             {
                 var a = arrows[i];
@@ -91,23 +96,29 @@ namespace Hollowtide.World
                             fire.Spawn(spot);
                             smoke.Spawn(spot + Vector3.up * 0.4f);
                         }
-                    Object.Destroy(a.Go);
                     arrows.RemoveAt(i);
                     continue;
                 }
                 var p = Vector3.Lerp(a.From, a.To, k) + Vector3.up * a.Arc * 4f * k * (1f - k);
                 var ahead = Vector3.Lerp(a.From, a.To, k + 0.02f) + Vector3.up * a.Arc * 4f * (k + 0.02f) * (0.98f - k);
-                a.Go.transform.position = p;
-                if ((ahead - p).sqrMagnitude > 1e-6f) a.Go.transform.rotation = Quaternion.LookRotation(ahead - p);
                 bool seen = FeelHooks.InSight(p.x, p.z);
-                if (a.Go.activeSelf != seen) a.Go.SetActive(seen);
-                if (seen && now >= a.NextEmber) { embers.Spawn(p); a.NextEmber = now + 0.05f; }
+                if (!seen) continue;
+                var turn = (ahead - p).sqrMagnitude > 1e-6f ? Quaternion.LookRotation(ahead - p) : Quaternion.identity;
+                arrowBatch.Add(Matrix4x4.TRS(p, turn, new Vector3(0.07f, 0.07f, 0.6f)));
+                if (now >= a.NextEmber) { embers.Spawn(p); a.NextEmber = now + 0.05f; }
             }
+            arrowBatch.Draw();
         }
 
         // ---- the husk's shield burns away: it catches fire, comes off the arm, falls flat and lies a while
 
-        sealed class Falling { public Transform T; public float At; public Vector3 From, Spin; public Quaternion R0; public float NextFlame; }
+        // The fallen shield is no object either (14 Nov): the husk's own shield is only hidden (11 Nov: destroying the
+        // real one left a dead renderer in CreatureLook's tint list), and its meshes are drawn where it falls each frame.
+        sealed class Falling
+        {
+            public float At; public Vector3 From, Spin; public Quaternion R0; public Vector3 Size; public float NextFlame;
+            public readonly List<(Mesh mesh, Material[] mats, Matrix4x4 local)> Parts = new List<(Mesh, Material[], Matrix4x4)>();
+        }
         readonly List<Falling> fallen = new List<Falling>();
         const float ShieldBurns = 0.8f, ShieldFalls = 0.5f, ShieldLies = 4f;
 
@@ -119,13 +130,21 @@ namespace Hollowtide.World
             Snap(r, "shield-burnt", 0.4f);
             if (!r.P.TryGetValue("shield", out var shield) || shield.T == null) return;
             r.P.Remove("shield");
-            // A copy falls, the husk's own shield is only hidden (11 Nov: destroying the real one later left a dead
-            // renderer in CreatureLook's tint list and the creatures went invisible). The copy is ours to destroy.
-            var t = Object.Instantiate(shield.T.gameObject, shield.T.position, shield.T.rotation, parent).transform;
-            t.localScale = shield.T.lossyScale;
-            t.name = "feel: fallen shield";
-            shield.T.gameObject.SetActive(false);
-            fallen.Add(new Falling { T = t, At = now, From = t.position, R0 = t.rotation, Spin = r.Anchor.right, NextFlame = now });
+            var s = shield.T;
+            if (fallen.Count < MostFallen)
+            {
+                var f = new Falling { At = now, From = s.position, R0 = s.rotation, Size = s.lossyScale, Spin = r.Anchor.right, NextFlame = now };
+                // Each part's place inside the shield, without the shield's own scale (Size puts that back).
+                var unscaled = Matrix4x4.TRS(s.position, s.rotation, s.lossyScale).inverse;
+                foreach (var mf in s.GetComponentsInChildren<MeshFilter>())
+                {
+                    var mr = mf.GetComponent<MeshRenderer>();
+                    if (mf.sharedMesh == null || mr == null || !mr.enabled) continue;
+                    f.Parts.Add((mf.sharedMesh, mr.sharedMaterials, unscaled * mf.transform.localToWorldMatrix));
+                }
+                fallen.Add(f);
+            }
+            s.gameObject.SetActive(false);
         }
 
         void Fallen()
@@ -133,24 +152,26 @@ namespace Hollowtide.World
             for (int i = fallen.Count - 1; i >= 0; i--)
             {
                 var f = fallen[i];
-                if (f.T == null) { fallen.RemoveAt(i); continue; }
                 float t = now - f.At;
-                bool seen = FeelHooks.InSight(f.T.position.x, f.T.position.z);
-                // Burning on the arm first, then still burning as it drops.
-                if (t < ShieldBurns + ShieldFalls && now >= f.NextFlame && seen) { fire.Spawn(f.T.position); f.NextFlame = now + 0.12f; }
-                if (t < ShieldBurns) continue;
-                float k = Smooth((t - ShieldBurns) / ShieldFalls);
-                float ground = WorldKit.ToWorld(f.From.x, f.From.z).y + 0.05f;
-                var p = f.From; p.y = Mathf.Lerp(f.From.y, ground, k * k);
-                f.T.position = p;
-                f.T.rotation = Quaternion.AngleAxis(-90f * k, f.Spin) * f.R0;
-                float gone = t - ShieldBurns - ShieldFalls - ShieldLies;
-                if (gone > 0f)
+                if (t > ShieldBurns + ShieldFalls + ShieldLies + 1f) { fallen.RemoveAt(i); continue; }
+                var p = f.From; var turn = f.R0;
+                if (t >= ShieldBurns)
                 {
-                    if (t > ShieldBurns + ShieldFalls + ShieldLies + 1f) { Object.Destroy(f.T.gameObject); fallen.RemoveAt(i); continue; }
-                    f.T.position = p + Vector3.down * 0.3f * gone;   // sinks into the ground over a second
+                    float k = Smooth((t - ShieldBurns) / ShieldFalls);
+                    float ground = WorldKit.ToWorld(f.From.x, f.From.z).y + 0.05f;
+                    p.y = Mathf.Lerp(f.From.y, ground, k * k);
+                    turn = Quaternion.AngleAxis(-90f * k, f.Spin) * f.R0;
+                    float gone = t - ShieldBurns - ShieldFalls - ShieldLies;
+                    if (gone > 0f) p += Vector3.down * 0.3f * gone;   // sinks into the ground over a second
                 }
-                if (seen && t - ShieldBurns - ShieldFalls < 0.6f && now >= f.NextFlame) { smoke.Spawn(f.T.position); f.NextFlame = now + 0.2f; }
+                if (!FeelHooks.InSight(p.x, p.z)) continue;
+                // Burning on the arm first, then still burning as it drops; smoke for a moment once it lies.
+                if (t < ShieldBurns + ShieldFalls && now >= f.NextFlame) { fire.Spawn(p); f.NextFlame = now + 0.12f; }
+                else if (t >= ShieldBurns + ShieldFalls && t - ShieldBurns - ShieldFalls < 0.6f && now >= f.NextFlame) { smoke.Spawn(p); f.NextFlame = now + 0.2f; }
+                var place = Matrix4x4.TRS(p, turn, f.Size);
+                foreach (var (mesh, mats, local) in f.Parts)
+                    for (int sub = 0; sub < mesh.subMeshCount && sub < mats.Length; sub++)
+                        if (mats[sub] != null) Graphics.RenderMesh(new RenderParams(mats[sub]), mesh, sub, place * local);
             }
         }
 
@@ -215,34 +236,35 @@ namespace Hollowtide.World
             if (rr != null) rr.T.localRotation *= Rz(-18f * k);
         }
 
-        sealed class RingFx { public GameObject Go; public float At, Radius; }
+        sealed class RingFx { public Vector3 At; public float Start, Radius; }
         readonly List<RingFx> rings = new List<RingFx>();
         static Mesh ringMesh;
 
         void Ring(Vector3 at, float radius)
         {
-            ringMesh ??= MakeRing(0.94f, 48);
-            ringDark ??= WorldKit.NoSnow(WorldKit.Toon(new Color(0.18f, 0.05f, 0.26f), null, 0f, new Color(0.35f, 0.08f, 0.55f)));   // flat on the ground: snow would hide it
-            var go = new GameObject("feel: raise ring");
-            go.transform.SetParent(parent, false);
-            go.transform.position = at + Vector3.up * 0.06f;
-            go.AddComponent<MeshFilter>().sharedMesh = ringMesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = ringDark;
-            rings.Add(new RingFx { Go = go, At = now, Radius = radius });
+            if (rings.Count < MostRings) rings.Add(new RingFx { At = at + Vector3.up * 0.06f, Start = now, Radius = radius });
         }
 
         void Rings()
         {
+            if (ringBatch == null)
+            {
+                ringMesh ??= MakeRing(0.94f, 48);
+                ringDark ??= WorldKit.NoSnow(WorldKit.Toon(new Color(0.18f, 0.05f, 0.26f), null, 0f, new Color(0.35f, 0.08f, 0.55f)));   // flat on the ground: snow would hide it
+                ringBatch = new InstancedBatch(ringMesh, ringDark, false);
+            }
+            ringBatch.Clear();
             for (int i = rings.Count - 1; i >= 0; i--)
             {
                 var g = rings[i];
-                float t = now - g.At;
-                if (t > RaiseDown) { Object.Destroy(g.Go); rings.RemoveAt(i); continue; }
+                float t = now - g.Start;
+                if (t > RaiseDown) { rings.RemoveAt(i); continue; }
                 // Grows out to its reach over the arms' rise, holds, and thins away as the arms come down.
                 float grow = Mathf.Lerp(0.15f, 1f, Smooth(t / RaiseUp));
                 float thin = t < RaiseHold ? 1f : 1f - Smooth((t - RaiseHold) / (RaiseDown - RaiseHold));
-                g.Go.transform.localScale = new Vector3(g.Radius * grow, Mathf.Max(0.01f, thin), g.Radius * grow);
+                ringBatch.Add(Matrix4x4.TRS(g.At, Quaternion.identity, new Vector3(g.Radius * grow, Mathf.Max(0.01f, thin), g.Radius * grow)));
             }
+            ringBatch.Draw();
         }
 
         // A flat ring of radius 1 and inner radius inner, facing up.

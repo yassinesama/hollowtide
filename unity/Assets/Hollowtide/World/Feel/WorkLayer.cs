@@ -251,7 +251,7 @@ namespace Hollowtide.World
             bowUsers.Tick();
             swings.Tick();
             chimneys.Show(Time.time);
-            racks.Show();
+            racks.Show(view);
             UnitVoice.Tick();
             seasons.Show(view, Time.deltaTime * FeelHooks.GameSpeed);
             flashes.Show();

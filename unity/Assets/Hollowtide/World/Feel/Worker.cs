@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Hollowtide.World
@@ -40,6 +41,7 @@ namespace Hollowtide.World
                 if (t.name == "handslot.r") hand = t;
             }
             if (hand != null) { if (miner) GivePick(hand); else GiveAxe(hand); }
+            Share(body.transform, miner);
             if (anim == null) return;
             foreach (var n in new[] { Walk, Rest, Sit, Chop }) if (anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
         }
@@ -59,6 +61,101 @@ namespace Hollowtide.World
                 foreach (var r in axe.GetComponentsInChildren<Renderer>()) r.sharedMaterial = axeLook;
                 return;
             }
+        }
+
+        // 14 Nov, design's perf breakdown (15 miners on screen, 135 renderers, one material each): the body's parts
+        // become one skinned mesh, built once from the first figure and shared by all (every figure is the same
+        // RogueHooded, only the material's tint differs), with one material per kind. 7 draws a figure become 1.
+        static Material woodcutterLook, minerLook;
+        static Mesh merged;
+        static string[] boneNames;
+        static string rootName;
+
+        void Share(Transform body, bool miner)
+        {
+            var parts = body.GetComponentsInChildren<SkinnedMeshRenderer>(false);
+            if (parts.Length == 0) return;
+            // WorldKit.Model made this figure its own material: keep the first one of each kind, drop the rest.
+            var own = parts[0].sharedMaterial;
+            ref Material shared = ref (miner ? ref minerLook : ref woodcutterLook);
+            if (shared == null) shared = own;
+            else if (own != shared) Object.Destroy(own);
+            foreach (var r in body.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.sharedMaterial != own) continue;   // the axe and the pick keep theirs
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) mats[i] = shared;
+                r.sharedMaterials = mats;
+            }
+            if (parts.Length < 2) return;
+            if (merged == null && !Build(parts, body)) return;
+            var byName = new Dictionary<string, Transform>();
+            foreach (var t in body.GetComponentsInChildren<Transform>(true)) if (!byName.ContainsKey(t.name)) byName[t.name] = t;
+            var bones = new Transform[boneNames.Length];
+            for (int i = 0; i < bones.Length; i++) if (!byName.TryGetValue(boneNames[i], out bones[i])) return;   // not the same skeleton: keep the parts
+            var go = new GameObject("body");
+            go.transform.SetParent(body, false);
+            var smr = go.AddComponent<SkinnedMeshRenderer>();
+            smr.sharedMesh = merged;
+            smr.bones = bones;
+            smr.rootBone = rootName != null && byName.TryGetValue(rootName, out var root) ? root : parts[0].rootBone;
+            smr.sharedMaterial = shared;
+            smr.localBounds = new Bounds(Vector3.zero, Vector3.one * 8f);   // generous, in the root bone's space, so a swing is never culled
+            foreach (var p in parts) Object.Destroy(p);
+        }
+
+        // One mesh in the body's own space from every part, the bones joined by name, each bind pose moved into that space.
+        static bool Build(SkinnedMeshRenderer[] parts, Transform body)
+        {
+            var names = new List<string>();
+            var binds = new List<Matrix4x4>();
+            var index = new Dictionary<string, int>();
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>();
+            var tris = new List<int>(); var weights = new List<BoneWeight>();
+            var pv = new List<Vector3>(); var pn = new List<Vector3>(); var puv = new List<Vector2>();
+            foreach (var p in parts)
+            {
+                var mesh = p.sharedMesh;
+                if (mesh == null || !mesh.isReadable) return false;
+                var pb = p.bones; var pbind = mesh.bindposes; var pw = mesh.boneWeights;
+                if (pb == null || pb.Length != pbind.Length || pw.Length != mesh.vertexCount) return false;
+                var toBody = body.worldToLocalMatrix * p.transform.localToWorldMatrix;
+                var back = toBody.inverse;
+                var remap = new int[pb.Length];
+                for (int b = 0; b < pb.Length; b++)
+                {
+                    if (pb[b] == null) return false;
+                    if (!index.TryGetValue(pb[b].name, out remap[b]))
+                    {
+                        remap[b] = names.Count; index[pb[b].name] = names.Count;
+                        names.Add(pb[b].name); binds.Add(pbind[b] * back);
+                    }
+                }
+                int start = v.Count;
+                mesh.GetVertices(pv); mesh.GetNormals(pn); mesh.GetUVs(0, puv);
+                for (int i = 0; i < pv.Count; i++)
+                {
+                    v.Add(toBody.MultiplyPoint3x4(pv[i]));
+                    n.Add(i < pn.Count ? toBody.MultiplyVector(pn[i]).normalized : Vector3.up);
+                    uv.Add(i < puv.Count ? puv[i] : Vector2.zero);
+                    var w = pw[i];
+                    w.boneIndex0 = remap[w.boneIndex0]; w.boneIndex1 = remap[w.boneIndex1];
+                    w.boneIndex2 = remap[w.boneIndex2]; w.boneIndex3 = remap[w.boneIndex3];
+                    weights.Add(w);
+                }
+                for (int s = 0; s < mesh.subMeshCount; s++)
+                    foreach (var t in mesh.GetTriangles(s)) tris.Add(start + t);
+            }
+            var m = new Mesh { name = "worker body (merged)" };
+            if (v.Count > 65535) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv);
+            m.SetTriangles(tris, 0);
+            m.boneWeights = weights.ToArray();
+            m.bindposes = binds.ToArray();
+            m.RecalculateBounds();
+            merged = m; boneNames = names.ToArray();
+            rootName = parts[0].rootBone != null ? parts[0].rootBone.name : null;
+            return true;
         }
 
         // No pick in the models: a handle and a bar, the same way the hero's is made. Sizes are in

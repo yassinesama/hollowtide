@@ -21,7 +21,7 @@ namespace Hollowtide.World
     {
         const float Spacing = 0.7f, AtSpot = 0.35f, OutSeconds = 0.3f, Lane = 0.16f;
         const float FastSpin = 1400f, IdleSpin = 60f, WheelFast = 600f, DustEvery = 0.3f, WorkSeconds = 2f, DomeReach = 0.6f;
-        const int MostShown = 3;
+        const int MostShown = 3, MostHeld = 2;
         // The saw cuts a bundle when the sim's work is CutAt done, and its halves are fully apart OpenOver later
         // (first pictures: cut at half and apart at the end, the parting too slow to see in 0.3 s).
         const float CutAt = 0.3f, OpenOver = 0.3f;
@@ -39,6 +39,7 @@ namespace Hollowtide.World
         sealed class Maker
         {
             public Transform Root, Spinner;
+            public bool InView;
             public string Kind, Stall = "";
             public float Half, SpinAngle, NextDust, OutQueue, Progress;   // Progress: the sim's, 0 to 1 toward the next item
             public Vector3 InDir, OutDir, SpinAxis;
@@ -81,6 +82,7 @@ namespace Hollowtide.World
                 int at = System.Array.IndexOf(args, "-makershots");
                 if (at >= 0 && at + 2 < args.Length) { shotFolder = args[at + 1]; shotKind = args[at + 2]; System.IO.Directory.CreateDirectory(shotFolder); }
             }
+            WarmUp();
             FeelHooks.BeltItemArrived += Arrived;
             FeelHooks.BuildingProduced += Produced;
             FeelHooks.BuildingItemOut += Out;
@@ -116,6 +118,7 @@ namespace Hollowtide.World
         public void Show()
         {
             seen.Clear();
+            var view = WorldKit.GroundRect(Camera.main, 6f);
             // Game time (paused 0, 2x twice as fast); belt speed 1.5 m a game second times the sim's belt scale.
             float dt = Time.deltaTime * FeelHooks.GameSpeed, speed = 1.5f * FeelHooks.BeltSpeedScale;
             var sites = FeelHooks.Worksites;
@@ -140,6 +143,15 @@ namespace Hollowtide.World
                 seen.Add(site.BuildingId);
                 m.Stall = site.Stall ?? "";
                 m.Progress = site.Progress;
+                // Off the camera's ground view, or in fog: nothing kept (its pieces go back to the pool) and nothing
+                // taken in until it is back on screen (14 Nov).
+                var p0 = root.position;
+                m.InView = shotFolder != null || (root.gameObject.activeInHierarchy && view.Contains(new Vector2(p0.x, p0.z)));
+                if (!m.InView)
+                {
+                    if (m.Pieces.Count > 0) { foreach (var p in m.Pieces) { if (p == watched) watched = null; Drop(p); } m.Pieces.Clear(); }
+                    continue;
+                }
                 Axis(m, site.BuildingId);
                 Step(m, speed, dt);
             }
@@ -305,7 +317,7 @@ namespace Hollowtide.World
 
         void Arrived(int building, string item, Vector3 at)
         {
-            if (!makers.TryGetValue(building, out var m)) return;
+            if (!makers.TryGetValue(building, out var m) || !m.InView) return;
             // A jammed maker (its output has nowhere to go) shows what it already has and takes no more.
             if (m.Stall == "output_full") return;
             float side = SideOf(m.Kind, item);
@@ -322,7 +334,7 @@ namespace Hollowtide.World
         // An item made: what waits at the working part goes into it, and it rides out of the front.
         void Produced(int building, string item, Vector3 at)
         {
-            if (!makers.TryGetValue(building, out var m)) return;
+            if (!makers.TryGetValue(building, out var m) || !m.InView) return;
             if (m.Kind == "sawmill") { Saw(m); return; }
             // The leading item of each lane goes in (the one at the working part, or the next on its way),
             // the mason takes its two stones. Items still in the hopper are not shown, so fewer may go.
@@ -337,6 +349,15 @@ namespace Hollowtide.World
                 if (p == watched) watched = null;
                 Drop(p);
                 m.Pieces.RemoveAt(n--);
+            }
+            if (outSeen)
+            {
+                // At most MostHeld made items wait at the working part (14 Nov, perf: one more every time the sim made
+                // one, so a maker whose out belt stayed full, or whose ItemOut never came, piled up unseen pieces in one
+                // spot, 520 renderers by day 5). They stand on top of each other, so one more shows nothing new.
+                int held = 0;
+                foreach (var p in m.Pieces) if (p.Made && p.Held) held++;
+                if (held >= MostHeld) return;
             }
             var look = Make(item, 1f);
             if (look == null) return;
@@ -377,7 +398,7 @@ namespace Hollowtide.World
         void Out(int building, string item, Vector3 at)
         {
             outSeen = true;
-            if (!makers.TryGetValue(building, out var m)) return;
+            if (!makers.TryGetValue(building, out var m) || !m.InView) return;
             Piece go = null, any = null;
             foreach (var p in m.Pieces)
             {
@@ -402,8 +423,10 @@ namespace Hollowtide.World
             foreach (var p in m.Pieces)
             {
                 if (p.Made || p.Split || spot - p.Along > 0.05f) continue;
-                bases.Remove(p.A); Object.Destroy(p.A.gameObject);
-                p.A = HalfLog(false); p.B = HalfLog(true); p.Split = true;
+                var a = HalfLog(false); var b = HalfLog(true);
+                if (a == null || b == null) { Give(a); Give(b); return; }   // the pool is full: the bundle stays whole
+                Give(p.A);
+                p.A = a; p.B = b; p.Split = true;
                 return;   // one bundle at the blade at a time
             }
         }
@@ -424,11 +447,7 @@ namespace Hollowtide.World
                 bark = WorldKit.Toon(new Color(0.45f, 0.29f, 0.16f), null, 2f);
                 cutFace = WorldKit.Toon(new Color(0.93f, 0.79f, 0.55f), null, 2f);
             }
-            var go = new GameObject(right ? "maker half log right" : "maker half log left");
-            go.transform.SetParent(parent, false);
-            go.AddComponent<MeshFilter>().sharedMesh = right ? halfRight : halfLeft;
-            go.AddComponent<MeshRenderer>().sharedMaterials = new[] { bark, cutFace };
-            return go.transform;
+            return Take(right ? halfRight : halfLeft, bark, cutFace, Vector3.one);
         }
 
         // side 1: the round side toward +x; -1: toward -x. Submesh 0 the bark, 1 the split face and the two ends.
@@ -524,8 +543,7 @@ namespace Hollowtide.World
                 }
                 if (plank != null)
                 {
-                    bases.Remove(p.A); Object.Destroy(p.A.gameObject);
-                    if (p.B != null) { bases.Remove(p.B); Object.Destroy(p.B.gameObject); }
+                    Give(p.A); Give(p.B);
                     p.A = plank; p.Item = "plank"; p.B = Make("plank", 1f);
                 }
                 else if (p.B == null) p.B = Make("wood", 0.5f);
@@ -592,19 +610,54 @@ namespace Hollowtide.World
         {
             var look = FeelHooks.Item(item);
             if (!look.HasValue || look.Value.Mesh == null) return null;
-            var go = new GameObject("maker " + item);
-            go.transform.SetParent(parent, false);
-            go.AddComponent<MeshFilter>().sharedMesh = look.Value.Mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = look.Value.Material;
             var scale = look.Value.Scale;
-            go.transform.localScale = new Vector3(scale.x * widthScale, scale.y, scale.z);
+            return Take(look.Value.Mesh, look.Value.Material, null, new Vector3(scale.x * widthScale, scale.y, scale.z));
+        }
+
+        // The pool (14 Nov, design's rule: nothing made or destroyed per event while a game runs). Pooled pieces are made
+        // up front and only ever shown, hidden and given another mesh and material; it grows only past the first lot,
+        // never past Slots, and then an item is simply not shown (the sim's own item is never hidden for it).
+        const int Warm = 64, Slots = 256;
+        readonly Stack<Transform> free = new Stack<Transform>();
+        readonly Material[] two = new Material[2];
+        int made;
+
+        void WarmUp() { while (made < Warm) Give(NewSlot()); }
+
+        Transform NewSlot()
+        {
+            made++;
+            var go = new GameObject("maker piece");
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>();
+            go.AddComponent<MeshRenderer>();
+            go.SetActive(false);
             return go.transform;
         }
 
-        static void Drop(Piece p)
+        Transform Take(Mesh mesh, Material one, Material other, Vector3 scale)
         {
-            if (p.A != null) { bases.Remove(p.A); Object.Destroy(p.A.gameObject); }
-            if (p.B != null) { bases.Remove(p.B); Object.Destroy(p.B.gameObject); }
+            Transform t = free.Count > 0 ? free.Pop() : made < Slots ? NewSlot() : null;
+            if (t == null) return null;
+            t.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var r = t.GetComponent<MeshRenderer>();
+            if (other == null) r.sharedMaterial = one;
+            else { two[0] = one; two[1] = other; r.sharedMaterials = two; }
+            r.SetPropertyBlock(null);   // no forge heat left from its last use
+            bases.Remove(t);
+            t.localScale = scale;
+            t.gameObject.SetActive(true);
+            return t;
         }
+
+        void Give(Transform t)
+        {
+            if (t == null) return;
+            bases.Remove(t);
+            t.gameObject.SetActive(false);
+            free.Push(t);
+        }
+
+        void Drop(Piece p) { Give(p.A); Give(p.B); p.A = p.B = null; }
     }
 }

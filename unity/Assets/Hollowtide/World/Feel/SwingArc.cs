@@ -14,22 +14,39 @@ namespace Hollowtide.World
         const float Sweep = 0.12f, Fade = 0.08f, SparkLife = 0.25f, HitWindow = 0.3f, Inner = 0.55f;
         const int SparkBits = 6, Steps = 16;
 
-        sealed class Fan { public GameObject Go; public Mesh Mesh; public float At, Aim, Arc, Reach; }
-        sealed class Bit { public GameObject Go; public Vector3 Vel; public float At; }
+        // 14 Nov (design's rule, nothing made or destroyed per event): Fans fan objects are made once and reused, the
+        // oldest taken again when all are busy; sparks are no objects at all, only points drawn in one instanced batch.
+        const int Fans = 3, MostBits = 60;
+        sealed class Fan { public GameObject Go; public Mesh Mesh; public float At = -99f, Aim, Arc, Reach; public bool Busy; }
+        struct Bit { public Vector3 Pos, Vel; public float At; }
 
         readonly Transform parent;
-        readonly List<Fan> fans = new List<Fan>();
-        readonly List<Bit> bits = new List<Bit>();
+        readonly Fan[] fans = new Fan[Fans];
+        readonly List<Bit> bits = new List<Bit>(MostBits);
+        InstancedBatch sparks;
         readonly List<Vector3> verts = new List<Vector3>();
         readonly List<int> tris = new List<int>();
         Vector3 swingAt;
         float swingTime = -99f, swingReach;
         static Material fanMat, sparkMat;
-        static Mesh cube;
 
         public SwingArc(Transform parent)
         {
             this.parent = parent;
+            fanMat ??= WorldKit.NoSnow(WorldKit.Toon(new Color(1f, 0.62f, 0.2f), null, 0f, new Color(1f, 0.5f, 0.15f)));   // deeper amber (12 Nov: cream was pale on the sand)
+            sparkMat ??= WorldKit.Toon(new Color(1f, 0.92f, 0.6f), null, 0f, new Color(1f, 0.8f, 0.4f));
+            sparks = new InstancedBatch(WorldKit.Primitive(PrimitiveType.Cube), sparkMat, false);
+            for (int i = 0; i < Fans; i++)
+            {
+                var go = new GameObject("feel: swing arc");
+                go.transform.SetParent(parent, false);
+                var mesh = new Mesh { name = "feel swing arc" };
+                mesh.MarkDynamic();
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = fanMat;
+                go.SetActive(false);
+                fans[i] = new Fan { Go = go, Mesh = mesh };
+            }
             FeelHooks.EnemyHit += EnemyHit;
             FeelHooks.MeleeSwing += Swung;
         }
@@ -42,16 +59,12 @@ namespace Hollowtide.World
             var body = Body(id);
             var at = body != null ? body.position : pos;
             if (!FeelHooks.InSight(at.x, at.z)) return;
-            fanMat ??= WorldKit.NoSnow(WorldKit.Toon(new Color(1f, 0.62f, 0.2f), null, 0f, new Color(1f, 0.5f, 0.15f)));   // deeper amber (12 Nov: cream was pale on the sand)
-            var go = new GameObject("feel: swing arc");
-            go.transform.SetParent(parent, false);
-            go.transform.position = at + Vector3.up * 0.07f;
-            var mesh = new Mesh { name = "feel swing arc" };
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = fanMat;
-            var f = new Fan { Go = go, Mesh = mesh, At = Time.time, Aim = aim, Arc = Mathf.Clamp(arc, 10f, 360f), Reach = Mathf.Max(0.5f, reach) };
+            var f = fans[0];
+            foreach (var x in fans) { if (!x.Busy) { f = x; break; } if (x.At < f.At) f = x; }
+            f.Busy = true; f.At = Time.time; f.Aim = aim; f.Arc = Mathf.Clamp(arc, 10f, 360f); f.Reach = Mathf.Max(0.5f, reach);
+            f.Go.transform.position = at + Vector3.up * 0.07f;
+            f.Go.SetActive(true);
             Build(f, 0f, 0.05f);
-            fans.Add(f);
             swingAt = at; swingTime = Time.time; swingReach = f.Reach;
             FeelClips.Event("hero_swing");
         }
@@ -67,64 +80,65 @@ namespace Hollowtide.World
         // An enemy hit just after a swing and within its reach (plus a body width) is one the axe struck.
         void EnemyHit(int id, Vector3 from, float amount)
         {
-            if (Time.time - swingTime > HitWindow) return;
             var enemy = FeelHooks.Creature(id);
             if (enemy == null) return;
+            if (Time.time - swingTime > HitWindow)
+            {
+                // Not the blade: an arrow or bolt. A moment for the sound clips (13 Nov, shift-sound), only near the hero, where the camera is.
+                var hero = FeelHooks.HeroModel;
+                if (hero != null && (enemy.position - hero.position).sqrMagnitude < 14f * 14f) FeelClips.Event("arrow_hit");
+                return;
+            }
             var flat = enemy.position - swingAt; flat.y = 0f;
             if (flat.magnitude > swingReach + 1f) return;
             Spark(enemy.position, swingAt);
+            FeelClips.Event("sword_hit");   // the blade landing (the swing's own moment is hero_swing, the same tick or just before)
         }
 
         void Spark(Vector3 enemy, Vector3 hero)
         {
-            sparkMat ??= WorldKit.Toon(new Color(1f, 0.92f, 0.6f), null, 0f, new Color(1f, 0.8f, 0.4f));
-            cube ??= Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             var away = enemy - hero; away.y = 0f;
             away = away.sqrMagnitude > 0.001f ? away.normalized : Vector3.forward;
             var at = enemy + Vector3.up * 1f - away * 0.25f;   // on the side the axe came from, at chest height
             var side = Vector3.Cross(Vector3.up, away);
-            for (int i = 0; i < SparkBits; i++)
+            for (int i = 0; i < SparkBits && bits.Count < MostBits; i++)
             {
-                var go = new GameObject("feel: hit spark");
-                go.transform.SetParent(parent, false);
-                go.transform.position = at;
-                go.transform.localScale = Vector3.one * 0.07f;
-                go.AddComponent<MeshFilter>().sharedMesh = cube;
-                go.AddComponent<MeshRenderer>().sharedMaterial = sparkMat;
                 var vel = away * Random.Range(1.5f, 3f) + side * Random.Range(-1.5f, 1.5f) + Vector3.up * Random.Range(1.5f, 3f);
-                bits.Add(new Bit { Go = go, Vel = vel, At = Time.time });
+                bits.Add(new Bit { Pos = at, Vel = vel, At = Time.time });
             }
         }
 
         public void Tick()
         {
             float now = Time.time, dt = Time.deltaTime;
-            for (int i = fans.Count - 1; i >= 0; i--)
+            foreach (var f in fans)
             {
-                var f = fans[i];
+                if (!f.Busy) continue;
                 float t = now - f.At;
-                if (t > Sweep + Fade) { Object.Destroy(f.Mesh); Object.Destroy(f.Go); fans.RemoveAt(i); continue; }
+                if (t > Sweep + Fade) { f.Busy = false; f.Go.SetActive(false); continue; }
                 float lead = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / Sweep));
                 // once the lead edge is round, the trailing edge follows, so the slice thins away from where the swing began
                 float tail = t < Sweep ? 0f : Mathf.Clamp01((t - Sweep) / Fade);
                 Build(f, tail, Mathf.Max(lead, tail + 0.01f));
             }
+            sparks.Clear();
             for (int i = bits.Count - 1; i >= 0; i--)
             {
                 var b = bits[i];
                 float t = now - b.At;
-                if (t > SparkLife) { Object.Destroy(b.Go); bits.RemoveAt(i); continue; }
+                if (t > SparkLife) { bits.RemoveAt(i); continue; }
                 b.Vel += Vector3.down * 9f * dt;
-                b.Go.transform.position += b.Vel * dt;
-                b.Go.transform.localScale = Vector3.one * 0.07f * (1f - t / SparkLife);
+                b.Pos += b.Vel * dt;
+                bits[i] = b;
+                sparks.Add(Matrix4x4.TRS(b.Pos, Quaternion.identity, Vector3.one * 0.07f * (1f - t / SparkLife)));
             }
+            sparks.Draw();
         }
 
         public void Clear()
         {
-            foreach (var f in fans) { Object.Destroy(f.Mesh); Object.Destroy(f.Go); }
-            foreach (var b in bits) Object.Destroy(b.Go);
-            fans.Clear(); bits.Clear();
+            foreach (var f in fans) { f.Busy = false; f.At = -99f; f.Go.SetActive(false); }
+            bits.Clear();
             swingTime = -99f;
         }
 

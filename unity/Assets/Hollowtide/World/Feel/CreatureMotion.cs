@@ -252,11 +252,8 @@ namespace Hollowtide.World
             rigs.Clear();
             skinned.Clear();
             launchers.Clear();
-            foreach (var a in arrows) if (a.Go != null) Object.Destroy(a.Go);
             arrows.Clear();
-            foreach (var f in fallen) if (f.T != null) Object.Destroy(f.T.gameObject);
             fallen.Clear();
-            foreach (var g in rings) if (g.Go != null) Object.Destroy(g.Go);
             rings.Clear();
         }
 
@@ -312,19 +309,28 @@ namespace Hollowtide.World
             DropCarry(r);
             var look = FeelHooks.Item(item);
             if (!look.HasValue || look.Value.Mesh == null || !r.P.TryGetValue("talons", out var talons)) return;
-            var go = new GameObject("feel: carried " + item);
-            go.transform.SetParent(talons.T, false);
-            go.transform.localPosition = new Vector3(0f, -0.26f, 0f);
-            go.transform.localScale = look.Value.Scale * 0.7f;
-            go.AddComponent<MeshFilter>().sharedMesh = look.Value.Mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = look.Value.Material;
-            r.Carry = go.transform;
+            // One carried item a kite, made on its first grab and reused (14 Nov: nothing made per event); it lives
+            // under the kite's talons, so it goes when world removes the kite.
+            if (r.Carry == null || r.Carry.parent != talons.T)
+            {
+                var go = new GameObject("feel: carried item");
+                go.transform.SetParent(talons.T, false);
+                go.AddComponent<MeshFilter>();
+                go.AddComponent<MeshRenderer>();
+                r.Carry = go.transform;
+            }
+            r.Carry.localPosition = new Vector3(0f, -0.26f, 0f);
+            r.Carry.localScale = look.Value.Scale * 0.7f;
+            r.Carry.GetComponent<MeshFilter>().sharedMesh = look.Value.Mesh;
+            r.Carry.GetComponent<MeshRenderer>().sharedMaterial = look.Value.Material;
+            r.Carry.gameObject.SetActive(true);
         }
+
+        static bool Carrying(Rig r) => r.Carry != null && r.Carry.gameObject.activeSelf;
 
         static void DropCarry(Rig r)
         {
-            if (r.Carry != null) Object.Destroy(r.Carry.gameObject);
-            r.Carry = null;
+            if (r.Carry != null) r.Carry.gameObject.SetActive(false);
         }
 
         // A hit the husk's shield stopped: it braces behind it, sparks where it struck.
@@ -375,7 +381,7 @@ namespace Hollowtide.World
                 else if (!r.ShieldGone && r.GoneSeenAt < 0f) r.GoneSeenAt = now;
                 if (row.ShieldGone && !r.ShieldGone && (now - r.GoneSeenAt > 0.3f || now - r.Born < 0.1f)) { r.ShieldGone = true; var sh = Get(r, "shield"); if (sh != null) { sh.T.gameObject.SetActive(false); r.P.Remove("shield"); } }
                 if ((r.State == CreatureLook.Dying || r.State == SimDying) && r.DiedAt < 0f) { r.DiedAt = now; DropCarry(r); if (r.Kind == "necromancer") FeelClips.Event("necro_death"); }
-                if (row.Carry < 0 && r.Carry != null && now - r.GrabAt > 0.5f) DropCarry(r);   // the sim says it holds nothing
+                if (row.Carry < 0 && Carrying(r) && now - r.GrabAt > 0.5f) DropCarry(r);   // the sim says it holds nothing
                 float step = (r.Effects & (Frozen | Stunned)) != 0 ? 0f : dt;
                 var at = r.Anchor.position;
                 float yaw = r.Anchor.eulerAngles.y;
@@ -667,7 +673,7 @@ namespace Hollowtide.World
             float roll = Mathf.Clamp(-r.YawRate * 0.2f, -30f, 30f);
             float bob = 0.12f * Mathf.Sin(r.Phase * Mathf.PI * 2f) * (1f - dive);
             float fold = 55f * dive, deg = Mathf.Lerp(flap, 30f, dive);
-            float talons = r.Carry != null ? -30f : -75f * dive;
+            float talons = Carrying(r) ? -30f : -75f * dive;
             if (r.DiedAt >= 0f)
             {
                 // Dead: it drops, tumbling, wings limp.

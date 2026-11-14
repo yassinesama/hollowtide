@@ -37,7 +37,8 @@ DAMAGE_KINDS = {"physical", "pierce", "fire", "frost", "lightning", "holy", "roc
 TEST_MAP_PREFIX = "test-"
 
 # DESIGN.md section 4, written as (tower, feed item) pairs. "dies" must do at least 1.5x damage
-# (a weakness), "shrugs" must do nothing (immune, or the tower cannot hit it at all).
+# (a weakness), "shrugs" must do nothing (immune, or the tower cannot hit it at all), "blunted" must hurt a little, at most
+# half (the golem's arrows do a quarter, Yassine 14 Nov).
 MATRIX = {
     "runner": {
         "dies": [("arrow_tower", "wood"), ("frost_tower", "lapis"), ("flame_tower", "coal")],
@@ -66,7 +67,8 @@ MATRIX = {
     },
     "golem": {
         "dies": [("catapult", "stone"), ("tesla_tower", "copper")],
-        "shrugs": [("arrow_tower", "wood"), ("flame_tower", "coal"), ("frost_tower", "lapis")],
+        "shrugs": [("flame_tower", "coal"), ("frost_tower", "lapis")],
+        "blunted": [("arrow_tower", "wood")],
     },
     "rift_mother": {
         # catapult and holy are the real answers; flame and frost must still hurt her fully, since a ring 1 build has nothing else.
@@ -1030,21 +1032,21 @@ def check_view(folder, label, walk_maps):
     print("Counter matrix (damage multiplier, 0 means nothing happens):")
     for ename, rows in MATRIX.items():
         e = enemies[ename]
-        for verdict in ("dies", "shrugs"):
-            for tower, feed_item in rows[verdict]:
+        for verdict in ("dies", "shrugs", "blunted"):
+            for tower, feed_item in rows.get(verdict, []):
                 t = buildings[tower]
                 feed = t["feeds"][feed_item]
                 # A flyer needs a tower that hits the air, a walker one that hits the ground (the ballista mast does not), and
                 # a water only tower (the harpoon pier) reaches swimmers alone.
                 reach = (t["hitsAir"] if e["flies"] else t.get("hitsGround", True)) and (not t.get("hitsWaterOnly") or bool(e.get("swims")))
                 m = multiplier(e, feed["damageKind"]) if reach else 0.0
-                ok = m >= 1.5 if verdict == "dies" else m == 0.0
+                ok = m >= 1.5 if verdict == "dies" else 0.0 < m <= 0.5 if verdict == "blunted" else m == 0.0
                 if verdict == "dies" and ename == "rift_mother":
                     ok = m >= 1.0
                 if verdict == "dies" and (label, ename, tower) in DIES_AT_FULL_DAMAGE:
                     ok = m >= 1.0
                 mark = "ok " if ok else "BAD"
-                print(f"  {mark} {ename:15s} {verdict:6s} {tower}+{feed_item}: x{m:g}{'' if reach else ' (cannot reach)'}")
+                print(f"  {mark} {ename:15s} {verdict:7s} {tower}+{feed_item}: x{m:g}{'' if reach else ' (cannot reach)'}")
                 if not ok:
                     errors.append(f"matrix: {ename} {verdict} {tower}+{feed_item} gives x{m:g}")
 

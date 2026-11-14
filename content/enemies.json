@@ -39,7 +39,7 @@
     "displayName": "Golem", "plural": "golems",
     "behaviour": "breaker", "ring": 3, "hp": 600, "speed": 1.2, "size": 2, "range": 0.4, "noStagger": true, "damage": 39, "damageToBuildings": 140, "attacksPerSecond": 0.33, "windupSeconds": 0.8,
     "flies": false, "climbs": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
-    "resist": {"holy": 0.5}, "immune": ["physical", "pierce", "fire", "frost"], "weakTo": {"rock": 2.0, "lightning": 1.5}
+    "resist": {"holy": 0.5, "physical": 0.75, "pierce": 0.75}, "immune": ["fire", "frost"], "weakTo": {"rock": 2.0, "lightning": 1.5}
   },
   "rift_mother": {
     "displayName": "Rift mother", "plural": "the rift mother",

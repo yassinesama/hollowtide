@@ -28,6 +28,9 @@
     "HeroDied":                {"clip": "die_generic_2.ogg", "pitch": 0.8},
     "HeroRespawned":           {"clip": "shot_holy.ogg", "volume": 0.5, "pitch": 1.2, "note": "a light chime, the core is a crystal now"},
     "UiClick":                 {"clip": "ui_click.ogg", "volume": 0.6},
+    "Refused":                 {"clip": "refused_1.ogg", "volume": 1.0, "pitchJitter": 0.04, "volumeJitter": 0.2, "maxAtOnce": 2, "note": "any action that does not work (R4 Low thud, picked 14 Nov), -26 dB, short, heard on many clicks; ui raises refused"},
+    "Ui.refused_far":          {"clip": ["hero_far_1.ogg", "hero_far_2.ogg", "hero_far_3.ogg", "hero_far_4.ogg"], "volume": 1.0, "pitchJitter": 0, "maxAtOnce": 1, "cooldownSeconds": 4, "note": "the hero is too far (ui refused_far): his four lines in turn (F0 to F3, picked 14 Nov), -14 dB as his alerts; inside the 4 s cooldown the plain Refused plays"},
+    "Ui.refused_hero_down":    {"clip": ["hero_down_1.ogg", "hero_down_2.ogg", "hero_down_3.ogg"], "volume": 1.0, "pitchJitter": 0, "maxAtOnce": 1, "cooldownSeconds": 4, "note": "the hero is down (ui refused_hero_down): D0 to D2, picked 14 Nov, -14 dB; inside the 4 s cooldown the plain Refused plays"},
     "HopperEmptyAtNight":      {"clip": "hopper_empty_alarm.ogg", "note": "once when a tower's hopper hits 0 at night, then every 10 s while it stays empty"},
     "TowerDry":                {"clip": ["tower_dry_1.ogg", "tower_dry_2.ogg"], "volume": 1.0, "maxAtOnce": 2, "note": "an empty tower with an enemy in range, at most once per 3 s per tower: a dry lock click (E2 of the new sounds page, 10 Nov)"},
 
@@ -52,6 +55,7 @@
     "Hit.rock":                {"clip": "shot_catapult_hit.wav", "volume": 1.0},
     "EnemyHit.pierce":         {"clip": ["enemy_hit_arrow_1.ogg", "enemy_hit_arrow_2.ogg", "enemy_hit_arrow_3.ogg", "enemy_hit_arrow_4.ogg"], "volume": 1.0, "pitchJitter": 0.08, "volumeJitter": 0.4, "maxAtOnce": 3, "note": "an arrow lands in an enemy: a wooden thunk with a small dry crack (A1 Thunk into bone, picked 14 Nov), -22 dB, a little under the tower shot"},
     "EnemyHit.physical":       {"clip": ["enemy_hit_blade_1.ogg", "enemy_hit_blade_2.ogg", "enemy_hit_blade_3.ogg"], "volume": 1.0, "pitchJitter": 0.08, "volumeJitter": 0.4, "maxAtOnce": 3, "note": "a blade lands in an enemy, the hero or a knight: an axe chop into something soft (H3 Heavy chop, picked 14 Nov), -18 dB"},
+    "EnemyHit.resisted":       {"clip": ["enemy_hit_resisted_1.ogg", "enemy_hit_resisted_2.ogg", "enemy_hit_resisted_3.ogg"], "volume": 1.0, "pitchJitter": 0.08, "volumeJitter": 0.4, "maxAtOnce": 3, "note": "an arrow hits an enemy that resists it (B4 Glance, picked 14 Nov), -22 dB; world tries it first on a Hit the rules flag resisted"},
     "MeleeSwing":              {"clip": ["melee_swing_1.ogg", "melee_swing_2.ogg", "melee_swing_3.ogg", "melee_swing_4.ogg"], "volume": 1.0, "pitchJitter": 0.08, "volumeJitter": 0.4, "maxAtOnce": 3, "note": "every swing, hit or miss, the hero and blade units: small and soft (W3 Short swish, picked 14 Nov), -20 dB"},
     "ShotFired.bolt":          {"clip": ["ballista_shot_1.ogg", "ballista_shot_2.ogg"], "volume": 1.0, "note": "the ballista: a deep thrumming string and a rush"},
     "ShotFired.ironBolt":      {"clip": ["ballista_shot_1.ogg", "ballista_shot_2.ogg"], "volume": 1.0, "pitch": 0.9, "note": "the ballista's iron bolt, a bit deeper"},

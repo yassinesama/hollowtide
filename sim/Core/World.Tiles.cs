@@ -688,15 +688,14 @@ namespace Hollowtide.Core
                         continue;
                     }
                     if (arriving == walkOuts[i] && GoesUnder(c, arriving)) { newTiles++; continue; }
+                    if (BeltOverBelt && ReplacesBeltAt(i)) { replaced++; continue; }
                     string cross = CrossWhy(c, arriving, walkOuts[i]);
                     if (cross == null && row == MaxBridgesInRow) cross = "no_cross";
                     if (cross == null) { bridgeCells.Add(c); inRow = row + 1; continue; }
                     // 13 Nov evening ("a belt drawn over existing belt tiles always replaces them, direction and bends as newly drawn"): along it
                     // or bending on it, the line takes the tile's place. Straight across it rides over (a bridge, above); a bridge tile refuses.
-                    if (!BeltOverBelt) { if (cross == "no_cross") CrossRefused = c; return cross; }      // the 12 Nov rule, unchanged
-                    if (Pinned(c)) { CrossRefused = c; return "no_cross"; }
-                    replaced++;
-                    continue;
+                    if (cross == "no_cross") CrossRefused = c;                                    // cut across: a crossing, as before
+                    return cross;
                 }
                 if (Grid.tree[c]) return "forest";
                 newTiles++;
@@ -712,6 +711,23 @@ namespace Hollowtide.Core
             if (SideJoin(walkCells, walkOuts)) return null;
             if (walkCells.Count == 2 && buildingAt[head] > 0 && TileOut(tail) >= 0) return BuildingFeeds(tail, Opposite(walkOuts[0])) ? "already_linked" : "no_output";
             return "bad_shape";
+        }
+
+        /// <summary>
+        /// 13 Nov evening (Yassine: "When I try to overwrite an existing belt I can't"): the line's tile i (not its first or last) runs ALONG the belt
+        /// on it and takes its place: that belt lies on the line's axis there (in or out), it is no bridge tile, and the tile before or after it
+        /// on the line is a belt tile too, or the line started on a belt. A belt cut once straight across stays a crossing. Reads walkCells/walkOuts.
+        /// </summary>
+        bool ReplacesBeltAt(int i)
+        {
+            if (i <= 0 || i >= walkCells.Count - 1) return false;
+            int c = walkCells[i];
+            if (beltAt[c] == 0 || buildingAt[c] > 0 || forkAt[c] > 0 || Pinned(c)) return false;
+            int o = TileOut(c), arriving = walkOuts[i - 1], leaving = walkOuts[i];
+            if (o % 2 != arriving % 2 && o % 2 != leaving % 2) return false;                    // across it
+            int prev = walkCells[i - 1], next = walkCells[i + 1];
+            bool prevBelt = beltAt[prev] > 0 && buildingAt[prev] == 0, nextBelt = beltAt[next] > 0 && buildingAt[next] == 0;
+            return prevBelt || nextBelt;
         }
 
         /// <summary>A two tile line from a building giving on that side onto the flank of a belt tile (not running toward it, not under or over a bridge, not already fed from there).</summary>
@@ -788,11 +804,13 @@ namespace Hollowtide.Core
             // Which tiles ride over a belt, asked before anything is laid: a tile of this line beside one must not change the answer.
             bridgeCells.Clear();
             underCells.Clear();
+            var replaceAt = new HashSet<int>();
             for (int i = 1; i + 1 < walkCells.Count; i++)
             {
                 int c = walkCells[i];
                 if (beltAt[c] == 0 || buildingAt[c] > 0 || forkAt[c] > 0) continue;
                 if (walkOuts[i - 1] == walkOuts[i] && GoesUnder(c, walkOuts[i])) underCells.Add(c);
+                else if (BeltOverBelt && ReplacesBeltAt(i)) replaceAt.Add(c);                    // in CheckBelt's order: under, along, across
                 else if (CrossWhy(c, walkOuts[i - 1], walkOuts[i]) == null) bridgeCells.Add(c);
             }
             for (int i = 0; i < walkCells.Count; i++)
@@ -804,7 +822,7 @@ namespace Hollowtide.Core
                     if (bridgeCells.Contains(c)) ids.Add(AddBeltTile(c, walkOuts[i], true, DrawnFrom(i)));
                     else if (underCells.Contains(c)) ids.Add(AddBeltUnder(c, walkOuts[i]));
                     else if (i == 0 && !Pinned(c)) TurnBeltTile(c, walkOuts[0]); // the belt tile it starts from turns to follow
-                    else if (BeltOverBelt && i > 0 && i + 1 < walkCells.Count && !Pinned(c))
+                    else if (replaceAt.Contains(c))
                     {
                         // 13 Nov evening: drawn over, the tile takes the line's way and its drawn side; its items stay on it.
                         TurnBeltTile(c, walkOuts[i]);

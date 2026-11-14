@@ -112,7 +112,7 @@ namespace Hollowtide.UI.Check
         [InlineData("no_route", "No way through from the mine to the core")]
         [InlineData("unchecked", "The game cannot plan a belt here yet. Draw it by hand")]
         [InlineData("not_found", "Start and end the belt on a building or a belt")]
-        [InlineData("already_linked", "These two are joined already: nothing to lay")]
+        [InlineData("already_linked", "Already connected here: nothing to lay")]
         [InlineData("blocked", "Something is in the way here: pick a free tile")]
         public void A_planned_belt_names_its_ends(string reason, string words) => Assert.Equal(words, W.Route(reason, "Mine", "Core"));
 

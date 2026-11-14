@@ -399,7 +399,9 @@ namespace Hollowtide.UI
                 return (true, item, item != null && billMissing.TryGetValue(item, out int n) ? n : 0);
             };
             menu.OnExit = QuitApp;   // the start menu has no game running: "Back to menu" saved already
-            menu.OnContinue = done => { banners.SetRestarting(true); Game.ContinueSave(() => { done(); NewRunReady(); }); };
+            // A replay that ended differently from the save says so (world's ResumeMismatch, 13 Nov).
+            menu.OnContinue = done => { banners.SetRestarting(true); Game.ContinueSave(() => { done(); NewRunReady(); var mm = Game.ResumeMismatch; if (!string.IsNullOrEmpty(mm)) Say(mm); }); };
+            menu.OnLoadCancelled = () => banners.SetRestarting(false);   // 13 Nov: Cancel or Escape while a save loads
             pause.OnMusic = v => Game.SetMusicVolume(v);
             pause.OnEffects = v => Game.SetEffectsVolume(v);
             top.OnMenu = OpenPause;
@@ -498,6 +500,10 @@ namespace Hollowtide.UI
         // "Leave this game?" straight away (the pause menu's Main menu goes through here).
         public void OpenMenu() => menu.Ask();
         public string MenuWords => menu.Words;
+        public string MenuVersion => menu.VersionWords;   // shots: "Build 13 Nov 23:09 · quick / sim e26fa93"
+        public string StripVersion => top != null ? top.VersionStamp : "";
+        public bool MenuLoadingSave => menu.LoadingSave;   // shots: the save loading panel with its Cancel
+        public string MenuLoadWords => menu.LoadWords;
 
         // The items unlocked this game (11 Nov, pickers never move): anything the pile has held, and
         // every item an unlocked building costs, eats, needs or makes. It only grows during a game.
@@ -648,6 +654,9 @@ namespace Hollowtide.UI
                     ?? Catalog.ReasonText(r.reason, Game.State, TargetOf(cmd));
                 overlay.Float(string.IsNullOrEmpty(no) ? ReasonWords.NoReason : no, at, UiKit.Bad);   // never a silent no
                 Sound("refused", at);
+                // Already joined (13 Nov: he tried three times, the join was there but did not look like one): the line's
+                // tiles and the building pulse green for 2 s, so he sees where they are connected.
+                if (r.reason == "already_linked" && cmd is PlaceBelt joined) FlashJoined(joined);
                 return;
             }
             if (cmd is GrowHearthfire) { overlay.Float("Level up", at, UiKit.Gem); return; }
@@ -868,6 +877,7 @@ namespace Hollowtide.UI
             top.ShowEmbers(s.embers);
             tech.Refresh(s);
             // The tutorial card sits where this line goes, and it says what comes itself.
+            if (Time.frameCount % 30 == 0) top.ShowVersion(VersionPlan.Strip(Game.BuildTime, Game.BuildKind), safeRoot);   // which build (13 Nov)
             if (Time.frameCount % 30 == 0) top.ShowNight(s.clock.phase == UiPhase.Night || s.tutorial.active ? "" : NightWords.Line(s.nextNight, Catalog.EnemyName));
             bar.Refresh(s);
             bar.Root.gameObject.SetActive(!bar.Empty && (touch == null || touch.DrawerOpen));
@@ -987,8 +997,37 @@ namespace Hollowtide.UI
             Debug.Log("ui: too far, the hero needs to be closer to " + at);
         }
 
+        readonly List<Vector2> joinedTiles = new List<Vector2>();
+        int joinedBuilding;
+        float joinedUntil;
+        public bool JoinedFlashing => Time.unscaledTime < joinedUntil;   // shots
+        void FlashJoined(PlaceBelt b)
+        {
+            joinedTiles.Clear();
+            for (int i = 1; i < b.points.Count; i++)
+            {
+                var a = b.points[i - 1]; var c = b.points[i];
+                int n = Mathf.Max(1, Mathf.RoundToInt((c - a).magnitude / PlacementTool.Tile));
+                for (int k = i == 1 ? 0 : 1; k <= n; k++) joinedTiles.Add(Vector2.Lerp(a, c, k / (float)n));
+            }
+            joinedBuilding = b.pressedOn ?? 0;
+            joinedUntil = Time.unscaledTime + 2f;
+        }
+
+        void JoinedFrame(UiState s)
+        {
+            if (!JoinedFlashing) return;
+            float pulse = 0.45f + 0.4f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f));
+            var green = new Color(0.3f, 1f, 0.4f, pulse);
+            foreach (var t in joinedTiles)
+                if (Picked.At(s, t, Catalog, false).kind != Picked.Kind.Building) marks.Square(t, PlacementTool.Tile * 0.9f, green);
+            var bld = joinedBuilding != 0 ? s.buildings.Find(x => x.id == joinedBuilding) : null;
+            if (bld != null) { var row = Catalog.Row(bld.kind); marks.Square(bld.pos, (row != null ? row.size : PlacementTool.Tile) + 0.4f, green); }
+        }
+
         void FarMessageFrame(UiState s)
         {
+            JoinedFrame(s);
             if (farMessage == null) return;
             bool on = Time.unscaledTime < farUntil;
             if (farMessage.gameObject.activeSelf != on) farMessage.gameObject.SetActive(on);

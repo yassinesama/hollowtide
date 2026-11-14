@@ -347,7 +347,8 @@ namespace Hollowtide.UI
     // ----- commands, one per thing the player can do from the UI (contract section 4) -----
 
     public abstract class UiCommand { }
-    public sealed class PlaceBuilding : UiCommand { public string kind; public Vector2 pos; public int rotation; }
+    // byPlayer (sim ByPlayer, 13 Nov): a placement the player made, so a loose belt end beside it joins a junction; scripts leave it false.
+    public sealed class PlaceBuilding : UiCommand { public string kind; public Vector2 pos; public int rotation; public bool byPlayer; }
     // kind null is a plain belt; "belt_water" lays only over water (8 Nov).
     // pressedOn, releasedOn (sim PressedOn, ReleasedOn, 13 Nov): the building a drag was pressed or released on, 0 for open
     // ground or a belt (that end then never joins a building beside it); null keeps the old rule (routes, stamps, old saves).
@@ -623,6 +624,25 @@ namespace Hollowtide.UI
         // ("PlaceBuilding", "PlaceBelt", "PlaceWall"), the kind in hand, the spot, the reason code and the exact
         // words shown. One call per click, never per frame. World's UiGameBridge writes it beside the run log.
         void NoteBlocked(string tried, string kind, Vector2? at, string reason, string words = null) { }
+
+        // While a save loads or replays (13 Nov, Yassine: no way out of a 7 night replay; world's bridge names): the tick
+        // reached and the tick to reach (target 0: not known), the way ("state" or "replay"), why it replays (the game's
+        // own words, shown through LoadPlan.Why), CancelLoad (the save file stays as it was) and LoadCancelled once it
+        // has stopped; ResumeMismatch, the sentence when a replay ended differently from the save (null: it matched).
+        int LoadTickReached => 0;
+        int LoadTickTarget => 0;
+        string LoadWay => null;
+        string LoadWhyReplay => null;
+        void CancelLoad() { }
+        bool LoadCancelled => true;
+        string ResumeMismatch => null;
+
+        // Which build this is (13 Nov, Yassine played an old build without knowing): the build's local time ("2026-11-13T23:09"),
+        // its kind ("quick" or "full") and the sim commit, the same values world stamps in run logs. Null: "Build unknown".
+        string BuildTime => null;
+        string BuildKind => null;
+        string SimCommit => null;
+        string ContentCommit => null;   // world, 13 Nov: the content commit, shown beside the sim's
         bool MenuFirst => false;
         bool HasSave => false;
         string SaveSummary => null;

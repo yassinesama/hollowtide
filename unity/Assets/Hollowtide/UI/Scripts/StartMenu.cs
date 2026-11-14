@@ -102,7 +102,19 @@ namespace Hollowtide.UI
             loadFill = UiKit.Image("fill", lb.transform, UiKit.Gold);
             loadFill.rectTransform.anchorMin = Vector2.zero; loadFill.rectTransform.anchorMax = new Vector2(0, 1);
             loadFill.rectTransform.offsetMin = loadFill.rectTransform.offsetMax = Vector2.zero;
+            // Loading a save (13 Nov): what it is doing in plain words, and a way out that leaves the save as it was.
+            loadDoing = UiKit.Label("doing", loading, "", 17, UiKit.TextDim, TextAnchor.MiddleCenter);
+            loadDoing.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -44), new Vector2(760, 26));
+            loadCancel = UiKit.Button("cancel load", loading, LoadPlan.CancelWords, 18, CancelLoading);
+            loadCancel.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -100), new Vector2(200, 44));
+            loadCancel.gameObject.SetActive(false);
             loading.gameObject.SetActive(false);
+
+            // Which build this is (13 Nov): bottom of the menu, read at a glance, the sim commit small under it.
+            versionLine = UiKit.Label("version", root, "", 18, UiKit.Gold, TextAnchor.MiddleLeft, true);
+            versionLine.rectTransform.Place(new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16, 30), new Vector2(420, 26));   // bottom left: the centred Back buttons sit at the bottom middle
+            versionSim = UiKit.Label("version sim", root, "", 12, UiKit.TextDim, TextAnchor.MiddleLeft);
+            versionSim.rectTransform.Place(new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16, 12), new Vector2(420, 18));
 
             credits = UiKit.Rect("credits", root).Fill();
             // A solid card behind the lines, so nothing of the game shows through the shade.
@@ -331,13 +343,46 @@ namespace Hollowtide.UI
         {
             var g = Game?.Invoke();
             if (g == null || !g.HasSave) return;
-            ShowLoading("Loading " + (g.SaveSummary ?? "your save") + "...");
+            ShowLoading(LoadPlan.Title, true);
             Debug.Log("ui: start menu pick continue (" + g.SaveSummary + ")");
-            OnContinue?.Invoke(Close);
+            int run = ++loadRun;
+            OnContinue?.Invoke(() => { if (run == loadRun) Close(); });   // a cancelled load never closes the menu later
         }
 
-        void ShowLoading(string words)
+        // Cancel or Escape while a save loads: the game stops it (the save file stays as it was) and the start menu comes back.
+        Text loadDoing;
+        Button loadCancel;
+        bool loadingSave;
+        int loadRun;
+        public System.Action OnLoadCancelled;
+        public bool LoadingSave => loading.gameObject.activeSelf && loadingSave;   // shots
+        public string LoadWords => loadWords.text + " / " + loadDoing.text;      // shots
+        public void CancelLoading()
         {
+            if (!LoadingSave) return;
+            loadRun++;
+            Debug.Log("ui: save load cancelled");
+            var g = Game?.Invoke();
+            loadCancel.interactable = false;
+            loadDoing.text = "Stopping...";
+            stopping = true;
+            g?.CancelLoad();   // the start menu comes back once the game says LoadCancelled (Keys)
+        }
+        bool stopping;
+
+        void BackFromCancel()
+        {
+            stopping = false; loadingSave = false;
+            OnLoadCancelled?.Invoke();
+            ShowStart();
+        }
+
+        void ShowLoading(string words, bool save = false)
+        {
+            loadingSave = save; stopping = false;
+            loadCancel.gameObject.SetActive(save);
+            loadCancel.interactable = true;
+            loadDoing.text = save ? LoadPlan.Doing(null) : "";
             loadWords.text = words;
             choices.gameObject.SetActive(false);
             question.gameObject.SetActive(false);
@@ -361,9 +406,14 @@ namespace Hollowtide.UI
             Debug.Log("ui: start menu shown after " + Time.realtimeSinceStartup.ToString("0.0") + " s, " + Words);
         }
 
+        Text versionLine, versionSim;
+        public string VersionWords => versionLine.text + (versionSim.text.Length > 0 ? " / " + versionSim.text : "");   // shots
+
         void RefreshChoices()
         {
             var g = Game?.Invoke();
+            versionLine.text = VersionPlan.Menu(g?.BuildTime, g?.BuildKind);
+            versionSim.text = VersionPlan.Sim(g?.SimCommit, g?.ContentCommit);
             bool save = g != null && g.HasSave;
             continueButton.gameObject.SetActive(save);
             continueLine.text = save ? (g.SaveSummary ?? "Your last game") : "";
@@ -437,6 +487,16 @@ namespace Hollowtide.UI
             {
                 var g = Game?.Invoke();
                 float p = g != null ? g.LoadProgress : -1f;
+                if (loadingSave)
+                {
+                    // A save: the game's own tick over the tick to reach, and what it is doing.
+                    if (stopping) { if (g == null || g.LoadCancelled) BackFromCancel(); return; }
+                    var st = g != null ? UiLoadState.From(g.LoadTickReached, g.LoadTickTarget, g.LoadWay, g.LoadWhyReplay) : null;
+                    float f = LoadPlan.Fill(st);
+                    if (f >= 0f) p = f;
+                    loadDoing.text = LoadPlan.Doing(st);
+                    if (Input.GetKeyDown(KeyCode.Escape)) CancelLoading();
+                }
                 loadFill.rectTransform.anchorMax = new Vector2(p >= 0 ? Mathf.Clamp01(p) : 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3f) * 0.5f, 1);
                 loadFill.rectTransform.offsetMax = Vector2.zero;
                 return;

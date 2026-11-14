@@ -67,6 +67,23 @@ namespace Hollowtide.UI.Test
         // makes 6; a tower fires 30 of 60 a minute at its catalog range, 10 a shot.
         // The start menu (11 Nov): a save to continue and the test maps.
         public bool HasSave => true;
+        public string BuildTime => "2026-11-13T23:09";   // the version stamp shots (13 Nov)
+        public string BuildKind => "quick";
+        public string SimCommit => "e26fa93";
+        // A save that replays slowly (13 Nov, the loading panel shot): HoldLoad keeps Continue loading until cancelled.
+        public bool HoldLoad;
+        public int LoadTickReached { get; set; }
+        public int LoadTickTarget { get; set; }
+        public string LoadWay { get; set; }
+        public string LoadWhyReplay { get; set; }
+        public bool LoadCancelled { get; private set; }
+        public bool CancelAsked { get; private set; }
+        public void CancelLoad() { CancelAsked = true; LoadCancelled = true; }
+        public void ContinueSave(System.Action done)
+        {
+            LoadCancelled = false; CancelAsked = false;
+            if (!HoldLoad) done?.Invoke();
+        }
         // The attack alert stays on while any attack ping is listed (the shots add one, then clear them).
         public bool AttackAlertOn => State.attackPings.Count > 0;
         // The march alert stays on while any sighting ping is listed.

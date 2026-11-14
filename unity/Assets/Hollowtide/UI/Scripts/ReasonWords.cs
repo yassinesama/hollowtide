@@ -67,7 +67,7 @@ namespace Hollowtide.UI
             ["output_blocked"] = "Its output faces a building: leave one free tile for a belt, or turn it with R",   // a warning, still placed (sim; design's words)
             ["no_branch"] = "No junction on its belts can reach there: move one of them",   // sim 26c9b3c
             ["no_room"] = "No room for a belt: they touch",   // sim 9bf7d39
-            ["already_linked"] = "These two are joined already: nothing to lay",   // sim a08df40
+            ["already_linked"] = "Already connected here: nothing to lay",   // sim a08df40; the join pulses green (13 Nov)
             ["boxed_in"] = "No free tile beside it for a belt: leave room round it",   // a warning, it is still placed (sim, 12 Nov)
             ["at_limit"] = "You have as many of these as this map allows",
             ["locked"] = "Not unlocked yet"

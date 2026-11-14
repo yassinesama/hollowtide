@@ -102,9 +102,9 @@ namespace Hollowtide.UI
             switch (p.kind)
             {
                 case BpKind.Belt: return new PlaceBeltPiece { pos = a, toSide = p.outSide };
-                case BpKind.Fork: case BpKind.Merge: return new PlaceBuilding { kind = "belt_junction", pos = a, rotation = 0 };
+                case BpKind.Fork: case BpKind.Merge: return new PlaceBuilding { kind = "belt_junction", pos = a, rotation = 0, byPlayer = true };
                 case BpKind.Wall: return WallStep(p, a, b);
-                default: return new PlaceBuilding { kind = p.name, pos = a, rotation = p.rotation };
+                default: return new PlaceBuilding { kind = p.name, pos = a, rotation = p.rotation, byPlayer = true };
             }
         }
 

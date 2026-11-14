@@ -122,6 +122,21 @@ namespace Hollowtide.UI
         const float RateLineH = 16f;
         readonly Text nightLine;
         public Text NightLabel => nightLine;   // shots: its lines and its box on the screen
+
+        // Which build this is (13 Nov): small, just under the strip's right end, always shown, so F12 shots carry it.
+        Text versionStamp;
+        public string VersionStamp => versionStamp != null ? versionStamp.text : "";
+        public void ShowVersion(string words, Transform canvas)
+        {
+            if (versionStamp == null)
+            {
+                versionStamp = UiKit.Label("version stamp", canvas, "", 11, UiKit.TextDim, TextAnchor.UpperRight);
+                versionStamp.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -H - 2), new Vector2(220, 16));
+                versionStamp.raycastTarget = false;
+                versionStamp.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
+            }
+            if (versionStamp.text != words) versionStamp.text = words;
+        }
         public void ShowNight(string words)
         {
             if (nightLine.text != words) nightLine.text = words;

@@ -601,6 +601,7 @@ namespace Hollowtide.UI
         readonly List<UiSocket> sockets = new List<UiSocket>();
         public bool Proposed => routed && linePending;
         int routeAskTo;                // the second building, while the game is still planning the route
+        int routedFrom, routedTo;      // the two buildings of the proposed route, kept green until it is laid or cancelled
         float routeAskSince;
 
         void LineFrame(UiInput input, Vector2 groundRaw, Vector2 p, IUiGame game)
@@ -682,9 +683,12 @@ namespace Hollowtide.UI
                 if (from == null) routeFrom = 0;
                 else
                 {
-                    var fr = catalog.Row(from.kind);
-                    float sz = fr != null ? fr.size : Tile;
-                    ghost.Square(from.pos, sz + 0.5f, OutColor);
+                    // Click then click (13 Nov, Yassine): the first building green as the start, the same as a press and
+                    // drag, and the building under the pointer green as where it goes.
+                    LightStart(state, routeFrom);
+                    var under = Picked.At(state, groundRaw, catalog, false);
+                    bool target = under.kind == Picked.Kind.Building || under.kind == Picked.Kind.Hearthfire;
+                    if (target && under.id != routeFrom) { EndLit = under.id; LightGreen(state, under.id); }
                     CursorText = "Now tap where it should go";
                     CursorColor = UiKit.Text;
                 }
@@ -692,6 +696,8 @@ namespace Hollowtide.UI
 
             if (linePending)
             {
+                // The route proposed between two clicked buildings: both stay green until it is laid or cancelled.
+                if (routed && routedFrom != 0) { LightStart(state, routedFrom); if (routedTo != 0) { EndLit = routedTo; LightGreen(state, routedTo); } }
                 if (!routed && !usingRoad) FillLine(game);
                 ShowLine(game, routed ? ". Click it or press Enter" : "");
                 if (!routed) RoadWords();
@@ -712,7 +718,7 @@ namespace Hollowtide.UI
                 var over = Picked.At(state, groundRaw, catalog, false);
                 if (over.kind == Picked.Kind.Building || over.kind == Picked.Kind.Hearthfire)
                 {
-                    CursorText = ConfirmMode ? "Tap Place to start a belt from this building, slide the map, tap Place at its end" : "Press on this building and drag to where its belt goes. Or click it, then the building it goes to";
+                    CursorText = ConfirmMode ? "Tap Place to start a belt from this building, slide the map, tap Place at its end" : "Drag from it to lay its belt, or click it then where it goes";
                     CursorColor = UiKit.Text;
                     return;
                 }
@@ -809,9 +815,11 @@ namespace Hollowtide.UI
             // normal route ghost, no fixed line.
             if (Row.mode == PlaceMode.Belt && !ConfirmMode && crossed.Count > 0 && !(PathPlan.IsFlick(crossed) && dragFrom.id != 0 && dragTo.id != 0 && dragFrom.id != dragTo.id))
             {
-                if (FollowPoints(game, into)) return;
+                if (FollowPoints(game, into)) { roadWay = "followed the drag (" + PathPlan.Corners(crossed).Count + " points drawn)"; return; }
+                roadWay = "drawn line refused (" + followWhy + ") with a building end: the game's route instead";
                 into.Clear(); roadKnown = true; roadRefusal = null; roadTurned = false;
             }
+            else roadWay = Row.mode != PlaceMode.Belt ? "line" : ConfirmMode ? "touch: start and end" : crossed.Count == 0 ? "no drawn tiles" : "a flick from building to building: the game's route";
             stops.Clear(); stops.Add(dragFrom.p); stops.AddRange(waypoints); stops.Add(dragTo.p);
             bool intoBuilding = Row.mode == PlaceMode.Belt && dragTo.id != 0 && dragTo.id != dragFrom.id;
             // Building to building with no bend points (13 Nov): the game's route between the two, out of a free output into a free input.
@@ -894,6 +902,7 @@ namespace Hollowtide.UI
         // the game refuses (its per tile answer, else the one tile it names) are rerouted, each run between the good tiles
         // on either side (PathPlan.Legs). A straight flick from a building onto another is routed whole (TryRouteBelt).
         readonly List<(int x, int y)> crossed = new List<(int x, int y)>();   // the sketch's tiles now
+        string roadWay, followWhy;   // how the last belt line was made, for the log line when it is sent (13 Nov: his corners went missing)
         PathPlan.Sketch sketch;
         readonly HashSet<(int x, int y)> blockedCells = new HashSet<(int x, int y)>();
         Vector2 crossOrigin;
@@ -931,6 +940,7 @@ namespace Hollowtide.UI
             // Refused with no tile named, and an end on a building (its output or input does not face his path): the
             // game's route out of or into that building instead (the start and end legs, RoadPoints' building path).
             bool endOnBuilding = dragFrom.id != 0 || (dragTo.id != 0 && dragTo.id != dragFrom.id);
+            followWhy = known ? check.reason : "unchecked";
             if (blockedCells.Count == 0 && known && !check.ok && endOnBuilding) { into.Clear(); return false; }
             if (blockedCells.Count == 0) { into.AddRange(asDrawn.points); return true; }
             foreach (var part in PathPlan.Legs(crossed, (x, y) => blockedCells.Contains((x, y))))
@@ -1505,6 +1515,7 @@ namespace Hollowtide.UI
             if (game.TryRouteBelt(routeFrom, routeAskTo, pts, out string reason) && pts.Count >= 2)
             {
                 BuildLineCommands();
+                routedFrom = routeFrom; routedTo = routeAskTo;
                 routed = true; linePending = true; routeFrom = 0; routeAskTo = 0;
                 return;
             }
@@ -1565,11 +1576,11 @@ namespace Hollowtide.UI
             switch (Row.mode)
             {
                 // The overflow junction has a front that R turns; the plain junction has none.
-                case PlaceMode.Junction: return new PlaceBuilding { kind = Row.kind, pos = p, rotation = HasFront ? Rotation : 0 };
+                case PlaceMode.Junction: return new PlaceBuilding { kind = Row.kind, pos = p, rotation = HasFront ? Rotation : 0, byPlayer = true };
                 case PlaceMode.Gate:
                     var dir = Dir(GateRot + 90) * (Row.size / 2f);
                     return new PlaceWall { from = p - dir, to = p + dir, kind = Row.kind };
-                default: return new PlaceBuilding { kind = Row.kind, pos = p, rotation = Rot };
+                default: return new PlaceBuilding { kind = Row.kind, pos = p, rotation = Rot, byPlayer = true };
             }
         }
 
@@ -1619,6 +1630,8 @@ namespace Hollowtide.UI
                 return;
             }
             float h = Row.mode == PlaceMode.Wall ? 1.2f : 0.25f;
+            if (Row.mode == PlaceMode.Belt && cmds.Count > 0 && cmds[0] is PlaceBelt sentBelt)
+                Debug.Log("ui: belt sent with " + sentBelt.points.Count + " points, " + (roadWay ?? "?") + ", pressed on " + (sentBelt.pressedOn?.ToString() ?? "-") + ", released on " + (sentBelt.releasedOn?.ToString() ?? "-"));
             foreach (var c in cmds)
             {
                 var shape = new Pending { line = true, size = Row.size, height = h };

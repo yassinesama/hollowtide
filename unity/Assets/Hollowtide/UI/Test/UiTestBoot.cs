@@ -1059,6 +1059,10 @@ namespace Hollowtide.UI.Test
             Mouse(new Vector2(13, -7), up: true); yield return Frames(2);
             Mouse(new Vector2(13, -7)); yield return Frames(1);
             yield return Shot(dir, "ui-08h-route-from.png");
+            // Click then click (13 Nov): the first building stays green after its click, the same green as a press and drag.
+            int litAfterClick = ui.Placement.StartLit;
+            Debug.Log("ui shot: route start lit " + litAfterClick);
+            if (litAfterClick == 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "ui-08h-route-from.png: the clicked building is not lit green as the route's start\n");
             Mouse(new Vector2(2, 12), down: true, held: true); yield return Frames(1);
             Mouse(new Vector2(2, 12), up: true); yield return Frames(2);
             Mouse(new Vector2(6, 4)); yield return Frames(1);
@@ -1113,6 +1117,39 @@ namespace Hollowtide.UI.Test
                     if (litBeside != 0) startWrong.Append("ui-08j-belt-beside.png: pressing beside the " + mine.kind + " lit " + litBeside + ", wanted nothing\n");
                 }
                 if (startWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), startWrong.ToString());
+            }
+
+            // 8n. A belt drag bends (13 Nov, Yassine: "still can't bend", every PlaceBelt of his 23:09 game had two points).
+            // At the level of the mouse: press, move one tile a frame 4 tiles east then 3 north, release; the command sent
+            // must carry the corner. Once from the mine (pressed on a building), once from open ground. The log line shows
+            // every point sent, and each step's sketch, so a failure says where the corner was lost.
+            {
+                var bendWrong = new System.Text.StringBuilder();
+                var mine = game.State.buildings.Find(x => (x.pos - new Vector2(13, -7)).sqrMagnitude < 4f);
+                var starts = new System.Collections.Generic.List<(string name, Vector2 at)>();
+                if (mine != null) starts.Add(("from the mine", PlacementTool.SnapPoint(mine.pos)));
+                starts.Add(("from open ground", PlacementTool.SnapPoint(new Vector2(-14, -2))));
+                foreach (var (name, at) in starts)
+                {
+                    ui.PickTool("belt");
+                    int sentBefore = game.Sent.Count;
+                    float t = PlacementTool.Tile;
+                    Mouse(at, down: true, held: true); yield return Frames(1);
+                    var steps = new System.Text.StringBuilder();
+                    for (int i = 1; i <= 4; i++) { Mouse(at + new Vector2(i * t, 0), held: true); yield return Frames(1); steps.Append(ui.Placement.CrossedCount).Append(' '); }
+                    for (int j = 1; j <= 3; j++) { Mouse(at + new Vector2(4 * t, j * t), held: true); yield return Frames(1); steps.Append(ui.Placement.CrossedCount).Append(' '); }
+                    if (name == "from open ground") yield return Shot(dir, "ui-08n-belt-bend.png");
+                    Mouse(at + new Vector2(4 * t, 3 * t), up: true); yield return Frames(2);
+                    PlaceBelt sent = null;
+                    for (int i = sentBefore; i < game.Sent.Count; i++) if (game.Sent[i] is PlaceBelt pb) sent = pb;
+                    string pts = sent == null ? "nothing sent" : string.Join(" ", sent.points.ConvertAll(q => "(" + q.x + "," + q.y + ")"));
+                    Debug.Log("ui shot: belt drag " + name + ": tiles per step " + steps + "| sent " + pts);
+                    var corner = at + new Vector2(4 * t, 0);
+                    bool bends = sent != null && sent.points.Count >= 3 && sent.points.Exists(q => (q - corner).sqrMagnitude < 0.01f);
+                    if (!bends) bendWrong.Append("ui-08n: a belt drag " + name + " east 4 then north 3 sent " + pts + ", wanted a corner at " + corner + "\n");
+                    ui.Placement.Cancel(); ui.ScriptedInput = null; yield return Frames(1);
+                }
+                if (bendWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), bendWrong.ToString());
             }
 
             // 8k. The "Tonight:" line with 7 and 10 kinds (13 Nov, night 5 ran off the screen): short words, at most two
@@ -1367,8 +1404,15 @@ namespace Hollowtide.UI.Test
             yield return Frames(2);
             Press("Yes");
             yield return Frames(2);
-            Debug.Log("ui shot: start menu " + ui.MenuWords);
+            Debug.Log("ui shot: start menu " + ui.MenuWords + ", version '" + ui.MenuVersion + "', strip '" + ui.StripVersion + "'");
             yield return Shot(dir, "ui-17a-menu-credits-button.png");
+            // Which build (13 Nov): the menu's line and the strip's stamp, from the fake game's build time.
+            {
+                var versionWrong = new System.Text.StringBuilder();
+                if (ui.MenuVersion != "Build 13 Nov 23:09 · quick / sim e26fa93") versionWrong.Append("ui-17a: the menu's version line reads '" + ui.MenuVersion + "'\n");
+                if (ui.StripVersion != "13 Nov 23:09 quick") versionWrong.Append("ui-17a: the top strip's stamp reads '" + ui.StripVersion + "'\n");
+                if (versionWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), versionWrong.ToString());
+            }
             Press("credits");
             yield return Frames(2);
             yield return Shot(dir, "ui-17b-credits.png");
@@ -1380,6 +1424,27 @@ namespace Hollowtide.UI.Test
             yield return Frames(2);
             yield return Shot(dir, "ui-17c-replay-list.png");
             Press("back");
+            yield return Frames(2);
+            // 17d. Continue on an old save that replays (13 Nov, Yassine: no way out): the panel says what it does with a
+            // bar, and Cancel (the same call as Escape) asks the game to stop and brings the start menu back.
+            {
+                game.HoldLoad = true; game.LoadWay = "replay"; game.LoadWhyReplay = "sim_hash_mismatch"; game.LoadTickReached = 3000; game.LoadTickTarget = 7000;
+                Press("continue");
+                yield return Frames(3);
+                string loadWords = ui.MenuLoadWords;
+                bool loadingShown = ui.MenuLoadingSave;
+                Debug.Log("ui shot: save loading '" + loadWords + "', panel " + loadingShown);
+                yield return Shot(dir, "ui-17d-save-loading.png");
+                Press("cancel load");
+                yield return Frames(3);
+                var loadWrong = new System.Text.StringBuilder();
+                if (!loadingShown) loadWrong.Append("ui-17d-save-loading.png: no loading panel after Continue\n");
+                if (!loadWords.Contains("replaying the game, 43%")) loadWrong.Append("ui-17d-save-loading.png: the panel reads '" + loadWords + "'\n");
+                if (!game.CancelAsked) loadWrong.Append("ui-17d: Cancel did not ask the game to stop the load\n");
+                if (ui.MenuLoadingSave || !ui.MenuWords.Contains("Continue")) loadWrong.Append("ui-17d: after Cancel the start menu is not back ('" + ui.MenuWords + "')\n");
+                if (loadWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), loadWrong.ToString());
+                game.HoldLoad = false; game.LoadWay = null; game.LoadWhyReplay = null; game.LoadTickReached = 0; game.LoadTickTarget = 0;
+            }
             ui.OpenMenu();
             yield return Frames(2);
             Press("No");

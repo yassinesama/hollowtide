@@ -1488,7 +1488,9 @@ namespace Hollowtide.Core
         void FreezeTowersNear(int s, EnemyKind k, Vec2 pos, float reach, float seconds, int enemyId, EventBuffer events)
         {
             int memory = s * EnemyStore.FrozenMemory;
-            for (int b = 0; b < Buildings.High; b++)
+            // 14 Nov evening (the audit after FindSmash): only the buildings on the tiles within reach, taken in slot order as the whole scan took them.
+            var near = SlotsNear(pos, reach + 4f, buildings: true);
+            foreach (int b in near)
             {
                 if (!Working(b)) continue;
                 ref Building t = ref Buildings.items[b];
@@ -1545,6 +1547,33 @@ namespace Hollowtide.Core
                 for (int bx = bx0; bx <= bx1; bx++)
                     if (structureBlocks[by * bw + bx]) return true;
             return false;
+        }
+
+        [ThreadStatic] static List<int> slotsNear;
+
+        /// <summary>
+        /// The building slots (or belt piece slots, bridges included) standing on the tiles within this many metres of a point, each once, smallest
+        /// slot first: what a loop over the whole list would meet, in its order, among the near ones. Reused: read it before the next call.
+        /// </summary>
+        List<int> SlotsNear(Vec2 pos, float metres, bool buildings)
+        {
+            var list = slotsNear ??= new List<int>(64);
+            list.Clear();
+            int r = (int)Math.Ceiling(metres / Grid.CellSize) + 1;
+            int cx = Grid.CellX(pos.x), cy = Grid.CellY(pos.y);
+            if (!BlocksHoldStructures(cx - r, cy - r, cx + r, cy + r)) return list;
+            for (int y = Math.Max(0, cy - r); y <= Math.Min(Grid.Height - 1, cy + r); y++)
+                for (int x = Math.Max(0, cx - r); x <= Math.Min(Grid.Width - 1, cx + r); x++)
+                {
+                    int c = y * Grid.Width + x;
+                    if (buildings) { if (buildingAt[c] != 0) list.Add(buildingAt[c] - 1); }
+                    else { if (beltAt[c] != 0) list.Add(beltAt[c] - 1); if (bridgeAt[c] != 0) list.Add(bridgeAt[c] - 1); }
+                }
+            list.Sort();
+            int n = 0;
+            for (int i = 0; i < list.Count; i++) if (n == 0 || list[n - 1] != list[i]) list[n++] = list[i];
+            list.RemoveRange(n, list.Count - n);
+            return list;
         }
 
         /// <summary>Tests only: FindSmash as it was, every structure of the map scanned; the tile scan must give the same answer.</summary>
@@ -1726,7 +1755,8 @@ namespace Hollowtide.Core
 
         void IgniteBelts(Vec2 pos, float reach, int enemyId, EventBuffer events)
         {
-            for (int p = 0; p < BeltPieces.High; p++)
+            // 14 Nov evening (the audit after FindSmash): only the belt tiles within reach, in slot order as the whole scan took them.
+            foreach (int p in SlotsNear(pos, reach, buildings: false))
             {
                 if (!BeltPieces.IsAlive(p)) continue;
                 ref BeltPiece piece = ref BeltPieces.items[p];

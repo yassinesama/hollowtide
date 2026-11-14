@@ -975,6 +975,7 @@ namespace Hollowtide.UI.Test
                 if (game.Sent.Count == sentBefore || !(game.Sent[sentBefore] is HeroMove)) farWrong.Append("ui-06m-hero-closer.png: the too far click did not walk the hero (sent " + (game.Sent.Count - sentBefore) + " command(s))\n");
                 if (farWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), farWrong.ToString());
                 ui.ClearGroup();
+                ui.DropErrand();
                 game.FarReach = 0f;
                 game.State.buildCircles.Clear();
                 foreach (var w in wrecks) w.wrecked = ruinBefore[w.id];

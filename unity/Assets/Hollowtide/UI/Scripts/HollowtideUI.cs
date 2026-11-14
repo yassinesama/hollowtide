@@ -764,6 +764,7 @@ namespace Hollowtide.UI
         class Errand { public List<(UiCommand cmd, Vector2 at)> cmds; public Vector2 stop; public bool moving; public float since; }
         Errand errand;
         public bool ErrandWaiting => errand != null;   // shots
+        public void DropErrand() => errand = null;     // shots: a test walk must not rebuild later shots' ruins
 
         void WalkThenDo(List<(UiCommand cmd, Vector2 at)> cmds, Vector2 stop)
         {

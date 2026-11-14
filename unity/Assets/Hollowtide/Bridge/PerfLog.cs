@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using Unity.Profiling;
+using UnityEngine;
+using UnityEngine.Profiling;
+using Debug = UnityEngine.Debug;
+
+namespace Hollowtide.Bridge
+{
+    // Measured, not felt (14 Nov, Yassine at day 7 of a long winter game: "the game seems a little slow now", the app at 3.1 GB; then: "add
+    // the logs about memory and cpu usage everywhere so we can track for future and always add them"). Always on, every build, every run,
+    // tagged who (player, or tool when the app was started with -logFile).
+    //
+    // <run>.perf.jsonl beside the run log, flushed line by line so it can be read during a game:
+    //   a header {"kind":"header", build, sim, content, who, machine, screen...} at each run's start;
+    //   every 5 s a sample {"kind":"sample", t, tick, day, phase, season, speed, frames, frame_ms_avg/p95/worst, sim_step_ms_avg/worst, steps,
+    //   fill_ms_avg/worst, behind_ticks, dropped_ticks, belt_items, enemies, projectiles, buildings, units, instances_drawn, draw_calls, batches,
+    //   parts {name: [avg_ms, worst_ms]} for the frame's parts}, with every 30 s the memory and process numbers added (mono_heap_mb, mono_used_mb,
+    //   unity_alloc_mb, unity_reserved_mb, rss_mb, gc0, cpu_percent, threads);
+    //   an event {"kind":"event", event, ms, tick} for each save (and each sim relink once the sim reports it).
+    // Player.log keeps a short line per sample ("perf: ...") for a quick look.
+    public sealed class PerfLog : MonoBehaviour
+    {
+        // ---------- the frame's parts (WorldGame's draw steps by group, the bridge's UI refresh): cheap Stopwatch ticks ----------
+        public enum Part { Terrain, Buildings, Belts, Enemies, Units, Effects, UiBridge, Other, Count }
+        static readonly string[] PartNames = { "terrain_fog", "buildings_walls", "belts", "enemies", "units_hero", "shots_effects", "ui_bridge", "other_world" };
+        static readonly long[] partSum = new long[(int)Part.Count], partWorst = new long[(int)Part.Count], partFrame = new long[(int)Part.Count];
+        public static void Add(Part p, long ticks) => partFrame[(int)p] += ticks;
+        public static int InstancesDrawn;   // set by the world each frame (its batches' count)
+
+        // ---------- the latest sample, for the in-game numbers (shift-ui draws them) ----------
+        public sealed class Sample
+        {
+            public float FrameMs, FrameP95Ms, FrameWorstMs, SimStepMs, SimWorstMs, Fps, BehindTicks;
+            public int BeltItems, Enemies, Instances;
+            public float MonoHeapMb, RssMb, CpuPercent;
+            public string Slowest;   // the frame part that took the most this sample, "belts 3.1 ms"
+        }
+        public static readonly Sample Latest = new Sample();
+
+        // Events (a save, a relink): written as they come, from any thread.
+        static readonly object gate = new object();
+        static StreamWriter writer;
+        static string writerFor;
+        public static void Event(string name, float ms, int tick, string extra = null)
+        {
+            lock (gate)
+            {
+                try { writer?.WriteLine($"{{\"kind\":\"event\",\"event\":\"{name}\",\"ms\":{F(ms)},\"tick\":{tick},\"t\":{F(Time.realtimeSinceStartup)}{(extra != null ? "," + extra : "")}}}"); }
+                catch (Exception) { }
+            }
+        }
+
+        static readonly bool Tool = Array.IndexOf(Environment.GetCommandLineArgs(), "-logFile") >= 0;
+        const float SampleEvery = 5f, MemoryEvery = 30f;
+        readonly List<float> frameMs = new List<float>(512);
+        float nextSample, nextMemory;
+        TimeSpan lastCpu; double lastCpuAt;
+        ProfilerRecorder drawCalls, batches;
+
+        static string F(float v) => float.IsNaN(v) || float.IsInfinity(v) ? "null" : v.ToString("0.###", CultureInfo.InvariantCulture);
+        static float Ms(long ticks) => ticks * 1000f / Stopwatch.Frequency;
+
+        void Start()
+        {
+            nextSample = Time.unscaledTime + SampleEvery; nextMemory = Time.unscaledTime + MemoryEvery;
+            try { drawCalls = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count"); } catch (Exception) { }
+            try { batches = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count"); } catch (Exception) { }
+            try { var p = Process.GetCurrentProcess(); lastCpu = p.TotalProcessorTime; lastCpuAt = Time.realtimeSinceStartupAsDouble; } catch (Exception) { }
+        }
+
+        void OnDestroy() { drawCalls.Dispose(); batches.Dispose(); lock (gate) { writer?.Dispose(); writer = null; } }
+
+        // A new run, a new file beside its run log, opened with its header.
+        void FileForRun()
+        {
+            string run = RunLog.CurrentPath;
+            if (run == writerFor) return;
+            lock (gate)
+            {
+                writer?.Dispose(); writer = null; writerFor = run;
+                if (run == null) return;
+                try
+                {
+                    string path = run.EndsWith(".jsonl") ? run.Substring(0, run.Length - 6) + ".perf.jsonl" : run + ".perf.jsonl";
+                    writer = new StreamWriter(path, true) { AutoFlush = true };
+                    writer.WriteLine("{\"kind\":\"header\",\"run\":\"" + Path.GetFileName(run) + "\",\"who\":\"" + (Tool ? "tool" : "player") + "\",\"built\":\"" + BuildStamp.BuiltAt +
+                        "\",\"build\":\"" + BuildStamp.Kind + "\",\"sim\":\"" + BuildStamp.Sim + "\",\"content\":\"" + BuildStamp.Content + "\",\"machine\":\"" + Esc(SystemInfo.deviceModel) +
+                        "\",\"cpu\":\"" + Esc(SystemInfo.processorType) + "\",\"cores\":" + SystemInfo.processorCount + ",\"memory_mb\":" + SystemInfo.systemMemorySize + ",\"gpu\":\"" + Esc(SystemInfo.graphicsDeviceName) +
+                        "\",\"screen\":\"" + Screen.width + "x" + Screen.height + "\",\"mode\":\"" + Screen.fullScreenMode + "\",\"started\":\"" + DateTime.Now.ToString("s", CultureInfo.InvariantCulture) + "\"}");
+                }
+                catch (Exception e) { Debug.LogWarning("perf: file not opened: " + e.Message); writer = null; }
+            }
+        }
+        static string Esc(string s) => (s ?? "").Replace("\\", "\\\\").Replace("\"", "'");
+
+        void LateUpdate()
+        {
+            // The frame's parts: this frame's ticks into the sample's sums and worsts.
+            for (int i = 0; i < (int)Part.Count; i++)
+            {
+                partSum[i] += partFrame[i];
+                if (partFrame[i] > partWorst[i]) partWorst[i] = partFrame[i];
+                partFrame[i] = 0;
+            }
+            frameMs.Add(Time.unscaledDeltaTime * 1000f);
+            float now = Time.unscaledTime;
+            if (now < nextSample) return;
+            nextSample = now + SampleEvery;
+            bool memory = now >= nextMemory;
+            if (memory) nextMemory = now + MemoryEvery;
+            try { WriteSample(memory); } catch (Exception e) { Debug.LogWarning("perf: sample failed: " + e.Message); }
+        }
+
+        void WriteSample(bool memory)
+        {
+            FileForRun();
+            int frames = frameMs.Count;
+            float sum = 0f, worst = 0f;
+            foreach (var f in frameMs) { sum += f; if (f > worst) worst = f; }
+            frameMs.Sort();
+            float p95 = frames > 0 ? frameMs[Mathf.Min(frames - 1, (int)(frames * 0.95f))] : 0f;
+            frameMs.Clear();
+            var sb = new StringBuilder(512);
+            sb.Append("{\"kind\":\"sample\",\"t\":").Append(F(Time.realtimeSinceStartup));
+            var r = SimRunner.Instance;
+            var cur = r != null ? r.Cur : null;
+            int steps = 0; float stepAvg = 0f, stepWorst = 0f, fillAvg = 0f, fillWorst = 0f, behind = 0f, dropped = 0f;
+            if (r != null)
+            {
+                steps = r.TicksTimed; stepAvg = steps > 0 ? r.SumTickMs / steps : 0f; stepWorst = r.WorstTickMs;
+                fillAvg = r.FillsTimed > 0 ? r.SumFillMs / r.FillsTimed : 0f; fillWorst = r.WorstFillMs; behind = r.BehindTicks; dropped = r.DroppedTicks;
+                r.TicksTimed = 0; r.SumTickMs = 0f; r.WorstTickMs = 0f; r.FillsTimed = 0; r.SumFillMs = 0f; r.WorstFillMs = 0f; r.DroppedTicks = 0f;
+            }
+            if (cur != null)
+                sb.Append(",\"tick\":").Append(cur.Tick).Append(",\"day\":").Append(cur.Day).Append(",\"phase\":").Append(cur.Phase).Append(",\"season\":").Append(cur.Season).Append(",\"speed\":").Append(cur.Speed)
+                  .Append(",\"belt_items\":").Append(cur.BeltItemCount).Append(",\"enemies\":").Append(cur.Enemies.High).Append(",\"projectiles\":").Append(cur.ProjectileCount)
+                  .Append(",\"buildings\":").Append(cur.BuildingCount).Append(",\"units\":").Append(cur.Units.High);
+            sb.Append(",\"frames\":").Append(frames).Append(",\"frame_ms_avg\":").Append(F(frames > 0 ? sum / frames : 0f)).Append(",\"frame_ms_p95\":").Append(F(p95)).Append(",\"frame_ms_worst\":").Append(F(worst))
+              .Append(",\"sim_step_ms_avg\":").Append(F(stepAvg)).Append(",\"sim_step_ms_worst\":").Append(F(stepWorst)).Append(",\"steps\":").Append(steps)
+              .Append(",\"fill_ms_avg\":").Append(F(fillAvg)).Append(",\"fill_ms_worst\":").Append(F(fillWorst))
+              .Append(",\"behind_ticks\":").Append(F(behind)).Append(",\"dropped_ticks\":").Append(F(dropped))
+              .Append(",\"instances_drawn\":").Append(InstancesDrawn);
+            if (drawCalls.Valid) sb.Append(",\"draw_calls\":").Append(drawCalls.LastValue);
+            if (batches.Valid) sb.Append(",\"batches\":").Append(batches.LastValue);
+            // The frame's parts, average and worst per frame over the sample.
+            sb.Append(",\"parts\":{");
+            string slowest = null; float slowestMs = -1f;
+            for (int i = 0; i < (int)Part.Count; i++)
+            {
+                float avg = frames > 0 ? Ms(partSum[i]) / frames : 0f, w = Ms(partWorst[i]);
+                if (i > 0) sb.Append(',');
+                sb.Append('"').Append(PartNames[i]).Append("\":[").Append(F(avg)).Append(',').Append(F(w)).Append(']');
+                if (avg > slowestMs) { slowestMs = avg; slowest = $"{PartNames[i]} {avg:0.0} ms"; }
+                partSum[i] = 0; partWorst[i] = 0;
+            }
+            sb.Append('}');
+            sb.Append(",\"who\":\"").Append(Tool ? "tool" : "player").Append('"');
+            float monoHeap = 0f, rss = 0f, cpu = float.NaN;
+            if (memory)
+            {
+                const float MB = 1024f * 1024f;
+                monoHeap = Profiler.GetMonoHeapSizeLong() / MB;
+                int threads = -1; long rssBytes = 0;
+                try
+                {
+                    var p = Process.GetCurrentProcess();
+                    rssBytes = p.WorkingSet64; threads = p.Threads.Count;
+                    var cpuNow = p.TotalProcessorTime; double at = Time.realtimeSinceStartupAsDouble;
+                    if (at > lastCpuAt) cpu = (float)((cpuNow - lastCpu).TotalSeconds / (at - lastCpuAt) * 100.0);
+                    lastCpu = cpuNow; lastCpuAt = at;
+                }
+                catch (Exception) { }
+                rss = rssBytes / MB;
+                sb.Append(",\"mono_heap_mb\":").Append(F(monoHeap)).Append(",\"mono_used_mb\":").Append(F(Profiler.GetMonoUsedSizeLong() / MB))
+                  .Append(",\"unity_alloc_mb\":").Append(F(Profiler.GetTotalAllocatedMemoryLong() / MB)).Append(",\"unity_reserved_mb\":").Append(F(Profiler.GetTotalReservedMemoryLong() / MB))
+                  .Append(",\"rss_mb\":").Append(F(rss)).Append(",\"gc0\":").Append(GC.CollectionCount(0)).Append(",\"cpu_percent\":").Append(F(cpu)).Append(",\"threads\":").Append(threads);
+                Latest.MonoHeapMb = monoHeap; Latest.RssMb = rss; Latest.CpuPercent = cpu;
+            }
+            sb.Append('}');
+            lock (gate) { try { writer?.WriteLine(sb.ToString()); } catch (Exception) { } }
+
+            Latest.FrameMs = frames > 0 ? sum / frames : 0f; Latest.FrameP95Ms = p95; Latest.FrameWorstMs = worst; Latest.Fps = Latest.FrameMs > 0f ? 1000f / Latest.FrameMs : 0f;
+            Latest.SimStepMs = stepAvg; Latest.SimWorstMs = stepWorst; Latest.BehindTicks = behind; Latest.Slowest = slowest;
+            if (cur != null) { Latest.BeltItems = cur.BeltItemCount; Latest.Enemies = cur.Enemies.High; }
+            Latest.Instances = InstancesDrawn;
+            Debug.Log($"perf: {frames} frames, {Latest.FrameMs:0.0} ms average, p95 {p95:0.0}, worst {worst:0.0}; sim step {stepAvg:0.00} ms, worst {stepWorst:0.0}, {steps} steps, behind {behind:0.0}, dropped {dropped:0}; slowest part {slowest}" +
+                      (memory ? $"; memory mono heap {monoHeap:0} MB, resident {rss:0} MB, cpu {F(cpu)} %, GC {GC.CollectionCount(0)}" : ""));
+        }
+    }
+}

@@ -15,6 +15,8 @@ namespace Hollowtide.Bridge
     public sealed class RunLog : IDisposable
     {
         public static bool Enabled = true;
+        // The run log being written now (PerfLog writes <run>.perf.jsonl beside it); null between runs or when off.
+        public static string CurrentPath => current?.Path;
         public string Path { get; }
         StreamWriter writer;
         // The player's refused clicks, in a side file beside this one (<name>.refused.jsonl), never in this record (13 Nov).

@@ -209,6 +209,9 @@ namespace Hollowtide.World
             // -parade <scene>: the headless check plays its scene and quits with its verdict (12 Nov, make parade).
             var paradeScene = Parade.SceneArg();
             if (paradeScene != null) new Parade(runner, ui, this, paradeScene);
+            gameObject.AddComponent<PerfLog>();   // frame, sim step and memory into Player.log (14 Nov: his slow day 7, measured next time)
+            UiGameBridge.StartWatch = () => new Parade(runner, ui, this, "watchbuilds", quitAtEnd: false);   // the test menu's "Test: his builds"
+            Hollowtide.UI.StartMenu.StartWatch = UiGameBridge.StartWatch;   // ui's start menu shows the entry while this is set (ui ff6ec17)
         }
 
         HollowtideUI hud;

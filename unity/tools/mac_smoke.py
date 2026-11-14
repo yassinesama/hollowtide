@@ -380,6 +380,36 @@ def resume_check():
     return 0 if any(l == "resumecheck: done, 0 failed" for l in lines) and not cbad else 1
 
 
+def perf_check():
+    """14 Nov, Yassine: memory and cpu logs always on. Parade scene "perf" on the flat arena, hidden: after 40 s the run's perf.jsonl has its
+    header, 6 samples or more with every field, a memory sample, parts under the frame; Player.log has its perf lines; the UI's numbers are
+    filled. The last sample is printed."""
+    plog = os.path.join(here, "Logs/mac-smoke-perf.log")
+    if os.path.exists(plog):
+        os.remove(plog)
+    subprocess.run(["open", "-g", "-n", app, "--args", "-batchmode", "-nographics", "-mute", "-ApplePersistenceIgnoreState", "YES",
+                    "-logFile", plog, "-map", "maps/test-flat-arena", "-parade", "perf"])
+    pid = game_pid()
+    if pid is None:
+        say("perf: the game did not start")
+        return 1
+    end = time.time() + 120
+    while time.time() < end and alive(pid):
+        time.sleep(0.5)
+    if alive(pid):
+        os.kill(pid, signal.SIGKILL)
+        say("perf: stopped after 120 s")
+        return 1
+    lines = open(plog, errors="replace").read().splitlines() if os.path.exists(plog) else []
+    for l in lines:
+        if l.startswith("parade perf"):
+            say("perf: " + l[:400])
+    pbad = bad_lines(plog)
+    for l in pbad[:5]:
+        say("perf bad line: " + l[:200])
+    return 0 if any(re.match(r"parade perf: \d+ checks, 0 failed", l) for l in lines) and not pbad else 1
+
+
 def restart_check():
     """13 Nov night: the world kept two landing lights across a new run after they were destroyed with the first, and every frame
     of his game threw in the draw (ShowFlashes, 152400 times by night 6). This smoke never started a second run, so it never saw it.
@@ -457,6 +487,9 @@ if save_check() != 0:
     say("FAILED")
     sys.exit(1)
 if resume_check() != 0:
+    say("FAILED")
+    sys.exit(1)
+if perf_check() != 0:
     say("FAILED")
     sys.exit(1)
 if restart_check() != 0:

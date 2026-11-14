@@ -211,6 +211,14 @@ namespace Hollowtide.Bridge
         }
 
         // One tick: commands first, then the sim, then publish a snapshot. Same on both threads.
+        // PerfLog (14 Nov, his "the game seems a little slow now" at day 7): the worst and the summed step times since it last read them.
+        public volatile float WorstTickMs;
+        public float SumTickMs; public int TicksTimed;
+        // The snapshot fill the same way, and how late the sim runs: the ticks owed when the loop last looked (BehindTicks) and the ticks given
+        // up since PerfLog last read (DroppedTicks: the loop fell behind by more than a frame's worth and let the time go).
+        public volatile float WorstFillMs, BehindTicks;
+        public float SumFillMs; public int FillsTimed; public float DroppedTicks;
+
         void StepOnce()
         {
             lock (commands)
@@ -229,6 +237,8 @@ namespace Hollowtide.Bridge
             Sim.Tick(tickEvents);
             float ms = (clock.ElapsedTicks - t0) * 1000f / Stopwatch.Frequency;
             LastTickMs = ms;
+            if (ms > WorstTickMs) WorstTickMs = ms;   // PerfLog reads and resets it every 10 s
+            SumTickMs += ms; TicksTimed++;
             AvgTickMs = ticksDone == 0 ? ms : AvgTickMs * 0.98f + ms * 0.02f;
             ticksDone++;
 
@@ -239,6 +249,8 @@ namespace Hollowtide.Bridge
             Sim.Fill(buffers[spare]);
             float fms = (clock.ElapsedTicks - f0) * 1000f / Stopwatch.Frequency;
             AvgFillMs = ticksDone <= 1 ? fms : AvgFillMs * 0.98f + fms * 0.02f;
+            if (fms > WorstFillMs) WorstFillMs = fms;
+            SumFillMs += fms; FillsTimed++;
             lock (gate)
             {
                 pubPrev = pubCur;
@@ -304,7 +316,8 @@ namespace Hollowtide.Bridge
                     steps++;
                     stepAt = Now;
                 }
-                if (steps == Caps.TicksPerFrame) acc = Math.Min(acc, dt);  // fell behind: slow down, never spiral
+                BehindTicks = (float)Math.Max(0.0, acc / dt - 1.0);   // a leftover under one tick is on time
+                if (steps == Caps.TicksPerFrame && acc > dt) { DroppedTicks += (float)((acc - dt) / dt); acc = dt; }  // fell behind: slow down, never spiral
                 loopPhase = 1;
                 AnswerChecks();
                 loopPhase = 2;
@@ -358,7 +371,8 @@ namespace Hollowtide.Bridge
                 accumulator += Time.unscaledDeltaTime * speed;
                 int steps = 0;
                 while (accumulator >= 0.05 && steps < Caps.TicksPerFrame) { StepOnce(); accumulator -= 0.05; steps++; }
-                if (steps == Caps.TicksPerFrame) accumulator = Math.Min(accumulator, 0.05);
+                BehindTicks = (float)Math.Max(0.0, accumulator / 0.05 - 1.0);
+                if (steps == Caps.TicksPerFrame && accumulator > 0.05) { DroppedTicks += (float)((accumulator - 0.05) / 0.05); accumulator = 0.05; }
             }
 
             // Take the newest pair for this frame, and the events since last frame.

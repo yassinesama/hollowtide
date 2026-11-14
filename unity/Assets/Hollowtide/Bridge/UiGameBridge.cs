@@ -840,6 +840,9 @@ namespace Hollowtide.Bridge
 
         // Set when a map failed to load and the first map was started instead: one line for the UI.
         public static string LastMapError;
+        // The test menu's "Test: his builds" (14 Nov): the world's watchbuilds scene, his examples built one by one with captions, in this
+        // window, the app kept open at the end. Set by MainBoot; null when the world is not up.
+        public static Action StartWatch;
 
         // A building kind's ammo line, by its role (AmmoRule): the snapshot's flag is true for every building. Kept per kind;
         // a stand-in sim with no tables keeps the snapshot's flag.
@@ -1302,7 +1305,26 @@ namespace Hollowtide.Bridge
         }
 
         // Called once per frame by the Main scene, after the runner took its snapshot for the frame.
+        // The UI's per-frame refresh, timed for PerfLog's "ui_bridge" part (14 Nov).
         public void Refresh()
+        {
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            try { RefreshNow(); FillPerf(); }
+            finally { PerfLog.Add(PerfLog.Part.UiBridge, System.Diagnostics.Stopwatch.GetTimestamp() - t0); }
+        }
+
+        // ui's perf panel (ui 1be819b): PerfLog's latest 5 s sample.
+        void FillPerf()
+        {
+            var l = PerfLog.Latest; var p = State.perf;
+            if (p == null) return;
+            p.frameMs = l.FrameMs; p.frameP95Ms = l.FrameP95Ms; p.frameWorstMs = l.FrameWorstMs; p.fps = l.Fps;
+            p.simStepMs = l.SimStepMs; p.simWorstMs = l.SimWorstMs; p.behindTicks = l.BehindTicks;
+            p.monoHeapMb = l.MonoHeapMb; p.rssMb = l.RssMb; p.cpuPercent = l.CpuPercent;
+            p.beltItems = l.BeltItems; p.enemies = l.Enemies; p.instances = l.Instances; p.slowest = l.Slowest;
+        }
+
+        void RefreshNow()
         {
             PollContinue();
             var s = runner.Cur;

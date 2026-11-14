@@ -700,6 +700,7 @@ namespace Hollowtide.Bridge
                 var state = sim.SaveState();
                 SaveSlot.WriteState(state, runSeed, commands, sim.TickCount);
                 UnityEngine.Debug.Log($"save: state written at tick {sim.TickCount}, {state.Length / 1024} KB, {commands} commands, {clock.ElapsedMilliseconds} ms");
+                PerfLog.Event("save", clock.ElapsedMilliseconds, sim.TickCount, $"\"kb\":{state.Length / 1024}");
             }
             catch (Exception e) { UnityEngine.Debug.LogWarning("save: state not written: " + e); }   // with its stack (13 Nov)
         }

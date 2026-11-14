@@ -210,14 +210,17 @@ namespace Hollowtide.World
             // run): each step runs on its own, a step that throws is reported once with its stack and every other step still draws.
             for (int step = 0; step < Steps; step++)
             {
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 try { DrawStep(step, prev, cur, a, view2); }
                 catch (System.Exception e) { StepFailed(step, e); }
+                PerfLog.Add(StepPart[step], System.Diagnostics.Stopwatch.GetTimestamp() - t0);
             }
             // A hit that did nothing (sim Bounced: immune or armoured) gets ui's shrug mark (14 Nov, the golems that resist arrows;
             // ui keeps one mark per enemy every 0.8 s). The sim's "resisted" Hit flag will call it with immune false when it lands.
             if (Shrugged != null)
                 foreach (var e in runner.Events)
                     if (e.Type == EventTypes.Bounced) { try { Shrugged(e.Id, new Vector2(e.X, e.Y), true); } catch (System.Exception ex) { StepFailed(Steps - 1, ex); } }
+            PerfLog.InstancesDrawn = InstancedBatch.DrawnLastFrame;
             if (Time.frameCount % 600 == 0) Debug.Log($"WorldGame: {cur.BeltItemCount} belt items, {cur.ProjectileCount} projectiles, hero stack {cur.HeroStackCount}, instances drawn last frame {InstancedBatch.DrawnLastFrame}");
             InstancedBatch.DrawnLastFrame = 0;
             if (!logged && Time.time > 6f)
@@ -229,6 +232,20 @@ namespace Hollowtide.World
         }
 
         const int Steps = 38;
+        // Each draw step's group for PerfLog's frame parts (14 Nov, "figure out the root cause of bottlenecks").
+        static readonly PerfLog.Part[] StepPart = MakeStepParts();
+        static PerfLog.Part[] MakeStepParts()
+        {
+            var p = new PerfLog.Part[Steps];
+            for (int i = 0; i < Steps; i++) p[i] = PerfLog.Part.Other;
+            foreach (int i in new[] { 0, 1, 2, 3, 8 }) p[i] = PerfLog.Part.Terrain;                                            // terrain, nodes, mountains, rifts, fog
+            foreach (int i in new[] { 4, 5, 9, 10, 11, 12, 13, 15, 17, 19, 20, 21, 22, 23, 32 }) p[i] = PerfLog.Part.Buildings;   // piles, junctions, buildings, towers, lights, walls, gates, Hearthfire
+            foreach (int i in new[] { 6, 18, 24 }) p[i] = PerfLog.Part.Belts;                                                   // stuck marks, makers, belts
+            foreach (int i in new[] { 25, 26, 27 }) p[i] = PerfLog.Part.Enemies;                                                // crowd, boss, creatures
+            foreach (int i in new[] { 28, 31 }) p[i] = PerfLog.Part.Units;                                                      // units, hero
+            foreach (int i in new[] { 7, 14, 16, 29, 30 }) p[i] = PerfLog.Part.Effects;                                         // flashes, feel, marks, shots, bars
+            return p;
+        }
         readonly int[] stepFails = new int[Steps];
 
         // The first throw of a step with its stack, then a count every 600 more, so a broken part is seen in the log but never

@@ -191,11 +191,17 @@ namespace Hollowtide.Core
                 if (!Ready(s)) continue;
                 ref Building m = ref Buildings.items[s];
                 if (Tables.Buildings[m.Kind].Role != BuildingRole.Merge) continue;
+                bool level9 = Rules >= RulesRouterFlow;
+                // 14 Nov evening (router review C2, his teleport): a relink forgets each crossing item's exit; from level 9 it takes back the way on
+                // the side its path already leads to, and only an item whose side is gone chooses again.
+                if (level9) for (int i = 0; i < m.CrossCount; i++) if (m.Crossing[i].Way < 0) m.Crossing[i].Way = WayOnSide(ref m, SideToward(m.Pos, m.Crossing[i].To));
+                float leadOver = 0f;
                 for (int i = 0; i < m.CrossCount; i++)
                 {
                     ref ForkItem f = ref m.Crossing[i];
                     float stop = f.Leg1 + f.Leg2;
                     if (i > 0) stop = Math.Min(stop, stop - CrossLeft(m.Crossing[i - 1]) - spacing); // ways in differ: spacing is what is left to go
+                    if (i == 0 && level9) leadOver = Math.Max(0f, f.Dist + step - stop);   // level 9: what the lead has left of its step goes on with it out
                     if (f.Dist + step <= stop) f.Dist += step;
                     else if (stop > f.Dist) f.Dist = stop;
                 }
@@ -203,11 +209,16 @@ namespace Hollowtide.Core
                 if (MergeLeadWaiting(ref m))
                 {
                     ref ForkItem lead = ref m.Crossing[0];
-                    if (lead.Way < 0 || lead.Way >= m.OutWayCount) lead.Way = OpenWay(ref m, lead.Item, spacing, true); // the ways changed under it
+                    if (lead.Way < 0 || lead.Way >= m.OutWayCount)
+                    {
+                        lead.Way = OpenWay(ref m, lead.Item, spacing, true); // the ways changed under it
+                        // Level 9: its path follows the new way (the review's B1: the old To was kept and the item was drawn going one way, given another).
+                        if (level9 && lead.Way >= 0) { lead.To = SideNearest(m.Pos, m.Half, WayPoint(m.OutWays[lead.Way])); lead.Leg2 = Vec2.Dist(m.Pos, lead.To); }
+                    }
                     // Into a touching junction (8 Nov): that one pulls it in its own turn (MergePeek, MergeTake); this one only waits for it to.
                     bool toJunction = lead.Way >= 0 && IntoJunction(m.OutWays[lead.Way]);
-                    bool gone = !toJunction && lead.Way >= 0 && GiveOut(m.OutWays[lead.Way], lead.Item, spacing, m.Pos, events);
-                    if (!gone && !toJunction)
+                    bool gone = !toJunction && lead.Way >= 0 && GiveOut(m.OutWays[lead.Way], lead.Item, spacing, m.Pos, events, leadOver);
+                    if (!gone && !toJunction && !level9)   // level 9 (review B2): it waits for its own way, it is never handed to another at the edge
                     {
                         // Its way filled while it crossed: another way with room now takes it, so one full belt never stops the others.
                         int other = OpenWay(ref m, lead.Item, spacing, true);
@@ -218,7 +229,7 @@ namespace Hollowtide.Core
                         m.LastOutSide = (byte)SideToward(m.Pos, WayPoint(m.OutWays[lead.Way]));
                         bool intoBuilding = m.OutWays[lead.Way].Kind == OutWayKind.Building;
                         DropLead(m.Crossing, ref m.CrossCount);
-                        if (intoBuilding) m.Cooldown = spacing / Math.Max(0.01f, Tables.Belt.Speed * BeltSpeedScale);
+                        if (intoBuilding && !level9) m.Cooldown = spacing / Math.Max(0.01f, Tables.Belt.Speed * BeltSpeedScale);   // level 9 (C3): no pause after a building
                     }
                 }
                 if (m.Cooldown > 0) { m.Cooldown -= dt; continue; }
@@ -229,7 +240,7 @@ namespace Hollowtide.Core
                 if (way < 0) continue;
                 var from = MergeFeederPoint(ref m, feeder);
                 var to = SideNearest(m.Pos, m.Half, WayPoint(m.OutWays[way]));
-                var next = new ForkItem { Item = item, From = from, To = to, Way = way, Leg1 = Vec2.Dist(from, m.Pos), Leg2 = Vec2.Dist(m.Pos, to) };
+                var next = new ForkItem { Item = item, From = from, To = to, Way = way, Leg1 = Vec2.Dist(from, m.Pos), Leg2 = Vec2.Dist(m.Pos, to), Dist = peekLeft };
                 if (m.CrossCount > 0 && CrossLeft(m.Crossing[m.CrossCount - 1]) + spacing > next.Leg1 + next.Leg2) continue;
                 MergeTake(s, feeder);
                 m.OutRoundRobin = way + 1;
@@ -319,6 +330,9 @@ namespace Hollowtide.Core
                 int o = buildingAt[n] - 1;
                 if (o == slot || Tables.Buildings[Buildings.items[o].Kind].Role != BuildingRole.Merge) continue;
                 ref readonly Building other = ref Buildings.items[o];
+                bool listed = false;
+                foreach (var l in into) if (l.otherId == other.Id) listed = true;   // already a feeder (InFrom): once only
+                if (listed) continue;
                 for (int i = 0; i < other.OutWayCount; i++)
                     if (other.OutWays[i].Kind == OutWayKind.Building && other.OutWays[i].Slot == slot) { into.Add((s, other.Id, false)); break; }
             }
@@ -328,6 +342,13 @@ namespace Hollowtide.Core
         int SideTouching(int cell, int slot)
         {
             for (int s = 0; s < 4; s++) { int n = Neighbour(cell, s); if (n >= 0 && buildingAt[n] == slot + 1) return s; }
+            return -1;
+        }
+
+        /// <summary>The way out of this merge on this side of it, or -1.</summary>
+        int WayOnSide(ref Building m, int side)
+        {
+            for (int i = 0; i < m.OutWayCount; i++) if (SideToward(m.Pos, WayPoint(m.OutWays[i])) == side) return i;
             return -1;
         }
 
@@ -354,9 +375,13 @@ namespace Hollowtide.Core
         }
 
         /// <summary>The item a merge would take next and from which of its feeders (its turn order), without taking it; -1 when none waits.</summary>
+        /// <summary>What MergePeek's belt item has left of its step this tick (level 9), carried into the router.</summary>
+        float peekLeft;
+
         int MergePeek(int s, out int way)
         {
             way = -1;
+            peekLeft = 0f;
             ref Building m = ref Buildings.items[s];
             int ways = m.InPieceCount + m.InFromCount + m.InForkCount;
             if (ways == 0) return -1;
@@ -369,7 +394,13 @@ namespace Hollowtide.Core
                     int p = m.InPieces[idx];
                     if (!BeltPieces.IsAlive(p)) continue;
                     ref BeltPiece inp = ref BeltPieces.items[p];
-                    if (inp.Head != -1 && BeltItems.dist[inp.Head] >= inp.Length - 0.02f) item = BeltItems.item[inp.Head];
+                    // Level 9 (router review C3): the item that reaches the tile's end this tick is taken this tick, with what is left of its step.
+                    float reach = Rules >= RulesRouterFlow ? inp.Speed * BeltSpeedScale * SimTime.Dt : 0.02f;
+                    if (inp.Head != -1 && BeltItems.dist[inp.Head] >= inp.Length - reach)
+                    {
+                        item = BeltItems.item[inp.Head];
+                        peekLeft = Rules >= RulesRouterFlow ? Math.Max(0f, BeltItems.dist[inp.Head] + reach - inp.Length) : 0f;
+                    }
                 }
                 else if (idx < m.InPieceCount + m.InFromCount)
                 {

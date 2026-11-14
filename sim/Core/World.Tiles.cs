@@ -166,6 +166,18 @@ namespace Hollowtide.Core
                 // 14 Nov evening (HisBuilds 23, "Why doesn't this router propose the other side as well?": a router put back beside another, no way
                 // marked between them, never passed it anything): with no mark either way, a router fed from outside gives into a touching router
                 // nothing outside feeds. One way only, so the pair never hands items back and forth.
+                if (Rules >= RulesRouterFlow)
+                {
+                    // 14 Nov evening (router review C5, his yes): a pair of touching routers passes one way only. The ways the belts mark decide
+                    // when they agree; else a router fed from outside feeds one nothing outside feeds; else, along a line of routers the belts mark
+                    // (neither fed from outside), the one placed first feeds the other. Two fed head on, or two with no belt near, do not link.
+                    bool forward = (gp & (1 << toward)) != 0, back = (tp & (1 << takerSide)) != 0;
+                    if (forward != back) return !forward;
+                    bool giverFed = FedFromOutside(giver), takerFed = FedFromOutside(taker);
+                    if (giverFed != takerFed) return !giverFed;
+                    if (giverFed || (gp | tp) == 0) return true;                                      // both fed (head on), or no belt marks either: no link
+                    return Buildings.items[giver].Id > Buildings.items[taker].Id;
+                }
                 if (Rules >= RulesCornerJoin && (gp & (1 << toward)) == 0 && (tp & (1 << takerSide)) == 0 && (gp & (1 << takerSide)) == 0
                     && FedFromOutside(giver) && !FedFromOutside(taker)) return false;
                 return (gp & (1 << toward)) == 0 || (tp & (1 << takerSide)) != 0;

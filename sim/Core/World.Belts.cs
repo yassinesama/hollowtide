@@ -318,12 +318,12 @@ namespace Hollowtide.Core
         }
 
         /// <summary>One item from a building down one of its ways. False when that way cannot take it now.</summary>
-        bool GiveOut(OutWay way, int item, float spacing, Vec2 giver, EventBuffer events)
+        bool GiveOut(OutWay way, int item, float spacing, Vec2 giver, EventBuffer events, float startAt = 0f)
         {
             switch (way.Kind)
             {
                 case OutWayKind.BeltStart:
-                    return CanAppend(way.Slot, spacing) && AppendItem(way.Slot, item, 0f);
+                    return CanAppend(way.Slot, spacing) && AppendItem(way.Slot, item, startAt);
                 case OutWayKind.Fork:
                     if (!ForkRoom(way.Slot, spacing)) return false;
                     EnterFork(way.Slot, item, SideNearest(Splitters.items[way.Slot].Pos, Grid.CellSize * 0.5f, giver));
@@ -345,7 +345,8 @@ namespace Hollowtide.Core
             if (!BeltPieces.IsAlive(pieceSlot)) return false;
             ref readonly BeltPiece p = ref BeltPieces.items[pieceSlot];
             if (p.Rising) return false;
-            return p.ItemCount == 0 || BeltItems.dist[p.Tail] >= spacing;
+            // Level 9 (router review C3): a hair of rounding no longer holds an item back a whole tick.
+            return p.ItemCount == 0 || BeltItems.dist[p.Tail] >= spacing - (Rules >= RulesRouterFlow ? 1e-3f : 0f);
         }
 
         /// <summary>Adds an item at the back (start) of a piece. False when the belt item store is full: the sender keeps it.</summary>
@@ -371,6 +372,16 @@ namespace Hollowtide.Core
             ref readonly BeltPiece p = ref BeltPieces.items[slot];
             if (p.ItemCount > 0 && BeltItems.dist[p.Tail] - Tables.Belt.Spacing < dist - 1e-4f) return false;
             return AppendItem(slot, item, dist);
+        }
+
+        /// <summary>Tests: takes the front item off a belt piece and throws it away.</summary>
+        internal void DropFrontItem(int pieceSlot)
+        {
+            ref BeltPiece p = ref BeltPieces.items[pieceSlot];
+            if (p.ItemCount == 0) return;
+            int h = p.Head;
+            PopHead(ref p);
+            BeltItems.slots.Free(h);
         }
 
         /// <summary>Removes the front item of a piece from its queue (does not free it).</summary>

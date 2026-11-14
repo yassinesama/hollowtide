@@ -2194,6 +2194,25 @@ namespace Hollowtide.Core
         /// A day roamer: a unit (a special one too) within RoamSight and not far past its leash, it goes for (the fight itself is the plain unit-in-reach
         /// rule); else the nearest building, wall or belt within RoamSight, it walks up to and hits; else it strolls to a random point within its leash.
         /// </summary>
+        /// <summary>Per home tile: the layout version it was last looked at, and whether a wall, building, belt or fork stood within reach of it then.</summary>
+        [SaveAdded] Dictionary<int, int> roamHomeVersion, roamHomeNear;
+
+        /// <summary>Something a roamer of this home could go for: within its leash plus RoamSight (plus a building's half) of home. Remade when the layout changes.</summary>
+        bool HomeHasTargets(Vec2 home, float leash)
+        {
+            roamHomeVersion ??= new Dictionary<int, int>(); roamHomeNear ??= new Dictionary<int, int>();
+            int key = Grid.CellOf(home) * 64 + Math.Min(63, (int)leash);
+            if (roamHomeVersion.TryGetValue(key, out int v) && v == LayoutVersion) return roamHomeNear[key] != 0;
+            float r = leash + RoamSight + 4f;
+            bool near = false;
+            for (int w = 0; w < Walls.High && !near; w++) if (Walls.IsAlive(w) && DistPointSegment(home, Walls.items[w].From, Walls.items[w].To) <= r) near = true;
+            for (int b = 0; b < Buildings.High && !near; b++) if (Buildings.IsAlive(b) && b != goalSlot && Vec2.Dist(home, Buildings.items[b].Pos) <= r + Buildings.items[b].Half) near = true;
+            for (int p = 0; p < BeltPieces.High && !near; p++) if (BeltPieces.IsAlive(p) && Vec2.Dist(home, BeltPieces.items[p].Pos) <= r) near = true;
+            for (int p = 0; p < Splitters.High && !near; p++) if (Splitters.IsAlive(p) && Vec2.Dist(home, Splitters.items[p].Pos) <= r) near = true;
+            roamHomeVersion[key] = LayoutVersion; roamHomeNear[key] = near ? 1 : 0;
+            return near;
+        }
+
         void StepRoamer(int s, EnemyKind k, Vec2 pos, float reach, float step, EventBuffer events)
         {
             var e = Enemies;
@@ -2205,7 +2224,9 @@ namespace Hollowtide.Core
                 MoveEnemy(s, k, pos, (new Vec2(Units.x[u], Units.y[u]) - pos).Normalized, step, events);
                 return;
             }
-            int sid = k.AttacksNothing ? 0 : FindSmash(pos, RoamSight, k);
+            // 14 Nov evening (his cold-months game, 1383 roamers on the dead soil: 70 ms a tick, every roamer scanning every wall, building and belt
+            // of the map each tick): from level 9 a roamer looks only when something of ours stands within its leash and sight of home.
+            int sid = k.AttacksNothing || (Rules >= RulesRouterFlow && !HomeHasTargets(home, leash)) ? 0 : FindSmash(pos, RoamSight, k);
             if (sid != 0 && sid != GoalId)
             {
                 Vec2 at;

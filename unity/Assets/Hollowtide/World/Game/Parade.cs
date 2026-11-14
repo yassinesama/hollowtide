@@ -1025,6 +1025,8 @@ namespace Hollowtide.World
         // One frame of the camera into a picture beside the log, its pixels back for comparing.
         Color32[] Picture(Camera cam, string file)
         {
+            // No graphics (a headless parade while he is away): no picture, the scene's other checks still run.
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) { Debug.Log($"parade {scene}: no graphics, {file} not drawn"); return new Color32[PicW * PicH]; }
             var rt = new RenderTexture(PicW, PicH, 24);
             var tex = new Texture2D(PicW, PicH, TextureFormat.RGB24, false);
             // Only the things themselves: the ground (it turns white in winter) and the land past the edge are hidden, the

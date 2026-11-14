@@ -255,29 +255,33 @@ namespace Hollowtide.Bridge
             return pubPrev; // cannot happen with four buffers
         }
 
-#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
-        [System.Runtime.InteropServices.DllImport("/usr/lib/libSystem.dylib")] static extern int pthread_set_qos_class_self_np(uint qos, int relativePriority);
-        const uint QosUserInteractive = 0x21;
-#endif
-        // 13 Nov night (his "laggy at night 6" game, while dotnet tests took 300 to 370 % of the CPU): the sim thread asks macOS
-        // for the user-interactive class, the one the main thread has, so other busy processes cannot starve it. IsBackground
+        // 13 Nov night (his "laggy at night 6" game, while dotnet tests took 300 to 370 % of the CPU): the sim thread asks for a
+        // higher priority, so other busy processes cannot starve it. IsBackground
         // only means it does not keep the app alive; it says nothing about priority. Logged once.
         static void AskForegroundPriority()
         {
+            // The macOS class (pthread_set_qos_class_self_np) is refused with EPERM (error 1) on a thread whose scheduling priority was
+            // ever set through pthread_setschedparam, and Mono sets it on every managed thread it starts; so on both orders the 23:09
+            // and 23:35 builds got error 1 and the thread stayed at the default priority (not lowered, not raised). The scheduling
+            // priority is what is left to us: Highest, read back and logged with the pthread priority it gave.
             try
             {
-#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
-                // The macOS class alone: setting a thread's old style priority first opts it out of the classes (the first build
-                // answered error 1, EPERM, in that order).
-                int qos = pthread_set_qos_class_self_np(QosUserInteractive, 0);
-                Debug.Log("sim thread: macOS class user-interactive " + (qos == 0 ? "ok" : "error " + qos));
-#else
                 Thread.CurrentThread.Priority = System.Threading.ThreadPriority.Highest;
-                Debug.Log("sim thread: priority highest");
-#endif
+                Debug.Log($"sim thread: priority {Thread.CurrentThread.Priority}{NativePriority()}");
             }
             catch (Exception e) { Debug.LogWarning("sim thread: priority not raised: " + e.Message); }
         }
+
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        struct SchedParam { public int priority; public int opaque; }
+        [System.Runtime.InteropServices.DllImport("/usr/lib/libSystem.dylib")] static extern IntPtr pthread_self();
+        [System.Runtime.InteropServices.DllImport("/usr/lib/libSystem.dylib")] static extern int pthread_getschedparam(IntPtr thread, out int policy, out SchedParam param);
+        // ", pthread priority P (default 31)": above 31 is above the default.
+        static string NativePriority() => pthread_getschedparam(pthread_self(), out _, out var p) == 0 ? $", pthread priority {p.priority} (default 31)" : "";
+#else
+        static string NativePriority() => "";
+#endif
 
         void ThreadLoop()
         {

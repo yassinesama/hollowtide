@@ -53,6 +53,8 @@ for scene in $scenes; do
   # Through open: the game sits in its own process group, never the terminal's (the panic of 2026-11-06).
   # The screen and edges scenes need a real window (edges draws pictures) (the guard reads macOS's sizes): 960 x 540, behind the others, never fullscreen.
   look=(-batchmode -nographics); case "$scene" in screen|edges*|snow|cliffwall|dusk|beltlab|beltdrag) look=(-screen-width 960 -screen-height 540 -screen-fullscreen 0) ;; esac
+  # HEADLESS=1 (he is away: no game window on his screen): every scene without a window; the picture checks are skipped inside.
+  [ "${HEADLESS:-0}" = 1 ] && look=(-batchmode -nographics)
   # FULLTEST=1 (nobody at the Mac): the screen scene also goes fullscreen and back out (it covers the whole screen for seconds).
   [ "$scene" = screen ] && [ "${FULLTEST:-0}" = 1 ] && look+=(-fulltest)
   open -g -n "$APP" --args "${look[@]}" -mute -ApplePersistenceIgnoreState YES -logFile "$log" -map "$map" -parade "$scene"

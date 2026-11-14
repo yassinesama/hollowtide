@@ -29,6 +29,19 @@ namespace Hollowtide.World
             return m;
         }
 
+        // One toon material per look, shared by every model that asks for the same colour, picture and outline (14 Nov, batching
+        // step 2: each building made its own copies, 350 toon materials on his day 5, so no two buildings could be drawn together).
+        // Never change a shared material's settings: take Toon for a material of your own.
+        static readonly Dictionary<(Color, Texture, float, Color), Material> sharedToons = new Dictionary<(Color, Texture, float, Color), Material>();
+        public static Material SharedToon(Color c, Texture tex = null, float outline = 4f, Color glow = default)
+        {
+            var key = (c, tex, outline, glow);
+            if (sharedToons.TryGetValue(key, out var m) && m != null) return m;
+            m = Toon(c, tex, outline, glow);
+            sharedToons[key] = m;
+            return m;
+        }
+
         // Terrain (ground, plateaus, cliffs, ramps) marks the screen where it is drawn, so a body it hides is drawn again as a
         // flat silhouette (11 Nov, the hero lost at the foot of a 6 m rim).
         public static Material Terrain(Material m) { if (m != null && m.HasProperty("_StencilRef")) m.SetFloat("_StencilRef", 1f); return m; }
@@ -129,7 +142,8 @@ namespace Hollowtide.World
 
         // Instantiates a model from Resources, retextured with the toon look, scaled so its ground
         // footprint is "footprint" metres (or its height when byHeight), sitting on the parent's origin.
-        public static GameObject Model(Transform parent, string path, Texture tex, Color tint, float size, bool byHeight = false, float outline = 3f)
+        // shared: the material is SharedToon's (buildings and walls, batched); never on a model whose material is changed later (season tints, queues).
+        public static GameObject Model(Transform parent, string path, Texture tex, Color tint, float size, bool byHeight = false, float outline = 3f, bool shared = false)
         {
             // shift-content's picked art first (by file name), then anything in a Resources folder.
             // Last, the proof scene's full hexagon set (Resources/HexFull), where the proof's tower lives.
@@ -137,7 +151,7 @@ namespace Hollowtide.World
             var prefab = ArtTable.Model(file) ?? Resources.Load<GameObject>(path) ?? Resources.Load<GameObject>("HexFull/" + file);
             if (prefab == null) { Debug.LogWarning("missing model " + path); return new GameObject("missing " + path); }
             var go = Object.Instantiate(prefab, parent, false);
-            var mat = Toon(tint, tex, outline);
+            var mat = shared ? SharedToon(tint, tex, outline) : Toon(tint, tex, outline);
             foreach (var r in go.GetComponentsInChildren<Renderer>())
             {
                 var mats = new Material[r.sharedMaterials.Length];

@@ -231,7 +231,7 @@ namespace Hollowtide.World
             }
         }
 
-        const int Steps = 38;
+        const int Steps = 39;
         // Each draw step's group for PerfLog's frame parts (14 Nov, "figure out the root cause of bottlenecks").
         static readonly PerfLog.Part[] StepPart = MakeStepParts();
         static PerfLog.Part[] MakeStepParts()
@@ -239,7 +239,7 @@ namespace Hollowtide.World
             var p = new PerfLog.Part[Steps];
             for (int i = 0; i < Steps; i++) p[i] = PerfLog.Part.Other;
             foreach (int i in new[] { 0, 1, 2, 3, 8 }) p[i] = PerfLog.Part.Terrain;                                            // terrain, nodes, mountains, rifts, fog
-            foreach (int i in new[] { 4, 5, 9, 10, 11, 12, 13, 15, 17, 19, 20, 21, 22, 23, 32 }) p[i] = PerfLog.Part.Buildings;   // piles, junctions, buildings, towers, lights, walls, gates, Hearthfire
+            foreach (int i in new[] { 4, 5, 9, 10, 11, 12, 13, 15, 17, 19, 20, 21, 22, 23, 32, 38 }) p[i] = PerfLog.Part.Buildings;   // piles, junctions, buildings, towers, lights, walls, gates, Hearthfire, batches
             foreach (int i in new[] { 6, 18, 24 }) p[i] = PerfLog.Part.Belts;                                                   // stuck marks, makers, belts
             foreach (int i in new[] { 25, 26, 27 }) p[i] = PerfLog.Part.Enemies;                                                // crowd, boss, creatures
             foreach (int i in new[] { 28, 31 }) p[i] = PerfLog.Part.Units;                                                      // units, hero
@@ -288,7 +288,7 @@ namespace Hollowtide.World
                 case 20: night?.Show(cur, buildings, rig.Cam); break;
                 case 21: props.Show(cur, rig.Cam); break;
                 case 22: walls.Show(cur); break;
-                case 23: LiftGates(cur, a); walls.DrawBatched(); break;
+                case 23: LiftGates(cur, a); break;
                 case 24: belts.Show(cur, a, view2); break;
                 case 25: crowd.Show(prev, cur, a, view2); break;
                 case 26: bossLook?.Show(prev, cur, a); break;
@@ -310,6 +310,8 @@ namespace Hollowtide.World
                     }
                     break;
                 case 37: guide?.Show(cur, marks, buildings); break;
+                // Last (14 Nov, batching): walls and buildings drawn in batches from where every layer above left their parts this frame.
+                case 38: walls.DrawBatched(); buildings.DrawBatched(); break;
                 case 36:
                     Lightning(cur);
                     WardenSpin(prev, cur);
@@ -535,12 +537,12 @@ namespace Hollowtide.World
                 // Level 1 is wooden (Yassine, 4 Nov afternoon): the stone models get a warm wood tint
                 // until the building is upgraded to stone, then their own colours.
                 bool stoneModel = StoneModel(k);
-                buildings.Makers[k] = root => WorldKit.Model(root, "World/Hex/" + f, hexTex, stoneModel && !buildings.MakingStone ? WoodTint : t, Size(k));
+                buildings.Makers[k] = root => WorldKit.Model(root, "World/Hex/" + f, hexTex, stoneModel && !buildings.MakingStone ? WoodTint : t, Size(k), shared: true);
             }
             // The outpost: the tent with a fence round it and a red flag (PICKS.md).
             buildings.Makers["outpost"] = root =>
             {
-                var tent = WorldKit.Model(root, "World/Hex/tent", hexTex, Color.white, Size("outpost") * 0.6f);
+                var tent = WorldKit.Model(root, "World/Hex/tent", hexTex, Color.white, Size("outpost") * 0.6f, shared: true);
                 for (int i = 0; i < 4; i++)
                 {
                     var side = new GameObject("fence").transform;
@@ -548,12 +550,12 @@ namespace Hollowtide.World
                     float a = i * 90f;
                     side.position = root.position + Quaternion.Euler(0, a, 0) * Vector3.forward * Size("outpost") * 0.45f;
                     side.rotation = Quaternion.Euler(0, a + 90f, 0);
-                    WorldKit.Model(side, "World/Hex/fence_wood_straight", hexTex, Color.white, Size("outpost") * 0.8f);
+                    WorldKit.Model(side, "World/Hex/fence_wood_straight", hexTex, Color.white, Size("outpost") * 0.8f, shared: true);
                 }
                 var flag = new GameObject("flag").transform;
                 flag.SetParent(root, false);
                 flag.position = root.position + new Vector3(Size("outpost") * 0.35f, 0, Size("outpost") * 0.35f);
-                WorldKit.Model(flag, "World/Hex/flag_red", hexTex, Color.white, 1.8f, true);
+                WorldKit.Model(flag, "World/Hex/flag_red", hexTex, Color.white, 1.8f, true, shared: true);
                 return tent;
             };
             // A drill on woods is the lumber camp: the lumber mill. On any other node, the mine.
@@ -569,7 +571,7 @@ namespace Hollowtide.World
                 }
             };
             buildings.Makers["lumber_camp"] = root => CampLook(root, hexTex, Size("lumber_camp"));
-            buildings.Makers["mine"] = root => WorldKit.Model(root, "World/Hex/building_mine_blue", hexTex, Color.white, Size("mine"));
+            buildings.Makers["mine"] = root => WorldKit.Model(root, "World/Hex/building_mine_blue", hexTex, Color.white, Size("mine"), shared: true);
             buildings.Makers["sawmill"] = root => WorkBenches.Sawmill(root, SizeOr("sawmill", "sawmill"));
             buildings.Makers["mason"] = root => WorkBenches.Mason(root, SizeOr("mason", "mason"));
             buildings.Makers["unloader"] = root => WorkBenches.Unloader(root, SizeOr("unloader", "unloader"));
@@ -603,7 +605,7 @@ namespace Hollowtide.World
             }
             // A destroyed building becomes the destroyed model (F14), rubble that stays where it fell.
             // Rubble a little wider than the footprint (2.4 m on the old 2 m tile), the plain block the footprint.
-            buildings.Wreck = root => WorldKit.Model(root, "World/Hex/building_destroyed", hexTex, Color.white, buildings.MakingWidth * 1.2f);
+            buildings.Wreck = root => WorldKit.Model(root, "World/Hex/building_destroyed", hexTex, Color.white, buildings.MakingWidth * 1.2f, shared: true);
             buildings.Fallback = root => WorldKit.Box(root, root.position + Vector3.up * 0.75f, Quaternion.identity, new Vector3(buildings.MakingWidth, 1.5f, buildings.MakingWidth), WorldKit.Toon(new Color(0.6f, 0.55f, 0.5f)));
 
             // Walls: the wood fence for the palisade, the stone wall, the gate piece
@@ -612,7 +614,7 @@ namespace Hollowtide.World
             foreach (var (kind, file, length) in WallModels)
             {
                 string f = file; float len = length;
-                walls.Looks[kind] = new WallRenderer.Look { Piece = r => WorldKit.Model(r, "World/Hex/" + f, hexTex, Color.white, len), PieceLength = len };
+                walls.Looks[kind] = new WallRenderer.Look { Piece = r => WorldKit.Model(r, "World/Hex/" + f, hexTex, Color.white, len, shared: true), PieceLength = len };
             }
 
             walls.Looks["plank"] = new WallRenderer.Look { Piece = WorkBenches.PlankPiece, PieceLength = WorkBenches.PlankLength };

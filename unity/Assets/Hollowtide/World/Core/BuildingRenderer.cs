@@ -49,6 +49,20 @@ namespace Hollowtide.World
         readonly HashSet<int> seen = new HashSet<int>();
         readonly List<int> gone = new List<int>();
         int version = -1;
+        // The buildings drawn in batches (14 Nov, batching step 2: about 14 parts a building, each its own draw call). What the feel and
+        // game layers add to a building later (moving parts, racks, lamps) is taken at the next look round, every RescanEvery frames.
+        readonly RendererBatcher batcher = new RendererBatcher();
+        const int RescanEvery = 30;
+        int rescan;
+        public int BatchedRenderers => batcher.Taken;
+        public int BatchGroups => batcher.GroupsDrawn;
+
+        // Draws the batched buildings, after every layer moved this frame's parts.
+        public void DrawBatched()
+        {
+            if (++rescan >= RescanEvery) { rescan = 0; batcher.Take(transform); }
+            batcher.Draw();
+        }
 
         // The model root of a building id, or null. The game layer uses it for effects on top.
         public Transform Find(int id) => byId.TryGetValue(id, out var e) ? e.Root : null;
@@ -99,6 +113,7 @@ namespace Hollowtide.World
                         bool stoneNow = s.BuildingStone[i];
                         if (have.Wrecked == wrecked && !moved && have.Stone == stoneNow) continue;
                         if (!have.Wrecked && !wrecked && !have.Stone && stoneNow) Upgraded?.Invoke(at);
+                        batcher.Drop(have.Root);
                         Destroy(have.Root.gameObject);
                         byId.Remove(id);
                     }
@@ -116,11 +131,12 @@ namespace Hollowtide.World
                         // No model for this kind: a plain box, said once in the log so the smoke and the parade see it (sweep, 12 Nov).
                         if (model == null) { model = Fallback?.Invoke(root); if (boxed.Add(kind ?? "?")) Debug.LogError($"building drawn as a box: {kind ?? "unknown kind " + s.BuildingKind[i]} has no model"); }
                     }
+                    batcher.Take(root);
                     byId[id] = new Entry { Root = root, Model = model != null ? model.transform : root, Wrecked = wrecked, Stone = s.BuildingStone[i], Home = model != null ? model.transform.localPosition : Vector3.zero };
                 }
                 gone.Clear();
                 foreach (var id in byId.Keys) if (!seen.Contains(id)) gone.Add(id);
-                foreach (var id in gone) { Destroy(byId[id].Root.gameObject); byId.Remove(id); }
+                foreach (var id in gone) { batcher.Drop(byId[id].Root); Destroy(byId[id].Root.gameObject); byId.Remove(id); }
             }
 
             ShowSites(s);
@@ -157,7 +173,7 @@ namespace Hollowtide.World
             {
                 var e = onSite[i];
                 if (e.SiteStamp == siteStamp) continue;
-                if (e.Frame != null) Destroy(e.Frame);
+                if (e.Frame != null) { batcher.Drop(e.Frame.transform); Destroy(e.Frame); }
                 e.Frame = null; e.OnSite = false;
                 if (e.Root != null) e.Root.localScale = Vector3.one;
                 onSite.RemoveAt(i);

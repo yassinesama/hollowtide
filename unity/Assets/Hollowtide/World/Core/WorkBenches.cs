@@ -28,7 +28,7 @@ namespace Hollowtide.World
             var go = new GameObject("unloader").transform;
             go.SetParent(root, false);
             float u = size / 2f;
-            Material timber = WorldKit.Toon(Timber, null, 2f), planed = WorldKit.Toon(Planed, null, 2f), bark = WorldKit.Toon(Bark, null, 2f), cut = WorldKit.Toon(CutWood, null, 2f);
+            Material timber = WorldKit.SharedToon(Timber, null, 2f), planed = WorldKit.SharedToon(Planed, null, 2f), bark = WorldKit.SharedToon(Bark, null, 2f), cut = WorldKit.SharedToon(CutWood, null, 2f);
             Part(go, u, new Vector3(0f, 0.04f, 0.1f), Quaternion.identity, new Vector3(1.5f, 0.08f, 1.4f), planed);
             foreach (float x in new[] { -0.62f, 0.62f })
                 foreach (float z in new[] { -0.45f, 0.7f })
@@ -58,7 +58,7 @@ namespace Hollowtide.World
             var go = new GameObject("sawmill").transform;
             go.SetParent(root, false);
             float u = size / 2f;
-            Material timber = WorldKit.Toon(Timber, null, 2f), bark = WorldKit.Toon(Bark, null, 2f), cut = WorldKit.Toon(CutWood, null, 2f), planed = WorldKit.Toon(Planed, null, 2f), iron = WorldKit.Toon(Iron, null, 2f);
+            Material timber = WorldKit.SharedToon(Timber, null, 2f), bark = WorldKit.SharedToon(Bark, null, 2f), cut = WorldKit.SharedToon(CutWood, null, 2f), planed = WorldKit.SharedToon(Planed, null, 2f), iron = WorldKit.SharedToon(Iron, null, 2f);
             var along = Quaternion.Euler(90f, 0f, 0f);
             Part(go, u, new Vector3(-0.15f, 0.6f, 0f), Quaternion.identity, new Vector3(0.75f, 0.1f, 1.7f), timber);
             foreach (float z in new[] { -0.7f, 0.7f })
@@ -82,7 +82,7 @@ namespace Hollowtide.World
             var go = new GameObject("mason").transform;
             go.SetParent(root, false);
             float u = size / 2f;
-            Material rock = WorldKit.Toon(Rock, null, 2f), cut = WorldKit.Toon(CutStone, null, 2f), timber = WorldKit.Toon(Timber, null, 2f);
+            Material rock = WorldKit.SharedToon(Rock, null, 2f), cut = WorldKit.SharedToon(CutStone, null, 2f), timber = WorldKit.SharedToon(Timber, null, 2f);
             Part(go, u, new Vector3(0f, 0.56f, -0.25f), Quaternion.identity, new Vector3(1.6f, 0.18f, 0.95f), rock);
             foreach (float x in new[] { -0.55f, 0.55f })
                 Part(go, u, new Vector3(x, 0.24f, -0.25f), Quaternion.identity, new Vector3(0.36f, 0.48f, 0.75f), rock);

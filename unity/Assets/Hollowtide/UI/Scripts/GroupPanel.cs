@@ -258,12 +258,15 @@ namespace Hollowtide.UI
                 if (dm.ids.Count > 0) Send?.Invoke(dm, at);
                 return;
             }
-            // Too far (greyed): no walk any more, the message says the hero needs to be closer (13 Nov).
+            // Too far (greyed): the message says the hero needs to be closer, and he walks there and does it (14 Nov, Yassine).
             int ai = System.Array.FindIndex(Acts, x => x.act == act);
             if (ai >= 0 && actFar[ai])
             {
                 var cmds = Commands(act, s);
                 OnTooFar?.Invoke(cmds.Count > 0 ? cmds[0].at : s.hero.pos);
+                if (WalkStop(act, s, out var stop, out _)) { WalkThenDo?.Invoke(ToSend(act, s), stop); return; }
+                foreach (var (cmd, at) in ToSend(act, s)) Send?.Invoke(cmd, at);   // already close enough by now: just do it
+                if (act == Act.TakeDown) Clear();
                 return;
             }
             foreach (var (cmd, at) in ToSend(act, s)) Send?.Invoke(cmd, at);

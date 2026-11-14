@@ -196,8 +196,12 @@ namespace Hollowtide.UI
         // Sends one command without waiting. The shape stays drawn until the answer arrives.
         // A click this tool keeps back (nothing goes to the game): noted once, with the words the player saw (13 Nov).
         // A red ghost of one building, a take down or a mend still goes out and the game's own refusal is logged there.
+        public System.Action<string, Vector2?> OnRefused;   // a click blocked on screen: the refusal sound (14 Nov)
         void Blocked(IUiGame game, string tried, Vector2? at, string reason, string words)
-            => game.NoteBlocked(tried, Row?.kind, at, string.IsNullOrEmpty(reason) ? "no_reason" : reason, words);
+        {
+            game.NoteBlocked(tried, Row?.kind, at, string.IsNullOrEmpty(reason) ? "no_reason" : reason, words);
+            OnRefused?.Invoke(reason, at);
+        }
 
         string LineTool => Row != null && Row.mode == PlaceMode.Wall ? "PlaceWall" : "PlaceBelt";
 
@@ -1218,6 +1222,9 @@ namespace Hollowtide.UI
         public const float ReachSlide = 1f, ReachShowFor = 3f;
         public const string NightReachWords = "At night you can only build near the hero";
         public const string DayReachWords = "Day: you can build far from the hero again";
+        // Winter keeps the night size by day too (14 Nov, Yassine): the shrink as winter comes says so, and a winter dawn changes
+        // nothing, so it says nothing.
+        public const string WinterReachWords = "Winter: you can only build near the hero";
         static readonly Color ReachChangeColor = new Color(1f, 0.75f, 0.35f, 0.7f);
         float reachFrom, reachTo = -1f, reachStart = -10f;
         public float ShownReach { get; private set; }
@@ -1234,7 +1241,8 @@ namespace Hollowtide.UI
                 bool big = reachTo > 0f && target > 0f && Mathf.Abs(target - reachTo) / Mathf.Max(target, reachTo) > 0.3f;
                 if (big)
                 {
-                    LastReachWords = target < reachTo ? NightReachWords : DayReachWords;
+                    bool winterDay = s.clock.phase == UiPhase.Day && string.Equals(s.clock.seasonName, "winter", System.StringComparison.OrdinalIgnoreCase);
+                    LastReachWords = target < reachTo ? (winterDay ? WinterReachWords : NightReachWords) : DayReachWords;
                     OnStampDone?.Invoke(LastReachWords);
                 }
                 reachFrom = ShownReach; reachTo = target; reachStart = big ? now : now - ReachShowFor;   // a small change slides quietly

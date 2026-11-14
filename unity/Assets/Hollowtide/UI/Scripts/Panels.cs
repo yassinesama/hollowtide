@@ -57,10 +57,13 @@ namespace Hollowtide.UI
             var r = Check?.Invoke(cmd);
             string key = cmd.GetType().Name + "@" + Mathf.RoundToInt(at.x * 2) + "," + Mathf.RoundToInt(at.y * 2);
             float now = Time.unscaledTime;
-            bool tooFar = r != null && !r.Value.ok && r.Value.reason == GroupPlan.TooFar;
+            bool tooFar = r != null && !r.Value.ok && GroupPlan.IsFar(r.Value.reason);
             if (tooFar) farSeen[key] = now;
             else if (!(farSeen.TryGetValue(key, out float last) && now - last < FarHold && (r == null || r.Value.ok))) return null;
-            return new Walk { cmd = cmd, at = at, stop = at };
+            // 14 Nov, Yassine: the click says so AND the hero walks there and does it. The stop is worked out at the click.
+            float reach = s.buildCircles.Count > 0 ? s.buildCircles[0].radius : 0f;
+            var w = WalkPlan.Stop(s.hero.pos.x, s.hero.pos.y, new List<(float x, float y)> { (at.x, at.y) }, reach);
+            return new Walk { cmd = cmd, at = at, stop = w.far ? new Vector2(w.x, w.y) : s.hero.pos };
         }
 
         // A too far button: its words in grey (it still takes the click, to say why).
@@ -167,7 +170,7 @@ namespace Hollowtide.UI
             hint = UiKit.Label("hint", t, "", 13, UiKit.TextDim, TextAnchor.LowerLeft);
             hint.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(12, 12), new Vector2(-200, 30));
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
-            var d = UiKit.Button("dismantle", t, "Take down", 13, () => { if (SelectedIsUnit) { DismissClick(); return; } if (dismantleWalk != null) { OnTooFar?.Invoke(dismantleWalk.at); return; } onDismantle(); });
+            var d = UiKit.Button("dismantle", t, "Take down", 13, () => { if (SelectedIsUnit) { DismissClick(); return; } if (dismantleWalk != null) { OnTooFar?.Invoke(dismantleWalk.at); Go(dismantleWalk); return; } onDismantle(); });
             d.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));
             dismantle = d.gameObject;
             var e = UiKit.Button("edit", t, "Edit (E)", 13, () => OnEdit?.Invoke());
@@ -178,11 +181,11 @@ namespace Hollowtide.UI
             k.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-118, 10), new Vector2(68, 28));
             keep = k.gameObject;
             keep.SetActive(false);
-            upgrade =UiKit.Button("upgrade", t, "Reinforce", 13, () => { if (upgradeWalk != null) { OnTooFar?.Invoke(upgradeWalk.at); return; } OnUpgrade?.Invoke(SelectedId); });
+            upgrade =UiKit.Button("upgrade", t, "Reinforce", 13, () => { if (upgradeWalk != null) { OnTooFar?.Invoke(upgradeWalk.at); Go(upgradeWalk); return; } OnUpgrade?.Invoke(SelectedId); });
             upgrade.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 44), new Vector2(-24, 28));
             upgradeText = upgrade.GetComponentInChildren<Text>();
             dismantleText = d.GetComponentInChildren<Text>();
-            rebuild = UiKit.Button("rebuild", t, "Rebuild", 13, () => { if (rebuildWalk != null) { OnTooFar?.Invoke(rebuildWalk.at); return; } onRebuild(); });
+            rebuild = UiKit.Button("rebuild", t, "Rebuild", 13, () => { if (rebuildWalk != null) { OnTooFar?.Invoke(rebuildWalk.at); Go(rebuildWalk); return; } onRebuild(); });
             rebuild.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 10), new Vector2(180, 28));
             rebuildText = rebuild.GetComponentInChildren<Text>();
 

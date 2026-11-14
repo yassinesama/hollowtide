@@ -45,6 +45,7 @@ namespace Hollowtide.UI.Check
         [InlineData("cliff", "A cliff edge, build on a ramp or beside it")]
         [InlineData("forest", "Trees in the way here: take them down or go around")]   // "That is a wall of trees" rejected 12 Nov
         [InlineData("too_far_at_night", "Too far from the hero at night: build closer to him")]
+        [InlineData("too_far_in_winter", "Too far from the hero in winter: build closer to him")]
         [InlineData("deposit_full", "This deposit already has 4 mines: build on another one")]
         [InlineData("no_store", "It must touch a storehouse")]
         [InlineData("not_enough_item", "Not enough in your pile")]

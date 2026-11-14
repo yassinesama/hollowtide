@@ -40,6 +40,8 @@ namespace Hollowtide.UI
     public static class GroupPlan
     {
         public const string TooFar = "too_far";
+        // Every "the hero is too far" reason: by day, at night and in winter (sim, 13 and 14 Nov).
+        public static bool IsFar(string reason) => reason == TooFar || reason == "too_far_at_night" || reason == "too_far_in_winter";
 
         // What a wall piece or gate becomes when reinforced, or null at the top (8 Nov):
         // a wall piece goes to stone; a gate steps wood, plank, stone at the next gate's price.
@@ -91,7 +93,7 @@ namespace Hollowtide.UI
         {
             bill.asked++;
             if (!known) { bill.pending++; return; }
-            if (!ok) { bill.refused++; if (reason == TooFar) bill.far++; if (bill.firstReason == null) bill.firstReason = reason; return; }
+            if (!ok) { bill.refused++; if (IsFar(reason)) bill.far++; if (bill.firstReason == null) bill.firstReason = reason; return; }
             if (cost == null) return;
             foreach (var kv in cost)
             {

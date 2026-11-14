@@ -137,6 +137,7 @@ namespace Hollowtide.UI.Test
             into.specialEverySeconds = into.special != null ? 8f : 0f; into.specialIn = -1f;
             into.resists.Clear(); into.weakTo.Clear();
             if (kind == "dragon") { into.resists["fire"] = 0f; into.weakTo["frost"] = 1.5f; }
+            else if (kind == "golem") { into.resists["physical"] = 0f; into.resists["pierce"] = 0.25f; into.weakTo["lightning"] = 2f; }
             else { into.resists["pierce"] = 0.75f; into.weakTo["fire"] = 1.5f; }
             return true;
         }

@@ -330,6 +330,7 @@ namespace Hollowtide.UI
             Placement = new PlacementTool(Catalog);
             Placement.OnApplied = Applied;
             Placement.OnStampDone = Say;
+            Placement.OnRefused = Refused;
             overlay = new WorldOverlay(canvas, Catalog);
             IsTouch = ForceTouch || WantsTouch();
             Picked.Reach = IsTouch ? 0.6f : 0f;   // a finger beside a one metre belt still takes it
@@ -406,7 +407,7 @@ namespace Hollowtide.UI
             pause.OnEffects = v => Game.SetEffectsVolume(v);
             top.OnMenu = OpenPause;
             tech = new TechPage(safeRoot, Catalog);
-            tech.OnBuy = row => Game.Send(new Research { id = row.id }, r => Say(r.ok ? row.name + " learnt" : Catalog.ReasonText(r.reason)));
+            tech.OnBuy = row => Game.Send(new Research { id = row.id }, r => { Say(r.ok ? row.name + " learnt" : Catalog.ReasonText(r.reason)); if (!r.ok) Refused(r.reason, null); });
             top.OnTech = tech.Toggle;
             top.OnRedBadge = NextRed;
             tutorial.OnSkip = () => Send(new SkipTutorial());
@@ -594,7 +595,31 @@ namespace Hollowtide.UI
         // from a BuildingDamaged event. Goes through the fog test like every other sign.
         public void Float(string text, Vector2 simPos, Color color) => overlay?.Float(text, simPos, color);
         // A no the UI says itself, looking and sounding like a refusal from the game.
-        public void SayNo(string text, Vector2 simPos) { Float(text, simPos, UiKit.Bad); Sound("refused", simPos); }
+        public void SayNo(string text, Vector2 simPos) { Float(text, simPos, UiKit.Bad); Refused(null, simPos); }
+
+        // A hit an enemy shrugged off (14 Nov, Yassine): a small "immune" or "resisted" over it. World calls this on sim's Bounced
+        // (immune: no damage) and on a Hit sim flags as resisted. At most one mark per enemy every 0.8 s, so a volley is one mark.
+        public const float ShrugEvery = 0.8f;
+        readonly Dictionary<int, float> shruggedAt = new Dictionary<int, float>();
+        public string LastShrugWords { get; private set; }   // shots
+        public void HitShrugged(int enemyId, Vector2 simPos, bool immune)
+        {
+            float now = Time.unscaledTime;
+            if (shruggedAt.TryGetValue(enemyId, out float last) && now - last < ShrugEvery) return;
+            shruggedAt[enemyId] = now;
+            if (shruggedAt.Count > 200) shruggedAt.Clear();
+            LastShrugWords = immune ? "immune" : "resisted";
+            Float(LastShrugWords, simPos + new Vector2(0f, 1.2f), immune ? UiKit.TextDim : UiKit.Gold);
+        }
+
+        // Every refusal makes a sound (14 Nov, Yassine): a click blocked on screen or a no from the game. The sound event says
+        // which: RefusalSound.Plain, Far (the hero says he is too far) or HeroDown (he says he is down). LastRefusalSound: shots.
+        public string LastRefusalSound { get; private set; }
+        public void Refused(string reason, Vector2? at)
+        {
+            LastRefusalSound = RefusalSound.Of(reason);
+            Sound(LastRefusalSound, at);
+        }
 
         // Play again: ask the game for a new run, show "Restarting" until it answers, then clear
         // everything the UI remembers about the old run.
@@ -653,7 +678,7 @@ namespace Hollowtide.UI
                 var no = (cmd is PlaceBelt || cmd is PlaceBeltPiece ? Catalog.Words.BridgeShort(r.reason, r.bridges != null ? r.bridges.Count : 0, r.bridgeCost) : null)
                     ?? Catalog.ReasonText(r.reason, Game.State, TargetOf(cmd));
                 overlay.Float(string.IsNullOrEmpty(no) ? ReasonWords.NoReason : no, at, UiKit.Bad);   // never a silent no
-                Sound("refused", at);
+                Refused(r.reason, at);
                 // Already joined (13 Nov: he tried three times, the join was there but did not look like one): the line's
                 // tiles and the building pulse green for 2 s, so he sees where they are connected.
                 if (r.reason == "already_linked" && cmd is PlaceBelt joined) FlashJoined(joined);
@@ -992,6 +1017,7 @@ namespace Hollowtide.UI
             }
             farAt = at;
             farUntil = Time.unscaledTime + 2f;
+            Refused("too_far", at);
             farMessage.transform.SetAsLastSibling();
             farMessage.gameObject.SetActive(true);
             Debug.Log("ui: too far, the hero needs to be closer to " + at);
@@ -1268,7 +1294,7 @@ namespace Hollowtide.UI
                     var cmd = new PlaceBelt();
                     cmd.points.Add(hit.from); cmd.points.Add(hit.to);
                     var at = hit.pos;
-                    Game.Send(cmd, r => overlay.Float(r.ok ? "Repaired" : Catalog.ReasonText(r.reason), at, r.ok ? UiKit.Good : UiKit.Bad));
+                    Game.Send(cmd, r => { overlay.Float(r.ok ? "Repaired" : Catalog.ReasonText(r.reason), at, r.ok ? UiKit.Good : UiKit.Bad); if (!r.ok) Refused(r.reason, at); });
                     return;
                 }
             }

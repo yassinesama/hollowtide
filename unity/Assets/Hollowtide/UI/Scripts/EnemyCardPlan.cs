@@ -49,6 +49,25 @@ namespace Hollowtide.UI
             return string.Join(", ", parts);
         }
 
+        // What a hit of a damage kind does, on a chip beside its picture (14 Nov, Yassine): "x0.25", "x2", "immune" at 0.
+        public static string Mult(float scale)
+        {
+            if (scale <= 0f) return "immune";
+            float r = (float)System.Math.Round(scale, 2, System.MidpointRounding.AwayFromZero);
+            return "x" + r.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        // The chips of one row, in the order Scales uses: resists smallest first, weaknesses biggest first.
+        public static List<(string kind, string words)> Chips(IDictionary<string, float> scales, bool weak)
+        {
+            var chips = new List<(string kind, string words)>();
+            if (scales == null) return chips;
+            var list = new List<KeyValuePair<string, float>>(scales);
+            list.Sort((a, b) => weak ? b.Value.CompareTo(a.Value) : a.Value.CompareTo(b.Value));
+            foreach (var kv in list) chips.Add((kv.Key, kv.Key.Replace('_', ' ') + " " + Mult(kv.Value)));
+            return chips;
+        }
+
         // Damage and how often: "12 a hit, 1.5 hits a second".
         public static string Damage(float damage, float attacksPerSecond)
         {

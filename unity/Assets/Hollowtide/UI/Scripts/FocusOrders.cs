@@ -20,6 +20,7 @@ namespace Hollowtide.UI
 
         // For the screenshot log: the open card's enemy id (0 when closed) and the lit focus word.
         public int EnemyCardId => enemyCard != null ? enemyCard.EnemyId : 0;
+        public string EnemyChipWords => enemyCard != null ? enemyCard.ChipWords : "";   // shots
         public string FocusLit => focusRow != null && focusRow.Shown ? focusRow.Lit ?? "none" : null;
         string FocusTip => focusRow != null ? focusRow.HoverTip : null;
 
@@ -209,27 +210,109 @@ namespace Hollowtide.UI
             hpFill.rectTransform.anchorMax = new Vector2(max > 0 ? Mathf.Clamp01(hp / max) : 0f, 1f);
             var sb = new System.Text.StringBuilder();
             sb.Append("Health ").Append(Mathf.CeilToInt(hp)).Append('/').Append(Mathf.CeilToInt(max));
-            if (!known) { tags.text = ""; lines.text = sb.ToString(); FitHeight(); return; }
+            if (!known) { tags.text = ""; lines.text = sb.ToString(); chipsH = 0f; ChipWords = ""; foreach (var c in chips) c.SetActive(false); FitHeight(); return; }
             tags.text = EnemyCardPlan.Tags(card.boss, card.flies, card.onlyTowersHurt);
             sb.Append('\n').Append("Damage ").Append(EnemyCardPlan.Damage(card.damage, card.attacksPerSecond));
             sb.Append('\n').Append("Speed ").Append(card.speed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture));
             if (card.armor > 0f) sb.Append("   Armour ").Append(Mathf.RoundToInt(card.armor));
             if (card.attackRange > 2f) sb.Append("   Range ").Append(Mathf.RoundToInt(card.attackRange));
-            var res = EnemyCardPlan.Scales(card.resists, false);
-            if (res.Length > 0) sb.Append('\n').Append("Resists: ").Append(res);
-            var weak = EnemyCardPlan.Scales(card.weakTo, true);
-            if (weak.Length > 0) sb.Append('\n').Append("Weak to: ").Append(weak);
             var sp = EnemyCardPlan.SpecialLine(card.special, card.specialEverySeconds, card.specialIn);
             if (sp != null) sb.Append('\n').Append(sp);
             lines.text = sb.ToString();
+            ChipWords = "";
+            float y = -64f - Mathf.Ceil(lines.preferredHeight) - 6f;
+            int used = 0;
+            y = ChipRow("Resists", EnemyCardPlan.Chips(card.resists, false), UiKit.Bad, y, ref used);
+            y = ChipRow("Hurt most by", EnemyCardPlan.Chips(card.weakTo, true), UiKit.Good, y, ref used);
+            for (int i = used; i < chips.Count; i++) chips[i].SetActive(false);
+            chipsH = -64f - Mathf.Ceil(lines.preferredHeight) - 6f - y;
             FitHeight();
+        }
+
+        // What it resists and what hurts it, as chips (14 Nov, Yassine, golem first): the damage kind's picture and "x0.25",
+        // "immune" or "x2". A row starts with its caption and wraps inside the card. ChipWords: shots.
+        readonly List<GameObject> chips = new List<GameObject>();
+        float chipsH;
+        public string ChipWords { get; private set; } = "";
+        const float ChipH = 20f, CardInner = 306f;
+
+        float ChipRow(string caption, List<(string kind, string words)> row, Color tint, float y, ref int used)
+        {
+            if (row.Count == 0) return y;
+            ChipWords += (ChipWords.Length > 0 ? " | " : "") + caption + ": " + string.Join(", ", row.ConvertAll(c => c.words));
+            float x = 0f;
+            var head = Chip(used++);
+            Fill(head, null, caption, UiKit.TextDim);
+            float w = Width(head);
+            Put(head, x, y, w); x += w + 6f;
+            foreach (var (kind, words) in row)
+            {
+                var c = Chip(used++);
+                Fill(c, kind, words, tint);
+                w = Width(c);
+                if (x + w > CardInner && x > 0f) { x = 12f; y -= ChipH + 2f; }
+                Put(c, x, y, w); x += w + 8f;
+            }
+            return y - ChipH - 4f;
+        }
+
+        GameObject Chip(int i)
+        {
+            while (chips.Count <= i)
+            {
+                var go = new GameObject("chip", typeof(RectTransform));
+                go.transform.SetParent(root, false);
+                var pic = UiKit.Image("kind", go.transform, Color.white);
+                pic.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(16, 16));
+                var words = UiKit.Label("words", go.transform, "", 12, UiKit.Text, TextAnchor.MiddleLeft);
+                words.rectTransform.Place(Vector2.zero, new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(-20, 0));
+                words.horizontalOverflow = HorizontalWrapMode.Overflow;
+                chips.Add(go);
+            }
+            chips[i].SetActive(true);
+            return chips[i];
+        }
+
+        static void Fill(GameObject chip, string kind, string words, Color tint)
+        {
+            var pic = chip.transform.GetChild(0).GetComponent<Image>();
+            var text = chip.transform.GetChild(1).GetComponent<Text>();
+            pic.gameObject.SetActive(kind != null);
+            if (kind != null) UiIcons.Apply(pic, UiIcons.Group.Damage, kind, DamageColor(kind));
+            text.rectTransform.offsetMin = new Vector2(kind != null ? 20f : 0f, text.rectTransform.offsetMin.y);
+            text.text = words;
+            text.color = tint;
+        }
+
+        static float Width(GameObject chip)
+        {
+            var text = chip.transform.GetChild(1).GetComponent<Text>();
+            return Mathf.Ceil(text.preferredWidth) + (chip.transform.GetChild(0).gameObject.activeSelf ? 20f : 0f);
+        }
+
+        void Put(GameObject chip, float x, float y, float w)
+            => chip.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12 + x, y), new Vector2(w, ChipH));
+
+        // Until the damage pictures are drawn: a colour per kind.
+        public static Color DamageColor(string kind)
+        {
+            switch (kind)
+            {
+                case "fire": return new Color(0.95f, 0.45f, 0.15f);
+                case "frost": return new Color(0.45f, 0.75f, 1f);
+                case "lightning": return new Color(0.95f, 0.9f, 0.3f);
+                case "holy": return new Color(1f, 0.95f, 0.7f);
+                case "pierce": return new Color(0.75f, 0.65f, 0.45f);
+                case "rock": return new Color(0.55f, 0.42f, 0.3f);
+                default: return new Color(0.7f, 0.7f, 0.72f);   // physical
+            }
         }
 
         // The card grows with its text, so the buttons never sit on a line (12 Nov rule: every card).
         const float ButtonsH = 38f;
         void FitHeight()
         {
-            float h = Mathf.Ceil(64f + lines.preferredHeight + 4f + ButtonsH);
+            float h = Mathf.Ceil(64f + lines.preferredHeight + 4f + chipsH + ButtonsH);
             if (Mathf.Abs(root.sizeDelta.y - h) > 0.5f) root.sizeDelta = new Vector2(root.sizeDelta.x, h);
         }
     }

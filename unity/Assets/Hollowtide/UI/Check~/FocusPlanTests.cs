@@ -63,6 +63,21 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void The_card_chips_say_what_a_hit_does()
+        {
+            Assert.Equal("immune", EnemyCardPlan.Mult(0f));
+            Assert.Equal("x0.25", EnemyCardPlan.Mult(0.25f));
+            Assert.Equal("x2", EnemyCardPlan.Mult(2f));
+            Assert.Equal("x1.5", EnemyCardPlan.Mult(1.5f));
+            var golem = new Dictionary<string, float> { { "pierce", 0.25f }, { "physical", 0f } };
+            var chips = EnemyCardPlan.Chips(golem, false);
+            Assert.Equal("physical immune", chips[0].words);
+            Assert.Equal("pierce x0.25", chips[1].words);
+            Assert.Equal("pierce", chips[1].kind);
+            Assert.Empty(EnemyCardPlan.Chips(null, true));
+        }
+
+        [Fact]
         public void The_card_reads_resists_and_weaknesses()
         {
             var resists = new Dictionary<string, float> { { "frost", 0.75f }, { "fire", 0.5f } };

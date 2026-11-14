@@ -277,6 +277,32 @@ namespace Hollowtide.UI.Test
             if (ui.PauseOpen) { Press("resume"); yield return Frames(2); }
             Debug.Log("ui shot: Escape, enemy card " + ui.EnemyCardId + ", pause open " + ui.PauseOpen);
 
+            // 20q. The golem's card (14 Nov, Yassine): what it resists and what hurts it as chips, "immune", "x0.25", "x2"; then
+            // a shot it shrugs off pops "immune" over it.
+            {
+                var golemWrong = new System.Text.StringBuilder();
+                var golemAt = s.hero.pos + new Vector2(-6f, 2f);
+                game.AddEnemy("golem", golemAt, 800, 900);
+                yield return Frames(2);
+                Mouse(golemAt, down: true);
+                yield return Frames(1);
+                yield return new WaitForSeconds(0.5f);
+                string chipWords = ui.EnemyChipWords;
+                Debug.Log("ui shot: golem card chips '" + chipWords + "'");
+                ui.HitShrugged(-77, golemAt, true);
+                yield return Frames(2);
+                yield return Shot(dir, "ui-20q-golem-card.png");
+                foreach (var want in new[] { "physical immune", "pierce x0.25", "lightning x2" })
+                    if (!chipWords.Contains(want)) golemWrong.Append("ui-20q-golem-card.png: the card's chips say '" + chipWords + "', missing '" + want + "'\n");
+                if (ui.LastShrugWords != "immune") golemWrong.Append("ui-20q-golem-card.png: no 'immune' mark over the golem\n");
+                ui.ScriptedInput = new UiInput { mouse = ToScreen(golemAt), cancel = true };
+                yield return Frames(1);
+                Mouse(golemAt);
+                yield return Frames(1);
+                if (ui.PauseOpen) { Press("resume"); yield return Frames(2); }
+                if (golemWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), golemWrong.ToString());
+            }
+
             // Back as it was for the shots after: the hero home, nothing selected, no groups.
             game.Send(new HeroMove { pos = heroStart }, null);
             ui.ClearGroup();
@@ -917,7 +943,7 @@ namespace Hollowtide.UI.Test
 
             // 6l, 6m. The same ruins out of the hero's reach (13 Nov, Yassine: the walk distance flickered at every step):
             // the button is greyed with no number in it; pressed, the middle of the screen says "The hero needs to be
-            // closer" with a line to the hero, and nothing is sent. Checked into ui-overlaps.txt.
+            // closer" with a line to the hero, and the hero walks there to do it (14 Nov). Checked into ui-overlaps.txt.
             {
                 var wrecks = game.State.buildings.FindAll(x => x.kind == "arrow_tower");
                 var heroWas = game.State.hero.pos;
@@ -945,7 +971,8 @@ namespace Hollowtide.UI.Test
                 Debug.Log("ui shot: too far, label '" + label + "', message '" + message + "', sent " + (game.Sent.Count - sentBefore));
                 yield return Shot(dir, "ui-06m-hero-closer.png");
                 if (message != HollowtideUI.HeroCloserWords) farWrong.Append("ui-06m-hero-closer.png: the click said '" + message + "', wanted '" + HollowtideUI.HeroCloserWords + "'\n");
-                if (game.Sent.Count != sentBefore) farWrong.Append("ui-06m-hero-closer.png: the too far click sent " + (game.Sent.Count - sentBefore) + " command(s)\n");
+                // 14 Nov, Yassine: the message AND the walk: the first thing sent is the hero walking there.
+                if (game.Sent.Count == sentBefore || !(game.Sent[sentBefore] is HeroMove)) farWrong.Append("ui-06m-hero-closer.png: the too far click did not walk the hero (sent " + (game.Sent.Count - sentBefore) + " command(s))\n");
                 if (farWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), farWrong.ToString());
                 ui.ClearGroup();
                 game.FarReach = 0f;

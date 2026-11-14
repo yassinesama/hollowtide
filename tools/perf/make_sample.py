@@ -51,6 +51,7 @@ def main():
              "sim_step_ms_avg": round(sim, 3), "sim_step_ms_worst": round(sim * 2.2, 3), "steps": 100, "fill_ms_avg": 0.4, "fill_ms_worst": 1.1,
              "behind_ticks": max(0, int((sim + 0.4) * 100 / 50 - 95)), "dropped_ticks": 0, "belt_items": items, "enemies": enemies, "projectiles": enemies * 2 if phase == 2 else 0,
              "buildings": buildings, "units": 6 + day, "instances_drawn": drawn,
+             "draw_calls": int(900 + drawn * 0.7), "batches": int(700 + drawn * 0.5), "setpass_calls": int(80 + buildings * 1.5),
              "parts": {a: [round(b, 3), round(b * 2.5, 3)] for a, b in parts.items()},
              "sim_parts": {a: [round(b, 3), round(b * 2.2, 3), 100] for a, b in sim_parts.items()}}
         if k % 6 == 5:
@@ -58,7 +59,21 @@ def main():
             mono = 120 + g / 60 * (2.2 if heavy else 0.9) + rnd.random() * 4
             s.update({"mono_heap_mb": round(mono, 1), "mono_used_mb": round(mono * 0.7, 1), "unity_alloc_mb": round(310 + mono * 0.6, 1),
                       "unity_reserved_mb": round(420 + mono * 0.6, 1), "rss_mb": round(820 + mono * 1.4, 1), "gc0": gc,
-                      "cpu_percent": round(60 + avg * 3 + rnd.random() * 10, 1), "threads": 41})
+                      "cpu_percent": round(60 + avg * 3 + rnd.random() * 10, 1), "threads": 41,
+                      "gfx_mb": round(380 + g / 60 * (6 if heavy else 2), 1), "texture_mb": round(520 + g / 60 * (4 if heavy else 0.5), 1), "mesh_mb": round(140 + buildings * 0.8, 1),
+                      "material_mb": round(12 + day * 0.4, 1), "audio_mb": 64.0, "system_mb": round(900 + mono, 1),
+                      "textures": 410 + (k // 6 if heavy else 0), "meshes": 300 + buildings * 2, "materials": 190 + day * 3, "gameobjects": 4000 + drawn, "objects": 21000 + drawn * 3})
+        if k == 3 or (k > 3 and (k - 3) % 36 == 0):
+            grow = g / 60
+            lines.append({"kind": "breakdown", "t": round(t, 2),
+                          "textures": {"fog_sheet": [1, 64.0], "terrain_albedo": [1, 42.7], "shadow_atlas": [1, 32.0], "ui_atlas": [2, 16.0],
+                                       "item_icons": [1, 8.0], "rt_minimap": [int(1 + (grow if heavy else 0)), round(4.0 * (1 + (grow if heavy else 0)), 1)]},
+                          "meshes": {"terrain_chunk": [64, 48.0], "belt_curve": [1, 0.2 + grow * 0.01], "wall_plank": [int(10 + grow), round(3 + grow * 0.3, 1)],
+                                     "combined_trees": [16, 22.0], "tower_arrow": [buildings // 4, round(buildings * 0.05, 1)]},
+                          "materials": {"Universal Render Pipeline/Lit": [120 + day * 2, 6.0], "Hollowtide/Belt": [3, 0.4], "UI/Default": [40, 1.0]},
+                          "render_textures": ["fog_sheet 2048x2048 aa1 R8 x 4.0 MB", "shadow_atlas 2048x2048 aa1 Depth x 32.0 MB", "camera_target 1920x1080 aa4 ARGB32 x 31.6 MB"],
+                          "renderers": 4000 + drawn // 2,
+                          "renderers_by_place": {"World/Belts": items // 2, "World/Buildings": buildings * 6, "World/Trees": 1800, "World/Enemies": enemies * 3, "UI/Canvas": 220}})
         lines.append(s)
         if save:
             lines.append({"kind": "event", "event": "save", "ms": round(150 + rnd.random() * 70, 1), "tick": int(g * 20), "t": round(t - 1.2, 2), "kb": 900 + items // 3})

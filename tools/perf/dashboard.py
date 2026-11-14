@@ -29,6 +29,9 @@ FIELDS = {
     "sim_avg": "sim_step_ms_avg", "sim_worst": "sim_step_ms_worst", "fill_avg": "fill_ms_avg", "behind": "behind_ticks", "dropped": "dropped_ticks",
     "mono": "mono_heap_mb", "unity": "unity_alloc_mb", "resident": "rss_mb", "gc0": "gc0", "cpu": "cpu_percent",
     "items": "belt_items", "enemies": "enemies", "projectiles": "projectiles", "buildings": "buildings", "units": "units", "drawn": "instances_drawn",
+    "draw_calls": "draw_calls", "batches": "batches", "setpass": "setpass_calls",
+    "gfx_mb": "gfx_mb", "texture_mb": "texture_mb", "mesh_mb": "mesh_mb", "material_mb": "material_mb", "audio_mb": "audio_mb", "system_mb": "system_mb",
+    "n_textures": "textures", "n_meshes": "meshes", "n_materials": "materials", "n_gameobjects": "gameobjects", "n_objects": "objects",
 }
 # objects of named part: [avg ms, worst ms, ...]. "parts" is the world's draw and the UI refresh only, so it sums to less than the frame.
 PARTS = {"frame": "parts", "sim": "sim_parts"}
@@ -68,6 +71,7 @@ class Run:
         self.path = pathlib.Path(path)
         self.stamp = self.path.name.replace(".perf.jsonl", "")
         self.rows, self.events, self.meta, self.skipped = [], [], {}, 0
+        self.breakdowns = []   # kind "breakdown": 20 s in, then every 3 min (world, 14 Nov)
         for raw in self.path.read_text(errors="replace").splitlines():
             raw = raw.strip()
             if not raw:
@@ -80,6 +84,8 @@ class Run:
             kind = d.get("kind")
             if kind == "event" or (kind is None and EVENT in d):
                 self.events.append(d)
+            elif kind == "breakdown":
+                self.breakdowns.append(d)
             elif kind == "sample" and dig(d, FIELDS["frame_avg"]) is not None and dig(d, FIELDS["t"]) is not None:
                 row = {k: dig(d, p) for k, p in FIELDS.items()}
                 row["phase"] = PHASES.get(row["phase"], row["phase"])
@@ -332,6 +338,83 @@ def legend(items):
     return '<div class="lg">' + "".join(f'<span><i style="background:{c}"></i>{E(n)}</span>' for n, c in items) + "</div>"
 
 
+def xy_chart(runs, xs, series, unit, h=190):
+    """series: (label, values at xs in minutes, colour); bands and marks from the runs."""
+    vals = [v for _, ys, _ in series for v in ys if v is not None]
+    p, X, Y = frame_box(runs, max(vals, default=1), h, unit)
+    for label, ys, col in series:
+        p.append(poly(xs, ys, X, Y, col, 1.8))
+        for x, y in zip(xs, ys):
+            if y is not None:
+                p.append(f'<circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="2.6" fill="{col}"/>')
+    return f'<svg viewBox="0 0 {W} {h}" class="ch" role="img">{"".join(p)}</svg>'
+
+
+def bars(pairs, unit, col=BLUE):
+    """pairs: (name, value, detail). Plain horizontal bars, longest first."""
+    pairs = sorted(pairs, key=lambda x: x[1] or 0, reverse=True)
+    top = max((v or 0 for _, v, _ in pairs), default=1) or 1
+    rows = []
+    for name, v, detail in pairs:
+        rows.append(tip(f'<span class="cr"><span class="cn" title="">{E(name)}</span><span class="cb"><span style="width:{(v or 0) / top * 100:.0f}%;background:{col}"></span></span><span class="cv">{v:g} {E(unit)}</span></span>',
+                        E(f"{name}: {detail}")))
+    return '<div class="crs">' + "".join(rows) + "</div>"
+
+
+def breakdown_block(run, label):
+    """Where the native memory and the draw calls go, from the breakdown lines: over time for the biggest, and the latest in bars."""
+    bd = run.breakdowns
+    if not bd:
+        return ""
+    xs = [b.get("t", 0) / 60 for b in bd]
+    last = bd[-1]
+    out = [f'<h2>Where the memory and draw calls go{(" (" + E(label) + ")") if label else ""}</h2>',
+           f'<p class="sub">From the game\'s own inventory, taken 20 s in then every 3 minutes ({len(bd)} so far). The bars are the latest one, at {last.get("t", 0) / 60:.0f} min. Each list holds only the top entries the game writes.</p>']
+
+    def over_time(key, title, why, n=5, idx=1, unit="MB"):
+        latest = last.get(key) or {}
+        names = sorted(latest, key=lambda k: (latest[k][idx] if isinstance(latest[k], list) else latest[k]) or 0, reverse=True)[:n]
+        if not names:
+            return ""
+        series = []
+        for i, nm in enumerate(names):
+            ys = []
+            for b in bd:
+                v = (b.get(key) or {}).get(nm)
+                ys.append((v[idx] if isinstance(v, list) else v) if v is not None else None)
+            series.append((nm, ys, PALETTE[i % len(PALETTE)]))
+        return f'<div class="box"><h3>{tip(E(title), E(why))}</h3>{xy_chart([run], xs, series, unit)}{legend([(a, c) for a, _, c in series])}</div>'
+
+    def latest_bars(key, title, why, unit="MB", count_word="copies"):
+        d = last.get(key) or {}
+        if not d:
+            return ""
+        pairs = [(k, round(v[1], 1) if isinstance(v, list) else v, f"{v[0]} {count_word}, {v[1]:g} MB" if isinstance(v, list) else f"{v}") for k, v in d.items()]
+        return f'<div class="box"><h3>{tip(E(title), E(why))}</h3>{bars(pairs, unit)}</div>'
+
+    out.append(over_time("textures", "Biggest textures over time", "The five biggest images in memory at the latest inventory, and their size at each one before. A line that climbs is something being made again and again."))
+    out.append(over_time("meshes", "Biggest meshes over time", "The five biggest 3D shapes in memory, followed over the game."))
+    places = last.get("renderers_by_place") or {}
+    if places:
+        series, top = [], sorted(places, key=places.get, reverse=True)[:6]
+        for i, nm in enumerate(top):
+            series.append((nm, [(b.get("renderers_by_place") or {}).get(nm) for b in bd], PALETTE[i % len(PALETTE)]))
+        series.append(("all renderers", [b.get("renderers") for b in bd], WHITE))
+        out.append(f'<div class="box"><h3>{tip("Things drawn, by place in the scene", "Each renderer is one thing the screen may draw, which costs draw calls. Grouped by where it sits in the scene, so a group that keeps growing shows who adds them.")}</h3>{xy_chart([run], xs, series, "count")}{legend([(a, c) for a, _, c in series])}</div>')
+    grid = [latest_bars("textures", "Textures now, by MB", "The top 12 images by memory, with how many copies."),
+            latest_bars("meshes", "Meshes now, by MB", "The top 12 3D shapes by memory, with how many copies."),
+            latest_bars("materials", "Materials now, by shader", "The top 8 shaders, with how many materials use each and their memory.", count_word="materials")]
+    if places:
+        grid.append(f'<div class="box"><h3>{tip("Renderers now, by place", "The top 15 places in the scene by number of enabled renderers.")}</h3>{bars([(k, v, f"{v} renderers") for k, v in places.items()], "")}</div>')
+    grid = [g_ for g_ in grid if g_]
+    if grid:
+        out.append('<div class="pair">' + "".join(f"<div>{g_}</div>" for g_ in grid) + "</div>")
+    rts = last.get("render_textures") or []
+    if rts:
+        out.append(f'<div class="box"><h3>{tip("Render textures now", "Images the game draws into, like the fog or a shadow map. Each line: name, size, anti aliasing, format, memory.")}</h3><div class="tw"><table>' + "".join(f"<tr><td>{E(str(x))}</td></tr>" for x in rts) + "</table></div></div>")
+    return "".join(out)
+
+
 def corr_strip(run):
     out = []
     for name, r, key in correlations(run):
@@ -386,9 +469,9 @@ svg.ch { width:100%; height:auto; display:block; }
 .lg { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; color:#aab2bc; margin-top:6px; }
 .lg i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
 .crs { display:flex; flex-direction:column; gap:6px; }
-.cr { display:grid; grid-template-columns:110px minmax(0,1fr) 52px; gap:10px; align-items:center; font-size:14px; }
+.cr { display:grid; grid-template-columns:minmax(80px,140px) minmax(0,1fr) 72px; gap:10px; align-items:center; font-size:14px; }
 .cb { height:12px; background:#0f1216; border-radius:6px; overflow:hidden; } .cb span { display:block; height:100%; }
-.cv { text-align:right; font-variant-numeric:tabular-nums; }
+.cv { white-space:nowrap; text-align:right; font-variant-numeric:tabular-nums; }
 .tw { overflow-x:auto; } table { border-collapse:collapse; width:100%; font-size:13px; }
 th { text-align:left; color:#aab2bc; font-weight:600; padding:5px 8px; border-bottom:1px solid #39414c; white-space:nowrap; }
 td { padding:5px 8px; border-bottom:1px solid #232932; white-space:nowrap; } td.num { text-align:right; font-variant-numeric:tabular-nums; }
@@ -469,12 +552,17 @@ def page(runs, refresh=None):
         ("Belt items and enemies", "What is alive in the world.", [("belt items", "items", AMBER), ("enemies", "enemies", RED), ("buildings", "buildings", STONE_C), ("units", "units", TEAL), ("shots", "projectiles", PINK)], "count"),
         ("Rules falling behind", "Rule steps the game could not run in time (behind) or gave up on (dropped). Above 0 means the rules cannot keep up.", [("behind", "behind", AMBER), ("dropped", "dropped", RED)], "ticks"),
         ("Things drawn", "Objects drawn per image.", [("drawn", "drawn", BLUE)], "count"),
+        ("Draw calls", "Orders sent to the graphics card per image. Fewer is faster. A set pass is a change of material, the expensive kind.", [("draw calls", "draw_calls", RED), ("batches", "batches", AMBER), ("set pass", "setpass", PURPLE)], "per image"),
+        ("Unity's memory by kind", "Unity's own counters, every 30 s: graphics, textures, meshes, materials, sound, system.", [("graphics", "gfx_mb", RED), ("textures", "texture_mb", BLUE), ("meshes", "mesh_mb", AMBER), ("materials", "material_mb", PURPLE), ("audio", "audio_mb", TEAL), ("system", "system_mb", PINK)], "MB"),
+        ("Unity objects", "How many of each kind exist. A count that only climbs is something created and never freed.", [("objects", "n_objects", WHITE), ("game objects", "n_gameobjects", BLUE), ("materials", "n_materials", PURPLE), ("meshes", "n_meshes", AMBER), ("textures", "n_textures", TEAL)], "count"),
     ]
     for name, why, series, unit in charts:
         if not any(v is not None for r in runs for _, k, _ in series for v in r.col(k)):
             continue
         p.append(f'<div class="box"><h3>{tip(E(name), E(why))}</h3>{line_chart(runs, series, unit)}{legend([(a, c) for a, _, c in series])}{bands}</div>')
 
+    bds = [breakdown_block(r, r.label if two else "") for r in runs]
+    p.append("".join(bds))
     p.append('<h2>Where the time goes</h2>')
     for kind, name, why in (("frame", "Where one image's time goes", "Each colour is one named part of drawing an image, stacked. The rest is what the game does not split yet. The rules are not here: they run on their own thread."), ("sim", "Where the rules step goes", "Each colour is one named part of the game rules, stacked.")):
         blocks = []

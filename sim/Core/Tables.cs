@@ -449,6 +449,10 @@ namespace Hollowtide.Core
         public readonly NameTable NodeKinds = new NameTable();
         /// <summary>Node kinds that stand in the way (trees): the path cell under one is solid for every walker, unit and climber while it has anything left.</summary>
         public int[] BlockingNodeKinds = new int[0];
+        /// <summary>14 Nov (Yassine): at most this many mines on one deposit (a node that is no tree); 0 no cap. limits.json minesPerDeposit, 4.</summary>
+        public int MinesPerDeposit = 4;
+        /// <summary>14 Nov (Yassine): a deposit never runs out, the quarry too (limits.json depositsUnlimited, true for the game; a bare World keeps them finite); trees unchanged.</summary>
+        public bool DepositsUnlimited;
         public readonly List<EnemyKind> Enemies = new List<EnemyKind>();
         public readonly List<UnitKind> Units = new List<UnitKind>();
         public readonly List<BuildingKind> Buildings = new List<BuildingKind>();

@@ -179,7 +179,7 @@ namespace Hollowtide.Game
                         if (taskTimer >= h.GatherSecondsPerItem)
                         {
                             taskTimer -= h.GatherSecondsPerItem;
-                            n.Remaining -= 1f;
+                            if (!World.Unlimited(n.Kind)) n.Remaining -= 1f;   // 14 Nov: a deposit never runs out
                             AddToSlot(gs, n.Item);
                             World.Stats.ItemsProduced++;
                             events.Add((int)EventType.HeroLoaded, heroUnitId, n.Item, n.Id, 1, heroPos);

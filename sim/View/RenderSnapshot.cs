@@ -226,6 +226,11 @@ namespace Hollowtide.Bridge
         public readonly float[] NodeX = new float[8192], NodeY = new float[8192], NodeRadius = new float[8192], NodePurity = new float[8192];
         // Each row's share left, 0 to 1.
         public readonly float[] NodeLeft = new float[8192];   // the sim's node cap (wooded maps carry about 3100 trees)
+        // 14 Nov, a click on a resource (State.NodeInfo): its full amount, never running out (a deposit), the mines on it, and the cap for all.
+        public readonly float[] NodeMaxAmount = new float[8192];
+        public readonly bool[] NodeUnlimited = new bool[8192];
+        public readonly int[] NodeMines = new int[8192];
+        public int NodeMineCap;
         // Splitters: where each one stands and its turn; Version changes when one is added or removed.
         public int SplitterCount, SplitterVersion;
         public readonly int[] SplitterId = new int[1024], SplitterRotation = new int[1024];

@@ -22,6 +22,7 @@ namespace Hollowtide.View
         int roadVersion = -1;
         List<List<Vec2>> roads;
         float outpostSees;
+        int[] minesOn = new int[0];   // per node slot, the mines on it (World.MinesPerNode)
 
         // Where each item stood one tick ago, so the world draws it between there and here and never
         // guesses ahead: a guess slides a blocked item forward, then the next tick snaps it back.
@@ -432,6 +433,9 @@ namespace Hollowtide.View
             s.SplitterCount = sc; s.SplitterVersion = ssig;
             var ns = st.Nodes;
             int nc = 0, nodeSig = 17;
+            if (minesOn.Length < ns.High) minesOn = new int[Math.Max(ns.High, minesOn.Length * 2)];
+            sim.World.MinesPerNode(minesOn);
+            s.NodeMineCap = sim.Content.Tables.MinesPerDeposit;
             for (int slot = 0; slot < ns.High && nc < s.NodeLeft.Length; slot++)
             {
                 if (!ns.IsAlive(slot)) continue;
@@ -439,6 +443,7 @@ namespace Hollowtide.View
                 if (n.Kind < 0) continue;
                 s.NodeId[nc] = n.Id; s.NodeKind[nc] = st.NodeKindName(n.Kind); s.NodeX[nc] = n.Pos.x; s.NodeY[nc] = n.Pos.y;
                 s.NodeRadius[nc] = n.Radius; s.NodePurity[nc] = n.Purity; s.NodeAmount[nc] = (int)n.Remaining;
+                s.NodeMaxAmount[nc] = n.MaxAmount > 0 ? n.MaxAmount : n.Initial; s.NodeUnlimited[nc] = sim.World.Unlimited(n.Kind); s.NodeMines[nc] = minesOn[slot];
                 nodeSig = unchecked(nodeSig * 31 + n.Id);
                 s.NodeLeft[nc++] = n.Initial > 0 ? Math.Max(0f, n.Remaining / n.Initial) : 1f;
             }

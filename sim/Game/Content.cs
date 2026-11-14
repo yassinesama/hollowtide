@@ -565,6 +565,8 @@ namespace Hollowtide.Game
             // Limits first: they size everything.
             var lim = new Limits();
             g.StoneHpScale = J.F(c.Limits, "stoneHpScale", 2f);
+            t.MinesPerDeposit = J.I(c.Limits, "minesPerDeposit", 4);
+            t.DepositsUnlimited = J.B(c.Limits, "depositsUnlimited", true);
             g.CrowdSpacing = J.F(c.Limits, "crowdSpacing", g.CrowdSpacing);
             g.PortalWidth = J.F(c.Limits, "portalWidthTiles", 5f) * TileSize;
             g.PortalSpawnSeconds = J.F(c.Limits, "portalSpawnSeconds", 2f);

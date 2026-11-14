@@ -37,7 +37,7 @@ namespace Hollowtide.Core
                             while (b.ExtractCarry >= 1f && n.Remaining >= 1f && b.OutTotal < k.OutputCap)
                             {
                                 b.ExtractCarry -= 1f;
-                                n.Remaining -= 1f;
+                                if (!Unlimited(n.Kind)) n.Remaining -= 1f;   // 14 Nov: a deposit never runs out
                                 b.Out[n.Item]++;
                                 b.OutTotal++;
                                 Stats.ItemsProduced++;

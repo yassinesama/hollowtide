@@ -120,6 +120,8 @@ namespace Hollowtide.UI
             // Once he has made one 1 tile turn in this drag, every turn locks after 1 tile (a zigzag keeps going, 14 Nov).
             public bool Zigzag { get; private set; }
             public (int x, int y) LastCorner => corners[corners.Count - 1];
+            // The live leg's way (0 across, 1 up and down) and the corner it starts from; false while it has no way yet.
+            public bool LiveAxis(out int ax, out (int x, int y) from) { ax = axis; from = corners[corners.Count - 1]; return axis >= 0; }
 
             // The pointer is over this tile now. precise (14 Nov, Yassine: "if there is a building nearby, we have to be more
             // precise so we can have the 1 tile bit"): near something built or blocking, or resting on the tile, a turn

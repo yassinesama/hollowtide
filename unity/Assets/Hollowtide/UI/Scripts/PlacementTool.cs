@@ -697,7 +697,7 @@ namespace Hollowtide.UI
                     return;
                 }
             }
-            if (input.leftDown && !input.overUi) { pressing = true; drawn = false; gesture = null; pressScreen = input.mouse; pressGround = p; pressRaw = groundRaw; }
+            if (input.leftDown && !input.overUi) { pressing = true; drawn = false; gesture = null; lastGhost.Clear(); pressScreen = input.mouse; pressGround = p; pressRaw = groundRaw; }
             // The finger or mouse has to move a little before it counts as drawing.
             if (pressing && !drawn && input.leftHeld && (input.mouse - pressScreen).magnitude > 12f)
             {
@@ -743,7 +743,7 @@ namespace Hollowtide.UI
                     // Resting a quarter of a second on a tile makes a 1 tile turn lock there (14 Nov, his canyon zigzag).
                     if (c != restCell) { restCell = c; restSince = Time.unscaledTime; }
                     bool rested = Time.unscaledTime - restSince >= BeltGesture.RestSeconds;
-                    gesture.Move((snapped.x, snapped.y), TileEnd(groundRaw, game).id, rested);
+                    gesture.Move((groundRaw.x, groundRaw.y), TileEnd(groundRaw, game).id, rested);   // raw: the 1 tile step needs intent
                 }
                 // The far end too (13 Nov, Yassine: "true for output"): a building under the pointer lights green, the belt goes into it.
                 if (Row.mode == PlaceMode.Belt && dragTo.id != 0 && dragTo.id != dragFrom.id) { EndLit = dragTo.id; LightGreen(state, dragTo.id); }
@@ -1515,6 +1515,8 @@ namespace Hollowtide.UI
             // The game's answer per tile (13 Nov, Yassine's all red drag): the line green, a red box only on the tiles that
             // block it, a replace box on the tiles over a belt already there. Without it, the whole line by ok as before.
             var perTile = Row.mode == PlaceMode.Belt && known && cmds.Count > 0 ? Ask(game, cmds[0], out _).lineTiles : null;
+            // What he sees now, for the release (14 Nov, case 26: "the ghost doesn't match what's built").
+            if (Row.mode == PlaceMode.Belt && cmds.Count > 0 && cmds[0] is PlaceBelt shownBelt) { lastGhost.Clear(); lastGhost.AddRange(shownBelt.points); }
             int replacing = 0;
             if (perTile != null && perTile.Count > 0) col = YesGhost;
             // A yes with a blocking tile in it: the game lays the line only up to that tile (13 Nov evening, his row through a mine).
@@ -1763,6 +1765,11 @@ namespace Hollowtide.UI
             float h = Row.mode == PlaceMode.Wall ? 1.2f : 0.25f;
             if (Row.mode == PlaceMode.Belt && cmds.Count > 0 && cmds[0] is PlaceBelt sentBelt)
             {
+                // What he saw when he let go is what is sent, tile for tile (14 Nov, case 26): the release frame works the line
+                // out again, and a late answer from the game could change it; then the last ghost goes instead.
+                bool same = SamePoints(lastGhost, sentBelt.points);
+                Debug.Log("ui: belt release, ghost " + PointsWords(lastGhost) + " | worked out " + PointsWords(sentBelt.points) + " | " + (same || lastGhost.Count < 2 ? "same" : "differs, the ghost is sent"));
+                if (!same && lastGhost.Count >= 2) { sentBelt.points.Clear(); sentBelt.points.AddRange(lastGhost); }
                 Debug.Log("ui: belt sent with " + sentBelt.points.Count + " points, " + (roadWay ?? "?") + ", pressed on " + (sentBelt.pressedOn?.ToString() ?? "-") + ", released on " + (sentBelt.releasedOn?.ToString() ?? "-"));
                 // A line laid only up to a blocking tile says so once it is down (13 Nov evening: 2 of 7 tiles, silently).
                 var cutAnswer = Ask(game, sentBelt, out bool askedBefore);
@@ -1786,6 +1793,15 @@ namespace Hollowtide.UI
             }
             foreach (var c in cmds) SendOne(game, c, at, h);
         }
+
+        readonly List<Vector2> lastGhost = new List<Vector2>();
+        static bool SamePoints(List<Vector2> a, List<Vector2> b)
+        {
+            if (a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++) if ((a[i] - b[i]).sqrMagnitude > 0.0001f) return false;
+            return true;
+        }
+        public static string PointsWords(List<Vector2> pts) => pts == null || pts.Count == 0 ? "none" : string.Join(" ", pts.ConvertAll(q => "(" + q.x.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "," + q.y.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + ")"));
 
         void SendOne(IUiGame game, UiCommand c, Vector2 at, float h)
         {

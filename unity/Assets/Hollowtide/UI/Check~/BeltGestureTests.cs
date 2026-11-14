@@ -224,6 +224,29 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void A_long_straight_drag_beside_buildings_keeps_straight_when_the_hand_drifts_half_a_tile()
+        {
+            // 14 Nov, case 26 (tick 6130): south along x 9.5 from y 43.5 beside buildings, the hand drifting to x 8.95 (the tile
+            // edge is 9.0) for y 35.5 to 32.5 and 30.5 to 29.5. Sent before: four 1 tile jogs. Wanted: one straight leg.
+            var game = new Stand();
+            for (float y = 29.5f; y <= 43.5f; y += 1f) game.towers.Add((11.5f, y));
+            var g = new BeltGesture(1f, game);
+            g.Press((9.5f, 43.5f), 0);
+            for (float y = 42.5f; y >= 29.5f; y -= 1f)
+            {
+                bool drift = (y <= 35.5f && y >= 32.5f) || y <= 30.5f;
+                g.Move((drift ? 8.95f : 9.4f, y), 0);
+            }
+            Assert.Equal(new List<(float, float)> { (9.5f, 43.5f), (9.5f, 29.5f) }, g.Line().points);
+            // The same drag with the pointer really a tile over (x 8.5) keeps the steps, as a stair beside the towers.
+            var stair = new BeltGesture(1f, game);
+            stair.Press((9.5f, 43.5f), 0);
+            for (float y = 42.5f; y >= 39.5f; y -= 1f) stair.Move((9.5f, y), 0);
+            stair.Move((8.5f, 39.5f), 0); stair.Move((8.5f, 38.5f), 0); stair.Move((8.5f, 37.5f), 0);
+            Assert.Equal(new List<(float, float)> { (9.5f, 43.5f), (9.5f, 39.5f), (8.5f, 39.5f), (8.5f, 37.5f) }, stair.Line().points);
+        }
+
+        [Fact]
         public void A_line_never_runs_over_itself()
         {
             var g = new BeltGesture(1f, new Stand());

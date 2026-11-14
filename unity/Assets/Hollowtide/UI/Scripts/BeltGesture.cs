@@ -70,6 +70,7 @@ namespace Hollowtide.UI
         // has stayed on this tile a quarter of a second. A turn locks after 1 tile when rested or when anything is within 2
         // tiles of the pointer or the last corner (PathPlan.Sketch.Move), after 2 in open ground.
         public const float NearTiles = 2f, RestSeconds = 0.25f;
+        public const float StepIntent = 0.85f;   // tiles off the line before a 1 tile step counts near buildings
         public void Move((float x, float y) at, int overBuilding, bool rested = false)
         {
             pointer = at; this.overBuilding = overBuilding;
@@ -82,6 +83,16 @@ namespace Hollowtide.UI
                 else if (!leftBuilding) { leftBuilding = true; sketch = PathPlan.Sketch.OutOf(lastInside, c); }
             }
             bool precise = rested || game.Near(at, NearTiles * tile) || game.Near(Centre(sketch.LastCorner), NearTiles * tile);
+            // Near buildings a 1 tile step needs intent (14 Nov, case 26: a long straight drag beside buildings came out with
+            // four 1 tile jogs): the pointer must be most of a tile off the line, not just over the tile edge. A hand drifting
+            // half a tile stays on the line; resting on the side tile still locks it.
+            if (precise && !rested && sketch.LiveAxis(out int ax, out var from))
+            {
+                var fc = Centre(from);
+                float off = ax == 0 ? (at.y - fc.y) / tile : (at.x - fc.x) / tile;
+                int across = ax == 0 ? c.y - from.y : c.x - from.x;
+                if (System.Math.Abs(across) == 1 && System.Math.Abs(off) < StepIntent) c = ax == 0 ? (c.x, from.y) : (from.x, c.y);
+            }
             sketch.Move(c.x, c.y, precise);
         }
 
@@ -118,7 +129,7 @@ namespace Hollowtide.UI
             if (line.releasedOn != 0) line.inPort = NearestFree(game.Inputs(line.releasedOn));
             var cells = sketch.Cells();
             LastCells = cells;
-            bool reached = line.releasedOn == 0 && game.BeltOn(pointer) && PathPlan.ReachBelt(cells, Cell(pointer));
+            bool reached = line.releasedOn == 0 && game.BeltOn(Centre(Cell(pointer))) && PathPlan.ReachBelt(cells, Cell(pointer));
             if (cells.Count < 2) { line.points.Add(Centre(cells[0])); line.how = "one tile"; return line; }
             // A straight flick from a building onto another: the game's route between them.
             if (PathPlan.IsFlick(cells) && pressedOn != 0 && line.releasedOn != 0)

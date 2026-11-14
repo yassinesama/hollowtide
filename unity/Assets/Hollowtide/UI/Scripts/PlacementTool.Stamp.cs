@@ -286,6 +286,9 @@ namespace Hollowtide.UI
             game.Send(cmd, r =>
             {
                 pending.Remove(shape);
+                // The game laid something else than was sent (14 Nov, case 26): said, so a report names who changed it.
+                if (cmd is PlaceBelt sentLine && r.ok && r.points != null && r.points.Count >= 2 && !SamePoints(r.points, sentLine.points))
+                    Debug.Log("ui: belt laid differs from sent: sent " + PointsWords(sentLine.points) + " | laid " + PointsWords(r.points));
                 if (r.ok && used != null) catalog.groupPick[used.group] = used.kind;
                 if (r.ok && !(cmd is Remove)) placedSome = true;
                 if (r.ok && entry != null) Note(cmd, r, entry, fresh, game.State);

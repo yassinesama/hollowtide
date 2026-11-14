@@ -26,7 +26,7 @@ PILES = {
 GLOW = [230, 332, 368, 593, 809, 854, 1094, 1094, 1142]
 # before: the last window of the run; after: the measured resume of his save (None until it arrives)
 TABLE = [("frame, median ms", "66.7", None), ("draw calls, median", "6339", None), ("enabled renderers", "3593", None),
-         ("Glow materials", "1142", None), ("process memory, peak MB", "1904", None)]
+         ("Glow materials", "1142", None), ("memory in RAM (resident), peak MB", "1904", None), ("memory incl. compressed (top, 19:48), MB", "3234", None)]
 
 
 def g_conveyor():
@@ -227,9 +227,9 @@ STEPS = [
     ("What we measured in his game", lambda: g_measured() + g_split(), d_split,
      "His game on the 19:24 build. The rules were fine after the FindSmash fix: at most 4.7 ms a step with 2000 enemies. The frame was not: its median went from 8.4 ms in the first minutes to 35.9 ms at minute 21 and 66.7 ms at minute 24 (about 15 images a second), with single frames up to 400 ms. Draw calls went from about 570 to 6339 (median of the last 3 minutes, up to 6775), setpass calls almost as many (up to 6566). The game's own timed drawing code was only 2 to 4.6 ms: the rest was the engine pushing unbatched orders.",
      "The query was fast; the time went in the driver making thousands of round trips.",
-     "Medians per 3 minute window of the perf file 2026-11-14-192516-valley.perf.jsonl, windows with fewer than 10 images left out. Process memory in this run: 1.49 to 1.90 GB."),
+     "Medians per 3 minute window of the perf file 2026-11-14-192516-valley.perf.jsonl, windows with fewer than 10 images left out. Memory in this run, two ways: the perf file's resident figure (what sits in RAM right now) peaked at 1.90 GB; the system tool top read 3.2 GB at 19:48 (3234 MB, which also counts memory the system compressed to save room)."),
     ("How much it grew", g_growth, d_growth,
-     "Every 3 minutes the game lists what it draws. Enabled renderers: 362, 696, 750, 1252, 1221, 1442, 2132, 3417, 3593 in 24 minutes. By pile: maker pieces 63 to 600, preview arrows 105 to 672, ammo rack parts 12 to 239, worker figure parts 36 to 162. Glow materials 230 to 1142. Unnamed meshes 0.7 to 30 MB. The factory had at most 139 buildings, and enemies stayed at 2000 from minute 15 while the frame kept slowing: the growth was not the factory.",
+     "Every 3 minutes the game lists what it draws. Enabled renderers: 362, 696, 750, 1252, 1221, 1442, 2132, 3417, 3593 in 24 minutes. By pile: maker pieces 63 to 600, preview arrows 105 to 672, ammo rack parts 12 to 239, worker figure parts 36 to 162. Glow materials 230 to 1142. Unnamed meshes 0.7 to 30 MB. Memory: 1.90 GB in RAM at its peak, 3.2 GB counting the part the system compressed. The factory had at most 139 buildings, and enemies stayed at 2000 from minute 15 while the frame kept slowing: the growth was not the factory.",
      "A table that grows with time, not with the business: rows nobody deletes, a connection or file handle leak.",
      "From the breakdown lines of the same file. A pile missing at one point was outside that line's top 15, not gone."),
     ("Why: three leaks", lambda: g_maker() + g_preview() + g_parts(), d_cleanup,
@@ -247,7 +247,7 @@ STEPS = [
     ("Measure again", g_after, d_after,
      "The same measurements on his same save, resumed on the fixed build. The table fills in once the measured resume is done.",
      "Run the same load test on both builds.",
-     "Before: the last 3 minutes of his 19:24 game (frame and draw calls), the last breakdown line (renderers, materials) and the run's peak memory."),
+     "Before: the last 3 minutes of his 19:24 game (frame and draw calls), the last breakdown line (renderers, materials), the run's peak resident memory from the perf file, and top's reading at 19:48, which also counts compressed memory."),
 ]
 
 

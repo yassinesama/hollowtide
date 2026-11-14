@@ -59,7 +59,7 @@ namespace Hollowtide.World
             }
             if (move != Vector3.zero) Unlock();
             // H finds the hero: back to following him, and a jump there at once, even with a build tool in hand (11 Nov).
-            if (Input.GetKeyDown(KeyCode.H)) { Relock(); if (HeroFocus != null) Focus = HeroFocus(); }
+            // H belongs to the UI since 14 Nov (H selects the hero, H twice finds him through OnFindHero, Shift+H is Recall).
             if (Input.GetKeyDown(KeyCode.Home) && HomeFocus != null) Focus = HomeFocus();
             // Turn on Q and E (Yassine vetoed moving them; the bar letters moved instead).
             if (Input.GetKey(KeyCode.Q)) Yaw -= 70f * dt;
@@ -231,17 +231,20 @@ namespace Hollowtide.World
         // lets go until the next lock. ExternalControl (the playtest camera) switches all of it off.
         public static Func<bool> InBuildMode;
         public static bool ExternalControl;
-        public bool Locked = true;
-        bool wasBuild;
+        // 14 Nov evening (Yassine: "something annoying which always brings me back to the hero while I play or place things. Stop that"):
+        // the camera moves only when he moves it or asks. It starts unlocked after one jump to him; FindHero (the UI's find-the-hero)
+        // jumps there and follows him until he moves the camera himself. Leaving a tool no longer glides back to him.
+        public bool Locked;
+        bool startJumped;
         public void Relock() { Locked = true; }
+        public void FindHero() { Locked = true; if (HeroFocus != null) Focus = HeroFocus(); }
         void Unlock() { Locked = false; }
 
         void FollowHero(float dt)
         {
             if (ExternalControl || HeroFocus == null) return;
             bool build = InBuildMode != null && InBuildMode();
-            if (wasBuild && !build) Locked = true;   // out of build mode: back to the hero
-            wasBuild = build;
+            if (!startJumped) { startJumped = true; Focus = HeroFocus(); }
             if (!Locked || build) return;
             Focus = Vector3.Lerp(Focus, HeroFocus(), 1f - Mathf.Exp(-5f * dt));
         }

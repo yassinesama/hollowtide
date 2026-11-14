@@ -189,7 +189,7 @@ namespace Hollowtide.World
                 CameraRig.InBuildMode = () => hud.BuildMode;
                 // The belt tool in hand: every building on screen shows its ins and outs.
                 WorldGame.AllSockets = () => hud.Placement.Active && hud.Placement.Row != null && hud.Placement.Row.mode == PlaceMode.Belt;
-                hud.OnFindHero = () => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; r?.Relock(); };
+                hud.OnFindHero = () => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; r?.FindHero(); };   // jump to him and follow (14 Nov)
                 // A tap on the minimap: the camera goes there and lets go of the hero.
                 hud.OnMinimapGo = p => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; if (r == null) return; r.Locked = false; r.Focus = WorldKit.ToWorld(p.x, p.y); };
                 ui.Catalog = UiGameBridge.MakeCatalog(allContent, MaxRing);

@@ -1044,8 +1044,9 @@ namespace Hollowtide.World
 
             // Case 5: one press on the sawmill, the pointer on each of the 4 sides of the Hearthfire: 4 different entries. Needs the sim's named
             // entries (the free one nearest the cursor); until they are in, waiting, never a pass.
-            bool named = typeof(Hollowtide.Game.Sim).GetMethod("RouteToEntry") != null || typeof(Hollowtide.Game.Sim).GetMethod("Entries") != null;
-            if (!named) Waiting("his case 5: four sides of the Hearthfire, four entries", "the sim's named entries are not in this build");
+            // The sim's named ports (shift-sim, 14 Nov): Sim.Inputs(int buildingId), a fixed order, a port being its index there.
+            bool named = typeof(Hollowtide.Game.Sim).GetMethod("Inputs", new[] { typeof(int) }) != null;
+            if (!named) Waiting("his case 5: four sides of the Hearthfire, four entries", "the sim's named ports (Sim.Inputs) are not in this build");
             else
             {
                 var entries = new List<string>();

@@ -12,7 +12,7 @@ namespace Hollowtide.Game
         public Result Apply(Command command)
         {
             Recorder?.Invoke(TickCount, command);
-            played.Add((TickCount, command));
+            playedLines.Add(CommandLog.Line(TickCount, command));
             var r = Run(command, apply: true);
             if (r.Ok && command is HeroMove || r.Ok && command is HeroGather || r.Ok && command is HeroLoad || r.Ok && command is HeroUnload || r.Ok && command is HeroSteer) heroIdle = HeroIdle.None; // a new order: the last stop's reason is over
             return r;
@@ -376,6 +376,10 @@ namespace Hollowtide.Game
                 case PlaceWall c: return DoPlaceWall(c, apply);
                 case Remove c: return DoRemove(c, apply);
                 case UndoWallUpgrade c: return DoUndoWallUpgrade(c, apply);
+                case DepositRules _:
+                    if (!World.OldDeposits) return Result.Fail(Reasons.Already);
+                    if (apply) World.OldDeposits = false;
+                    return Result.Success;
                 case NightCircle _:
                     if (!DayCircleAtNight) return Result.Fail(Reasons.Already);
                     if (apply) DayCircleAtNight = false;

@@ -75,6 +75,8 @@ namespace Hollowtide.Game
     public record BeltRuleTwo() : Command;
     /// <summary>14 Nov: the small build circle at night from this tick (written into the log of a game begun before it, when it is resumed).</summary>
     public record NightCircle() : Command;
+    /// <summary>14 Nov: the deposit rules (4 mines a deposit, deposits never run out) from this tick, written into an older game's log when resumed.</summary>
+    public record DepositRules() : Command;
     /// <summary>Mends a damaged wall whole at once from the pile: Cost says the price (Check and Apply). Pile short: not_enough_item and Missing, item name to what lacks. Whole: not_damaged.</summary>
     public record RepairWall(int Id) : Command;
     /// <summary>Puts a ruin (a building the Hollow destroyed) back up on the spot for half its cost. Reasons no_target, not_a_ruin, not_enough_x.</summary>

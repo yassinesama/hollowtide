@@ -128,7 +128,7 @@ namespace Hollowtide.Game
                 if (rootOlder && rootShape != OldShape(root.GetType())) throw new SnapshotRefused("the game has changed since this save");
                 var externals = Walk(externalRoots);
                 int savedCount = r.ReadInt32(); ulong savedShape = r.ReadUInt64();
-                if (savedCount != externals.list.Count || savedShape != externals.shape)
+                if (savedCount != externals.list.Count || (savedShape != externals.shape && savedShape != externals.oldShape))   // 14 Nov: content numbers added since ([SaveAdded]) keep old saves
                     throw new SnapshotRefused($"the content has changed since this save ({savedCount} content objects, shape {savedShape:x16}; this build {externals.list.Count}, {externals.shape:x16})");
                 int nTypes = r.ReadInt32();
                 var types = new Type[nTypes];
@@ -209,7 +209,24 @@ namespace Hollowtide.Game
 
         // ----- the shape of a type, for the version stamp -----
 
+        static readonly Dictionary<Type, FieldInfo[]> savedFieldCache = new Dictionary<Type, FieldInfo[]>();
+
+        /// <summary>The fields a save of this build writes: every field but delegates and [SaveRemoved] ones.</summary>
         static FieldInfo[] Fields(Type t)
+        {
+            lock (savedFieldCache)
+            {
+                if (savedFieldCache.TryGetValue(t, out var f)) return f;
+                var list = new List<FieldInfo>();
+                foreach (var fi in AllFields(t)) if (fi.GetCustomAttribute<Hollowtide.Core.SaveRemovedAttribute>() == null) list.Add(fi);
+                f = list.ToArray();
+                savedFieldCache[t] = f;
+                return f;
+            }
+        }
+
+        /// <summary>Every field but delegates, removed ones included, base type first... in name order per type.</summary>
+        static FieldInfo[] AllFields(Type t)
         {
             lock (fieldCache)
             {
@@ -300,7 +317,7 @@ namespace Hollowtide.Game
             {
                 if (oldFieldCache.TryGetValue(t, out var f)) return f;
                 var list = new List<FieldInfo>();
-                foreach (var fi in Fields(t)) if (fi.GetCustomAttribute<Hollowtide.Core.SaveAddedAttribute>() == null) list.Add(fi);
+                foreach (var fi in AllFields(t)) if (fi.GetCustomAttribute<Hollowtide.Core.SaveAddedAttribute>() == null) list.Add(fi);   // removed ones were there then
                 f = list.ToArray();
                 oldFieldCache[t] = f;
                 return f;
@@ -394,12 +411,12 @@ namespace Hollowtide.Game
         /// <summary>A leaf of the walk: its own object is matched but nothing inside it is followed (the content's JSON tree).</summary>
         static bool Leaf(Type t) => t.Namespace != null && t.Namespace.StartsWith("Newtonsoft", StringComparison.Ordinal);
 
-        static (List<object> list, Dictionary<object, int> index, ulong shape) Walk(IEnumerable<object> roots)
+        static (List<object> list, Dictionary<object, int> index, ulong shape, ulong oldShape) Walk(IEnumerable<object> roots)
         {
             var list = new List<object>();
             var index = new Dictionary<object, int>(RefEq.Instance);
             var stack = new Stack<object>();
-            ulong h = 14695981039346656037UL;
+            ulong h = 14695981039346656037UL, ho = h;   // ho: the same over OldShape, as a build before the content's [SaveAdded] fields saw it
             void Visit(object o)
             {
                 if (o == null || o is string || o is Delegate || o is Type || index.ContainsKey(o)) return;
@@ -408,6 +425,7 @@ namespace Hollowtide.Game
                 index[o] = list.Count;
                 list.Add(o);
                 h ^= Shape(t); h *= 1099511628211UL;
+                ho ^= OldShape(t); ho *= 1099511628211UL;
                 if (Leaf(t)) return;
                 if (o is Array a)
                 {
@@ -426,7 +444,7 @@ namespace Hollowtide.Game
                 foreach (var f in Fields(t)) Visit(f.GetValue(o));
             }
             foreach (var r in roots) Visit(r);
-            return (list, index, h);
+            return (list, index, h, ho);
         }
 
         // ----- writer -----

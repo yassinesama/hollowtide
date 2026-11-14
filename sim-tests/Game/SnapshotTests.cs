@@ -40,6 +40,10 @@ namespace Hollowtide.Sim.Tests.Game
             var back = Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), before, Keep);
             Assert.Equal(sim.TickCount, back.TickCount);
             Assert.Equal(sim.Hash(), back.Hash());
+            Assert.Equal(sim.SaveText().Split('\n').Length, back.SaveText().Split('\n').Length);  // its commands, held as objects then, come back as log lines
+            Assert.Contains("PlaceBelt", back.SaveText());                                          // (without PressedOn: that state predates it)
+            Assert.Contains(Hollowtide.Game.Snapshot.TypeNames(before), n => n.Contains("PlaceBelt"));   // the old state did hold them as objects
+            Assert.DoesNotContain(Hollowtide.Game.Snapshot.TypeNames(back.SaveState()), n => n.Contains("PlaceBelt"));   // a state now holds text
             for (int i = 0; i < 20 * 30; i++) { sim.Tick(); back.Tick(); }
             Assert.Equal(sim.Hash(), back.Hash());                                              // and plays on the same
         }

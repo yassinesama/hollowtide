@@ -386,7 +386,7 @@ namespace Hollowtide.Game
         public float BuildRadius;
         /// <summary>14 Nov (Yassine: "the zone of building of the hero during the night should be very small, like his range of bow"): the build
         /// circle round the hero at night (hero.json nightBuildRadius, the bow's range when absent; 0: the day's circle at night too).</summary>
-        public float NightBuildRadius;
+        [Hollowtide.Core.SaveAdded] public float NightBuildRadius;
     }
 
     public sealed class HearthfireLevel { public int Level; public int WoodToReach; public List<(int item, int count)> ToNext = new List<(int, int)>(); public int UnitCap; public float RevealRadius; public float HealPerSecondByDay = -1; }

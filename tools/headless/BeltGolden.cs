@@ -21,6 +21,7 @@ namespace Hollowtide.Headless
             foreach (var p in log.Problems) Console.WriteLine("UNREAD " + p);
             string mapPath = Path.IsPathRooted(log.Map) || File.Exists(log.Map) ? log.Map : Path.Combine(content, "maps", Path.GetFileName(log.Map));
             var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(mapPath), ContentSet.FromDirectory(content), log.Seed, new SimOptions { MaxRing = log.Ring, Tutorial = log.Tutorial, GuidedGame = log.GuidedGame, GuidedId = log.GuidedId, CrowdSpacingScale = 1f });
+            log.RulesOn(sim);
             var t = sim.Content.Tables;
             var took = new SortedDictionary<string, SortedDictionary<string, int>>(StringComparer.Ordinal);
             var made = new SortedDictionary<string, int>(StringComparer.Ordinal);

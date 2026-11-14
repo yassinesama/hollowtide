@@ -17,6 +17,8 @@ namespace Hollowtide.Game
         [field: SaveAdded] public bool DayCircleAtNight { get; set; }
         /// <summary>This game's log began without "nightCircle" (its header keeps saying so).</summary>
         [field: SaveAdded] internal bool BeganWithDayCircle { get; set; }
+        /// <summary>This game's log began without "deposits" (its header keeps saying so).</summary>
+        [field: SaveAdded] internal bool BeganWithOldDeposits { get; set; }
 
         /// <summary>14 Nov: the hero's circle now, in world units: the day's, or at night the small one (Hero.NightBuildRadius); 0 off.</summary>
         internal float HeroBuildRadius => buildRadius <= 0 ? 0 : phase == Phase.Night && !DayCircleAtNight && Content.Hero.NightBuildRadius > 0 ? System.Math.Min(buildRadius, Content.Hero.NightBuildRadius) : buildRadius;

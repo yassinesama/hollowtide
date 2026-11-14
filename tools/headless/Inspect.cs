@@ -38,6 +38,8 @@ namespace Hollowtide.Headless
             var w = sim.World;
             var t = sim.Content.Tables;
             Console.WriteLine($"tick {sim.TickCount}, day {st.Clock.Day}, phase {st.Clock.Phase}");
+            var saved = sim.SaveText().TrimEnd('\n').Split('\n');
+            Console.WriteLine($"its log now: header {saved[0]}; {saved.Length - 2} commands; last {string.Join(" | ", saved.Skip(Math.Max(1, saved.Length - 3)).Take(2))}");
             for (int b = 0; b < w.Buildings.High; b++)
             {
                 if (!w.Buildings.IsAlive(b)) continue;

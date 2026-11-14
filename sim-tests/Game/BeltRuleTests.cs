@@ -23,6 +23,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), log.Seed, new SimOptions { MaxRing = log.Ring, CrowdSpacingScale = 1f });
             sim.World.LegacyBeltJoins = true;
             sim.DayCircleAtNight = !log.NightCircle;                                              // begun before the small night circle (14 Nov)
+            sim.World.OldDeposits = !log.Deposits;                                                // and before the deposit rules
             bool switched = false;
             foreach (var (tick, cmd) in log.Commands)
             {

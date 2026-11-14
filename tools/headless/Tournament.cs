@@ -31,6 +31,7 @@ namespace Hollowtide.Headless
             int threads = int.Parse(Arg("--threads", Math.Max(1, Environment.ProcessorCount - 2).ToString()));
             string outName = Arg("--out", "tournament");
             family = int.Parse(Arg("--family", "1"));
+            oldDeposits = Array.IndexOf(args, "--old-deposits") >= 0;   // 14 Nov: the bots play the deposits as before (no cap, they run out), to compare with an earlier round
             trace = int.Parse(Arg("--trace", "0"));
             hashEvery = int.Parse(Arg("--hash-every", "0"));
             profile = Array.IndexOf(args, "--profile") >= 0;
@@ -105,6 +106,7 @@ namespace Hollowtide.Headless
 
         /// <summary>1: the personalities as named; 2: each scaled to the wave (Personality.Scaled).</summary>
         static int family = 1;
+        static bool oldDeposits;
         /// <summary>Above 0: print what happens every 5 s of nights up to this one (run it with one game: one personality, map and seed).</summary>
         static int trace;
         /// <summary>Above 0: print the sim's hash every this many ticks (world compares the app's run tick by tick; run one game).</summary>
@@ -354,7 +356,8 @@ namespace Hollowtide.Headless
             var options = new SimOptions { ExtraNights = extra, CrowdSpacingScale = 1f };
             if (human != null) { options.MaxRing = human.Ring; options.Tutorial = human.Tutorial; options.GuidedGame = human.GuidedGame; options.GuidedId = human.GuidedId; }
             var sim = Hollowtide.Game.Sim.Create(map, set, seed, options);
-            if (human != null) sim.World.LegacyBeltJoins = human.LegacyBelts;
+            if (human != null) { sim.World.LegacyBeltJoins = human.LegacyBelts; sim.DayCircleAtNight = !human.NightCircle; sim.World.OldDeposits = !human.Deposits; }   // his log plays by the rules it was begun under
+            if (human == null && oldDeposits) sim.World.OldDeposits = true;
             var p = human != null ? null : family == 2 ? Personality.Named(who).Scaled() : Personality.Named(who);
             StreamWriter commandLog = null;
             string logPath = recordDir != null ? Path.Combine(recordDir, "log.txt") : logCommands;
@@ -362,7 +365,7 @@ namespace Hollowtide.Headless
             if (logPath != null)
             {
                 commandLog = new StreamWriter(logPath);
-                var header = Newtonsoft.Json.Linq.JObject.Parse(CommandLog.Header(seed, mapName + ".json", sim.State.Ring));
+                var header = Newtonsoft.Json.Linq.JObject.Parse(CommandLog.Header(seed, mapName + ".json", sim.State.Ring, oldDeposits: sim.World.OldDeposits));
                 header["sim"] = simStamp; header["content"] = contentStamp;                     // the real commits (the headless build itself says "dev")
                 commandLog.WriteLine(header.ToString(Newtonsoft.Json.Formatting.None));
                 sim.Recorder = (tick, cmd) => commandLog.WriteLine(CommandLog.Line(tick, cmd));

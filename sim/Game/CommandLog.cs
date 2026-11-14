@@ -35,13 +35,14 @@ namespace Hollowtide.Game
             }
         }
 
-        public static string Header(ulong seed, string map, int ring, bool tutorial = false, bool legacyBelts = false, int guided = 0, bool dayCircleAtNight = false)
+        public static string Header(ulong seed, string map, int ring, bool tutorial = false, bool legacyBelts = false, int guided = 0, bool dayCircleAtNight = false, bool oldDeposits = false)
         {
             var o = new JObject { ["seed"] = seed, ["map"] = map, ["ring"] = ring, ["sim"] = SimBuild.Commit, ["content"] = SimBuild.ContentCommit }; // the build stamp (11 Nov night)
             if (tutorial) o["tutorial"] = true;
             if (tutorial) o["guided"] = guided;                             // 12 Nov: the guided start's game
             if (legacyBelts) o["legacyBelts"] = true;                       // 12 Nov: a game begun before the belt rule keeps the old joins
             if (!dayCircleAtNight) o["nightCircle"] = true;                 // 14 Nov: begun with the small build circle at night
+            if (!oldDeposits) o["deposits"] = true;                         // 14 Nov: begun with 4 mines a deposit and deposits that never run out
             return o.ToString(Formatting.None);
         }
 
@@ -67,6 +68,15 @@ namespace Hollowtide.Game
             public bool LegacyBelts;
             /// <summary>14 Nov: begun with the small build circle at night (header "nightCircle"); without it the day's circle holds at night (Sim.DayCircleAtNight).</summary>
             public bool NightCircle;
+            /// <summary>14 Nov: begun with the deposit rules (header "deposits"); without it, no mine cap and deposits run out (World.OldDeposits).</summary>
+            public bool Deposits;
+
+            /// <summary>14 Nov: sets a sim just created for this log to the rules it was begun under (night circle, deposits; the belt joins stay the caller's).</summary>
+            public void RulesOn(Sim sim)
+            {
+                sim.DayCircleAtNight = !NightCircle;
+                sim.World.OldDeposits = !Deposits;
+            }
             /// <summary>Played in tutorial mode (SimOptions.Tutorial).</summary>
             public bool Tutorial;
             /// <summary>The guided game played (SimOptions.GuidedGame), 0 the first.</summary>
@@ -123,6 +133,7 @@ namespace Hollowtide.Game
                         // 12 Nov: a log with no build stamp was begun before the belt rule; one stamped later says so itself.
                         log.LegacyBelts = log.SimCommit == null || (o["legacyBelts"] != null && (bool)o["legacyBelts"]);
                         log.NightCircle = o["nightCircle"] != null && (bool)o["nightCircle"];
+                        log.Deposits = o["deposits"] != null && (bool)o["deposits"];
                         first = false;
                         continue;
                     }

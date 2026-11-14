@@ -97,7 +97,7 @@ namespace Hollowtide.Core
                 nodeSlot = CircleNode(pos, half, k.WorkRadius, -1, out int circleKind, out lastInReach, k);
                 if (lastInReach == 0) return LockedInReach(pos, k, out LockedItem) is int level ? "locked_" + level : "no_node"; // 11 Nov: an ore in reach not open yet says its level, not "nothing in reach"
                 // 14 Nov (Yassine): at most Tables.MinesPerDeposit on one deposit; the nearest other in reach with room, else deposit_full.
-                if (nodeSlot >= 0 && Tables.MinesPerDeposit > 0 && IsDeposit(Nodes.items[nodeSlot].Kind) && MinesOn(nodeSlot) >= Tables.MinesPerDeposit)
+                if (nodeSlot >= 0 && Tables.MinesPerDeposit > 0 && !OldDeposits && IsDeposit(Nodes.items[nodeSlot].Kind) && MinesOn(nodeSlot) >= Tables.MinesPerDeposit)
                 {
                     nodeSlot = DepositWithRoom(pos, half, k.WorkRadius, Nodes.items[nodeSlot].Kind);
                     if (nodeSlot < 0) return "deposit_full";
@@ -268,7 +268,13 @@ namespace Hollowtide.Core
         public bool IsDeposit(int nodeKind) => nodeKind >= 0 && !Blocks(nodeKind);
 
         /// <summary>14 Nov: a deposit never runs out (Tables.DepositsUnlimited); trees do.</summary>
-        public bool Unlimited(int nodeKind) => Tables.DepositsUnlimited && IsDeposit(nodeKind);
+        public bool Unlimited(int nodeKind) => Tables.DepositsUnlimited && !OldDeposits && IsDeposit(nodeKind);
+
+        /// <summary>
+        /// 14 Nov: a game begun before the deposit rules (its log has no "deposits" in the header) keeps the old ones, no cap and deposits that
+        /// run out, up to its DepositRules line (written when it is resumed). New games and tests have the new ones.
+        /// </summary>
+        [SaveAdded] public bool OldDeposits;
 
         /// <summary>14 Nov: the extractors working this node (standing or rising, not ruins; the one being moved not counted).</summary>
         public int MinesOn(int nodeSlot)

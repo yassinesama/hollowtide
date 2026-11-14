@@ -390,6 +390,13 @@ namespace Hollowtide.Core
     [System.AttributeUsage(System.AttributeTargets.Field)]
     public sealed class SaveAddedAttribute : System.Attribute { }
 
+    /// <summary>
+    /// 14 Nov: a field no longer saved, kept only so a save made while it was can still be read (read from such a save, never written). The
+    /// type converts it after loading. Same rule as SaveAdded: a field of a class only.
+    /// </summary>
+    [System.AttributeUsage(System.AttributeTargets.Field)]
+    public sealed class SaveRemovedAttribute : System.Attribute { }
+
     public struct Building
     {
         public int Id;

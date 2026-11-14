@@ -982,7 +982,7 @@ namespace Hollowtide.Core
         /// the belt tile it touches there, a belt drawn past it or the building put up beside it, whatever the tile was drawn from; never a tile
         /// running toward the building, never a bridge. Belt to belt keeps the 12 Nov rule (a tile takes only from its drawn side).
         /// </summary>
-        public bool BuildingsFeedBeside;
+        [SaveAdded] public bool BuildingsFeedBeside;
 
         // (13 Nov evening: belt over belt is keyed on the drag, CheckBelt's and AddBelt's "drawn": a line the player drew with the mouse,
         // PlaceBelt.PressedOn and ReleasedOn set. Bots, the guided start's scripted routes and old logs keep the 12 Nov rules.)

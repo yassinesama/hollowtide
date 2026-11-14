@@ -1214,7 +1214,11 @@ namespace Hollowtide.Bridge
                     int level = content.Tables.ItemLevel[item];
                     if (level > s.HearthLevel) open = level;
                 }
-                State.nodes.Add(new UiNode { id = s.NodeId[i], kind = s.NodeKind[i], pos = new Vector2(s.NodeX[i], s.NodeY[i]), radius = s.NodeRadius[i], remaining = s.NodeAmount[i], openLevel = open });
+                State.nodes.Add(new UiNode { id = s.NodeId[i], kind = s.NodeKind[i], pos = new Vector2(s.NodeX[i], s.NodeY[i]), radius = s.NodeRadius[i], remaining = s.NodeAmount[i], openLevel = open,
+                    // The resource card (sim df9d383): the most it holds, a deposit that never runs out, and the mines digging it of the
+                    // most allowed (a tree takes no mine: 0, as State.NodeInfo says).
+                    maxRemaining = Mathf.RoundToInt(s.NodeMaxAmount[i]), unlimited = s.NodeUnlimited[i], mines = s.NodeMines[i],
+                    mineCap = s.NodeKind[i] == "woods" ? 0 : s.NodeMineCap });
             }
         }
         int nodeLevel = -1;
@@ -1265,7 +1269,7 @@ namespace Hollowtide.Bridge
             st.buildCircles.Clear();
             if (s.BuildRadius <= 0f) return;
             bool dead = s.HeroState == RenderSnapshot.HeroDead;
-            st.buildCircles.Add(new UiBuildCircle { pos = dead ? new Vector2(s.HearthX, s.HearthY) : new Vector2(s.HeroX, s.HeroY), radius = s.BuildRadius * Hollowtide.Game.GameContent.TileSize });
+            st.buildCircles.Add(new UiBuildCircle { pos = new Vector2(s.BuildCentreX, s.BuildCentreY), radius = s.BuildRadius * Hollowtide.Game.GameContent.TileSize });   // the sim's own centre and radius now (sim 84e85c0: the hero, or the Hearthfire while he is dead; 9 tiles at night, 40 by day)
             for (int i = 0; i < s.BuildingCount; i++)
                 if (Name(runner.Sim.BuildingNames, s.BuildingKind[i]) == "outpost" && !s.BuildingWrecked[i] && !s.BuildingRising[i])
                     st.buildCircles.Add(new UiBuildCircle { pos = new Vector2(s.BuildingX[i], s.BuildingY[i]), radius = s.OutpostReveal });

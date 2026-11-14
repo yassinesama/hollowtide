@@ -794,9 +794,9 @@ namespace Hollowtide.World
             yield return WaitFor(() => ui.TryRouteOut(ironMine, mid, side, out why) || (why != null && why != "unchecked"), 5f);
             Check("route out onto the belt", side.Count >= 2, $"{side.Count} points to ({mid.x}, {mid.y}), {why ?? "ok"}");
             if (side.Count >= 2) Send(new PlaceBelt { points = new List<Vector2>(side) }, "belt iron");
-            int iron0 = Pile("iron");
+            int iron0 = Pile("iron") + Pile("iron_ore");   // an iron deposit gives ore
             yield return new WaitForSeconds(25f);
-            Check("iron arrives by the flank", Pile("iron") > iron0, $"iron {iron0} then {Pile("iron")}");
+            Check("iron arrives by the flank", Pile("iron") + Pile("iron_ore") > iron0, $"iron and ore {iron0} then {Pile("iron") + Pile("iron_ore")}");
             Check("side join drawn", BeltRenderer.InletsShown > inletsBefore, $"inlets {inletsBefore} then {BeltRenderer.InletsShown}");
             // 3. a junction on a corner of the coal belt
             int corner = -1;
@@ -816,7 +816,9 @@ namespace Hollowtide.World
             // 4. the first part of the coal belt drawn again over itself
             var again = line.GetRange(0, Mathf.Min(4, line.Count));
             string answer = null;
-            ui.Send(new PlaceBelt { points = again }, r => answer = r.ok ? "ok" : r.reason);
+            // Drawn by hand (pressedOn and releasedOn set: 0, open ground): only a hand drawn line replaces the belt it runs along
+            // (sim ed28461); a scripted one keeps the 12 Nov rule and answers belt_crossing.
+            ui.Send(new PlaceBelt { points = again, pressedOn = 0, releasedOn = 0 }, r => answer = r.ok ? "ok" : r.reason);
             yield return WaitFor(() => answer != null, 5f);
             int coal2 = Pile("coal");
             yield return new WaitForSeconds(20f);

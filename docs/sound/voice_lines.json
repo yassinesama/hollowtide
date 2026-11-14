@@ -169,5 +169,26 @@
         "To arms!"
       ]
     }
+  },
+  "refusals": {
+    "note": "The hero's own refusal lines (14 Nov 2026, Yassine): when an action is refused because of him. Ui raises refused_far (he is too far) and refused_hero_down (he is dead); the sound table rows Ui.refused_far and Ui.refused_hero_down play them. Spoken in the hero's picked voice H1 (voice A of the hero), like the alerts.",
+    "voice": {
+      "unit": "hero",
+      "letter": "A"
+    },
+    "lines": {
+      "far": [
+        "I'm too far.",
+        "I can't reach that from here.",
+        "Too far. Let me get closer.",
+        "I need to be closer."
+      ],
+      "down": [
+        "I'm down. Wait for me.",
+        "I'm down! Hold them off.",
+        "I'll be back. Hold the line.",
+        "Give me a moment. I'll rise."
+      ]
+    }
   }
 }

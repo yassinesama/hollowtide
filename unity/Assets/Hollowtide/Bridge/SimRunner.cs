@@ -337,7 +337,10 @@ namespace Hollowtide.Bridge
                 if (since < 0.5) { stallLogged = false; Debug.Log($"sim watchdog: stepping again after {now - stallFrom:F1} s, ticksDone {ticksDone}"); }
                 return;
             }
-            if (since < 2.0 || speed <= 0f) return;
+            // Paused on purpose (the runner's speed or the sim's own, SetSpeed 0) or the app not in front: no step is expected, so
+            // no stall; the clock starts again from now (14 Nov: seven of these in his errors inbox, each between SetSpeed 0 and 1).
+            if (speed <= 0f || (buffers != null && Cur != null && Cur.Speed <= 0) || (!Application.isFocused && !Application.isBatchMode)) { stepAt = now; return; }
+            if (since < 2.0) return;
             stallLogged = true; stallFrom = stepAtF;
             // Never wait here: a lock the sim thread keeps is reported TAKEN, not waited for.
             string Q(object o, Func<int> count) { if (!Monitor.TryEnter(o)) return "TAKEN"; try { return count().ToString(); } finally { Monitor.Exit(o); } }

@@ -891,6 +891,14 @@ namespace Hollowtide.Core
             // crossing a belt's open end is no crossing; it takes that tile, and the end's items come in from the side (a side join).
             if (Rules >= RulesCornerJoin && !LegacyBeltJoins && o % 2 != arriving % 2 && arriving == leaving && !TileHasNext(c, o) && bridgeAt[c] == 0) return true;
             if (o % 2 != arriving % 2 && o % 2 != leaving % 2) return false;                    // across it
+            // 14 Nov evening (HisBuilds 21, "the ghost went over and overwrote an existing belt. that's exactly what I don't want"): a line only
+            // takes the place of belt tiles it runs along when it was pressed on that belt (straightening it): every tile from its first to this
+            // one is belt. Running onto a belt from open ground, the belt stands in the way (the line stops before it, or goes round).
+            if (Rules >= RulesCornerJoin && !LegacyBeltJoins)
+            {
+                for (int k = 0; k <= i; k++) if (beltAt[walkCells[k]] == 0 || buildingAt[walkCells[k]] > 0) return false;
+                return true;
+            }
             int prev = walkCells[i - 1], next = walkCells[i + 1];
             bool prevBelt = beltAt[prev] > 0 && buildingAt[prev] == 0, nextBelt = beltAt[next] > 0 && buildingAt[next] == 0;
             return prevBelt || nextBelt;

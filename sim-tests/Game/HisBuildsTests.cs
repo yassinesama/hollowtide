@@ -358,5 +358,27 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.False(sim.World.Pinned(sim.World.Grid.CellOf(T(5, 5))));
             Assert.Equal(4, sim.BuildingLinks(r.Id).Count());                                    // in from west and north, out east and south
         }
+        /// <summary>
+        /// Case 21 (15:10 build, ticks 19938 and 20020): pressed on his unloader at (3,15), a stair of 1 tile steps west along y 14.5 onto the head of
+        /// his old line (from (-3.5,14.5) west, fed by the unloader at (-3,16)), then north and on. "the ghost went over and overwrote an existing
+        /// belt. that's exactly what I don't want". Wanted: a drawn line takes the place of belt tiles only where he pressed on that belt; here the
+        /// old line keeps every tile and way, and the new line stops before it. Not reproduced red: on the rebuilt layout level 7 also left the old line
+        /// as it was (his game's state at that drag differed).
+        /// </summary>
+        [Theory]
+        [InlineData(19938, World.RulesNow, true)]
+        [InlineData(20020, World.RulesNow, true)]
+        public void A_line_drawn_onto_an_old_line_leaves_it_as_it_was(int tick, int rules, bool kept)
+        {
+            var sim = Play(tick, rules, 19000, Valley2);
+            var old = sim.State.BeltTiles.Where(t => System.Math.Abs(t.Pos.y - 14.5f) < 0.01f && t.Pos.x <= -3f && t.Pos.x >= -13f && !t.Bridge)
+                .Select(t => (t.Pos.x, t.ToSide, t.FromSide)).OrderBy(t => t.x).ToList();
+            Assert.True(old.Count >= 7, $"{old.Count} tiles of his old line");
+            var r = sim.Apply(Sent(tick, Valley2));
+            G.Run(sim, 2);
+            var now = sim.State.BeltTiles.Where(t => System.Math.Abs(t.Pos.y - 14.5f) < 0.01f && t.Pos.x <= -3f && t.Pos.x >= -13f && !t.Bridge)
+                .Select(t => (t.Pos.x, t.ToSide, t.FromSide)).OrderBy(t => t.x).ToList();
+            Assert.Equal(kept, old.SequenceEqual(now));
+        }
     }
 }

@@ -1177,3 +1177,14 @@ The belt gesture is the same at both ends: what he said for the start (press on 
 - Belt lab (Yassine): "Let's have a map empty but with just reprs of the belts working maybe with a mine on one side and storage. that's all". A flat test map with a few deposits on one side and a storehouse on the other, no enemies, free building, a big pile. For him to try belts, and for our belt checks.
 - A side join must be visible: joining a lumber camp to the side of a belt changed nothing on the belt's look, though the camp started producing.
 - 23:09 quick build, from his logs: every drag was sent as a straight two point line (bends dropped); "No output" when a second maker is dragged onto the start tile of a belt.
+
+## 14 Nov: the night 7 golems, numbers for his call (shift-sim replay of his 13 Nov valley game, tick 38327)
+
+- They were golems, not shield husks. Wall breakers: 140 damage to buildings every 3 s. Two were hitting the last piece of his top wall from both sides, three waited behind for lack of room. Bodies do not overlap in the rules (radius 1, about 2 m apart); the model is drawn bigger than the body, so they look stacked.
+- Health 600, 851 at night 7 (wave scaling x1.42). No armour, no shield.
+- Immune to physical, pierce, fire and frost. Holy halved, rock x2, lightning x1.5. So stone arrows, iron arrows and the hero's arrows do 0: all 81 of his arrow towers were useless against them, and nothing on screen said so.
+- Only one catapult was in range: 80 per hit, one shot every 5 s, about 53 s per golem, about 4.5 minutes for the five. A runner at night 7 has 43 health and dies in 2 arrows.
+- Options: (a) immunity to physical and pierce becomes a 75 percent cut (stone arrows 6 per hit, about 140 hits), fire and frost immunity kept; (b) keep the immunity and say it (hover, wave warning); (c) draw the model at its body size or grow the body to the model.
+- Open question to Yassine, also 14 Nov: a building feeds a belt tile that touches its giving side (built behind World.BuildingsFeedBeside, off).
+- Night build zone, built (sim 84e85c0): 40 tiles round the hero by day as before, 9 tiles at night (the bow's range, hero.json "nightBuildRadius"). Outposts unchanged. Old games keep the day circle at night.
+- Wall ending at a cliff: already sealed in the rules (tests added, sim 6267401). Walking enemies never go round walls, they walk straight and break what they meet.

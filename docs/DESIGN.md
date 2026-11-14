@@ -1270,3 +1270,20 @@ Yassine: "Please note all the examples and reproduce them. They should pass afte
 
 With several buildings selected, E picks the group up as one piece (buildings, routers, the belts between them) to place elsewhere; a copy action stamps the same arrangement again at normal cost. After the belt fixes.
 18. Zigzag along towers (his wish at the end of the session): "1 tile is annoying all the time but not when I need it... if there is nothing around then it is a long automatic one, but if there is a building nearby, we have to be more precise so we can have the 1 tile bit." A turn locks after 1 tile when the pointer or last corner is within 2 tiles of anything built or blocking (building, tower, router, belt, wall, tree, rock, cliff or water edge), after 2 tiles in open ground; once one 1 tile turn is made in a drag the rest stays precise; resting a quarter second on the side tile also locks it.
+19. Mine onto a line first tile, the look (15:10 build, run 2026-11-14-151319-valley tick 7649): the mine feeds now, but the tile it enters is drawn straight. Wanted: when the only thing entering a line first tile comes from the side, that tile is a corner and is drawn as a curve.
+20. Two mines side by side (15:10 build, same run, ticks 12924 and 13055, shot 15-24-57): the first mine line ends on the column the second mine line then runs down. Wanted: the first line merges into the second, and a router dropped on the meeting tile is accepted. Got: router refused with "Cannot cross here".
+
+## 14 Nov: routers get a deep review, and smooth logistics (Yassine)
+
+"Sometimes on the router, I see it going right and then teleport to go to the other side of the output router. I think the routers have a lot of problems, send an agent to review deeply them and tell how it works now and how it should work. Also I want the materials to go smoothly on the belt and router like a properly managed logistic."
+
+A read only review agent (Opus) is on the routers: how they work now, the defects, how they should work. Goal for items: continuous motion through belts and routers, even spacing, no jumps, fair and predictable splitting.
+21. Drawn line replaced the head of an existing belt (15:10 build, same run, ticks 19938 and 20020): "the ghost went over and overwrote an existing belt. that is exactly what I do not want." Rule tightened: a drawn line replaces existing belt tiles only when the drag was pressed on that belt or released on it to join; running along it with the mouse no longer counts. Otherwise the old belt is an obstacle: bridge across, go around, or stop with words.
+22. Unloader feeding a router from a distance (15:10 build, same run, about ticks 19749 to 22300, no shot): nothing may pass between two things not joined by visible belt tiles. Invariant test over every fixture.
+23. Router among four catapults does not offer its west side (15:10 build, same run, tick 26973, shot 15-39-47). Wanted: a router offers every side where something can take what it carries (building input, belt flowing away, another router); a side that cannot take says why.
+
+## 14 Nov: performance is tracked always (Yassine)
+
+"Add the logs about memory and cpu usage everywhere so we can track for future etc and always add them. And I want to see in game some numbers somewhere (I can activate or deactivate through some options) to see the actual perfs of important metrics to track. And that you are able afterwards or even during a game to aggregate and draw some beautiful dashboard that gives us the evolution of things and also eventually figure out the root cause of bottlenecks."
+
+Three pieces: (1) every build and tool run writes a perf file beside the run log (frame time, sim step, where the time goes by part, memory, CPU, counts, saves and relinks); (2) an in game panel of the main numbers, off by default, a switch in the options and a key; (3) a dashboard generated from those files, during or after a game, showing how things evolve and naming the likely bottleneck. Reason: his long game of 14 Nov slowed down in winter with the game at 3.1 GB of memory, and nothing was measured.

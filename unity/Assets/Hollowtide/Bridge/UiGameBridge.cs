@@ -30,6 +30,8 @@ namespace Hollowtide.Bridge
             pointRoutes = new AskedCache<(int, int, int, int), (bool ok, string reason, List<Vector2> points, bool reversed)>(runner, 512);
             routes = new AskedCache<long, (bool ok, string reason, List<Vector2> points)>(runner, 256);
             sideRoutes = new AskedCache<(int, int, int, int), (bool ok, string reason, List<Vector2> points)>(runner, 512);
+            portRoutes = new AskedCache<(int, int, int, int, int), (bool ok, string reason, List<Vector2> points)>(runner, 512);
+            ports = new AskedCache<(int, bool), List<UiPort>>(runner, 64);
             FillStatic();
         }
 
@@ -285,6 +287,49 @@ namespace Hollowtide.Bridge
             return hit.ok;
         }
         readonly AskedCache<(int, int, int, int), (bool ok, string reason, List<Vector2> points)> sideRoutes;
+
+        // Named ports (ui 2e5d90d, case 5: let go on a building enters by the free input nearest the pointer; sim 311af55). Asked on the sim
+        // thread like the routes above: false until the answer is in, then the cached answer. Port -1: any free one.
+        public bool TryPorts(int buildingId, bool inputs, List<UiPort> into)
+        {
+            into.Clear();
+            if (!(runner.Sim is RealSim real)) return false;
+            var key = (buildingId, inputs);
+            bool have = ports.Get(key, out var hit, out bool askNow);
+            if (askNow) ports.Ask<List<(Vector2 tile, int side, bool taken)>>(key, () => real.Ports(buildingId, inputs),
+                r => { var l = new List<UiPort>(r.Count); foreach (var p in r) l.Add(new UiPort { tile = p.tile, side = p.side, taken = p.taken }); return l; });
+            if (!have) return false;
+            into.AddRange(hit);
+            return true;
+        }
+        public bool TryRouteInPort(Vector2 from, int toId, int port, List<Vector2> into, out string reason) => PortRoute(2, toId, port, -1, from, into, out reason);
+        public bool TryRouteOutPort(int fromId, Vector2 to, int port, List<Vector2> into, out string reason) => PortRoute(1, fromId, port, -1, to, into, out reason);
+        public bool TryRouteBeltPorts(int fromId, int toId, int outPort, int inPort, List<Vector2> into, out string reason)
+        {
+            into.Clear(); reason = "unchecked";
+            if (!(runner.Sim is RealSim real)) return false;
+            var key = (fromId, toId, 3, outPort, inPort);
+            bool have = portRoutes.Get(key, out var hit, out bool askNow);
+            if (askNow) portRoutes.Ask<(bool, string, List<Vector2>)>(key, () => real.RouteBeltPorts(fromId, toId, outPort, inPort), r => r);
+            if (!have) return false;
+            reason = hit.reason;
+            into.AddRange(hit.points);
+            return hit.ok;
+        }
+        bool PortRoute(int way, int id, int port, int unused, Vector2 spot, List<Vector2> into, out string reason)
+        {
+            into.Clear(); reason = "unchecked";
+            if (!(runner.Sim is RealSim real)) return false;
+            var key = (id, way * 100 + port + 1, Mathf.RoundToInt(spot.x * 4), Mathf.RoundToInt(spot.y * 4), 0);
+            bool have = portRoutes.Get(key, out var hit, out bool askNow);
+            if (askNow) portRoutes.Ask<(bool, string, List<Vector2>)>(key, () => way == 1 ? real.RouteOutPort(id, spot, port) : real.RouteInPort(spot, id, port), r => r);
+            if (!have) return false;
+            reason = hit.reason;
+            into.AddRange(hit.points);
+            return hit.ok;
+        }
+        readonly AskedCache<(int, int, int, int, int), (bool ok, string reason, List<Vector2> points)> portRoutes;
+        readonly AskedCache<(int, bool), List<UiPort>> ports;
 
         // A click the screen blocked before sending anything (13 Nov, the refused side file beside the run log): ui calls it with
         // the tool tried ("PlaceBuilding", "PlaceBelt", "PlaceWall", "MoveUnits", ...), the kind (building, wall or unit kind, or
@@ -879,7 +924,7 @@ namespace Hollowtide.Bridge
         public void Restart(Action done)
         {
             mapLabel = null;
-            checks.Reset(); routes.Reset(); pointRoutes.Reset(); sideRoutes.Reset(); sockets.Reset();
+            checks.Reset(); routes.Reset(); pointRoutes.Reset(); sideRoutes.Reset(); portRoutes.Reset(); ports.Reset(); sockets.Reset();
             Asked.Clear();
             try { runner.Restart(runner.Seed + 1, () => { FillStatic(); done?.Invoke(); }); }
             catch (Exception e)

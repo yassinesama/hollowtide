@@ -192,6 +192,17 @@ namespace Hollowtide.Bridge
         // and from open ground or a belt into a building (RouteIn). Ok only for a route PlaceBelt takes; the sim's reason as is.
         public (bool ok, string reason, List<UnityEngine.Vector2> points) RouteOut(int fromId, UnityEngine.Vector2 to) => Points(sim.RouteOut(fromId, new Vec2(to.x, to.y)));
         public (bool ok, string reason, List<UnityEngine.Vector2> points) RouteIn(UnityEngine.Vector2 from, int toId) => Points(sim.RouteIn(new Vec2(from.x, from.y), toId));
+        // Named ports (sim 311af55, ui's case 5: the entry nearest the pointer): a building's inputs or outputs in the sim's fixed order (the
+        // index is the port number), and the routes into, out of and between named ports (-1: any free one).
+        public List<(UnityEngine.Vector2 tile, int side, bool taken)> Ports(int id, bool inputs)
+        {
+            var list = new List<(UnityEngine.Vector2, int, bool)>();
+            foreach (var p in inputs ? sim.Inputs(id) : sim.Outputs(id)) list.Add((new UnityEngine.Vector2(p.Tile.x, p.Tile.y), p.Side, p.Taken));
+            return list;
+        }
+        public (bool ok, string reason, List<UnityEngine.Vector2> points) RouteInPort(UnityEngine.Vector2 from, int toId, int port) => Points(sim.RouteIn(new Vec2(from.x, from.y), toId, port));
+        public (bool ok, string reason, List<UnityEngine.Vector2> points) RouteOutPort(int fromId, UnityEngine.Vector2 to, int port) => Points(sim.RouteOut(fromId, new Vec2(to.x, to.y), port));
+        public (bool ok, string reason, List<UnityEngine.Vector2> points) RouteBeltPorts(int fromId, int toId, int outPort, int inPort) => Points(sim.RouteBelt(fromId, toId, outPort, inPort));
         static (bool ok, string reason, List<UnityEngine.Vector2> points) Points(G.Sim.BeltRoute r)
         {
             var pts = new List<UnityEngine.Vector2>();

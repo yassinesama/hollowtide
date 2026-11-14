@@ -97,6 +97,7 @@ namespace Hollowtide.World
                 "cliffwall" => CliffWallScene(),
                 "watchbuilds" => WatchBuilds(),
                 "perf" => PerfScene(),
+                "perfreplay" => PerfReplayScene(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -915,6 +916,7 @@ namespace Hollowtide.World
         const int HisMill = 1310734, HisCombiner = 1310735, HisHearthfire = 1310720;
 
         const string Valley4 = "2026-11-14-camp-combiner-hearthfire-valley.jsonl", Valley2 = "2026-11-14-mine-corner-valley.jsonl";
+        const string WinterSlow = "2026-11-14-winter-slow-valley.jsonl";   // his 15:10 game that got slow at day 7 (save text, end tick 33858)
         static string HisLogPath(string fixture = Valley4)
         {
             var env = System.Environment.GetEnvironmentVariable("HOLLOWTIDE_REPO");
@@ -927,7 +929,7 @@ namespace Hollowtide.World
         }
 
         // A new run on the valley, seed 4, his commands up to (not including) tick, under his log's rules, then today's.
-        IEnumerator HisGameUpTo(int tick, System.Action<bool> ready, int rulesFrom = int.MaxValue, string fixture = Valley4)
+        IEnumerator HisGameUpTo(int tick, System.Action<bool> ready, int rulesFrom = int.MaxValue, string fixture = Valley4, bool peace = true, float wait = 60f)
         {
             var path = HisLogPath(fixture);
             if (path == null) { Check($"his game to {tick}", false, "the log is not found (set HOLLOWTIDE_REPO)"); ready(false); yield break; }
@@ -944,7 +946,7 @@ namespace Hollowtide.World
                 if (!(runner.Sim is RealSim real)) return "no sim";
                 var sim = real.Sim;
                 log.RulesOn(sim);
-                sim.Apply(new Hollowtide.Game.DebugWaveMultiplier(0));
+                if (peace) sim.Apply(new Hollowtide.Game.DebugWaveMultiplier(0));
                 sim.Apply(new Hollowtide.Game.DebugFireImmortal(true));   // past tick 12048 a replay loses his night: the fire stays lit (as sim's HisBuilds)
                 int refused = 0;
                 foreach (var (t, cmd) in log.Commands)
@@ -964,7 +966,7 @@ namespace Hollowtide.World
                 sim.Apply(new Hollowtide.Game.SetSpeed(1));
                 return $"at tick {sim.TickCount}, {refused} of his commands refused, {sim.Outcome}";
             }, r => said = r as string);
-            yield return WaitFor(() => said != null, 60f);
+            yield return WaitFor(() => said != null, wait);
             Check($"his game to {tick}", said != null && said.EndsWith("Running"), said ?? "no answer");
             runner.SetSpeed(1);
             yield return new WaitForSeconds(1f);   // stepped, published, drawn
@@ -1060,6 +1062,43 @@ namespace Hollowtide.World
             var p = ui.State.perf;
             Check("perf for the UI", p != null && (p.simStepMs > 0f || p.rssMb > 0f || p.instances > 0), p == null ? "no perf in the UI state" : $"sim step {p.simStepMs:0.000} ms, resident {p.rssMb:0} MB, instances {p.instances}, slowest {p.slowest}");
             Debug.Log($"parade {scene} last sample: {last.ToString(Newtonsoft.Json.Formatting.None)}");
+        }
+
+        // His slow winter game measured (14 Nov, Yassine: "you should have the snapshot of the last game to play ... just so we can measure what's
+        // the issue"). The fixture is that game's own save text (docs/playtest/replays/2026-11-14-winter-slow-valley.jsonl, valley seed 2, day 7,
+        // winter, end tick 33858): replayed with his waves to its end on whatever sim this build carries (enemy places drift on Mono, the
+        // factory and the season do not), the fire kept lit so a drifted night cannot end it, then 5 minutes at speed 1 with the camera where
+        // his was, writing the perf file like any game. The same fixture on every later build makes the perf files comparable.
+        IEnumerator PerfReplayScene()
+        {
+            var path = HisLogPath(WinterSlow);
+            if (path == null) { Check("winter game", false, "fixture not found (set HOLLOWTIDE_REPO)"); yield break; }
+            var log = Hollowtide.Game.CommandLog.Read(System.IO.File.ReadAllLines(path));
+            int end = Mathf.Max(log.EndTick, log.Commands.Count > 0 ? log.Commands[log.Commands.Count - 1].tick : 0);
+            float t0 = Time.realtimeSinceStartup;
+            bool ok = false;
+            yield return host.StartCoroutine(HisGameUpTo(end + 1, r => ok = r, int.MaxValue, WinterSlow, peace: false, wait: 900f));
+            Debug.Log($"parade {scene}: his game replayed to tick {end} in {Time.realtimeSinceStartup - t0:0} s");
+            if (!ok) yield break;
+            string where = null;
+            yield return host.StartCoroutine(AskSim(sim => $"tick {sim.TickCount}, day {sim.State.Clock.Day} phase {sim.State.Clock.Phase}, belt tiles {sim.State.BeltTiles.Count}", a => where = a));
+            Debug.Log($"parade {scene}: measuring from {where}");
+            var cam = Camera.main; var rig = cam != null ? cam.GetComponent<CameraRig>() : null;
+            if (rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY), 46f); }
+            runner.SetSpeed(1);
+            for (int minute = 1; minute <= 5; minute++)
+            {
+                yield return new WaitForSeconds(60f);
+                var c = Cur;
+                Debug.Log($"parade {scene}: minute {minute}, tick {c.Tick}, day {c.Day} phase {c.Phase} season {c.Season}, enemies {c.Enemies.High}, belt items {c.BeltItemCount}, last frame {PerfLog.Latest.FrameMs:0.0} ms, sim step {PerfLog.Latest.SimStepMs:0.00} ms, resident {PerfLog.Latest.RssMb:0} MB");
+            }
+            string run = RunLog.CurrentPath;
+            string perf = run != null && run.EndsWith(".jsonl") ? run.Substring(0, run.Length - 6) + ".perf.jsonl" : null;
+            int samples = 0;
+            if (perf != null && System.IO.File.Exists(perf))
+                using (var f = new System.IO.FileStream(perf, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite))
+                using (var rd = new System.IO.StreamReader(f)) foreach (var l in rd.ReadToEnd().Split('\n')) if (l.Contains("\"kind\":\"sample\"")) samples++;
+            Check("winter game measured", samples >= 55, $"{samples} samples in {perf ?? "no perf file"}");
         }
 
         // ---------- watchbuilds: his builds one after the other, at a pace a person follows ----------

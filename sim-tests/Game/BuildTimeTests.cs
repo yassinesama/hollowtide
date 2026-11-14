@@ -491,5 +491,40 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new DebugSetSeason("winter")).Ok);
             Assert.Equal(40f, sim.State.BuildRadius);
         }
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_building_put_or_moved_onto_the_hero_leaves_him_standing_beside_it(bool move)
+        {
+            // 14 Nov, Yassine (HisBuilds 13, tick 7080, then seven walk orders that moved nothing): "He should stop being stuck by building, he should move away".
+            var sim = G.Rich(map: G.Treeless());
+            G.Run(sim, 2);
+            Assert.True(sim.Apply(new HeroMove(sim.State.Hero.Pos + new Vec2(-8, -8))).Ok);   // off to open ground, away from the Hearthfire
+            G.Run(sim, 20 * 5);
+            var at = sim.State.Hero.Pos;
+            var spot = new Vec2((float)System.Math.Floor(at.x) + 0.5f, (float)System.Math.Floor(at.y) + 0.5f);   // a sawmill (3 tiles) centred on his tile
+            int id;
+            if (move)
+            {
+                var put = sim.Apply(new PlaceBuilding("sawmill", spot + new Vec2(8, 0), 0) { ByPlayer = true });
+                Assert.True(put.Ok, put.Reason);
+                G.Run(sim, 20 * 6);
+                Assert.True(sim.Apply(new MoveBuilding(put.Id, spot, 0)).Ok);
+                id = put.Id;
+            }
+            else
+            {
+                var put = sim.Apply(new PlaceBuilding("sawmill", spot, 0) { ByPlayer = true });
+                Assert.True(put.Ok, put.Reason);
+                id = put.Id;
+            }
+            G.Run(sim, 2);
+            var hero = sim.State.Hero.Pos;
+            Assert.True(sim.World.BuildingOn(sim.World.Grid.CellOf(hero)) < 0, $"the hero still stands inside the building at {hero}");
+            var walk = hero + new Vec2(0, -6);
+            Assert.True(sim.Apply(new HeroMove(walk)).Ok);
+            G.Run(sim, 20 * 4);
+            Assert.True(Vec2.Dist(sim.State.Hero.Pos, hero) > 2f, "he does not walk away");
+        }
     }
 }

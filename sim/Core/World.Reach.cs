@@ -52,6 +52,53 @@ namespace Hollowtide.Core
             return best == start ? from : Grid.CellCentre(best);
         }
 
+        /// <summary>
+        /// 14 Nov (Yassine's own leader hidden inside a building he moved onto it: "He should stop being stuck by building, he should move away"):
+        /// every unit of ours standing on a tile it cannot stand on (a building's footprint) steps to the nearest tile it can, on the same level.
+        /// Its walk order goes with it, so it does not walk back in. Returns how many moved.
+        /// </summary>
+        public int StepUnitsOut()
+        {
+            int moved = 0;
+            for (int s = 0; s < Units.High; s++)
+            {
+                if (!Units.IsAlive(s)) continue;
+                int start = Grid.CellOf(new Vec2(Units.x[s], Units.y[s]));
+                if (Grid.OpenForUnits(start, lakesFrozen, 0)) continue;
+                int free = NearestOpenCell(start);
+                if (free < 0) continue;
+                var p = Grid.CellCentre(free);
+                Units.x[s] = p.x; Units.y[s] = p.y;
+                Units.orderX[s] = p.x; Units.orderY[s] = p.y;
+                moved++;
+            }
+            return moved;
+        }
+
+        /// <summary>The nearest cell a unit can stand on, walking out over any cells but never across a cliff; -1 for none.</summary>
+        int NearestOpenCell(int start)
+        {
+            int n = Grid.CellCount;
+            if (reachQueue == null || reachQueue.Length != n) { reachQueue = new int[n]; reachSeen = new int[n]; reachStamp = 0; }
+            if (++reachStamp == int.MaxValue) { Array.Clear(reachSeen, 0, n); reachStamp = 1; }
+            int head = 0, tail = 0;
+            reachQueue[tail++] = start;
+            reachSeen[start] = reachStamp;
+            while (head < tail)
+            {
+                int c = reachQueue[head++];
+                if (c != start && Grid.OpenForUnits(c, lakesFrozen, 0)) return c;
+                for (int d = 0; d < 4; d++)
+                {
+                    int nc = Neighbour(c, d);
+                    if (nc < 0 || reachSeen[nc] == reachStamp || Grid.CliffBetween(c, nc)) continue;
+                    reachSeen[nc] = reachStamp;
+                    reachQueue[tail++] = nc;
+                }
+            }
+            return -1;
+        }
+
         bool WalkStep(int a, int b) => Grid.OpenForUnits(b, lakesFrozen, 0) && !Grid.CliffBetween(a, b) && !Grid.WallStopsUnits(a, b);
 
         /// <summary>Where the enemies start their walk to the goal, while each is open. The game layer keeps this list.</summary>

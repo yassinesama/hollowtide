@@ -183,8 +183,20 @@ namespace Hollowtide.Core
             for (int b = 0; b < Buildings.High; b++)
             {
                 if (!Buildings.IsAlive(b) || !IsJunction(b)) continue;
-                if (junctionWays != null && junctionWays.TryGetValue(Buildings.items[b].Id, out int way)) { junctionPush[b] |= way; any = true; }   // the way of the belt tile it replaced
                 int cell = Grid.CellOf(Buildings.items[b].Pos);
+                if (junctionWays != null && junctionWays.TryGetValue(Buildings.items[b].Id, out int way))   // the way of the belt tile it replaced
+                {
+                    // 14 Nov (his towers' routers: "I removed and re-created the router and now it works"): the remembered way stood for good once the
+                    // belts round it changed. It counts only toward a router on that side (the column of routers it was kept for); toward a belt,
+                    // a building or open ground the router reads what touches it now, as a new one does.
+                    if (Rules >= RulesRunOnIntoBelt)
+                        for (int s = 0; s < 4; s++)
+                        {
+                            int ns = Neighbour(cell, s);
+                            if ((way & (1 << s)) != 0 && (ns < 0 || buildingAt[ns] == 0 || !IsJunction(buildingAt[ns] - 1))) way &= ~(1 << s);
+                        }
+                    if (way != 0) { junctionPush[b] |= way; any = true; }
+                }
                 for (int side = 0; side < 4; side++)
                 {
                     int n = Neighbour(cell, side);
@@ -367,6 +379,19 @@ namespace Hollowtide.Core
             return false;
         }
 
+        /// <summary>
+        /// 14 Nov (Yassine's stub from a lumber camp stopped one tile short of his line's first tile): the belt tile on this cell takes from this side
+        /// as it stands, its way in faces that side and nothing stands between: a line ending on the tile beside it can run on into it and the tile
+        /// keeps its way in and out.
+        /// </summary>
+        public bool TakesAsItStands(int cell, int side)
+        {
+            int n = Neighbour(cell, side);
+            if (n < 0 || beltAt[cell] == 0 || Pinned(cell) || WallBars(n, cell)) return false;
+            int o = TileOut(cell);
+            return o >= 0 && o != side && InSide(cell, o) == side && BeltTakesFrom(cell, side);
+        }
+
         /// <summary>Open ends beside what just went up on these tiles turn to feed it, when it takes on that side. A fork takes on all of them.</summary>
         void TurnOpenEndsInto(int building, int x0, int x1, int y0, int y1)
         {
@@ -396,6 +421,15 @@ namespace Hollowtide.Core
             if (o == toward) return 0;                                                           // it already runs into the junction
             if (!TileHasNext(n, o) && drawn != toward) return 1;
             int inSide = drawn >= 0 ? drawn : t.In;
+            if (Rules >= RulesRunOnIntoBelt)
+            {
+                // 14 Nov (his towers' column: a router put beside a belt fed by another router took that belt for itself and turned its way in;
+                // and a router put on the tile behind a line drawn from open ground did not feed it). A start with a building or router giving on its
+                // way in is fed, never taken; a start whose way in faces the new router takes from it (3), by its own way, never turned.
+                int behind = Neighbour(n, inSide);
+                if (inSide != toward && behind >= 0 && buildingAt[behind] > 0 && GivesOn(buildingAt[behind] - 1, Opposite(inSide))) return 0;
+                if (inSide == toward && (t.DrawnInPlus1 & 8) != 0) return 3;
+            }
             if (inSide != toward && !FedFrom(n, inSide) && !BeltEndArrives(n, inSide)) return 2;
             return 0;
         }
@@ -413,6 +447,13 @@ namespace Hollowtide.Core
             int n = Neighbour(junctionCell, s), toward = Opposite(s);
             ref BeltPiece t = ref BeltPieces.items[beltAt[n] - 1];
             int drawn = DrawnSide(n);
+            if (mode == 3)
+            {
+                // Its way in faces the router: it takes from it now (the "nothing from a building beside its open start" bit is dropped).
+                t.DrawnInPlus1 = (byte)(t.DrawnInPlus1 & ~8);
+                LinksChanged();
+                return true;
+            }
             if (mode == 1)
             {
                 // A loose output end: its last tile turns to give into the junction (its drawn side stays: a straight end becomes a bend).
@@ -1614,6 +1655,134 @@ namespace Hollowtide.Core
         }
 
         /// <summary>
+        /// 14 Nov (Yassine removed 22 belt tiles one by one): the ids of every belt piece on the same line as this one, this one first, followed both
+        /// ways: on through the piece its items go into, back through the piece that gives into it. A line ends at a building, a router, a fork or
+        /// an open end; a belt joining it on its side is another line. Read only.
+        /// </summary>
+        public void BeltRun(int pieceId, List<int> ids)
+        {
+            ids.Clear();
+            if (!BeltPieces.TryResolve(pieceId, out int first)) return;
+            var seen = new HashSet<int> { first };
+            var todo = new Queue<int>();
+            todo.Enqueue(first);
+            while (todo.Count > 0)
+            {
+                int p = todo.Dequeue();
+                ref readonly BeltPiece t = ref BeltPieces.items[p];
+                ids.Add(t.Id);
+                int ahead = Neighbour(t.Cell, t.Out);
+                if (ahead >= 0 && !WallBars(t.Cell, ahead))
+                {
+                    int q = PieceTouching(ahead, Opposite(t.Out));
+                    if (q >= 0 && BeltPieces.items[q].In == Opposite(t.Out) && seen.Add(q)) todo.Enqueue(q);
+                }
+                int behind = Neighbour(t.Cell, t.In);
+                if (behind >= 0 && !WallBars(t.Cell, behind))
+                {
+                    int q = PieceTouching(behind, Opposite(t.In));
+                    if (q >= 0 && BeltPieces.items[q].Out == Opposite(t.In) && seen.Add(q)) todo.Enqueue(q);
+                }
+            }
+        }
+
+        /// <summary>14 Nov (Yassine: the entry nearest the cursor): one side of one tile of a building where a belt can come in or go out.</summary>
+        public struct BeltPort
+        {
+            /// <summary>The tile just outside the building on that side, where the belt's end lies.</summary>
+            public Vec2 Tile;
+            /// <summary>The building's side it is on, 0 north to 3 west.</summary>
+            public int Side;
+            /// <summary>The building's own tile there.</summary>
+            public int Cell;
+            /// <summary>A belt or a building already gives into it (an input) or takes from it (an output).</summary>
+            public bool Taken;
+        }
+
+        /// <summary>The building's inputs (or outputs): one per outer side of each of its tiles that takes (gives), in a fixed order (rows from the south, then N E S W). Read only.</summary>
+        public List<BeltPort> Ports(int buildingId, bool inputs)
+        {
+            var list = new List<BeltPort>();
+            if (!Buildings.TryResolve(buildingId, out int slot) || !TilesOf(buildingId, portCells)) return list;
+            foreach (int c in portCells)
+                for (int s = 0; s < 4; s++)
+                {
+                    int n = Neighbour(c, s);
+                    if (n < 0 || buildingAt[n] - 1 == slot) continue;
+                    if (inputs ? !TakesOn(slot, s) : !GivesOn(slot, s)) continue;
+                    bool taken = inputs
+                        ? (beltAt[n] > 0 && OutOn(n, Opposite(s)) == Opposite(s)) || (buildingAt[n] > 0 && GivesOn(buildingAt[n] - 1, Opposite(s)))
+                        : (beltAt[n] > 0 && OutOn(n, Opposite(s)) >= 0 && OutOn(n, Opposite(s)) != Opposite(s) && BeltTakesFrom(n, Opposite(s))) || (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, Opposite(s)));
+                    list.Add(new BeltPort { Tile = Grid.CellCentre(n), Side = s, Cell = c, Taken = taken });
+                }
+            return list;
+        }
+        readonly List<int> portCells = new List<int>();
+
+        /// <summary>
+        /// 14 Nov (his zigzag beside the towers: the drawn line turns after one tile near things, two in the open): anything built or in the way
+        /// within this many metres of a point: a building, belt, fork or wall, a standing tree, ground nothing can be built on (rock, water), or a
+        /// cliff edge. Read only.
+        /// </summary>
+        public bool Near(Vec2 at, float metres)
+        {
+            int r = (int)Math.Ceiling(metres / Grid.CellSize);
+            int cx = Grid.CellX(at.x), cy = Grid.CellY(at.y);
+            for (int y = cy - r; y <= cy + r; y++)
+                for (int x = cx - r; x <= cx + r; x++)
+                {
+                    if (x < 0 || y < 0 || x >= Grid.Width || y >= Grid.Height) continue;
+                    int c = y * Grid.Width + x;
+                    if (Vec2.Dist(Grid.CellCentre(c), at) > metres + Grid.CellSize * 0.5f) continue;
+                    if (buildingAt[c] > 0 || beltAt[c] > 0 || forkAt[c] > 0 || Grid.tree[c] || !Buildable(c)) return true;
+                    for (int s = 0; s < 4; s++)
+                    {
+                        int n = Neighbour(c, s);
+                        if (n >= 0 && (Grid.CliffBetween(c, n) || Grid.EdgeWall(c, n) != 0)) return true;
+                    }
+                }
+            return false;
+        }
+
+        /// <summary>RouteTiles' goal held to one tile and side (a named input), -1 for any.</summary>
+        int routeGoalCell = -1, routeGoalSide = -1;
+
+        /// <summary>
+        /// The best route ending in one named input of a building (Ports, inputs), from these start cells leaving by these sides, or null. Read only.
+        /// </summary>
+        public List<Vec2> RouteIntoPort(IReadOnlyList<int> starts, int startSides, int toId, int port)
+        {
+            var ports = Ports(toId, true);
+            if (port < 0 || port >= ports.Count || !TilesOf(toId, routeTo)) return null;
+            routeGoalCell = ports[port].Cell; routeGoalSide = ports[port].Side;
+            try { return RouteTiles(starts, routeTo, startSides); }
+            finally { routeGoalCell = routeGoalSide = -1; }
+        }
+
+        /// <summary>A named output's tile and the side bit to leave by, as RouteIntoPort's starts. False for no such output.</summary>
+        public bool OutPort(int fromId, int port, List<int> starts, out int sides)
+        {
+            sides = 0; starts.Clear();
+            var ports = Ports(fromId, false);
+            if (port < 0 || port >= ports.Count) return false;
+            starts.Add(ports[port].Cell); sides = 1 << ports[port].Side;
+            return true;
+        }
+
+        /// <summary>
+        /// 14 Nov (his line to the combiner stopped at a tree): from the last of these drawn tiles into a building that takes, by the best route,
+        /// keeping off the drawn tiles. Tile centres from that last tile on, or null. Read only.
+        /// </summary>
+        public List<Vec2> RouteOnInto(List<int> drawn, int toId)
+        {
+            if (drawn.Count == 0 || !IdTakes(toId) || !TilesOf(toId, routeTo)) return null;
+            int from = drawn[drawn.Count - 1];
+            if (routeTo.Contains(from)) return null;
+            routeFrom.Clear(); routeFrom.Add(from);
+            return RouteTiles(routeFrom, routeTo, 15, new HashSet<int>(drawn));
+        }
+
+        /// <summary>
         /// The straightest belt between two tiles for a drag, as tile centres, flowing from what gives to what takes. Either end may be empty
         /// ground, or hold a building, fork or belt, which the belt then leaves or arrives at. Null and a reason when there is none:
         /// bad_shape (the same tile), out_of_fog, rock, forest, blocked, cliff, no_input, no_route. Read only.
@@ -1668,7 +1837,7 @@ namespace Hollowtide.Core
         public List<Vec2> RouteTiles(IReadOnlyList<int> starts, IReadOnlyList<int> goals) => RouteTiles(starts, goals, 15);
 
         /// <param name="startSides">The sides the walk may leave the start cells by, one bit each (15: all).</param>
-        List<Vec2> RouteTiles(IReadOnlyList<int> starts, IReadOnlyList<int> goals, int startSides, HashSet<int> avoid = null)
+        public List<Vec2> RouteTiles(IReadOnlyList<int> starts, IReadOnlyList<int> goals, int startSides, HashSet<int> avoid = null)
         {
             if (starts.Count == 0 || goals.Count == 0) return null;
             var isGoal = new HashSet<int>(goals);
@@ -1699,6 +1868,7 @@ namespace Hollowtide.Core
                 if (isGoal.Contains(n))
                 {
                     if (!CanEnter(n, dir)) continue;
+                    if (routeGoalCell >= 0 && (n != routeGoalCell || Opposite(dir) != routeGoalSide)) continue;   // a named input: that tile, that side
                     var cells = new List<int> { n };
                     for (int s = state; s >= 0; s = prev[s]) cells.Add(s / 4);
                     cells.Reverse();

@@ -89,7 +89,7 @@ namespace Hollowtide.Game
                         if (nx >= x0 && nx <= x1 && ny >= y0 && ny <= y1) continue;
                         // 13 Nov evening: a loose belt end beside a junction joins it (World.LooseEndJoin, the same rule the build applies).
                         int loose = junction && looseEndsJoin ? World.LooseEndJoin(cell, side) : 0;
-                        if (loose != 0) { pieceLinks.Add(new PieceLink { OtherId = World.BeltPieces.IdOf(World.PieceTouching(n, back)), OtherKind = "belt", Out = loose == 2, Side = (byte)side }); continue; }
+                        if (loose != 0) { pieceLinks.Add(new PieceLink { OtherId = World.BeltPieces.IdOf(World.PieceTouching(n, back)), OtherKind = "belt", Out = loose >= 2, Side = (byte)side }); continue; }
                         int o = World.OutOn(n, back);
                         if (o < 0) { if (junction) JunctionBuildingLink(n, side); continue; }
                         int id = World.BeltPieces.IdOf(World.PieceTouching(n, back));

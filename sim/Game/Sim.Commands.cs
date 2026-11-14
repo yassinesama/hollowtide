@@ -110,6 +110,48 @@ namespace Hollowtide.Game
         /// tile it then joins. Ok only for a route PlaceBelt takes, judged as RouteBelt judges (snap, pile, round the belts when a bridge cannot
         /// be paid). Read only.
         /// </summary>
+        /// <summary>14 Nov (the entry nearest his cursor): a building's inputs, in a fixed order; a port number below is an index into it. Read only.</summary>
+        public List<World.BeltPort> Inputs(int buildingId) => World.Ports(buildingId, true);
+        /// <summary>14 Nov (ui's turn rule for a drawn belt): anything built or in the way within this many metres (World.Near). Read only.</summary>
+        public bool Near(Vec2 at, float metres) => World.Near(at, metres);
+
+        /// <summary>The same for its outputs.</summary>
+        public List<World.BeltPort> Outputs(int buildingId) => World.Ports(buildingId, false);
+
+        /// <summary>RouteIn into one named input (Inputs index); -1: any free one, as RouteIn. Read only.</summary>
+        public BeltRoute RouteIn(Vec2 from, int toId, int port)
+        {
+            if (port < 0) return RouteIn(from, toId);
+            if (!World.Grid.InMap(from)) return new BeltRoute { Ok = false, Reason = "blocked" };
+            var path = World.RouteIntoPort(new[] { World.Grid.CellOf(from) }, 15, toId, port);
+            return path == null ? new BeltRoute { Ok = false, Reason = "no_route" } : Laid(new BeltRoute { Ok = true, Points = path.ToArray() }, 0, toId);
+        }
+
+        /// <summary>RouteOut from one named output (Outputs index); -1: any, as RouteOut. Read only.</summary>
+        public BeltRoute RouteOut(int fromId, Vec2 to, int port)
+        {
+            if (port < 0) return RouteOut(fromId, to);
+            if (!World.Grid.InMap(to)) return new BeltRoute { Ok = false, Reason = "blocked" };
+            var starts = new List<int>();
+            if (!World.OutPort(fromId, port, starts, out int sides)) return new BeltRoute { Ok = false, Reason = "no_output" };
+            var path = World.RouteTiles(starts, new[] { World.Grid.CellOf(to) }, sides);
+            return path == null ? new BeltRoute { Ok = false, Reason = "no_route" } : Laid(new BeltRoute { Ok = true, Points = path.ToArray() }, fromId, 0);
+        }
+
+        /// <summary>RouteBelt from one named output to one named input (-1: any for either). Read only.</summary>
+        public BeltRoute RouteBelt(int fromId, int toId, int outPort, int inPort)
+        {
+            if (outPort < 0 && inPort < 0) return RouteBelt(fromId, toId);
+            var starts = new List<int>();
+            int sides = 15;
+            if (outPort >= 0) { if (!World.OutPort(fromId, outPort, starts, out sides)) return new BeltRoute { Ok = false, Reason = "no_output" }; }
+            else if (!World.TilesOfThing(fromId, starts)) return new BeltRoute { Ok = false, Reason = "not_found" };
+            List<Vec2> path;
+            if (inPort >= 0) path = World.RouteIntoPort(starts, sides, toId, inPort);
+            else { var goals = new List<int>(); if (!World.TilesOfThing(toId, goals)) return new BeltRoute { Ok = false, Reason = "not_found" }; path = World.RouteTiles(starts, goals, sides); }
+            return path == null ? new BeltRoute { Ok = false, Reason = "no_route" } : Laid(new BeltRoute { Ok = true, Points = path.ToArray() }, fromId, toId);
+        }
+
         public BeltRoute RouteOut(int fromId, Vec2 to)
         {
             if (!World.Grid.InMap(to)) return new BeltRoute { Ok = false, Reason = "blocked" };
@@ -262,9 +304,13 @@ namespace Hollowtide.Game
                         // 13 Nov evening: where the drag really began and ended (PressedOn, ReleasedOn; 0 open ground): an end on open ground speaks
                         // only for its own tile and is not bent into a taker beside it. Null: the rules before.
                         bool pressedOpen = b.PressedOn == 0, releasedOpen = b.ReleasedOn == 0;
-                        bool reversed = World.BeltDrawnBackwards(World.Grid.CellOf(pts[0]), World.Grid.CellOf(pts[pts.Count - 1]), pressedOpen, releasedOpen);
+                        bool reversed = b.PressedOn.HasValue && b.ReleasedOn.HasValue && World.Rules >= World.RulesRunOnIntoBelt && !World.LegacyBeltJoins
+                            ? DrawnAgainstItsEnds(b.PressedOn.Value, b.ReleasedOn.Value)
+                            : World.BeltDrawnBackwards(World.Grid.CellOf(pts[0]), World.Grid.CellOf(pts[pts.Count - 1]), pressedOpen, releasedOpen);
                         if (reversed) pts.Reverse();
                         if (!(reversed ? pressedOpen : releasedOpen)) TurnEndIntoTaker(pts);
+                        // 14 Nov (his camp's stub): a line pressed on a building and let go on open ground right beside a belt's way in runs on into it.
+                        else if (!reversed && b.PressedOn > 0 && World.Rules >= World.RulesRunOnIntoBelt && !World.LegacyBeltJoins) RunOnIntoBelt(pts);
                         return new PlaceBelt(pts) { Reversed = reversed, Kind = b.Kind, PressedOn = b.PressedOn, ReleasedOn = b.ReleasedOn };
                     }
                 case PlaceSplitter sp:
@@ -324,11 +370,45 @@ namespace Hollowtide.Game
             }
         }
 
+        /// <summary>
+        /// 14 Nov, Yassine (his one tile belt between routers flowed the other way than drawn): "The priority is always how i set things up". A line
+        /// drawn by hand flows from where he pressed to where he let go; a router, a belt or open ground beside either end never turns it. Only a
+        /// line pressed on a building that cannot give, or let go on one that cannot take (from a tower to a camp), runs the other way.
+        /// </summary>
+        bool DrawnAgainstItsEnds(int pressedOn, int releasedOn)
+        {
+            bool pressTakesOnly = pressedOn > 0 && World.Buildings.TryResolve(pressedOn, out int ps) && !World.GivesOutput(World.Buildings.items[ps].Kind) && World.TakesInput(World.Buildings.items[ps].Kind);
+            bool releaseGivesOnly = releasedOn > 0 && World.Buildings.TryResolve(releasedOn, out int rs) && !World.TakesInput(World.Buildings.items[rs].Kind) && World.GivesOutput(World.Buildings.items[rs].Kind);
+            return pressTakesOnly || releaseGivesOnly;
+        }
+
+        /// <summary>
+        /// The line's last tile is open ground beside a belt tile whose way in faces it (World.TakesAsItStands): the line runs on onto that tile, straight
+        /// ahead first, and joins it there. The belt it joins keeps its way in and out.
+        /// </summary>
+        void RunOnIntoBelt(List<Vec2> pts)
+        {
+            if (pts.Count < 2) return;
+            int last = World.Grid.CellOf(pts[pts.Count - 1]), before = World.Grid.CellOf(pts[pts.Count - 2]);
+            if (last == before || !World.TileEmpty(last)) return;
+            int travel = BeltShapes.SideOf(pts[pts.Count - 1] - pts[pts.Count - 2]);
+            for (int k = 0; k < 4; k++)
+            {
+                int s = (travel + k) % 4;
+                if (s == World.Opposite(travel)) continue;
+                int n = World.Neighbour(last, s);
+                if (n >= 0 && World.TakesAsItStands(n, World.Opposite(s))) { pts.Add(World.Grid.CellCentre(n)); return; }
+            }
+        }
+
         Result Run(Command command, bool apply)
         {
             var guided = GuidedRefuses(command);                                                // 12 Nov: the guided start takes only its step's command
             if (guided != null) return outcome == Outcome.Running ? RunCommand(command, false).Refused(guided) : Result.Fail(guided);   // the ghost still gets its fields
-            return RunCommand(command, apply);
+            var r = RunCommand(command, apply);
+            // 14 Nov (his hero hidden inside a building moved onto him): whoever of ours stands where a building just went steps out of it.
+            if (apply && r.Ok && (command is PlaceBuilding || command is MoveBuilding) && World.Rules >= World.RulesRunOnIntoBelt) World.StepUnitsOut();
+            return r;
         }
 
         Result RunCommand(Command command, bool apply)
@@ -686,6 +766,27 @@ namespace Hollowtide.Game
             World.BeltCells(points, cells);
             int stop = why != null && World.RefusedCell >= 0 && why != "no_input" && why != "no_output" && why != "belt_crossing" ? cells.IndexOf(World.RefusedCell) : -1;   // a wrong side or head on refuses the line
             string stopWhy = why;
+            // 14 Nov (his sawmill to combiner line laid up to a tree and stopped): a line drawn by hand and let go on a building that takes keeps
+            // his path up to the refused tile, then goes round by the router into a free side of that building, off the tiles already drawn.
+            if (stop >= 1 && drawnByHand && !water && World.Rules >= World.RulesRunOnIntoBelt && !World.LegacyBeltJoins)
+            {
+                int target = World.BuildingOn(cells[cells.Count - 1]);
+                if (target >= 0 && (c.Reversed ? c.PressedOn : c.ReleasedOn) == World.Buildings.items[target].Id)
+                {
+                    var round = World.RouteOnInto(cells.GetRange(0, stop), World.Buildings.items[target].Id);
+                    if (round != null)
+                    {
+                        var whole = new List<Vec2>(stop + round.Count);
+                        for (int i = 0; i < stop - 1; i++) whole.Add(World.Grid.CellCentre(cells[i]));
+                        whole.AddRange(round);
+                        if (World.CheckBelt(whole, out float wholeTiles, water, drawnByHand) == null)
+                        {
+                            points = whole; tiles = wholeTiles; why = null; stop = -1;
+                            World.BeltCells(points, cells);
+                        }
+                    }
+                }
+            }
             Vec2? laidUpTo = null;
             if (stop >= 2 && drawnByHand)
             {
@@ -949,22 +1050,17 @@ namespace Hollowtide.Game
             if (Ids.Kind(c.Id) != Ids.KindBelt || !World.BeltPieces.TryResolve(c.Id, out int first)) return Result.Fail(Reasons.NoTarget);
             if (!InBuildCircle(World.BeltPieces.items[first].Pos)) return Result.Fail(FarWhy(World.BeltPieces.items[first].Pos));
             if (!apply) return Result.Success;
-            // Walk both ways along tiles that hand on to each other. A fork, a building or a side join ends the run.
-            var run = new List<int> { first };
-            var seen = new HashSet<int> { first };
-            for (int k = 0; k < run.Count; k++)
-            {
-                ref readonly BeltPiece p = ref World.BeltPieces.items[run[k]];
-                if (p.NextType == BeltNext.Piece && seen.Add(p.NextSlot)) run.Add(p.NextSlot);
-                for (int q = 0; q < World.BeltPieces.High; q++)
-                    if (World.BeltPieces.IsAlive(q) && World.BeltPieces.items[q].NextType == BeltNext.Piece && World.BeltPieces.items[q].NextSlot == run[k] && seen.Add(q)) run.Add(q);
-            }
+            // Walk both ways along tiles that hand on to each other. A fork, a building or a side join ends the run. 14 Nov (design: "nor any belt
+            // on another line"): by the pieces' own ways in and out (World.BeltRun), so a belt joining on the side stays; the walk was by links before
+            // and took a side joiner with it.
+            var run = new List<int>();
+            World.BeltRun(c.Id, run);
             var before = World.Pile.ToArray();
             var ids = new List<int>();
             bool allComingDown = true;
-            foreach (int slot in run)
+            foreach (int tile in run)
             {
-                int tile = World.BeltPieces.items[slot].Id;
+                if (!World.BeltPieces.TryResolve(tile, out int slot)) continue;
                 if (!InBuildCircle(World.BeltPieces.items[slot].Pos)) continue; // the run goes on past the circle: that part stays
                 ids.Add(tile);
                 allComingDown &= World.ComingDown(tile);

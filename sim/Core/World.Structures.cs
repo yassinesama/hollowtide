@@ -277,8 +277,8 @@ namespace Hollowtide.Core
         [SaveAdded] public int Rules = RulesNow;
         /// <summary>1 the small build circle at night; 2 a cap of extractors per deposit, deposits never run out; 3 an enemy held up at a wall goes to another
         /// piece; 4 a building feeds a hand drawn belt leaving it; 5 the small build circle by day too in the cold months; 6 the player's own aim at
-        /// what their shots can hurt before an enemy immune to them.</summary>
-        public const int RulesNightCircle = 1, RulesDeposits = 2, RulesWallQueue = 3, RulesFeedBeside = 4, RulesColdCircle = 5, RulesAimHurtable = 6, RulesNow = 6;
+        /// what their shots can hurt before an enemy immune to them; 7 a line drawn from a building and let go beside a belt's way in runs on into it.</summary>
+        public const int RulesNightCircle = 1, RulesDeposits = 2, RulesWallQueue = 3, RulesFeedBeside = 4, RulesColdCircle = 5, RulesAimHurtable = 6, RulesRunOnIntoBelt = 7, RulesNow = 7;
         bool OldDeposits => Rules < RulesDeposits;
 
         /// <summary>14 Nov: the extractors working this node (standing or rising, not ruins; the one being moved not counted).</summary>
@@ -368,8 +368,7 @@ namespace Hollowtide.Core
             if (!Grid.EdgeAt(a, b, out int cell, out bool north)) return Vec2.Dist(a, b) > Grid.CellSize * 1.01f || Vec2.Dist(a, b) < 0.5f ? "bad_shape" : "blocked";
             if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed((a + b) * 0.5f)) return "out_of_fog";
             int other = Neighbour(cell, north ? 0 : 1);
-            if (!Buildable(cell) && !Buildable(other)) return Unbuildable(cell);
-            if (!Tables.Walls[kind].BeltsCross && BeltCrosses(cell, other)) return "blocked";
+            if (!Buildable(cell) && !Buildable(other)) return Unbuildable(cell);            if (!Tables.Walls[kind].BeltsCross && BeltCrosses(cell, other)) return "blocked";
             return null;
         }
 

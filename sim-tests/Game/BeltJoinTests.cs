@@ -14,6 +14,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
 
+        static int PieceId(Hollowtide.Game.Sim sim, Vec2 p) => sim.World.BeltPieces.items[sim.World.BeltOn(sim.World.Grid.CellOf(p))].Id;
         static BeltTile TileAt(Hollowtide.Game.Sim sim, Vec2 p) => sim.State.BeltTiles.Last(t => Vec2.DistSq(t.Pos, p) < 0.01f && !t.Bridge);
 
         [Fact]
@@ -353,6 +354,37 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(Reasons.BadShape, sim.Check(new PlaceBelt(L(T(8, 8), T(10, 10))) { PressedOn = 0, ReleasedOn = 0 }).Reason);   // a slant is still refused
         }
 
+        [Fact]
+        public void Holding_remove_on_a_belt_takes_its_whole_line_up_to_the_router_and_nothing_else()
+        {
+            // 14 Nov, Yassine removed 22 belt tiles one by one: the remove tool held on a belt takes the whole line, a click still one tile.
+            var sim = G.Rich(map: G.Treeless());
+            Assert.True(sim.Apply(new PlaceBelt(L(T(2, 4), T(10, 4))) { PressedOn = 0, ReleasedOn = 0 }).Ok);
+            Assert.True(sim.Apply(new PlaceBelt(L(T(2, 7), T(10, 7))) { PressedOn = 0, ReleasedOn = 0 }).Ok);   // another line beside it
+            G.Run(sim, 2);
+            var router = sim.Apply(new PlaceBuilding(CommandLog.Junction, T(6, 4), 0));
+            Assert.True(router.Ok, router.Reason);
+            G.Run(sim, 20 * 3);
+            var joiner = sim.Apply(new PlaceBelt(L(T(4, 1), T(4, 4))) { PressedOn = 0, ReleasedOn = PieceId(sim, T(4, 4)) });   // a line joining on its side
+            Assert.True(joiner.Ok, joiner.Reason);
+            G.Run(sim, 2);
+            Assert.NotEqual(0, sim.World.FlankInputs(sim.World.Grid.CellOf(T(4, 4))));
+            int tiles = sim.State.BeltTiles.Count;
+            int pressed = PieceId(sim, T(3, 4));
+            Assert.True(sim.Apply(new Remove(pressed)).Ok);                                      // a click: one tile
+            G.Run(sim, 2);
+            Assert.Equal(tiles - 1, sim.State.BeltTiles.Count);
+            var held = sim.Apply(new RemoveBeltRun(PieceId(sim, T(4, 4))));
+            Assert.True(held.Ok, held.Reason);
+            G.Run(sim, 2);
+            Assert.DoesNotContain(sim.State.BeltTiles, t => t.Pos.y == T(4, 4).y && t.Pos.x > T(3, 4).x && t.Pos.x < T(6, 4).x);   // (4,4) and (5,4) went
+            Assert.Contains(sim.State.BeltTiles, t => Vec2.DistSq(t.Pos, T(2, 4)) < 0.01f);                 // past the gap: another line now
+            Assert.True(sim.World.Buildings.TryResolve(router.Id, out _));                                // the router stays
+            Assert.Contains(sim.State.BeltTiles, t => Vec2.DistSq(t.Pos, T(8, 4)) < 0.01f);                 // and the belt beyond it
+            Assert.Equal(9, sim.State.BeltTiles.Count(t => t.Pos.y == T(4, 7).y));                          // the line beside: all 9 tiles
+            Assert.Equal(3, sim.State.BeltTiles.Count(t => t.Pos.x == T(4, 1).x && t.Pos.y < T(4, 4).y));   // the side joiner: all 3 tiles
+        }
+
         /// <summary>A sawmill (gives south; its front row is y 6, the tile in front (6, 5)) the player put down or a bot did.</summary>
         static (Hollowtide.Game.Sim sim, int saw) Saw(bool byPlayer, int rules = World.RulesNow)
         {
@@ -388,6 +420,43 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Contains(sim.BuildingLinks(saw).ToList(), l => l.Out && l.Side == 2);
             Assert.Equal(1, TileAt(sim, T(6, 5)).ToSide);                                          // the belt still runs east
             Assert.NotEqual(0, sim.World.FlankInputs(sim.World.Grid.CellOf(T(6, 5))) & (1 << 0)); // world draws the join coming in from the north
+        }
+
+        /// <summary>
+        /// 14 Nov, Yassine's lumber camp (run 2026-11-14-135512, tick 1572): a line from the maker, one tile out, one tile west, let go on open ground
+        /// beside the first tile of a line running south (its way in faces that tile). Under rules 7 it runs on into that line, which keeps its way in
+        /// and out. The same drag carried on onto the line's tile (as ui sends it now) joins the same way.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_line_from_a_maker_let_go_beside_a_belt_s_way_in_runs_on_into_it(bool ontoTheBelt)
+        {
+            var (sim, saw) = Saw(byPlayer: true);
+            Assert.True(sim.Apply(new PlaceBelt(L(T(5, 4), T(5, 1))) { PressedOn = 0, ReleasedOn = 0 }).Ok);   // the line already there, south
+            G.Run(sim, 2);
+            var head = TileAt(sim, T(5, 4));
+            var drag = ontoTheBelt ? L(T(6, 6), T(6, 5), T(5, 5), T(5, 4)) : L(T(6, 6), T(6, 5), T(5, 5));
+            var r = sim.Apply(new PlaceBelt(drag) { PressedOn = saw, ReleasedOn = 0 });
+            Assert.True(r.Ok, r.Reason);
+            G.Run(sim, 2);
+            Assert.Equal(2, TileAt(sim, T(5, 5)).ToSide);                                          // the stub's last tile turns south into the line
+            Assert.False(TileAt(sim, T(5, 5)).OpenEnd);
+            Assert.Equal(head.ToSide, TileAt(sim, T(5, 4)).ToSide);                                // the line it joined keeps its way out...
+            Assert.Equal(head.FromSide, TileAt(sim, T(5, 4)).FromSide);                            // ...and its way in
+            Assert.Contains(sim.BuildingLinks(saw).ToList(), l => l.Out && l.Side == 2);
+        }
+
+        [Fact]
+        public void Under_rules_6_the_line_let_go_beside_a_belt_stays_a_stub()
+        {
+            var (sim, saw) = Saw(byPlayer: true, rules: World.RulesRunOnIntoBelt - 1);
+            Assert.True(sim.Apply(new PlaceBelt(L(T(5, 4), T(5, 1))) { PressedOn = 0, ReleasedOn = 0 }).Ok);
+            G.Run(sim, 2);
+            Assert.True(sim.Apply(new PlaceBelt(L(T(6, 6), T(6, 5), T(5, 5))) { PressedOn = saw, ReleasedOn = 0 }).Ok);
+            G.Run(sim, 2);
+            Assert.Equal(3, TileAt(sim, T(5, 5)).ToSide);                                          // west, an open end, as his game did
+            Assert.True(TileAt(sim, T(5, 5)).OpenEnd);
         }
 
         [Fact]

@@ -17,8 +17,9 @@ namespace Hollowtide.Headless
             var log = CommandLog.Read(File.ReadAllLines(file));
             foreach (var p in log.Problems) Console.WriteLine("UNREAD " + p);
             string mapPath = Path.IsPathRooted(log.Map) || File.Exists(log.Map) ? log.Map : Path.Combine(content, "maps", Path.GetFileName(log.Map));
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(mapPath), ContentSet.FromDirectory(content), log.Seed, new SimOptions { MaxRing = log.Ring, Tutorial = log.Tutorial, GuidedGame = log.GuidedGame, GuidedId = log.GuidedId, CrowdSpacingScale = 1f } /* the game's crowd spacing, as the bridge plays it */);
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(mapPath), ContentSet.FromDirectory(content), log.Seed, new SimOptions { MaxRing = log.Ring, Tutorial = log.Tutorial, GuidedGame = log.GuidedGame, GuidedId = log.GuidedId, CrowdSpacingScale = 1f, FireCannotGoOut = Environment.GetEnvironmentVariable("REPLAY_FIREON") == "1" } /* REPLAY_FIREON=1: the run never ends, for layouts past where a replay drifts; the game's crowd spacing, as the bridge plays it */);
             log.RulesOn(sim);                                               // 14 Nov: the rules the log was begun under (World.Rules)
+            if (Environment.GetEnvironmentVariable("REPLAY_PEACE") == "1") sim.Apply(new DebugWaveMultiplier(0));   // 14 Nov: no waves, his layout without his fights (past where a replay drifts)
             sim.World.LegacyBeltJoins = log.LegacyBelts && Environment.GetEnvironmentVariable("REPLAY_NEWBELTS") != "1"; // a game begun before 12 Nov keeps the old belt joins (REPLAY_NEWBELTS=1: the new rule from the start)
             Console.WriteLine($"replay {file}: map {log.Map}, ring {log.Ring}, seed {log.Seed}, {log.Commands.Count} commands, written by sim {log.SimCommit ?? "unstamped"} content {log.ContentCommit ?? "unstamped"}, replayed by sim {SimBuild.Commit}");
             if (log.SimCommit != null && log.SimCommit != "dev" && SimBuild.Commit != "dev" && log.SimCommit != SimBuild.Commit) Console.WriteLine("WARNING: another sim wrote this log; check out that commit to replay it exactly");
@@ -26,6 +27,10 @@ namespace Hollowtide.Headless
             // REPLAY_PROFILE=1 (12 Nov): time each part of the tick and print where it goes; REPLAY_UPTO=tick stops the replay there.
             bool profile = Environment.GetEnvironmentVariable("REPLAY_PROFILE") == "1";
             int.TryParse(Environment.GetEnvironmentVariable("REPLAY_UPTO"), out int upTo);
+            // REPLAY_RULESAT=tick,level (14 Nov): from that tick the game plays by that rules level (his layout under today's rules).
+            int rulesAt = 0, rulesLevel = World.RulesNow;
+            var rulesArg = Environment.GetEnvironmentVariable("REPLAY_RULESAT");
+            if (!string.IsNullOrEmpty(rulesArg)) { var ra = rulesArg.Split(','); rulesAt = int.Parse(ra[0]); if (ra.Length > 1) rulesLevel = int.Parse(ra[1]); }
             sim.World.Profile = profile;
             var clock = System.Diagnostics.Stopwatch.StartNew();
             int after = 0;
@@ -47,6 +52,7 @@ namespace Hollowtide.Headless
             foreach (var (tick, cmd) in log.Commands)
             {
                 if (upTo > 0 && tick > upTo) break;
+                if (rulesAt > 0 && tick >= rulesAt) sim.World.Rules = rulesLevel;
                 while (sim.TickCount < tick && sim.Outcome == Outcome.Running)
                 {
                     if (checks) sim.Check(cmd);
@@ -101,9 +107,9 @@ namespace Hollowtide.Headless
                     }
                 }
             }
-            // REPLAY_LINKS=x,y: the building standing there, its idle reason, ways out and every belt link the game lists for it.
-            var linksAt = Environment.GetEnvironmentVariable("REPLAY_LINKS");
-            if (!string.IsNullOrEmpty(linksAt))
+            // REPLAY_LINKS=x,y: the building standing there, its idle reason, ways out and every belt link the game lists for it (several: x,y;x,y).
+            var linksAll = Environment.GetEnvironmentVariable("REPLAY_LINKS");
+            if (!string.IsNullOrEmpty(linksAll)) foreach (var linksAt in linksAll.Split(';'))
             {
                 var xy = linksAt.Split(',');
                 var lat = new Vec2(float.Parse(xy[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(xy[1], System.Globalization.CultureInfo.InvariantCulture));
@@ -112,7 +118,7 @@ namespace Hollowtide.Headless
                 else
                 {
                     var b = sim.World.Buildings.Items[bs];
-                    Console.WriteLine($"LINKS {sim.Content.Tables.Buildings[b.Kind].Name} {b.Id} at {b.Pos} rot {b.Rotation}: idle {b.Idle}, out total {b.OutTotal}, ways out {b.OutWayCount}");
+                    Console.WriteLine($"LINKS {sim.Content.Tables.Buildings[b.Kind].Name} {b.Id} at {b.Pos} rot {b.Rotation}: idle {b.Idle}, out total {b.OutTotal}, ways out {b.OutWayCount}, stock {b.Stock}");
                     foreach (var l in sim.BuildingLinks(b.Id)) Console.WriteLine($"  link {(l.Out ? "out" : "in")} side {"NESW"[l.Side]} to {l.OtherKind} {l.OtherId}");
                     for (int s = 0; s < 4; s++) Console.WriteLine($"  gives on {"NESW"[s]}: {sim.World.GivesOn(bs, s)}");
                 }
@@ -153,6 +159,20 @@ namespace Hollowtide.Headless
             Where(sim, Environment.GetEnvironmentVariable("REPLAY_KIND"));
             if (Environment.GetEnvironmentVariable("REPLAY_MAKERS") == "1") Makers(sim);
             Around(sim, Environment.GetEnvironmentVariable("REPLAY_AROUND"));
+            // REPLAY_NODES=x,y,r (14 Nov, "no tree visible there"): every node within r metres of x,y: id, kind, centre, radius, what is left, a camp on it.
+            var nodesAt = Environment.GetEnvironmentVariable("REPLAY_NODES");
+            if (!string.IsNullOrEmpty(nodesAt))
+            {
+                var a = nodesAt.Split(',').Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                var w = sim.World;
+                for (int s = 0; s < w.Nodes.High; s++)
+                {
+                    if (!w.Nodes.IsAlive(s)) continue;
+                    var n = w.Nodes.items[s];
+                    if (Vec2.Dist(n.Pos, new Vec2(a[0], a[1])) > a[2]) continue;
+                    Console.WriteLine($"NODE {w.Nodes.IdOf(s)} {(n.Kind >= 0 ? sim.Content.Tables.Items[n.Kind] : "none")} at ({n.Pos.x:0.00},{n.Pos.y:0.00}) radius {n.Radius:0.00} remaining {n.Remaining:0.0} camp {n.OccupiedBy}");
+                }
+            }
             if (Environment.GetEnvironmentVariable("REPLAY_UNITS") == "1")
             {
                 // REPLAY_UNITS=1: the living units by kind at the end (the hero not counted).
@@ -266,6 +286,19 @@ namespace Hollowtide.Headless
                 Console.WriteLine(line.ToString());
             }
             if (walls.Length > 0) Console.WriteLine("walls (cell offset, side):" + walls);
+            // 14 Nov: the floor levels too (digit = level, r = ramp), for cliffs.
+            Console.WriteLine("levels:");
+            for (int y = ccy + r; y >= ccy - r; y--)
+            {
+                var line = new System.Text.StringBuilder();
+                for (int x = ccx - r; x <= ccx + r; x++)
+                {
+                    if (x < 0 || y < 0 || x >= g.Width || y >= g.Height) { line.Append(' '); continue; }
+                    int c = y * g.Width + x;
+                    line.Append(g.ramp[c] ? 'r' : (char)('0' + System.Math.Min(9, (int)g.level[c])));
+                }
+                Console.WriteLine(line.ToString());
+            }
         }
 
         /// <summary>REPLAY_KIND=shield_husk: every living enemy of that kind at the end, where it stands, its ground and its road, and what closes each side of it.</summary>

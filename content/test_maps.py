@@ -78,8 +78,26 @@ def walled_ring():
     return m
 
 
+def belt_lab():
+    # Yassine 13 Nov: "a map empty but with just reprs of the belts working maybe with a mine on one side and storage".
+    # Flat grass, no rift and no night (dayOnly), everything unlocked (startLevel 5, maxRing 3), a big pile.
+    # West: stone, coal and iron ore 6 tiles apart, one mine's work circle (8) reaches its own rock, and a clump of trees.
+    # East: the Hearthfire at (14, 4) and a storehouse below it at (14, -5). Free ground from x -15 to x 11: about 28 tiles.
+    m = base("Test: belt lab", [14, 4], [])
+    m["dayOnly"] = True
+    m["startPile"] = {"wood": 500, "stone": 300, "plank": 500, "block": 300, "iron": 300, "coal": 200}
+    m["nodes"] = [
+        {"id": "lab_stone_1", "kind": "quarry", "pos": [-20, 6], "radius": 2.5, "amount": 2000, "purity": 1.0},
+        {"id": "lab_coal_1", "kind": "coal", "pos": [-20, 0], "radius": 2.5, "amount": 2000, "purity": 1.0},
+        {"id": "lab_iron_1", "kind": "iron", "pos": [-20, -6], "radius": 2.5, "amount": 2000, "purity": 1.0},
+    ] + [{"id": f"woods_lab_{i + 1}", "kind": "woods", "pos": p, "radius": 1.0, "amount": 400, "purity": 1.0}
+         for i, p in enumerate([[-25, 13], [-23, 13], [-25, 15], [-23, 15]])]
+    m["prebuilt"] = {"buildings": [{"kind": "storehouse", "pos": [14, -5], "rotation": 0}]}
+    return m
+
+
 MAPS = {"test-flat-arena": flat_arena, "test-cliff-ramp": cliff_ramp, "test-frozen-lake": frozen_lake,
-        "test-walled-ring": walled_ring}
+        "test-walled-ring": walled_ring, "test-belt-lab": belt_lab}
 
 if __name__ == "__main__":
     for name, make in MAPS.items():

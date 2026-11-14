@@ -62,6 +62,8 @@ namespace Hollowtide.UI
             ["max_level"] = "Already at its top level",
             ["not_damaged"] = "Not damaged",
             ["not_movable"] = "This one cannot be moved",
+            // MoveGroup (sim 5db6a84): a bridge in the box whose belt underneath is not in the group.
+            ["bridge"] = "A bridge would be left over a belt that stays: take that belt into the box too",
             ["not_on_belt"] = "It must sit on a belt",
             ["not_shore"] = "A water belt ends on the shore",
             ["wrecked"] = "It is wrecked: rebuild it first",

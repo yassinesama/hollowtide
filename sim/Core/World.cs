@@ -394,13 +394,20 @@ namespace Hollowtide.Core
         /// <summary>Advances the world by one tick. Events go into the buffer. Allocates nothing.</summary>
         public void Step(EventBuffer events)
         {
-            long t0 = Profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+            if (stepThis == null) { stepSum = new long[8]; stepWorst = new long[8]; stepThis = new long[8]; }
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             if (Tick % SimTime.TicksPerSecond == 0) CheckBlockingUnits();
             if (clearedNodes.Count > 0) SayClearedNodes(events);
             if (siteCount > 0) StepSites(events);
             CheckTreesFelled();
             if (Tick % SimTime.TicksPerSecond == 0) StepRegrow(events);
-            if (linksDirty) { Relink(); Relinks++; }
+            if (linksDirty)
+            {
+                long r0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                Relink(); Relinks++;
+                long rd = System.Diagnostics.Stopwatch.GetTimestamp() - r0;
+                relinkCount++; relinkSum += rd; if (rd > relinkWorst) relinkWorst = rd;
+            }
             Lap(7, ref t0);
             if (flowDirty) { RefreshFlow(); FlowRefreshes++; }
             StepRoads();
@@ -430,6 +437,35 @@ namespace Hollowtide.Core
             Lap(6, ref t0);
 
             Tick++;
+            stepCount++;
+            for (int i = 0; i < 8; i++) { if (stepThis[i] > stepWorst[i]) stepWorst[i] = stepThis[i]; stepSum[i] += stepThis[i]; stepThis[i] = 0; }
+        }
+
+        /// <summary>
+        /// 14 Nov evening (Yassine: performance tracked in every build): each part of Step timed always (Stopwatch, a few hundredths of a
+        /// microsecond a part), summed and worst over the ticks since the last TakeStepParts, and the belt link rebuilds. Not part of the hash.
+        /// </summary>
+        [SaveAdded] long[] stepSum = new long[8], stepWorst = new long[8], stepThis = new long[8];   // null in a state saved before them: made again on the next step
+        [SaveAdded] int stepCount, relinkCount;
+        [SaveAdded] long relinkSum, relinkWorst;
+
+        /// <summary>Per part (PhaseNames order): milliseconds summed and the worst tick, over the ticks since the last call; then starts again.</summary>
+        public int TakeStepParts(float[] sumMs, float[] worstMs)
+        {
+            double f = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            if (stepSum == null) { Array.Clear(sumMs, 0, sumMs.Length); Array.Clear(worstMs, 0, worstMs.Length); return 0; }
+            for (int i = 0; i < 8; i++) { sumMs[i] = (float)(stepSum[i] * f); worstMs[i] = (float)(stepWorst[i] * f); stepSum[i] = 0; stepWorst[i] = 0; }
+            int n = stepCount; stepCount = 0;
+            return n;
+        }
+
+        /// <summary>The belt link rebuilds since the last call: how many, milliseconds summed and the worst; then starts again.</summary>
+        public (int count, float sumMs, float worstMs) TakeRelinks()
+        {
+            double f = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            var r = (relinkCount, (float)(relinkSum * f), (float)(relinkWorst * f));
+            relinkCount = 0; relinkSum = 0; relinkWorst = 0;
+            return r;
         }
 
         /// <summary>12 Nov, tools only: when set, Step adds the time of each part into PhaseTime (Stopwatch ticks), named by PhaseNames.</summary>
@@ -440,9 +476,9 @@ namespace Hollowtide.Core
         public static readonly string[] PhaseNames = { "enemy roads", "production and belts", "towers", "units", "enemies", "crowd spacing", "projectiles, walls, deaths, lights", "belt links" };
         void Lap(int phase, ref long t0)
         {
-            if (!Profile) return;
             long now = System.Diagnostics.Stopwatch.GetTimestamp();
-            PhaseTime[phase] += now - t0;
+            stepThis[phase] += now - t0;
+            if (Profile) PhaseTime[phase] += now - t0;
             t0 = now;
         }
 

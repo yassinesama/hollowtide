@@ -1,11 +1,31 @@
 using System;
 using Hollowtide.Core;
+using System.Collections.Generic;
 
 namespace Hollowtide.Game
 {
     // The admin panel's commands. Real commands, recorded and replayed like any other, so a run with admin clicks stays deterministic.
     public sealed partial class Sim
     {
+        /// <summary>14 Nov evening (performance tracked in every build): the step's parts, as World.PhaseNames runs them, shortened.</summary>
+        public static readonly string[] StepPartNames = { "roads", "belts", "towers", "units", "enemies", "crowd", "projectiles", "relink" };
+        readonly float[] partSum = new float[8], partWorst = new float[8];
+        readonly (string name, float sumMs, float worstMs, int count)[] parts = new (string, float, float, int)[8];
+
+        /// <summary>
+        /// Each part of the sim step since the last call: milliseconds summed, the worst single tick, and the ticks counted; then starts again.
+        /// Timed always, out of the hash and the state.
+        /// </summary>
+        public IReadOnlyList<(string name, float sumMs, float worstMs, int count)> TakeStepParts()
+        {
+            int n = World.TakeStepParts(partSum, partWorst);
+            for (int i = 0; i < 8; i++) parts[i] = (StepPartNames[i], partSum[i], partWorst[i], n);
+            return parts;
+        }
+
+        /// <summary>The belt link rebuilds since the last call: how many, milliseconds summed, the worst; then starts again.</summary>
+        public (int count, float sumMs, float worstMs) TakeRelinks() => World.TakeRelinks();
+
         bool heroGodMode;
         byte[] fogBeforeReveal;
 

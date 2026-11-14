@@ -153,6 +153,7 @@ namespace Hollowtide.Headless
                 for (int i = 0; i < sim.World.PhaseTime.Length; i++)
                     Console.WriteLine($"  {World.PhaseNames[i],-36} {sim.World.PhaseTime[i] * f / System.Math.Max(1, sim.TickCount):0.000} ms a tick");
             }
+            Hollowtide.Headless.StepSplit.Print(sim);
             if (after > 0) Console.WriteLine($"the run ended ({sim.Outcome}) at tick {sim.TickCount}; {after} later commands not played");
             Console.WriteLine($"{refused} refused of {log.Commands.Count}");
             Layout(sim);

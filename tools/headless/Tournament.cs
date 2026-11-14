@@ -94,6 +94,7 @@ namespace Hollowtide.Headless
                 runs.AppendLine($"{who}: {mine.Count} games ran ({errors} errors), {won} won, {meanSeconds:0.0} s of computer time per game on average; {dials}");
             }
             runs.AppendLine($"tournament hash {hash:x16}");
+            runs.AppendLine(StepSplit.Total());
             if (film > 0) runs.AppendLine(Films(contentDir, outDir, results, names, maps, film, nights, threads, false));
             int record = int.Parse(Arg("--record", "0"));
             if (record > 0) runs.AppendLine(Films(contentDir, outDir, results, names, maps, record, nights, threads, true));
@@ -632,6 +633,7 @@ namespace Hollowtide.Headless
             int winterLast = winterFirst + sim.Content.Calendar.NightsPerSeason - 1;
             r.SurvivedWinter = r.ReachedWinter && (r.LostNight == 0 ? r.LastNight >= Math.Min(winterLast, nights) : r.LostNight > winterLast);
             r.SimHash = sim.Hash();
+            StepSplit.Add(sim);   // 14 Nov evening: the step's parts, summed over every game
             r.RunSeconds = (float)watch.Elapsed.TotalSeconds;
             r.WallsBuilt = wallsSeen.Count;
             foreach (int id in wallsSeen) if (!wallsTouched.Contains(id)) r.WallsNeverTouched++;

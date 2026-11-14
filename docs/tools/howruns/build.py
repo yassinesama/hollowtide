@@ -13,8 +13,9 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import lesson_findsmash  # noqa: E402
+import lesson_frames  # noqa: E402
 
-LESSONS = [lesson_findsmash]
+LESSONS = [lesson_findsmash, lesson_frames]
 ANCHOR = "<h2>When it gets slow, look in this order</h2>"
 
 

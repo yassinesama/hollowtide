@@ -5,5 +5,7 @@
   "atCap":   {"spawns": "delay_and_count", "projectiles": "instant_hit", "extractors": "stall"},
   "stoneHpScale": 2.0,
   "crowdSpacing": 1.25,
-  "portalWidthTiles": 10
+  "portalWidthTiles": 10,
+  "minesPerDeposit": 4,
+  "depositsUnlimited": true
 }

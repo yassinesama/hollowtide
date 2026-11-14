@@ -18,5 +18,6 @@
   "loadSecondsPerItem": 0.2,
   "revealRadius": 20,
   "buildRadius": 40,
+  "nightBuildRadius": 9,
   "respawnSeconds": 20
 }

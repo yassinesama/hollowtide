@@ -60,11 +60,7 @@ OWED_BY_UI = []
 
 # Codes ui has words for before the sim sends them (13 Nov, design): printed as "expected soon", and a failure once the
 # sim sends one, so the entry is taken out. The number in deposit_full's sentence is checked the same way.
-EXPECTED_SOON = {
-    "deposit_full": "4 mines per deposit, sim's next batch (13 Nov)",
-    "too_far_at_night": "the night build zone, sim's next batch (13 Nov)",
-}
-MINES_PER_DEPOSIT = 4   # what deposit_full's sentence says, until the sim's own number is there to read
+EXPECTED_SOON = {}   # deposit_full and too_far_at_night arrived from the sim on 14 Nov
 
 
 def num(s):
@@ -237,7 +233,8 @@ def check_claims(said, buildings, tech, hero, words, fail):
         for m in re.finditer(r"half over the water", low):
             ok(m, owner == ("building", "harpoon_pier") and buildings["harpoon_pier"].get("placement") == "shore", f"{m.group(0)}, its placement is not shore")
         for m in re.finditer(r"already has (\d+) mines", low):
-            ok(m, int(m.group(1)) == MINES_PER_DEPOSIT, f"{m.group(0)}, the cap is {MINES_PER_DEPOSIT} (EXPECTED_SOON deposit_full)")
+            cap = load("limits.json").get("minesPerDeposit", 4)   # the sim's default is 4
+            ok(m, int(m.group(1)) == cap, f"{m.group(0)}, limits.json minesPerDeposit is {cap}")
         # Rules with no number: taking down gives the whole cost back (sim World.Remove refunds 1, a ruin 0.5).
         if owner == ("words", "dismantle"):
             sim = read(os.path.join(SIM, "Core", "World.Structures.cs"))

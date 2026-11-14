@@ -21,7 +21,7 @@ namespace Hollowtide.Game
         /// <summary>The run so far as text: the log's header, one line per command, and a last line with this tick and its hash. Store it whole, replacing the last one. Hand it back to Resume.</summary>
         public string SaveText()
         {
-            if (savedLines.Length == 0) savedLines.Append(CommandLog.Header(startSeed, Path.GetFileName(Map.Key) + ".json", Content.MaxRing, tutorial != null, beganUnderOldBelts, tutGame, BeganWithDayCircle, BeganWithOldDeposits)).Append('\n');
+            if (savedLines.Length == 0) savedLines.Append(CommandLog.Header(startSeed, Path.GetFileName(Map.Key) + ".json", Content.MaxRing, tutorial != null, beganUnderOldBelts, tutGame, BeganRules)).Append('\n');
             for (; savedCount < playedLines.Count; savedCount++) savedLines.Append(playedLines[savedCount]).Append('\n');
             return savedLines + CommandLog.End(TickCount, new string[0], Hash()) + "\n";
         }
@@ -49,8 +49,7 @@ namespace Hollowtide.Game
             var sim = Create(map, content, log.Seed, o);
             sim.World.LegacyBeltJoins = log.LegacyBelts;                    // 12 Nov: an old game replays with the joins it was built with...
             sim.beganUnderOldBelts = log.LegacyBelts;
-            sim.DayCircleAtNight = sim.BeganWithDayCircle = !log.NightCircle;  // 14 Nov: likewise the day's build circle at night...
-            sim.World.OldDeposits = sim.BeganWithOldDeposits = !log.Deposits;  // ...and the old deposits...
+            sim.World.Rules = sim.BeganRules = log.Rules;                    // 14 Nov: likewise the rules it was begun under...
             foreach (var (tick, cmd) in log.Commands)
             {
                 while (sim.TickCount < tick && sim.Outcome == Outcome.Running) sim.Tick();
@@ -58,8 +57,7 @@ namespace Hollowtide.Game
             }
             while (sim.TickCount < log.EndTick && sim.Outcome == Outcome.Running) sim.Tick();
             if (sim.World.LegacyBeltJoins) sim.Apply(new BeltRuleTwo());     // ...up to here: from this tick on, belt rule 2 (written into its log)
-            if (sim.DayCircleAtNight) sim.Apply(new NightCircle());          // ...and the small circle at night from here
-            if (sim.World.OldDeposits) sim.Apply(new DepositRules());        // ...and the deposit rules from here
+            if (sim.World.Rules < World.RulesNow) sim.Apply(new RulesUp());  // ...and today's from here
             sim.ResumeDiffers = log.Hash != null && log.Hash != sim.Hash().ToString("x16");
             return sim;
         }
@@ -125,15 +123,14 @@ namespace Hollowtide.Game
             sim.played.Clear();
             sim.World.OnEnemyDied = sim.OnEnemyDied;                         // delegates are not saved: wire them as Create does
             if (sim.TickCount != h.Tick || sim.Hash() != h.Hash) throw new SnapshotRefused("the state did not come back the same");
-            // 14 Nov: a game begun before the night circle or the deposit rules (its log header says neither) and saved before they existed:
+            // 14 Nov: a game begun under older rules (its log header says a lower level, or none) and saved before World.Rules existed:
             // the rules from here, written into its log as a resumed text save does, so the log plays back the same.
             if (sim.savedLines.Length > 0)
             {
                 string text = sim.savedLines.ToString();
                 int nl = text.IndexOf('\n');
                 var head = CommandLog.Read(new[] { nl < 0 ? text : text.Substring(0, nl) });
-                if (!head.NightCircle && !sim.BeganWithDayCircle) { sim.BeganWithDayCircle = sim.DayCircleAtNight = true; sim.Apply(new NightCircle()); }
-                if (!head.Deposits && !sim.BeganWithOldDeposits) { sim.BeganWithOldDeposits = sim.World.OldDeposits = true; sim.Apply(new DepositRules()); }
+                if (head.Rules < sim.BeganRules) { sim.BeganRules = sim.World.Rules = head.Rules; sim.Apply(new RulesUp()); }
             }
             return sim;
         }

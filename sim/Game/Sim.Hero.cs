@@ -271,7 +271,7 @@ namespace Hollowtide.Game
                 if (heroStill)
                 {
                     var up = new Vec2(u.x[us], u.y[us]);
-                    int target = World.FindTarget(up, u.range[us] * 1.5f, 0f, u.hitsAir[us], (Hollowtide.Core.TargetRule)u.rule[us]);
+                    int target = World.FindTargetForUnit(us, up, u.range[us] * 1.5f, (Hollowtide.Core.TargetRule)u.rule[us]);
                     if (target >= 0)
                     {
                         var tp = new Vec2(World.Enemies.x[target], World.Enemies.y[target]);

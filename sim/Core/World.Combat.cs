@@ -67,6 +67,26 @@ namespace Hollowtide.Core
         /// </summary>
         public int FindTarget(Vec2 pos, float range, float minRange, bool hitsAir, TargetRule rule) => FindTarget(pos, range, minRange, hitsAir, rule, -1, false);
 
+        /// <summary>14 Nov: the damage kind of the unit choosing a target now (-1 none): one immune to it is kept for when nothing else is in range.</summary>
+        [SaveAdded] int aimKind = -1;
+
+        /// <summary>FindFocused for one of the player's own units: what its shots can hurt first.</summary>
+        int FindForUnit(int s, Vec2 pos, float range)
+        {
+            var u = Units;
+            aimKind = u.shot[s] >= 0 && u.shot[s] < shots.Count ? (int)shots[u.shot[s]].DamageKind : -1;
+            try { return FindFocused(u.focusFirst[s], pos, range, 0f, u.hitsAir[s], (TargetRule)u.rule[s], -1, false); }
+            finally { aimKind = -1; }
+        }
+
+        /// <summary>The same as FindTarget for a unit in this slot (the auto aim of a unit that follows).</summary>
+        public int FindTargetForUnit(int unitSlot, Vec2 pos, float range, TargetRule rule)
+        {
+            aimKind = Units.shot[unitSlot] >= 0 && Units.shot[unitSlot] < shots.Count ? (int)shots[Units.shot[unitSlot]].DamageKind : -1;
+            try { return FindTarget(pos, range, 0f, Units.hitsAir[unitSlot], rule); }
+            finally { aimKind = -1; }
+        }
+
         /// <summary>The same for a tower; for the tower in this building slot, only enemies its held ammo can hurt (towerSlot -1: any).</summary>
         int FindTarget(Vec2 pos, float range, float minRange, bool hitsAir, TargetRule rule, int towerSlot, bool tower = true, bool hitsGround = true, bool waterOnly = false)
         {
@@ -106,7 +126,7 @@ namespace Hollowtide.Core
                 // 11 Nov evening: a tower shoots first whatever is attacking it (the archer counter), unless the player set it a focus.
                 else if (towerSlot >= 0 && !focusSet && Enemies.targetId[s] == Buildings.items[towerSlot].Id && (Enemies.state[s] == (byte)EnemyState.Attacking || Enemies.drawLeft[s] > 0)) score -= 1e29f;
                 int id = Enemies.IdOf(s);
-                if (!tower && k.OnlyTowersHurt)
+                if (!tower && (k.OnlyTowersHurt || (aimKind >= 0 && Rules >= RulesAimHurtable && k.DamageMultiplier[aimKind] <= 0f)))
                 {
                     // Its shots would do nothing: kept only for when nothing else is in range.
                     if (spare < 0 || score < spareScore || (score == spareScore && id < spareId)) { spare = s; spareScore = score; spareId = id; }
@@ -624,6 +644,7 @@ namespace Hollowtide.Core
             var pos = new Vec2(Enemies.x[s], Enemies.y[s]);
             events.Add(CoreEvents.Hit, Enemies.IdOf(s), (int)shot.DamageKind, hitSource, amount, pos); // Other: who shot (11 Nov, for the bench's kill count)
             if (amount <= 0f && damage > 0f) events.Add(CoreEvents.Bounced, Enemies.IdOf(s), shot.Projectile, hitSource, 0, pos); // the tink: immune or armoured
+            else if (damage > 0f && amount < damage - 1e-3f) events.Add(CoreEvents.Resisted, Enemies.IdOf(s), (int)shot.DamageKind, hitSource, 1f - amount / damage, pos);   // 14 Nov: cut, not stopped
             if (mult <= 0f || shrugged) return amount; // immune: the effect does not stick either
             float sec = shot.EffectSeconds;
             switch (shot.Effect)
@@ -686,7 +707,7 @@ namespace Hollowtide.Core
                     // keeps shooting at the full rate while it walks.
                     if ((u.following[s] || u.special[s]) && u.cooldown[s] <= 0 && !u.holdFire[s])
                     {
-                        int mt = FindFocused(u.focusFirst[s], new Vec2(u.x[s], u.y[s]), u.range[s], 0f, u.hitsAir[s], (TargetRule)u.rule[s], -1, false);
+                        int mt = FindForUnit(s, new Vec2(u.x[s], u.y[s]), u.range[s]);
                         if (mt >= 0)
                         {
                             var ms = shots[u.shot[s]];
@@ -703,7 +724,7 @@ namespace Hollowtide.Core
                 // 13 Nov (the bot tournament: melee units dealt nothing): a blow's reach is from body to body. Enemies stood 1.8 m off, centre to
                 // centre, hitting a unit whose 1.5 m never reached them; a melee unit's reach adds MeleeBodies for the two bodies touching.
                 float reach = u.range[s] <= UnitMeleeRange && !u.special[s] ? u.range[s] + MeleeBodies : u.range[s];   // the player's own keeps his blade's own reach
-                int target = FindFocused(u.focusFirst[s], pos, reach, 0f, u.hitsAir[s], (TargetRule)u.rule[s], -1, false);
+                int target = FindForUnit(s, pos, reach);
                 if (target < 0) { u.state[s] = (byte)UnitState.Idle; u.targetId[s] = 0; u.idle[s] = IdleReason.NoTarget; continue; }
                 u.state[s] = (byte)UnitState.Attacking;
                 u.targetId[s] = Enemies.IdOf(target);
@@ -763,7 +784,7 @@ namespace Hollowtide.Core
             }
             if (es < 0 && u.attackMove[s])
             {
-                int t = FindFocused(u.focusFirst[s], pos, u.range[s] + AttackMoveSight, 0f, u.hitsAir[s], (TargetRule)u.rule[s], -1, false);
+                int t = FindForUnit(s, pos, u.range[s] + AttackMoveSight);
                 if (t >= 0) { u.focus[s] = Enemies.IdOf(t); es = t; }
                 else
                 {
@@ -1949,7 +1970,7 @@ namespace Hollowtide.Core
                     if (w.AttackersTick != Tick) { w.AttackersTick = Tick; w.Attackers = 0; }
                     if (w.Attackers >= cap) // the first ones by slot hold the edge; the rest wait
                     {
-                        if (WallSpotWithRoom(s, k, ws, out var room)) { Enemies.unstickX[s] = room.x; Enemies.unstickY[s] = room.y; Enemies.unstickLeft[s] = Vec2.Dist(new Vec2(Enemies.x[s], Enemies.y[s]), room) / Math.Max(0.1f, k.Speed) + 1f; }   // 14 Nov: next tick it walks to a piece with room
+                        if (Rules >= RulesWallQueue && WallSpotWithRoom(s, k, ws, out var room)) { Enemies.unstickX[s] = room.x; Enemies.unstickY[s] = room.y; Enemies.unstickLeft[s] = Vec2.Dist(new Vec2(Enemies.x[s], Enemies.y[s]), room) / Math.Max(0.1f, k.Speed) + 1f; }   // 14 Nov: next tick it walks to a piece with room
                         Enemies.state[s] = (byte)EnemyState.Idle;
                         Enemies.targetId[s] = 0;
                         Enemies.windup[s] = 0;

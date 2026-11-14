@@ -19,11 +19,13 @@ namespace Hollowtide.Sim.Tests.Game
         static float M(Tables t, DamageKind k) => t.Enemies[t.FindEnemy("golem")].DamageMultiplier[(int)k];
 
         [Fact]
-        public void Today_the_golem_shrugs_off_arrows()
+        public void The_shipping_golem_lets_a_quarter_of_an_arrow_through()
         {
+            // Content wrote his answer (14 Nov): resist physical and pierce 0.75, holy 0.5, immune fire and frost.
             var t = Golem(_ => { });
-            Assert.Equal(0f, M(t, DamageKind.Physical));
-            Assert.Equal(0f, M(t, DamageKind.Pierce));
+            Assert.Equal(0.25f, M(t, DamageKind.Physical), 3);
+            Assert.Equal(0.25f, M(t, DamageKind.Pierce), 3);
+            Assert.Equal(0f, M(t, DamageKind.Fire));
             Assert.Equal(2f, M(t, DamageKind.Rock));
         }
 
@@ -41,6 +43,44 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(0f, M(t, DamageKind.Fire));
             Assert.Equal(0.5f, M(t, DamageKind.Holy), 3);
             Assert.Equal(2f, M(t, DamageKind.Rock));
+        }
+
+        [Fact]
+        public void A_cut_hit_says_so_and_an_immune_one_bounces()
+        {
+            // 14 Nov: the Hit event is followed by Resisted (Amount the share taken off) when a resistance cut it, by Bounced when it did nothing.
+            int golem = -1;
+            var sim = G.Rich(tweak: gc => { golem = gc.Tables.FindEnemy("golem"); gc.Tables.Enemies[golem].DamageMultiplier[(int)DamageKind.Physical] = 0.25f; gc.Tables.Enemies[golem].DamageMultiplier[(int)DamageKind.Pierce] = 0f; });
+            var w = sim.World;
+            int id = w.SpawnEnemy(golem, sim.State.Hero.Pos + new Vec2(30, 30));
+            Assert.True(w.Enemies.TryResolve(id, out int s));
+            var ev = new EventBuffer(64);
+            w.DamageEnemy(s, 20f, new ShotKind { DamageKind = DamageKind.Physical, Projectile = -1 }, ev);
+            Assert.Contains(ev.Span.ToArray(), e => e.Type == CoreEvents.Resisted && e.Id == id && System.Math.Abs(e.Amount - 0.75f) < 1e-3f && e.Kind == (int)DamageKind.Physical);
+            ev.Clear();
+            w.DamageEnemy(s, 20f, new ShotKind { DamageKind = DamageKind.Pierce, Projectile = -1 }, ev);    // immune
+            Assert.Contains(ev.Span.ToArray(), e => e.Type == CoreEvents.Bounced && e.Id == id);
+            Assert.DoesNotContain(ev.Span.ToArray(), e => e.Type == CoreEvents.Resisted);
+        }
+
+        [Fact]
+        public void The_hero_s_bow_aims_at_what_it_can_hurt_before_an_immune_golem()
+        {
+            int golemKind = -1;
+            var sim = G.Rich(tweak: gc => { golemKind = gc.Tables.FindEnemy("golem"); gc.Tables.Enemies[golemKind].DamageMultiplier[(int)DamageKind.Pierce] = 0f; gc.Tables.Enemies[golemKind].DamageMultiplier[(int)DamageKind.Physical] = 0f; gc.Tables.Enemies[gc.Tables.FindEnemy("runner")].Hp = 5000; });   // immune to bow and blade, as it was; a runner his arrows cannot finish in one tick
+            var w = sim.World;
+            int hero = -1;
+            for (int u = 0; u < w.Units.High; u++) if (w.Units.IsAlive(u) && w.Units.Special[u]) hero = u;
+            Assert.True(hero >= 0);
+            var at = new Vec2(w.Units.X[hero], w.Units.Y[hero]);
+            int golem = w.SpawnEnemy(sim.Content.Tables.FindEnemy("golem"), at + new Vec2(2, 0));     // nearer, immune to the bow (pierce)
+            int runner = w.SpawnEnemy(sim.Content.Tables.FindEnemy("runner"), at + new Vec2(5, 0));
+            sim.Apply(new DebugSetPhase("night"));                                                       // no sunburn
+            sim.Tick();                                                                                   // the bucket grid sees them
+            at = new Vec2(w.Units.X[hero], w.Units.Y[hero]);
+            int t = w.FindTargetForUnit(hero, at, 9f, Hollowtide.Core.TargetRule.Nearest);
+            Assert.True(t >= 0);
+            Assert.True(runner == w.Enemies.IdOf(t), $"picked {sim.Content.Tables.Enemies[w.Enemies.Kind[t]].Name}; golem {golem} runner {runner} alive {w.Enemies.TryResolve(runner, out _)}; hero shot kind {w.Shot(w.Units.shot[hero]).DamageKind}");
         }
     }
 }

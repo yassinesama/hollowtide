@@ -480,6 +480,7 @@ namespace Hollowtide.Bridge
         public const int PileSpent = (int)Hollowtide.Game.EventType.PileSpent;
         public const int NodeDry = (int)Hollowtide.Game.EventType.NodeDry;
         public const int Bounced = (int)Hollowtide.Game.EventType.Bounced;
+        public const int Resisted = (int)Hollowtide.Game.EventType.Resisted;
         public const int ProjectileLanded = (int)Hollowtide.Game.EventType.ProjectileLanded;
         public const int EnemySpawned = (int)Hollowtide.Game.EventType.EnemySpawned;
         public const int WallRepaired = (int)Hollowtide.Game.EventType.WallRepaired;

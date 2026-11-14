@@ -73,10 +73,8 @@ namespace Hollowtide.Game
     /// before keep the joins they have (World.FreezeBeltJoins), every belt laid after takes only from the side it was drawn from.
     /// </summary>
     public record BeltRuleTwo() : Command;
-    /// <summary>14 Nov: the small build circle at night from this tick (written into the log of a game begun before it, when it is resumed).</summary>
-    public record NightCircle() : Command;
-    /// <summary>14 Nov: the deposit rules (4 mines a deposit, deposits never run out) from this tick, written into an older game's log when resumed.</summary>
-    public record DepositRules() : Command;
+    /// <summary>14 Nov: this game plays by today's rules from this tick (World.RulesNow): written into the log of a game begun under older ones when it is resumed.</summary>
+    public record RulesUp() : Command;
     /// <summary>Mends a damaged wall whole at once from the pile: Cost says the price (Check and Apply). Pile short: not_enough_item and Missing, item name to what lacks. Whole: not_damaged.</summary>
     public record RepairWall(int Id) : Command;
     /// <summary>Puts a ruin (a building the Hollow destroyed) back up on the spot for half its cost. Reasons no_target, not_a_ruin, not_enough_x.</summary>
@@ -355,6 +353,8 @@ namespace Hollowtide.Game
         public const string TooFar = "too_far";
         /// <summary>14 Nov: inside the day's circle but outside the hero's small circle at night (hero.json nightBuildRadius, the bow's range).</summary>
         public const string TooFarAtNight = "too_far_at_night";
+        /// <summary>14 Nov: the same on a winter day (the small circle holds in winter, hero.json winterBuildRadius).</summary>
+        public const string TooFarInWinter = "too_far_in_winter";
         /// <summary>14 Nov: the deposit in reach already has Tables.MinesPerDeposit mines (4), and no other in reach has room.</summary>
         public const string DepositFull = "deposit_full";
         /// <summary>A frame still rising, or a thing coming down: it takes no upgrade, move, repair or items.</summary>
@@ -393,7 +393,8 @@ namespace Hollowtide.Game
         PileAdded = CoreEvents.PileAdded,              // Id where the items came from (building, belt piece, splitter, wall, ruin, the hero's unit id, or 0), Kind item, Other count, Pos that place
         PileSpent = CoreEvents.PileSpent,              // Id where they went (the new building, belt, wall, the Hearthfire, the hero's unit id, or 0), Kind item, Other count, Pos that place
         NodeDry = CoreEvents.NodeEmptied,              // Id node, Kind item, Other who emptied it (a drill or the hero's unit id), Pos node
-        Bounced = CoreEvents.Bounced,
+        Bounced = CoreEvents.Bounced,                  // Id target, Kind projectile kind, Other the shooter, Pos: a hit that did no damage (immune, armoured or a shield)
+        Resisted = CoreEvents.Resisted,                // Id the enemy, Kind the damage kind, Other the shooter, Amount the share taken off (0 to 1), Pos: a hit cut by a resistance or armour (14 Nov)
         EnemyLeapt = CoreEvents.EnemyLeapt,            // Id enemy, Kind its kind, Other the wall it leaps, Amount seconds in the air, Pos where it lands
         FireBreath = CoreEvents.FireBreath,            // Id the dragon, Kind facing in whole degrees (0 east, counter-clockwise), Other half angle in whole degrees, Amount cone length in metres, Pos the mouth
         CaughtFire = CoreEvents.CaughtFire,            // Id the wall piece, building, belt tile or unit, Kind 0 wall piece, 1 building, 2 belt tile, 3 unit, Other the enemy that lit it, Amount burn seconds, Pos its centre (State.Burning has it each tick)

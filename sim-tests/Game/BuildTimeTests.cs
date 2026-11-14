@@ -460,14 +460,36 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 3, new SimOptions());
             G.Run(sim, 20);
             string save = sim.SaveText();
-            Assert.Contains("\"nightCircle\":true", save.Split('\n')[0]);                        // a new game says so in its header
-            var old = save.Replace(",\"nightCircle\":true", "");
-            Assert.True(CommandLog.Read(old.Split('\n')).NightCircle == false);
+            Assert.Contains($"\"rules\":{World.RulesNow}", save.Split('\n')[0]);                  // a new game says its rules level in its header
+            var old = save.Replace($",\"rules\":{World.RulesNow}", "");
+            Assert.Equal(0, CommandLog.Read(old.Split('\n')).Rules);
             var back = Hollowtide.Game.Sim.Resume(G.Map(), G.Content(), old);
-            Assert.False(back.DayCircleAtNight);                                                  // resumed: the small circle from here on...
-            Assert.Contains("NightCircle", back.SaveText());                                       // ...written into its log
-            Assert.DoesNotContain("nightCircle", back.SaveText().Split('\n')[0]);                   // its header still says it began without
-            Assert.Equal(Reasons.Already, back.Check(new NightCircle()).Reason);
+            Assert.Equal(World.RulesNow, back.World.Rules);                                        // resumed: today's rules from here on...
+            Assert.Contains("RulesUp", back.SaveText());                                           // ...written into its log
+            Assert.DoesNotContain("rules", back.SaveText().Split('\n')[0]);                        // its header still says it began without
+            Assert.Equal(Reasons.Already, back.Check(new RulesUp()).Reason);
+        }
+
+        [Fact]
+        public void In_winter_the_small_circle_holds_by_day_too()
+        {
+            // 14 Nov, Yassine: in winter the zone is the night's size by day too (hero.json winterBuildRadius, the night's when absent).
+            var sim = Real();
+            Assert.Equal(40f, sim.State.BuildRadius);
+            Assert.True(sim.Apply(new DebugSetSeason("winter")).Ok);
+            Assert.True(sim.Apply(new DebugSetPhase("day")).Ok);
+            float bow = sim.Content.Hero.BowRange / GameContent.TileSize;
+            Assert.Equal(bow, sim.State.BuildRadius);
+            var far = sim.State.BuildCentre + new Vec2(20, 0);
+            Assert.Equal(Reasons.TooFarInWinter, sim.Check(new PlaceBuilding("belt_junction", sim.World.Grid.CellCentre(sim.World.Grid.CellOf(far)), 0)).Reason);
+            Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
+            Assert.Equal(Reasons.TooFarAtNight, sim.Check(new PlaceBuilding("belt_junction", sim.World.Grid.CellCentre(sim.World.Grid.CellOf(far)), 0)).Reason);
+            Assert.True(sim.Apply(new DebugSetSeason("summer")).Ok);
+            Assert.True(sim.Apply(new DebugSetPhase("day")).Ok);
+            Assert.Equal(40f, sim.State.BuildRadius);
+            sim.World.Rules = World.RulesColdCircle - 1;                                          // a game begun before: the day's circle in winter
+            Assert.True(sim.Apply(new DebugSetSeason("winter")).Ok);
+            Assert.Equal(40f, sim.State.BuildRadius);
         }
     }
 }

@@ -353,46 +353,54 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(Reasons.BadShape, sim.Check(new PlaceBelt(L(T(8, 8), T(10, 10))) { PressedOn = 0, ReleasedOn = 0 }).Reason);   // a slant is still refused
         }
 
-        [Fact]
-        public void With_buildings_feeding_beside_a_maker_feeds_a_belt_passing_its_front_and_a_belt_beside_a_belt_still_takes_nothing()
+        /// <summary>A sawmill (gives south; its front row is y 6, the tile in front (6, 5)) the player put down or a bot did.</summary>
+        static (Hollowtide.Game.Sim sim, int saw) Saw(bool byPlayer, int rules = World.RulesNow)
         {
-            // His three mines beside one belt (belt lab, 14 Nov): off until his yes, so the switch is set here.
             var sim = G.Rich(map: G.Treeless());
-            sim.World.BuildingsFeedBeside = true;
-            var saw = sim.Apply(new PlaceBuilding("sawmill", G.Foot(6, 6, 3), 0));             // gives south, its front tile (6, 5)
+            sim.World.Rules = rules;
+            var saw = sim.Apply(new PlaceBuilding("sawmill", G.Foot(6, 6, 3), 0) { ByPlayer = byPlayer ? true : (bool?)null });
             Assert.True(saw.Ok, saw.Reason);
             G.Run(sim, 20 * 6);
-            Assert.True(sim.Apply(new PlaceBelt(L(T(2, 5), T(10, 5))) { PressedOn = 0, ReleasedOn = 0 }).Ok);   // drawn past its front, below
-            G.Run(sim, 2);
-            string near = string.Join(" ", sim.State.BeltTiles.Where(t => Vec2.Dist(t.Pos, T(6, 5)) < 2.6f).Select(t => $"({t.Pos.x},{t.Pos.y}){t.FromSide}>{t.ToSide}"));
-            Assert.True(sim.BuildingLinks(saw.Id).Any(l => l.Out && l.Side == 2), $"saw at {G.Foot(6, 6, 3)}, tiles {near}");
-            Assert.Equal(1, TileAt(sim, T(6, 5)).ToSide);                                          // the belt still runs east
-
-            Assert.True(sim.Apply(new PlaceBelt(L(T(-12, 5), T(-4, 5)))).Ok);                    // a belt first, the building put up beside it after
-            G.Run(sim, 2);
-            var saw2 = sim.Apply(new PlaceBuilding("sawmill", G.Foot(-9, 6, 3), 0));            // its front row touches the belt from the north
-            Assert.True(saw2.Ok, saw2.Reason);
-            G.Run(sim, 20 * 6);
-            Assert.Contains(sim.BuildingLinks(saw2.Id).ToList(), l => l.Out && l.Side == 2);
-
-            Assert.True(sim.Apply(new PlaceBelt(L(T(12, 3), T(12, 9)))).Ok);                     // belt beside a belt: rule 2 holds
-            Assert.True(sim.Apply(new PlaceBelt(L(T(13, 5), T(17, 5))) { PressedOn = 0, ReleasedOn = 0 }).Ok);
-            G.Run(sim, 2);
-            Assert.Equal(3, TileAt(sim, T(13, 5)).FromSide);
-            Assert.Equal(0, TileAt(sim, T(12, 5)).ToSide);
+            return (sim, saw.Id);
         }
 
         [Fact]
-        public void Without_the_switch_a_maker_beside_a_passing_belt_still_gives_it_nothing()
+        public void A_belt_drawn_away_from_a_maker_the_player_placed_is_fed_by_it()
         {
-            var sim = G.Rich();
-            Assert.False(sim.World.BuildingsFeedBeside);
-            var saw = sim.Apply(new PlaceBuilding("sawmill", G.Foot(6, 6, 3), 0));
-            Assert.True(saw.Ok, saw.Reason);
-            G.Run(sim, 20 * 6);
-            Assert.True(sim.Apply(new PlaceBelt(L(T(2, 5), T(10, 5))) { PressedOn = 0, ReleasedOn = 0 }).Ok);
+            // 14 Nov, Yassine: "M ----" flows. Drawn from the open tile in front of it (PressedOn 0), running straight away.
+            var (sim, saw) = Saw(byPlayer: true);
+            Assert.True(sim.Apply(new PlaceBelt(L(T(6, 5), T(6, 1))) { PressedOn = 0, ReleasedOn = 0 }).Ok);
             G.Run(sim, 2);
-            Assert.DoesNotContain(sim.BuildingLinks(saw.Id).ToList(), l => l.Out);
+            Assert.Contains(sim.BuildingLinks(saw).ToList(), l => l.Out && l.Side == 2);
+        }
+
+        [Fact]
+        public void A_belt_passing_across_a_maker_s_front_is_not_fed_until_dragged_onto_and_then_it_joins()
+        {
+            // 14 Nov, Yassine: "M |" does not connect by itself; the drag from M onto it joins (drawn as a curve into the belt: BeltSideIn).
+            var (sim, saw) = Saw(byPlayer: true);
+            Assert.True(sim.Apply(new PlaceBelt(L(T(2, 5), T(10, 5))) { PressedOn = 0, ReleasedOn = 0 }).Ok);   // across its front, east
+            G.Run(sim, 2);
+            Assert.DoesNotContain(sim.BuildingLinks(saw).ToList(), l => l.Out);
+            var join = sim.Apply(new PlaceBelt(L(T(6, 6), T(6, 5))) { PressedOn = saw, ReleasedOn = 0 });
+            Assert.True(join.Ok, join.Reason);
+            G.Run(sim, 2);
+            Assert.Contains(sim.BuildingLinks(saw).ToList(), l => l.Out && l.Side == 2);
+            Assert.Equal(1, TileAt(sim, T(6, 5)).ToSide);                                          // the belt still runs east
+            Assert.NotEqual(0, sim.World.FlankInputs(sim.World.Grid.CellOf(T(6, 5))) & (1 << 0)); // world draws the join coming in from the north
+        }
+
+        [Fact]
+        public void A_bot_s_maker_or_a_game_under_the_older_rules_is_not_fed_by_a_belt_drawn_away_from_it()
+        {
+            var (bot, botSaw) = Saw(byPlayer: false);
+            Assert.True(bot.Apply(new PlaceBelt(L(T(6, 5), T(6, 1))) { PressedOn = 0, ReleasedOn = 0 }).Ok);
+            G.Run(bot, 2);
+            Assert.DoesNotContain(bot.BuildingLinks(botSaw).ToList(), l => l.Out);
+            var (old, oldSaw) = Saw(byPlayer: true, rules: World.RulesFeedBeside - 1);
+            Assert.True(old.Apply(new PlaceBelt(L(T(6, 5), T(6, 1))) { PressedOn = 0, ReleasedOn = 0 }).Ok);
+            G.Run(old, 2);
+            Assert.DoesNotContain(old.BuildingLinks(oldSaw).ToList(), l => l.Out);
         }
     }
 }

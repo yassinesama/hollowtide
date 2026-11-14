@@ -271,10 +271,15 @@ namespace Hollowtide.Core
         public bool Unlimited(int nodeKind) => Tables.DepositsUnlimited && !OldDeposits && IsDeposit(nodeKind);
 
         /// <summary>
-        /// 14 Nov: a game begun before the deposit rules (its log has no "deposits" in the header) keeps the old ones, no cap and deposits that
-        /// run out, up to its DepositRules line (written when it is resumed). New games and tests have the new ones.
+        /// 14 Nov: the rules this game plays by, a level each rule since then checks (Rules* below). A new game and every test plays RulesNow; a log
+        /// begun before says its level in the header ("rules", none: 0) and keeps those rules until its RulesUp line, written when it is resumed.
         /// </summary>
-        [SaveAdded] public bool OldDeposits;
+        [SaveAdded] public int Rules = RulesNow;
+        /// <summary>1 the small build circle at night; 2 a cap of extractors per deposit, deposits never run out; 3 an enemy held up at a wall goes to another
+        /// piece; 4 a building feeds a hand drawn belt leaving it; 5 the small build circle by day too in the cold months; 6 the player's own aim at
+        /// what their shots can hurt before an enemy immune to them.</summary>
+        public const int RulesNightCircle = 1, RulesDeposits = 2, RulesWallQueue = 3, RulesFeedBeside = 4, RulesColdCircle = 5, RulesAimHurtable = 6, RulesNow = 6;
+        bool OldDeposits => Rules < RulesDeposits;
 
         /// <summary>14 Nov: the extractors working this node (standing or rising, not ruins; the one being moved not counted).</summary>
         public int MinesOn(int nodeSlot)

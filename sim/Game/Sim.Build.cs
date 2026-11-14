@@ -10,24 +10,27 @@ namespace Hollowtide.Game
         /// <summary>In world units; 0 is off (the equilibrium world, the bots, DebugBuildRadius).</summary>
         internal float buildRadius;
 
-        /// <summary>
-        /// 14 Nov: a game begun before the small night circle keeps the day's circle at night (its log has no "nightCircle"), up to its NightCircle
-        /// line. New games, and every test that builds a sim, have the small one.
-        /// </summary>
-        [field: SaveAdded] public bool DayCircleAtNight { get; set; }
-        /// <summary>This game's log began without "nightCircle" (its header keeps saying so).</summary>
-        [field: SaveAdded] internal bool BeganWithDayCircle { get; set; }
-        /// <summary>This game's log began without "deposits" (its header keeps saying so).</summary>
-        [field: SaveAdded] internal bool BeganWithOldDeposits { get; set; }
+        /// <summary>14 Nov: the rules level this game's log began with (World.Rules then): its header keeps saying so.</summary>
+        [field: SaveAdded] internal int BeganRules { get; set; } = World.RulesNow;
 
-        /// <summary>14 Nov: the hero's circle now, in world units: the day's, or at night the small one (Hero.NightBuildRadius); 0 off.</summary>
-        internal float HeroBuildRadius => buildRadius <= 0 ? 0 : phase == Phase.Night && !DayCircleAtNight && Content.Hero.NightBuildRadius > 0 ? System.Math.Min(buildRadius, Content.Hero.NightBuildRadius) : buildRadius;
+        /// <summary>14 Nov: the hero's circle now, in world units: the day's, or at night (and in winter by day) the small one; 0 off.</summary>
+        internal float HeroBuildRadius
+        {
+            get
+            {
+                if (buildRadius <= 0) return 0;
+                float small = 0;
+                if (phase == Phase.Night && World.Rules >= World.RulesNightCircle) small = Content.Hero.NightBuildRadius;
+                else if (World.Rules >= World.RulesColdCircle && Season.Name == "winter") small = Content.Hero.WinterBuildRadius;   // 14 Nov: winter days too
+                return small > 0 ? System.Math.Min(buildRadius, small) : buildRadius;
+            }
+        }
 
         /// <summary>The centre of the hero's circle: the hero, or while he is dead the Hearthfire, where he comes back.</summary>
         internal Vec2 BuildCentre => HeroAlive && HeroSlot(out int h) ? new Vec2(World.Units.x[h], World.Units.y[h]) : Map.Hearthfire;
 
         /// <summary>The refusal for a spot outside every circle: too_far_at_night when the day's circle would have taken it.</summary>
-        internal string FarWhy(Vec2 p) => HeroBuildRadius < buildRadius && Vec2.DistSq(BuildCentre, p) <= buildRadius * buildRadius ? Reasons.TooFarAtNight : Reasons.TooFar;
+        internal string FarWhy(Vec2 p) => HeroBuildRadius < buildRadius && Vec2.DistSq(BuildCentre, p) <= buildRadius * buildRadius ? (phase == Phase.Night ? Reasons.TooFarAtNight : Reasons.TooFarInWinter) : Reasons.TooFar;
 
         /// <summary>While the hero is dead the circle waits on the Hearthfire, where he comes back.</summary>
         internal bool InBuildCircle(Vec2 p)

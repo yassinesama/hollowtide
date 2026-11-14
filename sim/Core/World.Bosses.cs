@@ -216,7 +216,7 @@ namespace Hollowtide.Core
             e.stillFor[s] += SimTime.Dt;
             // 14 Nov (Yassine: the ones behind a wall's breakers stood waiting): held up WallQueueSeconds with a wall on its road just ahead, it
             // walks along to a piece of that wall with nobody in front (WallSpotWithRoom), looked for once a second.
-            if (e.stillFor[s] >= WallQueueSeconds && (Tick + s) % SimTime.TicksPerSecond == 0 && WallAhead(s, pos) is int wallSlot && WallSpotWithRoom(s, k, wallSlot, out var room))
+            if (Rules >= RulesWallQueue && e.stillFor[s] >= WallQueueSeconds && (Tick + s) % SimTime.TicksPerSecond == 0 && WallAhead(s, pos) is int wallSlot && WallSpotWithRoom(s, k, wallSlot, out var room))
             {
                 e.stillFor[s] = 0;
                 e.unstickX[s] = room.x; e.unstickY[s] = room.y;

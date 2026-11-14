@@ -376,13 +376,9 @@ namespace Hollowtide.Game
                 case PlaceWall c: return DoPlaceWall(c, apply);
                 case Remove c: return DoRemove(c, apply);
                 case UndoWallUpgrade c: return DoUndoWallUpgrade(c, apply);
-                case DepositRules _:
-                    if (!World.OldDeposits) return Result.Fail(Reasons.Already);
-                    if (apply) World.OldDeposits = false;
-                    return Result.Success;
-                case NightCircle _:
-                    if (!DayCircleAtNight) return Result.Fail(Reasons.Already);
-                    if (apply) DayCircleAtNight = false;
+                case RulesUp _:
+                    if (World.Rules >= World.RulesNow) return Result.Fail(Reasons.Already);
+                    if (apply) World.Rules = World.RulesNow;
                     return Result.Success;
                 case BeltRuleTwo _:
                     if (!World.LegacyBeltJoins) return Result.Fail(Reasons.Already);
@@ -658,6 +654,7 @@ namespace Hollowtide.Game
                     if (after[i] != before[i]) refund[Content.Tables.Items[i]] = after[i] - before[i];
             }
             int id = World.AddBuilding(kind, c.Pos, Rotation(c.Rotation), nodeSlot);
+            if (c.ByPlayer == true) World.MarkPlayerBuilt(id);                                        // 14 Nov: a hand drawn belt leaving it is fed
             if (c.ByPlayer == true && k.Role == BuildingRole.Merge) World.JoinLooseEndsAround(id);  // 13 Nov evening: the loose ends touching it join it
             World.Pay(k.Cost, 1f, id, c.Pos);
             events.Add((int)EventType.BuildingPlaced, id, kind, 0, 0, c.Pos);

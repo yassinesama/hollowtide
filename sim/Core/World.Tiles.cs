@@ -313,7 +313,14 @@ namespace Hollowtide.Core
             ref readonly BeltPiece t = ref BeltPieces.items[touched];
             if (t.Out == side) return false;
             if (touched == beltAt[cell] - 1 && (t.DrawnInPlus1 & (16 << side)) != 0) return true;
-            if (BuildingsFeedBeside && !LegacyBeltJoins && touched == beltAt[cell] - 1 && !t.Bridge) return true;
+            // 14 Nov (Yassine: "M ----" flows, "M |" does not by itself): a tile drawn by hand that runs straight away from a building the player
+            // put there is fed by it, however the line began (open ground beside it included); a belt passing across its front still needs the
+            // drag from the building onto it (the flank join above).
+            if (Rules >= RulesFeedBeside && !LegacyBeltJoins && t.Out == Opposite(side) && touched == beltAt[cell] - 1 && !t.Bridge && handDrawn.Contains(t.Id))
+            {
+                int nb = Neighbour(cell, side);
+                if (nb >= 0 && buildingAt[nb] > 0 && playerBuilt.Contains(Buildings.items[buildingAt[nb] - 1].Id)) return true;
+            }
             return t.In == side && !(touched == beltAt[cell] - 1 && (t.DrawnInPlus1 & 8) != 0);
         }
 
@@ -956,6 +963,7 @@ namespace Hollowtide.Core
             }
             // 13 Nov evening: the line's loose ends join a junction they touch (JoinLooseEnd); only when drawn by hand, so bots and scripts lay as before.
             if (drawn && walkCells.Count > 0) { JoinEndsToJunctions(walkCells[walkCells.Count - 1]); JoinEndsToJunctions(walkCells[0]); }
+            if (drawn) foreach (int c in walkCells) if (beltAt[c] > 0) handDrawn.Add(BeltPieces.items[beltAt[c] - 1].Id);   // 14 Nov: drawn by hand
             LinksChanged();
             return ids.ToArray();
 
@@ -977,12 +985,12 @@ namespace Hollowtide.Core
         /// </summary>
         public bool LegacyBeltJoins;
 
-        /// <summary>
-        /// 14 Nov (his belt lab: three mines beside one belt, no stone moved), off until Yassine says yes: a building that gives on a side feeds
-        /// the belt tile it touches there, a belt drawn past it or the building put up beside it, whatever the tile was drawn from; never a tile
-        /// running toward the building, never a bridge. Belt to belt keeps the 12 Nov rule (a tile takes only from its drawn side).
-        /// </summary>
-        [SaveAdded] public bool BuildingsFeedBeside;
+        /// <summary>14 Nov: belt tiles laid by a line the player drew (PlaceBelt with PressedOn and ReleasedOn), and buildings he placed (ByPlayer).</summary>
+        [SaveAdded] readonly HashSet<int> handDrawn = new HashSet<int>();
+        [SaveAdded] readonly HashSet<int> playerBuilt = new HashSet<int>();
+        /// <summary>14 Nov: this building was placed by the player (PlaceBuilding.ByPlayer).</summary>
+        public void MarkPlayerBuilt(int id) { playerBuilt.Add(id); LinksChanged(); }
+
 
         // (13 Nov evening: belt over belt is keyed on the drag, CheckBelt's and AddBelt's "drawn": a line the player drew with the mouse,
         // PlaceBelt.PressedOn and ReleasedOn set. Bots, the guided start's scripted routes and old logs keep the 12 Nov rules.)

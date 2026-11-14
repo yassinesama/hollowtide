@@ -26,7 +26,7 @@ DEFAULT_OUT = HERE.parents[1] / "docs" / "perf"
 FIELDS = {
     "t": "t", "tick": "tick", "day": "day", "phase": "phase", "season": "season", "speed": "speed", "frames": "frames", "steps": "steps",
     "frame_avg": "frame_ms_avg", "frame_p95": "frame_ms_p95", "frame_worst": "frame_ms_worst",
-    "sim_avg": "sim_step_ms_avg", "sim_worst": "sim_step_ms_worst", "behind": "behind_ticks", "dropped": "dropped_ticks",
+    "sim_avg": "sim_step_ms_avg", "sim_worst": "sim_step_ms_worst", "fill_avg": "fill_ms_avg", "behind": "behind_ticks", "dropped": "dropped_ticks",
     "mono": "mono_heap_mb", "unity": "unity_alloc_mb", "resident": "rss_mb", "gc0": "gc0", "cpu": "cpu_percent",
     "items": "belt_items", "enemies": "enemies", "projectiles": "projectiles", "buildings": "buildings", "units": "units", "drawn": "instances_drawn",
 }
@@ -34,10 +34,11 @@ FIELDS = {
 PARTS = {"frame": "parts", "sim": "sim_parts"}
 EVENT, EVENT_MS = "event", "ms"
 PHASES = {0: "day", 1: "dusk", 2: "night"}
+SAMPLE_S = 5.0   # one sample line every 5 s
 WORDS = {
     "frame": {"terrain_fog": "ground and fog", "buildings_walls": "buildings and walls", "belts": "belts and belt items", "enemies": "enemies",
               "units_hero": "units and the hero", "shots_effects": "shots and effects", "ui_bridge": "the interface", "other_world": "other world drawing",
-              "rules_step": "the game rules step", "rest": "rest of the frame (not split)"},
+              "rest": "rest of the frame (not split)"},
     "sim": {"belts": "moving belt items", "enemies": "enemies thinking", "towers": "towers", "units": "units thinking", "relink": "recomputing links", "other": "other rules"},
 }
 
@@ -86,8 +87,11 @@ class Run:
                     row[part_kind + "_parts"] = {k: (v[0] if isinstance(v, list) and v else v) for k, v in raw_parts.items()}
                     row[part_kind + "_parts"] = {k: v for k, v in row[part_kind + "_parts"].items() if isinstance(v, (int, float))}
                 fp = row["frame_parts"]
-                if row["sim_avg"] is not None and row["steps"] and row["frames"]:
-                    fp["rules_step"] = row["sim_avg"] * row["steps"] / row["frames"]   # rules time spread over the frames of the 5 s
+                # the rules run on their own thread on the Mac (world, 14 Nov): not part of the frame, their own lane.
+                # busy share of that thread over the 5 s sample: (step + snapshot fill) x steps / 5000 ms
+                row["sim_busy"] = None
+                if row["sim_avg"] is not None and row["steps"]:
+                    row["sim_busy"] = (row["sim_avg"] + (row["fill_avg"] or 0)) * row["steps"] / (SAMPLE_S * 1000) * 100
                 rest = (row["frame_avg"] or 0) - sum(fp.values())
                 if rest > 0:
                     fp["rest"] = rest
@@ -168,31 +172,38 @@ def judge(run):
     total = sum(parts.values()) or 1
     named = {k: v for k, v in parts.items() if k != "rest"}
     top = max(named, key=named.get) if named else None
-    sim_top = None
-    if top == "rules_step":
+    busy_rows = sorted([x for x in r if x["sim_busy"] is not None], key=lambda x: x["sim_busy"])
+    busy_hi = mean([x["sim_busy"] for x in busy_rows[-q:]]) if busy_rows else 0.0
+    behind = sum((x["behind"] or 0) + (x["dropped"] or 0) for x in r)
+    corr = correlations(run)
+    lead = max(corr, key=lambda c: abs(c[1])) if corr else None
+    if behind > 0 or busy_hi > 60:
         sp = {}
-        for row in slow:
+        for row in busy_rows[-q:]:
             for k, v in row["sim_parts"].items():
                 sp[k] = sp.get(k, 0) + (v or 0)
         sim_top = max(sp, key=sp.get) if sp else None
-    corr = correlations(run)
-    lead = max(corr, key=lambda c: abs(c[1])) if corr else None
-    if top:
-        what = word("frame", top) + (f", mostly {word('sim', sim_top)}" if sim_top else "")
+        b = f"The game rules thread: {busy_hi:.0f}% busy in its busiest quarter" + (f", {behind} ticks late or dropped" if behind else "")
+        b += (f", mostly {word('sim', sim_top)}." if sim_top else ". The file has no rules parts yet to say which part.")
+        words.insert(0, "the rules cannot keep up" if behind else "the rules thread is nearly full")
+        colour = RED if behind else (AMBER if colour == GREEN else colour)
+    elif top:
+        what = word("frame", top)
         b = f"{what[0].upper() + what[1:]}: {parts[top] / total * 100:.0f}% of the frame in the slowest quarter of the game"
         if lead and abs(lead[1]) >= 0.4:
             b += f"; frame time {strength(lead[1])} follows {lead[0]}"
-        b += "."
+        b += f". The rules thread is {busy_hi:.0f}% busy at its peak, so it still has room."
     else:
         b = "The file has no frame parts, so no bottleneck can be named."
+    verdict = "Smooth" if not words else words[0][0].upper() + words[0][1:]
     fps = 1000 / avg if avg else 0
     cards = [
         ("Frame", f"{avg:.1f} ms", f"about {fps:.0f} images a second", GREEN if avg < 16.7 else AMBER if avg < 33 else RED,
          "The average time to draw one image. 16.7 ms means 60 images a second, 33 ms means 30."),
         ("Hitches", f"{hitches}", f"moments over {HITCH_MS:.0f} ms, worst {max(worst) if worst else 0:.0f} ms", GREEN if hitches <= 2 else AMBER if hitches < 0.05 * len(r) else RED,
          f"A hitch is a 5 s window whose slowest image took over {HITCH_MS:.0f} ms: you feel it as a stutter."),
-        ("Rules step", f"{sim:.2f} ms", "the game rules, 20 times a second", GREEN if sim < 5 else AMBER if sim < 15 else RED,
-         "The time one step of the game rules takes (belts, routers, enemies). It runs 20 times a second, so 50 ms would be all the time there is."),
+        ("Rules thread", f"{busy_hi:.0f}%", f"busy at its peak, one step {sim:.2f} ms", GREEN if busy_hi < 40 and not behind else AMBER if busy_hi < 75 and not behind else RED,
+         "The game rules (belts, routers, enemies) run on their own thread, 20 steps a second, apart from drawing. 100% busy means they have no time left and the game starts falling behind."),
         ("Memory", f"{mem_rate:+.0f} MB", "every 10 minutes of play", GREEN if mem_rate < 20 else AMBER if mem_rate < 60 else RED,
          "How fast the game's memory grows, a straight line fitted through the whole run. A steady climb that never levels off can end in a crash on a long game."),
     ]
@@ -446,7 +457,8 @@ def page(runs, refresh=None):
     bands = legend([("dusk and night", "#1a2140"), ("save", BLUE), ("links recomputed (short tick)", PURPLE)])
     charts = [
         ("Frame time", "How long one image takes. Lower is smoother; the worst line shows stutters.", [("average", "frame_avg", BLUE), ("worst in 5 s", "frame_worst", RED)], "ms"),
-        ("Rules step", "One step of the game rules, 20 a second.", [("average", "sim_avg", TEAL), ("worst in 5 s", "sim_worst", AMBER)], "ms"),
+        ("Rules step", "One step of the game rules, 20 a second, on its own thread: it does not slow the drawing directly.", [("average", "sim_avg", TEAL), ("worst in 5 s", "sim_worst", AMBER)], "ms"),
+        ("Rules thread busy", "How much of its time the rules thread spends working: step plus snapshot fill, times steps, over 5 s. Near 100% it cannot keep up.", [("busy", "sim_busy", TEAL)], "%"),
         ("Memory", "A line that climbs and never levels off is a leak.", [("resident", "resident", PURPLE), ("unity allocated", "unity", BLUE), ("mono heap", "mono", AMBER)], "MB"),
         ("Belt items and enemies", "What is alive in the world.", [("belt items", "items", AMBER), ("enemies", "enemies", RED), ("buildings", "buildings", STONE_C), ("units", "units", TEAL), ("shots", "projectiles", PINK)], "count"),
         ("Rules falling behind", "Rule steps the game could not run in time (behind) or gave up on (dropped). Above 0 means the rules cannot keep up.", [("behind", "behind", AMBER), ("dropped", "dropped", RED)], "ticks"),
@@ -458,7 +470,7 @@ def page(runs, refresh=None):
         p.append(f'<div class="box"><h3>{tip(E(name), E(why))}</h3>{line_chart(runs, series, unit)}{legend([(a, c) for a, _, c in series])}{bands}</div>')
 
     p.append('<h2>Where the time goes</h2>')
-    for kind, name, why in (("frame", "Where one image's time goes", "Each colour is one named part of drawing an image, stacked. The rules step is spread over the images of each 5 s (an estimate), and the rest is what the game does not split yet."), ("sim", "Where the rules step goes", "Each colour is one named part of the game rules, stacked.")):
+    for kind, name, why in (("frame", "Where one image's time goes", "Each colour is one named part of drawing an image, stacked. The rest is what the game does not split yet. The rules are not here: they run on their own thread."), ("sim", "Where the rules step goes", "Each colour is one named part of the game rules, stacked.")):
         blocks = []
         for r in runs:
             keys = keys_of(r, kind)

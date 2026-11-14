@@ -34,7 +34,7 @@ def main():
         enemies = int((25 + 12 * day) * (1 if phase == 2 else 0.1) * (1 + rnd.random() * 0.3))
         buildings = 20 + 4 * day + k // 10
         drawn = items + enemies * 3 + buildings * 6 + 900
-        sim_parts = {"belts": 0.0009 * items * (1.4 if heavy else 1.0), "enemies": 0.018 * enemies, "towers": 0.002 * buildings * (1 if phase == 2 else 0.2),
+        sim_parts = {"belts": 0.0009 * items * (9.0 if heavy else 1.0), "enemies": 0.018 * enemies, "towers": 0.002 * buildings * (1 if phase == 2 else 0.2),
                      "units": 0.25, "relink": 0.05 + rnd.random() * 0.05, "other": 0.3}
         sim = sum(sim_parts.values())
         parts = {"terrain_fog": 2.1 + rnd.random() * 0.2, "buildings_walls": 0.012 * buildings * 6, "belts": 0.0022 * items, "enemies": 0.03 * enemies,
@@ -48,7 +48,7 @@ def main():
         s = {"kind": "sample", "who": "tool", "t": round(t, 2), "tick": int(g * 20), "day": day, "phase": phase, "season": (day - 1) // 3 % 4, "speed": 1,
              "frames": frames, "frame_ms_avg": round(avg, 2), "frame_ms_p95": round(avg * 1.35, 2), "frame_ms_worst": round(worst, 2),
              "sim_step_ms_avg": round(sim, 3), "sim_step_ms_worst": round(sim * 2.2, 3), "steps": 100, "fill_ms_avg": 0.4, "fill_ms_worst": 1.1,
-             "behind_ticks": 0 if sim < 3 else int(sim), "dropped_ticks": 0, "belt_items": items, "enemies": enemies, "projectiles": enemies * 2 if phase == 2 else 0,
+             "behind_ticks": max(0, int((sim + 0.4) * 100 / 50 - 95)), "dropped_ticks": 0, "belt_items": items, "enemies": enemies, "projectiles": enemies * 2 if phase == 2 else 0,
              "buildings": buildings, "units": 6 + day, "instances_drawn": drawn,
              "parts": {a: [round(b, 3), round(b * 2.5, 3)] for a, b in parts.items()},
              "sim_parts": {a: [round(b, 3), round(b * 2.2, 3), 100] for a, b in sim_parts.items()}}

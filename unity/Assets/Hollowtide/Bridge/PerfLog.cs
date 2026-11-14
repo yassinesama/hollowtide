@@ -60,7 +60,14 @@ namespace Hollowtide.Bridge
         readonly List<float> frameMs = new List<float>(512);
         float nextSample, nextMemory;
         TimeSpan lastCpu; double lastCpuAt;
-        ProfilerRecorder drawCalls, batches;
+        ProfilerRecorder drawCalls, batches, setPass;
+        // Unity's native memory by area (14 Nov: 1058 MB of his 1752 MB resident was Unity's own, the Mono heap only 90 MB). Release player counters.
+        static readonly string[] MemoryCounters = { "Gfx Used Memory", "Texture Memory", "Mesh Memory", "Material Memory", "Audio Used Memory", "System Used Memory",
+            "Texture Count", "Mesh Count", "Material Count", "GameObject Count", "Object Count" };
+        static readonly string[] MemoryFields = { "gfx_mb", "texture_mb", "mesh_mb", "material_mb", "audio_mb", "system_mb", "textures", "meshes", "materials", "gameobjects", "objects" };
+        readonly ProfilerRecorder[] memoryRecorders = new ProfilerRecorder[MemoryCounters.Length];
+        float nextTop;
+        const float TopEvery = 180f;
 
         static string F(float v) => float.IsNaN(v) || float.IsInfinity(v) ? "null" : v.ToString("0.###", CultureInfo.InvariantCulture);
         static float Ms(long ticks) => ticks * 1000f / Stopwatch.Frequency;
@@ -70,10 +77,13 @@ namespace Hollowtide.Bridge
             nextSample = Time.unscaledTime + SampleEvery; nextMemory = Time.unscaledTime + MemoryEvery;
             try { drawCalls = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count"); } catch (Exception) { }
             try { batches = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count"); } catch (Exception) { }
+            try { setPass = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count"); } catch (Exception) { }
+            for (int i = 0; i < MemoryCounters.Length; i++) { try { memoryRecorders[i] = ProfilerRecorder.StartNew(ProfilerCategory.Memory, MemoryCounters[i]); } catch (Exception) { } }
+            nextTop = Time.unscaledTime + 20f;   // the first breakdown once the world is built, then every 3 minutes
             try { var p = Process.GetCurrentProcess(); lastCpu = p.TotalProcessorTime; lastCpuAt = Time.realtimeSinceStartupAsDouble; } catch (Exception) { }
         }
 
-        void OnDestroy() { drawCalls.Dispose(); batches.Dispose(); lock (gate) { writer?.Dispose(); writer = null; } }
+        void OnDestroy() { drawCalls.Dispose(); batches.Dispose(); setPass.Dispose(); foreach (var r in memoryRecorders) r.Dispose(); lock (gate) { writer?.Dispose(); writer = null; } }
 
         // A new run, a new file beside its run log, opened with its header.
         void FileForRun()
@@ -147,11 +157,69 @@ namespace Hollowtide.Bridge
             }
             frameMs.Add(Time.unscaledDeltaTime * 1000f);
             float now = Time.unscaledTime;
+            if (now >= nextTop) { nextTop = now + TopEvery; try { WriteTop(); } catch (Exception e) { Debug.LogWarning("perf: breakdown failed: " + e.Message); } }
             if (now < nextSample) return;
             nextSample = now + SampleEvery;
             bool memory = now >= nextMemory;
             if (memory) nextMemory = now + MemoryEvery;
             try { WriteSample(memory); } catch (Exception e) { Debug.LogWarning("perf: sample failed: " + e.Message); }
+        }
+
+        // What the native memory and the draw calls are made of (14 Nov: 3806 draw calls for 4729 instances, a gigabyte of Unity memory): the
+        // biggest meshes, textures and render textures by size, materials by count, and the scene's renderers by the object they hang under
+        // (each renderer is at least one draw call; instanced batches are not renderers). One {"kind":"breakdown"} line, every 3 minutes.
+        void WriteTop()
+        {
+            FileForRun();
+            const float MB = 1024f * 1024f;
+            string Top<T>(Func<T, string> key, int n) where T : UnityEngine.Object
+            {
+                var by = new Dictionary<string, (int count, long bytes)>();
+                foreach (var o in Resources.FindObjectsOfTypeAll<T>())
+                {
+                    string k = key(o);
+                    long b = Profiler.GetRuntimeMemorySizeLong(o);
+                    by.TryGetValue(k, out var e); by[k] = (e.count + 1, e.bytes + b);
+                }
+                var list = new List<KeyValuePair<string, (int count, long bytes)>>(by);
+                list.Sort((a, b) => b.Value.bytes.CompareTo(a.Value.bytes));
+                var sbt = new StringBuilder("{");
+                for (int i = 0; i < Math.Min(n, list.Count); i++)
+                {
+                    if (i > 0) sbt.Append(',');
+                    sbt.Append('"').Append(Esc(list[i].Key)).Append("\":[").Append(list[i].Value.count).Append(',').Append(F(list[i].Value.bytes / MB)).Append(']');
+                }
+                return sbt.Append('}').ToString();
+            }
+            static string Base(string name) { int c = name.IndexOf(" ("); name = c > 0 ? name.Substring(0, c) : name; return string.IsNullOrEmpty(name) ? "(unnamed)" : name; }
+            var rts = new StringBuilder("[");
+            foreach (var rt in Resources.FindObjectsOfTypeAll<RenderTexture>())
+            {
+                if (rts.Length > 1) rts.Append(',');
+                rts.Append("\"").Append(Esc(rt.name)).Append(' ').Append(rt.width).Append('x').Append(rt.height).Append(" aa").Append(rt.antiAliasing).Append(' ').Append(rt.format).Append(' ').Append(F(Profiler.GetRuntimeMemorySizeLong(rt) / MB)).Append(" MB\"");
+            }
+            rts.Append(']');
+            // Renderers in the scene by the first two names of their path (walls/wall, buildings/sawmill...), enabled ones only.
+            var groups = new Dictionary<string, int>();
+            int renderers = 0;
+            foreach (var r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+                renderers++;
+                var t = r.transform; string a = null, b = null;
+                while (t.parent != null) { b = a; a = t.name; t = t.parent; }
+                string k = Base(t.name) + "/" + Base(a ?? "") + (b != null ? "/" + Base(b) : "");
+                groups.TryGetValue(k, out int n); groups[k] = n + 1;
+            }
+            var gl = new List<KeyValuePair<string, int>>(groups);
+            gl.Sort((x, y) => y.Value.CompareTo(x.Value));
+            var gs = new StringBuilder("{");
+            for (int i = 0; i < Math.Min(15, gl.Count); i++) { if (i > 0) gs.Append(','); gs.Append('"').Append(Esc(gl[i].Key)).Append("\":").Append(gl[i].Value); }
+            gs.Append('}');
+            string line = "{\"kind\":\"breakdown\",\"t\":" + F(Time.realtimeSinceStartup) + ",\"meshes\":" + Top<Mesh>(m => Base(m.name), 12) + ",\"textures\":" + Top<Texture2D>(x => Base(x.name), 12) +
+                ",\"materials\":" + Top<Material>(m => m.shader != null ? m.shader.name : "(none)", 8) + ",\"render_textures\":" + rts + ",\"renderers\":" + renderers + ",\"renderers_by_place\":" + gs + "}";
+            lock (gate) { try { writer?.WriteLine(line); } catch (Exception) { } }
+            Debug.Log("perf: breakdown " + (line.Length > 900 ? line.Substring(0, 900) + "..." : line));
         }
 
         void WriteSample(bool memory)
@@ -185,6 +253,7 @@ namespace Hollowtide.Bridge
               .Append(",\"instances_drawn\":").Append(InstancesDrawn);
             if (drawCalls.Valid) sb.Append(",\"draw_calls\":").Append(drawCalls.LastValue);
             if (batches.Valid) sb.Append(",\"batches\":").Append(batches.LastValue);
+            if (setPass.Valid) sb.Append(",\"setpass_calls\":").Append(setPass.LastValue);
             // The frame's parts, average and worst per frame over the sample.
             sb.Append(",\"parts\":{");
             string slowest = null; float slowestMs = -1f;
@@ -217,6 +286,13 @@ namespace Hollowtide.Bridge
                 sb.Append(",\"mono_heap_mb\":").Append(F(monoHeap)).Append(",\"mono_used_mb\":").Append(F(Profiler.GetMonoUsedSizeLong() / MB))
                   .Append(",\"unity_alloc_mb\":").Append(F(Profiler.GetTotalAllocatedMemoryLong() / MB)).Append(",\"unity_reserved_mb\":").Append(F(Profiler.GetTotalReservedMemoryLong() / MB))
                   .Append(",\"rss_mb\":").Append(F(rss)).Append(",\"gc0\":").Append(GC.CollectionCount(0)).Append(",\"cpu_percent\":").Append(F(cpu)).Append(",\"threads\":").Append(threads);
+                for (int i = 0; i < MemoryCounters.Length; i++)
+                {
+                    if (!memoryRecorders[i].Valid) continue;
+                    long v = memoryRecorders[i].LastValue;
+                    sb.Append(",\"").Append(MemoryFields[i]).Append("\":");
+                    if (MemoryFields[i].EndsWith("_mb")) sb.Append(F(v / MB)); else sb.Append(v);
+                }
                 Latest.MonoHeapMb = monoHeap; Latest.RssMb = rss; Latest.CpuPercent = cpu;
             }
             if (pending != null) Finish(null);

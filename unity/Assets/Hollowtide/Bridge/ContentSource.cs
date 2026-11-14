@@ -25,7 +25,18 @@ namespace Hollowtide.Bridge
                 if (t != null) all[key] = t.text;
                 else Debug.LogWarning("content file missing: " + key);
             }
+            // -enemycap N (14 Nov, the stress run: his winter night with the wave doubled): the desktop enemy cap raised for this launch only,
+            // sim and screen alike (both read limits.json's maxEnemies). Never in a normal game.
+            int at = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-enemycap");
+            var args = System.Environment.GetCommandLineArgs();
+            if (at >= 0 && at + 1 < args.Length && int.TryParse(args[at + 1], out int cap) && cap > 0 && all.TryGetValue("limits", out var lim))
+            {
+                var j = Newtonsoft.Json.Linq.JObject.Parse(lim);
+                if (j["desktop"] is Newtonsoft.Json.Linq.JObject d) { d["maxEnemies"] = cap; all["limits"] = j.ToString(Newtonsoft.Json.Formatting.None); }
+                if (!capLogged) { capLogged = true; Debug.Log($"content: enemy cap {cap} for this launch (-enemycap)"); }
+            }
             return all;
         }
+        static bool capLogged;
     }
 }

@@ -259,10 +259,13 @@ namespace Hollowtide.Game
                         // on the same tile, a hair that way, to carry the drag. Nothing beside it that gives and takes: bad_shape.
                         if (pts.Count == 1) pts.Add(pts[0] + (dragged.LengthSq > 1e-6f ? dragged.Normalized * 0.01f : Vec2.Zero));
                         // It flows from what gives to what takes, whichever way it was drawn: Result.Reversed tells the screen.
-                        bool reversed = World.BeltDrawnBackwards(World.Grid.CellOf(pts[0]), World.Grid.CellOf(pts[pts.Count - 1]));
+                        // 13 Nov evening: where the drag really began and ended (PressedOn, ReleasedOn; 0 open ground): an end on open ground speaks
+                        // only for its own tile and is not bent into a taker beside it. Null: the rules before.
+                        bool pressedOpen = b.PressedOn == 0, releasedOpen = b.ReleasedOn == 0;
+                        bool reversed = World.BeltDrawnBackwards(World.Grid.CellOf(pts[0]), World.Grid.CellOf(pts[pts.Count - 1]), pressedOpen, releasedOpen);
                         if (reversed) pts.Reverse();
-                        TurnEndIntoTaker(pts);
-                        return new PlaceBelt(pts) { Reversed = reversed, Kind = b.Kind };
+                        if (!(reversed ? pressedOpen : releasedOpen)) TurnEndIntoTaker(pts);
+                        return new PlaceBelt(pts) { Reversed = reversed, Kind = b.Kind, PressedOn = b.PressedOn, ReleasedOn = b.ReleasedOn };
                     }
                 case PlaceSplitter sp:
                     return sp with { Pos = SnapTile(sp.Pos) };
@@ -700,10 +703,11 @@ namespace Hollowtide.Game
             if (!apply) return new Result(true, null) { Points = points, Reversed = c.Reversed, EndsBesideBelt = beside, CutAtCircle = cut, Bridges = bridges, BridgeCost = bridgeCost, LineTiles = lineTiles, LaidUpTo = laidUpTo };
             foreach (int ruin in ruins) DoRebuild(new Rebuild(ruin), true);
             World.LayingWater = water;
-            var ids = World.AddBelt(points);
+            var ids = World.AddBelt(points, c.Reversed ? c.ReleasedOn == 0 : c.PressedOn == 0);   // the end the line starts from was open ground
             World.LayingWater = false;
             // Nothing new when an open end only turned into what it was drawn to.
-            int id = ids.Length > 0 ? ids[0] : World.BeltPieces.items[World.BeltOn(World.Grid.CellOf(points[0]))].Id;
+            int firstBelt = World.BeltOn(World.Grid.CellOf(points[0])), lastBelt = World.BeltOn(World.Grid.CellOf(points[points.Count - 1]));
+            int id = ids.Length > 0 ? ids[0] : World.BeltPieces.items[firstBelt >= 0 ? firstBelt : lastBelt].Id;   // a side join lays nothing: the belt it joined
             if (ids.Length > 0)
             {
                 if (water) { int laid = 0; foreach (int tile in ids) if (!World.IsBridge(tile)) laid++; World.Pay(Content.Tables.Belt.WaterCost, laid, id, points[0]); }

@@ -112,12 +112,61 @@ namespace Hollowtide.Sim.Tests.Game
             map.Nodes.Add(tree);
             var sim = G.Rich(map: map);
             var check = sim.Check(new PlaceBelt(L(T(6, 1), T(6, 6))));
-            Assert.Equal("forest", check.Reason);
+            Assert.Equal("forest", check.Reason);                                                // whole line refused while Sim.LayUpToBlocked is off
             Assert.Equal(6, check.LineTiles.Count);
             int first = check.LineTiles.ToList().FindIndex(t => t.Status == "forest");
             Assert.True(first >= 2, $"statuses {string.Join(",", check.LineTiles.Select(t => t.Status))}");
             Assert.All(check.LineTiles.Take(first), t => Assert.Equal("new", t.Status));
             Assert.Equal("forest", check.LineTiles[5].Status);
+        }
+
+        [Fact]
+        public void A_two_tile_line_from_a_maker_onto_the_flank_of_a_belt_joins_it()
+        {
+            // His mason, 13 Nov evening (refused bad_shape three times): pressed on it, released on the belt running past its front.
+            var sim = G.Rich();
+            var saw = sim.Apply(new PlaceBuilding("sawmill", G.Foot(6, 6, 3), 0));             // gives south, its front tile (6, 5)
+            Assert.True(saw.Ok, saw.Reason);
+            G.Run(sim, 20 * 6);
+            Assert.True(sim.Apply(new PlaceBelt(L(T(2, 4), T(10, 4)))).Ok);                     // runs east just below it
+            G.Run(sim, 2);
+            Assert.DoesNotContain(sim.BuildingLinks(saw.Id).ToList(), l => l.Out);            // a belt running past is not fed
+            var join = sim.Apply(new PlaceBelt(L(T(6, 5), T(6, 4))) { PressedOn = saw.Id, ReleasedOn = 0 });
+            Assert.True(join.Ok, join.Reason);
+            G.Run(sim, 2);
+            Assert.Contains(sim.BuildingLinks(saw.Id).ToList(), l => l.Out && l.Side == 2);
+        }
+
+        [Fact]
+        public void A_line_pressed_on_open_ground_beside_a_camp_takes_nothing_from_it_and_one_pressed_on_the_camp_does()
+        {
+            var sim = G.Rich();
+            int camp = 0;
+            for (int s = 0; s < sim.World.Nodes.High && camp == 0; s++)
+            {
+                if (!sim.World.Nodes.IsAlive(s) || sim.State.NodeKindName(sim.World.Nodes.items[s].Kind) != "woods") continue;
+                var p = sim.World.Nodes.items[s].Pos;
+                var r = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2((float)System.Math.Round(p.x), (float)System.Math.Round(p.y)), 0));
+                if (r.Ok) camp = r.Id;
+            }
+            Assert.NotEqual(0, camp);
+            G.Run(sim, 20 * 6);
+            sim.World.Buildings.TryResolve(camp, out int cs);
+            var c = sim.World.Buildings.Items[cs].Pos;
+            // A line from the tile east of the camp, drawn east, pressed on open ground: the camp behind it gives it nothing.
+            var start = c + new Vec2(1.5f, 0.5f);
+            var open = sim.Apply(new PlaceBelt(L(start, start + new Vec2(4, 0))) { PressedOn = 0, ReleasedOn = 0 });
+            Assert.True(open.Ok, open.Reason);
+            G.Run(sim, 2);
+            Assert.DoesNotContain(sim.BuildingLinks(camp).ToList(), l => l.Out);
+            // The same drag pressed on the camp: it takes from it.
+            var sim2 = G.Rich();
+            int camp2 = sim2.Apply(new PlaceBuilding("lumber_camp", c, 0)).Id;
+            G.Run(sim2, 20 * 6);
+            var from = sim2.Apply(new PlaceBelt(L(start, start + new Vec2(4, 0))) { PressedOn = camp2, ReleasedOn = 0 });
+            Assert.True(from.Ok, from.Reason);
+            G.Run(sim2, 2);
+            Assert.Contains(sim2.BuildingLinks(camp2).ToList(), l => l.Out);
         }
 
         [Fact]

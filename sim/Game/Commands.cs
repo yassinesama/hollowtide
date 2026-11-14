@@ -17,6 +17,14 @@ namespace Hollowtide.Game
         public bool Reversed { get; init; }
         /// <summary>Null for the plain belt, "belt_water" for the water belt (only on water; reasons water and not_water).</summary>
         public string Kind { get; init; }
+        /// <summary>
+        /// 13 Nov evening (Yassine: a line started beside a building must not take from it; the screen knows where the drag began): the building
+        /// the drag was pressed on, 0 for open ground or a belt. With 0 the first tile takes from no building beside it and the line is not
+        /// turned round by its neighbours. Null (old logs, bots, the guided start): the rules before.
+        /// </summary>
+        public int? PressedOn { get; init; }
+        /// <summary>The same for where the drag was released: with 0 the last tile is not bent into a taker beside it.</summary>
+        public int? ReleasedOn { get; init; }
     }
     /// <summary>
     /// One belt tile at Pos, its items leaving by ToSide (0 north, 1 east, 2 south, 3 west) unless its neighbours say the other way. On an open

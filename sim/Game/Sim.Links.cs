@@ -92,7 +92,7 @@ namespace Hollowtide.Game
                         int id = World.BeltPieces.IdOf(World.PieceTouching(n, back));
                         bool takes = (inBits & (1 << side)) != 0, gives = (outBits & (1 << side)) != 0;
                         if (takes && (o == back || World.EndTurnsInto(cell, side))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = false, Side = (byte)side });
-                        else if (gives && (World.InSide(n, o) == back || World.BeltTakesFrom(n, back))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = true, Side = (byte)side });
+                        else if (gives && (World.BuildingOn(cell) >= 0 ? World.BuildingFeeds(n, back) : World.InSide(n, o) == back || World.BeltTakesFrom(n, back))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = true, Side = (byte)side });
                     }
                 }
             return pieceLinks;

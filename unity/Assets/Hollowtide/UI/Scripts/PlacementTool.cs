@@ -1459,7 +1459,9 @@ namespace Hollowtide.UI
             MarkTile(new Vector2(tiles[at].x, tiles[at].y));
         }
 
-        static readonly Color CutGhost = new Color(1f, 0.25f, 0.2f, 0.3f);
+        // The part of a line that will not be laid (past the build circle, past a stop tile): dim grey, not red (14 Nov, case 17:
+        // "it got red for some reason" on a line the game accepted). Red is kept for a tile the game refuses, with its words.
+        static readonly Color CutGhost = new Color(0.55f, 0.55f, 0.55f, 0.35f);
 
         // The stretch the game would lay when the line runs past the build circle; null when it lays it all.
         List<Vector2> LaidPart(IUiGame game)

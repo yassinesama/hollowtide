@@ -905,6 +905,7 @@ namespace Hollowtide.World
             }
             hud.ScriptedInput = null;
             yield return host.StartCoroutine(HisDrags(hud, cam, rig));
+            yield return host.StartCoroutine(HisValley2(hud, cam, rig));
         }
 
         // ---------- his gestures of 14 Nov (docs/DESIGN.md "the list of his builds", HisBuilds cases 2, 4 and 5) ----------
@@ -913,21 +914,22 @@ namespace Hollowtide.World
         // then his drag with the scripted mouse. Each check reads the sim after the drag, never the points sent.
         const int HisMill = 1310734, HisCombiner = 1310735, HisHearthfire = 1310720;
 
-        static string HisLogPath()
+        const string Valley4 = "2026-11-14-camp-combiner-hearthfire-valley.jsonl", Valley2 = "2026-11-14-mine-corner-valley.jsonl";
+        static string HisLogPath(string fixture = Valley4)
         {
             var env = System.Environment.GetEnvironmentVariable("HOLLOWTIDE_REPO");
             for (var d = env != null ? new System.IO.DirectoryInfo(env) : new System.IO.DirectoryInfo(Application.dataPath); d != null; d = d.Parent)
             {
-                var f = System.IO.Path.Combine(d.FullName, "docs", "playtest", "replays", "2026-11-14-camp-combiner-hearthfire-valley.jsonl");
+                var f = System.IO.Path.Combine(d.FullName, "docs", "playtest", "replays", fixture);
                 if (System.IO.File.Exists(f)) return f;
             }
             return null;
         }
 
         // A new run on the valley, seed 4, his commands up to (not including) tick, under his log's rules, then today's.
-        IEnumerator HisGameUpTo(int tick, System.Action<bool> ready, int rulesFrom = int.MaxValue)
+        IEnumerator HisGameUpTo(int tick, System.Action<bool> ready, int rulesFrom = int.MaxValue, string fixture = Valley4)
         {
-            var path = HisLogPath();
+            var path = HisLogPath(fixture);
             if (path == null) { Check($"his game to {tick}", false, "the log is not found (set HOLLOWTIDE_REPO)"); ready(false); yield break; }
             var log = Hollowtide.Game.CommandLog.Read(System.IO.File.ReadAllLines(path));
             runner.MapName = "maps/valley"; runner.MaxRing = log.Ring; runner.Seed = log.Seed - 1;   // ui.Restart plays seed + 1
@@ -982,6 +984,7 @@ namespace Hollowtide.World
             sim.World.Buildings.TryResolve(id, out int s) ? new Vector2(sim.World.Buildings.Items[s].Pos.x, sim.World.Buildings.Items[s].Pos.y) : new Vector2(float.NaN, float.NaN);
 
         // One drag with the scripted mouse along the given points (every half tile between them), the belt tool picked.
+        string lastCursor;
         IEnumerator Drag(HollowtideUI hud, Camera cam, List<Vector2> stops, bool release = true)
         {
             hud.PickTool("belt");
@@ -999,6 +1002,9 @@ namespace Hollowtide.World
                 var sp = cam.WorldToScreenPoint(WorldKit.ToWorld(path[i].x, path[i].y));
                 hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y), leftDown = i == 0, leftHeld = true };
                 yield return null;
+                // The words beside the pointer while dragging ("Stops before ..."), into the log for the checks that read them.
+                var said = hud.Placement != null ? hud.Placement.CursorText : null;
+                if (!string.IsNullOrEmpty(said) && said != lastCursor) { lastCursor = said; Debug.Log($"parade {scene} cursor: {said}"); }
                 if (i == 0 && watch) { hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y), leftHeld = true }; yield return new WaitForSeconds(0.5f); }
                 else if (waits[i] > 0f) { hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y), leftHeld = true }; yield return new WaitForSeconds(waits[i]); }
             }
@@ -1046,6 +1052,8 @@ namespace Hollowtide.World
             foreach (var kv in (Newtonsoft.Json.Linq.JObject)last["parts"]) partsSum += (float)kv.Value[0];
             Check("perf frame", frame > 0f && (int)last["frames"] > 0 && (int)last["steps"] > 0, $"frame {frame:0.00} ms over {last["frames"]} frames, sim step {(float)last["sim_step_ms_avg"]:0.000} ms over {last["steps"]} steps");
             Check("perf parts", partsSum > 0f && partsSum <= frame * 1.1f + 0.5f, $"parts {partsSum:0.00} ms of a {frame:0.00} ms frame");
+            var simParts = samples.LastOrDefault(o => o["sim_parts"] != null)?["sim_parts"] as Newtonsoft.Json.Linq.JObject;
+            Check("perf sim parts", simParts != null && simParts.Count == 8, simParts == null ? "no sample has sim_parts" : string.Join(", ", simParts.Properties().Select(pr => $"{pr.Name} {(float)pr.Value[0]:0.000} ms")));
             var mem = samples.LastOrDefault(o => o["rss_mb"] != null);
             Check("perf memory", mem != null && (float)mem["rss_mb"] > 0f && (float)mem["mono_heap_mb"] > 0f, mem == null ? "no memory sample" : $"resident {mem["rss_mb"]} MB, mono heap {mem["mono_heap_mb"]} MB, used {mem["mono_used_mb"]} MB, unity {mem["unity_alloc_mb"]} MB, cpu {mem["cpu_percent"]} %, threads {mem["threads"]}, GC {mem["gc0"]}");
             Check("perf in Player.log", perfLines >= 6, $"{perfLines} perf lines");
@@ -1058,9 +1066,9 @@ namespace Hollowtide.World
 
         // One of his own drags from the fixture log, as he made it: pressed on the building he pressed on (or his first point), along his
         // points, let go on the building he let go on (or his last point).
-        IEnumerator HisOwnDrag(HollowtideUI hud, Camera cam, CameraRig rig, int tick)
+        IEnumerator HisOwnDrag(HollowtideUI hud, Camera cam, CameraRig rig, int tick, string fixture = Valley4)
         {
-            var log = Hollowtide.Game.CommandLog.Read(System.IO.File.ReadAllLines(HisLogPath()));
+            var log = Hollowtide.Game.CommandLog.Read(System.IO.File.ReadAllLines(HisLogPath(fixture)));
             var belt = log.Commands.FirstOrDefault(c => c.tick == tick).cmd as Hollowtide.Game.PlaceBelt;
             if (belt == null) { Check($"his drag at {tick}", false, "no PlaceBelt at that tick in the log"); yield break; }
             Vector2 pressAt = default, releaseAt = default;
@@ -1160,9 +1168,115 @@ namespace Hollowtide.World
                     $"{(TileIs(sim, 12.5f, 42.5f, -1, false) && Gives(sim, 1310788) ? "yes" : "no")}: {TileSays(sim, 12.5f, 42.5f)}, the mine gives {Gives(sim, 1310788)}"));
             }
 
+            yield return host.StartCoroutine(HisValley2(hud, cam, rig));
+
             Say("Example 18: the zigzag along towers (a turn locks after 1 tile near buildings).");
             Waiting("example 18: the zigzag along towers", "ui's turn rule is not driven by this scene yet");
             if (watch) yield return new WaitForSeconds(2f);
+        }
+
+        // His valley seed 2 session of the 15:10 build (sim's fixture, HisBuilds 19 to 23), through the real UI and bridge; checks read the sim.
+        static string CellSays(Hollowtide.Game.Sim sim, float x, float y)
+        {
+            var parts = new List<string>();
+            foreach (var t in sim.State.BeltTiles)
+                if (Mathf.Abs(t.Pos.x - x) < 0.01f && Mathf.Abs(t.Pos.y - y) < 0.01f) parts.Add($"{(t.Bridge ? "bridge " : "")}in {"NESW"[t.FromSide]} out {"NESW"[t.ToSide]}{(t.OpenEnd ? " open" : "")}");
+            return $"({x},{y}): " + (parts.Count > 0 ? string.Join(" / ", parts) : "no tile");
+        }
+        static int BuildingAt(Hollowtide.Game.Sim sim, float x, float y)
+        {
+            var w = sim.World;
+            for (int s = 0; s < w.Buildings.High; s++)
+                if (w.Buildings.IsAlive(s) && Mathf.Abs(w.Buildings.Items[s].Pos.x - x) < 0.3f && Mathf.Abs(w.Buildings.Items[s].Pos.y - y) < 0.3f) return w.Buildings.Items[s].Id;
+            return 0;
+        }
+
+        IEnumerator HisValley2(HollowtideUI hud, Camera cam, CameraRig rig)
+        {
+            bool ok = false;
+            var words = new List<string>();
+            Application.logMessageReceived += (text, stack, type) => { if (text.Contains("Stops before")) words.Add(text); };
+
+            Say("Example 19: pressed on the stone mine, one tile out onto the first tile of his line. Wanted: that tile turns, in from the mine.");
+            yield return host.StartCoroutine(HisGameUpTo(7649, r => ok = r, 7000, Valley2));
+            if (ok)
+            {
+                yield return host.StartCoroutine(HisOwnDrag(hud, cam, rig, 7649, Valley2));
+                yield return host.StartCoroutine(SimCheck("his case 19: mine onto the line's first tile makes a corner", sim =>
+                {
+                    bool corner = false;
+                    foreach (var t in sim.State.BeltTiles) if (!t.Bridge && Mathf.Abs(t.Pos.x - 4.5f) < 0.01f && Mathf.Abs(t.Pos.y + 23.5f) < 0.01f) corner = t.ToSide == 3 && t.FromSide == 2;
+                    return $"{(corner && Gives(sim, 1310752) ? "yes" : "no")}: {CellSays(sim, 4.5f, -23.5f)}, the mine gives {Gives(sim, 1310752)}";
+                }));
+            }
+
+            Say("Example 20: two mines side by side, the second line south through the first line's end. Wanted: it takes the end in from the side, no bridge, a router accepted there.");
+            yield return host.StartCoroutine(HisGameUpTo(12924, r => ok = r, 12000, Valley2));
+            if (ok)
+            {
+                yield return host.StartCoroutine(HisOwnDrag(hud, cam, rig, 12924, Valley2));
+                yield return host.StartCoroutine(HisOwnDrag(hud, cam, rig, 13055, Valley2));
+                yield return new WaitForSeconds(1f);
+                yield return host.StartCoroutine(SimCheck("his case 20: the second line takes the first line's end", sim =>
+                {
+                    int cell = sim.World.Grid.CellOf(new Hollowtide.Core.Vec2(9.5f, 43.5f));
+                    bool bridge = sim.World.BridgeOn(cell) >= 0 || sim.World.Pinned(cell), south = false, fed = false;
+                    foreach (var t in sim.State.BeltTiles)
+                    {
+                        if (!t.Bridge && Mathf.Abs(t.Pos.x - 9.5f) < 0.01f && Mathf.Abs(t.Pos.y - 43.5f) < 0.01f) south = t.ToSide == 2;
+                        if (!t.Bridge && Mathf.Abs(t.Pos.x - 10.5f) < 0.01f && Mathf.Abs(t.Pos.y - 43.5f) < 0.01f) fed = !t.OpenEnd;
+                    }
+                    return $"{(!bridge && south && fed ? "yes" : "no")}: bridge {bridge}, {CellSays(sim, 9.5f, 43.5f)}; {CellSays(sim, 10.5f, 43.5f)}";
+                }));
+                UiResult? router = null;
+                ui.Send(new PlaceBuilding { kind = Hollowtide.Game.CommandLog.Junction, pos = new Vector2(9.5f, 43.5f), byPlayer = true }, r => router = r);
+                yield return WaitFor(() => router != null, 5f);
+                Check("his case 20: a router on the meeting tile is accepted", router != null && router.Value.ok, router == null ? "no answer" : router.Value.ok ? "accepted" : "refused " + router.Value.reason);
+            }
+
+            Say("Example 21: the stair from the unloader along the head of his old line. Wanted: his old line untouched, the new one stops before it, and says so.");
+            yield return host.StartCoroutine(HisGameUpTo(19938, r => ok = r, 19000, Valley2));
+            if (ok)
+            {
+                string Old(Hollowtide.Game.Sim sim) => string.Join(";", sim.State.BeltTiles.Where(t => Mathf.Abs(t.Pos.y - 14.5f) < 0.01f && t.Pos.x <= -3f && t.Pos.x >= -13f && !t.Bridge)
+                    .OrderBy(t => t.Pos.x).Select(t => $"{t.Pos.x},{t.FromSide},{t.ToSide}"));
+                string before = null, after = null;
+                yield return host.StartCoroutine(AskSim(Old, a => before = a));
+                int wordsBefore = words.Count;
+                yield return host.StartCoroutine(HisOwnDrag(hud, cam, rig, 19938, Valley2));
+                yield return host.StartCoroutine(AskSim(Old, a => after = a));
+                Check("his case 21: his old line untouched", before != null && before.Split(';').Length >= 7 && before == after, $"{before?.Split(';').Length ?? 0} tiles; {(before == after ? "same tiles, same ways" : $"before {before}; after {after}")}");
+                Check("his case 21: the UI says where it stops", words.Count > wordsBefore, words.Count > wordsBefore ? words[words.Count - 1] : "no \"Stops before\" line seen");
+            }
+
+            Say("Example 23: the router among the four catapults, taken away and put back. Wanted: it passes items to the router beside it.");
+            yield return host.StartCoroutine(HisGameUpTo(26956, r => ok = r, 26000, Valley2));
+            if (ok)
+            {
+                UiResult? removed = null;
+                ui.Send(new Remove { id = 1310766 }, r => removed = r);
+                yield return WaitFor(() => removed != null, 5f);
+                yield return new WaitForSeconds(3f);   // taken down
+                rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(1f, -5.5f), 16f);
+                yield return null; yield return null;
+                hud.PickTool(Hollowtide.Game.CommandLog.Junction);
+                yield return null;
+                var sp = cam.WorldToScreenPoint(WorldKit.ToWorld(1.5f, -5.5f));
+                hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y) }; yield return null;
+                hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y), leftDown = true, leftHeld = true }; yield return null;
+                hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y), leftUp = true }; yield return null;
+                hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y), cancel = true }; yield return null;
+                hud.ScriptedInput = null;
+                yield return new WaitForSeconds(watch ? 3f : 2f);
+                yield return host.StartCoroutine(SimCheck("his case 23: the router put back passes to the one beside it", sim =>
+                {
+                    int back = BuildingAt(sim, 1.5f, -5.5f), west = BuildingAt(sim, 0.5f, -5.5f);
+                    bool gives = back != 0 && sim.BuildingLinks(back).Any(l => l.Out && l.Side == 3);
+                    bool takes = west != 0 && sim.BuildingLinks(west).Any(l => !l.Out && l.Side == 1);
+                    string arrows = back == 0 ? "no router back" : string.Join(" ", sim.BuildingLinks(back).Select(l => $"{(l.Out ? "out" : "in")}{"NESW"[l.Side]}"));
+                    return $"{(gives && takes ? "yes" : "no")}: router {back} links {arrows}; router {west} takes from the east {takes}";
+                }));
+            }
         }
 
         IEnumerator HisDrags(HollowtideUI hud, Camera cam, CameraRig rig)

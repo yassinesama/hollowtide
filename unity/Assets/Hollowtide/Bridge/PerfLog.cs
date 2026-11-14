@@ -98,8 +98,46 @@ namespace Hollowtide.Bridge
         }
         static string Esc(string s) => (s ?? "").Replace("\\", "\\\\").Replace("\"", "'");
 
+        // A sample waits for the sim thread's step parts (sim 311af55, Sim.TakeStepParts and TakeRelinks, taken between two ticks), at most 1 s.
+        StringBuilder pending; float pendingSince; string pendingLog;
+
+        void Finish(string simParts)
+        {
+            if (pending == null) return;
+            if (simParts != null) pending.Append(simParts);
+            pending.Append('}');
+            lock (gate) { try { writer?.WriteLine(pending.ToString()); } catch (Exception) { } }
+            Debug.Log(pendingLog);
+            pending = null;
+        }
+
+        void AskSimParts()
+        {
+            var r = SimRunner.Instance;
+            if (r == null || !(r.Sim is RealSim real)) { Finish(null); return; }
+            int tick = r.Cur != null ? r.Cur.Tick : -1;
+            r.Ask(() =>
+            {
+                var sim = real.Sim;
+                if (sim == null) return null;
+                var parts = sim.TakeStepParts();   // reused by the sim: copied into text here, on its own thread
+                var sb = new StringBuilder(",\"sim_parts\":{");
+                for (int i = 0; i < parts.Count; i++)
+                {
+                    var (name, sum, worst, count) = parts[i];
+                    if (i > 0) sb.Append(',');
+                    sb.Append('"').Append(name).Append("\":[").Append(F(count > 0 ? sum / count : 0f)).Append(',').Append(F(worst)).Append(',').Append(count).Append(']');
+                }
+                sb.Append('}');
+                var (rc, rsum, rworst) = sim.TakeRelinks();
+                if (rc > 0) Event("relink", rsum, tick, $"\"count\":{rc},\"worst_ms\":{F(rworst)}");
+                return sb.ToString();
+            }, a => Finish(a as string));
+        }
+
         void LateUpdate()
         {
+            if (pending != null && Time.unscaledTime - pendingSince > 1f) Finish(null);   // no answer: written without the sim's parts
             // The frame's parts: this frame's ticks into the sample's sums and worsts.
             for (int i = 0; i < (int)Part.Count; i++)
             {
@@ -181,15 +219,16 @@ namespace Hollowtide.Bridge
                   .Append(",\"rss_mb\":").Append(F(rss)).Append(",\"gc0\":").Append(GC.CollectionCount(0)).Append(",\"cpu_percent\":").Append(F(cpu)).Append(",\"threads\":").Append(threads);
                 Latest.MonoHeapMb = monoHeap; Latest.RssMb = rss; Latest.CpuPercent = cpu;
             }
-            sb.Append('}');
-            lock (gate) { try { writer?.WriteLine(sb.ToString()); } catch (Exception) { } }
+            if (pending != null) Finish(null);
+            pending = sb; pendingSince = Time.unscaledTime;
 
             Latest.FrameMs = frames > 0 ? sum / frames : 0f; Latest.FrameP95Ms = p95; Latest.FrameWorstMs = worst; Latest.Fps = Latest.FrameMs > 0f ? 1000f / Latest.FrameMs : 0f;
             Latest.SimStepMs = stepAvg; Latest.SimWorstMs = stepWorst; Latest.BehindTicks = behind; Latest.Slowest = slowest;
             if (cur != null) { Latest.BeltItems = cur.BeltItemCount; Latest.Enemies = cur.Enemies.High; }
             Latest.Instances = InstancesDrawn;
-            Debug.Log($"perf: {frames} frames, {Latest.FrameMs:0.0} ms average, p95 {p95:0.0}, worst {worst:0.0}; sim step {stepAvg:0.00} ms, worst {stepWorst:0.0}, {steps} steps, behind {behind:0.0}, dropped {dropped:0}; slowest part {slowest}" +
+            pendingLog = ($"perf: {frames} frames, {Latest.FrameMs:0.0} ms average, p95 {p95:0.0}, worst {worst:0.0}; sim step {stepAvg:0.00} ms, worst {stepWorst:0.0}, {steps} steps, behind {behind:0.0}, dropped {dropped:0}; slowest part {slowest}" +
                       (memory ? $"; memory mono heap {monoHeap:0} MB, resident {rss:0} MB, cpu {F(cpu)} %, GC {GC.CollectionCount(0)}" : ""));
+            AskSimParts();
         }
     }
 }

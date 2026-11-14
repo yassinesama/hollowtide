@@ -77,6 +77,7 @@ namespace Hollowtide.Core
             for (int s = 0; s < Nodes.High; s++)
             {
                 if (!Nodes.IsAlive(s) || s == nodeSlot) continue;
+                if (onBeltTile >= 0) break;                                                      // 13 Nov evening ("I can't build the router"): a junction dropped on a belt tile stands where the belt already lies, deposit or not
                 ref readonly Node n = ref Nodes.items[s];
                 if (n.Kind < 0) continue;
                 // A camp in a dense grove may stand on the trees of its own kind: that is how a cluster is cut down.

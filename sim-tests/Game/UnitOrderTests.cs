@@ -53,6 +53,26 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(Vec2.Dist(At(sim, knight), to) < 2f, $"knight at {At(sim, knight)}");
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Attack_target_with_the_hero_alone_sends_him_after_it_bow_or_sword_until_it_dies(bool sword)
+        {
+            // 13 Nov evening: ui sends AttackTarget with the hero's id on a right click on an enemy with nothing selected.
+            var sim = Sim();
+            int hero = sim.heroUnitId;
+            if (sword) Assert.True(sim.Apply(new HeroToggleWeapon()).Ok);
+            G.Run(sim, 2);
+            var h0 = At(sim, hero);
+            int post = Enemy(sim, "test_post", h0 + new Vec2(14, 0));                 // out of bow range: he must walk to it
+            Assert.True(sim.Apply(new AttackTarget(new List<int> { hero }, post)).Ok);
+            int hits = 0;
+            for (int t = 0; t < 20 * 90 && sim.World.Enemies.TryResolve(post, out _); t++)
+                foreach (var e in sim.Tick()) if (e.Type == CoreEvents.Hit && e.Id == post) hits++;
+            Assert.True(hits > 0, "the hero hit it");
+            Assert.False(sim.World.Enemies.TryResolve(post, out _), $"the post should be dead ({(sword ? "sword" : "bow")}); the hero is at {At(sim, hero)}");
+        }
+
         [Fact]
         public void Attack_target_sends_hero_and_knight_at_that_enemy_until_it_dies_then_they_stand()
         {

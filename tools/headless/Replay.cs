@@ -68,6 +68,73 @@ namespace Hollowtide.Headless
                 if (trace != null && tick >= trace.Value.t0 && tick <= trace.Value.t1) Trace(sim, tick, cmd, r, trace.Value);
             }
             if (sim.Outcome == Outcome.Running) sim.Tick();
+            // REPLAY_PROBE=file (13 Nov evening, the belt batch): each line of the file is a command line as the log writes them ({"tick":..,"cmd":..,"args":..});
+            // at the end of the replay (REPLAY_UPTO), each is Checked and its answer printed: reason, points, and every tile the preview lists.
+            var probe = Environment.GetEnvironmentVariable("REPLAY_PROBE");
+            if (!string.IsNullOrEmpty(probe))
+            {
+                var lines = new System.Collections.Generic.List<string> { File.ReadLines(file).First() };
+                lines.AddRange(File.ReadAllLines(probe).Where(l => l.Trim().Length > 0));
+                foreach (var (_, pc) in CommandLog.Read(lines.ToArray()).Commands)
+                {
+                    var pr = sim.Check(pc);
+                    Console.WriteLine($"PROBE {pc}: {(pr.Ok ? "ok" : "refused " + pr.Reason)}");
+                    if (pr.Points != null) Console.WriteLine("  points " + string.Join(" ", pr.Points.Select(p => $"({p.x:0.0},{p.y:0.0})")));
+                    if (pr.Tiles != null) foreach (var t in pr.Tiles) Console.WriteLine($"  tile ({t.Pos.x:0.0},{t.Pos.y:0.0}) from {t.FromSide} to {t.ToSide}{(t.IsNew ? " new" : "")}{(t.Bridge ? " bridge" : "")}{(t.OpenEnd ? " open" : "")}");
+                    if (pc is PlaceBelt pb && pb.Points.Count >= 2)
+                    {
+                        var route = sim.RouteBeltPoints(pb.Points[0], pb.Points[pb.Points.Count - 1]);
+                        Console.WriteLine($"  RouteBeltPoints: {(route.Ok ? "ok" : "refused " + route.Reason)}{(route.Points != null ? " " + string.Join(" ", route.Points.Select(p => $"({p.x:0.0},{p.y:0.0})")) : "")}");
+                        var w = sim.World;
+                        for (int k = 1; k < pb.Points.Count; k++)
+                        {
+                            var a = pb.Points[k - 1]; var b = pb.Points[k];
+                            int n = (int)Math.Round(Vec2.Dist(a, b));
+                            for (int s = 0; s <= n; s++)
+                            {
+                                var p = a + (b - a) * (n == 0 ? 0 : s / (float)n);
+                                int c = w.Grid.CellOf(p);
+                                Console.WriteLine($"  under ({p.x:0.0},{p.y:0.0}): belt out {w.TileOut(c)}, building {w.BuildingOn(c)}, fork {w.ForkOn(c)}, tree {w.Grid.tree[c]}, empty {w.TileEmpty(c)}");
+                            }
+                        }
+                    }
+                }
+            }
+            // REPLAY_LINKS=x,y: the building standing there, its idle reason, ways out and every belt link the game lists for it.
+            var linksAt = Environment.GetEnvironmentVariable("REPLAY_LINKS");
+            if (!string.IsNullOrEmpty(linksAt))
+            {
+                var xy = linksAt.Split(',');
+                var lat = new Vec2(float.Parse(xy[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(xy[1], System.Globalization.CultureInfo.InvariantCulture));
+                int bs = sim.World.BuildingOn(sim.World.Grid.CellOf(lat));
+                if (bs < 0) Console.WriteLine($"LINKS nothing at {lat}");
+                else
+                {
+                    var b = sim.World.Buildings.Items[bs];
+                    Console.WriteLine($"LINKS {sim.Content.Tables.Buildings[b.Kind].Name} {b.Id} at {b.Pos} rot {b.Rotation}: idle {b.Idle}, out total {b.OutTotal}, ways out {b.OutWayCount}");
+                    foreach (var l in sim.BuildingLinks(b.Id)) Console.WriteLine($"  link {(l.Out ? "out" : "in")} side {"NESW"[l.Side]} to {l.OtherKind} {l.OtherId}");
+                    for (int s = 0; s < 4; s++) Console.WriteLine($"  gives on {"NESW"[s]}: {sim.World.GivesOn(bs, s)}");
+                }
+            }
+            // REPLAY_JUNCTIONS=1 (13 Nov evening, "I can't build the router"): a junction Checked on every belt tile; each refusal with its tile and what is round it.
+            if (Environment.GetEnvironmentVariable("REPLAY_JUNCTIONS") == "1")
+            {
+                var w = sim.World;
+                int tried = 0, refusedJ = 0;
+                for (int c = 0; c < w.Grid.CellCount; c++)
+                {
+                    if (w.TileOut(c) < 0) continue;
+                    tried++;
+                    var at = w.Grid.CellCentre(c);
+                    var jr = sim.Check(new PlaceBuilding(CommandLog.Junction, at, 0));
+                    if (jr.Ok || jr.Reason.StartsWith("not_enough")) continue;
+                    refusedJ++;
+                    var round = new System.Collections.Generic.List<string>();
+                    for (int s = 0; s < 4; s++) { int n = w.Neighbour(c, s); if (n >= 0) round.Add($"{"NESW"[s]}:{(w.BuildingOn(n) >= 0 ? sim.Content.Tables.Buildings[w.Buildings.Items[w.BuildingOn(n)].Kind].Name : w.TileOut(n) >= 0 ? "belt>" + "NESW"[w.TileOut(n)] : "-")}"); }
+                    Console.WriteLine($"JUNCTION ({at.x:0.0},{at.y:0.0}) belt>{"NESW"[w.TileOut(c)]} refused {jr.Reason}; round {string.Join(" ", round)}");
+                }
+                Console.WriteLine($"junctions: {refusedJ} refused of {tried} belt tiles");
+            }
             if (Lines) Line(sim);
             if (profile)
             {

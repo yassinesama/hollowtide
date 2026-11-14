@@ -62,7 +62,7 @@ namespace Hollowtide.Core
         /// <summary>TileOut, seen from one side of the cell: on a crossed tile, the side the piece reaching that side gives by.</summary>
         public int OutOn(int cell, int side)
         {
-            if (tilePreview.Count > 0 && tilePreview.TryGetValue(cell, out int o)) return o;
+            if (tilePreview.Count > 0 && tilePreview.TryGetValue(cell, out int o)) return o & 15;
             int p = PieceTouching(cell, side);
             return p >= 0 ? BeltPieces.items[p].Out : -1;
         }
@@ -74,7 +74,7 @@ namespace Hollowtide.Core
         /// <summary>The side a belt tile gives by, -1 when no belt stands here (or is previewed here).</summary>
         public int TileOut(int cell)
         {
-            if (tilePreview.Count > 0 && tilePreview.TryGetValue(cell, out int o)) return o;
+            if (tilePreview.Count > 0 && tilePreview.TryGetValue(cell, out int o)) return o & 15;
             return beltAt[cell] > 0 ? BeltPieces.items[beltAt[cell] - 1].Out : -1;
         }
 
@@ -272,7 +272,9 @@ namespace Hollowtide.Core
             if (o < 0 || o == side) return false;
             int back = Opposite(o);
             int drawn = DrawnSide(cell);
-            if (drawn >= 0 && !Pinned(cell)) return side == (drawn != o ? drawn : back); // 12 Nov: only the side it was drawn from
+            // 12 Nov: only the side it was drawn from. 13 Nov evening (his belt ending on the side of the forge's belt stayed an open end): and a
+            // belt's end arriving on its flank, the 9 Nov side join; a building beside it still gives nothing.
+            if (drawn >= 0 && !Pinned(cell)) return side == (drawn != o ? drawn : back) || BeltEndArrives(cell, side);
             if (side == back) return true;
             if (Pinned(cell)) return false;
             int behind = Neighbour(cell, back);
@@ -280,6 +282,14 @@ namespace Hollowtide.Core
             for (int s = 0; s < 4; s++)
                 if (s != o && s != back && s != side && (FedFrom(cell, s) || FreeGiverOn(cell, s))) return false;
             return true;
+        }
+
+        /// <summary>The tile on this side of a belt tile is a belt tile (not a bridge, nothing between) whose items leave toward this one.</summary>
+        bool BeltEndArrives(int cell, int side)
+        {
+            int n = Neighbour(cell, side);
+            if (n < 0 || beltAt[n] == 0 || WallBars(n, cell)) return false;
+            return BeltPieces.items[beltAt[n] - 1].Out == Opposite(side) && !BeltPieces.items[beltAt[n] - 1].Bridge;
         }
 
         /// <summary>
@@ -367,6 +377,17 @@ namespace Hollowtide.Core
 
         /// <summary>Shows one belt tile as if laid, for the look functions, until ClearTilePreview.</summary>
         public void PreviewTile(int cell, int outSide) => tilePreview[cell] = outSide;
+
+        /// <summary>
+        /// 13 Nov evening (Yassine's piece beside a lumber camp: the ghost took from the camp on its flank, the built piece ran straight): the
+        /// same, with the side it is drawn from, worked out exactly as AddBeltTile stores it (drawnIn -1 or the out side: from behind), so the
+        /// look functions read the preview as they will read the piece once laid. Packed in the same value (out side, drawn side + 1 times 16).
+        /// </summary>
+        public void PreviewTile(int cell, int outSide, int drawnIn)
+        {
+            int d = LegacyBeltJoins ? -1 : drawnIn >= 0 && drawnIn != outSide ? drawnIn : Opposite(outSide);
+            tilePreview[cell] = outSide | ((d + 1) << 4);
+        }
         public void ClearTilePreview() => tilePreview.Clear();
 
         /// <summary>Stamps the building map; a ruin still stands on its tiles.</summary>
@@ -737,7 +758,9 @@ namespace Hollowtide.Core
             // sideways on its first tile); the first point of the line: behind it.
             int DrawnFrom(int i)
             {
-                if (i == 0) return Opposite(walkOuts[0]);
+                // 13 Nov evening (his belt by the forge: drawn from the tile the trunk's open end points into, it started dry beside the trunk
+                // and made a U): a first tile continues a belt end pointing into it, as a piece laid alone does; else behind it.
+                if (i == 0) { int end = EndPointingInto(walkCells[0], walkOuts[0]); return end >= 0 ? end : Opposite(walkOuts[0]); }
                 for (int sd = 0; sd < 4; sd++) if (Neighbour(walkCells[i], sd) == walkCells[i - 1]) return sd;
                 return Opposite(walkOuts[i]);
             }
@@ -766,6 +789,7 @@ namespace Hollowtide.Core
         /// <summary>The side this cell's belt tile was drawn from, or -1 for a tile under the old rule (or no tile).</summary>
         int DrawnSide(int cell)
         {
+            if (tilePreview.Count > 0 && tilePreview.TryGetValue(cell, out int pv) && (pv >> 4) != 0) return (pv >> 4) - 1;   // a previewed new tile: the side it is drawn from
             int p = beltAt[cell] - 1;
             return p >= 0 && BeltPieces.items[p].DrawnInPlus1 != 0 ? BeltPieces.items[p].DrawnInPlus1 - 1 : -1;
         }

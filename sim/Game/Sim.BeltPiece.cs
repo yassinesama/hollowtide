@@ -30,7 +30,9 @@ namespace Hollowtide.Game
                 ? (World.TileHasNext(cell, existing) || existing == outSide ? "belt_crossing" : null) // only an open end may turn
                 : World.CheckBeltTile(cell, water);
             if (why == null && existing < 0) why = water ? World.MissingReason(Content.Tables.Belt.WaterCost) : World.MissingForTiles(1f);
-            var tiles = why == null ? PreviewTile(cell, outSide) : (IReadOnlyList<BeltTile>)new BeltTile[0];
+            // 13 Nov evening: the side it is drawn from, worked out once, for the preview and the build alike (they disagreed beside a building).
+            int drawnIn = under || existing >= 0 ? -2 : World.EndPointingInto(cell, outSide);   // -2: a tile already there keeps its own
+            var tiles = why == null ? PreviewTile(cell, outSide, drawnIn) : (IReadOnlyList<BeltTile>)new BeltTile[0];
             var points = new List<Vec2> { at, at + BeltShapes.Step(outSide) * World.Grid.CellSize };
             if (why != null) return new Result(false, why) { Tiles = tiles, Points = points, Reversed = flip };
             int id = 0;
@@ -40,7 +42,7 @@ namespace Hollowtide.Game
                 else
                 {
                     World.LayingWater = water && !under;
-                    id = under ? World.AddBeltUnder(cell, outSide) : World.AddBeltTile(cell, outSide, World.EndPointingInto(cell, outSide));
+                    id = under ? World.AddBeltUnder(cell, outSide) : World.AddBeltTile(cell, outSide, drawnIn);
                     World.LayingWater = false;
                     if (water && !under) World.Pay(Content.Tables.Belt.WaterCost, 1f, id, at);
                     else World.PayTiles(1f, id, at);
@@ -63,7 +65,7 @@ namespace Hollowtide.Game
         /// The tiles that change if this belt tile is laid: the new one (IsNew) and the existing ones touching it whose look changes.
         /// Worked out without touching the world. Reused by the next call: copy to keep.
         /// </summary>
-        IReadOnlyList<BeltTile> PreviewTile(int cell, int outSide)
+        IReadOnlyList<BeltTile> PreviewTile(int cell, int outSide, int drawnIn)
         {
             previewAnswer.Clear();
             var changed = new List<(int cell, BeltTile before)>();
@@ -73,7 +75,7 @@ namespace Hollowtide.Game
                 int o = n >= 0 ? World.TileOut(n) : -1;
                 if (o >= 0) changed.Add((n, BeltShapes.Look(World, n, o, World.BeltPieces.IdOf(World.BeltOn(n)), false)));
             }
-            World.PreviewTile(cell, outSide);
+            if (drawnIn == -2) World.PreviewTile(cell, outSide); else World.PreviewTile(cell, outSide, drawnIn);
             previewAnswer.Add(BeltShapes.Look(World, cell, outSide, 0, true));
             foreach (var (n, before) in changed)
             {

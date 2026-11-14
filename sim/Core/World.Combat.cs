@@ -1136,7 +1136,7 @@ namespace Hollowtide.Core
                             if (gap <= reach + 0.3f) { HitBeltThing(s, k, ref ts.Hp, sid, at, events); continue; }
                         }
                         var sdir = (at - pos).Normalized;
-                        int ahead = Grid.CellOf(pos + sdir * (cell * 0.5f + k.Radius));
+                        int ahead = Grid.CellOf(pos + sdir * (cell * 0.5f + k.Radius + AheadExtra));
                         int abl = ThingAhead(k, Grid.CellOf(pos), ahead);
                         if (abl != 0 && abl != GoalId && abl != sid) { AttackBlocker(s, k, abl, events); continue; }
                         MoveEnemy(s, k, pos, sdir, step, events);
@@ -1227,7 +1227,7 @@ namespace Hollowtide.Core
                     if (chasing && !k.Flies && !k.Ethereal)
                     {
                         // A walker off the main road still cannot pass through walls: break what is right ahead.
-                        int ahead = Grid.CellOf(pos + dir * (cell * 0.5f + k.Radius));
+                        int ahead = Grid.CellOf(pos + dir * (cell * 0.5f + k.Radius + AheadExtra));
                         int bl = ThingAhead(k, Grid.CellOf(pos), ahead);
                         if (bl != 0 && bl != GoalId && bl != e.ignoreUnit[s] && (destBuilding < 0 || bl != Buildings.items[destBuilding].Id)) { AttackBlocker(s, k, bl, events); continue; }
                     }
@@ -1253,7 +1253,8 @@ namespace Hollowtide.Core
                         {
                             // Something stands in the way. Walk up to it, then break it (a ghost just passes through).
                             var nc = Grid.CellCentre(next);
-                            if (Math.Abs(nc.x - pos.x) <= cell * 0.5f + k.Radius + 0.3f && Math.Abs(nc.y - pos.y) <= cell * 0.5f + k.Radius + 0.3f)
+                            float reachIn = 0.3f + AheadExtra;   // level 11: the body stops 0.4 m off the line, so it strikes from there
+                            if (Math.Abs(nc.x - pos.x) <= cell * 0.5f + k.Radius + reachIn && Math.Abs(nc.y - pos.y) <= cell * 0.5f + k.Radius + reachIn)
                             {
                                 AttackBlocker(s, k, bl, events);
                                 continue;
@@ -1268,6 +1269,9 @@ namespace Hollowtide.Core
                         }
                     }
                 }
+                // Level 11: held off a wall's line, often a tile back where the look above does not see it: it strikes the wall that holds it.
+                int holder = k.AttacksNothing ? 0 : WallHolding(k, pos, dir, step);
+                if (holder != 0 && holder != e.ignoreUnit[s]) { AttackBlocker(s, k, holder, events); continue; }
                 MoveEnemy(s, k, pos, dir, step, events);
             }
         }
@@ -1473,6 +1477,7 @@ namespace Hollowtide.Core
                 else if (CanStep(k, pos, alongY)) to = alongY;
                 else to = pos;
             }
+            if (!k.Flies && !k.Ethereal && Rules >= RulesWallStandOff) to = KeepOffWalls(k, pos, to);
             e.x[s] = to.x;
             e.y[s] = to.y;
             if (k.IgnitesOnTouch) IgniteBelts(new Vec2(e.x[s], e.y[s]), k.Radius + 0.4f, e.IdOf(s), events);
@@ -1770,6 +1775,7 @@ namespace Hollowtide.Core
                     int bl = Grid.blocker[c];
                     if (bl != 0 && bl != GoalId && !k.Ethereal && bl != Grid.blocker[Grid.CellOf(pos)]) continue; // never pushed into a wall
                 }
+                if (!k.Flies && !k.Ethereal && Rules >= RulesWallStandOff) { var kept = KeepOffWalls(k, pos, new Vec2(nx, ny)); nx = kept.x; ny = kept.y; }
                 e.x[s] = nx; e.y[s] = ny;
             }
         }
@@ -1888,7 +1894,64 @@ namespace Hollowtide.Core
         internal const float UnitMeleeRange = 3f;
         /// <summary>13 Nov: what a melee unit's reach adds for the two bodies touching (sizes near 0.9 m and 0.8 m, half each, and a little).</summary>
         internal const float MeleeBodies = 1f;
-        const float WallTouchMargin = 0.15f;
+        /// <summary>How far an enemy's edge stays from a wall's line when it walks up to strike it: 0.15 m, 0.4 m from rules level 11 (14 Nov, HisBuilds 16: bodies drawn in the planks).</summary>
+        float WallTouchMargin => Rules >= RulesWallStandOff ? WallStandOff : 0.15f;
+        const float WallStandOff = 0.4f;
+        /// <summary>What the look one tile ahead for a blocker adds from level 11: a body held 0.4 m off the line still sees the wall it faces, even walking at a slant.</summary>
+        float AheadExtra => Rules >= RulesWallStandOff ? WallStandOff + 0.1f : 0f;
+
+        /// <summary>
+        /// Level 11: the wall that would hold this body back if it stepped this way now (it stands off the line, often a tile back from it, where
+        /// the look at the next tile does not see the wall), else 0. Such a body strikes that wall: it is as near as it gets.
+        /// </summary>
+        int WallHolding(EnemyKind k, Vec2 pos, Vec2 dir, float step)
+        {
+            if (Rules < RulesWallStandOff || k.Flies || k.Ethereal) return 0;
+            float len = Math.Max(step, 0.05f);
+            var to = pos + dir * len;
+            var kept = KeepOffWalls(k, pos, to, out int held);
+            return held != 0 && Vec2.Dist(kept, to) >= len * 0.5f ? held : 0;   // walking into it, not along it
+        }
+
+        /// <summary>
+        /// 14 Nov (Yassine, HisBuilds 16: "the wall should have a hit box"): from level 11 a move from a to b that would bring the body's edge nearer than
+        /// WallStandOff to the line of a wall on an edge of b's tile keeps that distance from the line instead (it slides along the wall). A body already
+        /// nearer is never pushed further in.
+        /// </summary>
+        Vec2 KeepOffWalls(EnemyKind k, Vec2 a, Vec2 b) => KeepOffWalls(k, a, b, out _);
+
+        /// <param name="held">The wall that held the move back (its id), else 0.</param>
+        Vec2 KeepOffWalls(EnemyKind k, Vec2 a, Vec2 b, out int held)
+        {
+            held = 0;
+            int c0 = Grid.CellOf(b);
+            float half = Grid.CellSize * 0.5f, need = k.Radius + WallStandOff;
+            int reachCells = (int)Math.Ceiling(need / Grid.CellSize);   // a big body (a golem) reaches a wall a tile or two beyond its own
+            for (int side = 0; side < 4; side++)
+            {
+                int c = c0;
+                for (int step = 0; step < reachCells && c >= 0; step++)
+                {
+                    int n = Neighbour(c, side);
+                    if (n < 0) break;
+                    int wall = Grid.WallBetween(c, n);
+                    if (wall == 0) { c = n; continue; }
+                    var centre = Grid.CellCentre(c);
+                    bool alongY = side == 0 || side == 2;                                     // the wall runs east-west: keep off it in y
+                    float line = alongY ? centre.y + (side == 0 ? half : -half) : centre.x + (side == 1 ? half : -half);
+                    float sign = (side == 0 || side == 1) ? -1f : 1f;                          // the way away from the wall, back toward the body
+                    float db = ((alongY ? b.y : b.x) - line) * sign, da = ((alongY ? a.y : a.x) - line) * sign;
+                    if (db < need && db < da)                                                  // too near and coming nearer
+                    {
+                        float keep = line + sign * Math.Min(need, Math.Max(da, 0f));
+                        if (alongY) b = new Vec2(b.x, keep); else b = new Vec2(keep, b.y);
+                        held = wall;
+                    }
+                    break;   // the nearest wall that way is the one that counts
+                }
+            }
+            return b;
+        }
 
         // ----- height (11 Nov night, DESIGN.md "height, one rule set") -----
 
@@ -2082,7 +2145,7 @@ namespace Hollowtide.Core
                     var pos = new Vec2(Enemies.x[s], Enemies.y[s]);
                     var at = ClosestOnSegment(pos, w.From, w.To);
                     float gap = Vec2.Dist(pos, at) - k.Radius - WallTouchMargin;
-                    if (gap > 0)
+                    if (gap > (Rules >= RulesWallStandOff ? 0.01f : 0f))   // level 11: held off the line by KeepOffWalls, a float hair short must not keep it walking
                     {
                         float pace = k.Speed * ((Enemies.effects[s] & (byte)Effects.Slowed) != 0 ? Enemies.slowFactor[s] : 1f) * SimTime.Dt;
                         MoveEnemy(s, k, pos, (at - pos).Normalized, Math.Min(pace, gap), events);

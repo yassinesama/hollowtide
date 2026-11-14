@@ -30,7 +30,8 @@ namespace Hollowtide.Sim.Tests.Game
             var hit = Enumerable.Range(0, e.High).Where(s => e.IsAlive(s) && e.State[s] == (byte)EnemyState.Attacking).ToList();
             var edges = hit.GroupBy(s => e.targetId[s]).Select(g => g.Count()).DefaultIfEmpty(0).Max();
             float deepest = hit.Select(s => 20 - e.X[s]).DefaultIfEmpty(0).Max();
-            int inReach = Enumerable.Range(0, e.High).Count(s => e.IsAlive(s) && 20 - e.X[s] <= 0.4f + 0.15f + 0.01f);
+            float margin = w.Rules >= World.RulesWallStandOff ? 0.4f : 0.15f;   // 15 Nov: from level 11 a body stops 0.4 m off the wall's line (HisBuilds 16)
+            int inReach = Enumerable.Range(0, e.High).Count(s => e.IsAlive(s) && 20 - e.X[s] <= 0.4f + margin + 0.01f);
             return (hit.Count, deepest, edges, inReach);
         }
 
@@ -41,7 +42,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 var r = Press(scale);
                 said.WriteLine($"MEASURE scale {scale}: {r.hitters} of 10 hit, deepest hitter {r.deepest:0.00}, most on one edge {r.onOneEdge}, in reach {r.closestRow}");
-                Assert.InRange(r.deepest, 0f, 0.56f);
+                Assert.InRange(r.deepest, 0f, 0.4f + 0.4f + 0.01f);   // a runner's radius and the stand-off of level 11 (0.15 before)
                 Assert.Equal(r.closestRow, r.hitters);
                 Assert.InRange(r.hitters, 1, 9);
             }

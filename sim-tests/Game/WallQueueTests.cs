@@ -57,5 +57,45 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(stuck <= 150, $"{stuck} enemy-seconds stood waiting behind the breakers");
             Assert.True(hitPieces.Count >= 12, $"only {hitPieces.Count} pieces hit: the crowd queued at a few");
         }
+
+        /// <summary>
+        /// 14 Nov, Yassine (shot 14-04-59, HisBuilds 16): "I don't want them to appear going through the wall, the wall should have a hit box". From rules
+        /// level 11 an enemy's edge stays 0.4 m off the wall's line, the crowd pressed against it included, and it still strikes the wall from there
+        /// (the first try, parked on 14 Nov, kept them off and they stopped striking: every place that decides to strike looks 0.5 m further now).
+        /// </summary>
+        [Theory]
+        [InlineData("runner", 30, World.RulesWallStandOff - 1, false)]
+        [InlineData("runner", 30, World.RulesWallStandOff, true)]
+        [InlineData("husk", 16, World.RulesWallStandOff - 1, false)]
+        [InlineData("husk", 16, World.RulesWallStandOff, true)]
+        [InlineData("golem", 8, World.RulesWallStandOff, true)]
+        public void Bodies_stand_off_the_wall_line_and_still_break_it(string kindName, int count, int rules, bool off)
+        {
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "test-cliff-ramp.json"));
+            var o = new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true };
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
+            sim.World.Rules = rules;
+            sim.Apply(new DebugSetPhase("night"));
+            sim.Apply(new DebugGive("block", 500));
+            Assert.True(sim.Apply(new PlaceWall(new Vec2(-10, -12), new Vec2(10, -12), "stone")).Ok);
+            G.Run(sim, 20 * 10);
+            var w = sim.World;
+            var walls = new HashSet<int>();
+            for (int s = 0; s < w.Walls.High; s++) if (w.Walls.IsAlive(s)) walls.Add(w.Walls.Items[s].Id);
+            int kind = sim.Content.Tables.FindEnemy(kindName);
+            for (int i = 0; i < count; i++) w.SpawnEnemy(kind, new Vec2(0.5f, -4f + i * 0.6f), -1);
+            float nearest = float.MaxValue;
+            int hits = 0;
+            for (int t = 0; t < 20 * 15; t++)
+            {
+                foreach (var e in sim.Tick().ToArray()) if (e.Type == CoreEvents.Hit && walls.Contains(e.Id)) hits++;
+                for (int s = 0; s < w.Enemies.High; s++)
+                    if (w.Enemies.IsAlive(s) && w.Enemies.Y[s] > -12f && System.Math.Abs(w.Enemies.X[s]) < 9f)   // the night's own wave too, each by its own size
+                        nearest = System.Math.Min(nearest, w.Enemies.Y[s] + 12f - sim.Content.Tables.Enemies[w.Enemies.Kind[s]].Radius);
+            }
+            output.WriteLine($"{kindName} rules {rules}: nearest body edge to the wall line {nearest:0.00} m, hits on the wall {hits}");
+            Assert.Equal(off, nearest >= 0.4f - 0.02f);
+            Assert.True(hits >= count, $"{hits} hits on the wall in 15 s from {count} {kindName}s");
+        }
     }
 }

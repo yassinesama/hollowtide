@@ -166,15 +166,30 @@ namespace Hollowtide.Sim.Tests.Game
             w.Line(TinyGame.Fence, new Vec2(20, 0), new Vec2(20, 64));
             for (int i = 0; i < 10; i++) w.SpawnEnemy(TinyGame.Walker, new Vec2(18, 32.1f + i * 0.2f));
             int ticks = 0;
-            while (w.Stats.WallsLost == 0 && ticks < 20 * 30) { TinyGame.Run(w, 1); ticks++; }
+            var ev = new EventBuffer(256);
+            mostOnOnePiece = 0;
+            while (w.Stats.WallsLost == 0 && ticks < 20 * 30)
+            {
+                TinyGame.Run(w, 1, ev);
+                ticks++;
+                var onePiece = new System.Collections.Generic.Dictionary<int, int>();
+                for (int i = 0; i < ev.Count; i++)
+                    if (ev[i].Type == CoreEvents.Hit && Ids.Kind(ev[i].Id) == Ids.KindWall)
+                        mostOnOnePiece = System.Math.Max(mostOnOnePiece, onePiece[ev[i].Id] = (onePiece.TryGetValue(ev[i].Id, out int n) ? n : 0) + 1);
+            }
             return ticks;
         }
+
+        static int mostOnOnePiece;
 
         [Fact]
         public void A_kind_with_a_cap_lets_only_that_many_hit_one_edge_and_the_rest_wait()
         {
             Assert.InRange(TicksToBreakAWall(0), 1, 20 * 4);                // ten walkers, 5 damage a second each, 100 hit points
-            Assert.InRange(TicksToBreakAWall(2), 20 * 9, 20 * 12);          // two of them: ten seconds
+            // Two of them: about ten seconds. Measured 15 Nov: 189 ticks under level 10, 168 under 11 (held 0.4 m off the line, a fresh walker takes a
+            // free place a little sooner; each strikes on its own cooldown). The cap itself: never more than two blows on one piece in a tick.
+            Assert.InRange(TicksToBreakAWall(2), 20 * 8, 20 * 12);
+            Assert.InRange(mostOnOnePiece, 1, 2);
         }
 
         [Fact]

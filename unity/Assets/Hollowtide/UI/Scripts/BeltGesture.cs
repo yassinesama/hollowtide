@@ -155,7 +155,18 @@ namespace Hollowtide.UI
                 return true;
             }
             var from = Centre(outside[outside.Count - 1]);
-            if (!game.RouteIn(from, line.releasedOn, line.inPort, leg, out why) || leg.Count < 2) { line.refusal = why; return false; }
+            if (!game.RouteIn(from, line.releasedOn, line.inPort, leg, out why) || leg.Count < 2)
+            {
+                // The game answers a frame or two later (world asks on the sim thread): meanwhile the last good line into
+                // this building stands, so a quick release never falls back to a line that links nothing.
+                if (why == "unchecked" && lastInto != null && lastIntoBuilding == line.releasedOn)
+                {
+                    line.points.AddRange(lastInto); line.inPort = lastIntoPort;
+                    line.how = "his path, then into the input nearest the pointer (last answer)";
+                    return true;
+                }
+                line.refusal = why; return false;
+            }
             if (D2(leg[leg.Count - 1], from) < D2(leg[0], from)) leg.Reverse();
             foreach (var c in PathPlan.Corners(outside)) line.points.Add(Centre(c));
             line.points.AddRange(leg);
@@ -166,8 +177,10 @@ namespace Hollowtide.UI
             if (check.known && !check.ok && check.tiles != null) foreach (var t in check.tiles) if (BeltCheck.Refused(t.status)) refused.Add(Cell(t.pos));
             if (Revisits(line.points) || Passes(line.points, refused)) { line.points.Clear(); return false; }
             line.how = "his path, then into the input nearest the pointer";
+            lastInto = new List<(float x, float y)>(line.points); lastIntoBuilding = line.releasedOn; lastIntoPort = line.inPort;
             return true;
         }
+        List<(float x, float y)> lastInto; int lastIntoBuilding, lastIntoPort = -1;
 
         // His path as drawn, or with the refused stretches mended. False: the game's route instead.
         bool Follow(List<(int x, int y)> cells, BeltLine line)

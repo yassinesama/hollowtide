@@ -882,7 +882,10 @@ namespace Hollowtide.World
                 var corner = start + out1 * (outTiles * tile);
                 bool built = false; var c = Cur;
                 for (int i = 0; i < c.BeltCount; i++) if (Mathf.Abs(c.BeltPosX[i] - corner.x) < tile * 0.6f && Mathf.Abs(c.BeltPosY[i] - corner.y) < tile * 0.6f) built = true;
-                Check($"drag {name}", points == 3 && built, $"{line}; corner tile ({corner.x}, {corner.y}) built {built}");
+                // Pressed on a building the UI sends the press point and the exit tile too (4 or 5 points): what matters is the corner built
+                // and, from a building, the building feeding the line (14 Nov build: "exactly 3" failed two good drags).
+                bool fromBuilding = line.Contains("pressed on ") && !line.Contains("pressed on 0");
+                Check($"drag {name}", (fromBuilding ? points >= 3 : points == 3) && built, $"{line}; corner tile ({corner.x}, {corner.y}) built {built}");
                 hud.ScriptedInput = new UiInput { mouse = new Vector2(end.x, end.y), cancel = true };
                 yield return null;
                 hud.ScriptedInput = new UiInput { mouse = new Vector2(end.x, end.y) };   // Escape for one frame only: a held one cancelled the next pick
@@ -919,7 +922,6 @@ namespace Hollowtide.World
             int runBefore = runner.RunNumber; bool restarted = false;
             ui.Restart(() => restarted = true);
             yield return WaitFor(() => restarted && runner.RunNumber != runBefore && WorldGame.Current != null && runner.Cur != null, 20f);
-            runner.SetSpeed(0);
             string said = null;
             runner.Ask(() =>
             {
@@ -932,15 +934,22 @@ namespace Hollowtide.World
                 {
                     if (t >= tick) break;
                     while (sim.TickCount < t && sim.Outcome == Hollowtide.Game.Outcome.Running) sim.Tick();
-                    if (!sim.Apply(cmd).Ok) refused++;
+                    var r = sim.Apply(cmd);
+                    if (!r.Ok) { refused++; Debug.Log($"parade {scene} his game: tick {t} {cmd.GetType().Name} refused, {r.Reason}: {cmd}"); }
                 }
+                foreach (int id in new[] { HisMill, HisCombiner, HisHearthfire })
+                    Debug.Log($"parade {scene} his game: building {id} {(sim.World.Buildings.TryResolve(id, out int bs) ? $"{sim.Content.Tables.Buildings[sim.World.Buildings.Items[bs].Kind].Name} at {sim.World.Buildings.Items[bs].Pos}" : "not there")}");
                 while (sim.TickCount < tick - 1 && sim.Outcome == Hollowtide.Game.Outcome.Running) sim.Tick();
                 sim.World.Rules = Hollowtide.Core.World.RulesNow;
+                // Running at 1 (14 Nov build: the scene held the runner at 0, and at 0 the sim neither applies the drag's command nor
+                // publishes a snapshot, so the UI never saw his combiner and cases 2, 4 and 5 failed on the check, not the game).
+                sim.Apply(new Hollowtide.Game.SetSpeed(1));
                 return $"at tick {sim.TickCount}, {refused} of his commands refused, {sim.Outcome}";
             }, r => said = r as string);
             yield return WaitFor(() => said != null, 60f);
             Check($"his game to {tick}", said != null && said.EndsWith("Running"), said ?? "no answer");
-            yield return new WaitForSeconds(0.5f);   // drawn
+            runner.SetSpeed(1);
+            yield return new WaitForSeconds(1f);   // stepped, published, drawn
             ready(said != null && said.EndsWith("Running"));
         }
 
@@ -1046,6 +1055,13 @@ namespace Hollowtide.World
             // entries (the free one nearest the cursor); until they are in, waiting, never a pass.
             // The sim's named ports (shift-sim, 14 Nov): Sim.Inputs(int buildingId), a fixed order, a port being its index there.
             bool named = typeof(Hollowtide.Game.Sim).GetMethod("Inputs", new[] { typeof(int) }) != null;
+            if (named)
+            {
+                yield return host.StartCoroutine(HisGameUpTo(3821, r => ok = r));
+                string ports = null;
+                yield return host.StartCoroutine(AskSim(sim => string.Join("; ", sim.Inputs(HisHearthfire).Select((pt, i) => $"{i}: tile ({pt.Tile.x},{pt.Tile.y}) side {"NESW"[pt.Side]} taken {pt.Taken}")), a => ports = a));
+                Debug.Log($"parade {scene} his case 5: the Hearthfire's inputs: {ports}");
+            }
             if (!named) Waiting("his case 5: four sides of the Hearthfire, four entries", "the sim's named ports (Sim.Inputs) are not in this build");
             else
             {
@@ -1063,6 +1079,7 @@ namespace Hollowtide.World
                     string after = null;
                     yield return host.StartCoroutine(AskSim(sim => string.Join(";", sim.BuildingLinks(HisHearthfire).Where(l => !l.Out).Select(l => l.Side)), a => after = a));
                     var added = after.Split(';').Except(before.Split(';')).ToList();
+                    Debug.Log($"parade {scene} his case 5: pointer {side} off the Hearthfire: input sides before [{before}], after [{after}]");
                     entries.Add(added.Count == 1 ? added[0] : "none");
                 }
                 Check("his case 5: four sides of the Hearthfire, four entries", entries.Count == 4 && !entries.Contains("none") && entries.Distinct().Count() == 4, string.Join(", ", entries));

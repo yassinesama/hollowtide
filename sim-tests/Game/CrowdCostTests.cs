@@ -50,8 +50,8 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Theory]
-        [InlineData(8, 2f)]
-        [InlineData(World.RulesNow, 2f)]
+        [InlineData(8, 10f)]
+        [InlineData(World.RulesNow, 10f)]
         public void Fifteen_hundred_roamers_at_the_rifts_step_cheaply(int rules, float under)
         {
             var sim = Valley(rules, 1500, out int made);

@@ -1549,6 +1549,30 @@ namespace Hollowtide.Core
             return false;
         }
 
+        [ThreadStatic] static List<int> wallsNear;
+
+        /// <summary>The wall piece slots on the tile edges within this many metres of a point, each once, smallest slot first. Reused.</summary>
+        List<int> WallSlotsNear(Vec2 pos, float metres)
+        {
+            var list = wallsNear ??= new List<int>(32);
+            list.Clear();
+            int r = (int)Math.Ceiling(metres / Grid.CellSize) + 1;
+            int cx = Grid.CellX(pos.x), cy = Grid.CellY(pos.y);
+            if (!BlocksHoldStructures(cx - r, cy - r, cx + r, cy + r)) return list;
+            for (int y = Math.Max(0, cy - r); y <= Math.Min(Grid.Height - 1, cy + r); y++)
+                for (int x = Math.Max(0, cx - r); x <= Math.Min(Grid.Width - 1, cx + r); x++)
+                {
+                    int c = y * Grid.Width + x;
+                    if (Grid.edgeNorth[c] != 0 && Walls.TryResolve(Grid.edgeNorth[c], out int a)) list.Add(a);
+                    if (Grid.edgeEast[c] != 0 && Walls.TryResolve(Grid.edgeEast[c], out int b)) list.Add(b);
+                }
+            list.Sort();
+            int n = 0;
+            for (int i = 0; i < list.Count; i++) if (n == 0 || list[n - 1] != list[i]) list[n++] = list[i];
+            list.RemoveRange(n, list.Count - n);
+            return list;
+        }
+
         [ThreadStatic] static List<int> slotsNear;
 
         /// <summary>
@@ -1999,7 +2023,8 @@ namespace Hollowtide.Core
             if (Vec2.Dist(pos, ClosestOnSegment(pos, w.From, w.To)) <= k.Radius + WallTouchMargin + 0.1f) return false;   // touching it: it hits it
             float bestD = float.MaxValue;
             bool found = false;
-            for (int o = 0; o < Walls.High; o++)
+            // 14 Nov evening (the audit): only the wall pieces on the tile edges round this one, in slot order as the whole scan met them.
+            foreach (int o in WallSlotsNear(mid, SidestepReach + 1f))
             {
                 if (o == wallSlot || !Walls.IsAlive(o)) continue;
                 ref readonly Wall a = ref Walls.items[o];

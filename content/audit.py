@@ -460,8 +460,17 @@ for fname in sorted(glob.glob(os.path.join(HERE, "*.json"))):
             fail("files", f"{where} names icon {icon}, but UI/Resources/Icons/{icon}.png is missing")
 # Icons world's icon pass owes (12 Nov): a note, not a failure, while missing. Once the file exists the entry must go,
 # so the build fails until this list is cleaned and the rule is strict again for that icon.
-OWED_ICONS = {"ballista_mast", "harpoon_pier", "belt_bridge", "gate_plank", "gate_stone"}
-building_icons = [n for n, b in buildings.items() if n != "walls" and isinstance(b, dict) and b.get("kind") != "hearthfire"]
+OWED_ICONS = {"ballista_mast", "harpoon_pier", "belt_bridge", "gate_plank", "gate_stone", "hearthfire", "hero"}
+building_icons = [n for n, b in buildings.items() if n != "walls" and isinstance(b, dict)]   # the Hearthfire too (13 Nov)
+# The hero shows in the multi selection panel like any unit (13 Nov), so he needs Icons/Units/hero.png too.
+hero_icon = os.path.exists(os.path.join(ICONS, "Units", "hero.png"))
+if "hero" in OWED_ICONS and hero_icon:
+    fail("files", "icon hero now exists: take it out of OWED_ICONS in content/audit.py")
+elif not hero_icon:
+    if "hero" in OWED_ICONS:
+        notes.append("known, owed by world's icon pass: no icon at UI/Resources/Icons/Units/hero.png")
+    else:
+        fail("files", "the hero has no icon at UI/Resources/Icons/Units/hero.png")
 for name in building_icons + list(buildings.get("walls") or {}):
     there = os.path.exists(os.path.join(ICONS, "Buildings", name + ".png"))
     if name in OWED_ICONS:

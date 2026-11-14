@@ -1859,6 +1859,64 @@ namespace Hollowtide.Core
             return d;
         }
 
+        /// <summary>
+        /// 14 Nov (Yassine: enemies queued behind the ones breaking a wall piece stood waiting): the spot in front of the nearest piece of the same
+        /// wall within SidestepReach, on this enemy's side and floor, reachable in a straight line, with no other enemy's body on it and, by this
+        /// tick's count, room for one more attacker. False when there is none.
+        /// </summary>
+        bool WallSpotWithRoom(int s, EnemyKind k, int wallSlot, out Vec2 spot)
+        {
+            spot = default;
+            ref readonly Wall w = ref Walls.items[wallSlot];
+            var pos = new Vec2(Enemies.x[s], Enemies.y[s]);
+            var mid = (w.From + w.To) * 0.5f;
+            bool across = Math.Abs(w.To.x - w.From.x) > Math.Abs(w.To.y - w.From.y);   // the wall runs east west
+            float side = across ? Math.Sign(pos.y - mid.y) : Math.Sign(pos.x - mid.x);
+            if (side == 0) return false;
+            var normal = across ? new Vec2(0, side) : new Vec2(side, 0);
+            if (Vec2.Dist(pos, ClosestOnSegment(pos, w.From, w.To)) <= k.Radius + WallTouchMargin + 0.1f) return false;   // touching it: it hits it
+            float bestD = float.MaxValue;
+            bool found = false;
+            for (int o = 0; o < Walls.High; o++)
+            {
+                if (o == wallSlot || !Walls.IsAlive(o)) continue;
+                ref readonly Wall a = ref Walls.items[o];
+                if (a.Hp <= 0) continue;
+                bool aAcross = Math.Abs(a.To.x - a.From.x) > Math.Abs(a.To.y - a.From.y);
+                if (aAcross != across) continue;
+                var am = (a.From + a.To) * 0.5f;
+                if ((across ? Math.Abs(am.y - mid.y) : Math.Abs(am.x - mid.x)) > 0.01f) continue;   // the same line
+                if ((across ? Math.Abs(am.x - mid.x) : Math.Abs(am.y - mid.y)) > SidestepReach) continue;
+                int cap = Tables.Walls[a.Kind].MaxAttackersPerEdge;
+                if (cap > 0 && a.AttackersTick == Tick && a.Attackers >= cap) continue;
+                var at = am + normal * (k.Radius + WallTouchMargin + 0.3f);   // just short of it: its own walk takes it the last step and it strikes
+                float d = Vec2.DistSq(pos, at);
+                if (d >= bestD || !Joined(pos, at) || !LineWalkable(k, pos, at) || BodyOn(s, at, k.Radius)) continue;
+                bestD = d; spot = at; found = true;
+            }
+            return found;
+        }
+
+        /// <summary>Another living enemy's body overlaps a circle of this radius here (from the tick's bucket grid, read at today's places).</summary>
+        bool BodyOn(int self, Vec2 at, float radius)
+        {
+            var e = Enemies;
+            int n = enemyBuckets.QueryNear(at, radius + 2f, e.x, e.y, bodyNear, bodyNear.Length);
+            for (int i = 0; i < n; i++)
+            {
+                int o = bodyNear[i];
+                if (o == self || !e.IsAlive(o)) continue;
+                float r = radius + Tables.Enemies[e.kind[o]].Radius;
+                if (Vec2.DistSq(new Vec2(e.x[o], e.y[o]), at) < r * r * 0.81f) return true;
+            }
+            return false;
+        }
+
+        [SaveAdded] readonly int[] bodyNear = new int[64];   // BodyOn's scratch: never read across ticks
+
+        /// <summary>How far along a wall an enemy held up at one piece looks for another (world units); and how long it stands first.</summary>
+        const float SidestepReach = 8f, WallQueueSeconds = 1.5f;
+
         void AttackBlocker(int s, EnemyKind k, int blockerId, EventBuffer events)
         {
             if (k.AttacksNothing) return;
@@ -1891,6 +1949,7 @@ namespace Hollowtide.Core
                     if (w.AttackersTick != Tick) { w.AttackersTick = Tick; w.Attackers = 0; }
                     if (w.Attackers >= cap) // the first ones by slot hold the edge; the rest wait
                     {
+                        if (WallSpotWithRoom(s, k, ws, out var room)) { Enemies.unstickX[s] = room.x; Enemies.unstickY[s] = room.y; Enemies.unstickLeft[s] = Vec2.Dist(new Vec2(Enemies.x[s], Enemies.y[s]), room) / Math.Max(0.1f, k.Speed) + 1f; }   // 14 Nov: next tick it walks to a piece with room
                         Enemies.state[s] = (byte)EnemyState.Idle;
                         Enemies.targetId[s] = 0;
                         Enemies.windup[s] = 0;

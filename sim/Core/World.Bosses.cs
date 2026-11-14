@@ -214,6 +214,15 @@ namespace Hollowtide.Core
             var e = Enemies;
             if (e.state[s] == (byte)EnemyState.Attacking || Vec2.Dist(pos, new Vec2(e.stillX[s], e.stillY[s])) > StallMove) { e.stillX[s] = pos.x; e.stillY[s] = pos.y; e.stillFor[s] = 0; return; }
             e.stillFor[s] += SimTime.Dt;
+            // 14 Nov (Yassine: the ones behind a wall's breakers stood waiting): held up WallQueueSeconds with a wall on its road just ahead, it
+            // walks along to a piece of that wall with nobody in front (WallSpotWithRoom), looked for once a second.
+            if (e.stillFor[s] >= WallQueueSeconds && (Tick + s) % SimTime.TicksPerSecond == 0 && WallAhead(s, pos) is int wallSlot && WallSpotWithRoom(s, k, wallSlot, out var room))
+            {
+                e.stillFor[s] = 0;
+                e.unstickX[s] = room.x; e.unstickY[s] = room.y;
+                e.unstickLeft[s] = Vec2.Dist(pos, room) / Math.Max(0.1f, k.Speed) + 1f;
+                return;
+            }
             if (e.stillFor[s] < StallSeconds) return;
             e.stillFor[s] = 0;
             int c = Grid.CellOf(pos), to = -1;
@@ -255,6 +264,23 @@ namespace Hollowtide.Core
             var at = Grid.CellCentre(to);
             e.unstickX[s] = at.x; e.unstickY[s] = at.y;
             e.unstickLeft[s] = Vec2.Dist(pos, at) / Math.Max(0.1f, k.Speed) + 1f;
+        }
+
+        /// <summary>14 Nov: the slot of the wall its road crosses within the next three tiles, or null.</summary>
+        int? WallAhead(int s, Vec2 pos)
+        {
+            int c = Grid.CellOf(pos);
+            var field = FieldAt(Enemies.kind[s], c);
+            if (field.dist[c] == FlowField.Unreachable) return null;
+            for (int step = 0; step < 3; step++)
+            {
+                int n = field.NextCell(c);
+                if (n < 0) return null;
+                int wid = Grid.WallBetween(c, n);
+                if (wid != 0) return Walls.TryResolve(wid, out int ws) ? ws : (int?)null;
+                c = n;
+            }
+            return null;
         }
 
         /// <summary>The walk out of a pocket: straight at the road tile, through what boxes it in; done on arrival or when its time is up.</summary>

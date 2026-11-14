@@ -410,14 +410,23 @@ namespace Hollowtide.Sim.Tests.Game
         public void Every_link_joins_touching_tiles_all_along_his_game()
         {
             var log = Log(Valley2);
-            int last = log.Commands[log.Commands.Count - 1].tick;
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", Path.GetFileName(log.Map)));
+            var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), log.Seed, new SimOptions { MaxRing = log.Ring, CrowdSpacingScale = 1f, FireCannotGoOut = true });
+            log.RulesOn(sim);
+            sim.World.Rules = World.RulesNow;
+            Assert.True(sim.Apply(new DebugWaveMultiplier(0)).Ok);
             var bad = new System.Collections.Generic.List<string>();
-            for (int at = 2000; at <= last && bad.Count < 20; at += 2000)
+            int next = 2000;
+            foreach (var (tick, cmd) in log.Commands)
             {
-                var sim = Play(at, World.RulesNow, 0, Valley2);
-                G.Run(sim, 2);
-                foreach (var line in Unjoined(sim)) if (bad.Count < 20) bad.Add($"tick {at}: {line}");
+                while (sim.TickCount < tick && sim.Outcome == Outcome.Running)
+                {
+                    sim.Tick();
+                    if (sim.TickCount >= next) { foreach (var line in Unjoined(sim)) if (bad.Count < 20) bad.Add($"tick {sim.TickCount}: {line}"); next += 2000; }
+                }
+                sim.Apply(cmd);
             }
+            foreach (var line in Unjoined(sim)) if (bad.Count < 20) bad.Add($"end: {line}");
             Assert.True(bad.Count == 0, string.Join("\n", bad));
         }
 

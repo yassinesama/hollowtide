@@ -39,7 +39,8 @@ WORDS = {
     "frame": {"terrain_fog": "ground and fog", "buildings_walls": "buildings and walls", "belts": "belts and belt items", "enemies": "enemies",
               "units_hero": "units and the hero", "shots_effects": "shots and effects", "ui_bridge": "the interface", "other_world": "other world drawing",
               "rest": "rest of the frame (not split)"},
-    "sim": {"belts": "moving belt items", "enemies": "enemies thinking", "towers": "towers", "units": "units thinking", "relink": "recomputing links", "other": "other rules"},
+    "sim": {"roads": "roads", "belts": "moving belt items", "towers": "towers", "units": "units thinking", "enemies": "enemies thinking", "crowd": "crowd pushing",
+            "projectiles": "shots, walls, deaths and lights", "relink": "recomputing links and start of tick", "other": "other rules"},
 }
 
 
@@ -90,8 +91,6 @@ class Run:
                 # the rules run on their own thread on the Mac (world, 14 Nov): not part of the frame, their own lane.
                 # busy share of that thread over the 5 s sample: (step + snapshot fill) x steps / 5000 ms
                 row["sim_busy"] = None
-                if row["sim_avg"] is not None and row["steps"]:
-                    row["sim_busy"] = (row["sim_avg"] + (row["fill_avg"] or 0)) * row["steps"] / (SAMPLE_S * 1000) * 100
                 rest = (row["frame_avg"] or 0) - sum(fp.values())
                 if rest > 0:
                     fp["rest"] = rest
@@ -99,6 +98,13 @@ class Run:
             else:
                 self.meta.update(d)
         self.rows.sort(key=lambda r: r["t"])
+        # busy share of the rules thread over the real gap since the last sample (a sample can land up to 1 s late)
+        prev = None
+        for row in self.rows:
+            gap = row["t"] - prev if prev is not None and 2.0 < row["t"] - prev < 12.0 else SAMPLE_S
+            if row["sim_avg"] is not None and row["steps"]:
+                row["sim_busy"] = (row["sim_avg"] + (row["fill_avg"] or 0)) * row["steps"] / (gap * 1000) * 100
+            prev = row["t"]
         self.sample = bool(self.meta.get("sample")) or "sample" in self.stamp
         self.label = ("SAMPLE " if self.sample else "") + self.stamp
 
@@ -458,7 +464,7 @@ def page(runs, refresh=None):
     charts = [
         ("Frame time", "How long one image takes. Lower is smoother; the worst line shows stutters.", [("average", "frame_avg", BLUE), ("worst in 5 s", "frame_worst", RED)], "ms"),
         ("Rules step", "One step of the game rules, 20 a second, on its own thread: it does not slow the drawing directly.", [("average", "sim_avg", TEAL), ("worst in 5 s", "sim_worst", AMBER)], "ms"),
-        ("Rules thread busy", "How much of its time the rules thread spends working: step plus snapshot fill, times steps, over 5 s. Near 100% it cannot keep up.", [("busy", "sim_busy", TEAL)], "%"),
+        ("Rules thread busy", "How much of its time the rules thread spends working: step plus snapshot fill, times steps, over the time since the last reading (about 5 s). Near 100% it cannot keep up.", [("busy", "sim_busy", TEAL)], "%"),
         ("Memory", "A line that climbs and never levels off is a leak.", [("resident", "resident", PURPLE), ("unity allocated", "unity", BLUE), ("mono heap", "mono", AMBER)], "MB"),
         ("Belt items and enemies", "What is alive in the world.", [("belt items", "items", AMBER), ("enemies", "enemies", RED), ("buildings", "buildings", STONE_C), ("units", "units", TEAL), ("shots", "projectiles", PINK)], "count"),
         ("Rules falling behind", "Rule steps the game could not run in time (behind) or gave up on (dropped). Above 0 means the rules cannot keep up.", [("behind", "behind", AMBER), ("dropped", "dropped", RED)], "ticks"),

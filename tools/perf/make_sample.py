@@ -25,7 +25,7 @@ def main():
               "machine": "made up", "cores": 8, "memory_mb": 16384, "mode": "valley", "started": "2026-11-14T18:00:00"}]
     gc, t0 = 0, 12.0
     for k in range(int(minutes * 60 / 5)):
-        t = t0 + (k + 1) * 5.0
+        t = t0 + (k + 1) * 5.0 + rnd.random() * 0.9   # a sample can land up to 1 s late (world)
         g = t - t0
         day = int(g // day_len) + 1
         into = g % day_len
@@ -34,8 +34,9 @@ def main():
         enemies = int((25 + 12 * day) * (1 if phase == 2 else 0.1) * (1 + rnd.random() * 0.3))
         buildings = 20 + 4 * day + k // 10
         drawn = items + enemies * 3 + buildings * 6 + 900
-        sim_parts = {"belts": 0.0009 * items * (9.0 if heavy else 1.0), "enemies": 0.018 * enemies, "towers": 0.002 * buildings * (1 if phase == 2 else 0.2),
-                     "units": 0.25, "relink": 0.05 + rnd.random() * 0.05, "other": 0.3}
+        sim_parts = {"roads": 0.05, "belts": 0.0009 * items * (9.0 if heavy else 1.0), "towers": 0.002 * buildings * (1 if phase == 2 else 0.2),
+                     "units": 0.25, "enemies": 0.018 * enemies, "crowd": 0.004 * enemies, "projectiles": 0.006 * enemies * (1 if phase == 2 else 0.2),
+                     "relink": 0.3 + rnd.random() * 0.05}
         sim = sum(sim_parts.values())
         parts = {"terrain_fog": 2.1 + rnd.random() * 0.2, "buildings_walls": 0.012 * buildings * 6, "belts": 0.0022 * items, "enemies": 0.03 * enemies,
                  "units_hero": 0.4, "shots_effects": 0.01 * enemies * (1 if phase == 2 else 0.1), "ui_bridge": 1.1 + rnd.random() * 0.3, "other_world": 0.6}

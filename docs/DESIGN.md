@@ -1212,3 +1212,61 @@ The belt gesture is the same at both ends: what he said for the start (press on 
 Rule above all the belt rules: placing something new never changes what already exists (its links, its direction, its bends, what feeds it) unless the action is aimed at that existing thing: pressed on it, released on it, or drawn over it. Everything else adapts to what is there. The exceptions he asked for himself stay narrow: a loose belt end (connected to nothing at that end) joins a router placed against it; a building feeds a belt that starts at it and runs away from it.
 - Refusal sounds picked by Yassine on docs/sound/refusals.html : B4 (the resisted arrow), R4 (the refusal sound), all four "too far" lines, and for "hero down" his words "D0,1,2".
 - Look checks on the 11:55 build: the black band past the map edge is the fog sheet painting everything outside the map black, not the sky colour; fixed in files for the next build. Snow patches still unverified (the check never reached winter).
+
+## 14 Nov: old saved games are dropped (Yassine)
+
+"I don't care that old games aren't valid, don't try to fix that please. Just remove the old games once they don't match the version."
+
+A saved game whose sim or content stamp differs from the app is deleted at launch and Continue is not offered. No effort goes into loading old saves in a newer version.
+- Reported in play at 14:00: a belt dragged out of a building toward an existing belt lays a straight stub; he wants the best route that joins it, replacing belt on the way. With sim and ui.
+- Reported in play 14:00 to 14:10, with sim and ui: (1) a line released on a building stopped short at two trees with no words, then looped around; rule: his path up to the blocker, then the shortest way around to a free input, and words when no route exists. (2) "I would have wanted it to not try to overwrite the existing one but to create one on the side... there are multiple entry to the hearthfire": a building to building line avoids existing belts and goes to another free input; it runs over or joins a belt only when he aims at it. (3) Asked him: one click removes a whole belt line.
+
+## 14 Nov: his builds become tests, and hold to remove a belt line (Yassine)
+
+"I trust you to take note of all the build I try to do, and you can reproduce each of them now on the belt map, see them fail to create in one go what i want and in future version, see them work fine and that would be a headless test to pass."
+
+Every belt gesture he reports becomes a case in a headless suite (layout before, his one gesture, the result he wanted), shown failing on the build he played and passing after the fix. It covers the whole path from press to laid belt (ui route code and sim).
+
+"If I start removing a belt and I stay press, i want it to delete all the belts connected to the belt we are currently removing, no other building or other side of belt."
+
+Remove tool: press and hold on a belt removes every belt tile connected to it, stopping at buildings and routers, which are never removed by it. A short click removes one tile.
+- 14 Nov in play: "When I drag from the sawmill to the base, I want to be able to select the end where it would enter... there are 4 entrances and by moving my cursor I should see it moving around." A belt dragged onto a building with several inputs enters by the free input nearest the cursor; the ghost follows the cursor; release lays what the ghost shows.
+- 14 Nov in play, shot 14-04-59: runners climbed the left cliff of the right canyon beside his wall, and bodies at the wall overlap the planks ("the wall should have a hit box"). With sim and world.
+- 14 Nov in play: "He should stop being stuck by building, he should move away." A building placed or moved onto the hero or his units makes them step out to the nearest free tile; the building is never refused for it.
+
+## 14 Nov: what he draws wins over routers (Yassine)
+
+"The ghost showed it will work where I want and then it did not, it went the other way because the router took priority. The priority is always how i set things up, link a belt to another one. Then if sometimes I did not link it to anything, you can check if a router or house can take it. And still like that, I actually should expressly set my mouse towards it."
+
+A drawn belt flows from press to release, always; no router or building next to it flips or re-aims it. Its ends link to what he pressed on and released on. An end left on open ground joins a router or building only when his mouse was aimed at it. This narrows the morning exception (a loose end joins a router placed against it): the router takes the end as it flows, never reverses it. The preview and the result are one computation.
+- Also in play: routers at his arrow towers jam (shot 14-13-09: full belt up to a junction holding 0, four towers empty); "just fix it". Wall piece stretched up the cliff face (shot 14-10-09): world fix b6d216f in files, sim to cut wall legs at the cliff foot.
+- 14 Nov in play: "the router rules do not update if i add new belts around. It should." A router re-reads the belts touching it whenever one is laid, removed or replaced: drawn into it is an entry, drawn out of it is an exit. No re-placing needed.
+
+## 14 Nov: the list of his builds to reproduce (HisBuilds)
+
+Yassine: "Please note all the examples and reproduce them. They should pass after your fix." Each line is one case: reproduced headless from his run log, must fail on the build he played (quick 11:55, sim c7d278a) and pass after the fix. Run log for all: ~/Library/Logs/hollowtide/runs/2026-11-14-135512-valley.jsonl (valley seed 4). Cases 1 to 11 are belts and routers, 12 to 16 are other things from the same session and get their own tests.
+
+1. Camp to belt beside it (ticks 1572, 1704): press on the lumber camp, one tile out, turn into the start of an existing line. Wanted: joins with a curve. Got: a one tile stub.
+2. Sawmill to combiner past two trees (3106): line released on the combiner, trees on the drawn path. Wanted: his path up to the trees, then around to a free input, in one go. Got: half a belt, no words.
+3. Loose end to the combiner 3 tiles away (3248, 3319): Wanted: the short route (what he built by hand at 3680, 3724). Got: refused once, then a loop around two buildings with a doubled back leg.
+4. Combiner to Hearthfire with his old line in the same column (3821): Wanted: a new line beside it into another free entry, old line untouched. Got: laid on top of the old line.
+5. Sawmill to Hearthfire, choosing the entry: the entry is the free one nearest the cursor, the preview moves with the cursor. One press, four cursor spots, four entries.
+6. Routers at the five arrow towers (9742 to 11407, shot 14-13-09): Wanted: the one line feeds every tower. Got: a full belt up to a router holding 0, four towers empty.
+7. Router goes stale (same place): belts added or changed around a placed router must be picked up without removing and re-placing it.
+8. Drawn direction wins (12299, 12371, 12433): a one tile belt next to routers. Wanted: flows the way he drew it, as the preview showed. Got: flipped by a router.
+9. Unloader, one tile out then west into the line (12652 to 12828): Wanted: an L out of the unloader into the belt. Got: a one tile stub, four times.
+10. Mine, one tile out then onto a line starting on that tile (15959): Wanted: joins and bends. Got: a stub, then a router by hand.
+11. Hold to remove a line (3390 to 3485: 22 single removes): press and hold on a belt removes the connected tiles, stopping at buildings and routers.
+12. Lab cases of 13 Nov 23:37 (run 2026-11-13-233736-test-belt-lab): the side lumberjack joining a line, mine to belt.
+13. Hero trapped by a moved building (7080, then seven identical walk orders from 7402): he steps out by himself; an order he cannot follow says why.
+14. Wall leg into the cliff (9445, shot 14-10-09): the wall stops at the cliff foot, nothing on the face.
+15. Runners up the left cliff of the right canyon beside the wall (night 1, shot 14-04-59): no enemy changes height off a ramp.
+16. Runner bodies overlapping the plank wall (same shot): bodies stack in front of the wall.
+17. Preview red past a second mine (16220): a line from in front of the mine at (8,33) west along y 31.5 past the mine at (5,33) into the forge. Wanted: no red for passing in front of a building he did not aim at; any red says why in words. Got: red from the second mine on, no reason shown.
+
+## 14 Nov: move or copy a group of buildings (Yassine)
+
+"When i select a group of building, I want to be able to E edit so move them all with the belt in between them or copy the same."
+
+With several buildings selected, E picks the group up as one piece (buildings, routers, the belts between them) to place elsewhere; a copy action stamps the same arrangement again at normal cost. After the belt fixes.
+18. Zigzag along towers (his wish at the end of the session): "1 tile is annoying all the time but not when I need it... if there is nothing around then it is a long automatic one, but if there is a building nearby, we have to be more precise so we can have the 1 tile bit." A turn locks after 1 tile when the pointer or last corner is within 2 tiles of anything built or blocking (building, tower, router, belt, wall, tree, rock, cliff or water edge), after 2 tiles in open ground; once one 1 tile turn is made in a drag the rest stays precise; resting a quarter second on the side tile also locks it.

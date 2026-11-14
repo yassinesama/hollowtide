@@ -132,9 +132,31 @@ namespace Hollowtide.UI
             var s = Game != null ? Game.State : null;
             if (s == null || id == 0) return null;
             var b = s.buildings.Find(x => x.id == id);
-            if (b != null) return LightWords.IdleLine(b.idle, b.holdFire) ?? LightWords.Text(b.light, b.lightReason, b.kind);
+            if (b != null) return StuckWords(b) ?? LightWords.IdleLine(b.idle, b.holdFire) ?? LightWords.Text(b.light, b.lightReason, b.kind);
             for (int i = 0; i < s.unitCount; i++) if (s.units[i].id == id) return LightWords.Idle(s.units[i].idle);
             return null;
+        }
+
+        // A router stuck with an item no exit takes (sim NoTaker): the item, where its exits go, what those take. Null
+        // for any other building or reason.
+        readonly List<UiPieceLink> stuckLinks = new List<UiPieceLink>();
+        public string StuckWords(UiBuilding b)
+        {
+            if (b == null || b.idle != "NoTaker" || Game == null) return null;
+            string item = b.hasHopper && !string.IsNullOrEmpty(b.hopper.item) ? Catalog.ItemName(b.hopper.item).ToLowerInvariant() : null;
+            var exits = new List<(string name, IList<string> takes)>();
+            if (Game.TryLinks(b.id, stuckLinks))
+                foreach (var l in stuckLinks)
+                {
+                    if (!l.outFlow) continue;
+                    var to = Game.State.buildings.Find(x => x.id == l.otherId);
+                    string kind = to != null ? to.kind : l.otherKind;
+                    var row = Catalog.Row(kind);
+                    var takes = new List<string>();
+                    foreach (var it in to != null && to.accepts.Count > 0 ? to.accepts : row != null ? row.eats : new List<string>()) takes.Add(Catalog.ItemName(it).ToLowerInvariant());
+                    exits.Add((row != null ? row.label : kind, takes));
+                }
+            return LightWords.RouterStuck(item, exits);
         }
 
         public void FindHero() { if (Game != null && HeroLost(Game.State)) Say("Hero lost: press Recall (Shift+H)"); else OnFindHero?.Invoke(); }
@@ -368,6 +390,7 @@ namespace Hollowtide.UI
             // Any order that moves the hero drops a walk-then-do errand.
             hero = new HeroControls(safeRoot, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => { if (MovesHero(cmd)) errand = null; Send(cmd, at); }, SayNo);
             selection.Check = cmd => Game.TryCheck(cmd, out var r) && r.reason != "unchecked" ? r : (UiResult?)null;
+            selection.StuckWords = StuckWords;
             admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
                 cmd => Game.Send(cmd, r => { var no = admin.ShowResult(cmd, r); if (no != null) SayNo(no, Game.State.hero.pos); }), RestartWith, IsTouch);
             admin.RestartAtRing = ring => RestartWith(Game.State.mapId ?? "first", ring);

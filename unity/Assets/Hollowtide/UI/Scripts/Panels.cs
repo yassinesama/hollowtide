@@ -121,6 +121,7 @@ namespace Hollowtide.UI
 
         // Asks the game (read only) whether a command would work; null result means it cannot tell.
         public System.Func<UiCommand, UiResult?> Check;
+        public System.Func<UiBuilding, string> StuckWords;   // a stuck router's full words (HollowtideUI.StuckWords)
 
         public SelectionPanel(Transform canvas, UiCatalog catalog, float bottom, System.Action<UiTargetRule> onRule, System.Action onDismantle, System.Action onGrow, System.Action onRebuild)
         {
@@ -494,7 +495,7 @@ namespace Hollowtide.UI
                     upgradeH = 34f;   // the button sits above the bottom row
                 }
                 // One line on why: the idle reason when it does nothing (11 Nov night), else the light's words.
-                var why = LightWords.IdleLine(b.idle, b.holdFire) ?? LightWords.Text(b.light, b.lightReason, b.kind);
+                var why = StuckWords?.Invoke(b) ?? LightWords.IdleLine(b.idle, b.holdFire) ?? LightWords.Text(b.light, b.lightReason, b.kind);
                 if (why != null) info.text += "\n" + why;
                 // The lines sit under the info, however many lines it has; the long description
                 // stays on the bar's card, so the bottom line is free for the rally hint only.

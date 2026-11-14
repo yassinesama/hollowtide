@@ -73,6 +73,36 @@ namespace Hollowtide.UI
         // A building's one "why idle" line: the idle reason once the game sends it, else the older hold fire code.
         public static string IdleLine(string idle, string holdFire) => Idle(idle) ?? HoldFire(holdFire);
 
+        // A router stuck with an item no exit takes (sim NoTaker, 14 Nov evening, his iron arrows at a router whose every exit
+        // led to a flame tower): the item, where its exits go and what those take, and what to do.
+        // exits: each building an exit feeds, its name and the items it takes.
+        public static string RouterStuck(string item, IList<(string name, IList<string> takes)> exits)
+        {
+            if (string.IsNullOrEmpty(item)) return "Stuck: nothing this router leads to takes what it holds. Lay a belt from it to a building that does.";
+            if (exits == null || exits.Count == 0) return "Stuck: this router leads nowhere that takes " + item + ". Lay a belt from it to a building that does.";
+            var groups = new List<(string name, int count, IList<string> takes)>();
+            foreach (var e in exits)
+            {
+                int at = groups.FindIndex(g => g.name == e.name);
+                if (at >= 0) groups[at] = (groups[at].name, groups[at].count + 1, groups[at].takes);
+                else groups.Add((e.name, 1, e.takes));
+            }
+            var parts = new List<string>();
+            foreach (var g in groups)
+            {
+                string name = g.count > 1 ? g.name.ToLowerInvariant() + "s" : "a " + g.name.ToLowerInvariant();
+                string takes = g.takes == null || g.takes.Count == 0 ? "nothing" : And(g.takes);
+                parts.Add(name + " (" + (g.count > 1 ? "they take " : "it takes ") + takes + ")");
+            }
+            return "Stuck: nothing this router leads to takes " + item + ". Its exits go to " + And(parts) + ". Lay a belt to a building that takes " + item + ".";
+        }
+
+        static string And(IList<string> words)
+        {
+            if (words.Count == 1) return words[0];
+            return string.Join(", ", System.Linq.Enumerable.Take(words, words.Count - 1)) + " and " + words[words.Count - 1];
+        }
+
         // The idle reason in words, null for None, empty or an unknown code.
         public static string Idle(string reason) =>
             !string.IsNullOrEmpty(reason) && IdleWordsByName.TryGetValue(reason, out var w) ? w : null;

@@ -271,6 +271,19 @@ namespace Hollowtide.UI
                 // with how far along it is; its counters step aside.
                 if (ComingDownTag(s, b.id, b.takeDownProgress, top)) continue;
                 if (row == null) continue;
+                // A router stuck with an item none of its exits takes (sim NoTaker, 14 Nov): a "Stuck" tag over it, like
+                // EMPTY on a tower, with the item; the card says where its exits go.
+                if (b.idle == "NoTaker")
+                {
+                    if (ToCanvas(top, out var sp))
+                    {
+                        var w = warnings.Take();
+                        w.text.text = "Stuck" + (b.hasHopper && !string.IsNullOrEmpty(b.hopper.item) ? ": " + catalog.ItemName(b.hopper.item).ToLowerInvariant() : "");
+                        w.rect.sizeDelta = new Vector2(w.text.preferredWidth + 34, 22);
+                        w.rect.anchoredPosition = sp + new Vector2(0, 8);
+                    }
+                    continue;
+                }
                 bool empty = b.showsAmmo ? b.ammo.Count == 0 : b.hasHopper && b.hopper.count <= 0;
                 if (row.isTower && night && empty)
                 {

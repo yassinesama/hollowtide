@@ -52,6 +52,17 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void A_stuck_router_names_the_item_where_its_exits_go_and_what_to_do()
+        {
+            // 14 Nov evening, his iron arrows packed at a router whose every exit led to a flame tower.
+            var flame = new List<string> { "fire pots", "coal" };
+            var words = LightWords.RouterStuck("iron arrows", new List<(string, IList<string>)> { ("Flame tower", flame), ("Flame tower", flame) });
+            Assert.Equal("Stuck: nothing this router leads to takes iron arrows. Its exits go to flame towers (they take fire pots and coal). Lay a belt to a building that takes iron arrows.", words);
+            Assert.Contains("a storehouse (it takes", LightWords.RouterStuck("coal", new List<(string, IList<string>)> { ("Storehouse", new List<string> { "wood" }), ("Flame tower", flame) }));
+            Assert.Contains("leads nowhere", LightWords.RouterStuck("coal", new List<(string, IList<string>)>()));
+        }
+
+        [Fact]
         public void Every_idle_reason_of_the_sim_has_words()
         {
             foreach (IdleReason r in System.Enum.GetValues(typeof(IdleReason)))

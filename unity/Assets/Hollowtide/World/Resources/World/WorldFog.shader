@@ -56,7 +56,9 @@ Shader "Hollowtide/WorldFog"
                 half outside = any(uv < 0) || any(uv > 1) ? 1 : 0;
                 // seen: 0 never seen (solid black, nothing shows through), 0.5 seen before (the dim veil
                 // in _Color), 1 in sight (clear). Soft edges come from the texture's filtering.
-                seen = outside > 0 ? 0 : seen;
+                // Past the map's edge there is nothing to discover: no fog at all, the land beyond (WorldGame's skirt) shows (14 Nov:
+                // the sheet reaches 200 m past every edge and painted it solid black, his black band at the valley's north end).
+                if (outside > 0) return half4(0, 0, 0, 0);
                 half veil = saturate(seen * 2);            // 0 at never seen, 1 from seen before up
                 half clear = saturate(seen * 2 - 1);       // 0 up to seen before, 1 in sight
                 half a = lerp(1, _Color.a, veil) * (1 - clear);

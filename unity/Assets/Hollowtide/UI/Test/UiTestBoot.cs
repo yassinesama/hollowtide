@@ -1152,6 +1152,37 @@ namespace Hollowtide.UI.Test
                 if (bendWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), bendWrong.ToString());
             }
 
+            // 8o. A drawn belt laid only up to a blocking tile (13 Nov evening, his row through a mine: 2 of 7 tiles, silently).
+            // The ghost: green up to the mine, the mine's tile red, the rest dim and crossed, "Stops here: N of M tiles. The mine
+            // is in the way". After the release a toast "Laid N of M tiles: the mine is in the way".
+            {
+                var cutWrong = new System.Text.StringBuilder();
+                var mine = game.State.buildings.Find(x => (x.pos - new Vector2(13, -7)).sqrMagnitude < 4f);
+                if (mine == null) cutWrong.Append("ui-08o: no mine near (13,-7)\n");
+                else
+                {
+                    float t = PlacementTool.Tile;
+                    var from = PlacementTool.SnapPoint(mine.pos + new Vector2(-4 * t, 0));
+                    game.CutBeltOnBuilding = mine.id;
+                    ui.PickTool("belt");
+                    Mouse(from, down: true, held: true); yield return Frames(1);
+                    for (int i = 1; i <= 8; i++) { Mouse(from + new Vector2(i * t, 0), held: true); yield return Frames(1); }
+                    yield return Frames(3);
+                    string ghostWords = ui.Placement.CursorText ?? "";
+                    Debug.Log("ui shot: belt through the mine: words '" + ghostWords + "'");
+                    yield return Shot(dir, "ui-08o-belt-cut-at-mine.png");
+                    if (!ghostWords.Contains("Stops here:") || !ghostWords.Contains("mine is in the way")) cutWrong.Append("ui-08o-belt-cut-at-mine.png: the ghost says '" + ghostWords + "', wanted 'Stops here: N of M tiles. The mine is in the way'\n");
+                    ui.Placement.lastCutWords = null;
+                    Mouse(from + new Vector2(8 * t, 0), up: true); yield return Frames(3);
+                    Debug.Log("ui shot: belt through the mine: toast '" + ui.Placement.lastCutWords + "'");
+                    yield return Shot(dir, "ui-08o-belt-cut-toast.png");
+                    if (ui.Placement.lastCutWords == null || !ui.Placement.lastCutWords.StartsWith("Laid ")) cutWrong.Append("ui-08o-belt-cut-toast.png: no 'Laid N of M tiles' toast after the release\n");
+                    game.CutBeltOnBuilding = 0;
+                    ui.Placement.Cancel(); ui.ScriptedInput = null; yield return Frames(1);
+                }
+                if (cutWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), cutWrong.ToString());
+            }
+
             // 8k. The "Tonight:" line with 7 and 10 kinds (13 Nov, night 5 ran off the screen): short words, at most two
             // lines, inside the screen. The night that was set comes back after.
             {

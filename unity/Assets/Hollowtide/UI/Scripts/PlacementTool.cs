@@ -463,6 +463,41 @@ namespace Hollowtide.UI
         string lastSureText; Color lastSureColor;
 
         // A "blocked" refusal in words that name what is there and what to do (13 Nov, Yassine's junction shot).
+        // A drawn belt the game lays only up to a blocking tile (13 Nov evening, sim's LaidUpTo): its answer is a yes with a
+        // refused tile in lineTiles. laid: tiles before that tile; all: every tile drawn; points: the part that is laid.
+        public struct LineCut
+        {
+            public List<Vector2> points; public int laid, all; public Vector2 at; public string why;
+            public string Words => "Stops here: " + laid + " of " + all + " tiles. " + why;
+            public string Done => "Laid " + laid + " of " + all + " tiles: " + why.ToLower();
+        }
+
+        LineCut? CutAtBlock(IUiGame game, UiResult r)
+        {
+            if (!r.ok || r.lineTiles == null) return null;
+            int k = r.lineTiles.FindIndex(t => t.Blocked);
+            if (k < 1) return null;
+            var points = new List<Vector2>();
+            if (r.points != null && r.points.Count >= 2) points.AddRange(r.points);
+            else for (int i = 0; i < k; i++) points.Add(r.lineTiles[i].pos);
+            if (points.Count < 2) points.Add(r.lineTiles[k].pos);
+            var at = r.lineTiles[k].pos;
+            string why = InTheWay(game.State, at);
+            if (why.StartsWith("Something") && r.lineTiles[k].status != "blocked") why = catalog.ReasonText(r.lineTiles[k].status);   // water, cliff...
+            int colon = why.IndexOf(':');
+            if (colon > 0) why = why.Substring(0, colon);
+            return new LineCut { points = points, laid = k, all = r.lineTiles.Count, at = at, why = why };
+        }
+
+        static readonly Color NotBuiltGhost = new Color(0.55f, 0.55f, 0.55f, 0.85f);
+        // A grey cross on a tile the line will not build.
+        void NotBuilt(Vector2 q)
+        {
+            float s = Tile * 0.3f;
+            ghost.Over.Bar(q + new Vector2(-s, -s), q + new Vector2(s, s), 0.12f, 0.32f, NotBuiltGhost);
+            ghost.Over.Bar(q + new Vector2(-s, s), q + new Vector2(s, -s), 0.12f, 0.32f, NotBuiltGhost);
+        }
+
         string InTheWay(UiState s, Vector2 at)
         {
             var hit = Picked.At(s, at, catalog, false);
@@ -903,6 +938,7 @@ namespace Hollowtide.UI
         // on either side (PathPlan.Legs). A straight flick from a building onto another is routed whole (TryRouteBelt).
         readonly List<(int x, int y)> crossed = new List<(int x, int y)>();   // the sketch's tiles now
         string roadWay, followWhy;   // how the last belt line was made, for the log line when it is sent (13 Nov: his corners went missing)
+        public string lastCutWords;   // the last "Laid N of M tiles" toast, for shots
         PathPlan.Sketch sketch;
         readonly HashSet<(int x, int y)> blockedCells = new HashSet<(int x, int y)>();
         Vector2 crossOrigin;
@@ -1412,13 +1448,24 @@ namespace Hollowtide.UI
             var perTile = Row.mode == PlaceMode.Belt && known && cmds.Count > 0 ? Ask(game, cmds[0], out _).lineTiles : null;
             int replacing = 0;
             if (perTile != null && perTile.Count > 0) col = YesGhost;
+            // A yes with a blocking tile in it: the game lays the line only up to that tile (13 Nov evening, his row through a mine).
+            var cut = Row.mode == PlaceMode.Belt && known && cmds.Count > 0 ? CutAtBlock(game, Ask(game, cmds[0], out _)) : null;
             if (Row.mode == PlaceMode.Belt)
             {
-                if (laid != null) { CurvedPath(ghost, Beyond(pts, laid[laid.Count - 1]), Row.size, h, CutGhost); CurvedPath(ghost, laid, Row.size, h, col); }
+                if (cut != null)
+                {
+                    // Green up to the blocking tile, red on it, the rest dim with a cross on each tile that will not be built.
+                    CurvedPath(ghost, Beyond(pts, cut.Value.points[cut.Value.points.Count - 1]), Row.size, h, CutGhost);
+                    CurvedPath(ghost, cut.Value.points, Row.size, h, col);
+                    for (int i = cut.Value.laid + 1; i < perTile.Count; i++) NotBuilt(perTile[i].pos);
+                }
+                else if (laid != null) { CurvedPath(ghost, Beyond(pts, laid[laid.Count - 1]), Row.size, h, CutGhost); CurvedPath(ghost, laid, Row.size, h, col); }
                 else CurvedPath(ghost, pts, Row.size, h, col);
                 if (perTile != null)
-                    foreach (var t in perTile)
+                    for (int i = 0; i < perTile.Count; i++)
                     {
+                        var t = perTile[i];
+                        if (cut != null && i > cut.Value.laid) continue;   // past the stop nothing is laid, nothing replaced
                         if (t.Blocked) MarkTile(t.pos);
                         else if (t.status == "replace") { replacing++; ghost.Over.Box(Ghost.Ground(t.pos, 0.3f), new Vector3(Tile * 0.9f, 0.2f, Tile * 0.9f), 0f, ReplaceGhost); }
                     }
@@ -1426,7 +1473,8 @@ namespace Hollowtide.UI
             else for (int i = 1; i < pts.Count; i++) ghost.Bar(pts[i - 1], pts[i], Row.size, h, col);
             var plan = Row.mode == PlaceMode.Belt && cmds.Count > 0 ? Ask(game, cmds[0], out _) : default;
             if (res.ok) DrawBridges(plan);
-            CursorText = res.ok ? DrawnCost(game, laid) + BridgeWords(plan) + tail : !known ? "Checking the line..." : catalog.Words.Refused(res.reason);   // a red ghost always says why
+            CursorText = res.ok ? DrawnCost(game, cut?.points ?? laid) + BridgeWords(plan) + tail : !known ? "Checking the line..." : catalog.Words.Refused(res.reason);   // a red ghost always says why
+            if (cut != null) CursorText += ". " + cut.Value.Words;
             if (res.ok && laid != null) CursorText += ". Stops at your build circle";
             if (replacing > 0) CursorText += ". " + replacing + (replacing == 1 ? " tile replaces your belt" : " tiles replace your belt");
             CursorColor = res.ok ? UiKit.Text : UiKit.Bad;
@@ -1631,7 +1679,13 @@ namespace Hollowtide.UI
             }
             float h = Row.mode == PlaceMode.Wall ? 1.2f : 0.25f;
             if (Row.mode == PlaceMode.Belt && cmds.Count > 0 && cmds[0] is PlaceBelt sentBelt)
+            {
                 Debug.Log("ui: belt sent with " + sentBelt.points.Count + " points, " + (roadWay ?? "?") + ", pressed on " + (sentBelt.pressedOn?.ToString() ?? "-") + ", released on " + (sentBelt.releasedOn?.ToString() ?? "-"));
+                // A line laid only up to a blocking tile says so once it is down (13 Nov evening: 2 of 7 tiles, silently).
+                var cutAnswer = Ask(game, sentBelt, out bool askedBefore);
+                var cutLine = askedBefore ? CutAtBlock(game, cutAnswer) : null;
+                if (cutLine != null) { OnStampDone?.Invoke(cutLine.Value.Done); lastCutWords = cutLine.Value.Done; }
+            }
             foreach (var c in cmds)
             {
                 var shape = new Pending { line = true, size = Row.size, height = h };

@@ -481,7 +481,8 @@ namespace Hollowtide.UI
     public struct UiLineTile
     {
         public Vector2 pos; public string status;
-        public bool Blocked => status != null && status != "new" && status != "replace";
+        // "bridge" (over water) and "join" (the end tile, onto a belt or a building) lay fine too (sim, 13 Nov evening).
+        public bool Blocked => status != null && status != "new" && status != "replace" && status != "bridge" && status != "join";
     }
 
     // The replay viewer (13 Nov, Yassine; agreed with world): one bot game in sim's index, and the state of the

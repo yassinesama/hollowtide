@@ -360,6 +360,8 @@ namespace Hollowtide.UI.Test
         // Set by the test run: the tiles a belt check says become bridges, and the tile it refuses.
         public List<Vector2> BridgesOnLine;
         public Vector2? CrossRefused;
+        // Shots: a drawn belt crossing this building is laid only up to the tile before it, like the sim since 13 Nov evening (0: off).
+        public int CutBeltOnBuilding;
 
         static readonly string[] FakeSeasons = { "summer", "autumn", "winter", "spring" };
         static readonly string[] AllSides ={ "north", "east", "south", "west" };
@@ -687,6 +689,32 @@ namespace Hollowtide.UI.Test
                         int wTiles = Mathf.Max(1, Mathf.RoundToInt(wLen));
                         var waterCost = new Dictionary<string, int> { ["plank"] = wTiles, ["block"] = Mathf.CeilToInt(wTiles * 0.5f), ["iron"] = wTiles };
                         return new UiResult { ok = true, cost = waterCost, points = new List<Vector2>(pb.points) };
+                    }
+                    if (CutBeltOnBuilding != 0 && State.buildings.Find(x => x.id == CutBeltOnBuilding) is UiBuilding cutOn)
+                    {
+                        // Every tile of the line, "blocked" on the first one inside the building; laid up to the tile before.
+                        float half = (catalog.Row(cutOn.kind)?.size ?? 2f) / 2f, t = PlacementTool.Tile;
+                        var tilesOn = new List<UiLineTile>();
+                        int stop = -1;
+                        void Add(Vector2 q)
+                        {
+                            bool inside = Mathf.Abs(q.x - cutOn.pos.x) < half && Mathf.Abs(q.y - cutOn.pos.y) < half;
+                            if (inside && stop < 0) stop = tilesOn.Count;
+                            tilesOn.Add(new UiLineTile { pos = q, status = stop == tilesOn.Count ? "blocked" : "new" });
+                        }
+                        Add(pb.points[0]);
+                        for (int i = 1; i < pb.points.Count; i++)
+                        {
+                            var a = pb.points[i - 1]; var d = pb.points[i] - a; int n = Mathf.RoundToInt(d.magnitude / t);
+                            for (int k = 1; k <= n; k++) Add(a + d * (k / (float)n));
+                        }
+                        if (stop >= 2)
+                        {
+                            var laidPts = new List<Vector2>();
+                            for (int i = 0; i < stop; i++) laidPts.Add(tilesOn[i].pos);
+                            if (commit) Belt(laidPts.ToArray());
+                            return new UiResult { ok = true, points = laidPts, lineTiles = tilesOn };
+                        }
                     }
                     var r = Line(pb.points, true);
                     if (!r.ok) return r;

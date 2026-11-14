@@ -184,6 +184,7 @@ namespace Hollowtide.World
                 hud.MakeBuildingLook = (kind, stone, parent) => { var wg = FindAnyObjectByType<WorldGame>(); return wg != null ? wg.MakeLook(kind, stone, parent) : null; };
                 // The wall ghost and the wall upgrade preview: the world's own pieces for that wall or gate kind.
                 hud.MakeWallLook = (kind, a, b, parent) => { var wg = FindAnyObjectByType<WorldGame>(); return wg != null ? wg.MakeWallLook(kind, a, b, parent) : null; };
+                hud.RefitWallLook = (look, kind, a, b) => { var wg = FindAnyObjectByType<WorldGame>(); return wg != null && wg.RefitWallLook(look, kind, a, b); };   // ui's pooled wall ghost (14 Nov)
                 // Build mode: the camera lets go of the hero; the Find hero button locks it again.
                 CameraRig.InBuildMode = () => hud.BuildMode;
                 // The belt tool in hand: every building on screen shows its ins and outs.

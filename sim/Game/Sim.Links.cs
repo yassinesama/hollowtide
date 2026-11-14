@@ -60,17 +60,21 @@ namespace Hollowtide.Game
         public IReadOnlyList<PieceLink> BuildingLinks(int buildingId)
         {
             pieceLinks.Clear();
-            if (World.Buildings.TryResolve(buildingId, out int s)) BeltLinksAt(World.Buildings.Items[s].Kind, World.Buildings.Items[s].Pos);
+            if (World.Buildings.TryResolve(buildingId, out int s)) BeltLinksAt(World.Buildings.Items[s].Kind, World.Buildings.Items[s].Pos, World.Buildings.Items[s].Rotation);
             return pieceLinks;
         }
 
         /// <summary>The belts that connect to a building of this kind standing at this snapped place.</summary>
-        IReadOnlyList<PieceLink> BeltLinksAt(int kind, Vec2 at)
+        IReadOnlyList<PieceLink> BeltLinksAt(int kind, Vec2 at, int rotation)
         {
             pieceLinks.Clear();
             var g = World.Grid;
             float half = Content.Tables.Buildings[kind].Size * 0.5f;
-            bool takes = World.InSidesOf(kind) != 0, gives = World.OutSidesOf(kind) != 0;
+            // 13 Nov evening (his crystal kiln at rotation 180: the belt drawn out of its south side was listed as its way out, the blue arrow,
+            // while the kiln gives only north: "Idle: no way out"): a link is listed on a side only when the building takes or gives on that
+            // side after its rotation, as the game moves items.
+            int inBits = World.TakesInput(kind) ? Sides.Rotate(World.InSidesOf(kind), rotation) : 0;
+            int outBits = World.GivesOutput(kind) ? Sides.Rotate(World.OutSidesOf(kind), rotation) : 0;
             bool junction = Content.Tables.Buildings[kind].Role == BuildingRole.Merge;
             int x0 = g.CellX(at.x - half + 0.01f), x1 = g.CellX(at.x + half - 0.01f), y0 = g.CellY(at.y - half + 0.01f), y1 = g.CellY(at.y + half - 0.01f);
             for (int y = y0; y <= y1; y++)
@@ -86,6 +90,7 @@ namespace Hollowtide.Game
                         int o = World.OutOn(n, back);
                         if (o < 0) { if (junction) JunctionBuildingLink(n, side); continue; }
                         int id = World.BeltPieces.IdOf(World.PieceTouching(n, back));
+                        bool takes = (inBits & (1 << side)) != 0, gives = (outBits & (1 << side)) != 0;
                         if (takes && (o == back || World.EndTurnsInto(cell, side))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = false, Side = (byte)side });
                         else if (gives && (World.InSide(n, o) == back || World.BeltTakesFrom(n, back))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = true, Side = (byte)side });
                     }

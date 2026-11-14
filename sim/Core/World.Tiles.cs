@@ -609,7 +609,7 @@ namespace Hollowtide.Core
             CrossRefused = -1;
             RefusedCell = -1;
             if (!WalkTiles(points, walkCells, walkOuts)) return "bad_shape";
-            int inRow = 0;
+            int inRow = 0, replaced = 0;
             for (int i = 0; i < walkCells.Count; i++)
             {
                 int c = walkCells[i], row = inRow;
@@ -652,17 +652,23 @@ namespace Hollowtide.Core
                     if (last) { if (OutOn(c, Opposite(arriving)) == Opposite(arriving)) return "belt_crossing"; continue; }
                     if (first)
                     {
+                        // 13 Nov evening (Yassine: "starting on an existing belt is always fine"): from any belt tile, which turns to follow the
+                        // line; only a tile pinned under or over a bridge keeps its way.
                         int leaving = OutOn(c, walkOuts[0]);
-                        if (TileHasNext(c, leaving)) return "belt_crossing";
+                        if (!BeltOverBelt && TileHasNext(c, leaving)) return "belt_crossing";
                         if (Pinned(c) && leaving != walkOuts[0]) return "no_cross";
+                        if (leaving != walkOuts[0]) replaced++;
                         continue;
                     }
                     if (arriving == walkOuts[i] && GoesUnder(c, arriving)) { newTiles++; continue; }
                     string cross = CrossWhy(c, arriving, walkOuts[i]);
                     if (cross == null && row == MaxBridgesInRow) cross = "no_cross";
-                    if (cross != null) { if (cross == "no_cross") CrossRefused = c; return cross; }
-                    bridgeCells.Add(c);
-                    inRow = row + 1;
+                    if (cross == null) { bridgeCells.Add(c); inRow = row + 1; continue; }
+                    // 13 Nov evening ("a belt drawn over existing belt tiles always replaces them, direction and bends as newly drawn"): along it
+                    // or bending on it, the line takes the tile's place. Straight across it rides over (a bridge, above); a bridge tile refuses.
+                    if (!BeltOverBelt) { if (cross == "no_cross") CrossRefused = c; return cross; }      // the 12 Nov rule, unchanged
+                    if (Pinned(c)) { CrossRefused = c; return "no_cross"; }
+                    replaced++;
                     continue;
                 }
                 if (Grid.tree[c]) return "forest";
@@ -673,7 +679,7 @@ namespace Hollowtide.Core
             // A cut belt rejoined (9 Nov, his 09:27 game): its open end dragged onto the belt or building right after it lays no tile, it links them.
             int head = walkCells[0], tail = walkCells[walkCells.Count - 1];
             bool rejoins = TileOut(head) >= 0 && !TileHasNext(head, TileOut(head)) && (TileOut(tail) >= 0 || buildingAt[tail] > 0);
-            return newTiles > 0 || bridgeCells.Count > 0 || turnsEnd || rejoins ? null : "bad_shape";
+            return newTiles > 0 || bridgeCells.Count > 0 || turnsEnd || rejoins || replaced > 0 ? null : "bad_shape";
         }
 
         readonly List<int> bridgeCells = new List<int>(), underCells = new List<int>(), ruinCells = new List<int>();
@@ -746,7 +752,17 @@ namespace Hollowtide.Core
                 {
                     if (bridgeCells.Contains(c)) ids.Add(AddBeltTile(c, walkOuts[i], true, DrawnFrom(i)));
                     else if (underCells.Contains(c)) ids.Add(AddBeltUnder(c, walkOuts[i]));
-                    else if (i == 0 && !Pinned(c)) TurnBeltTile(c, walkOuts[0]); // the open end it carries on from turns to follow
+                    else if (i == 0 && !Pinned(c)) TurnBeltTile(c, walkOuts[0]); // the belt tile it starts from turns to follow
+                    else if (BeltOverBelt && i > 0 && i + 1 < walkCells.Count && !Pinned(c))
+                    {
+                        // 13 Nov evening: drawn over, the tile takes the line's way and its drawn side; its items stay on it.
+                        TurnBeltTile(c, walkOuts[i]);
+                        int d = DrawnFrom(i);
+                        ref BeltPiece rp = ref BeltPieces.items[beltAt[c] - 1];
+                        if (!LegacyBeltJoins) { rp.DrawnInPlus1 = (byte)(d + 1); rp.In = (byte)d; }
+                        SetBeltEnds(ref rp);
+                        LinksChanged();
+                    }
                     continue;
                 }
                 ids.Add(AddBeltTile(c, walkOuts[i], false, DrawnFrom(i)));
@@ -771,6 +787,12 @@ namespace Hollowtide.Core
         /// lone feeder on its flank, open ends turn into a building put up beside them. Set by Sim.Resume from the save header.
         /// </summary>
         public bool LegacyBeltJoins;
+
+        /// <summary>
+        /// 13 Nov evening, built and off until the rule is settled (it changes 14 tests of earlier rules, the guided start's wood routes among them):
+        /// a line may start on any belt tile, and drawn along or bending on a belt it takes that tile's place. Off: the 12 Nov rules.
+        /// </summary>
+        public static bool BeltOverBelt = false;
 
         /// <summary>
         /// 12 Nov, belt rule 2 from this tick (Sim's BeltRuleTwo, written into an old game's log when it is resumed): every tile laid under the old
@@ -1349,6 +1371,39 @@ namespace Hollowtide.Core
             if (!IdGives(fromId)) { reason = "no_output"; return null; }
             if (!IdTakes(toId)) { reason = "no_input"; return null; }
             var path = RouteTiles(routeFrom, routeTo, 15, avoid);
+            reason = path == null ? "no_route" : null;
+            return path;
+        }
+
+        /// <summary>
+        /// 13 Nov evening (Yassine's gesture, "what holds for the input holds for the output"): the belt from a building that gives to one tile,
+        /// a free tile (the belt ends there) or a belt tile (it ends on that belt and joins it). Reasons as RouteBelt, and the tile's own refusal
+        /// (forest, rock, out_of_fog...). Read only.
+        /// </summary>
+        public List<Vec2> RouteBeltOut(int fromId, int toCell, out string reason)
+        {
+            LastRouteReversed = false;
+            if (!TilesOf(fromId, routeFrom)) { reason = "not_found"; return null; }
+            if (!IdGives(fromId)) { reason = "no_output"; return null; }
+            if (routeFrom.Contains(toCell)) { reason = "bad_shape"; return null; }
+            if (beltAt[toCell] == 0) { var end = new List<int>(); reason = RouteEnd(toCell, end); if (reason != null) return null; }
+            else if (buildingAt[toCell] > 0) { reason = "no_input"; return null; }
+            routeTo.Clear(); routeTo.Add(toCell);
+            var path = RouteTiles(routeFrom, routeTo);
+            reason = path == null ? "no_route" : null;
+            return path;
+        }
+
+        /// <summary>The same the other way: from a free tile or a belt tile into a building that takes, by the best route. Read only.</summary>
+        public List<Vec2> RouteBeltIn(int fromCell, int toId, out string reason)
+        {
+            LastRouteReversed = false;
+            if (!TilesOf(toId, routeTo)) { reason = "not_found"; return null; }
+            if (!IdTakes(toId)) { reason = "no_input"; return null; }
+            if (routeTo.Contains(fromCell)) { reason = "bad_shape"; return null; }
+            if (beltAt[fromCell] == 0) { var start = new List<int>(); reason = RouteEnd(fromCell, start); if (reason != null) return null; if (buildingAt[fromCell] > 0) { reason = "no_output"; return null; } }
+            routeFrom.Clear(); routeFrom.Add(fromCell);
+            var path = RouteTiles(routeFrom, routeTo);
             reason = path == null ? "no_route" : null;
             return path;
         }

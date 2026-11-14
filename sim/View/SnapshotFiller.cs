@@ -485,7 +485,7 @@ namespace Hollowtide.View
                 s.BuildingStone[bc] = b.Material == 1;
                 s.BuildingReload[bc] = b.Reload; s.BuildingTarget[bc] = b.TargetId; s.BuildingAmmoFraction[bc] = sim.State.AmmoFraction(b);
                 // What a tower can shoot, an entry per kind of ammo, in feed order.
-                s.BuildingShowsAmmo[bc] = st.BuildingKindOf(b).FeedByItem != null;
+                s.BuildingShowsAmmo[bc] = st.BuildingKindOf(b).Role == BuildingRole.Tower;   // 13 Nov evening (world): every kind gets a feed table at Seal, so only a tower shows ammo
                 st.TowerAmmo(b, ammoLines);
                 int ammo = Math.Min(ammoLines.Count, RenderSnapshot.MaxAmmo);
                 s.BuildingAmmoCount[bc] = (byte)ammo;

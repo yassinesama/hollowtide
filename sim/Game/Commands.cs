@@ -245,6 +245,14 @@ namespace Hollowtide.Game
         /// "blocked", what stands in the way (a building, a node, a wall or belt tile). Null when the whole thing is the reason (shape, pile).
         /// </summary>
         public Vec2? RefusedAt { get; internal set; }
+        /// <summary>
+        /// 13 Nov evening, PlaceBelt (Check and Apply): every tile of the line as drawn, in order, with its status: "new", "replace" (a belt is
+        /// there and the line takes its place), "bridge" (it rides straight over a belt), or the refusal code of a tile that cannot hold the belt
+        /// (forest, cliff, rock, blocked, out_of_fog, no_cross...). Apply lays the line up to the tile before the first refused one. Null otherwise.
+        /// </summary>
+        public IReadOnlyList<LineTile> LineTiles { get; internal set; }
+        /// <summary>PlaceBelt: the centre of the last tile laid (Apply) or that would be laid (Check), when the line stops short of its end. Null when it is laid whole.</summary>
+        public Vec2? LaidUpTo { get; internal set; }
         /// <summary>CallUnits, MoveUnits, AttackTarget and AttackMove: one answer per id asked, in order (Reason null: that unit takes the order). Null for other commands.</summary>
         public IReadOnlyList<UnitAnswer> PerUnit { get; internal set; }
         /// <summary>PlaceBuilding, PlaceWall and RepairWall: what it will take from the pile, item name to count, with planks standing in for the wood the pile lacks (8 Nov evening). Null otherwise.</summary>
@@ -270,6 +278,9 @@ namespace Hollowtide.Game
 
     /// <summary>One unit's answer to a group order: Reason null when it takes it, no_target for an id that is no living unit of yours or the hero himself.</summary>
     public struct UnitAnswer { public int Id; public string Reason; }
+
+    /// <summary>One tile of a drawn belt line (Result.LineTiles): its centre and "new", "replace", "bridge" or a refusal code.</summary>
+    public struct LineTile { public Vec2 Pos; public string Status; }
 
     public static class Reasons
     {

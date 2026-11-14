@@ -52,6 +52,94 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_turned_maker_lists_a_way_out_only_on_the_side_it_really_gives_on()
+        {
+            // His crystal kiln at rotation 180 ("Nothing is coming out of the kiln"): a belt drawn out of its south side showed as its way out
+            // (the blue arrow) while it gives only north. A sawmill gives south at 0, north at 180.
+            var sim = G.Rich();
+            var at = G.Foot(6, 6, 3);
+            var placed = sim.Apply(new PlaceBuilding("sawmill", at, 180));
+            Assert.True(placed.Ok, placed.Reason);
+            G.Run(sim, 20 * 6);
+            Assert.True(sim.Apply(new PlaceBelt(L(T(6, 4), T(6, 1)))).Ok);                       // below it, drawn away from it
+            G.Run(sim, 2);
+            var links = sim.BuildingLinks(placed.Id).ToList();
+            Assert.DoesNotContain(links, l => l.Out && l.Side == 2);                             // south: no way out there
+            Assert.True(sim.Apply(new PlaceBelt(L(T(6, 8), T(6, 11)))).Ok);                      // above it, the side it gives on
+            G.Run(sim, 2);
+            Assert.Contains(sim.BuildingLinks(placed.Id).ToList(), l => l.Out && l.Side == 0);
+        }
+
+        [Fact(Skip = "belt over belt and laying up to a blocked tile are built and off (World.BeltOverBelt, Sim.LayUpToBlocked) until the rule is settled")]
+        public void A_line_drawn_over_a_belt_replaces_it_and_one_ending_on_a_tree_is_laid_up_to_it()
+        {
+            var sim = G.Rich();
+            Assert.True(sim.Apply(new PlaceBelt(L(T(1, 3), T(8, 3)))).Ok);
+            G.Run(sim, 20);
+            var over = sim.Apply(new PlaceBelt(L(T(4, 3), T(4, 8))));                          // starts mid-belt and goes north
+            Assert.True(over.Ok, over.Reason);
+            G.Run(sim, 20);
+            Assert.Equal(0, TileAt(sim, T(4, 3)).ToSide);                                       // the tile it started on now runs north
+
+            // His red line: a tree on the last tile refused the whole drag. Now each tile answers and the line is laid up to the tree.
+            var map = G.Map();
+            var tree = map.Nodes.Find(n => n.Kind == "woods");
+            map.Nodes.RemoveAll(n => n.Kind == "woods");
+            tree.Pos = T(6, 6);
+            map.Nodes.Add(tree);
+            var sim2 = G.Rich(map: map);
+            var check = sim2.Check(new PlaceBelt(L(T(6, 1), T(6, 6))));
+            Assert.True(check.Ok, check.Reason);
+            Assert.Equal(6, check.LineTiles.Count);
+            int first = check.LineTiles.ToList().FindIndex(t => t.Status == "forest");            // the tree holds the tile its trunk stands on, and maybe the one before
+            Assert.True(first >= 2, $"statuses {string.Join(",", check.LineTiles.Select(t => t.Status))}");
+            Assert.All(check.LineTiles.Take(first), t => Assert.Equal("new", t.Status));
+            Assert.Equal("forest", check.LineTiles[5].Status);
+            var before = check.LineTiles[first - 1].Pos;
+            Assert.True(check.LaidUpTo.HasValue && Vec2.DistSq(check.LaidUpTo.Value, before) < 0.01f);
+            Assert.True(sim2.Apply(new PlaceBelt(L(T(6, 1), T(6, 6)))).Ok);
+            Assert.Equal(-1, sim2.World.TileOut(sim2.World.Grid.CellOf(T(6, 6))));
+            Assert.True(sim2.World.TileOut(sim2.World.Grid.CellOf(before)) >= 0);
+        }
+
+        [Fact]
+        public void A_refused_line_names_each_tile_new_up_to_the_tree_that_refuses_it()
+        {
+            var map = G.Map();
+            var tree = map.Nodes.Find(n => n.Kind == "woods");
+            map.Nodes.RemoveAll(n => n.Kind == "woods");
+            tree.Pos = T(6, 6);
+            map.Nodes.Add(tree);
+            var sim = G.Rich(map: map);
+            var check = sim.Check(new PlaceBelt(L(T(6, 1), T(6, 6))));
+            Assert.Equal("forest", check.Reason);
+            Assert.Equal(6, check.LineTiles.Count);
+            int first = check.LineTiles.ToList().FindIndex(t => t.Status == "forest");
+            Assert.True(first >= 2, $"statuses {string.Join(",", check.LineTiles.Select(t => t.Status))}");
+            Assert.All(check.LineTiles.Take(first), t => Assert.Equal("new", t.Status));
+            Assert.Equal("forest", check.LineTiles[5].Status);
+        }
+
+        [Fact]
+        public void Route_out_reaches_a_free_tile_and_route_in_reaches_a_building()
+        {
+            var sim = G.Rich();
+            var saw = sim.Apply(new PlaceBuilding("sawmill", G.Foot(6, 6, 3), 0));             // gives south
+            Assert.True(saw.Ok, saw.Reason);
+            G.Run(sim, 20 * 6);
+            var outR = sim.RouteOut(saw.Id, T(10, 1));
+            Assert.True(outR.Ok, outR.Reason);
+            Assert.True(sim.Apply(new PlaceBelt(outR.Points.ToList())).Ok);
+            var inR = sim.RouteIn(T(2, 12), saw.Id);                                            // takes north
+            Assert.True(inR.Ok, inR.Reason);
+            Assert.True(sim.Apply(new PlaceBelt(inR.Points.ToList())).Ok);
+            G.Run(sim, 2);
+            var links = sim.BuildingLinks(saw.Id).ToList();
+            Assert.Contains(links, l => l.Out && l.Side == 2);
+            Assert.Contains(links, l => !l.Out && l.Side == 0);
+        }
+
+        [Fact]
         public void A_junction_goes_on_every_belt_tile_including_tiles_over_a_deposit()
         {
             var map = G.Map();

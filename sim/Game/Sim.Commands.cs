@@ -106,6 +106,31 @@ namespace Hollowtide.Game
         }
 
         /// <summary>
+        /// 13 Nov evening (his gesture; ui's TryRouteOut): the shortest belt from a building that gives to the tile at "to", a free tile or a belt
+        /// tile it then joins. Ok only for a route PlaceBelt takes, judged as RouteBelt judges (snap, pile, round the belts when a bridge cannot
+        /// be paid). Read only.
+        /// </summary>
+        public BeltRoute RouteOut(int fromId, Vec2 to)
+        {
+            if (!World.Grid.InMap(to)) return new BeltRoute { Ok = false, Reason = "blocked" };
+            var path = World.RouteBeltOut(fromId, World.Grid.CellOf(to), out string why);
+            if (path == null) return why == "no_route" ? OutputTaken(fromId, 0) ?? new BeltRoute { Ok = false, Reason = why } : new BeltRoute { Ok = false, Reason = why };
+            return Laid(new BeltRoute { Ok = true, Points = path.ToArray() }, fromId, 0);
+        }
+
+        /// <summary>
+        /// The same into a building (ui's TryRouteIn): from a free tile or a belt tile at "from" to a building that takes, by the best route.
+        /// Ok only for a route PlaceBelt takes. Read only.
+        /// </summary>
+        public BeltRoute RouteIn(Vec2 from, int toId)
+        {
+            if (!World.Grid.InMap(from)) return new BeltRoute { Ok = false, Reason = "blocked" };
+            var path = World.RouteBeltIn(World.Grid.CellOf(from), toId, out string why);
+            if (path == null) return new BeltRoute { Ok = false, Reason = why };
+            return Laid(new BeltRoute { Ok = true, Points = path.ToArray() }, 0, toId);
+        }
+
+        /// <summary>
         /// 12 Nov (ui's newcomer: a route PlaceBelt refused 87 times): a proposed route is only Ok when PlaceBelt of its points is. Two pieces
         /// already joined say already_linked; a route whose bridge the pile cannot pay is routed again round the belts, else says the pile's
         /// reason. Judged on every ask: the pile is not part of the cache.
@@ -317,7 +342,7 @@ namespace Hollowtide.Game
                     {
                         int pk = Content.Tables.FindBuilding(c.Kind);
                         bool merge = pk >= 0 && Content.Tables.Buildings[pk].Role == BuildingRole.Merge;
-                        var links = pk < 0 ? null : new List<PieceLink>(BeltLinksAt(pk, c.Pos)); // worked out before it is laid
+                        var links = pk < 0 ? null : new List<PieceLink>(BeltLinksAt(pk, c.Pos, Rotation(c.Rotation))); // worked out before it is laid, at the rotation asked
                         int onBeltRotation = merge && World.CheckMergeOnBelt(pk, c.Pos, Rotation(c.Rotation), out int fits) == null ? fits : -1;
                         var r = DoPlaceBuilding(c, apply);
                         if (merge) { var m = r.Copy(); m.Links = links; m.Rotation = onBeltRotation; m.Turned = onBeltRotation >= 0 && onBeltRotation != Rotation(c.Rotation); m.Spliced = onBeltRotation >= 0; return m; }
@@ -638,16 +663,31 @@ namespace Hollowtide.Game
             var points = InsideCircle(c.Points, out bool cut);
             if (points == null) return Result.Fail(Reasons.TooFar);
             string why = World.CheckBelt(points, out float tiles, water);
+            // 13 Nov evening (his red line: one tree at the end refused the whole drag): every tile's own answer, and a line refused on a tile is
+            // laid up to the tile before it when that leaves two tiles or more. The rest of the line still shows what each tile would be.
+            var cells = new List<int>();
+            World.BeltCells(points, cells);
+            int stop = why != null && World.RefusedCell >= 0 && why != "no_input" && why != "no_output" && why != "belt_crossing" ? cells.IndexOf(World.RefusedCell) : -1;   // a wrong side or head on refuses the line
+            string stopWhy = why;
+            Vec2? laidUpTo = null;
+            if (stop >= 2 && LayUpToBlocked)
+            {
+                var prefix = new List<Vec2>(stop);
+                for (int i = 0; i < stop; i++) prefix.Add(World.Grid.CellCentre(cells[i]));
+                string prefixWhy = World.CheckBelt(prefix, out float prefixTiles, water);
+                if (prefixWhy == null) { points = prefix; tiles = prefixTiles; why = null; laidUpTo = prefix[prefix.Count - 1]; }
+            }
+            var lineTiles = LineStatuses(cells, stop, stopWhy, water);
             var bridges = BridgeTiles(out var bridgeCost);
             if (why != null)
             {
-                var refused = new Result(false, why) { Bridges = bridges, BridgeCost = bridgeCost, Points = points, Reversed = c.Reversed, CutAtCircle = cut };   // the ghost still draws the line
+                var refused = new Result(false, why) { Bridges = bridges, BridgeCost = bridgeCost, Points = points, Reversed = c.Reversed, CutAtCircle = cut, LineTiles = lineTiles };   // the ghost still draws the line
                 if (World.CrossRefused >= 0) refused.CrossAt = World.Grid.CellCentre(World.CrossRefused);
                 if (World.RefusedCell >= 0) refused.RefusedAt = World.Grid.CellCentre(World.RefusedCell);
                 return refused;
             }
             why = water ? World.MissingReason(Content.Tables.Belt.WaterCost, (float)Math.Ceiling(tiles - 1e-4f)) : World.MissingForTiles(tiles, bridges.Count);
-            if (why != null) return new Result(false, why) { Bridges = bridges, BridgeCost = bridgeCost, Points = points, Reversed = c.Reversed, CutAtCircle = cut };
+            if (why != null) return new Result(false, why) { Bridges = bridges, BridgeCost = bridgeCost, Points = points, Reversed = c.Reversed, CutAtCircle = cut, LineTiles = lineTiles };
             // Ruined junctions on the way come back with the line, each at its rebuild price (9 Nov).
             var ruins = new List<int>();
             foreach (int cell in World.RuinCells) ruins.Add(World.BuildingIdAt(cell));
@@ -657,7 +697,7 @@ namespace Hollowtide.Game
                 if (!rebuilt.Ok) return Result.Fail(rebuilt.Reason);
             }
             bool beside = World.BeltEndsBesideBelt(points);
-            if (!apply) return new Result(true, null) { Points = points, Reversed = c.Reversed, EndsBesideBelt = beside, CutAtCircle = cut, Bridges = bridges, BridgeCost = bridgeCost };
+            if (!apply) return new Result(true, null) { Points = points, Reversed = c.Reversed, EndsBesideBelt = beside, CutAtCircle = cut, Bridges = bridges, BridgeCost = bridgeCost, LineTiles = lineTiles, LaidUpTo = laidUpTo };
             foreach (int ruin in ruins) DoRebuild(new Rebuild(ruin), true);
             World.LayingWater = water;
             var ids = World.AddBelt(points);
@@ -674,7 +714,35 @@ namespace Hollowtide.Game
                 if (World.IsBridge(tile) && World.PlaceOf(tile, out var over)) World.Pay(Content.Tables.Belt.BridgeCost, 1f, tile, over);
                 World.StartFrame(tile, events);
             }
-            return new Result(true, null, null, id) { Points = points, Reversed = c.Reversed, EndsBesideBelt = beside, CutAtCircle = cut, Bridges = bridges, BridgeCost = bridgeCost };
+            return new Result(true, null, null, id) { Points = points, Reversed = c.Reversed, EndsBesideBelt = beside, CutAtCircle = cut, Bridges = bridges, BridgeCost = bridgeCost, LineTiles = lineTiles, LaidUpTo = laidUpTo };
+        }
+
+        /// <summary>
+        /// Each tile of a drawn line, read after the last CheckBelt: before the refused tile (stop), "new", "replace" (a belt there takes the
+        /// line's way), "bridge" or "join" (the last tile, onto a belt or a building); the refused tile its reason; after it, each tile's own
+        /// answer ("new", "replace" or what refuses it alone). stop -1: none refused.
+        /// </summary>
+        /// <summary>13 Nov evening, built and off until the rule is settled (World.BeltOverBelt's note): a line refused on a tile is laid up to the tile before it.</summary>
+        public static bool LayUpToBlocked = false;
+
+        List<LineTile> LineStatuses(List<int> cells, int stop, string stopWhy, bool water)
+        {
+            var list = new List<LineTile>(cells.Count);
+            var bridgeSet = new HashSet<int>(World.BridgeCells);
+            for (int i = 0; i < cells.Count; i++)
+            {
+                int c = cells[i];
+                bool belt = World.TileOut(c) >= 0, building = World.BuildingOn(c) >= 0;
+                string status;
+                if (stop >= 0 && i == stop) status = stopWhy;
+                else if (stop >= 0 && i > stop) status = building ? "blocked" : belt ? "replace" : World.CheckBeltTile(c, water) ?? "new";
+                else if (bridgeSet.Contains(c)) status = "bridge";
+                else if ((i == cells.Count - 1 || i == 0) && building) status = "join";
+                else if (i == cells.Count - 1 && belt) status = "join";
+                else status = belt ? "replace" : "new";
+                list.Add(new LineTile { Pos = World.Grid.CellCentre(c), Status = status });
+            }
+            return list;
         }
 
         /// <summary>The last CheckBelt's bridge tiles as tile centres, and their price together (null for none).</summary>

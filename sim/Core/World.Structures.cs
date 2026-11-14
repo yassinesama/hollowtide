@@ -909,13 +909,13 @@ namespace Hollowtide.Core
         /// <summary>Why a cell cannot be built on, in the player's words: rock, forest, or blocked (water).</summary>
         string Unbuildable(int cell) => Grid.terrain[cell] == Grid.Mountain ? "rock" : Grid.terrain[cell] == Grid.Forest ? "forest" : "blocked";
 
-        bool TakesInput(int kind)
+        public bool TakesInput(int kind)
         {
             var r = Tables.Buildings[kind].Role;
             return r == BuildingRole.Tower || r == BuildingRole.Refiner || r == BuildingRole.Storehouse || r == BuildingRole.Barracks || r == BuildingRole.Sink || r == BuildingRole.Merge;
         }
 
-        bool GivesOutput(int kind)
+        public bool GivesOutput(int kind)
         {
             var r = Tables.Buildings[kind].Role;
             return r == BuildingRole.Extractor || r == BuildingRole.Refiner || r == BuildingRole.Merge || r == BuildingRole.Unloader;

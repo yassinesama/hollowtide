@@ -22,6 +22,7 @@ namespace Hollowtide.Game
     public sealed partial class Sim
     {
         readonly List<PieceLink> pieceLinks = new List<PieceLink>();
+        readonly List<(int side, int otherId, bool output)> mergeLinks = new List<(int, int, bool)>();
 
         /// <summary>The links a fork on this tile would make. Every side is open: what touches it decides.</summary>
         IReadOnlyList<PieceLink> ForkLinks(Vec2 p)
@@ -60,7 +61,20 @@ namespace Hollowtide.Game
         public IReadOnlyList<PieceLink> BuildingLinks(int buildingId)
         {
             pieceLinks.Clear();
-            if (World.Buildings.TryResolve(buildingId, out int s)) BeltLinksAt(World.Buildings.Items[s].Kind, World.Buildings.Items[s].Pos, World.Buildings.Items[s].Rotation);
+            if (!World.Buildings.TryResolve(buildingId, out int s)) return pieceLinks;
+            if (Content.Tables.Buildings[World.Buildings.Items[s].Kind].Role == BuildingRole.Merge)
+            {
+                // 14 Nov evening (router review C6): a standing router's arrows are its links as items really move (World.MergeLinks), not worked out again.
+                World.MergeLinks(s, mergeLinks);
+                foreach (var (side, other, output) in mergeLinks)
+                {
+                    int k = Ids.Kind(other);
+                    string kind = k == Ids.KindBelt ? "belt" : k == Ids.KindSplitter ? "fork" : World.Buildings.TryResolve(other, out int os) ? Content.Tables.Buildings[World.Buildings.Items[os].Kind].Name : "building";
+                    pieceLinks.Add(new PieceLink { OtherId = other, OtherKind = kind, Out = output, Side = (byte)side });
+                }
+                return pieceLinks;
+            }
+            BeltLinksAt(World.Buildings.Items[s].Kind, World.Buildings.Items[s].Pos, World.Buildings.Items[s].Rotation);
             return pieceLinks;
         }
 

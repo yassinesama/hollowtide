@@ -380,5 +380,22 @@ namespace Hollowtide.Sim.Tests.Game
                 .Select(t => (t.Pos.x, t.ToSide, t.FromSide)).OrderBy(t => t.x).ToList();
             Assert.Equal(kept, old.SequenceEqual(now));
         }
+        /// <summary>
+        /// Case 23 (15:10 build, shot 15-39-47, ticks 26956 and 26973): four catapults round two routers side by side at (0.5,-5.5) and (1.5,-5.5),
+        /// stone coming up from the south into the east one, which he took away and put back. "Why doesn't this router propose the other side as
+        /// well?" Under level 7 the east router gave north and east only: with no way marked between the two, it never passed anything west, and the
+        /// west router's two catapults got nothing. Wanted: the fed router passes west into the router nothing else feeds. Its arrows now read the
+        /// links items really take (router review C6).
+        /// </summary>
+        [Theory]
+        [InlineData(7, false)]
+        [InlineData(World.RulesNow, true)]
+        public void A_router_put_back_beside_another_passes_it_items(int rules, bool passes)
+        {
+            var sim = Play(26980, rules, 26000, Valley2);
+            G.Run(sim, 2);
+            Assert.Equal(passes, sim.BuildingLinks(1310905).Any(l => l.Out && l.Side == 3));
+            Assert.Equal(passes, sim.BuildingLinks(1310767).Any(l => !l.Out && l.Side == 1));
+        }
     }
 }

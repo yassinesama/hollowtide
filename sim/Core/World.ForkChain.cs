@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Hollowtide.Core
 {
@@ -289,6 +290,47 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Where a way out lies, for the side an item crosses to.</summary>
+        /// <summary>
+        /// 14 Nov evening (the router review, point C6: his router showed a grey arrow west toward a router it does pass items to): a router's links
+        /// exactly as items move, read from the links themselves. Each: the side of the router, the other thing's id, and whether items leave by it.
+        /// A touching router counts as a way in when that router lists this one among its ways out. Read only.
+        /// </summary>
+        public void MergeLinks(int slot, List<(int side, int otherId, bool output)> into)
+        {
+            into.Clear();
+            if (!Buildings.IsAlive(slot)) return;
+            ref readonly Building m = ref Buildings.items[slot];
+            int cell = Grid.CellOf(m.Pos);
+            for (int i = 0; i < m.OutWayCount; i++)
+            {
+                var w = m.OutWays[i];
+                int other = w.Kind == OutWayKind.BeltStart ? BeltPieces.items[w.Slot].Cell : w.Kind == OutWayKind.Fork ? Splitters.items[w.Slot].Cell : -1;
+                int id = w.Kind == OutWayKind.BeltStart ? BeltPieces.items[w.Slot].Id : w.Kind == OutWayKind.Fork ? Splitters.items[w.Slot].Id : Buildings.items[w.Slot].Id;
+                int side = other >= 0 ? SideToward(cell, other) : SideTouching(cell, w.Slot);
+                if (side >= 0) into.Add((side, id, true));
+            }
+            for (int i = 0; i < m.InPieceCount; i++) { int p = m.InPieces[i]; into.Add((SideToward(cell, BeltPieces.items[p].Cell), BeltPieces.items[p].Id, false)); }
+            for (int i = 0; i < m.InFromCount; i++) { int b = m.InFrom[i]; int side = SideTouching(cell, b); if (side >= 0) into.Add((side, Buildings.items[b].Id, false)); }
+            for (int i = 0; i < m.InForkCount; i++) { int f = m.InForks[i]; into.Add((SideToward(cell, Splitters.items[f].Cell), Splitters.items[f].Id, false)); }
+            for (int s = 0; s < 4; s++)
+            {
+                int n = Neighbour(cell, s);
+                if (n < 0 || buildingAt[n] == 0) continue;
+                int o = buildingAt[n] - 1;
+                if (o == slot || Tables.Buildings[Buildings.items[o].Kind].Role != BuildingRole.Merge) continue;
+                ref readonly Building other = ref Buildings.items[o];
+                for (int i = 0; i < other.OutWayCount; i++)
+                    if (other.OutWays[i].Kind == OutWayKind.Building && other.OutWays[i].Slot == slot) { into.Add((s, other.Id, false)); break; }
+            }
+        }
+
+        /// <summary>The side of this cell touched by the building in this slot, or -1.</summary>
+        int SideTouching(int cell, int slot)
+        {
+            for (int s = 0; s < 4; s++) { int n = Neighbour(cell, s); if (n >= 0 && buildingAt[n] == slot + 1) return s; }
+            return -1;
+        }
+
         Vec2 WayPoint(OutWay way)
         {
             switch (way.Kind)

@@ -131,6 +131,20 @@ namespace Hollowtide.Core
         bool IsJunction(int slot) => Tables.Buildings[Buildings.items[slot].Kind].Role == BuildingRole.Merge;
 
         /// <summary>Something feeds this junction: a belt pointing in, a building giving into it, a fork (as of the last links).</summary>
+        /// <summary>Something other than a router gives into this router: a belt pointing in, a fork, a building giving on that side. Read from the tiles.</summary>
+        bool FedFromOutside(int slot)
+        {
+            int cell = Grid.CellOf(Buildings.items[slot].Pos);
+            for (int s = 0; s < 4; s++)
+            {
+                int n = Neighbour(cell, s);
+                if (n < 0 || WallBars(cell, n)) continue;
+                if (OutOn(n, Opposite(s)) == Opposite(s) || forkAt[n] > 0) return true;
+                if (buildingAt[n] > 0 && buildingAt[n] - 1 != slot && !IsJunction(buildingAt[n] - 1) && GivesOn(buildingAt[n] - 1, Opposite(s))) return true;
+            }
+            return false;
+        }
+
         bool JunctionFed(int slot)
         {
             ref readonly Building b = ref Buildings.items[slot];
@@ -149,6 +163,11 @@ namespace Hollowtide.Core
             {
                 int toward = Opposite(takerSide); // the side of the giver the taker stands on
                 int gp = giver < junctionPush.Length ? junctionPush[giver] : 0, tp = taker < junctionPush.Length ? junctionPush[taker] : 0;
+                // 14 Nov evening (HisBuilds 23, "Why doesn't this router propose the other side as well?": a router put back beside another, no way
+                // marked between them, never passed it anything): with no mark either way, a router fed from outside gives into a touching router
+                // nothing outside feeds. One way only, so the pair never hands items back and forth.
+                if (Rules >= RulesCornerJoin && (gp & (1 << toward)) == 0 && (tp & (1 << takerSide)) == 0 && (gp & (1 << takerSide)) == 0
+                    && FedFromOutside(giver) && !FedFromOutside(taker)) return false;
                 return (gp & (1 << toward)) == 0 || (tp & (1 << takerSide)) != 0;
             }
             return GivesOn(taker, takerSide); // a maker with its sides set takes from it on its back, where it does not give

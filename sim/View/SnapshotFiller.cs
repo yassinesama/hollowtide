@@ -529,6 +529,8 @@ namespace Hollowtide.View
                 s.BuildingX[bc] = b.Pos.x; s.BuildingY[bc] = b.Pos.y; s.BuildingHalf[bc] = b.Half; s.BuildingHp01[bc] = b.MaxHp > 0 ? b.Hp / b.MaxHp : 1;
                 // Hopper size for every building that takes items in (towers, refiners, barracks), not only towers.
                 s.BuildingHopper[bc] = tower ? b.StockTotal : 0; s.BuildingHopperMax[bc] = st.BuildingKindOf(b).HopperMax;
+                // 14 Nov evening (router review C6: his router's card said "0 of 10 inside", a hopper it does not have): a router's items crossing it, out of what it holds.
+                if (st.BuildingKindOf(b).Role == BuildingRole.Merge) { s.BuildingHopper[bc] = b.CrossCount; s.BuildingHopperMax[bc] = b.Crossing?.Length ?? 0; }
                 s.BuildingMaxHp[bc] = b.MaxHp; s.BuildingRule[bc] = (byte)b.Rule; s.BuildingRallyX[bc] = b.Rally.x; s.BuildingRallyY[bc] = b.Rally.y;
                 s.BuildingHopperItem[bc] = tower ? b.Ammo : -1; s.BuildingProgress[bc] = b.Progress; s.BuildingFed[bc] = tower ? b.FedPercent : -1;
                 bc++;

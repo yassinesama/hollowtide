@@ -526,5 +526,31 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 20 * 4);
             Assert.True(Vec2.Dist(sim.State.Hero.Pos, hero) > 2f, "he does not walk away");
         }
+        [Theory]
+        [InlineData(World.RulesCornerJoin, false)]
+        [InlineData(World.RulesNow, true)]
+        public void In_winter_his_units_walk_onto_the_frozen_lake(int rules, bool onIce)
+        {
+            // 14 Nov evening, Yassine: "Units can't walk on the lake" (the design: the lake freezes and your units cross it too). The group order's
+            // target was checked as if lakes never froze and refused "blocked".
+            var sim = G.Rich(map: G.Treeless());
+            sim.World.Rules = rules;
+            Assert.True(sim.Apply(new DebugSetSeason("winter")).Ok);
+            G.Run(sim, 2);
+            Assert.True(sim.World.LakesFrozen, "the lakes should be frozen in winter");
+            var g = sim.World.Grid;
+            var hero = sim.State.Hero.Pos;
+            int best = -1; float bestD = float.MaxValue;
+            for (int c = 0; c < g.CellCount; c++)
+                if (g.terrain[c] == Grid.FreezingWater) { float d = Vec2.DistSq(g.CellCentre(c), hero); if (d < bestD) { bestD = d; best = c; } }
+            Assert.True(best >= 0, "no freezing water on this map");
+            var ice = g.CellCentre(best);
+            int heroId = sim.State.Hero.Id;
+            var r = sim.Apply(new MoveUnits(new List<int> { heroId }, ice));
+            Assert.Equal(onIce, r.Ok);
+            if (!onIce) return;
+            G.Run(sim, 20 * 60);
+            Assert.True(Vec2.Dist(sim.State.Hero.Pos, ice) < 1.5f, $"the hero stopped at {sim.State.Hero.Pos}, the ice spot is {ice}");
+        }
     }
 }

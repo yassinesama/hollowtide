@@ -268,8 +268,14 @@ namespace Hollowtide.Core
             StepMerges(spacing, dt, events);
 
             // 3. Items move forward. The front item of a piece tries to leave; the others keep their spacing.
-            for (int p = 0; p < BeltPieces.High; p++)
+            // 14 Nov evening (shift-sound reading the belts for Yassine's page): in slot order (the order he built in) an item handed on to a tile
+            // stepped later moved twice that tick. From level 9 the tiles step downstream first (BeltOrderFresh), so a hand over never moves twice.
+            bool headFirst = Rules >= RulesRouterFlow;
+            if (headFirst) BeltOrderFresh();
+            int beltSteps = headFirst ? beltOrderCount : BeltPieces.High;
+            for (int k = 0; k < beltSteps; k++)
             {
+                int p = headFirst ? beltOrder[k] : k;
                 if (!BeltPieces.IsAlive(p)) continue;
                 ref BeltPiece piece = ref BeltPieces.items[p];
                 if (piece.BurnLeft > 0)
@@ -316,6 +322,44 @@ namespace Hollowtide.Core
                 }
             }
         }
+
+        /// <summary>Level 9's belt step order: live belt tiles, downstream first (a tile before the tile that gives into it). Remade after a relink.</summary>
+        [SaveAdded] int[] beltOrder, beltDepth;
+        [SaveAdded] int beltOrderCount, beltOrderVersion = -1, beltOrderHigh;
+
+        void BeltOrderFresh()
+        {
+            int high = BeltPieces.High;
+            if (beltOrder != null && beltOrderVersion == LinkVersion && beltOrderHigh == high) return;
+            if (beltOrder == null || beltOrder.Length < high) { beltOrder = new int[Math.Max(64, high * 2)]; beltDepth = new int[beltOrder.Length]; }
+            for (int p = 0; p < high; p++) beltDepth[p] = -1;
+            // Each tile's distance from the end of its line, following each line to a tile already known, a tile it does not give into, or itself.
+            for (int p = 0; p < high; p++)
+            {
+                if (!BeltPieces.IsAlive(p) || beltDepth[p] >= 0) continue;
+                int q = p, steps = 0;
+                while (BeltPieces.IsAlive(q) && beltDepth[q] < 0 && steps < high)
+                {
+                    beltDepth[q] = -2;                                                  // on the walk now
+                    ref readonly BeltPiece t = ref BeltPieces.items[q];
+                    if (t.NextType != BeltNext.Piece || !BeltPieces.IsAlive(t.NextSlot) || beltDepth[t.NextSlot] == -2) break;
+                    q = t.NextSlot; steps++;
+                }
+                int d = BeltPieces.IsAlive(q) && beltDepth[q] >= 0 ? beltDepth[q] : -1;
+                // walk again from p, numbering back from the end
+                int len = 0; for (int r = p; ; ) { len++; if (r == q) break; r = BeltPieces.items[r].NextSlot; }
+                int at = d + len;
+                for (int r = p; ; ) { if (beltDepth[r] == -2) beltDepth[r] = at; at--; if (r == q) break; r = BeltPieces.items[r].NextSlot; }
+            }
+            int n = 0;
+            for (int p = 0; p < high; p++) if (BeltPieces.IsAlive(p)) beltOrder[n++] = p;
+            for (int i = 0; i < n; i++) beltOrderKeys[i] = (long)beltDepth[beltOrder[i]] << 32 | (uint)beltOrder[i];
+            Array.Sort(beltOrderKeys, 0, n);
+            for (int i = 0; i < n; i++) beltOrder[i] = (int)(beltOrderKeys[i] & 0xffffffff);
+            beltOrderCount = n; beltOrderVersion = LinkVersion; beltOrderHigh = high;
+        }
+        long[] beltOrderKeys => beltKeys == null || beltKeys.Length < beltOrder.Length ? (beltKeys = new long[beltOrder.Length]) : beltKeys;
+        [SaveAdded] long[] beltKeys;
 
         /// <summary>One item from a building down one of its ways. False when that way cannot take it now.</summary>
         bool GiveOut(OutWay way, int item, float spacing, Vec2 giver, EventBuffer events, float startAt = 0f)

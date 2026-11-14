@@ -1420,7 +1420,10 @@ namespace Hollowtide.Game
             var answers = new List<UnitAnswer>(ids == null ? 0 : ids.Count);
             string all = null;
             if (to == null && !HeroAlive) all = Reasons.HeroDead;
-            if (to != null && (!World.Grid.InMap(to.Value) || World.Grid.Solid(World.Grid.CellOf(to.Value), false))) all = Reasons.Blocked;
+            // 14 Nov evening (Yassine: "Units can't walk on the lake" in winter): the target was checked as if lakes never froze, so a spot on the
+            // ice was refused "blocked". From level 9 the ice is ground for this check too, as for every walk.
+            bool ice = World.Rules >= World.RulesRouterFlow && World.LakesFrozen;
+            if (to != null && (!World.Grid.InMap(to.Value) || World.Grid.Solid(World.Grid.CellOf(to.Value), ice))) all = Reasons.Blocked;
             int taken = 0;
             int side = ids == null ? 1 : Math.Max(1, (int)Math.Ceiling(Math.Sqrt(ids.Count)));
             if (ids != null)
@@ -1440,7 +1443,7 @@ namespace Hollowtide.Game
                     if (to == null) { World.OrderUnit(s, 0, null); u.following[s] = true; continue; }
                     int k = taken - 1;
                     var spot = new Vec2(to.Value.x + (k % side - (side - 1) * 0.5f), to.Value.y + (k / side - (side - 1) * 0.5f));
-                    if (!World.Grid.InMap(spot) || World.Grid.Solid(World.Grid.CellOf(spot), false)) spot = to.Value;
+                    if (!World.Grid.InMap(spot) || World.Grid.Solid(World.Grid.CellOf(spot), ice)) spot = to.Value;
                     if (hero)
                     {
                         steer = Vec2.Zero;

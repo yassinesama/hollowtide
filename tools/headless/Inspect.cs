@@ -38,6 +38,23 @@ namespace Hollowtide.Headless
             var w = sim.World;
             var t = sim.Content.Tables;
             Console.WriteLine($"tick {sim.TickCount}, day {st.Clock.Day}, phase {st.Clock.Phase}");
+            // 14 Nov evening (his slow winter game): the living enemies by kind and state, and where they stand, in 10 m squares.
+            {
+                var byKind = new SortedDictionary<string, int>();
+                var bySquare = new Dictionary<(int, int), int>();
+                int alive = 0, stuckAtWall = 0;
+                for (int s = 0; s < w.Enemies.High; s++)
+                {
+                    if (!w.Enemies.IsAlive(s)) continue;
+                    alive++;
+                    string key = $"{t.Enemies[w.Enemies.Kind[s]].Name} {(EnemyState)w.Enemies.State[s]}";
+                    byKind[key] = (byKind.TryGetValue(key, out int n) ? n : 0) + 1;
+                    var sq = ((int)Math.Floor(w.Enemies.X[s] / 10f), (int)Math.Floor(w.Enemies.Y[s] / 10f));
+                    bySquare[sq] = (bySquare.TryGetValue(sq, out int m) ? m : 0) + 1;
+                }
+                Console.WriteLine($"ENEMIES alive {alive}: " + string.Join(", ", byKind.Select(kv => $"{kv.Key} {kv.Value}")));
+                Console.WriteLine("ENEMIES by 10 m square (x,y from the square's low corner): " + string.Join(", ", bySquare.OrderByDescending(kv => kv.Value).Take(15).Select(kv => $"({kv.Key.Item1 * 10},{kv.Key.Item2 * 10}) {kv.Value}")));
+            }
             var saved = sim.SaveText().TrimEnd('\n').Split('\n');
             Console.WriteLine($"its log now: header {saved[0]}; {saved.Length - 2} commands; last {string.Join(" | ", saved.Skip(Math.Max(1, saved.Length - 3)).Take(2))}");
             for (int b = 0; b < w.Buildings.High; b++)

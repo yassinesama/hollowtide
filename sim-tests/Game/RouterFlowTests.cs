@@ -188,5 +188,41 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(plain > 0);
             Assert.Equal(even, routed >= plain - 1);
         }
+        [Theory]
+        [InlineData(World.RulesCornerJoin, false)]
+        [InlineData(World.RulesNow, true)]
+        public void A_line_moves_its_items_the_same_whichever_order_it_was_built_in(int rules, bool same)
+        {
+            // 14 Nov evening (shift-sound): belt tiles were stepped in the order they were built, so an item handed on to a tile built later moved
+            // twice that tick. The same line built from its start and built from its end must carry its items alike.
+            List<string> Run(bool fromTheEnd)
+            {
+                var sim = G.Rich(map: G.Treeless());
+                sim.World.Rules = rules;
+                if (!fromTheEnd) Assert.True(sim.Apply(new PlaceBelt(L(T(2, 6), T(12, 6))) { PressedOn = 0, ReleasedOn = 0 }).Ok);
+                else for (int x = 12; x >= 2; x--) Assert.True(sim.Apply(new PlaceBeltPiece(T(x, 6), East)).Ok);
+                G.Run(sim, 20 * 3);
+                var w = sim.World;
+                int wood = Item(sim, "wood");
+                var seen = new List<string>();
+                for (int t = 0; t < 20 * 8; t++)
+                {
+                    if (t % 10 == 0) w.SeedBeltItem(w.BeltPieces.Items[PieceAt(sim, T(2, 6))].Id, wood, 0f);
+                    sim.Tick();
+                    var at = new List<string>();
+                    for (int x = 2; x <= 12; x++)
+                    {
+                        int ps = PieceAt(sim, T(x, 6));
+                        for (int it = w.BeltPieces.Items[ps].Head; it != -1; it = w.BeltItems.next[it]) at.Add($"{x}:{w.BeltItems.dist[it]:0.000}");
+                    }
+                    seen.Add(string.Join(" ", at));
+                }
+                return seen;
+            }
+            var a = Run(false); var b = Run(true);
+            int differ = a.Zip(b, (x, y) => x == y ? 0 : 1).Sum();
+            output.WriteLine($"rules {rules}: {differ} ticks of {a.Count} where the two lines differ");
+            Assert.Equal(same, differ == 0);
+        }
     }
 }

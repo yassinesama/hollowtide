@@ -1,7 +1,7 @@
 {
     "name": "Hollowtide.World",
     "rootNamespace": "Hollowtide.World",
-    "references": ["Hollowtide.Bridge", "Hollowtide.View", "Hollowtide.Core", "Hollowtide.UI", "UnityEngine.UI"],
+    "references": ["Hollowtide.Bridge", "Hollowtide.View", "Hollowtide.Core", "Hollowtide.Game", "Hollowtide.UI", "UnityEngine.UI"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

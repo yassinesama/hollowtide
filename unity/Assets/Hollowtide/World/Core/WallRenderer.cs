@@ -111,13 +111,17 @@ namespace Hollowtide.World
             // walls"): a wall stops at the cliff foot. The ground is read a little to each side of the line too, since a leg laid on the
             // cell border at the foot of a cliff has the plateau on its line; a piece stands on the lowest ground beside its span, never
             // stretched up the face, and a piece whose ground is all higher than the line's lowest (on the face or the top) is not drawn.
+            // 14 Nov evening (Yassine: "When I build a wall on that slope ... it builds on level 0 (down) and level 1 being up"): that rule is
+            // for a cliff, a jump in the ground. On a ramp the ground climbs smoothly, so a piece there stands on the ground under its own span
+            // and the wall steps up the slope piece by piece.
             float lineLow = GroundSpan(a, b, dir).low;
             var holder = new GameObject("wall").transform;
             holder.SetParent(parent, false);
             for (int k = 0; k < n; k++)
             {
-                var (low, _) = GroundSpan(a + dir * (len * k / n), a + dir * (len * (k + 1) / n), dir);
-                if (low > lineLow + SkipAbove) continue;
+                var (low, _, cliff, lineOnly) = GroundSpanFull(a + dir * (len * k / n), a + dir * (len * (k + 1) / n), dir);
+                if (cliff) { if (low > lineLow + SkipAbove) continue; }   // at a cliff: on the foot, nothing on the face or the top
+                else low = lineOnly;                                       // flat or a ramp: on the ground under its own span
                 var spot = new GameObject("piece").transform;
                 spot.SetParent(holder, false);
                 var mid = a + dir * (len * (k + 0.5f) / n);
@@ -152,34 +156,85 @@ namespace Hollowtide.World
             return holder;
         }
 
+        // The UI's wall ghost while dragging (14 Nov evening, shift-ui pooling its ghost): the same holder Lay made, fitted to new ends
+        // instead of thrown away and made again every spot. An exact look (the oak pieces, the game's walls today) moves the pieces it has,
+        // makes the extra ones and drops the rest; any other look is laid again inside the same holder. False for a kind with no look.
+        public bool Refit(Transform holder, string kind, Vector3 a, Vector3 b)
+        {
+            if (holder == null || kind == null || !Looks.TryGetValue(kind, out var look)) return false;
+            var have = new List<Transform>();
+            foreach (Transform c in holder) if (c.name == "piece") have.Add(c);
+            if (!look.Exact)
+            {
+                foreach (Transform c in holder) Destroy(c.gameObject);
+                var fresh = Lay(kind, a, b, holder.parent);
+                if (fresh == null) return false;
+                while (fresh.childCount > 0) fresh.GetChild(0).SetParent(holder, false);
+                Destroy(fresh.gameObject);
+                return true;
+            }
+            var flat = new Vector3(b.x - a.x, 0f, b.z - a.z);
+            float len = flat.magnitude;
+            var dir = len > 0.001f ? flat / len : Vector3.right;
+            int n = Mathf.Max(1, Mathf.RoundToInt(len / look.PieceLength));
+            float lineLow = GroundSpan(a, b, dir).low;
+            int used = 0;
+            for (int k = 0; k < n; k++)
+            {
+                var (low, _, cliff, lineOnly) = GroundSpanFull(a + dir * (len * k / n), a + dir * (len * (k + 1) / n), dir);
+                if (cliff) { if (low > lineLow + SkipAbove) continue; } else low = lineOnly;
+                Transform spot;
+                if (used < have.Count) spot = have[used];
+                else { spot = new GameObject("piece").transform; spot.SetParent(holder, false); look.Piece(spot); WorldKit.SnowPatches(spot.gameObject); have.Add(spot); }
+                used++;
+                var mid = a + dir * (len * (k + 0.5f) / n);
+                mid.y = low;
+                spot.SetPositionAndRotation(mid, Quaternion.LookRotation(dir));
+            }
+            for (int i = have.Count - 1; i >= used; i--) Destroy(have[i].gameObject);
+            return true;
+        }
+
         // A piece whose lowest ground is this much above its line's lowest stands on the cliff face or top: not drawn.
         const float SkipAbove = 0.3f;
         // How far to each side of the line the ground is read (a line on a cell border has a cell on each side).
         const float Side = 0.3f;
-        // The lowest and highest ground along a piece's span (world x, z), sampled every 0.25 m on the line and Side to each side.
-        static (float low, float high) GroundSpan(Vector3 from, Vector3 to, Vector3 dir)
+        // A jump in the ground bigger than this between two samples a quarter metre apart is a cliff; a ramp climbs far less (6 m over 9 m:
+        // about 0.17 m a sample).
+        const float CliffJump = 0.6f;
+        static (float low, float high) GroundSpan(Vector3 from, Vector3 to, Vector3 dir) { var g = GroundSpanFull(from, to, dir); return (g.low, g.high); }
+        // The lowest and highest ground along a piece's span (world x, z), sampled every 0.25 m on the line and Side to each side; whether a
+        // cliff runs through it (a jump between neighbouring samples); and the lowest ground on the line itself.
+        static (float low, float high, bool cliff, float lineLow) GroundSpanFull(Vector3 from, Vector3 to, Vector3 dir)
         {
-            float low = float.MaxValue, high = float.MinValue;
+            float low = float.MaxValue, high = float.MinValue, line = float.MaxValue;
+            bool cliff = false;
             var across = Vector3.Cross(Vector3.up, dir) * Side;
             int steps = Mathf.Max(2, Mathf.CeilToInt(Vector3.Distance(new Vector3(from.x, 0, from.z), new Vector3(to.x, 0, to.z)) / 0.25f));
+            float prevMid = float.NaN;
             for (int i = 0; i <= steps; i++)
             {
                 var p = Vector3.Lerp(from, to, i / (float)steps);
+                float mid = Ground.At(p.x, p.z);
+                line = Mathf.Min(line, mid);
+                if (!float.IsNaN(prevMid) && Mathf.Abs(mid - prevMid) > CliffJump) cliff = true;
+                prevMid = mid;
                 for (int side = -1; side <= 1; side++)
                 {
-                    float h = Ground.At(p.x + across.x * side, p.z + across.z * side);
+                    float h = side == 0 ? mid : Ground.At(p.x + across.x * side, p.z + across.z * side);
+                    if (Mathf.Abs(h - mid) > CliffJump) cliff = true;
                     low = Mathf.Min(low, h); high = Mathf.Max(high, h);
                 }
             }
-            return (low, high);
+            return (low, high, cliff, line);
         }
 
-        // The lowest ground within Side of a point: a post at a wall's end or corner by a cliff stands at its foot.
+        // A post's ground: at a cliff (a jump within Side of it) the lowest, its foot; otherwise the ground right under it (on a ramp, its slope).
         static float LowestNear(float x, float z)
         {
-            float low = Ground.At(x, z);
+            float here = Ground.At(x, z), low = here;
             for (int i = 0; i < 4; i++) low = Mathf.Min(low, Ground.At(x + (i < 2 ? (i == 0 ? Side : -Side) : 0f), z + (i >= 2 ? (i == 2 ? Side : -Side) : 0f)));
-            return low;
+            return here - low > CliffJump ? low : here;
         }
 
         readonly Dictionary<Vector2Int, (int count, string kind, Vector3 d0, Vector3 d1)> ends = new Dictionary<Vector2Int, (int, string, Vector3, Vector3)>();

@@ -479,6 +479,42 @@ def drag_check():
     return 0 if any(re.match(r"parade beltdrag: \d+ checks, 0 failed", l) for l in lines) and not dbad else 1
 
 
+def leak_check():
+    """14 Nov evening: renderers and materials piled up over his day 5 (3417 renderers, 1094 Glow materials). Parade "leaks": the belt
+    lab factory, then 3 minutes at 3x with the pointer over the buildings; the counts may not keep growing. A muted window behind the others."""
+    llog = os.path.join(here, "Logs/mac-smoke-leaks.log")
+    if os.path.exists(llog):
+        os.remove(llog)
+    front = subprocess.run(["osascript", "-e", 'tell application "System Events" to get the bundle identifier of first process whose frontmost is true'],
+                           capture_output=True, text=True).stdout.strip()
+    subprocess.run(["open", "-g", "-n", app, "--args", "-mute", "-screen-fullscreen", "0", "-screen-width", "960", "-screen-height", "540",
+                    "-ApplePersistenceIgnoreState", "YES", "-logFile", llog, "-map", "maps/test-belt-lab", "-parade", "leaks"])
+    pid = game_pid()
+    if pid is None:
+        say("leaks: the game did not start")
+        return 1
+    end = time.time() + 480   # the belt lab factory (up to 4 min), then 3 minutes counted
+    while time.time() < end and alive(pid):
+        if front:
+            now = subprocess.run(["osascript", "-e", 'tell application "System Events" to get the unix id of first process whose frontmost is true'],
+                                 capture_output=True, text=True).stdout.strip()
+            if now == str(pid):
+                subprocess.run(["osascript", "-e", f'tell application id "{front}" to activate'], capture_output=True)
+        time.sleep(0.5)
+    if alive(pid):
+        os.kill(pid, signal.SIGKILL)
+        say("leaks: stopped after 480 s")
+        return 1
+    lines = open(llog, errors="replace").read().splitlines() if os.path.exists(llog) else []
+    for l in lines:
+        if l.startswith("parade leaks count") or "pile up" in l or re.match(r"parade leaks: \d+ checks", l):
+            say("leaks: " + l[:260])
+    lbad = bad_lines(llog)
+    for l in lbad[:5]:
+        say("leaks bad line: " + l[:200])
+    return 0 if any(re.match(r"parade leaks: \d+ checks, 0 failed", l) for l in lines) and not lbad else 1
+
+
 PARADE_SECONDS = 12
 if parade_seconds() != 0:
     say("FAILED")
@@ -496,6 +532,9 @@ if restart_check() != 0:
     say("FAILED")
     sys.exit(1)
 if drag_check() != 0:
+    say("FAILED")
+    sys.exit(1)
+if leak_check() != 0:
     say("FAILED")
     sys.exit(1)
 say("passed")

@@ -99,6 +99,8 @@ namespace Hollowtide.World
                 "perf" => PerfScene(),
                 "perfreplay" => PerfReplayScene(),
                 "perfstress" => PerfReplayScene(stress: true),
+                "leaks" => LeakScene(),
+                "perfresume" => PerfResumeScene(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -779,6 +781,49 @@ namespace Hollowtide.World
         //    wears an inlet (BeltRenderer.InletsShown above 0: the same belt without the join had none);
         // 3. a junction dropped on a corner of the first belt by the player (byPlayer): coal still arrives;
         // 4. a belt drawn again along part of the first one (overwrite): accepted, coal still arrives.
+        // Nothing that is drawn may pile up (14 Nov evening, his day 5: renderers 362 to 3417 over 23 minutes, "saw pass/maker iron" 63 to 520,
+        // "SocketArrows/piece" to 672, "PlacementGhost/piece" 130 to 193 with no ghost up, Hollowtide/Glow materials 230 to 1094; frames 34 to 38 ms
+        // with 4300 to 6600 draw calls). The belt lab's factory (the beltlab scene: mines, belts, makers running), then 3 minutes at 3x with the
+        // pointer hovering over the buildings with the belt tool picked (sockets, ghosts); every 30 s the enabled renderers and the materials
+        // alive are counted. After the first minute they may not keep growing: the last count at most 10 % over the count at one minute.
+        IEnumerator LeakScene()
+        {
+            yield return host.StartCoroutine(BeltLabScene());
+            var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            var cam = Camera.main;
+            Send(new SetSpeed { speed = 3 }, "speed");
+            int Renderers() { int n = 0; foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None)) if (r.enabled && r.gameObject.activeInHierarchy) n++; return n; }
+            var counts = new List<(float t, int renderers, int materials)>();
+            float t0 = Time.realtimeSinceStartup, next = 0f;
+            var spots = new[] { new Vector2(-20f, 0f), new Vector2(-20f, 6f), new Vector2(-20f, -6f), new Vector2(14f, -5f), new Vector2(0f, 0f), new Vector2(-10f, 3f) };
+            int k = 0;
+            while (Time.realtimeSinceStartup - t0 < 180f)
+            {
+                // The pointer wanders over the buildings with the belt tool picked, as his hand does, a spot every half second.
+                if (hud != null && cam != null && Time.frameCount % 30 == 0)
+                {
+                    if (k % 12 == 0) hud.PickTool("belt");
+                    var sp = cam.WorldToScreenPoint(WorldKit.ToWorld(spots[k % spots.Length].x, spots[k % spots.Length].y));
+                    hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y) };
+                    k++;
+                }
+                float t = Time.realtimeSinceStartup - t0;
+                if (t >= next)
+                {
+                    next += 30f;
+                    int r = Renderers(), m = Resources.FindObjectsOfTypeAll<Material>().Length;
+                    counts.Add((t, r, m));
+                    Debug.Log($"parade {scene} count at {t:0} s: {r} renderers, {m} materials, {Cur.BeltItemCount} belt items");
+                }
+                yield return null;
+            }
+            if (hud != null) hud.ScriptedInput = null;
+            int last = counts.Count - 1, minute = Mathf.Min(2, last);
+            string series = string.Join(", ", counts.Select(c => $"{c.t:0}s {c.renderers}r/{c.materials}m"));
+            Check("no renderers pile up", counts.Count >= 6 && counts[last].renderers <= counts[minute].renderers * 1.1f + 5, series);
+            Check("no materials pile up", counts.Count >= 6 && counts[last].materials <= counts[minute].materials * 1.1f + 5, series);
+        }
+
         IEnumerator BeltLabScene()
         {
             if (runner.MapName != "maps/test-belt-lab") { Check("belt lab map", false, "run on maps/test-belt-lab, not " + runner.MapName); yield break; }
@@ -1072,6 +1117,58 @@ namespace Hollowtide.World
         // winter, end tick 33858): replayed with his waves to its end on whatever sim this build carries (enemy places drift on Mono, the
         // factory and the season do not), the fire kept lit so a drifted night cannot end it, then 5 minutes at speed 1 with the camera where
         // his was, writing the perf file like any game. The same fixture on every later build makes the perf files comparable.
+        // perfresume -savefile <his save .txt> (14 Nov evening: his day 5 save of the 19:24 build, to measure the next build on the very game he
+        // played, against his live perf file): the save and its .state are copied to a check file of their own (never his slot), Continue's
+        // own path loads it (SaveSlot.Load, SaveResume, RealSim.Create), the slot held so nothing is written; then 5 minutes at speed 1 with the
+        // camera on the Hearthfire at his distance, a line per minute, the perf file as in any game. -waitkey waits for a key first.
+        IEnumerator PerfResumeScene()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            int at = System.Array.IndexOf(args, "-savefile");
+            string src = at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
+            if (src == null || !System.IO.File.Exists(src) || !System.IO.File.Exists(src.Substring(0, src.Length - 4) + ".state"))
+            { Check("his save", false, $"-savefile with its .state beside it, got {src ?? "none"}"); yield break; }
+            string dst = System.IO.Path.Combine(Application.temporaryCachePath, "perfresume-save.txt");
+            System.IO.File.Copy(src, dst, true);
+            System.IO.File.Copy(src.Substring(0, src.Length - 4) + ".state", dst + ".state", true);
+            SaveSlot.InitForCheck(dst);
+            var content = ContentSource.LoadAll();
+            var found = SaveSlot.Load(content);
+            Check("his save is offered", found != null, found == null ? "not offered (another sim or content stamp, or unreadable): see the save: lines" : $"{found.MapName} night {found.Night} at tick {found.EndTick}");
+            if (found == null) yield break;
+            SaveResume.Begin(found, content, false);
+            float t0 = Time.realtimeSinceStartup;
+            yield return WaitFor(() => !SaveResume.Busy, 300f);
+            Check("his save loads by its state", SaveResume.Ready && SaveResume.Way == "state", $"{SaveResume.Way ?? "nothing"} in {Time.realtimeSinceStartup - t0:0.0} s{(SaveResume.Error != null ? ", " + SaveResume.Error : "")}{(SaveResume.WhyReplay != null ? ", replay because " + SaveResume.WhyReplay : "")}");
+            if (!SaveResume.Ready) yield break;
+            runner.MapName = found.MapName; runner.MaxRing = found.Ring; runner.Seed = found.Seed - 1;   // ui.Restart plays seed + 1: the run takes the resumed sim
+            SaveSlot.Held = true;
+            int runBefore = runner.RunNumber; bool restarted = false;
+            ui.Restart(() => restarted = true);
+            yield return WaitFor(() => restarted && runner.RunNumber != runBefore && WorldGame.Current != null && runner.Cur != null, 30f);
+            SaveSlot.Held = true;
+            Check("his game resumed", Cur != null && Cur.Tick >= found.EndTick - 1, $"tick {Cur?.Tick} (save {found.EndTick}), day {Cur?.Day}, {Cur?.BuildingCount} buildings");
+            var cam = Camera.main; var rig = cam != null ? cam.GetComponent<CameraRig>() : null;
+            if (rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY), 46f); }
+            if (System.Array.IndexOf(args, "-waitkey") >= 0)
+            {
+                runner.SetSpeed(0);
+                caption ??= host.gameObject.AddComponent<WatchCaption>();
+                caption.Show($"His day {Cur.Day} save is loaded. Press any key to start 5 minutes of measuring.");
+                while (!Input.anyKeyDown) yield return null;
+                caption.Show("Measuring: 5 minutes at speed 1.");
+            }
+            ui.Send(new SetSpeed { speed = 1 }, _ => { });
+            runner.SetSpeed(1);
+            for (int minute = 1; minute <= 5; minute++)
+            {
+                yield return new WaitForSeconds(60f);
+                var c = Cur;
+                int alive = 0; for (int i = 0; i < c.Enemies.High; i++) if (c.Enemies.Alive[i]) alive++;
+                Debug.Log($"parade {scene}: minute {minute}, tick {c.Tick}, day {c.Day} phase {c.Phase}, enemies alive {alive}, buildings {c.BuildingCount}, belt items {c.BeltItemCount}, frame {PerfLog.Latest.FrameMs:0.0} ms (worst {PerfLog.Latest.FrameWorstMs:0}), sim step {PerfLog.Latest.SimStepMs:0.00} ms, instances {PerfLog.Latest.Instances}, resident {PerfLog.Latest.RssMb:0} MB");
+            }
+        }
+
         // perfstress (14 Nov, Yassine: "the same as the last night but double the wave, so probably 4k"): the same replay, then dusk of his last
         // night with every swarm of that night doubled (DebugWaveMultiplier 2), measured 5 minutes through the attack. Run with -enemycap 4500.
         IEnumerator PerfReplayScene(bool stress = false)
@@ -1601,6 +1698,82 @@ namespace Hollowtide.World
             Check("posts at the foot", top < lowGround + 2.5f, $"the highest drawn part of any wall or post is at {top:0.0} m, the foot at {lowGround:0.0} m");
             var cam = Camera.main; var rig = cam != null ? cam.GetComponent<CameraRig>() : null;
             if (rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(-17f, 12.5f), 16f); yield return null; yield return null; Picture(cam, "cliff-wall.png"); }
+            yield return host.StartCoroutine(RampChecks(cam, rig));
+        }
+
+        // The valley's south ramp (x 19 to 25, from the plateau edge at y -40 down to about -49; 14 Nov evening, Yassine: "the enemies go
+        // under, they went under earth somehow. When I build a wall on that slope ... it builds on level 0 (down) and level 1 being up").
+        // The drawn surface is read by casting down onto the terrain's own meshes (plateau, cliff, ramp, given colliders for the check):
+        // (1) over the whole ramp, every quarter metre, the height bodies are drawn at (Ground.At) against that surface; (2) the hero walking
+        // up it, each frame; (3) a wall across the ramp and one along it, each piece standing on the ground under its own span (no piece
+        // left out, none above it, none sunk).
+        IEnumerator RampChecks(Camera cam, CameraRig rig)
+        {
+            var added = new List<Collider>();
+            foreach (var mf in WorldGame.Current.GetComponentsInChildren<MeshFilter>(true))
+            {
+                string n = mf.gameObject.name;
+                if (mf.transform.parent != WorldGame.Current.transform || !(n.StartsWith("plateau") || n.StartsWith("cliff") || n.StartsWith("ramp"))) continue;
+                if (mf.GetComponent<Collider>() == null) added.Add(mf.gameObject.AddComponent<MeshCollider>());
+            }
+            float Surface(float x, float y) => Physics.Raycast(new Vector3(x, 60f, y), Vector3.down, out var hit, 120f) ? hit.point.y - 0.02f : 0f;   // the ramp mesh is laid 0.02 m up
+            int samples = 0, off = 0; float worst = 0f; Vector2 worstAt = default;
+            for (float x = 19.125f; x < 25f; x += 0.25f)
+                for (float y = -49.875f; y < -38f; y += 0.25f)
+                {
+                    float d = Ground.At(x, y) - Surface(x, y);
+                    samples++;
+                    if (Mathf.Abs(d) > Mathf.Abs(worst)) { worst = d; worstAt = new Vector2(x, y); }
+                    if (Mathf.Abs(d) > 0.15f) off++;
+                }
+            Check("ramp: bodies drawn on the surface", samples > 0 && off == 0, $"{samples} spots, {off} more than 0.15 m off the drawn ramp, the worst {worst:+0.00;-0.00} m at ({worstAt.x}, {worstAt.y}) (minus: drawn under it)");
+
+            // The hero walks up it.
+            var start = new Vector2(22f, -52f); var top = new Vector2(22f, -36f);
+            Send(new HeroMove { pos = start }, "hero to the ramp foot");
+            Send(new SetSpeed { speed = 3 }, "speed");
+            yield return WaitFor(() => Vector2.Distance(new Vector2(Cur.HeroX, Cur.HeroY), start) < 1f, 40f);
+            Send(new HeroMove { pos = top }, "hero up the ramp");
+            Send(new SetSpeed { speed = 1 }, "speed 1");
+            int frames = 0, under = 0; float worstHero = 0f;
+            float until = Time.realtimeSinceStartup + 15f;
+            while (Time.realtimeSinceStartup < until && Vector2.Distance(new Vector2(Cur.HeroX, Cur.HeroY), top) > 0.7f)
+            {
+                yield return null;
+                float hx = Cur.HeroX, hy = Cur.HeroY;
+                if (hx < 19f || hx > 25f || hy < -50f || hy > -39f) continue;
+                frames++;
+                float d = Ground.At(hx, hy) - Surface(hx, hy);
+                if (Mathf.Abs(d) > Mathf.Abs(worstHero)) worstHero = d;
+                if (d < -0.15f) under++;
+            }
+            Check("ramp: the hero walking up stays on it", frames > 0 && under == 0, $"{frames} frames on the ramp, {under} drawn more than 0.15 m under it, the worst {worstHero:+0.00;-0.00} m");
+
+            // Walls across and along the ramp.
+            foreach (var item in new[] { "wood", "plank", "stone" }) Send(new DebugGive { item = item, count = 400 }, "give");
+            Send(new PlaceWall { kind = "plank", from = new Vector2(18f, -45f), to = new Vector2(26f, -45f) }, "wall across the ramp");
+            Send(new PlaceWall { kind = "plank", from = new Vector2(20f, -50f), to = new Vector2(20f, -40f) }, "wall up the ramp");
+            Send(new SetSpeed { speed = 3 }, "speed");
+            yield return new WaitForSeconds(8f);
+            var wr = WorldGame.Current.GetComponentInChildren<WallRenderer>();
+            int pieces = 0, bad = 0; string worstPiece = null; float worstGap = 0f;
+            foreach (var p in wr.GetComponentsInChildren<Transform>(true))
+            {
+                if (p.name != "piece") continue;
+                var pos = p.position;
+                if (pos.x < 17.5f || pos.x > 26.5f || pos.z < -50.5f || pos.z > -39.5f) continue;
+                pieces++;
+                var bb = WorldKit.Bounds(p);
+                float groundUnder = float.MaxValue;
+                for (float f = -0.45f; f <= 0.45f; f += 0.15f) groundUnder = Mathf.Min(groundUnder, Ground.At(pos.x + p.forward.x * f, pos.z + p.forward.z * f));
+                float gap = bb.min.y - groundUnder;
+                if (Mathf.Abs(gap) > Mathf.Abs(worstGap)) { worstGap = gap; worstPiece = $"({pos.x:0.0},{pos.z:0.0})"; }
+                if (Mathf.Abs(gap) > 0.15f) bad++;
+            }
+            // Across: 8 pieces; up the ramp: 10. Each on the ground under it.
+            Check("ramp: walls across and up the ramp, every piece on its ground", pieces >= 16 && bad == 0, $"{pieces} pieces drawn of 18, {bad} more than 0.15 m off the ground under them, the worst {worstGap:+0.00;-0.00} m at {worstPiece}");
+            if (rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(22f, -45f), 18f); yield return null; yield return null; Picture(cam, "ramp-wall.png"); }
+            foreach (var c in added) Object.Destroy(c);
         }
 
         // Winter snow patches (13 Nov, Yassine: "all the buildings and unit with some snow residuals on them to show it's winter",

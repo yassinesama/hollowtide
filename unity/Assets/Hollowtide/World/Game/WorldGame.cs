@@ -1752,6 +1752,9 @@ namespace Hollowtide.World
             return t != null ? t.gameObject : null;
         }
 
+        // The same look fitted to new ends, for the UI's pooled wall ghost (WallRenderer.Refit). False: make it again with MakeWallLook.
+        public bool RefitWallLook(GameObject look, string kind, Vector3 a, Vector3 b) => walls != null && look != null && walls.Refit(look.transform, kind, a, b);
+
         // Content's stone model for a building kind: <kind>_stone, else <its oak file>_stone. Null when neither exists.
         static string StoneFile(string kind)
         {

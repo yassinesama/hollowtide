@@ -19,9 +19,9 @@ map_of() {
     hero|dusk) echo maps/valley ;;
     legs|bodies|feel|picks|idle|units|guided|play|replay|nightframe|film|record|screen|music|hitsound|snow|restart|perf) echo maps/test-flat-arena ;;
     shots|cliffmelee) echo maps/test-cliff-ramp ;;
-    cliffwall|watchbuilds|perfreplay) echo maps/valley ;;
+    cliffwall|watchbuilds|perfreplay|perfresume) echo maps/valley ;;
     fire) echo maps/test-walled-ring ;;
-    beltlab|beltdrag) echo maps/test-belt-lab ;;
+    beltlab|beltdrag|leaks) echo maps/test-belt-lab ;;
     edges) echo maps/valley ;;
     edges-*) echo "maps/${1#edges-}" ;;
     lake) echo maps/test-frozen-lake ;;
@@ -53,7 +53,7 @@ for scene in $scenes; do
   t0=$SECONDS
   # Through open: the game sits in its own process group, never the terminal's (the panic of 2026-11-06).
   # The screen and edges scenes need a real window (edges draws pictures) (the guard reads macOS's sizes): 960 x 540, behind the others, never fullscreen.
-  look=(-batchmode -nographics); case "$scene" in screen|edges*|snow|cliffwall|dusk|beltlab|beltdrag|watchbuilds|perfreplay) look=(-screen-width 960 -screen-height 540 -screen-fullscreen 0) ;; esac
+  look=(-batchmode -nographics); case "$scene" in screen|edges*|snow|cliffwall|dusk|beltlab|beltdrag|watchbuilds|perfreplay|leaks) look=(-screen-width 960 -screen-height 540 -screen-fullscreen 0) ;; esac
   # HEADLESS=1 (he is away: no game window on his screen): every scene without a window; the picture checks are skipped inside.
   [ "${HEADLESS:-0}" = 1 ] && look=(-batchmode -nographics)
   # FULLTEST=1 (nobody at the Mac): the screen scene also goes fullscreen and back out (it covers the whole screen for seconds).
@@ -66,7 +66,7 @@ for scene in $scenes; do
     sleep 0.5
   done
   if [ -z "$pid" ]; then echo "parade $scene: the game did not start"; bad=1; continue; fi
-  limit=$LIMIT; { [ "$scene" = hero ] || [ "$scene" = units ] || [ "$scene" = replay ] || [ "$scene" = nightframe ] || [ "$scene" = record ] || [ "$scene" = beltlab ] || [ "$scene" = beltdrag ]; } && limit=300; [ "$scene" = perfreplay ] && limit=1500   # the hero walks to a wood and a quarry on the big valley map
+  limit=$LIMIT; { [ "$scene" = hero ] || [ "$scene" = units ] || [ "$scene" = replay ] || [ "$scene" = nightframe ] || [ "$scene" = record ] || [ "$scene" = beltlab ] || [ "$scene" = beltdrag ] || [ "$scene" = leaks ]; } && limit=300; [ "$scene" = leaks ] && limit=480; [ "$scene" = perfreplay ] && limit=1500   # the hero walks to a wood and a quarry on the big valley map
   ends=$((SECONDS + limit))
   while kill -0 "$pid" 2>/dev/null; do
     if [ "$SECONDS" -ge "$ends" ]; then kill "$pid"; echo "parade $scene: stopped after ${limit}s"; bad=1; break; fi

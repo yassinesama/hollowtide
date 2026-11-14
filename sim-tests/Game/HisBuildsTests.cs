@@ -20,15 +20,16 @@ namespace Hollowtide.Sim.Tests.Game
 
         static readonly System.Collections.Generic.List<string> Refused = new System.Collections.Generic.List<string>();
 
-        static CommandLog.Log Log() => CommandLog.Read(File.ReadAllLines(Path.Combine(Fixtures.RepoRoot, "docs", "playtest", "replays", "2026-11-14-camp-combiner-hearthfire-valley.jsonl")));
+        const string Valley4 = "2026-11-14-camp-combiner-hearthfire-valley.jsonl", Valley2 = "2026-11-14-mine-corner-valley.jsonl";
+        static CommandLog.Log Log(string file = Valley4) => CommandLog.Read(File.ReadAllLines(Path.Combine(Fixtures.RepoRoot, "docs", "playtest", "replays", file)));
 
         /// <summary>His game up to (not including) this tick, then the rules level given (his build had 6).</summary>
         static Hollowtide.Game.Sim Play(int beforeTick, int rules) => Play(beforeTick, rules, beforeTick);
 
         /// <summary>The same, with the rules level given from tick rulesFrom on (his layout built under today's rules from there).</summary>
-        static Hollowtide.Game.Sim Play(int beforeTick, int rules, int rulesFrom)
+        static Hollowtide.Game.Sim Play(int beforeTick, int rules, int rulesFrom, string file = Valley4)
         {
-            var log = Log();
+            var log = Log(file);
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", Path.GetFileName(log.Map)));
             var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), log.Seed, new SimOptions { MaxRing = log.Ring, CrowdSpacingScale = 1f, FireCannotGoOut = true });   // past tick 12048 a replay drifts from his game (enemies): the fire stays lit so the layout keeps building
             log.RulesOn(sim);
@@ -48,7 +49,7 @@ namespace Hollowtide.Sim.Tests.Game
             return sim;
         }
 
-        static Command Sent(int tick) => Log().Commands.First(c => c.tick == tick).cmd;
+        static Command Sent(int tick, string file = Valley4) => Log(file).Commands.First(c => c.tick == tick).cmd;
         static BeltTile Tile(Hollowtide.Game.Sim sim, float x, float y) => sim.State.BeltTiles.Last(t => Vec2.DistSq(t.Pos, new Vec2(x, y)) < 0.01f && !t.Bridge);
         static bool HasTile(Hollowtide.Game.Sim sim, float x, float y) => sim.State.BeltTiles.Any(t => Vec2.DistSq(t.Pos, new Vec2(x, y)) < 0.01f);
 
@@ -295,6 +296,29 @@ namespace Hollowtide.Sim.Tests.Game
             }
             Assert.True(ends.Count >= 3, $"{ends.Count} different ends");
             Assert.True(sim.Near(new Vec2(-1.5f, -52.5f), 1f));                                  // beside his old line
+        }
+        /// <summary>
+        /// Case 19 (15:10 build, valley seed 2, tick 7649): pressed on his stone mine at (5,-25), one tile north onto the first tile of his line west
+        /// along y -23.5 (drawn from open ground at 7340, a router at its west end). "it did accept now to work but the belts in front aren't
+        /// showing the curve I expect". Under level 7 the tile kept its way in from behind (east, nothing there) with the mine as a side inlet,
+        /// drawn straight. Wanted: nothing comes in behind it, so the mine's side is its way in, a corner.
+        ///   . . .          . . .
+        ///   J < <    ->    J < .   (the first tile turns: in from the south, out west)
+        ///     M M            M M
+        /// </summary>
+        [Theory]
+        [InlineData(7, false)]
+        [InlineData(World.RulesNow, true)]
+        public void Mine_onto_a_line_s_first_tile_makes_it_a_corner(int rules, bool corner)
+        {
+            var sim = Play(7649, rules, 7000, Valley2);
+            var r = sim.Apply(Sent(7649, Valley2));
+            Assert.True(r.Ok, r.Reason);
+            G.Run(sim, 2);
+            var t = Tile(sim, 4.5f, -23.5f);
+            Assert.Equal(3, t.ToSide);                                                         // still west
+            Assert.Equal(corner ? 2 : 1, t.FromSide);                                          // in from the mine (south), not from behind (east)
+            Assert.Contains(sim.BuildingLinks(1310752).ToList(), l => l.Out);
         }
     }
 }

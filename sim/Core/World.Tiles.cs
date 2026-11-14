@@ -961,7 +961,18 @@ namespace Hollowtide.Core
             if (SideJoin(walkCells, walkOuts))
             {
                 // The belt tile takes from the building's side as well (its drawn side keeps the rest of the line).
-                BeltPieces.items[beltAt[walkCells[1]] - 1].DrawnInPlus1 |= (byte)(16 << Opposite(walkOuts[0]));
+                int joined = walkCells[1], from = Opposite(walkOuts[0]);
+                ref BeltPiece jp = ref BeltPieces.items[beltAt[joined] - 1];
+                int way = DrawnSide(joined);
+                // 14 Nov evening (his stone mine onto the first tile of a line: fed, but drawn straight with an inlet): when nothing comes in by the
+                // tile's own way in, the building's side becomes its way in, a corner, drawn as a curve. With something behind it, an inlet as before.
+                if (Rules >= RulesCornerJoin && !LegacyBeltJoins && way >= 0 && way != from && !FedFrom(joined, way) && !BeltEndArrives(joined, way))
+                {
+                    jp.DrawnInPlus1 = (byte)((jp.DrawnInPlus1 & 0xF0 & ~8) | (from + 1));
+                    jp.In = (byte)from;
+                    SetBeltEnds(ref jp);
+                }
+                else jp.DrawnInPlus1 |= (byte)(16 << from);
                 LinksChanged();
                 return new int[0];
             }

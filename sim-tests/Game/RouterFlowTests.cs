@@ -224,5 +224,29 @@ namespace Hollowtide.Sim.Tests.Game
             output.WriteLine($"rules {rules}: {differ} ticks of {a.Count} where the two lines differ");
             Assert.Equal(same, differ == 0);
         }
+        [Fact]
+        public void A_column_of_routers_feeds_towers_on_both_sides()
+        {
+            // 14 Nov evening, shift-world on the 19:02 build (level 9): routers in a column at x 22.5, y 6.5 to 10.5, placed 8.5, 9.5, 7.5, 10.5, 6.5,
+            // fed at the middle; arrow towers west at (21,7), (21,9), (21,11) and east at (24,7), (24,10). The west tower beside the top router got nothing.
+            var sim = G.Rich(map: G.Treeless());
+            var w = sim.World;
+            // The same shape, moved 14 tiles west on the test map: routers at x 8.5.
+            Assert.True(sim.Apply(new PlaceBelt(L(T(12, 8), T(9, 8))) { PressedOn = 0, ReleasedOn = 0 }).Ok);   // the feed from the east into the middle
+            foreach (int y in new[] { 8, 9, 7, 10, 6 }) Assert.True(sim.Apply(new PlaceBuilding(CommandLog.Junction, T(8, y), 0) { ByPlayer = true }).Ok);
+            var towers = new List<(string, int)>();
+            foreach (var (name, x, y) in new[] { ("west 7", 6, 6), ("west 9", 6, 8), ("west 11", 6, 10), ("east 7", 9, 6), ("east 10", 9, 9) })
+            {
+                var tw = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(x, y, 2), 0) { ByPlayer = true });
+                Assert.True(tw.Ok, name + ": " + tw.Reason);
+                towers.Add((name, tw.Id));
+            }
+            G.Run(sim, 20 * 10);
+            int plank = Item(sim, "plank");
+            for (int t = 0; t < 20 * 60; t++) { w.SeedBeltItem(w.BeltPieces.Items[PieceAt(sim, T(12, 8))].Id, plank, 0f); sim.Tick(); }
+            var got = towers.Select(tw => { Assert.True(w.Buildings.TryResolve(tw.Item2, out int ts)); return (tw.Item1, sim.State.Arrows(w.Buildings.Items[ts]) + w.Buildings.Items[ts].StockTotal); }).ToList();
+            output.WriteLine(string.Join(", ", got.Select(g => $"{g.Item1}: {g.Item2}")));
+            Assert.All(got, g => Assert.True(g.Item2 > 0, $"{g.Item1} got nothing"));
+        }
     }
 }

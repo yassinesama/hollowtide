@@ -131,6 +131,18 @@ namespace Hollowtide.Core
         bool IsJunction(int slot) => Tables.Buildings[Buildings.items[slot].Kind].Role == BuildingRole.Merge;
 
         /// <summary>Something feeds this junction: a belt pointing in, a building giving into it, a fork (as of the last links).</summary>
+        /// <summary>A router other than this one touches the giver.</summary>
+        bool TouchesOtherRouter(int giver, int except)
+        {
+            int cell = Grid.CellOf(Buildings.items[giver].Pos);
+            for (int s = 0; s < 4; s++)
+            {
+                int n = Neighbour(cell, s);
+                if (n >= 0 && buildingAt[n] > 0 && buildingAt[n] - 1 != except && IsJunction(buildingAt[n] - 1)) return true;
+            }
+            return false;
+        }
+
         /// <summary>Something other than a router gives into this router: a belt pointing in, a fork, a building giving on that side. Read from the tiles.</summary>
         bool FedFromOutside(int slot)
         {
@@ -175,7 +187,10 @@ namespace Hollowtide.Core
                     if (forward != back) return !forward;
                     bool giverFed = FedFromOutside(giver), takerFed = FedFromOutside(taker);
                     if (giverFed != takerFed) return !giverFed;
-                    if (giverFed || (gp | tp) == 0) return true;                                      // both fed (head on), or no belt marks either: no link
+                    if (giverFed) return true;                                                         // both fed: head on, no link
+                    // 14 Nov evening (shift-world's column, towers on both sides: the top router got nothing): neither fed from outside, the pair
+                    // links when the giver is in a chain (another router touches it, or a belt marks a way); a lone pair with nothing near does not.
+                    if ((gp | tp) == 0 && !TouchesOtherRouter(giver, taker)) return true;
                     return Buildings.items[giver].Id > Buildings.items[taker].Id;
                 }
                 if (Rules >= RulesCornerJoin && (gp & (1 << toward)) == 0 && (tp & (1 << takerSide)) == 0 && (gp & (1 << takerSide)) == 0

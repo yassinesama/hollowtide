@@ -330,6 +330,21 @@ watch-builds:
 	bash tools/one-game.sh
 	open -n $(UPROJ)/build/mac-mono/Hollowtide.app --args -mute -screen-fullscreen 0 -screen-width 1600 -screen-height 1000 -map maps/valley -parade watchbuilds
 
+# Performance dashboard from the game's own measurements (one <run>.perf.jsonl beside each run log). Pages land in docs/perf.
+# perf-latest: the newest run. perf-watch: redraws every 10 s during a game. perf-compare: the last two runs side by side.
+# perf-dashboard RUN=<file> [RUN2=<file>]: chosen runs.
+.PHONY: perf-latest perf-watch perf-compare perf-dashboard
+perf-latest:
+	python3 tools/perf/dashboard.py latest
+	open docs/perf/index.html
+perf-watch:
+	python3 tools/perf/dashboard.py latest --watch 10
+perf-compare:
+	python3 tools/perf/dashboard.py latest latest-2
+	open docs/perf/index.html
+perf-dashboard:
+	python3 tools/perf/dashboard.py $(RUN) $(RUN2)
+
 .PHONY: play-full
 play-full:
 	bash tools/one-game.sh

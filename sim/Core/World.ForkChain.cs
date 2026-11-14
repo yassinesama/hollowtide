@@ -225,6 +225,7 @@ namespace Hollowtide.Core
                         int other = OpenWay(ref m, lead.Item, spacing, true);
                         if (other >= 0 && other != lead.Way && GiveOut(m.OutWays[other], lead.Item, spacing, m.Pos, events)) { lead.Way = other; gone = true; }
                     }
+                    if (!gone && !toJunction) m.Stall = NoWayTakes(ref m, lead.Item) ? StallReason.NoTaker : StallReason.OutputFull;   // the card says why it holds it
                     if (gone)
                     {
                         m.LastOutSide = (byte)SideToward(m.Pos, WayPoint(m.OutWays[lead.Way]));
@@ -236,9 +237,11 @@ namespace Hollowtide.Core
                 if (m.Cooldown > 0) { m.Cooldown -= dt; continue; }
                 if (m.CrossCount == m.Crossing.Length) continue;
                 int item = MergePeek(s, out int feeder);
-                if (item < 0) continue;
+                if (item < 0) { if (m.CrossCount == 0) m.Stall = StallReason.None; continue; }
                 int way = OpenWay(ref m, item, spacing);
-                if (way < 0) continue;
+                // 14 Nov evening (his iron arrows packed at a router whose every exit led to a flame tower): the card says why it takes nothing in.
+                if (way < 0) { if (m.CrossCount == 0) m.Stall = NoWayTakes(ref m, item) ? StallReason.NoTaker : StallReason.OutputFull; continue; }
+                m.Stall = StallReason.None;
                 var from = MergeFeederPoint(ref m, feeder);
                 var to = SideNearest(m.Pos, m.Half, WayPoint(m.OutWays[way]));
                 var next = new ForkItem { Item = item, From = from, To = to, Way = way, Leg1 = Vec2.Dist(from, m.Pos), Leg2 = Vec2.Dist(m.Pos, to), Dist = peekLeft };
@@ -345,6 +348,36 @@ namespace Hollowtide.Core
         {
             for (int s = 0; s < 4; s++) { int n = Neighbour(cell, s); if (n >= 0 && buildingAt[n] == slot + 1) return s; }
             return -1;
+        }
+
+        /// <summary>
+        /// None of this merge's ways out could ever take this item, room or not: each way, followed along its belt and on through routers (a few
+        /// deep), ends at a building that does not take it, or nowhere. A fork or an open belt end counts as taking (it may later).
+        /// </summary>
+        bool NoWayTakes(ref Building m, int item) => !AnyWayTakes(ref m, item, 4);
+
+        bool AnyWayTakes(ref Building m, int item, int depth)
+        {
+            for (int i = 0; i < m.OutWayCount; i++)
+            {
+                var w = m.OutWays[i];
+                if (w.Kind == OutWayKind.Fork) return true;
+                int slot;
+                if (w.Kind == OutWayKind.BeltStart)
+                {
+                    int p = w.Slot, hops = 0;
+                    while (BeltPieces.IsAlive(p) && BeltPieces.items[p].NextType == BeltNext.Piece && hops++ < 4096) p = BeltPieces.items[p].NextSlot;
+                    if (!BeltPieces.IsAlive(p)) continue;
+                    ref readonly BeltPiece end = ref BeltPieces.items[p];
+                    if (end.NextType != BeltNext.Building) return true;                     // an open end or a fork: it may take later
+                    slot = end.NextSlot;
+                }
+                else slot = w.Slot;
+                if (!Buildings.IsAlive(slot)) continue;
+                if (IsJunction(slot)) { if (depth <= 0 || AnyWayTakes(ref Buildings.items[slot], item, depth - 1)) return true; continue; }
+                if (KindTakes(Tables.Buildings[Buildings.items[slot].Kind], item)) return true;
+            }
+            return false;
         }
 
         /// <summary>The way out of this merge on this side of it, or -1.</summary>

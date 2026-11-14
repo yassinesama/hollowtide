@@ -199,6 +199,7 @@ namespace Hollowtide.Core
                 case StallReason.NothingPicked: return IdleReason.NothingPicked;
                 case StallReason.PileEmpty: return IdleReason.PileEmpty;
                 case StallReason.UnitCap: return IdleReason.UnitCap;
+                case StallReason.NoTaker: return IdleReason.NoTaker;
                 default: return IdleReason.None;
             }
         }

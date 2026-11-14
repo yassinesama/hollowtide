@@ -20,14 +20,14 @@ namespace Hollowtide.Sim.Tests.Game
 
         static readonly System.Collections.Generic.List<string> Refused = new System.Collections.Generic.List<string>();
 
-        const string Valley4 = "2026-11-14-camp-combiner-hearthfire-valley.jsonl", Valley2 = "2026-11-14-mine-corner-valley.jsonl";
+        const string Valley4 = "2026-11-14-camp-combiner-hearthfire-valley.jsonl", Valley2 = "2026-11-14-mine-corner-valley.jsonl", ArrowsLog = "2026-11-14-arrows-stuck-valley.jsonl";
         static CommandLog.Log Log(string file = Valley4) => CommandLog.Read(File.ReadAllLines(Path.Combine(Fixtures.RepoRoot, "docs", "playtest", "replays", file)));
 
         /// <summary>His game up to (not including) this tick, then the rules level given (his build had 6).</summary>
         static Hollowtide.Game.Sim Play(int beforeTick, int rules) => Play(beforeTick, rules, beforeTick);
 
         /// <summary>The same, with the rules level given from tick rulesFrom on (his layout built under today's rules from there).</summary>
-        static Hollowtide.Game.Sim Play(int beforeTick, int rules, int rulesFrom, string file = Valley4)
+        static Hollowtide.Game.Sim Play(int beforeTick, int rules, int rulesFrom, string file = Valley4, int noCircleFrom = -1)
         {
             var log = Log(file);
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", Path.GetFileName(log.Map)));
@@ -35,10 +35,14 @@ namespace Hollowtide.Sim.Tests.Game
             log.RulesOn(sim);
             // His layout, not his fights: no waves (a replay's enemies part from his game's at night 1 and break other belts than his did).
             Assert.True(sim.Apply(new DebugWaveMultiplier(0)).Ok);
+            // A layout past where his hero's walks part from the rebuild: the hero kept alive, the build circle off from this tick (his own game
+            // refused nothing there for distance).
+            if (noCircleFrom >= 0) Assert.True(sim.Apply(new DebugHeroGodMode(true)).Ok);
             foreach (var (tick, cmd) in log.Commands)
             {
                 if (tick >= beforeTick) break;
                 if (tick >= rulesFrom) sim.World.Rules = rules;
+                if (noCircleFrom >= 0 && tick >= noCircleFrom) { sim.Apply(new DebugBuildRadius(0)); noCircleFrom = int.MaxValue; }
                 while (sim.TickCount < tick && sim.Outcome == Outcome.Running) sim.Tick();
                 var applied = sim.Apply(cmd);
                 if (!applied.Ok) Refused.Add($"{tick} {cmd.GetType().Name} {applied.Reason}");
@@ -396,6 +400,91 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 2);
             Assert.Equal(passes, sim.BuildingLinks(1310905).Any(l => l.Out && l.Side == 3));
             Assert.Equal(passes, sim.BuildingLinks(1310767).Any(l => !l.Out && l.Side == 1));
+        }
+        /// <summary>
+        /// Case 22 (15:10 build, ticks 19749 to 22336: "an unloader is feeding a router somehow from a distance"), and the invariant for every fixture:
+        /// nothing passes between two things that are not joined by tiles he can see. Every way out of every building ends on a tile touching it,
+        /// every belt tile gives into a tile touching it. Checked every 500 ticks along his whole seed 2 game.
+        /// </summary>
+        [Fact]
+        public void Every_link_joins_touching_tiles_all_along_his_game()
+        {
+            var log = Log(Valley2);
+            int last = log.Commands[log.Commands.Count - 1].tick;
+            var bad = new System.Collections.Generic.List<string>();
+            for (int at = 2000; at <= last && bad.Count < 20; at += 2000)
+            {
+                var sim = Play(at, World.RulesNow, 0, Valley2);
+                G.Run(sim, 2);
+                foreach (var line in Unjoined(sim)) if (bad.Count < 20) bad.Add($"tick {at}: {line}");
+            }
+            Assert.True(bad.Count == 0, string.Join("\n", bad));
+        }
+
+        static System.Collections.Generic.IEnumerable<string> Unjoined(Hollowtide.Game.Sim sim)
+        {
+            var w = sim.World;
+            var g = w.Grid;
+            var cells = new System.Collections.Generic.List<int>();
+            bool Touch(int idA, int cellB)
+            {
+                cells.Clear();
+                if (!w.TilesOfThing(idA, cells)) return false;
+                foreach (int c in cells) for (int s = 0; s < 4; s++) if (w.Neighbour(c, s) == cellB) return true;
+                return false;
+            }
+            for (int b = 0; b < w.Buildings.High; b++)
+            {
+                if (!w.Buildings.IsAlive(b)) continue;
+                var x = w.Buildings.Items[b];
+                for (int i = 0; i < x.OutWayCount; i++)
+                {
+                    var way = x.OutWays[i];
+                    int cell = way.Kind == OutWayKind.BeltStart ? w.BeltPieces.Items[way.Slot].Cell : way.Kind == OutWayKind.Fork ? w.Splitters.Items[way.Slot].Cell : -1;
+                    bool ok;
+                    if (cell >= 0) ok = Touch(x.Id, cell);
+                    else { cells.Clear(); w.TilesOfThing(w.Buildings.Items[way.Slot].Id, cells); var theirs = new System.Collections.Generic.List<int>(cells); ok = theirs.Exists(c => Touch(x.Id, c)); }
+                    if (!ok) yield return $"{sim.Content.Tables.Buildings[x.Kind].Name} {x.Id} at {x.Pos} gives to {way.Kind} slot {way.Slot} that does not touch it";
+                }
+            }
+            for (int p = 0; p < w.BeltPieces.High; p++)
+            {
+                if (!w.BeltPieces.IsAlive(p)) continue;
+                var q = w.BeltPieces.Items[p];
+                if (q.NextType == BeltNext.Piece && w.BeltPieces.IsAlive(q.NextSlot))
+                {
+                    int nc = w.BeltPieces.Items[q.NextSlot].Cell;
+                    if (nc != q.Cell && System.Math.Abs(nc % g.Width - q.Cell % g.Width) + System.Math.Abs(nc / g.Width - q.Cell / g.Width) != 1) yield return $"belt {q.Id} at {q.Pos} gives to belt {w.BeltPieces.Items[q.NextSlot].Id} at {w.BeltPieces.Items[q.NextSlot].Pos}";
+                }
+                else if (q.NextType == BeltNext.Building && w.Buildings.IsAlive(q.NextSlot) && !Touch(w.Buildings.Items[q.NextSlot].Id, q.Cell))
+                    yield return $"belt {q.Id} at {q.Pos} gives to {sim.Content.Tables.Buildings[w.Buildings.Items[q.NextSlot].Kind].Name} at {w.Buildings.Items[q.NextSlot].Pos}";
+            }
+        }
+        /// <summary>
+        /// Case 27 (19:24 build, shot 19-43-20: "Arrows are stuck east"): his iron arrows run east into the router at (10.5,11.5), whose way out
+        /// east goes one tile into the flame tower at (13,11) and whose way south goes to the router at (10.5,9.5), which gives into the flame towers
+        /// at (12,9) and (12,7). Flame towers take fire pots and coal, never arrows: nothing past that router takes them, so it takes nothing in and
+        /// the belt packs. No router fault; the card now says so (IdleReason.NoTaker, "nothing it leads to takes this").
+        /// </summary>
+        [Fact]
+        public void A_router_whose_exits_all_end_at_flame_towers_says_nothing_there_takes_its_arrows()
+        {
+            var sim = Play(19700, World.RulesNow, 0, ArrowsLog, noCircleFrom: 15000);
+            var w = sim.World;
+            // His pile of iron arrows came from the fights; here they are put on his line a few tiles before the router, as his unloader sent them.
+            int iron = sim.State.ItemIndex("iron_arrow");
+            int feed = w.BeltOn(w.Grid.CellOf(new Vec2(6.5f, 11.5f)));
+            Assert.True(feed >= 0, "his line along y 11.5");
+            for (int t = 0; t < 20 * 30; t++) { w.SeedBeltItem(w.BeltPieces.Items[feed].Id, iron, 0f); sim.Tick(); }
+            int cell = w.Grid.CellOf(new Vec2(10.5f, 11.5f));
+            int slot = w.BuildingOn(cell);
+            Assert.True(slot >= 0, "no router at (10.5,11.5)");
+            var links = sim.BuildingLinks(w.Buildings.Items[slot].Id).ToList();
+            Assert.Contains(links, l => !l.Out && l.Side == 3);                                     // fed from the west
+            Assert.True(w.Buildings.Items[slot].CrossCount <= 1, $"{w.Buildings.Items[slot].CrossCount} inside");   // at most the one it took before its ways filled
+            int inSlot = w.BeltOn(w.Grid.CellOf(new Vec2(9.5f, 11.5f)));
+            string front = inSlot < 0 ? "no belt" : $"{w.BeltPieces.Items[inSlot].ItemCount} items, front {(w.BeltPieces.Items[inSlot].Head >= 0 ? sim.State.ItemName(w.BeltItems.item[w.BeltPieces.Items[inSlot].Head]) + " at " + w.BeltItems.dist[w.BeltPieces.Items[inSlot].Head] : "-")}";
+            Assert.True(w.Buildings.Items[slot].Idle == IdleReason.NoTaker, $"idle {w.Buildings.Items[slot].Idle}, stall {w.Buildings.Items[slot].Stall}; the tile in: {front}; links {string.Join(" ", links.Select(l => (l.Out ? "out " : "in ") + l.Side + " " + l.OtherKind))}");
         }
     }
 }

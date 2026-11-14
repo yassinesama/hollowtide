@@ -153,7 +153,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(all, fed == towers.Count);
         }
 
-        [Theory(Skip = "open, 14 Nov evening: a minute through a plain belt 108 items, through a router 98 under level 9 too (the leftover step in and out and a rounding tolerance did not change it); C3 continues")]
+        [Theory]
         [InlineData(World.RulesCornerJoin, false)]
         [InlineData(World.RulesNow, true)]
         public void A_router_passes_what_a_belt_passes_and_its_items_never_jump(int rules, bool even)

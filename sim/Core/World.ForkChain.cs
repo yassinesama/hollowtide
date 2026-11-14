@@ -202,7 +202,8 @@ namespace Hollowtide.Core
                     float stop = f.Leg1 + f.Leg2;
                     if (i > 0) stop = Math.Min(stop, stop - CrossLeft(m.Crossing[i - 1]) - spacing); // ways in differ: spacing is what is left to go
                     if (i == 0 && level9) leadOver = Math.Max(0f, f.Dist + step - stop);   // level 9: what the lead has left of its step goes on with it out
-                    if (f.Dist + step <= stop) f.Dist += step;
+                    if (level9 && f.Dist + step > stop - 1e-3f && stop > f.Dist) f.Dist = stop;   // level 9: steps adding up a hair short of the end are at it
+                    else if (f.Dist + step <= stop) f.Dist += step;
                     else if (stop > f.Dist) f.Dist = stop;
                 }
                 if (m.OutWayCount == 0) continue;
@@ -241,7 +242,8 @@ namespace Hollowtide.Core
                 var from = MergeFeederPoint(ref m, feeder);
                 var to = SideNearest(m.Pos, m.Half, WayPoint(m.OutWays[way]));
                 var next = new ForkItem { Item = item, From = from, To = to, Way = way, Leg1 = Vec2.Dist(from, m.Pos), Leg2 = Vec2.Dist(m.Pos, to), Dist = peekLeft };
-                if (m.CrossCount > 0 && CrossLeft(m.Crossing[m.CrossCount - 1]) + spacing > next.Leg1 + next.Leg2) continue;
+                // Level 9: ten steps of a spacing come to a hair under it in floats; that hair no longer holds the next item back a tick.
+                if (m.CrossCount > 0 && CrossLeft(m.Crossing[m.CrossCount - 1]) + spacing > next.Leg1 + next.Leg2 + (level9 ? 1e-3f : 0f)) continue;
                 MergeTake(s, feeder);
                 m.OutRoundRobin = way + 1;
                 m.Crossing[m.CrossCount++] = next;

@@ -973,6 +973,7 @@ namespace Hollowtide.UI
             HolderFrame(s);
             // A finger does not hover: on touch, hints under the finger only while placing.
             if (IsTouch && !Placement.Active) cursorText = null;
+            SocketArrows(s);   // before the hover returns below: skipped, its arrows stayed up (14 Nov, world's perf file)
             if (input.overUi && top.RedHovered && !IsTouch) { cursor.Show(redIds.Count == 1 ? "1 building stopped. Click to go there" : redIds.Count + " buildings stopped. Click for the next", UiKit.Text, input.mouse); return; }
             if (input.overUi && statsCard.HoverTip != null && !IsTouch) { cursor.Show(statsCard.HoverTip, UiKit.Text, input.mouse); return; }
             if (input.overUi && perf.HoverTip != null && !IsTouch) { cursor.Show(perf.HoverTip, UiKit.Text, input.mouse); return; }
@@ -982,8 +983,10 @@ namespace Hollowtide.UI
             bool showBill = !ended && Placement.Active && !(input.overUi && !Placement.Dragging);
             cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse, showBill ? Placement.CursorBill : null, s.Pile);
             HoverCard(s, input);
-            SocketArrows(s);
         }
+
+        // Every ghost's pieces, once a frame after all of them are done (14 Nov: no GameObject per piece any more).
+        void LateUpdate() => Ghost.RenderAll();
 
         // ----- F12: a picture of the whole screen -----
         // Saved to ~/Desktop/hollowtide-shots/hollowtide-<date>-<time>.png (no spaces, so a click on the

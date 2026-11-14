@@ -1910,6 +1910,29 @@ namespace Hollowtide.UI.Test
                 if (holdWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), holdWrong.ToString());
             }
 
+            // Leaks (14 Nov, Yassine: "we MUST reuse objects always and not create / remove"): the belt tool opened and closed
+            // 200 times over buildings; renderers and materials must not grow. Checked into ui-overlaps.txt.
+            {
+                int Renderers() => Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Length;
+                int Materials() => Resources.FindObjectsOfTypeAll<Material>().Length;
+                var over = game.State.buildings.FindAll(x => !x.wrecked);
+                ui.PickTool("belt"); Mouse(over[0].pos); yield return Frames(3); ui.Placement.Cancel(); yield return Frames(3);
+                int r0 = Renderers(), m0 = Materials(), g0 = Ghost.MaterialCount;
+                for (int i = 0; i < 200; i++)
+                {
+                    ui.PickTool("belt");
+                    Mouse(over[i % over.Count].pos);
+                    yield return Frames(1);
+                    ui.Placement.Cancel();
+                    yield return Frames(1);
+                }
+                yield return Frames(3);
+                int r1 = Renderers(), m1 = Materials(), g1 = Ghost.MaterialCount;
+                Debug.Log("ui shot: leaks, 200 belt tools: renderers " + r0 + " to " + r1 + ", materials " + m0 + " to " + m1 + ", ghost materials " + g0 + " to " + g1);
+                if (r1 > r0 || m1 - m0 > g1 - g0 || g1 > 40)   // ghost materials: at most one per shader and draw band, 34 in all System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "leaks: 200 belt tools over buildings grew renderers " + r0 + " to " + r1 + ", materials " + m0 + " to " + m1 + ", ghost materials " + g0 + " to " + g1 + "\n");
+                ui.ScriptedInput = null;
+            }
+
             // A hold swept over two buildings takes both, a press alone takes one: the log says.
             var swept = game.State.buildings.FindAll(x => !x.wrecked && x.kind != "storehouse");
             int before = game.State.buildings.Count;

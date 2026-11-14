@@ -4,19 +4,30 @@ using UnityEngine;
 namespace Hollowtide.UI
 {
     // See through boxes on the ground: the placement ghost, belt and wall lines while drawing,
-    // the dismantle highlight and the selection marker. A small pool, reused every frame.
+    // the dismantle highlight, the socket arrows and the selection marker.
+    //
+    // 14 Nov (world's perf file, day 5: frames 34 to 38 ms, 4300 to 6600 draw calls, "SocketArrows/piece" 672 enabled,
+    // Hollowtide/Glow materials 230 to 1094): no GameObject and no material per piece any more. Begin and End collect the
+    // frame's pieces; RenderAll (once a frame, HollowtideUI.LateUpdate) draws the last finished list with one shared
+    // material per shader and draw order, the colour passed per piece. A skipped Begin/End keeps the last list, as before,
+    // but nothing piles up: the list is exactly what the last End had.
     public class Ghost
     {
-        readonly Transform root;
-        readonly List<(Transform t, Material m)> pieces = new List<(Transform, Material)>();
-        readonly Mesh cube;
+        struct Piece { public Matrix4x4 m; public Color c; }
+
+        static readonly List<Ghost> live = new List<Ghost>();
+        static readonly Dictionary<(Shader, int), Material> materials = new Dictionary<(Shader, int), Material>();
+        static Mesh cube;
+        static MaterialPropertyBlock block;
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), PlainColor = Shader.PropertyToID("_Color");
+
+        readonly List<Piece> building = new List<Piece>(), shown = new List<Piece>();
         readonly Shader shader;
-        int used;
+        readonly bool overAll;
+        public readonly string Name;
 
         // Pieces drawn over everything, belts and buildings included: the ghost's arrows.
         public Ghost Over { get; private set; }
-
-        readonly bool overAll;
 
         public Ghost(string name) : this(name, "Hollowtide/Glow") { Over = new Ghost(name + "Over", "Hollowtide/GhostOver"); }
 
@@ -26,38 +37,27 @@ namespace Hollowtide.UI
 
         Ghost(string name, string shaderName)
         {
-            root = new GameObject(name).transform;
+            Name = name;
             overAll = shaderName == "Hollowtide/GhostOver";
-            var tmp = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            cube = tmp.GetComponent<MeshFilter>().sharedMesh;
-            Object.Destroy(tmp);
+            if (cube == null)
+            {
+                var tmp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                cube = tmp.GetComponent<MeshFilter>().sharedMesh;
+                Object.Destroy(tmp);
+            }
             shader = Shader.Find(shaderName);
             if (shader == null) shader = Shader.Find("Hollowtide/Glow");
             if (shader == null) shader = Shader.Find("UI/Default");
+            live.Add(this);
         }
 
-        public void Begin() { used = 0; Over?.Begin(); }
+        public void Begin() { building.Clear(); Over?.Begin(); }
 
         // center and size in Unity metres, yaw in Unity degrees around up.
         public void Box(Vector3 center, Vector3 size, float yaw, Color color)
         {
-            if (used == pieces.Count)
-            {
-                var go = new GameObject("piece");
-                go.transform.SetParent(root, false);
-                go.AddComponent<MeshFilter>().sharedMesh = cube;
-                var m = new Material(shader);
-                m.renderQueue = 3100;
-                go.AddComponent<MeshRenderer>().sharedMaterial = m;
-                go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                pieces.Add((go.transform, m));
-            }
-            var (t, mat) = pieces[used++];
-            if (!t.gameObject.activeSelf) t.gameObject.SetActive(true);
-            t.position = center; t.localScale = size; t.rotation = Quaternion.Euler(0, yaw, 0);
-            if (overAll) mat.renderQueue = 4000 + used;   // drawn in call order: an arrow's dark edge, then the arrow
-            mat.SetColor("_BaseColor", color);
-            mat.color = color;
+            if (building.Count >= Cap) return;   // a cap: a runaway caller cannot pile up draws
+            building.Add(new Piece { m = Matrix4x4.TRS(center, Quaternion.Euler(0, yaw, 0), size), c = color });
         }
 
         // A flat bar on the ground from a to b (sim metres).
@@ -94,8 +94,43 @@ namespace Hollowtide.UI
         public void End()
         {
             Over?.End();
-            for (int i = used; i < pieces.Count; i++)
-                if (pieces[i].t.gameObject.activeSelf) pieces[i].t.gameObject.SetActive(false);
+            shown.Clear();
+            shown.AddRange(building);
+        }
+
+        public const int Cap = 3000;   // pieces per ghost and frame
+        public int Shown => shown.Count;                       // shots and the perf file: pieces drawn each frame
+        public static int MaterialCount => materials.Count;    // never more than one per shader and draw order
+
+        // Draws every ghost's last finished list. Once a frame, after every Begin/End of the frame.
+        public static void RenderAll()
+        {
+            if (cube == null) return;
+            block ??= new MaterialPropertyBlock();
+            foreach (var g in live) g.Render();
+        }
+
+        // Over everything, pieces are drawn in call order (an arrow's dark edge, then the arrow): the order is kept in
+        // 16 bands of render queue, so the materials stay few.
+        const int Bands = 16;
+        void Render()
+        {
+            for (int i = 0; i < shown.Count; i++)
+            {
+                int queue = overAll ? 4000 + (int)((long)i * Bands / System.Math.Max(1, shown.Count)) : 3100;
+                block.SetColor(BaseColor, shown[i].c);
+                block.SetColor(PlainColor, shown[i].c);
+                // DrawMesh copies the block at the call, so one block serves every piece.
+                Graphics.DrawMesh(cube, shown[i].m, MaterialFor(shader, queue), 0, null, 0, block, false, false);
+            }
+        }
+
+        static Material MaterialFor(Shader shader, int queue)
+        {
+            if (materials.TryGetValue((shader, queue), out var m)) return m;
+            m = new Material(shader) { renderQueue = queue };
+            materials[(shader, queue)] = m;
+            return m;
         }
 
         // The ground's height under a point (11 Nov, the valley's high ground is 3 m up): set by the

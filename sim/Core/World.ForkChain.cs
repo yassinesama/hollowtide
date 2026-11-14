@@ -226,6 +226,29 @@ namespace Hollowtide.Core
                         if (other >= 0 && other != lead.Way && GiveOut(m.OutWays[other], lead.Item, spacing, m.Pos, events)) { lead.Way = other; gone = true; }
                     }
                     if (!gone && !toJunction) m.Stall = NoWayTakes(ref m, lead.Item) ? StallReason.NoTaker : StallReason.OutputFull;   // the card says why it holds it
+                    // 14 Nov evening (his tower column's head: "I deleted the router and re-created it and then it worked"; his rule: a full exit
+                    // never holds up the others): from level 10 a lead that has waited 1 s at its exit gives it up when another can take it now, and
+                    // slides from where it stands back through the centre to that one.
+                    if (!gone && Rules >= RulesExitGiveUp)
+                    {
+                        if (leadWaited == null || leadWaited.Length < Buildings.High) Array.Resize(ref leadWaited, Math.Max(64, Buildings.High * 2));
+                        leadWaited[s] += dt;
+                        if (leadWaited[s] >= 1f)
+                        {
+                            int other = OpenWayBut(ref m, lead.Item, spacing, lead.Way);
+                            if (other >= 0)
+                            {
+                                var here = lead.To;
+                                lead.Way = other;
+                                lead.From = here;
+                                lead.To = SideNearest(m.Pos, m.Half, WayPoint(m.OutWays[other]));
+                                lead.Leg1 = Vec2.Dist(here, m.Pos); lead.Leg2 = Vec2.Dist(m.Pos, lead.To);
+                                lead.Dist = 0f;
+                                leadWaited[s] = 0f;
+                            }
+                        }
+                    }
+                    if (gone && leadWaited != null && s < leadWaited.Length) leadWaited[s] = 0f;
                     if (gone)
                     {
                         m.LastOutSide = (byte)SideToward(m.Pos, WayPoint(m.OutWays[lead.Way]));
@@ -378,6 +401,25 @@ namespace Hollowtide.Core
                 if (KindTakes(Tables.Buildings[Buildings.items[slot].Kind], item)) return true;
             }
             return false;
+        }
+
+        /// <summary>Per router (building slot): seconds its lead has waited at its exit (level 10; at 1 s it gives that exit up). Out of the hash.</summary>
+        [SaveAdded] float[] leadWaited;
+
+        /// <summary>A way out other than this one that can take the item now (room on a belt, a building that takes it), in turn from the round robin; -1 for none.</summary>
+        int OpenWayBut(ref Building m, int item, float spacing, int but)
+        {
+            for (int t = 0; t < m.OutWayCount; t++)
+            {
+                int i = (m.OutRoundRobin + t) % m.OutWayCount;
+                if (i == but) continue;
+                var w = m.OutWays[i];
+                bool can = w.Kind == OutWayKind.BeltStart ? CanAppend(w.Slot, spacing)
+                    : w.Kind == OutWayKind.Fork ? ForkRoom(w.Slot, spacing)
+                    : Working(w.Slot) && !IsJunction(w.Slot) && Accepts(Buildings.items[w.Slot], item);
+                if (can) { m.OutRoundRobin = i + 1; return i; }
+            }
+            return -1;
         }
 
         /// <summary>The way out of this merge on this side of it, or -1.</summary>

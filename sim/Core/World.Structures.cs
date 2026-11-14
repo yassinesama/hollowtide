@@ -279,8 +279,9 @@ namespace Hollowtide.Core
         /// piece; 4 a building feeds a hand drawn belt leaving it; 5 the small build circle by day too in the cold months; 6 the player's own aim at
         /// what their shots can hurt before an enemy immune to them; 7 a line drawn from a building and let go beside a belt's way in runs on into it (and the other 14 Nov evening belt and router rules); 8 a
         /// building joined onto the side of a line's first tile with nothing coming in behind it makes that tile a corner (and the other 14 Nov evening
-        /// rules); 9 routers: an item keeps the exit it chose, waits for it, a router passes what a belt passes (the router review, section C).</summary>
-        public const int RulesNightCircle = 1, RulesDeposits = 2, RulesWallQueue = 3, RulesFeedBeside = 4, RulesColdCircle = 5, RulesAimHurtable = 6, RulesRunOnIntoBelt = 7, RulesCornerJoin = 8, RulesRouterFlow = 9, RulesNow = 9;
+        /// rules); 9 routers: an item keeps the exit it chose, waits for it, a router passes what a belt passes (the router review, section C); 10 a router's
+        /// item that has waited 1 s at an exit that cannot take it gives that exit up and slides back to choose another that can.</summary>
+        public const int RulesNightCircle = 1, RulesDeposits = 2, RulesWallQueue = 3, RulesFeedBeside = 4, RulesColdCircle = 5, RulesAimHurtable = 6, RulesRunOnIntoBelt = 7, RulesCornerJoin = 8, RulesRouterFlow = 9, RulesExitGiveUp = 10, RulesNow = 10;
         bool OldDeposits => Rules < RulesDeposits;
 
         /// <summary>14 Nov: the extractors working this node (standing or rising, not ruins; the one being moved not counted).</summary>

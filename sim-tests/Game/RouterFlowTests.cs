@@ -248,5 +248,75 @@ namespace Hollowtide.Sim.Tests.Game
             output.WriteLine(string.Join(", ", got.Select(g => $"{g.Item1}: {g.Item2}")));
             Assert.All(got, g => Assert.True(g.Item2 > 0, $"{g.Item1} got nothing"));
         }
+        /// <summary>
+        /// Case 27 (corrected by Yassine: the router at the head of his tower column, re-placed, worked again): three routers touching, A fed from
+        /// the west, B east of A, C north of B with a belt leaving C north to more towers; towers round them. Built in three orders, the towers
+        /// round them get the same.
+        /// </summary>
+        [Theory]
+        [InlineData("ABC", true)] [InlineData("ACB", true)] [InlineData("BAC", true)] [InlineData("BCA", true)] [InlineData("CAB", true)] [InlineData("CBA", true)]
+        [InlineData("ABC", false)] [InlineData("ACB", false)] [InlineData("BAC", false)] [InlineData("BCA", false)] [InlineData("CAB", false)] [InlineData("CBA", false)]
+        public void Three_routers_feed_the_same_whatever_order_they_were_placed_in(string order, bool beltsFirst)
+        {
+            var sim = G.Rich(map: G.Treeless());
+            var w = sim.World;
+            var at = new Dictionary<char, Vec2> { ['A'] = T(6, 6), ['B'] = T(7, 6), ['C'] = T(7, 7) };
+            void Belts()
+            {
+                Assert.True(sim.Apply(new PlaceBelt(L(T(2, 6), T(5, 6))) { PressedOn = 0, ReleasedOn = 0 }).Ok);   // the feed into A from the west
+                Assert.True(sim.Apply(new PlaceBelt(L(T(7, 8), T(7, 12))) { PressedOn = 0, ReleasedOn = 0 }).Ok);  // on north from C
+            }
+            if (beltsFirst) Belts();
+            foreach (char r in order) Assert.True(sim.Apply(new PlaceBuilding(CommandLog.Junction, at[r], 0) { ByPlayer = true }).Ok);
+            if (!beltsFirst) Belts();
+            var towers = new List<int>();
+            foreach (var foot in new[] { G.Foot(5, 7, 2), G.Foot(8, 5, 2), G.Foot(6, 4, 2), G.Foot(8, 7, 2) })
+            {
+                var tw = sim.Apply(new PlaceBuilding("arrow_tower", foot, 0) { ByPlayer = true });
+                Assert.True(tw.Ok, tw.Reason);
+                towers.Add(tw.Id);
+            }
+            G.Run(sim, 20 * 10);
+            int plank = Item(sim, "plank");
+            for (int t = 0; t < 20 * 60; t++) { w.SeedBeltItem(w.BeltPieces.Items[PieceAt(sim, T(2, 6))].Id, plank, 0f); sim.Tick(); }
+            var got = towers.Select(id => { Assert.True(w.Buildings.TryResolve(id, out int ts)); return sim.State.Arrows(w.Buildings.Items[ts]) + w.Buildings.Items[ts].StockTotal; }).ToList();
+            int north = 0; for (int y = 8; y <= 12; y++) north += Count(sim, T(7, y));
+            output.WriteLine($"{order} belts {(beltsFirst ? "first" : "after")}: towers {string.Join(", ", got)}, north belt {north} items");
+            Assert.All(got, g => Assert.True(g > 0, $"{order}: a tower got nothing ({string.Join(", ", got)})"));
+            Assert.True(north > 0, $"{order}: nothing went on north");
+        }
+        [Theory]
+        [InlineData(World.RulesRouterFlow, false)]
+        [InlineData(World.RulesNow, true)]
+        public void An_item_held_by_a_full_exit_gives_it_up_after_a_second(int rules, bool givesUp)
+        {
+            // 14 Nov evening, level 10 (his rule: a full exit never holds up the others): an item heading for an exit that stays full gives it up
+            // after a second and goes by another that can take it.
+            var (sim, router) = Cross(rules);
+            var w = sim.World;
+            Assert.True(w.Buildings.TryResolve(router, out int rs));
+            int wood = Item(sim, "wood");
+            w.SeedBeltItem(w.BeltPieces.Items[PieceAt(sim, T(5, 6))].Id, wood, 0.9f);
+            int heading = -1;
+            bool packed = false;
+            var eastTiles = new[] { T(7, 6), T(8, 6), T(9, 6), T(10, 6) };
+            var northTiles = new[] { T(6, 7), T(6, 8), T(6, 9), T(6, 10) };
+            for (int t = 0; t < 20 * 5; t++)
+            {
+                ref readonly var m = ref w.Buildings.Items[rs];
+                if (heading < 0 && m.CrossCount > 0) heading = Side(m.Crossing[0].To - m.Pos);
+                if (heading >= 0 && !packed)
+                {
+                    // the belt it heads for packs full and stays so (its open end holds what comes)
+                    foreach (var at in (heading == East ? eastTiles : northTiles).Reverse()) { int id = w.BeltPieces.Items[PieceAt(sim, at)].Id; w.SeedBeltItem(id, wood, 0.9f); w.SeedBeltItem(id, wood, 0.15f); }
+                    packed = true;
+                }
+                sim.Tick();
+            }
+            Assert.True(heading == East || heading == North);
+            int other = (heading == East ? northTiles : eastTiles).Sum(p => Count(sim, p));
+            output.WriteLine($"rules {rules}: headed {heading}, the other way got {other}");
+            Assert.Equal(givesUp, other > 0);
+        }
     }
 }

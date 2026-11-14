@@ -109,6 +109,7 @@
   "plateaus": [],
   "rifts": [],
   "dayOnly": true,
+  "buildAnywhere": true,
   "prebuilt": {
     "buildings": [
       {

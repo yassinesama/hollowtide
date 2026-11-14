@@ -85,6 +85,7 @@ def belt_lab():
     # East: the Hearthfire at (14, 4) and a storehouse below it at (14, -5). Free ground from x -15 to x 11: about 28 tiles.
     m = base("Test: belt lab", [14, 4], [])
     m["dayOnly"] = True
+    m["buildAnywhere"] = True   # no build circle round the hero (sim, 13 Nov)
     m["startPile"] = {"wood": 500, "stone": 300, "plank": 500, "block": 300, "iron": 300, "coal": 200}
     m["nodes"] = [
         {"id": "lab_stone_1", "kind": "quarry", "pos": [-20, 6], "radius": 2.5, "amount": 2000, "purity": 1.0},

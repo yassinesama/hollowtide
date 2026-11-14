@@ -1518,14 +1518,44 @@ namespace Hollowtide.Core
         /// What a breaker goes for, of everything of ours within sight: walls first, then buildings, then belt pieces and splitters last,
         /// so a wall in front of a belt protects it. The nearest within that class; ties go to the lower id. 0 when nothing is in sight.
         /// </summary>
-        int FindSmash(Vec2 pos, float sight, EnemyKind by = null)
+        /// <summary>
+        /// 14 Nov evening (his cold-months game, 1383 roamers on the dead soil, 70 ms a tick in FindSmash): per block of BlockTiles by BlockTiles
+        /// tiles, whether any wall, building, belt tile, bridge or fork stands on it, remade when the layout changes. A query asks a handful of
+        /// blocks instead of every tile, or every structure, round an enemy.
+        /// </summary>
+        [SaveAdded] bool[] structureBlocks;
+        [SaveAdded] int structureBlocksVersion = -1;
+        const int BlockTiles = 8;
+
+        bool BlocksHoldStructures(int x0, int y0, int x1, int y1)
+        {
+            int bw = (Grid.Width + BlockTiles - 1) / BlockTiles, bh = (Grid.Height + BlockTiles - 1) / BlockTiles;
+            if (structureBlocks == null || structureBlocks.Length != bw * bh || structureBlocksVersion != LayoutVersion)
+            {
+                if (structureBlocks == null || structureBlocks.Length != bw * bh) structureBlocks = new bool[bw * bh];
+                Array.Clear(structureBlocks, 0, structureBlocks.Length);
+                for (int c = 0; c < Grid.CellCount; c++)
+                    if (buildingAt[c] != 0 || beltAt[c] != 0 || bridgeAt[c] != 0 || forkAt[c] != 0 || Grid.edgeNorth[c] != 0 || Grid.edgeEast[c] != 0)
+                        structureBlocks[(c / Grid.Width) / BlockTiles * bw + (c % Grid.Width) / BlockTiles] = true;
+                structureBlocksVersion = LayoutVersion;
+            }
+            int bx0 = Math.Max(0, x0 - 1) / BlockTiles, by0 = Math.Max(0, y0 - 1) / BlockTiles;   // a wall on an edge belongs to the tile below or left of it
+            int bx1 = Math.Min(Grid.Width - 1, x1) / BlockTiles, by1 = Math.Min(Grid.Height - 1, y1) / BlockTiles;
+            for (int by = by0; by <= by1; by++)
+                for (int bx = bx0; bx <= bx1; bx++)
+                    if (structureBlocks[by * bw + bx]) return true;
+            return false;
+        }
+
+        /// <summary>Tests only: FindSmash as it was, every structure of the map scanned; the tile scan must give the same answer.</summary>
+        internal int FindSmashEverywhere(Vec2 pos, float sight, EnemyKind by = null)
         {
             int best = 0, bestClass = int.MaxValue;
             float bestD = float.MaxValue;
             void Consider(int id, int cls, float d, Vec2 at)
             {
                 if (d > sight) return;
-                if (by != null && !MeleeReaches(by, pos, at)) return; // 11 Nov night: on another floor, it cannot hit it from here
+                if (by != null && !MeleeReaches(by, pos, at)) return;
                 if (cls < bestClass || (cls == bestClass && (d < bestD || (d == bestD && id < best)))) { best = id; bestClass = cls; bestD = d; }
             }
             for (int w = 0; w < Walls.High; w++)
@@ -1536,6 +1566,47 @@ namespace Hollowtide.Core
                 if (BeltPieces.IsAlive(p)) Consider(BeltPieces.items[p].Id, 2, DistPointSegment(pos, BeltPieces.items[p].From, BeltPieces.items[p].To), BeltPieces.items[p].Pos);
             for (int p = 0; p < Splitters.High; p++)
                 if (Splitters.IsAlive(p)) Consider(Splitters.items[p].Id, 2, Vec2.Dist(pos, Splitters.items[p].Pos), Splitters.items[p].Pos);
+            return best;
+        }
+
+        internal int FindSmashNear(Vec2 pos, float sight, EnemyKind by = null) => FindSmash(pos, sight, by);
+
+        int FindSmash(Vec2 pos, float sight, EnemyKind by = null)
+        {
+            int best = 0, bestClass = int.MaxValue;
+            float bestD = float.MaxValue;
+            void Consider(int id, int cls, float d, Vec2 at)
+            {
+                if (d > sight) return;
+                if (by != null && !MeleeReaches(by, pos, at)) return; // 11 Nov night: on another floor, it cannot hit it from here
+                if (cls < bestClass || (cls == bestClass && (d < bestD || (d == bestD && id < best)))) { best = id; bestClass = cls; bestD = d; }
+            }
+            // 14 Nov evening (Yassine: "don't we have that map built ... Can't we reuse something like that?"): only the tiles within sight are
+            // asked, through the tile maps the world keeps (buildings, belt tiles, bridges, forks, wall edges), not every structure of the map.
+            // Anything within sight touches a tile whose centre is within sight plus half a tile's diagonal, so the answer is the same as the
+            // whole scan (ties still go to the smaller id): no rules level.
+            int r = (int)Math.Ceiling(sight / Grid.CellSize) + 1;
+            int cx = Grid.CellX(pos.x), cy = Grid.CellY(pos.y);
+            // First the coarse map (an 8 by 8 tile block holds a structure or not): nothing in the blocks round it, nothing to find.
+            if (!BlocksHoldStructures(cx - r, cy - r, cx + r, cy + r)) return 0;
+            int bw = (Grid.Width + BlockTiles - 1) / BlockTiles;
+            for (int y = Math.Max(0, cy - r); y <= Math.Min(Grid.Height - 1, cy + r); y++)
+                for (int x = Math.Max(0, cx - r); x <= Math.Min(Grid.Width - 1, cx + r); x++)
+                {
+                    if (!structureBlocks[y / BlockTiles * bw + x / BlockTiles]) { x = (x / BlockTiles + 1) * BlockTiles - 1; continue; }   // an empty block: on to the next one
+                    int c = y * Grid.Width + x;
+                    int en = Grid.edgeNorth[c], ee = Grid.edgeEast[c];
+                    if (en != 0 && Walls.TryResolve(en, out int wn)) Consider(en, 0, DistPointSegment(pos, Walls.items[wn].From, Walls.items[wn].To), WallSpot(pos, Walls.items[wn].From, Walls.items[wn].To));
+                    if (ee != 0 && Walls.TryResolve(ee, out int we)) Consider(ee, 0, DistPointSegment(pos, Walls.items[we].From, Walls.items[we].To), WallSpot(pos, Walls.items[we].From, Walls.items[we].To));
+                    int b = buildingAt[c] - 1;
+                    if (b >= 0 && Working(b)) Consider(Buildings.items[b].Id, 1, RectGap(pos, Buildings.items[b]), Buildings.items[b].Pos);
+                    int bp = beltAt[c] - 1;
+                    if (bp >= 0 && BeltPieces.IsAlive(bp)) Consider(BeltPieces.items[bp].Id, 2, DistPointSegment(pos, BeltPieces.items[bp].From, BeltPieces.items[bp].To), BeltPieces.items[bp].Pos);
+                    int up = bridgeAt[c] - 1;
+                    if (up >= 0 && BeltPieces.IsAlive(up)) Consider(BeltPieces.items[up].Id, 2, DistPointSegment(pos, BeltPieces.items[up].From, BeltPieces.items[up].To), BeltPieces.items[up].Pos);
+                    int fk = forkAt[c] - 1;
+                    if (fk >= 0 && Splitters.IsAlive(fk)) Consider(Splitters.items[fk].Id, 2, Vec2.Dist(pos, Splitters.items[fk].Pos), Splitters.items[fk].Pos);
+                }
             return best;
         }
 
@@ -2194,25 +2265,6 @@ namespace Hollowtide.Core
         /// A day roamer: a unit (a special one too) within RoamSight and not far past its leash, it goes for (the fight itself is the plain unit-in-reach
         /// rule); else the nearest building, wall or belt within RoamSight, it walks up to and hits; else it strolls to a random point within its leash.
         /// </summary>
-        /// <summary>Per home tile: the layout version it was last looked at, and whether a wall, building, belt or fork stood within reach of it then.</summary>
-        [SaveAdded] Dictionary<int, int> roamHomeVersion, roamHomeNear;
-
-        /// <summary>Something a roamer of this home could go for: within its leash plus RoamSight (plus a building's half) of home. Remade when the layout changes.</summary>
-        bool HomeHasTargets(Vec2 home, float leash)
-        {
-            roamHomeVersion ??= new Dictionary<int, int>(); roamHomeNear ??= new Dictionary<int, int>();
-            int key = Grid.CellOf(home) * 64 + Math.Min(63, (int)leash);
-            if (roamHomeVersion.TryGetValue(key, out int v) && v == LayoutVersion) return roamHomeNear[key] != 0;
-            float r = leash + RoamSight + 4f;
-            bool near = false;
-            for (int w = 0; w < Walls.High && !near; w++) if (Walls.IsAlive(w) && DistPointSegment(home, Walls.items[w].From, Walls.items[w].To) <= r) near = true;
-            for (int b = 0; b < Buildings.High && !near; b++) if (Buildings.IsAlive(b) && b != goalSlot && Vec2.Dist(home, Buildings.items[b].Pos) <= r + Buildings.items[b].Half) near = true;
-            for (int p = 0; p < BeltPieces.High && !near; p++) if (BeltPieces.IsAlive(p) && Vec2.Dist(home, BeltPieces.items[p].Pos) <= r) near = true;
-            for (int p = 0; p < Splitters.High && !near; p++) if (Splitters.IsAlive(p) && Vec2.Dist(home, Splitters.items[p].Pos) <= r) near = true;
-            roamHomeVersion[key] = LayoutVersion; roamHomeNear[key] = near ? 1 : 0;
-            return near;
-        }
-
         void StepRoamer(int s, EnemyKind k, Vec2 pos, float reach, float step, EventBuffer events)
         {
             var e = Enemies;
@@ -2224,9 +2276,7 @@ namespace Hollowtide.Core
                 MoveEnemy(s, k, pos, (new Vec2(Units.x[u], Units.y[u]) - pos).Normalized, step, events);
                 return;
             }
-            // 14 Nov evening (his cold-months game, 1383 roamers on the dead soil: 70 ms a tick, every roamer scanning every wall, building and belt
-            // of the map each tick): from level 9 a roamer looks only when something of ours stands within its leash and sight of home.
-            int sid = k.AttacksNothing || (Rules >= RulesRouterFlow && !HomeHasTargets(home, leash)) ? 0 : FindSmash(pos, RoamSight, k);
+            int sid = k.AttacksNothing ? 0 : FindSmash(pos, RoamSight, k);
             if (sid != 0 && sid != GoalId)
             {
                 Vec2 at;

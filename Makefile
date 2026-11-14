@@ -141,9 +141,10 @@ playtest-admin: quiet
 	$(LOCKED) python3 -I game/tools/playtest.py admin
 
 # Open the game on screen. One copy at a time: two copies alive together crashed the Mac on 6 Nov (tools/one-game.sh).
+# Opens the NEWEST build, quick (build/mac-mono) or full (build/mac), and says which (13 Nov evening).
 play:
 	bash tools/one-game.sh
-	open -n $(UPROJ)/build/mac/Hollowtide.app
+	bash tools/play-newest.sh $(UPROJ)/build/mac/Hollowtide.app $(UPROJ)/build/mac-mono/Hollowtide.app
 
 # The small barracks test map: everything prebuilt and fed, the three units cook from the start.
 play-barracks:
@@ -303,3 +304,26 @@ ui-newcomer-guided: quiet
 # The old Mono player, built beside the normal one (build/mac-mono), only to compare engines. The normal game (make mac) is IL2CPP since 13 Nov: same results as the tournament.
 mac-mono: quiet
 	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.MacMono -logFile $(ULOGS)/build-mac-mono.log
+
+# Quick iteration (Yassine, 13 Nov evening): the fast Mono build for trying changes. Tournament replays are greyed in it;
+# the IL2CPP build (make mac) is made only when replays matter. Same window settings as the normal game.
+.PHONY: quick quick-steps play-quick
+# The build and its smoke under one lock, like make mac: starts hidden, plays the parade in a small muted window, writes and
+# reloads a save (-savecheck), and puts his window settings back after. A failed smoke means the build is not handed over.
+quick: quiet
+	$(LOCKED) $(MAKE) --no-print-directory quick-steps
+
+quick-steps:
+	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.MacMono -logFile $(ULOGS)/build-mac-mono.log
+	python3 -I unity/tools/mac_smoke.py $(UPROJ)/build/mac-mono/Hollowtide.app
+
+play-quick:
+	bash tools/one-game.sh
+	open -n $(UPROJ)/build/mac-mono/Hollowtide.app
+
+
+# The full build (IL2CPP, with replays), whichever is newer.
+.PHONY: play-full
+play-full:
+	bash tools/one-game.sh
+	open -n $(UPROJ)/build/mac/Hollowtide.app

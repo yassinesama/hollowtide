@@ -229,6 +229,9 @@ namespace Hollowtide.World.Editor
             // The app and its program are both called Hollowtide.
             PlayerSettings.productName = "Hollowtide";
             PlayerSettings.forceSingleInstance = true;   // two copies at once panicked the Mac on 2026-11-06
+            // The processor and graphics chip times per frame in the perf log (14 Nov, batching step 0): the 33.3 ms vsync lock hid how
+            // much work a frame really costs. Unity only measures them in a player built with this on.
+            PlayerSettings.enableFrameTimingStats = true;
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.hollowtide.game");
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output)));
             // The player's table of field layouts (TypeDb) is cached in Library/BuildPlayerData and

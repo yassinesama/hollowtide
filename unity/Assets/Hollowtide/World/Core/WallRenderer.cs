@@ -21,6 +21,13 @@ namespace Hollowtide.World
         public IReadOnlyList<string> KindNames;
         int version = -1;
         Transform root;
+        // The walls and posts drawn in batches (14 Nov, batching step 1): one call per piece mesh and material instead of one per piece.
+        readonly RendererBatcher batcher = new RendererBatcher();
+        public int BatchedRenderers => batcher.Taken;
+        public int BatchGroups => batcher.GroupsDrawn;
+
+        // Draws the batched walls, after the gates were lifted this frame.
+        public void DrawBatched() => batcher.Draw();
 
         public void Show(RenderSnapshot s)
         {
@@ -52,6 +59,7 @@ namespace Hollowtide.World
             version = s.WallVersion;
             holders.Clear();
             GateBars.Clear();
+            batcher.Clear();
             if (root != null) Destroy(root.gameObject);
             root = new GameObject("walls").transform;
             root.SetParent(transform, false);
@@ -88,6 +96,7 @@ namespace Hollowtide.World
                 if (stone) WorldKit.Box(root, at + Vector3.up * (size.y + 0.08f), Quaternion.LookRotation(d0), new Vector3(0.95f, 0.16f, 0.95f), mat);
             }
             ends.Clear();
+            batcher.Take(root);
         }
 
         // Any gate kind: the oak gate and each wall's own (gate_plank, gate_stone).

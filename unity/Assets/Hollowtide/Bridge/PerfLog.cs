@@ -68,6 +68,11 @@ namespace Hollowtide.Bridge
         readonly ProfilerRecorder[] memoryRecorders = new ProfilerRecorder[MemoryCounters.Length];
         float nextTop;
         const float TopEvery = 180f;
+        // What a frame really costs, under the vsync lock (14 Nov, batching step 0): Unity's own frame timings, the main thread's work
+        // without its wait for the screen, the render thread and the graphics chip, summed and worst over the sample. The frame's true
+        // cost is the biggest of the three; a frame of 33.3 ms whose cost is 12 ms is waiting for vsync, not slow.
+        readonly FrameTiming[] timing = new FrameTiming[1];
+        double tMain, tRender, tGpu, tCost, wMain, wRender, wGpu, wCost; int timed;
 
         static string F(float v) => float.IsNaN(v) || float.IsInfinity(v) ? "null" : v.ToString("0.###", CultureInfo.InvariantCulture);
         static float Ms(long ticks) => ticks * 1000f / Stopwatch.Frequency;
@@ -156,6 +161,7 @@ namespace Hollowtide.Bridge
                 partFrame[i] = 0;
             }
             frameMs.Add(Time.unscaledDeltaTime * 1000f);
+            TakeTiming();
             float now = Time.unscaledTime;
             if (now >= nextTop) { nextTop = now + TopEvery; try { WriteTop(); } catch (Exception e) { Debug.LogWarning("perf: breakdown failed: " + e.Message); } }
             if (now < nextSample) return;
@@ -204,7 +210,7 @@ namespace Hollowtide.Bridge
             int renderers = 0;
             foreach (var r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
             {
-                if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+                if (!r.enabled || r.forceRenderingOff || !r.gameObject.activeInHierarchy) continue;   // a batched renderer is not its own draw call
                 renderers++;
                 var t = r.transform; string a = null, b = null;
                 while (t.parent != null) { b = a; a = t.name; t = t.parent; }
@@ -220,6 +226,22 @@ namespace Hollowtide.Bridge
                 ",\"materials\":" + Top<Material>(m => m.shader != null ? m.shader.name : "(none)", 8) + ",\"render_textures\":" + rts + ",\"renderers\":" + renderers + ",\"renderers_by_place\":" + gs + "}";
             lock (gate) { try { writer?.WriteLine(line); } catch (Exception) { } }
             Debug.Log("perf: breakdown " + (line.Length > 900 ? line.Substring(0, 900) + "..." : line));
+        }
+
+        void TakeTiming()
+        {
+            try
+            {
+                FrameTimingManager.CaptureFrameTimings();
+                if (FrameTimingManager.GetLatestTimings(1, timing) < 1) return;
+                var f = timing[0];
+                double main = Math.Max(0.0, f.cpuMainThreadFrameTime - f.cpuMainThreadPresentWaitTime), render = f.cpuRenderThreadFrameTime, gpu = f.gpuFrameTime;
+                if (main <= 0.0 && render <= 0.0 && gpu <= 0.0) return;   // not measured (a player built without frame timing stats)
+                double cost = Math.Max(main, Math.Max(render, gpu));
+                tMain += main; tRender += render; tGpu += gpu; tCost += cost; timed++;
+                if (main > wMain) wMain = main; if (render > wRender) wRender = render; if (gpu > wGpu) wGpu = gpu; if (cost > wCost) wCost = cost;
+            }
+            catch (Exception) { }
         }
 
         void WriteSample(bool memory)
@@ -254,6 +276,13 @@ namespace Hollowtide.Bridge
             if (drawCalls.Valid) sb.Append(",\"draw_calls\":").Append(drawCalls.LastValue);
             if (batches.Valid) sb.Append(",\"batches\":").Append(batches.LastValue);
             if (setPass.Valid) sb.Append(",\"setpass_calls\":").Append(setPass.LastValue);
+            sb.Append(",\"vsync\":").Append(QualitySettings.vSyncCount).Append(",\"target_fps\":").Append(Application.targetFrameRate);
+            if (timed > 0)
+                sb.Append(",\"cpu_main_ms\":[").Append(F((float)(tMain / timed))).Append(',').Append(F((float)wMain)).Append(']')
+                  .Append(",\"cpu_render_ms\":[").Append(F((float)(tRender / timed))).Append(',').Append(F((float)wRender)).Append(']')
+                  .Append(",\"gpu_ms\":[").Append(F((float)(tGpu / timed))).Append(',').Append(F((float)wGpu)).Append(']')
+                  .Append(",\"frame_cost_ms\":[").Append(F((float)(tCost / timed))).Append(',').Append(F((float)wCost)).Append(']');
+            tMain = tRender = tGpu = tCost = wMain = wRender = wGpu = wCost = 0.0; timed = 0;
             // The frame's parts, average and worst per frame over the sample.
             sb.Append(",\"parts\":{");
             string slowest = null; float slowestMs = -1f;

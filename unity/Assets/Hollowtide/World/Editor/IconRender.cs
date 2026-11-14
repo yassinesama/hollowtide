@@ -60,6 +60,13 @@ namespace Hollowtide.World.Editor
             made += Shoot(cam, stage, Path.Combine(buildings, "plank.png"), PlankRow);
             // Content's oak pieces with no hex look (design, 9 Nov): the overflow junction and a water belt piece, as built.
             if (Oak.Has("belt_overflow")) made += Shoot(cam, stage, Path.Combine(buildings, "belt_overflow.png"), r => Oak.Make(r, "belt_overflow", Oak.Tread()));   // the treads take the slats, not the palette (content, 9 Nov)
+            // The owed building icons (content's audit, 13 Nov): content's oak models as the game builds them, each only when its
+            // file is in. The gates as one piece of their wall (made GateMade long), the bridge with the belt treads.
+            foreach (var kind in new[] { "ballista_mast", "harpoon_pier", "hearthfire", "gate_plank", "gate_stone" })
+                if (Oak.Has(kind)) { string k = kind; made += Shoot(cam, stage, Path.Combine(buildings, k + ".png"), r => Oak.Make(r, k)); }
+                else Debug.LogWarning("icons: no oak model for " + kind + ", icon still owed");
+            if (Oak.Has("belt_bridge")) made += Shoot(cam, stage, Path.Combine(buildings, "belt_bridge.png"), r => Oak.Make(r, "belt_bridge", Oak.Tread()));
+            else Debug.LogWarning("icons: no oak model for belt_bridge, icon still owed");
             if (Oak.Has("belt_water_straight")) made += Shoot(cam, stage, Path.Combine(buildings, "belt_water.png"), r => Oak.Make(r, "belt_water_straight", Oak.Tread()));
 
             var colors = content.TryGetValue("items", out var it) ? JObject.Parse(it) : new JObject();
@@ -101,6 +108,8 @@ namespace Hollowtide.World.Editor
                 var unitTex = Resources.Load<Texture2D>(texName);
                 made += Shoot(cam, stage, Path.Combine(unitsDir, name + ".png"), r => WorldKit.Model(r, model, unitTex, tint, 2f, true), true);
             }
+            // The hero for the multi selection panel (content, 13 Nov): as HeroLook draws him, same camera and size as the units.
+            made += Shoot(cam, stage, Path.Combine(unitsDir, "hero.png"), HeroBody, true);
 
             // The ruin sign: the destroyed building model.
             made += Shoot(cam, stage, Path.Combine(buildings, "ruin.png"), r => WorldKit.Model(r, "World/Hex/building_destroyed", hexTex, Color.white, 2.4f));
@@ -305,6 +314,17 @@ namespace Hollowtide.World.Editor
         }
 
         // Body and tint per enemy kind, as WorldGame.EnemyLook draws them in the crowd.
+        // The hero as the game draws him (HeroLook): the Barbarian, his shield, big axe, offhand axe and mug hidden, the 1H axe in hand.
+        static GameObject HeroBody(Transform r)
+        {
+            var tex = Resources.Load<Texture2D>("Characters/barbarian_texture");
+            var go = WorldKit.Model(r, "Characters/Barbarian", tex, Color.white, 2f, true);
+            if (go == null) return null;   // no model: Shoot says nothing was drawn
+            foreach (var t in go.GetComponentsInChildren<Transform>(true))
+                if (t.name == "Barbarian_Round_Shield" || t.name == "1H_Axe_Offhand" || t.name == "2H_Axe" || t.name == "Mug") t.gameObject.SetActive(false);
+            return go;
+        }
+
         static (string model, Color tint) EnemyBody(string kind) => kind switch
         {
             "husk" => ("Characters/Skeleton_Warrior", Color.white),

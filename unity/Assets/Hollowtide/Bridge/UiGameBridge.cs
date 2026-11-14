@@ -884,7 +884,7 @@ namespace Hollowtide.Bridge
                 // A map that fails to load must never stall the game: say why, go back to the first map.
                 string failed = runner.MapName;
                 LastMapError = $"{failed.Replace("maps/", "")} could not load: {e.Message.Split('\n')[0]}";
-                Debug.LogError("map load failed, back to the first map: " + LastMapError);
+                Debug.LogError("map load failed, back to the first map: " + LastMapError + "\n" + e);   // the whole exception with its stack (14 Nov: his valley resume said only "Object reference not set")
                 runner.MapName = GameMaps.Fallback;
                 if (Catalog != null) Catalog.maxRing = MapRing(runner.MapName, 0);
                 runner.MaxRing = MapRing(runner.MapName, 0);

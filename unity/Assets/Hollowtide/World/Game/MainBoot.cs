@@ -135,7 +135,7 @@ namespace Hollowtide.World
             {
                 // A map that fails to load never stops the game: say why, start the first map.
                 UiGameBridge.LastMapError = $"{runner.MapName.Replace("maps/", "")} could not load: {e.Message.Split('\n')[0]}";
-                Debug.LogError("map load failed, starting the first map: " + UiGameBridge.LastMapError);
+                Debug.LogError("map load failed, starting the first map: " + UiGameBridge.LastMapError + "\n" + e);   // the whole exception with its stack (14 Nov: his valley resume said only "Object reference not set")
                 runner.MapName = GameMaps.Fallback;
                 MaxRing = UiGameBridge.MapRing(runner.MapName, 0);
                 runner.MaxRing = MaxRing;

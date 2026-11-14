@@ -73,6 +73,13 @@ namespace Hollowtide.Bridge
                 string map = "maps/" + Path.GetFileNameWithoutExtension(log.Map ?? "");
                 if (log.Tutorial || log.Problems.Count > 0 || !content.ContainsKey(map)) { Debug.Log("save: not usable, starting new"); Clear(); return null; }
                 if (MapHash(content[map]) != stamp) { Debug.Log("save: the map changed, starting new"); Clear(); return null; }
+                // 14 Nov (Yassine: "just remove the old games once they don't match the version"): a save made by another sim or other
+                // content is deleted and Continue is not offered; no state load or replay of it is tried. An editor run ("dev") keeps any.
+                if (SimBuild.Commit != "dev" && (log.SimCommit != SimBuild.Commit || log.ContentCommit != SimBuild.ContentCommit))
+                {
+                    Debug.Log($"save: made on sim {log.SimCommit ?? "none"} content {log.ContentCommit ?? "none"}, this app is sim {SimBuild.Commit} content {SimBuild.ContentCommit}: deleted, no Continue");
+                    Clear(); return null;
+                }
                 return new Found { Text = text, MapName = map, Seed = log.Seed, Ring = log.Ring, Night = night, EndTick = log.EndTick };
             }
             catch (Exception e) { Debug.LogWarning("save: not read, starting new: " + e.Message); Clear(); return null; }

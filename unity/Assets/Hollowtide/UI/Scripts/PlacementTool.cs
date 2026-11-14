@@ -1537,7 +1537,8 @@ namespace Hollowtide.UI
                         var t = perTile[i];
                         if (cut != null && i > cut.Value.laid) continue;   // past the stop nothing is laid, nothing replaced
                         if (t.Blocked) { MarkTile(t.pos); if (redTile == null && (cut == null || i != cut.Value.laid)) redTile = t; }
-                        else if (t.status == "replace") { replacing++; ghost.Over.Box(Ghost.Ground(t.pos, 0.3f), new Vector3(Tile * 0.9f, 0.2f, Tile * 0.9f), 0f, ReplaceGhost); }
+                        // Replacing his belt shows only where he aimed at it (14 Nov, case 21): the press on a belt, or the release on one.
+                        else if (t.status == "replace" && (i == 0 || i == perTile.Count - 1)) { replacing++; ghost.Over.Box(Ghost.Ground(t.pos, 0.3f), new Vector3(Tile * 0.9f, 0.2f, Tile * 0.9f), 0f, ReplaceGhost); }
                     }
             }
             else for (int i = 1; i < pts.Count; i++) ghost.Bar(pts[i - 1], pts[i], Row.size, h, col);
@@ -1545,6 +1546,16 @@ namespace Hollowtide.UI
             if (res.ok) DrawBridges(plan);
             CursorText = res.ok ? DrawnCost(game, cut?.points ?? laid) + BridgeWords(plan) + tail : !known ? "Checking the line..." : catalog.Words.Refused(res.reason);   // a red ghost always says why
             if (cut != null) CursorText += ". " + cut.Value.Words;
+            // Stopped before a refused tile on his path (14 Nov, case 21): the tile red, and why, never laid over.
+            if (gesture != null && gesture.StoppedBefore.HasValue)
+            {
+                var stopAt = gesture.StoppedBefore.Value;
+                var stopTile = new Vector2(stopAt.x, stopAt.y);
+                MarkTile(stopTile);
+                string why = InTheWay(game.State, stopTile);
+                if (why.StartsWith("Something") && roadRefusal != null) why = catalog.ReasonText(roadRefusal);
+                CursorText += ". Stops before " + why.ToLower();
+            }
             // Every red tile says why next to the cursor (14 Nov, Yassine: "it got red for some reason").
             if (redTile is UiLineTile red) CursorText += ". Red tile: " + RedWhy(game, red);
             if (res.ok && laid != null) CursorText += ". Stops at your build circle";

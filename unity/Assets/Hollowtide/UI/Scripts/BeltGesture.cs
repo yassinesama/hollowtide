@@ -112,6 +112,7 @@ namespace Hollowtide.UI
         public BeltLine Line()
         {
             var line = new BeltLine { pressedOn = pressedOn, releasedOn = ReleasedOn };
+            StoppedBefore = null;
             if (line.releasedOn != 0) line.inPort = NearestFree(game.Inputs(line.releasedOn));
             var cells = sketch.Cells();
             LastCells = cells;
@@ -123,7 +124,7 @@ namespace Hollowtide.UI
                 if (game.RouteBelt(pressedOn, line.releasedOn, line.outPort, line.inPort, line.points, out string why) && line.points.Count >= 2) { line.how = "a flick from building to building: the game's route"; return line; }
                 line.refusal = why;
             }
-            else if (Follow(cells, line)) { line.how = "followed the drag (" + PathPlan.Corners(cells).Count + " points drawn" + (reached ? ", on into the belt under the pointer" : "") + ")"; return line; }
+            else if (Follow(cells, line)) { if (line.how != null) return line; line.how = "followed the drag (" + PathPlan.Corners(cells).Count + " points drawn" + (reached ? ", on into the belt under the pointer" : "") + ")"; return line; }
             Route(line);
             return line;
         }
@@ -135,8 +136,9 @@ namespace Hollowtide.UI
             foreach (var c in PathPlan.Corners(cells)) drawn.Add(Centre(c));
             var check = game.Check(drawn, pressedOn, line.releasedOn);
             var blocked = new HashSet<(int x, int y)>();
+            var blockedWhy = new Dictionary<(int x, int y), string>();
             if (check.known && !check.ok && check.tiles != null)
-                foreach (var t in check.tiles) if (BeltCheck.Refused(t.status) && cells.Contains(Cell(t.pos))) blocked.Add(Cell(t.pos));
+                foreach (var t in check.tiles) if (BeltCheck.Refused(t.status) && cells.Contains(Cell(t.pos))) { blocked.Add(Cell(t.pos)); blockedWhy[Cell(t.pos)] = t.status; }
             if (blocked.Count == 0 && check.known && !check.ok && check.at.HasValue && cells.Contains(Cell(check.at.Value))) blocked.Add(Cell(check.at.Value));
             bool endOnBuilding = pressedOn != 0 || line.releasedOn != 0;
             if (blocked.Count == 0)
@@ -159,7 +161,7 @@ namespace Hollowtide.UI
                         foreach (var c in PathPlan.Corners(good)) line.points.Add(Centre(c));
                         line.points.AddRange(leg);
                         Straighten(line.points);
-                        if (!Revisits(line.points)) return true;
+                        if (!Revisits(line.points) && !Passes(line.points, blocked)) return true;
                     }
                     else line.refusal = why;
                 }
@@ -180,7 +182,40 @@ namespace Hollowtide.UI
             }
             Straighten(line.points);
             if (Revisits(line.points)) { line.points.Clear(); return false; }
+            // A mended line must never lay over a refused tile (14 Nov, case 21: the reroute ran back through the head of his
+            // belt and replaced it). Then it stops before the first refused tile of his path, and says why.
+            if (Passes(line.points, blocked))
+            {
+                int first = cells.FindIndex(c => blocked.Contains(c));
+                line.points.Clear();
+                if (first < 2) { line.refusal = blockedWhy.TryGetValue(cells[System.Math.Max(0, first)], out var w0) ? w0 : check.reason; return false; }
+                foreach (var c in PathPlan.Corners(cells.GetRange(0, first))) line.points.Add(Centre(c));
+                line.refusal = blockedWhy.TryGetValue(cells[first], out var w) ? w : check.reason;
+                line.how = "stopped before a refused tile";
+                StoppedBefore = Centre(cells[first]);
+            }
             return true;
+        }
+
+        // Where the last Line() stopped short of a refused tile on his path, for the ghost's words; null when it did not.
+        public (float x, float y)? StoppedBefore { get; private set; }
+
+        // True when the line, tile by tile, steps on any of these tiles.
+        bool Passes(List<(float x, float y)> pts, HashSet<(int x, int y)> tiles)
+        {
+            if (tiles.Count == 0 || pts.Count == 0) return false;
+            if (tiles.Contains(Cell(pts[0]))) return true;
+            for (int i = 1; i < pts.Count; i++)
+            {
+                var a = pts[i - 1]; var b = pts[i];
+                int n = (int)System.Math.Round(System.Math.Sqrt(D2(a, b)) / tile);
+                for (int s = 1; s <= n; s++)
+                {
+                    float t = s / (float)n;
+                    if (tiles.Contains(Cell((a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)))) return true;
+                }
+            }
+            return false;
         }
 
         // The game's route between the press and the release, into or out of the buildings at either end.

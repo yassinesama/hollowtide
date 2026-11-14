@@ -13,6 +13,7 @@ namespace Hollowtide.UI.Check
         {
             public HashSet<(float, float)> belts = new HashSet<(float, float)>();
             public bool takenNorth;
+            public HashSet<(float, float)> refuse = new HashSet<(float, float)>();
             static bool OnBuilding((float x, float y) p) => p.x > 0f && p.x < 2f && p.y > 0f && p.y < 2f;
             public BeltCheck Check(List<(float x, float y)> points, int pressedOn, int releasedOn)
             {
@@ -24,10 +25,10 @@ namespace Hollowtide.UI.Check
                     for (int s = i == 1 ? 0 : 1; s <= n; s++)
                     {
                         float t = n == 0 ? 0f : s / (float)n;
-                        var q = (a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+                        var q = ((float)System.Math.Round((a.x + (b.x - a.x) * t) * 2f) / 2f, (float)System.Math.Round((a.y + (b.y - a.y) * t) * 2f) / 2f);
                         bool own = OnBuilding(q) && (pressedOn == 1 && s == 0 && i == 1 || releasedOn == 1 && i == points.Count - 1 && s == n);
-                        string st = OnBuilding(q) && !own ? "blocked" : belts.Contains(q) ? "replace" : "new";
-                        if (st == "blocked") c.ok = false;
+                        string st = OnBuilding(q) && !own ? "blocked" : refuse.Contains(q) ? "no_cross" : belts.Contains(q) ? "replace" : "new";
+                        if (st == "blocked" || st == "no_cross") c.ok = false;
                         c.tiles.Add((q, st));
                     }
                 }
@@ -138,6 +139,21 @@ namespace Hollowtide.UI.Check
             g.Move((-38.5f, 41.5f), 0, rested: true);
             g.Move((-37.5f, 41.5f), 0);
             Assert.Equal(new List<(float, float)> { (-40.5f, 40.5f), (-38.5f, 40.5f), (-38.5f, 41.5f), (-37.5f, 41.5f) }, g.Line().points);
+        }
+
+        [Fact]
+        public void A_mended_line_never_lays_over_a_refused_tile()
+        {
+            // 14 Nov, case 21: the head of his belt refused (no_cross) and the reroute ran straight back through it.
+            var game = new Stand();
+            game.refuse.Add((-7.5f, 5.5f));
+            var g = new BeltGesture(1f, game);
+            g.Press((-10.5f, 5.5f), 0);
+            for (int x = 1; x <= 5; x++) g.Move((-10.5f + x, 5.5f), 0);
+            var line = g.Line();
+            Assert.Equal(new List<(float, float)> { (-10.5f, 5.5f), (-8.5f, 5.5f) }, line.points);
+            Assert.Equal("no_cross", line.refusal);
+            Assert.Equal((-7.5f, 5.5f), g.StoppedBefore.Value);
         }
 
         [Fact]

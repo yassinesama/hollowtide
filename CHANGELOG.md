@@ -8,11 +8,15 @@
 - Golems take a quarter damage from arrows and blades with a mark on the skin, a breaking arrow sound and chips on their card; enemies waiting behind a wall's attackers go to a free piece; the build zone at night and in winter is a small circle around the hero; deposits are unlimited with up to 4 mines each.
 - Version stamp in the menu and in game; refused clicks logged beside each run; every game error lands in one inbox file; test map "Test: belt lab".
 - Sounds picked by him: arrow hit, blade hit, swing, resisted hit, refusal, the hero's "too far" and "I am down" lines.
+- Afternoon, from his play session on the 11:55 build (18 examples listed in docs/DESIGN.md under "the list of his builds to reproduce"): a drag out of a building keeps its first tile as a real corner (camp, unloader, mine); a line released on a building goes around a blocker into a free input; a building to building line goes beside existing belts into another entry; the entry follows the cursor; routers re-read the belts around them and no longer take over a belt another router feeds; a drawn belt flows press to release; hold on a belt removes the whole joined line; turns lock after 1 tile near anything built and 2 tiles in the open (his zigzag rule); every red preview tile says why and the part that will not be laid is grey; the hero and units step out of a building placed on them; saves from another version are deleted at launch; the night build circle shows with no tool in hand.
+- His examples are now a standing headless suite (HisBuilds), and the game's belt drag runs the same code the suite runs (BeltGesture), sim fdf3fc2, ui 5288564.
 - New bot "planner": walls on the narrowest cut, towers scored by enemy seconds in range. Step 1: 4.15 nights against 3.70 for the bot that plays like him.
 
 ### Next
 
-- Next quick build: fog fix for the black band at the map edge, snow patches (never yet seen in a real run), the refusal sounds.
+- Runners climbing the left cliff of the right canyon and bodies overlapping a plank wall (enemy edge to stop 0.4 m from the wall line): next build.
+- Watch mode "Test: his builds": the scripted mouse replays his examples slowly with a caption and PASS or FAIL. Then move or copy a selected group of buildings with their belts (E, Copy).
+- Snow patches still never seen in a real run.
 - Sim: the belt principle as a test that tries random builds next to existing belts; planner steps 2 and 3.
 - Open to him: limit of 3 bridges in a row, wall at the cliff, any music track to drop.
 - Still owed: the rounding helpers test on Mono, an exact IL2CPP build with re-recorded replays.
@@ -23,6 +27,9 @@
 - make play opened the older IL2CPP build while he thought it was the new one: it now opens the newest build and the version shows on screen.
 - A save was refused because the belt command had gained two fields, and the fallback replayed 7 nights with no way out. Commands in a save are now kept as text lines and new fields are tolerated.
 - Tests running at full speed while his game was open nearly froze the laptop at dusk: while he plays, tests run at low priority on 2 threads.
+- The loop around two buildings and the line laid on top of his old belt both came from a repair step in the interface, a second copy of belt logic the tests never ran. It is deleted; one copy now serves the game and the tests.
+- A compile check through one dotnet project cannot see Unity's assembly boundaries: a world commit passed it and broke the real compile. World's check before a build is now the Unity one.
+- Two of his examples (the router flipping a drawn belt, the sim half of the unloader) pass now but could not be shown failing first: his game's state at that moment is not in the log.
 - The black band at the map edge is the fog sheet painting everything outside the map black, not the terrain.
 
 ## 2026-11-13

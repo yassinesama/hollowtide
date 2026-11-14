@@ -18,7 +18,8 @@ map_of() {
   case "$1" in
     hero|dusk) echo maps/valley ;;
     legs|bodies|feel|picks|idle|units|guided|play|replay|nightframe|film|record|screen|music|hitsound|snow|restart) echo maps/test-flat-arena ;;
-    shots|cliffmelee|cliffwall) echo maps/test-cliff-ramp ;;
+    shots|cliffmelee) echo maps/test-cliff-ramp ;;
+    cliffwall) echo maps/valley ;;
     fire) echo maps/test-walled-ring ;;
     beltlab|beltdrag) echo maps/test-belt-lab ;;
     edges) echo maps/valley ;;

@@ -939,31 +939,36 @@ namespace Hollowtide.World
         // the edge must reach from the low ground to above the top: a pier, not a slant. Picture cliff-wall.png beside the log.
         IEnumerator CliffWallScene()
         {
+            // 14 Nov, Yassine's valley wall (run 2026-11-14-135512-valley, tick 9445): from the lake to the right cliff, its last leg
+            // (-15,13) to (-15,12) on the cell border at the cliff foot. It showed a tall leaning piece up the face. Wanted: the wall
+            // stops at the foot of the cliff, flush against the rock, nothing drawn on the face or on top. parade.sh runs this on the valley.
             Send(new DebugBuildRadius { tiles = 80f }, "radius");
             foreach (var item in new[] { "wood", "plank", "stone", "block" }) Send(new DebugGive { item = item, count = 400 }, "give");
-            Send(new PlaceWall { kind = "stone", from = new Vector2(8f, -5f), to = new Vector2(8f, 4f) }, "wall over the edge");
+            Send(new PlaceWall { kind = "plank", from = new Vector2(-24f, 13f), to = new Vector2(-15f, 12f),
+                points = new List<Vector2> { new Vector2(-24f, 13f), new Vector2(-15f, 13f), new Vector2(-15f, 12f) } }, "his valley wall");
             Send(new SetSpeed { speed = 3 }, "speed");
             yield return new WaitForSeconds(10f);
-            float lowGround = Ground.At(8f, -5f), highGround = Ground.At(8f, 4f);
-            Check("cliff here", highGround - lowGround > 1f, $"ground {lowGround:0.0} m at the low end, {highGround:0.0} m on top");
-            var walls = WorldGame.Current != null ? WorldGame.Current.GetComponentsInChildren<Transform>(true).Where(t => t.name == "piece").ToList() : new List<Transform>();
+            float lowGround = Mathf.Min(Ground.At(-20f, 12.7f), Ground.At(-20f, 13.3f));
+            float highGround = Mathf.Max(Ground.At(-14.7f, 12.5f), Ground.At(-15.3f, 12.5f));
+            Check("cliff here", highGround - lowGround > 1f, $"ground {lowGround:0.0} m along the wall, {highGround:0.0} m beside its last leg");
+            var wallsDrawn = WorldGame.Current != null ? WorldGame.Current.GetComponentInChildren<WallRenderer>() : null;
+            var walls = wallsDrawn != null ? wallsDrawn.GetComponentsInChildren<Transform>(true).Where(t => t.name == "piece").ToList() : new List<Transform>();
             Check("wall pieces drawn", walls.Count > 0, $"{walls.Count} pieces");
             if (walls.Count == 0) yield break;
-            int tilted = 0, floating = 0; float pierBottom = float.MaxValue, pierTop = float.MinValue;
+            int tilted = 0, high = 0;
             foreach (var p in walls)
             {
                 if (Mathf.Abs(p.forward.y) > 0.01f) tilted++;
                 var bb = WorldKit.Bounds(p);
-                float under = float.MaxValue;
-                for (float f = -0.4f; f <= 0.4f; f += 0.2f) under = Mathf.Min(under, Ground.At(p.position.x + p.forward.x * f, p.position.z + p.forward.z * f));
-                if (bb.min.y > under + 0.35f) floating++;
-                if (bb.min.y < lowGround + 0.5f && bb.max.y > pierTop) { pierTop = bb.max.y; pierBottom = bb.min.y; }
+                if (bb.min.y > lowGround + 0.3f || bb.max.y > lowGround + 2.5f) high++;
             }
             Check("pieces upright", tilted == 0, $"{tilted} of {walls.Count} pieces tilted");
-            Check("pieces on the ground", floating == 0, $"{floating} of {walls.Count} pieces float above the ground under them");
-            Check("pier up the cliff", pierTop > highGround + 0.5f, $"the tallest piece standing on the low ground runs from {pierBottom:0.0} m to {pierTop:0.0} m; the top is at {highGround:0.0} m");
+            Check("nothing on the face or top", high == 0, $"{high} of {walls.Count} pieces stand above the cliff foot or reach up the face");
+            float top = float.MinValue;
+            foreach (var r in wallsDrawn.GetComponentsInChildren<Renderer>(false)) top = Mathf.Max(top, r.bounds.max.y);
+            Check("posts at the foot", top < lowGround + 2.5f, $"the highest drawn part of any wall or post is at {top:0.0} m, the foot at {lowGround:0.0} m");
             var cam = Camera.main; var rig = cam != null ? cam.GetComponent<CameraRig>() : null;
-            if (rig != null) { rig.Locked = false; rig.Yaw = 270f; rig.Jump(WorldKit.ToWorld(8f, 0f), 18f); yield return null; yield return null; Picture(cam, "cliff-wall.png"); }
+            if (rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(-17f, 12.5f), 16f); yield return null; yield return null; Picture(cam, "cliff-wall.png"); }
         }
 
         // Winter snow patches (13 Nov, Yassine: "all the buildings and unit with some snow residuals on them to show it's winter",
@@ -992,7 +997,8 @@ namespace Hollowtide.World
             Send(new DebugSpawnUnit { kind = "pyromancer", pos = things[5].at, count = 1 }, "pyromancer");
             Send(new SetSpeed { speed = 3 }, "speed");
             yield return new WaitForSeconds(12f);   // built, the light eased into summer
-            Send(new SetSpeed { speed = 0 }, "hold");   // the units stand still between the two pictures
+            Send(new SetSpeed { speed = 1 }, "speed 1");
+            // The sim applies commands only when it steps, so it keeps running (speed 1) for the season change; the units stand idle.
             rig.Locked = false;
             rig.Jump(WorldKit.ToWorld(0f, -1f), 26f);
             yield return null; yield return null;

@@ -50,6 +50,7 @@ namespace Hollowtide.UI
         SelectionPanel selection;
         GroupPanel group;
         StatsCard statsCard;
+        public int CardBodies => statsCard != null ? statsCard.BodiesBuilt : 0;   // shots: building card bodies made
         NodeCard nodeCard;
         public string NodeCardWords => nodeCard != null ? nodeCard.Words : "";   // shots
         public void HideNodeCard() => nodeCard?.Hide();

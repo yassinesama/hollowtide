@@ -18,7 +18,8 @@ namespace Hollowtide.UI
         static readonly Color BarBack = new Color(0f, 0f, 0f, 0.55f);
 
         readonly UiCatalog catalog;
-        readonly RectTransform root, body;
+        readonly RectTransform root, bodies;   // bodies: the holder of one built body per layout
+        RectTransform body;                     // the body shown now
         readonly Image icon;
         readonly Text title;
         readonly UiBuildingStats stats = new UiBuildingStats();
@@ -27,22 +28,22 @@ namespace Hollowtide.UI
 
         // Live pieces, filled again every frame.
         Image healthFill; Text healthText;
-        readonly Dictionary<string, Text> eatNumbers = new Dictionary<string, Text>(), makeNumbers = new Dictionary<string, Text>();
-        readonly Dictionary<string, Image> eatFills = new Dictionary<string, Image>();
-        readonly Dictionary<string, Image> ammoFills = new Dictionary<string, Image>();
-        readonly Dictionary<string, Text> ammoNumbers = new Dictionary<string, Text>();
+        Dictionary<string, Text> eatNumbers = new Dictionary<string, Text>(), makeNumbers = new Dictionary<string, Text>();
+        Dictionary<string, Image> eatFills = new Dictionary<string, Image>();
+        Dictionary<string, Image> ammoFills = new Dictionary<string, Image>();
+        Dictionary<string, Text> ammoNumbers = new Dictionary<string, Text>();
         Text rangeText, shotsText;
         // The cooking row: a ring filling round the picture of what is being made; idle, the items
         // it still waits for with how many short.
         RectTransform cookRow;
         Image cookRing, cookIcon;
-        readonly List<Image> waitIcons = new List<Image>();
-        readonly List<Text> waitNumbers = new List<Text>();
+        List<Image> waitIcons = new List<Image>();
+        List<Text> waitNumbers = new List<Text>();
         Text cookNeeds;     // idle: "needs 5 stone" beside the greyed picture of what it makes next (9 Nov)
         BarRow cardRow;
-        readonly Dictionary<string, Text> eatCounts = new Dictionary<string, Text>();
-        readonly Image[] ruleFrames = new Image[7];
-        readonly Button[] ruleButtons = new Button[7];   // FocusPlan.TowerRow order: target rules and focus words in one row (11 Nov)
+        Dictionary<string, Text> eatCounts = new Dictionary<string, Text>();
+        Image[] ruleFrames = new Image[7];
+        Button[] ruleButtons = new Button[7];   // FocusPlan.TowerRow order: target rules and focus words in one row (11 Nov)
         // Sends SetFocus for the shown tower (null clears).
         public System.Action<int, string> OnFocus;
         string shownFocus;
@@ -92,8 +93,8 @@ namespace Hollowtide.UI
             pauseButton.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-Pad, -Pad - 6), new Vector2(64, 26));
             pauseText = pauseButton.GetComponentInChildren<Text>();
             pauseButton.gameObject.SetActive(false);
-            body = UiKit.Rect("body", root);
-            body.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(0, -Pad - 42), new Vector2(0, 10));
+            bodies = UiKit.Rect("bodies", root);
+            bodies.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(0, -Pad - 42), new Vector2(0, 10));
             root.gameObject.SetActive(false);
         }
 
@@ -172,7 +173,6 @@ namespace Hollowtide.UI
         // Lays out the rows once per building (and when its item lists change).
         void Build(UiBuilding b, BarRow row, List<string> eats, List<string> makes, bool tower)
         {
-            for (int i = body.childCount - 1; i >= 0; i--) Object.Destroy(body.GetChild(i).gameObject);
             eatNumbers.Clear(); makeNumbers.Clear(); eatFills.Clear(); ammoFills.Clear(); ammoNumbers.Clear(); eatCounts.Clear();
             cookRow = null; cookRing = cookIcon = null; cookNeeds = null; waitIcons.Clear(); waitNumbers.Clear();
             cardRow = row;
@@ -281,12 +281,52 @@ namespace Hollowtide.UI
         // is stopped in plain words. A barracks has no queue: a unit walks out as soon as it is made.
         const float RectW = 52f, RectH = 70f, RectGap = 6f;
         class MakeRect { public string item, unit, tip; public Image frame, pic, veil, bar; public Text stock; public Image[] pips; }
-        readonly List<MakeRect> makeRects = new List<MakeRect>();
-        readonly Dictionary<string, Text> stockInTexts = new Dictionary<string, Text>();
-        readonly Dictionary<string, int> inputBatch = new Dictionary<string, int>();   // what one batch needs of each input
+        List<MakeRect> makeRects = new List<MakeRect>();
+        Dictionary<string, Text> stockInTexts = new Dictionary<string, Text>();
+        Dictionary<string, int> inputBatch = new Dictionary<string, int>();   // what one batch needs of each input
         ItemLines needLines;   // "Waiting for coal" as the coal picture and "0/2" in red (11 Nov)
-        readonly Dictionary<string, Text> ammoCounts = new Dictionary<string, Text>();
+        Dictionary<string, Text> ammoCounts = new Dictionary<string, Text>();
         Text stallText;
+
+        // One built body per layout (14 Nov, the leak rule "reuse, never create or destroy per event"): the first building
+        // of a layout builds it, every later one of the same layout shows it again. Bounded by building kinds. Each body
+        // keeps its own live pieces; switching loads them into the fields the refresh writes.
+        sealed class Body
+        {
+            public RectTransform rect; public float height;
+            public Image healthFill; public Text healthText, rangeText, shotsText, cookNeeds, stallText;
+            public Dictionary<string, Text> eatNumbers = new Dictionary<string, Text>(), makeNumbers = new Dictionary<string, Text>(), ammoNumbers = new Dictionary<string, Text>(), eatCounts = new Dictionary<string, Text>(), stockInTexts = new Dictionary<string, Text>(), ammoCounts = new Dictionary<string, Text>();
+            public Dictionary<string, Image> eatFills = new Dictionary<string, Image>(), ammoFills = new Dictionary<string, Image>();
+            public RectTransform cookRow; public Image cookRing, cookIcon;
+            public List<Image> waitIcons = new List<Image>(); public List<Text> waitNumbers = new List<Text>();
+            public BarRow cardRow;
+            public Image[] ruleFrames = new Image[7]; public Button[] ruleButtons = new Button[7];
+            public List<MakeRect> makeRects = new List<MakeRect>();
+            public Dictionary<string, int> inputBatch = new Dictionary<string, int>();
+            public ItemLines needLines;
+        }
+        readonly Dictionary<string, Body> built = new Dictionary<string, Body>();
+        Body current;
+        public int BodiesBuilt => built.Count;   // shots
+
+        void Load(Body d)
+        {
+            if (current != null && current != d) current.rect.gameObject.SetActive(false);
+            current = d; d.rect.gameObject.SetActive(true); body = d.rect;
+            healthFill = d.healthFill; healthText = d.healthText; rangeText = d.rangeText; shotsText = d.shotsText; cookNeeds = d.cookNeeds; stallText = d.stallText;
+            eatNumbers = d.eatNumbers; makeNumbers = d.makeNumbers; ammoNumbers = d.ammoNumbers; eatCounts = d.eatCounts; stockInTexts = d.stockInTexts; ammoCounts = d.ammoCounts;
+            eatFills = d.eatFills; ammoFills = d.ammoFills; cookRow = d.cookRow; cookRing = d.cookRing; cookIcon = d.cookIcon;
+            waitIcons = d.waitIcons; waitNumbers = d.waitNumbers; cardRow = d.cardRow; ruleFrames = d.ruleFrames; ruleButtons = d.ruleButtons;
+            makeRects = d.makeRects; inputBatch = d.inputBatch; needLines = d.needLines;
+            root.sizeDelta = new Vector2(W, d.height);
+        }
+
+        void Save(Body d)
+        {
+            d.height = root.sizeDelta.y;
+            d.healthFill = healthFill; d.healthText = healthText; d.rangeText = rangeText; d.shotsText = shotsText; d.cookNeeds = cookNeeds; d.stallText = stallText;
+            d.cookRow = cookRow; d.cookRing = cookRing; d.cookIcon = cookIcon; d.cardRow = cardRow; d.needLines = needLines;
+        }
 
         void BuildMakerBlock(BarRow row)
         {
@@ -600,7 +640,9 @@ namespace Hollowtide.UI
             var makes = CardPlan.Makes(row != null ? row.makes : null, row != null ? row.recipes.ConvertAll(r => (IDictionary<string, int>)r.output) : null);
             bool tower = row != null && (row.isTower || b.showsAmmo);
             if (tower) eats.Clear();   // a tower's food is its ammo: the tower block shows it
-            string key = b.id + "|" + string.Join(",", eats) + "|" + string.Join(",", makes) + "|" + tower + "|" + b.ammo.Count;
+            // The layout: what the body shows rows for. A building of a layout seen before shows that body again.
+            string ammoKey = tower && (row == null || row.eats.Count == 0) ? string.Join(",", b.ammo.ConvertAll(a => a.item)) : "";
+            string key = b.kind + "|" + string.Join(",", eats) + "|" + string.Join(",", makes) + "|" + tower + "|" + ammoKey;
             if (key != builtKey || shownId != b.id)
             {
                 builtKey = key;
@@ -608,7 +650,16 @@ namespace Hollowtide.UI
                 title.text = row != null ? row.label : b.kind;
                 var pic = UiIcons.Get(UiIcons.Group.Buildings, b.kind);
                 icon.enabled = pic != null; if (pic != null) icon.sprite = pic;
-                Build(b, row, eats, makes, tower);
+                if (built.TryGetValue(key, out var have)) Load(have);
+                else
+                {
+                    var d = new Body { rect = UiKit.Rect("body " + built.Count, bodies) };
+                    d.rect.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), Vector2.zero, new Vector2(0, 10));
+                    built[key] = d;
+                    Load(d);
+                    Build(b, row, eats, makes, tower);
+                    Save(d);
+                }
             }
 
             // Pause or Resume: makers, camps and mines, the barracks (anything with a recipe or a work circle).

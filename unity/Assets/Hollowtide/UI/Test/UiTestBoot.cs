@@ -1933,6 +1933,22 @@ namespace Hollowtide.UI.Test
                 ui.ScriptedInput = null;
             }
 
+            // Leaks, the building card (14 Nov): every building selected in turn, twice. The second round must create nothing:
+            // one card body per layout, reused.
+            {
+                int Graphics() => Object.FindObjectsByType<UnityEngine.UI.Graphic>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+                var all = game.State.buildings.FindAll(x => !x.wrecked);
+                for (int round = 0; round < 2; round++)
+                {
+                    int g0 = Graphics();
+                    foreach (var bb in all) { ui.Select(bb.id); yield return Frames(1); }
+                    ui.Select(0); yield return Frames(1);
+                    int g1 = Graphics();
+                    Debug.Log("ui shot: leaks, card round " + (round + 1) + " over " + all.Count + " buildings: graphics " + g0 + " to " + g1 + ", bodies " + ui.CardBodies);
+                    if (round == 1 && g1 > g0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "leaks: selecting the same " + all.Count + " buildings again grew UI graphics " + g0 + " to " + g1 + "\n");
+                }
+            }
+
             // A hold swept over two buildings takes both, a press alone takes one: the log says.
             var swept = game.State.buildings.FindAll(x => !x.wrecked && x.kind != "storehouse");
             int before = game.State.buildings.Count;

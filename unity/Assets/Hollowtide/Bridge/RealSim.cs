@@ -722,10 +722,41 @@ namespace Hollowtide.Bridge
             // Held: the paused stand-in behind the start menu (or a replay); the save files refuse it anyway, so nothing is built
             // (13 Nov: every exit from the menu built a full state and logged "state not written").
             if (savesRun && !SaveSlot.Held && sim != null && sim.Outcome == G.Outcome.Running) SaveWhole();
+            if (sim != null && sim.Outcome == G.Outcome.Running && !SaveSlot.Held) Snapshot("quit");
         }
 
         int lastPhase = -1;
         ulong runSeed;
+
+        // 14 Nov evening (a bug of his could not be reproduced: the state before it was gone, and a replay of his log drifts on Mono): every
+        // player run keeps the whole game state beside its run log at each dusk and each dawn and at quit, <run>.<tick>.state (Sim.SaveState
+        // bytes, no header; the build is in the run log's header). A report "at tick N" loads the nearest earlier one with the same build and
+        // plays his commands from there. On the sim thread, between ticks; its ms goes to the perf file as a "snapshot" event. Runs of tools
+        // (-logFile), replays and check runs keep none. RunLog prunes to the last 5 runs at launch.
+        int snapPhase = -1;
+        static readonly bool ToolRun = Array.IndexOf(Environment.GetCommandLineArgs(), "-logFile") >= 0;
+        void Snapshots()
+        {
+            if (ToolRun || Replay != null || log == null || UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WebGLPlayer) return;
+            int phase = (int)sim.State.Clock.Phase;
+            bool turn = snapPhase >= 0 && phase != snapPhase && (phase == 0 || phase == 1);   // dawn (to day) or dusk
+            snapPhase = phase;
+            if (turn) Snapshot(phase == 0 ? "dawn" : "dusk");
+        }
+        public void Snapshot(string why)
+        {
+            if (ToolRun || Replay != null || log == null || sim == null) return;
+            try
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                var bytes = sim.SaveState();
+                string run = log.Path, path = (run.EndsWith(".jsonl") ? run.Substring(0, run.Length - 6) : run) + "." + sim.TickCount + ".state";
+                System.IO.File.WriteAllBytes(path, bytes);
+                PerfLog.Event("snapshot", clock.ElapsedMilliseconds, sim.TickCount, $"\"kb\":{bytes.Length / 1024},\"why\":\"{why}\"");
+                UnityEngine.Debug.Log($"snapshot: {why} at tick {sim.TickCount}, {bytes.Length / 1024} KB, {clock.ElapsedMilliseconds} ms: {System.IO.Path.GetFileName(path)}");
+            }
+            catch (Exception e) { UnityEngine.Debug.LogWarning("snapshot: not written: " + e.Message); }
+        }
 
         void KeepSaved()
         {
@@ -752,6 +783,7 @@ namespace Hollowtide.Bridge
             Watch?.Invoke(span);
             if (Timing) { long te = TimingClock.ElapsedTicks; BotTicks += ts - tb; SimTicks += tw - ts; WatchTicks += te - tw; TimedTicks++; }
             if (Replay != null) ReplayAfter();
+            Snapshots();
             if (savesRun)
             {
                 // Dawn: the whole game state too, so Continue is instant (design, 11 Nov).

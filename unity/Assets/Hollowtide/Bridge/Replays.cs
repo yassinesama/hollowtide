@@ -21,14 +21,14 @@ namespace Hollowtide.Bridge
     // same options as the viewer, so it replays exactly. His own saved game is never read or written here.
     public static class ReplayStore
     {
-        public static string Root => Path.Combine(Application.persistentDataPath, "replays");
+        public static string Root => Path.Combine(DataDir.Data, "replays");
         // The tournament's films (sim/View/Film.cs, shift-sim's round runs): films/<id>.film plus sim's films/index.json,
         // copied in by unity/tools/install_films.sh. Played by FilmSource, no simulation.
         // The tournament's event-sourced records (13 Nov, Yassine's direction): records/<id>/ with log.txt (the commands), keys/<tick>.state
         // (portable checkpoints, save format 4: start, each dusk and dawn), marks.json, nights.jsonl, and sim's records/index.json; copied in
         // by unity/tools/install_records.sh. Played by simulating the commands from the nearest checkpoint, so only on a build that
         // computes exactly as headless .NET (IL2CPP); Mono rounds floats differently and would drift.
-        public static string RecordsRoot => Path.Combine(Application.persistentDataPath, "records");
+        public static string RecordsRoot => Path.Combine(DataDir.Data, "records");
         public sealed class Record { public string id, dir, personality, map, result, why, sim, content, hash; public int lastNight, ticks, endTick; public ulong seed; public List<Mark> marks = new List<Mark>(); }
 
         public static bool ExactBuild =>
@@ -85,7 +85,7 @@ namespace Hollowtide.Bridge
             : r.content != null && r.content != "dev" && r.content != SimBuild.ContentCommit ? $"made on content {r.content}, this app is content {SimBuild.ContentCommit}"
             : null;
 
-        public static string FilmsRoot => Path.Combine(Application.persistentDataPath, "films");
+        public static string FilmsRoot => Path.Combine(DataDir.Data, "films");
         public sealed class Film { public string id, path, personality, map, result, why; public int lastNight, ticks; public ulong seed; public List<Mark> marks = new List<Mark>(); }
 
         public static List<Film> Films()
@@ -237,7 +237,7 @@ namespace Hollowtide.Bridge
             var sim = real.Sim;
             var files = new Dictionary<string, string>();
             foreach (var name in ContentSet.FileNames) if (content.TryGetValue(name, out var t)) files[name] = t;
-            string path = Path.Combine(Application.temporaryCachePath, "savecheck.state");
+            string path = Path.Combine(DataDir.Arg ?? Application.temporaryCachePath, "savecheck.state");
             int bad = 0;
             foreach (int at in new[] { 0, 300, 1200 })
             {
@@ -272,7 +272,7 @@ namespace Hollowtide.Bridge
         public static int Run(string map = "maps/valley")
         {
             bad = 0;
-            string file = Path.Combine(Application.temporaryCachePath, "resumecheck-save.txt");
+            string file = Path.Combine(DataDir.Arg ?? Application.temporaryCachePath, "resumecheck-save.txt");
             SaveSlot.InitForCheck(file);
             SaveSlot.Clear();
             var content = ContentSource.LoadAll();

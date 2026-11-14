@@ -884,7 +884,9 @@ namespace Hollowtide.World
             yield return WaitFor(() => answer != null, 5f);
             int coal2 = Pile("coal");
             yield return new WaitForSeconds(20f);
-            Check("belt drawn over itself", answer == "ok" && Pile("coal") > coal2, $"answer {answer ?? "none"}, coal {coal2} then {Pile("coal")}");
+            // Since rules level 8 (his case 21, sim acfaa2f) a line replaces belt tiles only where he pressed on that belt, so a redraw from open
+            // ground may be refused belt_crossing. Either answer is right; what must hold is that the belt still carries coal.
+            Check("belt drawn over itself", (answer == "ok" || answer == "belt_crossing") && Pile("coal") > coal2, $"answer {answer ?? "none"}, coal {coal2} then {Pile("coal")}");
         }
 
         // His drag on the REAL bridge (13 Nov night: ui's bend test passed on the fake game, but in his game every drag reached the

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -33,17 +34,43 @@ namespace Hollowtide.Bridge
             log.Errors.Note(type.ToString(), text, stack);
         }
 
-        public static string Folder => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Personal), "Library", "Logs", "hollowtide", "runs");
+        public static string Folder => DataDir.Runs;   // -datadir: a test copy's own folder (DataDir)
 
         RunLog(string path) { Path = path; }
 
         // Null on the web, when switched off, or when the folder cannot be written (the game goes on).
+        // The state snapshots (RealSim.Snapshot, <run>.<tick>.state) of the last 5 runs that have any are kept; older ones go, once per launch.
+        static bool pruned;
+        static void PruneSnapshots()
+        {
+            if (pruned) return;
+            pruned = true;
+            try
+            {
+                var runs = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
+                foreach (var f in Directory.GetFiles(Folder, "*.state"))
+                {
+                    string name = System.IO.Path.GetFileName(f);
+                    int dot = name.LastIndexOf('.', name.Length - 7);   // <run>.<tick>.state
+                    if (dot <= 0) continue;
+                    string run = name.Substring(0, dot);
+                    if (!runs.TryGetValue(run, out var list)) runs[run] = list = new List<string>();
+                    list.Add(f);
+                }
+                int drop = runs.Count - 5, gone = 0;
+                foreach (var kv in runs) { if (drop-- <= 0) break; foreach (var f in kv.Value) { File.Delete(f); gone++; } }
+                if (gone > 0) UnityEngine.Debug.Log($"snapshots: {gone} files of older runs deleted, the last 5 runs kept");
+            }
+            catch (Exception e) { UnityEngine.Debug.LogWarning("snapshots: not pruned: " + e.Message); }
+        }
+
         public static RunLog Start(string map, ulong seed, int ring, string profile, bool web, bool tutorial = false, int guided = 0, int rules = Hollowtide.Core.World.RulesNow)
         {
             if (!Enabled || web) return null;
             try
             {
                 Directory.CreateDirectory(Folder);
+                PruneSnapshots();
                 string name = map.Replace("maps/", "").Replace('/', '-');
                 var log = new RunLog(System.IO.Path.Combine(Folder, $"{DateTime.Now:yyyy-MM-dd-HHmmss}-{name}.jsonl"));
                 log.writer = new StreamWriter(log.Path, false) { AutoFlush = true };

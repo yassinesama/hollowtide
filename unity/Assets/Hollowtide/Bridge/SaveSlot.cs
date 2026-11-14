@@ -46,10 +46,10 @@ namespace Hollowtide.Bridge
         public static void Init(bool enabled)
         {
             Enabled = enabled && !TestRun.Muted;
-            path = Path.Combine(Application.persistentDataPath, "save-2.txt");
+            path = Path.Combine(DataDir.Data, "save-2.txt");
             if (!Enabled) return;
 #if !(UNITY_WEBGL && !UNITY_EDITOR)
-            try { File.Delete(Path.Combine(Application.persistentDataPath, "save.txt")); }
+            try { File.Delete(Path.Combine(DataDir.Data, "save.txt")); }
             catch (Exception e) { Debug.LogWarning("save: old one not dropped: " + e.Message); }
 #endif
         }

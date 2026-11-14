@@ -516,6 +516,136 @@ def leak_check():
 
 
 PARADE_SECONDS = 12
+PARALLEL = int(os.environ.get("PARALLEL", "1") or "1")
+
+
+# ---------- PARALLEL=2 (14 Nov evening, Yassine: the window stages side by side; opt in, the one-at-a-time run stays the default) ----------
+# The 6 Nov crash report showed one copy and the display off (a WindowServer watchdog), so two copies were never proven to be the cause.
+# Precautions from shift-game-design: at most PARALLEL copies (2, then 3 after two clean runs); small windows, never full screen; each
+# copy started 5 s after the previous; its own log file and its own data folder (-datadir: saves, replays, run logs); copies ended one at
+# a time, a few seconds apart, never killed together; after the pool, any new WindowServer or panic report fails the smoke loudly. The
+# measuring stage (perf) runs alone after the pool. The app keeps the screen awake itself (KeepAwake), no caffeinate beside it.
+WINDOW = ["-mute", "-screen-fullscreen", "0", "-screen-width", "960", "-screen-height", "540", "-ApplePersistenceIgnoreState", "YES"]
+HIDDEN = ["-batchmode", "-nographics", "-mute", "-ApplePersistenceIgnoreState", "YES"]
+
+
+def scene_result(name):
+    """A parade scene's verdict from its log: its summary line says N checks, 0 failed, and no bad line."""
+    def read(lines):
+        said = [l for l in lines if l.startswith(f"parade {name}") and (" FAIL " in l or "checks," in l or "WAITING" in l or " count at " in l)]
+        ok = any(re.match(rf"parade {name}: \d+ checks, 0 failed", l) for l in lines)
+        return ok, said
+    return read
+
+
+def done_line(prefix):
+    def read(lines):
+        said = [l for l in lines if l.startswith(prefix)]
+        return any(l == prefix + " done, 0 failed" for l in lines), said
+    return read
+
+
+def enemy_parade(lines):
+    pb = [l for l in lines if re.search(r"is not instanced|crowd bake:", l)]
+    kinds = sum(1 for l in lines if l.startswith("parade ") and l.endswith(": ok"))
+    tried = sum(1 for l in lines if l.startswith("parade "))
+    return tried > 0 and not pb and kinds == tried, [f"{kinds} of {tried} enemy kinds stood up"] + pb[:3]
+
+
+# name, the app's arguments, windowed, seconds allowed (the parade stage is stopped at its time, not judged by exit), reader
+POOL = [
+    ("parade", ["-switch", "map=maps/valley", "-switch", "reveal=1", "-switch", "parade=1", "-switch", "spawnat=-21_-34", "-switch", "camera=0_-30_45",
+                "-switch", "unit=archer_1", "-switch", "unit=knight_1", "-switch", "unit=pyromancer_1"], True, PARADE_SECONDS, enemy_parade),
+    ("save", ["-savecheck"], False, 120, done_line("savecheck:")),
+    ("resume", ["-resumecheck"], False, 240, done_line("resumecheck:")),
+    ("restart", ["-map", "maps/test-flat-arena", "-parade", "restart"], False, 90, scene_result("restart")),
+    ("drag", ["-map", "maps/test-belt-lab", "-parade", "beltdrag"], True, 300, scene_result("beltdrag")),
+    ("leaks", ["-map", "maps/test-belt-lab", "-parade", "leaks"], True, 480, scene_result("leaks")),
+]
+
+
+def crash_reports():
+    found = set()
+    for pattern in ("/Library/Logs/DiagnosticReports/.WindowServer-*.ips", "/Library/Logs/DiagnosticReports/WindowServer-*.ips",
+                    "/Library/Logs/DiagnosticReports/panic-full-*", os.path.expanduser("~/Library/Logs/DiagnosticReports/Hollowtide-*.ips")):
+        found.update(glob.glob(pattern))
+    return found
+
+
+def run_pool(stages, width):
+    """The stages, at most width copies at once, started 5 s apart; each stopped at its time if still up; ended one at a time."""
+    data = os.path.join(here, "Logs/smoke-data")
+    front = subprocess.run(["osascript", "-e", 'tell application "System Events" to get the bundle identifier of first process whose frontmost is true'],
+                           capture_output=True, text=True).stdout.strip()
+    waiting, running, results = list(stages), [], {}
+    last_start = 0.0
+    while waiting or running:
+        if waiting and len(running) < width and time.time() - last_start >= 5:
+            name, extra, windowed, limit, reader = waiting.pop(0)
+            slog = os.path.join(here, f"Logs/mac-smoke-{name}.log")
+            if os.path.exists(slog):
+                os.remove(slog)
+            folder = os.path.join(data, name)
+            os.makedirs(folder, exist_ok=True)
+            proc = subprocess.Popen([binary] + (WINDOW if windowed else HIDDEN) + ["-logFile", slog, "-datadir", folder] + extra, start_new_session=True)
+            running.append((name, proc, time.time() + limit, slog, reader, windowed))
+            last_start = time.time()
+            say(f"pool: {name} started (pid {proc.pid}, {len(running)} running)")
+        # Whatever was in front gets the focus back from any copy.
+        if front and any(r[5] for r in running):
+            now = subprocess.run(["osascript", "-e", 'tell application "System Events" to get the unix id of first process whose frontmost is true'],
+                                 capture_output=True, text=True).stdout.strip()
+            if now in [str(r[1].pid) for r in running]:
+                subprocess.run(["osascript", "-e", f'tell application id "{front}" to activate'], capture_output=True)
+        for r in list(running):
+            name, proc, until, slog, reader, windowed = r
+            over = time.time() > until
+            if proc.poll() is None and not over:
+                continue
+            if proc.poll() is None:
+                # One at a time: asked to quit, given 5 s, only then killed; the next one waits for this one.
+                proc.terminate()
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+                time.sleep(2)
+            running.remove(r)
+            lines = open(slog, errors="replace").read().splitlines() if os.path.exists(slog) else []
+            ok, said = reader(lines)
+            sbad = [l for l in lines if is_bad(l)]
+            stopped = over and name != "parade"
+            results[name] = ok and not sbad and not stopped
+            say(f"pool: {name} {'passed' if results[name] else 'FAILED'}{' (stopped at its time limit)' if stopped else ''}")
+            for l in said[-12:]:
+                say(f"  {name}: {l[:260]}")
+            for l in sbad[:5]:
+                say(f"  {name} bad line: {l[:200]}")
+        time.sleep(0.5)
+    return results
+
+
+if PARALLEL >= 2:
+    width = min(PARALLEL, 3)
+    began = time.time()
+    reports_before = crash_reports()
+    say(f"pool of {width} copies side by side: {', '.join(s[0] for s in POOL)}")
+    results = run_pool(POOL, width)
+    new_reports = crash_reports() - reports_before
+    if new_reports:
+        say("FAILED LOUDLY: a new crash or WindowServer report appeared during the side by side run: " + ", ".join(sorted(new_reports)))
+        sys.exit(1)
+    say(f"pool done in {time.time() - began:.0f} s: " + ", ".join(f"{k} {'ok' if v else 'FAIL'}" for k, v in results.items()))
+    # The measuring stage alone, nothing else running.
+    perf_ok = perf_check() == 0
+    say(f"whole smoke {time.time() - began:.0f} s after the boot run")
+    if not all(results.values()) or not perf_ok:
+        say("FAILED")
+        sys.exit(1)
+    say("passed")
+    sys.exit(0)
+
 if parade_seconds() != 0:
     say("FAILED")
     sys.exit(1)

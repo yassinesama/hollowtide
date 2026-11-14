@@ -576,6 +576,15 @@ namespace Hollowtide.UI
             float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
             float textH = string.IsNullOrEmpty(s) ? 0f : (s.Contains("\n") ? 44 : 26);
             float w = text.preferredWidth + 18, h = textH;
+            // A long line wraps (14 Nov, shots 08o: "Stops here: 3 of 9 tiles. The mine is..." ran off the screen).
+            if (w > MaxWide)
+            {
+                w = MaxWide;
+                var gen = text.GetGenerationSettings(new Vector2(MaxWide - 18f, 0f));
+                gen.horizontalOverflow = HorizontalWrapMode.Wrap;
+                textH = Mathf.Max(textH, text.cachedTextGeneratorForLayout.GetPreferredHeight(text.text, gen) / (text.pixelsPerUnit > 0 ? text.pixelsPerUnit : 1f) + 8f);
+                h = textH;
+            }
             if (withBill)
             {
                 bill ??= new ItemLines(root, catalogForBill);
@@ -591,9 +600,16 @@ namespace Hollowtide.UI
             else if (bill != null) bill.Root.gameObject.SetActive(false);
             text.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(8, 0), new Vector2(-16, textH));
             root.sizeDelta = new Vector2(w, Mathf.Max(h, 26f));
-            root.anchoredPosition = new Vector2(mouse.x / k + 18, mouse.y / k - 34 - (h - 26f));
+            // Kept on the screen: to the left of the cursor when the right side has no room, never below the bottom.
+            float screenW = Screen.width / k, x = mouse.x / k + 18, y = mouse.y / k - 34 - (h - 26f);
+            if (x + w > screenW - 6f) x = Mathf.Max(6f, mouse.x / k - 18 - w);
+            if (y < 6f) y = 6f;
+            root.anchoredPosition = new Vector2(x, y);
             root.gameObject.SetActive(true);
         }
+
+        public const float MaxWide = 520f;   // wider words wrap
+        public float Right => root.anchoredPosition.x + root.sizeDelta.x;   // shots: the box's right edge, canvas units
 
         // The catalog the bill needs for its pictures; set once by the UI.
         public UiCatalog catalogForBill;

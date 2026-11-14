@@ -885,7 +885,7 @@ namespace Hollowtide.UI
                 Placement.Update(input, ground, Game);
                 cursorText = Placement.CursorText; cursorColor = Placement.CursorColor;
             }
-            else if (!ended) WorldClicks(input, ground, s, ref cursorText);
+            else if (!ended) { Placement.IdleFrame(Game); WorldClicks(input, ground, s, ref cursorText); }
             if (ended && Placement.Active) Placement.Cancel();
             bar.Active = Placement.MovingId != 0 ? null : Placement.Row;   // a building in hand for a move is no group's tool
 
@@ -1139,6 +1139,10 @@ namespace Hollowtide.UI
         {
             if (toast == null)
             {
+                // A dark plate under the line (14 Nov, shots 20q: "Hero lost" over a building's tag was unreadable).
+                toastBack = UiKit.Image("toast back", safeRoot, new Color(0.08f, 0.06f, 0.05f, 0.85f));
+                toastBack.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(200, 30));
+                toastBack.raycastTarget = false;
                 toast = UiKit.Label("toast", safeRoot, "Saved", 18, UiKit.Gold, TextAnchor.MiddleCenter, true);
                 toast.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(200, 30));
                 toast.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);
@@ -1150,7 +1154,15 @@ namespace Hollowtide.UI
             // Under the phase banner while it shows, never on its title (12 Nov: "Hero lost" over "Dusk").
             float below = banners != null ? banners.Bottom : 0f;
             toast.rectTransform.anchoredPosition = new Vector2(0, below > 0f ? -below - 6f : -60f);
+            toastBack.gameObject.SetActive(on);
+            if (on)
+            {
+                toastBack.rectTransform.anchoredPosition = toast.rectTransform.anchoredPosition;
+                toastBack.rectTransform.sizeDelta = new Vector2(Mathf.Min(toast.preferredWidth, toast.rectTransform.rect.width) + 24f, toast.rectTransform.rect.height);
+                var bc = toastBack.color; bc.a = 0.85f * toast.color.a; toastBack.color = bc;
+            }
         }
+        Image toastBack;
 
         // ----- the red badge: how many buildings have stopped, a press goes to the next -----
         readonly System.Collections.Generic.List<int> redIds = new System.Collections.Generic.List<int>();

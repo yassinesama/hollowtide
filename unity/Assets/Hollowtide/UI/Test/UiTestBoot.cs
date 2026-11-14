@@ -281,7 +281,10 @@ namespace Hollowtide.UI.Test
             // a shot it shrugs off pops "immune" over it.
             {
                 var golemWrong = new System.Text.StringBuilder();
-                var golemAt = s.hero.pos + new Vector2(-6f, 2f);
+                // In the middle of the view, right of the card, so the "immune" mark is in the picture.
+                var golemRay = cam.ScreenPointToRay(new Vector3(Screen.width * 0.6f, Screen.height * 0.5f, 0f));
+                var golemHit = golemRay.origin + golemRay.direction * (-golemRay.origin.y / golemRay.direction.y);
+                var golemAt = new Vector2(golemHit.x, golemHit.z);
                 game.AddEnemy("golem", golemAt, 800, 900);
                 yield return Frames(2);
                 Mouse(golemAt, down: true);
@@ -1211,6 +1214,57 @@ namespace Hollowtide.UI.Test
                     if (!reaches) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "ui-08n2: pressed on the mine, released on a belt one tile to the side, sent " + pts + ", wanted the last point on " + beltTile + "\n");
                     ui.Placement.Cancel(); ui.ScriptedInput = null; yield return Frames(1);
                     game.State.belts.Remove(temp);
+                }
+            }
+
+            // 8n3. HisBuilds 9, 10, 18 through the real belt tool (14 Nov): the mouse moves one tile a frame, the command sent
+            // must hold the expected corners. 9: out of the mine one tile, then west. 10: the same onto a line of his that
+            // starts on that very tile. 18: a stair of 1 tile steps beside the mine. Checked into ui-overlaps.txt.
+            {
+                var mine = game.State.buildings.Find(x => (x.pos - new Vector2(13, -7)).sqrMagnitude < 4f);
+                if (mine != null)
+                {
+                    float t = PlacementTool.Tile;
+                    var row = ui.Catalog.Row(mine.kind);
+                    float half = (row != null ? row.size : t) / 2f;
+                    var inside = PlacementTool.SnapPoint(mine.pos + new Vector2(0, -half + t / 2f));   // its bottom row
+                    var outTile = inside + new Vector2(0, -t);
+                    var cases = new System.Collections.Generic.List<(string name, Vector2[] path, Vector2[] want, bool lineBelow)>
+                    {
+                        ("9 unloader: one tile out then west", new[] { outTile, outTile + new Vector2(-t, 0), outTile + new Vector2(-2 * t, 0), outTile + new Vector2(-3 * t, 0) },
+                            new[] { inside, outTile, outTile + new Vector2(-3 * t, 0) }, false),
+                        ("10 mine onto his line starting under it", new[] { outTile, outTile + new Vector2(-t, 0), outTile + new Vector2(-2 * t, 0) },
+                            new[] { inside, outTile, outTile + new Vector2(-2 * t, 0) }, true),
+                        ("18 stair beside the mine", new[] { outTile, outTile + new Vector2(t, 0), outTile + new Vector2(t, -t), outTile + new Vector2(2 * t, -t), outTile + new Vector2(2 * t, -2 * t) },
+                            new[] { inside, outTile, outTile + new Vector2(t, 0), outTile + new Vector2(t, -t), outTile + new Vector2(2 * t, -t), outTile + new Vector2(2 * t, -2 * t) }, false),
+                    };
+                    var hisWrong = new System.Text.StringBuilder();
+                    foreach (var (name, path, want, lineBelow) in cases)
+                    {
+                        var temp = new System.Collections.Generic.List<UiBelt>();
+                        if (lineBelow)
+                            for (int k = 0; k < 4; k++)
+                            {
+                                var c0 = outTile + new Vector2(-k * t, 0);
+                                temp.Add(new UiBelt { id = 99100 + k, from = c0 + new Vector2(t / 2f, 0), to = c0 - new Vector2(t / 2f, 0) });
+                            }
+                        game.State.belts.AddRange(temp);
+                        ui.PickTool("belt");
+                        int sentBefore = game.Sent.Count;
+                        Mouse(inside, down: true, held: true); yield return Frames(1);
+                        foreach (var q in path) { Mouse(q, held: true); yield return Frames(1); }
+                        Mouse(path[path.Length - 1], up: true); yield return Frames(2);
+                        PlaceBelt sent = null;
+                        for (int i = sentBefore; i < game.Sent.Count; i++) if (game.Sent[i] is PlaceBelt pb) sent = pb;
+                        string pts = sent == null ? "nothing sent" : string.Join(" ", sent.points.ConvertAll(q => "(" + q.x + "," + q.y + ")"));
+                        Debug.Log("ui shot: HisBuilds " + name + ": sent " + pts);
+                        bool same = sent != null && sent.points.Count == want.Length;
+                        for (int i = 0; same && i < want.Length; i++) same = (sent.points[i] - want[i]).sqrMagnitude < 0.01f;
+                        if (!same) hisWrong.Append("ui-08n3 HisBuilds " + name + ": sent " + pts + ", wanted " + string.Join(" ", System.Array.ConvertAll(want, q => "(" + q.x + "," + q.y + ")")) + "\n");
+                        ui.Placement.Cancel(); ui.ScriptedInput = null; yield return Frames(1);
+                        foreach (var b in temp) game.State.belts.Remove(b);
+                    }
+                    if (hisWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), hisWrong.ToString());
                 }
             }
 

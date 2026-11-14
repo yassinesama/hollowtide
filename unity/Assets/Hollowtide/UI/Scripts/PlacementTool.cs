@@ -274,6 +274,18 @@ namespace Hollowtide.UI
         // The pile as last seen, for cost words that say when planks fill in for wood.
         int PileNow(string item) => lastState != null ? lastState.Pile(item) : 0;
 
+        // No tool in hand (14 Nov, shots 08p: the dusk shrink never showed, Update only runs with a tool): the build circle's
+        // slide and its words still play, and what was sent still draws until the game answers.
+        public void IdleFrame(IUiGame game)
+        {
+            lastState = game.State;
+            ghost.Begin(); WallLooks.Begin();
+            DrawPending();
+            WatchReach(game.State);
+            if (ReachShowing && game.State.buildCircles.Count > 0) Ring(game.State.buildCircles[0].pos, ShownReach, ReachChangeColor);
+            ghost.End(); WallLooks.End();
+        }
+
         public void Update(UiInput input, Vector2? ground, IUiGame game)
         {
             lastState = game.State;
@@ -503,7 +515,7 @@ namespace Hollowtide.UI
         // half a belt and a yellow flag, no words). Still a cut: the tile after the laid end says why, else the game's reason.
         LineCut? ShortAnswer(IUiGame game, UiResult r, List<Vector2> sent)
         {
-            if (sent == null || sent.Count < 2 || r.points == null || r.points.Count < 2) return null;
+            if (sent == null || sent.Count < 2 || r.points == null || r.points.Count < 2 || r.cutAtCircle) return null;   // the build circle has its own words
             float laidLen = Length(r.points), allLen = Length(sent);
             if (laidLen > allLen - Tile * 0.5f) return null;
             var end = r.points[r.points.Count - 1];
@@ -1512,7 +1524,7 @@ namespace Hollowtide.UI
                     // Green up to the blocking tile, red on it, the rest dim with a cross on each tile that will not be built.
                     CurvedPath(ghost, Beyond(pts, cut.Value.points[cut.Value.points.Count - 1]), Row.size, h, CutGhost);
                     CurvedPath(ghost, cut.Value.points, Row.size, h, col);
-                    for (int i = cut.Value.laid + 1; i < perTile.Count; i++) NotBuilt(perTile[i].pos);
+                    for (int i = cut.Value.laid + 1; perTile != null && i < perTile.Count; i++) NotBuilt(perTile[i].pos);
                 }
                 else if (laid != null) { CurvedPath(ghost, Beyond(pts, laid[laid.Count - 1]), Row.size, h, CutGhost); CurvedPath(ghost, laid, Row.size, h, col); }
                 else CurvedPath(ghost, pts, Row.size, h, col);

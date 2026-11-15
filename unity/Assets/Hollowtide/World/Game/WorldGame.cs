@@ -311,7 +311,7 @@ namespace Hollowtide.World
                     break;
                 case 37: guide?.Show(cur, marks, buildings); break;
                 // Last (14 Nov, batching): walls and buildings drawn in batches from where every layer above left their parts this frame.
-                case 38: walls.DrawBatched(); buildings.DrawBatched(); break;
+                case 38: walls.DrawBatched(); buildings.DrawBatched(); creatures?.DrawBatched(); break;
                 case 36:
                     Lightning(cur);
                     WardenSpin(prev, cur);

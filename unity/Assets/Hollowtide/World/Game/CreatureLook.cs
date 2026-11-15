@@ -36,7 +36,15 @@ namespace Hollowtide.World
             public Renderer[] Renderers;
             // A skinned kind (Skinned below): its legacy Animation, which feel's SkinnedMotion plays by hand. Null for a parts model.
             public Animation Anim;
+            // The tinted parts' own materials, and which colour they wear now (0 own, 1 hit flash, 2 frozen or slowed).
+            public Material[][] Base;
+            public int TintNow;
         }
+
+        // The parts drawn in batches (14 Nov, batching: at night about 280 of these creatures stood in view, 12 parts each, every part
+        // its own draw call three times over). Their materials are looked at every frame, since the hit flash lasts 0.06 s.
+        readonly RendererBatcher batcher = new RendererBatcher(1);
+        public void DrawBatched() => batcher.Draw();
 
         // On the default human skeleton (design, 11 Nov evening): content builds them skinned with legacy clips, feel
         // drives the clips by hand. This class only finds the Animation and turns its autoplay off; it plays nothing.
@@ -120,7 +128,6 @@ namespace Hollowtide.World
         readonly List<int> gone = new List<int>();
         // This frame's creatures, live and dying, for feel (FeelHooks.Creatures).
         public readonly List<Creature> All = new List<Creature>();
-        MaterialPropertyBlock block;
         static Material skin, glow;
         // A ..._glow part's colour and emission per creature kind; a kind not listed keeps the blue (glow).
         static readonly Dictionary<string, (Color color, Color emission)> GlowOf = new Dictionary<string, (Color, Color)>
@@ -289,16 +296,44 @@ namespace Hollowtide.World
         // White for a moment when hit, blue while slowed or frozen, its own colour otherwise.
         bool tintFailed;
 
+        // The colour by material, not by a colour block (14 Nov, batching): a part with a colour block cannot be drawn with the others,
+        // so each tint is a copy of the material made once, and a part changes material only when its creature's colour changes.
         void Tint(Creature b, float t)
         {
-            var tint = t - b.HitAt < FlashSeconds ? Flash : (b.Effects & 14) != 0 ? Frozen : Color.white;
-            block ??= new MaterialPropertyBlock();
-            block.SetColor("_BaseColor", tint);
+            int state = t - b.HitAt < FlashSeconds ? 1 : (b.Effects & 14) != 0 ? 2 : 0;
+            if (state == b.TintNow || b.Base == null) return;
+            b.TintNow = state;
             // A part can be gone (11 Nov: feel's burnt shield falls off and is destroyed later, and the husk kept tinting it,
             // which threw every frame and hid every creature after it): skip it, and drop it from the list once.
             bool gone = false;
-            foreach (var r in b.Renderers) { if (r == null) { gone = true; continue; } r.SetPropertyBlock(block); }
-            if (gone) b.Renderers = System.Array.FindAll(b.Renderers, r => r != null);
+            for (int i = 0; i < b.Renderers.Length; i++)
+            {
+                var r = b.Renderers[i];
+                if (r == null) { gone = true; continue; }
+                var src = b.Base[i];
+                var mats = new Material[src.Length];
+                for (int j = 0; j < src.Length; j++) mats[j] = Tinted(src[j], state);
+                r.sharedMaterials = mats;
+            }
+            if (gone)
+            {
+                var keep = new List<int>();
+                for (int i = 0; i < b.Renderers.Length; i++) if (b.Renderers[i] != null) keep.Add(i);
+                b.Renderers = keep.ConvertAll(i => b.Renderers[i]).ToArray();
+                b.Base = keep.ConvertAll(i => b.Base[i]).ToArray();
+            }
+        }
+
+        static readonly Dictionary<(Material, int), Material> tintCopies = new Dictionary<(Material, int), Material>();
+        static Material Tinted(Material m, int state)
+        {
+            if (state == 0 || m == null || !m.HasProperty("_BaseColor")) return m;
+            if (tintCopies.TryGetValue((m, state), out var copy) && copy != null) return copy;
+            copy = new Material(m) { name = m.name + (state == 1 ? " (hit)" : " (frozen)") };
+            var c = m.GetColor("_BaseColor"); var by = state == 1 ? Flash : Frozen;
+            copy.SetColor("_BaseColor", new Color(c.r * by.r, c.g * by.g, c.b * by.b, c.a));
+            tintCopies[(m, state)] = copy;
+            return copy;
         }
 
         public void Hit(int slot)
@@ -393,6 +428,8 @@ namespace Hollowtide.World
                 if (!isGlow) tinted.Add(r);
             }
             var renderers = tinted.ToArray();
+            var baseMats = new Material[renderers.Length][];
+            for (int i = 0; i < renderers.Length; i++) baseMats[i] = renderers[i].sharedMaterials;
             Animation anim = null;
             if (System.Array.IndexOf(Skinned, file) >= 0)
             {
@@ -401,7 +438,8 @@ namespace Hollowtide.World
                 else if (saidNoAnim.Add(file)) Debug.LogWarning($"creature {file}: skinned kind with no Animation (its glb wants animationMethod Legacy)");
             }
             bool flies = Flying != null && kind >= 0 && kind < Flying.Count && Flying[kind];
-            return new Creature { Id = SimIds.Enemy(slot, generation), Slot = slot, Kind = kind, Generation = generation, Name = file, Anchor = anchor, Renderers = renderers, Flies = flies, Anim = anim };
+            batcher.Take(anchor);
+            return new Creature { Id = SimIds.Enemy(slot, generation), Slot = slot, Kind = kind, Generation = generation, Name = file, Anchor = anchor, Renderers = renderers, Base = baseMats, Flies = flies, Anim = anim };
         }
 
         // A new run: every creature goes.

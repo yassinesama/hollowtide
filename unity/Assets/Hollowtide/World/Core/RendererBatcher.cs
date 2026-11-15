@@ -22,9 +22,12 @@ namespace Hollowtide.World
         readonly List<MeshRenderer> found = new List<MeshRenderer>();
         static readonly Bounds Everywhere = new Bounds(Vector3.zero, new Vector3(2000, 200, 2000));
         static readonly bool Instancing = SystemInfo.supportsInstancing;
-        // Each renderer's materials and colour block are looked at again once every this many frames, spread over the frames.
-        const int CheckEvery = 30;
+        // Each renderer's materials and colour block are looked at again once every this many frames, spread over the frames (1: every
+        // frame, for objects whose material changes for a moment, the creatures' hit flash).
+        readonly int CheckEvery;
         int frame;
+
+        public RendererBatcher(int checkEvery = 30) { CheckEvery = Mathf.Max(1, checkEvery); }
 
         public int Taken => entries.Count;
         public int GroupsDrawn { get; private set; }

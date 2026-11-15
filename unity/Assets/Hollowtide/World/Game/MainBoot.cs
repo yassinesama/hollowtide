@@ -24,6 +24,7 @@ namespace Hollowtide.World
 
         void Start()
         {
+            RenderSwitches.Apply();   // -switch ssao=0, msaa=1, renderscale=0.75, opaque=0, depth=0 (measuring, 14 Nov)
             runner = gameObject.AddComponent<SimRunner>();
             runner.Threaded = Threaded;
             runner.Seed = Seed;

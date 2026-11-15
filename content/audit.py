@@ -189,7 +189,7 @@ unit_named = set(re.findall(r'"([a-z_]+)" =>', unit_look))
 unit_default = re.search(r'_ => \("Characters/(\w+)"', unit_look)
 
 # A new enemy whose looks are asked for and on their way: a note, not a failure, until the owner lands them. Empty again once they do.
-LOOKS_OWED = {"ember_drake": "the jam map's small fire breather (15 Nov): model from shift-world, icon from shift-ui"}
+LOOKS_OWED = {"ember_drake": "the jam map's small fire breather (15 Nov): model from shift-world (icon in since fb455ab, a stand-in)"}
 
 for name, e in enemies.items():
     owed = LOOKS_OWED.get(name)

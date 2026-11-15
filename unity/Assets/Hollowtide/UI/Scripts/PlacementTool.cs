@@ -181,8 +181,7 @@ namespace Hollowtide.UI
         // Asks the game at once if it can; known is false when the game cannot say yet.
         static UiResult Ask(IUiGame game, UiCommand cmd, out bool known)
         {
-            known = game.TryCheck(cmd, out var r);
-            if (known && r.reason == "unchecked") known = false;
+            known = CheckMemo.TryCheck(game, cmd, out var r);   // the last answer for the same command while the game has none (15 Nov)
             return known ? r : UiResult.Ok;
         }
 

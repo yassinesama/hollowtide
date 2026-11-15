@@ -24,8 +24,7 @@ namespace Hollowtide.UI
         {
             var cmd = new PlaceBelt { kind = kind, pressedOn = pressedOn, releasedOn = releasedOn };
             foreach (var p in points) cmd.points.Add(V(p));
-            bool known = game.TryCheck(cmd, out var r);
-            if (known && r.reason == "unchecked") known = false;
+            bool known = CheckMemo.TryCheck(game, cmd, out var r);   // the last answer while the game has none (15 Nov)
             var c = new BeltCheck { known = known, ok = !known || r.ok, reason = known ? r.reason : null };
             if (!known) return c;
             if (r.lineTiles != null) foreach (var t in r.lineTiles) c.tiles.Add((T(t.pos), t.status));

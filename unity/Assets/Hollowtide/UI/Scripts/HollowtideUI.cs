@@ -392,7 +392,7 @@ namespace Hollowtide.UI
             statsCard.OnFocus = (id, word) => { var tb = Game.State.buildings.Find(x => x.id == id); var sf = new SetFocus { rule = word }; sf.ids.Add(id); Send(sf, tb != null ? tb.pos : (Vector2?)null); };
             selection.RulesOnCard = true;
             group = new GroupPanel(safeRoot, Catalog, bar.Root.sizeDelta.y + 14f);
-            group.Check = cmd => Game.TryCheck(cmd, out var gr) ? gr : (UiResult?)null;
+            group.Check = cmd => CheckMemo.TryCheck(Game, cmd, out var gr) ? gr : (UiResult?)null;   // the last answer, never a blink (15 Nov)
             group.Send = (cmd, at) => Send(cmd, at);
             group.OnCopy = () => CopyGroup();
             group.OnRelocate = () => MoveGroupNow();
@@ -404,7 +404,7 @@ namespace Hollowtide.UI
             selection.OnDismiss = id => { var du = new DismissUnit(); du.ids.Add(id); Vector2? at = null; var st = Game.State; for (int i = 0; i < st.unitCount; i++) if (st.units[i].id == id) at = st.units[i].pos; Send(du, at); selection.Clear(); };
             // Any order that moves the hero drops a walk-then-do errand.
             hero = new HeroControls(safeRoot, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => { if (MovesHero(cmd)) errand = null; Send(cmd, at); }, SayNo);
-            selection.Check = cmd => Game.TryCheck(cmd, out var r) && r.reason != "unchecked" ? r : (UiResult?)null;
+            selection.Check = cmd => CheckMemo.TryCheck(Game, cmd, out var r) ? r : (UiResult?)null;
             selection.StuckWords = StuckWords;
             admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
                 cmd => Game.Send(cmd, r => { var no = admin.ShowResult(cmd, r); if (no != null) SayNo(no, Game.State.hero.pos); }), RestartWith, IsTouch);

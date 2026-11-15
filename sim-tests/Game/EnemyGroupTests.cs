@@ -114,10 +114,11 @@ namespace Hollowtide.Sim.Tests.Game
             sim.TakeStepParts();
             const int ticks = 100;
             G.Run(sim, ticks);
-            float enemies = 0, crowd = 0;
-            foreach (var p in sim.TakeStepParts()) { if (p.name == "enemies") enemies = p.sumMs / ticks; if (p.name == "crowd") crowd = p.sumMs / ticks; }
+            float enemies = 0, crowd = 0, total = 0;
+            var parts = sim.TakeStepParts();
+            foreach (var p in parts) { total += p.sumMs / ticks; if (p.name == "enemies") enemies = p.sumMs / ticks; if (p.name == "crowd") crowd = p.sumMs / ticks; }
             int alive = 0; for (int s = 0; s < w.Enemies.High; s++) if (w.Enemies.IsAlive(s)) alive++;
-            output.WriteLine($"COST rules {rules}: {alive} alive, enemies {enemies:0.00} ms a tick, crowd {crowd:0.00}");
+            output.WriteLine($"COST rules {rules}: {alive} alive, whole step {total:0.00} ms a tick ({string.Join(", ", parts.Select(p => $"{p.name} {p.sumMs / ticks:0.00}"))})");
             Assert.True(enemies < 15f, $"{enemies:0.00} ms a tick");
         }
 

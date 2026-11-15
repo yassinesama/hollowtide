@@ -40,9 +40,33 @@ namespace Hollowtide.Bridge
             {
                 asked.Remove(key);
                 if (run != runner.RunNumber || !(answer is TAnswer typed)) return;
-                if (answers.Count > most) answers.Clear();
+                if (answers.Count > most) Trim();
                 answers[key] = (read(typed), Time.unscaledTime);
             });
+        }
+
+        // Over its size: the answers too old to be shown go, then the oldest half if still over. Never all at once (15 Nov, the
+        // groupshake proof: every member of his selected group went back to "no answer yet" for one frame every 3 to 6 frames, the
+        // panel's prices blinking, while the panel itself never moved; a full Clear here empties every answer the UI shows at once).
+        public int Count => answers.Count;
+        public int Trims { get; private set; }
+        readonly List<TKey> drop = new List<TKey>();
+        readonly List<float> ages = new List<float>();
+        void Trim()
+        {
+            Trims++;
+            float now = Time.unscaledTime;
+            drop.Clear();
+            foreach (var kv in answers) if (now - kv.Value.at >= ShownFor) drop.Add(kv.Key);
+            foreach (var k in drop) answers.Remove(k);
+            if (answers.Count <= most / 2) return;
+            ages.Clear();
+            foreach (var kv in answers) ages.Add(kv.Value.at);
+            ages.Sort();
+            float cut = ages[ages.Count / 2];
+            drop.Clear();
+            foreach (var kv in answers) if (kv.Value.at < cut) drop.Add(kv.Key);
+            foreach (var k in drop) answers.Remove(k);
         }
 
         // The last answer however old.
@@ -54,6 +78,16 @@ namespace Hollowtide.Bridge
         }
 
         public void Clear() => answers.Clear();
+
+        // Every answer due to be asked again at once, but still shown until its new answer comes (15 Nov: clearing them on each tile the
+        // hero walked blanked every answer the group panel showed, every few frames).
+        readonly List<TKey> keys = new List<TKey>();
+        public void Stale()
+        {
+            float old = Time.unscaledTime - AskAgainAfter - 0.001f;
+            keys.Clear(); keys.AddRange(answers.Keys);
+            foreach (var k in keys) { var a = answers[k]; if (a.at > old) answers[k] = (a.value, old); }
+        }
 
         // A new run: nothing old counts, not even a question still on its way.
         public void Reset() { answers.Clear(); asked.Clear(); }

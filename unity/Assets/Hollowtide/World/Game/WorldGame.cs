@@ -1148,6 +1148,8 @@ namespace Hollowtide.World
         public static System.Func<bool> AllSockets;
         readonly List<UiSocket> socketScratch = new List<UiSocket>();
         readonly List<int> socketGone = new List<int>();
+        // What ShowSockets drew last frame (the groupshake proof logs it per frame): buildings with notches, notches.
+        public static int SocketBuildingsShown, SocketNotchesShown;
         void ShowSockets()
         {
             var ui = UiGameBridge.Current;
@@ -1164,10 +1166,12 @@ namespace Hollowtide.World
             notchIn.Clear(); notchOut.Clear(); notchUsed.Clear(); arrowIn.Clear(); arrowOut.Clear();
             socketGone.Clear();
             float now = Time.unscaledTime;
+            int shownBuildings = 0, shownNotches = 0;
             foreach (var kv in UiGameBridge.Asked)
             {
                 if (now - kv.Value > 0.4f) { socketGone.Add(kv.Key); continue; }
                 if (!ui.SocketsOf(kv.Key, socketScratch)) continue;
+                shownBuildings++; shownNotches += socketScratch.Count;
                 foreach (var k in socketScratch)
                 {
                     // side in degrees, 0 east and 90 north: the outward direction on the ground.
@@ -1199,6 +1203,7 @@ namespace Hollowtide.World
                     if (view.Contains(new Vector2(s.BuildingX[i], s.BuildingY[i])) && !s.BuildingWrecked[i]) ui.TrySockets(s.BuildingId[i], socketScratch);
             }
             notchIn.Draw(); notchOut.Draw(); notchUsed.Draw(); arrowIn.Draw(); arrowOut.Draw();
+            SocketBuildingsShown = shownBuildings; SocketNotchesShown = shownNotches;
         }
 
         // Rifts: a wide portal facing the core, a stone arch with a dark tear and a glowing pool at its
@@ -1237,7 +1242,7 @@ namespace Hollowtide.World
                 var lamp = new GameObject("rift warning light").AddComponent<Light>();
                 lamp.transform.SetParent(root, false);
                 lamp.transform.localPosition = new Vector3(0f, PortalLook.HeightFor(w) * 0.45f, 1.5f);
-                lamp.type = LightType.Point; lamp.color = new Color(0.65f, 0.25f, 1f); lamp.range = w * 1.3f; lamp.intensity = 0f;
+                lamp.type = LightType.Point; lamp.color = new Color(0.65f, 0.25f, 1f); lamp.range = w * 0.8f; lamp.intensity = 0f;
                 lamp.shadows = LightShadows.None; lamp.enabled = false;
                 riftLamps.Add(lamp);
                 // Feel's violet motes rising off the rift (10 Nov): faint by day, strong at night on the one that attacks.
@@ -1298,7 +1303,9 @@ namespace Hollowtide.World
                 {
                     float warn = open && s.Phase >= 1 && Chosen(s, i) ? Mathf.Clamp01(NightMood.Amount) : 0f;
                     var lamp = riftLamps[i];
-                    lamp.intensity = warn * (6f + 1.5f * Mathf.Sin(Time.time * 3.5f + i));
+                    // The world's shaders light in two hard steps, so a strong light is a flat magenta slab on the ground (15 Nov, savenight6
+                    // pictures at intensity 6, range 1.3 portal widths): soft and short, a glow at the portal's foot.
+                    lamp.intensity = warn * (1.2f + 0.3f * Mathf.Sin(Time.time * 3.5f + i));
                     bool lit = warn > 0.01f;
                     if (lamp.enabled != lit) lamp.enabled = lit;
                 }

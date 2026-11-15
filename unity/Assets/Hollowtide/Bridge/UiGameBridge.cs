@@ -86,6 +86,12 @@ namespace Hollowtide.Bridge
         // the command's content (kind and snapped position), so the ghost turns green or red within a
         // frame or two of the mouse settling. An answer older than half a second is asked again in the
         // background while the old one is still shown. False only until the first answer arrives.
+        // For proof runs (groupshake): how many placement answers are kept, how often the cache had to trim, and the questions asked.
+        public string CheckCacheStats => $"{checks.Count} answers kept, trimmed {checks.Trims} times, {checkAsks} questions asked, {newKeys} new";
+        int checkAsks, newKeys;
+        // The last new questions (a key never answered before), for a proof run to name who asks a stream of new ones.
+        public readonly Queue<string> NewKeys = new Queue<string>();
+
         public bool TryCheck(UiCommand command, out UiResult result)
         {
             result = default;
@@ -99,8 +105,15 @@ namespace Hollowtide.Bridge
             }
             string key = KeyOf(command);
             bool have = checks.Get(key, out var hit, out bool askNow);
+            if (askNow && !checks.Last(key, out _))
+            {
+                newKeys++;
+                NewKeys.Enqueue(key.Length > 160 ? key.Substring(0, 160) : key);
+                while (NewKeys.Count > 12) NewKeys.Dequeue();
+            }
             if (askNow)
             {
+                checkAsks++;
                 // The full check (a wall's plan and cost with it) for any real sim; a plain check otherwise.
                 if (runner.Sim is RealSim real) checks.Ask<UiResult>(key, () => real.CheckFull(command), full => full);
                 else
@@ -1291,7 +1304,7 @@ namespace Hollowtide.Bridge
             if (s.BuildRadius > 0f)
             {
                 var tile = new Vector2Int(Mathf.FloorToInt(s.HeroX), Mathf.FloorToInt(s.HeroY));
-                if (tile != heroSpot) { heroSpot = tile; checks.Clear(); }
+                if (tile != heroSpot) { heroSpot = tile; checks.Stale(); }   // asked again at once, the old answer shown meanwhile (never blanked)
             }
             // The nodes stay put between changes, so they are walked only while a tree is coming down, and once after.
             bool nodes = false;

@@ -766,7 +766,8 @@ namespace Hollowtide.Bridge
 
         void KeepSaved()
         {
-            if (sim.Outcome != G.Outcome.Running) { savesRun = false; SaveSlot.Clear(); return; }
+            // A finished game has no Continue: its slot is cleared, said once (15 Nov: his night 3 game's slot vanished with no line saying why).
+            if (sim.Outcome != G.Outcome.Running) { savesRun = false; SaveSlot.Clear(); UnityEngine.Debug.Log($"save: the game ended ({sim.Outcome}) at tick {sim.TickCount}, day {sim.State.Clock.Day}: the slot is cleared, no Continue"); return; }
             double since = saveClock.Elapsed.TotalSeconds;
             if (since < SaveEvery && !(saveDirty && since >= SaveAfterCommand)) return;
             saveClock.Restart();

@@ -135,6 +135,26 @@ namespace Hollowtide.UI
 
         // Shots: the panel's box and how many things it shows, to prove it holds still while the hero walks.
         public Rect ScreenBox => root.gameObject.activeInHierarchy ? new Rect(root.anchoredPosition, root.sizeDelta) : default;
+        // Proof runs (world, 15 Nov): what the game last answered for each shown action, one line. Built only when asked.
+        public string Answers()
+        {
+            var s = lastState;
+            if (s == null || members.Count == 0) return "";
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < Acts.Length; i++)
+            {
+                var a = Acts[i].act;
+                if (a == Act.Move || a == Act.Call || a == Act.Dismiss || a == Act.Copy || a == Act.Relocate) continue;
+                var bill = Bill(a, s);
+                if (bill.asked == 0) continue;
+                if (sb.Length > 0) sb.Append("; ");
+                sb.Append(Acts[i].verb).Append(": asked ").Append(bill.asked).Append(", refused ").Append(bill.refused).Append(" (far ").Append(bill.far).Append(", priced ").Append(bill.farPriced).Append("), pending ").Append(bill.pending);
+                if (bill.firstReason != null) sb.Append(", first no ").Append(bill.firstReason);
+                sb.Append(", price ").Append(GroupPlan.CostWords(bill.cost, null));
+                sb.Append(", line ").Append(hasKept[i] ? GroupPlan.CostWords(keptCost[i], null) : "none");
+            }
+            return sb.ToString();
+        }
         public bool ShowsPrice => costLines.Root.gameObject.activeInHierarchy && costLines.Root.sizeDelta.y > 0f;
         public int ShownParts()
         {

@@ -11,7 +11,7 @@ test-cliff-ramp: a plateau 6 m high (the game's one plateau height) over the nor
 test-frozen-lake: a ridge of rock across the map from edge to edge at y = 0. It has one land gap, closed by a palisade that
     runs into the rock at both ends, and a lake that cuts the ridge. Frozen, the ice is the shorter way; thawed, the
     palisade is the only way.
-test-walled-ring: a ring of palisades round the Hearthfire with one gate (3 wide, the only width a gate has) in the south side, room for a sawmill
+test-walled-ring: a ring of palisades round the Hearthfire with one gate (3 wide, the only width a gate has) in the south side, room for a combiner
     inside, open ground outside.
 """
 import json
@@ -28,7 +28,7 @@ def base(name, fire, rifts):
         "lengthsIn": "tiles", "tileMetres": 1, "name": name, "width": SIZE, "height": SIZE, "origin": "centre",
         "maxRing": 3,
         "hearthfire": {"pos": fire}, "startRevealRadius": SIZE, "fireClearTiles": 4, "startLevel": 5,
-        "startPile": {"wood": 200, "stone": 200, "plank": 200, "block": 200},
+        "startPile": {"wood": 600, "stone": 200, "block": 200},
         "riftsAlwaysVisible": True,
         "nodes": [], "water": [], "mountains": [], "forest": [], "plateaus": [],
         "rifts": [{"id": f"rift_{i + 1}", "pos": p} for i, p in enumerate(rifts)],
@@ -64,7 +64,7 @@ def frozen_lake():
 def walled_ring():
     m = base("Test: walled ring", [0, 0], [[0, 26]])
     # A square of palisades 24 by 24 round the fire (prebuilt walls run on tile corners, north, south, east or west),
-    # with a gate 3 wide (buildings.json walls gate "width") near the middle of the south side. A sawmill at (0, 6) is 6 m from the north wall, and a
+    # with a gate 3 wide (buildings.json walls gate "width") near the middle of the south side. A combiner at (0, 6) is 6 m from the north wall, and a
     # bone archer (range 10) at (0, 15) outside reaches it.
     r = 12
     m["prebuilt"] = {"walls": [
@@ -86,7 +86,7 @@ def belt_lab():
     m = base("Test: belt lab", [14, 4], [])
     m["dayOnly"] = True
     m["buildAnywhere"] = True   # no build circle round the hero (sim, 13 Nov)
-    m["startPile"] = {"wood": 500, "stone": 300, "plank": 500, "block": 300, "iron": 300, "coal": 200}
+    m["startPile"] = {"wood": 1500, "stone": 300, "block": 300, "iron": 300, "coal": 200}
     m["nodes"] = [
         {"id": "lab_stone_1", "kind": "quarry", "pos": [-20, 6], "radius": 2.5, "amount": 2000, "purity": 1.0},
         {"id": "lab_coal_1", "kind": "coal", "pos": [-20, 0], "radius": 2.5, "amount": 2000, "purity": 1.0},

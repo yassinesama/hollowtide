@@ -77,20 +77,20 @@ MATRIX = {
     },
     # Second wave (8 Nov evening). The shield husk's shield is directional, so arrows from the front are not in this table.
     "carrion_kite": {
-        "dies": [("ballista_mast", "plank"), ("arrow_tower", "wood"), ("tesla_tower", "copper")],
+        "dies": [("ballista_mast", "wood"), ("arrow_tower", "wood"), ("tesla_tower", "copper")],
         "shrugs": [("catapult", "stone"), ("frost_tower", "lapis"), ("harpoon_pier", "iron")],
     },
     "mire_eel": {
         "dies": [("harpoon_pier", "iron"), ("arrow_tower", "iron_arrow"), ("tesla_tower", "copper")],
-        "shrugs": [("ballista_mast", "plank")],
+        "shrugs": [("ballista_mast", "wood")],
     },
     "drowned": {
         "dies": [("harpoon_pier", "fire_pot"), ("flame_tower", "coal"), ("arrow_tower", "iron_arrow")],
-        "shrugs": [("ballista_mast", "plank")],
+        "shrugs": [("ballista_mast", "wood")],
     },
     "bone_archer": {
         "dies": [("catapult", "stone"), ("arrow_tower", "wood")],
-        "shrugs": [("ballista_mast", "plank"), ("harpoon_pier", "iron")],
+        "shrugs": [("ballista_mast", "wood"), ("harpoon_pier", "iron")],
     },
     "shield_husk": {
         "dies": [("flame_tower", "coal"), ("tesla_tower", "copper")],
@@ -515,9 +515,9 @@ def check_tech(tech, errors):
             errors.append(f"tech.json column {c}: tiers must run 1, 2, 3 and on, once each, at least 4, found {sorted(ts)}")
 
 
-# Raw and refined (8 Nov night, DESIGN.md "Raw and refined"): wood and stone buy only the day one kit; the rest costs
-# planks and blocks. The arrow tower is in the kit: First Night builds it from the start pile's wood, before any sawmill.
-RAW = {"wood", "stone"}
+# Raw and refined (8 Nov night, DESIGN.md "Raw and refined"): stone buys only the day one kit; the rest costs blocks.
+# Wood is no longer in the rule: plank merged into wood on 15 Nov (Yassine: "merge wood and plank to wood only").
+RAW = {"stone"}
 RAW_KIT = {"belt", "belt_junction", "belt_overflow", "lumber_camp", "mine", "sawmill", "mason", "palisade", "gate", "arrow_tower"}
 
 
@@ -530,7 +530,7 @@ def check_raw_costs(buildings, errors):
         for key in ("cost", "costPerTile", "stoneUpgradeCost"):
             raw = RAW & set(row.get(key, {}))
             if raw:
-                errors.append(f"{name}: {key} takes {sorted(raw)}; only the day one kit is bought with wood or stone, pay in planks and blocks")
+                errors.append(f"{name}: {key} takes {sorted(raw)}; only the day one kit is bought with stone, pay in blocks")
 
 
 def check_tutorial(folder, items, buildings, enemies, errors):
@@ -1084,7 +1084,7 @@ def check_view(folder, label, walk_maps):
         print(f"  a {ext} on {kind} makes {60 / spi:g} {row.get('item')}")
     belt = buildings["belt"]
     print(f"  a belt carries {60 * belt['speed'] / belt['spacing']:g}")
-    for rname in [n for n in ("sawmill", "mason", "forge", "kiln", "pot_maker", "combiner") if n in buildings]:
+    for rname in [n for n in ("mason", "forge", "kiln", "pot_maker", "combiner") if n in buildings]:
         for r in buildings[rname]["recipes"]:
             ins = ", ".join(f"{60 * v / r['seconds']:g} {k}" for k, v in r["in"].items())
             outs = ", ".join(f"{60 * v / r['seconds']:g} {k}" for k, v in r["out"].items())
@@ -1097,10 +1097,29 @@ def check_view(folder, label, walk_maps):
     # One arrow maker feeds one arrow tower at full fire, for every kind of arrow it makes (one maker per tower).
     # Not at ring 0, on purpose: there one maker feeds two towers through a belt fork, which is the lesson the fork is
     # for, and the belt (120 a minute) is the limit per tower (Yassine: "1 wood = 10 arrows and the tower fires faster").
-    # Every combiner recipe takes one plank and no wood (Yassine, 8 Nov): planks come from a sawmill first.
+    # Every combiner recipe took one plank (8 Nov); since plank merged into wood (15 Nov) it takes 2 wood, the same wood as before.
     for r in buildings["combiner"]["recipes"]:
-        if r["in"].get("plank") != 1 or "wood" in r["in"]:
-            errors.append(f"combiner recipe {r['in']} must take exactly 1 plank and no wood")
+        if r["in"].get("wood") != 2 or "plank" in r["in"]:
+            errors.append(f"combiner recipe {r['in']} must take exactly 2 wood and no plank")
+
+    # Retired rows (15 Nov, plank into wood) stay only so old saves load: nothing live may cost, eat or make a retired item.
+    retired_items = {k for k, v in items.items() if v.get("retired")}
+    rows = dict(buildings)
+    rows.update({k: v for k, v in buildings.get("walls", {}).items() if isinstance(v, dict)})
+    for name, row in rows.items():
+        if not isinstance(row, dict) or row.get("retired"):
+            continue
+        used = set(row.get("cost", {})) | set(row.get("costPerTile", {})) | set(row.get("feeds", {})) | set(row.get("feedPriority", []))
+        for r in row.get("recipes", []):
+            used |= set(r.get("in", {})) | set(r.get("out", {}))
+        for lv in row.get("levels", []):
+            used |= {s["item"] for s in lv.get("toNext", [])}
+        if row.get("repairItem"):
+            used.add(row["repairItem"])
+        if used & retired_items:
+            errors.append(f"{name} still uses retired {sorted(used & retired_items)}")
+        if row.get("upgradeTo") and rows.get(row["upgradeTo"], {}).get("retired"):
+            errors.append(f"{name} upgrades to retired {row['upgradeTo']}")
 
     # "One combiner feeds one tower" for iron and fire arrows is gone (11 Nov, early game audit): they now give 10 shots an
     # arrow like stone arrows give 30, so the ore mine, not the combiner, sets how many towers they feed.

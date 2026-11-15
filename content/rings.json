@@ -4,7 +4,6 @@
       "arrow_tower": {
         "feeds": {
           "wood": {"shotsPerSecond": 2.0},
-          "plank": {"shotsPerSecond": 2.0},
           "stone_arrow": {"shotsPerSecond": 2.0}
         }
       }
@@ -14,12 +13,12 @@
     },
     "waves": {
       "nights": [
-        {"night": 1, "perRift": [{"enemy": "runner", "count": 48, "groups": 2, "secondsApart": 20}]},
-        {"night": 2, "perRift": [{"enemy": "runner", "count": 72}]},
-        {"night": 3, "perRift": [{"enemy": "runner", "count": 96}]},
-        {"night": 4, "perRift": [{"enemy": "runner", "count": 153}]},
-        {"night": 5, "perRift": [{"enemy": "runner", "count": 243}]},
-        {"night": 6, "perRift": [{"enemy": "runner", "count": 384}]}
+        {"night": 1, "perRift": [{"enemy": "runner", "count": 36, "groups": 2, "secondsApart": 20}]},
+        {"night": 2, "perRift": [{"enemy": "runner", "count": 54}]},
+        {"night": 3, "perRift": [{"enemy": "runner", "count": 72}]},
+        {"night": 4, "perRift": [{"enemy": "runner", "count": 115}]},
+        {"night": 5, "perRift": [{"enemy": "runner", "count": 182}]},
+        {"night": 6, "perRift": [{"enemy": "runner", "count": 288}]}
       ]
     },
     "maps/first": {

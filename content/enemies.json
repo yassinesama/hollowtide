@@ -107,7 +107,7 @@
   },
   "shield_husk": {
     "displayName": "Shield husk", "plural": "shield husks",
-    "behaviour": "breaker", "ring": 2, "hp": 200, "speed": 1.4, "size": 1.1, "range": 0.25, "noStagger": true, "damage": 20, "attacksPerSecond": 0.5, "windupSeconds": 0.5,
+    "behaviour": "breaker", "ring": 2, "hp": 200, "speed": 1.4, "size": 1.5, "range": 0.25, "noStagger": true, "damage": 20, "attacksPerSecond": 0.5, "windupSeconds": 0.5,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
     "shield": {"arcDegrees": 180, "blocks": ["physical", "pierce"]}, "shieldBurns": true,
     "resist": {}, "immune": [], "weakTo": {"fire": 1.5, "lightning": 1.5}

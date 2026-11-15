@@ -16,9 +16,8 @@
   "fireClearTiles": 4,
   "startLevel": 5,
   "startPile": {
-    "wood": 500,
+    "wood": 1500,
     "stone": 300,
-    "plank": 500,
     "block": 300,
     "iron": 300,
     "coal": 200

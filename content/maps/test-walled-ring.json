@@ -16,9 +16,8 @@
   "fireClearTiles": 4,
   "startLevel": 5,
   "startPile": {
-    "wood": 200,
+    "wood": 600,
     "stone": 200,
-    "plank": 200,
     "block": 200
   },
   "riftsAlwaysVisible": true,

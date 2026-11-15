@@ -49,15 +49,14 @@ BARRIER_X = 20                    # metres: game 2's palisade line, edge to edge
 # The base, in metres. Belts start on a tile of the giver and end on a tile of the taker (tile centres).
 CAMP_A, CAMP_B = [5, 11], [-5, 11]
 JOIN = [5.5, 7.5]                 # the junction where camp B's belt meets camp A's
-SAWMILL = [5.5, 4.5]              # 3 by 3, tiles x 4.5 to 6.5, y 3.5 to 5.5: in from the north, out to the south
-SPLIT = [5.5, 2.5]                # the junction under the sawmill: planks to the tower and to the fire
+SPLIT = [5.5, 2.5]                # the junction south of the join: wood to the tower and to the fire (the sawmill stood between them until plank merged into wood, 15 Nov)
 TOWER = [12, 2]                   # 2 by 2, tiles x 11.5 to 12.5, y 1.5 to 2.5: the right side
 BELTS = [
     [[5.5, 10.5], [5.5, 7.5]],                      # camp A down to the junction
     [[-4.5, 10.5], [-4.5, 7.5], [5.5, 7.5]],        # camp B along to the junction
-    [[5.5, 7.5], [5.5, 5.5]],                       # the junction into the sawmill's north side
-    [[5.5, 2.5], [11.5, 2.5]],                      # planks east to the tower
-    [[5.5, 2.5], [1.5, 2.5], [1.5, 1.5]],           # planks west into the fire
+    [[5.5, 7.5], [5.5, 2.5]],                       # the join straight down to the split
+    [[5.5, 2.5], [11.5, 2.5]],                      # wood east to the tower
+    [[5.5, 2.5], [1.5, 2.5], [1.5, 1.5]],           # wood west into the fire
 ]
 
 
@@ -93,7 +92,7 @@ def clear(m, taken, keep_ids):
     m["nodes"] = [n for n in m["nodes"] if n["id"] in keep_ids or not (terrain.tree_cells(n) & taken)]
 
 
-BASE_PIECES = [(CAMP_A, 2), (CAMP_B, 2), (JOIN, 1), (SAWMILL, 3), (SPLIT, 1), (TOWER, 2)]
+BASE_PIECES = [(CAMP_A, 2), (CAMP_B, 2), (JOIN, 1), (SPLIT, 1), (TOWER, 2)]
 
 
 def guided_wood():
@@ -128,7 +127,7 @@ def guided_stone():
 
 def base_buildings():
     return [{"kind": "lumber_camp", "pos": CAMP_A, "rotation": 0}, {"kind": "lumber_camp", "pos": CAMP_B, "rotation": 0},
-            {"kind": "belt_junction", "pos": JOIN, "rotation": 0}, {"kind": "sawmill", "pos": SAWMILL, "rotation": 0},
+            {"kind": "belt_junction", "pos": JOIN, "rotation": 0},
             {"kind": "belt_junction", "pos": SPLIT, "rotation": 0}, {"kind": "arrow_tower", "pos": TOWER, "rotation": 0}]
 
 

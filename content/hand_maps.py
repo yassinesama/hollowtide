@@ -133,7 +133,7 @@ def first():
 # Makers take belts only at their back and give only at their front (8 Nov, DESIGN.md "Makers take in at the back and
 # give out at the front"): every input reaches a maker through one fork behind it, and its product leaves the other way.
 WEST = [("arrow_tower", -6, 2), ("flame_tower", -4, -2), ("frost_tower", -8, -2), ("lumber_camp", -13, 12),
-        ("mine", -7, 12), ("mine", -4, 12), ("forge", -7, 8), ("combiner", -11, 4), ("sawmill", -13, 9),
+        ("mine", -7, 12), ("mine", -4, 12), ("forge", -7, 8), ("combiner", -11, 4),
         ("lumber_camp", -16, 11), ("mine", -13, 6)]   # the last: stone into the combiner's free side (9 Nov)
 EAST = [(k, -1 - i, j) for k, i, j in WEST]
 MIDDLE = [("tesla_tower", 0, 3), ("holy_tower", 0, -3), ("catapult", 2, -6), ("mine", 0, 13), ("mine", -19, 7),
@@ -150,7 +150,7 @@ ORES = [("iron_w", "iron", -7, 12), ("copper", "copper", 0, 13), ("iron_e", "iro
         ("silver", "silver", 0, -13), ("coal_e", "coal", 5, -13), ("lapis_e", "lapis", 7, -13),
         ("coal_forge_w", "coal", -4, 12), ("coal_forge_e", "coal", 3, 12)]
 ROCKS = [("quarry_store", -19, 7), ("quarry_pot", 2, -13), ("quarry_comb_w", -13, 6), ("quarry_comb_e", 12, 6)]
-CAMPS = [("woods_w", -13, 12), ("woods_e", 12, 12), ("woods_w2", -16, 11), ("woods_e2", 15, 11)]  # two camps a sawmill, 60 wood a minute
+CAMPS = [("woods_w", -13, 12), ("woods_e", 12, 12), ("woods_w2", -16, 11), ("woods_e2", 15, 11)]  # two camps a combiner, 60 wood a minute
 ENDLESS = 1000000
 LANE_WALL_HP = 24000  # 20 stone walls: no wall is unbreakable, so monsters never hit one forever
 
@@ -165,10 +165,9 @@ def belts():
         [(-7, 12), FORGE_FORK],                                    # iron ore to the forge's fork
         [(-4, 12), (-4, 10), FORGE_FORK],                          # coal to the forge's fork
         [FORGE_FORK, (-7, 8)],                                     # both into the forge's back (north)
-        [(-13, 12), SAW_FORK],                                     # wood from the first camp to the sawmill's fork
+        [(-13, 12), SAW_FORK],                                     # wood from the first camp to the wood fork
         [(-16, 11), SAW_FORK],                                     # wood from the second camp to the same fork
-        [SAW_FORK, (-13, 9)],                                      # both into the sawmill's back (north)
-        [(-13, 9), (-13, 7), COMBINER_FORK],                       # planks out of its front to the combiner's fork
+        [SAW_FORK, (-13, 7), COMBINER_FORK],                       # both down to the combiner's fork (a sawmill stood at (-13, 9) until plank merged into wood, 15 Nov)
         [(-7, 8), (-7, 6), (-9, 6), (-9, 7), COMBINER_FORK],       # iron out of the forge's front (south) to the same fork
         [COMBINER_FORK, (-11, 4)],                                 # both into the combiner's back
         [(-11, 4), (-11, 2), (-6, 2)],                             # arrows out of its front to the tower
@@ -482,7 +481,7 @@ def barracks():
     first, growth, last = BARRACKS_WAVE
     m = {"lengthsIn": "tiles", "name": "Barracks test", "width": 25, "height": 25, "origin": "centre", "maxRing": 3,
          "hearthfire": {"pos": fire}, "startRevealRadius": 12, "fireClearTiles": 10, "startLevel": 3,
-         "startPile": {"plank": 60, "block": 40}, "riftsAlwaysVisible": True, "nodes": nodes, "water": [], "mountains": [],
+         "startPile": {"wood": 120, "block": 40}, "riftsAlwaysVisible": True, "nodes": nodes, "water": [], "mountains": [],
          "forest": [], "rifts": [{"id": "rift_north", "pos": list(BARRACKS_RIFT)}], "ruins": [],
          "waves": {"day": {"enemy": "runner", "count": 1, "everySeconds": 60, "fromNight": 1},
                    "nights": [{"night": n, "perRift": [{"enemy": "runner", "count": int(math.ceil(first * growth ** (n - 1)))}]}
@@ -543,7 +542,7 @@ def testbed():
     nodes += groves.rock_nodes("quarry_test", -10, TESTBED_ROW_Y, ENDLESS, 2.0)
     nodes += [{"id": nid, "kind": kind, "pos": [x, TESTBED_ROW_Y], "radius": 1.25, "amount": ENDLESS, "purity": 2.0} for nid, kind, x in TESTBED_ORES]
     with open(os.path.join(HERE, "items.json")) as f:
-        pile = {item: 200 for item in json.load(f)}
+        pile = {item: 200 for item, row in json.load(f).items() if not row.get("retired")}   # retired items (plank, 15 Nov) stay out
     m = {"lengthsIn": "tiles", "name": "Test bed", "width": 40, "height": 40, "origin": "centre", "maxRing": 3, "dayOnly": True,
          "hearthfire": {"pos": fire}, "startRevealRadius": 20, "fireClearTiles": 6, "startLevel": 5, "startPile": pile,
          "riftsAlwaysVisible": True, "nodes": nodes,
@@ -719,7 +718,7 @@ def valley():
 VALLEY_PORTAL_W = 21
 HOLD_PORTAL_W = 30
 
-RUNNER_SCALE = 3  # 14 Nov (Yassine): "throw x3 the runners we used to have"; every night's runner rows, other kinds and the day trickle unchanged
+RUNNER_SCALE = 2.25  # 14 Nov (Yassine): "throw x3 the runners we used to have"; 15 Nov a quarter fewer ("he barely has time to build by day"), so x3 times 0.75. Every night's runner rows only
 
 
 def scale_runners(m):
@@ -727,7 +726,7 @@ def scale_runners(m):
         for key in ("perRift", "total"):
             for row in night.get(key, []):
                 if row["enemy"] == "runner":
-                    row["count"] *= RUNNER_SCALE
+                    row["count"] = max(1, int(row["count"] * RUNNER_SCALE + 0.5))
 
 
 def write(stem, m, say):

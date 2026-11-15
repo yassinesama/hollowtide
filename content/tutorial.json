@@ -3,7 +3,7 @@
   "games": [
     {
       "id": "guided-wood",
-      "name": "Wood and planks",
+      "name": "Wood and towers",
       "map": "guided-wood",
       "ring": 0,
       "sightTiles": 28,
@@ -96,63 +96,33 @@
           ]
         },
         {
-          "id": "sawmill",
-          "icon": "Buildings/sawmill",
-          "text": "Build a sawmill on the belt: it turns 2 wood into 1 plank.",
-          "pass": {
-            "trigger": "itemsMade",
-            "kind": "sawmill",
-            "item": "plank",
-            "count": 3
-          },
-          "then": {
-            "do": "next"
-          },
-          "mission": "Build a sawmill",
-          "helper": {
-            "kind": "arrowToBar",
-            "building": "sawmill",
-            "text": "Pick the sawmill, then a spot on the belt."
-          },
-          "allow": [
-            "bar:lumber_camp",
-            "place:lumber_camp",
-            "belt",
-            "bar:sawmill",
-            "place:sawmill"
-          ]
-        },
-        {
-          "id": "readSawmill",
-          "icon": "Buildings/sawmill",
-          "text": "Click the sawmill: green works, amber is slow, red is stopped, and its card says why.",
+          "id": "readCamp",
+          "icon": "Buildings/lumber_camp",
+          "text": "Click the lumber camp: green works, amber is slow, red is stopped, and its card says why.",
           "pass": {
             "trigger": "selected",
-            "kind": "sawmill"
+            "kind": "lumber_camp"
           },
           "then": {
             "do": "next"
           },
-          "mission": "Read the sawmill's light",
+          "mission": "Read the camp's light",
           "helper": {
             "kind": "arrowToBar",
-            "building": "sawmill",
-            "text": "Click the sawmill itself."
+            "building": "lumber_camp",
+            "text": "Click the lumber camp itself."
           },
-          "look": "sawmill",
           "allow": [
             "bar:lumber_camp",
             "place:lumber_camp",
             "belt",
-            "bar:sawmill",
-            "place:sawmill",
-            "select:sawmill"
+            "select:lumber_camp"
           ]
         },
         {
           "id": "camp2",
           "icon": "Buildings/lumber_camp",
-          "text": "One camp is too slow for the sawmill: build a second camp near other trees.",
+          "text": "One camp is slow: build a second one and join its belt to the first with a junction.",
           "pass": {
             "trigger": "buildingPlaced",
             "kind": "lumber_camp",
@@ -161,7 +131,7 @@
           "then": {
             "do": "next"
           },
-          "mission": "Feed the sawmill",
+          "mission": "Build a second camp",
           "helper": {
             "kind": "arrowToBar",
             "building": "lumber_camp",
@@ -171,34 +141,6 @@
             "bar:lumber_camp",
             "place:lumber_camp",
             "belt",
-            "bar:sawmill",
-            "place:sawmill"
-          ]
-        },
-        {
-          "id": "green",
-          "icon": "Buildings/sawmill",
-          "text": "Belt the new camp's wood into the sawmill too: a junction lets a belt join another.",
-          "pass": {
-            "trigger": "buildingLight",
-            "kind": "sawmill",
-            "light": "green"
-          },
-          "then": {
-            "do": "next"
-          },
-          "mission": "Feed the sawmill",
-          "helper": {
-            "kind": "greenRoad",
-            "text": "Put a junction on the first belt, then draw the new belt into it."
-          },
-          "look": "sawmill",
-          "allow": [
-            "bar:lumber_camp",
-            "place:lumber_camp",
-            "belt",
-            "bar:sawmill",
-            "place:sawmill",
             "bar:belt_junction",
             "place:belt_junction"
           ]
@@ -224,8 +166,6 @@
             "bar:lumber_camp",
             "place:lumber_camp",
             "belt",
-            "bar:sawmill",
-            "place:sawmill",
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
@@ -234,8 +174,8 @@
         },
         {
           "id": "feed",
-          "icon": "Items/plank",
-          "text": "Towers shoot only what you feed them: belt planks from the sawmill to the tower.",
+          "icon": "Items/wood",
+          "text": "Towers shoot only what you feed them: belt wood from the camps to the tower.",
           "pass": {
             "trigger": "towerFed",
             "kind": "arrow_tower",
@@ -253,14 +193,12 @@
           "mission": "Build and feed a tower",
           "helper": {
             "kind": "greenRoad",
-            "text": "A junction on the plank belt splits it in two."
+            "text": "A junction on the wood belt splits it in two."
           },
           "allow": [
             "bar:lumber_camp",
             "place:lumber_camp",
             "belt",
-            "bar:sawmill",
-            "place:sawmill",
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
@@ -288,8 +226,6 @@
             "bar:lumber_camp",
             "place:lumber_camp",
             "belt",
-            "bar:sawmill",
-            "place:sawmill",
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
@@ -317,8 +253,6 @@
             "bar:lumber_camp",
             "place:lumber_camp",
             "belt",
-            "bar:sawmill",
-            "place:sawmill",
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
@@ -341,8 +275,6 @@
             "bar:lumber_camp",
             "place:lumber_camp",
             "belt",
-            "bar:sawmill",
-            "place:sawmill",
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
@@ -360,12 +292,10 @@
       "ring": 0,
       "sightTiles": 28,
       "startPile": {
-        "wood": 90,
-        "plank": 40
+        "wood": 170
       },
       "pileFloor": {
-        "wood": 30,
-        "plank": 10
+        "wood": 50
       },
       "alwaysAllow": [
         "hero:move"
@@ -416,8 +346,6 @@
             "bar:lumber_camp",
             "place:lumber_camp",
             "belt",
-            "bar:sawmill",
-            "place:sawmill",
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
@@ -446,8 +374,6 @@
             "bar:lumber_camp",
             "place:lumber_camp",
             "belt",
-            "bar:sawmill",
-            "place:sawmill",
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
@@ -460,7 +386,7 @@
         {
           "id": "combiner",
           "icon": "Buildings/combiner",
-          "text": "Build a combiner: one plank and one stone make a stone arrow.",
+          "text": "Build a combiner: 2 wood and 1 stone make a stone arrow.",
           "pass": {
             "trigger": "buildingPlaced",
             "kind": "combiner"
@@ -478,8 +404,6 @@
             "bar:lumber_camp",
             "place:lumber_camp",
             "belt",
-            "bar:sawmill",
-            "place:sawmill",
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
@@ -513,8 +437,6 @@
             "bar:lumber_camp",
             "place:lumber_camp",
             "belt",
-            "bar:sawmill",
-            "place:sawmill",
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
@@ -527,9 +449,9 @@
           ]
         },
         {
-          "id": "plankBelt",
-          "icon": "Items/plank",
-          "text": "It needs planks too: belt them in from the plank belt. A junction splits a belt.",
+          "id": "woodBelt",
+          "icon": "Items/wood",
+          "text": "It needs wood too: belt it in from the wood belt. A junction splits a belt.",
           "pass": {
             "trigger": "itemsMade",
             "kind": "combiner",
@@ -542,14 +464,12 @@
           "mission": "Make stone arrows",
           "helper": {
             "kind": "greenRoad",
-            "text": "Put a junction on the plank belt, then draw from it to the combiner."
+            "text": "Put a junction on the wood belt, then draw from it to the combiner."
           },
           "allow": [
             "bar:lumber_camp",
             "place:lumber_camp",
             "belt",
-            "bar:sawmill",
-            "place:sawmill",
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
@@ -585,8 +505,6 @@
             "bar:lumber_camp",
             "place:lumber_camp",
             "belt",
-            "bar:sawmill",
-            "place:sawmill",
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
@@ -622,8 +540,6 @@
             "bar:lumber_camp",
             "place:lumber_camp",
             "belt",
-            "bar:sawmill",
-            "place:sawmill",
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
@@ -665,8 +581,6 @@
             "bar:lumber_camp",
             "place:lumber_camp",
             "belt",
-            "bar:sawmill",
-            "place:sawmill",
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
@@ -698,8 +612,6 @@
             "bar:lumber_camp",
             "place:lumber_camp",
             "belt",
-            "bar:sawmill",
-            "place:sawmill",
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
@@ -727,8 +639,6 @@
             "bar:lumber_camp",
             "place:lumber_camp",
             "belt",
-            "bar:sawmill",
-            "place:sawmill",
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",

@@ -162,6 +162,14 @@ def check_claims(said, buildings, tech, hero, words, fail):
         for m in re.finditer(rf"{NUM} ({items_re})s? (?:in,|into|for|in) {NUM} ({items_re})s?(?: out)?", low):
             a, ia, b, ib = num(m.group(1)), by_name[m.group(2)], num(m.group(3)), by_name[m.group(4)]
             ok(m, recipe_says(buildings, a, ia, b, ib), f"{m.group(0)}, but no recipe turns {a:g} {ia} into {b:g} {ib}")
+        # Two things in, one out (15 Nov, the combiner on wood): "2 wood and a stone make a stone arrow", "2 wood and an iron two iron arrows".
+        for m in re.finditer(rf"{NUM} ({items_re}) and (an?|\d+) ({items_re})(?: make)? {NUM} ({items_re})s?", low):
+            a, ia = num(m.group(1)), by_name[m.group(2)]
+            b, ib = (1.0 if m.group(3) in ("a", "an") else float(m.group(3))), by_name[m.group(4)]
+            c, ic = num(m.group(5)), by_name[m.group(6)]
+            good = any(r["in"] == {ia: a, ib: b} and r["out"] == {ic: c}
+                       for row in buildings.values() if isinstance(row, dict) for r in row.get("recipes") or [] if "out" in r)
+            ok(m, good, f"{m.group(0)}, but no recipe takes {a:g} {ia} and {b:g} {ib} for {c:g} {ic}")
         # "Feed the Hearthfire 30 wood to raise it to level 2"
         for m in re.finditer(rf"{NUM} ({items_re}) to raise it to level (\d)", low):
             lvl = int(m.group(3))
@@ -180,16 +188,16 @@ def check_claims(said, buildings, tech, hero, words, fail):
                 n = num(m.group(1) or "twice")
                 named = re.findall(items_re, low[:m.start()])
                 arrow = feeds.get(by_name.get(named[-1])) if named else None
-                base = feeds.get("plank") or feeds.get("wood")
+                base = feeds.get("wood")
                 good = arrow and base and arrow["damage"] / base["damage"] == n
                 ok(m, good, f"{m.group(0)}, the row's damage is {arrow and arrow['damage']} against {base and base['damage']}")
-        # "Stone arrows hit 4 times as hard" in a step: stone arrows against planks on the arrow tower.
+        # "Stone arrows hit 4 times as hard" in a step: stone arrows against wood on the arrow tower (planks until 15 Nov).
         if owner[0] == "step":
             feeds = buildings["arrow_tower"]["feeds"]
             for m in re.finditer(r"they hit (\d+) times as hard", low):
                 n = int(m.group(1))
-                ok(m, feeds["stone_arrow"]["damage"] / feeds["plank"]["damage"] == n,
-                   f"{m.group(0)}, stone arrows do {feeds['stone_arrow']['damage']} and planks {feeds['plank']['damage']}")
+                ok(m, feeds["stone_arrow"]["damage"] / feeds["wood"]["damage"] == n,
+                   f"{m.group(0)}, stone arrows do {feeds['stone_arrow']['damage']} and wood {feeds['wood']['damage']}")
             g, s = owner[1], owner[2]
             for m in re.finditer(r"level (\d)", low):
                 ok(m, s["pass"]["trigger"] == "coreLevel" and s["pass"]["count"] == int(m.group(1)) or g["id"] != "guided-stone",
@@ -200,10 +208,10 @@ def check_claims(said, buildings, tech, hero, words, fail):
                    f"{m.group(0)}, the mission counts {len(counted)} steps")
             for m in re.finditer(r"chops (one|\d+) wood a second", low):
                 ok(m, 1 / hero["gatherSecondsPerItem"] == num(m.group(1)), f"{m.group(0)}, the hero gathers one every {hero['gatherSecondsPerItem']} s")
-        # A water belt: "A plank, half a block and an iron a tile".
+        # A water belt: "2 wood, half a block and an iron a tile".
         if owner == ("building", "belt_water"):
-            for m in re.finditer(r"(a|half a) (plank|block|iron)", low):
-                want = 0.5 if m.group(1) == "half a" else 1
+            for m in re.finditer(r"(a|half a|\d+) (wood|block|iron)", low):
+                want = 0.5 if m.group(1) == "half a" else 1 if m.group(1) == "a" else int(m.group(1))
                 ok(m, buildings["belt_water"]["costPerTile"].get(m.group(2)) == want, f"{m.group(0)} a tile, the row costs {buildings['belt_water']['costPerTile']}")
         # A tech line against its effect and amount.
         if owner[0] == "tech":
@@ -227,9 +235,6 @@ def check_claims(said, buildings, tech, hero, words, fail):
                f"{m.group(0)}, the sim's window is {consts.get('LightWindowTicks')} ticks at {consts.get('TicksPerSecond')} a second")
         for m in re.finditer(r"(?:core|hearthfire) half broken", low):
             ok(m, consts.get("LightGoalLow") == 0.5, f"{m.group(0)}, the sim warns at {consts.get('LightGoalLow')}")
-        for m in re.finditer(r"twice a wooden wall", low):
-            w = buildings["walls"]
-            ok(m, w["plank"]["hp"] == 2 * w["palisade"]["hp"], f"{m.group(0)}, hp {w['plank']['hp']} against {w['palisade']['hp']}")
         for m in re.finditer(r"half over the water", low):
             ok(m, owner == ("building", "harpoon_pier") and buildings["harpoon_pier"].get("placement") == "shore", f"{m.group(0)}, its placement is not shore")
         for m in re.finditer(r"already has (\d+) mines", low):

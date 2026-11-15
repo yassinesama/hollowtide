@@ -69,8 +69,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void His_day_5_save_from_the_build_he_plays_loads()
         {
-            // 15 Nov: the state the game wrote when he quit on day 5 (sim c24b967, content cae228a, seed 2). Every later build must load it; only a
-            // content change may refuse it (that is by design: the build then plays the command log instead).
+            // 15 Nov: the state the game wrote when he quit on day 5 (sim c24b967, content cae228a, seed 2). Every later build must load it.
             var path = Path.Combine(Fixtures.RepoRoot, "docs", "playtest", "replays", "2026-11-14-day5-save-c24b967.state");
             var bytes = File.ReadAllBytes(path);
             int at = 0;   // the game's slot file puts a header of its own before the sim's "HTS1"
@@ -78,9 +77,9 @@ namespace Hollowtide.Sim.Tests.Game
                 if (bytes[i] == (byte)'H' && bytes[i + 1] == (byte)'T' && bytes[i + 2] == (byte)'S' && bytes[i + 3] == (byte)'1') { at = i; break; }
             bytes = bytes.Skip(at).ToArray();
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            Hollowtide.Game.Sim sim;
-            try { sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(Fixtures.ContentDir), bytes, new SimOptions { CrowdSpacingScale = 1f }); }
-            catch (SnapshotRefused e) when (e.Message.StartsWith("the content has changed")) { return; }   // content moved on since cae228a: by design
+            // 15 Nov: no exception for "the content has changed": new numbers in content do not refuse it (runners x3 did not); only a content type
+            // gaining a field without [SaveAdded(n)], or content objects added or removed, does, and that would lose his game.
+            var sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(Fixtures.ContentDir), bytes, new SimOptions { CrowdSpacingScale = 1f });
             Assert.Equal(26018, sim.TickCount);
             Assert.Equal(5, sim.State.Clock.Day);
             Assert.Equal(World.RulesNow, sim.World.Rules);                 // begun under 9: today's rules from here (router give-up, wall stand-off)

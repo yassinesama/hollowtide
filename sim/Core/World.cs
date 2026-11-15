@@ -768,6 +768,62 @@ namespace Hollowtide.Core
 
         /// <summary>How wide a portal is, in world units.</summary>
         public float PortalWidth = 10f;
+
+        /// <summary>15 Nov: a portal's own width (set from the map by the game at its start), by its centre; PortalWidth for one without.</summary>
+        [SaveAdded(2)] readonly List<float> portalAtX = new List<float>(), portalAtY = new List<float>(), portalAtW = new List<float>();
+
+        public void SetPortalWidth(Vec2 centre, float width) { portalAtX.Add(centre.x); portalAtY.Add(centre.y); portalAtW.Add(width); }
+
+        public float PortalWidthAt(Vec2 centre)
+        {
+            for (int i = 0; i < portalAtX.Count; i++) if (Math.Abs(portalAtX[i] - centre.x) < 0.5f && Math.Abs(portalAtY[i] - centre.y) < 0.5f) return portalAtW[i];
+            return PortalWidth;
+        }
+
+        /// <summary>The gap between two walkers side by side in a rank, and between ranks: a body and a little more.</summary>
+        float RankSpacing(int kind) => Tables.Enemies[kind].Radius * 2f * 1.15f * Math.Max(0.5f, CrowdSpacingScale);
+
+        /// <summary>
+        /// Level 12 (15 Nov, Yassine: "organized huge groups", "they appear as they come out of the portal"): the rank a portal lays out across its
+        /// width, clamped to the walkable floor at the portal (one near rock gets its full width shifted the open way): how far it reaches to each
+        /// side of the centre and how many walk abreast.
+        /// </summary>
+        public void RankAcross(Vec2 centre, Vec2 facing, int kind, out float left, out float right, out int perRow, out float spacing)
+        {
+            var k = Tables.Enemies[kind];
+            var across = new Vec2(-facing.y, facing.x);
+            float want = PortalWidthAt(centre), margin = k.Radius + GroupClearance;
+            var mouth = centre - facing * PortalNear;
+            float l = k.Flies ? want : Math.Max(0f, FreeAlong(k, mouth, across * -1f, want) - margin);
+            float r = k.Flies ? want : Math.Max(0f, FreeAlong(k, mouth, across, want) - margin);
+            // As wide as wanted, centred where the floor allows: what one side lacks goes to the other.
+            float half = want * 0.5f;
+            left = Math.Min(l, half + Math.Max(0f, half - r));
+            right = Math.Min(r, half + Math.Max(0f, half - l));
+            spacing = RankSpacing(kind);
+            perRow = Math.Max(1, (int)((left + right) / spacing) + 1);
+        }
+
+        /// <summary>Where the index-th of a group stands as it comes out: row by row from the portal's mouth, each row the rank's width. lane: its place across, -1 to 1.</summary>
+        public Vec2 RankSpot(Vec2 centre, Vec2 facing, int index, int kind, out float lane)
+        {
+            RankAcross(centre, facing, kind, out float left, out float right, out int perRow, out float spacing);
+            var across = new Vec2(-facing.y, facing.x);
+            int col = index % perRow;
+            float used = (perRow - 1) * spacing, start = -left + ((left + right) - used) * 0.5f;
+            float off = start + col * spacing;
+            float half = Math.Max(0.01f, (left + right) * 0.5f), mid = (right - left) * 0.5f;
+            lane = Math.Max(-1f, Math.Min(1f, (off - mid) / half));
+            return centre + across * off - facing * PortalNear;
+        }
+
+        /// <summary>Seconds for a group of this many to walk out of the portal row by row at its pace (level 12).</summary>
+        public float RankSeconds(Vec2 centre, Vec2 facing, int kind, int count)
+        {
+            RankAcross(centre, facing, kind, out _, out _, out int perRow, out float spacing);
+            int rows = (count + perRow - 1) / perRow;
+            return rows * spacing / Math.Max(0.5f, Tables.Enemies[kind].Speed);
+        }
         const float PortalNear = 1f, PortalFar = 4f;
 
         static float Frac(float v) => v - (float)Math.Floor(v);
@@ -778,6 +834,7 @@ namespace Hollowtide.Core
         /// </summary>
         public Vec2 PortalSpot(Vec2 centre, Vec2 facing, int index, int kind)
         {
+            if (Rules >= RulesGroups) { var rank = RankSpot(centre, facing, index, kind, out _); if (CanStartAt(kind, rank)) return rank; }
             int i = index % 1000;
             var across = new Vec2(-facing.y, facing.x);
             float off = (Frac(i * 0.618034f) - 0.5f) * PortalWidth, back = PortalNear + Frac(i * 0.754878f) * (PortalFar - PortalNear);
@@ -829,6 +886,12 @@ namespace Hollowtide.Core
             var across = new Vec2(-facing.y, facing.x);
             float off = (p.x - centre.x) * across.x + (p.y - centre.y) * across.y;
             Enemies.laneX[s] = across.x * off; Enemies.laneY[s] = across.y * off;
+            if (Rules >= RulesGroups)
+            {
+                RankSpot(centre, facing, index, kind, out float lane);
+                Enemies.laneFrac[s] = lane;
+                if (Enemies.laneX[s] == 0 && Enemies.laneY[s] == 0) Enemies.laneX[s] = 1e-4f;   // the middle of the rank walks a lane too
+            }
             return id;
         }
 
@@ -989,7 +1052,7 @@ namespace Hollowtide.Core
             e.fireArrowIn[s] = 0; e.drawLeft[s] = 0; e.drawTarget[s] = 0; e.shieldGone[s] = false; e.raiseIn[s] = k.RaiseEverySeconds; e.raised[s] = false; e.summonNext[s] = 0; e.nextSummon[s] = k.SummonEverySeconds > 0 && k.Summons.Length > 0 ? k.Summons[0] : -1; e.summonIn[s] = e.nextSummon[s] >= 0 ? k.SummonEverySeconds : 0; e.homeR[s] = 0; e.wanderIn[s] = 0; e.gatherer[s] = false; e.releaseIn[s] = 0;
             e.ignoreUnit[s] = 0;
             e.doomed[s] = tag < 0; // a negative tag spares it from daylight (admin spawns)
-            e.laneX[s] = 0; e.laneY[s] = 0;
+            e.laneX[s] = 0; e.laneY[s] = 0; e.laneFrac[s] = 0; e.laneTX[s] = float.NaN; e.laneTY[s] = float.NaN;
             e.retargetIn[s] = (s % SimTime.TicksPerSecond) * SimTime.Dt; // 12 Nov: a wave spawns in one tick; spread its hunters' once a second target search over the second
             e.abilityIn[s] = 0; // a breath, a charge or a crush as soon as something is in reach
             e.leapLeft[s] = 0;

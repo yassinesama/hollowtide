@@ -163,7 +163,7 @@ namespace Hollowtide.Game
                 var rd = new Reader(new BinaryReader(new MemoryStream(Unpack(body))), types, externals.list);
                 foreach (var ot in olderTypes) rd.older[ot.Key] = ot.Value;
                 rd.objects.Add(root);
-                rd.ReadFields(root, root.GetType());
+                rd.ReadFields(root, root.GetType(), root);   // the root is the fresh game itself: its fields are the templates of what replaces them
                 foreach (var o in rd.objects) Rehash(o);
             }
             catch (EndOfStreamException) { throw new SnapshotRefused("the save is cut short"); }
@@ -664,21 +664,28 @@ namespace Hollowtide.Game
 
             public Reader(BinaryReader r, Type[] types, List<object> externals) { this.r = r; this.types = types; this.externals = externals; }
 
-            public void ReadFields(object o, Type t)
+            /// <summary>The fresh object (built by the game before the read) that the object about to be made replaces, or null.</summary>
+            object pendingTemplate;
+
+            /// <param name="template">
+            /// 15 Nov: the fresh object this one replaces. An object of an older generation is made without running its constructor, so the fields
+            /// added since would stay empty (a null set, 0 for -1): harmless while such a game kept its old rules, a crash once it resumed under
+            /// today's. They take the fresh object's values, at every depth (the world inside the game, the enemy store inside the world...).
+            /// </param>
+            public void ReadFields(object o, Type t, object template = null)
             {
-                foreach (var f in older.TryGetValue(t, out int g) ? FieldsAt(t, g) : Fields(t))
+                bool olderType = older.TryGetValue(t, out int g);
+                foreach (var f in olderType ? FieldsAt(t, g) : Fields(t))
                 {
-                    object fresh = f.FieldType.IsValueType ? null : f.GetValue(o);
+                    pendingTemplate = template != null && !f.FieldType.IsValueType ? f.GetValue(template) : null;
                     object read = ReadValue(f.FieldType);
+                    pendingTemplate = null;
                     f.SetValue(o, read);
-                    // 15 Nov: an object of an older generation is made without running its constructor, so the fields added since were left
-                    // empty (a null set, 0 for -1); harmless while such a game kept its old rules, a crash once it resumed under today's. They take
-                    // the values of the fresh object this one replaces (the game was built fresh before the read).
-                    if (fresh != null && read != null && !ReferenceEquals(fresh, read) && fresh.GetType() == read.GetType() && older.TryGetValue(read.GetType(), out int rg))
-                    {
-                        var had = new HashSet<FieldInfo>(FieldsAt(read.GetType(), rg));
-                        foreach (var added in Fields(read.GetType())) if (!had.Contains(added)) added.SetValue(read, added.GetValue(fresh));
-                    }
+                }
+                if (olderType && template != null && !ReferenceEquals(template, o) && template.GetType() == t)
+                {
+                    var had = new HashSet<FieldInfo>(FieldsAt(t, g));
+                    foreach (var added in Fields(t)) if (!had.Contains(added)) added.SetValue(o, added.GetValue(template));
                 }
             }
 
@@ -728,11 +735,13 @@ namespace Hollowtide.Game
                                 else for (int i = 0; i < n; i++) a.SetValue(ReadValue(et), i);
                                 return a;
                             }
+                            var tp = pendingTemplate;
+                            pendingTemplate = null;
                             var kind = Collection(t);
                             if (kind != CollectionKind.None) return ReadCollection(t, kind);
                             var o = FormatterServices.GetUninitializedObject(t);
                             objects.Add(o);
-                            ReadFields(o, t);
+                            ReadFields(o, t, tp != null && tp.GetType() == t ? tp : null);
                             return o;
                         }
                     default: throw new SnapshotRefused("the save is damaged");

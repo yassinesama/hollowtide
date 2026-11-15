@@ -20,7 +20,7 @@ namespace Hollowtide.Headless
             var log = CommandLog.Read(saveText.Split('\n').Where(l => !l.StartsWith("#")).ToArray());
             var map = MapData.FromFile(Path.Combine(content, "maps", Path.GetFileName(log.Map)));
             var cs = ContentSet.FromDirectory(content);
-            var opts = new SimOptions { CrowdSpacingScale = 1f };
+            var opts = new SimOptions { CrowdSpacingScale = 1f, FireCannotGoOut = Environment.GetEnvironmentVariable("INSPECT_FIREON") == "1" };   // INSPECT_FIREON=1: the fire never goes out, to run on past a lost night
             Hollowtide.Game.Sim sim = null;
             if (state != null && File.Exists(state))
             {
@@ -34,6 +34,7 @@ namespace Hollowtide.Headless
                 catch (Exception e) { Console.WriteLine("state refused: " + e.Message); }
             }
             if (sim == null) { sim = Hollowtide.Game.Sim.Resume(map, cs, saveText, opts); Console.WriteLine($"played the command log back (differs from the game: {sim.ResumeDiffers})"); }
+            if (opts.FireCannotGoOut) sim.fireImmortal = true;   // a loaded state keeps its own; this check overrides it
             var st = sim.State;
             var w = sim.World;
             var t = sim.Content.Tables;
@@ -180,7 +181,22 @@ namespace Hollowtide.Headless
                     if (otherOpen) { stuckOpen[m.Id] = (stuckOpen.TryGetValue(m.Id, out int so) ? so : 0) + 1; }
                 }
             }
-            Console.WriteLine($"ran {run} ticks to tick {sim.TickCount}");
+            Console.WriteLine($"ran {run} ticks to tick {sim.TickCount}: day {st.Clock.Day}, phase {st.Clock.Phase}, rules {w.Rules}");
+            {
+                // 15 Nov: what stands on the map after the run (the groups work: his standing crowd), by kind and state, and how many wave enemies wait to come out.
+                var byKind = new SortedDictionary<string, int>();
+                int alive = 0, wave = 0, sheltering = 0;
+                for (int s = 0; s < w.Enemies.High; s++)
+                {
+                    if (!w.Enemies.IsAlive(s)) continue;
+                    alive++;
+                    if (w.Enemies.tag[s] > 0) wave++;
+                    if (w.Enemies.gatherer[s]) sheltering++;
+                    string key = $"{t.Enemies[w.Enemies.Kind[s]].Name} {(EnemyState)w.Enemies.State[s]}";
+                    byKind[key] = (byKind.TryGetValue(key, out int n) ? n : 0) + 1;
+                }
+                Console.WriteLine($"ENEMIES AFTER alive {alive} (wave {wave}, waiting on a leash {sheltering}, still to come out {w.PendingSpawns}): " + string.Join(", ", byKind.Select(kv => $"{kv.Key} {kv.Value}")));
+            }
             foreach (var kv in worst.OrderByDescending(kv => kv.Value.ticks))
                 Console.WriteLine($"WAIT router {kv.Key}: lead held up to {kv.Value.ticks} ticks ({kv.Value.ticks / 20f:0.0} s), {st.ItemName(kv.Value.item)} on way {kv.Value.way}, ending tick {kv.Value.atTick}");
             foreach (var kv in stuckOpen.OrderByDescending(kv => kv.Value))

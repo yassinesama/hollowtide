@@ -97,7 +97,7 @@ namespace Hollowtide.Game
     public sealed class MapMountain { public string Name; public Vec2[] Polygon; }
     /// <summary>A raised plateau: its top is ground, its edge a cliff walkable only on the ramps (segments on the edge).</summary>
     public sealed class MapPlateau { public string Name; public Vec2[] Polygon; public List<(Vec2 a, Vec2 b)> Ramps = new List<(Vec2, Vec2)>(); }
-    public sealed class MapMarker { public string Name; public Vec2 Pos; public Dictionary<string, int> Reward = new Dictionary<string, int>(); }
+    public sealed class MapMarker { public string Name; public Vec2 Pos; public Dictionary<string, int> Reward = new Dictionary<string, int>(); /** <summary>15 Nov: a rift's portal width in tiles (rifts[].widthTiles), 0: the limits' portalWidthTiles.</summary> */ [SaveAdded(2)] public float WidthTiles; }
 
     /// <summary>Things standing on the map from tick 0, for free (an equilibrium or showcase map).</summary>
     public sealed class Prebuilt
@@ -274,7 +274,7 @@ namespace Hollowtide.Game
                 }
             if (m.Plateaus.Count > 255) throw new ContentException("at most 255 plateaus on a map");
             if (j["rifts"] is JArray rifts)
-                foreach (JObject r in rifts) m.Rifts.Add(new MapMarker { Name = (string)r["id"], Pos = V(r["pos"]) });
+                foreach (JObject r in rifts) m.Rifts.Add(new MapMarker { Name = (string)r["id"], Pos = V(r["pos"]), WidthTiles = r["widthTiles"] != null ? (float)r["widthTiles"] : 0f });
             if (j["ruins"] is JArray ruins)
                 foreach (JObject r in ruins) m.Ruins.Add(new MapMarker { Name = (string)r["id"], Pos = V(r["pos"]), Reward = J.ItemMap(r["reward"]) });
             if (j["startPile"] is JObject sp) m.StartPile = J.ItemMap(sp);
@@ -486,6 +486,8 @@ namespace Hollowtide.Game
         public const float DefaultCrowdSpacing = 1.25f;
         /// <summary>limits.json: how wide a rift's portal is, in world units, and the seconds a group takes to walk out of it.</summary>
         public float PortalWidth = 10f, PortalSpawnSeconds = 2f;
+        /// <summary>15 Nov, level 12: how many of a night's leftovers shelter on the dead soil at dawn, per rift (limits.shelterPerRift); the rest burn.</summary>
+        [SaveAdded(2)] public int ShelterPerRift = 100;
         public int WoodsNodeKind = -1;
         public int TicksPerFrameCap = 4;
         /// <summary>False when the belt or the splitter is above the build's ring: placing one is refused.</summary>
@@ -571,6 +573,7 @@ namespace Hollowtide.Game
             t.DepositsUnlimited = J.B(c.Limits, "depositsUnlimited", true);
             g.CrowdSpacing = J.F(c.Limits, "crowdSpacing", g.CrowdSpacing);
             g.PortalWidth = J.F(c.Limits, "portalWidthTiles", 5f) * TileSize;
+            g.ShelterPerRift = J.I(c.Limits, "shelterPerRift", 100);
             g.PortalSpawnSeconds = J.F(c.Limits, "portalSpawnSeconds", 2f);
             if (c.Limits[profile] is JObject lp)
             {

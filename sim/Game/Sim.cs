@@ -187,7 +187,7 @@ namespace Hollowtide.Game
                     World.JoinGrove(nid, grove);
                 }
             }
-            foreach (var r in map.Rifts) { rifts.Add(new Rift { Id = World.NewStaticId(), Name = r.Name, Pos = r.Pos }); World.RoadEnds.Add(r.Pos); }
+            foreach (var r in map.Rifts) { rifts.Add(new Rift { Id = World.NewStaticId(), Name = r.Name, Pos = r.Pos }); World.RoadEnds.Add(r.Pos); if (r.WidthTiles > 0) World.SetPortalWidth(r.Pos, r.WidthTiles * GameContent.TileSize); }
             foreach (var r in map.Ruins) ruins.Add(new Ruin { Id = World.NewStaticId(), Name = r.Name, Pos = r.Pos, Reward = r.Reward });
             foreach (var kv in map.StartPile)
             {
@@ -467,6 +467,13 @@ namespace Hollowtide.Game
             {
                 seasonIndex = newSeason;
                 ApplySeason(silent: false);
+            }
+            // 15 Nov, level 12: of the night's leftovers on the dead soil, ShelterPerRift a rift wait there for dusk; the rest burn like any in daylight.
+            if (World.Rules >= World.RulesGroups && Map.DeadSoil.Count > 0 && Map.Endless == null)
+            {
+                var at = new List<Vec2>();   // a local: a field would be saved state
+                foreach (var r in rifts) at.Add(r.Pos);
+                World.ShelterAtDawn(at, Content.ShelterPerRift, events);
             }
             SetPhase(Phase.Day);
         }
@@ -810,7 +817,7 @@ namespace Hollowtide.Game
         /// <summary>Per rift, tonight's gathered total and boss (-1 none), told at dusk by WaveStarted.</summary>
         int[] gatherTotal = new int[0], gatherBoss = new int[0];
 
-        bool Gathers => Map.DeadSoil.Count > 0 && Map.Endless == null && tutorial == null;
+        bool Gathers => Map.DeadSoil.Count > 0 && Map.Endless == null && tutorial == null && World.Rules < World.RulesGroups;   // 15 Nov, level 12: nothing gathers by day, the wave walks out of the portal at dusk
 
         /// <summary>
         /// 10 Nov, the horde gathers by day: on a map with dead soil, from dawn (and from the start of day 1) tonight's wave comes out of its rift over
@@ -844,6 +851,7 @@ namespace Hollowtide.Game
         void StartNight()
         {
             if (Map.Endless != null) return; // the endless map has no nightly waves
+            if (World.Rules >= World.RulesGroups) World.Releasing = true;   // level 12: the ones sheltered at dawn march first
             if (gatheredNight == day) { ReleaseGathered(); return; } // it came out by day and leaves on its schedule
             SpawnWave(Content.PortalSpawnSeconds, gather: false);
         }
@@ -872,6 +880,11 @@ namespace Hollowtide.Game
                 foreach (var e in waveScratch)
                 {
                     if (gather) World.AddSpawnGroups(r.Pos, e.Enemy, e.Count, e.Groups, e.SecondsApart, i + 1, facing: RiftFacing(i), overSeconds: overSeconds, gatherRadius: GatherRadius, releaseOver: Content.PortalSpawnSeconds);
+                    else if (World.Rules >= World.RulesGroups)   // level 12: each group walks out row by row at its own pace
+                    {
+                        int perGroup = (e.Count + Math.Max(1, e.Groups) - 1) / Math.Max(1, e.Groups);
+                        World.AddSpawnGroups(r.Pos, e.Enemy, e.Count, e.Groups, e.SecondsApart, i + 1, facing: RiftFacing(i), overSeconds: World.RankSeconds(r.Pos, RiftFacing(i), e.Enemy, perGroup));
+                    }
                     else World.AddSpawnGroups(r.Pos, e.Enemy, e.Count, e.Groups, e.SecondsApart, i + 1, facing: RiftFacing(i), overSeconds: overSeconds);
                     total += e.Count;
                 }

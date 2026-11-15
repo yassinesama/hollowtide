@@ -51,6 +51,10 @@ namespace Hollowtide.Core
         internal readonly float[] releaseIn;
         /// <summary>How far to the side of the road it walks, kept from the portal so a wave stays a front. 0, 0: on the road.</summary>
         internal readonly float[] laneX, laneY;
+        /// <summary>15 Nov, level 12: its place across the floor as a share of the half width, -1 one side to 1 the other, kept from its rank at the portal.</summary>
+        [SaveAdded(2)] internal readonly float[] laneFrac;
+        /// <summary>Level 12: the point across the floor it steers for, found every few ticks (CorridorStep); NaN until the first look.</summary>
+        [SaveAdded(2)] internal readonly float[] laneTX, laneTY;
         /// <summary>Damage already on its way in single target projectiles (added at launch, removed on arrival): shooters skip an enemy it covers.</summary>
         internal readonly float[] pending;
         internal readonly bool[] doomed;
@@ -111,6 +115,7 @@ namespace Hollowtide.Core
             gatherer = new bool[capacity]; releaseIn = new float[capacity];
             laneX = new float[capacity];
             laneY = new float[capacity];
+            laneFrac = new float[capacity]; laneTX = new float[capacity]; laneTY = new float[capacity];
             doomed = new bool[capacity];
             retargetIn = new float[capacity];
             abilityIn = new float[capacity];

@@ -965,7 +965,7 @@ namespace Hollowtide.Core
 
                 // Status effects wear off; burning hurts every tick (fire damage, no hit event to keep events few).
                 byte fx = 0;
-                if (Daylight && !e.doomed[s] && !k.Stationary && !OnDeadSoil(new Vec2(e.x[s], e.y[s]))) // 10 Nov: the dead soil shelters it by day
+                if (Daylight && !e.doomed[s] && !k.Stationary && !OnDeadSoil(new Vec2(e.x[s], e.y[s])) && !(e.gatherer[s] && Rules >= RulesGroups)) // 10 Nov: the dead soil shelters it by day (level 12: and one sheltering until the dark, pushed off its edge)
                 {
                     e.doomed[s] = true;
                     e.doomLeft[s] = LightKillSeconds;
@@ -1241,7 +1241,7 @@ namespace Hollowtide.Core
                     int next = field.NextCell(c);
                     e.goalDistance[s] = distHere == FlowField.Unreachable ? float.MaxValue : distHere;
                     Vec2 laneDir = default;
-                    bool inLane = next >= 0 && LaneStep(s, k, field, pos, ref next, out laneDir);
+                    bool inLane = next >= 0 && (Rules >= RulesGroups ? CorridorStep(s, k, field, pos, ref next, out laneDir) : LaneStep(s, k, field, pos, ref next, out laneDir));
                     if (next < 0)
                     {
                         dir = (dest - pos).Normalized; // no path known: head straight for it
@@ -1299,6 +1299,79 @@ namespace Hollowtide.Core
                 return false;
             }
             if (ahead != Grid.CellOf(pos)) next = ahead;
+            return true;
+        }
+
+        /// <summary>Level 12: how far a marcher keeps its body from a cliff, rock or water beside the road, and how far to each side it looks for them.</summary>
+        internal const float GroupClearance = 1f, CorridorLook = 16f;
+        /// <summary>Level 12: a marcher looks to its sides once in this many ticks (staggered), 0.4 s.</summary>
+        const int CorridorEvery = 8;
+
+        /// <summary>How far this kind could walk from a in this direction, in steps of this length, up to max: open floor before the first cliff, rock, water or wall.</summary>
+        internal float FreeAlong(EnemyKind k, Vec2 a, Vec2 dir, float max, float stepLength = 0.5f)
+        {
+            var prev = a;
+            for (float d = stepLength; d <= max + 1e-3f; d += stepLength)
+            {
+                var p = a + dir * d;
+                if (!Grid.InMap(p) || !CanStep(k, prev, p)) return d - stepLength;
+                prev = p;
+            }
+            return max;
+        }
+
+        /// <summary>
+        /// Level 12 (15 Nov, Yassine: "they should avoid the side walls (the canyon)", "organized huge groups"): a marcher keeps its place across the
+        /// floor as a share of its width there, so a group narrows through a pass and widens after it in the same order, and stays GroupClearance off
+        /// a cliff or rock beside the road. Where the floor is open on a side (wider than CorridorLook) it only keeps clear of the near side. It never
+        /// gives its lane up: where its step would not go, it follows the road this tick.
+        /// </summary>
+        bool CorridorStep(int s, EnemyKind k, FlowField field, Vec2 pos, ref int next, out Vec2 dir)
+        {
+            dir = Vec2.Zero;
+            var e = Enemies;
+            if (e.laneX[s] == 0 && e.laneY[s] == 0) return false;
+            int c = Grid.CellOf(pos);
+            var d = BlendedDirection(field, pos, c);
+            if (d.LengthSq < 1e-6f) return false;
+            d = d.Normalized;
+            var a = new Vec2(-d.y, d.x);
+            // The look to the sides every CorridorEvery ticks (staggered by slot), the point it steers for kept in between.
+            if (float.IsNaN(e.laneTX[s]) || (Tick + s) % CorridorEvery == 0)
+            {
+                float l = FreeAlong(k, pos, a * -1f, CorridorLook, 1f), r = FreeAlong(k, pos, a, CorridorLook, 1f);
+                float margin = k.Radius + GroupClearance;
+                float across = 0f;
+                if (l < CorridorLook || r < CorridorLook)
+                {
+                    // The floor as far as it looks: an open side counts as CorridorLook away, so beside one wall a group spreads out from it up to
+                    // twice that, and the inside of a bend is not hugged (it was, when only the near wall counted).
+                    float half = Math.Max(0f, (l + r) * 0.5f - margin);
+                    float fade = Math.Min(1f, Vec2.Dist(pos, GoalPos) / LaneFadeDistance);
+                    across = (r - l) * 0.5f + e.laneFrac[s] * half * fade;
+                    e.laneTX[s] = pos.x + a.x * across; e.laneTY[s] = pos.y + a.y * across;
+                }
+                else { e.laneTX[s] = 0f; e.laneTY[s] = float.PositiveInfinity; }   // open both sides: its old lane until the next look
+            }
+            float want = (e.laneTX[s] - pos.x) * a.x + (e.laneTY[s] - pos.y) * a.y;   // how far across (toward a) it should be from where it stands
+            if (float.IsInfinity(e.laneTY[s]))
+            {
+                // No wall in sight either side: it keeps its lane off the road as before level 12 (the road read where its place on the centre
+                // line would be), so a front on open ground keeps its width.
+                float fade = Math.Min(1f, Vec2.Dist(pos, GoalPos) / LaneFadeDistance);
+                var ghost = new Vec2(pos.x - e.laneX[s] * fade, pos.y - e.laneY[s] * fade);
+                if (Grid.InMap(ghost))
+                {
+                    var g = BlendedDirection(field, ghost, Grid.CellOf(ghost));
+                    if (g.LengthSq > 1e-6f) d = g.Normalized;
+                }
+                want = 0f;
+            }
+            float steer = Math.Abs(want) < 0.15f ? 0f : Math.Max(-1f, Math.Min(1f, want * 0.4f));
+            dir = (d + a * steer).Normalized;
+            if (!CanStep(k, pos, pos + dir * (Grid.CellSize * 0.5f))) dir = d;
+            int ahead = Grid.CellOf(pos + dir * Grid.CellSize);
+            if (ahead != c && Grid.InMap(pos + dir * Grid.CellSize) && field.dist[ahead] != FlowField.Unreachable) next = ahead;
             return true;
         }
 
@@ -2384,6 +2457,44 @@ namespace Hollowtide.Core
         public const float RoamSight = 8f;
 
         /// <summary>Is this point on dead soil (daylight spares an enemy there).</summary>
+        /// <summary>
+        /// 15 Nov, level 12 (his day 5: 1839 runners standing on the dead soil): at dawn, of the night's wave still alive on the dead soil, the first
+        /// cap of each spawn point (the nearest one, by slot) wait there on a short leash until the dark and march first then; the rest burn as off it.
+        /// The gathering by day is gone, so this is all that stands on the map by day besides the day roamers.
+        /// </summary>
+        public void ShelterAtDawn(List<Vec2> portals, int cap, EventBuffer events)
+        {
+            Releasing = false;
+            if (portals.Count == 0) return;
+            var kept = new int[portals.Count];
+            var e = Enemies;
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.IsAlive(s) || e.hp[s] <= 0 || e.doomed[s] || e.tag[s] <= 0) continue;   // a wave's (a negative tag is spared by day anyway)
+                var k = Tables.Enemies[e.kind[s]];
+                if (k.Stationary) continue;
+                var p = new Vec2(e.x[s], e.y[s]);
+                if (!OnDeadSoil(p)) continue;                                                  // off it, daylight burns it as ever
+                int near = 0;
+                for (int r = 1; r < portals.Count; r++) if (Vec2.DistSq(p, portals[r]) < Vec2.DistSq(p, portals[near])) near = r;
+                if (kept[near] < cap)
+                {
+                    kept[near]++;
+                    e.homeX[s] = p.x; e.homeY[s] = p.y; e.homeR[s] = ShelterLeash; e.wanderIn[s] = 0;
+                    e.gatherer[s] = true; e.releaseIn[s] = 0;
+                }
+                else
+                {
+                    e.doomed[s] = true;
+                    e.doomLeft[s] = LightKillSeconds;
+                    events.Add(CoreEvents.LightBurnStarted, e.IdOf(s), e.kind[s], 0, LightKillSeconds, p);
+                }
+            }
+        }
+
+        /// <summary>How far a sheltering leftover strays from where dawn found it.</summary>
+        const float ShelterLeash = 6f;
+
         public bool OnDeadSoil(Vec2 p)
         {
             int c = Grid.CellOf(p);

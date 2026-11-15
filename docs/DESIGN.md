@@ -1338,3 +1338,4 @@ The camera moves only when he moves it or asks. Hero portrait top left: click se
 - 15 Nov, balance (Yassine): reduce the number of runners a bit, "we barely have time to build during the day"; the day is not made longer. The enemy with a shield must be bigger so it is clearly seen.
 - 15 Nov, Blender and Higgsfield for fancier 3D: parked by him for now.
 - 15 Nov, map drawings: he asked for Codex (GPT image) to draw strategic layouts under our constraints, plus a theme and elements that make the map immersive and beautiful. Brief and drawings in docs/map/jam-sketches, driver docs/tools/codex_map_sketch.py
+- 15 Nov, jam map layout: four drawings shown, I recommended layout 4 (autumn monastery on cliffs, short west road, long south east road ending in a straight stretch for the ox, giant stone saint), layout 1 (tidal hollow) second. He answered "go"; taken as go on layout 4. Drawing docs/map/jam-sketches/4-free-choice.png

@@ -1487,11 +1487,8 @@
 <polyline points="346.5,192.5 381.5,192.5" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
 <polyline points="346.5,192.5 381.5,192.5" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
 <circle cx="381.5" cy="192.5" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
-<polyline points="381.5,192.5 381.5,213.5" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
-<polyline points="381.5,192.5 381.5,213.5" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
-<circle cx="381.5" cy="213.5" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
-<polyline points="381.5,227.5 381.5,248.5 409.5,248.5" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
-<polyline points="381.5,227.5 381.5,248.5 409.5,248.5" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
+<polyline points="381.5,192.5 381.5,248.5 409.5,248.5" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="381.5,192.5 381.5,248.5 409.5,248.5" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
 <circle cx="409.5" cy="248.5" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
 <polyline points="465.5,241.5 465.5,262.5" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
 <polyline points="465.5,241.5 465.5,262.5" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
@@ -1523,11 +1520,8 @@
 <polyline points="773.5,192.5 731.5,192.5" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
 <polyline points="773.5,192.5 731.5,192.5" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
 <circle cx="731.5" cy="192.5" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
-<polyline points="731.5,192.5 731.5,213.5" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
-<polyline points="731.5,192.5 731.5,213.5" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
-<circle cx="731.5" cy="213.5" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
-<polyline points="731.5,227.5 731.5,248.5 703.5,248.5" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
-<polyline points="731.5,227.5 731.5,248.5 703.5,248.5" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
+<polyline points="731.5,192.5 731.5,248.5 703.5,248.5" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="731.5,192.5 731.5,248.5 703.5,248.5" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
 <circle cx="703.5" cy="248.5" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
 <polyline points="647.5,241.5 647.5,262.5 675.5,262.5 675.5,248.5 703.5,248.5" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
 <polyline points="647.5,241.5 647.5,262.5 675.5,262.5 675.5,248.5 703.5,248.5" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
@@ -1618,8 +1612,6 @@
 <text x="465.5" y="238.5" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">frg</text>
 <rect x="399.0" y="280.0" width="21.0" height="21.0" fill="#999999" stroke="#111" stroke-width="2"/>
 <text x="409.5" y="294.5" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">com</text>
-<rect x="371.0" y="210.0" width="21.0" height="21.0" fill="#999999" stroke="#111" stroke-width="2"/>
-<text x="381.5" y="224.5" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">saw</text>
 <rect x="336.0" y="182.0" width="14.0" height="14.0" fill="#5a3b1f" stroke="#111" stroke-width="2"/>
 <text x="343.0" y="193.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">lc</text>
 <rect x="378.0" y="252.0" width="14.0" height="14.0" fill="#555555" stroke="#111" stroke-width="2"/>
@@ -1640,8 +1632,6 @@
 <text x="647.5" y="238.5" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">frg</text>
 <rect x="693.0" y="280.0" width="21.0" height="21.0" fill="#999999" stroke="#111" stroke-width="2"/>
 <text x="703.5" y="294.5" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">com</text>
-<rect x="721.0" y="210.0" width="21.0" height="21.0" fill="#999999" stroke="#111" stroke-width="2"/>
-<text x="731.5" y="224.5" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">saw</text>
 <rect x="770.0" y="182.0" width="14.0" height="14.0" fill="#5a3b1f" stroke="#111" stroke-width="2"/>
 <text x="777.0" y="193.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">lc</text>
 <rect x="728.0" y="252.0" width="14.0" height="14.0" fill="#555555" stroke="#111" stroke-width="2"/>

@@ -59,7 +59,9 @@ for scene in $scenes; do
   # FULLTEST=1 (nobody at the Mac): the screen scene also goes fullscreen and back out (it covers the whole screen for seconds).
   [ "$scene" = screen ] && [ "${FULLTEST:-0}" = 1 ] && look+=(-fulltest)
   # closeshots (14 Nov): close pictures of a save, so a bigger window; PARADE_SAVE is the save copy it loads (never his own slot).
-  extra=(); [ "$scene" = closeshots ] && { look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0); extra=(-savefile "${PARADE_SAVE:-}" -shotdir "$ROOT/unity/Logs/closeshots"); }
+  extra=(); [ "$scene" = closeshots ] && { look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0); extra=(-savefile "${PARADE_SAVE:-}" -shotdir "${PARADE_SHOTDIR:-$ROOT/unity/Logs/closeshots}"); }
+  # PARADE_SWITCH (14 Nov): one more -switch for this run, so a picture can be taken with a pass off (crowdvat=0, ssao=0).
+  [ -n "${PARADE_SWITCH:-}" ] && extra+=(-switch "$PARADE_SWITCH")
   open -g -n "$APP" --args "${look[@]}" -mute -ApplePersistenceIgnoreState YES -logFile "$log" -map "$map" -parade "$scene" "${extra[@]}"
   pid=""
   for _ in $(seq 1 60); do

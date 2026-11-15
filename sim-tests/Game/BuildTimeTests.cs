@@ -75,6 +75,31 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_far_answer_still_says_what_it_would_cost()
+        {
+            // 15 Nov, ui: the group panel sums the price from the first frame of a far box selection, so too_far carries the price.
+            var sim = Real();
+            int id = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(10, 3, 2), 0)).Id;
+            G.Run(sim, Ticks(Seconds(sim, "arrow_tower")) + 1);
+            B(sim, id).Hp = 0;
+            G.Run(sim, 3);
+            Assert.True(B(sim, id).Wrecked);
+            var near = sim.Check(new Rebuild(id));
+            Assert.True(near.Ok, near.ToString());
+            Assert.NotEmpty(near.Cost);
+            sim.Apply(new DebugBuildRadius(10));
+            var far = sim.Check(new Rebuild(id));
+            Assert.Equal(Reasons.TooFar, far.Reason);
+            Assert.Equal(near.Cost, far.Cost);
+            Assert.NotNull(far.Pays);
+            var wall = sim.Check(new PlaceWall(new Vec2(20, 8), new Vec2(30, 8), "palisade"));
+            Assert.Equal(Reasons.TooFar, wall.Reason);
+            Assert.NotEmpty(wall.Cost);
+            sim.Apply(new DebugBuildRadius(0));
+            Assert.Equal(wall.Cost, sim.Check(new PlaceWall(new Vec2(20, 8), new Vec2(30, 8), "palisade")).Cost);
+        }
+
+        [Fact]
         public void A_belt_drawn_across_the_edge_lays_only_the_tiles_inside()
         {
             var sim = Real();

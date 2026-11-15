@@ -560,8 +560,8 @@ namespace Hollowtide.Game
             if (!LevelReached(Content.ReinforceLevel)) return Result.Fail(Reasons.LockedAt(Content.ReinforceLevel));
             if (ub.Material >= 1) return Result.Fail("already_stone");
             string lack = World.MissingReason(uk.UpgradeCost);
-            if (lack != null) return Result.Fail(lack == "not_enough_stone" ? "no_stone" : lack);
-            if (!apply) return Result.Success;
+            if (lack != null) return new Result(false, lack == "not_enough_stone" ? "no_stone" : lack) { Cost = PriceOf(uk.UpgradeCost), Missing = World.MissingOf(uk.UpgradeCost) };
+            if (!apply) return new Result(true, null) { Cost = PriceOf(uk.UpgradeCost), Pays = PaysFor(uk.UpgradeCost) };
             World.Pay(uk.UpgradeCost, 1f, ub.Id, ub.Pos);
             float before = ub.MaxHp;
             ub.MaxHp = before * Content.StoneHpScale;
@@ -617,12 +617,13 @@ namespace Hollowtide.Game
             if (why != null) return Result.Fail(why);
             World.Buildings.TryResolve(c.Id, out int rs);
             if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
-            if (!InBuildCircle(World.Buildings.items[rs].Pos)) return Result.Fail(FarWhy(World.Buildings.items[rs].Pos));
+            // Rebuilding a ruin on the spot costs half the building's price (rounded up). Every answer from here carries the price, too_far included.
             var cost = Content.Tables.Buildings[World.Buildings.items[rs].Kind].Cost;
-            // Rebuilding a ruin on the spot costs half the building's price (rounded up).
+            var price = PriceOf(cost, 0.5f);
+            if (!InBuildCircle(World.Buildings.items[rs].Pos)) return new Result(false, FarWhy(World.Buildings.items[rs].Pos)) { Cost = price, Pays = PaysFor(cost, 0.5f) };
             why = World.MissingReason(cost, 0.5f);
-            if (why != null) return Result.Fail(why);
-            if (!apply) return Result.Success;
+            if (why != null) return new Result(false, why) { Cost = price, Missing = World.MissingOf(cost, 0.5f) };
+            if (!apply) return new Result(true, null) { Cost = price, Pays = PaysFor(cost, 0.5f) };
             World.Pay(cost, 0.5f, c.Id, World.Buildings.items[rs].Pos);
             World.Rebuild(c.Id);
             events.Add((int)EventType.BuildingPlaced, c.Id, World.Buildings.items[rs].Kind, 1, 0, World.Buildings.items[rs].Pos);
@@ -943,6 +944,11 @@ namespace Hollowtide.Game
                 badShape |= w == Reasons.BadShape;
                 foreach (var piece in legPlan) { var q = piece; q.Leg = leg; pieces.Add(q); }
             }
+            // The price of the whole line as if the hero stood in reach (15 Nov: a refusal for too_far still says what it would cost).
+            var totals = new int[Content.Tables.Items.Count];
+            World.PlanCost(pieces, totals);
+            var cost = new Dictionary<string, int>();
+            for (int i = 0; i < totals.Length; i++) if (totals[i] > 0) cost[Content.Tables.Items[i]] = totals[i];
             // Drawn across the edge of the build circle: the pieces outside are marked and skipped, like any blocked piece.
             for (int k = 0; k < pieces.Count; k++)
             {
@@ -953,10 +959,6 @@ namespace Hollowtide.Game
                 pieces[k] = piece;
                 why = piece.Reason;
             }
-            var totals = new int[Content.Tables.Items.Count];
-            World.PlanCost(pieces, totals);
-            var cost = new Dictionary<string, int>();
-            for (int i = 0; i < totals.Length; i++) if (totals[i] > 0) cost[Content.Tables.Items[i]] = totals[i];
             if (badShape) return new Result(false, Reasons.BadShape) { Plan = pieces, Cost = cost };
             // Short of something: the pieces the pile still covers, in order, stay Ok; from the first it does not, each is marked and skipped.
             string shortOf = null;
@@ -979,7 +981,7 @@ namespace Hollowtide.Game
             int toLay = 0;
             int upgraded = 0;
             foreach (var p in pieces) { if (WallPieces.Lays(p.Status)) toLay++; if (p.Status == WallPieceStatus.Upgrade) upgraded++; }
-            if (toLay == 0) return new Result(false, shortOf ?? why ?? Reasons.Blocked) { Plan = pieces, Cost = cost };
+            if (toLay == 0) return new Result(false, shortOf ?? why ?? Reasons.Blocked) { Plan = pieces, Cost = cost, Pays = shortOf == null && cost.Count > 0 ? PaysForTotals(totals) : null };
             // The line lays what it can: the price is the pieces laid.
             World.PlanCost(pieces, totals);
             cost = new Dictionary<string, int>();
@@ -1515,6 +1517,20 @@ namespace Hollowtide.Game
                 answers.Add(k < 0 ? Reasons.UnknownKind : World.MissingReasonAfter(Content.Tables.Buildings[k].Cost, 1f, owed));
             }
             return answers;
+        }
+
+        /// <summary>The price itself, item name to count, whatever the pile holds and wherever the hero stands (15 Nov: a too_far answer still carries it).</summary>
+        Dictionary<string, int> PriceOf(Cost c, float scale = 1f)
+        {
+            var d = new Dictionary<string, int>();
+            for (int i = 0; i < c.Items.Length; i++)
+            {
+                int n = Cost.Charge(c.Counts[i], scale);
+                if (n <= 0) continue;
+                string name = Content.Tables.Items[c.Items[i]];
+                d[name] = (d.TryGetValue(name, out int had) ? had : 0) + n;
+            }
+            return d;
         }
 
         /// <summary>What a cost takes from the pile now, item name to count: a raw line (wood, stone) split into the raw the pile has and the refined that stands in for the rest (11 Nov: one refined pays two raw).</summary>

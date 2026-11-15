@@ -1,3 +1,28 @@
+## 2026-11-15
+
+### Shipped
+- Build 13:08 (quick, sim bbbebb3, content 382bf9c, world 0382e2e): the pin on sim c24b967 and content cae228a is lifted.
+- Drawing in batches finished: live creatures (kites, eels, drowned, shield husks, golems, about 12 parts each) and their 60 s corpses go through the same batcher as buildings (world 1baaffc); enemy poses baked per kind (490eb91). On his day 5 save at 3456x2168: 16.7 ms by day and at the thickest night crowd, 1000 to 1800 draw calls, all effects on. It was 33 ms and 3000 to 5800 calls.
+- F4 panel, Drawing block (world 0df233b and after, ui c2dd3c4, 4bfd90c, b8fa32a, feel 815078d, 6f8a8e6): on/off for the frame cap, soft corner shading, shadows, enemy shadows, outlines, smooth edges, picture size; shadow reach 30, 50, 70 m; "show only" views of each hidden picture; frame time and draw calls beside them.
+- Enemy groups, rules level 12 (sim bbbebb3): no wave gathers by day, a wave walks out of the wide portal at dusk in ranks, 1 m off the canyon walls; leftovers at dawn shelter up to 100 per rift. Measured with 200 runners: file width 2.9 m to 6.7 m, touching a cliff 12% to 2% of ticks. Portals 21 tiles on valley and 30 on mountain hold (content 382bf9c), arch drawn that wide, a violet light grows in tonight's portal from dusk.
+- Also in: rules levels 10 and 11 (router exit give-up, wall stand-off at 0.4 m with the crowd spreading along the wall), runners x3 at 4.5 tiles a second (content 5972bb6), group copy and move (sim 5db6a84, ui 556bff6, 0c61521, 701b86c).
+- Saves across versions: a save from another sim, content or map is kept and offered when its state resumes, deleted only when the resume fails. Proven on a copy of his real slot.
+- Guards: a build refuses and deletes the app on any shader error; the game checks its shaders at start; the smoke measures the world's brightness. Short measured runs: make perf-quick and make perf-switches.
+
+### Next
+- Rerun saveplay with the outcome line and a variant that keeps the fire alive to day 6; closeshots at dusk (ranks leaving the portal); feel looks at the kite lying flat.
+- Runner climb (sim), then belt scaling option A.
+- His picks still open: shadow reach at his 46 m zoom, flame tower against pyromancer, late game factory size.
+
+### Notes
+- A failed shader throws nothing: build 12:45 drew the world black and passed smoke and two parades. Cause: one include file used twice, Unity skips the second include.
+- The headless save proof and the saveplay scene load the state directly and skip the launch checks, so they passed while the real launch would have deleted his save (map hash and version stamps). Only the test on a copy of his real slot through the launch code caught it.
+- A build copies the live content folder: the "pinned" builds of 14 Nov were only stamped cae228a until world made the pin real (unity/.content-pin), which is how runners x3 leaked into one test build.
+- Soft corner shading (ambient occlusion) costs a pre-pass and a full screen pass and changes nothing on screen: none of our shaders feeds or reads it.
+- Shadows are drawn only within 30 m of the camera and he plays at about 46 m, which is why he sees none.
+- Under the frame cap the graphics chip time reads as time to present, not work; switch windows must run uncapped.
+- The crowd standing on the map by day was the next night's wave gathering (10 Nov rule), not leftovers.
+
 ## 2026-11-14
 
 ### Shipped

@@ -19,7 +19,7 @@ map_of() {
     hero|dusk) echo maps/valley ;;
     legs|bodies|feel|picks|idle|units|guided|play|replay|nightframe|film|record|screen|music|hitsound|snow|restart|perf) echo maps/test-flat-arena ;;
     shots|cliffmelee) echo maps/test-cliff-ramp ;;
-    cliffwall|watchbuilds|perfreplay|perfresume) echo maps/valley ;;
+    cliffwall|watchbuilds|perfreplay|perfresume|closeshots) echo maps/valley ;;
     fire) echo maps/test-walled-ring ;;
     beltlab|beltdrag|leaks) echo maps/test-belt-lab ;;
     edges) echo maps/valley ;;
@@ -58,7 +58,9 @@ for scene in $scenes; do
   [ "${HEADLESS:-0}" = 1 ] && look=(-batchmode -nographics)
   # FULLTEST=1 (nobody at the Mac): the screen scene also goes fullscreen and back out (it covers the whole screen for seconds).
   [ "$scene" = screen ] && [ "${FULLTEST:-0}" = 1 ] && look+=(-fulltest)
-  open -g -n "$APP" --args "${look[@]}" -mute -ApplePersistenceIgnoreState YES -logFile "$log" -map "$map" -parade "$scene"
+  # closeshots (14 Nov): close pictures of a save, so a bigger window; PARADE_SAVE is the save copy it loads (never his own slot).
+  extra=(); [ "$scene" = closeshots ] && { look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0); extra=(-savefile "${PARADE_SAVE:-}" -shotdir "$ROOT/unity/Logs/closeshots"); }
+  open -g -n "$APP" --args "${look[@]}" -mute -ApplePersistenceIgnoreState YES -logFile "$log" -map "$map" -parade "$scene" "${extra[@]}"
   pid=""
   for _ in $(seq 1 60); do
     pid="$(pgrep -n -f 'Hollowtide[.]ap[p]/Contents/MacOS/Hollowtide')"
@@ -66,12 +68,12 @@ for scene in $scenes; do
     sleep 0.5
   done
   if [ -z "$pid" ]; then echo "parade $scene: the game did not start"; bad=1; continue; fi
-  limit=$LIMIT; { [ "$scene" = hero ] || [ "$scene" = units ] || [ "$scene" = replay ] || [ "$scene" = nightframe ] || [ "$scene" = record ] || [ "$scene" = beltlab ] || [ "$scene" = beltdrag ] || [ "$scene" = leaks ]; } && limit=300; [ "$scene" = leaks ] && limit=480; [ "$scene" = perfreplay ] && limit=1500   # the hero walks to a wood and a quarry on the big valley map
+  limit=$LIMIT; { [ "$scene" = hero ] || [ "$scene" = units ] || [ "$scene" = replay ] || [ "$scene" = nightframe ] || [ "$scene" = record ] || [ "$scene" = beltlab ] || [ "$scene" = beltdrag ] || [ "$scene" = leaks ] || [ "$scene" = closeshots ]; } && limit=300; [ "$scene" = leaks ] && limit=480; [ "$scene" = perfreplay ] && limit=1500   # the hero walks to a wood and a quarry on the big valley map
   ends=$((SECONDS + limit))
   while kill -0 "$pid" 2>/dev/null; do
     if [ "$SECONDS" -ge "$ends" ]; then kill "$pid"; echo "parade $scene: stopped after ${limit}s"; bad=1; break; fi
     # The screen scene has a real window: if Unity brings itself to the front, the app that was in front gets it straight back.
-    if { [ "$scene" = screen ] || [ "$scene" = snow ] || [ "$scene" = cliffwall ] || [ "$scene" = dusk ] || [ "$scene" = beltlab ] || [ "$scene" = beltdrag ] || [ "${scene#edges}" != "$scene" ]; } && [ -n "$front" ]; then
+    if { [ "$scene" = screen ] || [ "$scene" = snow ] || [ "$scene" = cliffwall ] || [ "$scene" = dusk ] || [ "$scene" = beltlab ] || [ "$scene" = beltdrag ] || [ "$scene" = closeshots ] || [ "${scene#edges}" != "$scene" ]; } && [ -n "$front" ]; then
       now="$(osascript -e 'tell application "System Events" to get the unix id of first process whose frontmost is true' 2>/dev/null)"
       [ "$now" = "$pid" ] && osascript -e "tell application id \"$front\" to activate" >/dev/null 2>&1
     fi

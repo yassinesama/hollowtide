@@ -102,6 +102,8 @@ namespace Hollowtide.World
                 "leaks" => LeakScene(),
                 "perfresume" => PerfResumeScene(),
                 "closeshots" => CloseShotsScene(),
+                "perfswitches" => PerfSwitchesScene(),
+                "perfquick" => PerfQuickScene(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -1196,22 +1198,37 @@ namespace Hollowtide.World
             }
             else Debug.Log($"parade {scene}: no walls in his save");
             // Night: the game runs on until a crowd is on the map, then the camera on its thickest part.
+            yield return NightCrowd(60, 120f);
+            var best = ThickestCrowd(hearth, out int alive, out int most);
+            Check("a night crowd to picture", alive > 0, $"{alive} enemies alive, {most + 1} in the thickest spot");
+            yield return Shot("6-night-crowd", best, 20f, 45f);
+            yield return Shot("7-night-crowd-wide", best, 40f, 45f);
+            Check("pictures taken", taken >= 5, $"{taken} in {dir}");
+        }
+
+        // Night now, the game at speed 2 until at least want enemies are alive (or seconds pass), then stopped.
+        IEnumerator NightCrowd(int want, float seconds)
+        {
             ui.Send(new DebugSetPhase { phase = "Night" }, r => Debug.Log("night: " + (r.ok ? "ok" : r.reason)));
             ui.Send(new SetSpeed { speed = 2 }, _ => { });
             runner.SetSpeed(2);
-            int alive = 0;
-            float until = Time.realtimeSinceStartup + 120f;
+            float until = Time.realtimeSinceStartup + seconds;
             while (Time.realtimeSinceStartup < until)
             {
                 yield return new WaitForSeconds(2f);
-                c = Cur; alive = 0;
+                var c = Cur; int alive = 0;
                 for (int i = 0; i < c.Enemies.High; i++) if (c.Enemies.Alive[i]) alive++;
-                if (alive >= 60) break;
+                if (alive >= want) break;
             }
             runner.SetSpeed(0);
-            c = Cur;
-            // The thickest crowd: the enemy with the most others within 8 m (every tenth, so a big night stays quick).
-            Vector3 best = hearth; int most = -1;
+        }
+
+        // The thickest crowd: the enemy with the most others within 8 m (every tenth, so a big night stays quick); or where, with none.
+        Vector3 ThickestCrowd(Vector3 where, out int alive, out int most)
+        {
+            var c = Cur; alive = 0; most = -1;
+            for (int i = 0; i < c.Enemies.High; i++) if (c.Enemies.Alive[i]) alive++;
+            Vector3 best = where;
             for (int i = 0; i < c.Enemies.High; i += 10)
             {
                 if (!c.Enemies.Alive[i]) continue;
@@ -1220,10 +1237,108 @@ namespace Hollowtide.World
                     if (c.Enemies.Alive[j] && (c.Enemies.X[j] - c.Enemies.X[i]) * (c.Enemies.X[j] - c.Enemies.X[i]) + (c.Enemies.Y[j] - c.Enemies.Y[i]) * (c.Enemies.Y[j] - c.Enemies.Y[i]) < 64f) near++;
                 if (near > most) { most = near; best = WorldKit.ToWorld(c.Enemies.X[i], c.Enemies.Y[i]); }
             }
-            Check("a night crowd to picture", alive > 0, $"{alive} enemies alive, {most + 1} in the thickest spot");
-            yield return Shot("6-night-crowd", best, 20f, 45f);
-            yield return Shot("7-night-crowd-wide", best, 40f, 45f);
-            Check("pictures taken", taken >= 5, $"{taken} in {dir}");
+            return best;
+        }
+
+        // One measuring window: the game's perf sample over exactly these seconds, tagged, then its line here. Waits settle seconds first,
+        // so a change of setting (a new render target for msaa or the scale) is not in the window.
+        IEnumerator Measure(string tag, float settle, float seconds, List<string> lines)
+        {
+            yield return new WaitForSeconds(settle);
+            int before = PerfLog.SamplesWritten;
+            PerfLog.Window(tag, seconds);
+            yield return WaitFor(() => PerfLog.SamplesWritten > before, seconds + 5f);
+            var l = PerfLog.Latest;
+            bool ok = PerfLog.SamplesWritten > before && l.Tag == tag;
+            string line = ok ? $"{tag,-28} frame {l.FrameMs,5:0.0} ms (p95 {l.FrameP95Ms,5:0.0}), gpu {l.GpuMs,5:0.0} ms, cost {l.CostMs,5:0.0} ms, draw calls {l.DrawCalls,5}, instances {l.Instances}" : $"{tag,-28} no sample";
+            lines.Add(line);
+            Debug.Log($"parade {scene}: {line}");
+        }
+
+        static int Arg(string name, int fallback)
+        {
+            var a = System.Environment.GetCommandLineArgs();
+            int i = System.Array.IndexOf(a, name);
+            return i >= 0 && i + 1 < a.Length && int.TryParse(a[i + 1], out int v) ? v : fallback;
+        }
+
+        // perfswitches -savefile <his save .txt> [-window 8] (15 Nov, Yassine: "I can't accept tests that take 30 min"; design: every render switch
+        // in one launch, under 3 minutes): his save loaded, the game stopped (speed 0, so every window draws the same scene), the camera
+        // fixed on the base at his distance, each switch on its own for one window: baseline, ssao off, msaa off, render scale 0.75, the
+        // opaque and depth copies off; then night with a crowd, the camera on its thickest part, the same five and enemy shadows off.
+        // One tagged sample per window in the perf file ("day msaa off"), and a line each here.
+        IEnumerator PerfSwitchesScene()
+        {
+            bool loaded = false;
+            yield return LoadHisSave(ok => loaded = ok);
+            if (!loaded) yield break;
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig == null) { Check("camera", false, "no camera rig"); yield break; }
+            CameraRig.NoInput = true; rig.Locked = false;
+            float window = Arg("-window", 8), settle = 2f;
+            var lines = new List<string>();
+            var settings = new List<(string name, string[] set)>
+            {
+                ("baseline", new string[0]), ("ssao off", new[] { "ssao=0" }), ("msaa off", new[] { "msaa=1" }),
+                ("renderscale 0.75", new[] { "renderscale=0.75" }), ("opaque and depth off", new[] { "opaque=0", "depth=0" }),
+            };
+            IEnumerator Round(string view, bool shadows)
+            {
+                var all = new List<(string name, string[] set)>(settings);
+                if (shadows) all.Add(("enemy shadows off", new[] { "enemyshadows=0" }));
+                foreach (var (name, set) in all)
+                {
+                    RenderSwitches.Reset();
+                    foreach (var kv in set) { int eq = kv.IndexOf('='); RenderSwitches.Set(kv.Substring(0, eq), kv.Substring(eq + 1)); }
+                    yield return Measure(view + " " + name, settle, window, lines);
+                }
+                RenderSwitches.Reset();
+            }
+            var c = Cur;
+            if (c.Phase != 0) ui.Send(new DebugSetPhase { phase = "Day" }, r => Debug.Log("day: " + (r.ok ? "ok" : r.reason)));
+            ui.Send(new SetSpeed { speed = 0 }, _ => { });
+            runner.SetSpeed(0);
+            var hearth = WorldKit.ToWorld(Cur.HearthX, Cur.HearthY);
+            rig.Jump(hearth, 46f);
+            yield return Round("day", false);
+            yield return NightCrowd(60, 45f);
+            var best = ThickestCrowd(hearth, out int alive, out int most);
+            Check("a night crowd to measure", alive > 0, $"{alive} enemies alive, {most + 1} in the thickest spot");
+            rig.Jump(best, 46f);
+            yield return Round("night", true);
+            Debug.Log($"parade {scene}: the table\n" + string.Join("\n", lines));
+            Check("windows measured", lines.Count == 11 && lines.TrueForAll(x => !x.EndsWith("no sample")), $"{lines.Count} windows of {window} s");
+        }
+
+        // perfquick -savefile <his save .txt> [-window 20] (15 Nov, design: perfresume in under 2 minutes): his save at speed 1 as he plays it,
+        // three tagged windows: day on the base at his distance, night with the camera on the thickest crowd, morning back on the base.
+        IEnumerator PerfQuickScene()
+        {
+            bool loaded = false;
+            yield return LoadHisSave(ok => loaded = ok);
+            if (!loaded) yield break;
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig == null) { Check("camera", false, "no camera rig"); yield break; }
+            CameraRig.NoInput = true; rig.Locked = false;
+            float window = Arg("-window", 20);
+            var lines = new List<string>();
+            var hearth = WorldKit.ToWorld(Cur.HearthX, Cur.HearthY);
+            void Speed1() { ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1); }
+            if (Cur.Phase != 0) ui.Send(new DebugSetPhase { phase = "Day" }, r => Debug.Log("day: " + (r.ok ? "ok" : r.reason)));
+            rig.Jump(hearth, 46f);
+            Speed1();
+            yield return Measure("day", 2f, window, lines);
+            yield return NightCrowd(60, 45f);
+            var best = ThickestCrowd(hearth, out int alive, out int most);
+            Check("a night crowd to measure", alive > 0, $"{alive} enemies alive, {most + 1} in the thickest spot");
+            rig.Jump(best, 46f);
+            Speed1();
+            yield return Measure("night", 2f, window, lines);
+            ui.Send(new DebugSetPhase { phase = "Day" }, r => Debug.Log("morning: " + (r.ok ? "ok" : r.reason)));
+            rig.Jump(hearth, 46f);
+            yield return Measure("morning", 2f, window, lines);
+            Debug.Log($"parade {scene}: the table\n" + string.Join("\n", lines));
+            Check("windows measured", lines.Count == 3 && lines.TrueForAll(x => !x.EndsWith("no sample")), $"{lines.Count} windows of {window} s");
         }
 
         // His save from -savefile, loaded as Continue does (perfresume, closeshots); ok false with the reason in a check.

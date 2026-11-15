@@ -29,6 +29,9 @@ namespace Hollowtide.World
 
         public RendererBatcher(int checkEvery = 30) { CheckEvery = Mathf.Max(1, checkEvery); }
 
+        // False: drawn without casting shadows whatever the renderers say (the creatures under the enemy shadows switch).
+        public bool Shadows = true;
+
         public int Taken => entries.Count;
         public int GroupsDrawn { get; private set; }
 
@@ -127,8 +130,10 @@ namespace Hollowtide.World
             foreach (var g in used)
             {
                 if (g.Rp.material == null) continue;
+                var rp = g.Rp;
+                if (!Shadows) rp.shadowCastingMode = ShadowCastingMode.Off;
                 for (int start = 0; start < g.At.Count; start += 1023)
-                    Graphics.RenderMeshInstanced(g.Rp, g.Mesh, g.Sub, g.At, Mathf.Min(1023, g.At.Count - start), start);
+                    Graphics.RenderMeshInstanced(rp, g.Mesh, g.Sub, g.At, Mathf.Min(1023, g.At.Count - start), start);
                 InstancedBatch.DrawnLastFrame += g.At.Count;
             }
         }

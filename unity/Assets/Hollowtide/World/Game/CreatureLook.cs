@@ -44,7 +44,7 @@ namespace Hollowtide.World
         // The parts drawn in batches (14 Nov, batching: at night about 280 of these creatures stood in view, 12 parts each, every part
         // its own draw call three times over). Their materials are looked at every frame, since the hit flash lasts 0.06 s.
         readonly RendererBatcher batcher = new RendererBatcher(1);
-        public void DrawBatched() => batcher.Draw();
+        public void DrawBatched() { batcher.Shadows = CrowdVat.EnemyShadows; batcher.Draw(); }
 
         // On the default human skeleton (design, 11 Nov evening): content builds them skinned with legacy clips, feel
         // drives the clips by hand. This class only finds the Animation and turns its autoplay off; it plays nothing.

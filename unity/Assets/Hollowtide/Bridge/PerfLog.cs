@@ -39,8 +39,16 @@ namespace Hollowtide.Bridge
             public int BeltItems, Enemies, Instances;
             public float MonoHeapMb, RssMb, CpuPercent;
             public string Slowest;   // the frame part that took the most this sample, "belts 3.1 ms"
+            public float GpuMs, CostMs; public long DrawCalls;   // frame timings (0 when not measured) and the draw calls of the sample
+            public string Tag;   // the window's name when it was a Window sample
         }
         public static readonly Sample Latest = new Sample();
+        public static int SamplesWritten;
+
+        // A measuring window (15 Nov, the perfswitches parade): everything gathered so far is dropped, and the next sample covers exactly
+        // the coming seconds and carries the tag ("night msaa off"), so one setting is one line of the perf file.
+        static string windowTag; static float windowFor; static bool windowNow;
+        public static void Window(string tag, float seconds) { windowTag = tag; windowFor = seconds; windowNow = true; }
 
         // Events (a save, a relink): written as they come, from any thread.
         static readonly object gate = new object();
@@ -154,6 +162,17 @@ namespace Hollowtide.Bridge
         void LateUpdate()
         {
             if (pending != null && Time.unscaledTime - pendingSince > 1f) Finish(null);   // no answer: written without the sim's parts
+            if (windowNow)
+            {
+                windowNow = false;
+                frameMs.Clear();
+                tMain = tRender = tGpu = tCost = wMain = wRender = wGpu = wCost = 0.0; timed = 0;
+                for (int i = 0; i < (int)Part.Count; i++) { partSum[i] = 0; partWorst[i] = 0; }
+                var sr = SimRunner.Instance;
+                if (sr != null) { sr.TicksTimed = 0; sr.SumTickMs = 0f; sr.WorstTickMs = 0f; sr.FillsTimed = 0; sr.SumFillMs = 0f; sr.WorstFillMs = 0f; }
+                nextSample = Time.unscaledTime + windowFor;
+                Latest.Tag = null;
+            }
             // The frame's parts: this frame's ticks into the sample's sums and worsts.
             for (int i = 0; i < (int)Part.Count; i++)
             {
@@ -268,6 +287,8 @@ namespace Hollowtide.Bridge
             frameMs.Clear();
             var sb = new StringBuilder(512);
             sb.Append("{\"kind\":\"sample\",\"t\":").Append(F(Time.realtimeSinceStartup));
+            string tag = windowTag; windowTag = null;
+            if (tag != null) sb.Append(",\"tag\":\"").Append(Esc(tag)).Append('"');
             var r = SimRunner.Instance;
             var cur = r != null ? r.Cur : null;
             int steps = 0; float stepAvg = 0f, stepWorst = 0f, fillAvg = 0f, fillWorst = 0f, behind = 0f, dropped = 0f;
@@ -286,7 +307,8 @@ namespace Hollowtide.Bridge
               .Append(",\"fill_ms_avg\":").Append(F(fillAvg)).Append(",\"fill_ms_worst\":").Append(F(fillWorst))
               .Append(",\"behind_ticks\":").Append(F(behind)).Append(",\"dropped_ticks\":").Append(F(dropped))
               .Append(",\"instances_drawn\":").Append(InstancesDrawn);
-            if (drawCalls.Valid) sb.Append(",\"draw_calls\":").Append(Recent(drawCalls));
+            long calls = drawCalls.Valid ? Recent(drawCalls) : 0;
+            if (drawCalls.Valid) sb.Append(",\"draw_calls\":").Append(calls);
             if (batches.Valid) sb.Append(",\"batches\":").Append(Recent(batches));
             if (setPass.Valid) sb.Append(",\"setpass_calls\":").Append(Recent(setPass));
             sb.Append(",\"vsync\":").Append(QualitySettings.vSyncCount).Append(",\"target_fps\":").Append(Application.targetFrameRate);
@@ -295,6 +317,7 @@ namespace Hollowtide.Bridge
                   .Append(",\"cpu_render_ms\":[").Append(F((float)(tRender / timed))).Append(',').Append(F((float)wRender)).Append(']')
                   .Append(",\"gpu_ms\":[").Append(F((float)(tGpu / timed))).Append(',').Append(F((float)wGpu)).Append(']')
                   .Append(",\"frame_cost_ms\":[").Append(F((float)(tCost / timed))).Append(',').Append(F((float)wCost)).Append(']');
+            Latest.GpuMs = timed > 0 ? (float)(tGpu / timed) : 0f; Latest.CostMs = timed > 0 ? (float)(tCost / timed) : 0f; Latest.DrawCalls = calls;
             tMain = tRender = tGpu = tCost = wMain = wRender = wGpu = wCost = 0.0; timed = 0;
             // The frame's parts, average and worst per frame over the sample.
             sb.Append(",\"parts\":{");
@@ -343,8 +366,8 @@ namespace Hollowtide.Bridge
             Latest.FrameMs = frames > 0 ? sum / frames : 0f; Latest.FrameP95Ms = p95; Latest.FrameWorstMs = worst; Latest.Fps = Latest.FrameMs > 0f ? 1000f / Latest.FrameMs : 0f;
             Latest.SimStepMs = stepAvg; Latest.SimWorstMs = stepWorst; Latest.BehindTicks = behind; Latest.Slowest = slowest;
             if (cur != null) { Latest.BeltItems = cur.BeltItemCount; Latest.Enemies = cur.Enemies.High; }
-            Latest.Instances = InstancesDrawn;
-            pendingLog = ($"perf: {frames} frames, {Latest.FrameMs:0.0} ms average, p95 {p95:0.0}, worst {worst:0.0}; sim step {stepAvg:0.00} ms, worst {stepWorst:0.0}, {steps} steps, behind {behind:0.0}, dropped {dropped:0}; slowest part {slowest}" +
+            Latest.Instances = InstancesDrawn; Latest.Tag = tag; SamplesWritten++;
+            pendingLog = ($"perf: {(tag != null ? "[" + tag + "] " : "")}{frames} frames, {Latest.FrameMs:0.0} ms average, p95 {p95:0.0}, worst {worst:0.0}; sim step {stepAvg:0.00} ms, worst {stepWorst:0.0}, {steps} steps, behind {behind:0.0}, dropped {dropped:0}; slowest part {slowest}" +
                       (memory ? $"; memory mono heap {monoHeap:0} MB, resident {rss:0} MB, cpu {F(cpu)} %, GC {GC.CollectionCount(0)}" : ""));
             AskSimParts();
         }

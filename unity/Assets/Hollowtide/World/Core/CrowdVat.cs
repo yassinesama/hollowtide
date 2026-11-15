@@ -11,9 +11,10 @@ namespace Hollowtide.World
     // in one call per part (body, eyes), twice with the outline.
     public static class CrowdVat
     {
-        // Off with -switch crowdvat=0 (the old batches, to compare); enemies without shadows with -switch enemyshadows=0.
+        // Off with -switch crowdvat=0 (the old batches, to compare); enemies without shadows with -switch enemyshadows=0, or live from
+        // RenderSwitches.Set (the perfswitches parade; the creatures follow it every frame, the old crowd batches when they are made).
         public static readonly bool On = !Arg("crowdvat=0");
-        public static readonly bool EnemyShadows = !Arg("enemyshadows=0");
+        public static bool EnemyShadows = !Arg("enemyshadows=0");
 
         static bool Arg(string s)
         {

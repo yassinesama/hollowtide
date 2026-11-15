@@ -681,7 +681,16 @@ namespace Hollowtide.UI.Test
 
         UiResult Judge(UiCommand c, bool commit)
         {
-            if (FarReach > 0f && TargetPos(c) is Vector2 tp && (tp - State.hero.pos).magnitude > FarReach) return UiResult.No("too_far");
+            if (FarReach > 0f && TargetPos(c) is Vector2 tp && (tp - State.hero.pos).magnitude > FarReach)
+            {
+                // The price rides on the too_far answer (asked of sim 15 Nov): it does not depend on where the hero stands.
+                float keep = FarReach; FarReach = 0f;
+                var inner = Judge(c, false);
+                FarReach = keep;
+                var far = UiResult.No("too_far");
+                far.cost = inner.cost;
+                return far;
+            }
             switch (c)
             {
                 case PlaceBuilding b:
@@ -1040,7 +1049,7 @@ namespace Hollowtide.UI.Test
                     if (u.stone) return UiResult.No("already_stone");
                     if (State.Pile("stone") < 12) return UiResult.No("no_stone");
                     if (commit) { State.pile["stone"] -= 12; u.stone = true; u.maxHp *= 2; u.hp *= 2; }
-                    return UiResult.Ok;
+                    return new UiResult { ok = true, cost = new Dictionary<string, int> { ["stone"] = 12 } };
                 }
                 case MoveBuilding mv:
                 {

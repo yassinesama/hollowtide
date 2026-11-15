@@ -31,6 +31,8 @@ namespace Hollowtide.UI
     {
         public int asked, refused, pending;
         public int far;   // of the refused, how many only for distance (too_far): the hero can walk there (9 Nov)
+        public int farPriced;   // of those, how many still gave their price (15 Nov, asked of sim: a price does not depend on where the hero stands)
+        public bool WholePrice => asked > 0 && pending == 0 && far == farPriced;
         public bool OnlyFar => far > 0 && refused == far && pending == 0;
         public string firstReason;
         public readonly Dictionary<string, int> cost = new Dictionary<string, int>();
@@ -93,7 +95,15 @@ namespace Hollowtide.UI
         {
             bill.asked++;
             if (!known) { bill.pending++; return; }
-            if (!ok) { bill.refused++; if (IsFar(reason)) bill.far++; if (bill.firstReason == null) bill.firstReason = reason; return; }
+            if (!ok)
+            {
+                bill.refused++;
+                if (bill.firstReason == null) bill.firstReason = reason;
+                if (!IsFar(reason)) return;
+                bill.far++;
+                if (cost == null) return;   // too far with no price: the line waits for one
+                bill.farPriced++;
+            }
             if (cost == null) return;
             foreach (var kv in cost)
             {

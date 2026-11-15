@@ -1123,6 +1123,10 @@ namespace Hollowtide.UI.Test
                     string firstDiff = null;
                     float t0 = Time.unscaledTime;
                     yield return Shot(dir, "ui-06p-group-hero-far.png");
+                    // 15 Nov, design: a price does not depend on where the hero stands, so it shows from the first frame.
+                    bool reinforceAsked = ui.Group.Bill(GroupPanel.Act.Reinforce, game.State).asked > 0;
+                    bool priceAtStart = ui.Group.ShowsPrice;
+                    if (reinforceAsked && !priceAtStart) shakeWrong.Append("ui-06p-group-hero-far.png: the hero is far and the Reinforce price is not shown; it should show from the first frame\n");
                     while (Time.unscaledTime - t0 < 3f)
                     {
                         float k = (Time.unscaledTime - t0) / 3f;
@@ -1145,7 +1149,7 @@ namespace Hollowtide.UI.Test
                     Debug.Log("ui shot: group of 5 while the hero walks: " + frames + " frames, panel changed " + changes + " time(s), objects " + allBefore + " to " + allAfter + ", box " + ui.Group.ScreenBox);
                     yield return Shot(dir, "ui-06p-group-hero-near.png");
                     if (firstDiff != null) shakeWrong.Append("ui-06p-group-hero-far.png: the group panel moved while the hero walked to it, first " + firstDiff + "\n");
-                    if (changes > 1) shakeWrong.Append("ui-06p-group-hero-near.png: the group panel changed " + changes + " times in a 3 s walk, wanted at most once (all in reach)\n");
+                    if (changes > (priceAtStart ? 0 : 1)) shakeWrong.Append("ui-06p-group-hero-near.png: the group panel changed " + changes + " times in a 3 s walk, wanted " + (priceAtStart ? "none (the price was there from the start)" : "at most once (all in reach)") + "\n");
                     if (worstParts != 0) shakeWrong.Append("ui-06p-group-hero-far.png: the group panel showed " + partsAtStart + " parts, then " + worstParts + " while the hero walked\n");
                     if (allAfter != allBefore) shakeWrong.Append("ui-06p-group-hero-near.png: " + (allAfter - allBefore) + " objects made while the hero walked to the group\n");
                     ui.ClearGroup();

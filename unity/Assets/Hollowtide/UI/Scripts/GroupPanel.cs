@@ -125,7 +125,7 @@ namespace Hollowtide.UI
         readonly bool[] hasKept = new bool[Acts.Length];
         void KeepCost(int i, GroupBill bill)
         {
-            if (bill.asked == 0 || bill.pending > 0 || bill.far > 0) return;   // not the whole answer: keep what we had
+            if (!bill.WholePrice) return;   // not the whole answer (pending, or too far with no price): keep what we had
             if (keptCost[i] == null) keptCost[i] = new Dictionary<string, int>();
             keptCost[i].Clear();
             foreach (var kv in bill.cost) keptCost[i][kv.Key] = kv.Value;
@@ -135,6 +135,7 @@ namespace Hollowtide.UI
 
         // Shots: the panel's box and how many things it shows, to prove it holds still while the hero walks.
         public Rect ScreenBox => root.gameObject.activeInHierarchy ? new Rect(root.anchoredPosition, root.sizeDelta) : default;
+        public bool ShowsPrice => costLines.Root.gameObject.activeInHierarchy && costLines.Root.sizeDelta.y > 0f;
         public int ShownParts()
         {
             int n = 0;

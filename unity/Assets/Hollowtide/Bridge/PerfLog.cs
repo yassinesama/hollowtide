@@ -80,9 +80,10 @@ namespace Hollowtide.Bridge
         void Start()
         {
             nextSample = Time.unscaledTime + SampleEvery; nextMemory = Time.unscaledTime + MemoryEvery;
-            try { drawCalls = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count"); } catch (Exception) { }
-            try { batches = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count"); } catch (Exception) { }
-            try { setPass = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count"); } catch (Exception) { }
+            // The last 16 frames kept, so a sample reads their average, not one frame's value (14 Nov: single reads gave 0 or double now and then).
+            try { drawCalls = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count", 16); } catch (Exception) { }
+            try { batches = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count", 16); } catch (Exception) { }
+            try { setPass = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count", 16); } catch (Exception) { }
             for (int i = 0; i < MemoryCounters.Length; i++) { try { memoryRecorders[i] = ProfilerRecorder.StartNew(ProfilerCategory.Memory, MemoryCounters[i]); } catch (Exception) { } }
             nextTop = Time.unscaledTime + 20f;   // the first breakdown once the world is built, then every 3 minutes
             try { var p = Process.GetCurrentProcess(); lastCpu = p.TotalProcessorTime; lastCpuAt = Time.realtimeSinceStartupAsDouble; } catch (Exception) { }
@@ -228,6 +229,18 @@ namespace Hollowtide.Bridge
             Debug.Log("perf: breakdown " + (line.Length > 900 ? line.Substring(0, 900) + "..." : line));
         }
 
+        // The middle value of the frames a recorder kept (frames that recorded nothing left out): one odd frame never decides the sample.
+        static long Recent(ProfilerRecorder r)
+        {
+            int n = r.Count;
+            if (n == 0) return r.LastValue;
+            var v = new List<long>(n);
+            for (int i = 0; i < n; i++) { long x = r.GetSample(i).Value; if (x > 0) v.Add(x); }
+            if (v.Count == 0) return 0;
+            v.Sort();
+            return v[v.Count / 2];
+        }
+
         void TakeTiming()
         {
             try
@@ -273,9 +286,9 @@ namespace Hollowtide.Bridge
               .Append(",\"fill_ms_avg\":").Append(F(fillAvg)).Append(",\"fill_ms_worst\":").Append(F(fillWorst))
               .Append(",\"behind_ticks\":").Append(F(behind)).Append(",\"dropped_ticks\":").Append(F(dropped))
               .Append(",\"instances_drawn\":").Append(InstancesDrawn);
-            if (drawCalls.Valid) sb.Append(",\"draw_calls\":").Append(drawCalls.LastValue);
-            if (batches.Valid) sb.Append(",\"batches\":").Append(batches.LastValue);
-            if (setPass.Valid) sb.Append(",\"setpass_calls\":").Append(setPass.LastValue);
+            if (drawCalls.Valid) sb.Append(",\"draw_calls\":").Append(Recent(drawCalls));
+            if (batches.Valid) sb.Append(",\"batches\":").Append(Recent(batches));
+            if (setPass.Valid) sb.Append(",\"setpass_calls\":").Append(Recent(setPass));
             sb.Append(",\"vsync\":").Append(QualitySettings.vSyncCount).Append(",\"target_fps\":").Append(Application.targetFrameRate);
             if (timed > 0)
                 sb.Append(",\"cpu_main_ms\":[").Append(F((float)(tMain / timed))).Append(',').Append(F((float)wMain)).Append(']')

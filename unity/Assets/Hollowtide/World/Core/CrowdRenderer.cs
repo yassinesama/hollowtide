@@ -49,6 +49,9 @@ namespace Hollowtide.World
             public readonly Vector3[] Hands = new Vector3[States * Frames];
             // The body's size over its walk (height and width in the body's own space, unscaled), for the one body box.
             public float Height = 1.8f, Width = 0.9f;
+            // Every pose in one texture for the one call a kind draw (CrowdVat, 14 Nov); null when the kind keeps the old batches.
+            public Mesh VatMesh; public Texture2D VatPos, VatNrm; public int VatVerts, VatW;
+            public Material[] VatMats; public Material VatFor;
         }
 
         public readonly List<KindLook> Looks = new List<KindLook>();
@@ -331,6 +334,7 @@ namespace Hollowtide.World
             float tall = 0f, wide = 0f;
             for (int f = 0; f < Frames; f++) { var m = look.Meshes[f]; if (m == null) continue; tall = Mathf.Max(tall, m.bounds.max.y); wide = Mathf.Max(wide, Mathf.Max(m.bounds.size.x, m.bounds.size.z)); }
             if (tall > 0.05f) { look.Height = tall; look.Width = Mathf.Max(0.3f, wide); }
+            if (CrowdVat.On) CrowdVat.Bake(look, name);
             Object.Destroy(go);
             return look;
         }
@@ -385,7 +389,7 @@ namespace Hollowtide.World
                 int i = batches.Count;
                 var look = Looks[i / (States * Frames * Tints)];
                 int mesh = (i / Tints) % (States * Frames);
-                batches.Add(new InstancedBatch(look.Meshes[mesh], look.Tinted(i % Tints), true) { Subs = look.Subs });
+                batches.Add(new InstancedBatch(look.Meshes[mesh], look.Tinted(i % Tints), UseUnits || CrowdVat.EnemyShadows) { Subs = look.Subs });
             }
             if (PlainBodies && !plained)
             {
@@ -395,6 +399,14 @@ namespace Hollowtide.World
             foreach (var b in batches) b.Clear();
             foreach (var b in hiddenBatches) b?.Clear();
             seenBehind ??= WorldKit.SilhouetteFirst(UseUnits ? WorldKit.UnitSeen : WorldKit.EnemySeen);
+            // Enemies one call per kind (CrowdVat): every pose of a kind in its texture, each body's pose and colour its own.
+            bool vat = CrowdVat.On && !UseUnits && CrowdVat.Shader != null;
+            if (vat)
+            {
+                while (vatBatches.Count < Looks.Count) { vatBatches.Add(new CrowdVatBatch()); vatHidden.Add(new CrowdVatBatch()); }
+                foreach (var b in vatBatches) b.Clear();
+                foreach (var b in vatHidden) b.Clear();
+            }
             var eye = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
             bool anyCliff = Ground.Rims.Count > 0 && Camera.main != null;
             var p = UseUnits ? prev.Units : prev.Enemies;
@@ -473,14 +485,16 @@ namespace Hollowtide.World
                     pos += Vector3.up * (0.15f * Mathf.Sin(t * 8f + slot)) + across * (0.3f * Mathf.Sin(t * 3f + slot * 0.7f));
                 }
                 var m = Matrix4x4.TRS(pos, WorldKit.Facing(face), size);
-                batches[((kind * States + st) * Frames + frame) * Tints + tint].Add(m);
+                bool asVat = vat && look.VatMesh != null;
+                if (asVat) vatBatches[kind].Add(m, st * Frames + frame, TintColors[tint]);
+                else batches[((kind * States + st) * Frames + frame) * Tints + tint].Add(m);
                 // The see-through outline only for a body a cliff really hides from the camera (11 Nov night: drawn for every
                 // body, it painted red where runners overlap each other in plain view; pictures eighth-4, outline on and off).
                 // Each body is tested every fourth frame, staggered by slot, and keeps its answer between (200 runners stay cheap).
                 if (anyCliff && st != 2 && !NoSeen && slot < hiddenNow.Length)
                 {
                     if ((slot + Time.frameCount) % 4 == 0) hiddenNow[slot] = HiddenByTerrain(eye, pos, look.Height * look.Scale);
-                    if (hiddenNow[slot]) Hidden((kind * States + st) * Frames + frame, look).Add(m);
+                    if (hiddenNow[slot]) { if (asVat) vatHidden[kind].Add(m, st * Frames + frame, Color.white); else Hidden((kind * States + st) * Frames + frame, look).Add(m); }
                 }
                 if (st != 2 && slot < drawnFrame.Length) { drawnAt[slot] = pos; drawnScale[slot] = look.Scale; drawnFrame[slot] = Time.frameCount; drawnKind[slot] = kind; }
                 if (slot < drawnState.Length) { drawnState[slot] = st; drawnStateFrame[slot] = Time.frameCount; drawnHand[slot] = m.MultiplyPoint3x4(look.Hands[st * Frames + frame]); }
@@ -516,10 +530,12 @@ namespace Hollowtide.World
                 if (!view.Contains(new Vector2(d.X, d.Y)) || (HideInFog && !FogRenderer.Revealed(cur, d.X, d.Y))) continue;
                 int frame = Mathf.Min(Frames - 1, (int)(age * fps));
                 var m = Matrix4x4.TRS(WorldKit.ToWorld(d.X, d.Y, look.Lift) + Vector3.down * sink, WorldKit.Facing(d.Face), Vector3.one * look.Scale);
-                batches[((d.Kind * States + 2) * Frames + frame) * Tints].Add(m);
+                if (vat && look.VatMesh != null) vatBatches[d.Kind].Add(m, 2 * Frames + frame, Color.white);
+                else batches[((d.Kind * States + 2) * Frames + frame) * Tints].Add(m);
             }
             Drawn = drawn;
             foreach (var b in batches) b.Draw();
+            if (vat) for (int k = 0; k < Looks.Count; k++) if (vatBatches[k].Count > 0) vatBatches[k].Draw(Looks[k], VatMats(Looks[k]), CrowdVat.EnemyShadows);
             // Behind a cliff they stay seen (11 Nov): the living again as a flat blue (units) or red (enemies) silhouette,
             // drawn only where terrain is in front of them; the dying and the bodies are left out.
             // Drawn before the bodies (queue 2001, bodies at BodyQueue), so only terrain can light it: drawn after, it lit every
@@ -532,6 +548,30 @@ namespace Hollowtide.World
                 Debug.Log($"crowd {(UseUnits ? "units" : "enemies")}: body queue {bq} (tinted {Looks[0].Tinted(1)?.renderQueue}), outline queue {seenBehind.renderQueue}, outline {(NoSeen ? "off" : "on")}");
             }
             foreach (var b in hiddenBatches) b?.Draw();
+            if (vat)
+            {
+                seenMats ??= new[] { seenBehind };
+                for (int k = 0; k < Looks.Count; k++) if (vatHidden[k].Count > 0) vatHidden[k].Draw(Looks[k], seenMats, false);
+            }
+        }
+
+        readonly List<CrowdVatBatch> vatBatches = new List<CrowdVatBatch>(), vatHidden = new List<CrowdVatBatch>();
+        Material[] seenMats;
+
+        // A kind's crowd materials, made once from its own (again if feel gives it another, the portals' look).
+        static Material[] VatMats(KindLook look)
+        {
+            if (look.VatMats != null && look.VatFor == look.Material) return look.VatMats;
+            int parts = look.VatMesh.subMeshCount;
+            var mats = new Material[parts];
+            for (int sub = 0; sub < parts; sub++)
+            {
+                var src = sub == 0 ? look.Material : look.Subs != null && sub - 1 < look.Subs.Length ? look.Subs[sub - 1] : null;
+                mats[sub] = CrowdVat.From(src, sub == 0);
+                if (PlainBodies && mats[sub] != null) mats[sub].SetTexture("_BaseMap", null);
+            }
+            look.VatMats = mats; look.VatFor = look.Material;
+            return mats;
         }
 
         readonly List<InstancedBatch> hiddenBatches = new List<InstancedBatch>();

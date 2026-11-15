@@ -34,8 +34,9 @@ Shader "Hollowtide/WorldSilhouette"
                 half4 _BaseColor;
                 float _Margin;
             CBUFFER_END
+            #include "CrowdVat.hlsl"
 
-            struct Attributes { float4 positionOS : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Attributes { float4 positionOS : POSITION; uint vid : SV_VertexID; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings { float4 positionCS : SV_POSITION; };
 
             Varyings vert (Attributes i)
@@ -45,7 +46,10 @@ Shader "Hollowtide/WorldSilhouette"
                 // Pulled _Margin metres toward the camera before the depth test (Yassine, 11 Nov: a crowd on a slope stood
                 // a little in the ground and showed red legs in plain view). Only a body hidden by more than that, behind a
                 // rim or a cliff, gets its colour; feet in the grass and the ground right under them never do.
-                float3 ws = TransformObjectToWorld(i.positionOS.xyz);
+                // A crowd body in its pose (CrowdVat, 14 Nov); any other body as it is.
+                float3 pos = i.positionOS.xyz, nrm = float3(0, 1, 0);
+                CrowdVatPose(i.vid, pos, nrm);
+                float3 ws = TransformObjectToWorld(pos);
                 ws += GetWorldSpaceNormalizeViewDir(ws) * _Margin;   // toward the camera, perspective or flat
                 o.positionCS = TransformWorldToHClip(ws);
                 return o;

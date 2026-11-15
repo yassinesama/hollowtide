@@ -21,6 +21,7 @@ namespace Hollowtide.World
         void Fired(int id, string shot, int left, int target, Vector3 at)
         {
             if (!SimIds.IsUnit(id) || shot != "flame") return;
+            jets.RemoveAll(x => x.T == null);   // a restart can take the jets with the world's children (smoke 21:13, 14 Nov)
             Jet j = null;
             foreach (var x in jets) if (Time.time - x.Born >= JetSeconds) { j = x; break; }
             if (j == null)
@@ -40,6 +41,7 @@ namespace Hollowtide.World
         {
             foreach (var j in jets)
             {
+                if (j.T == null) continue;
                 float since = Time.time - j.Born;
                 Vector3 pos = default; float face = 0f;
                 bool on = since < JetSeconds && FeelHooks.UnitAt(j.Unit, out pos, out face);

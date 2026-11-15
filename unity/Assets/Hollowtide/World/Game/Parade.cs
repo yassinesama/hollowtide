@@ -101,6 +101,7 @@ namespace Hollowtide.World
                 "perfstress" => PerfReplayScene(stress: true),
                 "leaks" => LeakScene(),
                 "perfresume" => PerfResumeScene(),
+                "closeshots" => CloseShotsScene(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -1126,6 +1127,109 @@ namespace Hollowtide.World
         IEnumerator PerfResumeScene()
         {
             var args = System.Environment.GetCommandLineArgs();
+            bool loaded = false;
+            yield return LoadHisSave(ok => loaded = ok);
+            if (!loaded) yield break;
+            var cam = Camera.main; var rig = cam != null ? cam.GetComponent<CameraRig>() : null;
+            if (rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY), 46f); }
+            if (System.Array.IndexOf(args, "-waitkey") >= 0)
+            {
+                runner.SetSpeed(0);
+                caption ??= host.gameObject.AddComponent<WatchCaption>();
+                caption.Show($"His day {Cur.Day} save is loaded. Press any key to start 5 minutes of measuring.");
+                while (!Input.anyKeyDown) yield return null;
+                caption.Show("Measuring: 5 minutes at speed 1.");
+            }
+            ui.Send(new SetSpeed { speed = 1 }, _ => { });
+            runner.SetSpeed(1);
+            for (int minute = 1; minute <= 5; minute++)
+            {
+                yield return new WaitForSeconds(60f);
+                var c = Cur;
+                int alive = 0; for (int i = 0; i < c.Enemies.High; i++) if (c.Enemies.Alive[i]) alive++;
+                Debug.Log($"parade {scene}: minute {minute}, tick {c.Tick}, day {c.Day} phase {c.Phase}, enemies alive {alive}, buildings {c.BuildingCount}, belt items {c.BeltItemCount}, frame {PerfLog.Latest.FrameMs:0.0} ms (worst {PerfLog.Latest.FrameWorstMs:0}), sim step {PerfLog.Latest.SimStepMs:0.00} ms, instances {PerfLog.Latest.Instances}, resident {PerfLog.Latest.RssMb:0} MB");
+            }
+        }
+
+        // closeshots -savefile <his save .txt> (14 Nov, batching steps 2 and 4: nobody had seen the batched buildings and walls up close):
+        // his save loaded as perfresume does, then pictures in unity/Logs/closeshots (or -shotdir): the Hearthfire and the buildings round
+        // it close in from two sides, a wall close in, and at night the thickest crowd on screen. Speed 0 for the day pictures.
+        IEnumerator CloseShotsScene()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            int sd = System.Array.IndexOf(args, "-shotdir");
+            string dir = sd >= 0 && sd + 1 < args.Length ? args[sd + 1] : System.IO.Path.Combine(Application.dataPath, "../../Logs/closeshots");
+            System.IO.Directory.CreateDirectory(dir);
+            bool loaded = false;
+            yield return LoadHisSave(ok => loaded = ok);
+            if (!loaded) yield break;
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig == null) { Check("camera", false, "no camera rig"); yield break; }
+            CameraRig.NoInput = true;
+            rig.Locked = false;
+            runner.SetSpeed(0);
+            int taken = 0;
+            IEnumerator Shot(string name, Vector3 at, float distance, float yaw)
+            {
+                rig.Yaw = yaw;
+                rig.Jump(at, distance);
+                for (int f = 0; f < 20; f++) yield return null;   // the camera there, every batch drawn from it
+                string path = System.IO.Path.Combine(dir, name + ".png");
+                ScreenCapture.CaptureScreenshot(path);
+                yield return new WaitForEndOfFrame();
+                for (int f = 0; f < 5; f++) yield return null;
+                taken++;
+                Debug.Log($"parade {scene}: picture {path}, instances {PerfLog.Latest.Instances}");
+            }
+            var hearth = WorldKit.ToWorld(Cur.HearthX, Cur.HearthY);
+            yield return Shot("1-hearth-buildings", hearth, 22f, 45f);
+            yield return Shot("2-hearth-buildings-other-side", hearth, 22f, 225f);
+            yield return Shot("3-buildings-wide", hearth, 46f, 0f);
+            var c = Cur;
+            if (c.WallCount > 0)
+            {
+                int w = c.WallCount / 2;
+                var a = WorldKit.ToWorld(c.WallFromX[w], c.WallFromY[w]);
+                var b = WorldKit.ToWorld(c.WallToX[w], c.WallToY[w]);
+                yield return Shot("4-wall", (a + b) / 2f, 16f, 30f);
+                yield return Shot("5-wall-other-side", (a + b) / 2f, 16f, 210f);
+            }
+            else Debug.Log($"parade {scene}: no walls in his save");
+            // Night: the game runs on until a crowd is on the map, then the camera on its thickest part.
+            ui.Send(new DebugSetPhase { phase = "Night" }, r => Debug.Log("night: " + (r.ok ? "ok" : r.reason)));
+            ui.Send(new SetSpeed { speed = 2 }, _ => { });
+            runner.SetSpeed(2);
+            int alive = 0;
+            float until = Time.realtimeSinceStartup + 120f;
+            while (Time.realtimeSinceStartup < until)
+            {
+                yield return new WaitForSeconds(2f);
+                c = Cur; alive = 0;
+                for (int i = 0; i < c.Enemies.High; i++) if (c.Enemies.Alive[i]) alive++;
+                if (alive >= 60) break;
+            }
+            runner.SetSpeed(0);
+            c = Cur;
+            // The thickest crowd: the enemy with the most others within 8 m (every tenth, so a big night stays quick).
+            Vector3 best = hearth; int most = -1;
+            for (int i = 0; i < c.Enemies.High; i += 10)
+            {
+                if (!c.Enemies.Alive[i]) continue;
+                int near = 0;
+                for (int j = 0; j < c.Enemies.High; j++)
+                    if (c.Enemies.Alive[j] && (c.Enemies.X[j] - c.Enemies.X[i]) * (c.Enemies.X[j] - c.Enemies.X[i]) + (c.Enemies.Y[j] - c.Enemies.Y[i]) * (c.Enemies.Y[j] - c.Enemies.Y[i]) < 64f) near++;
+                if (near > most) { most = near; best = WorldKit.ToWorld(c.Enemies.X[i], c.Enemies.Y[i]); }
+            }
+            Check("a night crowd to picture", alive > 0, $"{alive} enemies alive, {most + 1} in the thickest spot");
+            yield return Shot("6-night-crowd", best, 20f, 45f);
+            yield return Shot("7-night-crowd-wide", best, 40f, 45f);
+            Check("pictures taken", taken >= 5, $"{taken} in {dir}");
+        }
+
+        // His save from -savefile, loaded as Continue does (perfresume, closeshots); ok false with the reason in a check.
+        IEnumerator LoadHisSave(System.Action<bool> ok)
+        {
+            var args = System.Environment.GetCommandLineArgs();
             int at = System.Array.IndexOf(args, "-savefile");
             string src = at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
             if (src == null || !System.IO.File.Exists(src) || !System.IO.File.Exists(src.Substring(0, src.Length - 4) + ".state"))
@@ -1149,26 +1253,9 @@ namespace Hollowtide.World
             ui.Restart(() => restarted = true);
             yield return WaitFor(() => restarted && runner.RunNumber != runBefore && WorldGame.Current != null && runner.Cur != null, 30f);
             SaveSlot.Held = true;
-            Check("his game resumed", Cur != null && Cur.Tick >= found.EndTick - 1, $"tick {Cur?.Tick} (save {found.EndTick}), day {Cur?.Day}, {Cur?.BuildingCount} buildings");
-            var cam = Camera.main; var rig = cam != null ? cam.GetComponent<CameraRig>() : null;
-            if (rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY), 46f); }
-            if (System.Array.IndexOf(args, "-waitkey") >= 0)
-            {
-                runner.SetSpeed(0);
-                caption ??= host.gameObject.AddComponent<WatchCaption>();
-                caption.Show($"His day {Cur.Day} save is loaded. Press any key to start 5 minutes of measuring.");
-                while (!Input.anyKeyDown) yield return null;
-                caption.Show("Measuring: 5 minutes at speed 1.");
-            }
-            ui.Send(new SetSpeed { speed = 1 }, _ => { });
-            runner.SetSpeed(1);
-            for (int minute = 1; minute <= 5; minute++)
-            {
-                yield return new WaitForSeconds(60f);
-                var c = Cur;
-                int alive = 0; for (int i = 0; i < c.Enemies.High; i++) if (c.Enemies.Alive[i]) alive++;
-                Debug.Log($"parade {scene}: minute {minute}, tick {c.Tick}, day {c.Day} phase {c.Phase}, enemies alive {alive}, buildings {c.BuildingCount}, belt items {c.BeltItemCount}, frame {PerfLog.Latest.FrameMs:0.0} ms (worst {PerfLog.Latest.FrameWorstMs:0}), sim step {PerfLog.Latest.SimStepMs:0.00} ms, instances {PerfLog.Latest.Instances}, resident {PerfLog.Latest.RssMb:0} MB");
-            }
+            bool resumed = Cur != null && Cur.Tick >= found.EndTick - 1;
+            Check("his game resumed", resumed, $"tick {Cur?.Tick} (save {found.EndTick}), day {Cur?.Day}, {Cur?.BuildingCount} buildings");
+            ok(resumed);
         }
 
         // perfstress (14 Nov, Yassine: "the same as the last night but double the wave, so probably 4k"): the same replay, then dusk of his last

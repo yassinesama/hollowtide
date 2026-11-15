@@ -29,6 +29,8 @@ Shader "Hollowtide/EmergeToon"
             float _OutlineWidth;
         CBUFFER_END
         half4 _HollowtideAmbient;
+        // World's look panel (F4, 15 Nov): one global picks a "this pass alone" view; 0 is the game as it is.
+        #include "../../../Resources/World/LookView.hlsl"
 
         #define EMERGE_MOST_GATES 4
         float _EmergeGateCount;
@@ -84,6 +86,7 @@ Shader "Hollowtide/EmergeToon"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "../../../Resources/World/LookView.hlsl"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
@@ -110,6 +113,7 @@ Shader "Hollowtide/EmergeToon"
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS + nrm * 0.05));
                 float facing = dot(nrm, sun.direction);
                 float lit = step(0.05, facing) * step(0.5, sun.shadowAttenuation);
+                half4 look; if (LookViewColour(i.positionWS, nrm, tex.rgb, sun.shadowAttenuation, i.positionCS, look)) return look;
                 half3 extra = 0;
                 #if defined(_ADDITIONAL_LIGHTS) || defined(_CLUSTER_LIGHT_LOOP)
                 InputData inputData = (InputData)0;
@@ -163,7 +167,7 @@ Shader "Hollowtide/EmergeToon"
                 return o;
             }
 
-            half4 frag (Varyings i) : SV_Target { EmergeReveal(i.positionWS); return _OutlineColor; }
+            half4 frag (Varyings i) : SV_Target { EmergeReveal(i.positionWS); if (LookOutlineHidden()) discard; return _OutlineColor; }
             ENDHLSL
         }
 

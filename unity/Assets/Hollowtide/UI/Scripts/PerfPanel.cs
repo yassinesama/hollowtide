@@ -81,7 +81,13 @@ namespace Hollowtide.UI
         RectTransform drawRoot;
         Text drawNumbers, drawWords, switchHeading, viewHeading;
         float DrawingHeight;
-        sealed class Slot { public Button button; public Image back; public Text text; public string id, label; public bool on, can; }
+        sealed class Slot { public Button button; public Image back; public Text text; public string id, label; public bool on, can; public bool choice; public string value, choiceLabel; }
+        sealed class ChoiceRow { public Text heading; public readonly List<Slot> slots = new List<Slot>(); }
+        readonly List<ChoiceRow> choiceRows = new List<ChoiceRow>();
+        static readonly List<(string id, string label, List<(string value, string label)> options, string current)> DefaultChoices = new List<(string, string, List<(string, string)>, string)>
+        {
+            (DrawPlan.ShadowReach, "How far shadows reach", new List<(string, string)> { ("30", "30 m (as today)"), ("50", "50 m"), ("70", "70 m") }, "30"),
+        };
         readonly List<Slot> switchSlots = new List<Slot>(), viewSlots = new List<Slot>();
         Slot clicked, hover;
         bool clickedSwitch, hoverSwitch, hoverNumbers;
@@ -136,6 +142,64 @@ namespace Hollowtide.UI
             return slot;
         }
 
+        // A step with a few settings (shadow reach): one button a setting, the one in use in gold.
+        float LayChoices(float y)
+        {
+            var list = LookHooks.Choices?.Invoke();
+            bool fromWorld = list != null && LookHooks.Choose != null;
+            var rows = list ?? DefaultChoices;
+            while (choiceRows.Count < rows.Count) choiceRows.Add(new ChoiceRow { heading = Heading("") });
+            for (int r = 0; r < choiceRows.Count; r++)
+            {
+                var row = choiceRows[r];
+                bool used = r < rows.Count;
+                row.heading.gameObject.SetActive(used);
+                if (!used) { foreach (var d in row.slots) d.button.gameObject.SetActive(false); continue; }
+                var (id, label, options, current) = rows[r];
+                row.heading.text = label;
+                row.heading.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -y), new Vector2(Wide - 20, 16));
+                y += 18f;
+                int n = options != null ? options.Count : 0;
+                while (row.slots.Count < n)
+                {
+                    var slot = new Slot { choice = true };
+                    var b = UiKit.Button("drawing choice " + r + " " + row.slots.Count, drawRoot, "", 12, () => DrawChoose(slot.id, slot.value));
+                    slot.button = b; slot.back = b.GetComponent<Image>(); slot.text = b.GetComponentInChildren<Text>();
+                    Hover(b.gameObject, () => { hover = slot; }, () => { if (hover == slot) hover = null; });
+                    row.slots.Add(slot);
+                }
+                float w = n > 0 ? (Wide - 20 - Gap * (n - 1)) / n : 0f;
+                for (int i = 0; i < row.slots.Count; i++)
+                {
+                    var d = row.slots[i];
+                    bool on = i < n;
+                    d.button.gameObject.SetActive(on);
+                    if (!on) continue;
+                    d.id = id; d.choiceLabel = label; d.value = options[i].value; d.label = options[i].label;
+                    d.can = fromWorld; d.on = d.can && options[i].value == current;
+                    d.button.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10 + i * (w + Gap), -y), new Vector2(w, BtnH));
+                    d.button.interactable = d.can;
+                    d.text.text = d.label;
+                    d.text.color = !d.can ? UiKit.TextDim : d.on ? Color.black : UiKit.Text;
+                    d.back.color = !d.can ? new Color(0.2f, 0.18f, 0.16f, 0.6f) : d.on ? UiKit.Gold : new Color(0.25f, 0.21f, 0.17f, 1f);
+                }
+                y += BtnH + Gap + 4f;
+            }
+            return y;
+        }
+
+        // A setting picked: world's Choose with the choice and the setting.
+        public void DrawChoose(string id, string value)
+        {
+            Slot slot = null;
+            foreach (var row in choiceRows) foreach (var d in row.slots) if (d.id == id && d.value == value && d.button.gameObject.activeSelf) slot = d;
+            if (slot == null || !slot.can) return;
+            clicked = slot;
+            LookHooks.Choose?.Invoke(id, value);
+            Debug.Log("ui: drawing, " + id + " " + value);
+            RefreshDrawing();
+        }
+
         // A click: a switch flips, a view replaces the game ("normal" puts the game back).
         public void DrawClick(string id, bool isSwitch)
         {
@@ -152,15 +216,18 @@ namespace Hollowtide.UI
         {
             if (drawRoot == null) return;
             float ms = LookHooks.FrameMs != null ? LookHooks.FrameMs() : frames.Average;
-            drawNumbers.text = DrawPlan.Numbers(ms);
+            drawNumbers.text = DrawPlan.Numbers(ms, LookHooks.DrawCalls != null ? LookHooks.DrawCalls() : 0);
             var lv = PerfPlan.Frame(ms);
             drawNumbers.color = lv == PerfPlan.Level.Red ? UiKit.Bad : lv == PerfPlan.Level.Orange ? UiKit.Flame : UiKit.Text;
             var switches = LookHooks.Switches?.Invoke();
+            // The frame cap first (world, 15 Nov): under it the time sits at 16.7 ms whatever else is off.
+            if (switches != null) { int cap = switches.FindIndex(x => x.id == DrawPlan.FrameCap); if (cap > 0) { var c = switches[cap]; switches.RemoveAt(cap); switches.Insert(0, c); } }
             var views = LookHooks.Views?.Invoke();
             string showing = LookHooks.Showing != null ? LookHooks.Showing() : DrawPlan.Normal;
             float y = 58f;
             y = Lay(switchHeading, switchSlots, true, y, switches != null, i => switches != null ? (switches[i].id, switches[i].label, switches[i].on) : (DrawPlan.DefaultSwitches[i].id, DrawPlan.DefaultSwitches[i].label, false),
                 switches != null ? switches.Count : DrawPlan.DefaultSwitches.Length, LookHooks.Set != null);
+            y = LayChoices(y);
             y = Lay(viewHeading, viewSlots, false, y, views != null, i => views != null ? (views[i].id, views[i].label, views[i].id == showing) : (DrawPlan.DefaultViews[i].id, DrawPlan.DefaultViews[i].label, false),
                 views != null ? views.Count : DrawPlan.DefaultViews.Length, LookHooks.Show != null);
             if (hover != null && !hover.button.gameObject.activeSelf) hover = null;
@@ -168,6 +235,7 @@ namespace Hollowtide.UI
             var about = hover ?? clicked;
             bool aboutSwitch = hover != null ? hoverSwitch : clickedSwitch;
             drawWords.text = hoverNumbers ? DrawPlan.NumbersTip
+                : about != null && about.choice ? DrawPlan.ChoiceLine(about.id, about.choiceLabel) + (about.can ? "" : DrawPlan.NotYet)
                 : about != null ? DrawPlan.Words(about.id, about.label, aboutSwitch) + (about.can ? "" : DrawPlan.NotYet)
                 : DrawPlan.Hint;
             drawWords.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -y), new Vector2(Wide - 20, 70));

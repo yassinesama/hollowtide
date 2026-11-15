@@ -18,11 +18,12 @@ namespace Hollowtide.UI.Check
                     Assert.True(DrawPlan.HasWords(id, isSwitch), "no words: " + id);
                     var w = DrawPlan.Words(id, label, isSwitch);
                     Assert.StartsWith(label + ": ", w);
-                    Assert.DoesNotContain("—", w);
-                    Assert.DoesNotContain("–", w);
+                    Assert.DoesNotContain("\u2014", w);
+                    Assert.DoesNotContain("\u2013", w);
                 }
             }
-            Assert.Equal(6, DrawPlan.DefaultSwitches.Length);
+            Assert.Equal(7, DrawPlan.DefaultSwitches.Length);
+            Assert.Equal(DrawPlan.FrameCap, DrawPlan.DefaultSwitches[0].id);
             Assert.Equal(8, DrawPlan.DefaultViews.Length);
             Assert.Equal(DrawPlan.Normal, DrawPlan.DefaultViews[0].id);
             Assert.Contains("every object is drawn a second time, slightly bigger and black", DrawPlan.Words("outlines", "Black outlines", true));
@@ -41,6 +42,14 @@ namespace Hollowtide.UI.Check
         public void The_big_line_gives_the_frame_time()
         {
             Assert.Equal("16.4 ms a picture", DrawPlan.Numbers(16.4f));
+            Assert.Equal("16.4 ms a picture, 312 draw calls", DrawPlan.Numbers(16.4f, 312));
+        }
+
+        [Fact]
+        public void Shadow_reach_says_why_he_sees_no_shadows_at_30_m()
+        {
+            Assert.Equal("How far from the camera shadows are drawn. You play at about 46 m, so at 30 m you see none.", DrawPlan.ChoiceLine(DrawPlan.ShadowReach, "Shadow reach"));
+            Assert.Equal("Fog", DrawPlan.ChoiceLine("fog", "Fog"));
         }
     }
 }

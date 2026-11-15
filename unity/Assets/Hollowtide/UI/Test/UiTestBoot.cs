@@ -294,7 +294,7 @@ namespace Hollowtide.UI.Test
                 // and the plain line explains that view.
                 {
                     int greyedNone = ui.Perf.GreyedButtons, shownNone = ui.Perf.DrawButtons;
-                    var keepSw = LookHooks.Switches; var keepSet = LookHooks.Set; var keepViews = LookHooks.Views; var keepShow = LookHooks.Show; var keepShowing = LookHooks.Showing; var keepMs = LookHooks.FrameMs;
+                    var keepSw = LookHooks.Switches; var keepSet = LookHooks.Set; var keepViews = LookHooks.Views; var keepShow = LookHooks.Show; var keepShowing = LookHooks.Showing; var keepMs = LookHooks.FrameMs; var keepChoices = LookHooks.Choices; var keepChoose = LookHooks.Choose; var keepCalls = LookHooks.DrawCalls;
                     var standOn = new System.Collections.Generic.HashSet<string>();
                     foreach (var (id, _) in DrawPlan.DefaultSwitches) standOn.Add(id);
                     string standView = DrawPlan.Normal;
@@ -304,8 +304,15 @@ namespace Hollowtide.UI.Test
                     LookHooks.Show = k => standView = k;
                     LookHooks.Showing = () => standView;
                     LookHooks.FrameMs = () => 12.5f;
+                    LookHooks.DrawCalls = () => 312;
+                    string reach = "30";
+                    LookHooks.Choices = () => new System.Collections.Generic.List<(string, string, System.Collections.Generic.List<(string, string)>, string)>
+                        { (DrawPlan.ShadowReach, "Shadow reach", new System.Collections.Generic.List<(string, string)> { ("30", "30 m"), ("50", "50 m"), ("70", "70 m") }, reach) };
+                    LookHooks.Choose = (k, v) => { if (k == DrawPlan.ShadowReach) reach = v; };
                     yield return new WaitForSecondsRealtime(PerfPlan.Refresh + 0.1f);
                     ui.Perf.DrawClick("outlines", true);
+                    ui.Perf.DrawChoose(DrawPlan.ShadowReach, "50");
+                    string reachWords = ui.Perf.DrawWords;
                     ui.Perf.DrawClick("depth", false);
                     yield return Frames(2);
                     Debug.Log("ui shot: drawing block, greyed with no hooks " + greyedNone + " of " + shownNone + ", greyed now " + ui.Perf.GreyedButtons + ", outlines " + (standOn.Contains("outlines") ? "on" : "off") + ", showing " + standView + ", numbers '" + ui.Perf.DrawNumbers + "', words '" + ui.Perf.DrawWords + "'");
@@ -315,8 +322,9 @@ namespace Hollowtide.UI.Test
                     if (ui.Perf.GreyedButtons != 0) perfWrong.Append("ui-20p2-drawing-block.png: " + ui.Perf.GreyedButtons + " buttons still greyed with the hooks filled\n");
                     if (standOn.Contains("outlines") || standView != "depth") perfWrong.Append("ui-20p2-drawing-block.png: the clicks did not switch the outlines off and show the depth view\n");
                     if (ui.Perf.DrawWords == null || !ui.Perf.DrawWords.StartsWith("How far things are")) perfWrong.Append("ui-20p2-drawing-block.png: the line says '" + ui.Perf.DrawWords + "', wanted the depth view's words\n");
-                    if (ui.Perf.DrawNumbers != "12.5 ms a picture") perfWrong.Append("ui-20p2-drawing-block.png: the big line says '" + ui.Perf.DrawNumbers + "'\n");
-                    LookHooks.Switches = keepSw; LookHooks.Set = keepSet; LookHooks.Views = keepViews; LookHooks.Show = keepShow; LookHooks.Showing = keepShowing; LookHooks.FrameMs = keepMs;
+                    if (reach != "50" || reachWords == null || !reachWords.StartsWith("How far from the camera shadows are drawn")) perfWrong.Append("ui-20p2-drawing-block.png: shadow reach 50 m gave '" + reach + "', line '" + reachWords + "'\n");
+                    if (ui.Perf.DrawNumbers != "12.5 ms a picture, 312 draw calls") perfWrong.Append("ui-20p2-drawing-block.png: the big line says '" + ui.Perf.DrawNumbers + "'\n");
+                    LookHooks.Switches = keepSw; LookHooks.Set = keepSet; LookHooks.Views = keepViews; LookHooks.Show = keepShow; LookHooks.Showing = keepShowing; LookHooks.FrameMs = keepMs; LookHooks.Choices = keepChoices; LookHooks.Choose = keepChoose; LookHooks.DrawCalls = keepCalls;
                 }
                 ui.Perf.Set(false);
                 yield return Frames(2);

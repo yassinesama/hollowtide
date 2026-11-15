@@ -11,11 +11,12 @@ namespace Hollowtide.UI
     public static class DrawPlan
     {
         public const string Normal = "normal";
+        public const string FrameCap = "frame_cap";   // first: under the cap the frame time sits at 16.7 ms whatever is switched off
 
         // World's switch ids and labels (15 Nov), shown greyed until world fills LookHooks.
         public static readonly (string id, string label)[] DefaultSwitches =
         {
-            ("corner_shading", "Soft corner shading"), ("shadows", "All shadows"), ("enemy_shadows", "Enemy shadows"),
+            (FrameCap, "Hold 60 frames a second"), ("corner_shading", "Soft corner shading"), ("shadows", "All shadows"), ("enemy_shadows", "Enemy shadows"),
             ("outlines", "Black outlines"), ("edge_smoothing", "Smooth edges"), ("full_size", "Full size picture (off draws at 75 percent)"),
         };
         public static readonly (string id, string label)[] DefaultViews =
@@ -28,6 +29,7 @@ namespace Hollowtide.UI
         // What each step is and what it adds to the look, after its label.
         static readonly Dictionary<string, string> switchWords = new Dictionary<string, string>
         {
+            [FrameCap] = "the game waits so it never draws more than 60 pictures a second. Switch it off to see the true cost of each step: with it on, the time stays at 16.7 ms whatever you turn off.",
             ["corner_shading"] = "the game first draws a hidden picture of how far each spot is from the camera, then darkens the corners and creases where things meet. It gives the ground and buildings depth.",
             ["shadows"] = "the whole scene is drawn once more, as the sun sees it, into a hidden picture. Every spot then looks there to know if it is in shade.",
             ["enemy_shadows"] = "the enemies are drawn into the sun's picture too, so they cast shadows. Many enemies means many extra drawings.",
@@ -47,6 +49,14 @@ namespace Hollowtide.UI
             ["corner_shading"] = "just the darkening of the corners, on white.",
         };
 
+        // Steps with a few settings, by world's choice id (15 Nov: shadows stopped 30 m from the camera, he plays at 46 m).
+        public const string ShadowReach = "shadow_reach";
+        public static readonly Dictionary<string, string> ChoiceWords = new Dictionary<string, string>
+        {
+            [ShadowReach] = "How far from the camera shadows are drawn. You play at about 46 m, so at 30 m you see none.",
+        };
+        public static string ChoiceLine(string id, string label) => ChoiceWords.TryGetValue(id ?? "", out var w) ? w : label;
+
         // The plain line for a step: its label, then what it is. A step world added that has no words yet: its label alone.
         public static string Words(string id, string label, bool isSwitch)
         {
@@ -56,10 +66,10 @@ namespace Hollowtide.UI
         public static bool HasWords(string id, bool isSwitch) => (isSwitch ? switchWords : viewWords).ContainsKey(id ?? "");
 
         // The big line beside the buttons.
-        public static string Numbers(float frameMs) =>
-            frameMs.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " ms a picture";
+        public static string Numbers(float frameMs, int drawCalls = 0) =>
+            frameMs.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " ms a picture" + (drawCalls > 0 ? ", " + drawCalls + " draw calls" : "");
 
-        public const string NumbersTip = "Time to draw one picture, averaged over the last second. Switch a step off and watch it drop.";
+        public const string NumbersTip = "Time to draw one picture, averaged over the last second, and the draw calls: each one is a drawing the game asks the graphics card for. Switch a step off and watch them drop.";
         public const string NotYet = " (waiting for the game to offer it)";
         public const string Hint = "Click a step to switch it, point at one to read what it does. Watch the time above change.";
     }
@@ -74,5 +84,10 @@ namespace Hollowtide.UI
         public static System.Action<string> Show;          // "normal" goes back to the game
         public static System.Func<string> Showing;         // the view on now
         public static System.Func<float> FrameMs;          // average over the last second, unlimited by vsync while the panel asks
+        // Added 15 Nov (proposed to world): a step with a few settings, one button each (shadow reach: 30, 50, 70 m), and the
+        // draw calls of the last picture (0 or null: not known).
+        public static System.Func<System.Collections.Generic.List<(string id, string label, System.Collections.Generic.List<(string value, string label)> options, string current)>> Choices;
+        public static System.Action<string, string> Choose;   // (choice id, option value)
+        public static System.Func<int> DrawCalls;
     }
 }

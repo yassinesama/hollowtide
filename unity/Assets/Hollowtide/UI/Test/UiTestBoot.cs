@@ -1110,7 +1110,10 @@ namespace Hollowtide.UI.Test
                     centre /= 5f;
                     var heroWas = game.State.hero.pos;
                     var hpWas = five.ConvertAll(x => x.hp);
-                    five[0].hp = five[0].maxHp * 0.5f; five[1].hp = five[1].maxHp * 0.5f;   // so Repair shows its price too
+                    five[0].hp = five[0].maxHp * 0.5f; five[1].hp = five[1].maxHp * 0.5f;
+                    // Two ruins: Rebuild says too_far with its price while the hero is far (sim 73b2c7b), so its line is whole at once.
+                    var wreckedWas = five.ConvertAll(x => x.wrecked);
+                    five[3].wrecked = true; five[4].wrecked = true;
                     game.State.pile["wood"] = 600; game.State.pile["stone"] = 200;
                     const float reach = 6f;
                     game.FarReach = reach;
@@ -1124,9 +1127,10 @@ namespace Hollowtide.UI.Test
                     float t0 = Time.unscaledTime;
                     yield return Shot(dir, "ui-06p-group-hero-far.png");
                     // 15 Nov, design: a price does not depend on where the hero stands, so it shows from the first frame.
-                    bool reinforceAsked = ui.Group.Bill(GroupPanel.Act.Reinforce, game.State).asked > 0;
+                    var rebuildBill = ui.Group.Bill(GroupPanel.Act.Rebuild, game.State);
                     bool priceAtStart = ui.Group.ShowsPrice;
-                    if (reinforceAsked && !priceAtStart) shakeWrong.Append("ui-06p-group-hero-far.png: the hero is far and the Reinforce price is not shown; it should show from the first frame\n");
+                    if (rebuildBill.far == 0) shakeWrong.Append("ui-06p-group-hero-far.png: the two ruins did not answer too_far at the start, the step proves nothing\n");
+                    else if (!priceAtStart || !rebuildBill.WholePrice) shakeWrong.Append("ui-06p-group-hero-far.png: the hero is far and the Rebuild price is not shown; it should show from the first frame\n");
                     while (Time.unscaledTime - t0 < 3f)
                     {
                         float k = (Time.unscaledTime - t0) / 3f;
@@ -1154,7 +1158,7 @@ namespace Hollowtide.UI.Test
                     if (allAfter != allBefore) shakeWrong.Append("ui-06p-group-hero-near.png: " + (allAfter - allBefore) + " objects made while the hero walked to the group\n");
                     ui.ClearGroup();
                     game.FarReach = 0f;
-                    for (int i = 0; i < five.Count; i++) five[i].hp = hpWas[i];
+                    for (int i = 0; i < five.Count; i++) { five[i].hp = hpWas[i]; five[i].wrecked = wreckedWas[i]; }
                     game.State.hero.pos = heroWas;
                     yield return Frames(2);
                 }

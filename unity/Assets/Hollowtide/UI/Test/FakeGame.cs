@@ -665,8 +665,8 @@ namespace Hollowtide.UI.Test
 
         static float Length(List<Vector2> pts) { float l = 0; for (int i = 1; i < pts.Count; i++) l += (pts[i] - pts[i - 1]).magnitude; return l; }
 
-        // Shots: when set, rebuild, take down, reinforce and repair say too_far beyond this many metres
-        // from the hero, as the sim does with its build circle (9 Nov).
+        // Shots: when set, rebuild and take down say too_far beyond this many metres from the hero, as the sim does with
+        // its build circle (9 Nov). Reinforce and wall repair never do in the sim (73b2c7b): the hero walks there.
         public float FarReach;
 
         Vector2? TargetPos(UiCommand c)
@@ -681,7 +681,7 @@ namespace Hollowtide.UI.Test
 
         UiResult Judge(UiCommand c, bool commit)
         {
-            if (FarReach > 0f && TargetPos(c) is Vector2 tp && (tp - State.hero.pos).magnitude > FarReach)
+            if (FarReach > 0f && (c is Remove || c is Rebuild) && TargetPos(c) is Vector2 tp && (tp - State.hero.pos).magnitude > FarReach)
             {
                 // The price rides on the too_far answer (asked of sim 15 Nov): it does not depend on where the hero stands.
                 float keep = FarReach; FarReach = 0f;

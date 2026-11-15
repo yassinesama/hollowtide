@@ -436,7 +436,7 @@ def mountain_hold():
          "mountains": [ridge("ridge_west", RIDGE_WEST, -25), ridge("ridge_east", RIDGE_EAST, 25), south,
                        {"id": "spur_east", "passable": False, "polygon": [list(p) for p in HOLD_SPUR]}],
          "forest": [{"id": "forest_east", "polygon": [list(p) for p in HOLD_FOREST]}],
-         "rifts": [{"id": "rift_north", "pos": list(HOLD_RIFT)}], "ruins": [],
+         "rifts": [{"id": "rift_north", "pos": list(HOLD_RIFT), "widthTiles": HOLD_PORTAL_W}], "ruins": [],
          "waves": {"nightlyStrength": HOLD_STRENGTH, "day": {"enemy": "runner", "count": 1, "everySeconds": 60, "fromNight": 1},
                    "nights": hold_nights()}}
     add_light_groves(m, HOLD_LIGHT_GROVES)
@@ -683,7 +683,8 @@ def valley():
                        "ramps": [[list(p) for p in VALLEY_RAMP_W], [list(p) for p in ramp_e]]}],
          "beltOnly": [{"id": "valley_west", "polygon": [list(p) for p in floor_w]},
                       {"id": "valley_east", "polygon": [list(p) for p in mirror_x(floor_w)]}],
-         "rifts": [{"id": "rift_west", "pos": list(VALLEY_RIFT_W)}, {"id": "rift_east", "pos": [-VALLEY_RIFT_W[0], VALLEY_RIFT_W[1]]}],
+         "rifts": [{"id": "rift_west", "pos": list(VALLEY_RIFT_W), "widthTiles": VALLEY_PORTAL_W},
+                   {"id": "rift_east", "pos": [-VALLEY_RIFT_W[0], VALLEY_RIFT_W[1]], "widthTiles": VALLEY_PORTAL_W}],
          "ruins": [],
          "waves": {"nightlyStrength": HOLD_STRENGTH, "oneRiftPerNight": True,
                    "roamers": [{"enemy": e, "count": c, "rift": r, "radiusTiles": VALLEY_ROAM} for e, c, r in VALLEY_ROAMERS],
@@ -712,7 +713,13 @@ def valley():
     return "valley", m, say
 
 
-RUNNER_SCALE = 3   # 14 Nov (Yassine): "throw x3 the runners we used to have"; every night's runner rows, other kinds and the day trickle unchanged
+# 14 Nov (Yassine: "the portal should be even wider", organized huge groups walking out): a rank as wide as the floor at
+# the rift, in one metre tiles (halve_grid does not scale it). Measured on the grown maps: valley 21 at the rift, mountain
+# hold about 32. The sim clamps the rank to walkable floor, so hold's rift near the west edge shifts east, never into rock.
+VALLEY_PORTAL_W = 21
+HOLD_PORTAL_W = 30
+
+RUNNER_SCALE = 3  # 14 Nov (Yassine): "throw x3 the runners we used to have"; every night's runner rows, other kinds and the day trickle unchanged
 
 
 def scale_runners(m):

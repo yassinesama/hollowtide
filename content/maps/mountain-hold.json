@@ -209,7 +209,7 @@
     {"id": "forest_east", "polygon": [[6, -8], [17.0, -8], [17.0, 3.0], [12, 5.0], [7.0, 1.0], [6, -2]]}
   ],
   "rifts": [
-    {"id": "rift_north", "pos": [-1.0, 59.0]}
+    {"id": "rift_north", "pos": [-1.0, 59.0], "widthTiles": 30}
   ],
   "ruins": [],
   "prebuilt": {

@@ -16,14 +16,14 @@ namespace Hollowtide.UI
         // World's switch ids and labels (15 Nov), shown greyed until world fills LookHooks.
         public static readonly (string id, string label)[] DefaultSwitches =
         {
-            (FrameCap, "Hold 60 frames a second"), ("corner_shading", "Soft corner shading"), ("shadows", "All shadows"), ("enemy_shadows", "Enemy shadows"),
-            ("outlines", "Black outlines"), ("edge_smoothing", "Smooth edges"), ("full_size", "Full size picture (off draws at 75 percent)"),
+            (FrameCap, "Cap at 60 a second"), ("corner_shading", "Soft corner shading"), ("shadows", "All shadows"), ("enemy_shadows", "Enemy shadows"),
+            ("outlines", "Black outlines"), ("edge_smoothing", "Smooth edges"), ("full_size", "Full size picture"),
         };
         public static readonly (string id, string label)[] DefaultViews =
         {
-            (Normal, "The game as it is"), ("depth", "How far things are (near white, far black)"), ("facing", "Which way surfaces face (colours)"),
-            ("sun_view", "What the sun sees (for shadows)"), ("shadows_fall", "Where shadows fall (white lit, black in shadow)"),
-            ("colour", "Colour only (no outlines, no light, no shadows)"), ("outline", "Outlines only"), ("corner_shading", "Soft corner shading alone"),
+            (Normal, "The game"), ("depth", "How far (near is white)"), ("facing", "Which way faces point"),
+            ("sun_view", "What the sun sees"), ("shadows_fall", "Where shadows fall"),
+            ("colour", "Colour only"), ("outline", "Outlines only"), ("corner_shading", "Corner shading alone"),
         };
 
         // What each step is and what it adds to the look, after its label.
@@ -40,11 +40,11 @@ namespace Hollowtide.UI
         static readonly Dictionary<string, string> viewWords = new Dictionary<string, string>
         {
             [Normal] = "every step together, the picture you play with.",
-            ["depth"] = "the hidden picture soft corner shading reads: brightness tells how far each spot is from the camera.",
+            ["depth"] = "the hidden picture soft corner shading reads: brightness tells how far each spot is from the camera, near is white, far is black.",
             ["facing"] = "each spot coloured by the way its surface faces. Soft corner shading uses it to find corners and creases.",
             ["sun_view"] = "the scene as the sun sees it. This hidden picture is what shadows are made from.",
-            ["shadows_fall"] = "what every spot learns from the sun's picture: white where the sun reaches, black in shade.",
-            ["colour"] = "the plain colour of everything, with no light, no shade and no outline.",
+            ["shadows_fall"] = "what every spot learns from the sun's picture: white where the sun reaches, black in shadow.",
+            ["colour"] = "the plain colour of everything, with no outlines, no light and no shadows.",
             ["outline"] = "just the black copies drawn behind each object.",
             ["corner_shading"] = "just the darkening of the corners, on white.",
         };

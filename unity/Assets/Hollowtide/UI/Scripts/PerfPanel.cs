@@ -77,7 +77,9 @@ namespace Hollowtide.UI
         // ----- the Drawing block (15 Nov): every drawing step on or off in any mix, or one hidden picture alone, the frame
         // time big beside them and one plain line on the step under the pointer (or the last one clicked). World owns the
         // steps and their labels (LookHooks); before it fills them, its lists show greyed. Nothing is saved between launches.
-        const float Wide = 340f, BtnW = 156f, BtnH = 24f, Gap = 4f;
+        // Three buttons a row and the plain line near the top (15 Nov, world's 12:58 pictures: the panel ran under the minimap).
+        const float Wide = 420f, Gap = 4f, BtnW = (Wide - 20f - 2 * Gap) / 3f, BtnH = 24f, WordsH = 48f;
+        static readonly Color OnBack = new Color(0.2f, 0.52f, 0.26f, 1f), OffBack = new Color(0.25f, 0.21f, 0.17f, 1f), NoBack = new Color(0.2f, 0.18f, 0.16f, 0.6f);
         RectTransform drawRoot;
         Text drawNumbers, drawWords, switchHeading, viewHeading;
         float DrawingHeight;
@@ -107,11 +109,13 @@ namespace Hollowtide.UI
             drawNumbers = UiKit.Label("drawing numbers", drawRoot, "", 22, UiKit.Text, TextAnchor.MiddleLeft, true);
             drawNumbers.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -26), new Vector2(Wide - 20, 28));
             drawNumbers.raycastTarget = true;
+            drawNumbers.resizeTextForBestFit = true; drawNumbers.resizeTextMinSize = 14; drawNumbers.resizeTextMaxSize = 22;   // "1098 draw calls" clipped at 22
             Hover(drawNumbers.gameObject, () => { hoverNumbers = true; }, () => { hoverNumbers = false; });
             switchHeading = Heading("On or off, any mix");
             viewHeading = Heading("Show only");
             drawWords = UiKit.Label("drawing words", drawRoot, "", 13, UiKit.TextDim, TextAnchor.UpperLeft);
-            drawWords.horizontalOverflow = HorizontalWrapMode.Wrap; drawWords.verticalOverflow = VerticalWrapMode.Overflow;
+            drawWords.horizontalOverflow = HorizontalWrapMode.Wrap; drawWords.verticalOverflow = VerticalWrapMode.Truncate;
+            drawWords.resizeTextForBestFit = true; drawWords.resizeTextMinSize = 10; drawWords.resizeTextMaxSize = 13;   // a long line shrinks, never spills on the buttons
             RefreshDrawing();
         }
 
@@ -180,8 +184,8 @@ namespace Hollowtide.UI
                     d.button.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10 + i * (w + Gap), -y), new Vector2(w, BtnH));
                     d.button.interactable = d.can;
                     d.text.text = d.label;
-                    d.text.color = !d.can ? UiKit.TextDim : d.on ? Color.black : UiKit.Text;
-                    d.back.color = !d.can ? new Color(0.2f, 0.18f, 0.16f, 0.6f) : d.on ? UiKit.Gold : new Color(0.25f, 0.21f, 0.17f, 1f);
+                    d.text.color = !d.can ? UiKit.TextDim : d.on ? Color.white : UiKit.Text;
+                    d.back.color = !d.can ? NoBack : d.on ? OnBack : OffBack;
                 }
                 y += BtnH + Gap + 4f;
             }
@@ -224,7 +228,8 @@ namespace Hollowtide.UI
             if (switches != null) { int cap = switches.FindIndex(x => x.id == DrawPlan.FrameCap); if (cap > 0) { var c = switches[cap]; switches.RemoveAt(cap); switches.Insert(0, c); } }
             var views = LookHooks.Views?.Invoke();
             string showing = LookHooks.Showing != null ? LookHooks.Showing() : DrawPlan.Normal;
-            float y = 58f;
+            drawWords.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -56), new Vector2(Wide - 20, WordsH));
+            float y = 56f + WordsH + 4f;
             y = Lay(switchHeading, switchSlots, true, y, switches != null, i => switches != null ? (switches[i].id, switches[i].label, switches[i].on) : (DrawPlan.DefaultSwitches[i].id, DrawPlan.DefaultSwitches[i].label, false),
                 switches != null ? switches.Count : DrawPlan.DefaultSwitches.Length, LookHooks.Set != null);
             y = LayChoices(y);
@@ -238,8 +243,7 @@ namespace Hollowtide.UI
                 : about != null && about.choice ? DrawPlan.ChoiceLine(about.id, about.choiceLabel) + (about.can ? "" : DrawPlan.NotYet)
                 : about != null ? DrawPlan.Words(about.id, about.label, aboutSwitch) + (about.can ? "" : DrawPlan.NotYet)
                 : DrawPlan.Hint;
-            drawWords.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -y), new Vector2(Wide - 20, 70));
-            DrawingHeight = y + 74f;
+            DrawingHeight = y + 4f;
             drawRoot.sizeDelta = new Vector2(Wide, DrawingHeight);
         }
 
@@ -256,13 +260,13 @@ namespace Hollowtide.UI
                 if (!used) continue;
                 var (id, label, on) = at(i);
                 d.id = id; d.label = label; d.can = fromWorld && canSend; d.on = d.can && on;
-                d.button.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10 + (i % 2) * (BtnW + Gap), -y - (i / 2) * (BtnH + Gap)), new Vector2(BtnW, BtnH));
+                d.button.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10 + (i % 3) * (BtnW + Gap), -y - (i / 3) * (BtnH + Gap)), new Vector2(BtnW, BtnH));
                 d.button.interactable = d.can;
                 d.text.text = label;
-                d.text.color = !d.can ? UiKit.TextDim : d.on ? Color.black : UiKit.Text;
-                d.back.color = !d.can ? new Color(0.2f, 0.18f, 0.16f, 0.6f) : d.on ? UiKit.Gold : new Color(0.25f, 0.21f, 0.17f, 1f);
+                d.text.color = !d.can ? UiKit.TextDim : d.on ? Color.white : UiKit.Text;
+                d.back.color = !d.can ? NoBack : d.on ? OnBack : OffBack;
             }
-            return y + ((count + 1) / 2) * (BtnH + Gap) + 4f;
+            return y + ((count + 2) / 3) * (BtnH + Gap) + 4f;
         }
 
         Text NewLine(int i)

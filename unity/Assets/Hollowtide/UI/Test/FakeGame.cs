@@ -44,7 +44,7 @@ namespace Hollowtide.UI.Test
         {
             ["lumber_camp"] = 2, ["mine"] = 2, ["unloader"] = 2,
             ["arrow_tower"] = 2, ["flame_tower"] = 2, ["frost_tower"] = 2, ["tesla_tower"] = 2, ["holy_tower"] = 2,
-            ["sawmill"] = 3, ["mason"] = 3, ["forge"] = 3, ["kiln"] = 3, ["combiner"] = 3, ["pot_maker"] = 3, ["barracks"] = 3, ["catapult"] = 3,
+            ["mason"] = 3, ["forge"] = 3, ["kiln"] = 3, ["combiner"] = 3, ["pot_maker"] = 3, ["barracks"] = 3, ["catapult"] = 3,
             ["storehouse"] = 4,
         };
 
@@ -700,7 +700,7 @@ namespace Hollowtide.UI.Test
                     var r = Footprint(b.pos, row.size, b.kind == "mine" || b.kind == "lumber_camp");
                     if (!r.ok) return r;
                     // Over a belt (11:00 rule, 9 Nov): it splices in. The fake's belts carry stone, so a
-                    // sawmill gets the sim's warning and is still allowed.
+                    // forge gets the sim's warning and is still allowed.
                     bool onBelt = b.kind != "belt_junction" && b.kind != "belt_overflow" && State.belts.Exists(x =>
                     {
                         var beltMid = (x.from + x.to) / 2f;
@@ -724,7 +724,7 @@ namespace Hollowtide.UI.Test
                             foreach (var kv in r.refund) State.pile[kv.Key] = State.Pile(kv.Key) + kv.Value;
                         }
                     }
-                    if (r.ok && onBelt && b.kind == "sawmill") r.warning = "belt_item_not_taken_stone";
+                    if (r.ok && onBelt && b.kind == "forge") r.warning = "belt_item_not_taken_stone";
                     if (!r.ok || !commit) return r;
                     var nb = Building(b.kind, b.pos.x, b.pos.y, b.rotation);
                     nb.hp = nb.maxHp = 200;
@@ -747,7 +747,7 @@ namespace Hollowtide.UI.Test
                             for (float wt = 0.25f; wt <= 0.75f; wt += 0.25f) if ((Vector2.Lerp(wa, wb, wt) - wLake).magnitude > 9.5f) return UiResult.No("not_water");
                         }
                         int wTiles = Mathf.Max(1, Mathf.RoundToInt(wLen));
-                        var waterCost = new Dictionary<string, int> { ["plank"] = wTiles, ["block"] = Mathf.CeilToInt(wTiles * 0.5f), ["iron"] = wTiles };
+                        var waterCost = new Dictionary<string, int> { ["wood"] = 2 * wTiles, ["block"] = Mathf.CeilToInt(wTiles * 0.5f), ["iron"] = wTiles };
                         return new UiResult { ok = true, cost = waterCost, points = new List<Vector2>(pb.points) };
                     }
                     if (CutBeltOnBuilding != 0 && State.buildings.Find(x => x.id == CutBeltOnBuilding) is UiBuilding cutOn)
@@ -1209,7 +1209,7 @@ namespace Hollowtide.UI.Test
 
         UiWall GateAt(Vector2 mid) => State.walls.Find(wl => wl.kind.StartsWith("gate") && ((wl.from + wl.to) / 2f - mid).magnitude < 0.3f);
 
-        static int Strength(string kind) => kind == "stone" || kind == "gate_stone" ? 2 : kind == "plank" || kind == "gate_plank" ? 1 : 0;
+        static int Strength(string kind) => kind == "stone" || kind == "gate_stone" ? 1 : 0;
 
         // Takes the stretch a to b out of the walls it lies on, keeping what is left either side.
         void CutWall(Vector2 a, Vector2 b)

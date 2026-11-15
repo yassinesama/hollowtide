@@ -100,7 +100,7 @@ namespace Hollowtide.UI
                 var item = itemName(reason.Substring("resource_locked_".Length));
                 return char.ToUpper(item[0]) + item.Substring(1) + " is not open on this map yet";
             }
-            // belt_crosses_sawmill: a belt passes a building sideways and cannot feed it (sim, 9 Nov).
+            // belt_crosses_mason: a belt passes a building sideways and cannot feed it (sim, 9 Nov).
             if (reason.StartsWith("belt_crosses_")) return "A belt crosses here sideways, it cannot feed the " + reason.Substring("belt_crosses_".Length).Replace('_', ' ');
             // belt_item_not_taken_stone: a warning, the building is still placed (sim, 9 Nov).
             if (reason.StartsWith("belt_item_not_taken_"))
@@ -144,7 +144,7 @@ namespace Hollowtide.UI
         // "Builds in 4 s", or nothing while the row has no time.
         public static string BuildTime(float seconds) => seconds > 0f ? "Builds in " + System.Math.Ceiling(seconds) + " s" : "";
 
-        // A price from the game: "3 planks" or "3 planks, 2 wood".
+        // A price from the game: "3 blocks" or "3 blocks, 2 wood".
         public string Bill(IDictionary<string, int> cost)
         {
             var parts = new List<string>();
@@ -152,7 +152,7 @@ namespace Hollowtide.UI
             return string.Join(", ", parts);
         }
 
-        // What the pile lacks, the core bill's words: "2 planks short".
+        // What the pile lacks, the core bill's words: "2 blocks short".
         public string Short(IDictionary<string, int> missing) => Bill(missing) + " short";
 
         // What the bridges of a belt add to its price: "Bridge 2 wood", "2 bridges 4 wood"; nothing with none.
@@ -163,7 +163,7 @@ namespace Hollowtide.UI
         }
 
         // A belt refused for lack of something while it crosses other belts: the bridges are why (12 Nov,
-        // newcomer run: "Not enough plank" never said a bridge was the reason). Null when it is not that case.
+        // newcomer run: "Not enough wood" never said a bridge was the reason). Null when it is not that case.
         public string BridgeShort(string reason, int bridges, IDictionary<string, int> bridgeCost)
         {
             if (bridges <= 0 || reason == null || !reason.StartsWith("not_enough_")) return null;
@@ -174,7 +174,7 @@ namespace Hollowtide.UI
                 foreach (var kv in bridgeCost)
                 {
                     string n = itemName(kv.Key);
-                    parts.Add(kv.Value + " " + (kv.Value == 1 && n.EndsWith("s") ? n.Substring(0, n.Length - 1) : n));   // "1 plank", "2 planks"
+                    parts.Add(kv.Value + " " + (kv.Value == 1 && n.EndsWith("s") ? n.Substring(0, n.Length - 1) : n));   // "1 block", "2 blocks"
                 }
             string price = parts.Count > 0 ? " (" + string.Join(", ", parts) + ")" : "";
             // The junction is offered: joining two belts is often what the player meant (12 Nov, design).

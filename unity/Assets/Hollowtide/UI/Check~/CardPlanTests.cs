@@ -18,8 +18,8 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void Makes_lists_each_item_once()
         {
-            var makes = CardPlan.Makes(new[] { "plank" }, new IDictionary<string, int>[] { new Dictionary<string, int> { ["plank"] = 1, ["sawdust"] = 1 } });
-            Assert.Equal(new[] { "plank", "sawdust" }, makes.ToArray());
+            var makes = CardPlan.Makes(new[] { "block" }, new IDictionary<string, int>[] { new Dictionary<string, int> { ["block"] = 1, ["dust"] = 1 } });
+            Assert.Equal(new[] { "block", "dust" }, makes.ToArray());
         }
 
         [Theory]

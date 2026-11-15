@@ -19,11 +19,11 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void The_newcomer_refusals_say_what_to_do()
         {
-            var w = new ReasonWords(k => k == "plank" ? "planks" : k);
-            Assert.Equal("Crossing a belt needs a bridge (1 plank). To join them, put a junction here",
-                w.BridgeShort("not_enough_plank", 1, new System.Collections.Generic.Dictionary<string, int> { ["plank"] = 1 }));
-            Assert.Null(w.BridgeShort("not_enough_plank", 0, null));
-            Assert.Null(w.BridgeShort("not_enough_wood", 1, new System.Collections.Generic.Dictionary<string, int> { ["plank"] = 1 }));
+            var w = new ReasonWords(k => k == "block" ? "blocks" : k);
+            Assert.Equal("Crossing a belt needs a bridge (1 block). To join them, put a junction here",
+                w.BridgeShort("not_enough_block", 1, new System.Collections.Generic.Dictionary<string, int> { ["block"] = 1 }));
+            Assert.Null(w.BridgeShort("not_enough_block", 0, null));
+            Assert.Null(w.BridgeShort("not_enough_wood", 1, new System.Collections.Generic.Dictionary<string, int> { ["block"] = 1 }));
             Assert.StartsWith("No way through: draw the belt by hand", W.Text("no_route"));
             Assert.StartsWith("Nothing left to gather here", W.Text("nothing_left"));
             Assert.Equal("Not here: build it on the glowing spot", W.Text("guided_spot"));
@@ -59,7 +59,7 @@ namespace Hollowtide.UI.Check
         [InlineData("no_cross", "Cannot cross here")]
         [InlineData("belt_crossing", "Crosses your belt, use a junction")]
         [InlineData("belt_in_the_way", "A belt is in the way, take it down first")]
-        [InlineData("belt_crosses_sawmill", "A belt crosses here sideways, it cannot feed the sawmill")]
+        [InlineData("belt_crosses_mason", "A belt crosses here sideways, it cannot feed the mason")]
         [InlineData("belt_item_not_taken_iron", "This belt carries iron ore, the building does not take it")]
         [InlineData("ruin_in_the_way_arrow_tower", "A ruined arrow tower is in the way: rebuild or take it down")]
         [InlineData("ruin_in_the_way", "A ruined building is in the way: rebuild or take it down")]
@@ -90,20 +90,19 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void A_price_and_a_shortfall_read_as_words()
         {
-            var w = new ReasonWords(k => k == "plank" ? "planks" : k);
-            var two = new System.Collections.Generic.Dictionary<string, int> { ["plank"] = 3, ["wood"] = 2 };
-            Assert.Equal("3 planks, 2 wood", w.Bill(two));
-            Assert.Equal("3 planks, 2 wood short", w.Short(two));
+            var w = new ReasonWords(k => k == "block" ? "blocks" : k);
+            var two = new System.Collections.Generic.Dictionary<string, int> { ["block"] = 3, ["wood"] = 2 };
+            Assert.Equal("3 blocks, 2 wood", w.Bill(two));
+            Assert.Equal("3 blocks, 2 wood short", w.Short(two));
             Assert.Equal("", w.Bill(null));
         }
 
         [Theory]
-        [InlineData(false, "plank", "Bring planks to mend it")]
         [InlineData(false, "block", "Bring blocks to mend it")]
         [InlineData(false, "wood", "Bring wood to mend it")]
-        [InlineData(true, "plank", "Not damaged")]
+        [InlineData(true, "block", "Not damaged")]
         public void A_wall_that_cannot_be_mended_says_why(bool whole, string item, string words) =>
-            Assert.Equal(words, new ReasonWords(k => k == "plank" ? "planks" : k == "block" ? "blocks" : k).NoMend(whole, item));
+            Assert.Equal(words, new ReasonWords(k => k == "block" ? "blocks" : k).NoMend(whole, item));
 
         [Theory]
         [InlineData("no_input", "No free input on the core")]

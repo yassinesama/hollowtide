@@ -385,7 +385,7 @@ namespace Hollowtide.UI
                 var b = SimBill(row.kind);
                 if (b.known) { shortBy = b.shortBy; return b.shortItem; }
             }
-            // Planks stand in for wood (WoodPay, 8 Nov): short only when both fall short.
+            // Blocks stand in for stone (WoodPay): short only when both fall short.
             shortBy = 0;
             var need = new Dictionary<string, double>();
             foreach (var kv in row.cost) need[kv.Key] = Need(row, kv.Key);
@@ -419,7 +419,7 @@ namespace Hollowtide.UI
             if (builds.Length > 0) words.Append(' ').Append(builds).Append('.');
             string m = Missing(tipRow, state, catalog, out int shortBy);
             // The costs read "have/need" in colour on the card (11 Nov), so no "Not enough" sentence; a
-            // line only says what the pile will spend when refined fills in ("4 wood + 3 planks").
+            // line only says what the pile will spend when refined fills in ("4 stone + 3 blocks").
             string live = !catalog.Unlocked(tipRow.kind) ? catalog.ReasonText("locked_" + tipRow.level) : null;
             if (live == null && m == null && !tipRow.costIsPerMetre && tipRow.cost.Count > 0)
             {

@@ -5,7 +5,7 @@ using System.Text;
 namespace Hollowtide.UI
 {
     // A box selection with no Unity in it, so a plain dotnet test can check it (make ui-check).
-    // Many things at once, grouped by type with counts ("12 plank walls, 3 arrow towers, 8 archers"),
+    // Many things at once, grouped by type with counts ("12 stone walls, 3 arrow towers, 8 archers"),
     // and the summed bill of one action over every member it applies to.
     public enum GroupThing { Building, Wall, Unit, Hero }   // Hero: in a selection with his units (10 Nov)
 
@@ -14,7 +14,7 @@ namespace Hollowtide.UI
         public int id;
         public GroupThing thing;
         public string type;    // the kind, plus "ruin:" in front for a ruined building
-        public string label;   // one of them, in words: "Plank wall"
+        public string label;   // one of them, in words: "Stone wall"
         public GroupMember(int id, GroupThing thing, string type, string label) { this.id = id; this.thing = thing; this.type = type; this.label = label; }
     }
 
@@ -46,12 +46,11 @@ namespace Hollowtide.UI
         public static bool IsFar(string reason) => reason == TooFar || reason == "too_far_at_night" || reason == "too_far_in_winter";
 
         // What a wall piece or gate becomes when reinforced, or null at the top (8 Nov):
-        // a wall piece goes to stone; a gate steps wood, plank, stone at the next gate's price.
+        // a wall piece goes to stone; a gate goes to a stone gate (an old save's plank gate too, 15 Nov).
         public static string ReinforcedKind(string kind)
         {
             if (kind == null) return null;
-            if (kind == "gate") return "gate_plank";
-            if (kind == "gate_plank") return "gate_stone";
+            if (kind == "gate" || kind == "gate_plank") return "gate_stone";
             if (kind.StartsWith("gate")) return null;
             return kind == "stone" ? null : "stone";
         }
@@ -79,7 +78,7 @@ namespace Hollowtide.UI
             return list;
         }
 
-        // "1 arrow tower", "12 plank walls": the label lower case, an s on more than one.
+        // "1 arrow tower", "12 stone walls": the label lower case, an s on more than one.
         public static string Counted(int n, string label)
         {
             string l = string.IsNullOrEmpty(label) ? "thing" : char.ToLowerInvariant(label[0]) + label.Substring(1);
@@ -126,7 +125,7 @@ namespace Hollowtide.UI
         }
 
         // Can the pile pay the whole bill? pile(item) is what it holds.
-        public static bool CanPay(IDictionary<string, int> cost, Func<string, int> pile) => WoodPay.CanPay(WoodPay.Of(cost), pile);   // planks stand in for wood
+        public static bool CanPay(IDictionary<string, int> cost, Func<string, int> pile) => WoodPay.CanPay(WoodPay.Of(cost), pile);   // blocks stand in for stone
 
         // The words on an action button when its price shows as pictures above it (11 Nov): "Repair 9",
         // "Repair 9 of 12" when some say no, "Repair 12 ..." while answers are still coming.

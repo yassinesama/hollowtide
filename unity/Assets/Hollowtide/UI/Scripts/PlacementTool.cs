@@ -270,7 +270,7 @@ namespace Hollowtide.UI
         // One frame. ground is where the mouse ray meets the ground, null when it misses.
         UiState lastState;   // for a corner swap between frames
 
-        // The pile as last seen, for cost words that say when planks fill in for wood.
+        // The pile as last seen, for cost words that say when blocks fill in for stone.
         int PileNow(string item) => lastState != null ? lastState.Pile(item) : 0;
 
         // No tool in hand (14 Nov, shots 08p: the dusk shrink never showed, Update only runs with a tool): the build circle's
@@ -554,7 +554,7 @@ namespace Hollowtide.UI
             }
         }
 
-        // "This belt carries stone, the sawmill takes wood": the game's code plus this row's name and inputs.
+        // "This belt carries wood, the mason takes stone": the game's code plus this row's name and inputs.
         string WarningWords(string warning)
         {
             const string NotTaken = "belt_item_not_taken_";
@@ -1677,7 +1677,7 @@ namespace Hollowtide.UI
             var bill = new Dictionary<string, double>();
             foreach (var kv in Row.cost) bill[kv.Key] = Row.LineCost(kv.Key, priced);
             // The price goes under the words as pictures and "have/need" (11 Nov); the words keep the
-            // tiles, and say what refined will be spent when it fills in ("4 wood + 3 planks").
+            // tiles, and say what refined will be spent when it fills in ("4 stone + 3 blocks").
             CursorBill.Clear();
             foreach (var kv in bill) CursorBill[kv.Key] = Mathf.CeilToInt((float)kv.Value - 0.001f);
             foreach (var kv in bill)

@@ -822,15 +822,15 @@ namespace Hollowtide.UI.Test
             ui.Placement.Cancel();
             yield return Frames(2);
 
-            // 5d. A sawmill over the belt to the frost tower: "Splices into the belt", with the amber warning that the belt carries stone (9 Nov, 11:00 rule).
-            ui.PickTool("sawmill");
+            // 5d. A forge over the belt to the frost tower: "Splices into the belt", with the amber warning that the belt carries stone (9 Nov, 11:00 rule).
+            ui.PickTool("forge");
             Mouse(new Vector2(-5.4f, 9.6f));
             yield return Frames(3);
-            Debug.Log("ui shot: sawmill over belts: " + ui.Placement.CursorText);
+            Debug.Log("ui shot: forge over belts: " + ui.Placement.CursorText);
             yield return Shot(dir, "ui-05d-over-belts.png");
             ui.Placement.Cancel();
 
-            // 5d2. A sawmill ghost over a belt running east to west, left at rotation 0: it turns itself so
+            // 5d2. A mason ghost over a belt running east to west, left at rotation 0: it turns itself so
             // the belt enters an in side and leaves by its out side (9 Nov, after the 11:00 game).
             {
                 var line = new System.Collections.Generic.List<UiBelt>();
@@ -840,10 +840,10 @@ namespace Hollowtide.UI.Test
                     line.Add(new UiBelt { id = 9100 + i, from = c + new Vector2(0.5f, 0f), to = c - new Vector2(0.5f, 0f) });
                 }
                 game.State.belts.AddRange(line);
-                ui.PickTool("sawmill");
+                ui.PickTool("mason");
                 Mouse(new Vector2(9.5f, -8.5f));
                 yield return Frames(4);
-                Debug.Log("ui shot: sawmill snapped onto an east to west belt: " + ui.Placement.CursorText);
+                Debug.Log("ui shot: mason snapped onto an east to west belt: " + ui.Placement.CursorText);
                 yield return Shot(dir, "ui-05d2-splice-turn.png");
                 ui.Placement.Cancel();
                 foreach (var bl in line) game.State.belts.Remove(bl);
@@ -851,22 +851,22 @@ namespace Hollowtide.UI.Test
             }
             yield return Frames(2);
 
-            // 5e. A plank wall dragged along the wooden wall at y 18: "Upgrades 8 pieces", green over it.
-            ui.PickTool("plank");
+            // 5e. A stone wall dragged along the wooden wall at y 18: "Upgrades 8 pieces", green over it.
+            ui.PickTool("stone");
             Mouse(new Vector2(-6, 18), down: true, held: true);
             yield return Frames(1);
             Mouse(new Vector2(-5, 18), held: true);
             yield return Frames(2);
             Mouse(new Vector2(2, 18), held: true);
             yield return Frames(2);
-            Debug.Log("ui shot: plank over the wooden wall: " + ui.Placement.CursorText);
+            Debug.Log("ui shot: stone over the wooden wall: " + ui.Placement.CursorText);
             yield return Shot(dir, "ui-05e-wall-upgrade.png");
             ui.Placement.Cancel();
             yield return Frames(2);
 
-            // 5f. A sawmill alone on open ground, turned once with R: its axis, a big red in arrow at the
+            // 5f. A mason alone on open ground, turned once with R: its axis, a big red in arrow at the
             //     back (now east) and a blue out arrow at the front (west), and the words for them.
-            ui.PickTool("sawmill");
+            ui.PickTool("mason");
             ui.Placement.Rotate();
             Mouse(new Vector2(8.2f, -4.4f));
             yield return Frames(3);
@@ -1166,22 +1166,22 @@ namespace Hollowtide.UI.Test
                 game.Frozen = true;
             }
 
-            // 6h, 6i. A wood gate from the palisade drag, selected: Reinforce to the plank gate at
+            // 6h, 6i. A wood gate from the palisade drag, selected: Reinforce to the stone gate at
             // its price, then pressed (8 Nov).
             {
                 var g = game.State.walls.Find(w => w.kind == "gate");
                 if (g == null) Debug.Log("ui shot: no gate on the map for 6h");
                 else
                 {
-                    game.State.pile["plank"] = 10;
+                    game.State.pile["block"] = 10;
                     ui.Select(g.id);
                     Mouse((g.from + g.to) / 2f + new Vector2(30, 30));
                     yield return new WaitForSeconds(0.4f);
                     yield return Shot(dir, "ui-06h-gate-reinforce.png");
                     Press("upgrade");
                     yield return new WaitForSeconds(0.4f);
-                    Debug.Log("ui shot: gate is now " + g.kind + ", planks " + game.State.Pile("plank"));
-                    yield return Shot(dir, "ui-06i-gate-plank.png");
+                    Debug.Log("ui shot: gate is now " + g.kind + ", blocks " + game.State.Pile("block"));
+                    yield return Shot(dir, "ui-06i-gate-stone.png");
                     ui.Select(0);
                 }
             }
@@ -1235,14 +1235,6 @@ namespace Hollowtide.UI.Test
             // 8d is below. 8c. A ruined arrow tower selected: Rebuild and Clear.
             ui.Select(game.State.buildings.Find(x => x.wrecked).id);
             yield return Shot(dir, "ui-08c-ruin.png");
-            // 8c2. Planks pay for wood: 1 wood and 20 planks, the ruin's Rebuild says how many planks fill in.
-            {
-                int woodWas = game.State.Pile("wood"), plankWas = game.State.Pile("plank");
-                game.State.pile["wood"] = 1; game.State.pile["plank"] = 20;
-                yield return Frames(2);
-                yield return Shot(dir, "ui-08c2-rebuild-planks.png");
-                game.State.pile["wood"] = woodWas; game.State.pile["plank"] = plankWas;
-            }
             ui.Select(0);
 
             // 8f: the damaged palisade selected, with how to mend it. 8e is the mine hover below. 8d. The mouse on a broken belt piece: dashed red and the repair hint.

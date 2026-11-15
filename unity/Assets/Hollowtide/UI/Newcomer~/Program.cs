@@ -156,7 +156,7 @@ namespace Hollowtide.UI.Newcomer
         Result Do(Command cmd, string why, bool byScreen = true)
         {
             var r = sim.Apply(cmd);
-            // The same words the screen floats: a belt short of bridge planks says so (HollowtideUI.Applied).
+            // The same words the screen floats: a belt short of bridge wood says so (HollowtideUI.Applied).
             string words = null;
             if (!r.Ok && (cmd is PlaceBelt || cmd is PlaceBeltPiece))
                 words = screen.Reasons.BridgeShort(r.Reason, r.Bridges != null ? r.Bridges.Count : 0, r.BridgeCost != null ? new Dictionary<string, int>(r.BridgeCost) : null);

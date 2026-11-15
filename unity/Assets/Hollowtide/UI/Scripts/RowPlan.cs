@@ -32,7 +32,7 @@ namespace Hollowtide.UI
         // missing names the item that ran out.
         public static bool Pay(Dictionary<string, int> spent, IEnumerable<KeyValuePair<string, int>> cost, Func<string, int> pile, out string missing)
         {
-            // Planks stand in for wood (WoodPay, 8 Nov).
+            // Blocks stand in for stone (WoodPay).
             var total = new Dictionary<string, double>();
             foreach (var kv in spent) total[kv.Key] = kv.Value;
             foreach (var kv in cost) total[kv.Key] = (total.TryGetValue(kv.Key, out var t) ? t : 0) + kv.Value;

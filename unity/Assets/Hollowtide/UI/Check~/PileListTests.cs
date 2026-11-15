@@ -48,14 +48,14 @@ namespace Hollowtide.UI.Check
         }
 
         // Pickers never move (11 Nov).
-        static readonly List<string> Catalog = new List<string> { "wood", "stone", "plank", "block", "iron_ore", "iron", "coal", "arrow", "iron_arrow", "fire_pot", "frost_crystal", "relic" };
+        static readonly List<string> Catalog = new List<string> { "wood", "stone", "block", "iron_ore", "iron", "coal", "arrow", "iron_arrow", "fire_pot", "frost_crystal", "relic" };
 
         [Fact]
         public void Items_group_by_resource_type()
         {
             Assert.Equal(PileList.Group.Raw, PileList.GroupOf("iron_ore"));
             Assert.Equal(PileList.Group.Raw, PileList.GroupOf("coal"));
-            Assert.Equal(PileList.Group.Refined, PileList.GroupOf("plank"));
+            Assert.Equal(PileList.Group.Refined, PileList.GroupOf("block"));
             Assert.Equal(PileList.Group.Ammo, PileList.GroupOf("iron_arrow"));
             Assert.Equal(PileList.Group.Ammo, PileList.GroupOf("fire_pot"));
             Assert.Equal(PileList.Group.Other, PileList.GroupOf("relic"));
@@ -69,7 +69,7 @@ namespace Hollowtide.UI.Check
             var after = PileList.Slots(Catalog, null);
             Assert.Equal(before, after);
             // Raw first, then refined, ammo, other, each in catalog order.
-            Assert.Equal(new[] { "wood", "stone", "iron_ore", "coal", "frost_crystal", "plank", "block", "iron", "arrow", "iron_arrow", "fire_pot", "relic" }, before.ConvertAll(x => x.item));
+            Assert.Equal(new[] { "wood", "stone", "iron_ore", "coal", "frost_crystal", "block", "iron", "arrow", "iron_arrow", "fire_pot", "relic" }, before.ConvertAll(x => x.item));
             // An item content adds later takes a slot at the end: nothing before it moves.
             var grown = PileList.Slots(Catalog, new List<string> { "zinc" });
             for (int i = 0; i < before.Count; i++) Assert.Equal(before[i], grown[i]);
@@ -79,11 +79,11 @@ namespace Hollowtide.UI.Check
         public void The_strip_row_only_grows_at_its_end()
         {
             var row = new List<string>();
-            Assert.True(PileList.Grow(row, Catalog, new HashSet<string> { "plank", "wood", "arrow", "stone" }));
-            Assert.Equal(new[] { "wood", "stone", "plank", "arrow" }, row);
+            Assert.True(PileList.Grow(row, Catalog, new HashSet<string> { "block", "wood", "arrow", "stone" }));
+            Assert.Equal(new[] { "wood", "stone", "block", "arrow" }, row);
             // Coal unlocked later: at the end, the others stay where they were.
-            Assert.True(PileList.Grow(row, Catalog, new HashSet<string> { "plank", "wood", "arrow", "stone", "coal" }));
-            Assert.Equal(new[] { "wood", "stone", "plank", "arrow", "coal" }, row);
+            Assert.True(PileList.Grow(row, Catalog, new HashSet<string> { "block", "wood", "arrow", "stone", "coal" }));
+            Assert.Equal(new[] { "wood", "stone", "block", "arrow", "coal" }, row);
             Assert.False(PileList.Grow(row, Catalog, new HashSet<string> { "wood", "coal" }));
         }
     }

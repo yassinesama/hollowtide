@@ -20,7 +20,7 @@ namespace Hollowtide.UI.Check
         static List<GroupMember> Box()
         {
             var list = new List<GroupMember>();
-            for (int i = 0; i < 12; i++) list.Add(new GroupMember(100 + i, GroupThing.Wall, "plank", "Plank wall"));
+            for (int i = 0; i < 12; i++) list.Add(new GroupMember(100 + i, GroupThing.Wall, "stone", "Stone wall"));
             for (int i = 0; i < 3; i++) list.Add(new GroupMember(200 + i, GroupThing.Building, "arrow_tower", "Arrow tower"));
             for (int i = 0; i < 8; i++) list.Add(new GroupMember(300 + i, GroupThing.Unit, "archer", "Archer"));
             return list;
@@ -30,7 +30,7 @@ namespace Hollowtide.UI.Check
         public void A_box_groups_by_type_biggest_first_with_counts()
         {
             var rows = GroupPlan.Rows(Box());
-            Assert.Equal(new[] { "12 plank walls", "8 archers", "3 arrow towers" }, rows.ConvertAll(r => r.Words).ToArray());
+            Assert.Equal(new[] { "12 stone walls", "8 archers", "3 arrow towers" }, rows.ConvertAll(r => r.Words).ToArray());
         }
 
         [Fact]
@@ -51,11 +51,11 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void A_gate_steps_up_one_kind_and_a_wall_goes_to_stone()
         {
-            Assert.Equal("gate_plank", GroupPlan.ReinforcedKind("gate"));
-            Assert.Equal("gate_stone", GroupPlan.ReinforcedKind("gate_plank"));
+            Assert.Equal("gate_stone", GroupPlan.ReinforcedKind("gate"));
+            Assert.Equal("gate_stone", GroupPlan.ReinforcedKind("gate_plank"));   // an old save's retired plank gate
             Assert.Null(GroupPlan.ReinforcedKind("gate_stone"));
             Assert.Equal("stone", GroupPlan.ReinforcedKind("palisade"));
-            Assert.Equal("stone", GroupPlan.ReinforcedKind("plank"));
+            Assert.Equal("stone", GroupPlan.ReinforcedKind("plank"));   // an old save's retired plank wall
             Assert.Null(GroupPlan.ReinforcedKind("stone"));
             Assert.Null(GroupPlan.ReinforcedKind(null));
         }
@@ -95,9 +95,9 @@ namespace Hollowtide.UI.Check
         public void Paying_checks_every_item_against_the_pile()
         {
             var cost = new Dictionary<string, int> { ["wood"] = 45, ["stone"] = 6 };
-            Assert.True(GroupPlan.CanPay(cost, k => k == "wood" ? 50 : k == "plank" ? 0 : 6));
-            Assert.False(GroupPlan.CanPay(cost, k => k == "wood" ? 44 : k == "plank" ? 0 : 6));
-            Assert.True(GroupPlan.CanPay(cost, k => k == "wood" ? 44 : k == "plank" ? 1 : 6));   // a plank fills in for the last wood
+            Assert.True(GroupPlan.CanPay(cost, k => k == "wood" ? 50 : k == "block" ? 0 : 6));
+            Assert.False(GroupPlan.CanPay(cost, k => k == "wood" ? 44 : k == "block" ? 9 : 6));   // nothing fills in for wood
+            Assert.True(GroupPlan.CanPay(cost, k => k == "wood" ? 45 : k == "block" ? 1 : 5));   // a block fills in for the last stone
         }
     }
 }

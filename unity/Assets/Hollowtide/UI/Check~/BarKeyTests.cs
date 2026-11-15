@@ -67,21 +67,21 @@ namespace Hollowtide.UI.Check
             foreach (var p in b.Properties())
             {
                 // The bridge is never a bar row: a dragged belt lays it by itself (the bridge skips it too).
-                if (p.Name == "hearthfire" || p.Name == "belt_bridge" || !(p.Value is JObject o) || o["displayName"] == null) continue;
+                if (p.Name == "hearthfire" || p.Name == "belt_bridge" || !(p.Value is JObject o) || o["displayName"] == null || (bool?)o["retired"] == true) continue;
                 rows.Add((p.Name, (string)o["displayName"]));
             }
-            // A plank or stone line's own gate is never a bar row: the gate tool becomes it in that wall (8 Nov).
-            foreach (var p in ((JObject)b["walls"]).Properties()) if (p.Value is JObject o && o["displayName"] != null && p.Name != "gate_plank" && p.Name != "gate_stone") rows.Add((p.Name, (string)o["displayName"]));
+            // A retired row (15 Nov, wood and plank one item) and a stone line's own gate are never bar rows: the gate tool becomes it in that wall (8 Nov).
+            foreach (var p in ((JObject)b["walls"]).Properties()) if (p.Value is JObject o && o["displayName"] != null && (bool?)o["retired"] != true && p.Name != "gate_plank" && p.Name != "gate_stone") rows.Add((p.Name, (string)o["displayName"]));
             rows.Add(("dismantle", "Take down"));
             rows.Add(("repair", "Repair"));
             return rows;
         }
 
         // Reached through their group's number only (Yassine, 7 Nov).
-        static readonly string[] NoLetter = { "arrow_tower", "flame_tower", "frost_tower", "tesla_tower", "holy_tower", "catapult", "ballista_mast", "harpoon_pier", "belt_water", "belt_overflow", "palisade", "plank", "stone", "sawmill", "mason" };
+        static readonly string[] NoLetter = { "arrow_tower", "flame_tower", "frost_tower", "tesla_tower", "holy_tower", "catapult", "ballista_mast", "harpoon_pier", "belt_water", "belt_overflow", "palisade", "stone", "mason" };
 
         static readonly string[] Towers = { "arrow_tower", "flame_tower", "frost_tower", "tesla_tower", "holy_tower", "catapult" };
-        static readonly string[] Walls = { "palisade", "plank", "stone", "gate" };
+        static readonly string[] Walls = { "palisade", "stone", "gate" };
         static readonly string[] Belts = { "belt", "belt_junction", "belt_overflow", "belt_water" };
 
         // The core level that unlocks a row, from content; rows without one are there from the start.
@@ -159,7 +159,7 @@ namespace Hollowtide.UI.Check
         {
             Assert.Equal("catapult", BarGroups.Current("Towers", Towers, k => true, null));
             Assert.Equal("stone", BarGroups.Current("Walls", Walls, k => true, null));
-            Assert.Equal("plank", BarGroups.Current("Walls", Walls, k => k != "stone", null));
+            Assert.Equal("palisade", BarGroups.Current("Walls", Walls, k => k != "stone", null));
             Assert.Equal("gate", BarGroups.Current("Walls", Walls, k => k == "gate", null));
             Assert.Equal("palisade", BarGroups.Current("Walls", Walls, k => true, "palisade"));
             Assert.Null(BarGroups.Current("Walls", Walls, k => false, null));
@@ -177,20 +177,20 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void A_last_used_member_that_is_locked_or_foreign_is_ignored()
         {
-            Assert.Equal("plank", BarGroups.Current("Walls", Walls, k => k != "stone", "stone"));
+            Assert.Equal("palisade", BarGroups.Current("Walls", Walls, k => k != "stone", "stone"));
             Assert.Equal("stone", BarGroups.Current("Walls", Walls, k => true, "belt"));
         }
 
         [Fact]
         public void A_best_that_is_not_in_this_run_is_skipped()
         {
-            Assert.Equal("plank", BarGroups.Current("Walls", new[] { "palisade", "plank", "gate" }, k => true, null));
+            Assert.Equal("palisade", BarGroups.Current("Walls", new[] { "palisade", "gate" }, k => true, null));
         }
 
         [Fact]
         public void The_group_key_picks_what_it_shows_then_steps_round_the_unlocked()
         {
-            Func<string, bool> open = k => k != "plank";
+            Func<string, bool> open = k => true;
             Assert.Equal("stone", BarGroups.KeyPick(Walls, open, "stone", null));
             Assert.Equal("stone", BarGroups.KeyPick(Walls, open, "stone", "belt"));
             Assert.Equal("gate", BarGroups.KeyPick(Walls, open, "stone", "stone"));

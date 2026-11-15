@@ -64,7 +64,7 @@ namespace Hollowtide.UI
         static readonly Dictionary<string, string[]> BestFirst = new Dictionary<string, string[]>
         {
             { "Towers", new[] { "catapult", "holy_tower", "tesla_tower", "frost_tower", "flame_tower", "arrow_tower" } },
-            { "Walls", new[] { "stone", "plank", "palisade", "gate" } },
+            { "Walls", new[] { "stone", "palisade", "gate" } },
         };
 
         // Its number, the same whichever groups are on the bar right now; null for a group outside the seven.

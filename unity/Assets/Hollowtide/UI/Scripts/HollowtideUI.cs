@@ -1164,7 +1164,7 @@ namespace Hollowtide.UI
             bool toastUp = toast != null && toast.gameObject.activeSelf;
             questLog.Refresh(t, CoverUnits(), MissionPlan.PopupHolds(toastUp, banners.Showing, banners.ShownFor));
             if (!questLog.Plan.HoldsOthers && heldToast != null) { var w = heldToast; heldToast = null; Say(w); }
-            // A card opened in a tutorial tells the sim, for a "click the sawmill" step.
+            // A card opened in a tutorial tells the sim, for a "click the building" step.
             if (t.active && selection.SelectedId != 0 && selection.SelectedId != selectedSent) { selectedSent = selection.SelectedId; Send(new SelectBuilding { id = selectedSent }); }
             if (selection.SelectedId == 0) selectedSent = 0;
             spotLit.Clear();

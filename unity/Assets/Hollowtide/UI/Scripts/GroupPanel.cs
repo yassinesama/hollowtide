@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace Hollowtide.UI
 {
     // A box selection (left drag with nothing in hand): many buildings, wall pieces and units at
-    // once. The panel lists them by type with counts ("12 plank walls"); a click on a row keeps only
+    // once. The panel lists them by type with counts ("12 stone walls"); a click on a row keeps only
     // that row. Each action applies to every member it fits, one command each, with the whole bill
     // on the button before the click (the game's Check per member, added up): Repair, Rebuild,
     // Reinforce, Take down for buildings and walls; Call and Move for units.

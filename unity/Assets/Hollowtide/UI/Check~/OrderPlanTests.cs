@@ -14,7 +14,7 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void A_move_takes_the_units_and_the_hero_by_his_real_id()
         {
-            var sel = new List<GroupMember> { OrderPlan.Hero, Unit(11, "archer"), Unit(12, "knight"), Building(30, "sawmill") };
+            var sel = new List<GroupMember> { OrderPlan.Hero, Unit(11, "archer"), Unit(12, "knight"), Building(30, "mason") };
             Assert.Equal(new List<int> { 7, 11, 12 }, OrderPlan.MoveIds(sel, 7));
             // The game has not said his id: he walks by his own command, the units by theirs.
             Assert.Equal(new List<int> { 11, 12 }, OrderPlan.MoveIds(sel, 0));
@@ -24,10 +24,10 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void An_attack_adds_the_towers_but_never_other_buildings()
         {
-            var sel = new List<GroupMember> { Unit(11, "archer"), Building(30, "arrow_tower"), Building(31, "sawmill") };
+            var sel = new List<GroupMember> { Unit(11, "archer"), Building(30, "arrow_tower"), Building(31, "mason") };
             Assert.Equal(new List<int> { 11, 30 }, OrderPlan.AttackIds(sel, 7, Tower));
             Assert.True(OrderPlan.CanAttack(new List<GroupMember> { Building(30, "arrow_tower") }, Tower));
-            Assert.False(OrderPlan.CanAttack(new List<GroupMember> { Building(31, "sawmill") }, Tower));
+            Assert.False(OrderPlan.CanAttack(new List<GroupMember> { Building(31, "mason") }, Tower));
             // A tower cannot walk: no attack-move for it.
             Assert.False(OrderPlan.CanMove(new List<GroupMember> { Building(30, "arrow_tower") }));
         }

@@ -217,7 +217,7 @@ namespace Hollowtide.UI
         public void Select(int id, bool isUnit) { SelectedId = id; SelectedIsUnit = isUnit; }
         public void Clear() => SelectedId = 0;
 
-        // "4 wood + 3 planks, 2 stone": refined stands in for raw at half (WoodPay, 11 Nov).
+        // "10 wood, 4 stone + 3 blocks": refined stands in for raw at half (WoodPay, 11 Nov).
         string CostText(Dictionary<string, int> cost, UiState s, out bool canPay)
         {
             var d = WoodPay.Of(cost);
@@ -403,7 +403,7 @@ namespace Hollowtide.UI
                     Greyed(rebuildText, rebuildWalk != null);
                     rebuild.interactable = afford;
                     rebuild.gameObject.SetActive(true);
-                    string refund = WoodPay.Words(WoodPay.Of(back), null, catalog.ItemName);   // a refund comes back as itself: no planks standing in
+                    string refund = WoodPay.Words(WoodPay.Of(back), null, catalog.ItemName);   // a refund comes back as itself: no blocks standing in
                     dismantleText.text = "Clear";
                     dismantleWalk = FarWalk(new Remove { id = b.id }, b.pos, s, out string clearWalk);
                     Greyed(dismantleText, dismantleWalk != null);

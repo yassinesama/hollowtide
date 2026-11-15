@@ -213,7 +213,6 @@ namespace Hollowtide.UI
             void Item(string id, string name, string col, bool inPile = true) { c.itemColors[id] = Hex(col); c.itemNames[id] = name; if (inPile) c.pileOrder.Add(id); }
             Item("wood", "wood", "#a0682f");
             Item("stone", "stone", "#9ca3af");
-            Item("plank", "planks", "#c9975a");
             Item("block", "blocks", "#aeb4bb");
             Item("iron_ore", "iron ore", "#8b4a2b");
             Item("iron", "iron", "#5b6b7d");
@@ -274,14 +273,13 @@ namespace Hollowtide.UI
             var overflow = R("Belts", "belt_overflow", "Overflow junction", "Everything goes out the front, the rest only when the front is full. R turns the front.", "wood", ("wood", 1));
             overflow.mode = PlaceMode.Junction; overflow.height = 1f;
             // A belt that lays only over water (8 Nov): the same drag, blue where the game says yes.
-            var water = R("Belts", "belt_water", "Water belt", "Lays only over water. A plank, half a block and an iron a tile.", "plank", ("plank", 1), ("block", 1), ("iron", 1));
+            var water = R("Belts", "belt_water", "Water belt", "Lays only over water. Two wood, half a block and an iron a tile.", "wood", ("wood", 2), ("block", 1), ("iron", 1));
             water.mode = PlaceMode.Belt; water.costIsPerMetre = true; water.level = 3; water.perMetre["block"] = 0.5f;   // ring 1 (not in the first set below), level 3
 
             R("Gather", "lumber_camp", "Lumber camp", "Put it on trees. Makes wood.", "iron_ore", ("wood", 10), ("stone", 5));
             R("Gather", "mine", "Mine", "Put it on rocks. Makes stone, iron, coal, copper, lapis or silver.", "iron_ore", ("wood", 10), ("stone", 5));
 
-            R("Refine", "sawmill", "Sawmill", "Two wood in, one plank out. Planks build the better things.", "plank", ("wood", 20));
-            R("Refine", "mason", "Mason", "Two stone in, one block out. Blocks build the strong things.", "block", ("plank", 10));
+            R("Refine", "mason", "Mason", "Two stone in, one block out. Blocks build the strong things.", "block", ("wood", 20));
             var comb = R("Refine", "combiner", "Combiner", "Two things in, one new thing out.", "arrow", ("wood", 15));
             R("Refine", "forge", "Iron forge", "Iron ore in, iron out.", "iron", ("stone", 15));
             R("Refine", "kiln", "Crystal kiln", "Lapis and coal in, frost crystal out.", "frost_crystal", ("stone", 15), ("coal", 5));
@@ -289,7 +287,7 @@ namespace Hollowtide.UI
 
             var store = R("Store", "storehouse", "Storehouse", "Everything that arrives is yours to build with. It never comes back out on a belt.", "wood", ("wood", 20));
             store.showsPile = true;
-            R("Store", "unloader", "Unloader", "Next to a storehouse. Pick one thing from your pile, it puts it on the belt.", "plank", ("plank", 6));
+            R("Store", "unloader", "Unloader", "Next to a storehouse. Pick one thing from your pile, it puts it on the belt.", "wood", ("wood", 12));
             var barracks = R("Store", "barracks", "Barracks", "Feed it by belt and it makes units. Right click sets the rally flag.", "iron", ("wood", 30), ("stone", 20));
             barracks.showsHopper = true; barracks.hasRally = true;
 
@@ -309,15 +307,12 @@ namespace Hollowtide.UI
 
             var pal = R("Walls", "palisade", "Wooden wall", "Cheap. Burns. Monsters must break it or walk round. Mend it with wood.", "wood", ("wood", 2));
             pal.mode = PlaceMode.Wall; pal.costIsPerMetre = true;
-            var plank = R("Walls", "plank", "Plank wall", "Twice a wooden wall. Burns. Monsters must break it or walk round. Mend it with planks.", "plank", ("plank", 2));
-            plank.mode = PlaceMode.Wall; plank.costIsPerMetre = true;
             var stone = R("Walls", "stone", "Stone wall", "Strong. Monsters must break it or walk round. Mend it with blocks.", "stone", ("stone", 3));
             stone.mode = PlaceMode.Wall; stone.costIsPerMetre = true;
-            var gate = R("Walls", "gate", "Gate", "Your people pass, monsters do not. Mend it with planks.", "wood", ("wood", 10));
+            var gate = R("Walls", "gate", "Gate", "Your people pass, monsters do not. Mend it with wood.", "wood", ("wood", 10));
             gate.mode = PlaceMode.Gate; gate.height = 2f;
-            // A plank or stone line's own gate: the gate tool becomes it in that wall (sim, 8 Nov). Never on
+            // A stone line's own gate: the gate tool becomes it in that wall (sim, 8 Nov). Never on
             // the bar (no group), here so a selected one has its name; the bridge fills the rest from content.
-            R("", "gate_plank", "Plank gate", "Your people pass, monsters do not. Mend it with planks.", "plank", ("plank", 3)).mode = PlaceMode.Gate;
             R("", "gate_stone", "Stone gate", "Your people pass, monsters do not. Mend it with blocks.", "stone", ("block", 5)).mode = PlaceMode.Gate;
 
             var dis = R("Tools", "dismantle", "Take down", "Removes a building, a belt, a wall or a tree. You get everything a building cost back, a tree gives nothing. Hold and sweep to take down a line.", "wood");
@@ -341,7 +336,6 @@ namespace Hollowtide.UI
                         if (BarRow.WorksTrees(row)) row.makes.Add("wood");
                         else row.makes.AddRange(new[] { "stone", "iron_ore", "coal", "copper", "lapis", "silver" });
                         break;
-                    case "sawmill": row.recipes.Add(Rc().In("wood", 2).Out("plank", 1)); break;
                     case "mason": row.recipes.Add(Rc().In("stone", 2).Out("block", 1)); break;
                     case "forge": row.recipes.Add(Rc().In("iron_ore", 1).Out("iron", 1)); break;
                     case "kiln": row.recipes.Add(Rc().In("lapis", 1).In("coal", 1).Out("frost_crystal", 1)); break;
@@ -377,7 +371,7 @@ namespace Hollowtide.UI
 
             // Placeholder rings: the first playable is ring 0, everything else waits. The bridge
             // overwrites these from content.
-            var first = new HashSet<string> { "belt", "belt_junction", "lumber_camp", "mine", "sawmill", "mason", "combiner", "storehouse", "unloader", "arrow_tower", "palisade", "plank", "dismantle", "repair", "stamp" };
+            var first = new HashSet<string> { "belt", "belt_junction", "lumber_camp", "mine", "mason", "combiner", "storehouse", "unloader", "arrow_tower", "palisade", "dismantle", "repair", "stamp" };
             foreach (var row in c.rows) row.ring = first.Contains(row.kind) ? 0 : 1;
             return c;
         }

@@ -4,18 +4,18 @@ using System.Text;
 
 namespace Hollowtide.UI
 {
-    // Refined pays for raw at half (Yassine, 11 Nov; planks one for one since 8 Nov): one plank pays
-    // two wood, one block pays two stone, in every cost, repair and rebuild. Raw goes first, the refined
-    // fills only what is short, rounded up (3 wood short takes 2 planks). Refined a cost asks for by
+    // Refined pays for raw at half (Yassine, 11 Nov): one block pays two stone, in every cost, repair
+    // and rebuild. Raw goes first, the refined fills only what is short, rounded up (3 stone short takes
+    // 2 blocks). Wood has no refined form since wood and plank became one item (15 Nov). Refined a cost asks for by
     // name comes first; only the spare ones stand in. No Unity in here so a plain dotnet test checks it
     // (make ui-check). The name stays WoodPay: every caller already goes through it.
     public static class WoodPay
     {
-        public const string Wood = "wood", Plank = "plank", Stone = "stone", Block = "block";
+        public const string Wood = "wood", Stone = "stone", Block = "block";
         public const int PerRefined = 2;   // raw one refined pays for
 
         // Raw item to the refined item that stands in for it.
-        public static readonly Dictionary<string, string> RefinedFor = new Dictionary<string, string> { [Wood] = Plank, [Stone] = Block };
+        public static readonly Dictionary<string, string> RefinedFor = new Dictionary<string, string> { [Stone] = Block };
 
         static double Get(IDictionary<string, double> d, string k) => d.TryGetValue(k, out var v) ? v : 0;
 
@@ -31,9 +31,6 @@ namespace Hollowtide.UI
             double need = Math.Ceiling(rawShort / PerRefined - 1e-6);
             return need <= Spare(cost, pile, refined) + 1e-4 ? need : 0;
         }
-
-        // The old name: planks standing in for wood.
-        public static double FromPlanks(IDictionary<string, double> cost, Func<string, int> pile) => FromRefined(cost, pile, Wood);
 
         // The first item the pile cannot pay, null when it pays all. A raw item is short only when its
         // spare refined cannot fill in.
@@ -55,7 +52,7 @@ namespace Hollowtide.UI
 
         public static bool CanPay(IDictionary<string, double> cost, Func<string, int> pile) => FirstShort(cost, pile) == null;
 
-        // What will be spent, in words: "10 wood", "4 wood + 3 planks", "3 planks" when no wood is left.
+        // What will be spent, in words: "10 stone", "4 stone + 3 blocks", "3 blocks" when no stone is left.
         // Without a pile, or when it cannot pay, the bill as asked.
         public static string Words(IDictionary<string, double> cost, Func<string, int> pile, Func<string, string> itemName)
         {

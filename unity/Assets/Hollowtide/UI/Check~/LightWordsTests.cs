@@ -96,7 +96,7 @@ namespace Hollowtide.UI.Check
         public void A_barracks_at_the_cap_says_so_and_no_other_building_does()
         {
             Assert.Equal("Unit cap reached", LightWords.Text(UiLight.Amber, "BackingUp", "barracks"));
-            Assert.Equal("Output belt full", LightWords.Text(UiLight.Amber, "BackingUp", "sawmill"));
+            Assert.Equal("Output belt full", LightWords.Text(UiLight.Amber, "BackingUp", "mason"));
         }
 
         [Fact]

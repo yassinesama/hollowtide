@@ -152,7 +152,7 @@ namespace Hollowtide.UI.Newcomer
             {
                 if (a.StartsWith("place:") && doneThisStep.Contains("place " + a.Substring(6))) continue;
                 if (a == "belt" && doneThisStep.Contains("belt")) continue;
-                // "Click the sawmill": he opens the card of the lit building, or of one of that kind.
+                // "Click the mason": he opens the card of the lit building, or of one of that kind.
                 if (a.StartsWith("select:"))
                 {
                     int id = tv.LookAt != 0 ? tv.LookAt : int.TryParse(a.Substring(7), out int n) ? n : FirstOf(a.Substring(7));
@@ -223,7 +223,7 @@ namespace Hollowtide.UI.Newcomer
             return list;
         }
 
-        static readonly string[] Makers = { "lumber_camp", "mine", "sawmill", "combiner" };
+        static readonly string[] Makers = { "lumber_camp", "mine", "mason", "combiner" };
         string MakerOf(string item)
         {
             if (item == "wood") return "lumber_camp";
@@ -280,7 +280,7 @@ namespace Hollowtide.UI.Newcomer
                             if (item != null && !r.outs.ContainsKey(item)) continue;
                             foreach (var input in r.ins.Keys)
                             {
-                                // A light wants every producer joined in (the green step: a second camp into the sawmill).
+                                // A light wants every producer joined in (the green step: a second camp into the maker).
                                 if (trigger == "buildingLight") { foreach (var p in Of(MakerOf(input) ?? "")) if (Join(p, maker, allow, refusals)) return true; }
                                 else if (Feed(input, maker, allow, refusals)) return true;
                             }
@@ -294,7 +294,7 @@ namespace Hollowtide.UI.Newcomer
                     {
                         var towers = Of(kind);
                         if (towers.Count < count) return Place(kind, allow, refusals);
-                        string what = item ?? (Of("sawmill").Count > 0 ? "plank" : "wood");
+                        string what = item ?? "wood";
                         foreach (var t in towers) if (!fedTowers.Contains(t) && Feed(what, t, allow, refusals)) return true;
                         return false;
                     }

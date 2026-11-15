@@ -117,9 +117,9 @@ namespace Hollowtide.UI.Check
                     Assert.Contains(socks, x => !x.input && x.side == exit);
                 }
             }
-            // The sawmill over an east to west belt: in from the east (1), out to the west (3).
+            // The mason over an east to west belt: in from the east (1), out to the west (3).
             int sIn = 0, sOut = 0;
-            foreach (var (side, input) in content.Sockets("sawmill", 0)) { if (input) sIn |= 1 << side; else sOut |= 1 << side; }
+            foreach (var (side, input) in content.Sockets("mason", 0)) { if (input) sIn |= 1 << side; else sOut |= 1 << side; }
             Assert.True(SideMath.SpliceTurn(sIn, sOut, 1, 3) >= 0);
             Assert.Equal(-1, SideMath.SpliceTurn(0, 0, 1, 3));   // a tower: no turn fits
         }

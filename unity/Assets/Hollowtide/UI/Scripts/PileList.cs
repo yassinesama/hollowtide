@@ -44,9 +44,9 @@ namespace Hollowtide.UI
         public static readonly string[] GroupNames = { "Raw", "Refined", "Ammo", "Other" };
 
         static readonly HashSet<string> RawItems = new HashSet<string> { "wood", "stone", "coal", "copper", "lapis", "silver", "gold", "sand", "clay", "frost_crystal" };
-        static readonly HashSet<string> RefinedItems = new HashSet<string> { "plank", "block", "iron", "steel", "glass", "brick" };
+        static readonly HashSet<string> RefinedItems = new HashSet<string> { "block", "iron", "steel", "glass", "brick" };
 
-        // Which group an item sits in: raw (wood, stone, ores, coal), refined (planks, blocks, iron),
+        // Which group an item sits in: raw (wood, stone, ores, coal), refined (blocks, iron),
         // ammo (arrows, bolts, pots), other. An item content adds later falls in by its name.
         public static Group GroupOf(string item)
         {

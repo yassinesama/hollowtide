@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Hollowtide.UI
 {
     // The real wall pieces under the wall ghost: shift-world's maker (WorldGame.MakeWallLook) lays the
-    // exact pieces for one line (palisade, plank, stone with merlons, a gate per material), and the
+    // exact pieces for one line (palisade, stone with merlons, a gate per material), and the
     // ghost's see through tint stays drawn over them. A line keeps its pieces while it stays on screen;
     // a line not shown in a frame is thrown away, so a drag only builds the pieces that changed.
     public class WallLooks
@@ -66,7 +66,7 @@ namespace Hollowtide.UI
             }
         }
 
-        // The wall's own gate: a plank wall gets a plank gate, a stone wall a stone gate.
-        public static string GateOf(string wall) => wall == "plank" ? "gate_plank" : wall == "stone" ? "gate_stone" : "gate";
+        // The wall's own gate: a stone wall gets a stone gate, a wooden one the plain gate.
+        public static string GateOf(string wall) => wall == "stone" ? "gate_stone" : "gate";
     }
 }

@@ -169,7 +169,7 @@ namespace Hollowtide.UI
     public class UiOutpost { public int id; public Vector2 pos; public float radius; }
     // The Hearthfire is also the base storehouse: what the hero unloads into it joins the pile.
     // Growing it is an explicit button (GrowHearthfire) that costs wood from the pile.
-    // fromPlanks: on the wood line, how many planks stand in for wood (sim's CoreBillLine.FromPlanks, 8 Nov).
+    // fromPlanks: always 0 since wood and plank became one item (15 Nov); goes once the bridge stops setting it.
     public struct UiBillLine { public string item; public int count, delivered, fromPlanks; }
 
     // First Night, from the sim's State.Tutorial. active is false outside it.
@@ -361,7 +361,7 @@ namespace Hollowtide.UI
     public sealed class RemoveBeltRun : UiCommand { public int id; }   // every belt piece joined end to end with this one
     public sealed class CancelTakeDown : UiCommand { public int id; }   // calls off a take down still under way (sim e1dbc97)
     public sealed class TutorialButton : UiCommand { public string label; }
-    public sealed class SelectBuilding : UiCommand { public int id; }   // a card opened in a tutorial: passes a "click the sawmill" step (sim, never refused)   // a guided step's button ("Got it"), sim TutorialButton(Label)
+    public sealed class SelectBuilding : UiCommand { public int id; }   // a card opened in a tutorial: passes a "click the building" step (sim, never refused)   // a guided step's button ("Got it"), sim TutorialButton(Label)
     public sealed class SetTargetRule : UiCommand { public int id; public UiTargetRule rule; }
     public sealed class SetRally : UiCommand { public int barracksId; public Vector2 pos; }
     public sealed class SetUnloaderItem : UiCommand { public int id; public string item; }   // item null clears the pick
@@ -527,7 +527,7 @@ namespace Hollowtide.UI
         public Dictionary<string, int> refund;   // for Remove: what went back to the pile, may be null
         public List<UiWallPiece> plan;            // for PlaceWall: the pieces along the line, may be null
         public Dictionary<string, int> cost;      // for PlaceWall: what the ok pieces cost, may be null
-        // What the pile really gives (sim's Result.Pays, 8 Nov): the wood taken and the planks standing in. Null until the game says.
+        // What the pile really gives (sim's Result.Pays, 8 Nov): the stone taken and the blocks standing in. Null until the game says.
         public Dictionary<string, int> pays;
         public List<UiTile> tiles;                // for PlaceBeltPiece: the tiles it adds and the old ones whose look changes, may be null
         public List<UiPieceLink> links;           // for a fork or merge: the links the placement will make, may be null
@@ -634,7 +634,7 @@ namespace Hollowtide.UI
         // frame it is called; it goes stale by itself a frame after the calls stop.
         void HoldWorkReach(Vector2 ghostPos, float radius, bool trees) { }
         // The sim's own answers for what the screen used to work out (12 Nov sweep, sim d264560). Bill: can the pile
-        // pay one of this kind now (short: null, or not_enough_<item>), what it would take (raw and planks), what it
+        // pay one of this kind now (short: null, or not_enough_<item>), what it would take (raw and refined), what it
         // lacks. GhostRange: a tower kind's range with bought research, -1 when the game cannot say.
         bool TryBill(string kind, out string shortReason, Dictionary<string, int> pays, Dictionary<string, int> missing) { shortReason = null; return false; }
         float GhostRange(string kind) => -1f;

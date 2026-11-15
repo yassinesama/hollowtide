@@ -717,7 +717,13 @@ namespace Hollowtide.UI
         // Sends without waiting; the answer floats over the spot when it comes back.
         void Send(UiCommand cmd, Vector2? at = null)
         {
-            Game.Send(cmd, r => { if (at.HasValue) Applied(cmd, r, at.Value); });
+            Game.Send(cmd, r =>
+            {
+                if (at.HasValue) Applied(cmd, r, at.Value);
+                // A building order with nowhere to float its answer: a refusal still shows, in the middle (15 Nov: a button
+                // lit from CheckMemo's last answer may meet a game that now says no, and that is never silent).
+                else if (!r.ok && (TargetOf(cmd) != 0 || cmd is Remove)) { Say(Catalog.ReasonText(r.reason, Game.State, TargetOf(cmd))); Refused(r.reason, null); }
+            });
         }
 
         void Applied(UiCommand cmd, UiResult r, Vector2 at)

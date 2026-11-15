@@ -1384,7 +1384,7 @@ namespace Hollowtide.UI
             var total = new Dictionary<string, int>();
             foreach (var c in cmds)
             {
-                if (!game.TryCheck(c, out var r) || r.plan == null || r.plan.Count == 0) return false;
+                if (!CheckMemo.TryCheck(game, c, out var r) || r.plan == null || r.plan.Count == 0) return false;   // the last plan while the game has none (15 Nov)
                 any = true;
                 int upgradeEdges = 0;
                 foreach (var w in r.plan)

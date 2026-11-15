@@ -86,7 +86,7 @@ Shader "Hollowtide/EmergeToon"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            #include "../../../Resources/World/LookView.hlsl"
+            #include "../../../Resources/World/LookViewColour.hlsl"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);

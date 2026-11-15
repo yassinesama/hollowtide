@@ -1897,6 +1897,10 @@ namespace Hollowtide.Core
         /// <summary>How far an enemy's edge stays from a wall's line when it walks up to strike it: 0.15 m, 0.4 m from rules level 11 (14 Nov, HisBuilds 16: bodies drawn in the planks).</summary>
         float WallTouchMargin => Rules >= RulesWallStandOff ? WallStandOff : 0.15f;
         const float WallStandOff = 0.4f;
+        /// <summary>How far a body nearer than the stand-off is eased out per step (1 m a second at 20 ticks).</summary>
+        const float StandOffEase = 0.05f;
+        /// <summary>Level 11, per wall slot: how many struck it last tick, and how many of those have struck again this tick (their places are kept for them).</summary>
+        [SaveAdded(2)] int[] wallHeldLast, wallHeldSeen;
         /// <summary>What the look one tile ahead for a blocker adds from level 11: a body held 0.4 m off the line still sees the wall it faces, even walking at a slant.</summary>
         float AheadExtra => Rules >= RulesWallStandOff ? WallStandOff + 0.1f : 0f;
 
@@ -1941,11 +1945,14 @@ namespace Hollowtide.Core
                     float line = alongY ? centre.y + (side == 0 ? half : -half) : centre.x + (side == 1 ? half : -half);
                     float sign = (side == 0 || side == 1) ? -1f : 1f;                          // the way away from the wall, back toward the body
                     float db = ((alongY ? b.y : b.x) - line) * sign, da = ((alongY ? a.y : a.x) - line) * sign;
-                    if (db < need && db < da)                                                  // too near and coming nearer
+                    if (db < need)
                     {
-                        float keep = line + sign * Math.Min(need, Math.Max(da, 0f));
+                        // Too near: coming nearer it stops where it was (held by the wall); already too near (it came round the wall's end and
+                        // slides along it) it is eased out, 0.05 m a step, never pushed further in.
+                        float keepD = Math.Max(db, Math.Min(need, Math.Max(da, 0f) + StandOffEase));
+                        if (db < da) held = wall;
+                        float keep = line + sign * keepD;
                         if (alongY) b = new Vec2(b.x, keep); else b = new Vec2(keep, b.y);
-                        held = wall;
                     }
                     break;   // the nearest wall that way is the one that counts
                 }
@@ -2156,8 +2163,19 @@ namespace Hollowtide.Core
                 int cap = Tables.Walls[w.Kind].MaxAttackersPerEdge;
                 if (cap > 0)
                 {
-                    if (w.AttackersTick != Tick) { w.AttackersTick = Tick; w.Attackers = 0; }
-                    if (w.Attackers >= cap) // the first ones by slot hold the edge; the rest wait
+                    bool keeps = Rules >= RulesWallStandOff;   // level 11: who holds a place keeps it; a newcomer takes only a free one
+                    bool holder = keeps && Enemies.state[s] == (byte)EnemyState.Attacking && Enemies.targetId[s] == blockerId;
+                    if (keeps && (wallHeldLast == null || wallHeldLast.Length < Walls.High)) { Array.Resize(ref wallHeldLast, Math.Max(64, Walls.High * 2)); Array.Resize(ref wallHeldSeen, wallHeldLast.Length); }
+                    if (w.AttackersTick != Tick)
+                    {
+                        if (keeps) { wallHeldLast[ws] = w.AttackersTick == Tick - 1 ? w.Attackers : 0; wallHeldSeen[ws] = 0; }
+                        w.AttackersTick = Tick; w.Attackers = 0;
+                    }
+                    int reserved = 0;
+                    if (keeps) { if (holder) wallHeldSeen[ws]++; else reserved = Math.Max(0, wallHeldLast[ws] - wallHeldSeen[ws]); }
+                    // 15 Nov: under 11 the first ones by slot took the places afresh each tick, so a late arrival with a lower slot displaced a holder
+                    // and struck at once (four opening blows for two places; a capped piece fell 2 s sooner than under 10).
+                    if (w.Attackers + reserved >= cap) // the first ones by slot hold the edge (from level 11: the ones already on it); the rest wait
                     {
                         if (Rules >= RulesWallQueue && WallSpotWithRoom(s, k, ws, out var room)) { Enemies.unstickX[s] = room.x; Enemies.unstickY[s] = room.y; Enemies.unstickLeft[s] = Vec2.Dist(new Vec2(Enemies.x[s], Enemies.y[s]), room) / Math.Max(0.1f, k.Speed) + 1f; }   // 14 Nov: next tick it walks to a piece with room
                         Enemies.state[s] = (byte)EnemyState.Idle;

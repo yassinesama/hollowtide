@@ -186,9 +186,10 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_kind_with_a_cap_lets_only_that_many_hit_one_edge_and_the_rest_wait()
         {
             Assert.InRange(TicksToBreakAWall(0), 1, 20 * 4);                // ten walkers, 5 damage a second each, 100 hit points
-            // Two of them: about ten seconds. Measured 15 Nov: 189 ticks under level 10, 168 under 11 (held 0.4 m off the line, a fresh walker takes a
-            // free place a little sooner; each strikes on its own cooldown). The cap itself: never more than two blows on one piece in a tick.
-            Assert.InRange(TicksToBreakAWall(2), 20 * 8, 20 * 12);
+            // Two of them: about ten seconds. Measured 15 Nov: 189 ticks under level 10, 187 under 11 (it was 168 before the holders kept their places:
+            // a late arrival with a lower slot took a place from one already striking, four opening blows for two places). The cap itself: never more
+            // than two blows on one piece in a tick.
+            Assert.InRange(TicksToBreakAWall(2), 20 * 9, 20 * 12);
             Assert.InRange(mostOnOnePiece, 1, 2);
         }
 

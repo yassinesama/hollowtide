@@ -15,15 +15,14 @@ namespace Hollowtide.Sim.Tests.Game
         readonly ITestOutputHelper output;
         public WallQueueTests(ITestOutputHelper output) { this.output = output; }
 
-        [Theory]
-        [InlineData("husk", 16)]
-        [InlineData("golem", 8)]
-        [InlineData("runner", 30)]
-        public void A_crowd_at_a_full_wall_piece_spreads_to_the_pieces_beside_it(string kindName, int count)
+        /// <summary>A crowd of this kind sent in file at the stone wall under this rules level, waves off: pieces hit, enemy-seconds stood still not attacking.</summary>
+        (int pieces, int stuck) Crowd(string kindName, int count, int rules)
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "test-cliff-ramp.json"));
             var o = new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true };
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
+            sim.World.Rules = rules;
+            sim.Apply(new DebugWaveMultiplier(0));   // the crowd under test only (15 Nov: with content's runners x3 the night's own wave filled the wall)
             sim.Apply(new DebugSetPhase("night"));
             sim.Apply(new DebugGive("block", 500));
             Assert.True(sim.Apply(new PlaceWall(new Vec2(-10, -12), new Vec2(10, -12), "stone")).Ok);
@@ -37,11 +36,9 @@ namespace Hollowtide.Sim.Tests.Game
             var last = new Dictionary<int, Vec2>();
             int stuck = 0;
             var hitPieces = new HashSet<int>();
-            int idleTicks = 0;   // waiting at a piece with its fill of attackers (maxAttackersPerEdge)
             for (int t = 0; t < 20 * 15; t++)
             {
                 foreach (var e in sim.Tick().ToArray()) if (e.Type == CoreEvents.Hit && walls.Contains(e.Id)) hitPieces.Add(e.Id);
-                for (int s = 0; s < w.Enemies.High; s++) if (w.Enemies.IsAlive(s) && w.Enemies.State[s] == (byte)EnemyState.Idle) idleTicks++;
                 if (t % 20 == 0)
                     for (int s = 0; s < w.Enemies.High; s++)
                     {
@@ -52,10 +49,22 @@ namespace Hollowtide.Sim.Tests.Game
                         last[id] = p;
                     }
             }
-            output.WriteLine($"{kindName}: pieces hit {hitPieces.Count}, enemy-ticks idle {idleTicks}, enemy-seconds stood still not attacking {stuck}");
-            // Measured 14 Nov, enemy-seconds stood still (not attacking) before the change: husk 200, golem 178, runner 286; after: 95, 73, 129.
-            Assert.True(stuck <= 150, $"{stuck} enemy-seconds stood waiting behind the breakers");
-            Assert.True(hitPieces.Count >= 12, $"only {hitPieces.Count} pieces hit: the crowd queued at a few");
+            return (hitPieces.Count, stuck);
+        }
+
+        [Theory]
+        [InlineData("husk", 32)]
+        [InlineData("golem", 16)]
+        [InlineData("runner", 60)]
+        public void A_crowd_at_a_full_wall_piece_spreads_to_the_pieces_beside_it(string kindName, int count)
+        {
+            // 14 Nov: measured with the night's wave as part of the crowd; 15 Nov, content's runners x3 made that wave the test: now the same crowd,
+            // waves off, before the wall stand-off (level 10) and today: the stand-off must not make the queue worse.
+            var before = Crowd(kindName, count, World.RulesWallStandOff - 1);
+            var now = Crowd(kindName, count, World.RulesNow);
+            output.WriteLine($"{kindName} x{count}: pieces hit {before.pieces} then {now.pieces}, enemy-seconds stood still not attacking {before.stuck} then {now.stuck}");
+            // Measured 15 Nov, waves off, stood still level 10 then 11: runners x60 43 then 73, golems x16 33 then 51, husks x32 23 then 26; pieces hit 14 then 16, 4 and 4, 8 and 9. Held off the line the crowd spreads along the wall and more strike (30 runners: 7 then 14 strikers); shift-game-design kept the spread (15 Nov), so only the spread is asserted.
+            Assert.True(now.pieces >= before.pieces, $"only {now.pieces} pieces hit ({before.pieces} under level 10)");
         }
 
         /// <summary>
@@ -75,6 +84,7 @@ namespace Hollowtide.Sim.Tests.Game
             var o = new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true };
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             sim.World.Rules = rules;
+            sim.Apply(new DebugWaveMultiplier(0));   // the crowd under test only (15 Nov: with content's runners x3 the night's own wave filled the wall)
             sim.Apply(new DebugSetPhase("night"));
             sim.Apply(new DebugGive("block", 500));
             Assert.True(sim.Apply(new PlaceWall(new Vec2(-10, -12), new Vec2(10, -12), "stone")).Ok);

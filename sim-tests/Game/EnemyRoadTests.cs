@@ -1,4 +1,6 @@
 using System.IO;
+using System.Linq;
+using Newtonsoft.Json.Linq;
 using Hollowtide.Core;
 using Hollowtide.Game;
 using Xunit;
@@ -69,11 +71,13 @@ namespace Hollowtide.Sim.Tests.Game
             var s = sim.State;
             Assert.Equal(1, s.NextNightNumber);
             var line = Assert.Single(s.NextNight);
-            Assert.Equal(("runner", 80, 2, 20f, false), (line.Kind, line.Count, line.Groups, line.SecondsApart, line.Boss));
+            var first = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "mountain-hold.json")))["waves"]["nights"].First(n => (int)n["night"] == 1)["perRift"].First(r => (string)r["enemy"] == "runner");   // 15 Nov: read from the map (runners x3, content 5972bb6)
+            Assert.Equal(("runner", (int)first["count"], (int)first["groups"], (float)first["secondsApart"], false), (line.Kind, line.Count, line.Groups, line.SecondsApart, line.Boss));
             for (int i = 0; i < 20 * 5 && s.Clock.Phase != Phase.Night; i++) sim.Tick();
             Assert.Equal(Phase.Night, s.Clock.Phase);
             Assert.Equal(2, s.NextNightNumber);
-            Assert.Equal((160, 4), (s.NextNight[0].Count, s.NextNight[0].Groups));
+            var second = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "mountain-hold.json")))["waves"]["nights"].First(n => (int)n["night"] == 2)["perRift"].First(r => (string)r["enemy"] == "runner");
+            Assert.Equal(((int)second["count"], (int)second["groups"]), (s.NextNight[0].Count, s.NextNight[0].Groups));
         }
 
         [Fact]

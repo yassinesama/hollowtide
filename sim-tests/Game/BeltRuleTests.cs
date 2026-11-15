@@ -23,6 +23,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), log.Seed, new SimOptions { MaxRing = log.Ring, CrowdSpacingScale = 1f });
             sim.World.LegacyBeltJoins = true;
             log.RulesOn(sim);                                                                     // begun before the 14 Nov rules
+            sim.Apply(new DebugWaveMultiplier(0));   // 15 Nov: his layout without the nights (content's runners x3 broke it down before the belts under test)
             bool switched = false;
             foreach (var (tick, cmd) in log.Commands)
             {
@@ -69,6 +70,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(log.LegacyBelts);                                                         // no build stamp: begun before 12 Nov
             // His game as saved just after the north belt (tick 12409), resumed on this build.
             var cut = lines.Where(l => !l.Contains("\"tick\"") || int.Parse(l.Split(':')[1].Split(',')[0]) <= 12409).ToArray();
+            cut = cut.Take(1).Concat(new[] { "{\"tick\":0,\"cmd\":\"DebugWaveMultiplier\",\"args\":{\"Multiplier\":0}}" }).Concat(cut.Skip(1)).ToArray();   // 15 Nov: without the nights, as Play
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", Path.GetFileName(log.Map)));
             var sim = Hollowtide.Game.Sim.Resume(map, G.RealContent(), string.Join("\n", cut) + "\n", new SimOptions { CrowdSpacingScale = 1f });
             G.Run(sim, 10);

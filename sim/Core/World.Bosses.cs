@@ -298,6 +298,7 @@ namespace Hollowtide.Core
             byte ground = Grid.TerrainAt(next);
             bool rockOrWater = ground == Grid.Mountain || (Grid.SolidTerrain(ground, lakesFrozen) && ground != Grid.Forest && !SwimsIn(k, cb));
             if (ca != cb && (rockOrWater || Grid.WallBetween(ca, cb) != 0 || (Grid.blocker[cb] != 0 && Grid.blocker[cb] != Grid.blocker[ca]))) { e.unstickLeft[s] = 0; return; }
+            if (!k.Flies && !k.Ethereal && Rules >= RulesWallStandOff) next = KeepOffWalls(k, pos, next);   // level 11: this walk too stays off a wall's line
             e.x[s] = next.x; e.y[s] = next.y;
             FaceEnemy(s, dir);
             e.state[s] = (byte)EnemyState.Walking;

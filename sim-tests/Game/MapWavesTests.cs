@@ -34,7 +34,8 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Start(Hold());
             Assert.NotSame(sim.Content.Waves, sim.Waves);
             var one = Assert.Single(Night(sim, 1));
-            Assert.Equal(("runner", 80, 2, 20f), (sim.Content.Tables.Enemies[one.Enemy].Name, one.Count, one.Groups, one.SecondsApart));
+            var first = JObject.Parse(HoldText())["waves"]["nights"].First(n => (int)n["night"] == 1)["perRift"].First(r => (string)r["enemy"] == "runner");   // 15 Nov: read from the map (runners x3, content 5972bb6)
+            Assert.Equal(("runner", (int)first["count"], (int)first["groups"], (float)first["secondsApart"]), (sim.Content.Tables.Enemies[one.Enemy].Name, one.Count, one.Groups, one.SecondsApart));
             var six = Night(sim, 6).First(e => sim.Content.Tables.Enemies[e.Enemy].Name == "runner");   // night 6 brings the second wave's kinds beside the runners
             var row = JObject.Parse(HoldText())["waves"]["nights"].First(n => (int)n["night"] == 6)["perRift"].First(r => (string)r["enemy"] == "runner");
             Assert.Equal(((int)row["count"], (int)row["groups"]), (six.Count, six.Groups));         // as the map's file says

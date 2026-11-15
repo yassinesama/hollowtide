@@ -289,6 +289,35 @@ namespace Hollowtide.UI.Test
                 Debug.Log("ui shot: performance numbers on, first line '" + first + "'");
                 if (first == null || !first.Contains("frames a second")) perfWrong.Append("ui-20p-perf-on.png: no 'frames a second' line, saw '" + first + "'\n");
                 if (ui.Perf.Shown.Exists(l => l.Contains("waiting"))) perfWrong.Append("ui-20p-perf-on.png: the game's numbers say 'waiting' though a sample is there\n");
+                // 20p2. The Drawing block (15 Nov): before world fills LookHooks its lists show greyed; with a stand-in world
+                // (all switches on, the normal view), a click on Black outlines turns it off, a click on the depth view shows it,
+                // and the plain line explains that view.
+                {
+                    int greyedNone = ui.Perf.GreyedButtons, shownNone = ui.Perf.DrawButtons;
+                    var keepSw = LookHooks.Switches; var keepSet = LookHooks.Set; var keepViews = LookHooks.Views; var keepShow = LookHooks.Show; var keepShowing = LookHooks.Showing; var keepMs = LookHooks.FrameMs;
+                    var standOn = new System.Collections.Generic.HashSet<string>();
+                    foreach (var (id, _) in DrawPlan.DefaultSwitches) standOn.Add(id);
+                    string standView = DrawPlan.Normal;
+                    LookHooks.Switches = () => { var l = new System.Collections.Generic.List<(string, string, bool)>(); foreach (var (id, label) in DrawPlan.DefaultSwitches) l.Add((id, label, standOn.Contains(id))); return l; };
+                    LookHooks.Set = (k, v) => { if (v) standOn.Add(k); else standOn.Remove(k); };
+                    LookHooks.Views = () => new System.Collections.Generic.List<(string, string)>(DrawPlan.DefaultViews);
+                    LookHooks.Show = k => standView = k;
+                    LookHooks.Showing = () => standView;
+                    LookHooks.FrameMs = () => 12.5f;
+                    yield return new WaitForSecondsRealtime(PerfPlan.Refresh + 0.1f);
+                    ui.Perf.DrawClick("outlines", true);
+                    ui.Perf.DrawClick("depth", false);
+                    yield return Frames(2);
+                    Debug.Log("ui shot: drawing block, greyed with no hooks " + greyedNone + " of " + shownNone + ", greyed now " + ui.Perf.GreyedButtons + ", outlines " + (standOn.Contains("outlines") ? "on" : "off") + ", showing " + standView + ", numbers '" + ui.Perf.DrawNumbers + "', words '" + ui.Perf.DrawWords + "'");
+                    yield return Shot(dir, "ui-20p2-drawing-block.png");
+                    int all = DrawPlan.DefaultSwitches.Length + DrawPlan.DefaultViews.Length;
+                    if (greyedNone != all || shownNone != all) perfWrong.Append("ui-20p2-drawing-block.png: with no hooks from world " + greyedNone + " of " + shownNone + " buttons greyed, wanted all " + all + "\n");
+                    if (ui.Perf.GreyedButtons != 0) perfWrong.Append("ui-20p2-drawing-block.png: " + ui.Perf.GreyedButtons + " buttons still greyed with the hooks filled\n");
+                    if (standOn.Contains("outlines") || standView != "depth") perfWrong.Append("ui-20p2-drawing-block.png: the clicks did not switch the outlines off and show the depth view\n");
+                    if (ui.Perf.DrawWords == null || !ui.Perf.DrawWords.StartsWith("How far things are")) perfWrong.Append("ui-20p2-drawing-block.png: the line says '" + ui.Perf.DrawWords + "', wanted the depth view's words\n");
+                    if (ui.Perf.DrawNumbers != "12.5 ms a picture") perfWrong.Append("ui-20p2-drawing-block.png: the big line says '" + ui.Perf.DrawNumbers + "'\n");
+                    LookHooks.Switches = keepSw; LookHooks.Set = keepSet; LookHooks.Views = keepViews; LookHooks.Show = keepShow; LookHooks.Showing = keepShowing; LookHooks.FrameMs = keepMs;
+                }
                 ui.Perf.Set(false);
                 yield return Frames(2);
                 yield return Shot(dir, "ui-20p-perf-off.png");

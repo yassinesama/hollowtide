@@ -27,9 +27,10 @@ namespace Hollowtide.UI
         {
             back = UiKit.Image("perf panel", parent, new Color(0.08f, 0.06f, 0.05f, 0.82f));
             root = back.rectTransform;
-            root.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-8, -100), new Vector2(300, 40));
+            root.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-8, -100), new Vector2(Wide, 40));
             back.raycastTarget = false;
             On = PlayerPrefs.GetInt(PerfPlan.PrefKey, 0) == 1;
+            BuildDrawing();
             root.gameObject.SetActive(On);
         }
 
@@ -67,7 +68,133 @@ namespace Hollowtide.UI
                 lines[i].color = shown[i].level == PerfPlan.Level.Red ? UiKit.Bad : shown[i].level == PerfPlan.Level.Orange ? UiKit.Flame : UiKit.Text;
                 tips[i] = shown[i].words + ". " + shown[i].tip;
             }
-            root.sizeDelta = new Vector2(300, shown.Count * 20 + 10);
+            float linesH = shown.Count * 20 + 10;
+            drawRoot.anchoredPosition = new Vector2(0, -linesH);
+            RefreshDrawing();
+            root.sizeDelta = new Vector2(Wide, linesH + DrawingHeight);
+        }
+
+        // ----- the Drawing block (15 Nov): every drawing step on or off in any mix, or one hidden picture alone, the frame
+        // time big beside them and one plain line on the step under the pointer (or the last one clicked). World owns the
+        // steps and their labels (LookHooks); before it fills them, its lists show greyed. Nothing is saved between launches.
+        const float Wide = 340f, BtnW = 156f, BtnH = 24f, Gap = 4f;
+        RectTransform drawRoot;
+        Text drawNumbers, drawWords, switchHeading, viewHeading;
+        float DrawingHeight;
+        sealed class Slot { public Button button; public Image back; public Text text; public string id, label; public bool on, can; }
+        readonly List<Slot> switchSlots = new List<Slot>(), viewSlots = new List<Slot>();
+        Slot clicked, hover;
+        bool clickedSwitch, hoverSwitch, hoverNumbers;
+        public string DrawWords => drawWords != null ? drawWords.text : null;   // shots
+        public string DrawNumbers => drawNumbers != null ? drawNumbers.text : null;   // shots
+        public int GreyedButtons { get { int n = 0; foreach (var l in new[] { switchSlots, viewSlots }) foreach (var d in l) if (d.button.gameObject.activeSelf && !d.button.interactable) n++; return n; } }   // shots
+        public int DrawButtons { get { int n = 0; foreach (var l in new[] { switchSlots, viewSlots }) foreach (var d in l) if (d.button.gameObject.activeSelf) n++; return n; } }   // shots
+
+        void BuildDrawing()
+        {
+            var go = new GameObject("drawing block", typeof(RectTransform));
+            drawRoot = (RectTransform)go.transform;
+            drawRoot.SetParent(root, false);
+            drawRoot.anchorMin = drawRoot.anchorMax = drawRoot.pivot = new Vector2(0, 1);
+            var title = UiKit.Label("drawing title", drawRoot, "Drawing", 15, UiKit.Gold, TextAnchor.MiddleLeft, true);
+            title.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -4), new Vector2(Wide - 20, 20));
+            drawNumbers = UiKit.Label("drawing numbers", drawRoot, "", 22, UiKit.Text, TextAnchor.MiddleLeft, true);
+            drawNumbers.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -26), new Vector2(Wide - 20, 28));
+            drawNumbers.raycastTarget = true;
+            Hover(drawNumbers.gameObject, () => { hoverNumbers = true; }, () => { hoverNumbers = false; });
+            switchHeading = Heading("On or off, any mix");
+            viewHeading = Heading("Show only");
+            drawWords = UiKit.Label("drawing words", drawRoot, "", 13, UiKit.TextDim, TextAnchor.UpperLeft);
+            drawWords.horizontalOverflow = HorizontalWrapMode.Wrap; drawWords.verticalOverflow = VerticalWrapMode.Overflow;
+            RefreshDrawing();
+        }
+
+        Text Heading(string words)
+        {
+            var h = UiKit.Label("drawing heading", drawRoot, words, 12, UiKit.TextDim, TextAnchor.MiddleLeft);
+            return h;
+        }
+
+        void Hover(GameObject go, System.Action enter, System.Action exit)
+        {
+            var trig = go.GetComponent<EventTrigger>() ?? go.AddComponent<EventTrigger>();
+            var e = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            e.callback.AddListener(_ => { enter(); RefreshDrawing(); });
+            var x = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            x.callback.AddListener(_ => { exit(); RefreshDrawing(); });
+            trig.triggers.Add(e); trig.triggers.Add(x);
+        }
+
+        Slot NewSlot(List<Slot> into, bool isSwitch)
+        {
+            var slot = new Slot();
+            var b = UiKit.Button("drawing " + (isSwitch ? "switch " : "view ") + into.Count, drawRoot, "", 12, () => DrawClick(slot.id, isSwitch));
+            slot.button = b; slot.back = b.GetComponent<Image>(); slot.text = b.GetComponentInChildren<Text>();
+            slot.text.horizontalOverflow = HorizontalWrapMode.Wrap; slot.text.resizeTextForBestFit = true; slot.text.resizeTextMinSize = 9; slot.text.resizeTextMaxSize = 12;
+            Hover(b.gameObject, () => { hover = slot; hoverSwitch = isSwitch; }, () => { if (hover == slot) hover = null; });
+            into.Add(slot);
+            return slot;
+        }
+
+        // A click: a switch flips, a view replaces the game ("normal" puts the game back).
+        public void DrawClick(string id, bool isSwitch)
+        {
+            var slot = (isSwitch ? switchSlots : viewSlots).Find(x => x.id == id && x.button.gameObject.activeSelf);
+            if (slot == null || !slot.can) return;
+            clicked = slot; clickedSwitch = isSwitch;
+            if (isSwitch) { LookHooks.Set?.Invoke(id, !slot.on); Debug.Log("ui: drawing, " + id + (slot.on ? " off" : " on")); }
+            else { LookHooks.Show?.Invoke(id); Debug.Log("ui: drawing, show only " + id); }
+            RefreshDrawing();
+        }
+
+        // Lays the buttons out from world's lists (or the greyed defaults) and fills the numbers and the plain line.
+        void RefreshDrawing()
+        {
+            if (drawRoot == null) return;
+            float ms = LookHooks.FrameMs != null ? LookHooks.FrameMs() : frames.Average;
+            drawNumbers.text = DrawPlan.Numbers(ms);
+            var lv = PerfPlan.Frame(ms);
+            drawNumbers.color = lv == PerfPlan.Level.Red ? UiKit.Bad : lv == PerfPlan.Level.Orange ? UiKit.Flame : UiKit.Text;
+            var switches = LookHooks.Switches?.Invoke();
+            var views = LookHooks.Views?.Invoke();
+            string showing = LookHooks.Showing != null ? LookHooks.Showing() : DrawPlan.Normal;
+            float y = 58f;
+            y = Lay(switchHeading, switchSlots, true, y, switches != null, i => switches != null ? (switches[i].id, switches[i].label, switches[i].on) : (DrawPlan.DefaultSwitches[i].id, DrawPlan.DefaultSwitches[i].label, false),
+                switches != null ? switches.Count : DrawPlan.DefaultSwitches.Length, LookHooks.Set != null);
+            y = Lay(viewHeading, viewSlots, false, y, views != null, i => views != null ? (views[i].id, views[i].label, views[i].id == showing) : (DrawPlan.DefaultViews[i].id, DrawPlan.DefaultViews[i].label, false),
+                views != null ? views.Count : DrawPlan.DefaultViews.Length, LookHooks.Show != null);
+            if (hover != null && !hover.button.gameObject.activeSelf) hover = null;
+            if (clicked != null && !clicked.button.gameObject.activeSelf) clicked = null;
+            var about = hover ?? clicked;
+            bool aboutSwitch = hover != null ? hoverSwitch : clickedSwitch;
+            drawWords.text = hoverNumbers ? DrawPlan.NumbersTip
+                : about != null ? DrawPlan.Words(about.id, about.label, aboutSwitch) + (about.can ? "" : DrawPlan.NotYet)
+                : DrawPlan.Hint;
+            drawWords.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -y), new Vector2(Wide - 20, 70));
+            DrawingHeight = y + 74f;
+            drawRoot.sizeDelta = new Vector2(Wide, DrawingHeight);
+        }
+
+        float Lay(Text heading, List<Slot> slots, bool isSwitch, float y, bool fromWorld, System.Func<int, (string id, string label, bool on)> at, int count, bool canSend)
+        {
+            heading.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -y), new Vector2(Wide - 20, 16));
+            y += 18f;
+            while (slots.Count < count) NewSlot(slots, isSwitch);
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var d = slots[i];
+                bool used = i < count;
+                d.button.gameObject.SetActive(used);
+                if (!used) continue;
+                var (id, label, on) = at(i);
+                d.id = id; d.label = label; d.can = fromWorld && canSend; d.on = d.can && on;
+                d.button.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10 + (i % 2) * (BtnW + Gap), -y - (i / 2) * (BtnH + Gap)), new Vector2(BtnW, BtnH));
+                d.button.interactable = d.can;
+                d.text.text = label;
+                d.text.color = !d.can ? UiKit.TextDim : d.on ? Color.black : UiKit.Text;
+                d.back.color = !d.can ? new Color(0.2f, 0.18f, 0.16f, 0.6f) : d.on ? UiKit.Gold : new Color(0.25f, 0.21f, 0.17f, 1f);
+            }
+            return y + ((count + 1) / 2) * (BtnH + Gap) + 4f;
         }
 
         Text NewLine(int i)

@@ -106,6 +106,7 @@ namespace Hollowtide.World
                 "perfquick" => PerfQuickScene(),
                 "lookshots" => LookShotsScene(),
                 "saveplay" => SavePlayScene(),
+                "savenight6" => SaveNight6Scene(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -1203,8 +1204,11 @@ namespace Hollowtide.World
             // ranks walking out as wide as the portal once night falls.
             ui.Send(new DebugSetPhase { phase = "Dusk" }, r => Debug.Log("dusk: " + (r.ok ? "ok" : r.reason)));
             ui.Send(new SetSpeed { speed = 2 }, _ => { }); runner.SetSpeed(2);
-            yield return WaitFor(() => Cur.Phase == 1 && Cur.RiftChosen >= 0, 30f);
+            yield return WaitFor(() => Cur.Phase >= 1, 30f);
+            // Tonight's rift; on a boss night every rift sends and the sim names none (-1): the first with a wave written for tonight.
             int rift = Cur.RiftChosen;
+            for (int i = 0; rift < 0 && i < Cur.RiftCount; i++) if (Cur.RiftOpen[i] && Cur.RiftWave[i].Count > 0) rift = i;
+            for (int i = 0; rift < 0 && i < Cur.RiftCount; i++) if (Cur.RiftOpen[i]) rift = i;
             Check("dusk chose tonight's rift", rift >= 0 && runner.Map != null && rift < runner.Map.Rifts.Count, $"rift {rift}, phase {Cur.Phase}");
             if (rift >= 0 && runner.Map != null && rift < runner.Map.Rifts.Count)
             {
@@ -1459,7 +1463,14 @@ namespace Hollowtide.World
         // saveplay -savefile <his save .txt> (15 Nov, design: the save test on a new sim): his day 5 save resumes by its state, at its day,
         // under today's rules level; then the game plays on at speed 3 through dusk into the night and 60 s of it, a line every 10 s with the
         // enemies alive and the largest count; no command is sent, so any refusal or exception is the game's own.
-        IEnumerator SavePlayScene()
+        IEnumerator SavePlayScene() => SavePlay(keepFire: false);
+        // savenight6 (15 Nov, design): the same with the fire kept lit (admin's fire immortal), so the game reaches day 6: by day nothing
+        // gathers (alive enemies never climb by day), and at dusk the pictures of tonight's portal and of the ranks walking out of it.
+        IEnumerator SaveNight6Scene() => SavePlay(keepFire: true);
+
+        static string OutcomeName(byte o) => o == 0 ? "running" : o == 1 ? "won" : "lost";
+
+        IEnumerator SavePlay(bool keepFire)
         {
             bool loaded = false;
             yield return LoadHisSave(ok => loaded = ok);
@@ -1469,23 +1480,96 @@ namespace Hollowtide.World
             yield return AskSim(sim => $"{sim.World.Rules}", r => rules = r);
             Check("his save resumes at its day under today's rules", day0 == 5 && rules == $"{Hollowtide.Core.World.RulesNow}", $"day {day0}, phase {Cur.Phase}, rules {rules} (today {Hollowtide.Core.World.RulesNow})");
             var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
-            if (rig != null) { CameraRig.NoInput = true; rig.Locked = false; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY), 46f); }
+            var hearth = WorldKit.ToWorld(Cur.HearthX, Cur.HearthY);
+            if (rig != null) { CameraRig.NoInput = true; rig.Locked = false; rig.Jump(hearth, 46f); }
+            if (keepFire) ui.Send(new DebugFireImmortal { on = true }, r => Debug.Log("fire immortal: " + (r.ok ? "on" : r.reason)));
             ui.Send(new SetSpeed { speed = 3 }, _ => { }); runner.SetSpeed(3);
-            int most = 0, lines = 0; bool night = false; float nightAt = 0f, start = Time.realtimeSinceStartup;
-            while (Time.realtimeSinceStartup - start < 240f)
+            int most = 0, lines = 0, lastTick = Cur.Tick, stalls = 0, dayMost = -1, dayFirst = -1;
+            bool night = false, day6 = false, duskShots = false; float nightAt = 0f, start = Time.realtimeSinceStartup;
+            float limit = keepFire ? 420f : 240f;
+            string dir = System.IO.Path.Combine(Application.dataPath, "../../Logs/savenight6");
+            if (keepFire) System.IO.Directory.CreateDirectory(dir);
+            while (Time.realtimeSinceStartup - start < limit)
             {
-                yield return new WaitForSecondsRealtime(10f);
+                yield return new WaitForSecondsRealtime(keepFire ? 5f : 10f);
                 var c = Cur; int alive = 0;
                 for (int i = 0; i < c.Enemies.High; i++) if (c.Enemies.Alive[i]) alive++;
                 most = Mathf.Max(most, alive);
-                Debug.Log($"parade {scene}: tick {c.Tick}, day {c.Day}, phase {c.Phase}, enemies alive {alive} (most {most}), buildings {c.BuildingCount}, frame {PerfLog.Latest.FrameMs:0.0} ms");
+                // Why the game stands still when it does: ended, paused by the sim or the runner, or a real stall (it should step and does not).
+                string why = "";
+                if (c.Tick == lastTick)
+                {
+                    why = c.Outcome != 0 ? $", stopped: the game {OutcomeName(c.Outcome)}"
+                        : c.Speed == 0 ? ", stopped: the sim's own speed is 0"
+                        : runner.Speed == 0 ? ", stopped: the runner is paused"
+                        : $", STALL: the sim does not step (runner speed {runner.Speed}, sim speed {c.Speed})";
+                    if (c.Outcome == 0 && c.Speed > 0 && runner.Speed > 0) stalls++;
+                }
+                lastTick = c.Tick;
+                Debug.Log($"parade {scene}: tick {c.Tick}, day {c.Day}, phase {c.Phase}, {OutcomeName(c.Outcome)}, fire {c.HearthHp:0}/{c.HearthMaxHp:0}, enemies alive {alive} (most {most}), buildings {c.BuildingCount}, frame {PerfLog.Latest.FrameMs:0.0} ms{why}");
                 lines++;
+                if (c.Outcome != 0) break;
                 if (!night && c.Phase == 2) { night = true; nightAt = Time.realtimeSinceStartup; }
-                if (night && Time.realtimeSinceStartup - nightAt >= 60f) break;
+                if (!keepFire && night && Time.realtimeSinceStartup - nightAt >= 60f) break;
+                if (!keepFire) continue;
+                // Day 6 by day: what is alive must not climb (nothing gathers at the portal by day any more, sim bbbebb3).
+                if (c.Day >= 6 && c.Phase == 0) { day6 = true; if (dayFirst < 0) dayFirst = alive; dayMost = Mathf.Max(dayMost, alive); }
+                if (day6 && c.Phase == 1 && !duskShots)
+                {
+                    duskShots = true;
+                    yield return DuskPortalShots(dir, rig);
+                    break;
+                }
             }
-            Check("played through dusk into the night", night, $"day {Cur.Day}, phase {Cur.Phase}, most enemies alive {most}, {lines} lines");
-            Check("the night came with enemies", most > 0, $"most {most} alive");
+            if (keepFire)
+            {
+                Check("reached day 6 by day", day6, $"day {Cur.Day}, phase {Cur.Phase}");
+                Check("nothing gathers by day on day 6", day6 && dayMost <= dayFirst, $"alive at the start of day 6 {dayFirst}, the most by day {dayMost}");
+                Check("dusk of day 6 pictured at the portal", duskShots, duskShots ? $"pictures in {dir}" : "dusk never came");
+                ui.Send(new DebugFireImmortal { on = false }, _ => { });
+            }
+            else
+            {
+                Check("played through dusk into the night", night || Cur.Outcome != 0, $"day {Cur.Day}, phase {Cur.Phase}, most enemies alive {most}, {lines} lines");
+                Check("the night came with enemies", most > 0, $"most {most} alive");
+            }
+            Check("never stalled", stalls == 0, $"{stalls} lines where the game should have stepped and did not");
+            Debug.Log($"parade {scene}: the game is {(Cur.Outcome == 0 ? "still running" : Cur.Outcome == 1 ? "won" : "lost (nobody defended it)")} at tick {Cur.Tick}, fire {Cur.HearthHp:0}/{Cur.HearthMaxHp:0}");
             Pause();
+        }
+
+        // Tonight's portal at dusk (its warning light growing), then the first ranks walking out once night falls. Tonight's rift; on a
+        // boss night the sim names none (-1): the first with a wave written for tonight.
+        IEnumerator DuskPortalShots(string dir, CameraRig rig)
+        {
+            if (rig == null || runner.Map == null) yield break;
+            int rift = Cur.RiftChosen;
+            for (int i = 0; rift < 0 && i < Cur.RiftCount; i++) if (Cur.RiftOpen[i] && Cur.RiftWave[i].Count > 0) rift = i;
+            for (int i = 0; rift < 0 && i < Cur.RiftCount; i++) if (Cur.RiftOpen[i]) rift = i;
+            if (rift < 0 || rift >= runner.Map.Rifts.Count) { Check("a portal to picture at dusk", false, $"rift {rift}"); yield break; }
+            var (_, rx, ry) = runner.Map.Rifts[rift];
+            var portal = WorldKit.ToWorld(rx, ry);
+            var toCore = new Vector2(Cur.HearthX - rx, Cur.HearthY - ry).normalized;
+            float faceYaw = Mathf.Atan2(-toCore.x, -toCore.y) * Mathf.Rad2Deg;   // the camera in front of the portal, looking into it
+            IEnumerator Picture(string name, Vector3 at, float distance, float yaw)
+            {
+                rig.Yaw = yaw; rig.Jump(at, distance);
+                for (int f = 0; f < 20; f++) yield return null;
+                string path = System.IO.Path.Combine(dir, name + ".png");
+                ScreenCapture.CaptureScreenshot(path);
+                yield return new WaitForEndOfFrame();
+                for (int f = 0; f < 5; f++) yield return null;
+                Debug.Log($"parade {scene}: picture {path}");
+            }
+            yield return WaitFor(() => NightMood.Amount > 0.5f || Cur.Phase == 2, 30f);
+            Pause();
+            yield return Picture("1-dusk-portal-warning", portal, 26f, faceYaw);
+            ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+            yield return WaitFor(() => Cur.Phase == 2, 60f);
+            yield return new WaitForSecondsRealtime(6f);   // the first ranks out
+            Pause();
+            yield return Picture("2-ranks-leaving-portal", portal + new Vector3(toCore.x, 0f, toCore.y) * 8f, 34f, faceYaw + 35f);
+            yield return Picture("3-ranks-from-above", portal + new Vector3(toCore.x, 0f, toCore.y) * 12f, 50f, faceYaw);
         }
 
         // His save from -savefile, loaded as Continue does (perfresume, closeshots); ok false with the reason in a check.

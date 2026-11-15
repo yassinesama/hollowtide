@@ -21,6 +21,21 @@ namespace Hollowtide.Headless
             log.RulesOn(sim);                                               // 14 Nov: the rules the log was begun under (World.Rules)
             if (Environment.GetEnvironmentVariable("REPLAY_PEACE") == "1") { sim.Apply(new DebugWaveMultiplier(0)); sim.Apply(new DebugHeroGodMode(true)); }   // 14 Nov: no waves, his layout without his fights (past where a replay drifts)
             sim.World.LegacyBeltJoins = log.LegacyBelts && Environment.GetEnvironmentVariable("REPLAY_NEWBELTS") != "1"; // a game begun before 12 Nov keeps the old belt joins (REPLAY_NEWBELTS=1: the new rule from the start)
+            // REPLAY_STATE=file (15 Nov): start from a state snapshot the game wrote beside the log (past where a replay from the start drifts);
+            // the log's commands before its tick are skipped.
+            var statePath = Environment.GetEnvironmentVariable("REPLAY_STATE");
+            if (!string.IsNullOrEmpty(statePath))
+            {
+                var bytes = File.ReadAllBytes(statePath);
+                int at = 0;
+                for (int i = 0; i + 4 <= bytes.Length && i < 256; i++)
+                    if (bytes[i] == (byte)'H' && bytes[i + 1] == (byte)'T' && bytes[i + 2] == (byte)'S' && bytes[i + 3] == (byte)'1') { at = i; break; }
+                if (at > 0) bytes = bytes.Skip(at).ToArray();
+                var fromState = Hollowtide.Game.Sim.ResumeState(MapData.FromFile(mapPath), ContentSet.FromDirectory(content), bytes, new SimOptions { MaxRing = log.Ring, CrowdSpacingScale = 1f, FireCannotGoOut = Environment.GetEnvironmentVariable("REPLAY_FIREON") == "1" });
+                fromState.World.LegacyBeltJoins = sim.World.LegacyBeltJoins;
+                sim = fromState;
+                Console.WriteLine($"started from the state at tick {sim.TickCount}");
+            }
             Console.WriteLine($"replay {file}: map {log.Map}, ring {log.Ring}, seed {log.Seed}, {log.Commands.Count} commands, written by sim {log.SimCommit ?? "unstamped"} content {log.ContentCommit ?? "unstamped"}, replayed by sim {SimBuild.Commit}");
             if (log.SimCommit != null && log.SimCommit != "dev" && SimBuild.Commit != "dev" && log.SimCommit != SimBuild.Commit) Console.WriteLine("WARNING: another sim wrote this log; check out that commit to replay it exactly");
             int refused = 0;
@@ -53,6 +68,7 @@ namespace Hollowtide.Headless
             foreach (var (tick, cmd) in log.Commands)
             {
                 if (upTo > 0 && tick > upTo) break;
+                if (tick < sim.TickCount) continue;                         // before a state it started from
                 if (rulesAt > 0 && tick >= rulesAt) sim.World.Rules = rulesLevel;
                 // REPLAY_NOCIRCLE=tick (14 Nov evening): from that tick the build circle is off, where a rebuilt layout's hero stands elsewhere than his did.
                 if (noCircleAt > 0 && tick >= noCircleAt) { sim.Apply(new DebugBuildRadius(0)); noCircleAt = 0; }

@@ -374,7 +374,10 @@ namespace Hollowtide.Core
             // 14 Nov (Yassine: "M ----" flows, "M |" does not by itself): a tile drawn by hand that runs straight away from a building the player
             // put there is fed by it, however the line began (open ground beside it included); a belt passing across its front still needs the
             // drag from the building onto it (the flank join above).
-            if (Rules >= RulesFeedBeside && !LegacyBeltJoins && t.Out == Opposite(side) && touched == beltAt[cell] - 1 && !t.Bridge && handDrawn.Contains(t.Id))
+            // 15 Nov (HisBuilds 28, "a belt passing near the output ... is considered it"): from rules 13 only a line that begins there, its way in
+            // facing the building; a line arriving from elsewhere that turns away in front of it is passing by.
+            if (Rules >= RulesFeedBeside && !LegacyBeltJoins && t.Out == Opposite(side) && touched == beltAt[cell] - 1 && !t.Bridge && handDrawn.Contains(t.Id)
+                && (Rules < RulesOwnLine || t.In == side))
             {
                 int nb = Neighbour(cell, side);
                 if (nb >= 0 && buildingAt[nb] > 0 && playerBuilt.Contains(Buildings.items[buildingAt[nb] - 1].Id)) return true;

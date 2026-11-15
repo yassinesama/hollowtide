@@ -88,6 +88,24 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void His_new_game_of_15_Nov_loads_and_plays_on_under_today_s_rules()
+        {
+            // 15 Nov: the state his game wrote at tick 11053 (run 2026-11-15-140939-valley, sim bbbebb3, content 382bf9c, seed 3, rules 12).
+            var path = Path.Combine(Fixtures.RepoRoot, "docs", "playtest", "replays", "2026-11-15-night3-save-bbbebb3.state");
+            var bytes = File.ReadAllBytes(path);
+            int at = 0;
+            for (int i = 0; i + 4 <= bytes.Length && i < 256; i++)
+                if (bytes[i] == (byte)'H' && bytes[i + 1] == (byte)'T' && bytes[i + 2] == (byte)'S' && bytes[i + 3] == (byte)'1') { at = i; break; }
+            bytes = bytes.Skip(at).ToArray();
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
+            var sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(Fixtures.ContentDir), bytes, new SimOptions { CrowdSpacingScale = 1f });
+            Assert.Equal(11053, sim.TickCount);
+            Assert.Equal(World.RulesNow, sim.World.Rules);                 // begun under 12: today's rules from here (only a line that begins at a maker is fed beside it)
+            Assert.Contains("RulesUp", sim.SaveText());
+            for (int i = 0; i < 20 * 5; i++) sim.Tick();
+        }
+
+        [Fact]
         public void A_state_comes_back_on_the_same_tick_and_hash_and_plays_on_the_same()
         {
             var sim = Played(out _);

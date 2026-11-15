@@ -459,6 +459,37 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(TileAt(sim, T(5, 5)).OpenEnd);
         }
 
+        /// <summary>
+        /// 15 Nov, Yassine (HisBuilds 28, run 2026-11-15-140939, tick 13180, shot 14-20-58): "when a belt is passing near the output of a mine or
+        /// building, and it is not connected to it, it is considered it and it outputs there. That's not what we want." His line from the unloader came
+        /// along the sawmill's side and turned away from it on the tile in front of its output; the 14 Nov "M ----" rule fed that tile. From rules 13 a
+        /// tile is fed that way only when its way in faces the building (the line begins there); a line that arrives from elsewhere and turns is passing.
+        /// </summary>
+        [Theory]
+        [InlineData(World.RulesGroups, true)]
+        [InlineData(World.RulesNow, false)]
+        public void A_line_that_passes_and_turns_away_in_front_of_a_maker_is_not_fed_by_it(int rules, bool fed)
+        {
+            var (sim, saw) = Saw(byPlayer: true, rules: rules);
+            Assert.True(sim.Apply(new PlaceBelt(L(T(3, 5), T(6, 5), T(6, 1))) { PressedOn = 0, ReleasedOn = 0 }).Ok);   // east under it, then south away
+            G.Run(sim, 2);
+            Assert.Equal(fed, sim.BuildingLinks(saw).Any(l => l.Out));
+            // The mirror: a line passing the side it takes on, turning away there, does not feed it either.
+            Assert.True(sim.Apply(new PlaceBelt(L(T(3, 9), T(7, 9), T(7, 12))) { PressedOn = 0, ReleasedOn = 0 }).Ok);
+            G.Run(sim, 2);
+            Assert.DoesNotContain(sim.BuildingLinks(saw).ToList(), l => !l.Out);
+        }
+
+        [Fact]
+        public void The_line_drawn_away_from_a_maker_from_open_ground_is_still_fed_and_one_drawn_from_it_that_turns_too()
+        {
+            var (sim, saw) = Saw(byPlayer: true);
+            Assert.True(sim.Apply(new PlaceBelt(L(T(6, 5), T(6, 1))) { PressedOn = 0, ReleasedOn = 0 }).Ok);                 // "M ----"
+            Assert.True(sim.Apply(new PlaceBelt(L(T(8, 6), T(8, 5), T(10, 5))) { PressedOn = saw, ReleasedOn = 0 }).Ok);     // from it, turning on its first tile
+            G.Run(sim, 2);
+            Assert.Equal(2, sim.BuildingLinks(saw).Count(l => l.Out));
+        }
+
         [Fact]
         public void A_bot_s_maker_or_a_game_under_the_older_rules_is_not_fed_by_a_belt_drawn_away_from_it()
         {

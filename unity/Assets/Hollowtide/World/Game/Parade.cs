@@ -104,6 +104,7 @@ namespace Hollowtide.World
                 "closeshots" => CloseShotsScene(),
                 "perfswitches" => PerfSwitchesScene(),
                 "perfquick" => PerfQuickScene(),
+                "lookshots" => LookShotsScene(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -1220,8 +1221,12 @@ namespace Hollowtide.World
                 for (int i = 0; i < c.Enemies.High; i++) if (c.Enemies.Alive[i]) alive++;
                 if (alive >= want) break;
             }
-            runner.SetSpeed(0);
+            Pause();
         }
+
+        // Stopped for good: the runner and the sim's own speed both 0 (15 Nov: with only the runner at 0 the sim, still at its own speed 2,
+        // ran 176 steps in the middle of a measuring window).
+        void Pause() { ui.Send(new SetSpeed { speed = 0 }, _ => { }); runner.SetSpeed(0); }
 
         // The thickest crowd: the enemy with the most others within 8 m (every tenth, so a big night stays quick); or where, with none.
         Vector3 ThickestCrowd(Vector3 where, out int alive, out int most)
@@ -1242,15 +1247,17 @@ namespace Hollowtide.World
 
         // One measuring window: the game's perf sample over exactly these seconds, tagged, then its line here. Waits settle seconds first,
         // so a change of setting (a new render target for msaa or the scale) is not in the window.
-        IEnumerator Measure(string tag, float settle, float seconds, List<string> lines)
+        // still: the game must not step inside the window (the switch windows), checked from its tick.
+        IEnumerator Measure(string tag, float settle, float seconds, List<string> lines, bool still = false)
         {
-            yield return new WaitForSeconds(settle);
-            int before = PerfLog.SamplesWritten;
+            yield return new WaitForSecondsRealtime(settle);
+            int before = PerfLog.SamplesWritten, tick = Cur.Tick;
             PerfLog.Window(tag, seconds);
             yield return WaitFor(() => PerfLog.SamplesWritten > before, seconds + 5f);
             var l = PerfLog.Latest;
             bool ok = PerfLog.SamplesWritten > before && l.Tag == tag;
-            string line = ok ? $"{tag,-28} frame {l.FrameMs,5:0.0} ms (p95 {l.FrameP95Ms,5:0.0}), gpu {l.GpuMs,5:0.0} ms, cost {l.CostMs,5:0.0} ms, draw calls {l.DrawCalls,5}, instances {l.Instances}" : $"{tag,-28} no sample";
+            if (still) Check($"{tag}: the game stood still", Cur.Tick == tick, $"tick {tick} to {Cur.Tick}");
+            string line = ok ? $"{tag,-28} frame median {l.FrameMedianMs,5:0.0} ms (avg {l.FrameMs,5:0.0}, worst {l.FrameWorstMs,5:0}), gpu {l.GpuMs,5:0.0} ms, draw calls {l.DrawCalls,5}, instances {l.Instances}" : $"{tag,-28} no sample";
             lines.Add(line);
             Debug.Log($"parade {scene}: {line}");
         }
@@ -1275,7 +1282,7 @@ namespace Hollowtide.World
             var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
             if (rig == null) { Check("camera", false, "no camera rig"); yield break; }
             CameraRig.NoInput = true; rig.Locked = false;
-            float window = Arg("-window", 8), settle = 2f;
+            float window = Arg("-window", 8), settle = 3f;   // a flip can hitch for half a second (a new render target, a shader first seen)
             var lines = new List<string>();
             var settings = new List<(string name, string[] set)>
             {
@@ -1290,22 +1297,34 @@ namespace Hollowtide.World
                 {
                     RenderSwitches.Reset();
                     foreach (var kv in set) { int eq = kv.IndexOf('='); RenderSwitches.Set(kv.Substring(0, eq), kv.Substring(eq + 1)); }
-                    yield return Measure(view + " " + name, settle, window, lines);
+                    yield return Measure(view + " " + name, settle, window, lines, still: true);
                 }
                 RenderSwitches.Reset();
             }
-            var c = Cur;
-            if (c.Phase != 0) ui.Send(new DebugSetPhase { phase = "Day" }, r => Debug.Log("day: " + (r.ok ? "ok" : r.reason)));
-            ui.Send(new SetSpeed { speed = 0 }, _ => { });
-            runner.SetSpeed(0);
+            // Uncapped (15 Nov, design: under the 16.7 ms cap the gpu number measured the wait, not the work): no vsync, no frame rate
+            // target, so the frame time itself is the cost of a setting. Put back at the end.
+            int vsync = QualitySettings.vSyncCount, fps = Application.targetFrameRate;
+            QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
+            // Day for real: a command lands on the next tick, so the game runs until the phase is day (his save is at night), then stops.
+            if (Cur.Phase != 0)
+            {
+                ui.Send(new DebugSetPhase { phase = "Day" }, r => Debug.Log("day: " + (r.ok ? "ok" : r.reason)));
+                ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+                yield return WaitFor(() => Cur.Phase == 0, 10f);
+            }
+            Pause();
+            Check("day to measure", Cur.Phase == 0, $"phase {Cur.Phase}");
             var hearth = WorldKit.ToWorld(Cur.HearthX, Cur.HearthY);
             rig.Jump(hearth, 46f);
+            yield return new WaitForSecondsRealtime(3f);   // the camera there and everything in view drawn once
             yield return Round("day", false);
             yield return NightCrowd(60, 45f);
             var best = ThickestCrowd(hearth, out int alive, out int most);
             Check("a night crowd to measure", alive > 0, $"{alive} enemies alive, {most + 1} in the thickest spot");
             rig.Jump(best, 46f);
+            yield return new WaitForSecondsRealtime(3f);
             yield return Round("night", true);
+            QualitySettings.vSyncCount = vsync; Application.targetFrameRate = fps;
             Debug.Log($"parade {scene}: the table\n" + string.Join("\n", lines));
             Check("windows measured", lines.Count == 11 && lines.TrueForAll(x => !x.EndsWith("no sample")), $"{lines.Count} windows of {window} s");
         }
@@ -1324,9 +1343,13 @@ namespace Hollowtide.World
             var lines = new List<string>();
             var hearth = WorldKit.ToWorld(Cur.HearthX, Cur.HearthY);
             void Speed1() { ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1); }
-            if (Cur.Phase != 0) ui.Send(new DebugSetPhase { phase = "Day" }, r => Debug.Log("day: " + (r.ok ? "ok" : r.reason)));
-            rig.Jump(hearth, 46f);
             Speed1();
+            if (Cur.Phase != 0)
+            {
+                ui.Send(new DebugSetPhase { phase = "Day" }, r => Debug.Log("day: " + (r.ok ? "ok" : r.reason)));
+                yield return WaitFor(() => Cur.Phase == 0, 10f);
+            }
+            rig.Jump(hearth, 46f);
             yield return Measure("day", 2f, window, lines);
             yield return NightCrowd(60, 45f);
             var best = ThickestCrowd(hearth, out int alive, out int most);
@@ -1335,10 +1358,66 @@ namespace Hollowtide.World
             Speed1();
             yield return Measure("night", 2f, window, lines);
             ui.Send(new DebugSetPhase { phase = "Day" }, r => Debug.Log("morning: " + (r.ok ? "ok" : r.reason)));
+            yield return WaitFor(() => Cur.Phase == 0, 10f);
             rig.Jump(hearth, 46f);
             yield return Measure("morning", 2f, window, lines);
             Debug.Log($"parade {scene}: the table\n" + string.Join("\n", lines));
             Check("windows measured", lines.Count == 3 && lines.TrueForAll(x => !x.EndsWith("no sample")), $"{lines.Count} windows of {window} s");
+        }
+
+        // lookshots -savefile <his save .txt> [-shotdir dir] (15 Nov, design: pictures of the look panel before he gets it): his save, the camera
+        // on the base at 30 m (inside the shadow reach), the F4 panel open, then pictures with three switches off and with five views alone,
+        // each with its frame time and draw calls; then everything back and checked back, and his F4 choice put back as it was.
+        IEnumerator LookShotsScene()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            int sd = System.Array.IndexOf(args, "-shotdir");
+            string dir = sd >= 0 && sd + 1 < args.Length ? args[sd + 1] : System.IO.Path.Combine(Application.dataPath, "../../Logs/lookshots");
+            System.IO.Directory.CreateDirectory(dir);
+            bool loaded = false;
+            yield return LoadHisSave(ok => loaded = ok);
+            if (!loaded) yield break;
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            Check("look panel hooked", LookHooks.Switches != null && LookHooks.Views != null, LookHooks.Switches == null ? "the hooks are empty" : $"{LookHooks.Switches().Count} switches, {LookHooks.Views().Count} views");
+            if (rig == null || hud == null || LookHooks.Switches == null) yield break;
+            CameraRig.NoInput = true; rig.Locked = false;
+            Pause();
+            rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY), 30f);
+            bool panelWas = hud.Perf.On;
+            hud.Perf.Set(true);
+            int taken = 0;
+            IEnumerator Shot(string name)
+            {
+                for (int f = 0; f < 60; f++) yield return null;   // the change drawn, the panel and the last second's frame time caught up
+                string path = System.IO.Path.Combine(dir, name + ".png");
+                ScreenCapture.CaptureScreenshot(path);
+                yield return new WaitForEndOfFrame();
+                for (int f = 0; f < 5; f++) yield return null;
+                taken++;
+                Debug.Log($"parade {scene}: picture {path}, {LookHooks.FrameMs():0.0} ms a picture, {LookHooks.DrawCalls()} draw calls, showing {LookHooks.Showing()}");
+            }
+            yield return Shot("1-game-panel-open");
+            LookHooks.Set("frame_cap", false);
+            yield return Shot("2-no-frame-cap");
+            foreach (var id in new[] { "outlines", "shadows", "full_size" }) LookHooks.Set(id, false);
+            yield return Shot("3-outlines-shadows-full-size-off");
+            foreach (var id in new[] { "outlines", "shadows", "full_size" }) LookHooks.Set(id, true);
+            LookHooks.Choose("shadow_reach", "70");
+            yield return Shot("4-shadow-reach-70");
+            LookHooks.Choose("shadow_reach", "30");
+            foreach (var v in new[] { "depth", "outline", "sun_view", "shadows_fall", "colour", "corner_shading" })
+            {
+                LookHooks.Show(v);
+                yield return Shot("view-" + v);
+            }
+            LookHooks.Show("normal");
+            LookHooks.Set("frame_cap", true);
+            yield return Shot("9-game-again");
+            var off = LookHooks.Switches().FindAll(x => !x.on).ConvertAll(x => x.id);
+            Check("everything back on", off.Count == 0 && LookHooks.Showing() == "normal" && LookHooks.Choices()[0].current == "30", off.Count == 0 ? $"showing {LookHooks.Showing()}, reach {LookHooks.Choices()[0].current}" : "still off: " + string.Join(", ", off));
+            hud.Perf.Set(panelWas);
+            Check("pictures taken", taken == 11, $"{taken} in {dir}");
         }
 
         // His save from -savefile, loaded as Continue does (perfresume, closeshots); ok false with the reason in a check.

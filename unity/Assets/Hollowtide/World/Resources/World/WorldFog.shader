@@ -20,6 +20,7 @@ Shader "Hollowtide/WorldFog"
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "LookView.hlsl"   // hidden in the look panel's pass views
             TEXTURE2D(_FogTex);
             SAMPLER(sampler_FogTex);
             float4 _FogTex_TexelSize;
@@ -39,6 +40,7 @@ Shader "Hollowtide/WorldFog"
             }
             half4 frag (Varyings i) : SV_Target
             {
+                if (LookOtherHidden()) discard;
                 float2 uv = (i.positionWS.xz - _MapRect.xy) / _MapRect.zw;
                 // Nine taps a cell apart, weighted to the middle (10 Nov: one bilinear tap showed the fog cells as a
                 // jagged staircase along a lake shore at night): a soft edge about a cell and a half wide.

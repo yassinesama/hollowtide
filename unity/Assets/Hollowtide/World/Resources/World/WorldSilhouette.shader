@@ -35,6 +35,7 @@ Shader "Hollowtide/WorldSilhouette"
                 float _Margin;
             CBUFFER_END
             #include "CrowdVat.hlsl"
+            #include "LookView.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; uint vid : SV_VertexID; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings { float4 positionCS : SV_POSITION; };
@@ -55,7 +56,7 @@ Shader "Hollowtide/WorldSilhouette"
                 return o;
             }
 
-            half4 frag (Varyings i) : SV_Target { return _BaseColor; }
+            half4 frag (Varyings i) : SV_Target { if (LookOtherHidden()) discard; return _BaseColor; }
             ENDHLSL
         }
     }

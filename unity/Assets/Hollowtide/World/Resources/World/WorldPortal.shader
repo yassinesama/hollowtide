@@ -23,6 +23,7 @@ Shader "Hollowtide/WorldPortal"
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "LookView.hlsl"   // hidden in the look panel's pass views
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Deep;
@@ -43,6 +44,7 @@ Shader "Hollowtide/WorldPortal"
 
             half4 frag (Varyings i) : SV_Target
             {
+                if (LookOtherHidden()) discard;
                 float2 p = float2(i.uv.x * 2.0 - 1.0, i.uv.y);
                 float r = length(p);
                 float turn = sin(atan2(p.y, p.x) * 5.0 + r * 9.0 - _Time.y * 1.4) * 0.5 + 0.5;

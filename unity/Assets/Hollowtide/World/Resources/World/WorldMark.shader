@@ -21,6 +21,7 @@ Shader "Hollowtide/WorldMark"
             #pragma fragment frag
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "LookView.hlsl"   // hidden in the look panel's pass views
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
@@ -38,6 +39,7 @@ Shader "Hollowtide/WorldMark"
             }
             half4 frag (Varyings i) : SV_Target
             {
+                if (LookOtherHidden()) discard;
                 return SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor;
             }
             ENDHLSL

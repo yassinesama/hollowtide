@@ -22,6 +22,7 @@ Shader "Hollowtide/WorldFlat"
             #pragma fragment frag
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "LookView.hlsl"   // hidden in the look panel's pass views
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
             CBUFFER_END
@@ -34,7 +35,7 @@ Shader "Hollowtide/WorldFlat"
                 o.positionCS = TransformObjectToHClip(i.positionOS.xyz);
                 return o;
             }
-            half4 frag (Varyings i) : SV_Target { return _BaseColor; }
+            half4 frag (Varyings i) : SV_Target { if (LookOtherHidden()) discard; return _BaseColor; }
             ENDHLSL
         }
     }

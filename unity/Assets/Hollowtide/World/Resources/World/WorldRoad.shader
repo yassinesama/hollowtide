@@ -29,6 +29,7 @@ Shader "Hollowtide/WorldRoad"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "LookViewColour.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
@@ -52,6 +53,8 @@ Shader "Hollowtide/WorldRoad"
                 float3 up = float3(0, 1, 0);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS + up * 0.05));
                 float lit = step(0.05, dot(up, sun.direction)) * step(0.5, sun.shadowAttenuation);
+                half4 look;
+                if (LookViewColour(i.positionWS, up, _BaseColor.rgb * i.color.rgb, sun.shadowAttenuation, i.positionCS, look)) return look;
                 half3 extra = 0;
                 #if defined(_ADDITIONAL_LIGHTS) || defined(_CLUSTER_LIGHT_LOOP)
                 InputData inputData = (InputData)0;

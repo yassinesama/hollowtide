@@ -245,10 +245,36 @@ namespace Hollowtide.World.Editor
             File.WriteAllText("Assets/Hollowtide/Bridge/Resources/Content/build-stamp.txt", System.DateTime.Now.ToString("MMM d HH:mm", System.Globalization.CultureInfo.InvariantCulture));
             AssetDatabase.ImportAsset("Assets/Hollowtide/Bridge/Resources/Content/build-stamp.txt");
             var started = System.DateTime.Now;
-            var report = UnityEditor.BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = output, target = target, options = BuildOptions.CleanBuildCache | extra });
+            // A shader that fails to compile throws nothing and the build still "succeeds": the app draws it black (15 Nov, LookViewColour
+            // undeclared, the whole world black). Every shader error of the build is caught, and the app is deleted so it cannot be opened.
+            var shaderErrors = new List<string>();
+            void Heard(string text, string stack, LogType type) { if (text != null && text.Contains("Shader error in '")) lock (shaderErrors) shaderErrors.Add(text.Split('\n')[0]); }
+            Application.logMessageReceivedThreaded += Heard;
+            UnityEditor.Build.Reporting.BuildReport report;
+            try { report = UnityEditor.BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = output, target = target, options = BuildOptions.CleanBuildCache | extra }); }
+            finally { Application.logMessageReceivedThreaded -= Heard; }
             var s = report.summary;
             Debug.Log($"build {s.result}: {output}, {s.totalSize / 1_000_000} MB, {s.totalTime.TotalSeconds:F0}s, {s.totalErrors} errors");
             if (s.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) Fail();
+            // The log file too, from where this build began (the shader compiler's lines do not always come through the callback).
+            string logPath = Application.consoleLogPath;
+            if (!string.IsNullOrEmpty(logPath) && File.Exists(logPath))
+            {
+                try
+                {
+                    using (var f = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                    using (var rd = new StreamReader(f))
+                        foreach (var line in rd.ReadToEnd().Split('\n'))
+                            if (line.Contains("Shader error in '") && !shaderErrors.Contains(line.Trim())) shaderErrors.Add(line.Trim());
+                }
+                catch (System.Exception e) { Debug.LogWarning("build: log not read for shader errors: " + e.Message); }
+            }
+            if (shaderErrors.Count > 0)
+            {
+                foreach (var e in shaderErrors) Debug.LogError("build refused, a shader did not compile: " + e);
+                FileUtil.DeleteFileOrDirectory(output);
+                Fail();
+            }
             // A script saved while the build ran makes the app read its scene with the wrong field
             // layout ("level0 is corrupted" at launch): the editor laid the scene out with the old
             // script and the player was compiled from the new one. Refuse such a build.

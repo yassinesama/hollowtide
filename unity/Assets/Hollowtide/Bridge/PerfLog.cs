@@ -39,7 +39,7 @@ namespace Hollowtide.Bridge
             public int BeltItems, Enemies, Instances;
             public float MonoHeapMb, RssMb, CpuPercent;
             public string Slowest;   // the frame part that took the most this sample, "belts 3.1 ms"
-            public float GpuMs, CostMs; public long DrawCalls;   // frame timings (0 when not measured) and the draw calls of the sample
+            public float GpuMs, CostMs, FrameMedianMs; public long DrawCalls;   // frame timings (0 when not measured) and the draw calls of the sample
             public string Tag;   // the window's name when it was a Window sample
         }
         public static readonly Sample Latest = new Sample();
@@ -284,6 +284,7 @@ namespace Hollowtide.Bridge
             foreach (var f in frameMs) { sum += f; if (f > worst) worst = f; }
             frameMs.Sort();
             float p95 = frames > 0 ? frameMs[Mathf.Min(frames - 1, (int)(frames * 0.95f))] : 0f;
+            float median = frames > 0 ? frameMs[frames / 2] : 0f;   // one hitch never moves it
             frameMs.Clear();
             var sb = new StringBuilder(512);
             sb.Append("{\"kind\":\"sample\",\"t\":").Append(F(Time.realtimeSinceStartup));
@@ -302,7 +303,7 @@ namespace Hollowtide.Bridge
                 sb.Append(",\"tick\":").Append(cur.Tick).Append(",\"day\":").Append(cur.Day).Append(",\"phase\":").Append(cur.Phase).Append(",\"season\":").Append(cur.Season).Append(",\"speed\":").Append(cur.Speed)
                   .Append(",\"belt_items\":").Append(cur.BeltItemCount).Append(",\"enemies\":").Append(cur.Enemies.High).Append(",\"projectiles\":").Append(cur.ProjectileCount)
                   .Append(",\"buildings\":").Append(cur.BuildingCount).Append(",\"units\":").Append(cur.Units.High);
-            sb.Append(",\"frames\":").Append(frames).Append(",\"frame_ms_avg\":").Append(F(frames > 0 ? sum / frames : 0f)).Append(",\"frame_ms_p95\":").Append(F(p95)).Append(",\"frame_ms_worst\":").Append(F(worst))
+            sb.Append(",\"frames\":").Append(frames).Append(",\"frame_ms_avg\":").Append(F(frames > 0 ? sum / frames : 0f)).Append(",\"frame_ms_p95\":").Append(F(p95)).Append(",\"frame_ms_median\":").Append(F(median)).Append(",\"frame_ms_worst\":").Append(F(worst))
               .Append(",\"sim_step_ms_avg\":").Append(F(stepAvg)).Append(",\"sim_step_ms_worst\":").Append(F(stepWorst)).Append(",\"steps\":").Append(steps)
               .Append(",\"fill_ms_avg\":").Append(F(fillAvg)).Append(",\"fill_ms_worst\":").Append(F(fillWorst))
               .Append(",\"behind_ticks\":").Append(F(behind)).Append(",\"dropped_ticks\":").Append(F(dropped))
@@ -363,7 +364,7 @@ namespace Hollowtide.Bridge
             if (pending != null) Finish(null);
             pending = sb; pendingSince = Time.unscaledTime;
 
-            Latest.FrameMs = frames > 0 ? sum / frames : 0f; Latest.FrameP95Ms = p95; Latest.FrameWorstMs = worst; Latest.Fps = Latest.FrameMs > 0f ? 1000f / Latest.FrameMs : 0f;
+            Latest.FrameMs = frames > 0 ? sum / frames : 0f; Latest.FrameP95Ms = p95; Latest.FrameMedianMs = median; Latest.FrameWorstMs = worst; Latest.Fps = Latest.FrameMs > 0f ? 1000f / Latest.FrameMs : 0f;
             Latest.SimStepMs = stepAvg; Latest.SimWorstMs = stepWorst; Latest.BehindTicks = behind; Latest.Slowest = slowest;
             if (cur != null) { Latest.BeltItems = cur.BeltItemCount; Latest.Enemies = cur.Enemies.High; }
             Latest.Instances = InstancesDrawn; Latest.Tag = tag; SamplesWritten++;

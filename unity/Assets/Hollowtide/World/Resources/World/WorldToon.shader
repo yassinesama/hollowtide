@@ -47,6 +47,7 @@ Shader "Hollowtide/WorldToon"
         float _HollowtidePatchCover, _HollowtidePatchUp, _HollowtidePatchSize;
         // 0 by day, 1 at full night (WorldGame's light code).
         float _HollowtideNight;
+        #include "LookView.hlsl"
         ENDHLSL
 
         Pass
@@ -64,6 +65,7 @@ Shader "Hollowtide/WorldToon"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "LookViewColour.hlsl"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
@@ -128,6 +130,8 @@ Shader "Hollowtide/WorldToon"
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS + nrm * 0.05));
                 float facing = dot(nrm, sun.direction);
                 float lit = step(0.05, facing) * step(0.5, sun.shadowAttenuation);
+                half4 look;
+                if (LookViewColour(i.positionWS, nrm, tex.rgb, sun.shadowAttenuation, i.positionCS, look)) return look;
                 half3 extra = 0;
                 #if defined(_ADDITIONAL_LIGHTS) || defined(_CLUSTER_LIGHT_LOOP)
                 InputData inputData = (InputData)0;
@@ -178,7 +182,7 @@ Shader "Hollowtide/WorldToon"
                 return o;
             }
 
-            half4 frag (Varyings i) : SV_Target { return _OutlineColor; }
+            half4 frag (Varyings i) : SV_Target { if (LookOutlineHidden()) discard; return _OutlineColor; }
             ENDHLSL
         }
 

@@ -29,6 +29,7 @@ Shader "Hollowtide/CrowdToon"
         CBUFFER_END
         half4 _HollowtideAmbient;
         #include "CrowdVat.hlsl"
+        #include "LookView.hlsl"
 
         #define EMERGE_MOST_GATES 4
         float _EmergeGateCount;
@@ -82,6 +83,7 @@ Shader "Hollowtide/CrowdToon"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "LookViewColour.hlsl"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
@@ -111,6 +113,8 @@ Shader "Hollowtide/CrowdToon"
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS + nrm * 0.05));
                 float facing = dot(nrm, sun.direction);
                 float lit = step(0.05, facing) * step(0.5, sun.shadowAttenuation);
+                half4 look;
+                if (LookViewColour(i.positionWS, nrm, tex.rgb, sun.shadowAttenuation, i.positionCS, look)) return look;
                 half3 extra = 0;
                 #if defined(_ADDITIONAL_LIGHTS) || defined(_CLUSTER_LIGHT_LOOP)
                 InputData inputData = (InputData)0;
@@ -165,7 +169,7 @@ Shader "Hollowtide/CrowdToon"
                 return o;
             }
 
-            half4 frag (Varyings i) : SV_Target { EmergeReveal(i.positionWS); return _OutlineColor; }
+            half4 frag (Varyings i) : SV_Target { EmergeReveal(i.positionWS); if (LookOutlineHidden()) discard; return _OutlineColor; }
             ENDHLSL
         }
 

@@ -179,6 +179,8 @@ namespace Hollowtide.UI
         public bool IsBoss(string kind) => kind != null && bosses.Contains(kind);
         // One line under an enemy in the dusk preview, for the ones that need a warning.
         public Dictionary<string, string> enemyNotes = new Dictionary<string, string>();
+        // A whole sentence the dusk banner shows as it is on the night this enemy comes, in place of its note (15 Nov, the ember drake).
+        public Dictionary<string, string> duskWarnings = new Dictionary<string, string>();
         public int Ring(string kind) => kind != null && rings.TryGetValue(kind, out var r) ? r : 0;
         public bool Open(string kind) => Ring(kind) <= maxRing;
         public bool UnitOpen(string kind) => RunRing.HasUnit(Ring(kind), maxRing, rows.FindAll(r => loaded.Contains(r.kind)).ConvertAll(r => r.ring));
@@ -237,15 +239,18 @@ namespace Hollowtide.UI
             Enemy("ghost", "ghosts", "#c4b5fd");
             Enemy("golem", "golems", "#57534e");
             Enemy("rift_mother", "the rift mother", "#be185d");
+            Enemy("ember_drake", "ember drakes", "#e8552b");   // the abbey's small fire breather (content 9af9d7d)
 
             c.unitKinds.AddRange(new[] { "archer", "knight", "pyromancer" });
             c.bosses.Add("rift_mother");
             c.maps.Add(("first", "First light (the game)"));
             c.maps.Add(("equilibrium", "Equilibrium world"));
+            c.maps.Add(("abbey", "The abbey"));   // the bridge names every map from its "name" in content
             c.enemyNotes["rift_mother"] = "drops runners as she walks";
             // Words from content/NOTES.md "Lines for the UI tooltips", so they match the itch page.
             c.enemyNotes["ghost"] = "only fire and light hurt it";
             c.enemyNotes["husk"] = "only iron arrows hurt it";
+            c.duskWarnings["ember_drake"] = "Something that breathes fire is coming. Wooden walls will burn, stone will hold";
             // Placeholder rings for the admin panel, the bridge overwrites them from content.
             foreach (var k in new[] { "copper", "silver", "frost_crystal", "fire_pot", "ice_pot", "iron_arrow", "fire_arrow", "iron_ore", "iron", "coal", "lapis" }) c.rings[k] = 1;
             foreach (var k in new[] { "bat", "fire_elemental", "ice_elemental", "husk", "ghost", "golem", "rift_mother" }) c.rings[k] = 1;

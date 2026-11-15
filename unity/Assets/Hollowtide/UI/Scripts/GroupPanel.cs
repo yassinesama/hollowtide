@@ -117,8 +117,40 @@ namespace Hollowtide.UI
             root.gameObject.SetActive(false);
         }
 
-        public void Set(List<GroupMember> list) { members.Clear(); members.AddRange(list); MoveArmed = false; dismissUntil = 0f; }
-        public void Clear() { members.Clear(); MoveArmed = false; }
+        // The last full price of each action (15 Nov, Yassine: the panel shook while the hero walked to a box of buildings).
+        // Members out of reach answer too_far with no price, so the summed price line came and went and grew at every
+        // step, and the panel resized under it. The line now keeps the last price the game gave with every member in
+        // reach and nothing pending; walking only greys the button. Filled in place, nothing made per frame.
+        readonly Dictionary<string, int>[] keptCost = new Dictionary<string, int>[Acts.Length];
+        readonly bool[] hasKept = new bool[Acts.Length];
+        void KeepCost(int i, GroupBill bill)
+        {
+            if (bill.asked == 0 || bill.pending > 0 || bill.far > 0) return;   // not the whole answer: keep what we had
+            if (keptCost[i] == null) keptCost[i] = new Dictionary<string, int>();
+            keptCost[i].Clear();
+            foreach (var kv in bill.cost) keptCost[i][kv.Key] = kv.Value;
+            hasKept[i] = true;
+        }
+        void ForgetCosts() { for (int i = 0; i < hasKept.Length; i++) { hasKept[i] = false; keptCost[i]?.Clear(); } }
+
+        // Shots: the panel's box and how many things it shows, to prove it holds still while the hero walks.
+        public Rect ScreenBox => root.gameObject.activeInHierarchy ? new Rect(root.anchoredPosition, root.sizeDelta) : default;
+        public int ShownParts()
+        {
+            int n = 0;
+            foreach (var r in root.GetComponentsInChildren<RectTransform>(false)) n++;
+            return n;
+        }
+        public string LayoutKey()
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append(root.sizeDelta.x).Append('x').Append(root.sizeDelta.y);
+            foreach (var r in root.GetComponentsInChildren<RectTransform>(false)) sb.Append('|').Append(r.anchoredPosition.x).Append(',').Append(r.anchoredPosition.y).Append(',').Append(r.sizeDelta.x).Append(',').Append(r.sizeDelta.y);
+            return sb.ToString();
+        }
+
+        public void Set(List<GroupMember> list) { members.Clear(); members.AddRange(list); MoveArmed = false; dismissUntil = 0f; ForgetCosts(); }
+        public void Clear() { members.Clear(); MoveArmed = false; ForgetCosts(); }
 
         void NarrowTo(int row)
         {
@@ -334,7 +366,8 @@ namespace Hollowtide.UI
                 var a = Acts[i].act;
                 if (a == Act.Move || a == Act.Call || a == Act.Dismiss || a == Act.TakeDown || a == Act.Copy || a == Act.Relocate) continue;
                 bills[i] = Bill(a, s);
-                if (bills[i].asked > 0 && bills[i].pending == 0 && bills[i].cost.Count > 0) { costLines.Line(Acts[i].verb); costLines.Bill(bills[i].cost, s.Pile); }
+                KeepCost(i, bills[i]);
+                if (bills[i].asked > 0 && hasKept[i] && keptCost[i].Count > 0) { costLines.Line(Acts[i].verb); costLines.Bill(keptCost[i], s.Pile); }
             }
             float costH = costLines.End();
             costLines.Root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -y), new Vector2(306f, costH));
@@ -367,7 +400,7 @@ namespace Hollowtide.UI
                     var bill = bills[i] ?? Bill(act, s);
                     show = bill.asked > 0;
                     // A price shows above as pictures: the button keeps the verb and the count.
-                    words = bill.cost.Count > 0 && bill.pending == 0 ? GroupPlan.VerbWords(Acts[i].verb, bill) : GroupPlan.ButtonWords(Acts[i].verb, bill, catalog.ItemName, s.Pile);
+                    words = hasKept[i] && keptCost[i].Count > 0 ? GroupPlan.VerbWords(Acts[i].verb, bill) : GroupPlan.ButtonWords(Acts[i].verb, bill, catalog.ItemName, s.Pile);
                     bool pays = GroupPlan.CanPay(bill.cost, s.Pile);
                     // Too far only: grey, no distance (13 Nov, it changed at every step); a click says the hero needs to
                     // be closer. Held FarHold seconds after the last too far answer, so the edge does not flicker.

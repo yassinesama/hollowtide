@@ -526,6 +526,7 @@ namespace Hollowtide.UI
         public void Select(int id, bool isUnit = false) => selection.Select(id, isUnit);
         // For the screenshot run: what the group panel holds.
         public int GroupCount => group.Members.Count;
+        public GroupPanel Group => group;   // shots: the panel holds still while the hero walks
         public void ClearGroup() => group.Clear();
         // Shots: these units as a box selection would take them, and the picture tiles' words ("x6 Archer, x2 Knight").
         public void SelectUnits(List<int> unitIds) { selection.Clear(); group.Set(GroupPanel.From(Game.State, Catalog, new List<int>(), new List<int>(), unitIds, null)); }

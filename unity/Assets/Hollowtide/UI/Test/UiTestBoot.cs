@@ -1087,6 +1087,74 @@ namespace Hollowtide.UI.Test
                 foreach (var w in wrecks) w.wrecked = ruinBefore[w.id];
                 game.Send(new HeroMove { pos = heroWas }, null);
                 yield return new WaitForSeconds(2f);
+            }
+
+            // 6p. A box of 5 buildings while the hero walks to them (15 Nov, Yassine: "I still get the things trembling until
+            // he arrives"). Each member out of reach says too_far, which used to drop its price from the line above the
+            // buttons, so the panel changed size at every step. Now the panel's box, every part's place and size, and the
+            // number of objects stay the same every frame of a 3 s walk; it may change once, when all five are in reach.
+            {
+                var shakeWrong = new System.Text.StringBuilder();
+                var hf = game.State.hearthfire.id;
+                var five = game.State.buildings.FindAll(x => !x.wrecked && x.id != hf);
+                var centre = Vector2.zero;
+                foreach (var b in five) centre += b.pos;
+                if (five.Count > 0) centre /= five.Count;
+                five.Sort((a, b) => (a.pos - centre).sqrMagnitude.CompareTo((b.pos - centre).sqrMagnitude));
+                if (five.Count > 5) five.RemoveRange(5, five.Count - 5);
+                if (five.Count < 5) shakeWrong.Append("ui-06p: fewer than 5 buildings in the fake game\n");
+                else
+                {
+                    centre = Vector2.zero;
+                    foreach (var b in five) centre += b.pos;
+                    centre /= 5f;
+                    var heroWas = game.State.hero.pos;
+                    var hpWas = five.ConvertAll(x => x.hp);
+                    five[0].hp = five[0].maxHp * 0.5f; five[1].hp = five[1].maxHp * 0.5f;   // so Repair shows its price too
+                    game.State.pile["wood"] = 600; game.State.pile["stone"] = 200;
+                    const float reach = 6f;
+                    game.FarReach = reach;
+                    var start = centre + new Vector2(30f, 0f);
+                    game.State.hero.pos = start;
+                    ui.GroupOf(five.ConvertAll(x => x.id));
+                    yield return new WaitForSeconds(0.4f);
+                    int allBefore = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+                    string firstKey = null, lastKey = null; int changes = 0, frames = 0, worstParts = 0, partsAtStart = ui.Group.ShownParts();
+                    string firstDiff = null;
+                    float t0 = Time.unscaledTime;
+                    yield return Shot(dir, "ui-06p-group-hero-far.png");
+                    while (Time.unscaledTime - t0 < 3f)
+                    {
+                        float k = (Time.unscaledTime - t0) / 3f;
+                        game.State.hero.pos = Vector2.Lerp(start, centre, k);
+                        yield return null;
+                        frames++;
+                        bool allNear = five.TrueForAll(x => (x.pos - game.State.hero.pos).magnitude <= reach);
+                        string key = ui.Group.LayoutKey();
+                        int parts = ui.Group.ShownParts();
+                        if (parts != partsAtStart) worstParts = parts;
+                        if (firstKey == null) firstKey = key;
+                        if (lastKey != null && key != lastKey)
+                        {
+                            changes++;
+                            if (!allNear && firstDiff == null) firstDiff = "at " + (Time.unscaledTime - t0).ToString("0.00") + " s, hero " + (centre - game.State.hero.pos).magnitude.ToString("0.0") + " m from the middle";
+                        }
+                        lastKey = key;
+                    }
+                    int allAfter = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+                    Debug.Log("ui shot: group of 5 while the hero walks: " + frames + " frames, panel changed " + changes + " time(s), objects " + allBefore + " to " + allAfter + ", box " + ui.Group.ScreenBox);
+                    yield return Shot(dir, "ui-06p-group-hero-near.png");
+                    if (firstDiff != null) shakeWrong.Append("ui-06p-group-hero-far.png: the group panel moved while the hero walked to it, first " + firstDiff + "\n");
+                    if (changes > 1) shakeWrong.Append("ui-06p-group-hero-near.png: the group panel changed " + changes + " times in a 3 s walk, wanted at most once (all in reach)\n");
+                    if (worstParts != 0) shakeWrong.Append("ui-06p-group-hero-far.png: the group panel showed " + partsAtStart + " parts, then " + worstParts + " while the hero walked\n");
+                    if (allAfter != allBefore) shakeWrong.Append("ui-06p-group-hero-near.png: " + (allAfter - allBefore) + " objects made while the hero walked to the group\n");
+                    ui.ClearGroup();
+                    game.FarReach = 0f;
+                    for (int i = 0; i < five.Count; i++) five[i].hp = hpWas[i];
+                    game.State.hero.pos = heroWas;
+                    yield return Frames(2);
+                }
+                if (shakeWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), shakeWrong.ToString());
                 game.Frozen = true;
             }
 

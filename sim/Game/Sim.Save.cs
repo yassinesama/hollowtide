@@ -135,6 +135,8 @@ namespace Hollowtide.Game
                 var head = CommandLog.Read(new[] { nl < 0 ? text : text.Substring(0, nl) });
                 if (head.Rules < sim.BeganRules) { sim.BeganRules = sim.World.Rules = head.Rules; sim.Apply(new RulesUp()); }
             }
+            // 15 Nov (his day 5 save, rules 9, resumed after levels 10 and 11): a state resumes under today's rules from here, as a text save does.
+            if (sim.World.Rules < World.RulesNow) sim.Apply(new RulesUp());
             return sim;
         }
     }

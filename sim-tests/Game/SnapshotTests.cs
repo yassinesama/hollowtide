@@ -83,6 +83,8 @@ namespace Hollowtide.Sim.Tests.Game
             catch (SnapshotRefused e) when (e.Message.StartsWith("the content has changed")) { return; }   // content moved on since cae228a: by design
             Assert.Equal(26018, sim.TickCount);
             Assert.Equal(5, sim.State.Clock.Day);
+            Assert.Equal(World.RulesNow, sim.World.Rules);                 // begun under 9: today's rules from here (router give-up, wall stand-off)
+            Assert.Contains("RulesUp", sim.SaveText());                     // written into its log, so the log plays back the same
             for (int i = 0; i < 20 * 5; i++) sim.Tick();   // and plays on (leadWaited, added after it, starts empty)
         }
 

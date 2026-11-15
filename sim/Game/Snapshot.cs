@@ -666,7 +666,20 @@ namespace Hollowtide.Game
 
             public void ReadFields(object o, Type t)
             {
-                foreach (var f in older.TryGetValue(t, out int g) ? FieldsAt(t, g) : Fields(t)) f.SetValue(o, ReadValue(f.FieldType));
+                foreach (var f in older.TryGetValue(t, out int g) ? FieldsAt(t, g) : Fields(t))
+                {
+                    object fresh = f.FieldType.IsValueType ? null : f.GetValue(o);
+                    object read = ReadValue(f.FieldType);
+                    f.SetValue(o, read);
+                    // 15 Nov: an object of an older generation is made without running its constructor, so the fields added since were left
+                    // empty (a null set, 0 for -1); harmless while such a game kept its old rules, a crash once it resumed under today's. They take
+                    // the values of the fresh object this one replaces (the game was built fresh before the read).
+                    if (fresh != null && read != null && !ReferenceEquals(fresh, read) && fresh.GetType() == read.GetType() && older.TryGetValue(read.GetType(), out int rg))
+                    {
+                        var had = new HashSet<FieldInfo>(FieldsAt(read.GetType(), rg));
+                        foreach (var added in Fields(read.GetType())) if (!had.Contains(added)) added.SetValue(read, added.GetValue(fresh));
+                    }
+                }
             }
 
             public object ReadValue(Type declared)

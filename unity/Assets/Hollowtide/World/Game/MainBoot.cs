@@ -88,6 +88,15 @@ namespace Hollowtide.World
                 Application.Quit();
                 return;
             }
+            // -slotcheck <copy of save-2.txt> (15 Nov): his slot's copy read and continued as the launch and the menu do (Bridge/Replays.cs).
+            int slotcheck = Array.IndexOf(cmd, "-slotcheck");
+            if (slotcheck >= 0 && slotcheck + 1 < cmd.Length)
+            {
+                try { ResumeCheck.RunSlotCopy(cmd[slotcheck + 1]); }
+                catch (Exception e) { Debug.Log("resumecheck: FAIL " + e); }
+                Application.Quit();
+                return;
+            }
             int statecheck = Array.IndexOf(cmd, "-statecheck");
             if (statecheck >= 0 && statecheck + 1 < cmd.Length)
             {

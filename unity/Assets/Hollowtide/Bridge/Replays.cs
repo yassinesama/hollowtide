@@ -327,14 +327,70 @@ namespace Hollowtide.Bridge
                 string stamp = $"\"sim\":\"{SimBuild.Commit}\"";
                 Check(text.Contains(stamp), "the save carries this app's sim stamp");
                 File.WriteAllText(file, text.Replace(stamp, "\"sim\":\"0000000\""));
+                // 15 Nov (design): a save of another version with its saved state is kept and offered, and Continue loads the state.
                 var old = SaveSlot.Load(content);
                 bool editor = SimBuild.Commit == "dev";
-                Check(editor || old == null, $"a save of another sim is not offered{(editor ? " (editor: kept)" : "")}");
-                Check(editor || (!File.Exists(file) && !File.Exists(file + ".state")), "and it is deleted, its state too");
+                Check(editor || (old != null && old.Other != null), $"a save of another sim with its state is offered{(editor ? " (editor: kept)" : old != null ? ": " + old.Other : "")}");
+                if (old != null)
+                {
+                    SaveResume.Begin(old, content, false);
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    while (SaveResume.Busy && clock.Elapsed.TotalSeconds < 120) System.Threading.Thread.Sleep(20);
+                    Check(SaveResume.Ready && SaveResume.Way == "state", $"and Continue loads it by its state ({SaveResume.Way ?? "nothing"}{(SaveResume.Error != null ? ": " + SaveResume.Error : "")})");
+                    SaveResume.Take(old.MapName);
+                }
+                Check(File.Exists(file) && File.Exists(file + ".state"), "and it is still on disk");
+                // Without a state it cannot resume on another sim: deleted at once, no Continue (14 Nov rule).
+                File.Delete(file + ".state");
+                var bare = SaveSlot.Load(content);
+                Check(editor || bare == null, $"a save of another sim without its state is not offered{(editor ? " (editor: kept)" : "")}");
+                Check(editor || !File.Exists(file), "and it is deleted");
             }
             catch (Exception e) { Check(false, "the mismatched save: " + e); }
             SaveSlot.Clear();
             Debug.Log($"resumecheck: done, {bad} failed");
+            return bad;
+        }
+
+        // -slotcheck <copy of his save-2.txt, its .state beside it> (15 Nov, design: the proof before a build that changes the sim and
+        // content stamps): the copy read as the launch reads his slot (SaveSlot.Load), Continue as the menu runs it (SaveResume, then
+        // the run made by RealSim.Create), its day, tick and rules said, a few hundred ticks played and drawn, and the copy still on
+        // disk at the end. Only the copy is ever opened; nothing is written to it (the slot is held).
+        public static int RunSlotCopy(string file)
+        {
+            bad = 0;
+            Check(File.Exists(file) && File.Exists(file + ".state"), $"the copy and its state are there: {file}");
+            SaveSlot.InitForCheck(file);
+            SaveSlot.Held = true;
+            var content = ContentSource.LoadAll();
+            var caps = Caps.FromLimits(content, false);
+            var found = SaveSlot.Load(content);
+            Check(found != null, found == null ? "Continue offered: NO (see the save: lines)" : $"Continue offered: {found.MapName}, night {found.Night}, tick {found.EndTick}{(found.Other != null ? ", another version: " + found.Other : "")}");
+            if (found != null)
+            {
+                try
+                {
+                    SaveResume.Begin(found, content, false);
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    while (SaveResume.Busy && clock.Elapsed.TotalSeconds < 120) System.Threading.Thread.Sleep(20);
+                    Check(SaveResume.Ready && SaveResume.Way == "state", $"Continue loaded it by {SaveResume.Way ?? "nothing"} in {clock.ElapsedMilliseconds} ms{(SaveResume.Error != null ? ": " + SaveResume.Error : "")}");
+                    if (SaveResume.Ready)
+                    {
+                        SaveSlot.ResumedOther = found.Other != null;
+                        var resumed = new RealSim { MaxRing = found.Ring };
+                        resumed.Create(content, found.MapName, found.Seed, caps);
+                        var st = resumed.Sim.State;
+                        Check(resumed.Sim.TickCount >= found.EndTick - 1, $"resumed at tick {resumed.Sim.TickCount} (save {found.EndTick}), day {st.Clock.Day}, rules {resumed.Sim.World.Rules} (today {Hollowtide.Core.World.RulesNow})");
+                        var snap = new RenderSnapshot(caps);
+                        var events = new List<WorldEvent>();
+                        for (int i = 0; i < 600; i++) { events.Clear(); resumed.Tick(events); resumed.Fill(snap); }
+                        Check(resumed.Sim.Outcome == Outcome.Running, $"played and drawn 600 ticks after it, at tick {resumed.Sim.TickCount}, day {resumed.Sim.State.Clock.Day}");
+                    }
+                }
+                catch (Exception e) { Check(false, "the resumed run: " + e); }
+            }
+            Check(File.Exists(file) && File.Exists(file + ".state"), "the copy is still on disk after");
+            Debug.Log($"slotcheck: done, {bad} failed");
             return bad;
         }
     }

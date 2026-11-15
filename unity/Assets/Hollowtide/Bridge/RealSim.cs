@@ -277,6 +277,7 @@ namespace Hollowtide.Bridge
 
         public string EventName(int type) => ((G.EventType)type).ToString();
         public MapView Map { get; } = new MapView();
+        public readonly List<float> RiftWidths = new List<float>();
         Hollowtide.View.SnapshotFiller filler;
         public G.Sim Sim => sim;
 
@@ -369,7 +370,8 @@ namespace Hollowtide.Bridge
             // A new run: the old run's state file must never be paired with this run's log.
             // A resumed game that is not exactly his (SaveResume.Mismatch, the replay's tick or hash differ): played, never written
             // over his save (13 Nov night).
-            if (resumed && ready != null && SaveSlot.ResumeDiffers) { savesRun = false; UnityEngine.Debug.Log("save: resumed game differs from the save: the slot is not written by this run"); }
+            // A game resumed from another version's save is this version's game from now on: it saves as any (15 Nov).
+            if (resumed && ready != null && SaveSlot.ResumeDiffers && !SaveSlot.ResumedOther) { savesRun = false; UnityEngine.Debug.Log("save: resumed game differs from the save: the slot is not written by this run"); }
             if (savesRun && !resumed) SaveSlot.ClearState();
             saveClock.Restart();
             saveDirty = false;
@@ -394,6 +396,9 @@ namespace Hollowtide.Bridge
             for (int i = 0; i < 256; i++) { string n; try { n = st.ProjectileName(i); } catch { n = null; } if (n == null) break; projectiles.Add(n); }
 
             Hollowtide.View.MapFill.Fill(Map, sim, mapData, mapText);   // the map's static parts (sim/View, shared with the film header)
+            // Each rift's portal width, in the order of Map.Rifts (15 Nov, sim bbbebb3: ranks walk out as wide as it; the world draws the arch that wide).
+            RiftWidths.Clear();
+            foreach (var r in st.Rifts) RiftWidths.Add(sim.World.PortalWidthAt(r.Pos));
         }
 
         static Vec2 V(UnityEngine.Vector2 v) => new Vec2(v.x, v.y);
@@ -475,6 +480,7 @@ namespace Hollowtide.Bridge
                 case U.DebugSpawnUnit d: return new G.DebugSpawnUnit(d.kind, V(d.pos), d.count);
                 case U.DebugGive d: return new G.DebugGive(d.item, d.count);
                 case U.DebugSetPhase d: return new G.DebugSetPhase(d.phase);
+                case U.MoveGroup mg: return new G.MoveGroup(new List<int>(mg.buildingIds), new List<int>(mg.beltIds), mg.dx, mg.dy, mg.turns, mg.boxX, mg.boxY, mg.boxW, mg.boxH);
                 case U.DebugSetSeason d: return new G.DebugSetSeason(d.season);
                 case U.DebugSkipNight _: return new G.DebugSkipNight();
                 case U.DebugFireImmortal d: return new G.DebugFireImmortal(d.on);

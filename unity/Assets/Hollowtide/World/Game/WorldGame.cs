@@ -1207,13 +1207,19 @@ namespace Hollowtide.World
         readonly List<(GameObject root, Material glow, GameObject tear, float x, float y)> riftLooks = new List<(GameObject, Material, GameObject, float, float)>();
         readonly List<PortalPlane> portalPlanes = new List<PortalPlane>();
         readonly List<RiftMotes> riftMotes = new List<RiftMotes>();
+        readonly List<Light> riftLamps = new List<Light>();
         readonly List<(GameObject root, float x, float y, bool looted)> ruinLooks = new List<(GameObject, float, float, bool)>();
         void BuildRiftsAndRuins(MapView map)
         {
-            riftLooks.Clear(); ruinLooks.Clear(); portalPlanes.Clear(); riftMotes.Clear();
+            riftLooks.Clear(); ruinLooks.Clear(); portalPlanes.Clear(); riftMotes.Clear(); riftLamps.Clear();
             var core = new Vector2(runner.Cur.HearthX, runner.Cur.HearthY);
+            var widths = (runner.Sim as RealSim)?.RiftWidths;
+            int ri = 0;
             foreach (var (id, x, y) in map.Rifts)
             {
+                // The rift's own portal width from the sim (the ranks walk out that wide); 10 m in a film or an old map.
+                float w = widths != null && ri < widths.Count && widths[ri] > 0f ? widths[ri] : PortalLook.Width;
+                ri++;
                 var root = new GameObject("rift " + id).transform;
                 root.SetParent(transform, false);
                 root.position = WorldKit.ToWorld(x, y);
@@ -1222,15 +1228,23 @@ namespace Hollowtide.World
                 var way = new Vector3(toCore.x, 0f, toCore.y);
                 if (way == Vector3.zero) way = Vector3.back;
                 root.rotation = Quaternion.LookRotation(way);
-                var tear = PortalLook.Make(root);
+                var tear = PortalLook.Make(root, w);
                 var glow = WorldKit.Toon(new Color(0.45f, 0.15f, 0.6f), null, 0f, new Color(0.6f, 0.2f, 0.9f));
-                WorldKit.Box(root, root.TransformPoint(0f, 0.06f, 0.5f), root.rotation, new Vector3(PortalLook.Width - 1f, 0.05f, 3f), glow, PrimitiveType.Cylinder);
+                WorldKit.Box(root, root.TransformPoint(0f, 0.06f, 0.5f), root.rotation, new Vector3(w - 1f, 0.05f, 3f), glow, PrimitiveType.Cylinder);
                 riftLooks.Add((root.gameObject, glow, tear, x, y));
+                // The warning from dusk (15 Nov, sim bbbebb3: no crowd gathers by day any more): a violet light in the chosen portal
+                // that grows from nothing at dusk to full at nightfall, lighting the ground in front of it. Off by day and once closed.
+                var lamp = new GameObject("rift warning light").AddComponent<Light>();
+                lamp.transform.SetParent(root, false);
+                lamp.transform.localPosition = new Vector3(0f, PortalLook.HeightFor(w) * 0.45f, 1.5f);
+                lamp.type = LightType.Point; lamp.color = new Color(0.65f, 0.25f, 1f); lamp.range = w * 1.3f; lamp.intensity = 0f;
+                lamp.shadows = LightShadows.None; lamp.enabled = false;
+                riftLamps.Add(lamp);
                 // Feel's violet motes rising off the rift (10 Nov): faint by day, strong at night on the one that attacks.
                 var motes = root.gameObject.AddComponent<RiftMotes>();
-                motes.Radius = PortalLook.Width * 0.5f; motes.Strength = 0f;
+                motes.Radius = w * 0.5f; motes.Strength = 0f;
                 riftMotes.Add(motes);
-                portalPlanes.Add(new PortalPlane { Centre = root.position, Out = way, Width = PortalLook.Width, Height = PortalLook.Height });
+                portalPlanes.Add(new PortalPlane { Centre = root.position, Out = way, Width = w, Height = PortalLook.HeightFor(w) });
             }
             foreach (var (id, x, y) in map.Ruins)
             {
@@ -1280,6 +1294,14 @@ namespace Hollowtide.World
                 // The motes: none by day or once closed; at night the chosen rift up to 1, a sleeping one about 0.3.
                 if (i < riftMotes.Count && riftMotes[i] != null)
                     riftMotes[i].Strength = !open ? 0f : NightMood.Amount * (Chosen(s, i) ? 1f : 0.3f);
+                if (i < riftLamps.Count && riftLamps[i] != null)
+                {
+                    float warn = open && s.Phase >= 1 && Chosen(s, i) ? Mathf.Clamp01(NightMood.Amount) : 0f;
+                    var lamp = riftLamps[i];
+                    lamp.intensity = warn * (6f + 1.5f * Mathf.Sin(Time.time * 3.5f + i));
+                    bool lit = warn > 0.01f;
+                    if (lamp.enabled != lit) lamp.enabled = lit;
+                }
             }
             if (portalClosed)
             {

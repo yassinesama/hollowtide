@@ -273,6 +273,12 @@ if bad or not booted or (early and proc.returncode not in (0, None)):
     sys.exit(1)
 
 
+# The world drawn, not black (15 Nov: three shaders failed to compile, the build "passed" and drew the whole world black; a failed shader
+# throws nothing). The game measures the middle of its own picture in the windowed parade run (brightcheck=1), average brightness 0 to
+# 255, over a floor: a day of green ground measured 158 (closeshots), the black world 70 (lookshots, 15 Nov).
+WORLD_BRIGHTNESS_FLOOR = 100
+
+
 def parade_seconds():
     """12 Nov: the hidden run above has no graphics, so nothing is drawn and a draw that throws every frame passed it (the
     crossbow material blanked the crowd, the hero and the units). Now a real small window, opened behind the others and never
@@ -289,7 +295,7 @@ def parade_seconds():
     subprocess.run(["open", "-g", "-n", app, "--args", "-mute", "-screen-fullscreen", "0", "-screen-width", "960", "-screen-height", "540",
                     "-ApplePersistenceIgnoreState", "YES", "-logFile", plog, "-switch", "map=maps/valley", "-switch", "reveal=1",
                     "-switch", "parade=1", "-switch", "spawnat=-21_-34", "-switch", "camera=0_-30_45",
-                    "-switch", "unit=archer_1", "-switch", "unit=knight_1", "-switch", "unit=pyromancer_1"])
+                    "-switch", "unit=archer_1", "-switch", "unit=knight_1", "-switch", "unit=pyromancer_1", "-switch", "brightcheck=1"])
     pid = game_pid()
     if pid is None:
         say("parade: the game did not start")
@@ -312,6 +318,14 @@ def parade_seconds():
         if alive(pid):
             os.kill(pid, signal.SIGKILL)
     ptext = open(plog, errors="replace").read() if os.path.exists(plog) else ""
+    # The world drawn, not black (the game measures the middle of its own picture, brightcheck=1; see WORLD_BRIGHTNESS_FLOOR).
+    m = re.search(r"world brightness: (\d+)", ptext)
+    if not m:
+        say("world brightness: FAIL, no measure in the log")
+        bright_ok = False
+    else:
+        bright_ok = int(m.group(1)) >= WORLD_BRIGHTNESS_FLOOR
+        say(f"world brightness: {'ok' if bright_ok else 'FAIL, the world looks black'}, {m.group(1)} (floor {WORLD_BRIGHTNESS_FLOOR})")
     lines = ptext.splitlines()
     pbad = [l for l in lines if is_bad(l) or re.search(r"is not instanced|crowd bake:", l)]
     kinds = sum(1 for l in lines if l.startswith("parade ") and l.endswith(": ok"))
@@ -319,7 +333,7 @@ def parade_seconds():
     say(f"parade: log {plog}: {len(lines)} lines, {kinds} of {tried} enemy kinds stood up, {len(pbad)} bad lines")
     for l in pbad[:5]:
         say("  " + l[:200])
-    return 1 if pbad or tried == 0 else 0
+    return 1 if pbad or tried == 0 or not bright_ok else 0
 
 
 def save_check():
@@ -515,7 +529,7 @@ def leak_check():
     return 0 if any(re.match(r"parade leaks: \d+ checks, 0 failed", l) for l in lines) and not lbad else 1
 
 
-PARADE_SECONDS = 12
+PARADE_SECONDS = 20   # 15 Nov: 12 to 20, so the world brightness measure (8 s after start) lands inside it
 PARALLEL = int(os.environ.get("PARALLEL", "1") or "1")
 
 

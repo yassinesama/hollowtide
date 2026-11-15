@@ -105,6 +105,7 @@ namespace Hollowtide.World
                 "perfswitches" => PerfSwitchesScene(),
                 "perfquick" => PerfQuickScene(),
                 "lookshots" => LookShotsScene(),
+                "saveplay" => SavePlayScene(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -1198,12 +1199,45 @@ namespace Hollowtide.World
                 yield return Shot("5-wall-other-side", (a + b) / 2f, 16f, 210f);
             }
             else Debug.Log($"parade {scene}: no walls in his save");
+            // Dusk at the portal (15 Nov, sim bbbebb3: no crowd by day any more; the chosen portal's light grows from dusk), then the first
+            // ranks walking out as wide as the portal once night falls.
+            ui.Send(new DebugSetPhase { phase = "Dusk" }, r => Debug.Log("dusk: " + (r.ok ? "ok" : r.reason)));
+            ui.Send(new SetSpeed { speed = 2 }, _ => { }); runner.SetSpeed(2);
+            yield return WaitFor(() => Cur.Phase == 1 && Cur.RiftChosen >= 0, 30f);
+            int rift = Cur.RiftChosen;
+            Check("dusk chose tonight's rift", rift >= 0 && runner.Map != null && rift < runner.Map.Rifts.Count, $"rift {rift}, phase {Cur.Phase}");
+            if (rift >= 0 && runner.Map != null && rift < runner.Map.Rifts.Count)
+            {
+                var (_, rx, ry) = runner.Map.Rifts[rift];
+                var portal = WorldKit.ToWorld(rx, ry);
+                var toCore = new Vector2(Cur.HearthX - rx, Cur.HearthY - ry).normalized;
+                float faceYaw = Mathf.Atan2(-toCore.x, -toCore.y) * Mathf.Rad2Deg;   // the camera in front of the portal, looking into it
+                yield return WaitFor(() => NightMood.Amount > 0.5f, 30f);
+                Pause();
+                yield return Shot("6a-dusk-portal-warning", portal, 26f, faceYaw);
+                ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+                yield return WaitFor(() => Cur.Phase == 2, 60f);
+                float t0 = Time.realtimeSinceStartup;
+                yield return WaitFor(() => { var cc = Cur; int a = 0; for (int i = 0; i < cc.Enemies.High; i++) if (cc.Enemies.Alive[i]) a++; return a >= 40 || Time.realtimeSinceStartup - t0 > 20f; }, 25f);
+                Pause();
+                yield return Shot("6b-ranks-leaving-portal", portal + new Vector3(toCore.x, 0f, toCore.y) * 8f, 34f, faceYaw + 35f);
+            }
             // Night: the game runs on until a crowd is on the map, then the camera on its thickest part.
             yield return NightCrowd(60, 120f);
             var best = ThickestCrowd(hearth, out int alive, out int most);
             Check("a night crowd to picture", alive > 0, $"{alive} enemies alive, {most + 1} in the thickest spot");
             yield return Shot("6-night-crowd", best, 20f, 45f);
             yield return Shot("7-night-crowd-wide", best, 40f, 45f);
+            // One of each kind nobody had looked at up close (design, 15 Nov): kites, eels, drowned; said when none is alive.
+            var names = runner.Sim?.EnemyNames;
+            foreach (var want in new[] { "carrion_kite", "mire_eel", "drowned", "shield_husk", "bone_archer" })
+            {
+                int k = names == null ? -1 : IndexOfName(names, want);
+                var cc = Cur; int at = -1;
+                for (int i = 0; k >= 0 && i < cc.Enemies.High; i++) if (cc.Enemies.Alive[i] && cc.Enemies.Kind[i] == k) { at = i; break; }
+                if (at < 0) { Debug.Log($"parade {scene}: no {want} alive to picture"); continue; }
+                yield return Shot("8-" + want, WorldKit.ToWorld(cc.Enemies.X[at], cc.Enemies.Y[at]), 12f, 45f);
+            }
             Check("pictures taken", taken >= 5, $"{taken} in {dir}");
         }
 
@@ -1418,6 +1452,40 @@ namespace Hollowtide.World
             Check("everything back on", off.Count == 0 && LookHooks.Showing() == "normal" && LookHooks.Choices()[0].current == "30", off.Count == 0 ? $"showing {LookHooks.Showing()}, reach {LookHooks.Choices()[0].current}" : "still off: " + string.Join(", ", off));
             hud.Perf.Set(panelWas);
             Check("pictures taken", taken == 11, $"{taken} in {dir}");
+        }
+
+        static int IndexOfName(IReadOnlyList<string> names, string want) { for (int i = 0; i < names.Count; i++) if (names[i] == want) return i; return -1; }
+
+        // saveplay -savefile <his save .txt> (15 Nov, design: the save test on a new sim): his day 5 save resumes by its state, at its day,
+        // under today's rules level; then the game plays on at speed 3 through dusk into the night and 60 s of it, a line every 10 s with the
+        // enemies alive and the largest count; no command is sent, so any refusal or exception is the game's own.
+        IEnumerator SavePlayScene()
+        {
+            bool loaded = false;
+            yield return LoadHisSave(ok => loaded = ok);
+            if (!loaded) yield break;
+            int day0 = Cur.Day;
+            string rules = null;
+            yield return AskSim(sim => $"{sim.World.Rules}", r => rules = r);
+            Check("his save resumes at its day under today's rules", day0 == 5 && rules == $"{Hollowtide.Core.World.RulesNow}", $"day {day0}, phase {Cur.Phase}, rules {rules} (today {Hollowtide.Core.World.RulesNow})");
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig != null) { CameraRig.NoInput = true; rig.Locked = false; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY), 46f); }
+            ui.Send(new SetSpeed { speed = 3 }, _ => { }); runner.SetSpeed(3);
+            int most = 0, lines = 0; bool night = false; float nightAt = 0f, start = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - start < 240f)
+            {
+                yield return new WaitForSecondsRealtime(10f);
+                var c = Cur; int alive = 0;
+                for (int i = 0; i < c.Enemies.High; i++) if (c.Enemies.Alive[i]) alive++;
+                most = Mathf.Max(most, alive);
+                Debug.Log($"parade {scene}: tick {c.Tick}, day {c.Day}, phase {c.Phase}, enemies alive {alive} (most {most}), buildings {c.BuildingCount}, frame {PerfLog.Latest.FrameMs:0.0} ms");
+                lines++;
+                if (!night && c.Phase == 2) { night = true; nightAt = Time.realtimeSinceStartup; }
+                if (night && Time.realtimeSinceStartup - nightAt >= 60f) break;
+            }
+            Check("played through dusk into the night", night, $"day {Cur.Day}, phase {Cur.Phase}, most enemies alive {most}, {lines} lines");
+            Check("the night came with enemies", most > 0, $"most {most} alive");
+            Pause();
         }
 
         // His save from -savefile, loaded as Continue does (perfresume, closeshots); ok false with the reason in a check.

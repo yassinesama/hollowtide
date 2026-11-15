@@ -50,6 +50,8 @@ namespace Hollowtide.Bridge
         public static string Mismatch;
         public static void Cancel() { if (Busy) cancel = true; }
 
+        static string stateOnly;   // set: a save of another version, which loads by its state only (why it is another version)
+
         public static void Begin(SaveSlot.Found save, IReadOnlyDictionary<string, string> content, bool web)
         {
             if (Busy || save == null) return;
@@ -67,6 +69,7 @@ namespace Hollowtide.Bridge
                 state = web ? null : SaveSlot.ReadState();
                 Seed = log.Seed;
                 buildingMap = save.MapName;
+                stateOnly = save.Other;
                 building = null;
                 progress = 0f;
             }
@@ -74,7 +77,7 @@ namespace Hollowtide.Bridge
             sliced = web;
             if (!web)
             {
-                thread = new Thread(() => { Start(); Pump(double.MaxValue); }) { IsBackground = true, Name = "Hollowtide resume" };
+                thread = new Thread(() => { try { Start(); } catch (Exception e) { Fail(e); return; } Pump(double.MaxValue); }) { IsBackground = true, Name = "Hollowtide resume" };
                 thread.Start();
             }
         }
@@ -95,6 +98,9 @@ namespace Hollowtide.Bridge
                 }
                 catch (Exception e) { UnityEngine.Debug.Log("save: state refused, playing the whole run again: " + e.Message); building = null; WhyReplay = e.Message; }
             }
+            // A save of another version resumes by its state or not at all: a replay on another sim is not his game.
+            if (building == null && stateOnly != null)
+                throw new ContentException($"your save is from another version ({stateOnly}) and its saved state did not load here{(WhyReplay != null ? ": " + WhyReplay : "")}");
             if (building == null)
             {
                 building = G.Sim.Create(mapData, contentSet, log.Seed, options);

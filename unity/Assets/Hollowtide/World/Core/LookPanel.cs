@@ -16,24 +16,24 @@ namespace Hollowtide.World
 
         static readonly (string id, string label)[] SwitchList =
         {
-            ("frame_cap", "Hold 60 frames a second (off: the frame time shows the true cost)"),
+            ("frame_cap", "Cap at 60 a second"),
             ("corner_shading", "Soft corner shading"),
             ("shadows", "All shadows"),
             ("enemy_shadows", "Enemy shadows"),
             ("outlines", "Black outlines"),
             ("edge_smoothing", "Smooth edges"),
-            ("full_size", "Full size picture (off draws at 75 percent)"),
+            ("full_size", "Full size picture"),
         };
         static readonly (string id, string label, int code)[] ViewList =
         {
-            ("normal", "The game as it is", 0),
-            ("depth", "How far things are (near white, far black)", 1),
-            ("facing", "Which way surfaces face (colours)", 2),
-            ("sun_view", "What the sun sees (for shadows)", 7),
-            ("shadows_fall", "Where shadows fall (white lit, black in shadow)", 3),
-            ("colour", "Colour only (no outlines, no light, no shadows)", 4),
+            ("normal", "The game", 0),
+            ("depth", "How far (near is white)", 1),
+            ("facing", "Which way faces point", 2),
+            ("sun_view", "What the sun sees", 7),
+            ("shadows_fall", "Where shadows fall", 3),
+            ("colour", "Colour only", 4),
             ("outline", "Outlines only", 5),
-            ("corner_shading", "Soft corner shading alone", 6),
+            ("corner_shading", "Corner shading alone", 6),
         };
         static readonly HashSet<string> OutlinedShaders = new HashSet<string> { "Hollowtide/WorldToon", "Hollowtide/CrowdToon", "Hollowtide/EmergeToon", "Hollowtide/Toon" };
         static readonly int ViewId = Shader.PropertyToID("_HollowtideView"), OutlineOffId = Shader.PropertyToID("_HollowtideOutlineOff");
@@ -74,6 +74,41 @@ namespace Hollowtide.World
             on["enemy_shadows"] = CrowdVat.EnemyShadows;
             Shader.SetGlobalFloat(ViewId, 0f); Shader.SetGlobalFloat(OutlineOffId, 0f);
             Hook();
+            ShaderCheck();
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "brightcheck=1") >= 0) StartCoroutine(Brightness());
+        }
+
+        // A shader that did not compile draws black and throws nothing (15 Nov, the whole world black). Every shader of ours that this
+        // graphics chip cannot run is an error line the smoke catches ("Error" at the start of a line).
+        static void ShaderCheck()
+        {
+            var bad = new List<string>(); int n = 0;
+            foreach (var folder in new[] { "World", "Feel" })
+                foreach (var sh in Resources.LoadAll<Shader>(folder))
+                {
+                    n++;
+                    if (!sh.isSupported) bad.Add(sh.name);
+                }
+            if (bad.Count > 0) Debug.LogError("Error: shaders that did not compile, drawn black: " + string.Join(", ", bad));
+            else Debug.Log($"shaders: all {n} of ours run on this graphics chip");
+        }
+
+        // brightcheck=1 (the smoke's windowed run): the middle of the picture after 8 s, average brightness 0 to 255, one line for the
+        // smoke to compare with its floor (a black world measured 70 on 15 Nov, a day of ground about 158).
+        System.Collections.IEnumerator Brightness()
+        {
+            yield return new WaitForSecondsRealtime(8f);
+            yield return new WaitForEndOfFrame();
+            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            int w = tex.width, h = tex.height; double sum = 0; int count = 0;
+            for (int y = (int)(h * 0.3f); y < (int)(h * 0.7f); y += 4)
+                for (int x = (int)(w * 0.25f); x < (int)(w * 0.75f); x += 4)
+                {
+                    var c = tex.GetPixel(x, y);
+                    sum += (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) * 255.0; count++;
+                }
+            Destroy(tex);
+            Debug.Log($"world brightness: {(count > 0 ? sum / count : 0):0}");
         }
 
         // Fills shift-ui's hooks (UI/Scripts/DrawPlan.cs), read by the F4 panel.

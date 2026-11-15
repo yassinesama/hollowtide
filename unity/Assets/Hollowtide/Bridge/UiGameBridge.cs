@@ -515,7 +515,7 @@ namespace Hollowtide.Bridge
             TestMapRun = test;
             SaveSlot.Held = false;
             bool fresh = mode == "play" || mode == "campaign";
-            if (fresh) { SaveSlot.Clear(); SaveSlot.ResumeDiffers = false; Saved = null; }   // a new game takes the slot
+            if (fresh) { SaveSlot.Clear(); SaveSlot.ResumeDiffers = false; SaveSlot.ResumedOther = false; Saved = null; }   // a new game takes the slot
             string map = test ? mode.Substring(4)
                 : guided ? GuidedMap(GuidedRunId)
                 : GameMaps.Id(mode == "campaign" ? GameMaps.Campaign : mode == "sandbox" || mode == "endless" ? GameMaps.Sandbox : mode == "tutorial" ? GameMaps.Tutorial : GameMaps.Play);
@@ -587,12 +587,14 @@ namespace Hollowtide.Bridge
             if (SaveResume.Cancelled) { done(); return; }   // stopped by the player: done with LoadCancelled true, the menu stays, the save kept
             if (!SaveResume.Ready)
             {
+                Debug.Log($"save: deleted, it did not resume: {SaveResume.Error ?? "no reason given"}");
                 SaveSlot.Held = false; SaveSlot.Clear(); Saved = null;
                 StartGame("play", done);
                 return;
             }
             TutorialRun = false; TestMapRun = false;
             SaveSlot.Held = false;
+            SaveSlot.ResumedOther = Saved.Other != null;
             runner.MapName = Saved.MapName;
             runner.MaxRing = Saved.Ring;
             if (Catalog != null) Catalog.maxRing = Saved.Ring;

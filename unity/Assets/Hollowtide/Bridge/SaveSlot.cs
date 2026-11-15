@@ -18,12 +18,14 @@ namespace Hollowtide.Bridge
     public static class SaveSlot
     {
         // What a save holds that a launch needs before the sim exists.
-        public sealed class Found { public string Text, MapName; public ulong Seed; public int Ring, Night, EndTick; }
+        public sealed class Found { public string Text, MapName; public ulong Seed; public int Ring, Night, EndTick; public string Other; }   // Other: why it is from another version (null when it is this one's)
 
         // Off for check runs, and for launches that name their own map or replay.
         public static bool Enabled { get; private set; }
         // The resumed game came from older content or an older sim: still playable, the menu says so.
         public static bool ResumeDiffers;
+        // The game running now was resumed from a save of another version (15 Nov): it writes its own save over the old one as any game does.
+        public static bool ResumedOther;
         // While the start menu is up the run behind it is a paused stand-in: it never writes or clears the save.
         public static bool Held;
         static string path;
@@ -75,15 +77,22 @@ namespace Hollowtide.Bridge
                 var log = CommandLog.Read(text.Split('\n'));
                 string map = "maps/" + Path.GetFileNameWithoutExtension(log.Map ?? "");
                 if (log.Tutorial || log.Problems.Count > 0 || !content.ContainsKey(map)) { Debug.Log("save: not usable, starting new"); Clear(); return null; }
-                if (MapHash(content[map]) != stamp) { Debug.Log("save: the map changed, starting new"); Clear(); return null; }
-                // 14 Nov (Yassine: "just remove the old games once they don't match the version"): a save made by another sim or other
-                // content is deleted and Continue is not offered; no state load or replay of it is tried. An editor run ("dev") keeps any.
-                if (SimBuild.Commit != "dev" && (log.SimCommit != SimBuild.Commit || log.ContentCommit != SimBuild.ContentCommit))
+                // A save of another version (15 Nov, design: his live day 5 game would have been deleted by the build that moved to sim
+                // bbbebb3): a changed map, or another sim or content commit. It is kept and offered when it has a saved state, which the
+                // sim resumes under today's rules; Continue then loads that state only (never a replay on another sim), and when it does
+                // not load the save is deleted at that moment with a line saying why. Without a state it is deleted now, as before
+                // (14 Nov, Yassine: "just remove the old games once they don't match the version"). An editor run ("dev") keeps any.
+                string other = null;
+                if (MapHash(content[map]) != stamp) other = "the map changed";
+                else if (SimBuild.Commit != "dev" && (log.SimCommit != SimBuild.Commit || log.ContentCommit != SimBuild.ContentCommit))
+                    other = $"made on sim {log.SimCommit ?? "none"} content {log.ContentCommit ?? "none"}, this app is sim {SimBuild.Commit} content {SimBuild.ContentCommit}";
+                if (other != null && !File.Exists(StatePath))
                 {
-                    Debug.Log($"save: made on sim {log.SimCommit ?? "none"} content {log.ContentCommit ?? "none"}, this app is sim {SimBuild.Commit} content {SimBuild.ContentCommit}: deleted, no Continue");
+                    Debug.Log($"save: {other}, and no saved state to resume it: deleted, no Continue");
                     Clear(); return null;
                 }
-                return new Found { Text = text, MapName = map, Seed = log.Seed, Ring = log.Ring, Night = night, EndTick = log.EndTick };
+                if (other != null) Debug.Log($"save: {other}: kept, Continue loads its saved state");
+                return new Found { Text = text, MapName = map, Seed = log.Seed, Ring = log.Ring, Night = night, EndTick = log.EndTick, Other = other };
             }
             catch (Exception e) { Debug.LogWarning("save: not read, starting new: " + e.Message); Clear(); return null; }
         }

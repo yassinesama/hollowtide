@@ -15,22 +15,26 @@ namespace Hollowtide.World
     // X. Everything is one mesh for the stone and one for the tear, two draws however big it looks.
     public static class PortalLook
     {
-        public const float Width = 10f, Height = 6.5f;
+        public const float Width = 10f, Height = 6.5f;   // the size before rifts had their own width (and still the default)
         const float Inset = 0.6f;
         const int Blocks = 11, TearPoints = 24;
+        // 15 Nov (sim bbbebb3): the waves walk out in ranks as wide as the rift's portal (21 tiles on the valley), so the arch is that
+        // wide; a little taller as it widens, so a wide one does not look squashed.
+        public static float HeightFor(float width) => Height * Mathf.Lerp(1f, width / Width, 0.35f);
         static readonly Color Stone = new Color(0.36f, 0.33f, 0.38f);
 
         // Returns the tear, so the caller can put it out when the rift closes.
-        public static GameObject Make(Transform root)
+        public static GameObject Make(Transform root, float width = Width)
         {
+            float height = HeightFor(width);
             var arch = new GameObject("portal arch");
             arch.transform.SetParent(root, false);
-            arch.AddComponent<MeshFilter>().sharedMesh = ArchMesh();
+            arch.AddComponent<MeshFilter>().sharedMesh = ArchMesh(width, height);
             arch.AddComponent<MeshRenderer>().sharedMaterial = WorldKit.Toon(Stone, null, 3f);
 
             var tear = new GameObject("portal tear");
             tear.transform.SetParent(root, false);
-            tear.AddComponent<MeshFilter>().sharedMesh = TearMesh();
+            tear.AddComponent<MeshFilter>().sharedMesh = TearMesh(width, height);
             var look = tear.AddComponent<MeshRenderer>();
             look.sharedMaterial = new Material(Resources.Load<Shader>("World/WorldPortal"));
             look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -39,8 +43,9 @@ namespace Hollowtide.World
         }
 
         // Rough stone blocks along a half ellipse, on two heavy feet.
-        static Mesh ArchMesh()
+        static Mesh ArchMesh(float Width, float Height)
         {
+            int Blocks = Mathf.Max(PortalLook.Blocks, Mathf.RoundToInt(PortalLook.Blocks * Width / PortalLook.Width));   // the same block size, more of them
             var cube = WorldKit.Primitive(PrimitiveType.Cube);
             var parts = new List<CombineInstance>();
             void Block(Vector3 at, float turn, Vector3 size) => parts.Add(new CombineInstance { mesh = cube, transform = Matrix4x4.TRS(at, Quaternion.Euler(0f, 0f, turn), size) });
@@ -61,7 +66,7 @@ namespace Hollowtide.World
         }
 
         // A fan from the middle of the ground line. The picture's x runs across and its y up.
-        static Mesh TearMesh()
+        static Mesh TearMesh(float Width, float Height)
         {
             float halfWide = Width / 2f - Inset, high = Height - Inset;
             var corners = new List<Vector3> { Vector3.zero };

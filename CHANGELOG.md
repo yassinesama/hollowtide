@@ -16,6 +16,8 @@
 - Router model rebuilt (rules levels 9 and 10): an item keeps its exit, no teleport, continuous hand over, no dead rows of routers, a router passes what a belt passes, an exit that cannot take is given up after 1 s, a stuck router says which item nothing takes. Belts stepped in line order. Units can be ordered onto the frozen lake. Levels beyond what c24b967 holds are not shipped yet.
 - Pages for him: docs/belts-and-routers.html (today against proposed, the algorithm, the scaling options), two lessons in docs/how-the-game-runs.html (the nested loop with no index; the frame that kept growing), docs/perf/.
 - New bot "planner": walls on the narrowest cut, towers scored by enemy seconds in range. Step 1: 4.15 nights against 3.70 for the bot that plays like him.
+- Night, drawing in batches (his go). Measured on his day 5 save at 3456x2168, same 5 minute run each time. Start: 33 ms a frame, 3000 to 5800 draw calls. Walls and posts instanced (world 01efbd1, build 20:22): day 16.8 ms at 950 calls, night unchanged. Buildings by part with shared toon materials (world 958e499, build 20:48): day 16.8 ms, night mostly 17 to 20 ms with 33 ms only in the thickest half minute (2600 to 3200 calls), next morning 16.8 ms. Frame timing fields added to the perf file (main thread, render thread, graphics chip). Enemy step (all poses of a kind baked into one texture, one call per kind) written, not built yet.
+- Sim, not shipped (builds stay pinned on c24b967 while batching is measured): saves carry field generations so his day 5 save loads on later sims (4b437a6), level 11 wall stand-off at 0.4 m (6a1109c), MoveGroup command (5db6a84). UI: group copy and move with a green or red ghost and the reason (556bff6, 0c61521, 701b86c). Content: runners x3 in every night and 4 to 4.5 tiles a second (5972bb6).
 
 ### Next
 
@@ -44,6 +46,10 @@
 - A compile check through one dotnet project cannot see Unity's assembly boundaries: a world commit passed it and broke the real compile. World's check before a build is now the Unity one.
 - Two of his examples (the router flipping a drawn belt, the sim half of the unloader) pass now but could not be shown failing first: his game's state at that moment is not in the log.
 - The black band at the map edge is the fog sheet painting everything outside the map black, not the terrain.
+- Night slowness after the buildings step is the enemies' draw calls, not pixels: a run at half screen size (1728x1084) is slow in the same windows (graphics chip 20 to 25 ms against 25 to 30). The crowd was drawn as one small batch per kind, pose, animation picture and tint, each three times (body, outline, shadow). By day it is the reverse: the chip needs 13 to 16 ms at full size with under 1500 calls and 4.5 ms at half size, so the day sits just under the 16.7 ms line on pixel cost alone.
+- Frames only take two lengths on his screen, 16.7 or 33.3 ms: a frame that misses the refresh waits for the next one, even with vsync off. An average of 26 is a mix of the two.
+- His stuck router explained from his exit save: under level 9 the stone router before the catapults held a stone 56 s while a catapult had room; level 10 clears it.
+- With runners x3 the valley nights send 240, 480, 724, 966, 1229, 1616, 2119 and up to 8503: the 2000 alive cap is reached from about night 7 and the rest comes as a stream.
 
 ## 2026-11-13
 

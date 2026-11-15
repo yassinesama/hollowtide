@@ -1,0 +1,18 @@
+A hand painted strategic map for a small video game, seen straight from above (top down, north at the top), square picture. It must read first as a clear game layout and second as a beautiful place.
+
+THE GAME: a medieval dark fantasy game. By day the player builds a small factory around a sacred bonfire (woodcutters, stone and iron mines, conveyor belts, workshops, arrow towers, walls). By night monsters pour out of glowing rifts and march on the bonfire. A full game is short: one opening night, then four days and four nights.
+
+HARD LAYOUT RULES, all must be visible:
+1. The map is small and compact: one screen and a half wide, no wasted land.
+2. The bonfire stands in the centre on a flat open clearing big enough for a small factory.
+3. A wood (trees to cut) touches the clearing, a few steps from the bonfire.
+4. A stone quarry sits further out, about a third of the way to the map edge, so the player has to lay a longer conveyor belt to reach it.
+5. One iron vein and one coal seam sit further still, in a slightly exposed spot.
+6. Exactly two monster rifts (glowing violet tears in the ground), on two different sides of the map. Each rift is joined to the clearing by its own canyon or sunken road with walls monsters cannot climb. Rift A has a short, fairly straight approach (used from the first night). Rift B has a longer approach that arrives on another side of the clearing (opens on the second night).
+7. Each approach has one obvious narrow spot near the clearing where a wall and towers clearly belong.
+8. One approach has a long straight final stretch, for a charging ox boss on the last night.
+9. Everything else around the clearing is blocked by cliffs, water or thick forest, so the two approaches are the only ways in on foot. Flying monsters can cross anything.
+
+DRAWING STYLE: painted fantasy board game map, rich but readable, soft dusk light with the bonfire as the warm centre and the rifts as cold violet glows. Mark the key places with small numbered circles 1 to 6 (1 bonfire, 2 wood, 3 stone quarry, 4 iron and coal, 5 rift A, 6 rift B) and nothing else written on the map. No user interface, no characters in close up, no title.
+
+THEME OF THIS VERSION: {VARIANT} Add decoration and landmarks that fit this theme and make the place feel lived in and old, without hiding the layout.

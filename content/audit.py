@@ -188,12 +188,18 @@ unit_look = read(os.path.join(WORLD_GAME, "UnitLook.cs"))
 unit_named = set(re.findall(r'"([a-z_]+)" =>', unit_look))
 unit_default = re.search(r'_ => \("Characters/(\w+)"', unit_look)
 
+# A new enemy whose looks are asked for and on their way: a note, not a failure, until the owner lands them. Empty again once they do.
+LOOKS_OWED = {"ember_drake": "the jam map's small fire breather (15 Nov): model from shift-world, icon from shift-ui"}
+
 for name, e in enemies.items():
+    owed = LOOKS_OWED.get(name)
     if not os.path.exists(os.path.join(ICONS, "Enemies", name + ".png")):
-        fail("looks", f"enemy {name} has no icon at UI/Resources/Icons/Enemies/{name}.png")
+        (notes.append if owed else lambda t: fail("looks", t))(f"enemy {name} has no icon at UI/Resources/Icons/Enemies/{name}.png" + (f", owed: {owed}" if owed else ""))
     boss_glb = os.path.join(MODELS, "bosses", name + ".glb")
     own = name in art_names or name in parts_named
-    if not own and name not in crowd_named:
+    if not own and name not in crowd_named and owed:
+        notes.append(f"enemy {name} has no model yet, owed: {owed}")
+    elif not own and name not in crowd_named:
         fail("looks", f"enemy {name} has no model: not in the ArtTable, CreatureLook or the crowd looks, so it is drawn as the fallback skeleton")
     if os.path.exists(boss_glb) and name not in parts_named and name not in coded_death:
         clips = glb_clips(boss_glb) or []
@@ -366,6 +372,8 @@ WAVE_STEP_MAX = 1.6   # 12 Nov (Yassine): no night more than about 1.5 times the
 # Keyed (map, night); map None means every table.
 DECIDED_STEPS = {
     (None, 2): "night 2 is the first real test (valley and hold: 160 runners, Yassine 11 Nov, 480 since runners x3 on 14 Nov, 360 since a quarter fewer on 15 Nov, so the bow alone no longer carries it)",
+    ("abbey.json", 1): "the jam map opens on a handful at night 0, a show of the prebuilt base; night 1 is its first real night (15 Nov)",
+    ("abbey.json", 4): "the jam map's last night is the big organized army with the ox, the finale (15 Nov)",
     ("valley.json", 3): "nights 3 and 4 as written 11 Nov (HOLD_EARLY, one new threat a night), kept 12 Nov",
     ("mountain-hold.json", 3): "nights 3 and 4 as written 11 Nov (HOLD_EARLY, one new threat a night), kept 12 Nov",
 }
@@ -576,7 +584,8 @@ notes.append(f"files checked: {len(plays)} clip uses on {len(fbx_clips)} models,
              f"{len(set(clip_names(sounds)))} sound clips, {len(guids)} project files by id")
 
 # Maps whose start walls are not meant to close the fire off, with why.
-OPEN_ON_PURPOSE = {"equilibrium.json": "a bench map: four stone wall pieces either side of a gap in the middle of each lane"}
+OPEN_ON_PURPOSE = {"equilibrium.json": "a bench map: four stone wall pieces either side of a gap in the middle of each lane",
+                   "abbey.json": "the jam map: rift B opens on night 2 and the player walls its road on day 2 (15 Nov)"}
 
 # 11. wall_holes ------------------------------------------------------------------------------------------------
 # A map with walls built at the start must close the Hearthfire off: walking from any rift, a walker meets a wall or a

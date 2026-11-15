@@ -712,6 +712,113 @@ def valley():
     return "valley", m, say
 
 
+# ---- abbey: the jam map (15 Nov, DESIGN.md "15 Nov, the jam map", drawing docs/map/jam-sketches/4-free-choice.png) ----
+# A small map: the fire in the middle of an open clearing, wood touching it on the east, a stone quarry further north east
+# (a longer belt), iron and coal further still. Rift A on the west at the end of a short straight road; rift B in the south
+# east, its road hooking west along the bottom and then running straight north into the clearing (the ox's charge). Each
+# road has one narrow neck (8 m) next to the clearing for a wall and towers. Everything else is cliff. Drawn in old two
+# metre tiles, then grown; the prebuilt base is placed after the grow, in one metre tiles.
+ABBEY_HALF = 21                 # old tiles: the map is 42 by 42 (84 m)
+ABBEY_FIRE = (0, 1)
+# The open ground as one outline, counter clockwise from the west map edge under rift A. The cliffs are the rest of the map.
+ABBEY_OPEN = [(-21, 0), (-15, 0), (-14, 2.5), (-10, 2.5),                     # rift A's pocket, then its neck (y 2.5 to 6.5)
+              (-9, -2), (-6, -5.5), (-1, -6.5),                               # the clearing's south west
+              (-1, -18.5), (13, -18.5),                                       # rift B's road: down, then along the bottom
+              (19, -18.5), (20, -14), (19, -8), (13, -8), (12, -11), (12, -14.5),   # rift B's pocket
+              (3, -14.5), (3, -6.5),                                          # back west and up: the straight stretch (x -1 to 3)
+              (7, -5.5), (10.5, -2), (11, 3), (9.5, 7.5),                     # the clearing's south east and east
+              (13, 9), (19, 11.5), (19.5, 17), (15, 19.5), (10, 18.5), (6, 14), (3.5, 10.5),   # the north east lobe (stone, iron, coal)
+              (-2, 10.5), (-7, 8.5), (-10, 6.5), (-14, 6.5), (-15, 9), (-21, 9)]
+ABBEY_RIFT_A = (-18, 4.5)
+ABBEY_RIFT_B = (16, -13)
+ABBEY_PORTAL_W = 12             # one metre tiles: both pockets are about 18 m across
+ABBEY_WOOD_EAST = (6, 2.5, 9)    # touching the clearing's east side, 16 m from the fire
+ABBEY_WOOD_WEST = (-5, 6, 6)  # the prebuilt lumber camp's grove, by rift A's neck
+ABBEY_QUARRY = (10.5, 14.5)
+ABBEY_ORES = [("iron_ne", "iron", 15, 16.5), ("coal_ne", "coal", 17.5, 13)]
+ABBEY_LASTS = 600               # stone and ore in each node: plenty for a 20 minute game
+ABBEY_SIGHT = 32                # old tiles: the whole map from the start
+ABBEY_NECK_A_X = -11            # grown metres x = -22: rift A's neck, wall and gate across it
+ABBEY_NECK_B_Y = -8             # grown metres y = -16: the top of the straight stretch
+# Nights, counted as the design counts them: night 0 opens the game. Rift B (index 1) opens on night 2.
+# "total" splits a night over the open rifts. Counts are final here (the runner scale is not applied to this map).
+ABBEY_NIGHTS = [
+    (0, [("runner", 6, 2, 10)], None, 0),
+    (1, [("runner", 30, 3, 15)], None, 0),
+    (2, [("runner", 70, 4, 15)], None, 0),
+    (3, [("runner", 90, 4, 15), ("bat", 8, 2, 20)], "ember_drake", 0),
+    (4, [("runner", 160, 5, 12), ("shield_husk", 4, 2, 20), ("bat", 10, 2, 20)], "rift_ox", 1),
+]
+
+
+def abbey_cliffs():
+    """The cliff outline: the map's edge clockwise from the top of rift A's pocket, then the open ground's outline back."""
+    h = ABBEY_HALF
+    top, bottom = ABBEY_OPEN[-1], ABBEY_OPEN[0]   # the open ground's edge on the west map edge
+    return [top, (-h, h), (h, h), (h, -h), (-h, -h), bottom] + ABBEY_OPEN[1:-1]
+
+
+def abbey():
+    fire = list(ABBEY_FIRE)
+    nodes = []
+    for gid, (x, y, n) in (("woods_east", ABBEY_WOOD_EAST), ("woods_west", ABBEY_WOOD_WEST)):
+        nodes += groves.nodes(gid, x, y, n, groves.TREE_WOOD, 1.0, turn=groves.away(x, y, fire))
+    nodes += [dict(n, radius=0.75) for n in groves.rock_nodes("quarry_ne", *ABBEY_QUARRY, ABBEY_LASTS, 1.0)]
+    for nid, kind, x, y in ABBEY_ORES:
+        nodes.append({"id": nid, "kind": kind, "pos": [x, y], "radius": 1.25, "amount": ABBEY_LASTS, "purity": 1.0})
+    nights = []
+    for n, rows, boss, boss_rift in ABBEY_NIGHTS:
+        night = {"night": n, "total": [{"enemy": e, "count": c, "groups": g, "secondsApart": s} for e, c, g, s in rows]}
+        if boss:
+            night.update({"boss": boss, "bossRift": boss_rift})
+        nights.append(night)
+    m = {"lengthsIn": "tiles", "name": "The abbey", "width": ABBEY_HALF * 2, "height": ABBEY_HALF * 2, "origin": "centre", "maxRing": 2,
+         "hearthfire": {"pos": fire}, "startRevealRadius": ABBEY_SIGHT, "fireClearTiles": 5, "blightMetres": 10.0,
+         "startLevel": 2, "startPile": {"wood": 60, "stone": 20},
+         # Not read by the sim yet (15 Nov, routed to sim): the game opens at night 0, rift B opens on night 2, a win at the dawn after night 4.
+         "opensAtNight": True, "lastNight": 4,
+         "riftsAlwaysVisible": True, "nodes": nodes, "water": [], "forest": [],
+         "mountains": [{"id": "cliffs", "passable": False, "polygon": [list(p) for p in abbey_cliffs()]}],
+         "rifts": [{"id": "rift_a", "pos": list(ABBEY_RIFT_A), "widthTiles": ABBEY_PORTAL_W},
+                   {"id": "rift_b", "pos": list(ABBEY_RIFT_B), "widthTiles": ABBEY_PORTAL_W, "opensNight": 2}],
+         "ruins": [],
+         "waves": {"nightlyStrength": 1.0, "nights": nights}}
+    # Filler woods only off the roads, the necks and the middle of the clearing, so the factory has room.
+    avoid = [(x, y, 2.0) for x in range(-21, -9) for y in (3, 4.5, 6)]                       # rift A's pocket and neck
+    avoid += [(x, y, 2.0) for x in (0, 1, 2) for y in range(-19, -5)]                        # the straight stretch
+    avoid += [(x, y, 2.0) for x in range(0, 21) for y in (-17.5, -16.5, -15.5)]               # the bottom road
+    avoid += [(fire[0], fire[1], 7.0)]
+    avoid += [(n["pos"][0], n["pos"][1], n["radius"] + 2.0) for n in m["nodes"] if n["kind"] != "woods"]   # room for a mine and its belt
+    say = clusters.add(m, random.Random("abbey"), terrain, groves, share=0.08, avoid=avoid)
+    m["nodes"] = [n for n in m["nodes"] if "_loose_" not in n["id"] or n["kind"] != "quarry"]
+    m = halve_grid.grow(m)
+    # The prebuilt base, in one metre tiles: a palisade with a gate across rift A's neck, an arrow tower behind it, and a
+    # lumber camp in the west grove belting wood into the tower.
+    nx = ABBEY_NECK_A_X * 2
+    y0, y1 = 2.5 * 2, 6.5 * 2
+    walls = [{"from": [nx, 8], "to": [nx, 11], "kind": "gate"},
+             {"from": [nx, y0], "to": [nx, 8], "kind": "palisade"},
+             {"from": [nx, 11], "to": [nx, y1], "kind": "palisade"}]
+    camp = next(n["pos"] for n in m["nodes"] if n["id"] == "woods_west_1")
+    tower = [-16, 4]                     # 2 by 2: tiles x -16.5 to -15.5, y 3.5 to 4.5; the neck and the gate in reach
+    cx, cy = camp
+    belts = [[[cx - 0.5, cy - 0.5], [cx - 0.5, 4.5], [tower[0] + 0.5, 4.5]]]
+    buildings = [{"kind": "lumber_camp", "pos": list(camp), "rotation": 0},
+                 {"kind": "arrow_tower", "pos": tower, "rotation": 0, "fill": 1.0}]
+    taken = set()
+    for line in belts:
+        for a, b in zip(line, line[1:]):
+            steps = int(max(abs(a[0] - b[0]), abs(a[1] - b[1]))) or 1
+            taken |= {(a[0] + (b[0] - a[0]) * s / steps, a[1] + (b[1] - a[1]) * s / steps) for s in range(steps + 1)}
+    taken |= {(tower[0] - 0.5 + i, tower[1] - 0.5 + j) for i in range(2) for j in range(2)}
+    for w in walls:
+        (ax, ay), (bx, by) = w["from"], w["to"]
+        taken |= {(ax - 0.5 + dx, y + 0.5) for dx in (0, 1) for y in range(int(min(ay, by)) - 1, int(max(ay, by)) + 1)}
+    m["nodes"] = [n for n in m["nodes"] if n["kind"] != "woods" or n["id"] == "woods_west_1" or not (terrain.tree_cells(n) & taken)]
+    m["prebuilt"] = {"buildings": buildings, "splitters": [], "belts": belts, "walls": walls}
+    return "abbey", m, say
+
+
 # 14 Nov (Yassine: "the portal should be even wider", organized huge groups walking out): a rank as wide as the floor at
 # the rift, in one metre tiles (halve_grid does not scale it). Measured on the grown maps: valley 21 at the rift, mountain
 # hold about 32. The sim clamps the rank to walkable floor, so hold's rift near the west edge shifts east, never into rock.
@@ -731,7 +838,8 @@ def scale_runners(m):
 
 def write(stem, m, say):
     """Grows the map to one metre tiles (halve_grid.py, 8 Nov), then writes it and its picture."""
-    scale_runners(m)
+    if stem != "abbey":   # the jam map's counts are written final
+        scale_runners(m)
     m = halve_grid.grow(m)
     say += "; " + detail.add(m)   # map detail: props, tracks and ground zones (10 Nov)
     path = os.path.join(HERE, "maps", f"{stem}.json")
@@ -766,7 +874,7 @@ def dump_prebuilt(m):
 
 
 def main():
-    makers = {"first": first, "equilibrium": equilibrium, "mountain-hold": mountain_hold, "barracks": barracks, "testbed": testbed, "valley": valley}
+    makers = {"first": first, "equilibrium": equilibrium, "mountain-hold": mountain_hold, "barracks": barracks, "testbed": testbed, "valley": valley, "abbey": abbey}
     for name in sys.argv[1:] or sorted(makers):
         write(*makers[name]())
 

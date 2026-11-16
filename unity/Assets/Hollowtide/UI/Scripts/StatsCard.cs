@@ -58,7 +58,7 @@ namespace Hollowtide.UI
         public System.Action<int, UiTargetRule> OnRule;
         // Pause or Resume on a producing building's card (11 Nov): id and the paused state to set.
         public System.Action<int, bool> OnPause;
-        Button pauseButton; Text pauseText;
+        Button pauseButton; Text pauseText; Image pausePic;
         bool shownPaused;
         // Flyers first and Nearest light up once the game answers TryBuildingStats (the same sim
         // commit brings both); until then they show grey.
@@ -90,8 +90,11 @@ namespace Hollowtide.UI
             }
             // Top right of the card, beside the name: shown only for a building that makes something.
             pauseButton = UiKit.Button("pause building", root, "Pause", 13, () => OnPause?.Invoke(shownId, !shownPaused));
-            pauseButton.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-Pad, -Pad - 6), new Vector2(64, 26));
+            pauseButton.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-Pad, -Pad - 6), new Vector2(32, 28));
             pauseText = pauseButton.GetComponentInChildren<Text>();
+            // 16 Nov: the pause picture, lit while the building is paused; the words are the tip.
+            pausePic = UiKit.Picture(pauseButton, UiIcons.Group.Controls, "pause", 4f);
+            UiKit.AddTip(pauseButton.gameObject, () => shownPaused ? "Paused: click to run it again" : "Pause this building");
             pauseButton.gameObject.SetActive(false);
             bodies = UiKit.Rect("bodies", root);
             bodies.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(0, -Pad - 42), new Vector2(0, 10));
@@ -667,6 +670,9 @@ namespace Hollowtide.UI
             pauseButton.gameObject.SetActive(producer);
             shownPaused = b.paused || b.stall == "paused";
             pauseText.text = shownPaused ? "Resume" : "Pause";
+            var pf = pauseButton.GetComponent<Image>();
+            pf.color = shownPaused ? new Color(1f, 0.85f, 0.35f, 1f) : UiKit.TextDim;
+            pausePic.color = shownPaused ? Color.white : new Color(0.75f, 0.75f, 0.75f, 0.85f);
             bool known = game != null && game.TryBuildingStats(b.id, stats);
             if (known) NewRulesLive = true;
             // The tech badges: the tech's own picture, "Sharp saws: 20 percent faster" on hover.

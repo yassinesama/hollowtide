@@ -315,6 +315,9 @@ namespace Hollowtide.UI
             var full = UiKit.Button("fullscreen", t, "Full", 13, () => Screen.fullScreen = !Screen.fullScreen);   // 50 wide: "Window" fits too
             full.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-248, 0), new Vector2(50, 30));
             fullText = full.GetComponentInChildren<Text>();
+            full.GetComponent<RectTransform>().sizeDelta = new Vector2(36, 30);
+            UiKit.Picture(full, UiIcons.Group.Controls, "fullscreen", 5f);   // 16 Nov: the four corners; the words are the tip
+            UiKit.AddTip(full.gameObject, () => Screen.fullScreen ? "Back to a window" : "Full screen");
 
             // The core's level, right of the pile: a small cyan gem, a square stood on its corner.
             flame = UiKit.Image("gem", t, UiKit.Gem);

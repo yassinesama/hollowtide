@@ -20,7 +20,7 @@ namespace Hollowtide.UI
         readonly RectTransform root;
         public RectTransform Root => root;
         readonly Text title, info, ruleLine, hint;
-        readonly Image[] ruleFrames = new Image[3];
+        readonly Image[] ruleFrames = new Image[3], rulePics = new Image[3];
         readonly GameObject rulesBox, dismantle;
         readonly Button grow, rebuild;
         readonly Text rebuildText, dismantleText;
@@ -147,8 +147,12 @@ namespace Hollowtide.UI
             {
                 var rule = Rules[i].rule;
                 var b = UiKit.Button("rule " + i, rulesBox.transform, Rules[i].name, 13, () => onRule(rule));
-                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12 + i * 104, -18), new Vector2(100, 28));
+                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12 + i * 46, -18), new Vector2(40, 34));
                 ruleFrames[i] = b.GetComponent<Image>();
+                // 16 Nov: a picture per rule (a full heart, a flame by the fire, a near empty heart), the chosen one lit; words in the tip.
+                rulePics[i] = UiKit.Picture(b, UiIcons.Group.Controls, rule == UiTargetRule.Strongest ? "strongest" : rule == UiTargetRule.Weakest ? "weakest" : "furthest", 3f);
+                string tipWords = Rules[i].name + ": " + Rules[i].line;
+                UiKit.AddTip(b.gameObject, () => tipWords);
             }
             ruleLine = UiKit.Label("rule line", rulesBox.transform, "", 13, UiKit.Text, TextAnchor.MiddleLeft);
             ruleLine.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -50), new Vector2(-24, 18));
@@ -538,8 +542,9 @@ namespace Hollowtide.UI
             for (int i = 0; i < 3; i++)
             {
                 bool on = Rules[i].rule == rule;
-                ruleFrames[i].color = on ? Color.white : UiKit.Gold;
-                ruleFrames[i].transform.GetChild(0).GetComponent<Image>().color = on ? new Color(0.45f, 0.34f, 0.14f) : UiKit.PanelLight;
+                ruleFrames[i].color = on ? new Color(1f, 0.85f, 0.35f, 1f) : UiKit.TextDim;
+                ruleFrames[i].transform.GetChild(0).GetComponent<Image>().color = on ? new Color(0.45f, 0.34f, 0.14f) : UiKit.Panel;
+                rulePics[i].color = on ? Color.white : new Color(0.5f, 0.5f, 0.5f, 0.8f);
                 if (on) ruleLine.text = Rules[i].line;
             }
             root.sizeDelta = new Vector2(330, 58f + (showRules ? 70f : 0f) + bottomH + factsH + upgradeH + pickH);

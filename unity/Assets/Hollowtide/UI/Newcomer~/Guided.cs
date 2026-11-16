@@ -327,7 +327,14 @@ namespace Hollowtide.UI.Newcomer
                 // right clicks near them, the way the step says.
                 case "enemiesDead":
                     {
-                        if (sim.State.Hero.Weapon != Weapon.Sword) return false;
+                        // A step that names the bow ("Take the bow (Tab) for the bats"): Tab first if he holds the sword.
+                        bool wantsBow = (tv.Text ?? "").IndexOf("bow", StringComparison.OrdinalIgnoreCase) >= 0;
+                        if (wantsBow && sim.State.Hero.Weapon == Weapon.Sword && Allowed(allow, "hero:weapon"))
+                        {
+                            if (Once("bow for this")) Do(new HeroToggleWeapon(), "press Tab for the bow", refusals);
+                            return true;
+                        }
+                        if (sim.State.Hero.Weapon != Weapon.Sword && !tv.HasSpot) return false;
                         // Right click near them is a walk there: the step's arrow spot when it has one (arrowToEnemy).
                         if (!tv.HasSpot) { if (metSaid.Add("no spot " + tv.GameId + " " + tv.Step)) Say("sword step with no spot to walk to (sim gives arrowToEnemy no Spot)"); return true; }
                         if (Once("walk to them " + T / (Tps * 3))) Do(new HeroMove(tv.Spot), "right click near them", refusals);

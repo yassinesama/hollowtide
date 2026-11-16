@@ -741,6 +741,8 @@ def check_guided_doable(folder, g, gid, buildings, errors):
             errors.append(f"{where}: waits on a {kind} the player cannot have by then")
         if trig in ("itemsArrived", "towerFed", "towerHolding") and "belt" not in allow and not (kind == "hearthfire"):
             errors.append(f"{where}: needs a belt and does not allow belt")
+        if trig == "focusSet" and p.get("focus") not in ("nearest", "boss", "flyers", "ranged", "lowest_hp"):   # the sim's words (bacb9c1)
+            errors.append(f"{where}: focus {p.get('focus')} is not one of nearest, boss, flyers, ranged, lowest_hp")
         if trig == "coreLevel" and "core:grow" not in allow:
             errors.append(f"{where}: asks to grow the fire and does not allow core:grow")
         for trig_name, token in (("heroWeapon", "hero:weapon"), ("heroRecalled", "hero:recall"), ("unitsCalled", "units:call"),

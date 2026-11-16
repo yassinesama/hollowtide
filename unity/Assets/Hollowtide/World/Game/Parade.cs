@@ -1632,6 +1632,11 @@ namespace Hollowtide.World
             Check("starts by day", c0.Phase == 0, $"phase {c0.Phase}");
             ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
             yield return Picture("1-start-play-height");
+            // The wood merge (rules 14): no retired kind on the bar, no plank in the pile; the start picture shows the bar.
+            var retiredKinds = new[] { "sawmill", "plank", "gate_plank" };
+            var onBar = ui.Catalog == null ? new List<string>() : ui.Catalog.rows.ConvertAll(r => r.kind);
+            Check("no retired building on the bar", ui.Catalog != null && !onBar.Exists(k => System.Array.IndexOf(retiredKinds, k) >= 0), string.Join(", ", onBar));
+            Check("no plank in the pile", !ui.State.pile.ContainsKey("plank"), string.Join(", ", ui.State.pile.Keys));
             yield return Watch("first minute:", 60f);
             Debug.Log($"parade {scene}: after the first minute: {shots} tower shots, buildings: {Kinds()}");
             ui.Send(new DebugSetPhase { phase = "Dusk" }, r => Debug.Log("dusk: " + (r.ok ? "ok" : r.reason)));
@@ -1643,6 +1648,20 @@ namespace Hollowtide.World
             int before = shots;
             yield return Watch("dusk and night:", 60f);
             Debug.Log($"parade {scene}: end: {Rifts()}, enemies alive {Alive()}, tower shots in the dusk minute {shots - before}, buildings: {Kinds()}");
+            // The bigger shield husk (size 1.5) in a crowd: three walk in beside the thickest spot, then a close picture.
+            var hearth = WorldKit.ToWorld(Cur.HearthX, Cur.HearthY);
+            var best = ThickestCrowd(hearth, out int alive, out int most);
+            Spawn("shield_husk", best.x + 1.5f, best.z + 1.5f, 3, 1f);
+            for (int f = 0; f < 45; f++) yield return null;
+            Pause();
+            int sk = IndexOfName(runner.Sim.EnemyNames, "shield_husk"), at = -1;
+            { var cc = Cur; for (int i = 0; sk >= 0 && i < cc.Enemies.High; i++) if (cc.Enemies.Alive[i] && cc.Enemies.Kind[i] == sk) { at = i; break; } }
+            Check("a shield husk to picture", at >= 0, $"{alive} enemies alive, {most + 1} in the thickest spot");
+            if (at >= 0 && rig != null)
+            {
+                rig.Yaw = 45f; rig.Jump(WorldKit.ToWorld(Cur.Enemies.X[at], Cur.Enemies.Y[at]), 12f);
+                yield return Picture("3-shield-husk-in-crowd");
+            }
             Check("both rifts there", Cur.RiftCount == 2, Rifts());
         }
 
@@ -1997,7 +2016,7 @@ namespace Hollowtide.World
                 var apply = sim.Apply(new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2>(r.Points)) { PressedOn = unloader, ReleasedOn = middle });
                 return apply.Ok ? $"belt laid, {r.Points.Count} points" : "belt refused " + apply.Reason;
             }, a => route = a));
-            Send(new SetUnloaderItem { id = unloader, item = "plank" }, "unloader planks");
+            Send(new SetUnloaderItem { id = unloader, item = "wood" }, "unloader wood");   // 16 Nov, rules 14: wood does what planks did
             Check("router column: built and fed", route != null && route.StartsWith("belt laid"), route ?? "no answer");
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(22.5f, 8.5f), 16f); }
             runner.SetSpeed(3);

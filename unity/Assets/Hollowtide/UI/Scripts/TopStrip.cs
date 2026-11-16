@@ -322,6 +322,13 @@ namespace Hollowtide.UI
             fireText.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(-550, 0), new Vector2(70, 24));
         }
 
+        // An accepted order's price (what the pile gives for it): counted as built, not as used (16 Nov).
+        public void NoteSpent(Dictionary<string, int> paid)
+        {
+            if (paid == null) return;
+            foreach (var kv in paid) if (rates.TryGetValue(kv.Key, out var r)) r.Spend(kv.Value);
+        }
+
         // A new run: its start pile is not income.
         public void ResetRun()
         {
@@ -344,8 +351,8 @@ namespace Hollowtide.UI
             {
                 var r = rates[item];
                 r.Second(s.Pile(item));
-                if (r.In == 0 && r.Out == 0) continue;
-                line.Append(line.Length == 0 ? "a minute: " : "   ").Append(catalog.ItemName(item)).Append(" +").Append(r.In).Append(" -").Append(r.Out);
+                if (r.In == 0 && r.Out == 0 && r.Built == 0) continue;
+                line.Append(line.Length == 0 ? "a minute: " : "   ").Append(PileRate.Words(catalog.ItemName(item), r.In, r.Out, r.Built));
             }
             rateLine.text = line.ToString();
         }

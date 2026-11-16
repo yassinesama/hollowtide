@@ -59,6 +59,18 @@ namespace Hollowtide.UI
             return "aeiouAEIOU".IndexOf(name[0]) >= 0 ? "an " : "a ";
         }
 
+        // What a guided step lights (16 Nov, Yassine: "the lumber jack and gather are still blinking when I finished"): only
+        // the controls this step brings in, never what it merely still allows from earlier steps, and nothing once the step
+        // is done or the guided game is over.
+        public static List<string> Lit(IList<string> allowNow, IList<string> allowBefore, bool done)
+        {
+            var list = new List<string>();
+            if (done || allowNow == null) return list;
+            foreach (var token in allowNow)
+                if (token != "hero:move" && !token.StartsWith("place:") && !token.StartsWith("select:") && (allowBefore == null || !allowBefore.Contains(token)) && !list.Contains(token)) list.Add(token);
+            return list;
+        }
+
         // The key's press cycle: down for the first part of every period, up the rest. t in seconds.
         public const float Period = 1.2f, Down = 0.22f;
         public static bool Pressed(float t) => t >= 0 && (t % Period) < Down;

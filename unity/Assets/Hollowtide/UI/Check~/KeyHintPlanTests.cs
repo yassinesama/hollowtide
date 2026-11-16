@@ -50,6 +50,20 @@ namespace Hollowtide.UI.Check
             Assert.Null(KeyHintPlan.For(new[] { "hero:move" }, new[] { "hero:move" }, "Set the Table", Name));
         }
 
+        // 16 Nov, Yassine: "the lumber jack and gather are still blinking when I finished".
+        [Fact]
+        public void A_step_lights_only_what_it_brings_in_and_nothing_once_done()
+        {
+            var before = new[] { "bar:lumber_camp", "place:lumber_camp" };
+            var now = new[] { "bar:lumber_camp", "place:lumber_camp", "belt", "select:lumber_camp" };
+            Assert.Equal(new[] { "belt" }, KeyHintPlan.Lit(now, before, false).ToArray());
+            // A step that only still allows earlier things lights nothing; a done step or the end of the game lights nothing.
+            Assert.Empty(KeyHintPlan.Lit(now, now, false));
+            Assert.Empty(KeyHintPlan.Lit(now, before, true));
+            Assert.Empty(KeyHintPlan.Lit(null, before, false));
+            Assert.Empty(KeyHintPlan.Lit(new[] { "hero:move" }, null, false));
+        }
+
         [Fact]
         public void The_key_goes_down_at_the_start_of_every_period()
         {

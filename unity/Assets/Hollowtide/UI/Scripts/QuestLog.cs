@@ -11,6 +11,8 @@ namespace Hollowtide.UI
     {
         public readonly MissionPlan Plan = new MissionPlan();
         readonly RectTransform bigRoot, log;
+        // The count as a small bar under the step's words (16 Nov, Yassine: "we should see progress 0 / 3 wood in the base").
+        readonly Image countBack, countFill;
         readonly Text big, title, sentence, tick;
         // The instruction line flashes gold when it changes inside the same mission (12 Nov), so a new step is seen.
         string lastSentence; int lastMission = -2; float flashAt = -10f;
@@ -45,6 +47,12 @@ namespace Hollowtide.UI
             sentence = UiKit.Label("sentence", log, "", 13, UiKit.Text, TextAnchor.UpperLeft);
             sentence.horizontalOverflow = HorizontalWrapMode.Wrap;
             sentence.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(30, -32), new Vector2(-40, 20));
+            countBack = UiKit.Image("count bar", log, new Color(0.25f, 0.2f, 0.16f, 1f));
+            countBack.raycastTarget = false;
+            countBack.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(30, -56), new Vector2(-40, 6));
+            countFill = UiKit.Image("count fill", countBack.transform, UiKit.Good);
+            countFill.raycastTarget = false;
+            countFill.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
             button = UiKit.Button("tutorial button", log, "Got it", 13, Pressed);
             button.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-8, 8), new Vector2(120, 28));
             buttonText = button.GetComponentInChildren<Text>();
@@ -122,7 +130,17 @@ namespace Hollowtide.UI
             sentence.rectTransform.anchoredPosition = new Vector2(30f, -8f - th - 4f);
             float sh = Mathf.Max(18f, sentence.preferredHeight + 2f);
             sentence.rectTransform.sizeDelta = new Vector2(-40f, sh);
-            log.sizeDelta = new Vector2(Width, 8f + th + 4f + sh + (label.Length > 0 ? 44f : 10f));
+            // The count's bar under the words while the step counts something, filling as it happens.
+            bool counts = !ticked && Plan.Total > 0;
+            countBack.gameObject.SetActive(counts);
+            float bar = counts ? 12f : 0f;
+            if (counts)
+            {
+                countBack.rectTransform.anchoredPosition = new Vector2(30f, -8f - th - 4f - sh - 4f);
+                countFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(Plan.Count / (float)Plan.Total), 1);
+                countFill.rectTransform.sizeDelta = Vector2.zero;
+            }
+            log.sizeDelta = new Vector2(Width, 8f + th + 4f + sh + bar + (label.Length > 0 ? 44f : 10f));
         }
 
         static float Smooth(float x) => x * x * (3f - 2f * x);

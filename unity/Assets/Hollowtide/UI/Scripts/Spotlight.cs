@@ -102,8 +102,9 @@ namespace Hollowtide.UI
             hiddenNow.Clear();
         }
 
-        // Once a frame, last. lit: the screen rects to light (the step's bar buttons), from the caller.
-        public void Apply(UiTutorial t, List<Rect> lit)
+        // Once a frame, last. lit: the screen rects to light (the step's new bar buttons), from the caller. litTokens: the
+        // tokens this step brings in (KeyHintPlan.Lit); a card or hero button it only still allows is shown, not lit.
+        public void Apply(UiTutorial t, List<Rect> lit, ICollection<string> litTokens = null)
         {
             int used = 0;
             if (!t.Guided)
@@ -127,7 +128,7 @@ namespace Hollowtide.UI
                 {
                     string token = TokenOf(b.name);
                     if (token == null) continue;
-                    if (token != "never" && t.allow.Contains(token)) { lit.Add(ScreenRect((RectTransform)b.transform)); continue; }
+                    if (token != "never" && t.allow.Contains(token)) { if (litTokens == null || litTokens.Contains(token)) lit.Add(ScreenRect((RectTransform)b.transform)); continue; }
                     Hide(b.gameObject);
                 }
             }

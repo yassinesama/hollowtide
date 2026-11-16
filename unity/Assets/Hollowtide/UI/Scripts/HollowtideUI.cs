@@ -464,6 +464,7 @@ namespace Hollowtide.UI
             questLog.OnNextGame = tutorial.OnNextGame;
             questLog.OnRealGame = tutorial.OnRealGame;
             tutorial.WorldToScreen = p => { var q = Cam.WorldToScreenPoint(Ghost.Ground(p)); return new Vector2(q.x, q.y); };
+            worldPointer = new WorldPointer(safeRoot);
             // The drawn key over the button a step brings in (16 Nov); keys mean nothing on a phone.
             if (!IsTouch)
             {
@@ -751,6 +752,8 @@ namespace Hollowtide.UI
                 if (r.reason == "already_linked" && cmd is PlaceBelt joined) FlashJoined(joined);
                 return;
             }
+            // What his own order took from the pile shows as built on the "a minute" line, not as used (16 Nov).
+            if (!(cmd is DebugGive)) top.NoteSpent(r.pays ?? r.cost);
             if (cmd is GrowHearthfire) { overlay.Float("Level up", at, UiKit.Gem); return; }
             if (cmd is Rebuild) { overlay.Float("Rebuilt", at, UiKit.Good); return; }
             if (cmd is RebuildAll all)
@@ -1171,6 +1174,7 @@ namespace Hollowtide.UI
         public List<Rect> SpotTargets => spotLit;
         public List<Rect> SpotFrames => spotlight != null ? spotlight.FrameRects() : new List<Rect>();
         readonly List<Rect> spotLit = new List<Rect>();
+        readonly List<string> litTokens = new List<string>();
         int selectedSent;
         string selectedStep;
         public int SelectionSentFor => selectedSent;   // shots
@@ -1182,6 +1186,7 @@ namespace Hollowtide.UI
 
         // The tutorial's drawn key: what this step allows that the one before did not, until the player uses it.
         KeyHint keyHint;
+        WorldPointer worldPointer;   // the arrow on the map over a guided step's building (16 Nov)
         public KeyHint Keys => keyHint;   // shots
         string hintStep;
         readonly List<string> allowBefore = new List<string>(), allowNow = new List<string>();
@@ -1214,6 +1219,17 @@ namespace Hollowtide.UI
             bool toastUp = toast != null && toast.gameObject.activeSelf;
             questLog.Refresh(t, CoverUnits(), MissionPlan.PopupHolds(toastUp, banners.Showing, banners.ShownFor), portrait != null && portrait.ScreenRect != null ? HeroPortrait.RightEdge : 8f);
             KeyHintFrame(s);
+            // A guided step that asks to click a building: an arrow on the map over its look building until its card is open.
+            {
+                Vector2? at = null;
+                var cam = Cam;
+                if (t.Guided && t.lookAt != 0 && !t.done && selection.SelectedId != t.lookAt && cam != null)
+                {
+                    var lb = s.buildings.Find(x => x.id == t.lookAt);
+                    if (lb != null) { var q = cam.WorldToScreenPoint(Ghost.Ground(lb.pos, 2.5f)); if (q.z > 0) at = new Vector2(q.x, q.y); }
+                }
+                worldPointer?.Refresh(at);
+            }
             if (!questLog.Plan.HoldsOthers && heldToast != null) { var w = heldToast; heldToast = null; Say(w); }
             // A card opened in a tutorial tells the sim, for a "click the building" step. A new step sends the card already open
             // again (16 Nov, Yassine stuck on "read the camp's light": his camp was selected before the step began, so nothing went).
@@ -1230,13 +1246,17 @@ namespace Hollowtide.UI
                     if (!Spotlight.MaySelect(t, selection.SelectedId, b?.kind)) selection.Clear();
                 }
                 // The button's own rect, never a square guessed round a point (a retina screen showed it off by half a button).
+                // Only what this step brings in, until it is done (16 Nov): a kind it still allows from before stays unlit.
+                litTokens.Clear();
+                litTokens.AddRange(KeyHintPlan.Lit(t.allow, allowBefore, t.done || t.finished));
                 foreach (var kind in Spotlight.BarOf(t))
                 {
+                    if (!litTokens.Contains("bar:" + kind) && !(kind == "belt" && litTokens.Contains("belt"))) continue;
                     var rt = bar.ButtonRect(kind);
                     if (rt != null) spotLit.Add(Spotlight.ScreenRect(rt));
                 }
             }
-            spotlight.Apply(t, spotLit);
+            spotlight.Apply(t, spotLit, litTokens);
         }
 
         // Screen pixels the top strip and its lines cover, for the overlay and the shots' overlap check.

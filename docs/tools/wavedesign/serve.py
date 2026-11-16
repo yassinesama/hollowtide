@@ -3,7 +3,9 @@
 
 Usage: serve.py [port]   (make waves)
 Second page: the cast at /cast (cast.py), rebuilt on every open so new pictures from shift-world show at once; its
-pictures are served from unity/Logs/cast at /cast-img/<file>.
+pictures are served from unity/Logs/cast at /cast-img/<file>. A character picture is a whole game screen with the
+character in the middle, so it is served cut to the 600 by 600 square in the middle (no menus, the character fills
+the card); all-together.png is served whole.
 Rebuilds docs/wave-designer.html on start, then serves it. GET /api/load returns content/maps/abbey-waves-design.json
 (404 until the first save, and the page then shows the proposal); POST /api/save checks the shape and writes that file,
 keeping the previous one as abbey-waves-design.prev.json, then runs shift-content's abbey map maker (MAKER) so
@@ -62,6 +64,27 @@ def rebuild_map():
     return False, lines[-1] if lines else "the map maker stopped with code %d" % r.returncode
 
 
+CROP = {}
+
+
+def cropped(f, side=600):
+    """The middle square of a 1600 by 900 game screen (character at the centre), kept in memory per file and time.
+    side is the square's size in pixels: the page asks 600 for bosses and 380 for everyone else."""
+    key = (str(f), f.stat().st_mtime, side)
+    if key not in CROP:
+        from io import BytesIO
+        from PIL import Image
+        im = Image.open(f)
+        w, h = im.size
+        side = min(side, w, h)
+        cx, cy = w // 2, int(h * 0.48)
+        box = (cx - side // 2, max(0, cy - side // 2), cx + side // 2, max(0, cy - side // 2) + side)
+        buf = BytesIO()
+        im.crop(box).save(buf, "PNG")
+        CROP[key] = buf.getvalue()
+    return CROP[key]
+
+
 def read_json(path):
     try:
         return json.loads(path.read_text())
@@ -100,7 +123,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(b)
 
     def do_GET(self):
-        path = self.path.split("?")[0]
+        path, _, query = self.path.partition("?")
         if path in ("/", "/index.html", "/wave-designer.html"):
             self.send(200, PAGE.read_bytes(), "text/html")
         elif path in ("/cast", "/cast.html"):
@@ -118,12 +141,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if "/" in name or ".." in name or not name.endswith(".png") or not f.is_file():
                 self.send(404, '{"error":"no such picture"}')
             else:
+                q = dict(x.split("=", 1) for x in query.split("&") if "=" in x)
+                side = max(200, min(900, int(q["s"]))) if q.get("s", "").isdigit() else 600
+                body = f.read_bytes() if name == "all-together.png" else cropped(f, side)
                 self.send_response(200)
                 self.send_header("Content-Type", "image/png")
-                self.send_header("Content-Length", str(f.stat().st_size))
+                self.send_header("Content-Length", str(len(body)))
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
-                self.wfile.write(f.read_bytes())
+                self.wfile.write(body)
         elif path == "/api/live":
             self.send(200, json.dumps(live()))
         elif path == "/api/load":

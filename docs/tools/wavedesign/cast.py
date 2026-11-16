@@ -21,6 +21,9 @@ SHOTS = ROOT / "unity/Logs/cast"
 OURS = [("hero_bow", "Hero with the bow"), ("hero_sword", "Hero with the sword"), ("archer", "Archer"), ("knight", "Knight"),
         ("pyromancer", "Fire mage")]
 POSES = ("stand", "walk", "attack")
+# Problems seen by eye in the pictures that world's measuring does not catch (game design, 16 Nov). Remove a line when
+# world's cast.json reports it in "off" or the picture is fixed.
+LOOKS_WRONG = {"carrion_kite": "looks wrong: its attack picture shows it lying on the ground"}
 MAP_WORD = {"valley": "the valley", "abbey": "the abbey"}
 
 
@@ -34,9 +37,11 @@ def read(path):
 FILE_KIND = {"hero_bow": "hero-bow", "hero_sword": "hero-sword"}  # world's file and row names for the hero
 
 
-def shots(kind):
+def shots(kind, big=False):
+    """URLs of the three pictures; the server cuts each to a middle square, 600 px for a boss, 380 for the rest."""
     k = FILE_KIND.get(kind, kind)
-    return {p: ("cast-img/%s-%s.png" % (k, p)) if (SHOTS / ("%s-%s.png" % (k, p))).exists() else None for p in POSES}
+    size = 600 if big else 380
+    return {p: ("cast-img/%s-%s.png?s=%d" % (k, p, size)) if (SHOTS / ("%s-%s.png" % (k, p))).exists() else None for p in POSES}
 
 
 def world_notes(row):
@@ -55,6 +60,8 @@ def world_notes(row):
     for key, word in (("drawn", "drawn as"), ("animation", "animation"), ("stand", "standing"), ("walk", "walking"),
                       ("attack", "attacking"), ("sentBy", "sent by")):
         v = row.get(key)
+        if key in ("stand", "walk", "attack") and str(v).strip().lower() == "nothing drawn there":
+            v = "height not measured (the crowd draws it in one batch); the picture shows it"
         if v not in (None, "", []):
             words.append("%s: %s" % (word, ", ".join(map(str, v)) if isinstance(v, list) else v))
     for x in (off if isinstance(off, list) else [off]):
@@ -75,9 +82,17 @@ def build_page():
     people = []
     for kind, name in [(k, enemies[k]["displayName"]) for k in enemies] + OURS:
         warn, words = world_notes(world.get(kind))
+        if kind in LOOKS_WRONG:
+            warn.append(LOOKS_WRONG[kind])
+            words.append(LOOKS_WRONG[kind])
         where = sends.get(kind)
+        row = world.get(kind) or {}
+        sent_world = row.get("sentBy") or ""
+        sent_world = [x.strip() for x in (sent_world if isinstance(sent_world, list) else str(sent_world).split(",")) if x.strip()]
+        sh = shots(kind, bool(enemies.get(kind, {}).get("boss")) or kind == "golem")
         people.append({"kind": kind, "name": name, "ours": kind in dict(OURS), "boss": bool(enemies.get(kind, {}).get("boss")),
-                       "shots": shots(kind), "sends": where if isinstance(where, dict) else None,
+                       "shots": sh, "sends": where if isinstance(where, dict) else None,
+                       "noAttack": kind in world and not sh["attack"], "onlyIn": [m for m in sent_world if m not in MAP_WORD],
                        "notes": notes.get(kind, {}), "warn": warn, "world": words, "seen": kind in world})
     icon_names = (["Enemies/" + k for k in enemies] + [d[2] for d in build.DEFS] + [d[3] for d in build.DEFS if d[3]]
                   + ["Buildings/" + i.split("+")[0] for m in measured.values() if isinstance(m, dict) for i in m.get("best", []) + m.get("worst", []) if "+" in i]

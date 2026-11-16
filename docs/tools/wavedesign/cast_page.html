@@ -72,7 +72,8 @@ var CARD = {}; D.cards.forEach(function (c) { CARD[c.key] = c; });
 var DEF = {}; D.defs.forEach(function (d) { DEF[d.id] = d; });
 /*COMMON_JS*/
 
-function shot(url, cls, label) {
+function shot(url, cls, label, noAttack) {
+  if (!url && noAttack) return '<div class="s none ' + cls + ' lab"><span style="position:static;background:none;font-size:11px;color:#94a3b8;text-align:center;padding:4px">did not attack in this run</span></div>';
   if (!url) return '<div class="s none ' + cls + ' lab"><img src="' + D.question + '" alt="no picture yet">' + (label ? "<span>" + label + "</span>" : "") + "</div>";
   return '<div class="s ' + cls + ' lab" data-zoom="' + esc(url) + '" data-label="' + esc(label || "standing") + '"><img src="' + esc(url) + '" alt="' + esc(label || "") + '" loading="lazy">' + (label ? "<span>" + label + "</span>" : "") + "</div>";
 }
@@ -80,7 +81,7 @@ function tagsOf(p) {
   var h = "";
   if (!p.ours) {
     var s = p.sends || {}, maps = Object.keys(s);
-    if (!maps.length) h += '<span class="t never">never sent by any map</span>';
+    if (!maps.length) h += '<span class="t never">' + (p.onlyIn && p.onlyIn.length ? "no real map sends it, only the " + esc(p.onlyIn.join(", ")) + " test sandbox" : "never sent by any map") + "</span>";
     maps.forEach(function (m) {
       var note = (p.notes || {})[m];
       h += '<span class="t ' + m + '">in ' + (D.mapWord[m] || m) + (note ? ": " + esc(note) : s[m] === 0 ? " from the opening night" : " from night " + s[m]) + "</span>";
@@ -95,7 +96,7 @@ function person(p) {
   var attr = p.ours ? 'data-def="' + p.kind + '"' : 'data-card="' + p.kind + '"';
   var icon = p.ours ? (DEF[p.kind] ? DEF[p.kind].icon : "") : "Enemies/" + p.kind;
   var h = '<div class="pc tip ' + (p.boss ? "boss " : "") + (p.ours ? "ours " : "") + (never ? "never" : "") + '" tabindex="0" ' + attr + ">";
-  h += '<div class="shots">' + shot(p.shots.stand, "big", "") + shot(p.shots.walk, "", "walk") + shot(p.shots.attack, "", "attack") + "</div>";
+  h += '<div class="shots">' + shot(p.shots.stand, "big", "") + shot(p.shots.walk, "", "walk") + shot(p.shots.attack, "", "attack", p.noAttack) + "</div>";
   h += '<div class="nm">' + (ic(icon) ? '<img src="' + ic(icon) + '" alt="">' : "") + esc(p.name) + "</div>";
   h += '<div class="tags">' + tagsOf(p) + "</div></div>";
   return h;
@@ -113,7 +114,7 @@ function personOf(kind) { return D.people.filter(function (p) { return p.kind ==
 function worldLines(p) {
   if (!p) return "";
   var h = "<h4>From the built game</h4>";
-  h += '<div class="shots" style="max-width:360px">' + shot(p.shots.stand, "big", "") + shot(p.shots.walk, "", "walk") + shot(p.shots.attack, "", "attack") + "</div>";
+  h += '<div class="shots" style="max-width:360px">' + shot(p.shots.stand, "big", "") + shot(p.shots.walk, "", "walk") + shot(p.shots.attack, "", "attack", p.noAttack) + "</div>";
   h += '<div class="tags" style="margin-top:6px">' + tagsOf(p) + "</div>";
   if (p.world.length) h += "<ul>" + p.world.map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + "</ul>";
   return h;

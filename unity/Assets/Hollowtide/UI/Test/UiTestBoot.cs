@@ -398,6 +398,10 @@ namespace Hollowtide.UI.Test
             var buttons = ui.GetComponentsInChildren<UnityEngine.UI.Button>(false);
             var texts = ui.GetComponentsInChildren<UnityEngine.UI.Text>(false);
             var found = new System.Text.StringBuilder();
+            // 16 Nov, Yassine: "the hero left top is overlapping on the quest stuff": the hero box and the quest box never touch.
+            var heroBox = ui.Portrait?.ScreenRect; var questBox = ui.Quests?.ScreenRect;
+            if (heroBox != null && questBox != null && heroBox.Value.Overlaps(questBox.Value))
+                found.Append(shot + ": the hero box " + heroBox.Value + " overlaps the quest box " + questBox.Value + " at " + Screen.width + "x" + Screen.height + "\n");
             foreach (var b in buttons)
             {
                 if (!b.gameObject.activeInHierarchy) continue;

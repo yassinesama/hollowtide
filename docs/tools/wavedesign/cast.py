@@ -23,7 +23,10 @@ OURS = [("hero_bow", "Hero with the bow"), ("hero_sword", "Hero with the sword")
 POSES = ("stand", "walk", "attack")
 # Problems seen by eye in the pictures that world's measuring does not catch (game design, 16 Nov). Remove a line when
 # world's cast.json reports it in "off" or the picture is fixed.
-LOOKS_WRONG = {"carrion_kite": "looks wrong: its attack picture shows it lying on the ground"}
+LOOKS_WRONG = {"carrion_kite": "looks wrong: standing, it lies flat on the ground; the walk and attack pictures do not show it",
+               "bone_hound": "looks wrong: the attack picture does not show it",
+               "mire_eel": "looks wrong: walking and attacking, it is hidden behind the fence"}
+FULL = {"skull_colossus"}  # too tall for a cut square: shown as the whole picture
 MAP_WORD = {"valley": "the valley", "abbey": "the abbey"}
 
 
@@ -41,7 +44,7 @@ def shots(kind, big=False, centre=None):
     """URLs of the three pictures; the server cuts each to a square, 600 px for a boss, 380 for the rest, around the
     body's point world measured ("centre" in cast.json, pixels from the top left), else around the middle."""
     k = FILE_KIND.get(kind, kind)
-    size = 600 if big else 380
+    size = 900 if kind in FULL else 600 if big else 380
     out = {}
     for p in POSES:
         if not (SHOTS / ("%s-%s.png" % (k, p))).exists():
@@ -94,7 +97,7 @@ def build_page():
     for kind, name in [(k, enemies[k]["displayName"]) for k in enemies] + OURS:
         warn, words = world_notes(world.get(kind))
         said = " ".join(map(str, (world.get(kind) or {}).get("off") or [])).lower()
-        if kind in LOOKS_WRONG and "lying" not in said:
+        if kind in LOOKS_WRONG and not ("lying" in said or "not in the picture" in said or "hidden" in said):
             warn.append(LOOKS_WRONG[kind])
             words.append(LOOKS_WRONG[kind])
         where = sends.get(kind)
@@ -114,7 +117,8 @@ def build_page():
         "defs": [{"id": d[0], "name": d[1], "icon": d[2], "ammo": d[3], "kind": build.KIND_WORD[d[4]], "dps": round(d[5] * d[6], 1),
                   "air": "a" in d[7], "ground": "g" in d[7], "level": d[8], "ring": d[9], "words": d[10]} for d in build.DEFS],
         "icons": build.icon_cache(sorted(set(icon_names))),
-        "group": "cast-img/all-together.png" if (SHOTS / "all-together.png").exists() else None,
+        "group": ["cast-img/%s" % f.name for f in sorted(SHOTS.glob("together-*.png"))]
+                 or (["cast-img/all-together.png"] if (SHOTS / "all-together.png").exists() else []),
         "worldSeen": bool(world), "question": build.question_svg("no picture"),
         "shotFrom": "Flyers are pictured from 10 m, everyone else from 16 m." if world else "",
         "build": sheet.get("build") if isinstance(sheet, dict) else None, "written": sheet.get("written") if isinstance(sheet, dict) else None,

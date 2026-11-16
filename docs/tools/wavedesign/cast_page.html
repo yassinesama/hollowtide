@@ -21,6 +21,8 @@ button{font:inherit;color:#e6e9ef;background:#262c38;border:1px solid #3a4252;bo
 .sw{width:12px;height:12px;border-radius:3px;display:inline-block}
 .group{margin-top:12px;border-radius:12px;overflow:hidden;background:#0b0e13;border:1px solid #262c38;cursor:zoom-in}
 .group img{display:block;width:100%;height:auto}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:8px;margin-top:12px}
+.groups .group{margin-top:0}
 .group.none{cursor:default;padding:30px;text-align:center;color:#94a3b8;border-style:dashed}
 .cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
 .pc{background:#1b2029;border:2px solid #3a4252;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -107,7 +109,7 @@ function draw() {
   document.getElementById("bosses").innerHTML = bo.map(person).join("");
   document.getElementById("ours").innerHTML = us.map(person).join("");
   document.getElementById("ne").textContent = en.length; document.getElementById("nb").textContent = bo.length; document.getElementById("no").textContent = us.length;
-  document.getElementById("group").innerHTML = D.group ? '<div class="group" data-zoom="' + D.group + '" data-label="everyone together"><img src="' + D.group + '" alt="every character together"></div>' : '<div class="group none">The group picture is not taken yet. shift-world takes it from the built game.</div>';
+  document.getElementById("group").innerHTML = D.group.length ? '<div class="groups">' + D.group.map(function (g, i) { return '<div class="group" data-zoom="' + g + '" data-label="together ' + (i + 1) + '"><img src="' + g + '" alt="characters together, group ' + (i + 1) + '" loading="lazy"></div>'; }).join("") + "</div>" + (D.group.length > 1 ? '<div class="small" style="margin-top:4px">Everyone side by side with their name under them, from the smallest to the biggest. The runner stands at the end of each group to show the size. Click a picture to see it large.</div>' : "") : '<div class="group none">The group picture is not taken yet. shift-world takes it from the built game.</div>';
   if (D.written) document.getElementById("group").innerHTML += '<div class="small" style="margin-top:4px">Pictures taken from the built game ' + esc(new Date(D.written).toLocaleString()) + (D.build ? ", build " + esc(D.build) : "") + ". " + esc(D.shotFrom) + "</div>";
 }
 function personOf(kind) { return D.people.filter(function (p) { return p.kind === kind; })[0]; }

@@ -5,7 +5,7 @@ Usage: serve.py [port]   (make waves)
 Second page: the cast at /cast (cast.py), rebuilt on every open so new pictures from shift-world show at once; its
 pictures are served from unity/Logs/cast at /cast-img/<file>. A character picture is a whole game screen with the
 character in the middle, so it is served cut to the 600 by 600 square in the middle (no menus, the character fills
-the card); all-together.png is served whole.
+the card); all-together.png, together-N.png and any picture asked at s=900 are served whole.
 Rebuilds docs/wave-designer.html on start, then serves it. GET /api/load returns content/maps/abbey-waves-design.json
 (404 until the first save, and the page then shows the proposal); POST /api/save checks the shape and writes that file,
 keeping the previous one as abbey-waves-design.prev.json, then runs shift-content's abbey map maker (MAKER) so
@@ -150,7 +150,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     centre = tuple(int(v) for v in q["c"].split(",")[:2]) if "c" in q else None
                 except ValueError:
                     centre = None
-                body = f.read_bytes() if name == "all-together.png" else cropped(f, side, centre)
+                whole = name == "all-together.png" or name.startswith("together-") or side >= 900
+                body = f.read_bytes() if whole else cropped(f, side, centre)
                 self.send_response(200)
                 self.send_header("Content-Type", "image/png")
                 self.send_header("Content-Length", str(len(body)))

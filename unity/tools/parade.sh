@@ -28,7 +28,7 @@ map_of() {
     replayloop) echo maps/abbey ;;
     baselooks) echo maps/test-flat-arena ;;
     abbeydecor) echo maps/abbey ;;
-    forms) echo maps/test-flat-arena ;;
+    forms) echo maps/abbey ;;
     edges-*) echo "maps/${1#edges-}" ;;
     lake) echo maps/test-frozen-lake ;;
     *) echo "" ;;

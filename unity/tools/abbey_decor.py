@@ -19,7 +19,7 @@ import random
 import sys
 
 DECOR = ["decor_tree_pine_orange_large", "decor_tree_pine_orange_medium", "decor_tree_pine_orange_small", "decor_tree_dead_large",
-         "decor_wall_arched", "decor_wall_archedwindow_open", "decor_pillar", "decor_arch_gate"]
+         "decor_wall_arched", "decor_wall_archedwindow_open", "decor_pillar", "decor_arch_gate", "decor_saint"]
 
 
 def inside(p, poly):
@@ -94,6 +94,24 @@ def main(src, out, seed=7, decor_file=False):
     if inside(gate, poly):
         items.append([K["decor_arch_gate"], gate[0], gate[1], round(face(gate), 1), 1.6 * CATH])
         taken.append((gate, 2.0))
+
+    # The saint (the sketch's colossal stone saint, south west): the cliff spot nearest (-30, -30) 3 to 7 m in from the edge,
+    # facing the fire; the game draws it 9 m tall.
+    best, bd = None, 1e9
+    for gx in range(-46, 0):
+        for gy in range(-50, 0):
+            p = (gx + 0.5, gy + 0.5)
+            if not inside(p, poly):
+                continue
+            d = edge(p)
+            if d < 3 or d > 7:
+                continue
+            dist = math.hypot(p[0] + 30, p[1] + 30)
+            if dist < bd:
+                best, bd = p, dist
+    if best:
+        items.append([K["decor_saint"], best[0], best[1], round(face(best), 1), 1.0])
+        taken.append((best, 3.0))
 
     # The trees: a band 1.5 to 8 m inside the cliffs, all round, a try every few metres, more at the corners.
     trees = 0

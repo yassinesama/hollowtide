@@ -75,8 +75,43 @@ namespace Hollowtide.World
         };
         static Texture hexTexture;
 
+        // 16 Nov, the abbey sketch's "colossal stone saint": the robed skeleton mage (Characters/Skeleton_Mage, the KayKit pack),
+        // its hood reading as a robe from above, baked once into a still mesh at map build and drawn in stone grey, 9 m tall.
+        static Kind Saint()
+        {
+            var k = new Kind { Big = true };
+            var prefab = Resources.Load<GameObject>("Characters/Skeleton_Mage");
+            if (prefab == null) { Debug.LogWarning("props: no Skeleton_Mage for the saint"); return k; }
+            var inst = Object.Instantiate(prefab, new Vector3(0f, -2000f, 0f), Quaternion.identity);
+            var stone = WorldKit.SharedToon(new Color(0.62f, 0.62f, 0.6f), null, 3f);
+            var parts = new List<(Mesh mesh, Matrix4x4 local)>();
+            float top = float.MinValue, bottom = float.MaxValue;
+            foreach (var smr in inst.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var mesh = new Mesh { name = "saint " + smr.name };
+                smr.BakeMesh(mesh, true);
+                var local = inst.transform.worldToLocalMatrix * Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                parts.Add((mesh, local));
+                var b = mesh.bounds;
+                top = Mathf.Max(top, local.MultiplyPoint3x4(b.max).y); bottom = Mathf.Min(bottom, local.MultiplyPoint3x4(b.min).y);
+            }
+            foreach (var mf in inst.GetComponentsInChildren<MeshFilter>(true))
+                if (mf.sharedMesh != null && mf.GetComponent<Renderer>() != null && mf.GetComponent<Renderer>().enabled)
+                {
+                    var local = inst.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+                    parts.Add((mf.sharedMesh, local));
+                }
+            Object.Destroy(inst);
+            float fit = top > bottom ? 9f / (top - bottom) : 1f;
+            foreach (var (mesh, local) in parts)
+                k.More.Add((new InstancedBatch(mesh, stone, true), Matrix4x4.Scale(Vector3.one * fit) * Matrix4x4.Translate(Vector3.down * bottom) * local));
+            if (k.More.Count > 0) k.Batch = k.More[0].batch;
+            return k;
+        }
+
         static Kind Decor(string file)
         {
+            if (file == "saint") return Saint();
             var k = new Kind { Big = true };
             bool pine = Pines.TryGetValue(file, out var pn);
             var prefab = pine ? (ArtTable.Model(pn.model) ?? Resources.Load<GameObject>("Hex/" + pn.model)) : Resources.Load<GameObject>("Decor/" + file);

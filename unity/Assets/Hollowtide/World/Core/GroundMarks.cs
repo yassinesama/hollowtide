@@ -12,11 +12,12 @@ namespace Hollowtide.World
     {
         public enum Kind { Scorch, FireBurst, FrostRing, Rime, Crystal, DustRing, Crack, Chip, HolyRing, HolyShaft, SpawnRing, SpawnHole,
             Flame, Smoke, IceBlock, IceChip, Star, Wisp, Mist, Fireball, FireTail,
-            WarmGlow, Shadow, PurpleGlow, PurpleWisp, Bone, Wing, Spark, WarnRing, Empty, Paused, Heal, TargetArrow, GuideArrow, GuideRing }
+            WarmGlow, Shadow, PurpleGlow, PurpleWisp, Bone, Wing, Spark, WarnRing, Empty, Paused, Heal, TargetArrow, GuideArrow, GuideRing,
+            BloodGlow, MoonGlow }   // 16 Nov, monster forms: the soft glow on the ground under a blood moon body (red) and a full moon one (pale blue)
 
         // Pictures that stand up and turn to the camera (the rest lie on the ground), and how tall
         // each is for its width.
-        static bool Upright(Kind k) => k == Kind.Crystal || k == Kind.HolyShaft || k == Kind.Chip || (k >= Kind.Flame && k != Kind.WarmGlow && k != Kind.Shadow && k != Kind.PurpleGlow && k != Kind.WarnRing);
+        static bool Upright(Kind k) => k == Kind.Crystal || k == Kind.HolyShaft || k == Kind.Chip || (k >= Kind.Flame && k != Kind.WarmGlow && k != Kind.Shadow && k != Kind.PurpleGlow && k != Kind.WarnRing && k != Kind.BloodGlow && k != Kind.MoonGlow);
         static float Tall(Kind k) => k == Kind.HolyShaft ? 3f : k == Kind.Crystal || k == Kind.Chip ? 1.6f : k == Kind.Flame ? 1.5f : 1f;
 
         // One frame only: a picture drawn this frame and gone the next (the status looks on an
@@ -135,6 +136,8 @@ namespace Hollowtide.World
                 case Kind.TargetArrow: return (DownArrow(), new Color(1f, 0.3f, 0.2f, 1f));   // the hero's ordered enemy (11 Nov)
                 case Kind.GuideArrow: return (DownArrow(), new Color(1f, 0.82f, 0.2f, 1f));   // the guided step's thing to look at (12 Nov)
                 case Kind.GuideRing: return (Ring(0.9f, 0.08f), new Color(1f, 0.82f, 0.2f, 0.9f));
+                case Kind.BloodGlow: return (Disc(0.9f), new Color(1f, 0.08f, 0.05f, 0.55f));
+                case Kind.MoonGlow: return (Disc(0.9f), new Color(0.55f, 0.75f, 1f, 0.35f));
                 case Kind.FireTail: return (Hot(), new Color(1f, 0.55f, 0.2f, 0.85f));
                 case Kind.Smoke: return (Disc(0.6f), new Color(0.25f, 0.23f, 0.22f, 0.55f));
                 case Kind.IceBlock: return (Block(), new Color(0.72f, 0.9f, 1f, 0.6f));

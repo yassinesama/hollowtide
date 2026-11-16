@@ -144,8 +144,11 @@ Shader "Hollowtide/CrowdToon"
                         if (dot(raw, half3(0.299, 0.587, 0.114)) < 0.07) colour = lerp(colour, eye, form == 1 ? 0.7 : 0.95);
                         float3 toEye = normalize(GetCameraPositionWS() - i.positionWS);
                         float rim = pow(saturate(1.0 - dot(nrm, toEye)), 2.5);
-                        if (form == 3) colour += half3(1.4, 0.08, 0.05) * rim;
-                        else if (form == 2) colour += half3(0.2, 0.45, 0.9) * rim * 0.5;
+                        // From above (his play height) the rim is thin, so the tops and shoulders (the faces turned up) take the
+                        // colour too: a red mantle on a blood moon, a pale blue one on a full moon.
+                        float up = saturate(nrm.y);
+                        if (form == 3) colour = lerp(colour, half3(1.0, 0.12, 0.08), up * 0.45) + half3(1.4, 0.08, 0.05) * rim;
+                        else if (form == 2) colour = lerp(colour, half3(0.55, 0.75, 1.0), up * 0.25) + half3(0.2, 0.45, 0.9) * rim * 0.5;
                     }
                 }
                 if (reveal < 1.0)

@@ -1214,10 +1214,11 @@ namespace Hollowtide.World
         readonly List<PortalPlane> portalPlanes = new List<PortalPlane>();
         readonly List<RiftMotes> riftMotes = new List<RiftMotes>();
         readonly List<Light> riftLamps = new List<Light>();
+        readonly List<List<(Transform t, Vector3 home, float phase)>> riftStones = new List<List<(Transform, Vector3, float)>>();
         readonly List<(GameObject root, float x, float y, bool looted)> ruinLooks = new List<(GameObject, float, float, bool)>();
         void BuildRiftsAndRuins(MapView map)
         {
-            riftLooks.Clear(); ruinLooks.Clear(); portalPlanes.Clear(); riftMotes.Clear(); riftLamps.Clear();
+            riftLooks.Clear(); ruinLooks.Clear(); portalPlanes.Clear(); riftMotes.Clear(); riftLamps.Clear(); riftStones.Clear();
             var core = new Vector2(runner.Cur.HearthX, runner.Cur.HearthY);
             var widths = (runner.Sim as RealSim)?.RiftWidths;
             int ri = 0;
@@ -1251,6 +1252,21 @@ namespace Hollowtide.World
                 motes.Radius = w * 0.5f; motes.Strength = 0f;
                 riftMotes.Add(motes);
                 portalPlanes.Add(new PortalPlane { Centre = root.position, Out = way, Width = w, Height = PortalLook.HeightFor(w) });
+                // 16 Nov, the abbey sketch "violet pulses and floating stones around the rifts": 7 small rocks round each rift, made
+                // here once with the rift, that hang in the air and drift up and down (RiftStones in ShowRiftsAndRuins).
+                var stones = new List<(Transform t, Vector3 home, float phase)>();
+                for (int k = 0; k < 7; k++)
+                {
+                    float a = (k / 7f) * Mathf.PI * 2f + 0.4f;
+                    var st = new GameObject("rift stone").transform;
+                    st.SetParent(root, false);
+                    float rad = w * 0.55f + (k % 3) * 0.6f;
+                    var home = root.position + new Vector3(Mathf.Cos(a) * rad, 1.4f + (k % 4) * 0.7f, Mathf.Sin(a) * rad * 0.6f);
+                    st.position = home;
+                    WorldKit.Model(st, "Hex/rock_single_" + "AB"[k % 2], hexTex, new Color(0.62f, 0.55f, 0.72f), 0.5f + (k % 3) * 0.25f, false, 3f, true);
+                    stones.Add((st, home, k * 1.3f));
+                }
+                riftStones.Add(stones);
             }
             foreach (var (id, x, y) in map.Ruins)
             {
@@ -1299,6 +1315,17 @@ namespace Hollowtide.World
                 if (open && s.Phase >= 1) pulse = Chosen(s, i) ? (0.7f + 0.25f * Mathf.Sin(Time.time * 3.5f + i)) * Mathf.Max(0.3f, NightMood.Amount) + pulse : pulse * 0.4f;
                 glow.SetColor("_EmissionColor", open ? new Color(0.55f, 0.2f, 0.85f) * pulse : Color.black);
                 glow.SetColor("_BaseColor", open ? new Color(0.22f, 0.08f, 0.3f) : new Color(0.32f, 0.32f, 0.32f));
+                // The floating stones: they drift slowly up and down and turn; a rift that attacks tonight lifts them higher and faster.
+                if (i < riftStones.Count)
+                {
+                    float lift = open && s.Phase >= 1 && Chosen(s, i) ? 1f : 0.4f;
+                    foreach (var (st, home, ph) in riftStones[i])
+                    {
+                        if (st == null) continue;
+                        st.position = home + Vector3.up * (lift * 0.6f + Mathf.Sin(Time.time * (0.6f + lift * 0.6f) + ph) * 0.35f);
+                        st.rotation = Quaternion.Euler(0f, Time.time * 12f + ph * 40f, Mathf.Sin(Time.time * 0.5f + ph) * 10f);
+                    }
+                }
                 // The motes: none by day or once closed; at night the chosen rift up to 1, a sleeping one about 0.3.
                 if (i < riftMotes.Count && riftMotes[i] != null)
                     riftMotes[i].Strength = !open ? 0f : NightMood.Amount * (Chosen(s, i) ? 1f : 0.3f);
@@ -2108,6 +2135,16 @@ namespace Hollowtide.World
                             WorldKit.Box(lr, edge + across * (sgn * (doorW * 0.5f + 0.12f)) + Vector3.up * (doorH * 0.5f), Quaternion.LookRotation(outv), new Vector3(0.24f, doorH, 0.3f), frame);
                         WorldKit.Box(lr, edge + Vector3.up * (doorH + 0.12f), Quaternion.LookRotation(outv), new Vector3(doorW + 0.5f, 0.24f, 0.3f), frame);
                         WorldKit.Box(lr, edge + outv * (tile * 0.5f) + Vector3.up * 0.05f, Quaternion.LookRotation(outv), new Vector3(doorW, 0.1f, tile), plank);
+                    }
+                    // 16 Nov, the abbey sketch's "tattered prayer banners beside the bonfire": two red banners on poles flanking the
+                    // south doorway, on every level (the KayKit dungeon banner, plain red over our toon).
+                    foreach (float sgn in new[] { -1f, 1f })
+                    {
+                        var bn = new GameObject("banner").transform;
+                        bn.SetParent(lr, false);
+                        bn.position = c0 + new Vector3(sgn * (tile * 1.1f + 0.6f), 0f, -(w * 0.5f + 0.5f));
+                        bn.rotation = Quaternion.Euler(0f, 180f, 0f);
+                        WorldKit.Model(bn, "Decor/banner_patternA_red", null, new Color(0.75f, 0.12f, 0.1f), 2.4f, true, 3f, true);
                     }
                     levelTop[lv] = top;
                     levels[lv] = lr.gameObject;

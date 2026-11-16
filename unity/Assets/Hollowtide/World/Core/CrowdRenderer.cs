@@ -500,6 +500,9 @@ namespace Hollowtide.World
                 var m = Matrix4x4.TRS(pos, WorldKit.Facing(face), size);
                 bool asVat = vat && look.VatMesh != null;
                 if (asVat) vatBatches[kind].Add(m, st * Frames + frame + form * 1000, TintColors[tint]);
+                // From his play height the eyes are too small (design, 16 Nov): a full moon or blood moon body also lays a soft glow on
+                // the ground under it, pale blue or red, drawn with every other ground mark in the marks' own batch.
+                if (form >= 2 && st != 2 && Marks != null) Marks.Now(form == 3 ? GroundMarks.Kind.BloodGlow : GroundMarks.Kind.MoonGlow, new Vector3(pos.x, pos.y - look.Lift, pos.z), 1.6f * look.Scale * formScale, form == 3 ? 0.9f : 0.6f);
                 else batches[((kind * States + st) * Frames + frame) * Tints + tint].Add(m);
                 // The see-through outline only for a body a cliff really hides from the camera (11 Nov night: drawn for every
                 // body, it painted red where runners overlap each other in plain view; pictures eighth-4, outline on and off).

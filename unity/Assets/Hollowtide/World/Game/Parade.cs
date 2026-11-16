@@ -2086,9 +2086,10 @@ namespace Hollowtide.World
             var hud = Object.FindFirstObjectByType<HollowtideUI>();
             Check("the end of night panel showed", ui.State.nightResult != null && ui.State.nightResult.attempt == 2, $"state nightResult {(ui.State.nightResult == null ? "none" : $"night {ui.State.nightResult.night} attempt {ui.State.nightResult.attempt}")}");
         }
-        // forms -map maps/test-flat-arena (16 Nov, monster forms, design: "one picture of the same runner group in each of the four
-        // forms side by side"): four groups of 6 runners in a row, west to east day, night, full moon, blood moon (CrowdRenderer's
-        // FormOverride by x: the sim gives one form per night, the picture needs all four at once), at night light and in day light.
+        // forms -map maps/abbey (16 Nov, monster forms; design: "the form must read from PLAY HEIGHT on the abbey at real night"):
+        // the same group of 12 runners in the clearing at full night, pictured from his play height as a night, a full moon and a blood
+        // moon body (CrowdRenderer.FormOverride: the sim gives one form a night), then the three side by side, then one close from
+        // the front. The world's light is logged with each, so a picture taken before night has fallen says so.
         IEnumerator FormsScene()
         {
             string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/forms" : "../../../../Logs/forms");
@@ -2099,39 +2100,43 @@ namespace Hollowtide.World
             if (rig == null) { Check("camera", false, "no camera rig"); yield break; }
             CameraRig.NoInput = true; rig.Locked = false;
             Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugHeroGodMode { on = true }, "hero immortal");
             Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
             foreach (var cv in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) cv.enabled = false;
-            float hx = Cur.HearthX, hy = Cur.HearthY, y = hy - 14f;
-            float[] xs = { hx - 10.5f, hx - 3.5f, hx + 3.5f, hx + 10.5f };
-            CrowdRenderer.FormOverride = (slot, x) => x < hx - 7f ? 0 : x < hx ? 1 : x < hx + 7f ? 2 : 3;
-            IEnumerator Group(string phase, string name)
+            ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+            yield return WaitFor(() => Cur.Phase == 2, 10f);
+            yield return new WaitForSeconds(6f);   // the light eases over about 3 s
+            float hx = Cur.HearthX, hy = Cur.HearthY;
+            var at = WorldKit.ToWorld(hx, hy - 8f);
+            string Light() => $"night mood {NightMood.Amount:0.00}, phase {Cur.Phase}, ambient {RenderSettings.ambientLight}";
+            IEnumerator Group(float[] xs, System.Func<int, float, int?> forms, string file, float dist, float yaw)
             {
                 Send(new DebugKillAllEnemies(), "clear");
-                Send(new DebugSetPhase { phase = phase }, phase);
                 ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
-                // The light eases over about 3 s (WorldGame.Light): full night before the picture, not a lit day half turned.
-                yield return new WaitForSeconds(phase == "Night" ? 6f : 4f);
-                foreach (var x in xs) Spawn("runner", x, y, 6, 1f);
+                yield return new WaitForSeconds(0.8f);
+                CrowdRenderer.FormOverride = forms;
+                foreach (var x in xs) Spawn("runner", x, hy - 8f, 12 / xs.Length, 1f);
                 yield return new WaitForSeconds(0.3f);
                 Pause();
-                IEnumerator Snap(string file, Vector3 at, float dist)
-                {
-                    rig.Yaw = 0f; rig.Jump(at, dist);
-                    for (int f = 0; f < 30; f++) yield return null;
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file + ".png"));
-                    yield return new WaitForEndOfFrame();
-                    for (int f = 0; f < 5; f++) yield return null;
-                }
-                yield return Snap(name, WorldKit.ToWorld(hx, y), 22f);
-                // Each group close (about 10 m), so the eyes and the rim read.
-                string[] forms = { "day", "night", "full-moon", "blood-moon" };
-                for (int g = 0; g < 4; g++) yield return Snap($"{name}-{g + 1}-{forms[g]}-close", WorldKit.ToWorld(xs[g], y), 9f);
-                Debug.Log($"parade {scene}: picture {name}: west to east day, night, full moon, blood moon, and each close");
+                rig.Yaw = yaw; rig.Jump(at, dist);
+                for (int f = 0; f < 30; f++) yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file + ".png"));
+                yield return new WaitForEndOfFrame();
+                for (int f = 0; f < 5; f++) yield return null;
+                Debug.Log($"parade {scene}: picture {file} ({Light()})");
             }
-            yield return Group("Night", "forms-at-night");
-            yield return Group("Day", "forms-by-day");
+            float play = rig.Distance > 20f ? rig.Distance : 40f;   // his own play height: the camera's distance as the game left it
+            var one = new[] { hx };
+            yield return Group(one, (sl, x) => 1, "1-night-play-height", play, 0f);
+            yield return Group(one, (sl, x) => 2, "2-full-moon-play-height", play, 0f);
+            yield return Group(one, (sl, x) => 3, "3-blood-moon-play-height", play, 0f);
+            var three = new[] { hx - 6f, hx, hx + 6f };
+            yield return Group(three, (sl, x) => x < hx - 3f ? 1 : x < hx + 3f ? 2 : 3, "4-side-by-side-night-full-blood", play, 0f);
+            // One close from the front: the runners walk north to the fire, so the camera stands north of them looking south.
+            yield return Group(one, (sl, x) => 3, "5-blood-moon-close-front", 10f, 180f);
             CrowdRenderer.FormOverride = null;
-            Check("forms pictured", System.IO.File.Exists(System.IO.Path.Combine(dir, "forms-by-day.png")), dir);
+            Check("forms pictured at night", NightMood.Amount > 0.5f, Light());
         }
 
         // abbeydecor -map maps/abbey -repomaps <copy>/content/maps (16 Nov, the abbey's decoration before it goes to content): the copy's

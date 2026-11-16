@@ -1383,40 +1383,29 @@ namespace Hollowtide.UI
             {
                 if (b.wrecked) continue;
                 var row = Catalog.Row(b.kind);
-                bool fork = row != null && row.mode == PlaceMode.Junction;
+                bool overflow = b.kind == "belt_overflow";
                 bool focus = b == hoverBuilding || (!selection.SelectedIsUnit && b.id == selection.SelectedId);
                 bool show = all || focus;
                 if (!show || (IsSeen != null && !IsSeen(b.pos))) continue;
                 float size = row != null ? row.size : PlacementTool.Tile;
                 bool known = Game.TryLinks(b.id, arrowLinks);
-                if (fork) ForkArrows(b, size, focus, known ? arrowLinks : null);
+                int front = overflow ? FrontAngle(b) : -1;
+                if (overflow) FrontArrow(b, size);
                 if (known)
                     foreach (var l in arrowLinks)
-                        if (!fork || !l.outFlow) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, SideMath.SimToAngle(l.side), !l.outFlow);
+                        if (!(l.outFlow && SideMath.SimToAngle(l.side) == front)) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, SideMath.SimToAngle(l.side), !l.outFlow);
             }
             socketGhost.End();
         }
 
-        // A junction's ways out in gold on the hovered or selected junction (16 Nov, Yassine: "on the overflow, I should see
-        // the yellow arrow", then "not always visible, when you click on the junction itself"). The overflow's front, where
-        // everything goes first, is a solid arrow; the ways it spills into once the front is full are hollow ones. A plain
-        // junction's ways out are solid, it shares fairly. Selected or hovered, drawn bigger than with a tool in hand.
-        void ForkArrows(UiBuilding b, float size, bool focus, List<UiPieceLink> links)
+        // The overflow junction's first way, the side he set with R, as the same yellow arrow the placement ghost shows (16 Nov,
+        // Yassine: "the yellow says that"), on the hovered or selected junction; its other ways out stay blue out arrows.
+        static int FrontAngle(UiBuilding b) => SideMath.SimToAngle((2 + ((b.rotation / 90) % 4 + 4) % 4) % 4);   // south (sim side 2) at rotation 0
+        void FrontArrow(UiBuilding b, float size)
         {
-            float scale = focus ? 1.5f : 1.15f;
-            bool overflow = b.kind == "belt_overflow";
-            int front = SideMath.SimToAngle((2 + ((b.rotation / 90) % 4 + 4) % 4) % 4);   // south (sim side 2) at rotation 0, as placed
-            void Solid(int angle) { PlacementTool.DrawSocketOn(socketGhost, b.pos, size, angle, false, PlacementTool.ArrowEdge, scale, 0.2f); PlacementTool.DrawSocketOn(socketGhost, b.pos, size, angle, false, PlacementTool.FrontGold, scale, 0f); }
-            void Hollow(int angle) { PlacementTool.DrawSocketOn(socketGhost, b.pos, size, angle, false, PlacementTool.FrontGold, scale, 0.12f); PlacementTool.DrawSocketOn(socketGhost, b.pos, size, angle, false, PlacementTool.ArrowEdge, scale, -0.12f); }
-            if (overflow) Solid(front);
-            if (links == null) return;
-            foreach (var l in links)
-            {
-                if (!l.outFlow) continue;
-                int angle = SideMath.SimToAngle(l.side);
-                if (!overflow) Solid(angle);
-                else if (angle != front) Hollow(angle);
-            }
+            int front = FrontAngle(b);
+            PlacementTool.DrawSocketOn(socketGhost, b.pos, size, front, false, PlacementTool.ArrowEdge, 1.4f, 0.2f);
+            PlacementTool.DrawSocketOn(socketGhost, b.pos, size, front, false, PlacementTool.FrontGold, 1.4f, 0f);
         }
 
         // Edit mode: the selected building comes up as a ghost (R turns it), a click drops it with

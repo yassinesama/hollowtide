@@ -55,6 +55,12 @@
             26,
             -12
           ]
+        },
+        "rocks": {
+          "pos": [
+            -11,
+            -11
+          ]
         }
       },
       "steps": [
@@ -81,7 +87,7 @@
         {
           "id": "chop",
           "icon": "Items/wood",
-          "text": "Right click a tree: the hero chops wood by hand and carries it.",
+          "text": "Your hero gathers by hand: right click a tree to chop wood. He carries it on his back.",
           "pass": {
             "trigger": "heroCarrying",
             "item": "wood",
@@ -103,10 +109,56 @@
         {
           "id": "handIn",
           "icon": "Buildings/hearthfire",
-          "text": "Carry it home: right click the fire to unload the wood.",
+          "text": "Carry it home: right click the fire to unload the wood into your pile.",
           "pass": {
             "trigger": "handedToCore",
             "item": "wood",
+            "count": 5
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Gather by hand",
+          "helper": {
+            "kind": "arrowToCore",
+            "text": "Right click the fire."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload"
+          ]
+        },
+        {
+          "id": "dig",
+          "icon": "Items/stone",
+          "text": "He digs stone by hand too: right click the grey rocks. Worth it before a mine, or to top up a price.",
+          "pass": {
+            "trigger": "heroCarrying",
+            "item": "stone",
+            "count": 5
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Gather by hand",
+          "helper": {
+            "kind": "arrowToPlace",
+            "place": "rocks",
+            "text": "Right click the grey rocks south west of the fire.",
+            "touchText": "Tap the grey rocks."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload"
+          ]
+        },
+        {
+          "id": "handInStone",
+          "icon": "Items/stone",
+          "text": "Bring the stone home: right click the fire to unload it.",
+          "pass": {
+            "trigger": "handedToCore",
+            "item": "stone",
             "count": 5
           },
           "then": {
@@ -304,13 +356,7 @@
             "focus": "flyers"
           },
           "then": {
-            "do": "night",
-            "enemy": "bat",
-            "count": 4,
-            "groups": 2,
-            "secondsApart": 10,
-            "from": "spawnRight",
-            "text": "Night! Bats from the right. The bow and the archers hit flyers; the sword does not."
+            "do": "next"
           },
           "mission": "Lead your units",
           "helper": {
@@ -329,9 +375,42 @@
           ]
         },
         {
+          "id": "bowBack",
+          "icon": "Units/hero",
+          "text": "The sword cannot reach flyers. Press Tab to take the bow back before the bats come.",
+          "pass": {
+            "trigger": "heroWeapon",
+            "weapon": "bow"
+          },
+          "then": {
+            "do": "night",
+            "enemy": "bat",
+            "count": 4,
+            "groups": 2,
+            "secondsApart": 10,
+            "from": "spawnRight",
+            "text": "Night! Bats from the right. The bow and the archers hit flyers; the sword does not."
+          },
+          "mission": "Hold the night",
+          "helper": {
+            "kind": "keycap",
+            "key": "Tab",
+            "text": "Press Tab."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon",
+            "hero:recall",
+            "units:call",
+            "units:release",
+            "focus"
+          ]
+        },
+        {
           "id": "hold",
           "icon": "Enemies/bat",
-          "text": "Hold until dawn. Take the bow (Tab) for the bats.",
+          "text": "Hold until dawn. Your bow and the archers shoot the bats; stay near the fire.",
           "pass": {
             "trigger": "enemiesDead"
           },
@@ -424,7 +503,7 @@
         {
           "id": "camp",
           "icon": "Buildings/lumber_camp",
-          "text": "Build a lumber camp near trees. Blinking trees are in its reach: more is better, they regrow slowly.",
+          "text": "Build a lumber camp near trees: it cuts wood for you. Your hero can always gather by hand too.",
           "pass": {
             "trigger": "buildingPlaced",
             "kind": "lumber_camp"

@@ -113,6 +113,7 @@ STONES = [-14, 10]                  # metres: the marked spot the first step wal
 def guided_hero():
     m = base_map("Guided: hero", [("rift_right", RIFT_RIGHT), ("rift_left", RIFT_LEFT)], [("quarry_spare", FAR_STONE)])
     m["maxRing"] = 2
+    m["startLevel"] = 2   # stone opens at level 2; game 0 has the hero dig it by hand (16 Nov)
     keep = {n["id"] for n in m["nodes"]}
     say = clusters.add(m, random.Random("guided-hero"), terrain, groves)
     m = halve_grid.grow(m)

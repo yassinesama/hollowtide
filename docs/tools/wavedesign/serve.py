@@ -7,19 +7,29 @@ Rebuilds docs/wave-designer.html on start, then serves it. GET /api/load returns
 keeping the previous one as abbey-waves-design.prev.json, then runs shift-content's abbey map maker (MAKER) so
 content/maps/abbey.json is rebuilt at once; the reply says whether the rebuild worked, with the maker's last error line
 when it did not. Listens on 127.0.0.1 only.
+
+The live link with the game (agreed with shift-world, 16 Nov), files only, in live/ at the repo root (git ignored):
+the game writes live/status.json about once a second and live/results.json (one row per night attempt); the page
+writes live/command.json (retry_night), which the game acts on once and deletes. GET /api/live returns the status,
+how old it is and the results; POST /api/command writes the command. Every file is written to a temp name and renamed.
 """
 import datetime
 import http.server
 import json
+import os
 import pathlib
 import subprocess
 import sys
+import time
+import uuid
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 PAGE = ROOT / "docs/wave-designer.html"
 SAVE = ROOT / "content/maps/abbey-waves-design.json"
 MAKER = ["python3", "-I", "-B", "content/hand_maps.py", "abbey"]
+LIVE = pathlib.Path(os.environ.get("WAVES_LIVE", ROOT / "live"))  # a test points this at a scratch folder
+COMMANDS = {"retry_night"}
 sys.path.insert(0, str(HERE))
 import build  # noqa: E402
 
@@ -49,6 +59,33 @@ def rebuild_map():
     return False, lines[-1] if lines else "the map maker stopped with code %d" % r.returncode
 
 
+def read_json(path):
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def write_json(path, data):
+    path.parent.mkdir(exist_ok=True)
+    tmp = path.with_name("." + path.name + ".tmp")
+    tmp.write_text(json.dumps(data, indent=1) + "\n")
+    tmp.replace(path)
+
+
+def live():
+    status = read_json(LIVE / "status.json")
+    age = None
+    if status:
+        try:
+            age = round(time.time() - (LIVE / "status.json").stat().st_mtime, 1)
+        except OSError:
+            pass
+    results = read_json(LIVE / "results.json") or {}
+    return {"status": status, "age": age, "results": results.get("attempts", []) if isinstance(results, dict) else results,
+            "pending": read_json(LIVE / "command.json")}
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     def send(self, code, data, kind="application/json"):
         b = data if isinstance(data, bytes) else data.encode()
@@ -63,6 +100,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path in ("/", "/index.html", "/wave-designer.html"):
             self.send(200, PAGE.read_bytes(), "text/html")
+        elif path == "/api/live":
+            self.send(200, json.dumps(live()))
         elif path == "/api/load":
             if SAVE.exists():
                 self.send(200, SAVE.read_bytes())
@@ -72,6 +111,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send(404, '{"error":"no such page"}')
 
     def do_POST(self):
+        if self.path == "/api/command":
+            try:
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                assert body.get("do") in COMMANDS, "unknown command"
+                assert isinstance(body.get("night"), int), "no night"
+            except (ValueError, AssertionError) as e:
+                self.send(400, json.dumps({"error": str(e)}))
+                return
+            cmd = {"version": 1, "id": uuid.uuid4().hex[:12], "written": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                   "do": body["do"], "map": "abbey", "night": body["night"], "reload": bool(body.get("reload"))}
+            write_json(LIVE / "command.json", cmd)
+            log("asked the game: %s night %d, reload %s (id %s)" % (cmd["do"], cmd["night"], cmd["reload"], cmd["id"]))
+            self.send(200, json.dumps(cmd))
+            return
         if self.path != "/api/save":
             self.send(404, '{"error":"no such page"}')
             return

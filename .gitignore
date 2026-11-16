@@ -55,3 +55,6 @@ unity/.tile-rework/
 docs/playtest/*/*.png
 .wrangler/
 content/__pycache__/
+
+# The live link between the game and the wave designer (status, results, commands), on this Mac only
+live/

@@ -83,10 +83,9 @@ PROPOSAL_WHY = {
 
 
 # No real icon yet (16 Nov rule: "placeholder should be ?"): these show a "?" tile with their name, never another
-# picture. The four bosses' files are the runner stand-in, the drake is a hand-drawn stand-in, the sword has no icon.
-# Take a name out when ui says its rendered icon has landed.
-NO_ICON = {"Enemies/rift_ox": "Rift ox", "Enemies/bone_hound": "Bone hound", "Enemies/bone_dragon": "Bone dragon",
-           "Enemies/skull_colossus": "Skull colossus", "Enemies/ember_drake": "Ember drake", "SWORD": "Sword"}
+# picture. The five boss icons landed in ui's dde0658; the sword still has no icon. Take a name out when ui says its
+# rendered icon has landed.
+NO_ICON = {"SWORD": "Sword"}
 
 
 def question_svg(name):

@@ -72,6 +72,41 @@ body.picking .cell .place{display:inline-block;font-size:12px;padding:4px 8px;ba
 .chip button.hp{background:#3b1d1d;border-color:#7f1d1d;font-size:12px}
 .ghost{position:fixed;z-index:60;pointer-events:none;width:52px;height:52px;opacity:.85;transform:translate(-50%,-50%)}
 .addrow{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.live{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:8px 12px;border-radius:10px;background:#1b2029;border:1px solid #262c38;font-weight:600}
+.live .dot{width:12px;height:12px;border-radius:50%;background:#475569;flex:none}
+.live.on{border-color:#16a34a;background:#0f2417}.live.on .dot{background:#22c55e;box-shadow:0 0 8px #22c55e}
+.live.stale .dot{background:#a16207}
+.live .ph{border-radius:999px;padding:1px 9px;font-size:12px}
+.ph.night{background:#1e1b4b;color:#c7d2fe}.ph.day{background:#3f3a12;color:#fde68a}.ph.dusk{background:#431407;color:#fed7aa}
+.live .fk{background:#7f1d1d;color:#fecaca;border-radius:6px;padding:1px 7px;font-size:12px}
+.live .cmd{font-weight:400;font-size:12px;color:#cbd5e1}
+.livebar{width:90px;height:8px;background:#262c38;border-radius:4px;overflow:hidden;display:inline-block;vertical-align:middle}
+.livebar b{display:block;height:100%;background:#f59e0b}
+.now{box-shadow:0 0 0 3px #22c55e}
+.act{display:flex;flex-direction:column;gap:5px}
+.act:empty{display:none}
+.act button{font-size:13px;padding:6px 8px}
+.act button.main{font-size:14px}
+.act button:disabled{opacity:.45;cursor:not-allowed}
+.act .why{font-size:11px;color:#fca5a5}
+.note{font-size:11px;color:#fde68a;background:#3a2e0c;border-radius:6px;padding:3px 6px}
+.runs{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;padding:0 0 4px}
+.runs:empty{display:none}
+.run{flex:none;width:168px;background:#1b2029;border:2px solid #3a4252;border-radius:10px;padding:6px;font-size:12px;display:flex;flex-direction:column;gap:4px}
+.run.held{border-color:#16a34a}.run.lost{border-color:#dc2626}.run.retried{border-color:#64748b}
+.run .h{display:flex;justify-content:space-between;font-weight:700}
+.run .o{border-radius:999px;padding:0 7px;font-size:11px}
+.o.held{background:#14532d;color:#bbf7d0}.o.lost{background:#7f1d1d;color:#fecaca}.o.retried{background:#334155;color:#e2e8f0}
+.fbar{height:8px;background:#7f1d1d;border-radius:4px;overflow:hidden}.fbar b{display:block;height:100%;background:#f59e0b}
+.kb{display:flex;flex-wrap:wrap;gap:3px}
+.kb span{display:inline-flex;align-items:center;gap:1px;font-weight:700}
+.kb img{width:22px;height:22px}
+.kb.thr span{color:#fca5a5}
+.run .tg{font-size:10px;border-radius:5px;padding:0 5px;background:#3a2e0c;color:#fde68a;align-self:flex-start}
+.run .tg.fk{background:#7f1d1d;color:#fecaca}
+.rt{border-collapse:collapse;font-size:12px;margin-top:4px}
+.rt td,.rt th{padding:2px 6px;text-align:right}.rt td:first-child,.rt th:first-child{text-align:left}
+.rt img{width:20px;height:20px;vertical-align:middle}
 .tip{position:relative;cursor:help}
 .pop{display:none !important}
 #tipbox{position:fixed;z-index:2147483000;display:none;width:360px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:#0b0e13;border:1px solid #4b5568;border-radius:10px;padding:10px;text-align:left;font-size:13px;color:#e6e9ef;box-shadow:0 8px 30px rgba(0,0,0,.7)}
@@ -134,8 +169,9 @@ body.picking .cell .place{display:inline-block;font-size:12px;padding:4px 8px;ba
   <span><i class="sw" style="background:#eab308"></i>shield</span>
   <span><i class="sw" style="background:#ef4444"></i>boss</span>
   <span><i class="sw" style="background:#f97316"></i>strength dots</span>
-  <span class="tip" tabindex="0">&#9432; how to use<span class="pop">Drag a card from the left onto a night and a rift. On a phone, tap a card, then tap <b>place</b> in a cell. Change a number with minus and plus, or type it. Drag a placed card out of the grid, or press x, to remove it. A boss has a red button that sets its strength: 50% means half its life; click it to go 50, 75, 100, 125, 150%. Double click a card, a placed card or a defence (press and hold on a phone) to pin its sheet; click the pictures in it to move between sheets. Press Save; the file is content/maps/abbey-waves-design.json, the abbey map is rebuilt from it at once, and it opens again after a restart.</span></span>
+  <span class="tip" tabindex="0">&#9432; how to use<span class="pop">Drag a card from the left onto a night and a rift. On a phone, tap a card, then tap <b>place</b> in a cell. Change a number with minus and plus, or type it. Drag a placed card out of the grid, or press x, to remove it. A boss has a red button that sets its strength: 50% means half its life; click it to go 50, 75, 100, 125, 150%. Double click a card, a placed card or a defence (press and hold on a phone) to pin its sheet; click the pictures in it to move between sheets. When the game runs, the strip at the top shows the night it plays, its row turns green, each attempt appears under its night as a card, and the played night gets Save and replay this night. Press Save; the file is content/maps/abbey-waves-design.json, the abbey map is rebuilt from it at once, and it opens again after a restart.</span></span>
 </div>
+<div id="live" class="live"><span class="dot"></span><span>looking for the game</span></div>
 <div class="layout">
   <div class="side">
     <h2>Enemies</h2>
@@ -257,7 +293,7 @@ function drawGrid() {
     h += '<span class="tip diff" tabindex="0"><b class="a" style="width:' + (100 * ta / maxThreat) + '%"></b><b class="b" style="width:' + (100 * tb / maxThreat) + '%"></b><span class="pop">Trouble this night, an estimate: ' + Math.round(ta + tb) + " runners worth (west " + Math.round(ta) + ", south east " + Math.round(tb) + "). One runner is 1. A kind counts its life against a runner's 30, times 1.5 if it flies, times 1.5 with a shield, plus 15% per thing it cannot be hurt by. A boss counts its strength too.</span></span>";
     h += '<span class="dnum">' + Math.round(ta + tb) + " runners worth</span>";
     h += '<span class="tip fire" tabindex="0">' + fire + '<span class="pop">The fire level you expect the player to have by this night. The player grows the fire with wood, so this is a guess you set. Click a flame to change it. The icons under it are the defences that level unlocks on this map.</span></span>';
-    h += '<div class="unl">' + unl + "</div></div>";
+    h += '<div class="unl">' + unl + '</div><div class="act" data-night="' + w.night + '"></div></div>';
     ["rift_a", "rift_b"].forEach(function (r) {
       var closed = r === "rift_b" && w.night < D.rifts[1].opens;
       h += '<div class="cell ' + (r === "rift_a" ? "a" : "b") + (closed ? " closed" : "") + '" data-w="' + wi + '" data-r="' + r + '">';
@@ -269,19 +305,24 @@ function drawGrid() {
       if (!w[r].length) h += '<span class="hint">' + (closed ? "the map opens it on night " + D.rifts[1].opens : "drop cards here") + "</span>";
       h += '<button type="button" class="place">+ place</button></div>';
     });
+    h += '<div class="runs" data-night="' + w.night + '"></div>';
   });
   h += '<div class="addrow"><button type="button" id="grow">+ add a night (last one, 20% more, no boss)</button><button type="button" id="empty">+ add an empty night</button></div>';
   document.getElementById("grid").innerHTML = h;
+  document.querySelectorAll(".meta").forEach(function (m, i) { m.dataset.night = waves[i].night; });
+  document.querySelectorAll(".cell").forEach(function (c) { c.dataset.night = waves[+c.dataset.w].night; });
+  drawLive();
 }
 
 function setStatus(kind, text) { var s = document.getElementById("status"); s.className = "pill " + kind; s.textContent = text; }
-function changed() { if (tipOf && tipOf.closest(".grid")) hideTip(); dirty = true; setStatus("dirty", "changes not saved"); drawGrid(); }
+var touched = {};
+function changed(wi) { if (wi != null && waves[wi]) touched[waves[wi].night] = true; if (tipOf && tipOf.closest(".grid")) hideTip(); dirty = true; setStatus("dirty", "changes not saved"); drawGrid(); }
 
 function defaultCount(k) { var c = CARD[k]; return c.boss ? 1 : c.threat <= 1 ? 10 : 4; }
 function add(wi, r, k) {
   var list = waves[wi][r], found = list.filter(function (e) { return e.enemy === k; })[0];
   if (found) found.count += defaultCount(k); else list.push(CARD[k].boss ? {enemy: k, count: 1, hpScale: 1} : {enemy: k, count: defaultCount(k)});
-  changed();
+  changed(wi);
 }
 
 function fromProposal() {
@@ -304,15 +345,18 @@ function save() {
     return {night: w.night, fire: w.fire, rift_a: rows(w.rift_a), rift_b: rows(w.rift_b)};
   })};
   setStatus("new", "saving and rebuilding the map");
-  fetch("api/save", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}).then(function (r) {
+  return fetch("api/save", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}).then(function (r) {
     if (!r.ok) throw new Error("the server said " + r.status); return r.json();
   }).then(function (j) {
-    dirty = false;
+    dirty = false; saved = body.saved; touched = {};
     var when = new Date(body.saved).toLocaleString();
     if (j.map) setStatus("ok", "saved, map rebuilt " + when);
     else setStatus("err", "saved " + when + ", but the map did not rebuild: " + j.mapLine);
+    drawLive();
+    return !!j.map;
   }).catch(function (e) {
     setStatus("err", "not saved: open it from make waves (" + e.message + ")");
+    return false;
   });
 }
 
@@ -321,7 +365,7 @@ document.addEventListener("click", function (e) {
   var card = t.closest(".card");
   if (card) { var k = card.dataset.k; picked = picked === k ? null : k; document.querySelectorAll(".card").forEach(function (c) { c.classList.toggle("sel", c.dataset.k === picked); }); document.body.classList.toggle("picking", !!picked); return; }
   if (t.classList.contains("place")) { var cell = t.closest(".cell"); if (picked) add(+cell.dataset.w, cell.dataset.r, picked); return; }
-  if (t.dataset.f) { waves[+t.dataset.w].fire = +t.dataset.f; changed(); return; }
+  if (t.dataset.f) { waves[+t.dataset.w].fire = +t.dataset.f; changed(+t.dataset.w); return; }
   if (t.dataset.del) { waves.splice(+t.dataset.del, 1); changed(); return; }
   if (t.id === "grow" || t.id === "empty") {
     var last = waves[waves.length - 1], n = {night: last.night + 1, fire: last.fire, rift_a: [], rift_b: []};
@@ -329,20 +373,26 @@ document.addEventListener("click", function (e) {
     waves.push(n); changed(); return;
   }
   if (t.id === "save") { save(); return; }
+  if (t.dataset.replay) {
+    var nn = +t.dataset.replay;
+    if (t.dataset.save) save().then(function (ok) { if (ok) askReplay(nn, true); });
+    else askReplay(nn, false);
+    return;
+  }
   if (t.id === "reset") { waves = fromProposal(); changed(); return; }
   var chip = t.closest(".chip");
   if (chip) {
     var list = waves[+chip.dataset.w][chip.dataset.r], en = list[+chip.dataset.e];
     var b = t.closest("button");
     if (!b) return;
-    if (b.dataset.d) { en.count = Math.max(0, en.count + (+b.dataset.d) * (CARD[en.enemy].boss ? 1 : en.count >= 20 ? 5 : 1)); changed(); }
-    else if (b.dataset.x) { list.splice(+chip.dataset.e, 1); changed(); }
-    else if (b.dataset.hp) { var steps = [0.5, 0.75, 1, 1.25, 1.5], i = steps.indexOf(en.hpScale || 1); en.hpScale = steps[(i + 1) % steps.length]; changed(); }
+    if (b.dataset.d) { en.count = Math.max(0, en.count + (+b.dataset.d) * (CARD[en.enemy].boss ? 1 : en.count >= 20 ? 5 : 1)); changed(+chip.dataset.w); }
+    else if (b.dataset.x) { list.splice(+chip.dataset.e, 1); changed(+chip.dataset.w); }
+    else if (b.dataset.hp) { var steps = [0.5, 0.75, 1, 1.25, 1.5], i = steps.indexOf(en.hpScale || 1); en.hpScale = steps[(i + 1) % steps.length]; changed(+chip.dataset.w); }
   }
 });
 document.addEventListener("change", function (e) {
   var chip = e.target.closest(".chip"); if (!chip) return;
-  var v = Math.max(0, Math.round(+e.target.value || 0)); waves[+chip.dataset.w][chip.dataset.r][+chip.dataset.e].count = v; changed();
+  var v = Math.max(0, Math.round(+e.target.value || 0)); waves[+chip.dataset.w][chip.dataset.r][+chip.dataset.e].count = v; changed(+chip.dataset.w);
 });
 document.addEventListener("keydown", function (e) { if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); save(); } });
 window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
@@ -378,11 +428,124 @@ document.addEventListener("pointerup", function (e) {
     var from = waves[+d.chip.dataset.w][d.chip.dataset.r], en = from[+d.chip.dataset.e];
     if (cell && cell.dataset.w === d.chip.dataset.w && cell.dataset.r === d.chip.dataset.r) return;
     from.splice(+d.chip.dataset.e, 1);
-    if (cell) { var to = waves[+cell.dataset.w][cell.dataset.r], same = to.filter(function (x) { return x.enemy === en.enemy; })[0]; if (same) same.count += en.count; else to.push(en); }
-    changed();
+    if (cell) { var to = waves[+cell.dataset.w][cell.dataset.r], same = to.filter(function (x) { return x.enemy === en.enemy; })[0]; if (same) same.count += en.count; else to.push(en); touched[waves[+cell.dataset.w].night] = true; }
+    changed(+d.chip.dataset.w);
   } else if (cell) add(+cell.dataset.w, cell.dataset.r, d.k);
   setTimeout(function () { hideTip(); }, 0);
 });
+
+// The live link with the game: the server reads live/status.json and live/results.json (written by the game) and
+// writes live/command.json for a replay. Polled every second. Shape agreed with shift-world, 16 Nov.
+var LIVE = null, liveErr = false, lastAsk = null;
+var PHASE = {day: "day", dusk: "dusk", night: "night", menu: "on the start menu", over: "game over"};
+function setHtml(el, html) { if (el && el._h !== html) { if (tipOf && el.contains(tipOf)) hideTip(); el.innerHTML = html; el._h = html; } }
+function running() { return LIVE && LIVE.status && LIVE.age != null && LIVE.age < 5; }
+function ago(sec) { return sec < 90 ? Math.round(sec) + " s ago" : sec < 5400 ? Math.round(sec / 60) + " min ago" : Math.round(sec / 3600) + " h ago"; }
+function poll() {
+  fetch("api/live", {cache: "no-store"}).then(function (r) { return r.json(); }).then(function (j) { LIVE = j; liveErr = false; drawLive(); })
+    .catch(function () { LIVE = null; liveErr = true; drawLive(); });
+}
+function askReplay(night, reload) {
+  fetch("api/command", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({do: "retry_night", night: night, reload: reload})})
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (c) { lastAsk = {id: c.id, night: night, at: Date.now()}; poll(); })
+    .catch(function (e) { lastAsk = {id: null, night: night, at: Date.now(), err: e.message}; drawLive(); });
+}
+function num(x) { return x == null ? null : +x; }
+function sumOf(o) { if (!o) return 0; return Object.keys(o).reduce(function (s, k) { var v = o[k]; return s + (typeof v === "object" ? sumOf(v) : +v || 0); }, 0); }
+function flat(o) { var out = {}; if (!o) return out; Object.keys(o).forEach(function (k) { var v = o[k]; if (v && typeof v === "object") Object.keys(v).forEach(function (e) { out[e] = (out[e] || 0) + v[e]; }); else out[k] = (out[k] || 0) + v; }); return out; }
+function enemyIcon(k, n) { return '<span><img src="' + ic("Enemies/" + k) + '" alt="' + esc((CARD[k] || {name: k}).name) + '">' + n + "</span>"; }
+function defIcon(id, n) { var d = defOf(id); return id === "other" ? "<span>other " + n + "</span>" : '<span><img src="' + ic(d.icon) + '" alt="' + esc(d.name) + '">' + (d.ammo ? '<img src="' + ic(d.ammo) + '" alt="" style="width:14px;height:14px;margin-left:-8px;align-self:flex-end">' : "") + n + "</span>"; }
+function fireOf(r) {
+  var b = r.baseHp || {};
+  var start = num(b.start != null ? b.start : r.fireMax), left = num(b.left != null ? b.left : r.fireHpEnd);
+  return {start: start, left: left};
+}
+function throughOf(r) { return r.reachedFire ? flat(r.reachedFire) : null; }
+function runCard(r, i) {
+  var f = fireOf(r), thr = throughOf(r), kills = r.killsBy || null, out = r.outcome || "?";
+  var h = '<div class="run tip ' + out + '" tabindex="0" data-run="' + i + '"><div class="h"><span>Attempt ' + (r.attempt || "?") + '</span><span class="o ' + out + '">' + ({held: "held", lost: "lost", retried: "replayed"}[out] || out) + "</span></div>";
+  h += f.start ? '<div class="fbar"><b style="width:' + Math.max(0, 100 * f.left / f.start) + '%"></b></div><span>fire ' + f.left + " of " + f.start + (r.seconds != null ? ", " + Math.round(r.seconds) + " s" : "") + "</span>" : "<span>fire not reported" + (r.seconds != null ? ", " + Math.round(r.seconds) + " s" : "") + "</span>";
+  if (kills) {
+    var ks = Object.keys(kills).sort(function (a, b) { return kills[b] - kills[a]; }).slice(0, 4);
+    h += '<div class="kb">' + ks.map(function (k) { return defIcon(k, kills[k]); }).join("") + "</div>";
+  } else h += '<span class="small">kills by defence: not reported</span>';
+  if (thr) h += Object.keys(thr).length ? '<div class="kb thr">&#8618; ' + Object.keys(thr).map(function (k) { return enemyIcon(k, thr[k]); }).join("") + "</div>" : '<span style="color:#86efac">nothing got through</span>';
+  else if (r.leaked != null) h += r.leaked ? '<span style="color:#fca5a5">' + r.leaked + " got through</span>" : '<span style="color:#86efac">nothing got through</span>';
+  if (r.designSaved && saved && r.designSaved !== saved) h += '<span class="tg">older waves</span>';
+  if (r.fake) h += '<span class="tg fk">fake test game</span>';
+  return h + "</div>";
+}
+function runHtml(i) {
+  var r = (LIVE && LIVE.results || [])[i]; if (!r) return "";
+  var f = fireOf(r), nr = '<span class="small">not reported</span>';
+  var h = "<div class=\"top\"><div><b>Night " + r.night + ", attempt " + r.attempt + ": " + ({held: "held", lost: "lost", retried: "replayed before the end"}[r.outcome] || r.outcome) + '</b><div class="small">' + (r.written ? new Date(r.written).toLocaleString() : "") + (r.fake ? ", a FAKE test game, made up numbers" : "") + "</div></div></div>";
+  h += '<div class="row"><span class="c">' + (r.seconds != null ? Math.round(r.seconds) + " s" : "time not reported") + '</span><span class="c">' + (f.start ? "fire " + f.left + " of " + f.start : "fire not reported") + '</span><span class="c">' + (r.heroDeaths != null ? "hero fell " + r.heroDeaths + (r.heroDeaths === 1 ? " time" : " times") : "hero deaths not reported") + "</span>" +
+    '<span class="c">' + (r.wallsLost ? sumOf(r.wallsLost) + " wall pieces lost" : "walls not reported") + '</span><span class="c">' + (r.buildingsLost != null ? (typeof r.buildingsLost === "object" ? sumOf(r.buildingsLost) : r.buildingsLost) + " buildings lost" : "buildings not reported") + "</span></div>";
+  if (f.start) h += '<div class="fbar" style="height:12px;margin-top:6px"><b style="width:' + Math.max(0, 100 * f.left / f.start) + '%"></b></div>';
+  h += "<h4>Who came, who fell</h4>";
+  if (r.spawned) {
+    h += '<table class="rt"><tr><th>enemy</th><th>rift</th><th>came</th><th>killed</th><th>left</th></tr>';
+    ["rift_a", "rift_b"].forEach(function (rf) {
+      Object.keys((r.spawned || {})[rf] || {}).forEach(function (k) {
+        h += '<tr><td><img src="' + ic("Enemies/" + k) + '" alt=""> ' + esc((CARD[k] || {name: k}).name) + "</td><td>" + (rf === "rift_a" ? "west" : "south east") + "</td><td>" + r.spawned[rf][k] + "</td><td>" + (((r.killed || {})[rf] || {})[k] != null ? r.killed[rf][k] : "?") + "</td><td>" + ((((r.left || {})[rf] || {})[k]) || 0) + "</td></tr>";
+      });
+    });
+    h += "</table>";
+  } else if (r.enemiesSent) h += '<div class="kb">' + Object.keys(r.enemiesSent).map(function (k) { return enemyIcon(k, r.enemiesSent[k]); }).join("") + "</div>" + (r.enemiesKilled != null ? '<div class="small">' + r.enemiesKilled + " killed</div>" : "");
+  else h += nr;
+  var thr = throughOf(r);
+  h += "<h4>Got to the fire</h4>" + (thr ? (Object.keys(thr).length ? '<div class="kb thr">' + Object.keys(thr).map(function (k) { return enemyIcon(k, thr[k]); }).join("") + "</div>" : '<span style="color:#86efac">nothing</span>') : r.leaked != null ? r.leaked : nr);
+  var kills = r.killsBy;
+  h += "<h4>Kills by defence</h4>" + (kills ? '<div class="picks">' + Object.keys(kills).sort(function (a, b) { return kills[b] - kills[a]; }).map(function (id) { var d = defOf(id); return id === "other" ? '<div class="pick"><div class="def"></div>other<br><b>' + kills[id] + "</b></div>" : '<div class="pick go" data-go="def:' + d.id + '">' + defPic(d) + esc(d.name) + "<br><b>" + kills[id] + "</b></div>"; }).join("") + "</div>" : nr);
+  var ammo = r.ammoSpent;
+  h += "<h4>Ammo spent</h4>" + (ammo ? '<div class="kb">' + Object.keys(ammo).map(function (k) { return '<span>' + (ic("Items/" + k) ? '<img src="' + ic("Items/" + k) + '" alt="' + k + '">' : k + " ") + ammo[k] + "</span>"; }).join("") + "</div>" : nr);
+  if (r.bossHpLeft) h += "<h4>Boss life left</h4>" + '<div class="kb">' + Object.keys(r.bossHpLeft).map(function (k) { return enemyIcon(k, r.bossHpLeft[k]); }).join("") + "</div>";
+  if (r.designSaved && saved && r.designSaved !== saved) h += '<div class="note" style="margin-top:8px">Played with older waves (saved ' + new Date(r.designSaved).toLocaleString() + ").</div>";
+  return h;
+}
+function drawLive() {
+  var el = document.getElementById("live"); if (!el) return;
+  var st = LIVE && LIVE.status, on = running(), cur = on ? st.night : null, h;
+  if (liveErr) h = '<span class="dot"></span><span>No link to the game: open this page from make waves.</span>';
+  else if (!LIVE) h = '<span class="dot"></span><span>looking for the game</span>';
+  else if (!on) h = '<span class="dot"></span><span>No game running' + (st && LIVE.age != null ? ", last seen " + ago(LIVE.age) + " on night " + st.night : "") + "</span>";
+  else {
+    h = '<span class="dot"></span><span>Game: night ' + st.night + ", attempt " + st.attempt + '</span><span class="ph ' + st.phase + '">' + (PHASE[st.phase] || st.phase) + "</span>";
+    if (st.secondsLeft != null && st.phase !== "menu") h += "<span>" + Math.round(st.secondsLeft) + " s left</span>";
+    if (st.fire && st.fire.max) h += '<span>fire <span class="livebar"><b style="width:' + (100 * st.fire.hp / st.fire.max) + '%"></b></span> ' + st.fire.hp + "</span>";
+    if (st.enemiesAlive != null && st.phase === "night") h += "<span>" + st.enemiesAlive + " enemies on the map</span>";
+    if (st.designSaved && saved && st.designSaved !== saved) h += '<span class="note">the game runs older waves: replay or wait for dusk</span>';
+    if (st.fake) h += '<span class="fk">FAKE TEST GAME</span>';
+  }
+  var cmd = "";
+  if (LIVE && LIVE.pending) cmd = "waiting for the game to pick up: replay night " + LIVE.pending.night;
+  else if (lastAsk && lastAsk.err) cmd = "could not ask the game: " + lastAsk.err;
+  else if (lastAsk && st && st.lastCommand && st.lastCommand.id === lastAsk.id) cmd = st.lastCommand.result === "done" ? "replay of night " + lastAsk.night + ": done" : "replay of night " + lastAsk.night + " refused: " + (st.lastCommand.why || "no reason given");
+  else if (lastAsk && Date.now() - lastAsk.at < 30000) cmd = "asked the game to replay night " + lastAsk.night;
+  if (cmd) h += '<span class="cmd">' + esc(cmd) + "</span>";
+  el.className = "live" + (on ? " on" : st ? " stale" : "");
+  setHtml(el, h);
+  document.querySelectorAll(".meta, .cell, .runs").forEach(function (x) { x.classList.toggle("now", on && +x.dataset.night === cur); });
+  document.querySelectorAll(".act").forEach(function (a) {
+    var n = +a.dataset.night, ah = "";
+    if (on && n === cur) {
+      var can = !!st.canRetry, why = st.retryWhy || (st.lastCommand && st.lastCommand.result === "refused" ? st.lastCommand.why : "the game cannot replay a night yet");
+      ah += '<button type="button" class="main" data-replay="' + n + '" data-save="1"' + (can ? "" : " disabled") + ">&#8635; Save and replay this night</button>";
+      ah += '<button type="button" data-replay="' + n + '"' + (can ? "" : " disabled") + ">&#8635; Replay as is" + (dirty ? " (last saved waves)" : "") + "</button>";
+      if (!can) ah += '<span class="why">' + esc(why) + "</span>";
+    }
+    if (on && touched[n] && (n < cur || (n === cur && st.phase === "night"))) ah += '<span class="note">applies when you replay this night or start a new game</span>';
+    else if (on && touched[n] && n === cur) ah += '<span class="note">save before dusk and it plays tonight</span>';
+    setHtml(a, ah);
+  });
+  var res = (LIVE && LIVE.results) || [];
+  document.querySelectorAll(".runs").forEach(function (box) {
+    var n = +box.dataset.night, cards = [];
+    res.forEach(function (r, i) { if ((r.map || "abbey") === "abbey" && r.night === n) cards.push(runCard(r, i)); });
+    setHtml(box, cards.reverse().join(""));
+  });
+}
 
 // Tooltips: one box directly under body, fixed, above everything, filled from the tip's hidden .pop (or from its card)
 // and kept inside the screen on every side. Hover on a computer, tap on a phone; a tap elsewhere or Escape closes it.
@@ -391,6 +554,7 @@ var tipOf = null;
 function tipHtml(t) {
   if (t.dataset.card && CARD[t.dataset.card]) return cardPop(CARD[t.dataset.card]);
   if (t.dataset.def) return defSheet(defOf(t.dataset.def));
+  if (t.dataset.run) return runHtml(+t.dataset.run) + '<div class="hint2">Double click (or press and hold) to pin it.</div>';
   for (var i = 0; i < t.children.length; i += 1) if (t.children[i].classList.contains("pop")) return t.children[i].innerHTML;
   return "";
 }
@@ -425,12 +589,14 @@ function sheetHtml(ref) {
   var p = ref.split(":"), kind = p[0], id = p.slice(1).join(":");
   if (kind === "card" && CARD[id]) return cardPop(CARD[id]);
   if (kind === "def") return defSheet(defOf(id));
+  if (kind === "run") return runHtml(+id);
   return "";
 }
 function refOf(t) {
   if (!t) return null;
   if (t.dataset.card) return "card:" + t.dataset.card;
   if (t.dataset.def) return "def:" + t.dataset.def;
+  if (t.dataset.run) return "run:" + t.dataset.run;
   return null;
 }
 function drawSheet() {
@@ -459,14 +625,14 @@ tipbox.addEventListener("click", function (e) {
 });
 document.addEventListener("dblclick", function (e) {
   if (sheet.contains(e.target)) return;
-  var t = e.target.closest(".card, .chip, .def.tip"), ref = null;
+  var t = e.target.closest(".card, .chip, .def.tip, .run"), ref = null;
   if (t && t.classList.contains("chip")) ref = refOf(t.querySelector(".ci")); else ref = refOf(t);
   if (ref) { e.preventDefault(); openSheet(ref, false); }
 });
 // A long press on a phone: hold still for half a second.
 var press = null;
 document.addEventListener("touchstart", function (e) {
-  var t = e.target.closest && e.target.closest(".card, .chip .ci, .def.tip"); if (!t || sheet.contains(t)) return;
+  var t = e.target.closest && e.target.closest(".card, .chip .ci, .def.tip, .run"); if (!t || sheet.contains(t)) return;
   var p = e.touches && e.touches[0];
   press = {x: p ? p.clientX : 0, y: p ? p.clientY : 0, fired: false};
   press.timer = setTimeout(function () { press.fired = true; openSheet(refOf(t), false); }, 500);
@@ -509,6 +675,8 @@ document.addEventListener("contextmenu", function (e) { if (sheet.classList.cont
 
 drawTray();
 load();
+poll();
+setInterval(poll, 1000);
 </script>
 </body>
 </html>

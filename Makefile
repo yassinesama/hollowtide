@@ -129,6 +129,7 @@ mac-clicks: quiet
 
 # One grant, one run: the build and its smoke test go under one lock.
 mac-steps:
+	bash unity/tools/sim_guard.sh $(SIM_EXPECT)   # 16 Nov: says the sim it holds; SIM_EXPECT=<commit> refuses any other
 	bash unity/tools/last_good.sh keep $(UPROJ)/build/mac
 	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.Mac -logFile $(ULOGS)/build-mac.log
 	python3 -I unity/tools/mac_smoke.py
@@ -316,6 +317,7 @@ quick: quiet
 	$(LOCKED) $(MAKE) --no-print-directory quick-steps
 
 quick-steps:
+	bash unity/tools/sim_guard.sh $(SIM_EXPECT)   # 16 Nov: says the sim it holds; SIM_EXPECT=<commit> refuses any other
 	bash unity/tools/last_good.sh keep $(UPROJ)/build/mac-mono
 	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.MacMono -logFile $(ULOGS)/build-mac-mono.log
 	python3 -I unity/tools/mac_smoke.py $(UPROJ)/build/mac-mono/Hollowtide.app

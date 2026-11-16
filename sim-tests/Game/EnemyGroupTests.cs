@@ -13,6 +13,7 @@ namespace Hollowtide.Sim.Tests.Game
     // I want organized huge groups of enemies." A group of 200 runners out of a valley rift at night, walked toward the core, measured:
     // how many walk abreast and how wide the group is (per 1.5 m slice of the road), and the share of enemy-ticks spent touching a cliff or rock.
     [Trait("speed", "slow")]
+    [Collection(Alone.Name)]   // one test times 2000 marchers: alone, never beside the parallel tests (16 Nov)
     public class EnemyGroupTests
     {
         readonly ITestOutputHelper output;

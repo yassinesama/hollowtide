@@ -1025,6 +1025,16 @@ namespace Hollowtide.Game
             return w;
         }
 
+        /// <summary>16 Nov (RetryNight, SetNightWave): one night row as a map's waves.nights holds it (byRift, bosses, perRift or total, maxSeconds...). ContentException when it names what this build lacks.</summary>
+        internal NightWaves ReadNightRow(string json, int night)
+        {
+            var row = JObject.Parse(json);
+            row["night"] = night;
+            var w = new WavesConfig();
+            ReadNights(new JObject { ["nights"] = new JArray(row) }, Tables, null, w, "the wave given");
+            return w.Nights[0];
+        }
+
         /// <summary>The night rows of one waves block. An enemy of a later ring is skipped when enemies knows it; with no enemies list every name must be in this build.</summary>
         static void ReadNights(JObject wv, Tables t, JObject enemies, WavesConfig into, string where)
         {

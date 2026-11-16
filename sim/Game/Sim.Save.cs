@@ -100,7 +100,7 @@ namespace Hollowtide.Game
             var state = SaveState();
             var sim = new Sim(Map, Content, startSeed, options.Clone());
             Snapshot.ReadInto(state, sim, sim.SnapshotExternals());
-            sim.World.OnEnemyDied = sim.OnEnemyDied;
+            sim.WireWorld();
             if (sim.TickCount != TickCount || sim.Hash() != Hash()) throw new SnapshotRefused("the copy did not come out the same");
             return sim;
         }
@@ -124,7 +124,7 @@ namespace Hollowtide.Game
             // A state from before 14 Nov holds its commands as objects: as text from here on.
             foreach (var (tick, cmd) in sim.played) sim.playedLines.Add(CommandLog.Line(tick, cmd));
             sim.played.Clear();
-            sim.World.OnEnemyDied = sim.OnEnemyDied;                         // delegates are not saved: wire them as Create does
+            sim.WireWorld();                                                  // delegates are not saved: wire them as Create does
             if (sim.TickCount != h.Tick || sim.Hash() != h.Hash) throw new SnapshotRefused("the state did not come back the same");
             // 14 Nov: a game begun under older rules (its log header says a lower level, or none) and saved before World.Rules existed:
             // the rules from here, written into its log as a resumed text save does, so the log plays back the same.

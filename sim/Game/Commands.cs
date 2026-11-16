@@ -192,6 +192,19 @@ namespace Hollowtide.Game
     /// Refused: unknown_kind, bad_shape (count outside 0 to 5000), no_night_coming (the last night has begun).
     /// </summary>
     public record DebugSetNextNight(string Enemy, int Count) : Command;
+    /// <summary>
+    /// 16 Nov, his wave tuning (play a night, read the result, change the wave, play it again): on, the game keeps its state at each dusk, gives a
+    /// NightResult at each dawn and on defeat, and a defeat at night does not end the game: it waits for RetryNight. Off: a game as usual.
+    /// </summary>
+    public record NightTrials(bool On) : Command;
+    /// <summary>
+    /// 16 Nov: back to the dusk of the night under way (or of the night just ended or lost), the wave given put in place of that night's (a night row
+    /// as a map's waves.nights holds it, byRift and bosses; null or empty: the same wave), and the night starts again. What was built by day is as it
+    /// was at that dusk. Refused: no_night_to_retry (night trials off, or no dusk kept for it), bad_wave.
+    /// </summary>
+    public record RetryNight(string Wave) : Command;
+    /// <summary>16 Nov: a night not yet begun gets this wave (a night row as in a map's waves.nights). Refused: night_started (use RetryNight), bad_wave.</summary>
+    public record SetNightWave(int Night, string Wave) : Command;
     /// <summary>Admin: the build circle around the hero, in tiles, 0 to 200. 0 is off: anything is placed and taken down anywhere.</summary>
     public record DebugBuildRadius(float Tiles) : Command;
 
@@ -380,6 +393,12 @@ namespace Hollowtide.Game
         public const string AtLimit = "at_limit";
         /// <summary>DebugSetNextNight once the last night has begun: no night is left to change.</summary>
         public const string NoNightComing = "no_night_coming";
+        /// <summary>RetryNight with night trials off, or no dusk kept for that night (a game resumed from a save keeps none until its next dusk).</summary>
+        public const string NoNightToRetry = "no_night_to_retry";
+        /// <summary>SetNightWave on the night under way.</summary>
+        public const string NightStarted = "night_started";
+        /// <summary>A wave given that does not read: bad JSON, or an enemy this build lacks.</summary>
+        public const string BadWave = "bad_wave";
         /// <summary>Research: no ember to spend, or that technology is bought already.</summary>
         public const string NoEmber = "no_ember", Already = "already";
         /// <summary>A plain belt tile on water (take the water belt), and a water belt tile on land (only its two end tiles may stand on the shore).</summary>
@@ -439,6 +458,8 @@ namespace Hollowtide.Game
         SeasonChanged = 104,       // Kind season index
         WavePreview = 105,         // Id rift
         HeroRecalled = 124,        // Id hero unit, Pos the Hearthfire spot he now stands on (after RecallHero's 3 s, or at once when he was dead)
+        NightEnded = 126,          // 16 Nov (night trials): Id the night, Kind its attempt (1 the first), Other 1 when lost; State.NightResult holds the rest
+        NightRetried = 127,        // 16 Nov: Id the night, Kind the attempt now starting: the dusk state came back, the night starts again
         UnitDismissed = 125,       // Id the unit, Kind its unit kind, Pos where it stood: sent away by DismissUnit (no Died event)
         RiftChosen = 123,          // Id the rift's index in the map's list that sends tonight (-1: every rift, a boss night), Other the night, Pos that rift (the core for -1); at dusk on a oneRiftPerNight map
         WaveStarted = 106,         // Id rift, Kind the boss's enemy kind when this rift sends the boss tonight (else -1), Other enemy count

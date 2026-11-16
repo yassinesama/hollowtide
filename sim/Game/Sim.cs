@@ -207,7 +207,7 @@ namespace Hollowtide.Game
             ApplySeason(silent: true);
             phaseTicksLeft = PhaseTicks(Phase.Day);
             World.Daylight = Map.Endless == null;
-            World.OnEnemyDied = OnEnemyDied;
+            WireWorld();
 
             PlacePrebuilt();
             World.ForgetClearedNodes();
@@ -221,6 +221,7 @@ namespace Hollowtide.Game
                 gatheredNight = -1;   // 0 is "gathered on night 0": nothing has gathered
                 SetPhase(Phase.Night);
                 World.Daylight = false;
+                NightBegins();
                 StartNight();
             }
             UpdateSight();
@@ -238,10 +239,11 @@ namespace Hollowtide.Game
         {
             // Drop what the last Tick already handed out; keep events raised by Apply since then (a building placed, an admin jump).
             events.DropFirst(returnedEvents);
-            if (outcome != Outcome.Running) { returnedEvents = events.Count; return events.Span; }
+            if (outcome != Outcome.Running || waitingRetry) { returnedEvents = events.Count; return events.Span; }   // waitingRetry: a night lost in trials, time stands
 
             HeroBeforeStep();
             World.SpawnStrength = NightStrength(day);
+            int tallyFrom = events.Count;
             World.Step(events);
             HeroAfterStep();
             if (World.Tick % SightEveryTicks == 0) UpdateSight();
@@ -253,6 +255,7 @@ namespace Hollowtide.Game
             GatherStep();
             if (tutorial != null) TutorialAfterStep();
             else if (outcome == Outcome.Running) CalendarAfterStep();
+            if (nightLive != null) TallyEvents(tallyFrom);
             State.Refresh();
             returnedEvents = events.Count;
             return events.Span;
@@ -362,7 +365,15 @@ namespace Hollowtide.Game
             ref Building hf = ref World.GoalRef;
             // 12 Nov: the fire goes out before the day heals it. Healed first, a fire brought to 0 by day (a straggler after dawn, a day raid)
             // was back above 0 before this check and the run never ended.
-            if (lit && hf.Hp <= 0 && !fireImmortal)
+            if (lit && hf.Hp <= 0 && !fireImmortal && nightTrials && phase == Phase.Night && !waitingRetry)
+            {
+                // 16 Nov, night trials: a defeat gives the night's result and waits for RetryNight; the game is not over.
+                NightEnds(lost: true);
+                World.ClearSpawnJobs();
+                waitingRetry = true;
+                return;
+            }
+            if (lit && hf.Hp <= 0 && !fireImmortal && !waitingRetry)
             {
                 lit = false;
                 events.Add((int)EventType.HearthfireOut, hearthfireId, 0, 0, 0, hf.Pos);
@@ -449,6 +460,7 @@ namespace Hollowtide.Game
                     break;
                 case Phase.Dusk:
                     SetPhase(Phase.Night);
+                    NightBegins();   // 16 Nov, night trials: the dusk kept for RetryNight, the night's counts begun
                     StartNight();
                     break;
                 case Phase.Night:
@@ -463,6 +475,7 @@ namespace Hollowtide.Game
         /// <summary>The map's or ring's row for this night, or null when it has none (a night past the list grows the last).</summary>
         NightWaves NightOf(int night)
         {
+            if (OverrideOf(night) is NightWaves given) return given;
             foreach (var n in Waves.Nights) if (n.Night == night) return n;
             return null;
         }
@@ -475,6 +488,7 @@ namespace Hollowtide.Game
 
         void EndNight()
         {
+            NightEnds(lost: false);
             nightHeld = false;
             nightsSurvived++;
             activeRift = -1;
@@ -542,6 +556,7 @@ namespace Hollowtide.Game
             if (nights.Count == 0) return;
             NightWaves found = null, last = null;
             foreach (var n in nights) { if (n.Night == night) found = n; if (last == null || n.Night > last.Night) last = n; }
+            found = OverrideOf(night) ?? found;   // 16 Nov: a wave given by RetryNight or SetNightWave
             if (found != null && found.ByRift != null)
             {
                 // 16 Nov, the abbey's design: this rift's own rows, whole night for it (rift -1: none, the caller sums the rifts).
@@ -691,6 +706,7 @@ namespace Hollowtide.Game
         {
             NightWaves found = null, last = null;
             foreach (var n in Waves.Nights) { if (n.Night == night) found = n; if (last == null || n.Night > last.Night) last = n; }
+            found = OverrideOf(night) ?? found;
             return ((found ?? last)?.Total ?? false) || found?.ByRift != null;   // a byRift night has its own counts per rift: no bonus for closed ones either
         }
 

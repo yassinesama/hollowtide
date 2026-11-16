@@ -1,0 +1,126 @@
+using System.IO;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Xunit;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    /// <summary>
+    /// 16 Nov, his wave tuning on the abbey: "I want to play, then see how I perform during the night, tweak the numbers and try the night again".
+    /// Night trials keeps the game at each dusk; RetryNight brings it back with the wave given; a night result comes at dawn and on defeat; a
+    /// defeat waits for a retry; and the run file plays back to the same game.
+    /// </summary>
+    public class NightTrialsTests
+    {
+        static MapData Abbey() => MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json"));
+
+        static Hollowtide.Game.Sim New() => G.New(map: Abbey(), o: new SimOptions { StartLevel = 2 });
+
+        static void ToNight(Hollowtide.Game.Sim sim, int night)
+        {
+            while (sim.State.Clock.Day < night) Assert.True(sim.Apply(new DebugSkipNight()).Ok);
+            for (int t = 0; t < 20 * 300 && sim.State.Clock.Phase != Phase.Night; t++) sim.Tick();
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+        }
+
+        static void ToDawn(Hollowtide.Game.Sim sim)
+        {
+            for (int t = 0; t < 20 * 400 && sim.State.Clock.Phase == Phase.Night && !sim.State.WaitingRetry; t++) sim.Tick();
+        }
+
+        static int Sum(System.Collections.Generic.Dictionary<string, System.Collections.Generic.Dictionary<string, int>> d, string kind) => d.Values.Sum(x => x.TryGetValue(kind, out int n) ? n : 0);
+
+        [Fact]
+        public void A_night_gives_its_result_and_a_retry_plays_it_again_from_dusk_with_the_new_wave()
+        {
+            var sim = New();
+            Assert.True(sim.Apply(new NightTrials(true)).Ok);
+            Assert.Equal("no_night_to_retry", sim.Apply(new RetryNight(null)).Reason);   // night 0 began before trials: no dusk kept
+            ToNight(sim, 1);
+            int duskTick = sim.TickCount;
+            int buildings = sim.World.Buildings.Count;
+            Assert.True(sim.State.CanRetryNight);
+            ToDawn(sim);
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            var r = sim.State.NightResult;
+            Assert.NotNull(r);
+            Assert.Equal(1, r.Night);
+            Assert.Equal(1, r.Attempt);
+            Assert.False(r.Lost);
+            Assert.Equal(30, Sum(r.Spawned, "runner"));                                 // night 1: 30 runners from rift A
+            Assert.Equal(30, Sum(r.Killed, "runner") + Sum(r.Left, "runner"));
+            Assert.Equal(Sum(r.Killed, "runner"), r.KillsBy.Values.Sum());
+            Assert.True(r.Seconds > 0);
+
+            Assert.True(sim.State.CanRetryNight);                                       // the night just ended
+            var retry = sim.Apply(new RetryNight("{\"byRift\": {\"rift_a\": [{\"enemy\": \"runner\", \"count\": 5, \"groups\": 1}], \"rift_b\": []}}"));
+            Assert.True(retry.Ok, retry.ToString());
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            Assert.Equal(1, sim.State.Clock.Day);
+            Assert.Equal(2, sim.State.NightAttempt);
+            Assert.True(System.Math.Abs(sim.TickCount - duskTick) <= 1, $"back at dusk: {sim.TickCount} against {duskTick}");
+            Assert.Equal(buildings, sim.World.Buildings.Count);
+            ToDawn(sim);
+            r = sim.State.NightResult;
+            Assert.Equal(2, r.Attempt);
+            Assert.Equal(5, Sum(r.Spawned, "runner"));
+            Assert.Equal("bad_wave", sim.Apply(new RetryNight("{\"byRift\": {\"rift_a\": [{\"enemy\": \"dragonfly\", \"count\": 5}]}}")).Reason);
+        }
+
+        [Fact]
+        public void A_defeat_in_trials_gives_the_result_waits_and_a_retry_still_works()
+        {
+            var sim = New();
+            Assert.True(sim.Apply(new NightTrials(true)).Ok);
+            ToNight(sim, 1);
+            for (int t = 0; t < 20 * 5; t++) sim.Tick();
+            sim.World.GoalRef.Hp = 0;
+            sim.Tick();
+            Assert.True(sim.State.WaitingRetry);
+            Assert.Equal(Outcome.Running, sim.Outcome);
+            Assert.True(sim.State.NightResult.Lost);
+            int stood = sim.TickCount;
+            sim.Tick();
+            Assert.Equal(stood, sim.TickCount);                                        // time stands until the retry
+            Assert.True(sim.Apply(new RetryNight(null)).Ok);
+            Assert.False(sim.State.WaitingRetry);
+            Assert.Equal(2, sim.State.NightAttempt);
+            Assert.True(sim.State.Hearthfire.Hp > 0);
+            sim.Tick();
+            Assert.True(sim.TickCount > 0);
+        }
+
+        [Fact]
+        public void Set_night_wave_changes_a_night_not_yet_begun_and_refuses_the_one_under_way()
+        {
+            var sim = New();                                                            // night 0 under way
+            Assert.Equal("night_started", sim.Apply(new SetNightWave(0, "{\"byRift\": {\"rift_a\": []}}")).Reason);
+            Assert.True(sim.Apply(new SetNightWave(2, "{\"byRift\": {\"rift_a\": [{\"enemy\": \"runner\", \"count\": 4}], \"rift_b\": [{\"enemy\": \"bat\", \"count\": 3}]}}")).Ok);
+            var wave = sim.ComingWave(2, out _);
+            Assert.Equal(4, wave.Where(e => e.Enemy == sim.Content.Tables.FindEnemy("runner")).Sum(e => e.Count));
+            Assert.Equal(3, wave.Where(e => e.Enemy == sim.Content.Tables.FindEnemy("bat")).Sum(e => e.Count));
+        }
+
+        [Fact]
+        public void The_run_file_with_a_retry_plays_back_to_the_same_game()
+        {
+            var sim = New();
+            Assert.True(sim.Apply(new NightTrials(true)).Ok);
+            ToNight(sim, 1);
+            for (int t = 0; t < 20 * 20; t++) sim.Tick();
+            Assert.True(sim.Apply(new RetryNight("{\"byRift\": {\"rift_a\": [{\"enemy\": \"runner\", \"count\": 8, \"groups\": 2, \"secondsApart\": 5}], \"rift_b\": []}}")).Ok);
+            for (int t = 0; t < 20 * 30; t++) sim.Tick();
+            var log = CommandLog.Read(sim.SaveText().Split('\n'));
+            var again = New();
+            foreach (var (tick, cmd) in log.Commands)
+            {
+                while (again.TickCount < tick) again.Tick();
+                again.Apply(cmd);
+            }
+            while (again.TickCount < sim.TickCount) again.Tick();
+            Assert.Equal(sim.TickCount, again.TickCount);
+            Assert.Equal(sim.Hash(), again.Hash());
+        }
+    }
+}

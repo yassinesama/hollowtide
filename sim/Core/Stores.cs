@@ -408,6 +408,10 @@ namespace Hollowtide.Core
     /// 14 Nov: a field no longer saved, kept only so a save made while it was can still be read (read from such a save, never written). The
     /// type converts it after loading. Same rule as SaveAdded: a field of a class only. Since: the first save generation without it.
     /// </summary>
+    /// <summary>16 Nov: a field the game state never holds (whole earlier states the game layer keeps, which saved inside a save would nest). Not written, not read, not in the shape; a restore leaves it as it was.</summary>
+    [System.AttributeUsage(System.AttributeTargets.Field)]
+    public sealed class NotSavedAttribute : System.Attribute { }
+
     [System.AttributeUsage(System.AttributeTargets.Field)]
     public sealed class SaveRemovedAttribute : System.Attribute
     {

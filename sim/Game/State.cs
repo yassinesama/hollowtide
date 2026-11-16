@@ -211,6 +211,16 @@ namespace Hollowtide.Game
         public int EnemyRoadVersion { get; private set; }
         /// <summary>The coming night's groups, listed whether or not an outpost sees the rifts. Empty when none is coming. Reused: copy to keep.</summary>
         public IReadOnlyList<NightGroup> NextNight => nextNight;
+        /// <summary>16 Nov, night trials: the last night's result (null until a night ends in trials), kept until the next one ends.</summary>
+        public NightResult NightResult => sim.nightResult;
+        /// <summary>The attempt of the night under way, or of the last one played (1 the first): "Night 3, try 2".</summary>
+        public int NightAttempt => sim.nightAttempt;
+        /// <summary>RetryNight would work now (trials on and the dusk of RetryTarget kept).</summary>
+        public bool CanRetryNight => sim.CanRetryNight;
+        /// <summary>Night trials is on.</summary>
+        public bool NightTrialsOn => sim.nightTrials;
+        /// <summary>A night lost in trials: time stands until RetryNight.</summary>
+        public bool WaitingRetry => sim.waitingRetry;
         /// <summary>That night's number, 0 when none is coming. Tonight until it starts, tomorrow's while one runs.</summary>
         public int NextNightNumber { get; private set; }
         /// <summary>

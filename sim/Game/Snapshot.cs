@@ -244,7 +244,7 @@ namespace Hollowtide.Game
                 {
                     var own = b.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
                     Array.Sort(own, (x, y) => string.CompareOrdinal(x.Name, y.Name));
-                    foreach (var fi in own) if (!typeof(Delegate).IsAssignableFrom(fi.FieldType)) all.Add(fi);
+                    foreach (var fi in own) if (!typeof(Delegate).IsAssignableFrom(fi.FieldType) && fi.GetCustomAttribute<Hollowtide.Core.NotSavedAttribute>() == null) all.Add(fi);
                 }
                 f = all.ToArray();
                 fieldCache[t] = f;

@@ -1,0 +1,277 @@
+using System;
+using System.Collections.Generic;
+using Hollowtide.Core;
+using Newtonsoft.Json.Linq;
+
+namespace Hollowtide.Game
+{
+    /// <summary>
+    /// 16 Nov, what he reads after a night (night trials): how it went, by rift and enemy kind, and who did the killing. Ids of the defences as
+    /// content's counters name them: "arrow_tower+stone_arrow" (a tower and the ammo of its last shot), "unit:knight", "hero:sword", "hero:bow",
+    /// "other" (a burn, a fall, anything with no shooter).
+    /// </summary>
+    public sealed class NightResult
+    {
+        public int Night, Attempt;
+        public bool Lost;
+        /// <summary>From the night's start (its dusk end) to its dawn or the defeat.</summary>
+        public float Seconds;
+        public int FireHpStart, FireHpLeft, FireHpMax, HeroDeaths;
+        /// <summary>Rift name, then enemy kind, then count.</summary>
+        public readonly Dictionary<string, Dictionary<string, int>> Spawned = new Dictionary<string, Dictionary<string, int>>(), Killed = new Dictionary<string, Dictionary<string, int>>(), Left = new Dictionary<string, Dictionary<string, int>>();
+        /// <summary>Enemy kind to count of those that struck the Hearthfire.</summary>
+        public readonly Dictionary<string, int> ReachedFire = new Dictionary<string, int>();
+        /// <summary>Defence id (see the class) to enemies it gave the killing blow.</summary>
+        public readonly Dictionary<string, int> KillsBy = new Dictionary<string, int>();
+        /// <summary>Item to items the towers used (shots over the feed's shots per item, rounded up at the end).</summary>
+        public readonly Dictionary<string, float> AmmoSpent = new Dictionary<string, float>();
+        public readonly Dictionary<string, int> WallsLost = new Dictionary<string, int>(), BuildingsLost = new Dictionary<string, int>();
+        /// <summary>Boss kind to its hit points left at the end (0: killed).</summary>
+        public readonly Dictionary<string, int> BossHpLeft = new Dictionary<string, int>();
+        internal int StartTick;
+    }
+
+    public sealed partial class Sim
+    {
+        [SaveAdded(4)] internal bool nightTrials;
+        /// <summary>The attempt of the night under way or last played (1 the first).</summary>
+        [SaveAdded(4)] internal int nightAttempt;
+        /// <summary>The night under way's counts, and the last night's result (null until a night ends; kept until the next night starts).</summary>
+        [SaveAdded(4)] internal NightResult nightLive, nightResult;
+        /// <summary>A defeat at night in trials: time stands until RetryNight (or trials off, which ends the game).</summary>
+        [SaveAdded(4)] internal bool waitingRetry;
+        /// <summary>Waves given by RetryNight or SetNightWave, by night, in place of the map's.</summary>
+        [SaveAdded(4)] Dictionary<int, NightWaves> waveOverrides;
+        [SaveAdded(4)] Dictionary<int, string> nightLastHit;
+        [SaveAdded(4)] Dictionary<int, int> nightRiftOf;
+        /// <summary>The game at each dusk, by night, for RetryNight. Never saved: a resumed game has none until its next dusk.</summary>
+        [NotSaved] Dictionary<int, byte[]> duskStates;
+
+        /// <summary>The World's hooks (delegates are not saved): set at creation and after every restore.</summary>
+        void WireWorld()
+        {
+            World.OnEnemyDied = OnEnemyDied;
+            World.OnEnemySpawned = OnWaveSpawned;
+        }
+
+        void OnWaveSpawned(int id, int tag)
+        {
+            var r = nightLive;
+            if (r == null || nightRiftOf == null || !World.Enemies.TryResolve(id, out int s)) return;
+            int ri = tag >= 1 && tag <= rifts.Count ? tag - 1 : -1;
+            nightRiftOf[id] = ri;
+            Bump(r.Spawned, RiftName(ri), Content.Tables.Enemies[World.Enemies.kind[s]].Name);
+        }
+
+        internal NightWaves OverrideOf(int night) => waveOverrides != null && waveOverrides.TryGetValue(night, out var w) ? w : null;
+
+        /// <summary>The night RetryNight would play again now: the one under way or lost, else the one just ended (by day and at dusk). 0: none.</summary>
+        internal int RetryTarget => phase == Phase.Night ? day : day - 1;
+
+        internal bool CanRetryNight => nightTrials && duskStates != null && duskStates.ContainsKey(RetryTarget);
+
+        /// <summary>At the end of dusk, before the night's first spawn: the game kept for RetryNight, and the night's counts begun.</summary>
+        void NightBegins()
+        {
+            if (!nightTrials) return;
+            (duskStates = duskStates ?? new Dictionary<int, byte[]>())[day] = SaveState();
+            if (nightAttempt <= 0 || nightResult == null || nightResult.Night != day) nightAttempt = 1;
+            BeginTally();
+        }
+
+        void BeginTally()
+        {
+            ref readonly Building hf = ref World.Goal;
+            nightLive = new NightResult { Night = day, Attempt = nightAttempt, StartTick = TickCount, FireHpStart = (int)Math.Ceiling(hf.Hp), FireHpMax = (int)hf.MaxHp };
+            nightLastHit = new Dictionary<int, string>();
+            nightRiftOf = new Dictionary<int, int>();
+        }
+
+        /// <summary>The night's counts closed: at dawn, or on a defeat. Raises NightEnded.</summary>
+        void NightEnds(bool lost)
+        {
+            var r = nightLive;
+            if (r == null) return;
+            nightLive = null;
+            ref readonly Building hf = ref World.Goal;
+            r.Lost = lost;
+            r.Seconds = (TickCount - r.StartTick) * SimTime.Dt;
+            r.FireHpLeft = (int)Math.Max(0, Math.Ceiling(hf.Hp));
+            var e = World.Enemies;
+            var t = Content.Tables;
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.IsAlive(s)) continue;
+                int id = e.IdOf(s);
+                if (!nightRiftOf.TryGetValue(id, out int ri)) continue;
+                Bump(r.Left, RiftName(ri), t.Enemies[e.kind[s]].Name);
+                if (t.Enemies[e.kind[s]].Boss) r.BossHpLeft[t.Enemies[e.kind[s]].Name] = (int)Math.Ceiling(e.hp[s]);
+            }
+            foreach (var kv in r.Spawned)
+                foreach (var k in kv.Value)
+                {
+                    int ek = t.FindEnemy(k.Key);
+                    if (ek >= 0 && t.Enemies[ek].Boss && !r.BossHpLeft.ContainsKey(k.Key)) r.BossHpLeft[k.Key] = 0;
+                }
+            var ammo = new List<string>(r.AmmoSpent.Keys);
+            foreach (var k in ammo) r.AmmoSpent[k] = (float)Math.Ceiling(r.AmmoSpent[k] - 0.001f);
+            nightResult = r;
+            nightLastHit = null; nightRiftOf = null;
+            events.Add((int)EventType.NightEnded, r.Night, r.Attempt, lost ? 1 : 0, 0, Map.Hearthfire);
+        }
+
+        string RiftName(int ri) => ri >= 0 && ri < rifts.Count ? rifts[ri].Name : "other";
+
+        static void Bump(Dictionary<string, Dictionary<string, int>> d, string a, string b)
+        {
+            if (!d.TryGetValue(a, out var inner)) d[a] = inner = new Dictionary<string, int>();
+            inner.TryGetValue(b, out int n);
+            inner[b] = n + 1;
+        }
+
+        static void Bump(Dictionary<string, int> d, string a) { d.TryGetValue(a, out int n); d[a] = n + 1; }
+
+        /// <summary>The defence a hit came from, as content's counters name it.</summary>
+        string DefenceOf(int attacker)
+        {
+            var t = Content.Tables;
+            if (attacker == heroUnitId && attacker != 0) return weapon == Weapon.Sword ? "hero:sword" : "hero:bow";
+            if (World.Buildings.TryResolve(attacker, out int bs))
+            {
+                ref readonly Building b = ref World.Buildings.items[bs];
+                string kind = t.Buildings[b.Kind].Name;
+                return b.LastShotItem >= 0 ? kind + "+" + t.Items[b.LastShotItem] : kind;
+            }
+            if (World.Units.TryResolve(attacker, out int us)) return "unit:" + t.Units[World.Units.Kind[us]].Name;
+            return "other";
+        }
+
+        /// <summary>This tick's events into the night's counts (night trials, at night only).</summary>
+        void TallyEvents(int from)
+        {
+            var r = nightLive;
+            if (r == null) return;
+            var t = Content.Tables;
+            var span = events.Span;
+            for (int i = from; i < span.Length; i++)
+            {
+                var ev = span[i];
+                switch (ev.Type)
+                {
+                    case CoreEvents.EnemySpawned:   // one dropped by another (a split, a necromancer's call): of the rift its maker came from
+                        {
+                            if (nightRiftOf.ContainsKey(ev.Id)) break;
+                            int ri = nightRiftOf.TryGetValue(ev.Other, out int maker) ? maker : -1;
+                            nightRiftOf[ev.Id] = ri;
+                            Bump(r.Spawned, RiftName(ri), t.Enemies[ev.Kind].Name);
+                            break;
+                        }
+                    case CoreEvents.Hit:
+                        if (ev.Id == hearthfireId)
+                        {
+                            if (World.Enemies.TryResolve(ev.Other, out int es) && !nightLastHit.ContainsKey(-ev.Other)) { nightLastHit[-ev.Other] = ""; Bump(r.ReachedFire, t.Enemies[World.Enemies.kind[es]].Name); }
+                        }
+                        else if (World.Enemies.TryResolve(ev.Id, out _)) nightLastHit[ev.Id] = DefenceOf(ev.Other);
+                        break;
+                    case CoreEvents.Died:
+                        if (ev.Other == 1)
+                        {
+                            if (!nightRiftOf.TryGetValue(ev.Id, out int ri)) break;
+                            Bump(r.Killed, RiftName(ri), t.Enemies[ev.Kind].Name);
+                            Bump(r.KillsBy, nightLastHit.TryGetValue(ev.Id, out string by) && by.Length > 0 ? by : "other");
+                        }
+                        else if (ev.Id == heroUnitId) r.HeroDeaths++;
+                        break;
+                    case CoreEvents.WallDestroyed:
+                        Bump(r.WallsLost, t.Walls[ev.Kind].Name);
+                        break;
+                    case CoreEvents.BuildingDestroyed:
+                        Bump(r.BuildingsLost, t.Buildings[ev.Kind].Name);
+                        break;
+                    case CoreEvents.ShotFired:
+                        if (World.Buildings.TryResolve(ev.Id, out int ts))
+                        {
+                            ref readonly Building b = ref World.Buildings.items[ts];
+                            var feed = b.LastShotItem >= 0 ? t.Buildings[b.Kind].FeedByItem?[b.LastShotItem] : null;
+                            if (feed == null) break;
+                            string item = t.Items[b.LastShotItem];
+                            r.AmmoSpent.TryGetValue(item, out float had);
+                            r.AmmoSpent[item] = had + 1f / Math.Max(1, feed.ShotsPerItem);
+                        }
+                        break;
+                }
+            }
+        }
+
+        Result DoNightTrials(NightTrials c, bool apply)
+        {
+            if (!apply) return Result.Success;
+            nightTrials = c.On;
+            if (!c.On)
+            {
+                duskStates = null;
+                if (waitingRetry) { waitingRetry = false; End(Outcome.Lost); }
+            }
+            else if (phase == Phase.Night && nightLive == null) { nightAttempt = 1; BeginTally(); }   // switched on mid night: counted from here, no dusk kept
+            return Result.Success;
+        }
+
+        NightWaves ReadWave(string json, int night, out string why)
+        {
+            why = null;
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            try { return Content.ReadNightRow(json, night); }
+            catch (Exception) { why = Reasons.BadWave; return null; }
+        }
+
+        Result DoSetNightWave(SetNightWave c, bool apply)
+        {
+            if (c.Night < 0 || (c.Night == day && phase == Phase.Night) || c.Night < day) return Result.Fail(Reasons.NightStarted);
+            var w = ReadWave(c.Wave, c.Night, out string why);
+            if (why != null || w == null) return Result.Fail(Reasons.BadWave);
+            if (!apply) return Result.Success;
+            (waveOverrides = waveOverrides ?? new Dictionary<int, NightWaves>())[c.Night] = w;
+            nightCountsVersion++;
+            if (phase == Phase.Dusk && c.Night == day) PreviewWaves();
+            State.Refresh();
+            return Result.Success;
+        }
+
+        Result DoRetryNight(RetryNight c, bool apply)
+        {
+            if (!CanRetryNight) return Result.Fail(Reasons.NoNightToRetry);
+            int night = RetryTarget;
+            var wave = ReadWave(c.Wave, night, out string why);
+            if (why != null) return Result.Fail(Reasons.BadWave);
+            if (!apply) return Result.Success;
+
+            // What the restore must not take back: the run's log (this command in it), the dusks kept, the waves given, the attempt count.
+            var lines = new List<string>(playedLines);
+            string saved = savedLines.ToString();
+            int savedN = savedCount;
+            var keepDusks = duskStates;
+            var keepWaves = waveOverrides;
+            int attempt = nightAttempt;
+            var lastResult = nightResult;
+            var recorder = Recorder;
+            Snapshot.ReadInto(keepDusks[night], this, SnapshotExternals());
+            playedLines.Clear(); playedLines.AddRange(lines);
+            savedLines.Clear(); savedLines.Append(saved); savedCount = savedN;
+            duskStates = keepDusks;
+            waveOverrides = keepWaves;
+            if (wave != null) (waveOverrides = waveOverrides ?? new Dictionary<int, NightWaves>())[night] = wave;
+            nightCountsVersion++;
+            WireWorld();
+            Recorder = recorder;
+            nightTrials = true;
+            waitingRetry = false;
+            nightResult = lastResult;
+            nightAttempt = (lastResult != null && lastResult.Night == night ? lastResult.Attempt : attempt) + 1;
+            BeginTally();
+            StartNight();
+            events.Add((int)EventType.NightRetried, night, nightAttempt, 0, 0, Map.Hearthfire);
+            State.Refresh();
+            return Result.Success;
+        }
+    }
+}

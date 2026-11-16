@@ -515,6 +515,7 @@ namespace Hollowtide.Sim.Tests.Game
             int camp = PlaceNear(sim, "lumber_camp", lay.Grove1, c => c.Warning == null && c.InReach >= c.Needed);
             Pass(sim, "camp", 10);
             At(sim, "belt");
+            Assert.Equal((0, 3), (v.MissionCount, v.MissionTotal));                             // 16 Nov: "0 / 3 wood" from the step's own pass
             var woodLine = BeltFrom(sim, camp, FirstOf(sim, "hearthfire"), lay.LongBelt, lay.YFirst, "camp to the fire");
             Pass(sim, "belt", 90);
             // One wood (content 7ad756c, 15 Nov): no sawmill steps; the camp's light is read instead, and the tower eats the wood itself.

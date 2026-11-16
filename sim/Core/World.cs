@@ -763,7 +763,7 @@ namespace Hollowtide.Core
         readonly float[] jobX = new float[MaxSpawnJobs], jobY = new float[MaxSpawnJobs], jobInterval = new float[MaxSpawnJobs], jobTimer = new float[MaxSpawnJobs];
         readonly int[] jobKind = new int[MaxSpawnJobs], jobLeft = new int[MaxSpawnJobs], jobTag = new int[MaxSpawnJobs], jobDone = new int[MaxSpawnJobs];
         readonly float[] jobFaceX = new float[MaxSpawnJobs], jobFaceY = new float[MaxSpawnJobs];
-        /// <summary>16 Nov ("bosses" with "hpScale"): each job's hit point scale (0 or 1: none). Made on the first job that has one.</summary>
+        /// <summary>16 Nov: each job's hit point scale (0 or 1: none). Made on the first job that has one.</summary>
         [SaveAdded(4)] float[] jobHp;
         /// <summary>10 Nov, a wave gathering by day: each one out of the job waits within jobGather metres of the spot, and leaves releaseBase + n times releaseStep seconds after Releasing turns on.</summary>
         readonly float[] jobGather = new float[MaxSpawnJobs], jobRelBase = new float[MaxSpawnJobs], jobRelStep = new float[MaxSpawnJobs];
@@ -998,7 +998,8 @@ namespace Hollowtide.Core
                         made = SpawnEnemy(jobKind[j], StartSpotNear(jobKind[j], new Vec2(jobX[j] + DetMath.Cos(a) * r, jobY[j] + DetMath.Sin(a) * r)), jobTag[j]);
                     }
                     if (made == 0) { Stats.SpawnsDelayed++; break; }
-                    if (jobHp != null && jobHp[j] > 0f && jobHp[j] != 1f && Enemies.TryResolve(made, out int hs)) { Enemies.hp[hs] *= jobHp[j]; Enemies.maxHp[hs] *= jobHp[j]; }   // 16 Nov: a boss's hpScale
+                    OnEnemySpawned?.Invoke(made, jobTag[j]);   // 16 Nov: the game layer counts what each spawn point sent
+                    if (jobHp != null && jobHp[j] > 0f && jobHp[j] != 1f && Enemies.TryResolve(made, out int hs)) { Enemies.hp[hs] *= jobHp[j]; Enemies.maxHp[hs] *= jobHp[j]; }   // 16 Nov: the job's hit point scale
                     if (jobGather[j] > 0 && Enemies.TryResolve(made, out int gs))
                     {
                         Enemies.homeX[gs] = jobX[j]; Enemies.homeY[gs] = jobY[j]; Enemies.homeR[gs] = jobGather[j]; Enemies.wanderIn[gs] = 0;
@@ -1031,6 +1032,8 @@ namespace Hollowtide.Core
         /// <summary>Puts one enemy on the map now. Returns its id, or 0 when the store is full.</summary>
         /// <summary>Every enemy spawned from now on has its hp and its hits times this (the game sets it each night: nightly strength, 8 Nov night).</summary>
         public float SpawnStrength = 1f;
+        /// <summary>Told each enemy a spawn job puts out: its id and the job's tag (the game layer's own numbering). Not saved: the game wires it.</summary>
+        public Action<int, int> OnEnemySpawned;
 
         public int SpawnEnemy(int kind, Vec2 pos, int tag = 0)
         {

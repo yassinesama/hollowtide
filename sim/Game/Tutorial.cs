@@ -640,6 +640,19 @@ namespace Hollowtide.Game
             return Result.Success;
         }
 
+        /// <summary>How far a step's own counted pass is now, or -1 when its pass is not a count.</summary>
+        int StepCountNow(TutorialStep s)
+        {
+            switch (s.Trigger)
+            {
+                case "itemsArrived": case "itemsMade": case "itemsOut": return tutCounted;
+                case "handedToCore": return tutHanded;
+                case "heroCarrying": { int item = Content.Tables.Items.Find(s.Item), slot = SlotHolding(item); return slot >= 0 ? slotCount[slot] : 0; }
+                case "coreLevel": case "wallEdges": case "buildingPlaced": case "towerFed": case "towerHolding": return CountNow(s);
+                default: return -1;
+            }
+        }
+
         /// <summary>How far a counted condition is now (a mission's count): buildings placed, towers fed or holding, wall edges, the core's level.</summary>
         int CountNow(TutorialStep s)
         {
@@ -693,6 +706,9 @@ namespace Hollowtide.Game
                 for (int k = first; k < plan.Steps.Count && plan.MissionOf[k] == v.Mission; k++)
                     if (plan.Steps[k].MissionCounts) { v.MissionTotal++; if (k < i || (k == i && tutDoneTicks > 0)) v.MissionCount++; }
             }
+            // 16 Nov (Yassine: "we should see progress 0 / 3 wood in the base, 1 / 3"): with no count of its own, the mission shows the current
+            // step's pass when that asks for a number (3 wood arrived, 2 camps, 6 wall edges), live.
+            if (v.MissionTotal == 0 && s.Count >= 2 && StepCountNow(s) is int now && now >= 0) { v.MissionTotal = s.Count; v.MissionCount = Math.Min(s.Count, now); }
             if (v.MissionDone) v.MissionCount = v.MissionTotal;
         }
 

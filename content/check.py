@@ -162,7 +162,14 @@ def check_props(m, mname, errors):
     props = m.get("props")
     if props:
         models = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "unity", "Assets", "Hollowtide", "Art", "Models", "props")
+        decor = os.path.join(os.path.dirname(models), "..", "..", "Resources", "Decor")
         for kind in props["kinds"]:
+            # 16 Nov: decor_<file> kinds are KayKit models in Resources/Decor (shift-world 8cdc81e), as .glb or .gltf.
+            if kind.startswith("decor_"):
+                name = kind[len("decor_"):]
+                if not any(os.path.exists(os.path.join(decor, name + ext)) for ext in (".glb", ".gltf")):
+                    errors.append(f"{mname}: prop {kind} has no model at Resources/Decor/{name}.glb or .gltf")
+                continue
             if not os.path.exists(os.path.join(models, f"prop_{kind}.glb")):
                 errors.append(f"{mname}: prop {kind} has no model at Art/Models/props/prop_{kind}.glb")
         hw, hh = m["width"] / 2, m["height"] / 2
@@ -696,7 +703,8 @@ def check_guided_doable(folder, g, gid, buildings, errors):
     level = m.get("startLevel", 1)
     pile = dict(m.get("startPile", {}), **g.get("startPile", {}))
     weapon, focus, carrying = "bow", "nearest", {}
-    by_name = {v.get("name", k).lower(): k for k, v in load(folder, "items.json").items()}
+    items_rows = load(folder, "items.json")
+    by_name = {v.get("name", k).lower(): k for k, v in items_rows.items()}
     for s in g["steps"]:
         where = f"tutorial {gid} step {s['id']}"
         p, allow, helper = s["pass"], set(s["allow"]), s.get("helper") or {}
@@ -743,6 +751,9 @@ def check_guided_doable(folder, g, gid, buildings, errors):
             errors.append(f"{where}: needs a belt and does not allow belt")
         if trig == "focusSet" and p.get("focus") not in ("nearest", "boss", "flyers", "ranged", "lowest_hp"):   # the sim's words (bacb9c1)
             errors.append(f"{where}: focus {p.get('focus')} is not one of nearest, boss, flyers, ranged, lowest_hp")
+        # An item the hero is asked to carry must be open at the fire's level by then (stone opens at 2: game 0, 16 Nov).
+        if trig in ("heroCarrying", "handedToCore") and items_rows.get(p.get("item"), {}).get("level", 1) > level:
+            errors.append(f"{where}: asks for {p.get('item')}, which opens at level {items_rows[p['item']]['level']}; the fire is at {level} by then")
         if trig == "coreLevel" and "core:grow" not in allow:
             errors.append(f"{where}: asks to grow the fire and does not allow core:grow")
         for trig_name, token in (("heroWeapon", "hero:weapon"), ("heroRecalled", "hero:recall"), ("unitsCalled", "units:call"),

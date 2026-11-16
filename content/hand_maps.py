@@ -918,6 +918,16 @@ def write(stem, m, say):
         scale_runners(m)
     m = halve_grid.grow(m)
     say += "; " + detail.add(m)   # map detail: props, tracks and ground zones (10 Nov)
+    # 16 Nov: hand decor from another owner (shift-world's abbey cathedral and pines) rides on top of the generated props, so a
+    # rebuild (the wave page reruns this after each Save) keeps it. content/decor/<map>.json: kinds and items, indices its own.
+    decor_path = os.path.join(HERE, "decor", stem + ".json")
+    if os.path.exists(decor_path) and "props" in m:
+        with open(decor_path) as f:
+            decor = json.load(f)
+        base = len(m["props"]["kinds"])
+        m["props"]["kinds"] += decor["kinds"]
+        m["props"]["items"] += [[it[0] + base] + it[1:] for it in decor["items"]]
+        say += f", {len(decor['items'])} hand decor items"
     path = os.path.join(HERE, "maps", f"{stem}.json")
     # Written beside it, then swapped in (16 Nov: the wave page reruns this after each Save while the game may read the map),
     # so a reader sees the old file or the new one, never half of one.

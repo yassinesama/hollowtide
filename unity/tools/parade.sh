@@ -23,6 +23,7 @@ map_of() {
     fire) echo maps/test-walled-ring ;;
     beltlab|beltdrag|leaks) echo maps/test-belt-lab ;;
     edges) echo maps/valley ;;
+    abbeyfirst) echo maps/abbey ;;
     edges-*) echo "maps/${1#edges-}" ;;
     lake) echo maps/test-frozen-lake ;;
     *) echo "" ;;
@@ -62,6 +63,7 @@ for scene in $scenes; do
   extra=(); { [ "$scene" = closeshots ] || [ "$scene" = lookshots ] || [ "$scene" = groupshake ]; } && { look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0); extra=(-savefile "${PARADE_SAVE:-}" -shotdir "${PARADE_SHOTDIR:-$ROOT/unity/Logs/$scene}"); }
   # perfswitches and perfquick (15 Nov): short measuring runs of a save in a window (the make targets run them fullscreen for real numbers).
   { [ "$scene" = perfswitches ] || [ "$scene" = perfquick ] || [ "$scene" = saveplay ] || [ "$scene" = savenight6 ] || [ "$scene" = duskglow ]; } && { look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0); extra=(-savefile "${PARADE_SAVE:-}"); }
+  [ "$scene" = abbeyfirst ] && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)
   # PARADE_SWITCH (14 Nov): one more -switch for this run, so a picture can be taken with a pass off (crowdvat=0, ssao=0).
   [ -n "${PARADE_SWITCH:-}" ] && extra+=(-switch "$PARADE_SWITCH")
   open -g -n "$APP" --args "${look[@]}" -mute -ApplePersistenceIgnoreState YES -logFile "$log" -map "$map" -parade "$scene" "${extra[@]}"
@@ -72,12 +74,12 @@ for scene in $scenes; do
     sleep 0.5
   done
   if [ -z "$pid" ]; then echo "parade $scene: the game did not start"; bad=1; continue; fi
-  limit=$LIMIT; { [ "$scene" = hero ] || [ "$scene" = units ] || [ "$scene" = replay ] || [ "$scene" = nightframe ] || [ "$scene" = record ] || [ "$scene" = beltlab ] || [ "$scene" = beltdrag ] || [ "$scene" = leaks ] || [ "$scene" = closeshots ] || [ "$scene" = perfswitches ] || [ "$scene" = perfquick ] || [ "$scene" = lookshots ] || [ "$scene" = saveplay ] || [ "$scene" = groupshake ] || [ "$scene" = duskglow ]; } && limit=300; { [ "$scene" = leaks ] || [ "$scene" = savenight6 ]; } && limit=480; [ "$scene" = perfreplay ] && limit=1500   # the hero walks to a wood and a quarry on the big valley map
+  limit=$LIMIT; { [ "$scene" = hero ] || [ "$scene" = units ] || [ "$scene" = replay ] || [ "$scene" = nightframe ] || [ "$scene" = record ] || [ "$scene" = beltlab ] || [ "$scene" = beltdrag ] || [ "$scene" = leaks ] || [ "$scene" = closeshots ] || [ "$scene" = perfswitches ] || [ "$scene" = perfquick ] || [ "$scene" = lookshots ] || [ "$scene" = saveplay ] || [ "$scene" = groupshake ] || [ "$scene" = duskglow ] || [ "$scene" = abbeyfirst ]; } && limit=300; { [ "$scene" = leaks ] || [ "$scene" = savenight6 ]; } && limit=480; [ "$scene" = perfreplay ] && limit=1500   # the hero walks to a wood and a quarry on the big valley map
   ends=$((SECONDS + limit))
   while kill -0 "$pid" 2>/dev/null; do
     if [ "$SECONDS" -ge "$ends" ]; then kill "$pid"; echo "parade $scene: stopped after ${limit}s"; bad=1; break; fi
     # The screen scene has a real window: if Unity brings itself to the front, the app that was in front gets it straight back.
-    if { [ "$scene" = screen ] || [ "$scene" = snow ] || [ "$scene" = cliffwall ] || [ "$scene" = dusk ] || [ "$scene" = beltlab ] || [ "$scene" = beltdrag ] || [ "$scene" = closeshots ] || [ "$scene" = perfswitches ] || [ "$scene" = perfquick ] || [ "$scene" = lookshots ] || [ "$scene" = saveplay ] || [ "$scene" = savenight6 ] || [ "$scene" = groupshake ] || [ "$scene" = duskglow ] || [ "${scene#edges}" != "$scene" ]; } && [ -n "$front" ]; then
+    if { [ "$scene" = screen ] || [ "$scene" = snow ] || [ "$scene" = cliffwall ] || [ "$scene" = dusk ] || [ "$scene" = beltlab ] || [ "$scene" = beltdrag ] || [ "$scene" = closeshots ] || [ "$scene" = perfswitches ] || [ "$scene" = perfquick ] || [ "$scene" = lookshots ] || [ "$scene" = saveplay ] || [ "$scene" = savenight6 ] || [ "$scene" = groupshake ] || [ "$scene" = duskglow ] || [ "$scene" = abbeyfirst ] || [ "${scene#edges}" != "$scene" ]; } && [ -n "$front" ]; then
       now="$(osascript -e 'tell application "System Events" to get the unix id of first process whose frontmost is true' 2>/dev/null)"
       [ "$now" = "$pid" ] && osascript -e "tell application id \"$front\" to activate" >/dev/null 2>&1
     fi

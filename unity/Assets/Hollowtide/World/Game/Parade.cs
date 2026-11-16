@@ -109,6 +109,7 @@ namespace Hollowtide.World
                 "savenight6" => SaveNight6Scene(),
                 "groupshake" => GroupShakeScene(),
                 "duskglow" => DuskGlowScene(),
+                "abbeyfirst" => AbbeyFirstScene(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -1192,6 +1193,12 @@ namespace Hollowtide.World
             yield return Shot("1-hearth-buildings", hearth, 22f, 45f);
             yield return Shot("2-hearth-buildings-other-side", hearth, 22f, 225f);
             yield return Shot("3-buildings-wide", hearth, 46f, 0f);
+            // 15 Nov wood merge (content 7ad756c): no retired kind on the build bar and no retired item in the pile, by data and in a picture.
+            var retiredKinds = new[] { "sawmill", "plank", "gate_plank" };
+            var onBar = ui.Catalog == null ? new List<string>() : ui.Catalog.rows.ConvertAll(r => r.kind);
+            Check("no retired building on the bar", ui.Catalog != null && !onBar.Exists(k => System.Array.IndexOf(retiredKinds, k) >= 0), string.Join(", ", onBar));
+            Check("no plank in the pile", !ui.State.pile.ContainsKey("plank"), string.Join(", ", ui.State.pile.Keys));
+            yield return Shot("3b-bar-and-pile", hearth, 30f, 45f);
             var c = Cur;
             if (c.WallCount > 0)
             {
@@ -1232,6 +1239,18 @@ namespace Hollowtide.World
             yield return NightCrowd(60, 120f);
             var best = ThickestCrowd(hearth, out int alive, out int most);
             Check("a night crowd to picture", alive > 0, $"{alive} enemies alive, {most + 1} in the thickest spot");
+            // 15 Nov: the bigger shield husk (size 1.5) seen in a crowd; his save may have none tonight, so three walk in at the crowd.
+            int shieldKind = runner.Sim?.EnemyNames == null ? -1 : IndexOfName(runner.Sim.EnemyNames, "shield_husk");
+            bool anyShield = false;
+            { var cc = Cur; for (int i = 0; shieldKind >= 0 && i < cc.Enemies.High; i++) if (cc.Enemies.Alive[i] && cc.Enemies.Kind[i] == shieldKind) { anyShield = true; break; } }
+            if (!anyShield)
+            {
+                Spawn("shield_husk", best.x + 1.5f, best.z + 1.5f, 3, 1f);   // world x, z are the sim's x, y (WorldKit.ToWorld)
+                ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+                for (int f = 0; f < 30; f++) yield return null;
+                Pause();
+                Debug.Log($"parade {scene}: no shield husk in the crowd, three spawned beside it");
+            }
             yield return Shot("6-night-crowd", best, 20f, 45f);
             yield return Shot("7-night-crowd-wide", best, 40f, 45f);
             // One of each kind nobody had looked at up close (design, 15 Nov): kites, eels, drowned; said when none is alive.
@@ -1571,6 +1590,62 @@ namespace Hollowtide.World
             Check("dusk portal pictured", System.IO.File.Exists(System.IO.Path.Combine(dir, "1-dusk-portal-warning.png")), dir);
         }
 
+        // abbeyfirst -map maps/abbey (16 Nov, design: the jam map's first try): a new game on the map as he would start it. Says what
+        // the first minute shows (phase, rifts open, the prebuilt buildings, tower shots, enemies), a picture from play height,
+        // then dusk forced: the chosen rift, its picture, and a minute of dusk and night with the same counts.
+        IEnumerator AbbeyFirstScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/abbeyfirst" : "../../../../Logs/abbeyfirst");
+            System.IO.Directory.CreateDirectory(dir);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5, 30f);
+            if (Cur == null) { Check("the abbey started", false, "no snapshot"); yield break; }
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            string Rifts() { var c = Cur; var parts = new List<string>(); for (int i = 0; i < c.RiftCount; i++) parts.Add($"rift {i} {(c.RiftOpen[i] ? "open" : "shut")}{(c.RiftVisible[i] ? "" : " hidden")}"); return string.Join(", ", parts) + $", chosen {c.RiftChosen}"; }
+            string Kinds() { var c = Cur; var names = runner.Sim.BuildingNames; var n = new Dictionary<string, int>(); for (int i = 0; i < c.BuildingCount; i++) { var k = c.BuildingKind[i] >= 0 && c.BuildingKind[i] < names.Count ? names[c.BuildingKind[i]] : "?"; n[k] = n.TryGetValue(k, out var v) ? v + 1 : 1; } var l = new List<string>(); foreach (var kv in n) l.Add($"{kv.Key} {kv.Value}"); return string.Join(", ", l); }
+            int Alive() { var c = Cur; int a = 0; for (int i = 0; i < c.Enemies.High; i++) if (c.Enemies.Alive[i]) a++; return a; }
+            int shots = 0;
+            IEnumerator Watch(string what, float seconds)
+            {
+                float until = Time.realtimeSinceStartup + seconds, next = 0f;
+                while (Time.realtimeSinceStartup < until)
+                {
+                    foreach (var e in runner.Events) if (e.Type == EventTypes.ShotFired) shots++;
+                    if (Time.realtimeSinceStartup >= next)
+                    {
+                        next = Time.realtimeSinceStartup + 10f; var c = Cur;
+                        Debug.Log($"parade {scene}: {what} tick {c.Tick}, day {c.Day} phase {c.Phase}, {Rifts()}, enemies alive {Alive()}, shots so far {shots}, fire {c.HearthHp:0}/{c.HearthMaxHp:0}, frame {PerfLog.Latest.FrameMs:0.0} ms");
+                    }
+                    yield return null;
+                }
+            }
+            IEnumerator Picture(string name)
+            {
+                for (int f = 0; f < 20; f++) yield return null;
+                string path = System.IO.Path.Combine(dir, name + ".png");
+                ScreenCapture.CaptureScreenshot(path);
+                yield return new WaitForEndOfFrame();
+                for (int f = 0; f < 5; f++) yield return null;
+                Debug.Log($"parade {scene}: picture {path}");
+            }
+            var c0 = Cur;
+            Debug.Log($"parade {scene}: start: map {runner.MapName}, day {c0.Day} phase {c0.Phase} ({c0.SecondsLeftInPhase:0} s left), {Rifts()}, buildings: {Kinds()}");
+            Check("starts by day", c0.Phase == 0, $"phase {c0.Phase}");
+            ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+            yield return Picture("1-start-play-height");
+            yield return Watch("first minute:", 60f);
+            Debug.Log($"parade {scene}: after the first minute: {shots} tower shots, buildings: {Kinds()}");
+            ui.Send(new DebugSetPhase { phase = "Dusk" }, r => Debug.Log("dusk: " + (r.ok ? "ok" : r.reason)));
+            yield return WaitFor(() => Cur.Phase >= 1, 15f);
+            Debug.Log($"parade {scene}: dusk: {Rifts()}");
+            if (rig != null) { CameraRig.NoInput = true; rig.Locked = false; }
+            yield return DuskPortalShots(dir, rig, warningOnly: true);
+            ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+            int before = shots;
+            yield return Watch("dusk and night:", 60f);
+            Debug.Log($"parade {scene}: end: {Rifts()}, enemies alive {Alive()}, tower shots in the dusk minute {shots - before}, buildings: {Kinds()}");
+            Check("both rifts there", Cur.RiftCount == 2, Rifts());
+        }
+
         IEnumerator DuskPortalShots(string dir, CameraRig rig, bool warningOnly = false)
         {
             if (rig == null || runner.Map == null) yield break;
@@ -1648,7 +1723,7 @@ namespace Hollowtide.World
             for (int f = 0; f < 30; f++) yield return null;   // the panel up and its first answers in
             ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
             ui.Send(new HeroMove { pos = centre }, r => Debug.Log("hero move: " + (r.ok ? "ok" : r.reason)));
-            string Plain(string answers) => System.Text.RegularExpressions.Regex.Replace(answers ?? "", @"refused \d+ \(far \d+", "refused # (far #");
+            string Plain(string answers) => System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(answers ?? "", @"refused \d+ \(far \d+", "refused # (far #"), @", first no too_far[a-z_]*", "");   // the reach and its first refusal
             string lastKey = hud.Group.LayoutKey(), lastAnswers = hud.Group.Answers();
             int frames = 0, layoutChanges = 0, reachChanges = 0, otherChanges = 0, layoutAlone = 0, pendingFrames = 0, markChanges = 0;
             // The world's marks on the buildings the UI looks at (socket notches, drawn 0.4 s after the UI last asked for them): if they

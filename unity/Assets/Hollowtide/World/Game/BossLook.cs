@@ -42,7 +42,19 @@ namespace Hollowtide.World
             public Transform Cart, WheelL, WheelR;
             public readonly List<Vector3> Road = new List<Vector3>();
             public float CartRolled;
+            // 15 Nov: a kind drawn with another kind's file (the ember drake on the bone dragon): its scale and its own colour.
+            public float Scale = 1f;
+            public Color Own = Color.white;
+            public string KindName;
         }
+
+        // 15 Nov, the abbey: kinds drawn with another boss's file, scaled to content's size against that file's
+        // (ember_drake 2.4 against bone_dragon 4) and tinted ember red with an orange glow in place of the blue.
+        static readonly Dictionary<string, (string file, float scale, Color tint, Color glow)> Borrowed = new Dictionary<string, (string, float, Color, Color)>
+        {
+            ["ember_drake"] = ("bone_dragon", 2.4f / 4f, new Color(1f, 0.42f, 0.28f, 1f), new Color(1.6f, 0.6f, 0.15f, 1f)),
+        };
+        readonly Dictionary<int, string> borrowedBy = new Dictionary<int, string>();
 
         // Enemy kind index to its file, for the kinds that have one.
         readonly Dictionary<int, string> files = new Dictionary<int, string>();
@@ -62,13 +74,14 @@ namespace Hollowtide.World
                 int at = System.Array.IndexOf(args, "-bossshots");
                 if (at >= 0 && at + 1 < args.Length) { shotFolder = args[at + 1]; System.IO.Directory.CreateDirectory(shotFolder); }
             }
-            files.Clear();
+            files.Clear(); borrowedBy.Clear();
             var set = new HashSet<int>();
             if (KindNames == null) return set;
             for (int k = 0; k < KindNames.Count; k++)
             {
                 string n = KindNames[k];
                 if ((n == "bone_hound" || n == "rift_ox" || n == "bone_dragon" || n == "skull_colossus") && ArtTable.Model(n) != null) { files[k] = n; set.Add(k); }
+                else if (Borrowed.TryGetValue(n, out var bw) && ArtTable.Model(bw.file) != null) { files[k] = bw.file; borrowedBy[k] = n; set.Add(k); }
             }
             return set;
         }
@@ -223,7 +236,7 @@ namespace Hollowtide.World
             Play(b, clip);
             // The dragon's steps match the ground it covers: one Run cycle (1.46 s) per DragonStride metres.
             if (b.Name == "bone_dragon" && clip != null && speed > 0.2f && b.Anim != null)
-                b.Anim[clip].speed = Mathf.Clamp(speed * b.Anim[clip].length / DragonStride, 0.6f, 2.5f);
+                b.Anim[clip].speed = Mathf.Clamp(speed * b.Anim[clip].length / (DragonStride * b.Scale), 0.6f, 2.5f);   // a smaller body takes shorter strides
         }
 
         // The fire cone: flames thrown from the head along the breath's facing, spread over its half angle,
@@ -324,7 +337,7 @@ namespace Hollowtide.World
         // White for a moment when hit, blue while slowed or frozen, its own colour otherwise.
         void Tint(Boss b, float t, byte fx)
         {
-            var tint = t - b.HitAt < FlashSeconds ? Flash : (fx & 14) != 0 ? Frozen : Color.white;
+            var tint = t - b.HitAt < FlashSeconds ? Flash : (fx & 14) != 0 ? Frozen : b.Own;
             foreach (var m in b.Bone) m.SetColor("_BaseColor", tint);
         }
 
@@ -432,7 +445,16 @@ namespace Hollowtide.World
             var b = new Boss { Slot = slot, Kind = kind, Generation = generation, Name = file };
             b.Go = Instantiate(prefab, transform, false);
             b.Go.name = file;
-            Dress(b, b.Go);
+            b.KindName = file;
+            Color? ownGlow = null;
+            if (borrowedBy.TryGetValue(kind, out var kn) && Borrowed.TryGetValue(kn, out var bw))
+            {
+                b.KindName = kn; b.Go.name = kn;
+                b.Scale = bw.scale; b.Own = bw.tint; ownGlow = bw.glow;
+                b.Go.transform.localScale = Vector3.one * bw.scale;
+                Debug.Log($"boss look: {kn} drawn with {file} at {bw.scale:0.00} of its size");
+            }
+            Dress(b, b.Go, ownGlow);
             b.Anim = b.Go.GetComponentInChildren<Animation>();
             // Always animate: a skinned boss whose bounds read off screen must not freeze mid stride.
             if (b.Anim != null) b.Anim.cullingType = AnimationCullingType.AlwaysAnimate;
@@ -486,9 +508,10 @@ namespace Hollowtide.World
         // Our toon look over content's two materials: the bone keeps its palette picture (one material
         // per boss, so its hit flash is its own), the glow is bright blue.
         static Material glow;
-        static void Dress(Boss b, GameObject go)
+        static void Dress(Boss b, GameObject go, Color? ownGlow = null)
         {
             glow ??= WorldKit.NoSnow(WorldKit.Toon(new Color(0.45f, 0.8f, 1f), null, 0f, new Color(0.4f, 0.75f, 1.4f)));
+            var useGlow = ownGlow is Color g ? WorldKit.NoSnow(WorldKit.Toon(new Color(g.r * 0.6f, g.g * 0.6f, g.b * 0.6f), null, 0f, g)) : glow;
             Material bone = null;
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
@@ -497,7 +520,7 @@ namespace Hollowtide.World
                 {
                     // The glow: its own skinned mesh (<boss>_glow, round two) or a material named for it.
                     bool isGlow = r.name.EndsWith("_glow") || (mats[i] != null && mats[i].name.Contains("glow"));
-                    if (isGlow) { mats[i] = glow; continue; }
+                    if (isGlow) { mats[i] = useGlow; continue; }
                     if (bone == null)
                     {
                         Texture tex = null;

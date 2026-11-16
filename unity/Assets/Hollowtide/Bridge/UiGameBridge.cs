@@ -1415,7 +1415,7 @@ namespace Hollowtide.Bridge
             st.result = (UiRunResult)s.Outcome;
 
             var names = sim.ItemNames;
-            for (int i = 0; i < names.Count && i < s.Pile.Length; i++) st.pile[names[i]] = s.Pile[i];
+            for (int i = 0; i < names.Count && i < s.Pile.Length; i++) if (!RetiredItems.Contains(names[i])) st.pile[names[i]] = s.Pile[i];   // 15 Nov: a retired item (plank) never reaches the pile strip or menu
 
             st.hearthfire.id = s.HearthId;
             st.hearthfire.unitCap = s.HearthUnitCap;
@@ -1438,7 +1438,7 @@ namespace Hollowtide.Bridge
             // The sim holds each step on screen for stepShowSeconds itself (sim ffb616d): the screen adds no hold of its own.
             tut.missionMinShow = 0f;
             st.hearthfire.bill.Clear();
-            for (int i = 0; i < s.BillCount; i++) st.hearthfire.bill.Add(new UiBillLine { item = Name(sim.ItemNames, s.BillItem[i]), count = s.BillAsked[i], delivered = s.BillDelivered[i], fromPlanks = s.BillFromPlanks[i] });
+            for (int i = 0; i < s.BillCount; i++) st.hearthfire.bill.Add(new UiBillLine { item = Name(sim.ItemNames, s.BillItem[i]), count = s.BillAsked[i], delivered = s.BillDelivered[i] });   // 15 Nov: planks retired, fromPlanks no longer set
             st.hearthfire.nextUnitCap = 0;
             if (runner.Sim is RealSim growing)
                 foreach (var level in growing.Sim.Content.HearthfireLevels)
@@ -1822,6 +1822,11 @@ namespace Hollowtide.Bridge
         // A node kind's item: woods give wood, quarry stone, the others their own name's ore.
         static string NodeItem(string node) => node == "woods" ? "wood" : node == "quarry" ? "stone" : node == "iron" ? "iron_ore" : node;
 
+        /// <summary>15 Nov: items content marks "retired" (plank): kept by the sim so old saves load, never shown in the pile.</summary>
+        public static readonly HashSet<string> RetiredItems = new HashSet<string>();
+
+        static bool Retired(JToken spec) => spec is JObject o && (bool?)o["retired"] == true;
+
         public static UiCatalog MakeCatalog(IReadOnlyDictionary<string, string> content, int maxRing = int.MaxValue)
         {
             // The UI cannot see the sim: give it the sim's tile size before any row is sized in tiles.
@@ -1833,6 +1838,9 @@ namespace Hollowtide.Bridge
                 if (content.TryGetValue(file, out var ft))
                     foreach (var p in JObject.Parse(ft).Properties())
                         c.rings[p.Name] = p.Value is JObject o && o["ring"] != null ? (int)o["ring"] : 0;
+            RetiredItems.Clear();
+            if (content.TryGetValue("items", out var itemsText))
+                foreach (var p in JObject.Parse(itemsText).Properties()) if (Retired(p.Value)) RetiredItems.Add(p.Name);
             if (content.TryGetValue("enemies", out var et))
             {
                 c.enemyOrder.Clear();
@@ -1857,6 +1865,8 @@ namespace Hollowtide.Bridge
             if (maps.Count > 0) { c.maps.Clear(); c.maps.AddRange(maps); }
             if (!content.TryGetValue("buildings", out var text)) return c;
             var b = JObject.Parse(text);
+            // 15 Nov: a retired kind (sawmill, plank wall, plank gate) never gets a bar button; an old save's piece keeps its name.
+            c.rows.RemoveAll(r => Retired(b[r.kind]) || Retired(b["walls"]?[r.kind]));
             foreach (var row in c.rows)
             {
                 JToken spec = b[row.kind];
@@ -1890,7 +1900,7 @@ namespace Hollowtide.Bridge
             // nor the bridge: it is never a tool, a dragged belt lays it by itself.
             foreach (var p in b.Properties())
             {
-                if (!(p.Value is JObject spec) || p.Name == "walls" || p.Name == "belt" || p.Name == "belt_bridge" || p.Name == "hearthfire") continue;
+                if (!(p.Value is JObject spec) || p.Name == "walls" || p.Name == "belt" || p.Name == "belt_bridge" || p.Name == "hearthfire" || Retired(spec)) continue;
                 if (c.rows.Exists(r => r.kind == p.Name)) continue;
                 var row = new BarRow { kind = p.Name, label = (string)spec["displayName"] ?? p.Name, hint = (string)spec["what"] ?? "", group = p.Name == "outpost" ? "Store" : "Tools" };
                 if (spec["cost"] is JObject co) foreach (var q in co.Properties()) row.cost[q.Name] = (int)q.Value;

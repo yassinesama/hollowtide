@@ -793,16 +793,26 @@ def abbey():
     for nid, kind, x, y in ABBEY_ORES:
         nodes.append({"id": nid, "kind": kind, "pos": [x, y], "radius": 1.25, "amount": ABBEY_LASTS, "purity": 1.0})
     nights = []
+    # 16 Nov (sim 2a6e1c4): rows per rift, "byRift", and bosses as a list, "bosses". The nights file's whole night count is
+    # split over the rifts open that night, evenly, the odd one to rift A; the wave page's design file replaces all this later.
+    rift_ids = ["rift_a", "rift_b"]
+    opens = {"rift_a": 0, "rift_b": 2}
     for n, counts in read_nights(ABBEY_NIGHTS_FILE):
-        rows = []
+        open_ids = [r for r in rift_ids if n >= opens[r]]
+        by_rift = {r: [] for r in rift_ids}
         for e, c in counts.items():
             g = ABBEY_GROUPS.get(e, ABBEY_GROUPS["_"])[min(n, 4)]
-            rows.append({"enemy": e, "count": c, "groups": min(g, c), "secondsApart": ABBEY_APART.get(e, ABBEY_APART["_"])[min(n, 4)]})
-        night = {"night": n, "total": rows}
+            apart = ABBEY_APART.get(e, ABBEY_APART["_"])[min(n, 4)]
+            for i, r in enumerate(open_ids):
+                share = c // len(open_ids) + (1 if i < c % len(open_ids) else 0)
+                if share:
+                    by_rift[r].append({"enemy": e, "count": share, "groups": max(1, min(g, share)), "secondsApart": apart})
+        night = {"night": n, "byRift": by_rift}
         if n == 0:
             night.update(ABBEY_OPENING)
         if n in ABBEY_BOSSES:
-            night.update({"boss": ABBEY_BOSSES[n][0], "bossRift": ABBEY_BOSSES[n][1]})
+            boss, ri = ABBEY_BOSSES[n]
+            night["bosses"] = [{"enemy": boss, "rift": rift_ids[ri], "hpScale": 1.0}]
         nights.append(night)
     m = {"lengthsIn": "tiles", "name": "The abbey", "width": ABBEY_HALF * 2, "height": ABBEY_HALF_H * 2, "origin": "centre", "maxRing": 2,
          "hearthfire": {"pos": fire}, "startRevealRadius": ABBEY_SIGHT, "fireClearTiles": 5, "blightMetres": 10.0,

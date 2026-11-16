@@ -93,7 +93,8 @@ def wave_sets():
 
 def night_enemies(waves):
     """{night: set of enemy names} including day runners, roamers and what bosses or enemies spawn."""
-    nights = {n["night"]: {e["enemy"] for e in n.get("perRift", []) + n.get("total", [])} | ({n["boss"]} if n.get("boss") else set())
+    nights = {n["night"]: {e["enemy"] for e in n.get("perRift", []) + n.get("total", []) + [r for rs in n.get("byRift", {}).values() for r in rs]}
+              | ({n["boss"]} if n.get("boss") else set()) | {b["enemy"] for b in n.get("bosses", [])}
               for n in waves.get("nights", [])}
     last = max(nights) if nights else 1
     for r in waves.get("roamers", []):
@@ -391,7 +392,8 @@ for map_name, waves in list(wave_sets()) + ring0:
     for night in waves.get("nights", []):
         n = night["night"]
         # perRift counts come from each rift; total counts are the whole night, shared out between rifts
-        count = sum(r.get("count", 0) for r in night.get("perRift", [])) * rifts + sum(r.get("count", 0) for r in night.get("total", []))
+        count = (sum(r.get("count", 0) for r in night.get("perRift", [])) * rifts + sum(r.get("count", 0) for r in night.get("total", []))
+                 + sum(r.get("count", 0) for rs in night.get("byRift", {}).values() for r in rs))   # byRift: each rift's own whole night
         power = count * s ** (n - 1)
         jump = " jump" if last and power > 2 * last else ""
         why = DECIDED_STEPS.get((map_name, n)) or DECIDED_STEPS.get((None, n))
@@ -399,7 +401,7 @@ for map_name, waves in list(wave_sets()) + ring0:
             notes.append(f"decided: {map_name} night {n} is {power / last:.2f} times night {n - 1}: {why}")
         elif last and power > WAVE_STEP_MAX * last:
             fail("waves", f"{map_name} night {n} is {power / last:.2f} times night {n - 1} (count x strength {last:.0f} to {power:.0f}); the most allowed is {WAVE_STEP_MAX}")
-        boss = f" +{night['boss']}" if night.get("boss") else ""
+        boss = f" +{night['boss']}" if night.get("boss") else "".join(f" +{b['enemy']}" for b in night.get("bosses", []))
         cells.append(f"n{n} {count} x{s ** (n - 1):.2f}={power:.0f}{boss}{jump}")
         last = power
     notes.append(f"waves {map_name} ({rifts} rift{'s' if rifts > 1 else ''}): " + " | ".join(cells))

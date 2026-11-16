@@ -335,7 +335,7 @@ def check_on_tiles(m, mname, errors, buildings):
             errors.append(f"{mname}: prebuilt wall {a} to {b}: no wall is unbreakable, give it more hp")
 
 
-def check_nights(nights, enemies, rifts, where, errors):
+def check_nights(nights, enemies, rifts, where, errors, rift_ids=()):
     """A list of nights, from waves.json or a map: known enemies, whole counts of at least 1, each night once, a boss
     that exists on a rift that exists."""
     seen = set()
@@ -346,10 +346,25 @@ def check_nights(nights, enemies, rifts, where, errors):
         seen.add(n)
         # "perRift": each rift sends the rows. "total" (8 Nov evening, night 1 on maps with several rifts): the counts are
         # for the whole night, split across the rifts as evenly as it goes. A night has one of the two.
-        if ("perRift" in night) == ("total" in night):
-            errors.append(f"{where}night {n}: give either perRift or total")
+        # "byRift" (16 Nov, the abbey, sim 2a6e1c4): rows per rift id, each count that rift's whole night.
+        if sum(k in night for k in ("perRift", "total", "byRift")) != 1:
+            errors.append(f"{where}night {n}: give one of perRift, total or byRift")
             continue
-        for row in night.get("perRift", night.get("total")):
+        if "byRift" in night:
+            for rid in night["byRift"]:
+                if rift_ids and rid not in rift_ids:
+                    errors.append(f"{where}night {n}: byRift names {rid}, not a rift of this map")
+            rows = [r for rs in night["byRift"].values() for r in rs]
+        else:
+            rows = night.get("perRift", night.get("total"))
+        for b in night.get("bosses", []):
+            if b.get("enemy") not in enemies or not enemies[b["enemy"]].get("boss"):
+                errors.append(f"{where}night {n}: bosses names {b.get('enemy')}, not a boss")
+            if rift_ids and b.get("rift") not in rift_ids:
+                errors.append(f"{where}night {n}: boss {b.get('enemy')} on {b.get('rift')}, not a rift of this map")
+            if not 0 < b.get("hpScale", 1.0) <= 5:
+                errors.append(f"{where}night {n}: boss {b.get('enemy')} hpScale must be above 0 and at most 5")
+        for row in rows:
             if row["enemy"] not in enemies:
                 errors.append(f"{where}night {n}: unknown enemy {row['enemy']}")
             if not (isinstance(row["count"], int) and row["count"] >= 1):
@@ -999,9 +1014,9 @@ def check_view(folder, label, walk_maps):
         if mname.endswith(".json"):
             m = load(folder, os.path.join("maps", mname))
             if "waves" in m:
-                check_nights(m["waves"].get("nights", []), enemies, len(m["rifts"]), f"{mname} ", errors)
+                check_nights(m["waves"].get("nights", []), enemies, len(m["rifts"]), f"{mname} ", errors, [r["id"] for r in m["rifts"]])
                 # Swimmers only on maps with water (8 Nov evening).
-                swimmers = {g["enemy"] for nt in m["waves"].get("nights", []) for g in nt.get("perRift", nt.get("total", []))
+                swimmers = {g["enemy"] for nt in m["waves"].get("nights", []) for g in nt.get("perRift", nt.get("total", [])) + [r for rs in nt.get("byRift", {}).values() for r in rs]
                             if enemies.get(g["enemy"], {}).get("swims")}
                 if swimmers and not m.get("water"):
                     errors.append(f"{mname}: {sorted(swimmers)} swim but the map has no water")

@@ -295,5 +295,16 @@
     9
    ]
   }
- ]
+ ],
+ "moons": {
+  "full": [
+   4,
+   8
+  ],
+  "blood": [
+   12
+  ],
+  "fullEvery": 4,
+  "bloodEvery": 12
+ }
 }

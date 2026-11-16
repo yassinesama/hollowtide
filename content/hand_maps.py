@@ -799,6 +799,14 @@ ABBEY_GROWTH = {"countGrowth": 1.2, "strengthGrowth": 1.1, "bossEveryNights": 2,
                 "bossPool": [{"enemy": "rift_ox", "rift": "rift_b"}, {"enemy": "ember_drake", "rift": "rift_a"}]}
 
 
+ABBEY_MOONS = {"full": [4, 8], "blood": [12], "fullEvery": 4, "bloodEvery": 12}
+
+
+def abbey_moons():
+    with open(ABBEY_DESIGN_FILE) as f:
+        return dict(ABBEY_MOONS, **json.load(f).get("moons", {}))
+
+
 def abbey_growth():
     with open(ABBEY_DESIGN_FILE) as f:
         return dict(ABBEY_GROWTH, **json.load(f).get("growth", {}))
@@ -834,6 +842,9 @@ def abbey():
          "rifts": [{"id": "rift_a", "pos": list(ABBEY_RIFT_A), "widthTiles": ABBEY_PORTAL_W},
                    {"id": "rift_b", "pos": list(ABBEY_RIFT_B), "widthTiles": ABBEY_PORTAL_W, "opensNight": 2}],
          "ruins": [],
+         # 16 Nov: moon nights (content/forms.json has what a moon does). full and blood list hand made nights; past the last
+         # listed one a full moon every fullEvery nights and a blood moon every bloodEvery (a blood moon wins a tie).
+         "moons": abbey_moons(),
          "waves": {"nightlyStrength": 1.0, "nights": nights, "afterLastNight": abbey_growth()}}
     # Filler woods only off the roads, the necks and the middle of the clearing, so the factory has room.
     avoid = [(x, y, 2.0) for x in range(-23, -9) for y in (3, 4.5, 6)]                       # rift A's pocket and neck

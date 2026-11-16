@@ -125,7 +125,7 @@ namespace Hollowtide.UI
             nextEmpty = UiKit.Label("none", body, "Not known yet: an endless map, or the night is already on.", 12, UiKit.TextDim, TextAnchor.MiddleLeft, true);
             nextEmpty.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH;
             // Night trials (sim, 16 Nov): each night keeps its dusk and ends on the result panel; a lost night waits for a replay.
-            Toggle("Night trials", () => state().nightTrialsOn, v => send(new NightTrials { on = v }));
+            TileToggle(TileRow(), UiIcons.Group.Controls, "moon", "Night trials: each night keeps its dusk and ends on the result panel", () => state().nightTrialsOn, v => send(new NightTrials { on = v }));
             // Back to this night's dusk with the counts above, by day or in the middle of the night (16 Nov).
             Wide("Replay this night", () => send(new RetryNight()));
 
@@ -133,16 +133,20 @@ namespace Hollowtide.UI
             Chapter("Enemies: spawn at the rifts");
             riftRow = Row();
             allRifts = SmallButton(riftRow, "All rifts", () => riftChoice = -1);
+            // One picture per enemy (16 Nov, "Admin could have image too"), its name in the tip.
+            RectTransform enemyRow = null; int enemiesIn = 0;
             foreach (var kind in catalog.enemyOrder)
             {
                 if (!catalog.Open(kind)) continue;
                 string k = kind;
+                if (enemyRow == null || enemiesIn == TilesPerRow) { enemyRow = TileRow(); enemiesIn = 0; }
                 // By day the core heals every hit, so a boss jumps the clock to night first (that also starts tonight's waves).
-                Wide("Spawn 1 " + Singular(catalog.EnemyName(kind)), () =>
+                Tile(enemyRow, UiIcons.Group.Enemies, k, "Spawn 1 " + Singular(catalog.EnemyName(kind)), () =>
                 {
                     if (catalog.IsBoss(k) && state().clock.phase != UiPhase.Night) send(new DebugSetPhase { phase = "Night" });
                     send(new DebugSpawnEnemy { kind = k, riftIndex = riftChoice, count = 1 });
                 });
+                enemiesIn++;
             }
 
             // Monsters per minute.
@@ -198,11 +202,12 @@ namespace Hollowtide.UI
             if (anyUnit)
             {
                 Chapter("Units: spawn at the hero");
+                var unitRow = TileRow();
                 foreach (var kind in catalog.unitKinds)
                 {
                     if (!catalog.UnitOpen(kind)) continue;
                     string k = kind;
-                    Wide("Spawn 1 " + kind + " at the hero", () => send(new DebugSpawnUnit { kind = k, pos = state().hero.pos, count = 1 }));
+                    Tile(unitRow, UiIcons.Group.Units, k, "Spawn 1 " + kind + " at the hero", () => send(new DebugSpawnUnit { kind = k, pos = state().hero.pos, count = 1 }));
                 }
             }
 
@@ -215,29 +220,28 @@ namespace Hollowtide.UI
             foreach (var item in catalog.pileOrder)
             {
                 if (!catalog.Open(item)) continue;
-                if (itemRow == null || inRow == 2) { itemRow = Row(); inRow = 0; }
+                if (itemRow == null || inRow == TilesPerRow) { itemRow = TileRow(); inRow = 0; }
                 string it = item;
-                var give = SmallButton(itemRow, "100 " + catalog.ItemName(item), () => send(new DebugGive { item = it, count = 100 }));
-                var gi = UiKit.Image("icon", give.transform, catalog.ItemColor(item));
-                gi.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(6, 0), new Vector2(18, 18));
-                UiIcons.Apply(gi, UiIcons.Group.Items, item, catalog.ItemColor(item));
+                Tile(itemRow, UiIcons.Group.Items, it, "Give 100 " + catalog.ItemName(item), () => send(new DebugGive { item = it, count = 100 }));
                 inRow++;
             }
 
             // Time.
             Chapter("Time");
             var phases = Row();
-            foreach (var ph in new[] { "Day", "Dusk", "Night" }) { string p = ph; SmallButton(phases, p, () => send(new DebugSetPhase { phase = p })); }
+            phases.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            foreach (var ph in new[] { "Day", "Dusk", "Night" }) { string p = ph; Tile(phases, UiIcons.Group.Controls, p == "Day" ? "sun" : p == "Dusk" ? "dusk" : "moon", "Jump the clock to " + p.ToLowerInvariant(), () => send(new DebugSetPhase { phase = p })); }
             var seasons = Row();
             foreach (var se in new[] { "Summer", "Autumn", "Winter", "Spring" }) { string x = se; SmallButton(seasons, x, () => send(new DebugSetSeason { season = x })); }
             Wide("Skip the night (kill all, go to dawn)", () => send(new DebugSkipNight()));
 
             // Cheats, shown as on or off.
             Chapter("Cheats");
-            Toggle("Core cannot fall", () => fireImmortal, v => { fireImmortal = v; send(new DebugFireImmortal { on = v }); });
-            Toggle("Reveal the whole map", () => revealAll, v => { revealAll = v; send(new DebugRevealAll { on = v }); });
-            Toggle("Hero cannot die", () => godMode, v => { godMode = v; send(new DebugHeroGodMode { on = v }); });
-            Toggle("Endless pile", () => endlessPile, v => { endlessPile = v; send(new DebugEndlessPile { on = v }); });
+            var cheats = TileRow();
+            TileToggle(cheats, UiIcons.Group.Buildings, "hearthfire", "Core cannot fall", () => fireImmortal, v => { fireImmortal = v; send(new DebugFireImmortal { on = v }); });
+            TileToggle(cheats, UiIcons.Group.Controls, "eye", "Reveal the whole map", () => revealAll, v => { revealAll = v; send(new DebugRevealAll { on = v }); });
+            TileToggle(cheats, UiIcons.Group.Controls, "shield", "Hero cannot die", () => godMode, v => { godMode = v; send(new DebugHeroGodMode { on = v }); });
+            TileToggle(cheats, UiIcons.Group.Controls, "infinity", "Endless pile", () => endlessPile, v => { endlessPile = v; send(new DebugEndlessPile { on = v }); });
 
             // Frame cap: 30 saves battery and heat, 60 is smoother.
             Chapter("Frame cap");
@@ -278,6 +282,13 @@ namespace Hollowtide.UI
             string key = "hollowtide.admin.open." + title;
             var head = UiKit.Button("chapter " + title, content, null, 13, null);
             head.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH;
+            // Each chapter's own picture before its name (16 Nov).
+            var (hg, hk) = ChapterIcon(title);
+            var hi = UiKit.Image("icon", head.transform, Color.white);
+            hi.raycastTarget = false;
+            hi.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(26, 0), new Vector2(20, 20));
+            UiIcons.Apply(hi, hg, hk, Color.gray);
+            hi.preserveAspect = true;
             var label = UiKit.Label("text", head.transform, "", 13, UiKit.Gold, TextAnchor.MiddleLeft, true);
             label.rectTransform.Fill();
             label.rectTransform.offsetMin = new Vector2(10, 0);
@@ -288,7 +299,7 @@ namespace Hollowtide.UI
             void Show(bool open)
             {
                 box.gameObject.SetActive(open);
-                label.text = (open ? "-   " : "+   ") + title;
+                label.text = (open ? "-        " : "+        ") + title;
             }
             Show(PlayerPrefs.GetInt(key, 0) == 1);
             head.onClick.AddListener(() =>
@@ -299,6 +310,57 @@ namespace Hollowtide.UI
                 PlayerPrefs.Save();
             });
             body = box;
+        }
+
+        // The picture of a chapter, by its title.
+        static (UiIcons.Group, string) ChapterIcon(string title)
+        {
+            if (title.StartsWith("Map")) return (UiIcons.Group.Controls, "map");
+            if (title.StartsWith("Next night")) return (UiIcons.Group.Controls, "moon");
+            if (title.StartsWith("Enemies") || title.StartsWith("Keep spawning")) return (UiIcons.Group.Enemies, "runner");
+            if (title.StartsWith("Build circle")) return (UiIcons.Group.Controls, "circle");
+            if (title.StartsWith("Units")) return (UiIcons.Group.Units, "archer");
+            if (title.StartsWith("Pile")) return (UiIcons.Group.Items, "wood");
+            if (title.StartsWith("Time")) return (UiIcons.Group.Controls, "sun");
+            if (title.StartsWith("Cheats")) return (UiIcons.Group.Controls, "star");
+            if (title.StartsWith("Frame")) return (UiIcons.Group.Controls, "frames");
+            if (title.StartsWith("Fight")) return (UiIcons.Group.Units, "hero_sword");
+            return (UiIcons.Group.Controls, title);
+        }
+
+        // A row of picture tiles, and one tile: its picture, its words in the tip (16 Nov, "Admin could have image too").
+        const int TilesPerRow = 6;
+        RectTransform TileRow()
+        {
+            var r = Row();
+            r.GetComponent<LayoutElement>().preferredHeight = 40;
+            r.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            return r;
+        }
+        Image Tile(RectTransform row, UiIcons.Group g, string kind, string tip, System.Action onClick)
+        {
+            var b = UiKit.Button(kind, row, tip, 12, onClick);
+            b.gameObject.AddComponent<LayoutElement>().preferredWidth = 40;
+            UiKit.Picture(b, g, kind, 3f);
+            UiKit.AddTip(b.gameObject, () => tip);
+            return b.GetComponent<Image>();
+        }
+        // An on or off as a tile: in colour with a bright frame when on, greyed when off.
+        void TileToggle(RectTransform row, UiIcons.Group g, string kind, string tip, System.Func<bool> get, System.Action<bool> set)
+        {
+            var b = UiKit.Button(kind, row, tip, 12, null);
+            b.gameObject.AddComponent<LayoutElement>().preferredWidth = 40;
+            var pic = UiKit.Picture(b, g, kind, 3f);
+            b.onClick.AddListener(() => set(!get()));
+            UiKit.AddTip(b.gameObject, () => tip + (get() ? ": on" : ": off"));
+            var frame = b.GetComponent<Image>();
+            refreshers.Add(() =>
+            {
+                bool on = get();
+                frame.color = on ? new Color(1f, 0.85f, 0.35f, 1f) : UiKit.TextDim;
+                frame.transform.GetChild(0).GetComponent<Image>().color = on ? new Color(0.45f, 0.34f, 0.14f) : UiKit.Panel;
+                pic.color = on ? Color.white : new Color(0.5f, 0.5f, 0.5f, 0.8f);
+            });
         }
 
         void Header(string text)

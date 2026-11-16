@@ -188,7 +188,9 @@ namespace Hollowtide.UI.Newcomer
             return 0;
         }
 
-        void Gather(Dictionary<string, int> refusals)
+        // The nearest known node with something left; with item, only a node that gives that item (content T0: stone is the
+        // quarry rocks, not the trees beside them).
+        void Gather(Dictionary<string, int> refusals, string item = null)
         {
             var st = sim.State;
             int best = 0; float bestD = float.MaxValue;
@@ -197,6 +199,7 @@ namespace Hollowtide.UI.Newcomer
                 if (!st.Nodes.IsAlive(i)) continue;
                 ref readonly var n = ref st.Nodes.Get(i);
                 if (n.Remaining <= 0 || !st.NodeKnown(n)) continue;
+                if (item != null && st.ItemName(n.Item) != item) continue;
                 float d = Math.Abs(n.Pos.x - st.Hero.Pos.x) + Math.Abs(n.Pos.y - st.Hero.Pos.y);
                 if (d < bestD) { bestD = d; best = n.Id; }
             }
@@ -320,6 +323,25 @@ namespace Hollowtide.UI.Newcomer
                         if (Once("walk " + T / (Tps * 5))) Do(new HeroMove(tv.Spot), "right click the marked spot", refusals);
                         return true;
                     }
+                // The night's enemies dead (content T0 "bow", "clump"): the bow shoots by itself, so he waits; with the sword he
+                // right clicks near them, the way the step says.
+                case "enemiesDead":
+                    {
+                        if (sim.State.Hero.Weapon != Weapon.Sword) return false;
+                        // Right click near them is a walk there: the step's arrow spot when it has one (arrowToEnemy).
+                        if (!tv.HasSpot) { if (metSaid.Add("no spot " + tv.GameId + " " + tv.Step)) Say("sword step with no spot to walk to (sim gives arrowToEnemy no Spot)"); return true; }
+                        if (Once("walk to them " + T / (Tps * 3))) Do(new HeroMove(tv.Spot), "right click near them", refusals);
+                        return true;
+                    }
+                // Something on his back (content T0 "chop", "dig"): gather that item, from a node that gives it.
+                case "heroCarrying":
+                    {
+                        if (!Allowed(allow, "hero:gather")) return false;
+                        var hc = sim.State.Hero;
+                        if (hc.State == HeroState.Gathering) return true;   // at it: let him work
+                        if (Once("gather " + item + " " + T / (Tps * 5))) Gather(refusals, item);
+                        return true;
+                    }
                 // Wood carried home by hand (content T0 "carry it home"): gather until his back is full, then unload at the fire.
                 case "handedToCore":
                     {
@@ -333,7 +355,7 @@ namespace Hollowtide.UI.Newcomer
                             if (Once("unload " + T / (Tps * 5))) Do(new HeroUnload(sim.State.Hearthfire.Id), "right click the fire to unload", refusals);
                             return true;   // on his way home: no gathering meanwhile
                         }
-                        if (!carrying && Allowed(allow, "hero:gather") && Once("gather " + T / (Tps * 5))) { Gather(refusals); return true; }
+                        if (!carrying && Allowed(allow, "hero:gather") && Once("gather " + T / (Tps * 5))) { Gather(refusals, item); return true; }
                         return carrying;
                     }
                 // The hero tutorial's triggers (content T0, sim bacb9c1): what his keys and the hero box do.

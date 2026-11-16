@@ -378,6 +378,9 @@ namespace Hollowtide.UI
             if (IsTouch) scaler.referenceResolution = new Vector2(1100, 620);
             safeRoot = UiKit.Rect("Safe", transform).Fill();
             top = new TopStrip(safeRoot, Catalog, speed => Send(new SetSpeed { speed = speed }), () => admin.Toggle());
+            // The next level's price, always on screen under "Level N" (16 Nov, design); a click opens the fire's card.
+            levelGoal = new LevelGoal(safeRoot, Catalog, 44f);
+            levelGoal.OnClick = () => { if (Game != null) Select(Game.State.hearthfire.id); };
             bar = new BuildBar(safeRoot, Catalog, PickRow, IsTouch);
             builtRing = Catalog.maxRing;
             selection = new SelectionPanel(safeRoot, Catalog, bar.Root.sizeDelta.y + 14f,
@@ -980,6 +983,8 @@ namespace Hollowtide.UI
             hints.Refresh(s);
             DrawMarks(s);
             top.Refresh(s, phaseLength);
+            levelGoal.Refresh(s);
+            top.VersionDown(levelGoal.Showing ? 50f : 0f);
             CountReds(s);
             top.ShowSound(Game.IsMusicOn, Game.IsSoundsOn);
             top.ShowEmbers(s.embers);
@@ -1182,6 +1187,8 @@ namespace Hollowtide.UI
         readonly List<Rect> spotLit = new List<Rect>();
         readonly List<string> litTokens = new List<string>();
         int selectedSent;
+        LevelGoal levelGoal;
+        public LevelGoal Goal => levelGoal;   // shots
         string selectedStep;
         public int SelectionSentFor => selectedSent;   // shots
 

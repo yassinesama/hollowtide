@@ -137,6 +137,13 @@ namespace Hollowtide.UI
             }
             if (versionStamp.text != words) versionStamp.text = words;
         }
+        // The build line steps down under the level goal while that shows (16 Nov).
+        public void VersionDown(float dy)
+        {
+            if (versionStamp == null) return;
+            float y = -H - 2 - dy;
+            if (Mathf.Abs(versionStamp.rectTransform.anchoredPosition.y - y) > 0.5f) versionStamp.rectTransform.anchoredPosition = new Vector2(-10, y);
+        }
         public void ShowNight(string words)
         {
             if (nightLine.text != words) nightLine.text = words;

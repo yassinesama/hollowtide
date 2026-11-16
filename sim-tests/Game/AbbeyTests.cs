@@ -59,14 +59,35 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Surviving_night_4_wins_at_its_dawn()
+        public void No_night_wins_the_nights_past_the_last_grow_and_the_score_counts_the_nights_survived()
         {
+            // Content e312358: "noWin", afterLastNight (counts x1.2 and strength x1.1 a night past night 9, a pool boss every 2 nights).
             var sim = New();
-            Assert.Equal(4, sim.State.Clock.TotalNights);
-            for (int n = 0; n < 4; n++) { Assert.True(sim.Apply(new DebugSkipNight()).Ok); Assert.Equal(Outcome.Running, sim.Outcome); }
-            Assert.Equal(4, sim.State.Clock.Day);
-            Assert.True(sim.Apply(new DebugSkipNight()).Ok);
-            Assert.Equal(Outcome.Won, sim.Outcome);
+            Assert.Equal(0, sim.State.Clock.TotalNights);                                        // no last night
+            int nine = Count(sim, 9, "runner");
+            Assert.InRange(Count(sim, 10, "runner"), (int)(nine * 1.2) - 2, (int)(nine * 1.2) + 2);   // each rift's rows x1.2, each rounded
+            Assert.Equal(sim.NightStrength(9) * 1.1f, sim.NightStrength(10), 3);
+            Assert.Equal(sim.NightStrength(9) * 1.21f, sim.NightStrength(11), 3);
+            var bosses = new System.Collections.Generic.List<(int enemy, string rift, float hpScale)>();
+            int ox = sim.Content.Tables.FindEnemy("rift_ox"), drake = sim.Content.Tables.FindEnemy("ember_drake");
+            sim.BossesOf(10, bosses); Assert.Empty(bosses);
+            sim.BossesOf(11, bosses); Assert.Equal((ox, "rift_b"), (bosses.Single().enemy, bosses.Single().rift)); Assert.Equal(1.875f, bosses.Single().hpScale, 3);
+            sim.BossesOf(13, bosses); Assert.Equal((drake, "rift_a"), (bosses.Single().enemy, bosses.Single().rift)); Assert.Equal(1.875f, bosses.Single().hpScale, 3);
+            sim.BossesOf(15, bosses); Assert.Equal(ox, bosses.Single().enemy); Assert.Equal(1.5f * 1.25f * 1.25f, bosses.Single().hpScale, 3);
+            sim.ComingWave(11, out int boss); Assert.Equal(ox, boss);
+
+            while (sim.State.Clock.Day < 12) { Assert.True(sim.Apply(new DebugSkipNight()).Ok); Assert.Equal(Outcome.Running, sim.Outcome); }
+            Assert.Equal(12, sim.State.NightsSurvived);                                         // night 0 to night 11
+            Assert.Null(sim.State.Score);
+            for (int t = 0; t < 20 * 300 && sim.State.Clock.Phase != Phase.Night; t++) sim.Tick();
+            for (int t = 0; t < 20 * 10; t++) sim.Tick();
+            sim.World.GoalRef.Hp = 0;
+            sim.Tick();
+            Assert.Equal(Outcome.Lost, sim.Outcome);
+            var score = sim.State.Score;
+            Assert.Equal(12, score.NightsSurvived);
+            Assert.InRange(score.SecondsInLastNight, 9f, 11f);
+            Assert.True(score.FireHpAtLastDawn > 0);
         }
 
         [Fact]
@@ -83,7 +104,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Next_night_changes_the_coming_nights_count_is_logged_and_stops_once_the_last_night_begins()
+        public void Next_night_changes_the_coming_nights_count_and_is_logged()
         {
             var sim = New();                                        // night 0 is on: the coming night is 1
             Assert.True(sim.Apply(new DebugFireImmortal(true)).Ok);
@@ -105,10 +126,8 @@ namespace Hollowtide.Sim.Tests.Game
             for (int t = 0; t < 20 * 90; t++) foreach (var e in sim.Tick()) if (e.Type == (int)EventType.WaveStarted) runners += e.Other;
             Assert.Equal(14, runners);                              // 12 runners and 2 bats came out of rift A
 
-            while (sim.State.Clock.Day < 4) Assert.True(sim.Apply(new DebugSkipNight()).Ok);
-            Assert.Equal(Outcome.Running, sim.Outcome);
-            for (int t = 0; t < 20 * 200 && sim.State.Clock.Phase != Phase.Night; t++) sim.Tick();
-            Assert.Equal("no_night_coming", sim.Apply(new DebugSetNextNight("runner", 1)).Reason);
+            while (sim.State.Clock.Day < 12) Assert.True(sim.Apply(new DebugSkipNight()).Ok);   // nights without end: always a coming night
+            Assert.True(sim.Apply(new DebugSetNextNight("runner", 1)).Ok);
         }
 
         [Fact]

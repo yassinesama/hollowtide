@@ -213,6 +213,10 @@ namespace Hollowtide.Game
         public IReadOnlyList<NightGroup> NextNight => nextNight;
         /// <summary>16 Nov, night trials: the last night's result (null until a night ends in trials), kept until the next one ends.</summary>
         public NightResult NightResult => sim.nightResult;
+        /// <summary>16 Nov: the run's score once it has ended (null before): nights survived, seconds held in the night lost, fire at the last dawn.</summary>
+        public RunScore Score => sim.runScore;
+        /// <summary>Nights survived so far (the score while the run goes on).</summary>
+        public int NightsSurvived => sim.nightsSurvived;
         /// <summary>The attempt of the night under way, or of the last one played (1 the first): "Night 3, try 2".</summary>
         public int NightAttempt => sim.nightAttempt;
         /// <summary>RetryNight would work now (trials on and the dusk of RetryTarget kept).</summary>
@@ -742,7 +746,7 @@ namespace Hollowtide.Game
             c.SeasonIndex = sim.seasonIndex;
             c.Season = sim.Season.Name;
             c.Speed = sim.speed;
-            c.TotalNights = sim.Map.LastNight > 0 ? sim.Map.LastNight : sim.Content.Calendar.TotalNights;   // 16 Nov: the map's lastNight when it has one
+            c.TotalNights = sim.Map.NoWin ? 0 : sim.Map.LastNight > 0 ? sim.Map.LastNight : sim.Content.Calendar.TotalNights;   // 16 Nov: the map's lastNight when it has one; 0 nights without end
             Outcome = sim.outcome;
 
             var h = Hearthfire;

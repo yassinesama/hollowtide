@@ -163,6 +163,8 @@ namespace Hollowtide.Game
         [SaveAdded(4)] public bool OpensAtNight;
         /// <summary>16 Nov, the abbey ("lastNight"): surviving this night wins at the next dawn; 0: the calendar's nights.</summary>
         [SaveAdded(4)] public int LastNight;
+        /// <summary>16 Nov, the abbey without end ("noWin"): no night wins; the score is the nights survived.</summary>
+        [SaveAdded(6)] public bool NoWin;
         /// <summary>
         /// 16 Nov, the abbey: maps/&lt;map&gt;-nights.txt beside the map file, read at every restart. A header "night &lt;kind&gt; ..." then one line a night,
         /// "&lt;night&gt; &lt;count&gt; ...": each count is that kind's whole night over all open rifts, in place of the map's; groups, spacing and bosses
@@ -336,6 +338,7 @@ namespace Hollowtide.Game
             m.StartLevel = J.I(j, "startLevel", 1);
             m.OpensAtNight = J.B(j, "opensAtNight", false);
             m.LastNight = J.I(j, "lastNight", 0);
+            m.NoWin = J.B(j, "noWin", false);
             if (j["prebuilt"] is JObject pb)
             {
                 var p = new Prebuilt();
@@ -393,6 +396,19 @@ namespace Hollowtide.Game
     /// <summary>One kind in a night's wave: how many, in how many groups, how far apart. Each group comes out whole, as a swarm.</summary>
     public sealed class WaveEntry { public int Enemy; public int Count; public int Groups = 1; public float SecondsApart; }
 
+    /// <summary>
+    /// 16 Nov ("afterLastNight", content e312358): with L the last listed night, night L+i repeats night L's byRift rows, counts times
+    /// CountGrowth^i (rounded), enemy strength times StrengthGrowth^i on top of night L's. When i is a multiple of BossEvery the k-th boss comes
+    /// (k from 0): BossPool[k mod size] on its rift, its hit points times its last hand made hpScale (1 if none) times BossHpGrowth to the
+    /// number of times it has come since L (its first time counts 1).
+    /// </summary>
+    public sealed class AfterLastNight
+    {
+        public float CountGrowth = 1.2f, StrengthGrowth = 1.1f, BossHpGrowth = 1.25f;
+        public int BossEvery = 2;
+        public readonly List<(int enemy, string rift)> BossPool = new List<(int, string)>();
+    }
+
     public sealed class NightWaves
     {
         public int Night;
@@ -421,6 +437,8 @@ namespace Hollowtide.Game
         /// <summary>10 Nov: a few enemies kept near each rift by day ("roamers": [{enemy, count, rift, radiusTiles}]).</summary>
         public readonly List<RoamerGroup> Roamers = new List<RoamerGroup>();
         public readonly List<NightWaves> Nights = new List<NightWaves>();
+        /// <summary>16 Nov, the abbey without end ("afterLastNight"): how the nights past the last listed one grow. Null: the old nightlyGrowth on per rift rows.</summary>
+        [SaveAdded(6)] public AfterLastNight AfterLast;
         /// <summary>A map's few enemies by day. Null: none.</summary>
         public DayTrickle Day;
     }
@@ -1007,6 +1025,17 @@ namespace Hollowtide.Game
         {
             var w = new WavesConfig { NightlyGrowth = J.F(waves, "nightlyGrowth", Waves.NightlyGrowth), NightlyStrength = J.F(waves, "nightlyStrength", Waves.NightlyStrength), OneRiftPerNight = waves["oneRiftPerNight"] != null && (bool)waves["oneRiftPerNight"] };
             ReadNights(waves, Tables, null, w, "map " + mapName);
+            if (waves["afterLastNight"] is JObject al)
+            {
+                w.AfterLast = new AfterLastNight { CountGrowth = J.F(al, "countGrowth", 1.2f), StrengthGrowth = J.F(al, "strengthGrowth", 1.1f), BossHpGrowth = J.F(al, "bossHpGrowth", 1.25f), BossEvery = Math.Max(1, J.I(al, "bossEveryNights", 2)) };
+                if (al["bossPool"] is JArray pool)
+                    foreach (JObject bp in pool)
+                    {
+                        int ek = Tables.FindEnemy(J.S(bp, "enemy"));
+                        if (ek < 0) throw new ContentException($"map {mapName} afterLastNight names unknown boss {J.S(bp, "enemy")}");
+                        w.AfterLast.BossPool.Add((ek, J.S(bp, "rift")));
+                    }
+            }
             if (waves["roamers"] is JArray roamers)
                 foreach (JObject ro in roamers)
                 {

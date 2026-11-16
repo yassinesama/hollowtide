@@ -51,6 +51,14 @@ namespace Hollowtide.Game
         public readonly List<WaveEntry> NextWave = new List<WaveEntry>();
     }
 
+    /// <summary>16 Nov, the abbey without end: the score at the run's end. Nights survived first; on a tie, more seconds held in the night lost, then more fire at the last dawn.</summary>
+    public sealed class RunScore
+    {
+        public int NightsSurvived, FireHpAtLastDawn;
+        public float SecondsInLastNight;
+        public bool Won;
+    }
+
     public sealed class Ruin
     {
         public int Id;
@@ -302,6 +310,8 @@ namespace Hollowtide.Game
         /// </summary>
         internal float NightStrength(int night)
         {
+            var lastListed = Waves.AfterLast != null ? LastListed() : null;
+            if (Endless(night, lastListed)) return NightStrength(lastListed.Night) * (float)Math.Pow(Waves.AfterLast.StrengthGrowth, night - lastListed.Night);   // 16 Nov: grown nights
             float f = 1f, s = Waves.NightlyStrength;
             for (int i = 1; i < night; i++) f *= s;
             return f;
@@ -426,6 +436,8 @@ namespace Hollowtide.Game
         {
             if (outcome != Outcome.Running) return;
             outcome = o;
+            // 16 Nov, the abbey without end: the score, with what a tie needs (seconds held in the night lost, the fire at the dawn before).
+            runScore = new RunScore { NightsSurvived = nightsSurvived, SecondsInLastNight = phase == Phase.Night ? (TickCount - nightStartTick) * SimTime.Dt : 0f, FireHpAtLastDawn = fireHpAtLastDawn, Won = o == Outcome.Won };
             events.Add(o == Outcome.Won ? (int)EventType.RunWon : (int)EventType.RunLost, 0, 0, 0, 0, Map.Hearthfire);
         }
 
@@ -472,6 +484,40 @@ namespace Hollowtide.Game
         /// <summary>The night whose dawn wins: the map's lastNight (16 Nov, the abbey), else the calendar's nights and any extra ones.</summary>
         internal int LastNight => Map.LastNight > 0 ? Map.LastNight : Content.Calendar.TotalNights + options.ExtraNights;
 
+        /// <summary>The last listed night, or null.</summary>
+        NightWaves LastListed()
+        {
+            NightWaves last = null;
+            foreach (var n in Waves.Nights) if (last == null || n.Night > last.Night) last = n;
+            return last;
+        }
+
+        /// <summary>16 Nov: a night past the last listed one on a map whose nights grow by afterLastNight.</summary>
+        bool Endless(int night, NightWaves last) => Waves.AfterLast != null && last != null && last.ByRift != null && night > last.Night;
+
+        [NotSaved] readonly List<(int enemy, string rift, float hpScale)> bossScratch = new List<(int, string, float)>(4);   // scratch, never game state
+
+        /// <summary>The night's bosses past "boss": its own "bosses", or on a grown night the pool's turn (see AfterLastNight). Into list, cleared first.</summary>
+        internal void BossesOf(int night, List<(int enemy, string rift, float hpScale)> list)
+        {
+            list.Clear();
+            var own = NightOf(night);
+            if (own != null) { if (own.Bosses != null) list.AddRange(own.Bosses); return; }
+            var last = LastListed();
+            if (!Endless(night, last)) return;
+            var al = Waves.AfterLast;
+            int i = night - last.Night;
+            if (al.BossPool.Count == 0 || i % al.BossEvery != 0) return;
+            int k = i / al.BossEvery - 1;
+            var (enemy, rift) = al.BossPool[k % al.BossPool.Count];
+            float hand = 1f;
+            int handNight = -1;
+            foreach (var n in Waves.Nights)
+                if (n.Bosses != null && n.Night > handNight)
+                    foreach (var b in n.Bosses) if (b.enemy == enemy) { hand = b.hpScale; handNight = n.Night; }
+            list.Add((enemy, rift, hand * (float)Math.Pow(al.BossHpGrowth, k / al.BossPool.Count + 1)));
+        }
+
         /// <summary>The map's or ring's row for this night, or null when it has none (a night past the list grows the last).</summary>
         NightWaves NightOf(int night)
         {
@@ -483,6 +529,10 @@ namespace Hollowtide.Game
         /// <summary>Dawn: the run is won after the last night, otherwise the next day starts (and maybe the next season).</summary>
         internal int nightsSurvived;
 
+        /// <summary>16 Nov: the tick the night under way began, the fire's hit points at the last dawn, and the run's score once it ends (null before).</summary>
+        [SaveAdded(6)] internal int nightStartTick, fireHpAtLastDawn;
+        [SaveAdded(6)] internal RunScore runScore;
+
         /// <summary>The night is past its time and a necromancer still lives, so dawn waits (State.Clock.NightHeld).</summary>
         internal bool nightHeld;
 
@@ -493,7 +543,8 @@ namespace Hollowtide.Game
             nightsSurvived++;
             activeRift = -1;
             World.ClearSpawnJobs(); // the wave is over: whoever has not come out yet stays in the rift
-            if (day >= LastNight && Map.Endless == null) { End(Outcome.Won); return; }
+            fireHpAtLastDawn = (int)Math.Ceiling(World.Goal.Hp);
+            if (day >= LastNight && Map.Endless == null && !Map.NoWin) { End(Outcome.Won); return; }   // 16 Nov: "noWin", the score is the nights survived
             day++;
             int perSeason = Math.Max(1, Content.Calendar.NightsPerSeason);
             int newSeason = Map.Endless != null
@@ -557,12 +608,15 @@ namespace Hollowtide.Game
             NightWaves found = null, last = null;
             foreach (var n in nights) { if (n.Night == night) found = n; if (last == null || n.Night > last.Night) last = n; }
             found = OverrideOf(night) ?? found;   // 16 Nov: a wave given by RetryNight or SetNightWave
+            float grown = 1f;
+            bool endless = false;
+            if (found == null && Endless(night, last)) { found = last; endless = true; grown = (float)Math.Pow(Waves.AfterLast.CountGrowth, night - last.Night); }   // 16 Nov: past the last night, it grows
             if (found != null && found.ByRift != null)
             {
                 // 16 Nov, the abbey's design: this rift's own rows, whole night for it (rift -1: none, the caller sums the rifts).
-                boss = found.Boss; bossRift = found.BossRift;
+                boss = endless ? -1 : found.Boss; bossRift = found.BossRift;
                 if (rift < 0) return;
-                foreach (var (name, e) in found.ByRift) if (name == rifts[rift].Name) AddRow(into, e, e.Count);
+                foreach (var (name, e) in found.ByRift) if (name == rifts[rift].Name) AddRow(into, e, endless ? (int)Math.Round(e.Count * grown) : e.Count);
                 if (Map.NightCounts != null) foreach (var (n, enemy, count) in Map.NightCounts) if (n == night) SetNightCount(into, night, Content.Tables.FindEnemy(enemy), count, false, ordinal);
                 if (nightCounts != null) foreach (var kv in nightCounts) if ((int)(kv.Key >> 16) == night) SetNightCount(into, night, (int)(kv.Key & 0xFFFF), kv.Value, false, ordinal);
                 if (waveMultiplier != 1f) foreach (var e in into) e.Count = Math.Max(0, (int)Math.Round(e.Count * waveMultiplier));
@@ -707,6 +761,7 @@ namespace Hollowtide.Game
             NightWaves found = null, last = null;
             foreach (var n in Waves.Nights) { if (n.Night == night) found = n; if (last == null || n.Night > last.Night) last = n; }
             found = OverrideOf(night) ?? found;
+            if (found == null && Endless(night, last)) found = last;
             return ((found ?? last)?.Total ?? false) || found?.ByRift != null;   // a byRift night has its own counts per rift: no bonus for closed ones either
         }
 
@@ -749,6 +804,7 @@ namespace Hollowtide.Game
         {
             if (tutorial != null || Map.Endless != null) return 0;
             int night = phase == Phase.Night ? day + 1 : day;
+            if (Map.NoWin) return night;   // 16 Nov: nights without end
             return night > (Map.LastNight > 0 ? Map.LastNight : Content.Calendar.TotalNights) ? 0 : night;
         }
 
@@ -757,7 +813,7 @@ namespace Hollowtide.Game
         {
             int open = 0, closed = 0;
             for (int i = 0; i < rifts.Count; i++) { if (Live(i, night)) open++; else if (!rifts[i].Open) closed++; }
-            var byRift = NightOf(night);
+            var byRift = NightOf(night) ?? (Endless(night, LastListed()) ? LastListed() : null);
             if (byRift?.ByRift != null)
             {
                 // 16 Nov: the sum of every rift live that night, each with its own rows; the first of "bosses" when "boss" is not set.
@@ -774,7 +830,7 @@ namespace Hollowtide.Game
                         if (!added) { AddRow(comingScratch, e, e.Count); }
                     }
                 }
-                if (boss < 0 && byRift.Bosses != null && byRift.Bosses.Count > 0) boss = byRift.Bosses[0].enemy;
+                if (boss < 0) { BossesOf(night, bossScratch); if (bossScratch.Count > 0) boss = bossScratch[0].enemy; }
                 return comingScratch;
             }
             if (NightIsTotal(night))
@@ -975,6 +1031,7 @@ namespace Hollowtide.Game
 
         void StartNight()
         {
+            nightStartTick = TickCount;
             if (Map.Endless != null) return; // the endless map has no nightly waves
             if (World.Rules >= World.RulesGroups) World.Releasing = true;   // level 12: the ones sheltered at dawn march first
             if (gatheredNight == day) { ReleaseGathered(); return; } // it came out by day and leaves on its schedule
@@ -1015,11 +1072,10 @@ namespace Hollowtide.Game
                 }
                 bool hasBoss = boss >= 0 && bossRift == i;
                 if (hasBoss) { World.AddSpawnJob(r.Pos, boss, 1, 0, i + 1, RiftFacing(i), gather ? GatherRadius : 0f); total++; }
-                var more = NightOf(day)?.Bosses;
-                if (more != null)
-                    foreach (var (bk, bossAt, scale) in more)
+                BossesOf(day, bossScratch);
+                foreach (var (bk, bossAt, scale) in bossScratch)
                     {
-                        if (bossAt != r.Name) continue;   // 16 Nov ("bosses"): each out of its own rift, its hit points times hpScale
+                        if (bossAt != r.Name) continue;   // 16 Nov ("bosses", and afterLastNight's pool): each out of its own rift, its hit points times hpScale
                         World.AddSpawnJob(r.Pos, bk, 1, 0, i + 1, RiftFacing(i), gather ? GatherRadius : 0f, hpScale: scale);
                         total++;
                         if (!hasBoss) { hasBoss = true; boss = bk; }

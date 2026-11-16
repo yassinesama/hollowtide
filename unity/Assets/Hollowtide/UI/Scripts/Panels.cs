@@ -638,6 +638,8 @@ namespace Hollowtide.UI
         public System.Action OnPlayAgain;
         // True while the end of night panel covers a defeat: the game over screen stays away (16 Nov).
         public bool HideEnd;
+        // True while the end of night panel shows: no phase banner over it.
+        public bool HideAll;
         // Sim point to screen pixels for the dusk arrows (null behind the camera); unset: compass arrows.
         public System.Func<Vector2, Vector2?> ToScreen;
         readonly Image[] wakeArrows = new Image[2];
@@ -754,7 +756,7 @@ namespace Hollowtide.UI
             if (c.phase != lastPhase) { lastPhase = c.phase; shownAt = Time.unscaledTime; }
             float age = Time.unscaledTime - shownAt;
             bool show = c.phase == UiPhase.Dusk || age < 3.5f;
-            if (s.result != UiRunResult.Playing) show = false;
+            if (s.result != UiRunResult.Playing || HideAll) show = false;
             banner.gameObject.SetActive(show);
             if (!show) WakesWords = null;
             if (show)

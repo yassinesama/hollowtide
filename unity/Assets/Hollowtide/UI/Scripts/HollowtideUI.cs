@@ -1043,8 +1043,9 @@ namespace Hollowtide.UI
             float coverUnits = CoverUnits();
             banners.Under(coverUnits);
             tutorial?.Under(coverUnits);
-            nightPanel.Refresh(s.nightResult);
+            nightPanel.Refresh(s.nightResult, s.clock.phase);
             banners.HideEnd = nightPanel.CoversDefeat;
+            banners.HideAll = nightPanel.Showing;   // the dawn banner said the same; it sat on the panel's top edge (16 Nov)
             banners.Refresh(s);
             OrdersFrame(s, input);
             FocusFrame(s, input, ended);

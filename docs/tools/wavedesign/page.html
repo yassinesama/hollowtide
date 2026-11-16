@@ -67,6 +67,22 @@ body.picking .cell .place{display:inline-block;font-size:12px;padding:4px 8px;ba
 .chip button.hp{background:#3b1d1d;border-color:#7f1d1d;font-size:12px}
 .ghost{position:fixed;z-index:60;pointer-events:none;width:52px;height:52px;opacity:.85;transform:translate(-50%,-50%)}
 .addrow{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.season{border-radius:999px;padding:0 8px;font-size:11px;font-weight:700}
+.season.summer{background:#713f12;color:#fde68a}.season.autumn{background:#7c2d12;color:#fed7aa}.season.winter{background:#1e3a5f;color:#bfdbfe}.season.spring{background:#14532d;color:#bbf7d0}
+.growbox{grid-column:1/-1;background:#1b2029;border:2px dashed #64748b;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.growbox .gt{font-weight:800;font-size:15px}
+.gf{display:flex;flex-wrap:wrap;gap:8px}
+.gf label{display:flex;align-items:center;gap:5px;background:#12151c;border:1px solid #3a4252;border-radius:8px;padding:4px 8px}
+.gf input{width:4.2em;background:#0b0e13;color:#e6e9ef;border:1px solid #3a4252;border-radius:6px;padding:2px 4px;font:inherit;font-weight:700;text-align:center}
+.pool{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pb{display:flex;align-items:center;gap:4px;background:#26161a;border:2px solid #ef4444;border-radius:9px;padding:2px 5px}
+.pb img{width:28px;height:28px}
+.pb select,.gadd select{background:#0b0e13;color:#e6e9ef;border:1px solid #3a4252;border-radius:6px;font:inherit}
+.ghost-row{opacity:.62}
+.gcell{min-height:56px;border-radius:10px;padding:6px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}.gcell.a{background:#0f2a28}.gcell.b{background:#2c1a10}
+.ghost-row.meta,.ghost-row.cell{border:2px dashed #475569}
+.ghost-row .chip input{pointer-events:none}
+.gtag{background:#334155;color:#e2e8f0;border-radius:6px;padding:0 6px;font-size:11px}
 .live{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:8px 12px;border-radius:10px;background:#1b2029;border:1px solid #262c38;font-weight:600}
 .live .dot{width:12px;height:12px;border-radius:50%;background:#475569;flex:none}
 .live.on{border-color:#16a34a;background:#0f2417}.live.on .dot{background:#22c55e;box-shadow:0 0 8px #22c55e}
@@ -155,7 +171,7 @@ body.picking .cell .place{display:inline-block;font-size:12px;padding:4px 8px;ba
 var D = /*DATA*/;
 var CARD = {}; D.cards.forEach(function (c) { CARD[c.key] = c; });
 var DEF = {}; D.defs.forEach(function (d) { DEF[d.id] = d; });
-var waves = [], dirty = false, saved = null, picked = null, maxThreat = 1;
+var waves = [], dirty = false, saved = null, picked = null, maxThreat = 1, growth = JSON.parse(JSON.stringify(D.growthDefault)), PREVIEW = 3;
 
 /*COMMON_JS*/
 function drawTray() {
@@ -174,8 +190,60 @@ function drawTray() {
 
 function threatOf(list) { return list.reduce(function (s, e) { var c = CARD[e.enemy]; return s + (c ? c.threat * e.count * (e.hpScale || 1) : 0); }, 0); }
 
+function seasonOf(n) {
+  var S = D.seasons, per = S.nightsPerSeason || 3;
+  return n < 1 ? S.order[0] : S.order[Math.floor((n - 1) / per) % S.order.length];
+}
+function seasonChip(n) {
+  var s = seasonOf(n), sc = (D.seasons.seasons[s] || {}).nightScale || 1;
+  return '<span class="tip season ' + s + '" tabindex="0">' + s + '<span class="pop">' + title(s) + " (night " + n + "). " + D.seasons.nightsPerSeason + " nights a season, in the order " + D.seasons.order.join(", ") + ". A " + s + " night lasts " + (sc === 1 ? "the normal time" : sc + " times as long") + " (seasons.json).</span></span>";
+}
+// What the game will send after the last hand made night (content's rule, hand_maps.py): each night repeats the last
+// one per rift, counts times countGrowth and strength times strengthGrowth, compounding; every bossEveryNights nights the
+// next boss of the pool on its rift, its life times bossHpGrowth each time it comes back. A preview: the game decides.
+function grownNights(k) {
+  var last = waves[waves.length - 1], g = growth, out = [];
+  if (!last) return out;
+  var bossBase = {};
+  waves.forEach(function (w) { ["rift_a", "rift_b"].forEach(function (r) { w[r].forEach(function (e) { if ((CARD[e.enemy] || {}).boss) bossBase[e.enemy] = e.hpScale || 1; }); }); });
+  var came = {};
+  for (var i = 1; i <= k; i += 1) {
+    var n = {night: last.night + i, fire: last.fire, strength: Math.pow(g.strengthGrowth, i), grown: true};
+    ["rift_a", "rift_b"].forEach(function (r) {
+      n[r] = last[r].filter(function (e) { return !(CARD[e.enemy] || {}).boss; }).map(function (e) { return {enemy: e.enemy, count: Math.round(e.count * Math.pow(g.countGrowth, i))}; });
+    });
+    if (g.bossEveryNights > 0 && g.bossPool.length && i % g.bossEveryNights === 0) {
+      var idx = i / g.bossEveryNights - 1, pb = g.bossPool[idx % g.bossPool.length];
+      came[pb.enemy] = (came[pb.enemy] || 0) + 1;
+      var hp = (bossBase[pb.enemy] || 1) * Math.pow(g.bossHpGrowth, came[pb.enemy]);
+      (n[pb.rift] || n.rift_a).push({enemy: pb.enemy, count: 1, hpScale: Math.round(hp * 100) / 100});
+    }
+    out.push(n);
+  }
+  return out;
+}
+function fmt(x) { return Math.round(x * 100) / 100; }
+function drawGrowth() {
+  var g = growth, lastN = waves.length ? waves[waves.length - 1].night : 0;
+  var h = '<div class="growbox"><div class="gt">After night ' + lastN + ', the game grows the waves by itself <span class="tip" tabindex="0">&#9432;<span class="pop">Each new night repeats night ' + lastN + " on each side with more enemies and stronger ones, and brings a boss from the list every few nights. Example with your numbers: " +
+    (waves.length && waves[waves.length - 1].rift_a.length ? waves[waves.length - 1].rift_a[0].count + " " + ((CARD[waves[waves.length - 1].rift_a[0].enemy] || {}).name || "") + " west become " + Math.round(waves[waves.length - 1].rift_a[0].count * g.countGrowth) + " the next night and " + Math.round(waves[waves.length - 1].rift_a[0].count * g.countGrowth * g.countGrowth) + " the night after. " : "") +
+    "Content's map maker copies these numbers into the map; the sim plays them. Nights you add by hand come before the growing starts.</span></span></div>";
+  h += '<div class="gf">';
+  h += '<label class="tip" tabindex="0">more enemies each night &#215;<input type="number" step="0.05" min="1" data-g="countGrowth" value="' + g.countGrowth + '"><span class="pop">How many more enemies each night: 1.2 means 20% more, so 100 runners become 120, then 144.</span></label>';
+  h += '<label class="tip" tabindex="0">stronger each night &#215;<input type="number" step="0.05" min="1" data-g="strengthGrowth" value="' + g.strengthGrowth + '"><span class="pop">How much tougher each enemy gets each night: 1.1 means 10% more life, so a runner with 30 life has 33, then 36.</span></label>';
+  h += '<label class="tip" tabindex="0">a boss every<input type="number" step="1" min="0" data-g="bossEveryNights" value="' + g.bossEveryNights + '">nights<span class="pop">2 means a boss every second grown night. 0 means no boss after the hand made nights.</span></label>';
+  h += '<label class="tip" tabindex="0">boss life &#215;<input type="number" step="0.05" min="1" data-g="bossHpGrowth" value="' + g.bossHpGrowth + '">each return<span class="pop">Each time a boss from the list comes back it has this much more life: 1.25 means a 2000 life ox comes back with 2500, then 3125.</span></label>';
+  h += "</div>";
+  h += '<div class="pool"><span class="small">Bosses, in turn:</span>' + g.bossPool.map(function (b, i) {
+    return '<span class="pb"><span class="tip" tabindex="0" data-card="' + b.enemy + '"><img src="' + ic("Enemies/" + b.enemy) + '" alt=""></span>' + esc((CARD[b.enemy] || {name: b.enemy}).name) +
+      '<select data-pr="' + i + '"><option value="rift_a"' + (b.rift === "rift_a" ? " selected" : "") + '>west</option><option value="rift_b"' + (b.rift === "rift_b" ? " selected" : "") + '>south east</option></select><button type="button" class="x" data-pdel="' + i + '">x</button></span>';
+  }).join("") + '<span class="gadd"><select id="padd"><option value="">+ add a boss</option>' + D.cards.filter(function (c) { return c.boss; }).map(function (c) { return '<option value="' + c.key + '">' + esc(c.name) + "</option>"; }).join("") + "</select></span></div>";
+  return h + "</div>";
+}
+
 function drawGrid() {
-  maxThreat = Math.max.apply(null, waves.map(function (w) { return threatOf(w.rift_a) + threatOf(w.rift_b); }).concat([1]));
+  var grown = grownNights(PREVIEW);
+  maxThreat = Math.max.apply(null, waves.concat(grown).map(function (w) { return (threatOf(w.rift_a) + threatOf(w.rift_b)) * (w.strength || 1); }).concat([1]));
   var h = '<div class="corner"></div><div class="head a">Rift A, west</div><div class="head b">Rift B, south east</div>';
   waves.forEach(function (w, wi) {
     var ta = threatOf(w.rift_a), tb = threatOf(w.rift_b), last = wi === waves.length - 1;
@@ -184,7 +252,7 @@ function drawGrid() {
     var unl = D.defs.filter(function (d) { return d.level <= w.fire && d.ring <= D.maxRing; }).map(function (d) { return d.icon; });
     unl = unl.filter(function (x, i) { return unl.indexOf(x) === i; }).map(function (x) { return '<img src="' + ic(x) + '" alt="">'; }).join("");
     var why = D.why[w.night] ? '<span class="tip" tabindex="0">&#9432;<span class="pop">Proposal: ' + esc(D.why[w.night]) + "</span></span>" : "";
-    h += '<div class="meta"><div class="n"><span>Night ' + w.night + " " + why + "</span>" + (last && waves.length > 1 ? '<button type="button" data-del="' + wi + '">x</button>' : "") + "</div>";
+    h += '<div class="meta' + (w.grown ? " ghost-row" : "") + '"><div class="n"><span>Night ' + w.night + " " + why + "</span>" + seasonChip(w.night) + (last && waves.length > 1 ? '<button type="button" data-del="' + wi + '">x</button>' : "") + "</div>";
     h += '<span class="tip diff" tabindex="0"><b class="a" style="width:' + (100 * ta / maxThreat) + '%"></b><b class="b" style="width:' + (100 * tb / maxThreat) + '%"></b><span class="pop">Trouble this night, an estimate: ' + Math.round(ta + tb) + " runners worth (west " + Math.round(ta) + ", south east " + Math.round(tb) + "). One runner is 1. A kind counts its life against a runner's 30, times 1.5 if it flies, times 1.5 with a shield, plus 15% per thing it cannot be hurt by. A boss counts its strength too.</span></span>";
     h += '<span class="dnum">' + Math.round(ta + tb) + " runners worth</span>";
     h += '<span class="tip fire" tabindex="0">' + fire + '<span class="pop">The fire level you expect the player to have by this night. The player grows the fire with wood, so this is a guess you set. Click a flame to change it. The icons under it are the defences that level unlocks on this map.</span></span>';
@@ -202,9 +270,25 @@ function drawGrid() {
     });
     h += '<div class="runs" data-night="' + w.night + '"></div>';
   });
-  h += '<div class="addrow"><button type="button" id="grow">+ add a night (last one, 20% more, no boss)</button><button type="button" id="empty">+ add an empty night</button></div>';
+  h += '<div class="addrow"><button type="button" id="grow">+ add a night by hand (the last one, &#215;' + growth.countGrowth + ', no boss)</button><button type="button" id="empty">+ add an empty night</button></div>';
+  h += drawGrowth();
+  grown.forEach(function (w) {
+    var ta = threatOf(w.rift_a) * w.strength, tb = threatOf(w.rift_b) * w.strength;
+    h += '<div class="meta ghost-row"><div class="n"><span>Night ' + w.night + "</span>" + seasonChip(w.night) + '</div><span class="gtag">grown by the game, a preview</span>';
+    h += '<span class="tip diff" tabindex="0"><b class="a" style="width:' + (100 * ta / maxThreat) + '%"></b><b class="b" style="width:' + (100 * tb / maxThreat) + '%"></b><span class="pop">Trouble this night, an estimate, with the enemies ' + fmt(w.strength) + " times as strong: " + Math.round(ta + tb) + " runners worth.</span></span>";
+    h += '<span class="dnum">' + Math.round(ta + tb) + " runners worth, strength &#215;" + fmt(w.strength) + "</span></div>";
+    ["rift_a", "rift_b"].forEach(function (r) {
+      h += '<div class="gcell ' + (r === "rift_a" ? "a" : "b") + ' ghost-row">';
+      w[r].forEach(function (e) {
+        var c = CARD[e.enemy] || {name: e.enemy};
+        h += '<div class="chip ' + cls(c) + '"><span class="tip ci" tabindex="0" data-card="' + e.enemy + '"><img src="' + ic("Enemies/" + e.enemy) + '" alt="' + esc(c.name) + '"></span>' + (c.boss ? '<span class="bn">' + esc(c.name) + "</span>" : "") + "<b>" + e.count + "</b>" + (c.boss ? ' <span class="hp" style="background:#3b1d1d;border-radius:6px;padding:0 5px">' + Math.round(e.hpScale * 100) + "%</span>" : "") + "</div>";
+      });
+      if (!w[r].length) h += '<span class="hint">nothing</span>';
+      h += "</div>";
+    });
+  });
   document.getElementById("grid").innerHTML = h;
-  document.querySelectorAll(".meta").forEach(function (m, i) { m.dataset.night = waves[i].night; });
+  document.querySelectorAll(".meta:not(.ghost-row)").forEach(function (m, i) { m.dataset.night = waves[i].night; });
   document.querySelectorAll(".cell").forEach(function (c) { c.dataset.night = waves[+c.dataset.w].night; });
   drawLive();
 }
@@ -229,13 +313,14 @@ function fromProposal() {
 function load() {
   fetch("api/load").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
     waves = j.waves.map(function (w) { return {night: w.night, fire: w.fire || 2, rift_a: w.rift_a || [], rift_b: w.rift_b || []}; });
+    if (j.growth) growth = Object.assign(JSON.parse(JSON.stringify(D.growthDefault)), j.growth);
     saved = j.saved; dirty = false; setStatus("ok", "saved " + new Date(j.saved).toLocaleString()); drawGrid();
   }).catch(function () {
     waves = fromProposal(); dirty = false; setStatus("new", "the proposal, not saved yet"); drawGrid();
   });
 }
 function save() {
-  var body = {version: 1, saved: new Date().toISOString(), map: "abbey", rifts: ["rift_a", "rift_b"], waves: waves.map(function (w) {
+  var body = {version: 1, saved: new Date().toISOString(), map: "abbey", rifts: ["rift_a", "rift_b"], growth: growth, waves: waves.map(function (w) {
     function rows(l) { return l.filter(function (e) { return e.count > 0; }).map(function (e) { var o = {enemy: e.enemy, count: e.count}; ["hpScale", "groups", "secondsApart"].forEach(function (k) { if (e[k] != null) o[k] = e[k]; }); return o; }); }
     return {night: w.night, fire: w.fire, rift_a: rows(w.rift_a), rift_b: rows(w.rift_b)};
   })};
@@ -261,10 +346,11 @@ document.addEventListener("click", function (e) {
   if (card) { var k = card.dataset.k; picked = picked === k ? null : k; document.querySelectorAll(".card").forEach(function (c) { c.classList.toggle("sel", c.dataset.k === picked); }); document.body.classList.toggle("picking", !!picked); return; }
   if (t.classList.contains("place")) { var cell = t.closest(".cell"); if (picked) add(+cell.dataset.w, cell.dataset.r, picked); return; }
   if (t.dataset.f) { waves[+t.dataset.w].fire = +t.dataset.f; changed(+t.dataset.w); return; }
+  if (t.dataset.pdel) { growth.bossPool.splice(+t.dataset.pdel, 1); changed(); return; }
   if (t.dataset.del) { waves.splice(+t.dataset.del, 1); changed(); return; }
   if (t.id === "grow" || t.id === "empty") {
     var last = waves[waves.length - 1], n = {night: last.night + 1, fire: last.fire, rift_a: [], rift_b: []};
-    if (t.id === "grow") ["rift_a", "rift_b"].forEach(function (r) { n[r] = last[r].filter(function (x) { return !CARD[x.enemy].boss; }).map(function (x) { return {enemy: x.enemy, count: Math.ceil(x.count * 1.2)}; }); });
+    if (t.id === "grow") ["rift_a", "rift_b"].forEach(function (r) { n[r] = last[r].filter(function (x) { return !CARD[x.enemy].boss; }).map(function (x) { return {enemy: x.enemy, count: Math.ceil(x.count * growth.countGrowth)}; }); });
     waves.push(n); changed(); return;
   }
   if (t.id === "save") { save(); return; }
@@ -286,6 +372,10 @@ document.addEventListener("click", function (e) {
   }
 });
 document.addEventListener("change", function (e) {
+  var t = e.target;
+  if (t.dataset.g) { var v = +t.value; if (!(v >= 0)) return; growth[t.dataset.g] = t.dataset.g === "bossEveryNights" ? Math.round(v) : v; changed(); return; }
+  if (t.dataset.pr) { growth.bossPool[+t.dataset.pr].rift = t.value; changed(); return; }
+  if (t.id === "padd") { if (t.value) growth.bossPool.push({enemy: t.value, rift: "rift_a"}); changed(); return; }
   var chip = e.target.closest(".chip"); if (!chip) return;
   var v = Math.max(0, Math.round(+e.target.value || 0)); waves[+chip.dataset.w][chip.dataset.r][+chip.dataset.e].count = v; changed(+chip.dataset.w);
 });

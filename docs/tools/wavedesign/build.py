@@ -88,6 +88,12 @@ PROPOSAL_WHY = {
 NO_ICON = {"SWORD": "Sword"}
 
 
+# After the last hand made night the game grows the waves by itself (content's maker, hand_maps.py ABBEY_GROWTH, 16 Nov);
+# the page edits these numbers as "growth" in the save file. Same defaults as the maker.
+GROWTH_DEFAULT = {"countGrowth": 1.2, "strengthGrowth": 1.1, "bossEveryNights": 2, "bossHpGrowth": 1.25,
+                  "bossPool": [{"enemy": "rift_ox", "rift": "rift_b"}, {"enemy": "ember_drake", "rift": "rift_a"}]}
+
+
 def question_svg(name):
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="10" '
            'fill="#2a2f3a" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>'
@@ -196,7 +202,8 @@ def build():
                   "air": "a" in d[7], "ground": "g" in d[7], "level": d[8], "ring": d[9], "words": d[10]} for d in DEFS],
         "walls": [{"id": w[0], "name": w[1], "icon": w[2], "level": w[3], "words": w[4]} for w in WALLS],
         "icons": icons, "measured": measured, "maxRing": abbey.get("maxRing", 3),
-        "proposal": PROPOSAL, "why": PROPOSAL_WHY,
+        "proposal": PROPOSAL, "why": PROPOSAL_WHY, "seasons": json.loads((CONTENT / "seasons.json").read_text()),
+        "growthDefault": GROWTH_DEFAULT,
         "rifts": [{"id": "rift_a", "name": "Rift A", "where": "west"}, {"id": "rift_b", "name": "Rift B", "where": "south east",
                                                                            "opens": abbey["rifts"][1].get("opensNight", 0)}],
     }

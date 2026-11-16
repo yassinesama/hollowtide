@@ -119,6 +119,37 @@ namespace Hollowtide.UI
 
         // click false: no click sound, for a button whose own sound comes from the game (the pause menu
         // opens and closes on the pause toggle, which plays Paused and Unpaused).
+        // Pictures, not text (16 Nov, Yassine: "Stop with the text, have it as backup / tooltip hover"): a button shows a
+        // picture and its words go to the tip. Tip is the words of the picture under the mouse (or the one just tapped on a
+        // phone, for TipSeconds), read by HollowtideUI to show beside the pointer.
+        public static string Tip { get; private set; }
+        static float tipUntil;
+        public const float TipSeconds = 2.5f;
+        public static string TipNow => Tip != null && (tipUntil <= 0f || Time.unscaledTime < tipUntil) ? Tip : null;
+        public static void AddTip(GameObject g, System.Func<string> words)
+        {
+            var trig = g.GetComponent<UnityEngine.EventSystems.EventTrigger>() ?? g.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+            void On(UnityEngine.EventSystems.EventTriggerType type, System.Action act) { var e = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = type }; e.callback.AddListener(_ => act()); trig.triggers.Add(e); }
+            string shown = null;
+            On(UnityEngine.EventSystems.EventTriggerType.PointerEnter, () => { shown = words(); Tip = shown; tipUntil = 0f; });
+            On(UnityEngine.EventSystems.EventTriggerType.PointerExit, () => { if (Tip == shown && tipUntil <= 0f) Tip = null; });
+            // A tap (no hover on a phone): the words stay a moment.
+            On(UnityEngine.EventSystems.EventTriggerType.PointerDown, () => { if (Input.touchCount > 0) { shown = words(); Tip = shown; tipUntil = Time.unscaledTime + TipSeconds; } });
+        }
+
+        // The button's words hidden and a picture in their place (the words stay as the tip). Returns the picture.
+        public static Image Picture(Button b, UiIcons.Group group, string kind, float pad = 4f)
+        {
+            var t = b.GetComponentInChildren<Text>();
+            if (t != null) t.enabled = false;
+            var img = Image("picture", b.transform, Color.white);
+            img.raycastTarget = false;
+            img.rectTransform.Fill(pad);
+            UiIcons.Apply(img, group, kind, Color.gray);
+            img.preserveAspect = true;
+            return img;
+        }
+
         public static Button Button(string name, Transform parent, string text, int size, System.Action onClick, bool click = true)
         {
             var bg = Framed(name, parent, PanelLight);

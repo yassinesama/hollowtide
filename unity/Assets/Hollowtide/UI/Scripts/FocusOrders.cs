@@ -110,6 +110,21 @@ namespace Hollowtide.UI
         public float Top => root.anchoredPosition.y + root.sizeDelta.y;
         public string HoverTip { get; private set; }
 
+        readonly Image[] pictures = new Image[FocusPlan.Words.Length];
+
+        // The picture of a focus choice: a target for the nearest, the kind it means for the others, a near empty heart for the weakest.
+        static (UiIcons.Group, string) Picture(string word)
+        {
+            switch (word)
+            {
+                case "boss": return (UiIcons.Group.Enemies, "rift_mother");
+                case "flyers": return (UiIcons.Group.Enemies, "bat");
+                case "ranged": return (UiIcons.Group.Enemies, "bone_archer");
+                case "lowest_hp": return (UiIcons.Group.Controls, "weakest");
+                default: return (UiIcons.Group.Controls, "nearest");
+            }
+        }
+
         public FocusRow(Transform parent, System.Action<string> onWord)
         {
             var panel = UiKit.Framed("FocusRow", parent, UiKit.Panel);
@@ -121,12 +136,15 @@ namespace Hollowtide.UI
             {
                 string w = FocusPlan.Words[i];
                 var b = UiKit.Button("focus " + w, panel.transform, FocusPlan.Label(w), 13, () => onWord(w));
-                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10 + i * 62, -22), new Vector2(58, 26));
+                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10 + i * 46, -20), new Vector2(40, 32));
                 frames[i] = b.GetComponent<Image>();
+                // 16 Nov: a picture per choice, the chosen one in colour with a bright frame, the others greyed; words in the tip.
+                var (g, k) = Picture(w);
+                pictures[i] = UiKit.Picture(b, g, k, 3f);
                 string tip = FocusPlan.Tip(w);
                 var trig = b.gameObject.AddComponent<EventTrigger>();
                 var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-                enter.callback.AddListener(_ => HoverTip = tip + (Lit == w ? ". Click again to clear" : ""));
+                enter.callback.AddListener(_ => HoverTip = FocusPlan.Label(w) + ": " + tip + (Lit == w ? ". Click again to clear" : ""));
                 var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
                 exit.callback.AddListener(_ => HoverTip = null);
                 trig.triggers.Add(enter); trig.triggers.Add(exit);
@@ -144,8 +162,9 @@ namespace Hollowtide.UI
             for (int i = 0; i < frames.Length; i++)
             {
                 bool on = FocusPlan.Words[i] == lit;
-                frames[i].color = on ? Color.white : UiKit.Gold;
-                frames[i].transform.GetChild(0).GetComponent<Image>().color = on ? new Color(0.45f, 0.34f, 0.14f) : UiKit.PanelLight;
+                frames[i].color = on ? new Color(1f, 0.85f, 0.35f, 1f) : UiKit.TextDim;
+                frames[i].transform.GetChild(0).GetComponent<Image>().color = on ? new Color(0.45f, 0.34f, 0.14f) : UiKit.Panel;
+                pictures[i].color = on ? Color.white : new Color(0.5f, 0.5f, 0.5f, 0.8f);
             }
         }
     }

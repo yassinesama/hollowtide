@@ -94,6 +94,12 @@ namespace Hollowtide.UI.Newcomer
                 }
                 if (T - stepAt > GiveUpAfter) { report.AppendLine("- gave up on step " + (tv.Step + 1) + " after 3 min"); Say("gave up"); break; }
                 sim.Tick();
+                // 16 Nov, sim bacb9c1: a step that passes on its first look, before he did anything, teaches nothing: a fail line.
+                if (sim.State.Tutorial.MetAtStart && Once("met at start " + sim.State.Tutorial.Step))
+                {
+                    string f = "- FAIL step " + (sim.State.Tutorial.Step + 1) + " passed on its first look, before he did anything: \"" + sim.State.Tutorial.Text + "\"";
+                    report.AppendLine(f); Say(f);
+                }
                 var ph = sim.State.Clock.Phase;
                 if (ph != lastPhase)
                 {
@@ -304,10 +310,61 @@ namespace Hollowtide.UI.Newcomer
                         if (ids.Count > 0 && Once("select " + ids[0])) { Do(new SelectBuilding(ids[0]), "click the " + kind, refusals); return true; }
                         return false;
                     }
+                // The hero tutorial's triggers (content T0, sim bacb9c1): what his keys and the hero box do.
+                case "heroWeapon":
+                    {
+                        string want = (string)rule["weapon"];
+                        string now = sim.State.Hero.Weapon.ToString().ToLowerInvariant();
+                        if ((want == null || !now.Contains(want.ToLowerInvariant())) && Once("weapon")) { Do(new HeroToggleWeapon(), "press Tab", refusals); return true; }
+                        return false;
+                    }
+                case "heroRecalled":
+                    if (Once("recall")) { Do(new RecallHero(), "press Shift+H", refusals); return true; }
+                    return false;
+                case "unitsCalled":
+                    if (Once("call")) { Do(new HeroCallUnits(12f), "press C", refusals); return true; }
+                    return false;
+                case "unitsReleased":
+                    if (Once("release")) { Do(new HeroReleaseUnits(), "press V", refusals); return true; }
+                    return false;
+                case "focusSet":
+                    {
+                        string focus = (string)rule["focus"] ?? "nearest";
+                        if (Once("focus " + focus)) { Do(new SetFocus(new List<int>(), focus), "Focus first: " + focus, refusals); return true; }
+                        return false;
+                    }
+                case "wallEdges":
+                    return Wall(kind ?? "palisade", count, refusals);
                 case "coreLevel":
                     if (Allowed(allow, "core:grow") && sim.Check(new GrowHearthfire()).Ok && Once("grow")) { Do(new GrowHearthfire(), "Level up", refusals); return true; }
                     return false;
             }
+            return false;
+        }
+
+        // A wall of count pieces on open ground near the fire, a row tried at a time; a gate goes into the middle of the last line
+        // he laid (wallEdges, content T1: six palisade pieces, then a gate).
+        (Vec2 a, Vec2 b)? lastWall;
+        bool Wall(string kind, int count, Dictionary<string, int> refusals)
+        {
+            if (!Once("wall " + kind + " " + count)) return false;
+            var c = sim.State.Hearthfire.Pos;
+            if (kind.StartsWith("gate") && lastWall is (Vec2 a0, Vec2 b0))
+            {
+                var mid = new Vec2((a0.x + b0.x) / 2f, (a0.y + b0.y) / 2f);
+                Do(new PlaceWall(new Vec2(mid.x - 0.5f, mid.y), new Vec2(mid.x + 0.5f, mid.y), kind), "a gate in his wall", refusals);
+                return true;
+            }
+            foreach (float dy in new[] { 8f, -8f, 10f, -10f, 12f, -12f, 6f, -6f })
+            {
+                var a = new Vec2((float)Math.Round(c.x) - count / 2f, (float)Math.Round(c.y) + dy);
+                var b = new Vec2(a.x + count, a.y);
+                if (!sim.Check(new PlaceWall(a, b, kind)).Ok) continue;
+                lastWall = (a, b);
+                Do(new PlaceWall(a, b, kind), "a wall of " + count, refusals);
+                return true;
+            }
+            Say("no open row near the fire for a wall of " + count);
             return false;
         }
 

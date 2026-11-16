@@ -172,12 +172,19 @@ namespace Hollowtide.UI
     public struct UiBillLine { public string item; public int count, delivered; }
 
     // First Night, from the sim's State.Tutorial. active is false outside it.
+    // How a run without a last night went (sim State.Score, 16 Nov): nights held, how long the last night lasted, the fire's
+    // health at the last dawn, and whether it was won.
+    public class UiRunScore { public int nightsSurvived, fireHpAtLastDawn; public float secondsInLastNight; public bool won; }
+
     public class UiTutorial
     {
         public bool active, done, stalled, finished, wantsRealGame, hasSpot, isLine;
         public int step, steps;
         public string text, say, helperText, barKind;
         public string touchText, helperTouchText;   // the phone's words, null when the same as above
+        // The step's helper (16 Nov, content's hero tutorial): its kind ("arrowToBar", "arrowToBuilding", "keycap", "arrowToUi"...),
+        // the key a "keycap" helper shows ("Tab", "Shift+H", "C", "V"), the part of the screen an "arrowToUi" points at ("focus").
+        public string helperKind, helperKey, helperUi;
         public List<string> bar = new List<string>();   // the kinds the bar shows on this step
         public Vector2 spot, from, to;
         // The guided start (12 Nov, docs/DESIGN.md "the guided start"): the only controls this step shows and
@@ -318,6 +325,9 @@ namespace Hollowtide.UI
         // The night replay (16 Nov): how the last night went, set at dawn or on defeat and kept until the next dusk (null
         // otherwise), and which try of the current night this is (1 the first).
         public UiNightResult nightResult;
+        // The abbey without end (sim a6de28c): nights held so far (night 0 counts), and the score once the run ends (null before).
+        public int nightsSurvived;
+        public UiRunScore score;
         public int attempt = 1;          // sim NightAttempt
         public bool nightTrialsOn;       // sim NightTrialsOn: dusk kept, a result at dawn and on defeat
         public bool canRetryNight;       // sim CanRetryNight

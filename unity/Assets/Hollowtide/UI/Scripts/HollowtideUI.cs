@@ -1060,6 +1060,9 @@ namespace Hollowtide.UI
             if (input.overUi && perf.HoverTip != null && !IsTouch) { cursor.Show(perf.HoverTip, UiKit.Text, input.mouse); return; }
             if (input.overUi && FocusTip != null && !IsTouch) { cursor.Show(FocusTip, UiKit.Text, input.mouse); return; }
             if (input.overUi && top.SpeedTip != null && !IsTouch) { cursor.Show(top.SpeedTip, UiKit.Text, input.mouse); return; }
+            // A picture button's words (16 Nov: pictures, not text): beside the pointer, or a moment after a tap on a phone.
+            var picTip = UiKit.TipNow;
+            if (picTip != null && (input.overUi || IsTouch)) { cursor.Show(picTip, UiKit.Text, IsTouch && Input.touchCount > 0 ? (Vector2)Input.GetTouch(0).position : input.mouse); return; }
             if (input.overUi && top.HoveredItem != null) { cursor.Show(top.HoveredItem + " in the pile", UiKit.Text, input.mouse); return; }
             bool showBill = !ended && Placement.Active && !(input.overUi && !Placement.Dragging);
             cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse, showBill ? Placement.CursorBill : null, s.Pile);

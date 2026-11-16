@@ -21,7 +21,9 @@ namespace Hollowtide.UI
         readonly RectTransform panel;
         public RectTransform Panel => panel;
         Text panelHint;
-        Button weaponButton, callButton, releaseButton;
+        Button weaponButton, callButton, releaseButton, swordButton;
+        Image bowPic, swordPic, recallPic;
+        UiWeapon shownWeapon;
         // The weapon button's middle in screen pixels while it shows (the tutorial's key arrow), else null.
         public Vector2? WeaponOnScreen => weaponButton != null && weaponButton.gameObject.activeInHierarchy ? Spotlight.ScreenRect(weaponButton.GetComponent<RectTransform>()).center : (Vector2?)null;
 
@@ -32,6 +34,7 @@ namespace Hollowtide.UI
             status.gameObject.SetActive(false);
             panelHint.gameObject.SetActive(false);
             weaponButton.gameObject.SetActive(false);
+            swordButton.gameObject.SetActive(false);
             callButton.gameObject.SetActive(false);
             releaseButton.gameObject.SetActive(false);
             for (int i = 0; i < stack.Length; i++)
@@ -100,21 +103,37 @@ namespace Hollowtide.UI
             stackCount.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(166, -50), new Vector2(150, 20));
             stackCount2 = UiKit.Label("stack count 2", t, "", 13, UiKit.Text, TextAnchor.MiddleLeft, true);
             stackCount2.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(166, -65), new Vector2(150, 20));
-            var w = UiKit.Button("weapon", t, "Bow (Tab)", 13, () => send(new HeroToggleWeapon(), null));
+            // 16 Nov, Yassine: "instead of a text I want to see the weapon itself ... showing both weapons, just grayed out the
+            // one not used and color the other with a highlight around it". Two picture tiles, bow and sword; a click on the one
+            // not in use swaps (as Tab does); the words and the key are the tip.
+            var w = UiKit.Button("weapon", t, "Bow", 13, () => { if (shownWeapon != UiWeapon.Bow) send(new HeroToggleWeapon(), null); });
             weaponButton = w;
-            w.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 12), new Vector2(92, 28));
-            // The one key map for every worker is docs/CONTRACT.md section 7a.
-            weaponText = w.GetComponentInChildren<Text>();
-            var call = UiKit.Button("call", t, "Call units (C)", 13, () => send(new HeroCallUnits { radius = CallRadius }, null));
+            w.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 10), new Vector2(40, 40));
+            bowPic = UiKit.Picture(w, UiIcons.Group.Tech, "hunters_bow", 3f);
+            UiKit.AddTip(w.gameObject, () => "Bow: shoots by itself from afar. Tab swaps");
+            var sw = UiKit.Button("weapon", t, "Sword", 13, () => { if (shownWeapon != UiWeapon.Sword) send(new HeroToggleWeapon(), null); });
+            swordButton = sw;
+            sw.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(56, 10), new Vector2(40, 40));
+            swordPic = UiKit.Picture(sw, UiIcons.Group.Units, "hero_sword", 3f);   // the "?" tile until world renders it
+            UiKit.AddTip(sw.gameObject, () => "Sword: hits hard up close. Tab swaps");
+            var call = UiKit.Button("call", t, "Call units", 13, () => send(new HeroCallUnits { radius = CallRadius }, null));
             callButton = call;
-            call.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(108, 12), new Vector2(110, 28));
-            var rel = UiKit.Button("release", t, "Let go (V)", 13, () => send(new HeroReleaseUnits(), null));
+            call.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(112, 10), new Vector2(40, 40));
+            UiKit.Picture(call, UiIcons.Group.Controls, "call", 4f);
+            UiKit.AddTip(call.gameObject, () => "Call units: the units near the hero follow him (C)");
+            var rel = UiKit.Button("release", t, "Let go", 13, () => send(new HeroReleaseUnits(), null));
             releaseButton = rel;
-            rel.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(222, 12), new Vector2(96, 28));
-            // Recall to the fire, top right of the panel (11 Nov): "Recalling 3" while it counts down.
-            var rc = UiKit.Button("recall", t, "Recall (Shift+H)", 12, () => send(new RecallHero(), null));
-            rc.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -8), new Vector2(118, 24));
-            recallText = rc.GetComponentInChildren<Text>();
+            rel.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(156, 10), new Vector2(40, 40));
+            UiKit.Picture(rel, UiIcons.Group.Controls, "letgo", 4f);
+            UiKit.AddTip(rel.gameObject, () => "Let go: the units that follow him stay where they are (V)");
+            // Recall to the fire, top right of the panel (11 Nov): the house picture, its countdown over it while it counts.
+            var rc = UiKit.Button("recall", t, "", 18, () => send(new RecallHero(), null));
+            rc.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -8), new Vector2(34, 34));
+            recallPic = UiKit.Picture(rc, UiIcons.Group.Controls, "recall", 4f);
+            recallText = UiKit.Label("count", rc.transform, "", 18, UiKit.Text, TextAnchor.MiddleCenter, true);
+            recallText.rectTransform.Fill();
+            recallText.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.95f);
+            UiKit.AddTip(rc.gameObject, () => "Recall: the hero walks home to the fire (Shift+H)");
             var hint = UiKit.Label("hint", t, "Right click to walk, gather, load or unload", 12, UiKit.TextDim, TextAnchor.MiddleLeft);
             panelHint = hint;
             hint.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(12, 44), new Vector2(-24, 16));
@@ -126,6 +145,16 @@ namespace Hollowtide.UI
         static string Gives(UiNode n) => NodeItem.TryGetValue(n.kind, out var s) ? s : n.kind;
 
         Text recallText;
+
+        // On: the picture in colour, a bright gold frame. Off: greyed, a dim frame.
+        static void Lit(Button b, Image pic, bool on)
+        {
+            pic.color = on ? Color.white : new Color(0.45f, 0.45f, 0.45f, 0.75f);
+            var frame = b.GetComponent<Image>();
+            frame.color = on ? new Color(1f, 0.85f, 0.35f, 1f) : UiKit.TextDim;
+            var fill = frame.transform.GetChild(0).GetComponent<Image>();
+            fill.color = on ? new Color(0.45f, 0.34f, 0.14f, 1f) : UiKit.Panel;
+        }
         Text healPlus;   // healing near the Hearthfire (11 Nov)
         public bool LoadMenuOpen => loadMenu.Open;
         // Phone: the menu's buttons at a thumb's size.
@@ -258,7 +287,8 @@ namespace Hollowtide.UI
             panel.gameObject.SetActive(panelVisible);
             if (panelVisible)
             {
-                recallText.text = hero.recallIn > 0f ? "Recalling " + Mathf.CeilToInt(hero.recallIn) : "Recall (Shift+H)";
+                recallText.text = hero.recallIn > 0f ? Mathf.CeilToInt(hero.recallIn).ToString() : "";
+                recallPic.color = hero.recallIn > 0f ? new Color(1f, 1f, 1f, 0.35f) : Color.white;
                 float f = hero.maxHp > 0 ? Mathf.Clamp01(hero.hp / hero.maxHp) : 0f;
                 hpFill.rectTransform.sizeDelta = new Vector2(118 * f, -2);
                 hpFill.color = f > 0.5f ? UiKit.Good : f > 0.25f ? new Color(1f, 0.8f, 0.2f) : UiKit.Bad;
@@ -287,7 +317,10 @@ namespace Hollowtide.UI
                 stackCount2.rectTransform.anchoredPosition = new Vector2(countX, countY - 15);
                 stackCount.text = Column(hero, 0) + Makes(s, hero, 0);
                 stackCount2.text = Column(hero, 1) + Makes(s, hero, 1);
-                weaponText.text = (hero.weapon == UiWeapon.Bow ? "Bow" : "Sword") + " (Tab)";
+                // The weapon in use in colour with a bright ring, the other greyed (16 Nov).
+                shownWeapon = hero.weapon;
+                Lit(weaponButton, bowPic, hero.weapon == UiWeapon.Bow);
+                Lit(swordButton, swordPic, hero.weapon == UiWeapon.Sword);
             }
 
             loadMenu.Refresh(s, cam);

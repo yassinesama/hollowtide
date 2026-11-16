@@ -162,6 +162,9 @@ namespace Hollowtide.UI
         {
             var b = UiKit.Button(label, t, label, 12, onClick);
             b.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(x, 0), new Vector2(38, 30));
+            // 16 Nov: a speaker or a note, the red bar across when off; the words are the tip.
+            UiKit.Picture(b, UiIcons.Group.Controls, label == "Mus" ? "music" : "sound", 5f);
+            UiKit.AddTip(b.gameObject, () => label == "Mus" ? "Music on or off" : "Sounds on or off");
             var cross = UiKit.Image("off", b.transform, UiKit.Bad);
             cross.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40, 3));
             cross.rectTransform.localRotation = Quaternion.Euler(0, 0, 30);
@@ -267,7 +270,7 @@ namespace Hollowtide.UI
 
             // Speed buttons, far right.
             // Keys: Space pauses, F1 F2 F3 pick the speed (the numbers belong to the unit groups, 10 Nov).
-            string[] names = { "||", "1x", "2x", "3x" };
+            string[] names = { "||", "1x", "2x", "3x" }, pictures = { "pause", "speed1", "speed2", "speed3" };
             string[] tips = { "Pause (Space)", "Normal speed (F1)", "Fast (F2)", "Fastest (F3)" };
             for (int i = 0; i < 4; i++)
             {
@@ -275,6 +278,7 @@ namespace Hollowtide.UI
                 var b = UiKit.Button("speed " + i, t, names[i], 15, () => onSpeed(speed));
                 b.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-84 - (3 - i) * 40, 0), new Vector2(36, 30));
                 speedFrames[i] = b.GetComponent<Image>();
+                UiKit.Picture(b, UiIcons.Group.Controls, pictures[i], 5f);   // 16 Nov: pictures, not text; the words are the tip
                 string tip = tips[i];
                 var trig = b.gameObject.AddComponent<EventTrigger>();
                 var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };

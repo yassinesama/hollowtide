@@ -12,7 +12,7 @@ namespace Hollowtide.UI
     // are not things: they keep their coloured square.
     public static class UiIcons
     {
-        public enum Group { Buildings, Items, Enemies, Tech, Units, Damage }   // Damage: Icons/Damage/<kind> (fire, frost...), coloured square until drawn (14 Nov)   // Units: Icons/Units/<kind> (content, 9 Nov)   // Tech: the ember tree, Icons/Tech/<id> (content, 8 Nov)
+        public enum Group { Buildings, Items, Enemies, Tech, Units, Damage, Controls }   // Controls: the UI's own drawn glyphs, Icons/Controls/<name> (16 Nov)   // Damage: Icons/Damage/<kind> (fire, frost...), coloured square until drawn (14 Nov)   // Units: Icons/Units/<kind> (content, 9 Nov)   // Tech: the ember tree, Icons/Tech/<id> (content, 8 Nov)
 
         static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
         static readonly HashSet<string> warned = new HashSet<string>();

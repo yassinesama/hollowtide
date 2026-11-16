@@ -862,7 +862,10 @@ namespace Hollowtide.UI
                 endTitle.color = UiKit.Gold;
                 endLine.text = s.allRiftsClosed ? "Every rift is closed. The Hollow are gone." : "Dawn after the sixth night. The Hearthfire still stands.";
             }
-            int nights = s.stats.ContainsKey("nightsSurvived") ? Stat("nightsSurvived") : (s.result == UiRunResult.Won ? c.day : c.day - 1);
+            int nights = s.score != null ? s.score.nightsSurvived : s.stats.ContainsKey("nightsSurvived") ? Stat("nightsSurvived") : (s.result == UiRunResult.Won ? c.day : c.day - 1);
+            // A run with no last night (the abbey without end, 16 Nov): the score is the nights held, said big.
+            if (s.score != null && c.nightCount <= 0 && s.result == UiRunResult.Lost)
+                endLine.text = "You held " + nights + (nights == 1 ? " night" : " nights") + ". The last one lasted " + NightResultPlan.Clock(s.score.secondsInLastNight) + ".";
             endStats.text = "Night reached:  " + c.day
                 + "\nBuildings lost:  " + (s.stats.ContainsKey("buildingsLost") ? Stat("buildingsLost") : Stat("towersLost"))
                 + "\nNights survived:  " + nights

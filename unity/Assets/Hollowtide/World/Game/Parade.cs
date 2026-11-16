@@ -114,6 +114,7 @@ namespace Hollowtide.World
                 "groupshake" => GroupShakeScene(),
                 "duskglow" => DuskGlowScene(),
                 "abbeyfirst" => AbbeyFirstScene(),
+                "cast" => CastScene(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -1713,6 +1714,187 @@ namespace Hollowtide.World
             Check("no retired building on the bar", ui.Catalog != null && !onBar.Exists(k => System.Array.IndexOf(retiredKinds, k) >= 0), string.Join(", ", onBar));
         }
 
+        // cast -map maps/test-flat-arena (16 Nov, Yassine: "I never saw the armored husk or the bats", then "all the character so I can
+        // see"): every enemy kind in content, every unit kind and the hero with the bow and with the sword, one at a time on flat ground,
+        // the camera always 16 m away so sizes compare: <kind>-stand, -walk and -attack pictures in unity/Logs/cast, then all-together.png
+        // (everyone in one row at true size beside a wooden wall), and cast.json saying for each one how the screen draws it, whether its
+        // animation is its own, what looked off (never attacked, gone, body height) and which playable maps send it.
+        IEnumerator CastScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/cast" : "../../../../Logs/cast");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir)) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig == null || runner.Sim == null) { Check("camera and sim", false, "missing"); yield break; }
+            CameraRig.NoInput = true; rig.Locked = false;
+            const float Distance = 16f;
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugHeroGodMode { on = true }, "hero immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            float hx = Cur.HearthX, hy = Cur.HearthY;
+            var rows = new List<Newtonsoft.Json.Linq.JObject>();
+            var content = ContentSource.LoadAll();
+            // The playable maps that name a kind anywhere in their nights (test maps left out).
+            string Sends(string kind)
+            {
+                var l = new List<string>();
+                foreach (var kv in content) if (kv.Key.StartsWith("maps/") && !kv.Key.StartsWith("maps/test") && !kv.Key.EndsWith("-design") && kv.Value.Contains("\"" + kind + "\"")) l.Add(kv.Key.Substring(5));
+                return l.Count > 0 ? string.Join(", ", l) : "none";
+            }
+            string Body(Vector3 where, float reach)
+            {
+                float top = 0f, bottom = 99f;
+                foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                {
+                    if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+                    var b = r.bounds; if (b.size.y > 20f || Vector2.Distance(new Vector2(b.center.x, b.center.z), new Vector2(where.x, where.z)) > reach) continue;
+                    top = Mathf.Max(top, b.max.y - where.y); bottom = Mathf.Min(bottom, b.min.y - where.y);
+                }
+                return bottom > 98f ? "nothing drawn there" : $"{bottom:0.0} to {top:0.0} m above the ground";
+            }
+            // A flyer from closer in: the rig's tilt drops as it nears (68 degrees far, 34 close), so its height off the ground reads.
+            IEnumerator Picture(string name, Vector3 where, bool low = false)
+            {
+                rig.Yaw = 30f; rig.Jump(where, low ? 10f : Distance);
+                Pause();
+                for (int f = 0; f < 20; f++) yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
+                yield return new WaitForEndOfFrame();
+                for (int f = 0; f < 5; f++) yield return null;
+            }
+            void Go() { ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1); }
+            void Clear() { Send(new DebugKillAllEnemies(), "clear"); }
+            void Wall() { Send(new PlaceWall { kind = "palisade", from = new Vector2(hx - 8f, hy + 10f), to = new Vector2(hx + 8f, hy + 10f) }, "wall"); }
+
+            // ---- the enemies ----
+            var enemyNames = new List<string>(runner.Sim.EnemyNames);
+            foreach (var kind in enemyNames)
+            {
+                Clear(); Wall(); Go();
+                yield return new WaitForSeconds(1f);
+                int k = IndexOfName(runner.Sim.EnemyNames, kind), at = -1;
+                Spawn(kind, hx, hy + 22f, 1, 1f);
+                yield return WaitFor(() => { var c = Cur; for (int i = 0; i < c.Enemies.High; i++) if (c.Enemies.Alive[i] && c.Enemies.Kind[i] == k) { at = i; return true; } return false; }, 5f);
+                var row = new Newtonsoft.Json.Linq.JObject { ["kind"] = kind, ["side"] = "enemy", ["sentBy"] = Sends(kind) };
+                bool boss = BossLookKinds.Contains(kind), creature = System.Array.IndexOf(CreatureLook.Names, kind) >= 0;
+                row["drawn"] = boss ? (kind == "ember_drake" ? "the bone dragon's boss model at 0.6, tinted ember" : "its own boss model") : creature ? "its own creature model" : "a stand-in: " + (StandIn.TryGetValue(kind, out var si) ? si : "Skeleton_Minion, the runner's body");
+                row["animation"] = boss || creature ? (kind == "ember_drake" ? "borrowed from the bone dragon" : "its own") : "borrowed skeleton clips";
+                var off = new List<string>();
+                if (at < 0) { off.Add("did not appear when spawned"); row["off"] = new Newtonsoft.Json.Linq.JArray(off); rows.Add(row); Check($"{kind} came in", false, "not spawned"); continue; }
+                bool Here() { var c = Cur; return at < c.Enemies.High && c.Enemies.Alive[at] && c.Enemies.Kind[at] == k; }
+                Vector3 Where() { var c = Cur; return WorldKit.ToWorld(c.Enemies.X[at], c.Enemies.Y[at]); }
+                float reach = boss ? 5f : 1.6f;
+                // The hit lands windupSeconds after the swing starts (content): the attack picture waits that long, not the idle before it.
+                float windup = 0.6f; bool flies = false;
+                try { var e = Newtonsoft.Json.Linq.JObject.Parse(content["enemies"])[kind]; if (e?["windupSeconds"] != null) windup = (float)e["windupSeconds"]; flies = (bool?)e?["flies"] == true; } catch { }
+                yield return Picture(kind + "-stand", Where()); row["stand"] = Body(Where(), reach); Go();
+                yield return new WaitForSeconds(2.5f);
+                if (Here()) { yield return Picture(kind + "-walk", Where(), flies); row["walk"] = Body(Where(), reach); Go(); } else off.Add("gone before walking");
+                bool attacking = false;
+                yield return WaitFor(() => { attacking = Here() && Cur.Enemies.State[at] == (byte)Hollowtide.Core.EnemyState.Attacking; return attacking || !Here(); }, 25f);
+                if (attacking) yield return new WaitForSeconds(windup * 0.95f);
+                if (Here()) { yield return Picture(kind + "-attack", Where(), flies); row["attack"] = Body(Where(), reach); Go(); }
+                if (!attacking) off.Add("never attacked within 25 s");
+                row["off"] = new Newtonsoft.Json.Linq.JArray(off);
+                rows.Add(row);
+                Debug.Log($"parade {scene}: {row.ToString(Newtonsoft.Json.Formatting.None)}");
+            }
+            Clear();
+
+            // ---- our units: stand, walk to a point, fight a sturdy husk ----
+            var unitNames = new List<string>(runner.Sim.UnitNames);
+            foreach (var kind in unitNames)
+            {
+                Go();
+                int uk = IndexOfName(runner.Sim.UnitNames, kind), at = -1;
+                var known = new HashSet<int>(); { var c = Cur; for (int i = 0; i < c.Units.High; i++) if (c.Units.Alive[i]) known.Add(i); }
+                Send(new DebugSpawnUnit { kind = kind, pos = new Vector2(hx + 4f, hy + 4f), count = 1 }, "unit");
+                yield return WaitFor(() => { var c = Cur; for (int i = 0; i < c.Units.High; i++) if (c.Units.Alive[i] && c.Units.Kind[i] == uk && !known.Contains(i)) { at = i; return true; } return false; }, 5f);
+                var row = new Newtonsoft.Json.Linq.JObject { ["kind"] = kind, ["side"] = "ours", ["drawn"] = "its own pack model (UnitLook)", ["animation"] = "the pack's own clips" };
+                var off = new List<string>();
+                if (at < 0) { off.Add("did not appear when spawned"); row["off"] = new Newtonsoft.Json.Linq.JArray(off); rows.Add(row); continue; }
+                bool Here() { var c = Cur; return at < c.Units.High && c.Units.Alive[at]; }
+                Vector3 Where() { var c = Cur; return WorldKit.ToWorld(c.Units.X[at], c.Units.Y[at]); }
+                yield return Picture(kind + "-stand", Where()); row["stand"] = Body(Where(), 1.6f); Go();
+                Send(new MoveUnits { ids = new List<int> { SimIds.Unit(at, Cur.Units.Generation[at]) }, pos = new Vector2(hx + 4f, hy + 12f) }, "walk");
+                yield return new WaitForSeconds(1.2f);
+                if (Here()) { yield return Picture(kind + "-walk", Where()); row["walk"] = Body(Where(), 1.6f); Go(); }
+                yield return new WaitForSeconds(2f);
+                Spawn("husk", hx + 4f, hy + 16f, 1, 1f);
+                bool attacking = false;
+                yield return WaitFor(() => { attacking = Here() && Cur.Units.State[at] == (byte)Hollowtide.Core.UnitState.Attacking; return attacking || !Here(); }, 20f);
+                if (attacking) yield return new WaitForSeconds(0.4f);
+                if (Here()) { yield return Picture(kind + "-attack", Where()); row["attack"] = Body(Where(), 1.6f); Go(); }
+                if (!attacking) off.Add("never attacked within 20 s");
+                row["off"] = new Newtonsoft.Json.Linq.JArray(off);
+                rows.Add(row);
+                Debug.Log($"parade {scene}: {row.ToString(Newtonsoft.Json.Formatting.None)}");
+                Clear();
+                yield return new WaitForSeconds(0.5f);
+            }
+
+            // ---- the hero, with the bow (weapon 0) and with the sword (1) ----
+            foreach (var (weapon, label) in new[] { (0, "hero-bow"), (1, "hero-sword") })
+            {
+                Go();
+                for (int t = 0; t < 3 && Cur.HeroWeapon != weapon; t++) { Send(new HeroToggleWeapon(), "weapon"); yield return new WaitForSeconds(0.6f); }
+                var row = new Newtonsoft.Json.Linq.JObject { ["kind"] = label, ["side"] = "ours", ["drawn"] = "the Barbarian pack model (HeroLook)", ["animation"] = "the pack's own clips" };
+                var off = new List<string>();
+                if (Cur.HeroWeapon != weapon) off.Add($"the weapon did not switch (still {Cur.HeroWeapon})");
+                Vector3 Where() => WorldKit.ToWorld(Cur.HeroX, Cur.HeroY);
+                yield return Picture(label + "-stand", Where()); row["stand"] = Body(Where(), 1.6f); Go();
+                Send(new HeroMove { pos = new Vector2(hx - 4f, hy + 6f) }, "hero walk");
+                yield return new WaitForSeconds(1f);
+                yield return Picture(label + "-walk", Where()); row["walk"] = Body(Where(), 1.6f); Go();
+                yield return new WaitForSeconds(2f);
+                Spawn("husk", hx - 4f, hy + (weapon == 0 ? 13f : 8f), 1, 1f);
+                yield return new WaitForSeconds(weapon == 0 ? 1.5f : 2.5f);
+                yield return Picture(label + "-attack", Where()); row["attack"] = Body(Where(), 1.6f); Go();
+                row["off"] = new Newtonsoft.Json.Linq.JArray(off);
+                rows.Add(row);
+                Debug.Log($"parade {scene}: {row.ToString(Newtonsoft.Json.Formatting.None)}");
+                Clear();
+                yield return new WaitForSeconds(0.5f);
+            }
+
+            // ---- everyone together, one row east to west at true size, a wooden wall in front ----
+            Clear(); Go();
+            yield return new WaitForSeconds(1f);
+            Send(new PlaceWall { kind = "palisade", from = new Vector2(hx - 24f, hy + 14f), to = new Vector2(hx + 24f, hy + 14f) }, "row wall");
+            float x = hx - 22f;
+            foreach (var kind in enemyNames)
+            {
+                float size = 1f;
+                try { var e = Newtonsoft.Json.Linq.JObject.Parse(content["enemies"])[kind]; if (e?["size"] != null) size = (float)e["size"]; } catch { }
+                x += size * 0.6f + 0.6f;
+                Spawn(kind, x, hy + 18f, 1, 1f);
+                x += size * 0.6f + 0.6f;
+            }
+            foreach (var kind in unitNames) { Send(new DebugSpawnUnit { kind = kind, pos = new Vector2(hx - 6f + unitNames.IndexOf(kind) * 2f, hy + 11f), count = 1 }, "row unit"); }
+            Send(new HeroMove { pos = new Vector2(hx + 2f, hy + 11f) }, "row hero");
+            yield return new WaitForSeconds(0.6f);
+            Pause();
+            rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy + 16f), 46f);
+            for (int f = 0; f < 30; f++) yield return null;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "all-together.png"));
+            yield return new WaitForEndOfFrame();
+            for (int f = 0; f < 5; f++) yield return null;
+
+            var doc = new Newtonsoft.Json.Linq.JObject { ["version"] = 1, ["written"] = System.DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"), ["build"] = BuildStamp.BuiltAt + " " + BuildStamp.Kind, ["sim"] = BuildStamp.Sim, ["cameraMetres"] = Distance, ["kinds"] = new Newtonsoft.Json.Linq.JArray(rows) };
+            System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "cast.json"), doc.ToString());
+            Check("everyone pictured", rows.Count == enemyNames.Count + unitNames.Count + 2, $"{rows.Count} rows: {enemyNames.Count} enemy kinds, {unitNames.Count} unit kinds, the hero twice");
+        }
+        // The crowd's stand-in bodies (WorldGame.EnemyLook), for kinds with no model of their own.
+        static readonly Dictionary<string, string> StandIn = new Dictionary<string, string>
+        {
+            ["runner"] = "Skeleton_Minion (the runner's own look)", ["husk"] = "Skeleton_Warrior, 1.1 times", ["fire_elemental"] = "Skeleton_Mage tinted fire red",
+            ["ice_elemental"] = "Skeleton_Mage tinted ice blue", ["ghost"] = "Skeleton_Rogue, pale and see-through", ["bat"] = "Skeleton_Rogue at 0.6, violet, sped up",
+            ["rift_mother"] = "Skeleton_Warrior at 2.3, purple",
+        };
+        static readonly HashSet<string> BossLookKinds = new HashSet<string> { "bone_hound", "rift_ox", "bone_dragon", "skull_colossus", "ember_drake" };
+
         IEnumerator DuskPortalShots(string dir, CameraRig rig, bool warningOnly = false)
         {
             if (rig == null || runner.Map == null) yield break;
@@ -2372,7 +2554,7 @@ namespace Hollowtide.World
             // stops at the foot of the cliff, flush against the rock, nothing drawn on the face or on top. parade.sh runs this on the valley.
             Send(new DebugBuildRadius { tiles = 80f }, "radius");
             foreach (var item in new[] { "wood", "plank", "stone", "block" }) Send(new DebugGive { item = item, count = 400 }, "give");
-            Send(new PlaceWall { kind = "plank", from = new Vector2(-24f, 13f), to = new Vector2(-15f, 12f),
+            Send(new PlaceWall { kind = "palisade", from = new Vector2(-24f, 13f), to = new Vector2(-15f, 12f),
                 points = new List<Vector2> { new Vector2(-24f, 13f), new Vector2(-15f, 13f), new Vector2(-15f, 12f) } }, "his valley wall");
             Send(new SetSpeed { speed = 3 }, "speed");
             yield return new WaitForSeconds(10f);
@@ -2450,8 +2632,8 @@ namespace Hollowtide.World
 
             // Walls across and along the ramp.
             foreach (var item in new[] { "wood", "plank", "stone" }) Send(new DebugGive { item = item, count = 400 }, "give");
-            Send(new PlaceWall { kind = "plank", from = new Vector2(18f, -45f), to = new Vector2(26f, -45f) }, "wall across the ramp");
-            Send(new PlaceWall { kind = "plank", from = new Vector2(20f, -50f), to = new Vector2(20f, -40f) }, "wall up the ramp");
+            Send(new PlaceWall { kind = "palisade", from = new Vector2(18f, -45f), to = new Vector2(26f, -45f) }, "wall across the ramp");
+            Send(new PlaceWall { kind = "palisade", from = new Vector2(20f, -50f), to = new Vector2(20f, -40f) }, "wall up the ramp");
             Send(new SetSpeed { speed = 3 }, "speed");
             yield return new WaitForSeconds(8f);
             var wr = WorldGame.Current.GetComponentInChildren<WallRenderer>();

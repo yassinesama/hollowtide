@@ -23,6 +23,17 @@ namespace Hollowtide.World.Editor
         public static void All()
         {
             var content = ContentSource.LoadAll();
+            // 16 Nov (ui: the run wrote plank, gate_plank and sawmill again): kinds the wood merge removed, or content marks "retired", get no icon; the game keeps
+            // their models only so an old save still draws.
+            Retired.Clear();
+            foreach (var gone in new[] { "sawmill", "plank", "gate_plank" }) Retired.Add(gone);   // the wood merge (content 7ed4356 deleted their rows)
+            foreach (var file in new[] { "buildings", "items" })
+                if (content.TryGetValue(file, out var text))
+                {
+                    var j = JObject.Parse(text);
+                    foreach (var p in j.Properties()) if (p.Value is JObject o && (bool?)o["retired"] == true) Retired.Add(p.Name);
+                    if (j["walls"] is JObject walls) foreach (var p in walls.Properties()) if (p.Value is JObject o && (bool?)o["retired"] == true) Retired.Add(p.Name);
+                }
             var hexTex = ArtTable.Texture("hexagons_medieval");
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var stage = new GameObject("icon stage").transform;
@@ -142,8 +153,11 @@ namespace Hollowtide.World.Editor
             return cam;
         }
 
+        static readonly HashSet<string> Retired = new HashSet<string>();
+
         static int Shoot(Camera cam, Transform stage, string path, Func<Transform, GameObject> make, bool rimIfDark = false)
         {
+            if (Retired.Contains(Path.GetFileNameWithoutExtension(path))) { Debug.Log("icons: " + Path.GetFileName(path) + " skipped, retired in content"); return 0; }
             var root = new GameObject("subject").transform;
             root.SetParent(stage, false);
             make(root);

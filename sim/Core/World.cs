@@ -396,6 +396,9 @@ namespace Hollowtide.Core
         {
             if (stepThis == null) { stepSum = new long[8]; stepWorst = new long[8]; stepThis = new long[8]; }
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            // 16 Nov, rules 15: the grid's cliff rule follows the rules level; a change remakes the enemies' roads.
+            bool rampBoth = Rules >= RulesRampOnly;
+            if (Grid.RampBothEnds != rampBoth) { Grid.RampBothEnds = rampBoth; flowDirty = true; structureVersion++; }
             if (Tick % SimTime.TicksPerSecond == 0) CheckBlockingUnits();
             if (clearedNodes.Count > 0) SayClearedNodes(events);
             if (siteCount > 0) StepSites(events);

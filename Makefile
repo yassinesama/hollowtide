@@ -129,8 +129,10 @@ mac-clicks: quiet
 
 # One grant, one run: the build and its smoke test go under one lock.
 mac-steps:
+	bash unity/tools/last_good.sh keep $(UPROJ)/build/mac
 	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.Mac -logFile $(ULOGS)/build-mac.log
 	python3 -I unity/tools/mac_smoke.py
+	bash unity/tools/last_good.sh passed $(UPROJ)/build/mac
 
 # Hidden playtests (no window on screen): the real game in a browser nobody sees, screenshots and a
 # log into docs/playtest/<date-time>-<mode>/. Needs make main-web-build and make main-web-serve.
@@ -144,7 +146,7 @@ playtest-admin: quiet
 # Opens the NEWEST build, quick (build/mac-mono) or full (build/mac), and says which (13 Nov evening).
 play:
 	bash tools/one-game.sh
-	bash tools/play-newest.sh $(UPROJ)/build/mac/Hollowtide.app $(UPROJ)/build/mac-mono/Hollowtide.app
+	bash unity/tools/last_good.sh play $(UPROJ)/build/mac $(UPROJ)/build/mac-mono   # 16 Nov: only a build that passed its smoke
 
 # The small barracks test map: everything prebuilt and fed, the three units cook from the start.
 play-barracks:
@@ -314,12 +316,14 @@ quick: quiet
 	$(LOCKED) $(MAKE) --no-print-directory quick-steps
 
 quick-steps:
+	bash unity/tools/last_good.sh keep $(UPROJ)/build/mac-mono
 	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.MacMono -logFile $(ULOGS)/build-mac-mono.log
 	python3 -I unity/tools/mac_smoke.py $(UPROJ)/build/mac-mono/Hollowtide.app
+	bash unity/tools/last_good.sh passed $(UPROJ)/build/mac-mono
 
 play-quick:
 	bash tools/one-game.sh
-	open -n $(UPROJ)/build/mac-mono/Hollowtide.app
+	bash unity/tools/last_good.sh play $(UPROJ)/build/mac-mono
 
 
 # The full build (IL2CPP, with replays), whichever is newer.

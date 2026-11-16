@@ -747,13 +747,8 @@ ABBEY_SIGHT = 32                # old tiles: the whole map from the start
 ABBEY_NECK_A_X = -11            # grown metres x = -22: rift A's neck, wall and gate across it
 ABBEY_NECK_B_Y = -8             # grown metres y = -16: the top of the straight stretch
 # Nights, counted as the design counts them: night 0 opens the game. Rift B (index 1) opens on night 2.
-# 16 Nov (Yassine): the counts live in a small plain file he edits by hand, maps/abbey-nights.txt, one line a night and one
-# number a kind for the whole night over all open rifts ("total"); the sim reads it at restart (routed to sim), and this
-# maker reads the same file so abbey.json says the same numbers. Here only how they come: groups and seconds between them.
-ABBEY_NIGHTS_FILE = os.path.join(HERE, "maps", "abbey-nights.txt")
 ABBEY_GROUPS = {"runner": [2, 3, 4, 4, 5], "_": [2, 2, 2, 2, 2]}   # groups a kind comes in, per night; "_" for any other kind
 ABBEY_APART = {"runner": [10, 15, 15, 15, 12], "_": [20, 20, 20, 20, 20]}
-ABBEY_BOSSES = {3: ("ember_drake", 0), 4: ("rift_ox", 1)}   # night: boss, rift (0 is A, 1 is B: the straight road for the ox's charge)
 # 16 Nov (Yassine): the opening night lasts about a minute, and ends sooner when the hero clears it (routed to sim).
 ABBEY_OPENING = {"maxSeconds": 60, "endsWhenClear": True}
 
@@ -794,25 +789,6 @@ def read_design(path, rift_ids):
     return nights
 
 
-def read_nights(path):
-    """The nights file: a header line (night, then kind names), then one line a night of whole numbers. # starts a note."""
-    rows, kinds = [], None
-    with open(path) as f:
-        for raw in f:
-            line = raw.split("#", 1)[0].split()
-            if not line:
-                continue
-            if kinds is None:
-                if line[0] != "night":
-                    raise SystemExit(f"{path}: the first line must start with night, then the kind names")
-                kinds = line[1:]
-                continue
-            if len(line) != len(kinds) + 1:
-                raise SystemExit(f"{path}: night line {line} has {len(line) - 1} numbers for {len(kinds)} kinds")
-            rows.append((int(line[0]), {k: int(v) for k, v in zip(kinds, line[1:]) if int(v) > 0}))
-    return rows
-
-
 def abbey_cliffs():
     """The cliff outline: the map's edge clockwise from the top of rift A's pocket, then the open ground's outline back."""
     w, h = ABBEY_HALF, ABBEY_HALF_H
@@ -828,31 +804,9 @@ def abbey():
     nodes += [dict(n, radius=0.75) for n in groves.rock_nodes("quarry_ne", *ABBEY_QUARRY, ABBEY_LASTS, 1.0)]
     for nid, kind, x, y in ABBEY_ORES:
         nodes.append({"id": nid, "kind": kind, "pos": [x, y], "radius": 1.25, "amount": ABBEY_LASTS, "purity": 1.0})
-    nights = []
-    # 16 Nov (sim 2a6e1c4): rows per rift, "byRift", and bosses as a list, "bosses". The nights file's whole night count is
-    # split over the rifts open that night, evenly, the odd one to rift A; the wave page's design file replaces all this later.
-    rift_ids = ["rift_a", "rift_b"]
-    opens = {"rift_a": 0, "rift_b": 2}
-    design = read_design(ABBEY_DESIGN_FILE, rift_ids) if os.path.exists(ABBEY_DESIGN_FILE) else None
-    for n, counts in ([] if design else read_nights(ABBEY_NIGHTS_FILE)):
-        open_ids = [r for r in rift_ids if n >= opens[r]]
-        by_rift = {r: [] for r in rift_ids}
-        for e, c in counts.items():
-            g = ABBEY_GROUPS.get(e, ABBEY_GROUPS["_"])[min(n, 4)]
-            apart = ABBEY_APART.get(e, ABBEY_APART["_"])[min(n, 4)]
-            for i, r in enumerate(open_ids):
-                share = c // len(open_ids) + (1 if i < c % len(open_ids) else 0)
-                if share:
-                    by_rift[r].append({"enemy": e, "count": share, "groups": max(1, min(g, share)), "secondsApart": apart})
-        night = {"night": n, "byRift": by_rift}
-        if n == 0:
-            night.update(ABBEY_OPENING)
-        if n in ABBEY_BOSSES:
-            boss, ri = ABBEY_BOSSES[n]
-            night["bosses"] = [{"enemy": boss, "rift": rift_ids[ri], "hpScale": 1.0}]
-        nights.append(night)
-    if design:
-        nights = design
+    # 16 Nov: the wave page's save file is the only source of the abbey's nights (design: one source); the page's server
+    # reruns this maker after each Save. abbey-nights.txt is gone.
+    nights = read_design(ABBEY_DESIGN_FILE, ["rift_a", "rift_b"])
     m = {"lengthsIn": "tiles", "name": "The abbey", "width": ABBEY_HALF * 2, "height": ABBEY_HALF_H * 2, "origin": "centre", "maxRing": 2,
          "hearthfire": {"pos": fire}, "startRevealRadius": ABBEY_SIGHT, "fireClearTiles": 5, "blightMetres": 10.0,
          "startLevel": 2, "startPile": {"wood": 60, "stone": 20},
@@ -937,8 +891,11 @@ def write(stem, m, say):
     m = halve_grid.grow(m)
     say += "; " + detail.add(m)   # map detail: props, tracks and ground zones (10 Nov)
     path = os.path.join(HERE, "maps", f"{stem}.json")
-    with open(path, "w") as f:
+    # Written beside it, then swapped in (16 Nov: the wave page reruns this after each Save while the game may read the map),
+    # so a reader sees the old file or the new one, never half of one.
+    with open(path + ".tmp", "w") as f:
         f.write(mapgen.dump(m) if "prebuilt" not in m else dump_prebuilt(m))
+    os.replace(path + ".tmp", path)
     t = terrain.Terrain(m)
     roads = {}
     for season in ("summer", "winter"):

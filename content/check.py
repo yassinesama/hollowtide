@@ -121,6 +121,7 @@ def multiplier(enemy, kind):
 
 
 RIFT_EARTH_TILES = 3
+DESIGN_SUFFIX = "-design.json"   # 16 Nov: the wave page's save file sits in maps/ but is not a map (hand_maps.py builds the map from it)
 
 # Square sides in one metre tiles (DESIGN.md, "The grid is halved", 7 Nov night).
 FOOTPRINTS = {
@@ -1011,7 +1012,7 @@ def check_view(folder, label, walk_maps):
     check_nights(waves["nights"], enemies, len(first["rifts"]), "", errors)
     # A map's own "waves" key replaces the ring's on that map (Mountain hold), so it answers to the same rules.
     for mname in sorted(os.listdir(os.path.join(folder, "maps"))):
-        if mname.endswith(".json"):
+        if mname.endswith(".json") and not mname.endswith(DESIGN_SUFFIX):
             m = load(folder, os.path.join("maps", mname))
             if "waves" in m:
                 check_nights(m["waves"].get("nights", []), enemies, len(m["rifts"]), f"{mname} ", errors, [r["id"] for r in m["rifts"]])
@@ -1032,11 +1033,11 @@ def check_view(folder, label, walk_maps):
             errors.append(f"map node {n['id']}: purity must be 0.5, 1 or 2")
 
     for mname in sorted(os.listdir(os.path.join(folder, "maps"))):
-        if mname.endswith(".json") and (walk_maps is None or mname in walk_maps):
+        if mname.endswith(".json") and not mname.endswith(DESIGN_SUFFIX) and (walk_maps is None or mname in walk_maps):
             check_terrain(load(folder, os.path.join("maps", mname)), mname, errors, buildings)
     # Two quarry rocks inside every start ring (8 Nov night, DESIGN.md "Raw and refined"): stone from the first day.
     for mname in sorted(os.listdir(os.path.join(folder, "maps"))):
-        if mname.endswith(".json") and not mname.startswith(TEST_MAP_PREFIX):
+        if mname.endswith(".json") and not mname.endswith(DESIGN_SUFFIX) and not mname.startswith(TEST_MAP_PREFIX):
             m = load(folder, os.path.join("maps", mname))
             c, r = m["hearthfire"]["pos"], m.get("startRevealRadius", 0)
             near = [n for n in m["nodes"] if n["kind"] == "quarry" and math.dist(n["pos"], c) <= r]
@@ -1074,7 +1075,7 @@ def check_view(folder, label, walk_maps):
     # in nodes.json and worked by some extractor (a mine that "finds no rocks" because of a name mismatch, 4 Nov).
     on_maps = set()
     for mname in os.listdir(os.path.join(folder, "maps")):
-        if mname.endswith(".json"):
+        if mname.endswith(".json") and not mname.endswith(DESIGN_SUFFIX):
             on_maps |= {n["kind"] for n in load(folder, os.path.join("maps", mname))["nodes"]}
     worked = set()
     for bname, b in buildings.items():

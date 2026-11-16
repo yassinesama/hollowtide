@@ -37,11 +37,22 @@ def read(path):
 FILE_KIND = {"hero_bow": "hero-bow", "hero_sword": "hero-sword"}  # world's file and row names for the hero
 
 
-def shots(kind, big=False):
-    """URLs of the three pictures; the server cuts each to a middle square, 600 px for a boss, 380 for the rest."""
+def shots(kind, big=False, centre=None):
+    """URLs of the three pictures; the server cuts each to a square, 600 px for a boss, 380 for the rest, around the
+    body's point world measured ("centre" in cast.json, pixels from the top left), else around the middle."""
     k = FILE_KIND.get(kind, kind)
     size = 600 if big else 380
-    return {p: ("cast-img/%s-%s.png?s=%d" % (k, p, size)) if (SHOTS / ("%s-%s.png" % (k, p))).exists() else None for p in POSES}
+    out = {}
+    for p in POSES:
+        if not (SHOTS / ("%s-%s.png" % (k, p))).exists():
+            out[p] = None
+            continue
+        url = "cast-img/%s-%s.png?s=%d" % (k, p, size)
+        c = (centre or {}).get(p)
+        if isinstance(c, list) and len(c) == 2:
+            url += "&c=%d,%d" % (round(c[0]), round(c[1]))
+        out[p] = url
+    return out
 
 
 def world_notes(row):
@@ -82,14 +93,15 @@ def build_page():
     people = []
     for kind, name in [(k, enemies[k]["displayName"]) for k in enemies] + OURS:
         warn, words = world_notes(world.get(kind))
-        if kind in LOOKS_WRONG:
+        said = " ".join(map(str, (world.get(kind) or {}).get("off") or [])).lower()
+        if kind in LOOKS_WRONG and "lying" not in said:
             warn.append(LOOKS_WRONG[kind])
             words.append(LOOKS_WRONG[kind])
         where = sends.get(kind)
         row = world.get(kind) or {}
         sent_world = row.get("sentBy") or ""
         sent_world = [x.strip() for x in (sent_world if isinstance(sent_world, list) else str(sent_world).split(",")) if x.strip()]
-        sh = shots(kind, bool(enemies.get(kind, {}).get("boss")) or kind == "golem")
+        sh = shots(kind, bool(enemies.get(kind, {}).get("boss")) or kind == "golem", row.get("centre"))
         people.append({"kind": kind, "name": name, "ours": kind in dict(OURS), "boss": bool(enemies.get(kind, {}).get("boss")),
                        "shots": sh, "sends": where if isinstance(where, dict) else None,
                        "noAttack": kind in world and not sh["attack"], "onlyIn": [m for m in sent_world if m not in MAP_WORD],

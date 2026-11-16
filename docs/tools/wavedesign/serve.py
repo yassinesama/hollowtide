@@ -67,18 +67,21 @@ def rebuild_map():
 CROP = {}
 
 
-def cropped(f, side=600):
+def cropped(f, side=600, centre=None):
     """The middle square of a 1600 by 900 game screen (character at the centre), kept in memory per file and time.
-    side is the square's size in pixels: the page asks 600 for bosses and 380 for everyone else."""
-    key = (str(f), f.stat().st_mtime, side)
+    side is the square's size in pixels: the page asks 600 for bosses and 380 for everyone else. centre (x, y) is where
+    world measured the body in that picture; the square is cut around it and kept inside the picture."""
+    key = (str(f), f.stat().st_mtime, side, centre)
     if key not in CROP:
         from io import BytesIO
         from PIL import Image
         im = Image.open(f)
         w, h = im.size
         side = min(side, w, h)
-        cx, cy = w // 2, int(h * 0.48)
-        box = (cx - side // 2, max(0, cy - side // 2), cx + side // 2, max(0, cy - side // 2) + side)
+        cx, cy = centre if centre else (w // 2, int(h * 0.48))
+        left = min(max(0, cx - side // 2), w - side)
+        top = min(max(0, cy - side // 2), h - side)
+        box = (left, top, left + side, top + side)
         buf = BytesIO()
         im.crop(box).save(buf, "PNG")
         CROP[key] = buf.getvalue()
@@ -143,7 +146,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             else:
                 q = dict(x.split("=", 1) for x in query.split("&") if "=" in x)
                 side = max(200, min(900, int(q["s"]))) if q.get("s", "").isdigit() else 600
-                body = f.read_bytes() if name == "all-together.png" else cropped(f, side)
+                try:
+                    centre = tuple(int(v) for v in q["c"].split(",")[:2]) if "c" in q else None
+                except ValueError:
+                    centre = None
+                body = f.read_bytes() if name == "all-together.png" else cropped(f, side, centre)
                 self.send_response(200)
                 self.send_header("Content-Type", "image/png")
                 self.send_header("Content-Length", str(len(body)))

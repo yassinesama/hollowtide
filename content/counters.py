@@ -30,6 +30,9 @@ HERO = load("hero.json")
 ITEMS = load("items.json")
 SPACING = load("limits.json").get("crowdSpacing", 1.25)
 RING0 = load("rings.json").get("0", {}).get("enemies", {})
+# 16 Nov (sim 554c947): the pairs the numbers cannot settle, fought for real in the headless sim (one defender, a swarm of 10
+# or one boss, ammo kept full, cut at 120 s). Rerun: dotnet run --project tools/headless -- counters out.json
+MEASURED_FILE = os.path.join(HERE, "..", "tools", "headless", "counters-sim.json")
 GROUP = 10   # a crowd to score area attacks on: one swarm of ten
 MAP_RING = 2  # the abbey's maxRing: the best picks use only what it can build (the full list keeps everything)
 
@@ -158,8 +161,38 @@ def line(r, e, hp, swarm=False):
     return s
 
 
+def measured_rows():
+    """{(enemy, defender id): fight row} from the sim's bench; defender ids match ours (hero:sword, unit:knight, tower+ammo)."""
+    if not os.path.exists(MEASURED_FILE):
+        return {}
+    with open(MEASURED_FILE) as f:
+        d = json.load(f)
+    out = {}
+    for r in d.get("fights", []):
+        dfd = r["defender"]
+        if dfd in ("sword", "bow"):
+            dfd = "hero:" + dfd
+        elif "+" not in dfd and ":" not in dfd:
+            dfd = "unit:" + dfd
+        out[(r["enemy"], dfd)] = r
+    return out
+
+
+def fight_line(r):
+    who = f"{r['killed']} of {r['count']}" if r["count"] > 1 else ("killed it" if r["killed"] else "did not kill it")
+    s = f"measured: {who} in {r['seconds']:g} s"
+    if r.get("shots"):
+        s += f", {r['shots']} shots"
+    if r.get("defenderFell"):
+        s += ", the defender fell"
+    if r.get("note"):
+        s += f" ({r['note']})"
+    return s
+
+
 def main():
     att = attackers()
+    fights = measured_rows()
     out = {"_about": "What kills each enemy fastest, from the content numbers (content/counters.py, 16 Nov). secondsToKillOne is at full "
                      "fire on one enemy; crowdKillsPerMinute counts how many of a swarm of 10 one shot hurts. Rows with 'unmeasured' "
                      "depend on movement or a special: the sim has to measure them.",
@@ -167,11 +200,26 @@ def main():
     for ename, e in ENEMIES.items():
         hp = e["hp"]
         rows = [score(a, e, hp) for a in att]
+        for r in rows:
+            f = fights.get((ename, r["id"]))
+            if f and f.get("seconds", 0) <= 0:   # the bench could not stage it (a swimmer needs water): still unmeasured
+                r["unmeasured"] = "ask sim: " + (f.get("note") or "the bench could not stage it")
+                continue
+            if f:
+                r["measured"] = {k: f.get(k) for k in ("count", "killed", "allDead", "seconds", "shots", "hits", "ammoUsed", "reachedCore", "defenderFell", "note")}
+                r["measuredLine"] = fight_line(f)
+                r.pop("unmeasured", None)
         works = [r for r in rows if r["works"]]
         crowd = e.get("ring", 0) <= 1 and not e.get("boss") and hp <= 60   # small ones come in swarms
 
         def best(kind):
             pool = [r for r in works if r["kind"] == kind and (r.get("ring") or 0) <= MAP_RING]
+            # A pair the sim fought and lost (not all dead in 120 s) is no pick; one it won ranks by its measured time.
+            lost = [r for r in pool if r.get("measured") and not r["measured"]["allDead"]]
+            pool = [r for r in pool if r not in lost] or []
+            for r in pool:
+                if r.get("measured"):
+                    r["secondsToKillOne"] = r["measured"]["seconds"] / max(1, r["measured"]["count"])
             if not pool:
                 return None
             key = (lambda r: -r["crowdKillsPerMinute"]) if crowd else (lambda r: r["secondsToKillOne"])
@@ -181,8 +229,11 @@ def main():
         sword = next((r for r in rows if r["id"] == "hero:sword"), None)
         hero = None
         if bow["works"] or sword["works"]:
-            cands = [r for r in (bow, sword) if r["works"]]
-            hero = sorted(cands, key=(lambda r: -r["crowdKillsPerMinute"]) if crowd else (lambda r: r["secondsToKillOne"]))[0]
+            cands = [r for r in (bow, sword) if r["works"] and not (r.get("measured") and not r["measured"]["allDead"])]
+            for r in cands:
+                if r.get("measured"):
+                    r["secondsToKillOne"] = r["measured"]["seconds"] / max(1, r["measured"]["count"])
+            hero = None if not cands else sorted(cands, key=(lambda r: -r["crowdKillsPerMinute"]) if crowd else (lambda r: r["secondsToKillOne"]))[0]
         entry = {"displayName": e["displayName"], "hp": hp, "boss": bool(e.get("boss")), "flies": bool(e.get("flies")),
                  "comesInSwarms": crowd, "rankedBy": "kills a minute in a swarm of 10" if crowd else "seconds to kill one",
                  "bestTower": best("tower"), "bestUnit": best("unit"), "bestHero": hero,
@@ -190,7 +241,11 @@ def main():
                  "all": sorted(rows, key=lambda r: (not r["works"], r.get("secondsToKillOne", 1e9)))}
         for k in ("bestTower", "bestUnit", "bestHero"):
             if entry[k]:
-                entry[k] = dict(entry[k], reason=line(entry[k], e, hp, crowd))
+                why = entry[k].get("measuredLine") or line(entry[k], e, hp, crowd)
+                if entry[k].get("measuredLine"):
+                    why = entry[k]["label"] + ": " + why
+                entry[k] = dict(entry[k], reason=why)
+        entry["lostWhenMeasured"] = [f"{r['label']}: {r['measuredLine']}" for r in rows if r.get("measured") and not r["measured"]["allDead"]]
         if ename in RING0:
             r0 = dict(e, **RING0[ename])
             r0["weakTo"] = dict(e.get("weakTo", {}), **RING0[ename].get("weakTo", {}))
@@ -206,10 +261,13 @@ def main():
     for ename, en in out["enemies"].items():
         picks = [en[k] for k in ("bestTower", "bestUnit", "bestHero") if en[k]]
         page[ename] = {"best": [p["id"] for p in picks],
-                       "worst": [r["id"] for r in en["all"] if not r["works"]],
+                       "worst": [r["id"] for r in en["all"] if not r["works"] or (r.get("measured") and not r["measured"]["allDead"])],
                        "measured": False, "computed": True,
                        "how": " | ".join(p["reason"] for p in picks) or "nothing on the abbey hurts it",
-                       "needsSim": [r["id"] for r in en["all"] if r.get("unmeasured")]}
+                       "needsSim": [r["id"] for r in en["all"] if r.get("unmeasured")],
+                       # 16 Nov: what the sim's bench saw for the pairs the numbers could not settle, one line each.
+                       "measuredFights": {r["id"]: r["measuredLine"] for r in en["all"] if r.get("measuredLine")}}
+        page[ename]["measured"] = bool(page[ename]["measuredFights"])
         if en.get("ring0Note"):
             page[ename]["ring0"] = en["ring0Note"]
     with open(os.path.join(HERE, "counters-page.json"), "w") as f:

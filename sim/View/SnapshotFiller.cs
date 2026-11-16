@@ -141,7 +141,7 @@ namespace Hollowtide.View
             s.SpawnBatchSeconds = st.SpawnBatchSeconds;
             var tut = st.Tutorial;
             s.TutActive = tut.Active; s.TutDone = tut.Done; s.TutStalled = tut.Stalled; s.TutFinished = tut.Finished; s.TutWantsRealGame = tut.WantsRealGame; s.TutHasSpot = tut.HasSpot; s.TutIsLine = tut.IsLine;
-            s.TutStep = tut.Step; s.TutSteps = tut.Steps; s.TutText = tut.Text; s.TutSay = tut.Say; s.TutHelperText = tut.HelperText; s.TutTouchText = tut.TouchText; s.TutTouchHelperText = tut.TouchHelperText; s.TutBarKind = tut.BarKind; s.TutBar = tut.Bar;
+            s.TutStep = tut.Step; s.TutSteps = tut.Steps; s.TutText = tut.Text; s.TutSay = tut.Say; s.TutHelperText = tut.HelperText; s.TutTouchText = tut.TouchText; s.TutTouchHelperText = tut.TouchHelperText; s.TutBarKind = tut.BarKind; s.TutHelperKind = tut.HelperKind; s.TutHelperKey = tut.HelperKey; s.TutHelperUi = tut.HelperUi; s.TutBar = tut.Bar;
             s.TutSpotX = tut.Spot.x; s.TutSpotY = tut.Spot.y; s.TutFromX = tut.From.x; s.TutFromY = tut.From.y; s.TutToX = tut.To.x; s.TutToY = tut.To.y;
             // The guided start (sim 425fc3f): what the step allows, the thing it points at, which game of how many, what comes next,
             // its button; tiles: the size of the building the step wants placed (the first building in its allow list).

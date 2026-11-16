@@ -14,6 +14,7 @@ namespace Hollowtide.Game
             Recorder?.Invoke(TickCount, command);
             playedLines.Add(CommandLog.Line(TickCount, command));
             var r = Run(command, apply: true);
+            if (r.Ok && tutorial != null) TutorialSaw(command);   // 16 Nov: the hero tutorial's steps see what the player did
             if (r.Ok && command is HeroMove || r.Ok && command is HeroGather || r.Ok && command is HeroLoad || r.Ok && command is HeroUnload || r.Ok && command is HeroSteer) heroIdle = HeroIdle.None; // a new order: the last stop's reason is over
             return r;
         }

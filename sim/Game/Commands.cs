@@ -458,6 +458,7 @@ namespace Hollowtide.Game
         SeasonChanged = 104,       // Kind season index
         WavePreview = 105,         // Id rift
         HeroRecalled = 124,        // Id hero unit, Pos the Hearthfire spot he now stands on (after RecallHero's 3 s, or at once when he was dead)
+        TutorialStepMetAtStart = 128,  // 16 Nov: Id the step's index; that step passed on its first look, before the player did anything (State.Tutorial.MetAtStart)
         NightEnded = 126,          // 16 Nov (night trials): Id the night, Kind its attempt (1 the first), Other 1 when lost; State.NightResult holds the rest
         NightRetried = 127,        // 16 Nov: Id the night, Kind the attempt now starting: the dusk state came back, the night starts again
         UnitDismissed = 125,       // Id the unit, Kind its unit kind, Pos where it stood: sent away by DismissUnit (no Died event)

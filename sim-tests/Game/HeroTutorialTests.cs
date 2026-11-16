@@ -1,0 +1,72 @@
+using System.IO;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Newtonsoft.Json.Linq;
+using Xunit;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    /// <summary>
+    /// 16 Nov, content's hero tutorial (T0, T1): steps that pass on the hero's weapon, his recall, calling and releasing units, a focus, and walls
+    /// let through by kind; a step met before the player did anything says so.
+    /// </summary>
+    public class HeroTutorialTests
+    {
+        const string Json = @"{""games"": [{
+  ""name"": ""Hero"", ""map"": ""first"", ""ring"": 2, ""startPile"": {""wood"": 400}, ""rules"": {""coreCanDie"": false}, ""stepShowSeconds"": 0,
+  ""steps"": [
+    {""id"": ""sword"", ""allow"": [""hero:weapon""], ""pass"": {""trigger"": ""heroWeapon"", ""weapon"": ""sword""}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
+    {""id"": ""recall"", ""allow"": [""hero:recall"", ""hero:move""], ""pass"": {""trigger"": ""heroRecalled""}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
+    {""id"": ""call"", ""allow"": [""units:call""], ""pass"": {""trigger"": ""unitsCalled""}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
+    {""id"": ""release"", ""allow"": [""units:release""], ""pass"": {""trigger"": ""unitsReleased""}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
+    {""id"": ""focus"", ""allow"": [""focus""], ""pass"": {""trigger"": ""focusSet"", ""focus"": ""flyers""}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
+    {""id"": ""wall"", ""allow"": [""wall:palisade""], ""pass"": {""trigger"": ""wallEdges"", ""kind"": ""palisade"", ""count"": 3}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
+    {""id"": ""met"", ""allow"": [""none""], ""pass"": {""trigger"": ""wallEdges"", ""kind"": ""palisade"", ""count"": 3}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
+    {""id"": ""end"", ""allow"": [""none""], ""pass"": {""trigger"": ""buttonPressed""}, ""then"": {""do"": ""openRealGame""}}
+  ]}]}";
+
+        static void Run(Hollowtide.Game.Sim sim, int ticks) { for (int t = 0; t < ticks; t++) sim.Tick(); }
+
+        [Fact]
+        public void Each_hero_step_passes_on_the_players_own_command_and_a_step_already_met_says_so()
+        {
+            var c = G.Content();
+            c.Tutorial = JObject.Parse(Json);
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f });
+            var v = sim.State.Tutorial;
+            Run(sim, 3);
+            Assert.Equal("sword", v.Id);
+            Assert.False(v.MetAtStart);                                                       // the hero holds his bow: not met until he switches
+            Assert.Equal("guided_step", sim.Apply(new RecallHero()).Reason);                  // not allowed on this step
+            Assert.True(sim.Apply(new HeroToggleWeapon()).Ok);
+            Run(sim, 3);
+            Assert.Equal("recall", v.Id);
+            Assert.True(sim.Apply(new RecallHero()).Ok);
+            Run(sim, 3);
+            Assert.Equal("call", v.Id);
+            var spawn = sim.Apply(new DebugSpawnUnit("archer", new Vec2(4, -4), 2));
+            Assert.True(spawn.Ok, spawn.ToString());
+            var archers = Enumerable.Range(0, sim.World.Units.High).Where(s => sim.World.Units.IsAlive(s) && sim.World.Units.IdOf(s) != sim.State.Hero.Id).Select(s => sim.World.Units.IdOf(s)).ToList();
+            Assert.True(sim.Apply(new HeroCallUnits(30f)).Ok);
+            Run(sim, 3);
+            Assert.Equal("release", v.Id);
+            Assert.True(sim.Apply(new HeroReleaseUnits()).Ok);
+            Run(sim, 3);
+            Assert.Equal("focus", v.Id);
+            Assert.True(sim.Apply(new SetFocus(archers, "boss")).Ok);
+            Run(sim, 3);
+            Assert.Equal("focus", v.Id);                                                      // not the focus asked
+            Assert.True(sim.Apply(new SetFocus(archers, "flyers")).Ok);
+            Run(sim, 3);
+            Assert.Equal("wall", v.Id);
+            Assert.Equal("guided_step", sim.Apply(new PlaceWall(new Vec2(-3, 6), new Vec2(0, 6), "stone")).Reason);   // only the wooden wall is let through
+            var wall = sim.Apply(new PlaceWall(new Vec2(-3, 6), new Vec2(0, 6), "palisade"));
+            Assert.True(wall.Ok, wall.ToString());
+            bool said = false, sawMet = false;                                                // "met" asks the same count as "wall": met at once
+            for (int t = 0; t < 10; t++) { foreach (var e in sim.Tick()) said |= e.Type == (int)EventType.TutorialStepMetAtStart; sawMet |= v.Id == "met"; }
+            Assert.True(sawMet);
+            Assert.True(said, "the step met before the player did anything says so");
+        }
+    }
+}

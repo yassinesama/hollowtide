@@ -56,6 +56,8 @@ namespace Hollowtide.Bridge
         public readonly int[] NightTotal = new int[MaxNightGroups], NightGroups = new int[MaxNightGroups];
         public readonly float[] NightSecondsApart = new float[MaxNightGroups];
         public string TutText, TutTouchText, TutSay, TutHelperText, TutTouchHelperText, TutBarKind;
+        /// <summary>16 Nov: the helper's kind ("keycap", "arrowToUi"...), its key ("Tab") and the control it points at ("focus"); null none.</summary>
+        public string TutHelperKind, TutHelperKey, TutHelperUi;
         public string[] TutBar;
         public float TutSpotX, TutSpotY, TutFromX, TutFromY, TutToX, TutToY;
         // The guided start (sim 425fc3f, TutorialView): allowed kinds, the building pointed at (0 none), game n of games, the next game

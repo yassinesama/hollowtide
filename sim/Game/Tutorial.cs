@@ -20,6 +20,8 @@ namespace Hollowtide.Game
         public string Kind, Text, TouchText, Place, Building, GhostAt, GhostLine, From, To;
         /// <summary>12 Nov: a belt step's suggested line, tile centres from giver to taker, for the world to draw as a hint; never enforced. Null none.</summary>
         public List<Vec2> Path;
+        /// <summary>16 Nov, the hero tutorial: the key a "keycap" helper shows ("Tab", "Shift+H", "C", "V") and the control an "arrowToUi" points at ("focus"); null none.</summary>
+        [SaveAdded(6)] public string Key, Ui;
     }
 
     public sealed class TutorialStep
@@ -47,6 +49,8 @@ namespace Hollowtide.Game
         public string Stall;
         /// <summary>pass.light for selected: green, amber or red; null any.</summary>
         public string Light;
+        /// <summary>16 Nov, the hero tutorial: pass.weapon for heroWeapon (bow or sword) and pass.focus for focusSet (Sim.FocusWords: nearest, boss, flyers, ranged, lowest_hp); null any.</summary>
+        [SaveAdded(6)] public string Weapon, Focus;
         /// <summary>12 Nov, the quest log: the mission's title (steps next to each other with the same title are one mission); null: a mission of its own.</summary>
         public string Mission;
         /// <summary>This step counts toward its mission's count ("Build 3 towers": towerA, towerB, towerC).</summary>
@@ -158,6 +162,7 @@ namespace Hollowtide.Game
                     if (s["pass"] is JObject pass)
                     {
                         step.Trigger = J.S(pass, "trigger"); step.Item = J.S(pass, "item"); step.Kind = J.S(pass, "kind");
+                        step.Weapon = J.S(pass, "weapon"); step.Focus = J.S(pass, "focus");
                         ReadPass(step, pass);
                     }
                     if (s["then"] is JObject then)
@@ -171,6 +176,7 @@ namespace Hollowtide.Game
                         {
                             Kind = J.S(h, "kind"), Text = J.S(h, "text"), TouchText = J.S(h, "touchText"), Place = J.S(h, "place"), Building = J.S(h, "building"),
                             GhostAt = J.S(h, "ghostAt"), GhostLine = J.S(h, "ghostLine"), From = J.S(h, "from"), To = J.S(h, "to"),
+                            Key = J.S(h, "key"), Ui = J.S(h, "ui"),
                         };
                     if (s["helper"] is JObject hp && hp["path"] is JArray path) { step.Helper.Path = new List<Vec2>(); foreach (var pt in path) step.Helper.Path.Add(P(pt)); }
                     t.Steps.Add(step);
@@ -267,6 +273,8 @@ namespace Hollowtide.Game
         public string[] Bar = new string[0];
         /// <summary>The pointer: helper kind and text, the kind on the bar it points at, and the spot on the map (HasSpot), with Line for a wall.</summary>
         public string HelperKind, HelperText, BarKind;
+        /// <summary>16 Nov: the helper's key (a keycap) and the control it points at (arrowToUi); null none.</summary>
+        [SaveAdded(6)] public string HelperKey, HelperUi;
         public bool HasSpot, IsLine;
         public Vec2 Spot, From, To;
         /// <summary>All done or skipped. WantsRealGame: the screen starts the first map at level 1 with the ladder.</summary>
@@ -290,6 +298,8 @@ namespace Hollowtide.Game
         public string MissionText;
         public int MissionCount, MissionTotal;
         public bool MissionDone;
+        /// <summary>16 Nov: the step under way passed on its first look, before the player did anything (a content mistake: its count was already met).</summary>
+        [SaveAdded(6)] public bool MetAtStart;
         /// <summary>12 Nov: a belt step's suggested line (helper.path), tile centres from giver to taker, a hint the world may draw; never enforced. Empty none.</summary>
         public Vec2[] BeltLine = new Vec2[0];
         /// <summary>A buttonPressed step: the button's label ("Got it"); "" none. The button sends TutorialButton(label).</summary>
@@ -309,6 +319,12 @@ namespace Hollowtide.Game
         internal int tutGame;
         int tutNext = -1, tutCounted, tutClearTicks;
         bool tutSelected;
+        /// <summary>16 Nov, the hero tutorial: what the player did since the step began (heroWeapon, heroRecalled, unitsCalled, unitsReleased, focusSet).</summary>
+        [SaveAdded(6)] bool tutToggled, tutRecalled, tutCalled, tutReleased;
+        [SaveAdded(6)] string tutFocus;
+        /// <summary>16 Nov: the step under way passed on its first look, before the player did anything (content's check fails such a step).</summary>
+        [SaveAdded(6)] internal bool tutMetAtStart;
+        [SaveAdded(6)] int tutLooks;
         /// <summary>12 Nov: per step id, the buildings the player placed while it was on (pass.built).</summary>
         Dictionary<string, List<int>> tutBuilt = new Dictionary<string, List<int>>();
         bool tutNightSeen;
@@ -337,13 +353,33 @@ namespace Hollowtide.Game
             if (tutWaitTicks > 0) { tutWaitTicks--; return; }
             if (tutDoneTicks > 0)
             {
-                if (--tutDoneTicks == 0) { Act(step); tutStep++; tutHanded = 0; tutStallTicks = 0; tutButton = false; tutCounted = 0; tutSelected = false; }
+                if (--tutDoneTicks == 0) { Act(step); tutStep++; tutHanded = 0; tutStallTicks = 0; tutButton = false; tutCounted = 0; tutSelected = false; tutToggled = tutRecalled = tutCalled = tutReleased = false; tutFocus = null; tutLooks = 0; tutMetAtStart = false; }
                 return;
             }
             tutStallTicks++;
             CountForStep(step);
             if (phase == Phase.Night) tutNightSeen = true;
-            if (Passed(step) || AlreadyAhead(step)) tutDoneTicks = Math.Max(1, (int)((step.DoneSeconds >= 0 ? step.DoneSeconds : tutorial.DoneSeconds) * SimTime.TicksPerSecond));
+            bool passed = Passed(step);
+            if (tutLooks++ == 0 && passed && step.Trigger != "buttonPressed" && step.Trigger != "enemiesDead")
+            {
+                tutMetAtStart = true;   // 16 Nov: met before the player did anything; said so, so a content check can fail the step
+                events.Add((int)EventType.TutorialStepMetAtStart, tutStep, 0, 0, 0, Map.Hearthfire);
+            }
+            if (passed || AlreadyAhead(step)) tutDoneTicks = Math.Max(1, (int)((step.DoneSeconds >= 0 ? step.DoneSeconds : tutorial.DoneSeconds) * SimTime.TicksPerSecond));
+        }
+
+        /// <summary>16 Nov, the hero tutorial: a command that went through, seen by the step under way.</summary>
+        internal void TutorialSaw(Command c)
+        {
+            if (tutorial == null) return;
+            switch (c)
+            {
+                case HeroToggleWeapon _: tutToggled = true; break;
+                case RecallHero _: tutRecalled = true; break;
+                case HeroCallUnits _: case CallUnits _: tutCalled = true; break;
+                case HeroReleaseUnits _: tutReleased = true; break;
+                case SetFocus f: tutFocus = f.Rule != null && f.Rule.StartsWith("kind:") ? f.Rule.Substring(5) : f.Rule ?? "nearest"; break;
+            }
         }
 
         /// <summary>The hero's unload landed. A step that waits for his wood at the core counts it here: events are for the screen and may drop.</summary>
@@ -418,6 +454,12 @@ namespace Hollowtide.Game
                         return true;
                     }
                 case "buttonPressed": return tutButton;
+                // 16 Nov, the hero tutorial: each after the player's own command since the step began.
+                case "heroWeapon": return tutToggled && (s.Weapon == null || string.Equals(s.Weapon, weapon == Weapon.Sword ? "sword" : "bow", StringComparison.OrdinalIgnoreCase));
+                case "heroRecalled": return tutRecalled;
+                case "unitsCalled": return tutCalled;
+                case "unitsReleased": return tutReleased;
+                case "focusSet": return tutFocus != null && (s.Focus == null || string.Equals(s.Focus, tutFocus, StringComparison.OrdinalIgnoreCase));
                 // 12 Nov, the guided start.
                 case "buildingStalled":
                     {
@@ -740,11 +782,12 @@ namespace Hollowtide.Game
             v.GameId = tutorial.Id; v.NextGameId = tutNext >= 0 ? Content.Guided[tutNext].Id : null;
             v.Button = s?.Trigger == "buttonPressed" ? s.Button ?? "" : "";
             FillMission(v, s);
+            v.MetAtStart = tutMetAtStart;
             v.BeltLine = s?.Helper?.Path != null ? s.Helper.Path.ToArray() : new Vec2[0];
             v.Allow = s?.Allow == null ? new string[0] : Concat(s.Allow, tutorial.AlwaysAllow);
             v.LookAt = s?.Look != null ? LookAtId(s.Look) : 0;
             var h = s?.Helper;
-            v.HelperKind = h?.Kind; v.HelperText = h?.Text; v.TouchHelperText = h?.TouchText ?? ""; v.BarKind = h?.Building;
+            v.HelperKind = h?.Kind; v.HelperText = h?.Text; v.TouchHelperText = h?.TouchText ?? ""; v.BarKind = h?.Building; v.HelperKey = h?.Key; v.HelperUi = h?.Ui;
             if (h?.From != null && h.To != null && tutorial.Places.ContainsKey(h.From) && tutorial.Places.ContainsKey(h.To))
             {
                 v.HasSpot = v.IsLine = true;
@@ -798,11 +841,15 @@ namespace Hollowtide.Game
                         case "core": if (arg == "grow" && c is GrowHearthfire) return null; break;
                         case "hero":
                             if ((arg == "gather" && c is HeroGather) || (arg == "unload" && c is HeroUnload) || (arg == "load" && c is HeroLoad)
-                                || (arg == "move" && (c is HeroMove || c is HeroSteer))) return null;
+                                || (arg == "move" && (c is HeroMove || c is HeroSteer)) || (arg == "weapon" && c is HeroToggleWeapon) || (arg == "recall" && c is RecallHero)) return null;
                             break;
                         case "card":
                             if ((arg == "pause" && c is SetPaused) || (arg == "reinforce" && c is UpgradeBuilding) || (arg == "target" && c is SetTargetRule)) return null;
                             break;
+                        // 16 Nov, the hero tutorial (T0, T1): walls by kind, the hero's weapon and recall, calling and releasing units, focus.
+                        case "wall": if (c is PlaceWall pw && pw.Kind == arg) return null; break;
+                        case "units": if ((arg == "call" && (c is HeroCallUnits || c is CallUnits)) || (arg == "release" && c is HeroReleaseUnits)) return null; break;
+                        case "focus": if (c is SetFocus) return null; break;
                     }
                 }
             return Reasons.GuidedStep;

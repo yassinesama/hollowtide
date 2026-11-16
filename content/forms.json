@@ -1,8 +1,0 @@
-{
-  "_about": "16 Nov (Yassine): monsters no longer burn at dawn. By day they keep a weaker day form; at night, and always on their own dead soil, the night form; a full moon night makes them a little stronger, a blood moon night (rarer) stronger still. Each number multiplies the enemy's own: speed, damage (also to buildings), hp, size (drawn and hit box). A moon multiplies on top of the night form. Which nights have a moon is the map's \"moons\" key (the abbey: maps/abbey-waves-design.json).",
-  "day":       {"speed": 0.85, "damage": 0.85, "hp": 1.0, "size": 1.0},
-  "night":     {"speed": 1.0,  "damage": 1.0,  "hp": 1.0, "size": 1.1},
-  "ownSoil": "night",
-  "fullMoon":  {"speed": 1.05, "damage": 1.15, "hp": 1.15, "size": 1.05},
-  "bloodMoon": {"speed": 1.1,  "damage": 1.3,  "hp": 1.3,  "size": 1.1}
-}

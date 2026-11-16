@@ -842,7 +842,7 @@ def abbey():
          "rifts": [{"id": "rift_a", "pos": list(ABBEY_RIFT_A), "widthTiles": ABBEY_PORTAL_W},
                    {"id": "rift_b", "pos": list(ABBEY_RIFT_B), "widthTiles": ABBEY_PORTAL_W, "opensNight": 2}],
          "ruins": [],
-         # 16 Nov: moon nights (content/forms.json has what a moon does). full and blood list hand made nights; past the last
+         # 16 Nov: moon nights (limits.json enemyForms has what a moon does). full and blood list hand made nights; past the last
          # listed one a full moon every fullEvery nights and a blood moon every bloodEvery (a blood moon wins a tie).
          "moons": abbey_moons(),
          "waves": {"nightlyStrength": 1.0, "nights": nights, "afterLastNight": abbey_growth()}}

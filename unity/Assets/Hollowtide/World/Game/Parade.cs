@@ -115,6 +115,7 @@ namespace Hollowtide.World
                 "duskglow" => DuskGlowScene(),
                 "abbeyfirst" => AbbeyFirstScene(),
                 "cast" => CastScene(),
+                "replayloop" => ReplayLoopScene(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -811,7 +812,8 @@ namespace Hollowtide.World
             float t0 = Time.realtimeSinceStartup, next = 0f;
             var spots = new[] { new Vector2(-20f, 0f), new Vector2(-20f, 6f), new Vector2(-20f, -6f), new Vector2(14f, -5f), new Vector2(0f, 0f), new Vector2(-10f, 3f) };
             int k = 0;
-            while (Time.realtimeSinceStartup - t0 < 180f)
+            // 16 Nov (Yassine: "Don't load test for now"): a quick sanity check, 60 s with a count every 10 s (was 180 s, every 30).
+            while (Time.realtimeSinceStartup - t0 < 60f)
             {
                 // The pointer wanders over the buildings with the belt tool picked, as his hand does, a spot every half second.
                 if (hud != null && cam != null && Time.frameCount % 30 == 0)
@@ -824,7 +826,7 @@ namespace Hollowtide.World
                 float t = Time.realtimeSinceStartup - t0;
                 if (t >= next)
                 {
-                    next += 30f;
+                    next += 10f;
                     int r = Renderers(), m = Resources.FindObjectsOfTypeAll<Material>().Length;
                     counts.Add((t, r, m));
                     Debug.Log($"parade {scene} count at {t:0} s: {r} renderers, {m} materials, {Cur.BeltItemCount} belt items");
@@ -1732,7 +1734,10 @@ namespace Hollowtide.World
             Send(new DebugFireImmortal { on = true }, "fire immortal");
             Send(new DebugHeroGodMode { on = true }, "hero immortal");
             Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
-            Send(new DebugSetPhase { phase = "Night" }, "night");
+            Send(new DebugSetPhase { phase = "Day" }, "day light");
+            // design, 16 Nov: the pictures with no HUD, no banner, no "Tonight" line: every canvas off for the scene, back on at its end.
+            var hidden = new List<Canvas>();
+            foreach (var cv in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) if (cv.enabled) { cv.enabled = false; hidden.Add(cv); }
             float hx = Cur.HearthX, hy = Cur.HearthY;
             var rows = new List<Newtonsoft.Json.Linq.JObject>();
             var content = ContentSource.LoadAll();
@@ -1743,6 +1748,9 @@ namespace Hollowtide.World
                 foreach (var kv in content) if (kv.Key.StartsWith("maps/") && !kv.Key.StartsWith("maps/test") && !kv.Key.EndsWith("-design") && kv.Value.Contains("\"" + kind + "\"")) l.Add(kv.Key.Substring(5));
                 return l.Count > 0 ? string.Join(", ", l) : "none";
             }
+            // A crowd kind is drawn in one batch with no object of its own to measure: its height is content's size times the skeleton's
+            // 1.5 m (the stand-in bodies are the pack's skeletons, 1.5 m tall at size 1).
+            string CrowdBody(string kind) { float sz = 1f; try { var e = Newtonsoft.Json.Linq.JObject.Parse(content["enemies"])[kind]; if (e?["size"] != null) sz = (float)e["size"]; } catch { } return $"drawn in the crowd batch: about {1.5f * sz:0.0} m tall (content size {sz:0.0} times the skeleton's 1.5 m)"; }
             string Body(Vector3 where, float reach)
             {
                 float top = 0f, bottom = 99f;
@@ -1755,16 +1763,26 @@ namespace Hollowtide.World
                 return bottom > 98f ? "nothing drawn there" : $"{bottom:0.0} to {top:0.0} m above the ground";
             }
             // A flyer from closer in: the rig's tilt drops as it nears (68 degrees far, 34 close), so its height off the ground reads.
+            // Where the body sits in each picture, in pixels from the top left (sound cuts its card around it).
+            var centres = new Dictionary<string, int[]>();
             IEnumerator Picture(string name, Vector3 where, bool low = false)
             {
                 rig.Yaw = 30f; rig.Jump(where, low ? 10f : Distance);
                 Pause();
                 for (int f = 0; f < 20; f++) yield return null;
+                var pc = (rig.Cam != null ? rig.Cam : Camera.main).WorldToScreenPoint(where + Vector3.up * 0.8f);
+                centres[name] = new[] { Mathf.RoundToInt(pc.x), Mathf.RoundToInt(Screen.height - pc.y) };
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
                 yield return new WaitForEndOfFrame();
                 for (int f = 0; f < 5; f++) yield return null;
             }
             void Go() { ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1); }
+            void AddCentres(Newtonsoft.Json.Linq.JObject row)
+            {
+                var c = new Newtonsoft.Json.Linq.JObject();
+                foreach (var w in new[] { "stand", "walk", "attack" }) if (centres.TryGetValue((string)row["kind"] + "-" + w, out var xy)) c[w] = new Newtonsoft.Json.Linq.JArray(xy[0], xy[1]);
+                row["centre"] = c;
+            }
             void Clear() { Send(new DebugKillAllEnemies(), "clear"); }
             void Wall() { Send(new PlaceWall { kind = "palisade", from = new Vector2(hx - 8f, hy + 10f), to = new Vector2(hx + 8f, hy + 10f) }, "wall"); }
 
@@ -1786,18 +1804,26 @@ namespace Hollowtide.World
                 bool Here() { var c = Cur; return at < c.Enemies.High && c.Enemies.Alive[at] && c.Enemies.Kind[at] == k; }
                 Vector3 Where() { var c = Cur; return WorldKit.ToWorld(c.Enemies.X[at], c.Enemies.Y[at]); }
                 float reach = boss ? 5f : 1.6f;
+                bool crowd = !boss && !creature;
                 // The hit lands windupSeconds after the swing starts (content): the attack picture waits that long, not the idle before it.
                 float windup = 0.6f; bool flies = false;
                 try { var e = Newtonsoft.Json.Linq.JObject.Parse(content["enemies"])[kind]; if (e?["windupSeconds"] != null) windup = (float)e["windupSeconds"]; flies = (bool?)e?["flies"] == true; } catch { }
-                yield return Picture(kind + "-stand", Where()); row["stand"] = Body(Where(), reach); Go();
+                yield return Picture(kind + "-stand", Where()); row["stand"] = crowd ? CrowdBody(kind) : Body(Where(), reach); Go();
                 yield return new WaitForSeconds(2.5f);
-                if (Here()) { yield return Picture(kind + "-walk", Where(), flies); row["walk"] = Body(Where(), reach); Go(); } else off.Add("gone before walking");
+                if (Here()) { yield return Picture(kind + "-walk", Where(), flies); row["walk"] = crowd ? CrowdBody(kind) : Body(Where(), reach); Go(); } else off.Add("gone before walking");
                 bool attacking = false;
                 yield return WaitFor(() => { attacking = Here() && Cur.Enemies.State[at] == (byte)Hollowtide.Core.EnemyState.Attacking; return attacking || !Here(); }, 25f);
                 if (attacking) yield return new WaitForSeconds(windup * 0.95f);
-                if (Here()) { yield return Picture(kind + "-attack", Where(), flies); row["attack"] = Body(Where(), reach); Go(); }
+                if (Here()) { yield return Picture(kind + "-attack", Where(), flies); row["attack"] = crowd ? CrowdBody(kind) : Body(Where(), reach); Go(); }
                 if (!attacking) off.Add("never attacked within 25 s");
+                if (flies && row["attack"] != null && !crowd)
+                {
+                    var m = System.Text.RegularExpressions.Regex.Match((string)row["attack"], @"to (-?[0-9.]+) m");
+                    if (m.Success && float.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var topY) && topY < 0.6f)
+                        off.Add($"a flyer lying on the ground in its attack (body top {topY:0.0} m)");
+                }
                 row["off"] = new Newtonsoft.Json.Linq.JArray(off);
+                AddCentres(row);
                 rows.Add(row);
                 Debug.Log($"parade {scene}: {row.ToString(Newtonsoft.Json.Formatting.None)}");
             }
@@ -1805,6 +1831,7 @@ namespace Hollowtide.World
 
             // ---- our units: stand, walk to a point, fight a sturdy husk ----
             var unitNames = new List<string>(runner.Sim.UnitNames);
+            unitNames.Remove("hero");   // the sim lists the hero among its unit kinds; he has his own two rows below
             foreach (var kind in unitNames)
             {
                 Go();
@@ -1829,6 +1856,7 @@ namespace Hollowtide.World
                 if (Here()) { yield return Picture(kind + "-attack", Where()); row["attack"] = Body(Where(), 1.6f); Go(); }
                 if (!attacking) off.Add("never attacked within 20 s");
                 row["off"] = new Newtonsoft.Json.Linq.JArray(off);
+                AddCentres(row);
                 rows.Add(row);
                 Debug.Log($"parade {scene}: {row.ToString(Newtonsoft.Json.Formatting.None)}");
                 Clear();
@@ -1853,39 +1881,176 @@ namespace Hollowtide.World
                 yield return new WaitForSeconds(weapon == 0 ? 1.5f : 2.5f);
                 yield return Picture(label + "-attack", Where()); row["attack"] = Body(Where(), 1.6f); Go();
                 row["off"] = new Newtonsoft.Json.Linq.JArray(off);
+                AddCentres(row);
                 rows.Add(row);
                 Debug.Log($"parade {scene}: {row.ToString(Newtonsoft.Json.Formatting.None)}");
                 Clear();
                 yield return new WaitForSeconds(0.5f);
             }
 
-            // ---- everyone together, one row east to west at true size, a wooden wall in front ----
+            // ---- everyone together (design, 16 Nov): rows at true size in day light, no HUD, a name under each. Sorted small to big and
+            // cut into groups so the smallest of each group fills about a tenth of the picture height (one row of all 25 at true size
+            // would make the bat a speck beside the colossus): together-1.png, together-2.png ... each with a runner at its end for scale
+            // except the group holding the runner, and all-together.png with everyone in one row from far for the overall sizes.
             Clear(); Go();
             yield return new WaitForSeconds(1f);
-            Send(new PlaceWall { kind = "palisade", from = new Vector2(hx - 24f, hy + 14f), to = new Vector2(hx + 24f, hy + 14f) }, "row wall");
-            float x = hx - 22f;
-            foreach (var kind in enemyNames)
+            var cam = rig.Cam != null ? rig.Cam : Camera.main;
+            var sizes = new List<(string kind, bool ours, float size)>();
+            var enemiesJson = Newtonsoft.Json.Linq.JObject.Parse(content["enemies"]);
+            foreach (var kind in enemyNames) { float sz = 1f; if (enemiesJson[kind]?["size"] != null) sz = (float)enemiesJson[kind]["size"]; sizes.Add((kind, false, sz)); }
+            foreach (var kind in unitNames) sizes.Add((kind, true, 1f));
+            sizes.Add(("hero", true, 1f));
+            sizes.Sort((p, q) => p.size.CompareTo(q.size));
+            // A name tag under each: our own overlay canvas (the game's are off), a plain white word on a dark plate.
+            var tagCanvasGo = new GameObject("cast name tags");
+            var tagCanvas = tagCanvasGo.AddComponent<Canvas>(); tagCanvas.renderMode = RenderMode.ScreenSpaceOverlay; tagCanvas.sortingOrder = 999;
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            void Tag(string text, Vector3 world)
             {
-                float size = 1f;
-                try { var e = Newtonsoft.Json.Linq.JObject.Parse(content["enemies"])[kind]; if (e?["size"] != null) size = (float)e["size"]; } catch { }
-                x += size * 0.6f + 0.6f;
-                Spawn(kind, x, hy + 18f, 1, 1f);
-                x += size * 0.6f + 0.6f;
+                var sp = cam.WorldToScreenPoint(world);
+                if (sp.z <= 0f) return;
+                var go = new GameObject("tag " + text); go.transform.SetParent(tagCanvasGo.transform, false);
+                var img = go.AddComponent<UnityEngine.UI.Image>(); img.color = new Color(0f, 0f, 0f, 0.6f);
+                var rt = go.GetComponent<RectTransform>(); rt.sizeDelta = new Vector2(text.Length * 11f + 16f, 26f); rt.position = new Vector3(sp.x, sp.y - 16f, 0f);
+                var t = new GameObject("text").AddComponent<UnityEngine.UI.Text>(); t.transform.SetParent(go.transform, false);
+                t.font = font; t.fontSize = 18; t.color = Color.white; t.alignment = TextAnchor.MiddleCenter; t.text = text;
+                var trt = t.GetComponent<RectTransform>(); trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one; trt.offsetMin = trt.offsetMax = Vector2.zero;
             }
-            foreach (var kind in unitNames) { Send(new DebugSpawnUnit { kind = kind, pos = new Vector2(hx - 6f + unitNames.IndexOf(kind) * 2f, hy + 11f), count = 1 }, "row unit"); }
-            Send(new HeroMove { pos = new Vector2(hx + 2f, hy + 11f) }, "row hero");
-            yield return new WaitForSeconds(0.6f);
-            Pause();
-            rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy + 16f), 46f);
-            for (int f = 0; f < 30; f++) yield return null;
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "all-together.png"));
-            yield return new WaitForEndOfFrame();
-            for (int f = 0; f < 5; f++) yield return null;
+            void ClearTags() { for (int i = tagCanvasGo.transform.childCount - 1; i >= 0; i--) Object.Destroy(tagCanvasGo.transform.GetChild(i).gameObject); }
+            IEnumerator Row(string file, List<(string kind, bool ours, float size)> group, bool tags)
+            {
+                Clear(); Go();
+                yield return new WaitForSeconds(0.5f);
+                float width = 0f; foreach (var g in group) width += g.size * 1.2f + 1.2f;
+                float tallest = 0f, smallest = 99f; foreach (var g in group) { tallest = Mathf.Max(tallest, g.size); smallest = Mathf.Min(smallest, g.size); }
+                float x = hx - width / 2f, y = hy + 16f;
+                var placed = new List<(string kind, float x)>();
+                foreach (var g in group) { x += g.size * 0.6f + 0.6f; placed.Add((g.kind, x)); x += g.size * 0.6f + 0.6f; }
+                // The hero walks to his place first (nothing else is out yet); then the others come in where they stand, and everything stops.
+                if (placed.Exists(p => p.kind == "hero"))
+                {
+                    float heroX = placed.Find(p => p.kind == "hero").x;
+                    Send(new HeroMove { pos = new Vector2(heroX, y) }, "row hero");
+                    yield return WaitFor(() => Vector2.Distance(new Vector2(Cur.HeroX, Cur.HeroY), new Vector2(heroX, y)) < 0.6f, 15f);
+                }
+                for (int j = 0; j < group.Count; j++)
+                {
+                    var g = group[j];
+                    if (g.kind == "hero") continue;
+                    if (g.ours) Send(new DebugSpawnUnit { kind = g.kind, pos = new Vector2(placed[j].x, y), count = 1 }, "row unit");
+                    else Spawn(g.kind, placed[j].x, y, 1, 1f);
+                }
+                yield return new WaitForSeconds(0.25f);
+                Pause();
+                // Close enough that the smallest is a tenth of the height, far enough that the row and the tallest fit.
+                float half = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+                float viewH = Mathf.Max(10f * 1.5f * smallest, width / (cam.aspect * 0.9f), tallest * 1.5f * 1.6f);
+                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, y), viewH / (2f * half));
+                for (int f = 0; f < 30; f++) yield return null;
+                ClearTags();
+                if (tags) foreach (var (kind, px) in placed) Tag(kind.Replace('_', ' '), WorldKit.ToWorld(px, y - 0.6f));
+                yield return null; yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file));
+                yield return new WaitForEndOfFrame();
+                for (int f = 0; f < 5; f++) yield return null;
+                ClearTags();
+                Debug.Log($"parade {scene}: {file}: {string.Join(", ", placed.ConvertAll(p => p.kind))}");
+            }
+            int n = 0;
+            for (int i = 0; i < sizes.Count;)
+            {
+                var group = new List<(string kind, bool ours, float size)>();
+                float limit = 16f * sizes[i].size, w = 0f;
+                while (i < sizes.Count && (group.Count == 0 || w + sizes[i].size * 1.2f + 1.2f <= limit) && group.Count < 7) { group.Add(sizes[i]); w += sizes[i].size * 1.2f + 1.2f; i++; }
+                if (!group.Exists(g => g.kind == "runner")) group.Add(("runner", false, 1f));   // a runner for scale
+                yield return Row($"together-{++n}.png", group, true);
+            }
+            yield return Row("all-together.png", sizes, true);
+            Object.Destroy(tagCanvasGo);
+            foreach (var cv in hidden) if (cv != null) cv.enabled = true;
 
             var doc = new Newtonsoft.Json.Linq.JObject { ["version"] = 1, ["written"] = System.DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"), ["build"] = BuildStamp.BuiltAt + " " + BuildStamp.Kind, ["sim"] = BuildStamp.Sim, ["cameraMetres"] = Distance, ["kinds"] = new Newtonsoft.Json.Linq.JArray(rows) };
             System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "cast.json"), doc.ToString());
             Check("everyone pictured", rows.Count == enemyNames.Count + unitNames.Count + 2, $"{rows.Count} rows: {enemyNames.Count} enemy kinds, {unitNames.Count} unit kinds, the hero twice");
         }
+        // replayloop -map maps/abbey -repomaps <copy>/content/maps (16 Nov, design: prove his tuning loop for real). The game reads its maps
+        // from a copy of the repo's (parade.sh makes it, so his abbey.json is never written), so night trials and the live/ link are on as in
+        // his own start; live/ is <copy>/live. Night 1 is played to its dawn at 3x, then night 1's row in the copy's abbey.json is changed
+        // (runners 30 to 12, one group), retry_night is written to live/command.json as the page does, and the scene checks: the command
+        // done, the clock back at night 1's start, a second attempt, a second results row whose runners spawned are 12, and the end of
+        // night panel shown (a picture of each attempt's panel).
+        IEnumerator ReplayLoopScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/replayloop" : "../../../../Logs/replayloop");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5, 30f);
+            if (ContentSource.RepoMaps == null) { Check("maps from the copy", false, "the run did not read -repomaps"); yield break; }
+            string live = System.IO.Path.GetFullPath(System.IO.Path.Combine(ContentSource.RepoMaps, "..", "..", "live"));
+            string mapFile = System.IO.Path.Combine(ContentSource.RepoMaps, "abbey.json");
+            Debug.Log($"parade {scene}: maps from {ContentSource.RepoMaps}, live files in {live}");
+            yield return WaitFor(() => NightTrialsView.Now.On, 10f);
+            Check("night trials on", NightTrialsView.Now.On, "NightTrials(true) at the run's start");
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugHeroGodMode { on = true }, "hero immortal");
+            ui.Send(new SetSpeed { speed = 3 }, _ => { }); runner.SetSpeed(3);
+            // The opening night (0) ends when cleared; then dusk is forced so night 1 comes at once.
+            yield return WaitFor(() => Cur.Day >= 1 && Cur.Phase == 0, 150f);
+            Send(new DebugSetPhase { phase = "Dusk" }, "dusk");
+            yield return WaitFor(() => Cur.Phase == 2 && Cur.Day >= 1, 60f);
+            int nightTick = Cur.Tick;
+            Debug.Log($"parade {scene}: night 1 began at tick {nightTick}");
+            yield return WaitFor(() => NightTrialsView.Now.ResultNight == 1 && NightTrialsView.Now.ResultAttempt == 1, 240f);
+            var first = NightTrialsView.Now;
+            Check("night 1 ended in trials", first.ResultNight == 1, $"result night {first.ResultNight}, attempt {first.ResultAttempt}, {(first.ResultLost ? "lost" : "held")}, can retry {first.CanRetry}");
+            int dawnTick = Cur.Tick;
+            ui.Send(new SetSpeed { speed = 0 }, _ => { }); runner.SetSpeed(0);
+            for (int f = 0; f < 30; f++) yield return null;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-panel-attempt-1.png"));
+            yield return new WaitForEndOfFrame();
+            yield return new WaitForSeconds(1.5f);   // the live link writes its row
+            int RowsIn() { try { var j = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(live, "results.json"))); return ((Newtonsoft.Json.Linq.JArray)j["attempts"]).Count; } catch { return 0; } }
+            int rows1 = RowsIn();
+            Check("a results row for attempt 1", rows1 >= 1, $"{rows1} rows in live/results.json");
+            // The page's Save: night 1's row changed in the copy's abbey.json.
+            var map = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(mapFile));
+            foreach (var row in (Newtonsoft.Json.Linq.JArray)map["waves"]["nights"])
+                if ((int?)row["night"] == 1) row["byRift"]["rift_a"] = Newtonsoft.Json.Linq.JArray.Parse("[{\"enemy\":\"runner\",\"count\":12,\"groups\":1,\"secondsApart\":5}]");
+            System.IO.File.WriteAllText(mapFile, map.ToString());
+            // The page's retry, as it writes it.
+            string id = "replayloop-" + System.DateTime.UtcNow.Ticks;
+            var cmd = new Newtonsoft.Json.Linq.JObject { ["version"] = 1, ["id"] = id, ["written"] = System.DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"), ["do"] = "retry_night", ["map"] = "abbey", ["night"] = 1, ["reload"] = true };
+            System.IO.File.WriteAllText(System.IO.Path.Combine(live, "command.json.tmp"), cmd.ToString());
+            System.IO.File.Move(System.IO.Path.Combine(live, "command.json.tmp"), System.IO.Path.Combine(live, "command.json"));
+            string answer = null;
+            yield return WaitFor(() =>
+            {
+                try { var st = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(live, "status.json"))); var lc = st["lastCommand"]; if (lc != null && lc.Type == Newtonsoft.Json.Linq.JTokenType.Object && (string)lc["id"] == id) answer = $"{lc["result"]}: {lc["why"]}"; } catch { }
+                return answer != null;
+            }, 15f);
+            Check("retry_night done", answer != null && answer.StartsWith("done"), answer ?? "no answer in live/status.json");
+            ui.Send(new SetSpeed { speed = 3 }, _ => { }); runner.SetSpeed(3);
+            yield return WaitFor(() => NightTrialsView.Now.Attempt == 2, 10f);
+            int backTick = Cur.Tick;
+            Check("the dusk state came back", backTick < dawnTick && backTick <= nightTick + 400, $"tick {dawnTick} at the dawn, {backTick} after the retry (night 1 began at {nightTick})");
+            Check("a second attempt", NightTrialsView.Now.Attempt == 2, $"attempt {NightTrialsView.Now.Attempt}");
+            yield return WaitFor(() => NightTrialsView.Now.ResultNight == 1 && NightTrialsView.Now.ResultAttempt == 2, 240f);
+            var second = NightTrialsView.Now;
+            ui.Send(new SetSpeed { speed = 0 }, _ => { }); runner.SetSpeed(0);
+            for (int f = 0; f < 30; f++) yield return null;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-panel-attempt-2.png"));
+            yield return new WaitForEndOfFrame();
+            yield return new WaitForSeconds(1.5f);
+            int rows2 = RowsIn();
+            int runners = -1;
+            if (second.Result?["spawned"] is Newtonsoft.Json.Linq.JObject sp) { runners = 0; foreach (var rift in sp.Properties()) runners += (int?)rift.Value["runner"] ?? 0; }
+            Check("a second results row", rows2 == rows1 + 1, $"{rows1} then {rows2} rows");
+            Check("the new wave came", runners == 12, $"runners spawned in attempt 2: {runners} (12 written; attempt 1 had {Spawned(first)})");
+            var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            Check("the end of night panel showed", ui.State.nightResult != null && ui.State.nightResult.attempt == 2, $"state nightResult {(ui.State.nightResult == null ? "none" : $"night {ui.State.nightResult.night} attempt {ui.State.nightResult.attempt}")}");
+        }
+        static int Spawned(NightTrialsView.Copy c) { int n = 0; if (c.Result?["spawned"] is Newtonsoft.Json.Linq.JObject sp) foreach (var rift in sp.Properties()) foreach (var k in ((Newtonsoft.Json.Linq.JObject)rift.Value).Properties()) n += (int)k.Value; return n; }
+
         // The crowd's stand-in bodies (WorldGame.EnemyLook), for kinds with no model of their own.
         static readonly Dictionary<string, string> StandIn = new Dictionary<string, string>
         {

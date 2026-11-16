@@ -71,7 +71,10 @@ namespace Hollowtide.Bridge
             if (System.Array.IndexOf(args, "-repomaps") < 0)
                 foreach (var a in new[] { "-mute", "-parade", "-batchmode", "-slotcheck", "-botrun" }) if (System.Array.IndexOf(args, a) >= 0) return;
             string dir = null;
-            for (var d = new System.IO.DirectoryInfo(Application.dataPath); d != null; d = d.Parent)
+            // -repomaps <folder>: a test's own copy of content/maps (the replay loop check writes a changed wave there, never into the repo's).
+            int ra = System.Array.IndexOf(args, "-repomaps");
+            if (ra >= 0 && ra + 1 < args.Length && !args[ra + 1].StartsWith("-") && System.IO.Directory.Exists(args[ra + 1])) dir = System.IO.Path.GetFullPath(args[ra + 1]);
+            for (var d = new System.IO.DirectoryInfo(Application.dataPath); dir == null && d != null; d = d.Parent)
             {
                 var maps = System.IO.Path.Combine(d.FullName, "content", "maps");
                 if (System.IO.Directory.Exists(maps) && System.IO.File.Exists(System.IO.Path.Combine(d.FullName, "content", "buildings.json"))) { dir = maps; break; }

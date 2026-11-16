@@ -1408,6 +1408,18 @@ namespace Hollowtide.Bridge
             st.clock.phase = (UiPhase)s.Phase;
             st.clock.secondsLeftInPhase = s.SecondsLeftInPhase;
             st.endlessPile = s.EndlessPile;
+            // 16 Nov, night trials (sim da11eec, ui 0b0c61e): copied twice a second off the sim's thread (NightTrialsView); a new result
+            // is a new object, since ui's end of night panel opens on that change.
+            var nt = NightTrialsView.Now;
+            st.attempt = nt.Attempt; st.nightTrialsOn = nt.On; st.canRetryNight = nt.CanRetry; st.waitingRetry = nt.Waiting;
+            if (nt.ResultNight < 0) st.nightResult = null;
+            else if (st.nightResult == null || st.nightResult.night != nt.ResultNight || st.nightResult.attempt != nt.ResultAttempt || st.nightResult.lost != nt.ResultLost)
+                st.nightResult = new UiNightResult
+                {
+                    night = nt.ResultNight, attempt = nt.ResultAttempt, lost = nt.ResultLost, seconds = nt.Seconds, fireHpLost = nt.FireHpLost, fireHpMax = nt.FireHpMax,
+                    killsBy = new Dictionary<string, int>(nt.KillsBy), through = new Dictionary<string, int>(nt.Through),
+                    heroDeaths = nt.HeroDeaths, wallsLost = nt.WallsLost, buildingsLost = nt.BuildingsLost,
+                };
             st.clock.seasonName = s.SeasonName; st.clock.seasonCount = s.SeasonCount; st.clock.nightCount = s.NightsInRun;
             // The runner's pace, not the snapshot's: a pause stops the ticks, so the sim's own speed would
             // keep saying 1x for the whole pause (the 8 Nov "stall"). So Space after a pause sends play.

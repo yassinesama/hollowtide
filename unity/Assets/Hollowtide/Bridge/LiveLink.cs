@@ -1,0 +1,181 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace Hollowtide.Bridge
+{
+    /// <summary>
+    /// 16 Nov (Yassine through design: "play a night, read how he did, change the wave on the designer page, replay the same night"):
+    /// the game and shift-sound's wave page talk through files in live/ at the repo root (git ignored). Only on his Mac, only when the
+    /// app reads its maps from the repo (ContentSource.RepoMaps: never a test run, never a shipped app). Shape agreed with sound:
+    ///   live/status.json   rewritten about once a second: map, night, phase, attempt, canRetry (+ retryWhy), tick, secondsLeft,
+    ///                      fire, enemiesAlive, designSaved, lastCommand
+    ///   live/results.json  {"version":1,"attempts":[...]}: a row when a night ends in trials (sim's NightResult, held or lost)
+    ///   live/command.json  from the page: {"do":"retry_night","night","reload","id",...}; acted on once per id, deleted, answered in lastCommand
+    /// Every file is written whole to a temp name, then renamed, so the page never reads half a file. The waves come from the repo's
+    /// content/maps/&lt;map&gt;.json (the page rebuilds it on Save): a retry with reload sends that night's row with RetryNight, and each dusk
+    /// sends the coming night's row with SetNightWave, so a Save made by day plays that same evening with no restart.
+    /// </summary>
+    public static class LiveLink
+    {
+        static string dir;
+        static float nextStatus;
+        static int lastPhase = -1;
+        static string lastResultKey;
+        static JObject lastCommand;
+        static readonly HashSet<string> seenIds = new HashSet<string>();
+        public static bool On => dir != null;
+
+        static void Start()
+        {
+            if (dir != null || ContentSource.RepoMaps == null) return;
+            var repo = Path.GetFullPath(Path.Combine(ContentSource.RepoMaps, "..", ".."));
+            dir = Path.Combine(repo, "live");
+            try { Directory.CreateDirectory(dir); Debug.Log("live link: writing " + dir); }
+            catch (Exception e) { Debug.LogWarning("live link: off, " + e.Message); dir = null; }
+        }
+
+        /// <summary>Once a frame from the boot: status every second, a result when a night ends, the page's command, the dusk re-read.</summary>
+        public static void Step(SimRunner runner)
+        {
+            Start();
+            if (dir == null || runner == null || runner.Cur == null) return;
+            var s = runner.Cur;
+            try
+            {
+                if (s.Phase == 1 && lastPhase == 0 && s.Outcome == 0) DuskReread(runner);
+                lastPhase = s.Phase;
+                WriteResult(runner);
+                ReadCommand(runner);
+                if (Time.realtimeSinceStartup >= nextStatus) { nextStatus = Time.realtimeSinceStartup + 1f; WriteStatus(runner, s); }
+            }
+            catch (Exception e) { Debug.LogWarning("live link: " + e.Message); nextStatus = Time.realtimeSinceStartup + 5f; }
+        }
+
+        static string Now => DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ");
+        static string MapId(SimRunner r) => GameMaps.Id(r.MapName ?? "");
+
+        static void WriteWhole(string name, JObject o)
+        {
+            var tmp = Path.Combine(dir, name + ".tmp");
+            File.WriteAllText(tmp, o.ToString(Newtonsoft.Json.Formatting.Indented));
+            var final = Path.Combine(dir, name);
+            if (File.Exists(final)) File.Replace(tmp, final, null); else File.Move(tmp, final);
+        }
+
+        // The "saved" stamp of the design file the running map was rebuilt from (content/maps/<map>-waves-design.json), or null.
+        static string DesignSaved(SimRunner r)
+        {
+            var f = Path.Combine(ContentSource.RepoMaps, MapId(r) + "-waves-design.json");
+            if (!File.Exists(f)) return null;
+            try { return (string)JObject.Parse(File.ReadAllText(f))["saved"]; } catch { return null; }
+        }
+
+        // One night's row as the page wrote it in the repo's map (waves.nights, the entry whose "night" is n), as JSON; null when none.
+        static string NightRow(SimRunner r, int n)
+        {
+            var f = Path.Combine(ContentSource.RepoMaps, MapId(r) + ".json");
+            if (!File.Exists(f)) return null;
+            var nights = JObject.Parse(File.ReadAllText(f))["waves"]?["nights"] as JArray;
+            if (nights == null) return null;
+            foreach (var row in nights) if ((int?)row["night"] == n) return row.ToString(Newtonsoft.Json.Formatting.None);
+            return null;
+        }
+
+        static int Alive(RenderSnapshot s) { int a = 0; for (int i = 0; i < s.Enemies.High; i++) if (s.Enemies.Alive[i]) a++; return a; }
+
+        static void WriteStatus(SimRunner r, RenderSnapshot s)
+        {
+            var nt = NightTrialsView.Now;
+            string phase = UiGameBridge.MenuUp ? "menu" : s.Outcome != 0 ? "over" : s.Phase == 0 ? "day" : s.Phase == 1 ? "dusk" : "night";
+            var o = new JObject
+            {
+                ["version"] = 1, ["written"] = Now, ["map"] = MapId(r), ["night"] = s.Day, ["phase"] = phase, ["attempt"] = nt.Attempt,
+                ["canRetry"] = nt.CanRetry, ["tick"] = s.Tick, ["secondsLeft"] = Math.Round(s.SecondsLeftInPhase, 1),
+                ["fire"] = new JObject { ["hp"] = Mathf.RoundToInt(s.HearthHp), ["max"] = Mathf.RoundToInt(s.HearthMaxHp) },
+                ["enemiesAlive"] = Alive(s), ["designSaved"] = DesignSaved(r), ["lastCommand"] = lastCommand,
+            };
+            if (!nt.CanRetry) o["retryWhy"] = RetryWhy(nt);
+            if (nt.Waiting) o["waitingRetry"] = true;
+            WriteWhole("status.json", o);
+        }
+
+        static string RetryWhy(NightTrialsView.Copy nt) => !nt.On ? "night trials are off in this game"
+            : "no dusk kept yet: a night can be played again from its dusk once one has begun in this game (a resumed save keeps none)";
+
+        // A new NightResult from the sim (a night held at dawn or lost): one row in results.json.
+        static void WriteResult(SimRunner r)
+        {
+            var nt = NightTrialsView.Now;
+            if (nt.Result == null) return;
+            string key = $"{nt.ResultNight}/{nt.ResultAttempt}/{nt.ResultLost}";
+            if (key == lastResultKey) return;
+            lastResultKey = key;
+            var row = (JObject)nt.Result.DeepClone();
+            row["map"] = MapId(r); row["written"] = Now; row["ended"] = Now; row["designSaved"] = DesignSaved(r);
+            row["id"] = $"{MapId(r)}-n{nt.ResultNight}-a{nt.ResultAttempt}-{DateTime.UtcNow:yyyyMMddTHHmmssZ}";
+            var file = Path.Combine(dir, "results.json");
+            JObject doc = null;
+            try { if (File.Exists(file)) doc = JObject.Parse(File.ReadAllText(file)); } catch { doc = null; }
+            if (doc == null || !(doc["attempts"] is JArray)) doc = new JObject { ["version"] = 1, ["attempts"] = new JArray() };
+            var list = (JArray)doc["attempts"];
+            list.Add(row);
+            while (list.Count > 200) list.RemoveAt(0);
+            doc["written"] = Now;
+            WriteWhole("results.json", doc);
+            Debug.Log($"live link: night {nt.ResultNight} attempt {nt.ResultAttempt} {(nt.ResultLost ? "lost" : "held")}, written to results.json");
+        }
+
+        // Each dusk: the coming night's row from the repo's map, so a Save made by day plays tonight.
+        static void DuskReread(SimRunner r)
+        {
+            if (!NightTrialsView.Now.On) return;
+            int n = NightTrialsView.Now.NextNight;
+            string wave;
+            try { wave = NightRow(r, n); } catch (Exception e) { Debug.LogWarning($"live link: night {n} not read from the map: {e.Message}"); return; }
+            if (wave == null) return;
+            r.Ask(() => r.Sim is RealSim real && real.Sim != null ? (object)real.Sim.Apply(new Hollowtide.Game.SetNightWave(n, wave)) : null,
+                res => Debug.Log($"live link: dusk, night {n}'s wave read again from the repo: " + (res is Hollowtide.Game.Result x ? (x.Ok ? "set" : "refused " + x.Reason) : "no sim")));
+        }
+
+        static void ReadCommand(SimRunner r)
+        {
+            var file = Path.Combine(dir, "command.json");
+            if (!File.Exists(file)) return;
+            JObject c;
+            try { c = JObject.Parse(File.ReadAllText(file)); }
+            catch { return; }   // half written: read it next frame
+            try { File.Delete(file); } catch { }
+            string id = (string)c["id"] ?? "", what = (string)c["do"] ?? "";
+            if (id.Length == 0 || !seenIds.Add(id)) return;
+            if (DateTime.TryParse((string)c["written"], null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var at) && (DateTime.UtcNow - at).TotalSeconds > 30)
+            { Answer(id, "refused", "the command was older than 30 s"); return; }
+            if (what != "retry_night") { Answer(id, "refused", $"the game does not know \"{what}\""); return; }
+            var nt = NightTrialsView.Now;
+            if (!nt.CanRetry) { Answer(id, "refused", RetryWhy(nt)); return; }
+            string wave = null;
+            if ((bool?)c["reload"] == true)
+            {
+                int n = (int?)c["night"] ?? nt.ResultNight;
+                try { wave = NightRow(r, n); }
+                catch (Exception e) { Answer(id, "refused", $"night {n} could not be read from the map: {e.Message}"); return; }
+                if (wave == null) { Answer(id, "refused", $"the map has no night {n} in its waves"); return; }
+            }
+            r.Ask(() => r.Sim is RealSim real && real.Sim != null ? (object)real.Sim.Apply(new Hollowtide.Game.RetryNight(wave)) : null,
+                res =>
+                {
+                    if (res is Hollowtide.Game.Result x && x.Ok) { Answer(id, "done", wave != null ? "the night starts again from its dusk with the saved wave" : "the night starts again from its dusk"); r.SetSpeed(Mathf.Max(1, r.Speed)); }
+                    else Answer(id, "refused", res is Hollowtide.Game.Result y ? "the game refused: " + y.Reason : "no game running");
+                });
+        }
+
+        static void Answer(string id, string result, string why)
+        {
+            lastCommand = new JObject { ["id"] = id, ["result"] = result, ["why"] = why };
+            Debug.Log($"live link: command {id} {result}: {why}");
+            nextStatus = 0f;   // say it at once
+        }
+    }
+}

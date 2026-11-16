@@ -132,9 +132,17 @@ namespace Hollowtide.World
             // A plain launch opens on the start menu (design, 11 Nov): nothing resumes by itself, since replaying a
             // long save took three minutes before the first frame. Behind the menu a paused stand-in run on the
             // play map, which never writes the save (SaveSlot.Held); Continue or a new game replaces it.
-            SaveSlot.Init(map == null && replay == null);
+            // 16 Nov (design, make play-abbey): a -map launch of a playable map saves like a plain launch, so his abbey has a Continue.
+            // It skips the menu (design: fewest clicks into the abbey): the save of that map is continued when there is one, behind the
+            // menu's load panel; with none, a new game on it starts and saves. Test beds (test-*, testbed, barracks, equilibrium) never save; test runs never save (TestRun.Muted).
+            SaveSlot.Init(replay == null && (map == null || PlayableMap(runner.MapName)));
             UiGameBridge.Saved = UiGameBridge.TutorialRun ? null : SaveSlot.Load(allContent);
-            bool menuFirst = SaveSlot.Enabled && !UiGameBridge.TutorialRun;
+            bool mapLaunch = map != null && replay == null && SaveSlot.Enabled;
+            bool resumeMap = mapLaunch && UiGameBridge.Saved != null && GameMaps.Id(UiGameBridge.Saved.MapName) == GameMaps.Id(runner.MapName);
+            bool menuFirst = SaveSlot.Enabled && !UiGameBridge.TutorialRun && (!mapLaunch || resumeMap);
+            if (mapLaunch) Debug.Log(resumeMap ? $"save: {runner.MapName} launch, continuing its save"
+                : UiGameBridge.Saved != null ? $"save: {runner.MapName} launch, a new game: its first save replaces the saved game on {UiGameBridge.Saved.MapName} (one slot)"
+                : $"save: {runner.MapName} launch, no save of it: a new game");
             UiGameBridge.MenuUp = menuFirst;
             SaveSlot.Held = menuFirst;
             MaxRing = replay != null ? replay.Ring : UiGameBridge.MapRing(runner.MapName, MaxRing);
@@ -161,6 +169,7 @@ namespace Hollowtide.World
             }
             if (playtest != null) { log = new PlaytestLog(runner); WorldGame.Follow = true; CameraRig.ExternalControl = true; }
             ui = new UiGameBridge(runner);
+            if (resumeMap) ui.ContinueSave(null);   // the menu's load panel shows the progress, then the game runs
             UiGameBridge.GroundAt = Ground.At;   // box selection boxes things on hills where they are drawn
             // Frames a second: vsync and 60 while playing, 15 when the window is behind or the game paused.
             gameObject.AddComponent<FrameCap>();
@@ -264,11 +273,20 @@ namespace Hollowtide.World
             if (runner == null || runner.Sim == null) return;
             long r0 = refreshClock.ElapsedTicks;
             ui.Refresh();
+            NightTrialsView.Poll(runner);   // 16 Nov: trials on for his folder's games, and the copy the screen reads
+            LiveLink.Step(runner);   // 16 Nov: the wave page's live/ files, on his Mac only (off unless the maps come from the repo)
             float rms = (refreshClock.ElapsedTicks - r0) * 1000f / System.Diagnostics.Stopwatch.Frequency;
             AvgRefreshMs = AvgRefreshMs <= 0f ? rms : AvgRefreshMs * 0.95f + rms * 0.05f;
             looks?.LateStep();
             log?.Step();
             admin?.Step();
+        }
+
+        // A map a player plays for real (16 Nov): not a test bed.
+        static bool PlayableMap(string mapName)
+        {
+            string id = GameMaps.Id(mapName ?? "");
+            return id.Length > 0 && !id.StartsWith("test") && id != "barracks" && id != "equilibrium";
         }
     }
 }

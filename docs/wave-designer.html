@@ -121,7 +121,7 @@ body.picking .cell .place{display:inline-block;font-size:12px;padding:4px 8px;ba
   <span><i class="sw" style="background:#eab308"></i>shield</span>
   <span><i class="sw" style="background:#ef4444"></i>boss</span>
   <span><i class="sw" style="background:#f97316"></i>strength dots</span>
-  <span class="tip" tabindex="0">&#9432; how to use<span class="pop">Drag a card from the left onto a night and a rift. On a phone, tap a card, then tap <b>place</b> in a cell. Change a number with minus and plus, or type it. Drag a placed card out of the grid, or press x, to remove it. A boss has a red button that sets its strength: 50% means half its life; click it to go 50, 75, 100, 125, 150%. Press Save; the file is content/maps/abbey-waves-design.json and it opens again after a restart.</span></span>
+  <span class="tip" tabindex="0">&#9432; how to use<span class="pop">Drag a card from the left onto a night and a rift. On a phone, tap a card, then tap <b>place</b> in a cell. Change a number with minus and plus, or type it. Drag a placed card out of the grid, or press x, to remove it. A boss has a red button that sets its strength: 50% means half its life; click it to go 50, 75, 100, 125, 150%. Press Save; the file is content/maps/abbey-waves-design.json, the abbey map is rebuilt from it at once, and it opens again after a restart.</span></span>
 </div>
 <div class="layout">
   <div class="side">
@@ -267,9 +267,15 @@ function save() {
     function rows(l) { return l.filter(function (e) { return e.count > 0; }).map(function (e) { var o = {enemy: e.enemy, count: e.count}; ["hpScale", "groups", "secondsApart"].forEach(function (k) { if (e[k] != null) o[k] = e[k]; }); return o; }); }
     return {night: w.night, fire: w.fire, rift_a: rows(w.rift_a), rift_b: rows(w.rift_b)};
   })};
+  setStatus("new", "saving and rebuilding the map");
   fetch("api/save", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}).then(function (r) {
     if (!r.ok) throw new Error("the server said " + r.status); return r.json();
-  }).then(function (j) { dirty = false; setStatus("ok", "saved " + new Date(body.saved).toLocaleString()); }).catch(function (e) {
+  }).then(function (j) {
+    dirty = false;
+    var when = new Date(body.saved).toLocaleString();
+    if (j.map) setStatus("ok", "saved, map rebuilt " + when);
+    else setStatus("err", "saved " + when + ", but the map did not rebuild: " + j.mapLine);
+  }).catch(function (e) {
     setStatus("err", "not saved: open it from make waves (" + e.message + ")");
   });
 }

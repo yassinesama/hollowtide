@@ -4,18 +4,22 @@
 Usage: serve.py [port]   (make waves)
 Rebuilds docs/wave-designer.html on start, then serves it. GET /api/load returns content/maps/abbey-waves-design.json
 (404 until the first save, and the page then shows the proposal); POST /api/save checks the shape and writes that file,
-keeping the previous one as abbey-waves-design.prev.json. Listens on 127.0.0.1 only.
+keeping the previous one as abbey-waves-design.prev.json, then runs shift-content's abbey map maker (MAKER) so
+content/maps/abbey.json is rebuilt at once; the reply says whether the rebuild worked, with the maker's last error line
+when it did not. Listens on 127.0.0.1 only.
 """
 import datetime
 import http.server
 import json
 import pathlib
+import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 PAGE = ROOT / "docs/wave-designer.html"
 SAVE = ROOT / "content/maps/abbey-waves-design.json"
+MAKER = ["python3", "-I", "-B", "content/hand_maps.py", "abbey"]
 sys.path.insert(0, str(HERE))
 import build  # noqa: E402
 
@@ -31,6 +35,18 @@ def check(body):
         for r in ("rift_a", "rift_b"):
             for e in w.get(r, []):
                 assert isinstance(e.get("enemy"), str) and isinstance(e.get("count"), int) and e["count"] >= 0, "bad row %r" % e
+
+
+def rebuild_map():
+    """Run the abbey map maker. Returns (ok, one plain line)."""
+    try:
+        r = subprocess.run(MAKER, cwd=ROOT, capture_output=True, text=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        return False, "the map maker took more than 60 seconds and was stopped"
+    if r.returncode == 0:
+        return True, "map rebuilt"
+    lines = [x.strip() for x in (r.stderr or r.stdout).splitlines() if x.strip()]
+    return False, lines[-1] if lines else "the map maker stopped with code %d" % r.returncode
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -70,7 +86,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             SAVE.with_name("abbey-waves-design.prev.json").write_bytes(SAVE.read_bytes())
         SAVE.write_text(json.dumps(body, indent=1) + "\n")
         log("saved %d nights to %s" % (len(body["waves"]), SAVE))
-        self.send(200, json.dumps({"ok": True, "path": str(SAVE)}))
+        log("rebuilding the abbey map")
+        built, line = rebuild_map()
+        log(("map rebuilt" if built else "map rebuild failed: " + line))
+        self.send(200, json.dumps({"ok": True, "path": str(SAVE), "map": built, "mapLine": line}))
 
     def log_message(self, fmt, *args):
         pass

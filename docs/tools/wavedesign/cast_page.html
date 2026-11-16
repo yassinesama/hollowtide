@@ -107,6 +107,7 @@ function draw() {
   document.getElementById("ours").innerHTML = us.map(person).join("");
   document.getElementById("ne").textContent = en.length; document.getElementById("nb").textContent = bo.length; document.getElementById("no").textContent = us.length;
   document.getElementById("group").innerHTML = D.group ? '<div class="group" data-zoom="' + D.group + '" data-label="everyone together"><img src="' + D.group + '" alt="every character together"></div>' : '<div class="group none">The group picture is not taken yet. shift-world takes it from the built game.</div>';
+  if (D.written) document.getElementById("group").innerHTML += '<div class="small" style="margin-top:4px">Pictures taken from the built game ' + esc(new Date(D.written).toLocaleString()) + (D.build ? ", build " + esc(D.build) : "") + ". " + esc(D.shotFrom) + "</div>";
 }
 function personOf(kind) { return D.people.filter(function (p) { return p.kind === kind; })[0]; }
 function worldLines(p) {

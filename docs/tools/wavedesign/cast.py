@@ -31,22 +31,35 @@ def read(path):
         return {}
 
 
+FILE_KIND = {"hero_bow": "hero-bow", "hero_sword": "hero-sword"}  # world's file and row names for the hero
+
+
 def shots(kind):
-    return {p: ("cast-img/%s-%s.png" % (kind, p)) if (SHOTS / ("%s-%s.png" % (kind, p))).exists() else None for p in POSES}
+    k = FILE_KIND.get(kind, kind)
+    return {p: ("cast-img/%s-%s.png" % (k, p)) if (SHOTS / ("%s-%s.png" % (k, p))).exists() else None for p in POSES}
 
 
-def world_notes(entry):
-    """World's cast.json row, read loosely: any value that says stand-in, borrowed or wrong becomes a warning."""
+def world_notes(row):
+    """World's cast.json row (16 Nov shape): drawn, animation, stand, walk, attack, off (a list of problems), sentBy.
+    A stand-in model, a borrowed animation and every entry of "off" become amber warnings on the card."""
     warn, words = [], []
-    if not isinstance(entry, dict):
+    if not isinstance(row, dict):
         return warn, words
-    for k, v in entry.items():
-        text = v if isinstance(v, str) else json.dumps(v)
-        words.append("%s: %s" % (k, text))
-        low = (k + " " + text).lower()
-        if v and any(w in low for w in ("stand-in", "stand in", "standin", "borrow", "wrong", "missing", "placeholder")):
-            if not (isinstance(v, bool) and not v) and text.lower() not in ("none", "null", "[]", "\"\"", "false", "own"):
-                warn.append(text if isinstance(v, str) else k.replace("_", " "))
+    drawn, anim = str(row.get("drawn") or ""), str(row.get("animation") or "")
+    if "stand-in" in drawn.lower() or "stand in" in drawn.lower():
+        warn.append("stand-in model")
+    if "borrow" in anim.lower():
+        warn.append("borrowed animation")
+    off = row.get("off") or []
+    warn += [str(x) for x in (off if isinstance(off, list) else [off]) if x]
+    for key, word in (("drawn", "drawn as"), ("animation", "animation"), ("stand", "standing"), ("walk", "walking"),
+                      ("attack", "attacking"), ("sentBy", "sent by")):
+        v = row.get(key)
+        if v not in (None, "", []):
+            words.append("%s: %s" % (word, ", ".join(map(str, v)) if isinstance(v, list) else v))
+    for x in (off if isinstance(off, list) else [off]):
+        if x:
+            words.append("looks wrong: %s" % x)
     return warn, words
 
 
@@ -54,8 +67,9 @@ def build_page():
     enemies = json.loads((build.CONTENT / "enemies.json").read_text())
     sends = read(build.CONTENT / "cast.json")
     notes = sends.get("_notes", {})
-    world = read(SHOTS / "cast.json")
-    world = world.get("kinds", world) if isinstance(world, dict) else {}
+    sheet = read(SHOTS / "cast.json")
+    rows = sheet.get("kinds", []) if isinstance(sheet, dict) else []
+    world = {str(r.get("kind", "")).replace("-", "_"): r for r in rows if isinstance(r, dict)} if isinstance(rows, list) else {}
     cards = [build.enemy_card(k, e, bool(e.get("boss"))) for k, e in enemies.items()]
     measured = read(build.COUNTERS)
     people = []
@@ -75,6 +89,8 @@ def build_page():
         "icons": build.icon_cache(sorted(set(icon_names))),
         "group": "cast-img/all-together.png" if (SHOTS / "all-together.png").exists() else None,
         "worldSeen": bool(world), "question": build.question_svg("no picture"),
+        "shotFrom": "Flyers are pictured from 10 m, everyone else from 16 m." if world else "",
+        "build": sheet.get("build") if isinstance(sheet, dict) else None, "written": sheet.get("written") if isinstance(sheet, dict) else None,
     }
     page = build.with_common((HERE / "cast_page.html").read_text())
     page = page.replace("/*DATA*/", json.dumps(data, separators=(",", ":")))

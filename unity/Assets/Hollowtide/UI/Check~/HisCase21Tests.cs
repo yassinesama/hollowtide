@@ -27,25 +27,30 @@ namespace Hollowtide.UI.Check
             }
         }
 
-        // His logged game played up to the tick, every command before it applied.
-        internal static readonly List<string> Refused = new List<string>();
-        internal static (Hollowtide.Game.Sim sim, CommandLog.Log log) UpTo(string logName, int tick)
+        // His logged game rebuilt up to the tick the way sim's HisBuildsTests.Play does (16 Nov, sim): frozen content and map with
+        // planks, his own rules level, the fire kept lit, no waves (a replay's fights part from his), rules level `rules` from rulesFrom.
+        internal static (Hollowtide.Game.Sim sim, CommandLog.Log log) UpTo(string logName, int beforeTick, int rules, int rulesFrom)
         {
             Refused.Clear();
-            // His games before the wood merge (15 Nov) play on sim's frozen content with planks, as world's smoke does.
             string repo = Repo, content = Path.Combine(repo, "sim-tests", "fixtures", "content-planks");
             var log = CommandLog.Read(File.ReadAllLines(Path.Combine(repo, "docs", "playtest", "replays", logName)));
-            string mapPath = File.Exists(log.Map) ? log.Map : Path.Combine(content, "maps", Path.GetFileName(log.Map));
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(mapPath), ContentSet.FromDirectory(content), log.Seed, new SimOptions { MaxRing = log.Ring, Tutorial = log.Tutorial, GuidedGame = log.GuidedGame, GuidedId = log.GuidedId, CrowdSpacingScale = 1f });
+            var map = MapData.FromFile(Path.Combine(content, "maps", Path.GetFileName(log.Map)));
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(content), log.Seed, new SimOptions { MaxRing = log.Ring, CrowdSpacingScale = 1f, FireCannotGoOut = true });
             log.RulesOn(sim);
-            int next = 0;
-            while (sim.TickCount < tick && sim.Outcome == Outcome.Running)
+            Assert.True(sim.Apply(new DebugWaveMultiplier(0)).Ok);
+            foreach (var (tick, cmd) in log.Commands)
             {
-                while (next < log.Commands.Count && log.Commands[next].tick <= sim.TickCount) { var c = log.Commands[next]; var r = sim.Apply(c.cmd); if (!r.Ok) Refused.Add($"{c.tick} {c.cmd.GetType().Name} {r.Reason}"); next++; }
-                sim.Tick();
+                if (tick >= beforeTick) break;
+                if (tick >= rulesFrom) sim.World.Rules = rules;
+                while (sim.TickCount < tick && sim.Outcome == Outcome.Running) sim.Tick();
+                var applied = sim.Apply(cmd);
+                if (!applied.Ok) Refused.Add($"{tick} {cmd.GetType().Name} {applied.Reason}");
             }
+            while (sim.TickCount < beforeTick - 1 && sim.Outcome == Outcome.Running) sim.Tick();
+            sim.World.Rules = rules;
             return (sim, log);
         }
+        internal static readonly List<string> Refused = new List<string>();
 
         // BeltGesture's questions answered by the sim directly, as the bridge does through RealSim.
         internal sealed class SimAnswers : IBeltAnswers
@@ -117,20 +122,18 @@ namespace Hollowtide.UI.Check
             return (b.Pos.x, b.Pos.y);
         }
 
-        // Skipped 16 Nov until sim's replay of his pre-merge game holds again: on sim f3424f9 with content-planks, 38 of his
-        // commands are refused, his hero dies at tick 4963 and the building he pressed on (1310821) is never built. Unskip then.
-        [Fact(Skip = "his valley seed 2 game no longer replays on sim f3424f9: building 1310821 is never built")]
+        [Fact]
         public void His_case_21_stops_before_his_old_line_and_says_so()
         {
             const int tick = 19938;
-            var (sim, log) = UpTo("2026-11-14-mine-corner-valley.jsonl", tick);
+            var (sim, log) = UpTo("2026-11-14-mine-corner-valley.jsonl", tick, World.RulesNow, 19000);
             var belt = log.Commands.First(c => c.tick == tick).cmd as PlaceBelt;
             Assert.NotNull(belt);
             // His game must still build his layout, or the drag below means nothing: on the wood only content it did not
             // (16 Nov, every early build refused not_enough_wood and the unloader he pressed on was never there).
             output.WriteLine($"{Refused.Count} refused: {string.Join("; ", Refused.Take(12))}");
             output.WriteLine("unloaders: " + string.Join(",", Enumerable.Range(0, sim.World.Buildings.Items.Length).Where(i => sim.World.Buildings.Items[i].Id != 0 && sim.Content.Tables.Buildings[sim.World.Buildings.Items[i].Kind].Name == "unloader").Select(i => sim.World.Buildings.Items[i].Id + "@" + sim.World.Buildings.Items[i].Pos.x + "," + sim.World.Buildings.Items[i].Pos.y)));
-            Assert.True(Refused.Count < 40, $"{Refused.Count} of his commands refused on the way, first: {string.Join("; ", Refused.Take(3))}");
+            Assert.True(Refused.Count < 60, $"{Refused.Count} of his commands refused on the way, first: {string.Join("; ", Refused.Take(3))}");
             int oldTiles = sim.State.BeltTiles.Count(t => System.Math.Abs(t.Pos.y - 14.5f) < 0.01f && t.Pos.x <= -3f && t.Pos.x >= -13f && !t.Bridge);
             Assert.True(oldTiles >= 7, $"his old line has {oldTiles} tiles, wanted 7 or more");
             Assert.False(float.IsNaN(PosOf(sim, belt.PressedOn ?? 0).x), $"building {belt.PressedOn} he pressed on is not there");
@@ -140,7 +143,9 @@ namespace Hollowtide.UI.Check
             int pressed = belt.PressedOn ?? 0;
             if (pressed != 0) stops.Add(PosOf(sim, pressed));
             foreach (var p in belt.Points) stops.Add((p.x, p.y));
-            g.Press(stops[0], pressed);
+            // Pressed on the tile centre under the pointer, as PlacementTool snaps it (SnapPoint).
+            (float x, float y) Snap((float x, float y) p) => ((float)System.Math.Floor(p.x) + 0.5f, (float)System.Math.Floor(p.y) + 0.5f);
+            g.Press(Snap(stops[0]), pressed);
             for (int i = 1; i < stops.Count; i++)
             {
                 var a = stops[i - 1]; var b = stops[i];

@@ -1093,6 +1093,10 @@ namespace Hollowtide.UI.Test
                     }
                     return UiResult.Ok;
                 }
+                case RetryNight _:
+                    // Like the sim should: back to this night's dusk, the next try; the shots set the result by hand.
+                    if (commit) { State.attempt++; State.nightResult = null; State.result = UiRunResult.Playing; }
+                    return UiResult.Ok;
                 case DebugSetNextNight nn:
                 {
                     // Like the sim should: the whole night's count of that kind, spread over its groups by their share.

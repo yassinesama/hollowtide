@@ -315,6 +315,10 @@ namespace Hollowtide.UI
         public string mapId;          // the id the catalog's maps list uses, e.g. "first" or "gen-1234"
         public UiTutorial tutorial = new UiTutorial();
         public List<UiNightGroup> nextNight = new List<UiNightGroup>();   // from State.NextNight, empty when not known
+        // The night replay (16 Nov): how the last night went, set at dawn or on defeat and kept until the next dusk (null
+        // otherwise), and which try of the current night this is (1 the first).
+        public UiNightResult nightResult;
+        public int attempt = 1;
         // On an endless map there is no wave list: monsters keep coming at about this many a minute.
         // 0 on a map with waves.
         public float endlessPerMinute;
@@ -416,6 +420,7 @@ namespace Hollowtide.UI
     public sealed class DebugWaveMultiplier : UiCommand { public float multiplier; }
     public sealed class DebugBuildRadius : UiCommand { public float tiles; }   // 0 (off) to 200
     public sealed class DebugSetSpawnBatch : UiCommand { public int seconds; }   // 1 to 60
+    public sealed class RetryNight : UiCommand { }   // back to this night's dusk with the wave as it is set now, the try count up one (16 Nov, needs sim and the bridge)
     public sealed class DebugSetNextNight : UiCommand { public string enemy; public int count; }   // the coming night only: that kind's count for the whole night over every open rift, 0 takes it out (16 Nov, same meaning as content's nights file; needs sim and the bridge)
     // One belt tile: 1 m from pos toward toSide (0 north, 1 east, 2 south, 3 west); joins an open
     // end at pos, and its far end links like any belt end (the sim's PlaceBeltPiece).

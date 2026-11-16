@@ -636,6 +636,8 @@ namespace Hollowtide.UI
         readonly Dictionary<string, int> waveTotal = new Dictionary<string, int>();
         readonly List<string> waveOrder = new List<string>();
         public System.Action OnPlayAgain;
+        // True while the end of night panel covers a defeat: the game over screen stays away (16 Nov).
+        public bool HideEnd;
         // Sim point to screen pixels for the dusk arrows (null behind the camera); unset: compass arrows.
         public System.Func<Vector2, Vector2?> ToScreen;
         readonly Image[] wakeArrows = new Image[2];
@@ -842,7 +844,7 @@ namespace Hollowtide.UI
                 banner.sizeDelta = new Vector2(width, (n > 0 ? (boss ? 116 : 100) : 72) + iconsUp + extraLine);
             }
 
-            bool end = s.result != UiRunResult.Playing;
+            bool end = s.result != UiRunResult.Playing && !HideEnd;
             endRoot.gameObject.SetActive(end);
             if (!end) return;
             endRoot.SetAsLastSibling();

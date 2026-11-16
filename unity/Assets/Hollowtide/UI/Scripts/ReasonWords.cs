@@ -44,7 +44,10 @@ namespace Hollowtide.UI
             ["too_far_in_winter"] = "Too far from the hero in winter: build closer to him",   // sim c7d278a, 14 Nov: winter keeps the night circle by day   // sim, 13 Nov: the build circle is his bow range at night
             ["deposit_full"] = "This deposit already has 4 mines: build on another one",   // sim, 13 Nov: the 4 mines cap
             ["busy"] = "Still building",
-            ["no_night_coming"] = "No night is left to come on this map",   // DebugSetNextNight once the last night has begun (sim, 16 Nov)
+            ["no_night_coming"] = "No night is left to come on this map",
+            ["no_night_to_retry"] = "There is no night to replay yet",   // RetryNight with no dusk kept (sim, 16 Nov)
+            ["night_started"] = "This night has started: replay it to change its wave",   // a wave set on a running night (sim, 16 Nov)
+            ["bad_wave"] = "That wave cannot be used",   // a wave row the sim cannot read (sim, 16 Nov)   // DebugSetNextNight once the last night has begun (sim, 16 Nov)
             ["already_coming_down"] = "Already coming down",   // a second Take down is ignored (sim, 12 Nov)
             ["not_coming_down"] = "It is not coming down",   // Keep it after the take down ended (sim e1dbc97)
             ["no_ember"] = "No ember to spend: level up the Hearthfire",

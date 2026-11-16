@@ -124,6 +124,8 @@ namespace Hollowtide.UI
             nextBox = body;
             nextEmpty = UiKit.Label("none", body, "Not known yet: an endless map, or the night is already on.", 12, UiKit.TextDim, TextAnchor.MiddleLeft, true);
             nextEmpty.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH;
+            // Back to this night's dusk with the counts above, by day or in the middle of the night (16 Nov).
+            Wide("Replay this night", () => send(new RetryNight()));
 
             // Enemies.
             Chapter("Enemies: spawn at the rifts");
@@ -263,7 +265,7 @@ namespace Hollowtide.UI
             { "DebugSpawnEnemy", "Spawn enemy" }, { "DebugSpawnUnit", "Spawn unit" }, { "DebugGive", "Give" },
             { "DebugSetPhase", "Jump the clock" }, { "DebugSetSeason", "Change the season" }, { "DebugSkipNight", "Skip the night" },
             { "DebugFireImmortal", "Core cannot fall" }, { "DebugRevealAll", "Reveal the map" }, { "DebugKillAllEnemies", "Kill all enemies" },
-            { "DebugHeroGodMode", "Hero cannot die" }, { "DebugEndlessPile", "Endless pile" }, { "DebugFillHoppers", "Fill hoppers" }, { "DebugWaveMultiplier", "Wave size" }, { "DebugBuildRadius", "Build circle" }, { "DebugSetSpawnRate", "Spawn rate" }, { "DebugSetNextNight", "Next night" },
+            { "DebugHeroGodMode", "Hero cannot die" }, { "DebugEndlessPile", "Endless pile" }, { "DebugFillHoppers", "Fill hoppers" }, { "DebugWaveMultiplier", "Wave size" }, { "DebugBuildRadius", "Build circle" }, { "DebugSetSpawnRate", "Spawn rate" }, { "DebugSetNextNight", "Next night" }, { "RetryNight", "Replay this night" },
         };
 
         // A chapter: a header button that opens or closes everything under it, remembered between games

@@ -474,6 +474,10 @@ namespace Hollowtide.UI
             banners = new Banners(safeRoot, Catalog);
             banners.ToScreen = p => { var cam = Cam; if (cam == null) return null; var q = cam.WorldToScreenPoint(Ghost.Ground(p)); return q.z > 0 ? new Vector2(q.x, q.y) : (Vector2?)null; };
             banners.OnPlayAgain = PlayAgain;
+            // The end of night panel over everything but the menus (16 Nov), and in place of game over on a defeat.
+            nightPanel = new NightPanel(safeRoot, Catalog);
+            nightPanel.OnReplay = ReplayNight;
+            nightPanel.OnRestart = PlayAgain;
             // A desktop build quits; the web has nothing to quit to, so it goes to the start menu.
             bool web = Application.platform == RuntimePlatform.WebGLPlayer;
             banners.QuitWords = web ? "Main menu" : "Quit";
@@ -699,6 +703,7 @@ namespace Hollowtide.UI
             seenPhase = (UiPhase)(-1);
             speedBeforePause = 1;
             banners.ResetRun();
+            nightPanel?.Reset();
             top.ResetRun();
             admin.ResetRun();
             OnPlayAgain?.Invoke();
@@ -899,6 +904,8 @@ namespace Hollowtide.UI
                 return;
             }
             var input = ScriptedInput ?? UiInput.FromMouse();
+            // The end of night panel takes R for Replay this night while it shows.
+            if (nightPanel != null && nightPanel.Showing && input.rotate) { input.rotate = false; ReplayNight(); }
             // The ember tree is open: Escape closes it and does nothing else.
             if (tech.Open && input.cancel) { tech.Hide(); input.cancel = false; }
             // Escape closes an open bar list; with a tool in hand it goes on to drop the tool too.
@@ -977,7 +984,7 @@ namespace Hollowtide.UI
             tech.Refresh(s);
             // The tutorial card sits where this line goes, and it says what comes itself.
             if (Time.frameCount % 30 == 0) top.ShowVersion(VersionPlan.Strip(Game.BuildTime, Game.BuildKind), safeRoot);   // which build (13 Nov)
-            if (Time.frameCount % 30 == 0) top.ShowNight(s.clock.phase == UiPhase.Night || s.tutorial.active ? "" : NightWords.Line(s.nextNight, Catalog.EnemyName));
+            if (Time.frameCount % 30 == 0) top.ShowNight(s.tutorial.active ? "" : s.clock.phase == UiPhase.Night ? NightResultPlan.NightLine(s.clock.day, s.attempt) : NightWords.Line(s.nextNight, Catalog.EnemyName));
             bar.Refresh(s);
             bar.Root.gameObject.SetActive(!bar.Empty && (touch == null || touch.DrawerOpen));
             stamps?.Refresh();
@@ -1031,6 +1038,8 @@ namespace Hollowtide.UI
             float coverUnits = CoverUnits();
             banners.Under(coverUnits);
             tutorial?.Under(coverUnits);
+            nightPanel.Refresh(s.nightResult);
+            banners.HideEnd = nightPanel.CoversDefeat;
             banners.Refresh(s);
             OrdersFrame(s, input);
             FocusFrame(s, input, ended);
@@ -1163,6 +1172,11 @@ namespace Hollowtide.UI
         public List<Rect> SpotFrames => spotlight != null ? spotlight.FrameRects() : new List<Rect>();
         readonly List<Rect> spotLit = new List<Rect>();
         int selectedSent;
+
+        // Night replay (16 Nov): back to this night's dusk; the panel opens again on the next result.
+        NightPanel nightPanel;
+        public NightPanel Night => nightPanel;   // shots
+        void ReplayNight() { Send(new RetryNight()); nightPanel?.Reset(); }
 
         // The tutorial's drawn key: what this step allows that the one before did not, until the player uses it.
         KeyHint keyHint;

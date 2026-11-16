@@ -1,0 +1,49 @@
+using System.Collections.Generic;
+using Hollowtide.UI;
+using Xunit;
+
+namespace Hollowtide.UI.Check
+{
+    public class NightResultPlanTests
+    {
+        [Fact]
+        public void Title_attempt_and_clock_in_words()
+        {
+            Assert.Equal("Night 3 held", NightResultPlan.Title(new UiNightResult { night = 3 }));
+            Assert.Equal("Night 3 lost", NightResultPlan.Title(new UiNightResult { night = 3, lost = true }));
+            Assert.Equal("", NightResultPlan.Attempt(1));
+            Assert.Equal("Try 2", NightResultPlan.Attempt(2));
+            Assert.Equal("", NightResultPlan.NightLine(3, 1));
+            Assert.Equal("Night 3, try 2", NightResultPlan.NightLine(3, 2));
+            Assert.Equal("2:35", NightResultPlan.Clock(155f));
+            Assert.Equal("0:05", NightResultPlan.Clock(4.6f));
+        }
+
+        [Fact]
+        public void The_fire_bar_is_the_share_lost()
+        {
+            Assert.Equal(0.24f, NightResultPlan.FireShare(new UiNightResult { fireHpLost = 120, fireHpMax = 500 }), 3);
+            Assert.Equal(1f, NightResultPlan.FireShare(new UiNightResult { fireHpLost = 900, fireHpMax = 500 }));
+            Assert.Equal(0f, NightResultPlan.FireShare(new UiNightResult()));
+            Assert.Equal("Hearthfire untouched", NightResultPlan.FireWords(new UiNightResult { fireHpMax = 500 }));
+            Assert.Equal("Hearthfire lost 120 of 500", NightResultPlan.FireWords(new UiNightResult { fireHpLost = 120, fireHpMax = 500 }));
+        }
+
+        [Fact]
+        public void Kills_biggest_first_capped()
+        {
+            var k = new Dictionary<string, int> { ["hero"] = 12, ["arrow_tower"] = 40, ["catapult"] = 12, ["frost_tower"] = 0, ["archer"] = 3 };
+            var top = NightResultPlan.Top(k, 3);
+            Assert.Equal(new[] { "arrow_tower", "catapult", "hero" }, top.ConvertAll(x => x.kind).ToArray());
+            Assert.Empty(NightResultPlan.Top(null, 3));
+        }
+
+        [Fact]
+        public void Losses_leave_out_the_empty_ones()
+        {
+            Assert.Empty(NightResultPlan.Losses(new UiNightResult()));
+            Assert.Equal(new[] { "Hero fell twice", "4 wall pieces lost", "1 building lost" }, NightResultPlan.Losses(new UiNightResult { heroDeaths = 2, wallsLost = 4, buildingsLost = 1 }).ToArray());
+            Assert.Equal(new[] { "Hero fell once", "1 wall piece lost" }, NightResultPlan.Losses(new UiNightResult { heroDeaths = 1, wallsLost = 1 }).ToArray());
+        }
+    }
+}

@@ -110,6 +110,202 @@
      "hpScale": 1.0
     }
    ]
+  },
+  {
+   "night": 5,
+   "fire": 3,
+   "rift_a": [
+    {
+     "enemy": "runner",
+     "count": 95
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 2
+    },
+    {
+     "enemy": "bat",
+     "count": 3
+    }
+   ],
+   "rift_b": [
+    {
+     "enemy": "runner",
+     "count": 95
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 2
+    },
+    {
+     "enemy": "bat",
+     "count": 3
+    }
+   ]
+  },
+  {
+   "night": 6,
+   "fire": 3,
+   "rift_a": [
+    {
+     "enemy": "runner",
+     "count": 120
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 3
+    },
+    {
+     "enemy": "bat",
+     "count": 4
+    },
+    {
+     "enemy": "ember_drake",
+     "count": 1,
+     "hpScale": 1.25
+    }
+   ],
+   "rift_b": [
+    {
+     "enemy": "runner",
+     "count": 120
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 3
+    },
+    {
+     "enemy": "bat",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "night": 7,
+   "fire": 3,
+   "rift_a": [
+    {
+     "enemy": "runner",
+     "count": 150
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 4
+    },
+    {
+     "enemy": "bat",
+     "count": 5
+    }
+   ],
+   "rift_b": [
+    {
+     "enemy": "runner",
+     "count": 150
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 4
+    },
+    {
+     "enemy": "bat",
+     "count": 5
+    },
+    {
+     "enemy": "rift_ox",
+     "count": 1,
+     "hpScale": 1.25
+    }
+   ]
+  },
+  {
+   "night": 8,
+   "fire": 4,
+   "rift_a": [
+    {
+     "enemy": "runner",
+     "count": 185
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 5
+    },
+    {
+     "enemy": "bat",
+     "count": 6
+    }
+   ],
+   "rift_b": [
+    {
+     "enemy": "runner",
+     "count": 185
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 5
+    },
+    {
+     "enemy": "bat",
+     "count": 6
+    }
+   ]
+  },
+  {
+   "night": 9,
+   "fire": 4,
+   "rift_a": [
+    {
+     "enemy": "runner",
+     "count": 230
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 6
+    },
+    {
+     "enemy": "bat",
+     "count": 8
+    },
+    {
+     "enemy": "ember_drake",
+     "count": 1,
+     "hpScale": 1.5
+    }
+   ],
+   "rift_b": [
+    {
+     "enemy": "runner",
+     "count": 230
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 6
+    },
+    {
+     "enemy": "bat",
+     "count": 8
+    },
+    {
+     "enemy": "rift_ox",
+     "count": 1,
+     "hpScale": 1.5
+    }
+   ]
   }
- ]
+ ],
+ "growth": {
+  "countGrowth": 1.2,
+  "strengthGrowth": 1.1,
+  "bossEveryNights": 2,
+  "bossHpGrowth": 1.25,
+  "bossPool": [
+   {
+    "enemy": "rift_ox",
+    "rift": "rift_b"
+   },
+   {
+    "enemy": "ember_drake",
+    "rift": "rift_a"
+   }
+  ]
+ }
 }

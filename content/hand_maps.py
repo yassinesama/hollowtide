@@ -789,6 +789,19 @@ def read_design(path, rift_ids):
     return nights
 
 
+# 16 Nov (Yassine: "up to the first winter. After winter, it grows by itself"): after the last hand made night, each night
+# repeats the last one per rift with counts times countGrowth and enemy strength times strengthGrowth, compounding, and
+# every bossEveryNights nights the next boss of bossPool on its rift, its hp times bossHpGrowth each time it comes back.
+# The numbers live in the page's file ("growth"), where he tunes them; these are the defaults when it has none.
+ABBEY_GROWTH = {"countGrowth": 1.2, "strengthGrowth": 1.1, "bossEveryNights": 2, "bossHpGrowth": 1.25,
+                "bossPool": [{"enemy": "rift_ox", "rift": "rift_b"}, {"enemy": "ember_drake", "rift": "rift_a"}]}
+
+
+def abbey_growth():
+    with open(ABBEY_DESIGN_FILE) as f:
+        return dict(ABBEY_GROWTH, **json.load(f).get("growth", {}))
+
+
 def abbey_cliffs():
     """The cliff outline: the map's edge clockwise from the top of rift A's pocket, then the open ground's outline back."""
     w, h = ABBEY_HALF, ABBEY_HALF_H
@@ -810,14 +823,15 @@ def abbey():
     m = {"lengthsIn": "tiles", "name": "The abbey", "width": ABBEY_HALF * 2, "height": ABBEY_HALF_H * 2, "origin": "centre", "maxRing": 2,
          "hearthfire": {"pos": fire}, "startRevealRadius": ABBEY_SIGHT, "fireClearTiles": 5, "blightMetres": 10.0,
          "startLevel": 2, "startPile": {"wood": 60, "stone": 20},
-         # Not read by the sim yet (15 Nov, routed to sim): the game opens at night 0, rift B opens on night 2, a win at the dawn after night 4.
-         "opensAtNight": True, "lastNight": 4,
+         # The game opens at night 0 and rift B on night 2 (sim 2a6e1c4). 16 Nov (Yassine): no end and no win; the score is the
+         # nights survived ("noWin", routed to sim), so no "lastNight".
+         "opensAtNight": True, "noWin": True,
          "riftsAlwaysVisible": True, "nodes": nodes, "water": [], "forest": [],
          "mountains": [{"id": "cliffs", "passable": False, "polygon": [list(p) for p in abbey_cliffs()]}],
          "rifts": [{"id": "rift_a", "pos": list(ABBEY_RIFT_A), "widthTiles": ABBEY_PORTAL_W},
                    {"id": "rift_b", "pos": list(ABBEY_RIFT_B), "widthTiles": ABBEY_PORTAL_W, "opensNight": 2}],
          "ruins": [],
-         "waves": {"nightlyStrength": 1.0, "nights": nights}}
+         "waves": {"nightlyStrength": 1.0, "nights": nights, "afterLastNight": abbey_growth()}}
     # Filler woods only off the roads, the necks and the middle of the clearing, so the factory has room.
     avoid = [(x, y, 2.0) for x in range(-23, -9) for y in (3, 4.5, 6)]                       # rift A's pocket and neck
     avoid += [(x, y, 2.0) for x in (0, 1, 2) for y in range(-24, -5)]                        # the straight stretch

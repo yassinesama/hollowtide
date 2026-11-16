@@ -217,6 +217,10 @@ web-shot:
 docs-serve:
 	python3 -m http.server 8790 --bind 127.0.0.1 --directory $(CURDIR)/docs
 
+# The abbey wave designer on http://127.0.0.1:8795/ (shift-sound): place enemy cards per night and rift, Save writes content/maps/abbey-waves-design.json
+waves:
+	python3 docs/tools/wavedesign/serve.py 8795
+
 # Put the review pages online for the phone (Cloudflare Pages project hollowtide-docs); the list of pages is in the script.
 docs-deploy:
 	python3 -I docs/tools/docs_deploy.py

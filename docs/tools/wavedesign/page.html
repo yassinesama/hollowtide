@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abbey Wave Designer</title>
+<style>
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:#12151c;color:#e6e9ef;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:0 max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+h1{font-size:20px;margin:0}
+h2{font-size:15px;margin:18px 0 8px;color:#aab3c2;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+img{max-width:100%}
+.bar{position:sticky;top:0;z-index:30;background:#12151c;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #262c38}
+.bar .grow{flex:1}
+.pill{border-radius:999px;padding:4px 12px;font-weight:600;font-size:13px}
+.pill.ok{background:#14532d;color:#bbf7d0}.pill.dirty{background:#713f12;color:#fde68a}.pill.new{background:#1e3a5f;color:#bfdbfe}.pill.err{background:#7f1d1d;color:#fecaca}
+button{font:inherit;color:#e6e9ef;background:#262c38;border:1px solid #3a4252;border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{background:#323a4a}
+button.main{background:#15803d;border-color:#16a34a;font-weight:700}
+button.main:hover{background:#16a34a}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#aab3c2;margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;margin-top:6px}
+.side{position:sticky;z-index:20;top:64px;align-self:start;max-height:calc(100vh - 72px);overflow:auto;padding-right:4px}
+.tray{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.card{position:relative;background:#1b2029;border:2px solid #3a4252;border-radius:10px;padding:6px 4px;text-align:center;cursor:grab;user-select:none;-webkit-user-select:none}
+.card img{width:44px;height:44px;display:block;margin:0 auto;pointer-events:none}
+.card .nm{font-size:11px;line-height:1.15;margin-top:2px;min-height:2.3em}
+.card.fly{border-color:#38bdf8}.card.shield{border-color:#eab308}.card.boss{border-color:#ef4444;background:#26161a}
+.card.sel{outline:3px solid #f8fafc;outline-offset:1px}
+.dots{display:flex;justify-content:center;gap:2px;margin-top:3px}
+.dots i{width:6px;height:6px;border-radius:50%;background:#3a4252;display:block}
+.dots i.on{background:#f97316}
+.marks{position:absolute;top:3px;right:4px;font-size:11px;display:flex;gap:2px}
+.defs{display:flex;flex-wrap:wrap;gap:4px}
+.def{position:relative;width:44px;height:44px;background:#1b2029;border:1px solid #3a4252;border-radius:8px}
+.def img.t{width:40px;height:40px;margin:1px}
+.def img.a{position:absolute;right:-3px;bottom:-3px;width:22px;height:22px;background:#12151c;border-radius:6px;border:1px solid #3a4252}
+.def.off{opacity:.3}
+.grid{display:grid;grid-template-columns:170px minmax(0,1fr) minmax(0,1fr);gap:6px}
+.head{font-weight:700;padding:6px 8px;border-radius:8px;text-align:center}
+.head.a{background:#134e4a;color:#99f6e4}.head.b{background:#7c2d12;color:#fed7aa}
+.meta{background:#1b2029;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.meta .n{font-size:18px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+.meta .n button{padding:0 7px;font-size:12px}
+.diff{height:12px;background:#262c38;border-radius:6px;overflow:hidden;display:flex}
+.diff b{display:block;height:100%}
+.diff b.a{background:#2dd4bf}.diff b.b{background:#fb923c}
+.dnum{font-size:11px;color:#aab3c2}
+.fire{display:flex;gap:3px;align-items:center;font-size:11px;color:#aab3c2}
+.fire i{width:14px;height:14px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#3a4252;display:block;cursor:pointer}
+.fire i.on{background:#f59e0b}
+.unl{display:flex;flex-wrap:wrap;gap:2px}
+.unl img{width:22px;height:22px}
+.cell{min-height:92px;border-radius:10px;padding:6px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;border:2px dashed transparent}
+.cell.a{background:#0f2a28}.cell.b{background:#2c1a10}
+.cell.closed{background-image:repeating-linear-gradient(45deg,transparent 0 8px,rgba(255,255,255,.04) 8px 16px)}
+.cell.hot{border-color:#f8fafc}
+.cell .hint{font-size:11px;color:#6b7587;align-self:center;margin:auto}
+.cell .place{display:none}
+body.picking .cell .place{display:inline-block;font-size:12px;padding:4px 8px;background:#1e3a5f;border-color:#3b82f6}
+.chip{display:flex;align-items:center;gap:3px;background:#1b2029;border:2px solid #3a4252;border-radius:9px;padding:3px 4px}
+.chip.fly{border-color:#38bdf8}.chip.shield{border-color:#eab308}.chip.boss{border-color:#ef4444}
+.chip img{width:30px;height:30px;cursor:grab;touch-action:none}
+.chip input{width:3.4em;background:#12151c;color:#e6e9ef;border:1px solid #3a4252;border-radius:6px;padding:2px 3px;font:inherit;font-weight:700;text-align:center}
+.chip button{padding:0 6px;line-height:20px;border-radius:6px;font-weight:700}
+.chip .bn{font-size:11px;font-weight:700;color:#fecaca;max-width:6em;line-height:1.1}
+.chip button.x{background:transparent;border-color:transparent;color:#94a3b8}
+.chip button.hp{background:#3b1d1d;border-color:#7f1d1d;font-size:12px}
+.ghost{position:fixed;z-index:60;pointer-events:none;width:52px;height:52px;opacity:.85;transform:translate(-50%,-50%)}
+.addrow{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.tip{position:relative;cursor:help}
+.tip .pop{display:none;position:fixed;z-index:50;width:340px;max-width:calc(100vw - 16px);background:#0b0e13;border:1px solid #4b5568;border-radius:10px;padding:10px;text-align:left;font-size:13px;cursor:auto;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+.tip.open > .pop{display:block}
+.pop .top{display:flex;gap:10px;align-items:center}
+.pop .top img{width:56px;height:56px}
+.pop .top b{font-size:16px}
+.pop .row{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.pop .c{background:#1b2029;border-radius:6px;padding:2px 7px;font-size:12px}
+.pop .c.r{background:#3b1d1d;color:#fecaca}.pop .c.g{background:#14361f;color:#bbf7d0}.pop .c.y{background:#3a2e0c;color:#fde68a}
+.pop h4{margin:9px 0 4px;font-size:12px;color:#aab3c2;text-transform:uppercase;letter-spacing:.04em}
+.pop ul{margin:2px 0;padding-left:18px}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.pick{width:96px;text-align:center;font-size:11px}
+.pick .def{margin:0 auto}
+.pick .tag{display:inline-block;margin-top:2px;border-radius:5px;padding:0 5px;font-size:10px}
+.tag.calc{background:#1e3a5f;color:#bfdbfe}.tag.nm{background:#3a4252;color:#cbd5e1}
+.bad .def{opacity:.45}
+.small{font-size:11px;color:#94a3b8}
+@media (max-width:700px){
+ .layout{grid-template-columns:minmax(0,1fr)}
+ .side{position:static;max-height:none}
+ .tray{grid-template-columns:repeat(4,1fr)}
+ .grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .grid .meta{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center}
+ .grid .meta .diff{flex:1;min-width:80px}
+ .grid .corner{display:none}
+ .cell{padding:4px;gap:4px}
+ .chip{flex-wrap:wrap;max-width:100%;gap:2px}
+ .chip img{width:26px;height:26px}
+ .chip input{width:2.8em}
+ .chip button{padding:0 5px}
+ .tip .pop{left:8px !important;right:8px;bottom:8px;top:auto !important;width:auto;max-height:60vh;overflow:auto}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Abbey waves</h1>
+  <span id="status" class="pill new">loading</span>
+  <span class="grow"></span>
+  <button id="reset" type="button">Back to the proposal</button>
+  <button id="save" class="main" type="button">Save</button>
+</div>
+<div class="legend">
+  <span><i class="sw" style="background:#2dd4bf"></i>Rift A, west</span>
+  <span><i class="sw" style="background:#fb923c"></i>Rift B, south east</span>
+  <span><i class="sw" style="background:#38bdf8"></i>flies</span>
+  <span><i class="sw" style="background:#eab308"></i>shield</span>
+  <span><i class="sw" style="background:#ef4444"></i>boss</span>
+  <span><i class="sw" style="background:#f97316"></i>strength dots</span>
+  <span class="tip" tabindex="0">&#9432; how to use<span class="pop">Drag a card from the left onto a night and a rift. On a phone, tap a card, then tap <b>place</b> in a cell. Change a number with minus and plus, or type it. Drag a placed card out of the grid, or press x, to remove it. A boss has a red button that sets its strength: 50% means half its life; click it to go 50, 75, 100, 125, 150%. Press Save; the file is content/maps/abbey-waves-design.json and it opens again after a restart.</span></span>
+</div>
+<div class="layout">
+  <div class="side">
+    <h2>Enemies</h2>
+    <div class="tray" id="tray"></div>
+    <h2>Bosses</h2>
+    <div class="tray" id="btray"></div>
+    <h2>What we have</h2>
+    <div class="defs" id="defs"></div>
+  </div>
+  <div>
+    <h2>Nights</h2>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+<script>
+var D = /*DATA*/;
+var CARD = {}; D.cards.forEach(function (c) { CARD[c.key] = c; });
+var DEF = {}; D.defs.forEach(function (d) { DEF[d.id] = d; });
+var waves = [], dirty = false, saved = null, picked = null, maxThreat = 1;
+
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
+function ic(name) { return D.icons[name] || ""; }
+function title(s) { return s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " "); }
+function defOf(id) {
+  var k = id.replace("unit:", "").replace("hero:", "hero_");
+  if (DEF[k]) return DEF[k];
+  var p = k.split("+");
+  return {id: k, name: title(p[0]) + (p[1] ? ", " + p[1].replace(/_/g, " ") : ""), icon: "Buildings/" + p[0], ammo: p[1] ? "Items/" + p[1] : null, words: "", ring: 9};
+}
+function defPic(d) {
+  return '<div class="def"><img class="t" src="' + ic(d.icon) + '" alt="">' + (d.ammo ? '<img class="a" src="' + ic(d.ammo) + '" alt="">' : "") + "</div>";
+}
+function dots(t) {
+  var n = t < 1.5 ? 1 : t < 4 ? 2 : t < 10 ? 3 : t < 40 ? 4 : 5, s = "";
+  for (var i = 1; i <= 5; i += 1) s += '<i class="' + (i <= n ? "on" : "") + '"></i>';
+  return '<div class="dots">' + s + "</div>";
+}
+function cls(c) { return c.boss ? "boss" : c.shield ? "shield" : c.flies ? "fly" : ""; }
+
+function cardPop(c) {
+  var m = D.measured[c.key] || {};
+  var chips = '<span class="c">life ' + c.hp + '</span><span class="c">speed ' + c.speed + '</span><span class="c">hits ' + c.dmg + " x " + c.aps + " a second</span>";
+  if (c.flies) chips += '<span class="c y">flies</span>';
+  if (c.shield) chips += '<span class="c y">shield</span>';
+  if (c.breaker) chips += '<span class="c r">breaks walls</span>';
+  chips += '<span class="c">goes for ' + esc(c.targets) + "</span>";
+  var weak = Object.keys(c.weak).map(function (k) { return '<span class="c g">' + k + " x" + c.weak[k] + "</span>"; }).join("");
+  var imm = c.immune.map(function (k) { return '<span class="c r">no ' + k + "</span>"; }).join("");
+  var res = Object.keys(c.resist).map(function (k) { return '<span class="c y">' + k + " x" + c.resist[k] + "</span>"; }).join("");
+  var how = (m.how || "").split(" | ");
+  var best = (m.best || []).map(function (id, i) {
+    var d = defOf(id), ns = (m.needsSim || []).indexOf(id) >= 0;
+    return '<div class="pick">' + defPic(d) + esc(d.name) + '<br><span class="tag ' + (ns ? "nm" : "calc") + '">' + (ns ? "not measured" : "worked out") + "</span></div>";
+  }).join("");
+  var worst = (m.worst || []).map(function (id) { var d = defOf(id); return '<div class="pick">' + defPic(d) + esc(d.name) + "</div>"; }).join("");
+  var h = '<div class="top"><img src="' + ic("Enemies/" + c.key) + '" alt=""><div><b>' + esc(c.name) + "</b>" + dots(c.threat) + '<div class="small">about ' + c.threat + " runners of trouble (estimate)</div></div></div>";
+  h += '<div class="row">' + chips + "</div>";
+  if (c.special.length) h += "<ul>" + c.special.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ul>";
+  if (weak || imm || res) h += '<div class="row">' + weak + res + imm + "</div>";
+  h += "<h4>Killed fastest by</h4>";
+  h += best ? '<div class="picks">' + best + "</div>" : '<span class="tag nm">not measured</span>';
+  if (how[0]) h += '<div class="small" style="margin-top:4px">' + how.map(esc).join("<br>") + "</div>";
+  if (m.computed) h += '<div class="small">Worked out from the numbers by content, not from a fight in the game yet. "Not measured" picks need a real fight to be sure.</div>';
+  if (worst) h += '<h4>Does nothing to it</h4><div class="picks bad">' + worst + "</div>";
+  return h;
+}
+
+function drawTray() {
+  ["tray", "btray"].forEach(function (id) {
+    document.getElementById(id).innerHTML = D.cards.filter(function (c) { return c.boss === (id === "btray"); }).map(function (c) {
+      return '<div class="card tip ' + cls(c) + '" tabindex="0" data-k="' + c.key + '"><span class="marks">' + (c.flies ? "&#10022;" : "") + (c.breaker ? "&#9874;" : "") + '</span><img src="' + ic("Enemies/" + c.key) + '" alt=""><div class="nm">' + esc(c.name) + "</div>" + dots(c.threat) + '<div class="pop">' + cardPop(c) + "</div></div>";
+    }).join("");
+  });
+  var h = D.defs.map(function (d) {
+    var off = d.ring > D.maxRing;
+    return '<div class="def tip ' + (off ? "off" : "") + '" tabindex="0"><img class="t" src="' + ic(d.icon) + '" alt="">' + (d.ammo ? '<img class="a" src="' + ic(d.ammo) + '" alt="">' : "") +
+      '<div class="pop"><div class="top">' + defPic(d) + "<b>" + esc(d.name) + '</b></div><div class="row"><span class="c">' + d.kind + '</span><span class="c">' + d.dps + ' damage a second</span><span class="c">' + (d.air && d.ground ? "ground and air" : d.air ? "air only" : "ground only") + '</span><span class="c">fire level ' + d.level + "</span>" + (off ? '<span class="c r">not on this map</span>' : "") + "</div>" + (d.words ? '<div class="small" style="margin-top:6px">' + esc(d.words) + "</div>" : "") + '<div class="small">Damage a second is from the rules file, one target, before weaknesses.</div></div></div>';
+  }).join("");
+  h += D.walls.map(function (w) { return '<div class="def tip" tabindex="0"><img class="t" src="' + ic(w.icon) + '" alt=""><div class="pop"><b>' + esc(w.name) + '</b><div class="small">' + esc(w.words) + ", fire level " + w.level + "</div></div></div>"; }).join("");
+  document.getElementById("defs").innerHTML = h;
+}
+
+function threatOf(list) { return list.reduce(function (s, e) { var c = CARD[e.enemy]; return s + (c ? c.threat * e.count * (e.hpScale || 1) : 0); }, 0); }
+
+function drawGrid() {
+  maxThreat = Math.max.apply(null, waves.map(function (w) { return threatOf(w.rift_a) + threatOf(w.rift_b); }).concat([1]));
+  var h = '<div class="corner"></div><div class="head a">Rift A, west</div><div class="head b">Rift B, south east</div>';
+  waves.forEach(function (w, wi) {
+    var ta = threatOf(w.rift_a), tb = threatOf(w.rift_b), last = wi === waves.length - 1;
+    var fire = "";
+    for (var i = 1; i <= 5; i += 1) fire += '<i class="' + (i <= w.fire ? "on" : "") + '" data-w="' + wi + '" data-f="' + i + '"></i>';
+    var unl = D.defs.filter(function (d) { return d.level <= w.fire && d.ring <= D.maxRing; }).map(function (d) { return d.icon; });
+    unl = unl.filter(function (x, i) { return unl.indexOf(x) === i; }).map(function (x) { return '<img src="' + ic(x) + '" alt="">'; }).join("");
+    var why = D.why[w.night] ? '<span class="tip" tabindex="0">&#9432;<span class="pop">Proposal: ' + esc(D.why[w.night]) + "</span></span>" : "";
+    h += '<div class="meta"><div class="n"><span>Night ' + w.night + " " + why + "</span>" + (last && waves.length > 1 ? '<button type="button" data-del="' + wi + '">x</button>' : "") + "</div>";
+    h += '<span class="tip diff" tabindex="0"><b class="a" style="width:' + (100 * ta / maxThreat) + '%"></b><b class="b" style="width:' + (100 * tb / maxThreat) + '%"></b><span class="pop">Trouble this night, an estimate: ' + Math.round(ta + tb) + " runners worth (west " + Math.round(ta) + ", south east " + Math.round(tb) + "). One runner is 1. A kind counts its life against a runner's 30, times 1.5 if it flies, times 1.5 with a shield, plus 15% per thing it cannot be hurt by. A boss counts its strength too.</span></span>";
+    h += '<span class="dnum">' + Math.round(ta + tb) + " runners worth</span>";
+    h += '<span class="tip fire" tabindex="0">' + fire + '<span class="pop">The fire level you expect the player to have by this night. The player grows the fire with wood, so this is a guess you set. Click a flame to change it. The icons under it are the defences that level unlocks on this map.</span></span>';
+    h += '<div class="unl">' + unl + "</div></div>";
+    ["rift_a", "rift_b"].forEach(function (r) {
+      var closed = r === "rift_b" && w.night < D.rifts[1].opens;
+      h += '<div class="cell ' + (r === "rift_a" ? "a" : "b") + (closed ? " closed" : "") + '" data-w="' + wi + '" data-r="' + r + '">';
+      w[r].forEach(function (e, ei) {
+        var c = CARD[e.enemy] || {name: e.enemy, threat: 1};
+        h += '<div class="chip ' + cls(c) + '" data-w="' + wi + '" data-r="' + r + '" data-e="' + ei + '"><img src="' + ic("Enemies/" + e.enemy) + '" alt="' + esc(c.name) + '" title="' + esc(c.name) + '">' + (c.boss ? '<span class="bn">' + esc(c.name) + "</span>" : "") + '<button type="button" data-d="-1">&minus;</button><input type="number" min="0" value="' + e.count + '"><button type="button" data-d="1">+</button>' +
+          (c.boss ? '<button type="button" class="hp" data-hp="1" aria-label="boss strength, click to change">' + Math.round((e.hpScale || 1) * 100) + '%</button>' : "") + '<button type="button" class="x" data-x="1">x</button></div>';
+      });
+      if (!w[r].length) h += '<span class="hint">' + (closed ? "the map opens it on night " + D.rifts[1].opens : "drop cards here") + "</span>";
+      h += '<button type="button" class="place">+ place</button></div>';
+    });
+  });
+  h += '<div class="addrow"><button type="button" id="grow">+ add a night (last one, 20% more, no boss)</button><button type="button" id="empty">+ add an empty night</button></div>';
+  document.getElementById("grid").innerHTML = h;
+}
+
+function setStatus(kind, text) { var s = document.getElementById("status"); s.className = "pill " + kind; s.textContent = text; }
+function changed() { dirty = true; setStatus("dirty", "changes not saved"); drawGrid(); }
+
+function defaultCount(k) { var c = CARD[k]; return c.boss ? 1 : c.threat <= 1 ? 10 : 4; }
+function add(wi, r, k) {
+  var list = waves[wi][r], found = list.filter(function (e) { return e.enemy === k; })[0];
+  if (found) found.count += defaultCount(k); else list.push(CARD[k].boss ? {enemy: k, count: 1, hpScale: 1} : {enemy: k, count: defaultCount(k)});
+  changed();
+}
+
+function fromProposal() {
+  return D.proposal.map(function (p) {
+    function rows(l) { return l.map(function (x) { var o = {enemy: x[0], count: x[1]}; if (x.length > 2) o.hpScale = x[2]; return o; }); }
+    return {night: p.night, fire: p.fire, rift_a: rows(p.rift_a), rift_b: rows(p.rift_b)};
+  });
+}
+function load() {
+  fetch("api/load").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+    waves = j.waves.map(function (w) { return {night: w.night, fire: w.fire || 2, rift_a: w.rift_a || [], rift_b: w.rift_b || []}; });
+    saved = j.saved; dirty = false; setStatus("ok", "saved " + new Date(j.saved).toLocaleString()); drawGrid();
+  }).catch(function () {
+    waves = fromProposal(); dirty = false; setStatus("new", "the proposal, not saved yet"); drawGrid();
+  });
+}
+function save() {
+  var body = {version: 1, saved: new Date().toISOString(), map: "abbey", rifts: ["rift_a", "rift_b"], waves: waves.map(function (w) {
+    function rows(l) { return l.filter(function (e) { return e.count > 0; }).map(function (e) { var o = {enemy: e.enemy, count: e.count}; ["hpScale", "groups", "secondsApart"].forEach(function (k) { if (e[k] != null) o[k] = e[k]; }); return o; }); }
+    return {night: w.night, fire: w.fire, rift_a: rows(w.rift_a), rift_b: rows(w.rift_b)};
+  })};
+  fetch("api/save", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}).then(function (r) {
+    if (!r.ok) throw new Error("the server said " + r.status); return r.json();
+  }).then(function (j) { dirty = false; setStatus("ok", "saved " + new Date(body.saved).toLocaleString()); }).catch(function (e) {
+    setStatus("err", "not saved: open it from make waves (" + e.message + ")");
+  });
+}
+
+document.addEventListener("click", function (e) {
+  var t = e.target;
+  var card = t.closest(".card");
+  if (card) { var k = card.dataset.k; picked = picked === k ? null : k; document.querySelectorAll(".card").forEach(function (c) { c.classList.toggle("sel", c.dataset.k === picked); }); document.body.classList.toggle("picking", !!picked); return; }
+  if (t.classList.contains("place")) { var cell = t.closest(".cell"); if (picked) add(+cell.dataset.w, cell.dataset.r, picked); return; }
+  if (t.dataset.f) { waves[+t.dataset.w].fire = +t.dataset.f; changed(); return; }
+  if (t.dataset.del) { waves.splice(+t.dataset.del, 1); changed(); return; }
+  if (t.id === "grow" || t.id === "empty") {
+    var last = waves[waves.length - 1], n = {night: last.night + 1, fire: last.fire, rift_a: [], rift_b: []};
+    if (t.id === "grow") ["rift_a", "rift_b"].forEach(function (r) { n[r] = last[r].filter(function (x) { return !CARD[x.enemy].boss; }).map(function (x) { return {enemy: x.enemy, count: Math.ceil(x.count * 1.2)}; }); });
+    waves.push(n); changed(); return;
+  }
+  if (t.id === "save") { save(); return; }
+  if (t.id === "reset") { waves = fromProposal(); changed(); return; }
+  var chip = t.closest(".chip");
+  if (chip) {
+    var list = waves[+chip.dataset.w][chip.dataset.r], en = list[+chip.dataset.e];
+    var b = t.closest("button");
+    if (!b) return;
+    if (b.dataset.d) { en.count = Math.max(0, en.count + (+b.dataset.d) * (CARD[en.enemy].boss ? 1 : en.count >= 20 ? 5 : 1)); changed(); }
+    else if (b.dataset.x) { list.splice(+chip.dataset.e, 1); changed(); }
+    else if (b.dataset.hp) { var steps = [0.5, 0.75, 1, 1.25, 1.5], i = steps.indexOf(en.hpScale || 1); en.hpScale = steps[(i + 1) % steps.length]; changed(); }
+  }
+});
+document.addEventListener("change", function (e) {
+  var chip = e.target.closest(".chip"); if (!chip) return;
+  var v = Math.max(0, Math.round(+e.target.value || 0)); waves[+chip.dataset.w][chip.dataset.r][+chip.dataset.e].count = v; changed();
+});
+document.addEventListener("keydown", function (e) { if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); save(); } });
+window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+// Dragging with a mouse or pen. A finger taps instead (tap a card, then place).
+var drag = null;
+document.addEventListener("pointerdown", function (e) {
+  if (e.pointerType === "touch" || e.button !== 0) return;
+  var card = e.target.closest(".card"), chip = e.target.closest(".chip");
+  if (chip && e.target.tagName !== "IMG") chip = null;
+  if (!card && !chip) return;
+  var k = card ? card.dataset.k : waves[+chip.dataset.w][chip.dataset.r][+chip.dataset.e].enemy;
+  drag = {k: k, card: card, chip: chip, x: e.clientX, y: e.clientY, on: false, g: null};
+});
+document.addEventListener("pointermove", function (e) {
+  if (!drag) return;
+  if (!drag.on && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 6) return;
+  if (!drag.on) { drag.on = true; drag.g = document.createElement("img"); drag.g.className = "ghost"; drag.g.src = ic("Enemies/" + drag.k); document.body.appendChild(drag.g); document.querySelectorAll(".tip.open").forEach(function (t) { t.classList.remove("open"); }); }
+  e.preventDefault();
+  drag.g.style.left = e.clientX + "px"; drag.g.style.top = e.clientY + "px";
+  document.querySelectorAll(".cell.hot").forEach(function (c) { c.classList.remove("hot"); });
+  var el = document.elementFromPoint(e.clientX, e.clientY), cell = el && el.closest(".cell");
+  if (cell) cell.classList.add("hot");
+});
+document.addEventListener("pointerup", function (e) {
+  if (!drag) return;
+  var d = drag; drag = null;
+  if (!d.on) return;
+  d.g.remove();
+  var el = document.elementFromPoint(e.clientX, e.clientY), cell = el && el.closest(".cell");
+  document.querySelectorAll(".cell.hot").forEach(function (c) { c.classList.remove("hot"); });
+  if (d.chip) {
+    var from = waves[+d.chip.dataset.w][d.chip.dataset.r], en = from[+d.chip.dataset.e];
+    if (cell && cell.dataset.w === d.chip.dataset.w && cell.dataset.r === d.chip.dataset.r) return;
+    from.splice(+d.chip.dataset.e, 1);
+    if (cell) { var to = waves[+cell.dataset.w][cell.dataset.r], same = to.filter(function (x) { return x.enemy === en.enemy; })[0]; if (same) same.count += en.count; else to.push(en); }
+    changed();
+  } else if (cell) add(+cell.dataset.w, cell.dataset.r, d.k);
+  setTimeout(function () { document.querySelectorAll(".tip.open").forEach(function (t) { t.classList.remove("open"); }); }, 0);
+});
+
+// Tooltips: hover on a computer, tap on a phone. The pop is placed in screen coordinates and kept inside the window.
+(function () {
+  function place(tip) {
+    var pop = tip.querySelector(".pop"); if (!pop) return;
+    if (window.innerWidth <= 700) return;
+    var r = tip.getBoundingClientRect();
+    pop.style.left = "0px"; pop.style.top = "0px";
+    var w = pop.offsetWidth, h = pop.offsetHeight;
+    var left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8);
+    var top = r.bottom + 6; if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+    pop.style.left = left + "px"; pop.style.top = top + "px";
+  }
+  function closeAll(except) { document.querySelectorAll(".tip.open").forEach(function (t) { if (t !== except) t.classList.remove("open"); }); }
+  function open(tip) { if (drag && drag.on) return; closeAll(tip); tip.classList.add("open"); place(tip); }
+  var hover = matchMedia("(hover: hover)");
+  document.addEventListener("mouseover", function (e) { var t = e.target.closest && e.target.closest(".tip"); if (t && hover.matches) open(t); });
+  document.addEventListener("mouseout", function (e) { var t = e.target.closest && e.target.closest(".tip"); if (t && hover.matches && !t.contains(e.relatedTarget)) t.classList.remove("open"); });
+  document.addEventListener("focusin", function (e) { var t = e.target.closest && e.target.closest(".tip"); if (t) open(t); });
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest(".tip");
+    if (!t) { if (!e.target.closest(".pop")) closeAll(null); return; }
+    if (t.classList.contains("open") && !hover.matches) t.classList.remove("open"); else open(t);
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAll(null); });
+  window.addEventListener("scroll", function () { document.querySelectorAll(".tip.open").forEach(place); }, true);
+  window.addEventListener("resize", function () { document.querySelectorAll(".tip.open").forEach(place); });
+})();
+
+drawTray();
+load();
+</script>
+</body>
+</html>

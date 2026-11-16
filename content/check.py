@@ -393,7 +393,8 @@ GUIDED_TEXT_MAX = 100
 MISSION_MAX = 40
 LIGHTS = {"green", "amber", "red"}
 GUIDED_ALLOW = re.compile(r"^(bar:\w+|place:\w+|belt|select:\w+|card:(pause|reinforce|target)|core:grow|hero:(gather|unload|load|move)|none)$")
-TUTORIAL_HELPERS = {"arrowToPlace", "arrowToCore", "arrowToBar", "greenRoad", "arrowToEnemy", "arrowToWall"}
+TUTORIAL_HELPERS = {"arrowToPlace", "arrowToCore", "arrowToBar", "greenRoad", "arrowToEnemy", "arrowToWall",
+                    "arrowToBuilding"}   # 16 Nov: points at a placed building of helper.building on the map (the step's look), not its bar button
 
 
 def check_swarm(row, where, errors):
@@ -663,6 +664,7 @@ def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors)
         for key in ("place", "ghostAt", "from", "to"):
             if helper and key in helper and helper[key] not in places:
                 errors.append(f"{where}: helper {key} {helper[key]} is not a place")
+    check_guided_doable(g, gid, buildings, errors)
     last = g["steps"][-1]
     # The last step comes after the night: it waits for nightOver, or (12 Nov, no two minutes of waiting) the step before
     # ends the night with "dawn" once the wave is dead and the last step is the Dawn line with its button.
@@ -670,6 +672,48 @@ def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors)
                                                              and last["pass"]["trigger"] == "buttonPressed")
     if not after_night or last["then"]["do"] != ("nextGame" if next_guided else "openRealGame"):
         errors.append(f"tutorial {gid}: the last step comes after the night (nightOver, or a button after a dawn step), then goes to the next game (the last guided game opens the real game)")
+
+
+def check_guided_doable(g, gid, buildings, errors):
+    """16 Nov (Yassine stuck on "read the camp's light"): every step can be done with what it allows, says what to do in plain
+    words (the helper's text), and points somewhere (a building on the bar, the fire, a building on the map, an enemy). Walks
+    the steps in order, tracking what stands by then (the map's prebuilt and every building a step had the player place).
+    This reads the data only; the ui's Newcomer bench plays the steps for real."""
+    standing = set()
+    for line in g.get("prebuilt", {}).get("buildings", []):
+        standing.add(line["kind"])
+    for s in g["steps"]:
+        where = f"tutorial {gid} step {s['id']}"
+        p, allow, helper = s["pass"], set(s["allow"]), s.get("helper") or {}
+        trig, kind = p["trigger"], p.get("kind")
+        watch = trig in ("enemiesDead", "nightOver", "buttonPressed")
+        if not watch and not helper.get("text"):
+            errors.append(f"{where}: needs a plain 'do this' line (helper text)")
+        target = (helper.get("kind") in ("arrowToBar", "arrowToBuilding") and helper.get("building")) or helper.get("kind") in ("arrowToCore", "arrowToEnemy", "arrowToWall", "greenRoad") or s.get("look")
+        if not watch and not target:
+            errors.append(f"{where}: points at nothing (a bar building, the fire, a look at a building, or a road)")
+        def can_place(k):
+            return k in standing or ("place:" + k in allow and "bar:" + k in allow)
+        if trig == "buildingPlaced" and not ("place:" + kind in allow and "bar:" + kind in allow):
+            errors.append(f"{where}: asks to place a {kind} but does not allow bar:{kind} and place:{kind}")
+        if trig == "selected":
+            if "select:" + kind not in allow:
+                errors.append(f"{where}: asks to click a {kind} but does not allow select:{kind}")
+            if kind not in standing:
+                errors.append(f"{where}: asks to click a {kind} but none stands yet")
+            if s.get("look") != kind:
+                errors.append(f"{where}: a click step frames the building to click (look: {kind})")
+            if helper.get("kind") != "arrowToBuilding" or helper.get("building") != kind:
+                errors.append(f"{where}: a click step points at the {kind} on the map (helper arrowToBuilding, building {kind}), not its bar button")
+        if trig in ("itemsArrived", "itemsMade", "buildingLight", "towerFed", "towerHolding") and kind and kind != "hearthfire" and not can_place(kind):
+            errors.append(f"{where}: waits on a {kind} the player cannot have by then")
+        if trig in ("itemsArrived", "towerFed", "towerHolding") and "belt" not in allow:
+            errors.append(f"{where}: needs a belt and does not allow belt")
+        if trig == "coreLevel" and "core:grow" not in allow:
+            errors.append(f"{where}: asks to grow the fire and does not allow core:grow")
+        for a in allow:
+            if a.startswith("place:"):
+                standing.add(a.split(":", 1)[1])
 
 
 def check_first_night(folder, t, items, buildings, enemies, errors):

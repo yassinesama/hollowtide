@@ -108,7 +108,7 @@
           },
           "mission": "Read the camp's light",
           "helper": {
-            "kind": "arrowToBar",
+            "kind": "arrowToBuilding",
             "building": "lumber_camp",
             "text": "Click the lumber camp itself."
           },
@@ -117,7 +117,8 @@
             "place:lumber_camp",
             "belt",
             "select:lumber_camp"
-          ]
+          ],
+          "look": "lumber_camp"
         },
         {
           "id": "camp2",

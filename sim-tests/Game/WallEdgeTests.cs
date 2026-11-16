@@ -72,7 +72,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(price, check.Cost["block"]);
             var r = sim.Apply(line);
             Assert.True(r.Ok, r.Reason);
-            Assert.Equal((wood, blocks - price), (Pile(sim, "wood"), Pile(sim, "block")));
+            Assert.Equal((wood - 3 * Price(sim, "stone", "wood"), blocks - price), (Pile(sim, "wood"), Pile(sim, "block")));   // a7e9b92: stone costs some wood too
             Assert.Equal(3, sim.World.Walls.Count);
             ref var w = ref At(sim, r.Id);
             Assert.Equal(w.MaxHp / 2, w.Hp);
@@ -124,7 +124,7 @@ namespace Hollowtide.Sim.Tests.Game
             var r = sim.Apply(new UndoWallUpgrade(up));
             Assert.True(r.Ok, r.Reason);
             Assert.Equal(price, r.Refund["block"]);
-            Assert.Equal((wood, blocks - 2 * price), (Pile(sim, "wood"), Pile(sim, "block"))); // the other two edges are still stone
+            Assert.Equal((wood - 2 * Price(sim, "stone", "wood"), blocks - 2 * price), (Pile(sim, "wood"), Pile(sim, "block"))); // the other two edges are still stone
             ref var w = ref At(sim, r.Id);
             Assert.Equal("palisade", sim.State.WallKindName(w.Kind));
             Assert.Equal((cap, cap / 2, -1), (w.MaxHp, w.Hp, w.UpgradedFrom));

@@ -421,7 +421,7 @@ namespace Hollowtide.Core
             var k = Tables.Enemies[e.kind[s]];
             var now = new Vec2(e.x[s], e.y[s]);
             if (speed <= 0 || k.Stationary || e.state[s] != (byte)EnemyState.Walking) return now;
-            float walk = k.Speed * ((e.effects[s] & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
+            float walk = k.Speed * FormMul(s, 0) * ((e.effects[s] & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
             if (e.freezeLeft[s] > 0 || e.stunLeft[s] > 0) walk = 0;
             var at = now;
             for (int pass = 0; pass < 2; pass++)
@@ -965,7 +965,7 @@ namespace Hollowtide.Core
 
                 // Status effects wear off; burning hurts every tick (fire damage, no hit event to keep events few).
                 byte fx = 0;
-                if (Daylight && !e.doomed[s] && !k.Stationary && !OnDeadSoil(new Vec2(e.x[s], e.y[s])) && !(e.gatherer[s] && Rules >= RulesGroups)) // 10 Nov: the dead soil shelters it by day (level 12: and one sheltering until the dark, pushed off its edge)
+                if (Daylight && Rules < RulesMoons && !e.doomed[s] && !k.Stationary && !OnDeadSoil(new Vec2(e.x[s], e.y[s])) && !(e.gatherer[s] && Rules >= RulesGroups)) // 10 Nov: the dead soil shelters it by day (level 12: and one sheltering until the dark, pushed off its edge)
                 {
                     e.doomed[s] = true;
                     e.doomLeft[s] = LightKillSeconds;
@@ -1093,7 +1093,7 @@ namespace Hollowtide.Core
                 }
                 if (k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }
 
-                float speed = k.Speed * ((fx & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
+                float speed = k.Speed * FormMul(s, 0) * ((fx & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
                 float step = F32.Mul(speed, dt);
                 if (e.homeR[s] > 0) { StepRoamer(s, k, pos, reach, step, events); continue; }
 
@@ -2143,7 +2143,7 @@ namespace Hollowtide.Core
         /// </summary>
         internal float EnemyDamage(int s, float amount, int unitSlot = -1, DamageKind kind = DamageKind.Physical)
         {
-            float d = amount * Enemies.strength[s];
+            float d = amount * Enemies.strength[s] * FormMul(s, 1);   // 17: the day form hits a bit softer, a moon harder
             if (unitSlot >= 0) d *= Tables.Units[Units.kind[unitSlot]].DamageMultiplier[(int)kind];
             return d;
         }
@@ -2227,7 +2227,7 @@ namespace Hollowtide.Core
                     float gap = Vec2.Dist(pos, at) - k.Radius - WallTouchMargin;
                     if (gap > (Rules >= RulesWallStandOff ? 0.01f : 0f))   // level 11: held off the line by KeepOffWalls, a float hair short must not keep it walking
                     {
-                        float pace = k.Speed * ((Enemies.effects[s] & (byte)Effects.Slowed) != 0 ? Enemies.slowFactor[s] : 1f) * SimTime.Dt;
+                        float pace = k.Speed * FormMul(s, 0) * ((Enemies.effects[s] & (byte)Effects.Slowed) != 0 ? Enemies.slowFactor[s] : 1f) * SimTime.Dt;
                         MoveEnemy(s, k, pos, (at - pos).Normalized, Math.Min(pace, gap), events);
                         if (Enemies.x[s] != pos.x || Enemies.y[s] != pos.y) return;
                         // Something solid holds it short of the wall: this is as near as it gets.
@@ -2494,6 +2494,19 @@ namespace Hollowtide.Core
 
         /// <summary>How far a sheltering leftover strays from where dawn found it.</summary>
         const float ShelterLeash = 6f;
+
+        /// <summary>16 Nov, rules 17: tonight's form for every enemy at night (Forms.Night, FullMoon or BloodMoon), set by the game at the night's start.</summary>
+        [SaveAdded(7)] public byte MoonTonight = Forms.Night;
+
+        /// <summary>An enemy's form now: by day the day form, on its dead soil the night form; at night tonight's (a moon's on a moon night).</summary>
+        public byte FormOf(int s)
+        {
+            if (!Daylight) return Rules >= RulesMoons ? MoonTonight : Forms.Night;
+            return Rules >= RulesMoons && OnDeadSoil(new Vec2(Enemies.x[s], Enemies.y[s])) ? Forms.Night : Forms.Day;
+        }
+
+        /// <summary>The form's number for this enemy (0 speed, 1 damage, 2 hp, 3 size); 1 before rules 17.</summary>
+        public float FormMul(int s, int what) => Rules < RulesMoons ? 1f : Tables.FormValue(FormOf(s), what);
 
         public bool OnDeadSoil(Vec2 p)
         {

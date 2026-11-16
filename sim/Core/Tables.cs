@@ -448,6 +448,9 @@ namespace Hollowtide.Core
         public int MaxStatics = 8192;
     }
 
+    /// <summary>16 Nov: an enemy's form (Tables.FormValue). Moon numbers are the whole form on that night, not on top of the night's.</summary>
+    public static class Forms { public const byte Day = 0, Night = 1, FullMoon = 2, BloodMoon = 3; }
+
     public sealed class Tables
     {
         public readonly NameTable Items = new NameTable();
@@ -457,6 +460,25 @@ namespace Hollowtide.Core
         public int[] BlockingNodeKinds = new int[0];
         /// <summary>14 Nov (Yassine): at most this many mines on one deposit (a node that is no tree); 0 no cap. limits.json minesPerDeposit, 4.</summary>
         [SaveAdded] public int MinesPerDeposit = 4;
+        /// <summary>
+        /// 16 Nov (Yassine: monsters no longer burn at dawn), from rules level 17: an enemy's form, by index Forms.Day, Night, FullMoon, BloodMoon
+        /// (limits.json "enemyForms"): its speed, damage (to everything) and hit points at its coming out multiply its own; size is drawn only.
+        /// Numbers, not arrays, so a save from before still matches the content.
+        /// </summary>
+        [SaveAdded(7)] public float DaySpeed = 1, DayDamage = 1, DayHp = 1, DaySize = 1, NightSpeed = 1, NightDamage = 1, NightHp = 1, NightSize = 1;
+        [SaveAdded(7)] public float FullMoonSpeed = 1, FullMoonDamage = 1, FullMoonHp = 1, FullMoonSize = 1, BloodMoonSpeed = 1, BloodMoonDamage = 1, BloodMoonHp = 1, BloodMoonSize = 1;
+
+        /// <summary>One form's number: what 0 speed, 1 damage, 2 hp, 3 size.</summary>
+        public float FormValue(byte form, int what)
+        {
+            switch (form)
+            {
+                case Forms.Day: return what == 0 ? DaySpeed : what == 1 ? DayDamage : what == 2 ? DayHp : DaySize;
+                case Forms.FullMoon: return what == 0 ? FullMoonSpeed : what == 1 ? FullMoonDamage : what == 2 ? FullMoonHp : FullMoonSize;
+                case Forms.BloodMoon: return what == 0 ? BloodMoonSpeed : what == 1 ? BloodMoonDamage : what == 2 ? BloodMoonHp : BloodMoonSize;
+                default: return what == 0 ? NightSpeed : what == 1 ? NightDamage : what == 2 ? NightHp : NightSize;
+            }
+        }
         /// <summary>14 Nov (Yassine): a deposit never runs out, the quarry too (limits.json depositsUnlimited, true for the game; a bare World keeps them finite); trees unchanged.</summary>
         [SaveAdded] public bool DepositsUnlimited;
         public readonly List<EnemyKind> Enemies = new List<EnemyKind>();

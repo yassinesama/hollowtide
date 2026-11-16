@@ -272,6 +272,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_boss_he_called_stays_after_his_death_until_dawn_burns_it()
         {
             var sim = ShortNight(30, 2);
+            sim.World.Rules = World.RulesLineBegins;   // the dawn burn is rules 16 and before
             int necro = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("necromancer"), new Vec2(10, 30), 1); // a rift's own, so daylight burns what he calls
             var ev = G.Run(sim, 20 * 3);
             int boss = ev.First(e => e.Type == CoreEvents.Summoned && e.Id == necro).Other;

@@ -19,6 +19,8 @@ namespace Hollowtide.Game
         public string Season;
         public int Speed;
         public int TotalNights;
+        /// <summary>16 Nov: the moon of the night under way, else of the coming night: Forms.Night (none), FullMoon or BloodMoon.</summary>
+        [SaveAdded(7)] public byte Moon;
     }
 
     public sealed class HearthfireView
@@ -746,6 +748,7 @@ namespace Hollowtide.Game
             c.SeasonIndex = sim.seasonIndex;
             c.Season = sim.Season.Name;
             c.Speed = sim.speed;
+            c.Moon = sim.phase == Phase.Night ? sim.World.MoonTonight : sim.Map.MoonOf(sim.ComingNight() > 0 ? sim.ComingNight() : sim.day);   // 16 Nov: the dusk banner's moon
             c.TotalNights = sim.Map.NoWin ? 0 : sim.Map.LastNight > 0 ? sim.Map.LastNight : sim.Content.Calendar.TotalNights;   // 16 Nov: the map's lastNight when it has one; 0 nights without end
             Outcome = sim.outcome;
 

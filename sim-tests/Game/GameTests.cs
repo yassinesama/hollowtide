@@ -21,6 +21,7 @@ namespace Hollowtide.Sim.Tests.Game
             if (c.Buildings["walls"] is Newtonsoft.Json.Linq.JObject walls) foreach (var row in walls.Properties()) Instant(row.Value as Newtonsoft.Json.Linq.JObject);
             foreach (var row in c.Nodes.Properties()) (row.Value as Newtonsoft.Json.Linq.JObject)?.Remove("cutSeconds");
             c.Hero.Remove("buildRadius");
+            c.Limits?.Remove("enemyForms");   // 16 Nov: the day and moon forms change every blow and step by day; tests of a blow or a walk keep their numbers (FormsTests read the real ones)
             return c;
         }
 
@@ -263,7 +264,10 @@ namespace Hollowtide.Sim.Tests.Game
             int held = sim.State.Pile["wood"];
             Assert.Equal(sim.Map.StartPile["wood"] + 30, held);            // all of it joins the pile
             int bill = sim.State.Hearthfire.Bill.Single(l => l.Item == sim.State.ItemIndex("wood")).Count;
-            Assert.True(sim.Apply(new GrowHearthfire()).Ok);
+            foreach (var line in sim.State.Hearthfire.Bill) if (line.Item >= 0 && sim.World.PileOf(line.Item) < line.Count) sim.Apply(new DebugGive(sim.State.ItemName(line.Item), line.Count - sim.World.PileOf(line.Item)));   // a7e9b92: a dearer ladder than his 30 wood
+            held = sim.State.Pile["wood"];
+            var grow = sim.Apply(new GrowHearthfire());
+            Assert.True(grow.Ok, grow.ToString());
             G.Run(sim, 1);
             Assert.Equal(2, sim.State.Hearthfire.Level);
             Assert.Equal(8, sim.State.Hearthfire.UnitCap);

@@ -556,7 +556,8 @@ namespace Hollowtide.Game
                 ApplySeason(silent: false);
             }
             // 15 Nov, level 12: of the night's leftovers on the dead soil, ShelterPerRift a rift wait there for dusk; the rest burn like any in daylight.
-            if (World.Rules >= World.RulesGroups && Map.DeadSoil.Count > 0 && Map.Endless == null)
+            World.MoonTonight = Forms.Night;
+            if (World.Rules >= World.RulesGroups && World.Rules < World.RulesMoons && Map.DeadSoil.Count > 0 && Map.Endless == null)   // 17: nobody burns at dawn, so nobody shelters
             {
                 var at = new List<Vec2>();   // a local: a field would be saved state
                 foreach (var r in rifts) at.Add(r.Pos);
@@ -1032,6 +1033,7 @@ namespace Hollowtide.Game
         void StartNight()
         {
             nightStartTick = TickCount;
+            World.MoonTonight = Map.MoonOf(day);   // 16 Nov: a full or blood moon night
             if (Map.Endless != null) return; // the endless map has no nightly waves
             if (World.Rules >= World.RulesGroups) World.Releasing = true;   // level 12: the ones sheltered at dawn march first
             if (gatheredNight == day) { ReleaseGathered(); return; } // it came out by day and leaves on its schedule

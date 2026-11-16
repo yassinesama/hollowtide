@@ -166,6 +166,29 @@ namespace Hollowtide.Game
         /// <summary>16 Nov, the abbey without end ("noWin"): no night wins; the score is the nights survived.</summary>
         [SaveAdded(6)] public bool NoWin;
         /// <summary>
+        /// 16 Nov, moon nights ("moons": {"full": [4, 8], "blood": [12], "fullEvery": 4, "bloodEvery": 12}): up to the last night the lists name, only
+        /// those; past it, a blood moon every BloodMoonEvery nights and a full moon every FullMoonEvery, blood winning a tie. Null or 0: none.
+        /// </summary>
+        [SaveAdded(7)] public int[] FullMoons, BloodMoons;
+        [SaveAdded(7)] public int FullMoonEvery, BloodMoonEvery;
+
+        /// <summary>The moon of this night: Forms.Night (none), FullMoon or BloodMoon.</summary>
+        public byte MoonOf(int night)
+        {
+            int listed = -1;
+            if (FullMoons != null) foreach (int n in FullMoons) listed = Math.Max(listed, n);
+            if (BloodMoons != null) foreach (int n in BloodMoons) listed = Math.Max(listed, n);
+            if (night <= listed)
+            {
+                if (BloodMoons != null && Array.IndexOf(BloodMoons, night) >= 0) return Forms.BloodMoon;
+                if (FullMoons != null && Array.IndexOf(FullMoons, night) >= 0) return Forms.FullMoon;
+                return Forms.Night;
+            }
+            if (night > 0 && BloodMoonEvery > 0 && night % BloodMoonEvery == 0) return Forms.BloodMoon;
+            if (night > 0 && FullMoonEvery > 0 && night % FullMoonEvery == 0) return Forms.FullMoon;
+            return Forms.Night;
+        }
+        /// <summary>
         /// 16 Nov, the abbey: maps/&lt;map&gt;-nights.txt beside the map file, read at every restart. A header "night &lt;kind&gt; ..." then one line a night,
         /// "&lt;night&gt; &lt;count&gt; ...": each count is that kind's whole night over all open rifts, in place of the map's; groups, spacing and bosses
         /// stay the map's. Lines starting with # are notes. Null without the file.
@@ -339,6 +362,12 @@ namespace Hollowtide.Game
             m.OpensAtNight = J.B(j, "opensAtNight", false);
             m.LastNight = J.I(j, "lastNight", 0);
             m.NoWin = J.B(j, "noWin", false);
+            if (j["moons"] is JObject mo)
+            {
+                m.FullMoonEvery = J.I(mo, "fullEvery", 0); m.BloodMoonEvery = J.I(mo, "bloodEvery", 0);
+                if (mo["full"] is JArray fl) { var l = new List<int>(); foreach (var x in fl) l.Add((int)x); m.FullMoons = l.ToArray(); }
+                if (mo["blood"] is JArray bl) { var l = new List<int>(); foreach (var x in bl) l.Add((int)x); m.BloodMoons = l.ToArray(); }
+            }
             if (j["prebuilt"] is JObject pb)
             {
                 var p = new Prebuilt();
@@ -655,6 +684,14 @@ namespace Hollowtide.Game
             var lim = new Limits();
             g.StoneHpScale = J.F(c.Limits, "stoneHpScale", 2f);
             t.MinesPerDeposit = J.I(c.Limits, "minesPerDeposit", 4);
+            if (c.Limits["enemyForms"] is JObject forms)   // 16 Nov, day and night forms and moon nights
+            {
+                float F(string form, string key) => forms[form] is JObject o ? J.F(o, key, 1f) : 1f;
+                t.DaySpeed = F("day", "speed"); t.DayDamage = F("day", "damage"); t.DayHp = F("day", "hp"); t.DaySize = F("day", "size");
+                t.NightSpeed = F("night", "speed"); t.NightDamage = F("night", "damage"); t.NightHp = F("night", "hp"); t.NightSize = F("night", "size");
+                t.FullMoonSpeed = F("fullMoon", "speed"); t.FullMoonDamage = F("fullMoon", "damage"); t.FullMoonHp = F("fullMoon", "hp"); t.FullMoonSize = F("fullMoon", "size");
+                t.BloodMoonSpeed = F("bloodMoon", "speed"); t.BloodMoonDamage = F("bloodMoon", "damage"); t.BloodMoonHp = F("bloodMoon", "hp"); t.BloodMoonSize = F("bloodMoon", "size");
+            }
             t.DepositsUnlimited = J.B(c.Limits, "depositsUnlimited", true);
             g.CrowdSpacing = J.F(c.Limits, "crowdSpacing", g.CrowdSpacing);
             g.PortalWidth = J.F(c.Limits, "portalWidthTiles", 5f) * TileSize;

@@ -66,12 +66,14 @@ namespace Hollowtide.Sim.Tests.Game
         }
     }
 
+    // The dawn burn is rules 16 and before (16 Nov: from 17 monsters keep a day form): these play under 16.
     public class SunlightTests
     {
         [Fact]
         public void Every_enemy_left_at_dawn_burns_away_within_five_seconds_but_the_guards_stay()
         {
             var sim = G.New(tweak: c => { c.Calendar.NightSeconds = 3; });
+            sim.World.Rules = World.RulesLineBegins;
             sim.Apply(new HeroMove(new Vec2(-60, 60)));
             sim.Apply(new DebugSetPhase("Night"));            // a 3 second night, then a normal 2 minute day
             var ev = G.Run(sim, 20 * 3 + 5);                  // into day two, with the runners still walking
@@ -89,6 +91,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Even_the_boss_and_fire_proof_enemies_burn()
         {
             var sim = G.New();
+            sim.World.Rules = World.RulesLineBegins;
             int boss = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("rift_mother"), new Vec2(-60, 0));
             int fireProof = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("fire_elemental"), new Vec2(-60, 10));
             G.Run(sim, 20 * 5 + 2);

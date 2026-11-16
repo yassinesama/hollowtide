@@ -375,6 +375,9 @@ namespace Hollowtide.Bridge
         // Enemies: standing still by the sim's own state (EnemyState.Idle; State then reads 0 so the walk pose is kept), for a still
         // frame instead of walking on the spot (the sweep of 12 Nov). Units false.
         public readonly bool[] Standing;
+        /// <summary>16 Nov: each enemy's form (Hollowtide.Core.Forms: 0 day, 1 night, 2 full moon, 3 blood moon) and the size it is drawn at (1 its own).</summary>
+        public readonly byte[] Form;
+        public readonly float[] Size;
         // Weapon faces the target (sim 703b335): units: the enemy id aimed at (0 none) and this tick's move as a unit vector (0, 0
         // standing); enemies: the walk heading as a unit vector, which can differ from Facing while turning to strike.
         public readonly int[] AimId;
@@ -389,7 +392,7 @@ namespace Hollowtide.Bridge
             Alive = new bool[cap]; Generation = new int[cap]; Kind = new int[cap];
             X = new float[cap]; Y = new float[cap]; Facing = new float[cap]; Hp01 = new float[cap]; MaxHp = new float[cap];
             State = new byte[cap]; Effects = new byte[cap]; Rule = new byte[cap];
-            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap]; ShieldGone = new bool[cap]; HomeRadius = new float[cap]; Gathering = new bool[cap]; Healing = new bool[cap]; Focus = new string[cap]; Idle = new byte[cap]; Standing = new bool[cap]; AimId = new int[cap]; MoveX = new float[cap]; MoveY = new float[cap]; HeadX = new float[cap]; HeadY = new float[cap];
+            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap]; ShieldGone = new bool[cap]; HomeRadius = new float[cap]; Gathering = new bool[cap]; Healing = new bool[cap]; Focus = new string[cap]; Idle = new byte[cap]; Standing = new bool[cap]; Form = new byte[cap]; Size = new float[cap]; AimId = new int[cap]; MoveX = new float[cap]; MoveY = new float[cap]; HeadX = new float[cap]; HeadY = new float[cap];
         }
 
         public int Capacity => Alive.Length;

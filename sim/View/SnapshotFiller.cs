@@ -245,6 +245,7 @@ namespace Hollowtide.View
                 me.Generation[i] = Ids.Generation(en.IdOf(i)); me.Kind[i] = ek[i]; me.X[i] = ex[i]; me.Y[i] = ey[i]; me.Facing[i] = ef[i];
                 me.Hp01[i] = emax[i] > 0 ? ehp[i] / emax[i] : 0; me.MaxHp[i] = emax[i]; me.State[i] = es[i] == (byte)Hollowtide.Core.EnemyState.Idle ? (byte)0 : es[i]; me.Standing[i] = es[i] == (byte)Hollowtide.Core.EnemyState.Idle; me.Effects[i] = eb[i];
                 me.Target[i] = et[i]; me.Carry[i] = ec[i]; me.InWater[i] = ew[i]; me.ShieldGone[i] = esg[i]; me.HomeRadius[i] = ehr[i]; me.Gathering[i] = egt[i]; me.Healing[i] = false; me.Focus[i] = null; me.HeadX[i] = ehx[i]; me.HeadY[i] = ehy[i];
+                me.Form[i] = sim.World.FormOf(i); me.Size[i] = sim.World.Rules >= Hollowtide.Core.World.RulesMoons ? sim.Content.Tables.FormValue(me.Form[i], 3) : 1f;
             }
             // The one holding the night (content "holdsNight", the necromancer), nearest the hearth when there are several.
             s.HolderSlot = -1;

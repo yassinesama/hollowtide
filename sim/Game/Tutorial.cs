@@ -795,6 +795,21 @@ namespace Hollowtide.Game
                 v.Spot = (v.From + v.To) * 0.5f;
                 return;
             }
+            if (h?.Kind == "arrowToEnemy")
+            {
+                // 16 Nov (ui, the hero tutorial's "clump" step): the spot is the live enemy nearest the hero, kept fresh; none while none is out.
+                var e = World.Enemies;
+                float best = float.MaxValue;
+                v.HasSpot = v.IsLine = false;
+                for (int i = 0; i < e.High; i++)
+                {
+                    if (!e.IsAlive(i) || e.hp[i] <= 0) continue;
+                    var at = new Vec2(e.x[i], e.y[i]);
+                    float d = Vec2.DistSq(at, heroPos);
+                    if (d < best) { best = d; v.Spot = at; v.HasSpot = true; }
+                }
+                return;
+            }
             string name = h?.GhostLine ?? h?.GhostAt ?? h?.Place ?? h?.To;
             v.HasSpot = name != null && tutorial.Places.ContainsKey(name);
             if (!v.HasSpot) return;

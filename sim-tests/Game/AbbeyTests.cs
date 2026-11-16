@@ -17,6 +17,18 @@ namespace Hollowtide.Sim.Tests.Game
 
         static Hollowtide.Game.Sim New(MapData map = null) => G.New(map: map ?? Abbey(), o: new SimOptions { StartLevel = 2 });
 
+        /// <summary>A night's whole count of one kind as the abbey's map writes it (its byRift rows on every rift live that night): content tunes these numbers.</summary>
+        static int MapCount(int night, string kind, int fromNight2 = 2)
+        {
+            int n = 0;
+            foreach (Newtonsoft.Json.Linq.JObject row in (Newtonsoft.Json.Linq.JArray)Abbey().Raw["waves"]["nights"])
+                if ((int)row["night"] == night)
+                    foreach (var rift in ((Newtonsoft.Json.Linq.JObject)row["byRift"]).Properties())
+                        if (rift.Name != "rift_b" || night >= fromNight2)
+                            foreach (Newtonsoft.Json.Linq.JObject e in (Newtonsoft.Json.Linq.JArray)rift.Value) if ((string)e["enemy"] == kind) n += (int)e["count"];
+            return n;
+        }
+
         static int Count(Hollowtide.Game.Sim sim, int night, string kind)
         {
             var wave = sim.ComingWave(night, out _);
@@ -52,10 +64,10 @@ namespace Hollowtide.Sim.Tests.Game
             sim.day = 1;
             Assert.False(sim.RiftSends(1));
             Assert.True(sim.RiftSends(0));
-            Assert.Equal(30, Count(sim, 1, "runner"));            // night 1's whole count, all from rift A
+            Assert.Equal(MapCount(1, "runner"), Count(sim, 1, "runner"));   // night 1's whole count, all from rift A
             sim.day = 2;
             Assert.True(sim.RiftSends(1));
-            Assert.Equal(70, Count(sim, 2, "runner"));            // shared over both rifts, the same total
+            Assert.Equal(MapCount(2, "runner"), Count(sim, 2, "runner"));   // both rifts from night 2
         }
 
         [Fact]
@@ -93,12 +105,12 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_nights_file_sets_each_kinds_whole_night_and_a_kind_the_night_lacks_comes_in()
         {
-            Assert.Equal(160, Count(New(), 4, "runner"));          // the map's own night 4, both rifts
+            Assert.Equal(MapCount(4, "runner"), Count(New(), 4, "runner"));   // the map's own night 4, both rifts
             var edited = Abbey().WithNights("# a note\nnight runner bat\n1 7 3\n");
             var sim2 = New(edited);
             Assert.Equal(7, Count(sim2, 1, "runner"));
             Assert.Equal(3, Count(sim2, 1, "bat"));                // night 1 has no bats in the map: they come in
-            Assert.Equal(70, Count(sim2, 2, "runner"));            // a night not in the file keeps the map's
+            Assert.Equal(MapCount(2, "runner"), Count(sim2, 2, "runner"));   // a night not in the file keeps the map's
 
             Assert.Throws<ContentException>(() => Abbey().WithNights("night runner\n1 seven\n"));
         }
@@ -131,10 +143,11 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void The_ember_drake_is_the_boss_of_night_3_and_its_breath_lights_wood()
+        public void The_ember_drake_is_a_boss_of_the_abbey_and_its_breath_lights_wood()
         {
             var sim = New();
-            sim.ComingWave(3, out int boss);
+            int drakeNight = Enumerable.Range(1, 9).First(n => { var l = new System.Collections.Generic.List<(int enemy, string rift, float hpScale)>(); sim.BossesOf(n, l); return l.Any(b => b.enemy == sim.Content.Tables.FindEnemy("ember_drake")); });
+            sim.ComingWave(drakeNight, out int boss);
             Assert.Equal(sim.Content.Tables.FindEnemy("ember_drake"), boss);
             var k = sim.Content.Tables.Enemies[boss];
             Assert.True(k.Boss, "a boss");

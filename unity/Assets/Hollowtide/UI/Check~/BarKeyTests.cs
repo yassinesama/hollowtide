@@ -70,8 +70,8 @@ namespace Hollowtide.UI.Check
                 if (p.Name == "hearthfire" || p.Name == "belt_bridge" || !(p.Value is JObject o) || o["displayName"] == null || (bool?)o["retired"] == true) continue;
                 rows.Add((p.Name, (string)o["displayName"]));
             }
-            // A retired row (15 Nov, wood and plank one item) and a stone line's own gate are never bar rows: the gate tool becomes it in that wall (8 Nov).
-            foreach (var p in ((JObject)b["walls"]).Properties()) if (p.Value is JObject o && o["displayName"] != null && (bool?)o["retired"] != true && p.Name != "gate_plank" && p.Name != "gate_stone") rows.Add((p.Name, (string)o["displayName"]));
+            // A retired row and a stone line's own gate are never bar rows: the gate tool becomes it in that wall (8 Nov).
+            foreach (var p in ((JObject)b["walls"]).Properties()) if (p.Value is JObject o && o["displayName"] != null && (bool?)o["retired"] != true && p.Name != "gate_stone") rows.Add((p.Name, (string)o["displayName"]));
             rows.Add(("dismantle", "Take down"));
             rows.Add(("repair", "Repair"));
             return rows;

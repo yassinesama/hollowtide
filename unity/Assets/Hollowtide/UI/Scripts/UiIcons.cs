@@ -7,8 +7,9 @@ namespace Hollowtide.UI
     // The icon table: one picture per building, item and enemy kind, rendered once from the real
     // models by shift-world's editor script into UI/Resources/Icons/<Buildings|Items|Enemies>/<kind>.png.
     // Every place that shows a kind (bar, tooltips, admin panel, counters, pile, hero stack, load
-    // menu, dusk preview) asks here. A kind with no picture falls back to its coloured square and
-    // logs one warning, so a missing icon is visible but never breaks the screen.
+    // menu, dusk preview) asks here. A kind with no picture of its own shows the "?" tile (Icons/unknown.png; 16 Nov,
+    // Yassine: "placeholder should be ?", never another thing's picture) and logs one warning. Damage types (fire, frost)
+    // are not things: they keep their coloured square.
     public static class UiIcons
     {
         public enum Group { Buildings, Items, Enemies, Tech, Units, Damage }   // Damage: Icons/Damage/<kind> (fire, frost...), coloured square until drawn (14 Nov)   // Units: Icons/Units/<kind> (content, 9 Nov)   // Tech: the ember tree, Icons/Tech/<id> (content, 8 Nov)
@@ -23,14 +24,27 @@ namespace Hollowtide.UI
             if (cache.TryGetValue(key, out var s)) return s;
             s = Resources.Load<Sprite>("Icons/" + key);
             cache[key] = s;
-            if (s == null && warned.Add(key)) Debug.LogWarning("UI icon missing: Icons/" + key + ".png, showing the coloured square");
+            if (s == null && warned.Add(key)) Debug.LogWarning("UI icon missing: Icons/" + key + ".png, showing the ? tile");
             return s;
+        }
+
+        static Sprite unknown;
+        static bool unknownLoaded;
+        // The "?" tile, null only if its file is gone.
+        public static Sprite Unknown
+        {
+            get
+            {
+                if (!unknownLoaded) { unknown = Resources.Load<Sprite>("Icons/unknown"); unknownLoaded = true; }
+                return unknown;
+            }
         }
 
         // Puts the kind's picture on an Image, or the plain square (or disc) in its colour.
         public static void Apply(Image img, Group group, string kind, Color fallback, Sprite fallbackShape = null)
         {
             var s = Get(group, kind);
+            if (s == null && group != Group.Damage && !string.IsNullOrEmpty(kind)) s = Unknown;
             if (s != null)
             {
                 img.sprite = s;

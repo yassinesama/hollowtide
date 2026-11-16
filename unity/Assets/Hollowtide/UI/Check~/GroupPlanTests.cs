@@ -52,10 +52,8 @@ namespace Hollowtide.UI.Check
         public void A_gate_steps_up_one_kind_and_a_wall_goes_to_stone()
         {
             Assert.Equal("gate_stone", GroupPlan.ReinforcedKind("gate"));
-            Assert.Equal("gate_stone", GroupPlan.ReinforcedKind("gate_plank"));   // an old save's retired plank gate
             Assert.Null(GroupPlan.ReinforcedKind("gate_stone"));
             Assert.Equal("stone", GroupPlan.ReinforcedKind("palisade"));
-            Assert.Equal("stone", GroupPlan.ReinforcedKind("plank"));   // an old save's retired plank wall
             Assert.Null(GroupPlan.ReinforcedKind("stone"));
             Assert.Null(GroupPlan.ReinforcedKind(null));
         }

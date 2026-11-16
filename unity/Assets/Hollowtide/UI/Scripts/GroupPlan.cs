@@ -46,11 +46,11 @@ namespace Hollowtide.UI
         public static bool IsFar(string reason) => reason == TooFar || reason == "too_far_at_night" || reason == "too_far_in_winter";
 
         // What a wall piece or gate becomes when reinforced, or null at the top (8 Nov):
-        // a wall piece goes to stone; a gate goes to a stone gate (an old save's plank gate too, 15 Nov).
+        // a wall piece goes to stone; a gate goes to a stone gate.
         public static string ReinforcedKind(string kind)
         {
             if (kind == null) return null;
-            if (kind == "gate" || kind == "gate_plank") return "gate_stone";
+            if (kind == "gate") return "gate_stone";
             if (kind.StartsWith("gate")) return null;
             return kind == "stone" ? null : "stone";
         }

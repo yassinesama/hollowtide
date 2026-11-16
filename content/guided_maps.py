@@ -104,6 +104,24 @@ def guided_wood():
     return "guided-wood", m, say
 
 
+# 16 Nov (Yassine: "we should have one about just manipulating the hero"): game 0, the hero alone. The same ground as game 1,
+# no factory; two archers stand by the fire for calling and letting go. maxRing 2 so archers and bats are in this build.
+HERO_ARCHERS = [[6, -5], [8, -5]]   # metres, south east of the fire
+STONES = [-14, 10]                  # metres: the marked spot the first step walks to, north west, past grove B
+
+
+def guided_hero():
+    m = base_map("Guided: hero", [("rift_right", RIFT_RIGHT), ("rift_left", RIFT_LEFT)], [("quarry_spare", FAR_STONE)])
+    m["maxRing"] = 2
+    keep = {n["id"] for n in m["nodes"]}
+    say = clusters.add(m, random.Random("guided-hero"), terrain, groves)
+    m = halve_grid.grow(m)
+    clear(m, {(x - 0.5 + i, y - 0.5 + j) for x, y in HERO_ARCHERS + [STONES] for i in range(2) for j in range(2)}, keep)
+    m["prebuilt"] = {"buildings": [], "splitters": [], "belts": [], "walls": [],
+                     "units": [{"kind": "archer", "pos": p} for p in HERO_ARCHERS]}
+    return "guided-hero", m, say
+
+
 def barrier():
     """Game 2's palisade line on x = BARRIER_X, edge to edge, with a gate (3 wide, the only width a gate has) across the road at y -2 to 1."""
     top, bottom = HEIGHT, -HEIGHT
@@ -137,7 +155,7 @@ def stone_spots(m):
 
 
 if __name__ == "__main__":
-    for make in (guided_wood, guided_stone):
+    for make in (guided_hero, guided_wood, guided_stone):
         stem, m, say = make()
         hand_maps.write(stem, m, say)
         if stem == "guided-stone":

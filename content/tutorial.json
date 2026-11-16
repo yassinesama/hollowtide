@@ -1,6 +1,385 @@
 {
-  "start": "guided-wood",
+  "start": "guided-hero",
   "games": [
+    {
+      "id": "guided-hero",
+      "name": "The hero",
+      "map": "guided-hero",
+      "ring": 2,
+      "sightTiles": 28,
+      "startPile": {
+        "wood": 0
+      },
+      "pileFloor": {},
+      "alwaysAllow": [
+        "hero:move"
+      ],
+      "clock": {
+        "dayWaitsForThePlayer": true,
+        "nightMaxSeconds": 150,
+        "dawnSeconds": 3
+      },
+      "rules": {
+        "coreCanDie": false,
+        "heroRespawnSeconds": 3,
+        "wavesFromFile": false,
+        "stallSeconds": 20
+      },
+      "places": {
+        "core": {
+          "pos": [
+            1.5,
+            1.5
+          ]
+        },
+        "stones": {
+          "pos": [
+            -14,
+            10
+          ]
+        },
+        "spawnRight": {
+          "pos": [
+            34,
+            0
+          ]
+        },
+        "spawnLeft": {
+          "pos": [
+            -34,
+            0
+          ]
+        },
+        "farRight": {
+          "pos": [
+            26,
+            -12
+          ]
+        }
+      },
+      "steps": [
+        {
+          "id": "walk",
+          "icon": "Units/hero",
+          "text": "This is your hero. Walk to the marked stones.",
+          "pass": {
+            "trigger": "heroNear",
+            "place": "stones"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Learn to move",
+          "helper": {
+            "kind": "arrowToPlace",
+            "place": "stones",
+            "text": "Right click the ground to walk there.",
+            "touchText": "Tap the ground to walk there."
+          },
+          "allow": []
+        },
+        {
+          "id": "chop",
+          "icon": "Items/wood",
+          "text": "Right click a tree: the hero chops wood by hand and carries it.",
+          "pass": {
+            "trigger": "heroCarrying",
+            "item": "wood",
+            "count": 5
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Gather by hand",
+          "helper": {
+            "kind": "arrowToPlace",
+            "place": "stones",
+            "text": "Right click any tree near the stones."
+          },
+          "allow": [
+            "hero:gather"
+          ]
+        },
+        {
+          "id": "handIn",
+          "icon": "Buildings/hearthfire",
+          "text": "Carry it home: right click the fire to unload the wood.",
+          "pass": {
+            "trigger": "handedToCore",
+            "item": "wood",
+            "count": 5
+          },
+          "then": {
+            "do": "night",
+            "enemy": "runner",
+            "count": 1,
+            "groups": 1,
+            "secondsApart": 0,
+            "from": "spawnRight",
+            "text": "A runner comes from the right. Stay near: the bow shoots by itself."
+          },
+          "mission": "Gather by hand",
+          "helper": {
+            "kind": "arrowToCore",
+            "text": "Right click the fire."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload"
+          ]
+        },
+        {
+          "id": "bow",
+          "icon": "Enemies/runner",
+          "text": "The bow is best far off, on one enemy at a time.",
+          "pass": {
+            "trigger": "enemiesDead"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Bow and sword",
+          "helper": {
+            "kind": "arrowToEnemy",
+            "text": "Walk near the runner; the hero shoots by himself."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload"
+          ]
+        },
+        {
+          "id": "sword",
+          "icon": "Units/hero",
+          "text": "A crowd is coming. Press Tab to take the sword: one swing hits several.",
+          "pass": {
+            "trigger": "heroWeapon",
+            "weapon": "sword"
+          },
+          "then": {
+            "do": "wave",
+            "enemy": "runner",
+            "count": 6,
+            "groups": 1,
+            "secondsApart": 0,
+            "from": "spawnLeft",
+            "text": "Six on the left. Walk into them with the sword."
+          },
+          "mission": "Bow and sword",
+          "helper": {
+            "kind": "keycap",
+            "key": "Tab",
+            "text": "Press Tab."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon"
+          ]
+        },
+        {
+          "id": "clump",
+          "icon": "Enemies/runner",
+          "text": "Walk into the crowd: the sword hits all in front of you.",
+          "pass": {
+            "trigger": "enemiesDead"
+          },
+          "then": {
+            "do": "dawn",
+            "text": "Dawn. Your archers are waiting by the fire."
+          },
+          "mission": "Bow and sword",
+          "helper": {
+            "kind": "arrowToEnemy",
+            "text": "Right click near them."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon"
+          ]
+        },
+        {
+          "id": "away",
+          "icon": "Units/hero",
+          "text": "Walk far out to the marked spot on the right.",
+          "pass": {
+            "trigger": "heroNear",
+            "place": "farRight"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Lead your units",
+          "helper": {
+            "kind": "arrowToPlace",
+            "place": "farRight",
+            "text": "Right click the marked spot.",
+            "touchText": "Tap the marked spot."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon"
+          ]
+        },
+        {
+          "id": "recall",
+          "icon": "Buildings/hearthfire",
+          "text": "Far from home? Press Shift and H: the hero runs back to the fire.",
+          "pass": {
+            "trigger": "heroRecalled"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Lead your units",
+          "helper": {
+            "kind": "keycap",
+            "key": "Shift+H",
+            "text": "Press Shift and H."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon",
+            "hero:recall"
+          ]
+        },
+        {
+          "id": "call",
+          "icon": "Units/archer",
+          "text": "Press C: the two archers follow the hero.",
+          "pass": {
+            "trigger": "unitsCalled"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Lead your units",
+          "helper": {
+            "kind": "keycap",
+            "key": "C",
+            "text": "Press C."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon",
+            "hero:recall",
+            "units:call"
+          ]
+        },
+        {
+          "id": "release",
+          "icon": "Units/archer",
+          "text": "Press V: they stop following and guard where they stand.",
+          "pass": {
+            "trigger": "unitsReleased"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Lead your units",
+          "helper": {
+            "kind": "keycap",
+            "key": "V",
+            "text": "Press V."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon",
+            "hero:recall",
+            "units:call",
+            "units:release"
+          ]
+        },
+        {
+          "id": "focus",
+          "icon": "Enemies/bat",
+          "text": "Bats come tonight. Under Focus first, pick Flyers: archers shoot bats before the rest.",
+          "pass": {
+            "trigger": "focusSet",
+            "focus": "flyers"
+          },
+          "then": {
+            "do": "night",
+            "enemy": "bat",
+            "count": 4,
+            "groups": 2,
+            "secondsApart": 10,
+            "from": "spawnRight",
+            "text": "Night! Bats from the right. The bow and the archers hit flyers; the sword does not."
+          },
+          "mission": "Lead your units",
+          "helper": {
+            "kind": "arrowToUi",
+            "ui": "focus",
+            "text": "Click Flyers in the Focus first box."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon",
+            "hero:recall",
+            "units:call",
+            "units:release",
+            "focus"
+          ]
+        },
+        {
+          "id": "hold",
+          "icon": "Enemies/bat",
+          "text": "Hold until dawn. Take the bow (Tab) for the bats.",
+          "pass": {
+            "trigger": "enemiesDead"
+          },
+          "then": {
+            "do": "dawn",
+            "text": "Dawn. You know your hero."
+          },
+          "mission": "Hold the night",
+          "helper": {
+            "kind": "arrowToEnemy",
+            "text": "Walk near the bats with the bow."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon",
+            "hero:recall",
+            "units:call",
+            "units:release",
+            "focus"
+          ]
+        },
+        {
+          "id": "dawn0",
+          "icon": "Buildings/storehouse",
+          "text": "Dawn. Next: wood, belts and your first tower.",
+          "pass": {
+            "trigger": "buttonPressed",
+            "button": "Next"
+          },
+          "then": {
+            "do": "nextGame"
+          },
+          "mission": "Dawn",
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon",
+            "hero:recall",
+            "units:call",
+            "units:release",
+            "focus"
+          ],
+          "doneSeconds": 0
+        }
+      ],
+      "stepShowSeconds": 3
+    },
     {
       "id": "guided-wood",
       "name": "Wood and towers",
@@ -37,12 +416,6 @@
         "spawnRight": {
           "pos": [
             34,
-            0
-          ]
-        },
-        "spawnLeft": {
-          "pos": [
-            -34,
             0
           ]
         }
@@ -183,13 +556,7 @@
             "count": 1
           },
           "then": {
-            "do": "night",
-            "enemy": "runner",
-            "count": 6,
-            "groups": 2,
-            "secondsApart": 12,
-            "from": "spawnRight",
-            "text": "Night! They come from the right. Your tower shoots by itself."
+            "do": "next"
           },
           "mission": "Build and feed a tower",
           "helper": {
@@ -207,22 +574,23 @@
           ]
         },
         {
-          "id": "right",
-          "icon": "Enemies/runner",
-          "text": "Your tower holds the right side.",
+          "id": "wall",
+          "icon": "Buildings/palisade",
+          "text": "Wall the right side: drag a wooden wall across, monsters must break it.",
           "pass": {
-            "trigger": "enemiesDead"
+            "trigger": "wallEdges",
+            "kind": "palisade",
+            "count": 6
           },
           "then": {
-            "do": "wave",
-            "enemy": "runner",
-            "count": 5,
-            "groups": 1,
-            "secondsApart": 0,
-            "from": "spawnLeft",
-            "text": "More on the left, and no tower there!"
+            "do": "next"
           },
-          "mission": "Hold the right side",
+          "mission": "Wall the right",
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "palisade",
+            "text": "Pick the wooden wall, then drag a line on the right."
+          },
           "allow": [
             "bar:lumber_camp",
             "place:lumber_camp",
@@ -230,25 +598,64 @@
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
-            "place:arrow_tower"
+            "place:arrow_tower",
+            "bar:palisade",
+            "wall:palisade"
           ]
         },
         {
-          "id": "fight",
+          "id": "gate",
+          "icon": "Buildings/gate",
+          "text": "Put a gate in the wall: your hero passes, monsters do not.",
+          "pass": {
+            "trigger": "wallEdges",
+            "kind": "gate",
+            "count": 1
+          },
+          "then": {
+            "do": "night",
+            "enemy": "runner",
+            "count": 10,
+            "groups": 2,
+            "secondsApart": 12,
+            "from": "spawnRight",
+            "text": "Night! They come from the right. The wall holds them, the tower shoots."
+          },
+          "mission": "Wall the right",
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "gate",
+            "text": "Pick the gate, then click on your wall."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "bar:palisade",
+            "wall:palisade",
+            "bar:gate",
+            "wall:gate"
+          ]
+        },
+        {
+          "id": "hold",
           "icon": "Enemies/runner",
-          "text": "Send your hero: click the ground near them. His bow fires by itself, Tab gives the sword.",
+          "text": "Hold until dawn: the tower shoots by itself, the hero can help.",
           "pass": {
             "trigger": "enemiesDead"
           },
           "then": {
             "do": "dawn",
-            "text": "The left is clear."
+            "text": "Dawn. The right held."
           },
-          "mission": "Stop them on the left",
+          "mission": "Hold until dawn",
           "helper": {
             "kind": "arrowToEnemy",
-            "text": "Right click the ground to walk.",
-            "touchText": "Tap the ground to walk."
+            "text": "Walk your hero near them to help."
           },
           "allow": [
             "bar:lumber_camp",
@@ -257,7 +664,11 @@
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
-            "place:arrow_tower"
+            "place:arrow_tower",
+            "bar:palisade",
+            "wall:palisade",
+            "bar:gate",
+            "wall:gate"
           ]
         },
         {
@@ -279,7 +690,11 @@
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
-            "place:arrow_tower"
+            "place:arrow_tower",
+            "bar:palisade",
+            "wall:palisade",
+            "bar:gate",
+            "wall:gate"
           ],
           "doneSeconds": 0
         }

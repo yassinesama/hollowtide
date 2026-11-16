@@ -1412,6 +1412,11 @@ namespace Hollowtide.Bridge
             // is a new object, since ui's end of night panel opens on that change.
             var nt = NightTrialsView.Now;
             st.attempt = nt.Attempt; st.nightTrialsOn = nt.On; st.canRetryNight = nt.CanRetry; st.waitingRetry = nt.Waiting;
+            // The abbey without end (sim a6de28c): nights survived, and the run's score for the end screen (a new object when it changes).
+            st.nightsSurvived = nt.NightsSurvived;
+            if (!nt.HasScore) st.score = null;
+            else if (st.score == null || st.score.nightsSurvived != nt.ScoreNights || st.score.won != nt.ScoreWon)
+                st.score = new UiRunScore { nightsSurvived = nt.ScoreNights, secondsInLastNight = nt.ScoreSeconds, fireHpAtLastDawn = nt.ScoreFireHp, won = nt.ScoreWon };
             if (nt.ResultNight < 0) st.nightResult = null;
             else if (st.nightResult == null || st.nightResult.night != nt.ResultNight || st.nightResult.attempt != nt.ResultAttempt || st.nightResult.lost != nt.ResultLost)
                 st.nightResult = new UiNightResult
@@ -1435,7 +1440,7 @@ namespace Hollowtide.Bridge
             st.spawnBatchSeconds = Mathf.RoundToInt(s.SpawnBatchSeconds);
             var tut = st.tutorial;
             tut.active = s.TutActive; tut.done = s.TutDone; tut.stalled = s.TutStalled; tut.finished = s.TutFinished; tut.wantsRealGame = s.TutWantsRealGame; tut.hasSpot = s.TutHasSpot; tut.isLine = s.TutIsLine;
-            tut.step = s.TutStep; tut.steps = s.TutSteps; tut.text = s.TutText; tut.say = s.TutSay; tut.helperText = s.TutHelperText; tut.touchText = s.TutTouchText; tut.helperTouchText = s.TutTouchHelperText; tut.barKind = s.TutBarKind;
+            tut.step = s.TutStep; tut.steps = s.TutSteps; tut.text = s.TutText; tut.say = s.TutSay; tut.helperText = s.TutHelperText; tut.touchText = s.TutTouchText; tut.helperTouchText = s.TutTouchHelperText; tut.barKind = s.TutBarKind; tut.helperKind = s.TutHelperKind; tut.helperKey = s.TutHelperKey; tut.helperUi = s.TutHelperUi;   // 16 Nov, the hero tutorial's keycaps and arrows (sim bacb9c1)
             tut.bar.Clear();
             if (s.TutBar != null) tut.bar.AddRange(s.TutBar);
             tut.spot = new Vector2(s.TutSpotX, s.TutSpotY); tut.from = new Vector2(s.TutFromX, s.TutFromY); tut.to = new Vector2(s.TutToX, s.TutToY);

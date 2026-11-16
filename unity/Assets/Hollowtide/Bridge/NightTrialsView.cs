@@ -21,6 +21,11 @@ namespace Hollowtide.Bridge
             public int FireHpLost, FireHpMax, HeroDeaths, WallsLost, BuildingsLost;
             public Dictionary<string, int> KillsBy = new Dictionary<string, int>(), Through = new Dictionary<string, int>();
             public float Seconds;
+            // 16 Nov, the abbey without end (sim a6de28c): nights survived so far, and the run's score once the run is over (null before).
+            public int NightsSurvived;
+            public bool HasScore, ScoreWon;
+            public int ScoreNights, ScoreFireHp;
+            public float ScoreSeconds;
         }
 
         public static Copy Now = new Copy();
@@ -49,7 +54,9 @@ namespace Hollowtide.Bridge
         {
             if (!(runner.Sim is RealSim real) || real.Sim == null) return null;
             var st = real.Sim.State;
-            var c = new Copy { On = st.NightTrialsOn, CanRetry = st.CanRetryNight, Waiting = st.WaitingRetry, Attempt = st.NightAttempt, NextNight = st.NextNightNumber };
+            var c = new Copy { On = st.NightTrialsOn, CanRetry = st.CanRetryNight, Waiting = st.WaitingRetry, Attempt = st.NightAttempt, NextNight = st.NextNightNumber, NightsSurvived = st.NightsSurvived };
+            var sc = st.Score;
+            if (sc != null) { c.HasScore = true; c.ScoreWon = sc.Won; c.ScoreNights = sc.NightsSurvived; c.ScoreFireHp = sc.FireHpAtLastDawn; c.ScoreSeconds = sc.SecondsInLastNight; }
             var r = st.NightResult;
             if (r != null)
             {

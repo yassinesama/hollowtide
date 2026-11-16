@@ -131,6 +131,8 @@ namespace Hollowtide.World.Editor
             }
             // The hero for the multi selection panel (content, 13 Nov): as HeroLook draws him, same camera and size as the units.
             made += Shoot(cam, stage, Path.Combine(unitsDir, "hero.png"), HeroBody, true);
+            // 16 Nov (ui, "the image of the axe or crossbow"): the hero's close weapon alone, the 1H axe he really holds.
+            made += Shoot(cam, stage, Path.Combine(unitsDir, "hero_sword.png"), HeroAxe, true);
 
             // The ruin sign: the destroyed building model.
             made += Shoot(cam, stage, Path.Combine(buildings, "ruin.png"), r => WorldKit.Model(r, "World/Hex/building_destroyed", hexTex, Color.white, 2.4f));
@@ -346,6 +348,19 @@ namespace Hollowtide.World.Editor
             if (go == null) return null;   // no model: Shoot says nothing was drawn
             foreach (var t in go.GetComponentsInChildren<Transform>(true))
                 if (t.name == "Barbarian_Round_Shield" || t.name == "1H_Axe_Offhand" || t.name == "2H_Axe" || t.name == "Mug") t.gameObject.SetActive(false);
+            return go;
+        }
+
+        // The Barbarian with every renderer off but the one-handed axe's, so the icon frames the axe alone.
+        static GameObject HeroAxe(Transform r)
+        {
+            var go = HeroBody(r);
+            if (go == null) return null;
+            Transform axe = null;
+            foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t.name == "1H_Axe") { axe = t; break; }
+            if (axe == null) { Debug.LogWarning("icons: no 1H_Axe on the Barbarian"); return go; }
+            // Off as objects, not just hidden (WorldKit.Bounds frames every renderer found, hidden or not); never an ancestor of the axe.
+            foreach (var rend in go.GetComponentsInChildren<Renderer>(true)) if (!rend.transform.IsChildOf(axe) && !axe.IsChildOf(rend.transform)) rend.gameObject.SetActive(false);
             return go;
         }
 

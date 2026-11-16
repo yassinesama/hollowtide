@@ -1923,7 +1923,8 @@ namespace Hollowtide.World
                 yield return new WaitForSeconds(0.5f);
                 float width = 0f; foreach (var g in group) width += g.size * 1.2f + 1.2f;
                 float tallest = 0f, smallest = 99f; foreach (var g in group) { tallest = Mathf.Max(tallest, g.size); smallest = Mathf.Min(smallest, g.size); }
-                float x = hx - width / 2f, y = hy + 16f;
+                // South of the fire (16 Nov: the single shots leave units and the wall north of it; rows there stood among them).
+                float x = hx - width / 2f, y = hy - 16f;
                 var placed = new List<(string kind, float x)>();
                 foreach (var g in group) { x += g.size * 0.6f + 0.6f; placed.Add((g.kind, x)); x += g.size * 0.6f + 0.6f; }
                 // The hero walks to his place first (nothing else is out yet); then the others come in where they stand, and everything stops.

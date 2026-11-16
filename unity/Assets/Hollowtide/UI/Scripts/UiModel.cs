@@ -169,8 +169,7 @@ namespace Hollowtide.UI
     public class UiOutpost { public int id; public Vector2 pos; public float radius; }
     // The Hearthfire is also the base storehouse: what the hero unloads into it joins the pile.
     // Growing it is an explicit button (GrowHearthfire) that costs wood from the pile.
-    // fromPlanks: always 0 since wood and plank became one item (15 Nov); goes once the bridge stops setting it.
-    public struct UiBillLine { public string item; public int count, delivered, fromPlanks; }
+    public struct UiBillLine { public string item; public int count, delivered; }
 
     // First Night, from the sim's State.Tutorial. active is false outside it.
     public class UiTutorial

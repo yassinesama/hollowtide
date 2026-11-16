@@ -109,6 +109,47 @@ namespace Hollowtide.World
                 }
             Destroy(tex);
             Debug.Log($"world brightness: {(count > 0 ? sum / count : 0):0}");
+            yield return BaseDrawn();
+        }
+
+        // 16 Nov (the main base pass: the buildings were in the scene but never drew, and brightness did not see it): the game's own
+        // camera is put on the main base's level shown, the screen is captured with the base on and with it off, and the share of the
+        // middle of the picture that changes says the building is really drawn; the camera goes back after. (A camera of the check's own
+        // rendered nothing in the player: 0% on 16 Nov 17:09.) One line for the smoke: "base drawn: N% of the picture changes (level)".
+        System.Collections.IEnumerator BaseDrawn()
+        {
+            Transform level = null;
+            foreach (var t in FindObjectsByType<Transform>(FindObjectsSortMode.None)) if (t.name.StartsWith("base level ") && t.gameObject.activeInHierarchy) { level = t; break; }
+            if (level == null) { Debug.Log("base drawn: no main base level shown"); yield break; }
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig == null) { Debug.Log("base drawn: no camera rig"); yield break; }
+            var rs = level.GetComponentsInChildren<Renderer>();
+            var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+            var focus = rig.Focus; float dist = rig.Distance, yaw = rig.Yaw; bool locked = rig.Locked;
+            rig.Locked = false; rig.Jump(new Vector3(b.center.x, b.min.y, b.center.z), 16f);
+            for (int f = 0; f < 15; f++) yield return null;
+            Color[] Grab(out int w, out int h)
+            {
+                var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                w = tex.width; h = tex.height;
+                var c = tex.GetPixels(); Destroy(tex); return c;
+            }
+            yield return new WaitForEndOfFrame();
+            var on = Grab(out int ww, out int hh);
+            level.gameObject.SetActive(false);
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            var off = Grab(out _, out _);
+            level.gameObject.SetActive(true);
+            int changed = 0, seen = 0;
+            for (int y = (int)(hh * 0.2f); y < (int)(hh * 0.8f); y += 3)
+                for (int x = (int)(ww * 0.2f); x < (int)(ww * 0.8f); x += 3)
+                {
+                    int i = y * ww + x; seen++;
+                    if (i < off.Length && Mathf.Abs(on[i].r - off[i].r) + Mathf.Abs(on[i].g - off[i].g) + Mathf.Abs(on[i].b - off[i].b) > 0.1f) changed++;
+                }
+            rig.Yaw = yaw; rig.Jump(focus, dist); rig.Locked = locked;
+            Debug.Log($"base drawn: {(seen > 0 ? 100f * changed / seen : 0f):0}% of the picture changes ({level.name})");
         }
 
         // Fills shift-ui's hooks (UI/Scripts/DrawPlan.cs), read by the F4 panel.

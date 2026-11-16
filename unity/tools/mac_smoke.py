@@ -277,6 +277,8 @@ if bad or not booted or (early and proc.returncode not in (0, None)):
 # throws nothing). The game measures the middle of its own picture in the windowed parade run (brightcheck=1), average brightness 0 to
 # 255, over a floor: a day of green ground measured 158 (closeshots), the black world 70 (lookshots, 15 Nov).
 WORLD_BRIGHTNESS_FLOOR = 100
+# The main base's share of its own check picture (16 Nov): a building drawn fills far more than this; the gates and plinth alone, or nothing, less.
+BASE_DRAWN_FLOOR = 8
 
 
 def parade_seconds():
@@ -326,6 +328,11 @@ def parade_seconds():
     else:
         bright_ok = int(m.group(1)) >= WORLD_BRIGHTNESS_FLOOR
         say(f"world brightness: {'ok' if bright_ok else 'FAIL, the world looks black'}, {m.group(1)} (floor {WORLD_BRIGHTNESS_FLOOR})")
+    # 16 Nov: the main base's building really drawn (its own camera, the picture with the base on and off; brightness missed it once).
+    mb = re.search(r"base drawn: (\d+)% of the picture changes \(([^)]*)\)", ptext)
+    base_ok = bool(mb) and int(mb.group(1)) >= BASE_DRAWN_FLOOR
+    say(f"base drawn: {'ok' if base_ok else 'FAIL'}, " + (f"{mb.group(1)}% of its picture changes with it ({mb.group(2)}, floor {BASE_DRAWN_FLOOR}%)" if mb else "no measure in the log"))
+    bright_ok = bright_ok and base_ok
     lines = ptext.splitlines()
     pbad = [l for l in lines if is_bad(l) or re.search(r"is not instanced|crowd bake:", l)]
     kinds = sum(1 for l in lines if l.startswith("parade ") and l.endswith(": ok"))

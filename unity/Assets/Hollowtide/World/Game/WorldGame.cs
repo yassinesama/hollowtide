@@ -1961,8 +1961,8 @@ namespace Hollowtide.World
         {
             readonly Transform root;
             const float GemHeight = 3.5f;
-            readonly Transform gem;
-            readonly Light light;
+            Transform gem;
+            Light light;
             readonly Texture hexTex;
 
             // The oak core (Art/Models/oak/hearthfire.glb): its fence and its crystal on top, which turns.
@@ -1984,6 +1984,7 @@ namespace Hollowtide.World
             {
                 this.root = root;
                 this.hexTex = hexTex;
+                if (BuildBase()) return;
                 var oakModel = Oak.Make(root, "hearthfire");
                 var oakGem = oakModel != null ? Oak.Find(oakModel.transform, "hearthfire_crystal") : null;
                 if (oakGem != null)
@@ -2036,6 +2037,98 @@ namespace Hollowtide.World
                 light = MakeLight(c0 + Vector3.up * GemHeight);
             }
 
+            // ---- 16 Nov (Yassine): the main base, a tall wooden building that visibly takes in the belts, one look per level ----
+            // KayKit Medieval Hexagon pieces (CC0, vendor/): 1 a hut, 2 a hall, 3 the hall on a stone base, 4 a tower over the hall,
+            // 5 a keep. Every level has an open gate in the middle of each side with a plank lip in front, where belts plug in, so a
+            // newcomer reads "bring everything here". Footprint 4 by 4 tiles. All five are made once and static batched (one draw per
+            // material and level); Grow only switches which one shows. The crystal, small, floats over the roof of the level shown.
+            GameObject[] levels;
+            readonly float[] levelTop = new float[6];
+            int levelShown = -1;
+            const float Foot = 4f;   // tiles across, content's hearthfire "tiles"
+
+            bool BuildBase()
+            {
+                if (ArtTable.Model("building_home_A_blue") == null && Resources.Load<GameObject>("Hex/building_home_A_blue") == null) return false;
+                float tile = Hollowtide.Game.GameContent.TileSize, w = Foot * tile;
+                var c0 = root.position;
+                var wood = WorldKit.Toon(new Color(0.55f, 0.38f, 0.22f));
+                var stone = WorldKit.Toon(new Color(0.56f, 0.56f, 0.6f));
+                levels = new GameObject[6];
+                var plank = WorldKit.Toon(new Color(0.72f, 0.52f, 0.3f));
+                for (int lv = 1; lv <= 5; lv++)
+                {
+                    var lr = new GameObject("base level " + lv).transform;
+                    lr.SetParent(root, false);
+                    // 16 Nov, design after the first pictures: every level fills the 4 by 4 footprint and reads as THE main building from
+                    // play height; wood dominant on 1 to 3 ("a tall wooden main base"), stone on 4 and 5.
+                    // The floor: a timber deck on 1 and 2, a raised timber platform on posts on 3, the stone plinth on 4 and 5.
+                    float floor;
+                    if (lv <= 2) { WorldKit.Box(lr, c0 + Vector3.up * 0.15f, Quaternion.identity, new Vector3(w * 0.96f, 0.3f, w * 0.96f), wood); floor = 0.3f; }
+                    else if (lv == 3)
+                    {
+                        WorldKit.Box(lr, c0 + Vector3.up * 0.95f, Quaternion.identity, new Vector3(w * 0.96f, 0.3f, w * 0.96f), wood);
+                        foreach (var (sx, sz) in new[] { (-1f, -1f), (1f, -1f), (1f, 1f), (-1f, 1f) })
+                            WorldKit.Box(lr, c0 + new Vector3(sx * w * 0.42f, 0.4f, sz * w * 0.42f), Quaternion.identity, new Vector3(0.35f, 0.8f, 0.35f), wood);
+                        floor = 1.1f;
+                    }
+                    else { WorldKit.Box(lr, c0 + Vector3.up * 0.3f, Quaternion.identity, new Vector3(w * 0.96f, 0.6f, w * 0.96f), stone); floor = 0.6f; }
+                    GameObject Piece(string file, float size, float y, float turn = 0f)
+                    {
+                        var t = new GameObject(file).transform;
+                        t.SetParent(lr, false);
+                        t.position = c0 + Vector3.up * y;
+                        t.rotation = Quaternion.Euler(0f, turn, 0f);
+                        return WorldKit.Model(t, "Hex/" + file, hexTex, Color.white, size, false, 3f, true);
+                    }
+                    float Top() { var bb = WorldKit.Bounds(lr); return bb.max.y - c0.y; }
+                    switch (lv)
+                    {
+                        case 1: Piece("building_home_A_blue", w * 0.9f, floor); break;
+                        case 2: Piece("building_tavern_blue", w * 0.92f, floor); break;
+                        case 3: Piece("building_tavern_blue", w * 0.92f, floor); Piece("building_home_A_blue", w * 0.5f, Top() - 0.3f, 90f); break;
+                        case 4: Piece("building_tower_base_blue", w * 0.92f, floor); Piece("building_tower_A_blue", w * 0.6f, Top() - 0.05f); break;
+                        default: Piece("building_castle_blue", w * 0.96f, floor); break;
+                    }
+                    float top = Top();
+                    // The four belt doorways (design: "a clear doorway, the lip a full tile out, seen from play height on all four sides"):
+                    // two posts and a lintel at the middle of each side, and a plank lip a whole tile long sticking out on the ground.
+                    var frame = lv <= 3 ? wood : stone;
+                    for (int side = 0; side < 4; side++)
+                    {
+                        var outv = Quaternion.Euler(0f, side * 90f, 0f) * Vector3.forward;
+                        var across = new Vector3(outv.z, 0f, -outv.x);
+                        var edge = c0 + outv * (w * 0.5f);
+                        float doorW = tile * 1.1f, doorH = 1.9f;
+                        foreach (float sgn in new[] { -1f, 1f })
+                            WorldKit.Box(lr, edge + across * (sgn * (doorW * 0.5f + 0.12f)) + Vector3.up * (doorH * 0.5f), Quaternion.LookRotation(outv), new Vector3(0.24f, doorH, 0.3f), frame);
+                        WorldKit.Box(lr, edge + Vector3.up * (doorH + 0.12f), Quaternion.LookRotation(outv), new Vector3(doorW + 0.5f, 0.24f, 0.3f), frame);
+                        WorldKit.Box(lr, edge + outv * (tile * 0.5f) + Vector3.up * 0.05f, Quaternion.LookRotation(outv), new Vector3(doorW, 0.1f, tile), plank);
+                    }
+                    levelTop[lv] = top;
+                    levels[lv] = lr.gameObject;
+                    // 16 Nov, first pictures: the buildings did not show while the gates did. Static batching is left out until that is
+                    // understood (a handful of renderers per level costs nothing); each level says what it holds, for the check log.
+                    var parts = new List<string>();
+                    foreach (var rd in lr.GetComponentsInChildren<Renderer>(true))
+                        parts.Add($"{rd.name} {(rd.enabled ? "on" : "off")} {rd.bounds.size.x:0.0}x{rd.bounds.size.y:0.0}x{rd.bounds.size.z:0.0} at {rd.bounds.center - c0} {(rd.sharedMaterial != null ? rd.sharedMaterial.shader.name : "no material")}{(rd is MeshRenderer && rd.GetComponent<MeshFilter>()?.sharedMesh == null ? " NO MESH" : "")}");
+                    Debug.Log($"base look: level {lv}: {parts.Count} renderers: " + string.Join("; ", parts));
+                    lr.gameObject.SetActive(false);
+                }
+                gem = WorldKit.Box(root, c0 + Vector3.up * (levelTop[1] + 0.6f), Quaternion.identity, new Vector3(0.35f, 0.55f, 0.35f), WorldKit.Flat(new Color(0.45f, 0.9f, 1f, 1f))).transform;
+                light = MakeLight(gem.position);
+                Debug.Log($"base look: 5 levels, tops {levelTop[1]:0.0} {levelTop[2]:0.0} {levelTop[3]:0.0} {levelTop[4]:0.0} {levelTop[5]:0.0} m");
+                return true;
+            }
+
+            void ShowLevel(int level)
+            {
+                level = Mathf.Clamp(level, 1, 5);
+                if (level == levelShown) return;
+                levelShown = level;
+                for (int k = 1; k <= 5; k++) if (levels[k] != null) levels[k].SetActive(k == level);
+            }
+
             // What each level adds; index is the level.
             readonly List<GameObject>[] stages = { null, null, new List<GameObject>(), new List<GameObject>(), new List<GameObject>(), new List<GameObject>() };
             int stageShown = -1;
@@ -2049,8 +2142,21 @@ namespace Hollowtide.World
 
             public void Show(RenderSnapshot s)
             {
-                ShowStage(CoreStage > 0 ? CoreStage : s.HearthLevel);
                 float t = Time.time;
+                if (levels != null)
+                {
+                    int lv = CoreStage > 0 ? CoreStage : s.HearthLevel;
+                    ShowLevel(lv);
+                    gem.gameObject.SetActive(s.HearthLit);
+                    float y = levelTop[Mathf.Clamp(lv, 1, 5)] + 0.6f + Mathf.Sin(t * 1.4f) * 0.06f;
+                    gem.position = root.position + Vector3.up * y;
+                    gem.rotation = Quaternion.Euler(0, t * 25f, 0) * Quaternion.Euler(35f, 0, 35f);
+                    light.transform.position = gem.position;
+                    light.intensity = s.HearthLit ? 0.7f + s.HearthLevel * 0.12f + Mathf.Sin(t * 1.4f) * 0.08f : 0f;
+                    light.range = 3.5f + s.HearthLevel * 1f;
+                    return;
+                }
+                ShowStage(CoreStage > 0 ? CoreStage : s.HearthLevel);
                 // The crystal turns and breathes while the core lives; out, it is gone.
                 gem.gameObject.SetActive(s.HearthLit);
                 if (oak)

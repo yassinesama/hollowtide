@@ -116,6 +116,7 @@ namespace Hollowtide.World
                 "abbeyfirst" => AbbeyFirstScene(),
                 "cast" => CastScene(),
                 "replayloop" => ReplayLoopScene(),
+                "baselooks" => BaseLooksScene(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -1917,16 +1918,18 @@ namespace Hollowtide.World
                 var trt = t.GetComponent<RectTransform>(); trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one; trt.offsetMin = trt.offsetMax = Vector2.zero;
             }
             void ClearTags() { for (int i = tagCanvasGo.transform.childCount - 1; i >= 0; i--) Object.Destroy(tagCanvasGo.transform.GetChild(i).gameObject); }
-            IEnumerator Row(string file, List<(string kind, bool ours, float size)> group, bool tags)
+            // gap: metres between bodies (the all-together row packs tighter: at 1.2 m it ran past the 60 m test map's edge, and the sim
+            // refuses a spawn outside the map as "blocked").
+            IEnumerator Row(string file, List<(string kind, bool ours, float size)> group, bool tags, float gap = 1.2f)
             {
                 Clear(); Go();
                 yield return new WaitForSeconds(0.5f);
-                float width = 0f; foreach (var g in group) width += g.size * 1.2f + 1.2f;
+                float width = 0f; foreach (var g in group) width += g.size + gap;
                 float tallest = 0f, smallest = 99f; foreach (var g in group) { tallest = Mathf.Max(tallest, g.size); smallest = Mathf.Min(smallest, g.size); }
                 // South of the fire (16 Nov: the single shots leave units and the wall north of it; rows there stood among them).
                 float x = hx - width / 2f, y = hy - 16f;
                 var placed = new List<(string kind, float x)>();
-                foreach (var g in group) { x += g.size * 0.6f + 0.6f; placed.Add((g.kind, x)); x += g.size * 0.6f + 0.6f; }
+                foreach (var g in group) { x += g.size * 0.5f + gap * 0.5f; placed.Add((g.kind, x)); x += g.size * 0.5f + gap * 0.5f; }
                 // The hero walks to his place first (nothing else is out yet); then the others come in where they stand, and everything stops.
                 if (placed.Exists(p => p.kind == "hero"))
                 {
@@ -1966,7 +1969,7 @@ namespace Hollowtide.World
                 if (!group.Exists(g => g.kind == "runner")) group.Add(("runner", false, 1f));   // a runner for scale
                 yield return Row($"together-{++n}.png", group, true);
             }
-            yield return Row("all-together.png", sizes, true);
+            yield return Row("all-together.png", sizes, true, 0.4f);
             Object.Destroy(tagCanvasGo);
             foreach (var cv in hidden) if (cv != null) cv.enabled = true;
 
@@ -2050,6 +2053,64 @@ namespace Hollowtide.World
             var hud = Object.FindFirstObjectByType<HollowtideUI>();
             Check("the end of night panel showed", ui.State.nightResult != null && ui.State.nightResult.attempt == 2, $"state nightResult {(ui.State.nightResult == null ? "none" : $"night {ui.State.nightResult.night} attempt {ui.State.nightResult.attempt}")}");
         }
+        // baselooks -map maps/test-flat-arena (16 Nov, Yassine's main base, design wants one picture per level from play height before any
+        // polish): the Hearthfire shown at each of its 5 looks (WorldGame.CoreStage), from the game's own camera at play distance, two
+        // sides; then the ember drake beside a wooden wall, pictured while it breathes (BossLook's "boss breath" line), so its 0.6 size reads.
+        IEnumerator BaseLooksScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/baselooks" : "../../../../Logs/baselooks");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig == null) { Check("camera", false, "no camera rig"); yield break; }
+            CameraRig.NoInput = true; rig.Locked = false;
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            var hidden = new List<Canvas>();
+            foreach (var cv in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) if (cv.enabled) { cv.enabled = false; hidden.Add(cv); }
+            var hearth = WorldKit.ToWorld(Cur.HearthX, Cur.HearthY);
+            IEnumerator Shot(string name, Vector3 at, float distance, float yaw)
+            {
+                rig.Yaw = yaw; rig.Jump(at, distance);
+                for (int f = 0; f < 25; f++) yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
+                yield return new WaitForEndOfFrame();
+                for (int f = 0; f < 5; f++) yield return null;
+                Debug.Log($"parade {scene}: picture {name}");
+            }
+            for (int lv = 1; lv <= 5; lv++)
+            {
+                WorldGame.CoreStage = lv;
+                yield return Shot($"level-{lv}-play-height", hearth, 30f, 0f);
+                yield return Shot($"level-{lv}-close", hearth, 14f, 35f);
+            }
+            WorldGame.CoreStage = 0;
+            foreach (var cv in hidden) if (cv != null) cv.enabled = true;
+            // The drake beside a wooden wall, breathing.
+            bool breathed = false; float breathAt = -1f;
+            void Hear(string text, string stack, LogType type) { if (!breathed && text.StartsWith("boss breath:")) { breathed = true; breathAt = Time.time; } }
+            Application.logMessageReceived += Hear;
+            float hx = Cur.HearthX, hy = Cur.HearthY;
+            Send(new PlaceWall { kind = "palisade", from = new Vector2(hx - 6f, hy + 12f), to = new Vector2(hx + 6f, hy + 12f) }, "wall");
+            yield return new WaitForSeconds(1f);
+            Spawn("ember_drake", hx, hy + 22f, 1, 1f);
+            yield return WaitFor(() => breathed, 40f);
+            Application.logMessageReceived -= Hear;
+            Check("the drake breathed", breathed, breathed ? "a breath seen" : "no breath within 40 s");
+            if (breathed)
+            {
+                yield return new WaitForSeconds(0.35f);   // the stream out to its length
+                int k = IndexOfName(runner.Sim.EnemyNames, "ember_drake"), at = -1;
+                { var c = Cur; for (int i = 0; k >= 0 && i < c.Enemies.High; i++) if (c.Enemies.Alive[i] && c.Enemies.Kind[i] == k) { at = i; break; } }
+                var where = at >= 0 ? WorldKit.ToWorld(Cur.Enemies.X[at], Cur.Enemies.Y[at]) : WorldKit.ToWorld(hx, hy + 14f);
+                Pause();
+                yield return Shot("drake-breath-by-wall", where, 18f, 60f);
+            }
+            Check("five base looks pictured", System.IO.File.Exists(System.IO.Path.Combine(dir, "level-5-close.png")), dir);
+        }
+
         static int Spawned(NightTrialsView.Copy c) { int n = 0; if (c.Result?["spawned"] is Newtonsoft.Json.Linq.JObject sp) foreach (var rift in sp.Properties()) foreach (var k in ((Newtonsoft.Json.Linq.JObject)rift.Value).Properties()) n += (int)k.Value; return n; }
 
         // The crowd's stand-in bodies (WorldGame.EnemyLook), for kinds with no model of their own.

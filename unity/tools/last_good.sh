@@ -50,7 +50,8 @@ case "${1:-}" in
     done
     if [ -z "$best" ]; then echo "no build that passed its smoke test: not opening a red build"; exit 2; fi
     echo "opening the newest build that passed: $(tail -1 "$best/smoke-passed.txt")"
-    open -n "$best/Hollowtide.app"
+    # PLAY_ARGS="-map maps/abbey" passes arguments to the game (make play-abbey)
+    if [ -n "${PLAY_ARGS:-}" ]; then open -n "$best/Hollowtide.app" --args $PLAY_ARGS; else open -n "$best/Hollowtide.app"; fi
     ;;
   *) echo "usage: last_good.sh keep|passed|play <build folder>..."; exit 2 ;;
 esac

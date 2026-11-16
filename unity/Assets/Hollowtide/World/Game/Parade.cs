@@ -2109,16 +2109,24 @@ namespace Hollowtide.World
                 Send(new DebugKillAllEnemies(), "clear");
                 Send(new DebugSetPhase { phase = phase }, phase);
                 ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
-                yield return new WaitForSeconds(1.5f);
+                // The light eases over about 3 s (WorldGame.Light): full night before the picture, not a lit day half turned.
+                yield return new WaitForSeconds(phase == "Night" ? 6f : 4f);
                 foreach (var x in xs) Spawn("runner", x, y, 6, 1f);
                 yield return new WaitForSeconds(0.3f);
                 Pause();
-                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, y), 22f);
-                for (int f = 0; f < 30; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
-                yield return new WaitForEndOfFrame();
-                for (int f = 0; f < 5; f++) yield return null;
-                Debug.Log($"parade {scene}: picture {name}: west to east day, night, full moon, blood moon");
+                IEnumerator Snap(string file, Vector3 at, float dist)
+                {
+                    rig.Yaw = 0f; rig.Jump(at, dist);
+                    for (int f = 0; f < 30; f++) yield return null;
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file + ".png"));
+                    yield return new WaitForEndOfFrame();
+                    for (int f = 0; f < 5; f++) yield return null;
+                }
+                yield return Snap(name, WorldKit.ToWorld(hx, y), 22f);
+                // Each group close (about 10 m), so the eyes and the rim read.
+                string[] forms = { "day", "night", "full-moon", "blood-moon" };
+                for (int g = 0; g < 4; g++) yield return Snap($"{name}-{g + 1}-{forms[g]}-close", WorldKit.ToWorld(xs[g], y), 9f);
+                Debug.Log($"parade {scene}: picture {name}: west to east day, night, full moon, blood moon, and each close");
             }
             yield return Group("Night", "forms-at-night");
             yield return Group("Day", "forms-by-day");

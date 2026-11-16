@@ -102,10 +102,12 @@ def main(src, out, seed=7, decor_file=False):
         if not inside(p, poly):
             continue
         d = edge(p)
-        if d < 1.5 or d > 8:
+        # 16 Nov, design after the second pictures: the first 1 to 4 m from the edge, where the cliff's rocks are lower (deeper in,
+        # the 4 to 5 m boulders hid them).
+        if d < 1.0 or d > 4:
             continue
         corner = min(math.hypot(p[0] - cx, p[1] - cy) for cx, cy in [(-46, 50), (46, 50), (46, -50), (-46, -50)])
-        if rng.random() > (0.25 if corner > 25 else 0.6):
+        if rng.random() > (0.45 if corner > 25 else 0.8):   # a narrower band: tried more often to keep about 100
             continue
         r = rng.uniform(1.4, 2.2)
         if not free(p, r):
@@ -113,7 +115,7 @@ def main(src, out, seed=7, decor_file=False):
         roll = rng.random()
         kind = "decor_tree_dead_large" if roll < 0.12 else "decor_tree_pine_orange_large" if roll < 0.5 else "decor_tree_pine_orange_medium" if roll < 0.82 else "decor_tree_pine_orange_small"
         # 16 Nov, design: the size class of the clearing's pines (the game sizes each kind to 3.6, 2.8 or 2.0 m), some variety.
-        items.append([K[kind], round(p[0], 2), round(p[1], 2), round(rng.uniform(0, 360), 1), round(rng.uniform(0.85, 1.15), 2)])
+        items.append([K[kind], round(p[0], 2), round(p[1], 2), round(rng.uniform(0, 360), 1), round(1.3 * rng.uniform(0.85, 1.15), 2)])   # about 1.3 times the clearing size (design)
         taken.append((p, r))
         trees += 1
         if trees >= 140:

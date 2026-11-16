@@ -138,6 +138,10 @@ Shader "Hollowtide/CrowdToon"
                     if (_TintMe < 0.5) colour = lerp(colour, eye, form == 1 ? 0.6 : 0.9);
                     else
                     {
+                        // A kind baked as one material (the runner and the stand-ins) has no eye part: its eye sockets are the
+                        // near-black texels of its picture, lit the same way (16 Nov, design: "eyes that really glow").
+                        half3 raw = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
+                        if (dot(raw, half3(0.299, 0.587, 0.114)) < 0.07) colour = lerp(colour, eye, form == 1 ? 0.7 : 0.95);
                         float3 toEye = normalize(GetCameraPositionWS() - i.positionWS);
                         float rim = pow(saturate(1.0 - dot(nrm, toEye)), 2.5);
                         if (form == 3) colour += half3(1.4, 0.08, 0.05) * rim;

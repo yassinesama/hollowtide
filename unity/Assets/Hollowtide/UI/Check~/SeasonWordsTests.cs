@@ -19,6 +19,10 @@ namespace Hollowtide.UI.Check
         {
             Assert.Equal("Night 3 of 12", SeasonWords.Nights(3, 12));
             Assert.Equal("Night 3", SeasonWords.Nights(3, 0));
+            // 16 Nov: a newcomer never reads "Night 0".
+            Assert.Equal("The first night", SeasonWords.Nights(0, 4));
+            Assert.Equal("Night 1 of 4", SeasonWords.Nights(1, 4));
+            Assert.Equal("The first night", SeasonWords.NightName(0));
         }
 
         [Fact]

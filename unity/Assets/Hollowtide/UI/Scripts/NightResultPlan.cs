@@ -23,13 +23,13 @@ namespace Hollowtide.UI
         public const string Hero = "hero";
 
         // "Night 3 held", "Night 3 lost".
-        public static string Title(UiNightResult r) => "Night " + r.night + (r.lost ? " lost" : " held");
+        public static string Title(UiNightResult r) => SeasonWords.NightName(r.night) + (r.lost ? " lost" : " held");
 
         // "Try 2" from the second attempt on, "" on the first.
         public static string Attempt(int attempt) => attempt > 1 ? "Try " + attempt : "";
 
         // The line on the strip during a night: "Night 3, try 2", "" on a first try.
-        public static string NightLine(int night, int attempt) => attempt > 1 ? "Night " + night + ", try " + attempt : "";
+        public static string NightLine(int night, int attempt) => attempt > 1 ? SeasonWords.NightName(night) + ", try " + attempt : "";
 
         // "2:35".
         public static string Clock(float seconds)

@@ -15,6 +15,8 @@ namespace Hollowtide.UI.Check
             Assert.Equal("Try 2", NightResultPlan.Attempt(2));
             Assert.Equal("", NightResultPlan.NightLine(3, 1));
             Assert.Equal("Night 3, try 2", NightResultPlan.NightLine(3, 2));
+            Assert.Equal("The first night held", NightResultPlan.Title(new UiNightResult { night = 0 }));
+            Assert.Equal("The first night, try 3", NightResultPlan.NightLine(0, 3));
             Assert.Equal("2:35", NightResultPlan.Clock(155f));
             Assert.Equal("0:05", NightResultPlan.Clock(4.6f));
         }

@@ -1224,6 +1224,8 @@ namespace Hollowtide.UI
         public const float ReachSlide = 1f, ReachShowFor = 3f;
         public const string NightReachWords = "At night you can only build near the hero";
         public const string DayReachWords = "Day: you can build far from the hero again";
+        // The same when the circle grows back at dusk or at night (16 Nov, abbey: it grew at night 1's dusk and said "Day:").
+        public const string FarAgainWords = "You can build far from the hero again";
         // Winter keeps the night size by day too (14 Nov, Yassine): the shrink as winter comes says so, and a winter dawn changes
         // nothing, so it says nothing.
         public const string WinterReachWords = "Winter: you can only build near the hero";
@@ -1244,7 +1246,7 @@ namespace Hollowtide.UI
                 if (big)
                 {
                     bool winterDay = s.clock.phase == UiPhase.Day && string.Equals(s.clock.seasonName, "winter", System.StringComparison.OrdinalIgnoreCase);
-                    LastReachWords = target < reachTo ? (winterDay ? WinterReachWords : NightReachWords) : DayReachWords;
+                    LastReachWords = target < reachTo ? (winterDay ? WinterReachWords : NightReachWords) : s.clock.phase == UiPhase.Day ? DayReachWords : FarAgainWords;
                     OnStampDone?.Invoke(LastReachWords);
                 }
                 reachFrom = ShownReach; reachTo = target; reachStart = big ? now : now - ReachShowFor;   // a small change slides quietly

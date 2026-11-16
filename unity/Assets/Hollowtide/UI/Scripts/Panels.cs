@@ -785,7 +785,7 @@ namespace Hollowtide.UI
                 else if (c.phase == UiPhase.Night)
                 {
                     HideArrows();
-                    big.text = "Night " + c.day;
+                    big.text = SeasonWords.NightName(c.day);
                     big.color = new Color(0.6f, 0.72f, 1f);
                     small.text = "Hold the Hearthfire.";
                 }

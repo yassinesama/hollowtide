@@ -464,7 +464,8 @@ namespace Hollowtide.UI
             var tint = SeasonWords.Tint(sn);
             seasonIcon.color = new Color(tint.r, tint.g, tint.b);
             seasonText.text = SeasonWords.Name(sn);
-            day.text = SeasonWords.Nights(c.day, c.nightCount).Replace(" of ", "<size=14> of ") + (c.nightCount > 0 ? "</size>" : "");   // the total smaller, so it fits
+            string nights = SeasonWords.Nights(c.day, c.nightCount);
+            day.text = nights.Contains(" of ") ? nights.Replace(" of ", "<size=14> of ") + "</size>" : nights;   // the total smaller, so it fits
             // A guided game has no timer and no twelve nights (12 Nov, Yassine's shot "Night 1 of 12, Day 3:00"):
             // the phase word stays (Day, Dusk, Night), the clock, its bar and the night count go.
             if (GuidedGame(s)) { day.text = ""; timeLeft.text = ""; phaseBar.rectTransform.sizeDelta = new Vector2(0, 0); }

@@ -12,6 +12,9 @@ namespace Hollowtide.Sim.Tests.Game
     // Answers to the rules review of 3 Nov (docs/REVIEW-2026-11-03.md), one test per point the sim owns.
     public class ReviewTests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public ReviewTests() => Fixtures.UsePlanks();
+
         [Fact]
         public void A_combiner_takes_a_plank_and_iron_and_sends_iron_arrows_out_of_its_front()
         {

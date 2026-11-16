@@ -9,6 +9,9 @@ namespace Hollowtide.Sim.Tests.Game
     // DESIGN.md, "Makers that make sense, 10 Nov 2026": a full output stops the maker, full inputs back the belt up, the out hop only for what leaves.
     public class MakerStockTests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public MakerStockTests() => Fixtures.UsePlanks();
+
         static Hollowtide.Game.Sim Sim()
         {
             var map = G.Map();

@@ -10,6 +10,9 @@ namespace Hollowtide.Sim.Tests.Game
     // The one tile rule (DESIGN.md, 5 Nov 13:20). T(x, y) is the centre of tile (x, y): tile 0, 0 touches the fire's north east corner.
     public class TileTests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public TileTests() => Fixtures.UsePlanks();
+
         static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
 

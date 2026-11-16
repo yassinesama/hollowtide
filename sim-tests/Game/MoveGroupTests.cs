@@ -11,6 +11,9 @@ namespace Hollowtide.Sim.Tests.Game
     // out belt along row 6 from tile 9 to tile 12: the box is tiles 6 to 12 by 5 to 7.
     public class MoveGroupTests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public MoveGroupTests() => Fixtures.UsePlanks();
+
         static Vec2 T(int x, int y) => G.T(x, y);
 
         static Hollowtide.Game.Sim Line(out int mill, out List<int> belts)

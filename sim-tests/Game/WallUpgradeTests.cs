@@ -91,28 +91,26 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Reinforce_steps_a_gate_up_one_edge_at_a_time_keeping_its_health_share()
         {
-            // DESIGN.md, 8 Nov night, "Gates reinforce like walls": wooden gate to plank gate to stone gate, the card's Reinforce sends the next gate over one edge.
+            // DESIGN.md, 8 Nov night, "Gates reinforce like walls": the card's Reinforce sends the next gate over one edge. Since one wood (15 Nov)
+            // the ladder is the wooden gate (with the plank gate's numbers) then the stone gate.
             var sim = Sim();
             Assert.True(sim.Apply(new PlaceWall(new Vec2(10, 10), new Vec2(13, 10), "gate")).Ok);    // three gate pieces
             var w = sim.World;
             for (int s = 0; s < w.Walls.High; s++) if (w.Walls.IsAlive(s)) w.Walls.items[s].Hp = w.Walls.items[s].MaxHp * 0.5f;
             var mid = (new Vec2(11, 10), new Vec2(12, 10));
-            var check = sim.Check(new PlaceWall(mid.Item1, mid.Item2, "gate_plank"));
+            var check = sim.Check(new PlaceWall(mid.Item1, mid.Item2, "gate_stone"));
             Assert.True(check.Ok, check.ToString());
             Assert.Equal(1, check.Upgraded);
             Assert.Single(check.Plan);                                                          // only the edge asked, not a gate's width from it
-            Assert.True(check.Cost.ContainsKey("plank") && !check.Cost.ContainsKey("wood"), "the plank gate's own price");
-            Assert.True(sim.Apply(new PlaceWall(mid.Item1, mid.Item2, "gate_plank")).Ok);
-            Assert.Equal("gate_plank", KindOn(sim, mid.Item1, mid.Item2));
+            Assert.True(sim.Apply(new PlaceWall(mid.Item1, mid.Item2, "gate_stone")).Ok);
+            Assert.Equal("gate_stone", KindOn(sim, mid.Item1, mid.Item2));
             Assert.Equal("gate", KindOn(sim, new Vec2(10, 10), new Vec2(11, 10)));
             for (int s = 0; s < w.Walls.High; s++)
                 if (w.Walls.IsAlive(s) && w.Walls.items[s].UpgradedFrom >= 0) Assert.Equal(0.5f, w.Walls.items[s].Hp / w.Walls.items[s].MaxHp, 3);
-
-            Assert.True(sim.Apply(new PlaceWall(mid.Item1, mid.Item2, "gate_stone")).Ok);
-            Assert.Equal("gate_stone", KindOn(sim, mid.Item1, mid.Item2));
-            var down = sim.Check(new PlaceWall(mid.Item1, mid.Item2, "gate_plank"));
+            var down = sim.Check(new PlaceWall(mid.Item1, mid.Item2, "gate"));
             Assert.False(down.Ok);
             Assert.Equal("same_or_better", down.Plan.Single().Reason);
+            Assert.Equal("unknown_kind", sim.Check(new PlaceWall(new Vec2(10, 10), new Vec2(11, 10), "gate_plank")).Reason);   // the plank gate is retired
             var jump = sim.Check(new PlaceWall(new Vec2(10, 10), new Vec2(11, 10), "gate_stone"));   // wooden straight to stone, as a wall can
             Assert.True(jump.Ok, jump.ToString());
         }

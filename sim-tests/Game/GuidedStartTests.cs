@@ -515,27 +515,23 @@ namespace Hollowtide.Sim.Tests.Game
             int camp = PlaceNear(sim, "lumber_camp", lay.Grove1, c => c.Warning == null && c.InReach >= c.Needed);
             Pass(sim, "camp", 10);
             At(sim, "belt");
-            var woodLine = BeltFrom(sim, camp, FirstOf(sim, "hearthfire"), lay.LongBelt, lay.YFirst, "camp to the fire", SouthStretch);   // room for a sawmill (in at its back, north)
+            var woodLine = BeltFrom(sim, camp, FirstOf(sim, "hearthfire"), lay.LongBelt, lay.YFirst, "camp to the fire");
             Pass(sim, "belt", 90);
-            At(sim, "sawmill");
-            int mill = SawmillOn(sim, woodLine, out int millAt);                                // dropped across his belt
-            Pass(sim, "sawmill", 120);
-            At(sim, "readSawmill");
-            Assert.True(sim.Apply(new SelectBuilding(mill)).Ok);
-            Pass(sim, "readSawmill", 10);
+            // One wood (content 7ad756c, 15 Nov): no sawmill steps; the camp's light is read instead, and the tower eats the wood itself.
+            At(sim, "readCamp");
+            Assert.True(sim.Apply(new SelectBuilding(camp)).Ok);
+            Pass(sim, "readCamp", 10);
             At(sim, "camp2");
             int camp2 = PlaceNear(sim, "lumber_camp", lay.Grove2, c => c.Warning == null && c.InReach >= c.Needed);
             Pass(sim, "camp2", 10);
-            At(sim, "green");
-            int split = JunctionOn(sim, woodLine, B(sim, camp2).Pos, 1, millAt - 3);                         // on the wood, before the sawmill
+            int split = JunctionOn(sim, woodLine, B(sim, camp2).Pos, 1, TilesOf(woodLine).Count / 2);           // on the wood line's first half
             BeltFrom(sim, camp2, split, false, lay.YFirst, "second camp to the junction");
-            Pass(sim, "green", 180);
             At(sim, "tower");
             int tower = PlaceNear(sim, "arrow_tower", lay.Tower);
             Pass(sim, "tower", 10);
             At(sim, "feed");
-            int feedJ = JunctionOn(sim, woodLine, B(sim, tower).Pos, millAt + 3);                             // on the planks, after the sawmill
-            BeltFrom(sim, feedJ, tower, false, lay.YFirst, "planks to the tower");
+            int feedJ = JunctionOn(sim, woodLine, B(sim, tower).Pos, TilesOf(woodLine).Count / 2 + 2);           // after the second camp joins
+            BeltFrom(sim, feedJ, tower, false, lay.YFirst, "wood to the tower");
             Pass(sim, "feed", 180);
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);
             Pass(sim, "right", 150);
@@ -574,14 +570,14 @@ namespace Hollowtide.Sim.Tests.Game
             At(sim, "stoneBelt");
             BeltFrom(sim, mine, comb, lay.LongBelt, lay.YFirst, "stone to the combiner");
             Pass(sim, "stoneBelt", 120);
-            At(sim, "plankBelt");
-            int plankJ = 0;                                                                      // the base's junction below the sawmill
+            At(sim, "woodBelt");
+            int plankJ = 0;                                                                      // the base's junction on the wood line by the fire
             var bs = sim.World.Buildings;
             for (int i = 0; i < bs.High; i++)
                 if (bs.IsAlive(i) && sim.State.BuildingKindName(bs.Items[i].Kind) == "belt_junction" && bs.Items[i].Pos.y < 4) plankJ = bs.Items[i].Id;
             Assert.NotEqual(0, plankJ);
-            BeltFrom(sim, plankJ, comb, false, lay.YFirst, "planks to the combiner");
-            Pass(sim, "plankBelt", 120);
+            BeltFrom(sim, plankJ, comb, false, lay.YFirst, "wood to the combiner");
+            Pass(sim, "woodBelt", 120);
             At(sim, "tower1");
             int hub = PlaceNear(sim, "belt_junction", lay.Hub);
             BeltFrom(sim, comb, hub, false, lay.YFirst, "arrows to the hub");

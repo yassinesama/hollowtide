@@ -9,6 +9,9 @@ namespace Hollowtide.Sim.Tests.Game
     // 11 Nov: a bought technology shows on the building it boosts, with its numbers with and without it.
     public class BoostCardTests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public BoostCardTests() => Fixtures.UsePlanks();
+
         [Fact]
         public void Sharp_saws_speeds_the_sawmill_and_shows_on_its_card_not_on_a_tower()
         {

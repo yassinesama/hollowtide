@@ -11,6 +11,9 @@ namespace Hollowtide.Sim.Tests.Game
     // Dropping a junction on a tile of a running belt keeps the line flowing as before, on a straight tile, on a corner, two in a row.
     public class JunctionDropTests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public JunctionDropTests() => Fixtures.UsePlanks();
+
         static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
 

@@ -13,6 +13,9 @@ namespace Hollowtide.Sim.Tests.Game
     [Xunit.Collection(Hollowtide.Sim.Tests.Alone.Name)] // counts its own thread's bytes: runs with nothing beside it
     public class BuildTimeTests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public BuildTimeTests() => Fixtures.UsePlanks();
+
         static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
         const int Second = 20;

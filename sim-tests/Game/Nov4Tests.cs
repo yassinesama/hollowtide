@@ -12,6 +12,9 @@ namespace Hollowtide.Sim.Tests.Game
     // rock that blocks where it is, walls 0.5 m thick, and a belt router that goes round.
     public class Nov4Tests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public Nov4Tests() => Fixtures.UsePlanks();
+
         [Fact]
         public void Fog_has_three_states_and_a_place_the_hero_left_goes_back_to_fog()
         {

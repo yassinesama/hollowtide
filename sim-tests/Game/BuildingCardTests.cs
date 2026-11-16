@@ -11,6 +11,9 @@ namespace Hollowtide.Sim.Tests.Game
     // DESIGN.md, 8 Nov evening, "Raw and refined, the outside base, the building card": the catapult's rock rule, tower target modes, the card's numbers.
     public class BuildingCardTests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public BuildingCardTests() => Fixtures.UsePlanks();
+
         static Hollowtide.Game.Sim Sim(System.Action<ContentSet> change = null)
         {
             var c = G.Content();

@@ -9,6 +9,9 @@ namespace Hollowtide.Sim.Tests.Game
     // gives back what was paid; not_enough_wood only when wood and planks together fall short.
     public class PlanksForWoodTests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public PlanksForWoodTests() => Fixtures.UsePlanks();
+
         static Hollowtide.Game.Sim Sim(int wood, int planks)
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true, StartLevel = 5 }, tweak: gc =>

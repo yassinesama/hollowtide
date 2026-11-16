@@ -13,7 +13,7 @@ namespace Hollowtide.Sim.Tests.Game
     public class RouterFlowTests
     {
         readonly ITestOutputHelper output;
-        public RouterFlowTests(ITestOutputHelper output) { this.output = output; }
+        public RouterFlowTests(ITestOutputHelper output) { this.output = output; Fixtures.UsePlanks(); }   // his router games and the sawmill makers: the content from before one wood (15 Nov)
 
         static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);

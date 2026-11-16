@@ -29,7 +29,6 @@ namespace Hollowtide.Sim.Tests.Game
 
         [Theory]
         [InlineData("palisade", "gate", "wood")]
-        [InlineData("plank", "gate_plank", "plank")]
         [InlineData("stone", "gate_stone", "block")]
         public void A_gate_dropped_into_a_wall_is_of_that_wall_and_costs_its_price_less_the_wall(string wall, string gateKind, string item)
         {

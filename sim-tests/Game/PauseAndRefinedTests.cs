@@ -8,6 +8,9 @@ namespace Hollowtide.Sim.Tests.Game
     // DESIGN.md, "Pausing a building, and refined pays double", 11 Nov 2026.
     public class PauseAndRefinedTests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public PauseAndRefinedTests() => Fixtures.UsePlanks();
+
         static Hollowtide.Game.Sim New()
         {
             var sim = G.New();

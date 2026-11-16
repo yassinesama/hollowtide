@@ -1,0 +1,125 @@
+{
+  "lengthsIn": "tiles",
+  "tileMetres": 1,
+  "name": "Test: belt lab",
+  "width": 60,
+  "height": 60,
+  "origin": "centre",
+  "maxRing": 3,
+  "hearthfire": {
+    "pos": [
+      14,
+      4
+    ]
+  },
+  "startRevealRadius": 60,
+  "fireClearTiles": 4,
+  "startLevel": 5,
+  "startPile": {
+    "wood": 500,
+    "stone": 300,
+    "plank": 500,
+    "block": 300,
+    "iron": 300,
+    "coal": 200
+  },
+  "riftsAlwaysVisible": true,
+  "nodes": [
+    {
+      "id": "lab_stone_1",
+      "kind": "quarry",
+      "pos": [
+        -20,
+        6
+      ],
+      "radius": 2.5,
+      "amount": 2000,
+      "purity": 1.0
+    },
+    {
+      "id": "lab_coal_1",
+      "kind": "coal",
+      "pos": [
+        -20,
+        0
+      ],
+      "radius": 2.5,
+      "amount": 2000,
+      "purity": 1.0
+    },
+    {
+      "id": "lab_iron_1",
+      "kind": "iron",
+      "pos": [
+        -20,
+        -6
+      ],
+      "radius": 2.5,
+      "amount": 2000,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_lab_1",
+      "kind": "woods",
+      "pos": [
+        -25,
+        13
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_lab_2",
+      "kind": "woods",
+      "pos": [
+        -23,
+        13
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_lab_3",
+      "kind": "woods",
+      "pos": [
+        -25,
+        15
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_lab_4",
+      "kind": "woods",
+      "pos": [
+        -23,
+        15
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    }
+  ],
+  "water": [],
+  "mountains": [],
+  "forest": [],
+  "plateaus": [],
+  "rifts": [],
+  "dayOnly": true,
+  "buildAnywhere": true,
+  "prebuilt": {
+    "buildings": [
+      {
+        "kind": "storehouse",
+        "pos": [
+          14,
+          -5
+        ],
+        "rotation": 0
+      }
+    ]
+  }
+}

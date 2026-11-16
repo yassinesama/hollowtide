@@ -303,7 +303,8 @@ namespace Hollowtide.Sim.Tests.Game
             foreach (int id in stone) { Assert.True(sim.World.Walls.TryResolve(id, out int ws)); Assert.Equal(1200f - 36f, sim.World.Walls.items[ws].Hp, 1); }
 
             var after = G.Run(sim, 20 * 6);
-            Assert.Equal(4, after.Count(e => e.Type == CoreEvents.WallDestroyed && wood.Contains(e.Id) && e.Other == 1)); // burnt down, said so
+            // One wood (15 Nov): the wooden wall has the plank wall's 600 hit points, so 6 s at 60 a second leaves it standing at 240.
+            foreach (int id in wood) { Assert.True(sim.World.Walls.TryResolve(id, out int ws)); Assert.Equal(600f - 360f, sim.World.Walls.items[ws].Hp, 0); }
             Assert.All(behind, id => Assert.True(sim.World.Walls.TryResolve(id, out _)));
             Assert.Empty(sim.State.Burning.Where(b => b.Thing == 0));
         }

@@ -285,6 +285,8 @@ namespace Hollowtide.Core
         public int Level = 1;
         /// <summary>At most this many on the map, frames and ruins counted (the barracks, 8 Nov: one). 0: no limit.</summary>
         public int MaxPerMap;
+        /// <summary>15 Nov (wood and plank one item): kept so old saves still know it, never built again (content "retired"; from rules level 14 refused, and a standing one passes what it takes straight through).</summary>
+        [SaveAdded(3)] public bool Retired;
         /// <summary>The overflow junction (8 Nov night): every item goes out of its front (the side a maker gives from at its rotation); the other ways get items only when the front has no room.</summary>
         public bool Overflow;
         /// <summary>The overflow junction's front at rotation 0, as a Sides bit (content's "front", south when absent); turned clockwise with the building.</summary>
@@ -404,6 +406,10 @@ namespace Hollowtide.Core
         public int GateKind = -1;
         /// <summary>A gate: the gate kind Reinforce makes of it (the row's "upgradeTo"), or -1 at the top (8 Nov night).</summary>
         public int UpgradeTo = -1;
+        /// <summary>15 Nov: kept so old saves still know it, never laid again (content "retired"; from rules level 14 its pieces become RetiredAs).</summary>
+        [SaveAdded(3)] public bool Retired;
+        /// <summary>A retired kind: the wall kind its standing pieces become from rules level 14 (the plank wall: the wooden wall, which took its numbers), or -1.</summary>
+        [SaveAdded(3)] public int RetiredAs = -1;
     }
 
     public sealed class BeltSpec
@@ -474,6 +480,8 @@ namespace Hollowtide.Core
         public int[] ItemLevel = new int[0];
         /// <summary>Per item: dug or cut, not made.</summary>
         public bool[] ItemRaw = new bool[0];
+        /// <summary>15 Nov: the one item kept only for old saves (the plank, content "retired"), or -1: from rules level 14 every one of it turns into wood. A number, not an array, so a save from before still matches the content.</summary>
+        [SaveAdded(3)] public int RetiredItem = -1;
 
         public int FindWall(string name) { for (int i = 0; i < Walls.Count; i++) if (Walls[i].Name == name) return i; return -1; }
 

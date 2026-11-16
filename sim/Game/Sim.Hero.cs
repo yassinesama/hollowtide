@@ -43,6 +43,26 @@ namespace Hollowtide.Game
 
         int Carried => slotCount[0] + slotCount[1];
 
+        /// <summary>
+        /// 15 Nov, rules level 14 (one wood): the world turns its planks into wood (World.ToOneWood), and the hero's do too, one for one; two stacks
+        /// of wood become one up to what a stack holds, the rest going to the pile.
+        /// </summary>
+        void ToOneWood()
+        {
+            World.ToOneWood();
+            int plank = Content.Tables.RetiredItem, wood = Content.Wood;
+            if (plank < 0 || wood < 0) return;
+            for (int i = 0; i < 2; i++) if (slotCount[i] > 0 && slotItem[i] == plank) slotItem[i] = wood;
+            if (slotCount[0] > 0 && slotCount[1] > 0 && slotItem[0] == wood && slotItem[1] == wood)
+            {
+                int room = Math.Max(0, HeroStackMax - slotCount[0]), moved = Math.Min(room, slotCount[1]);
+                slotCount[0] += moved; slotCount[1] -= moved;
+                if (slotCount[1] > 0) World.AddToPile(wood, slotCount[1]);
+                slotCount[1] = 0; slotItem[1] = -1;
+            }
+            if (taskItem == plank) taskItem = wood;
+        }
+
         void AddToSlot(int slot, int item) { slotItem[slot] = item; slotCount[slot]++; }
 
         void TakeFromSlot(int slot) { slotCount[slot]--; if (slotCount[slot] == 0) slotItem[slot] = -1; }

@@ -13,6 +13,9 @@ namespace Hollowtide.Sim.Tests.Game
     [Trait("speed", "slow")]
     public class BeltRuleTests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public BeltRuleTests() => Fixtures.UsePlanks();
+
         const int East = 1, South = 2;
 
         /// <summary>His game under the old rule (as he built it) up to switchAt, belt rule 2 from there (as when he resumes it), up to upToTick.</summary>

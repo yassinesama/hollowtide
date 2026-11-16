@@ -10,7 +10,7 @@ namespace Hollowtide.Sim.Tests.Game
     public class RefusalCodeTests
     {
         readonly ITestOutputHelper output;
-        public RefusalCodeTests(ITestOutputHelper output) { this.output = output; }
+        public RefusalCodeTests(ITestOutputHelper output) { this.output = output; Fixtures.UsePlanks(); }   // written on the sawmill as a maker: the content from before one wood (15 Nov)
 
         static Hollowtide.Game.Sim Valley()
         {

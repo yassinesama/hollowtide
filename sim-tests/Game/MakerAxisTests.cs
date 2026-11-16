@@ -9,6 +9,9 @@ namespace Hollowtide.Sim.Tests.Game
     // turns them clockwise. A sawmill (3 by 3) on tiles 6 to 8 by 5 to 7, centred on T(7, 6), on open ground east of the fire.
     public class MakerAxisTests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public MakerAxisTests() => Fixtures.UsePlanks();
+
         static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
 

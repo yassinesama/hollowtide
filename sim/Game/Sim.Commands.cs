@@ -458,7 +458,12 @@ namespace Hollowtide.Game
                 case UndoWallUpgrade c: return DoUndoWallUpgrade(c, apply);
                 case RulesUp _:
                     if (World.Rules >= World.RulesNow) return Result.Fail(Reasons.Already);
-                    if (apply) World.Rules = World.RulesNow;
+                    if (apply)
+                    {
+                        bool toOneWood = World.Rules < World.RulesOneWood;
+                        World.Rules = World.RulesNow;
+                        if (toOneWood) ToOneWood();
+                    }
                     return Result.Success;
                 case BeltRuleTwo _:
                     if (!World.LegacyBeltJoins) return Result.Fail(Reasons.Already);
@@ -617,6 +622,7 @@ namespace Hollowtide.Game
             if (why != null) return Result.Fail(why);
             World.Buildings.TryResolve(c.Id, out int rs);
             if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
+            if (Content.Tables.Buildings[World.Buildings.items[rs].Kind].Retired && World.Rules >= World.RulesOneWood) return Result.Fail(Reasons.UnknownKind); // 15 Nov: a sawmill ruin is only taken down
             // Rebuilding a ruin on the spot costs half the building's price (rounded up). Every answer from here carries the price, too_far included.
             var cost = Content.Tables.Buildings[World.Buildings.items[rs].Kind].Cost;
             var price = PriceOf(cost, 0.5f);
@@ -700,6 +706,7 @@ namespace Hollowtide.Game
             var t = Content.Tables;
             int kind = t.FindBuilding(c.Kind);
             if (kind < 0 || kind == Content.HearthfireKind) return Result.Fail(Reasons.UnknownKind);
+            if (t.Buildings[kind].Retired && World.Rules >= World.RulesOneWood) return Result.Fail(Reasons.UnknownKind); // 15 Nov: the sawmill is gone (one wood)
             var k = t.Buildings[kind];
             if (!LevelReached(k.Level)) return Result.Fail(Reasons.LockedAt(k.Level));
             if (k.MaxPerMap > 0 && CountOf(kind) >= k.MaxPerMap) return Result.Fail(Reasons.AtLimit);
@@ -923,7 +930,7 @@ namespace Hollowtide.Game
         Result DoPlaceWall(PlaceWall c, bool apply)
         {
             int kind = Content.Tables.FindWall(c.Kind);
-            if (kind < 0) return Result.Fail(Reasons.UnknownKind);
+            if (kind < 0 || (Content.Tables.Walls[kind].Retired && World.Rules >= World.RulesOneWood)) return Result.Fail(Reasons.UnknownKind); // 15 Nov: plank walls are gone
             if (!LevelReached(Content.Tables.Walls[kind].Level)) return Result.Fail(Reasons.LockedAt(Content.Tables.Walls[kind].Level));
             // The line skips buildings (they close it) and lays a gate over each belt it crosses.
             int gateKind = -1;
@@ -1207,7 +1214,7 @@ namespace Hollowtide.Game
         Result DoSetUnloaderItem(SetUnloaderItem c, bool apply)
         {
             if (!World.Buildings.TryResolve(c.Id, out int bs) || Content.Tables.Buildings[World.Buildings.items[bs].Kind].Role != BuildingRole.Unloader) return Result.Fail(Reasons.NoTarget);
-            if (c.Item < -1 || c.Item >= Content.Tables.Items.Count) return Result.Fail(Reasons.WrongItem);
+            if (c.Item < -1 || c.Item >= Content.Tables.Items.Count || (c.Item >= 0 && c.Item == Content.Tables.RetiredItem && World.Rules >= World.RulesOneWood)) return Result.Fail(Reasons.WrongItem);
             if (apply) World.Buildings.items[bs].UnloaderItem = c.Item;
             return Result.Success;
         }
@@ -1261,7 +1268,7 @@ namespace Hollowtide.Game
                 return Result.Fail(Reasons.NotAStorehouse);
             if (World.Buildings.items[bs].Rising) return Result.Fail(Reasons.Busy);
             int item = Content.Tables.Items.Find(c.Item);
-            if (item < 0) return Result.Fail(Reasons.UnknownKind);
+            if (item < 0 || (item == Content.Tables.RetiredItem && World.Rules >= World.RulesOneWood)) return Result.Fail(Reasons.UnknownKind);
             if (!World.ItemOpen(item)) return Result.Fail(Reasons.LockedAt(Content.Tables.ItemLevel[item]));
             int ls = SlotFor(item);
             if (ls < 0 || slotCount[ls] >= HeroStackMax) return Result.Fail(Reasons.StackFull);

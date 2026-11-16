@@ -11,6 +11,9 @@ namespace Hollowtide.Sim.Tests.Game
     // DESIGN.md section 11b, the second batch from the rules review: one test per rule, in the order given.
     public class Review2Tests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public Review2Tests() => Fixtures.UsePlanks();
+
         static int TowerAt(Hollowtide.Game.Sim sim, Vec2 p) => sim.Apply(new PlaceBuilding("arrow_tower", p, 0)).Id;
 
         [Fact]
@@ -340,6 +343,9 @@ namespace Hollowtide.Sim.Tests.Game
     // DESIGN.md section 11e: belts end only at input sockets and start only at output sockets; the router is public.
     public class SocketTests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public SocketTests() => Fixtures.UsePlanks();
+
         [Fact]
         public void A_maker_has_one_socket_in_at_its_back_and_one_out_at_its_front_and_they_turn_with_it()
         {
@@ -471,19 +477,19 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true });
             sim.Apply(new DebugGive("arrow", 30));
-            sim.Apply(new DebugGive("plank", 100));
+            sim.Apply(new DebugGive("wood", 200));                                            // a storehouse costs 160 wood (one wood, 15 Nov)
             G.Run(sim, 1);
             var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-5, -5), 0));
             Assert.True(store.Ok, store.ToString());
             var ev = G.Run(sim, 1);
-            Assert.Contains(ev, e => e.Type == (int)EventType.PileSpent && e.Id == store.Id && e.Kind == sim.State.ItemIndex("plank") && e.Other == 80 && Vec2.DistSq(e.Pos, new Vec2(-5, -5)) < 0.01f);
+            Assert.Contains(ev, e => e.Type == (int)EventType.PileSpent && e.Id == store.Id && e.Kind == sim.State.ItemIndex("wood") && e.Other == 160 && Vec2.DistSq(e.Pos, new Vec2(-5, -5)) < 0.01f);
             sim.Apply(new HeroLoad(store.Id, "arrow"));
             ev = G.Run(sim, 20 * 6);
             int hero = sim.State.Hero.Id;
             Assert.Equal(10, ev.Count(e => e.Type == (int)EventType.PileSpent && e.Id == hero && e.Kind == sim.State.ItemIndex("arrow")));
             var removed = sim.Apply(new Remove(store.Id));
             ev = G.Run(sim, 1);
-            Assert.Contains(ev, e => e.Type == (int)EventType.PileAdded && e.Id == store.Id && e.Other == 80);
+            Assert.Contains(ev, e => e.Type == (int)EventType.PileAdded && e.Id == store.Id && e.Other == 160);
             // Wood that arrives by belt into the fire (a storehouse too) comes from the fire.
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 4), new Vec2(0, 4), new Vec2(0, 2) })).Ok);

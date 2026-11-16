@@ -13,6 +13,9 @@ namespace Hollowtide.Sim.Tests.Game
     // A sawmill (3 by 3) stands on tiles 6 to 8 by 5 to 7 here, centred on T(7, 6).
     public class FreeSidesTests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public FreeSidesTests() => Fixtures.UsePlanks();
+
         static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
         static readonly Vec2 Mill = T(7, 6);

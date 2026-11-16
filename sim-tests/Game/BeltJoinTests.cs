@@ -11,6 +11,9 @@ namespace Hollowtide.Sim.Tests.Game
     // And "I can't build the router": a junction on a belt tile lying over a deposit was refused blocked.
     public class BeltJoinTests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public BeltJoinTests() => Fixtures.UsePlanks();
+
         static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
 

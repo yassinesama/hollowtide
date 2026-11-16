@@ -15,6 +15,9 @@ namespace Hollowtide.Sim.Tests.Game
     [Trait("speed", "slow")]
     public class HisBuildsTests
     {
+        /// <summary>His games were played with planks and sawmills: they replay on the content of that day (15 Nov, wood merged after).</summary>
+        public HisBuildsTests() => Fixtures.UsePlanks();
+
         const int Camp = 1310727, Mill = 1310734, Combiner = 1310735, Hearthfire = 1310720;
         const int North = 0, South = 2, West = 3;
 

@@ -147,7 +147,8 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_hero_carries_two_kinds_and_each_target_takes_the_one_it_accepts()
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true });
-            foreach (var item in new[] { "wood", "plank", "stone", "iron", "arrow", "coal" }) sim.Apply(new DebugGive(item, 100));
+            foreach (var item in new[] { "stone", "iron", "arrow", "coal" }) sim.Apply(new DebugGive(item, 100));
+            sim.Apply(new DebugGive("wood", 300));                                          // a storehouse costs 160 wood (one wood, 15 Nov)
             var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-5.5f, -5.5f), 0));
             Assert.True(sim.Apply(new HeroLoad(store.Id, "arrow")).Ok);
             G.Run(sim, 20 * 4);

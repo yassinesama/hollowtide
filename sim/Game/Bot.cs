@@ -39,6 +39,8 @@ namespace Hollowtide.Game
 
         readonly Sim sim;
         readonly List<Group> groups = new List<Group>();
+        /// <summary>15 Nov (one wood): the sawmill can still be built here; false once it is retired (rules 14) or gone, and every plan belts its camps straight on.</summary>
+        bool Sawmills { get { int k = sim.Content.Tables.FindBuilding("sawmill"); return k >= 0 && !(sim.Content.Tables.Buildings[k].Retired && sim.World.Rules >= World.RulesOneWood); } }
         int storehouseId, westTowerId, eastTowerId;
         int heroCooldown;
         string lacking;
@@ -111,10 +113,15 @@ namespace Hollowtide.Game
                 new PlaceBuilding(ExtractorFor("quarry"), V(-13, 3), 270),
                 new PlaceBelt(L(V(-12.5f, 2.5f), V(-2.5f, 2.5f), V(-2.5f, 1.5f))));
             // Planks and blocks, so the core can grow and the forge and the block towers come (the chain the sweep should measure).
-            G("planks",                                                                    // a camp on the light wood north of the core, its sawmill touching it
-                new PlaceBuilding(ExtractorFor("woods"), V(1, 15), 0),                       // tiles 0..1 by 14..15
-                new PlaceBuilding("sawmill", V(0.5f, 12.5f), 0),                           // 3 by 3 on tiles -1..1 by 11..13, under the camp
-                new PlaceBelt(L(V(0.5f, 10.5f), V(0.5f, 2.5f))));                         // into the core's north side, over the arrow belt
+            if (Sawmills)
+                G("planks",                                                                // a camp on the light wood north of the core, its sawmill touching it
+                    new PlaceBuilding(ExtractorFor("woods"), V(1, 15), 0),                   // tiles 0..1 by 14..15
+                    new PlaceBuilding("sawmill", V(0.5f, 12.5f), 0),                       // 3 by 3 on tiles -1..1 by 11..13, under the camp
+                    new PlaceBelt(L(V(0.5f, 10.5f), V(0.5f, 2.5f))));                     // into the core's north side, over the arrow belt
+            else
+                G("planks",                                                                // one wood (15 Nov): the same camp straight into the core
+                    new PlaceBuilding(ExtractorFor("woods"), V(1, 15), 0),
+                    new PlaceBelt(L(V(0.5f, 13.5f), V(0.5f, 2.5f))));
             G("blocks",                                                                    // a mine on the east rocks, its mason touching it
                 new PlaceBuilding(ExtractorFor("quarry"), V(13, -3), 0),                    // tiles 12..13 by -4..-3
                 new PlaceBuilding("mason", V(10.5f, -3.5f), 90),                           // 3 by 3 on tiles 9..11 by -5..-3, turned: in east from the mine, out west

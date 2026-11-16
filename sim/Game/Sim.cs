@@ -153,6 +153,7 @@ namespace Hollowtide.Game
             // Refined pays double (11 Nov; 8 Nov a plank paid one wood): a plank pays two wood and a block two stone in any cost that asks for the raw.
             World.WoodItem = Content.Wood;
             World.StandInItem = Content.Tables.Items.Find("plank");
+            if (World.StandInItem >= 0 && World.StandInItem == Content.Tables.RetiredItem) World.StandInItem = -1; // 15 Nov: one wood, no plank pays
             int stoneItem = Content.Tables.Items.Find("stone"), blockItem = Content.Tables.Items.Find("block");
             if (stoneItem >= 0 && blockItem >= 0) { World.RawItems = new[] { stoneItem }; World.RefinedItems = new[] { blockItem }; }
             foreach (var w in map.Water) World.Grid.MarkWater(w.Polygon, w.Freezes, w.River);

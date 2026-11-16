@@ -66,9 +66,73 @@ namespace Hollowtide.Sim.Tests.Game
             }
         }
 
+        /// <summary>
+        /// 15 Nov, wood and plank one item: the content his saves were made with (frozen, 7ad756c^), with the plank, the sawmill, the plank wall
+        /// and the plank gate marked retired as content 7ad756c marks them. Only flags change, so his saves still match it, and moving up to rules
+        /// 14 turns his planks into wood. The live content dropped the plank feeds and recipes as well, so it refuses them (see below).
+        /// </summary>
+        static ContentSet PlanksRetired()
+        {
+            var c = ContentSet.FromDirectory(Fixtures.PlankContentDir);
+            ((Newtonsoft.Json.Linq.JObject)c.Items["plank"])["retired"] = true;
+            ((Newtonsoft.Json.Linq.JObject)c.Buildings["sawmill"])["retired"] = true;
+            var walls = (Newtonsoft.Json.Linq.JObject)c.Buildings["walls"];
+            ((Newtonsoft.Json.Linq.JObject)walls["plank"])["retired"] = true;
+            ((Newtonsoft.Json.Linq.JObject)walls["gate_plank"])["retired"] = true;
+            return c;
+        }
+
+        static byte[] HisState(string file)
+        {
+            var bytes = File.ReadAllBytes(Path.Combine(Fixtures.RepoRoot, "docs", "playtest", "replays", file));
+            int at = 0;   // the game's slot file puts a header of its own before the sim's "HTS1"
+            for (int i = 0; i + 4 <= bytes.Length && i < 256; i++)
+                if (bytes[i] == (byte)'H' && bytes[i + 1] == (byte)'T' && bytes[i + 2] == (byte)'S' && bytes[i + 3] == (byte)'1') { at = i; break; }
+            return bytes.Skip(at).ToArray();
+        }
+
+        [Fact]
+        public void His_game_of_15_Nov_moves_to_one_wood_its_planks_turned_to_wood()
+        {
+            var bytes = HisState("2026-11-15-night3-save-bbbebb3.state");
+            var map = MapData.FromFile(Path.Combine(Fixtures.PlankContentDir, "maps", "valley.json"));
+            var before = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(Fixtures.PlankContentDir), bytes, new SimOptions { CrowdSpacingScale = 1f });
+            int plank = before.Content.Tables.Items.Find("plank"), wood = before.Content.Wood;
+            int planks = before.World.PileOf(plank), woods = before.World.PileOf(wood);
+            Assert.True(planks > 0, "his pile had planks");
+            int sawmills = 0;
+            for (int s = 0; s < before.World.Buildings.High; s++) if (before.World.Buildings.IsAlive(s) && before.Content.Tables.Buildings[before.World.Buildings.Items[s].Kind].Name == "sawmill") sawmills++;
+
+            var sim = Hollowtide.Game.Sim.ResumeState(map, PlanksRetired(), bytes, new SimOptions { CrowdSpacingScale = 1f });
+            Assert.Equal(World.RulesNow, sim.World.Rules);
+            Assert.Equal(0, sim.World.PileOf(plank));
+            Assert.Equal(woods + 2 * planks, sim.World.PileOf(wood));   // a plank paid two wood: two wood each
+            int plankWalls = 0;
+            for (int s = 0; s < before.World.Walls.High; s++) if (before.World.Walls.IsAlive(s) && before.Content.Tables.Walls[before.World.Walls.Items[s].Kind].Name.Contains("plank")) plankWalls++;
+            Assert.True(plankWalls > 0, "his game had plank walls");
+            for (int s = 0; s < sim.World.Walls.High; s++) if (sim.World.Walls.IsAlive(s)) Assert.DoesNotContain("plank", sim.Content.Tables.Walls[sim.World.Walls.Items[s].Kind].Name);
+            int left = 0;
+            for (int s = 0; s < sim.World.Buildings.High; s++) if (sim.World.Buildings.IsAlive(s) && sim.Content.Tables.Buildings[sim.World.Buildings.Items[s].Kind].Name == "sawmill") left++;
+            Assert.True(sawmills > 0, "his game had sawmills");
+            Assert.Equal(sawmills, left);                               // his sawmills stand, passing wood through
+            Assert.Equal("unknown_kind", sim.Check(new PlaceBuilding("sawmill", new Vec2(0.5f, 0.5f), 0)).Reason);
+            for (int i = 0; i < 20 * 30; i++) sim.Tick();
+            Assert.Equal(0, sim.World.PileOf(plank));                   // and no plank is ever made again
+        }
+
+        [Fact]
+        public void His_saves_from_before_one_wood_are_refused_by_the_live_content_with_a_clear_line()
+        {
+            var bytes = HisState("2026-11-15-night3-save-bbbebb3.state");
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
+            var ex = Assert.Throws<SnapshotRefused>(() => Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(Path.Combine(Fixtures.RepoRoot, "content")), bytes, new SimOptions { CrowdSpacingScale = 1f }));
+            Assert.Contains("the content has changed since this save", ex.Message);
+        }
+
         [Fact]
         public void His_day_5_save_from_the_build_he_plays_loads()
         {
+            Fixtures.UsePlanks();   // made before wood and plank merged (content 7ad756c): it loads on the content it was made with
             // 15 Nov: the state the game wrote when he quit on day 5 (sim c24b967, content cae228a, seed 2). Every later build must load it.
             var path = Path.Combine(Fixtures.RepoRoot, "docs", "playtest", "replays", "2026-11-14-day5-save-c24b967.state");
             var bytes = File.ReadAllBytes(path);
@@ -90,6 +154,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void His_new_game_of_15_Nov_loads_and_plays_on_under_today_s_rules()
         {
+            Fixtures.UsePlanks();   // made before wood and plank merged (content 7ad756c)
             // 15 Nov: the state his game wrote at tick 11053 (run 2026-11-15-140939-valley, sim bbbebb3, content 382bf9c, seed 3, rules 12).
             var path = Path.Combine(Fixtures.RepoRoot, "docs", "playtest", "replays", "2026-11-15-night3-save-bbbebb3.state");
             var bytes = File.ReadAllBytes(path);

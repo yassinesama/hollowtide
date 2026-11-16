@@ -548,6 +548,7 @@ namespace Hollowtide.Game
             {
                 t.ItemLevel[t.Items.Find(p.Name)] = J.I((JObject)p.Value, "level", 1);
                 t.ItemRaw[t.Items.Find(p.Name)] = J.B((JObject)p.Value, "raw", false);
+                if (J.B((JObject)p.Value, "retired", false)) t.RetiredItem = t.Items.Find(p.Name); // 15 Nov: the plank, kept for old saves
             }
             g.Wood = t.Items.Find("wood");
             void AddNodeKind(string name, string defaultItem)
@@ -766,6 +767,7 @@ namespace Hollowtide.Game
                             Name = w.Name, Level = J.I(wo, "level", 1), Hp = J.F(wo, "hp", 100), CostPerTile = CostOf(t, wo["costPerTile"] ?? wo["costPerMetre"]), FixedCost = CostOf(t, wo["cost"]),
                             Burns = J.B(wo, "burns", false), BeltsCross = gate || J.B(wo, "beltsCross", false), FixedLength = gate ? J.F(wo, "width", 3) : J.F(wo, "width", 0),
                             RepairPerItem = J.F(wo, "repairPerItem", 10), MaxAttackersPerEdge = J.I(wo, "maxAttackersPerEdge", 0), BuildSeconds = J.F(wo, "buildSeconds", 0),
+                            Retired = J.B(wo, "retired", false),
                         });
                         // Mended by hand with what it is built of: its first cost item (wood for a palisade, stone for a stone wall).
                         var wk = t.Walls[t.Walls.Count - 1];
@@ -776,6 +778,8 @@ namespace Hollowtide.Game
                     {
                         int wi = t.FindWall(w.Name);
                         if (wi >= 0 && J.S((JObject)w.Value, "upgradeTo") is string up) t.Walls[wi].UpgradeTo = t.FindWall(up); // a later ring's gate: -1, the top here
+                        // 15 Nov: a retired kind's standing pieces become "retiredAs" from rules level 14; by default the wooden gate for a gate, the wooden wall for a wall.
+                        if (wi >= 0 && t.Walls[wi].Retired) t.Walls[wi].RetiredAs = t.FindWall(J.S((JObject)w.Value, "retiredAs") ?? (t.Walls[wi].BeltsCross ? "gate" : "palisade"));
                         if (wi < 0 || t.Walls[wi].BeltsCross) continue;
                         t.Walls[wi].GateKind = J.S((JObject)w.Value, "gate") is string gname ? t.FindWall(gname) : t.FindWall("gate_" + w.Name);
                     }
@@ -793,6 +797,7 @@ namespace Hollowtide.Game
                 bk.InputCap = bk.HopperMax;
                 bk.BuildSeconds = J.F(b, "buildSeconds", 0);
                 bk.Level = J.I(b, "level", 1);
+                bk.Retired = J.B(b, "retired", false);
                 if (b["stoneUpgradeCost"] != null) bk.UpgradeCost = CostOf(t, b["stoneUpgradeCost"]);
                 if (b["nodeKinds"] is JArray nkArr)
                 {
@@ -889,7 +894,7 @@ namespace Hollowtide.Game
                 bk.Overflow = J.B(b, "overflow", false);
                 if (J.S(b, "front") != null) bk.FrontSide = SideBits(new JArray(J.S(b, "front")), p.Name, "front");
                 if (b["out"] != null) bk.OutSides = SideBits(b["out"], p.Name, "out");
-                if ((bk.Role == BuildingRole.Refiner || bk.Role == BuildingRole.Barracks) && bk.Recipes.Length == 0) continue;
+                if ((bk.Role == BuildingRole.Refiner || bk.Role == BuildingRole.Barracks) && bk.Recipes.Length == 0 && !bk.Retired) continue; // a retired maker stays, so old saves still know it
                 if (bk.Role == BuildingRole.Tower && Array.TrueForAll(bk.FeedByItem, f => f == null)) continue;
                 int idx = t.Buildings.Count;
                 t.Buildings.Add(bk);

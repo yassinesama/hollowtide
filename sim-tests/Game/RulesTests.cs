@@ -277,7 +277,7 @@ namespace Hollowtide.Sim.Tests.Game
             var gc = GameContent.Build(RingZero(), maxRing: 0);
             var t = gc.Tables;
             Assert.Equal(new[] { "arrow_tower", "belt_junction", "belt_overflow", "combiner", "lumber_camp", "mason", "mine", "sawmill", "storehouse", "unloader", "hearthfire" }.OrderBy(x => x), t.Buildings.Select(b => b.Name).Where(n => n != "belt_water").OrderBy(x => x)); // the merge and the overflow junction are ring 0 (content 8913a9f, 14fd20d); the water belt's ring is still moving
-            Assert.Equal(new[] { "runner", "bone_hound", "rift_ox", "bone_dragon", "skull_colossus", "necromancer" }, t.Enemies.Select(e => e.Name)); // the bosses are ring 0 (content 6ee0b3d, the necromancer 10 Nov)
+            Assert.Equal(new[] { "runner", "bone_hound", "rift_ox", "bone_dragon", "ember_drake", "skull_colossus", "necromancer" }, t.Enemies.Select(e => e.Name)); // the bosses are ring 0 (content 6ee0b3d, the necromancer 10 Nov, the ember drake 15 Nov)
             Assert.Equal(new[] { "palisade", "plank", "stone", "gate", "gate_plank", "gate_stone" }, t.Walls.Select(w => w.Name)); // the gate is ring 0 since content 40d6dd3, the stone wall since adbd2c7, each wall's own gate since 228e02a
             var tower = t.Buildings[t.FindBuilding("arrow_tower")];
             Assert.NotNull(tower.FeedByItem[t.Items.Find("wood")]);                  // the arrow tower eats wood at ring 0
@@ -294,7 +294,7 @@ namespace Hollowtide.Sim.Tests.Game
             var tower = t.Buildings[t.FindBuilding("arrow_tower")];
             var feed = tower.FeedByItem[t.Items.Find("wood")];
             Assert.Equal(2f, feed.ShotsPerSecond);               // the ring 0 patch
-            Assert.Equal(10, feed.ShotsPerItem);                 // a patch on one key keeps the others
+            Assert.Equal(15, feed.ShotsPerItem);                 // a patch on one key keeps the others (wood 15 shots since one wood, 15 Nov)
             // Ring 3 is untouched by the ring 0 patch.
             var full = GameContent.Build(G.Content(), maxRing: 3).Tables;
             Assert.Equal(30f, full.Enemies[full.FindEnemy("runner")].Hp);

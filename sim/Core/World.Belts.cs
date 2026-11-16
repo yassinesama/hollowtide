@@ -95,6 +95,18 @@ namespace Hollowtide.Core
 
         void StepRecipe(ref Building b, BuildingKind k, EventBuffer events)
         {
+            if (PassesThrough(k))
+            {
+                // 15 Nov, rules 14: a sawmill left standing from before one wood hands on what it took, one item a tick, as it came.
+                if (b.Paused) { b.Stall = StallReason.Paused; return; }
+                int it = FirstStocked(b.Stock);
+                if (it < 0) { b.Stall = StallReason.NoInput; return; }
+                if (b.OutTotal >= k.OutputCap) { b.Stall = StallReason.OutputFull; return; }
+                b.Stall = StallReason.None;
+                b.Stock[it]--; b.StockTotal--; b.Out[it]++; b.OutTotal++;
+                CountRate(ref b, 1, it, 1); CountRate(ref b, 0, it, 1);
+                return;
+            }
             if (b.Recipe < 0 && b.Paused) { b.Stall = StallReason.Paused; return; } // paused: no new batch (one under way finishes below)
             if (b.Recipe < 0)
             {
@@ -163,6 +175,12 @@ namespace Hollowtide.Core
             b.Progress = 0;
         }
 
+        static bool UsedByAny(BuildingKind k, int item)
+        {
+            for (int r = 0; r < k.Recipes.Length; r++) if (k.Recipes[r].Uses(item)) return true;
+            return false;
+        }
+
         static int OutCountOf(Recipe rec)
         {
             int n = 0;
@@ -188,6 +206,7 @@ namespace Hollowtide.Core
                     if (b.Paused) return false; // 11 Nov: a paused maker takes nothing, so its belt backs up
                     // 10 Nov: a barracks at the unit cap takes nothing more, so the belt backs up instead of filling it for units it cannot send out.
                     if (k.Role == BuildingRole.Barracks && OrdinaryUnitCount >= UnitCap) return false;
+                    if (PassesThrough(k)) return (item == WoodItem || UsedByAny(k, item)) && b.Stock[item] < k.CapOf(item);
                     for (int r = 0; r < k.Recipes.Length; r++)
                         if (k.Recipes[r].Uses(item) && RecipeOpen(k.Recipes[r])) return b.Stock[item] < k.CapOf(item);
                     return false;

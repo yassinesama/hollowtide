@@ -10,6 +10,9 @@ namespace Hollowtide.Sim.Tests.Game
     // A sawmill (3 by 3) on tiles 6 to 8 by 5 to 7, centred on T(7, 6); the belt runs along row 6 from tile 2 to tile 12, through it.
     public class BuildOverBeltTests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public BuildOverBeltTests() => Fixtures.UsePlanks();
+
         static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
         static readonly Vec2 Mill = T(7, 6);

@@ -10,6 +10,9 @@ namespace Hollowtide.Sim.Tests.Game
     // 15 s with nothing arrived), 3 seconds of grace, and since 8 Nov evening a change shows only once held 5 s (these judgement tests turn the hold off).
     public class BuildingLightTests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public BuildingLightTests() => Fixtures.UsePlanks();
+
         static Vec2 T(int x, int y) => G.T(x, y);
         const int Second = 20;
 

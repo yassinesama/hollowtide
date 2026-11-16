@@ -10,6 +10,9 @@ namespace Hollowtide.Sim.Tests.Game
     // 3 in 1 out a merge. T(x, y) is the centre of tile (x, y), as in TileTests.
     public class JunctionTests
     {
+        /// <summary>Written on the sawmill as a maker (two wood in, one plank out): runs on the content from before wood and plank merged (15 Nov).</summary>
+        public JunctionTests() => Fixtures.UsePlanks();
+
         static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
         static readonly (int x, int y)[] Dir = { (0, 1), (1, 0), (0, -1), (-1, 0) }; // north, east, south, west

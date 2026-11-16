@@ -29,7 +29,18 @@ namespace Hollowtide.Sim.Tests
         }
 
         /// <summary>The live content folder, or HOLLOWTIDE_CONTENT when set (to test the sim against committed content while content is mid-edit).</summary>
-        public static string ContentDir => System.Environment.GetEnvironmentVariable("HOLLOWTIDE_CONTENT") is string c && c.Length > 0 ? c : Path.Combine(RepoRoot, "content");
+        public static string ContentDir => planks.Value ? PlankContentDir : System.Environment.GetEnvironmentVariable("HOLLOWTIDE_CONTENT") is string c && c.Length > 0 ? c : Path.Combine(RepoRoot, "content");
+
+        /// <summary>
+        /// 15 Nov, wood and plank one item (content 7ad756c): the content as it was just before (7ad756c^), frozen. His games recorded before then
+        /// replay on it as he played them, and the belt and maker tests written on the sawmill keep their two wood in, one plank out maker.
+        /// </summary>
+        public static string PlankContentDir => Path.Combine(RepoRoot, "sim-tests", "fixtures", "content-planks");
+
+        static readonly System.Threading.AsyncLocal<bool> planks = new System.Threading.AsyncLocal<bool>();
+
+        /// <summary>From here on in this test, ContentDir (and so G.Content, G.RealContent, G.Map...) is the frozen plank content. Call it from the test class's constructor.</summary>
+        public static void UsePlanks() => planks.Value = true;
         public static string FixtureContentDir => Path.Combine(RepoRoot, "sim-tests", "fixtures", "content");
     }
 }

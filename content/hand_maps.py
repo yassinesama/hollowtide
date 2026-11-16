@@ -739,7 +739,9 @@ ABBEY_RIFT_A = (-20, 4.5)
 ABBEY_RIFT_B = (18.5, -5.5)
 ABBEY_PORTAL_W = 12             # one metre tiles: both pockets are about 18 m across
 ABBEY_WOOD_EAST = (6, 2.5, 9)    # touching the clearing's east side, 16 m from the fire
-ABBEY_WOOD_WEST = (-5, 6, 6)  # the prebuilt lumber camp's grove, by rift A's neck
+ABBEY_WOOD_WEST = (-5, 6, 6)
+# 16 Nov: the wood chapter runs three days and wood stays useful all game, so more groves in and round the clearing.
+ABBEY_WOOD_MORE = [("woods_north", (1, 6.5, 7)), ("woods_south", (-5, -2, 8)), ("woods_south_east", (5, -3, 7))]  # the prebuilt lumber camp's grove, by rift A's neck
 ABBEY_QUARRY = (10.5, 14.5)
 ABBEY_ORES = [("iron_ne", "iron", 15, 16.5), ("coal_ne", "coal", 17.5, 13)]
 ABBEY_LASTS = 600               # stone and ore in each node: plenty for a 20 minute game
@@ -812,7 +814,7 @@ def abbey_cliffs():
 def abbey():
     fire = list(ABBEY_FIRE)
     nodes = []
-    for gid, (x, y, n) in (("woods_east", ABBEY_WOOD_EAST), ("woods_west", ABBEY_WOOD_WEST)):
+    for gid, (x, y, n) in [("woods_east", ABBEY_WOOD_EAST), ("woods_west", ABBEY_WOOD_WEST)] + ABBEY_WOOD_MORE:
         nodes += groves.nodes(gid, x, y, n, groves.TREE_WOOD, 1.0, turn=groves.away(x, y, fire))
     nodes += [dict(n, radius=0.75) for n in groves.rock_nodes("quarry_ne", *ABBEY_QUARRY, ABBEY_LASTS, 1.0)]
     for nid, kind, x, y in ABBEY_ORES:
@@ -822,7 +824,8 @@ def abbey():
     nights = read_design(ABBEY_DESIGN_FILE, ["rift_a", "rift_b"])
     m = {"lengthsIn": "tiles", "name": "The abbey", "width": ABBEY_HALF * 2, "height": ABBEY_HALF_H * 2, "origin": "centre", "maxRing": 2,
          "hearthfire": {"pos": fire}, "startRevealRadius": ABBEY_SIGHT, "fireClearTiles": 5, "blightMetres": 10.0,
-         "startLevel": 2, "startPile": {"wood": 60, "stone": 20},
+         # 16 Nov (Yassine, resource chapters): level 1, wood only; stone opens at level 2 (day 3), iron and coal at level 3 (day 6).
+         "startLevel": 1, "startPile": {"wood": 60},
          # The game opens at night 0 and rift B on night 2 (sim 2a6e1c4). 16 Nov (Yassine): no end and no win; the score is the
          # nights survived ("noWin", routed to sim), so no "lastNight".
          "opensAtNight": True, "noWin": True,
@@ -841,7 +844,7 @@ def abbey():
     avoid += [(x, y, 2.0) for x in (19, 20, 21) for y in range(-16, -1)]                     # the first drop
     avoid += [(fire[0], fire[1], 7.0)]
     avoid += [(n["pos"][0], n["pos"][1], n["radius"] + 2.0) for n in m["nodes"] if n["kind"] != "woods"]   # room for a mine and its belt
-    say = clusters.add(m, random.Random("abbey"), terrain, groves, share=0.08, avoid=avoid)
+    say = clusters.add(m, random.Random("abbey"), terrain, groves, share=0.12, avoid=avoid)
     m["nodes"] = [n for n in m["nodes"] if "_loose_" not in n["id"] or n["kind"] != "quarry"]
     m = halve_grid.grow(m)
     # The prebuilt base, in one metre tiles: a palisade with a gate across rift A's neck, an arrow tower behind it, and a

@@ -708,10 +708,10 @@
       "ring": 0,
       "sightTiles": 28,
       "startPile": {
-        "wood": 170
+        "wood": 450
       },
       "pileFloor": {
-        "wood": 50
+        "wood": 300
       },
       "alwaysAllow": [
         "hero:move"

@@ -9,7 +9,7 @@
  "waves": [
   {
    "night": 0,
-   "fire": 2,
+   "fire": 1,
    "rift_a": [
     {
      "enemy": "runner",
@@ -20,7 +20,7 @@
   },
   {
    "night": 1,
-   "fire": 2,
+   "fire": 1,
    "rift_a": [
     {
      "enemy": "runner",
@@ -31,31 +31,46 @@
   },
   {
    "night": 2,
-   "fire": 2,
+   "fire": 1,
    "rift_a": [
     {
      "enemy": "runner",
-     "count": 35
+     "count": 30
     }
    ],
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 35
+     "count": 30
     }
    ]
   },
   {
    "night": 3,
-   "fire": 3,
+   "fire": 2,
    "rift_a": [
     {
      "enemy": "runner",
-     "count": 45
-    },
+     "count": 45,
+     "groups": 2
+    }
+   ],
+   "rift_b": [
     {
-     "enemy": "bat",
-     "count": 4
+     "enemy": "runner",
+     "count": 45,
+     "groups": 2
+    }
+   ]
+  },
+  {
+   "night": 4,
+   "fire": 2,
+   "rift_a": [
+    {
+     "enemy": "runner",
+     "count": 55,
+     "groups": 2
     },
     {
      "enemy": "ember_drake",
@@ -66,80 +81,31 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 45
-    },
-    {
-     "enemy": "bat",
-     "count": 4
-    }
-   ]
-  },
-  {
-   "night": 4,
-   "fire": 3,
-   "rift_a": [
-    {
-     "enemy": "runner",
-     "count": 80
-    },
-    {
-     "enemy": "bat",
-     "count": 5
-    },
-    {
-     "enemy": "shield_husk",
-     "count": 2
-    }
-   ],
-   "rift_b": [
-    {
-     "enemy": "runner",
-     "count": 80
-    },
-    {
-     "enemy": "bat",
-     "count": 5
-    },
-    {
-     "enemy": "shield_husk",
-     "count": 2
-    },
-    {
-     "enemy": "rift_ox",
-     "count": 1,
-     "hpScale": 1.0
+     "count": 55,
+     "groups": 2
     }
    ]
   },
   {
    "night": 5,
-   "fire": 3,
+   "fire": 2,
    "rift_a": [
     {
      "enemy": "runner",
-     "count": 95
-    },
-    {
-     "enemy": "shield_husk",
-     "count": 2
-    },
-    {
-     "enemy": "bat",
-     "count": 3
+     "count": 65,
+     "groups": 2
     }
    ],
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 95
+     "count": 65,
+     "groups": 2
     },
     {
-     "enemy": "shield_husk",
-     "count": 2
-    },
-    {
-     "enemy": "bat",
-     "count": 3
+     "enemy": "rift_ox",
+     "count": 1,
+     "hpScale": 0.5
     }
    ]
   },
@@ -149,30 +115,17 @@
    "rift_a": [
     {
      "enemy": "runner",
-     "count": 120
-    },
-    {
-     "enemy": "shield_husk",
-     "count": 3
+     "count": 75
     },
     {
      "enemy": "bat",
      "count": 4
-    },
-    {
-     "enemy": "ember_drake",
-     "count": 1,
-     "hpScale": 1.25
     }
    ],
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 120
-    },
-    {
-     "enemy": "shield_husk",
-     "count": 3
+     "count": 75
     },
     {
      "enemy": "bat",
@@ -186,84 +139,89 @@
    "rift_a": [
     {
      "enemy": "runner",
-     "count": 150
-    },
-    {
-     "enemy": "shield_husk",
-     "count": 4
+     "count": 90
     },
     {
      "enemy": "bat",
      "count": 5
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 2
     }
    ],
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 150
-    },
-    {
-     "enemy": "shield_husk",
-     "count": 4
+     "count": 90
     },
     {
      "enemy": "bat",
      "count": 5
     },
     {
+     "enemy": "shield_husk",
+     "count": 2
+    },
+    {
      "enemy": "rift_ox",
      "count": 1,
-     "hpScale": 1.25
+     "hpScale": 1.0
     }
    ]
   },
   {
    "night": 8,
-   "fire": 4,
+   "fire": 3,
    "rift_a": [
     {
      "enemy": "runner",
-     "count": 185
-    },
-    {
-     "enemy": "shield_husk",
-     "count": 5
+     "count": 110
     },
     {
      "enemy": "bat",
      "count": 6
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 3
+    },
+    {
+     "enemy": "ember_drake",
+     "count": 1,
+     "hpScale": 1.25
     }
    ],
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 185
-    },
-    {
-     "enemy": "shield_husk",
-     "count": 5
+     "count": 110
     },
     {
      "enemy": "bat",
      "count": 6
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 3
     }
    ]
   },
   {
    "night": 9,
-   "fire": 4,
+   "fire": 3,
    "rift_a": [
     {
      "enemy": "runner",
-     "count": 230
-    },
-    {
-     "enemy": "shield_husk",
-     "count": 6
+     "count": 135
     },
     {
      "enemy": "bat",
      "count": 8
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 4
     },
     {
      "enemy": "ember_drake",
@@ -274,15 +232,15 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 230
-    },
-    {
-     "enemy": "shield_husk",
-     "count": 6
+     "count": 135
     },
     {
      "enemy": "bat",
      "count": 8
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 4
     },
     {
      "enemy": "rift_ox",
@@ -307,5 +265,35 @@
     "rift": "rift_a"
    }
   ]
- }
+ },
+ "chapters": [
+  {
+   "name": "wood",
+   "level": 1,
+   "nights": [
+    0,
+    1,
+    2
+   ]
+  },
+  {
+   "name": "stone",
+   "level": 2,
+   "nights": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "name": "iron and coal",
+   "level": 3,
+   "nights": [
+    6,
+    7,
+    8,
+    9
+   ]
+  }
+ ]
 }

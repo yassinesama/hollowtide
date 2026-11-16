@@ -55,6 +55,7 @@ unity-open:
 # Checks the numbers and flags in content/ (one line per failure). To be made a step of mac once it passes.
 content-check:
 	python3 -I content/audit.py
+	$(MAKE) --no-print-directory ui-newcomer-guided   # 16 Nov: both guided games played to the end, a step that cannot pass fails here
 
 # Build the Mac app into unity/build/mac.
 unity-mac: quiet

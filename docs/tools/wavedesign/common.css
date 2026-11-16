@@ -1,0 +1,41 @@
+/* Shared by the wave designer and the cast page: tooltip box, pinned sheet, defence pictures, tags. */
+.dots{display:flex;justify-content:center;gap:2px;margin-top:3px}
+.dots i{width:6px;height:6px;border-radius:50%;background:#3a4252;display:block}
+.dots i.on{background:#f97316}
+.def{position:relative;width:44px;height:44px;background:#1b2029;border:1px solid #3a4252;border-radius:8px}
+.def img.t{width:40px;height:40px;margin:1px}
+.def img.a{position:absolute;right:-3px;bottom:-3px;width:22px;height:22px;background:#12151c;border-radius:6px;border:1px solid #3a4252}
+.def.off{opacity:.3}
+.tip{position:relative;cursor:help}
+.pop{display:none !important}
+#tipbox{position:fixed;z-index:2147483000;display:none;width:360px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:#0b0e13;border:1px solid #4b5568;border-radius:10px;padding:10px;text-align:left;font-size:13px;color:#e6e9ef;box-shadow:0 8px 30px rgba(0,0,0,.7)}
+#tipbox.on{display:block}
+#sheet{position:fixed;inset:0;z-index:2147483600;display:none;background:rgba(5,7,10,.72);align-items:center;justify-content:center;padding:16px}
+#sheet.on{display:flex}
+#sheet .panel{position:relative;width:min(560px,100%);max-height:85vh;overflow:auto;background:#0b0e13;border:1px solid #64748b;border-radius:14px;padding:12px 14px 16px;color:#e6e9ef;font-size:14px;box-shadow:0 12px 50px rgba(0,0,0,.8)}
+#sheet .nav{position:sticky;top:-12px;z-index:1;display:flex;align-items:center;gap:8px;margin:-12px -14px 8px;padding:8px 10px;background:#0b0e13;border-bottom:1px solid #262c38}
+#sheet .nav .grow{flex:1;font-size:12px;color:#94a3b8}
+#sheet .nav button{font-size:18px;line-height:1;padding:4px 10px}
+#sheet .go{cursor:pointer;border-radius:8px}
+#sheet .go:hover{background:#1e293b}
+#sheet .go .def{outline:2px solid #3b82f6}
+.hint2{font-size:11px;color:#94a3b8;margin-top:8px}
+#tipbox .top,#sheet .top{display:flex;gap:10px;align-items:center}
+#tipbox .top img,#sheet .top img{width:56px;height:56px}
+#tipbox .top b,#sheet .top b{font-size:16px}
+#tipbox .row,#sheet .row{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+#tipbox .c,#sheet .c{background:#1b2029;border-radius:6px;padding:2px 7px;font-size:12px}
+#tipbox .c.r,#sheet .c.r{background:#3b1d1d;color:#fecaca}#tipbox .c.g,#sheet .c.g{background:#14361f;color:#bbf7d0}#tipbox .c.y,#sheet .c.y{background:#3a2e0c;color:#fde68a}
+#tipbox h4,#sheet h4{margin:9px 0 4px;font-size:12px;color:#aab3c2;text-transform:uppercase;letter-spacing:.04em}
+#tipbox ul,#sheet ul{margin:2px 0;padding-left:18px}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.pick{width:96px;text-align:center;font-size:11px}
+.pick .def{margin:0 auto}
+.pick .tag{display:inline-block;margin-top:2px;border-radius:5px;padding:0 5px;font-size:10px}
+.tag.calc{background:#1e3a5f;color:#bfdbfe}.tag.ms{background:#14532d;color:#bbf7d0}
+.fights{display:flex;flex-direction:column;gap:4px}.fight{display:flex;gap:8px;align-items:center;font-size:12px}.fight .def{flex:none}.tag.nm{background:#3a4252;color:#cbd5e1}
+.bad .def{opacity:.45}
+.small{font-size:11px;color:#94a3b8}
+@media (max-width:700px){
+ #tipbox{left:8px !important;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px)) !important;top:auto !important;width:auto;max-height:60vh;pointer-events:auto}
+}

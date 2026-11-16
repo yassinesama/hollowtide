@@ -17,6 +17,7 @@ img{max-width:100%}
 .pill.ok{background:#14532d;color:#bbf7d0}.pill.dirty{background:#713f12;color:#fde68a}.pill.new{background:#1e3a5f;color:#bfdbfe}.pill.err{background:#7f1d1d;color:#fecaca}
 button{font:inherit;color:#e6e9ef;background:#262c38;border:1px solid #3a4252;border-radius:8px;padding:6px 12px;cursor:pointer}
 button:hover{background:#323a4a}
+.lnk{color:#e6e9ef;text-decoration:none;background:#1e3a5f;border:1px solid #3b82f6;border-radius:8px;padding:6px 12px;font-weight:600}
 button.main{background:#15803d;border-color:#16a34a;font-weight:700}
 button.main:hover{background:#16a34a}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#aab3c2;margin-top:8px}
@@ -30,15 +31,50 @@ button.main:hover{background:#16a34a}
 .card .nm{font-size:11px;line-height:1.15;margin-top:2px;min-height:2.3em}
 .card.fly{border-color:#38bdf8}.card.shield{border-color:#eab308}.card.boss{border-color:#ef4444;background:#26161a}
 .card.sel{outline:3px solid #f8fafc;outline-offset:1px}
+/* Shared by the wave designer and the cast page: tooltip box, pinned sheet, defence pictures, tags. */
 .dots{display:flex;justify-content:center;gap:2px;margin-top:3px}
 .dots i{width:6px;height:6px;border-radius:50%;background:#3a4252;display:block}
 .dots i.on{background:#f97316}
-.marks{position:absolute;top:3px;right:4px;font-size:11px;display:flex;gap:2px}
-.defs{display:flex;flex-wrap:wrap;gap:4px}
 .def{position:relative;width:44px;height:44px;background:#1b2029;border:1px solid #3a4252;border-radius:8px}
 .def img.t{width:40px;height:40px;margin:1px}
 .def img.a{position:absolute;right:-3px;bottom:-3px;width:22px;height:22px;background:#12151c;border-radius:6px;border:1px solid #3a4252}
 .def.off{opacity:.3}
+.tip{position:relative;cursor:help}
+.pop{display:none !important}
+#tipbox{position:fixed;z-index:2147483000;display:none;width:360px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:#0b0e13;border:1px solid #4b5568;border-radius:10px;padding:10px;text-align:left;font-size:13px;color:#e6e9ef;box-shadow:0 8px 30px rgba(0,0,0,.7)}
+#tipbox.on{display:block}
+#sheet{position:fixed;inset:0;z-index:2147483600;display:none;background:rgba(5,7,10,.72);align-items:center;justify-content:center;padding:16px}
+#sheet.on{display:flex}
+#sheet .panel{position:relative;width:min(560px,100%);max-height:85vh;overflow:auto;background:#0b0e13;border:1px solid #64748b;border-radius:14px;padding:12px 14px 16px;color:#e6e9ef;font-size:14px;box-shadow:0 12px 50px rgba(0,0,0,.8)}
+#sheet .nav{position:sticky;top:-12px;z-index:1;display:flex;align-items:center;gap:8px;margin:-12px -14px 8px;padding:8px 10px;background:#0b0e13;border-bottom:1px solid #262c38}
+#sheet .nav .grow{flex:1;font-size:12px;color:#94a3b8}
+#sheet .nav button{font-size:18px;line-height:1;padding:4px 10px}
+#sheet .go{cursor:pointer;border-radius:8px}
+#sheet .go:hover{background:#1e293b}
+#sheet .go .def{outline:2px solid #3b82f6}
+.hint2{font-size:11px;color:#94a3b8;margin-top:8px}
+#tipbox .top,#sheet .top{display:flex;gap:10px;align-items:center}
+#tipbox .top img,#sheet .top img{width:56px;height:56px}
+#tipbox .top b,#sheet .top b{font-size:16px}
+#tipbox .row,#sheet .row{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+#tipbox .c,#sheet .c{background:#1b2029;border-radius:6px;padding:2px 7px;font-size:12px}
+#tipbox .c.r,#sheet .c.r{background:#3b1d1d;color:#fecaca}#tipbox .c.g,#sheet .c.g{background:#14361f;color:#bbf7d0}#tipbox .c.y,#sheet .c.y{background:#3a2e0c;color:#fde68a}
+#tipbox h4,#sheet h4{margin:9px 0 4px;font-size:12px;color:#aab3c2;text-transform:uppercase;letter-spacing:.04em}
+#tipbox ul,#sheet ul{margin:2px 0;padding-left:18px}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.pick{width:96px;text-align:center;font-size:11px}
+.pick .def{margin:0 auto}
+.pick .tag{display:inline-block;margin-top:2px;border-radius:5px;padding:0 5px;font-size:10px}
+.tag.calc{background:#1e3a5f;color:#bfdbfe}.tag.ms{background:#14532d;color:#bbf7d0}
+.fights{display:flex;flex-direction:column;gap:4px}.fight{display:flex;gap:8px;align-items:center;font-size:12px}.fight .def{flex:none}.tag.nm{background:#3a4252;color:#cbd5e1}
+.bad .def{opacity:.45}
+.small{font-size:11px;color:#94a3b8}
+@media (max-width:700px){
+ #tipbox{left:8px !important;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px)) !important;top:auto !important;width:auto;max-height:60vh;pointer-events:auto}
+}
+
+.marks{position:absolute;top:3px;right:4px;font-size:11px;display:flex;gap:2px}
+.defs{display:flex;flex-wrap:wrap;gap:4px}
 .grid{display:grid;grid-template-columns:170px minmax(0,1fr) minmax(0,1fr);gap:6px}
 .head{font-weight:700;padding:6px 8px;border-radius:8px;text-align:center}
 .head.a{background:#134e4a;color:#99f6e4}.head.b{background:#7c2d12;color:#fed7aa}
@@ -107,36 +143,6 @@ body.picking .cell .place{display:inline-block;font-size:12px;padding:4px 8px;ba
 .rt{border-collapse:collapse;font-size:12px;margin-top:4px}
 .rt td,.rt th{padding:2px 6px;text-align:right}.rt td:first-child,.rt th:first-child{text-align:left}
 .rt img{width:20px;height:20px;vertical-align:middle}
-.tip{position:relative;cursor:help}
-.pop{display:none !important}
-#tipbox{position:fixed;z-index:2147483000;display:none;width:360px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:#0b0e13;border:1px solid #4b5568;border-radius:10px;padding:10px;text-align:left;font-size:13px;color:#e6e9ef;box-shadow:0 8px 30px rgba(0,0,0,.7)}
-#tipbox.on{display:block}
-#sheet{position:fixed;inset:0;z-index:2147483600;display:none;background:rgba(5,7,10,.72);align-items:center;justify-content:center;padding:16px}
-#sheet.on{display:flex}
-#sheet .panel{position:relative;width:min(560px,100%);max-height:85vh;overflow:auto;background:#0b0e13;border:1px solid #64748b;border-radius:14px;padding:12px 14px 16px;color:#e6e9ef;font-size:14px;box-shadow:0 12px 50px rgba(0,0,0,.8)}
-#sheet .nav{position:sticky;top:-12px;z-index:1;display:flex;align-items:center;gap:8px;margin:-12px -14px 8px;padding:8px 10px;background:#0b0e13;border-bottom:1px solid #262c38}
-#sheet .nav .grow{flex:1;font-size:12px;color:#94a3b8}
-#sheet .nav button{font-size:18px;line-height:1;padding:4px 10px}
-#sheet .go{cursor:pointer;border-radius:8px}
-#sheet .go:hover{background:#1e293b}
-#sheet .go .def{outline:2px solid #3b82f6}
-.hint2{font-size:11px;color:#94a3b8;margin-top:8px}
-#tipbox .top,#sheet .top{display:flex;gap:10px;align-items:center}
-#tipbox .top img,#sheet .top img{width:56px;height:56px}
-#tipbox .top b,#sheet .top b{font-size:16px}
-#tipbox .row,#sheet .row{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-#tipbox .c,#sheet .c{background:#1b2029;border-radius:6px;padding:2px 7px;font-size:12px}
-#tipbox .c.r,#sheet .c.r{background:#3b1d1d;color:#fecaca}#tipbox .c.g,#sheet .c.g{background:#14361f;color:#bbf7d0}#tipbox .c.y,#sheet .c.y{background:#3a2e0c;color:#fde68a}
-#tipbox h4,#sheet h4{margin:9px 0 4px;font-size:12px;color:#aab3c2;text-transform:uppercase;letter-spacing:.04em}
-#tipbox ul,#sheet ul{margin:2px 0;padding-left:18px}
-.picks{display:flex;flex-wrap:wrap;gap:8px}
-.pick{width:96px;text-align:center;font-size:11px}
-.pick .def{margin:0 auto}
-.pick .tag{display:inline-block;margin-top:2px;border-radius:5px;padding:0 5px;font-size:10px}
-.tag.calc{background:#1e3a5f;color:#bfdbfe}.tag.ms{background:#14532d;color:#bbf7d0}
-.fights{display:flex;flex-direction:column;gap:4px}.fight{display:flex;gap:8px;align-items:center;font-size:12px}.fight .def{flex:none}.tag.nm{background:#3a4252;color:#cbd5e1}
-.bad .def{opacity:.45}
-.small{font-size:11px;color:#94a3b8}
 @media (max-width:700px){
  .layout{grid-template-columns:minmax(0,1fr)}
  .side{position:static;max-height:none}
@@ -150,7 +156,6 @@ body.picking .cell .place{display:inline-block;font-size:12px;padding:4px 8px;ba
  .chip img{width:26px;height:26px}
  .chip input{width:2.8em}
  .chip button{padding:0 5px}
- #tipbox{left:8px !important;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px)) !important;top:auto !important;width:auto;max-height:60vh;pointer-events:auto}
 }
 </style>
 </head>
@@ -159,6 +164,7 @@ body.picking .cell .place{display:inline-block;font-size:12px;padding:4px 8px;ba
   <h1>Abbey waves</h1>
   <span id="status" class="pill new">loading</span>
   <span class="grow"></span>
+  <a class="lnk" href="cast">Who is in the game</a>
   <button id="reset" type="button">Back to the proposal</button>
   <button id="save" class="main" type="button">Save</button>
 </div>
@@ -192,6 +198,12 @@ var CARD = {}; D.cards.forEach(function (c) { CARD[c.key] = c; });
 var DEF = {}; D.defs.forEach(function (d) { DEF[d.id] = d; });
 var waves = [], dirty = false, saved = null, picked = null, maxThreat = 1;
 
+// Shared by the wave designer and the cast page (docs/tools/wavedesign): helpers, the enemy and defence sheets, one
+// tooltip box over everything (stays open while the mouse is on it) and the pinned sheet (double click or long press,
+// pictures inside open their own sheet, back arrow). Needs D (cards, defs, icons, measured), CARD and DEF first.
+// A page adds its own kinds through EXTRA: tip(el), sheet(kind, id), ref(el) and busy() (true while dragging).
+var EXTRA = window.EXTRA || {};
+var PINNABLE = "[data-card], [data-def], [data-run], [data-sheet], .chip";
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
 function ic(name) { return D.icons[name] || ""; }
 function title(s) { return s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " "); }
@@ -262,6 +274,131 @@ function defSheet(d) {
   h += '<div class="hint2">From content\'s counters: worked out from the numbers, some checked in measured fights. Open an enemy for the details.</div>';
   return h;
 }
+
+
+// Tooltips: one box directly under body, fixed, above everything, filled from the tip's hidden .pop (or from its card)
+// and kept inside the screen on every side. Hover on a computer, tap on a phone; a tap elsewhere or Escape closes it.
+var tipbox = document.createElement("div"); tipbox.id = "tipbox"; document.body.appendChild(tipbox);
+var tipOf = null;
+function tipHtml(t) {
+  if (t.dataset.card && CARD[t.dataset.card]) return cardPop(CARD[t.dataset.card]);
+  if (t.dataset.def) return defSheet(defOf(t.dataset.def));
+  var x = EXTRA.tip && EXTRA.tip(t); if (x) return x;
+  for (var i = 0; i < t.children.length; i += 1) if (t.children[i].classList.contains("pop")) return t.children[i].innerHTML;
+  return "";
+}
+function placeTip() {
+  if (!tipOf) return;
+  if (window.innerWidth <= 700) { tipbox.style.left = ""; tipbox.style.top = ""; return; }
+  var r = tipOf.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+  var w = tipbox.offsetWidth, h = tipbox.offsetHeight;
+  var left = Math.min(Math.max(8, r.left), W - w - 8);
+  var top = r.bottom + 6;
+  if (top + h > H - 8) top = r.top - h - 6;
+  if (top < 8) { top = Math.min(Math.max(8, H - h - 8), Math.max(8, r.top)); left = r.right + 8 + w <= W - 8 ? r.right + 8 : Math.max(8, r.left - w - 8); }
+  tipbox.style.left = left + "px"; tipbox.style.top = top + "px";
+}
+function showTip(t) {
+  if (EXTRA.busy && EXTRA.busy()) return;
+  var html = tipHtml(t); if (!html) return;
+  tipOf = t; tipbox.innerHTML = html; tipbox.scrollTop = 0; tipbox.classList.add("on"); placeTip();
+}
+var hideTimer = null;
+function keepTip() { clearTimeout(hideTimer); hideTimer = null; }
+function hideTip() { keepTip(); tipOf = null; tipbox.classList.remove("on"); }
+function softHide() { keepTip(); hideTimer = setTimeout(hideTip, 350); }
+
+// The pinned sheet: a double click or a long press on anything with a sheet opens it in the middle of the screen.
+// Pictures inside open their own sheet; the back arrow walks back. x, Escape or a click outside close it.
+var sheet = document.createElement("div"); sheet.id = "sheet";
+sheet.innerHTML = '<div class="panel" role="dialog" aria-modal="true"><div class="nav"><button type="button" class="back" aria-label="back">&#8592;</button><span class="grow"></span><button type="button" class="close" aria-label="close">&#215;</button></div><div class="body"></div></div>';
+document.body.appendChild(sheet);
+var sheetStack = [];
+function sheetHtml(ref) {
+  var p = ref.split(":"), kind = p[0], id = p.slice(1).join(":");
+  if (kind === "card" && CARD[id]) return cardPop(CARD[id]);
+  if (kind === "def") return defSheet(defOf(id));
+  return (EXTRA.sheet && EXTRA.sheet(kind, id)) || "";
+}
+function refOf(t) {
+  if (!t) return null;
+  if (t.dataset.card) return "card:" + t.dataset.card;
+  if (t.dataset.def) return "def:" + t.dataset.def;
+  return (EXTRA.ref && EXTRA.ref(t)) || null;
+}
+function drawSheet() {
+  var ref = sheetStack[sheetStack.length - 1];
+  sheet.querySelector(".body").innerHTML = sheetHtml(ref);
+  sheet.querySelector(".back").hidden = sheetStack.length < 2;
+  sheet.querySelector(".grow").textContent = sheetStack.length > 1 ? "back" : "";
+  sheet.querySelector(".panel").scrollTop = 0;
+}
+function openSheet(ref, push) {
+  if (!ref || !sheetHtml(ref)) return;
+  hideTip();
+  if (push) sheetStack.push(ref); else sheetStack = [ref];
+  sheet.classList.add("on"); drawSheet();
+  sheet.querySelector(".close").focus({preventScroll: true});
+}
+function closeSheet() { sheet.classList.remove("on"); sheetStack = []; }
+sheet.addEventListener("click", function (e) {
+  e.stopPropagation();
+  if (e.target === sheet || e.target.closest(".close")) { closeSheet(); return; }
+  if (e.target.closest(".back")) { sheetStack.pop(); drawSheet(); return; }
+  var go = e.target.closest("[data-go]"); if (go) openSheet(go.dataset.go, true);
+});
+tipbox.addEventListener("click", function (e) {
+  var go = e.target.closest("[data-go]"); if (go) openSheet(go.dataset.go, false);
+});
+document.addEventListener("dblclick", function (e) {
+  if (sheet.contains(e.target)) return;
+  var t = e.target.closest(PINNABLE), ref = null;
+  if (t && t.classList.contains("chip")) ref = refOf(t.querySelector("[data-card]")); else ref = refOf(t);
+  if (ref) { e.preventDefault(); openSheet(ref, false); }
+});
+// A long press on a phone: hold still for half a second.
+var press = null;
+document.addEventListener("touchstart", function (e) {
+  var t = e.target.closest && e.target.closest(PINNABLE); if (!t || sheet.contains(t)) return;
+  var p = e.touches && e.touches[0];
+  press = {x: p ? p.clientX : 0, y: p ? p.clientY : 0, fired: false};
+  press.timer = setTimeout(function () { press.fired = true; openSheet(t.classList.contains("chip") ? refOf(t.querySelector("[data-card]")) : refOf(t), false); }, 500);
+}, {passive: true});
+document.addEventListener("touchmove", function (e) {
+  if (!press) return; var p = e.touches && e.touches[0];
+  if (!p || Math.abs(p.clientX - press.x) + Math.abs(p.clientY - press.y) > 10) { clearTimeout(press.timer); press = null; }
+}, {passive: true});
+document.addEventListener("touchend", function (e) {
+  if (!press) return; clearTimeout(press.timer);
+  if (press.fired) e.preventDefault();
+  press = null;
+});
+document.addEventListener("contextmenu", function (e) { if (sheet.classList.contains("on")) e.preventDefault(); });
+
+(function () {
+  var hover = matchMedia("(hover: hover)");
+  function tipAt(e) { return e.target.closest ? e.target.closest(".tip") : null; }
+  function inside(el) { return el && (tipbox.contains(el) || (tipOf && tipOf.contains(el))); }
+  document.addEventListener("mouseover", function (e) {
+    if (tipbox.contains(e.target)) { keepTip(); return; }
+    var t = tipAt(e); if (!t || !hover.matches) return;
+    keepTip(); if (t !== tipOf) showTip(t);
+  });
+  document.addEventListener("mouseout", function (e) {
+    if (!tipOf || inside(e.relatedTarget)) return;
+    if (tipbox.contains(e.target) || tipOf.contains(e.target)) softHide();
+  });
+  document.addEventListener("focusin", function (e) { var t = tipAt(e); if (t && t !== tipOf) showTip(t); });
+  document.addEventListener("click", function (e) {
+    if (tipbox.contains(e.target)) return;
+    var t = tipAt(e);
+    if (!t) { hideTip(); return; }
+    if (t === tipOf && !hover.matches) hideTip(); else showTip(t);
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (sheet.classList.contains("on")) closeSheet(); else hideTip(); } });
+  window.addEventListener("scroll", function (e) { if (!tipbox.contains(e.target)) placeTip(); }, true);
+  window.addEventListener("resize", placeTip);
+})();
 
 function drawTray() {
   ["tray", "btray"].forEach(function (id) {
@@ -547,132 +684,11 @@ function drawLive() {
   });
 }
 
-// Tooltips: one box directly under body, fixed, above everything, filled from the tip's hidden .pop (or from its card)
-// and kept inside the screen on every side. Hover on a computer, tap on a phone; a tap elsewhere or Escape closes it.
-var tipbox = document.createElement("div"); tipbox.id = "tipbox"; document.body.appendChild(tipbox);
-var tipOf = null;
-function tipHtml(t) {
-  if (t.dataset.card && CARD[t.dataset.card]) return cardPop(CARD[t.dataset.card]);
-  if (t.dataset.def) return defSheet(defOf(t.dataset.def));
-  if (t.dataset.run) return runHtml(+t.dataset.run) + '<div class="hint2">Double click (or press and hold) to pin it.</div>';
-  for (var i = 0; i < t.children.length; i += 1) if (t.children[i].classList.contains("pop")) return t.children[i].innerHTML;
-  return "";
-}
-function placeTip() {
-  if (!tipOf) return;
-  if (window.innerWidth <= 700) { tipbox.style.left = ""; tipbox.style.top = ""; return; }
-  var r = tipOf.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
-  var w = tipbox.offsetWidth, h = tipbox.offsetHeight;
-  var left = Math.min(Math.max(8, r.left), W - w - 8);
-  var top = r.bottom + 6;
-  if (top + h > H - 8) top = r.top - h - 6;
-  if (top < 8) { top = Math.min(Math.max(8, H - h - 8), Math.max(8, r.top)); left = r.right + 8 + w <= W - 8 ? r.right + 8 : Math.max(8, r.left - w - 8); }
-  tipbox.style.left = left + "px"; tipbox.style.top = top + "px";
-}
-function showTip(t) {
-  if (drag && drag.on) return;
-  var html = tipHtml(t); if (!html) return;
-  tipOf = t; tipbox.innerHTML = html; tipbox.scrollTop = 0; tipbox.classList.add("on"); placeTip();
-}
-var hideTimer = null;
-function keepTip() { clearTimeout(hideTimer); hideTimer = null; }
-function hideTip() { keepTip(); tipOf = null; tipbox.classList.remove("on"); }
-function softHide() { keepTip(); hideTimer = setTimeout(hideTip, 350); }
 
-// The pinned sheet: a double click or a long press on anything with a sheet opens it in the middle of the screen.
-// Pictures inside open their own sheet; the back arrow walks back. x, Escape or a click outside close it.
-var sheet = document.createElement("div"); sheet.id = "sheet";
-sheet.innerHTML = '<div class="panel" role="dialog" aria-modal="true"><div class="nav"><button type="button" class="back" aria-label="back">&#8592;</button><span class="grow"></span><button type="button" class="close" aria-label="close">&#215;</button></div><div class="body"></div></div>';
-document.body.appendChild(sheet);
-var sheetStack = [];
-function sheetHtml(ref) {
-  var p = ref.split(":"), kind = p[0], id = p.slice(1).join(":");
-  if (kind === "card" && CARD[id]) return cardPop(CARD[id]);
-  if (kind === "def") return defSheet(defOf(id));
-  if (kind === "run") return runHtml(+id);
-  return "";
-}
-function refOf(t) {
-  if (!t) return null;
-  if (t.dataset.card) return "card:" + t.dataset.card;
-  if (t.dataset.def) return "def:" + t.dataset.def;
-  if (t.dataset.run) return "run:" + t.dataset.run;
-  return null;
-}
-function drawSheet() {
-  var ref = sheetStack[sheetStack.length - 1];
-  sheet.querySelector(".body").innerHTML = sheetHtml(ref);
-  sheet.querySelector(".back").hidden = sheetStack.length < 2;
-  sheet.querySelector(".grow").textContent = sheetStack.length > 1 ? "back" : "";
-  sheet.querySelector(".panel").scrollTop = 0;
-}
-function openSheet(ref, push) {
-  if (!ref || !sheetHtml(ref)) return;
-  hideTip();
-  if (push) sheetStack.push(ref); else sheetStack = [ref];
-  sheet.classList.add("on"); drawSheet();
-  sheet.querySelector(".close").focus({preventScroll: true});
-}
-function closeSheet() { sheet.classList.remove("on"); sheetStack = []; }
-sheet.addEventListener("click", function (e) {
-  e.stopPropagation();
-  if (e.target === sheet || e.target.closest(".close")) { closeSheet(); return; }
-  if (e.target.closest(".back")) { sheetStack.pop(); drawSheet(); return; }
-  var go = e.target.closest("[data-go]"); if (go) openSheet(go.dataset.go, true);
-});
-tipbox.addEventListener("click", function (e) {
-  var go = e.target.closest("[data-go]"); if (go) openSheet(go.dataset.go, false);
-});
-document.addEventListener("dblclick", function (e) {
-  if (sheet.contains(e.target)) return;
-  var t = e.target.closest(".card, .chip, .def.tip, .run"), ref = null;
-  if (t && t.classList.contains("chip")) ref = refOf(t.querySelector(".ci")); else ref = refOf(t);
-  if (ref) { e.preventDefault(); openSheet(ref, false); }
-});
-// A long press on a phone: hold still for half a second.
-var press = null;
-document.addEventListener("touchstart", function (e) {
-  var t = e.target.closest && e.target.closest(".card, .chip .ci, .def.tip, .run"); if (!t || sheet.contains(t)) return;
-  var p = e.touches && e.touches[0];
-  press = {x: p ? p.clientX : 0, y: p ? p.clientY : 0, fired: false};
-  press.timer = setTimeout(function () { press.fired = true; openSheet(refOf(t), false); }, 500);
-}, {passive: true});
-document.addEventListener("touchmove", function (e) {
-  if (!press) return; var p = e.touches && e.touches[0];
-  if (!p || Math.abs(p.clientX - press.x) + Math.abs(p.clientY - press.y) > 10) { clearTimeout(press.timer); press = null; }
-}, {passive: true});
-document.addEventListener("touchend", function (e) {
-  if (!press) return; clearTimeout(press.timer);
-  if (press.fired) e.preventDefault();
-  press = null;
-});
-document.addEventListener("contextmenu", function (e) { if (sheet.classList.contains("on")) e.preventDefault(); });
-
-(function () {
-  var hover = matchMedia("(hover: hover)");
-  function tipAt(e) { return e.target.closest ? e.target.closest(".tip") : null; }
-  function inside(el) { return el && (tipbox.contains(el) || (tipOf && tipOf.contains(el))); }
-  document.addEventListener("mouseover", function (e) {
-    if (tipbox.contains(e.target)) { keepTip(); return; }
-    var t = tipAt(e); if (!t || !hover.matches) return;
-    keepTip(); if (t !== tipOf) showTip(t);
-  });
-  document.addEventListener("mouseout", function (e) {
-    if (!tipOf || inside(e.relatedTarget)) return;
-    if (tipbox.contains(e.target) || tipOf.contains(e.target)) softHide();
-  });
-  document.addEventListener("focusin", function (e) { var t = tipAt(e); if (t && t !== tipOf) showTip(t); });
-  document.addEventListener("click", function (e) {
-    if (tipbox.contains(e.target)) return;
-    var t = tipAt(e);
-    if (!t) { hideTip(); return; }
-    if (t === tipOf && !hover.matches) hideTip(); else showTip(t);
-  });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (sheet.classList.contains("on")) closeSheet(); else hideTip(); } });
-  window.addEventListener("scroll", function (e) { if (!tipbox.contains(e.target)) placeTip(); }, true);
-  window.addEventListener("resize", placeTip);
-})();
-
+EXTRA.tip = function (t) { return t.dataset.run ? runHtml(+t.dataset.run) + '<div class="hint2">Double click (or press and hold) to pin it.</div>' : ""; };
+EXTRA.sheet = function (kind, id) { return kind === "run" ? runHtml(+id) : ""; };
+EXTRA.ref = function (t) { return t.dataset.run ? "run:" + t.dataset.run : null; };
+EXTRA.busy = function () { return drag && drag.on; };
 drawTray();
 load();
 poll();

@@ -172,6 +172,12 @@ def enemy_card(key, e, boss):
     }
 
 
+def with_common(page):
+    """Put the shared tooltip, sheet and card code (common.css, common.js) into a page template."""
+    page = page.replace("/*COMMON_CSS*/", (HERE / "common.css").read_text())
+    return page.replace("/*COMMON_JS*/", (HERE / "common.js").read_text())
+
+
 def build():
     enemies = json.loads((CONTENT / "enemies.json").read_text())
     abbey = json.loads((CONTENT / "maps/abbey.json").read_text())
@@ -194,7 +200,7 @@ def build():
         "rifts": [{"id": "rift_a", "name": "Rift A", "where": "west"}, {"id": "rift_b", "name": "Rift B", "where": "south east",
                                                                            "opens": abbey["rifts"][1].get("opensNight", 0)}],
     }
-    page = (HERE / "page.html").read_text()
+    page = with_common((HERE / "page.html").read_text())
     page = page.replace("/*DATA*/", json.dumps(data, separators=(",", ":")))
     for bad in ("\u2014", "\u2013"):
         assert bad not in page, bad

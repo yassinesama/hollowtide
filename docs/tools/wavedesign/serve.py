@@ -2,6 +2,8 @@
 """Serve the abbey wave designer on http://127.0.0.1:8795/ and save what Yassine places.
 
 Usage: serve.py [port]   (make waves)
+Second page: the cast at /cast (cast.py), rebuilt on every open so new pictures from shift-world show at once; its
+pictures are served from unity/Logs/cast at /cast-img/<file>.
 Rebuilds docs/wave-designer.html on start, then serves it. GET /api/load returns content/maps/abbey-waves-design.json
 (404 until the first save, and the page then shows the proposal); POST /api/save checks the shape and writes that file,
 keeping the previous one as abbey-waves-design.prev.json, then runs shift-content's abbey map maker (MAKER) so
@@ -32,6 +34,7 @@ LIVE = pathlib.Path(os.environ.get("WAVES_LIVE", ROOT / "live"))  # a test point
 COMMANDS = {"retry_night"}
 sys.path.insert(0, str(HERE))
 import build  # noqa: E402
+import cast  # noqa: E402
 
 
 def log(msg):
@@ -100,6 +103,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path in ("/", "/index.html", "/wave-designer.html"):
             self.send(200, PAGE.read_bytes(), "text/html")
+        elif path in ("/cast", "/cast.html"):
+            try:
+                page = cast.build_page()
+                (ROOT / "docs/cast.html").write_text(page)
+            except Exception as e:  # show the reason on the page instead of a dead link
+                log("cast page failed: %r" % e)
+                self.send(500, "<p style='font:16px sans-serif'>The cast page could not be built: %s</p>" % e, "text/html")
+                return
+            self.send(200, page, "text/html")
+        elif path.startswith("/cast-img/"):
+            name = path[len("/cast-img/"):]
+            f = cast.SHOTS / name
+            if "/" in name or ".." in name or not name.endswith(".png") or not f.is_file():
+                self.send(404, '{"error":"no such picture"}')
+            else:
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(f.stat().st_size))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(f.read_bytes())
         elif path == "/api/live":
             self.send(200, json.dumps(live()))
         elif path == "/api/load":

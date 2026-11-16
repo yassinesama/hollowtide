@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hollowtide Cast</title>
+<style>
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:#12151c;color:#e6e9ef;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:0 max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+h1{font-size:20px;margin:0}
+h2{font-size:15px;margin:22px 0 8px;color:#aab3c2;font-weight:600;letter-spacing:.04em;text-transform:uppercase;display:flex;gap:8px;align-items:center}
+h2 .cnt{background:#262c38;border-radius:999px;padding:0 8px;font-size:12px;color:#e6e9ef}
+img{max-width:100%}
+button{font:inherit;color:#e6e9ef;background:#262c38;border:1px solid #3a4252;border-radius:8px;padding:6px 12px;cursor:pointer}
+.bar{position:sticky;top:0;z-index:30;background:#12151c;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #262c38}
+.bar .grow{flex:1}
+.lnk{color:#e6e9ef;text-decoration:none;background:#1e3a5f;border:1px solid #3b82f6;border-radius:8px;padding:6px 12px;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#aab3c2;margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.group{margin-top:12px;border-radius:12px;overflow:hidden;background:#0b0e13;border:1px solid #262c38;cursor:zoom-in}
+.group img{display:block;width:100%;height:auto}
+.group.none{cursor:default;padding:30px;text-align:center;color:#94a3b8;border-style:dashed}
+.cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.pc{background:#1b2029;border:2px solid #3a4252;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.pc.boss{border-color:#ef4444;background:#26161a}.pc.ours{border-color:#3b82f6;background:#141d2e}
+.pc.never{opacity:.8;border-style:dashed}
+.shots{display:grid;grid-template-columns:2fr 1fr;gap:4px}
+.shots .s{background:#0b0e13;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:zoom-in;aspect-ratio:1/1}
+.shots .s img{width:100%;height:100%;object-fit:contain;display:block}
+.shots .s.none{cursor:default}
+.shots .s.none img{width:60%;height:60%}
+.shots .big{grid-row:1/3}
+.shots .lab{position:relative}
+.shots .lab span{position:absolute;left:3px;bottom:2px;font-size:10px;color:#94a3b8;background:rgba(11,14,19,.8);border-radius:4px;padding:0 3px}
+.nm{font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px}
+.nm img{width:24px;height:24px}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.t{border-radius:6px;padding:1px 7px;font-size:11px;font-weight:600}
+.t.valley{background:#14532d;color:#bbf7d0}.t.abbey{background:#134e4a;color:#99f6e4}
+.t.never{background:#3a4252;color:#e2e8f0}.t.warn{background:#713f12;color:#fde68a}.t.wait{background:#1e293b;color:#94a3b8}
+.zoom img{width:100%;height:auto;border-radius:10px;background:#12151c}
+/*COMMON_CSS*/
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Who is in the game</h1>
+  <span class="grow"></span>
+  <a class="lnk" href="./">Wave designer</a>
+</div>
+<div class="legend">
+  <span><i class="sw" style="background:#14532d"></i>sent in the valley</span>
+  <span><i class="sw" style="background:#134e4a"></i>sent in the abbey</span>
+  <span><i class="sw" style="background:#3a4252"></i>no map sends it</span>
+  <span><i class="sw" style="background:#713f12"></i>looks wrong or a stand-in</span>
+  <span><i class="sw" style="background:#ef4444"></i>boss</span>
+  <span><i class="sw" style="background:#3b82f6"></i>your side</span>
+  <span class="tip" tabindex="0">&#9432; how to use<span class="pop">Each card is one character from the built game: standing (big), walking and attacking. Click a picture to see it large. Hover or tap a card for its numbers; double click it (press and hold on a phone) to pin its sheet, then click the pictures in it to move to the defence or enemy they show. The pictures are taken from the game by shift-world.</span></span>
+</div>
+<div id="group"></div>
+<h2>Enemies <span class="cnt" id="ne"></span></h2>
+<div class="cast" id="enemies"></div>
+<h2>Bosses <span class="cnt" id="nb"></span></h2>
+<div class="cast" id="bosses"></div>
+<h2>Your side <span class="cnt" id="no"></span></h2>
+<div class="cast" id="ours"></div>
+<script>
+var D = /*DATA*/;
+var CARD = {}; D.cards.forEach(function (c) { CARD[c.key] = c; });
+var DEF = {}; D.defs.forEach(function (d) { DEF[d.id] = d; });
+/*COMMON_JS*/
+
+function shot(url, cls, label) {
+  if (!url) return '<div class="s none ' + cls + ' lab"><img src="' + D.question + '" alt="no picture yet">' + (label ? "<span>" + label + "</span>" : "") + "</div>";
+  return '<div class="s ' + cls + ' lab" data-zoom="' + esc(url) + '" data-label="' + esc(label || "standing") + '"><img src="' + esc(url) + '" alt="' + esc(label || "") + '" loading="lazy">' + (label ? "<span>" + label + "</span>" : "") + "</div>";
+}
+function tagsOf(p) {
+  var h = "";
+  if (!p.ours) {
+    var s = p.sends || {}, maps = Object.keys(s);
+    if (!maps.length) h += '<span class="t never">never sent by any map</span>';
+    maps.forEach(function (m) {
+      var note = (p.notes || {})[m];
+      h += '<span class="t ' + m + '">in ' + (D.mapWord[m] || m) + (note ? ": " + esc(note) : s[m] === 0 ? " from the opening night" : " from night " + s[m]) + "</span>";
+    });
+  }
+  p.warn.forEach(function (w) { h += '<span class="t warn">&#9888; ' + esc(w) + "</span>"; });
+  if (!p.seen) h += '<span class="t wait">' + (D.worldSeen ? "not in the picture list" : "pictures not taken yet") + "</span>";
+  return h;
+}
+function person(p) {
+  var never = !p.ours && !Object.keys(p.sends || {}).length;
+  var attr = p.ours ? 'data-def="' + p.kind + '"' : 'data-card="' + p.kind + '"';
+  var icon = p.ours ? (DEF[p.kind] ? DEF[p.kind].icon : "") : "Enemies/" + p.kind;
+  var h = '<div class="pc tip ' + (p.boss ? "boss " : "") + (p.ours ? "ours " : "") + (never ? "never" : "") + '" tabindex="0" ' + attr + ">";
+  h += '<div class="shots">' + shot(p.shots.stand, "big", "") + shot(p.shots.walk, "", "walk") + shot(p.shots.attack, "", "attack") + "</div>";
+  h += '<div class="nm">' + (ic(icon) ? '<img src="' + ic(icon) + '" alt="">' : "") + esc(p.name) + "</div>";
+  h += '<div class="tags">' + tagsOf(p) + "</div></div>";
+  return h;
+}
+function draw() {
+  var en = D.people.filter(function (p) { return !p.ours && !p.boss; }), bo = D.people.filter(function (p) { return p.boss; }), us = D.people.filter(function (p) { return p.ours; });
+  document.getElementById("enemies").innerHTML = en.map(person).join("");
+  document.getElementById("bosses").innerHTML = bo.map(person).join("");
+  document.getElementById("ours").innerHTML = us.map(person).join("");
+  document.getElementById("ne").textContent = en.length; document.getElementById("nb").textContent = bo.length; document.getElementById("no").textContent = us.length;
+  document.getElementById("group").innerHTML = D.group ? '<div class="group" data-zoom="' + D.group + '" data-label="everyone together"><img src="' + D.group + '" alt="every character together"></div>' : '<div class="group none">The group picture is not taken yet. shift-world takes it from the built game.</div>';
+}
+function personOf(kind) { return D.people.filter(function (p) { return p.kind === kind; })[0]; }
+function worldLines(p) {
+  if (!p) return "";
+  var h = "<h4>From the built game</h4>";
+  h += '<div class="shots" style="max-width:360px">' + shot(p.shots.stand, "big", "") + shot(p.shots.walk, "", "walk") + shot(p.shots.attack, "", "attack") + "</div>";
+  h += '<div class="tags" style="margin-top:6px">' + tagsOf(p) + "</div>";
+  if (p.world.length) h += "<ul>" + p.world.map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + "</ul>";
+  return h;
+}
+EXTRA.sheet = function (kind, id) {
+  if (kind === "img") return '<div class="zoom"><img src="' + esc(id) + '" alt=""></div>';
+  return "";
+};
+// Add the game pictures and world's notes to the enemy and defence sheets on this page.
+var baseCard = cardPop, baseDef = defSheet;
+cardPop = function (c) { return baseCard(c) + worldLines(personOf(c.key)); };
+defSheet = function (d) { return baseDef(d) + worldLines(personOf(d.id)); };
+// A click on a picture opens it large; it runs before the tooltip's own click.
+document.addEventListener("click", function (e) {
+  var z = e.target.closest && e.target.closest("[data-zoom]");
+  if (!z || sheet.contains(z)) return;
+  e.stopPropagation(); e.preventDefault();
+  openSheet("img:" + z.dataset.zoom, false);
+}, true);
+draw();
+</script>
+</body>
+</html>

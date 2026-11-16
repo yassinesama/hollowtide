@@ -35,6 +35,12 @@ namespace Hollowtide.UI
         Slider batchSlider; Text batchLabel; float batchPending = -1f, batchSent, batchTouched;
         Slider radiusSlider; Text radiusLabel; float radiusPending = -1f, radiusSent, radiusTouched;
         RectTransform mapBox;
+        // Next night: one row per enemy kind, its whole night's count changed with the buttons (DebugSetNextNight).
+        class NightRow { public string kind; public Text label; public int live, shown = -1; public float touched = -10f; }
+        readonly List<NightRow> nightRows = new List<NightRow>();
+        RectTransform nextBox;
+        Text nextEmpty;
+        string nextKinds;
         System.Action<string> restartOn;
         readonly List<(string id, Image frame, Text text, string label)> mapButtons = new List<(string, Image, Text, string)>();
         int mapsShown = -1;
@@ -102,19 +108,25 @@ namespace Hollowtide.UI
             // Maps: a new run on that map.
             // Maps: every map the game offers (made by hand or generated), the current one marked.
             // The list is rebuilt when the game offers more maps.
-            Header("Map: start a new run on");
-            mapBox = UiKit.Rect("maps", content);
+            Chapter("Map");
+            Header("Start a new run on");
+            mapBox = UiKit.Rect("maps", body);
             var mv = mapBox.gameObject.AddComponent<VerticalLayoutGroup>();
             mv.spacing = 4; mv.childControlWidth = true; mv.childControlHeight = true; mv.childForceExpandWidth = true; mv.childForceExpandHeight = false;
-            mapBox.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             this.restartOn = restartOn;
             // Restart this map at a ring: every stage of the game, without playing up to it.
             Header("Restart this map at ring");
             var ringRow = Row();
             for (int r = 0; r < 4; r++) { int ring = r; ringFrames[r] = SmallButton(ringRow, "Ring " + r, () => RestartAtRing?.Invoke(ring)); }
 
+            // The coming night's enemies, each count changeable (16 Nov): rows follow the game's list.
+            Chapter("Next night");
+            nextBox = body;
+            nextEmpty = UiKit.Label("none", body, "Not known yet: an endless map, or the night is already on.", 12, UiKit.TextDim, TextAnchor.MiddleLeft, true);
+            nextEmpty.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH;
+
             // Enemies.
-            Header("Enemies: spawn at the rifts");
+            Chapter("Enemies: spawn at the rifts");
             riftRow = Row();
             allRifts = SmallButton(riftRow, "All rifts", () => riftChoice = -1);
             foreach (var kind in catalog.enemyOrder)
@@ -130,12 +142,12 @@ namespace Hollowtide.UI
             }
 
             // Monsters per minute.
-            Header("Keep spawning (a minute)");
+            Chapter("Keep spawning");
             foreach (var kind in catalog.enemyOrder)
             {
                 if (!catalog.Open(kind)) continue;
                 var r = new Rate { kind = kind };
-                var row = UiKit.Rect("rate " + kind, content);
+                var row = UiKit.Rect("rate " + kind, body);
                 row.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH + 6;
                 r.label = UiKit.Label("label", row, "", 12, UiKit.Text, TextAnchor.UpperLeft, true);
                 r.label.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(4, 0), new Vector2(-8, 16));
@@ -145,7 +157,7 @@ namespace Hollowtide.UI
             }
             // Keep spawning comes out in batches, this many seconds apart.
             {
-                var row = UiKit.Rect("spawn batch", content);
+                var row = UiKit.Rect("spawn batch", body);
                 row.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH + 6;
                 batchLabel = UiKit.Label("label", row, "", 12, UiKit.Text, TextAnchor.UpperLeft, true);
                 batchLabel.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(4, 0), new Vector2(-8, 16));
@@ -154,33 +166,34 @@ namespace Hollowtide.UI
             }
             // Wave size: every night's waves times this, on any map.
             {
-                var row = UiKit.Rect("wave size", content);
+                var row = UiKit.Rect("wave size", body);
                 row.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH + 6;
                 waveLabel = UiKit.Label("label", row, "", 12, UiKit.Text, TextAnchor.UpperLeft, true);
                 waveLabel.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(4, 0), new Vector2(-8, 16));
                 waveSlider = UiKit.Slider(row, 0f, 10f, v => { wavePending = Mathf.Round(v * 4f) / 4f; waveTouched = Time.unscaledTime; });
                 waveSlider.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(4, 2), new Vector2(-8, 14));
             }
-            // Build circle round the hero, in tiles; 0 turns it off.
+            Wide("Stop all spawning", () =>
             {
-                var row = UiKit.Rect("build circle", content);
+                foreach (var r in rates) { r.pending = -1f; r.slider.SetValueWithoutNotify(0); r.lastTouched = Time.unscaledTime; send(new DebugSetSpawnRate { kind = r.kind, perMinute = 0 }); }
+            });
+
+            // Build circle round the hero, in tiles; 0 turns it off.
+            Chapter("Build circle");
+            {
+                var row = UiKit.Rect("build circle", body);
                 row.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH + 6;
                 radiusLabel = UiKit.Label("label", row, "", 12, UiKit.Text, TextAnchor.UpperLeft, true);
                 radiusLabel.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(4, 0), new Vector2(-8, 16));
                 radiusSlider = UiKit.Slider(row, 0f, 200f, v => { radiusPending = Mathf.Round(v); radiusTouched = Time.unscaledTime; });
                 radiusSlider.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(4, 2), new Vector2(-8, 14));
             }
-            Wide("Stop all spawning", () =>
-            {
-                foreach (var r in rates) { r.pending = -1f; r.slider.SetValueWithoutNotify(0); r.lastTouched = Time.unscaledTime; send(new DebugSetSpawnRate { kind = r.kind, perMinute = 0 }); }
-            });
-
             // Units.
             bool anyUnit = false;
             foreach (var kind in catalog.unitKinds) if (catalog.UnitOpen(kind)) anyUnit = true;
             if (anyUnit)
             {
-                Header("Units: spawn at the hero");
+                Chapter("Units: spawn at the hero");
                 foreach (var kind in catalog.unitKinds)
                 {
                     if (!catalog.UnitOpen(kind)) continue;
@@ -190,6 +203,7 @@ namespace Hollowtide.UI
             }
 
             // Items.
+            Chapter("Pile and core");
             Header("Give 100 to the pile");
             Wide("Core: one level up", () => send(new DebugSetCoreLevel { level = state().hearthfire.level + 1 }));
             Wide("Rich: 1000 of everything", () => { foreach (var richItem in catalog.pileOrder) send(new DebugGive { item = richItem, count = 1000 }); });
@@ -207,7 +221,7 @@ namespace Hollowtide.UI
             }
 
             // Time.
-            Header("Time");
+            Chapter("Time");
             var phases = Row();
             foreach (var ph in new[] { "Day", "Dusk", "Night" }) { string p = ph; SmallButton(phases, p, () => send(new DebugSetPhase { phase = p })); }
             var seasons = Row();
@@ -215,14 +229,14 @@ namespace Hollowtide.UI
             Wide("Skip the night (kill all, go to dawn)", () => send(new DebugSkipNight()));
 
             // Cheats, shown as on or off.
-            Header("Cheats");
+            Chapter("Cheats");
             Toggle("Core cannot fall", () => fireImmortal, v => { fireImmortal = v; send(new DebugFireImmortal { on = v }); });
             Toggle("Reveal the whole map", () => revealAll, v => { revealAll = v; send(new DebugRevealAll { on = v }); });
             Toggle("Hero cannot die", () => godMode, v => { godMode = v; send(new DebugHeroGodMode { on = v }); });
             Toggle("Endless pile", () => endlessPile, v => { endlessPile = v; send(new DebugEndlessPile { on = v }); });
 
             // Frame cap: 30 saves battery and heat, 60 is smoother.
-            Header("Frame cap");
+            Chapter("Frame cap");
             var capRow = Row();
             foreach (var fps in new[] { 30, 60 })
             {
@@ -231,7 +245,7 @@ namespace Hollowtide.UI
                 refreshers.Add(() => Highlight(b, game != null && game.FrameCap == f));
             }
 
-            Header("Fight");
+            Chapter("Fight");
             Wide("Kill all enemies", () => send(new DebugKillAllEnemies()));
             Wide("Fill every tower hopper", () => send(new DebugFillHoppers()));
 
@@ -249,18 +263,49 @@ namespace Hollowtide.UI
             { "DebugSpawnEnemy", "Spawn enemy" }, { "DebugSpawnUnit", "Spawn unit" }, { "DebugGive", "Give" },
             { "DebugSetPhase", "Jump the clock" }, { "DebugSetSeason", "Change the season" }, { "DebugSkipNight", "Skip the night" },
             { "DebugFireImmortal", "Core cannot fall" }, { "DebugRevealAll", "Reveal the map" }, { "DebugKillAllEnemies", "Kill all enemies" },
-            { "DebugHeroGodMode", "Hero cannot die" }, { "DebugEndlessPile", "Endless pile" }, { "DebugFillHoppers", "Fill hoppers" }, { "DebugWaveMultiplier", "Wave size" }, { "DebugBuildRadius", "Build circle" }, { "DebugSetSpawnRate", "Spawn rate" },
+            { "DebugHeroGodMode", "Hero cannot die" }, { "DebugEndlessPile", "Endless pile" }, { "DebugFillHoppers", "Fill hoppers" }, { "DebugWaveMultiplier", "Wave size" }, { "DebugBuildRadius", "Build circle" }, { "DebugSetSpawnRate", "Spawn rate" }, { "DebugSetNextNight", "Next night" },
         };
+
+        // A chapter: a header button that opens or closes everything under it, remembered between games
+        // (16 Nov: the panel had grown too long to scroll). Rows made after it go inside it.
+        RectTransform body;
+        void Chapter(string title)
+        {
+            string key = "hollowtide.admin.open." + title;
+            var head = UiKit.Button("chapter " + title, content, null, 13, null);
+            head.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH;
+            var label = UiKit.Label("text", head.transform, "", 13, UiKit.Gold, TextAnchor.MiddleLeft, true);
+            label.rectTransform.Fill();
+            label.rectTransform.offsetMin = new Vector2(10, 0);
+            var box = UiKit.Rect("chapter " + title + " body", content);
+            var v = box.gameObject.AddComponent<VerticalLayoutGroup>();
+            v.spacing = 4; v.padding = new RectOffset(8, 0, 0, 6);
+            v.childControlWidth = true; v.childControlHeight = true; v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+            void Show(bool open)
+            {
+                box.gameObject.SetActive(open);
+                label.text = (open ? "-   " : "+   ") + title;
+            }
+            Show(PlayerPrefs.GetInt(key, 0) == 1);
+            head.onClick.AddListener(() =>
+            {
+                bool open = !box.gameObject.activeSelf;
+                Show(open);
+                PlayerPrefs.SetInt(key, open ? 1 : 0);
+                PlayerPrefs.Save();
+            });
+            body = box;
+        }
 
         void Header(string text)
         {
-            var t = UiKit.Label("header", content, text, 13, UiKit.Gold, TextAnchor.LowerLeft, true);
+            var t = UiKit.Label("header", body, text, 12, UiKit.TextDim, TextAnchor.LowerLeft, true);
             t.gameObject.AddComponent<LayoutElement>().preferredHeight = 24;
         }
 
         RectTransform Row()
         {
-            var r = UiKit.Rect("row", content);
+            var r = UiKit.Rect("row", body);
             r.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH;
             var h = r.gameObject.AddComponent<HorizontalLayoutGroup>();
             h.spacing = 4; h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = true; h.childForceExpandHeight = true;
@@ -310,10 +355,56 @@ namespace Hollowtide.UI
             return catalog.Words.Refused(reason);
         }
 
+        // The rows follow the kinds the game lists for the coming night; a count just changed here shows
+        // for a moment before the game's answer replaces it.
+        void RefreshNextNight(UiState s)
+        {
+            var plan = AdminPlan.NextNight(s.nextNight);
+            string kinds = string.Join(",", plan.ConvertAll(x => x.kind));
+            if (kinds != nextKinds)
+            {
+                nextKinds = kinds;
+                foreach (var r in nightRows) Object.Destroy(r.label.transform.parent.gameObject);
+                nightRows.Clear();
+                foreach (var g in plan)
+                {
+                    var r = new NightRow { kind = g.kind };
+                    var row = UiKit.Rect("next " + g.kind, nextBox);
+                    row.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH;
+                    var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+                    h.spacing = 3; h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = false; h.childForceExpandHeight = true;
+                    r.label = UiKit.Label("label", row, "", 12, UiKit.Text, TextAnchor.MiddleLeft, true);
+                    r.label.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+                    foreach (int step in AdminPlan.Steps)
+                    {
+                        int d = step;
+                        var b = UiKit.Button((d > 0 ? "+" : "") + d, row, (d > 0 ? "+" : "") + d, 11, () =>
+                        {
+                            int from = r.shown >= 0 && Time.unscaledTime - r.touched < 1.5f ? r.shown : r.live;
+                            r.shown = Mathf.Max(0, from + d);
+                            r.touched = Time.unscaledTime;
+                            send(new DebugSetNextNight { enemy = r.kind, count = r.shown });
+                        });
+                        b.gameObject.AddComponent<LayoutElement>().preferredWidth = 34;
+                    }
+                    nightRows.Add(r);
+                }
+            }
+            nextEmpty.gameObject.SetActive(nightRows.Count == 0);
+            foreach (var r in nightRows)
+            {
+                var g = plan.Find(x => x.kind == r.kind);
+                r.live = g.total;
+                int n = r.shown >= 0 && Time.unscaledTime - r.touched < 1.5f ? r.shown : r.live;
+                r.label.text = AdminPlan.Words(catalog.EnemyName(r.kind), n);
+            }
+        }
+
         // Called every frame while open: rift buttons follow the map, toggles show on or off.
         public void Refresh(UiState s, Vector2 hearthfire)
         {
             if (!Open) return;
+            RefreshNextNight(s);
             if (s.rifts.Count != riftCount)
             {
                 riftCount = s.rifts.Count;

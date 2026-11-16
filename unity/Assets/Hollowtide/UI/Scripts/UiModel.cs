@@ -416,6 +416,7 @@ namespace Hollowtide.UI
     public sealed class DebugWaveMultiplier : UiCommand { public float multiplier; }
     public sealed class DebugBuildRadius : UiCommand { public float tiles; }   // 0 (off) to 200
     public sealed class DebugSetSpawnBatch : UiCommand { public int seconds; }   // 1 to 60
+    public sealed class DebugSetNextNight : UiCommand { public string enemy; public int count; }   // the coming night only: that kind's count for the whole night over every open rift, 0 takes it out (16 Nov, same meaning as content's nights file; needs sim and the bridge)
     // One belt tile: 1 m from pos toward toSide (0 north, 1 east, 2 south, 3 west); joins an open
     // end at pos, and its far end links like any belt end (the sim's PlaceBeltPiece).
     // Upgrade a placed building to stone (double health); refusals no_stone, already_stone.

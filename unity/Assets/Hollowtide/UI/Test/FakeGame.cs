@@ -1093,6 +1093,23 @@ namespace Hollowtide.UI.Test
                     }
                     return UiResult.Ok;
                 }
+                case DebugSetNextNight nn:
+                {
+                    // Like the sim should: the whole night's count of that kind, spread over its groups by their share.
+                    if (State.clock.phase == UiPhase.Night) return UiResult.No("night_started");
+                    var mine = State.nextNight.FindAll(g => g.enemy == nn.enemy);
+                    if (mine.Count == 0) return UiResult.No("unknown_kind");
+                    if (!commit) return UiResult.Ok;
+                    int left = Mathf.Max(0, nn.count);
+                    for (int i = 0; i < mine.Count; i++)
+                    {
+                        var g = mine[i];
+                        int swarms = Mathf.Max(1, g.swarms), share = i == mine.Count - 1 ? left : left / (mine.Count - i);
+                        g.count = Mathf.CeilToInt(share / (float)swarms);
+                        left -= Mathf.Min(left, g.count * swarms);
+                    }
+                    return UiResult.Ok;
+                }
                 case DebugWaveMultiplier wm:
                     if (commit) State.waveMultiplier = Mathf.Max(0f, wm.multiplier);
                     return UiResult.Ok;

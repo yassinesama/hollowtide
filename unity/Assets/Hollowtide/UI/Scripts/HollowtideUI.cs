@@ -1386,10 +1386,10 @@ namespace Hollowtide.UI
                 bool fork = row != null && row.mode == PlaceMode.Junction;
                 bool focus = b == hoverBuilding || (!selection.SelectedIsUnit && b.id == selection.SelectedId);
                 bool show = all || focus;
-                if ((!show && !fork) || (IsSeen != null && !IsSeen(b.pos))) continue;
+                if (!show || (IsSeen != null && !IsSeen(b.pos))) continue;
                 float size = row != null ? row.size : PlacementTool.Tile;
                 bool known = Game.TryLinks(b.id, arrowLinks);
-                if (fork) { ForkArrows(b, size, focus, known ? arrowLinks : null); if (!show) continue; }
+                if (fork) ForkArrows(b, size, focus, known ? arrowLinks : null);
                 if (known)
                     foreach (var l in arrowLinks)
                         if (!fork || !l.outFlow) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, SideMath.SimToAngle(l.side), !l.outFlow);
@@ -1397,10 +1397,10 @@ namespace Hollowtide.UI
             socketGhost.End();
         }
 
-        // Junctions show where they send at all times (16 Nov, Yassine: "on the overflow, I should see the yellow arrow ...
-        // always there"), in yellow. The overflow's front, where everything goes first, is a solid arrow; the ways it spills
-        // into once the front is full are hollow ones. A plain junction's ways out are solid, it shares fairly. Hovered or
-        // selected, they are drawn bigger.
+        // A junction's ways out in gold on the hovered or selected junction (16 Nov, Yassine: "on the overflow, I should see
+        // the yellow arrow", then "not always visible, when you click on the junction itself"). The overflow's front, where
+        // everything goes first, is a solid arrow; the ways it spills into once the front is full are hollow ones. A plain
+        // junction's ways out are solid, it shares fairly. Selected or hovered, drawn bigger than with a tool in hand.
         void ForkArrows(UiBuilding b, float size, bool focus, List<UiPieceLink> links)
         {
             float scale = focus ? 1.5f : 1.15f;

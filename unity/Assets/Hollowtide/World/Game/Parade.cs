@@ -2126,15 +2126,33 @@ namespace Hollowtide.World
                 for (int f = 0; f < 5; f++) yield return null;
                 Debug.Log($"parade {scene}: picture {file} ({Light()})");
             }
+            // The night lasts only while enemies are out (the abbey's nights end when cleared: 18:19, the pictures after a clear came
+            // out in day light). So the three groups come out together and stay; each picture aims at one of them.
             float play = rig.Distance > 20f ? rig.Distance : 40f;   // his own play height: the camera's distance as the game left it
-            var one = new[] { hx };
-            yield return Group(one, (sl, x) => 1, "1-night-play-height", play, 0f);
-            yield return Group(one, (sl, x) => 2, "2-full-moon-play-height", play, 0f);
-            yield return Group(one, (sl, x) => 3, "3-blood-moon-play-height", play, 0f);
-            var three = new[] { hx - 6f, hx, hx + 6f };
-            yield return Group(three, (sl, x) => x < hx - 3f ? 1 : x < hx + 3f ? 2 : 3, "4-side-by-side-night-full-blood", play, 0f);
-            // One close from the front: the runners walk north to the fire, so the camera stands north of them looking south.
-            yield return Group(one, (sl, x) => 3, "5-blood-moon-close-front", 10f, 180f);
+            float[] gx = { hx - 7f, hx, hx + 7f };
+            CrowdRenderer.FormOverride = (sl, x) => x < hx - 3.5f ? 1 : x < hx + 3.5f ? 2 : 3;
+            // Stopped at once where they come in (18:35: during the wait for the light they ran to the fire and bunched there);
+            // the light eases on the screen's own clock, so it reaches full night while the game stands still.
+            foreach (var x in gx) Spawn("runner", x, hy - 9f, 6, 1f);
+            yield return new WaitForSeconds(0.25f);
+            Pause();
+            Send(new DebugSetPhase { phase = "Night" }, "night again");
+            yield return new WaitForSeconds(5f);
+            IEnumerator Snap(string file, Vector3 aim, float dist, float yaw)
+            {
+                rig.Yaw = yaw; rig.Jump(aim, dist);
+                for (int f = 0; f < 30; f++) yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file + ".png"));
+                yield return new WaitForEndOfFrame();
+                for (int f = 0; f < 5; f++) yield return null;
+                Debug.Log($"parade {scene}: picture {file} ({Light()})");
+            }
+            yield return Snap("4-side-by-side-night-full-blood", WorldKit.ToWorld(hx, hy - 9f), play, 0f);
+            yield return Snap("1-night-play-height", WorldKit.ToWorld(gx[0], hy - 9f), play * 0.6f, 0f);
+            yield return Snap("2-full-moon-play-height", WorldKit.ToWorld(gx[1], hy - 9f), play * 0.6f, 0f);
+            yield return Snap("3-blood-moon-play-height", WorldKit.ToWorld(gx[2], hy - 9f), play * 0.6f, 0f);
+            // One close from the front: the runners face north to the fire, so the camera stands north of them looking south.
+            yield return Snap("5-blood-moon-close-front", WorldKit.ToWorld(gx[2], hy - 9f), 10f, 180f);
             CrowdRenderer.FormOverride = null;
             Check("forms pictured at night", NightMood.Amount > 0.5f, Light());
         }

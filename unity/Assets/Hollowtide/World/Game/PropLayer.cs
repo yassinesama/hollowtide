@@ -51,6 +51,7 @@ namespace Hollowtide.World
             {
                 if (phone && (i & 1) == 1) continue;
                 var (k, x, y, yaw, scale) = map.Props[i];
+                if (k >= 0 && k < map.PropKinds.Count && map.PropKinds[k] == "decor_saint") yaw = 180f;   // the saint faces the camera's usual side
                 if (k < 0 || k >= kinds.Count || kinds[k].Batch == null) continue;
                 var m = Matrix4x4.TRS(WorldKit.ToWorld(x, y), Quaternion.Euler(0f, yaw, 0f), Vector3.one * scale);
                 kinds[k].Items.Add((new Vector2(x, y), kinds[k].More.Count > 0 ? m : m * kinds[k].Local));
@@ -103,8 +104,20 @@ namespace Hollowtide.World
                 }
             Object.Destroy(inst);
             float fit = top > bottom ? 9f / (top - bottom) : 1f;
+            // design, after the first pictures (from above it read as a pale boulder): the figure stands on a stone plinth 2 m high,
+            // holds a tall staff at its right, and faces the camera's usual side (south, Build turns every saint item to it).
+            const float Plinth = 2f;
             foreach (var (mesh, local) in parts)
-                k.More.Add((new InstancedBatch(mesh, stone, true), Matrix4x4.Scale(Vector3.one * fit) * Matrix4x4.Translate(Vector3.down * bottom) * local));
+                k.More.Add((new InstancedBatch(mesh, stone, true), Matrix4x4.Translate(Vector3.up * Plinth) * Matrix4x4.Scale(Vector3.one * fit) * Matrix4x4.Translate(Vector3.down * bottom) * local));
+            var darker = WorldKit.SharedToon(new Color(0.48f, 0.47f, 0.46f), null, 3f);
+            var cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            var cyl = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");
+            if (cube != null)
+            {
+                k.More.Add((new InstancedBatch(cube, darker, true), Matrix4x4.TRS(new Vector3(0f, Plinth * 0.5f, 0f), Quaternion.identity, new Vector3(4.2f, Plinth, 4.2f))));
+                k.More.Add((new InstancedBatch(cube, darker, true), Matrix4x4.TRS(new Vector3(0f, 0.2f, 0f), Quaternion.identity, new Vector3(5f, 0.4f, 5f))));
+            }
+            if (cyl != null) k.More.Add((new InstancedBatch(cyl, darker, true), Matrix4x4.TRS(new Vector3(1.9f, Plinth + 4.6f, 0.2f), Quaternion.identity, new Vector3(0.28f, 4.6f, 0.28f))));
             if (k.More.Count > 0) k.Batch = k.More[0].batch;
             return k;
         }

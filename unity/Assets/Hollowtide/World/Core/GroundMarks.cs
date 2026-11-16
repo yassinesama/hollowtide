@@ -137,7 +137,7 @@ namespace Hollowtide.World
                 case Kind.GuideArrow: return (DownArrow(), new Color(1f, 0.82f, 0.2f, 1f));   // the guided step's thing to look at (12 Nov)
                 case Kind.GuideRing: return (Ring(0.9f, 0.08f), new Color(1f, 0.82f, 0.2f, 0.9f));
                 case Kind.BloodGlow: return (Disc(0.9f), new Color(1f, 0.08f, 0.05f, 0.55f));
-                case Kind.MoonGlow: return (Disc(0.9f), new Color(0.55f, 0.75f, 1f, 0.35f));
+                case Kind.MoonGlow: return (Disc(0.9f), new Color(0.6f, 0.85f, 1f, 0.6f));   // stronger after the 18:19 pictures (barely seen)
                 case Kind.FireTail: return (Hot(), new Color(1f, 0.55f, 0.2f, 0.85f));
                 case Kind.Smoke: return (Disc(0.6f), new Color(0.25f, 0.23f, 0.22f, 0.55f));
                 case Kind.IceBlock: return (Block(), new Color(0.72f, 0.9f, 1f, 0.6f));

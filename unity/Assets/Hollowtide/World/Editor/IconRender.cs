@@ -91,7 +91,17 @@ namespace Hollowtide.World.Editor
                         made += Shoot(cam, stage, Path.Combine(enemiesDir, kindName + ".png"), r => CreatureLook.Picture(r, kindName), true);
                         continue;
                     }
+                    // The bosses as BossLook draws them (16 Nov, ui: the four came out as the runner stand-in), the ember drake
+                    // as the bone dragon at 0.6 in its ember colours.
+                    if (BossLook.Picture(stage, kindName) is GameObject probe)
+                    {
+                        UnityEngine.Object.DestroyImmediate(probe);
+                        made += Shoot(cam, stage, Path.Combine(enemiesDir, kindName + ".png"), r => BossLook.Picture(r, kindName), true);
+                        continue;
+                    }
+                    // A kind nobody drew yet is a clear "?" tile (Yassine, 16 Nov: "placeholder should be ?"), never another kind's picture.
                     var (model, tint) = EnemyBody(p.Name);
+                    if (model == null) { made += Unknown(Path.Combine(enemiesDir, p.Name + ".png")); Debug.Log("icons: no look for enemy " + p.Name + ", drawn as ?"); continue; }
                     made += Shoot(cam, stage, Path.Combine(enemiesDir, p.Name + ".png"), r => WorldKit.Model(r, model, skel, tint, 2f, true), true);
                 }
 
@@ -334,8 +344,36 @@ namespace Hollowtide.World.Editor
             "bat" => ("Characters/Skeleton_Rogue", new Color(0.45f, 0.35f, 0.6f)),
             "golem" => ("Characters/Skeleton_Warrior", new Color(0.6f, 0.58f, 0.55f)),
             "rift_mother" => ("Characters/Skeleton_Warrior", new Color(0.75f, 0.35f, 0.75f)),
-            _ => ("Characters/Skeleton_Minion", Color.white),
+            "runner" => ("Characters/Skeleton_Minion", Color.white),
+            _ => (null, Color.white),   // no look: Unknown draws a "?"
         };
+
+        // The "?" tile, drawn straight into the picture (no model, no font): a dark rounded plate with a big light question
+        // mark from a 5 by 7 pixel pattern, scaled up. Same size as every other icon.
+        static int Unknown(string path)
+        {
+            string[] mark = { ".###.", "#...#", "....#", "...#.", "..#..", ".....", "..#.." };
+            var t = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
+            var clear = new Color(0, 0, 0, 0); var plate = new Color(0.16f, 0.13f, 0.11f, 1f); var ink = new Color(1f, 0.85f, 0.45f, 1f);
+            float r = Size * 0.18f, inset = Size * 0.06f;
+            int cell = Mathf.Max(1, Mathf.FloorToInt(Size * 0.6f / 7f));
+            int ox = (Size - cell * 5) / 2, oy = (Size - cell * 7) / 2;
+            for (int y = 0; y < Size; y++)
+                for (int x = 0; x < Size; x++)
+                {
+                    // Rounded square: inside the inset box, corners cut by a circle of radius r.
+                    float cx = Mathf.Clamp(x, inset + r, Size - 1 - inset - r), cy = Mathf.Clamp(y, inset + r, Size - 1 - inset - r);
+                    bool inPlate = x >= inset && x <= Size - 1 - inset && y >= inset && y <= Size - 1 - inset && (new Vector2(x - cx, y - cy)).sqrMagnitude <= r * r;
+                    var c = inPlate ? plate : clear;
+                    int mx = (x - ox) / cell, my = 6 - (y - oy) / cell;   // the pattern's top row at the top of the picture
+                    if (x >= ox && y >= oy && mx < 5 && my >= 0 && (y - oy) / cell < 7 && mark[my][mx] == '#') c = ink;
+                    t.SetPixel(x, y, c);
+                }
+            t.Apply();
+            File.WriteAllBytes(path, t.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(t);
+            return 1;
+        }
 
         // An item: the art model where there is one, otherwise the belt look in the item's colour.
         static GameObject Item(Transform r, string item, Color c, Texture tex)

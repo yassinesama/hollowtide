@@ -505,6 +505,24 @@ namespace Hollowtide.World
             return b;
         }
 
+        /// <summary>16 Nov (IconRender, ui's boss icons): the boss models this look draws, by kind; a borrowed kind (the ember drake)
+        /// comes out at its scale and colours. Null when the kind is not one of them or its model is missing.</summary>
+        public static GameObject Picture(Transform parent, string kind)
+        {
+            string file = kind; float scale = 1f; Color own = Color.white; Color? glowOf = null;
+            if (Borrowed.TryGetValue(kind, out var bw)) { file = bw.file; scale = bw.scale; own = bw.tint; glowOf = bw.glow; }
+            else if (kind != "bone_hound" && kind != "rift_ox" && kind != "bone_dragon" && kind != "skull_colossus") return null;
+            var prefab = ArtTable.Model(file);
+            if (prefab == null) return null;
+            var go = Instantiate(prefab, parent, false);
+            go.name = kind;
+            go.transform.localScale = Vector3.one * scale;
+            var b = new Boss { Name = file };
+            Dress(b, go, glowOf);
+            foreach (var m in b.Bone) m.SetColor("_BaseColor", own);
+            return go;
+        }
+
         // Our toon look over content's two materials: the bone keeps its palette picture (one material
         // per boss, so its hit flash is its own), the glow is bright blue.
         static Material glow;

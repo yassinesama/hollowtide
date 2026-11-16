@@ -480,6 +480,7 @@ namespace Hollowtide.Bridge
                 case U.DebugSpawnUnit d: return new G.DebugSpawnUnit(d.kind, V(d.pos), d.count);
                 case U.DebugGive d: return new G.DebugGive(d.item, d.count);
                 case U.DebugSetPhase d: return new G.DebugSetPhase(d.phase);
+                case U.DebugSetNextNight d: return new G.DebugSetNextNight(d.enemy, d.count);   // 16 Nov: the admin's Next night chapter, a whole night's count of one kind
                 case U.MoveGroup mg: return new G.MoveGroup(new List<int>(mg.buildingIds), new List<int>(mg.beltIds), mg.dx, mg.dy, mg.turns, mg.boxX, mg.boxY, mg.boxW, mg.boxH);
                 case U.DebugSetSeason d: return new G.DebugSetSeason(d.season);
                 case U.DebugSkipNight _: return new G.DebugSkipNight();

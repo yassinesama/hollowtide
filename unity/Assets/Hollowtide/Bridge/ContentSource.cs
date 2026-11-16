@@ -40,6 +40,7 @@ namespace Hollowtide.Bridge
                 if (t != null) all[key] = t.text;
                 else Debug.LogWarning("content file missing: " + key);
             }
+            MapsFromRepo(all);
             // -enemycap N (14 Nov, the stress run: his winter night with the wave doubled): the desktop enemy cap raised for this launch only,
             // sim and screen alike (both read limits.json's maxEnemies). Never in a normal game.
             int at = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-enemycap");
@@ -53,5 +54,40 @@ namespace Hollowtide.Bridge
             return all;
         }
         static bool capLogged;
+
+        /// <summary>The repo's content/maps folder when this start read his maps from it (16 Nov), else null.</summary>
+        public static string RepoMaps { get; private set; }
+
+        // 16 Nov (Yassine edits the abbey's waves in a page; Save rewrites content/maps/abbey.json): on his Mac, an app built inside the repo
+        // (unity/build/<kind>/Hollowtide.app) reads content/maps/*.json from the repo at every start, over the copies baked in at build,
+        // so "change the counts, restart the game" needs no build. Not in test runs (-mute, -parade, -batchmode: those stay on the
+        // built content), never *-design.json, and a shipped app has no repo beside it so it keeps its baked maps.
+        static void MapsFromRepo(Dictionary<string, string> all)
+        {
+            RepoMaps = null;
+            if (Application.isEditor || Application.platform == RuntimePlatform.WebGLPlayer) return;
+            var args = System.Environment.GetCommandLineArgs();
+            // -repomaps: a test run that checks this very path (abbeyfirst) reads them as his start would.
+            if (System.Array.IndexOf(args, "-repomaps") < 0)
+                foreach (var a in new[] { "-mute", "-parade", "-batchmode", "-slotcheck", "-botrun" }) if (System.Array.IndexOf(args, a) >= 0) return;
+            string dir = null;
+            for (var d = new System.IO.DirectoryInfo(Application.dataPath); d != null; d = d.Parent)
+            {
+                var maps = System.IO.Path.Combine(d.FullName, "content", "maps");
+                if (System.IO.Directory.Exists(maps) && System.IO.File.Exists(System.IO.Path.Combine(d.FullName, "content", "buildings.json"))) { dir = maps; break; }
+            }
+            if (dir == null) return;
+            int n = 0;
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.json", System.IO.SearchOption.AllDirectories))
+            {
+                if (f.EndsWith("-design.json")) continue;
+                var key = "maps/" + f.Substring(dir.Length).TrimStart('/', '\\').Replace('\\', '/');
+                key = key.Substring(0, key.Length - ".json".Length);
+                try { all[key] = System.IO.File.ReadAllText(f); n++; }
+                catch (System.Exception e) { Debug.LogWarning($"content: map {f} not read from the repo, the built one is kept: {e.Message}"); }
+            }
+            RepoMaps = dir;
+            Debug.Log($"content: maps read from the repo: {n} files from {dir} (over the ones baked in at build)");
+        }
     }
 }

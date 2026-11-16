@@ -9,7 +9,8 @@ namespace Hollowtide.Sim.Tests
 {
     /// <summary>
     /// The classes that check a tick allocates nothing run in this collection, alone, after the others (11 Nov: on all twelve cores a check
-    /// counted 6768 bytes, code compiled for the first time on its thread while every core was busy; on four cores it never did).
+    /// counted 6768 bytes, code compiled for the first time on its thread while every core was busy; on four cores it never did). 16 Nov: the
+    /// tests that time themselves too (hounds, valley road), red only while every core ran other tests.
     /// </summary>
     [Xunit.CollectionDefinition(Name, DisableParallelization = true)]
     public sealed class Alone { public const string Name = "alone"; }

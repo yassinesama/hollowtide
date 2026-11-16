@@ -9,6 +9,7 @@ namespace Hollowtide.Sim.Tests.Game
 {
     // 12 Nov: what one enemy road costs on the valley (100 by 130 cells), built twenty times.
     [Trait("speed", "slow")]
+    [Collection(Alone.Name)]   // timed: alone, never beside the parallel tests
     public class RoadCostTests
     {
         readonly ITestOutputHelper output;

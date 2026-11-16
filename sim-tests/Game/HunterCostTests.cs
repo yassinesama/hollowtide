@@ -9,6 +9,7 @@ namespace Hollowtide.Sim.Tests.Game
 {
     // 12 Nov: the cost of walking distance target choice (one bounded walk search per hunter per second). 200 hounds on the valley, 20 s.
     [Trait("speed", "slow")]
+    [Collection(Alone.Name)]   // timed: alone, never beside the parallel tests
     public class HunterCostTests
     {
         readonly ITestOutputHelper output;

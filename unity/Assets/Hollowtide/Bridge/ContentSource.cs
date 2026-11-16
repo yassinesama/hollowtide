@@ -57,6 +57,10 @@ namespace Hollowtide.Bridge
 
         /// <summary>The repo's content/maps folder when this start read his maps from it (16 Nov), else null.</summary>
         public static string RepoMaps { get; private set; }
+        /// <summary>16 Nov: the other content files came from his folder too (prices, levels, enemies...).</summary>
+        public static bool RepoContent { get; private set; }
+        /// <summary>Files in his folder that did not parse at this start: the built copy was kept. Shown in the corner.</summary>
+        public static readonly List<string> BadFiles = new List<string>();
 
         // 16 Nov (Yassine edits the abbey's waves in a page; Save rewrites content/maps/abbey.json): on his Mac, an app built inside the repo
         // (unity/build/<kind>/Hollowtide.app) reads content/maps/*.json from the repo at every start, over the copies baked in at build,
@@ -80,17 +84,42 @@ namespace Hollowtide.Bridge
                 if (System.IO.Directory.Exists(maps) && System.IO.File.Exists(System.IO.Path.Combine(d.FullName, "content", "buildings.json"))) { dir = maps; break; }
             }
             if (dir == null) return;
+            BadFiles.Clear();
+            // Read whole and parsed before it replaces the baked copy: a half saved or broken file keeps the built one, said in the log and
+            // in the corner (BadFiles), never a game that stops at start.
+            bool Take(string key, string file)
+            {
+                string text;
+                try { text = System.IO.File.ReadAllText(file); Newtonsoft.Json.Linq.JToken.Parse(text); }
+                catch (System.Exception e)
+                {
+                    BadFiles.Add(System.IO.Path.GetFileName(file));
+                    Debug.LogWarning($"content: {file} could not be read from your folder, the built one is kept: {e.Message}");
+                    return false;
+                }
+                all[key] = text; return true;
+            }
             int n = 0;
             foreach (var f in System.IO.Directory.GetFiles(dir, "*.json", System.IO.SearchOption.AllDirectories))
             {
                 if (f.EndsWith("-design.json")) continue;
                 var key = "maps/" + f.Substring(dir.Length).TrimStart('/', '\\').Replace('\\', '/');
                 key = key.Substring(0, key.Length - ".json".Length);
-                try { all[key] = System.IO.File.ReadAllText(f); n++; }
-                catch (System.Exception e) { Debug.LogWarning($"content: map {f} not read from the repo, the built one is kept: {e.Message}"); }
+                if (Take(key, f)) n++;
+            }
+            // 16 Nov (design, the resource chapters: prices and levels changed with no build): every other content file too, buildings,
+            // items, enemies, units, waves, tech, words..., from the folder beside maps/ (content/*.json), *-design.json left out.
+            int m = 0;
+            var contentDir = System.IO.Path.GetDirectoryName(dir);
+            foreach (var f in System.IO.Directory.GetFiles(contentDir, "*.json", System.IO.SearchOption.TopDirectoryOnly))
+            {
+                if (f.EndsWith("-design.json")) continue;
+                var key = System.IO.Path.GetFileNameWithoutExtension(f);
+                if (Take(key, f)) m++;
             }
             RepoMaps = dir;
-            Debug.Log($"content: maps read from the repo: {n} files from {dir} (over the ones baked in at build)");
+            RepoContent = m > 0;
+            Debug.Log($"content: read from your folder: {n} maps from {dir} and {m} other files from {contentDir} (over the ones baked in at build)" + (BadFiles.Count > 0 ? $"; kept the built copy of {string.Join(", ", BadFiles)}" : ""));
         }
     }
 }

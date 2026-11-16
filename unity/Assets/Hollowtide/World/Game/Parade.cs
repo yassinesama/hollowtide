@@ -1766,13 +1766,40 @@ namespace Hollowtide.World
             // A flyer from closer in: the rig's tilt drops as it nears (68 degrees far, 34 close), so its height off the ground reads.
             // Where the body sits in each picture, in pixels from the top left (sound cuts its card around it).
             var centres = new Dictionary<string, int[]>();
-            IEnumerator Picture(string name, Vector3 where, bool low = false)
+            // The body's own model, when it has one (a creature's "<kind>_body" part or a boss model named for its kind), nearest the
+            // sim's spot: its bounds, for the picture's centre and height. Null for a crowd kind (one batch, no object of its own).
+            Bounds? Model(string kind, Vector3 where)
             {
-                rig.Yaw = 30f; rig.Jump(where, low ? 10f : Distance);
+                Transform best = null; float bd = 8f;
+                foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+                {
+                    if (t.name != kind + "_body" && t.name != kind) continue;
+                    if (!t.gameObject.activeInHierarchy) continue;
+                    float d = Vector2.Distance(new Vector2(t.position.x, t.position.z), new Vector2(where.x, where.z));
+                    if (d < bd) { bd = d; best = t; }
+                }
+                if (best == null) return null;
+                var rs = best.GetComponentsInChildren<Renderer>();
+                if (rs.Length == 0) return null;
+                var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                return b;
+            }
+            // Pictures look from the side away from the wall (yaw 210: the enemy walks toward the camera, the wall behind it), so a
+            // small body is never hidden behind the fence (16 Nov, sound: the eel and the runner were). The centre is the drawn body's.
+            string lastSeen = null;   // after Picture: "in the picture", "not in the picture" or null for a crowd kind
+            IEnumerator Picture(string name, Vector3 where, bool low = false, string kind = null)
+            {
+                var cam = rig.Cam != null ? rig.Cam : Camera.main;
+                var body = kind != null ? Model(kind, where) : null;
+                var aim = body.HasValue ? new Vector3(body.Value.center.x, where.y, body.Value.center.z) : where;
+                rig.Yaw = kind != null ? 210f : 30f; rig.Jump(aim, low ? 10f : Distance);
                 Pause();
                 for (int f = 0; f < 20; f++) yield return null;
-                var pc = (rig.Cam != null ? rig.Cam : Camera.main).WorldToScreenPoint(where + Vector3.up * 0.8f);
+                body = kind != null ? Model(kind, where) : null;
+                var point = body.HasValue ? body.Value.center : where + Vector3.up * 0.8f;
+                var pc = cam.WorldToScreenPoint(point);
                 centres[name] = new[] { Mathf.RoundToInt(pc.x), Mathf.RoundToInt(Screen.height - pc.y) };
+                lastSeen = kind == null ? null : !body.HasValue ? "not in the picture" : pc.z > 0f && pc.x > 0 && pc.x < Screen.width && pc.y > 0 && pc.y < Screen.height ? "in the picture" : "not in the picture";
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
                 yield return new WaitForEndOfFrame();
                 for (int f = 0; f < 5; f++) yield return null;
@@ -1805,24 +1832,28 @@ namespace Hollowtide.World
                 bool Here() { var c = Cur; return at < c.Enemies.High && c.Enemies.Alive[at] && c.Enemies.Kind[at] == k; }
                 Vector3 Where() { var c = Cur; return WorldKit.ToWorld(c.Enemies.X[at], c.Enemies.Y[at]); }
                 float reach = boss ? 5f : 1.6f;
-                bool crowd = !boss && !creature;
+                // The bone archer and the necromancer have their own models but are baked into the crowd batch (CreatureLook.Baked):
+                // no object of their own to find or measure, so they count as crowd for the pictures (16 Nov: they read "not in the picture").
+                bool crowd = !boss && (!creature || CreatureLook.Baked(kind));
                 // The hit lands windupSeconds after the swing starts (content): the attack picture waits that long, not the idle before it.
                 float windup = 0.6f; bool flies = false;
                 try { var e = Newtonsoft.Json.Linq.JObject.Parse(content["enemies"])[kind]; if (e?["windupSeconds"] != null) windup = (float)e["windupSeconds"]; flies = (bool?)e?["flies"] == true; } catch { }
-                yield return Picture(kind + "-stand", Where()); row["stand"] = crowd ? CrowdBody(kind) : Body(Where(), reach); Go();
+                yield return Picture(kind + "-stand", Where(), false, crowd ? null : kind); row["stand"] = crowd ? CrowdBody(kind) : Body(Where(), reach); if (lastSeen == "not in the picture") off.Add("stand: not in the picture"); Go();
                 yield return new WaitForSeconds(2.5f);
-                if (Here()) { yield return Picture(kind + "-walk", Where(), flies); row["walk"] = crowd ? CrowdBody(kind) : Body(Where(), reach); Go(); } else off.Add("gone before walking");
+                if (Here()) { yield return Picture(kind + "-walk", Where(), flies, crowd ? null : kind); row["walk"] = crowd ? CrowdBody(kind) : Body(Where(), reach); if (lastSeen == "not in the picture") off.Add("walk: not in the picture"); Go(); } else off.Add("gone before walking");
                 bool attacking = false;
                 yield return WaitFor(() => { attacking = Here() && Cur.Enemies.State[at] == (byte)Hollowtide.Core.EnemyState.Attacking; return attacking || !Here(); }, 25f);
                 if (attacking) yield return new WaitForSeconds(windup * 0.95f);
-                if (Here()) { yield return Picture(kind + "-attack", Where(), flies); row["attack"] = crowd ? CrowdBody(kind) : Body(Where(), reach); Go(); }
+                if (Here()) { yield return Picture(kind + "-attack", Where(), flies, crowd ? null : kind); row["attack"] = crowd ? CrowdBody(kind) : Body(Where(), reach); if (lastSeen == "not in the picture") off.Add("attack: not in the picture"); Go(); }
                 if (!attacking) off.Add("never attacked within 25 s");
-                if (flies && row["attack"] != null && !crowd)
-                {
-                    var m = System.Text.RegularExpressions.Regex.Match((string)row["attack"], @"to (-?[0-9.]+) m");
-                    if (m.Success && float.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var topY) && topY < 0.6f)
-                        off.Add($"a flyer lying on the ground in its attack (body top {topY:0.0} m)");
-                }
+                if (flies && !crowd)
+                    foreach (var w in new[] { "stand", "walk", "attack" })
+                    {
+                        if (row[w] == null) continue;
+                        var m = System.Text.RegularExpressions.Regex.Match((string)row[w], @"to (-?[0-9.]+) m");
+                        if (m.Success && float.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var topY) && topY < 0.6f)
+                            off.Add($"{w}: a flyer lying on the ground (body top {topY:0.0} m)");
+                    }
                 row["off"] = new Newtonsoft.Json.Linq.JArray(off);
                 AddCentres(row);
                 rows.Add(row);

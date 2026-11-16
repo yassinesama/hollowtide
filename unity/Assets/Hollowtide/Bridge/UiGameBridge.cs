@@ -563,7 +563,10 @@ namespace Hollowtide.Bridge
         // The build, for the menu and the top strip (13 Nov night; ui's names): local build time in ISO ("2026-11-13T23:09", "editor"
         // in the editor), "quick" (Mono) or "full" (IL2CPP), the sim and content commits it was built on. BuildStamp.Text is one line.
         public string BuildTime => Hollowtide.Bridge.BuildStamp.BuiltAt;
-        public string BuildKind => Hollowtide.Bridge.BuildStamp.Kind + (ContentSource.RepoMaps != null ? ", maps from your folder" : "");   // 16 Nov: his Save was picked up
+        // 16 Nov: his Save was picked up; a file of his that did not parse is named, the built one was used.
+        public string BuildKind => Hollowtide.Bridge.BuildStamp.Kind
+            + (ContentSource.RepoMaps == null ? "" : ContentSource.RepoContent ? ", content from your folder" : ", maps from your folder")
+            + (ContentSource.BadFiles.Count > 0 ? ", COULD NOT READ " + string.Join(", ", ContentSource.BadFiles) + " (built copy used)" : "");
         public string SimCommit => Hollowtide.Bridge.BuildStamp.Sim;
         public string ContentCommit => Hollowtide.Bridge.BuildStamp.Content;
         public float LoadProgress => SaveResume.Progress;

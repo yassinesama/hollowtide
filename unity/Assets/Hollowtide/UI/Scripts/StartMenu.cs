@@ -4,9 +4,8 @@ using UnityEngine.UI;
 namespace Hollowtide.UI
 {
     // The start menu (11 Nov: shown first, before any map loads). Continue (only with a save, "Night 3,
-    // Mountain hold"), the guided start big (12 Nov, Yassine; the campaign big once both guided games are
-    // done), Campaign and Endless as the normal game, a replay row for each guided game, and a small Tests
-    // group of maps. 1 to 4 pick the big ones with a keyboard. After a pick a loading bar follows the game's LoadProgress. In game the
+    // Mountain hold"), Play: The abbey big (16 Nov, Yassine: the jam game), the guided start, Campaign and Endless smaller, a replay row for each guided game, and a small Tests
+    // group of maps. 1 to 5 pick them with a keyboard. After a pick a loading bar follows the game's LoadProgress. In game the
     // pause menu's "Back to menu" saves and comes here. A save from an older version offers Continue
     // (old version) or New game, 1 and 2 on a keyboard.
     public class StartMenu
@@ -32,8 +31,8 @@ namespace Hollowtide.UI
         public System.Action<string> OnReplay;   // start this replay (the game loads it, then the menu closes)
         readonly Image shade, loadFill;
         readonly Text loadWords, testsHead;
-        readonly Button continueButton, guidedButton, campaignButton, endlessButton;
-        readonly Text guidedLine, campaignLine, normalHead, replayHead;
+        readonly Button continueButton, abbeyButton, guidedButton, campaignButton, endlessButton;
+        readonly Text abbeyLine, guidedLine, campaignLine, normalHead, replayHead;
         readonly RectTransform replayRow;
         readonly Text continueLine;
         readonly System.Collections.Generic.List<Button> testButtons = new System.Collections.Generic.List<Button>();
@@ -70,8 +69,9 @@ namespace Hollowtide.UI
             this.touch = touch;
             title.rectTransform.anchoredPosition = new Vector2(0, 262);
             continueButton = Choice(0, K("1") + "Continue", "", "continue", out continueLine, Continue);
-            // The big entry: the guided start for a new player, the campaign once both guided games are done.
-            guidedButton = Choice(1, K("2") + "Guided start", "Learn the game in two short games: wood, then stone.", "guided start", out guidedLine, () => Pick(GuidedStart));
+            // The big entry (16 Nov, Yassine): the abbey, the jam game; the guided start, the campaign and endless smaller below.
+            abbeyButton = Choice(1, K("2") + MenuPlan.Entries(false)[0].label, "The jam game: hold the abbey for four nights.", "abbey", out abbeyLine, () => Pick(MenuPlan.Abbey));
+            guidedButton = Choice(1, K("3") + "Guided start", "Learn the game in two short games: wood, then stone.", "guided start", out guidedLine, () => Pick(GuidedStart));
             campaignButton = Choice(2, "Campaign", "The valley, twelve nights. The real game.", "campaign", out campaignLine, () => Pick(Campaign));
             endlessButton = UiKit.Button("endless", choices, "Endless", 20, () => Pick(Endless));
             normalHead = UiKit.Label("normal head", choices, "Normal game", 15, UiKit.TextDim, TextAnchor.MiddleCenter, true);
@@ -206,39 +206,23 @@ namespace Hollowtide.UI
 
         static void At(Component c, float y, Vector2 size) { var r = (RectTransform)c.transform; r.anchoredPosition = new Vector2(r.anchoredPosition.x, y); r.sizeDelta = size; }
 
-        // Two orders: a new player gets the guided start big and the normal game below it; a player who
-        // finished both guided games gets the campaign big and the guided start beside Endless.
+        // The abbey big at the top (16 Nov, Yassine), then a row of three smaller choices: the guided start, the campaign, endless.
         void Arrange()
         {
-            bool normalFirst = GuidedBothDone;
             string K(string key) => touch ? "" : key + "   ";
             var big = new Vector2(520, 70);
             var row = new Vector2(250, 50);
-            if (!normalFirst)
-            {
-                SetLabel(guidedButton, K("2") + "Guided start");
-                SetLabel(campaignButton, K("3") + "Campaign");
-                SetLabel(endlessButton, K("4") + "Endless");
-                normalHead.text = "Normal game";
-                At(guidedButton, 92, big); At(guidedLine, 46, new Vector2(520, 22)); guidedLine.enabled = true;
-                At(normalHead, 12, new Vector2(460, 22));
-                ((RectTransform)campaignButton.transform).anchoredPosition = new Vector2(-130, -26); ((RectTransform)campaignButton.transform).sizeDelta = row;
-                ((RectTransform)endlessButton.transform).anchoredPosition = new Vector2(130, -26); ((RectTransform)endlessButton.transform).sizeDelta = row;
-                campaignLine.enabled = false;
-            }
-            else
-            {
-                SetLabel(campaignButton, K("2") + MenuPlan.Entries(true)[0].label);
-                SetLabel(guidedButton, K("3") + "Guided start");
-                SetLabel(endlessButton, K("4") + "Endless");
-                normalHead.text = "More";
-                ((RectTransform)campaignButton.transform).anchoredPosition = new Vector2(0, 92); ((RectTransform)campaignButton.transform).sizeDelta = big;
-                At(campaignLine, 46, new Vector2(520, 22)); campaignLine.enabled = true;
-                At(normalHead, 12, new Vector2(460, 22));
-                ((RectTransform)guidedButton.transform).anchoredPosition = new Vector2(-130, -26); ((RectTransform)guidedButton.transform).sizeDelta = row;
-                ((RectTransform)endlessButton.transform).anchoredPosition = new Vector2(130, -26); ((RectTransform)endlessButton.transform).sizeDelta = row;
-                guidedLine.enabled = false;
-            }
+            SetLabel(abbeyButton, K("2") + MenuPlan.Entries(false)[0].label);
+            SetLabel(guidedButton, K("3") + "Guided start");
+            SetLabel(campaignButton, K("4") + "Campaign");
+            SetLabel(endlessButton, K("5") + "Endless");
+            normalHead.text = "More";
+            At(abbeyButton, 92, big); At(abbeyLine, 46, new Vector2(520, 22)); abbeyLine.enabled = true;
+            At(normalHead, 12, new Vector2(460, 22));
+            ((RectTransform)guidedButton.transform).anchoredPosition = new Vector2(-266, -26); ((RectTransform)guidedButton.transform).sizeDelta = row;
+            ((RectTransform)campaignButton.transform).anchoredPosition = new Vector2(0, -26); ((RectTransform)campaignButton.transform).sizeDelta = row;
+            ((RectTransform)endlessButton.transform).anchoredPosition = new Vector2(266, -26); ((RectTransform)endlessButton.transform).sizeDelta = row;
+            guidedLine.enabled = false; campaignLine.enabled = false;
             At(replayHead, -66, new Vector2(460, 22));
             At(continueButton, 190, new Vector2(460, 60)); At(continueLine, 150, new Vector2(460, 22));
         }
@@ -342,7 +326,7 @@ namespace Hollowtide.UI
         void Pick(string mode)
         {
             Debug.Log("ui: start menu pick " + mode);
-            ShowLoading(mode == Campaign ? "Loading the valley..." : mode == Endless ? "Loading Endless..." : mode == GuidedStart ? "Loading the guided start..." : mode.StartsWith(GuidedStart) ? "Loading the guided game..." : "Loading...");
+            ShowLoading(mode == MenuPlan.Abbey ? "Loading the abbey..." : mode == Campaign ? "Loading the valley..." : mode == Endless ? "Loading Endless..." : mode == GuidedStart ? "Loading the guided start..." : mode.StartsWith(GuidedStart) ? "Loading the guided game..." : "Loading...");
             onStart(mode);
         }
 
@@ -504,7 +488,7 @@ namespace Hollowtide.UI
         }
 
         // For the screenshot log: what the choices show.
-        public string Words => (continueButton.gameObject.activeSelf ? "Continue (" + continueLine.text + "), " : "") + (GuidedBothDone ? "Campaign (big), Guided start, Endless" : "Guided start (big), Campaign, Endless") + ", Guided 1, Guided 2, Replays, Exit game" + (testButtons.Count > 0 ? ", tests " + testButtons.Count : "") + (loading.gameObject.activeSelf ? ", loading" : "");
+        public string Words => (continueButton.gameObject.activeSelf ? "Continue (" + continueLine.text + "), " : "") + "The abbey (big), Guided start, Campaign, Endless" + ", Guided 1, Guided 2, Replays, Exit game" + (testButtons.Count > 0 ? ", tests " + testButtons.Count : "") + (loading.gameObject.activeSelf ? ", loading" : "");
 
         // While open the keyboard belongs to the menu; the loading bar follows the game.
         public void Keys()
@@ -549,11 +533,11 @@ namespace Hollowtide.UI
                 else if (Input.GetKeyDown(KeyCode.N) || Input.GetKeyDown(KeyCode.Escape)) Stay();
                 return;
             }
-            bool normalFirst = GuidedBothDone;
             if (Input.GetKeyDown(KeyCode.Alpha1)) Continue();
-            else if (Input.GetKeyDown(KeyCode.Alpha2)) Pick(MenuPlan.BigMode(normalFirst));
-            else if (Input.GetKeyDown(KeyCode.Alpha3)) Pick(normalFirst ? GuidedStart : Campaign);
-            else if (Input.GetKeyDown(KeyCode.Alpha4)) Pick(Endless);
+            else if (Input.GetKeyDown(KeyCode.Alpha2)) Pick(MenuPlan.Abbey);
+            else if (Input.GetKeyDown(KeyCode.Alpha3)) Pick(GuidedStart);
+            else if (Input.GetKeyDown(KeyCode.Alpha4)) Pick(Campaign);
+            else if (Input.GetKeyDown(KeyCode.Alpha5)) Pick(Endless);
         }
     }
 }

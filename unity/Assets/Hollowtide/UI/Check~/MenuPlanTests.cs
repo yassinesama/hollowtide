@@ -2,17 +2,21 @@ using Xunit;
 
 namespace Hollowtide.UI.Check
 {
-    // The start menu (12 Nov, Yassine): the guided start first for a new player, the normal game and both
-    // guided replays always there, the campaign first once both guided games are done.
+    // The start menu: the abbey first and big (16 Nov, Yassine), the guided start, the normal game and both guided replays
+    // always there.
     public class MenuPlanTests
     {
-        [Fact]
-        public void A_new_player_gets_the_guided_start_big()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void The_abbey_is_always_the_one_big_choice_first(bool done)
         {
-            var e = MenuPlan.Entries(false);
+            // 16 Nov, Yassine: "I don't know where to click to have the abbey".
+            var e = MenuPlan.Entries(done);
             Assert.True(e[0].big);
-            Assert.Equal("guided:", e[0].mode);
-            Assert.Equal("guided:", MenuPlan.BigMode(false));
+            Assert.Equal("map:abbey", e[0].mode);
+            Assert.Equal("Play: The abbey", e[0].label);
+            Assert.Equal("map:abbey", MenuPlan.BigMode(done));
             Assert.Single(e.FindAll(x => x.big));
         }
 
@@ -35,11 +39,5 @@ namespace Hollowtide.UI.Check
         public void The_pause_menu_ends_with_exit_game() =>
             Assert.Equal(new[] { "Resume", "Restart", "Back to menu", "Exit game" }, MenuPlan.Pause);
 
-        [Fact]
-        public void A_player_who_finished_both_gets_the_campaign_big()
-        {
-            Assert.Equal("campaign", MenuPlan.BigMode(true));
-            Assert.Equal("Normal game: Campaign", MenuPlan.Entries(true)[0].label);
-        }
     }
 }

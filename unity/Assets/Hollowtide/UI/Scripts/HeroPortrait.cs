@@ -57,6 +57,11 @@ namespace Hollowtide.UI
             if (twice) OnCentre?.Invoke(); else OnSelect?.Invoke();
         }
 
+        // Its box in screen pixels while it shows, null otherwise (the shots' overlap check).
+        public Rect? ScreenRect => root.gameObject.activeInHierarchy ? Spotlight.ScreenRect(root) : (Rect?)null;
+        // Where anything docked top left must start to sit beside it: its left margin, its width and a gap.
+        public const float RightEdge = 8f + Size + 8f;
+
         public void Refresh(UiHero h, float top)
         {
             root.anchoredPosition = new Vector2(8, -top - 6);

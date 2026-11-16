@@ -1172,6 +1172,8 @@ namespace Hollowtide.UI
         public List<Rect> SpotFrames => spotlight != null ? spotlight.FrameRects() : new List<Rect>();
         readonly List<Rect> spotLit = new List<Rect>();
         int selectedSent;
+        string selectedStep;
+        public int SelectionSentFor => selectedSent;   // shots
 
         // Night replay (16 Nov): back to this night's dusk; the panel opens again on the next result.
         NightPanel nightPanel;
@@ -1210,10 +1212,13 @@ namespace Hollowtide.UI
             var t = s.tutorial;
             // The mission: big, then into the log under the strip; one popup at a time (12 Nov, Yassine).
             bool toastUp = toast != null && toast.gameObject.activeSelf;
-            questLog.Refresh(t, CoverUnits(), MissionPlan.PopupHolds(toastUp, banners.Showing, banners.ShownFor));
+            questLog.Refresh(t, CoverUnits(), MissionPlan.PopupHolds(toastUp, banners.Showing, banners.ShownFor), portrait != null && portrait.ScreenRect != null ? HeroPortrait.RightEdge : 8f);
             KeyHintFrame(s);
             if (!questLog.Plan.HoldsOthers && heldToast != null) { var w = heldToast; heldToast = null; Say(w); }
-            // A card opened in a tutorial tells the sim, for a "click the building" step.
+            // A card opened in a tutorial tells the sim, for a "click the building" step. A new step sends the card already open
+            // again (16 Nov, Yassine stuck on "read the camp's light": his camp was selected before the step began, so nothing went).
+            string stepKey = t.active ? t.game + ":" + t.step : null;
+            if (stepKey != selectedStep) { selectedStep = stepKey; selectedSent = 0; }
             if (t.active && selection.SelectedId != 0 && selection.SelectedId != selectedSent) { selectedSent = selection.SelectedId; Send(new SelectBuilding { id = selectedSent }); }
             if (selection.SelectedId == 0) selectedSent = 0;
             spotLit.Clear();

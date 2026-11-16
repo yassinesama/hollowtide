@@ -59,9 +59,12 @@ namespace Hollowtide.UI
         }
 
         public void Hide() { bigRoot.gameObject.SetActive(false); log.gameObject.SetActive(false); }
+        // The docked log in screen pixels while it shows, null otherwise (the shots' overlap check).
+        public Rect? ScreenRect => log.gameObject.activeInHierarchy ? Spotlight.ScreenRect(log) : (Rect?)null;
 
-        // cover: how far down the strip reaches, in the parent's units. otherPopup: a toast or banner is up.
-        public void Refresh(UiTutorial t, float cover, bool otherPopup)
+        // cover: how far down the strip reaches, in the parent's units. otherPopup: a toast or banner is up. left: where the
+        // log starts from the left edge (16 Nov, Yassine: the hero box sat over it and cut the first letters off).
+        public void Refresh(UiTutorial t, float cover, bool otherPopup, float left = 8f)
         {
             Plan.MinShowSeconds = t.missionMinShow;
             Plan.Update(Time.unscaledTime, t.Guided || (t.active && t.games > 0), t.mission, t.missionText ?? t.text, t.missionCount, t.missionTotal, t.missionDone, otherPopup);
@@ -69,7 +72,7 @@ namespace Hollowtide.UI
 
             var parent = (RectTransform)log.parent;
             Vector2 size = parent.rect.size;
-            Vector2 dock = new Vector2(8f, -(cover + 8f));
+            Vector2 dock = new Vector2(left, -(cover + 8f));
             log.anchoredPosition = dock;
 
             // Big, then the glide: from the middle to the log's corner, from full size to the log's title size.

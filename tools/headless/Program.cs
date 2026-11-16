@@ -80,6 +80,7 @@ namespace Hollowtide.Headless
             var set = ContentSet.FromDirectory(content);
             var files = new System.Collections.Generic.List<string>(Directory.GetFiles(Path.Combine(content, "maps"), "*.json"));
             files.Sort(StringComparer.Ordinal);
+            files.RemoveAll(f => f.EndsWith("-design.json"));   // 16 Nov: the wave page's file sits in maps/ but is no map
             int bad = 0;
             foreach (var f in files)
             {

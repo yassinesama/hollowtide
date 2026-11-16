@@ -16,7 +16,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 1, new SimOptions { Profile = "desktop", CrowdSpacingScale = 1f, IgnoreFog = true });
             sim.Apply(new DebugSetCoreLevel(5));
             sim.Apply(new DebugBuildRadius(60));
-            foreach (var item in new[] { "wood", "plank", "block" }) sim.Apply(new DebugGive(item, 500));
+            foreach (var item in new[] { "wood", "block" }) sim.Apply(new DebugGive(item, 500));
             return sim;
         }
 
@@ -62,7 +62,6 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Valley();
             Assert.Equal("wood", sim.State.WallMaterial("palisade"));
-            Assert.Equal("plank", sim.State.WallMaterial("plank"));
             Assert.Equal("stone", sim.State.WallMaterial("stone"));
             Assert.Equal("stone", sim.State.WallMaterial("gate_stone"));
             Assert.Null(sim.State.WallMaterial("no_such_wall"));

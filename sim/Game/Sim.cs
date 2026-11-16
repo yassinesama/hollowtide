@@ -534,7 +534,7 @@ namespace Hollowtide.Game
         /// Tonight's wave for one rift (ordinal: its place among the open rifts): the listed counts, or the last listed night grown by nightlyGrowth per
         /// extra night. A "total" night splits each count over the open rifts, the remainder to the first ones.
         /// </summary>
-        internal void WaveFor(int night, List<WaveEntry> into, out int boss, out int bossRift, int ordinal = 0)
+        internal void WaveFor(int night, List<WaveEntry> into, out int boss, out int bossRift, int ordinal = 0, int rift = -1)
         {
             into.Clear();
             boss = -1; bossRift = 0;
@@ -542,6 +542,17 @@ namespace Hollowtide.Game
             if (nights.Count == 0) return;
             NightWaves found = null, last = null;
             foreach (var n in nights) { if (n.Night == night) found = n; if (last == null || n.Night > last.Night) last = n; }
+            if (found != null && found.ByRift != null)
+            {
+                // 16 Nov, the abbey's design: this rift's own rows, whole night for it (rift -1: none, the caller sums the rifts).
+                boss = found.Boss; bossRift = found.BossRift;
+                if (rift < 0) return;
+                foreach (var (name, e) in found.ByRift) if (name == rifts[rift].Name) AddRow(into, e, e.Count);
+                if (Map.NightCounts != null) foreach (var (n, enemy, count) in Map.NightCounts) if (n == night) SetNightCount(into, night, Content.Tables.FindEnemy(enemy), count, false, ordinal);
+                if (nightCounts != null) foreach (var kv in nightCounts) if ((int)(kv.Key >> 16) == night) SetNightCount(into, night, (int)(kv.Key & 0xFFFF), kv.Value, false, ordinal);
+                if (waveMultiplier != 1f) foreach (var e in into) e.Count = Math.Max(0, (int)Math.Round(e.Count * waveMultiplier));
+                return;
+            }
             if (found != null)
             {
                 foreach (var e in found.PerRift) AddRow(into, e, e.Count);
@@ -680,7 +691,7 @@ namespace Hollowtide.Game
         {
             NightWaves found = null, last = null;
             foreach (var n in Waves.Nights) { if (n.Night == night) found = n; if (last == null || n.Night > last.Night) last = n; }
-            return (found ?? last)?.Total ?? false;
+            return ((found ?? last)?.Total ?? false) || found?.ByRift != null;   // a byRift night has its own counts per rift: no bonus for closed ones either
         }
 
         /// <summary>The admin wave size: 1 is the content's waves, 2 doubles every night's counts and the live spawn rates.</summary>
@@ -693,7 +704,7 @@ namespace Hollowtide.Game
                 r.Visible = Live(rifts.IndexOf(r)) && (day <= 1 || Map.RiftsAlwaysVisible || OutpostSees(r.Pos)); // night 1 is always shown: the player has no outpost yet
                 r.NextWave.Clear();
                 if (!r.Visible || !RiftSends(rifts.IndexOf(r))) continue;
-                WaveFor(day, r.NextWave, out _, out _, OpenOrdinal(r));
+                WaveFor(day, r.NextWave, out _, out _, OpenOrdinal(r), rifts.IndexOf(r));
                 int closedNow = 0;
                 foreach (var r0 in rifts) if (!r0.Open) closedNow++;
                 if (closedNow > 0 && !NightIsTotal(day)) foreach (var w in r.NextWave) w.Count = (int)Math.Round(w.Count * (1 + 0.5 * closedNow));
@@ -730,6 +741,26 @@ namespace Hollowtide.Game
         {
             int open = 0, closed = 0;
             for (int i = 0; i < rifts.Count; i++) { if (Live(i, night)) open++; else if (!rifts[i].Open) closed++; }
+            var byRift = NightOf(night);
+            if (byRift?.ByRift != null)
+            {
+                // 16 Nov: the sum of every rift live that night, each with its own rows; the first of "bosses" when "boss" is not set.
+                WaveFor(night, comingScratch, out boss, out _, 0, -1);
+                int o = 0;
+                for (int i = 0; i < rifts.Count; i++)
+                {
+                    if (!Live(i, night)) continue;
+                    WaveFor(night, comingExtra, out _, out _, o++, i);
+                    foreach (var e in comingExtra)
+                    {
+                        bool added = false;
+                        foreach (var c in comingScratch) if (c.Enemy == e.Enemy) { c.Count += e.Count; added = true; break; }
+                        if (!added) { AddRow(comingScratch, e, e.Count); }
+                    }
+                }
+                if (boss < 0 && byRift.Bosses != null && byRift.Bosses.Count > 0) boss = byRift.Bosses[0].enemy;
+                return comingScratch;
+            }
             if (NightIsTotal(night))
             {
                 // The night's total: the sum of every open rift's share.
@@ -951,7 +982,7 @@ namespace Hollowtide.Game
                 var r = rifts[i];
                 gatherTotal[i] = 0; gatherBoss[i] = -1;
                 if (!RiftSends(i)) continue;
-                WaveFor(day, waveScratch, out boss, out bossRift, OpenOrdinal(r));
+                WaveFor(day, waveScratch, out boss, out bossRift, OpenOrdinal(r), i);
                 if (closed > 0 && !totalNight)
                     for (int w = 0; w < waveScratch.Count; w++) waveScratch[w].Count = (int)Math.Round(waveScratch[w].Count * (1 + 0.5 * closed));
                 int total = 0;
@@ -968,6 +999,15 @@ namespace Hollowtide.Game
                 }
                 bool hasBoss = boss >= 0 && bossRift == i;
                 if (hasBoss) { World.AddSpawnJob(r.Pos, boss, 1, 0, i + 1, RiftFacing(i), gather ? GatherRadius : 0f); total++; }
+                var more = NightOf(day)?.Bosses;
+                if (more != null)
+                    foreach (var (bk, bossAt, scale) in more)
+                    {
+                        if (bossAt != r.Name) continue;   // 16 Nov ("bosses"): each out of its own rift, its hit points times hpScale
+                        World.AddSpawnJob(r.Pos, bk, 1, 0, i + 1, RiftFacing(i), gather ? GatherRadius : 0f, hpScale: scale);
+                        total++;
+                        if (!hasBoss) { hasBoss = true; boss = bk; }
+                    }
                 gatherTotal[i] = total; gatherBoss[i] = hasBoss ? boss : -1;
                 if (!gather) events.Add((int)EventType.WaveStarted, r.Id, hasBoss ? boss : -1, total, 0, r.Pos);
             }

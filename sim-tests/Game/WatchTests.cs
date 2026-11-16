@@ -36,7 +36,7 @@ namespace Hollowtide.Sim.Tests.Game
             if (tutorial) return;
             Sim.Apply(new DebugSetCoreLevel(5));                                                 // all open, and the core sees far
             Sim.Apply(new DebugGive("wood", 500));
-            Sim.Apply(new DebugGive("plank", 200));                                             // a storehouse costs 80 planks (8 Nov)
+            Sim.Apply(new DebugGive("wood", 400));                                              // a storehouse costs 160 wood (one wood, 16 Nov)
             Sim.Apply(new DebugGive("stone", 200));
             Seconds(1);
         }
@@ -258,7 +258,6 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var w = new Scene();
             w.Do(new DebugGive("wood", 6 - w.Wood));
-            w.Do(new DebugGive("plank", -w.Sim.State.Pile["plank"]));                            // no planks to stand in for wood
             w.Seconds(1);
             var line = new PlaceWall(V(-4, -4), V(2, -4), "palisade");                            // six edges, 2 wood each
             var first = w.Do(line);

@@ -26,7 +26,7 @@ namespace Hollowtide.Sim.Tests.Game
             return -1;
         }
 
-        /// <summary>Feeds the given first tiles one item a second each (wood, stone, plank in that order) for the seconds; then counts each item on the whole map's belts beyond the given tile row.</summary>
+        /// <summary>Feeds the given first tiles one item a second each (wood, stone, block in that order) for the seconds; then counts each item on the whole map's belts beyond the given tile row.</summary>
         static Dictionary<string, int> Feed(Hollowtide.Game.Sim sim, Vec2[] starts, string[] items, float seconds, Vec2 trunkEnd, int pieceCount, bool north = false)
         {
             var w = sim.World;
@@ -91,21 +91,21 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 20 * 30);
             Assert.True(sim.Apply(new PlaceBelt(L(T(2, 8), T(18, 8)))).Ok);                    // the trunk, into the storehouse
             Assert.True(sim.Apply(new PlaceBelt(L(T(7, 4), T(7, 7)))).Ok);                     // a stone join from the south at tile 7
-            Assert.True(sim.Apply(new PlaceBelt(L(T(11, 12), T(11, 9)))).Ok);                  // a plank join from the north at tile 11
+            Assert.True(sim.Apply(new PlaceBelt(L(T(11, 12), T(11, 9)))).Ok);                  // a block join from the north at tile 11
             G.Run(sim, 20 * 2);
             var w = sim.World;
             int trunk = Piece(sim, T(2, 8)), south = Piece(sim, T(7, 4)), north = Piece(sim, T(11, 12));
             int Pile(string n) => sim.State.Pile.TryGetValue(n, out int v) ? v : 0;
-            int wood0 = Pile("wood"), stone0 = Pile("stone"), plank0 = Pile("plank");
+            int wood0 = Pile("wood"), stone0 = Pile("stone"), block0 = Pile("block");
             // Every feeder kept topped up, so the trunk past the joins is saturated and each join must still get its turn.
             for (int t = 0; t < 20 * 60; t++)
             {
-                if (t % 5 == 0) { w.AppendItem(trunk, sim.State.ItemIndex("wood"), 0f); w.AppendItem(south, sim.State.ItemIndex("stone"), 0f); w.AppendItem(north, sim.State.ItemIndex("plank"), 0f); }
+                if (t % 5 == 0) { w.AppendItem(trunk, sim.State.ItemIndex("wood"), 0f); w.AppendItem(south, sim.State.ItemIndex("stone"), 0f); w.AppendItem(north, sim.State.ItemIndex("block"), 0f); }
                 sim.Tick();
             }
-            int wood = Pile("wood") - wood0, stone = Pile("stone") - stone0, plank = Pile("plank") - plank0;
-            Assert.True(stone > 0 && plank > 0 && wood > 0, $"all three get in: wood {wood}, stone {stone}, plank {plank}");
-            Assert.InRange(plank, (wood + stone) * 2 / 3, (wood + stone) * 3 / 2);             // the plank join gets about half at its tile
+            int wood = Pile("wood") - wood0, stone = Pile("stone") - stone0, block = Pile("block") - block0;
+            Assert.True(stone > 0 && block > 0 && wood > 0, $"all three get in: wood {wood}, stone {stone}, block {block}");
+            Assert.InRange(block, (wood + stone) * 2 / 3, (wood + stone) * 3 / 2);             // the block join gets about half at its tile
             Assert.InRange(stone, wood * 2 / 3, wood * 3 / 2);                                  // and the stone about half at its own
         }
     }

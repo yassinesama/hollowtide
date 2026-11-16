@@ -41,7 +41,6 @@ namespace Hollowtide.Sim.Tests.Game
             var (sim, id, s, item, _) = Hurt(perItem * 3);
             string name = sim.Content.Tables.Items[item];
             sim.Apply(new DebugGive(name, 1 - sim.World.PileOf(item)));
-            if (name == "wood") sim.Apply(new DebugGive("plank", -sim.State.Pile["plank"]));           // planks would stand in for wood (8 Nov evening)
             float hp = sim.World.Walls.items[s].Hp;
             var r = sim.Apply(new RepairWall(id));
             Assert.Equal("not_enough_" + name, r.Reason);

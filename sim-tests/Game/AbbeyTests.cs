@@ -70,14 +70,9 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void The_nights_file_sets_each_kinds_whole_night_and_a_kind_the_night_lacks_comes_in()
+        public void A_nights_file_sets_each_kinds_whole_night_and_a_kind_the_night_lacks_comes_in()
         {
-            var map = Abbey();
-            Assert.NotNull(map.NightCounts);                       // abbey-nights.txt beside the map
-            var sim = New(map);
-            Assert.Equal(160, Count(sim, 4, "runner"));
-            Assert.Equal(10, Count(sim, 4, "bat"));
-
+            Assert.Equal(160, Count(New(), 4, "runner"));          // the map's own night 4, both rifts
             var edited = Abbey().WithNights("# a note\nnight runner bat\n1 7 3\n");
             var sim2 = New(edited);
             Assert.Equal(7, Count(sim2, 1, "runner"));
@@ -141,6 +136,41 @@ namespace Hollowtide.Sim.Tests.Game
                 }
             Assert.True(breathed, "the ember drake breathed");
             Assert.True(lit, "its breath set a wooden wall alight");
+        }
+
+        /// <summary>Content's wave design shape (16 Nov): each rift's own rows for the whole night, and several bosses each with its rift and hit point scale.</summary>
+        [Fact]
+        public void A_night_by_rift_sends_each_rifts_own_rows_and_every_boss_with_its_hit_points()
+        {
+            var map = Abbey();
+            var waves = (Newtonsoft.Json.Linq.JObject)map.Raw["waves"];
+            var night1 = (Newtonsoft.Json.Linq.JObject)((Newtonsoft.Json.Linq.JArray)waves["nights"]).First(n => (int)n["night"] == 1);
+            night1.Remove("total");
+            night1["byRift"] = Newtonsoft.Json.Linq.JObject.Parse("{\"rift_a\": [{\"enemy\": \"runner\", \"count\": 9, \"groups\": 3}], \"rift_b\": [{\"enemy\": \"runner\", \"count\": 50}]}");
+            night1["bosses"] = Newtonsoft.Json.Linq.JArray.Parse("[{\"enemy\": \"ember_drake\", \"rift\": \"rift_a\", \"hpScale\": 0.5}, {\"enemy\": \"rift_ox\", \"rift\": \"rift_b\"}]");
+            var sim = New(map);
+            Assert.True(sim.Apply(new DebugFireImmortal(true)).Ok);
+            Assert.Equal(9, Count(sim, 1, "runner"));             // rift B is shut on night 1: only rift A's rows
+            sim.ComingWave(1, out int boss);
+            Assert.Equal(sim.Content.Tables.FindEnemy("ember_drake"), boss);
+
+            Assert.True(sim.Apply(new DebugSkipNight()).Ok);       // to day 1
+            for (int t = 0; t < 20 * 200 && sim.State.Clock.Phase != Phase.Night; t++) sim.Tick();
+            int drake = sim.Content.Tables.FindEnemy("ember_drake"), ox = sim.Content.Tables.FindEnemy("rift_ox");
+            float drakeHp = -1; bool oxCame = false;
+            for (int t = 0; t < 20 * 30; t++)
+            {
+                sim.Tick();
+                var e = sim.World.Enemies;
+                for (int s = 0; s < e.High; s++)
+                {
+                    if (!e.IsAlive(s)) continue;
+                    if (e.Kind[s] == drake && drakeHp < 0) drakeHp = e.MaxHp[s];
+                    if (e.Kind[s] == ox) oxCame = true;
+                }
+            }
+            Assert.Equal(sim.Content.Tables.Enemies[drake].Hp * 0.5f * sim.NightStrength(1), drakeHp, 1);
+            Assert.False(oxCame);                                   // its rift is shut until night 2
         }
     }
 }

@@ -405,6 +405,10 @@ namespace Hollowtide.Game
         [SaveAdded(4)] public float MaxSeconds;
         /// <summary>16 Nov ("endsWhenClear"): the night ends once no enemy is alive and none is left to come. Every night already does (CalendarAfterStep); kept as read.</summary>
         [SaveAdded(4)] public bool EndsWhenClear;
+        /// <summary>16 Nov, the abbey's wave design ("byRift": {"rift_a": [rows], ...}): each rift's own rows, counts for that rift's whole night. Null: the night uses perRift or total.</summary>
+        [SaveAdded(4)] public List<(string rift, WaveEntry row)> ByRift;
+        /// <summary>16 Nov ("bosses": [{"enemy", "rift", "hpScale"}]): more than one boss a night, each out of its rift, its hit points times hpScale. Null: none past "boss".</summary>
+        [SaveAdded(4)] public List<(int enemy, string rift, float hpScale)> Bosses;
     }
 
     public sealed class WavesConfig
@@ -1029,6 +1033,29 @@ namespace Hollowtide.Game
                 {
                     var nw = new NightWaves { Night = J.I(n, "night", into.Nights.Count + 1), BossRift = J.I(n, "bossRift", 0), MaxSeconds = J.F(n, "maxSeconds", 0f), EndsWhenClear = J.B(n, "endsWhenClear", false) };
                     if (n["perRift"] != null && n["total"] != null) throw new ContentException($"{where} night {nw.Night}: perRift or total, not both");
+                    if (n["byRift"] is JObject br)
+                    {
+                        if (n["perRift"] != null || n["total"] != null) throw new ContentException($"{where} night {nw.Night}: byRift, perRift or total, only one");
+                        nw.ByRift = new List<(string, WaveEntry)>();
+                        foreach (var rp in br.Properties())
+                            if (rp.Value is JArray rows)
+                                foreach (JObject e in rows)
+                                {
+                                    int ek = t.FindEnemy(J.S(e, "enemy"));
+                                    if (ek < 0) { if (enemies?[J.S(e, "enemy")] == null) throw new ContentException($"{where} names unknown enemy {J.S(e, "enemy")}"); continue; }
+                                    nw.ByRift.Add((rp.Name, new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0) }));
+                                }
+                    }
+                    if (n["bosses"] is JArray bosses)
+                    {
+                        nw.Bosses = new List<(int, string, float)>();
+                        foreach (JObject b in bosses)
+                        {
+                            int ek = t.FindEnemy(J.S(b, "enemy"));
+                            if (ek < 0) { if (enemies?[J.S(b, "enemy")] == null) throw new ContentException($"{where} names unknown boss {J.S(b, "enemy")}"); continue; }
+                            nw.Bosses.Add((ek, J.S(b, "rift"), J.F(b, "hpScale", 1f)));
+                        }
+                    }
                     nw.Total = n["total"] != null;
                     if ((n["perRift"] ?? n["total"]) is JArray pr)
                         foreach (JObject e in pr)

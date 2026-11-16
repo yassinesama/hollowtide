@@ -19,7 +19,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         public static IEnumerable<object[]> Maps()
         {
-            foreach (var f in Directory.GetFiles(Path.Combine(Fixtures.ContentDir, "maps"), "*.json").OrderBy(f => f))
+            foreach (var f in Directory.GetFiles(Path.Combine(Fixtures.ContentDir, "maps"), "*.json").Where(f => !f.EndsWith("-design.json")).OrderBy(f => f))
             {
                 MapData m;
                 try { m = MapData.FromFile(f); } catch { continue; }

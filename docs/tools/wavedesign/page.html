@@ -69,6 +69,9 @@ body.picking .cell .place{display:inline-block;font-size:12px;padding:4px 8px;ba
 .addrow{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .season{border-radius:999px;padding:0 8px;font-size:11px;font-weight:700}
 .season.summer{background:#713f12;color:#fde68a}.season.autumn{background:#7c2d12;color:#fed7aa}.season.winter{background:#1e3a5f;color:#bfdbfe}.season.spring{background:#14532d;color:#bbf7d0}
+.moon{border-radius:999px;padding:0 8px;font-size:11px;font-weight:700;margin-left:4px;white-space:nowrap}
+.moon.full{background:#e2e8f0;color:#1e293b}.moon.blood{background:#991b1b;color:#fecaca}
+.gf input.wide{width:7em;text-align:left}
 .growbox{grid-column:1/-1;background:#1b2029;border:2px dashed #64748b;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .growbox .gt{font-weight:800;font-size:15px}
 .gf{display:flex;flex-wrap:wrap;gap:8px}
@@ -172,6 +175,7 @@ var D = /*DATA*/;
 var CARD = {}; D.cards.forEach(function (c) { CARD[c.key] = c; });
 var DEF = {}; D.defs.forEach(function (d) { DEF[d.id] = d; });
 var waves = [], dirty = false, saved = null, picked = null, maxThreat = 1, growth = JSON.parse(JSON.stringify(D.growthDefault)), PREVIEW = 3;
+var moons = JSON.parse(JSON.stringify(D.moonsDefault)), extra = {};
 
 /*COMMON_JS*/
 function drawTray() {
@@ -197,6 +201,24 @@ function seasonOf(n) {
 function seasonChip(n) {
   var s = seasonOf(n), sc = (D.seasons.seasons[s] || {}).nightScale || 1;
   return '<span class="tip season ' + s + '" tabindex="0">' + s + '<span class="pop">' + title(s) + " (night " + n + "). " + D.seasons.nightsPerSeason + " nights a season, in the order " + D.seasons.order.join(", ") + ". A " + s + " night lasts " + (sc === 1 ? "the normal time" : sc + " times as long") + " (seasons.json).</span></span>";
+}
+// Moon nights (content's rule): a listed night wins, blood before full; otherwise a full moon every fullEvery nights
+// and a blood moon every bloodEvery, blood winning a tie. Night 0 is never a moon.
+function moonOf(n) {
+  if (n < 1) return "";
+  if ((moons.blood || []).indexOf(n) >= 0) return "blood";
+  if ((moons.full || []).indexOf(n) >= 0) return "full";
+  if (moons.bloodEvery > 0 && n % moons.bloodEvery === 0) return "blood";
+  if (moons.fullEvery > 0 && n % moons.fullEvery === 0) return "full";
+  return "";
+}
+function moonMul(n) { var m = moonOf(n); return m ? D.moonForms[m] : 1; }
+function moonChip(n) {
+  var m = moonOf(n);
+  if (!m) return "";
+  var listed = (moons[m] || []).indexOf(n) >= 0;
+  return '<span class="tip moon ' + m + '" tabindex="0">' + (m === "full" ? "&#9675; full" : "&#9679; blood") + '<span class="pop">' + (m === "full" ? "A full moon" : "A blood moon") + " on night " + n + (listed ? ", because the night is in the list" : ", because it comes every " + moons[m + "Every"] + " nights") +
+    ". Enemies have " + Math.round((D.moonForms[m] - 1) * 100) + "% more life and hit " + Math.round((D.moonForms[m] - 1) * 100) + "% harder that night, so the trouble bar is " + D.moonForms[m] + " times longer. Change the moon nights in the box after the last night.</span></span>";
 }
 // What the game will send after the last hand made night (content's rule, hand_maps.py): each night repeats the last
 // one per rift, counts times countGrowth and strength times strengthGrowth, compounding; every bossEveryNights nights the
@@ -238,22 +260,29 @@ function drawGrowth() {
     return '<span class="pb"><span class="tip" tabindex="0" data-card="' + b.enemy + '"><img src="' + ic("Enemies/" + b.enemy) + '" alt=""></span>' + esc((CARD[b.enemy] || {name: b.enemy}).name) +
       '<select data-pr="' + i + '"><option value="rift_a"' + (b.rift === "rift_a" ? " selected" : "") + '>west</option><option value="rift_b"' + (b.rift === "rift_b" ? " selected" : "") + '>south east</option></select><button type="button" class="x" data-pdel="' + i + '">x</button></span>';
   }).join("") + '<span class="gadd"><select id="padd"><option value="">+ add a boss</option>' + D.cards.filter(function (c) { return c.boss; }).map(function (c) { return '<option value="' + c.key + '">' + esc(c.name) + "</option>"; }).join("") + "</select></span></div>";
+  h += '<div class="gt" style="font-size:14px">Moon nights <span class="tip" tabindex="0">&#9432;<span class="pop">On a full moon enemies have ' + Math.round((D.moonForms.full - 1) * 100) + "% more life and hit that much harder; on a blood moon " + Math.round((D.moonForms.blood - 1) * 100) + "%. A night in a list is that moon; any other night gets a full moon every few nights and a blood moon every few nights, blood winning when both fall on it. Example: full every 4 and blood every 12 gives full moons on nights 4 and 8 and a blood moon on night 12. Type the nights with commas, like 4, 8. Write 0 in an every box for none.</span></span></div>";
+  h += '<div class="gf">';
+  h += '<label>full moon on nights<input type="text" class="wide" data-ml="full" value="' + (moons.full || []).join(", ") + '"></label>';
+  h += '<label>blood moon on nights<input type="text" class="wide" data-ml="blood" value="' + (moons.blood || []).join(", ") + '"></label>';
+  h += '<label>then a full moon every<input type="number" step="1" min="0" data-m="fullEvery" value="' + moons.fullEvery + '">nights</label>';
+  h += '<label>a blood moon every<input type="number" step="1" min="0" data-m="bloodEvery" value="' + moons.bloodEvery + '">nights</label>';
+  h += "</div>";
   return h + "</div>";
 }
 
 function drawGrid() {
   var grown = grownNights(PREVIEW);
-  maxThreat = Math.max.apply(null, waves.concat(grown).map(function (w) { return (threatOf(w.rift_a) + threatOf(w.rift_b)) * (w.strength || 1); }).concat([1]));
+  maxThreat = Math.max.apply(null, waves.concat(grown).map(function (w) { return (threatOf(w.rift_a) + threatOf(w.rift_b)) * (w.strength || 1) * moonMul(w.night); }).concat([1]));
   var h = '<div class="corner"></div><div class="head a">Rift A, west</div><div class="head b">Rift B, south east</div>';
   waves.forEach(function (w, wi) {
-    var ta = threatOf(w.rift_a), tb = threatOf(w.rift_b), last = wi === waves.length - 1;
+    var mm = moonMul(w.night), ta = threatOf(w.rift_a) * mm, tb = threatOf(w.rift_b) * mm, last = wi === waves.length - 1;
     var fire = "";
     for (var i = 1; i <= 5; i += 1) fire += '<i class="' + (i <= w.fire ? "on" : "") + '" data-w="' + wi + '" data-f="' + i + '"></i>';
     var unl = D.defs.filter(function (d) { return d.level <= w.fire && d.ring <= D.maxRing; }).map(function (d) { return d.icon; });
     unl = unl.filter(function (x, i) { return unl.indexOf(x) === i; }).map(function (x) { return '<img src="' + ic(x) + '" alt="">'; }).join("");
     var why = D.why[w.night] ? '<span class="tip" tabindex="0">&#9432;<span class="pop">Proposal: ' + esc(D.why[w.night]) + "</span></span>" : "";
-    h += '<div class="meta' + (w.grown ? " ghost-row" : "") + '"><div class="n"><span>Night ' + w.night + " " + why + "</span>" + seasonChip(w.night) + (last && waves.length > 1 ? '<button type="button" data-del="' + wi + '">x</button>' : "") + "</div>";
-    h += '<span class="tip diff" tabindex="0"><b class="a" style="width:' + (100 * ta / maxThreat) + '%"></b><b class="b" style="width:' + (100 * tb / maxThreat) + '%"></b><span class="pop">Trouble this night, an estimate: ' + Math.round(ta + tb) + " runners worth (west " + Math.round(ta) + ", south east " + Math.round(tb) + "). One runner is 1. A kind counts its life against a runner's 30, times 1.5 if it flies, times 1.5 with a shield, plus 15% per thing it cannot be hurt by. A boss counts its strength too.</span></span>";
+    h += '<div class="meta' + (w.grown ? " ghost-row" : "") + '"><div class="n"><span>Night ' + w.night + " " + why + "</span>" + seasonChip(w.night) + moonChip(w.night) + (last && waves.length > 1 ? '<button type="button" data-del="' + wi + '">x</button>' : "") + "</div>";
+    h += '<span class="tip diff" tabindex="0"><b class="a" style="width:' + (100 * ta / maxThreat) + '%"></b><b class="b" style="width:' + (100 * tb / maxThreat) + '%"></b><span class="pop">Trouble this night, an estimate: ' + Math.round(ta + tb) + " runners worth (west " + Math.round(ta) + ", south east " + Math.round(tb) + "). One runner is 1. A kind counts its life against a runner's 30, times 1.5 if it flies, times 1.5 with a shield, plus 15% per thing it cannot be hurt by. A boss counts its strength too." + (mm > 1 ? " A moon night: everything counts " + mm + " times." : "") + "</span></span>";
     h += '<span class="dnum">' + Math.round(ta + tb) + " runners worth</span>";
     h += '<span class="tip fire" tabindex="0">' + fire + '<span class="pop">The fire level you expect the player to have by this night. The player grows the fire with wood, so this is a guess you set. Click a flame to change it. The icons under it are the defences that level unlocks on this map.</span></span>';
     h += '<div class="unl">' + unl + '</div><div class="act" data-night="' + w.night + '"></div></div>';
@@ -273,9 +302,9 @@ function drawGrid() {
   h += '<div class="addrow"><button type="button" id="grow">+ add a night by hand (the last one, &#215;' + growth.countGrowth + ', no boss)</button><button type="button" id="empty">+ add an empty night</button></div>';
   h += drawGrowth();
   grown.forEach(function (w) {
-    var ta = threatOf(w.rift_a) * w.strength, tb = threatOf(w.rift_b) * w.strength;
-    h += '<div class="meta ghost-row"><div class="n"><span>Night ' + w.night + "</span>" + seasonChip(w.night) + '</div><span class="gtag">grown by the game, a preview</span>';
-    h += '<span class="tip diff" tabindex="0"><b class="a" style="width:' + (100 * ta / maxThreat) + '%"></b><b class="b" style="width:' + (100 * tb / maxThreat) + '%"></b><span class="pop">Trouble this night, an estimate, with the enemies ' + fmt(w.strength) + " times as strong: " + Math.round(ta + tb) + " runners worth.</span></span>";
+    var mm = moonMul(w.night), ta = threatOf(w.rift_a) * w.strength * mm, tb = threatOf(w.rift_b) * w.strength * mm;
+    h += '<div class="meta ghost-row"><div class="n"><span>Night ' + w.night + "</span>" + seasonChip(w.night) + moonChip(w.night) + '</div><span class="gtag">grown by the game, a preview</span>';
+    h += '<span class="tip diff" tabindex="0"><b class="a" style="width:' + (100 * ta / maxThreat) + '%"></b><b class="b" style="width:' + (100 * tb / maxThreat) + '%"></b><span class="pop">Trouble this night, an estimate, with the enemies ' + fmt(w.strength) + " times as strong" + (mm > 1 ? " and " + mm + " times more for the moon" : "") + ": " + Math.round(ta + tb) + " runners worth.</span></span>";
     h += '<span class="dnum">' + Math.round(ta + tb) + " runners worth, strength &#215;" + fmt(w.strength) + "</span></div>";
     ["rift_a", "rift_b"].forEach(function (r) {
       h += '<div class="gcell ' + (r === "rift_a" ? "a" : "b") + ' ghost-row">';
@@ -314,6 +343,9 @@ function load() {
   fetch("api/load").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
     waves = j.waves.map(function (w) { return {night: w.night, fire: w.fire || 2, rift_a: w.rift_a || [], rift_b: w.rift_b || []}; });
     if (j.growth) growth = Object.assign(JSON.parse(JSON.stringify(D.growthDefault)), j.growth);
+    if (j.moons) moons = Object.assign(JSON.parse(JSON.stringify(D.moonsDefault)), j.moons);
+    // Keep what others put in the file (content's "chapters" and the like) so a save does not drop it.
+    extra = {}; Object.keys(j).forEach(function (k) { if (["version", "saved", "map", "rifts", "growth", "moons", "waves"].indexOf(k) < 0) extra[k] = j[k]; });
     saved = j.saved; dirty = false; setStatus("ok", "saved " + new Date(j.saved).toLocaleString()); drawGrid();
   }).catch(function () {
     waves = fromProposal(); dirty = false; setStatus("new", "the proposal, not saved yet"); drawGrid();
@@ -324,6 +356,7 @@ function save() {
     function rows(l) { return l.filter(function (e) { return e.count > 0; }).map(function (e) { var o = {enemy: e.enemy, count: e.count}; ["hpScale", "groups", "secondsApart"].forEach(function (k) { if (e[k] != null) o[k] = e[k]; }); return o; }); }
     return {night: w.night, fire: w.fire, rift_a: rows(w.rift_a), rift_b: rows(w.rift_b)};
   })};
+  body = Object.assign({}, extra, body, {moons: moons});
   setStatus("new", "saving and rebuilding the map");
   return fetch("api/save", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}).then(function (r) {
     if (!r.ok) throw new Error("the server said " + r.status); return r.json();
@@ -374,6 +407,8 @@ document.addEventListener("click", function (e) {
 document.addEventListener("change", function (e) {
   var t = e.target;
   if (t.dataset.g) { var v = +t.value; if (!(v >= 0)) return; growth[t.dataset.g] = t.dataset.g === "bossEveryNights" ? Math.round(v) : v; changed(); return; }
+  if (t.dataset.m) { var mv = Math.round(+t.value); if (!(mv >= 0)) return; moons[t.dataset.m] = mv; changed(); return; }
+  if (t.dataset.ml) { moons[t.dataset.ml] = t.value.split(/[^0-9]+/).filter(function (x) { return x !== ""; }).map(Number).filter(function (x, i, a) { return x > 0 && a.indexOf(x) === i; }).sort(function (a, b) { return a - b; }); changed(); return; }
   if (t.dataset.pr) { growth.bossPool[+t.dataset.pr].rift = t.value; changed(); return; }
   if (t.id === "padd") { if (t.value) growth.bossPool.push({enemy: t.value, rift: "rift_a"}); changed(); return; }
   var chip = e.target.closest(".chip"); if (!chip) return;

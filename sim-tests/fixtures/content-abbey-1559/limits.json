@@ -1,0 +1,11 @@
+{
+  "lengthsIn": "tiles",
+  "desktop": {"maxEnemies": 2000, "maxProjectiles": 3000, "maxBeltItems": 5000, "maxUnits": 200, "ticksPerFrameCap": 4},
+  "web":     {"maxEnemies": 1200, "maxProjectiles": 2000, "maxBeltItems": 3000, "maxUnits": 120, "ticksPerFrameCap": 2},
+  "atCap":   {"spawns": "delay_and_count", "projectiles": "instant_hit", "extractors": "stall"},
+  "stoneHpScale": 2.0,
+  "crowdSpacing": 1.25,
+  "portalWidthTiles": 10,
+  "minesPerDeposit": 4,
+  "depositsUnlimited": true
+}

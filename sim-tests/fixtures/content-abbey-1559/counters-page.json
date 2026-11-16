@@ -1,0 +1,482 @@
+{
+ "runner": {
+  "best": [
+   "flame_tower+coal",
+   "unit:pyromancer",
+   "hero:sword"
+  ],
+  "worst": [
+   "catapult+fire_pot",
+   "catapult+ice_pot",
+   "catapult+stone",
+   "ballista_mast+wood",
+   "ballista_mast+iron",
+   "harpoon_pier+iron",
+   "harpoon_pier+fire_pot"
+  ],
+  "measured": true,
+  "computed": true,
+  "how": "Flame tower with coal: 15 a hit against 30 hp, 2 hits, 1.4 s each, 0.2 ammo a kill in a swarm, hurts 10 of a swarm at once | Pyromancer: 9 a hit against 30 hp, 4 hits, 2.2 s each, hurts 5 of a swarm at once | Hero's sword: 57 a hit against 30 hp, 1 hit, 0.4 s each, hurts 4 of a swarm at once",
+  "needsSim": [],
+  "measuredFights": {
+   "catapult+fire_pot": "measured: 6 of 10 in 120 s, 2 shots, the defender fell",
+   "catapult+ice_pot": "measured: 6 of 10 in 120 s, 2 shots, the defender fell",
+   "catapult+stone": "measured: 5 of 10 in 120 s, 2 shots, the defender fell"
+  },
+  "ring0": "on ring 0 maps it has 16 hp and takes physical x1.0: Arrow tower with wood: 4 a hit against 16 hp, 4 hits, 4 s each, 0.27 ammo a kill; Arrow tower with stone arrow: 16 a hit against 16 hp, 1 hit, 1 s each, 0.03 ammo a kill; Hero's sword: 38 a hit against 16 hp, 1 hit, 0.4 s each"
+ },
+ "bat": {
+  "best": [
+   "ballista_mast+iron",
+   "unit:archer",
+   "hero:bow"
+  ],
+  "worst": [
+   "flame_tower+coal",
+   "flame_tower+fire_pot",
+   "frost_tower+lapis",
+   "frost_tower+frost_crystal",
+   "catapult+stone",
+   "catapult+fire_pot",
+   "catapult+ice_pot",
+   "harpoon_pier+iron",
+   "harpoon_pier+fire_pot",
+   "unit:knight",
+   "unit:pyromancer",
+   "hero:sword"
+  ],
+  "measured": false,
+  "computed": true,
+  "how": "Ballista mast with iron: 60 a hit against 20 hp, 1 hit, 0.5 s each, 0.1 ammo a kill in a swarm, hurts 2 of a swarm at once | Archer: 12 a hit against 20 hp, 2 hits, 1.7 s each | Hero's bow: 30 a hit against 20 hp, 1 hit, 0.4 s each",
+  "needsSim": [],
+  "measuredFights": {}
+ },
+ "fire_elemental": {
+  "best": [
+   "catapult+ice_pot",
+   "unit:knight",
+   "hero:sword"
+  ],
+  "worst": [
+   "arrow_tower+fire_arrow",
+   "flame_tower+coal",
+   "flame_tower+fire_pot",
+   "catapult+fire_pot",
+   "ballista_mast+wood",
+   "ballista_mast+iron",
+   "harpoon_pier+iron",
+   "harpoon_pier+fire_pot",
+   "unit:pyromancer"
+  ],
+  "measured": false,
+  "computed": true,
+  "how": "Catapult with ice pot: 60 a hit against 60 hp, 1 hit, 5 s each, 0.1 ammo a kill in a swarm, hurts 10 of a swarm at once | Knight: 15 a hit against 60 hp, 4 hits, 5 s each | Hero's sword: 38 a hit against 60 hp, 2 hits, 1.3 s each, hurts 4 of a swarm at once",
+  "needsSim": [],
+  "measuredFights": {}
+ },
+ "husk": {
+  "best": [
+   "arrow_tower+iron_arrow",
+   "unit:archer",
+   "hero:bow"
+  ],
+  "worst": [
+   "arrow_tower+wood",
+   "arrow_tower+stone_arrow",
+   "arrow_tower+arrow",
+   "arrow_tower+fire_arrow",
+   "flame_tower+coal",
+   "flame_tower+fire_pot",
+   "catapult+fire_pot",
+   "ballista_mast+wood",
+   "ballista_mast+iron",
+   "harpoon_pier+iron",
+   "harpoon_pier+fire_pot",
+   "unit:knight",
+   "unit:pyromancer",
+   "hero:sword"
+  ],
+  "measured": false,
+  "computed": true,
+  "how": "Arrow tower with iron arrow: 21 a hit against 150 hp, 8 hits, 7.1 s each, 0.8 ammo a kill | Archer: 12 a hit against 150 hp, 13 hits, 12.5 s each | Hero's bow: 30 a hit against 150 hp, 5 hits, 3.1 s each",
+  "needsSim": [],
+  "measuredFights": {}
+ },
+ "ice_elemental": {
+  "best": [
+   "flame_tower+coal",
+   "unit:pyromancer",
+   "hero:sword"
+  ],
+  "worst": [
+   "frost_tower+lapis",
+   "frost_tower+frost_crystal",
+   "catapult+ice_pot",
+   "ballista_mast+wood",
+   "ballista_mast+iron",
+   "harpoon_pier+iron",
+   "harpoon_pier+fire_pot"
+  ],
+  "measured": false,
+  "computed": true,
+  "how": "Flame tower with coal: 20 a hit against 80 hp, 4 hits, 2.9 s each, 4 ammo a kill | Pyromancer: 12 a hit against 80 hp, 7 hits, 4.4 s each | Hero's sword: 38 a hit against 80 hp, 3 hits, 1.8 s each",
+  "needsSim": [],
+  "measuredFights": {}
+ },
+ "ghost": {
+  "best": [
+   "catapult+fire_pot",
+   "unit:pyromancer"
+  ],
+  "worst": [
+   "arrow_tower+wood",
+   "arrow_tower+stone_arrow",
+   "arrow_tower+arrow",
+   "arrow_tower+iron_arrow",
+   "tesla_tower+copper",
+   "tesla_tower+silver",
+   "catapult+stone",
+   "ballista_mast+wood",
+   "ballista_mast+iron",
+   "harpoon_pier+iron",
+   "harpoon_pier+fire_pot",
+   "unit:archer",
+   "unit:knight",
+   "hero:bow",
+   "hero:sword"
+  ],
+  "measured": true,
+  "computed": true,
+  "how": "Catapult with fire pot: measured: 10 of 10 in 21.3 s, 4 shots | Pyromancer: 9 a hit against 70 hp, 8 hits, 5.2 s each",
+  "needsSim": [],
+  "measuredFights": {
+   "catapult+fire_pot": "measured: 10 of 10 in 21.3 s, 4 shots",
+   "catapult+ice_pot": "measured: 10 of 10 in 28.5 s, 6 shots"
+  }
+ },
+ "golem": {
+  "best": [
+   "tesla_tower+copper",
+   "unit:knight",
+   "hero:sword"
+  ],
+  "worst": [
+   "arrow_tower+fire_arrow",
+   "flame_tower+coal",
+   "flame_tower+fire_pot",
+   "frost_tower+lapis",
+   "frost_tower+frost_crystal",
+   "catapult+fire_pot",
+   "catapult+ice_pot",
+   "ballista_mast+wood",
+   "ballista_mast+iron",
+   "harpoon_pier+iron",
+   "harpoon_pier+fire_pot",
+   "unit:pyromancer"
+  ],
+  "measured": false,
+  "computed": true,
+  "how": "Lightning tower with copper: 18 a hit against 600 hp, 34 hits, 33.3 s each, 34 ammo a kill | Knight: 3.75 a hit against 600 hp, 160 hits, 200 s each | Hero's sword: 9.5 a hit against 600 hp, 64 hits, 52.6 s each",
+  "needsSim": [],
+  "measuredFights": {}
+ },
+ "rift_mother": {
+  "best": [
+   "flame_tower+coal",
+   "unit:pyromancer",
+   "hero:bow"
+  ],
+  "worst": [
+   "ballista_mast+wood",
+   "ballista_mast+iron",
+   "harpoon_pier+iron",
+   "harpoon_pier+fire_pot"
+  ],
+  "measured": false,
+  "computed": true,
+  "how": "Flame tower with coal: 10 a hit against 450 hp, 45 hits, 32.1 s each, 45 ammo a kill | Pyromancer: 6 a hit against 450 hp, 75 hits, 50 s each | Hero's bow: 15 a hit against 450 hp, 30 hits, 18.8 s each",
+  "needsSim": [],
+  "measuredFights": {}
+ },
+ "bone_hound": {
+  "best": [
+   "arrow_tower+stone_arrow",
+   "unit:knight",
+   "hero:sword"
+  ],
+  "worst": [
+   "arrow_tower+arrow",
+   "tesla_tower+silver",
+   "catapult+stone",
+   "frost_tower+lapis",
+   "catapult+ice_pot",
+   "arrow_tower+wood",
+   "frost_tower+frost_crystal",
+   "ballista_mast+wood",
+   "ballista_mast+iron",
+   "harpoon_pier+iron",
+   "harpoon_pier+fire_pot"
+  ],
+  "measured": true,
+  "computed": true,
+  "how": "Arrow tower with stone arrow: measured: killed it in 75.5 s, 75 shots | Knight: 15 a hit against 1200 hp, 80 hits, 100 s each | Hero's sword: 38 a hit against 1200 hp, 32 hits, 26.3 s each",
+  "needsSim": [],
+  "measuredFights": {
+   "arrow_tower+stone_arrow": "measured: killed it in 75.5 s, 75 shots",
+   "holy_tower+silver": "measured: killed it in 81.2 s, 40 shots",
+   "arrow_tower+iron_arrow": "measured: killed it in 86.5 s, 86 shots",
+   "flame_tower+coal": "measured: killed it in 86.5 s, 86 shots",
+   "tesla_tower+copper": "measured: killed it in 100.2 s, 100 shots",
+   "flame_tower+fire_pot": "measured: killed it in 101.9 s, 50 shots",
+   "arrow_tower+fire_arrow": "measured: killed it in 110.5 s, 110 shots",
+   "catapult+fire_pot": "measured: killed it in 117.1 s, 24 shots",
+   "arrow_tower+arrow": "measured: did not kill it in 120 s, 119 shots",
+   "tesla_tower+silver": "measured: did not kill it in 120 s, 58 shots",
+   "catapult+stone": "measured: did not kill it in 120 s, 24 shots",
+   "frost_tower+lapis": "measured: did not kill it in 120 s, 119 shots",
+   "catapult+ice_pot": "measured: did not kill it in 120 s, 24 shots",
+   "arrow_tower+wood": "measured: did not kill it in 120 s, 119 shots",
+   "frost_tower+frost_crystal": "measured: did not kill it in 120 s, 58 shots"
+  }
+ },
+ "rift_ox": {
+  "best": [
+   "arrow_tower+stone_arrow",
+   "unit:pyromancer",
+   "hero:bow"
+  ],
+  "worst": [
+   "hero:sword",
+   "unit:knight",
+   "ballista_mast+wood",
+   "ballista_mast+iron",
+   "harpoon_pier+iron",
+   "harpoon_pier+fire_pot"
+  ],
+  "measured": true,
+  "computed": true,
+  "how": "Arrow tower with stone arrow: 16 a hit against 2000 hp, 125 hits, 125 s each, 4.17 ammo a kill | Pyromancer: 6 a hit against 2000 hp, 334 hits, 222.2 s each | Hero's bow: 20 a hit against 2000 hp, 100 hits, 62.5 s each",
+  "needsSim": [],
+  "measuredFights": {
+   "hero:sword": "measured: did not kill it in 120 s, the defender fell",
+   "unit:knight": "measured: did not kill it in 120 s, the defender fell"
+  }
+ },
+ "bone_dragon": {
+  "best": [
+   "frost_tower+lapis",
+   "unit:archer",
+   "hero:bow"
+  ],
+  "worst": [
+   "hero:sword",
+   "catapult+ice_pot",
+   "catapult+fire_pot",
+   "unit:knight",
+   "unit:pyromancer",
+   "catapult+stone",
+   "ballista_mast+wood",
+   "ballista_mast+iron",
+   "harpoon_pier+iron",
+   "harpoon_pier+fire_pot"
+  ],
+  "measured": true,
+  "computed": true,
+  "how": "Frost tower with lapis: 18 a hit against 2400 hp, 134 hits, 133.3 s each, 134 ammo a kill | Archer: 8 a hit against 2400 hp, 300 hits, 300 s each | Hero's bow: 20 a hit against 2400 hp, 120 hits, 75 s each",
+  "needsSim": [],
+  "measuredFights": {
+   "hero:sword": "measured: did not kill it in 120 s, the defender fell",
+   "catapult+ice_pot": "measured: did not kill it in 120 s, 2 shots, the defender fell",
+   "catapult+fire_pot": "measured: did not kill it in 120 s, 2 shots, the defender fell",
+   "unit:knight": "measured: did not kill it in 120 s, the defender fell",
+   "unit:pyromancer": "measured: did not kill it in 120 s, 7 shots, the defender fell",
+   "catapult+stone": "measured: did not kill it in 120 s, 2 shots, the defender fell"
+  }
+ },
+ "ember_drake": {
+  "best": [
+   "arrow_tower+iron_arrow",
+   "unit:archer",
+   "hero:bow"
+  ],
+  "worst": [
+   "unit:knight",
+   "arrow_tower+fire_arrow",
+   "flame_tower+coal",
+   "flame_tower+fire_pot",
+   "catapult+fire_pot",
+   "ballista_mast+wood",
+   "ballista_mast+iron",
+   "harpoon_pier+iron",
+   "harpoon_pier+fire_pot",
+   "unit:pyromancer"
+  ],
+  "measured": true,
+  "computed": true,
+  "how": "Arrow tower with iron arrow: 21 a hit against 500 hp, 24 hits, 23.8 s each, 2.4 ammo a kill | Archer: 12 a hit against 500 hp, 42 hits, 41.7 s each | Hero's bow: 30 a hit against 500 hp, 17 hits, 10.4 s each",
+  "needsSim": [],
+  "measuredFights": {
+   "hero:sword": "measured: killed it in 18.9 s, 14 shots",
+   "unit:knight": "measured: did not kill it in 120 s, 30 shots, the defender fell"
+  }
+ },
+ "skull_colossus": {
+  "best": [
+   "arrow_tower+stone_arrow"
+  ],
+  "worst": [
+   "ballista_mast+wood",
+   "ballista_mast+iron",
+   "harpoon_pier+iron",
+   "harpoon_pier+fire_pot",
+   "unit:archer",
+   "unit:knight",
+   "unit:pyromancer",
+   "hero:bow",
+   "hero:sword"
+  ],
+  "measured": false,
+  "computed": true,
+  "how": "Arrow tower with stone arrow: 16 a hit against 3600 hp, 225 hits, 225 s each, 7.5 ammo a kill",
+  "needsSim": [],
+  "measuredFights": {}
+ },
+ "necromancer": {
+  "best": [
+   "flame_tower+coal",
+   "unit:pyromancer",
+   "hero:sword"
+  ],
+  "worst": [
+   "ballista_mast+wood",
+   "ballista_mast+iron",
+   "harpoon_pier+iron",
+   "harpoon_pier+fire_pot"
+  ],
+  "measured": false,
+  "computed": true,
+  "how": "Flame tower with coal: 10 a hit against 15000 hp, 1500 hits, 1071.4 s each, 1500 ammo a kill | Pyromancer: 6 a hit against 15000 hp, 2500 hits, 1666.7 s each | Hero's sword: 9.5 a hit against 15000 hp, 1579 hits, 1315.8 s each",
+  "needsSim": [],
+  "measuredFights": {}
+ },
+ "carrion_kite": {
+  "best": [
+   "ballista_mast+iron",
+   "unit:archer",
+   "hero:bow"
+  ],
+  "worst": [
+   "flame_tower+coal",
+   "flame_tower+fire_pot",
+   "frost_tower+lapis",
+   "frost_tower+frost_crystal",
+   "catapult+stone",
+   "catapult+fire_pot",
+   "catapult+ice_pot",
+   "harpoon_pier+iron",
+   "harpoon_pier+fire_pot",
+   "unit:knight",
+   "unit:pyromancer",
+   "hero:sword"
+  ],
+  "measured": false,
+  "computed": true,
+  "how": "Ballista mast with iron: 60 a hit against 90 hp, 2 hits, 2.2 s each, 0.4 ammo a kill | Archer: 12 a hit against 90 hp, 8 hits, 7.5 s each | Hero's bow: 30 a hit against 90 hp, 3 hits, 1.9 s each",
+  "needsSim": [],
+  "measuredFights": {}
+ },
+ "mire_eel": {
+  "best": [
+   "harpoon_pier+fire_pot",
+   "unit:pyromancer",
+   "hero:sword"
+  ],
+  "worst": [
+   "ballista_mast+wood",
+   "ballista_mast+iron"
+  ],
+  "measured": false,
+  "computed": true,
+  "how": "Harpoon pier with fire pot: 40 a hit against 60 hp, 2 hits, 3 s each, 0.2 ammo a kill in a swarm, hurts 10 of a swarm at once | Pyromancer: 6 a hit against 60 hp, 10 hits, 6.7 s each, hurts 5 of a swarm at once | Hero's sword: 38 a hit against 60 hp, 2 hits, 1.3 s each, hurts 4 of a swarm at once",
+  "needsSim": [
+   "catapult+fire_pot",
+   "catapult+stone",
+   "catapult+ice_pot"
+  ],
+  "measuredFights": {}
+ },
+ "drowned": {
+  "best": [
+   "arrow_tower+iron_arrow",
+   "unit:pyromancer",
+   "hero:bow"
+  ],
+  "worst": [
+   "ballista_mast+wood",
+   "ballista_mast+iron",
+   "harpoon_pier+iron",
+   "harpoon_pier+fire_pot"
+  ],
+  "measured": false,
+  "computed": true,
+  "how": "Arrow tower with iron arrow: 21 a hit against 140 hp, 7 hits, 6.7 s each, 0.7 ammo a kill | Pyromancer: 9 a hit against 140 hp, 16 hits, 10.4 s each | Hero's bow: 30 a hit against 140 hp, 5 hits, 2.9 s each",
+  "needsSim": [],
+  "measuredFights": {}
+ },
+ "bone_archer": {
+  "best": [
+   "catapult+stone",
+   "unit:pyromancer",
+   "hero:sword"
+  ],
+  "worst": [
+   "ballista_mast+wood",
+   "ballista_mast+iron",
+   "harpoon_pier+iron",
+   "harpoon_pier+fire_pot"
+  ],
+  "measured": true,
+  "computed": true,
+  "how": "Catapult with stone: measured: 10 of 10 in 14.2 s, 3 shots | Pyromancer: 6 a hit against 40 hp, 7 hits, 4.4 s each, hurts 5 of a swarm at once | Hero's sword: 57 a hit against 40 hp, 1 hit, 0.6 s each, hurts 4 of a swarm at once",
+  "needsSim": [],
+  "measuredFights": {
+   "catapult+stone": "measured: 10 of 10 in 14.2 s, 3 shots",
+   "catapult+fire_pot": "measured: 10 of 10 in 15.9 s, 3 shots",
+   "catapult+ice_pot": "measured: 10 of 10 in 19.2 s, 4 shots"
+  }
+ },
+ "shield_husk": {
+  "best": [
+   "flame_tower+coal",
+   "unit:pyromancer"
+  ],
+  "worst": [
+   "hero:sword",
+   "hero:bow",
+   "arrow_tower+stone_arrow",
+   "arrow_tower+iron_arrow",
+   "unit:knight",
+   "arrow_tower+arrow",
+   "unit:archer",
+   "arrow_tower+wood",
+   "ballista_mast+wood",
+   "ballista_mast+iron",
+   "harpoon_pier+iron",
+   "harpoon_pier+fire_pot"
+  ],
+  "measured": true,
+  "computed": true,
+  "how": "Flame tower with coal: 15 a hit against 200 hp, 14 hits, 9.5 s each, 14 ammo a kill | Pyromancer: 9 a hit against 200 hp, 23 hits, 14.8 s each",
+  "needsSim": [],
+  "measuredFights": {
+   "hero:sword": "measured: 0 of 10 in 120 s, 17 shots, the defender fell",
+   "hero:bow": "measured: 1 of 10 in 120 s, 30 shots, the defender fell",
+   "arrow_tower+stone_arrow": "measured: 0 of 10 in 120 s, 22 shots, the defender fell",
+   "arrow_tower+iron_arrow": "measured: 0 of 10 in 120 s, 22 shots, the defender fell",
+   "unit:knight": "measured: 0 of 10 in 120 s, 14 shots, the defender fell",
+   "arrow_tower+arrow": "measured: 0 of 10 in 120 s, 22 shots, the defender fell",
+   "unit:archer": "measured: 0 of 10 in 120 s, 13 shots, the defender fell",
+   "arrow_tower+wood": "measured: 0 of 10 in 120 s, 22 shots, the defender fell"
+  }
+ }
+}

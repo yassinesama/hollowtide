@@ -1,0 +1,72 @@
+{
+  "lengthsIn": "tiles",
+  "tileMetres": 1,
+  "name": "Test: cliff and ramp",
+  "width": 60,
+  "height": 60,
+  "origin": "centre",
+  "maxRing": 3,
+  "hearthfire": {
+    "pos": [
+      0,
+      -20
+    ]
+  },
+  "startRevealRadius": 60,
+  "fireClearTiles": 4,
+  "startLevel": 5,
+  "startPile": {
+    "wood": 600,
+    "stone": 200,
+    "block": 200
+  },
+  "riftsAlwaysVisible": true,
+  "nodes": [],
+  "water": [],
+  "mountains": [],
+  "forest": [],
+  "plateaus": [
+    {
+      "id": "test_cliff",
+      "polygon": [
+        [
+          -30,
+          0
+        ],
+        [
+          30,
+          0
+        ],
+        [
+          30,
+          30
+        ],
+        [
+          -30,
+          30
+        ]
+      ],
+      "ramps": [
+        [
+          [
+            -3,
+            0
+          ],
+          [
+            3,
+            0
+          ]
+        ]
+      ]
+    }
+  ],
+  "rifts": [
+    {
+      "id": "rift_1",
+      "pos": [
+        0,
+        25
+      ]
+    }
+  ]
+}

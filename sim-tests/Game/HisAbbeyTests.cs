@@ -23,8 +23,10 @@ namespace Hollowtide.Sim.Tests.Game
             for (int i = 0; i + 4 <= bytes.Length && i < 256; i++)
                 if (bytes[i] == (byte)'H' && bytes[i + 1] == (byte)'T' && bytes[i + 2] == (byte)'S' && bytes[i + 3] == (byte)'1') { at = i; break; }
             bytes = bytes.Skip(at).ToArray();
-            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json"));
-            var sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(Fixtures.ContentDir), bytes, new SimOptions { CrowdSpacingScale = 1f });
+            // The content of his game (content just before e312358 made the abbey endless), frozen: a save holds to the content it was made with.
+            string content = Path.Combine(Fixtures.RepoRoot, "sim-tests", "fixtures", "content-abbey-1559");
+            var map = MapData.FromFile(Path.Combine(content, "maps", "abbey.json"));
+            var sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(content), bytes, new SimOptions { CrowdSpacingScale = 1f });
             sim.World.Rules = rules;
             var log = CommandLog.Read(File.ReadAllLines(Path.Combine(dir, Log)));
             foreach (var (tick, cmd) in log.Commands)

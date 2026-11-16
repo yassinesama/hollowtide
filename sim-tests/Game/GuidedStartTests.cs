@@ -489,6 +489,25 @@ namespace Hollowtide.Sim.Tests.Game
             return 0;
         }
 
+        /// <summary>A straight north-south line of this wall kind, length edges long, on the first free stretch east of the fire (x 14 to 30).</summary>
+        static Hollowtide.Game.Result WallSomewhere(Hollowtide.Game.Sim sim, string kind, int length)
+        {
+            for (int x = 14; x <= 30; x += 2)
+                for (int y = -14; y <= 10; y += 4)
+                {
+                    var r = sim.Apply(new PlaceWall(new Vec2(x, y), new Vec2(x, y + length), kind));
+                    if (r.Ok) return r;
+                }
+            Assert.Fail($"no room for a {kind} line");
+            return null;
+        }
+
+        static object WaitFor(Hollowtide.Game.Sim sim, System.Func<bool> until, int seconds)
+        {
+            for (int t = 0; t < seconds * 20 && !until(); t++) sim.Tick();
+            return sim.State.Clock.Phase;
+        }
+
         /// <summary>A belt with a straight run of eight tiles going south, where a sawmill can be dropped across it.</summary>
         static bool SouthStretch(List<Vec2> p)
         {
@@ -534,11 +553,14 @@ namespace Hollowtide.Sim.Tests.Game
             int feedJ = JunctionOn(sim, woodLine, B(sim, tower).Pos, TilesOf(woodLine).Count / 2 + 2);           // after the second camp joins
             BeltFrom(sim, feedJ, tower, false, lay.YFirst, "wood to the tower");
             Pass(sim, "feed", 180);
-            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
-            Pass(sim, "right", 150);
-            At(sim, "fight");
-            Assert.True(sim.Apply(new HeroMove(new Vec2(-14, 0))).Ok);
-            Pass(sim, "fight", 150);
+            // Content cce6d25 (16 Nov): a wall of 6 edges and a gate before the night, which comes from the right.
+            At(sim, "wall");
+            var wall = WallSomewhere(sim, "palisade", 6);
+            Pass(sim, "wall", 10);
+            At(sim, "gate");
+            WallSomewhere(sim, "gate", 3);
+            Assert.Equal(Phase.Night, (Phase)WaitFor(sim, () => sim.State.Clock.Phase == Phase.Night, 20));
+            Pass(sim, "hold", 180);
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);
             At(sim, "dawn1");
             Assert.True(sim.Apply(new TutorialButton("Next")).Ok);

@@ -44,6 +44,8 @@ namespace Hollowtide.Game
         [SaveAdded(5)] Dictionary<int, NightWaves> waveOverrides;
         [SaveAdded(5)] Dictionary<int, string> nightLastHit;
         [SaveAdded(5)] Dictionary<int, int> nightRiftOf;
+        /// <summary>16 Nov: the night's enemies not yet dead, by id, with their kind: one gone with no death (off the field) is counted killed by "other" at the end, so every one adds up.</summary>
+        [SaveAdded(6)] Dictionary<int, int> nightKindOf;
         /// <summary>The game at each dusk, by night, for RetryNight. Never saved: a resumed game has none until its next dusk.</summary>
         [NotSaved] Dictionary<int, byte[]> duskStates;
 
@@ -60,6 +62,7 @@ namespace Hollowtide.Game
             if (r == null || nightRiftOf == null || !World.Enemies.TryResolve(id, out int s)) return;
             int ri = tag >= 1 && tag <= rifts.Count ? tag - 1 : -1;
             nightRiftOf[id] = ri;
+            nightKindOf[id] = World.Enemies.kind[s];
             Bump(r.Spawned, RiftName(ri), Content.Tables.Enemies[World.Enemies.kind[s]].Name);
         }
 
@@ -85,6 +88,18 @@ namespace Hollowtide.Game
             nightLive = new NightResult { Night = day, Attempt = nightAttempt, StartTick = TickCount, FireHpStart = (int)Math.Ceiling(hf.Hp), FireHpMax = (int)hf.MaxHp };
             nightLastHit = new Dictionary<int, string>();
             nightRiftOf = new Dictionary<int, int>();
+            nightKindOf = new Dictionary<int, int>();
+            // 16 Nov (ui, the abbey's opening night: 2 kills listed for 6 deaths): counting may start with enemies already out (trials switched on
+            // during a night): they are counted in as spawned, by their rift.
+            var e = World.Enemies;
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.IsAlive(s) || Content.Tables.Enemies[e.kind[s]].Stationary) continue;
+                int tag = e.tag[s], ri = tag >= 1 && tag <= rifts.Count ? tag - 1 : -1;
+                nightRiftOf[e.IdOf(s)] = ri;
+                nightKindOf[e.IdOf(s)] = e.kind[s];
+                Bump(nightLive.Spawned, RiftName(ri), Content.Tables.Enemies[e.kind[s]].Name);
+            }
         }
 
         /// <summary>The night's counts closed: at dawn, or on a defeat. Raises NightEnded.</summary>
@@ -107,6 +122,13 @@ namespace Hollowtide.Game
                 Bump(r.Left, RiftName(ri), t.Enemies[e.kind[s]].Name);
                 if (t.Enemies[e.kind[s]].Boss) r.BossHpLeft[t.Enemies[e.kind[s]].Name] = (int)Math.Ceiling(e.hp[s]);
             }
+            foreach (var kv in nightKindOf)
+            {
+                if (e.TryResolve(kv.Key, out _)) continue;                           // still out: in Left above
+                nightRiftOf.TryGetValue(kv.Key, out int ri);
+                Bump(r.Killed, RiftName(ri), t.Enemies[kv.Value].Name);              // gone with no death (off the field): it adds up as "other"
+                Bump(r.KillsBy, "other");
+            }
             foreach (var kv in r.Spawned)
                 foreach (var k in kv.Value)
                 {
@@ -116,7 +138,7 @@ namespace Hollowtide.Game
             var ammo = new List<string>(r.AmmoSpent.Keys);
             foreach (var k in ammo) r.AmmoSpent[k] = (float)Math.Ceiling(r.AmmoSpent[k] - 0.001f);
             nightResult = r;
-            nightLastHit = null; nightRiftOf = null;
+            nightLastHit = null; nightRiftOf = null; nightKindOf = null;
             events.Add((int)EventType.NightEnded, r.Night, r.Attempt, lost ? 1 : 0, 0, Map.Hearthfire);
         }
 
@@ -163,6 +185,7 @@ namespace Hollowtide.Game
                             if (nightRiftOf.ContainsKey(ev.Id)) break;
                             int ri = nightRiftOf.TryGetValue(ev.Other, out int maker) ? maker : -1;
                             nightRiftOf[ev.Id] = ri;
+                            nightKindOf[ev.Id] = ev.Kind;
                             Bump(r.Spawned, RiftName(ri), t.Enemies[ev.Kind].Name);
                             break;
                         }
@@ -176,7 +199,9 @@ namespace Hollowtide.Game
                     case CoreEvents.Died:
                         if (ev.Other == 1)
                         {
-                            if (!nightRiftOf.TryGetValue(ev.Id, out int ri)) break;
+                            if (t.Enemies[ev.Kind].Stationary) break;
+                            if (!nightRiftOf.TryGetValue(ev.Id, out int ri)) ri = -1;   // every death at night is in KillsBy, its rift "other" when unknown
+                            nightKindOf.Remove(ev.Id);
                             Bump(r.Killed, RiftName(ri), t.Enemies[ev.Kind].Name);
                             Bump(r.KillsBy, nightLastHit.TryGetValue(ev.Id, out string by) && by.Length > 0 ? by : "other");
                         }

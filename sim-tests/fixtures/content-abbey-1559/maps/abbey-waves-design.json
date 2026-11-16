@@ -1,0 +1,115 @@
+{
+ "version": 1,
+ "saved": "2026-11-16T00:00:00Z",
+ "map": "abbey",
+ "rifts": [
+  "rift_a",
+  "rift_b"
+ ],
+ "waves": [
+  {
+   "night": 0,
+   "fire": 2,
+   "rift_a": [
+    {
+     "enemy": "runner",
+     "count": 6
+    }
+   ],
+   "rift_b": []
+  },
+  {
+   "night": 1,
+   "fire": 2,
+   "rift_a": [
+    {
+     "enemy": "runner",
+     "count": 30
+    }
+   ],
+   "rift_b": []
+  },
+  {
+   "night": 2,
+   "fire": 2,
+   "rift_a": [
+    {
+     "enemy": "runner",
+     "count": 35
+    }
+   ],
+   "rift_b": [
+    {
+     "enemy": "runner",
+     "count": 35
+    }
+   ]
+  },
+  {
+   "night": 3,
+   "fire": 3,
+   "rift_a": [
+    {
+     "enemy": "runner",
+     "count": 45
+    },
+    {
+     "enemy": "bat",
+     "count": 4
+    },
+    {
+     "enemy": "ember_drake",
+     "count": 1,
+     "hpScale": 1.0
+    }
+   ],
+   "rift_b": [
+    {
+     "enemy": "runner",
+     "count": 45
+    },
+    {
+     "enemy": "bat",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "night": 4,
+   "fire": 3,
+   "rift_a": [
+    {
+     "enemy": "runner",
+     "count": 80
+    },
+    {
+     "enemy": "bat",
+     "count": 5
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 2
+    }
+   ],
+   "rift_b": [
+    {
+     "enemy": "runner",
+     "count": 80
+    },
+    {
+     "enemy": "bat",
+     "count": 5
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 2
+    },
+    {
+     "enemy": "rift_ox",
+     "count": 1,
+     "hpScale": 1.0
+    }
+   ]
+  }
+ ]
+}

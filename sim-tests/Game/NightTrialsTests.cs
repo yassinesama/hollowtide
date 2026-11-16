@@ -122,5 +122,22 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(sim.TickCount, again.TickCount);
             Assert.Equal(sim.Hash(), again.Hash());
         }
+
+        /// <summary>ui, the abbey's opening night (16 Nov): trials switched on with the night under way listed 2 kills for 6 deaths. Every death counts.</summary>
+        [Fact]
+        public void Trials_switched_on_during_the_opening_night_count_every_death()
+        {
+            var sim = New();
+            for (int t = 0; t < 20 * 8; t++) sim.Tick();                                       // some runners are out before the counting starts
+            Assert.True(sim.Apply(new NightTrials(true)).Ok);
+            ToDawn(sim);
+            var r = sim.State.NightResult;
+            Assert.NotNull(r);
+            Assert.Equal(0, r.Night);
+            int spawned = r.Spawned.Values.Sum(x => x.Values.Sum()), killed = r.Killed.Values.Sum(x => x.Values.Sum()), left = r.Left.Values.Sum(x => x.Values.Sum());
+            Assert.InRange(spawned, 5, 6);                                                       // those killed before the counting began are not in it
+            Assert.Equal(spawned, killed + left);
+            Assert.Equal(killed, r.KillsBy.Values.Sum());
+        }
     }
 }

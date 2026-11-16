@@ -1091,7 +1091,7 @@ namespace Hollowtide.UI
 
         // A junction with a front (belt_overflow, 8 Nov): south at rotation 0, the side a maker gives out of, turned clockwise by R.
         bool HasFront => Row != null && Row.kind == "belt_overflow";
-        static readonly Color FrontGold = new Color(1f, 0.8f, 0.25f, 0.95f);
+        public static readonly Color FrontGold = new Color(1f, 0.8f, 0.25f, 0.95f);
 
         static readonly Color ChangedGhost = new Color(0.75f, 1f, 0.75f, 0.4f);
         static readonly Color ReplaceGhost = new Color(1f, 0.8f, 0.25f, 0.55f);   // a line tile over a belt already there (13 Nov)
@@ -1272,7 +1272,7 @@ namespace Hollowtide.UI
         readonly List<UiSocket> entrySockets = new List<UiSocket>();
         // ----- the links a fork or merge will make (the game's Check answer) -----
         bool linksKnown;
-        static readonly Color ArrowEdge = new Color(0.05f, 0.05f, 0.08f, 1f);
+        public static readonly Color ArrowEdge = new Color(0.05f, 0.05f, 0.08f, 1f);
         static readonly Color DimArrow = new Color(0.78f, 0.78f, 0.8f, 0.55f);
 
         readonly List<PlanLink> planLinks = new List<PlanLink>();

@@ -1382,14 +1382,41 @@ namespace Hollowtide.UI
             foreach (var b in s.buildings)
             {
                 if (b.wrecked) continue;
-                bool show = all || b == hoverBuilding || (!selection.SelectedIsUnit && b.id == selection.SelectedId);
-                if (!show || (IsSeen != null && !IsSeen(b.pos))) continue;
                 var row = Catalog.Row(b.kind);
+                bool fork = row != null && row.mode == PlaceMode.Junction;
+                bool focus = b == hoverBuilding || (!selection.SelectedIsUnit && b.id == selection.SelectedId);
+                bool show = all || focus;
+                if ((!show && !fork) || (IsSeen != null && !IsSeen(b.pos))) continue;
                 float size = row != null ? row.size : PlacementTool.Tile;
-                if (Game.TryLinks(b.id, arrowLinks))
-                    foreach (var l in arrowLinks) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, SideMath.SimToAngle(l.side), !l.outFlow);
+                bool known = Game.TryLinks(b.id, arrowLinks);
+                if (fork) { ForkArrows(b, size, focus, known ? arrowLinks : null); if (!show) continue; }
+                if (known)
+                    foreach (var l in arrowLinks)
+                        if (!fork || !l.outFlow) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, SideMath.SimToAngle(l.side), !l.outFlow);
             }
             socketGhost.End();
+        }
+
+        // Junctions show where they send at all times (16 Nov, Yassine: "on the overflow, I should see the yellow arrow ...
+        // always there"), in yellow. The overflow's front, where everything goes first, is a solid arrow; the ways it spills
+        // into once the front is full are hollow ones. A plain junction's ways out are solid, it shares fairly. Hovered or
+        // selected, they are drawn bigger.
+        void ForkArrows(UiBuilding b, float size, bool focus, List<UiPieceLink> links)
+        {
+            float scale = focus ? 1.5f : 1.15f;
+            bool overflow = b.kind == "belt_overflow";
+            int front = SideMath.SimToAngle((2 + ((b.rotation / 90) % 4 + 4) % 4) % 4);   // south (sim side 2) at rotation 0, as placed
+            void Solid(int angle) { PlacementTool.DrawSocketOn(socketGhost, b.pos, size, angle, false, PlacementTool.ArrowEdge, scale, 0.2f); PlacementTool.DrawSocketOn(socketGhost, b.pos, size, angle, false, PlacementTool.FrontGold, scale, 0f); }
+            void Hollow(int angle) { PlacementTool.DrawSocketOn(socketGhost, b.pos, size, angle, false, PlacementTool.FrontGold, scale, 0.12f); PlacementTool.DrawSocketOn(socketGhost, b.pos, size, angle, false, PlacementTool.ArrowEdge, scale, -0.12f); }
+            if (overflow) Solid(front);
+            if (links == null) return;
+            foreach (var l in links)
+            {
+                if (!l.outFlow) continue;
+                int angle = SideMath.SimToAngle(l.side);
+                if (!overflow) Solid(angle);
+                else if (angle != front) Hollow(angle);
+            }
         }
 
         // Edit mode: the selected building comes up as a ghost (R turns it), a click drops it with

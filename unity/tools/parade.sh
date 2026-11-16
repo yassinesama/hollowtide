@@ -66,7 +66,7 @@ for scene in $scenes; do
   [ "$scene" = abbeyfirst ] && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)
   # PARADE_SWITCH (14 Nov): one more -switch for this run, so a picture can be taken with a pass off (crowdvat=0, ssao=0).
   [ -n "${PARADE_SWITCH:-}" ] && extra+=(-switch "$PARADE_SWITCH")
-  open -g -n "$APP" --args "${look[@]}" -mute -ApplePersistenceIgnoreState YES -logFile "$log" -map "$map" -parade "$scene" "${extra[@]}"
+  open -g -n "$APP" --args "${look[@]}" -mute -ApplePersistenceIgnoreState YES -logFile "$log" -map "$map" -parade "$scene" ${extra[@]+"${extra[@]}"}
   pid=""
   for _ in $(seq 1 60); do
     pid="$(pgrep -n -f 'Hollowtide[.]ap[p]/Contents/MacOS/Hollowtide')"

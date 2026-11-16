@@ -8,9 +8,24 @@ namespace Hollowtide.Bridge
     // editor start. The copy is generated and not in git.
     public static class ContentSource
     {
+        /// <summary>16 Nov: a content folder on disk (same layout as content/, maps included) read in place of the built-in content,
+        /// for a test that replays a game played before a content change (his pre-merge games on sim-tests/fixtures/content-planks).
+        /// Set it just before a run starts and clear it after; null is the built-in content.</summary>
+        public static string Folder;
+
         public static Dictionary<string, string> LoadAll()
         {
             var all = new Dictionary<string, string>();
+            if (Folder != null && System.IO.Directory.Exists(Folder))
+            {
+                foreach (var f in System.IO.Directory.GetFiles(Folder, "*.json", System.IO.SearchOption.AllDirectories))
+                {
+                    var key = f.Substring(Folder.Length).TrimStart('/', '\\').Replace('\\', '/');
+                    all[key.Substring(0, key.Length - ".json".Length)] = System.IO.File.ReadAllText(f);
+                }
+                Debug.Log($"content: {all.Count} files from {Folder}");
+                return all;
+            }
             var index = Resources.Load<TextAsset>("Content/index");
             if (index == null)
             {

@@ -986,6 +986,17 @@ namespace Hollowtide.World
             return null;
         }
 
+        // 16 Nov (rules 14, the wood merge): his games were played with planks and sawmills; replayed on today's content their costs and
+        // recipes differ and the layout is not his any more. Sim's frozen pre-merge content replays them as he played (sim's HisBuilds do the same).
+        static string PreMergeContent()
+        {
+            var log = HisLogPath();
+            if (log == null) return null;
+            var repo = System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(log), "..", "..", ".."));
+            var dir = System.IO.Path.Combine(repo, "sim-tests", "fixtures", "content-planks");
+            return System.IO.Directory.Exists(dir) ? dir : null;
+        }
+
         // A new run on the valley, seed 4, his commands up to (not including) tick, under his log's rules, then today's.
         IEnumerator HisGameUpTo(int tick, System.Action<bool> ready, int rulesFrom = int.MaxValue, string fixture = Valley4, bool peace = true, float wait = 60f, bool anywhere = false)
         {
@@ -995,8 +1006,11 @@ namespace Hollowtide.World
             runner.MapName = "maps/valley"; runner.MaxRing = log.Ring; runner.Seed = log.Seed - 1;   // ui.Restart plays seed + 1
             SaveSlot.Held = true;   // started from the test menu, the player's save slot must never get his fixture game
             int runBefore = runner.RunNumber; bool restarted = false;
+            ContentSource.Folder = PreMergeContent();
+            Debug.Log($"parade {scene} his game: content {(ContentSource.Folder ?? "built in (the pre-merge folder is not found)")}");
             ui.Restart(() => restarted = true);
             yield return WaitFor(() => restarted && runner.RunNumber != runBefore && WorldGame.Current != null && runner.Cur != null, 20f);
+            ContentSource.Folder = null;   // only this run reads it; the next run is on today's content
             SaveSlot.Held = true;
             string said = null;
             runner.Ask(() =>

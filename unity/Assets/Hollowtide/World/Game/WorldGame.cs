@@ -1293,7 +1293,9 @@ namespace Hollowtide.World
                 // From dusk (design, 10 Nov "the glowing side") the rift that attacks tonight glows strongly and
                 // the others go dim, so the player sees which side to defend.
                 float pulse = open ? 0.25f + 0.15f * Mathf.Sin(Time.time * 2.5f + i) : 0f;
-                if (open && s.Phase >= 1) pulse = Chosen(s, i) ? (1.6f + 0.6f * Mathf.Sin(Time.time * 3.5f + i)) * Mathf.Max(0.3f, NightMood.Amount) + pulse : pulse * 0.4f;
+                // 16 Nov, the abbey's 12 wide rifts: at 1.6 to 2.2 the pool read as one flat bright magenta disc; the chosen one now
+                // breathes up to about 1 (still four times a sleeping one), the warning light does the rest.
+                if (open && s.Phase >= 1) pulse = Chosen(s, i) ? (0.7f + 0.25f * Mathf.Sin(Time.time * 3.5f + i)) * Mathf.Max(0.3f, NightMood.Amount) + pulse : pulse * 0.4f;
                 glow.SetColor("_EmissionColor", open ? new Color(0.55f, 0.2f, 0.85f) * pulse : Color.black);
                 glow.SetColor("_BaseColor", open ? new Color(0.22f, 0.08f, 0.3f) : new Color(0.32f, 0.32f, 0.32f));
                 // The motes: none by day or once closed; at night the chosen rift up to 1, a sleeping one about 0.3.

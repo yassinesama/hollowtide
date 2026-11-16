@@ -1,0 +1,61 @@
+using System.Collections.Generic;
+using Hollowtide.UI;
+using Xunit;
+
+namespace Hollowtide.UI.Check
+{
+    public class KeyHintPlanTests
+    {
+        static string Name(string k) => k == "belt" ? "Belt" : k == "lumber_camp" ? "Lumber camp" : k == "belt_junction" ? "Junction" : k;
+
+        [Fact]
+        public void The_belt_step_presses_B_and_draws_a_belt()
+        {
+            var h = KeyHintPlan.For(new[] { "bar:lumber_camp", "place:lumber_camp", "belt" }, new[] { "bar:lumber_camp", "place:lumber_camp" }, "Draw a belt from it to the fire.", Name);
+            Assert.NotNull(h);
+            Assert.Equal("B", h.Value.key);
+            Assert.Equal("belt", h.Value.kind);
+            Assert.Equal("Press B, that is a belt", h.Value.words);
+            Assert.True(h.Value.beltExample);
+        }
+
+        [Fact]
+        public void A_bar_kind_new_on_this_step_gets_its_letter()
+        {
+            var h = KeyHintPlan.For(new[] { "hero:move", "bar:lumber_camp", "place:lumber_camp" }, new[] { "hero:move" }, "Build a lumber camp", Name);
+            Assert.Equal("L", h.Value.key);
+            Assert.Equal("Press L, that is a lumber camp", h.Value.words);
+            Assert.False(h.Value.beltExample);
+        }
+
+        [Fact]
+        public void Nothing_new_with_a_key_gives_no_hint()
+        {
+            var both = new[] { "belt", "bar:belt_junction" };
+            Assert.Null(KeyHintPlan.For(both, both, "Feed the tower", Name));
+            Assert.Null(KeyHintPlan.For(new[] { "hero:move" }, null, "Walk", Name));
+            Assert.Null(KeyHintPlan.For(null, null, null, Name));
+        }
+
+        [Fact]
+        public void A_step_that_names_Tab_teaches_the_weapon()
+        {
+            var h = KeyHintPlan.For(new[] { "hero:move" }, new[] { "hero:move" }, "His bow fires by itself, Tab gives the sword.", Name);
+            Assert.Equal("Tab", h.Value.key);
+            Assert.Equal(KeyHintPlan.WeaponPoint, h.Value.point);
+            Assert.Null(h.Value.kind);
+            Assert.Contains("bow", h.Value.words);
+            Assert.Contains("sword", h.Value.words);
+            // "Table" is not the key.
+            Assert.Null(KeyHintPlan.For(new[] { "hero:move" }, new[] { "hero:move" }, "Set the Table", Name));
+        }
+
+        [Fact]
+        public void The_key_goes_down_at_the_start_of_every_period()
+        {
+            Assert.True(KeyHintPlan.Pressed(0f));
+            Assert.False(KeyHintPlan.Pressed(0.5f));
+            Assert.True(KeyHintPlan.Pressed(KeyHintPlan.Period + 0.1f));
+        }
+    }
+}

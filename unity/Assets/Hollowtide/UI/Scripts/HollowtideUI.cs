@@ -464,6 +464,13 @@ namespace Hollowtide.UI
             questLog.OnNextGame = tutorial.OnNextGame;
             questLog.OnRealGame = tutorial.OnRealGame;
             tutorial.WorldToScreen = p => { var q = Cam.WorldToScreenPoint(Ghost.Ground(p)); return new Vector2(q.x, q.y); };
+            // The drawn key over the button a step brings in (16 Nov); keys mean nothing on a phone.
+            if (!IsTouch)
+            {
+                keyHint = new KeyHint(safeRoot);
+                keyHint.BarButton = kind => bar.ButtonOnScreen(kind);
+                keyHint.WeaponButton = () => hero?.WeaponOnScreen;
+            }
             banners = new Banners(safeRoot, Catalog);
             banners.ToScreen = p => { var cam = Cam; if (cam == null) return null; var q = cam.WorldToScreenPoint(Ghost.Ground(p)); return q.z > 0 ? new Vector2(q.x, q.y) : (Vector2?)null; };
             banners.OnPlayAgain = PlayAgain;
@@ -1156,6 +1163,33 @@ namespace Hollowtide.UI
         public List<Rect> SpotFrames => spotlight != null ? spotlight.FrameRects() : new List<Rect>();
         readonly List<Rect> spotLit = new List<Rect>();
         int selectedSent;
+
+        // The tutorial's drawn key: what this step allows that the one before did not, until the player uses it.
+        KeyHint keyHint;
+        public KeyHint Keys => keyHint;   // shots
+        string hintStep;
+        readonly List<string> allowBefore = new List<string>(), allowNow = new List<string>();
+        UiWeapon weaponAtStep;
+        bool hintUsed;
+        void KeyHintFrame(UiState s)
+        {
+            if (keyHint == null) return;
+            var t = s.tutorial;
+            if (!t.active || t.finished) { keyHint.Hide(); hintStep = null; allowNow.Clear(); return; }
+            string step = t.game + ":" + t.step;
+            if (step != hintStep)
+            {
+                allowBefore.Clear();
+                if (hintStep != null) allowBefore.AddRange(allowNow);
+                allowNow.Clear(); allowNow.AddRange(t.allow);
+                hintStep = step; hintUsed = false; weaponAtStep = s.hero.weapon;
+            }
+            var h = KeyHintPlan.For(t.allow, allowBefore, t.text + " " + t.missionText, k => Catalog.Row(k)?.label);
+            if (h != null && h.Value.kind != null && Placement.Row != null && Placement.Row.kind == h.Value.kind) hintUsed = true;
+            if (h != null && h.Value.point == KeyHintPlan.WeaponPoint && s.hero.weapon != weaponAtStep) hintUsed = true;
+            keyHint.Refresh(hintUsed || t.done ? null : h);
+        }
+
         void SpotlightFrame(UiState s)
         {
             if (spotlight == null) return;
@@ -1163,6 +1197,7 @@ namespace Hollowtide.UI
             // The mission: big, then into the log under the strip; one popup at a time (12 Nov, Yassine).
             bool toastUp = toast != null && toast.gameObject.activeSelf;
             questLog.Refresh(t, CoverUnits(), MissionPlan.PopupHolds(toastUp, banners.Showing, banners.ShownFor));
+            KeyHintFrame(s);
             if (!questLog.Plan.HoldsOthers && heldToast != null) { var w = heldToast; heldToast = null; Say(w); }
             // A card opened in a tutorial tells the sim, for a "click the building" step.
             if (t.active && selection.SelectedId != 0 && selection.SelectedId != selectedSent) { selectedSent = selection.SelectedId; Send(new SelectBuilding { id = selectedSent }); }

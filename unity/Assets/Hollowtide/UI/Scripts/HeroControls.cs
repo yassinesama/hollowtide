@@ -22,6 +22,8 @@ namespace Hollowtide.UI
         public RectTransform Panel => panel;
         Text panelHint;
         Button weaponButton, callButton, releaseButton;
+        // The weapon button's middle in screen pixels while it shows (the tutorial's key arrow), else null.
+        public Vector2? WeaponOnScreen => weaponButton != null && weaponButton.gameObject.activeInHierarchy ? Spotlight.ScreenRect(weaponButton.GetComponent<RectTransform>()).center : (Vector2?)null;
 
         // Phone: one line (name and health) plus the two carried rows, no keys, no buttons
         // (Bow or Sword is the round button by the thumb).

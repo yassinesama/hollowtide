@@ -758,6 +758,42 @@ ABBEY_BOSSES = {3: ("ember_drake", 0), 4: ("rift_ox", 1)}   # night: boss, rift 
 ABBEY_OPENING = {"maxSeconds": 60, "endsWhenClear": True}
 
 
+# 16 Nov (design: one source): once the wave page saves maps/abbey-waves-design.json, it is the only place the abbey's waves
+# live and abbey-nights.txt goes. Its shape (shift-sound): {"waves": [{"night", "fire" (a note only), "rift_a": [rows],
+# "rift_b": [rows]}]}, each row {"enemy", "count"} for that rift's whole night, a boss row with "hpScale". Groups and
+# spacing are filled here from ABBEY_GROUPS and ABBEY_APART when the page leaves them out.
+ABBEY_DESIGN_FILE = os.path.join(HERE, "maps", "abbey-waves-design.json")
+
+
+def read_design(path, rift_ids):
+    with open(path) as f:
+        d = json.load(f)
+    with open(os.path.join(HERE, "enemies.json")) as f:
+        enemies = json.load(f)
+    nights = []
+    for w in sorted(d["waves"], key=lambda w: w["night"]):
+        n = w["night"]
+        by_rift, bosses = {r: [] for r in rift_ids}, []
+        for r in rift_ids:
+            for row in w.get(r, []):
+                e, c = row["enemy"], int(row.get("count", 0))
+                if c <= 0:
+                    continue
+                if enemies.get(e, {}).get("boss"):
+                    bosses += [{"enemy": e, "rift": r, "hpScale": row.get("hpScale", 1.0)}] * c
+                    continue
+                g = row.get("groups", ABBEY_GROUPS.get(e, ABBEY_GROUPS["_"])[min(n, 4)])
+                apart = row.get("secondsApart", ABBEY_APART.get(e, ABBEY_APART["_"])[min(n, 4)])
+                by_rift[r].append({"enemy": e, "count": c, "groups": max(1, min(g, c)), "secondsApart": apart})
+        night = {"night": n, "byRift": by_rift}
+        if n == 0:
+            night.update(ABBEY_OPENING)
+        if bosses:
+            night["bosses"] = bosses
+        nights.append(night)
+    return nights
+
+
 def read_nights(path):
     """The nights file: a header line (night, then kind names), then one line a night of whole numbers. # starts a note."""
     rows, kinds = [], None
@@ -797,7 +833,8 @@ def abbey():
     # split over the rifts open that night, evenly, the odd one to rift A; the wave page's design file replaces all this later.
     rift_ids = ["rift_a", "rift_b"]
     opens = {"rift_a": 0, "rift_b": 2}
-    for n, counts in read_nights(ABBEY_NIGHTS_FILE):
+    design = read_design(ABBEY_DESIGN_FILE, rift_ids) if os.path.exists(ABBEY_DESIGN_FILE) else None
+    for n, counts in ([] if design else read_nights(ABBEY_NIGHTS_FILE)):
         open_ids = [r for r in rift_ids if n >= opens[r]]
         by_rift = {r: [] for r in rift_ids}
         for e, c in counts.items():
@@ -814,6 +851,8 @@ def abbey():
             boss, ri = ABBEY_BOSSES[n]
             night["bosses"] = [{"enemy": boss, "rift": rift_ids[ri], "hpScale": 1.0}]
         nights.append(night)
+    if design:
+        nights = design
     m = {"lengthsIn": "tiles", "name": "The abbey", "width": ABBEY_HALF * 2, "height": ABBEY_HALF_H * 2, "origin": "centre", "maxRing": 2,
          "hearthfire": {"pos": fire}, "startRevealRadius": ABBEY_SIGHT, "fireClearTiles": 5, "blightMetres": 10.0,
          "startLevel": 2, "startPile": {"wood": 60, "stone": 20},

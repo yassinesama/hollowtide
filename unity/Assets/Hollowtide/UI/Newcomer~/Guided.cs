@@ -95,7 +95,7 @@ namespace Hollowtide.UI.Newcomer
                 if (T - stepAt > GiveUpAfter) { report.AppendLine("- gave up on step " + (tv.Step + 1) + " after 3 min"); Say("gave up"); break; }
                 sim.Tick();
                 // 16 Nov, sim bacb9c1: a step that passes on its first look, before he did anything, teaches nothing: a fail line.
-                if (sim.State.Tutorial.MetAtStart && Once("met at start " + sim.State.Tutorial.Step))
+                if (sim.State.Tutorial.MetAtStart && metSaid.Add(sim.State.Tutorial.GameId + " " + sim.State.Tutorial.Step))
                 {
                     string f = "- FAIL step " + (sim.State.Tutorial.Step + 1) + " passed on its first look, before he did anything: \"" + sim.State.Tutorial.Text + "\"";
                     report.AppendLine(f); Say(f);
@@ -134,6 +134,7 @@ namespace Hollowtide.UI.Newcomer
 
         // What already worked on this step: a player does not place or draw the same thing twice.
         readonly HashSet<string> doneThisStep = new HashSet<string>();
+        readonly HashSet<string> metSaid = new HashSet<string>();   // each step's "passed on its first look" said once
         string acting;
 
         void Do(Command cmd, string why, Dictionary<string, int> refusals)
@@ -310,6 +311,31 @@ namespace Hollowtide.UI.Newcomer
                         if (ids.Count > 0 && Once("select " + ids[0])) { Do(new SelectBuilding(ids[0]), "click the " + kind, refusals); return true; }
                         return false;
                     }
+                // Walk to the marked place (content T0 "walk", "away"): right click the spot the step shows.
+                case "heroNear":
+                    {
+                        if (!tv.HasSpot) return false;
+                        var hp = sim.State.Hero.Pos;
+                        if (Math.Abs(hp.x - tv.Spot.x) + Math.Abs(hp.y - tv.Spot.y) <= 2f) return true;   // there: wait for the step
+                        if (Once("walk " + T / (Tps * 5))) Do(new HeroMove(tv.Spot), "right click the marked spot", refusals);
+                        return true;
+                    }
+                // Wood carried home by hand (content T0 "carry it home"): gather until his back is full, then unload at the fire.
+                case "handedToCore":
+                    {
+                        var h = sim.State.Hero;
+                        int carried = Math.Max(h.StackCount, h.StackCounts[0] + h.StackCounts[1]);
+                        bool carrying = carried > 0;
+                        // Home once his back holds the step's count (or is full), or he stopped gathering with something on it.
+                        bool enough = carried >= Math.Max(1, Math.Min(count, h.StackMax > 0 ? h.StackMax : count));
+                        if ((enough || (carrying && h.State != HeroState.Gathering && h.State != HeroState.Walking)) && Allowed(allow, "hero:unload"))
+                        {
+                            if (Once("unload " + T / (Tps * 5))) Do(new HeroUnload(sim.State.Hearthfire.Id), "right click the fire to unload", refusals);
+                            return true;   // on his way home: no gathering meanwhile
+                        }
+                        if (!carrying && Allowed(allow, "hero:gather") && Once("gather " + T / (Tps * 5))) { Gather(refusals); return true; }
+                        return carrying;
+                    }
                 // The hero tutorial's triggers (content T0, sim bacb9c1): what his keys and the hero box do.
                 case "heroWeapon":
                     {
@@ -330,7 +356,11 @@ namespace Hollowtide.UI.Newcomer
                 case "focusSet":
                     {
                         string focus = (string)rule["focus"] ?? "nearest";
-                        if (Once("focus " + focus)) { Do(new SetFocus(new List<int>(), focus), "Focus first: " + focus, refusals); return true; }
+                        // Every unit he has (the hero's own included), as the Focus first box sets the selected ones.
+                        var ids = new List<int>();
+                        var us = sim.State.Units;
+                        for (int i = 0; i < us.High; i++) if (us.IsAlive(i)) ids.Add(us.IdOf(i));
+                        if (Once("focus " + focus)) { Do(new SetFocus(ids, focus), "Focus first: " + focus, refusals); return true; }
                         return false;
                     }
                 case "wallEdges":

@@ -986,7 +986,7 @@ namespace Hollowtide.UI
             portrait.Refresh(s.hero, CoverUnits());
             tech.Refresh(s);
             // The tutorial card sits where this line goes, and it says what comes itself.
-            if (Time.frameCount % 30 == 0) top.ShowVersion(VersionPlan.Strip(Game.BuildTime, Game.BuildKind), safeRoot);   // which build (13 Nov)
+            if (Time.frameCount % 30 == 0) top.ShowVersion(VersionPlan.Strip(Game.BuildTime, Game.BuildKind) + (s.nightTrialsOn ? "   Night trials on" : ""), safeRoot);   // which build (13 Nov); the night trials tag (16 Nov)
             if (Time.frameCount % 30 == 0) top.ShowNight(s.tutorial.active ? "" : s.clock.phase == UiPhase.Night ? NightResultPlan.NightLine(s.clock.day, s.attempt) : NightWords.Line(s.nextNight, Catalog.EnemyName));
             bar.Refresh(s);
             bar.Root.gameObject.SetActive(!bar.Empty && (touch == null || touch.DrawerOpen));

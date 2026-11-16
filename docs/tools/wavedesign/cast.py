@@ -23,9 +23,10 @@ OURS = [("hero_bow", "Hero with the bow"), ("hero_sword", "Hero with the sword")
 POSES = ("stand", "walk", "attack")
 # Problems seen by eye in the pictures that world's measuring does not catch (game design, 16 Nov). Remove a line when
 # world's cast.json reports it in "off" or the picture is fixed.
-LOOKS_WRONG = {"carrion_kite": "looks wrong: standing, it lies flat on the ground; the walk and attack pictures do not show it",
-               "bone_hound": "looks wrong: the attack picture does not show it",
-               "mire_eel": "looks wrong: walking and attacking, it is hidden behind the fence"}
+LOOKS_WRONG = {"bone_hound": "looks wrong: the attack picture does not show it"}
+# Notes in world's "off" that world says are wrong (16 Nov 17:38): these kinds are drawn in the crowd batch, so world's
+# tool could not find them in the picture. Fixed for world's next run; drop a kind here once its "off" is clean.
+FALSE_OFF = {"bone_archer": "not in the picture", "necromancer": "not in the picture"}
 FULL = {"skull_colossus"}  # too tall for a cut square: shown as the whole picture
 MAP_WORD = {"valley": "the valley", "abbey": "the abbey"}
 
@@ -70,6 +71,7 @@ def world_notes(row):
     if "borrow" in anim.lower():
         warn.append("borrowed animation")
     off = row.get("off") or []
+    off = [x for x in (off if isinstance(off, list) else [off]) if FALSE_OFF.get(row.get("kind"), "\0") not in str(x)]
     warn += [str(x) for x in (off if isinstance(off, list) else [off]) if x]
     for key, word in (("drawn", "drawn as"), ("animation", "animation"), ("stand", "standing"), ("walk", "walking"),
                       ("attack", "attacking"), ("sentBy", "sent by")):

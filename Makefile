@@ -149,6 +149,11 @@ play:
 	bash tools/one-game.sh
 	bash unity/tools/last_good.sh play $(UPROJ)/build/mac $(UPROJ)/build/mac-mono   # 16 Nov: only a build that passed its smoke
 
+# Straight into the jam map, The abbey, on the newest build that passed its smoke (16 Nov).
+play-abbey:
+	bash tools/one-game.sh
+	PLAY_ARGS="-map maps/abbey" bash unity/tools/last_good.sh play $(UPROJ)/build/mac $(UPROJ)/build/mac-mono
+
 # The small barracks test map: everything prebuilt and fed, the three units cook from the start.
 play-barracks:
 	bash tools/one-game.sh

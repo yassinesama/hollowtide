@@ -63,21 +63,50 @@ namespace Hollowtide.World
 
         // A decoration model from Resources/Decor (KayKit packs, CC0): every mesh in it, each with its own place in the file and its own
         // pack picture (the halloween atlas, the dungeon atlas), drawn with our toon over it in one instanced batch per mesh.
+        // 16 Nov, design after the first abbey pictures: the rim pines were far too big and baked orange. A "decor_tree_pine_*" kind is
+        // now the clearing's own pine (Hex/tree_single_A or B, the hexagon atlas) at the clearing pines' heights (3.6, 2.8, 2.0 m),
+        // and its leaves follow the season like theirs: its material is in LeafMaterials, which WorldGame tints with the season
+        // (white in summer, the autumn tint in autumn), one value for every tree.
+        public static readonly List<Material> LeafMaterials = new List<Material>();
+        static readonly Dictionary<string, (string model, float height)> Pines = new Dictionary<string, (string, float)>
+        {
+            ["tree_pine_orange_large"] = ("tree_single_A", 3.6f), ["tree_pine_orange_medium"] = ("tree_single_B", 2.8f), ["tree_pine_orange_small"] = ("tree_single_A", 2.0f),
+            ["tree_pine_large"] = ("tree_single_A", 3.6f), ["tree_pine_medium"] = ("tree_single_B", 2.8f), ["tree_pine_small"] = ("tree_single_A", 2.0f),
+        };
+        static Texture hexTexture;
+
         static Kind Decor(string file)
         {
             var k = new Kind { Big = true };
-            var prefab = Resources.Load<GameObject>("Decor/" + file);
+            bool pine = Pines.TryGetValue(file, out var pn);
+            var prefab = pine ? (ArtTable.Model(pn.model) ?? Resources.Load<GameObject>("Hex/" + pn.model)) : Resources.Load<GameObject>("Decor/" + file);
             if (prefab == null) { Debug.LogWarning("props: no decoration model " + file); return k; }
+            if (pine && hexTexture == null) hexTexture = ArtTable.Texture("hexagons_medieval") ?? Resources.Load<Texture>("Hex/hexagons_medieval");
+            // A pine is scaled so its whole model stands at its class's height.
+            float fit = 1f;
+            if (pine)
+            {
+                float top = float.MinValue, bottom = float.MaxValue;
+                foreach (var mf in prefab.GetComponentsInChildren<MeshFilter>(true))
+                    if (mf.sharedMesh != null) { var b = mf.sharedMesh.bounds; var m = prefab.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix; top = Mathf.Max(top, m.MultiplyPoint3x4(b.max).y); bottom = Mathf.Min(bottom, m.MultiplyPoint3x4(b.min).y); }
+                if (top > bottom) fit = pn.height / (top - bottom);
+            }
+            Material leaf = null;
             foreach (var mf in prefab.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (mf.sharedMesh == null) continue;
                 var r = mf.GetComponent<Renderer>();
                 Texture tex = null;
-                if (r != null && r.sharedMaterial != null) tex = r.sharedMaterial.HasProperty("baseColorTexture") ? r.sharedMaterial.GetTexture("baseColorTexture") : r.sharedMaterial.mainTexture;
+                if (pine) tex = hexTexture;
+                else if (r != null && r.sharedMaterial != null) tex = r.sharedMaterial.HasProperty("baseColorTexture") ? r.sharedMaterial.GetTexture("baseColorTexture") : r.sharedMaterial.mainTexture;
                 if (tex != null) tex.filterMode = FilterMode.Point;
-                var batch = new InstancedBatch(mf.sharedMesh, WorldKit.SharedToon(Color.white, tex, 3f), true);
-                k.More.Add((batch, prefab.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix));
+                Material mat;
+                if (pine) { leaf ??= new Material(WorldKit.SharedToon(Color.white, tex, 3f)) { name = "rim pine (season)", enableInstancing = true }; mat = leaf; }
+                else mat = WorldKit.SharedToon(Color.white, tex, 3f);
+                var batch = new InstancedBatch(mf.sharedMesh, mat, true);
+                k.More.Add((batch, Matrix4x4.Scale(Vector3.one * fit) * prefab.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix));
             }
+            if (leaf != null && !LeafMaterials.Contains(leaf)) LeafMaterials.Add(leaf);
             if (k.More.Count > 0) k.Batch = k.More[0].batch;
             return k;
         }

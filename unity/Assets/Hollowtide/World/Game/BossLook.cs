@@ -46,6 +46,7 @@ namespace Hollowtide.World
             public float Scale = 1f;
             public Color Own = Color.white;
             public string KindName;
+            public byte Form;   // 16 Nov: 0 day, 1 night, 2 full moon, 3 blood moon
         }
 
         // 15 Nov, the abbey: kinds drawn with another boss's file, scaled to content's size against that file's
@@ -132,6 +133,11 @@ namespace Hollowtide.World
                 // A breath or a headbutt turns the whole body to it for its moment; otherwise the sim's facing.
                 var turn = t < b.FaceUntil ? Quaternion.Euler(0f, b.FaceYaw, 0f) : WorldKit.Facing(face);
                 b.Go.transform.SetPositionAndRotation(at, turn);
+                // 16 Nov, monster forms (sim 6e91c9a): the sim's draw scale on the boss's own scale; the form for its colour (Tint).
+                float formSize = s < c.Size.Length && c.Size[s] > 0f ? c.Size[s] : 1f;
+                b.Form = s < c.Form.Length ? c.Form[s] : (byte)0;
+                var want = Vector3.one * (b.Scale * formSize);
+                if (b.Go.transform.localScale != want) b.Go.transform.localScale = want;
                 if (TestRun.Muted && t >= b.NextLog) { b.NextLog = t + 0.5f; LogState(b, c.State[s], moved / dt, face); }
                 if (!walkShotsQueued && b.Walked > 6f && moved / dt > 0.5f && t > b.SpecialUntil)
                 {
@@ -337,7 +343,9 @@ namespace Hollowtide.World
         // White for a moment when hit, blue while slowed or frozen, its own colour otherwise.
         void Tint(Boss b, float t, byte fx)
         {
-            var tint = t - b.HitAt < FlashSeconds ? Flash : (fx & 14) != 0 ? Frozen : b.Own;
+            // A blood moon boss is flushed red (its eyes and glow mesh go red in Dress's glow below); otherwise its own colour.
+            var own = b.Form == 3 ? new Color(b.Own.r * 1.3f, b.Own.g * 0.7f, b.Own.b * 0.7f, 1f) : b.Own;
+            var tint = t - b.HitAt < FlashSeconds ? Flash : (fx & 14) != 0 ? Frozen : own;
             foreach (var m in b.Bone) m.SetColor("_BaseColor", tint);
         }
 

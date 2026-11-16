@@ -118,6 +118,7 @@ namespace Hollowtide.World
                 "replayloop" => ReplayLoopScene(),
                 "baselooks" => BaseLooksScene(),
                 "abbeydecor" => AbbeyDecorScene(),
+                "forms" => FormsScene(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -2085,6 +2086,46 @@ namespace Hollowtide.World
             var hud = Object.FindFirstObjectByType<HollowtideUI>();
             Check("the end of night panel showed", ui.State.nightResult != null && ui.State.nightResult.attempt == 2, $"state nightResult {(ui.State.nightResult == null ? "none" : $"night {ui.State.nightResult.night} attempt {ui.State.nightResult.attempt}")}");
         }
+        // forms -map maps/test-flat-arena (16 Nov, monster forms, design: "one picture of the same runner group in each of the four
+        // forms side by side"): four groups of 6 runners in a row, west to east day, night, full moon, blood moon (CrowdRenderer's
+        // FormOverride by x: the sim gives one form per night, the picture needs all four at once), at night light and in day light.
+        IEnumerator FormsScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/forms" : "../../../../Logs/forms");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig == null) { Check("camera", false, "no camera rig"); yield break; }
+            CameraRig.NoInput = true; rig.Locked = false;
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            foreach (var cv in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) cv.enabled = false;
+            float hx = Cur.HearthX, hy = Cur.HearthY, y = hy - 14f;
+            float[] xs = { hx - 10.5f, hx - 3.5f, hx + 3.5f, hx + 10.5f };
+            CrowdRenderer.FormOverride = (slot, x) => x < hx - 7f ? 0 : x < hx ? 1 : x < hx + 7f ? 2 : 3;
+            IEnumerator Group(string phase, string name)
+            {
+                Send(new DebugKillAllEnemies(), "clear");
+                Send(new DebugSetPhase { phase = phase }, phase);
+                ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+                yield return new WaitForSeconds(1.5f);
+                foreach (var x in xs) Spawn("runner", x, y, 6, 1f);
+                yield return new WaitForSeconds(0.3f);
+                Pause();
+                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, y), 22f);
+                for (int f = 0; f < 30; f++) yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
+                yield return new WaitForEndOfFrame();
+                for (int f = 0; f < 5; f++) yield return null;
+                Debug.Log($"parade {scene}: picture {name}: west to east day, night, full moon, blood moon");
+            }
+            yield return Group("Night", "forms-at-night");
+            yield return Group("Day", "forms-by-day");
+            CrowdRenderer.FormOverride = null;
+            Check("forms pictured", System.IO.File.Exists(System.IO.Path.Combine(dir, "forms-by-day.png")), dir);
+        }
+
         // abbeydecor -map maps/abbey -repomaps <copy>/content/maps (16 Nov, the abbey's decoration before it goes to content): the copy's
         // abbey.json carries unity/tools/abbey_decor.py's props; day light, no HUD, pictures from play height round the clearing (the
         // cathedral north, the trees on the cliffs) and one wide.

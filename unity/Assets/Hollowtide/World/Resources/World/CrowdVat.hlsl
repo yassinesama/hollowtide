@@ -22,12 +22,19 @@ UNITY_INSTANCING_BUFFER_END(CrowdVatProps)
 void CrowdVatPose(uint vid, inout float3 positionOS, inout float3 normalOS)
 {
     if (_VatOn < 0.5) return;
-    uint row = (uint)(UNITY_ACCESS_INSTANCED_PROP(CrowdVatProps, _VatRow) + 0.5);
+    uint row = (uint)(fmod(UNITY_ACCESS_INSTANCED_PROP(CrowdVatProps, _VatRow) + 0.5, 1000.0));   // the form rides in the thousands
     uint index = row * (uint)_VatVerts + vid;
     uint width = (uint)_VatW;
     uint2 at = uint2(index % width, index / width);
     positionOS = LOAD_TEXTURE2D_LOD(_VatPos, at, 0).xyz;
     normalOS = LOAD_TEXTURE2D_LOD(_VatNrm, at, 0).xyz * 2.0 - 1.0;
+}
+
+// 16 Nov, monster forms: 0 day, 1 night, 2 full moon, 3 blood moon (CrowdRenderer adds form * 1000 to the pose row).
+float CrowdVatForm()
+{
+    if (_VatOn < 0.5) return 0;
+    return floor((UNITY_ACCESS_INSTANCED_PROP(CrowdVatProps, _VatRow) + 0.5) / 1000.0);
 }
 
 half4 CrowdVatTint()

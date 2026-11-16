@@ -10,6 +10,11 @@ namespace Hollowtide.World
     // blended between the previous and the current tick, so 20 ticks a second look smooth.
     public sealed class CrowdRenderer : MonoBehaviour
     {
+        /// <summary>16 Nov, a test's picture of the four forms side by side: the form for a body by its slot and x (null: the sim's).</summary>
+        public static System.Func<int, float, int?> FormOverride;
+        /// <summary>The draw scale a forced form takes (content limits.json: night 1.1, full moon 1.15, blood moon 1.3).</summary>
+        public static readonly float[] FormSizes = { 1f, 1.1f, 1.15f, 1.3f };
+
         public const int Frames = 8;
         // 0 walking, 1 attacking, 2 dying (the snapshot's state byte); 3 to 6 the archer's baked poses (12 Nov: the skinned
         // crowd baked with feel's pose push): aim, reload, shoot and holding the fire arrow. A kind without them reuses its walk.
@@ -484,9 +489,17 @@ namespace Hollowtide.World
                     var across = new Vector3(f.z, 0, -f.x);
                     pos += Vector3.up * (0.15f * Mathf.Sin(t * 8f + slot)) + across * (0.3f * Mathf.Sin(t * 3f + slot * 0.7f));
                 }
+                // 16 Nov, monster forms (sim 6e91c9a, Yassine: "everything baked so that we save in graphics"): the sim's draw scale for
+                // this body (night, own soil, full and blood moons) scales the same matrix, and its form rides in the pose row
+                // (row + form * 1000) to the crowd shader: blue eyes at night and under a full moon, red eyes and a red rim on a blood
+                // moon. No renderer, light or particle per body: the same instanced call as before.
+                int form = 0; float formScale = 1f;
+                if (!UseUnits && slot < c.Form.Length) { form = c.Form[slot]; if (c.Size[slot] > 0f) formScale = c.Size[slot]; }
+                if (!UseUnits && FormOverride != null && FormOverride(slot, x) is int forced) { form = forced; formScale = FormSizes[Mathf.Clamp(forced, 0, 3)]; }
+                size *= formScale;
                 var m = Matrix4x4.TRS(pos, WorldKit.Facing(face), size);
                 bool asVat = vat && look.VatMesh != null;
-                if (asVat) vatBatches[kind].Add(m, st * Frames + frame, TintColors[tint]);
+                if (asVat) vatBatches[kind].Add(m, st * Frames + frame + form * 1000, TintColors[tint]);
                 else batches[((kind * States + st) * Frames + frame) * Tints + tint].Add(m);
                 // The see-through outline only for a body a cliff really hides from the camera (11 Nov night: drawn for every
                 // body, it painted red where runners overlap each other in plain view; pictures eighth-4, outline on and off).
@@ -496,7 +509,7 @@ namespace Hollowtide.World
                     if ((slot + Time.frameCount) % 4 == 0) hiddenNow[slot] = HiddenByTerrain(eye, pos, look.Height * look.Scale);
                     if (hiddenNow[slot]) { if (asVat) vatHidden[kind].Add(m, st * Frames + frame, Color.white); else Hidden((kind * States + st) * Frames + frame, look).Add(m); }
                 }
-                if (st != 2 && slot < drawnFrame.Length) { drawnAt[slot] = pos; drawnScale[slot] = look.Scale; drawnFrame[slot] = Time.frameCount; drawnKind[slot] = kind; }
+                if (st != 2 && slot < drawnFrame.Length) { drawnAt[slot] = pos; drawnScale[slot] = look.Scale * formScale; drawnFrame[slot] = Time.frameCount; drawnKind[slot] = kind; }
                 if (slot < drawnState.Length) { drawnState[slot] = st; drawnStateFrame[slot] = Time.frameCount; drawnHand[slot] = m.MultiplyPoint3x4(look.Hands[st * Frames + frame]); }
                 // The drawn fire arrow's flame at the baked hand (the live archer's flame is feel's, on the near set).
                 if (drawing && Marks != null)

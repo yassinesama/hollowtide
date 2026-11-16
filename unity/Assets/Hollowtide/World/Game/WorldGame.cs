@@ -168,6 +168,7 @@ namespace Hollowtide.World
         readonly HashSet<Material> treeTints = new HashSet<Material>();
         readonly Dictionary<Material, Color> treeBase = new Dictionary<Material, Color>();
         static readonly Color AutumnTint = new Color(1.35f, 0.72f, 0.32f);
+        int leavesTinted = -1;
 
         static readonly Color GrassSummer = new Color(0.3f, 0.5f, 0.2f);
         // The land past the map's edges (13 Nov, Yassine's shot 20:48: zoomed at the valley's north end the camera saw past the
@@ -1898,12 +1899,15 @@ namespace Hollowtide.World
             winter = Mathf.MoveTowards(winter, s.Winter ? 1f : 0f, dt / 4f);
             bool isAutumn = string.Equals(s.SeasonName, "autumn", System.StringComparison.OrdinalIgnoreCase) || string.Equals(s.SeasonName, "fall", System.StringComparison.OrdinalIgnoreCase);
             autumn = Mathf.MoveTowards(autumn, isAutumn ? 1f : 0f, dt / 4f);
-            if (Mathf.Abs(autumn - treeAutumnShown) > 0.01f)
+            if (Mathf.Abs(autumn - treeAutumnShown) > 0.01f || PropLayer.LeafMaterials.Count != leavesTinted)
             {
                 treeAutumnShown = autumn;
                 var tint = Color.Lerp(Color.white, AutumnTint, autumn);
                 foreach (var m in treeTints) if (m != null) m.SetColor("_BaseColor", treeBase[m] * tint);
                 if (treeStamps != null) foreach (var st in treeStamps) st.Tint(tint);
+                // 16 Nov: the map decoration's pines (PropLayer.LeafMaterials) take the same one season tint.
+                foreach (var m in PropLayer.LeafMaterials) if (m != null) m.SetColor("_BaseColor", tint);
+                leavesTinted = PropLayer.LeafMaterials.Count;
             }
             var daySun = new Color(1f, 0.95f, 0.85f);
             var duskSun = new Color(1f, 0.6f, 0.35f);

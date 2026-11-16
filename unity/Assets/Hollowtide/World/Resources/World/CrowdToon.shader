@@ -89,7 +89,7 @@ Shader "Hollowtide/CrowdToon"
             SAMPLER(sampler_BaseMap);
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; uint vid : SV_VertexID; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 normalWS : TEXCOORD1; float3 positionWS : TEXCOORD2; half4 tint : TEXCOORD3; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 normalWS : TEXCOORD1; float3 positionWS : TEXCOORD2; half4 tint : TEXCOORD3; float form : TEXCOORD4; };
 
             Varyings vert (Attributes i)
             {
@@ -102,6 +102,7 @@ Shader "Hollowtide/CrowdToon"
                 o.normalWS = TransformObjectToWorldNormal(nrm);
                 o.uv = TRANSFORM_TEX(i.uv, _BaseMap);
                 o.tint = lerp(half4(1, 1, 1, 1), CrowdVatTint(), (half)_TintMe);
+                o.form = CrowdVatForm();
                 return o;
             }
 
@@ -128,6 +129,21 @@ Shader "Hollowtide/CrowdToon"
                 LIGHT_LOOP_END
                 #endif
                 half3 colour = tex.rgb * (_HollowtideAmbient.rgb + sun.color * lit + extra) + _EmissionColor.rgb;
+                // 16 Nov, the forms. The eyes (the parts with _TintMe 0) glow ice blue at night and under a full moon, blood red on a
+                // blood moon; a blood moon body gets a red rim, a full moon one a faint blue rim, so a blood moon reads at a glance.
+                int form = (int)(i.form + 0.5);
+                if (form > 0)
+                {
+                    half3 eye = form == 3 ? half3(2.2, 0.15, 0.1) : half3(0.35, 0.8, 1.8);
+                    if (_TintMe < 0.5) colour = lerp(colour, eye, form == 1 ? 0.6 : 0.9);
+                    else
+                    {
+                        float3 toEye = normalize(GetCameraPositionWS() - i.positionWS);
+                        float rim = pow(saturate(1.0 - dot(nrm, toEye)), 2.5);
+                        if (form == 3) colour += half3(1.4, 0.08, 0.05) * rim;
+                        else if (form == 2) colour += half3(0.2, 0.45, 0.9) * rim * 0.5;
+                    }
+                }
                 if (reveal < 1.0)
                 {
                     colour *= smoothstep(0.2, 1.0, reveal);

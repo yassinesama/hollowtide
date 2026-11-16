@@ -9,8 +9,9 @@ as "decor_<file>" kinds (one instanced batch per mesh, nothing created in play):
   - all round: autumn red and orange pines with a few dead trees, thicker towards the corners.
 The existing props stay as they are; the new kinds are appended to props.kinds, so the old items keep their kind numbers.
 
-Usage: python3 -I unity/tools/abbey_decor.py <abbey.json> <out.json> [seed]
-Writes <out.json>: the whole map with the new props (hand it to shift-content, whose folder content/maps is). Prints what it placed.
+Usage: python3 -I unity/tools/abbey_decor.py <abbey.json> <out.json> [seed] [--decor]
+Writes <out.json>: the whole map with the new props, or with --decor content's own decoration file (content/decor/abbey.json:
+{"kinds": [...], "items": [...]}, kind numbers from 0, which hand_maps.py appends after the generated props on every build).
 """
 import json
 import math
@@ -42,8 +43,11 @@ def seg_dist(p, a, b):
     return math.hypot(p[0] - ax - t * dx, p[1] - ay - t * dy)
 
 
-def main(src, out, seed=7):
+def main(src, out, seed=7, decor_file=False):
     m = json.load(open(src))
+    if decor_file:
+        # The map's own props without any decoration already in it: the kind numbers below then count from 0 in DECOR's order.
+        m["props"] = {"kinds": [], "items": []}
     rng = random.Random(seed)
     cliffs = next(mt for mt in m["mountains"] if not mt.get("passable", True))
     poly = cliffs["polygon"]
@@ -108,7 +112,8 @@ def main(src, out, seed=7):
             continue
         roll = rng.random()
         kind = "decor_tree_dead_large" if roll < 0.12 else "decor_tree_pine_orange_large" if roll < 0.5 else "decor_tree_pine_orange_medium" if roll < 0.82 else "decor_tree_pine_orange_small"
-        items.append([K[kind], round(p[0], 2), round(p[1], 2), round(rng.uniform(0, 360), 1), round(rng.uniform(1.1, 1.7), 2)])
+        # 16 Nov, design: the size class of the clearing's pines (the game sizes each kind to 3.6, 2.8 or 2.0 m), some variety.
+        items.append([K[kind], round(p[0], 2), round(p[1], 2), round(rng.uniform(0, 360), 1), round(rng.uniform(0.85, 1.15), 2)])
         taken.append((p, r))
         trees += 1
         if trees >= 140:
@@ -116,10 +121,15 @@ def main(src, out, seed=7):
 
     m["props"]["items"].extend(items)
     with open(out, "w") as f:
-        json.dump(m, f, indent=1)
+        if decor_file:
+            json.dump({"_about": "World's abbey decoration (unity/tools/abbey_decor.py): decor_<file> kinds drawn from Resources/Decor; the pines are the clearing's pine model, sized and tinted with the season by World.",
+                       "kinds": m["props"]["kinds"], "items": m["props"]["items"]}, f, indent=1)
+        else:
+            json.dump(m, f, indent=1)
     print(f"abbey decor: {placed_n} cathedral walls, {sum(1 for it in items if it[0] == K['decor_pillar'])} pillars, gate {'yes' if inside(gate, poly) else 'no'}, "
           f"{trees} trees; kinds {base} to {len(kinds) - 1} added; written {out}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 7)
+    rest = [a for a in sys.argv[3:] if a != "--decor"]
+    main(sys.argv[1], sys.argv[2], int(rest[0]) if rest else 7, "--decor" in sys.argv)

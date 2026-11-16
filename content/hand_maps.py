@@ -741,14 +741,34 @@ ABBEY_SIGHT = 32                # old tiles: the whole map from the start
 ABBEY_NECK_A_X = -11            # grown metres x = -22: rift A's neck, wall and gate across it
 ABBEY_NECK_B_Y = -8             # grown metres y = -16: the top of the straight stretch
 # Nights, counted as the design counts them: night 0 opens the game. Rift B (index 1) opens on night 2.
-# "total" splits a night over the open rifts. Counts are final here (the runner scale is not applied to this map).
-ABBEY_NIGHTS = [
-    (0, [("runner", 6, 2, 10)], None, 0),
-    (1, [("runner", 30, 3, 15)], None, 0),
-    (2, [("runner", 70, 4, 15)], None, 0),
-    (3, [("runner", 90, 4, 15), ("bat", 8, 2, 20)], "ember_drake", 0),
-    (4, [("runner", 160, 5, 12), ("shield_husk", 4, 2, 20), ("bat", 10, 2, 20)], "rift_ox", 1),
-]
+# 16 Nov (Yassine): the counts live in a small plain file he edits by hand, maps/abbey-nights.txt, one line a night and one
+# number a kind for the whole night over all open rifts ("total"); the sim reads it at restart (routed to sim), and this
+# maker reads the same file so abbey.json says the same numbers. Here only how they come: groups and seconds between them.
+ABBEY_NIGHTS_FILE = os.path.join(HERE, "maps", "abbey-nights.txt")
+ABBEY_GROUPS = {"runner": [2, 3, 4, 4, 5], "_": [2, 2, 2, 2, 2]}   # groups a kind comes in, per night; "_" for any other kind
+ABBEY_APART = {"runner": [10, 15, 15, 15, 12], "_": [20, 20, 20, 20, 20]}
+ABBEY_BOSSES = {3: ("ember_drake", 0), 4: ("rift_ox", 1)}   # night: boss, rift (0 is A, 1 is B: the straight road for the ox's charge)
+# 16 Nov (Yassine): the opening night lasts about a minute, and ends sooner when the hero clears it (routed to sim).
+ABBEY_OPENING = {"maxSeconds": 60, "endsWhenClear": True}
+
+
+def read_nights(path):
+    """The nights file: a header line (night, then kind names), then one line a night of whole numbers. # starts a note."""
+    rows, kinds = [], None
+    with open(path) as f:
+        for raw in f:
+            line = raw.split("#", 1)[0].split()
+            if not line:
+                continue
+            if kinds is None:
+                if line[0] != "night":
+                    raise SystemExit(f"{path}: the first line must start with night, then the kind names")
+                kinds = line[1:]
+                continue
+            if len(line) != len(kinds) + 1:
+                raise SystemExit(f"{path}: night line {line} has {len(line) - 1} numbers for {len(kinds)} kinds")
+            rows.append((int(line[0]), {k: int(v) for k, v in zip(kinds, line[1:]) if int(v) > 0}))
+    return rows
 
 
 def abbey_cliffs():
@@ -767,10 +787,16 @@ def abbey():
     for nid, kind, x, y in ABBEY_ORES:
         nodes.append({"id": nid, "kind": kind, "pos": [x, y], "radius": 1.25, "amount": ABBEY_LASTS, "purity": 1.0})
     nights = []
-    for n, rows, boss, boss_rift in ABBEY_NIGHTS:
-        night = {"night": n, "total": [{"enemy": e, "count": c, "groups": g, "secondsApart": s} for e, c, g, s in rows]}
-        if boss:
-            night.update({"boss": boss, "bossRift": boss_rift})
+    for n, counts in read_nights(ABBEY_NIGHTS_FILE):
+        rows = []
+        for e, c in counts.items():
+            g = ABBEY_GROUPS.get(e, ABBEY_GROUPS["_"])[min(n, 4)]
+            rows.append({"enemy": e, "count": c, "groups": min(g, c), "secondsApart": ABBEY_APART.get(e, ABBEY_APART["_"])[min(n, 4)]})
+        night = {"night": n, "total": rows}
+        if n == 0:
+            night.update(ABBEY_OPENING)
+        if n in ABBEY_BOSSES:
+            night.update({"boss": ABBEY_BOSSES[n][0], "bossRift": ABBEY_BOSSES[n][1]})
         nights.append(night)
     m = {"lengthsIn": "tiles", "name": "The abbey", "width": ABBEY_HALF * 2, "height": ABBEY_HALF * 2, "origin": "centre", "maxRing": 2,
          "hearthfire": {"pos": fire}, "startRevealRadius": ABBEY_SIGHT, "fireClearTiles": 5, "blightMetres": 10.0,

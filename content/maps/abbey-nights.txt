@@ -1,0 +1,10 @@
+# The abbey's nights. Change a number, save, restart the game.
+# One line a night. Each number is how many of that kind come in the whole night, over all open rifts.
+# Rift B opens on night 2. Night 0 opens the game. Bosses are not here: the ember drake comes on night 3, the ox on night 4.
+# To add a kind, add a column with its name (runner, bat, shield_husk, husk, ghost, ...). 0 means none.
+night  runner  bat  shield_husk
+0      6       0    0
+1      30      0    0
+2      70      0    0
+3      90      8    0
+4      160     10   4

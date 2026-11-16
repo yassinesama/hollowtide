@@ -1121,6 +1121,39 @@ def check_view(folder, label, walk_maps):
         if row.get("upgradeTo") and rows.get(row["upgradeTo"], {}).get("retired"):
             errors.append(f"{name} upgrades to retired {row['upgradeTo']}")
 
+    # A map's hand edited nights file (16 Nov, maps/<map>-nights.txt): a header "night <kind> ...", then one line a night of
+    # whole numbers, each the kind's count for the whole night. The sim reads it at restart in place of the map's counts.
+    enemies_rows = load(folder, "enemies.json")
+    for fname in sorted(os.listdir(os.path.join(folder, "maps"))) if os.path.isdir(os.path.join(folder, "maps")) else []:
+        if not fname.endswith("-nights.txt"):
+            continue
+        stem = fname[: -len("-nights.txt")]
+        if not os.path.exists(os.path.join(folder, "maps", stem + ".json")):
+            errors.append(f"maps/{fname}: no map {stem}.json beside it")
+        kinds, seen = None, []
+        with open(os.path.join(folder, "maps", fname)) as f:
+            for i, raw in enumerate(f, 1):
+                cols = raw.split("#", 1)[0].split()
+                if not cols:
+                    continue
+                if kinds is None:
+                    if cols[0] != "night":
+                        errors.append(f"maps/{fname} line {i}: the first line must be night, then the kind names")
+                        break
+                    kinds = cols[1:]
+                    for k in kinds:
+                        if k not in enemies_rows:
+                            errors.append(f"maps/{fname}: {k} is not an enemy in enemies.json")
+                        elif enemies_rows[k].get("boss"):
+                            errors.append(f"maps/{fname}: {k} is a boss; bosses stay in the map's waves")
+                    continue
+                if len(cols) != len(kinds) + 1 or not all(c.isdigit() for c in cols):
+                    errors.append(f"maps/{fname} line {i}: a night number and {len(kinds)} whole numbers, found {cols}")
+                    continue
+                seen.append(int(cols[0]))
+        if seen and seen != list(range(seen[0], seen[0] + len(seen))):
+            errors.append(f"maps/{fname}: nights must run in order with no gap, found {seen}")
+
     # "One combiner feeds one tower" for iron and fire arrows is gone (11 Nov, early game audit): they now give 10 shots an
     # arrow like stone arrows give 30, so the ore mine, not the combiner, sets how many towers they feed.
 

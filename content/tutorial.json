@@ -330,7 +330,7 @@
         {
           "id": "grow",
           "icon": "Buildings/storehouse",
-          "text": "Feed the Hearthfire 30 wood to raise it to level 2. Each level unlocks new buildings.",
+          "text": "Click the fire, then Grow: level 2 opens the mine and the combiner.",
           "pass": {
             "trigger": "coreLevel",
             "count": 2
@@ -341,7 +341,7 @@
           "mission": "Raise the fire to level 2",
           "helper": {
             "kind": "arrowToCore",
-            "text": "Click the fire, then Grow."
+            "text": "Click the fire, then Grow. It pays from your pile."
           },
           "allow": [
             "bar:lumber_camp",

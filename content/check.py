@@ -379,10 +379,12 @@ def check_nights(nights, enemies, rifts, where, errors, rift_ids=()):
 
 
 TUTORIAL_TRIGGERS = {"heroNear": ["place"], "heroCarrying": ["item", "count"], "handedToCore": ["item", "count"], "buildingPlaced": ["kind"],
-                     "towerFed": ["kind", "count"], "enemiesDead": [], "wallEdges": ["kind", "count", "place"], "wallMended": ["place"], "buttonPressed": ["button"],
+                     "towerFed": ["kind", "count"], "enemiesDead": [], "wallEdges": ["kind", "count"], "wallMended": ["place"], "buttonPressed": ["button"],
                      # the guided start (12 Nov, agreed with shift-sim)
                      "buildingStalled": ["kind", "stall"], "itemsArrived": ["kind", "item", "count"], "itemsMade": ["kind", "item", "count"],
-                     "towerHolding": ["kind", "item", "count"], "coreLevel": ["count"], "nightOver": [], "itemsOut": ["kind", "place", "count"], "buildingLight": ["kind", "light"], "selected": ["kind"]}
+                     "towerHolding": ["kind", "item", "count"], "coreLevel": ["count"], "nightOver": [], "itemsOut": ["kind", "place", "count"], "buildingLight": ["kind", "light"], "selected": ["kind"],
+                     # the hero tutorial (16 Nov, asked of shift-sim)
+                     "heroWeapon": ["weapon"], "heroRecalled": [], "unitsCalled": [], "unitsReleased": [], "focusSet": ["focus"]}
 TUTORIAL_THEN = {"next": [], "night": ["enemy", "count", "groups", "secondsApart", "from", "text"], "dawn": ["text"], "openRealGame": [],
                  "wave": ["enemy", "count", "from", "text"], "nextGame": []}
 # A guided game's step sentence: one short sentence, what to do and why (Yassine's guided start, 12 Nov). First Night's
@@ -392,9 +394,9 @@ GUIDED_TEXT_MAX = 100
 # its "missionCounts" steps make the count shown beside it ("Build 3 towers 1/3"). The docked line is narrow.
 MISSION_MAX = 40
 LIGHTS = {"green", "amber", "red"}
-GUIDED_ALLOW = re.compile(r"^(bar:\w+|place:\w+|belt|select:\w+|card:(pause|reinforce|target)|core:grow|hero:(gather|unload|load|move)|none)$")
+GUIDED_ALLOW = re.compile(r"^(bar:\w+|place:\w+|wall:\w+|belt|select:\w+|card:(pause|reinforce|target)|core:grow|hero:(gather|unload|load|move|weapon|recall)|units:(call|release)|focus|none)$")
 TUTORIAL_HELPERS = {"arrowToPlace", "arrowToCore", "arrowToBar", "greenRoad", "arrowToEnemy", "arrowToWall",
-                    "arrowToBuilding"}   # 16 Nov: points at a placed building of helper.building on the map (the step's look), not its bar button
+                    "arrowToBuilding", "keycap", "arrowToUi"}   # 16 Nov: keycap {key} shows a key to press; arrowToUi {ui} points at a panel (focus)   # 16 Nov: points at a placed building of helper.building on the map (the step's look), not its bar button
 
 
 def check_swarm(row, where, errors):
@@ -664,7 +666,7 @@ def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors)
         for key in ("place", "ghostAt", "from", "to"):
             if helper and key in helper and helper[key] not in places:
                 errors.append(f"{where}: helper {key} {helper[key]} is not a place")
-    check_guided_doable(g, gid, buildings, errors)
+    check_guided_doable(folder, g, gid, buildings, errors)
     last = g["steps"][-1]
     # The last step comes after the night: it waits for nightOver, or (12 Nov, no two minutes of waiting) the step before
     # ends the night with "dawn" once the wave is dead and the last step is the Dawn line with its button.
@@ -674,46 +676,98 @@ def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors)
         errors.append(f"tutorial {gid}: the last step comes after the night (nightOver, or a button after a dawn step), then goes to the next game (the last guided game opens the real game)")
 
 
-def check_guided_doable(g, gid, buildings, errors):
+def check_guided_doable(folder, g, gid, buildings, errors):
     """16 Nov (Yassine stuck on "read the camp's light"): every step can be done with what it allows, says what to do in plain
-    words (the helper's text), and points somewhere (a building on the bar, the fire, a building on the map, an enemy). Walks
-    the steps in order, tracking what stands by then (the map's prebuilt and every building a step had the player place).
-    This reads the data only; the ui's Newcomer bench plays the steps for real."""
-    standing = set()
-    for line in g.get("prebuilt", {}).get("buildings", []):
-        standing.add(line["kind"])
+    words (the helper's text), and points somewhere (a building on the bar or the map, the fire, an enemy, a key, a panel).
+    16 Nov (Yassine: "you say collect 30 wood but we already have 100+"): no step may be met already when it begins, and no
+    step may ask in words for an amount the pile already holds. Walks the steps in order, tracking what the player has by
+    then: the map's and the game's prebuilt, the pile, the fire's level, and what each earlier step had him do (the least it
+    asked). This reads the data only; the ui's Newcomer bench plays the steps for real."""
+    m = load(folder, os.path.join("maps", g["map"] + ".json"))
+    pre = [x for src in (m.get("prebuilt", {}), g.get("prebuilt", {})) for x in src.get("buildings", [])]
+    count = {}
+    for x in pre:
+        count[x["kind"]] = count.get(x["kind"], 0) + 1
+    walls = {}
+    for w in m.get("prebuilt", {}).get("walls", []):
+        walls[w["kind"]] = walls.get(w["kind"], 0) + int(abs(w["to"][0] - w["from"][0]) + abs(w["to"][1] - w["from"][1]))
+    fed = sum(1 for x in pre if x.get("fill") and buildings.get(x["kind"], {}).get("kind") == "tower")
+    held = {}
+    level = m.get("startLevel", 1)
+    pile = dict(m.get("startPile", {}), **g.get("startPile", {}))
+    weapon, focus, carrying = "bow", "nearest", {}
+    by_name = {v.get("name", k).lower(): k for k, v in load(folder, "items.json").items()}
     for s in g["steps"]:
         where = f"tutorial {gid} step {s['id']}"
         p, allow, helper = s["pass"], set(s["allow"]), s.get("helper") or {}
-        trig, kind = p["trigger"], p.get("kind")
+        trig, kind, c = p["trigger"], p.get("kind"), max(1, p.get("count", 1))
         watch = trig in ("enemiesDead", "nightOver", "buttonPressed")
         if not watch and not helper.get("text"):
             errors.append(f"{where}: needs a plain 'do this' line (helper text)")
-        target = (helper.get("kind") in ("arrowToBar", "arrowToBuilding") and helper.get("building")) or helper.get("kind") in ("arrowToCore", "arrowToEnemy", "arrowToWall", "greenRoad") or s.get("look")
+        target = ((helper.get("kind") in ("arrowToBar", "arrowToBuilding") and helper.get("building"))
+                  or helper.get("kind") in ("arrowToCore", "arrowToEnemy", "arrowToWall", "greenRoad", "arrowToPlace")
+                  or (helper.get("kind") == "keycap" and helper.get("key")) or (helper.get("kind") == "arrowToUi" and helper.get("ui"))
+                  or s.get("look"))
         if not watch and not target:
-            errors.append(f"{where}: points at nothing (a bar building, the fire, a look at a building, or a road)")
-        def can_place(k):
-            return k in standing or ("place:" + k in allow and "bar:" + k in allow)
+            errors.append(f"{where}: points at nothing (a bar building, the map, the fire, an enemy, a key or a panel)")
+        # Already met when it begins.
+        met = {"buildingPlaced": count.get(kind, 0) >= c, "coreLevel": level >= c, "towerFed": fed >= c,
+               "towerHolding": held.get((kind, p.get("item")), 0) >= c, "wallEdges": walls.get(kind, 0) >= c,
+               "heroWeapon": weapon == p.get("weapon"), "focusSet": focus == p.get("focus"),
+               "heroCarrying": carrying.get(p.get("item"), 0) >= c}.get(trig, False)
+        if met:
+            errors.append(f"{where}: is already met when it begins ({trig} {kind or ''} {c}); drop it or ask for more")
+        # Words asking for an amount the pile already holds (counted steps count from their start, so they are fine).
+        if trig not in ("itemsArrived", "itemsMade", "itemsOut", "handedToCore", "heroCarrying"):
+            for n, word in re.findall(r"(?:collect|gather|chop|get|bring|feed|fetch)\b[^.,:;]*?(\d+) ([a-z]+)", s["text"].lower() + " " + helper.get("text", "").lower()):
+                item = by_name.get(word) or by_name.get(word.rstrip("s"))
+                if item and pile.get(item, 0) >= int(n):
+                    errors.append(f"{where}: says {n} {word}, but the pile already holds {pile[item]}; say what to click, not what to collect")
+        # Can be done.
+        def can_have(k):
+            return count.get(k, 0) > 0 or ("place:" + k in allow and "bar:" + k in allow)
         if trig == "buildingPlaced" and not ("place:" + kind in allow and "bar:" + kind in allow):
             errors.append(f"{where}: asks to place a {kind} but does not allow bar:{kind} and place:{kind}")
+        if trig == "wallEdges" and "wall:" + kind not in allow:
+            errors.append(f"{where}: asks for {kind} walls but does not allow wall:{kind}")
         if trig == "selected":
             if "select:" + kind not in allow:
                 errors.append(f"{where}: asks to click a {kind} but does not allow select:{kind}")
-            if kind not in standing:
+            if count.get(kind, 0) == 0:
                 errors.append(f"{where}: asks to click a {kind} but none stands yet")
             if s.get("look") != kind:
-                errors.append(f"{where}: a click step frames the building to click (look: {kind})")
-            if helper.get("kind") != "arrowToBuilding" or helper.get("building") != kind:
-                errors.append(f"{where}: a click step points at the {kind} on the map (helper arrowToBuilding, building {kind}), not its bar button")
-        if trig in ("itemsArrived", "itemsMade", "buildingLight", "towerFed", "towerHolding") and kind and kind != "hearthfire" and not can_place(kind):
+                errors.append(f"{where}: a click step frames the building to click (look: {kind}); the ui draws its arrow there")
+        if trig in ("itemsArrived", "itemsMade", "buildingLight", "towerFed", "towerHolding") and kind and kind != "hearthfire" and not can_have(kind):
             errors.append(f"{where}: waits on a {kind} the player cannot have by then")
-        if trig in ("itemsArrived", "towerFed", "towerHolding") and "belt" not in allow:
+        if trig in ("itemsArrived", "towerFed", "towerHolding") and "belt" not in allow and not (kind == "hearthfire"):
             errors.append(f"{where}: needs a belt and does not allow belt")
         if trig == "coreLevel" and "core:grow" not in allow:
             errors.append(f"{where}: asks to grow the fire and does not allow core:grow")
-        for a in allow:
-            if a.startswith("place:"):
-                standing.add(a.split(":", 1)[1])
+        for trig_name, token in (("heroWeapon", "hero:weapon"), ("heroRecalled", "hero:recall"), ("unitsCalled", "units:call"),
+                                 ("unitsReleased", "units:release"), ("focusSet", "focus"), ("heroCarrying", "hero:gather"), ("handedToCore", "hero:unload")):
+            if trig == trig_name and token not in allow and token not in g.get("alwaysAllow", []):
+                errors.append(f"{where}: {trig} needs {token} allowed")
+        # What the player has once it passes (the least it asked).
+        if trig == "buildingPlaced" or (trig in ("towerFed", "towerHolding") and kind):
+            count[kind] = max(count.get(kind, 0), c)
+        if trig == "coreLevel":
+            level = c
+        if trig == "towerFed":
+            fed = max(fed, c)
+        if trig == "towerHolding":
+            held[(kind, p.get("item"))] = c
+            fed = max(fed, c)
+        if trig == "wallEdges":
+            walls[kind] = max(walls.get(kind, 0), c)
+        if trig == "heroWeapon":
+            weapon = p["weapon"]
+        if trig == "focusSet":
+            focus = p["focus"]
+        if trig == "heroCarrying":
+            carrying[p["item"]] = c
+        if trig == "handedToCore":
+            carrying = {}
+            pile[p["item"]] = pile.get(p["item"], 0) + c
 
 
 def check_first_night(folder, t, items, buildings, enemies, errors):

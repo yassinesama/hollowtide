@@ -1,3 +1,29 @@
+## 2026-11-16
+
+**Shipped**
+- The abbey, the jam map (content/maps/abbey.json): small, opens at night with a prebuilt base and a fire mage, one rift from the west, a second from the south east on night 2, no end. Waves are designed per night and per rift; nights 0 to 9 by hand up to the end of the first winter, then a growth rule (counts x1.2, strength x1.1, a boss every 2 nights). Score is nights survived.
+- Wood and plank are one item, wood. The sawmill, plank wall and plank gate are gone (rules 14).
+- A quarter fewer runners on every map; the shield husk is bigger (1.1 to 1.5); new mid boss ember drake (the bone dragon at 0.6, tinted).
+- Wave designer page with a cast page behind it (make waves, http://127.0.0.1:8795/ and /cast): enemy cards with measured counters, a grid of nights by rift, Save rebuilds the map. Linked live to the game through files in live/: Night trials keeps a snapshot at each dusk, Replay this night restores it with the changed wave, an end of night panel shows the result (proved in the real app, 10 of 10).
+- Rules 15 runner climb, rules 16: an overflow junction dropped on a belt links a line drawn beside it afterwards (his live game).
+- UI: "Play: The abbey" first on the start screen, two number keys for every buildable thing, the first way of an overflow junction in yellow when selected, a question mark tile for anything without its own picture, real boss icons, admin panel in chapters with a Next night chapter, tutorial keycaps and pointer arrow, quest box beside the hero box, a counted step shows its count, "wood +12, 15 built".
+- Build safety: make play opens only a build that passed its smoke test and the last passing build is kept; the build prints the sim commit it holds and refuses another; parallel copies of the game are allowed; make play-abbey; the smoke is 6 minutes instead of 9; content-check plays both guided games.
+
+**Next**
+- Main base look (the Hearthfire as a tall wooden building, 5 levels), abbey decoration, cast pictures redone clean.
+- Tutorials: one about the hero only, then one per base level (T0 to T3), steps that never ask for what is already done.
+- Pictures instead of words on every choice control (hero weapon first).
+- Leaderboard: design only so far (name plus a hidden machine id, no email); hosting not chosen.
+- Real models for the stand-in creatures if he wants them (runner and bat first).
+
+**Notes**
+- Two builds were reported as holding the new rules while they held the old ones: sim-sync is a separate step and was never run. Hence the guard. Never trust "built on X" without the printed commit.
+- Old games and old saves are dropped on purpose (his words: "Forget the old games", "no problem to have breaking changes"). Keeping plank saves loading and replaying his old games in the smoke cost most of the afternoon.
+- Seven enemies are tinted pack skeletons with borrowed moves (runner, bat, armoured husk, both elementals, ghost, rift mother), and four are sent by no real map (armoured husk, ghost, both elementals). He had never seen them.
+- Measured: a shield husk dies only to fire from the front; the ox charge kills the hero and a knight before they swing.
+- An overflow junction sends everything to its front and spills only when the front is full; that is by design and was unreadable once placed.
+- No load or perf runs for now, polish first (his call).
+
 ## 2026-11-15
 
 ### Shipped

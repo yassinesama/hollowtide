@@ -165,6 +165,13 @@ def check_props(m, mname, errors):
         decor = os.path.join(os.path.dirname(models), "..", "..", "Resources", "Decor")
         for kind in props["kinds"]:
             # 16 Nov: decor_<file> kinds are KayKit models in Resources/Decor (shift-world 8cdc81e), as .glb or .gltf.
+            # A few decor kinds are baked by the game at load from another model (shift-world, 16 Nov): the stone saint is made
+            # from Characters/Skeleton_Mage; the source model must exist.
+            baked = {"decor_saint": os.path.join(os.path.dirname(models), "..", "..", "Resources", "Characters", "Skeleton_Mage.fbx")}
+            if kind in baked:
+                if not os.path.exists(baked[kind]):
+                    errors.append(f"{mname}: prop {kind} is baked from a model that is gone ({os.path.basename(baked[kind])})")
+                continue
             if kind.startswith("decor_"):
                 name = kind[len("decor_"):]
                 if not any(os.path.exists(os.path.join(decor, name + ext)) for ext in (".glb", ".gltf")):

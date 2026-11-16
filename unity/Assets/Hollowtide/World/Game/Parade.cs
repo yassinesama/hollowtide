@@ -117,6 +117,7 @@ namespace Hollowtide.World
                 "cast" => CastScene(),
                 "replayloop" => ReplayLoopScene(),
                 "baselooks" => BaseLooksScene(),
+                "abbeydecor" => AbbeyDecorScene(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -2084,6 +2085,44 @@ namespace Hollowtide.World
             var hud = Object.FindFirstObjectByType<HollowtideUI>();
             Check("the end of night panel showed", ui.State.nightResult != null && ui.State.nightResult.attempt == 2, $"state nightResult {(ui.State.nightResult == null ? "none" : $"night {ui.State.nightResult.night} attempt {ui.State.nightResult.attempt}")}");
         }
+        // abbeydecor -map maps/abbey -repomaps <copy>/content/maps (16 Nov, the abbey's decoration before it goes to content): the copy's
+        // abbey.json carries unity/tools/abbey_decor.py's props; day light, no HUD, pictures from play height round the clearing (the
+        // cathedral north, the trees on the cliffs) and one wide.
+        IEnumerator AbbeyDecorScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/abbeydecor" : "../../../../Logs/abbeydecor");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig == null) { Check("camera", false, "no camera rig"); yield break; }
+            CameraRig.NoInput = true; rig.Locked = false;
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            yield return new WaitForSeconds(1.5f);
+            Pause();
+            foreach (var cv in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) cv.enabled = false;
+            var hearth = WorldKit.ToWorld(Cur.HearthX, Cur.HearthY);
+            IEnumerator Shot(string name, Vector3 at, float distance, float yaw)
+            {
+                rig.Yaw = yaw; rig.Jump(at, distance);
+                for (int f = 0; f < 30; f++) yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
+                yield return new WaitForEndOfFrame();
+                for (int f = 0; f < 5; f++) yield return null;
+                Debug.Log($"parade {scene}: picture {name}");
+            }
+            yield return Shot("1-north-cathedral", WorldKit.ToWorld(0f, 18f), 34f, 0f);
+            yield return Shot("2-from-the-fire-north", hearth, 40f, 0f);
+            yield return Shot("3-from-the-fire-east", hearth, 40f, 90f);
+            yield return Shot("4-from-the-fire-south", hearth, 40f, 180f);
+            yield return Shot("5-from-the-fire-west", hearth, 40f, 270f);
+            yield return Shot("6-wide", hearth, 95f, 0f);
+            Check("decoration pictured", System.IO.File.Exists(System.IO.Path.Combine(dir, "6-wide.png")), dir);
+        }
+
         // baselooks -map maps/test-flat-arena (16 Nov, Yassine's main base, design wants one picture per level from play height before any
         // polish): the Hearthfire shown at each of its 5 looks (WorldGame.CoreStage), from the game's own camera at play distance, two
         // sides; then the ember drake beside a wooden wall, pictured while it breathes (BossLook's "boss breath" line), so its 0.6 size reads.

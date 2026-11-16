@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""The abbey's decoration (16 Nov, design's brief from docs/map/jam-sketches/4-free-choice): props for content/maps/abbey.json.
+
+Everything stands on the cliff tops round the play space, never on ground he can build on, a road or a rift: the map's impassable
+"cliffs" polygon is the outer frame with the play space cut out of it, and every piece goes inside it, a few metres from its inner
+edge so it is seen from play height. The pieces are KayKit models (CC0) the game keeps in Resources/Decor, drawn by World's prop layer
+as "decor_<file>" kinds (one instanced batch per mesh, nothing created in play):
+  - north, behind the clearing: a ruined cathedral front, arched walls and pillars facing the fire, a halloween gate in the middle;
+  - all round: autumn red and orange pines with a few dead trees, thicker towards the corners.
+The existing props stay as they are; the new kinds are appended to props.kinds, so the old items keep their kind numbers.
+
+Usage: python3 -I unity/tools/abbey_decor.py <abbey.json> <out.json> [seed]
+Writes <out.json>: the whole map with the new props (hand it to shift-content, whose folder content/maps is). Prints what it placed.
+"""
+import json
+import math
+import random
+import sys
+
+DECOR = ["decor_tree_pine_orange_large", "decor_tree_pine_orange_medium", "decor_tree_pine_orange_small", "decor_tree_dead_large",
+         "decor_wall_arched", "decor_wall_archedwindow_open", "decor_pillar", "decor_arch_gate"]
+
+
+def inside(p, poly):
+    x, y = p
+    c = False
+    j = len(poly) - 1
+    for i in range(len(poly)):
+        xi, yi = poly[i]
+        xj, yj = poly[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            c = not c
+        j = i
+    return c
+
+
+def seg_dist(p, a, b):
+    ax, ay = a
+    bx, by = b
+    dx, dy = bx - ax, by - ay
+    t = 0 if dx == dy == 0 else max(0, min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(p[0] - ax - t * dx, p[1] - ay - t * dy)
+
+
+def main(src, out, seed=7):
+    m = json.load(open(src))
+    rng = random.Random(seed)
+    cliffs = next(mt for mt in m["mountains"] if not mt.get("passable", True))
+    poly = cliffs["polygon"]
+    # The inner edge: the play space's outline, from the first corner back on the frame's left side (x = -46) round to the start.
+    start = next(i for i, p in enumerate(poly) if i > 0 and p[0] == poly[0][0] and p[1] < poly[0][1] and i > 4)
+    inner = [(poly[i], poly[(i + 1) % len(poly)]) for i in range(start, len(poly))]
+    edge = lambda p: min(seg_dist(p, a, b) for a, b in inner)
+    hx, hy = m["hearthfire"]["pos"]
+    w, h = m["width"], m["height"]
+    kinds = m["props"]["kinds"]
+    base = len(kinds)
+    for k in DECOR:
+        if k not in kinds:
+            kinds.append(k)
+    K = {k: kinds.index(k) for k in DECOR}
+    items = []
+    taken = []
+
+    def free(p, r):
+        return all(math.hypot(p[0] - q[0], p[1] - q[1]) >= r + qr for q, qr in taken)
+
+    def face(p):
+        return math.degrees(math.atan2(hx - p[0], hy - p[1]))
+
+    # The cathedral, north: the inner edge's northernmost stretch, a row of arched walls about 4 m inside it, facing the fire.
+    # 16 Nov, design after the first pictures: 2 m nearer the edge than at first (its lower half hid behind the cliff's front rocks)
+    # and about 1.4 times bigger, the walls 5.6 m apart to match.
+    CATH = 1.4
+    north = [(x, y) for (x, y) in [(xx, 21 + 2.5) for xx in range(-14, 17, 5)]]
+    placed_n = 0
+    for i, p in enumerate(north):
+        if not inside(p, poly) or edge(p) < 1.0:
+            continue
+        kind = "decor_wall_archedwindow_open" if i % 3 == 1 else "decor_wall_arched"
+        items.append([K[kind], round(p[0], 2), round(p[1], 2), round(face(p), 1), CATH])
+        taken.append((p, 2.2 * CATH))
+        placed_n += 1
+        if i % 2 == 0:
+            q = (p[0] + 2.5, p[1] + 0.3)
+            if inside(q, poly):
+                items.append([K["decor_pillar"], round(q[0], 2), round(q[1], 2), 0.0, CATH])
+                taken.append((q, 0.6))
+    gate = (1.0, 21 + 6.0)
+    if inside(gate, poly):
+        items.append([K["decor_arch_gate"], gate[0], gate[1], round(face(gate), 1), 1.6 * CATH])
+        taken.append((gate, 2.0))
+
+    # The trees: a band 1.5 to 8 m inside the cliffs, all round, a try every few metres, more at the corners.
+    trees = 0
+    for _ in range(6000):
+        p = (rng.uniform(-w / 2 + 1, w / 2 - 1), rng.uniform(-h / 2 + 1, h / 2 - 1))
+        if not inside(p, poly):
+            continue
+        d = edge(p)
+        if d < 1.5 or d > 8:
+            continue
+        corner = min(math.hypot(p[0] - cx, p[1] - cy) for cx, cy in [(-46, 50), (46, 50), (46, -50), (-46, -50)])
+        if rng.random() > (0.25 if corner > 25 else 0.6):
+            continue
+        r = rng.uniform(1.4, 2.2)
+        if not free(p, r):
+            continue
+        roll = rng.random()
+        kind = "decor_tree_dead_large" if roll < 0.12 else "decor_tree_pine_orange_large" if roll < 0.5 else "decor_tree_pine_orange_medium" if roll < 0.82 else "decor_tree_pine_orange_small"
+        items.append([K[kind], round(p[0], 2), round(p[1], 2), round(rng.uniform(0, 360), 1), round(rng.uniform(1.1, 1.7), 2)])
+        taken.append((p, r))
+        trees += 1
+        if trees >= 140:
+            break
+
+    m["props"]["items"].extend(items)
+    with open(out, "w") as f:
+        json.dump(m, f, indent=1)
+    print(f"abbey decor: {placed_n} cathedral walls, {sum(1 for it in items if it[0] == K['decor_pillar'])} pillars, gate {'yes' if inside(gate, poly) else 'no'}, "
+          f"{trees} trees; kinds {base} to {len(kinds) - 1} added; written {out}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 7)

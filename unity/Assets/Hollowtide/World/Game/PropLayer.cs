@@ -10,7 +10,15 @@ namespace Hollowtide.World
     // twice a second). The phone draws every other prop.
     public sealed class PropLayer
     {
-        sealed class Kind { public InstancedBatch Batch; public Matrix4x4 Local = Matrix4x4.identity; public readonly List<(Vector2 at, Matrix4x4 m)> Items = new List<(Vector2, Matrix4x4)>(); }
+        sealed class Kind
+        {
+            public InstancedBatch Batch; public Matrix4x4 Local = Matrix4x4.identity; public readonly List<(Vector2 at, Matrix4x4 m)> Items = new List<(Vector2, Matrix4x4)>();
+            // 16 Nov, the abbey's decoration: a "decor_<file>" kind is a KayKit model of several meshes (Resources/Decor), each its own
+            // batch drawn with its pack's own picture; Batch above is then the first of them.
+            public readonly List<(InstancedBatch batch, Matrix4x4 local)> More = new List<(InstancedBatch, Matrix4x4)>();
+            // Big pieces (an arch, a tree) stand on the ground under buildings: they are never hidden by a building placed later.
+            public bool Big;
+        }
         readonly List<Kind> kinds = new List<Kind>();
         public int Drawn { get; private set; }
 
@@ -27,6 +35,7 @@ namespace Hollowtide.World
             var mat = Oak.Palette();
             foreach (var name in map.PropKinds)
             {
+                if (name.StartsWith("decor_")) { kinds.Add(Decor(name.Substring(6))); continue; }
                 var file = "prop_" + name;
                 // The mesh with its place in the file (an import may turn or scale the node), applied under every item.
                 var mf = MeshOf(file);
@@ -43,13 +52,34 @@ namespace Hollowtide.World
                 if (phone && (i & 1) == 1) continue;
                 var (k, x, y, yaw, scale) = map.Props[i];
                 if (k < 0 || k >= kinds.Count || kinds[k].Batch == null) continue;
-                var m = Matrix4x4.TRS(WorldKit.ToWorld(x, y), Quaternion.Euler(0f, yaw, 0f), Vector3.one * scale) * kinds[k].Local;
-                kinds[k].Items.Add((new Vector2(x, y), m));
+                var m = Matrix4x4.TRS(WorldKit.ToWorld(x, y), Quaternion.Euler(0f, yaw, 0f), Vector3.one * scale);
+                kinds[k].Items.Add((new Vector2(x, y), kinds[k].More.Count > 0 ? m : m * kinds[k].Local));
             }
             originX = -map.Width / 2f; originY = -map.Height / 2f;
             gw = Mathf.CeilToInt(map.Width); gh = Mathf.CeilToInt(map.Height);
             covered = new bool[gw * gh];
             coverAt = -9f;
+        }
+
+        // A decoration model from Resources/Decor (KayKit packs, CC0): every mesh in it, each with its own place in the file and its own
+        // pack picture (the halloween atlas, the dungeon atlas), drawn with our toon over it in one instanced batch per mesh.
+        static Kind Decor(string file)
+        {
+            var k = new Kind { Big = true };
+            var prefab = Resources.Load<GameObject>("Decor/" + file);
+            if (prefab == null) { Debug.LogWarning("props: no decoration model " + file); return k; }
+            foreach (var mf in prefab.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                var r = mf.GetComponent<Renderer>();
+                Texture tex = null;
+                if (r != null && r.sharedMaterial != null) tex = r.sharedMaterial.HasProperty("baseColorTexture") ? r.sharedMaterial.GetTexture("baseColorTexture") : r.sharedMaterial.mainTexture;
+                if (tex != null) tex.filterMode = FilterMode.Point;
+                var batch = new InstancedBatch(mf.sharedMesh, WorldKit.SharedToon(Color.white, tex, 3f), true);
+                k.More.Add((batch, prefab.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix));
+            }
+            if (k.More.Count > 0) k.Batch = k.More[0].batch;
+            return k;
         }
 
         // The node named like the file (content: one mesh named prop_<kind>), else the first mesh in it.
@@ -72,6 +102,17 @@ namespace Hollowtide.World
             foreach (var k in kinds)
             {
                 if (k.Batch == null) continue;
+                if (k.More.Count > 0)
+                {
+                    foreach (var (b, local) in k.More)
+                    {
+                        b.Clear();
+                        foreach (var (at, m) in k.Items) if (view.Contains(at)) b.Add(m * local);
+                        b.Draw();
+                    }
+                    foreach (var (at, _) in k.Items) if (view.Contains(at)) drawn++;
+                    continue;
+                }
                 k.Batch.Clear();
                 foreach (var (at, m) in k.Items)
                 {

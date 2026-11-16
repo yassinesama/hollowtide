@@ -14,7 +14,8 @@ namespace Hollowtide.UI
 
         public struct Hint
         {
-            public string key;      // the drawn key: "B", "Tab"
+            public string key;      // the drawn key: "Tab", or a bar item's group number "1"
+            public string key2;     // a bar item's second number (16 Nov: "1 then 1"), null for one key
             public string point;    // what the arrow points at: "bar:belt", or WeaponPoint
             public string kind;     // the bar kind it picks, null for the weapon
             public string words;    // the line beside the key
@@ -22,7 +23,7 @@ namespace Hollowtide.UI
         }
 
         // The hint for this step, or null when it brings in nothing with a key.
-        public static Hint? For(IList<string> allowNow, IList<string> allowBefore, string text, Func<string, string> kindName)
+        public static Hint? For(IList<string> allowNow, IList<string> allowBefore, string text, Func<string, string> kindName, Func<string, string> chordOf = null)
         {
             bool New(string token) => allowNow != null && allowNow.Contains(token) && (allowBefore == null || !allowBefore.Contains(token));
             if (NamesTab(text) || New(WeaponPoint))
@@ -33,11 +34,14 @@ namespace Hollowtide.UI
                 if (!New(token)) continue;
                 string kind = token == "belt" ? "belt" : token.StartsWith("bar:") ? token.Substring(4) : null;
                 if (kind == null) continue;
-                string key = BarKeyMap.KeyOf(kind);
+                // Its two numbers (16 Nov, "1 then 1"), else its own letter.
+                string chord = chordOf?.Invoke(kind);
+                string key = BarKeyMap.KeyOf(kind), key2 = null;
+                if (chord != null) { var parts = chord.Split(new[] { " then " }, StringSplitOptions.None); key = parts[0]; key2 = parts.Length > 1 ? parts[1] : null; }
                 if (key == null) continue;
                 string name = kindName != null ? kindName(kind) : kind.Replace('_', ' ');
                 if (string.IsNullOrEmpty(name)) name = kind.Replace('_', ' ');
-                return new Hint { key = key, point = "bar:" + kind, kind = kind, words = "Press " + key + ", that is " + Article(name) + name.ToLowerInvariant(), beltExample = kind == "belt" };
+                return new Hint { key = key, key2 = key2, point = "bar:" + kind, kind = kind, words = "Press " + key + (key2 != null ? " then " + key2 : "") + ", that is " + Article(name) + name.ToLowerInvariant(), beltExample = kind == "belt" };
             }
             return null;
         }
@@ -74,5 +78,8 @@ namespace Hollowtide.UI
         // The key's press cycle: down for the first part of every period, up the rest. t in seconds.
         public const float Period = 1.2f, Down = 0.22f;
         public static bool Pressed(float t) => t >= 0 && (t % Period) < Down;
+        // Two keys pressed in turn: the first in the first half of each period, the second in the second half.
+        public static bool PressedFirst(float t) => t >= 0 && (t % Period) < Down;
+        public static bool PressedSecond(float t) => t >= 0 && (t % Period) >= Period / 2f && (t % Period) < Period / 2f + Down;
     }
 }

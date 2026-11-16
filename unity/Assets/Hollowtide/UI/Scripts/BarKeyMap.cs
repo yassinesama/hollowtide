@@ -67,6 +67,29 @@ namespace Hollowtide.UI
             { "Walls", new[] { "stone", "palisade", "gate" } },
         };
 
+        // Two numbers per thing (16 Nov, Yassine: "if I press 1 and then 1, I get the belt, 1 and then 2, I get the junction"):
+        // the group's number opens it, the second number picks its item. An item's number is its place among every member
+        // of its group in this run, locked or not, so it never moves when others unlock; 0 when it is not in the group.
+        public static int ItemNumber(IList<string> allMembers, string kind) => allMembers == null ? 0 : allMembers.IndexOf(kind) + 1;
+
+        // "1 then 2", or null when the group or the item has no number.
+        public static string Chord(string group, IList<string> allMembers, string kind)
+        {
+            string g = KeyOf(group);
+            int n = ItemNumber(allMembers, kind);
+            return g != null && n > 0 ? g + " then " + n : null;
+        }
+
+        // The second number with a group open: its item (exists true), or null for an item still locked; exists false
+        // when the group has no item with that number (the key then opens that number's group instead).
+        public static string SecondPick(IList<string> allMembers, int n, System.Func<string, bool> pickable, out bool exists)
+        {
+            exists = allMembers != null && n >= 1 && n <= allMembers.Count;
+            if (!exists) return null;
+            string kind = allMembers[n - 1];
+            return pickable(kind) ? kind : null;
+        }
+
         // Its number, the same whichever groups are on the bar right now; null for a group outside the seven.
         public static string KeyOf(string group)
         {

@@ -20,6 +20,18 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void A_bar_item_is_taught_as_its_two_numbers()
+        {
+            var h = KeyHintPlan.For(new[] { "belt" }, new string[0], "Draw a belt", Name, k => k == "belt" ? "1 then 1" : null);
+            Assert.Equal("1", h.Value.key);
+            Assert.Equal("1", h.Value.key2);
+            Assert.Equal("Press 1 then 1, that is a belt", h.Value.words);
+            Assert.True(KeyHintPlan.PressedFirst(0.05f));
+            Assert.False(KeyHintPlan.PressedSecond(0.05f));
+            Assert.True(KeyHintPlan.PressedSecond(KeyHintPlan.Period / 2f + 0.05f));
+        }
+
+        [Fact]
         public void A_bar_kind_new_on_this_step_gets_its_letter()
         {
             var h = KeyHintPlan.For(new[] { "hero:move", "bar:lumber_camp", "place:lumber_camp" }, new[] { "hero:move" }, "Build a lumber camp", Name);

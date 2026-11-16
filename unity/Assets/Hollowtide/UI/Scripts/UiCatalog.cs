@@ -138,6 +138,10 @@ namespace Hollowtide.UI
         // What a group's list holds: the members unlocked and the next level's, grey. First Night's steps hide the rest.
         public List<BarRow> Members(string group) => rows.FindAll(r => r.group == group && InRun(r) && (stepBar == null ? BarKeyMap.InList(r.level, coreLevel) : Shows(r)));
         public List<string> MemberKinds(string group) => Members(group).ConvertAll(r => r.kind);
+        // Every member of the group in this run, locked or not, in the catalog's order: the second number's list (16 Nov).
+        public List<string> ChordKinds(string group) => rows.FindAll(r => r.group == group && InRun(r)).ConvertAll(r => r.kind);
+        // "1 then 2" for a row, null when it has none.
+        public string ChordOf(string kind) { var r = Row(kind); return r == null ? null : BarGroups.Chord(r.group, ChordKinds(r.group), kind); }
 
         // The unlocked member the group's button shows; null when nothing in it is open.
         public BarRow ShownRow(string group)

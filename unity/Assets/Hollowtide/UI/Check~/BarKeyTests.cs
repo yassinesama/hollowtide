@@ -154,6 +154,24 @@ namespace Hollowtide.UI.Check
             Assert.False(BarKeyMap.Picks("", true));
         }
 
+        // 16 Nov, Yassine: "if I press 1 and then 1, I get the belt, 1 and then 2, I get the junction".
+        [Fact]
+        public void Two_numbers_pick_each_thing_and_the_numbers_never_move()
+        {
+            Assert.Equal("1 then 1", BarGroups.Chord("Belts", Belts, "belt"));
+            Assert.Equal("1 then 2", BarGroups.Chord("Belts", Belts, "belt_junction"));
+            Assert.Equal("6 then 3", BarGroups.Chord("Walls", Walls, "gate"));
+            Assert.Null(BarGroups.Chord("Belts", Belts, "stone"));
+            // A locked item keeps its number and picks nothing; a number past the group's items is not its item.
+            Assert.Equal("belt_overflow", BarGroups.SecondPick(Belts, 3, k => true, out bool there));
+            Assert.True(there);
+            Assert.Null(BarGroups.SecondPick(Belts, 3, k => k != "belt_overflow", out there));
+            Assert.True(there);
+            Assert.Null(BarGroups.SecondPick(Belts, 5, k => true, out there));
+            Assert.False(there);
+            Assert.Equal(4, BarGroups.ItemNumber(Belts, "belt_water"));
+        }
+
         [Fact]
         public void A_button_shows_the_best_unlocked_until_one_is_used()
         {

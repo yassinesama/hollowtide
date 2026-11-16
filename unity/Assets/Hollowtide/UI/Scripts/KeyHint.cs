@@ -8,8 +8,8 @@ namespace Hollowtide.UI
     // its line, and for the belt a short belt being drawn between two boxes. What to show is KeyHintPlan's.
     public class KeyHint
     {
-        readonly RectTransform root, cap, capFace, arrow, example;
-        readonly Text capText, words;
+        readonly RectTransform root, cap, capFace, arrow, example, cap2, capFace2;
+        readonly Text capText, words, capText2;
         readonly Image capBack;
         readonly RectTransform hand;
         float shownAt;
@@ -51,6 +51,15 @@ namespace Hollowtide.UI
             capFace = UiKit.Framed("face", cap, new Color(0.93f, 0.88f, 0.76f, 1f)).rectTransform;
             capText = UiKit.Label("letter", capFace, "", 22, new Color(0.16f, 0.12f, 0.08f), TextAnchor.MiddleCenter, true);
             capText.rectTransform.Fill();
+            // The second key of a bar item's two numbers (16 Nov: "1 then 1"), pressed after the first.
+            cap2 = UiKit.Rect("keycap 2", root);
+            cap2.anchorMin = cap2.anchorMax = new Vector2(0.5f, 0.5f); cap2.pivot = new Vector2(0.5f, 0f);
+            var back2 = UiKit.Image("base", cap2, new Color(0.18f, 0.14f, 0.1f, 1f));
+            back2.raycastTarget = false;
+            back2.rectTransform.Fill();
+            capFace2 = UiKit.Framed("face", cap2, new Color(0.93f, 0.88f, 0.76f, 1f)).rectTransform;
+            capText2 = UiKit.Label("letter", capFace2, "", 22, new Color(0.16f, 0.12f, 0.08f), TextAnchor.MiddleCenter, true);
+            capText2.rectTransform.Fill();
 
             words = UiKit.Label("words", root, "", 16, UiKit.Gold, TextAnchor.LowerCenter, true);
             words.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -99,13 +108,24 @@ namespace Hollowtide.UI
             root.position = tip + Vector2.up * (at != null ? 22f + bob : 0f);
 
             float t = Time.unscaledTime - shownAt;
-            bool down = KeyHintPlan.Pressed(t);
+            bool two = h.key2 != null;
+            bool down = two ? KeyHintPlan.PressedFirst(t) : KeyHintPlan.Pressed(t), down2 = two && KeyHintPlan.PressedSecond(t);
             float capW = h.key.Length > 1 ? 72f : 50f, capH = 50f, arrowH = at != null ? 50f : 0f;
+            float apart = two ? capW / 2f + 6f : 0f;
             cap.sizeDelta = new Vector2(capW, capH);
-            cap.anchoredPosition = new Vector2(0, arrowH);
+            cap.anchoredPosition = new Vector2(-apart, arrowH);
             capFace.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(0, down ? -1f : 3f), new Vector2(-6, -8));
             capFace.GetComponent<Image>().color = down ? new Color(0.78f, 0.72f, 0.6f, 1f) : new Color(0.93f, 0.88f, 0.76f, 1f);
             capText.text = h.key;
+            cap2.gameObject.SetActive(two);
+            if (two)
+            {
+                cap2.sizeDelta = new Vector2(capW, capH);
+                cap2.anchoredPosition = new Vector2(apart, arrowH);
+                capFace2.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(0, down2 ? -1f : 3f), new Vector2(-6, -8));
+                capFace2.GetComponent<Image>().color = down2 ? new Color(0.78f, 0.72f, 0.6f, 1f) : new Color(0.93f, 0.88f, 0.76f, 1f);
+                capText2.text = h.key2;
+            }
 
             words.text = h.words;
             words.rectTransform.sizeDelta = new Vector2(360, 0);
@@ -116,12 +136,13 @@ namespace Hollowtide.UI
             float half = 190f, x = root.position.x;
             float shift = x - half < 8f ? 8f + half - x : x + half > Screen.width - 8f ? Screen.width - 8f - half - x : 0f;
             cap.anchoredPosition += new Vector2(shift, 0);
+            cap2.anchoredPosition += new Vector2(shift, 0);
             words.rectTransform.anchoredPosition += new Vector2(shift, 0);
 
             example.gameObject.SetActive(h.beltExample);
             if (h.beltExample)
             {
-                example.anchoredPosition = new Vector2(shift - capW / 2f - 12f, arrowH);
+                example.anchoredPosition = new Vector2(shift - apart - capW / 2f - 12f, arrowH);
                 // Two seconds to draw, one to hold, then again.
                 float d = (t % 3f) / 2f;
                 int lit = Mathf.Clamp(Mathf.FloorToInt(d * chevronTexts.Count + 0.001f), 0, chevronTexts.Count);

@@ -1205,7 +1205,7 @@ namespace Hollowtide.UI
                 allowNow.Clear(); allowNow.AddRange(t.allow);
                 hintStep = step; hintUsed = false; weaponAtStep = s.hero.weapon;
             }
-            var h = KeyHintPlan.For(t.allow, allowBefore, t.text + " " + t.missionText, k => Catalog.Row(k)?.label);
+            var h = KeyHintPlan.For(t.allow, allowBefore, t.text + " " + t.missionText, k => Catalog.Row(k)?.label, Catalog.ChordOf);
             if (h != null && h.Value.kind != null && Placement.Row != null && Placement.Row.kind == h.Value.kind) hintUsed = true;
             if (h != null && h.Value.point == KeyHintPlan.WeaponPoint && s.hero.weapon != weaponAtStep) hintUsed = true;
             keyHint.Refresh(hintUsed || t.done ? null : h);

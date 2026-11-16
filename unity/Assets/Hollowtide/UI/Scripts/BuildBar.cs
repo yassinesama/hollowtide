@@ -158,10 +158,12 @@ namespace Hollowtide.UI
         bool listByKey;       // a group key opened it: it lives as long as that group's tool is in hand
         BarRow listHover;
         public bool ListOpen => listFor != null;
+        bool chordOpen;       // a group number opened the list: the next number picks its item (16 Nov)
+        public bool ChordOpen => chordOpen && listFor != null;   // shots
 
         public void CloseList()
         {
-            listFor = null; listHover = null; listByKey = false;
+            listFor = null; listHover = null; listByKey = false; chordOpen = false;
             if (listRoot != null) listRoot.gameObject.SetActive(false);
         }
 
@@ -231,7 +233,9 @@ namespace Hollowtide.UI
             for (int i = e.icon.transform.childCount - 1; i >= 0; i--) Object.Destroy(e.icon.transform.GetChild(i).gameObject);
             e.icon.sprite = null;
             DrawToolMark(e.icon, row);
-            string key = BarKeys.Corner(row);
+            // Its second number (16 Nov): its place in the group, the same locked or not.
+            int n = BarGroups.ItemNumber(catalog.ChordKinds(row.group), row.kind);
+            string key = n > 0 ? n.ToString() : BarKeys.Corner(row);
             e.keyBack.gameObject.SetActive(key.Length > 0);
             e.key.text = key;
             e.keyBack.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(2, -1), new Vector2(Mathf.Max(12f, e.key.preferredWidth + 4f), 12));
@@ -312,6 +316,7 @@ namespace Hollowtide.UI
         {
             if (listFor == null) return;
             if (!Root.gameObject.activeInHierarchy) { CloseList(); return; }
+            if (Input.GetMouseButtonDown(1)) { CloseList(); return; }   // right click closes an open group (16 Nov)
             if (!Input.GetMouseButtonDown(0)) return;
             var at = (Vector2)Input.mousePosition;
             if (!RectTransformUtility.RectangleContainsScreenPoint(listRoot, at, null) && !RectTransformUtility.RectangleContainsScreenPoint(listFor.rect, at, null)) CloseList();
@@ -347,9 +352,35 @@ namespace Hollowtide.UI
         public BarRow KeyPressed(bool buildMode)
         {
             foreach (var s in slots)
-                if (Input.GetKeyDown(s.keyCode) && BarKeyMap.Picks(BarGroups.KeyOf(s.group), buildMode)) return PressGroup(s);
+                if (Input.GetKeyDown(s.keyCode) && BarKeyMap.Picks(BarGroups.KeyOf(s.group), buildMode)) return NumberKey(int.Parse(BarGroups.KeyOf(s.group)));
             foreach (var r in catalog.rows)
                 if (r.keyCode != KeyCode.None && (Input.GetKeyDown(r.keyCode) || (r.mode == PlaceMode.Dismantle && Input.GetKeyDown(KeyCode.Backspace))) && catalog.Shows(r)) { CloseList(); return r; }
+            return null;
+        }
+
+        // A number key (16 Nov, Yassine: "1 and then 1, I get the belt, 1 and then 2, I get the junction"). With a group open by
+        // its number, the number picks that item (a locked one picks nothing, the list stays); a number the open group has no
+        // item for opens that number's group instead. With none open, the number opens its group, and a group of one item
+        // picks it at once. Escape or right click closes the open group.
+        public BarRow NumberKey(int n)
+        {
+            if (chordOpen && listFor != null)
+            {
+                var kind = BarGroups.SecondPick(catalog.ChordKinds(listFor.group), n, k => catalog.Unlocked(k) && catalog.Row(k) != null && catalog.Shows(catalog.Row(k)), out bool exists);
+                if (exists)
+                {
+                    if (kind == null) return null;
+                    CloseList();
+                    return catalog.Row(kind);
+                }
+            }
+            var s = slots.Find(x => BarGroups.KeyOf(x.group) == n.ToString());
+            if (s == null || s.row == null) return null;
+            var members = catalog.ChordKinds(s.group);
+            if (members.Count == 1) { CloseList(); return catalog.Unlocked(members[0]) ? catalog.Row(members[0]) : null; }
+            OpenList(s);
+            listByKey = false;
+            chordOpen = true;
             return null;
         }
 
@@ -427,7 +458,9 @@ namespace Hollowtide.UI
                 foreach (var kv in bill)
                     if (WoodPay.FromRefined(bill, state.Pile, kv.Key) > 0) { live = "Spends " + WoodPay.Words(bill, state.Pile, catalog.ItemName); break; }
             }
-            card.Show(tipRow, tipRow.label, words.ToString(), true, live, live != null && catalog.Unlocked(tipRow.kind) ? UiKit.Text : UiKit.Bad, state.Pile);
+            // The two keys on its title (16 Nov): "Belt  (1 then 1)".
+            string chord = catalog.ChordOf(tipRow.kind);
+            card.Show(tipRow, chord != null ? tipRow.label + "  (" + chord + ")" : tipRow.label, words.ToString(), true, live, live != null && catalog.Unlocked(tipRow.kind) ? UiKit.Text : UiKit.Bad, state.Pile);
             // Follow the bar's own scale (it shrinks to fit narrow screens) and stay on screen.
             float k = Root.localScale.x;
             float barLeft = -Root.sizeDelta.x / 2f;

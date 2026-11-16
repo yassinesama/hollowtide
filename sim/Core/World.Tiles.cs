@@ -376,7 +376,9 @@ namespace Hollowtide.Core
             // drag from the building onto it (the flank join above).
             // 15 Nov (HisBuilds 28, "a belt passing near the output ... is considered it"): from rules 13 only a line that begins there, its way in
             // facing the building; a line arriving from elsewhere that turns away in front of it is passing by.
-            if (Rules >= RulesFeedBeside && !LegacyBeltJoins && t.Out == Opposite(side) && touched == beltAt[cell] - 1 && !t.Bridge && handDrawn.Contains(t.Id)
+            // 16 Nov (his overflow on the abbey: a line drawn from the tile beside it that turned at once toward the base got nothing): from rules 16
+            // a line that begins there, its way in facing the building, is fed whichever way it then runs.
+            if (Rules >= RulesFeedBeside && !LegacyBeltJoins && (t.Out == Opposite(side) || (Rules >= RulesLineBegins && t.In == side)) && touched == beltAt[cell] - 1 && !t.Bridge && handDrawn.Contains(t.Id)
                 && (Rules < RulesOwnLine || t.In == side))
             {
                 int nb = Neighbour(cell, side);

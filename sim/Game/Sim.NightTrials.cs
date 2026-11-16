@@ -33,17 +33,17 @@ namespace Hollowtide.Game
 
     public sealed partial class Sim
     {
-        [SaveAdded(4)] internal bool nightTrials;
+        [SaveAdded(5)] internal bool nightTrials;
         /// <summary>The attempt of the night under way or last played (1 the first).</summary>
-        [SaveAdded(4)] internal int nightAttempt;
+        [SaveAdded(5)] internal int nightAttempt;
         /// <summary>The night under way's counts, and the last night's result (null until a night ends; kept until the next night starts).</summary>
-        [SaveAdded(4)] internal NightResult nightLive, nightResult;
+        [SaveAdded(5)] internal NightResult nightLive, nightResult;
         /// <summary>A defeat at night in trials: time stands until RetryNight (or trials off, which ends the game).</summary>
-        [SaveAdded(4)] internal bool waitingRetry;
+        [SaveAdded(5)] internal bool waitingRetry;
         /// <summary>Waves given by RetryNight or SetNightWave, by night, in place of the map's.</summary>
-        [SaveAdded(4)] Dictionary<int, NightWaves> waveOverrides;
-        [SaveAdded(4)] Dictionary<int, string> nightLastHit;
-        [SaveAdded(4)] Dictionary<int, int> nightRiftOf;
+        [SaveAdded(5)] Dictionary<int, NightWaves> waveOverrides;
+        [SaveAdded(5)] Dictionary<int, string> nightLastHit;
+        [SaveAdded(5)] Dictionary<int, int> nightRiftOf;
         /// <summary>The game at each dusk, by night, for RetryNight. Never saved: a resumed game has none until its next dusk.</summary>
         [NotSaved] Dictionary<int, byte[]> duskStates;
 

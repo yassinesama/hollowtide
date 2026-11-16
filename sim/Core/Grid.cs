@@ -35,7 +35,7 @@ namespace Hollowtide.Core
         /// 16 Nov, rules level 15 (his case 15: runners up the cliff beside the ramp): a step changes level only from a ramp cell to a ramp cell. Before,
         /// one ramp cell at either end was enough, so the corners beside a ramp were a way up and down. World keeps it in step with its Rules.
         /// </summary>
-        [SaveAdded(4)] public bool RampBothEnds;
+        [SaveAdded(5)] public bool RampBothEnds;
 
         /// <summary>
         /// 11 Nov night, height (DESIGN.md "height, one rule set"): can something standing on cell a touch something on cell b? The same floor,

@@ -723,6 +723,7 @@ namespace Hollowtide.Game
                     if (!apply) return Result.Success;
                     int mid = World.AddMergeOnBelt(kind, c.Pos, k.Overflow ? Rotation(c.Rotation) : mergeRot); // an overflow junction keeps the way it was turned
                     if (c.ByPlayer == true) World.JoinLooseEndsAround(mid);                        // 13 Nov evening: the loose ends touching it join it
+                    if (c.ByPlayer == true && World.Rules >= World.RulesLineBegins) World.MarkPlayerBuilt(mid);   // 16 Nov (his overflow on the abbey): dropped on a belt it is his too, so a line he draws beside it is fed
                     World.Pay(k.Cost, 1f, mid, c.Pos);
                     events.Add((int)EventType.BuildingPlaced, mid, kind, 0, 0, c.Pos);
                     World.StartFrame(mid, events);

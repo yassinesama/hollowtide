@@ -45,6 +45,7 @@ namespace Hollowtide.Headless
                 if (mode == "bench") return Bench.Run(content, seed);
                 if (mode == "night-bench") return NightBench.Run(content);
                 if (mode == "bosses") return BossBench.Run(content);
+                if (mode == "belt-bench" && args.Length > 2) return BeltBench.Run(args[1], args[2], args.Length > 3 && !args[3].StartsWith("--") ? int.Parse(args[3]) : 60);
                 if (mode == "counters") return CounterBench.Run(content, args.Length > 1 && !args[1].StartsWith("--") ? args[1] : null);
                 if (mode == "difficulty") return Difficulty.Run(content, args);
                 if (mode == "tournament") return Tournament.Run(content, args);

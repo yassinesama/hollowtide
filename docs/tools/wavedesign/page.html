@@ -63,7 +63,8 @@ button.main:hover{background:#16a34a}
 body.picking .cell .place{display:inline-block;font-size:12px;padding:4px 8px;background:#1e3a5f;border-color:#3b82f6}
 .chip{display:flex;align-items:center;gap:3px;background:#1b2029;border:2px solid #3a4252;border-radius:9px;padding:3px 4px}
 .chip.fly{border-color:#38bdf8}.chip.shield{border-color:#eab308}.chip.boss{border-color:#ef4444}
-.chip img{width:30px;height:30px;cursor:grab;touch-action:none}
+.chip img{width:30px;height:30px;cursor:grab;touch-action:none;display:block}
+.chip .ci{cursor:grab}
 .chip input{width:3.4em;background:#12151c;color:#e6e9ef;border:1px solid #3a4252;border-radius:6px;padding:2px 3px;font:inherit;font-weight:700;text-align:center}
 .chip button{padding:0 6px;line-height:20px;border-radius:6px;font-weight:700}
 .chip .bn{font-size:11px;font-weight:700;color:#fecaca;max-width:6em;line-height:1.1}
@@ -72,16 +73,17 @@ body.picking .cell .place{display:inline-block;font-size:12px;padding:4px 8px;ba
 .ghost{position:fixed;z-index:60;pointer-events:none;width:52px;height:52px;opacity:.85;transform:translate(-50%,-50%)}
 .addrow{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .tip{position:relative;cursor:help}
-.tip .pop{display:none;position:fixed;z-index:50;width:340px;max-width:calc(100vw - 16px);background:#0b0e13;border:1px solid #4b5568;border-radius:10px;padding:10px;text-align:left;font-size:13px;cursor:auto;box-shadow:0 8px 30px rgba(0,0,0,.6)}
-.tip.open > .pop{display:block}
-.pop .top{display:flex;gap:10px;align-items:center}
-.pop .top img{width:56px;height:56px}
-.pop .top b{font-size:16px}
-.pop .row{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-.pop .c{background:#1b2029;border-radius:6px;padding:2px 7px;font-size:12px}
-.pop .c.r{background:#3b1d1d;color:#fecaca}.pop .c.g{background:#14361f;color:#bbf7d0}.pop .c.y{background:#3a2e0c;color:#fde68a}
-.pop h4{margin:9px 0 4px;font-size:12px;color:#aab3c2;text-transform:uppercase;letter-spacing:.04em}
-.pop ul{margin:2px 0;padding-left:18px}
+.pop{display:none !important}
+#tipbox{position:fixed;z-index:2147483000;display:none;width:360px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:#0b0e13;border:1px solid #4b5568;border-radius:10px;padding:10px;text-align:left;font-size:13px;color:#e6e9ef;box-shadow:0 8px 30px rgba(0,0,0,.7);pointer-events:none}
+#tipbox.on{display:block}
+#tipbox .top{display:flex;gap:10px;align-items:center}
+#tipbox .top img{width:56px;height:56px}
+#tipbox .top b{font-size:16px}
+#tipbox .row{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+#tipbox .c{background:#1b2029;border-radius:6px;padding:2px 7px;font-size:12px}
+#tipbox .c.r{background:#3b1d1d;color:#fecaca}#tipbox .c.g{background:#14361f;color:#bbf7d0}#tipbox .c.y{background:#3a2e0c;color:#fde68a}
+#tipbox h4{margin:9px 0 4px;font-size:12px;color:#aab3c2;text-transform:uppercase;letter-spacing:.04em}
+#tipbox ul{margin:2px 0;padding-left:18px}
 .picks{display:flex;flex-wrap:wrap;gap:8px}
 .pick{width:96px;text-align:center;font-size:11px}
 .pick .def{margin:0 auto}
@@ -102,7 +104,7 @@ body.picking .cell .place{display:inline-block;font-size:12px;padding:4px 8px;ba
  .chip img{width:26px;height:26px}
  .chip input{width:2.8em}
  .chip button{padding:0 5px}
- .tip .pop{left:8px !important;right:8px;bottom:8px;top:auto !important;width:auto;max-height:60vh;overflow:auto}
+ #tipbox{left:8px !important;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px)) !important;top:auto !important;width:auto;max-height:60vh;pointer-events:auto}
 }
 </style>
 </head>
@@ -193,7 +195,7 @@ function cardPop(c) {
 function drawTray() {
   ["tray", "btray"].forEach(function (id) {
     document.getElementById(id).innerHTML = D.cards.filter(function (c) { return c.boss === (id === "btray"); }).map(function (c) {
-      return '<div class="card tip ' + cls(c) + '" tabindex="0" data-k="' + c.key + '"><span class="marks">' + (c.flies ? "&#10022;" : "") + (c.breaker ? "&#9874;" : "") + '</span><img src="' + ic("Enemies/" + c.key) + '" alt=""><div class="nm">' + esc(c.name) + "</div>" + dots(c.threat) + '<div class="pop">' + cardPop(c) + "</div></div>";
+      return '<div class="card tip ' + cls(c) + '" tabindex="0" data-card="' + c.key + '" data-k="' + c.key + '"><span class="marks">' + (c.flies ? "&#10022;" : "") + (c.breaker ? "&#9874;" : "") + '</span><img src="' + ic("Enemies/" + c.key) + '" alt=""><div class="nm">' + esc(c.name) + "</div>" + dots(c.threat) + "</div>";
     }).join("");
   });
   var h = D.defs.map(function (d) {
@@ -227,7 +229,7 @@ function drawGrid() {
       h += '<div class="cell ' + (r === "rift_a" ? "a" : "b") + (closed ? " closed" : "") + '" data-w="' + wi + '" data-r="' + r + '">';
       w[r].forEach(function (e, ei) {
         var c = CARD[e.enemy] || {name: e.enemy, threat: 1};
-        h += '<div class="chip ' + cls(c) + '" data-w="' + wi + '" data-r="' + r + '" data-e="' + ei + '"><img src="' + ic("Enemies/" + e.enemy) + '" alt="' + esc(c.name) + '" title="' + esc(c.name) + '">' + (c.boss ? '<span class="bn">' + esc(c.name) + "</span>" : "") + '<button type="button" data-d="-1">&minus;</button><input type="number" min="0" value="' + e.count + '"><button type="button" data-d="1">+</button>' +
+        h += '<div class="chip ' + cls(c) + '" data-w="' + wi + '" data-r="' + r + '" data-e="' + ei + '"><span class="tip ci" tabindex="0" data-card="' + e.enemy + '"><img src="' + ic("Enemies/" + e.enemy) + '" alt="' + esc(c.name) + '"></span>' + (c.boss ? '<span class="bn">' + esc(c.name) + "</span>" : "") + '<button type="button" data-d="-1">&minus;</button><input type="number" min="0" value="' + e.count + '"><button type="button" data-d="1">+</button>' +
           (c.boss ? '<button type="button" class="hp" data-hp="1" aria-label="boss strength, click to change">' + Math.round((e.hpScale || 1) * 100) + '%</button>' : "") + '<button type="button" class="x" data-x="1">x</button></div>';
       });
       if (!w[r].length) h += '<span class="hint">' + (closed ? "the map opens it on night " + D.rifts[1].opens : "drop cards here") + "</span>";
@@ -239,7 +241,7 @@ function drawGrid() {
 }
 
 function setStatus(kind, text) { var s = document.getElementById("status"); s.className = "pill " + kind; s.textContent = text; }
-function changed() { dirty = true; setStatus("dirty", "changes not saved"); drawGrid(); }
+function changed() { if (tipOf && tipOf.closest(".grid")) hideTip(); dirty = true; setStatus("dirty", "changes not saved"); drawGrid(); }
 
 function defaultCount(k) { var c = CARD[k]; return c.boss ? 1 : c.threat <= 1 ? 10 : 4; }
 function add(wi, r, k) {
@@ -324,7 +326,7 @@ document.addEventListener("pointerdown", function (e) {
 document.addEventListener("pointermove", function (e) {
   if (!drag) return;
   if (!drag.on && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 6) return;
-  if (!drag.on) { drag.on = true; drag.g = document.createElement("img"); drag.g.className = "ghost"; drag.g.src = ic("Enemies/" + drag.k); document.body.appendChild(drag.g); document.querySelectorAll(".tip.open").forEach(function (t) { t.classList.remove("open"); }); }
+  if (!drag.on) { drag.on = true; drag.g = document.createElement("img"); drag.g.className = "ghost"; drag.g.src = ic("Enemies/" + drag.k); document.body.appendChild(drag.g); hideTip(); }
   e.preventDefault();
   drag.g.style.left = e.clientX + "px"; drag.g.style.top = e.clientY + "px";
   document.querySelectorAll(".cell.hot").forEach(function (c) { c.classList.remove("hot"); });
@@ -345,35 +347,50 @@ document.addEventListener("pointerup", function (e) {
     if (cell) { var to = waves[+cell.dataset.w][cell.dataset.r], same = to.filter(function (x) { return x.enemy === en.enemy; })[0]; if (same) same.count += en.count; else to.push(en); }
     changed();
   } else if (cell) add(+cell.dataset.w, cell.dataset.r, d.k);
-  setTimeout(function () { document.querySelectorAll(".tip.open").forEach(function (t) { t.classList.remove("open"); }); }, 0);
+  setTimeout(function () { hideTip(); }, 0);
 });
 
-// Tooltips: hover on a computer, tap on a phone. The pop is placed in screen coordinates and kept inside the window.
+// Tooltips: one box directly under body, fixed, above everything, filled from the tip's hidden .pop (or from its card)
+// and kept inside the screen on every side. Hover on a computer, tap on a phone; a tap elsewhere or Escape closes it.
+var tipbox = document.createElement("div"); tipbox.id = "tipbox"; document.body.appendChild(tipbox);
+var tipOf = null;
+function tipHtml(t) {
+  if (t.dataset.card && CARD[t.dataset.card]) return cardPop(CARD[t.dataset.card]);
+  for (var i = 0; i < t.children.length; i += 1) if (t.children[i].classList.contains("pop")) return t.children[i].innerHTML;
+  return "";
+}
+function placeTip() {
+  if (!tipOf) return;
+  if (window.innerWidth <= 700) { tipbox.style.left = ""; tipbox.style.top = ""; return; }
+  var r = tipOf.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+  var w = tipbox.offsetWidth, h = tipbox.offsetHeight;
+  var left = Math.min(Math.max(8, r.left), W - w - 8);
+  var top = r.bottom + 6;
+  if (top + h > H - 8) top = r.top - h - 6;
+  if (top < 8) { top = Math.min(Math.max(8, H - h - 8), Math.max(8, r.top)); left = r.right + 8 + w <= W - 8 ? r.right + 8 : Math.max(8, r.left - w - 8); }
+  tipbox.style.left = left + "px"; tipbox.style.top = top + "px";
+}
+function showTip(t) {
+  if (drag && drag.on) return;
+  var html = tipHtml(t); if (!html) return;
+  tipOf = t; tipbox.innerHTML = html; tipbox.scrollTop = 0; tipbox.classList.add("on"); placeTip();
+}
+function hideTip() { tipOf = null; tipbox.classList.remove("on"); }
 (function () {
-  function place(tip) {
-    var pop = tip.querySelector(".pop"); if (!pop) return;
-    if (window.innerWidth <= 700) return;
-    var r = tip.getBoundingClientRect();
-    pop.style.left = "0px"; pop.style.top = "0px";
-    var w = pop.offsetWidth, h = pop.offsetHeight;
-    var left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8);
-    var top = r.bottom + 6; if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
-    pop.style.left = left + "px"; pop.style.top = top + "px";
-  }
-  function closeAll(except) { document.querySelectorAll(".tip.open").forEach(function (t) { if (t !== except) t.classList.remove("open"); }); }
-  function open(tip) { if (drag && drag.on) return; closeAll(tip); tip.classList.add("open"); place(tip); }
   var hover = matchMedia("(hover: hover)");
-  document.addEventListener("mouseover", function (e) { var t = e.target.closest && e.target.closest(".tip"); if (t && hover.matches) open(t); });
-  document.addEventListener("mouseout", function (e) { var t = e.target.closest && e.target.closest(".tip"); if (t && hover.matches && !t.contains(e.relatedTarget)) t.classList.remove("open"); });
-  document.addEventListener("focusin", function (e) { var t = e.target.closest && e.target.closest(".tip"); if (t) open(t); });
+  function tipAt(e) { return e.target.closest ? e.target.closest(".tip") : null; }
+  document.addEventListener("mouseover", function (e) { var t = tipAt(e); if (t && hover.matches && t !== tipOf) showTip(t); });
+  document.addEventListener("mouseout", function (e) { var t = tipAt(e); if (t && hover.matches && t === tipOf && !t.contains(e.relatedTarget)) hideTip(); });
+  document.addEventListener("focusin", function (e) { var t = tipAt(e); if (t && t !== tipOf) showTip(t); });
   document.addEventListener("click", function (e) {
-    var t = e.target.closest && e.target.closest(".tip");
-    if (!t) { if (!e.target.closest(".pop")) closeAll(null); return; }
-    if (t.classList.contains("open") && !hover.matches) t.classList.remove("open"); else open(t);
+    if (tipbox.contains(e.target)) return;
+    var t = tipAt(e);
+    if (!t) { hideTip(); return; }
+    if (t === tipOf && !hover.matches) hideTip(); else showTip(t);
   });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAll(null); });
-  window.addEventListener("scroll", function () { document.querySelectorAll(".tip.open").forEach(place); }, true);
-  window.addEventListener("resize", function () { document.querySelectorAll(".tip.open").forEach(place); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") hideTip(); });
+  window.addEventListener("scroll", placeTip, true);
+  window.addEventListener("resize", placeTip);
 })();
 
 drawTray();

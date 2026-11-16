@@ -82,12 +82,20 @@ PROPOSAL_WHY = {
 }
 
 
-def sword_svg():
-    return ("data:image/svg+xml;base64," + base64.b64encode(
-        b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g transform="rotate(45 32 32)">'
-        b'<rect x="29" y="4" width="6" height="38" rx="2" fill="#dbe4ee" stroke="#5b6b7c" stroke-width="1.5"/>'
-        b'<rect x="20" y="40" width="24" height="5" rx="2" fill="#c08a3e"/><rect x="29" y="45" width="6" height="11" fill="#6b4423"/>'
-        b'<circle cx="32" cy="58" r="3.5" fill="#c08a3e"/></g></svg>').decode())
+# No real icon yet (16 Nov rule: "placeholder should be ?"): these show a "?" tile with their name, never another
+# picture. The four bosses' files are the runner stand-in, the drake is a hand-drawn stand-in, the sword has no icon.
+# Take a name out when ui says its rendered icon has landed.
+NO_ICON = {"Enemies/rift_ox": "Rift ox", "Enemies/bone_hound": "Bone hound", "Enemies/bone_dragon": "Bone dragon",
+           "Enemies/skull_colossus": "Skull colossus", "Enemies/ember_drake": "Ember drake", "SWORD": "Sword"}
+
+
+def question_svg(name):
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="10" '
+           'fill="#2a2f3a" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>'
+           '<text x="32" y="38" font-family="Arial,sans-serif" font-size="34" font-weight="700" fill="#e2e8f0" text-anchor="middle">?</text>'
+           '<text x="32" y="55" font-family="Arial,sans-serif" font-size="%d" fill="#cbd5e1" text-anchor="middle">%s</text></svg>'
+           % (10 if len(name) < 11 else 8, name))
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
 
 
 def icon_cache(names):
@@ -95,8 +103,8 @@ def icon_cache(names):
     from PIL import Image
     out = {}
     for n in names:
-        if n == "SWORD":
-            out[n] = sword_svg()
+        if n in NO_ICON:
+            out[n] = question_svg(NO_ICON[n])
             continue
         src = ICONS / (n + ".png")
         if not src.exists():

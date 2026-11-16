@@ -924,10 +924,12 @@ namespace Hollowtide.UI
             // Space pauses and comes back to the speed before; F1, F2, F3 pick a speed.
             if (!ended && input.pause) Send(new SetSpeed { speed = s.clock.speed > 0 ? 0 : Mathf.Max(1, speedBeforePause) });
             if (s.clock.speed > 0) speedBeforePause = s.clock.speed;
-            // The numbers pick the bar's groups in build mode or with a group open; otherwise they are the
-            // saved unit groups (Ctrl or Cmd with one saves). The speeds moved to F1 F2 F3 (10 Nov).
-            bool numbersPickGroups = BuildMode || bar.ListOpen;
-            if (!ended && !numbersPickGroups && input.numberKey > 0) GroupKey(input, s);
+            // A plain number opens the bar's group (16 Nov, Yassine: "press 1 and then 1, I get the belt"); the saved unit
+            // groups moved to Ctrl or Cmd plus a number to save and Alt plus a number to take back. On a phone the numbers
+            // stay the drawer's. The speeds are F1 F2 F3 (10 Nov).
+            bool unitKey = input.numberKey > 0 && (input.groupSave || input.groupRecall);
+            bool numbersPickGroups = !unitKey && (touch == null || BuildMode || bar.ListOpen);
+            if (!ended && unitKey) GroupKey(input, s);
             if (!ended && input.speedKey > 0) Send(new SetSpeed { speed = input.speedKey });
             if (BuildMode) input.load = false;   // Enter confirms a line there; it opens the load menu only outside it
             // A bar key picks its button when the bar is there (always with a mouse, the drawer open on a phone).

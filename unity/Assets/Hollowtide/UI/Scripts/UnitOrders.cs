@@ -219,7 +219,8 @@ namespace Hollowtide.UI
             return true;
         }
 
-        // The number keys: with Ctrl (Cmd) they keep the selection, alone they take it back.
+        // The number keys with Ctrl (Cmd) keep the selection, with Alt they take it back (16 Nov: a plain number opens the bar's
+        // group, Yassine's "press 1 and then 1, I get the belt").
         bool GroupKey(UiInput input, UiState s)
         {
             int n = input.numberKey;

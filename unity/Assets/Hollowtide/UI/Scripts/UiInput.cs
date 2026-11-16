@@ -24,6 +24,7 @@ namespace Hollowtide.UI
         public bool attackKey;       // the attack-move key (BarKeyMap.AttackMoveKey, M) pressed: the next left click is an attack-move
         public int numberKey;        // 1 to 9 pressed this frame (saved groups), 0 when none
         public bool groupSave;       // Ctrl or Cmd held with the number: save the selection under it
+        public bool groupRecall;     // Alt held with the number: take that saved group back (16 Nov: a plain number is the bar's)
         public bool home;            // Home: the camera jumps to the last alert (10 Nov)
         public bool findHero;        // H: the camera finds the hero (the camera reads H itself; the UI only speaks when he is lost)
         public bool recall;          // Shift+H: recall the hero to the fire (11 Nov)
@@ -58,6 +59,7 @@ namespace Hollowtide.UI
                 attackKey = !CommandHeld && Input.GetKeyDown(KeyCode.A + (BarKeyMap.AttackMoveKey[0] - 'A')),
                 numberKey = NumberDown(),
                 groupSave = CommandHeld,
+                groupRecall = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt),
                 home = Input.GetKeyDown(KeyCode.Home),
                 findHero = Input.GetKeyDown(KeyCode.H) && !(Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)),
                 recall = Input.GetKeyDown(KeyCode.H) && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)),

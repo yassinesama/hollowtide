@@ -74,7 +74,6 @@ namespace Hollowtide.Bridge
         public const int MaxBill = 8;
         public int BillCount;
         public readonly int[] BillItem = new int[MaxBill], BillAsked = new int[MaxBill], BillDelivered = new int[MaxBill];
-        public readonly int[] BillFromPlanks = new int[MaxBill];   // on the wood line: how many of it planks pay
         public float HearthHp = 1f, HearthMaxHp = 1f;
         // Rifts, in the order of MapView.Rifts: open, seen (an outpost or the map shows it), tonight's wave.
         // The bodies on the ground (sim 23c2ac9, World.Corpses): a plain enemy's body where it fell, CorpseLeft more

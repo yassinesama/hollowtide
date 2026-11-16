@@ -80,7 +80,7 @@ namespace Hollowtide.Game
     /// <summary>One item on the core's bill: how many it asks and how many of those the pile holds now.</summary>
     /// <summary>
     /// One line of the core's bill: the item, how many, how many the pile holds toward it. On the wood line (planks pay for wood, 8 Nov evening)
-    /// Delivered counts the spare planks too, and FromPlanks says how many planks will pay, each worth two wood since 11 Nov (the rest is wood). 0 on other lines.
+    /// Delivered counts the spare planks too, each worth two wood (11 Nov); since one wood (16 Nov) there are none.
     /// </summary>
     /// <summary>
     /// What a maker or barracks is doing (the card, 8 Nov night): the recipe it works (index in its kind's recipes, -1 idle), the unit kind that recipe
@@ -122,7 +122,9 @@ namespace Hollowtide.Game
 
     public struct CoreBillLine
     {
-        public int Item, Count, Delivered, FromPlanks;
+        public int Item, Count, Delivered;
+        /// <summary>Always 0 since one wood (16 Nov), and read by nobody. Kept because saves hold bill lines with it: a field taken out of this struct would misread every save.</summary>
+        public int FromPlanks;
     }
 
     public sealed class HeroView
@@ -663,14 +665,16 @@ namespace Hollowtide.Game
         }
 
         int nextNightOpen = -1, roadVersion = -1, roadKind = -1;
+        /// <summary>16 Nov: the DebugSetNextNight count it last summed (Sim.nightCountsVersion).</summary>
+        [SaveAdded(4)] int nextNightVersion = -1;
         float nextNightScale = -1;
 
         void RefreshNextNight()
         {
             int night = sim.ComingNight(), open = 0;
-            foreach (var r in sim.rifts) if (r.Open) open++;
-            if (night == NextNightNumber && open == nextNightOpen && sim.waveMultiplier == nextNightScale) return;
-            NextNightNumber = night; nextNightOpen = open; nextNightScale = sim.waveMultiplier;
+            for (int i = 0; i < sim.rifts.Count; i++) if (sim.Live(i, night)) open++;
+            if (night == NextNightNumber && open == nextNightOpen && sim.waveMultiplier == nextNightScale && sim.nightCountsVersion == nextNightVersion) return;
+            NextNightNumber = night; nextNightOpen = open; nextNightScale = sim.waveMultiplier; nextNightVersion = sim.nightCountsVersion;
             nextNight.Clear();
             if (night == 0) return;
             var rows = sim.ComingWave(night, out int boss);
@@ -728,7 +732,7 @@ namespace Hollowtide.Game
             c.SeasonIndex = sim.seasonIndex;
             c.Season = sim.Season.Name;
             c.Speed = sim.speed;
-            c.TotalNights = sim.Content.Calendar.TotalNights;
+            c.TotalNights = sim.Map.LastNight > 0 ? sim.Map.LastNight : sim.Content.Calendar.TotalNights;   // 16 Nov: the map's lastNight when it has one
             Outcome = sim.outcome;
 
             var h = Hearthfire;
@@ -756,7 +760,7 @@ namespace Hollowtide.Game
                 {
                     int wood = sim.World.PileOf(item), spare = Math.Max(0, sim.World.PileOf(sim.World.StandInItem) - billPlanks);
                     int rate = sim.World.StandInRate, fromWood = Math.Min(count, wood), fromPlanks = Math.Min((count - fromWood + rate - 1) / rate, spare);
-                    h.Bill.Add(new CoreBillLine { Item = item, Count = count, Delivered = Math.Min(count, fromWood + fromPlanks * rate), FromPlanks = fromPlanks });
+                    h.Bill.Add(new CoreBillLine { Item = item, Count = count, Delivered = Math.Min(count, fromWood + fromPlanks * rate) });
                 }
                 else h.Bill.Add(new CoreBillLine { Item = item, Count = count, Delivered = Math.Min(count, sim.World.PileOf(item)) });
             }

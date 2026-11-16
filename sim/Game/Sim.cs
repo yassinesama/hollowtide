@@ -39,6 +39,8 @@ namespace Hollowtide.Game
         public string Name;
         public Vec2 Pos;
         public bool Open = true;
+        /// <summary>16 Nov, the abbey: the first night it sends (the map's rifts[].opensNight); before it, it stays shut. 0: from the start.</summary>
+        [SaveAdded(4)] public int OpensNight;
         /// <summary>Its cell has been seen at least once. Until then the screen must not show it (never-seen fog hides everything).</summary>
         public bool Known;
         /// <summary>The guard enemy that closes the rift when killed, or 0 (none in the content yet).</summary>
@@ -188,7 +190,7 @@ namespace Hollowtide.Game
                     World.JoinGrove(nid, grove);
                 }
             }
-            foreach (var r in map.Rifts) { rifts.Add(new Rift { Id = World.NewStaticId(), Name = r.Name, Pos = r.Pos }); World.RoadEnds.Add(r.Pos); if (r.WidthTiles > 0) World.SetPortalWidth(r.Pos, r.WidthTiles * GameContent.TileSize); }
+            foreach (var r in map.Rifts) { rifts.Add(new Rift { Id = World.NewStaticId(), Name = r.Name, Pos = r.Pos, OpensNight = r.OpensNight }); World.RoadEnds.Add(r.Pos); if (r.WidthTiles > 0) World.SetPortalWidth(r.Pos, r.WidthTiles * GameContent.TileSize); }
             foreach (var r in map.Ruins) ruins.Add(new Ruin { Id = World.NewStaticId(), Name = r.Name, Pos = r.Pos, Reward = r.Reward });
             foreach (var kv in map.StartPile)
             {
@@ -212,6 +214,15 @@ namespace Hollowtide.Game
             InitSpawnRates();
             SpawnWardens();
             SpawnHero(map.Hearthfire + new Vec2(0, -3));
+            // 16 Nov, the abbey ("opensAtNight"): the game opens on night 0 with the base already standing; day 1 follows its dawn.
+            if (map.OpensAtNight && tutorial == null && map.Endless == null && !map.DayOnly)
+            {
+                day = 0;
+                gatheredNight = -1;   // 0 is "gathered on night 0": nothing has gathered
+                SetPhase(Phase.Night);
+                World.Daylight = false;
+                StartNight();
+            }
             UpdateSight();
             World.PileLog = events; // from here on every pile change is an event (the starting pile is not)
             State = new State(this);
@@ -414,7 +425,7 @@ namespace Hollowtide.Game
         int PhaseTicks(Phase p)
         {
             var c = Content.Calendar;
-            float sec = p == Phase.Day ? c.DaySeconds * Season.DayScale : p == Phase.Dusk ? c.DuskSeconds : c.NightSeconds * Season.NightScale;
+            float sec = p == Phase.Day ? c.DaySeconds * Season.DayScale : p == Phase.Dusk ? c.DuskSeconds : NightOf(day)?.MaxSeconds > 0 ? NightOf(day).MaxSeconds : c.NightSeconds * Season.NightScale;
             return Math.Max(1, (int)Math.Round(sec * SimTime.TicksPerSecond));
         }
 
@@ -446,6 +457,16 @@ namespace Hollowtide.Game
             }
         }
 
+        /// <summary>The night whose dawn wins: the map's lastNight (16 Nov, the abbey), else the calendar's nights and any extra ones.</summary>
+        internal int LastNight => Map.LastNight > 0 ? Map.LastNight : Content.Calendar.TotalNights + options.ExtraNights;
+
+        /// <summary>The map's or ring's row for this night, or null when it has none (a night past the list grows the last).</summary>
+        NightWaves NightOf(int night)
+        {
+            foreach (var n in Waves.Nights) if (n.Night == night) return n;
+            return null;
+        }
+
         /// <summary>Dawn: the run is won after the last night, otherwise the next day starts (and maybe the next season).</summary>
         internal int nightsSurvived;
 
@@ -458,7 +479,7 @@ namespace Hollowtide.Game
             nightsSurvived++;
             activeRift = -1;
             World.ClearSpawnJobs(); // the wave is over: whoever has not come out yet stays in the rift
-            if (day >= Content.Calendar.TotalNights + options.ExtraNights && Map.Endless == null) { End(Outcome.Won); return; }
+            if (day >= LastNight && Map.Endless == null) { End(Outcome.Won); return; }
             day++;
             int perSeason = Math.Max(1, Content.Calendar.NightsPerSeason);
             int newSeason = Map.Endless != null
@@ -532,15 +553,60 @@ namespace Hollowtide.Game
                 for (int n = last.Night; n < night; n++) grow *= Waves.NightlyGrowth;
                 foreach (var e in last.PerRift) AddRow(into, e, (int)Math.Round(e.Count * grow));
             }
+            // 16 Nov, the abbey: the nights file, then the admin's "Next night" counts (DebugSetNextNight), each a whole night's count of one kind.
+            if (Map.NightCounts != null) foreach (var (n, enemy, count) in Map.NightCounts) if (n == night) SetNightCount(into, night, Content.Tables.FindEnemy(enemy), count, (found ?? last).Total, ordinal);
+            if (nightCounts != null) foreach (var kv in nightCounts) if ((int)(kv.Key >> 16) == night) SetNightCount(into, night, (int)(kv.Key & 0xFFFF), kv.Value, (found ?? last).Total, ordinal);
             // The admin wave size slider (DebugWaveMultiplier): every count of the night, the preview included. The boss stays one.
             if (waveMultiplier != 1f) foreach (var e in into) e.Count = Math.Max(0, (int)Math.Round(e.Count * waveMultiplier));
             if ((found ?? last).Total)
             {
-                int open = 0;
-                for (int i = 0; i < rifts.Count; i++) if (RiftSends(i)) open++;
-                open = Math.Max(1, open);
+                int open = SendingOn(night);
                 foreach (var e in into) e.Count = e.Count / open + (ordinal < e.Count % open ? 1 : 0);
             }
+        }
+
+        /// <summary>16 Nov: DebugSetNextNight's counts, night in the high bits and the enemy kind in the low 16, each a whole night. Null until one is set.</summary>
+        [SaveAdded(4)] SortedDictionary<long, int> nightCounts;
+        /// <summary>Counts each DebugSetNextNight, so the coming night's summary is redone.</summary>
+        [SaveAdded(4)] internal int nightCountsVersion;
+
+        /// <summary>16 Nov ("Next night" in the admin panel): sets one kind's whole-night count for the coming night (ComingNight). 0 takes the kind out.</summary>
+        internal Result SetNextNight(string enemy, int count, bool apply)
+        {
+            int k = Content.Tables.FindEnemy(enemy);
+            if (k < 0 || k > 0xFFFF) return Result.Fail(Reasons.UnknownKind);
+            if (count < 0 || count > 5000) return Result.Fail(Reasons.BadShape);
+            int night = ComingNight();
+            if (night <= 0) return Result.Fail(Reasons.NoNightComing);
+            if (!apply) return Result.Success;
+            (nightCounts = nightCounts ?? new SortedDictionary<long, int>())[((long)night << 16) | (uint)k] = count;
+            nightCountsVersion++;
+            if (phase == Phase.Dusk) PreviewWaves();   // the shown wave follows
+            State.Refresh();
+            return Result.Success;
+        }
+
+        /// <summary>
+        /// One kind's whole-night count over this night's rows: the kind's row takes it (a second row of the kind goes to 0); a kind the night lacks
+        /// gets a row with the groups and spacing it has on its nearest other night, else the night's first row's. On a per-rift night the count is
+        /// shared over the rifts that send, as a total night is later.
+        /// </summary>
+        void SetNightCount(List<WaveEntry> into, int night, int enemy, int count, bool total, int ordinal)
+        {
+            if (enemy < 0) return;
+            if (!total)
+            {
+                int open = SendingOn(night);
+                count = count / open + (ordinal < count % open ? 1 : 0);
+            }
+            bool set = false;
+            foreach (var e in into) if (e.Enemy == enemy) { e.Count = set ? 0 : count; set = true; }
+            if (set || count <= 0) return;
+            WaveEntry like = null;
+            foreach (var n in Waves.Nights) foreach (var e in n.PerRift) if (e.Enemy == enemy) like = e;
+            like = like ?? (into.Count > 0 ? into[0] : new WaveEntry());
+            AddRow(into, like, count);
+            into[into.Count - 1].Enemy = enemy;
         }
 
         /// <summary>The night's counts are a total over the rifts (no bonus for closed rifts: the open ones already share it all).</summary>
@@ -557,7 +623,18 @@ namespace Hollowtide.Game
         int lastRift = -1, lastRiftRun;
 
         /// <summary>Does this rift send tonight: open, and the chosen one when one is chosen.</summary>
-        internal bool RiftSends(int i) => rifts[i].Open && (activeRift < 0 || activeRift == i);
+        internal bool RiftSends(int i) => Live(i) && (activeRift < 0 || activeRift == i);
+
+        /// <summary>How many rifts send on this night (at least 1): tonight's pick on a oneRiftPerNight map, every live one on a later night.</summary>
+        int SendingOn(int night)
+        {
+            int open = 0;
+            for (int i = 0; i < rifts.Count; i++) if (night == day ? RiftSends(i) : Live(i, night)) open++;
+            return Math.Max(1, open);
+        }
+
+        /// <summary>Open, and its first night has come (16 Nov, rifts[].opensNight): night n's rifts, n being tonight by day and dusk.</summary>
+        internal bool Live(int i, int night = -1) => rifts[i].Open && (night < 0 ? day : night) >= rifts[i].OpensNight;
 
         /// <summary>
         /// Dusk on a oneRiftPerNight map with two open rifts or more: one sends tonight, picked by the seeded roll among the open ones, but not the one
@@ -569,16 +646,16 @@ namespace Hollowtide.Game
             activeRift = -1;
             if (!Waves.OneRiftPerNight || Map.Endless != null) return;
             int open = 0;
-            foreach (var r in rifts) if (r.Open) open++;
+            for (int i = 0; i < rifts.Count; i++) if (Live(i)) open++;
             if (open < 2) return;
             WaveFor(day, waveScratch, out int boss, out _);
             if (boss >= 0) { if (announce) AnnounceRift(); return; }
             int choices = 0;
-            for (int i = 0; i < rifts.Count; i++) if (rifts[i].Open && !(i == lastRift && lastRiftRun >= 2)) choices++;
+            for (int i = 0; i < rifts.Count; i++) if (Live(i) && !(i == lastRift && lastRiftRun >= 2)) choices++;
             int pick = Math.Min(choices - 1, (int)(World.Rng.Range(0f, 1f) * choices));
             for (int i = 0; i < rifts.Count; i++)
             {
-                if (!rifts[i].Open || (i == lastRift && lastRiftRun >= 2)) continue;
+                if (!Live(i) || (i == lastRift && lastRiftRun >= 2)) continue;
                 if (pick-- == 0) { activeRift = i; break; }
             }
             lastRiftRun = activeRift == lastRift ? lastRiftRun + 1 : 1;
@@ -591,7 +668,7 @@ namespace Hollowtide.Game
         {
             if (!Waves.OneRiftPerNight || Map.Endless != null) return;
             int open = 0;
-            foreach (var r in rifts) if (r.Open) open++;
+            for (int i = 0; i < rifts.Count; i++) if (Live(i)) open++;
             if (open < 2) return;
             events.Add((int)EventType.RiftChosen, activeRift, 0, day, 0, activeRift >= 0 ? rifts[activeRift].Pos : Map.Hearthfire);
         }
@@ -613,7 +690,7 @@ namespace Hollowtide.Game
         {
             foreach (var r in rifts)
             {
-                r.Visible = r.Open && (day == 1 || Map.RiftsAlwaysVisible || OutpostSees(r.Pos)); // night 1 is always shown: the player has no outpost yet
+                r.Visible = Live(rifts.IndexOf(r)) && (day <= 1 || Map.RiftsAlwaysVisible || OutpostSees(r.Pos)); // night 1 is always shown: the player has no outpost yet
                 r.NextWave.Clear();
                 if (!r.Visible || !RiftSends(rifts.IndexOf(r))) continue;
                 WaveFor(day, r.NextWave, out _, out _, OpenOrdinal(r));
@@ -645,14 +722,14 @@ namespace Hollowtide.Game
         {
             if (tutorial != null || Map.Endless != null) return 0;
             int night = phase == Phase.Night ? day + 1 : day;
-            return night > Content.Calendar.TotalNights ? 0 : night;
+            return night > (Map.LastNight > 0 ? Map.LastNight : Content.Calendar.TotalNights) ? 0 : night;
         }
 
         /// <summary>What ComingNight will send in all: the same sums as StartNight, for the rifts open now. Reused rows, valid until the next call.</summary>
         internal List<WaveEntry> ComingWave(int night, out int boss)
         {
             int open = 0, closed = 0;
-            foreach (var r in rifts) { if (r.Open) open++; else closed++; }
+            for (int i = 0; i < rifts.Count; i++) { if (Live(i, night)) open++; else if (!rifts[i].Open) closed++; }
             if (NightIsTotal(night))
             {
                 // The night's total: the sum of every open rift's share.
@@ -744,7 +821,7 @@ namespace Hollowtide.Game
                 for (int tries = 0; tries < rifts.Count; tries++)
                 {
                     int r = (rateRift + tries) % rifts.Count;
-                    if (rifts[r].Open) { rift = r; rateRift = r + 1; break; }
+                    if (Live(r)) { rift = r; rateRift = r + 1; break; }
                 }
                 if (rift < 0) return;
                 for (int n = 0; n < batch; n++)
@@ -777,7 +854,7 @@ namespace Hollowtide.Game
             for (int i = 0; i < groups.Count; i++)
             {
                 var g = groups[i];
-                if (g.Rift < 0 || g.Rift >= rifts.Count || !rifts[g.Rift].Open) continue;
+                if (g.Rift < 0 || g.Rift >= rifts.Count || !Live(g.Rift)) continue;
                 int tag = -(RoamerTagBase + i), have = 0;
                 for (int s = 0; s < e.High; s++) if (e.IsAlive(s) && e.tag[s] == tag) have++;
                 for (; have < g.Count; have++)
@@ -799,7 +876,7 @@ namespace Hollowtide.Game
             for (int tries = 0; tries < rifts.Count; tries++)
             {
                 int r = (dayTrickleRift + tries) % rifts.Count;
-                if (!rifts[r].Open) continue;
+                if (!Live(r)) continue;
                 dayTrickleRift = r + 1;
                 for (int n = 0; n < d.Count; n++)
                 {
@@ -987,6 +1064,15 @@ namespace Hollowtide.Game
                     World.AddBelt(pts);
                 }
                 if (bad.Count > 0) throw new ContentException(string.Join("; ", bad));
+                if (p.Units != null)
+                    for (int i = 0; i < p.Units.Count; i++)
+                    {
+                        // 16 Nov, the abbey: a unit already standing (its one mage), on the spot given, not counted against any barracks.
+                        var (kind, at) = p.Units[i];
+                        int uk = t.FindUnit(kind);
+                        if (uk < 0) throw new ContentException($"prebuilt units[{i}] {kind}: unknown unit kind at this ring");
+                        if (World.SpawnUnit(uk, at, at) == 0) throw new ContentException($"prebuilt units[{i}] {kind} at {at}: no room");
+                    }
                 for (int i = 0; i < p.Walls.Count; i++)
                 {
                     var (from, to, kind, hp) = p.Walls[i];

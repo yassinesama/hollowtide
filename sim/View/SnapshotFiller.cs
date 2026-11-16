@@ -156,7 +156,7 @@ namespace Hollowtide.View
                 foreach (var a in tut.Allow) { if (a == null || !a.StartsWith("place:")) continue; int k = tables.FindBuilding(a.Substring(6)); if (k >= 0) { s.TutTiles = Math.Max(1, (int)Math.Round(tables.Buildings[k].Size / G.GameContent.TileSize, MidpointRounding.ToEven)); break; } }
             }
             s.BillCount = Math.Min(h.Bill.Count, RenderSnapshot.MaxBill);
-            for (int i = 0; i < s.BillCount; i++) { var line = h.Bill[i]; s.BillItem[i] = line.Item; s.BillAsked[i] = line.Count; s.BillDelivered[i] = line.Delivered; s.BillFromPlanks[i] = line.FromPlanks; }
+            for (int i = 0; i < s.BillCount; i++) { var line = h.Bill[i]; s.BillItem[i] = line.Item; s.BillAsked[i] = line.Count; s.BillDelivered[i] = line.Delivered; }
         }
 
         void FillRifts(RenderSnapshot s)

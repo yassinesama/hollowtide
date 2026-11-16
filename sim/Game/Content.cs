@@ -97,7 +97,7 @@ namespace Hollowtide.Game
     public sealed class MapMountain { public string Name; public Vec2[] Polygon; }
     /// <summary>A raised plateau: its top is ground, its edge a cliff walkable only on the ramps (segments on the edge).</summary>
     public sealed class MapPlateau { public string Name; public Vec2[] Polygon; public List<(Vec2 a, Vec2 b)> Ramps = new List<(Vec2, Vec2)>(); }
-    public sealed class MapMarker { public string Name; public Vec2 Pos; public Dictionary<string, int> Reward = new Dictionary<string, int>(); /** <summary>15 Nov: a rift's portal width in tiles (rifts[].widthTiles), 0: the limits' portalWidthTiles.</summary> */ [SaveAdded(2)] public float WidthTiles; }
+    public sealed class MapMarker { public string Name; public Vec2 Pos; public Dictionary<string, int> Reward = new Dictionary<string, int>(); /** <summary>15 Nov: a rift's portal width in tiles (rifts[].widthTiles), 0: the limits' portalWidthTiles.</summary> */ [SaveAdded(2)] public float WidthTiles; /** <summary>16 Nov, the abbey: a rift's first night (rifts[].opensNight); it sends nothing before. 0: from the start.</summary> */ [SaveAdded(4)] public int OpensNight; }
 
     /// <summary>Things standing on the map from tick 0, for free (an equilibrium or showcase map).</summary>
     public sealed class Prebuilt
@@ -113,6 +113,8 @@ namespace Hollowtide.Game
         public readonly Dictionary<int, Vec2> Rally = new Dictionary<int, Vec2>();
         /// <summary>By index in Buildings: the item an unloader starts unloading ("item", 9 Nov); none: nothing picked.</summary>
         public readonly Dictionary<int, string> Item = new Dictionary<int, string>();
+        /// <summary>16 Nov, the abbey: units standing on the map at the start ("units": [{"kind", "pos"}], one mage). Null: none.</summary>
+        [SaveAdded(4)] public List<(string kind, Vec2 pos)> Units;
     }
 
     /// <summary>Monsters that never stop, replacing the nightly waves: so many a minute, drawn from a weighted mix.</summary>
@@ -157,6 +159,51 @@ namespace Hollowtide.Game
         public Dictionary<string, int> StartPile = new Dictionary<string, int> { { "wood", 40 }, { "stone", 20 } };
         /// <summary>The core's level at the start, before the prebuilt list is placed. SimOptions.StartLevel overrides it.</summary>
         public int StartLevel = 1;
+        /// <summary>16 Nov, the abbey ("opensAtNight"): the game starts on night 0 with the prebuilt base, then day 1.</summary>
+        [SaveAdded(4)] public bool OpensAtNight;
+        /// <summary>16 Nov, the abbey ("lastNight"): surviving this night wins at the next dawn; 0: the calendar's nights.</summary>
+        [SaveAdded(4)] public int LastNight;
+        /// <summary>
+        /// 16 Nov, the abbey: maps/&lt;map&gt;-nights.txt beside the map file, read at every restart. A header "night &lt;kind&gt; ..." then one line a night,
+        /// "&lt;night&gt; &lt;count&gt; ...": each count is that kind's whole night over all open rifts, in place of the map's; groups, spacing and bosses
+        /// stay the map's. Lines starting with # are notes. Null without the file.
+        /// </summary>
+        [SaveAdded(4)] public List<(int night, string enemy, int count)> NightCounts;
+
+        /// <summary>This map with a nights file's text read over its waves (FromFile does it when the file is there; a game reading its maps another way calls it).</summary>
+        public MapData WithNights(string text)
+        {
+            NightCounts = text == null ? null : ParseNights(text, Key);
+            return this;
+        }
+
+        static List<(int, string, int)> ParseNights(string text, string key)
+        {
+            var list = new List<(int, string, int)>();
+            string[] header = null;
+            int lineNo = 0;
+            foreach (var raw in text.Split('\n'))
+            {
+                lineNo++;
+                var line = raw.Trim();
+                if (line.Length == 0 || line[0] == '#') continue;
+                var cells = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                if (header == null)
+                {
+                    if (cells[0] != "night") throw new ContentException($"{key}-nights.txt line {lineNo}: the first line must start with \"night\" then the enemy kinds");
+                    header = cells;
+                    continue;
+                }
+                if (!int.TryParse(cells[0], out int night) || night < 0) throw new ContentException($"{key}-nights.txt line {lineNo}: \"{cells[0]}\" is not a night number");
+                if (cells.Length != header.Length) throw new ContentException($"{key}-nights.txt line {lineNo}: {cells.Length - 1} counts for {header.Length - 1} kinds");
+                for (int i = 1; i < cells.Length; i++)
+                {
+                    if (!int.TryParse(cells[i], out int count) || count < 0) throw new ContentException($"{key}-nights.txt line {lineNo}: \"{cells[i]}\" is not a count");
+                    list.Add((night, header[i], count));
+                }
+            }
+            return list;
+        }
 
         /// <summary>This map with the tutorial's pile and pieces in place of its own.</summary>
         internal MapData ForTutorial(TutorialPlan t)
@@ -174,7 +221,13 @@ namespace Hollowtide.Game
         public JObject Raw;
 
         /// <summary>key is maps/ plus the file name: rings.json patches a map by it and a save names the map by it, so a caller must always give the real one.</summary>
-        public static MapData FromFile(string path) => FromJson(File.ReadAllText(path), "maps/" + Path.GetFileNameWithoutExtension(path));
+        public static MapData FromFile(string path)
+        {
+            var m = FromJson(File.ReadAllText(path), "maps/" + Path.GetFileNameWithoutExtension(path));
+            string nights = Path.Combine(Path.GetDirectoryName(path) ?? "", Path.GetFileNameWithoutExtension(path) + "-nights.txt");
+            if (File.Exists(nights)) m.WithNights(File.ReadAllText(nights));
+            return m;
+        }
 
         public static MapData FromJson(string text, string key) => FromJObject(JObject.Parse(text), key);
 
@@ -182,7 +235,9 @@ namespace Hollowtide.Game
         public MapData WithRingPatch(JObject ringPatch)
         {
             if (ringPatch == null || Raw == null || !(ringPatch[Key] is JObject p)) return this;
-            return FromJObject((JObject)ContentSet.Merge(Raw, p), Key);
+            var m = FromJObject((JObject)ContentSet.Merge(Raw, p), Key);
+            m.NightCounts = NightCounts;
+            return m;
         }
 
         static MapData FromJObject(JObject j, string key)
@@ -274,11 +329,13 @@ namespace Hollowtide.Game
                 }
             if (m.Plateaus.Count > 255) throw new ContentException("at most 255 plateaus on a map");
             if (j["rifts"] is JArray rifts)
-                foreach (JObject r in rifts) m.Rifts.Add(new MapMarker { Name = (string)r["id"], Pos = V(r["pos"]), WidthTiles = r["widthTiles"] != null ? (float)r["widthTiles"] : 0f });
+                foreach (JObject r in rifts) m.Rifts.Add(new MapMarker { Name = (string)r["id"], Pos = V(r["pos"]), WidthTiles = r["widthTiles"] != null ? (float)r["widthTiles"] : 0f, OpensNight = J.I(r, "opensNight", 0) });
             if (j["ruins"] is JArray ruins)
                 foreach (JObject r in ruins) m.Ruins.Add(new MapMarker { Name = (string)r["id"], Pos = V(r["pos"]), Reward = J.ItemMap(r["reward"]) });
             if (j["startPile"] is JObject sp) m.StartPile = J.ItemMap(sp);
             m.StartLevel = J.I(j, "startLevel", 1);
+            m.OpensAtNight = J.B(j, "opensAtNight", false);
+            m.LastNight = J.I(j, "lastNight", 0);
             if (j["prebuilt"] is JObject pb)
             {
                 var p = new Prebuilt();
@@ -300,6 +357,7 @@ namespace Hollowtide.Game
                         p.Belts.Add(pts);
                     }
                 if (pb["walls"] is JArray ws) foreach (JObject w in ws) p.Walls.Add((V(w["from"]), V(w["to"]), J.S(w, "kind"), J.F(w, "hp", 0f)));
+                if (pb["units"] is JArray us) { p.Units = new List<(string, Vec2)>(); foreach (JObject u in us) p.Units.Add((J.S(u, "kind"), V(u["pos"]))); }
                 m.Prebuilt = p;
             }
             m.DayOnly = J.B(j, "dayOnly", false);
@@ -343,6 +401,10 @@ namespace Hollowtide.Game
         public bool Total;
         public int Boss = -1;
         public int BossRift;
+        /// <summary>16 Nov, the abbey: this night lasts at most this many seconds ("maxSeconds"); 0: the calendar's night.</summary>
+        [SaveAdded(4)] public float MaxSeconds;
+        /// <summary>16 Nov ("endsWhenClear"): the night ends once no enemy is alive and none is left to come. Every night already does (CalendarAfterStep); kept as read.</summary>
+        [SaveAdded(4)] public bool EndsWhenClear;
     }
 
     public sealed class WavesConfig
@@ -965,7 +1027,7 @@ namespace Hollowtide.Game
             if (wv["nights"] is JArray nights)
                 foreach (JObject n in nights)
                 {
-                    var nw = new NightWaves { Night = J.I(n, "night", into.Nights.Count + 1), BossRift = J.I(n, "bossRift", 0) };
+                    var nw = new NightWaves { Night = J.I(n, "night", into.Nights.Count + 1), BossRift = J.I(n, "bossRift", 0), MaxSeconds = J.F(n, "maxSeconds", 0f), EndsWhenClear = J.B(n, "endsWhenClear", false) };
                     if (n["perRift"] != null && n["total"] != null) throw new ContentException($"{where} night {nw.Night}: perRift or total, not both");
                     nw.Total = n["total"] != null;
                     if ((n["perRift"] ?? n["total"]) is JArray pr)

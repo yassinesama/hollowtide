@@ -1,0 +1,146 @@
+using System.IO;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Xunit;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    /// <summary>
+    /// 16 Nov, the jam map (docs/DESIGN.md "15 Nov, the jam map", content 9af9d7d, 8401212, 6125088): the abbey opens on night 0 with its base
+    /// and one mage standing, rift B shuts until night 2, surviving night 4 wins, its nights file sets the counts, and the admin's "Next night"
+    /// changes the coming one.
+    /// </summary>
+    public class AbbeyTests
+    {
+        static MapData Abbey() => MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json"));
+
+        static Hollowtide.Game.Sim New(MapData map = null) => G.New(map: map ?? Abbey(), o: new SimOptions { StartLevel = 2 });
+
+        static int Count(Hollowtide.Game.Sim sim, int night, string kind)
+        {
+            var wave = sim.ComingWave(night, out _);
+            int k = sim.Content.Tables.FindEnemy(kind);
+            return wave.Where(e => e.Enemy == k).Sum(e => e.Count);
+        }
+
+        [Fact]
+        public void The_abbey_opens_on_night_0_from_rift_A_with_its_mage_and_day_1_follows()
+        {
+            var sim = New();
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            Assert.Equal(0, sim.State.Clock.Day);
+            int mage = sim.Content.Tables.FindUnit("pyromancer");
+            int mages = 0;
+            for (int s = 0; s < sim.World.Units.High; s++) if (sim.World.Units.IsAlive(s) && sim.World.Units.Kind[s] == mage) mages++;
+            Assert.Equal(1, mages);
+            var first = sim.Tick().ToArray();
+            var started = first.Where(e => e.Type == (int)EventType.WaveStarted).ToList();
+            Assert.Single(started);
+            Assert.Equal(sim.State.Rifts[0].Id, started[0].Id);   // rift A only: rift B opens on night 2
+            Assert.Equal(6, started[0].Other);
+            for (int t = 0; t < 20 * 65 && sim.State.Clock.Phase == Phase.Night; t++) sim.Tick();   // maxSeconds 60
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            Assert.Equal(1, sim.State.Clock.Day);
+        }
+
+        [Fact]
+        public void Rift_B_sends_nothing_before_night_2()
+        {
+            var sim = New();
+            Assert.Equal(2, sim.State.Rifts[1].OpensNight);
+            sim.day = 1;
+            Assert.False(sim.RiftSends(1));
+            Assert.True(sim.RiftSends(0));
+            Assert.Equal(30, Count(sim, 1, "runner"));            // night 1's whole count, all from rift A
+            sim.day = 2;
+            Assert.True(sim.RiftSends(1));
+            Assert.Equal(70, Count(sim, 2, "runner"));            // shared over both rifts, the same total
+        }
+
+        [Fact]
+        public void Surviving_night_4_wins_at_its_dawn()
+        {
+            var sim = New();
+            Assert.Equal(4, sim.State.Clock.TotalNights);
+            for (int n = 0; n < 4; n++) { Assert.True(sim.Apply(new DebugSkipNight()).Ok); Assert.Equal(Outcome.Running, sim.Outcome); }
+            Assert.Equal(4, sim.State.Clock.Day);
+            Assert.True(sim.Apply(new DebugSkipNight()).Ok);
+            Assert.Equal(Outcome.Won, sim.Outcome);
+        }
+
+        [Fact]
+        public void The_nights_file_sets_each_kinds_whole_night_and_a_kind_the_night_lacks_comes_in()
+        {
+            var map = Abbey();
+            Assert.NotNull(map.NightCounts);                       // abbey-nights.txt beside the map
+            var sim = New(map);
+            Assert.Equal(160, Count(sim, 4, "runner"));
+            Assert.Equal(10, Count(sim, 4, "bat"));
+
+            var edited = Abbey().WithNights("# a note\nnight runner bat\n1 7 3\n");
+            var sim2 = New(edited);
+            Assert.Equal(7, Count(sim2, 1, "runner"));
+            Assert.Equal(3, Count(sim2, 1, "bat"));                // night 1 has no bats in the map: they come in
+            Assert.Equal(70, Count(sim2, 2, "runner"));            // a night not in the file keeps the map's
+
+            Assert.Throws<ContentException>(() => Abbey().WithNights("night runner\n1 seven\n"));
+        }
+
+        [Fact]
+        public void Next_night_changes_the_coming_nights_count_is_logged_and_stops_once_the_last_night_begins()
+        {
+            var sim = New();                                        // night 0 is on: the coming night is 1
+            Assert.True(sim.Apply(new DebugFireImmortal(true)).Ok);
+            Assert.True(sim.Apply(new DebugSetNextNight("runner", 12)).Ok);
+            Assert.True(sim.Apply(new DebugSetNextNight("bat", 2)).Ok);
+            Assert.Equal(12, Count(sim, 1, "runner"));
+            Assert.Equal(2, Count(sim, 1, "bat"));
+            Assert.Contains(sim.State.NextNight, e => e.Count == 12);
+            Assert.Equal("unknown_kind", sim.Apply(new DebugSetNextNight("dragonfly", 1)).Reason);
+            Assert.Equal("bad_shape", sim.Apply(new DebugSetNextNight("runner", -1)).Reason);
+            Assert.Contains("DebugSetNextNight", sim.SaveText());
+            var log = CommandLog.Read(sim.SaveText().Split('\n'));
+            Assert.Contains(log.Commands, c => c.cmd is DebugSetNextNight d && d.Enemy == "runner" && d.Count == 12);
+
+            Assert.True(sim.Apply(new DebugSkipNight()).Ok);       // to day 1
+            for (int t = 0; t < 20 * 200 && sim.State.Clock.Phase != Phase.Night; t++) sim.Tick();
+            Assert.Equal(1, sim.State.Clock.Day);
+            int runners = 0;
+            for (int t = 0; t < 20 * 90; t++) foreach (var e in sim.Tick()) if (e.Type == (int)EventType.WaveStarted) runners += e.Other;
+            Assert.Equal(14, runners);                              // 12 runners and 2 bats came out of rift A
+
+            while (sim.State.Clock.Day < 4) Assert.True(sim.Apply(new DebugSkipNight()).Ok);
+            Assert.Equal(Outcome.Running, sim.Outcome);
+            for (int t = 0; t < 20 * 200 && sim.State.Clock.Phase != Phase.Night; t++) sim.Tick();
+            Assert.Equal("no_night_coming", sim.Apply(new DebugSetNextNight("runner", 1)).Reason);
+        }
+
+        [Fact]
+        public void The_ember_drake_is_the_boss_of_night_3_and_its_breath_lights_wood()
+        {
+            var sim = New();
+            sim.ComingWave(3, out int boss);
+            Assert.Equal(sim.Content.Tables.FindEnemy("ember_drake"), boss);
+            var k = sim.Content.Tables.Enemies[boss];
+            Assert.True(k.Boss, "a boss");
+
+            var flat = G.New(o: new SimOptions { IgnoreFog = true });
+            var wood = flat.Apply(new PlaceWall(new Vec2(5, 12), new Vec2(9, 12), "palisade"));
+            Assert.True(wood.Ok, wood.ToString());
+            int drake = flat.World.SpawnEnemy(flat.Content.Tables.FindEnemy("ember_drake"), new Vec2(7, 16), -1);
+            Assert.NotEqual(0, drake);
+            Assert.True(flat.World.Enemies.TryResolve(drake, out int ds));
+            flat.World.FaceEnemy(ds, new Vec2(0, -1));
+            bool breathed = false, lit = false;
+            for (int t = 0; t < 20 * 30 && !lit; t++)
+                foreach (var e in flat.Tick())
+                {
+                    if (e.Type == CoreEvents.FireBreath && e.Id == drake) breathed = true;
+                    if (e.Type == CoreEvents.CaughtFire && e.Kind == 0 && e.Other == drake) lit = true;
+                }
+            Assert.True(breathed, "the ember drake breathed");
+            Assert.True(lit, "its breath set a wooden wall alight");
+        }
+    }
+}

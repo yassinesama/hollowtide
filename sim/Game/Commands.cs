@@ -186,6 +186,12 @@ namespace Hollowtide.Game
     public record DebugSetSpawnBatch(float Seconds) : Command;
     /// <summary>Admin wave size on every map: multiplies every night's enemy counts (and the dusk preview) and the live spawn rates. 1 is normal, 0 to 10.</summary>
     public record DebugWaveMultiplier(float Multiplier) : Command;
+    /// <summary>
+    /// Admin "Next night" (16 Nov): the coming night's whole count of one enemy kind, over all its open rifts, in place of the map's and the nights
+    /// file's (groups, spacing and bosses stay). 0 takes the kind out; a kind the night lacks comes in. Logged like every command, so a replay stays true.
+    /// Refused: unknown_kind, bad_shape (count outside 0 to 5000), no_night_coming (the last night has begun).
+    /// </summary>
+    public record DebugSetNextNight(string Enemy, int Count) : Command;
     /// <summary>Admin: the build circle around the hero, in tiles, 0 to 200. 0 is off: anything is placed and taken down anywhere.</summary>
     public record DebugBuildRadius(float Tiles) : Command;
 
@@ -372,6 +378,8 @@ namespace Hollowtide.Game
         public const string Occupied = "occupied";
         /// <summary>A kind with a cap per map (maxPerMap: the barracks, one) that already has that many, ruins counted.</summary>
         public const string AtLimit = "at_limit";
+        /// <summary>DebugSetNextNight once the last night has begun: no night is left to change.</summary>
+        public const string NoNightComing = "no_night_coming";
         /// <summary>Research: no ember to spend, or that technology is bought already.</summary>
         public const string NoEmber = "no_ember", Already = "already";
         /// <summary>A plain belt tile on water (take the water belt), and a water belt tile on land (only its two end tiles may stand on the shore).</summary>

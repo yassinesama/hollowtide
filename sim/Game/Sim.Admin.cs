@@ -269,6 +269,7 @@ namespace Hollowtide.Game
                         }
                         return Result.Success;
                     }
+                case DebugSetNextNight c: return SetNextNight(c.Enemy, c.Count, apply);
                 case DebugWaveMultiplier c:
                     if (c.Multiplier < 0 || c.Multiplier > 10 || float.IsNaN(c.Multiplier)) return Result.Fail(Reasons.BadShape);
                     if (!apply) return Result.Success;

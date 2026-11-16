@@ -41,6 +41,18 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void Sim_kill_keys_become_one_picture_each()
+        {
+            Assert.Equal("arrow_tower", NightResultPlan.Killer("arrow_tower+stone_arrow"));
+            Assert.Equal("knight", NightResultPlan.Killer("unit:knight"));
+            Assert.Equal("hero", NightResultPlan.Killer("hero:sword"));
+            Assert.Equal("other", NightResultPlan.Killer("other"));
+            var by = NightResultPlan.ByKiller(new Dictionary<string, int> { ["hero:sword"] = 3, ["hero:bow"] = 9, ["arrow_tower+stone_arrow"] = 20, ["arrow_tower+arrow"] = 5 });
+            Assert.Equal(12, by["hero"]);
+            Assert.Equal(25, by["arrow_tower"]);
+        }
+
+        [Fact]
         public void Losses_leave_out_the_empty_ones()
         {
             Assert.Empty(NightResultPlan.Losses(new UiNightResult()));

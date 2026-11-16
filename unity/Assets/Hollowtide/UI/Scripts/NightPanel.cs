@@ -110,7 +110,7 @@ namespace Hollowtide.UI
             fireFill.rectTransform.anchorMax = new Vector2(share, 1);
             fireFill.rectTransform.sizeDelta = Vector2.zero;
             fireWords.text = NightResultPlan.FireWords(r);
-            Fill(kills, NightResultPlan.Top(r.killsBy, MaxIcons), k => k == NightResultPlan.Hero ? (UiIcons.Group.Units, "hero") : catalog.Row(k) != null ? (UiIcons.Group.Buildings, k) : (UiIcons.Group.Units, k));
+            Fill(kills, NightResultPlan.Top(NightResultPlan.ByKiller(r.killsBy), MaxIcons), k => k == NightResultPlan.Hero ? (UiIcons.Group.Units, "hero") : catalog.Row(k) != null ? (UiIcons.Group.Buildings, k) : (UiIcons.Group.Units, k));
             var got = NightResultPlan.Top(r.through, MaxIcons);
             Fill(through, got, k => (UiIcons.Group.Enemies, k));
             nothingThrough.gameObject.SetActive(got.Count == 0);

@@ -1093,6 +1093,9 @@ namespace Hollowtide.UI.Test
                     }
                     return UiResult.Ok;
                 }
+                case NightTrials nt:
+                    if (commit) State.nightTrialsOn = nt.on;
+                    return UiResult.Ok;
                 case RetryNight _:
                     // Like the sim should: back to this night's dusk, the next try; the shots set the result by hand.
                     if (commit) { State.attempt++; State.nightResult = null; State.result = UiRunResult.Playing; }

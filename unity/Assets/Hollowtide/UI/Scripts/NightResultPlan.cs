@@ -12,7 +12,7 @@ namespace Hollowtide.UI
         public bool lost;
         public float seconds;
         public int fireHpLost, fireHpMax;
-        public Dictionary<string, int> killsBy = new Dictionary<string, int>();   // the defence that landed the blow: a building kind, "hero", or a unit kind
+        public Dictionary<string, int> killsBy = new Dictionary<string, int>();   // sim's KillsBy as it is: "arrow_tower+stone_arrow", "unit:knight", "hero:sword", "hero:bow", "other"
         public Dictionary<string, int> through = new Dictionary<string, int>();   // enemy kind to how many reached the Hearthfire
         public int heroDeaths, wallsLost, buildingsLost;
     }
@@ -20,7 +20,28 @@ namespace Hollowtide.UI
     // The end of night panel's words and order. No Unity in here so a plain dotnet test checks it (make ui-check).
     public static class NightResultPlan
     {
-        public const string Hero = "hero";
+        public const string Hero = "hero", Other = "other";
+
+        // Who killed, as the picture the panel shows (sim's KillsBy keys, 16 Nov): "arrow_tower+stone_arrow" is the arrow tower
+        // (the ammo after the plus is not a picture), "unit:knight" the knight, "hero:sword" and "hero:bow" both the hero,
+        // "other" stays "other" (the "?" tile).
+        public static string Killer(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return Other;
+            if (key.StartsWith("hero")) return Hero;
+            if (key.StartsWith("unit:")) return key.Substring(5);
+            int plus = key.IndexOf('+');
+            return plus > 0 ? key.Substring(0, plus) : key;
+        }
+
+        // KillsBy with the keys of one picture added together (the hero's bow and sword are one hero).
+        public static Dictionary<string, int> ByKiller(Dictionary<string, int> killsBy)
+        {
+            var d = new Dictionary<string, int>();
+            if (killsBy == null) return d;
+            foreach (var kv in killsBy) { string k = Killer(kv.Key); d[k] = (d.TryGetValue(k, out int n) ? n : 0) + kv.Value; }
+            return d;
+        }
 
         // "Night 3 held", "Night 3 lost".
         public static string Title(UiNightResult r) => SeasonWords.NightName(r.night) + (r.lost ? " lost" : " held");

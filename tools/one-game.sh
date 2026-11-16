@@ -1,20 +1,20 @@
 #!/bin/bash
-# Refuses to open a copy of the game while another is open. Two copies alive at once (6 Nov 2026, 10:48, a proof run and make play
-# four seconds apart) were first blamed for a screen server lockup; the report (14 Nov reading) shows one copy and the display off, so
-# that rule was never proven. It stays the default.
-# PARALLEL=2 (or 3: mac_smoke's side by side mode, opt in): test copies (started with -logFile) may run together, but never while his
-# own game is open (a copy without -logFile), and his game is never opened on top of tests without saying so.
+# Says which copies of the game are open, then lets a new one start. Parallel copies are the default since 16 Nov 2026 (Yassine:
+# "Just make it default to allow parallel"): a hidden test run must never stop him from opening his own game. The old one copy rule
+# came from a 6 Nov screen lockup that was later read as one copy with the display off, so it was never proven.
+# PARALLEL=1 brings the strict rule back for one call: refuse while any copy is open.
 # Usage: tools/one-game.sh && open -n <app>   (the Makefile play targets call it first)
 pids=$(pgrep -f "Hollowtide(UI)?[.]app/Contents/MacOS" 2>/dev/null)
 [ -z "$pids" ] && exit 0
-if [ "${PARALLEL:-1}" -ge 2 ] 2>/dev/null; then
-  for p in $pids; do
-    if ! ps -o command= -p "$p" | grep -q -- "-logFile"; then
-      echo "his game is open (pid $p): no test copies while he plays."
-      exit 1
-    fi
-  done
-  exit 0
+if [ "${PARALLEL:-2}" = "1" ]; then
+  echo "a copy of the game is already running (pid $pids) and PARALLEL=1 asks for one copy at a time. Quit it first."
+  exit 1
 fi
-echo "a copy of the game is already running (pid $pids). Quit it first; one copy at a time is the default (PARALLEL=2 for side by side tests)."
-exit 1
+for p in $pids; do
+  if ps -o command= -p "$p" | grep -q -- "-logFile"; then
+    echo "note: a hidden test copy is running (pid $p); opening beside it."
+  else
+    echo "note: another copy of your game is open (pid $p); opening a second one."
+  fi
+done
+exit 0

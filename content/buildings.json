@@ -87,13 +87,6 @@
     "secondsPerItem": 6.0, "workRadius": 8
   },
 
-  "sawmill": {
-    "displayName": "Sawmill", "what": "Retired: wood does what planks did. Kept so old saves load.", "retired": true,
-    "kind": "refiner", "in": ["north"], "out": ["south"], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 20}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
-    "recipes": [
-      {"in": {"wood": 2}, "out": {"plank": 1}, "seconds": 2.0}
-    ]
-  },
   "mason": {
     "displayName": "Mason", "what": "Two stone in, one block out. Blocks build the strong things.",
     "kind": "refiner", "in": ["north"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 20}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
@@ -178,10 +171,8 @@
   "belt_overflow": {"displayName": "Overflow junction", "what": "Belts in on any side. Everything goes out the front; the rest only when the front is full.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 1}, "hp": 60, "tiles": 1, "kind": "merge", "overflow": true, "front": "south"},
   "walls": {
     "palisade": {"displayName": "Wooden wall", "what": "Cheap. Burns. Monsters must break it or walk round. Mend it with wood.", "level": 1, "ring": 0, "buildSeconds": 1, "costPerTile": {"wood": 2},  "hp": 600, "burns": true,  "repairItem": "wood",  "repairPerItem": 300, "maxAttackersPerEdge": 4},
-    "plank":    {"displayName": "Plank wall", "what": "Retired: the wooden wall has its strength now. Kept so old saves load.", "retired": true, "level": 2, "ring": 0, "buildSeconds": 1, "costPerTile": {"plank": 1}, "hp": 600, "burns": true, "repairItem": "plank", "repairPerItem": 600, "maxAttackersPerEdge": 4},
     "stone":    {"displayName": "Stone wall", "what": "Strong. Monsters must break it or walk round. Mend it with blocks.", "level": 2, "ring": 0, "buildSeconds": 1, "costPerTile": {"block": 1.5}, "hp": 1200, "burns": false, "repairItem": "block", "repairPerItem": 800, "maxAttackersPerEdge": 4},
     "gate":       {"displayName": "Gate", "what": "Your people pass, monsters do not. As strong as a wooden wall. Burns. Mend it with wood.", "level": 1, "ring": 0, "buildSeconds": 2, "cost": {"wood": 6}, "width": 3, "beltsCross": true, "hp": 600, "burns": true, "repairItem": "wood", "repairPerItem": 300, "maxAttackersPerEdge": 4, "upgradeTo": "gate_stone"},
-    "gate_plank": {"displayName": "Plank gate", "what": "Retired: the gate has its strength now. Kept so old saves load.", "retired": true, "level": 2, "ring": 0, "buildSeconds": 2, "cost": {"plank": 3}, "width": 3, "beltsCross": true, "hp": 600, "burns": true, "repairItem": "plank", "repairPerItem": 600, "maxAttackersPerEdge": 4, "upgradeTo": "gate_stone"},
     "gate_stone": {"displayName": "Stone gate", "what": "Your people pass, monsters do not. As strong as a stone wall. Mend it with blocks.", "level": 2, "ring": 0, "buildSeconds": 2, "cost": {"block": 5}, "width": 3, "beltsCross": true, "hp": 1200, "burns": false, "repairItem": "block", "repairPerItem": 800, "maxAttackersPerEdge": 4}
   }
 }

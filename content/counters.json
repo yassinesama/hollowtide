@@ -5069,7 +5069,7 @@
      "ammoPerKill": 17.0,
      "ammoPerKillInSwarm": 1.7,
      "fireLevel": 1,
-     "unmeasured": "ask sim: its shield blocks physical from the front (180 degrees); from the side it hits"
+     "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5"
     },
     {
      "id": "ballista_mast+wood",

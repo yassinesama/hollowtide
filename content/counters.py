@@ -109,7 +109,8 @@ def unmeasured(a, e):
     if a.get("projectile") in ("rock", "firePot", "icePot") and e.get("speed", 0) >= 3:
         why.append("a thrown shot lands where the enemy stood; fast ones walk out of it (Lead shot tech helps)")
     if e.get("shield") and a["damageKind"] in e["shield"].get("blocks", []):
-        why.append(f"its shield blocks {a['damageKind']} from the front ({e['shield']['arcDegrees']} degrees); from the side it hits")
+        sh = e["shield"]   # 17 Nov: frontTakes is the share let through in front (0 blocks it all), backTakes the weak back
+        why.append(f"its shield lets {sh.get('frontTakes', 0):g} of {a['damageKind']} through from the front ({sh['arcDegrees']} degrees); from behind it takes x{sh.get('backTakes', 1):g}")
     if e.get("ignoresTowers") and a["kind"] == "tower":
         why.append("it ignores towers and leaps walls; how long it stays in range is a walk, not a number")
     if e.get("onlyTowersHurt") and a["kind"] != "tower":

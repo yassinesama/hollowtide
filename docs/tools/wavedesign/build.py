@@ -49,6 +49,25 @@ DEFS = [
     ("hero_bow", "Hero's bow", "Tech/hunters_bow", None, "pierce", 20, 1.6, "ga", 1, 0, "range 9 m"),
     ("hero_sword", "Hero's sword", "SWORD", None, "physical", 38, 1.2, "g", 1, 0, "a 120 degree swing, staggers"),
 ]
+
+
+def in_game(d):
+    """A defence stays on the pages only while content still has its tower and its ammo (17 Nov: content is taking
+    the flame, frost and holy towers, the harpoon pier, lapis, frost crystal, fire and ice pots and fire arrows out of
+    the game). Units and the hero are not buildings and always stay."""
+    try:
+        buildings = json.loads((CONTENT / "buildings.json").read_text())
+        items = json.loads((CONTENT / "items.json").read_text())
+    except (OSError, ValueError):
+        return True
+    if d[2].startswith("Buildings/") and d[2].split("/", 1)[1] not in buildings:
+        return False
+    if d[3] and d[3].startswith("Items/") and d[3].split("/", 1)[1] not in items:
+        return False
+    return True
+
+
+DEFS = [d for d in DEFS if in_game(d)]
 WALLS = [("palisade", "Wooden wall", "Buildings/palisade", 1, "600 hp, burns, 2 wood a tile"),
          ("stone", "Stone wall", "Buildings/stone", 2, "1200 hp, does not burn"),
          ("gate", "Gate", "Buildings/gate", 1, "600 hp, your people pass, monsters do not")]

@@ -76,7 +76,7 @@ ENEMY_WORD = {"runner": "Runners (swarms)", "bat": "Bats (flyers)", "bone_archer
 ANSWERS = [("volley_tower", "Volley tower", None, "volley"), ("ballista", "Ballista", "Buildings/ballista_mast", None),
            ("net_thrower", "Net thrower", None, "net"), ("lookout", "Lookout", None, "lookout"),
            ("crossfire", "Crossfire", None, "crossfire"), ("stake_trap", "Stake trap", None, "stakes"),
-           ("fire", "Fire", "Items/fire_arrow", None)]
+           ("fire", "Fire", None, "fire")]
 COUNTERS = {  # monster: main answers (game design), then other cards that also help (outside answer)
     "runner": (["volley_tower"], ["rolling_log", "splinter_box", "gravel_patch", "barricade_crate", "rubble_crate"]),
     "bat": (["ballista", "net_thrower"], ["sling_stones", "tower_counterweight"]),

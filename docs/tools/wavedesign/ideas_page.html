@@ -157,7 +157,7 @@ function mini(id) {
 }
 function drawMatrix() {
   var h = "<tr><th></th>" + D.answers.map(function (a) {
-    var i = IDEA[a.id], tip = i ? esc(i.line) : a.id === "crossfire" ? "Two arrow towers on two sides of the road, so one of them hits from behind." : "Fire arrows or a flame tower: fire goes past shields.";
+    var i = IDEA[a.id], tip = i ? esc(i.line) : a.id === "crossfire" ? "Two arrow towers on two sides of the road, so one of them hits from behind." : "Fire goes past shields: the fire mage's cone, or stakes and tar set alight. Fire arrows and the flame tower are leaving the game.";
     return '<th><span class="tip" tabindex="0"' + (i ? ' data-sheet="1" data-idea="' + a.id + '"' : "") + '><span class="pic">' + (a.svg ? D.svg[a.svg] : '<img src="' + ic(a.icon) + '" alt="">') + "</span>" + esc(a.name) + (i ? "" : '<span class="pop"><b>' + esc(a.name) + "</b><div>" + tip + "</div></span>") + "</span></th>";
   }).join("") + "<th>Other ideas that help</th></tr>";
   D.counters.forEach(function (c) {

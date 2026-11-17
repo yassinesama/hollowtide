@@ -16,6 +16,7 @@ import glob
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -536,6 +537,57 @@ def leak_check():
     return 0 if any(re.match(r"parade leaks: \d+ checks, 0 failed", l) for l in lines) and not lbad else 1
 
 
+def replay_copy():
+    """A copy of content/maps with a live/ folder beside it under Logs, so the replay stage changes its wave there, never in the repo."""
+    root = os.path.abspath(os.path.join(here, ".."))
+    copy = os.path.join(here, "Logs/smoke-data/replayloop-repo")
+    if os.path.isdir(copy):
+        shutil.rmtree(copy)
+    os.makedirs(os.path.join(copy, "content/maps"))
+    os.makedirs(os.path.join(copy, "live"))
+    for f in glob.glob(os.path.join(root, "content/maps/*.json")):
+        shutil.copy(f, os.path.join(copy, "content/maps"))
+    return os.path.join(copy, "content/maps")
+
+
+def replay_check():
+    """16 Nov (design): Replay this night gates the stamp, since he uses it. Parade "replayloop" on the abbey from a copy of the repo's
+    maps: night 1 to its dawn, its row changed, retry_night through live/command.json as the page sends it, then a second attempt with
+    the new wave, its results row and the end of night panel. A muted window behind the others."""
+    rlog = os.path.join(here, "Logs/mac-smoke-replay.log")
+    if os.path.exists(rlog):
+        os.remove(rlog)
+    maps = replay_copy()
+    front = subprocess.run(["osascript", "-e", 'tell application "System Events" to get the bundle identifier of first process whose frontmost is true'],
+                           capture_output=True, text=True).stdout.strip()
+    subprocess.run(["open", "-g", "-n", app, "--args", "-mute", "-screen-fullscreen", "0", "-screen-width", "960", "-screen-height", "540",
+                    "-ApplePersistenceIgnoreState", "YES", "-logFile", rlog, "-map", "maps/abbey", "-repomaps", maps, "-parade", "replayloop"])
+    pid = game_pid()
+    if pid is None:
+        say("replay: the game did not start")
+        return 1
+    end = time.time() + 720
+    while time.time() < end and alive(pid):
+        if front:
+            now = subprocess.run(["osascript", "-e", 'tell application "System Events" to get the unix id of first process whose frontmost is true'],
+                                 capture_output=True, text=True).stdout.strip()
+            if now == str(pid):
+                subprocess.run(["osascript", "-e", f'tell application id "{front}" to activate'], capture_output=True)
+        time.sleep(0.5)
+    if alive(pid):
+        os.kill(pid, signal.SIGKILL)
+        say("replay: stopped after 720 s")
+        return 1
+    lines = open(rlog, errors="replace").read().splitlines() if os.path.exists(rlog) else []
+    for l in lines:
+        if l.startswith("parade replayloop") and (" FAIL " in l or "checks," in l) or l.startswith("live link: retry") or "night trials view" in l:
+            say("replay: " + l[:300])
+    rbad = bad_lines(rlog)
+    for l in rbad[:5]:
+        say("replay bad line: " + l[:200])
+    return 0 if any(re.match(r"parade replayloop: \d+ checks, 0 failed", l) for l in lines) and not rbad else 1
+
+
 PARADE_SECONDS = 20   # 15 Nov: 12 to 20, so the world brightness measure (8 s after start) lands inside it
 PARALLEL = int(os.environ.get("PARALLEL", "1") or "1")
 
@@ -660,6 +712,7 @@ if PARALLEL >= 2:
     say(f"pool done in {time.time() - began:.0f} s: " + ", ".join(f"{k} {'ok' if v else 'FAIL'}" for k, v in results.items()))
     # The measuring stage alone, nothing else running.
     perf_ok = perf_check() == 0
+    perf_ok = replay_check() == 0 and perf_ok   # Replay this night gates the stamp (16 Nov)
     say(f"whole smoke {time.time() - began:.0f} s after the boot run")
     if not all(results.values()) or not perf_ok:
         say("FAILED")
@@ -686,6 +739,9 @@ if drag_check() != 0:
     say("FAILED")
     sys.exit(1)
 if leak_check() != 0:
+    say("FAILED")
+    sys.exit(1)
+if replay_check() != 0:
     say("FAILED")
     sys.exit(1)
 say("passed")

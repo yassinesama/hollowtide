@@ -120,6 +120,7 @@ namespace Hollowtide.World
                 "cast" => CastScene(),
                 "replayloop" => ReplayLoopScene(),
                 "daywave" => DayWaveScene(),
+                "magestep" => MageStepScene(),
                 "baselooks" => BaseLooksScene(),
                 "abbeydecor" => AbbeyDecorScene(),
                 "forms" => FormsScene(),
@@ -2088,7 +2089,8 @@ namespace Hollowtide.World
             ui.Send(new SetSpeed { speed = 3 }, _ => { }); runner.SetSpeed(3);
             yield return WaitFor(() => NightTrialsView.Now.Attempt == 2, 10f);
             int backTick = Cur.Tick;
-            Check("the dusk state came back", backTick < dawnTick && backTick <= nightTick + 400, $"tick {dawnTick} at the dawn, {backTick} after the retry (night 1 began at {nightTick})");
+            // 16 Nov, sim: read after up to 10 s at 3x, so a correct restore can be some 600 ticks past night 1's start; only "went back" counts.
+            Check("the dusk state came back", backTick < dawnTick && backTick <= nightTick + 700, $"tick {dawnTick} at the dawn, {backTick} after the retry (night 1 began at {nightTick})");
             Check("a second attempt", NightTrialsView.Now.Attempt == 2, $"attempt {NightTrialsView.Now.Attempt}");
             yield return WaitFor(() => NightTrialsView.Now.ResultNight == 1 && NightTrialsView.Now.ResultAttempt == 2, 240f);
             var second = NightTrialsView.Now;
@@ -2111,6 +2113,31 @@ namespace Hollowtide.World
             var hud = Object.FindFirstObjectByType<HollowtideUI>();
             Check("the end of night panel showed", ui.State.nightResult != null && ui.State.nightResult.attempt == 2, $"state nightResult {(ui.State.nightResult == null ? "none" : $"night {ui.State.nightResult.night} attempt {ui.State.nightResult.attempt}")}");
         }
+        // magestep -replay <ui bench's guided-run-guided-wood-seed7.jsonl> (16 Nov, content 6fe6a5e, design): the guided wood game played
+        // on screen from ui's bench commands to its fire mage step (about tick 1400, the bench moves the mage at 1450), paused at 1420
+        // and pictured with the HUD: ui's arrow over the pyromancer and the place by the gate.
+        IEnumerator MageStepScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/magestep" : "../../../../Logs/magestep");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5, 30f);
+            Check("a guided game", Cur.TutActive && Cur.TutGameId == "guided-wood", $"tutorial {Cur.TutActive}, game {Cur.TutGameId}");
+            ui.Send(new SetSpeed { speed = 3 }, _ => { }); runner.SetSpeed(3);
+            yield return WaitFor(() => Cur.Tick >= 1420, 120f);
+            ui.Send(new SetSpeed { speed = 0 }, _ => { }); runner.SetSpeed(0);
+            yield return new WaitForSeconds(1.2f);   // the twice a second copy of the tutorial's place
+            var t = ui.State.tutorial;
+            Debug.Log($"parade {scene}: tick {Cur.Tick}, step {Cur.TutStep} of {Cur.TutSteps}: {Cur.TutText}; helper {t.helperKind} {t.helperText}; place {(t.hasPlace ? $"({t.place.x:0.0}, {t.place.y:0.0})" : "none")}, spot {(Cur.TutHasSpot ? $"({Cur.TutSpotX:0.0}, {Cur.TutSpotY:0.0})" : "none")}");
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig != null && Cur.TutHasSpot) { CameraRig.NoInput = true; rig.Locked = false; rig.Jump(WorldKit.ToWorld(Cur.TutSpotX, Cur.TutSpotY), 26f); }
+            for (int f = 0; f < 40; f++) yield return null;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-mage-step-arrow.png"));
+            yield return new WaitForEndOfFrame();
+            yield return new WaitForSeconds(0.5f);
+            Check("the mage step shows its place", t.hasPlace, $"step {Cur.TutStep}: {Cur.TutText}");
+        }
+
         // daywave -map maps/abbey -repomaps (16 Nov, sim f0ec112, rules 19; design's three shots): day 1's wave from the map's "day"
         // row walking in daylight, the night strip with "Enemies left", and the end of night panel after a night ended by clearing it.
         IEnumerator DayWaveScene()
@@ -2127,24 +2154,41 @@ namespace Hollowtide.World
             // The opening night (0) ends when cleared, then day 1.
             yield return WaitFor(() => Cur.Day >= 1 && Cur.Phase == 0, 150f);
             Debug.Log($"parade {scene}: day {Cur.Day} at tick {Cur.Tick}");
+            // Only an enemy that came out after day 1 began: the opening night's leftovers (still out since rules 17, attacking a
+            // wall) are not the day wave (16 Nov, the 1e69c97 run pictured one of them).
+            var before = new HashSet<long>();
+            { var e0 = Cur.Enemies; for (int i = 0; i < e0.High; i++) if (e0.Alive[i]) before.Add(((long)i << 32) | (uint)e0.Generation[i]); }
+            Debug.Log($"parade {scene}: {before.Count} enemies already out when day 1 began");
             int Marcher()
             {
                 var e = Cur.Enemies;
-                for (int i = 0; i < e.High; i++) if (e.Alive[i] && e.HomeRadius[i] <= 0f && !e.Gathering[i]) return i;
+                for (int i = 0; i < e.High; i++) if (e.Alive[i] && e.HomeRadius[i] <= 0f && !e.Gathering[i] && !before.Contains(((long)i << 32) | (uint)e.Generation[i])) return i;
                 return -1;
             }
             yield return WaitFor(() => Cur.Phase == 0 && Marcher() >= 0, 120f);
             int m = Marcher();
+            // 16 Nov, the 19c584d picture: taken as it came out, it was still inside the rift's rocks; it walks 12 m into the open first.
+            if (m >= 0)
+            {
+                var start = new Vector2(Cur.Enemies.X[m], Cur.Enemies.Y[m]); int gen = Cur.Enemies.Generation[m], slot = m;
+                yield return WaitFor(() => Cur.Phase != 0 || !Cur.Enemies.Alive[slot] || Cur.Enemies.Generation[slot] != gen || Vector2.Distance(start, new Vector2(Cur.Enemies.X[slot], Cur.Enemies.Y[slot])) > 12f, 60f);
+                if (!(Cur.Enemies.Alive[slot] && Cur.Enemies.Generation[slot] == gen)) m = Marcher();
+                Debug.Log($"parade {scene}: day walker from ({start.x:0.0}, {start.y:0.0}) now at ({Cur.Enemies.X[Mathf.Max(0, m)]:0.0}, {Cur.Enemies.Y[Mathf.Max(0, m)]:0.0})");
+            }
             Check("a day wave walks by day", Cur.Phase == 0 && m >= 0, m < 0 ? $"none seen by day {Cur.Day}, phase {Cur.Phase}" : $"one at ({Cur.Enemies.X[m]:0.0}, {Cur.Enemies.Y[m]:0.0}), day {Cur.Day}, phase {Cur.Phase}");
             if (m >= 0)
             {
                 ui.Send(new SetSpeed { speed = 0 }, _ => { }); runner.SetSpeed(0);
                 CameraRig.NoInput = true; rig.Locked = false;
-                rig.Jump(WorldKit.ToWorld(Cur.Enemies.X[m], Cur.Enemies.Y[m]), 16f);
+                rig.Jump(WorldKit.ToWorld(Cur.Enemies.X[m], Cur.Enemies.Y[m]), 22f);
+                // 16 Nov, the 1e69c97 picture: the opening night's panel hid the walker; the menus off for this shot only.
+                var canvases = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+                foreach (var cv in canvases) cv.enabled = false;
                 for (int f = 0; f < 40; f++) yield return null;
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-day-wave-in-daylight.png"));
                 yield return new WaitForEndOfFrame();
                 yield return new WaitForSeconds(0.5f);
+                foreach (var cv in canvases) if (cv != null) cv.enabled = true;
                 ui.Send(new SetSpeed { speed = 3 }, _ => { }); runner.SetSpeed(3);
             }
             // Night 1 at once; a few seconds in, the strip with its live numbers.

@@ -67,6 +67,9 @@ namespace Hollowtide.UI.Check
             Assert.Equal(11, s[0].kills);
             Assert.Equal("1240, 46%", NightResultPlan.ShareWords(s[0], true));
             Assert.Equal("Damage dealt: 2700", NightResultPlan.DealtTitle(r));
+            // A kill with no hit before it ("other": a burn, a fall, a crush) deals no damage: no "?" row at 0.
+            r.killsBy["other"] = 1;
+            Assert.DoesNotContain(NightResultPlan.Shares(r, 5), x => x.damage <= 0);
             // No damage known: the kills' share, the old words.
             var old = new UiNightResult { killsBy = new Dictionary<string, int> { ["hero:bow"] = 3, ["arrow_tower+arrow"] = 1 } };
             var o = NightResultPlan.Shares(old, 5);

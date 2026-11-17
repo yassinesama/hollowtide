@@ -101,6 +101,8 @@ namespace Hollowtide.UI
             {
                 int d = dmg.TryGetValue(k, out var dv) ? dv : 0, n = kills.TryGetValue(k, out var kv) ? kv : 0;
                 if (d <= 0 && n <= 0) continue;
+                // With damage known, a source that dealt none has no bar (16 Nov: a "?" row at 0, the "other" kills of a burn, a fall or a crush).
+                if (byDamage && d <= 0) continue;
                 float s = byDamage ? d / (float)total : killTotal > 0 ? n / (float)killTotal : 0f;
                 list.Add(new Share { kind = k, damage = d, kills = n, share = s });
             }

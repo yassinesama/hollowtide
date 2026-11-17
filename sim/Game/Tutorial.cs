@@ -22,6 +22,8 @@ namespace Hollowtide.Game
         public List<Vec2> Path;
         /// <summary>16 Nov, the hero tutorial: the key a "keycap" helper shows ("Tab", "Shift+H", "C", "V") and the control an "arrowToUi" points at ("focus"); null none.</summary>
         [SaveAdded(6)] public string Key, Ui;
+        /// <summary>16 Nov: an "arrowToUnit" helper's unit kind (the mage); an "arrowToBuilding" uses Building (a building or wall kind: the gate).</summary>
+        [SaveAdded(8)] public string Unit;
     }
 
     public sealed class TutorialStep
@@ -176,7 +178,7 @@ namespace Hollowtide.Game
                         {
                             Kind = J.S(h, "kind"), Text = J.S(h, "text"), TouchText = J.S(h, "touchText"), Place = J.S(h, "place"), Building = J.S(h, "building"),
                             GhostAt = J.S(h, "ghostAt"), GhostLine = J.S(h, "ghostLine"), From = J.S(h, "from"), To = J.S(h, "to"),
-                            Key = J.S(h, "key"), Ui = J.S(h, "ui"),
+                            Key = J.S(h, "key"), Ui = J.S(h, "ui"), Unit = J.S(h, "unit"),
                         };
                     if (s["helper"] is JObject hp && hp["path"] is JArray path) { step.Helper.Path = new List<Vec2>(); foreach (var pt in path) step.Helper.Path.Add(P(pt)); }
                     t.Steps.Add(step);
@@ -368,6 +370,8 @@ namespace Hollowtide.Game
             if (passed || AlreadyAhead(step)) tutDoneTicks = Math.Max(1, (int)((step.DoneSeconds >= 0 ? step.DoneSeconds : tutorial.DoneSeconds) * SimTime.TicksPerSecond));
         }
 
+        int HeroSlotOrMinus() => World.Units.TryResolve(heroUnitId, out int hs) ? hs : -1;
+
         /// <summary>16 Nov, the hero tutorial: a command that went through, seen by the step under way.</summary>
         internal void TutorialSaw(Command c)
         {
@@ -457,6 +461,13 @@ namespace Hollowtide.Game
                 // 16 Nov, the hero tutorial: each after the player's own command since the step began.
                 case "heroWeapon": return tutToggled && (s.Weapon == null || string.Equals(s.Weapon, weapon == Weapon.Sword ? "sword" : "bow", StringComparison.OrdinalIgnoreCase));
                 case "heroRecalled": return tutRecalled;
+                case "unitNear":   // 16 Nov (the mage step): a unit of that kind stands in the place
+                    {
+                        var u = World.Units;
+                        for (int i = 0; i < u.High; i++)
+                            if (u.IsAlive(i) && i != HeroSlotOrMinus() && Content.Tables.Units[u.Kind[i]].Name == s.Kind && (place == null || place.Holds(new Vec2(u.x[i], u.y[i])))) return true;
+                        return false;
+                    }
                 case "unitsCalled": return tutCalled;
                 case "unitsReleased": return tutReleased;
                 case "focusSet": return tutFocus != null && (s.Focus == null || string.Equals(s.Focus, tutFocus, StringComparison.OrdinalIgnoreCase));
@@ -795,6 +806,26 @@ namespace Hollowtide.Game
                 v.Spot = (v.From + v.To) * 0.5f;
                 return;
             }
+            if (h?.Kind == "arrowToUnit" || h?.Kind == "arrowToBuilding")
+            {
+                // 16 Nov (ui: the mage, the gate): the spot is the nearest unit of the helper's "unit" kind, or building or wall of its "building" kind.
+                v.HasSpot = v.IsLine = false;
+                float best = float.MaxValue;
+                void Take(Vec2 at) { float d = Vec2.DistSq(at, Map.Hearthfire); if (d < best) { best = d; v.Spot = at; v.HasSpot = true; } }
+                if (h.Kind == "arrowToUnit")
+                {
+                    var u = World.Units;
+                    for (int i = 0; i < u.High; i++) if (u.IsAlive(i) && Content.Tables.Units[u.Kind[i]].Name == h.Unit) Take(new Vec2(u.x[i], u.y[i]));
+                }
+                else
+                {
+                    var b = World.Buildings;
+                    for (int i = 0; i < b.High; i++) if (World.Working(i) && Content.Tables.Buildings[b.items[i].Kind].Name == h.Building) Take(b.items[i].Pos);
+                    var w = World.Walls;
+                    for (int i = 0; i < w.High; i++) if (w.IsAlive(i) && Content.Tables.Walls[w.items[i].Kind].Name == h.Building) Take((w.items[i].From + w.items[i].To) * 0.5f);
+                }
+                return;
+            }
             if (h?.Kind == "arrowToEnemy")
             {
                 // 16 Nov (ui, the hero tutorial's "clump" step): the spot is the live enemy nearest the hero, kept fresh; none while none is out.
@@ -864,6 +895,7 @@ namespace Hollowtide.Game
                         // 16 Nov, the hero tutorial (T0, T1): walls by kind, the hero's weapon and recall, calling and releasing units, focus.
                         case "wall": if (c is PlaceWall pw && pw.Kind == arg) return null; break;
                         case "units": if ((arg == "call" && (c is HeroCallUnits || c is CallUnits)) || (arg == "release" && c is HeroReleaseUnits)) return null; break;
+                        case "unit": if (arg == "move" && (c is MoveUnits || c is AttackMove)) return null; break;   // 16 Nov: select a unit, then click where it goes
                         case "focus": if (c is SetFocus) return null; break;
                     }
                 }

@@ -15,12 +15,14 @@ namespace Hollowtide.Sim.Tests.Game
     {
         const string Json = @"{""games"": [{
   ""name"": ""Hero"", ""map"": ""first"", ""ring"": 2, ""startPile"": {""wood"": 400}, ""rules"": {""coreCanDie"": false}, ""stepShowSeconds"": 0,
+  ""places"": {""post"": {""pos"": [8, -8], ""radius"": 3}},
   ""steps"": [
     {""id"": ""sword"", ""allow"": [""hero:weapon""], ""pass"": {""trigger"": ""heroWeapon"", ""weapon"": ""sword""}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
     {""id"": ""recall"", ""allow"": [""hero:recall"", ""hero:move""], ""pass"": {""trigger"": ""heroRecalled""}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
     {""id"": ""call"", ""allow"": [""units:call""], ""pass"": {""trigger"": ""unitsCalled""}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
     {""id"": ""release"", ""allow"": [""units:release""], ""pass"": {""trigger"": ""unitsReleased""}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
     {""id"": ""focus"", ""allow"": [""focus""], ""pass"": {""trigger"": ""focusSet"", ""focus"": ""flyers""}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
+    {""id"": ""move"", ""allow"": [""unit:move""], ""helper"": {""kind"": ""arrowToUnit"", ""unit"": ""archer""}, ""pass"": {""trigger"": ""unitNear"", ""kind"": ""archer"", ""place"": ""post""}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
     {""id"": ""wall"", ""allow"": [""wall:palisade""], ""pass"": {""trigger"": ""wallEdges"", ""kind"": ""palisade"", ""count"": 3}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
     {""id"": ""met"", ""allow"": [""none""], ""pass"": {""trigger"": ""wallEdges"", ""kind"": ""palisade"", ""count"": 3}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
     {""id"": ""end"", ""allow"": [""none""], ""pass"": {""trigger"": ""buttonPressed""}, ""then"": {""do"": ""openRealGame""}}
@@ -58,6 +60,12 @@ namespace Hollowtide.Sim.Tests.Game
             Run(sim, 3);
             Assert.Equal("focus", v.Id);                                                      // not the focus asked
             Assert.True(sim.Apply(new SetFocus(archers, "flyers")).Ok);
+            Run(sim, 3);
+            Assert.Equal("move", v.Id);                                                       // 16 Nov: the mage step, an archer here
+            Assert.True(v.HasSpot, "the arrow points at an archer");
+            Assert.True(archers.Any(id => sim.World.Units.TryResolve(id, out int us) && Vec2.Dist(new Vec2(sim.World.Units.x[us], sim.World.Units.y[us]), v.Spot) < 0.01f));
+            Assert.True(sim.Apply(new MoveUnits(archers, new Vec2(8, -8))).Ok);
+            for (int t = 0; t < 20 * 20 && v.Id == "move"; t++) sim.Tick();
             Run(sim, 3);
             Assert.Equal("wall", v.Id);
             Assert.Equal("guided_step", sim.Apply(new PlaceWall(new Vec2(-3, 6), new Vec2(0, 6), "stone")).Reason);   // only the wooden wall is let through

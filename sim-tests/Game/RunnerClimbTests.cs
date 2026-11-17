@@ -104,5 +104,51 @@ namespace Hollowtide.Sim.Tests.Game
             foreach (var b in bad) output.WriteLine(b);
             Assert.True(bad.Count == 0, $"{bad.Count} steps changed level off the ramp; first: {(bad.Count > 0 ? bad[0] : "")}");
         }
+
+        /// <summary>
+        /// 16 Nov, rules 20 (Yassine: "Never in the game can a unit go from floor 0 to floor 1 without the ramp ... it should act like a wall"): the
+        /// slope's sides are walls. The hero walks across the slope's foot sideways on 19; on 20 he never steps onto or off it over a side, and a
+        /// click on the plateau from the side still gets him up by the ramp.
+        /// </summary>
+        [Theory]
+        [InlineData(World.RulesNightClear, false)]
+        [InlineData(World.RulesNow, true)]
+        public void The_hero_never_steps_onto_the_slope_over_its_side(int rules, bool walled)
+        {
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "test-cliff-ramp.json"));
+            var sim = G.New(map: map, o: new SimOptions { IgnoreFog = true, FireCannotGoOut = true, Rules = rules });
+            sim.Apply(new DebugWaveMultiplier(0));
+            sim.Apply(new DebugHeroGodMode(true));
+            sim.Apply(new DebugBuildRadius(0));
+            var g = sim.World.Grid;
+            bool Sideways(int a, int b)
+            {
+                if (g.level[a] != g.level[b] || g.ramp[a] == g.ramp[b]) return false;
+                int r = g.ramp[a] ? a : b, o = g.ramp[a] ? b : a;
+                if (g.RampRise[r] >= 1f) return false;
+                float dx = o % g.Width - r % g.Width, dy = o / g.Width - r / g.Width;
+                return System.Math.Abs(dx * g.RampUpX[r] + dy * g.RampUpY[r]) / (float)System.Math.Sqrt(dx * dx + dy * dy) < 0.7f;
+            }
+            int Walk(Vec2 to, int seconds)
+            {
+                Assert.True(sim.Apply(new HeroMove(to)).Ok);
+                int bad = 0, last = g.CellOf(sim.State.Hero.Pos);
+                for (int t = 0; t < seconds * 20; t++)
+                {
+                    sim.Tick();
+                    int now = g.CellOf(sim.State.Hero.Pos);
+                    if (now != last && Sideways(last, now)) bad++;
+                    last = now;
+                }
+                return bad;
+            }
+            Assert.True(sim.Apply(new HeroMove(G.T(8, -4))).Ok);
+            for (int t = 0; t < 20 * 30; t++) sim.Tick();
+            int across = Walk(G.T(-8, -4), 30);                                                // along the low ground, across the slope's foot
+            if (walled) Assert.Equal(0, across); else Assert.True(across > 0, "19: he walks over the slope's side");
+            int up = Walk(G.T(12, 6), 60);                                                     // a click on the plateau, from the side
+            Assert.Equal(1, g.level[g.CellOf(sim.State.Hero.Pos)]);
+            if (walled) Assert.Equal(0, up);
+        }
     }
 }

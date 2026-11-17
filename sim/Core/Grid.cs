@@ -29,7 +29,21 @@ namespace Hollowtide.Core
         /// <summary>10 Nov, the dead soil round a spawn point: an enemy standing on it is spared by daylight.</summary>
         public readonly bool[] deadSoil;
 
-        public bool CliffBetween(int a, int b) => level[a] != level[b] && (RampBothEnds ? !(ramp[a] && ramp[b]) : !ramp[a] && !ramp[b]);
+        public bool CliffBetween(int a, int b)
+        {
+            if (level[a] != level[b]) return RampBothEnds ? !(ramp[a] && ramp[b]) : !ramp[a] && !ramp[b];
+            if (!RampAxisOnly || ramp[a] == ramp[b]) return false;
+            // 16 Nov, rules 20 (Yassine: "Never in the game can a unit go from floor 0 to floor 1 without the ramp ... it should act like a wall"):
+            // onto or off the slope only along its axis (from the foot or up to the top), never over its sides.
+            int r = ramp[a] ? a : b, o = ramp[a] ? b : a;
+            if (RampRise[r] >= 1f || (RampUpX[r] == 0 && RampUpY[r] == 0)) return false;   // the top, on the plateau, or a short ramp: no sides
+            float dx = o % Width - r % Width, dy = o / Width - r / Width;
+            float along = Math.Abs(dx * RampUpX[r] + dy * RampUpY[r]) / (float)Math.Sqrt(dx * dx + dy * dy);
+            return along < 0.7f;
+        }
+
+        /// <summary>16 Nov, rules 20: the slope's sides are walls too (see CliffBetween). World keeps it in step with its Rules.</summary>
+        [SaveAdded(8)] public bool RampAxisOnly;
 
         /// <summary>
         /// 16 Nov, rules level 15 (his case 15: runners up the cliff beside the ramp): a step changes level only from a ramp cell to a ramp cell. Before,
@@ -193,8 +207,12 @@ namespace Hollowtide.Core
         /// A ramp on the edge of this plateau (11 Nov night): as above, and on the low side the whole drawn slope too, RampRunMetres out along the
         /// segment's length, with each cell's rise (0 at the foot, 1 at the edge) and the uphill direction. polygon null: the short ramp only.
         /// </summary>
-        public void MarkRamp(Vec2 a, Vec2 b, Vec2[] polygon)
+        public void MarkRamp(Vec2 a, Vec2 b, Vec2[] polygon) => MarkRamp(a, b, polygon, RampRunMetres);
+
+        /// <summary>The same with the slope's own length (16 Nov: the map's plateau "slope", foot to top; the abbey's is 5 m).</summary>
+        public void MarkRamp(Vec2 a, Vec2 b, Vec2[] polygon, float run)
         {
+            if (run <= 0) run = RampRunMetres;
             var ab = b - a;
             float len = (float)Math.Sqrt(ab.LengthSq);
             // Uphill: the segment's normal that points into the plateau (tested a little inside from the middle).
@@ -209,11 +227,11 @@ namespace Hollowtide.Core
                     float t = Math.Max(0, Math.Min(1, raw));
                     bool near = Vec2.Dist(c, a + ab * t) <= 1.5f;
                     float into = (c.x - a.x) * n.x + (c.y - a.y) * n.y;           // metres into the plateau, negative out on the low side
-                    bool slope = polygon != null && raw >= 0 && raw <= 1 && into < 0 && -into <= RampRunMetres;
+                    bool slope = polygon != null && raw >= 0 && raw <= 1 && into < 0 && -into <= run;
                     if (!near && !slope) continue;
                     ramp[cell] = true;
                     if (polygon == null) continue;
-                    float rise = into >= 0 ? 1f : Math.Max(0f, 1f + into / RampRunMetres);
+                    float rise = into >= 0 ? 1f : Math.Max(0f, 1f + into / run);
                     if (rise >= RampRise[cell]) { RampRise[cell] = rise; RampUpX[cell] = n.x; RampUpY[cell] = n.y; }
                 }
         }

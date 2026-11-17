@@ -399,6 +399,8 @@ namespace Hollowtide.Core
             // 16 Nov, rules 15: the grid's cliff rule follows the rules level; a change remakes the enemies' roads.
             bool rampBoth = Rules >= RulesRampOnly;
             if (Grid.RampBothEnds != rampBoth) { Grid.RampBothEnds = rampBoth; flowDirty = true; structureVersion++; }
+            bool rampAxis = Rules >= RulesFloorWalls;
+            if (Grid.RampAxisOnly != rampAxis) { Grid.RampAxisOnly = rampAxis; flowDirty = true; structureVersion++; }
             if (Tick % SimTime.TicksPerSecond == 0) CheckBlockingUnits();
             if (clearedNodes.Count > 0) SayClearedNodes(events);
             if (siteCount > 0) StepSites(events);

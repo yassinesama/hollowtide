@@ -178,7 +178,7 @@ namespace Hollowtide.Game
             for (int i = 0; i < map.Plateaus.Count; i++)
             {
                 World.Grid.MarkPlateau(map.Plateaus[i].Polygon, (byte)(i + 1));
-                foreach (var (ra, rb) in map.Plateaus[i].Ramps) World.Grid.MarkRamp(ra, rb, map.Plateaus[i].Polygon);
+                foreach (var (ra, rb) in map.Plateaus[i].Ramps) World.Grid.MarkRamp(ra, rb, map.Plateaus[i].Polygon, map.Plateaus[i].SlopeRun);
             }
             var groves = new Dictionary<string, int>();
             foreach (var n in map.Nodes)

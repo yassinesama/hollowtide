@@ -221,6 +221,8 @@ namespace Hollowtide.Game
         public NightResult NightResult => sim.nightResult;
         /// <summary>16 Nov, rules 19: the enemies of the night still alive plus those still to come; -1 by day.</summary>
         public int NightEnemiesLeft { get { if (sim.phase != Phase.Night) return -1; int n = sim.World.PendingSpawns; var e = sim.World.Enemies; for (int s = 0; s < e.High; s++) if (e.IsAlive(s) && !sim.Content.Tables.Enemies[e.kind[s]].Stationary && (e.HomeRadius[s] <= 0 || e.Gathering[s])) n++; return n; } }
+        /// <summary>16 Nov (ui's day warning): by day, the day wave's enemies still out plus those still to come (guards and nests left out); -1 by night or when none is on.</summary>
+        public int DayAttackLeft { get { if (sim.phase != Phase.Day) return -1; int n = sim.World.PendingSpawns; var e = sim.World.Enemies; for (int s = 0; s < e.High; s++) if (e.IsAlive(s) && !sim.Content.Tables.Enemies[e.kind[s]].Stationary && (e.HomeRadius[s] <= 0 || e.Gathering[s])) n++; return n > 0 ? n : -1; } }
         /// <summary>Seconds before the cap ends the night under way; -1 by day.</summary>
         public float NightCapSecondsLeft => sim.phase == Phase.Night ? sim.phaseTicksLeft * SimTime.Dt : -1f;
         /// <summary>What is still to come out (by night or day): each spawn job, its rift index (-1 none), enemy kind, count and seconds before its next one. Reused list.</summary>

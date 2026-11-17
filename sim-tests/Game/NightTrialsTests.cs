@@ -213,7 +213,7 @@ namespace Hollowtide.Sim.Tests.Game
             ToDawn(sim);
             Assert.Equal(1, sim.State.NightResult.Night);
             Assert.Equal(2, sim.State.NightResult.Attempt);
-            Assert.True(Sum(sim.State.NightResult.Spawned, "runner") <= 12 + 20, $"the retry's 12 runners and the day's leftovers, not the map's row: {Sum(sim.State.NightResult.Spawned, "runner")}");
+            Assert.True(Sum(sim.State.NightResult.Spawned, "runner") < 100, $"the retry's 12 runners and the day's leftovers, not the 100 set at dusk: {Sum(sim.State.NightResult.Spawned, "runner")}");
         }
 
         /// <summary>

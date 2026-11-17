@@ -559,7 +559,15 @@ namespace Hollowtide.Sim.Tests.Game
             Pass(sim, "wall", 10);
             At(sim, "gate");
             WallSomewhere(sim, "gate", 3);
-            Assert.Equal(Phase.Night, (Phase)WaitFor(sim, () => sim.State.Clock.Phase == Phase.Night, 20));
+            // Content 6fe6a5e (16 Nov): the fire mage to the gate before the first wave.
+            At(sim, "mage");
+            var mages = new System.Collections.Generic.List<int>();
+            for (int u = 0; u < sim.World.Units.High; u++)
+                if (sim.World.Units.IsAlive(u) && sim.Content.Tables.Units[sim.World.Units.Kind[u]].Name == "pyromancer") mages.Add(sim.World.Units.IdOf(u));
+            Assert.NotEmpty(mages);
+            var moved = sim.Apply(new MoveUnits(mages, sim.tutorial.Places["gateSide"].Pos));
+            Assert.True(moved.Ok, moved.ToString());
+            Assert.Equal(Phase.Night, (Phase)WaitFor(sim, () => sim.State.Clock.Phase == Phase.Night, 60));
             Pass(sim, "hold", 180);
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);
             At(sim, "dawn1");

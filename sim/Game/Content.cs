@@ -745,6 +745,7 @@ namespace Hollowtide.Game
                 if (e["weakTo"] is JObject weak) foreach (var w in weak.Properties()) k.DamageMultiplier[(int)Damage(w.Name, p.Name)] *= (float)w.Value;
                 if (e["resist"] is JObject res) foreach (var r in res.Properties()) k.DamageMultiplier[(int)Damage(r.Name, p.Name)] *= Math.Max(0f, 1f - (float)r.Value);
                 k.DamageToBuildings = J.F(e, "damageToBuildings", -1);
+                k.WallDamageScale = J.F(e, "wallDamageScale", 1f);
                 // A ranged enemy's own arrow (feel, 8 Nov): "projectile", or boneArrow for one that shoots over walls.
                 string own = J.S(e, "projectile") ?? (J.B(e, "shootsOverWalls", false) ? "boneArrow" : null);
                 if (own != null)

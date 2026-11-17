@@ -1248,6 +1248,13 @@ namespace Hollowtide.Core
                     }
                     else
                     {
+                        // 17 Nov, rules 21 (Yassine: archers should shoot the walls too): one that shoots, with a wall on its road within its range and
+                        // nothing nearer to shoot (a unit or a building it hunts in range came first above), shoots the wall from where it stands.
+                        if (Rules >= RulesArcherWalls && k.AttackRange > MeleeRange && !k.Ethereal && !k.AttacksNothing)
+                        {
+                            int far = WallOnRoad(k, field, c, next, pos, k.AttackRange + k.Radius);
+                            if (far != 0 && far != e.ignoreUnit[s]) { AttackBlocker(s, k, far, events); continue; }
+                        }
                         int bl = ThingAhead(k, c, next);
                         if (bl != 0 && bl != GoalId && !k.Ethereal && bl != e.ignoreUnit[s])
                         {
@@ -1274,6 +1281,21 @@ namespace Hollowtide.Core
                 if (holder != 0 && holder != e.ignoreUnit[s]) { AttackBlocker(s, k, holder, events); continue; }
                 MoveEnemy(s, k, pos, dir, step, events);
             }
+        }
+
+        /// <summary>17 Nov, rules 21: the first wall piece on this kind's road from cell c (next its next cell) whose crossing is within range of pos; 0: none (or something else blocks first).</summary>
+        int WallOnRoad(EnemyKind k, FlowField field, int c, int next, Vec2 pos, float range)
+        {
+            int a = c, b = next;
+            for (int guard = 0; guard < 64 && b >= 0 && b != a; guard++)
+            {
+                var mid = (Grid.CellCentre(a) + Grid.CellCentre(b)) * 0.5f;
+                if (Vec2.Dist(pos, mid) > range) return 0;
+                int bl = ThingAhead(k, a, b);
+                if (bl != 0) return Ids.Kind(bl) == Ids.KindWall ? bl : 0;
+                a = b; b = field.NextCell(a);
+            }
+            return 0;
         }
 
         const float LaneFadeDistance = 16f;    // this near the goal a lane closes on the road
@@ -2234,7 +2256,7 @@ namespace Hollowtide.Core
                     }
                 }
                 int cap = Tables.Walls[w.Kind].MaxAttackersPerEdge;
-                if (cap > 0)
+                if (cap > 0 && !(Rules >= RulesArcherWalls && k.AttackRange > MeleeRange))   // rules 21: one shooting from range needs no room on the edge
                 {
                     bool keeps = Rules >= RulesWallStandOff;   // level 11: who holds a place keeps it; a newcomer takes only a free one
                     bool holder = keeps && Enemies.state[s] == (byte)EnemyState.Attacking && Enemies.targetId[s] == blockerId;
@@ -2262,12 +2284,13 @@ namespace Hollowtide.Core
                 Enemies.targetId[s] = blockerId;
                 FaceEnemy(s, ClosestOnSegment(new Vec2(Enemies.x[s], Enemies.y[s]), w.From, w.To) - new Vec2(Enemies.x[s], Enemies.y[s]));
                 if (!ReadyToStrike(s, k, (w.From + w.To) * 0.5f, events)) return;
-                float wallHit = StructureHit(s, k);
+                float wallHit = StructureHit(s, k) * k.WallDamageScale;
                 w.Hp -= wallHit;
                 WideHit(k, ClosestOnSegment(new Vec2(Enemies.x[s], Enemies.y[s]), w.From, w.To), wallHit, blockerId);
                 if (k.IgnitesOnTouch && Tables.Walls[w.Kind].Burns) { w.BurnLeft = Math.Max(w.BurnLeft, 5f); w.BurnDps = Math.Max(w.BurnDps, k.BurnPerSecondOnBuildings); }
                 Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
                 var mid = new Vec2((w.From.x + w.To.x) * 0.5f, (w.From.y + w.To.y) * 0.5f);
+                if (Rules >= RulesArcherWalls && k.AttackRange > MeleeRange) events.Add(CoreEvents.EnemyShot, Enemies.IdOf(s), Enemies.kind[s], blockerId, wallHit, new Vec2(Enemies.x[s], Enemies.y[s]));   // its arrow, to be drawn
                 events.Add(CoreEvents.Hit, blockerId, (int)DamageKind.Physical, Enemies.IdOf(s), wallHit, mid);
             }
             else if (Ids.Kind(blockerId) == Ids.KindUnit)

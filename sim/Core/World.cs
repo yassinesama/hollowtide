@@ -1074,6 +1074,8 @@ namespace Hollowtide.Core
             e.windup[s] = 0;
             e.fireArrowIn[s] = 0; e.drawLeft[s] = 0; e.drawTarget[s] = 0; e.shieldGone[s] = false; e.raiseIn[s] = k.RaiseEverySeconds; e.raised[s] = false; e.summonNext[s] = 0; e.nextSummon[s] = k.SummonEverySeconds > 0 && k.Summons.Length > 0 ? k.Summons[0] : -1; e.summonIn[s] = e.nextSummon[s] >= 0 ? k.SummonEverySeconds : 0; e.homeR[s] = 0; e.wanderIn[s] = 0; e.gatherer[s] = false; e.releaseIn[s] = 0;
             e.ignoreUnit[s] = 0;
+            // 17 Nov, rules 21 (content: thirty archers loosed their first fire arrows in one volley): the first one waits a share of the cycle, spread by slot.
+            if (Rules >= RulesArcherWalls && k.FireArrowEverySeconds > 0) e.fireArrowIn[s] = k.FireArrowEverySeconds * ((s * 37) % 100) / 100f;
             e.doomed[s] = tag < 0; // a negative tag spares it from daylight (admin spawns)
             e.laneX[s] = 0; e.laneY[s] = 0; e.laneFrac[s] = 0; e.laneTX[s] = float.NaN; e.laneTY[s] = float.NaN;
             e.retargetIn[s] = (s % SimTime.TicksPerSecond) * SimTime.Dt; // 12 Nov: a wave spawns in one tick; spread its hunters' once a second target search over the second

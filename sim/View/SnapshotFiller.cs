@@ -330,6 +330,8 @@ namespace Hollowtide.View
                     s.BeltFromX[b] = p.From.x; s.BeltFromY[b] = p.From.y; s.BeltToX[b] = p.To.x; s.BeltToY[b] = p.To.y;
                     s.BeltId[b] = p.Id; s.BeltBridge[b] = p.Bridge; s.BeltWater[b] = p.Water;
                     s.BeltDeadEnd[b] = p.NextType == Hollowtide.Core.BeltNext.None;
+                    int ahead = s.BeltDeadEnd[b] && !p.Bridge ? sim.World.Neighbour(p.Cell, p.Out) : -1;
+                    s.BeltEndRefused[b] = ahead >= 0 && sim.World.BuildingOn(ahead) >= 0;
                     s.BeltFed[b] = sim.World.BeltFedAt(centre);   // something feeds its in side (sim a08df40); false: the belt starts here, its cap
                     b++;
                 }

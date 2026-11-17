@@ -160,6 +160,8 @@ namespace Hollowtide.Core
         public byte Swims;
         /// <summary>What one hit does to a building or wall when it differs from Damage (the bone archer, "damageToBuildings"); -1: Damage.</summary>
         public float DamageToBuildings = -1;
+        /// <summary>17 Nov (content, archers on walls): what share of its hit a wall or gate takes ("wallDamageScale"; the bone archer's 0.25); 1: all.</summary>
+        [SaveAdded(9)] public float WallDamageScale = 1f;
         /// <summary>
         /// The dive (the carrion kite, 8 Nov): every DiveEverySeconds, a belt (DiveBelts) or maker (DiveRefiners) within DiveReach loses up to DiveTakes
         /// items (ItemLost each). 0 seconds: no dive. A diver with no target of its own flies to the nearest maker.

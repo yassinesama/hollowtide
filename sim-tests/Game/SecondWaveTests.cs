@@ -303,10 +303,12 @@ namespace Hollowtide.Sim.Tests.Game
             }
         }
 
+        /// <summary>Rules 20 and before: from 21 (17 Nov) the wall across its road, in range first, is shot before it ever sees the tower (ArcherWallTests).</summary>
         [Fact]
         public void The_bone_archer_stops_at_range_and_shoots_a_tower_over_a_wall()
         {
             var sim = Wet();
+            sim.World.Rules = World.RulesFloorWalls;
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(1, 10, 2), 0));           // beside the road the archer walks in on (x -1.5)
             Assert.True(tower.Ok, tower.ToString());
             var wall = sim.Apply(new PlaceWall(G.T(-6, 15) - new Vec2(0.5f, 0.5f), G.T(8, 15) - new Vec2(0.5f, 0.5f), "stone"));

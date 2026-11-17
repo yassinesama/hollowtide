@@ -192,6 +192,8 @@ namespace Hollowtide.Bridge
         public readonly byte[] BeltSideIn;
         // DeadEnd: nothing takes what leaves this tile.
         public readonly bool[] BeltDeadEnd;
+        /// <summary>17 Nov (ui, the jammed belt at the base): a dead end whose out side faces a building that does not take from it (its end post in red).</summary>
+        public readonly bool[] BeltEndRefused;
         // Something feeds this tile on its in side (sim a08df40, World.BeltFedAt); false: the belt starts here and gets its cap.
         public readonly bool[] BeltFed;
         public readonly bool[] BeltBridge;   // rides over another belt: that tile has a second row at the same place
@@ -327,7 +329,7 @@ namespace Hollowtide.Bridge
             ItemKind = new int[caps.BeltItems]; ItemBridge = new bool[caps.BeltItems];
             BeltFromX = new float[caps.BeltPieces]; BeltFromY = new float[caps.BeltPieces];
             BeltPosX = new float[caps.BeltPieces]; BeltPosY = new float[caps.BeltPieces]; BeltIn = new byte[caps.BeltPieces]; BeltOut = new byte[caps.BeltPieces]; BeltSideIn = new byte[caps.BeltPieces];
-            BeltDeadEnd = new bool[caps.BeltPieces]; BeltFed = new bool[caps.BeltPieces]; BeltBridge = new bool[caps.BeltPieces]; BeltWater = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces]; BeltStopped = new bool[caps.BeltPieces]; BeltGrey = new bool[caps.BeltPieces];
+            BeltDeadEnd = new bool[caps.BeltPieces]; BeltEndRefused = new bool[caps.BeltPieces]; BeltFed = new bool[caps.BeltPieces]; BeltBridge = new bool[caps.BeltPieces]; BeltWater = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces]; BeltStopped = new bool[caps.BeltPieces]; BeltGrey = new bool[caps.BeltPieces];
             int burns = caps.BeltPieces + caps.Buildings + MaxBurningWalls;
             BurnId = new int[burns]; BurnThing = new byte[burns]; BurnX = new float[burns]; BurnY = new float[burns]; BurnHalf = new float[burns]; BurnLeft = new float[burns];
             HopperItem = new int[caps.Buildings * MaxHoppers]; HopperCount = new int[caps.Buildings * MaxHoppers]; HopperN = new int[caps.Buildings];

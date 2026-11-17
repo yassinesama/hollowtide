@@ -71,7 +71,7 @@ def tris(obs):
     return sum(sum(len(p.vertices) - 2 for p in ob.data.polygons) for ob in obs if ob.type == "MESH")
 
 
-def small_arrow(s, tail, long=0.7, r=0.014, back=False):
+def small_arrow(s, tail, long=0.7, r=0.014, back=False, vanes=3):
     """A volley arrow lying along +z from its tail (along -z from its tip at `tail` when back): pale shaft, charred point,
     three wooden vanes."""
     x, y, z = tail
@@ -79,8 +79,8 @@ def small_arrow(s, tail, long=0.7, r=0.014, back=False):
     P = lambda f: (x, y, z0 + long * f)
     s.cyl(P(0.0), P(0.86), r, "cut", sides=5, chamfer=0.0)
     s.lathe(P(0.84), P(1.0), [(0, r * 1.8), (0.3, r * 2.2), (1, 0)], "coal", sides=5, smooth=False)
-    for i in range(3):
-        a = math.pi / 2 + 2 * math.pi * i / 3
+    for i in range(vanes):
+        a = math.pi / 2 + 2 * math.pi * i / vanes
         d, n, th = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a)), 0.006
         pts = [(x + d[0] * r + n[0] * th, y + d[1] * r + n[1] * th), (x + d[0] * r * 4.2 + n[0] * th, y + d[1] * r * 4.2 + n[1] * th),
                (x + d[0] * r * 4.2 - n[0] * th, y + d[1] * r * 4.2 - n[1] * th), (x + d[0] * r - n[0] * th, y + d[1] * r - n[1] * th)]
@@ -167,14 +167,14 @@ def volley_rack():
     r.cyl((-0.86, 0.0, 0.0), (0.86, 0.0, 0.0), 0.045, "peg", sides=8, chamfer=0.0)
     for sx in (-1.0, 1.0):     # an open frame: a front and a back stile on each side, joined at top and bottom
         for z in (V_BOW_FRONT, -0.12):
-            r.box((sx * 0.66, 0.0, z), (0.07, 1.04, 0.07), "frame", chamfer=0.01)
+            r.box((sx * 0.66, 0.0, z), (0.07, 1.04, 0.07), "frame", chamfer=0.0)
         for y in (-0.48, 0.48):
             r.box((sx * 0.66, y, (V_BOW_FRONT - 0.12) / 2), (0.07, 0.07, V_BOW_FRONT + 0.19), "frame", chamfer=0.0)
     for y in (-0.48, 0.48):
-        r.box((0.0, y, V_BOW_FRONT), (1.4, 0.07, 0.07), "frame", chamfer=0.01)
-        r.box((0.0, y, -0.12), (1.4, 0.07, 0.07), "frame", chamfer=0.01)
+        r.box((0.0, y, V_BOW_FRONT), (1.4, 0.07, 0.07), "frame", chamfer=0.0)
+        r.box((0.0, y, -0.12), (1.4, 0.07, 0.07), "frame", chamfer=0.0)
     for y in V_ROWS:                     # a shelf under each row, the arrows lying on it
-        r.box((0.0, y - 0.05, 0.16), (1.26, 0.03, 0.42), "table", chamfer=0.006)
+        r.box((0.0, y - 0.05, 0.16), (1.26, 0.03, 0.42), "table", chamfer=0.0)
         for x in V_COLS:
             pts = bow_arc(x, y, 0.0)
             for a, b in zip(pts, pts[1:]):
@@ -185,7 +185,7 @@ def volley_rack():
             sd.cyl(l, nock, 0.007, "rope", sides=4, chamfer=0.0)
             sd.cyl(rt, nock, 0.007, "rope", sides=4, chamfer=0.0)
             sl.cyl(l, rt, 0.007, "rope", sides=4, chamfer=0.0)
-            small_arrow(ar, (x, y + 0.012, nock[2]), V_ARROW)
+            small_arrow(ar, (x, y + 0.012, nock[2]), V_ARROW, vanes=2)
     for s in (r, sd, sl, ar):
         s.tip(V_TILT)
     return [r, sd, sl, ar]

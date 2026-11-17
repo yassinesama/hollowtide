@@ -47,7 +47,7 @@
   ],
   "measured": false,
   "computed": true,
-  "how": "Ballista mast with iron: 60 a hit against 20 hp, 1 hit, 0.5 s each, 0.08 ammo a kill in a swarm, hurts 2 of a swarm at once | Archer: 12 a hit against 20 hp, 2 hits, 1.7 s each | Hero's bow: 30 a hit against 20 hp, 1 hit, 0.4 s each",
+  "how": "Ballista mast with iron: 135 a hit against 20 hp, 1 hit, 0.4 s each, 0.02 ammo a kill in a swarm, hurts 7 of a swarm at once | Archer: 12 a hit against 20 hp, 2 hits, 1.7 s each | Hero's bow: 30 a hit against 20 hp, 1 hit, 0.4 s each",
   "needsSim": [],
   "measuredFights": {}
  },
@@ -381,7 +381,7 @@
   ],
   "measured": false,
   "computed": true,
-  "how": "Ballista mast with iron: 60 a hit against 90 hp, 2 hits, 2.2 s each, 0.33 ammo a kill | Archer: 12 a hit against 90 hp, 8 hits, 7.5 s each | Hero's bow: 30 a hit against 90 hp, 3 hits, 1.9 s each",
+  "how": "Ballista mast with iron: 135 a hit against 90 hp, 1 hit, 2 s each, 0.17 ammo a kill | Archer: 12 a hit against 90 hp, 8 hits, 7.5 s each | Hero's bow: 30 a hit against 90 hp, 3 hits, 1.9 s each",
   "needsSim": [],
   "measuredFights": {}
  },

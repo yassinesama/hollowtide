@@ -59,12 +59,12 @@
   },
 
   "ballista_mast": {"group": "towers",
-    "displayName": "Ballista mast", "what": "Shoots only flyers, from the start. 1 wood is 6 bolts; once you have iron, 1 iron is 6 bolts that hit harder and go through two flyers.", 
+    "displayName": "Ballista mast", "what": "Shoots only flyers, slowly, from the start. A bolt kills a bat or a kite and goes through the ones behind it. 1 wood is 6 bolts; iron bolts go through even more.", 
     "kind": "tower", "revealRadius": 27, "level": 1, "ring": 1, "buildSeconds": 4, "cost": {"wood": 40}, "stoneUpgradeCost": {"block": 8}, "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 20, "minRange": 0, "hitsAir": true, "hitsGround": false, "feedPriority": ["iron", "wood"],
     "feeds": {
-      "wood":  {"projectile": "bolt",     "damageKind": "physical", "damage": 25, "shotsPerSecond": 0.667, "effect": null,     "shotsPerItem": 6, "storeMax": 50},
-      "iron":  {"projectile": "ironBolt", "damageKind": "pierce",   "damage": 40, "shotsPerSecond": 0.667, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 2}
+      "wood":  {"projectile": "bolt",     "damageKind": "physical", "damage": 70, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 5},
+      "iron":  {"projectile": "ironBolt", "damageKind": "pierce",   "damage": 90, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 7}
     }
   },
   "harpoon_pier": {"group": "towers",

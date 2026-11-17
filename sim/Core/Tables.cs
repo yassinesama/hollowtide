@@ -155,6 +155,8 @@ namespace Hollowtide.Core
         public int ShieldBlocks;
         /// <summary>17 Nov (Yassine: "no enemy is fully immune"): the share of a blocked kind's hit the shield lets through from the front (content's shield "frontTakes"); 0 stops it all.</summary>
         [SaveAdded(10)] public float ShieldFrontTakes;
+        /// <summary>17 Nov, right of way (rules 28): in a crowd a lower rank steps aside for a higher one. -1: 2 a boss, 1 a shield, 0 the rest (content's "rank").</summary>
+        [SaveAdded(10)] public int Rank = -1;
         /// <summary>17 Nov: what a hit of any kind from behind the shield (outside its arc) takes, while the shield stands (content's shield "backTakes"); 1 as any hit.</summary>
         [SaveAdded(10)] public float ShieldBackTakes = 1f;
         /// <summary>

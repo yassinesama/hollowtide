@@ -105,6 +105,7 @@ namespace Hollowtide.Game
                 if (!e.IsAlive(s) || t.Enemies[e.kind[s]].Stationary || (e.HomeRadius[s] > 0 && !e.Gathering[s])) continue;
                 string state = ((EnemyState)e.state[s]).ToString().ToLowerInvariant();
                 if (World.NoPath(s)) state = "no_path";
+                else if (t.Enemies[e.kind[s]].Boss && e.stillFor[s] >= 3f && Crowded(s)) state = "blocked_by_crowd";   // 17 Nov (design): a boss held by a pack
                 list.Add(new CapSurvivor { Id = e.IdOf(s), Kind = t.Enemies[e.kind[s]].Name, Pos = new Vec2(e.x[s], e.y[s]), State = state, StillSeconds = e.stillFor[s] });
                 Bump(left, t.Enemies[e.kind[s]].Name);
             }
@@ -113,6 +114,17 @@ namespace Hollowtide.Game
             foreach (var j in jobs) { left.TryGetValue(t.Enemies[j.Item2].Name, out int n); left[t.Enemies[j.Item2].Name] = n + j.Item3; }
             capSurvivors = list; capLeft = left;
             events.Add((int)EventType.NightCapped, day, list.Count, 0, 0, Map.Hearthfire);
+        }
+
+        /// <summary>At least 4 others within its body and a metre and a half round it.</summary>
+        bool Crowded(int s)
+        {
+            var e = World.Enemies;
+            float r = Content.Tables.Enemies[e.kind[s]].Radius + 1.5f;
+            int n = 0;
+            for (int j = 0; j < e.High; j++)
+                if (j != s && e.IsAlive(j) && (e.x[j] - e.x[s]) * (e.x[j] - e.x[s]) + (e.y[j] - e.y[s]) * (e.y[j] - e.y[s]) < r * r && ++n >= 4) return true;
+            return false;
         }
 
         [SaveAdded(5)] internal bool nightTrials;

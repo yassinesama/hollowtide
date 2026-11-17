@@ -1885,6 +1885,9 @@ namespace Hollowtide.Core
         /// <summary>Does not give way in a shove: it cannot move, or it is hitting something. Whoever is walking steps round it.</summary>
         bool HoldsGround(int s, EnemyKind k) => k.Stationary || (Enemies.effects[s] & (byte)(Effects.Frozen | Effects.Stunned)) != 0 || Enemies.state[s] == (byte)EnemyState.Attacking;
 
+        /// <summary>17 Nov, right of way: content's "rank" when given, else 2 a boss, 1 the front line (a shield), 0 the rest.</summary>
+        static int RankOf(EnemyKind k) => k.Rank >= 0 ? k.Rank : k.Boss ? 2 : k.ShieldArcDegrees > 0 ? 1 : 0;
+
         void SpaceOutEnemies()
         {
             var e = Enemies;
@@ -1911,11 +1914,15 @@ namespace Hollowtide.Core
                     if (d2 >= min * min) continue;
                     if (d2 < 1e-6f) { px += o < s ? 0.05f : -0.05f; continue; } // same spot: split by slot order
                     bool otherHolds = HoldsGround(o, ko);
-                    if (holds && !otherHolds) continue;                         // the other one steps aside
+                    // 17 Nov, rules 28 (his night 5: a big one held behind the small ones at his wall, another held by the pack where they come out): right of
+                    // way. A higher rank never gives way to a lower one, holding ground or not; the lower one steps aside, all of the push its own.
+                    int rankDiff = Rules >= RulesRightOfWay ? RankOf(k) - RankOf(ko) : 0;
+                    if (rankDiff > 0) continue;
+                    if (rankDiff == 0 && holds && !otherHolds) continue;        // the other one steps aside
                     bool big = Tramples(k), otherBig = Tramples(ko);
                     if (big && !otherBig) continue;                             // a big boss never gives way to the small ones (it always has a way)
                     float d = (float)Math.Sqrt(d2);
-                    float push = (min + SpacingSlop - d) / d * ((otherHolds && !holds) || (otherBig && !big) ? 1f : 0.5f);
+                    float push = (min + SpacingSlop - d) / d * (rankDiff < 0 || (otherHolds && !holds) || (otherBig && !big) ? 1f : 0.5f);
                     px += dx * push; py += dy * push;
                 }
                 float len2 = px * px + py * py;

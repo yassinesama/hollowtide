@@ -785,6 +785,7 @@ namespace Hollowtide.Game
                     if (shield["blocks"] is JArray blocks) foreach (var bk in blocks) k.ShieldBlocks |= 1 << (int)Damage((string)bk, p.Name + " shield");
                 }
                 k.ShieldBurns = J.B(e, "shieldBurns", false);
+                k.Rank = J.I(e, "rank", -1);   // 17 Nov, right of way
                 k.NoStagger = J.B(e, "noStagger", false);
                 k.FireArrowEverySeconds = J.F(e, "fireArrowEverySeconds", 0);
                 k.FireArrowDrawSeconds = J.F(e, "fireArrowDrawSeconds", 3f);                    // 11 Nov evening: 3 s with the bow drawn

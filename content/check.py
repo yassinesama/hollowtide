@@ -975,6 +975,26 @@ def check_view(folder, label, walk_maps):
     if not hero.get("buildRadius", 0) > 0:
         errors.append("hero: no buildRadius")
 
+    # The build bar (17 Nov, Yassine: "No handwritten plz, have a group based logic"): every building and wall names a group of
+    # bar.json, or "hidden"; ui builds the bar from that alone. Each group's icon is a Buildings picture.
+    bar = load(folder, "bar.json")
+    bar_ids = [g["id"] for g in bar.get("groups", [])]
+    if len(bar_ids) != len(set(bar_ids)) or not 1 <= len(bar_ids) <= 9:
+        errors.append(f"bar.json: groups must be 1 to 9 distinct ids, got {bar_ids}")
+    for gr in bar.get("groups", []):
+        if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "unity", "Assets", "Hollowtide", "UI", "Resources", "Icons", gr.get("icon", "") + ".png")):
+            errors.append(f"bar.json: group {gr['id']} icon {gr.get('icon')}.png is missing")
+    all_rows = dict(rows)
+    all_rows.update(buildings["walls"])
+    for bname, b in all_rows.items():
+        g = b.get("group")
+        if g is None:
+            errors.append(f"{bname}: no bar group (run content/bar_groups.py, or add it there)")
+        elif g != "hidden" and g not in bar_ids:
+            errors.append(f"{bname}: bar group {g} is not in bar.json")
+        if "barOrder" in b and not isinstance(b["barOrder"], (int, float)):
+            errors.append(f"{bname}: barOrder must be a number")
+
     # The grid is halved (8 Nov): a tile is one metre and "tiles" is a building's square side. Belts, bridges and walls
     # are laid tile by tile and carry no side; every other building says its side, the expected one per kind below.
     for bname, b in rows.items():

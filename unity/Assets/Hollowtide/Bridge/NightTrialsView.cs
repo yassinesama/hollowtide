@@ -99,6 +99,8 @@ namespace Hollowtide.Bridge
                         case Hollowtide.Game.PlaceBuilding pb: u.kind = pb.Kind; u.pos = new UnityEngine.Vector2(pb.Pos.x, pb.Pos.y); u.rotation = pb.Rotation; break;
                         case Hollowtide.Game.PlaceWall pw: u.wall = true; u.kind = pw.Kind; u.from = new UnityEngine.Vector2(pw.From.x, pw.From.y); u.to = new UnityEngine.Vector2(pw.To.x, pw.To.y); break;
                         case Hollowtide.Game.RepairWall rw: u.repairId = rw.Id; break;
+                        // rules 27: a belt walked along, its tiles still to lay (ui 7881fed draws them as a pale line); spot stays the sim's first stop.
+                        case Hollowtide.Game.PlaceBelt bl: u.kind = "belt"; u.belt = new List<UnityEngine.Vector2>(bl.Points.Count); foreach (var p in bl.Points) u.belt.Add(new UnityEngine.Vector2(p.x, p.y)); break;
                     }
                     c.BuildQueue.Add(u);
                 }

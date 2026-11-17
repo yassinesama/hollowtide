@@ -9,6 +9,7 @@ namespace Hollowtide.Bridge
         public static bool IsEnemy(int id) => Ids.Kind(id) == Ids.KindEnemy;
         public static bool IsUnit(int id) => Ids.Kind(id) == Ids.KindUnit;
         public static bool IsWall(int id) => Ids.Kind(id) == Ids.KindWall;
+        public static bool IsBuilding(int id) => Ids.Kind(id) == Ids.KindBuilding;
         public static int Slot(int id) => Ids.Slot(id);
         // An enemy's id from its snapshot slot and generation, the same as the sim's events carry.
         public static int Enemy(int slot, int generation) => Ids.Make(generation, Ids.KindEnemy, slot);

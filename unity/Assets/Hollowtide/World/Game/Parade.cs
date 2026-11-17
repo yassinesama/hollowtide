@@ -2334,6 +2334,42 @@ namespace Hollowtide.World
             yield return new WaitForEndOfFrame();
             hud.Select(0);
 
+            // 17 Nov, Yassine: "When a zone tower shoots, I wanna see the zone where it will land": a catapult beside the base, filled,
+            // runners 18 m out; pictured halfway through a rock's flight, its landing circle on the ground (sim ShotLanding 57).
+            yield return host.StartCoroutine(FreeSpot("catapult", 0f));
+            float cx = sx, cy = sy;
+            Debug.Log($"parade {scene}: catapult spot {(why == null ? $"({cx}, {cy})" : "none, the last refusal " + why)}");
+            if (why == null) Send(new PlaceBuilding { kind = "catapult", pos = new Vector2(cx, cy), byPlayer = true }, "catapult");
+            yield return new WaitForSeconds(6f);
+            int catapult = 0; foreach (var b in hud.Game.State.buildings) if (b.kind == "catapult") catapult = b.id;
+            var world = Object.FindFirstObjectByType<WorldGame>();
+            if (catapult == 0 || world == null) Debug.Log($"parade {scene}: no catapult placed (see the refusal line above): the landing circle shot is skipped, not counted");
+            else
+            {
+                Send(new DebugFillHoppers(), "fill");
+                int ended0 = world.LandingCirclesEnded;
+                int thrown = 0; Vector2 landAt = default; float landR = 0f, flight = 0f;
+                void OnThrow(Vector2 at, float r, float s) { thrown++; if (thrown == 1) { landAt = at; landR = r; flight = s; } }
+                WorldGame.LandingCircleThrown += OnThrow;
+                Spawn("runner", cx + 1f, cy + 18f, 6, 1f);
+                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(cx, cy + 12f), 24f);
+                yield return WaitFor(() => thrown > 0, 30f);
+                bool circle = false;
+                if (thrown > 0)
+                {
+                    rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld((cx + landAt.x) / 2f, (cy + landAt.y) / 2f), 20f);
+                    yield return new WaitForSeconds(Mathf.Max(0.2f, flight * 0.5f));
+                    circle = world.LandingCirclesShown > 0;
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "9-catapult-landing-circle.png"));
+                    yield return new WaitForEndOfFrame();
+                    Debug.Log($"parade {scene}: rock thrown to ({landAt.x:0.0}, {landAt.y:0.0}), radius {landR:0.0} m, flight {flight:0.00} s, circles shown {world.LandingCirclesShown}");
+                    yield return new WaitForSeconds(flight + 1.5f);
+                }
+                WorldGame.LandingCircleThrown -= OnThrow;
+                Check("a catapult's rock shows its landing circle until it lands", thrown > 0 && circle && world.LandingCirclesEnded > ended0,
+                    thrown > 0 ? $"{thrown} rocks thrown, circle up mid flight {circle}, circles faded after landing {world.LandingCirclesEnded - ended0}" : "no rock within 30 s");
+            }
+
             // An attack alert arrow (ui: something of his hit out of sight): runners at one of his walls, the camera on the far side.
             var walls = hud.Game.State.walls;
             if (walls.Count > 0)

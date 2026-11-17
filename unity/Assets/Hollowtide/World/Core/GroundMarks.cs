@@ -13,11 +13,11 @@ namespace Hollowtide.World
         public enum Kind { Scorch, FireBurst, FrostRing, Rime, Crystal, DustRing, Crack, Chip, HolyRing, HolyShaft, SpawnRing, SpawnHole,
             Flame, Smoke, IceBlock, IceChip, Star, Wisp, Mist, Fireball, FireTail,
             WarmGlow, Shadow, PurpleGlow, PurpleWisp, Bone, Wing, Spark, WarnRing, Empty, Paused, Heal, TargetArrow, GuideArrow, GuideRing,
-            BloodGlow, MoonGlow }   // 16 Nov, monster forms: the soft glow on the ground under a blood moon body (red) and a full moon one (pale blue)
+            BloodGlow, MoonGlow, LandingRing }   // 16 Nov, monster forms: the soft glow on the ground under a blood moon body (red) and a full moon one (pale blue)
 
         // Pictures that stand up and turn to the camera (the rest lie on the ground), and how tall
         // each is for its width.
-        static bool Upright(Kind k) => k == Kind.Crystal || k == Kind.HolyShaft || k == Kind.Chip || (k >= Kind.Flame && k != Kind.WarmGlow && k != Kind.Shadow && k != Kind.PurpleGlow && k != Kind.WarnRing && k != Kind.BloodGlow && k != Kind.MoonGlow);
+        static bool Upright(Kind k) => k == Kind.Crystal || k == Kind.HolyShaft || k == Kind.Chip || (k >= Kind.Flame && k != Kind.WarmGlow && k != Kind.Shadow && k != Kind.PurpleGlow && k != Kind.WarnRing && k != Kind.BloodGlow && k != Kind.MoonGlow && k != Kind.LandingRing);
         static float Tall(Kind k) => k == Kind.HolyShaft ? 3f : k == Kind.Crystal || k == Kind.Chip ? 1.6f : k == Kind.Flame ? 1.5f : 1f;
 
         // One frame only: a picture drawn this frame and gone the next (the status looks on an
@@ -138,6 +138,9 @@ namespace Hollowtide.World
                 case Kind.GuideRing: return (Ring(0.9f, 0.08f), new Color(1f, 0.82f, 0.2f, 0.9f));
                 case Kind.BloodGlow: return (Disc(0.9f), new Color(1f, 0.08f, 0.05f, 0.55f));
                 case Kind.MoonGlow: return (Disc(0.9f), new Color(0.6f, 0.85f, 1f, 0.6f));   // stronger after the 18:19 pictures (barely seen)
+                // 17 Nov, Yassine: "when a zone tower shoots, I wanna see the zone where it will land ... but have it light":
+                // a thin pale ring at the blast's edge with a faint fill, drawn from the throw until the landing.
+                case Kind.LandingRing: return (LandingTex(), new Color(1f, 0.96f, 0.86f, 0.7f));
                 case Kind.FireTail: return (Hot(), new Color(1f, 0.55f, 0.2f, 0.85f));
                 case Kind.Smoke: return (Disc(0.6f), new Color(0.25f, 0.23f, 0.22f, 0.55f));
                 case Kind.IceBlock: return (Block(), new Color(0.72f, 0.9f, 1f, 0.6f));
@@ -223,6 +226,21 @@ namespace Hollowtide.World
         {
             var t = New(); var px = new Color32[Size * Size];
             for (int y = 0; y < Size; y++) for (int x = 0; x < Size; x++) { float r = R(x, y); float a = Mathf.Clamp01(1f - Mathf.Abs(r - r0) / w); px[y * Size + x] = new Color(1, 1, 1, a * a); }
+            t.SetPixels32(px); t.Apply(); return t;
+        }
+
+        // The landing circle: a thin ring at LandingEdge of the half size, and a faint even fill inside it.
+        public const float LandingEdge = 0.94f;
+        static Texture2D LandingTex()
+        {
+            var t = New(); var px = new Color32[Size * Size];
+            for (int y = 0; y < Size; y++) for (int x = 0; x < Size; x++)
+            {
+                float r = R(x, y);
+                float ring = Mathf.Clamp01(1f - Mathf.Abs(r - LandingEdge) / 0.045f);
+                float fill = r < LandingEdge ? 0.18f : 0f;
+                px[y * Size + x] = new Color(1, 1, 1, Mathf.Max(ring * ring, fill));
+            }
             t.SetPixels32(px); t.Apply(); return t;
         }
 

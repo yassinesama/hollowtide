@@ -190,6 +190,7 @@ namespace Hollowtide.World
                 foreach (Transform child in transform) Destroy(child.gameObject);
                 if (sun != null) Destroy(sun.gameObject);
                 flashes = null;   // its lights were children: made again on the next landing
+                landingCircles.Clear();
                 ready = false;
             }
             if (!ready)
@@ -317,6 +318,7 @@ namespace Hollowtide.World
                     Lightning(cur);
                     WardenSpin(prev, cur);
                     PlayEvents(prev, cur);
+                    LandingCircles(cur);
                     Light(cur);
                     PropLayer.Pulse();   // the bone turrets' glow breathes
                     if (Follow) FollowAction(cur);

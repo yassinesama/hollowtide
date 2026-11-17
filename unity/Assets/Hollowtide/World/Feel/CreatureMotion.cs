@@ -215,6 +215,7 @@ namespace Hollowtide.World
             FeelHooks.FireArrowDraw += FireDraw;
             FeelHooks.Pierced += Pierced;
             FeelHooks.BoltRest += BoltRest;
+            HookVolleys(true);
         }
 
         readonly HitEffects fire, smoke, embers, gloom, dust;
@@ -246,6 +247,7 @@ namespace Hollowtide.World
             FeelHooks.FireArrowDraw -= FireDraw;
             FeelHooks.Pierced -= Pierced;
             FeelHooks.BoltRest -= BoltRest;
+            HookVolleys(false);
             CreatureLook.FlyHeight = 3.6f;
             Clear();
         }
@@ -261,6 +263,7 @@ namespace Hollowtide.World
             rings.Clear();
             chips.Clear();
             lastPierce.Clear();
+            ClearVolleys();
         }
 
         // ---- events
@@ -408,6 +411,7 @@ namespace Hollowtide.World
             foreach (var id in rigs.Keys) if (!seen.Contains(id)) gone.Add(id);
             foreach (var id in gone) { DropCarry(rigs[id]); rigs.Remove(id); }
             Launchers(dt);
+            Volleys(dt);
             Arrows();
             Fallen();
             Rings();

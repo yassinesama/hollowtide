@@ -65,7 +65,6 @@
     {"id": "quarry_rich_4", "kind": "quarry", "pos": [11.0, 29.0], "radius": 1.5, "amount": 450, "purity": 2.0},
     {"id": "coal_near", "kind": "coal", "pos": [-15.0, -17.0], "radius": 2.5, "amount": 600, "purity": 1.0},
     {"id": "iron_north", "kind": "iron", "pos": [-16.0, 28.0], "radius": 2.5, "amount": 750, "purity": 1.0},
-    {"id": "lapis_south", "kind": "lapis", "pos": [-11.0, -29.0], "radius": 2.5, "amount": 750, "purity": 1.0},
     {"id": "copper_east", "kind": "copper", "pos": [9.0, -15.0], "radius": 2.5, "amount": 750, "purity": 1.0},
     {"id": "coal_south", "kind": "coal", "pos": [-3.0, -31.0], "radius": 2.5, "amount": 750, "purity": 1.0},
     {"id": "woods_light_1_1", "kind": "woods", "pos": [-19.0, -21.0], "radius": 1.0, "amount": 40, "purity": 1.0},

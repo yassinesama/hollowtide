@@ -11,21 +11,21 @@
    "comesInSwarms": true,
    "rankedBy": "kills a minute in a swarm of 10",
    "bestTower": {
-    "id": "flame_tower+coal",
-    "label": "Flame tower with coal",
+    "id": "tesla_tower+silver",
+    "label": "Lightning tower with silver",
     "kind": "tower",
     "works": true,
-    "ring": 1,
-    "damagePerHit": 15.0,
-    "multiplier": 1.5,
+    "ring": 2,
+    "damagePerHit": 16.0,
+    "multiplier": 1.0,
     "hitsToKill": 2,
-    "secondsToKillOne": 1.4,
-    "hurtsAtOnce": 10,
-    "crowdKillsPerMinute": 420.0,
+    "secondsToKillOne": 3.8,
+    "hurtsAtOnce": 6,
+    "crowdKillsPerMinute": 96.0,
     "ammoPerKill": 2.0,
-    "ammoPerKillInSwarm": 0.2,
-    "fireLevel": 3,
-    "reason": "Flame tower with coal: 15 a hit against 30 hp, 2 hits, 1.4 s each, 0.2 ammo a kill in a swarm, hurts 10 of a swarm at once"
+    "ammoPerKillInSwarm": 0.33,
+    "fireLevel": 4,
+    "reason": "Lightning tower with silver: 16 a hit against 30 hp, 2 hits, 3.8 s each, 0.33 ammo a kill in a swarm, hurts 6 of a swarm at once"
    },
    "bestUnit": {
     "id": "unit:pyromancer",
@@ -57,9 +57,7 @@
    },
    "useless": [
     "Ballista mast with wood: cannot reach it",
-    "Ballista mast with iron: cannot reach it",
-    "Harpoon pier with iron: cannot reach it",
-    "Harpoon pier with fire pot: cannot reach it"
+    "Ballista mast with iron: cannot reach it"
    ],
    "all": [
     {
@@ -121,38 +119,6 @@
      "fireLevel": 1
     },
     {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 15.0,
-     "multiplier": 1.5,
-     "hitsToKill": 2,
-     "secondsToKillOne": 1.4,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 420.0,
-     "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 0.2,
-     "fireLevel": 3
-    },
-    {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 21.0,
-     "multiplier": 1.5,
-     "hitsToKill": 2,
-     "secondsToKillOne": 1.7,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 360.0,
-     "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 0.2,
-     "fireLevel": 3
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -164,67 +130,6 @@
      "secondsToKillOne": 1.7,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 36.0
-    },
-    {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.5,
-     "hitsToKill": 3,
-     "secondsToKillOne": 1.8,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 33.0,
-     "ammoPerKill": 0.5,
-     "ammoPerKillInSwarm": 0.5,
-     "fireLevel": 1
-    },
-    {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 45.0,
-     "multiplier": 1.5,
-     "hitsToKill": 1,
-     "secondsToKillOne": 1.9,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 277.8,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 0.11,
-     "fireLevel": 2,
-     "measured": {
-      "count": 10,
-      "killed": 6,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 2,
-      "hits": 6,
-      "ammoUsed": 2.0,
-      "reachedCore": 0,
-      "defenderFell": true,
-      "note": null
-     },
-     "measuredLine": "measured: 6 of 10 in 120 s, 2 shots, the defender fell"
-    },
-    {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1,
-     "secondsToKillOne": 2.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 300.0,
-     "ammoPerKill": 0.2,
-     "ammoPerKillInSwarm": 0.02,
-     "fireLevel": 5
     },
     {
      "id": "unit:pyromancer",
@@ -285,22 +190,6 @@
      "crowdKillsPerMinute": 24.0
     },
     {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 9.0,
-     "multiplier": 1.5,
-     "hitsToKill": 4,
-     "secondsToKillOne": 3.3,
-     "hurtsAtOnce": 8,
-     "crowdKillsPerMinute": 144.0,
-     "ammoPerKill": 4.0,
-     "ammoPerKillInSwarm": 0.5,
-     "fireLevel": 4
-    },
-    {
      "id": "tesla_tower+silver",
      "label": "Lightning tower with silver",
      "kind": "tower",
@@ -317,35 +206,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 45.0,
-     "multiplier": 1.5,
-     "hitsToKill": 1,
-     "secondsToKillOne": 4.7,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 115.8,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 0.11,
-     "fireLevel": 2,
-     "measured": {
-      "count": 10,
-      "killed": 6,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 2,
-      "hits": 6,
-      "ammoUsed": 2.0,
-      "reachedCore": 0,
-      "defenderFell": true,
-      "note": null
-     },
-     "measuredLine": "measured: 6 of 10 in 120 s, 2 shots, the defender fell"
-    },
-    {
      "id": "arrow_tower+wood",
      "label": "Arrow tower with wood",
      "kind": "tower",
@@ -360,22 +220,6 @@
      "ammoPerKill": 0.83,
      "ammoPerKillInSwarm": 0.83,
      "fireLevel": 1
-    },
-    {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 12.0,
-     "multiplier": 1.5,
-     "hitsToKill": 3,
-     "secondsToKillOne": 5.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 120.0,
-     "ammoPerKill": 3.0,
-     "ammoPerKillInSwarm": 0.3,
-     "fireLevel": 4
     },
     {
      "id": "catapult+stone",
@@ -419,26 +263,10 @@
      "kind": "tower",
      "works": false,
      "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
     }
    ],
    "lostWhenMeasured": [
-    "Catapult with stone: measured: 5 of 10 in 120 s, 2 shots, the defender fell",
-    "Catapult with fire pot: measured: 6 of 10 in 120 s, 2 shots, the defender fell",
-    "Catapult with ice pot: measured: 6 of 10 in 120 s, 2 shots, the defender fell"
+    "Catapult with stone: measured: 5 of 10 in 120 s, 2 shots, the defender fell"
    ],
    "ring0Note": "on ring 0 maps it has 16 hp and takes physical x1.0: Arrow tower with wood: 4 a hit against 16 hp, 4 hits, 4 s each, 0.67 ammo a kill; Arrow tower with stone arrow: 16 a hit against 16 hp, 1 hit, 1 s each, 0.17 ammo a kill; Hero's sword: 38 a hit against 16 hp, 1 hit, 0.4 s each"
   },
@@ -495,15 +323,7 @@
     "reason": "Hero's bow: 30 a hit against 20 hp, 1 hit, 0.4 s each"
    },
    "useless": [
-    "Flame tower with coal: cannot reach it",
-    "Flame tower with fire pot: cannot reach it",
-    "Frost tower with lapis: cannot reach it",
-    "Frost tower with frost crystal: cannot reach it",
     "Catapult with stone: cannot reach it",
-    "Catapult with fire pot: cannot reach it",
-    "Catapult with ice pot: cannot reach it",
-    "Harpoon pier with iron: cannot reach it",
-    "Harpoon pier with fire pot: cannot reach it",
     "Knight: cannot reach it",
     "Pyromancer: cannot reach it",
     "Hero's sword: cannot reach it"
@@ -603,22 +423,6 @@
      "fireLevel": 4
     },
     {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1,
-     "secondsToKillOne": 1.3,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 450.0,
-     "ammoPerKill": 0.2,
-     "ammoPerKillInSwarm": 0.02,
-     "fireLevel": 5
-    },
-    {
      "id": "arrow_tower+arrow",
      "label": "Arrow tower with arrow",
      "kind": "tower",
@@ -664,22 +468,6 @@
      "crowdKillsPerMinute": 36.0
     },
     {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 3,
-     "secondsToKillOne": 1.8,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 33.0,
-     "ammoPerKill": 0.5,
-     "ammoPerKillInSwarm": 0.5,
-     "fireLevel": 1
-    },
-    {
      "id": "arrow_tower+wood",
      "label": "Arrow tower with wood",
      "kind": "tower",
@@ -696,64 +484,8 @@
      "fireLevel": 1
     },
     {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
      "id": "catapult+stone",
      "label": "Catapult with stone",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
      "kind": "tower",
      "works": false,
      "why": "cannot reach it"
@@ -790,21 +522,21 @@
    "comesInSwarms": true,
    "rankedBy": "kills a minute in a swarm of 10",
    "bestTower": {
-    "id": "frost_tower+lapis",
-    "label": "Frost tower with lapis",
+    "id": "tesla_tower+silver",
+    "label": "Lightning tower with silver",
     "kind": "tower",
     "works": true,
-    "ring": 1,
-    "damagePerHit": 12.0,
-    "multiplier": 2.0,
-    "hitsToKill": 5,
-    "secondsToKillOne": 5.0,
-    "hurtsAtOnce": 8,
-    "crowdKillsPerMinute": 96.0,
-    "ammoPerKill": 5.0,
-    "ammoPerKillInSwarm": 0.62,
+    "ring": 2,
+    "damagePerHit": 16.0,
+    "multiplier": 1.0,
+    "hitsToKill": 4,
+    "secondsToKillOne": 7.5,
+    "hurtsAtOnce": 6,
+    "crowdKillsPerMinute": 48.0,
+    "ammoPerKill": 4.0,
+    "ammoPerKillInSwarm": 0.67,
     "fireLevel": 4,
-    "reason": "Frost tower with lapis: 12 a hit against 60 hp, 5 hits, 5 s each, 0.62 ammo a kill in a swarm, hurts 8 of a swarm at once"
+    "reason": "Lightning tower with silver: 16 a hit against 60 hp, 4 hits, 7.5 s each, 0.67 ammo a kill in a swarm, hurts 6 of a swarm at once"
    },
    "bestUnit": {
     "id": "unit:knight",
@@ -835,14 +567,8 @@
     "reason": "Hero's sword: 38 a hit against 60 hp, 2 hits, 1.3 s each, hurts 4 of a swarm at once"
    },
    "useless": [
-    "Arrow tower with fire arrow: Fire elemental takes no fire",
-    "Flame tower with coal: Fire elemental takes no fire",
-    "Flame tower with fire pot: Fire elemental takes no fire",
-    "Catapult with fire pot: Fire elemental takes no fire",
     "Ballista mast with wood: cannot reach it",
     "Ballista mast with iron: cannot reach it",
-    "Harpoon pier with iron: cannot reach it",
-    "Harpoon pier with fire pot: cannot reach it",
     "Pyromancer: Fire elemental takes no fire"
    ],
    "all": [
@@ -889,22 +615,6 @@
      "fireLevel": 1
     },
     {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 4.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 150.0,
-     "ammoPerKill": 0.4,
-     "ammoPerKillInSwarm": 0.04,
-     "fireLevel": 5
-    },
-    {
      "id": "arrow_tower+iron_arrow",
      "label": "Arrow tower with iron arrow",
      "kind": "tower",
@@ -919,22 +629,6 @@
      "ammoPerKill": 0.83,
      "ammoPerKillInSwarm": 0.42,
      "fireLevel": 1
-    },
-    {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 12.0,
-     "multiplier": 2.0,
-     "hitsToKill": 5,
-     "secondsToKillOne": 5.0,
-     "hurtsAtOnce": 8,
-     "crowdKillsPerMinute": 96.0,
-     "ammoPerKill": 5.0,
-     "ammoPerKillInSwarm": 0.62,
-     "fireLevel": 4
     },
     {
      "id": "tesla_tower+copper",
@@ -966,22 +660,6 @@
      "crowdKillsPerMinute": 12.0
     },
     {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 60.0,
-     "multiplier": 2.0,
-     "hitsToKill": 1,
-     "secondsToKillOne": 7.0,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 77.2,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 0.11,
-     "fireLevel": 2
-    },
-    {
      "id": "arrow_tower+arrow",
      "label": "Arrow tower with arrow",
      "kind": "tower",
@@ -996,22 +674,6 @@
      "ammoPerKill": 8.0,
      "ammoPerKillInSwarm": 8.0,
      "fireLevel": 1
-    },
-    {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 16.0,
-     "multiplier": 2.0,
-     "hitsToKill": 4,
-     "secondsToKillOne": 7.5,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 80.0,
-     "ammoPerKill": 4.0,
-     "ammoPerKillInSwarm": 0.4,
-     "fireLevel": 4
     },
     {
      "id": "tesla_tower+silver",
@@ -1075,34 +737,6 @@
      "fireLevel": 1
     },
     {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": false,
-     "why": "Fire elemental takes no fire"
-    },
-    {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": false,
-     "why": "Fire elemental takes no fire"
-    },
-    {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": false,
-     "why": "Fire elemental takes no fire"
-    },
-    {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": false,
-     "why": "Fire elemental takes no fire"
-    },
-    {
      "id": "ballista_mast+wood",
      "label": "Ballista mast with wood",
      "kind": "tower",
@@ -1112,20 +746,6 @@
     {
      "id": "ballista_mast+iron",
      "label": "Ballista mast with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
      "kind": "tower",
      "works": false,
      "why": "cannot reach it"
@@ -1196,14 +816,8 @@
     "Arrow tower with wood: Armoured husk takes no physical",
     "Arrow tower with stone arrow: Armoured husk takes no physical",
     "Arrow tower with arrow: Armoured husk takes no physical",
-    "Arrow tower with fire arrow: Armoured husk takes no fire",
-    "Flame tower with coal: Armoured husk takes no fire",
-    "Flame tower with fire pot: Armoured husk takes no fire",
-    "Catapult with fire pot: Armoured husk takes no fire",
     "Ballista mast with wood: cannot reach it",
     "Ballista mast with iron: cannot reach it",
-    "Harpoon pier with iron: cannot reach it",
-    "Harpoon pier with fire pot: cannot reach it",
     "Knight: Armoured husk takes no physical",
     "Pyromancer: Armoured husk takes no fire",
     "Hero's sword: Armoured husk takes no physical"
@@ -1255,22 +869,6 @@
      "fireLevel": 4
     },
     {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 5,
-     "secondsToKillOne": 10.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 60.0,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 0.1,
-     "fireLevel": 5
-    },
-    {
      "id": "tesla_tower+silver",
      "label": "Lightning tower with silver",
      "kind": "tower",
@@ -1316,54 +914,6 @@
      "fireLevel": 2
     },
     {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 25,
-     "secondsToKillOne": 25.0,
-     "hurtsAtOnce": 8,
-     "crowdKillsPerMinute": 19.2,
-     "ammoPerKill": 25.0,
-     "ammoPerKillInSwarm": 3.12,
-     "fireLevel": 4
-    },
-    {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 5,
-     "secondsToKillOne": 35.0,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 15.4,
-     "ammoPerKill": 5.0,
-     "ammoPerKillInSwarm": 0.56,
-     "fireLevel": 2
-    },
-    {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 19,
-     "secondsToKillOne": 37.5,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 16.0,
-     "ammoPerKill": 19.0,
-     "ammoPerKillInSwarm": 1.9,
-     "fireLevel": 4
-    },
-    {
      "id": "arrow_tower+wood",
      "label": "Arrow tower with wood",
      "kind": "tower",
@@ -1385,34 +935,6 @@
      "why": "Armoured husk takes no physical"
     },
     {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": false,
-     "why": "Armoured husk takes no fire"
-    },
-    {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": false,
-     "why": "Armoured husk takes no fire"
-    },
-    {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": false,
-     "why": "Armoured husk takes no fire"
-    },
-    {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": false,
-     "why": "Armoured husk takes no fire"
-    },
-    {
      "id": "ballista_mast+wood",
      "label": "Ballista mast with wood",
      "kind": "tower",
@@ -1422,20 +944,6 @@
     {
      "id": "ballista_mast+iron",
      "label": "Ballista mast with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
      "kind": "tower",
      "works": false,
      "why": "cannot reach it"
@@ -1472,21 +980,21 @@
    "comesInSwarms": false,
    "rankedBy": "seconds to kill one",
    "bestTower": {
-    "id": "flame_tower+coal",
-    "label": "Flame tower with coal",
+    "id": "arrow_tower+stone_arrow",
+    "label": "Arrow tower with stone arrow",
     "kind": "tower",
     "works": true,
-    "ring": 1,
-    "damagePerHit": 20.0,
-    "multiplier": 2.0,
-    "hitsToKill": 4,
-    "secondsToKillOne": 2.9,
-    "hurtsAtOnce": 10,
-    "crowdKillsPerMinute": 210.0,
-    "ammoPerKill": 4.0,
-    "ammoPerKillInSwarm": 0.4,
-    "fireLevel": 3,
-    "reason": "Flame tower with coal: 20 a hit against 80 hp, 4 hits, 2.9 s each, 4 ammo a kill"
+    "ring": 0,
+    "damagePerHit": 16.0,
+    "multiplier": 1.0,
+    "hitsToKill": 5,
+    "secondsToKillOne": 5.0,
+    "hurtsAtOnce": 1,
+    "crowdKillsPerMinute": 12.0,
+    "ammoPerKill": 0.83,
+    "ammoPerKillInSwarm": 0.83,
+    "fireLevel": 1,
+    "reason": "Arrow tower with stone arrow: 16 a hit against 80 hp, 5 hits, 5 s each, 0.83 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:pyromancer",
@@ -1517,13 +1025,8 @@
     "reason": "Hero's sword: 38 a hit against 80 hp, 3 hits, 1.8 s each"
    },
    "useless": [
-    "Frost tower with lapis: Ice elemental takes no frost",
-    "Frost tower with frost crystal: Ice elemental takes no frost",
-    "Catapult with ice pot: Ice elemental takes no frost",
     "Ballista mast with wood: cannot reach it",
-    "Ballista mast with iron: cannot reach it",
-    "Harpoon pier with iron: cannot reach it",
-    "Harpoon pier with fire pot: cannot reach it"
+    "Ballista mast with iron: cannot reach it"
    ],
    "all": [
     {
@@ -1553,70 +1056,6 @@
      "crowdKillsPerMinute": 24.0
     },
     {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 20.0,
-     "multiplier": 2.0,
-     "hitsToKill": 4,
-     "secondsToKillOne": 2.9,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 210.0,
-     "ammoPerKill": 4.0,
-     "ammoPerKillInSwarm": 0.4,
-     "fireLevel": 3
-    },
-    {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 28.0,
-     "multiplier": 2.0,
-     "hitsToKill": 3,
-     "secondsToKillOne": 3.3,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 180.0,
-     "ammoPerKill": 3.0,
-     "ammoPerKillInSwarm": 0.3,
-     "fireLevel": 3
-    },
-    {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 16.0,
-     "multiplier": 2.0,
-     "hitsToKill": 5,
-     "secondsToKillOne": 3.6,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 16.5,
-     "ammoPerKill": 0.83,
-     "ammoPerKillInSwarm": 0.83,
-     "fireLevel": 1
-    },
-    {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 60.0,
-     "multiplier": 2.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 3.9,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 138.9,
-     "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 0.22,
-     "fireLevel": 2
-    },
-    {
      "id": "unit:pyromancer",
      "label": "Pyromancer",
      "kind": "unit",
@@ -1644,22 +1083,6 @@
      "ammoPerKill": 0.83,
      "ammoPerKillInSwarm": 0.83,
      "fireLevel": 1
-    },
-    {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 3,
-     "secondsToKillOne": 5.3,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 112.5,
-     "ammoPerKill": 0.6,
-     "ammoPerKillInSwarm": 0.06,
-     "fireLevel": 5
     },
     {
      "id": "arrow_tower+iron_arrow",
@@ -1784,27 +1207,6 @@
      "fireLevel": 1
     },
     {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": false,
-     "why": "Ice elemental takes no frost"
-    },
-    {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": false,
-     "why": "Ice elemental takes no frost"
-    },
-    {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": false,
-     "why": "Ice elemental takes no frost"
-    },
-    {
      "id": "ballista_mast+wood",
      "label": "Ballista mast with wood",
      "kind": "tower",
@@ -1814,20 +1216,6 @@
     {
      "id": "ballista_mast+iron",
      "label": "Ballista mast with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
      "kind": "tower",
      "works": false,
      "why": "cannot reach it"
@@ -1843,34 +1231,21 @@
    "comesInSwarms": false,
    "rankedBy": "seconds to kill one",
    "bestTower": {
-    "id": "catapult+fire_pot",
-    "label": "Catapult with fire pot",
+    "id": "tesla_tower+copper",
+    "label": "Lightning tower with copper",
     "kind": "tower",
     "works": true,
     "ring": 2,
-    "damagePerHit": 45.0,
-    "multiplier": 1.5,
-    "hitsToKill": 2,
-    "secondsToKillOne": 2.13,
-    "hurtsAtOnce": 9,
-    "crowdKillsPerMinute": 119.1,
-    "ammoPerKill": 2.0,
-    "ammoPerKillInSwarm": 0.22,
-    "fireLevel": 2,
-    "measured": {
-     "count": 10,
-     "killed": 10,
-     "allDead": true,
-     "seconds": 21.3,
-     "shots": 4,
-     "hits": 10,
-     "ammoUsed": 4.0,
-     "reachedCore": 0,
-     "defenderFell": false,
-     "note": null
-    },
-    "measuredLine": "measured: 10 of 10 in 21.3 s, 4 shots",
-    "reason": "Catapult with fire pot: measured: 10 of 10 in 21.3 s, 4 shots"
+    "damagePerHit": 24.0,
+    "multiplier": 2.0,
+    "hitsToKill": 3,
+    "secondsToKillOne": 2.9,
+    "hurtsAtOnce": 3,
+    "crowdKillsPerMinute": 61.7,
+    "ammoPerKill": 3.0,
+    "ammoPerKillInSwarm": 1.0,
+    "fireLevel": 4,
+    "reason": "Lightning tower with copper: 24 a hit against 70 hp, 3 hits, 2.9 s each, 3 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:pyromancer",
@@ -1892,13 +1267,9 @@
     "Arrow tower with stone arrow: Ghost takes no physical",
     "Arrow tower with arrow: Ghost takes no physical",
     "Arrow tower with iron arrow: Ghost takes no pierce",
-    "Lightning tower with copper: Ghost takes no lightning",
-    "Lightning tower with silver: Ghost takes no lightning",
     "Catapult with stone: Ghost takes no rock",
     "Ballista mast with wood: cannot reach it",
     "Ballista mast with iron: cannot reach it",
-    "Harpoon pier with iron: cannot reach it",
-    "Harpoon pier with fire pot: cannot reach it",
     "Archer: Ghost takes no pierce",
     "Knight: Ghost takes no physical",
     "Hero's bow: Ghost takes no pierce",
@@ -1906,126 +1277,36 @@
    ],
    "all": [
     {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
+     "id": "tesla_tower+copper",
+     "label": "Lightning tower with copper",
      "kind": "tower",
      "works": true,
      "ring": 2,
-     "damagePerHit": 45.0,
-     "multiplier": 1.5,
-     "hitsToKill": 2,
-     "secondsToKillOne": 2.13,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 119.1,
-     "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 0.22,
-     "fireLevel": 2,
-     "measured": {
-      "count": 10,
-      "killed": 10,
-      "allDead": true,
-      "seconds": 21.3,
-      "shots": 4,
-      "hits": 10,
-      "ammoUsed": 4.0,
-      "reachedCore": 0,
-      "defenderFell": false,
-      "note": null
-     },
-     "measuredLine": "measured: 10 of 10 in 21.3 s, 4 shots"
-    },
-    {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 60.0,
+     "damagePerHit": 24.0,
      "multiplier": 2.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 2.3,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 257.1,
-     "ammoPerKill": 0.4,
-     "ammoPerKillInSwarm": 0.04,
-     "fireLevel": 5
+     "hitsToKill": 3,
+     "secondsToKillOne": 2.9,
+     "hurtsAtOnce": 3,
+     "crowdKillsPerMinute": 61.7,
+     "ammoPerKill": 3.0,
+     "ammoPerKillInSwarm": 1.0,
+     "fireLevel": 4
     },
     {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
+     "id": "tesla_tower+silver",
+     "label": "Lightning tower with silver",
      "kind": "tower",
      "works": true,
      "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
+     "damagePerHit": 32.0,
+     "multiplier": 2.0,
      "hitsToKill": 3,
-     "secondsToKillOne": 2.85,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 33.1,
+     "secondsToKillOne": 4.4,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 82.3,
      "ammoPerKill": 3.0,
-     "ammoPerKillInSwarm": 0.33,
-     "fireLevel": 2,
-     "measured": {
-      "count": 10,
-      "killed": 10,
-      "allDead": true,
-      "seconds": 28.5,
-      "shots": 6,
-      "hits": 30,
-      "ammoUsed": 6.0,
-      "reachedCore": 0,
-      "defenderFell": false,
-      "note": null
-     },
-     "measuredLine": "measured: 10 of 10 in 28.5 s, 6 shots"
-    },
-    {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 15.0,
-     "multiplier": 1.5,
-     "hitsToKill": 5,
-     "secondsToKillOne": 3.3,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 180.0,
-     "ammoPerKill": 5.0,
      "ammoPerKillInSwarm": 0.5,
-     "fireLevel": 3
-    },
-    {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 21.0,
-     "multiplier": 1.5,
-     "hitsToKill": 4,
-     "secondsToKillOne": 3.9,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 154.3,
-     "ammoPerKill": 4.0,
-     "ammoPerKillInSwarm": 0.4,
-     "fireLevel": 3
-    },
-    {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.5,
-     "hitsToKill": 6,
-     "secondsToKillOne": 4.2,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 14.1,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 1.0,
-     "fireLevel": 1
+     "fireLevel": 4
     },
     {
      "id": "unit:pyromancer",
@@ -2039,38 +1320,6 @@
      "secondsToKillOne": 5.2,
      "hurtsAtOnce": 5,
      "crowdKillsPerMinute": 57.9
-    },
-    {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 12,
-     "secondsToKillOne": 11.7,
-     "hurtsAtOnce": 8,
-     "crowdKillsPerMinute": 41.1,
-     "ammoPerKill": 12.0,
-     "ammoPerKillInSwarm": 1.5,
-     "fireLevel": 4
-    },
-    {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 9,
-     "secondsToKillOne": 17.5,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 34.3,
-     "ammoPerKill": 9.0,
-     "ammoPerKillInSwarm": 0.9,
-     "fireLevel": 4
     },
     {
      "id": "arrow_tower+wood",
@@ -2101,20 +1350,6 @@
      "why": "Ghost takes no pierce"
     },
     {
-     "id": "tesla_tower+copper",
-     "label": "Lightning tower with copper",
-     "kind": "tower",
-     "works": false,
-     "why": "Ghost takes no lightning"
-    },
-    {
-     "id": "tesla_tower+silver",
-     "label": "Lightning tower with silver",
-     "kind": "tower",
-     "works": false,
-     "why": "Ghost takes no lightning"
-    },
-    {
      "id": "catapult+stone",
      "label": "Catapult with stone",
      "kind": "tower",
@@ -2131,20 +1366,6 @@
     {
      "id": "ballista_mast+iron",
      "label": "Ballista mast with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
      "kind": "tower",
      "works": false,
      "why": "cannot reach it"
@@ -2233,17 +1454,8 @@
     "reason": "Hero's sword: 9.5 a hit against 600 hp, 64 hits, 52.6 s each"
    },
    "useless": [
-    "Arrow tower with fire arrow: Golem takes no fire",
-    "Flame tower with coal: Golem takes no fire",
-    "Flame tower with fire pot: Golem takes no fire",
-    "Frost tower with lapis: Golem takes no frost",
-    "Frost tower with frost crystal: Golem takes no frost",
-    "Catapult with fire pot: Golem takes no fire",
-    "Catapult with ice pot: Golem takes no frost",
     "Ballista mast with wood: cannot reach it",
     "Ballista mast with iron: cannot reach it",
-    "Harpoon pier with iron: cannot reach it",
-    "Harpoon pier with fire pot: cannot reach it",
     "Pyromancer: Golem takes no fire"
    ],
    "all": [
@@ -2320,22 +1532,6 @@
      "secondsToKillOne": 75.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.8
-    },
-    {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 15.0,
-     "multiplier": 0.5,
-     "hitsToKill": 40,
-     "secondsToKillOne": 80.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 7.5,
-     "ammoPerKill": 8.0,
-     "ammoPerKillInSwarm": 0.8,
-     "fireLevel": 5
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -2428,55 +1624,6 @@
      "fireLevel": 1
     },
     {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": false,
-     "why": "Golem takes no fire"
-    },
-    {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": false,
-     "why": "Golem takes no fire"
-    },
-    {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": false,
-     "why": "Golem takes no fire"
-    },
-    {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": false,
-     "why": "Golem takes no frost"
-    },
-    {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": false,
-     "why": "Golem takes no frost"
-    },
-    {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": false,
-     "why": "Golem takes no fire"
-    },
-    {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": false,
-     "why": "Golem takes no frost"
-    },
-    {
      "id": "ballista_mast+wood",
      "label": "Ballista mast with wood",
      "kind": "tower",
@@ -2486,20 +1633,6 @@
     {
      "id": "ballista_mast+iron",
      "label": "Ballista mast with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
      "kind": "tower",
      "works": false,
      "why": "cannot reach it"
@@ -2522,21 +1655,21 @@
    "comesInSwarms": false,
    "rankedBy": "seconds to kill one",
    "bestTower": {
-    "id": "flame_tower+coal",
-    "label": "Flame tower with coal",
+    "id": "tesla_tower+copper",
+    "label": "Lightning tower with copper",
     "kind": "tower",
     "works": true,
-    "ring": 1,
-    "damagePerHit": 10.0,
+    "ring": 2,
+    "damagePerHit": 12.0,
     "multiplier": 1.0,
-    "hitsToKill": 45,
-    "secondsToKillOne": 32.1,
-    "hurtsAtOnce": 10,
-    "crowdKillsPerMinute": 18.7,
-    "ammoPerKill": 45.0,
-    "ammoPerKillInSwarm": 4.5,
-    "fireLevel": 3,
-    "reason": "Flame tower with coal: 10 a hit against 450 hp, 45 hits, 32.1 s each, 45 ammo a kill"
+    "hitsToKill": 38,
+    "secondsToKillOne": 37.5,
+    "hurtsAtOnce": 3,
+    "crowdKillsPerMinute": 4.8,
+    "ammoPerKill": 38.0,
+    "ammoPerKillInSwarm": 12.67,
+    "fireLevel": 4,
+    "reason": "Lightning tower with copper: 12 a hit against 450 hp, 38 hits, 37.5 s each, 38 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:pyromancer",
@@ -2568,9 +1701,7 @@
    },
    "useless": [
     "Ballista mast with wood: cannot reach it",
-    "Ballista mast with iron: cannot reach it",
-    "Harpoon pier with iron: cannot reach it",
-    "Harpoon pier with fire pot: cannot reach it"
+    "Ballista mast with iron: cannot reach it"
    ],
    "all": [
     {
@@ -2600,54 +1731,6 @@
      "crowdKillsPerMinute": 12.2
     },
     {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 45.0,
-     "multiplier": 1.5,
-     "hitsToKill": 10,
-     "secondsToKillOne": 20.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 30.0,
-     "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 0.2,
-     "fireLevel": 5
-    },
-    {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 10.0,
-     "multiplier": 1.0,
-     "hitsToKill": 45,
-     "secondsToKillOne": 32.1,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 18.7,
-     "ammoPerKill": 45.0,
-     "ammoPerKillInSwarm": 4.5,
-     "fireLevel": 3
-    },
-    {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 14.0,
-     "multiplier": 1.0,
-     "hitsToKill": 33,
-     "secondsToKillOne": 37.5,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 16.0,
-     "ammoPerKill": 33.0,
-     "ammoPerKillInSwarm": 3.3,
-     "fireLevel": 3
-    },
-    {
      "id": "tesla_tower+copper",
      "label": "Lightning tower with copper",
      "kind": "tower",
@@ -2664,22 +1747,6 @@
      "fireLevel": 4
     },
     {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 57,
-     "secondsToKillOne": 40.9,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 1.5,
-     "ammoPerKill": 9.5,
-     "ammoPerKillInSwarm": 9.5,
-     "fireLevel": 1
-    },
-    {
      "id": "arrow_tower+iron_arrow",
      "label": "Arrow tower with iron arrow",
      "kind": "tower",
@@ -2694,22 +1761,6 @@
      "ammoPerKill": 7.17,
      "ammoPerKillInSwarm": 3.58,
      "fireLevel": 1
-    },
-    {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 15,
-     "secondsToKillOne": 43.7,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 12.3,
-     "ammoPerKill": 15.0,
-     "ammoPerKillInSwarm": 1.67,
-     "fireLevel": 2
     },
     {
      "id": "unit:pyromancer",
@@ -2773,22 +1824,6 @@
      "fireLevel": 4
     },
     {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 75,
-     "secondsToKillOne": 75.0,
-     "hurtsAtOnce": 8,
-     "crowdKillsPerMinute": 6.4,
-     "ammoPerKill": 75.0,
-     "ammoPerKillInSwarm": 9.38,
-     "fireLevel": 4
-    },
-    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -2815,22 +1850,6 @@
      "crowdKillsPerMinute": 0.8
     },
     {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 15,
-     "secondsToKillOne": 104.9,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 5.1,
-     "ammoPerKill": 15.0,
-     "ammoPerKillInSwarm": 1.67,
-     "fireLevel": 2
-    },
-    {
      "id": "arrow_tower+arrow",
      "label": "Arrow tower with arrow",
      "kind": "tower",
@@ -2845,22 +1864,6 @@
      "ammoPerKill": 113.0,
      "ammoPerKillInSwarm": 113.0,
      "fireLevel": 1
-    },
-    {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 57,
-     "secondsToKillOne": 112.5,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 5.3,
-     "ammoPerKill": 57.0,
-     "ammoPerKillInSwarm": 5.7,
-     "fireLevel": 4
     },
     {
      "id": "arrow_tower+wood",
@@ -2888,20 +1891,6 @@
     {
      "id": "ballista_mast+iron",
      "label": "Ballista mast with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
      "kind": "tower",
      "works": false,
      "why": "cannot reach it"
@@ -2976,9 +1965,7 @@
    },
    "useless": [
     "Ballista mast with wood: cannot reach it",
-    "Ballista mast with iron: cannot reach it",
-    "Harpoon pier with iron: cannot reach it",
-    "Harpoon pier with fire pot: cannot reach it"
+    "Ballista mast with iron: cannot reach it"
    ],
    "all": [
     {
@@ -3037,35 +2024,6 @@
      "measuredLine": "measured: killed it in 75.5 s, 75 shots"
     },
     {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 40,
-     "secondsToKillOne": 80.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 7.5,
-     "ammoPerKill": 8.0,
-     "ammoPerKillInSwarm": 0.8,
-     "fireLevel": 5,
-     "measured": {
-      "count": 1,
-      "killed": 1,
-      "allDead": true,
-      "seconds": 81.2,
-      "shots": 40,
-      "hits": 40,
-      "ammoUsed": 8.0,
-      "reachedCore": 0,
-      "defenderFell": false,
-      "note": null
-     },
-     "measuredLine": "measured: killed it in 81.2 s, 40 shots"
-    },
-    {
      "id": "arrow_tower+iron_arrow",
      "label": "Arrow tower with iron arrow",
      "kind": "tower",
@@ -3088,35 +2046,6 @@
       "shots": 86,
       "hits": 86,
       "ammoUsed": 8.6,
-      "reachedCore": 0,
-      "defenderFell": false,
-      "note": null
-     },
-     "measuredLine": "measured: killed it in 86.5 s, 86 shots"
-    },
-    {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 10.0,
-     "multiplier": 1.0,
-     "hitsToKill": 120,
-     "secondsToKillOne": 86.5,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 7.0,
-     "ammoPerKill": 120.0,
-     "ammoPerKillInSwarm": 12.0,
-     "fireLevel": 3,
-     "measured": {
-      "count": 1,
-      "killed": 1,
-      "allDead": true,
-      "seconds": 86.5,
-      "shots": 86,
-      "hits": 86,
-      "ammoUsed": 86.0,
       "reachedCore": 0,
       "defenderFell": false,
       "note": null
@@ -3164,93 +2093,6 @@
       "note": null
      },
      "measuredLine": "measured: killed it in 100.2 s, 100 shots"
-    },
-    {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 14.0,
-     "multiplier": 1.0,
-     "hitsToKill": 86,
-     "secondsToKillOne": 101.9,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 6.0,
-     "ammoPerKill": 86.0,
-     "ammoPerKillInSwarm": 8.6,
-     "fireLevel": 3,
-     "measured": {
-      "count": 1,
-      "killed": 1,
-      "allDead": true,
-      "seconds": 101.9,
-      "shots": 50,
-      "hits": 50,
-      "ammoUsed": 50.0,
-      "reachedCore": 0,
-      "defenderFell": false,
-      "note": null
-     },
-     "measuredLine": "measured: killed it in 101.9 s, 50 shots"
-    },
-    {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 150,
-     "secondsToKillOne": 110.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.5,
-     "ammoPerKill": 25.0,
-     "ammoPerKillInSwarm": 25.0,
-     "fireLevel": 1,
-     "measured": {
-      "count": 1,
-      "killed": 1,
-      "allDead": true,
-      "seconds": 110.5,
-      "shots": 110,
-      "hits": 110,
-      "ammoUsed": 11.0,
-      "reachedCore": 0,
-      "defenderFell": false,
-      "note": null
-     },
-     "measuredLine": "measured: killed it in 110.5 s, 110 shots"
-    },
-    {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 40,
-     "secondsToKillOne": 117.1,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 4.6,
-     "ammoPerKill": 40.0,
-     "ammoPerKillInSwarm": 4.44,
-     "fireLevel": 2,
-     "measured": {
-      "count": 1,
-      "killed": 1,
-      "allDead": true,
-      "seconds": 117.1,
-      "shots": 24,
-      "hits": 23,
-      "ammoUsed": 24.0,
-      "reachedCore": 0,
-      "defenderFell": false,
-      "note": null
-     },
-     "measuredLine": "measured: killed it in 117.1 s, 24 shots"
     },
     {
      "id": "unit:pyromancer",
@@ -3337,35 +2179,6 @@
      "crowdKillsPerMinute": 0.4
     },
     {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 200,
-     "secondsToKillOne": 200.0,
-     "hurtsAtOnce": 8,
-     "crowdKillsPerMinute": 2.4,
-     "ammoPerKill": 200.0,
-     "ammoPerKillInSwarm": 25.0,
-     "fireLevel": 4,
-     "measured": {
-      "count": 1,
-      "killed": 0,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 119,
-      "hits": 117,
-      "ammoUsed": 119.0,
-      "reachedCore": 0,
-      "defenderFell": false,
-      "note": null
-     },
-     "measuredLine": "measured: did not kill it in 120 s, 119 shots"
-    },
-    {
      "id": "catapult+stone",
      "label": "Catapult with stone",
      "kind": "tower",
@@ -3388,35 +2201,6 @@
       "shots": 24,
       "hits": 23,
       "ammoUsed": 12.0,
-      "reachedCore": 0,
-      "defenderFell": false,
-      "note": null
-     },
-     "measuredLine": "measured: did not kill it in 120 s, 24 shots"
-    },
-    {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 40,
-     "secondsToKillOne": 279.7,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 1.9,
-     "ammoPerKill": 40.0,
-     "ammoPerKillInSwarm": 4.44,
-     "fireLevel": 2,
-     "measured": {
-      "count": 1,
-      "killed": 0,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 24,
-      "hits": 23,
-      "ammoUsed": 24.0,
       "reachedCore": 0,
       "defenderFell": false,
       "note": null
@@ -3453,35 +2237,6 @@
      "measuredLine": "measured: did not kill it in 120 s, 119 shots"
     },
     {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 150,
-     "secondsToKillOne": 300.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 2.0,
-     "ammoPerKill": 150.0,
-     "ammoPerKillInSwarm": 15.0,
-     "fireLevel": 4,
-     "measured": {
-      "count": 1,
-      "killed": 0,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 58,
-      "hits": 57,
-      "ammoUsed": 58.0,
-      "reachedCore": 0,
-      "defenderFell": false,
-      "note": null
-     },
-     "measuredLine": "measured: did not kill it in 120 s, 58 shots"
-    },
-    {
      "id": "ballista_mast+wood",
      "label": "Ballista mast with wood",
      "kind": "tower",
@@ -3494,30 +2249,13 @@
      "kind": "tower",
      "works": false,
      "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
     }
    ],
    "lostWhenMeasured": [
     "Arrow tower with wood: measured: did not kill it in 120 s, 119 shots",
     "Arrow tower with arrow: measured: did not kill it in 120 s, 119 shots",
-    "Frost tower with lapis: measured: did not kill it in 120 s, 119 shots",
-    "Frost tower with frost crystal: measured: did not kill it in 120 s, 58 shots",
     "Lightning tower with silver: measured: did not kill it in 120 s, 58 shots",
-    "Catapult with stone: measured: did not kill it in 120 s, 24 shots",
-    "Catapult with ice pot: measured: did not kill it in 120 s, 24 shots"
+    "Catapult with stone: measured: did not kill it in 120 s, 24 shots"
    ]
   },
   "rift_ox": {
@@ -3574,9 +2312,7 @@
    },
    "useless": [
     "Ballista mast with wood: cannot reach it",
-    "Ballista mast with iron: cannot reach it",
-    "Harpoon pier with iron: cannot reach it",
-    "Harpoon pier with fire pot: cannot reach it"
+    "Ballista mast with iron: cannot reach it"
    ],
    "all": [
     {
@@ -3635,22 +2371,6 @@
      "fireLevel": 1
     },
     {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 67,
-     "secondsToKillOne": 133.3,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 4.5,
-     "ammoPerKill": 13.4,
-     "ammoPerKillInSwarm": 1.34,
-     "fireLevel": 5
-    },
-    {
      "id": "arrow_tower+iron_arrow",
      "label": "Arrow tower with iron arrow",
      "kind": "tower",
@@ -3665,38 +2385,6 @@
      "ammoPerKill": 23.83,
      "ammoPerKillInSwarm": 11.92,
      "fireLevel": 1
-    },
-    {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 10.0,
-     "multiplier": 1.0,
-     "hitsToKill": 200,
-     "secondsToKillOne": 142.9,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 4.2,
-     "ammoPerKill": 200.0,
-     "ammoPerKillInSwarm": 20.0,
-     "fireLevel": 3
-    },
-    {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 14.0,
-     "multiplier": 1.0,
-     "hitsToKill": 143,
-     "secondsToKillOne": 166.7,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 3.6,
-     "ammoPerKill": 143.0,
-     "ammoPerKillInSwarm": 14.3,
-     "fireLevel": 3
     },
     {
      "id": "tesla_tower+copper",
@@ -3739,38 +2427,6 @@
       "note": null
      },
      "measuredLine": "measured: did not kill it in 120 s, the defender fell"
-    },
-    {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 250,
-     "secondsToKillOne": 181.8,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.3,
-     "ammoPerKill": 41.67,
-     "ammoPerKillInSwarm": 41.67,
-     "fireLevel": 1
-    },
-    {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 67,
-     "secondsToKillOne": 194.4,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 2.8,
-     "ammoPerKill": 67.0,
-     "ammoPerKillInSwarm": 7.44,
-     "fireLevel": 2
     },
     {
      "id": "unit:pyromancer",
@@ -3831,22 +2487,6 @@
      "crowdKillsPerMinute": 0.2
     },
     {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 334,
-     "secondsToKillOne": 333.3,
-     "hurtsAtOnce": 8,
-     "crowdKillsPerMinute": 1.4,
-     "ammoPerKill": 334.0,
-     "ammoPerKillInSwarm": 41.75,
-     "fireLevel": 4
-    },
-    {
      "id": "catapult+stone",
      "label": "Catapult with stone",
      "kind": "tower",
@@ -3860,22 +2500,6 @@
      "crowdKillsPerMinute": 1.0,
      "ammoPerKill": 25.0,
      "ammoPerKillInSwarm": 4.17,
-     "fireLevel": 2
-    },
-    {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 67,
-     "secondsToKillOne": 466.2,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 1.2,
-     "ammoPerKill": 67.0,
-     "ammoPerKillInSwarm": 7.44,
      "fireLevel": 2
     },
     {
@@ -3895,22 +2519,6 @@
      "fireLevel": 1
     },
     {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 250,
-     "secondsToKillOne": 500.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 1.2,
-     "ammoPerKill": 250.0,
-     "ammoPerKillInSwarm": 25.0,
-     "fireLevel": 4
-    },
-    {
      "id": "ballista_mast+wood",
      "label": "Ballista mast with wood",
      "kind": "tower",
@@ -3920,20 +2528,6 @@
     {
      "id": "ballista_mast+iron",
      "label": "Ballista mast with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
      "kind": "tower",
      "works": false,
      "why": "cannot reach it"
@@ -3952,21 +2546,21 @@
    "comesInSwarms": false,
    "rankedBy": "seconds to kill one",
    "bestTower": {
-    "id": "frost_tower+lapis",
-    "label": "Frost tower with lapis",
+    "id": "arrow_tower+stone_arrow",
+    "label": "Arrow tower with stone arrow",
     "kind": "tower",
     "works": true,
-    "ring": 1,
-    "damagePerHit": 18.0,
-    "multiplier": 3.0,
-    "hitsToKill": 134,
-    "secondsToKillOne": 133.3,
-    "hurtsAtOnce": 8,
-    "crowdKillsPerMinute": 3.6,
-    "ammoPerKill": 134.0,
-    "ammoPerKillInSwarm": 16.75,
-    "fireLevel": 4,
-    "reason": "Frost tower with lapis: 18 a hit against 2400 hp, 134 hits, 133.3 s each, 134 ammo a kill"
+    "ring": 0,
+    "damagePerHit": 16.0,
+    "multiplier": 1.0,
+    "hitsToKill": 150,
+    "secondsToKillOne": 150.0,
+    "hurtsAtOnce": 1,
+    "crowdKillsPerMinute": 0.4,
+    "ammoPerKill": 25.0,
+    "ammoPerKillInSwarm": 25.0,
+    "fireLevel": 1,
+    "reason": "Arrow tower with stone arrow: 16 a hit against 2400 hp, 150 hits, 150 s each, 25 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:archer",
@@ -3998,9 +2592,7 @@
    },
    "useless": [
     "Ballista mast with wood: cannot reach it",
-    "Ballista mast with iron: cannot reach it",
-    "Harpoon pier with iron: cannot reach it",
-    "Harpoon pier with fire pot: cannot reach it"
+    "Ballista mast with iron: cannot reach it"
    ],
    "all": [
     {
@@ -4043,22 +2635,6 @@
      "crowdKillsPerMinute": 0.8
     },
     {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 18.0,
-     "multiplier": 3.0,
-     "hitsToKill": 134,
-     "secondsToKillOne": 133.3,
-     "hurtsAtOnce": 8,
-     "crowdKillsPerMinute": 3.6,
-     "ammoPerKill": 134.0,
-     "ammoPerKillInSwarm": 16.75,
-     "fireLevel": 4
-    },
-    {
      "id": "arrow_tower+stone_arrow",
      "label": "Arrow tower with stone arrow",
      "kind": "tower",
@@ -4075,22 +2651,6 @@
      "fireLevel": 1
     },
     {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 80,
-     "secondsToKillOne": 160.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 3.8,
-     "ammoPerKill": 16.0,
-     "ammoPerKillInSwarm": 1.6,
-     "fireLevel": 5
-    },
-    {
      "id": "arrow_tower+iron_arrow",
      "label": "Arrow tower with iron arrow",
      "kind": "tower",
@@ -4105,83 +2665,6 @@
      "ammoPerKill": 28.67,
      "ammoPerKillInSwarm": 14.33,
      "fireLevel": 1
-    },
-    {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 10.0,
-     "multiplier": 1.0,
-     "hitsToKill": 240,
-     "secondsToKillOne": 171.4,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 3.5,
-     "ammoPerKill": 240.0,
-     "ammoPerKillInSwarm": 24.0,
-     "fireLevel": 3
-    },
-    {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 90.0,
-     "multiplier": 3.0,
-     "hitsToKill": 27,
-     "secondsToKillOne": 186.5,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 2.9,
-     "ammoPerKill": 27.0,
-     "ammoPerKillInSwarm": 3.0,
-     "fireLevel": 2,
-     "measured": {
-      "count": 1,
-      "killed": 0,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 2,
-      "hits": 0,
-      "ammoUsed": 2.0,
-      "reachedCore": 0,
-      "defenderFell": true,
-      "note": null
-     },
-     "measuredLine": "measured: did not kill it in 120 s, 2 shots, the defender fell"
-    },
-    {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 14.0,
-     "multiplier": 1.0,
-     "hitsToKill": 172,
-     "secondsToKillOne": 200.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 3.0,
-     "ammoPerKill": 172.0,
-     "ammoPerKillInSwarm": 17.2,
-     "fireLevel": 3
-    },
-    {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 24.0,
-     "multiplier": 3.0,
-     "hitsToKill": 100,
-     "secondsToKillOne": 200.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 3.0,
-     "ammoPerKill": 100.0,
-     "ammoPerKillInSwarm": 10.0,
-     "fireLevel": 4
     },
     {
      "id": "tesla_tower+copper",
@@ -4224,51 +2707,6 @@
       "note": null
      },
      "measuredLine": "measured: did not kill it in 120 s, the defender fell"
-    },
-    {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 300,
-     "secondsToKillOne": 218.2,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.3,
-     "ammoPerKill": 50.0,
-     "ammoPerKillInSwarm": 50.0,
-     "fireLevel": 1
-    },
-    {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 80,
-     "secondsToKillOne": 233.2,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 2.3,
-     "ammoPerKill": 80.0,
-     "ammoPerKillInSwarm": 8.89,
-     "fireLevel": 2,
-     "measured": {
-      "count": 1,
-      "killed": 0,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 2,
-      "hits": 0,
-      "ammoUsed": 2.0,
-      "reachedCore": 0,
-      "defenderFell": true,
-      "note": null
-     },
-     "measuredLine": "measured: did not kill it in 120 s, 2 shots, the defender fell"
     },
     {
      "id": "unit:pyromancer",
@@ -4399,26 +2837,10 @@
      "kind": "tower",
      "works": false,
      "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
     }
    ],
    "lostWhenMeasured": [
     "Catapult with stone: measured: did not kill it in 120 s, 2 shots, the defender fell",
-    "Catapult with fire pot: measured: did not kill it in 120 s, 2 shots, the defender fell",
-    "Catapult with ice pot: measured: did not kill it in 120 s, 2 shots, the defender fell",
     "Knight: measured: did not kill it in 120 s, the defender fell",
     "Pyromancer: measured: did not kill it in 120 s, 7 shots, the defender fell",
     "Hero's sword: measured: did not kill it in 120 s, the defender fell"
@@ -4477,14 +2899,8 @@
     "reason": "Hero's bow: 30 a hit against 500 hp, 17 hits, 10.4 s each"
    },
    "useless": [
-    "Arrow tower with fire arrow: Ember drake takes no fire",
-    "Flame tower with coal: Ember drake takes no fire",
-    "Flame tower with fire pot: Ember drake takes no fire",
-    "Catapult with fire pot: Ember drake takes no fire",
     "Ballista mast with wood: cannot reach it",
     "Ballista mast with iron: cannot reach it",
-    "Harpoon pier with iron: cannot reach it",
-    "Harpoon pier with fire pot: cannot reach it",
     "Pyromancer: Ember drake takes no fire"
    ],
    "all": [
@@ -4560,38 +2976,6 @@
      "fireLevel": 1
     },
     {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 17,
-     "secondsToKillOne": 33.3,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 18.0,
-     "ammoPerKill": 3.4,
-     "ammoPerKillInSwarm": 0.34,
-     "fireLevel": 5
-    },
-    {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 12.0,
-     "multiplier": 2.0,
-     "hitsToKill": 42,
-     "secondsToKillOne": 41.7,
-     "hurtsAtOnce": 8,
-     "crowdKillsPerMinute": 11.5,
-     "ammoPerKill": 42.0,
-     "ammoPerKillInSwarm": 5.25,
-     "fireLevel": 4
-    },
-    {
      "id": "tesla_tower+copper",
      "label": "Lightning tower with copper",
      "kind": "tower",
@@ -4647,22 +3031,6 @@
      "measuredLine": "measured: did not kill it in 120 s, 30 shots, the defender fell"
     },
     {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 60.0,
-     "multiplier": 2.0,
-     "hitsToKill": 9,
-     "secondsToKillOne": 58.3,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 9.3,
-     "ammoPerKill": 9.0,
-     "ammoPerKillInSwarm": 1.0,
-     "fireLevel": 2
-    },
-    {
      "id": "arrow_tower+arrow",
      "label": "Arrow tower with arrow",
      "kind": "tower",
@@ -4677,22 +3045,6 @@
      "ammoPerKill": 63.0,
      "ammoPerKillInSwarm": 63.0,
      "fireLevel": 1
-    },
-    {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 16.0,
-     "multiplier": 2.0,
-     "hitsToKill": 32,
-     "secondsToKillOne": 62.5,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 9.6,
-     "ammoPerKill": 32.0,
-     "ammoPerKillInSwarm": 3.2,
-     "fireLevel": 4
     },
     {
      "id": "tesla_tower+silver",
@@ -4743,34 +3095,6 @@
      "fireLevel": 1
     },
     {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": false,
-     "why": "Ember drake takes no fire"
-    },
-    {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": false,
-     "why": "Ember drake takes no fire"
-    },
-    {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": false,
-     "why": "Ember drake takes no fire"
-    },
-    {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": false,
-     "why": "Ember drake takes no fire"
-    },
-    {
      "id": "ballista_mast+wood",
      "label": "Ballista mast with wood",
      "kind": "tower",
@@ -4780,20 +3104,6 @@
     {
      "id": "ballista_mast+iron",
      "label": "Ballista mast with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
      "kind": "tower",
      "works": false,
      "why": "cannot reach it"
@@ -4839,8 +3149,6 @@
    "useless": [
     "Ballista mast with wood: cannot reach it",
     "Ballista mast with iron: cannot reach it",
-    "Harpoon pier with iron: cannot reach it",
-    "Harpoon pier with fire pot: cannot reach it",
     "Archer: Skull colossus takes no pierce",
     "Knight: Skull colossus takes no physical",
     "Pyromancer: Skull colossus takes no fire",
@@ -4865,22 +3173,6 @@
      "fireLevel": 1
     },
     {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 120,
-     "secondsToKillOne": 240.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 2.5,
-     "ammoPerKill": 24.0,
-     "ammoPerKillInSwarm": 2.4,
-     "fireLevel": 5
-    },
-    {
      "id": "arrow_tower+iron_arrow",
      "label": "Arrow tower with iron arrow",
      "kind": "tower",
@@ -4897,38 +3189,6 @@
      "fireLevel": 1
     },
     {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 10.0,
-     "multiplier": 1.0,
-     "hitsToKill": 360,
-     "secondsToKillOne": 257.1,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 2.3,
-     "ammoPerKill": 360.0,
-     "ammoPerKillInSwarm": 36.0,
-     "fireLevel": 3
-    },
-    {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 14.0,
-     "multiplier": 1.0,
-     "hitsToKill": 258,
-     "secondsToKillOne": 300.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 2.0,
-     "ammoPerKill": 258.0,
-     "ammoPerKillInSwarm": 25.8,
-     "fireLevel": 3
-    },
-    {
      "id": "tesla_tower+copper",
      "label": "Lightning tower with copper",
      "kind": "tower",
@@ -4943,38 +3203,6 @@
      "ammoPerKill": 300.0,
      "ammoPerKillInSwarm": 100.0,
      "fireLevel": 4
-    },
-    {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 450,
-     "secondsToKillOne": 327.3,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.2,
-     "ammoPerKill": 75.0,
-     "ammoPerKillInSwarm": 75.0,
-     "fireLevel": 1
-    },
-    {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 120,
-     "secondsToKillOne": 349.9,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 1.5,
-     "ammoPerKill": 120.0,
-     "ammoPerKillInSwarm": 13.33,
-     "fireLevel": 2
     },
     {
      "id": "arrow_tower+arrow",
@@ -5009,22 +3237,6 @@
      "fireLevel": 4
     },
     {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 600,
-     "secondsToKillOne": 600.0,
-     "hurtsAtOnce": 8,
-     "crowdKillsPerMinute": 0.8,
-     "ammoPerKill": 600.0,
-     "ammoPerKillInSwarm": 75.0,
-     "fireLevel": 4
-    },
-    {
      "id": "catapult+stone",
      "label": "Catapult with stone",
      "kind": "tower",
@@ -5038,22 +3250,6 @@
      "crowdKillsPerMinute": 0.6,
      "ammoPerKill": 45.0,
      "ammoPerKillInSwarm": 7.5,
-     "fireLevel": 2
-    },
-    {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 120,
-     "secondsToKillOne": 839.2,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 0.6,
-     "ammoPerKill": 120.0,
-     "ammoPerKillInSwarm": 13.33,
      "fireLevel": 2
     },
     {
@@ -5073,22 +3269,6 @@
      "fireLevel": 1
     },
     {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 450,
-     "secondsToKillOne": 900.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 0.7,
-     "ammoPerKill": 450.0,
-     "ammoPerKillInSwarm": 45.0,
-     "fireLevel": 4
-    },
-    {
      "id": "ballista_mast+wood",
      "label": "Ballista mast with wood",
      "kind": "tower",
@@ -5098,20 +3278,6 @@
     {
      "id": "ballista_mast+iron",
      "label": "Ballista mast with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
      "kind": "tower",
      "works": false,
      "why": "cannot reach it"
@@ -5162,21 +3328,21 @@
    "comesInSwarms": false,
    "rankedBy": "seconds to kill one",
    "bestTower": {
-    "id": "flame_tower+coal",
-    "label": "Flame tower with coal",
+    "id": "tesla_tower+copper",
+    "label": "Lightning tower with copper",
     "kind": "tower",
     "works": true,
-    "ring": 1,
-    "damagePerHit": 10.0,
+    "ring": 2,
+    "damagePerHit": 12.0,
     "multiplier": 1.0,
-    "hitsToKill": 1500,
-    "secondsToKillOne": 1071.4,
-    "hurtsAtOnce": 10,
-    "crowdKillsPerMinute": 0.6,
-    "ammoPerKill": 1500.0,
-    "ammoPerKillInSwarm": 150.0,
-    "fireLevel": 3,
-    "reason": "Flame tower with coal: 10 a hit against 15000 hp, 1500 hits, 1071.4 s each, 1500 ammo a kill"
+    "hitsToKill": 1250,
+    "secondsToKillOne": 1250.0,
+    "hurtsAtOnce": 3,
+    "crowdKillsPerMinute": 0.1,
+    "ammoPerKill": 1250.0,
+    "ammoPerKillInSwarm": 416.67,
+    "fireLevel": 4,
+    "reason": "Lightning tower with copper: 12 a hit against 15000 hp, 1250 hits, 1250 s each, 1250 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:pyromancer",
@@ -5208,59 +3374,9 @@
    },
    "useless": [
     "Ballista mast with wood: cannot reach it",
-    "Ballista mast with iron: cannot reach it",
-    "Harpoon pier with iron: cannot reach it",
-    "Harpoon pier with fire pot: cannot reach it"
+    "Ballista mast with iron: cannot reach it"
    ],
    "all": [
-    {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 90.0,
-     "multiplier": 3.0,
-     "hitsToKill": 167,
-     "secondsToKillOne": 333.3,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 1.8,
-     "ammoPerKill": 33.4,
-     "ammoPerKillInSwarm": 3.34,
-     "fireLevel": 5
-    },
-    {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 10.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1500,
-     "secondsToKillOne": 1071.4,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 0.6,
-     "ammoPerKill": 1500.0,
-     "ammoPerKillInSwarm": 150.0,
-     "fireLevel": 3
-    },
-    {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 14.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1072,
-     "secondsToKillOne": 1250.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 0.5,
-     "ammoPerKill": 1072.0,
-     "ammoPerKillInSwarm": 107.2,
-     "fireLevel": 3
-    },
     {
      "id": "tesla_tower+copper",
      "label": "Lightning tower with copper",
@@ -5289,38 +3405,6 @@
      "secondsToKillOne": 1315.8,
      "hurtsAtOnce": 4,
      "crowdKillsPerMinute": 0.2
-    },
-    {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1875,
-     "secondsToKillOne": 1363.6,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.0,
-     "ammoPerKill": 312.5,
-     "ammoPerKillInSwarm": 312.5,
-     "fireLevel": 1
-    },
-    {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 500,
-     "secondsToKillOne": 1457.7,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 0.4,
-     "ammoPerKill": 500.0,
-     "ammoPerKillInSwarm": 55.56,
-     "fireLevel": 2
     },
     {
      "id": "unit:pyromancer",
@@ -5365,22 +3449,6 @@
      "crowdKillsPerMinute": 0.0
     },
     {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2500,
-     "secondsToKillOne": 2500.0,
-     "hurtsAtOnce": 8,
-     "crowdKillsPerMinute": 0.2,
-     "ammoPerKill": 2500.0,
-     "ammoPerKillInSwarm": 312.5,
-     "fireLevel": 4
-    },
-    {
      "id": "catapult+stone",
      "label": "Catapult with stone",
      "kind": "tower",
@@ -5394,22 +3462,6 @@
      "crowdKillsPerMinute": 0.1,
      "ammoPerKill": 187.5,
      "ammoPerKillInSwarm": 31.25,
-     "fireLevel": 2
-    },
-    {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 500,
-     "secondsToKillOne": 3496.5,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 0.2,
-     "ammoPerKill": 500.0,
-     "ammoPerKillInSwarm": 55.56,
      "fireLevel": 2
     },
     {
@@ -5427,22 +3479,6 @@
      "ammoPerKill": 625.0,
      "ammoPerKillInSwarm": 625.0,
      "fireLevel": 1
-    },
-    {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1875,
-     "secondsToKillOne": 3750.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 0.2,
-     "ammoPerKill": 1875.0,
-     "ammoPerKillInSwarm": 187.5,
-     "fireLevel": 4
     },
     {
      "id": "arrow_tower+iron_arrow",
@@ -5531,20 +3567,6 @@
      "kind": "tower",
      "works": false,
      "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
     }
    ],
    "lostWhenMeasured": []
@@ -5602,15 +3624,7 @@
     "reason": "Hero's bow: 30 a hit against 90 hp, 3 hits, 1.9 s each"
    },
    "useless": [
-    "Flame tower with coal: cannot reach it",
-    "Flame tower with fire pot: cannot reach it",
-    "Frost tower with lapis: cannot reach it",
-    "Frost tower with frost crystal: cannot reach it",
     "Catapult with stone: cannot reach it",
-    "Catapult with fire pot: cannot reach it",
-    "Catapult with ice pot: cannot reach it",
-    "Harpoon pier with iron: cannot reach it",
-    "Harpoon pier with fire pot: cannot reach it",
     "Knight: cannot reach it",
     "Pyromancer: cannot reach it",
     "Hero's sword: cannot reach it"
@@ -5710,22 +3724,6 @@
      "fireLevel": 4
     },
     {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 3,
-     "secondsToKillOne": 6.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 100.0,
-     "ammoPerKill": 0.6,
-     "ammoPerKillInSwarm": 0.06,
-     "fireLevel": 5
-    },
-    {
      "id": "arrow_tower+arrow",
      "label": "Arrow tower with arrow",
      "kind": "tower",
@@ -5771,22 +3769,6 @@
      "crowdKillsPerMinute": 8.0
     },
     {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 12,
-     "secondsToKillOne": 8.2,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 7.3,
-     "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 2.0,
-     "fireLevel": 1
-    },
-    {
      "id": "arrow_tower+wood",
      "label": "Arrow tower with wood",
      "kind": "tower",
@@ -5803,64 +3785,8 @@
      "fireLevel": 1
     },
     {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
      "id": "catapult+stone",
      "label": "Catapult with stone",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
      "kind": "tower",
      "works": false,
      "why": "cannot reach it"
@@ -5897,21 +3823,21 @@
    "comesInSwarms": true,
    "rankedBy": "kills a minute in a swarm of 10",
    "bestTower": {
-    "id": "harpoon_pier+fire_pot",
-    "label": "Harpoon pier with fire pot",
+    "id": "tesla_tower+silver",
+    "label": "Lightning tower with silver",
     "kind": "tower",
     "works": true,
-    "ring": 1,
-    "damagePerHit": 40.0,
-    "multiplier": 1.0,
-    "hitsToKill": 2,
-    "secondsToKillOne": 3.0,
-    "hurtsAtOnce": 10,
-    "crowdKillsPerMinute": 200.0,
-    "ammoPerKill": 2.0,
-    "ammoPerKillInSwarm": 0.2,
-    "fireLevel": 3,
-    "reason": "Harpoon pier with fire pot: 40 a hit against 60 hp, 2 hits, 3 s each, 0.2 ammo a kill in a swarm, hurts 10 of a swarm at once"
+    "ring": 2,
+    "damagePerHit": 24.0,
+    "multiplier": 1.5,
+    "hitsToKill": 3,
+    "secondsToKillOne": 5.0,
+    "hurtsAtOnce": 6,
+    "crowdKillsPerMinute": 72.0,
+    "ammoPerKill": 3.0,
+    "ammoPerKillInSwarm": 0.5,
+    "fireLevel": 4,
+    "reason": "Lightning tower with silver: 24 a hit against 60 hp, 3 hits, 5 s each, 0.5 ammo a kill in a swarm, hurts 6 of a swarm at once"
    },
    "bestUnit": {
     "id": "unit:pyromancer",
@@ -5973,22 +3899,6 @@
      "crowdKillsPerMinute": 182.4
     },
     {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 45.0,
-     "multiplier": 1.5,
-     "hitsToKill": 2,
-     "secondsToKillOne": 2.7,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 22.5,
-     "ammoPerKill": 0.4,
-     "ammoPerKillInSwarm": 0.4,
-     "fireLevel": 3
-    },
-    {
      "id": "arrow_tower+iron_arrow",
      "label": "Arrow tower with iron arrow",
      "kind": "tower",
@@ -6003,22 +3913,6 @@
      "ammoPerKill": 0.5,
      "ammoPerKillInSwarm": 0.25,
      "fireLevel": 1
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 3.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 200.0,
-     "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 0.2,
-     "fireLevel": 3
     },
     {
      "id": "tesla_tower+copper",
@@ -6051,54 +3945,6 @@
      "ammoPerKill": 0.67,
      "ammoPerKillInSwarm": 0.67,
      "fireLevel": 1
-    },
-    {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 4.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 150.0,
-     "ammoPerKill": 0.4,
-     "ammoPerKillInSwarm": 0.04,
-     "fireLevel": 5
-    },
-    {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 10.0,
-     "multiplier": 1.0,
-     "hitsToKill": 6,
-     "secondsToKillOne": 4.3,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 140.0,
-     "ammoPerKill": 6.0,
-     "ammoPerKillInSwarm": 0.6,
-     "fireLevel": 3
-    },
-    {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 14.0,
-     "multiplier": 1.0,
-     "hitsToKill": 5,
-     "secondsToKillOne": 5.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 120.0,
-     "ammoPerKill": 5.0,
-     "ammoPerKillInSwarm": 0.5,
-     "fireLevel": 3
     },
     {
      "id": "tesla_tower+silver",
@@ -6143,39 +3989,6 @@
      "crowdKillsPerMinute": 12.0
     },
     {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 8,
-     "secondsToKillOne": 5.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 11.0,
-     "ammoPerKill": 1.33,
-     "ammoPerKillInSwarm": 1.33,
-     "fireLevel": 1
-    },
-    {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 5.8,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 92.6,
-     "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 0.22,
-     "fireLevel": 2,
-     "unmeasured": "ask sim: swims only: needs water, not measured on the open field"
-    },
-    {
      "id": "unit:pyromancer",
      "label": "Pyromancer",
      "kind": "unit",
@@ -6205,22 +4018,6 @@
      "fireLevel": 1
     },
     {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 10,
-     "secondsToKillOne": 10.0,
-     "hurtsAtOnce": 8,
-     "crowdKillsPerMinute": 48.0,
-     "ammoPerKill": 10.0,
-     "ammoPerKillInSwarm": 1.25,
-     "fireLevel": 4
-    },
-    {
      "id": "catapult+stone",
      "label": "Catapult with stone",
      "kind": "tower",
@@ -6234,23 +4031,6 @@
      "crowdKillsPerMinute": 34.3,
      "ammoPerKill": 1.0,
      "ammoPerKillInSwarm": 0.17,
-     "fireLevel": 2,
-     "unmeasured": "ask sim: swims only: needs water, not measured on the open field"
-    },
-    {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 14.0,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 38.6,
-     "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 0.22,
      "fireLevel": 2,
      "unmeasured": "ask sim: swims only: needs water, not measured on the open field"
     },
@@ -6269,22 +4049,6 @@
      "ammoPerKill": 2.5,
      "ammoPerKillInSwarm": 2.5,
      "fireLevel": 1
-    },
-    {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 8,
-     "secondsToKillOne": 15.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 40.0,
-     "ammoPerKill": 8.0,
-     "ammoPerKillInSwarm": 0.8,
-     "fireLevel": 4
     },
     {
      "id": "ballista_mast+wood",
@@ -6357,9 +4121,7 @@
    },
    "useless": [
     "Ballista mast with wood: cannot reach it",
-    "Ballista mast with iron: cannot reach it",
-    "Harpoon pier with iron: cannot reach it",
-    "Harpoon pier with fire pot: cannot reach it"
+    "Ballista mast with iron: cannot reach it"
    ],
    "all": [
     {
@@ -6405,54 +4167,6 @@
      "fireLevel": 1
     },
     {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 15.0,
-     "multiplier": 1.5,
-     "hitsToKill": 10,
-     "secondsToKillOne": 6.7,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 90.0,
-     "ammoPerKill": 10.0,
-     "ammoPerKillInSwarm": 1.0,
-     "fireLevel": 3
-    },
-    {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 21.0,
-     "multiplier": 1.5,
-     "hitsToKill": 7,
-     "secondsToKillOne": 7.8,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 77.1,
-     "ammoPerKill": 7.0,
-     "ammoPerKillInSwarm": 0.7,
-     "fireLevel": 3
-    },
-    {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.5,
-     "hitsToKill": 12,
-     "secondsToKillOne": 8.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 7.1,
-     "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 2.0,
-     "fireLevel": 1
-    },
-    {
      "id": "arrow_tower+stone_arrow",
      "label": "Arrow tower with stone arrow",
      "kind": "tower",
@@ -6467,38 +4181,6 @@
      "ammoPerKill": 1.5,
      "ammoPerKillInSwarm": 1.5,
      "fireLevel": 1
-    },
-    {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 45.0,
-     "multiplier": 1.5,
-     "hitsToKill": 4,
-     "secondsToKillOne": 9.1,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 59.5,
-     "ammoPerKill": 4.0,
-     "ammoPerKillInSwarm": 0.44,
-     "fireLevel": 2
-    },
-    {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 5,
-     "secondsToKillOne": 9.3,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 64.3,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 0.1,
-     "fireLevel": 5
     },
     {
      "id": "unit:pyromancer",
@@ -6588,22 +4270,6 @@
      "fireLevel": 4
     },
     {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 24,
-     "secondsToKillOne": 23.3,
-     "hurtsAtOnce": 8,
-     "crowdKillsPerMinute": 20.6,
-     "ammoPerKill": 24.0,
-     "ammoPerKillInSwarm": 3.0,
-     "fireLevel": 4
-    },
-    {
      "id": "catapult+stone",
      "label": "Catapult with stone",
      "kind": "tower",
@@ -6617,22 +4283,6 @@
      "crowdKillsPerMinute": 14.7,
      "ammoPerKill": 2.0,
      "ammoPerKillInSwarm": 0.33,
-     "fireLevel": 2
-    },
-    {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 5,
-     "secondsToKillOne": 32.6,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 16.5,
-     "ammoPerKill": 5.0,
-     "ammoPerKillInSwarm": 0.56,
      "fireLevel": 2
     },
     {
@@ -6652,22 +4302,6 @@
      "fireLevel": 1
     },
     {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 18,
-     "secondsToKillOne": 35.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 17.1,
-     "ammoPerKill": 18.0,
-     "ammoPerKillInSwarm": 1.8,
-     "fireLevel": 4
-    },
-    {
      "id": "ballista_mast+wood",
      "label": "Ballista mast with wood",
      "kind": "tower",
@@ -6677,20 +4311,6 @@
     {
      "id": "ballista_mast+iron",
      "label": "Ballista mast with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
      "kind": "tower",
      "works": false,
      "why": "cannot reach it"
@@ -6706,21 +4326,34 @@
    "comesInSwarms": true,
    "rankedBy": "kills a minute in a swarm of 10",
    "bestTower": {
-    "id": "flame_tower+coal",
-    "label": "Flame tower with coal",
+    "id": "catapult+stone",
+    "label": "Catapult with stone",
     "kind": "tower",
     "works": true,
-    "ring": 1,
-    "damagePerHit": 10.0,
-    "multiplier": 1.0,
-    "hitsToKill": 4,
-    "secondsToKillOne": 2.9,
-    "hurtsAtOnce": 10,
-    "crowdKillsPerMinute": 210.0,
-    "ammoPerKill": 4.0,
-    "ammoPerKillInSwarm": 0.4,
-    "fireLevel": 3,
-    "reason": "Flame tower with coal: 10 a hit against 40 hp, 4 hits, 2.9 s each, 0.4 ammo a kill in a swarm, hurts 10 of a swarm at once"
+    "ring": 2,
+    "damagePerHit": 80.0,
+    "multiplier": 2.0,
+    "hitsToKill": 1,
+    "secondsToKillOne": 1.42,
+    "hurtsAtOnce": 6,
+    "crowdKillsPerMinute": 103.0,
+    "ammoPerKill": 0.5,
+    "ammoPerKillInSwarm": 0.08,
+    "fireLevel": 2,
+    "measured": {
+     "count": 10,
+     "killed": 10,
+     "allDead": true,
+     "seconds": 14.2,
+     "shots": 3,
+     "hits": 10,
+     "ammoUsed": 1.5,
+     "reachedCore": 0,
+     "defenderFell": false,
+     "note": null
+    },
+    "measuredLine": "measured: 10 of 10 in 14.2 s, 3 shots",
+    "reason": "Catapult with stone: measured: 10 of 10 in 14.2 s, 3 shots"
    },
    "bestUnit": {
     "id": "unit:pyromancer",
@@ -6752,9 +4385,7 @@
    },
    "useless": [
     "Ballista mast with wood: cannot reach it",
-    "Ballista mast with iron: cannot reach it",
-    "Harpoon pier with iron: cannot reach it",
-    "Harpoon pier with fire pot: cannot reach it"
+    "Ballista mast with iron: cannot reach it"
    ],
    "all": [
     {
@@ -6813,35 +4444,6 @@
      "measuredLine": "measured: 10 of 10 in 14.2 s, 3 shots"
     },
     {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 1.59,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 138.9,
-     "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 0.22,
-     "fireLevel": 2,
-     "measured": {
-      "count": 10,
-      "killed": 10,
-      "allDead": true,
-      "seconds": 15.9,
-      "shots": 3,
-      "hits": 10,
-      "ammoUsed": 3.0,
-      "reachedCore": 0,
-      "defenderFell": false,
-      "note": null
-     },
-     "measuredLine": "measured: 10 of 10 in 15.9 s, 3 shots"
-    },
-    {
      "id": "arrow_tower+stone_arrow",
      "label": "Arrow tower with stone arrow",
      "kind": "tower",
@@ -6858,35 +4460,6 @@
      "fireLevel": 1
     },
     {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 1.92,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 57.9,
-     "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 0.22,
-     "fireLevel": 2,
-     "measured": {
-      "count": 10,
-      "killed": 10,
-      "allDead": true,
-      "seconds": 19.2,
-      "shots": 4,
-      "hits": 20,
-      "ammoUsed": 4.0,
-      "reachedCore": 0,
-      "defenderFell": false,
-      "note": null
-     },
-     "measuredLine": "measured: 10 of 10 in 19.2 s, 4 shots"
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -6898,22 +4471,6 @@
      "secondsToKillOne": 2.2,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 27.0
-    },
-    {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 2.7,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 225.0,
-     "ammoPerKill": 0.4,
-     "ammoPerKillInSwarm": 0.04,
-     "fireLevel": 5
     },
     {
      "id": "arrow_tower+iron_arrow",
@@ -6932,22 +4489,6 @@
      "fireLevel": 1
     },
     {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 10.0,
-     "multiplier": 1.0,
-     "hitsToKill": 4,
-     "secondsToKillOne": 2.9,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 210.0,
-     "ammoPerKill": 4.0,
-     "ammoPerKillInSwarm": 0.4,
-     "fireLevel": 3
-    },
-    {
      "id": "arrow_tower+arrow",
      "label": "Arrow tower with arrow",
      "kind": "tower",
@@ -6964,22 +4505,6 @@
      "fireLevel": 1
     },
     {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 14.0,
-     "multiplier": 1.0,
-     "hitsToKill": 3,
-     "secondsToKillOne": 3.3,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 180.0,
-     "ammoPerKill": 3.0,
-     "ammoPerKillInSwarm": 0.3,
-     "fireLevel": 3
-    },
-    {
      "id": "tesla_tower+copper",
      "label": "Lightning tower with copper",
      "kind": "tower",
@@ -6994,22 +4519,6 @@
      "ammoPerKill": 4.0,
      "ammoPerKillInSwarm": 1.33,
      "fireLevel": 4
-    },
-    {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 5,
-     "secondsToKillOne": 3.6,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 16.5,
-     "ammoPerKill": 0.83,
-     "ammoPerKillInSwarm": 0.83,
-     "fireLevel": 1
     },
     {
      "id": "unit:pyromancer",
@@ -7070,38 +4579,6 @@
      "fireLevel": 1
     },
     {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 7,
-     "secondsToKillOne": 6.7,
-     "hurtsAtOnce": 8,
-     "crowdKillsPerMinute": 72.0,
-     "ammoPerKill": 7.0,
-     "ammoPerKillInSwarm": 0.88,
-     "fireLevel": 4
-    },
-    {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 5,
-     "secondsToKillOne": 10.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 60.0,
-     "ammoPerKill": 5.0,
-     "ammoPerKillInSwarm": 0.5,
-     "fireLevel": 4
-    },
-    {
      "id": "ballista_mast+wood",
      "label": "Ballista mast with wood",
      "kind": "tower",
@@ -7111,20 +4588,6 @@
     {
      "id": "ballista_mast+iron",
      "label": "Ballista mast with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
      "kind": "tower",
      "works": false,
      "why": "cannot reach it"
@@ -7140,21 +4603,21 @@
    "comesInSwarms": false,
    "rankedBy": "seconds to kill one",
    "bestTower": {
-    "id": "flame_tower+coal",
-    "label": "Flame tower with coal",
+    "id": "tesla_tower+copper",
+    "label": "Lightning tower with copper",
     "kind": "tower",
     "works": true,
-    "ring": 1,
-    "damagePerHit": 15.0,
+    "ring": 2,
+    "damagePerHit": 18.0,
     "multiplier": 1.5,
-    "hitsToKill": 14,
-    "secondsToKillOne": 9.5,
-    "hurtsAtOnce": 10,
-    "crowdKillsPerMinute": 63.0,
-    "ammoPerKill": 14.0,
-    "ammoPerKillInSwarm": 1.4,
-    "fireLevel": 3,
-    "reason": "Flame tower with coal: 15 a hit against 200 hp, 14 hits, 9.5 s each, 14 ammo a kill"
+    "hitsToKill": 12,
+    "secondsToKillOne": 11.1,
+    "hurtsAtOnce": 3,
+    "crowdKillsPerMinute": 16.2,
+    "ammoPerKill": 12.0,
+    "ammoPerKillInSwarm": 4.0,
+    "fireLevel": 4,
+    "reason": "Lightning tower with copper: 18 a hit against 200 hp, 12 hits, 11.1 s each, 12 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:pyromancer",
@@ -7173,9 +4636,7 @@
    "bestHero": null,
    "useless": [
     "Ballista mast with wood: cannot reach it",
-    "Ballista mast with iron: cannot reach it",
-    "Harpoon pier with iron: cannot reach it",
-    "Harpoon pier with fire pot: cannot reach it"
+    "Ballista mast with iron: cannot reach it"
    ],
    "all": [
     {
@@ -7231,38 +4692,6 @@
      "measuredLine": "measured: 1 of 10 in 120 s, 30 shots, the defender fell"
     },
     {
-     "id": "flame_tower+coal",
-     "label": "Flame tower with coal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 15.0,
-     "multiplier": 1.5,
-     "hitsToKill": 14,
-     "secondsToKillOne": 9.5,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 63.0,
-     "ammoPerKill": 14.0,
-     "ammoPerKillInSwarm": 1.4,
-     "fireLevel": 3
-    },
-    {
-     "id": "flame_tower+fire_pot",
-     "label": "Flame tower with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 21.0,
-     "multiplier": 1.5,
-     "hitsToKill": 10,
-     "secondsToKillOne": 11.1,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 54.0,
-     "ammoPerKill": 10.0,
-     "ammoPerKillInSwarm": 1.0,
-     "fireLevel": 3
-    },
-    {
      "id": "tesla_tower+copper",
      "label": "Lightning tower with copper",
      "kind": "tower",
@@ -7277,22 +4706,6 @@
      "ammoPerKill": 12.0,
      "ammoPerKillInSwarm": 4.0,
      "fireLevel": 4
-    },
-    {
-     "id": "arrow_tower+fire_arrow",
-     "label": "Arrow tower with fire arrow",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.5,
-     "hitsToKill": 17,
-     "secondsToKillOne": 12.1,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 5.0,
-     "ammoPerKill": 2.83,
-     "ammoPerKillInSwarm": 2.83,
-     "fireLevel": 1
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -7322,38 +4735,6 @@
       "note": null
      },
      "measuredLine": "measured: 0 of 10 in 120 s, 22 shots, the defender fell"
-    },
-    {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 45.0,
-     "multiplier": 1.5,
-     "hitsToKill": 5,
-     "secondsToKillOne": 13.0,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 41.7,
-     "ammoPerKill": 5.0,
-     "ammoPerKillInSwarm": 0.56,
-     "fireLevel": 2
-    },
-    {
-     "id": "holy_tower+silver",
-     "label": "Light tower with silver",
-     "kind": "tower",
-     "works": true,
-     "ring": 3,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 7,
-     "secondsToKillOne": 13.3,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 45.0,
-     "ammoPerKill": 1.4,
-     "ammoPerKillInSwarm": 0.14,
-     "fireLevel": 5
     },
     {
      "id": "arrow_tower+iron_arrow",
@@ -7495,22 +4876,6 @@
      "measuredLine": "measured: 0 of 10 in 120 s, 13 shots, the defender fell"
     },
     {
-     "id": "frost_tower+lapis",
-     "label": "Frost tower with lapis",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 34,
-     "secondsToKillOne": 33.3,
-     "hurtsAtOnce": 8,
-     "crowdKillsPerMinute": 14.4,
-     "ammoPerKill": 34.0,
-     "ammoPerKillInSwarm": 4.25,
-     "fireLevel": 4
-    },
-    {
      "id": "catapult+stone",
      "label": "Catapult with stone",
      "kind": "tower",
@@ -7524,22 +4889,6 @@
      "crowdKillsPerMinute": 10.3,
      "ammoPerKill": 2.5,
      "ammoPerKillInSwarm": 0.42,
-     "fireLevel": 2
-    },
-    {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 7,
-     "secondsToKillOne": 46.6,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 11.6,
-     "ammoPerKill": 7.0,
-     "ammoPerKillInSwarm": 0.78,
      "fireLevel": 2
     },
     {
@@ -7572,22 +4921,6 @@
      "measuredLine": "measured: 0 of 10 in 120 s, 22 shots, the defender fell"
     },
     {
-     "id": "frost_tower+frost_crystal",
-     "label": "Frost tower with frost crystal",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 25,
-     "secondsToKillOne": 50.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 12.0,
-     "ammoPerKill": 25.0,
-     "ammoPerKillInSwarm": 2.5,
-     "fireLevel": 4
-    },
-    {
      "id": "ballista_mast+wood",
      "label": "Ballista mast with wood",
      "kind": "tower",
@@ -7597,20 +4930,6 @@
     {
      "id": "ballista_mast+iron",
      "label": "Ballista mast with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+iron",
-     "label": "Harpoon pier with iron",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
-     "id": "harpoon_pier+fire_pot",
-     "label": "Harpoon pier with fire pot",
      "kind": "tower",
      "works": false,
      "why": "cannot reach it"

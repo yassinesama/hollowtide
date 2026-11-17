@@ -30,7 +30,6 @@
     {"id": "quarry_near_1_4", "kind": "quarry", "pos": [-11.0, -13.0], "radius": 1.0, "amount": 90, "purity": 1.0},
     {"id": "iron_near_1", "kind": "iron", "pos": [11.0, 11.0], "radius": 2.5, "amount": 600, "purity": 1.0},
     {"id": "coal_near_1", "kind": "coal", "pos": [15.0, -7.0], "radius": 2.5, "amount": 600, "purity": 1.0},
-    {"id": "lapis_near_1", "kind": "lapis", "pos": [3.0, 15.0], "radius": 2.5, "amount": 450, "purity": 1.0},
     {"id": "woods_mid_3_1", "kind": "woods", "pos": [9.0, -29.0], "radius": 1.0, "amount": 40, "purity": 0.5},
     {"id": "woods_mid_3_2", "kind": "woods", "pos": [9.0, -31.0], "radius": 1.0, "amount": 40, "purity": 0.5},
     {"id": "woods_mid_3_3", "kind": "woods", "pos": [9.0, -33.0], "radius": 1.0, "amount": 40, "purity": 0.5},

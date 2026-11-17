@@ -132,24 +132,22 @@ def first():
 
 # Makers take belts only at their back and give only at their front (8 Nov, DESIGN.md "Makers take in at the back and
 # give out at the front"): every input reaches a maker through one fork behind it, and its product leaves the other way.
-WEST = [("arrow_tower", -6, 2), ("flame_tower", -4, -2), ("frost_tower", -8, -2), ("lumber_camp", -13, 12),
+WEST = [("arrow_tower", -6, 2), ("lumber_camp", -13, 12),
         ("mine", -7, 12), ("mine", -4, 12), ("forge", -7, 8), ("combiner", -11, 4),
         ("lumber_camp", -16, 11), ("mine", -13, 6)]   # the last: stone into the combiner's free side (9 Nov)
 EAST = [(k, -1 - i, j) for k, i, j in WEST]
-MIDDLE = [("tesla_tower", 0, 3), ("holy_tower", 0, -3), ("catapult", 2, -6), ("mine", 0, 13), ("mine", -19, 7),
-          ("storehouse", -15, 3), ("kiln", -8, -7), ("pot_maker", 2, -9)]
-SOUTH_MINES = [-11, -8, -4, 0, 2, 5, 7]  # turned to give north, on row -13
+# 17 Nov (Yassine): the flame, frost and light towers, the kiln and the pot maker are gone; the catapult takes stone.
+MIDDLE = [("tesla_tower", 0, 3), ("catapult", 2, -6), ("mine", 0, 13), ("mine", -19, 7), ("storehouse", -15, 3)]
+SOUTH_MINES = [2]  # turned to give north, on row -13: stone to the catapult
 SOUTH_MINE_ROW = {}
-TURNED = {"kiln": 180, "pot_maker": 180}  # fed from the mines south of them, giving north to their tower and catapult
-FORK = (5, -11)
-FORGE_FORK, COMBINER_FORK, KILN_FORK, POT_FORK, SAW_FORK = (-7, 10), (-11, 7), (-8, -10), (2, -11), (-13, 11)
+TURNED = {}
+FORGE_FORK, COMBINER_FORK, SAW_FORK = (-7, 10), (-11, 7), (-13, 11)
 
 # node id, kind, tile. Ores keep the old map's ids and stand under their mines.
 ORES = [("iron_w", "iron", -7, 12), ("copper", "copper", 0, 13), ("iron_e", "iron", 6, 12),
-        ("coal_kiln", "coal", -11, -13), ("lapis_w", "lapis", -8, -13), ("coal_w", "coal", -4, -13),
-        ("silver", "silver", 0, -13), ("coal_e", "coal", 5, -13), ("lapis_e", "lapis", 7, -13),
+        ("coal_w", "coal", -4, -13), ("silver", "silver", 0, -13), ("coal_e", "coal", 5, -13),
         ("coal_forge_w", "coal", -4, 12), ("coal_forge_e", "coal", 3, 12)]
-ROCKS = [("quarry_store", -19, 7), ("quarry_pot", 2, -13), ("quarry_comb_w", -13, 6), ("quarry_comb_e", 12, 6)]
+ROCKS = [("quarry_store", -19, 7), ("quarry_catapult", 2, -13), ("quarry_comb_w", -13, 6), ("quarry_comb_e", 12, 6)]
 CAMPS = [("woods_w", -13, 12), ("woods_e", 12, 12), ("woods_w2", -16, 11), ("woods_e2", 15, 11)]  # two camps a combiner, 60 wood a minute
 ENDLESS = 1000000
 LANE_WALL_HP = 24000  # 20 stone walls: no wall is unbreakable, so monsters never hit one forever
@@ -176,19 +174,7 @@ def belts():
     return west + [mirror(p) for p in west] + [
         [(-19, 7), (-19, 3), (-15, 3)],                            # stone to the storehouse
         [(0, 13), (0, 3)],                                         # copper to the lightning tower
-        [(-8, -13), KILN_FORK],                                    # lapis to the kiln's fork
-        [(-11, -13), (-11, -10), KILN_FORK],                       # coal to the kiln's fork
-        [KILN_FORK, (-8, -7)],                                     # both into the kiln's back (south, it is turned)
-        [(-8, -7), (-8, -2)],                                      # frost crystal out of its front to the frost tower
-        [(-4, -13), (-4, -2)],                                     # coal to the west flame tower
-        [(0, -13), (0, -3)],                                       # silver to the light tower
-        [(2, -13), POT_FORK],                                      # stone to the pot maker's fork
-        [(5, -13), FORK],                                          # coal to the fork
-        [FORK, (5, -2), (3, -2)],                                  # coal to the east flame tower
-        [FORK, POT_FORK],                                          # coal to the pot maker's fork
-        [POT_FORK, (2, -9)],                                       # both into the pot maker's back (south, it is turned)
-        [(2, -9), (2, -6)],                                        # pots out of its front to the catapult
-        [(7, -13), (7, -2)],                                       # lapis to the east frost tower
+        [(2, -13), (2, -6)],                                       # stone to the catapult
     ]
 
 
@@ -220,7 +206,7 @@ def equilibrium():
     m = {"lengthsIn": "tiles", "name": "Equilibrium", "width": 80, "height": 50, "origin": "centre", "maxRing": old["maxRing"],
          "hearthfire": {"pos": [0, 0]}, "startRevealRadius": 30, "startLevel": 5, "startPile": old["startPile"], "riftsAlwaysVisible": True,
          "nodes": nodes, "water": [], "rifts": [{"id": "rift_west", "pos": [-34.5, 0.5]}, {"id": "rift_east", "pos": [34.5, 0.5]}], "ruins": [],
-         "prebuilt": {"buildings": hw_buildings + [{"kind": "belt_junction", "pos": centre(f), "rotation": 0} for f in [FORK, KILN_FORK, POT_FORK] + [g for c in (FORGE_FORK, COMBINER_FORK, SAW_FORK) for g in (c, (-1 - c[0], c[1]))]], "splitters": [], "belts": lines, "walls": walls},
+         "prebuilt": {"buildings": hw_buildings + [{"kind": "belt_junction", "pos": centre(f), "rotation": 0} for f in [g for c in (FORGE_FORK, COMBINER_FORK, SAW_FORK) for g in (c, (-1 - c[0], c[1]))]], "splitters": [], "belts": lines, "walls": walls},
          "endless": old["endless"]}
     avoid = [(b["pos"][0], b["pos"][1], 1.5) for b in hw_buildings]
     for line in lines:
@@ -353,11 +339,11 @@ HOLD_STRENGTH = 1.06
 HOLD_GOLEMS = (7, 6)  # first night, golems that night
 HOLD_BOSSES = {4: "bone_hound", 5: "rift_ox", 7: "rift_mother", 8: "necromancer", 9: "bone_dragon", 12: "skull_colossus"}   # necromancer 10 Nov
 HOLD_LIGHT_GROVES =[(-9.5, -10.5, 9), (9.5, -10.5, 8)]  # either side of the fire, clear of the first belt to the towers
-HOLD_RING_NODES = [("lapis_south", "lapis", -5.5, -14.5), ("copper_east", "copper", 4.5, -7.5), ("coal_south", "coal", -1.5, -15.5)]
+HOLD_RING_NODES = [("copper_east", "copper", 4.5, -7.5), ("coal_south", "coal", -1.5, -15.5)]
 # Outside the base toward the rift: the iron across the river by the ford, and a rich stone group on the open ground where a
 # second base can stand, with a grove beside it.
 HOLD_IRON = (-8, 14)
-# Ring 3 opens here too (8 Nov night, the whole game on one map): silver for the holy tower, the furthest node, past the
+# Ring 3 opens here too (8 Nov night, the whole game on one map): silver for the lightning tower, the furthest node, past the
 # iron on the far side of the river, near the rift.
 HOLD_SILVER = (-9, 22)
 HOLD_RICH_STONE = (6, 16)
@@ -421,8 +407,8 @@ def mountain_hold():
     nodes += [dict(n, radius=0.75) for n in groves.rock_nodes("quarry_rich", *HOLD_RICH_STONE, int(300 * STONE_LASTS), 2.0)]
     nodes.append({"id": "coal_near", "kind": "coal", "pos": [-7.5, -8.5], "radius": 1.25, "amount": int(400 * STONE_LASTS), "purity": 1.0})
     nodes.append({"id": "iron_north", "kind": "iron", "pos": list(HOLD_IRON), "radius": 1.25, "amount": int(500 * STONE_LASTS), "purity": 1.0})
-    # Rings 1 and 2 open here (8 Nov evening): lapis for the frost tower and kiln, copper for the lightning tower, a second
-    # coal for the forge, kiln and pot maker, all inside the wall so the player reaches them by day.
+    # Rings 1 and 2 open here (8 Nov evening): copper for the lightning tower, a second coal for the forge, all inside the
+    # wall so the player reaches them by day (lapis went with the frost tower, 17 Nov).
     for nid, kind, x, y in HOLD_RING_NODES:
         nodes.append({"id": nid, "kind": kind, "pos": [x, y], "radius": 1.25, "amount": int(500 * STONE_LASTS), "purity": 1.0})
     south = {"id": "ridge_south", "passable": False, "polygon": [[x, y] for x, y in RIDGE_SOUTH] + [[25, -HOLD_NORTH], [-25, -HOLD_NORTH]]}
@@ -529,7 +515,7 @@ def barracks():
 # north with a ford for water belts, a lake in the north east corner, 200 of everything to start. Nothing prebuilt.
 # Drawn in old two metre tiles, then grown.
 TESTBED_ROW_Y = -7.5
-TESTBED_ORES = [("iron_test", "iron", -5), ("coal_test", "coal", -1), ("copper_test", "copper", 3), ("lapis_test", "lapis", 7),
+TESTBED_ORES = [("iron_test", "iron", -5), ("coal_test", "coal", -1), ("copper_test", "copper", 3),
                 ("silver_test", "silver", 11)]
 TESTBED_RIVER = [(-20.5, 10), (20.5, 10), (20.5, 11), (-20.5, 11)]
 TESTBED_FORD = [(0.25, 10.25), (0.25, 10.75)]   # metre tile centres, in old tiles
@@ -590,8 +576,7 @@ VALLEY_BLIGHT = 15.0   # metres of dead soil round each rift (detail.py), 25 on 
 VALLEY_SIGHT = 63
 VALLEY_LASTS = 2.0   # twice Mountain hold's stone and ore in each node
 VALLEY_ORES = [("silver_top", "silver", 0, 28.5), ("iron_w", "iron", -5.5, 23.5), ("iron_e", "iron", 5.5, 23.5),
-               ("coal_w", "coal", -3.5, 18), ("coal_e", "coal", 3.5, 18), ("copper_mid", "copper", -2.5, 11),
-               ("lapis_mid", "lapis", 2.5, 11)]
+               ("coal_w", "coal", -3.5, 18), ("coal_e", "coal", 3.5, 18), ("copper_mid", "copper", -2.5, 11)]
 VALLEY_ROCKS = [("quarry_base_w", -8.5, -30.5), ("quarry_base_e", 8.5, -30.5), ("quarry_ridge", 0, -11)]
 VALLEY_GROVES = [("woods_low_w", -19, -28, 9), ("woods_low_e", 19, -28, 9), ("woods_ridge_w", -4, -14.5, 6), ("woods_ridge_e", 4, -14.5, 6)]
 # Two groves 11 m from the fire, one each side, the first lumber camp's obvious spot (11 Nov), and two more further out.

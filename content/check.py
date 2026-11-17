@@ -41,59 +41,59 @@ TEST_MAP_PREFIX = "test-"
 # half (the golem's arrows do a quarter, Yassine 14 Nov).
 MATRIX = {
     "runner": {
-        "dies": [("arrow_tower", "wood"), ("frost_tower", "lapis"), ("flame_tower", "coal")],
+        "dies": [("arrow_tower", "wood")],
         "shrugs": [],
     },
     "bat": {
         "dies": [("arrow_tower", "wood"), ("tesla_tower", "copper")],
-        "shrugs": [("catapult", "stone"), ("frost_tower", "lapis")],
+        "shrugs": [("catapult", "stone")],
     },
+    # 17 Nov: the frost and fire towers, the pots and fire arrows are gone, so the elementals have no tower weakness left.
     "fire_elemental": {
-        "dies": [("frost_tower", "lapis"), ("catapult", "ice_pot")],
-        "shrugs": [("flame_tower", "coal"), ("arrow_tower", "fire_arrow")],
+        "dies": [],
+        "shrugs": [],
     },
     "husk": {
         "dies": [("tesla_tower", "copper"), ("catapult", "stone"), ("arrow_tower", "iron_arrow")],
-        "shrugs": [("arrow_tower", "wood"), ("flame_tower", "coal")],
+        "shrugs": [("arrow_tower", "wood")],
     },
     "ice_elemental": {
-        "dies": [("flame_tower", "coal"), ("arrow_tower", "fire_arrow")],
-        "shrugs": [("frost_tower", "lapis")],
+        "dies": [],
+        "shrugs": [],
     },
     "ghost": {
-        # Only fire and light hurt a ghost; fire arrows are the ring 1 answer next to the flame tower.
-        "dies": [("holy_tower", "silver"), ("flame_tower", "coal"), ("arrow_tower", "fire_arrow")],
-        "shrugs": [("arrow_tower", "wood"), ("arrow_tower", "iron_arrow"), ("catapult", "stone"), ("tesla_tower", "copper")],
+        # 17 Nov: the light tower, flame tower and fire arrows are gone; lightning is the ghost's answer now (and fire mages).
+        "dies": [("tesla_tower", "copper")],
+        "shrugs": [("arrow_tower", "wood"), ("arrow_tower", "iron_arrow"), ("catapult", "stone")],
     },
     "golem": {
         "dies": [("catapult", "stone"), ("tesla_tower", "copper")],
-        "shrugs": [("flame_tower", "coal"), ("frost_tower", "lapis")],
+        "shrugs": [],
         "blunted": [("arrow_tower", "wood")],
     },
     "rift_mother": {
-        # catapult and holy are the real answers; flame and frost must still hurt her fully, since a ring 1 build has nothing else.
-        "dies": [("catapult", "stone"), ("holy_tower", "silver"), ("flame_tower", "coal"), ("frost_tower", "lapis")],
+        "dies": [("catapult", "stone")],
         "shrugs": [],
     },
     # Second wave (8 Nov evening). The shield husk's shield is directional, so arrows from the front are not in this table.
     "carrion_kite": {
         "dies": [("ballista_mast", "wood"), ("arrow_tower", "wood"), ("tesla_tower", "copper")],
-        "shrugs": [("catapult", "stone"), ("frost_tower", "lapis"), ("harpoon_pier", "iron")],
+        "shrugs": [("catapult", "stone")],
     },
     "mire_eel": {
-        "dies": [("harpoon_pier", "iron"), ("arrow_tower", "iron_arrow"), ("tesla_tower", "copper")],
+        "dies": [("arrow_tower", "iron_arrow"), ("tesla_tower", "copper")],
         "shrugs": [("ballista_mast", "wood")],
     },
     "drowned": {
-        "dies": [("harpoon_pier", "fire_pot"), ("flame_tower", "coal"), ("arrow_tower", "iron_arrow")],
+        "dies": [("arrow_tower", "iron_arrow")],
         "shrugs": [("ballista_mast", "wood")],
     },
     "bone_archer": {
         "dies": [("catapult", "stone"), ("arrow_tower", "wood")],
-        "shrugs": [("ballista_mast", "wood"), ("harpoon_pier", "iron")],
+        "shrugs": [("ballista_mast", "wood")],
     },
     "shield_husk": {
-        "dies": [("flame_tower", "coal"), ("tesla_tower", "copper")],
+        "dies": [("tesla_tower", "copper")],
         "shrugs": [],
     },
 }
@@ -127,8 +127,8 @@ DESIGN_SUFFIX = "-design.json"   # 16 Nov: the wave page's save file sits in map
 FOOTPRINTS = {
     "belt_junction": 1,
     "lumber_camp": 2, "mine": 2, "unloader": 2, "outpost": 2,
-    "arrow_tower": 2, "flame_tower": 2, "frost_tower": 2, "tesla_tower": 2, "holy_tower": 2,
-    "sawmill": 3, "mason": 3, "forge": 3, "kiln": 3, "combiner": 3, "pot_maker": 3, "barracks": 3, "catapult": 3,
+    "arrow_tower": 2, "tesla_tower": 2,
+    "sawmill": 3, "mason": 3, "forge": 3, "combiner": 3, "barracks": 3, "catapult": 3,
     "hearthfire": 6, "storehouse": 4,   # 17 Nov (design, sim): the fire matches its 6 m model
 }
 
@@ -393,7 +393,7 @@ def check_nights(nights, enemies, rifts, where, errors, rift_ids=()):
 
 
 TUTORIAL_TRIGGERS = {"heroNear": ["place"], "heroCarrying": ["item", "count"], "handedToCore": ["item", "count"], "buildingPlaced": ["kind"],
-                     "towerFed": ["kind", "count"], "enemiesDead": [], "wallEdges": ["kind", "count"], "wallMended": ["place"], "buttonPressed": ["button"],
+                     "towerFed": ["kind", "count"], "enemiesDead": [], "wallEdges": ["kind", "count"], "wallMended": [], "buttonPressed": ["button"],
                      # the guided start (12 Nov, agreed with shift-sim)
                      "buildingStalled": ["kind", "stall"], "itemsArrived": ["kind", "item", "count"], "itemsMade": ["kind", "item", "count"],
                      "towerHolding": ["kind", "item", "count"], "coreLevel": ["count"], "nightOver": [], "itemsOut": ["kind", "place", "count"], "buildingLight": ["kind", "light"], "selected": ["kind"],
@@ -690,8 +690,10 @@ def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors)
     last = g["steps"][-1]
     # The last step comes after the night: it waits for nightOver, or (12 Nov, no two minutes of waiting) the step before
     # ends the night with "dawn" once the wave is dead and the last step is the Dawn line with its button.
-    after_night = last["pass"]["trigger"] == "nightOver" or (len(g["steps"]) > 1 and g["steps"][-2]["then"]["do"] == "dawn"
-                                                             and last["pass"]["trigger"] == "buttonPressed")
+    # 17 Nov (the repair step): day steps may sit between that dawn and the button, as long as no night starts after the dawn.
+    dawns = [i for i, st in enumerate(g["steps"][:-1]) if st["then"]["do"] == "dawn"]
+    after_night = last["pass"]["trigger"] == "nightOver" or (bool(dawns) and last["pass"]["trigger"] == "buttonPressed"
+                                                             and not any(st["then"]["do"] in ("night", "wave") for st in g["steps"][dawns[-1]:-1]))
     if not after_night or last["then"]["do"] != ("nextGame" if next_guided else "openRealGame"):
         errors.append(f"tutorial {gid}: the last step comes after the night (nightOver, or a button after a dawn step), then goes to the next game (the last guided game opens the real game)")
 
@@ -1183,7 +1185,7 @@ def check_view(folder, label, walk_maps):
                     errors.append(f"{mname}: a waves key with no nights")
 
     node_items = {"woods": "wood", "quarry": "stone", "iron": "iron_ore", "coal": "coal",
-                  "copper": "copper", "lapis": "lapis", "silver": "silver"}
+                  "copper": "copper", "silver": "silver"}
     for n in first["nodes"]:
         if n["kind"] not in node_items:
             errors.append(f"map node {n['id']}: unknown kind {n['kind']}")
@@ -1258,7 +1260,7 @@ def check_view(folder, label, walk_maps):
         print(f"  a {ext} on {kind} makes {60 / spi:g} {row.get('item')}")
     belt = buildings["belt"]
     print(f"  a belt carries {60 * belt['speed'] / belt['spacing']:g}")
-    for rname in [n for n in ("mason", "forge", "kiln", "pot_maker", "combiner") if n in buildings]:
+    for rname in [n for n in ("mason", "forge", "combiner") if n in buildings]:
         for r in buildings[rname]["recipes"]:
             ins = ", ".join(f"{60 * v / r['seconds']:g} {k}" for k, v in r["in"].items())
             outs = ", ".join(f"{60 * v / r['seconds']:g} {k}" for k, v in r["out"].items())

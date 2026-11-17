@@ -4,6 +4,5 @@
   "iron":   {"item": "iron_ore", "secondsPerItem": 6.0},
   "coal":   {"item": "coal", "secondsPerItem": 6.0},
   "copper": {"item": "copper", "secondsPerItem": 6.0},
-  "lapis":  {"item": "lapis", "secondsPerItem": 6.0},
   "silver": {"item": "silver", "secondsPerItem": 6.0}
 }

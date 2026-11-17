@@ -63,7 +63,6 @@
     {"id": "coal_w", "kind": "coal", "pos": [-7.0, 36.0], "radius": 2.5, "amount": 1500, "purity": 1.0},
     {"id": "coal_e", "kind": "coal", "pos": [7.0, 36.0], "radius": 2.5, "amount": 1500, "purity": 1.0},
     {"id": "copper_mid", "kind": "copper", "pos": [-5.0, 22.0], "radius": 2.5, "amount": 1500, "purity": 1.0},
-    {"id": "lapis_mid", "kind": "lapis", "pos": [5.0, 22.0], "radius": 2.5, "amount": 1500, "purity": 1.0},
     {"id": "woods_light_1_1", "kind": "woods", "pos": [-9.0, -51.0], "radius": 1.0, "amount": 40, "purity": 1.0},
     {"id": "woods_light_1_2", "kind": "woods", "pos": [-11.0, -51.0], "radius": 1.0, "amount": 40, "purity": 1.0},
     {"id": "woods_light_1_3", "kind": "woods", "pos": [-13.0, -51.0], "radius": 1.0, "amount": 40, "purity": 1.0},

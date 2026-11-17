@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import mapgen  # noqa: E402
 
-KINDS = {"quarry", "iron", "coal", "copper", "lapis", "silver"}
+KINDS = {"quarry", "iron", "coal", "copper", "silver"}
 ENDLESS = 1000000
 
 

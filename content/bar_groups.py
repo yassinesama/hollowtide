@@ -10,9 +10,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GROUPS = {
     "belts": ["belt", "belt_water", "belt_junction", "belt_overflow"],
     "gather": ["lumber_camp", "mine"],
-    "refine": ["sawmill", "mason", "combiner", "forge", "kiln", "pot_maker"],
+    "refine": ["sawmill", "mason", "combiner", "forge"],
     "store": ["storehouse", "unloader", "outpost"],
-    "towers": ["arrow_tower", "ballista_mast", "catapult", "flame_tower", "harpoon_pier", "frost_tower", "tesla_tower", "holy_tower", "barracks"],
+    "towers": ["arrow_tower", "ballista_mast", "catapult", "tesla_tower", "barracks"],
     "walls": ["palisade", "gate", "stone"],
     # Never on the bar: the fire is there from the start, a bridge lays itself, a stone gate comes from upgrading a gate.
     "hidden": ["hearthfire", "belt_bridge", "gate_stone"],

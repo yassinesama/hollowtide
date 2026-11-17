@@ -11,7 +11,7 @@
   "startRevealRadius": 40,
   "fireClearTiles": 12,
   "startLevel": 5,
-  "startPile": {"wood": 200, "stone": 200, "iron_ore": 200, "coal": 200, "lapis": 200, "copper": 200, "silver": 200, "iron": 200, "block": 200, "arrow": 200, "stone_arrow": 200, "iron_arrow": 200, "fire_arrow": 200, "frost_crystal": 200, "fire_pot": 200, "ice_pot": 200},
+  "startPile": {"wood": 200, "stone": 200, "iron_ore": 200, "coal": 200, "copper": 200, "silver": 200, "iron": 200, "block": 200, "arrow": 200, "stone_arrow": 200, "iron_arrow": 200},
   "riftsAlwaysVisible": true,
   "nodes": [
     {"id": "woods_test_1", "kind": "woods", "pos": [-31.0, -15.0], "radius": 1.0, "amount": 1000000, "purity": 2.0},
@@ -30,7 +30,6 @@
     {"id": "iron_test", "kind": "iron", "pos": [-10.0, -15.0], "radius": 2.5, "amount": 1000000, "purity": 2.0},
     {"id": "coal_test", "kind": "coal", "pos": [-2.0, -15.0], "radius": 2.5, "amount": 1000000, "purity": 2.0},
     {"id": "copper_test", "kind": "copper", "pos": [6.0, -15.0], "radius": 2.5, "amount": 1000000, "purity": 2.0},
-    {"id": "lapis_test", "kind": "lapis", "pos": [14.0, -15.0], "radius": 2.5, "amount": 1000000, "purity": 2.0},
     {"id": "silver_test", "kind": "silver", "pos": [22.0, -15.0], "radius": 2.5, "amount": 1000000, "purity": 2.0},
     {"id": "woods_wood_1_1", "kind": "woods", "pos": [-37.0, 35.0], "radius": 1.0, "amount": 40, "purity": 1.0},
     {"id": "woods_wood_1_2", "kind": "woods", "pos": [-35.0, 35.0], "radius": 1.0, "amount": 40, "purity": 1.0},

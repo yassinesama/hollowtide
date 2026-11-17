@@ -19,7 +19,7 @@ The same seed always gives the same map. How a map is built:
    from the keep. So each rift's road to the keep goes through exactly one gap: two lanes to defend, not a circle.
 3. One or two plateaus (high ground) in the middle: a cliff all round except at their ramps. A rich node sits on top.
 4. One lake between the keep and one of the rifts. It freezes in winter, so that rift gets a shortcut over the ice.
-5. Nodes: wood comes as odd shaped clusters of 7 to 9 touching trees, one node per tree on its own tile, with a camp spot on the edge facing the fire (content/groves.py). The start light (10 tiles) holds four woods (the last two added after everything else), stone, iron, coal and lapis; more of each a little further out; rich (2x)
+5. Nodes: wood comes as odd shaped clusters of 7 to 9 touching trees, one node per tree on its own tile, with a camp spot on the edge facing the fire (content/groves.py). The start light (10 tiles) holds four woods (the last two added after everything else), stone, iron, coal and copper; more of each a little further out; rich (2x)
    nodes near the gaps and on the plateaus; copper and silver far away. Two ruins.
 
 Every length here is in tiles and every map says "lengthsIn": "tiles". Nodes, rifts and ruins stand on tile centres.
@@ -313,7 +313,7 @@ def make(seed, attempt, knobs=None):
     place("quarry", 1.25, 400, 1.0, "near", 4, 8.5)
     place("iron", 1.25, 400, 1.0, "near", 4, 8.5)
     place("coal", 1.25, 400, 1.0, "near", 4, 8.5)
-    place("lapis", 1.25, 300, 1.0, "near", 4, 8.5)
+    place("copper", 1.25, 300, 1.0, "near", 4, 8.5)   # lapis until 17 Nov, when the frost tower went: copper feeds the lightning tower
     # A little further.
     place("woods", 1.75, 300, 0.5, "mid", 10, 16)
     place("woods", 2.0, 450, 1.0, "mid", 11, 18)
@@ -332,7 +332,7 @@ def make(seed, attempt, knobs=None):
         want = f"outer_{k}" if k == outside else "middle"
         place(kind, radius, 600 if kind != "iron" else 800, 2.0, "pass", 15, 60, want=want, near=(cx, cy), near_r=(0, 2.5))
     for p in plateaus:
-        kind = rng.choice(["lapis", "quarry", "iron", "woods", "coal"])
+        kind = rng.choice(["copper", "quarry", "iron", "woods", "coal"])
         radius = groves.GROVE_R if kind == "woods" else groves.ROCK_GROUP_R if kind == "quarry" else 1.25
         cx, cy = p["centre"]
         # On the plateau: drop the plateau's own spacing for this one.

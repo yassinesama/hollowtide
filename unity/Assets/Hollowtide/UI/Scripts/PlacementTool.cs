@@ -1540,8 +1540,15 @@ namespace Hollowtide.UI
                         var t = perTile[i];
                         if (cut != null && i > cut.Value.laid) continue;   // past the stop nothing is laid, nothing replaced
                         if (t.Blocked) { MarkTile(t.pos); if (redTile == null && (cut == null || i != cut.Value.laid)) redTile = t; }
-                        // Replacing his belt shows only where he aimed at it (14 Nov, case 21): the press on a belt, or the release on one.
-                        else if (t.status == "replace" && (i == 0 || i == perTile.Count - 1)) { replacing++; ghost.Over.Box(Ghost.Ground(t.pos, 0.3f), new Vector3(Tile * 0.9f, 0.2f, Tile * 0.9f), 0f, ReplaceGhost); }
+                        // 16 Nov, Yassine: a new line takes over every belt tile it is drawn over, in its own direction; lines never
+                        // join by themselves. Each tile taken over gets the gold tint and a small dark corner mark before he lets go.
+                        else if (t.status == "replace")
+                        {
+                            replacing++;
+                            var at = Ghost.Ground(t.pos, 0.3f);
+                            ghost.Over.Box(at, new Vector3(Tile * 0.9f, 0.2f, Tile * 0.9f), 0f, ReplaceGhost);
+                            ghost.Over.Box(at + new Vector3(Tile * 0.3f, 0.05f, Tile * 0.3f), new Vector3(Tile * 0.22f, 0.25f, Tile * 0.22f), 45f, ArrowEdge);
+                        }
                     }
             }
             else for (int i = 1; i < pts.Count; i++) ghost.Bar(pts[i - 1], pts[i], Row.size, h, col);
@@ -1562,7 +1569,7 @@ namespace Hollowtide.UI
             // Every red tile says why next to the cursor (14 Nov, Yassine: "it got red for some reason").
             if (redTile is UiLineTile red) CursorText += ". Red tile: " + RedWhy(game, red);
             if (res.ok && laid != null) CursorText += ". Stops at your build circle";
-            if (replacing > 0) CursorText += ". " + replacing + (replacing == 1 ? " tile replaces your belt" : " tiles replace your belt");
+            if (replacing > 0) CursorText += ". Replaces " + replacing + (replacing == 1 ? " tile of your belt" : " tiles of your belt") + ": they run this way now";
             CursorColor = res.ok ? UiKit.Text : UiKit.Bad;
             if (!res.ok && res.reason == "belt_crossing") MarkCrossing(game);
             MarkNoCross(res);

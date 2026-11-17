@@ -1860,7 +1860,8 @@ namespace Hollowtide.UI
                 Vector2 prev = s.hero.pos;
                 foreach (var q in s.buildQueue)
                 {
-                    if (q.wall) marks.Bar(q.from, q.to, 0.5f, 0.8f, ghost);
+                    if (q.belt != null && q.belt.Count >= 2) { for (int i = 1; i < q.belt.Count; i++) marks.Bar(q.belt[i - 1], q.belt[i], 0.6f, 0.15f, ghost); }   // a belt walked along and laid stretch by stretch
+                    else if (q.wall) marks.Bar(q.from, q.to, 0.5f, 0.8f, ghost);
                     else if (q.repairId != 0) marks.Ring(q.spot, 1f, new Color(0.45f, 1f, 0.45f, 0.7f));
                     else { float side = Catalog.Row(q.kind)?.size ?? PlacementTool.Tile; marks.Box(Ghost.Ground(q.pos, 0.6f), new Vector3(side, 1.2f, side), q.rotation, ghost); }
                     marks.Bar(prev, q.spot, 0.08f, 0.05f, path);

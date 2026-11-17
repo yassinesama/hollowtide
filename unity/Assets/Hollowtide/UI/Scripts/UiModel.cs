@@ -169,7 +169,8 @@ namespace Hollowtide.UI
     public struct UiSite { public int id; public bool down; public float progress; }
     // A circle things can be built in. radius is in world units, like a tower's range.
     public struct UiBuildCircle { public Vector2 pos; public float radius; }
-    public class UiQueuedBuild { public string kind; public Vector2 pos, from, to, spot; public int rotation; public bool wall; public int repairId; }
+    public class UiQueuedBuild { public string kind; public Vector2 pos, from, to, spot; public int rotation; public bool wall; public int repairId;
+        public List<Vector2> belt; }   // a queued belt's drawn points still to lay (sim 4851e1b), null when it is not a belt
     // A thing that finished coming down, and what it gave back (empty: nothing, so no toast).
     public class UiTakenDown { public int id; public Vector2 pos; public Dictionary<string, int> refund; }
     public struct UiWaveEntry { public string enemyKind; public int count; }

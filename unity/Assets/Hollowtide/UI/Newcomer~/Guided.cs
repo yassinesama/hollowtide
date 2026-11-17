@@ -639,7 +639,14 @@ namespace Hollowtide.UI.Newcomer
                 pendingJunction = 0;
             }
             var tiles = sim.State.BeltTiles.Where(t => Math.Abs(t.Pos.x - near.x) + Math.Abs(t.Pos.y - near.y) <= 10f)
-                .OrderBy(t => carrying != null && !TileCarries(t.Pos, carrying) ? 1 : 0).ThenBy(t => Math.Abs(t.Pos.x - near.x) + Math.Abs(t.Pos.y - near.y)).ToList();
+                .OrderBy(t => Math.Abs(t.Pos.x - near.x) + Math.Abs(t.Pos.y - near.y)).ToList();
+            // Only on a tile that carries the item (17 Nov, guided-stone seed 7: with no arrow on the belt that moment, junctions
+            // went on the plank belt and on its crossing with the arrow belt, and none could feed the tower). None yet: wait.
+            if (carrying != null)
+            {
+                tiles = tiles.Where(t => TileCarries(t.Pos, carrying)).ToList();
+                if (tiles.Count == 0) { if (Once("wait for " + carrying)) Say("no " + carrying + " on a belt near yet: waiting"); return true; }
+            }
             foreach (var t in tiles)
                 foreach (int rot in new[] { 0, 90, 180, 270 })
                     if (sim.Check(new PlaceBuilding("belt_junction", t.Pos, rot)).Ok)

@@ -7,7 +7,8 @@ namespace Hollowtide.World
     // of piercing"; world's FeelHooks.Pierced and BoltRest on sim's chain). On each body: a jolt, a live creature shoved
     // 0.45 m along the bolt's line and back (the knock), a burst of pale wood splinters thrown on along the line, a puff of
     // dust; where the bolt comes to rest, a puff on the ground. The bolt itself, flying on through and stuck in the ground,
-    // is world's. The crowd's bats are world's bodies: their shove needs world's hook (asked), their drop is their death.
+    // is world's. The crowd's bats are world's bodies: they are shoved through FeelHooks.CrowdShove (world's curve), their
+    // drop is their death.
     // Design's rule (14 Nov): no objects per event. Splinters are points in one instanced batch, the dust is the pooled puffs.
     public sealed partial class CreatureMotion
     {
@@ -42,6 +43,7 @@ namespace Hollowtide.World
                 float heavy = r.Kind == "golem" || r.Kind == "necromancer" ? 0.4f : 1f;
                 r.KnockDir = dir; r.KnockSize = PierceShove * heavy; r.KnockAt = now;
             }
+            else FeelHooks.CrowdShove(enemy, dir, PierceShove, KnockSeconds);   // a crowd body (a bat): world's curve, out and back
             if (!FeelHooks.InSight(hit.x, hit.z)) return;
             if (chipBatch == null)
             {

@@ -1,0 +1,1870 @@
+{
+  "start": "guided-hero",
+  "games": [
+    {
+      "id": "guided-hero",
+      "name": "The hero",
+      "map": "guided-hero",
+      "ring": 2,
+      "sightTiles": 28,
+      "startPile": {
+        "wood": 0
+      },
+      "pileFloor": {},
+      "alwaysAllow": [
+        "hero:move"
+      ],
+      "clock": {
+        "dayWaitsForThePlayer": true,
+        "nightMaxSeconds": 150,
+        "dawnSeconds": 3
+      },
+      "rules": {
+        "coreCanDie": false,
+        "heroRespawnSeconds": 3,
+        "wavesFromFile": false,
+        "stallSeconds": 20
+      },
+      "places": {
+        "core": {
+          "pos": [
+            1.5,
+            1.5
+          ]
+        },
+        "stones": {
+          "pos": [
+            -14,
+            10
+          ]
+        },
+        "spawnRight": {
+          "pos": [
+            34,
+            0
+          ]
+        },
+        "spawnLeft": {
+          "pos": [
+            -34,
+            0
+          ]
+        },
+        "farRight": {
+          "pos": [
+            26,
+            -12
+          ]
+        },
+        "rocks": {
+          "pos": [
+            -11,
+            -11
+          ]
+        }
+      },
+      "steps": [
+        {
+          "id": "walk",
+          "icon": "Units/hero",
+          "text": "This is your hero. Walk to the marked stones.",
+          "pass": {
+            "trigger": "heroNear",
+            "place": "stones"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Learn to move",
+          "helper": {
+            "kind": "arrowToPlace",
+            "place": "stones",
+            "text": "Right click the ground to walk there.",
+            "touchText": "Tap the ground to walk there."
+          },
+          "allow": []
+        },
+        {
+          "id": "chop",
+          "icon": "Items/wood",
+          "text": "Your hero gathers by hand: right click a tree to chop wood. He carries it on his back.",
+          "pass": {
+            "trigger": "heroCarrying",
+            "item": "wood",
+            "count": 5
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Gather by hand",
+          "helper": {
+            "kind": "arrowToPlace",
+            "place": "stones",
+            "text": "Right click any tree near the stones."
+          },
+          "allow": [
+            "hero:gather"
+          ]
+        },
+        {
+          "id": "handIn",
+          "icon": "Buildings/hearthfire",
+          "text": "Carry it home: right click the fire to unload the wood into your pile.",
+          "pass": {
+            "trigger": "handedToCore",
+            "item": "wood",
+            "count": 5
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Gather by hand",
+          "helper": {
+            "kind": "arrowToCore",
+            "text": "Right click the fire."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload"
+          ]
+        },
+        {
+          "id": "dig",
+          "icon": "Items/stone",
+          "text": "He digs stone by hand too: right click the grey rocks. Worth it before a mine, or to top up a price.",
+          "pass": {
+            "trigger": "heroCarrying",
+            "item": "stone",
+            "count": 5
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Gather by hand",
+          "helper": {
+            "kind": "arrowToPlace",
+            "place": "rocks",
+            "text": "Right click the grey rocks south west of the fire.",
+            "touchText": "Tap the grey rocks."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload"
+          ]
+        },
+        {
+          "id": "handInStone",
+          "icon": "Items/stone",
+          "text": "Bring the stone home: right click the fire to unload it.",
+          "pass": {
+            "trigger": "handedToCore",
+            "item": "stone",
+            "count": 5
+          },
+          "then": {
+            "do": "night",
+            "enemy": "runner",
+            "count": 1,
+            "groups": 1,
+            "secondsApart": 0,
+            "from": "spawnRight",
+            "text": "A runner comes from the right. Stay near: the bow shoots by itself."
+          },
+          "mission": "Gather by hand",
+          "helper": {
+            "kind": "arrowToCore",
+            "text": "Right click the fire."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload"
+          ]
+        },
+        {
+          "id": "bow",
+          "icon": "Enemies/runner",
+          "text": "The bow is best far off, on one enemy at a time.",
+          "pass": {
+            "trigger": "enemiesDead"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Bow and sword",
+          "helper": {
+            "kind": "arrowToEnemy",
+            "text": "Walk near the runner; the hero shoots by himself."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload"
+          ]
+        },
+        {
+          "id": "sword",
+          "icon": "Units/hero",
+          "text": "A crowd is coming. Press Tab to take the sword: one swing hits several.",
+          "pass": {
+            "trigger": "heroWeapon",
+            "weapon": "sword"
+          },
+          "then": {
+            "do": "wave",
+            "enemy": "runner",
+            "count": 6,
+            "groups": 1,
+            "secondsApart": 0,
+            "from": "spawnLeft",
+            "text": "Six on the left. Walk into them with the sword."
+          },
+          "mission": "Bow and sword",
+          "helper": {
+            "kind": "keycap",
+            "key": "Tab",
+            "text": "Press Tab."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon"
+          ]
+        },
+        {
+          "id": "clump",
+          "icon": "Enemies/runner",
+          "text": "Walk into the crowd: the sword hits all in front of you.",
+          "pass": {
+            "trigger": "enemiesDead"
+          },
+          "then": {
+            "do": "dawn",
+            "text": "Dawn. Your archers are waiting by the fire."
+          },
+          "mission": "Bow and sword",
+          "helper": {
+            "kind": "arrowToEnemy",
+            "text": "Right click near them."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon"
+          ]
+        },
+        {
+          "id": "away",
+          "icon": "Units/hero",
+          "text": "Walk far out to the marked spot on the right.",
+          "pass": {
+            "trigger": "heroNear",
+            "place": "farRight"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Lead your units",
+          "helper": {
+            "kind": "arrowToPlace",
+            "place": "farRight",
+            "text": "Right click the marked spot.",
+            "touchText": "Tap the marked spot."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon"
+          ]
+        },
+        {
+          "id": "recall",
+          "icon": "Buildings/hearthfire",
+          "text": "Far from home? Press Shift and H: the hero runs back to the fire.",
+          "pass": {
+            "trigger": "heroRecalled"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Lead your units",
+          "helper": {
+            "kind": "keycap",
+            "key": "Shift+H",
+            "text": "Press Shift and H."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon",
+            "hero:recall"
+          ]
+        },
+        {
+          "id": "call",
+          "icon": "Units/archer",
+          "text": "Press C: the two archers follow the hero.",
+          "pass": {
+            "trigger": "unitsCalled"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Lead your units",
+          "helper": {
+            "kind": "keycap",
+            "key": "C",
+            "text": "Press C."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon",
+            "hero:recall",
+            "units:call"
+          ]
+        },
+        {
+          "id": "release",
+          "icon": "Units/archer",
+          "text": "Press V: they stop following and guard where they stand.",
+          "pass": {
+            "trigger": "unitsReleased"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Lead your units",
+          "helper": {
+            "kind": "keycap",
+            "key": "V",
+            "text": "Press V."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon",
+            "hero:recall",
+            "units:call",
+            "units:release"
+          ]
+        },
+        {
+          "id": "focus",
+          "icon": "Enemies/bat",
+          "text": "Bats come tonight. Under Focus first, pick Flyers: archers shoot bats before the rest.",
+          "pass": {
+            "trigger": "focusSet",
+            "focus": "flyers"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Lead your units",
+          "helper": {
+            "kind": "arrowToUi",
+            "ui": "focus",
+            "text": "Click Flyers in the Focus first box."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon",
+            "hero:recall",
+            "units:call",
+            "units:release",
+            "focus"
+          ]
+        },
+        {
+          "id": "bowBack",
+          "icon": "Units/hero",
+          "text": "The sword cannot reach flyers. Press Tab to take the bow back before the bats come.",
+          "pass": {
+            "trigger": "heroWeapon",
+            "weapon": "bow"
+          },
+          "then": {
+            "do": "night",
+            "enemy": "bat",
+            "count": 4,
+            "groups": 2,
+            "secondsApart": 10,
+            "from": "spawnRight",
+            "text": "Night! Bats from the right. The bow and the archers hit flyers; the sword does not."
+          },
+          "mission": "Hold the night",
+          "helper": {
+            "kind": "keycap",
+            "key": "Tab",
+            "text": "Press Tab."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon",
+            "hero:recall",
+            "units:call",
+            "units:release",
+            "focus"
+          ]
+        },
+        {
+          "id": "hold",
+          "icon": "Enemies/bat",
+          "text": "Hold until dawn. The rift never stops, day and night. Night monsters are bigger and scarier.",
+          "pass": {
+            "trigger": "enemiesDead"
+          },
+          "then": {
+            "do": "dawn",
+            "text": "Dawn. You know your hero."
+          },
+          "mission": "Hold the night",
+          "helper": {
+            "kind": "sizes",
+            "unit": "bat",
+            "text": "By day and by night. Walk near the bats with the bow."
+          },
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon",
+            "hero:recall",
+            "units:call",
+            "units:release",
+            "focus"
+          ]
+        },
+        {
+          "id": "dawn0",
+          "icon": "Buildings/storehouse",
+          "text": "Dawn. Next: wood, belts and your first tower.",
+          "pass": {
+            "trigger": "buttonPressed",
+            "button": "Next"
+          },
+          "then": {
+            "do": "nextGame"
+          },
+          "mission": "Dawn",
+          "allow": [
+            "hero:gather",
+            "hero:unload",
+            "hero:weapon",
+            "hero:recall",
+            "units:call",
+            "units:release",
+            "focus"
+          ],
+          "doneSeconds": 0
+        }
+      ],
+      "stepShowSeconds": 3
+    },
+    {
+      "id": "guided-wood",
+      "name": "Wood and towers",
+      "map": "guided-wood",
+      "ring": 2,
+      "sightTiles": 28,
+      "startPile": {
+        "wood": 170
+      },
+      "pileFloor": {
+        "wood": 100
+      },
+      "alwaysAllow": [
+        "hero:move"
+      ],
+      "clock": {
+        "dayWaitsForThePlayer": true,
+        "nightMaxSeconds": 150,
+        "dawnSeconds": 3
+      },
+      "rules": {
+        "coreCanDie": false,
+        "heroRespawnSeconds": 3,
+        "wavesFromFile": false,
+        "stallSeconds": 20
+      },
+      "places": {
+        "core": {
+          "pos": [
+            1.5,
+            1.5
+          ]
+        },
+        "spawnRight": {
+          "pos": [
+            34,
+            0
+          ]
+        },
+        "gateSide": {
+          "pos": [
+            16,
+            0
+          ],
+          "radius": 8
+        }
+      },
+      "steps": [
+        {
+          "id": "camp",
+          "icon": "Buildings/lumber_camp",
+          "text": "Build a lumber camp near trees: it cuts wood for you. Your hero can always gather by hand too.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "lumber_camp"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Build a lumber camp",
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "lumber_camp",
+            "text": "Click Gather, then the lumber camp, then a spot among trees."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp"
+          ]
+        },
+        {
+          "id": "belt",
+          "icon": "Buildings/belt",
+          "text": "The camp's wood must go somewhere: draw a belt from it to the fire.",
+          "pass": {
+            "trigger": "itemsArrived",
+            "kind": "hearthfire",
+            "item": "wood",
+            "count": 3
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Belt the wood to the fire",
+          "helper": {
+            "kind": "greenRoad",
+            "text": "Press on the camp, let go on the fire.",
+            "to": "core"
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt"
+          ]
+        },
+        {
+          "id": "readCamp",
+          "icon": "Buildings/lumber_camp",
+          "text": "Click the lumber camp: green works, amber is slow, red is stopped, and its card says why.",
+          "pass": {
+            "trigger": "selected",
+            "kind": "lumber_camp"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Read the camp's light",
+          "helper": {
+            "kind": "arrowToBuilding",
+            "building": "lumber_camp",
+            "text": "Click the lumber camp itself."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "select:lumber_camp"
+          ],
+          "look": "lumber_camp"
+        },
+        {
+          "id": "camp2",
+          "icon": "Buildings/lumber_camp",
+          "text": "One camp is slow: build a second one and join its belt to the first with a junction.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "lumber_camp",
+            "count": 2
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Build a second camp",
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "lumber_camp",
+            "text": "Same as before, among other trees."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction"
+          ]
+        },
+        {
+          "id": "sawmill",
+          "icon": "Buildings/sawmill",
+          "text": "Your fire grows with wood and planks. Build a sawmill: it turns wood into planks.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "sawmill"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Make planks",
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "sawmill",
+            "text": "Pick the sawmill, then a spot near your wood belt."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:sawmill",
+            "place:sawmill"
+          ]
+        },
+        {
+          "id": "planks",
+          "icon": "Items/plank",
+          "text": "Belt wood into the sawmill.",
+          "pass": {
+            "trigger": "itemsMade",
+            "kind": "sawmill",
+            "item": "plank",
+            "count": 3
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Make planks",
+          "helper": {
+            "kind": "greenRoad",
+            "text": "A junction on the wood belt, then draw to the sawmill."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:sawmill",
+            "place:sawmill"
+          ]
+        },
+        {
+          "id": "plankFire",
+          "icon": "Items/plank",
+          "text": "Now belt the planks from the sawmill to the fire.",
+          "pass": {
+            "trigger": "itemsArrived",
+            "kind": "hearthfire",
+            "item": "plank",
+            "count": 3
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Make planks",
+          "helper": {
+            "kind": "greenRoad",
+            "text": "Press on the sawmill, let go on the fire.",
+            "to": "core"
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:sawmill",
+            "place:sawmill"
+          ]
+        },
+        {
+          "id": "tower",
+          "icon": "Buildings/arrow_tower",
+          "text": "Build an arrow tower on the right: the monsters come from there tonight.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "arrow_tower"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Build and feed a tower",
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "arrow_tower",
+            "text": "Pick the tower, then a spot."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "bar:sawmill",
+            "place:sawmill"
+          ]
+        },
+        {
+          "id": "feed",
+          "icon": "Items/wood",
+          "text": "Towers shoot only what you feed them: belt wood from the camps to the tower.",
+          "pass": {
+            "trigger": "towerFed",
+            "kind": "arrow_tower",
+            "count": 1
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Build and feed a tower",
+          "helper": {
+            "kind": "greenRoad",
+            "text": "A junction on the wood belt splits it in two."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "bar:sawmill",
+            "place:sawmill"
+          ]
+        },
+        {
+          "id": "wall",
+          "icon": "Buildings/palisade",
+          "text": "Wall the right side: drag a wooden wall across, monsters must break it.",
+          "pass": {
+            "trigger": "wallEdges",
+            "kind": "palisade",
+            "count": 6
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Wall the right",
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "palisade",
+            "text": "Pick the wooden wall, then drag a line on the right."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "bar:palisade",
+            "wall:palisade",
+            "bar:sawmill",
+            "place:sawmill"
+          ]
+        },
+        {
+          "id": "gate",
+          "icon": "Buildings/gate",
+          "text": "Put a gate in the wall: your hero passes, monsters do not.",
+          "pass": {
+            "trigger": "wallEdges",
+            "kind": "gate",
+            "count": 1
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Wall the right",
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "gate",
+            "text": "Pick the gate, then click on your wall."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "bar:palisade",
+            "wall:palisade",
+            "bar:gate",
+            "wall:gate",
+            "bar:sawmill",
+            "place:sawmill"
+          ]
+        },
+        {
+          "id": "mage",
+          "icon": "Units/pyromancer",
+          "text": "Your fire mage can move too. Send him to the gate for the first wave.",
+          "pass": {
+            "trigger": "unitNear",
+            "kind": "pyromancer",
+            "place": "gateSide"
+          },
+          "then": {
+            "do": "night",
+            "enemy": "runner",
+            "count": 10,
+            "groups": 2,
+            "secondsApart": 12,
+            "from": "spawnRight",
+            "text": "Night! They come from the right. The wall holds them, the tower and the mage shoot.",
+            "wallBreaks": {
+              "percent": 50
+            }
+          },
+          "mission": "Send the mage to the gate",
+          "helper": {
+            "kind": "arrowToUnit",
+            "unit": "pyromancer",
+            "place": "gateSide",
+            "text": "Click the mage, then right click by the gate."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "bar:palisade",
+            "wall:palisade",
+            "bar:gate",
+            "wall:gate",
+            "unit:move",
+            "bar:sawmill",
+            "place:sawmill"
+          ]
+        },
+        {
+          "id": "hold",
+          "icon": "Enemies/runner",
+          "text": "Hold until dawn: the tower shoots by itself, the hero can help.",
+          "pass": {
+            "trigger": "enemiesDead"
+          },
+          "then": {
+            "do": "dawn",
+            "text": "Dawn. The right held, but the wall is hurt."
+          },
+          "mission": "Hold until dawn",
+          "helper": {
+            "kind": "arrowToEnemy",
+            "text": "Walk your hero near them to help."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "bar:palisade",
+            "wall:palisade",
+            "bar:gate",
+            "wall:gate",
+            "bar:sawmill",
+            "place:sawmill"
+          ]
+        },
+        {
+          "id": "repair",
+          "icon": "Buildings/palisade",
+          "text": "Walls can be repaired after an attack: use the Repair tool, then click the hurt wall.",
+          "pass": {
+            "trigger": "wallMended"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Repair the wall",
+          "helper": {
+            "kind": "arrowToWall",
+            "text": "Pick Repair, then click the wall."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "bar:palisade",
+            "wall:palisade",
+            "bar:gate",
+            "wall:gate",
+            "bar:sawmill",
+            "place:sawmill",
+            "wall:repair"
+          ]
+        },
+        {
+          "id": "dawn1",
+          "icon": "Buildings/storehouse",
+          "text": "Dawn. Next: stone and better arrows.",
+          "pass": {
+            "trigger": "buttonPressed",
+            "button": "Next"
+          },
+          "then": {
+            "do": "nextGame"
+          },
+          "mission": "Dawn",
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "bar:palisade",
+            "wall:palisade",
+            "bar:gate",
+            "wall:gate",
+            "bar:sawmill",
+            "place:sawmill"
+          ],
+          "doneSeconds": 0
+        }
+      ],
+      "stepShowSeconds": 3
+    },
+    {
+      "id": "guided-stone",
+      "name": "Stone and better arrows",
+      "map": "guided-stone",
+      "ring": 1,
+      "sightTiles": 28,
+      "startPile": {
+        "wood": 450,
+        "block": 10,
+        "plank": 150
+      },
+      "pileFloor": {
+        "wood": 300,
+        "block": 5,
+        "plank": 150
+      },
+      "alwaysAllow": [
+        "hero:move"
+      ],
+      "clock": {
+        "dayWaitsForThePlayer": true,
+        "nightMaxSeconds": 120,
+        "dawnSeconds": 3
+      },
+      "rules": {
+        "coreCanDie": false,
+        "heroRespawnSeconds": 3,
+        "wavesFromFile": false,
+        "stallSeconds": 20
+      },
+      "places": {
+        "core": {
+          "pos": [
+            1.5,
+            1.5
+          ]
+        },
+        "spawnRight": {
+          "pos": [
+            34,
+            0
+          ]
+        },
+        "outsideGate": {
+          "pos": [
+            24,
+            0
+          ]
+        }
+      },
+      "steps": [
+        {
+          "id": "grow",
+          "icon": "Buildings/storehouse",
+          "text": "Click the fire, then Grow: level 2 opens the mine and the combiner.",
+          "pass": {
+            "trigger": "coreLevel",
+            "count": 2
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Raise the fire to level 2",
+          "helper": {
+            "kind": "arrowToCore",
+            "text": "Click the fire, then Grow. It pays from your pile."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow"
+          ]
+        },
+        {
+          "id": "mine",
+          "icon": "Buildings/mine",
+          "text": "Build a mine on grey rocks: stone is your second resource.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "mine"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Dig stone",
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "mine",
+            "text": "Pick the mine, then a spot on rocks."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine"
+          ]
+        },
+        {
+          "id": "combiner",
+          "icon": "Buildings/combiner",
+          "text": "Build a combiner: 2 wood and 1 stone make a stone arrow.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "combiner"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Make stone arrows",
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "combiner",
+            "text": "Pick the combiner, then a spot."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner"
+          ]
+        },
+        {
+          "id": "stoneBelt",
+          "icon": "Items/stone",
+          "text": "Belt the stone from the mine to the combiner.",
+          "pass": {
+            "trigger": "itemsArrived",
+            "kind": "combiner",
+            "item": "stone",
+            "count": 1
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Make stone arrows",
+          "helper": {
+            "kind": "greenRoad",
+            "text": "Press on the mine, let go on the combiner."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner"
+          ]
+        },
+        {
+          "id": "woodBelt",
+          "icon": "Items/wood",
+          "text": "It needs wood too: belt it in from the wood belt. A junction splits a belt.",
+          "pass": {
+            "trigger": "itemsMade",
+            "kind": "combiner",
+            "item": "stone_arrow",
+            "count": 1
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Make stone arrows",
+          "helper": {
+            "kind": "greenRoad",
+            "text": "Put a junction on the wood belt, then draw from it to the combiner."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner"
+          ]
+        },
+        {
+          "id": "tower1",
+          "icon": "Buildings/arrow_tower",
+          "text": "Build a tower and belt stone arrows to it: they hit 4 times as hard.",
+          "pass": {
+            "trigger": "towerHolding",
+            "kind": "arrow_tower",
+            "item": "stone_arrow",
+            "count": 1
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Build 3 towers",
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "arrow_tower",
+            "text": "Pick the tower, then belt arrows from the combiner to it."
+          },
+          "missionCounts": true,
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner"
+          ]
+        },
+        {
+          "id": "tower2",
+          "icon": "Buildings/arrow_tower",
+          "text": "One tower is not enough tonight: build a second one and feed it too.",
+          "pass": {
+            "trigger": "towerHolding",
+            "kind": "arrow_tower",
+            "item": "stone_arrow",
+            "count": 2
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Build 3 towers",
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "arrow_tower",
+            "text": "A junction on the arrow belt feeds a second tower."
+          },
+          "missionCounts": true,
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner"
+          ]
+        },
+        {
+          "id": "tower3",
+          "icon": "Buildings/arrow_tower",
+          "text": "Build a third tower and feed it.",
+          "pass": {
+            "trigger": "towerHolding",
+            "kind": "arrow_tower",
+            "item": "stone_arrow",
+            "count": 3
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Build 3 towers",
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "arrow_tower",
+            "text": "Same again: a tower, a junction, a belt."
+          },
+          "missionCounts": true,
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner"
+          ]
+        },
+        {
+          "id": "ballista",
+          "icon": "Buildings/ballista_mast",
+          "text": "Bats fly over walls. Build a ballista mast: the tower made for flyers.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "ballista_mast"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Ready for flyers",
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "ballista_mast",
+            "text": "Pick the ballista mast, then a spot near the fire."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner",
+            "bar:ballista_mast",
+            "place:ballista_mast"
+          ]
+        },
+        {
+          "id": "ballistaFeed",
+          "icon": "Items/wood",
+          "text": "Belt wood to the mast: it turns wood into bolts.",
+          "pass": {
+            "trigger": "towerHolding",
+            "kind": "ballista_mast",
+            "item": "wood",
+            "count": 1
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Ready for flyers",
+          "helper": {
+            "kind": "greenRoad",
+            "text": "A junction on a wood belt, then draw to the mast."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner",
+            "bar:ballista_mast",
+            "place:ballista_mast"
+          ]
+        },
+        {
+          "id": "towerFocus",
+          "icon": "Enemies/bone_archer",
+          "text": "Bone archers shoot your towers from afar. Tell a tower to shoot them first.",
+          "pass": {
+            "trigger": "focusSet",
+            "focus": "ranged"
+          },
+          "then": {
+            "do": "night",
+            "enemy": "runner",
+            "count": 30,
+            "groups": 3,
+            "secondsApart": 10,
+            "from": "spawnRight",
+            "text": "Night! Runners first, then archers and bats."
+          },
+          "mission": "Shoot the archers first",
+          "helper": {
+            "kind": "arrowToBuilding",
+            "building": "arrow_tower",
+            "ui": "focus",
+            "text": "Click a tower, then under Focus first pick Ranged."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner",
+            "bar:ballista_mast",
+            "place:ballista_mast",
+            "focus"
+          ]
+        },
+        {
+          "id": "hold",
+          "icon": "Enemies/runner",
+          "text": "Hold until dawn: your towers shoot by themselves, the hero can help.",
+          "pass": {
+            "trigger": "enemiesDead"
+          },
+          "then": {
+            "do": "wave",
+            "enemy": "bone_archer",
+            "count": 4,
+            "groups": 1,
+            "secondsApart": 0,
+            "from": "outsideGate",
+            "text": "Bone archers! The tower set to Ranged shoots them first."
+          },
+          "mission": "Hold until dawn",
+          "helper": {
+            "kind": "arrowToEnemy",
+            "text": "Walk your hero near them to help."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner",
+            "bar:ballista_mast",
+            "place:ballista_mast",
+            "focus"
+          ]
+        },
+        {
+          "id": "holdArchers",
+          "icon": "Enemies/bone_archer",
+          "text": "Your Ranged tower picks off the archers. Hold on.",
+          "pass": {
+            "trigger": "enemiesDead"
+          },
+          "then": {
+            "do": "wave",
+            "enemy": "bat",
+            "count": 4,
+            "groups": 1,
+            "secondsApart": 0,
+            "from": "spawnRight",
+            "text": "Bats! Your ballista mast shoots them down."
+          },
+          "mission": "Hold until dawn",
+          "helper": {
+            "kind": "arrowToEnemy",
+            "text": "Walk your hero near them to help."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner",
+            "bar:ballista_mast",
+            "place:ballista_mast",
+            "focus"
+          ]
+        },
+        {
+          "id": "holdBats",
+          "icon": "Enemies/bat",
+          "text": "The mast shoots the bats by itself. Hold until dawn.",
+          "pass": {
+            "trigger": "enemiesDead"
+          },
+          "then": {
+            "do": "dawn",
+            "text": "The wave is gone."
+          },
+          "mission": "Hold until dawn",
+          "helper": {
+            "kind": "arrowToEnemy",
+            "text": "Walk your hero near them; the bow hits flyers too."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner",
+            "bar:ballista_mast",
+            "place:ballista_mast",
+            "focus"
+          ]
+        },
+        {
+          "id": "dawn2",
+          "icon": "Buildings/storehouse",
+          "text": "Dawn. You are ready for the real game.",
+          "pass": {
+            "trigger": "buttonPressed",
+            "button": "Play"
+          },
+          "then": {
+            "do": "openRealGame"
+          },
+          "mission": "Dawn",
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner",
+            "bar:ballista_mast",
+            "place:ballista_mast"
+          ],
+          "doneSeconds": 0
+        }
+      ],
+      "stepShowSeconds": 3
+    },
+    {
+      "id": "first-night",
+      "name": "First Night",
+      "targetSeconds": 300,
+      "map": "first",
+      "ring": 0,
+      "sightTiles": 28,
+      "startPile": {
+        "wood": 40
+      },
+      "clock": {
+        "dayWaitsForThePlayer": true,
+        "nightMaxSeconds": 45,
+        "dawnSeconds": 3
+      },
+      "rules": {
+        "coreCanDie": false,
+        "heroRespawnSeconds": 3,
+        "wavesFromFile": false,
+        "stallSeconds": 20
+      },
+      "prebuilt": {
+        "buildings": [
+          {
+            "kind": "lumber_camp",
+            "pos": [
+              9,
+              13
+            ],
+            "rotation": 0
+          },
+          {
+            "kind": "belt_junction",
+            "pos": [
+              8.5,
+              4.5
+            ],
+            "rotation": 0
+          }
+        ],
+        "splitters": [],
+        "belts": [
+          [
+            [
+              8.5,
+              12.5
+            ],
+            [
+              8.5,
+              4.5
+            ]
+          ],
+          [
+            [
+              8.5,
+              4.5
+            ],
+            [
+              0.5,
+              4.5
+            ],
+            [
+              0.5,
+              2.5
+            ]
+          ]
+        ]
+      },
+      "places": {
+        "grove": {
+          "pos": [
+            -7,
+            11
+          ],
+          "radius": 6
+        },
+        "towerSpot": {
+          "pos": [
+            15,
+            5
+          ],
+          "radius": 6
+        },
+        "roadSide": {
+          "from": [
+            11,
+            3
+          ],
+          "to": [
+            27,
+            19
+          ],
+          "radius": 6
+        },
+        "fork": {
+          "pos": [
+            8.5,
+            4.5
+          ]
+        },
+        "wallSpot": {
+          "from": [
+            18,
+            8
+          ],
+          "to": [
+            18,
+            14
+          ],
+          "radius": 8
+        },
+        "spawn": {
+          "pos": [
+            24.5,
+            16.5
+          ]
+        }
+      },
+      "steps": [
+        {
+          "id": "walk",
+          "icon": "Buildings/lumber_camp",
+          "seconds": 10,
+          "bar": [],
+          "text": "Move your hero to the trees.",
+          "pass": {
+            "trigger": "heroNear",
+            "place": "grove"
+          },
+          "then": {
+            "do": "next"
+          },
+          "helper": {
+            "kind": "arrowToPlace",
+            "place": "grove",
+            "text": "Right click the ground to walk.",
+            "touchText": "Tap the ground to walk."
+          }
+        },
+        {
+          "id": "gather",
+          "icon": "Items/wood",
+          "seconds": 15,
+          "bar": [],
+          "text": "Right click a tree to chop it.",
+          "touchText": "Tap a tree to chop it.",
+          "pass": {
+            "trigger": "heroCarrying",
+            "item": "wood",
+            "count": 3
+          },
+          "then": {
+            "do": "next"
+          },
+          "helper": {
+            "kind": "arrowToPlace",
+            "place": "grove",
+            "text": "Your hero chops two wood a second.",
+            "touchText": "Your hero chops two wood a second. Tap the tree."
+          }
+        },
+        {
+          "id": "core",
+          "icon": "Buildings/storehouse",
+          "seconds": 15,
+          "bar": [],
+          "text": "Hand the wood to the Hearthfire.",
+          "pass": {
+            "trigger": "handedToCore",
+            "item": "wood",
+            "count": 3
+          },
+          "then": {
+            "do": "next"
+          },
+          "helper": {
+            "kind": "arrowToCore",
+            "text": "Right click the Hearthfire. What you bring pays for building.",
+            "touchText": "Tap the Hearthfire. What you bring pays for building."
+          }
+        },
+        {
+          "id": "tower",
+          "icon": "Buildings/arrow_tower",
+          "seconds": 20,
+          "bar": [
+            "arrow_tower"
+          ],
+          "text": "Build an arrow tower next to the dirt road.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "arrow_tower",
+            "place": "roadSide"
+          },
+          "then": {
+            "do": "next"
+          },
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "arrow_tower",
+            "ghostAt": "towerSpot",
+            "text": "The road is where the monsters will walk. Pick the tower on the bar, then click the glowing spot.",
+            "touchText": "The road is where the monsters will walk. Pick the tower on the bar. Slide the map until the glowing spot is under the middle of the screen, then tap Place."
+          }
+        },
+        {
+          "id": "belt",
+          "icon": "Buildings/belt",
+          "seconds": 25,
+          "bar": [
+            "arrow_tower",
+            "belt"
+          ],
+          "text": "Drag a belt from the junction to your tower.",
+          "touchText": "Lay a belt from the junction to your tower.",
+          "pass": {
+            "trigger": "towerFed",
+            "kind": "arrow_tower",
+            "count": 1
+          },
+          "then": {
+            "do": "night",
+            "enemy": "runner",
+            "count": 6,
+            "groups": 2,
+            "secondsApart": 12,
+            "from": "spawn",
+            "text": "Night! Your tower and your hero shoot on their own."
+          },
+          "helper": {
+            "kind": "greenRoad",
+            "from": "fork",
+            "to": "towerSpot",
+            "text": "Pick the belt, press on the junction, let go on the tower.",
+            "touchText": "Pick the belt. Put the junction in the middle of the screen, tap Place, slide the map to the tower, tap Place."
+          }
+        },
+        {
+          "id": "night1",
+          "icon": "Enemies/runner",
+          "seconds": 30,
+          "bar": [],
+          "text": "Stop the runners.",
+          "pass": {
+            "trigger": "enemiesDead"
+          },
+          "then": {
+            "do": "dawn",
+            "text": "Dawn. Wood kept riding the belt, so the tower never ran out."
+          },
+          "helper": {
+            "kind": "arrowToEnemy",
+            "text": "Walk your hero near them. The bow fires by itself."
+          }
+        },
+        {
+          "id": "wall",
+          "icon": "Buildings/palisade",
+          "seconds": 25,
+          "bar": [
+            "arrow_tower",
+            "belt",
+            "palisade"
+          ],
+          "text": "Build a wall across the road.",
+          "pass": {
+            "trigger": "wallEdges",
+            "kind": "palisade",
+            "count": 3,
+            "place": "wallSpot"
+          },
+          "then": {
+            "do": "night",
+            "enemy": "runner",
+            "count": 9,
+            "groups": 3,
+            "secondsApart": 12,
+            "from": "spawn",
+            "wallBreaks": {
+              "percent": 50
+            },
+            "text": "More tonight. They will hit your wall."
+          },
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "palisade",
+            "ghostLine": "wallSpot",
+            "text": "Pick the wooden wall and drag along the glowing line.",
+            "touchText": "Pick the wooden wall. Put one end of the glowing line in the middle of the screen, tap Place, slide the map to the other end, tap Place."
+          }
+        },
+        {
+          "id": "night2",
+          "icon": "Enemies/runner",
+          "seconds": 40,
+          "bar": [],
+          "text": "Hold the road.",
+          "pass": {
+            "trigger": "enemiesDead"
+          },
+          "then": {
+            "do": "dawn",
+            "text": "Dawn. They hurt your wall."
+          },
+          "helper": {
+            "kind": "arrowToEnemy",
+            "text": "Walk your hero near them. The bow fires by itself."
+          }
+        },
+        {
+          "id": "mend",
+          "icon": "Buildings/palisade",
+          "seconds": 30,
+          "bar": [],
+          "text": "Mend the wall with wood.",
+          "pass": {
+            "trigger": "wallMended",
+            "place": "wallSpot"
+          },
+          "then": {
+            "do": "next"
+          },
+          "helper": {
+            "kind": "arrowToWall",
+            "text": "Carry wood to the wall and right click it.",
+            "touchText": "Carry wood to the wall and tap it."
+          }
+        },
+        {
+          "id": "ready",
+          "icon": "Items/arrow",
+          "seconds": 10,
+          "bar": [],
+          "text": "You are ready.",
+          "pass": {
+            "trigger": "buttonPressed",
+            "button": "Start the real game"
+          },
+          "then": {
+            "do": "openRealGame"
+          }
+        }
+      ]
+    }
+  ]
+}

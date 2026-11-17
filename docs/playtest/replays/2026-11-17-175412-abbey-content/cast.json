@@ -1,0 +1,69 @@
+{
+ "runner": {
+  "valley": 1,
+  "abbey": 0
+ },
+ "bat": {
+  "abbey": 5
+ },
+ "fire_elemental": {},
+ "husk": {},
+ "ice_elemental": {},
+ "ghost": {},
+ "golem": {
+  "valley": 7
+ },
+ "rift_mother": {
+  "valley": 7
+ },
+ "bone_hound": {
+  "valley": 4
+ },
+ "rift_ox": {
+  "valley": 5,
+  "abbey": 5
+ },
+ "bone_dragon": {
+  "valley": 8
+ },
+ "ember_drake": {
+  "abbey": 4
+ },
+ "skull_colossus": {
+  "valley": 8
+ },
+ "necromancer": {
+  "valley": 8
+ },
+ "carrion_kite": {
+  "valley": 1
+ },
+ "mire_eel": {
+  "valley": 1
+ },
+ "drowned": {
+  "valley": 5
+ },
+ "bone_archer": {
+  "valley": 3
+ },
+ "shield_husk": {
+  "valley": 5,
+  "abbey": 7
+ },
+ "_notes": {
+  "mire_eel": {
+   "valley": "roams by a rift from the start"
+  },
+  "carrion_kite": {
+   "valley": "roams by a rift from the start"
+  },
+  "bone_dragon": {
+   "valley": "summoned by the necromancer, night 8 on"
+  },
+  "skull_colossus": {
+   "valley": "summoned by the necromancer, night 8 on"
+  }
+ },
+ "_about": "Night each playable map first sends the kind (0 is the abbey's opening night); {} means no playable map sends it. Built by content/cast.py from the maps' waves, valley, abbey."
+}

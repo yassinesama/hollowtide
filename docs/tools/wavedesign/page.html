@@ -123,6 +123,7 @@ body.picking .cell .place{display:inline-block;font-size:12px;padding:4px 8px;ba
 .note{font-size:11px;color:#fde68a;background:#3a2e0c;border-radius:6px;padding:3px 6px}
 .runs{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;padding:0 0 4px}
 .runs:empty{display:none}
+.runs .older{flex:none;align-self:center;font-size:12px;padding:4px 10px;white-space:nowrap}
 .run{flex:none;width:200px;background:#1b2029;border:2px solid #3a4252;border-radius:10px;padding:6px;font-size:12px;display:flex;flex-direction:column;gap:4px}
 .run.held{border-color:#16a34a}.run.lost{border-color:#dc2626}.run.retried{border-color:#64748b}
 .run .h{display:flex;justify-content:space-between;font-weight:700}
@@ -484,6 +485,7 @@ document.addEventListener("click", function (e) {
     if (t.id === "grow") ["rift_a", "rift_b"].forEach(function (r) { n[r] = last[r].filter(function (x) { return !CARD[x.enemy].boss; }).map(function (x) { return {enemy: x.enemy, count: Math.ceil(x.count * growth.countGrowth)}; }); });
     waves.push(n); changed(); return;
   }
+  if (t.dataset.older != null) { openOlder[t.dataset.older] = !openOlder[t.dataset.older]; drawLive(); return; }
   if (t.id === "save") { save(); return; }
   if (t.dataset.replay) {
     var nn = +t.dataset.replay;
@@ -686,9 +688,14 @@ function drawLive() {
   document.querySelectorAll(".runs").forEach(function (box) {
     var n = +box.dataset.night, cards = [];
     res.forEach(function (r, i) { if ((r.map || "abbey") === "abbey" && r.night === n) cards.push(runCard(r, i)); });
-    setHtml(box, cards.reverse().join(""));
+    cards.reverse();
+    // Only the 5 newest per night (Yassine, 17 Nov: "a never ending list"); a small button unfolds the older ones.
+    var more = cards.length - SHOW_RUNS, open = openOlder[n];
+    if (more > 0) cards = (open ? cards : cards.slice(0, SHOW_RUNS)).concat(['<button type="button" class="older" data-older="' + n + '">' + (open ? "hide the " + more + " older" : "+ " + more + " older") + "</button>"]);
+    setHtml(box, cards.join(""));
   });
 }
+var SHOW_RUNS = 5, openOlder = {};
 
 
 EXTRA.tip = function (t) { return t.dataset.run ? runHtml(+t.dataset.run) + '<div class="hint2">Double click (or press and hold) to pin it.</div>' : ""; };

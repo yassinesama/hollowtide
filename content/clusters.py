@@ -155,6 +155,9 @@ def open_ground(t, m):
 def exempt_from_near(m, p, k=1):
     """Open tiles the near rule leaves alone: the fire's and the rifts' clearings. k is tiles per old two metre tile."""
     fire = m["hearthfire"]["pos"]
+    # 16 Nov: ground a map keeps clear on purpose ("clearGround": the abbey's plateau path and pad) is left alone too.
+    if any(_inside(poly, p[0], p[1]) for poly in m.get("clearGround", [])):
+        return True
     return math.dist(p, fire) < FIRE_CLEAR * k or any(math.dist(p, r["pos"]) < RIFT_CLEAR * k for r in m["rifts"])
 
 

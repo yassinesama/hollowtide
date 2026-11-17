@@ -741,8 +741,13 @@ ABBEY_OPEN = [(-27, 0), (-21, 0), (-20, 2.5), (-10, 2.5),                     # 
               (-2, 10.5), (-7, 8.5), (-10, 6.5), (-20, 6.5), (-21, 9), (-27, 9)]
 # The plateau (16 Nov evening): rock rims (2 m) part it from the road on every side, so towers on it cover the straight and the
 # second drop; one ramp at the top of its path joins it to the clearing, a dead end the road never needs.
-ABBEY_PLATEAU = [(4.5, -6.6), (4.5, -13), (4, -13), (4, -19), (7, -19), (7, -13), (6.5, -13), (6.5, -6.3)]
-ABBEY_PLATEAU_RAMP = [(4.5, -6.6), (6.5, -6.3)]   # on the plateau's top edge
+# 16 Nov late (Yassine: "we can get up the hill by going from the side"): only the pad is high ground; the path to it is floor
+# between rock rims, and the one ramp is where the path meets the pad, so nothing steps on or off anywhere else.
+ABBEY_PLATEAU = [(4, -13), (4, -19), (7, -19), (7, -13)]
+ABBEY_PLATEAU_RAMP = [(4.5, -13), (6.5, -13)]   # on the pad's north edge, the path's end
+# The slope world draws (metres, after the grow): from the path's floor at the foot up to the pad's height at the top.
+ABBEY_PLATEAU_SLOPE = {"foot": [11, -21], "top": [11, -26], "width": 4}
+ABBEY_PATH_CLEAR = (3.5, 7.5, -19.5, -4)        # old tiles x0, x1, y0, y1: the path, the pad and a 2 tile approach, no trees or rocks
 ABBEY_RIFT_A = (-24, 4.5)
 ABBEY_RIFT_B = (18.5, -5.5)
 ABBEY_PORTAL_W = 12             # one metre tiles: both pockets are about 18 m across
@@ -868,7 +873,11 @@ def abbey():
     avoid += [(n["pos"][0], n["pos"][1], n["radius"] + 2.0) for n in m["nodes"] if n["kind"] != "woods"]   # room for a mine and its belt
     say = clusters.add(m, random.Random("abbey"), terrain, groves, share=0.12, avoid=avoid)
     m["nodes"] = [n for n in m["nodes"] if "_loose_" not in n["id"] or n["kind"] != "quarry"]
+    x0, x1, y0, y1 = ABBEY_PATH_CLEAR
+    m["nodes"] = [n for n in m["nodes"] if not (x0 - 1 <= n["pos"][0] <= x1 + 1 and y0 <= n["pos"][1] <= y1 + 2)]
     m = halve_grid.grow(m)
+    m["plateaus"][0]["slope"] = ABBEY_PLATEAU_SLOPE
+    m["clearGround"] = [[[x0 * 2, y0 * 2], [x1 * 2, y0 * 2], [x1 * 2, y1 * 2], [x0 * 2, y1 * 2]]]   # metres: no tree needed in sight here
     # The prebuilt base, in one metre tiles: a palisade with a gate across rift A's neck, an arrow tower behind it, and a
     # lumber camp in the west grove belting wood into the tower.
     nx = ABBEY_NECK_A_X * 2

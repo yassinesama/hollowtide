@@ -2197,6 +2197,22 @@ namespace Hollowtide.World
             int picked = selField?.GetValue(hud) is SelectionPanel sel ? sel.SelectedId : -1;   // test only: ui's own field, read not written
             Check("a click on the drawn base selects it", picked == hearthId, $"clicked ({px:0.0}, {py:0.0}), drawn {drawn5:0.0} m, catalog {Row("hearthfire"):0.0} m; selected {picked}, the base is {hearthId}");
 
+            // 17 Nov, sim 017ee9e (rules 24): a plank no longer pays for wood. 20 planks in the pile, an arrow tower built (a wood cost):
+            // the planks stay as they were and the wood pays.
+            {
+                int P(string k) => hud.Game.State.pile.TryGetValue(k, out int n) ? n : 0;
+                Send(new DebugGive { item = "plank", count = 20 }, "planks");
+                yield return new WaitForSeconds(1f);
+                int plank0 = P("plank"), wood0 = P("wood");
+                Send(new PlaceBuilding { kind = "arrow_tower", pos = new Vector2(hx - 9f, hy + 6f), byPlayer = true }, "tower paid with wood");
+                yield return new WaitForSeconds(5f);
+                int plank1 = P("plank"), wood1 = P("wood");
+                bool stood = false; foreach (var b in hud.Game.State.buildings) if (b.kind == "arrow_tower" && Vector2.Distance(b.pos, new Vector2(hx - 9f, hy + 6f)) < 1.6f) stood = true;
+                Debug.Log($"parade {scene}: tower with planks in the pile: planks {plank0} then {plank1}, wood {wood0} then {wood1}, tower stands {stood}");
+                Check("a tower built with planks in the pile leaves the planks untouched", stood && plank0 >= 20 && plank1 == plank0 && wood1 < wood0,
+                    $"planks {plank0} then {plank1}, wood {wood0} then {wood1}, tower stands {stood}");
+            }
+
             // 17 Nov, Yassine's live game (run 2026-11-17-115356-abbey): a belt beside the main base could not be taken down, since a
             // click inside the base's drawn square picked the base. A belt along the base's north edge, inside its drawn square and
             // outside its footprint; Take down clicked on its tile nearest the base must take that tile, not the base.
@@ -2278,6 +2294,9 @@ namespace Hollowtide.World
             Check("a belt into the base's side", laid != null && laid.StartsWith("laid"), laid ?? "no answer");
             // 17 Nov, sim 2eae625 (rules 23): a tower takes from a belt running past its side what it has room for, the rest goes on. Two
             // arrow towers beside the line's longest leg, at a third and two thirds of it, 1.5 m off its side.
+            int hops = 0; bool hopShot = false; float firstHop = -1f;
+            void OnHop(int k, Vector3 f, Vector3 t2) { hops++; if (firstHop < 0f) firstHop = Time.realtimeSinceStartup; }
+            FeelHooks.ItemHop += OnHop;
             var towersBy = new List<Vector2>();
             if (routePts.Count >= 2)
             {
@@ -2321,7 +2340,11 @@ namespace Hollowtide.World
                 end == null ? "no belt end found" : $"last tile ({end.from.x},{end.from.y})-({end.to.x},{end.to.y}), {endD:0.0} m from the base's middle, refused {end.endRefused}, dead end {end.deadEnd}, items seen on it {itemsAtEnd}, wood into the base {intoBase}");
             if (towersBy.Count == 2)
             {
+                // The upstream tower fills first and only then lets wood on to the next (rules 23: what it has room for), so both are
+                // asked every 2 s for up to 40 s (13:36 run: 96 and 0 at a single look).
                 string loaded = null;
+                for (float until3 = Time.realtimeSinceStartup + 40f; Time.realtimeSinceStartup < until3; )
+                {
                 yield return host.StartCoroutine(AskSim(sim =>
                 {
                     var parts = new List<string>(); bool all = true;
@@ -2335,7 +2358,23 @@ namespace Hollowtide.World
                     }
                     return (all ? "yes" : "no") + ": shots " + string.Join(", ", parts);
                 }, a3 => loaded = a3));
+                if (loaded != null && loaded.StartsWith("yes")) break;
+                yield return new WaitForSeconds(2f);
+                }
+                // An item hopping in (sim 017ee9e): the camera on the towers, the picture 0.15 s after the next hop starts.
                 var mid2 = (towersBy[0] + towersBy[1]) / 2f;
+                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(mid2.x, mid2.y), 12f);
+                int hops0 = hops;
+                yield return WaitFor(() => hops > hops0, 15f);
+                if (hops > hops0)
+                {
+                    yield return new WaitForSeconds(0.15f);
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "15-item-hopping-into-a-tower.png"));
+                    yield return new WaitForEndOfFrame();
+                    hopShot = true;
+                }
+                FeelHooks.ItemHop -= OnHop;
+                Check("items hop from the belt into the towers", hops > 0 && hopShot, $"{hops} hops seen, pictured {hopShot}");
                 rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(mid2.x, mid2.y), 18f);
                 for (int f = 0; f < 30; f++) yield return null;
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "12-belt-past-two-towers-into-the-base.png"));

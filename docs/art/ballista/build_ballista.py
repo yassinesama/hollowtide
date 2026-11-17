@@ -21,6 +21,7 @@ from mathutils import Matrix, Vector
 
 REPO = "/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide"
 OUT = os.path.join(REPO, "docs", "art", "ballista")
+GAME_OUT = os.path.join(REPO, "unity", "Assets", "Hollowtide", "Art", "Feel", "ballista")
 os.environ.setdefault("OAK_OUT", OUT)          # build_oak writes nothing into the repo's oak folder from here
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(REPO, "unity", "Assets", "Hollowtide", "Art", "Models", "oak"))
@@ -254,9 +255,10 @@ def build(export=True):
         mat = oak.material("oak", palette)
     tower = assemble([build_frame(), build_swivel(), build_cradle()] + build_bow() + build_parts(), mat, empties=[NAME + "_nock"])
     flying = assemble(build_flying_bolt(), mat)
-    if export:
-        oak.export(os.path.join(OUT, NAME + ".glb"), tower)
-        oak.export(os.path.join(OUT, "ballista_bolt.glb"), flying)
+    if export:   # into feel's art folder, where the art table finds them (world, 17 Nov); only one file of each name under Assets
+        os.makedirs(GAME_OUT, exist_ok=True)
+        oak.export(os.path.join(GAME_OUT, NAME + ".glb"), tower)
+        oak.export(os.path.join(GAME_OUT, "ballista_bolt.glb"), flying)
     print("ballista_mast tris", tris(tower), "bow span", round(2 * TIP[0], 2), "haul", round(HAUL, 3), "ballista_bolt tris", tris(flying))
     return tower, flying
 

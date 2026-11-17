@@ -275,7 +275,14 @@ namespace Hollowtide.Bridge
             return path;
         }
 
-        public string EventName(int type) => ((G.EventType)type).ToString();
+        // The traps' core events (sim 0afa27d) have no EventType name; sound keys rows by name (17 Nov, sound: TrapSprung and the rest).
+        public string EventName(int type) => type switch
+        {
+            Hollowtide.Core.CoreEvents.TrapSprung => "TrapSprung", Hollowtide.Core.CoreEvents.TrapGone => "TrapGone",
+            Hollowtide.Core.CoreEvents.TrapBurning => "TrapBurning", Hollowtide.Core.CoreEvents.TrapPushed => "TrapPushed",
+            Hollowtide.Core.CoreEvents.TrapHit => "TrapHit",
+            _ => ((G.EventType)type).ToString(),
+        };
         public MapView Map { get; } = new MapView();
         public readonly List<float> RiftWidths = new List<float>();
         // Each rift's first night (sim Rift.OpensNight, the map's rifts[].opensNight; 0 from the start), in the order of Map.Rifts.
@@ -452,6 +459,8 @@ namespace Hollowtide.Bridge
                     return new G.PlaceWall(pts, w.kind);
                 }
                 case U.PlaceWall w: return new G.PlaceWall(V(w.from), V(w.to), w.kind);
+                // A stake trap row (ui d733167, sim 0afa27d): first and last tile of up to 4 in a line; one plan, one cost for the row.
+                case U.PlaceTrap t: return new G.PlaceTrap(t.kind, V(t.from), V(t.to));
                 // Taking down an upgraded wall takes the upgrade back; the old wall stands there again.
                 case U.Remove r: return current != null && current.WasUpgraded(r.id) ? new G.UndoWallUpgrade(r.id) : new G.Remove(r.id);
                 // 12 Nov: a second Remove is refused (already_coming_down); Undo of a take down calls it off (sim e1dbc97).

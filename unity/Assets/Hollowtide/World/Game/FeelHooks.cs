@@ -79,6 +79,22 @@ namespace Hollowtide.World
         public static event Action<int, string, Vector3> Bounced;
         // A shot came down, hit or miss. (shooter id, projectile kind, where, splash radius, effect seconds)
         public static event Action<int, string, Vector3, float, float> ProjectileLanded;
+        // 17 Nov, the volley tower (feel's wood-set): the volley leaves (tower id, landing spot on the ground, splash radius, flight in
+        // real seconds), raised by WorldGame.Volley the frame the sim's ShotLanding arrives; and it comes down (tower id, spot).
+        // Feel eases the swivel, the release bar, the winch and the strings on these; the swivel's aim is TowerTargetAt.
+        public static event Action<int, Vector3, float, float> VolleyLoosed;
+        public static event Action<int, Vector3> VolleyLanded;
+        public static void RaiseVolleyLoosed(int tower, Vector3 at, float radius, float seconds) => VolleyLoosed?.Invoke(tower, at, radius, seconds);
+        public static void RaiseVolleyLanded(int tower, Vector3 at) => VolleyLanded?.Invoke(tower, at);
+        // 17 Nov, the stake trap (sim 0afa27d, RenderSnapshot TrapBurn01): it catches fire (trap id, the row's middle on the ground),
+        // and its fire ends (trap id: burnt out, put out, or the trap gone). Feel draws the fire between the two.
+        public static event Action<int, Vector3> StakeBurnStart;
+        public static event Action<int> StakeBurnEnd;
+        public static void RaiseStakeBurnStart(int trap, Vector3 at) => StakeBurnStart?.Invoke(trap, at);
+        // The same start with the row's two end tiles' centres on the ground (feel: the fire along a 4 wide row), raised right after it.
+        public static event Action<int, Vector3, Vector3> StakeBurnRow;
+        public static void RaiseStakeBurnRow(int trap, Vector3 from, Vector3 to) => StakeBurnRow?.Invoke(trap, from, to);
+        public static void RaiseStakeBurnEnd(int trap) => StakeBurnEnd?.Invoke(trap);
         // An enemy appeared out of another (the rift mother's runners). (new id, kind, where, parent id)
         public static event Action<int, string, Vector3, int> EnemySpawned;
         // A new enemy stands at a rift's portal, so it is about to walk out of it. Comes from the

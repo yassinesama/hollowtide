@@ -76,9 +76,10 @@ namespace Hollowtide.World
         struct Corpse { public int Kind; public float X, Y, Face, Born; }
         // Bodies stay (feel, 10 Nov): after the death clip a body lies on its last frame for CorpseSeconds in all
         // (the sim's corpse lifetime once it keeps corpses), sinking SinkDepth into the ground over the last SinkSeconds.
-        public static float CorpseSeconds = RenderSnapshot.CorpseLifetime;
+        // 17 Nov (Yassine: the dead stayed "like they are still here"): no more the sim's 60 s; a body goes 2.6 s after it died at most.
+        public static float CorpseSeconds = 2.6f;
         float pruneAt;
-        const float SinkSeconds = 1.5f, SinkDepth = 0.8f, RiseSeconds = 0.7f;
+        const float SinkSeconds = 1.2f, SinkDepth = 0.8f, RiseSeconds = 0.7f;
         readonly float[] riseAt = new float[8192];
         // An enemy came up from a corpse (FeelHooks.EnemyRaised): the nearest body within 2 m goes, and the new one
         // stands up, its death clip played backwards over RiseSeconds.
@@ -90,6 +91,7 @@ namespace Hollowtide.World
             if (slot >= 0 && slot < riseAt.Length) riseAt[slot] = Time.time;
         }
         readonly List<Corpse> corpses = new List<Corpse>();
+        public int CorpseCount => corpses.Count;   // bodies still drawn (the parade's dead body check)
         public void AddCorpse(int kind, float x, float y, float face)
         {
             if (kind < 0 || kind >= Looks.Count || (SkipKinds != null && SkipKinds.Contains(kind))) return;
@@ -540,7 +542,7 @@ namespace Hollowtide.World
                 float fps = Mathf.Max(1f, look.FramesPerSecond[2]);
                 // An enemy's body lies the sim's corpse lifetime and only while the sim keeps it (a boss, a flyer or a
                 // raised one leaves none; a raised body is gone). A unit's body lies 3 s after its death plays.
-                float age = t - d.Born, playTime = Frames / fps, life = UseUnits ? playTime + 3f : Mathf.Max(playTime + 0.5f, CorpseSeconds);
+                float age = t - d.Born, playTime = Frames / fps, life = UseUnits ? playTime + 3f : Mathf.Min(2.9f, Mathf.Max(playTime + 0.5f, CorpseSeconds));   // 17 Nov: gone within 3 s
                 if (age > life) { corpses.RemoveAt(i); continue; }
                 if (!UseUnits && prune && age > playTime + 0.5f && !cur.HasCorpseNear(d.Kind, d.X, d.Y)) { corpses.RemoveAt(i); continue; }
                 float sink = life - age < SinkSeconds ? SinkDepth * (1f - (life - age) / SinkSeconds) : 0f;

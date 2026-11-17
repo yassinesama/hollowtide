@@ -160,7 +160,7 @@ namespace Hollowtide.World
                 // kind (or the Hearthfire), PhaseChanged by phase, WaveStarted with a boss ("boss").
                 // A building's stone (Material 1) is read from the last tick's rows: a broken one is gone from this one.
                 int stone = (e.Type == EventTypes.BuildingDamaged || e.Type == EventTypes.BuildingDestroyed) && stoneIds.Contains(e.Id) ? 2 : 0;
-                int detail = e.Type == EventTypes.ShotFired || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.HeroGathered
+                int detail = e.Type == EventTypes.ShotFired || e.Type == EventTypes.ProjectileLanded || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.HeroGathered
                     || e.Type == EventTypes.FireArrow || e.Type == EventTypes.ShieldBurnt || e.Type == EventTypes.BossSpecial || e.Type == EventTypes.TowerDry ? e.Kind
                     : e.Type == EventTypes.Died ? (e.Other == 2 ? -2 : e.Kind)
                     : e.Type == EventTypes.Hit ? HitDetail(e.Id, e.Kind, s.HearthId)
@@ -447,7 +447,7 @@ namespace Hollowtide.World
         {
             string name = sim.EventName(type);
             string extra = null;
-            if (type == EventTypes.ShotFired) extra = Name(sim.ProjectileNames, detail);
+            if (type == EventTypes.ShotFired || type == EventTypes.ProjectileLanded) extra = Name(sim.ProjectileNames, detail);   // 17 Nov: ProjectileLanded.<projectile> (sound's volley)
             else if (type == EventTypes.Died)
             {
                 extra = detail == -2 ? "unit" : Name(sim.EnemyNames, detail);

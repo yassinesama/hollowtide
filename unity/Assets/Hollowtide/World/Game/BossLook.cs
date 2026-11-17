@@ -360,6 +360,7 @@ namespace Hollowtide.World
         public static bool LogHits => TestRun.Muted;
         public bool Owns(int kind) => files.ContainsKey(kind);
 
+        public int DyingCount => dying.Count;   // bodies still drawn (the parade's dead body check)
         public void Died(int slot) { if (bySlot.TryGetValue(slot, out var b) && b.DiedAt < 0f) Die(b); }
 
         void Die(Boss b)

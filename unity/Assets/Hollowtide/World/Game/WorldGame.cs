@@ -119,6 +119,7 @@ namespace Hollowtide.World
         public HeroLook Hero => hero;
         public CrowdRenderer Crowd => crowd;
         public CreatureLook Creatures => creatures;
+        public BossLook Bosses => bossLook;
         public BarLayer Bars => bars;
         public UnitLook Units => units;
         public BuildingRenderer Buildings => buildings;
@@ -191,6 +192,7 @@ namespace Hollowtide.World
                 if (sun != null) Destroy(sun.gameObject);
                 flashes = null;   // its lights were children: made again on the next landing
                 landingCircles.Clear();
+                volleyTowers.Clear(); volleyFlying.Clear(); volleyPool.Clear(); volleyKind = volleyProjectile = -2; enemyArrows.Clear(); enemyLoosed.Clear(); enemyArrowBatch = null; traps.Clear(); burntTraps.Clear(); trapBox = null; volleyBox = null;
                 ready = false;
             }
             if (!ready)
@@ -319,6 +321,9 @@ namespace Hollowtide.World
                     WardenSpin(prev, cur);
                     PlayEvents(prev, cur);
                     LandingCircles(cur);
+                    Volleys(cur);
+                    EnemyArrows(cur);
+                    Traps(cur);
                     Light(cur);
                     PropLayer.Pulse();   // the bone turrets' glow breathes
                     if (Follow) FollowAction(cur);
@@ -1919,6 +1924,7 @@ namespace Hollowtide.World
             // The fire pot is the fireball picture (0.7 m) in place of a ball; the flame shot is drawn as
             // a cone from the tower (FlameCone), so its own ball is hidden.
             if (name == "firePot") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Light = light, Fireball = 0.7f, Hidden = true };
+            if (name == "volley") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Hidden = true };   // twelve arrows of its own (WorldGame.Volley)
             if (name == "arc") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Hidden = true };   // drawn as a bolt on landing
             if (name == "flame") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Light = light, Hidden = true };
             return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f, c * 0.6f), Scale = Vector3.one * size, Speed = 14f, Arc = arc, Trail = trail, Light = light, ArcOfThrow = name == "rock" ? 0.25f : 0f };

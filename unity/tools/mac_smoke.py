@@ -602,7 +602,7 @@ def bar_check():
     if pid is None:
         say("bar: the game did not start")
         return 1
-    end = time.time() + 120
+    end = time.time() + 300   # 17 Nov: the catapult, the volley and every enemy kind's death added
     while time.time() < end and alive(pid):
         if front:
             now = subprocess.run(["osascript", "-e", 'tell application "System Events" to get the unix id of first process whose frontmost is true'],
@@ -612,7 +612,7 @@ def bar_check():
         time.sleep(0.5)
     if alive(pid):
         os.kill(pid, signal.SIGKILL)
-        say("bar: stopped after 180 s")
+        say("bar: stopped after 300 s")
         return 1
     lines = open(blog, errors="replace").read().splitlines() if os.path.exists(blog) else []
     for l in lines:

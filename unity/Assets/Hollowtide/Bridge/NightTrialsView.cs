@@ -36,6 +36,8 @@ namespace Hollowtide.Bridge
             // Sim 338ab6d (rules 25): far orders the hero walks to, in order, and whether he is walking to the first.
             public List<Hollowtide.UI.UiQueuedBuild> BuildQueue = new List<Hollowtide.UI.UiQueuedBuild>();
             public bool WalkingToBuild;
+            // Sim 0afa27d (goto_night): the nights whose dusk this game keeps, to go back to (State.KeptDusks).
+            public List<int> KeptDusks = new List<int>();
             public float Seconds;
             // 16 Nov, the abbey without end (sim a6de28c): nights survived so far, and the run's score once the run is over (null before).
             public int NightsSurvived;
@@ -88,6 +90,7 @@ namespace Hollowtide.Bridge
             Part("sizes", () => { c.DaySize = st.DaySize; c.NightSize = st.NightSize; });
             Part("tutorial place", () => { var tv = st.Tutorial; if (tv != null) { c.TutHasPlace = tv.HasPlace; c.TutPlaceX = tv.Place.x; c.TutPlaceY = tv.Place.y; } });
             Part("capped", () => Capped(real, st));
+            Part("kept dusks", () => { c.KeptDusks.Clear(); var k = st.KeptDusks; if (k != null) c.KeptDusks.AddRange(k); });
             Part("build queue", () =>
             {
                 c.WalkingToBuild = st.WalkingToBuild;

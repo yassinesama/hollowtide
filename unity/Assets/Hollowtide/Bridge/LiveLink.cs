@@ -98,6 +98,13 @@ namespace Hollowtide.Bridge
                 ["enemiesAlive"] = Alive(s), ["designSaved"] = DesignSaved(r), ["lastCommand"] = lastCommand,
             };
             if (!nt.CanRetry) o["retryWhy"] = RetryWhy(nt);
+            // 17 Nov (sound's wave page, "play from this night"): the nights of this game whose dusk is kept, to go to with goto_night.
+            // Earlier runs' dusks (files in the run folder) are not offered yet: only this game's.
+            if (nt.KeptDusks.Count > 0)
+            {
+                var run = RunLog.CurrentPath;
+                o["restorable"] = new JObject { ["run"] = run != null ? Path.GetFileNameWithoutExtension(run) : MapId(r), ["nights"] = new JArray(nt.KeptDusks) };
+            }
             if (nt.Waiting) o["waitingRetry"] = true;
             WriteWhole("status.json", o);
         }
@@ -152,6 +159,7 @@ namespace Hollowtide.Bridge
             if (id.Length == 0 || !seenIds.Add(id)) return;
             if (DateTime.TryParse((string)c["written"], null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var at) && (DateTime.UtcNow - at).TotalSeconds > 30)
             { Answer(id, "refused", "the command was older than 30 s"); return; }
+            if (what == "goto_night") { GotoNight(r, c, id); return; }
             if (what != "retry_night") { Answer(id, "refused", $"the game does not know \"{what}\""); return; }
             var nt = NightTrialsView.Now;
             if (!nt.CanRetry) { Answer(id, "refused", RetryWhy(nt)); return; }
@@ -179,6 +187,45 @@ namespace Hollowtide.Bridge
                     if (res is Hollowtide.Game.Result x && x.Ok) { Answer(id, "done", wave != null ? "the night starts again from its dusk with the saved wave" : "the night starts again from its dusk"); r.SetSpeed(Mathf.Max(1, r.Speed)); }
                     else Answer(id, "refused", res is Hollowtide.Game.Result y ? "the game refused: " + y.Reason : "no game running");
                 });
+        }
+
+        // 17 Nov, goto_night (sound's page, sim 0afa27d GotoNight): back to night N's dusk of this game and on from there; with reload the
+        // repo map's whole waves.nights goes with it (each row from N on replaces that night's wave). Refused: another map, a night with
+        // no kept dusk (the nearest kept one offered), a map that cannot be read.
+        static void GotoNight(SimRunner r, JObject c, string id)
+        {
+            string map = (string)c["map"];
+            if (!string.IsNullOrEmpty(map) && map != MapId(r)) { Answer(id, "refused", $"the game has {MapId(r)} open, not {map}"); return; }
+            int? want = (int?)c["night"];
+            if (want == null) { Answer(id, "refused", "no night given"); return; }
+            int n = want.Value;
+            var kept = NightTrialsView.Now.KeptDusks;
+            if (!kept.Contains(n)) { Answer(id, "refused", Nearest(kept, n)); return; }
+            string waves = null;
+            if ((bool?)c["reload"] == true)
+            {
+                try
+                {
+                    var f = Path.Combine(ContentSource.RepoMaps, MapId(r) + ".json");
+                    waves = (JObject.Parse(File.ReadAllText(f))["waves"]?["nights"] as JArray)?.ToString(Newtonsoft.Json.Formatting.None);
+                }
+                catch (Exception e) { Answer(id, "refused", $"the map could not be read: {e.Message}"); return; }
+                if (waves == null) { Answer(id, "refused", "the map has no waves.nights"); return; }
+            }
+            r.Ask(() => r.Sim is RealSim real && real.Sim != null ? (object)real.Sim.Apply(new Hollowtide.Game.GotoNight(n, waves, 0)) : null,
+                res =>
+                {
+                    if (res is Hollowtide.Game.Result x && x.Ok) { Answer(id, "done", $"night {n} starts from its dusk" + (waves != null ? " with the saved waves" : "")); r.SetSpeed(Mathf.Max(1, r.Speed)); }
+                    else if (res is Hollowtide.Game.Result y) Answer(id, "refused", y.Reason == "no_dusk_kept" ? Nearest(NightTrialsView.Now.KeptDusks, n) : "the game refused: " + y.Reason);
+                    else Answer(id, "refused", "no game running");
+                });
+        }
+
+        static string Nearest(List<int> kept, int n)
+        {
+            if (kept == null || kept.Count == 0) return $"night {n} cannot be gone to: no dusk is kept yet in this game";
+            int best = kept[0]; foreach (var k in kept) if (Math.Abs(k - n) < Math.Abs(best - n)) best = k;
+            return $"night {n} has no kept dusk in this game; the nearest is night {best}";
         }
 
         static void Answer(string id, string result, string why)

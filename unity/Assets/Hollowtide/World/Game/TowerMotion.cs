@@ -177,7 +177,7 @@ namespace Hollowtide.World
         }
 
         // The towers whose every moving part is feel's (Feel, 8 Nov): neither this nor OakMotion turns them.
-        public static bool FeelMoves(string k) => k == "ballista_mast" || k == "harpoon_pier";
+        public static bool FeelMoves(string k) => k == "ballista_mast" || k == "harpoon_pier" || k == "volley_tower";
         public static bool IsTower(string k) => k == "arrow_tower" || k == "flame_tower" || k == "frost_tower" || k == "tesla_tower" || k == "holy_tower" || k == "catapult";
 
         // The roof of a tower that has been shown, 0 for anything else.

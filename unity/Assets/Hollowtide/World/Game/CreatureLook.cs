@@ -31,6 +31,10 @@ namespace Hollowtide.World
             // Raised from a corpse (feel, 10 Nov: the necromancer): when it stood up, -1 for one that came out of a
             // rift. Feel plays the death clip backwards over RiseSeconds from then.
             public float RaisedAt = -1f, Sunk;
+            // 17 Nov (Yassine: "when the shield ones die, they stay still where they die like they are still here"): its standing height
+            // when it died and its turn then; a body still standing tall after its death clip had time to play is tipped over here.
+            public float AliveHeight = -1f, Tip;
+            public Quaternion DeathTurn;
             // The shield husk's shield burnt away (sim e06fbbb, Enemies.ShieldGone): feel draws it without from then on.
             public bool ShieldGone;
             public Renderer[] Renderers;
@@ -103,8 +107,22 @@ namespace Hollowtide.World
 
         // Bodies stay (feel, 10 Nov): a dead creature lies on its last death frame CorpseSeconds after it died (the
         // sim's corpse lifetime once it keeps corpses), sinking SinkDepth into the ground over the last SinkSeconds.
-        public static float CorpseSeconds = RenderSnapshot.CorpseLifetime;
-        public const float SinkSeconds = 1.5f, SinkDepth = 0.8f, RiseSeconds = 0.7f;
+        // 17 Nov (Yassine: the dead "should be removed like others"): a body no longer lies the sim's 60 s corpse time; it goes 2.6 s
+        // after it died, like the crowd's, whatever the sim keeps for the necromancer (that one stands up from the sim's corpse anyway).
+        public static float CorpseSeconds = 2.6f;
+        public const float SinkSeconds = 1.2f, SinkDepth = 0.8f, RiseSeconds = 0.7f;
+        // The fallback fall: a body still above StandShare of its living height TipAfter seconds into its death (a skinned kind with
+        // no death clip in its file, or a parts model feel does not lay down) is tipped forward 85 degrees over TipSeconds, from the feet.
+        const float TipAfter = 0.7f, TipSeconds = 0.45f, StandShare = 0.6f;
+        public int TippedBodies { get; private set; }   // for the parade's check
+        public int DyingCount => dying.Count;
+        static float HeightOf(Creature b)
+        {
+            if (b.Renderers == null || b.Anchor == null) return 0f;
+            float top = float.MinValue, bottom = float.MaxValue;
+            foreach (var r in b.Renderers) { if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue; var bb = r.bounds; top = Mathf.Max(top, bb.max.y); bottom = Mathf.Min(bottom, bb.min.y); }
+            return top > bottom ? top - Mathf.Min(bottom, b.Anchor.position.y) : 0f;
+        }
         readonly Dictionary<int, float> raisedAt = new Dictionary<int, float>();
 
         // An enemy came up from a corpse (FeelHooks.EnemyRaised): the nearest body within 2 m of where it stands goes
@@ -247,6 +265,7 @@ namespace Hollowtide.World
                 // A baked kind's live body goes back to the pool at once; the crowd plays its death and draws it on.
                 if (Baked(b.Name)) { Release(b); continue; }
                 if (b.DiedAt < 0f) b.DiedAt = t; b.State = Dying; dying.Add(b);
+                b.AliveHeight = HeightOf(b); b.Tip = 0f; b.DeathTurn = b.Anchor != null ? b.Anchor.rotation : Quaternion.identity;
             }
 
             All.Clear();
@@ -283,8 +302,15 @@ namespace Hollowtide.World
                 var b = dying[i];
                 float dead = t - b.DiedAt;
                 // A body the sim keeps none of (a flyer, a boss, one raised before) goes once its death has played.
-                bool kept = cur.HasCorpseNear(b.Kind, b.Anchor != null ? b.Anchor.position.x : 0f, b.Anchor != null ? b.Anchor.position.z : 0f, 1f);
-                if (dead > Mathf.Max(DeathSeconds, CorpseSeconds) || (dead > DeathSeconds && !kept)) { Object.Destroy(b.Anchor.gameObject); dying.RemoveAt(i); continue; }
+                if (dead > Mathf.Max(DeathSeconds, CorpseSeconds) || b.Anchor == null) { if (b.Anchor != null) Object.Destroy(b.Anchor.gameObject); dying.RemoveAt(i); continue; }
+                // Still standing after its death had time to play: tipped over from the feet (a flyer falls by feel, never tipped here).
+                if (!b.Flies && b.Tip == 0f && dead > TipAfter && b.AliveHeight > 0.3f && HeightOf(b) > StandShare * b.AliveHeight) { b.Tip = 0.001f; TippedBodies++; }
+                if (b.Tip > 0f)
+                {
+                    b.Tip = Mathf.Min(1f, b.Tip + Time.deltaTime / TipSeconds);
+                    float k = b.Tip * b.Tip * (3f - 2f * b.Tip);
+                    b.Anchor.rotation = b.DeathTurn * Quaternion.Euler(85f * k, 0f, 0f);
+                }
                 // Sinking into the ground over the last SinkSeconds (the toon look has no see-through fade).
                 float left = Mathf.Max(DeathSeconds, CorpseSeconds) - dead;
                 float sinkNow = left < SinkSeconds ? SinkDepth * (1f - left / SinkSeconds) : 0f;

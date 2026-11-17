@@ -406,6 +406,7 @@ namespace Hollowtide.Bridge
             {
                 case PlaceBuilding a when lastKeyed is PlaceBuilding b: return a.kind == b.kind && a.rotation == b.rotation && a.byPlayer == b.byPlayer && Close(a.pos, b.pos);
                 case PlaceWall a when lastKeyed is PlaceWall b: return a.kind == b.kind && Close(a.from, b.from) && Close(a.to, b.to) && SamePoints(a.points, b.points);
+                case PlaceTrap a when lastKeyed is PlaceTrap b: return a.kind == b.kind && Close(a.from, b.from) && Close(a.to, b.to);
                 case Remove a when lastKeyed is Remove b: return a.id == b.id;
                 case PlaceBeltPiece a when lastKeyed is PlaceBeltPiece b: return a.toSide == b.toSide && Close(a.pos, b.pos);
                 // A belt drag: the same line from the same ends (13 Nov evening: pressedOn and releasedOn, the building the drag was
@@ -428,6 +429,7 @@ namespace Hollowtide.Bridge
         {
             PlaceBuilding a => new PlaceBuilding { kind = a.kind, pos = a.pos, rotation = a.rotation, byPlayer = a.byPlayer },
             PlaceWall a => new PlaceWall { kind = a.kind, from = a.from, to = a.to, points = a.points != null ? new List<Vector2>(a.points) : null },
+            PlaceTrap a => new PlaceTrap { kind = a.kind, from = a.from, to = a.to },
             Remove a => new Remove { id = a.id },
             MoveBuilding a => new MoveBuilding { id = a.id, pos = a.pos, rotation = a.rotation },
             UpgradeBuilding a => new UpgradeBuilding { id = a.id },

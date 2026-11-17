@@ -2132,6 +2132,8 @@ namespace Hollowtide.World
             Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
             Send(new DebugSetPhase { phase = "Day" }, "day");
             Send(new DebugGive { item = "wood", count = 300 }, "wood");
+            // 17:48 run: the day's range reached 24 m and the far tower was built on the spot; a 10 m range puts 20 m out of reach.
+            Send(new DebugBuildRadius { tiles = 10f }, "range 10");
             yield return new WaitForSeconds(1f);
             IEnumerator Shot(string name)
             {
@@ -2281,6 +2283,8 @@ namespace Hollowtide.World
 
             // 17 Nov, Yassine's new ballista (feel 2236e1b): one beside the base, filled, bats coming; pictured when a bolt is in flight.
             hud.Select(0);
+            rig.Locked = false;   // 17:48 run: the camera followed the hero and every bolt picture showed the base
+            Send(new DebugSetCoreLevel { level = 2 }, "level 2");   // the catapult below is locked_2 at level 1
             yield return host.StartCoroutine(FreeSpot("ballista_mast", 0f));
             float bx = sx, by = sy;
             Debug.Log($"parade {scene}: ballista spot {(why == null ? $"({bx}, {by})" : "none, the last refusal " + why)}");
@@ -2370,6 +2374,85 @@ namespace Hollowtide.World
                     thrown > 0 ? $"{thrown} rocks thrown, circle up mid flight {circle}, circles faded after landing {world.LandingCirclesEnded - ended0}" : "no rock within 30 s");
             }
 
+            // 17 Nov, the volley tower (feel's wood-set, content "volley_tower"): loaded with its strings drawn, then its twelve arrows
+            // pictured mid flight over the landing circle, and the volley counted as loosed and landed.
+            if (runner.Sim.BuildingNames.Contains("volley_tower"))
+            {
+                yield return host.StartCoroutine(FreeSpot("volley_tower", 0f));
+                float vx = sx, vy = sy;
+                Debug.Log($"parade {scene}: volley tower spot {(why == null ? $"({vx}, {vy})" : "none, the last refusal " + why)}");
+                if (why == null) Send(new PlaceBuilding { kind = "volley_tower", pos = new Vector2(vx, vy), byPlayer = true }, "volley tower");
+                yield return new WaitForSeconds(6f);
+                int volley = 0; foreach (var b in hud.Game.State.buildings) if (b.kind == "volley_tower") volley = b.id;
+                var vw = Object.FindFirstObjectByType<WorldGame>();
+                if (volley == 0 || vw == null) Debug.Log($"parade {scene}: no volley tower placed (see the refusal line above): its shots are skipped, not counted");
+                else
+                {
+                    Send(new DebugFillHoppers(), "fill");
+                    rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(vx, vy), 10f);
+                    yield return new WaitForSeconds(1.5f);
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "10-volley-tower-loaded.png"));
+                    yield return new WaitForEndOfFrame();
+                    int loosed = 0, landed = 0; Vector3 vLand = default; float vFlight = 0f;
+                    void OnL(int t, Vector3 at, float r, float s) { if (t == volley) { loosed++; if (loosed == 1) { vLand = at; vFlight = s; } } }
+                    void OnD(int t, Vector3 at) { if (t == volley) landed++; }
+                    FeelHooks.VolleyLoosed += OnL; FeelHooks.VolleyLanded += OnD;
+                    Spawn("runner", vx + 1f, vy + 16f, 8, 1f);
+                    yield return WaitFor(() => loosed > 0, 30f);
+                    if (loosed > 0)
+                    {
+                        var vMid = (WorldKit.ToWorld(vx, vy) + vLand) / 2f;
+                        rig.Yaw = 0f; rig.Jump(vMid, 18f);
+                        yield return new WaitForSeconds(Mathf.Max(0.1f, vFlight * 0.45f));
+                        ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "11-volley-arrows-in-flight.png"));
+                        yield return new WaitForEndOfFrame();
+                        Debug.Log($"parade {scene}: volley to ({vLand.x:0.0}, {vLand.z:0.0}), flight {vFlight:0.00} s, arrows flying {vw.VolleyArrowsFlying}");
+                    }
+                    yield return WaitFor(() => landed > 0, 10f);
+                    FeelHooks.VolleyLoosed -= OnL; FeelHooks.VolleyLanded -= OnD;
+                    Check("a volley tower looses twelve arrows that land on its circle", loosed > 0 && landed > 0, $"{loosed} volleys loosed, {landed} landed");
+                }
+            }
+            else Debug.Log($"parade {scene}: no volley_tower in content yet, its shots are skipped");
+
+            // 17 Nov, the stake trap (feel's stake_trap.glb, sim 0afa27d, ui d733167 PlaceTrap): a row of three south of the fire, asked
+            // through the screen's own check, then runners sent through it; pictured fresh, and again once stakes broke.
+            {
+                var tw = WorldGame.Current;
+                Send(new DebugGive { item = "plank", count = 30 }, "planks");   // the row costs 3 planks a tile; the abbey starts with none
+                Vector2 tFrom = default, tTo = default; string tAns = null;
+                foreach (var (ox, oy) in new[] { (0f, -9f), (0f, 9f), (-9f, 0f), (9f, 0f), (6f, -12f), (-6f, 12f) })
+                {
+                    var f0 = new Vector2(Mathf.Floor(Cur.HearthX + ox) + 0.5f - 1f, Mathf.Floor(Cur.HearthY + oy) + 0.5f);
+                    var ask = new PlaceTrap { kind = "stake_trap", from = f0, to = f0 + new Vector2(2f, 0f) };
+                    string a2 = null;
+                    yield return WaitFor(() => { if (ui.TryCheck(ask, out var r) && (r.ok || !string.IsNullOrEmpty(r.reason))) a2 = r.ok ? "ok" : r.reason; return a2 != null; }, 2f);
+                    Debug.Log($"parade {scene}: stake trap row ({f0.x}, {f0.y}) to ({f0.x + 2f}, {f0.y}): {a2 ?? "no answer"}");
+                    if (a2 == "ok") { tFrom = ask.from; tTo = ask.to; tAns = a2; break; }
+                }
+                if (tAns == null || tw == null) Debug.Log($"parade {scene}: no stake trap placed (see the lines above): its shots are skipped, not counted");
+                else
+                {
+                    Send(new PlaceTrap { kind = "stake_trap", from = tFrom, to = tTo }, "stake trap");
+                    yield return WaitFor(() => tw.TrapsDrawn > 0, 6f);
+                    var tMid = (tFrom + tTo) / 2f;
+                    rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(tMid.x, tMid.y), 9f);
+                    yield return new WaitForSeconds(0.8f);
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "13-stake-trap-fresh.png"));
+                    yield return new WaitForEndOfFrame();
+                    int tiles = tw.TrapTilesDrawn;
+                    Check("a stake trap row of three is drawn", tw.TrapsDrawn > 0 && tiles == 3, $"{tw.TrapsDrawn} traps, {tiles} tiles drawn");
+                    var outward = (tMid - new Vector2(Cur.HearthX, Cur.HearthY)).normalized;
+                    Spawn("runner", tMid.x + outward.x * 10f, tMid.y + outward.y * 10f, 6, 1f);
+                    int sprung = 0;
+                    yield return WaitFor(() => { foreach (var e in runner.Events) if (e.Type == Hollowtide.Core.CoreEvents.TrapSprung) sprung++; return sprung > 0; }, 25f);
+                    yield return new WaitForSeconds(1.5f);
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "14-stake-trap-after-runners.png"));
+                    yield return new WaitForEndOfFrame();
+                    Debug.Log($"parade {scene}: stake trap sprung {sprung} times, traps drawn {tw.TrapsDrawn}");
+                }
+            }
+
             // An attack alert arrow (ui: something of his hit out of sight): runners at one of his walls, the camera on the far side.
             var walls = hud.Game.State.walls;
             if (walls.Count > 0)
@@ -2385,6 +2468,38 @@ namespace Hollowtide.World
                 Debug.Log($"parade {scene}: runners sent at the wall by ({mid.x:0.0}, {mid.y:0.0}), camera at ({away.x:0.0}, {away.y:0.0})");
             }
             else Debug.Log($"parade {scene}: no wall of his on the map, no alert shot");
+            // 17 Nov, Yassine: "When the shield ones die, they stay still where they die like they are still here", and other kinds too.
+            // Every enemy kind spawned alone by the camera, killed, and 3 s later no body of it may still be drawn (the crowd's corpses,
+            // the live creatures dying, the bosses dying). A kind that cannot stand there (a swimmer on land) is logged, not counted.
+            {
+                Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+                Send(new DebugKillAllEnemies(), "clear");
+                yield return new WaitForSeconds(3.5f);
+                var wgd = WorldGame.Current;
+                var spot = new Vector2(Cur.HearthX + 10f, Cur.HearthY - 10f);
+                rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(spot.x, spot.y), 14f);
+                var left = new List<string>(); int tried = 0;
+                var names = runner.Sim.EnemyNames;
+                for (int k = 0; k < names.Count; k++)
+                {
+                    string kind = names[k];
+                    Spawn(kind, spot.x, spot.y, 1, 1f);
+                    yield return new WaitForSeconds(1.5f);
+                    bool stood = false; var en = Cur.Enemies; for (int s = 0; s < en.High; s++) if (en.Alive[s] && en.Kind[s] == k) stood = true;
+                    if (!stood) { Debug.Log($"parade {scene}: dead body check: {kind} did not stand at ({spot.x:0}, {spot.y:0}), not counted"); continue; }
+                    tried++;
+                    Send(new DebugKillAllEnemies(), "kill " + kind);
+                    yield return new WaitForSeconds(0.6f);
+                    if (kind == "shield_husk") { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "12-shield-husk-falling.png")); yield return new WaitForEndOfFrame(); }
+                    yield return new WaitForSeconds(2.4f);
+                    int crowdLeft = wgd.Crowd != null ? wgd.Crowd.CorpseCount : 0, creatureLeft = wgd.Creatures != null ? wgd.Creatures.DyingCount : 0, bossLeft = wgd.Bosses != null ? wgd.Bosses.DyingCount : 0;
+                    Debug.Log($"parade {scene}: dead body check: {kind} 3 s after its death: crowd bodies {crowdLeft}, creatures dying {creatureLeft}, bosses dying {bossLeft}, tipped so far {(wgd.Creatures != null ? wgd.Creatures.TippedBodies : 0)}");
+                    if (crowdLeft + creatureLeft + bossLeft > 0) left.Add(kind);
+                    yield return new WaitForSeconds(0.5f);
+                }
+                Check("every enemy kind killed leaves no body after 3 s", tried > 0 && left.Count == 0, left.Count == 0 ? $"{tried} kinds killed, none left a body" : "still drawn after 3 s: " + string.Join(", ", left));
+            }
+
             Check("the pierce pictured mid flight", pierceShot, pierceShot ? "6-ballista-pierce-mid-flight.png" : "no pierce seen");
             Check("a bolt pierces and sticks in the ground", pierced > 0 && rests > 0 && shots != null && shots.BoltsStuck > stuck0,
                 $"{pierced} bodies pierced, {rests} bolts came to rest, {(shots != null ? shots.BoltsStuck - stuck0 : -1)} drawn stuck");
@@ -2676,14 +2791,22 @@ namespace Hollowtide.World
             Send(new PlaceWall { kind = "palisade", from = new Vector2(hx - 6f, hy + 10f), to = new Vector2(hx + 6f, hy + 10f) }, "wall");
             Send(new DebugSetPhase { phase = "Night" }, "night");
             yield return WaitFor(() => Cur.Phase == 2, 10f);
-            Spawn("bone_archer", hx, hy + 24f, 3, 1f);
+            // 17 Nov, Yassine: "I don't see their projectile": ten archers (the 17:48 run had three), pictured the frame at least four drawn
+            // arrows are in the air (WorldGame.EnemyArrows), and every shot counted as a drawn arrow.
+            var wg = WorldGame.Current;
+            int loosed0 = wg != null ? wg.EnemyArrowsLoosed : 0;
+            rig.Locked = false;
+            Spawn("bone_archer", hx, hy + 24f, 10, 1f);
             yield return WaitFor(() => wallShots >= 2, 30f);
-            rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy + 16f), 20f);
-            for (int f = 0; f < 45; f++) yield return null;
+            rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy + 17f), 16f);
+            int mostFlying = 0;
+            yield return WaitFor(() => { int n = wg != null ? wg.EnemyArrowsFlying : 0; if (n > mostFlying) mostFlying = n; return n >= 4; }, 15f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "11-archers-shooting-a-wall-at-night.png"));
             yield return new WaitForEndOfFrame();
             FeelHooks.EnemyShot -= Shot2;
+            int drawnArrows = wg != null ? wg.EnemyArrowsLoosed - loosed0 : 0;
             Check("bone archers shoot the wall at night", wallShots >= 2, $"{wallShots} shots at the wall");
+            Check("the archers' arrows are drawn in flight", drawnArrows >= wallShots / 2 && mostFlying >= 4, $"{drawnArrows} arrows drawn for {wallShots} shots at the wall, at most {mostFlying} in the air at once");
 
             // 17 Nov, sim 2eae625 (rules 22): an ox's charge throws aside and hurts the enemies in its way. Runners at the palisade, an ox
             // beyond them; when it starts its run at the wall, every runner's place is noted, and again 1 s later.

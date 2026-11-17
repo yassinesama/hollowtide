@@ -1417,6 +1417,12 @@ namespace Hollowtide.Bridge
             st.attempt = nt.Attempt; st.nightTrialsOn = nt.On; st.canRetryNight = nt.CanRetry; st.waitingRetry = nt.Waiting;
             // The abbey without end (sim a6de28c): nights survived, and the run's score for the end screen (a new object when it changes).
             st.nightsSurvived = nt.NightsSurvived;
+            // Sim f0ec112 (ui 97fafc5): the night strip's live numbers.
+            st.nightEnemiesLeft = nt.EnemiesLeft; st.dayAttackLeft = nt.DayAttackLeft; st.nightCapSecondsLeft = nt.CapSecondsLeft;
+            st.daySize = nt.DaySize; st.nightSize = nt.NightSize;
+            // ui's list is rebuilt only when the jobs change (counts or count of jobs), so the strip does not churn every half second.
+            if (st.toCome.Count != nt.ToCome.Count) { st.toCome.Clear(); foreach (var _ in nt.ToCome) st.toCome.Add(new UiComing()); }
+            for (int i = 0; i < nt.ToCome.Count; i++) { var j = nt.ToCome[i]; var cm = st.toCome[i]; cm.rift = j.rift; cm.kind = j.kind; cm.count = j.count; cm.seconds = j.seconds; }
             if (!nt.HasScore) st.score = null;
             else if (st.score == null || st.score.nightsSurvived != nt.ScoreNights || st.score.won != nt.ScoreWon)
                 st.score = new UiRunScore { nightsSurvived = nt.ScoreNights, secondsInLastNight = nt.ScoreSeconds, fireHpAtLastDawn = nt.ScoreFireHp, won = nt.ScoreWon };
@@ -1428,6 +1434,7 @@ namespace Hollowtide.Bridge
                     killsBy = new Dictionary<string, int>(nt.KillsBy), through = new Dictionary<string, int>(nt.Through),
                     heroDeaths = nt.HeroDeaths, wallsLost = nt.WallsLost, buildingsLost = nt.BuildingsLost,
                     damageBy = new Dictionary<string, int>(nt.DamageBy), damageTotal = nt.DamageTotal, hitsBlocked = nt.HitsBlocked,   // sim 2ebb3e5
+                    endedBy = nt.EndedBy, leftAtEnd = new Dictionary<string, int>(nt.LeftAtEnd),   // sim f0ec112
                     damageTakenFire = nt.DamageTakenFire, damageTakenWalls = nt.DamageTakenWalls, damageTakenBuildings = nt.DamageTakenBuildings, damageTakenUnits = nt.DamageTakenUnits,
                 };
             st.clock.seasonName = s.SeasonName; st.clock.seasonCount = s.SeasonCount; st.clock.nightCount = s.NightsInRun;

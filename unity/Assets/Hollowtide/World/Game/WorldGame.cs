@@ -503,6 +503,7 @@ namespace Hollowtide.World
             terrain.NodeColor = NodeColor;
             terrain.Decorate = DecorateNode;
             BuildSkirt();
+            Ground.PlateauRuns = (sim as RealSim)?.PlateauRuns;   // each ramp as long as its plateau's "slope" (sim 1e69c97)
             Ground.Build(sim.Map);   // plateau heights first: everything placed after stands on them
             terrain.Build(sim.Map);
             BuildMountains(sim.Map);

@@ -278,6 +278,9 @@ namespace Hollowtide.Bridge
         public string EventName(int type) => ((G.EventType)type).ToString();
         public MapView Map { get; } = new MapView();
         public readonly List<float> RiftWidths = new List<float>();
+        // Each plateau's slope length, foot to top, in the order of Map.Plateaus (16 Nov, sim 1e69c97: the map's plateau "slope";
+        // 0 when it has none, the sim's Grid.RampRunMetres then). The world draws each ramp this long, as the sim walks it.
+        public readonly List<float> PlateauRuns = new List<float>();
         Hollowtide.View.SnapshotFiller filler;
         public G.Sim Sim => sim;
 
@@ -397,6 +400,8 @@ namespace Hollowtide.Bridge
 
             Hollowtide.View.MapFill.Fill(Map, sim, mapData, mapText);   // the map's static parts (sim/View, shared with the film header)
             // Each rift's portal width, in the order of Map.Rifts (15 Nov, sim bbbebb3: ranks walk out as wide as it; the world draws the arch that wide).
+            PlateauRuns.Clear();
+            foreach (var pl in mapData.Plateaus) PlateauRuns.Add(pl.SlopeRun > 0 ? pl.SlopeRun : Hollowtide.Core.Grid.RampRunMetres);
             RiftWidths.Clear();
             foreach (var r in st.Rifts) RiftWidths.Add(sim.World.PortalWidthAt(r.Pos));
         }

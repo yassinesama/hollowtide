@@ -51,6 +51,9 @@ namespace Hollowtide.World
             // said but never fails a run; sim keeps those cases in its own suite. Only checks on today's content count.
             bool oldGame = name.StartsWith("his case") || name.StartsWith("his game");
             if (oldGame) { Debug.Log($"parade {scene} {name}: {(ok ? "ok" : "red, an old game, not counted")} {detail}"); return; }
+            // 16 Nov, design: the router column's share (a thin stream, the north routers take it all; the same on rules 9 to 19, sim's
+            // RouterColumnTests) is old behaviour waiting on Yassine's call; reported every run, never failing it.
+            if (name == "router column: every tower fed") { Debug.Log($"parade {scene} {name}: {(ok ? "ok" : "red, a reported finding, not counted")} {detail}"); return; }
             checks++;
             if (!ok) failed++;
             string line = $"parade {scene} {name}: {(ok ? "ok" : "FAIL")} {detail}";
@@ -116,6 +119,7 @@ namespace Hollowtide.World
                 "abbeyfirst" => AbbeyFirstScene(),
                 "cast" => CastScene(),
                 "replayloop" => ReplayLoopScene(),
+                "daywave" => DayWaveScene(),
                 "baselooks" => BaseLooksScene(),
                 "abbeydecor" => AbbeyDecorScene(),
                 "forms" => FormsScene(),
@@ -864,7 +868,6 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(25f);
             Check("coal arrives", Pile("coal") > coal0, $"coal {coal0} then {Pile("coal")}");
             // 2. iron onto the flank of the coal belt
-            int inletsBefore = BeltRenderer.InletsShown;
             Send(new PlaceBuilding { kind = "mine", pos = new Vector2(-20f, -6f), byPlayer = true }, "iron mine");
             int ironMine = 0;
             yield return WaitFor(() => (ironMine = BuildingNear(new Vector2(-20f, -6f), 3f)) > 0, 5f);
@@ -872,14 +875,21 @@ namespace Hollowtide.World
             int leg = 0; for (int i = 1; i + 1 < line.Count; i++) if ((line[i + 1] - line[i]).magnitude > (line[leg + 1] - line[leg]).magnitude) leg = i;
             var legDir = (line[leg + 1] - line[leg]).normalized; float legLen = (line[leg + 1] - line[leg]).magnitude;
             var mid = line[leg] + legDir * Mathf.Round(legLen / 2f / RenderSnapshot.TileSize) * RenderSnapshot.TileSize;
+            // 16 Nov, rules 18 (sim 3964fb7, Yassine: "It's up to the player to add the junction here"): a line ending on another
+            // line's flank takes that tile over and never joins; so a junction goes on the coal line first, and the iron line ends on it.
+            Send(new PlaceBuilding { kind = Hollowtide.Game.CommandLog.Junction, pos = mid, byPlayer = true }, "junction on the coal line");
+            int join = 0;
+            yield return WaitFor(() => (join = BuildingNear(mid, 0.6f)) > 0, 5f);
+            Check("junction on the coal line", join > 0, $"at ({mid.x}, {mid.y})");
             var side = new List<Vector2>(); why = null;
-            yield return WaitFor(() => ui.TryRouteOut(ironMine, mid, side, out why) || (why != null && why != "unchecked"), 5f);
-            Check("route out onto the belt", side.Count >= 2, $"{side.Count} points to ({mid.x}, {mid.y}), {why ?? "ok"}");
+            if (join > 0) yield return WaitFor(() => ui.TryRouteBelt(ironMine, join, side, out why) || (why != null && why != "unchecked"), 5f);
+            Check("route iron to the junction", side.Count >= 2, $"{side.Count} points to ({mid.x}, {mid.y}), {why ?? "ok"}");
             if (side.Count >= 2) Send(new PlaceBelt { points = new List<Vector2>(side) }, "belt iron");
             int iron0 = Pile("iron") + Pile("iron_ore");   // an iron deposit gives ore
+            int coalAt = Pile("coal");
             yield return new WaitForSeconds(25f);
-            Check("iron arrives by the flank", Pile("iron") + Pile("iron_ore") > iron0, $"iron and ore {iron0} then {Pile("iron") + Pile("iron_ore")}");
-            Check("side join drawn", BeltRenderer.InletsShown > inletsBefore, $"inlets {inletsBefore} then {BeltRenderer.InletsShown}");
+            Check("iron arrives through the junction", Pile("iron") + Pile("iron_ore") > iron0, $"iron and ore {iron0} then {Pile("iron") + Pile("iron_ore")}");
+            Check("coal still arrives past it", Pile("coal") > coalAt, $"coal {coalAt} then {Pile("coal")}");
             // 3. a junction on a corner of the coal belt
             int corner = -1;
             for (int i = 1; i + 1 < line.Count && corner < 0; i++)
@@ -2049,9 +2059,17 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(1.5f);   // the live link writes its row
             int RowsIn() { try { var j = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(live, "results.json"))); return ((Newtonsoft.Json.Linq.JArray)j["attempts"]).Count; } catch { return 0; } }
             int rows1 = RowsIn();
+            // Sim 2ebb3e5: the panel's damage bars (damage dealt by who, hits blocked, damage taken), read from ui's own state.
+            var nr = ui.State.nightResult;
+            Check("damage in the end of night panel", nr != null && nr.damageTotal > 0 && nr.damageBy.Count > 0,
+                nr == null ? "no nightResult" : $"dealt {nr.damageTotal} by {string.Join(", ", System.Linq.Enumerable.Select(nr.damageBy, kv => kv.Key + " " + kv.Value))}; blocked {nr.hitsBlocked}; taken fire {nr.damageTakenFire}, walls {nr.damageTakenWalls}, buildings {nr.damageTakenBuildings}, units {nr.damageTakenUnits}");
             Check("a results row for attempt 1", rows1 >= 1, $"{rows1} rows in live/results.json");
             // The page's Save: night 1's row changed in the copy's abbey.json.
             var map = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(mapFile));
+            int rowRunners = 0;   // night 1's own runners at rift_a before the rewrite
+            foreach (var row in (Newtonsoft.Json.Linq.JArray)map["waves"]["nights"])
+                if ((int?)row["night"] == 1) foreach (var g in (Newtonsoft.Json.Linq.JArray)row["byRift"]["rift_a"]) if ((string)g["enemy"] == "runner") rowRunners += (int)g["count"];
+            int firstRunners = first.Result?["spawned"]?["rift_a"]?["runner"] != null ? (int)first.Result["spawned"]["rift_a"]["runner"] : -1;
             foreach (var row in (Newtonsoft.Json.Linq.JArray)map["waves"]["nights"])
                 if ((int?)row["night"] == 1) row["byRift"]["rift_a"] = Newtonsoft.Json.Linq.JArray.Parse("[{\"enemy\":\"runner\",\"count\":12,\"groups\":1,\"secondsApart\":5}]");
             System.IO.File.WriteAllText(mapFile, map.ToString());
@@ -2081,11 +2099,77 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(1.5f);
             int rows2 = RowsIn();
             int runners = -1;
-            if (second.Result?["spawned"] is Newtonsoft.Json.Linq.JObject sp) { runners = 0; foreach (var rift in sp.Properties()) runners += (int?)rift.Value["runner"] ?? 0; }
+            // Only rift_a's runners: the row written changes rift_a alone, the other rifts keep their own wave (16 Nov: 15 counted over
+            // every rift, 12 at rift_a and the rest from rift_b's unchanged row).
+            string perRift = "";
+            if (second.Result?["spawned"] is Newtonsoft.Json.Linq.JObject sp) { runners = (int?)sp["rift_a"]?["runner"] ?? 0; foreach (var rift in sp.Properties()) perRift += $" {rift.Name} {(int?)rift.Value["runner"] ?? 0}"; }
             Check("a second results row", rows2 == rows1 + 1, $"{rows1} then {rows2} rows");
-            Check("the new wave came", runners == 12, $"runners spawned in attempt 2: {runners} (12 written; attempt 1 had {Spawned(first)})");
+            // 16 Nov, sim: a night counts every enemy already out at its dusk (night 0's leftovers; day leftovers from sim's next
+            // commit), the agreed default. So attempt 2 is the 12 written plus the same leftovers attempt 1 had over its own row.
+            int leftovers = firstRunners - rowRunners;
+            Check("the new wave came", runners == 12 + leftovers, $"runners at rift_a in attempt 2: {runners}, expected 12 written + {leftovers} already out at dusk (attempt 1: {firstRunners} for a row of {rowRunners}); by rift:{perRift}");
             var hud = Object.FindFirstObjectByType<HollowtideUI>();
             Check("the end of night panel showed", ui.State.nightResult != null && ui.State.nightResult.attempt == 2, $"state nightResult {(ui.State.nightResult == null ? "none" : $"night {ui.State.nightResult.night} attempt {ui.State.nightResult.attempt}")}");
+        }
+        // daywave -map maps/abbey -repomaps (16 Nov, sim f0ec112, rules 19; design's three shots): day 1's wave from the map's "day"
+        // row walking in daylight, the night strip with "Enemies left", and the end of night panel after a night ended by clearing it.
+        IEnumerator DayWaveScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/daywave" : "../../../../Logs/daywave");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig == null) { Check("camera", false, "no camera rig"); yield break; }
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugHeroGodMode { on = true }, "hero immortal");
+            ui.Send(new SetSpeed { speed = 3 }, _ => { }); runner.SetSpeed(3);
+            // The opening night (0) ends when cleared, then day 1.
+            yield return WaitFor(() => Cur.Day >= 1 && Cur.Phase == 0, 150f);
+            Debug.Log($"parade {scene}: day {Cur.Day} at tick {Cur.Tick}");
+            int Marcher()
+            {
+                var e = Cur.Enemies;
+                for (int i = 0; i < e.High; i++) if (e.Alive[i] && e.HomeRadius[i] <= 0f && !e.Gathering[i]) return i;
+                return -1;
+            }
+            yield return WaitFor(() => Cur.Phase == 0 && Marcher() >= 0, 120f);
+            int m = Marcher();
+            Check("a day wave walks by day", Cur.Phase == 0 && m >= 0, m < 0 ? $"none seen by day {Cur.Day}, phase {Cur.Phase}" : $"one at ({Cur.Enemies.X[m]:0.0}, {Cur.Enemies.Y[m]:0.0}), day {Cur.Day}, phase {Cur.Phase}");
+            if (m >= 0)
+            {
+                ui.Send(new SetSpeed { speed = 0 }, _ => { }); runner.SetSpeed(0);
+                CameraRig.NoInput = true; rig.Locked = false;
+                rig.Jump(WorldKit.ToWorld(Cur.Enemies.X[m], Cur.Enemies.Y[m]), 16f);
+                for (int f = 0; f < 40; f++) yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-day-wave-in-daylight.png"));
+                yield return new WaitForEndOfFrame();
+                yield return new WaitForSeconds(0.5f);
+                ui.Send(new SetSpeed { speed = 3 }, _ => { }); runner.SetSpeed(3);
+            }
+            // Night 1 at once; a few seconds in, the strip with its live numbers.
+            Send(new DebugSetPhase { phase = "Dusk" }, "dusk");
+            yield return WaitFor(() => Cur.Phase == 2 && Cur.Day >= 1, 60f);
+            yield return new WaitForSeconds(4f);
+            var st = ui.State;
+            string toCome = string.Join(", ", System.Linq.Enumerable.Select(st.toCome, c => c.count + " " + c.kind));
+            Check("the night strip's live numbers", st.nightEnemiesLeft >= 0 && st.nightCapSecondsLeft > 0f, $"enemies left {st.nightEnemiesLeft}, to come [{toCome}], cap {st.nightCapSecondsLeft:0} s left");
+            rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY), 30f);
+            for (int f = 0; f < 30; f++) yield return null;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-night-strip-enemies-left.png"));
+            yield return new WaitForEndOfFrame();
+            yield return new WaitForSeconds(0.5f);
+            // To its end: cleared (or the 300 s cap, 100 s here at 3x).
+            yield return WaitFor(() => NightTrialsView.Now.ResultNight >= 1, 200f);
+            var nt = NightTrialsView.Now;
+            ui.Send(new SetSpeed { speed = 0 }, _ => { }); runner.SetSpeed(0);
+            for (int f = 0; f < 40; f++) yield return null;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-end-panel-after-a-cleared-night.png"));
+            yield return new WaitForEndOfFrame();
+            yield return new WaitForSeconds(0.5f);
+            var nr = ui.State.nightResult;
+            Check("the night ended cleared", nt.ResultNight >= 1 && nt.EndedBy == "cleared" && nr != null && nr.endedBy == "cleared",
+                $"night {nt.ResultNight}, ended by {nt.EndedBy}, {nt.Seconds:0} s, ui endedBy {(nr == null ? "none" : nr.endedBy)}, left at end {nt.LeftAtEnd.Count} kinds");
         }
         // rampcheck -map maps/abbey (16 Nov, his picture of the hook plateau: the hero stepped on from the side and jumped metres
         // up, and the sides looked like a green wall): says what the world built for each plateau (its drawn rims, their points,
@@ -2151,6 +2235,51 @@ namespace Hollowtide.World
             Debug.Log($"parade {scene}: hero at ({e.HeroX:0.0}, {e.HeroY:0.0}), ground there {Ground.At(e.HeroX, e.HeroY):0.00} m");
             Check("the hero went up the ramp", half, half ? "pictured halfway" : "never between a third and two thirds of the plateau's height");
             yield return Shot("4-hero-on-top", WorldKit.ToWorld(e.HeroX, e.HeroY), 16f, 300f);
+
+            // 16 Nov, sim 1e69c97 (rules 20, design's extra shot): a floor change is a wall, so the hero clicked onto the pad from its
+            // side walks round to the ramp's foot and up, never up the side. He is first sent down beside the pad's west side, then
+            // clicked to its middle; his ground is watched for any jump of more than 1.5 m between two frames, and he is pictured near
+            // the foot (the ramp's middle, out by its plateau's slope length).
+            var (rax, ray, rbx, rby) = ramps[0];
+            var rmid = new Vector2((rax + rbx) / 2f, (ray + rby) / 2f);
+            var outward = (rmid - new Vector2(cx, cy)).normalized;
+            var runs = (runner.Sim as RealSim)?.PlateauRuns;
+            float run = runs != null && runs.Count > 0 ? runs[0] : map.GridRampRun;
+            var foot = rmid + outward * run;
+            float minX = float.MaxValue; foreach (var (x, y) in poly) minX = Mathf.Min(minX, x);
+            var beside = new Vector2(minX - 3f, cy);
+            Debug.Log($"parade {scene}: ramp foot at ({foot.x:0.0}, {foot.y:0.0}), slope {run:0.0} m; hero sent beside the pad at ({beside.x:0.0}, {beside.y:0.0})");
+            ui.Send(new SetSpeed { speed = 3 }, _ => { }); runner.SetSpeed(3);
+            Send(new HeroMove { pos = beside }, "hero beside the pad");
+            yield return WaitFor(() => Vector2.Distance(new Vector2(Cur.HeroX, Cur.HeroY), beside) < 1.2f, 40f);
+            ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+            var b0 = Cur;
+            Debug.Log($"parade {scene}: hero beside the pad at ({b0.HeroX:0.0}, {b0.HeroY:0.0}), ground {Ground.At(b0.HeroX, b0.HeroY):0.00} m");
+            Send(new HeroMove { pos = new Vector2(cx, cy) }, "hero clicked onto the pad from its side");
+            float lastG = Ground.At(b0.HeroX, b0.HeroY), jump = 0f, nearFoot = 99f; bool footShot = false;
+            until = Time.realtimeSinceStartup + 50f;
+            while (Time.realtimeSinceStartup < until)
+            {
+                var c = Cur;
+                float g = Ground.At(c.HeroX, c.HeroY);
+                jump = Mathf.Max(jump, Mathf.Abs(g - lastG)); lastG = g;
+                float df = Vector2.Distance(new Vector2(c.HeroX, c.HeroY), foot);
+                nearFoot = Mathf.Min(nearFoot, df);
+                if (!footShot && df < 2f)
+                {
+                    footShot = true;
+                    Pause();
+                    Debug.Log($"parade {scene}: hero at the ramp foot ({c.HeroX:0.0}, {c.HeroY:0.0}), ground {g:0.00} m");
+                    yield return Shot("5-hero-clicked-from-the-side-at-the-ramp-foot", WorldKit.ToWorld(c.HeroX, c.HeroY), 16f, 300f);
+                    ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+                }
+                if (Vector2.Distance(new Vector2(c.HeroX, c.HeroY), new Vector2(cx, cy)) < 1f) break;
+                yield return null;
+            }
+            var f2 = Cur;
+            float g2 = Ground.At(f2.HeroX, f2.HeroY);
+            Check("clicked from the side, he walks round by the ramp", nearFoot < 2f && jump < 1.5f && g2 > top * 0.9f,
+                $"closest to the foot {nearFoot:0.0} m, biggest ground step between frames {jump:0.00} m, ends at ({f2.HeroX:0.0}, {f2.HeroY:0.0}) ground {g2:0.00} m");
         }
 
         // forms -map maps/abbey (16 Nov, monster forms; design: "the form must read from PLAY HEIGHT on the abbey at real night"):
@@ -2695,7 +2824,8 @@ namespace Hollowtide.World
                 var r = sim.RouteBelt(unloader, middle);
                 if (!r.Ok) return "no route: " + r.Reason;
                 var apply = sim.Apply(new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2>(r.Points)) { PressedOn = unloader, ReleasedOn = middle });
-                return apply.Ok ? $"belt laid, {r.Points.Count} points" : "belt refused " + apply.Reason;
+                var pts = string.Join(" ", new List<Hollowtide.Core.Vec2>(r.Points).ConvertAll(q => $"({q.x},{q.y})"));   // 16 Nov, sim asked for the exact points
+                return apply.Ok ? $"belt laid, {r.Points.Count} points {pts}" : "belt refused " + apply.Reason + " " + pts;
             }, a => route = a));
             Send(new SetUnloaderItem { id = unloader, item = "wood" }, "unloader wood");   // 16 Nov, rules 14: wood does what planks did
             Check("router column: built and fed", route != null && route.StartsWith("belt laid"), route ?? "no answer");

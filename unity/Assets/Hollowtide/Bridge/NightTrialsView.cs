@@ -23,6 +23,14 @@ namespace Hollowtide.Bridge
             // Sim 2ebb3e5: damage the defence dealt, by who (overkill left out), hits a shield or immunity stopped, and what the enemies hit.
             public Dictionary<string, int> DamageBy = new Dictionary<string, int>();
             public int DamageTotal, HitsBlocked, DamageTakenFire, DamageTakenWalls, DamageTakenBuildings, DamageTakenUnits;
+            // Sim f0ec112 (rules 19): why the night ended ("cleared" or "cap") and, at the cap, who was still out by kind; and live,
+            // the enemies of the night still alive or to come (-1 by day), what is still to come out by kind, the cap's seconds left.
+            public string EndedBy = "cleared";
+            public Dictionary<string, int> LeftAtEnd = new Dictionary<string, int>();
+            public int EnemiesLeft = -1, DayAttackLeft = -1;
+            public float CapSecondsLeft = -1f;
+            public List<(int rift, string kind, int count, float seconds)> ToCome = new List<(int, string, int, float)>();
+            public float DaySize = 1f, NightSize = 1f;
             public float Seconds;
             // 16 Nov, the abbey without end (sim a6de28c): nights survived so far, and the run's score once the run is over (null before).
             public int NightsSurvived;
@@ -60,9 +68,15 @@ namespace Hollowtide.Bridge
             var c = new Copy { On = st.NightTrialsOn, CanRetry = st.CanRetryNight, Waiting = st.WaitingRetry, Attempt = st.NightAttempt, NextNight = st.NextNightNumber, NightsSurvived = st.NightsSurvived };
             var sc = st.Score;
             if (sc != null) { c.HasScore = true; c.ScoreWon = sc.Won; c.ScoreNights = sc.NightsSurvived; c.ScoreFireHp = sc.FireHpAtLastDawn; c.ScoreSeconds = sc.SecondsInLastNight; }
+            c.EnemiesLeft = st.NightEnemiesLeft; c.DayAttackLeft = st.DayAttackLeft; c.CapSecondsLeft = st.NightCapSecondsLeft;
+            foreach (var j in st.ToCome) c.ToCome.Add((j.rift, st.EnemyKindName(j.kind) ?? "?", j.count, j.seconds));
+            c.DaySize = st.DaySize; c.NightSize = st.NightSize;
+            Capped(real, st);
             var r = st.NightResult;
             if (r != null)
             {
+                c.EndedBy = r.EndedBy ?? "cleared";
+                foreach (var kv in r.LeftAtEnd) c.LeftAtEnd[kv.Key] = kv.Value;
                 c.ResultNight = r.Night; c.ResultAttempt = r.Attempt; c.ResultLost = r.Lost; c.Seconds = r.Seconds;
                 c.FireHpLost = r.FireHpStart - r.FireHpLeft; c.FireHpMax = r.FireHpMax; c.HeroDeaths = r.HeroDeaths;
                 foreach (var kv in r.KillsBy) c.KillsBy[kv.Key] = kv.Value;
@@ -82,11 +96,45 @@ namespace Hollowtide.Bridge
                     ["heroDeaths"] = r.HeroDeaths, ["wallsLost"] = Flat(r.WallsLost), ["buildingsLost"] = Flat(r.BuildingsLost),
                     ["spawned"] = ByRift(r.Spawned), ["killed"] = ByRift(r.Killed), ["left"] = ByRift(r.Left),
                     ["reachedFire"] = Flat(r.ReachedFire), ["killsBy"] = Flat(r.KillsBy), ["ammoSpent"] = Flat(r.AmmoSpent), ["bossHpLeft"] = Flat(r.BossHpLeft),
+                    ["endedBy"] = c.EndedBy, ["leftAtEnd"] = Flat(c.LeftAtEnd),
                     ["damageBy"] = Flat(c.DamageBy), ["damageTotal"] = c.DamageTotal, ["hitsBlocked"] = c.HitsBlocked,
                     ["damageTaken"] = new JObject { ["fire"] = c.DamageTakenFire, ["walls"] = c.DamageTakenWalls, ["buildings"] = c.DamageTakenBuildings, ["units"] = c.DamageTakenUnits },
                 };
             }
             return c;
+        }
+
+        // Sim f0ec112: a night that reached its 300 s cap is a finding (sim's NightCapped; State.CapSurvivors names who was still out).
+        // Each one, once: a line in the run's side file <run>.capped.jsonl beside the run log, and one in the errors inbox.
+        static object lastCap;
+        static void Capped(RealSim real, Hollowtide.Game.State st)
+        {
+            var list = st.CapSurvivors;
+            if (list == null || ReferenceEquals(list, lastCap)) return;
+            bool first = lastCap == null && list.Count == 0;
+            lastCap = list;
+            if (first) return;
+            var who = new JArray();
+            var byKind = new Dictionary<string, int>();
+            foreach (var e in list)
+            {
+                who.Add(new JObject { ["id"] = e.Id, ["kind"] = e.Kind, ["state"] = e.State, ["x"] = System.Math.Round(e.Pos.x, 1), ["y"] = System.Math.Round(e.Pos.y, 1), ["stillSeconds"] = System.Math.Round(e.StillSeconds, 1) });
+                byKind.TryGetValue(e.Kind ?? "?", out int n); byKind[e.Kind ?? "?"] = n + 1;
+            }
+            var parts = new List<string>(); foreach (var kv in byKind) parts.Add(kv.Value + " " + kv.Key);
+            string words = $"night capped at day {st.Clock.Day}: {list.Count} still out ({string.Join(", ", parts)})";
+            try
+            {
+                var run = RunLog.CurrentPath;
+                if (run != null)
+                {
+                    string side = System.IO.Path.ChangeExtension(run, null) + ".capped.jsonl";
+                    System.IO.File.AppendAllText(side, new JObject { ["time"] = System.DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss"), ["day"] = st.Clock.Day, ["survivors"] = who }.ToString(Newtonsoft.Json.Formatting.None) + "\n");
+                }
+            }
+            catch (System.Exception) { }
+            ErrorInbox.Finding("NightCapped", words);
+            UnityEngine.Debug.Log("night trials: " + words);
         }
     }
 }

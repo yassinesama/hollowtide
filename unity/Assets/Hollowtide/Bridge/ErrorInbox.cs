@@ -41,6 +41,9 @@ namespace Hollowtide.Bridge
             Application.quitting += () => { lock (gate) if (written > 0) Write("quit", $"run ended with {written} errors reported", "", force: true); };
         }
 
+        // A finding that is not an error (sim f0ec112: a night that hit its cap), in the inbox the same way: once per distinct text.
+        public static void Finding(string type, string message) { if (off) return; lock (gate) { if (written >= MaxPerRun || !seen.Add(type + "|" + message)) return; Write(type, message, "", force: false); } }
+
         // A new run: its own 50 and its own distinct set.
         public static void NewRun(string runName) { lock (gate) { RunName = runName ?? ""; seen.Clear(); written = 0; } }
 

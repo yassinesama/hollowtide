@@ -30,10 +30,14 @@ namespace Hollowtide.World
 
         public static void Clear() { heights = null; simMap = null; }
         static MapView simMap;
+        // 16 Nov, sim 1e69c97: each plateau's slope length (RealSim.PlateauRuns, set before Build; null: the map's one GridRampRun),
+        // and per sim cell the run of the ramp it lies on, found once in Build from the nearest ramp edge.
+        public static List<float> PlateauRuns;
+        static float[] cellRun;
 
         public static void Build(MapView map)
         {
-            heights = null; simMap = null;
+            heights = null; simMap = null; cellRun = null;
             Rims.Clear();
             if (map.Plateaus.Count == 0) return;
             ox = -map.Width / 2f - 10f; oy = -map.Height / 2f - 10f;
@@ -42,6 +46,25 @@ namespace Hollowtide.World
             // One truth (design, 11 Nov night "height, one rule set"): a spot's floor is the sim's cell floor, the cell its
             // point falls in; the drawn rim sits on those cell borders (CliffShape.FromCells), its bumps only decoration.
             bool simGrid = map.GridCell > 0f && map.GridLevel != null && map.GridLevel.Length == map.GridWidth * map.GridHeight;
+            if (simGrid && PlateauRuns != null && PlateauRuns.Count == map.Plateaus.Count && map.GridRamp.Length == map.GridLevel.Length)
+            {
+                cellRun = new float[map.GridLevel.Length];
+                for (int c = 0; c < cellRun.Length; c++)
+                {
+                    if (!map.GridRamp[c] || map.GridLevel[c] > 0) continue;
+                    float x = map.GridOriginX + (c % map.GridWidth + 0.5f) * map.GridCell, y = map.GridOriginY + (c / map.GridWidth + 0.5f) * map.GridCell;
+                    float best = float.MaxValue; int bp = -1;
+                    for (int pi = 0; pi < map.Plateaus.Count; pi++)
+                        foreach (var (ax, ay, bx, by) in map.Plateaus[pi].ramps)
+                        {
+                            var A = new Vector2(ax, ay); var d = new Vector2(bx, by) - A;
+                            float t = Mathf.Clamp01(Vector2.Dot(new Vector2(x, y) - A, d) / Mathf.Max(0.0001f, d.sqrMagnitude));
+                            float dist = Vector2.Distance(A + d * t, new Vector2(x, y));
+                            if (dist < best) { best = dist; bp = pi; }
+                        }
+                    cellRun[c] = bp >= 0 ? PlateauRuns[bp] : map.GridRampRun;
+                }
+            }
             if (simGrid)
             {
                 for (int cy = 0; cy < h; cy++)
@@ -104,7 +127,8 @@ namespace Hollowtide.World
             if (map.GridRamp.Length != map.GridLevel.Length || !map.GridRamp[c] || map.GridRampRise.Length != map.GridLevel.Length) return 0f;
             float mx = map.GridOriginX + (cx + 0.5f) * map.GridCell, my = map.GridOriginY + (cy + 0.5f) * map.GridCell;
             float up = (x - mx) * map.GridRampUpX[c] + (y - my) * map.GridRampUpY[c];
-            return PlateauHeight * Mathf.Clamp01(map.GridRampRise[c] + up / Mathf.Max(0.01f, map.GridRampRun));
+            float run = cellRun != null && c < cellRun.Length && cellRun[c] > 0f ? cellRun[c] : map.GridRampRun;
+            return PlateauHeight * Mathf.Clamp01(map.GridRampRise[c] + up / Mathf.Max(0.01f, run));
         }
 
         // The sim's floor number at a map point (0 the low ground), from its cell.

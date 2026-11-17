@@ -88,7 +88,7 @@
   },
 
   "sawmill": {
-    "displayName": "Sawmill", "what": "Two wood in, one plank out. One sawmill eats all a lumber camp cuts. Planks grow your fire.",
+    "displayName": "Sawmill", "what": "Two wood in, one plank out. Planks grow your fire.",
     "kind": "refiner", "in": ["north"], "out": ["south"], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 30}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"wood": 2}, "out": {"plank": 1}, "seconds": 2.0}

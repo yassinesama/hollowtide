@@ -504,7 +504,8 @@ namespace Hollowtide.Game
         /// <summary>16 Nov: a night past the last listed one on a map whose nights grow by afterLastNight.</summary>
         bool Endless(int night, NightWaves last) => Waves.AfterLast != null && last != null && last.ByRift != null && night > last.Night;
 
-        [NotSaved] readonly List<(int enemy, string rift, float hpScale)> bossScratch = new List<(int, string, float)>(4);   // scratch, never game state
+        [NotSaved] List<(int enemy, string rift, float hpScale)> bossScratch;   // scratch, never saved; lazy: a restored object gets no field initializers
+        List<(int enemy, string rift, float hpScale)> BossScratch => bossScratch ??= new List<(int, string, float)>(4);
 
         /// <summary>The night's bosses past "boss": its own "bosses", or on a grown night the pool's turn (see AfterLastNight). Into list, cleared first.</summary>
         internal void BossesOf(int night, List<(int enemy, string rift, float hpScale)> list)
@@ -841,7 +842,7 @@ namespace Hollowtide.Game
                         if (!added) { AddRow(comingScratch, e, e.Count); }
                     }
                 }
-                if (boss < 0) { BossesOf(night, bossScratch); if (bossScratch.Count > 0) boss = bossScratch[0].enemy; }
+                if (boss < 0) { BossesOf(night, BossScratch); if (BossScratch.Count > 0) boss = BossScratch[0].enemy; }
                 return comingScratch;
             }
             if (NightIsTotal(night))
@@ -1084,8 +1085,8 @@ namespace Hollowtide.Game
                 }
                 bool hasBoss = boss >= 0 && bossRift == i;
                 if (hasBoss) { World.AddSpawnJob(r.Pos, boss, 1, 0, i + 1, RiftFacing(i), gather ? GatherRadius : 0f); total++; }
-                BossesOf(day, bossScratch);
-                foreach (var (bk, bossAt, scale) in bossScratch)
+                BossesOf(day, BossScratch);
+                foreach (var (bk, bossAt, scale) in BossScratch)
                     {
                         if (bossAt != r.Name) continue;   // 16 Nov ("bosses", and afterLastNight's pool): each out of its own rift, its hit points times hpScale
                         World.AddSpawnJob(r.Pos, bk, 1, 0, i + 1, RiftFacing(i), gather ? GatherRadius : 0f, hpScale: scale);

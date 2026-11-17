@@ -230,14 +230,17 @@ namespace Hollowtide.Game
         {
             get
             {
+                // 16 Nov (world: a NullReference after RetryNight): a restored State is built without its field initializers, so the scratch lists come lazily.
+                var jobsScratch = this.jobsScratch ??= new List<(Vec2, int, int, float, int)>();
+                var toCome = this.toCome ??= new List<(int, int, int, float)>();
                 sim.World.PendingJobs(jobsScratch);
                 toCome.Clear();
                 foreach (var j in jobsScratch) toCome.Add((j.tag >= 1 && j.tag <= sim.rifts.Count ? j.tag - 1 : -1, j.kind, j.count, j.seconds));
                 return toCome;
             }
         }
-        [NotSaved] readonly List<(Vec2 pos, int kind, int count, float seconds, int tag)> jobsScratch = new List<(Vec2, int, int, float, int)>();
-        [NotSaved] readonly List<(int rift, int kind, int count, float seconds)> toCome = new List<(int, int, int, float)>();
+        [NotSaved] List<(Vec2 pos, int kind, int count, float seconds, int tag)> jobsScratch;
+        [NotSaved] List<(int rift, int kind, int count, float seconds)> toCome;
         /// <summary>The last night that reached its cap: every enemy still out then (null until one does). A finding: see NightCapped.</summary>
         public IReadOnlyList<CapSurvivor> CapSurvivors => sim.capSurvivors;
         /// <summary>16 Nov: the size an enemy is drawn at by day and at night (limits.json enemyForms), for the guided step "night monsters are bigger".</summary>

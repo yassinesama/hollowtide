@@ -206,6 +206,8 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(System.Math.Abs(sim.TickCount - dusk) <= 1, $"back at dusk: {sim.TickCount} against {dusk}");
             Assert.Equal(2, sim.State.NightAttempt);
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            Assert.NotNull(sim.State.ToCome);                                                  // world: State's scratch lists came back null from the restore
+            Assert.True(sim.State.NightEnemiesLeft >= 0);
             for (int t = 0; t < 20 * 10; t++) sim.Tick();
             Assert.Equal(2, sim.State.NightAttempt);
             ToDawn(sim);

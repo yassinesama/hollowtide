@@ -92,6 +92,7 @@ namespace Hollowtide.UI
             pauseButton = UiKit.Button("pause building", root, "Pause", 13, () => OnPause?.Invoke(shownId, !shownPaused));
             pauseButton.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-Pad, -Pad - 6), new Vector2(32, 28));
             pauseText = pauseButton.GetComponentInChildren<Text>();
+            CardKeys.Bind(pauseButton, CardKeyPlan.Pause);
             // 16 Nov: the pause picture, lit while the building is paused; the words are the tip.
             pausePic = UiKit.Picture(pauseButton, UiIcons.Group.Controls, "pause", 4f);
             UiKit.AddTip(pauseButton.gameObject, () => shownPaused ? "Paused: click to run it again" : "Pause this building");
@@ -271,6 +272,7 @@ namespace Hollowtide.UI
                     }
                     btn.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(Pad + i * 33, y - 2), new Vector2(31, 32));
                     ruleButtons[i] = btn;
+                    CardKeys.Bind(btn, CardKeyPlan.Slot(i));
                     ruleFrames[i] = btn.GetComponent<Image>();
                 }
                 y -= 40;

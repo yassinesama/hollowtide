@@ -110,26 +110,31 @@ namespace Hollowtide.UI
             weaponButton = w;
             w.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 10), new Vector2(40, 40));
             bowPic = UiKit.Picture(w, UiIcons.Group.Tech, "hunters_bow", 3f);
+            CardKeys.Keycap(w.transform, CardKeyPlan.Weapon);   // the hero keys work everywhere: the caps only show them
             UiKit.AddTip(w.gameObject, () => "Bow: shoots by itself from afar. Tab swaps");
             var sw = UiKit.Button("weapon", t, "Sword", 13, () => { if (shownWeapon != UiWeapon.Sword) send(new HeroToggleWeapon(), null); });
             swordButton = sw;
             sw.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(56, 10), new Vector2(40, 40));
+            CardKeys.Keycap(sw.transform, CardKeyPlan.Weapon);
             swordPic = UiKit.Picture(sw, UiIcons.Group.Units, "hero_sword", 3f);   // the "?" tile until world renders it
             UiKit.AddTip(sw.gameObject, () => "Sword: hits hard up close. Tab swaps");
             var call = UiKit.Button("call", t, "Call units", 13, () => send(new HeroCallUnits { radius = CallRadius }, null));
             callButton = call;
             call.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(112, 10), new Vector2(40, 40));
             UiKit.Picture(call, UiIcons.Group.Controls, "call", 4f);
+            CardKeys.Keycap(call.transform, CardKeyPlan.Call);
             UiKit.AddTip(call.gameObject, () => "Call units: the units near the hero follow him (C)");
             var rel = UiKit.Button("release", t, "Let go", 13, () => send(new HeroReleaseUnits(), null));
             releaseButton = rel;
             rel.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(156, 10), new Vector2(40, 40));
             UiKit.Picture(rel, UiIcons.Group.Controls, "letgo", 4f);
+            CardKeys.Keycap(rel.transform, CardKeyPlan.LetGo);
             UiKit.AddTip(rel.gameObject, () => "Let go: the units that follow him stay where they are (V)");
             // Recall to the fire, top right of the panel (11 Nov): the house picture, its countdown over it while it counts.
             var rc = UiKit.Button("recall", t, "", 18, () => send(new RecallHero(), null));
             rc.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -8), new Vector2(34, 34));
             recallPic = UiKit.Picture(rc, UiIcons.Group.Controls, "recall", 4f);
+            CardKeys.Keycap(rc.transform, CardKeyPlan.Recall);
             recallText = UiKit.Label("count", rc.transform, "", 18, UiKit.Text, TextAnchor.MiddleCenter, true);
             recallText.rectTransform.Fill();
             recallText.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.95f);

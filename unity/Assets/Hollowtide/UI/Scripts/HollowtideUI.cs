@@ -939,6 +939,10 @@ namespace Hollowtide.UI
                     p => { var g = GroundUnder(p); return g == null ? default : Picked.At(s, g.Value, Catalog, true); });
             var ground = GroundUnder(input.mouse);
             bool ended = s.result != UiRunResult.Playing;
+            // A selected thing's card keys (17 Nov, Yassine): while a card is open and no tool is in hand, the key on a shown card
+            // button clicks it and wins over the bar's letter or number and the global key (E edit, R turn, X the Take down tool).
+            bool cardKeyUsed = !ended && ScriptedInput == null && !Placement.Active && !UiInput.CommandHeld && !input.groupRecall && !input.shift && CardKeys.Fire();
+            if (cardKeyUsed) { input.edit = false; input.rotate = false; input.numberKey = 0; input.attackKey = false; }
 
             // Space pauses and comes back to the speed before; F1, F2, F3 pick a speed.
             if (!ended && input.pause) Send(new SetSpeed { speed = s.clock.speed > 0 ? 0 : Mathf.Max(1, speedBeforePause) });
@@ -965,7 +969,7 @@ namespace Hollowtide.UI
             }
             // Ctrl or Cmd C: a box selection in hand as a stamp (14 Nov, Yassine); with nothing selected, the Copy tool's box.
             if (!ended && input.copy) { if (!CopyGroup()) PickTool("stamp"); }
-            if (!ended && ScriptedInput == null && !UiInput.CommandHeld && (touch == null || touch.DrawerOpen))
+            if (!ended && !cardKeyUsed && ScriptedInput == null && !UiInput.CommandHeld && (touch == null || touch.DrawerOpen))
             {
                 var keyed = bar.KeyPressed(numbersPickGroups);
                 if (keyed != null) PickRow(keyed);

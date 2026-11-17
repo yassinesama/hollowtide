@@ -140,6 +140,7 @@ namespace Hollowtide.UI
                 var b = UiKit.Button("focus " + w, panel.transform, FocusPlan.Label(w), 13, () => onWord(w));
                 b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10 + i * 46, -20), new Vector2(40, 32));
                 frames[i] = b.GetComponent<Image>();
+                CardKeys.Bind(b, CardKeyPlan.Slot(i));
                 // 16 Nov: a picture per choice, the chosen one in colour with a bright frame, the others greyed; words in the tip.
                 var (g, k) = Picture(w);
                 pictures[i] = UiKit.Picture(b, g, k, 3f);
@@ -212,6 +213,7 @@ namespace Hollowtide.UI
             // The hero goes for this one enemy (Yassine, 11 Nov: "I can't select an enemy to attack with the hero").
             var attack = UiKit.Button("attack this", t, "Hero attacks it", 12, () => { if (EnemyId != 0) OnAttack?.Invoke(EnemyId); });
             attack.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-70, 8), new Vector2(110, 22));
+            CardKeys.Bind(attack, CardKeyPlan.Attack);
             root.gameObject.SetActive(false);
         }
 

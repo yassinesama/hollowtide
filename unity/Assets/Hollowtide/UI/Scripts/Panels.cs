@@ -165,11 +165,13 @@ namespace Hollowtide.UI
             pickText = UiKit.Label("item", pickRow, "", 14, UiKit.Text, TextAnchor.MiddleLeft, true);
             pickText.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(80, -6), new Vector2(-170, 18));
             var pickButton = UiKit.Button("pick", pickRow, "Pick", 13, () => OnPick?.Invoke(SelectedId, pickPos));
+            CardKeys.Bind(pickButton, CardKeyPlan.Pick);
             pickButton.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-12, -1), new Vector2(76, 28));
             pickRow.gameObject.SetActive(false);
 
             var f = UiKit.Button("find", t, "Find", 13, () => OnFind?.Invoke(findAt));
             f.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-192, 10), new Vector2(64, 28));
+            CardKeys.Bind(f, CardKeyPlan.Find);
             find = f.gameObject;
             find.SetActive(false);
             hint = UiKit.Label("hint", t, "", 13, UiKit.TextDim, TextAnchor.LowerLeft);
@@ -177,22 +179,27 @@ namespace Hollowtide.UI
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             var d = UiKit.Button("dismantle", t, "Take down", 13, () => { if (SelectedIsUnit) { DismissClick(); return; } if (dismantleWalk != null) { OnTooFar?.Invoke(dismantleWalk.at); Go(dismantleWalk); return; } onDismantle(); });
             d.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));
+            CardKeys.Bind(d, CardKeyPlan.TakeDown);
             dismantle = d.gameObject;
-            var e = UiKit.Button("edit", t, "Edit (E)", 13, () => OnEdit?.Invoke());
+            var e = UiKit.Button("edit", t, "Edit", 13, () => OnEdit?.Invoke());   // the E is its keycap now
             e.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-118, 10), new Vector2(68, 28));
+            CardKeys.Bind(e, CardKeyPlan.Edit);
             edit = e.gameObject;
             // Calls off a take down still under way (12 Nov), beside the greyed "Coming down 40%".
             var k = UiKit.Button("keep", t, "Keep it", 13, () => OnKeep?.Invoke(SelectedId));
             k.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-118, 10), new Vector2(68, 28));
+            CardKeys.Bind(k, CardKeyPlan.Keep);
             keep = k.gameObject;
             keep.SetActive(false);
             upgrade =UiKit.Button("upgrade", t, "Reinforce", 13, () => { if (upgradeWalk != null) { OnTooFar?.Invoke(upgradeWalk.at); Go(upgradeWalk); return; } OnUpgrade?.Invoke(SelectedId); });
             upgrade.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 44), new Vector2(-24, 28));
             upgradeText = upgrade.GetComponentInChildren<Text>();
+            CardKeys.Bind(upgrade, CardKeyPlan.Upgrade);
             dismantleText = d.GetComponentInChildren<Text>();
             rebuild = UiKit.Button("rebuild", t, "Rebuild", 13, () => { if (rebuildWalk != null) { OnTooFar?.Invoke(rebuildWalk.at); Go(rebuildWalk); return; } onRebuild(); });
             rebuild.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 10), new Vector2(180, 28));
             rebuildText = rebuild.GetComponentInChildren<Text>();
+            CardKeys.Bind(rebuild, CardKeyPlan.Rebuild);
 
             // The Hearthfire: what its next level asks of the pile, paid with one button.
             billLines = new ItemLines(t, catalog);
@@ -202,6 +209,7 @@ namespace Hollowtide.UI
             grow = UiKit.Button("grow", t, "Level up", 14, () => onGrow());
             grow.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(-24, 32));
             growText = grow.GetComponentInChildren<Text>();
+            CardKeys.Bind(grow, CardKeyPlan.Upgrade);
             root.gameObject.SetActive(false);
         }
 

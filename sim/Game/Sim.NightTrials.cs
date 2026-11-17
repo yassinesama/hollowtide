@@ -130,6 +130,8 @@ namespace Hollowtide.Game
         [SaveAdded(6)] Dictionary<int, int> nightKindOf;
         /// <summary>The game at each dusk, by night, for RetryNight. Never saved: a resumed game has none until its next dusk.</summary>
         [NotSaved] Dictionary<int, byte[]> duskStates;
+        /// <summary>17 Nov: a game that opens at night: the game before night 0's first wave, night 0's dusk for RetryNight once trials are on.</summary>
+        [NotSaved] byte[] openingState;
 
         /// <summary>The World's hooks (delegates are not saved): set at creation and after every restore.</summary>
         void WireWorld()
@@ -341,6 +343,8 @@ namespace Hollowtide.Game
                 if (waitingRetry) { waitingRetry = false; End(Outcome.Lost); }
             }
             else if (phase == Phase.Night && nightLive == null) { nightAttempt = 1; BeginTally(); }   // switched on mid night: counted from here, no dusk kept
+            if (c.On && openingState != null && !(duskStates != null && duskStates.ContainsKey(0)))
+                (duskStates = duskStates ?? new Dictionary<int, byte[]>())[0] = openingState;   // 17 Nov: the opening night replays too
             return Result.Success;
         }
 

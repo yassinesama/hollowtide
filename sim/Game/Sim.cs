@@ -227,19 +227,26 @@ namespace Hollowtide.Game
             SpawnWardens();
             SpawnHero(map.Hearthfire + new Vec2(0, -3));
             // 16 Nov, the abbey ("opensAtNight"): the game opens on night 0 with the base already standing; day 1 follows its dawn.
-            if (map.OpensAtNight && tutorial == null && map.Endless == null && !map.DayOnly)
+            bool opensAtNight = map.OpensAtNight && tutorial == null && map.Endless == null && !map.DayOnly;
+            if (opensAtNight)
             {
                 day = 0;
                 gatheredNight = -1;   // 0 is "gathered on night 0": nothing has gathered
                 SetPhase(Phase.Night);
                 World.Daylight = false;
-                NightBegins();
-                StartNight();
             }
             ScheduleDayWave();   // 16 Nov, rules 19: the first day's own waves (a game that opens by day; nothing on night 0)
             UpdateSight();
             World.PileLog = events; // from here on every pile change is an event (the starting pile is not)
             State = new State(this);
+            if (opensAtNight)
+            {
+                // 17 Nov (Yassine: "Replay this night" did nothing on the abbey's opening night): the game before night 0's first wave, kept
+                // for RetryNight as the other nights keep their dusk (night trials goes on after the start, so it is taken here every time).
+                openingState = SaveState();
+                NightBegins();
+                StartNight();
+            }
             State.Refresh();
         }
 

@@ -48,7 +48,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = New();
             Assert.True(sim.Apply(new NightTrials(true)).Ok);
             Assert.True(sim.Apply(new DebugFireImmortal(true)).Ok);                     // night 1 is 100 runners since a7ec1f9: the base must hold for the result to come at dawn
-            Assert.Equal("no_night_to_retry", sim.Apply(new RetryNight(null)).Reason);   // night 0 began before trials: no dusk kept
+            Assert.True(sim.State.CanRetryNight);                                       // 17 Nov: the opening night is kept from the start (was no_night_to_retry)
             ToNight(sim, 1);
             int duskTick = sim.TickCount;
             int buildings = sim.World.Buildings.Count;
@@ -214,6 +214,46 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(1, sim.State.NightResult.Night);
             Assert.Equal(2, sim.State.NightResult.Attempt);
             Assert.True(Sum(sim.State.NightResult.Spawned, "runner") <= 12 + 20, $"the retry's 12 runners and the day's leftovers, not the map's row: {Sum(sim.State.NightResult.Spawned, "runner")}");
+        }
+
+        /// <summary>
+        /// 17 Nov (Yassine's run 2026-11-17-115356-abbey: four "Replay this night" on the opening night, all no_night_to_retry): the abbey opens
+        /// at night, so no dusk was ever kept. The game before night 0's first wave is kept at the start; a retry during night 0, or after its end
+        /// panel, plays night 0 again as attempt 2 with the wave given.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void The_opening_night_replays_like_any_other(bool afterItsEnd)
+        {
+            var sim = G.New(map: Abbey(), o: new SimOptions { IgnoreFog = true });
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            Assert.Equal(0, sim.State.Clock.Day);
+            for (int t = 0; t < 5; t++) sim.Tick();                                           // world turns trials on a few ticks in
+            Assert.True(sim.Apply(new NightTrials(true)).Ok);
+            Assert.True(sim.Apply(new DebugFireImmortal(true)).Ok);
+            Assert.True(sim.Apply(new DebugHeroGodMode(true)).Ok);
+            Assert.True(sim.State.CanRetryNight);
+            if (afterItsEnd)
+            {
+                ToDawn(sim);
+                Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+                Assert.Equal(0, sim.State.NightResult.Night);
+                Assert.True(sim.State.CanRetryNight);
+            }
+            else for (int t = 0; t < 20 * 20; t++) sim.Tick();
+            var retry = sim.Apply(new RetryNight("{\"byRift\": {\"rift_a\": [{\"enemy\": \"runner\", \"count\": 3, \"groups\": 1}], \"rift_b\": []}}"));
+            Assert.True(retry.Ok, retry.ToString());
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            Assert.Equal(0, sim.State.Clock.Day);
+            Assert.True(sim.TickCount <= 1, $"back before the first wave: tick {sim.TickCount}");
+            Assert.Equal(2, sim.State.NightAttempt);
+            Assert.NotNull(sim.State.ToCome);
+            ToDawn(sim);
+            var r = sim.State.NightResult;
+            Assert.Equal(0, r.Night);
+            Assert.Equal(2, r.Attempt);
+            Assert.Equal(3, Sum(r.Spawned, "runner"));                                      // the wave given, not the map's 20
         }
     }
 }

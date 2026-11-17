@@ -20,6 +20,7 @@ namespace Hollowtide.UI
             ["wrong_item"] = "It does not take that",
             ["bad_shape"] = "Lines run north, south, east or west only",
             ["too_long"] = "A trap row is 4 tiles at most",
+            ["out_of_map"] = "That is past the edge of the map",
             ["no_dusk_kept"] = "That night was never reached in this game: pick one from the list",   // GotoNight (sim, 17 Nov)
             ["enemy_in_the_way"] = "An enemy stands there: wait for it to move",
             ["unknown_kind"] = "The game does not know this building",

@@ -175,5 +175,43 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(r.DamageBy[me] > 0);
             Assert.Equal(r.DamageBy.Values.Sum(), r.DamageTotal, 1);
         }
+
+        /// <summary>
+        /// 16 Nov (world, regression after 2ebb3e5): trials on from the start, the opening night to its cap, dusk called by hand, night 1 to
+        /// dawn, then a retry with night 1's row: it must be back at night 1's dusk on attempt 2, and give its result.
+        /// </summary>
+        [Fact]
+        public void Worlds_retry_after_the_opening_night_goes_back_to_night_ones_dusk()
+        {
+            var sim = G.New(map: Abbey(), o: new SimOptions { IgnoreFog = true });
+            Assert.True(sim.Apply(new NightTrials(true)).Ok);
+            Assert.True(sim.Apply(new DebugFireImmortal(true)).Ok);
+            Assert.True(sim.Apply(new DebugHeroGodMode(true)).Ok);
+            for (int t = 0; t < 20 * 200 && sim.State.Clock.Phase == Phase.Night; t++) sim.Tick();
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            Assert.True(sim.Apply(new DebugSetPhase("Dusk")).Ok);
+            var row = "{\"night\": 1, \"byRift\": {\"rift_a\": [{\"enemy\": \"runner\", \"count\": 100, \"groups\": 2}], \"rift_b\": []}}";
+            var set = sim.Apply(new SetNightWave(1, row));                                     // world's live link: the row read again at dusk (100 then; 12 at the retry)
+            Assert.True(set.Ok, set.ToString());
+            for (int t = 0; t < 20 * 120 && sim.State.Clock.Phase != Phase.Night; t++) sim.Tick();
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            Assert.Equal(1, sim.State.Clock.Day);
+            int dusk = sim.TickCount;
+            ToDawn(sim);
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            Assert.Equal(1, sim.State.NightResult.Night);
+            Assert.True(sim.State.CanRetryNight);
+            var retry = sim.Apply(new RetryNight("{\"night\": 1, \"byRift\": {\"rift_a\": [{\"enemy\": \"runner\", \"count\": 12, \"groups\": 1, \"secondsApart\": 5}], \"rift_b\": []}, \"day\": {\"byRift\": {\"rift_a\": [{\"enemy\": \"runner\", \"count\": 8, \"groups\": 2}], \"rift_b\": []}}}"));
+            Assert.True(retry.Ok, retry.ToString());
+            Assert.True(System.Math.Abs(sim.TickCount - dusk) <= 1, $"back at dusk: {sim.TickCount} against {dusk}");
+            Assert.Equal(2, sim.State.NightAttempt);
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            for (int t = 0; t < 20 * 10; t++) sim.Tick();
+            Assert.Equal(2, sim.State.NightAttempt);
+            ToDawn(sim);
+            Assert.Equal(1, sim.State.NightResult.Night);
+            Assert.Equal(2, sim.State.NightResult.Attempt);
+            Assert.True(Sum(sim.State.NightResult.Spawned, "runner") <= 12 + 20, $"the retry's 12 runners and the day's leftovers, not the map's row: {Sum(sim.State.NightResult.Spawned, "runner")}");
+        }
     }
 }

@@ -398,6 +398,7 @@ namespace Hollowtide.UI
         void NewTilesOf(UiCommand cmd, UiState s, List<Vector2> into)
         {
             if (cmd is PlaceBeltPiece piece) { if (BeltOnTile(s, piece.pos) == null) into.Add(piece.pos); return; }
+            if (cmd is PlaceTrap trap) { foreach (var (x, y) in RowPlan.Spots(trap.from.x, trap.from.y, trap.to.x, trap.to.y, Tile, TrapMaxTiles)) into.Add(new Vector2(x, y)); return; }
             if (!(cmd is PlaceBelt belt)) return;
             for (int i = 1; i < belt.points.Count; i++)
             {

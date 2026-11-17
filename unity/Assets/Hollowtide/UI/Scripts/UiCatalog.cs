@@ -14,6 +14,7 @@ namespace Hollowtide.UI
         Dismantle,  // click a thing to take it down, the pile gets the full cost back
         Repair,     // click a damaged wall to mend it whole from the pile
         Stamp,      // drag a box to copy what is built, then stamp it elsewhere
+        Trap,       // press and drag a straight row of up to 4 tiles: one PlaceTrap from the first tile to the last
     }
 
     // One row of the build bar. A new building is a new row, never a new button by hand.
@@ -194,6 +195,7 @@ namespace Hollowtide.UI
                 case BarPlan.Shape.Junction: r.mode = PlaceMode.Junction; r.height = 1f; break;
                 case BarPlan.Shape.Wall: r.mode = PlaceMode.Wall; r.costIsPerMetre = true; break;
                 case BarPlan.Shape.Gate: r.mode = PlaceMode.Gate; r.height = 2f; break;
+                case BarPlan.Shape.Trap: r.mode = PlaceMode.Trap; r.height = 0.4f; break;
             }
             // What the card and the tools do with it, from content's kind.
             switch (e.contentKind)

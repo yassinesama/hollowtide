@@ -58,6 +58,7 @@ namespace Hollowtide.UI.Check
             Assert.Equal(BarPlan.Shape.Gate, BarPlan.ShapeOf(new BarEntry { wall = true, gate = true }));
             Assert.Equal(BarPlan.Shape.Wall, BarPlan.ShapeOf(new BarEntry { wall = true }));
             Assert.Equal(BarPlan.Shape.Belt, BarPlan.ShapeOf(new BarEntry { shape = "belt" }));
+            Assert.Equal(BarPlan.Shape.Trap, BarPlan.ShapeOf(new BarEntry { shape = "trap", group = "walls" }));
             Assert.Equal(BarPlan.Shape.Junction, BarPlan.ShapeOf(new BarEntry { shape = "junction" }));
             Assert.Equal(BarPlan.Shape.Junction, BarPlan.ShapeOf(new BarEntry { contentKind = "merge" }));
             Assert.Equal(BarPlan.Shape.Point, BarPlan.ShapeOf(new BarEntry { contentKind = "tower" }));

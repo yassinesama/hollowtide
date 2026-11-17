@@ -38,6 +38,7 @@ namespace Hollowtide.UI
             if (string.IsNullOrEmpty(key)) return Other;
             if (key.StartsWith("hero")) return Hero;
             if (key.StartsWith("unit:")) return key.Substring(5);
+            if (key.StartsWith("trap:")) return key.Substring(5);   // "trap:stake_trap" is the stake trap's picture
             int plus = key.IndexOf('+');
             return plus > 0 ? key.Substring(0, plus) : key;
         }

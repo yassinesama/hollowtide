@@ -326,6 +326,8 @@ namespace Hollowtide.UI
             if (Row.mode == PlaceMode.Repair) { RepairFrame(input, ground.Value, game); ghost.End(); WallLooks.End(); return; }
             if (Row.mode == PlaceMode.Stamp) { StampFrame(input, ground.Value, game); ghost.End(); WallLooks.End(); return; }
 
+            if (Row.mode == PlaceMode.Trap) { TrapFrame(input, ground.Value, game); ghost.End(); WallLooks.End(); return; }
+
             bool isLine = Row.mode == PlaceMode.Belt || Row.mode == PlaceMode.Wall;
             if (isLine)
             {
@@ -671,6 +673,45 @@ namespace Hollowtide.UI
             foreach (var (cmd, q) in rowLay) SendNow(game, cmd, q, new Pending { a = q, size = Row.size, height = Row.height * 0.6f });
             rowEntry = null;
             rowLay.Clear();
+        }
+
+        // ----- a trap row (stake trap, 17 Nov) -----
+        // Press on a tile and drag: a straight row of up to 4 tiles, the way the drag went furthest. One PlaceTrap goes on
+        // release from the first tile to the last; the game's Check colours the whole row and its reason says why not.
+        public const int TrapMaxTiles = 4;
+        Vector2 trapPressed;
+        readonly List<Vector2> trapTiles = new List<Vector2>();
+
+        void TrapFrame(UiInput input, Vector2 g, IUiGame game)
+        {
+            if (input.leftDown && !input.overUi) { pressing = true; trapPressed = g; }
+            var first = SnapPoint(pressing ? trapPressed : g);
+            var last = pressing ? g + first - trapPressed : first;
+            trapTiles.Clear();
+            foreach (var (x, y) in RowPlan.Spots(first.x, first.y, last.x, last.y, Tile, TrapMaxTiles)) trapTiles.Add(new Vector2(x, y));
+            var cmd = new PlaceTrap { kind = Row.kind, from = trapTiles[0], to = trapTiles[trapTiles.Count - 1] };
+            var check = Ask(game, cmd, out bool sure);
+            var col = SpotColor(sure, check.ok);
+            foreach (var t in trapTiles) ghost.Box(Ghost.Ground(t, Row.height / 2f), new Vector3(Tile * 0.9f, Row.height, Tile * 0.9f), 0, col);
+            if (!sure) { CursorText = "Checking..."; CursorColor = UiKit.TextDim; }
+            else if (check.ok) { CursorText = trapTiles.Count + " tile" + (trapTiles.Count == 1 ? "" : "s") + " of " + Row.label.ToLower() + Priced(check.cost ?? TrapCost(trapTiles.Count)) + (pressing ? "" : ". Drag for up to " + TrapMaxTiles); CursorColor = UiKit.Text; }
+            else { CursorText = catalog.ReasonText(check.reason); CursorColor = UiKit.Bad; }
+            if (pressing && (input.leftUp || !input.leftHeld))
+            {
+                pressing = false;
+                if (sure && !check.ok) { Blocked(game, "PlaceTrap", trapTiles[0], check.reason, CursorText); return; }
+                var shape = new Pending { a = trapTiles[0], size = Tile * 0.9f, height = Row.height, line = trapTiles.Count > 1 };
+                shape.pts.AddRange(trapTiles);
+                SendNow(game, cmd, trapTiles[0], shape);
+            }
+        }
+
+        // The price of n tiles from the bar row's per tile cost, while the game's answer has none.
+        Dictionary<string, int> TrapCost(int n)
+        {
+            var d = new Dictionary<string, int>();
+            foreach (var kv in Row.cost) d[kv.Key] = kv.Value * n;
+            return d;
         }
 
         // ----- belts and walls -----

@@ -410,6 +410,8 @@ namespace Hollowtide.UI
     public sealed class SetTargetRule : UiCommand { public int id; public UiTargetRule rule; }
     public sealed class SetRally : UiCommand { public int barracksId; public Vector2 pos; }
     public sealed class SetUnloaderItem : UiCommand { public int id; public string item; }   // item null clears the pick
+    // A trap row (sim PlaceTrap, 17 Nov): from and to are the first and last tile of a straight row of up to 4 tiles.
+    public sealed class PlaceTrap : UiCommand { public string kind; public Vector2 from, to; }
     public sealed class RepairWall : UiCommand { public int id; }   // mends it whole from the pile: the answer's cost is the price, missing what lacks
     public sealed class SetSpeed : UiCommand { public int speed; }
     public sealed class HeroMove : UiCommand { public Vector2 pos; }

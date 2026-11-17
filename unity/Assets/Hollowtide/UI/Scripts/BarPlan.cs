@@ -74,7 +74,7 @@ namespace Hollowtide.UI
         public static string ToolsLabel(IList<BarGroup> groups) { int i = IndexOf(groups, Tools); return i < 0 ? "Tools" : groups[i].label ?? groups[i].id; }
 
         // How the tool places it, from content: a wall or a gate from the walls list, a belt or a junction from its kind.
-        public enum Shape { Point, Belt, Junction, Wall, Gate }
+        public enum Shape { Point, Belt, Junction, Wall, Gate, Trap }
         public static Shape ShapeOf(BarEntry e)
         {
             if (e.wall) return e.gate ? Shape.Gate : Shape.Wall;
@@ -82,6 +82,7 @@ namespace Hollowtide.UI
             {
                 case "belt": return Shape.Belt;
                 case "junction": case "merge": case "split": return Shape.Junction;
+                case "trap": return Shape.Trap;   // the stake trap (sim PlaceTrap, 17 Nov): a row of up to 4 tiles
             }
             return Shape.Point;
         }

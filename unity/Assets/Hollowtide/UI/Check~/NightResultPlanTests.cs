@@ -45,6 +45,7 @@ namespace Hollowtide.UI.Check
         {
             Assert.Equal("arrow_tower", NightResultPlan.Killer("arrow_tower+stone_arrow"));
             Assert.Equal("knight", NightResultPlan.Killer("unit:knight"));
+            Assert.Equal("stake_trap", NightResultPlan.Killer("trap:stake_trap"));
             Assert.Equal("hero", NightResultPlan.Killer("hero:sword"));
             Assert.Equal("other", NightResultPlan.Killer("other"));
             var by = NightResultPlan.ByKiller(new Dictionary<string, int> { ["hero:sword"] = 3, ["hero:bow"] = 9, ["arrow_tower+stone_arrow"] = 20, ["arrow_tower+arrow"] = 5 });

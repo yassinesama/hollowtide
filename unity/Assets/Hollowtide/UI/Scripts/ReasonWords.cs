@@ -19,6 +19,9 @@ namespace Hollowtide.UI
             ["stack_full"] = "The hero's back is full",
             ["wrong_item"] = "It does not take that",
             ["bad_shape"] = "Lines run north, south, east or west only",
+            ["too_long"] = "A trap row is 4 tiles at most",
+            ["no_dusk_kept"] = "That night was never reached in this game: pick one from the list",   // GotoNight (sim, 17 Nov)
+            ["enemy_in_the_way"] = "An enemy stands there: wait for it to move",
             ["unknown_kind"] = "The game does not know this building",
             ["not_removable"] = "This cannot be taken down",
             ["hero_dead"] = "The hero is down, he comes back soon",

@@ -43,6 +43,7 @@ namespace Hollowtide.Game
                 {
                     World.LayingWater = water && !under;
                     id = under ? World.AddBeltUnder(cell, outSide) : World.AddBeltTile(cell, outSide, drawnIn);
+                    if (!under) World.TakeInFrom(cell, outSide);   // 16 Nov, rules 18: laid backwards, it becomes the dry tile's way in
                     World.LayingWater = false;
                     if (water && !under) World.Pay(Content.Tables.Belt.WaterCost, 1f, id, at);
                     else World.PayTiles(1f, id, at);

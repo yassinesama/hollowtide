@@ -108,6 +108,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Scene TrunkAndSideBelt([CallerMemberName] string test = null)
         {
             var w = new Scene(test: test);
+            w.Sim.World.Rules = World.RulesMoons;   // side joins between lines: rules 17 and before (16 Nov, rules 18 has none)
             w.Do(new PlaceBuilding(Camp, V(9, 11), 0));
             w.Do(new PlaceBuilding("storehouse", V(9, 3), 0));                                   // clear of the rock at (11, -1)
             w.Do(new PlaceBelt(L(V(9, 9), V(9, 5))));

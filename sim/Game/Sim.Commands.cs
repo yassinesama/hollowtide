@@ -889,7 +889,7 @@ namespace Hollowtide.Game
                 else if (stop >= 0 && i > stop) status = building ? "blocked" : belt ? "replace" : World.CheckBeltTile(c, water) ?? "new";
                 else if (bridgeSet.Contains(c)) status = "bridge";
                 else if ((i == cells.Count - 1 || i == 0) && building) status = "join";
-                else if (i == cells.Count - 1 && belt) status = "join";
+                else if (i == cells.Count - 1 && belt) status = World.Rules >= World.RulesTakeOver ? "replace" : "join";   // 16 Nov, rules 18: the last tile is taken over, never joined
                 else status = belt ? "replace" : "new";
                 list.Add(new LineTile { Pos = World.Grid.CellCentre(c), Status = status });
             }

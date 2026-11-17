@@ -92,5 +92,49 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 5);
             Assert.Contains(sim.BuildingLinks(o.Id).ToList(), l => !l.Out && l.Side == 3);      // a line ending beside it on the west feeds in
         }
+
+        static ref BeltPiece PieceAt(Hollowtide.Game.Sim sim, Vec2 at)
+        {
+            int cell = sim.World.Grid.CellOf(at);
+            for (int p = 0; p < sim.World.BeltPieces.High; p++)
+                if (sim.World.BeltPieces.IsAlive(p) && sim.World.BeltPieces.Items[p].Cell == cell && !sim.World.BeltPieces.Items[p].Bridge) return ref sim.World.BeltPieces.items[p];
+            throw new System.Exception("no belt at " + at);
+        }
+
+        /// <summary>
+        /// Case 30 (16 Nov, run 2026-11-16-213735-abbey, shot 21-41-45): "two unconnected things managed to make it go. The belt going right and then
+        /// one turning, it goes from right to the turning one. It shouldn't." His camp's short line turned south at (9.5,8.5); his long line from the
+        /// north was dragged down onto that turning tile and fed it. His rule: "Don't join, overwrite the turning one with a straight one ... It's up
+        /// to the player to add the junction here." From rules 18 the long line takes the tile over, straight, and the short line ends there, dry.
+        /// </summary>
+        [Theory]
+        [InlineData(World.RulesMoons, false)]
+        [InlineData(World.RulesNow, true)]
+        public void A_line_dragged_onto_a_turning_tile_takes_it_over_straight_and_the_old_line_no_longer_feeds_it(int rules, bool takesOver)
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true }, map: G.Treeless());
+            sim.World.Rules = rules;
+            sim.Apply(new DebugGive("wood", 500));
+            Assert.True(sim.Apply(new PlaceBelt(L(T(12, 8), T(9, 8), T(9, 4))) { PressedOn = 0, ReleasedOn = 0 }).Ok);   // the camp's line: west, then south at (9, 8)
+            var turn = PieceAt(sim, T(9, 8));
+            Assert.Equal(1, turn.In);                                                               // in from the east
+            var r = sim.Apply(new PlaceBelt(L(T(9, 14), T(9, 8))) { PressedOn = 0, ReleasedOn = 0 }); // his long line, dragged down onto the turning tile
+            Assert.True(r.Ok, r.ToString());
+            G.Run(sim, 2);
+            turn = PieceAt(sim, T(9, 8));
+            var shortEnd = PieceAt(sim, T(10, 8));
+            var longEnd = PieceAt(sim, T(9, 9));
+            Assert.Equal(BeltNext.Piece, longEnd.NextType);                                         // the long line runs on through it either way
+            if (takesOver)
+            {
+                Assert.Equal(0, turn.In);                                                           // straight now: in from the north
+                Assert.Equal(BeltNext.None, shortEnd.NextType);                                     // the short line ends dry: his to join with a junction
+            }
+            else
+            {
+                Assert.Equal(1, turn.In);                                                           // 17: the turning tile stays, fed from both
+                Assert.Equal(BeltNext.Piece, shortEnd.NextType);
+            }
+        }
     }
 }

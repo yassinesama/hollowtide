@@ -15,6 +15,8 @@ namespace Hollowtide.Sim.Tests.Game
     [Trait("speed", "slow")]
     public class HisBuildsTests
     {
+        // 16 Nov: these cases were written when lines joined each other by themselves; since rules 18 they never do (HisAbbeyTests case 30), so
+        // their "today" rows play level 17, the last with side joins.
         /// <summary>His games were played with planks and sawmills: they replay on the content of that day (15 Nov, wood merged after).</summary>
         public HisBuildsTests() => Fixtures.UsePlanks();
 
@@ -72,7 +74,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// </summary>
         [Theory]
         [InlineData(6, false)]
-        [InlineData(World.RulesNow, true)]
+        [InlineData(World.RulesMoons, true)]
         public void Camp_to_the_line_beside_it_joins(int rules, bool joins)
         {
             var sim = Play(1572, rules);
@@ -94,7 +96,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// </summary>
         [Theory]
         [InlineData(6, false)]
-        [InlineData(World.RulesNow, true)]
+        [InlineData(World.RulesMoons, true)]
         public void Sawmill_to_combiner_goes_round_the_tree(int rules, bool reaches)
         {
             var sim = Play(3106, rules);
@@ -174,7 +176,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// </summary>
         [Theory]
         [InlineData(6, false)]
-        [InlineData(World.RulesNow, true)]
+        [InlineData(World.RulesMoons, true)]
         public void Routers_by_his_tower_column_feed_both_branches(int rules, bool fed)
         {
             var sim = Play(11293, rules, 10400);
@@ -195,9 +197,9 @@ namespace Hollowtide.Sim.Tests.Game
         [InlineData(12299, 6)]
         [InlineData(12371, 6)]
         [InlineData(12433, 6)]
-        [InlineData(12299, World.RulesNow)]
-        [InlineData(12371, World.RulesNow)]
-        [InlineData(12433, World.RulesNow)]
+        [InlineData(12299, World.RulesMoons)]
+        [InlineData(12371, World.RulesMoons)]
+        [InlineData(12433, World.RulesMoons)]
         public void A_belt_drawn_between_routers_flows_the_way_he_drew_it(int tick, int rules)
         {
             var sim = Play(tick, rules, 10400);
@@ -215,7 +217,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// </summary>
         [Theory]
         [InlineData(6)]
-        [InlineData(World.RulesNow)]
+        [InlineData(World.RulesMoons)]
         public void Unloader_one_tile_out_feeds_his_line(int rules)
         {
             var sim = Play(12652, rules, 10400);
@@ -232,7 +234,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// </summary>
         [Theory]
         [InlineData(6, false)]
-        [InlineData(World.RulesNow, true)]
+        [InlineData(World.RulesMoons, true)]
         public void Mine_one_tile_out_joins_the_line_beside(int rules, bool joins)
         {
             var sim = Play(15959, rules, 10400);
@@ -251,7 +253,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Line_past_a_second_mine_into_the_forge_is_not_red()
         {
-            var sim = Play(16220, World.RulesNow, 10400);
+            var sim = Play(16220, World.RulesMoons, 10400);
             var check = sim.Check(Sent(16220));
             string tiles = check.LineTiles == null ? "none" : string.Join(" ", check.LineTiles.Select(t => $"({t.Pos.x},{t.Pos.y}):{t.Status}"));
             Assert.True(check.Ok, $"{check.Reason}; {tiles}");
@@ -267,7 +269,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Wall_leg_by_the_cliff_has_no_piece_on_a_cliff_edge()
         {
-            var sim = Play(9445, World.RulesNow, 9000);
+            var sim = Play(9445, World.RulesMoons, 9000);
             var r = sim.Apply(Sent(9445));
             Assert.True(r.Ok, r.Reason);
             var w = sim.World;
@@ -291,7 +293,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Each_free_input_of_the_hearthfire_can_be_routed_to()
         {
-            var sim = Play(3821, World.RulesNow);
+            var sim = Play(3821, World.RulesMoons);
             var inputs = sim.Inputs(Hearthfire);
             var free = Enumerable.Range(0, inputs.Count).Where(i => !inputs[i].Taken).ToList();
             Assert.True(free.Count >= 4, $"{free.Count} free inputs");
@@ -318,7 +320,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// </summary>
         [Theory]
         [InlineData(7, false)]
-        [InlineData(World.RulesNow, true)]
+        [InlineData(World.RulesMoons, true)]
         public void Mine_onto_a_line_s_first_tile_makes_it_a_corner(int rules, bool corner)
         {
             var sim = Play(7649, rules, 7000, Valley2);
@@ -338,7 +340,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// </summary>
         [Theory]
         [InlineData(7, false)]
-        [InlineData(World.RulesNow, true)]
+        [InlineData(World.RulesMoons, true)]
         public void A_line_through_another_line_s_end_takes_it_in(int rules, bool joins)
         {
             var sim = Play(13056, rules, 12000, Valley2);
@@ -373,8 +375,8 @@ namespace Hollowtide.Sim.Tests.Game
         /// as it was (his game's state at that drag differed).
         /// </summary>
         [Theory]
-        [InlineData(19938, World.RulesNow, true)]
-        [InlineData(20020, World.RulesNow, true)]
+        [InlineData(19938, World.RulesMoons, true)]
+        [InlineData(20020, World.RulesMoons, true)]
         public void A_line_drawn_onto_an_old_line_leaves_it_as_it_was(int tick, int rules, bool kept)
         {
             var sim = Play(tick, rules, 19000, Valley2);
@@ -396,7 +398,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// </summary>
         [Theory]
         [InlineData(7, false)]
-        [InlineData(World.RulesNow, true)]
+        [InlineData(World.RulesMoons, true)]
         public void A_router_put_back_beside_another_passes_it_items(int rules, bool passes)
         {
             var sim = Play(26980, rules, 26000, Valley2);
@@ -416,7 +418,7 @@ namespace Hollowtide.Sim.Tests.Game
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", Path.GetFileName(log.Map)));
             var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), log.Seed, new SimOptions { MaxRing = log.Ring, CrowdSpacingScale = 1f, FireCannotGoOut = true });
             log.RulesOn(sim);
-            sim.World.Rules = World.RulesNow;
+            sim.World.Rules = World.RulesMoons;
             Assert.True(sim.Apply(new DebugWaveMultiplier(0)).Ok);
             var bad = new System.Collections.Generic.List<string>();
             int next = 2000;
@@ -481,7 +483,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_router_whose_exits_all_end_at_flame_towers_says_nothing_there_takes_its_arrows()
         {
-            var sim = Play(19700, World.RulesNow, 0, ArrowsLog, noCircleFrom: 15000);
+            var sim = Play(19700, World.RulesMoons, 0, ArrowsLog, noCircleFrom: 15000);
             var w = sim.World;
             // His pile of iron arrows came from the fights; here they are put on his line a few tiles before the router, as his unloader sent them.
             int iron = sim.State.ItemIndex("iron_arrow");

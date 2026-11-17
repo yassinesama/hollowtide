@@ -302,6 +302,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             // Yassine, 9 Nov: side joins work (the 5 Nov rule withdrawn). Was: it stopped there until a merge went on that tile.
             var sim = Rich();
+            if (sim is Hollowtide.Game.Sim __s) __s.World.Rules = World.RulesMoons;   // side joins between lines: rules 17 and before (16 Nov, rules 18 has none)
             var trunk = sim.Apply(new PlaceBelt(L(T(4, -7), T(9, -7))));
             int tower = Tower(sim, T(10, -7));
             var side = sim.Check(new PlaceBelt(L(T(6, -4), T(6, -6))));

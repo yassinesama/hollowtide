@@ -407,6 +407,24 @@ namespace Hollowtide.Core
             return (byte)bits;
         }
 
+        /// <summary>
+        /// 16 Nov, rules 18 (a line laid tile by tile backwards: no side join carries it any more): a piece just laid pointing by outSide into a belt
+        /// tile whose own way in has nothing coming (a line's dry first tile, not pinned) becomes that tile's way in, a corner: the same line.
+        /// </summary>
+        public void TakeInFrom(int cell, int outSide)
+        {
+            if (Rules < RulesTakeOver || LegacyBeltJoins) return;
+            int n = Neighbour(cell, outSide);
+            if (n < 0 || beltAt[n] == 0 || buildingAt[n] > 0 || forkAt[n] > 0 || Pinned(n)) return;
+            ref BeltPiece t = ref BeltPieces.items[beltAt[n] - 1];
+            int from = Opposite(outSide);
+            if (t.In == from || t.Out == from || FedFrom(n, t.In)) return;
+            t.DrawnInPlus1 = (byte)((t.DrawnInPlus1 & 0xF0 & ~8) | (from + 1));
+            t.In = (byte)from;
+            SetBeltEnds(ref t);
+            LinksChanged();
+        }
+
         /// <summary>The tile on this side of a belt tile is a belt tile (not a bridge, nothing between) whose items leave toward this one.</summary>
         bool BeltEndArrives(int cell, int side)
         {
@@ -582,7 +600,7 @@ namespace Hollowtide.Core
             int n = Neighbour(cell, outSide);
             if (n < 0 || WallBars(cell, n)) return false;
             if (forkAt[n] > 0) return true;
-            if (OutOn(n, Opposite(outSide)) >= 0) return BeltJoins(n, Opposite(outSide));
+            if (OutOn(n, Opposite(outSide)) >= 0) return Rules >= RulesTakeOver && !LegacyBeltJoins ? InSide(n, OutOn(n, Opposite(outSide))) == Opposite(outSide) : BeltJoins(n, Opposite(outSide));
             return buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, Opposite(outSide));
         }
 
@@ -870,6 +888,7 @@ namespace Hollowtide.Core
                 int o = TileOut(c);
                 if (o >= 0)
                 {
+                    if (last && drawn && Rules >= RulesTakeOver && !LegacyBeltJoins && !Pinned(c) && bridgeAt[c] == 0) { replaced++; continue; }   // 18: the last tile is taken over, straight on
                     if (last) { if (OutOn(c, Opposite(arriving)) == Opposite(arriving)) return "belt_crossing"; continue; }
                     if (first)
                     {
@@ -942,6 +961,7 @@ namespace Hollowtide.Core
             // crossing a belt's open end is no crossing; it takes that tile, and the end's items come in from the side (a side join).
             if (Rules >= RulesCornerJoin && !LegacyBeltJoins && o % 2 != arriving % 2 && arriving == leaving && !TileHasNext(c, o) && bridgeAt[c] == 0) return true;
             if (o % 2 != arriving % 2 && o % 2 != leaving % 2) return false;                    // across it
+            if (Rules >= RulesTakeOver && !LegacyBeltJoins) return true;                         // 18: along it or bending on it, the new line takes it over
             // 14 Nov evening (HisBuilds 21, "the ghost went over and overwrote an existing belt. that's exactly what I don't want"): a line only
             // takes the place of belt tiles it runs along when it was pressed on that belt (straightening it): every tile from its first to this
             // one is belt. Running onto a belt from open ground, the belt stands in the way (the line stops before it, or goes round).
@@ -1043,6 +1063,9 @@ namespace Hollowtide.Core
             bridgeCells.Clear();
             underCells.Clear();
             var replaceAt = new HashSet<int>();
+            int lastAt = walkCells.Count - 1;
+            if (drawn && lastAt > 0 && Rules >= RulesTakeOver && !LegacyBeltJoins && beltAt[walkCells[lastAt]] > 0 && buildingAt[walkCells[lastAt]] == 0 && forkAt[walkCells[lastAt]] == 0 && !Pinned(walkCells[lastAt]) && bridgeAt[walkCells[lastAt]] == 0)
+                replaceAt.Add(walkCells[lastAt]);                                            // 18: the line's last tile, taken over, runs on straight
             for (int i = 1; i + 1 < walkCells.Count; i++)
             {
                 int c = walkCells[i];
@@ -1063,7 +1086,7 @@ namespace Hollowtide.Core
                     else if (replaceAt.Contains(c))
                     {
                         // 13 Nov evening: drawn over, the tile takes the line's way and its drawn side; its items stay on it.
-                        TurnBeltTile(c, walkOuts[i]);
+                        TurnBeltTile(c, i < walkOuts.Count ? walkOuts[i] : walkOuts[i - 1]);
                         int d = DrawnFrom(i);
                         ref BeltPiece rp = ref BeltPieces.items[beltAt[c] - 1];
                         if (!LegacyBeltJoins) { rp.DrawnInPlus1 = (byte)(d + 1); rp.In = (byte)d; }
@@ -1573,7 +1596,7 @@ namespace Hollowtide.Core
                     ref readonly BeltPiece t = ref BeltPieces.items[touched];
                     if (t.Out == back) continue; // head on: both stop
                     // Into its back, or onto its side (9 Nov: side joins work; the items take turns with the ones already on it, see HandOver).
-                    if (t.In == back || BeltJoins(n, back)) { q.NextType = BeltNext.Piece; q.NextSlot = touched; }
+                    if (t.In == back || (Rules < RulesTakeOver && BeltJoins(n, back))) { q.NextType = BeltNext.Piece; q.NextSlot = touched; }   // 18: no side join between lines
                     continue;
                 }
                 if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, back))

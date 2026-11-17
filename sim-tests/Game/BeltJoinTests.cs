@@ -36,6 +36,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_line_ending_on_the_flank_of_a_belt_joins_it()
         {
             var sim = G.Rich();
+            if (sim is Hollowtide.Game.Sim __s) __s.World.Rules = World.RulesMoons;   // side joins between lines: rules 17 and before (16 Nov, rules 18 has none)
             Assert.True(sim.Apply(new PlaceBelt(L(T(8, 1), T(8, 7)))).Ok);
             var r = sim.Apply(new PlaceBelt(L(T(3, 4), T(7, 4))));
             Assert.True(r.Ok, r.Reason);
@@ -362,6 +363,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             // 14 Nov, Yassine removed 22 belt tiles one by one: the remove tool held on a belt takes the whole line, a click still one tile.
             var sim = G.Rich(map: G.Treeless());
+            if (sim is Hollowtide.Game.Sim __s) __s.World.Rules = World.RulesMoons;   // side joins between lines: rules 17 and before (16 Nov, rules 18 has none)
             Assert.True(sim.Apply(new PlaceBelt(L(T(2, 4), T(10, 4))) { PressedOn = 0, ReleasedOn = 0 }).Ok);
             Assert.True(sim.Apply(new PlaceBelt(L(T(2, 7), T(10, 7))) { PressedOn = 0, ReleasedOn = 0 }).Ok);   // another line beside it
             G.Run(sim, 2);

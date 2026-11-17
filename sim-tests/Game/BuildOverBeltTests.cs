@@ -155,6 +155,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_cut_belt_is_redrawn_round_a_building_and_rejoined()
         {
             var sim = Rich();
+            if (sim is Hollowtide.Game.Sim __s) __s.World.Rules = World.RulesMoons;   // side joins between lines: rules 17 and before (16 Nov, rules 18 has none)
             Assert.True(sim.Apply(new PlaceBelt(L(T(2, 6), T(12, 6)))).Ok);
             Cut(sim, T(6, 6), T(7, 6), T(8, 6));                                                // the player takes the belt down first
             var mill = sim.Apply(new PlaceBuilding("sawmill", sim.SnapBuilding(Mill, sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding("sawmill")].Size), 0));
@@ -188,6 +189,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             // His 266 s case: the cut half's open end aimed at the side of a belt fed from behind. Since side joins work (9 Nov) it joins with no drag.
             var sim = Rich();
+            if (sim is Hollowtide.Game.Sim __s) __s.World.Rules = World.RulesMoons;   // side joins between lines: rules 17 and before (16 Nov, rules 18 has none)
             Assert.True(sim.Apply(new PlaceBelt(L(T(8, 3), T(8, 7)))).Ok);                     // the cut half, open end at T(8, 7) aimed north
             Assert.True(sim.Apply(new PlaceBelt(L(T(12, 8), T(4, 8)))).Ok);                    // the running belt, west along row 8, past its nose
             G.Run(sim, 20 * 3);

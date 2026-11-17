@@ -60,6 +60,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_belt_ending_on_either_side_of_a_running_belt_joins_it(string where, int north)
         {
             var sim = Rich();
+            if (sim is Hollowtide.Game.Sim __s) __s.World.Rules = World.RulesMoons;   // side joins between lines: rules 17 and before (16 Nov, rules 18 has none)
             Assert.True(sim.Apply(new PlaceBelt(L(T(2, 8), T(14, 8)))).Ok);                    // the trunk, east along row 8
             int y0 = north == 1 ? 12 : 4, y1 = north == 1 ? 9 : 7;
             var side = sim.Apply(new PlaceBelt(L(T(8, y0), T(8, y1))));                          // ends one tile short of the trunk, aimed at its side
@@ -75,6 +76,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_belt_joins_onto_a_bend()
         {
             var sim = Rich();
+            if (sim is Hollowtide.Game.Sim __s) __s.World.Rules = World.RulesMoons;   // side joins between lines: rules 17 and before (16 Nov, rules 18 has none)
             Assert.True(sim.Apply(new PlaceBelt(L(T(2, 8), T(8, 8), T(8, 14)))).Ok);           // east, then north at tile 8
             Assert.True(sim.Apply(new PlaceBelt(L(T(12, 8), T(9, 8)))).Ok);                    // from the east onto the bend's outer side
             G.Run(sim, 20 * 2);
@@ -86,6 +88,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Two_joins_on_one_belt_both_get_in_and_share_fairly_with_a_full_trunk()
         {
             var sim = Rich();
+            if (sim is Hollowtide.Game.Sim __s) __s.World.Rules = World.RulesMoons;   // side joins between lines: rules 17 and before (16 Nov, rules 18 has none)
             var store = sim.Apply(new PlaceBuilding("storehouse", G.Foot(19, 6, 4), 0));
             Assert.True(store.Ok, store.ToString());
             G.Run(sim, 20 * 30);

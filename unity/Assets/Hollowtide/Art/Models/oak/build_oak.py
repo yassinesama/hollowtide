@@ -959,7 +959,7 @@ def build_tower(name, stone=False):
             a = a0 + (a1 - a0) * u
             return (BOW_ARC * math.sin(a), 0.0, BOW_ARC * (math.cos(a) - 1.0)), (math.cos(a), 0.0, -math.sin(a))
         limb = Shape(f"{name}_limb_{side}")   # pinned at the grip: turn it a little about local y to bend it on the draw
-        limb.sweep(half, 5, -0.04, 0.04, -0.045, 0.045, "iron", chamfer=0.012)
+        limb.sweep(half, 5, -0.04, 0.04, -0.045, 0.045, "bark", chamfer=0.012)   # 17 Nov (feel): an oak bow, like the wooden ballista
         cord = Shape(f"{name}_cord_{side}")   # tied at its limb's tip (its origin), running to the middle: point it at the nock
         sign = 1.0 if side == "l" else -1.0
         cord.cyl((0.0, 0.0, 0.0), (sign * bow_tip()[0], 0.0, 0.0), 0.012, "rope", sides=6, chamfer=0.0)
@@ -2045,6 +2045,8 @@ def close_up(scene, cam, file, xs, high, far, pitch):
 def render_strips(models, scene, cam):
     root_x = -150.0   # on the ground, apart from the other pictures
     for k, (file, model, poses, gap, high, far, degrees) in enumerate(STRIPS):
+        if model not in models:   # 17 Nov: the ballista mast moved to Art/Feel/ballista; its strips go with it
+            continue
         base = root_x - k * 14.0
         yaw = YAW.get(file, 0.0)
         made = []
@@ -2324,7 +2326,7 @@ def main():
         "frost_tower_stone": build_frost_tower("frost_tower", True),
         "tesla_tower": build_tesla_tower("tesla_tower"),
         "holy_tower": build_holy_tower("holy_tower"),
-        "ballista_mast": build_ballista_mast("ballista_mast"),
+        # ballista_mast: built by feel since 17 Nov (Art/Feel/ballista/ballista_mast.glb); build_ballista_mast stays for reference
         "harpoon_pier": build_harpoon_pier("harpoon_pier"),
         "palisade": build_palisade("palisade"),
         "gate": build_gate("gate"),

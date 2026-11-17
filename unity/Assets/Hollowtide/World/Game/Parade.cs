@@ -2221,7 +2221,9 @@ namespace Hollowtide.World
             bool flew = boltKind >= 0 && Flying();
             if (flew) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-ballista-bolt-in-flight.png")); yield return new WaitForEndOfFrame(); }
             int pierced = 0, rests = 0;
-            void OnP(int en, int place, int shooter, Vector3 at) { if (shooter == ballista) pierced++; }
+            bool pierceShot = false; Vector3 firstPierce = default;
+            // The pierce pictured the very frame the first body is hit (the capture is taken at that frame's end).
+            void OnP(int en, int place, int shooter, Vector3 at) { if (shooter == ballista) { pierced++; if (pierced == 1) { firstPierce = at; pierceShot = true; ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "6-ballista-pierce-mid-flight.png")); } } }
             Vector3 restAt = default;
             void OnR(int shooter, Vector3 at, bool air) { if (shooter == ballista) { rests++; restAt = at; } }
             FeelHooks.Pierced += OnP; FeelHooks.BoltRest += OnR;
@@ -2229,6 +2231,13 @@ namespace Hollowtide.World
             // A bolt through the bats (sim 73303ef: Pierced per body, BoltRest at its end) and stuck in the ground, pictured 0.4 s after.
             var shots = Object.FindFirstObjectByType<ProjectileRenderer>();
             int stuck0 = shots != null ? shots.BoltsStuck : 0;
+            // A pierce mid flight (design): the camera on the first body as the bolt goes through, pictured at once.
+            yield return WaitFor(() => pierced > 0, 30f);
+            if (pierced > 0)
+            {
+                yield return new WaitForEndOfFrame();
+                Debug.Log($"parade {scene}: first pierce at ({firstPierce.x:0.0}, {firstPierce.y:0.0}, {firstPierce.z:0.0})");
+            }
             yield return WaitFor(() => rests > 0, 30f);
             if (rests > 0) { rig.Yaw = 0f; rig.Jump(restAt, 12f); }   // 16:43 run: the camera stayed on the base and missed the bolt
             yield return WaitFor(() => shots != null && shots.BoltsStuck > stuck0, 3f);
@@ -2239,6 +2248,31 @@ namespace Hollowtide.World
                 yield return new WaitForEndOfFrame();
             }
             FeelHooks.Pierced -= OnP; FeelHooks.BoltRest -= OnR;
+
+            // A range ring on a selected tower (ui ca1e39f draws it): the ballista selected, pictured from above it.
+            hud.Select(ballista);
+            rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(bx, by), 34f);
+            for (int f = 0; f < 30; f++) yield return null;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "7-range-ring-selected-ballista.png"));
+            yield return new WaitForEndOfFrame();
+            hud.Select(0);
+
+            // An attack alert arrow (ui: something of his hit out of sight): runners at one of his walls, the camera on the far side.
+            var walls = hud.Game.State.walls;
+            if (walls.Count > 0)
+            {
+                var w0 = walls[0]; var mid = (w0.from + w0.to) / 2f;
+                var outward = (mid - new Vector2(Cur.HearthX, Cur.HearthY)).normalized;
+                Spawn("runner", mid.x + outward.x * 3f, mid.y + outward.y * 3f, 6, 1f);
+                var away = new Vector2(Cur.HearthX, Cur.HearthY) - outward * 25f;
+                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(away.x, away.y), 16f);
+                yield return new WaitForSeconds(6f);
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "8-attack-alert-arrow.png"));
+                yield return new WaitForEndOfFrame();
+                Debug.Log($"parade {scene}: runners sent at the wall by ({mid.x:0.0}, {mid.y:0.0}), camera at ({away.x:0.0}, {away.y:0.0})");
+            }
+            else Debug.Log($"parade {scene}: no wall of his on the map, no alert shot");
+            Check("the pierce pictured mid flight", pierceShot, pierceShot ? "6-ballista-pierce-mid-flight.png" : "no pierce seen");
             Check("a bolt pierces and sticks in the ground", pierced > 0 && rests > 0 && shots != null && shots.BoltsStuck > stuck0,
                 $"{pierced} bodies pierced, {rests} bolts came to rest, {(shots != null ? shots.BoltsStuck - stuck0 : -1)} drawn stuck");
         }

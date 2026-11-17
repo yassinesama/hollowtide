@@ -4,7 +4,7 @@
   "abbey": 0
  },
  "bat": {
-  "abbey": 3
+  "abbey": 5
  },
  "fire_elemental": {},
  "husk": {},
@@ -21,13 +21,13 @@
  },
  "rift_ox": {
   "valley": 5,
-  "abbey": 4
+  "abbey": 5
  },
  "bone_dragon": {
   "valley": 8
  },
  "ember_drake": {
-  "abbey": 3
+  "abbey": 4
  },
  "skull_colossus": {
   "valley": 8
@@ -49,7 +49,7 @@
  },
  "shield_husk": {
   "valley": 5,
-  "abbey": 4
+  "abbey": 7
  },
  "_notes": {
   "mire_eel": {

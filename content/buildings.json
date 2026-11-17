@@ -59,8 +59,8 @@
   },
 
   "ballista_mast": {
-    "displayName": "Ballista mast", "what": "Shoots only flyers. 1 wood is 3 bolts; iron bolts hit harder and go through two flyers in a line.", 
-    "kind": "tower", "revealRadius": 27, "level": 3, "ring": 1, "buildSeconds": 4, "cost": {"wood": 30, "block": 5}, "stoneUpgradeCost": {"block": 8}, "hp": 200, "tiles": 2,
+    "displayName": "Ballista mast", "what": "Shoots only flyers, as soon as stone opens. 1 wood is 3 bolts; once you have iron, iron bolts hit harder and go through two flyers.", 
+    "kind": "tower", "revealRadius": 27, "level": 2, "ring": 1, "buildSeconds": 4, "cost": {"wood": 30, "block": 5}, "stoneUpgradeCost": {"block": 8}, "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 20, "minRange": 0, "hitsAir": true, "hitsGround": false, "feedPriority": ["iron", "wood"],
     "feeds": {
       "wood":  {"projectile": "bolt",     "damageKind": "physical", "damage": 25, "shotsPerSecond": 0.667, "effect": null,     "shotsPerItem": 3, "storeMax": 50},

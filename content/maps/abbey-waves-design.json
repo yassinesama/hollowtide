@@ -94,6 +94,10 @@
      "enemy": "runner",
      "count": 65,
      "groups": 2
+    },
+    {
+     "enemy": "bat",
+     "count": 3
     }
    ],
    "rift_b": [
@@ -101,6 +105,10 @@
      "enemy": "runner",
      "count": 65,
      "groups": 2
+    },
+    {
+     "enemy": "bat",
+     "count": 3
     },
     {
      "enemy": "rift_ox",

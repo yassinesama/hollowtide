@@ -784,13 +784,15 @@
       "id": "guided-stone",
       "name": "Stone and better arrows",
       "map": "guided-stone",
-      "ring": 0,
+      "ring": 1,
       "sightTiles": 28,
       "startPile": {
-        "wood": 450
+        "wood": 450,
+        "block": 10
       },
       "pileFloor": {
-        "wood": 300
+        "wood": 300,
+        "block": 5
       },
       "alwaysAllow": [
         "hero:move"
@@ -1057,13 +1059,7 @@
             "count": 3
           },
           "then": {
-            "do": "night",
-            "enemy": "runner",
-            "count": 30,
-            "groups": 3,
-            "secondsApart": 10,
-            "from": "spawnRight",
-            "text": "Night! A bigger wave. Three towers with stone arrows should hold it."
+            "do": "next"
           },
           "mission": "Build 3 towers",
           "helper": {
@@ -1088,6 +1084,81 @@
           ]
         },
         {
+          "id": "ballista",
+          "icon": "Buildings/ballista_mast",
+          "text": "Bats fly over walls. Build a ballista mast: the tower made for flyers.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "ballista_mast"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Ready for flyers",
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "ballista_mast",
+            "text": "Pick the ballista mast, then a spot near the fire."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner",
+            "bar:ballista_mast",
+            "place:ballista_mast"
+          ]
+        },
+        {
+          "id": "ballistaFeed",
+          "icon": "Items/wood",
+          "text": "Belt wood to the mast: it turns wood into bolts.",
+          "pass": {
+            "trigger": "towerHolding",
+            "kind": "ballista_mast",
+            "item": "wood",
+            "count": 1
+          },
+          "then": {
+            "do": "night",
+            "enemy": "runner",
+            "count": 30,
+            "groups": 3,
+            "secondsApart": 10,
+            "from": "spawnRight",
+            "text": "Night! A bigger wave. Three towers with stone arrows should hold it."
+          },
+          "mission": "Ready for flyers",
+          "helper": {
+            "kind": "greenRoad",
+            "text": "A junction on a wood belt, then draw to the mast."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner",
+            "bar:ballista_mast",
+            "place:ballista_mast"
+          ]
+        },
+        {
           "id": "hold",
           "icon": "Enemies/runner",
           "text": "Hold until dawn: your towers shoot by themselves, the hero can help.",
@@ -1095,8 +1166,13 @@
             "trigger": "enemiesDead"
           },
           "then": {
-            "do": "dawn",
-            "text": "The wave is gone."
+            "do": "wave",
+            "enemy": "bat",
+            "count": 4,
+            "groups": 1,
+            "secondsApart": 0,
+            "from": "spawnRight",
+            "text": "Bats! Your ballista mast shoots them down."
           },
           "mission": "Hold until dawn",
           "helper": {
@@ -1115,7 +1191,42 @@
             "bar:mine",
             "place:mine",
             "bar:combiner",
-            "place:combiner"
+            "place:combiner",
+            "bar:ballista_mast",
+            "place:ballista_mast"
+          ]
+        },
+        {
+          "id": "holdBats",
+          "icon": "Enemies/bat",
+          "text": "The mast shoots the bats by itself. Hold until dawn.",
+          "pass": {
+            "trigger": "enemiesDead"
+          },
+          "then": {
+            "do": "dawn",
+            "text": "The wave is gone."
+          },
+          "mission": "Hold until dawn",
+          "helper": {
+            "kind": "arrowToEnemy",
+            "text": "Walk your hero near them; the bow hits flyers too."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner",
+            "bar:ballista_mast",
+            "place:ballista_mast"
           ]
         },
         {
@@ -1142,7 +1253,9 @@
             "bar:mine",
             "place:mine",
             "bar:combiner",
-            "place:combiner"
+            "place:combiner",
+            "bar:ballista_mast",
+            "place:ballista_mast"
           ],
           "doneSeconds": 0
         }

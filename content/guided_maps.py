@@ -56,7 +56,7 @@ BELTS = [
     [[-4.5, 10.5], [-4.5, 7.5], [5.5, 7.5]],        # camp B along to the junction
     [[5.5, 7.5], [5.5, 2.5]],                       # the join straight down to the split
     [[5.5, 2.5], [11.5, 2.5]],                      # wood east to the tower
-    [[5.5, 2.5], [1.5, 2.5], [1.5, 1.5]],           # wood west into the fire
+    [[5.5, 2.5], [5.5, 0.5], [2.5, 0.5]],           # wood into the fire by its east socket (17 Nov: the fire is 6 tiles wide)
 ]
 
 

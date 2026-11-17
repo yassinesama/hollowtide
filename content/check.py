@@ -129,7 +129,7 @@ FOOTPRINTS = {
     "lumber_camp": 2, "mine": 2, "unloader": 2, "outpost": 2,
     "arrow_tower": 2, "flame_tower": 2, "frost_tower": 2, "tesla_tower": 2, "holy_tower": 2,
     "sawmill": 3, "mason": 3, "forge": 3, "kiln": 3, "combiner": 3, "pot_maker": 3, "barracks": 3, "catapult": 3,
-    "hearthfire": 4, "storehouse": 4,
+    "hearthfire": 6, "storehouse": 4,   # 17 Nov (design, sim): the fire matches its 6 m model
 }
 
 
@@ -983,8 +983,8 @@ def check_view(folder, label, walk_maps):
                 errors.append(f"{bname}: laid tile by tile, so no tiles side")
             continue
         side = b.get("tiles")
-        if not (isinstance(side, int) and 1 <= side <= 4):
-            errors.append(f"{bname}: tiles must be a whole square side from 1 to 4, got {side}")
+        if not (isinstance(side, int) and 1 <= side <= 6):
+            errors.append(f"{bname}: tiles must be a whole square side from 1 to 6, got {side}")
         elif bname in FOOTPRINTS and side != FOOTPRINTS[bname]:
             errors.append(f"{bname}: tiles {side}, the halved grid gives it {FOOTPRINTS[bname]}")
     check_tutorial_footprints(load(folder, "tutorial.json"), buildings, errors)

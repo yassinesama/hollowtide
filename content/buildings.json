@@ -148,7 +148,7 @@
 
   "hearthfire": {
     "displayName": "Hearthfire", "what": "Your fire. If monsters put it out, the run is over. Feed it wood to grow it.", 
-    "kind": "hearthfire", "level": 1, "ring": 0, "buildSeconds": 0, "cost": {}, "hp": 500, "healPerSecondByDay": 2.75, "tiles": 4,
+    "kind": "hearthfire", "level": 1, "ring": 0, "buildSeconds": 0, "cost": {}, "hp": 500, "healPerSecondByDay": 2.75, "tiles": 6,
     "reinforceLevel": 3,
     "levels": [
       {"level": 1, "woodToReach": 0,   "unitCap": 8,  "healPerSecondByDay": 2.75, "sightTiles": 16, "toNext": [{"item": "wood", "count": 200}]},

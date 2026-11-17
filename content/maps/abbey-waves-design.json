@@ -30,7 +30,7 @@
   }
  ],
  "version": 1,
- "saved": "2026-11-17T15:11:45.822Z",
+ "saved": "2026-11-17T15:14:05.546Z",
  "map": "abbey",
  "rifts": [
   "rift_a",
@@ -80,11 +80,7 @@
    "rift_a": [
     {
      "enemy": "runner",
-     "count": 100
-    },
-    {
-     "enemy": "bat",
-     "count": 5
+     "count": 80
     }
    ],
    "rift_b": [],
@@ -104,34 +100,22 @@
    "fire": 1,
    "rift_a": [
     {
-     "enemy": "runner",
-     "count": 100
-    },
-    {
      "enemy": "bat",
-     "count": 10
-    },
-    {
-     "enemy": "bone_archer",
-     "count": 2
+     "count": 30
     }
    ],
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 70
-    },
-    {
-     "enemy": "bone_archer",
-     "count": 2
+     "count": 50
     }
    ],
    "day": {
     "rift_a": [
      {
       "enemy": "runner",
-      "count": 10,
-      "groups": 2
+      "count": 40,
+      "groups": 4
      }
     ],
     "rift_b": []
@@ -149,21 +133,13 @@
     {
      "enemy": "bone_archer",
      "count": 5
-    },
-    {
-     "enemy": "bat",
-     "count": 10
     }
    ],
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 75,
+     "count": 50,
      "groups": 2
-    },
-    {
-     "enemy": "bone_archer",
-     "count": 5
     },
     {
      "enemy": "rift_ox",

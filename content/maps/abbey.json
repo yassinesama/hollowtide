@@ -11,7 +11,7 @@
   "fireClearTiles": 10,
   "blightMetres": 10.0,
   "startLevel": 1,
-  "startPile": {"wood": 60},
+  "startPile": {"wood": 80},
   "opensAtNight": true,
   "noWin": true,
   "riftsAlwaysVisible": true,

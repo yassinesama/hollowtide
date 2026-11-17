@@ -11,7 +11,7 @@
   "fireClearTiles": 10,
   "blightMetres": 15.0,
   "canyon": true,
-  "startPile": {"wood": 40, "stone": 40},
+  "startPile": {"wood": 80, "stone": 40},
   "riftsAlwaysVisible": true,
   "woodedPlateaus": true,
   "nodes": [

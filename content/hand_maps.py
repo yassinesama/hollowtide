@@ -427,7 +427,7 @@ def mountain_hold():
         nodes.append({"id": nid, "kind": kind, "pos": [x, y], "radius": 1.25, "amount": int(500 * STONE_LASTS), "purity": 1.0})
     south = {"id": "ridge_south", "passable": False, "polygon": [[x, y] for x, y in RIDGE_SOUTH] + [[25, -HOLD_NORTH], [-25, -HOLD_NORTH]]}
     m = {"lengthsIn": "tiles", "name": "Mountain hold", "width": 50, "height": int(HOLD_NORTH * 2), "origin": "centre", "maxRing": 3,
-         "hearthfire": {"pos": fire}, "startRevealRadius": 13, "fireClearTiles": 7, "startPile": {"wood": 40, "stone": 40},
+         "hearthfire": {"pos": fire}, "startRevealRadius": 13, "fireClearTiles": 7, "startPile": {"wood": 80, "stone": 40},
          "riftsAlwaysVisible": True, "nodes": nodes,
          "water": [{"id": "lake_west", "freezes": False, "polygon": [list(p) for p in HOLD_LAKE]},
                    {"id": "river_north", "kind": "river", "freezes": False, "polygon": [list(p) for p in HOLD_RIVER],
@@ -673,7 +673,7 @@ def valley():
         walls.append({"from": [min(inner, ramp_end), rim], "to": [max(inner, ramp_end), rim], "kind": "palisade"})
     hn = hold_nights()
     m = {"lengthsIn": "tiles", "name": "The valley", "width": 50, "height": 65, "origin": "centre", "maxRing": 3,
-         "hearthfire": {"pos": fire}, "startRevealRadius": VALLEY_SIGHT, "fireClearTiles": 5, "blightMetres": VALLEY_BLIGHT, "canyon": True, "startPile": {"wood": 40, "stone": 40},
+         "hearthfire": {"pos": fire}, "startRevealRadius": VALLEY_SIGHT, "fireClearTiles": 5, "blightMetres": VALLEY_BLIGHT, "canyon": True, "startPile": {"wood": 80, "stone": 40},
          "riftsAlwaysVisible": True, "woodedPlateaus": True, "nodes": nodes,
          "water": [{"id": "lake_west", "freezes": True, "polygon": [list(p) for p in lake_w]},
                    {"id": "lake_east", "freezes": True, "polygon": [list(p) for p in mirror_x(lake_w)]}],
@@ -833,7 +833,7 @@ def abbey():
     m = {"lengthsIn": "tiles", "name": "The abbey", "width": ABBEY_HALF * 2, "height": ABBEY_HALF_H * 2, "origin": "centre", "maxRing": 2,
          "hearthfire": {"pos": fire}, "startRevealRadius": ABBEY_SIGHT, "fireClearTiles": 5, "blightMetres": 10.0,
          # 16 Nov (Yassine, resource chapters): level 1, wood only; stone opens at level 2 (day 3), iron and coal at level 3 (day 6).
-         "startLevel": 1, "startPile": {"wood": 60},
+         "startLevel": 1, "startPile": {"wood": 80},
          # The game opens at night 0 and rift B on night 2 (sim 2a6e1c4). 16 Nov (Yassine): no end and no win; the score is the
          # nights survived ("noWin", routed to sim), so no "lastNight".
          "opensAtNight": True, "noWin": True,

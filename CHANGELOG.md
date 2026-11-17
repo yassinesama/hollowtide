@@ -1,3 +1,21 @@
+## 2026-11-17
+
+**Shipped**
+- Build stamped 00:00 on sim 2d29706 (rules 20): belts take over and never join (18), a night ends when its wave is cleared with a 5 minute cap and a capped night is written as a finding (19), a floor change is a wall for every walker and ramps are the only way up, ramp length from the map (20).
+- Attacks by day from the "day" rows of the wave page; day leftovers stay for the night. The wave page has day rows, a copy the previous night button with undo, and day pictures the size of night ones.
+- Night strip with "Enemies left" and Find, end panel with cleared or capped and damage dealt per defence with shares, hero kills named, day attack line.
+- Abbey: level 2 costs 200 wood, the opening night ends when cleared and the mage starts within reach of the west gate. Tutorial: the rift never stops line, a step to send the mage to the gate with an arrow and a ring on the ground.
+- Replay this night is a stage of the smoke and gates the stamp.
+
+**Next**
+- Wood and stone depth: sawmill and planks, fletcher, stake trap, brazier, charcoal, Anno style ratios (his pick pending; Codex ideas asked on 16 Nov).
+- Router sharing between exits (his answer pending), seasons and weather plan, units and rift conquest.
+
+**Notes**
+- Replay this night looked broken in sim but was the bridge: a copy of the night state threw after the restore and the throw was dropped silently. The real cause under it was sim scratch lists marked not saved coming back null. Lesson: never swallow a throw in the bridge, log it and let the smoke fail on it.
+- With 3 shots per ammo the guided first night only passed because leftovers burnt at dawn; a guided game keeps the dawn burn, the real game keeps day forms.
+- The opening night's 9 leftover runners were not stuck: the mage stood 5 m from the gate with a 4 m flame.
+
 ## 2026-11-16
 
 **Shipped**

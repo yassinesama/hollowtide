@@ -30,7 +30,7 @@
   }
  ],
  "version": 1,
- "saved": "2026-11-17T15:14:05.546Z",
+ "saved": "2026-11-17T20:53:09.824Z",
  "map": "abbey",
  "rifts": [
   "rift_a",
@@ -90,6 +90,10 @@
       "enemy": "runner",
       "count": 30,
       "groups": 3
+     },
+     {
+      "enemy": "bat",
+      "count": 10
      }
     ],
     "rift_b": []
@@ -101,7 +105,7 @@
    "rift_a": [
     {
      "enemy": "bat",
-     "count": 30
+     "count": 60
     }
    ],
    "rift_b": [
@@ -116,9 +120,19 @@
       "enemy": "runner",
       "count": 40,
       "groups": 4
+     },
+     {
+      "enemy": "bat",
+      "count": 40,
+      "groups": 4
      }
     ],
-    "rift_b": []
+    "rift_b": [
+     {
+      "enemy": "runner",
+      "count": 20
+     }
+    ]
    }
   },
   {
@@ -132,13 +146,13 @@
     },
     {
      "enemy": "bone_archer",
-     "count": 5
+     "count": 10
     }
    ],
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 50,
+     "count": 80,
      "groups": 2
     },
     {
@@ -153,6 +167,10 @@
       "enemy": "runner",
       "count": 8,
       "groups": 2
+     },
+     {
+      "enemy": "bone_archer",
+      "count": 4
      }
     ],
     "rift_b": [
@@ -170,7 +188,7 @@
    "rift_a": [
     {
      "enemy": "runner",
-     "count": 200,
+     "count": 150,
      "groups": 2
     },
     {
@@ -184,7 +202,7 @@
     },
     {
      "enemy": "bone_archer",
-     "count": 50
+     "count": 10
     },
     {
      "enemy": "husk",
@@ -194,7 +212,7 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 200,
+     "count": 150,
      "groups": 2
     },
     {
@@ -203,15 +221,7 @@
     },
     {
      "enemy": "bone_archer",
-     "count": 40
-    },
-    {
-     "enemy": "ice_elemental",
-     "count": 4
-    },
-    {
-     "enemy": "fire_elemental",
-     "count": 8
+     "count": 20
     }
    ],
    "day": {
@@ -220,6 +230,10 @@
       "enemy": "runner",
       "count": 10,
       "groups": 2
+     },
+     {
+      "enemy": "bone_archer",
+      "count": 8
      }
     ],
     "rift_b": [
@@ -227,6 +241,10 @@
       "enemy": "runner",
       "count": 10,
       "groups": 2
+     },
+     {
+      "enemy": "bone_archer",
+      "count": 8
      }
     ]
    }
@@ -237,48 +255,77 @@
    "rift_a": [
     {
      "enemy": "runner",
-     "count": 65,
+     "count": 175,
      "groups": 2
     },
     {
+     "enemy": "ember_drake",
+     "count": 1,
+     "hpScale": 0.5
+    },
+    {
      "enemy": "bat",
-     "count": 3
+     "count": 40
+    },
+    {
+     "enemy": "bone_archer",
+     "count": 30
+    },
+    {
+     "enemy": "husk",
+     "count": 2
     }
    ],
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 65,
+     "count": 175,
      "groups": 2
     },
     {
-     "enemy": "bat",
-     "count": 3
+     "enemy": "husk",
+     "count": 2
+    },
+    {
+     "enemy": "bone_archer",
+     "count": 30
     },
     {
      "enemy": "rift_ox",
      "count": 1,
-     "hpScale": 0.5
+     "hpScale": 1
     }
    ],
    "day": {
     "rift_a": [
      {
       "enemy": "runner",
-      "count": 120,
+      "count": 60,
       "groups": 6
      },
      {
       "enemy": "bat",
       "count": 60,
       "groups": 6
+     },
+     {
+      "enemy": "husk",
+      "count": 2
      }
     ],
     "rift_b": [
      {
       "enemy": "runner",
-      "count": 120,
+      "count": 60,
       "groups": 6
+     },
+     {
+      "enemy": "bat",
+      "count": 60
+     },
+     {
+      "enemy": "husk",
+      "count": 2
      }
     ]
    }
@@ -289,21 +336,45 @@
    "rift_a": [
     {
      "enemy": "runner",
-     "count": 75
+     "count": 200,
+     "groups": 2
+    },
+    {
+     "enemy": "ember_drake",
+     "count": 1,
+     "hpScale": 0.5
     },
     {
      "enemy": "bat",
-     "count": 4
+     "count": 60
+    },
+    {
+     "enemy": "bone_archer",
+     "count": 50
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 10
     }
    ],
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 75
+     "count": 175,
+     "groups": 2
     },
     {
-     "enemy": "bat",
-     "count": 4
+     "enemy": "husk",
+     "count": 2
+    },
+    {
+     "enemy": "bone_archer",
+     "count": 30
+    },
+    {
+     "enemy": "rift_ox",
+     "count": 1,
+     "hpScale": 1
     }
    ],
    "day": {
@@ -315,8 +386,12 @@
      },
      {
       "enemy": "bat",
-      "count": 2,
+      "count": 20,
       "groups": 1
+     },
+     {
+      "enemy": "shield_husk",
+      "count": 2
      }
     ],
     "rift_b": [
@@ -329,6 +404,10 @@
       "enemy": "bat",
       "count": 2,
       "groups": 1
+     },
+     {
+      "enemy": "shield_husk",
+      "count": 2
      }
     ]
    }

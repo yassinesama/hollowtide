@@ -55,16 +55,12 @@ MATRIX = {
     },
     "husk": {
         "dies": [("tesla_tower", "copper"), ("catapult", "stone"), ("arrow_tower", "iron_arrow")],
-        "shrugs": [("arrow_tower", "wood")],
+        "shrugs": [],
+        "blunted": [("arrow_tower", "wood")],   # 17 Nov (Yassine): very tanky, never immune
     },
     "ice_elemental": {
         "dies": [],
         "shrugs": [],
-    },
-    "ghost": {
-        # 17 Nov: the light tower, flame tower and fire arrows are gone; lightning is the ghost's answer now (and fire mages).
-        "dies": [("tesla_tower", "copper")],
-        "shrugs": [("arrow_tower", "wood"), ("arrow_tower", "iron_arrow"), ("catapult", "stone")],
     },
     "golem": {
         "dies": [("catapult", "stone"), ("tesla_tower", "copper")],
@@ -1013,7 +1009,7 @@ def check_view(folder, label, walk_maps):
     # The grid is halved (8 Nov): a tile is one metre and "tiles" is a building's square side. Belts, bridges and walls
     # are laid tile by tile and carry no side; every other building says its side, the expected one per kind below.
     for bname, b in rows.items():
-        if "costPerTile" in b or bname in buildings["walls"]:
+        if "costPerTile" in b or bname in buildings["walls"] or b.get("kind") == "trap":   # 17 Nov: a trap is laid as a row of tiles
             if "tiles" in b:
                 errors.append(f"{bname}: laid tile by tile, so no tiles side")
             continue
@@ -1088,7 +1084,8 @@ def check_view(folder, label, walk_maps):
         check_tech(load(folder, "tech.json"), errors)
     # Every building, belt piece, splitter and wall can be hit, so each needs hp; every enemy needs a damage.
     for bname, b in buildings.items():
-        if bname != "walls" and not b.get("hp", 0) > 0:
+        # A trap (17 Nov) is not hit: its charges run out, a fire arrow burns it, a shield husk pushes it.
+        if bname != "walls" and b.get("kind") != "trap" and not b.get("hp", 0) > 0:
             errors.append(f"{bname}: no hp")
     for wname, wall in buildings["walls"].items():
         if not wall.get("hp", 0) > 0:

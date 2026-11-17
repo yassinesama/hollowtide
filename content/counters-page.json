@@ -27,6 +27,7 @@
   ],
   "worst": [
    "catapult+stone",
+   "volley_tower+wood",
    "unit:knight",
    "unit:pyromancer",
    "hero:sword"
@@ -45,8 +46,7 @@
   ],
   "worst": [
    "ballista_mast+wood",
-   "ballista_mast+iron",
-   "unit:pyromancer"
+   "ballista_mast+iron"
   ],
   "measured": false,
   "computed": true,
@@ -61,14 +61,8 @@
    "hero:bow"
   ],
   "worst": [
-   "arrow_tower+wood",
-   "arrow_tower+stone_arrow",
-   "arrow_tower+arrow",
    "ballista_mast+wood",
-   "ballista_mast+iron",
-   "unit:knight",
-   "unit:pyromancer",
-   "hero:sword"
+   "ballista_mast+iron"
   ],
   "measured": false,
   "computed": true,
@@ -92,30 +86,6 @@
   "needsSim": [],
   "measuredFights": {}
  },
- "ghost": {
-  "best": [
-   "tesla_tower+copper",
-   "unit:pyromancer"
-  ],
-  "worst": [
-   "arrow_tower+wood",
-   "arrow_tower+stone_arrow",
-   "arrow_tower+arrow",
-   "arrow_tower+iron_arrow",
-   "catapult+stone",
-   "ballista_mast+wood",
-   "ballista_mast+iron",
-   "unit:archer",
-   "unit:knight",
-   "hero:bow",
-   "hero:sword"
-  ],
-  "measured": false,
-  "computed": true,
-  "how": "Lightning tower with copper: 24 a hit against 70 hp, 3 hits, 2.9 s each, 3 ammo a kill | Pyromancer: 9 a hit against 70 hp, 8 hits, 5.2 s each",
-  "needsSim": [],
-  "measuredFights": {}
- },
  "golem": {
   "best": [
    "tesla_tower+copper",
@@ -124,8 +94,7 @@
   ],
   "worst": [
    "ballista_mast+wood",
-   "ballista_mast+iron",
-   "unit:pyromancer"
+   "ballista_mast+iron"
   ],
   "measured": false,
   "computed": true,
@@ -166,7 +135,9 @@
   "measured": true,
   "computed": true,
   "how": "Arrow tower with stone arrow: measured: killed it in 75.5 s, 75 shots | Knight: 15 a hit against 1200 hp, 80 hits, 100 s each | Hero's sword: 38 a hit against 1200 hp, 32 hits, 26.3 s each",
-  "needsSim": [],
+  "needsSim": [
+   "volley_tower+wood"
+  ],
   "measuredFights": {
    "arrow_tower+stone_arrow": "measured: killed it in 75.5 s, 75 shots",
    "arrow_tower+iron_arrow": "measured: killed it in 86.5 s, 86 shots",
@@ -232,13 +203,14 @@
   "worst": [
    "unit:knight",
    "ballista_mast+wood",
-   "ballista_mast+iron",
-   "unit:pyromancer"
+   "ballista_mast+iron"
   ],
   "measured": true,
   "computed": true,
   "how": "Arrow tower with iron arrow: 21 a hit against 500 hp, 24 hits, 23.8 s each, 4 ammo a kill | Archer: 12 a hit against 500 hp, 42 hits, 41.7 s each | Hero's bow: 30 a hit against 500 hp, 17 hits, 10.4 s each",
-  "needsSim": [],
+  "needsSim": [
+   "unit:pyromancer"
+  ],
   "measuredFights": {
    "hero:sword": "measured: killed it in 18.9 s, 14 shots",
    "unit:knight": "measured: did not kill it in 120 s, 30 shots, the defender fell"
@@ -287,6 +259,7 @@
   ],
   "worst": [
    "catapult+stone",
+   "volley_tower+wood",
    "unit:knight",
    "unit:pyromancer",
    "hero:sword"
@@ -369,7 +342,9 @@
   "measured": true,
   "computed": true,
   "how": "Lightning tower with copper: 18 a hit against 200 hp, 12 hits, 11.1 s each, 12 ammo a kill | Pyromancer: 9 a hit against 200 hp, 23 hits, 14.8 s each",
-  "needsSim": [],
+  "needsSim": [
+   "volley_tower+wood"
+  ],
   "measuredFights": {
    "hero:sword": "measured: 0 of 10 in 120 s, 17 shots, the defender fell",
    "hero:bow": "measured: 1 of 10 in 120 s, 30 shots, the defender fell",

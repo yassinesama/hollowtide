@@ -744,7 +744,8 @@ ABBEY_WOOD_WEST = (-5, 6, 6)
 # 16 Nov: the wood chapter runs three days and wood stays useful all game, so more groves in and round the clearing.
 ABBEY_WOOD_MORE = [("woods_north", (1, 6.5, 7)), ("woods_south", (-5, -2, 8)), ("woods_south_east", (5, -3, 7))]  # the prebuilt lumber camp's grove, by rift A's neck
 ABBEY_QUARRIES = [("quarry_ne", (10.5, 14.5), 1.5), ("quarry_west", (-10, -5.5), 2.0), ("quarry_east", (11.5, 2), 2.0)]   # id, old tiles, purity
-ABBEY_ORES = [("iron_ne", "iron", 15, 16.5), ("coal_ne", "coal", 17.5, 13)]
+ABBEY_ORES = [("iron_ne", "iron", 15, 16.5), ("coal_ne", "coal", 17.5, 13),
+              ("copper_ne", "copper", 14.5, 10.5)]   # 17 Nov: the lightning tower opens at level 3 with iron, so its copper sits by the iron
 ABBEY_LASTS = 600               # stone and ore in each node: plenty for a 20 minute game
 ABBEY_SIGHT = 32                # old tiles: the whole map from the start
 ABBEY_NECK_A_X = -11            # grown metres x = -22: rift A's neck, wall and gate across it

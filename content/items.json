@@ -3,7 +3,7 @@
   "stone":         {"color": "#9ca3af", "raw": true,  "level": 2, "ring": 0, "icon": "Items/stone",         "name": "stone",         "plural": "stone"},
   "iron_ore":      {"color": "#7a4a2a", "raw": true,  "level": 3, "ring": 1, "icon": "Items/iron_ore",      "name": "iron ore",      "plural": "iron ore"},
   "coal":          {"color": "#1f2937", "raw": true,  "level": 3, "ring": 1, "icon": "Items/coal",          "name": "coal",          "plural": "coal"},
-  "copper":        {"color": "#c2703d", "raw": true,  "level": 4, "ring": 2, "icon": "Items/copper",        "name": "copper",        "plural": "copper"},
+  "copper":        {"color": "#c2703d", "raw": true,  "level": 3, "ring": 2, "icon": "Items/copper",        "name": "copper",        "plural": "copper"},
   "silver":        {"color": "#e5e7eb", "raw": true,  "level": 5, "ring": 3, "icon": "Items/silver",        "name": "silver",        "plural": "silver"},
   "iron":          {"color": "#4b5563", "raw": false, "level": 3, "ring": 1, "icon": "Items/iron",          "name": "iron",          "plural": "iron"},
   "plank":         {"color": "#c9975a", "raw": false, "level": 1, "ring": 0, "icon": "Items/plank",         "name": "plank",         "plural": "planks"},

@@ -12,7 +12,7 @@
   },
   "tesla_tower": {"group": "towers",
     "displayName": "Lightning tower", "what": "Lightning that jumps between enemies. Feed it copper.", 
-    "kind": "tower", "revealRadius": 24, "level": 4, "ring": 2, "buildSeconds": 4, "cost": {"wood": 10, "block": 3, "iron": 5, "copper": 5}, "stoneUpgradeCost": {"block": 7}, "hp": 200, "tiles": 2,
+    "kind": "tower", "revealRadius": 24, "level": 3, "ring": 2, "buildSeconds": 4, "cost": {"wood": 10, "block": 3, "iron": 5, "copper": 5}, "stoneUpgradeCost": {"block": 7}, "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 16, "minRange": 0, "hitsAir": true, "feedPriority": ["silver", "copper"],
     "feeds": {
       "copper": {"projectile": "arc", "damageKind": "lightning", "damage": 12, "shotsPerSecond": 1.0, "effect": null,   "chain": 3},
@@ -36,6 +36,19 @@
       "wood":  {"projectile": "bolt",     "damageKind": "physical", "damage": 70, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 5},
       "iron":  {"projectile": "ironBolt", "damageKind": "pierce",   "damage": 90, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 7}
     }
+  },
+  "volley_tower": {"group": "towers", "key": "J",
+    "displayName": "Volley tower", "what": "Rains a volley of arrows on the thickest part of a crowd. Eats wood, 1 = 2 volleys. Weak against one big enemy, blind to flyers.",
+    "kind": "tower", "revealRadius": 21, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 40}, "stoneUpgradeCost": {"block": 6}, "hp": 200, "tiles": 2,
+    "hopperMax": 10, "range": 14, "minRange": 0, "hitsAir": false, "aim": "densest", "volleyArrows": 12, "feedPriority": ["wood"],
+    "feeds": {
+      "wood":  {"projectile": "volley", "damageKind": "physical", "damage": 6, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.5, "shotsPerItem": 2, "storeMax": 40}
+    }
+  },
+  "stake_trap": {"group": "walls", "key": "P", "shape": "trap",
+    "displayName": "Stake trap", "what": "A short row of sharp stakes. Each enemy that steps on it is hurt and held a moment; big ones wear it out faster. Fire arrows burn it.",
+    "kind": "trap", "level": 1, "ring": 0, "buildSeconds": 2, "cost": {"plank": 3}, "maxTiles": 4,
+    "charges": 8, "bigCharges": 3, "bigRadius": 0.8, "damage": 20, "damageKind": "pierce", "stopSeconds": 0.6, "burnSeconds": 4, "pushDamage": 30
   },
   "lumber_camp": {"group": "gather", "key": "L",
     "displayName": "Lumber camp", "what": "Put it among trees. It cuts the trees around it and puts the wood on a belt.",

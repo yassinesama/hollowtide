@@ -238,6 +238,9 @@ def check_claims(said, buildings, tech, hero, words, fail):
         for m in re.finditer(r"already has (\d+) mines", low):
             cap = load("limits.json").get("minesPerDeposit", 4)   # the sim's default is 4
             ok(m, int(m.group(1)) == cap, f"{m.group(0)}, limits.json minesPerDeposit is {cap}")
+        for m in re.finditer(r"trap row is (\d+) tiles", low):   # 17 Nov: every trap's maxTiles (the sim's default is 4)
+            longest = {b.get("maxTiles", 4) for b in buildings.values() if isinstance(b, dict) and b.get("kind") == "trap"}
+            ok(m, longest == {int(m.group(1))}, f"{m.group(0)}, the traps' maxTiles are {sorted(longest)}")
         # Rules with no number: taking down gives the whole cost back (sim World.Remove refunds 1, a ruin 0.5).
         if owner == ("words", "dismantle"):
             sim = read(os.path.join(SIM, "Core", "World.Structures.cs"))

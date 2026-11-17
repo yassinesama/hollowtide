@@ -290,7 +290,7 @@ for name, b in buildings.items():
     if not isinstance(b, dict) or name == "walls":
         continue
     unread_keys("building", name, b)
-    in_range("building", name, b, "hp", 1, 100000, True)
+    in_range("building", name, b, "hp", 1, 100000, b.get("kind") != "trap")   # 17 Nov: a trap is never hit, so it has no hp
     in_range("building", name, b, "buildSeconds", 0, 120)
     if b.get("kind") == "tower":
         in_range("building", name, b, "range", 1, 60, True)

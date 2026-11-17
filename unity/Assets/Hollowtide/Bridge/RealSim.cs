@@ -278,6 +278,8 @@ namespace Hollowtide.Bridge
         public string EventName(int type) => ((G.EventType)type).ToString();
         public MapView Map { get; } = new MapView();
         public readonly List<float> RiftWidths = new List<float>();
+        // Each rift's first night (sim Rift.OpensNight, the map's rifts[].opensNight; 0 from the start), in the order of Map.Rifts.
+        public readonly List<int> RiftOpensNight = new List<int>();
         // Each plateau's slope length, foot to top, in the order of Map.Plateaus (16 Nov, sim 1e69c97: the map's plateau "slope";
         // 0 when it has none, the sim's Grid.RampRunMetres then). The world draws each ramp this long, as the sim walks it.
         public readonly List<float> PlateauRuns = new List<float>();
@@ -414,6 +416,8 @@ namespace Hollowtide.Bridge
             foreach (var pl in mapData.Plateaus) PlateauRuns.Add(pl.SlopeRun > 0 ? pl.SlopeRun : Hollowtide.Core.Grid.RampRunMetres);
             RiftWidths.Clear();
             foreach (var r in st.Rifts) RiftWidths.Add(sim.World.PortalWidthAt(r.Pos));
+            RiftOpensNight.Clear();
+            foreach (var r in st.Rifts) RiftOpensNight.Add(r.OpensNight);
         }
 
         static Vec2 V(UnityEngine.Vector2 v) => new Vec2(v.x, v.y);

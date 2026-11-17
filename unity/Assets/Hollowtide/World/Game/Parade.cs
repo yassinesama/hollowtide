@@ -122,6 +122,7 @@ namespace Hollowtide.World
                 "daywave" => DayWaveScene(),
                 "magestep" => MageStepScene(),
                 "selectmarks" => SelectMarksScene(),
+                "barshots" => BarShotsScene(),
                 "baselooks" => BaseLooksScene(),
                 "abbeydecor" => AbbeyDecorScene(),
                 "forms" => FormsScene(),
@@ -2114,6 +2115,132 @@ namespace Hollowtide.World
             var hud = Object.FindFirstObjectByType<HollowtideUI>();
             Check("the end of night panel showed", ui.State.nightResult != null && ui.State.nightResult.attempt == 2, $"state nightResult {(ui.State.nightResult == null ? "none" : $"night {ui.State.nightResult.night} attempt {ui.State.nightResult.attempt}")}");
         }
+        // barshots -map maps/abbey (17 Nov, Yassine: "where are the other towers"; the ballista and the sawmill sat behind Take down):
+        // every level 1 building of content is in a bar group other than Tools (the smoke's gate), then the real bar's group buttons
+        // pressed through their own click (Towers, Refine) and pictured open, and a sawmill's card pictured with its text above its buttons.
+        IEnumerator BarShotsScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/barshots" : "../../../../Logs/barshots");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5, 30f);
+            var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (hud == null || rig == null) { Check("HUD and camera", false, $"hud {hud != null}, rig {rig != null}"); yield break; }
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            // Every building row a player places (not the Take down, Repair or Copy tools) at level 1: its group, and none in Tools.
+            var inTools = new List<string>(); var seen = new List<string>();
+            foreach (var r in hud.Catalog.rows)
+            {
+                if (r.mode == PlaceMode.Dismantle || r.mode == PlaceMode.Repair || r.mode == PlaceMode.Stamp || r.level > 1) continue;
+                seen.Add($"{r.kind}:{r.group}");
+                if (string.IsNullOrEmpty(r.group) || r.group == "Tools" || r.group == "?") inTools.Add($"{r.kind} ({r.group ?? "none"})");
+            }
+            Debug.Log($"parade {scene}: level 1 rows and their groups: {string.Join(", ", seen)}");
+            Check("every level 1 building is in a bar group, none in Tools", seen.Count > 0 && inTools.Count == 0, inTools.Count == 0 ? $"{seen.Count} rows" : "in Tools: " + string.Join(", ", inTools));
+            // The real bar: its group button's own click (BuildBar keeps its slots private; read here, never written).
+            var barField = typeof(HollowtideUI).GetField("bar", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var bar = barField?.GetValue(hud) as BuildBar;
+            bool Press(string group)
+            {
+                if (bar == null) return false;
+                var slots = typeof(BuildBar).GetField("slots", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(bar) as System.Collections.IList;
+                if (slots == null) return false;
+                foreach (var sl in slots)
+                {
+                    var t = sl.GetType();
+                    if ((string)t.GetField("group").GetValue(sl) != group) continue;
+                    var rect = t.GetField("rect").GetValue(sl) as RectTransform;
+                    var btn = rect != null ? rect.GetComponentInChildren<UnityEngine.UI.Button>() : null;
+                    if (btn != null) { btn.onClick.Invoke(); return true; }
+                    bar.PressGroup(group); return true;
+                }
+                return false;
+            }
+            rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY), 30f);
+            foreach (var (group, want, file) in new[] { ("Towers", new[] { "arrow_tower", "ballista_mast" }, "1-towers-open"), ("Refine", new[] { "sawmill" }, "2-refine-open") })
+            {
+                bool pressed = Press(group);
+                for (int f = 0; f < 20; f++) yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file + ".png"));
+                yield return new WaitForEndOfFrame();
+                for (int f = 0; f < 5; f++) yield return null;
+                var members = hud.Catalog.MemberKinds(group);
+                var missing = new List<string>(); foreach (var k in want) if (!members.Contains(k)) missing.Add(k);
+                Check($"{group} opened from the bar shows {string.Join(" and ", want)}", pressed && missing.Count == 0, $"pressed {pressed}; members {string.Join(", ", members)}{(missing.Count > 0 ? "; missing " + string.Join(", ", missing) : "")}");
+                Press(group);   // closes it again
+                for (int f = 0; f < 5; f++) yield return null;
+            }
+            // A sawmill and its card.
+            Send(new DebugGive { item = "wood", count = 200 }, "wood");
+            // A free spot: the game's own check over a ring of spots round the fire (the 16:30 run: (-9.5, -4.5) was blocked on the abbey).
+            float sx = 0f, sy = 0f; string why = "no spot tried";
+            IEnumerator FreeSpot(string kind, float half)
+            {
+                foreach (var (dx, dy) in new[] { (-9f, -6f), (9f, -6f), (-9f, 6f), (9f, 6f), (0f, -10f), (-13f, 0f), (13f, 0f), (0f, 11f), (-12f, -10f), (12f, -10f) })
+                {
+                    var at = new Vector2(Mathf.Round(Cur.HearthX + dx) + half, Mathf.Round(Cur.HearthY + dy) + half);
+                    string answer = null;
+                    var ask = new PlaceBuilding { kind = kind, pos = at, byPlayer = true };
+                    yield return WaitFor(() => { if (ui.TryCheck(ask, out var r) && (r.ok || !string.IsNullOrEmpty(r.reason))) answer = r.ok ? "ok" : r.reason; return answer != null; }, 2f);
+                    if (answer == "ok") { sx = at.x; sy = at.y; why = null; yield break; }
+                    why = $"({at.x}, {at.y}) {answer}";
+                }
+            }
+            yield return host.StartCoroutine(FreeSpot("sawmill", 0.5f));
+            Debug.Log($"parade {scene}: sawmill spot {(why == null ? $"({sx}, {sy})" : "none, the last refusal " + why)}");
+            if (why == null) Send(new PlaceBuilding { kind = "sawmill", pos = new Vector2(sx, sy), byPlayer = true }, "sawmill");
+            yield return new WaitForSeconds(6f);
+            int saw = 0; foreach (var b in hud.Game.State.buildings) if (b.kind == "sawmill") saw = b.id;
+            Debug.Log($"parade {scene}: sawmill placed at ({sx}, {sy}): {saw}");
+            if (saw == 0) { Check("a sawmill for its card", false, "the sawmill was not placed (see the refusal line above)"); yield break; }
+            hud.Select(saw);
+            rig.Jump(WorldKit.ToWorld(sx, sy), 14f);
+            for (int f = 0; f < 30; f++) yield return null;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-sawmill-card.png"));
+            yield return new WaitForEndOfFrame();
+            Check("the sawmill's card pictured", true, "3-sawmill-card.png (its text above its buttons is judged by eye)");
+
+            // 17 Nov, Yassine's new ballista (feel 2236e1b): one beside the base, filled, bats coming; pictured when a bolt is in flight.
+            hud.Select(0);
+            yield return host.StartCoroutine(FreeSpot("ballista_mast", 0f));
+            float bx = sx, by = sy;
+            Debug.Log($"parade {scene}: ballista spot {(why == null ? $"({bx}, {by})" : "none, the last refusal " + why)}");
+            if (why == null) Send(new PlaceBuilding { kind = "ballista_mast", pos = new Vector2(bx, by), byPlayer = true }, "ballista");
+            yield return new WaitForSeconds(6f);
+            int ballista = 0; foreach (var b in hud.Game.State.buildings) if (b.kind == "ballista_mast") ballista = b.id;
+            Debug.Log($"parade {scene}: ballista placed at ({bx}, {by}): {ballista}");
+            if (ballista == 0) { Debug.Log($"parade {scene}: no ballista placed (see the refusal line above): the bolt shot is skipped, not counted"); yield break; }
+            Send(new DebugFillHoppers(), "fill");
+            Spawn("bat", bx + 2f, by + 22f, 4, 1f);
+            int boltKind = -1; var pn = runner.Sim.ProjectileNames; for (int i = 0; i < pn.Count; i++) if (pn[i] == "bolt") boltKind = i;
+            bool Flying() { var c = Cur; for (int i = 0; i < c.ProjectileCount; i++) if (c.ProjKind[i] == boltKind) return true; return false; }
+            rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(bx, by + 8f), 18f);
+            yield return WaitFor(() => boltKind >= 0 && Flying(), 30f);
+            bool flew = boltKind >= 0 && Flying();
+            if (flew) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-ballista-bolt-in-flight.png")); yield return new WaitForEndOfFrame(); }
+            int pierced = 0, rests = 0;
+            void OnP(int en, int place, int shooter, Vector3 at) { if (shooter == ballista) pierced++; }
+            void OnR(int shooter, Vector3 at, bool air) { if (shooter == ballista) rests++; }
+            FeelHooks.Pierced += OnP; FeelHooks.BoltRest += OnR;
+            Check("the ballista shoots a bolt at the bats", flew, flew ? "a bolt in flight, pictured" : $"no bolt within 30 s (bolt kind {boltKind})");
+            // A bolt through the bats (sim 73303ef: Pierced per body, BoltRest at its end) and stuck in the ground, pictured 0.4 s after.
+            var shots = Object.FindFirstObjectByType<ProjectileRenderer>();
+            int stuck0 = shots != null ? shots.BoltsStuck : 0;
+            yield return WaitFor(() => rests > 0, 30f);
+            yield return WaitFor(() => shots != null && shots.BoltsStuck > stuck0, 3f);
+            if (shots != null && shots.BoltsStuck > stuck0)
+            {
+                yield return new WaitForSeconds(0.1f);
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "5-ballista-bolt-stuck-after-piercing.png"));
+                yield return new WaitForEndOfFrame();
+            }
+            FeelHooks.Pierced -= OnP; FeelHooks.BoltRest -= OnR;
+            Check("a bolt pierces and sticks in the ground", pierced > 0 && rests > 0 && shots != null && shots.BoltsStuck > stuck0,
+                $"{pierced} bodies pierced, {rests} bolts came to rest, {(shots != null ? shots.BoltsStuck - stuck0 : -1)} drawn stuck");
+        }
+
         // selectmarks -map maps/test-flat-arena (17 Nov, Yassine: the main base's green square was far smaller than the building, "why
         // doesn't it automatically use the size of the building?"): the main base selected at each of its 5 drawn levels, then an arrow
         // tower and a router (one tile), each pictured with the HUD and logged with its catalog size against its drawn footprint

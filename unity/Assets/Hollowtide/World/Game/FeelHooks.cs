@@ -24,6 +24,12 @@ namespace Hollowtide.World
         public static event Action<int, string, Vector3> BeltItemArrived;
         // 17 Nov: an item leaving a belt tile into a building beside it (item kind index, the tile, the building's middle).
         public static event Action<int, Vector3, Vector3> ItemHop;
+        // 17 Nov, sim 73303ef (Yassine's ballista bolt): each enemy a piercing bolt goes through, in order (enemy id, its place in the
+        // chain, 0 the first target, the shooter's id, the point it was hit: its drawn body's middle when still alive), then where the
+        // bolt comes to rest (the shooter's id, the point on the ground, whether a flyer was the last one hit). Feel: the jolt, shove,
+        // splinters and drop per body. World: the bolt going on through them and sticking in the ground (ProjectileRenderer).
+        public static event Action<int, int, int, Vector3> Pierced;
+        public static event Action<int, Vector3, bool> BoltRest;
         // A building made an item (a drill, a refiner, a fletcher). (building id, item, building position)
         public static event Action<int, string, Vector3> BuildingProduced;
         // An item really left a maker's or extractor's out stock onto a belt, fork or building (sim's ItemOut, 10 Nov):
@@ -507,6 +513,15 @@ namespace Hollowtide.World
                     case EventTypes.BuildingPlaced:
                         lastPlacedAt = buildingAt.TryGetValue(e.Id, out var bp) ? bp : at;
                         BuildingPlaced?.Invoke(e.Id, Name(sim.BuildingNames, e.Kind), lastPlacedAt);
+                        break;
+                    case Hollowtide.Core.CoreEvents.Pierced:
+                    {
+                        var hitAt = EnemyPoint(s, e.Id, out var body) ? body : at + Vector3.up * 1.2f;
+                        Pierced?.Invoke(e.Id, e.Kind, e.Other, hitAt);
+                        break;
+                    }
+                    case Hollowtide.Core.CoreEvents.BoltRest:
+                        BoltRest?.Invoke(e.Id, at, e.Kind == 1);
                         break;
                     case EventTypes.ItemArrived:
                         BeltItemArrived?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), buildingAt.TryGetValue(e.Id, out var ba) ? ba : at);

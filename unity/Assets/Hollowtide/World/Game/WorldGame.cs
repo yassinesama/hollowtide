@@ -659,6 +659,7 @@ namespace Hollowtide.World
             shots.ShooterMuzzle = ShooterMuzzle;
             var arrowMesh = MeshOf("Props/arrow");
             foreach (var name in sim.ProjectileNames) shots.Looks.Add(ShotLook(name, arrowMesh));
+            shots.BoltLook = -1; for (int i = 0; i < sim.ProjectileNames.Count; i++) if (sim.ProjectileNames[i] == "bolt") shots.BoltLook = i;
 
             bars = Add<BarLayer>("health bars");
             bars.Kinds = EnemyBars(sim.EnemyNames);
@@ -1901,6 +1902,17 @@ namespace Hollowtide.World
             float arc = name == "rock" ? 5f : name.Contains("Pot") ? 4f : name.Contains("rrow") ? 2.5f : 0.6f;
             if (name.Contains("rrow") && arrow != null)
                 return new ProjectileRenderer.Look { Mesh = arrow, Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * 1.4f, Turn = Quaternion.Euler(90, 0, 0), Speed = 18f, Arc = arc, Trail = name == "fireArrow" ? null : trail, Light = light, Fireball = name == "fireArrow" ? 0.35f : 0f };
+            // 17 Nov (Yassine's new ballista, feel's ballista_bolt.glb): the bolt is its own wooden model, tip at its origin and the
+            // shaft back along -z, so it flies point first along the arc; one mesh, its own palette material made instanced. A gentle
+            // drop (1 m at the middle of a long shot). The sphere stays as the fallback while the model is not in the art table.
+            if (name == "bolt")
+            {
+                var bp = ArtTable.Model("ballista_bolt");
+                var mf = bp != null ? bp.GetComponentInChildren<MeshFilter>() : null;
+                var mr = mf != null ? mf.GetComponent<MeshRenderer>() : null;
+                if (mf != null && mr != null && mr.sharedMaterial != null)
+                    return new ProjectileRenderer.Look { Mesh = mf.sharedMesh, Material = new Material(mr.sharedMaterial) { name = "ballista bolt", enableInstancing = true }, Scale = mf.transform.lossyScale, Turn = mf.transform.rotation, Speed = 30f, Arc = 1f };
+            }
             float size = name == "rock" ? 0.6f : name.Contains("Pot") ? 0.5f : 0.35f;   // the rock 0.6 m across (design, 9 Nov)
             // The fire pot is the fireball picture (0.7 m) in place of a ball; the flame shot is drawn as
             // a cone from the tower (FlameCone), so its own ball is hidden.

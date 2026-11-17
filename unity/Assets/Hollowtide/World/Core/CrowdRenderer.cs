@@ -651,6 +651,90 @@ namespace Hollowtide.World
         }
         public GroundMarks Marks;
         public readonly List<Look> Looks = new List<Look>();
+        // 17 Nov (Yassine's ballista: "a big arrow (made of wood) that pierce"): the look the bolt is drawn with (-1 none), set by the world.
+        public int BoltLook = -1;
+        // A piercing bolt after its first target: on through the bodies it pierced (sim's Pierced, in order) at BoltSpeed, to its rest
+        // point (BoltRest); a flyer last, it falls to the ground first; then it stands stuck at 40 degrees, its tip 0.3 m in, quivers,
+        // stays 1 s and sinks 0.3 m over 0.4 s.
+        const float BoltSpeed = 30f, BoltFall = 0.3f, BoltQuiver = 0.25f, BoltStay = 1f, BoltSink = 0.4f, BoltTilt = 40f, BoltBury = 0.3f;
+        sealed class BoltRun { public List<Vector3> path = new List<Vector3>(); public Vector3 rest; public bool air; public float start; public float flyTime; }
+        readonly Dictionary<int, List<Vector3>> pierceChain = new Dictionary<int, List<Vector3>>();
+        readonly List<BoltRun> boltRuns = new List<BoltRun>();
+        void OnPierced(int enemy, int place, int shooter, Vector3 at)
+        {
+            if (place == 0 || !pierceChain.TryGetValue(shooter, out var chain)) pierceChain[shooter] = chain = new List<Vector3>();
+            chain.Add(at);
+        }
+        void OnBoltRest(int shooter, Vector3 at, bool air)
+        {
+            if (!pierceChain.TryGetValue(shooter, out var chain) || chain.Count == 0 || boltRuns.Count >= 16) { pierceChain.Remove(shooter); return; }
+            var run = new BoltRun { air = air, start = Time.time };
+            run.path.AddRange(chain);
+            var last = chain[chain.Count - 1];
+            run.rest = air ? new Vector3(at.x, last.y, at.z) : at;   // in the air it carries on level, then falls
+            run.path.Add(run.rest);
+            float len = 0f; for (int i = 1; i < run.path.Count; i++) len += Vector3.Distance(run.path[i - 1], run.path[i]);
+            run.flyTime = Mathf.Max(0.06f, len / BoltSpeed);
+            boltRuns.Add(run);
+            pierceChain.Remove(shooter);
+        }
+        void OnEnable() { FeelHooks.Pierced += OnPierced; FeelHooks.BoltRest += OnBoltRest; }
+        void OnDisable() { FeelHooks.Pierced -= OnPierced; FeelHooks.BoltRest -= OnBoltRest; }
+        public int BoltsStuck;   // for the scenes: bolts that reached the ground
+
+        void DrawBolts()
+        {
+            if (BoltLook < 0 || BoltLook >= Looks.Count) { boltRuns.Clear(); return; }
+            var look = Looks[BoltLook];
+            for (int r = boltRuns.Count - 1; r >= 0; r--)
+            {
+                var run = boltRuns[r];
+                float t = Time.time - run.start;
+                var dirFlat = run.path[run.path.Count - 1] - run.path[0]; dirFlat.y = 0f;
+                if (dirFlat.sqrMagnitude < 1e-4f) dirFlat = Vector3.forward;
+                dirFlat.Normalize();
+                Vector3 pos; Quaternion rot;
+                if (t < run.flyTime)
+                {
+                    // Along the chain, at a steady pace through every body.
+                    float want = t / run.flyTime, total = 0f;
+                    for (int i = 1; i < run.path.Count; i++) total += Vector3.Distance(run.path[i - 1], run.path[i]);
+                    float go = want * total; pos = run.path[0]; var seg = dirFlat;
+                    for (int i = 1; i < run.path.Count; i++)
+                    {
+                        float d = Vector3.Distance(run.path[i - 1], run.path[i]);
+                        if (go <= d || i == run.path.Count - 1) { seg = (run.path[i] - run.path[i - 1]).sqrMagnitude > 1e-4f ? (run.path[i] - run.path[i - 1]).normalized : dirFlat; pos = run.path[i - 1] + seg * Mathf.Min(go, d); break; }
+                        go -= d;
+                    }
+                    rot = Quaternion.LookRotation(seg) * look.Turn;
+                }
+                else
+                {
+                    float after = t - run.flyTime;
+                    var ground = new Vector3(run.rest.x, WorldKit.ToWorld(run.rest.x, run.rest.z).y, run.rest.z);
+                    float fall = run.air ? BoltFall : 0f;
+                    var down = Quaternion.AngleAxis(BoltTilt, Vector3.Cross(Vector3.up, dirFlat)) * dirFlat;   // nose 40 degrees down
+                    if (after < fall)
+                    {
+                        float k = after / fall;
+                        pos = Vector3.Lerp(run.rest, ground, k * k);
+                        rot = Quaternion.LookRotation(Vector3.Slerp(dirFlat, down, k)) * look.Turn;
+                    }
+                    else
+                    {
+                        float stuck = after - fall;
+                        if (stuck > BoltQuiver + BoltStay + BoltSink) { boltRuns.RemoveAt(r); continue; }
+                        if (stuck - Time.deltaTime <= 0f) BoltsStuck++;
+                        float quiver = stuck < BoltQuiver ? Mathf.Sin(stuck * 70f) * 6f * (1f - stuck / BoltQuiver) : 0f;
+                        float sink = stuck > BoltQuiver + BoltStay ? (stuck - BoltQuiver - BoltStay) / BoltSink * 0.3f : 0f;
+                        var axis = Quaternion.AngleAxis(quiver, Vector3.Cross(Vector3.up, dirFlat)) * down;
+                        pos = ground + down * BoltBury + Vector3.down * sink;   // the tip (the model's origin) 0.3 m into the ground along the shaft
+                        rot = Quaternion.LookRotation(axis) * look.Turn;
+                    }
+                }
+                Graphics.DrawMesh(look.Mesh, Matrix4x4.TRS(pos, rot, look.Scale), look.Material, 0);
+            }
+        }
         public float Height = 1.6f;
         // Each shot where it is drawn this frame (the shooter's id, where it left in the sim, the drawn point, how far along 0 to 1),
         // for the headless parade check: it starts at the weapon and ends in the target (12 Nov). Null in play.
@@ -680,6 +764,7 @@ namespace Hollowtide.World
 
         public void Show(RenderSnapshot cur, float alpha, Rect view)
         {
+            DrawBolts();
             while (batches.Count < Looks.Count) { var l = Looks[batches.Count]; batches.Add(new InstancedBatch(l.Mesh, l.Material, false)); }
             if (lights == null)
             {

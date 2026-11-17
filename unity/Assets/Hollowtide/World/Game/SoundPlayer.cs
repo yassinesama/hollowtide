@@ -141,8 +141,15 @@ namespace Hollowtide.World
             resisted.Clear();
             foreach (var e in runner.Events) if (e.Type == EventTypes.Resisted) resisted.Add(e.Id);   // its Hit plays EnemyHit.resisted (sim c7d278a)
 
+            // Who shot this frame and at what (EnemyShot: Id the shooter, Other the target), so a blow on a wall from a shooter is an arrow.
+            shotAt.Clear();
+            foreach (var e in runner.Events) if (e.Type == EventTypes.EnemyShot) shotAt.Add(((long)e.Id << 32) | (uint)e.Other);
+
             foreach (var e in runner.Events)
             {
+                // 17 Nov (sound, Yassine: "I CAN'T HEAR the runner hitting the wall"): a blow on a wall, a building or a unit has its own
+                // keys, is heard in fog and far off, and is panned to its side (HitOnThing).
+                if (e.Type == EventTypes.Hit && e.Id != s.HearthId && !SimIds.IsEnemy(e.Id) && HitOnThing(e, s, sim, now)) continue;
                 // A rift wakes at dusk (design, 10 Nov): one call heard from anywhere, placed at that rift so it comes
                 // from its side of the screen, fog or not. Sound's row "RiftWoke"; silent until it exists.
                 if (e.Type == EventTypes.RiftChosen) { Play("RiftWoke", 1f, new Vector2(e.X, e.Y)); continue; }
@@ -359,6 +366,7 @@ namespace Hollowtide.World
             v.clip = clip;
             v.volume = volume * UiGameBridge.EffectsLevel;   // every one shot is an effect: the pause menu's slider
             v.pitch = pitch * (1f + Random.Range(-jitter, jitter));
+            v.panStereo = nextPan;   // 0 for every sound but the panned blows
             v.Play();
             voiceEnds[best] = Time.time + clip.length / Mathf.Max(0.1f, v.pitch);
             if (key != null)
@@ -492,6 +500,90 @@ namespace Hollowtide.World
 
         const int BossBase = 1000;
         const int EnemyHitBase = 2000;   // a hit's detail: the damage kind plus this when the target is an enemy
+        // ---------- blows on walls, buildings and units (17 Nov, shift-sound) ----------
+        // Keys, the first row that exists wins (sound fills them; each falls back to the next, so nothing goes silent):
+        //   a wall:     [ArrowOnWall.<wall kind>, ArrowOnWall] when the attacker shot it this frame, then WallHit.<wall kind>.<enemy kind>,
+        //               WallHit.<wall kind>, WallHit, Hit.physical; under 30% of its life after the blow, "<key>.cracking" first.
+        //   a building: BuildingHit.<stone|wood>, Hit.physical.    a unit: UnitHit, Hit.physical.
+        // Wall blows are grouped by place: within 0.3 s and 8 m the first two play as themselves, from the third one "WallHit.crowd" voice
+        // stands for them, louder with their number (0.4 + 0.12 a blow, at most 1), at most one every 0.35 s per place.
+        // Heard in fog, at least 0.3 loud out to 140 m (Near reaches 0 at 70), and panned to the side of the camera it comes from.
+        readonly HashSet<long> shotAt = new HashSet<long>();
+        sealed class BlowSpot { public Vector2 at; public float last, lastCrowd = -9f; public int count; }
+        readonly List<BlowSpot> blowSpots = new List<BlowSpot>();
+        const float CrowdWindow = 0.3f, CrowdReach = 8f, CrowdEvery = 0.35f, FarFloor = 0.3f, FarReach = 140f, Cracking = 0.3f;
+
+        string First(params string[] keys) { foreach (var k in keys) if (k != null && shots.ContainsKey(k)) return k; return null; }
+
+        bool HitOnThing(WorldEvent e, RenderSnapshot s, ISimSource sim, float now)
+        {
+            string attacker = null;
+            if (SimIds.IsEnemy(e.Other)) { int sl = SimIds.Slot(e.Other); if (sl < s.Enemies.High && s.Enemies.Alive[sl]) attacker = Name(sim.EnemyNames, s.Enemies.Kind[sl]); }
+            string key = null; bool wall = false;
+            if (SimIds.IsWall(e.Id))
+            {
+                wall = true;
+                string kind = null; float hp = 1f;
+                for (int w = 0; w < s.WallCount; w++) if (s.WallId[w] == e.Id) { kind = Name(sim.WallNames, s.WallKind[w]); hp = s.WallHp01[w]; break; }
+                bool arrow = shotAt.Contains(((long)e.Other << 32) | (uint)e.Id);
+                key = arrow ? First(kind != null ? "ArrowOnWall." + kind : null, "ArrowOnWall") : null;
+                key ??= First(kind != null && attacker != null ? $"WallHit.{kind}.{attacker}" : null, kind != null ? "WallHit." + kind : null, "WallHit", "Hit.physical");
+                if (key != null && hp < Cracking && shots.ContainsKey(key + ".cracking")) key += ".cracking";
+            }
+            else if (SimIds.IsUnit(e.Id)) key = First("UnitHit", "Hit.physical");
+            else key = First(stoneIds.Contains(e.Id) ? "BuildingHit.stone" : "BuildingHit.wood", "Hit.physical");
+            if (key == null) return true;   // no row at all: silent, as before
+            var at = new Vector2(e.X, e.Y);
+            float vol = Far(at);
+            if (vol <= 0.01f) return true;
+            if (wall)
+            {
+                BlowSpot spot = null;
+                foreach (var b in blowSpots) if (Vector2.Distance(b.at, at) <= CrowdReach) { spot = b; break; }
+                if (spot == null) { spot = new BlowSpot { at = at }; blowSpots.Add(spot); }
+                if (now - spot.last > CrowdWindow) spot.count = 0;
+                spot.count++; spot.last = now; spot.at = at;
+                if (spot.count > 2)
+                {
+                    if (now - spot.lastCrowd >= CrowdEvery && shots.ContainsKey("WallHit.crowd"))
+                    {
+                        spot.lastCrowd = now;
+                        PlayPanned("WallHit.crowd", vol * Mathf.Min(1f, 0.4f + 0.12f * spot.count), at);
+                    }
+                    return true;
+                }
+                for (int i = blowSpots.Count - 1; i >= 0; i--) if (now - blowSpots[i].last > 5f) blowSpots.RemoveAt(i);
+            }
+            PlayPanned(key, vol, at);
+            return true;
+        }
+
+        // How loud a far blow is: the usual falloff near the camera, never under FarFloor out to FarReach metres.
+        float Far(Vector2 at)
+        {
+            if (rig == null) return 1f;
+            float d = Vector2.Distance(new Vector2(rig.Focus.x, rig.Focus.z), at);
+            if (d > FarReach) return 0f;
+            return Mathf.Max(Near(at.x, at.y), FarFloor);
+        }
+
+        // Play with the voice panned to the side of the camera the sound comes from (clamp(dx / 40, -0.8, 0.8)).
+        void PlayPanned(string key, float volume, Vector2 at)
+        {
+            float pan = 0f;
+            var cam = Camera.main;
+            if (cam != null && rig != null)
+            {
+                var right = cam.transform.right; right.y = 0f;
+                float dx = Vector3.Dot(new Vector3(at.x - rig.Focus.x, 0f, at.y - rig.Focus.z), right.normalized);
+                pan = Mathf.Clamp(dx / 40f, -0.8f, 0.8f);
+            }
+            nextPan = pan;
+            Play(key, volume, at);
+            nextPan = 0f;
+        }
+        float nextPan;
+
         static int HitDetail(int targetId, int damageKind, int hearthId)
             => targetId == hearthId ? -3 : Hollowtide.Core.Ids.Kind(targetId) == Hollowtide.Core.Ids.KindEnemy ? EnemyHitBase + damageKind : damageKind;
 

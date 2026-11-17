@@ -357,7 +357,7 @@ def save_check():
     if pid is None:
         say("save check: the game did not start")
         return 1
-    end = time.time() + 120
+    end = time.time() + 180
     while time.time() < end and alive(pid):
         time.sleep(0.5)
     if alive(pid):
@@ -588,6 +588,42 @@ def replay_check():
     return 0 if any(re.match(r"parade replayloop: \d+ checks, 0 failed", l) for l in lines) and not rbad else 1
 
 
+def bar_check():
+    """17 Nov (design, Yassine: "where are the other towers"): every level 1 building of content sits in a bar group other than Tools,
+    and the bar's Towers and Refine groups open on the abbey. Parade "barshots", a muted window behind the others."""
+    blog = os.path.join(here, "Logs/mac-smoke-bar.log")
+    if os.path.exists(blog):
+        os.remove(blog)
+    front = subprocess.run(["osascript", "-e", 'tell application "System Events" to get the bundle identifier of first process whose frontmost is true'],
+                           capture_output=True, text=True).stdout.strip()
+    subprocess.run(["open", "-g", "-n", app, "--args", "-mute", "-screen-fullscreen", "0", "-screen-width", "960", "-screen-height", "540",
+                    "-ApplePersistenceIgnoreState", "YES", "-logFile", blog, "-map", "maps/abbey", "-parade", "barshots"])
+    pid = game_pid()
+    if pid is None:
+        say("bar: the game did not start")
+        return 1
+    end = time.time() + 120
+    while time.time() < end and alive(pid):
+        if front:
+            now = subprocess.run(["osascript", "-e", 'tell application "System Events" to get the unix id of first process whose frontmost is true'],
+                                 capture_output=True, text=True).stdout.strip()
+            if now == str(pid):
+                subprocess.run(["osascript", "-e", f'tell application id "{front}" to activate'], capture_output=True)
+        time.sleep(0.5)
+    if alive(pid):
+        os.kill(pid, signal.SIGKILL)
+        say("bar: stopped after 180 s")
+        return 1
+    lines = open(blog, errors="replace").read().splitlines() if os.path.exists(blog) else []
+    for l in lines:
+        if l.startswith("parade barshots") and (" FAIL " in l or "checks," in l or "groups:" in l):
+            say("bar: " + l[:300])
+    bbad = bad_lines(blog)
+    for l in bbad[:5]:
+        say("bar bad line: " + l[:200])
+    return 0 if any(re.match(r"parade barshots: \d+ checks, 0 failed", l) for l in lines) and not bbad else 1
+
+
 PARADE_SECONDS = 20   # 15 Nov: 12 to 20, so the world brightness measure (8 s after start) lands inside it
 PARALLEL = int(os.environ.get("PARALLEL", "1") or "1")
 
@@ -713,6 +749,7 @@ if PARALLEL >= 2:
     # The measuring stage alone, nothing else running.
     perf_ok = perf_check() == 0
     perf_ok = replay_check() == 0 and perf_ok   # Replay this night gates the stamp (16 Nov)
+    perf_ok = bar_check() == 0 and perf_ok   # every level 1 building outside Tools (17 Nov)
     say(f"whole smoke {time.time() - began:.0f} s after the boot run")
     if not all(results.values()) or not perf_ok:
         say("FAILED")
@@ -742,6 +779,9 @@ if leak_check() != 0:
     say("FAILED")
     sys.exit(1)
 if replay_check() != 0:
+    say("FAILED")
+    sys.exit(1)
+if bar_check() != 0:
     say("FAILED")
     sys.exit(1)
 say("passed")

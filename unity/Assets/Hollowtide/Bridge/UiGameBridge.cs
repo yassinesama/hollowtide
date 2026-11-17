@@ -44,7 +44,10 @@ namespace Hollowtide.Bridge
             foreach (var n in map.Nodes)
                 State.nodes.Add(new UiNode { id = n.SimId != 0 ? n.SimId : State.nodes.Count + 1, kind = n.Kind, pos = new Vector2(n.X, n.Y), radius = n.Radius, remaining = n.Amount });
             for (int i = 0; i < map.Rifts.Count; i++)
-                State.rifts.Add(new UiRift { id = i + 1, pos = new Vector2(map.Rifts[i].x, map.Rifts[i].y) });
+            {
+                var opens = (runner.Sim as RealSim)?.RiftOpensNight;
+                State.rifts.Add(new UiRift { id = i + 1, pos = new Vector2(map.Rifts[i].x, map.Rifts[i].y), opensNight = opens != null && i < opens.Count ? opens[i] : 0 });   // ui 9fb67bc
+            }
             FillLoaded();
         }
 
@@ -1480,6 +1483,7 @@ namespace Hollowtide.Bridge
             st.waveMultiplier = s.WaveMultiplier;
             h.hasMoveTo = s.HeroHasMoveTo; h.moveTo = new Vector2(s.HeroMoveToX, s.HeroMoveToY);
             h.hp = s.HeroHp01; h.maxHp = 1;
+            h.range = s.HeroRange;   // sim 1fe0c79: his reach with the weapon in hand (ui's ring)
             // A recall counting down (sim bd7170c), and "lost" when he cannot be shown: a position that is no number or off the map.
             h.recallIn = s.HeroRecallIn; h.healing = s.HeroHealing; h.focus = s.HeroFocus;
             h.lost = float.IsNaN(s.HeroX) || float.IsNaN(s.HeroY) || float.IsInfinity(s.HeroX) || float.IsInfinity(s.HeroY)
@@ -1523,6 +1527,7 @@ namespace Hollowtide.Bridge
                 b.id = s.BuildingId[i];
                 b.kind = Name(sim.BuildingNames, s.BuildingKind[i]);
                 b.pos = new Vector2(s.BuildingX[i], s.BuildingY[i]);
+                b.reach = s.BuildingReach[i];   // sim 1fe0c79, ui 6546629
                 b.rotation = s.BuildingRotation[i];
                 b.maxHp = s.BuildingMaxHp[i] > 0 ? s.BuildingMaxHp[i] : 1f; b.hp = s.BuildingHp01[i] * b.maxHp;
                 b.targetRule = RuleOf(s.BuildingRule[i]);
@@ -1619,6 +1624,7 @@ namespace Hollowtide.Bridge
                 st.enemies[n].id = (e.Generation[i] << 20) | (1 << 16) | i;   // the sim's id layout: generation, kind 1 (enemy), slot
                 st.enemies[n].kind = Name(sim.EnemyNames, e.Kind[i]);
                 st.enemies[n].pos = new Vector2(e.X[i], e.Y[i]);
+                st.enemies[n].range = e.Range[i];
                 st.enemies[n].maxHp = e.MaxHp[i] > 0 ? e.MaxHp[i] : 1f;
                 st.enemies[n].hp = e.Hp01[i] * st.enemies[n].maxHp;
                 n++;
@@ -1670,6 +1676,7 @@ namespace Hollowtide.Bridge
                 st.units[n].id = (u.Generation[i] << 20) | (3 << 16) | i;   // kind 3 (unit)
                 st.units[n].kind = Name(sim.UnitNames, u.Kind[i]);
                 st.units[n].pos = new Vector2(u.X[i], u.Y[i]);
+                st.units[n].range = u.Range[i];
                 st.units[n].maxHp = u.MaxHp[i] > 0 ? u.MaxHp[i] : 1f;
                 st.units[n].hp = u.Hp01[i] * st.units[n].maxHp;
                 st.units[n].idle = IdleName(u.Idle[i]);
@@ -1894,8 +1901,30 @@ namespace Hollowtide.Bridge
             if (maps.Count > 0) { c.maps.Clear(); c.maps.AddRange(maps); }
             if (!content.TryGetValue("buildings", out var text)) return c;
             var b = JObject.Parse(text);
-            // 15 Nov: a retired kind (sawmill, plank wall, plank gate) never gets a bar button; an old save's piece keeps its name.
-            c.rows.RemoveAll(r => Retired(b[r.kind]) || Retired(b["walls"]?[r.kind]));
+            // 17 Nov (ui 4cf251d, Yassine: "No handwritten plz"): the bar comes from content alone: content/bar.json's groups, and one
+            // entry per building and wall kind not retired, each in its own "group". A retired kind gets no button; an old save's piece
+            // keeps its name.
+            {
+                var groups = new List<Hollowtide.UI.BarGroup>();
+                if (content.TryGetValue("bar", out var barText) && JObject.Parse(barText)["groups"] is JArray ga)
+                    foreach (var g in ga) groups.Add(new Hollowtide.UI.BarGroup { id = (string)g["id"], label = (string)g["label"], icon = (string)g["icon"], bestFirst = (bool?)g["bestFirst"] ?? false });
+                var entries = new List<Hollowtide.UI.BarEntry>();
+                void Entry(string name, JObject o, bool wall)
+                {
+                    if (Retired(o)) return;
+                    float cost = 0f; if (o["cost"] is JObject co) foreach (var q in co.Properties()) cost += (float)q.Value;
+                    entries.Add(new Hollowtide.UI.BarEntry
+                    {
+                        name = name, label = (string)o["displayName"], hint = (string)o["what"], group = (string)o["group"], contentKind = (string)o["kind"], shape = (string)o["shape"],
+                        level = (int?)o["level"] ?? 1, ring = (int?)o["ring"] ?? 0, order = (float?)o["barOrder"] ?? float.NaN, costSum = cost,
+                        wall = wall, gate = wall && o["width"] != null, key = (string)o["key"],
+                    });
+                }
+                foreach (var p in b.Properties()) if (p.Name != "walls" && p.Value is JObject o) Entry(p.Name, o, false);
+                if (b["walls"] is JObject wl) foreach (var p in wl.Properties()) if (p.Value is JObject o) Entry(p.Name, o, true);
+                if (groups.Count == 0) UnityEngine.Debug.LogWarning("bar: content has no bar.json groups; every button shows under \"?\"");
+                c.LoadBar(entries, groups);
+            }
             foreach (var row in c.rows)
             {
                 JToken spec = b[row.kind];
@@ -1924,22 +1953,6 @@ namespace Hollowtide.Bridge
                 if (spec["what"] != null) row.hint = (string)spec["what"];
                 CardFields(row, spec);
             }
-            // Any building kind in content without a bar button gets one (the outpost had none), so a
-            // new building needs no change here. Not the fire or the belt (they have theirs),
-            // nor the bridge: it is never a tool, a dragged belt lays it by itself.
-            foreach (var p in b.Properties())
-            {
-                if (!(p.Value is JObject spec) || p.Name == "walls" || p.Name == "belt" || p.Name == "belt_bridge" || p.Name == "hearthfire" || Retired(spec)) continue;
-                if (c.rows.Exists(r => r.kind == p.Name)) continue;
-                var row = new BarRow { kind = p.Name, label = (string)spec["displayName"] ?? p.Name, hint = (string)spec["what"] ?? "", group = p.Name == "outpost" ? "Store" : "Tools" };
-                if (spec["cost"] is JObject co) foreach (var q in co.Properties()) row.cost[q.Name] = (int)q.Value;
-                { var tiles = spec["tiles"] != null ? (float)spec["tiles"] : row.kind == "hearthfire" ? 2f : 1f; row.size = tiles * Hollowtide.Game.GameContent.TileSize; }
-                if (spec["ring"] != null) row.ring = (int)spec["ring"];
-                if (spec["level"] != null) row.level = (int)spec["level"];
-                int before = c.rows.FindLastIndex(r => r.group == row.group);
-                c.rows.Insert(before < 0 ? c.rows.Count : before + 1, row);
-            }
-
             // One building, several buttons (the drill: Lumber camp on trees, Mine on rocks): each
             // entry in "barEntries" becomes its own row of the same kind, with its own words.
             // The default catalog may already hold several rows of that kind: all of them are replaced

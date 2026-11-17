@@ -693,7 +693,9 @@ namespace Hollowtide.Core
                 Enemies.shieldGone[s] = true;
                 events.Add(CoreEvents.ShieldBurnt, Enemies.IdOf(s), Enemies.kind[s], hitSource, 0, new Vec2(Enemies.x[s], Enemies.y[s]));
             }
-            bool shrugged = ShrugsOff(k, hitSource) || Shielded(s, k, shot.DamageKind);
+            bool shielded = Shielded(s, k, shot.DamageKind);
+            if (shielded) amount *= k.ShieldFrontTakes;   // 17 Nov (Yassine: no one fully immune): the front takes a share, 0 none
+            bool shrugged = ShrugsOff(k, hitSource) || (shielded && amount <= 0f);
             if (shrugged) amount = 0f;
             if (!EnemiesImmortal) Enemies.hp[s] -= amount;
             var pos = new Vec2(Enemies.x[s], Enemies.y[s]);

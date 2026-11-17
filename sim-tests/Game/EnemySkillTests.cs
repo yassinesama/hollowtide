@@ -84,6 +84,35 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.World.Enemies.ShieldGone[hs]);
         }
 
+        /// <summary>17 Nov (Yassine: "no enemy is fully immune, only very tanky"): the shield's front lets frontTakes of a blocked hit through.</summary>
+        [Theory]
+        [InlineData(0.0)]
+        [InlineData(0.2)]
+        public void The_shield_front_lets_its_share_through(double frontTakes)
+        {
+            var sim = Sim(c => { Still(c, "shield_husk"); c.Enemies["shield_husk"]["damage"] = 0; c.Enemies["shield_husk"]["shield"]["frontTakes"] = frontTakes; c.Enemies["shield_husk"]["shield"]["blocks"] = new Newtonsoft.Json.Linq.JArray("physical", "pierce"); c.Enemies["shield_husk"]["immune"] = new Newtonsoft.Json.Linq.JArray(); });
+            var t = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(new Vec2(10, 2), 2), 0));
+            Assert.True(t.Ok, t.ToString());
+            G.Run(sim, 20 * 10);
+            sim.Apply(new DebugFillHoppers());
+            int husk = Enemy(sim, "shield_husk", new Vec2(10, 12));
+            sim.World.Enemies.TryResolve(husk, out int hs);
+            float Hit()
+            {
+                for (int tick = 0; tick < 20 * 10; tick++)
+                {
+                    sim.World.Enemies.headX[hs] = 0; sim.World.Enemies.headY[hs] = -1;   // it faces the tower
+                    foreach (var e in sim.Tick().ToArray()) if (e.Type == CoreEvents.Hit && e.Id == husk && e.Other == t.Id) return e.Amount;
+                }
+                return -1f;
+            }
+            float front = Hit();
+            sim.World.Enemies.shieldGone[hs] = true;
+            float bare = Hit();
+            Assert.True(bare > 0, $"the bare husk takes the arrow ({bare})");
+            Assert.Equal((float)frontTakes * bare, front, 2);
+        }
+
         [Fact]
         public void A_melee_blow_lands_only_when_its_windup_ends()
         {

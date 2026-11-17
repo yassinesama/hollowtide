@@ -153,6 +153,8 @@ namespace Hollowtide.Core
         /// <summary>A shield (the shield husk, 8 Nov): a hit of a kind in ShieldBlocks (bits by DamageKind) from within ShieldArcDegrees of where it faces does nothing. 0: no shield.</summary>
         public float ShieldArcDegrees;
         public int ShieldBlocks;
+        /// <summary>17 Nov (Yassine: "no enemy is fully immune"): the share of a blocked kind's hit the shield lets through from the front (content's shield "frontTakes"); 0 stops it all.</summary>
+        [SaveAdded(10)] public float ShieldFrontTakes;
         /// <summary>
         /// Water (8 Nov): 0 land only; 1 also (the drowned: water and land alike); 2 only (the mire eel: it keeps to the water, crossing land only to
         /// reach it, to the shore tile nearest the core, then comes ashore and bites the first building it meets).

@@ -106,13 +106,26 @@ body.picking .cell .place{display:inline-block;font-size:12px;padding:4px 8px;ba
 .note{font-size:11px;color:#fde68a;background:#3a2e0c;border-radius:6px;padding:3px 6px}
 .runs{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;padding:0 0 4px}
 .runs:empty{display:none}
-.run{flex:none;width:168px;background:#1b2029;border:2px solid #3a4252;border-radius:10px;padding:6px;font-size:12px;display:flex;flex-direction:column;gap:4px}
+.run{flex:none;width:200px;background:#1b2029;border:2px solid #3a4252;border-radius:10px;padding:6px;font-size:12px;display:flex;flex-direction:column;gap:4px}
 .run.held{border-color:#16a34a}.run.lost{border-color:#dc2626}.run.retried{border-color:#64748b}
 .run .h{display:flex;justify-content:space-between;font-weight:700}
 .run .o{border-radius:999px;padding:0 7px;font-size:11px}
 .o.held{background:#14532d;color:#bbf7d0}.o.lost{background:#7f1d1d;color:#fecaca}.o.retried{background:#334155;color:#e2e8f0}
 .fbar{height:8px;background:#7f1d1d;border-radius:4px;overflow:hidden}.fbar b{display:block;height:100%;background:#f59e0b}
 .kb{display:flex;flex-wrap:wrap;gap:3px}
+.dmg{display:flex;flex-direction:column;gap:3px}
+.dr{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:5px}
+.dr .p{position:relative;width:26px;height:26px}
+.dr .p img.t{width:26px;height:26px;display:block}
+.dr .p img.a{position:absolute;right:-3px;bottom:-3px;width:13px;height:13px}
+.dr .p .k{position:absolute;left:-3px;top:-4px;background:#0b0e13;border:1px solid #3a4252;border-radius:6px;font-size:9px;font-weight:700;padding:0 2px;line-height:12px}
+.dr .p .q{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;background:#262c38;font-size:10px}
+.dr .dbar{height:9px;border-radius:5px;background:#262c38;overflow:hidden}
+.dr .dbar b{display:block;height:100%;background:#f59e0b}
+.dr.hero .dbar b{background:#3b82f6}
+.dr .v{font-size:11px;white-space:nowrap}
+.dr .v b{font-weight:700}
+.dmg.wide .dr{grid-template-columns:26px minmax(90px,140px) 1fr auto}
 .kb span{display:inline-flex;align-items:center;gap:1px;font-weight:700}
 .kb img{width:22px;height:22px}
 .kb.thr span{color:#fca5a5}
@@ -482,11 +495,30 @@ function fireOf(r) {
   return {start: start, left: left};
 }
 function throughOf(r) { return r.reachedFire ? flat(r.reachedFire) : null; }
+// Damage share per defence (design via ui, 16 Nov): picture with its kills, a bar as long as its share of the night's
+// damage, the damage and the percent, biggest first. Keys are killsBy's ("arrow_tower+stone_arrow", "unit:knight",
+// "hero:sword", "other"); the total is damageTotal, else the sum.
+function damageOf(r) { return r.damageBy || r.DamageBy || null; }
+function dmgRows(r, limit, wide) {
+  var dm = damageOf(r); if (!dm) return "";
+  var kills = r.killsBy || {}, total = num(r.damageTotal != null ? r.damageTotal : r.DamageTotal) || Object.keys(dm).reduce(function (a, k) { return a + (+dm[k] || 0); }, 0);
+  var ks = Object.keys(dm).filter(function (k) { return +dm[k] > 0; }).sort(function (a, b) { return dm[b] - dm[a]; });
+  var more = limit && ks.length > limit ? ks.length - limit : 0;
+  if (limit) ks = ks.slice(0, limit);
+  return '<div class="dmg' + (wide ? " wide" : "") + '">' + ks.map(function (k) {
+    var d = k === "other" ? null : defOf(k), hero = k.indexOf("hero") === 0, share = total ? dm[k] / total : 0;
+    var pic = d && ic(d.icon) ? '<img class="t" src="' + ic(d.icon) + '" alt="' + esc(d.name) + '">' + (d.ammo && ic(d.ammo) ? '<img class="a" src="' + ic(d.ammo) + '" alt="">' : "") : '<span class="q">' + (hero ? "hero" : "other") + "</span>";
+    var name = k === "other" ? "other" : hero ? "the hero" + (k.split(":")[1] ? ", " + k.split(":")[1] : "") : d.name;
+    return '<div class="dr' + (hero ? " hero" : "") + '"><span class="p" title="' + esc(name) + '">' + pic + (kills[k] ? '<span class="k">' + kills[k] + "</span>" : "") + "</span>" + (wide ? "<span>" + esc(name) + "</span>" : "") +
+      '<span class="dbar"><b style="width:' + Math.round(100 * share) + '%"></b></span><span class="v"><b>' + Math.round(dm[k]) + "</b>, " + Math.round(100 * share) + "%</span></div>";
+  }).join("") + (more ? '<span class="small">and ' + more + " more</span>" : "") + "</div>";
+}
 function runCard(r, i) {
   var f = fireOf(r), thr = throughOf(r), kills = r.killsBy || null, out = r.outcome || "?";
   var h = '<div class="run tip ' + out + '" tabindex="0" data-run="' + i + '"><div class="h"><span>Attempt ' + (r.attempt || "?") + '</span><span class="o ' + out + '">' + ({held: "held", lost: "lost", retried: "replayed"}[out] || out) + "</span></div>";
   h += f.start ? '<div class="fbar"><b style="width:' + Math.max(0, 100 * f.left / f.start) + '%"></b></div><span>fire ' + f.left + " of " + f.start + (r.seconds != null ? ", " + Math.round(r.seconds) + " s" : "") + "</span>" : "<span>fire not reported" + (r.seconds != null ? ", " + Math.round(r.seconds) + " s" : "") + "</span>";
-  if (kills) {
+  if (damageOf(r)) h += dmgRows(r, 4, false);
+  else if (kills) {
     var ks = Object.keys(kills).sort(function (a, b) { return kills[b] - kills[a]; }).slice(0, 4);
     h += '<div class="kb">' + ks.map(function (k) { return defIcon(k, kills[k]); }).join("") + "</div>";
   } else h += '<span class="small">kills by defence: not reported</span>';
@@ -516,6 +548,11 @@ function runHtml(i) {
   else h += nr;
   var thr = throughOf(r);
   h += "<h4>Got to the fire</h4>" + (thr ? (Object.keys(thr).length ? '<div class="kb thr">' + Object.keys(thr).map(function (k) { return enemyIcon(k, thr[k]); }).join("") + "</div>" : '<span style="color:#86efac">nothing</span>') : r.leaked != null ? r.leaked : nr);
+  if (damageOf(r)) {
+    var tf = num(r.damageTakenFire != null ? r.damageTakenFire : r.DamageTakenFire), tw = num(r.damageTakenWalls != null ? r.damageTakenWalls : r.DamageTakenWalls);
+    h += "<h4>Damage by defence</h4><div class=\"small\" style=\"margin-bottom:4px\">Each bar is that defence's share of all the damage done to enemies this night; the small number on the picture is its kills.</div>" + dmgRows(r, 0, true);
+    if (tf != null || tw != null) h += '<div class="small" style="margin-top:4px">Damage taken: fire ' + (tf != null ? Math.round(tf) : "not reported") + ", walls " + (tw != null ? Math.round(tw) : "not reported") + "</div>";
+  }
   var kills = r.killsBy;
   h += "<h4>Kills by defence</h4>" + (kills ? '<div class="picks">' + Object.keys(kills).sort(function (a, b) { return kills[b] - kills[a]; }).map(function (id) { var d = defOf(id); return id === "other" ? '<div class="pick"><div class="def"></div>other<br><b>' + kills[id] + "</b></div>" : '<div class="pick go" data-go="def:' + d.id + '">' + defPic(d) + esc(d.name) + "<br><b>" + kills[id] + "</b></div>"; }).join("") + "</div>" : nr);
   var ammo = r.ammoSpent;

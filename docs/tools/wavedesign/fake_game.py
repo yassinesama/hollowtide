@@ -59,11 +59,14 @@ def result(night, attempt, outcome, seconds):
     s = sum(weights)
     kills = {k: int(total * wt / s) for k, wt in zip(DEFENDERS, weights)}
     kills = {k: v for k, v in kills.items() if v}
+    damage = {k: int(v * random.randint(25, 60)) for k, v in kills.items()}
     hp_left = 500 - sum(through.values()) * random.randint(8, 20)
     return {"map": "abbey", "night": night, "attempt": attempt, "outcome": outcome, "written": now(), "seconds": seconds,
             "designSaved": d.get("saved"), "fake": True, "baseHp": {"start": 500, "left": max(0, hp_left)},
             "heroDeaths": random.choice([0, 0, 1]), "wallsLost": {"palisade": random.randint(0, 4)}, "buildingsLost": {},
             "spawned": spawned, "killed": killed, "left": left, "reachedFire": through, "killsBy": kills,
+            "damageBy": damage, "damageTotal": sum(damage.values()), "damageTakenFire": max(0, 500 - max(0, hp_left)),
+            "damageTakenWalls": random.randint(0, 900),
             "ammoSpent": {"wood": random.randint(5, 30), "stone_arrow": random.randint(0, 10)}}
 
 

@@ -8,7 +8,7 @@ character in the middle, so it is served cut to the 600 by 600 square in the mid
 the card); all-together.png, together-N.png and any picture asked at s=900 are served whole.
 Rebuilds docs/wave-designer.html on start, then serves it. GET /api/load returns content/maps/abbey-waves-design.json
 (404 until the first save, and the page then shows the proposal); POST /api/save checks the shape and writes that file,
-keeping the previous one as abbey-waves-design.prev.json, then runs shift-content's abbey map maker (MAKER) so
+keeping the previous one as live/abbey-waves-design.prev.json (outside content/, which the build copies into the game), then runs shift-content's abbey map maker (MAKER) so
 content/maps/abbey.json is rebuilt at once; the reply says whether the rebuild worked, with the maker's last error line
 when it did not. Listens on 127.0.0.1 only.
 
@@ -194,7 +194,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send(400, json.dumps({"error": str(e)}))
             return
         if SAVE.exists():
-            SAVE.with_name("abbey-waves-design.prev.json").write_bytes(SAVE.read_bytes())
+            # The backup lives in the git ignored live folder: the build copies every content/**/*.json into the game.
+            LIVE.mkdir(parents=True, exist_ok=True)
+            (LIVE / "abbey-waves-design.prev.json").write_bytes(SAVE.read_bytes())
         SAVE.write_text(json.dumps(body, indent=1) + "\n")
         log("saved %d nights to %s" % (len(body["waves"]), SAVE))
         log("rebuilding the abbey map")

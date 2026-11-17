@@ -257,7 +257,7 @@ namespace Hollowtide.UI
                 bool wasOpen = admin.Open;
                 admin.Destroy();
                 admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
-                    cmd => Game.Send(cmd, r => { var no = admin.ShowResult(cmd, r); if (no != null) SayNo(no, Game.State.hero.pos); }), RestartWith, IsTouch);
+                    cmd => Game.Send(cmd, r => { var no = admin.ShowResult(cmd, r); if (no != null) { SayAtPointer(no); Refused(null, null); } }), RestartWith, IsTouch);
             admin.RestartAtRing = ring => RestartWith(Game.State.mapId ?? "first", ring);
             admin.game = Game;
                 if (wasOpen) admin.Toggle();
@@ -414,7 +414,7 @@ namespace Hollowtide.UI
             selection.Check = cmd => CheckMemo.TryCheck(Game, cmd, out var r) ? r : (UiResult?)null;
             selection.StuckWords = StuckWords;
             admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
-                cmd => Game.Send(cmd, r => { var no = admin.ShowResult(cmd, r); if (no != null) SayNo(no, Game.State.hero.pos); }), RestartWith, IsTouch);
+                cmd => Game.Send(cmd, r => { var no = admin.ShowResult(cmd, r); if (no != null) { SayAtPointer(no); Refused(null, null); } }), RestartWith, IsTouch);
             admin.RestartAtRing = ring => RestartWith(Game.State.mapId ?? "first", ring);
             admin.game = Game;
             stamps = new StampPanel(safeRoot, Placement);
@@ -665,6 +665,18 @@ namespace Hollowtide.UI
         // A no the UI says itself, looking and sounding like a refusal from the game.
         public void SayNo(string text, Vector2 simPos) { Float(text, simPos, UiKit.Bad); Refused(null, simPos); }
 
+        // A refusal beside the pointer where he clicked, for 2.5 s (17 Nov): never a silent no on a button.
+        string pointerNo;
+        float pointerNoUntil;
+        Vector2 pointerNoAt, lastPointer;
+        public string PointerNoWords => Time.unscaledTime < pointerNoUntil ? pointerNo : null;   // shots
+        public void SayAtPointer(string words)
+        {
+            pointerNo = string.IsNullOrEmpty(words) ? ReasonWords.NoReason : words;
+            pointerNoAt = lastPointer;
+            pointerNoUntil = Time.unscaledTime + 2.5f;
+        }
+
         // A hit an enemy shrugged off (14 Nov, Yassine): a small "immune" or "resisted" over it. World calls this on sim's Bounced
         // (immune: no damage) and on a Hit sim flags as resisted. At most one mark per enemy every 0.8 s, so a volley is one mark.
         public const float ShrugEvery = 0.8f;
@@ -740,9 +752,9 @@ namespace Hollowtide.UI
             Game.Send(cmd, r =>
             {
                 if (at.HasValue) Applied(cmd, r, at.Value);
-                // A building order with nowhere to float its answer: a refusal still shows, in the middle (15 Nov: a button
-                // lit from CheckMemo's last answer may meet a game that now says no, and that is never silent).
-                else if (!r.ok && (TargetOf(cmd) != 0 || cmd is Remove)) { Say(Catalog.ReasonText(r.reason, Game.State, TargetOf(cmd))); Refused(r.reason, null); }
+                // An order with nowhere on the map to float its answer (a card, a panel or an admin button): a refusal shows the
+                // game's words beside the pointer (17 Nov, Yassine pressed Replay this night four times and "nothing happens").
+                else if (!r.ok) { SayAtPointer(Catalog.ReasonText(r.reason, Game.State, TargetOf(cmd))); Refused(r.reason, null); }
             });
         }
 
@@ -1054,6 +1066,7 @@ namespace Hollowtide.UI
             float coverUnits = CoverUnits();
             banners.Under(coverUnits);
             tutorial?.Under(coverUnits);
+            nightPanel.CanReplay = s.canRetryNight;
             nightPanel.Refresh(s.nightResult, s.clock.phase);
             banners.HideEnd = nightPanel.CoversDefeat;
             banners.HideAll = nightPanel.Showing;   // the dawn banner said the same; it sat on the panel's top edge (16 Nov)
@@ -1066,6 +1079,8 @@ namespace Hollowtide.UI
             HolderFrame(s);
             // A finger does not hover: on touch, hints under the finger only while placing.
             if (IsTouch && !Placement.Active) cursorText = null;
+            lastPointer = IsTouch && Input.touchCount > 0 ? (Vector2)Input.GetTouch(0).position : input.mouse;
+            if (PointerNoWords != null) { SocketArrows(s); cursor.Show(pointerNo, UiKit.Bad, pointerNoAt); return; }
             SocketArrows(s);   // before the hover returns below: skipped, its arrows stayed up (14 Nov, world's perf file)
             if (input.overUi && top.RedHovered && !IsTouch) { cursor.Show(redIds.Count == 1 ? "1 building stopped. Click to go there" : redIds.Count + " buildings stopped. Click for the next", UiKit.Text, input.mouse); return; }
             if (input.overUi && statsCard.HoverTip != null && !IsTouch) { cursor.Show(statsCard.HoverTip, UiKit.Text, input.mouse); return; }
@@ -1204,7 +1219,8 @@ namespace Hollowtide.UI
         // Night replay (16 Nov): back to this night's dusk; the panel opens again on the next result.
         NightPanel nightPanel;
         public NightPanel Night => nightPanel;   // shots
-        void ReplayNight() { Send(new RetryNight()); nightPanel?.Reset(); }
+        // The panel closes only when the game takes it; a refusal stays on the panel with its words (17 Nov).
+        void ReplayNight() => Game.Send(new RetryNight(), r => { if (r.ok) nightPanel?.Reset(); else { SayAtPointer(Catalog.ReasonText(r.reason, Game.State, 0)); Refused(r.reason, null); } });
 
         // The tutorial's drawn key: what this step allows that the one before did not, until the player uses it.
         KeyHint keyHint;

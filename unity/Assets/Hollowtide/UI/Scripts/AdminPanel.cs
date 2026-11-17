@@ -127,7 +127,8 @@ namespace Hollowtide.UI
             // Night trials (sim, 16 Nov): each night keeps its dusk and ends on the result panel; a lost night waits for a replay.
             TileToggle(TileRow(), UiIcons.Group.Controls, "moon", "Night trials: each night keeps its dusk and ends on the result panel", () => state().nightTrialsOn, v => send(new NightTrials { on = v }));
             // Back to this night's dusk with the counts above, by day or in the middle of the night (16 Nov).
-            Wide("Replay this night", () => send(new RetryNight()));
+            replayNight = SmallButton(Row(), "Replay this night", () => send(new RetryNight()));
+            UiKit.AddTip(replayNight.gameObject, () => state().canRetryNight ? null : "There is no night to replay yet");
 
             // Enemies.
             Chapter("Enemies: spawn at the rifts");
@@ -378,6 +379,8 @@ namespace Hollowtide.UI
             return r;
         }
 
+        Image replayNight;
+
         Image SmallButton(RectTransform row, string label, System.Action onClick)
         {
             var b = UiKit.Button(label, row, label, 12, onClick);
@@ -471,6 +474,7 @@ namespace Hollowtide.UI
         {
             if (!Open) return;
             RefreshNextNight(s);
+            if (replayNight != null) { var g = replayNight.GetComponent<CanvasGroup>() ?? replayNight.gameObject.AddComponent<CanvasGroup>(); g.alpha = s.canRetryNight ? 1f : 0.45f; }
             if (s.rifts.Count != riftCount)
             {
                 riftCount = s.rifts.Count;

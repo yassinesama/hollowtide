@@ -26,6 +26,9 @@ namespace Hollowtide.UI
         string takenTip = "";
 
         public System.Action OnReplay, OnRestart;
+        // The game can go back to this night's dusk (sim CanRetryNight): else Replay looks unavailable, its tooltip says why.
+        public bool CanReplay = true;
+        Button replayButton;
         public bool Showing => root.gameObject.activeSelf;
         public string Words => Showing ? title.text + " | " + clock.text + " | " + fireWords.text + " | " + dealtTitle.text + " | " + losses.text : null;   // shots
 
@@ -90,6 +93,8 @@ namespace Hollowtide.UI
             losses.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(24, throughY - 92), new Vector2(-48, 22));
 
             var replay = UiKit.Button("replay", p, "Replay this night (R)", 18, () => OnReplay?.Invoke());
+            replayButton = replay;
+            UiKit.AddTip(replay.gameObject, () => CanReplay ? null : "There is no night to replay yet");
             replay.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-128, 22), new Vector2(240, 48));
             var second = UiKit.Button("go on", p, "Go on to the day", 18, Second);
             second.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(128, 22), new Vector2(240, 48));
@@ -135,6 +140,7 @@ namespace Hollowtide.UI
         public void Refresh(UiNightResult r, UiPhase phase = UiPhase.Day)
         {
             if (r == null) { root.gameObject.SetActive(false); return; }
+            if (replayButton != null) { var g = replayButton.GetComponent<CanvasGroup>() ?? replayButton.gameObject.AddComponent<CanvasGroup>(); g.alpha = CanReplay ? 1f : 0.45f; }
             // A held night's panel belongs to its dawn and day: once the next dusk comes it closes by itself (16 Nov, world's
             // abbey run: the opening's result stayed open over night 1). A lost one waits for his choice.
             if (!r.lost && phase != UiPhase.Day) { root.gameObject.SetActive(false); return; }

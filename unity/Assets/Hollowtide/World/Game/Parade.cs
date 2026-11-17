@@ -2251,29 +2251,88 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(4f);
             Send(new PlaceBuilding { kind = "unloader", pos = new Vector2(hx + 9f, hy - 8f), byPlayer = true }, "unloader");
             yield return new WaitForSeconds(5f);
-            string laid = null; int unl = 0;
+            string laid = null; int unl = 0; var routePts = new List<Vector2>();
             yield return host.StartCoroutine(AskSim(sim =>
             {
                 unl = BuildingAt(sim, hx + 9f, hy - 8f);
                 if (unl == 0) return "no unloader";
                 var r = sim.RouteBelt(unl, hearthId);
                 if (!r.Ok) return "no route: " + r.Reason;
+                foreach (var q in r.Points) routePts.Add(new Vector2(q.x, q.y));
                 var apply = sim.Apply(new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2>(r.Points)) { PressedOn = unl, ReleasedOn = hearthId });
                 return (apply.Ok ? "laid" : "refused " + apply.Reason) + " " + string.Join(" ", new List<Hollowtide.Core.Vec2>(r.Points).ConvertAll(q => $"({q.x},{q.y})"));
             }, a2 => laid = a2));
             Send(new SetUnloaderItem { id = unl, item = "wood" }, "unloader wood");
             Check("a belt into the base's side", laid != null && laid.StartsWith("laid"), laid ?? "no answer");
+            // 17 Nov, sim 2eae625 (rules 23): a tower takes from a belt running past its side what it has room for, the rest goes on. Two
+            // arrow towers beside the line's longest leg, at a third and two thirds of it, 1.5 m off its side.
+            var towersBy = new List<Vector2>();
+            if (routePts.Count >= 2)
+            {
+                int leg = 0; for (int i = 1; i + 1 < routePts.Count; i++) if ((routePts[i + 1] - routePts[i]).magnitude > (routePts[leg + 1] - routePts[leg]).magnitude) leg = i;
+                var la = routePts[leg]; var lb = routePts[leg + 1]; var legDir = (lb - la).normalized; var perp = new Vector2(-legDir.y, legDir.x);
+                foreach (float f3 in new[] { 0.34f, 0.67f })
+                {
+                    var t = la + (lb - la) * f3;
+                    // A 2 tile tower sits on whole metres: along the leg on a whole metre, 1.5 m off the belt tile's middle across it
+                    // (the 13:14 run put them on half metres and found none there).
+                    var at = t + perp * 1.5f;
+                    if (Mathf.Abs(legDir.x) > 0.5f) at = new Vector2(Mathf.Round(t.x), Mathf.Floor(la.y) + 0.5f + perp.y * 1.5f);
+                    else at = new Vector2(Mathf.Floor(la.x) + 0.5f + perp.x * 1.5f, Mathf.Round(t.y));
+                    towersBy.Add(at);
+                    Send(new PlaceBuilding { kind = "arrow_tower", pos = at, byPlayer = true }, "tower beside the line");
+                }
+                Debug.Log($"parade {scene}: towers beside the line's leg ({la.x},{la.y})-({lb.x},{lb.y}) at {string.Join(", ", towersBy.ConvertAll(v => $"({v.x},{v.y})"))}");
+            }
             yield return new WaitForSeconds(12f);
             UiBelt end = null; float endD = 99f;
             foreach (var b in hud.Game.State.belts) { float d = Vector2.Distance(b.to, new Vector2(hx, hy)); if (d < endD && Vector2.Distance(b.from, new Vector2(hx + 9f, hy - 8f)) > 1.5f) { endD = d; end = b; } }
-            int itemsAtEnd = 0; var cs = Cur;
-            if (end != null) for (int i = 0; i < cs.BeltItemCount; i++) if (Vector2.Distance(new Vector2(cs.ItemX[i], cs.ItemY[i]), (end.from + end.to) / 2f) < 1f) itemsAtEnd++;
+            // Items seen on the last tile over 4 s (one frame can fall between two items on a thin line).
+            int itemsAtEnd = 0;
+            for (float until2 = Time.realtimeSinceStartup + 4f; Time.realtimeSinceStartup < until2 && end != null; )
+            {
+                var cs = Cur;
+                for (int i = 0; i < cs.BeltItemCount; i++) if (Vector2.Distance(new Vector2(cs.ItemX[i], cs.ItemY[i]), (end.from + end.to) / 2f) < 1f) itemsAtEnd++;
+                yield return null;
+            }
             rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(end != null ? end.to.x : hx, end != null ? end.to.y : hy), 14f);
             for (int f = 0; f < 30; f++) yield return null;
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "10-belt-into-the-base-side-wood.png"));
             yield return new WaitForEndOfFrame();
             Check("the belt into the base delivers", end != null && !end.endRefused && !end.deadEnd && itemsAtEnd > 0,
                 end == null ? "no belt end found" : $"last tile ({end.from.x},{end.from.y})-({end.to.x},{end.to.y}), {endD:0.0} m from the base's middle, refused {end.endRefused}, dead end {end.deadEnd}, items on it {itemsAtEnd}");
+            if (towersBy.Count == 2)
+            {
+                string loaded = null;
+                yield return host.StartCoroutine(AskSim(sim =>
+                {
+                    var parts = new List<string>(); bool all = true;
+                    foreach (var t in towersBy)
+                    {
+                        int id = 0; float bd = 1.6f;
+                        for (int k = 0; k < sim.World.Buildings.High; k++) { if (!sim.World.Buildings.IsAlive(k)) continue; var bb = sim.World.Buildings.Items[k]; float dd = (float)System.Math.Sqrt((bb.Pos.x - t.x) * (bb.Pos.x - t.x) + (bb.Pos.y - t.y) * (bb.Pos.y - t.y)); if (dd < bd) { bd = dd; id = bb.Id; } }
+                        int shots = id != 0 && sim.World.Buildings.TryResolve(id, out int sl) ? sim.State.Arrows(sim.World.Buildings.Items[sl]) : -1;
+                        if (shots <= 0) all = false;
+                        parts.Add($"({t.x},{t.y}) {shots}");
+                    }
+                    return (all ? "yes" : "no") + ": shots " + string.Join(", ", parts);
+                }, a3 => loaded = a3));
+                var mid2 = (towersBy[0] + towersBy[1]) / 2f;
+                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(mid2.x, mid2.y), 18f);
+                for (int f = 0; f < 30; f++) yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "12-belt-past-two-towers-into-the-base.png"));
+                yield return new WaitForEndOfFrame();
+                Check("two towers beside the line are loaded, and the line still reaches the base", loaded != null && loaded.StartsWith("yes") && itemsAtEnd > 0, $"{loaded ?? "no answer"}; items on the base's last tile {itemsAtEnd}");
+            }
+
+            // 17 Nov, content 77b3db4: planks are back, and the sawmill (3 tiles, in north, out south) with them. One placed west of the
+            // base by day, pictured with its square, its drawn size logged.
+            Send(new PlaceBuilding { kind = "sawmill", pos = new Vector2(hx - 12.5f, hy - 6.5f), byPlayer = true }, "sawmill");
+            yield return new WaitForSeconds(5f);
+            int saw = 0; foreach (var b in hud.Game.State.buildings) if (b.kind == "sawmill") saw = b.id;
+            float sawDrawn = saw != 0 ? B.Footprint(saw, out _) : 0f;
+            Check("a sawmill stands, drawn", saw != 0 && sawDrawn > 0.5f && WorldGame.Current.Buildings.HasModel("sawmill"), $"sawmill {saw}, catalog {Row("sawmill"):0.0} m, drawn {sawDrawn:0.0} m");
+            if (saw != 0) yield return Shot("14-sawmill", saw, WorldKit.ToWorld(hx - 12.5f, hy - 6.5f), 14f);
 
             // 17 Nov, sim fe1a79f (rules 21): bone archers shoot walls from range. A palisade north of the base, three archers beyond it at
             // night; every EnemyShot whose target is that wall counted, pictured while they shoot.
@@ -2291,6 +2350,33 @@ namespace Hollowtide.World
             yield return new WaitForEndOfFrame();
             FeelHooks.EnemyShot -= Shot2;
             Check("bone archers shoot the wall at night", wallShots >= 2, $"{wallShots} shots at the wall");
+
+            // 17 Nov, sim 2eae625 (rules 22): an ox's charge throws aside and hurts the enemies in its way. Runners at the palisade, an ox
+            // beyond them; when it starts its run at the wall, every runner's place is noted, and again 1 s later.
+            Vector3 chargeFrom = default, chargeTo = default; bool charged = false;
+            void OnCharge(int id, Vector3 from, Vector3 to, float secs) { if (!charged) { charged = true; chargeFrom = from; chargeTo = to; } }
+            FeelHooks.ChargeStarted += OnCharge;
+            Spawn("runner", hx, hy + 13f, 8, 1f);
+            yield return new WaitForSeconds(2f);
+            Spawn("rift_ox", hx + 3f, hy + 24f, 1, 1f);   // 13:14 run: (0, 32) was blocked on the arena
+            yield return WaitFor(() => charged, 40f);
+            var before = new Dictionary<int, (Vector2 p, float hp)>();
+            { var e0 = Cur.Enemies; for (int i = 0; i < e0.High; i++) if (e0.Alive[i]) before[i] = (new Vector2(e0.X[i], e0.Y[i]), e0.Hp01[i]); }
+            if (charged) { rig.Yaw = 0f; rig.Jump((chargeFrom + chargeTo) / 2f, 18f); }
+            yield return new WaitForSeconds(0.6f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "13-ox-charge-throws-runners-aside.png"));
+            yield return new WaitForEndOfFrame();
+            yield return new WaitForSeconds(0.5f);
+            int thrown = 0, hurt = 0; var e1 = Cur.Enemies;
+            foreach (var kv in before)
+            {
+                int i = kv.Key; if (i >= e1.High) continue;
+                if (!e1.Alive[i]) { hurt++; continue; }
+                if (Vector2.Distance(kv.Value.p, new Vector2(e1.X[i], e1.Y[i])) > 2f) thrown++;
+                if (e1.Hp01[i] < kv.Value.hp - 0.01f) hurt++;
+            }
+            FeelHooks.ChargeStarted -= OnCharge;
+            Check("an ox's charge throws runners aside", charged && (thrown > 0 || hurt > 0), charged ? $"{thrown} thrown more than 2 m in 1 s, {hurt} hurt or killed, of {before.Count} enemies out" : "no charge within 40 s");
         }
 
         // magestep -replay <ui bench's guided-run-guided-wood-seed7.jsonl> (16 Nov, content 6fe6a5e, design): the guided wood game played

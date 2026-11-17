@@ -40,6 +40,7 @@ namespace Hollowtide.UI
             ["no_store"] = "It must touch a storehouse",
             ["not_enough_item"] = "Not enough in your pile",
             ["too_far"] = "Too far: walk closer",
+            ["walk_to_build"] = "Out of reach: the hero walks there and builds it",   // 17 Nov, sim: a far order is queued, he walks to it
             ["too_far_at_night"] = "Too far from the hero at night: build closer to him",
             ["too_far_in_winter"] = "Too far from the hero in winter: build closer to him",   // sim c7d278a, 14 Nov: winter keeps the night circle by day   // sim, 13 Nov: the build circle is his bow range at night
             ["deposit_full"] = "This deposit already has 4 mines: build on another one",   // sim, 13 Nov: the 4 mines cap

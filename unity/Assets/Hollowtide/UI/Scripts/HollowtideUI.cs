@@ -1002,7 +1002,7 @@ namespace Hollowtide.UI
             levelGoal.Refresh(s);
             sizeCard.Refresh(s);
             nightLeft.Refresh(s, banners != null && banners.Showing ? banners.Bottom : CoverUnits());   // under the dusk or night banner while it shows
-            top.VersionDown(levelGoal.Showing ? 50f : 0f);
+            top.VersionDown(levelGoal.Showing ? levelGoal.Height + 6f : 0f);
             CountReds(s);
             top.ShowSound(Game.IsMusicOn, Game.IsSoundsOn);
             top.ShowEmbers(s.embers);

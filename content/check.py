@@ -398,7 +398,9 @@ TUTORIAL_TRIGGERS = {"heroNear": ["place"], "heroCarrying": ["item", "count"], "
                      "buildingStalled": ["kind", "stall"], "itemsArrived": ["kind", "item", "count"], "itemsMade": ["kind", "item", "count"],
                      "towerHolding": ["kind", "item", "count"], "coreLevel": ["count"], "nightOver": [], "itemsOut": ["kind", "place", "count"], "buildingLight": ["kind", "light"], "selected": ["kind"],
                      # the hero tutorial (16 Nov, asked of shift-sim)
-                     "heroWeapon": ["weapon"], "heroRecalled": [], "unitsCalled": [], "unitsReleased": [], "focusSet": ["focus"]}
+                     "heroWeapon": ["weapon"], "heroRecalled": [], "unitsCalled": [], "unitsReleased": [], "focusSet": ["focus"],
+                     # the mage step (17 Nov, sim 1e69c97): a unit of that kind stands in the place
+                     "unitNear": ["kind", "place"]}
 TUTORIAL_THEN = {"next": [], "night": ["enemy", "count", "groups", "secondsApart", "from", "text"], "dawn": ["text"], "openRealGame": [],
                  "wave": ["enemy", "count", "from", "text"], "nextGame": []}
 # A guided game's step sentence: one short sentence, what to do and why (Yassine's guided start, 12 Nov). First Night's
@@ -408,7 +410,7 @@ GUIDED_TEXT_MAX = 100
 # its "missionCounts" steps make the count shown beside it ("Build 3 towers 1/3"). The docked line is narrow.
 MISSION_MAX = 40
 LIGHTS = {"green", "amber", "red"}
-GUIDED_ALLOW = re.compile(r"^(bar:\w+|place:\w+|wall:\w+|belt|select:\w+|card:(pause|reinforce|target)|core:grow|hero:(gather|unload|load|move|weapon|recall)|units:(call|release)|focus|none)$")
+GUIDED_ALLOW = re.compile(r"^(bar:\w+|place:\w+|wall:\w+|belt|select:\w+|card:(pause|reinforce|target)|core:grow|hero:(gather|unload|load|move|weapon|recall)|units:(call|release)|unit:move|focus|none)$")
 TUTORIAL_HELPERS = {"arrowToPlace", "arrowToCore", "arrowToBar", "greenRoad", "arrowToEnemy", "arrowToWall",
                     "arrowToBuilding", "keycap", "arrowToUi", "sizes", "arrowToUnit"}   # 17 Nov (ui a453475): sizes {unit} shows an enemy by day beside its night size; arrowToUnit {unit, place} for the mage step   # 16 Nov: keycap {key} shows a key to press; arrowToUi {ui} points at a panel (focus)   # 16 Nov: points at a placed building of helper.building on the map (the step's look), not its bar button
 
@@ -664,11 +666,15 @@ def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors)
             check_swarm(then, where, errors)
         if passing.get("item") and passing["item"] not in items:
             errors.append(f"{where}: unknown item {passing['item']}")
-        if passing.get("kind") and passing["kind"] not in buildings and passing["kind"] not in buildings["walls"]:
+        if passing["trigger"] == "unitNear":
+            # 17 Nov (the mage step): a unit kind, prebuilt on the game's map so there is one to move.
+            if passing.get("kind") not in load(folder, "units.json"):
+                errors.append(f"{where}: unknown unit {passing.get('kind')}")
+        elif passing.get("kind") and passing["kind"] not in buildings and passing["kind"] not in buildings["walls"]:
             errors.append(f"{where}: unknown building {passing['kind']}")
         if "place" in passing and passing["place"] not in places:
             errors.append(f"{where}: unknown place {passing['place']}")
-        if "place" in passing and passing["trigger"] != "heroNear":
+        if "place" in passing and passing["trigger"] not in ("heroNear", "unitNear"):
             errors.append(f"{where}: a guided step names a result, not a spot (free building)")
         helper = s.get("helper")
         for key in ("ghostAt", "path", "from"):
@@ -722,6 +728,7 @@ def check_guided_doable(folder, g, gid, buildings, errors):
         target = ((helper.get("kind") in ("arrowToBar", "arrowToBuilding") and helper.get("building"))
                   or helper.get("kind") in ("arrowToCore", "arrowToEnemy", "arrowToWall", "greenRoad", "arrowToPlace")
                   or (helper.get("kind") == "keycap" and helper.get("key")) or (helper.get("kind") == "arrowToUi" and helper.get("ui"))
+                  or (helper.get("kind") == "arrowToUnit" and helper.get("unit"))
                   or s.get("look"))
         if not watch and not target:
             errors.append(f"{where}: points at nothing (a bar building, the map, the fire, an enemy, a key or a panel)")
@@ -764,7 +771,7 @@ def check_guided_doable(folder, g, gid, buildings, errors):
         if trig == "coreLevel" and "core:grow" not in allow:
             errors.append(f"{where}: asks to grow the fire and does not allow core:grow")
         for trig_name, token in (("heroWeapon", "hero:weapon"), ("heroRecalled", "hero:recall"), ("unitsCalled", "units:call"),
-                                 ("unitsReleased", "units:release"), ("focusSet", "focus"), ("heroCarrying", "hero:gather"), ("handedToCore", "hero:unload")):
+                                 ("unitsReleased", "units:release"), ("focusSet", "focus"), ("unitNear", "unit:move"), ("heroCarrying", "hero:gather"), ("handedToCore", "hero:unload")):
             if trig == trig_name and token not in allow and token not in g.get("alwaysAllow", []):
                 errors.append(f"{where}: {trig} needs {token} allowed")
         # What the player has once it passes (the least it asked).

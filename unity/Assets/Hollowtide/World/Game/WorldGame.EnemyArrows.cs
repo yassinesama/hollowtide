@@ -21,7 +21,7 @@ namespace Hollowtide.World
         InstancedBatch enemyArrowBatch;
         Quaternion enemyArrowTurn = Quaternion.identity; Vector3 enemyArrowScale = Vector3.one;
         bool enemyArrowsHooked;
-        const float EnemyArrowSpeed = 26f, EnemyArrowMax = 600;
+        const float EnemyArrowSpeed = 18f, EnemyArrowMax = 600;
         public int EnemyArrowsFlying => enemyArrows.Count;   // for the parade's check
         public int EnemyArrowsLoosed { get; private set; }
 

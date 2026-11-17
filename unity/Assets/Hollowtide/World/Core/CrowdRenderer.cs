@@ -92,6 +92,7 @@ namespace Hollowtide.World
         }
         readonly List<Corpse> corpses = new List<Corpse>();
         public int CorpseCount => corpses.Count;   // bodies still drawn (the parade's dead body check)
+        public int CorpseCountOf(int kind) { int n = 0; foreach (var c in corpses) if (c.Kind == kind) n++; return n; }
         public void AddCorpse(int kind, float x, float y, float face)
         {
             if (kind < 0 || kind >= Looks.Count || (SkipKinds != null && SkipKinds.Contains(kind))) return;

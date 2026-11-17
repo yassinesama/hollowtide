@@ -13,7 +13,7 @@ namespace Hollowtide.World
     public sealed class BossLook : MonoBehaviour
     {
         // The hit flash is soft, short and rare: towers hit a boss every 0.2 s, and a full flash on each kept it white all fight.
-        const float DeathSeconds = 3f, FlashSeconds = 0.06f, FlashEvery = 0.4f, TowBack = 2.4f, WheelRadius = 0.42f;
+        const float DeathSeconds = 2.6f, DeathSink = 0.8f, DeathSinkDepth = 1.5f, FlashSeconds = 0.06f, FlashEvery = 0.4f, TowBack = 2.4f, WheelRadius = 0.42f;
 
         sealed class Boss
         {
@@ -166,7 +166,10 @@ namespace Hollowtide.World
             for (int i = dying.Count - 1; i >= 0; i--)
             {
                 var b = dying[i];
-                if (t - b.DiedAt > DeathSeconds) { Destroy(b); dying.RemoveAt(i); }
+                if (t - b.DiedAt > DeathSeconds) { Destroy(b); dying.RemoveAt(i); continue; }
+                // 17 Nov (every body gone within 3 s): the last DeathSink seconds it sinks into the ground instead of vanishing upright.
+                float left = DeathSeconds - (t - b.DiedAt);
+                if (left < DeathSink && b.Go != null) b.Go.transform.position += Vector3.down * (DeathSinkDepth * Time.deltaTime / DeathSink);
             }
         }
 

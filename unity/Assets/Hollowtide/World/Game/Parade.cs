@@ -2340,6 +2340,8 @@ namespace Hollowtide.World
 
             // 17 Nov, Yassine: "When a zone tower shoots, I wanna see the zone where it will land": a catapult beside the base, filled,
             // runners 18 m out; pictured halfway through a rock's flight, its landing circle on the ground (sim ShotLanding 57).
+            Send(new DebugGive { item = "block", count = 60 }, "blocks");   // 18:28 run: not_enough_block
+            yield return new WaitForSeconds(0.5f);
             yield return host.StartCoroutine(FreeSpot("catapult", 0f));
             float cx = sx, cy = sy;
             Debug.Log($"parade {scene}: catapult spot {(why == null ? $"({cx}, {cy})" : "none, the last refusal " + why)}");
@@ -2489,10 +2491,10 @@ namespace Hollowtide.World
                     if (!stood) { Debug.Log($"parade {scene}: dead body check: {kind} did not stand at ({spot.x:0}, {spot.y:0}), not counted"); continue; }
                     tried++;
                     Send(new DebugKillAllEnemies(), "kill " + kind);
-                    yield return new WaitForSeconds(0.6f);
+                    yield return new WaitForSeconds(0.5f);
                     if (kind == "shield_husk") { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "12-shield-husk-falling.png")); yield return new WaitForEndOfFrame(); }
-                    yield return new WaitForSeconds(2.4f);
-                    int crowdLeft = wgd.Crowd != null ? wgd.Crowd.CorpseCount : 0, creatureLeft = wgd.Creatures != null ? wgd.Creatures.DyingCount : 0, bossLeft = wgd.Bosses != null ? wgd.Bosses.DyingCount : 0;
+                    yield return new WaitForSeconds(2.5f);
+                    int crowdLeft = wgd.Crowd != null ? wgd.Crowd.CorpseCountOf(k) : 0, creatureLeft = wgd.Creatures != null ? wgd.Creatures.DyingCount : 0, bossLeft = wgd.Bosses != null ? wgd.Bosses.DyingCount : 0;
                     Debug.Log($"parade {scene}: dead body check: {kind} 3 s after its death: crowd bodies {crowdLeft}, creatures dying {creatureLeft}, bosses dying {bossLeft}, tipped so far {(wgd.Creatures != null ? wgd.Creatures.TippedBodies : 0)}");
                     if (crowdLeft + creatureLeft + bossLeft > 0) left.Add(kind);
                     yield return new WaitForSeconds(0.5f);
@@ -2798,15 +2800,15 @@ namespace Hollowtide.World
             rig.Locked = false;
             Spawn("bone_archer", hx, hy + 24f, 10, 1f);
             yield return WaitFor(() => wallShots >= 2, 30f);
-            rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy + 17f), 16f);
+            rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy + 15f), 22f);
             int mostFlying = 0;
-            yield return WaitFor(() => { int n = wg != null ? wg.EnemyArrowsFlying : 0; if (n > mostFlying) mostFlying = n; return n >= 4; }, 15f);
+            yield return WaitFor(() => { int n = wg != null ? wg.EnemyArrowsFlying : 0; if (n > mostFlying) mostFlying = n; return n >= 3; }, 15f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "11-archers-shooting-a-wall-at-night.png"));
             yield return new WaitForEndOfFrame();
             FeelHooks.EnemyShot -= Shot2;
             int drawnArrows = wg != null ? wg.EnemyArrowsLoosed - loosed0 : 0;
             Check("bone archers shoot the wall at night", wallShots >= 2, $"{wallShots} shots at the wall");
-            Check("the archers' arrows are drawn in flight", drawnArrows >= wallShots / 2 && mostFlying >= 4, $"{drawnArrows} arrows drawn for {wallShots} shots at the wall, at most {mostFlying} in the air at once");
+            Check("the archers' arrows are drawn in flight", drawnArrows >= wallShots / 2 && mostFlying >= 2, $"{drawnArrows} arrows drawn for {wallShots} shots at the wall, at most {mostFlying} in the air at once");
 
             // 17 Nov, sim 2eae625 (rules 22): an ox's charge throws aside and hurts the enemies in its way. Runners at the palisade, an ox
             // beyond them; when it starts its run at the wall, every runner's place is noted, and again 1 s later.

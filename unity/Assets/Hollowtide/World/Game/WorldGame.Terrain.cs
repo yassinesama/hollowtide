@@ -204,7 +204,10 @@ namespace Hollowtide.World
             var ramp = groundPainted ? ground : WorldKit.Terrain(WorldKit.Toon(new Color(0.58f, 0.48f, 0.33f), null, 0f));
             float H = Ground.PlateauHeight;
             bool simRamps = map.GridRampRise.Length == map.GridLevel.Length && map.GridLevel.Length > 0;
-            if (simRamps) BuildRamps(map, ramp);
+            // 16 Nov, design after the rampcheck pictures: the ramp's sides were grass, a green wall down to the floor; they wear
+            // the cliff rocks' grey now, so the ramp reads as a stone causeway up to the pad.
+            var rampSide = WorldKit.Terrain(WorldKit.Toon(new Color(0.42f, 0.42f, 0.46f), null, 0f));
+            if (simRamps) BuildRamps(map, ramp, rampSide);
             for (int pi = 0; pi < map.Plateaus.Count; pi++)
             {
                 var (poly, ramps) = map.Plateaus[pi];
@@ -284,7 +287,7 @@ namespace Hollowtide.World
         // The ramps from the sim's own ramp cells (11 Nov night, sim 2eea63b): every low ramp cell is a small grid whose
         // heights are Ground.SimHeight, the same numbers bodies stand on, and a skirt down to the floor along every side
         // that meets plain floor, so a ramp never floats.
-        void BuildRamps(MapView map, Material mat)
+        void BuildRamps(MapView map, Material mat, Material sideMat)
         {
             const int Sub = 4;
             float c = map.GridCell, step = c / Sub;
@@ -322,7 +325,7 @@ namespace Hollowtide.World
                     if (Floor(cx - 1, cy)) Skirt(sv, st, map, x0, y0 + c, x0, y0, new Vector3(-1, 0, 0));
                 }
             Flush();
-            if (sv.Count > 0) AddMesh("ramp side", sv, st, mat);
+            if (sv.Count > 0) AddMesh("ramp side", sv, st, sideMat);
         }
 
         static void Skirt(List<Vector3> v, List<int> t, MapView map, float ax, float ay, float bx, float by, Vector3 facing)

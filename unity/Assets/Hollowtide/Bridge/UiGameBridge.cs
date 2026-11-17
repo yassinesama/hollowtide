@@ -1427,6 +1427,8 @@ namespace Hollowtide.Bridge
                     night = nt.ResultNight, attempt = nt.ResultAttempt, lost = nt.ResultLost, seconds = nt.Seconds, fireHpLost = nt.FireHpLost, fireHpMax = nt.FireHpMax,
                     killsBy = new Dictionary<string, int>(nt.KillsBy), through = new Dictionary<string, int>(nt.Through),
                     heroDeaths = nt.HeroDeaths, wallsLost = nt.WallsLost, buildingsLost = nt.BuildingsLost,
+                    damageBy = new Dictionary<string, int>(nt.DamageBy), damageTotal = nt.DamageTotal, hitsBlocked = nt.HitsBlocked,   // sim 2ebb3e5
+                    damageTakenFire = nt.DamageTakenFire, damageTakenWalls = nt.DamageTakenWalls, damageTakenBuildings = nt.DamageTakenBuildings, damageTakenUnits = nt.DamageTakenUnits,
                 };
             st.clock.seasonName = s.SeasonName; st.clock.seasonCount = s.SeasonCount; st.clock.nightCount = s.NightsInRun;
             // The runner's pace, not the snapshot's: a pause stops the ticks, so the sim's own speed would

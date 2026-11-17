@@ -122,6 +122,11 @@ namespace Hollowtide.UI
         }
 
         // The tip on the fire's words: what the fire and the walls took.
+        // The fire took damage although no enemy is named as reaching it (16 Nov, sim: ranged shots, breaths and blows from an
+        // enemy that died the same tick name no attacker), so "Nothing got through" would lie.
+        public static bool FireHit(UiNightResult r) => r.fireHpLost > 0 || r.damageTakenFire > 0;
+        public static string NothingThroughWords(UiNightResult r) => FireHit(r) ? "Hit from range: no enemy reached the fire, but it took " + Math.Max(r.fireHpLost, r.damageTakenFire) + " damage" : "Nothing got through";
+
         public static string TakenWords(UiNightResult r) => "The Hearthfire took " + r.damageTakenFire + " damage, the walls " + r.damageTakenWalls
             + ", other buildings " + r.damageTakenBuildings + ", units " + r.damageTakenUnits
             + (r.hitsBlocked > 0 ? ". " + r.hitsBlocked + (r.hitsBlocked == 1 ? " hit was" : " hits were") + " stopped by a shield or an immunity" : "");

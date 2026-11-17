@@ -183,6 +183,8 @@ namespace Hollowtide.UI
             throughNames.Clear();
             foreach (var (k, n) in got) { var nm = catalog.EnemyName(k); throughNames.Add(char.ToUpperInvariant(nm[0]) + nm.Substring(1) + ": " + n + " reached the fire"); }
             nothingThrough.gameObject.SetActive(got.Count == 0);
+            nothingThrough.text = NightResultPlan.NothingThroughWords(r);
+            nothingThrough.color = NightResultPlan.FireHit(r) ? UiKit.Flame : UiKit.Good;
             losses.text = string.Join(".   ", NightResultPlan.Losses(r));
             secondText.text = r.lost ? "Restart the game" : "Go on to the day";
         }

@@ -81,6 +81,8 @@
 <text x="588.0" y="150.5" font-size="11" fill="#10220a" text-anchor="middle">iron 600</text>
 <circle cx="623.0" cy="168.0" r="17.5" fill="#222222" stroke="#111" stroke-width="2"/>
 <text x="623.0" y="199.5" font-size="11" fill="#10220a" text-anchor="middle">coal 600</text>
+<circle cx="581.0" cy="203.0" r="17.5" fill="#c2703d" stroke="#111" stroke-width="2"/>
+<text x="581.0" y="234.5" font-size="11" fill="#10220a" text-anchor="middle">copper 600</text>
 <circle cx="441.0" cy="189.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="455.0" cy="189.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="455.0" cy="175.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
@@ -97,7 +99,7 @@
 <circle cx="525.0" cy="665.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="553.0" cy="525.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="371.0" cy="651.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
-<circle cx="581.0" cy="189.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="567.0" cy="175.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="189.0" cy="287.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="203.0" cy="427.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="665.0" cy="539.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>

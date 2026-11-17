@@ -62,7 +62,17 @@
      "count": 20
     }
    ],
-   "rift_b": []
+   "rift_b": [],
+   "day": {
+    "rift_a": [
+     {
+      "enemy": "runner",
+      "count": 4,
+      "groups": 2
+     }
+    ],
+    "rift_b": []
+   }
   },
   {
    "night": 1,
@@ -73,7 +83,17 @@
      "count": 100
     }
    ],
-   "rift_b": []
+   "rift_b": [],
+   "day": {
+    "rift_a": [
+     {
+      "enemy": "runner",
+      "count": 8,
+      "groups": 2
+     }
+    ],
+    "rift_b": []
+   }
   },
   {
    "night": 2,
@@ -89,7 +109,17 @@
      "enemy": "runner",
      "count": 30
     }
-   ]
+   ],
+   "day": {
+    "rift_a": [
+     {
+      "enemy": "runner",
+      "count": 10,
+      "groups": 2
+     }
+    ],
+    "rift_b": []
+   }
   },
   {
    "night": 3,
@@ -107,7 +137,23 @@
      "count": 45,
      "groups": 2
     }
-   ]
+   ],
+   "day": {
+    "rift_a": [
+     {
+      "enemy": "runner",
+      "count": 8,
+      "groups": 2
+     }
+    ],
+    "rift_b": [
+     {
+      "enemy": "runner",
+      "count": 8,
+      "groups": 2
+     }
+    ]
+   }
   },
   {
    "night": 4,
@@ -130,7 +176,23 @@
      "count": 55,
      "groups": 2
     }
-   ]
+   ],
+   "day": {
+    "rift_a": [
+     {
+      "enemy": "runner",
+      "count": 10,
+      "groups": 2
+     }
+    ],
+    "rift_b": [
+     {
+      "enemy": "runner",
+      "count": 10,
+      "groups": 2
+     }
+    ]
+   }
   },
   {
    "night": 5,
@@ -161,7 +223,28 @@
      "count": 1,
      "hpScale": 0.5
     }
-   ]
+   ],
+   "day": {
+    "rift_a": [
+     {
+      "enemy": "runner",
+      "count": 12,
+      "groups": 2
+     },
+     {
+      "enemy": "bat",
+      "count": 1,
+      "groups": 1
+     }
+    ],
+    "rift_b": [
+     {
+      "enemy": "runner",
+      "count": 12,
+      "groups": 2
+     }
+    ]
+   }
   },
   {
    "night": 6,
@@ -185,7 +268,33 @@
      "enemy": "bat",
      "count": 4
     }
-   ]
+   ],
+   "day": {
+    "rift_a": [
+     {
+      "enemy": "runner",
+      "count": 14,
+      "groups": 3
+     },
+     {
+      "enemy": "bat",
+      "count": 2,
+      "groups": 1
+     }
+    ],
+    "rift_b": [
+     {
+      "enemy": "runner",
+      "count": 14,
+      "groups": 3
+     },
+     {
+      "enemy": "bat",
+      "count": 2,
+      "groups": 1
+     }
+    ]
+   }
   },
   {
    "night": 7,
@@ -222,7 +331,33 @@
      "count": 1,
      "hpScale": 1
     }
-   ]
+   ],
+   "day": {
+    "rift_a": [
+     {
+      "enemy": "runner",
+      "count": 16,
+      "groups": 3
+     },
+     {
+      "enemy": "bat",
+      "count": 2,
+      "groups": 1
+     }
+    ],
+    "rift_b": [
+     {
+      "enemy": "runner",
+      "count": 16,
+      "groups": 3
+     },
+     {
+      "enemy": "bat",
+      "count": 2,
+      "groups": 1
+     }
+    ]
+   }
   },
   {
    "night": 8,
@@ -259,7 +394,38 @@
      "enemy": "shield_husk",
      "count": 3
     }
-   ]
+   ],
+   "day": {
+    "rift_a": [
+     {
+      "enemy": "runner",
+      "count": 18,
+      "groups": 3
+     },
+     {
+      "enemy": "bat",
+      "count": 3,
+      "groups": 1
+     },
+     {
+      "enemy": "shield_husk",
+      "count": 1,
+      "groups": 1
+     }
+    ],
+    "rift_b": [
+     {
+      "enemy": "runner",
+      "count": 18,
+      "groups": 3
+     },
+     {
+      "enemy": "bat",
+      "count": 3,
+      "groups": 1
+     }
+    ]
+   }
   },
   {
    "night": 9,
@@ -301,7 +467,43 @@
      "count": 1,
      "hpScale": 1.5
     }
-   ]
+   ],
+   "day": {
+    "rift_a": [
+     {
+      "enemy": "runner",
+      "count": 20,
+      "groups": 3
+     },
+     {
+      "enemy": "bat",
+      "count": 3,
+      "groups": 1
+     },
+     {
+      "enemy": "shield_husk",
+      "count": 1,
+      "groups": 1
+     }
+    ],
+    "rift_b": [
+     {
+      "enemy": "runner",
+      "count": 20,
+      "groups": 3
+     },
+     {
+      "enemy": "bat",
+      "count": 3,
+      "groups": 1
+     },
+     {
+      "enemy": "shield_husk",
+      "count": 1,
+      "groups": 1
+     }
+    ]
+   }
   }
  ],
  "moons": {

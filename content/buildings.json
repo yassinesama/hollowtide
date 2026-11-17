@@ -151,7 +151,7 @@
     "kind": "hearthfire", "level": 1, "ring": 0, "buildSeconds": 0, "cost": {}, "hp": 500, "healPerSecondByDay": 2.75, "tiles": 4,
     "reinforceLevel": 3,
     "levels": [
-      {"level": 1, "woodToReach": 0,   "unitCap": 8,  "healPerSecondByDay": 2.75, "sightTiles": 16, "toNext": [{"item": "wood", "count": 300}]},
+      {"level": 1, "woodToReach": 0,   "unitCap": 8,  "healPerSecondByDay": 2.75, "sightTiles": 16, "toNext": [{"item": "wood", "count": 200}]},
       {"level": 2, "woodToReach": 30,  "unitCap": 8, "healPerSecondByDay": 3.44, "sightTiles": 20, "toNext": [{"item": "wood", "count": 600}, {"item": "block", "count": 80}]},
       {"level": 3, "woodToReach": 60,  "unitCap": 8, "healPerSecondByDay": 4.13, "sightTiles": 24, "toNext": [{"item": "wood", "count": 1200}, {"item": "block", "count": 250}, {"item": "iron", "count": 100}]},
       {"level": 4, "woodToReach": 120, "unitCap": 8, "healPerSecondByDay": 4.81, "sightTiles": 28, "toNext": [{"item": "wood", "count": 2500}, {"item": "block", "count": 500}, {"item": "iron", "count": 250}, {"item": "frost_crystal", "count": 50}]},

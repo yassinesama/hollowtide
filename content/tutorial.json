@@ -410,7 +410,7 @@
         {
           "id": "hold",
           "icon": "Enemies/bat",
-          "text": "Hold until dawn. Your bow and the archers shoot the bats; stay near the fire.",
+          "text": "Hold until dawn. The rift never stops, day and night. Night monsters are bigger and scarier.",
           "pass": {
             "trigger": "enemiesDead"
           },

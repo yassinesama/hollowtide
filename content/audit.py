@@ -83,7 +83,7 @@ base_waves = load("waves.json")
 # 1. hero_hit ---------------------------------------------------------------------------------------------------
 def wave_sets():
     """(map name, waves) for every map; a map with no waves of its own plays the base waves.json."""
-    for path in sorted(p for p in glob.glob(os.path.join(HERE, "maps", "*.json")) if not p.endswith("-design.json")):   # the wave page's save file is not a map
+    for path in sorted(p for p in glob.glob(os.path.join(HERE, "maps", "*.json")) if "-design" not in os.path.basename(p)):   # the wave page's save file is not a map
         with open(path) as f:
             m = json.load(f)
         if m.get("dayOnly") or "endless" in m:
@@ -670,7 +670,7 @@ def leak(m):
     return None
 
 
-for path in sorted(p for p in glob.glob(os.path.join(HERE, "maps", "*.json")) if not p.endswith("-design.json")):   # the wave page's save file is not a map
+for path in sorted(p for p in glob.glob(os.path.join(HERE, "maps", "*.json")) if "-design" not in os.path.basename(p)):   # the wave page's save file is not a map
     with open(path) as f:
         m = json.load(f)
     if not (m.get("prebuilt") or {}).get("walls") or m.get("lengthsIn") != "tiles":

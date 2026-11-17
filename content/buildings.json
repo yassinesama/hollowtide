@@ -1,14 +1,14 @@
 {
   "arrow_tower": {
-    "displayName": "Arrow tower", "what": "Eats wood, 1 = 15 arrows. Stone arrows hit 4 times as hard, 1 = 30. Iron arrows for husks, fire arrows for ghosts, 1 = 10.", 
+    "displayName": "Arrow tower", "what": "Eats wood, 1 = 3 arrows. Stone arrows hit 4 times as hard, 1 = 3. Iron arrows for husks, fire arrows for ghosts, 1 = 3.", 
     "kind": "tower", "revealRadius": 27, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 10}, "stoneUpgradeCost": {"block": 5}, "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 18, "minRange": 0, "hitsAir": true, "feedPriority": ["iron_arrow", "fire_arrow", "stone_arrow", "arrow", "wood"],
     "feeds": {
-      "wood":       {"projectile": "arrow",     "damageKind": "physical", "damage": 4,  "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 15, "storeMax": 100},
-      "stone_arrow": {"projectile": "stoneArrow", "damageKind": "physical", "damage": 16, "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 30, "storeMax": 100},
+      "wood":       {"projectile": "arrow",     "damageKind": "physical", "damage": 4,  "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 3, "storeMax": 100},
+      "stone_arrow": {"projectile": "stoneArrow", "damageKind": "physical", "damage": 16, "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 3, "storeMax": 100},
       "arrow":      {"projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
-      "iron_arrow": {"projectile": "ironArrow", "damageKind": "pierce",   "damage": 14, "shotsPerSecond": 1.0, "effect": "pierce", "shotsPerItem": 10, "storeMax": 100},
-      "fire_arrow": {"projectile": "fireArrow", "damageKind": "fire",     "damage": 8,  "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0, "burnDamagePerSecond": 3, "burnSeconds": 3.0, "shotsPerItem": 10, "storeMax": 100}
+      "iron_arrow": {"projectile": "ironArrow", "damageKind": "pierce",   "damage": 14, "shotsPerSecond": 1.0, "effect": "pierce", "shotsPerItem": 3, "storeMax": 100},
+      "fire_arrow": {"projectile": "fireArrow", "damageKind": "fire",     "damage": 8,  "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0, "burnDamagePerSecond": 3, "burnSeconds": 3.0, "shotsPerItem": 3, "storeMax": 100}
     }
   },
   "flame_tower": {
@@ -59,12 +59,12 @@
   },
 
   "ballista_mast": {
-    "displayName": "Ballista mast", "what": "Shoots only flyers, as soon as stone opens. 1 wood is 3 bolts; once you have iron, iron bolts hit harder and go through two flyers.", 
+    "displayName": "Ballista mast", "what": "Shoots only flyers, as soon as stone opens. 1 wood is 3 bolts; once you have iron, 1 iron is 3 bolts that hit harder and go through two flyers.", 
     "kind": "tower", "revealRadius": 27, "level": 2, "ring": 1, "buildSeconds": 4, "cost": {"wood": 30, "block": 5}, "stoneUpgradeCost": {"block": 8}, "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 20, "minRange": 0, "hitsAir": true, "hitsGround": false, "feedPriority": ["iron", "wood"],
     "feeds": {
       "wood":  {"projectile": "bolt",     "damageKind": "physical", "damage": 25, "shotsPerSecond": 0.667, "effect": null,     "shotsPerItem": 3, "storeMax": 50},
-      "iron":  {"projectile": "ironBolt", "damageKind": "pierce",   "damage": 40, "shotsPerSecond": 0.667, "effect": "pierce", "shotsPerItem": 5, "storeMax": 50, "pierceCount": 2}
+      "iron":  {"projectile": "ironBolt", "damageKind": "pierce",   "damage": 40, "shotsPerSecond": 0.667, "effect": "pierce", "shotsPerItem": 3, "storeMax": 50, "pierceCount": 2}
     }
   },
   "harpoon_pier": {

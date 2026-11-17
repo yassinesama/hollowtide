@@ -100,8 +100,8 @@
      "secondsToKillOne": 1.2,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 48.0,
-     "ammoPerKill": 0.07,
-     "ammoPerKillInSwarm": 0.07,
+     "ammoPerKill": 0.67,
+     "ammoPerKillInSwarm": 0.67,
      "fireLevel": 1
     },
     {
@@ -116,8 +116,8 @@
      "secondsToKillOne": 1.4,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 84.0,
-     "ammoPerKill": 0.2,
-     "ammoPerKillInSwarm": 0.1,
+     "ammoPerKill": 0.67,
+     "ammoPerKillInSwarm": 0.33,
      "fireLevel": 1
     },
     {
@@ -206,8 +206,8 @@
      "secondsToKillOne": 1.8,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 33.0,
-     "ammoPerKill": 0.3,
-     "ammoPerKillInSwarm": 0.3,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
     },
     {
@@ -386,8 +386,8 @@
      "secondsToKillOne": 5.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 12.0,
-     "ammoPerKill": 0.33,
-     "ammoPerKillInSwarm": 0.33,
+     "ammoPerKill": 1.67,
+     "ammoPerKillInSwarm": 1.67,
      "fireLevel": 1
     },
     {
@@ -440,7 +440,7 @@
     "Catapult with fire pot: measured: 6 of 10 in 120 s, 2 shots, the defender fell",
     "Catapult with ice pot: measured: 6 of 10 in 120 s, 2 shots, the defender fell"
    ],
-   "ring0Note": "on ring 0 maps it has 16 hp and takes physical x1.0: Arrow tower with wood: 4 a hit against 16 hp, 4 hits, 4 s each, 0.27 ammo a kill; Arrow tower with stone arrow: 16 a hit against 16 hp, 1 hit, 1 s each, 0.03 ammo a kill; Hero's sword: 38 a hit against 16 hp, 1 hit, 0.4 s each"
+   "ring0Note": "on ring 0 maps it has 16 hp and takes physical x1.0: Arrow tower with wood: 4 a hit against 16 hp, 4 hits, 4 s each, 1.33 ammo a kill; Arrow tower with stone arrow: 16 a hit against 16 hp, 1 hit, 1 s each, 0.33 ammo a kill; Hero's sword: 38 a hit against 16 hp, 1 hit, 0.4 s each"
   },
   "bat": {
    "displayName": "Bat",
@@ -461,10 +461,10 @@
     "secondsToKillOne": 0.5,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 240.1,
-    "ammoPerKill": 0.2,
-    "ammoPerKillInSwarm": 0.1,
+    "ammoPerKill": 0.33,
+    "ammoPerKillInSwarm": 0.17,
     "fireLevel": 2,
-    "reason": "Ballista mast with iron: 60 a hit against 20 hp, 1 hit, 0.5 s each, 0.1 ammo a kill in a swarm, hurts 2 of a swarm at once"
+    "reason": "Ballista mast with iron: 60 a hit against 20 hp, 1 hit, 0.5 s each, 0.17 ammo a kill in a swarm, hurts 2 of a swarm at once"
    },
    "bestUnit": {
     "id": "unit:archer",
@@ -534,8 +534,8 @@
      "secondsToKillOne": 0.5,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 240.1,
-     "ammoPerKill": 0.2,
-     "ammoPerKillInSwarm": 0.1,
+     "ammoPerKill": 0.33,
+     "ammoPerKillInSwarm": 0.17,
      "fireLevel": 2
     },
     {
@@ -550,8 +550,8 @@
      "secondsToKillOne": 0.8,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 72.0,
-     "ammoPerKill": 0.03,
-     "ammoPerKillInSwarm": 0.03,
+     "ammoPerKill": 0.33,
+     "ammoPerKillInSwarm": 0.33,
      "fireLevel": 1
     },
     {
@@ -582,8 +582,8 @@
      "secondsToKillOne": 1.0,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 126.0,
-     "ammoPerKill": 0.1,
-     "ammoPerKillInSwarm": 0.05,
+     "ammoPerKill": 0.33,
+     "ammoPerKillInSwarm": 0.17,
      "fireLevel": 1
     },
     {
@@ -675,8 +675,8 @@
      "secondsToKillOne": 1.8,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 33.0,
-     "ammoPerKill": 0.3,
-     "ammoPerKillInSwarm": 0.3,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
     },
     {
@@ -691,8 +691,8 @@
      "secondsToKillOne": 3.3,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 18.0,
-     "ammoPerKill": 0.27,
-     "ammoPerKillInSwarm": 0.27,
+     "ammoPerKill": 1.33,
+     "ammoPerKillInSwarm": 1.33,
      "fireLevel": 1
     },
     {
@@ -884,8 +884,8 @@
      "secondsToKillOne": 3.8,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 16.0,
-     "ammoPerKill": 0.13,
-     "ammoPerKillInSwarm": 0.13,
+     "ammoPerKill": 1.33,
+     "ammoPerKillInSwarm": 1.33,
      "fireLevel": 1
     },
     {
@@ -916,8 +916,8 @@
      "secondsToKillOne": 4.3,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 28.0,
-     "ammoPerKill": 0.5,
-     "ammoPerKillInSwarm": 0.25,
+     "ammoPerKill": 1.67,
+     "ammoPerKillInSwarm": 0.83,
      "fireLevel": 1
     },
     {
@@ -1070,8 +1070,8 @@
      "secondsToKillOne": 15.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 4.0,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 1.0,
+     "ammoPerKill": 5.0,
+     "ammoPerKillInSwarm": 5.0,
      "fireLevel": 1
     },
     {
@@ -1159,10 +1159,10 @@
     "secondsToKillOne": 7.1,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 16.8,
-    "ammoPerKill": 0.8,
-    "ammoPerKillInSwarm": 0.4,
+    "ammoPerKill": 2.67,
+    "ammoPerKillInSwarm": 1.33,
     "fireLevel": 1,
-    "reason": "Arrow tower with iron arrow: 21 a hit against 150 hp, 8 hits, 7.1 s each, 0.8 ammo a kill"
+    "reason": "Arrow tower with iron arrow: 21 a hit against 150 hp, 8 hits, 7.1 s each, 2.67 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:archer",
@@ -1234,8 +1234,8 @@
      "secondsToKillOne": 7.1,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 16.8,
-     "ammoPerKill": 0.8,
-     "ammoPerKillInSwarm": 0.4,
+     "ammoPerKill": 2.67,
+     "ammoPerKillInSwarm": 1.33,
      "fireLevel": 1
     },
     {
@@ -1612,8 +1612,8 @@
      "secondsToKillOne": 3.6,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 16.5,
-     "ammoPerKill": 0.5,
-     "ammoPerKillInSwarm": 0.5,
+     "ammoPerKill": 1.67,
+     "ammoPerKillInSwarm": 1.67,
      "fireLevel": 1
     },
     {
@@ -1641,8 +1641,8 @@
      "secondsToKillOne": 5.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 12.0,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.17,
+     "ammoPerKill": 1.67,
+     "ammoPerKillInSwarm": 1.67,
      "fireLevel": 1
     },
     {
@@ -1673,8 +1673,8 @@
      "secondsToKillOne": 5.7,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 21.0,
-     "ammoPerKill": 0.6,
-     "ammoPerKillInSwarm": 0.3,
+     "ammoPerKill": 2.0,
+     "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
     },
     {
@@ -1779,8 +1779,8 @@
      "secondsToKillOne": 20.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 3.0,
-     "ammoPerKill": 1.33,
-     "ammoPerKillInSwarm": 1.33,
+     "ammoPerKill": 6.67,
+     "ammoPerKillInSwarm": 6.67,
      "fireLevel": 1
     },
     {
@@ -2023,8 +2023,8 @@
      "secondsToKillOne": 4.2,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 14.1,
-     "ammoPerKill": 0.6,
-     "ammoPerKillInSwarm": 0.6,
+     "ammoPerKill": 2.0,
+     "ammoPerKillInSwarm": 2.0,
      "fireLevel": 1
     },
     {
@@ -2349,8 +2349,8 @@
      "secondsToKillOne": 150.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.4,
-     "ammoPerKill": 5.0,
-     "ammoPerKillInSwarm": 5.0,
+     "ammoPerKill": 50.0,
+     "ammoPerKillInSwarm": 50.0,
      "fireLevel": 1
     },
     {
@@ -2365,8 +2365,8 @@
      "secondsToKillOne": 171.4,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 0.7,
-     "ammoPerKill": 17.2,
-     "ammoPerKillInSwarm": 8.6,
+     "ammoPerKill": 57.33,
+     "ammoPerKillInSwarm": 28.67,
      "fireLevel": 1
     },
     {
@@ -2423,8 +2423,8 @@
      "secondsToKillOne": 600.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.1,
-     "ammoPerKill": 40.0,
-     "ammoPerKillInSwarm": 40.0,
+     "ammoPerKill": 200.0,
+     "ammoPerKillInSwarm": 200.0,
      "fireLevel": 1
     },
     {
@@ -2707,8 +2707,8 @@
      "secondsToKillOne": 40.9,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 1.5,
-     "ammoPerKill": 5.7,
-     "ammoPerKillInSwarm": 5.7,
+     "ammoPerKill": 19.0,
+     "ammoPerKillInSwarm": 19.0,
      "fireLevel": 1
     },
     {
@@ -2723,8 +2723,8 @@
      "secondsToKillOne": 42.9,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 2.8,
-     "ammoPerKill": 4.3,
-     "ammoPerKillInSwarm": 2.15,
+     "ammoPerKill": 14.33,
+     "ammoPerKillInSwarm": 7.17,
      "fireLevel": 1
     },
     {
@@ -2752,8 +2752,8 @@
      "secondsToKillOne": 56.2,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 1.1,
-     "ammoPerKill": 1.9,
-     "ammoPerKillInSwarm": 1.9,
+     "ammoPerKill": 19.0,
+     "ammoPerKillInSwarm": 19.0,
      "fireLevel": 1
     },
     {
@@ -2874,8 +2874,8 @@
      "secondsToKillOne": 225.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.3,
-     "ammoPerKill": 15.0,
-     "ammoPerKillInSwarm": 15.0,
+     "ammoPerKill": 75.0,
+     "ammoPerKillInSwarm": 75.0,
      "fireLevel": 1
     },
     {
@@ -2928,8 +2928,8 @@
     "secondsToKillOne": 75.5,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 0.8,
-    "ammoPerKill": 2.5,
-    "ammoPerKillInSwarm": 2.5,
+    "ammoPerKill": 25.0,
+    "ammoPerKillInSwarm": 25.0,
     "fireLevel": 1,
     "measured": {
      "count": 1,
@@ -3019,8 +3019,8 @@
      "secondsToKillOne": 75.5,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.8,
-     "ammoPerKill": 2.5,
-     "ammoPerKillInSwarm": 2.5,
+     "ammoPerKill": 25.0,
+     "ammoPerKillInSwarm": 25.0,
      "fireLevel": 1,
      "measured": {
       "count": 1,
@@ -3077,8 +3077,8 @@
      "secondsToKillOne": 86.5,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 1.4,
-     "ammoPerKill": 8.6,
-     "ammoPerKillInSwarm": 4.3,
+     "ammoPerKill": 28.67,
+     "ammoPerKillInSwarm": 14.33,
      "fireLevel": 1,
      "measured": {
       "count": 1,
@@ -3206,8 +3206,8 @@
      "secondsToKillOne": 110.5,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.5,
-     "ammoPerKill": 15.0,
-     "ammoPerKillInSwarm": 15.0,
+     "ammoPerKill": 50.0,
+     "ammoPerKillInSwarm": 50.0,
      "fireLevel": 1,
      "measured": {
       "count": 1,
@@ -3435,8 +3435,8 @@
      "secondsToKillOne": 300.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.2,
-     "ammoPerKill": 20.0,
-     "ammoPerKillInSwarm": 20.0,
+     "ammoPerKill": 100.0,
+     "ammoPerKillInSwarm": 100.0,
      "fireLevel": 1,
      "measured": {
       "count": 1,
@@ -3539,10 +3539,10 @@
     "secondsToKillOne": 125.0,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 0.5,
-    "ammoPerKill": 4.17,
-    "ammoPerKillInSwarm": 4.17,
+    "ammoPerKill": 41.67,
+    "ammoPerKillInSwarm": 41.67,
     "fireLevel": 1,
-    "reason": "Arrow tower with stone arrow: 16 a hit against 2000 hp, 125 hits, 125 s each, 4.17 ammo a kill"
+    "reason": "Arrow tower with stone arrow: 16 a hit against 2000 hp, 125 hits, 125 s each, 41.67 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:pyromancer",
@@ -3630,8 +3630,8 @@
      "secondsToKillOne": 125.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.5,
-     "ammoPerKill": 4.17,
-     "ammoPerKillInSwarm": 4.17,
+     "ammoPerKill": 41.67,
+     "ammoPerKillInSwarm": 41.67,
      "fireLevel": 1
     },
     {
@@ -3662,8 +3662,8 @@
      "secondsToKillOne": 142.9,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 0.8,
-     "ammoPerKill": 14.3,
-     "ammoPerKillInSwarm": 7.15,
+     "ammoPerKill": 47.67,
+     "ammoPerKillInSwarm": 23.83,
      "fireLevel": 1
     },
     {
@@ -3768,8 +3768,8 @@
      "secondsToKillOne": 181.8,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.3,
-     "ammoPerKill": 25.0,
-     "ammoPerKillInSwarm": 25.0,
+     "ammoPerKill": 83.33,
+     "ammoPerKillInSwarm": 83.33,
      "fireLevel": 1
     },
     {
@@ -3890,8 +3890,8 @@
      "secondsToKillOne": 500.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.1,
-     "ammoPerKill": 33.33,
-     "ammoPerKillInSwarm": 33.33,
+     "ammoPerKill": 166.67,
+     "ammoPerKillInSwarm": 166.67,
      "fireLevel": 1
     },
     {
@@ -4099,8 +4099,8 @@
      "secondsToKillOne": 150.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.4,
-     "ammoPerKill": 5.0,
-     "ammoPerKillInSwarm": 5.0,
+     "ammoPerKill": 50.0,
+     "ammoPerKillInSwarm": 50.0,
      "fireLevel": 1
     },
     {
@@ -4131,8 +4131,8 @@
      "secondsToKillOne": 171.4,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 0.7,
-     "ammoPerKill": 17.2,
-     "ammoPerKillInSwarm": 8.6,
+     "ammoPerKill": 57.33,
+     "ammoPerKillInSwarm": 28.67,
      "fireLevel": 1
     },
     {
@@ -4266,8 +4266,8 @@
      "secondsToKillOne": 218.2,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.3,
-     "ammoPerKill": 30.0,
-     "ammoPerKillInSwarm": 30.0,
+     "ammoPerKill": 100.0,
+     "ammoPerKillInSwarm": 100.0,
      "fireLevel": 1
     },
     {
@@ -4382,8 +4382,8 @@
      "secondsToKillOne": 600.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.1,
-     "ammoPerKill": 40.0,
-     "ammoPerKillInSwarm": 40.0,
+     "ammoPerKill": 200.0,
+     "ammoPerKillInSwarm": 200.0,
      "fireLevel": 1
     },
     {
@@ -4443,10 +4443,10 @@
     "secondsToKillOne": 23.8,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 5.0,
-    "ammoPerKill": 2.4,
-    "ammoPerKillInSwarm": 1.2,
+    "ammoPerKill": 8.0,
+    "ammoPerKillInSwarm": 4.0,
     "fireLevel": 1,
-    "reason": "Arrow tower with iron arrow: 21 a hit against 500 hp, 24 hits, 23.8 s each, 2.4 ammo a kill"
+    "reason": "Arrow tower with iron arrow: 21 a hit against 500 hp, 24 hits, 23.8 s each, 8 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:archer",
@@ -4539,8 +4539,8 @@
      "secondsToKillOne": 23.8,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 5.0,
-     "ammoPerKill": 2.4,
-     "ammoPerKillInSwarm": 1.2,
+     "ammoPerKill": 8.0,
+     "ammoPerKillInSwarm": 4.0,
      "fireLevel": 1
     },
     {
@@ -4555,8 +4555,8 @@
      "secondsToKillOne": 31.2,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 1.9,
-     "ammoPerKill": 1.07,
-     "ammoPerKillInSwarm": 1.07,
+     "ammoPerKill": 10.67,
+     "ammoPerKillInSwarm": 10.67,
      "fireLevel": 1
     },
     {
@@ -4738,8 +4738,8 @@
      "secondsToKillOne": 125.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.5,
-     "ammoPerKill": 8.33,
-     "ammoPerKillInSwarm": 8.33,
+     "ammoPerKill": 41.67,
+     "ammoPerKillInSwarm": 41.67,
      "fireLevel": 1
     },
     {
@@ -4829,10 +4829,10 @@
     "secondsToKillOne": 225.0,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 0.3,
-    "ammoPerKill": 7.5,
-    "ammoPerKillInSwarm": 7.5,
+    "ammoPerKill": 75.0,
+    "ammoPerKillInSwarm": 75.0,
     "fireLevel": 1,
-    "reason": "Arrow tower with stone arrow: 16 a hit against 3600 hp, 225 hits, 225 s each, 7.5 ammo a kill"
+    "reason": "Arrow tower with stone arrow: 16 a hit against 3600 hp, 225 hits, 225 s each, 75 ammo a kill"
    },
    "bestUnit": null,
    "bestHero": null,
@@ -4860,8 +4860,8 @@
      "secondsToKillOne": 225.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.3,
-     "ammoPerKill": 7.5,
-     "ammoPerKillInSwarm": 7.5,
+     "ammoPerKill": 75.0,
+     "ammoPerKillInSwarm": 75.0,
      "fireLevel": 1
     },
     {
@@ -4892,8 +4892,8 @@
      "secondsToKillOne": 257.1,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 0.5,
-     "ammoPerKill": 25.8,
-     "ammoPerKillInSwarm": 12.9,
+     "ammoPerKill": 86.0,
+     "ammoPerKillInSwarm": 43.0,
      "fireLevel": 1
     },
     {
@@ -4972,8 +4972,8 @@
      "secondsToKillOne": 327.3,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.2,
-     "ammoPerKill": 45.0,
-     "ammoPerKillInSwarm": 45.0,
+     "ammoPerKill": 150.0,
+     "ammoPerKillInSwarm": 150.0,
      "fireLevel": 1
     },
     {
@@ -5068,8 +5068,8 @@
      "secondsToKillOne": 900.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.1,
-     "ammoPerKill": 60.0,
-     "ammoPerKillInSwarm": 60.0,
+     "ammoPerKill": 300.0,
+     "ammoPerKillInSwarm": 300.0,
      "fireLevel": 1
     },
     {
@@ -5318,8 +5318,8 @@
      "secondsToKillOne": 1363.6,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.0,
-     "ammoPerKill": 187.5,
-     "ammoPerKillInSwarm": 187.5,
+     "ammoPerKill": 625.0,
+     "ammoPerKillInSwarm": 625.0,
      "fireLevel": 1
     },
     {
@@ -5424,8 +5424,8 @@
      "secondsToKillOne": 3750.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.0,
-     "ammoPerKill": 125.0,
-     "ammoPerKillInSwarm": 125.0,
+     "ammoPerKill": 1250.0,
+     "ammoPerKillInSwarm": 1250.0,
      "fireLevel": 1
     },
     {
@@ -5456,8 +5456,8 @@
      "secondsToKillOne": 4285.7,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 0.0,
-     "ammoPerKill": 428.6,
-     "ammoPerKillInSwarm": 214.3,
+     "ammoPerKill": 1428.67,
+     "ammoPerKillInSwarm": 714.33,
      "fireLevel": 1
     },
     {
@@ -5514,8 +5514,8 @@
      "secondsToKillOne": 15000.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.0,
-     "ammoPerKill": 1000.0,
-     "ammoPerKillInSwarm": 1000.0,
+     "ammoPerKill": 5000.0,
+     "ammoPerKillInSwarm": 5000.0,
      "fireLevel": 1
     },
     {
@@ -5568,10 +5568,10 @@
     "secondsToKillOne": 2.2,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 53.4,
-    "ammoPerKill": 0.4,
-    "ammoPerKillInSwarm": 0.2,
+    "ammoPerKill": 0.67,
+    "ammoPerKillInSwarm": 0.33,
     "fireLevel": 2,
-    "reason": "Ballista mast with iron: 60 a hit against 90 hp, 2 hits, 2.2 s each, 0.4 ammo a kill"
+    "reason": "Ballista mast with iron: 60 a hit against 90 hp, 2 hits, 2.2 s each, 0.67 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:archer",
@@ -5641,8 +5641,8 @@
      "secondsToKillOne": 2.2,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 53.4,
-     "ammoPerKill": 0.4,
-     "ammoPerKillInSwarm": 0.2,
+     "ammoPerKill": 0.67,
+     "ammoPerKillInSwarm": 0.33,
      "fireLevel": 2
     },
     {
@@ -5673,8 +5673,8 @@
      "secondsToKillOne": 3.8,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 16.0,
-     "ammoPerKill": 0.13,
-     "ammoPerKillInSwarm": 0.13,
+     "ammoPerKill": 1.33,
+     "ammoPerKillInSwarm": 1.33,
      "fireLevel": 1
     },
     {
@@ -5689,8 +5689,8 @@
      "secondsToKillOne": 4.3,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 28.0,
-     "ammoPerKill": 0.5,
-     "ammoPerKillInSwarm": 0.25,
+     "ammoPerKill": 1.67,
+     "ammoPerKillInSwarm": 0.83,
      "fireLevel": 1
     },
     {
@@ -5782,8 +5782,8 @@
      "secondsToKillOne": 8.2,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 7.3,
-     "ammoPerKill": 1.2,
-     "ammoPerKillInSwarm": 1.2,
+     "ammoPerKill": 4.0,
+     "ammoPerKillInSwarm": 4.0,
      "fireLevel": 1
     },
     {
@@ -5798,8 +5798,8 @@
      "secondsToKillOne": 15.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 4.0,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 1.0,
+     "ammoPerKill": 5.0,
+     "ammoPerKillInSwarm": 5.0,
      "fireLevel": 1
     },
     {
@@ -6000,8 +6000,8 @@
      "secondsToKillOne": 2.9,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 42.0,
-     "ammoPerKill": 0.3,
-     "ammoPerKillInSwarm": 0.15,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -6048,8 +6048,8 @@
      "secondsToKillOne": 3.8,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 16.0,
-     "ammoPerKill": 0.13,
-     "ammoPerKillInSwarm": 0.13,
+     "ammoPerKill": 1.33,
+     "ammoPerKillInSwarm": 1.33,
      "fireLevel": 1
     },
     {
@@ -6171,8 +6171,8 @@
      "secondsToKillOne": 5.5,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 11.0,
-     "ammoPerKill": 0.8,
-     "ammoPerKillInSwarm": 0.8,
+     "ammoPerKill": 2.67,
+     "ammoPerKillInSwarm": 2.67,
      "fireLevel": 1
     },
     {
@@ -6266,8 +6266,8 @@
      "secondsToKillOne": 15.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 4.0,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 1.0,
+     "ammoPerKill": 5.0,
+     "ammoPerKillInSwarm": 5.0,
      "fireLevel": 1
     },
     {
@@ -6322,10 +6322,10 @@
     "secondsToKillOne": 6.7,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 18.0,
-    "ammoPerKill": 0.7,
-    "ammoPerKillInSwarm": 0.35,
+    "ammoPerKill": 2.33,
+    "ammoPerKillInSwarm": 1.17,
     "fireLevel": 1,
-    "reason": "Arrow tower with iron arrow: 21 a hit against 140 hp, 7 hits, 6.7 s each, 0.7 ammo a kill"
+    "reason": "Arrow tower with iron arrow: 21 a hit against 140 hp, 7 hits, 6.7 s each, 2.33 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:pyromancer",
@@ -6400,8 +6400,8 @@
      "secondsToKillOne": 6.7,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 18.0,
-     "ammoPerKill": 0.7,
-     "ammoPerKillInSwarm": 0.35,
+     "ammoPerKill": 2.33,
+     "ammoPerKillInSwarm": 1.17,
      "fireLevel": 1
     },
     {
@@ -6464,8 +6464,8 @@
      "secondsToKillOne": 8.5,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 7.1,
-     "ammoPerKill": 1.2,
-     "ammoPerKillInSwarm": 1.2,
+     "ammoPerKill": 4.0,
+     "ammoPerKillInSwarm": 4.0,
      "fireLevel": 1
     },
     {
@@ -6480,8 +6480,8 @@
      "secondsToKillOne": 8.8,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 6.9,
-     "ammoPerKill": 0.3,
-     "ammoPerKillInSwarm": 0.3,
+     "ammoPerKill": 3.0,
+     "ammoPerKillInSwarm": 3.0,
      "fireLevel": 1
     },
     {
@@ -6647,8 +6647,8 @@
      "secondsToKillOne": 35.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 1.7,
-     "ammoPerKill": 2.33,
-     "ammoPerKillInSwarm": 2.33,
+     "ammoPerKill": 11.67,
+     "ammoPerKillInSwarm": 11.67,
      "fireLevel": 1
     },
     {
@@ -6866,8 +6866,8 @@
      "secondsToKillOne": 1.7,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 36.0,
-     "ammoPerKill": 0.07,
-     "ammoPerKillInSwarm": 0.07,
+     "ammoPerKill": 0.67,
+     "ammoPerKillInSwarm": 0.67,
      "fireLevel": 1
     },
     {
@@ -6940,8 +6940,8 @@
      "secondsToKillOne": 2.9,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 42.0,
-     "ammoPerKill": 0.3,
-     "ammoPerKillInSwarm": 0.15,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -7020,8 +7020,8 @@
      "secondsToKillOne": 3.6,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 16.5,
-     "ammoPerKill": 0.5,
-     "ammoPerKillInSwarm": 0.5,
+     "ammoPerKill": 1.67,
+     "ammoPerKillInSwarm": 1.67,
      "fireLevel": 1
     },
     {
@@ -7078,8 +7078,8 @@
      "secondsToKillOne": 6.7,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 9.0,
-     "ammoPerKill": 0.47,
-     "ammoPerKillInSwarm": 0.47,
+     "ammoPerKill": 2.33,
+     "ammoPerKillInSwarm": 2.33,
      "fireLevel": 1
     },
     {
@@ -7319,8 +7319,8 @@
      "secondsToKillOne": 12.1,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 5.0,
-     "ammoPerKill": 1.7,
-     "ammoPerKillInSwarm": 1.7,
+     "ammoPerKill": 5.67,
+     "ammoPerKillInSwarm": 5.67,
      "fireLevel": 1
     },
     {
@@ -7335,8 +7335,8 @@
      "secondsToKillOne": 12.5,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 4.8,
-     "ammoPerKill": 0.43,
-     "ammoPerKillInSwarm": 0.43,
+     "ammoPerKill": 4.33,
+     "ammoPerKillInSwarm": 4.33,
      "fireLevel": 1,
      "measured": {
       "count": 10,
@@ -7380,8 +7380,8 @@
      "secondsToKillOne": 14.3,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 8.4,
-     "ammoPerKill": 1.5,
-     "ammoPerKillInSwarm": 0.75,
+     "ammoPerKill": 5.0,
+     "ammoPerKillInSwarm": 2.5,
      "fireLevel": 1,
      "measured": {
       "count": 10,
@@ -7567,8 +7567,8 @@
      "secondsToKillOne": 50.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 1.2,
-     "ammoPerKill": 3.33,
-     "ammoPerKillInSwarm": 3.33,
+     "ammoPerKill": 16.67,
+     "ammoPerKillInSwarm": 16.67,
      "fireLevel": 1,
      "measured": {
       "count": 10,

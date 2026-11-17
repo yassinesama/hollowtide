@@ -8,6 +8,11 @@ namespace Hollowtide.UI
     public class WorldPointer
     {
         readonly RectTransform arrow;
+        // A ring of gold dots on the ground where a guided step sends a unit (17 Nov, design: the mage's place at the gate was not
+        // marked). The caller projects the ground circle; each dot sits on one of its points.
+        public const int MarkDots = 20;
+        readonly Image[] mark = new Image[MarkDots];
+        public bool Marking => mark[0].gameObject.activeSelf;
         public bool Showing => arrow.gameObject.activeSelf;
 
         public WorldPointer(Transform parent)
@@ -25,6 +30,29 @@ namespace Hollowtide.UI
             }
             Stroke(10, 56, 0); Stroke(10, 28, 40); Stroke(10, 28, -40);
             arrow.gameObject.SetActive(false);
+            for (int i = 0; i < MarkDots; i++)
+            {
+                mark[i] = UiKit.Image("place mark", parent, UiKit.Gold, UiKit.Circle);
+                mark[i].raycastTarget = false;
+                mark[i].rectTransform.sizeDelta = new Vector2(9, 9);
+                var edge = mark[i].gameObject.AddComponent<Outline>();
+                edge.effectColor = new Color(0, 0, 0, 0.8f); edge.effectDistance = new Vector2(1, -1);
+                mark[i].gameObject.SetActive(false);
+            }
+        }
+
+        // Every frame: the ground circle's points in screen pixels (MarkDots of them), or null to hide.
+        public void RefreshMark(Vector2[] screen)
+        {
+            float pulse = 1f + 0.25f * Mathf.Sin(Time.unscaledTime * 5f);
+            for (int i = 0; i < MarkDots; i++)
+            {
+                bool on = screen != null;
+                if (mark[i].gameObject.activeSelf != on) mark[i].gameObject.SetActive(on);
+                if (!on) continue;
+                mark[i].rectTransform.position = screen[i];
+                mark[i].rectTransform.localScale = Vector3.one * pulse;
+            }
         }
 
         // Every frame: the building's top in screen pixels, or null to hide.

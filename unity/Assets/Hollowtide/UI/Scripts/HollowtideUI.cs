@@ -1208,6 +1208,8 @@ namespace Hollowtide.UI
 
         // The tutorial's drawn key: what this step allows that the one before did not, until the player uses it.
         KeyHint keyHint;
+        readonly Vector2[] placeRing = new Vector2[WorldPointer.MarkDots];
+        const float PlaceRingMetres = 2f;
         WorldPointer worldPointer;   // the arrow on the map over a guided step's building (16 Nov)
         public KeyHint Keys => keyHint;   // shots
         string hintStep;
@@ -1270,6 +1272,19 @@ namespace Hollowtide.UI
                     var q = cam.WorldToScreenPoint(Ghost.Ground(t.spot, 2.5f)); if (q.z > 0) at = new Vector2(q.x, q.y);
                 }
                 worldPointer?.Refresh(at);
+                // The place the step sends the unit to (sim Place, the gate side): a pulsing ring on the ground, the whole step.
+                Vector2[] ring = null;
+                if (t.Guided && !t.done && cam != null && t.hasPlace)
+                {
+                    ring = placeRing;
+                    for (int i = 0; i < WorldPointer.MarkDots && ring != null; i++)
+                    {
+                        float a = i * Mathf.PI * 2f / WorldPointer.MarkDots;
+                        var q = cam.WorldToScreenPoint(Ghost.Ground(t.place + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * PlaceRingMetres, 0.05f));
+                        if (q.z <= 0) ring = null; else ring[i] = new Vector2(q.x, q.y);
+                    }
+                }
+                worldPointer?.RefreshMark(ring);
             }
             if (!questLog.Plan.HoldsOthers && heldToast != null) { var w = heldToast; heldToast = null; Say(w); }
             // A card opened in a tutorial tells the sim, for a "click the building" step. A new step sends the card already open

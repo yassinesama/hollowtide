@@ -1238,7 +1238,7 @@ namespace Hollowtide.UI
         void TowerRing(UiBuilding b, BarRow row, float alpha)
         {
             if (b == null || row == null || !row.isTower || b.wrecked || Game == null) return;   // the attack ring
-            float r = Game.TryBuildingStats(b.id, ringStats) && ringStats.range > 0f ? ringStats.range : Game.GhostRange(b.kind);
+            float r = b.reach > 0f ? b.reach : Game.TryBuildingStats(b.id, ringStats) && ringStats.range > 0f ? ringStats.range : Game.GhostRange(b.kind);
             if (r <= 0f) r = row.range;
             if (r > 0f)
             {
@@ -1255,10 +1255,13 @@ namespace Hollowtide.UI
         void ReachRings(UiBuilding b, BarRow row, float alpha)
         {
             if (b == null || row == null || b.wrecked) return;
-            if (row.isTower) TowerRing(b, row, alpha);
-            if (row.workRadius > 0f) marks.Ring(b.pos, row.workRadius, GatherRing(alpha));
-            if (row.sight > 0f && row.contentKind == "outpost") marks.Ring(b.pos, row.sight, SightRing(alpha));   // every building sees a little; only a watch post's sight is its job
+            if (row.isTower) { TowerRing(b, row, alpha); return; }
+            // The game's own reach when it says (sim BuildingReach), else content's; its meaning from content's kind.
+            if (row.contentKind == "extractor" || row.workRadius > 0f) { float r = b.reach > 0f ? b.reach : row.workRadius; if (r > 0f) marks.Ring(b.pos, r, GatherRing(alpha)); return; }
+            if (row.contentKind == "outpost") { float r = b.reach > 0f ? b.reach : row.sight; if (r > 0f) marks.Ring(b.pos, r, SightRing(alpha)); return; }   // every building sees a little; only a watch post's sight is its job
+            if (b.reach > 0f) marks.Ring(b.pos, b.reach, SupportRing(alpha));   // a repairer's reach
         }
+        static Color SupportRing(float a) => new Color(0.75f, 0.55f, 1f, a);
 
         // Where tonight comes from: each rift that sends tonight, by compass from the base, new when tonight is its first night
         // (17 Nov, Yassine: "before Night 2, mention to the player that there are going to be attacks on the south wall").

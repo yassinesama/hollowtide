@@ -38,6 +38,9 @@ namespace Hollowtide.UI
     public class UiBuilding
     {
         public int id;
+        // The sim's own reach in metres (17 Nov, sim 1fe0c79 BuildingReach): a tower's range with its bonus, a camp's or
+        // mine's work radius, a repairer's reach, an outpost's sight; 0 none or unknown.
+        public float reach;
         // A frame rising (buildProgress 0 to 1, 1 once it stands) or a thing coming down (takeDownProgress 0 to 1, 0 otherwise).
         public bool rising; public float buildProgress = 1f, takeDownProgress;
         public string kind;

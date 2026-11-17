@@ -1170,13 +1170,7 @@
             "count": 1
           },
           "then": {
-            "do": "night",
-            "enemy": "runner",
-            "count": 30,
-            "groups": 3,
-            "secondsApart": 10,
-            "from": "spawnRight",
-            "text": "Night! A bigger wave. Three towers with stone arrows should hold it."
+            "do": "next"
           },
           "mission": "Ready for flyers",
           "helper": {
@@ -1201,9 +1195,90 @@
           ]
         },
         {
+          "id": "towerFocus",
+          "icon": "Enemies/bone_archer",
+          "text": "Bone archers shoot your towers from afar. Tell a tower to shoot them first.",
+          "pass": {
+            "trigger": "focusSet",
+            "focus": "ranged"
+          },
+          "then": {
+            "do": "night",
+            "enemy": "runner",
+            "count": 30,
+            "groups": 3,
+            "secondsApart": 10,
+            "from": "spawnRight",
+            "text": "Night! Runners first, then archers and bats."
+          },
+          "mission": "Shoot the archers first",
+          "helper": {
+            "kind": "arrowToBuilding",
+            "building": "arrow_tower",
+            "ui": "focus",
+            "text": "Click a tower, then under Focus first pick Ranged."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner",
+            "bar:ballista_mast",
+            "place:ballista_mast",
+            "focus"
+          ]
+        },
+        {
           "id": "hold",
           "icon": "Enemies/runner",
           "text": "Hold until dawn: your towers shoot by themselves, the hero can help.",
+          "pass": {
+            "trigger": "enemiesDead"
+          },
+          "then": {
+            "do": "wave",
+            "enemy": "bone_archer",
+            "count": 4,
+            "groups": 1,
+            "secondsApart": 0,
+            "from": "spawnRight",
+            "text": "Bone archers! The tower set to Ranged shoots them first."
+          },
+          "mission": "Hold until dawn",
+          "helper": {
+            "kind": "arrowToEnemy",
+            "text": "Walk your hero near them to help."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "core:grow",
+            "bar:mine",
+            "place:mine",
+            "bar:combiner",
+            "place:combiner",
+            "bar:ballista_mast",
+            "place:ballista_mast",
+            "focus"
+          ]
+        },
+        {
+          "id": "holdArchers",
+          "icon": "Enemies/bone_archer",
+          "text": "Your Ranged tower picks off the archers. Hold on.",
           "pass": {
             "trigger": "enemiesDead"
           },
@@ -1235,7 +1310,8 @@
             "bar:combiner",
             "place:combiner",
             "bar:ballista_mast",
-            "place:ballista_mast"
+            "place:ballista_mast",
+            "focus"
           ]
         },
         {
@@ -1268,7 +1344,8 @@
             "bar:combiner",
             "place:combiner",
             "bar:ballista_mast",
-            "place:ballista_mast"
+            "place:ballista_mast",
+            "focus"
           ]
         },
         {

@@ -127,21 +127,23 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Valley(false);
             foreach (var item in new[] { "wood", "plank" }) sim.Apply(new DebugGive(item, -100000));
-            sim.Apply(new DebugGive("wood", 40));
+            int campWood = sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding("lumber_camp")].Cost.Count(sim.State.ItemIndex("wood"));   // content tunes it (1af2463: 45)
+            int have = 2 * campWood + campWood / 2;                                            // two camps and a half
+            sim.Apply(new DebugGive("wood", have));
             var bill = sim.Bill("lumber_camp");
-            Assert.Null(bill.Short);                                                            // 15 wood out of 40
-            Assert.Equal(15, bill.Pays["wood"]);
+            Assert.Null(bill.Short);
+            Assert.Equal(campWood, bill.Pays["wood"]);
             var row = sim.PaysInOrder(new[] { "lumber_camp", "lumber_camp", "lumber_camp" });
             output.WriteLine(string.Join(", ", row));
             Assert.Null(row[0]); Assert.Null(row[1]);
-            Assert.Equal("not_enough_wood", row[2]);                                            // the third finds 10 left
-            Assert.Equal(40, sim.World.PileOf(sim.State.ItemIndex("wood")));                    // nothing taken
+            Assert.Equal("not_enough_wood", row[2]);                                            // the third finds half a camp left
+            Assert.Equal(have, sim.World.PileOf(sim.State.ItemIndex("wood")));                  // nothing taken
             sim.Apply(new DebugGive("wood", -100000));
             Assert.Equal(sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding("arrow_tower")].Range + sim.World.TowerRangeAdd, sim.GhostRange("arrow_tower"));
             Assert.Equal(0f, sim.GhostRange("lumber_camp"));
             var none = sim.Bill("lumber_camp");
             Assert.Equal("not_enough_wood", none.Short);
-            Assert.Equal(15, none.Missing["wood"]);
+            Assert.Equal(campWood, none.Missing["wood"]);
         }
 
         /// <summary>Every route the sim proposes between standing pieces is one PlaceBelt takes, or the router says why not.</summary>

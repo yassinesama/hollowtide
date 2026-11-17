@@ -304,6 +304,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Ring_zero_refuses_what_is_above_it()
         {
             var sim = Hollowtide.Game.Sim.Create(G.Map(), RingZero(), 1, new SimOptions { MaxRing = 0, StartLevel = 5 });
+            sim.Apply(new DebugGive("wood", 500));   // content tunes the prices (1af2463: a camp is 45 wood)
             Assert.Equal("unknown_kind", sim.Check(new PlaceBuilding("flame_tower", new Vec2(6, -6), 0)).Reason);
             Assert.Equal("unknown_kind", sim.Apply(new PlaceBuilding("forge", new Vec2(6, -6), 0)).Reason);
             Assert.Equal("resource_locked_iron_ore", sim.Apply(new PlaceBuilding("mine", new Vec2(-3, -17), 0)).Reason); // iron seam: iron ore is above ring 0, named for the screen

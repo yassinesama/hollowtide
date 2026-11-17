@@ -117,7 +117,11 @@ namespace Hollowtide.Game
     public struct ItemShort { public int Item, Short; }
 
     /// <summary>One line of a building card: an item, how many it made and how many it used over the last minute.</summary>
-    public struct ItemRate { public int Item; public float MadePerMinute, NeededPerMinute; }
+    /// <summary>
+    /// Per item, made and used per minute: live over the last minute, and (16 Nov, Yassine: "the theoretical one when it is at full speed") rated,
+    /// what it makes or eats a minute working without pause in its state now (kind, level, node, techs, its recipe's cycle).
+    /// </summary>
+    public struct ItemRate { public int Item; public float MadePerMinute, NeededPerMinute, RatedMadePerMinute, RatedNeededPerMinute; }
 
     /// <summary>A tower's card: shots fired over the last minute, its reach in metres, the most shots a minute its current ammo allows, that ammo's damage a shot.</summary>
     public struct TowerStatsView { public float ShotsPerMinute, Range, MaxShotsPerMinute, DamagePerShot; }
@@ -424,12 +428,59 @@ namespace Hollowtide.Game
         public void BuildingStats(in Building b, List<ItemRate> into)
         {
             into.Clear();
-            if (b.ShotBuckets == null) return;
+            if (b.ShotBuckets == null) { Rated(b, into); return; }   // nothing counted yet: the rated figures alone
             int n = World.RateBuckets;
             for (int item = 0; item < t.Items.Count; item++)
             {
                 int made = LastMinute(b.MadeBuckets, item * n, b.RateBucket), used = LastMinute(b.UsedBuckets, item * n, b.RateBucket);
                 if (made > 0 || used > 0) into.Add(new ItemRate { Item = item, MadePerMinute = made, NeededPerMinute = used });
+            }
+            Rated(b, into);
+        }
+
+        /// <summary>16 Nov: every item this building can make or eat, with its rated rate a minute at full speed, into the list (merged by item).</summary>
+        void Rated(in Building b, List<ItemRate> into)
+        {
+            var w = sim.World;
+            var k = t.Buildings[b.Kind];
+            void Add(int item, float made, float needed)
+            {
+                if (item < 0) return;
+                for (int i = 0; i < into.Count; i++)
+                    if (into[i].Item == item) { var r = into[i]; r.RatedMadePerMinute = Math.Max(r.RatedMadePerMinute, made); r.RatedNeededPerMinute = Math.Max(r.RatedNeededPerMinute, needed); into[i] = r; return; }
+                into.Add(new ItemRate { Item = item, RatedMadePerMinute = made, RatedNeededPerMinute = needed });
+            }
+            switch (k.Role)
+            {
+                case BuildingRole.Extractor:
+                    if (b.NodeSlot >= 0 && b.NodeSlot < w.Nodes.High && w.Nodes.IsAlive(b.NodeSlot))
+                    {
+                        ref readonly Node n = ref w.Nodes.Items[b.NodeSlot];
+                        float sec = n.SecondsPerItem > 0 ? n.SecondsPerItem : k.SecondsPerItem;
+                        Add(n.Item, 60f * (k.FewNodes > 0 ? 1f : w.ExtractSpeedScale) * n.Purity / Math.Max(0.01f, sec), 0);
+                    }
+                    break;
+                case BuildingRole.Refiner:
+                case BuildingRole.Barracks:
+                    foreach (var rec in k.Recipes)
+                    {
+                        float cycles = 60f * (k.Role == BuildingRole.Refiner ? w.RefinerSpeedScale : 1f) / Math.Max(0.01f, rec.Seconds);
+                        for (int i = 0; i < rec.Out.Length; i++) Add(rec.Out[i], rec.OutCount[i] * cycles, 0);
+                        for (int i = 0; i < rec.In.Length; i++) Add(rec.In[i], 0, rec.InCount[i] * cycles);
+                    }
+                    break;
+                case BuildingRole.Tower:
+                    for (int item = 0; item < k.FeedByItem.Length; item++)
+                    {
+                        var f = k.FeedByItem[item];
+                        if (f == null) continue;
+                        float shotsPerMinute = 60f * f.ShotsPerSecond * (b.RateScale > 0 ? b.RateScale : 1f) / Math.Max(0.01f, w.ReloadScale);
+                        Add(item, 0, shotsPerMinute / Math.Max(1, f.ShotsPerItem));
+                    }
+                    break;
+                case BuildingRole.Unloader:
+                    if (b.UnloaderItem >= 0) Add(b.UnloaderItem, 60f / Math.Max(0.01f, k.SecondsPerItem), 0);
+                    break;
             }
         }
 

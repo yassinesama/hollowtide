@@ -105,7 +105,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(card.DamagePerShot > 0 && card.MaxShotsPerMinute > 0);
             G.Run(sim, 20 * 70);                                                                   // a minute and more of nothing: the counts fall away
             sim.State.BuildingStats(sim.World.Buildings.Items[s], rates);
-            Assert.Empty(rates);
+            Assert.All(rates, r => Assert.True(r.MadePerMinute == 0 && r.NeededPerMinute == 0));     // only the rated figures stay (16 Nov)
         }
 
         [Theory]

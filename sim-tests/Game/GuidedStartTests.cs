@@ -611,8 +611,23 @@ namespace Hollowtide.Sim.Tests.Game
                 BeltFrom(sim, hub, t, k == 2 && lay.LongBelt, lay.YFirst, $"hub to tower {k + 1}");
                 Pass(sim, "tower" + (k + 1), 180);
             }
+            if (v.Id == "ballista")                                                             // content (16 Nov): a ballista mast for the bats, belted wood
+            {
+                // A camp of its own beside the base's woods, and the mast touching it: a camp gives into a taker it touches.
+                int ownCamp = PlaceNear(sim, "lumber_camp", new Vec2(-5, 15), c => c.Warning == null && c.InReach > 0);
+                var cp = B(sim, ownCamp).Pos;
+                Hollowtide.Game.Result placed = null;
+                foreach (var off in new[] { new Vec2(2, 0), new Vec2(-2, 0), new Vec2(0, -2), new Vec2(0, 2) })
+                    if ((placed = sim.Apply(new PlaceBuilding("ballista_mast", cp + off, 0) { ByPlayer = true })).Ok) break;
+                Assert.True(placed.Ok, placed.ToString());
+                Pass(sim, "ballista", 10);
+                At(sim, "ballistaFeed");
+                Pass(sim, "ballistaFeed", 120);
+            }
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);
-            Pass(sim, "hold", 150);
+            Assert.True(sim.Apply(new HeroMove(sim.Map.Hearthfire + new Vec2(8, 0))).Ok);             // the hero stands by the fire on the right, where they come
+            Pass(sim, "hold", 300);
+            if (v.Id == "holdBats") Pass(sim, "holdBats", 150);
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);
             At(sim, "dawn2");
             Assert.True(sim.Apply(new TutorialButton("Play")).Ok);
@@ -628,17 +643,17 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_pile_floor_keeps_the_steps_own_action_paid_for()
         {
             const string json = @"{""games"": [{
-  ""name"": ""Floor"", ""map"": ""first"", ""ring"": 0, ""startPile"": {""wood"": 0}, ""pileFloor"": {""wood"": 30}, ""rules"": {""coreCanDie"": false},
+  ""name"": ""Floor"", ""map"": ""first"", ""ring"": 0, ""startPile"": {""wood"": 0}, ""pileFloor"": {""wood"": 100}, ""rules"": {""coreCanDie"": false},
   ""steps"": [{""id"": ""camp"", ""allow"": [""place:lumber_camp""], ""pass"": {""trigger"": ""buildingPlaced"", ""kind"": ""lumber_camp"", ""count"": 3}, ""then"": {""do"": ""openRealGame""}}]}]}";
             var c = G.Content();
             c.Tutorial = JObject.Parse(json);
             var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f });
             sim.Tick();
             int wood = sim.State.ItemIndex("wood");
-            Assert.Equal(30, sim.World.PileOf(wood));
-            PlaceNear(sim, "lumber_camp", new Vec2(-7, 13), r => r.Warning == null);           // 15 wood: down to 15, back to 30 next tick
+            Assert.Equal(100, sim.World.PileOf(wood));
+            PlaceNear(sim, "lumber_camp", new Vec2(-7, 13), r => r.Warning == null);           // a camp's wood taken, back to 100 next tick
             sim.Tick();
-            Assert.Equal(30, sim.World.PileOf(wood));
+            Assert.Equal(100, sim.World.PileOf(wood));
         }
 
         [Fact]

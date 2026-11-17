@@ -676,17 +676,11 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_holy_tower_mends_out_loud_shots_say_where_they_land_and_the_heros_death_is_marked()
+        public void Shots_say_where_they_land_and_the_heros_death_is_marked()   // 17 Nov: the holy tower's mending went with it
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true });
-            foreach (var item in new[] { "wood", "stone", "silver", "block", "frost_crystal" }) sim.Apply(new DebugGive(item, 300));
-            var holy = sim.Apply(new PlaceBuilding("holy_tower", new Vec2(-27, 3), 0));
-            Assert.True(holy.Ok, holy.ToString());
-            var wall = sim.Apply(new PlaceWall(new Vec2(-30, 6), new Vec2(-24, 6), "palisade"));
-            sim.World.Walls.TryResolve(wall.Id, out int ws);
-            sim.World.Walls.items[ws].Hp = 50;
-            var ev = G.Run(sim, 20 * 2);
-            Assert.Contains(ev, e => e.Type == (int)EventType.WallRepaired && e.Id == wall.Id && e.Other == holy.Id && e.Amount > 0);
+            foreach (var item in new[] { "wood", "stone", "silver", "block" }) sim.Apply(new DebugGive(item, 300));
+            System.Collections.Generic.List<SimEvent> ev;
 
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, 4), 0));
             sim.Apply(new DebugFillHoppers());

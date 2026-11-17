@@ -57,30 +57,3 @@ namespace Hollowtide.Sim.Tests.Game
     }
 }
 
-namespace Hollowtide.Sim.Tests.Game
-{
-    // 9 Nov: a cone shot (flame tower, pyromancer) hits at once, so the world draws the jet from the event: Other the aimed enemy, Amount the aim.
-    public class ConeShotEventTests
-    {
-        [Fact]
-        public void A_flame_towers_shot_names_its_target_and_aims_at_it()
-        {
-            var map = G.Map();
-            map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var sim = G.Rich(5, map: map);
-            var tower = sim.Apply(new PlaceBuilding("flame_tower", G.Foot(6, 2, 2), 0));
-            Assert.True(tower.Ok, tower.ToString());
-            G.Run(sim, 20 * 30);
-            sim.World.FillTower(tower.Id, 1f);
-            sim.Apply(new DebugSetPhase("night"));
-            var at = G.Foot(6, 2, 2) + new Vec2(3f, 0);                                           // due east
-            int enemy = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("test_post") >= 0 ? sim.Content.Tables.FindEnemy("test_post") : sim.Content.Tables.FindEnemy("runner"), at, -1);
-            SimEvent? shot = null;
-            for (int t = 0; t < 20 * 5 && shot == null; t++)
-                foreach (var e in sim.Tick().ToArray()) if (e.Type == CoreEvents.ShotFired && e.Id == tower.Id) { shot = e; break; }
-            Assert.True(shot.HasValue, "the flame tower fired");
-            Assert.Equal(enemy, shot.Value.Other);
-            Assert.InRange(shot.Value.Amount, -20f, 20f);                                          // aimed east
-        }
-    }
-}

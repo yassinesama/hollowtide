@@ -595,6 +595,15 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(Phase.Night, (Phase)WaitFor(sim, () => sim.State.Clock.Phase == Phase.Night, 60));
             Pass(sim, "hold", 180);
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            if (v.Id == "repair")                                                               // content (17 Nov): mend the wall the night hurt
+            {
+                int hurt = 0;
+                for (int i = 0; i < sim.World.Walls.High; i++) if (sim.World.Walls.IsAlive(i) && sim.World.Walls.Items[i].Hp < sim.World.Walls.Items[i].MaxHp) hurt = sim.World.Walls.Items[i].Id;
+                Assert.NotEqual(0, hurt);
+                var mend = sim.Apply(new RepairWall(hurt));
+                Assert.True(mend.Ok, mend.ToString());
+                Pass(sim, "repair", 60);
+            }
             At(sim, "dawn1");
             Assert.True(sim.Apply(new TutorialButton("Next")).Ok);
             for (int t = 0; t < 20 * 20 && !v.Finished; t++) sim.Tick();

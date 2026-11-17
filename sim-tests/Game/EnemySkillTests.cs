@@ -299,9 +299,10 @@ namespace Hollowtide.Sim.Tests.Game
                 Still(c, "necromancer"); Still(c, "runner");
                 c.Enemies["necromancer"]["damage"] = 0; c.Enemies["runner"]["damage"] = 0;
                 c.Enemies["necromancer"]["summonEverySeconds"] = 0; c.Enemies["necromancer"]["holdsNight"] = holdsNight;
+                c.Buildings["arrow_tower"]["feeds"]["wood"]["damageKind"] = "holy";   // 17 Nov: no holy tower left; the rule is a tower whose shot hits him doubly
             });
-            foreach (var item in new[] { "silver", "frost_crystal", "iron", "copper", "lapis" }) sim.Apply(new DebugGive(item, 900));
-            var t = sim.Apply(new PlaceBuilding("holy_tower", sim.SnapBuilding(new Vec2(10, 2), 2), 0));
+            foreach (var item in new[] { "silver", "iron", "copper" }) sim.Apply(new DebugGive(item, 900));
+            var t = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(new Vec2(10, 2), 2), 0));   // 17 Nov: the holy tower is gone; any tower's rule
             Assert.True(t.Ok, t.ToString());
             G.Run(sim, 20 * 10);
             sim.World.Buildings.TryResolve(t.Id, out int ts);

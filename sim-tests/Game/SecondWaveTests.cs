@@ -175,7 +175,7 @@ namespace Hollowtide.Sim.Tests.Game
             foreach (var name in new[] { "mire_eel", "drowned", "bone_archer", "carrion_kite", "shield_husk" }) c.Enemies[name]["ring"] = 0;
             c.Enemies["test_swimmer"] = JObject.Parse("{\"behaviour\": \"walker\", \"ring\": 0, \"hp\": 500, \"speed\": 1, \"size\": 0.8, \"damage\": 0, \"swims\": \"also\", \"stationary\": true}");
             c.Enemies["test_post"] = JObject.Parse("{\"behaviour\": \"walker\", \"ring\": 0, \"hp\": 500, \"speed\": 1, \"size\": 0.8, \"damage\": 0, \"stationary\": true}");
-            foreach (var name in new[] { "harpoon_pier", "ballista_mast" }) c.Buildings[name]["ring"] = 0;
+            foreach (var name in new[] { "ballista_mast" }) c.Buildings[name]["ring"] = 0;   // 17 Nov: the harpoon pier is gone
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
             float t = GameContent.TileSize;
@@ -184,7 +184,7 @@ namespace Hollowtide.Sim.Tests.Game
             map.Water.Add(new MapWater { Name = "test_lake", Polygon = new[] { new Vec2(32 * t, -4 * t), new Vec2(36 * t, -4 * t), new Vec2(36 * t, 0), new Vec2(32 * t, 0) } });
             var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
-            foreach (var item in new[] { "wood", "stone", "plank", "block", "iron", "fire_pot" }) sim.Apply(new DebugGive(item, 900));
+            foreach (var item in new[] { "wood", "stone", "plank", "block", "iron" }) sim.Apply(new DebugGive(item, 900));
             return sim;
         }
 
@@ -279,39 +279,6 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 20 * 2);
             Assert.True(sim.World.Enemies.TryResolve(eel, out int s2));
             Assert.NotEqual(0, sim.World.Enemies.chaseId[s2]);                                    // going for a building
-        }
-
-        [Fact]
-        public void A_harpoon_pier_stands_only_across_a_shore()
-        {
-            var sim = Wet();
-            Assert.True(sim.Check(new PlaceBuilding("harpoon_pier", G.Foot(23, 2, 2), 0)).Ok);     // tile 23 land, 24 water
-            Assert.Equal("not_shore", sim.Check(new PlaceBuilding("harpoon_pier", G.Foot(20, 2, 2), 0)).Reason);
-            Assert.Equal("not_shore", sim.Check(new PlaceBuilding("harpoon_pier", G.Foot(24, 2, 2), 0)).Reason);
-            Assert.True(sim.Check(new PlaceBuilding("arrow_tower", G.Foot(20, 2, 2), 0)).Ok);
-            Assert.False(sim.Check(new PlaceBuilding("arrow_tower", G.Foot(23, 2, 2), 0)).Ok);      // anything else stays off the water
-        }
-
-        [Fact]
-        public void The_pier_harpoons_only_swimmers_in_the_water_and_its_barrel_bursts_only_on_the_water()
-        {
-            foreach (string ammo in new[] { "iron", "fire_pot" })
-            {
-                var sim = Wet();
-                var pier = sim.Apply(new PlaceBuilding("harpoon_pier", G.Foot(23, 2, 2), 0));
-                Assert.True(pier.Ok, pier.ToString());
-                G.Run(sim, 20 * 6);
-                sim.World.Buildings.TryResolve(pier.Id, out int ps);
-                var ev0 = new EventBuffer(64);
-                for (int i = 0; i < 5; i++) sim.World.Insert(ref sim.World.Buildings.items[ps], sim.State.ItemIndex(ammo), ev0);
-                int post = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("test_post"), G.T(23, 10), -1);    // on the bank
-                Assert.DoesNotContain(G.Run(sim, 20 * 3), e => e.Type == CoreEvents.ShotFired && e.Id == pier.Id);
-                int swimmer = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("test_swimmer"), G.T(24, 10), -1); // in the river, a tile from it
-                var ev = G.Run(sim, 20 * 6);
-                Assert.Contains(ev, e => e.Type == CoreEvents.ShotFired && e.Id == pier.Id && e.Other == swimmer);
-                Assert.Contains(ev, e => e.Type == CoreEvents.Hit && e.Id == swimmer && e.Amount > 0);
-                Assert.DoesNotContain(ev, e => e.Type == CoreEvents.Hit && e.Id == post);       // the barrel's burst left the bank alone
-            }
         }
 
         /// <summary>Rules 20 and before: from 21 (17 Nov) the wall across its road, in range first, is shot before it ever sees the tower (ArcherWallTests).</summary>

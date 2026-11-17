@@ -54,7 +54,7 @@ namespace Hollowtide.Sim.Tests.Game
         public static int Price(Hollowtide.Game.Sim sim, string building, string item)
             => sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding(building)].Cost.Count(sim.Content.Tables.Items.Find(item));
 
-        static readonly string[] RichItems = { "wood", "stone", "iron", "plank", "block", "coal", "lapis", "arrow", "iron_arrow", "fire_arrow" };
+        static readonly string[] RichItems = { "wood", "stone", "iron", "plank", "block", "coal", "arrow", "iron_arrow" };   // 17 Nov: lapis and fire arrows gone (content)
 
         /// <summary>The one rich sim of the tests: fog off, everything open at this level, 500 of every item a build asks for.</summary>
         public static Hollowtide.Game.Sim Rich(int level = 5, Action<GameContent> tweak = null, MapData map = null)
@@ -152,7 +152,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(0f, M("fire_elemental", DamageKind.Fire));
             Assert.True(M("fire_elemental", DamageKind.Frost) > 1f);
             Assert.Equal(0f, M("ghost", DamageKind.Physical));
-            Assert.True(M("ghost", DamageKind.Holy) > 1f);
+            Assert.True(M("ghost", DamageKind.Lightning) > 1f);  // 17 Nov: the holy tower is gone; ghosts take lightning double
             Assert.True(M("runner", DamageKind.Physical) > 1f);
         }
     }
@@ -212,7 +212,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("unknown_kind", sim.Apply(new PlaceBuilding("castle", new Vec2(-6, -3), 0)).Reason);
             Assert.Equal("no_node", sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(4, 0), 0)).Reason); // no node within its 6 m work circle
             sim.Apply(new DebugGive("block", 3));
-            Assert.Equal("not_enough_iron", sim.Apply(new PlaceBuilding("flame_tower", new Vec2(-6, -4), 0)).Reason); // it costs block 3 and iron 5, there is no iron
+            Assert.Equal("not_enough_iron", sim.Apply(new PlaceBuilding("tesla_tower", new Vec2(-6, -4), 0)).Reason); // it costs block 3 and iron 5 (17 Nov: the flame tower is gone), there is no iron
             Assert.Equal("bad_shape", sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(0, 5), new Vec2(3, 8) })).Reason);
         }
 

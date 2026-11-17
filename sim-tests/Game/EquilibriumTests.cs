@@ -161,9 +161,9 @@ namespace Hollowtide.Sim.Tests.Game
 
             sim.Apply(new DebugGive("block", 20));
             sim.Apply(new DebugGive("iron", 20));
-            var flame = sim.Apply(new PlaceBuilding("flame_tower", new Vec2(6, -6), 0));
+            var flame = sim.Apply(new PlaceBuilding("forge", new Vec2(6, -6), 0));   // 17 Nov: the flame tower is gone; the forge takes coal
             Assert.True(flame.Ok, flame.ToString());
-            Assert.True(sim.Apply(new HeroUnload(flame.Id)).Ok);   // a flame tower takes the coal column
+            Assert.True(sim.Apply(new HeroUnload(flame.Id)).Ok);   // the forge takes the coal column
             G.Run(sim, 20 * 4);
             Assert.Equal(0, sim.State.Hero.StackCounts[1]);
             Assert.Equal(10, sim.State.Hero.StackCounts[0]);         // the arrows stay on his back

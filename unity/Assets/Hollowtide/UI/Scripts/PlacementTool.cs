@@ -35,18 +35,6 @@ namespace Hollowtide.UI
                 if (Mathf.Abs(p.x - b.pos.x) <= half && Mathf.Abs(p.y - b.pos.y) <= half)
                     return new Picked { kind = Kind.Building, id = b.id, pos = b.pos, size = half * 2f, building = b };
             }
-            // Then the drawn model, when bigger than its footprint (17 Nov: what he sees is what he clicks). After every exact
-            // footprint, so a big model never takes a click meant for its neighbour.
-            if (BuildingBox.Drawn != null)
-                foreach (var b in s.buildings)
-                {
-                    var row = catalog.Row(b.kind);
-                    var box = BuildingBox.Of(b.id, b.pos, row != null ? row.size : PlacementTool.Tile);
-                    if (BuildingBox.Holds(box.centre, box.side, p))
-                        return b.id == s.hearthfire.id
-                            ? new Picked { kind = Kind.Hearthfire, id = b.id, pos = b.pos, size = box.side }
-                            : new Picked { kind = Kind.Building, id = b.id, pos = b.pos, size = box.side, building = b };
-                }
             float bestD = 0.55f + Reach;
             foreach (var g in s.beltGaps)
             {
@@ -68,6 +56,18 @@ namespace Hollowtide.UI
                 if (d < bestD || (d == 0f && b.bridge)) { bestD = d; best = new Picked { kind = Kind.Belt, id = b.id, from = b.from, to = b.to, pos = (b.from + b.to) / 2f }; }
             }
             if (best.kind != Kind.None) return best;
+            // Last, the drawn model when bigger than its footprint (17 Nov: what he sees is what he clicks): only a click that hit
+            // no footprint, belt, wall or gap (Yassine could not take down a belt beside the base, 432c752 picked the base).
+            if (BuildingBox.Drawn != null)
+                foreach (var b in s.buildings)
+                {
+                    var row = catalog.Row(b.kind);
+                    var box = BuildingBox.Of(b.id, b.pos, row != null ? row.size : PlacementTool.Tile);
+                    if (BuildingBox.Holds(box.centre, box.side, p))
+                        return b.id == s.hearthfire.id
+                            ? new Picked { kind = Kind.Hearthfire, id = b.id, pos = b.pos, size = box.side }
+                            : new Picked { kind = Kind.Building, id = b.id, pos = b.pos, size = box.side, building = b };
+                }
             foreach (var n in s.nodes)
                 if ((n.pos - p).magnitude <= n.radius)
                     return new Picked { kind = Kind.Node, id = n.id, pos = n.pos, size = n.radius * 2f, node = n };

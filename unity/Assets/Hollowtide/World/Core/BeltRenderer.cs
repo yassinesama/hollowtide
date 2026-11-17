@@ -145,8 +145,30 @@ namespace Hollowtide.World
                 var rot = (dir.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(dir) : Quaternion.identity) * look.Turn;
                 batches[k].Add(Matrix4x4.TRS(WorldKit.ToWorld(x, y, height), rot, look.Scale * ItemScale));
             }
+            // Items hopping off a belt into a tower beside it (17 Nov, sim 017ee9e): a short arc from the tile into the building, smaller
+            // as it goes in, then gone.
+            for (int h = hops.Count - 1; h >= 0; h--)
+            {
+                var hp = hops[h];
+                float t = (Time.time - hp.start) / HopSeconds;
+                if (t >= 1f || hp.kind < 0 || hp.kind >= batches.Count) { hops.RemoveAt(h); continue; }
+                var look = Looks[hp.kind];
+                var from = hp.from + Vector3.up * (Top + look.Lift * ItemScale);
+                var p = Vector3.Lerp(from, hp.to + Vector3.up * 1.2f, t) + Vector3.up * Mathf.Sin(t * Mathf.PI) * 0.8f;
+                var dir = hp.to - hp.from; dir.y = 0f;
+                var rot = (dir.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(dir) : Quaternion.identity) * look.Turn;
+                batches[hp.kind].Add(Matrix4x4.TRS(p, rot, look.Scale * ItemScale * Mathf.Lerp(1f, 0.6f, t)));
+            }
             foreach (var b in batches) b.Draw();
         }
+
+        const float HopSeconds = 0.35f;
+        struct HopItem { public int kind; public Vector3 from, to; public float start; }
+        readonly List<HopItem> hops = new List<HopItem>();
+        public int HopsStarted;   // for the scenes
+        void Hop(int kind, Vector3 from, Vector3 to) { if (hops.Count < 256) { hops.Add(new HopItem { kind = kind, from = from, to = to, start = Time.time }); HopsStarted++; } }
+        void OnEnable() { FeelHooks.ItemHop += Hop; }
+        void OnDisable() { FeelHooks.ItemHop -= Hop; }
 
         void Rebuild(RenderSnapshot s)
         {

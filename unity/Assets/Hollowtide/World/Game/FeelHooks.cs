@@ -22,6 +22,8 @@ namespace Hollowtide.World
         public static event Action<int, string, Vector3> BuildingPlaced;
         // An item came in by belt to a building. (building id, item, building position)
         public static event Action<int, string, Vector3> BeltItemArrived;
+        // 17 Nov: an item leaving a belt tile into a building beside it (item kind index, the tile, the building's middle).
+        public static event Action<int, Vector3, Vector3> ItemHop;
         // A building made an item (a drill, a refiner, a fletcher). (building id, item, building position)
         public static event Action<int, string, Vector3> BuildingProduced;
         // An item really left a maker's or extractor's out stock onto a belt, fork or building (sim's ItemOut, 10 Nov):
@@ -39,6 +41,9 @@ namespace Hollowtide.World
         // The Hearthfire pile grew or shrank. (item, count, from, to): added flies from the hero or
         // the building that brought it to the fire; spent flies from the fire to what was built.
         public static event Action<string, int, Vector3, Vector3> PileAdded;
+        // 17 Nov: the same, with where the items came from (the sim's Id: a building, a belt piece, the hero, 0 none), for checks that
+        // count what one building put into the pile (a belt into the main base).
+        public static event Action<int, string, int> PileAddedFrom;
         public static event Action<string, int, Vector3, Vector3> PileSpent;
         // A node ran out. (node id, item, node position, who emptied it: a drill's id or the hero's)
         public static event Action<int, string, Vector3, int> NodeDry;
@@ -505,6 +510,10 @@ namespace Hollowtide.World
                         break;
                     case EventTypes.ItemArrived:
                         BeltItemArrived?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), buildingAt.TryGetValue(e.Id, out var ba) ? ba : at);
+                        // Sim 017ee9e: a tower's store feed (a belt end or a belt running past its side) gives the belt tile the item left as
+                        // Pos; when that is off the building's middle, the item is drawn hopping in from there (BeltRenderer.Hop).
+                        if (buildingAt.TryGetValue(e.Id, out var into) && new Vector2(into.x - at.x, into.z - at.z).sqrMagnitude > 0.36f)
+                            ItemHop?.Invoke(e.Kind, at, into);
                         break;
                     case EventTypes.ItemOut:
                         BuildingItemOut?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), at);
@@ -536,6 +545,7 @@ namespace Hollowtide.World
                         // From where they came (the hero, a building, a ruin...) to the fire.
                         var from = e.Id == 0 ? fire + Vector3.up * 3f : WorldKit.ToWorld(e.X, e.Y, 1f);
                         PileAdded?.Invoke(Name(sim.ItemNames, e.Kind), e.Other, from, fire);
+                        PileAddedFrom?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), e.Other);
                         break;
                     }
                     case EventTypes.PileSpent:

@@ -2251,6 +2251,18 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(4f);
             Send(new PlaceBuilding { kind = "unloader", pos = new Vector2(hx + 9f, hy - 8f), byPlayer = true }, "unloader");
             yield return new WaitForSeconds(5f);
+            int intoBase = 0;
+            void Into(int from, string item, int n) { if (from == hearthId && item == "wood") intoBase += n; }
+            FeelHooks.PileAddedFrom += Into;
+            // Whichever way the sim takes it in (a store's pile, or the building's own stock with ItemArrived), counted once each.
+            void Arrived(int id, string item, Vector3 at) { if (id == hearthId && item == "wood") intoBase++; }
+            FeelHooks.BeltItemArrived += Arrived;
+            {
+                int store = 0, un = 0;
+                foreach (var b in hud.Game.State.buildings) { if (b.kind == "storehouse") store = b.id; if (b.kind == "unloader") un = b.id; }
+                Debug.Log($"parade {scene}: placed for the base line: storehouse {store}, unloader {un}");
+                if (store == 0 || un == 0) Check("the base line's storehouse and unloader stand", false, $"storehouse {store}, unloader {un}: nothing below can run");
+            }
             string laid = null; int unl = 0; var routePts = new List<Vector2>();
             yield return host.StartCoroutine(AskSim(sim =>
             {
@@ -2283,6 +2295,11 @@ namespace Hollowtide.World
                     Send(new PlaceBuilding { kind = "arrow_tower", pos = at, byPlayer = true }, "tower beside the line");
                 }
                 Debug.Log($"parade {scene}: towers beside the line's leg ({la.x},{la.y})-({lb.x},{lb.y}) at {string.Join(", ", towersBy.ConvertAll(v => $"({v.x},{v.y})"))}");
+                yield return new WaitForSeconds(4f);
+                var found = new List<string>();
+                foreach (var t in towersBy) { int got = 0; foreach (var b in hud.Game.State.buildings) if (b.kind == "arrow_tower" && Vector2.Distance(b.pos, t) < 1.6f) got = b.id; found.Add($"({t.x},{t.y}) {(got != 0 ? got.ToString() : "MISSING")}"); }
+                Debug.Log($"parade {scene}: towers beside the line found: {string.Join(", ", found)}");
+                if (found.Exists(x => x.EndsWith("MISSING"))) Check("both towers beside the line stand", false, string.Join(", ", found));
             }
             yield return new WaitForSeconds(12f);
             UiBelt end = null; float endD = 99f;
@@ -2299,8 +2316,9 @@ namespace Hollowtide.World
             for (int f = 0; f < 30; f++) yield return null;
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "10-belt-into-the-base-side-wood.png"));
             yield return new WaitForEndOfFrame();
-            Check("the belt into the base delivers", end != null && !end.endRefused && !end.deadEnd && itemsAtEnd > 0,
-                end == null ? "no belt end found" : $"last tile ({end.from.x},{end.from.y})-({end.to.x},{end.to.y}), {endD:0.0} m from the base's middle, refused {end.endRefused}, dead end {end.deadEnd}, items on it {itemsAtEnd}");
+            Debug.Log($"parade {scene}: wood the base put into the pile from its belt so far: {intoBase}");
+            Check("the belt into the base delivers", end != null && !end.endRefused && !end.deadEnd && intoBase > 0,
+                end == null ? "no belt end found" : $"last tile ({end.from.x},{end.from.y})-({end.to.x},{end.to.y}), {endD:0.0} m from the base's middle, refused {end.endRefused}, dead end {end.deadEnd}, items seen on it {itemsAtEnd}, wood into the base {intoBase}");
             if (towersBy.Count == 2)
             {
                 string loaded = null;
@@ -2322,7 +2340,8 @@ namespace Hollowtide.World
                 for (int f = 0; f < 30; f++) yield return null;
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "12-belt-past-two-towers-into-the-base.png"));
                 yield return new WaitForEndOfFrame();
-                Check("two towers beside the line are loaded, and the line still reaches the base", loaded != null && loaded.StartsWith("yes") && itemsAtEnd > 0, $"{loaded ?? "no answer"}; items on the base's last tile {itemsAtEnd}");
+                Check("two towers beside the line are loaded, and the line still reaches the base", loaded != null && loaded.StartsWith("yes") && intoBase > 0, $"{loaded ?? "no answer"}; wood into the base {intoBase}");
+                FeelHooks.PileAddedFrom -= Into; FeelHooks.BeltItemArrived -= Arrived;
             }
 
             // 17 Nov, content 77b3db4: planks are back, and the sawmill (3 tiles, in north, out south) with them. One placed west of the
@@ -2359,6 +2378,10 @@ namespace Hollowtide.World
             Spawn("runner", hx, hy + 13f, 8, 1f);
             yield return new WaitForSeconds(2f);
             Spawn("rift_ox", hx + 3f, hy + 24f, 1, 1f);   // 13:14 run: (0, 32) was blocked on the arena
+            yield return new WaitForSeconds(1f);
+            { int oxen = 0, runners = 0; var e2 = Cur.Enemies; for (int i = 0; i < e2.High; i++) if (e2.Alive[i]) { var k = runner.Sim.EnemyNames; string n = e2.Kind[i] < k.Count ? k[e2.Kind[i]] : "?"; if (n == "rift_ox") oxen++; else if (n == "runner") runners++; }
+              Debug.Log($"parade {scene}: out for the charge: {oxen} ox, {runners} runners");
+              if (oxen == 0) Check("an ox is out for the charge", false, "the ox spawn was refused or it died at once: no charge can be seen"); }
             yield return WaitFor(() => charged, 40f);
             var before = new Dictionary<int, (Vector2 p, float hp)>();
             { var e0 = Cur.Enemies; for (int i = 0; i < e0.High; i++) if (e0.Alive[i]) before[i] = (new Vector2(e0.X[i], e0.Y[i]), e0.Hp01[i]); }

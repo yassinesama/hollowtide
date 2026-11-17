@@ -347,8 +347,10 @@ namespace Hollowtide.UI
             public readonly List<Vector2> tiles = new List<Vector2>();
             public readonly List<Vector2> edges = new List<Vector2>();   // wall pieces, by their middles
             public readonly List<int> downs = new List<int>();   // take downs: undo calls them off (12 Nov)
+            // A junction laid over another merge kind swaps it in place (sim b4b62c2): undo lays the old kind back, it does not take it down.
+            public readonly List<(int id, string kind, int rotation)> swaps = new List<(int, string, int)>();
             public float at;
-            public bool Holds(UiState s) => tiles.Count > 0 || edges.Count > 0 || downs.Exists(id => StillComingDown(s, id));
+            public bool Holds(UiState s) => tiles.Count > 0 || edges.Count > 0 || swaps.Exists(w => s.buildings.Exists(b => b.id == w.id)) || downs.Exists(id => StillComingDown(s, id));
         }
 
         static bool StillComingDown(UiState s, int id) =>
@@ -374,6 +376,7 @@ namespace Hollowtide.UI
             if (entry == null && places) { entry = new UndoEntry(); undo.Add(entry); }
             var fresh = new List<Vector2>();
             NewTilesOf(cmd, game.State, fresh);
+            var was = SwappedOut(cmd, game.State);
             pending.Add(shape);
             var used = cmd is MoveBuilding ? null : Row;   // a move is not a use: only what really went down counts
             game.Send(cmd, r =>
@@ -384,7 +387,8 @@ namespace Hollowtide.UI
                     Debug.Log("ui: belt laid differs from sent: sent " + PointsWords(sentLine.points) + " | laid " + PointsWords(r.points));
                 if (r.ok && used != null) catalog.groupPick[used.group] = used.kind;
                 if (r.ok && !(cmd is Remove)) placedSome = true;
-                if (r.ok && entry != null) Note(cmd, r, entry, fresh, game.State);
+                if (r.ok && entry != null && was != null) entry.swaps.Add((was.id, was.kind, was.rotation));
+                else if (r.ok && entry != null) Note(cmd, r, entry, fresh, game.State);
                 OnApplied?.Invoke(cmd, r, at);
                 done?.Invoke(r);
             });
@@ -405,6 +409,15 @@ namespace Hollowtide.UI
                     if (BeltOnTile(s, q) == null && !Holds(s, q)) into.Add(q);
                 }
             }
+        }
+
+        // The piece a building command would swap out: one already standing on the same spot with another kind.
+        static UiBuilding SwappedOut(UiCommand cmd, UiState s)
+        {
+            if (!(cmd is PlaceBuilding pb)) return null;
+            foreach (var b in s.buildings)
+                if ((b.pos - pb.pos).sqrMagnitude < 0.01f && b.kind != pb.kind) return b;
+            return null;
         }
 
         bool Holds(UiState s, Vector2 q)
@@ -434,6 +447,12 @@ namespace Hollowtide.UI
             foreach (var id in entry.downs)
                 if (StillComingDown(s, id)) { game.Send(new CancelTakeDown { id = id }, _ => { }); kept++; }
             int n = 0;
+            foreach (var w in entry.swaps)
+            {
+                var now = s.buildings.Find(b => b.id == w.id);
+                if (now == null || now.kind == w.kind) continue;
+                game.Send(new PlaceBuilding { kind = w.kind, pos = now.pos, rotation = w.rotation, byPlayer = true }, _ => { }); n++;
+            }
             foreach (var mid in entry.edges)
                 foreach (var w in s.walls)
                     if (((w.from + w.to) / 2f - mid).sqrMagnitude < 0.01f) { game.Send(new Remove { id = w.id }, _ => { }); n++; break; }

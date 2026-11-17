@@ -101,6 +101,7 @@ namespace Hollowtide.UI
         public int id; public Vector2 from, to;
         public bool rising; public float buildProgress = 1f, takeDownProgress;
         public bool deadEnd;   // the "to" end touches nothing: items will pile up there
+        public bool endRefused;   // the "to" end touches a building that does not take what comes (17 Nov, asked of sim): jammed there
         public bool bridge;    // rides over another belt on this tile: the tile below has its own row at the same place
     }
     // One item a building eats or makes, over the last minute (sim's ItemRate).

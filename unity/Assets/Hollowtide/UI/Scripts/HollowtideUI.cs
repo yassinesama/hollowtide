@@ -1012,7 +1012,7 @@ namespace Hollowtide.UI
             tech.Refresh(s);
             // The tutorial card sits where this line goes, and it says what comes itself.
             if (Time.frameCount % 30 == 0) top.ShowVersion(VersionPlan.Strip(Game.BuildTime, Game.BuildKind) + (s.nightTrialsOn ? "   Night trials on" : ""), safeRoot);   // which build (13 Nov); the night trials tag (16 Nov)
-            if (Time.frameCount % 30 == 0) top.ShowNight(s.tutorial.active ? "" : s.clock.phase == UiPhase.Night ? NightResultPlan.NightLine(s.clock.day, s.attempt) : NightWords.Line(s.nextNight, Catalog.EnemyName));
+            if (Time.frameCount % 30 == 0) top.ShowNight(s.tutorial.active ? "" : s.clock.phase == UiPhase.Night ? NightResultPlan.NightLine(s.clock.day, s.attempt) : NightWords.Line(s.nextNight, Catalog.EnemyName), s.clock.phase == UiPhase.Night ? null : NightWords.Kinds(s.nextNight));
             bar.Refresh(s);
             bar.Root.gameObject.SetActive(!bar.Empty && (touch == null || touch.DrawerOpen));
             stamps?.Refresh();
@@ -1747,11 +1747,12 @@ namespace Hollowtide.UI
             // read as "lay it here" beside the real route ghost.
             if (tl.active && tl.stalled && !tl.done && tl.isLine && !TopStrip.GuidedGame(s)) marks.Bar(tl.from, tl.to, 0.5f, 0.1f, new Color(1f, 0.85f, 0.3f, 0.8f));
 
-            // A belt that ends in the open: a small yellow post at its end, items will stop there.
+            // A belt that ends in the open: a small yellow post at its end, items will stop there. One that ends at a building
+            // that does not take what comes (17 Nov, a belt into the main base, jammed): the same post, red.
             foreach (var b in s.belts)
             {
-                if (!b.deadEnd || (IsSeen != null && !IsSeen(b.to))) continue;
-                marks.Box(Ghost.Ground(b.to, 0.5f), new Vector3(0.35f, 1f, 0.35f), 0, new Color(1f, 0.8f, 0.2f, 0.9f));
+                if ((!b.deadEnd && !b.endRefused) || (IsSeen != null && !IsSeen(b.to))) continue;
+                marks.Box(Ghost.Ground(b.to, 0.5f), new Vector3(0.35f, 1f, 0.35f), 0, b.endRefused ? new Color(1f, 0.3f, 0.2f, 0.95f) : new Color(1f, 0.8f, 0.2f, 0.9f));
             }
 
             // Broken belt pieces: a dashed red line where the piece was.

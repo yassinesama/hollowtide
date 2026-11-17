@@ -22,6 +22,7 @@ namespace Hollowtide.UI
         // Under the strip: what each item gained and lost over the last game minute.
         readonly Dictionary<string, PileRate> rates = new Dictionary<string, PileRate>();
         readonly Text rateLine;
+        Image rateBack;   // a dark band behind the "a minute" line, so it reads over the world (17 Nov)
         float rateClock;
         string rateMap;
 
@@ -113,7 +114,7 @@ namespace Hollowtide.UI
                 }
             }
             stripRect.sizeDelta = new Vector2(stripRect.sizeDelta.x, tall);
-            nightLine.rectTransform.anchoredPosition = new Vector2(0, -tall - RateLineH);
+            nightBox.anchoredPosition = new Vector2(0, -tall - RateLineH);
             twoRows = true;
             return tall;
         }
@@ -144,11 +145,41 @@ namespace Hollowtide.UI
             float y = -H - 2 - dy;
             if (Mathf.Abs(versionStamp.rectTransform.anchoredPosition.y - y) > 0.5f) versionStamp.rectTransform.anchoredPosition = new Vector2(-10, y);
         }
-        public void ShowNight(string words)
+        const int NightKinds = 6;
+        RectTransform nightBox;
+        string nightTip;
+        readonly List<(Image icon, Text count)> nightIcons = new List<(Image, Text)>();
+
+        // kinds: the coming night's kinds and counts (pictures); null or empty shows the words themselves.
+        public void ShowNight(string words, List<(string kind, int count)> kinds = null)
         {
-            if (nightLine.text != words) nightLine.text = words;
             bool on = words.Length > 0;
-            if (nightLine.gameObject.activeSelf != on) nightLine.gameObject.SetActive(on);
+            if (nightBox.gameObject.activeSelf != on) nightBox.gameObject.SetActive(on);
+            if (!on) return;
+            bool pics = kinds != null && kinds.Count > 0;
+            nightTip = pics ? words : null;
+            string shown = pics ? "Tonight" : words;
+            if (nightLine.text != shown) nightLine.text = shown;
+            nightLine.alignment = pics ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
+            float x = 8f + (pics ? nightLine.preferredWidth + 10f : 0f);
+            for (int i = 0; i < nightIcons.Count; i++)
+            {
+                bool k = pics && i < kinds.Count;
+                nightIcons[i].icon.enabled = k; nightIcons[i].count.enabled = k;
+                if (!k) continue;
+                UiIcons.Apply(nightIcons[i].icon, UiIcons.Group.Enemies, kinds[i].kind, catalog.EnemyColor(kinds[i].kind));
+                nightIcons[i].icon.rectTransform.anchoredPosition = new Vector2(x, 0);
+                nightIcons[i].count.text = kinds[i].count.ToString();
+                nightIcons[i].count.rectTransform.anchoredPosition = new Vector2(x + 24f, 0);
+                x += 24f + Mathf.Max(18f, nightIcons[i].count.preferredWidth) + 12f;
+            }
+            if (pics) nightBox.sizeDelta = new Vector2(x, 28f);
+            else
+            {
+                float w = Mathf.Min(760f, nightLine.preferredWidth + 20f);
+                int lines = Mathf.Max(1, Mathf.CeilToInt((nightLine.preferredWidth + 4f) / 744f));
+                nightBox.sizeDelta = new Vector2(w, 8f + lines * 18f);
+            }
         }
 
         public System.Action OnMusic, OnSounds, OnMenu, OnTech;
@@ -187,13 +218,27 @@ namespace Hollowtide.UI
             stripRoot = strip.transform;
             stripRect = strip.rectTransform;
             strip.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, 2), new Vector2(-12, H));
-            nightLine = UiKit.Label("tonight", canvas, "", 14, UiKit.Text, TextAnchor.MiddleCenter, true);
-            // Wraps to a second line rather than running off the screen (13 Nov, night 5 had 7 kinds); grows downward.
-            nightLine.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -H - RateLineH), new Vector2(760, 20));
+            // On a dark plate (17 Nov: plain text over the world); by day the coming night's kinds as pictures with counts, the
+            // words in the tooltip.
+            var nightPlate = UiKit.Framed("tonight", canvas, UiKit.Panel);
+            nightBox = nightPlate.rectTransform;
+            nightBox.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -H - RateLineH), new Vector2(760, 26));
+            nightLine = UiKit.Label("words", nightBox, "", 14, UiKit.Text, TextAnchor.MiddleCenter, true);
+            nightLine.rectTransform.Place(Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-16, -4));
             nightLine.horizontalOverflow = HorizontalWrapMode.Wrap; nightLine.verticalOverflow = VerticalWrapMode.Overflow;
-            nightLine.alignment = TextAnchor.UpperCenter;   // the second line goes down, never up over the rates
-            nightLine.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);
-            nightLine.gameObject.SetActive(false);
+            nightLine.raycastTarget = false;
+            for (int i = 0; i < NightKinds; i++)
+            {
+                var ic = UiKit.Image("kind", nightBox, Color.white);
+                ic.raycastTarget = false;
+                ic.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(22, 22));
+                var cn = UiKit.Label("count", nightBox, "", 13, UiKit.Text, TextAnchor.MiddleLeft, true);
+                cn.raycastTarget = false;
+                cn.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(34, 22));
+                nightIcons.Add((ic, cn));
+            }
+            UiKit.AddTip(nightPlate.gameObject, () => nightTip);
+            nightBox.gameObject.SetActive(false);
             var t = strip.transform;
 
             // Clock, left.
@@ -271,6 +316,10 @@ namespace Hollowtide.UI
             redExit.callback.AddListener(_ => RedHovered = false);
             redTrig.triggers.Add(redEnter); redTrig.triggers.Add(redExit);
             redBadge.gameObject.SetActive(false);
+            rateBack = UiKit.Image("income back", t, new Color(0.12f, 0.1f, 0.08f, 0.85f));
+            rateBack.raycastTarget = false;
+            rateBack.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -2), new Vector2(10, RateLineH));
+            rateBack.enabled = false;
             rateLine = UiKit.Label("income", t, "", 12, UiKit.Text, TextAnchor.MiddleCenter, true);
             rateLine.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -2), new Vector2(700, RateLineH));
             rateLine.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);
@@ -349,6 +398,7 @@ namespace Hollowtide.UI
             foreach (var item in new List<string>(rates.Keys)) rates[item] = new PileRate();
             rateClock = 0f;
             rateLine.text = "";
+            if (rateBack != null) rateBack.enabled = false;
         }
 
         // Game seconds, so a pause stops the count and 3x speed is still per game minute.
@@ -369,6 +419,9 @@ namespace Hollowtide.UI
                 line.Append(line.Length == 0 ? "a minute: " : "   ").Append(PileRate.Words(catalog.ItemName(item), r.In, r.Out, r.Built));
             }
             rateLine.text = line.ToString();
+            rateBack.enabled = line.Length > 0;
+            rateBack.rectTransform.anchoredPosition = rateLine.rectTransform.anchoredPosition;
+            rateBack.rectTransform.sizeDelta = new Vector2(rateLine.preferredWidth + 16f, RateLineH);
         }
 
         // One cell of the pile row: icon and count, its name on hover. Built once per kind; a kind
@@ -442,7 +495,7 @@ namespace Hollowtide.UI
             }
             float drop = below ? BelowH : 0f;
             rateLine.rectTransform.anchoredPosition = new Vector2(0, -2f - drop);
-            nightLine.rectTransform.anchoredPosition = new Vector2(0, -H - RateLineH - drop);
+            nightBox.anchoredPosition = new Vector2(0, -H - RateLineH - drop);
         }
 
         // For the shots: the row sits on its own line under the strip.
@@ -464,7 +517,7 @@ namespace Hollowtide.UI
                 Low(stripRect);
                 if (pileBelow || twoRows) Low(pileRow);
                 if (!string.IsNullOrEmpty(rateLine.text)) Low(rateLine.rectTransform);
-                Low(nightLine.rectTransform);
+                Low(nightBox);
                 return Screen.height - lowest;
             }
         }
@@ -512,30 +565,14 @@ namespace Hollowtide.UI
                 int n = s.Pile(item);
                 bool on = Known != null ? stripRow.Contains(item) : n > 0;
                 if (go.activeSelf != on) go.SetActive(on);
-                count.text = n.ToString();
+                count.text = gains.TryGetValue(item, out var gn) && gn.total > 0 && Time.unscaledTime - gn.last < 2f ? n + " <color=#7fe07a>+" + gn.total + "</color>" : n.ToString();
                 count.color = n > 0 ? UiKit.Text : UiKit.TextDim;
             }
 
             RatesFrame(s);
 
-            foreach (var kv in gains)
-            {
-                var g = kv.Value;
-                float age = Time.unscaledTime - g.last;
-                bool on = age < 2f && g.total > 0;
-                g.text.enabled = on;
-                if (!on) continue;
-                var cell = pile.Find(p => p.item == kv.Key).go;
-                if (cell == null || !cell.activeSelf) { g.text.enabled = false; continue; }
-                // On its own cell (12 Nov sweep): it drifted 30 px down from the cell's pivot, out of the strip and
-                // under the dusk banner. Now it sits on the cell's middle and rises a few pixels inside it as it fades.
-                var cr = Spotlight.ScreenRect((RectTransform)cell.transform);
-                g.text.rectTransform.position = new Vector3(cr.center.x, cr.center.y + Mathf.Min(age, 1f) * cr.height * 0.2f, 0f);
-                g.text.transform.SetAsLastSibling();
-                g.text.text = "+" + g.total + " " + catalog.ItemName(kv.Key);
-                var col = UiKit.Good; col.a = Mathf.Clamp01(2f - age);
-                g.text.color = col;
-            }
+            // 17 Nov: drawn over the count it read "+5 w54d"; the gain now sits inside the count ("54 +5", above).
+            foreach (var kv in gains) kv.Value.text.enabled = false;
 
             var hf = s.hearthfire;
             fireText.text = hf.lit ? "Level " + hf.level : "Hearthfire out";

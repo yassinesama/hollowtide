@@ -84,6 +84,7 @@ namespace Hollowtide.UI
         readonly Pool<Alarm> alarms;
         readonly Pool<FloatLabel> floatLabels;
         readonly Pool<FloatLabel> warnings;
+        readonly Pool<FloatLabel> locks;   // a rock the main base has not opened: a lock picture and the level (17 Nov)
         readonly List<Floater> floaters = new List<Floater>();
         Camera cam;
 
@@ -100,6 +101,7 @@ namespace Hollowtide.UI
             alarms = new Pool<Alarm>(MakeAlarm, a => a.rect.gameObject);
             floatLabels = new Pool<FloatLabel>(MakeFloatLabel, f => f.rect.gameObject);
             warnings = new Pool<FloatLabel>(MakeWarning, f => f.rect.gameObject);
+            locks = new Pool<FloatLabel>(MakeLock, f => f.rect.gameObject);
         }
 
         Counter MakeCounter()
@@ -164,6 +166,21 @@ namespace Hollowtide.UI
             var t = UiKit.Label("text", back.transform, "", 17, UiKit.Text, TextAnchor.MiddleCenter, true);
             t.rectTransform.Fill();
             return new FloatLabel { rect = back.rectTransform, text = t, back = back };
+        }
+
+        FloatLabel MakeLock()
+        {
+            var back = UiKit.Image("lock", layer, new Color(0.12f, 0.1f, 0.08f, 0.85f));
+            back.raycastTarget = false;
+            back.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(40, 22));
+            var pic = UiKit.Image("pic", back.transform, Color.white);
+            pic.raycastTarget = false;
+            UiIcons.Apply(pic, UiIcons.Group.Controls, "lock", UiKit.Gold);
+            pic.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(2, 0), new Vector2(18, 18));
+            var t = UiKit.Label("level", back.transform, "", 13, UiKit.Gold, TextAnchor.MiddleLeft, true);
+            t.raycastTarget = false;
+            t.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(21, 0), new Vector2(-21, 0));
+            return new FloatLabel { rect = back.rectTransform, text = t };
         }
 
         FloatLabel MakeWarning()
@@ -256,7 +273,7 @@ namespace Hollowtide.UI
         public void Refresh(UiState s, Camera camera)
         {
             cam = camera;
-            counters.Begin(); bars.Begin(); waves.Begin(); alarms.Begin(); floatLabels.Begin(); warnings.Begin();
+            counters.Begin(); bars.Begin(); waves.Begin(); alarms.Begin(); floatLabels.Begin(); warnings.Begin(); locks.Begin();
             if (cam == null) { End(); return; }
             bool night = s.clock.phase == UiPhase.Night;
             int pileTotal = 0;
@@ -442,9 +459,10 @@ namespace Hollowtide.UI
                 if (n.openLevel <= s.hearthfire.level || n.remaining <= 0) continue;
                 if (IsSeen != null && !IsSeen(n.pos)) continue;
                 if (!ToCanvas(Ghost.Ground(n.pos, 1.5f), out var p)) continue;
-                var w = warnings.Take();
-                w.text.text = "Hearthfire level " + n.openLevel;
-                w.rect.sizeDelta = new Vector2(w.text.preferredWidth + 34, 22);
+                // A lock picture and the level, not words (17 Nov, a dozen "Hearthfire level 2" signs on one screen); the words
+                // are in the pointer's line over the rock.
+                var w = locks.Take();
+                w.text.text = n.openLevel.ToString();
                 w.rect.anchoredPosition = p;
             }
         }
@@ -463,10 +481,10 @@ namespace Hollowtide.UI
             return true;
         }
 
-        void HideAllUnder(Rect r) { counters.HideUnder(r); bars.HideUnder(r); waves.HideUnder(r); alarms.HideUnder(r); floatLabels.HideUnder(r); warnings.HideUnder(r); }
+        void HideAllUnder(Rect r) { counters.HideUnder(r); bars.HideUnder(r); waves.HideUnder(r); alarms.HideUnder(r); floatLabels.HideUnder(r); warnings.HideUnder(r); locks.HideUnder(r); }
 
         // Shots: how many tags of this frame overlap r while still showing (0 once HideUnder did its job).
-        public int ShownUnder(Rect r) => counters.CountUnder(r) + bars.CountUnder(r) + waves.CountUnder(r) + alarms.CountUnder(r) + floatLabels.CountUnder(r) + warnings.CountUnder(r);
+        public int ShownUnder(Rect r) => counters.CountUnder(r) + bars.CountUnder(r) + waves.CountUnder(r) + alarms.CountUnder(r) + floatLabels.CountUnder(r) + warnings.CountUnder(r) + locks.CountUnder(r);
 
         // Shots: the words of every "Stuck" tag showing now.
         public List<string> StuckTags()
@@ -480,7 +498,7 @@ namespace Hollowtide.UI
         {
             if (MessageBox is Rect m) HideAllUnder(m);
             if (BannerBox is Rect bb) HideAllUnder(bb);
-            counters.End(); bars.End(); waves.End(); alarms.End(); floatLabels.End(); warnings.End();
+            counters.End(); bars.End(); waves.End(); alarms.End(); floatLabels.End(); warnings.End(); locks.End();
         }
     }
 }

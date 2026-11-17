@@ -17,6 +17,20 @@ namespace Hollowtide.UI
     // dotnet test can check it (make ui-check).
     public static class NightWords
     {
+        // The coming night as kind to total count, in the order they come (17 Nov: pictures in the strip, the line in the tooltip).
+        public static List<(string kind, int count)> Kinds(List<UiNightGroup> groups)
+        {
+            var list = new List<(string kind, int count)>();
+            if (groups == null) return list;
+            foreach (var g in groups)
+            {
+                if (g == null || string.IsNullOrEmpty(g.enemy)) continue;
+                int n = Math.Max(1, g.swarms) * g.count, at = list.FindIndex(x => x.kind == g.enemy);
+                if (at >= 0) list[at] = (g.enemy, list[at].count + n); else list.Add((g.enemy, n));
+            }
+            return list;
+        }
+
         public static string Line(List<UiNightGroup> groups, Func<string, string> name)
         {
             if (groups == null || groups.Count == 0) return "";

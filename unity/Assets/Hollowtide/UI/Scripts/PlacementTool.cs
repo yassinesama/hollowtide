@@ -1197,7 +1197,7 @@ namespace Hollowtide.UI
             {
                 string level = check.reason.Substring("locked_".Length);
                 string ore = check.lockedItem != null ? catalog.ItemName(check.lockedItem) : null;   // the sim's own item (d264560)
-                CursorText = (ore != null ? char.ToUpper(ore[0]) + ore.Substring(1) : "This ore") + " opens at Hearthfire level " + level;
+                CursorText = (ore != null ? char.ToUpper(ore[0]) + ore.Substring(1) : "This ore") + " opens at main base level " + level;
                 CursorColor = UiKit.Bad;
                 return;
             }
@@ -1454,7 +1454,7 @@ namespace Hollowtide.UI
         {
             if (Row.kind != "palisade") return "";
             var stone = catalog.Row("stone");
-            return stone != null && catalog.InRun(stone) && stone.level > catalog.coreLevel ? ". " + stone.label + " opens at Hearthfire level " + stone.level : "";
+            return stone != null && catalog.InRun(stone) && stone.level > catalog.coreLevel ? ". " + stone.label + " opens at main base level " + stone.level : "";
         }
 
         static readonly Color CrossingGhost = new Color(1f, 0.1f, 0.05f, 0.9f);

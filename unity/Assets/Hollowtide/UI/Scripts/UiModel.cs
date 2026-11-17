@@ -240,6 +240,7 @@ namespace Hollowtide.UI
         public Vector2 pos;
         public float hp = 1, maxHp = 1;
         public UiWeapon weapon;
+        public float range;   // how far he hits with the weapon in hand (17 Nov, asked of sim), 0 unknown
         // Where a walk order will really stop him: the closest reachable point to the click
         // (a click in the fog or on rock still walks him there). hasMoveTo is false when he stands.
         public bool hasMoveTo;
@@ -281,6 +282,7 @@ namespace Hollowtide.UI
         public int homeId;   // the barracks that made it, 0 when the game does not say (9 Nov)
         public string focus;  // focus first (sim FocusOf, 11 Nov): a FocusPlan word or an enemy kind, null for none
         public string idle;   // units: why it does nothing (sim Units.Idle, an IdleReason name), null or "None" when busy
+        public float range;   // how far it hits (17 Nov, asked of sim), 0 unknown: its ring when selected
     }
 
     // The map for the minimap: its bounds in sim metres and a grid that matches the fog.

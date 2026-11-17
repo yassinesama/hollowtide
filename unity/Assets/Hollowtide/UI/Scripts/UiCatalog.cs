@@ -31,6 +31,7 @@ namespace Hollowtide.UI
         public static bool WorksTrees(BarRow r) => r.kind == "lumber_camp";
 
         public string kind;          // the sim name: arrow_tower, belt, palisade
+        public string contentKind;   // content's "kind": tower, extractor, refiner, outpost... (LoadBar, 17 Nov)
         public string label;         // what the button says
         public string group;         // Belts, Gather, Refine, Store, Towers, Walls, Tools
         public string hint;          // one line on the tooltip
@@ -179,7 +180,7 @@ namespace Hollowtide.UI
 
         static BarRow RowFrom(BarEntry e, string group)
         {
-            var r = new BarRow { kind = e.name, label = e.label ?? e.name, hint = e.hint ?? "", group = group, level = e.level, ring = e.ring, icon = new Color(0.62f, 0.5f, 0.34f) };
+            var r = new BarRow { kind = e.name, contentKind = e.contentKind, label = e.label ?? e.name, hint = e.hint ?? "", group = group, level = e.level, ring = e.ring, icon = new Color(0.62f, 0.5f, 0.34f) };
             switch (BarPlan.ShapeOf(e))
             {
                 case BarPlan.Shape.Belt: r.mode = PlaceMode.Belt; r.costIsPerMetre = true; break;

@@ -1237,12 +1237,27 @@ namespace Hollowtide.UI
         readonly UiBuildingStats ringStats = new UiBuildingStats();
         void TowerRing(UiBuilding b, BarRow row, float alpha)
         {
-            if (b == null || row == null || !row.isTower || b.wrecked || Game == null) return;
+            if (b == null || row == null || !row.isTower || b.wrecked || Game == null) return;   // the attack ring
             float r = Game.TryBuildingStats(b.id, ringStats) && ringStats.range > 0f ? ringStats.range : Game.GhostRange(b.kind);
             if (r <= 0f) r = row.range;
-            if (r <= 0f) return;
-            marks.Ring(b.pos, r, new Color(1f, 0.55f, 0.2f, alpha));
-            if (row.minRange > 0f) marks.Ring(b.pos, row.minRange, new Color(1f, 0.25f, 0.2f, alpha * 0.8f));
+            if (r > 0f)
+            {
+                marks.Ring(b.pos, r, AttackRing(alpha));
+                if (row.minRange > 0f) marks.Ring(b.pos, row.minRange, new Color(1f, 0.25f, 0.2f, alpha * 0.8f));
+            }
+        }
+
+        // One colour per meaning (17 Nov, Yassine: "I also want to see the range of units as well as building"): attack orange,
+        // gather green, sight blue. A building with a reach shows each of its rings.
+        static Color AttackRing(float a) => new Color(1f, 0.55f, 0.2f, a);
+        static Color GatherRing(float a) => new Color(0.45f, 1f, 0.45f, a);
+        static Color SightRing(float a) => new Color(0.6f, 0.85f, 1f, a);
+        void ReachRings(UiBuilding b, BarRow row, float alpha)
+        {
+            if (b == null || row == null || b.wrecked) return;
+            if (row.isTower) TowerRing(b, row, alpha);
+            if (row.workRadius > 0f) marks.Ring(b.pos, row.workRadius, GatherRing(alpha));
+            if (row.sight > 0f && row.contentKind == "outpost") marks.Ring(b.pos, row.sight, SightRing(alpha));   // every building sees a little; only a watch post's sight is its job
         }
 
         // Where tonight comes from: each rift that sends tonight, by compass from the base, new when tonight is its first night
@@ -1767,7 +1782,7 @@ namespace Hollowtide.UI
                 if (selection.SelectedIsUnit)
                 {
                     for (int i = 0; i < s.unitCount; i++)
-                        if (s.units[i].id == selection.SelectedId) marks.Square(s.units[i].pos, 1.2f, new Color(0.4f, 1f, 0.4f, 0.9f));
+                        if (s.units[i].id == selection.SelectedId) { marks.Square(s.units[i].pos, 1.2f, new Color(0.4f, 1f, 0.4f, 0.9f)); if (s.units[i].range > 0f) marks.Ring(s.units[i].pos, s.units[i].range, AttackRing(0.85f)); }
                 }
                 else
                 {
@@ -1777,7 +1792,7 @@ namespace Hollowtide.UI
                         var row = Catalog.Row(b.kind);
                         var box = BuildingBox.Of(b.id, b.pos, row != null ? row.size : PlacementTool.Tile);
                         marks.Square(box.centre, box.side + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f));
-                        TowerRing(b, row, 0.85f);
+                        ReachRings(b, row, 0.85f);
                         if (b.hasRally) { marks.Bar(b.pos, b.rally, 0.08f, 0.05f, new Color(1f, 0.85f, 0.3f, 0.7f)); marks.Box(Ghost.Ground(b.rally, 0.9f), new Vector3(0.15f, 1.8f, 0.15f), 0, new Color(1f, 0.85f, 0.3f, 0.95f)); }
                     }
                 }
@@ -1824,10 +1839,10 @@ namespace Hollowtide.UI
                 else if (m.thing == GroupThing.Hero) { if (!s.hero.dead) marks.Square(s.hero.pos, 1.4f, new Color(0.4f, 1f, 0.4f, 0.9f)); }
                 else { var b = s.buildings.Find(x => x.id == m.id); if (b != null) { var row = Catalog.Row(b.kind); var box = BuildingBox.Of(b.id, b.pos, row != null ? row.size : PlacementTool.Tile); marks.Square(box.centre, box.side + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f)); } }
             }
-            if (heroPicked && !s.hero.dead) marks.Square(s.hero.pos, 1.4f, new Color(0.4f, 1f, 0.4f, 0.9f));   // clicked on his own (11 Nov)
+            if (heroPicked && !s.hero.dead) { marks.Square(s.hero.pos, 1.4f, new Color(0.4f, 1f, 0.4f, 0.9f)); if (s.hero.range > 0f) marks.Ring(s.hero.pos, s.hero.range, AttackRing(0.85f)); }   // clicked on his own (11 Nov)
             // A hovered tower's reach, lighter than a selected one's (17 Nov, Yassine: "When I click on a turret, I want to see its
             // range. Or even when I hover them").
-            if (hoverBuilding != null && hoverBuilding.id != selection.SelectedId && !Placement.Active) TowerRing(hoverBuilding, Catalog.Row(hoverBuilding.kind), 0.4f);
+            if (hoverBuilding != null && hoverBuilding.id != selection.SelectedId && !Placement.Active) ReachRings(hoverBuilding, Catalog.Row(hoverBuilding.kind), 0.4f);
             HeroRingOn = !s.hero.dead && selection.SelectedId == 0 && !group.Active;
             marks.End();
         }

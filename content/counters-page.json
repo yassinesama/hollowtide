@@ -6,7 +6,6 @@
    "hero:sword"
   ],
   "worst": [
-   "catapult+stone",
    "ballista_mast+wood",
    "ballista_mast+iron"
   ],
@@ -15,7 +14,7 @@
   "how": "Lightning tower with silver: 16 a hit against 30 hp, 2 hits, 3.8 s each, 0.33 ammo a kill in a swarm, hurts 6 of a swarm at once | Pyromancer: 9 a hit against 30 hp, 4 hits, 2.2 s each, hurts 5 of a swarm at once | Hero's sword: 57 a hit against 30 hp, 1 hit, 0.4 s each, hurts 4 of a swarm at once",
   "needsSim": [],
   "measuredFights": {
-   "catapult+stone": "measured: 5 of 10 in 120 s, 2 shots, the defender fell"
+   "catapult+stone": "measured: 10 of 10 in 23.6 s, 4 shots"
   },
   "ring0": "on ring 0 maps it has 16 hp and takes physical x1.0: Arrow tower with wood: 4 a hit against 16 hp, 4 hits, 4 s each, 0.67 ammo a kill; Arrow tower with stone arrow: 16 a hit against 16 hp, 1 hit, 1 s each, 0.17 ammo a kill; Hero's sword: 38 a hit against 16 hp, 1 hit, 0.4 s each"
  },
@@ -129,23 +128,23 @@
    "tesla_tower+silver",
    "catapult+stone",
    "arrow_tower+wood",
+   "volley_tower+wood",
    "ballista_mast+wood",
    "ballista_mast+iron"
   ],
   "measured": true,
   "computed": true,
-  "how": "Arrow tower with stone arrow: measured: killed it in 75.5 s, 75 shots | Knight: 15 a hit against 1200 hp, 80 hits, 100 s each | Hero's sword: 38 a hit against 1200 hp, 32 hits, 26.3 s each",
-  "needsSim": [
-   "volley_tower+wood"
-  ],
+  "how": "Arrow tower with stone arrow: measured: killed it in 75.6 s, 75 shots | Knight: 15 a hit against 1200 hp, 80 hits, 100 s each | Hero's sword: 38 a hit against 1200 hp, 32 hits, 26.3 s each",
+  "needsSim": [],
   "measuredFights": {
-   "arrow_tower+stone_arrow": "measured: killed it in 75.5 s, 75 shots",
-   "arrow_tower+iron_arrow": "measured: killed it in 86.5 s, 86 shots",
-   "tesla_tower+copper": "measured: killed it in 100.2 s, 100 shots",
+   "arrow_tower+stone_arrow": "measured: killed it in 75.6 s, 75 shots",
+   "arrow_tower+iron_arrow": "measured: killed it in 86.6 s, 86 shots",
+   "tesla_tower+copper": "measured: killed it in 100.3 s, 100 shots",
    "arrow_tower+arrow": "measured: did not kill it in 120 s, 119 shots",
    "tesla_tower+silver": "measured: did not kill it in 120 s, 58 shots",
-   "catapult+stone": "measured: did not kill it in 120 s, 24 shots",
-   "arrow_tower+wood": "measured: did not kill it in 120 s, 119 shots"
+   "catapult+stone": "measured: did not kill it in 120 s, 17 shots",
+   "arrow_tower+wood": "measured: did not kill it in 120 s, 119 shots",
+   "volley_tower+wood": "measured: did not kill it in 120 s, 47 shots"
   }
  },
  "rift_ox": {
@@ -191,7 +190,7 @@
    "hero:sword": "measured: did not kill it in 120 s, the defender fell",
    "unit:knight": "measured: did not kill it in 120 s, the defender fell",
    "unit:pyromancer": "measured: did not kill it in 120 s, 7 shots, the defender fell",
-   "catapult+stone": "measured: did not kill it in 120 s, 2 shots, the defender fell"
+   "catapult+stone": "measured: did not kill it in 120 s, 2 shots"
   }
  },
  "ember_drake": {
@@ -201,19 +200,20 @@
    "hero:bow"
   ],
   "worst": [
+   "hero:sword",
    "unit:knight",
+   "unit:pyromancer",
    "ballista_mast+wood",
    "ballista_mast+iron"
   ],
   "measured": true,
   "computed": true,
   "how": "Arrow tower with iron arrow: 21 a hit against 500 hp, 24 hits, 23.8 s each, 4 ammo a kill | Archer: 12 a hit against 500 hp, 42 hits, 41.7 s each | Hero's bow: 30 a hit against 500 hp, 17 hits, 10.4 s each",
-  "needsSim": [
-   "unit:pyromancer"
-  ],
+  "needsSim": [],
   "measuredFights": {
-   "hero:sword": "measured: killed it in 18.9 s, 14 shots",
-   "unit:knight": "measured: did not kill it in 120 s, 30 shots, the defender fell"
+   "hero:sword": "measured: did not kill it in 120 s",
+   "unit:knight": "measured: did not kill it in 120 s, 30 shots, the defender fell",
+   "unit:pyromancer": "measured: did not kill it in 120 s, 3 shots"
   }
  },
  "skull_colossus": {
@@ -316,10 +316,10 @@
   ],
   "measured": true,
   "computed": true,
-  "how": "Catapult with stone: measured: 10 of 10 in 14.2 s, 3 shots | Pyromancer: 6 a hit against 40 hp, 7 hits, 4.4 s each, hurts 5 of a swarm at once | Hero's sword: 57 a hit against 40 hp, 1 hit, 0.6 s each, hurts 4 of a swarm at once",
+  "how": "Catapult with stone: measured: 10 of 10 in 18.4 s, 3 shots | Pyromancer: 6 a hit against 40 hp, 7 hits, 4.4 s each, hurts 5 of a swarm at once | Hero's sword: 57 a hit against 40 hp, 1 hit, 0.6 s each, hurts 4 of a swarm at once",
   "needsSim": [],
   "measuredFights": {
-   "catapult+stone": "measured: 10 of 10 in 14.2 s, 3 shots"
+   "catapult+stone": "measured: 10 of 10 in 18.4 s, 3 shots"
   }
  },
  "shield_husk": {
@@ -336,24 +336,24 @@
    "arrow_tower+arrow",
    "unit:archer",
    "arrow_tower+wood",
+   "volley_tower+wood",
    "ballista_mast+wood",
    "ballista_mast+iron"
   ],
   "measured": true,
   "computed": true,
   "how": "Lightning tower with copper: 18 a hit against 200 hp, 12 hits, 11.1 s each, 12 ammo a kill | Pyromancer: 9 a hit against 200 hp, 23 hits, 14.8 s each",
-  "needsSim": [
-   "volley_tower+wood"
-  ],
+  "needsSim": [],
   "measuredFights": {
-   "hero:sword": "measured: 0 of 10 in 120 s, 17 shots, the defender fell",
-   "hero:bow": "measured: 1 of 10 in 120 s, 30 shots, the defender fell",
+   "hero:sword": "measured: 1 of 10 in 120 s, 20 shots",
+   "hero:bow": "measured: 8 of 10 in 120 s, 59 shots, the defender fell",
    "arrow_tower+stone_arrow": "measured: 0 of 10 in 120 s, 22 shots, the defender fell",
    "arrow_tower+iron_arrow": "measured: 0 of 10 in 120 s, 22 shots, the defender fell",
    "unit:knight": "measured: 0 of 10 in 120 s, 14 shots, the defender fell",
    "arrow_tower+arrow": "measured: 0 of 10 in 120 s, 22 shots, the defender fell",
-   "unit:archer": "measured: 0 of 10 in 120 s, 13 shots, the defender fell",
-   "arrow_tower+wood": "measured: 0 of 10 in 120 s, 22 shots, the defender fell"
+   "unit:archer": "measured: 0 of 10 in 120 s, 20 shots, the defender fell",
+   "arrow_tower+wood": "measured: 0 of 10 in 120 s, 22 shots, the defender fell",
+   "volley_tower+wood": "measured: 0 of 10 in 120 s, 8 shots, the defender fell"
   }
  }
 }

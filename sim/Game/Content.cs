@@ -781,6 +781,7 @@ namespace Hollowtide.Game
                 {
                     k.ShieldArcDegrees = J.F(shield, "arcDegrees", 180);
                     k.ShieldFrontTakes = Math.Max(0f, Math.Min(1f, J.F(shield, "frontTakes", 0)));
+                    k.ShieldBackTakes = Math.Max(0f, J.F(shield, "backTakes", 1));
                     if (shield["blocks"] is JArray blocks) foreach (var bk in blocks) k.ShieldBlocks |= 1 << (int)Damage((string)bk, p.Name + " shield");
                 }
                 k.ShieldBurns = J.B(e, "shieldBurns", false);

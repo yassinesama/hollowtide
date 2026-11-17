@@ -659,14 +659,17 @@ namespace Hollowtide.Core
         /// A shield (the shield husk, 8 Nov): a hit of a kind it blocks, from a shooter standing within its arc round the way it faces, does nothing (a tink,
         /// Bounced). From behind or the side it lands. A shot whose shooter is gone, or a splash with no shooter, lands.
         /// </summary>
-        bool Shielded(int s, EnemyKind k, DamageKind kind)
+        bool Shielded(int s, EnemyKind k, DamageKind kind) => (k.ShieldBlocks & (1 << (int)kind)) != 0 && ShieldSide(s, k) > 0;
+
+        /// <summary>Where a hit from hitSource comes on this enemy's shield: 1 its front arc, -1 its back, 0 no shield standing (or the shooter not known).</summary>
+        int ShieldSide(int s, EnemyKind k)
         {
-            if (k.ShieldArcDegrees <= 0 || Enemies.shieldGone[s] || (k.ShieldBlocks & (1 << (int)kind)) == 0 || !SourcePos(hitSource, out var from)) return false;
+            if (k.ShieldArcDegrees <= 0 || Enemies.shieldGone[s] || !SourcePos(hitSource, out var from)) return 0;
             var to = from - new Vec2(Enemies.x[s], Enemies.y[s]);
-            if (to.LengthSq < 1e-6f) return true;
+            if (to.LengthSq < 1e-6f) return 1;
             var face = new Vec2(Enemies.headX[s], Enemies.headY[s]);
             float cos = (to.x * face.x + to.y * face.y) / (float)Math.Sqrt(to.LengthSq);
-            return cos >= DetMath.Cos(k.ShieldArcDegrees * 0.5f * 3.14159265f / 180f) - 1e-4f;
+            return cos >= DetMath.Cos(k.ShieldArcDegrees * 0.5f * 3.14159265f / 180f) - 1e-4f ? 1 : -1;
         }
 
         /// <summary>Where a shooter stands: a building's centre or a unit (a special one too).</summary>
@@ -695,6 +698,7 @@ namespace Hollowtide.Core
             }
             bool shielded = Shielded(s, k, shot.DamageKind);
             if (shielded) amount *= k.ShieldFrontTakes;   // 17 Nov (Yassine: no one fully immune): the front takes a share, 0 none
+            else if (k.ShieldBackTakes != 1f && ShieldSide(s, k) < 0) amount *= k.ShieldBackTakes;   // 17 Nov: its back is the weak spot
             bool shrugged = ShrugsOff(k, hitSource) || (shielded && amount <= 0f);
             if (shrugged) amount = 0f;
             if (!EnemiesImmortal) Enemies.hp[s] -= amount;

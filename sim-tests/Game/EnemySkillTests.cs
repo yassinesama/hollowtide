@@ -113,6 +113,33 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal((float)frontTakes * bare, front, 2);
         }
 
+        /// <summary>17 Nov (Yassine): the shield husk's back is a weak spot, backTakes times any hit from behind while the shield stands.</summary>
+        [Fact]
+        public void The_shield_husks_back_takes_more()
+        {
+            var sim = Sim(c => { Still(c, "shield_husk"); c.Enemies["shield_husk"]["damage"] = 0; c.Enemies["shield_husk"]["shield"]["backTakes"] = 1.5; c.Enemies["shield_husk"]["immune"] = new Newtonsoft.Json.Linq.JArray(); });
+            var t = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(new Vec2(10, 22), 2), 0));
+            Assert.True(t.Ok, t.ToString());
+            G.Run(sim, 20 * 10);
+            sim.Apply(new DebugFillHoppers());
+            int husk = Enemy(sim, "shield_husk", new Vec2(10, 12));
+            sim.World.Enemies.TryResolve(husk, out int hs);
+            float Hit()
+            {
+                for (int tick = 0; tick < 20 * 10; tick++)
+                {
+                    sim.World.Enemies.headX[hs] = 0; sim.World.Enemies.headY[hs] = -1;   // it faces south, its back to the tower north of it
+                    foreach (var e in sim.Tick().ToArray()) if (e.Type == CoreEvents.Hit && e.Id == husk && e.Other == t.Id) return e.Amount;
+                }
+                return -1f;
+            }
+            float back = Hit();
+            sim.World.Enemies.shieldGone[hs] = true;
+            float bare = Hit();
+            Assert.True(bare > 0);
+            Assert.Equal(1.5f * bare, back, 2);
+        }
+
         [Fact]
         public void A_melee_blow_lands_only_when_its_windup_ends()
         {

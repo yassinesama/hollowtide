@@ -147,11 +147,12 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var t = GameContent.Build(G.Content()).Tables;
             float M(string enemy, DamageKind k) => t.Enemies[t.FindEnemy(enemy)].DamageMultiplier[(int)k];
-            Assert.Equal(0f, M("husk", DamageKind.Physical));   // plain arrows tink off
+            // 17 Nov (Yassine: "no enemy is fully immune any more, only very tanky"): a strong resist, never 0.
+            Assert.InRange(M("husk", DamageKind.Physical), 0.01f, 0.5f);   // plain arrows barely bite
             Assert.True(M("husk", DamageKind.Pierce) > 1f);     // iron arrows pierce
-            Assert.Equal(0f, M("fire_elemental", DamageKind.Fire));
+            Assert.InRange(M("fire_elemental", DamageKind.Fire), 0.01f, 0.5f);
             Assert.True(M("fire_elemental", DamageKind.Frost) > 1f);
-            Assert.Equal(0f, M("bat", DamageKind.Rock));         // 17 Nov: the ghost is gone; the bat is the rock immune one
+            Assert.InRange(M("bat", DamageKind.Rock), 0.01f, 0.5f);
             Assert.True(M("bat", DamageKind.Lightning) > 1f);
             Assert.True(M("runner", DamageKind.Physical) > 1f);
         }

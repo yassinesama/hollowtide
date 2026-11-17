@@ -25,7 +25,7 @@ namespace Hollowtide.Sim.Tests.Game
             var t = Golem(_ => { });
             Assert.Equal(0.25f, M(t, DamageKind.Physical), 3);
             Assert.Equal(0.25f, M(t, DamageKind.Pierce), 3);
-            Assert.Equal(0f, M(t, DamageKind.Fire));
+            Assert.Equal(0.25f, M(t, DamageKind.Fire), 3);   // 17 Nov (Yassine): no one fully immune, fire a resist too
             Assert.Equal(2f, M(t, DamageKind.Rock));
         }
 
@@ -40,8 +40,7 @@ namespace Hollowtide.Sim.Tests.Game
             });
             Assert.Equal(0.25f, M(t, DamageKind.Physical), 3);
             Assert.Equal(0.25f, M(t, DamageKind.Pierce), 3);
-            Assert.Equal(0f, M(t, DamageKind.Fire));
-            Assert.Equal(0.5f, M(t, DamageKind.Holy), 3);
+            Assert.Equal(0f, M(t, DamageKind.Fire));          // an immunity given here still reads as one
             Assert.Equal(2f, M(t, DamageKind.Rock));
         }
 

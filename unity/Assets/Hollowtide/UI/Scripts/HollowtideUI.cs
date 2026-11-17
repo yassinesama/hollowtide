@@ -1252,12 +1252,12 @@ namespace Hollowtide.UI
                 }
                 // "arrowToUnit" (16 Nov, content's "Your fire mage can move: click him, then right click by the gate"): the arrow
                 // over the first unit of the step's kind until one of that kind is selected, then over the step's spot.
-                if (t.Guided && !t.done && cam != null && t.helperKind == "arrowToUnit" && !string.IsNullOrEmpty(t.helperUnit))
+                if (t.Guided && !t.done && cam != null && t.helperKind == "arrowToUnit" && (t.hasSpot || !string.IsNullOrEmpty(t.helperUnit)))
                 {
                     Vector2? world = null;
                     bool picked = false;
                     for (int i = 0; i < s.unitCount; i++)
-                        if (s.units[i].kind == t.helperUnit && selection.SelectedIsUnit && selection.SelectedId == s.units[i].id) { picked = true; break; }
+                        if (selection.SelectedIsUnit && selection.SelectedId == s.units[i].id && (string.IsNullOrEmpty(t.helperUnit) ? t.hasSpot && (s.units[i].pos - t.spot).sqrMagnitude < 4f : s.units[i].kind == t.helperUnit)) { picked = true; break; }
                     // Sim 1e69c97: Spot is the unit itself; the place to send it (the helper's "place", the gate side) is Place.
                     if (picked) { if (t.hasPlace) world = t.place; }
                     else if (t.hasSpot) world = t.spot;

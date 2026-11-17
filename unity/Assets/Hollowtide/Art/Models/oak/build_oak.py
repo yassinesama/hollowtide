@@ -2308,7 +2308,7 @@ def main():
         "belt_water_turn_from_left": build_water_belt("belt_water_turn_from_left", "left"),
         "saw_table": build_saw_table("saw_table"),
         "storehouse_rack": build_rack("storehouse_rack"),
-        "arrow_tower": build_tower("arrow_tower"),
+        # arrow_tower, arrow_tower_stone, catapult: built by feel since 17 Nov (Art/Feel/wood-set); their builders stay for reference
         "lumber_camp": build_lumber_camp("lumber_camp"),
         "mine": build_mine("mine"),
         "mason": build_mason("mason"),
@@ -2319,7 +2319,6 @@ def main():
         "outpost": build_outpost("outpost"),
         "unloader": build_unloader("unloader"),
         "hearthfire": build_hearthfire("hearthfire"),
-        "catapult": build_catapult("catapult"),
         "flame_tower": build_flame_tower("flame_tower"),
         "frost_tower": build_frost_tower("frost_tower"),
         "flame_tower_stone": build_flame_tower("flame_tower", True),
@@ -2335,7 +2334,6 @@ def main():
         "gate_plank": build_gate("gate", "plank"),
         "gate_stone": build_gate("gate", "stone"),
         # Stone upgrades (8 Nov, DESIGN.md "The stone picks"): the same part names and pivots as the oak model.
-        "arrow_tower_stone": build_tower("arrow_tower", True),
         "tesla_tower_stone": build_tesla_tower("tesla_tower", True),
         "holy_tower_stone": build_holy_tower("holy_tower", True),
         "catapult_stone": build_catapult("catapult", True),

@@ -20,5 +20,7 @@
   "buildRadius": 40,
   "nightBuildRadius": 9,
   "winterBuildRadius": 9,
+  "nightShrinkFrom": "winter",
+  "nightShrinkSeconds": 0,
   "respawnSeconds": 20
 }

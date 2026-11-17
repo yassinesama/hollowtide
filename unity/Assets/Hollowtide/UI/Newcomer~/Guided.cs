@@ -440,6 +440,23 @@ namespace Hollowtide.UI.Newcomer
         // A wall of count pieces on open ground near the fire, a row tried at a time; a gate goes into the middle of the last line
         // he laid (wallEdges, content T1: six palisade pieces, then a gate).
         (Vec2 a, Vec2 b)? lastWall;
+        // No belt tile and no building along the line from a to b.
+        bool OpenGround(Vec2 a, Vec2 b)
+        {
+            var st = sim.State;
+            float len = (float)Math.Sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
+            for (float s = 0f; s <= len + 0.01f; s += 0.5f)
+            {
+                float f = len > 0f ? s / len : 0f;
+                float x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f;
+                for (int i = 0; i < st.Belts.High; i++)
+                    if (st.Belts.IsAlive(i)) { var p = st.Belts.Get(i).Pos; if (Math.Abs(p.x - x) < 0.75f && Math.Abs(p.y - y) < 0.75f) return false; }
+                for (int i = 0; i < st.Buildings.High; i++)
+                    if (st.Buildings.IsAlive(i)) { var bd = st.Buildings.Get(i); if (Math.Abs(bd.Pos.x - x) <= bd.Half + 0.5f && Math.Abs(bd.Pos.y - y) <= bd.Half + 0.5f) return false; }
+            }
+            return true;
+        }
+
         bool Wall(string kind, int count, Dictionary<string, int> refusals)
         {
             if (!Once("wall " + kind + " " + count)) return false;
@@ -447,14 +464,29 @@ namespace Hollowtide.UI.Newcomer
             if (kind.StartsWith("gate") && lastWall is (Vec2 a0, Vec2 b0))
             {
                 var mid = new Vec2((a0.x + b0.x) / 2f, (a0.y + b0.y) / 2f);
-                Do(new PlaceWall(new Vec2(mid.x - 0.5f, mid.y), new Vec2(mid.x + 0.5f, mid.y), kind), "a gate in his wall", refusals);
+                bool across = Math.Abs(b0.x - a0.x) >= Math.Abs(b0.y - a0.y);
+                var g0 = across ? new Vec2(mid.x - 0.5f, mid.y) : new Vec2(mid.x, mid.y - 0.5f);
+                var g1 = across ? new Vec2(mid.x + 0.5f, mid.y) : new Vec2(mid.x, mid.y + 0.5f);
+                Do(new PlaceWall(g0, g1, kind), "a gate in his wall", refusals);
                 return true;
+            }
+            // 17 Nov (content, seed 9 with the sawmill): a row north of the fire ran over the sawmill's belt and never counted. The
+            // wall now goes on the right, across the way the right rift comes (spawnRight 34,0), on ground with no belt or
+            // building, then the old rows north and south as a fallback.
+            var tries = new List<(Vec2 a, Vec2 b)>();
+            foreach (float dx in new[] { 8f, 10f, 12f, 6f, 14f })
+            {
+                var a = new Vec2((float)Math.Round(c.x) + dx, (float)Math.Round(c.y) - count / 2f);
+                tries.Add((a, new Vec2(a.x, a.y + count)));
             }
             foreach (float dy in new[] { 8f, -8f, 10f, -10f, 12f, -12f, 6f, -6f })
             {
                 var a = new Vec2((float)Math.Round(c.x) - count / 2f, (float)Math.Round(c.y) + dy);
-                var b = new Vec2(a.x + count, a.y);
-                if (!sim.Check(new PlaceWall(a, b, kind)).Ok) continue;
+                tries.Add((a, new Vec2(a.x + count, a.y)));
+            }
+            foreach (var (a, b) in tries)
+            {
+                if (!OpenGround(a, b) || !sim.Check(new PlaceWall(a, b, kind)).Ok) continue;
                 lastWall = (a, b);
                 Do(new PlaceWall(a, b, kind), "a wall of " + count, refusals);
                 return true;

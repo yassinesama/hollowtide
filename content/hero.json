@@ -14,7 +14,7 @@
   "swordHitsPerSecond": 1.2,
   "swordStaggerSeconds": 0.5,
   "swordDamageKind": "physical",
-  "gatherSecondsPerItem": 1.0,
+  "gatherSecondsPerItem": 0.5,
   "loadSecondsPerItem": 0.2,
   "revealRadius": 20,
   "buildRadius": 40,

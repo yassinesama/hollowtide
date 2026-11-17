@@ -1544,8 +1544,8 @@
           "helper": {
             "kind": "arrowToPlace",
             "place": "grove",
-            "text": "Your hero chops one wood a second.",
-            "touchText": "Your hero chops one wood a second. Tap the tree."
+            "text": "Your hero chops two wood a second.",
+            "touchText": "Your hero chops two wood a second. Tap the tree."
           }
         },
         {

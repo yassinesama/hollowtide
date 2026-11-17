@@ -79,7 +79,7 @@
   "lumber_camp": {
     "displayName": "Lumber camp", "what": "Put it among trees. It cuts the trees around it and puts the wood on a belt.",
     "kind": "extractor", "nodeKinds": ["woods"], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 45}, "stoneUpgradeCost": {"block": 8}, "hp": 400, "tiles": 2,
-    "secondsPerItem": 2.0, "workRadius": 8
+    "secondsPerItem": 1.0, "workRadius": 8
   },
   "mine": {
     "displayName": "Mine", "what": "Put it on rocks. It digs stone, iron ore, coal, copper, lapis or silver and puts it on a belt.",
@@ -164,9 +164,9 @@
     "revealRadius": 14, "seesRiftWithin": 14
   },
 
-  "belt":     {"displayName": "Belt", "what": "Carries things.", "level": 1, "ring": 0, "buildSeconds": 0.5, "costPerTile": {"wood": 0.25}, "speed": 1.5, "spacing": 0.75, "hp": 40},
-  "belt_bridge": {"displayName": "Belt bridge", "what": "Carries a belt over another belt. Laid by itself when you drag across one.", "level": 1, "ring": 0, "buildSeconds": 1, "costPerTile": {"wood": 1}, "speed": 1.5, "spacing": 0.75, "hp": 60},
-  "belt_water": {"displayName": "Water belt", "what": "A belt on piles shod with iron. Lays only over river or lake water. 2 wood, half a block and an iron a tile.", "level": 3, "ring": 1, "buildSeconds": 1, "costPerTile": {"wood": 2, "block": 0.5, "iron": 1}, "speed": 1.5, "spacing": 0.75, "hp": 100, "placement": "water"},
+  "belt":     {"displayName": "Belt", "what": "Carries things.", "level": 1, "ring": 0, "buildSeconds": 0.5, "costPerTile": {"wood": 0.25}, "speed": 2.5, "spacing": 0.75, "hp": 40},
+  "belt_bridge": {"displayName": "Belt bridge", "what": "Carries a belt over another belt. Laid by itself when you drag across one.", "level": 1, "ring": 0, "buildSeconds": 1, "costPerTile": {"wood": 1}, "speed": 2.5, "spacing": 0.75, "hp": 60},
+  "belt_water": {"displayName": "Water belt", "what": "A belt on piles shod with iron. Lays only over river or lake water. 2 wood, half a block and an iron a tile.", "level": 3, "ring": 1, "buildSeconds": 1, "costPerTile": {"wood": 2, "block": 0.5, "iron": 1}, "speed": 2.5, "spacing": 0.75, "hp": 100, "placement": "water"},
   "belt_junction": {"displayName": "Junction", "what": "Belts in on any side, belts out on any side, fair share.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 1}, "hp": 60, "tiles": 1},
   "belt_overflow": {"displayName": "Overflow junction", "what": "Belts in on any side. Everything goes out the front; the rest only when the front is full.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 1}, "hp": 60, "tiles": 1, "kind": "merge", "overflow": true, "front": "south"},
   "walls": {

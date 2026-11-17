@@ -153,35 +153,6 @@
      "fireLevel": 3
     },
     {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 45.0,
-     "multiplier": 1.5,
-     "hitsToKill": 1,
-     "secondsToKillOne": 1.7,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 360.0,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 0.1,
-     "fireLevel": 2,
-     "measured": {
-      "count": 10,
-      "killed": 6,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 2,
-      "hits": 6,
-      "ammoUsed": 2.0,
-      "reachedCore": 0,
-      "defenderFell": true,
-      "note": null
-     },
-     "measuredLine": "measured: 6 of 10 in 120 s, 2 shots, the defender fell"
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -209,6 +180,35 @@
      "ammoPerKill": 0.5,
      "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
+    },
+    {
+     "id": "catapult+fire_pot",
+     "label": "Catapult with fire pot",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 45.0,
+     "multiplier": 1.5,
+     "hitsToKill": 1,
+     "secondsToKillOne": 1.9,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 277.8,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.11,
+     "fireLevel": 2,
+     "measured": {
+      "count": 10,
+      "killed": 6,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 2,
+      "hits": 6,
+      "ammoUsed": 2.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: 6 of 10 in 120 s, 2 shots, the defender fell"
     },
     {
      "id": "holy_tower+silver",
@@ -301,35 +301,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 45.0,
-     "multiplier": 1.5,
-     "hitsToKill": 1,
-     "secondsToKillOne": 3.3,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 180.0,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 0.1,
-     "fireLevel": 2,
-     "measured": {
-      "count": 10,
-      "killed": 6,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 2,
-      "hits": 6,
-      "ammoUsed": 2.0,
-      "reachedCore": 0,
-      "defenderFell": true,
-      "note": null
-     },
-     "measuredLine": "measured: 6 of 10 in 120 s, 2 shots, the defender fell"
-    },
-    {
      "id": "tesla_tower+silver",
      "label": "Lightning tower with silver",
      "kind": "tower",
@@ -346,33 +317,33 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
+     "id": "catapult+ice_pot",
+     "label": "Catapult with ice pot",
      "kind": "tower",
      "works": true,
      "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
+     "damagePerHit": 45.0,
+     "multiplier": 1.5,
      "hitsToKill": 1,
-     "secondsToKillOne": 3.8,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 160.0,
-     "ammoPerKill": 0.5,
-     "ammoPerKillInSwarm": 0.05,
+     "secondsToKillOne": 4.7,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 115.8,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.11,
      "fireLevel": 2,
      "measured": {
       "count": 10,
-      "killed": 5,
+      "killed": 6,
       "allDead": false,
       "seconds": 120.0,
       "shots": 2,
-      "hits": 5,
-      "ammoUsed": 1.0,
+      "hits": 6,
+      "ammoUsed": 2.0,
       "reachedCore": 0,
       "defenderFell": true,
       "note": null
      },
-     "measuredLine": "measured: 5 of 10 in 120 s, 2 shots, the defender fell"
+     "measuredLine": "measured: 6 of 10 in 120 s, 2 shots, the defender fell"
     },
     {
      "id": "arrow_tower+wood",
@@ -405,6 +376,35 @@
      "ammoPerKill": 3.0,
      "ammoPerKillInSwarm": 0.3,
      "fireLevel": 4
+    },
+    {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 1,
+     "secondsToKillOne": 5.2,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 68.6,
+     "ammoPerKill": 0.5,
+     "ammoPerKillInSwarm": 0.08,
+     "fireLevel": 2,
+     "measured": {
+      "count": 10,
+      "killed": 5,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 2,
+      "hits": 5,
+      "ammoUsed": 1.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: 5 of 10 in 120 s, 2 shots, the defender fell"
     },
     {
      "id": "ballista_mast+wood",
@@ -790,21 +790,21 @@
    "comesInSwarms": true,
    "rankedBy": "kills a minute in a swarm of 10",
    "bestTower": {
-    "id": "catapult+ice_pot",
-    "label": "Catapult with ice pot",
+    "id": "frost_tower+lapis",
+    "label": "Frost tower with lapis",
     "kind": "tower",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 60.0,
+    "ring": 1,
+    "damagePerHit": 12.0,
     "multiplier": 2.0,
-    "hitsToKill": 1,
+    "hitsToKill": 5,
     "secondsToKillOne": 5.0,
-    "hurtsAtOnce": 10,
-    "crowdKillsPerMinute": 120.0,
-    "ammoPerKill": 1.0,
-    "ammoPerKillInSwarm": 0.1,
-    "fireLevel": 2,
-    "reason": "Catapult with ice pot: 60 a hit against 60 hp, 1 hit, 5 s each, 0.1 ammo a kill in a swarm, hurts 10 of a swarm at once"
+    "hurtsAtOnce": 8,
+    "crowdKillsPerMinute": 96.0,
+    "ammoPerKill": 5.0,
+    "ammoPerKillInSwarm": 0.62,
+    "fireLevel": 4,
+    "reason": "Frost tower with lapis: 12 a hit against 60 hp, 5 hits, 5 s each, 0.62 ammo a kill in a swarm, hurts 8 of a swarm at once"
    },
    "bestUnit": {
     "id": "unit:knight",
@@ -953,22 +953,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 60.0,
-     "multiplier": 2.0,
-     "hitsToKill": 1,
-     "secondsToKillOne": 5.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 120.0,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 0.1,
-     "fireLevel": 2
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -980,6 +964,22 @@
      "secondsToKillOne": 5.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 12.0
+    },
+    {
+     "id": "catapult+ice_pot",
+     "label": "Catapult with ice pot",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 60.0,
+     "multiplier": 2.0,
+     "hitsToKill": 1,
+     "secondsToKillOne": 7.0,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 77.2,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.11,
+     "fireLevel": 2
     },
     {
      "id": "arrow_tower+arrow",
@@ -1030,22 +1030,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 7.5,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 80.0,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 0.1,
-     "fireLevel": 2
-    },
-    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -1057,6 +1041,22 @@
      "secondsToKillOne": 7.5,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 8.0
+    },
+    {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 2,
+     "secondsToKillOne": 10.5,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 34.3,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.17,
+     "fireLevel": 2
     },
     {
      "id": "arrow_tower+wood",
@@ -1287,22 +1287,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 60.0,
-     "multiplier": 1.5,
-     "hitsToKill": 3,
-     "secondsToKillOne": 12.5,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 48.0,
-     "ammoPerKill": 1.5,
-     "ammoPerKillInSwarm": 0.15,
-     "fireLevel": 2
-    },
-    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -1314,6 +1298,22 @@
      "secondsToKillOne": 12.5,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 4.8
+    },
+    {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 60.0,
+     "multiplier": 1.5,
+     "hitsToKill": 3,
+     "secondsToKillOne": 17.5,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 20.6,
+     "ammoPerKill": 1.5,
+     "ammoPerKillInSwarm": 0.25,
+     "fireLevel": 2
     },
     {
      "id": "frost_tower+lapis",
@@ -1340,11 +1340,11 @@
      "damagePerHit": 30.0,
      "multiplier": 1.0,
      "hitsToKill": 5,
-     "secondsToKillOne": 25.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 24.0,
+     "secondsToKillOne": 35.0,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 15.4,
      "ammoPerKill": 5.0,
-     "ammoPerKillInSwarm": 0.5,
+     "ammoPerKillInSwarm": 0.56,
      "fireLevel": 2
     },
     {
@@ -1585,22 +1585,6 @@
      "fireLevel": 3
     },
     {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 60.0,
-     "multiplier": 2.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 3.3,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 180.0,
-     "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 0.2,
-     "fireLevel": 2
-    },
-    {
      "id": "arrow_tower+fire_arrow",
      "label": "Arrow tower with fire arrow",
      "kind": "tower",
@@ -1615,6 +1599,22 @@
      "ammoPerKill": 0.83,
      "ammoPerKillInSwarm": 0.83,
      "fireLevel": 1
+    },
+    {
+     "id": "catapult+fire_pot",
+     "label": "Catapult with fire pot",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 60.0,
+     "multiplier": 2.0,
+     "hitsToKill": 2,
+     "secondsToKillOne": 3.9,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 138.9,
+     "ammoPerKill": 2.0,
+     "ammoPerKillInSwarm": 0.22,
+     "fireLevel": 2
     },
     {
      "id": "unit:pyromancer",
@@ -1739,22 +1739,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 10.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 60.0,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 0.1,
-     "fireLevel": 2
-    },
-    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -1766,6 +1750,22 @@
      "secondsToKillOne": 10.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 6.0
+    },
+    {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 2,
+     "secondsToKillOne": 14.0,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 25.7,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.17,
+     "fireLevel": 2
     },
     {
      "id": "arrow_tower+wood",
@@ -1852,10 +1852,10 @@
     "multiplier": 1.5,
     "hitsToKill": 2,
     "secondsToKillOne": 2.13,
-    "hurtsAtOnce": 10,
-    "crowdKillsPerMinute": 154.3,
+    "hurtsAtOnce": 9,
+    "crowdKillsPerMinute": 119.1,
     "ammoPerKill": 2.0,
-    "ammoPerKillInSwarm": 0.2,
+    "ammoPerKillInSwarm": 0.22,
     "fireLevel": 2,
     "measured": {
      "count": 10,
@@ -1915,10 +1915,10 @@
      "multiplier": 1.5,
      "hitsToKill": 2,
      "secondsToKillOne": 2.13,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 154.3,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 119.1,
      "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 0.2,
+     "ammoPerKillInSwarm": 0.22,
      "fireLevel": 2,
      "measured": {
       "count": 10,
@@ -1960,10 +1960,10 @@
      "multiplier": 1.0,
      "hitsToKill": 3,
      "secondsToKillOne": 2.85,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 51.4,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 33.1,
      "ammoPerKill": 3.0,
-     "ammoPerKillInSwarm": 0.3,
+     "ammoPerKillInSwarm": 0.33,
      "fireLevel": 2,
      "measured": {
       "count": 10,
@@ -2264,22 +2264,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 80.0,
-     "multiplier": 2.0,
-     "hitsToKill": 8,
-     "secondsToKillOne": 37.5,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 16.0,
-     "ammoPerKill": 4.0,
-     "ammoPerKillInSwarm": 0.4,
-     "fireLevel": 2
-    },
-    {
      "id": "tesla_tower+silver",
      "label": "Lightning tower with silver",
      "kind": "tower",
@@ -2294,6 +2278,22 @@
      "ammoPerKill": 25.0,
      "ammoPerKillInSwarm": 4.17,
      "fireLevel": 4
+    },
+    {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 80.0,
+     "multiplier": 2.0,
+     "hitsToKill": 8,
+     "secondsToKillOne": 52.4,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 6.9,
+     "ammoPerKill": 4.0,
+     "ammoPerKillInSwarm": 0.67,
+     "fireLevel": 2
     },
     {
      "id": "hero:sword",
@@ -2664,38 +2664,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 60.0,
-     "multiplier": 1.5,
-     "hitsToKill": 8,
-     "secondsToKillOne": 37.5,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 16.0,
-     "ammoPerKill": 4.0,
-     "ammoPerKillInSwarm": 0.4,
-     "fireLevel": 2
-    },
-    {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 15,
-     "secondsToKillOne": 37.5,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 16.0,
-     "ammoPerKill": 15.0,
-     "ammoPerKillInSwarm": 1.5,
-     "fireLevel": 2
-    },
-    {
      "id": "arrow_tower+fire_arrow",
      "label": "Arrow tower with fire arrow",
      "kind": "tower",
@@ -2728,6 +2696,22 @@
      "fireLevel": 1
     },
     {
+     "id": "catapult+fire_pot",
+     "label": "Catapult with fire pot",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 15,
+     "secondsToKillOne": 43.7,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 12.3,
+     "ammoPerKill": 15.0,
+     "ammoPerKillInSwarm": 1.67,
+     "fireLevel": 2
+    },
+    {
      "id": "unit:pyromancer",
      "label": "Pyromancer",
      "kind": "unit",
@@ -2739,6 +2723,22 @@
      "secondsToKillOne": 50.0,
      "hurtsAtOnce": 5,
      "crowdKillsPerMinute": 6.0
+    },
+    {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 60.0,
+     "multiplier": 1.5,
+     "hitsToKill": 8,
+     "secondsToKillOne": 52.4,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 6.9,
+     "ammoPerKill": 4.0,
+     "ammoPerKillInSwarm": 0.67,
+     "fireLevel": 2
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -2789,22 +2789,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 15,
-     "secondsToKillOne": 75.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 8.0,
-     "ammoPerKill": 15.0,
-     "ammoPerKillInSwarm": 1.5,
-     "fireLevel": 2
-    },
-    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -2829,6 +2813,22 @@
      "secondsToKillOne": 75.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.8
+    },
+    {
+     "id": "catapult+ice_pot",
+     "label": "Catapult with ice pot",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 15,
+     "secondsToKillOne": 104.9,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 5.1,
+     "ammoPerKill": 15.0,
+     "ammoPerKillInSwarm": 1.67,
+     "fireLevel": 2
     },
     {
      "id": "arrow_tower+arrow",
@@ -3233,10 +3233,10 @@
      "multiplier": 1.0,
      "hitsToKill": 40,
      "secondsToKillOne": 117.1,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 6.0,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 4.6,
      "ammoPerKill": 40.0,
-     "ammoPerKillInSwarm": 4.0,
+     "ammoPerKillInSwarm": 4.44,
      "fireLevel": 2,
      "measured": {
       "count": 1,
@@ -3324,35 +3324,6 @@
      "measuredLine": "measured: did not kill it in 120 s, 58 shots"
     },
     {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 30,
-     "secondsToKillOne": 150.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 4.0,
-     "ammoPerKill": 15.0,
-     "ammoPerKillInSwarm": 1.5,
-     "fireLevel": 2,
-     "measured": {
-      "count": 1,
-      "killed": 0,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 24,
-      "hits": 23,
-      "ammoUsed": 12.0,
-      "reachedCore": 0,
-      "defenderFell": false,
-      "note": null
-     },
-     "measuredLine": "measured: did not kill it in 120 s, 24 shots"
-    },
-    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -3395,6 +3366,35 @@
      "measuredLine": "measured: did not kill it in 120 s, 119 shots"
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 30,
+     "secondsToKillOne": 209.8,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 1.7,
+     "ammoPerKill": 15.0,
+     "ammoPerKillInSwarm": 2.5,
+     "fireLevel": 2,
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 24,
+      "hits": 23,
+      "ammoUsed": 12.0,
+      "reachedCore": 0,
+      "defenderFell": false,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, 24 shots"
+    },
+    {
      "id": "catapult+ice_pot",
      "label": "Catapult with ice pot",
      "kind": "tower",
@@ -3403,11 +3403,11 @@
      "damagePerHit": 30.0,
      "multiplier": 1.0,
      "hitsToKill": 40,
-     "secondsToKillOne": 200.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 3.0,
+     "secondsToKillOne": 279.7,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 1.9,
      "ammoPerKill": 40.0,
-     "ammoPerKillInSwarm": 4.0,
+     "ammoPerKillInSwarm": 4.44,
      "fireLevel": 2,
      "measured": {
       "count": 1,
@@ -3715,22 +3715,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 67,
-     "secondsToKillOne": 166.7,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 3.6,
-     "ammoPerKill": 67.0,
-     "ammoPerKillInSwarm": 6.7,
-     "fireLevel": 2
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -3771,6 +3755,22 @@
      "ammoPerKill": 41.67,
      "ammoPerKillInSwarm": 41.67,
      "fireLevel": 1
+    },
+    {
+     "id": "catapult+fire_pot",
+     "label": "Catapult with fire pot",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 67,
+     "secondsToKillOne": 194.4,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 2.8,
+     "ammoPerKill": 67.0,
+     "ammoPerKillInSwarm": 7.44,
+     "fireLevel": 2
     },
     {
      "id": "unit:pyromancer",
@@ -3818,22 +3818,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 50,
-     "secondsToKillOne": 250.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 2.4,
-     "ammoPerKill": 25.0,
-     "ammoPerKillInSwarm": 2.5,
-     "fireLevel": 2
-    },
-    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -3863,6 +3847,22 @@
      "fireLevel": 4
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 50,
+     "secondsToKillOne": 349.7,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 1.0,
+     "ammoPerKill": 25.0,
+     "ammoPerKillInSwarm": 4.17,
+     "fireLevel": 2
+    },
+    {
      "id": "catapult+ice_pot",
      "label": "Catapult with ice pot",
      "kind": "tower",
@@ -3871,11 +3871,11 @@
      "damagePerHit": 30.0,
      "multiplier": 1.0,
      "hitsToKill": 67,
-     "secondsToKillOne": 333.3,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 1.8,
+     "secondsToKillOne": 466.2,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 1.2,
      "ammoPerKill": 67.0,
-     "ammoPerKillInSwarm": 6.7,
+     "ammoPerKillInSwarm": 7.44,
      "fireLevel": 2
     },
     {
@@ -4059,35 +4059,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 90.0,
-     "multiplier": 3.0,
-     "hitsToKill": 27,
-     "secondsToKillOne": 133.3,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 4.5,
-     "ammoPerKill": 27.0,
-     "ammoPerKillInSwarm": 2.7,
-     "fireLevel": 2,
-     "measured": {
-      "count": 1,
-      "killed": 0,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 2,
-      "hits": 0,
-      "ammoUsed": 2.0,
-      "reachedCore": 0,
-      "defenderFell": true,
-      "note": null
-     },
-     "measuredLine": "measured: did not kill it in 120 s, 2 shots, the defender fell"
-    },
-    {
      "id": "arrow_tower+stone_arrow",
      "label": "Arrow tower with stone arrow",
      "kind": "tower",
@@ -4152,6 +4123,35 @@
      "fireLevel": 3
     },
     {
+     "id": "catapult+ice_pot",
+     "label": "Catapult with ice pot",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 90.0,
+     "multiplier": 3.0,
+     "hitsToKill": 27,
+     "secondsToKillOne": 186.5,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 2.9,
+     "ammoPerKill": 27.0,
+     "ammoPerKillInSwarm": 3.0,
+     "fireLevel": 2,
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 2,
+      "hits": 0,
+      "ammoUsed": 2.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, 2 shots, the defender fell"
+    },
+    {
      "id": "flame_tower+fire_pot",
      "label": "Flame tower with fire pot",
      "kind": "tower",
@@ -4200,35 +4200,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 80,
-     "secondsToKillOne": 200.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 3.0,
-     "ammoPerKill": 80.0,
-     "ammoPerKillInSwarm": 8.0,
-     "fireLevel": 2,
-     "measured": {
-      "count": 1,
-      "killed": 0,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 2,
-      "hits": 0,
-      "ammoUsed": 2.0,
-      "reachedCore": 0,
-      "defenderFell": true,
-      "note": null
-     },
-     "measuredLine": "measured: did not kill it in 120 s, 2 shots, the defender fell"
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -4269,6 +4240,35 @@
      "ammoPerKill": 50.0,
      "ammoPerKillInSwarm": 50.0,
      "fireLevel": 1
+    },
+    {
+     "id": "catapult+fire_pot",
+     "label": "Catapult with fire pot",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 80,
+     "secondsToKillOne": 233.2,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 2.3,
+     "ammoPerKill": 80.0,
+     "ammoPerKillInSwarm": 8.89,
+     "fireLevel": 2,
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 2,
+      "hits": 0,
+      "ammoUsed": 2.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, 2 shots, the defender fell"
     },
     {
      "id": "unit:pyromancer",
@@ -4329,6 +4329,19 @@
      "fireLevel": 4
     },
     {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 8.0,
+     "multiplier": 1.0,
+     "hitsToKill": 300,
+     "secondsToKillOne": 300.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.2
+    },
+    {
      "id": "catapult+stone",
      "label": "Catapult with stone",
      "kind": "tower",
@@ -4337,11 +4350,11 @@
      "damagePerHit": 40.0,
      "multiplier": 1.0,
      "hitsToKill": 60,
-     "secondsToKillOne": 300.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 2.0,
+     "secondsToKillOne": 419.6,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 0.9,
      "ammoPerKill": 30.0,
-     "ammoPerKillInSwarm": 3.0,
+     "ammoPerKillInSwarm": 5.0,
      "fireLevel": 2,
      "measured": {
       "count": 1,
@@ -4356,19 +4369,6 @@
       "note": null
      },
      "measuredLine": "measured: did not kill it in 120 s, 2 shots, the defender fell"
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 300,
-     "secondsToKillOne": 300.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.2
     },
     {
      "id": "arrow_tower+wood",
@@ -4608,22 +4608,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+ice_pot",
-     "label": "Catapult with ice pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 60.0,
-     "multiplier": 2.0,
-     "hitsToKill": 9,
-     "secondsToKillOne": 41.7,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 14.4,
-     "ammoPerKill": 9.0,
-     "ammoPerKillInSwarm": 0.9,
-     "fireLevel": 2
-    },
-    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -4661,6 +4645,22 @@
       "note": null
      },
      "measuredLine": "measured: did not kill it in 120 s, 30 shots, the defender fell"
+    },
+    {
+     "id": "catapult+ice_pot",
+     "label": "Catapult with ice pot",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 60.0,
+     "multiplier": 2.0,
+     "hitsToKill": 9,
+     "secondsToKillOne": 58.3,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 9.3,
+     "ammoPerKill": 9.0,
+     "ammoPerKillInSwarm": 1.0,
+     "fireLevel": 2
     },
     {
      "id": "arrow_tower+arrow",
@@ -4719,11 +4719,11 @@
      "damagePerHit": 40.0,
      "multiplier": 1.0,
      "hitsToKill": 13,
-     "secondsToKillOne": 62.5,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 9.6,
+     "secondsToKillOne": 87.4,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 4.1,
      "ammoPerKill": 6.5,
-     "ammoPerKillInSwarm": 0.65,
+     "ammoPerKillInSwarm": 1.08,
      "fireLevel": 2
     },
     {
@@ -4945,22 +4945,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 120,
-     "secondsToKillOne": 300.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 2.0,
-     "ammoPerKill": 120.0,
-     "ammoPerKillInSwarm": 12.0,
-     "fireLevel": 2
-    },
-    {
      "id": "arrow_tower+fire_arrow",
      "label": "Arrow tower with fire arrow",
      "kind": "tower",
@@ -4975,6 +4959,22 @@
      "ammoPerKill": 75.0,
      "ammoPerKillInSwarm": 75.0,
      "fireLevel": 1
+    },
+    {
+     "id": "catapult+fire_pot",
+     "label": "Catapult with fire pot",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 120,
+     "secondsToKillOne": 349.9,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 1.5,
+     "ammoPerKill": 120.0,
+     "ammoPerKillInSwarm": 13.33,
+     "fireLevel": 2
     },
     {
      "id": "arrow_tower+arrow",
@@ -5009,22 +5009,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 90,
-     "secondsToKillOne": 450.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 1.3,
-     "ammoPerKill": 45.0,
-     "ammoPerKillInSwarm": 4.5,
-     "fireLevel": 2
-    },
-    {
      "id": "frost_tower+lapis",
      "label": "Frost tower with lapis",
      "kind": "tower",
@@ -5041,6 +5025,22 @@
      "fireLevel": 4
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 90,
+     "secondsToKillOne": 629.4,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 0.6,
+     "ammoPerKill": 45.0,
+     "ammoPerKillInSwarm": 7.5,
+     "fireLevel": 2
+    },
+    {
      "id": "catapult+ice_pot",
      "label": "Catapult with ice pot",
      "kind": "tower",
@@ -5049,11 +5049,11 @@
      "damagePerHit": 30.0,
      "multiplier": 1.0,
      "hitsToKill": 120,
-     "secondsToKillOne": 600.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 1.0,
+     "secondsToKillOne": 839.2,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 0.6,
      "ammoPerKill": 120.0,
-     "ammoPerKillInSwarm": 12.0,
+     "ammoPerKillInSwarm": 13.33,
      "fireLevel": 2
     },
     {
@@ -5278,22 +5278,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 500,
-     "secondsToKillOne": 1250.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 0.5,
-     "ammoPerKill": 500.0,
-     "ammoPerKillInSwarm": 50.0,
-     "fireLevel": 2
-    },
-    {
      "id": "hero:sword",
      "label": "Hero's sword",
      "kind": "hero",
@@ -5321,6 +5305,22 @@
      "ammoPerKill": 312.5,
      "ammoPerKillInSwarm": 312.5,
      "fireLevel": 1
+    },
+    {
+     "id": "catapult+fire_pot",
+     "label": "Catapult with fire pot",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 500,
+     "secondsToKillOne": 1457.7,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 0.4,
+     "ammoPerKill": 500.0,
+     "ammoPerKillInSwarm": 55.56,
+     "fireLevel": 2
     },
     {
      "id": "unit:pyromancer",
@@ -5352,22 +5352,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 375,
-     "secondsToKillOne": 1875.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 0.3,
-     "ammoPerKill": 187.5,
-     "ammoPerKillInSwarm": 18.75,
-     "fireLevel": 2
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -5397,6 +5381,22 @@
      "fireLevel": 4
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 375,
+     "secondsToKillOne": 2622.4,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 0.1,
+     "ammoPerKill": 187.5,
+     "ammoPerKillInSwarm": 31.25,
+     "fireLevel": 2
+    },
+    {
      "id": "catapult+ice_pot",
      "label": "Catapult with ice pot",
      "kind": "tower",
@@ -5405,11 +5405,11 @@
      "damagePerHit": 30.0,
      "multiplier": 1.0,
      "hitsToKill": 500,
-     "secondsToKillOne": 2500.0,
-     "hurtsAtOnce": 10,
+     "secondsToKillOne": 3496.5,
+     "hurtsAtOnce": 9,
      "crowdKillsPerMinute": 0.2,
      "ammoPerKill": 500.0,
-     "ammoPerKillInSwarm": 50.0,
+     "ammoPerKillInSwarm": 55.56,
      "fireLevel": 2
     },
     {
@@ -6117,23 +6117,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 30.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 5.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 120.0,
-     "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 0.2,
-     "fireLevel": 2,
-     "unmeasured": "ask sim: swims only: needs water, not measured on the open field"
-    },
-    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -6176,6 +6159,23 @@
      "fireLevel": 1
     },
     {
+     "id": "catapult+fire_pot",
+     "label": "Catapult with fire pot",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 2,
+     "secondsToKillOne": 5.8,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 92.6,
+     "ammoPerKill": 2.0,
+     "ammoPerKillInSwarm": 0.22,
+     "fireLevel": 2,
+     "unmeasured": "ask sim: swims only: needs water, not measured on the open field"
+    },
+    {
      "id": "unit:pyromancer",
      "label": "Pyromancer",
      "kind": "unit",
@@ -6205,23 +6205,6 @@
      "fireLevel": 1
     },
     {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 7.5,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 80.0,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 0.1,
-     "fireLevel": 2,
-     "unmeasured": "ask sim: swims only: needs water, not measured on the open field"
-    },
-    {
      "id": "frost_tower+lapis",
      "label": "Frost tower with lapis",
      "kind": "tower",
@@ -6238,6 +6221,23 @@
      "fireLevel": 4
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 2,
+     "secondsToKillOne": 10.5,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 34.3,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.17,
+     "fireLevel": 2,
+     "unmeasured": "ask sim: swims only: needs water, not measured on the open field"
+    },
+    {
      "id": "catapult+ice_pot",
      "label": "Catapult with ice pot",
      "kind": "tower",
@@ -6246,11 +6246,11 @@
      "damagePerHit": 30.0,
      "multiplier": 1.0,
      "hitsToKill": 2,
-     "secondsToKillOne": 10.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 60.0,
+     "secondsToKillOne": 14.0,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 38.6,
      "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 0.2,
+     "ammoPerKillInSwarm": 0.22,
      "fireLevel": 2,
      "unmeasured": "ask sim: swims only: needs water, not measured on the open field"
     },
@@ -6437,22 +6437,6 @@
      "fireLevel": 3
     },
     {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 45.0,
-     "multiplier": 1.5,
-     "hitsToKill": 4,
-     "secondsToKillOne": 7.8,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 77.1,
-     "ammoPerKill": 4.0,
-     "ammoPerKillInSwarm": 0.4,
-     "fireLevel": 2
-    },
-    {
      "id": "arrow_tower+fire_arrow",
      "label": "Arrow tower with fire arrow",
      "kind": "tower",
@@ -6483,6 +6467,22 @@
      "ammoPerKill": 1.5,
      "ammoPerKillInSwarm": 1.5,
      "fireLevel": 1
+    },
+    {
+     "id": "catapult+fire_pot",
+     "label": "Catapult with fire pot",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 45.0,
+     "multiplier": 1.5,
+     "hitsToKill": 4,
+     "secondsToKillOne": 9.1,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 59.5,
+     "ammoPerKill": 4.0,
+     "ammoPerKillInSwarm": 0.44,
+     "fireLevel": 2
     },
     {
      "id": "holy_tower+silver",
@@ -6588,22 +6588,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 4,
-     "secondsToKillOne": 17.5,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 34.3,
-     "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 0.2,
-     "fireLevel": 2
-    },
-    {
      "id": "frost_tower+lapis",
      "label": "Frost tower with lapis",
      "kind": "tower",
@@ -6620,6 +6604,22 @@
      "fireLevel": 4
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 4,
+     "secondsToKillOne": 24.5,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 14.7,
+     "ammoPerKill": 2.0,
+     "ammoPerKillInSwarm": 0.33,
+     "fireLevel": 2
+    },
+    {
      "id": "catapult+ice_pot",
      "label": "Catapult with ice pot",
      "kind": "tower",
@@ -6628,11 +6628,11 @@
      "damagePerHit": 30.0,
      "multiplier": 1.0,
      "hitsToKill": 5,
-     "secondsToKillOne": 23.3,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 25.7,
+     "secondsToKillOne": 32.6,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 16.5,
      "ammoPerKill": 5.0,
-     "ammoPerKillInSwarm": 0.5,
+     "ammoPerKillInSwarm": 0.56,
      "fireLevel": 2
     },
     {
@@ -6706,34 +6706,21 @@
    "comesInSwarms": true,
    "rankedBy": "kills a minute in a swarm of 10",
    "bestTower": {
-    "id": "catapult+stone",
-    "label": "Catapult with stone",
+    "id": "flame_tower+coal",
+    "label": "Flame tower with coal",
     "kind": "tower",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 80.0,
-    "multiplier": 2.0,
-    "hitsToKill": 1,
-    "secondsToKillOne": 1.42,
+    "ring": 1,
+    "damagePerHit": 10.0,
+    "multiplier": 1.0,
+    "hitsToKill": 4,
+    "secondsToKillOne": 2.9,
     "hurtsAtOnce": 10,
-    "crowdKillsPerMinute": 240.0,
-    "ammoPerKill": 0.5,
-    "ammoPerKillInSwarm": 0.05,
-    "fireLevel": 2,
-    "measured": {
-     "count": 10,
-     "killed": 10,
-     "allDead": true,
-     "seconds": 14.2,
-     "shots": 3,
-     "hits": 10,
-     "ammoUsed": 1.5,
-     "reachedCore": 0,
-     "defenderFell": false,
-     "note": null
-    },
-    "measuredLine": "measured: 10 of 10 in 14.2 s, 3 shots",
-    "reason": "Catapult with stone: measured: 10 of 10 in 14.2 s, 3 shots"
+    "crowdKillsPerMinute": 210.0,
+    "ammoPerKill": 4.0,
+    "ammoPerKillInSwarm": 0.4,
+    "fireLevel": 3,
+    "reason": "Flame tower with coal: 10 a hit against 40 hp, 4 hits, 2.9 s each, 0.4 ammo a kill in a swarm, hurts 10 of a swarm at once"
    },
    "bestUnit": {
     "id": "unit:pyromancer",
@@ -6806,10 +6793,10 @@
      "multiplier": 2.0,
      "hitsToKill": 1,
      "secondsToKillOne": 1.42,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 240.0,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 103.0,
      "ammoPerKill": 0.5,
-     "ammoPerKillInSwarm": 0.05,
+     "ammoPerKillInSwarm": 0.08,
      "fireLevel": 2,
      "measured": {
       "count": 10,
@@ -6835,10 +6822,10 @@
      "multiplier": 1.0,
      "hitsToKill": 2,
      "secondsToKillOne": 1.59,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 180.0,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 138.9,
      "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 0.2,
+     "ammoPerKillInSwarm": 0.22,
      "fireLevel": 2,
      "measured": {
       "count": 10,
@@ -6880,10 +6867,10 @@
      "multiplier": 1.0,
      "hitsToKill": 2,
      "secondsToKillOne": 1.92,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 90.0,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 57.9,
      "ammoPerKill": 2.0,
-     "ammoPerKillInSwarm": 0.2,
+     "ammoPerKillInSwarm": 0.22,
      "fireLevel": 2,
      "measured": {
       "count": 10,
@@ -7292,22 +7279,6 @@
      "fireLevel": 4
     },
     {
-     "id": "catapult+fire_pot",
-     "label": "Catapult with fire pot",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 45.0,
-     "multiplier": 1.5,
-     "hitsToKill": 5,
-     "secondsToKillOne": 11.1,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 54.0,
-     "ammoPerKill": 5.0,
-     "ammoPerKillInSwarm": 0.5,
-     "fireLevel": 2
-    },
-    {
      "id": "arrow_tower+fire_arrow",
      "label": "Arrow tower with fire arrow",
      "kind": "tower",
@@ -7351,6 +7322,22 @@
       "note": null
      },
      "measuredLine": "measured: 0 of 10 in 120 s, 22 shots, the defender fell"
+    },
+    {
+     "id": "catapult+fire_pot",
+     "label": "Catapult with fire pot",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 45.0,
+     "multiplier": 1.5,
+     "hitsToKill": 5,
+     "secondsToKillOne": 13.0,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 41.7,
+     "ammoPerKill": 5.0,
+     "ammoPerKillInSwarm": 0.56,
+     "fireLevel": 2
     },
     {
      "id": "holy_tower+silver",
@@ -7482,22 +7469,6 @@
      "measuredLine": "measured: 0 of 10 in 120 s, 22 shots, the defender fell"
     },
     {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 5,
-     "secondsToKillOne": 25.0,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 24.0,
-     "ammoPerKill": 2.5,
-     "ammoPerKillInSwarm": 0.25,
-     "fireLevel": 2
-    },
-    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -7540,6 +7511,22 @@
      "fireLevel": 4
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 5,
+     "secondsToKillOne": 35.0,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 10.3,
+     "ammoPerKill": 2.5,
+     "ammoPerKillInSwarm": 0.42,
+     "fireLevel": 2
+    },
+    {
      "id": "catapult+ice_pot",
      "label": "Catapult with ice pot",
      "kind": "tower",
@@ -7548,11 +7535,11 @@
      "damagePerHit": 30.0,
      "multiplier": 1.0,
      "hitsToKill": 7,
-     "secondsToKillOne": 33.3,
-     "hurtsAtOnce": 10,
-     "crowdKillsPerMinute": 18.0,
+     "secondsToKillOne": 46.6,
+     "hurtsAtOnce": 9,
+     "crowdKillsPerMinute": 11.6,
      "ammoPerKill": 7.0,
-     "ammoPerKillInSwarm": 0.7,
+     "ammoPerKillInSwarm": 0.78,
      "fireLevel": 2
     },
     {

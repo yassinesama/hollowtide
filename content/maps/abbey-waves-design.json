@@ -1,11 +1,57 @@
 {
+ "chapters": [
+  {
+   "name": "wood",
+   "level": 1,
+   "nights": [
+    0,
+    1,
+    2
+   ]
+  },
+  {
+   "name": "stone",
+   "level": 2,
+   "nights": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "name": "iron and coal",
+   "level": 3,
+   "nights": [
+    6,
+    7,
+    8,
+    9
+   ]
+  }
+ ],
  "version": 1,
- "saved": "2026-11-16T00:00:00Z",
+ "saved": "2026-11-17T01:01:32.510Z",
  "map": "abbey",
  "rifts": [
   "rift_a",
   "rift_b"
  ],
+ "growth": {
+  "countGrowth": 1.2,
+  "strengthGrowth": 1.1,
+  "bossEveryNights": 2,
+  "bossHpGrowth": 1.25,
+  "bossPool": [
+   {
+    "enemy": "rift_ox",
+    "rift": "rift_b"
+   },
+   {
+    "enemy": "ember_drake",
+    "rift": "rift_a"
+   }
+  ]
+ },
  "waves": [
   {
    "night": 0,
@@ -13,7 +59,7 @@
    "rift_a": [
     {
      "enemy": "runner",
-     "count": 6
+     "count": 20
     }
    ],
    "rift_b": []
@@ -24,7 +70,7 @@
    "rift_a": [
     {
      "enemy": "runner",
-     "count": 30
+     "count": 100
     }
    ],
    "rift_b": []
@@ -75,7 +121,7 @@
     {
      "enemy": "ember_drake",
      "count": 1,
-     "hpScale": 1.0
+     "hpScale": 1
     }
    ],
    "rift_b": [
@@ -174,7 +220,7 @@
     {
      "enemy": "rift_ox",
      "count": 1,
-     "hpScale": 1.0
+     "hpScale": 1
     }
    ]
   },
@@ -255,52 +301,6 @@
      "count": 1,
      "hpScale": 1.5
     }
-   ]
-  }
- ],
- "growth": {
-  "countGrowth": 1.2,
-  "strengthGrowth": 1.1,
-  "bossEveryNights": 2,
-  "bossHpGrowth": 1.25,
-  "bossPool": [
-   {
-    "enemy": "rift_ox",
-    "rift": "rift_b"
-   },
-   {
-    "enemy": "ember_drake",
-    "rift": "rift_a"
-   }
-  ]
- },
- "chapters": [
-  {
-   "name": "wood",
-   "level": 1,
-   "nights": [
-    0,
-    1,
-    2
-   ]
-  },
-  {
-   "name": "stone",
-   "level": 2,
-   "nights": [
-    3,
-    4,
-    5
-   ]
-  },
-  {
-   "name": "iron and coal",
-   "level": 3,
-   "nights": [
-    6,
-    7,
-    8,
-    9
    ]
   }
  ],

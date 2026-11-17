@@ -994,6 +994,19 @@ def check_view(folder, label, walk_maps):
             errors.append(f"{bname}: bar group {g} is not in bar.json")
         if "barOrder" in b and not isinstance(b["barOrder"], (int, float)):
             errors.append(f"{bname}: barOrder must be a number")
+    # The bar's letter keys (17 Nov, ui): one capital letter each, no two alike, none of the keys the game keeps for itself.
+    reserved, seen_keys = set("WASDQERHCVMXY"), {}
+    for bname, b in all_rows.items():
+        key = b.get("key")
+        if key is None:
+            continue
+        if not (isinstance(key, str) and len(key) == 1 and key.isupper()):
+            errors.append(f"{bname}: key {key!r} must be one capital letter")
+        elif key in reserved:
+            errors.append(f"{bname}: key {key} is kept by the game (W A S D Q E R H C V M X Y)")
+        elif key in seen_keys:
+            errors.append(f"{bname}: key {key} is also {seen_keys[key]}'s")
+        seen_keys.setdefault(key, bname)
 
     # The grid is halved (8 Nov): a tile is one metre and "tiles" is a building's square side. Belts, bridges and walls
     # are laid tile by tile and carry no side; every other building says its side, the expected one per kind below.

@@ -19,12 +19,26 @@ namespace Hollowtide.Game
             get
             {
                 if (buildRadius <= 0) return 0;
+                if (World.Rules >= World.RulesWalkToBuild)
+                {
+                    // 17 Nov (Yassine: "huge as it is during the day. Then as the night goes on it goes lower. Down to what we have now for the
+                    // night. Starting from the winter."): the day's by day; at night the day's, and from the first winter on shrinking evenly
+                    // to the night's over nightShrinkSeconds (0: the whole night, its cap).
+                    float floor = Content.Hero.NightBuildRadius;
+                    if (phase != Phase.Night || !nightShrinks || floor <= 0 || floor >= buildRadius) return buildRadius;
+                    float over = Content.Hero.NightShrinkSeconds > 0 ? Content.Hero.NightShrinkSeconds * SimTime.TicksPerSecond : PhaseTicks(Phase.Night);
+                    float t = System.Math.Min(1f, System.Math.Max(0f, (TickCount - nightStartTick) / System.Math.Max(1f, over)));
+                    return buildRadius + (floor - buildRadius) * t;
+                }
                 float small = 0;
                 if (phase == Phase.Night && World.Rules >= World.RulesNightCircle) small = Content.Hero.NightBuildRadius;
                 else if (World.Rules >= World.RulesColdCircle && Season.Name == "winter") small = Content.Hero.WinterBuildRadius;   // 14 Nov: winter days too
                 return small > 0 ? System.Math.Min(buildRadius, small) : buildRadius;
             }
         }
+
+        /// <summary>17 Nov, rules 25: the season the nights' shrinking build range starts from (hero.json nightShrinkFrom) has come.</summary>
+        [SaveAdded(9)] internal bool nightShrinks;
 
         /// <summary>The centre of the hero's circle: the hero, or while he is dead the Hearthfire, where he comes back.</summary>
         internal Vec2 BuildCentre => HeroAlive && HeroSlot(out int h) ? new Vec2(World.Units.x[h], World.Units.y[h]) : Map.Hearthfire;
@@ -35,7 +49,7 @@ namespace Hollowtide.Game
         /// <summary>While the hero is dead the circle waits on the Hearthfire, where he comes back.</summary>
         internal bool InBuildCircle(Vec2 p)
         {
-            if (buildRadius <= 0) return true;
+            if (buildRadius <= 0 || ignoreBuildRange) return true;
             float r = HeroBuildRadius;
             if (Vec2.DistSq(BuildCentre, p) <= r * r) return true;
             if (Content.OutpostKind < 0) return false;

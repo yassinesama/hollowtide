@@ -381,6 +381,8 @@ namespace Hollowtide.Game
         public const string TooFarAtNight = "too_far_at_night";
         /// <summary>14 Nov: the same on a winter day (the small circle holds in winter, hero.json winterBuildRadius).</summary>
         public const string TooFarInWinter = "too_far_in_winter";
+        /// <summary>17 Nov, rules 25: with Ok: out of the hero's range, the order is queued and he walks to it (State.BuildQueue).</summary>
+        public const string WalkToBuild = "walk_to_build";
         /// <summary>14 Nov: the deposit in reach already has Tables.MinesPerDeposit mines (4), and no other in reach has room.</summary>
         public const string DepositFull = "deposit_full";
         /// <summary>A frame still rising, or a thing coming down: it takes no upgrade, move, repair or items.</summary>
@@ -459,6 +461,9 @@ namespace Hollowtide.Game
         WavePreview = 105,         // Id rift
         HeroRecalled = 124,        // Id hero unit, Pos the Hearthfire spot he now stands on (after RecallHero's 3 s, or at once when he was dead)
         TutorialStepMetAtStart = 128,  // 16 Nov: Id the step's index; that step passed on its first look, before the player did anything (State.Tutorial.MetAtStart)
+        BuildQueued = 130,         // 17 Nov, rules 25: Kind how many orders now wait, Pos the spot: an order out of range, the hero walks to it
+        BuildQueueDone = 131,      // Id what was made (0 a repair), Kind 1 done, 0 refused at the last moment, Pos the spot: an order he came within range of
+        BuildQueueDropped = 132,   // Pos the spot: an order that can no longer go (the pile, the spot taken); Sim.LastQueueDropReason says why
         NightCapped = 129,         // 16 Nov, rules 19: Id the night, Kind how many enemies were still out when it reached its cap (a finding: State.CapSurvivors lists them)
         NightEnded = 126,          // 16 Nov (night trials): Id the night, Kind its attempt (1 the first), Other 1 when lost; State.NightResult holds the rest
         NightRetried = 127,        // 16 Nov: Id the night, Kind the attempt now starting: the dusk state came back, the night starts again

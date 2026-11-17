@@ -505,6 +505,10 @@ namespace Hollowtide.Game
         [Hollowtide.Core.SaveAdded] public float NightBuildRadius;
         /// <summary>14 Nov (Yassine): in winter the circle by day too (hero.json winterBuildRadius, the night's when absent; 0: the day's circle in winter).</summary>
         [Hollowtide.Core.SaveAdded] public float WinterBuildRadius;
+        /// <summary>17 Nov, rules 25: from the first of this season on (hero.json nightShrinkFrom, "winter"), the night's build range shrinks from the day's to nightBuildRadius.</summary>
+        [Hollowtide.Core.SaveAdded(9)] public string NightShrinkFrom = "winter";
+        /// <summary>Over these first seconds of the night (hero.json nightShrinkSeconds); 0: the whole night (its cap).</summary>
+        [Hollowtide.Core.SaveAdded(9)] public float NightShrinkSeconds;
     }
 
     public sealed class HearthfireLevel { public int Level; public int WoodToReach; public List<(int item, int count)> ToNext = new List<(int, int)>(); public int UnitCap; public float RevealRadius; public float HealPerSecondByDay = -1; }
@@ -859,6 +863,8 @@ namespace Hollowtide.Game
             };
             g.Hero.NightBuildRadius = Len(h, "nightBuildRadius", g.Hero.BowRange);
             g.Hero.WinterBuildRadius = Len(h, "winterBuildRadius", g.Hero.NightBuildRadius);
+            g.Hero.NightShrinkFrom = J.S(h, "nightShrinkFrom") ?? "winter";
+            g.Hero.NightShrinkSeconds = J.F(h, "nightShrinkSeconds", 0);
             int arrow = t.Projectiles.Add("arrow");
             g.BowShot = new ShotKind { Projectile = arrow, Damage = g.Hero.BowDamage, ShotsPerSecond = g.Hero.BowShotsPerSecond, DamageKind = g.Hero.BowDamageKind, ProjectileSpeed = Speed("arrow", h) };
             g.SwordShot = new ShotKind { Projectile = -1, Damage = g.Hero.SwordDamage, ShotsPerSecond = g.Hero.SwordHitsPerSecond, DamageKind = g.Hero.SwordDamageKind, ConeDegrees = g.Hero.SwordArcDegrees, Swing = g.Hero.SwordArcDegrees > 0 };

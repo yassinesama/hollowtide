@@ -275,6 +275,10 @@ namespace Hollowtide.Game
         public float WaveMultiplier => sim.waveMultiplier;
         /// <summary>The build circle around the hero, in tiles (DebugBuildRadius; 0: off). An outpost's sight circle is one too.</summary>
         public float BuildRadius => sim.HeroBuildRadius / GameContent.TileSize;
+        /// <summary>17 Nov, rules 25: the orders out of range, oldest first (the one he walks to first): the command (its kind, spot, rotation, line) and the spot he must come within range of.</summary>
+        public List<Sim.QueuedBuild> BuildQueue => sim.QueuedBuilds();
+        /// <summary>He is walking to the first of them (false: they wait as ghosts, done when he comes within range).</summary>
+        public bool WalkingToBuild => sim.WalkingToBuild;
         /// <summary>14 Nov: the centre of the hero's build circle (the hero, or the Hearthfire while he is dead). At night the circle is the
         /// small one (hero.json nightBuildRadius, the bow's range): BuildRadius is today's radius, day or night.</summary>
         public Vec2 BuildCentre => sim.BuildCentre;

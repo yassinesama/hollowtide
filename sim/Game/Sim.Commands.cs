@@ -12,6 +12,7 @@ namespace Hollowtide.Game
         public Result Apply(Command command)
         {
             Recorder?.Invoke(TickCount, command);
+            StopWalkToBuild(command);
             playedLines.Add(CommandLog.Line(TickCount, command));
             var r = Run(command, apply: true);
             if (r.Ok && tutorial != null) TutorialSaw(command);   // 16 Nov: the hero tutorial's steps see what the player did
@@ -406,9 +407,9 @@ namespace Hollowtide.Game
         {
             var guided = GuidedRefuses(command);                                                // 12 Nov: the guided start takes only its step's command
             if (guided != null) return outcome == Outcome.Running ? RunCommand(command, false).Refused(guided) : Result.Fail(guided);   // the ghost still gets its fields
-            var r = RunCommand(command, apply);
+            var r = WalkInstead(command, apply, RunCommand(command, apply));   // 17 Nov, rules 25: out of range, he walks to it
             // 14 Nov (his hero hidden inside a building moved onto him): whoever of ours stands where a building just went steps out of it.
-            if (apply && r.Ok && (command is PlaceBuilding || command is MoveBuilding || command is MoveGroup) && World.Rules >= World.RulesRunOnIntoBelt) World.StepUnitsOut();
+            if (apply && r.Ok && r.Reason != Reasons.WalkToBuild && (command is PlaceBuilding || command is MoveBuilding || command is MoveGroup) && World.Rules >= World.RulesRunOnIntoBelt) World.StepUnitsOut();
             return r;
         }
 
@@ -1195,6 +1196,7 @@ namespace Hollowtide.Game
             if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
             float missingHp = w.MaxHp - w.Hp;
             if (missingHp <= 0) return Result.Fail(Reasons.NotDamaged);
+            if (World.Rules >= World.RulesWalkToBuild && !InBuildCircle((w.From + w.To) * 0.5f)) return Result.Fail(FarWhy((w.From + w.To) * 0.5f));   // 17 Nov: a repair is building
             int need = (int)Math.Ceiling(missingHp / Math.Max(1f, kind.RepairPerItem));
             string item = Content.Tables.Items[kind.RepairItem];
             var cost = new Dictionary<string, int> { [item] = need };

@@ -266,6 +266,8 @@ namespace Hollowtide.Game
             int tallyFrom = events.Count;
             World.Step(events);
             HeroAfterStep();
+            BuildQueueStep();   // 17 Nov, rules 25: orders he has come within range of
+            if (!nightShrinks && Season.Name == Content.Hero.NightShrinkFrom) nightShrinks = true;
             if (World.Tick % SightEveryTicks == 0) UpdateSight();
             HearthfireAfterStep();
             HealNearCore();

@@ -22,7 +22,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         static Hollowtide.Game.Sim Real(MapData map = null, ulong seed = 1)
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true, Rules = World.RulesPlanksOwn };   // the build circle before rules 25 (HeroBuildRangeTests)
             var sim = Hollowtide.Game.Sim.Create(map ?? G.Treeless(), GameContent.Build(G.RealContent(), o.MaxRing, o.Profile), seed, o);
             foreach (var item in new[] { "wood", "stone", "iron", "plank", "block", "coal", "lapis", "arrow" }) sim.Apply(new DebugGive(item, 500));
             return sim;
@@ -402,7 +402,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(Play(one), Play(Real()));
             Assert.NotEqual(0, one.State.Sites.Length);
 
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true, Rules = World.RulesPlanksOwn };   // the build circle before rules 25 (HeroBuildRangeTests)
             var played = Hollowtide.Game.Sim.Create(G.Treeless(), G.RealContent(), 1, o);
             foreach (var item in new[] { "wood", "stone" }) played.Apply(new DebugGive(item, 500));
             Play(played);

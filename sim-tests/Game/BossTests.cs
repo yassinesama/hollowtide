@@ -167,6 +167,33 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.DoesNotContain(first, e => e.Type == CoreEvents.CaughtFire);
         }
 
+        /// <summary>
+        /// 17 Nov (Yassine: "the ox charging should charge his own ally, not caring about them. Kill and push them away along the way while it
+        /// charges to the wall"): from rules 22 the enemies in its run are hurt (a runner dies) and thrown aside, then it hits the wall.
+        /// </summary>
+        [Theory]
+        [InlineData(World.RulesArcherWalls, false)]
+        [InlineData(World.RulesNow, true)]
+        public void The_ox_charge_runs_over_its_own_kind_on_the_way_to_the_wall(int rules, bool tramples)
+        {
+            var sim = Sim();
+            sim.World.Rules = rules;
+            Walls(sim, new Vec2(14, 12), new Vec2(24, 12), "palisade");
+            var k = sim.Content.Tables.Enemies[sim.Content.Tables.FindEnemy("test_ox_throws")];
+            k.ChargeTrampleDamage = 1000f;                                                     // content's "chargeTrampleDamage"
+            int ahead = Spawn(sim, "runner", new Vec2(19, 14.5f));
+            int clear = Spawn(sim, "runner", new Vec2(23.5f, 15));
+            foreach (int r in new[] { ahead, clear }) sim.World.Enemies.stunLeft[Slot(sim, r)] = 30f;   // they stand where they are put
+            int ox = Spawn(sim, "test_ox_throws", new Vec2(19, 17));
+            sim.World.FaceEnemy(Slot(sim, ox), new Vec2(0, -1));
+            var seen = new List<SimEvent>();
+            for (int t = 0; t < 20 * 4 && !seen.Any(e => e.Type == CoreEvents.ChargeHit); t++) seen.AddRange(G.Run(sim, 1).ToArray());
+            Assert.Equal(tramples, seen.Any(e => e.Type == CoreEvents.ChargeHit && e.Id == ox));   // 22: it goes on to the wall (21: the runner in its run held it short)
+            Assert.Equal(tramples, seen.Any(e => e.Type == CoreEvents.Hit && e.Id == ahead && e.Other == ox));
+            Assert.Equal(tramples, !sim.World.Enemies.TryResolve(ahead, out _));                 // the runner in its run dies
+            Assert.DoesNotContain(seen, e => e.Type == CoreEvents.Hit && e.Id == clear && e.Other == ox);
+        }
+
         [Fact]
         public void The_ox_charge_throws_every_unit_in_its_line_clear_of_its_body_and_leaves_the_rest()
         {

@@ -179,6 +179,8 @@ namespace Hollowtide.Core
         public bool SmashKillsUnits;
         /// <summary>The charge (the ox): a wall piece straight ahead within ChargeWithin metres sends it at ChargeSpeedScale times its pace; the hit deals ChargeDamage, then ChargeRecoverySeconds before the next. 0: none.</summary>
         public float ChargeWithin, ChargeSpeedScale = 2f, ChargeDamage, ChargeRecoverySeconds;
+        /// <summary>17 Nov, rules 22 (Yassine: the ox "should charge his own ally, not caring about them"): what each enemy its charge runs over takes, once per charge ("chargeTrampleDamage"); 0: they are only thrown aside.</summary>
+        [SaveAdded(9)] public float ChargeTrampleDamage;
         /// <summary>The run up: closer than this (metres) to the wall it charges, it first backs off this far, then runs (0: a run of at least a metre).</summary>
         public float ChargeBackOff;
         /// <summary>Never stops for a tower: it goes for units and the goal and walks round towers.</summary>

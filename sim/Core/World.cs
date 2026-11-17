@@ -1081,7 +1081,7 @@ namespace Hollowtide.Core
             e.retargetIn[s] = (s % SimTime.TicksPerSecond) * SimTime.Dt; // 12 Nov: a wave spawns in one tick; spread its hunters' once a second target search over the second
             e.abilityIn[s] = 0; // a breath, a charge or a crush as soon as something is in reach
             e.leapLeft[s] = 0;
-            e.chargeLeft[s] = 0; e.chargeWall[s] = 0; e.backLeft[s] = 0;
+            e.chargeLeft[s] = 0; e.chargeWall[s] = 0; e.backLeft[s] = 0; e.trampledUntil[s] = 0;
             return id;
         }
 

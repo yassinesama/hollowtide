@@ -485,6 +485,7 @@ namespace Hollowtide.Core
             var dir = (aim - pos).Normalized;
             float step = k.Speed * k.ChargeSpeedScale * SimTime.Dt;
             var before = pos;
+            if (Rules >= RulesOxTramples) TrampleEnemiesInLine(s, k, before, before + dir * (step + 0.5f), dir, events);   // out of its way first, half a metre ahead, or one of its own steers it aside
             MoveEnemy(s, k, pos, dir, step, events);
             ThrowUnitsInLine(s, k, before, new Vec2(e.x[s], e.y[s]), dir, events);
             if (e.x[s] == before.x && e.y[s] == before.y) e.chargeLeft[s] = Math.Min(e.chargeLeft[s], SimTime.Dt); // held short by rock or water: the charge ends
@@ -521,6 +522,43 @@ namespace Hollowtide.Core
                 if (flew <= 0) continue;
                 u.x[i] = land.x; u.y[i] = land.y;
                 events.Add(CoreEvents.UnitThrown, u.IdOf(i), u.kind[i], Enemies.IdOf(s), flew, land);
+            }
+        }
+
+        /// <summary>
+        /// 17 Nov, rules 22 (Yassine: "Kill and push them away along the way while it charges to the wall"): every enemy on foot the running body
+        /// sweeps over is thrown aside as our units are (the floor rule holds: no flight over a cliff) and takes ChargeTrampleDamage, once a charge.
+        /// </summary>
+        void TrampleEnemiesInLine(int s, EnemyKind k, Vec2 from, Vec2 to, Vec2 dir, EventBuffer events)
+        {
+            var e = Enemies;
+            var side = new Vec2(-dir.y, dir.x);
+            int oxId = e.IdOf(s);
+            for (int j = 0; j < e.High; j++)
+            {
+                if (j == s || !e.IsAlive(j) || e.hp[j] <= 0) continue;
+                var jk = Tables.Enemies[e.kind[j]];
+                if (jk.Flies || jk.Ethereal || jk.Stationary) continue;
+                var at = new Vec2(e.x[j], e.y[j]);
+                float reach = k.Radius + jk.Radius;
+                if (DistPointSegment(at, from, to) > reach) continue;
+                var near = ClosestOnSegment(at, from, to);
+                if (Grid.CellOf(near) != Grid.CellOf(at) && Grid.CliffBetween(Grid.CellOf(near), Grid.CellOf(at))) continue;   // below or above the floor it runs on
+                if (k.ChargeTrampleDamage > 0 && e.trampledUntil[j] <= Tick)
+                {
+                    e.trampledUntil[j] = Tick + (int)(Math.Max(1f, k.ChargeRecoverySeconds) * SimTime.TicksPerSecond);
+                    float dmg = EnemyDamage(s, k.ChargeTrampleDamage);
+                    if (!EnemiesImmortal) e.hp[j] -= dmg;
+                    events.Add(CoreEvents.Hit, e.IdOf(j), (int)DamageKind.Physical, oxId, dmg, at);
+                }
+                if (k.ChargeThrow <= 0 || e.hp[j] <= 0) continue;
+                float off = (at.x - near.x) * side.x + (at.y - near.y) * side.y;
+                float want = reach + k.ChargeThrow - Math.Abs(off);
+                if (want <= 0) continue;
+                var away = off >= 0 ? side : side * -1f;
+                var land = Fly(at, away, want);
+                if (land.x == at.x && land.y == at.y) land = Fly(at, away * -1f, reach + k.ChargeThrow + Math.Abs(off));
+                e.x[j] = land.x; e.y[j] = land.y;
             }
         }
 

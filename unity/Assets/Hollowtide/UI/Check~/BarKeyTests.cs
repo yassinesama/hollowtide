@@ -78,7 +78,7 @@ namespace Hollowtide.UI.Check
         }
 
         // Reached through their group's number only (Yassine, 7 Nov).
-        static readonly string[] NoLetter = { "arrow_tower", "flame_tower", "frost_tower", "tesla_tower", "holy_tower", "catapult", "ballista_mast", "harpoon_pier", "belt_water", "belt_overflow", "palisade", "stone", "mason" };
+        static readonly string[] NoLetter = { "arrow_tower", "flame_tower", "frost_tower", "tesla_tower", "holy_tower", "catapult", "ballista_mast", "harpoon_pier", "belt_water", "belt_overflow", "palisade", "stone", "mason", "sawmill" };   // sawmill back 17 Nov: every letter is taken, its group number and second pick reach it
 
         static readonly string[] Towers = { "arrow_tower", "flame_tower", "frost_tower", "tesla_tower", "holy_tower", "catapult" };
         static readonly string[] Walls = { "palisade", "stone", "gate" };

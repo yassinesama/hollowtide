@@ -534,9 +534,13 @@ namespace Hollowtide.UI
                 info.rectTransform.sizeDelta = new Vector2(-70, ih);
                 factsH = ih - 20f;
             }
+            // The card's words get their own full rows above the buttons (17 Nov, the sawmill's "Two wood in, one" ran under
+            // Reinforce, Edit and Take down): above the bottom row, and above Reinforce when it shows.
+            hint.rectTransform.sizeDelta = new Vector2(-24, 30f);
             float hintH = hint.text.Length > 0 ? hint.preferredHeight + 2f : 0f;
-            hint.rectTransform.sizeDelta = new Vector2(-200, Mathf.Max(30f, hintH));
-            float bottomH = Mathf.Max(showRules ? 40f : 46f, hintH + 16f);
+            hint.rectTransform.sizeDelta = new Vector2(-24, Mathf.Max(16f, hintH));
+            hint.rectTransform.anchoredPosition = new Vector2(12, 44f + upgradeH);
+            float bottomH = (showRules ? 40f : 46f) + (hintH > 0f ? hintH + 4f : 0f);
             rulesBox.SetActive(showRules);
             ((RectTransform)rulesBox.transform).anchoredPosition = new Vector2(0, -58 - factsH);
             for (int i = 0; i < 3; i++)

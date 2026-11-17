@@ -26,6 +26,7 @@ namespace Hollowtide.UI
             {
                 if (g == null || string.IsNullOrEmpty(g.enemy)) continue;
                 int n = Math.Max(1, g.swarms) * g.count, at = list.FindIndex(x => x.kind == g.enemy);
+                if (n <= 0) continue;   // a kind with none coming is not a picture (17 Nov: "Tonight 0")
                 if (at >= 0) list[at] = (g.enemy, list[at].count + n); else list.Add((g.enemy, n));
             }
             return list;

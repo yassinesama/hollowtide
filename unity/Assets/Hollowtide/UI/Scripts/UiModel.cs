@@ -191,6 +191,9 @@ namespace Hollowtide.UI
         public string helperUnit;   // an "arrowToUnit" helper's unit kind ("pyromancer"): the arrow goes over the first one
         public List<string> bar = new List<string>();   // the kinds the bar shows on this step
         public Vector2 spot, from, to;
+        // An "arrowToUnit" helper's "place" (where to send the unit, the gate side), asked of sim: the arrow goes there once it is selected.
+        public bool hasPlace;
+        public Vector2 place;
         // The guided start (12 Nov, docs/DESIGN.md "the guided start"): the only controls this step shows and
         // accepts (sim's tokens: bar:<kind>, place:<kind>, belt, select:<kind or id>, card:<button>, core:grow,
         // hero:<order>, none), the thing the world lights (a building id, 0 none), the building's size in tiles

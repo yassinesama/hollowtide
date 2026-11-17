@@ -1258,9 +1258,16 @@ namespace Hollowtide.UI
                     bool picked = false;
                     for (int i = 0; i < s.unitCount; i++)
                         if (s.units[i].kind == t.helperUnit && selection.SelectedIsUnit && selection.SelectedId == s.units[i].id) { picked = true; break; }
-                    if (picked) { if (t.hasSpot) world = t.spot; }
+                    // Sim 1e69c97: Spot is the unit itself; the place to send it (the helper's "place", the gate side) is Place.
+                    if (picked) { if (t.hasPlace) world = t.place; }
+                    else if (t.hasSpot) world = t.spot;
                     else for (int i = 0; i < s.unitCount; i++) if (s.units[i].kind == t.helperUnit) { world = s.units[i].pos; break; }
                     if (world.HasValue) { var q = cam.WorldToScreenPoint(Ghost.Ground(world.Value, 2.5f)); if (q.z > 0) at = new Vector2(q.x, q.y); }
+                }
+                // "arrowToBuilding" (sim 1e69c97): the arrow over the nearest building or wall piece of the helper's kind (the gate).
+                if (t.Guided && !t.done && cam != null && t.helperKind == "arrowToBuilding" && t.hasSpot)
+                {
+                    var q = cam.WorldToScreenPoint(Ghost.Ground(t.spot, 2.5f)); if (q.z > 0) at = new Vector2(q.x, q.y);
                 }
                 worldPointer?.Refresh(at);
             }

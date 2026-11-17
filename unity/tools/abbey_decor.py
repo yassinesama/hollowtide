@@ -19,7 +19,8 @@ import random
 import sys
 
 DECOR = ["decor_tree_pine_orange_large", "decor_tree_pine_orange_medium", "decor_tree_pine_orange_small", "decor_tree_dead_large",
-         "decor_wall_arched", "decor_wall_archedwindow_open", "decor_pillar", "decor_arch_gate", "decor_saint"]
+         "decor_wall_arched", "decor_wall_archedwindow_open", "decor_pillar", "decor_arch_gate", "decor_saint",
+         "decor_bone_arrow_tower", "decor_bone_catapult", "decor_bone_flame_tower"]
 
 
 def inside(p, poly):
@@ -76,7 +77,10 @@ def main(src, out, seed=7, decor_file=False):
     # 16 Nov, design after the first pictures: 2 m nearer the edge than at first (its lower half hid behind the cliff's front rocks)
     # and about 1.4 times bigger, the walls 5.6 m apart to match.
     CATH = 1.4
-    north = [(x, y) for (x, y) in [(xx, 21 + 2.5) for xx in range(-14, 17, 5)]]
+    # The cliff's edge straight north of the fire, found on the map (shift-content, 16 Nov: a fixed y would drop the cathedral the day
+    # the clearing grows north).
+    north_edge = next((hy + d * 0.25 for d in range(0, 400) if inside((hx, hy + d * 0.25), poly)), 21.0)
+    north = [(xx, north_edge + 2.5) for xx in range(-14, 17, 5)]
     placed_n = 0
     for i, p in enumerate(north):
         if not inside(p, poly) or edge(p) < 1.0:
@@ -90,7 +94,7 @@ def main(src, out, seed=7, decor_file=False):
             if inside(q, poly):
                 items.append([K["decor_pillar"], round(q[0], 2), round(q[1], 2), 0.0, CATH])
                 taken.append((q, 0.6))
-    gate = (1.0, 21 + 6.0)
+    gate = (1.0, north_edge + 6.0)
     if inside(gate, poly):
         items.append([K["decor_arch_gate"], gate[0], gate[1], round(face(gate), 1), 1.6 * CATH])
         taken.append((gate, 2.0))
@@ -112,6 +116,21 @@ def main(src, out, seed=7, decor_file=False):
     if best:
         items.append([K["decor_saint"], best[0], best[1], round(face(best), 1), 1.0])
         taken.append((best, 3.0))
+
+    # The bone turrets (16 Nov, shift-feel's models, art only for a first look; the enemy's own towers that guard a rift): at each
+    # rift the three stand 6 m out in front of its mouth, across the road from each other and a little back, facing the fire.
+    turrets = 0
+    for rift in m["rifts"]:
+        rx, ry = rift["pos"]
+        tx, ty = hx - rx, hy - ry
+        n = math.hypot(tx, ty) or 1
+        fx, fy = tx / n, ty / n          # toward the fire
+        sx, sy = -fy, fx                 # across
+        for kind, along, side in [("decor_bone_arrow_tower", 6.0, -5.0), ("decor_bone_flame_tower", 6.0, 5.0), ("decor_bone_catapult", 2.5, 8.0)]:
+            p = (rx + fx * along + sx * side, ry + fy * along + sy * side)
+            items.append([K[kind], round(p[0], 2), round(p[1], 2), round(face(p), 1), 1.0])
+            taken.append((p, 1.8))
+            turrets += 1
 
     # The trees: a band 1.5 to 8 m inside the cliffs, all round, a try every few metres, more at the corners.
     trees = 0
@@ -146,7 +165,7 @@ def main(src, out, seed=7, decor_file=False):
                        "kinds": m["props"]["kinds"], "items": m["props"]["items"]}, f, indent=1)
         else:
             json.dump(m, f, indent=1)
-    print(f"abbey decor: {placed_n} cathedral walls, {sum(1 for it in items if it[0] == K['decor_pillar'])} pillars, gate {'yes' if inside(gate, poly) else 'no'}, "
+    print(f"abbey decor: {turrets} bone turrets, {placed_n} cathedral walls, {sum(1 for it in items if it[0] == K['decor_pillar'])} pillars, gate {'yes' if inside(gate, poly) else 'no'}, "
           f"{trees} trees; kinds {base} to {len(kinds) - 1} added; written {out}")
 
 

@@ -1210,6 +1210,9 @@ namespace Hollowtide.UI
         KeyHint keyHint;
         readonly Vector2[] placeRing = new Vector2[WorldPointer.MarkDots];
         const float PlaceRingMetres = 2f;
+        // Building id to its drawn side and middle (map metres, size 0 unknown), from the world: marks and clicks use the larger
+        // of that and the game's footprint (17 Nov).
+        public System.Func<int, (float size, Vector2 centre)> DrawnSize { get => BuildingBox.Drawn; set => BuildingBox.Drawn = value; }
         WorldPointer worldPointer;   // the arrow on the map over a guided step's building (16 Nov)
         public KeyHint Keys => keyHint;   // shots
         string hintStep;
@@ -1716,7 +1719,8 @@ namespace Hollowtide.UI
                     if (b != null)
                     {
                         var row = Catalog.Row(b.kind);
-                        marks.Square(b.pos, (row != null ? row.size : PlacementTool.Tile) + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f));
+                        var box = BuildingBox.Of(b.id, b.pos, row != null ? row.size : PlacementTool.Tile);
+                        marks.Square(box.centre, box.side + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f));
                         if (b.hasRally) { marks.Bar(b.pos, b.rally, 0.08f, 0.05f, new Color(1f, 0.85f, 0.3f, 0.7f)); marks.Box(Ghost.Ground(b.rally, 0.9f), new Vector3(0.15f, 1.8f, 0.15f), 0, new Color(1f, 0.85f, 0.3f, 0.95f)); }
                     }
                 }
@@ -1760,7 +1764,7 @@ namespace Hollowtide.UI
                 if (m.thing == GroupThing.Wall) { var w = s.walls.Find(x => x.id == m.id); if (w != null) marks.Bar(w.from, w.to, 0.7f, 0.06f, new Color(0.4f, 1f, 0.4f, 0.9f)); }
                 else if (m.thing == GroupThing.Unit) { for (int i = 0; i < s.unitCount; i++) if (s.units[i].id == m.id) marks.Square(s.units[i].pos, 1.2f, new Color(0.4f, 1f, 0.4f, 0.9f)); }
                 else if (m.thing == GroupThing.Hero) { if (!s.hero.dead) marks.Square(s.hero.pos, 1.4f, new Color(0.4f, 1f, 0.4f, 0.9f)); }
-                else { var b = s.buildings.Find(x => x.id == m.id); if (b != null) { var row = Catalog.Row(b.kind); marks.Square(b.pos, (row != null ? row.size : PlacementTool.Tile) + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f)); } }
+                else { var b = s.buildings.Find(x => x.id == m.id); if (b != null) { var row = Catalog.Row(b.kind); var box = BuildingBox.Of(b.id, b.pos, row != null ? row.size : PlacementTool.Tile); marks.Square(box.centre, box.side + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f)); } }
             }
             if (heroPicked && !s.hero.dead) marks.Square(s.hero.pos, 1.4f, new Color(0.4f, 1f, 0.4f, 0.9f));   // clicked on his own (11 Nov)
             HeroRingOn = !s.hero.dead && selection.SelectedId == 0 && !group.Active;

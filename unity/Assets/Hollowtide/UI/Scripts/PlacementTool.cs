@@ -35,6 +35,18 @@ namespace Hollowtide.UI
                 if (Mathf.Abs(p.x - b.pos.x) <= half && Mathf.Abs(p.y - b.pos.y) <= half)
                     return new Picked { kind = Kind.Building, id = b.id, pos = b.pos, size = half * 2f, building = b };
             }
+            // Then the drawn model, when bigger than its footprint (17 Nov: what he sees is what he clicks). After every exact
+            // footprint, so a big model never takes a click meant for its neighbour.
+            if (BuildingBox.Drawn != null)
+                foreach (var b in s.buildings)
+                {
+                    var row = catalog.Row(b.kind);
+                    var box = BuildingBox.Of(b.id, b.pos, row != null ? row.size : PlacementTool.Tile);
+                    if (BuildingBox.Holds(box.centre, box.side, p))
+                        return b.id == s.hearthfire.id
+                            ? new Picked { kind = Kind.Hearthfire, id = b.id, pos = b.pos, size = box.side }
+                            : new Picked { kind = Kind.Building, id = b.id, pos = b.pos, size = box.side, building = b };
+                }
             float bestD = 0.55f + Reach;
             foreach (var g in s.beltGaps)
             {

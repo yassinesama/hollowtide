@@ -18,13 +18,13 @@ namespace Hollowtide.World
         readonly Dictionary<int, Volley> volleys = new Dictionary<int, Volley>();
         readonly HashSet<int> volleySeen = new HashSet<int>();
         readonly List<int> volleyGone = new List<int>();
-        sealed class StakeFire { public Vector3 At; public float NextFlame, NextSmoke; }
+        sealed class StakeFire { public Vector3 From, To; public float NextFlame, NextSmoke; }
         readonly Dictionary<int, StakeFire> stakeFires = new Dictionary<int, StakeFire>();
 
         void HookVolleys(bool on)
         {
-            if (on) { FeelHooks.VolleyLoosed += VolleyLoosed; FeelHooks.VolleyLanded += VolleyLanded; FeelHooks.StakeBurnStart += StakeBurnStart; FeelHooks.StakeBurnEnd += StakeBurnEnd; }
-            else { FeelHooks.VolleyLoosed -= VolleyLoosed; FeelHooks.VolleyLanded -= VolleyLanded; FeelHooks.StakeBurnStart -= StakeBurnStart; FeelHooks.StakeBurnEnd -= StakeBurnEnd; }
+            if (on) { FeelHooks.VolleyLoosed += VolleyLoosed; FeelHooks.VolleyLanded += VolleyLanded; FeelHooks.StakeBurnStart += StakeBurnStart; FeelHooks.StakeBurnRow += StakeBurnRow; FeelHooks.StakeBurnEnd += StakeBurnEnd; }
+            else { FeelHooks.VolleyLoosed -= VolleyLoosed; FeelHooks.VolleyLanded -= VolleyLanded; FeelHooks.StakeBurnStart -= StakeBurnStart; FeelHooks.StakeBurnRow -= StakeBurnRow; FeelHooks.StakeBurnEnd -= StakeBurnEnd; }
         }
 
         void ClearVolleys() { volleys.Clear(); stakeFires.Clear(); }
@@ -47,7 +47,9 @@ namespace Hollowtide.World
             }
         }
 
-        void StakeBurnStart(int trap, Vector3 at) => stakeFires[trap] = new StakeFire { At = at, NextFlame = now, NextSmoke = now };
+        // The middle first; world's StakeBurnRow right after gives the first and last tile centres, so the fire runs the whole row.
+        void StakeBurnStart(int trap, Vector3 at) => stakeFires[trap] = new StakeFire { From = at, To = at, NextFlame = now, NextSmoke = now };
+        void StakeBurnRow(int trap, Vector3 from, Vector3 to) { if (stakeFires.TryGetValue(trap, out var f)) { f.From = from; f.To = to; } }
         void StakeBurnEnd(int trap) => stakeFires.Remove(trap);
 
         void Volleys(float dt)
@@ -84,8 +86,9 @@ namespace Hollowtide.World
 
             foreach (var f in stakeFires.Values)
             {
-                if (!FeelHooks.InSight(f.At.x, f.At.z)) continue;
-                Vector3 Spot(float up) => f.At + new Vector3(Random.Range(-StakeSpread, StakeSpread), up, Random.Range(-StakeSpread, StakeSpread));
+                var mid = (f.From + f.To) * 0.5f;
+                if (!FeelHooks.InSight(mid.x, mid.z)) continue;
+                Vector3 Spot(float up) => Vector3.Lerp(f.From, f.To, Random.value) + new Vector3(Random.Range(-StakeSpread, StakeSpread), up, Random.Range(-StakeSpread, StakeSpread));
                 if (now >= f.NextFlame) { fire.Spawn(Spot(0.25f)); if (Random.value < 0.35f) embers.Spawn(Spot(0.5f)); f.NextFlame = now + StakeFlameEvery; }
                 if (now >= f.NextSmoke) { smoke.Spawn(Spot(0.7f)); f.NextSmoke = now + StakeSmokeEvery; }
             }

@@ -288,6 +288,8 @@ namespace Hollowtide.UI
             R("Gather", "lumber_camp", "Lumber camp", "Put it on trees. Makes wood.", "iron_ore", ("wood", 10), ("stone", 5));
             R("Gather", "mine", "Mine", "Put it on rocks. Makes stone, iron, coal, copper, lapis or silver.", "iron_ore", ("wood", 10), ("stone", 5));
 
+            // Level 1, first in Refine (17 Nov: planks are back; without a row here it went to Tools and Refine read "Level 2").
+            R("Refine", "sawmill", "Sawmill", "Two wood in, one plank out.", "plank", ("wood", 30));
             R("Refine", "mason", "Mason", "Two stone in, one block out. Blocks build the strong things.", "block", ("wood", 20));
             var comb = R("Refine", "combiner", "Combiner", "Two things in, one new thing out.", "arrow", ("wood", 15));
             R("Refine", "forge", "Iron forge", "Iron ore in, iron out.", "iron", ("stone", 15));
@@ -307,12 +309,15 @@ namespace Hollowtide.UI
             }
             Tower("arrow_tower", "Arrow tower", "Shoots arrows. Feed it wood: 1 wood makes 10 arrows. A runner dies to 2.", "wood", ("wood", 10));
             c.Row("arrow_tower").ringHints.Add((1, "Iron arrows hurt husks, fire arrows hurt ghosts."));
+            // 17 Nov, Yassine on the abbey: "Still only one type of tower level 1": these had no row and went to Tools.
+            Tower("ballista_mast", "Ballista", "Shoots heavy bolts far. Feed it wood.", "wood", ("wood", 40));
             Tower("flame_tower", "Flame tower", "Burns everything close to it. Feed it coal.", "coal", ("stone", 15), ("iron", 5));
             Tower("frost_tower", "Frost tower", "Slows and freezes. Feed it lapis, or frost crystal to freeze.", "lapis", ("stone", 15), ("iron", 5));
             c.Row("frost_tower").ringHints.Add((1, "Best against fire elementals and the boss's runners."));
             Tower("tesla_tower", "Lightning tower", "Lightning that jumps between enemies. Feed it copper.", "copper", ("stone", 20), ("iron", 10));
             Tower("holy_tower", "Light tower", "Hurts ghosts and mends walls near it. Feed it silver.", "silver", ("stone", 25), ("iron", 10));
             Tower("catapult", "Catapult", "Throws big rocks far. Feed it stone, or pots of fire or ice.", "stone", ("wood", 25), ("iron", 10));
+            Tower("harpoon_pier", "Harpoon pier", "Shoots harpoons from the water's edge.", "wood", ("wood", 30));
 
             var pal = R("Walls", "palisade", "Wooden wall", "Cheap. Burns. Monsters must break it or walk round. Mend it with wood.", "wood", ("wood", 2));
             pal.mode = PlaceMode.Wall; pal.costIsPerMetre = true;

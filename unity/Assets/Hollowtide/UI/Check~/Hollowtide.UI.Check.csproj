@@ -59,6 +59,7 @@
     <Compile Include="../Scripts/NightResultPlan.cs" />
     <Compile Include="../Scripts/LevelGoalPlan.cs" />
     <Compile Include="../Scripts/NightLeftPlan.cs" />
+    <Compile Include="../Scripts/BarGroupPlan.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../../../sim/Core/Hollowtide.Core.csproj" />

@@ -1247,6 +1247,18 @@ namespace Hollowtide.UI
                     var lb = s.buildings.Find(x => x.id == t.lookAt);
                     if (lb != null) { var q = cam.WorldToScreenPoint(Ghost.Ground(lb.pos, 2.5f)); if (q.z > 0) at = new Vector2(q.x, q.y); }
                 }
+                // "arrowToUnit" (16 Nov, content's "Your fire mage can move: click him, then right click by the gate"): the arrow
+                // over the first unit of the step's kind until one of that kind is selected, then over the step's spot.
+                if (t.Guided && !t.done && cam != null && t.helperKind == "arrowToUnit" && !string.IsNullOrEmpty(t.helperUnit))
+                {
+                    Vector2? world = null;
+                    bool picked = false;
+                    for (int i = 0; i < s.unitCount; i++)
+                        if (s.units[i].kind == t.helperUnit && selection.SelectedIsUnit && selection.SelectedId == s.units[i].id) { picked = true; break; }
+                    if (picked) { if (t.hasSpot) world = t.spot; }
+                    else for (int i = 0; i < s.unitCount; i++) if (s.units[i].kind == t.helperUnit) { world = s.units[i].pos; break; }
+                    if (world.HasValue) { var q = cam.WorldToScreenPoint(Ghost.Ground(world.Value, 2.5f)); if (q.z > 0) at = new Vector2(q.x, q.y); }
+                }
                 worldPointer?.Refresh(at);
             }
             if (!questLog.Plan.HoldsOthers && heldToast != null) { var w = heldToast; heldToast = null; Say(w); }

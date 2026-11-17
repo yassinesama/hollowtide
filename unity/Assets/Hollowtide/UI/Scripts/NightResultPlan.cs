@@ -19,6 +19,7 @@ namespace Hollowtide.UI
         // night's total, and what the fire and the walls took. 0 and empty until the game says.
         public Dictionary<string, int> damageBy = new Dictionary<string, int>();
         public int damageTotal, damageTakenFire, damageTakenWalls;
+        public int damageTakenBuildings, damageTakenUnits, hitsBlocked;   // sim 2ebb3e5: hits a shield or an immunity stopped
         // How it ended (16 Nov): "cleared" or "cap", and what was still alive or to come at the cap.
         public string endedBy;
         public Dictionary<string, int> leftAtEnd = new Dictionary<string, int>();
@@ -119,7 +120,9 @@ namespace Hollowtide.UI
         }
 
         // The tip on the fire's words: what the fire and the walls took.
-        public static string TakenWords(UiNightResult r) => "The Hearthfire took " + r.damageTakenFire + " damage, the walls " + r.damageTakenWalls;
+        public static string TakenWords(UiNightResult r) => "The Hearthfire took " + r.damageTakenFire + " damage, the walls " + r.damageTakenWalls
+            + ", other buildings " + r.damageTakenBuildings + ", units " + r.damageTakenUnits
+            + (r.hitsBlocked > 0 ? ". " + r.hitsBlocked + (r.hitsBlocked == 1 ? " hit was" : " hits were") + " stopped by a shield or an immunity" : "");
 
         // The small facts under the bars: "Hero fell twice", "4 wall pieces lost", "1 building lost"; empty ones left out.
         public static List<string> Losses(UiNightResult r)

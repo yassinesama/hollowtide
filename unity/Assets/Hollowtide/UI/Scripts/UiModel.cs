@@ -188,6 +188,7 @@ namespace Hollowtide.UI
         // The step's helper (16 Nov, content's hero tutorial): its kind ("arrowToBar", "arrowToBuilding", "keycap", "arrowToUi"...),
         // the key a "keycap" helper shows ("Tab", "Shift+H", "C", "V"), the part of the screen an "arrowToUi" points at ("focus").
         public string helperKind, helperKey, helperUi;
+        public string helperUnit;   // an "arrowToUnit" helper's unit kind ("pyromancer"): the arrow goes over the first one
         public List<string> bar = new List<string>();   // the kinds the bar shows on this step
         public Vector2 spot, from, to;
         // The guided start (12 Nov, docs/DESIGN.md "the guided start"): the only controls this step shows and

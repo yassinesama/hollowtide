@@ -169,6 +169,7 @@ namespace Hollowtide.UI
     public struct UiSite { public int id; public bool down; public float progress; }
     // A circle things can be built in. radius is in world units, like a tower's range.
     public struct UiBuildCircle { public Vector2 pos; public float radius; }
+    public class UiQueuedBuild { public string kind; public Vector2 pos, from, to, spot; public int rotation; public bool wall; public int repairId; }
     // A thing that finished coming down, and what it gave back (empty: nothing, so no toast).
     public class UiTakenDown { public int id; public Vector2 pos; public Dictionary<string, int> refund; }
     public struct UiWaveEntry { public string enemyKind; public int count; }
@@ -378,6 +379,10 @@ namespace Hollowtide.UI
         // Where things can be built now: the hero first (the Hearthfire while he is dead), then each
         // risen outpost. Empty when the circle is off.
         public List<UiBuildCircle> buildCircles = new List<UiBuildCircle>();
+        // What the hero will walk to and build (17 Nov, sim 338ab6d State.BuildQueue, in walk order): a building, a wall line
+        // or a repair, and the spot he must reach; walkingToBuild while he walks to the first, else they wait as ghosts.
+        public List<UiQueuedBuild> buildQueue = new List<UiQueuedBuild>();
+        public bool walkingToBuild;
         public List<UiSite> sites = new List<UiSite>();           // everything on the clock this frame
         public List<UiTakenDown> takenDown = new List<UiTakenDown>();   // finished coming down since the last frame; replaced every frame
 

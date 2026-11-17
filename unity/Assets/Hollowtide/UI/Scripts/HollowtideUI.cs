@@ -1851,6 +1851,22 @@ namespace Hollowtide.UI
                 else if (m.thing == GroupThing.Hero) { if (!s.hero.dead) marks.Square(s.hero.pos, 1.4f, new Color(0.4f, 1f, 0.4f, 0.9f)); }
                 else { var b = s.buildings.Find(x => x.id == m.id); if (b != null) { var row = Catalog.Row(b.kind); var box = BuildingBox.Of(b.id, b.pos, row != null ? row.size : PlacementTool.Tile); marks.Square(box.centre, box.side + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f)); } }
             }
+            // The hero's queued builds (17 Nov, Yassine: placing out of reach is accepted, he walks there and builds): each a pale
+            // ghost (a building's box, a wall's line, a ring on a piece to mend), a line from him to the first and on to the next.
+            if (s.buildQueue.Count > 0 && !s.hero.dead)
+            {
+                var ghost = new Color(0.55f, 0.8f, 1f, 0.45f);
+                var path = new Color(0.55f, 0.8f, 1f, s.walkingToBuild ? 0.85f : 0.45f);
+                Vector2 prev = s.hero.pos;
+                foreach (var q in s.buildQueue)
+                {
+                    if (q.wall) marks.Bar(q.from, q.to, 0.5f, 0.8f, ghost);
+                    else if (q.repairId != 0) marks.Ring(q.spot, 1f, new Color(0.45f, 1f, 0.45f, 0.7f));
+                    else { float side = Catalog.Row(q.kind)?.size ?? PlacementTool.Tile; marks.Box(Ghost.Ground(q.pos, 0.6f), new Vector3(side, 1.2f, side), q.rotation, ghost); }
+                    marks.Bar(prev, q.spot, 0.08f, 0.05f, path);
+                    prev = q.spot;
+                }
+            }
             if (heroPicked && !s.hero.dead) { marks.Square(s.hero.pos, 1.4f, new Color(0.4f, 1f, 0.4f, 0.9f)); if (s.hero.range > 0f) marks.Ring(s.hero.pos, s.hero.range, AttackRing(0.85f)); }   // clicked on his own (11 Nov)
             // A hovered tower's reach, lighter than a selected one's (17 Nov, Yassine: "When I click on a turret, I want to see its
             // range. Or even when I hover them").

@@ -469,6 +469,7 @@ namespace Hollowtide.UI
                 CursorText += ". " + (linksKnown && planLinks.Count > 0 ? GhostArrows.Words(planLinks, planKinds, LinkName)
                     : GhostArrows.Counted(GhostArrows.ForFork(null, BeltDown)) ?? GhostArrows.Words(null, planKinds, LinkName));
             if (check.turned) CursorText += ". Turned to follow the belt";
+            if (check.ok && check.reason == "walk_to_build") CursorText += ". Out of reach: the hero walks there and builds it";   // sim 338ab6d
             if (Row.workRadius > 0f) WorkCircle(game, game.State, p, check, sure);   // its circle and the count replace the hint
             if (check.ok && sure && MovingId == 0 && Row.kind == "mine") CursorText += ". " + NodePlan.MinesShare;   // 13 Nov, deposits and mines
             float simRange = Row.range > 0f ? game.GhostRange(Row.kind) : -1f;   // the sim's range with research (d264560)

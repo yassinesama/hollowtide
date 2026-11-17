@@ -13,13 +13,14 @@ namespace Hollowtide.UI
         public string name, label, hint, group, contentKind;
         public string shape;   // content's "shape" (17 Nov): "belt" or "junction"; walls know from the walls list
         public string icon;    // content's icon path under Icons, when it has one
+        public string key;     // content's bar letter, when it has one
         public int level, ring;
         public float order = float.NaN, costSum;
         public bool wall;   // from content's "walls" list
         public bool gate;   // a wall kind with a fixed length (content "width"), or named gate
     }
 
-    public class BarGroup { public string id, label, icon; }
+    public class BarGroup { public string id, label, icon; public bool bestFirst; }
 
     public static class BarPlan
     {

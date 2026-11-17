@@ -90,7 +90,7 @@ namespace Hollowtide.UI.Check
         {
             var b = JObject.Parse(File.ReadAllText(Path.Combine(Repo, "content", "buildings.json")));
             var bar = JObject.Parse(File.ReadAllText(Path.Combine(Repo, "content", "bar.json")));
-            var groups = ((JArray)bar["groups"]).Select(g => new BarGroup { id = (string)g["id"], label = (string)g["label"], icon = (string)g["icon"] }).ToList();
+            var groups = ((JArray)bar["groups"]).Select(g => new BarGroup { id = (string)g["id"], label = (string)g["label"], icon = (string)g["icon"], bestFirst = (bool?)g["bestFirst"] == true }).ToList();
             var entries = new List<BarEntry>();
             void Add(string name, JObject o, bool wall)
             {
@@ -100,13 +100,23 @@ namespace Hollowtide.UI.Check
                 {
                     name = name, label = (string)o["displayName"], group = (string)o["group"], contentKind = (string)o["kind"], shape = (string)o["shape"],
                     level = (int?)o["level"] ?? 1, ring = (int?)o["ring"] ?? 0, order = (float?)o["barOrder"] ?? float.NaN, costSum = cost,
-                    wall = wall, gate = wall && o["width"] != null,
+                    wall = wall, gate = wall && o["width"] != null, key = (string)o["key"],
                 });
             }
             foreach (var p in b.Properties()) if (p.Name != "walls" && p.Value is JObject o) Add(p.Name, o, false);
             foreach (var p in ((JObject)b["walls"]).Properties()) if (p.Value is JObject o) Add(p.Name, o, true);
             return (entries, groups);
         }
+
+        // What LoadBar does with them for the key tables (the game's bar loads through the bridge).
+        public static void Apply()
+        {
+            var (entries, groups) = Load();
+            var best = groups.Where(g => g.bestFirst).Select(g => g.label).ToList();
+            BarGroups.Load(BarPlan.GroupLabels(entries, groups), best);
+            BarKeyMap.LoadKeys(entries.Where(e => e.key != null).Select(e => (e.name, e.key)));
+        }
+        public static int LevelOf(string kind) { var e = Load().entries.Find(x => x.name == kind); return e != null ? e.level : 0; }
 
         [Fact]
         public void Every_building_and_wall_has_a_known_group()

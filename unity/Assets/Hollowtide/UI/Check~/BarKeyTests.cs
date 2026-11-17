@@ -14,6 +14,9 @@ namespace Hollowtide.UI.Check
     // one that the bar does not follow fails here. Yassine, 5 Nov: L did nothing from hero mode.
     public class BarKeyTests
     {
+        static BarKeyTests() => BarPlanContentTests.Apply();   // the letters, group order and best first groups are content's (17 Nov)
+        static int Level(string kind) => BarPlanContentTests.LevelOf(kind);
+
         static string Repo
         {
             get
@@ -175,28 +178,28 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void A_button_shows_the_best_unlocked_until_one_is_used()
         {
-            Assert.Equal("catapult", BarGroups.Current("Towers", Towers, k => true, null));
-            Assert.Equal("stone", BarGroups.Current("Walls", Walls, k => true, null));
-            Assert.Equal("palisade", BarGroups.Current("Walls", Walls, k => k != "stone", null));
-            Assert.Equal("gate", BarGroups.Current("Walls", Walls, k => k == "gate", null));
-            Assert.Equal("palisade", BarGroups.Current("Walls", Walls, k => true, "palisade"));
-            Assert.Null(BarGroups.Current("Walls", Walls, k => false, null));
+            Assert.Equal("holy_tower", BarGroups.Current("Towers", Towers, k => true, null, Level));
+            Assert.Equal("stone", BarGroups.Current("Walls", Walls, k => true, null, Level));
+            Assert.Equal("palisade", BarGroups.Current("Walls", Walls, k => k != "stone", null, Level));
+            Assert.Equal("gate", BarGroups.Current("Walls", Walls, k => k == "gate", null, Level));
+            Assert.Equal("palisade", BarGroups.Current("Walls", Walls, k => true, "palisade", Level));
+            Assert.Null(BarGroups.Current("Walls", Walls, k => false, null, Level));
         }
 
         [Fact]
         public void A_group_with_no_order_of_its_own_starts_on_its_first_open_row()
         {
-            Assert.Equal("belt", BarGroups.Current("Belts", Belts, k => true, null));
-            Assert.Equal("belt_junction", BarGroups.Current("Belts", Belts, k => k != "belt", null));
+            Assert.Equal("belt", BarGroups.Current("Belts", Belts, k => true, null, Level));
+            Assert.Equal("belt_junction", BarGroups.Current("Belts", Belts, k => k != "belt", null, Level));
             // The water belt is a member, never the one the button shows first (8 Nov).
-            Assert.Equal("belt", BarGroups.Current("Belts", Belts, k => true, null));
+            Assert.Equal("belt", BarGroups.Current("Belts", Belts, k => true, null, Level));
         }
 
         [Fact]
         public void A_last_used_member_that_is_locked_or_foreign_is_ignored()
         {
-            Assert.Equal("palisade", BarGroups.Current("Walls", Walls, k => k != "stone", "stone"));
-            Assert.Equal("stone", BarGroups.Current("Walls", Walls, k => true, "belt"));
+            Assert.Equal("palisade", BarGroups.Current("Walls", Walls, k => k != "stone", "stone", Level));
+            Assert.Equal("stone", BarGroups.Current("Walls", Walls, k => true, "belt", Level));
         }
 
         [Fact]

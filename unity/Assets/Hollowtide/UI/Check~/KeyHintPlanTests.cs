@@ -6,6 +6,8 @@ namespace Hollowtide.UI.Check
 {
     public class KeyHintPlanTests
     {
+        static KeyHintPlanTests() => BarPlanContentTests.Apply();   // the bar letters are content's (17 Nov)
+
         static string Name(string k) => k == "belt" ? "Belt" : k == "lumber_camp" ? "Lumber camp" : k == "belt_junction" ? "Junction" : k;
 
         [Fact]

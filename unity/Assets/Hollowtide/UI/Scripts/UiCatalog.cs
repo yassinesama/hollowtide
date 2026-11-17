@@ -147,7 +147,7 @@ namespace Hollowtide.UI
         // The unlocked member the group's button shows; null when nothing in it is open.
         public BarRow ShownRow(string group)
         {
-            var kind = BarGroups.Current(group, MemberKinds(group), Unlocked, groupPick.TryGetValue(group, out var last) ? last : null);
+            var kind = BarGroups.Current(group, MemberKinds(group), Unlocked, groupPick.TryGetValue(group, out var last) ? last : null, k => Row(k)?.level ?? 0);
             return kind != null ? Row(kind) : null;
         }
 
@@ -176,6 +176,13 @@ namespace Hollowtide.UI
             groups.Clear();
             groups.AddRange(BarPlan.GroupLabels(entries, barGroups));
             if (!groups.Contains(toolsLabel)) groups.Add(toolsLabel);
+            // The number keys follow this order; the letters and the best first groups are content's too.
+            var best = new List<string>();
+            if (barGroups != null) foreach (var g in barGroups) if (g.bestFirst) best.Add(g.label ?? g.id);
+            BarGroups.Load(groups, best);
+            var keys = new List<(string, string)>();
+            foreach (var e in entries) if (e != null && !string.IsNullOrEmpty(e.key)) keys.Add((e.name, e.key));
+            BarKeyMap.LoadKeys(keys);
         }
 
         static BarRow RowFrom(BarEntry e, string group)

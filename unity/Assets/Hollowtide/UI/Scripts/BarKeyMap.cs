@@ -12,14 +12,13 @@ namespace Hollowtide.UI
         // M is the one letter left. One place to change it.
         public const string AttackMoveKey = "M";
 
-        static readonly Dictionary<string, string> Keys = new Dictionary<string, string>
+        // A building's letter is content's "key" (17 Nov, Yassine: no handwritten list); the UI's own tools keep theirs here.
+        static readonly Dictionary<string, string> Keys = new Dictionary<string, string> { { "dismantle", TakeDownKey }, { "repair", "Y" } };
+        public static void LoadKeys(IEnumerable<(string kind, string key)> keys)
         {
-            { "belt", "B" }, { "belt_junction", "F" },
-            { "lumber_camp", "L" }, { "mine", "I" },
-            { "combiner", "O" }, { "forge", "N" }, { "kiln", "P" }, { "pot_maker", "J" },
-            { "storehouse", "T" }, { "unloader", "K" }, { "barracks", "U" }, { "outpost", "Z" },
-            { "gate", "G" }, { "dismantle", TakeDownKey }, { "repair", "Y" },
-        };
+            Keys.Clear(); Keys["dismantle"] = TakeDownKey; Keys["repair"] = "Y";
+            foreach (var (kind, key) in keys) if (!string.IsNullOrEmpty(kind) && !string.IsNullOrEmpty(key)) Keys[kind] = key.ToUpperInvariant();
+        }
         // The keys nothing on the bar may take: the camera's, R (turn), H (find the hero), C and V (units), M (attack-move).
         public static readonly string[] Taken = { "W", "A", "S", "D", "Q", "E", "R", "H", "C", "V", AttackMoveKey };
 
@@ -58,14 +57,16 @@ namespace Hollowtide.UI
     // The bar's seven groups (Yassine, 7 Nov). No Unity here so a plain dotnet test can check it (make ui-check).
     public static class BarGroups
     {
-        public static readonly string[] Order = { "Belts", "Gather", "Refine", "Store", "Towers", "Walls", "Tools" };
-
-        // Where the best is not simply the first row: the groups that run from plainest to best.
-        static readonly Dictionary<string, string[]> BestFirst = new Dictionary<string, string[]>
+        // The groups in bar order, their number keys 1, 2, 3..., and the ones whose button shows their best member: all from
+        // content/bar.json (LoadBar, 17 Nov).
+        public static readonly List<string> Order = new List<string>();
+        static readonly HashSet<string> BestFirst = new HashSet<string>();
+        public static void Load(IEnumerable<string> order, IEnumerable<string> bestFirst)
         {
-            { "Towers", new[] { "catapult", "holy_tower", "tesla_tower", "frost_tower", "flame_tower", "arrow_tower" } },
-            { "Walls", new[] { "stone", "palisade", "gate" } },
-        };
+            Order.Clear(); BestFirst.Clear();
+            if (order != null) Order.AddRange(order);
+            if (bestFirst != null) foreach (var g in bestFirst) BestFirst.Add(g);
+        }
 
         // Two numbers per thing (16 Nov, Yassine: "if I press 1 and then 1, I get the belt, 1 and then 2, I get the junction"):
         // the group's number opens it, the second number picks its item. An item's number is its place among every member
@@ -93,16 +94,21 @@ namespace Hollowtide.UI
         // Its number, the same whichever groups are on the bar right now; null for a group outside the seven.
         public static string KeyOf(string group)
         {
-            int at = System.Array.IndexOf(Order, group);
+            int at = Order.IndexOf(group);
             return at >= 0 ? (at + 1).ToString() : null;
         }
 
         // What the button shows: the one last used while it is unlocked, else the best unlocked, else nothing.
-        public static string Current(string group, IList<string> members, System.Func<string, bool> unlocked, string lastUsed)
+        // A best first group (bar.json "bestFirst") shows its highest level unlocked member, ties in bar order.
+        public static string Current(string group, IList<string> members, System.Func<string, bool> unlocked, string lastUsed, System.Func<string, int> level = null)
         {
             if (lastUsed != null && members.Contains(lastUsed) && unlocked(lastUsed)) return lastUsed;
-            if (BestFirst.TryGetValue(group, out var best))
-                foreach (var kind in best) if (members.Contains(kind) && unlocked(kind)) return kind;
+            if (BestFirst.Contains(group) && level != null)
+            {
+                string best = null;
+                foreach (var kind in members) if (unlocked(kind) && (best == null || level(kind) > level(best))) best = kind;
+                if (best != null) return best;
+            }
             foreach (var kind in members) if (unlocked(kind)) return kind;
             return null;
         }

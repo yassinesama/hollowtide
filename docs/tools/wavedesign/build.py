@@ -104,6 +104,15 @@ def moon_forms():
     return {"full": (f.get("fullMoon") or {}).get("hp", 1.15), "blood": (f.get("bloodMoon") or {}).get("hp", 1.3)}
 
 
+def day_form():
+    """How enemies change by day: limits.json enemyForms.day (damage and speed; life is unchanged)."""
+    try:
+        f = json.loads((CONTENT / "limits.json").read_text()).get("enemyForms", {}).get("day", {})
+    except (OSError, ValueError):
+        f = {}
+    return {"damage": f.get("damage", 0.85), "speed": f.get("speed", 0.85), "hp": f.get("hp", 1.0)}
+
+
 GROWTH_DEFAULT = {"countGrowth": 1.2, "strengthGrowth": 1.1, "bossEveryNights": 2, "bossHpGrowth": 1.25,
                   "bossPool": [{"enemy": "rift_ox", "rift": "rift_b"}, {"enemy": "ember_drake", "rift": "rift_a"}]}
 
@@ -217,7 +226,7 @@ def build():
         "walls": [{"id": w[0], "name": w[1], "icon": w[2], "level": w[3], "words": w[4]} for w in WALLS],
         "icons": icons, "measured": measured, "maxRing": abbey.get("maxRing", 3),
         "proposal": PROPOSAL, "why": PROPOSAL_WHY, "seasons": json.loads((CONTENT / "seasons.json").read_text()),
-        "growthDefault": GROWTH_DEFAULT, "moonsDefault": MOONS_DEFAULT, "moonForms": moon_forms(),
+        "growthDefault": GROWTH_DEFAULT, "moonsDefault": MOONS_DEFAULT, "moonForms": moon_forms(), "dayForm": day_form(),
         "rifts": [{"id": "rift_a", "name": "Rift A", "where": "west"}, {"id": "rift_b", "name": "Rift B", "where": "south east",
                                                                            "opens": abbey["rifts"][1].get("opensNight", 0)}],
     }

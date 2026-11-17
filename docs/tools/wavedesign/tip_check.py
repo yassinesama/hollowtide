@@ -10,7 +10,7 @@ Usage: tip_check.py <page.html> <empty scratch folder>
    after the mouse leaves it.
 3. Sheet: a double click on a card, on a chip and on a defence pins a sheet in the middle, inside the screen and on
    top; a picture inside opens that defence's sheet with a back arrow; back returns; Escape, x and a click outside close.
-4. A long press (touch held half a second) opens the sheet; a mouse drag of a card into a night adds it and opens no sheet.
+4. A long press (touch held half a second) opens the sheet; a mouse drag of a card into a night, and into a day, adds it and opens no sheet.
 Writes screenshots: tip-<n>-<width>.png for each tooltip, sheet-<width>.png for an open sheet after one step.
 """
 import json
@@ -94,13 +94,17 @@ addEventListener('load', async function () {
   await sleep(700);
   res.push('long press: ' + (sheet.classList.contains('on') ? 'ok' : 'no sheet'));
   c2.dispatchEvent(new Event('touchend', {bubbles: true})); closeSheet();
-  var cell = document.querySelector('.grid .cell'), before = waves[0].rift_a.reduce(function (s, e) { return s + e.count; }, 0);
-  cell.scrollIntoView({block: 'center'});
-  var a = c2.getBoundingClientRect(), b = cell.getBoundingClientRect();
-  ptr('pointerdown', c2, a.left + 10, a.top + 10); ptr('pointermove', c2, a.left + 40, a.top + 40);
-  ptr('pointermove', c2, b.left + 20, b.top + 20); ptr('pointerup', cell, b.left + 20, b.top + 20);
-  var after = waves[0].rift_a.reduce(function (s, e) { return s + e.count; }, 0);
-  res.push('drag a card into night 0: ' + (after > before && !sheet.classList.contains('on') ? 'ok, added, no sheet' : 'added ' + (after - before) + ', sheet ' + sheet.classList.contains('on')));
+  function sumL(l) { return l.reduce(function (s, e) { return s + e.count; }, 0); }
+  [['night 0', '.grid .cell:not(.day)', function () { return waves[0].rift_a; }], ['the day before night 0', '.grid .cell.day', function () { return L(0, 'day_a'); }]].forEach(function (t) {
+    var cell = document.querySelector(t[1]), before = sumL(t[2]());
+    cell.scrollIntoView({block: 'center'});
+    var a = c2.getBoundingClientRect(), b = cell.getBoundingClientRect();
+    ptr('pointerdown', c2, a.left + 10, a.top + 10); ptr('pointermove', c2, a.left + 40, a.top + 40);
+    ptr('pointermove', c2, b.left + 20, b.top + 20); ptr('pointerup', cell, b.left + 20, b.top + 20);
+    var after = sumL(t[2]());
+    res.push('drag a card into ' + t[0] + ': ' + (after > before && !sheet.classList.contains('on') ? 'ok, added, no sheet' : 'added ' + (after - before) + ', sheet ' + sheet.classList.contains('on')));
+    c2 = pick('#tray .card:nth-child(2)', 'first');
+  });
   // leave the screen as asked for the picture
   window.scrollTo(0, 0);
   if (SHOW === 'sheet') { mouse('dblclick', pick('#tray .card:nth-child(7)', 'first')); sheet.querySelector('.body [data-go]').click(); }

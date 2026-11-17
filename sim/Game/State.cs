@@ -841,19 +841,19 @@ namespace Hollowtide.Game
             h.Lit = sim.lit;
             h.Hp = hf.Hp;
             h.MaxHp = hf.MaxHp;
-            int spareForFire = sim.World.StandInItem >= 0 ? Math.Max(0, sim.World.PileOf(sim.World.StandInItem)) * sim.World.StandInRate : 0; // a plank pays two wood (11 Nov)
+            int spareForFire = sim.World.PaysStandIn >= 0 ? Math.Max(0, sim.World.PileOf(sim.World.PaysStandIn)) * sim.World.StandInRate : 0; // a plank pays two wood (11 Nov)
             h.WoodFed = sim.Content.Wood >= 0 ? Math.Min(sim.World.PileOf(sim.Content.Wood) + spareForFire, sim.WoodToNextLevel) : 0;
             h.WoodToNext = sim.WoodToNextLevel;
             h.RevealRadius = sim.HearthfireRevealRadius;
             h.Bill.Clear();
             int billPlanks = 0;
-            foreach (var (item, count) in sim.CoreBill) if (item >= 0 && item == sim.World.StandInItem) billPlanks += count;
+            foreach (var (item, count) in sim.CoreBill) if (item >= 0 && item == sim.World.PaysStandIn) billPlanks += count;
             foreach (var (item, count) in sim.CoreBill)
             {
                 if (item < 0) continue;
-                if (item == sim.Content.Wood && sim.World.StandInItem >= 0)
+                if (item == sim.Content.Wood && sim.World.PaysStandIn >= 0)
                 {
-                    int wood = sim.World.PileOf(item), spare = Math.Max(0, sim.World.PileOf(sim.World.StandInItem) - billPlanks);
+                    int wood = sim.World.PileOf(item), spare = Math.Max(0, sim.World.PileOf(sim.World.PaysStandIn) - billPlanks);
                     int rate = sim.World.StandInRate, fromWood = Math.Min(count, wood), fromPlanks = Math.Min((count - fromWood + rate - 1) / rate, spare);
                     h.Bill.Add(new CoreBillLine { Item = item, Count = count, Delivered = Math.Min(count, fromWood + fromPlanks * rate) });
                 }

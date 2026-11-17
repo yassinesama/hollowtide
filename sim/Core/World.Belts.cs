@@ -221,7 +221,10 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Hands one item to a building. Returns false (and keeps nothing) when it does not take it.</summary>
-        public bool Insert(ref Building b, int item, EventBuffer events)
+        public bool Insert(ref Building b, int item, EventBuffer events) => Insert(ref b, item, events, b.Pos);
+
+        /// <summary>The same, from a place (17 Nov, world: the belt tile it left, so the hop into a tower can be drawn).</summary>
+        public bool Insert(ref Building b, int item, EventBuffer events, Vec2 from)
         {
             if (!Accepts(b, item)) return false;
             b.ArrivedTick = Tick;
@@ -232,6 +235,7 @@ namespace Hollowtide.Core
                 // Into a store: the item turns into its shots at once.
                 b.Shots[item] += bk.FeedByItem[item].ShotsPerItem; b.ArrivedThisTick += bk.FeedByItem[item].ShotsPerItem; // counted in shots
                 b.Ammo = BestAmmo(b, bk);
+                events.Add(CoreEvents.ItemArrived, b.Id, item, 0, 1, from);   // 17 Nov (world): a store feed says so too, Pos where it came from
                 return true;
             }
             if (role == BuildingRole.Storehouse) AddToPile(item, 1, b.Id, b.Pos);
@@ -469,7 +473,7 @@ namespace Hollowtide.Core
                     {
                         if (!Buildings.IsAlive(piece.NextSlot)) return false;
                         ref Building b = ref Buildings.items[piece.NextSlot];
-                        if (!Insert(ref b, item, events)) return false;
+                        if (!Insert(ref b, item, events, piece.Pos)) return false;
                         PopHead(ref piece);
                         BeltItems.slots.Free(it);
                         return true;
@@ -522,7 +526,7 @@ namespace Hollowtide.Core
                 int bs = BuildingOn(n);
                 if (bs < 0 || !Buildings.IsAlive(bs)) continue;
                 ref Building b = ref Buildings.items[bs];
-                if (Tables.Buildings[b.Kind].Role != BuildingRole.Tower || !Insert(ref b, item, events)) continue;
+                if (Tables.Buildings[b.Kind].Role != BuildingRole.Tower || !Insert(ref b, item, events, piece.Pos)) continue;
                 PopHead(ref piece);
                 BeltItems.slots.Free(it);
                 return true;

@@ -102,6 +102,7 @@ namespace Hollowtide.Sim.Tests.Game
             Until(sim, "grow", 120);
             Assert.Equal("grow", v.Id);
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);                                     // no day timer: still day after minutes
+            sim.Apply(new DebugGive("plank", 200));                                             // content 77b3db4: level 2 asks planks too; this file's game has no sawmill step
             var grow = sim.Apply(new GrowHearthfire());
             Assert.True(grow.Ok, grow.Reason);
             Until(sim, "surprise", 10);
@@ -547,6 +548,29 @@ namespace Hollowtide.Sim.Tests.Game
             Pass(sim, "camp2", 10);
             int split = JunctionOn(sim, woodLine, B(sim, camp2).Pos, 1, TilesOf(woodLine).Count / 2);           // on the wood line's first half
             BeltFrom(sim, camp2, split, false, lay.YFirst, "second camp to the junction");
+            // Content 77b3db4 (17 Nov): planks back, a sawmill fed off the wood line, its planks to the fire.
+            At(sim, "sawmill");
+            // It takes wood on its back only: the player turns it until the game's own route from a junction on the wood line reaches it.
+            int mill = 0, millJ = 0;
+            Hollowtide.Game.Sim.BeltRoute toMill = null;
+            for (int rot = 0; rot < 4 && (toMill == null || !toMill.Ok); rot++)
+            {
+                if (mill != 0) { Assert.True(sim.Apply(new Remove(mill)).Ok); G.Run(sim, 20 * 6); }
+                mill = PlaceNear(sim, "sawmill", lay.Sawmill, null, rot * 90);
+                if (millJ == 0) millJ = JunctionOn(sim, woodLine, B(sim, mill).Pos, TilesOf(woodLine).Count / 2 + 2);
+                toMill = sim.RouteBelt(millJ, mill);
+            }
+            Assert.True(toMill.Ok, "wood to the sawmill: " + toMill.Reason);
+            Pass(sim, "sawmill", 10);
+            At(sim, "planks");
+            var laid = sim.Apply(new PlaceBelt(toMill.Points.ToList()) { PressedOn = millJ, ReleasedOn = mill });
+            Assert.True(laid.Ok, "wood to the sawmill: " + laid.Reason);
+            Pass(sim, "planks", 120);
+            At(sim, "plankFire");
+            var toFire = sim.RouteBelt(mill, FirstOf(sim, "hearthfire"));
+            Assert.True(toFire.Ok, "planks to the fire: " + toFire.Reason);
+            Assert.True(sim.Apply(new PlaceBelt(toFire.Points.ToList()) { PressedOn = mill, ReleasedOn = FirstOf(sim, "hearthfire") }).Ok);
+            Pass(sim, "plankFire", 120);
             At(sim, "tower");
             int tower = PlaceNear(sim, "arrow_tower", lay.Tower);
             Pass(sim, "tower", 10);

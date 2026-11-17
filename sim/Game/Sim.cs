@@ -330,7 +330,7 @@ namespace Hollowtide.Game
         }
 
         /// <summary>The plank, which stands in for wood (-1 when the content has none).</summary>
-        int plankItem => World.StandInItem;
+        int plankItem => World.PaysStandIn;   // 17 Nov: none from rules 24
 
         static readonly string[] GamePartNames = { "clock", "fire", "hero", "rifts+ruins", "spawning", "tutorial" };
 

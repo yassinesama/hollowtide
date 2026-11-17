@@ -211,6 +211,8 @@ namespace Hollowtide.Core
         /// WoodItem and StandInItem are the first pair (kept for the callers that name wood).
         /// </summary>
         public int WoodItem = -1, StandInItem = -1;
+        /// <summary>17 Nov, rules 24 (content 77b3db4: planks back, their own item in the fire's level 2 bill): a plank no longer pays for wood; before, StandInItem.</summary>
+        public int PaysStandIn => Rules >= RulesPlanksOwn ? -1 : StandInItem;
         /// <summary>Every pair after the first: RawItems[i] is paid with RefinedItems[i]. Set by the game layer.</summary>
         public int[] RawItems = new int[0], RefinedItems = new int[0];
         public int StandInRate = 2;
@@ -222,7 +224,7 @@ namespace Hollowtide.Core
         public int RefinedOf(int raw)
         {
             if (raw < 0) return -1;
-            if (raw == WoodItem) return StandInItem;
+            if (raw == WoodItem) return PaysStandIn;
             for (int i = 0; i < RawItems.Length; i++) if (RawItems[i] == raw) return RefinedItems[i];
             return -1;
         }
@@ -359,7 +361,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Wood plus spare planks cover this much wood.</summary>
-        public bool WoodCovers(int need) => WoodItem >= 0 && pile[WoodItem] + (StandInItem >= 0 ? Math.Max(0, pile[StandInItem]) * StandInRate : 0) >= need;
+        public bool WoodCovers(int need) => WoodItem >= 0 && pile[WoodItem] + (PaysStandIn >= 0 ? Math.Max(0, pile[PaysStandIn]) * StandInRate : 0) >= need;
 
         /// <summary>A thing gone without a refund (destroyed): what refined it paid is forgotten with it.</summary>
         public void ForgetPlanks(int id)

@@ -14,7 +14,8 @@ namespace Hollowtide.Sim.Tests.Game
 
         static Hollowtide.Game.Sim Sim(int wood, int planks)
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true, StartLevel = 5 }, tweak: gc =>
+            // Rules 23 and before: from 24 (17 Nov, planks back as their own item) a plank no longer pays for wood (PlanksOwnTests).
+            var sim = G.New(o: new SimOptions { IgnoreFog = true, StartLevel = 5, Rules = World.RulesTowerSideTake }, tweak: gc =>
             {
                 var t = gc.Tables;
                 t.Buildings[t.FindBuilding("arrow_tower")].Cost = new Cost(new[] { t.Items.Find("wood") }, new[] { 10f });
@@ -73,6 +74,19 @@ namespace Hollowtide.Sim.Tests.Game
             int wood = check.Cost["wood"];
             Assert.Equal(4, check.Pays["wood"]);
             Assert.Equal((wood - 4 + 1) / 2 + (check.Cost.TryGetValue("plank", out int own) ? own : 0), check.Pays["plank"]);
+        }
+
+        /// <summary>17 Nov, rules 24 (content 77b3db4: planks back, their own item in the fire's level 2 bill): a plank no longer pays for wood.</summary>
+        [Theory]
+        [InlineData(World.RulesTowerSideTake, true)]
+        [InlineData(World.RulesNow, false)]
+        public void From_rules_24_planks_no_longer_pay_for_wood(int rules, bool pays)
+        {
+            var sim = Sim(4, 10);
+            sim.World.Rules = rules;
+            var r = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
+            Assert.Equal(pays, r.Ok);
+            if (!pays) Assert.Equal("not_enough_wood", r.Reason);
         }
     }
 }

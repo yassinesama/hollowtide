@@ -82,6 +82,7 @@ namespace Hollowtide.Sim.Tests.Game
             // What he did next: a junction under it, the mine's belt redrawn west from (5.5,34.5). The new tile takes from the mine.
             Assert.True(sim.Apply(new Remove(sim.World.BeltPieces.Items[Enumerable.Range(0, sim.World.BeltPieces.High).First(p => sim.World.BeltPieces.IsAlive(p) && Vec2.Dist(sim.World.BeltPieces.Items[p].Pos, new Vec2(5.5f, 34.5f)) < 0.1f)].Id)).Ok);
             G.Run(sim, 20 * 3);
+            sim.Apply(new DebugGive("wood", 200));                                                // 17 Nov, rules 24: his planks no longer pay for it
             Assert.True(sim.Apply(new PlaceBuilding("belt_junction", new Vec2(5.5f, 33.5f), 0)).Ok);
             Assert.True(sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { new Vec2(5.5f, 34.5f), new Vec2(4.5f, 34.5f) })).Ok);
             G.Run(sim, 10);

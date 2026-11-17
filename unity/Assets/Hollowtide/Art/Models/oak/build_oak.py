@@ -2108,7 +2108,7 @@ def stage(models, palette_mat):
     scene.collection.objects.link(g)
 
     def place(name, x, z, yaw=0.0, y=0.0, show=None):
-        for ob in models[name]:
+        for ob in models.get(name, []):   # a model built elsewhere now (the ballista mast, feel) is left off the stage
             if show is not None and not show(ob.name):
                 continue
             if "_breath" in ob.name:   # the flame tower's shot is hidden at rest

@@ -74,6 +74,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.World.Nodes.TryResolve(tree, out int ns));
             for (int t = 0; t < 20 * 60 && h.State != HeroState.Gathering; t++) sim.Tick();
             sim.World.Nodes.items[ns].Remaining = 0.5f;                                          // the last of it goes (a camp, another hand)
+            sim.World.Nodes.items[ns].RegrowPerSecond = 0f;                                      // and it does not grow back meanwhile (content bb54693: woods regrow 0.25 a second)
             for (int t = 0; t < 20 * 3; t++) sim.Tick();
             Assert.Equal(HeroIdle.NothingLeft, h.Idle);
             Assert.Equal(Reasons.NothingLeft, sim.Apply(new HeroGather(tree)).Reason);

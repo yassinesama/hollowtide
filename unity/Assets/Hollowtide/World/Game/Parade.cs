@@ -121,6 +121,7 @@ namespace Hollowtide.World
                 "replayloop" => ReplayLoopScene(),
                 "daywave" => DayWaveScene(),
                 "magestep" => MageStepScene(),
+                "selectmarks" => SelectMarksScene(),
                 "baselooks" => BaseLooksScene(),
                 "abbeydecor" => AbbeyDecorScene(),
                 "forms" => FormsScene(),
@@ -2113,6 +2114,84 @@ namespace Hollowtide.World
             var hud = Object.FindFirstObjectByType<HollowtideUI>();
             Check("the end of night panel showed", ui.State.nightResult != null && ui.State.nightResult.attempt == 2, $"state nightResult {(ui.State.nightResult == null ? "none" : $"night {ui.State.nightResult.night} attempt {ui.State.nightResult.attempt}")}");
         }
+        // selectmarks -map maps/test-flat-arena (17 Nov, Yassine: the main base's green square was far smaller than the building, "why
+        // doesn't it automatically use the size of the building?"): the main base selected at each of its 5 drawn levels, then an arrow
+        // tower and a router (one tile), each pictured with the HUD and logged with its catalog size against its drawn footprint
+        // (BuildingRenderer.Footprint). Checks the square is at least as wide as the drawing (ui uses the drawn size through DrawnSize),
+        // and that a click on the drawn base's outer part, outside the catalog square, still selects it.
+        IEnumerator SelectMarksScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/selectmarks" : "../../../../Logs/selectmarks");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            if (rig == null || hud == null) { Check("camera and HUD", false, $"rig {rig != null}, hud {hud != null}"); yield break; }
+            CameraRig.NoInput = true; rig.Locked = false;
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            float hx = Cur.HearthX, hy = Cur.HearthY;
+            Send(new PlaceBuilding { kind = "arrow_tower", pos = new Vector2(hx + 9f, hy), byPlayer = true }, "tower");
+            Send(new PlaceBuilding { kind = Hollowtide.Game.CommandLog.Junction, pos = new Vector2(hx - 7.5f, hy + 0.5f), byPlayer = true }, "router");
+            yield return new WaitForSeconds(6f);
+            var B = WorldGame.Current.Buildings;
+            IEnumerator Shot(string name, int id, Vector3 at, float distance)
+            {
+                hud.Select(id);
+                rig.Yaw = 0f; rig.Jump(at, distance);
+                for (int f = 0; f < 30; f++) yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
+                yield return new WaitForEndOfFrame();
+                for (int f = 0; f < 5; f++) yield return null;
+            }
+            float Row(string kind) { var r = hud.Catalog.Row(kind); return r != null ? r.size : -1f; }
+            int hearthId = Cur.HearthId;
+            var hearth = WorldKit.ToWorld(hx, hy);
+            float smallestRoom = 99f;
+            for (int lv = 1; lv <= 5; lv++)
+            {
+                WorldGame.CoreStage = lv;
+                for (int f = 0; f < 10; f++) yield return null;
+                float drawn = B.Footprint(hearthId, out var mid);
+                var marked = hud.DrawnSize != null ? hud.DrawnSize(hearthId).size : 0f;
+                Debug.Log($"parade {scene}: main base level {lv}: catalog {Row("hearthfire"):0.0} m, drawn {drawn:0.0} m centred ({mid.x:0.0}, {mid.z:0.0}), DrawnSize says {marked:0.0} m");
+                smallestRoom = Mathf.Min(smallestRoom, Mathf.Max(Row("hearthfire"), marked) - drawn);
+                yield return Shot($"{lv}-main-base-level-{lv}-selected", hearthId, hearth, 26f);
+            }
+            WorldGame.CoreStage = 0;
+            Check("the main base's square covers its drawing at every level", smallestRoom >= -0.3f, $"square minus drawing, the tightest of 5 levels: {smallestRoom:0.0} m");
+            int tower = 0, router = 0;
+            foreach (var b in hud.Game.State.buildings) { if (b.kind == "arrow_tower") tower = b.id; else if (b.kind == Hollowtide.Game.CommandLog.Junction) router = b.id; }
+            foreach (var (id, kind, name, x, y) in new[] { (tower, "arrow_tower", "6-arrow-tower-selected", hx + 9f, hy), (router, Hollowtide.Game.CommandLog.Junction, "7-router-one-tile-selected", hx - 7.5f, hy + 0.5f) })
+            {
+                if (id == 0) { Check(kind + " placed", false, "not found"); continue; }
+                float drawn = B.Footprint(id, out _);
+                var marked = hud.DrawnSize != null ? hud.DrawnSize(id).size : 0f;
+                Debug.Log($"parade {scene}: {kind}: catalog {Row(kind):0.0} m, drawn {drawn:0.0} m, DrawnSize says {marked:0.0} m");
+                Check(kind + "'s square covers its drawing", Mathf.Max(Row(kind), marked) >= drawn - 0.3f, $"catalog {Row(kind):0.0}, drawn {drawn:0.0}, DrawnSize {marked:0.0}");
+                yield return Shot(name, id, WorldKit.ToWorld(x, y), 14f);
+            }
+            // A click on the drawn base outside the catalog square: halfway between the two edges, east of the fire.
+            hud.Select(0);
+            float drawn5 = B.Footprint(hearthId, out var mid5);
+            float px = mid5.x + (Row("hearthfire") / 2f + drawn5 / 2f) / 2f, py = mid5.z;
+            var cam = Camera.main;
+            rig.Jump(hearth, 26f);
+            for (int f = 0; f < 20; f++) yield return null;
+            var sp = cam.WorldToScreenPoint(WorldKit.ToWorld(px, py, 1f));
+            hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y), leftDown = true, leftHeld = true };
+            yield return null;
+            hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y), leftUp = true };
+            yield return null;
+            hud.ScriptedInput = null;
+            for (int f = 0; f < 10; f++) yield return null;
+            var selField = typeof(HollowtideUI).GetField("selection", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            int picked = selField?.GetValue(hud) is SelectionPanel sel ? sel.SelectedId : -1;   // test only: ui's own field, read not written
+            Check("a click on the drawn base selects it", picked == hearthId, $"clicked ({px:0.0}, {py:0.0}), drawn {drawn5:0.0} m, catalog {Row("hearthfire"):0.0} m; selected {picked}, the base is {hearthId}");
+        }
+
         // magestep -replay <ui bench's guided-run-guided-wood-seed7.jsonl> (16 Nov, content 6fe6a5e, design): the guided wood game played
         // on screen from ui's bench commands to its fire mage step (about tick 1400, the bench moves the mage at 1450), paused at 1420
         // and pictured with the HUD: ui's arrow over the pyromancer and the place by the gate.
@@ -2257,7 +2336,8 @@ namespace Hollowtide.World
             yield return Shot("2-plateau-side-close", WorldKit.ToWorld(cx, cy), 18f, 90f);
             // The hero to the plateau's middle: the sim walks him round to the ramp.
             Send(new HeroMove { pos = new Vector2(cx, cy) }, "hero up");
-            float top = Ground.PlateauHeight, best = 99f; bool half = false;
+            float top = Ground.HeightOf(0), best = 99f; bool half = false;
+            Debug.Log($"parade {scene}: plateau 0 is {top:0.0} m high");
             float until = Time.realtimeSinceStartup + 40f;
             while (Time.realtimeSinceStartup < until)
             {

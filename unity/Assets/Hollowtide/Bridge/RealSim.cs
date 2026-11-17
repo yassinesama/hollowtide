@@ -281,6 +281,7 @@ namespace Hollowtide.Bridge
         // Each plateau's slope length, foot to top, in the order of Map.Plateaus (16 Nov, sim 1e69c97: the map's plateau "slope";
         // 0 when it has none, the sim's Grid.RampRunMetres then). The world draws each ramp this long, as the sim walks it.
         public readonly List<float> PlateauRuns = new List<float>();
+        public readonly List<float> PlateauHeights = new List<float>();
         Hollowtide.View.SnapshotFiller filler;
         public G.Sim Sim => sim;
 
@@ -400,6 +401,15 @@ namespace Hollowtide.Bridge
 
             Hollowtide.View.MapFill.Fill(Map, sim, mapData, mapText);   // the map's static parts (sim/View, shared with the film header)
             // Each rift's portal width, in the order of Map.Rifts (15 Nov, sim bbbebb3: ranks walk out as wide as it; the world draws the arch that wide).
+            // 17 Nov (content 2914a4a, Yassine: "lower and gentler"): each plateau's drawn height, the map's plateau "height" in
+            // metres (6 when absent); the sim has no height, only floors, so it is read here off the map's own text.
+            PlateauHeights.Clear();
+            try
+            {
+                var pls = Newtonsoft.Json.Linq.JObject.Parse(mapText)["plateaus"] as Newtonsoft.Json.Linq.JArray;
+                if (pls != null) foreach (var pl in pls) PlateauHeights.Add(pl["height"] != null ? (float)pl["height"] : 6f);
+            }
+            catch (Exception) { PlateauHeights.Clear(); }
             PlateauRuns.Clear();
             foreach (var pl in mapData.Plateaus) PlateauRuns.Add(pl.SlopeRun > 0 ? pl.SlopeRun : Hollowtide.Core.Grid.RampRunMetres);
             RiftWidths.Clear();

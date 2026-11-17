@@ -202,7 +202,7 @@ namespace Hollowtide.World
             var wallMat = WorldKit.Terrain(WorldKit.Toon(Color.white, StrataTexture(), 0f));
             var sand = WorldKit.Terrain(WorldKit.Toon(new Color(0.55f, 0.45f, 0.31f), null, 0f));
             var ramp = groundPainted ? ground : WorldKit.Terrain(WorldKit.Toon(new Color(0.58f, 0.48f, 0.33f), null, 0f));
-            float H = Ground.PlateauHeight;
+            float H = Ground.PlateauHeight;   // set per plateau below
             bool simRamps = map.GridRampRise.Length == map.GridLevel.Length && map.GridLevel.Length > 0;
             // 16 Nov, design after the rampcheck pictures: the ramp's sides were grass, a green wall down to the floor; they wear
             // the cliff rocks' grey now, so the ramp reads as a stone causeway up to the pad.
@@ -212,6 +212,7 @@ namespace Hollowtide.World
             {
                 var (poly, ramps) = map.Plateaus[pi];
                 if (poly.Count < 3) continue;
+                H = Ground.HeightOf(pi);   // 17 Nov: each plateau as high as its map says
                 foreach (var rim in Ground.Rims)
                 {
                 if (rim.Plateau != pi) continue;

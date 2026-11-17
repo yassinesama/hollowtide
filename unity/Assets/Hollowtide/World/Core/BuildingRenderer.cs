@@ -89,6 +89,23 @@ namespace Hollowtide.World
             return true;
         }
 
+        // 17 Nov (Yassine: "why doesn't it automatically use the size of the building?"): how wide a building is drawn on the ground,
+        // the larger side of its solid parts' box, in metres; measured from the model itself, so every building and every level of the
+        // main base has its own with no number kept anywhere. Measured on every ask (only the marked buildings are asked, and the main
+        // base changes its parts inside the same model when it levels up); 0 for an unknown id or a ruin. Centre is the box's middle on
+        // the ground (a model need not sit on its pos).
+        public float Footprint(int id, out Vector3 centre)
+        {
+            centre = default;
+            if (!byId.TryGetValue(id, out var e) || e.Wrecked || e.Root == null) return 0f;
+            var rs = (e.Model != null ? e.Model : e.Root).GetComponentsInChildren<MeshRenderer>(true);
+            if (rs.Length == 0) return 0f;
+            var b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            centre = new Vector3(b.center.x, 0f, b.center.z);
+            return Mathf.Max(b.size.x, b.size.z);
+        }
+
         // A short shake, for a hit.
         public void Shake(int id) { if (byId.TryGetValue(id, out var e) && !e.Wrecked) e.Shake = 0.35f; }
 

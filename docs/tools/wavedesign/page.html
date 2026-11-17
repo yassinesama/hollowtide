@@ -120,6 +120,10 @@ body.picking .cell .place{display:inline-block;font-size:12px;padding:4px 8px;ba
 .act button.main{font-size:14px}
 .act button:disabled{opacity:.45;cursor:not-allowed}
 .act .why{font-size:11px;color:#fca5a5}
+.act button.goto{display:flex;align-items:center;gap:6px;font-size:12px;padding:4px 8px;align-self:flex-start;background:#14532d;border-color:#22c55e}
+.act button.goto svg{width:16px;height:16px;flex:none}
+.act button.goto.off{background:#1b2029;border-color:#3a4252;color:#6b7587;cursor:not-allowed}
+.act button.goto.off svg{opacity:.4}
 .note{font-size:11px;color:#fde68a;background:#3a2e0c;border-radius:6px;padding:3px 6px}
 .runs{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;padding:0 0 4px}
 .runs:empty{display:none}
@@ -486,6 +490,15 @@ document.addEventListener("click", function (e) {
     if (t.id === "grow") ["rift_a", "rift_b"].forEach(function (r) { n[r] = last[r].filter(function (x) { return !CARD[x.enemy].boss; }).map(function (x) { return {enemy: x.enemy, count: Math.ceil(x.count * growth.countGrowth)}; }); });
     waves.push(n); changed(); return;
   }
+  var gb = t.closest && t.closest("[data-goto]");
+  if (gb) {
+    var gn = +gb.dataset.goto;
+    if (!gotoState(gn).ok) return;
+    hideTip();
+    if (dirty) save().then(function (ok) { if (ok) askReplay(gn, true, "goto_night"); });
+    else askReplay(gn, true, "goto_night");
+    return;
+  }
   if (t.dataset.older != null) { openOlder[t.dataset.older] = !openOlder[t.dataset.older]; drawLive(); return; }
   if (t.id === "save") { save(); return; }
   if (t.dataset.replay) {
@@ -567,11 +580,24 @@ function poll() {
   fetch("api/live", {cache: "no-store"}).then(function (r) { return r.json(); }).then(function (j) { LIVE = j; liveErr = false; drawLive(); })
     .catch(function () { LIVE = null; liveErr = true; drawLive(); });
 }
-function askReplay(night, reload) {
-  fetch("api/command", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({do: "retry_night", night: night, reload: reload})})
+function askReplay(night, reload, what) {
+  what = what || "retry_night";
+  fetch("api/command", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({do: what, night: night, reload: reload})})
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function (c) { lastAsk = {id: c.id, night: night, at: Date.now()}; poll(); })
-    .catch(function (e) { lastAsk = {id: null, night: night, at: Date.now(), err: e.message}; drawLive(); });
+    .then(function (c) { lastAsk = {id: c.id, night: night, at: Date.now(), what: what}; poll(); })
+    .catch(function (e) { lastAsk = {id: null, night: night, at: Date.now(), err: e.message, what: what}; drawLive(); });
+}
+// "Play from this night" (Yassine, 17 Nov): rewind the open game to the dusk before that night with the saved waves.
+// The game lists the nights it can go back to in status.json "restorable" {run, nights: [..], why: {night: reason}}
+// (proposed to shift-world; a missing field means the game cannot rewind yet).
+var GOTO_SVG = '<svg viewBox="0 0 16 16"><path d="M3 2 V14" stroke="#e5e7eb" stroke-width="2"/><path d="M6 2 L14 8 L6 14Z" fill="#e5e7eb"/></svg>';
+function gotoState(n) {
+  var st = LIVE && LIVE.status, R = st && st.restorable;
+  if (liveErr || !LIVE) return {ok: false, why: "No link to the game: open this page from make waves."};
+  if (!running()) return {ok: false, why: "No game is open. Start the game and play up to this night first; then it can go back to it."};
+  if (!R) return {ok: false, why: "The game cannot go back to a night yet (shift-sim and shift-world are adding it)."};
+  if ((R.nights || []).indexOf(n) >= 0) return {ok: true};
+  return {ok: false, why: ((R.why || {})[n]) || "The open game has not reached the dusk before this night, so there is nothing to go back to."};
 }
 function num(x) { return x == null ? null : +x; }
 function sumOf(o) { if (!o) return 0; return Object.keys(o).reduce(function (s, k) { var v = o[k]; return s + (typeof v === "object" ? sumOf(v) : +v || 0); }, 0); }
@@ -665,16 +691,19 @@ function drawLive() {
     if (st.fake) h += '<span class="fk">FAKE TEST GAME</span>';
   }
   var cmd = "";
-  if (LIVE && LIVE.pending) cmd = "waiting for the game to pick up: replay night " + LIVE.pending.night;
+  var word = lastAsk && lastAsk.what === "goto_night" ? "play from night " : "replay of night ";
+  if (LIVE && LIVE.pending) cmd = "waiting for the game to pick up: " + (LIVE.pending.do === "goto_night" ? "play from night " : "replay night ") + LIVE.pending.night;
   else if (lastAsk && lastAsk.err) cmd = "could not ask the game: " + lastAsk.err;
-  else if (lastAsk && st && st.lastCommand && st.lastCommand.id === lastAsk.id) cmd = st.lastCommand.result === "done" ? "replay of night " + lastAsk.night + ": done" : "replay of night " + lastAsk.night + " refused: " + (st.lastCommand.why || "no reason given");
-  else if (lastAsk && Date.now() - lastAsk.at < 30000) cmd = "asked the game to replay night " + lastAsk.night;
+  else if (lastAsk && st && st.lastCommand && st.lastCommand.id === lastAsk.id) cmd = st.lastCommand.result === "done" ? word + lastAsk.night + ": done" : word + lastAsk.night + " refused: " + (st.lastCommand.why || "no reason given");
+  else if (lastAsk && Date.now() - lastAsk.at < 30000) cmd = "asked the game: " + word + lastAsk.night;
   if (cmd) h += '<span class="cmd">' + esc(cmd) + "</span>";
   el.className = "live" + (on ? " on" : st ? " stale" : "");
   setHtml(el, h);
   document.querySelectorAll(".meta, .cell, .runs").forEach(function (x) { x.classList.toggle("now", on && +x.dataset.night === cur); });
   document.querySelectorAll(".act").forEach(function (a) {
-    var n = +a.dataset.night, ah = "";
+    var n = +a.dataset.night, ah = "", g = gotoState(n);
+    ah += '<button type="button" class="goto tip' + (g.ok ? "" : " off") + '" data-goto="' + n + '" aria-label="play from night ' + n + '">' + GOTO_SVG + "play from here" +
+      '<span class="pop"><b>Play from night ' + n + "</b><div>" + (g.ok ? "Rewinds the open game to the dusk before night " + n + " and plays it with the saved waves" + (dirty ? ". Your changes are saved first." : ".") : esc(g.why)) + "</div></span></button>";
     if (on && n === cur) {
       var can = !!st.canRetry, why = st.retryWhy || (st.lastCommand && st.lastCommand.result === "refused" ? st.lastCommand.why : "the game cannot replay a night yet");
       ah += '<button type="button" class="main" data-replay="' + n + '" data-save="1"' + (can ? "" : " disabled") + ">&#8635; Save and replay this night</button>";

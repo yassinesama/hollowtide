@@ -33,7 +33,7 @@ PAGE = ROOT / "docs/wave-designer.html"
 SAVE = ROOT / "content/maps/abbey-waves-design.json"
 MAKER = ["python3", "-I", "-B", "content/hand_maps.py", "abbey"]
 LIVE = pathlib.Path(os.environ.get("WAVES_LIVE", ROOT / "live"))  # a test points this at a scratch folder
-COMMANDS = {"retry_night"}
+COMMANDS = {"retry_night", "goto_night"}
 sys.path.insert(0, str(HERE))
 import build  # noqa: E402
 import cast  # noqa: E402

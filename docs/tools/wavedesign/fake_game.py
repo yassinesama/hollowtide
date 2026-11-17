@@ -82,6 +82,7 @@ def main():
     LIVE = pathlib.Path(a.live)
     lengths = {"day": 4, "dusk": 2, "night": 8} if a.fast else {"day": 20, "dusk": 5, "night": 30}
     night, attempt, phase, t0, last_cmd, seen = a.night, 1, "dusk", time.time(), None, set()
+    reached = {a.night}   # nights whose dusk this fake run has passed: what goto_night can go back to
     results = (json.loads((LIVE / "results.json").read_text()) if (LIVE / "results.json").exists() else {"version": 1, "attempts": []})
     start = time.time()
     print(now(), "fake game started on night", night, flush=True)
@@ -96,7 +97,9 @@ def main():
                 cmd_path.unlink()
                 if cmd.get("id") and cmd["id"] not in seen:
                     seen.add(cmd["id"])
-                    if a.no_retry:
+                    if cmd.get("do") == "goto_night" and cmd.get("night") not in reached:
+                        last_cmd = {"id": cmd["id"], "result": "refused", "why": "night %s was not reached in this run" % cmd.get("night")}
+                    elif a.no_retry:
                         last_cmd = {"id": cmd["id"], "result": "refused", "why": "the game cannot retry yet"}
                     else:
                         if phase == "night":
@@ -114,13 +117,15 @@ def main():
                     phase, night, attempt = "day", night + 1, 1
                 else:
                     phase = "dusk" if phase == "day" else "night"
+                reached.add(night)
                 t0 = time.time()
             left = lengths[phase] - (time.time() - t0)
             write("status.json", {"version": 1, "written": now(), "fake": True, "map": "abbey", "night": night, "phase": phase,
                                   "attempt": attempt, "canRetry": not a.no_retry, "tick": int((time.time() - start) * 20),
                                   "secondsLeft": round(left, 1), "fire": {"hp": 500, "max": 500},
                                   "enemiesAlive": random.randint(5, 40) if phase == "night" else 0,
-                                  "designSaved": design().get("saved"), "lastCommand": last_cmd})
+                                  "designSaved": design().get("saved"), "lastCommand": last_cmd,
+                                  "restorable": None if a.no_retry else {"run": "fake", "nights": sorted(reached), "why": {}}})
             time.sleep(1)
     except KeyboardInterrupt:
         pass

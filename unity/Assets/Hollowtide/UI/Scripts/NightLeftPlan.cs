@@ -46,7 +46,8 @@ namespace Hollowtide.UI
 
         // By day (16 Nov, Yassine: "the rift never stops, day and night"): "Day attack: 6 in 0:20, rift 2", "Day attack: 3 out".
         // left: the game's count of the wave still out plus to come (-1 unknown: what is still to come).
-        public static string DayWords(int left, IList<UiComing> toCome)
+        // side: a rift's side by compass from the main base (17 Nov), else "rift 2".
+        public static string DayWords(int left, IList<UiComing> toCome, Func<int, string> side = null)
         {
             int coming = Count(toCome);
             int n = left >= 0 ? left : coming;
@@ -55,6 +56,12 @@ namespace Hollowtide.UI
             string w = "Day attack: " + n;
             if (coming > 0 && soon > 0.5f && coming == n) w += " in " + NightResultPlan.Clock(soon);
             else if (coming < n) w += " out";
+            if (side != null)
+            {
+                var names = new List<string>();
+                foreach (var r in rifts) { var n2 = side(r); if (!string.IsNullOrEmpty(n2) && !names.Contains(n2)) names.Add(n2); }
+                if (names.Count > 0) return w + ", from the " + string.Join(" and the ", names);
+            }
             if (rifts.Count == 1) w += ", rift " + (rifts[0] + 1);
             else if (rifts.Count > 1) w += ", rifts " + string.Join(" and ", rifts.ConvertAll(x => (x + 1).ToString()));
             return w;

@@ -92,7 +92,7 @@ namespace Hollowtide.UI
             if (day)
             {
                 // A day wave (16 Nov, Yassine: "the rift never stops, day and night, night is scarier"): what is coming and from where.
-                words.text = NightLeftPlan.DayWords(s.dayAttackLeft, s.toCome);
+                words.text = NightLeftPlan.DayWords(s.dayAttackLeft, s.toCome, r => r >= 0 && r < s.rifts.Count ? CompassPlan.Side(s.hearthfire.pos.x, s.hearthfire.pos.y, s.rifts[r].pos.x, s.rifts[r].pos.y) : null);
                 dayRifts.Clear(); dayRifts.AddRange(NightLeftPlan.Rifts(s.toCome));
             }
             else

@@ -146,12 +146,33 @@ namespace Hollowtide.UI
             if (Mathf.Abs(versionStamp.rectTransform.anchoredPosition.y - y) > 0.5f) versionStamp.rectTransform.anchoredPosition = new Vector2(-10, y);
         }
         const int NightKinds = 6;
+        readonly List<(RectTransform root, RectTransform turn, Image[] strokes, Text isNew)> sideArrows = new List<(RectTransform, RectTransform, Image[], Text)>();
+        (RectTransform, RectTransform, Image[], Text) MakeSideArrow()
+        {
+            var root = UiKit.Rect("side", nightBox);
+            root.anchorMin = root.anchorMax = new Vector2(0, 0.5f); root.sizeDelta = new Vector2(22, 22);
+            var turn = UiKit.Rect("turn", root); turn.sizeDelta = Vector2.zero;
+            var strokes = new Image[3];
+            for (int i = 0; i < 3; i++)
+            {
+                var bar = UiKit.Image("stroke", turn, UiKit.Text);
+                bar.raycastTarget = false;
+                if (i == 0) bar.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(16, 3));
+                else { bar.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), new Vector2(8, 0), new Vector2(8, 3)); bar.rectTransform.localRotation = Quaternion.Euler(0, 0, i == 1 ? 40 : -40); }
+                strokes[i] = bar;
+            }
+            var tag = UiKit.Label("new", root, "new", 11, UiKit.Gold, TextAnchor.MiddleLeft, true);
+            tag.raycastTarget = false;
+            tag.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(22, 0), new Vector2(30, 18));
+            return (root, turn, strokes, tag);
+        }
         RectTransform nightBox;
         string nightTip;
         readonly List<(Image icon, Text count)> nightIcons = new List<(Image, Text)>();
 
-        // kinds: the coming night's kinds and counts (pictures); null or empty shows the words themselves.
-        public void ShowNight(string words, List<(string kind, int count)> kinds = null)
+        // kinds: the coming night's kinds and counts (pictures); null or empty shows the words themselves. sides: where each
+        // rift sends from, by compass from the base (north up, as the minimap), a new side in gold with "new" (17 Nov).
+        public void ShowNight(string words, List<(string kind, int count)> kinds = null, List<(float degrees, bool isNew)> sides = null)
         {
             bool on = words.Length > 0;
             if (nightBox.gameObject.activeSelf != on) nightBox.gameObject.SetActive(on);
@@ -172,6 +193,21 @@ namespace Hollowtide.UI
                 nightIcons[i].count.text = kinds[i].count.ToString();
                 nightIcons[i].count.rectTransform.anchoredPosition = new Vector2(x + 24f, 0);
                 x += 24f + Mathf.Max(18f, nightIcons[i].count.preferredWidth) + 12f;
+            }
+            for (int i = 0; i < sideArrows.Count || (sides != null && i < sides.Count); i++)
+            {
+                bool shows = pics && sides != null && i < sides.Count;
+                if (i >= sideArrows.Count) sideArrows.Add(MakeSideArrow());
+                var a = sideArrows[i];
+                if (a.root.gameObject.activeSelf != shows) a.root.gameObject.SetActive(shows);
+                if (!shows) continue;
+                if (i == 0) x += 4f;
+                a.root.anchoredPosition = new Vector2(x + 11f, 0);
+                a.turn.localRotation = Quaternion.Euler(0, 0, sides[i].degrees);
+                var col = sides[i].isNew ? UiKit.Gold : UiKit.Text;
+                foreach (var st in a.strokes) st.color = col;
+                a.isNew.enabled = sides[i].isNew;
+                x += sides[i].isNew ? 52f : 26f;
             }
             if (pics) nightBox.sizeDelta = new Vector2(x, 28f);
             else

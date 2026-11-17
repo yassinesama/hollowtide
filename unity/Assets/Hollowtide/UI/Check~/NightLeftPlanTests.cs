@@ -36,6 +36,7 @@ namespace Hollowtide.UI.Check
         {
             var c = new List<UiComing> { new UiComing { rift = 1, kind = "runner", count = 4, seconds = 20f }, new UiComing { rift = 1, kind = "bat", count = 2, seconds = 35f } };
             Assert.Equal("Day attack: 6 in 0:20, rift 2", NightLeftPlan.DayWords(-1, c));
+            Assert.Equal("Day attack: 6 in 0:20, from the south east", NightLeftPlan.DayWords(-1, c, r => "south east"));
             Assert.Equal("Day attack: 9 out, rift 2", NightLeftPlan.DayWords(9, c));
             c.Add(new UiComing { rift = 0, kind = "runner", count = 1, seconds = 5f });
             Assert.Equal("Day attack: 7 in 0:05, rifts 1 and 2", NightLeftPlan.DayWords(-1, c));

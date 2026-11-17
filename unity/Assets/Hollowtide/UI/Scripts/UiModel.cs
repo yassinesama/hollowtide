@@ -169,7 +169,8 @@ namespace Hollowtide.UI
     // A thing that finished coming down, and what it gave back (empty: nothing, so no toast).
     public class UiTakenDown { public int id; public Vector2 pos; public Dictionary<string, int> refund; }
     public struct UiWaveEntry { public string enemyKind; public int count; }
-    public class UiRift { public int id; public Vector2 pos; public bool open = true; public bool visible; public List<UiWaveEntry> nextWave = new List<UiWaveEntry>(); }
+    public class UiRift { public int id; public Vector2 pos; public bool open = true; public bool visible; public List<UiWaveEntry> nextWave = new List<UiWaveEntry>();
+        public int opensNight; }   // sim Rift.OpensNight: the first night it sends (17 Nov: a new side is flagged the day before)
     public class UiOutpost { public int id; public Vector2 pos; public float radius; }
     // The Hearthfire is also the base storehouse: what the hero unloads into it joins the pile.
     // Growing it is an explicit button (GrowHearthfire) that costs wood from the pile.

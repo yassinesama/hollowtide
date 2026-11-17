@@ -1012,7 +1012,7 @@ namespace Hollowtide.UI
             tech.Refresh(s);
             // The tutorial card sits where this line goes, and it says what comes itself.
             if (Time.frameCount % 30 == 0) top.ShowVersion(VersionPlan.Strip(Game.BuildTime, Game.BuildKind) + (s.nightTrialsOn ? "   Night trials on" : ""), safeRoot);   // which build (13 Nov); the night trials tag (16 Nov)
-            if (Time.frameCount % 30 == 0) top.ShowNight(s.tutorial.active ? "" : s.clock.phase == UiPhase.Night ? NightResultPlan.NightLine(s.clock.day, s.attempt) : NightWords.Line(s.nextNight, Catalog.EnemyName), s.clock.phase == UiPhase.Night ? null : NightWords.Kinds(s.nextNight));
+            if (Time.frameCount % 30 == 0) { var sides = TonightSides(s, out string sideWords); top.ShowNight(s.tutorial.active ? "" : s.clock.phase == UiPhase.Night ? NightResultPlan.NightLine(s.clock.day, s.attempt) : NightWords.Line(s.nextNight, Catalog.EnemyName) + sideWords, s.clock.phase == UiPhase.Night ? null : NightWords.Kinds(s.nextNight), sides); }
             bar.Refresh(s);
             bar.Root.gameObject.SetActive(!bar.Empty && (touch == null || touch.DrawerOpen));
             stamps?.Refresh();
@@ -1076,6 +1076,7 @@ namespace Hollowtide.UI
             KnownItemsFrame(s);
             SpotlightFrame(s);
             AlertsFrame(s, input);
+            EdgeAlertsFrame(s);
             HolderFrame(s);
             // A finger does not hover: on touch, hints under the finger only while placing.
             if (IsTouch && !Placement.Active) cursorText = null;
@@ -1243,6 +1244,27 @@ namespace Hollowtide.UI
             marks.Ring(b.pos, r, new Color(1f, 0.55f, 0.2f, alpha));
             if (row.minRange > 0f) marks.Ring(b.pos, row.minRange, new Color(1f, 0.25f, 0.2f, alpha * 0.8f));
         }
+
+        // Where tonight comes from: each rift that sends tonight, by compass from the base, new when tonight is its first night
+        // (17 Nov, Yassine: "before Night 2, mention to the player that there are going to be attacks on the south wall").
+        readonly List<(float, bool)> tonightSides = new List<(float, bool)>();
+        List<(float degrees, bool isNew)> TonightSides(UiState s, out string words)
+        {
+            tonightSides.Clear();
+            var names = new List<string>();
+            foreach (var r in s.rifts)
+            {
+                if (!r.open || (r.nextWave.Count == 0 && !s.wakingRifts.Contains(r.id))) continue;
+                string side = CompassPlan.Side(s.hearthfire.pos.x, s.hearthfire.pos.y, r.pos.x, r.pos.y);
+                bool isNew = RiftIsNew(s, r);
+                tonightSides.Add((CompassPlan.Degrees(s.hearthfire.pos.x, s.hearthfire.pos.y, r.pos.x, r.pos.y), isNew));
+                if (side.Length > 0) names.Add(isNew ? CompassPlan.NewSideWords(side) : "from the " + side);
+            }
+            words = names.Count > 0 ? ". " + char.ToUpperInvariant(names[0][0]) + string.Join(", ", names).Substring(1) : "";
+            return tonightSides;
+        }
+        // Tonight is this rift's first night (the day before it, by sim Rift.OpensNight).
+        public static bool RiftIsNew(UiState s, UiRift r) => r.opensNight > 1 && r.opensNight == s.clock.day && s.clock.phase != UiPhase.Night;
 
         WorldPointer worldPointer;   // the arrow on the map over a guided step's building (16 Nov)
         public KeyHint Keys => keyHint;   // shots

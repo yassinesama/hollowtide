@@ -209,6 +209,7 @@ namespace Hollowtide.View
             bool heroIn = st.Units.TryResolve(hero.Id, out heroSlot);
             s.HeroAimId = heroIn ? st.Units.AimId[heroSlot] : 0;
             s.HeroMoveX = heroIn ? st.Units.MoveX[heroSlot] : 0f; s.HeroMoveY = heroIn ? st.Units.MoveY[heroSlot] : 0f;
+            s.HeroRange = hero.Weapon == Weapon.Sword ? sim.Content.Hero.SwordRange : sim.Content.Hero.BowRange;
             s.HeroX = hero.Pos.x; s.HeroY = hero.Pos.y; s.HeroFacing = hero.Facing; s.HeroHp01 = hero.MaxHp > 0 ? hero.Hp / hero.MaxHp : 0; s.HeroRecallIn = hero.RecallIn; s.HeroHealing = hero.Healing; s.HeroFocus = sim.FocusOf(hero.Id);
             s.HeroWeapon = (byte)hero.Weapon; s.HeroStackItem = hero.StackItem; s.HeroStackCount = hero.StackCount; s.HeroStackMax = hero.StackMax;
             s.HeroStackItemA = hero.StackItems[0]; s.HeroStackCountA = hero.StackCounts[0];
@@ -245,6 +246,7 @@ namespace Hollowtide.View
                 me.Generation[i] = Ids.Generation(en.IdOf(i)); me.Kind[i] = ek[i]; me.X[i] = ex[i]; me.Y[i] = ey[i]; me.Facing[i] = ef[i];
                 me.Hp01[i] = emax[i] > 0 ? ehp[i] / emax[i] : 0; me.MaxHp[i] = emax[i]; me.State[i] = es[i] == (byte)Hollowtide.Core.EnemyState.Idle ? (byte)0 : es[i]; me.Standing[i] = es[i] == (byte)Hollowtide.Core.EnemyState.Idle; me.Effects[i] = eb[i];
                 me.Target[i] = et[i]; me.Carry[i] = ec[i]; me.InWater[i] = ew[i]; me.ShieldGone[i] = esg[i]; me.HomeRadius[i] = ehr[i]; me.Gathering[i] = egt[i]; me.Healing[i] = false; me.Focus[i] = null; me.HeadX[i] = ehx[i]; me.HeadY[i] = ehy[i];
+                { var k = sim.Content.Tables.Enemies[ek[i]]; me.Range[i] = k.AttackRange + k.Radius; }
                 me.Form[i] = sim.World.FormOf(i); me.Size[i] = sim.World.Rules >= Hollowtide.Core.World.RulesMoons ? sim.Content.Tables.FormValue(me.Form[i], 3) : 1f;
             }
             // The one holding the night (content "holdsNight", the necromancer), nearest the hearth when there are several.
@@ -284,6 +286,7 @@ namespace Hollowtide.View
                 mu.Generation[i] = Ids.Generation(un.IdOf(i)); mu.Kind[i] = un.Kind[i]; mu.X[i] = un.X[i]; mu.Y[i] = un.Y[i]; mu.Facing[i] = un.Facing[i];
                 mu.Hp01[i] = un.MaxHp[i] > 0 ? un.Hp[i] / un.MaxHp[i] : 0; mu.State[i] = un.State[i]; mu.Effects[i] = uburn[i] > 0f ? (byte)Hollowtide.Core.Effects.Burning : (byte)0;
                 mu.MaxHp[i] = un.MaxHp[i]; mu.Rule[i] = un.Rule[i];
+                mu.Range[i] = sim.Content.Tables.Units[un.Kind[i]].Range;
                 mu.Target[i] = utarget[i]; mu.Carry[i] = -1; mu.InWater[i] = false; mu.ShieldGone[i] = false; mu.HomeRadius[i] = 0f; mu.Gathering[i] = false; mu.Healing[i] = heal[i]; mu.Focus[i] = sim.FocusOf(un.IdOf(i)); mu.Home[i] = un.MadeBy[i]; mu.Idle[i] = (byte)uidle[i]; mu.AimId[i] = uaim[i]; mu.MoveX[i] = umx[i]; mu.MoveY[i] = umy[i];
                 if (un.Following[i]) leading = true;
             }
@@ -529,6 +532,13 @@ namespace Hollowtide.View
                 s.HopperN[bc] = hn;
                 bool tower = st.IsTower(b);
                 s.BuildingId[bc] = b.Id; s.BuildingKind[bc] = b.Kind; s.BuildingRotation[bc] = b.Rotation;
+                {
+                    var bk = st.BuildingKindOf(b);
+                    s.BuildingReach[bc] = tower ? bk.Range + sim.World.TowerRangeAdd
+                        : bk.WorkRadius > 0 ? bk.WorkRadius
+                        : bk.WallRepairPerSecond > 0 ? bk.Range
+                        : b.Kind == sim.Content.OutpostKind ? sim.Content.OutpostSeesRiftWithin : 0f;
+                }
                 s.BuildingX[bc] = b.Pos.x; s.BuildingY[bc] = b.Pos.y; s.BuildingHalf[bc] = b.Half; s.BuildingHp01[bc] = b.MaxHp > 0 ? b.Hp / b.MaxHp : 1;
                 // Hopper size for every building that takes items in (towers, refiners, barracks), not only towers.
                 s.BuildingHopper[bc] = tower ? b.StockTotal : 0; s.BuildingHopperMax[bc] = st.BuildingKindOf(b).HopperMax;

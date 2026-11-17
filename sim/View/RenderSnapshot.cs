@@ -140,6 +140,8 @@ namespace Hollowtide.Bridge
 
         // Hero
         public float HeroX, HeroY, HeroFacing, HeroHp01;
+        /// <summary>17 Nov (ui's range rings): how far the hero strikes with the weapon in hand (the sword's reach or the bow's range), metres.</summary>
+        public float HeroRange;
         public bool HeroHasMoveTo;            // walking toward HeroMoveTo: where the walk order really stops him
         public float HeroMoveToX, HeroMoveToY;
         public byte HeroWeapon;     // 0 bow, 1 sword
@@ -252,7 +254,9 @@ namespace Hollowtide.Bridge
         public int BuildingCount;
         public readonly int[] BuildingId, BuildingKind, BuildingRotation, BuildingHopper, BuildingHopperMax, BuildingHopperItem;
         public readonly float[] BuildingX, BuildingY, BuildingHp01, BuildingProgress, BuildingFed;
-        public readonly float[] BuildingHalf;   // half its width in world units: the footprint is its centre plus and minus this (a 3 by 3 on 1 m tiles is 1.5)
+        public readonly float[] BuildingHalf;
+        /// <summary>17 Nov (ui's range rings): a building's reach in metres from its centre, 0 none: a tower's range, a camp's or mine's work radius, a repairer's reach, an outpost's sight of a rift.</summary>
+        public readonly float[] BuildingReach;   // half its width in world units: the footprint is its centre plus and minus this (a 3 by 3 on 1 m tiles is 1.5)
         public readonly bool[] BuildingWrecked;
         public readonly byte[] BuildingStall;
         // Why a tower with ammo holds fire (sim 253cd7f, Building.HoldFire): 0 none, 1 only immune enemies in range, 2 too close.
@@ -346,7 +350,7 @@ namespace Hollowtide.Bridge
             BuildingAmmoCount = new byte[caps.Buildings]; BuildingShowsAmmo = new bool[caps.Buildings];
             BuildingAmmoItem = new int[caps.Buildings * MaxAmmo]; BuildingAmmoShots = new int[caps.Buildings * MaxAmmo]; BuildingAmmoMaxShots = new int[caps.Buildings * MaxAmmo];
             BuildingMaxHp = new float[caps.Buildings]; BuildingRallyX = new float[caps.Buildings]; BuildingRallyY = new float[caps.Buildings]; BuildingRule = new byte[caps.Buildings];
-            BuildingX = new float[caps.Buildings]; BuildingY = new float[caps.Buildings]; BuildingHalf = new float[caps.Buildings];
+            BuildingX = new float[caps.Buildings]; BuildingY = new float[caps.Buildings]; BuildingHalf = new float[caps.Buildings]; BuildingReach = new float[caps.Buildings];
             BuildingHp01 = new float[caps.Buildings]; BuildingProgress = new float[caps.Buildings];
         }
     }
@@ -380,6 +384,8 @@ namespace Hollowtide.Bridge
         /// <summary>16 Nov: each enemy's form (Hollowtide.Core.Forms: 0 day, 1 night, 2 full moon, 3 blood moon) and the size it is drawn at (1 its own).</summary>
         public readonly byte[] Form;
         public readonly float[] Size;
+        /// <summary>17 Nov (ui's range rings): how far it strikes, in metres from its centre: an enemy's reach (its AttackRange plus its body), a unit's Range.</summary>
+        public readonly float[] Range;
         // Weapon faces the target (sim 703b335): units: the enemy id aimed at (0 none) and this tick's move as a unit vector (0, 0
         // standing); enemies: the walk heading as a unit vector, which can differ from Facing while turning to strike.
         public readonly int[] AimId;
@@ -394,7 +400,7 @@ namespace Hollowtide.Bridge
             Alive = new bool[cap]; Generation = new int[cap]; Kind = new int[cap];
             X = new float[cap]; Y = new float[cap]; Facing = new float[cap]; Hp01 = new float[cap]; MaxHp = new float[cap];
             State = new byte[cap]; Effects = new byte[cap]; Rule = new byte[cap];
-            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap]; ShieldGone = new bool[cap]; HomeRadius = new float[cap]; Gathering = new bool[cap]; Healing = new bool[cap]; Focus = new string[cap]; Idle = new byte[cap]; Standing = new bool[cap]; Form = new byte[cap]; Size = new float[cap]; AimId = new int[cap]; MoveX = new float[cap]; MoveY = new float[cap]; HeadX = new float[cap]; HeadY = new float[cap];
+            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap]; ShieldGone = new bool[cap]; HomeRadius = new float[cap]; Gathering = new bool[cap]; Healing = new bool[cap]; Focus = new string[cap]; Idle = new byte[cap]; Standing = new bool[cap]; Form = new byte[cap]; Size = new float[cap]; Range = new float[cap]; AimId = new int[cap]; MoveX = new float[cap]; MoveY = new float[cap]; HeadX = new float[cap]; HeadY = new float[cap];
         }
 
         public int Capacity => Alive.Length;

@@ -37,6 +37,7 @@ COMMANDS = {"retry_night"}
 sys.path.insert(0, str(HERE))
 import build  # noqa: E402
 import cast  # noqa: E402
+import ideas  # noqa: E402
 
 
 def log(msg):
@@ -138,6 +139,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.send(500, "<p style='font:16px sans-serif'>The cast page could not be built: %s</p>" % e, "text/html")
                 return
             self.send(200, page, "text/html")
+        elif path in ("/ideas", "/ideas.html"):
+            try:
+                page = ideas.build_page()
+                (ROOT / "docs/ideas.html").write_text(page)
+            except Exception as e:
+                log("ideas page failed: %r" % e)
+                self.send(500, "<p style='font:16px sans-serif'>The ideas page could not be built: %s</p>" % e, "text/html")
+                return
+            self.send(200, page, "text/html")
+        elif path == "/api/ideas-picks":
+            f = LIVE / "ideas-picks.json"
+            self.send(200, f.read_bytes() if f.exists() else json.dumps({"version": 1, "picks": {}}))
         elif path.startswith("/cast-img/"):
             name = path[len("/cast-img/"):]
             f = cast.SHOTS / name
@@ -169,6 +182,31 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send(404, '{"error":"no such page"}')
 
     def do_POST(self):
+        if self.path == "/api/ideas-picks":
+            # Yassine's yes / maybe / no on the ideas page, one entry per idea, for shift-game-design to read.
+            try:
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                assert isinstance(body.get("id"), str) and body["id"], "no idea id"
+                assert body.get("pick") in ("yes", "maybe", "no", None), "pick must be yes, maybe, no or empty"
+            except (ValueError, AssertionError) as e:
+                self.send(400, json.dumps({"error": str(e)}))
+                return
+            f = LIVE / "ideas-picks.json"
+            try:
+                cur = json.loads(f.read_text()) if f.exists() else {}
+            except ValueError:
+                cur = {}
+            picks = cur.get("picks", {}) if isinstance(cur, dict) else {}
+            now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            if body["pick"]:
+                picks[body["id"]] = {"pick": body["pick"], "name": body.get("name") or body["id"], "at": now}
+            else:
+                picks.pop(body["id"], None)
+            LIVE.mkdir(parents=True, exist_ok=True)
+            write_json(f, {"version": 1, "written": now, "picks": picks})
+            log("idea %s: %s" % (body["id"], body["pick"] or "cleared"))
+            self.send(200, json.dumps({"ok": True, "count": len(picks)}))
+            return
         if self.path == "/api/command":
             try:
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))

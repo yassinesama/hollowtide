@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hollowtide Ideas</title>
+<style>
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:#12151c;color:#e6e9ef;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:0 max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+h1{font-size:20px;margin:0}
+h2{font-size:15px;margin:26px 0 8px;color:#aab3c2;font-weight:600;letter-spacing:.04em;text-transform:uppercase;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+h2 .cnt{background:#262c38;border-radius:999px;padding:0 8px;font-size:12px;color:#e6e9ef;text-transform:none;letter-spacing:0}
+img{max-width:100%}
+button{font:inherit;color:#e6e9ef;background:#262c38;border:1px solid #3a4252;border-radius:8px;padding:6px 12px;cursor:pointer}
+.bar{position:sticky;top:0;z-index:30;background:#12151c;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #262c38}
+.bar .grow{flex:1}
+.lnk{color:#e6e9ef;text-decoration:none;background:#1e3a5f;border:1px solid #3b82f6;border-radius:8px;padding:6px 12px;font-weight:600}
+.pill{border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:#262c38;color:#cbd5e1}
+.pill.ok{background:#14532d;color:#bbf7d0}.pill.err{background:#7f1d1d;color:#fecaca}
+.legend{display:flex;flex-wrap:wrap;gap:8px 12px;font-size:12px;color:#aab3c2;margin-top:8px;align-items:center}
+.score{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.score span{border-radius:8px;padding:3px 10px;font-weight:700;font-size:13px}
+.tag{border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;white-space:nowrap}
+.tag.t-liked{background:#14532d;color:#bbf7d0}.tag.t-pick{background:#1e3a5f;color:#bfdbfe}.tag.t-idea{background:#334155;color:#e2e8f0}.tag.t-game{background:#134e4a;color:#99f6e4}
+.era{border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;white-space:nowrap}
+.era.wood{background:#5b3a1a;color:#fcd9a8}.era.stone{background:#3f4652;color:#e5e7eb}.era.both{background:linear-gradient(90deg,#5b3a1a 50%,#3f4652 50%);color:#fff}
+.pk.yes{background:#166534;color:#dcfce7}.pk.maybe{background:#854d0e;color:#fef3c7}.pk.no{background:#7f1d1d;color:#fee2e2}.pk.none{background:#262c38;color:#cbd5e1}
+/* counter matrix */
+.mwrap{overflow-x:auto;border:1px solid #262c38;border-radius:12px}
+table.m{border-collapse:separate;border-spacing:3px;min-width:640px;width:100%}
+table.m th{font-size:11px;font-weight:700;color:#cbd5e1;vertical-align:bottom;padding:4px}
+table.m th .pic{width:34px;height:34px;margin:0 auto 3px;display:block}
+table.m th.row{text-align:left;min-width:120px}
+table.m th.row img{width:32px;height:32px;vertical-align:middle;margin-right:5px}
+table.m td{background:#1b2029;border-radius:8px;height:44px;text-align:center;font-weight:800;font-size:18px}
+table.m td.on{background:#166534;color:#dcfce7}
+table.m td.also{text-align:left;padding:3px 6px;font-size:12px;font-weight:600;min-width:280px}
+table.m td.also .mini{display:inline-flex;align-items:center;gap:3px;margin:2px 6px 2px 0;background:#262c38;border-radius:6px;padding:1px 5px 1px 2px;white-space:nowrap}
+.mini svg,.mini img{width:22px;height:22px}
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.icard{background:#1b2029;border:2px solid #3a4252;border-radius:12px;padding:8px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 10px;min-width:0}
+.icard.p-yes{border-color:#22c55e;background:#132219}.icard.p-maybe{border-color:#eab308}.icard.p-no{opacity:.55}
+.icard .pic{width:56px;height:56px;background:#0b0e13;border-radius:10px;display:flex;align-items:center;justify-content:center;grid-row:1/3}
+.icard .pic svg,.icard .pic img{width:46px;height:46px}
+.icard .nm{font-weight:800;font-size:15px;line-height:1.2}
+.icard .tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+.icard .ln{grid-column:1/-1;font-size:13px;color:#cbd5e1}
+.icard .vote{grid-column:1/-1;display:flex;gap:4px}
+.icard .vote button{flex:1;padding:4px 0;font-size:12px;font-weight:700;border-radius:7px}
+.icard .vote button.on.yes{background:#166534;border-color:#22c55e}.icard .vote button.on.maybe{background:#854d0e;border-color:#eab308}.icard .vote button.on.no{background:#7f1d1d;border-color:#ef4444}
+/* trees */
+.trees{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:10px}
+.tree{background:#1b2029;border:2px solid #3a4252;border-radius:12px;padding:10px;min-width:0}
+.tree.best{border-color:#22c55e}
+.tree .tt{font-weight:800;font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lvl{margin-top:8px}
+.lvl .lb{font-size:11px;font-weight:700;color:#aab3c2;text-transform:uppercase;letter-spacing:.04em}
+.flow{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:4px}
+.node{display:flex;align-items:center;gap:4px;background:#12151c;border:1px solid #3a4252;border-radius:9px;padding:3px 7px 3px 3px;font-size:12px;min-width:0}
+.node .n{font-weight:800;font-size:15px;color:#fde68a}
+.node svg,.node img{width:28px;height:28px;flex:none}
+.arr{color:#64748b;font-weight:800}
+.lvl .note{font-size:12px;color:#94a3b8;margin-top:3px}
+details{margin-top:24px;background:#1b2029;border-radius:10px;padding:8px 12px}
+summary{cursor:pointer;font-weight:700}
+.small{font-size:12px;color:#94a3b8}
+#tipbox ul{margin:4px 0 0;padding-left:18px}
+#tipbox li{margin:2px 0}
+/*COMMON_CSS*/
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Ideas for the wood and stone ages</h1>
+  <span class="pill" id="status">loading your picks</span>
+  <span class="grow"></span>
+  <a class="lnk" href="./">Wave designer</a>
+  <a class="lnk" href="cast">Who is in the game</a>
+</div>
+<div class="legend">
+  <span class="tag t-liked">liked by him</span><span class="tag t-pick">game design's pick</span><span class="tag t-idea">idea</span><span class="tag t-game">in the game</span>
+  <span class="era wood">wood, level 1</span><span class="era stone">stone, level 2</span><span class="era both">wood + stone</span>
+  <span class="tip" tabindex="0">&#9432; how to use<span class="pop">Tap Yes, Maybe or No on each card; it saves at once for game design to read (a second tap clears it). Hover or tap a card for its numbers and what beats it; double click (or press and hold on a phone) to pin it. The grid on top says which answer beats which monster.</span></span>
+</div>
+<div class="score" id="score"></div>
+
+<h2>What beats what <span class="cnt">green: the main answer</span></h2>
+<div class="mwrap"><table class="m" id="matrix"></table></div>
+
+<div id="groups"></div>
+
+<h2>Three ways to chain the workshops <span class="cnt">a ratio is one group that never waits</span></h2>
+<div class="trees" id="trees"></div>
+
+<details><summary>Where these ideas come from</summary>
+<p class="small">The 32 things made from wood, stone and both, the three trees, the stake and brazier sizes and the tricks to stop come from an outside answer asked by game design on 17 Nov. The level 1 set, the wood towers, the counter grid, the Anno style chains and the weaker list are game design's own proposals. "Liked by him" marks what Yassine already said he likes. No number here is measured in the game yet: every number is a starting proposal.</p>
+</details>
+
+<script>
+var D = /*DATA*/;
+var CARD = {}; D.cards.forEach(function (c) { CARD[c.key] = c; });
+var DEF = {}; D.defs.forEach(function (d) { DEF[d.id] = d; });
+var IDEA = {}; D.ideas.forEach(function (i) { IDEA[i.id] = i; });
+var PICKS = {};
+/*COMMON_JS*/
+
+var TAG_WORD = {liked: "liked by him", pick: "game design's pick", idea: "idea", game: "in the game"};
+var ERA_WORD = {wood: "wood, level 1", stone: "stone, level 2", both: "wood + stone"};
+function pic(p) { if (D.svg[p]) return D.svg[p]; var u = ic(p); return u ? '<img src="' + u + '" alt="">' : D.svg.crate; }
+function ideaHtml(i) {
+  var h = '<div class="top"><b>' + esc(i.name) + '</b></div><div class="tags" style="display:flex;gap:4px;flex-wrap:wrap;margin:4px 0"><span class="tag t-' + i.tag + '">' + TAG_WORD[i.tag] + '</span><span class="era ' + i.era + '">' + ERA_WORD[i.era] + "</span></div>";
+  h += "<div>" + esc(i.line) + "</div><ul>" + i.tip.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
+  var beats = D.counters.filter(function (c) { return c.main.indexOf(i.id) >= 0 || c.also.indexOf(i.id) >= 0; }).map(function (c) { return c.word; });
+  if (beats.length) h += '<div class="small" style="margin-top:4px">Helps against: ' + esc(beats.join(", ")) + "</div>";
+  var p = PICKS[i.id]; if (p) h += '<div class="small" style="margin-top:4px">Your pick: <b>' + p + "</b></div>";
+  return h;
+}
+function card(i) {
+  var p = PICKS[i.id] || "";
+  var h = '<div class="icard tip ' + (p ? "p-" + p : "") + '" tabindex="0" data-sheet="1" data-idea="' + i.id + '"><span class="pic">' + pic(i.pic) + "</span>";
+  h += '<div><div class="nm">' + esc(i.name) + '</div><div class="tags"><span class="tag t-' + i.tag + '">' + TAG_WORD[i.tag] + '</span><span class="era ' + i.era + '">' + ERA_WORD[i.era] + "</span></div></div>";
+  h += '<div class="ln">' + esc(i.line) + "</div>";
+  h += '<div class="vote">' + ["yes", "maybe", "no"].map(function (v) { return '<button type="button" class="' + v + (p === v ? " on" : "") + '" data-vote="' + v + '" data-id="' + i.id + '">' + {yes: "Yes", maybe: "Maybe", no: "No"}[v] + "</button>"; }).join("") + "</div></div>";
+  return h;
+}
+function mini(id) {
+  var i = IDEA[id]; if (!i) return "";
+  return '<span class="mini tip" tabindex="0" data-sheet="1" data-idea="' + id + '">' + pic(i.pic) + esc(i.name) + "</span>";
+}
+function drawMatrix() {
+  var h = "<tr><th></th>" + D.answers.map(function (a) {
+    var i = IDEA[a.id], tip = i ? esc(i.line) : a.id === "crossfire" ? "Two arrow towers on two sides of the road, so one of them hits from behind." : "Fire arrows or a flame tower: fire goes past shields.";
+    return '<th><span class="tip" tabindex="0"' + (i ? ' data-sheet="1" data-idea="' + a.id + '"' : "") + '><span class="pic">' + (a.svg ? D.svg[a.svg] : '<img src="' + ic(a.icon) + '" alt="">') + "</span>" + esc(a.name) + (i ? "" : '<span class="pop"><b>' + esc(a.name) + "</b><div>" + tip + "</div></span>") + "</span></th>";
+  }).join("") + "<th>Other ideas that help</th></tr>";
+  D.counters.forEach(function (c) {
+    h += '<tr><th class="row"><span class="tip" tabindex="0" data-card="' + c.enemy + '"><img src="' + ic("Enemies/" + c.enemy) + '" alt="">' + esc(c.word) + "</span></th>";
+    D.answers.forEach(function (a) {
+      var on = c.main.indexOf(a.id) >= 0, why = D.why[c.enemy + "|" + a.id];
+      h += on ? '<td class="on tip" tabindex="0">&#10003;<span class="pop"><b>' + esc(a.name) + " beats " + esc(c.word.toLowerCase()) + "</b><div>" + esc(why || "") + "</div></span></td>" : "<td></td>";
+    });
+    h += '<td class="also">' + c.also.map(mini).join("") + "</td></tr>";
+  });
+  document.getElementById("matrix").innerHTML = h;
+}
+function drawCards() {
+  document.getElementById("groups").innerHTML = D.groups.map(function (g) {
+    var list = D.ideas.filter(function (i) { return i.group === g; });
+    return '<h2>' + esc(g) + ' <span class="cnt">' + list.length + '</span></h2><div class="cards">' + list.map(card).join("") + "</div>";
+  }).join("");
+}
+function drawTrees() {
+  document.getElementById("trees").innerHTML = D.trees.map(function (t) {
+    var h = '<div class="tree tip' + (t.best ? " best" : "") + '" tabindex="0"><div class="tt">' + esc(t.name) + (t.best ? ' <span class="tag t-liked">the outside answer recommends it</span>' : "") + "</div>";
+    t.levels.forEach(function (l) {
+      h += '<div class="lvl"><div class="lb">' + l[0] + "</div>" + l[1].map(function (row) {
+        return '<div class="flow">' + row.map(function (n) { return '<span class="node"><span>' + pic(n[2]) + '</span><span class="n">' + n[0] + "</span>" + esc(n[1]) + "</span>"; }).join('<span class="arr">&#8594;</span>') + "</div>";
+      }).join("") + (l[2] ? '<div class="note">' + esc(l[2]) + "</div>" : "") + "</div>";
+    });
+    h += t.risks.length ? '<span class="pop"><b>' + esc(t.name) + ": what could go wrong</b><ul>" + t.risks.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul></span>" : '<span class="pop">Game design\'s own chains: a few raw buildings feed fewer workshops, like Anno.</span>';
+    return h + "</div>";
+  }).join("");
+}
+function drawScore() {
+  var n = {yes: 0, maybe: 0, no: 0};
+  Object.keys(PICKS).forEach(function (k) { if (n[PICKS[k]] != null) n[PICKS[k]] += 1; });
+  var left = D.ideas.length - n.yes - n.maybe - n.no;
+  document.getElementById("score").innerHTML = '<span class="pk yes">' + n.yes + ' yes</span><span class="pk maybe">' + n.maybe + ' maybe</span><span class="pk no">' + n.no + ' no</span><span class="pk none">' + left + " not picked</span>";
+}
+function drawAll() { drawMatrix(); drawCards(); drawTrees(); drawScore(); }
+function setStatus(k, t) { var s = document.getElementById("status"); s.className = "pill " + k; s.textContent = t; }
+
+EXTRA.ref = function (t) { return t.dataset.idea ? "idea:" + t.dataset.idea : null; };
+EXTRA.sheet = function (kind, id) { return kind === "idea" && IDEA[id] ? ideaHtml(IDEA[id]) : ""; };
+EXTRA.tip = function (t) { return t.dataset.idea && IDEA[t.dataset.idea] ? ideaHtml(IDEA[t.dataset.idea]) : ""; };
+
+function vote(id, v) {
+  var next = PICKS[id] === v ? null : v;
+  if (next) PICKS[id] = next; else delete PICKS[id];
+  drawAll(); setStatus("", "saving");
+  fetch("api/ideas-picks", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({id: id, name: IDEA[id].name, pick: next})}).then(function (r) {
+    if (!r.ok) throw new Error(r.status); return r.json();
+  }).then(function () { setStatus("ok", "picks saved " + new Date().toLocaleTimeString()); }).catch(function (e) {
+    setStatus("err", "not saved: open this page from make waves (" + e.message + ")");
+  });
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-vote]");
+  if (!b) return;
+  e.stopPropagation(); hideTip(); vote(b.dataset.id, b.dataset.vote);
+}, true);
+fetch("api/ideas-picks").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+  PICKS = {}; Object.keys(j.picks || {}).forEach(function (k) { var p = j.picks[k]; PICKS[k] = typeof p === "string" ? p : p.pick; });
+  setStatus("ok", Object.keys(PICKS).length ? "your picks are loaded" : "no picks yet"); drawAll();
+}).catch(function () { setStatus("err", "picks not linked: open this page from make waves"); drawAll(); });
+drawAll();
+</script>
+</body>
+</html>

@@ -26,23 +26,23 @@ namespace Hollowtide.UI
             this.catalog = catalog;
             var plate = UiKit.Framed("NightLeft", canvas, UiKit.Panel);
             root = plate.rectTransform;
-            root.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(520, 36));
+            root.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(590, 36));
             words = UiKit.Label("words", root, "", 15, UiKit.Text, TextAnchor.MiddleLeft, true);
-            words.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(10, 0), new Vector2(140, 28));
+            words.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(10, 0), new Vector2(200, 28));
             for (int i = 0; i < MaxKinds; i++)
             {
                 var icon = UiKit.Image("kind", root, Color.white);
                 icon.raycastTarget = true;
-                icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(154 + i * 58, 0), new Vector2(26, 26));
+                icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(214 + i * 50, 0), new Vector2(26, 26));
                 var count = UiKit.Label("count", root, "", 13, UiKit.Text, TextAnchor.MiddleLeft, true);
-                count.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(154 + i * 58 + 28, 0), new Vector2(30, 24));
+                count.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(214 + i * 50 + 28, 0), new Vector2(22, 24));
                 int slot = i;
                 UiKit.AddTip(icon.gameObject, () => slot < names.Count ? names[slot] : "");
                 kinds.Add((icon, count));
             }
             find = UiKit.Button("find enemy", root, "Find", 13, FindNext);
             find.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-6, 0), new Vector2(56, 26));
-            UiKit.AddTip(find.gameObject, () => "Find: the camera goes to the next enemy left, one per click");
+            UiKit.AddTip(find.gameObject, () => byDay ? "Find: the camera goes to the rift the attack comes from" : "Find: the camera goes to the next enemy left, one per click");
             capTrack = UiKit.Image("cap", root, new Color(0.2f, 0.16f, 0.12f, 1f)).rectTransform;
             capTrack.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 1), new Vector2(0, -2), new Vector2(-12, 5));
             capFill = UiKit.Image("left", capTrack, UiKit.Flame);
@@ -54,9 +54,22 @@ namespace Hollowtide.UI
         readonly List<string> names = new List<string>();
         UiState last;
 
+        bool byDay;
+        readonly List<int> dayRifts = new List<int>();
+
         void FindNext()
         {
-            if (last == null || last.enemyCount <= 0) return;
+            if (last == null) return;
+            // By day: the rift the attack comes from, one per click (the enemies on the map by day include camp guards).
+            if (byDay)
+            {
+                if (dayRifts.Count == 0) return;
+                lastFound = NightLeftPlan.Next(dayRifts.Count, lastFound);
+                int r = dayRifts[lastFound];
+                if (r >= 0 && r < last.rifts.Count) OnFind?.Invoke(last.rifts[r].pos);
+                return;
+            }
+            if (last.enemyCount <= 0) return;
             lastFound = NightLeftPlan.Next(last.enemyCount, lastFound);
             if (lastFound >= 0) OnFind?.Invoke(last.enemies[lastFound].pos);
         }
@@ -65,16 +78,29 @@ namespace Hollowtide.UI
         public void Refresh(UiState s, float top)
         {
             last = s;
-            bool night = s.clock.phase == UiPhase.Night && s.result == UiRunResult.Playing && s.endlessPerMinute <= 0f;
+            bool playing = s.result == UiRunResult.Playing && s.endlessPerMinute <= 0f;
+            bool night = playing && s.clock.phase == UiPhase.Night;
+            bool day = playing && s.clock.phase != UiPhase.Night && NightLeftPlan.DayShows(s.dayAttackLeft, s.toCome);
             int left = NightLeftPlan.Left(s.nightEnemiesLeft, s.enemyCount);
-            bool show = night && (left > 0 || s.nightEnemiesLeft >= 0);
+            bool show = (night && (left > 0 || s.nightEnemiesLeft >= 0)) || day;
             if (root.gameObject.activeSelf != show) root.gameObject.SetActive(show);
-            if (!show) { lastFound = -1; return; }
+            if (!show || byDay != day) lastFound = -1;
+            byDay = day;
+            if (!show) return;
             root.anchoredPosition = new Vector2(0, -top - 4);
-            words.text = NightLeftPlan.Words(left);
             aliveKinds.Clear();
-            for (int i = 0; i < s.enemyCount; i++) aliveKinds.Add(s.enemies[i].kind);
-            var list = NightLeftPlan.Kinds(aliveKinds, s.nightToCome);
+            if (day)
+            {
+                // A day wave (16 Nov, Yassine: "the rift never stops, day and night, night is scarier"): what is coming and from where.
+                words.text = NightLeftPlan.DayWords(s.dayAttackLeft, s.toCome);
+                dayRifts.Clear(); dayRifts.AddRange(NightLeftPlan.Rifts(s.toCome));
+            }
+            else
+            {
+                words.text = NightLeftPlan.Words(left);
+                for (int i = 0; i < s.enemyCount; i++) aliveKinds.Add(s.enemies[i].kind);
+            }
+            var list = NightLeftPlan.Kinds(aliveKinds, NightLeftPlan.ByKind(s.toCome));
             names.Clear();
             for (int i = 0; i < kinds.Count; i++)
             {
@@ -86,8 +112,8 @@ namespace Hollowtide.UI
                 var nm = catalog.EnemyName(list[i].kind);
                 names.Add(list[i].count + " " + nm);
             }
-            find.gameObject.SetActive(NightLeftPlan.Few(left) && s.enemyCount > 0);
-            bool cap = NightLeftPlan.CapBar(s.nightCapSecondsLeft);
+            find.gameObject.SetActive(day ? dayRifts.Count > 0 : NightLeftPlan.Few(left) && s.enemyCount > 0);
+            bool cap = !day && NightLeftPlan.CapBar(s.nightCapSecondsLeft);
             capTrack.gameObject.SetActive(cap);
             if (cap) { capFill.rectTransform.anchorMax = new Vector2(NightLeftPlan.CapFill(s.nightCapSecondsLeft), 1); capFill.rectTransform.sizeDelta = Vector2.zero; }
         }

@@ -334,7 +334,11 @@ namespace Hollowtide.UI
         // A night ends when its wave is cleared, with a 5 minute cap (16 Nov): enemies alive plus still to come (-1 by day or
         // unknown), the kinds not spawned yet, and the seconds before the cap ends it (-1 by day or unknown).
         public int nightEnemiesLeft = -1;
-        public Dictionary<string, int> nightToCome = new Dictionary<string, int>();
+        // sim State.ToCome (f0ec112): every spawn job still to come, by day or night. dayAttackLeft: a day wave's enemies out
+        // plus to come (-1 none or unknown, asked of sim). daySize, nightSize: how big an enemy is drawn by day and at night.
+        public List<UiComing> toCome = new List<UiComing>();
+        public int dayAttackLeft = -1;
+        public float daySize = 1f, nightSize = 1f;
         public float nightCapSecondsLeft = -1f;
         public UiRunScore score;
         public int attempt = 1;          // sim NightAttempt

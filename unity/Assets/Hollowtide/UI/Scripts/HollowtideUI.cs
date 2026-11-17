@@ -384,6 +384,7 @@ namespace Hollowtide.UI
             // At night: what is left of the wave, Find for the last few, the cap bar in its last minute (16 Nov).
             nightLeft = new NightLeft(safeRoot, Catalog);
             nightLeft.OnFind = p => OnMinimapGo?.Invoke(p);
+            sizeCard = new SizeCard(safeRoot, Catalog);
             bar = new BuildBar(safeRoot, Catalog, PickRow, IsTouch);
             builtRing = Catalog.maxRing;
             selection = new SelectionPanel(safeRoot, Catalog, bar.Root.sizeDelta.y + 14f,
@@ -987,6 +988,7 @@ namespace Hollowtide.UI
             DrawMarks(s);
             top.Refresh(s, phaseLength);
             levelGoal.Refresh(s);
+            sizeCard.Refresh(s);
             nightLeft.Refresh(s, banners != null && banners.Showing ? banners.Bottom : CoverUnits());   // under the dusk or night banner while it shows
             top.VersionDown(levelGoal.Showing ? 50f : 0f);
             CountReds(s);
@@ -1193,6 +1195,7 @@ namespace Hollowtide.UI
         int selectedSent;
         LevelGoal levelGoal;
         NightLeft nightLeft;
+        SizeCard sizeCard;
         public NightLeft Left => nightLeft;   // shots
         public LevelGoal Goal => levelGoal;   // shots
         string selectedStep;

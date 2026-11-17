@@ -6,6 +6,10 @@ namespace Hollowtide.UI
     // A night ends when its wave is cleared, with a 5 minute cap (16 Nov). The strip shows "Enemies left: N" with the kinds
     // as pictures; with 5 or fewer left each one pulses on the minimap and Find walks the camera to the next (Yassine: "I'd
     // rather spot bugs and blocked char"); a cap bar only in the last minute. No Unity in here (make ui-check).
+    // One spawn job still to come out (sim State.ToCome, f0ec112), by day or night: its rift (-1 none), kind, count and the
+    // seconds before its next one comes out.
+    public class UiComing { public int rift = -1; public string kind; public int count; public float seconds; }
+
     public static class NightLeftPlan
     {
         public const int FewLeft = 5;
@@ -21,6 +25,47 @@ namespace Hollowtide.UI
             foreach (var kv in d) list.Add((kv.Key, kv.Value));
             list.Sort((a, b) => b.Item2 != a.Item2 ? b.Item2.CompareTo(a.Item2) : string.CompareOrdinal(a.Item1, b.Item1));
             return list;
+        }
+
+        // What is still to come, kind to count.
+        public static Dictionary<string, int> ByKind(IEnumerable<UiComing> list)
+        {
+            var d = new Dictionary<string, int>();
+            if (list != null) foreach (var c in list) if (c != null && c.count > 0 && !string.IsNullOrEmpty(c.kind)) d[c.kind] = (d.TryGetValue(c.kind, out int n) ? n : 0) + c.count;
+            return d;
+        }
+        public static int Count(IEnumerable<UiComing> list) { int n = 0; if (list != null) foreach (var c in list) if (c != null && c.count > 0) n += c.count; return n; }
+        public static float Soonest(IEnumerable<UiComing> list) { float s = -1f; if (list != null) foreach (var c in list) if (c != null && c.count > 0 && (s < 0f || c.seconds < s)) s = c.seconds; return s; }
+        public static List<int> Rifts(IEnumerable<UiComing> list)
+        {
+            var r = new List<int>();
+            if (list != null) foreach (var c in list) if (c != null && c.count > 0 && c.rift >= 0 && !r.Contains(c.rift)) r.Add(c.rift);
+            r.Sort();
+            return r;
+        }
+
+        // By day (16 Nov, Yassine: "the rift never stops, day and night"): "Day attack: 6 in 0:20, rift 2", "Day attack: 3 out".
+        // left: the game's count of the wave still out plus to come (-1 unknown: what is still to come).
+        public static string DayWords(int left, IList<UiComing> toCome)
+        {
+            int coming = Count(toCome);
+            int n = left >= 0 ? left : coming;
+            float soon = Soonest(toCome);
+            var rifts = Rifts(toCome);
+            string w = "Day attack: " + n;
+            if (coming > 0 && soon > 0.5f && coming == n) w += " in " + NightResultPlan.Clock(soon);
+            else if (coming < n) w += " out";
+            if (rifts.Count == 1) w += ", rift " + (rifts[0] + 1);
+            else if (rifts.Count > 1) w += ", rifts " + string.Join(" and ", rifts.ConvertAll(x => (x + 1).ToString()));
+            return w;
+        }
+        public static bool DayShows(int left, IList<UiComing> toCome) => left > 0 || Count(toCome) > 0;
+
+        // The guided step "night monsters are bigger": the two pictures' sides, the night one at its true ratio to the day one.
+        public static (float day, float night) SizePictures(float daySize, float nightSize, float daySide)
+        {
+            if (daySize <= 0f || nightSize <= 0f) return (daySide, daySide);
+            return (daySide, daySide * nightSize / daySize);
         }
 
         // The count the strip shows: the game's when it says, else what is alive.

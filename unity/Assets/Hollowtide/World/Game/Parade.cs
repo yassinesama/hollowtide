@@ -2190,6 +2190,44 @@ namespace Hollowtide.World
             var selField = typeof(HollowtideUI).GetField("selection", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             int picked = selField?.GetValue(hud) is SelectionPanel sel ? sel.SelectedId : -1;   // test only: ui's own field, read not written
             Check("a click on the drawn base selects it", picked == hearthId, $"clicked ({px:0.0}, {py:0.0}), drawn {drawn5:0.0} m, catalog {Row("hearthfire"):0.0} m; selected {picked}, the base is {hearthId}");
+
+            // 17 Nov, Yassine's live game (run 2026-11-17-115356-abbey): a belt beside the main base could not be taken down, since a
+            // click inside the base's drawn square picked the base. A belt along the base's north edge, inside its drawn square and
+            // outside its footprint; Take down clicked on its tile nearest the base must take that tile, not the base.
+            hud.Select(0);
+            float edgeY = hy + 2.5f;
+            Send(new PlaceBelt { points = new List<Vector2> { new Vector2(hx + 9.5f, edgeY), new Vector2(hx + 2.5f, edgeY) } }, "belt along the base");
+            yield return new WaitForSeconds(1.5f);
+            int BeltOn(float x, float y) { var t = PlacementTool.SnapPoint(new Vector2(x, y)); foreach (var b in hud.Game.State.belts) if (PlacementTool.OnTile(b, t)) return b.id; return 0; }
+            { var near = new List<string>(); foreach (var b in hud.Game.State.belts) if (Vector2.Distance(b.from, new Vector2(hx + 5f, edgeY)) < 8f) near.Add($"{b.id} ({b.from.x},{b.from.y})-({b.to.x},{b.to.y})"); Debug.Log($"parade {scene}: belts near the base's north edge: {(near.Count == 0 ? "none" : string.Join(", ", near))}"); }
+            int target = BeltOn(hx + 2.5f, edgeY);
+            var drop = hud.Catalog.rows.Find(r => r.mode == PlaceMode.Dismantle);
+            Check("a belt tile under the base's drawn edge", target != 0 && drop != null, $"belt at ({hx + 2.5f}, {edgeY}): {target}, take down tool {(drop != null ? drop.kind : "none")}");
+            if (target != 0 && drop != null)
+            {
+                rig.Yaw = 0f; rig.Jump(hearth, 16f);
+                hud.PickTool(drop.kind);
+                for (int f = 0; f < 20; f++) yield return null;
+                var bp = cam.WorldToScreenPoint(WorldKit.ToWorld(hx + 2.5f, edgeY));
+                hud.ScriptedInput = new UiInput { mouse = new Vector2(bp.x, bp.y) };
+                for (int f = 0; f < 10; f++) yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "8-take-down-a-belt-under-the-base-edge-before.png"));
+                yield return new WaitForEndOfFrame();
+                hud.ScriptedInput = new UiInput { mouse = new Vector2(bp.x, bp.y), leftDown = true, leftHeld = true };
+                yield return null;
+                hud.ScriptedInput = new UiInput { mouse = new Vector2(bp.x, bp.y), leftUp = true };
+                yield return null;
+                hud.ScriptedInput = new UiInput { mouse = new Vector2(bp.x, bp.y), cancel = true };
+                yield return null;
+                hud.ScriptedInput = null;
+                yield return new WaitForSeconds(1.5f);
+                for (int f = 0; f < 10; f++) yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "9-take-down-a-belt-under-the-base-edge-after.png"));
+                yield return new WaitForEndOfFrame();
+                bool baseStands = false; foreach (var b in hud.Game.State.buildings) if (b.id == hearthId) baseStands = true;
+                Check("Take down on a belt under the base's drawn edge takes the belt", BeltOn(hx + 2.5f, edgeY) == 0 && (baseStands || hud.Game.State.hearthfire.id == hearthId),
+                    $"belt tile at ({hx + 2.5f}, {edgeY}) now {BeltOn(hx + 2.5f, edgeY)} (was {target}); the base still stands {baseStands || hud.Game.State.hearthfire.id == hearthId}");
+            }
         }
 
         // magestep -replay <ui bench's guided-run-guided-wood-seed7.jsonl> (16 Nov, content 6fe6a5e, design): the guided wood game played

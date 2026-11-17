@@ -267,6 +267,13 @@ namespace Hollowtide.Core
         }
 
         /// <summary>14 Nov: the slot of the wall its road crosses within the next three tiles, or null.</summary>
+        /// <summary>16 Nov (a night at its cap lists who is left): this enemy's road field cannot reach the goal from where it stands.</summary>
+        public bool NoPath(int s)
+        {
+            int c = Grid.CellOf(new Vec2(Enemies.x[s], Enemies.y[s]));
+            return c < 0 || FieldAt(Enemies.kind[s], c).dist[c] == FlowField.Unreachable;
+        }
+
         int? WallAhead(int s, Vec2 pos)
         {
             int c = Grid.CellOf(pos);

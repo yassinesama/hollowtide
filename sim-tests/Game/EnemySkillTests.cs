@@ -241,7 +241,7 @@ namespace Hollowtide.Sim.Tests.Game
                 c.Enemies["necromancer"]["damage"] = 0;
                 c.Enemies["necromancer"]["summonEverySeconds"] = summonEvery;
             });
-            sim.Content.Calendar.NightSeconds = nightSeconds;
+            sim.Content.Calendar.NightSeconds = nightSeconds; sim.Content.NightCapSeconds = nightSeconds;   // rules 19: the cap is the night's length
             sim.Apply(new DebugHeroGodMode(true));
             sim.Apply(new DebugSetPhase("night"));
             G.Run(sim, 1);

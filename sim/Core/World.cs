@@ -932,14 +932,14 @@ namespace Hollowtide.Core
         /// With gatherRadius (10 Nov, a wave gathering by day) every group comes out now, spread over overSeconds, and waits within gatherRadius of pos;
         /// once Releasing is on, group g leaves g times secondsApart later, its members releaseOver apart in all: the night's own schedule.
         /// </remarks>
-        public void AddSpawnGroups(Vec2 pos, int enemyKind, int count, int groups, float secondsApart, int tag, int markGroup = -1, int markTag = 0, Vec2 facing = default, float overSeconds = 0f, float gatherRadius = 0f, float releaseOver = 0f)
+        public void AddSpawnGroups(Vec2 pos, int enemyKind, int count, int groups, float secondsApart, int tag, int markGroup = -1, int markTag = 0, Vec2 facing = default, float overSeconds = 0f, float gatherRadius = 0f, float releaseOver = 0f, float startDelay = 0f)
         {
             groups = Math.Max(1, Math.Min(groups, Math.Max(1, count)));
             for (int g = 0; g < groups; g++)
             {
                 int before = jobCount, n = count / groups + (g < count % groups ? 1 : 0);
                 AddSpawnJob(pos, enemyKind, n, overSeconds, g == markGroup ? markTag : tag, facing, gatherRadius, g * secondsApart, n > 1 ? releaseOver / n : 0f);
-                if (jobCount > before && gatherRadius <= 0f) jobTimer[jobCount - 1] = g * secondsApart;
+                if (jobCount > before && gatherRadius <= 0f) jobTimer[jobCount - 1] = startDelay + g * secondsApart;
             }
         }
 
@@ -975,6 +975,13 @@ namespace Hollowtide.Core
                 keep++;
             }
             jobCount = keep;
+        }
+
+        /// <summary>16 Nov (ui: what is still to come): every spawn job waiting, its point, kind, count left, seconds before its next one comes out and tag.</summary>
+        public void PendingJobs(System.Collections.Generic.List<(Vec2 pos, int kind, int count, float seconds, int tag)> into)
+        {
+            into.Clear();
+            for (int j = 0; j < jobCount; j++) if (jobLeft[j] > 0) into.Add((new Vec2(jobX[j], jobY[j]), jobKind[j], jobLeft[j], Math.Max(0f, jobTimer[j]), jobTag[j]));
         }
 
                 /// <summary>Enemies still waiting to come out.</summary>

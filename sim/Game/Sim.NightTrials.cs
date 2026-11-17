@@ -35,13 +35,86 @@ namespace Hollowtide.Game
         public int HitsBlocked;
         /// <summary>What the enemies took off: the Hearthfire, wall pieces, the other buildings, units (the hero among them).</summary>
         public float DamageTakenFire, DamageTakenWalls, DamageTakenBuildings, DamageTakenUnits;
+        /// <summary>16 Nov, rules 19: "cleared" (nobody alive, nobody to come) or "cap" (the night ran its longest: a finding, see Survivors).</summary>
+        public string EndedBy = "cleared";
+        /// <summary>At the cap: kind to count still alive or still to come.</summary>
+        public readonly Dictionary<string, int> LeftAtEnd = new Dictionary<string, int>();
+        /// <summary>At the cap: every enemy still alive, where, doing what, and how long it has not moved.</summary>
+        public readonly List<CapSurvivor> Survivors = new List<CapSurvivor>();
         /// <summary>Boss kind to its hit points left at the end (0: killed).</summary>
         public readonly Dictionary<string, int> BossHpLeft = new Dictionary<string, int>();
         internal int StartTick;
     }
 
+    /// <summary>16 Nov: one enemy alive when a night reached its cap: its kind, where, its state (walking, attacking, idle, no path) and seconds it has not moved.</summary>
+    public sealed class CapSurvivor
+    {
+        public string Kind, State;
+        public Vec2 Pos;
+        public float StillSeconds;
+        public int Id;
+    }
+
     public sealed partial class Sim
     {
+        /// <summary>16 Nov, rules 19: the night under way ends at its cap (not cleared): a finding.</summary>
+        [SaveAdded(8)] internal bool nightCapped;
+        /// <summary>The last night that reached its cap: who was still out (State.CapSurvivors); kept until the next one does.</summary>
+        [SaveAdded(8)] internal List<CapSurvivor> capSurvivors;
+        [SaveAdded(8)] internal Dictionary<string, int> capLeft;
+
+        /// <summary>
+        /// 16 Nov, rules 19 (Yassine: "waves of monsters don't stop coming from the rift, during the day and the night"): the day before night
+        /// `day` sends its own rows (the night row's "day" block; past the last listed night, the last one's grown like the nights), each rift's
+        /// groups spread from a quarter of the day to 15 s before dusk. They come in the day form; at dusk the ones still out stay and count in the night.
+        /// </summary>
+        internal void ScheduleDayWave()
+        {
+            if (World.Rules < World.RulesNightClear || tutorial != null || Map.Endless != null || outcome != Outcome.Running || phase != Phase.Day) return;
+            var own = NightOf(day);
+            var last = LastListed();
+            var rows = own?.Day;
+            float grown = 1f;
+            if (own == null && Endless(day, last) && last.Day != null) { rows = last.Day; grown = (float)Math.Pow(Waves.AfterLast.CountGrowth, day - last.Night); }
+            if (rows == null) return;
+            float dayLen = PhaseTicks(Phase.Day) * SimTime.Dt, first = dayLen * 0.25f, end = Math.Max(first, dayLen - 15f);
+            for (int i = 0; i < rifts.Count; i++)
+            {
+                if (!Live(i)) continue;
+                foreach (var (name, e) in rows)
+                {
+                    if (name != rifts[i].Name) continue;
+                    int count = (int)Math.Round(e.Count * grown * waveMultiplier);
+                    if (count <= 0) continue;
+                    int groups = Math.Max(1, Math.Min(e.Groups, count));
+                    float apart = groups > 1 ? (end - first) / (groups - 1) : 0f;
+                    World.AddSpawnGroups(rifts[i].Pos, e.Enemy, count, groups, apart, i + 1, facing: RiftFacing(i), overSeconds: Content.PortalSpawnSeconds, startDelay: first);
+                }
+            }
+        }
+
+        /// <summary>A night at its cap (Yassine: "I'd rather spot bugs and blocked char"): every enemy still out and what is still to come, kept for the result, the state and an event.</summary>
+        void CapReport()
+        {
+            var list = new List<CapSurvivor>();
+            var left = new Dictionary<string, int>();
+            var e = World.Enemies;
+            var t = Content.Tables;
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.IsAlive(s) || t.Enemies[e.kind[s]].Stationary || (e.HomeRadius[s] > 0 && !e.Gathering[s])) continue;
+                string state = ((EnemyState)e.state[s]).ToString().ToLowerInvariant();
+                if (World.NoPath(s)) state = "no_path";
+                list.Add(new CapSurvivor { Id = e.IdOf(s), Kind = t.Enemies[e.kind[s]].Name, Pos = new Vec2(e.x[s], e.y[s]), State = state, StillSeconds = e.stillFor[s] });
+                Bump(left, t.Enemies[e.kind[s]].Name);
+            }
+            var jobs = new List<(Vec2, int, int, float, int)>();
+            World.PendingJobs(jobs);
+            foreach (var j in jobs) { left.TryGetValue(t.Enemies[j.Item2].Name, out int n); left[t.Enemies[j.Item2].Name] = n + j.Item3; }
+            capSurvivors = list; capLeft = left;
+            events.Add((int)EventType.NightCapped, day, list.Count, 0, 0, Map.Hearthfire);
+        }
+
         [SaveAdded(5)] internal bool nightTrials;
         /// <summary>The attempt of the night under way or last played (1 the first).</summary>
         [SaveAdded(5)] internal int nightAttempt;
@@ -119,6 +192,12 @@ namespace Hollowtide.Game
             nightLive = null;
             ref readonly Building hf = ref World.Goal;
             r.Lost = lost;
+            if (nightCapped && capSurvivors != null)
+            {
+                r.EndedBy = "cap";
+                r.Survivors.AddRange(capSurvivors);
+                foreach (var kv in capLeft) r.LeftAtEnd[kv.Key] = kv.Value;
+            }
             r.Seconds = (TickCount - r.StartTick) * SimTime.Dt;
             r.FireHpLeft = (int)Math.Max(0, Math.Ceiling(hf.Hp));
             var e = World.Enemies;

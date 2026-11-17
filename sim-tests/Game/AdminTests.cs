@@ -72,7 +72,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Every_enemy_left_at_dawn_burns_away_within_five_seconds_but_the_guards_stay()
         {
-            var sim = G.New(tweak: c => { c.Calendar.NightSeconds = 3; });
+            var sim = G.New(tweak: c => { c.Calendar.NightSeconds = 3; c.NightCapSeconds = 3; });
             sim.World.Rules = World.RulesLineBegins;
             sim.Apply(new HeroMove(new Vec2(-60, 60)));
             sim.Apply(new DebugSetPhase("Night"));            // a 3 second night, then a normal 2 minute day

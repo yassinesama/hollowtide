@@ -657,7 +657,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_rift_mother_says_who_she_drops_and_her_wave_names_her()
         {
             var gc = GameContent.Build(G.Content(), 3);
-            gc.Calendar.DaySeconds = 1f; gc.Calendar.DuskSeconds = 1f; gc.Calendar.NightSeconds = 30f;
+            gc.Calendar.DaySeconds = 1f; gc.Calendar.DuskSeconds = 1f; gc.Calendar.NightSeconds = 30f; gc.NightCapSeconds = 30f;
             var sim = Hollowtide.Game.Sim.Create(G.Map(), gc, 1, new SimOptions { FireCannotGoOut = true });
             int mother = sim.Content.Tables.FindEnemy("rift_mother");
             var waves = new List<SimEvent>();
@@ -747,7 +747,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Ring_zero_night_one_comes_as_a_swarm_and_is_shown_at_dusk()
         {
             var gc = GameContent.Build(G.Content(), 0);
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), gc, 1, new SimOptions { FireCannotGoOut = true });
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), gc, 1, new SimOptions { FireCannotGoOut = true, Rules = World.RulesTakeOver });   // the night as long as the calendar says: rules 18
             var seen = new HashSet<int>();
             int at35 = -1;
             for (int t = 0; t < 20 * 400 && at35 < 0; t++)
@@ -804,7 +804,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_rift_closed_in_the_middle_of_its_wave_sends_no_more_of_it()
         {
-            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 200; foreach (var row in c.Waves.Nights[0].PerRift) { row.Groups = 4; row.SecondsApart = 20; } }, o: new SimOptions { FireCannotGoOut = true });
+            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 200; c.NightCapSeconds = 200; foreach (var row in c.Waves.Nights[0].PerRift) { row.Groups = 4; row.SecondsApart = 20; } }, o: new SimOptions { FireCannotGoOut = true });
             G.Run(sim, 20 * 5);                                                       // the night's waves have started
             var west = sim.State.Rifts[0];
             int pendingBefore = sim.World.PendingSpawns;
@@ -847,7 +847,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_busy_night_with_belts_units_the_hero_at_work_and_a_burning_belt_allocates_nothing()
         {
-            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 300; }, o: new SimOptions { IgnoreFog = true, FireCannotGoOut = true });
+            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 300; c.NightCapSeconds = 300; }, o: new SimOptions { IgnoreFog = true, FireCannotGoOut = true });
             foreach (var item in new[] { "wood", "stone", "iron", "arrow" }) sim.Apply(new DebugGive(item, 500));
             sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0));
             sim.Apply(new PlaceBuilding("storehouse", new Vec2(-8, -5.5f), 0));

@@ -29,6 +29,8 @@ namespace Hollowtide.Game
         public float CrowdSpacingScale = 0f;
 
         /// <summary>A copy to change, so a new option is never lost on the way.</summary>
+        /// <summary>16 Nov: the rules level the game starts on (0: today's). For tests of an older level: set before anything is laid or scheduled.</summary>
+        [SaveAdded(8)] public int Rules = 0;
         public SimOptions Clone() => (SimOptions)MemberwiseClone();
     }
 
@@ -154,6 +156,7 @@ namespace Hollowtide.Game
                 Origin = map.Origin, Width = map.Width, Height = map.Height, Seed = seed, PathCellSize = GameContent.TileSize,
                 PlaceOnlyInRevealed = !options.IgnoreFog,
             });
+            if (options.Rules > 0) World.Rules = BeganRules = options.Rules;
             World.CrowdSpacingScale = options.CrowdSpacingScale > 0 ? options.CrowdSpacingScale : content.CrowdSpacing;
             World.PortalWidth = content.PortalWidth;
             World.SwordStaggerSeconds = content.Hero.SwordStaggerSeconds;
@@ -232,6 +235,7 @@ namespace Hollowtide.Game
                 NightBegins();
                 StartNight();
             }
+            ScheduleDayWave();   // 16 Nov, rules 19: the first day's own waves (a game that opens by day; nothing on night 0)
             UpdateSight();
             World.PileLog = events; // from here on every pile change is an event (the starting pile is not)
             State = new State(this);
@@ -449,6 +453,8 @@ namespace Hollowtide.Game
         {
             var c = Content.Calendar;
             float sec = p == Phase.Day ? c.DaySeconds * Season.DayScale : p == Phase.Dusk ? c.DuskSeconds : NightOf(day)?.MaxSeconds > 0 ? NightOf(day).MaxSeconds : c.NightSeconds * Season.NightScale;
+            if (p == Phase.Night && World.Rules >= World.RulesNightClear && tutorial == null)   // 16 Nov, rules 19: the night lasts until cleared, the cap at most
+                sec = NightOf(day)?.MaxSeconds > 0 ? Math.Min(NightOf(day).MaxSeconds, Content.NightCapSeconds) : Content.NightCapSeconds;
             return Math.Max(1, (int)Math.Round(sec * SimTime.TicksPerSecond));
         }
 
@@ -461,6 +467,8 @@ namespace Hollowtide.Game
             if (phaseTicksLeft > 0 && !nightCleared) return;
             nightHeld = phase == Phase.Night && World.PhaseHeld();          // 10 Nov: dawn waits while a necromancer lives
             if (nightHeld) { phaseTicksLeft = 0; return; }
+            nightCapped = phase == Phase.Night && !nightCleared && World.Rules >= World.RulesNightClear && tutorial == null;
+            if (nightCapped) CapReport();
 
             switch (phase)
             {
@@ -564,6 +572,7 @@ namespace Hollowtide.Game
                 World.ShelterAtDawn(at, Content.ShelterPerRift, events);
             }
             SetPhase(Phase.Day);
+            ScheduleDayWave();   // 16 Nov, rules 19: the day's own waves
         }
 
         void SetPhase(Phase p)

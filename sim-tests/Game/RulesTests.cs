@@ -294,7 +294,7 @@ namespace Hollowtide.Sim.Tests.Game
             var tower = t.Buildings[t.FindBuilding("arrow_tower")];
             var feed = tower.FeedByItem[t.Items.Find("wood")];
             Assert.Equal(2f, feed.ShotsPerSecond);               // the ring 0 patch
-            Assert.Equal(15, feed.ShotsPerItem);                 // a patch on one key keeps the others (wood 15 shots since one wood, 15 Nov)
+            Assert.Equal((int)G.Content().Buildings["arrow_tower"]["feeds"]["wood"]["shotsPerItem"], feed.ShotsPerItem);   // a patch on one key keeps the others (content tunes it: 3 since 80a4eba)
             // Ring 3 is untouched by the ring 0 patch.
             var full = GameContent.Build(G.Content(), maxRing: 3).Tables;
             Assert.Equal(30f, full.Enemies[full.FindEnemy("runner")].Hp);

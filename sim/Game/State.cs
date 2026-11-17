@@ -219,6 +219,28 @@ namespace Hollowtide.Game
         public IReadOnlyList<NightGroup> NextNight => nextNight;
         /// <summary>16 Nov, night trials: the last night's result (null until a night ends in trials), kept until the next one ends.</summary>
         public NightResult NightResult => sim.nightResult;
+        /// <summary>16 Nov, rules 19: the enemies of the night still alive plus those still to come; -1 by day.</summary>
+        public int NightEnemiesLeft { get { if (sim.phase != Phase.Night) return -1; int n = sim.World.PendingSpawns; var e = sim.World.Enemies; for (int s = 0; s < e.High; s++) if (e.IsAlive(s) && !sim.Content.Tables.Enemies[e.kind[s]].Stationary && (e.HomeRadius[s] <= 0 || e.Gathering[s])) n++; return n; } }
+        /// <summary>Seconds before the cap ends the night under way; -1 by day.</summary>
+        public float NightCapSecondsLeft => sim.phase == Phase.Night ? sim.phaseTicksLeft * SimTime.Dt : -1f;
+        /// <summary>What is still to come out (by night or day): each spawn job, its rift index (-1 none), enemy kind, count and seconds before its next one. Reused list.</summary>
+        public IReadOnlyList<(int rift, int kind, int count, float seconds)> ToCome
+        {
+            get
+            {
+                sim.World.PendingJobs(jobsScratch);
+                toCome.Clear();
+                foreach (var j in jobsScratch) toCome.Add((j.tag >= 1 && j.tag <= sim.rifts.Count ? j.tag - 1 : -1, j.kind, j.count, j.seconds));
+                return toCome;
+            }
+        }
+        [NotSaved] readonly List<(Vec2 pos, int kind, int count, float seconds, int tag)> jobsScratch = new List<(Vec2, int, int, float, int)>();
+        [NotSaved] readonly List<(int rift, int kind, int count, float seconds)> toCome = new List<(int, int, int, float)>();
+        /// <summary>The last night that reached its cap: every enemy still out then (null until one does). A finding: see NightCapped.</summary>
+        public IReadOnlyList<CapSurvivor> CapSurvivors => sim.capSurvivors;
+        /// <summary>16 Nov: the size an enemy is drawn at by day and at night (limits.json enemyForms), for the guided step "night monsters are bigger".</summary>
+        public float DaySize => sim.Content.Tables.DaySize;
+        public float NightSize => sim.Content.Tables.NightSize;
         /// <summary>16 Nov: the run's score once it has ended (null before): nights survived, seconds held in the night lost, fire at the last dawn.</summary>
         public RunScore Score => sim.runScore;
         /// <summary>Nights survived so far (the score while the run goes on).</summary>

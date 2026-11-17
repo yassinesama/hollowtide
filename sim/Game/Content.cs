@@ -454,6 +454,8 @@ namespace Hollowtide.Game
         [SaveAdded(4)] public List<(string rift, WaveEntry row)> ByRift;
         /// <summary>16 Nov ("bosses": [{"enemy", "rift", "hpScale"}]): more than one boss a night, each out of its rift, its hit points times hpScale. Null: none past "boss".</summary>
         [SaveAdded(4)] public List<(int enemy, string rift, float hpScale)> Bosses;
+        /// <summary>16 Nov (Yassine: "waves of monsters don't stop coming from the rift, during the day and the night"): the day before this night, each rift's rows ("day": {"byRift": ...}), whole day counts, groups spread over the day. Null: none.</summary>
+        [SaveAdded(8)] public List<(string rift, WaveEntry row)> Day;
     }
 
     public sealed class WavesConfig
@@ -601,6 +603,8 @@ namespace Hollowtide.Game
         public float PortalWidth = 10f, PortalSpawnSeconds = 2f;
         /// <summary>15 Nov, level 12: how many of a night's leftovers shelter on the dead soil at dawn, per rift (limits.shelterPerRift); the rest burn.</summary>
         [SaveAdded(2)] public int ShelterPerRift = 100;
+        /// <summary>16 Nov, rules 19: the longest a night lasts (limits.json "nightCapSeconds"); it ends sooner when cleared. Reaching it is a finding.</summary>
+        [SaveAdded(8)] public float NightCapSeconds = 300f;
         public int WoodsNodeKind = -1;
         public int TicksPerFrameCap = 4;
         /// <summary>False when the belt or the splitter is above the build's ring: placing one is refused.</summary>
@@ -684,6 +688,7 @@ namespace Hollowtide.Game
             var lim = new Limits();
             g.StoneHpScale = J.F(c.Limits, "stoneHpScale", 2f);
             t.MinesPerDeposit = J.I(c.Limits, "minesPerDeposit", 4);
+            g.NightCapSeconds = J.F(c.Limits, "nightCapSeconds", 300f);   // 16 Nov, rules 19: a night ends on clear, at most this long
             if (c.Limits["enemyForms"] is JObject forms)   // 16 Nov, day and night forms and moon nights
             {
                 float F(string form, string key) => forms[form] is JObject o ? J.F(o, key, 1f) : 1f;
@@ -1120,6 +1125,18 @@ namespace Hollowtide.Game
                                     int ek = t.FindEnemy(J.S(e, "enemy"));
                                     if (ek < 0) { if (enemies?[J.S(e, "enemy")] == null) throw new ContentException($"{where} names unknown enemy {J.S(e, "enemy")}"); continue; }
                                     nw.ByRift.Add((rp.Name, new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0) }));
+                                }
+                    }
+                    if (n["day"] is JObject day && day["byRift"] is JObject dbr)
+                    {
+                        nw.Day = new List<(string, WaveEntry)>();
+                        foreach (var rp in dbr.Properties())
+                            if (rp.Value is JArray rows)
+                                foreach (JObject e in rows)
+                                {
+                                    int ek = t.FindEnemy(J.S(e, "enemy"));
+                                    if (ek < 0) { if (enemies?[J.S(e, "enemy")] == null) throw new ContentException($"{where} names unknown enemy {J.S(e, "enemy")}"); continue; }
+                                    nw.Day.Add((rp.Name, new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0) }));
                                 }
                     }
                     if (n["bosses"] is JArray bosses)

@@ -60,7 +60,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Short(MapData map)
         {
             var gc = GameContent.Build(G.Content());
-            gc.Calendar.DaySeconds = 1; gc.Calendar.DuskSeconds = 1; gc.Calendar.NightSeconds = 200;
+            gc.Calendar.DaySeconds = 1; gc.Calendar.DuskSeconds = 1; gc.Calendar.NightSeconds = 200; gc.NightCapSeconds = 200;
             return Hollowtide.Game.Sim.Create(map, gc, 1, new SimOptions { FireCannotGoOut = true });
         }
 

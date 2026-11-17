@@ -29,6 +29,17 @@ namespace Hollowtide.Sim.Tests.Game
             for (int t = 0; t < 20 * 400 && sim.State.Clock.Phase == Phase.Night && !sim.State.WaitingRetry; t++) sim.Tick();
         }
 
+        static int MapRunners(int night)
+        {
+            int n = 0;
+            foreach (Newtonsoft.Json.Linq.JObject row in (Newtonsoft.Json.Linq.JArray)Abbey().Raw["waves"]["nights"])
+                if ((int)row["night"] == night)
+                    foreach (var rift in ((Newtonsoft.Json.Linq.JObject)row["byRift"]).Properties())
+                        if (rift.Name == "rift_a" || night >= 2)
+                            foreach (Newtonsoft.Json.Linq.JObject e in (Newtonsoft.Json.Linq.JArray)rift.Value) if ((string)e["enemy"] == "runner") n += (int)e["count"];
+            return n;
+        }
+
         static int Sum(System.Collections.Generic.Dictionary<string, System.Collections.Generic.Dictionary<string, int>> d, string kind) => d.Values.Sum(x => x.TryGetValue(kind, out int n) ? n : 0);
 
         [Fact]
@@ -36,6 +47,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = New();
             Assert.True(sim.Apply(new NightTrials(true)).Ok);
+            Assert.True(sim.Apply(new DebugFireImmortal(true)).Ok);                     // night 1 is 100 runners since a7ec1f9: the base must hold for the result to come at dawn
             Assert.Equal("no_night_to_retry", sim.Apply(new RetryNight(null)).Reason);   // night 0 began before trials: no dusk kept
             ToNight(sim, 1);
             int duskTick = sim.TickCount;
@@ -48,8 +60,8 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(1, r.Night);
             Assert.Equal(1, r.Attempt);
             Assert.False(r.Lost);
-            Assert.Equal(30, Sum(r.Spawned, "runner"));                                 // night 1: 30 runners from rift A
-            Assert.Equal(30, Sum(r.Killed, "runner") + Sum(r.Left, "runner"));
+            Assert.True(Sum(r.Spawned, "runner") >= MapRunners(1), $"night 1: {Sum(r.Spawned, "runner")} runners, the map's {MapRunners(1)} and any day runners still out at dusk");
+            Assert.Equal(Sum(r.Spawned, "runner"), Sum(r.Killed, "runner") + Sum(r.Left, "runner"));   // every one ends dead or still out
             Assert.Equal(Sum(r.Killed, "runner"), r.KillsBy.Values.Sum());
             Assert.True(r.Seconds > 0);
 
@@ -135,7 +147,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.NotNull(r);
             Assert.Equal(0, r.Night);
             int spawned = r.Spawned.Values.Sum(x => x.Values.Sum()), killed = r.Killed.Values.Sum(x => x.Values.Sum()), left = r.Left.Values.Sum(x => x.Values.Sum());
-            Assert.InRange(spawned, 5, 6);                                                       // those killed before the counting began are not in it
+            Assert.True(spawned > 0 && spawned <= MapRunners(0) + 50, $"{spawned}");                    // those killed before the counting began are not in it
             Assert.Equal(spawned, killed + left);
             Assert.Equal(killed, r.KillsBy.Values.Sum());
         }

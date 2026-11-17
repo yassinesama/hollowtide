@@ -106,7 +106,7 @@ namespace Hollowtide.Sim.Tests.Game
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true };
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             sim.World.Rules = World.RulesGroups - 1;   // 15 Nov: the gathering by day, before level 12
-            G.Run(sim, 20 * 152);                                                                 // 2:32 of day 1, as in world's picture
+            G.Run(sim, 20 * 100);                                                                 // well into day 1 (a 2 minute day since content 169880c)
             Assert.Equal(1, sim.State.Clock.Day);
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);
             int active = sim.State.Clock.ActiveRift;

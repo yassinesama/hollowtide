@@ -461,6 +461,7 @@ namespace Hollowtide.Game
         WavePreview = 105,         // Id rift
         HeroRecalled = 124,        // Id hero unit, Pos the Hearthfire spot he now stands on (after RecallHero's 3 s, or at once when he was dead)
         TutorialStepMetAtStart = 128,  // 16 Nov: Id the step's index; that step passed on its first look, before the player did anything (State.Tutorial.MetAtStart)
+        BuildingSwapped = 133,     // 17 Nov, rules 26: Id the piece (its id is kept), Kind the new kind, Other the old kind: one junction kind swapped for another in place
         BuildQueued = 130,         // 17 Nov, rules 25: Kind how many orders now wait, Pos the spot: an order out of range, the hero walks to it
         BuildQueueDone = 131,      // Id what was made (0 a repair), Kind 1 done, 0 refused at the last moment, Pos the spot: an order he came within range of
         BuildQueueDropped = 132,   // Pos the spot: an order that can no longer go (the pile, the spot taken); Sim.LastQueueDropReason says why

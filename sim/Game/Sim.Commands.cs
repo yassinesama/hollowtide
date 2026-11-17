@@ -703,6 +703,20 @@ namespace Hollowtide.Game
             return best;
         }
 
+        /// <summary>17 Nov: the new price, less what the old one gives back, is in the pile.</summary>
+        bool SwapAffordable(Cost oldCost, Cost newCost, out string lack)
+        {
+            lack = null;
+            for (int i = 0; i < newCost.Items.Length; i++)
+            {
+                int item = newCost.Items[i];
+                float back = 0;
+                for (int j = 0; j < oldCost.Items.Length; j++) if (oldCost.Items[j] == item) back += oldCost.Counts[j];
+                if (World.PileOf(item) + back < newCost.Counts[i]) { lack = "not_enough_" + Content.Tables.Items[item]; return false; }
+            }
+            return true;
+        }
+
         Result DoPlaceBuilding(PlaceBuilding c, bool apply)
         {
             var t = Content.Tables;
@@ -713,6 +727,19 @@ namespace Hollowtide.Game
             if (!LevelReached(k.Level)) return Result.Fail(Reasons.LockedAt(k.Level));
             if (k.MaxPerMap > 0 && CountOf(kind) >= k.MaxPerMap) return Result.Fail(Reasons.AtLimit);
             if (!InBuildCircle(c.Pos)) return Result.Fail(FarWhy(c.Pos));
+            // 17 Nov, rules 26: one junction kind on another swaps it in place.
+            int swap = World.Rules >= World.RulesSwapPieces ? World.MergeToSwap(kind, c.Pos) : 0;
+            if (swap != 0 && World.Buildings.TryResolve(swap, out int ss))
+            {
+                var oldK = t.Buildings[World.Buildings.items[ss].Kind];
+                if (!SwapAffordable(oldK.Cost, k.Cost, out string lackSwap)) return Result.Fail(lackSwap);
+                if (!apply) return new Result(true, null) { Pays = PaysFor(k.Cost) };
+                int oldKind = World.Buildings.items[ss].Kind;
+                int rot = k.Overflow ? Rotation(c.Rotation) : World.Buildings.items[ss].Rotation;   // an overflow takes the way he turned it; a junction keeps the old turn
+                World.SwapMerge(swap, kind, rot);
+                events.Add((int)EventType.BuildingSwapped, swap, kind, oldKind, 0, World.Buildings.items[ss].Pos);
+                return Result.Made(swap);
+            }
             // A junction dropped on a belt tile takes that tile's place: the belt in feeds it, the belt on takes from it.
             if (k.Role == BuildingRole.Merge)
             {

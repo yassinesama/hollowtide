@@ -1409,6 +1409,39 @@ namespace Hollowtide.Core
 
         bool IsJunctionKind(int kind) => Tables.Buildings[kind].Role == BuildingRole.Merge;
 
+        /// <summary>
+        /// 17 Nov, rules 26 (Yassine: "Priority junction can replace junction or vice versa, no need to remove and then add"): the merge
+        /// standing at p, when another merge kind would go there: its id, else 0. Same kind or something else there: 0.
+        /// </summary>
+        public int MergeToSwap(int kind, Vec2 p)
+        {
+            if (!IsJunctionKind(kind)) return 0;
+            int slot = BuildingOn(Grid.CellOf(p));
+            if (slot < 0 || !Buildings.IsAlive(slot)) return 0;
+            ref readonly Building b = ref Buildings.items[slot];
+            if (b.Kind == kind || !IsJunctionKind(b.Kind) || b.Wrecked) return 0;
+            return b.Id;
+        }
+
+        /// <summary>
+        /// The swap itself, in place: the same id, tile and turn, so every line on it stays joined, the items going through stay, its "his" mark
+        /// and its way on stay. Hit points keep their share. The old kind's price comes back and the new one is paid.
+        /// </summary>
+        public void SwapMerge(int id, int kind, int rotation)
+        {
+            if (!Buildings.TryResolve(id, out int slot)) return;
+            ref Building b = ref Buildings.items[slot];
+            var oldKind = Tables.Buildings[b.Kind];
+            var newKind = Tables.Buildings[kind];
+            float share = b.MaxHp > 0 ? b.Hp / b.MaxHp : 1f;
+            Refund(oldKind.Cost, 1f, id, b.Pos);
+            Pay(newKind.Cost, 1f, id, b.Pos);
+            b.Kind = kind;
+            b.Rotation = rotation;
+            b.MaxHp = newKind.Hp; b.Hp = newKind.Hp * share;
+            LinksChanged();
+        }
+
         /// <summary>While checking a merge on a belt: the tile it replaces (its belt does not stand in the way).</summary>
         int onBeltTile = -1;
 

@@ -257,6 +257,12 @@ namespace Hollowtide.UI
                 var p = s.enemies[i].pos;
                 if (isSeen != null ? isSeen(p) : Seen(p)) Dot(p, 1, Enemy);
             }
+            // The last few of a night (5 or fewer, 16 Nov): each one pulses bright, seen or not, so a stuck or hidden one is easy to spot.
+            if (s.clock.phase == UiPhase.Night && NightLeftPlan.Few(NightLeftPlan.Left(s.nightEnemiesLeft, s.enemyCount)))
+            {
+                float px2 = Bounds.width / Px;
+                for (int i = 0; i < s.enemyCount; i++) { Dot(s.enemies[i].pos, 2, Enemy); Ring(s.enemies[i].pos, px2 * (4f + 3f * beat), Enemy); }
+            }
             if (!s.hero.dead) Dot(s.hero.pos, 2, Hero);
             // Alerts: a red ring growing at what is under attack, an amber one where enemies came in sight.
             float onePx = Bounds.width / Px;

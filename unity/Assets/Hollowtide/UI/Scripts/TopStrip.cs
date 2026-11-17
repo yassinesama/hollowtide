@@ -476,7 +476,8 @@ namespace Hollowtide.UI
             day.text = "Day " + c.day;
             phase.text = c.phase.ToString();
             phase.color = c.phase == UiPhase.Night ? new Color(0.6f, 0.7f, 1f) : c.phase == UiPhase.Dusk ? UiKit.Flame : UiKit.Text;
-            timeLeft.text = s.nightHeld ? "held" : UiKit.Clock(c.secondsLeftInPhase);   // the necromancer holds the night: time is up, no dawn yet (sim NightHeld, 10 Nov)
+            // A night has no countdown to dawn any more (16 Nov: it ends when its wave is cleared); the line under the strip says what is left.
+            timeLeft.text = s.nightHeld ? "held" : c.phase == UiPhase.Night && s.nightEnemiesLeft >= 0 ? "" : UiKit.Clock(c.secondsLeftInPhase);   // the necromancer holds the night: time is up, no dawn yet (sim NightHeld, 10 Nov)
             float left = phaseLength > 0 ? Mathf.Clamp01(c.secondsLeftInPhase / phaseLength) : 0f;
             phaseBar.rectTransform.sizeDelta = new Vector2(112 * left, 0);
             phaseBar.color = phase.color;

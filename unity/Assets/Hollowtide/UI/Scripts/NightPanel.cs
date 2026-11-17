@@ -148,7 +148,9 @@ namespace Hollowtide.UI
             title.text = NightResultPlan.Title(r);
             title.color = r.lost ? UiKit.Bad : UiKit.Gold;
             attempt.text = NightResultPlan.Attempt(r.attempt);
-            clock.text = NightResultPlan.Clock(r.seconds);
+            // "Cleared in 1:42" or "Ended at the cap, 3 left: 2 runners, 1 bat" (16 Nov), the plain time while the game does not say.
+            clock.text = string.IsNullOrEmpty(r.endedBy) ? NightResultPlan.Clock(r.seconds) : NightLeftPlan.EndWords(r.endedBy, r.seconds, r.leftAtEnd, catalog.EnemyName);
+            clock.color = r.endedBy == "cap" ? UiKit.Flame : UiKit.Text;
             float share = NightResultPlan.FireShare(r);
             fireFill.rectTransform.anchorMax = new Vector2(share, 1);
             fireFill.rectTransform.sizeDelta = Vector2.zero;

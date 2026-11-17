@@ -109,7 +109,7 @@ namespace Hollowtide.UI.Check
         // His case 21 (14 Nov) rebuilt on today's content and map (16 Nov, Yassine: "forget the old games"): a belt running west, a
         // tower in the corner beside its head, and a new drag along its row into the head, then a stair north.
         [Fact]
-        public void A_drag_into_the_head_of_a_line_never_lays_over_it()
+        public void A_drag_over_the_head_of_a_line_takes_that_tile_over()
         {
             var sim = ForkGhostSimTests.Rich();
             sim.Apply(new DebugBuildRadius(0));
@@ -137,18 +137,20 @@ namespace Hollowtide.UI.Check
             foreach (var x in answers.asked.Skip(System.Math.Max(0, answers.asked.Count - 4))) output.WriteLine(x);
             output.WriteLine($"line: {line.how}, refusal {line.refusal}, points {string.Join(" ", line.points.Select(p => $"({p.x},{p.y})"))}; stopped before {g.StoppedBefore}");
 
-            // The sim refuses his drawn path on the head of the old line: that refusal is what the "Stops before" words read.
+            // 16 Nov, Yassine's takeover rule: a new line drawn over belt tiles takes them over in its own direction, and lines
+            // never join by themselves. His drawn path is accepted; the head of the old line is the one tile it takes over.
             var drawn = sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(2.5f, Y), new Vec2(-3.5f, Y), new Vec2(-3.5f, Y + 1), new Vec2(-5.5f, Y + 1), new Vec2(-5.5f, Y + 3), new Vec2(-6.5f, Y + 3), new Vec2(-6.5f, Y + 6) }) { PressedOn = 0, ReleasedOn = 0 });
-            output.WriteLine("drawn: " + drawn.Reason + " " + string.Join(" ", (drawn.LineTiles ?? new List<Hollowtide.Game.LineTile>()).Select(x => $"({x.Pos.x},{x.Pos.y}) {x.Status}")) + " at " + (drawn.RefusedAt ?? drawn.CrossAt));
-            Assert.False(drawn.Ok);
-            var at = drawn.RefusedAt ?? drawn.CrossAt;   // belt_crossing names its one tile here, not in the per tile list
-            Assert.True(at.HasValue && System.Math.Abs(at.Value.x + 3.5f) < 0.01f && System.Math.Abs(at.Value.y - Y) < 0.01f, "refused at " + at);
-            // Whatever the gesture makes of it (a detour, the game's route, or a stop), it never lays over the old line, and a stop
-            // names that refused tile. The stop itself is forced in BeltGestureTests.A_mended_line_never_lays_over_a_refused_tile.
-            Assert.DoesNotContain(line.points, p => System.Math.Abs(p.y - Y) < 0.01f && p.x <= -3.5f);
-            if (g.StoppedBefore.HasValue) Assert.Equal((-3.5f, Y), g.StoppedBefore.Value);
-            if (line.points.Count >= 2) Assert.True(sim.Apply(new PlaceBelt(line.points.Select(q => new Vec2(q.x, q.y)).ToList()) { PressedOn = 0, ReleasedOn = 0 }).Ok, "the line sent is refused");
-            Assert.Equal(before, Old());
+            output.WriteLine("drawn: " + drawn.Reason + " " + string.Join(" ", (drawn.LineTiles ?? new List<Hollowtide.Game.LineTile>()).Select(x => $"({x.Pos.x},{x.Pos.y}) {x.Status}")));
+            Assert.True(drawn.Ok, "refused: " + drawn.Reason);
+            Assert.DoesNotContain(drawn.LineTiles, x => x.Status == "join");
+            var taken = drawn.LineTiles.Where(x => x.Status == "replace").ToList();
+            Assert.Single(taken);
+            Assert.True(System.Math.Abs(taken[0].Pos.x + 3.5f) < 0.01f && System.Math.Abs(taken[0].Pos.y - Y) < 0.01f, "takes over " + taken[0].Pos);
+            // The gesture follows his drag (no stop: nothing is refused), the line sent is accepted, and the rest of the old
+            // line keeps its tiles and ways.
+            Assert.False(g.StoppedBefore.HasValue);
+            Assert.True(sim.Apply(new PlaceBelt(line.points.Select(q => new Vec2(q.x, q.y)).ToList()) { PressedOn = 0, ReleasedOn = 0 }).Ok, "the line sent is refused");
+            Assert.Equal(before.Split(';').Where(x => !x.StartsWith("-3.5,")), Old().Split(';').Where(x => !x.StartsWith("-3.5,")));
         }
     }
 }

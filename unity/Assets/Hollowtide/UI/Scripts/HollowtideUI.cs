@@ -381,6 +381,9 @@ namespace Hollowtide.UI
             // The next level's price, always on screen under "Level N" (16 Nov, design); a click opens the fire's card.
             levelGoal = new LevelGoal(safeRoot, Catalog, 44f);
             levelGoal.OnClick = () => { if (Game != null) Select(Game.State.hearthfire.id); };
+            // At night: what is left of the wave, Find for the last few, the cap bar in its last minute (16 Nov).
+            nightLeft = new NightLeft(safeRoot, Catalog);
+            nightLeft.OnFind = p => OnMinimapGo?.Invoke(p);
             bar = new BuildBar(safeRoot, Catalog, PickRow, IsTouch);
             builtRing = Catalog.maxRing;
             selection = new SelectionPanel(safeRoot, Catalog, bar.Root.sizeDelta.y + 14f,
@@ -984,6 +987,7 @@ namespace Hollowtide.UI
             DrawMarks(s);
             top.Refresh(s, phaseLength);
             levelGoal.Refresh(s);
+            nightLeft.Refresh(s, banners != null && banners.Showing ? banners.Bottom : CoverUnits());   // under the dusk or night banner while it shows
             top.VersionDown(levelGoal.Showing ? 50f : 0f);
             CountReds(s);
             top.ShowSound(Game.IsMusicOn, Game.IsSoundsOn);
@@ -1188,6 +1192,8 @@ namespace Hollowtide.UI
         readonly List<string> litTokens = new List<string>();
         int selectedSent;
         LevelGoal levelGoal;
+        NightLeft nightLeft;
+        public NightLeft Left => nightLeft;   // shots
         public LevelGoal Goal => levelGoal;   // shots
         string selectedStep;
         public int SelectionSentFor => selectedSent;   // shots

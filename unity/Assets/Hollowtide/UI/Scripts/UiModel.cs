@@ -330,6 +330,11 @@ namespace Hollowtide.UI
         public UiNightResult nightResult;
         // The abbey without end (sim a6de28c): nights held so far (night 0 counts), and the score once the run ends (null before).
         public int nightsSurvived;
+        // A night ends when its wave is cleared, with a 5 minute cap (16 Nov): enemies alive plus still to come (-1 by day or
+        // unknown), the kinds not spawned yet, and the seconds before the cap ends it (-1 by day or unknown).
+        public int nightEnemiesLeft = -1;
+        public Dictionary<string, int> nightToCome = new Dictionary<string, int>();
+        public float nightCapSecondsLeft = -1f;
         public UiRunScore score;
         public int attempt = 1;          // sim NightAttempt
         public bool nightTrialsOn;       // sim NightTrialsOn: dusk kept, a result at dawn and on defeat

@@ -19,6 +19,9 @@ namespace Hollowtide.UI
         // night's total, and what the fire and the walls took. 0 and empty until the game says.
         public Dictionary<string, int> damageBy = new Dictionary<string, int>();
         public int damageTotal, damageTakenFire, damageTakenWalls;
+        // How it ended (16 Nov): "cleared" or "cap", and what was still alive or to come at the cap.
+        public string endedBy;
+        public Dictionary<string, int> leftAtEnd = new Dictionary<string, int>();
     }
 
     // The end of night panel's words and order. No Unity in here so a plain dotnet test checks it (make ui-check).

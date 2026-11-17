@@ -213,6 +213,14 @@ namespace Hollowtide.Bridge
         // The season's belt speed (1 normal, 0.8 in winter).
         public float BeltSpeedScale = 1f;
 
+        // 17 Nov (world), the stake traps: a row of TrapTiles tiles from (TrapFromX, TrapFromY) to (TrapToX, TrapToY), the centres of its end
+        // tiles (they move while a shield pushes it, TrapPushedBy its id, 0 none); TrapCharges of TrapChargesMax stakes left; TrapBurn01 the
+        // share of its burn still to come (0 not burning). TrapKind indexes the sim's Tables.Traps.
+        public const int MaxTraps = 1024;
+        public int TrapCount;
+        public readonly int[] TrapId = new int[MaxTraps], TrapKind = new int[MaxTraps], TrapTiles = new int[MaxTraps], TrapCharges = new int[MaxTraps], TrapChargesMax = new int[MaxTraps], TrapPushedBy = new int[MaxTraps];
+        public readonly float[] TrapFromX = new float[MaxTraps], TrapFromY = new float[MaxTraps], TrapToX = new float[MaxTraps], TrapToY = new float[MaxTraps], TrapBurn01 = new float[MaxTraps];
+
         public int WallVersion;
         public int WallCount;
         public readonly int[] WallId = new int[4096];

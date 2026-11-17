@@ -255,5 +255,64 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(2, r.Attempt);
             Assert.Equal(3, Sum(r.Spawned, "runner"));                                      // the wave given, not the map's 20
         }
+
+        const string Folder = "[{\"night\": 1, \"byRift\": {\"rift_a\": [{\"enemy\": \"runner\", \"count\": 5, \"groups\": 1}], \"rift_b\": []}}, {\"night\": 2, \"byRift\": {\"rift_a\": [{\"enemy\": \"runner\", \"count\": 3, \"groups\": 1}], \"rift_b\": []}}]";
+
+        /// <summary>17 Nov (design, his wave balancing): go to any night this game reached, the folder's waves from that night on, the attempts counted per night.</summary>
+        [Fact]
+        public void Goto_night_brings_back_an_earlier_dusk_with_the_folders_waves_and_counts_attempts_per_night()
+        {
+            var sim = New();
+            Assert.True(sim.Apply(new DebugFireImmortal(true)).Ok);                     // trials off: the dusks are kept all the same
+            ToNight(sim, 1);
+            int dusk1 = sim.TickCount;
+            ToDawn(sim);
+            ToNight(sim, 2);
+            Assert.Equal(new[] { 0, 1, 2 }, sim.State.KeptDusks.ToArray());
+            Assert.NotNull(sim.DuskState(1));
+            Assert.Equal("no_dusk_kept", sim.Apply(new GotoNight(5, null, 0)).Reason);
+            Assert.Equal("bad_wave", sim.Apply(new GotoNight(1, "[{\"night\": 1, \"byRift\": {\"rift_a\": [{\"enemy\": \"dragonfly\", \"count\": 5}]}}]", 0)).Reason);
+
+            var go = sim.Apply(new GotoNight(1, Folder, 0));
+            Assert.True(go.Ok, go.ToString());
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            Assert.Equal(1, sim.State.Clock.Day);
+            Assert.True(System.Math.Abs(sim.TickCount - dusk1) <= 1, $"back at night 1's dusk: {sim.TickCount} against {dusk1}");
+            Assert.True(sim.State.NightTrialsOn);
+            Assert.Equal(2, sim.State.NightAttempt);                                    // night 1 was played once (trials off), this is its second
+            ToDawn(sim);
+            var r = sim.State.NightResult;
+            Assert.Equal(1, r.Night);
+            Assert.Equal(2, r.Attempt);
+            Assert.Equal(5, Sum(r.Spawned, "runner"));                                  // the folder's night 1
+            ToNight(sim, 2);
+            Assert.Equal(2, sim.State.NightAttempt);                                    // night 2 too had been played once
+            ToDawn(sim);
+            Assert.Equal(3, Sum(sim.State.NightResult.Spawned, "runner"));              // the folder's night 2
+
+            var log = CommandLog.Read(sim.SaveText().Split('\n'));                      // the run file plays back to the same game
+            var again = New();
+            foreach (var (tick, cmd) in log.Commands)
+            {
+                while (again.TickCount < tick) again.Tick();
+                again.Apply(cmd);
+            }
+            while (again.TickCount < sim.TickCount) again.Tick();
+            Assert.Equal(sim.Hash(), again.Hash());
+        }
+
+        [Fact]
+        public void Goto_night_to_tonight_plays_on_into_it_counting_the_attempts_of_another_run()
+        {
+            var sim = New();                                                            // a game loaded at night 1's day, or a new one
+            for (int t = 0; t < 20 * 400 && !(sim.State.Clock.Phase == Phase.Day && sim.State.Clock.Day == 1); t++) sim.Tick();
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            var go = sim.Apply(new GotoNight(1, Folder, 3));
+            Assert.True(go.Ok, go.ToString());
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);                             // no dusk came back: it plays on
+            ToNight(sim, 1);
+            Assert.Equal(4, sim.State.NightAttempt);
+            Assert.Equal("no_dusk_kept", sim.Apply(new GotoNight(3, null, 0)).Reason);
+        }
     }
 }

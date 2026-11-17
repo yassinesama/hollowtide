@@ -10,6 +10,8 @@ namespace Hollowtide.Sim.Tests.Game
     // The real path with the shipped content: a storehouse, the hero carries stone to the catapult, an enemy walks into reach.
     public class CatapultFeedTests
     {
+        static void RockProof(Hollowtide.Game.Sim sim, string enemy) => sim.Content.Tables.Enemies[sim.Content.Tables.FindEnemy(enemy)].DamageMultiplier[(int)DamageKind.Rock] = 0f;
+
         static Hollowtide.Game.Sim Real()
         {
             var map = G.Map();
@@ -89,7 +91,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void With_stone_and_only_a_rock_immune_ghost_or_an_enemy_under_5_m_it_holds_fire_but_never_says_empty()
+        public void With_stone_and_only_a_rock_immune_enemy_or_an_enemy_under_5_m_it_holds_fire_but_never_says_empty()
         {
             var sim = Real();
             int cat = BuiltCatapult(sim, out int cs);
@@ -97,7 +99,8 @@ namespace Hollowtide.Sim.Tests.Game
             var ev0 = new EventBuffer(64);
             for (int i = 0; i < 3; i++) sim.World.Insert(ref sim.World.Buildings.items[cs], stone, ev0);
             var pos = sim.State.Buildings.Items[cs].Pos;
-            Assert.True(sim.Apply(new DebugSpawnEnemyAt("ghost", pos + new Vec2(15, 0), 1, 1f)).Ok);
+            RockProof(sim, "husk");                                                                // 17 Nov: the ghost is gone and the bat flies past a catapult; a husk made rock immune
+            Assert.True(sim.Apply(new DebugSpawnEnemyAt("husk", pos + new Vec2(15, 0), 1, 1f)).Ok);
             Assert.True(sim.Apply(new DebugSpawnEnemyAt("runner", pos + new Vec2(0, 3), 1, 1f)).Ok);
             var ev = G.Run(sim, 4);                                                                // 0.2 s: the runner is still inside 5 m (it walks out after that and gets a rock)
             var b = sim.State.Buildings.Items[cs];
@@ -123,7 +126,8 @@ namespace Hollowtide.Sim.Tests.Game
             var pos = sim.State.Buildings.Items[cs].Pos;
             G.Run(sim, 20);
             Assert.Equal(HoldFire.None, sim.State.Buildings.Items[cs].HoldFire);               // no one in range: nothing to explain
-            Assert.True(sim.Apply(new DebugSpawnEnemyAt("ghost", pos + new Vec2(15, 0), 1, 1f)).Ok);
+            RockProof(sim, "husk");                                                                // 17 Nov: the ghost is gone and the bat flies past a catapult; a husk made rock immune
+            Assert.True(sim.Apply(new DebugSpawnEnemyAt("husk", pos + new Vec2(15, 0), 1, 1f)).Ok);
             G.Run(sim, 20);
             Assert.Equal(HoldFire.OnlyImmune, sim.State.Buildings.Items[cs].HoldFire);
             Assert.True(sim.Apply(new DebugSpawnEnemyAt("runner", pos + new Vec2(0, 15), 1, 1f)).Ok);

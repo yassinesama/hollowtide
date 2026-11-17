@@ -25,7 +25,7 @@ namespace Hollowtide.Game
             public QueuedBuild(Command c, Vec2 p) { Command = c; Pos = p; }
         }
 
-        static bool WalksToBuild(Command c) => c is PlaceBuilding || c is PlaceWall || c is RepairWall;
+        static bool WalksToBuild(Command c) => c is PlaceBuilding || c is PlaceWall || c is RepairWall || c is PlaceTrap;
 
         static bool Far(string reason) => reason == Reasons.TooFar || reason == Reasons.TooFarAtNight || reason == Reasons.TooFarInWinter;
 
@@ -36,6 +36,7 @@ namespace Hollowtide.Game
             {
                 case PlaceBuilding pb: return pb.Pos;
                 case PlaceWall pw: return (pw.From + pw.To) * 0.5f;
+                case PlaceTrap pt: return (pt.From + pt.To) * 0.5f;
                 case PlaceBelt pl:   // the first tile still out of range: he walks along the line
                     foreach (var p in pl.Points) if (!InBuildCircle(p)) return p;
                     return pl.Points.Count > 0 ? pl.Points[pl.Points.Count - 1] : BuildCentre;

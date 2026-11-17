@@ -62,6 +62,7 @@ namespace Hollowtide.Core
         public readonly StructStore<BeltPiece> BeltPieces;
         public readonly StructStore<Splitter> Splitters;
         public readonly StructStore<Wall> Walls;
+        [SaveAdded(10)] public readonly StructStore<Trap> Traps;
         public readonly StructStore<Node> Nodes;
 
         readonly Buckets enemyBuckets;
@@ -158,6 +159,7 @@ namespace Hollowtide.Core
             beltGaps.Capacity = lim.MaxBeltPieces; // a gap per tile broken: sized up front so a tick never grows it
             Splitters = new StructStore<Splitter>(Ids.KindSplitter, lim.MaxSplitters);
             Walls = new StructStore<Wall>(Ids.KindWall, lim.MaxWalls);
+            Traps = new StructStore<Trap>(Ids.KindTrap, lim.MaxTraps);
             Nodes = new StructStore<Node>(Ids.KindStatic, lim.MaxStatics);
             enemyBuckets = new Buckets(options.Origin, options.Width, options.Height, options.BucketCellSize, lim.MaxEnemies);
             unitBuckets = new Buckets(options.Origin, options.Width, options.Height, options.BucketCellSize, lim.MaxUnits);
@@ -168,6 +170,7 @@ namespace Hollowtide.Core
                 if (b.FeedByItem != null)
                     foreach (var f in b.FeedByItem) if (f != null) RegisterShot(f);
             foreach (var u in tables.Units) RegisterShot(u.Shot);
+            foreach (var tk in tables.Traps) RegisterShot(tk.Shot);
         }
 
         /// <summary>Adds a way of shooting to the list projectiles refer to. Safe to call twice with the same shot.</summary>
@@ -429,6 +432,7 @@ namespace Hollowtide.Core
             unitBuckets.Build(Units.slots, Units.x, Units.y);
 
             StepTowers(events);
+            if (Traps.Count > 0) StepTraps(events);
             Lap(2, ref t0);
             StepUnits(events);
             Lap(3, ref t0);
@@ -1083,7 +1087,7 @@ namespace Hollowtide.Core
             e.retargetIn[s] = (s % SimTime.TicksPerSecond) * SimTime.Dt; // 12 Nov: a wave spawns in one tick; spread its hunters' once a second target search over the second
             e.abilityIn[s] = 0; // a breath, a charge or a crush as soon as something is in reach
             e.leapLeft[s] = 0;
-            e.chargeLeft[s] = 0; e.chargeWall[s] = 0; e.backLeft[s] = 0; e.trampledUntil[s] = 0;
+            e.chargeLeft[s] = 0; e.chargeWall[s] = 0; e.backLeft[s] = 0; e.trampledUntil[s] = 0; e.trapHit[s] = 0;
             return id;
         }
 

@@ -86,6 +86,8 @@ namespace Hollowtide.Core
         internal readonly int[] chargeWall;
         /// <summary>17 Nov, rules 22: the tick until which a charge's trample does not hurt it again (one hit per charge that runs it over).</summary>
         [SaveAdded(9)] internal readonly int[] trampledUntil;
+        /// <summary>17 Nov: the last stake trap that impaled it (one crossing, one hit).</summary>
+        [SaveAdded(10)] internal readonly int[] trapHit;
         /// <summary>Seconds left to back off before a charge's run (0: not backing off).</summary>
         internal readonly float[] backLeft;
 
@@ -122,7 +124,7 @@ namespace Hollowtide.Core
             retargetIn = new float[capacity];
             abilityIn = new float[capacity];
             leapLeft = new float[capacity]; leapFromX = new float[capacity]; leapFromY = new float[capacity]; leapToX = new float[capacity]; leapToY = new float[capacity];
-            chargeLeft = new float[capacity]; chargeWall = new int[capacity]; trampledUntil = new int[capacity]; backLeft = new float[capacity]; headX = new float[capacity]; headY = new float[capacity];
+            chargeLeft = new float[capacity]; chargeWall = new int[capacity]; trampledUntil = new int[capacity]; trapHit = new int[capacity]; backLeft = new float[capacity]; headX = new float[capacity]; headY = new float[capacity];
         }
 
         public int High => slots.High;
@@ -669,6 +671,22 @@ namespace Hollowtide.Core
         public int UpgradedFrom;
         /// <summary>A frame: it stands with a tenth of its hit points until it has risen.</summary>
         public bool Rising;
+    }
+
+    /// <summary>17 Nov, one stake trap: a strip of Tiles tiles from the centre of its first tile (From) to that of its last (To).</summary>
+    public struct Trap
+    {
+        public int Id;
+        public int Kind;
+        public Vec2 From, To;
+        public int Tiles;
+        /// <summary>Charges left (the stakes still standing, out of the kind's Charges).</summary>
+        public int Charges;
+        /// <summary>Seconds left to burn (0: not alight).</summary>
+        public float BurnLeft;
+        /// <summary>The enemy pushing it ahead (a shield), 0 when none: it then impales nobody and moves with that enemy.</summary>
+        public int PushedBy;
+        public Vec2 Mid => (From + To) * 0.5f;
     }
 
     /// <summary>A resource node on the map (a wood, a quarry, a seam).</summary>

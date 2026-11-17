@@ -128,8 +128,12 @@ namespace Hollowtide.Game
         [SaveAdded(5)] Dictionary<int, int> nightRiftOf;
         /// <summary>16 Nov: the night's enemies not yet dead, by id, with their kind: one gone with no death (off the field) is counted killed by "other" at the end, so every one adds up.</summary>
         [SaveAdded(6)] Dictionary<int, int> nightKindOf;
-        /// <summary>The game at each dusk, by night, for RetryNight. Never saved: a resumed game has none until its next dusk.</summary>
+        /// <summary>The game at each dusk, by night, for RetryNight and GotoNight (17 Nov: kept with trials off too). Never saved: a resumed game has none until its next dusk.</summary>
         [NotSaved] Dictionary<int, byte[]> duskStates;
+        /// <summary>17 Nov, GotoNight: attempts begun, by night, kept through every restore so the count goes on per night.</summary>
+        [SaveAdded(10)] Dictionary<int, int> nightTries;
+        /// <summary>17 Nov: GotoNight to a night this game plays on into: the attempt it starts as (0: counted at its dusk).</summary>
+        [SaveAdded(10)] int gotoAttempt;
         /// <summary>17 Nov: a game that opens at night: the game before night 0's first wave, night 0's dusk for RetryNight once trials are on.</summary>
         [NotSaved] byte[] openingState;
 
@@ -160,11 +164,27 @@ namespace Hollowtide.Game
         /// <summary>At the end of dusk, before the night's first spawn: the game kept for RetryNight, and the night's counts begun.</summary>
         void NightBegins()
         {
+            (duskStates = duskStates ?? new Dictionary<int, byte[]>())[day] = SaveState();   // 17 Nov: every game keeps its dusks, for GotoNight
+            int attempt = gotoAttempt > 0 ? gotoAttempt : nightTrials && nightAttempt > 0 && nightResult != null && nightResult.Night == day ? nightAttempt : Tries(day) + 1;
+            gotoAttempt = 0;
+            (nightTries = nightTries ?? new Dictionary<int, int>())[day] = attempt;   // counted with trials off too: a first play is attempt 1
             if (!nightTrials) return;
-            (duskStates = duskStates ?? new Dictionary<int, byte[]>())[day] = SaveState();
-            if (nightAttempt <= 0 || nightResult == null || nightResult.Night != day) nightAttempt = 1;
+            nightAttempt = attempt;
             BeginTally();
         }
+
+        int Tries(int night) => nightTries != null && nightTries.TryGetValue(night, out int n) ? n : 0;
+
+        /// <summary>The nights whose dusk this game keeps, for GotoNight (State.KeptDusks).</summary>
+        internal List<int> KeptDusks()
+        {
+            var list = duskStates != null ? new List<int>(duskStates.Keys) : new List<int>();
+            list.Sort();
+            return list;
+        }
+
+        /// <summary>The game kept at that night's dusk (Sim.SaveState bytes), or null: for a run folder's per-dusk files.</summary>
+        public byte[] DuskState(int night) => duskStates != null && duskStates.TryGetValue(night, out var b) ? b : null;
 
         void BeginTally()
         {
@@ -255,6 +275,7 @@ namespace Hollowtide.Game
                 return b.LastShotItem >= 0 ? kind + "+" + t.Items[b.LastShotItem] : kind;
             }
             if (World.Units.TryResolve(attacker, out int us)) return "unit:" + t.Units[World.Units.Kind[us]].Name;
+            if (World.Traps.TryResolve(attacker, out int ts)) return "trap:" + t.Traps[World.Traps.items[ts].Kind].Name;   // 17 Nov, the stake trap
             return "other";
         }
 
@@ -339,7 +360,6 @@ namespace Hollowtide.Game
             nightTrials = c.On;
             if (!c.On)
             {
-                duskStates = null;
                 if (waitingRetry) { waitingRetry = false; End(Outcome.Lost); }
             }
             else if (phase == Phase.Night && nightLive == null) { nightAttempt = 1; BeginTally(); }   // switched on mid night: counted from here, no dusk kept
@@ -377,13 +397,31 @@ namespace Hollowtide.Game
             if (why != null) return Result.Fail(Reasons.BadWave);
             if (!apply) return Result.Success;
 
-            // What the restore must not take back: the run's log (this command in it), the dusks kept, the waves given, the attempt count.
+            int attempt = nightAttempt;
+            var lastResult = nightResult;
+            RestoreDusk(night);
+            if (wave != null) (waveOverrides = waveOverrides ?? new Dictionary<int, NightWaves>())[night] = wave;
+            nightAttempt = Math.Max((lastResult != null && lastResult.Night == night ? lastResult.Attempt : attempt), Tries(night)) + 1;
+            nightTries[night] = nightAttempt;
+            BeginTally();
+            StartNight();
+            events.Add((int)EventType.NightRetried, night, nightAttempt, 0, 0, Map.Hearthfire);
+            State.Refresh();
+            return Result.Success;
+        }
+
+        /// <summary>
+        /// The game kept at that night's dusk comes back. Kept through it: the run's log (the command under way in it), the dusks kept, the waves
+        /// given, the attempts by night, the last result, the hooks. Night trials on, no defeat waiting.
+        /// </summary>
+        void RestoreDusk(int night)
+        {
             var lines = new List<string>(playedLines);
             string saved = savedLines.ToString();
             int savedN = savedCount;
             var keepDusks = duskStates;
             var keepWaves = waveOverrides;
-            int attempt = nightAttempt;
+            var keepTries = nightTries;
             var lastResult = nightResult;
             var recorder = Recorder;
             Snapshot.ReadInto(keepDusks[night], this, SnapshotExternals());
@@ -391,17 +429,66 @@ namespace Hollowtide.Game
             savedLines.Clear(); savedLines.Append(saved); savedCount = savedN;
             duskStates = keepDusks;
             waveOverrides = keepWaves;
-            if (wave != null) (waveOverrides = waveOverrides ?? new Dictionary<int, NightWaves>())[night] = wave;
+            nightTries = keepTries ?? new Dictionary<int, int>();
             nightCountsVersion++;
             WireWorld();
             Recorder = recorder;
             nightTrials = true;
             waitingRetry = false;
             nightResult = lastResult;
-            nightAttempt = (lastResult != null && lastResult.Night == night ? lastResult.Attempt : attempt) + 1;
-            BeginTally();
-            StartNight();
-            events.Add((int)EventType.NightRetried, night, nightAttempt, 0, 0, Map.Hearthfire);
+        }
+
+        /// <summary>The rows of a map's waves.nights (a JSON array) for night `from` and later, read; null: none given. why: bad_wave.</summary>
+        Dictionary<int, NightWaves> ReadWaves(string json, int from, out string why)
+        {
+            why = null;
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            var list = new Dictionary<int, NightWaves>();
+            try
+            {
+                foreach (var row in JArray.Parse(json))
+                {
+                    int n = (int?)row["night"] ?? -1;
+                    if (n < from) continue;
+                    var w = Content.ReadNightRow(row.ToString(Newtonsoft.Json.Formatting.None), n);
+                    if (w != null) list[n] = w;
+                }
+            }
+            catch (Exception) { why = Reasons.BadWave; return null; }
+            return list;
+        }
+
+        Result DoGotoNight(GotoNight c, bool apply)
+        {
+            int night = c.Night;
+            var waves = ReadWaves(c.Waves, night, out string why);
+            if (why != null) return Result.Fail(Reasons.BadWave);
+            bool kept = duskStates != null && duskStates.ContainsKey(night);
+            bool ahead = night == day && phase != Phase.Night && outcome == Outcome.Running;   // this game has not begun it yet: it plays on into it
+            if (!kept && !ahead) return Result.Fail(Reasons.NoDuskKept);
+            if (!apply) return Result.Success;
+            if (!ahead) RestoreDusk(night);
+            else { nightTrials = true; waitingRetry = false; nightTries = nightTries ?? new Dictionary<int, int>(); }
+            if (waves != null)   // the folder's waves are the truth from this night on: what was given before for those nights goes
+            {
+                if (waveOverrides != null) foreach (var n in new List<int>(waveOverrides.Keys)) if (n >= night) waveOverrides.Remove(n);
+                foreach (var kv in waves) (waveOverrides = waveOverrides ?? new Dictionary<int, NightWaves>())[kv.Key] = kv.Value;
+                nightCountsVersion++;
+            }
+            int attempt = Math.Max(Tries(night), Math.Max(0, c.PlayedBefore)) + 1;
+            if (ahead)
+            {
+                gotoAttempt = attempt;
+                if (phase == Phase.Dusk) PreviewWaves();
+            }
+            else
+            {
+                nightAttempt = attempt;
+                nightTries[night] = attempt;
+                BeginTally();
+                StartNight();
+            }
+            events.Add((int)EventType.NightGone, night, attempt, ahead ? 0 : 1, 0, Map.Hearthfire);
             State.Refresh();
             return Result.Success;
         }

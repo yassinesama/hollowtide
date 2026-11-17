@@ -116,6 +116,7 @@ namespace Hollowtide.View
             FillBelts(s);
             FillPieces(s);
             FillWalls(s);
+            FillTraps(s);
             FillBuildings(s);
             FillSites(s);
             FillFog(s);
@@ -457,6 +458,25 @@ namespace Hollowtide.View
             s.NodeSig = nodeSig != 0 ? nodeSig : 1;
             s.Stats.Clear(); foreach (var kv in st.Stats) s.Stats[kv.Key] = kv.Value;
             s.BeltSpeedScale = st.BeltSpeedScale;
+        }
+
+        void FillTraps(RenderSnapshot s)
+        {
+            var ts = sim.State.Traps;
+            int n = 0;
+            for (int i = 0; i < ts.High && n < RenderSnapshot.MaxTraps; i++)
+            {
+                if (!ts.IsAlive(i)) continue;
+                ref readonly var t = ref ts.Get(i);
+                var k = sim.State.TrapKindOf(t.Kind);
+                s.TrapId[n] = t.Id; s.TrapKind[n] = t.Kind; s.TrapTiles[n] = t.Tiles;
+                s.TrapFromX[n] = t.From.x; s.TrapFromY[n] = t.From.y; s.TrapToX[n] = t.To.x; s.TrapToY[n] = t.To.y;
+                s.TrapCharges[n] = t.Charges; s.TrapChargesMax[n] = k != null ? k.Charges : t.Charges;
+                s.TrapBurn01[n] = t.BurnLeft > 0 && k != null && k.BurnSeconds > 0 ? Math.Min(1f, t.BurnLeft / k.BurnSeconds) : 0f;
+                s.TrapPushedBy[n] = t.PushedBy;
+                n++;
+            }
+            s.TrapCount = n;
         }
 
         void FillWalls(RenderSnapshot s)

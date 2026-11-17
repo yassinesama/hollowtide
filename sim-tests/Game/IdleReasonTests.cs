@@ -8,6 +8,8 @@ namespace Hollowtide.Sim.Tests.Game
     // 11 Nov night, DESIGN.md "audit, build the general thing once": every idle thing names its reason (Building.Idle), and a tower holding shots is never red.
     public class IdleReasonTests
     {
+        static void RockProof(Hollowtide.Game.Sim sim, string enemy) => sim.Content.Tables.Enemies[sim.Content.Tables.FindEnemy(enemy)].DamageMultiplier[(int)DamageKind.Rock] = 0f;
+
         static Hollowtide.Game.Sim Real()
         {
             var map = G.Map();
@@ -36,7 +38,8 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(IdleReason.NoTarget, B().Idle);
 
             var pos = B().Pos;
-            Assert.True(sim.Apply(new DebugSpawnEnemyAt("ghost", pos + new Vec2(15, 0), 1, 1f)).Ok);
+            RockProof(sim, "husk");                                                                // 17 Nov: the ghost is gone and the bat flies past a catapult; a husk made rock immune
+            Assert.True(sim.Apply(new DebugSpawnEnemyAt("husk", pos + new Vec2(15, 0), 1, 1f)).Ok);
             G.Run(sim, 20);
             Assert.Equal(IdleReason.WrongAmmo, B().Idle);
 

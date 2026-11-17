@@ -190,6 +190,24 @@ namespace Hollowtide.Core
     }
 
     /// <summary>One way of shooting: what flies, how hard it hits, how often.</summary>
+    /// <summary>
+    /// 17 Nov (design), the stake trap: a strip of 1 to MaxTiles tiles in a row on the ground or a road, paid per tile. Each enemy on foot that
+    /// crosses it is impaled once (Damage, stopped StopSeconds) and uses a charge, a big one (a boss, or Radius at least BigRadius) BigCharges;
+    /// spent, it is gone. A fire arrow burns it away over BurnSeconds. A shield pushes it ahead until it breaks on something of ours (PushDamage, once).
+    /// Flyers and ghosts pass over it. Enemies do not stop for it or attack it.
+    /// </summary>
+    public sealed class TrapKind
+    {
+        public string Name;
+        /// <summary>The cost of one tile.</summary>
+        public Cost Cost;
+        public int MaxTiles = 4, Charges = 8, BigCharges = 3, Level = 1;
+        public float Damage = 20, StopSeconds = 0.6f, BurnSeconds = 4, PushDamage = 30, BigRadius = 0.8f;
+        public DamageKind DamageKind = DamageKind.Pierce;
+        /// <summary>The hit it deals, registered with the World's shots (DamageEnemy needs one).</summary>
+        public ShotKind Shot;
+    }
+
     public sealed class ShotKind
     {
         /// <summary>Its place in the World's shot list, set when the World registers it.</summary>
@@ -301,6 +319,13 @@ namespace Hollowtide.Core
         public int HopperMax = 10;
         public float Range = 8;
         public float MinRange = 0;
+        /// <summary>
+        /// 17 Nov (the volley tower, "aim": "densest"): it aims at the enemy with the most others within its shot's splash, so its volley lands
+        /// on the thickest group. An order (focus on one) still comes first.
+        /// </summary>
+        [SaveAdded(10)] public bool AimDensest;
+        /// <summary>17 Nov: arrows drawn in one volley (the look only; the hit is the shot's splash, once per enemy). 0: not a volley tower.</summary>
+        [SaveAdded(10)] public int VolleyArrows;
         public bool HitsAir = true;
         /// <summary>False for a tower that only shoots at flyers (the ballista mast, 8 Nov).</summary>
         public bool HitsGround = true;
@@ -448,6 +473,7 @@ namespace Hollowtide.Core
         public int MaxBeltPieces = 8192;
         public int MaxSplitters = 1024;
         public int MaxWalls = 4096;
+        [SaveAdded(10)] public int MaxTraps = 1024;
         /// <summary>Nodes and map markers. Wooded maps carry about 3100 trees (up to 5000 with more trees), so 8192.</summary>
         public int MaxStatics = 8192;
     }
@@ -489,6 +515,13 @@ namespace Hollowtide.Core
         public readonly List<UnitKind> Units = new List<UnitKind>();
         public readonly List<BuildingKind> Buildings = new List<BuildingKind>();
         public readonly List<WallKind> Walls = new List<WallKind>();
+        /// <summary>17 Nov: the stake traps (content's buildings with "kind": "trap").</summary>
+        /// <remarks>Null until content has one: a save counts the content's objects, and an empty list would be one more than its saves hold.</remarks>
+        [SaveAdded(10)] List<TrapKind> traps;
+        static readonly List<TrapKind> NoTraps = new List<TrapKind>();
+        public IReadOnlyList<TrapKind> Traps => traps ?? NoTraps;
+        public void AddTrapKind(TrapKind k) => (traps ??= new List<TrapKind>()).Add(k);
+        public int FindTrap(string name) { for (int i = 0; i < Traps.Count; i++) if (Traps[i].Name == name) return i; return -1; }
         public BeltSpec Belt = new BeltSpec();
         public Limits Limits = new Limits();
 

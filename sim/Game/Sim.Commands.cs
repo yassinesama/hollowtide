@@ -458,6 +458,7 @@ namespace Hollowtide.Game
                         return r;
                     }
                 case PlaceWall c: return DoPlaceWall(c, apply);
+                case PlaceTrap c: return DoPlaceTrap(c, apply);
                 case Remove c: return DoRemove(c, apply);
                 case UndoWallUpgrade c: return DoUndoWallUpgrade(c, apply);
                 case RulesUp _:

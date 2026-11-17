@@ -543,6 +543,7 @@ namespace Hollowtide.Core
                         StructureChanged();
                         return null;
                     }
+                case Ids.KindTrap: return RemoveTrap(id, refund, events);
                 default:
                     return "not_removable";
             }

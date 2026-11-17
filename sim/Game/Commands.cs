@@ -45,6 +45,12 @@ namespace Hollowtide.Game
     /// kind: palisade, stone or gate. From and To: one straight line in any direction. Or a polyline (Points, at least two, every leg north,
     /// south, east or west, like a belt): planned as one line: it lays the edges it can and charges for those.
     /// </summary>
+    /// <summary>
+    /// 17 Nov (design), the stake trap: a strip from the tile at From to the tile at To, in one row or column, 1 to the kind's maxTiles tiles,
+    /// paid per tile. Refused: unknown_kind, bad_shape, too_long, out_of_map, blocked, cliff, rock, forest, enemy_in_the_way, too_far, not_enough_*.
+    /// Out of the hero's range from rules 25 he walks to it (walk_to_build), as for a building.
+    /// </summary>
+    public record PlaceTrap(string Kind, Vec2 From, Vec2 To) : Command;
     public record PlaceWall(Vec2 From, Vec2 To, string Kind) : Command
     {
         public PlaceWall(IReadOnlyList<Vec2> points, string kind) : this(points[0], points[points.Count - 1], kind) { Points = points; }
@@ -205,6 +211,14 @@ namespace Hollowtide.Game
     public record RetryNight(string Wave) : Command;
     /// <summary>16 Nov: a night not yet begun gets this wave (a night row as in a map's waves.nights). Refused: night_started (use RetryNight), bad_wave.</summary>
     public record SetNightWave(int Night, string Wave) : Command;
+    /// <summary>
+    /// 17 Nov (design, his wave balancing): go to night Night. The game kept at that night's dusk comes back (any night this game has reached,
+    /// earlier or later in its run) and the night starts; or, when this game has not begun that night yet (a save loaded at its dusk, a new game
+    /// for night 0), it plays on into it. Night trials go on. Waves: the map's waves.nights as a JSON array; each row for Night or later replaces
+    /// that night's wave (null or empty: the waves as they are). PlayedBefore: attempts of this night played in another run, so the count goes on.
+    /// Refused: no_dusk_kept (State.KeptDusks lists the nights that can be gone to), bad_wave.
+    /// </summary>
+    public record GotoNight(int Night, string Waves, int PlayedBefore) : Command;
     /// <summary>Admin: the build circle around the hero, in tiles, 0 to 200. 0 is off: anything is placed and taken down anywhere.</summary>
     public record DebugBuildRadius(float Tiles) : Command;
 
@@ -397,6 +411,8 @@ namespace Hollowtide.Game
         public const string NoNightComing = "no_night_coming";
         /// <summary>RetryNight with night trials off, or no dusk kept for that night (a game resumed from a save keeps none until its next dusk).</summary>
         public const string NoNightToRetry = "no_night_to_retry";
+        /// <summary>GotoNight to a night this game has no dusk of and has not reached yet (State.KeptDusks lists those it has).</summary>
+        public const string NoDuskKept = "no_dusk_kept";
         /// <summary>SetNightWave on the night under way.</summary>
         public const string NightStarted = "night_started";
         /// <summary>A wave given that does not read: bad JSON, or an enemy this build lacks.</summary>
@@ -467,6 +483,8 @@ namespace Hollowtide.Game
         BuildQueueDropped = 132,   // Pos the spot: an order that can no longer go (the pile, the spot taken); Sim.LastQueueDropReason says why
         NightCapped = 129,         // 16 Nov, rules 19: Id the night, Kind how many enemies were still out when it reached its cap (a finding: State.CapSurvivors lists them)
         NightEnded = 126,          // 16 Nov (night trials): Id the night, Kind its attempt (1 the first), Other 1 when lost; State.NightResult holds the rest
+        TrapPlaced = 135,          // 17 Nov: Id the trap, Kind its trap kind (Tables.Traps), Other its tiles, Pos its middle (World.Traps holds it; TrapSprung, TrapGone, TrapBurning, TrapPushed, TrapHit follow in the core events)
+        NightGone = 134,           // 17 Nov: Id the night, Kind its attempt, Other 1 when its dusk came back (0: this game plays on into it): GotoNight
         NightRetried = 127,        // 16 Nov: Id the night, Kind the attempt now starting: the dusk state came back, the night starts again
         UnitDismissed = 125,       // Id the unit, Kind its unit kind, Pos where it stood: sent away by DismissUnit (no Died event)
         RiftChosen = 123,          // Id the rift's index in the map's list that sends tonight (-1: every rift, a boss night), Other the night, Pos that rift (the core for -1); at dusk on a oneRiftPerNight map

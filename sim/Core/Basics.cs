@@ -92,7 +92,7 @@ namespace Hollowtide.Core
     /// <summary>
     /// Ids are one int that packs three things: which slot in its store, what kind of thing it is, and how many times that slot was reused.
     /// So looking a thing up from its id is two bit operations, and an old id of a dead thing never matches the new thing in the same slot.
-    /// Layout: bits 0 to 15 slot, bits 16 to 18 kind, bits 20 to 30 generation (1 to 2047). Id 0 means "nothing".
+    /// Layout: bits 0 to 15 slot, bits 16 to 19 kind, bits 20 to 30 generation (1 to 2047). Id 0 means "nothing".
     /// </summary>
     public static class Ids
     {
@@ -104,12 +104,14 @@ namespace Hollowtide.Core
         public const int KindBelt = 5;
         public const int KindSplitter = 6;
         public const int KindWall = 7;
+        /// <summary>17 Nov, the stake trap: the fourth kind bit (19) was free, so kinds go to 15.</summary>
+        public const int KindTrap = 8;
 
         public const int MaxGeneration = 2047;
 
         public static int Make(int generation, int kind, int slot) => (generation << 20) | (kind << 16) | slot;
         public static int Slot(int id) => id & 0xFFFF;
-        public static int Kind(int id) => (id >> 16) & 7;
+        public static int Kind(int id) => (id >> 16) & 15;
         public static int Generation(int id) => (id >> 20) & 0x7FF;
     }
 
@@ -278,6 +280,11 @@ namespace Hollowtide.Core
         public const int FireArrowDraw = 50;     // Id the archer, Kind its kind, Other the building it aims at, Amount the seconds of the draw, Pos the building: the bow drawn with a burning arrow, FireArrow follows at release (none if it dies first)
         public const int Pierced = 55;           // 17 Nov (world, the ballista bolt): Id the enemy, Kind its place in the chain (0 the first target), Other the shooter, Amount the damage, Pos where it stood
         public const int BoltRest = 56;          // 17 Nov: Id the shooter, Kind 1 in the air (a flyer was last), 0 on the ground, Pos where a piercing bolt comes to rest (the last hit plus a short overshoot)
+        public const int TrapSprung = 58;        // 17 Nov, the stake trap: Id the trap, Kind the charges it has left, Other the enemy impaled, Amount the damage, Pos the enemy
+        public const int TrapGone = 59;          // Id the trap, Kind why (0 its charges spent, 1 burnt, 2 broke on what a shield pushed it into, 3 taken down), Pos its middle
+        public const int TrapBurning = 60;       // Id the trap, Other the archer, Amount the seconds it burns, Pos its middle: a fire arrow set it alight (FireArrow is raised too, Other the trap)
+        public const int TrapPushed = 61;        // Id the trap, Other the enemy pushing it (a shield husk), Pos its middle: it moves ahead of that enemy until it hits something of ours
+        public const int TrapHit = 62;           // Id the trap, Other what it broke on (a building, wall or unit), Amount the damage, Pos there: the pushed trap hurts it once and is gone
         public const int ShotLanding = 57;       // 17 Nov: Id the shooter, Kind the projectile, Other the flight in ms, Amount the splash radius, Pos where it lands (a splash shot, after the lead)
         public const int Resisted = 54;          // Id the enemy, Kind the damage kind, Other the shooter, Amount the share taken off (0 to 1, 0.75 a quarter got through), Pos: a hit cut by a resistance or armour, right after its Hit (14 Nov; all of it stopped: Bounced)
         public const int Staggered = 53;         // Id the enemy, Kind its kind, Other who hit it (the player's own), Amount seconds it cannot strike, Pos: a sword hit stopped its blow (13 Nov)

@@ -151,8 +151,8 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(M("husk", DamageKind.Pierce) > 1f);     // iron arrows pierce
             Assert.Equal(0f, M("fire_elemental", DamageKind.Fire));
             Assert.True(M("fire_elemental", DamageKind.Frost) > 1f);
-            Assert.Equal(0f, M("ghost", DamageKind.Physical));
-            Assert.True(M("ghost", DamageKind.Lightning) > 1f);  // 17 Nov: the holy tower is gone; ghosts take lightning double
+            Assert.Equal(0f, M("bat", DamageKind.Rock));         // 17 Nov: the ghost is gone; the bat is the rock immune one
+            Assert.True(M("bat", DamageKind.Lightning) > 1f);
             Assert.True(M("runner", DamageKind.Physical) > 1f);
         }
     }

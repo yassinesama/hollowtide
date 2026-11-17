@@ -921,6 +921,19 @@ namespace Hollowtide.Game
                 }
                 if (J.I(b, "ring", 1) > maxRing) continue;
                 string kind = J.S(b, "kind") ?? (p.Name == "belt_junction" || p.Name == "belt_merge" ? "merge" : null); // the junction: one tile, belts in and out on any side
+                if (kind == "trap")   // 17 Nov: the stake trap, its own table
+                {
+                    var tk = new TrapKind
+                    {
+                        Name = p.Name, Cost = CostOf(t, b["cost"]), Level = J.I(b, "level", 1), MaxTiles = J.I(b, "maxTiles", 4), Charges = J.I(b, "charges", 8),
+                        BigCharges = J.I(b, "bigCharges", 3), Damage = J.F(b, "damage", 20), StopSeconds = J.F(b, "stopSeconds", 0.6f), BurnSeconds = J.F(b, "burnSeconds", 4),
+                        PushDamage = J.F(b, "pushDamage", 30), BigRadius = J.F(b, "bigRadius", 0.8f),
+                    };
+                    if (J.S(b, "damageKind") is string dk && Enum.TryParse(dk, true, out DamageKind parsed)) tk.DamageKind = parsed;
+                    tk.Shot = new ShotKind { Projectile = -1, Damage = tk.Damage, DamageKind = tk.DamageKind };
+                    t.AddTrapKind(tk);
+                    continue;
+                }
                 var bk = new BuildingKind
                 {
                     Name = p.Name, Cost = CostOf(t, b["cost"]), Hp = J.F(b, "hp", 100), Size = J.F(b, "tiles", 1) * TileSize,
@@ -932,6 +945,8 @@ namespace Hollowtide.Game
                 bk.BuildSeconds = J.F(b, "buildSeconds", 0);
                 bk.Level = J.I(b, "level", 1);
                 bk.Retired = J.B(b, "retired", false);
+                bk.AimDensest = J.S(b, "aim") == "densest";
+                bk.VolleyArrows = J.I(b, "volleyArrows", 0);
                 if (b["stoneUpgradeCost"] != null) bk.UpgradeCost = CostOf(t, b["stoneUpgradeCost"]);
                 if (b["nodeKinds"] is JArray nkArr)
                 {

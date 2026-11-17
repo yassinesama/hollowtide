@@ -206,6 +206,10 @@ namespace Hollowtide.Game
         /// <summary>Where item i crossing a merge is now.</summary>
         public Vec2 MergeItemPos(in Building m, int i) => Hollowtide.Core.World.CrossPoint(m.Crossing[i], m.Pos);
         public StructStore<Wall> Walls => sim.World.Walls;
+        /// <summary>17 Nov: the stake traps (Trap: From and To its end tiles' centres, Tiles, Charges of TrapKind.Charges, BurnLeft over TrapKind.BurnSeconds, PushedBy).</summary>
+        public StructStore<Trap> Traps => sim.World.Traps;
+        public string TrapKindName(int i) => i >= 0 && i < t.Traps.Count ? t.Traps[i].Name : null;
+        public TrapKind TrapKindOf(int i) => i >= 0 && i < t.Traps.Count ? t.Traps[i] : null;
         /// <summary>Resource nodes. Slots with Kind -1 are other map markers: skip them.</summary>
         public StructStore<Node> Nodes => sim.World.Nodes;
         public IReadOnlyList<Rift> Rifts => sim.rifts;
@@ -254,6 +258,8 @@ namespace Hollowtide.Game
         public int NightAttempt => sim.nightAttempt;
         /// <summary>RetryNight would work now (trials on and the dusk of RetryTarget kept).</summary>
         public bool CanRetryNight => sim.CanRetryNight;
+        /// <summary>17 Nov: the nights whose dusk this game keeps, oldest first: GotoNight goes to any of them (and to tonight's, before it begins).</summary>
+        public List<int> KeptDusks => sim.KeptDusks();
         /// <summary>Night trials is on.</summary>
         public bool NightTrialsOn => sim.nightTrials;
         /// <summary>A night lost in trials: time stands until RetryNight.</summary>

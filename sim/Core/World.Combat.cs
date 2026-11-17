@@ -174,6 +174,7 @@ namespace Hollowtide.Core
                     continue;
                 }
                 int target = FocusInReach(ref b, k, range);
+                if (target < 0 && k.AimDensest) target = Densest(ref b, k, range);
                 if (target < 0) target = FindFocused(b.FocusFirst, b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly); // only what its ammo can hurt, a night holder it hits doubly first
                 // Never spend ammo on what it cannot hurt (a ghost under plain arrows): aim at one it can hurt, or hold fire and keep the ammo.
                 if (target >= 0 && !CanHurt(b, Enemies.kind[target])) target = FindFocused(b.FocusFirst, b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly);
@@ -210,6 +211,48 @@ namespace Hollowtide.Core
                 b.ReloadSeconds = b.Cooldown;
             }
         }
+
+        /// <summary>
+        /// 17 Nov (the volley tower): of the enemies it could aim at and hurt, past its least range, the one with the most such others within the
+        /// splash of the ammo it would use (ties: the lower id). -1: none.
+        /// </summary>
+        int Densest(ref Building b, BuildingKind k, float range)
+        {
+            int n = enemyBuckets.Query(b.Pos, range, queryBuffer);
+            if (n == 0) return -1;
+            var near = densestScratch ??= new List<int>();
+            near.Clear();
+            float r2 = range * range, min2 = k.MinRange * k.MinRange;
+            for (int i = 0; i < n; i++)
+            {
+                int s = queryBuffer[i];
+                if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
+                var ek = Tables.Enemies[Enemies.kind[s]];
+                if (ek.Flies ? !k.HitsAir : !k.HitsGround) continue;
+                if (k.HitsWaterOnly && !InWater(s)) continue;
+                float dx = Enemies.x[s] - b.Pos.x, dy = Enemies.y[s] - b.Pos.y, d2 = dx * dx + dy * dy;
+                if (d2 > r2 || d2 < min2 || !CanHurt(b, Enemies.kind[s])) continue;
+                near.Add(s);
+            }
+            int best = -1, bestCount = -1, bestId = 0;
+            for (int i = 0; i < near.Count; i++)
+            {
+                int s = near[i];
+                var shot = k.FeedByItem[AmmoFor(b, k, Enemies.kind[s])];
+                float sp = Math.Max(0.5f, shot.Splash), sp2 = sp * sp;
+                int count = 0;
+                for (int j = 0; j < near.Count; j++)
+                {
+                    float dx = Enemies.x[near[j]] - Enemies.x[s], dy = Enemies.y[near[j]] - Enemies.y[s];
+                    if (dx * dx + dy * dy <= sp2) count++;
+                }
+                int id = Enemies.IdOf(s);
+                if (count > bestCount || (count == bestCount && id < bestId)) { best = s; bestCount = count; bestId = id; }
+            }
+            return best;
+        }
+
+        [NotSaved] List<int> densestScratch;
 
         /// <summary>
         /// Why a tower with ammo found no target (11 Nov evening): of the enemies in its range it could aim at (air, ground, water as its kind allows),

@@ -215,7 +215,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(road.Known);
             Assert.False(road.Open);                                             // no night yet
             Assert.True(Vec2.Dist(road.Points[0], sim.tutorial.Places["spawn"].Pos) <= 2);
-            Assert.True(Vec2.Dist(road.Points[road.Points.Count - 1], sim.State.Hearthfire.Pos) <= 3);   // at the 4 by 4 core's edge
+            Assert.True(Vec2.Dist(road.Points[road.Points.Count - 1], sim.State.Hearthfire.Pos) <= 4.3f);   // at the 6 by 6 core's edge (content fd9a7de: 4 by 4 before)
         }
 
         [Fact]

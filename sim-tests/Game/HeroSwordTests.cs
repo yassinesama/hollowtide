@@ -77,7 +77,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Night();
             sim.World.SwordStaggerSeconds = stagger;
-            var stand = sim.Map.Hearthfire + new Vec2(12, 0);
+            var stand = sim.Map.Hearthfire + new Vec2(12, 2.5f);   // on the road east of the fire (content fd9a7de: with the 6 by 6 fire it runs 2.5 m north of its centre)
             sim.Apply(new HeroMove(stand));
             for (int t = 0; t < 40; t++) sim.Tick();
             Assert.True(sim.Apply(new DebugSpawnEnemyAt(kind, stand + new Vec2(2f, 0), 1, 1f)).Ok);
@@ -103,7 +103,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Night();
             var h = sim.Map.Hearthfire;
-            var stand = h + new Vec2(14, 0);
+            var stand = h + new Vec2(14, 2.5f);   // on the road east of the fire (content fd9a7de: with the 6 by 6 fire it runs 2.5 m north of its centre)
             sim.Apply(new HeroMove(stand));
             for (int t = 0; t < 40; t++) sim.Tick();
             // Ten runners coming at him in a file, 2 m apart, from the east; they walk to the fire through him.

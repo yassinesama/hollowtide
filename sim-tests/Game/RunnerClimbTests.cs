@@ -20,7 +20,11 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Sim(int rules)
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "test-cliff-ramp.json"));
-            var sim = G.New(map: map, o: new SimOptions { IgnoreFog = true, FireCannotGoOut = true });
+            // The fire as it was when the corner case was found (4 by 4; content fd9a7de made it 6): the scene is about the cliff, not the fire.
+            var c = G.Content();
+            c.Buildings["hearthfire"]["tiles"] = 4;
+            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5 };
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             sim.World.Rules = rules;
             sim.Apply(new DebugWaveMultiplier(0));
             sim.Apply(new DebugSetPhase("Night"));

@@ -26,7 +26,7 @@ namespace Hollowtide.Sim.Tests.Game
                     Assert.Equal(state.Rifts[r].Id, road.RiftId);
                     Assert.NotEmpty(road.Points);
                     Assert.True(Vec2.Dist(road.Points[0], state.Rifts[r].Pos) <= 2);
-                    Assert.True(Vec2.Dist(road.Points[road.Points.Count - 1], state.Hearthfire.Pos) <= 3);   // at the 4 by 4 core's edge
+                    Assert.True(Vec2.Dist(road.Points[road.Points.Count - 1], state.Hearthfire.Pos) <= 4.3f);   // at the 6 by 6 core's edge (content fd9a7de: 4 by 4 before)
                     for (int i = 1; i < road.Points.Count; i++)
                     {
                         Assert.True(Vec2.Dist(road.Points[i - 1], road.Points[i]) < 1.5f);             // one tile, or one across a corner

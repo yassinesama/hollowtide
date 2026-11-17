@@ -229,9 +229,10 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var drags = new[]
             {
-                L(-7.5f, 8.5f, -7.5f, 3.5f, -1.5f, 3.5f, -1.5f, 2.5f),                               // from inside the camp: down, then across
-                L(-6.5f, 8.5f, -6.5f, 7.5f, -1.5f, 7.5f, -1.5f, 2.5f),                               // out, across, then down
-                L(-6.5f, 9.5f, 2.5f, 9.5f, 2.5f, -4.5f, 0.5f, -4.5f, 0.5f, -1.5f),                   // the long way round, into the core from below
+                // Content fd9a7de (17 Nov): the fire is 6 by 6 (tiles -3 to 2 each way), its north side's belt ends at y 3.5, its south side's at -3.5.
+                L(-7.5f, 8.5f, -7.5f, 4.5f, -1.5f, 4.5f, -1.5f, 3.5f),                               // from inside the camp: down, then across
+                L(-6.5f, 8.5f, -6.5f, 7.5f, -1.5f, 7.5f, -1.5f, 3.5f),                               // out, across, then down
+                L(-6.5f, 9.5f, 3.5f, 9.5f, 3.5f, -5.5f, 0.5f, -5.5f, 0.5f, -3.5f),                   // the long way round, into the core from below
             };
             foreach (var drag in drags)
             {
@@ -632,9 +633,30 @@ namespace Hollowtide.Sim.Tests.Game
                 At(sim, "ballistaFeed");
                 Pass(sim, "ballistaFeed", 120);
             }
-            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            if (v.Id == "towerFocus")                                                           // content (17 Nov): a tower told to shoot the archers first
+            {
+                var towers = new System.Collections.Generic.List<int>();
+                for (int i = 0; i < bs.High; i++) if (bs.IsAlive(i) && sim.State.BuildingKindName(bs.Items[i].Kind) == "arrow_tower") towers.Add(bs.Items[i].Id);
+                var f = sim.Apply(new SetFocus(towers.GetRange(0, 1), "ranged"));
+                Assert.True(f.Ok, f.ToString());
+                for (int t = 0; t < 20 * 20 && sim.State.Clock.Phase != Phase.Night; t++) sim.Tick();
+            }
+            Assert.True(sim.State.Clock.Phase == Phase.Night, $"night by now; the step is {v.Id}");
             Assert.True(sim.Apply(new HeroMove(sim.Map.Hearthfire + new Vec2(8, 0))).Ok);             // the hero stands by the fire on the right, where they come
             Pass(sim, "hold", 300);
+            if (v.Id == "holdArchers")
+            {
+                // Content (17 Nov): the archers stop out of the towers' reach; the step's helper says "Walk your hero near them to help".
+                var en = sim.World.Enemies;
+                for (int t = 0; t < 20 * 150 && v.Id == "holdArchers"; t++)
+                {
+                    if (t % 40 == 0)
+                        for (int i = 0; i < en.High; i++)
+                            if (en.IsAlive(i)) { sim.Apply(new HeroMove(new Vec2(en.x[i], en.y[i]))); break; }
+                    sim.Tick();
+                }
+                Pass(sim, "holdArchers", 1);
+            }   // content (17 Nov): the archers come after the runners
             if (v.Id == "holdBats") Pass(sim, "holdBats", 150);
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);
             At(sim, "dawn2");

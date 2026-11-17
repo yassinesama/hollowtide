@@ -20,7 +20,9 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "test-cliff-ramp.json"));
             var o = new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true };
-            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
+            var c = G.Content();
+            c.Buildings["hearthfire"]["tiles"] = 4;   // the fire of the measured scene (content fd9a7de made it 6; the crowd's file starts beside it)
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             sim.World.Rules = rules;
             sim.Apply(new DebugWaveMultiplier(0));   // the crowd under test only (15 Nov: with content's runners x3 the night's own wave filled the wall)
             sim.Apply(new DebugSetPhase("night"));

@@ -460,6 +460,18 @@ namespace Hollowtide.UI.Newcomer
                         if (Once("focus " + focus)) { Do(new SetFocus(ids, focus), "Focus first: " + focus, refusals); return true; }
                         return false;
                     }
+                // Mend a hurt wall (content's repair step, 17 Nov): the Repair tool (Y) on the most hurt piece.
+                case "wallMended":
+                    {
+                        if (!Allowed(allow, "wall:repair")) return false;
+                        var ws = sim.State.Walls;
+                        int worst = -1; float low = 1f;
+                        for (int i = 0; i < ws.High; i++)
+                            if (ws.IsAlive(i)) { var w = ws.Get(i); if (w.MaxHp > 0f && w.Hp < w.MaxHp && w.Hp / w.MaxHp < low) { low = w.Hp / w.MaxHp; worst = i; } }
+                        if (worst < 0) return false;
+                        if (Once("mend " + ws.Get(worst).Id + " " + T / (Tps * 5))) Do(new RepairWall(ws.Get(worst).Id), "press Y, click the hurt wall", refusals);
+                        return true;
+                    }
                 case "wallEdges":
                     return Wall(kind ?? "palisade", count, refusals);
                 case "coreLevel":

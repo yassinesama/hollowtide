@@ -32,7 +32,7 @@ namespace Hollowtide.UI
             foreach (var token in allowNow)
             {
                 if (!New(token)) continue;
-                string kind = token == "belt" ? "belt" : token.StartsWith("bar:") ? token.Substring(4) : null;
+                string kind = token == "belt" ? "belt" : token == "wall:repair" ? "repair" : token.StartsWith("bar:") ? token.Substring(4) : null;   // the Repair tool, Y (17 Nov, content's repair step)
                 if (kind == null) continue;
                 // Its two numbers (16 Nov, "1 then 1"), else its own letter.
                 string chord = chordOf?.Invoke(kind);

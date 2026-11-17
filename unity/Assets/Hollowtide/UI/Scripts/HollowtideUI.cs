@@ -1340,6 +1340,13 @@ namespace Hollowtide.UI
                     else for (int i = 0; i < s.unitCount; i++) if (s.units[i].kind == t.helperUnit) { world = s.units[i].pos; break; }
                     if (world.HasValue) { var q = cam.WorldToScreenPoint(Ghost.Ground(world.Value, 2.5f)); if (q.z > 0) at = new Vector2(q.x, q.y); }
                 }
+                // "arrowToWall" (17 Nov, content's repair step "Press Y, then click the wall"): the arrow over the most hurt piece.
+                if (t.Guided && !t.done && cam != null && t.helperKind == "arrowToWall")
+                {
+                    UiWall worst = null; float low = 1f;
+                    foreach (var w in s.walls) if (w.maxHp > 0f && w.hp < w.maxHp && w.hp / w.maxHp < low) { low = w.hp / w.maxHp; worst = w; }
+                    if (worst != null) { var q = cam.WorldToScreenPoint(Ghost.Ground((worst.from + worst.to) / 2f, 1.5f)); if (q.z > 0) at = new Vector2(q.x, q.y); }
+                }
                 // "arrowToBuilding" (sim 1e69c97): the arrow over the nearest building or wall piece of the helper's kind (the gate).
                 // With "ui": "focus" (content's towerFocus step), once a building is selected the arrow moves to its Focus first row.
                 if (t.Guided && !t.done && cam != null && t.helperKind == "arrowToBuilding" && t.hasSpot)

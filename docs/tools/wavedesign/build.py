@@ -21,7 +21,7 @@ ICONS = ROOT / "unity/Assets/Hollowtide/UI/Resources/Icons"
 COUNTERS = CONTENT / "counters-page.json"
 
 # Enemy kinds on the tray, in the order he meets them. Swimmers are left out: the abbey has no water.
-ENEMIES = ["runner", "bat", "fire_elemental", "ice_elemental", "bone_archer", "husk", "shield_husk", "ghost",
+ENEMIES = ["runner", "bat", "fire_elemental", "ice_elemental", "bone_archer", "husk", "shield_husk",
            "carrion_kite", "golem"]
 BOSSES = ["rift_ox", "ember_drake", "bone_hound", "rift_mother", "bone_dragon", "skull_colossus", "necromancer"]
 
@@ -33,6 +33,8 @@ DEFS = [
     ("arrow_tower+stone_arrow", "Arrow tower, stone arrows", "Buildings/arrow_tower", "Items/stone_arrow", "physical", 16, 1.0, "ga", 2, 0, ""),
     ("arrow_tower+iron_arrow", "Arrow tower, iron arrows", "Buildings/arrow_tower", "Items/iron_arrow", "pierce", 14, 1.0, "ga", 3, 1, "goes through"),
     ("arrow_tower+fire_arrow", "Arrow tower, fire arrows", "Buildings/arrow_tower", "Items/fire_arrow", "fire", 8, 1.0, "ga", 3, 1, "sets on fire, 3 a second for 3 s"),
+    ("volley_tower+wood", "Volley tower, wood", "Buildings/volley_tower", "Items/wood", "physical", 6, 4.8, "g", 1, 0, "12 arrows a volley on the thickest 2.5 m of a crowd, a volley every 2.5 s"),
+    ("trap:stake_trap", "Stake trap", "Buildings/stake_trap", None, "pierce", 20, 0, "g", 1, 0, "stakes on the road: 8 uses, holds each enemy 0.6 s, a big one uses 3; fire burns it, a shield husk pushes it"),
     ("catapult+stone", "Catapult, stone", "Buildings/catapult", "Items/stone", "rock", 40, 0.2, "g", 2, 2, "hits a 2.5 m circle, far range 32 m"),
     ("catapult+fire_pot", "Catapult, fire pot", "Buildings/catapult", "Items/fire_pot", "fire", 30, 0.2, "g", 5, 2, "fire in a 3 m circle"),
     ("catapult+ice_pot", "Catapult, ice pot", "Buildings/catapult", "Items/ice_pot", "frost", 30, 0.2, "g", 5, 2, "freezes a 3 m circle for 2 s"),
@@ -104,7 +106,7 @@ PROPOSAL_WHY = {
 # No real icon yet (16 Nov rule: "placeholder should be ?"): these show a "?" tile with their name, never another
 # picture. The five boss icons landed in ui's dde0658; the sword still has no icon. Take a name out when ui says its
 # rendered icon has landed.
-NO_ICON = {"SWORD": "Sword"}
+NO_ICON = {"SWORD": "Sword", "Buildings/volley_tower": "Volley", "Buildings/stake_trap": "Stakes"}   # no game icon yet: a "?" tile with the name
 
 
 # After the last hand made night the game grows the waves by itself (content's maker, hand_maps.py ABBEY_GROWTH, 16 Nov);

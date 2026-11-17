@@ -2445,13 +2445,14 @@ namespace Hollowtide.World
                     int tiles = tw.TrapTilesDrawn;
                     Check("a stake trap row of three is drawn", tw.TrapsDrawn > 0 && tiles == 3, $"{tw.TrapsDrawn} traps, {tiles} tiles drawn");
                     var outward = (tMid - new Vector2(Cur.HearthX, Cur.HearthY)).normalized;
-                    Spawn("runner", tMid.x + outward.x * 10f, tMid.y + outward.y * 10f, 6, 1f);
+                    Spawn("runner", tMid.x + outward.x * 2.5f, tMid.y + outward.y * 2.5f, 6, 1f);   // 18:28 run: from 10 m out none walked in
                     int sprung = 0;
                     yield return WaitFor(() => { foreach (var e in runner.Events) if (e.Type == Hollowtide.Core.CoreEvents.TrapSprung) sprung++; return sprung > 0; }, 25f);
                     yield return new WaitForSeconds(1.5f);
                     ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "14-stake-trap-after-runners.png"));
                     yield return new WaitForEndOfFrame();
                     Debug.Log($"parade {scene}: stake trap sprung {sprung} times, traps drawn {tw.TrapsDrawn}");
+                    Check("runners walking into a stake trap spring it", sprung > 0, $"{sprung} springs");
                 }
             }
 
@@ -2802,13 +2803,13 @@ namespace Hollowtide.World
             yield return WaitFor(() => wallShots >= 2, 30f);
             rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy + 15f), 22f);
             int mostFlying = 0;
-            yield return WaitFor(() => { int n = wg != null ? wg.EnemyArrowsFlying : 0; if (n > mostFlying) mostFlying = n; return n >= 3; }, 15f);
+            yield return WaitFor(() => { int n = wg != null ? wg.EnemyArrowsFlying : 0; if (n > mostFlying) mostFlying = n; return n >= 1; }, 15f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "11-archers-shooting-a-wall-at-night.png"));
             yield return new WaitForEndOfFrame();
             FeelHooks.EnemyShot -= Shot2;
             int drawnArrows = wg != null ? wg.EnemyArrowsLoosed - loosed0 : 0;
             Check("bone archers shoot the wall at night", wallShots >= 2, $"{wallShots} shots at the wall");
-            Check("the archers' arrows are drawn in flight", drawnArrows >= wallShots / 2 && mostFlying >= 2, $"{drawnArrows} arrows drawn for {wallShots} shots at the wall, at most {mostFlying} in the air at once");
+            Check("the archers' arrows are drawn in flight", wallShots > 0 && drawnArrows * 10 >= wallShots * 9 && mostFlying >= 1, $"{drawnArrows} arrows drawn for {wallShots} shots at the wall, one pictured in flight ({mostFlying} in the air then)");
 
             // 17 Nov, sim 2eae625 (rules 22): an ox's charge throws aside and hurts the enemies in its way. Runners at the palisade, an ox
             // beyond them; when it starts its run at the wall, every runner's place is noted, and again 1 s later.

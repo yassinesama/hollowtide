@@ -25,6 +25,7 @@ namespace Hollowtide.Sim.Tests.Game
     {""id"": ""move"", ""allow"": [""unit:move""], ""helper"": {""kind"": ""arrowToUnit"", ""unit"": ""archer""}, ""pass"": {""trigger"": ""unitNear"", ""kind"": ""archer"", ""place"": ""post""}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
     {""id"": ""wall"", ""allow"": [""wall:palisade""], ""pass"": {""trigger"": ""wallEdges"", ""kind"": ""palisade"", ""count"": 3}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
     {""id"": ""met"", ""allow"": [""none""], ""pass"": {""trigger"": ""wallEdges"", ""kind"": ""palisade"", ""count"": 3}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
+    {""id"": ""mend"", ""allow"": [""wall:repair""], ""pass"": {""trigger"": ""wallMended""}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
     {""id"": ""end"", ""allow"": [""none""], ""pass"": {""trigger"": ""buttonPressed""}, ""then"": {""do"": ""openRealGame""}}
   ]}]}";
 
@@ -71,10 +72,19 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("guided_step", sim.Apply(new PlaceWall(new Vec2(-3, 6), new Vec2(0, 6), "stone")).Reason);   // only the wooden wall is let through
             var wall = sim.Apply(new PlaceWall(new Vec2(-3, 6), new Vec2(0, 6), "palisade"));
             Assert.True(wall.Ok, wall.ToString());
+            int hurt = -1;
+            for (int s = 0; s < sim.World.Walls.High && hurt < 0; s++) if (sim.World.Walls.IsAlive(s)) { sim.World.Walls.items[s].Hp *= 0.5f; hurt = sim.World.Walls.items[s].Id; }
+            Assert.Equal("guided_step", sim.Apply(new RepairWall(hurt)).Reason);              // 17 Nov: not on a step without "wall:repair"
             bool said = false, sawMet = false;                                                // "met" asks the same count as "wall": met at once
             for (int t = 0; t < 10; t++) { foreach (var e in sim.Tick()) said |= e.Type == (int)EventType.TutorialStepMetAtStart; sawMet |= v.Id == "met"; }
             Assert.True(sawMet);
             Assert.True(said, "the step met before the player did anything says so");
+            for (int t = 0; t < 20 * 5 && v.Id != "mend"; t++) sim.Tick();
+            Assert.Equal("mend", v.Id);                                                       // a hurt wall: not met at once
+            var mend = sim.Apply(new RepairWall(hurt));                                        // 17 Nov, content's repair step: "wall:repair" lets the Y tool through
+            Assert.True(mend.Ok, mend.ToString());
+            Run(sim, 5);
+            Assert.Equal("end", v.Id);
         }
     }
 }

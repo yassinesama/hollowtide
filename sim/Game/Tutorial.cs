@@ -602,9 +602,10 @@ namespace Hollowtide.Game
         /// <summary>The edge of the wall line nearest its middle, or -1.</summary>
         int TargetEdge()
         {
-            string name = tutorial.Steps.Find(x => x.Trigger == "wallMended")?.Place;
-            if (name == null) return -1;
-            var place = tutorial.Places[name];
+            var mended = tutorial.Steps.Find(x => x.Trigger == "wallMended");
+            if (mended == null) return -1;
+            // 17 Nov (content's repair step): a wallMended with no place takes any wall, the edge nearest the fire.
+            var place = mended.Place != null && tutorial.Places.TryGetValue(mended.Place, out var pl) ? pl : null;
             var w = World.Walls;
             int best = -1;
             float bd = float.MaxValue;
@@ -612,8 +613,8 @@ namespace Hollowtide.Game
             {
                 if (!w.IsAlive(i)) continue;
                 var mid = (w.items[i].From + w.items[i].To) * 0.5f;
-                if (!place.Holds(mid)) continue;
-                float d = Vec2.Dist(mid, place.Pos);
+                if (place != null && !place.Holds(mid)) continue;
+                float d = Vec2.Dist(mid, place != null ? place.Pos : Map.Hearthfire);
                 if (d < bd) { bd = d; best = i; }
             }
             return best;
@@ -898,7 +899,7 @@ namespace Hollowtide.Game
                             if ((arg == "pause" && c is SetPaused) || (arg == "reinforce" && c is UpgradeBuilding) || (arg == "target" && c is SetTargetRule)) return null;
                             break;
                         // 16 Nov, the hero tutorial (T0, T1): walls by kind, the hero's weapon and recall, calling and releasing units, focus.
-                        case "wall": if (c is PlaceWall pw && pw.Kind == arg) return null; break;
+                        case "wall": if ((c is PlaceWall pw && pw.Kind == arg) || (arg == "repair" && c is RepairWall)) return null; break;   // 17 Nov: "wall:repair", the Y tool
                         case "units": if ((arg == "call" && (c is HeroCallUnits || c is CallUnits)) || (arg == "release" && c is HeroReleaseUnits)) return null; break;
                         case "unit": if (arg == "move" && (c is MoveUnits || c is AttackMove)) return null; break;   // 16 Nov: select a unit, then click where it goes
                         case "focus": if (c is SetFocus) return null; break;

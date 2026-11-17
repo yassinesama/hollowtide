@@ -46,14 +46,8 @@
     "ShotFired.arrow":         {"clip": ["shot_longbow_1.ogg", "shot_longbow_2.ogg", "shot_longbow_3.ogg", "shot_longbow_4.ogg", "shot_longbow_5.ogg"], "volume": 1.0},
     "ShotFired.arrow.swish":   {"clip": "shot_arrow_release.wav", "volume": 0.5, "note": "not played: the old arrow sound, kept to go back to. Copy this row over ShotFired.arrow"},
     "ShotFired.ironArrow":     {"clip": ["shot_longbow_1.ogg", "shot_longbow_2.ogg", "shot_longbow_3.ogg", "shot_longbow_4.ogg", "shot_longbow_5.ogg"], "volume": 1.0, "pitch": 0.9},
-    "ShotFired.fireArrow":     {"clip": ["shot_arrow_release.wav", "shot_flame.ogg"], "volume": 0.35},
-    "ShotFired.flame":         {"clip": "shot_flame.ogg", "volume": 0.34},
-    "ShotFired.frost":         {"clip": ["shot_frost_whoosh.wav", "shot_frost.ogg"], "volume": 0.57},
     "ShotFired.arc":           {"clip": "shot_tesla.mp3", "volume": 1.0},
-    "ShotFired.holyPulse":     {"clip": "shot_holy.ogg", "volume": 0.3},
     "ShotFired.rock":          {"clip": ["catapult_throw_1.ogg", "catapult_throw_2.ogg"], "volume": 1.0, "note": "the arm thumps, the stone swishes off; picked 8 Nov 2026 (it was shot_frost_whoosh.wav at 0.41, pitch 0.6)"},
-    "ShotFired.firePot":       {"clip": ["catapult_throw_1.ogg", "catapult_throw_2.ogg"], "volume": 1.0, "note": "catapult ammo, same throw as ShotFired.rock"},
-    "ShotFired.icePot":        {"clip": ["catapult_throw_1.ogg", "catapult_throw_2.ogg"], "volume": 1.0, "note": "catapult ammo, same throw as ShotFired.rock"},
     "Hit.rock":                {"clip": "shot_catapult_hit.wav", "volume": 1.0},
     "Hit.physical":            {"clip": ["wall_hit_wood_1.ogg", "wall_hit_wood_2.ogg", "wall_hit_wood_3.ogg", "wall_hit_wood_4.ogg"], "volume": 1.0, "pitchJitter": 0.1, "volumeJitter": 0.25, "maxAtOnce": 4, "note": "17 Nov (Yassine could not hear a runner hit the wall): an enemy blow on a wall piece, gate, building, belt or unit is a Hit with no damage kind row of its own, so it was silent. A wooden thud, -16 dB; the WallHit, BuildingHit and UnitHit rows below take over once world keys hits by what is hit"},
     "WallHit":                 {"clip": ["wall_hit_wood_1.ogg", "wall_hit_wood_2.ogg", "wall_hit_wood_3.ogg", "wall_hit_wood_4.ogg"], "volume": 1.0, "pitchJitter": 0.1, "volumeJitter": 0.25, "maxAtOnce": 4, "note": "an enemy blow on a wall piece (world: WallHit.<wall kind>.<enemy kind>, then WallHit.<wall kind>, then this, then Hit.physical); a wood thud, -16 dB, above the enemy hit sounds so it stands out"},
@@ -80,9 +74,6 @@
     "MeleeSwing":              {"clip": ["melee_swing_1.ogg", "melee_swing_2.ogg", "melee_swing_3.ogg", "melee_swing_4.ogg"], "volume": 1.0, "pitchJitter": 0.08, "volumeJitter": 0.4, "maxAtOnce": 3, "note": "every swing, hit or miss, the hero and blade units: small and soft (W3 Short swish, picked 14 Nov), -20 dB"},
     "ShotFired.bolt":          {"clip": ["ballista_shot_1.ogg", "ballista_shot_2.ogg"], "volume": 1.0, "note": "the ballista: a deep thrumming string and a rush"},
     "ShotFired.ironBolt":      {"clip": ["ballista_shot_1.ogg", "ballista_shot_2.ogg"], "volume": 1.0, "pitch": 0.9, "note": "the ballista's iron bolt, a bit deeper"},
-    "ShotFired.harpoon":       {"clip": ["harpoon_shot_1.ogg", "harpoon_shot_2.ogg"], "volume": 1.0, "note": "the harpoon pier: a heavy rush with a rattling chain"},
-    "ShotFired.barrel":        {"clip": ["catapult_throw_1.ogg", "catapult_throw_2.ogg"], "volume": 1.0, "note": "the skimming barrel thrown, same throw as ShotFired.rock until a sound is picked for it"},
-    "ProjectileLanded.barrel": {"clip": ["barrel_burst_1.ogg", "barrel_burst_2.ogg", "barrel_burst_3.ogg"], "volume": 1.0, "maxAtOnce": 2, "note": "the skimming barrel bursts: a hard crack of staves"},
     "AttackWindup.carrion_kite": {"clip": ["kite_screech_1.ogg", "kite_screech_2.ogg"], "volume": 1.0, "maxAtOnce": 1, "note": "the carrion kite screeches as it dives, just before ItemLost"},
 
     "Died.runner":             {"clip": ["die_bones_1.ogg", "die_bones_2.ogg", "die_bones_3.ogg"], "maxAtOnce": 3},
@@ -140,7 +131,6 @@
     "fire.burning":     {"clip": "fire_burning_loop.ogg", "volume": 0.25, "near": "burning", "note": "3D, only while something near the camera burns (State.Burning), louder the closer it is; -32 dB right over it (10 Nov: loops quiet and local)"},
     "work.sawmill":     {"clip": "work_sawmill.ogg", "volume": 1.0, "near": "working:sawmill", "note": "G1 water-driven blade (10 Nov), a seamless 3.4 s loop; played at 0.6 of this right over a working sawmill, so about -32 dB, under the night wind"},
     "work.forge":       {"clip": "work_forge.ogg", "volume": 1.0, "near": "working:forge", "note": "O0 hammer on anvil (11 Nov), a 2.45 s loop, four strikes then the ring; played at 0.6 right over a working forge, about -32 dB on the strikes"},
-    "work.kiln":        {"clip": "work_kiln.ogg", "volume": 1.0, "near": "working:kiln", "note": "C2 fireplace crackle (11 Nov), a seamless 6 s loop; played at 0.6 right over a working kiln, about -32 dB"},
     "tesla.idle":       {"clip": "tesla_crackle_loop.wav", "volume": 0.2, "near": "tesla_tower", "note": "3D, only while fed"}
   },
 

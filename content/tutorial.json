@@ -1503,7 +1503,7 @@
         {
           "id": "night1",
           "icon": "Enemies/runner",
-          "seconds": 30,
+          "seconds": 60,
           "bar": [],
           "text": "Stop the runners.",
           "pass": {
@@ -1557,7 +1557,7 @@
         {
           "id": "night2",
           "icon": "Enemies/runner",
-          "seconds": 40,
+          "seconds": 90,
           "bar": [],
           "text": "Hold the road.",
           "pass": {

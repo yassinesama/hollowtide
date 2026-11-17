@@ -765,7 +765,7 @@ ABBEY_NECK_B_Y = -8             # grown metres y = -16: the top of the straight 
 ABBEY_GROUPS = {"runner": [2, 3, 4, 4, 5], "_": [2, 2, 2, 2, 2]}   # groups a kind comes in, per night; "_" for any other kind
 ABBEY_APART = {"runner": [10, 15, 15, 15, 12], "_": [20, 20, 20, 20, 20]}
 # 16 Nov (Yassine): the opening night lasts about a minute, and ends sooner when the hero clears it (routed to sim).
-ABBEY_OPENING = {"maxSeconds": 60, "endsWhenClear": True}
+ABBEY_OPENING = {"endsWhenClear": True}   # 17 Nov (design, Yassine: a night ends when cleared, the 5 minute cap): no 60 s cap
 
 
 # 16 Nov (design: one source): once the wave page saves maps/abbey-waves-design.json, it is the only place the abbey's waves
@@ -916,7 +916,7 @@ def abbey():
                 taken.add((x + 0.5, y + 0.5))
     m["nodes"] = [n for n in m["nodes"] if n["kind"] != "woods" or n["id"] == "woods_west_1" or not (terrain.tree_cells(n) & taken)]
     # The one mage the opening night shows (16 Nov, sim reads prebuilt "units"), behind the gate beside the tower.
-    units = [{"kind": "pyromancer", "pos": [-17, 8]}]
+    units = [{"kind": "pyromancer", "pos": [-19, 9.5]}]   # 17 Nov: 3 m behind the gate, so his 4 m flame reaches the runners at the wall (at -17 he never reached them)
     m["prebuilt"] = {"buildings": buildings, "splitters": [], "belts": belts, "walls": walls, "units": units}
     return "abbey", m, say
 

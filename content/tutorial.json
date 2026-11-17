@@ -740,7 +740,7 @@
             "from": "spawnRight",
             "text": "Night! They come from the right. The wall holds them, the tower and the mage shoot."
           },
-          "mission": "Wall the right",
+          "mission": "Send the mage to the gate",
           "helper": {
             "kind": "arrowToUnit",
             "unit": "pyromancer",

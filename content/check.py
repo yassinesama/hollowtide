@@ -410,7 +410,7 @@ MISSION_MAX = 40
 LIGHTS = {"green", "amber", "red"}
 GUIDED_ALLOW = re.compile(r"^(bar:\w+|place:\w+|wall:\w+|belt|select:\w+|card:(pause|reinforce|target)|core:grow|hero:(gather|unload|load|move|weapon|recall)|units:(call|release)|focus|none)$")
 TUTORIAL_HELPERS = {"arrowToPlace", "arrowToCore", "arrowToBar", "greenRoad", "arrowToEnemy", "arrowToWall",
-                    "arrowToBuilding", "keycap", "arrowToUi"}   # 16 Nov: keycap {key} shows a key to press; arrowToUi {ui} points at a panel (focus)   # 16 Nov: points at a placed building of helper.building on the map (the step's look), not its bar button
+                    "arrowToBuilding", "keycap", "arrowToUi", "sizes", "arrowToUnit"}   # 17 Nov (ui a453475): sizes {unit} shows an enemy by day beside its night size; arrowToUnit {unit, place} for the mage step   # 16 Nov: keycap {key} shows a key to press; arrowToUi {ui} points at a panel (focus)   # 16 Nov: points at a placed building of helper.building on the map (the step's look), not its bar button
 
 
 def check_swarm(row, where, errors):

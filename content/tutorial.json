@@ -420,8 +420,9 @@
           },
           "mission": "Hold the night",
           "helper": {
-            "kind": "arrowToEnemy",
-            "text": "Walk near the bats with the bow."
+            "kind": "sizes",
+            "unit": "bat",
+            "text": "By day and by night. Walk near the bats with the bow."
           },
           "allow": [
             "hero:gather",

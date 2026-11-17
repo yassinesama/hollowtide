@@ -2008,7 +2008,41 @@ namespace Hollowtide.Core
         /// 13 Nov (ui's guided-stone seed 7, a third tower): what a maker's output runs into, nearest first: the junctions standing on its
         /// belts (building ids) and its belt tiles (cells), followed belt by belt and through every junction. Read only.
         /// </summary>
-        public void OutputNetwork(int makerId, List<int> junctionIds, List<int> beltCells)
+        public void OutputNetwork(int makerId, List<int> junctionIds, List<int> beltCells) => OutputNetwork(makerId, junctionIds, beltCells, null);
+
+        /// <summary>
+        /// 17 Nov (ui's guided-stone seed 8: the route offered a junction where the wood trunk joins what the combiner gives, so a tower fed from
+        /// it got wood): only what this maker alone feeds. A junction that also takes from a belt or building outside the network is left out,
+        /// with all that lies only past it.
+        /// </summary>
+        public void PureOutputNetwork(int makerId, List<int> junctionIds, List<int> beltCells)
+        {
+            var blocked = new HashSet<int>();
+            for (int round = 0; round < 8; round++)
+            {
+                OutputNetwork(makerId, junctionIds, beltCells, blocked);
+                var inNet = new HashSet<int>(beltCells);
+                if (!Buildings.TryResolve(makerId, out int m)) return;
+                bool more = false;
+                foreach (int jid in junctionIds)
+                {
+                    if (!Buildings.TryResolve(jid, out int js)) continue;
+                    int cell = Grid.CellOf(Buildings.items[js].Pos);
+                    for (int side = 0; side < 4 && !blocked.Contains(cell); side++)
+                    {
+                        int n = Neighbour(cell, side);
+                        if (n < 0) continue;
+                        bool feeds;
+                        if (beltAt[n] > 0) { int pc = PieceTouching(n, Opposite(side)); feeds = BeltPieces.items[pc].Out == Opposite(side) && !inNet.Contains(n); }
+                        else { int bo = buildingAt[n] - 1; feeds = bo >= 0 && bo != m && !IsJunction(bo) && GivesOn(bo, Opposite(side)); }
+                        if (feeds) { blocked.Add(cell); more = true; }
+                    }
+                }
+                if (!more) return;
+            }
+        }
+
+        void OutputNetwork(int makerId, List<int> junctionIds, List<int> beltCells, HashSet<int> blockedJunctionCells)
         {
             junctionIds.Clear(); beltCells.Clear();
             if (!Buildings.TryResolve(makerId, out int m)) return;
@@ -2019,7 +2053,7 @@ namespace Hollowtide.Core
                 if (n < 0 || seen.Contains(n)) return;
                 if (buildingAt[n] > 0)
                 {
-                    if (buildingAt[n] - 1 == m || !IsJunction(buildingAt[n] - 1)) return;
+                    if (buildingAt[n] - 1 == m || !IsJunction(buildingAt[n] - 1) || (blockedJunctionCells != null && blockedJunctionCells.Contains(n))) return;
                     seen.Add(n); queue.Enqueue((n, -1));
                     return;
                 }

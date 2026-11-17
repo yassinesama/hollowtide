@@ -217,7 +217,7 @@ namespace Hollowtide.Game
             if (!taken) return null;
             if (seekingBranch) return new BeltRoute { Ok = false, Reason = "no_output" };       // asked from inside the search below
             var junctions = new List<int>(); var cells = new List<int>();
-            World.OutputNetwork(fromId, junctions, cells);
+            World.PureOutputNetwork(fromId, junctions, cells);   // 17 Nov: only what this maker alone feeds (no junction where another belt joins)
             seekingBranch = true;
             try
             {

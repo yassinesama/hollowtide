@@ -225,7 +225,7 @@ namespace Hollowtide.Game
             World.ForgetClearedNodes();
             InitSpawnRates();
             SpawnWardens();
-            SpawnHero(map.Hearthfire + new Vec2(0, -3));
+            SpawnHero(HeroHome);
             // 16 Nov, the abbey ("opensAtNight"): the game opens on night 0 with the base already standing; day 1 follows its dawn.
             bool opensAtNight = map.OpensAtNight && tutorial == null && map.Endless == null && !map.DayOnly;
             if (opensAtNight)

@@ -407,6 +407,8 @@ namespace Hollowtide.Game
         {
             var guided = GuidedRefuses(command);                                                // 12 Nov: the guided start takes only its step's command
             if (guided != null) return outcome == Outcome.Running ? RunCommand(command, false).Refused(guided) : Result.Fail(guided);   // the ghost still gets its fields
+            var beltWalk = BeltWalkInstead(command, apply);                                     // 17 Nov, rules 27: a belt not all in range is walked along
+            if (beltWalk != null) return beltWalk;
             var r = WalkInstead(command, apply, RunCommand(command, apply));   // 17 Nov, rules 25: out of range, he walks to it
             // 14 Nov (his hero hidden inside a building moved onto him): whoever of ours stands where a building just went steps out of it.
             if (apply && r.Ok && r.Reason != Reasons.WalkToBuild && (command is PlaceBuilding || command is MoveBuilding || command is MoveGroup) && World.Rules >= World.RulesRunOnIntoBelt) World.StepUnitsOut();

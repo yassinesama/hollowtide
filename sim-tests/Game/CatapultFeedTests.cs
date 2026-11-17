@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Hollowtide.Core;
 using Hollowtide.Game;
 using Xunit;
@@ -53,6 +54,10 @@ namespace Hollowtide.Sim.Tests.Game
             var ev = G.Run(sim, 20 * 8);
             Assert.Contains(ev, e => e.Type == (int)EventType.ShotFired && e.Id == cat.Id);
             Assert.DoesNotContain(ev, e => e.Type == (int)EventType.TowerDry && e.Id == cat.Id);
+            // 17 Nov (world's landing circle): each throw says where it lands, how wide and in how long.
+            var landing = ev.First(e => e.Type == Hollowtide.Core.CoreEvents.ShotLanding && e.Id == cat.Id);
+            Assert.True(landing.Amount > 0 && landing.Other > 0, $"radius {landing.Amount}, flight {landing.Other} ms");
+            Assert.True(Vec2.Dist(landing.Pos, at) < 6f, $"lands by its target: {landing.Pos} for {at}");
         }
 
         static int BuiltCatapult(Hollowtide.Game.Sim sim, out int slot)

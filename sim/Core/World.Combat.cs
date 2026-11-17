@@ -406,6 +406,8 @@ namespace Hollowtide.Core
             float booked = shot.Splash > 0 ? 0f : ExpectedDamage(targetSlot, damage, shot);
             ps.pending[p] = booked;
             Enemies.pending[targetSlot] += booked;
+            // 17 Nov (world: the landing circle from fire to impact): a splash shot says where it really lands (after any lead) and when.
+            if (shot.Splash > 0) events.Add(CoreEvents.ShotLanding, sourceId, shot.Projectile, (int)Math.Round(Vec2.Dist(from, tp) / shot.ProjectileSpeed * 1000f), shot.Splash, tp);
         }
 
         /// <summary>The ember "lead shot" is bought: thrown splash shots aim ahead of their target.</summary>

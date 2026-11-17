@@ -36,6 +36,9 @@ namespace Hollowtide.Game
             {
                 case PlaceBuilding pb: return pb.Pos;
                 case PlaceWall pw: return (pw.From + pw.To) * 0.5f;
+                case PlaceBelt pl:   // the first tile still out of range: he walks along the line
+                    foreach (var p in pl.Points) if (!InBuildCircle(p)) return p;
+                    return pl.Points.Count > 0 ? pl.Points[pl.Points.Count - 1] : BuildCentre;
                 case RepairWall rw: return World.Walls.TryResolve(rw.Id, out int ws) ? (World.Walls.items[ws].From + World.Walls.items[ws].To) * 0.5f : BuildCentre;
                 default: return BuildCentre;
             }
@@ -80,6 +83,73 @@ namespace Hollowtide.Game
             if (walkingToBuild && (c is HeroMove || c is HeroGather || c is HeroLoad || c is HeroUnload || c is HeroSteer || c is RecallHero)) walkingToBuild = false;
         }
 
+        /// <summary>
+        /// 17 Nov, rules 27 (design: belts are what he draws most, never cut silently): a belt line not all in range is queued whole, its points
+        /// as every tile's centre; the walk lays it as it comes in range (BeltStep). Null: not such a belt, Run goes on as before.
+        /// </summary>
+        Result BeltWalkInstead(Command command, bool apply)
+        {
+            if (!(command is PlaceBelt pb) || World.Rules < World.RulesBeltWalk || buildRadius <= 0 || !HeroAlive || ignoreBuildRange) return null;
+            var cells = new List<int>();
+            if (!World.BeltCells(pb.Points, cells) || cells.Count == 0) return null;
+            bool all = true;
+            foreach (int c in cells) if (!InBuildCircle(World.Grid.CellCentre(c))) { all = false; break; }
+            if (all) return null;
+            ignoreBuildRange = true;
+            Result inRange;
+            try { inRange = RunCommand(command, false); }
+            finally { ignoreBuildRange = false; }
+            if (!inRange.Ok) return inRange;
+            if (apply)
+            {
+                var tiles = new List<Vec2>(cells.Count);
+                foreach (int c in cells) tiles.Add(World.Grid.CellCentre(c));
+                var queued = pb with { Points = tiles };
+                (buildQueue = buildQueue ?? new List<string>()).Add(CommandLog.Line(TickCount, queued));
+                walkingToBuild = true;
+                WalkToFirst();
+                events.Add((int)EventType.BuildQueued, 0, buildQueue.Count, 0, 0, tiles[0]);
+            }
+            return new Result(true, Reasons.WalkToBuild) { Cost = inRange.Cost };
+        }
+
+        /// <summary>
+        /// A queued belt: the stretch from its first tile still to lay to the last one in range now is laid as a line (from the second stretch
+        /// on, starting on the last tile laid, so the line runs on as one); the rest waits. True: all of it is down.
+        /// </summary>
+        bool BeltStep(int i, PlaceBelt pb, out bool laid)
+        {
+            laid = false;
+            var pts = pb.Points;
+            int k = 0;
+            while (k < pts.Count && InBuildCircle(pts[k])) k++;
+            bool resumed = pb.PressedOn == -1;                                                  // a later stretch: its first tile is down already
+            if (k < pts.Count && k < 2) return false;                                           // not two tiles in range yet: walk on
+            bool last = k == pts.Count;
+            var chunk = pb with { Points = Corners(pts, 0, k), PressedOn = resumed ? 0 : pb.PressedOn, ReleasedOn = last ? pb.ReleasedOn : 0 };
+            var r = Run(chunk, true);
+            laid = r.Ok;
+            if (!r.Ok) { buildQueue.RemoveAt(i); events.Add((int)EventType.BuildQueueDropped, 0, 0, 0, 0, pts[0]); lastQueueDropReason = r.Reason; return true; }
+            events.Add((int)EventType.BuildQueueDone, r.Id, 1, 0, 0, pts[0]);
+            if (last) { buildQueue.RemoveAt(i); return true; }
+            var rest = pts.GetRange(k - 1, pts.Count - (k - 1));
+            buildQueue[i] = CommandLog.Line(TickCount, pb with { Points = rest, PressedOn = -1 });
+            return false;
+        }
+
+        /// <summary>The points from..to (exclusive) as a line: the ends and the turns only.</summary>
+        static List<Vec2> Corners(List<Vec2> p, int from, int to)
+        {
+            var c = new List<Vec2> { p[from] };
+            for (int i = from + 1; i < to - 1; i++)
+            {
+                var a = p[i] - p[i - 1]; var b = p[i + 1] - p[i];
+                if (System.Math.Abs(a.x - b.x) > 1e-3f || System.Math.Abs(a.y - b.y) > 1e-3f) c.Add(p[i]);
+            }
+            if (to - 1 > from) c.Add(p[to - 1]);
+            return c;
+        }
+
         /// <summary>Each tick: every waiting order now in range is done (or dropped, said why, when it no longer can be); the walk goes on to the next.</summary>
         void BuildQueueStep()
         {
@@ -88,6 +158,14 @@ namespace Hollowtide.Game
             for (int i = 0; i < buildQueue.Count; i++)
             {
                 var c = Parse(buildQueue[i]);
+                if (c is PlaceBelt qb)
+                {
+                    int before = buildQueue.Count;
+                    bool gone = BeltStep(i, qb, out bool laid);
+                    if (laid || buildQueue.Count != before) did = true;
+                    if (gone) i--;
+                    continue;
+                }
                 var check = RunCommand(c, false);
                 bool whole = !(c is PlaceWall) || check.Plan == null || !AnyFar(check.Plan);
                 if (check.Ok && whole)

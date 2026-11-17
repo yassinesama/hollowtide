@@ -14,7 +14,10 @@ namespace Hollowtide.Sim.Tests.Game
         static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
 
-        static Hollowtide.Game.Sim Sim()
+        static Hollowtide.Game.Sim Sim() => Sim(0);
+
+        /// <summary>rules above 0: the game begun under that level (17 Nov: from 27 the hero starts clear of the fire, not stuck inside it).</summary>
+        static Hollowtide.Game.Sim Sim(int rules)
         {
             var c = G.Content();
             c.Enemies["test_hound"] = JObject.Parse("{\"behaviour\": \"walker\", \"boss\": true, \"hp\": 450, \"speed\": 4, \"size\": 1.0, \"damage\": 20, \"attacksPerSecond\": 1, \"targets\": \"units\", \"leapsWallLevel\": 1, \"leapSeconds\": 1}");
@@ -32,7 +35,7 @@ namespace Hollowtide.Sim.Tests.Game
             foreach (var name in new[] { "test_hound", "test_ox", "test_wide", "test_dragon", "test_colossus", "test_ox_throws", "test_dragon_hot", "test_brute" }) c.Enemies[name]["ring"] = 0;
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, Rules = rules };
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));
             return sim;
@@ -63,6 +66,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 var sim = Sim();
                 var walls = Walls(sim, new Vec2(2, 12), new Vec2(34, 12), kind);
+                Assert.True(sim.Apply(new HeroMove(new Vec2(19, 0))).Ok);                         // what it hunts, straight behind the wall (rules 27 moved his start)
                 int hound = Spawn(sim, "test_hound", new Vec2(19, 20));
                 var seen = G.Run(sim, 20 * 15);
                 bool leapt = seen.Any(e => e.Type == CoreEvents.EnemyLeapt && e.Id == hound);
@@ -142,7 +146,9 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_real_dragon_breathes_every_twelve_seconds_while_it_stands_at_a_stone_wall()
         {
-            var sim = Sim();
+            // The scene as measured: under 27 the hero starts clear of the fire and this dragon, its road open round the wall's west end, walks
+            // round to the fire instead of standing at the wall.
+            var sim = Sim(World.RulesSwapPieces);
             Walls(sim, new Vec2(4, 12), new Vec2(34, 12), "stone");
             int dragon = Spawn(sim, "bone_dragon", new Vec2(19, 30));
             var breaths = new List<(int tick, byte state, float y)>();

@@ -114,6 +114,14 @@ namespace Hollowtide.Game
             else { u.shot[s] = World.RegisterShot(Content.SwordShot); u.range[s] = h.SwordRange; u.hitsAir[s] = false; }
         }
 
+        /// <summary>
+        /// Where he comes in, comes back and is recalled to: 3 m south of the fire's centre; from rules 27 (17 Nov: on the 6 by 6 fire that is
+        /// its edge, and walking north he slid into it and stood stuck) a metre and a half clear of its south side.
+        /// </summary>
+        Vec2 HeroHome => World.Rules >= World.RulesBeltWalk && Content.HearthfireKind >= 0
+            ? Map.Hearthfire + new Vec2(0, -(Content.Tables.Buildings[Content.HearthfireKind].Size * GameContent.TileSize * 0.5f + 1.5f))
+            : Map.Hearthfire + new Vec2(0, -3);
+
         void Order(Vec2 p)
         {
             if (!HeroSlot(out int s)) return;
@@ -145,7 +153,7 @@ namespace Hollowtide.Game
                 if (heroRespawnTicks == 0)
                 {
                     steer = Vec2.Zero;
-                    SpawnHero(Map.Hearthfire + new Vec2(0, -3));
+                    SpawnHero(HeroHome);
                     events.Add((int)EventType.HeroRespawned, heroUnitId, 0, 0, 0, heroPos);
                 }
                 else return;
@@ -155,7 +163,7 @@ namespace Hollowtide.Game
             if (heroRecallTicks > 0 && --heroRecallTicks == 0)
             {
                 // Home: at the Hearthfire, whatever he was doing; what he carries stays on his back.
-                var home = Map.Hearthfire + new Vec2(0, -3);
+                var home = HeroHome;
                 u.x[s] = home.x; u.y[s] = home.y; u.orderX[s] = home.x; u.orderY[s] = home.y;
                 task = HeroTask.None; steer = Vec2.Zero; heroState = HeroState.Idle;
                 events.Add((int)EventType.HeroRecalled, heroUnitId, 0, 0, 0, home);

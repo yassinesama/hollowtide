@@ -26,7 +26,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.InRange(sim.State.Hero.RecallIn, 2.8f, 3f);
             var ev = G.Run(sim, 20 * 3);
             Assert.Contains(ev, e => e.Type == (int)EventType.HeroRecalled);
-            Assert.True(Vec2.Dist(sim.State.Hero.Pos, sim.Map.Hearthfire) < 4f, $"at {sim.State.Hero.Pos}");
+            Assert.True(Vec2.Dist(sim.State.Hero.Pos, sim.Map.Hearthfire) < 5f, $"at {sim.State.Hero.Pos}");   // beside the 6 by 6 fire (rules 27: clear of its side)
             Assert.Equal(0f, sim.State.Hero.RecallIn);
             Assert.Equal(load, sim.State.Hero.StackCount);
         }

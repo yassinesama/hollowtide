@@ -41,7 +41,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Night();
             var h = sim.Map.Hearthfire;
-            var stand = h + new Vec2(12, 0);
+            var stand = h + new Vec2(12, 2.5f);   // on the road east of the fire (6 by 6 since content fd9a7de)
             sim.Apply(new HeroMove(stand));
             for (int t = 0; t < 40; t++) sim.Tick();
             Assert.True(sim.Apply(new DebugSpawnEnemyAt("runner", stand + new Vec2(8, 0), 1, 1f)).Ok);   // it walks to the fire, through him

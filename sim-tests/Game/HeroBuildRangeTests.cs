@@ -119,5 +119,46 @@ namespace Hollowtide.Sim.Tests.Game
             for (int t = 0; t < 20 * 40 && sim.World.Walls.items[ws].Hp < sim.World.Walls.items[ws].MaxHp; t++) sim.Tick();
             Assert.Equal(sim.World.Walls.items[ws].MaxHp, sim.World.Walls.items[ws].Hp);
         }
+
+        /// <summary>
+        /// 17 Nov, rules 27 (design: belts are what he draws most, a belt drawn out of range must not be cut silently): a long line, north then
+        /// east, mostly out of range: he walks along it and lays it as it comes in range; it ends as one line that carries wood end to end.
+        /// Under 26 it was cut to its first stretch in range.
+        /// </summary>
+        [Theory]
+        [InlineData(World.RulesSwapPieces, false)]
+        [InlineData(World.RulesNow, true)]
+        public void A_belt_drawn_out_of_range_is_walked_along_and_laid_as_one_line(int rules, bool whole)
+        {
+            var sim = Sim(rules);
+            var pts = new System.Collections.Generic.List<Vec2> { new Vec2(4.5f, 4.5f), new Vec2(4.5f, 60.5f), new Vec2(24.5f, 60.5f) };
+            var cells = new System.Collections.Generic.List<int>();
+            Assert.True(sim.World.BeltCells(pts, cells));
+            var r = sim.Apply(new PlaceBelt(pts) { PressedOn = 0, ReleasedOn = 0 });
+            Assert.True(r.Ok, r.ToString());
+            int Laid()
+            {
+                int n = 0;
+                foreach (int c in cells) for (int p = 0; p < sim.World.BeltPieces.High; p++) if (sim.World.BeltPieces.IsAlive(p) && sim.World.BeltPieces.Items[p].Cell == c) { n++; break; }
+                return n;
+            }
+            if (!whole) { for (int t = 0; t < 20 * 5; t++) sim.Tick(); Assert.True(Laid() < cells.Count, "26: cut to the stretch in range"); return; }
+            Assert.Equal(Reasons.WalkToBuild, r.Reason);
+            for (int t = 0; t < 20 * 90 && sim.State.BuildQueue.Count > 0; t++) sim.Tick();
+            Assert.Empty(sim.State.BuildQueue);
+            Assert.Equal(cells.Count, Laid());
+            var w = sim.World;
+            int first = Enumerable.Range(0, w.BeltPieces.High).First(p => w.BeltPieces.IsAlive(p) && w.BeltPieces.Items[p].Cell == cells[0]);
+            int last = Enumerable.Range(0, w.BeltPieces.High).First(p => w.BeltPieces.IsAlive(p) && w.BeltPieces.Items[p].Cell == cells[cells.Count - 1]);
+            int wood = sim.State.ItemIndex("wood");
+            bool arrived = false;
+            for (int t = 0; t < 20 * 90 && !arrived; t++)
+            {
+                if (t % 10 == 0) w.AppendItem(first, wood, 0f);
+                sim.Tick();
+                arrived = w.BeltPieces.Items[last].ItemCount > 0;
+            }
+            Assert.True(arrived, "wood runs the whole line: its stretches joined as one");
+        }
     }
 }

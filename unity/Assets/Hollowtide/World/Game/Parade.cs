@@ -2222,13 +2222,15 @@ namespace Hollowtide.World
             if (flew) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-ballista-bolt-in-flight.png")); yield return new WaitForEndOfFrame(); }
             int pierced = 0, rests = 0;
             void OnP(int en, int place, int shooter, Vector3 at) { if (shooter == ballista) pierced++; }
-            void OnR(int shooter, Vector3 at, bool air) { if (shooter == ballista) rests++; }
+            Vector3 restAt = default;
+            void OnR(int shooter, Vector3 at, bool air) { if (shooter == ballista) { rests++; restAt = at; } }
             FeelHooks.Pierced += OnP; FeelHooks.BoltRest += OnR;
             Check("the ballista shoots a bolt at the bats", flew, flew ? "a bolt in flight, pictured" : $"no bolt within 30 s (bolt kind {boltKind})");
             // A bolt through the bats (sim 73303ef: Pierced per body, BoltRest at its end) and stuck in the ground, pictured 0.4 s after.
             var shots = Object.FindFirstObjectByType<ProjectileRenderer>();
             int stuck0 = shots != null ? shots.BoltsStuck : 0;
             yield return WaitFor(() => rests > 0, 30f);
+            if (rests > 0) { rig.Yaw = 0f; rig.Jump(restAt, 12f); }   // 16:43 run: the camera stayed on the base and missed the bolt
             yield return WaitFor(() => shots != null && shots.BoltsStuck > stuck0, 3f);
             if (shots != null && shots.BoltsStuck > stuck0)
             {

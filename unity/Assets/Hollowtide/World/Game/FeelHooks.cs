@@ -30,6 +30,27 @@ namespace Hollowtide.World
         // splinters and drop per body. World: the bolt going on through them and sticking in the ground (ProjectileRenderer).
         public static event Action<int, int, int, Vector3> Pierced;
         public static event Action<int, Vector3, bool> BoltRest;
+
+        // 17 Nov (feel, the ballista's pierce): push one crowd enemy's drawn body along dir by metres and back, over seconds: out in the
+        // first 30 percent, back in the rest, so it always ends where the sim has it. Only the drawing moves. A new shove replaces one under
+        // way on the same body.
+        struct Shove { public int gen; public Vector2 dir; public float metres, start, seconds; }
+        static readonly Dictionary<int, Shove> shoves = new Dictionary<int, Shove>();
+        public static void CrowdShove(int enemyId, Vector3 dir, float metres, float seconds)
+        {
+            if (!SimIds.IsEnemy(enemyId) || seconds <= 0f) return;
+            var d = new Vector2(dir.x, dir.z); if (d.sqrMagnitude < 1e-6f) return;
+            shoves[SimIds.Slot(enemyId)] = new Shove { gen = enemyId >> 20, dir = d.normalized, metres = metres, start = Time.time, seconds = seconds };
+        }
+        // The crowd's offset for a body this frame (map metres), zero when none.
+        public static Vector2 ShoveOffset(int slot, int generation)
+        {
+            if (shoves.Count == 0 || !shoves.TryGetValue(slot, out var sh)) return Vector2.zero;
+            float k = (Time.time - sh.start) / sh.seconds;
+            if (k >= 1f || sh.gen != generation) { shoves.Remove(slot); return Vector2.zero; }
+            float a = k < 0.3f ? 1f - (1f - k / 0.3f) * (1f - k / 0.3f) : 1f - Mathf.SmoothStep(0f, 1f, (k - 0.3f) / 0.7f);
+            return sh.dir * sh.metres * a;
+        }
         // A building made an item (a drill, a refiner, a fletcher). (building id, item, building position)
         public static event Action<int, string, Vector3> BuildingProduced;
         // An item really left a maker's or extractor's out stock onto a belt, fork or building (sim's ItemOut, 10 Nov):

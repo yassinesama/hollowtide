@@ -432,6 +432,7 @@ namespace Hollowtide.World
                     y = Mathf.Lerp(p.Y[slot], y, alpha);
                     face = Mathf.LerpAngle(p.Facing[slot], face, alpha);
                 }
+                if (!UseUnits) { var shove = FeelHooks.ShoveOffset(slot, c.Generation[slot]); x += shove.x; y += shove.y; }   // feel's pierce shove (17 Nov)
                 if (!view.Contains(new Vector2(x, y))) continue;
                 if (HideInFog && !FogRenderer.Revealed(cur, x, y)) continue;
                 var look = Looks[kind];

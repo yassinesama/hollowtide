@@ -163,9 +163,19 @@ namespace Hollowtide.Bridge
                 catch (Exception e) { Answer(id, "refused", $"night {n} could not be read from the map: {e.Message}"); return; }
                 if (wave == null) { Answer(id, "refused", $"the map has no night {n} in its waves"); return; }
             }
-            r.Ask(() => r.Sim is RealSim real && real.Sim != null ? (object)real.Sim.Apply(new Hollowtide.Game.RetryNight(wave)) : null,
+            // 16 Nov, sim asked (the 1e69c97 retry came back on attempt 1 with the old wave): the sim's attempt and tick right after
+            // Apply on its thread, and again in the callback, with which sim object each read.
+            r.Ask(() =>
+                {
+                    if (!(r.Sim is RealSim real) || real.Sim == null) return null;
+                    var before = real.Sim.TickCount;
+                    var x = real.Sim.Apply(new Hollowtide.Game.RetryNight(wave));
+                    Debug.Log($"live link: retry applied on sim #{real.Sim.GetHashCode()}: ok {x.Ok} {x.Reason}, tick {before} then {real.Sim.TickCount}, attempt {real.Sim.State.NightAttempt}");
+                    return (object)x;
+                },
                 res =>
                 {
+                    if (r.Sim is RealSim rs && rs.Sim != null) Debug.Log($"live link: retry callback on sim #{rs.Sim.GetHashCode()}: tick {rs.Sim.TickCount}, attempt {rs.Sim.State.NightAttempt} (read off the sim's thread)");
                     if (res is Hollowtide.Game.Result x && x.Ok) { Answer(id, "done", wave != null ? "the night starts again from its dusk with the saved wave" : "the night starts again from its dusk"); r.SetSpeed(Mathf.Max(1, r.Speed)); }
                     else Answer(id, "refused", res is Hollowtide.Game.Result y ? "the game refused: " + y.Reason : "no game running");
                 });

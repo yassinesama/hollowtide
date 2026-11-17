@@ -19,6 +19,9 @@ namespace Hollowtide.Bridge
         public ulong Seed => Log.Seed;
         public int Ring => Log.Ring;
         public bool Tutorial => Log.Tutorial;
+        // 16 Nov: the guided game a tutorial log plays: its own id when the log names one, else the guided map's name ("maps/guided-wood"
+        // plays "guided-wood"), so a bench's guided run replays the same game on screen.
+        public string GuidedId => Log.GuidedId ?? (Log.Tutorial && Log.Map != null && Log.Map.Replace("\\", "/").Contains("guided-") ? System.IO.Path.GetFileNameWithoutExtension(Log.Map) : null);
         public int CommandCount => Log.Commands.Count;
         public IReadOnlyList<string> Problems => Log.Problems;
         // The assertions in words, and the tick the test ended on (0 when the file does not say).

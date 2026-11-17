@@ -127,6 +127,7 @@ namespace Hollowtide.World
             }
             // A plain launch is the normal game; -tutorial starts First Night, for scripts.
             UiGameBridge.TutorialRun = Array.IndexOf(cmd, "-tutorial") >= 0 || (replay != null && replay.Tutorial);
+            if (replay != null && replay.Tutorial && replay.GuidedId != null) UiGameBridge.GuidedRunId = replay.GuidedId;   // a guided run's replay plays that guided game
             if (UiGameBridge.TutorialRun && map == null) runner.MapName = GameMaps.Tutorial;   // First Night stays on its own map
             var allContent = ContentSource.LoadAll();
             // A plain launch opens on the start menu (design, 11 Nov): nothing resumes by itself, since replaying a

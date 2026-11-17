@@ -318,6 +318,7 @@ namespace Hollowtide.World
                     WardenSpin(prev, cur);
                     PlayEvents(prev, cur);
                     Light(cur);
+                    PropLayer.Pulse();   // the bone turrets' glow breathes
                     if (Follow) FollowAction(cur);
                     break;
             }

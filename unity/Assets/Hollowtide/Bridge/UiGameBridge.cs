@@ -160,7 +160,7 @@ namespace Hollowtide.Bridge
                     made.cookingUnit = answer.CookUnit >= 0 ? Name(runner.Sim.UnitNames, answer.CookUnit) : null;
                     made.progress = answer.Progress; made.secondsLeft = answer.SecondsLeft;
                     foreach (var m in answer.Missing) made.missing[Name(runner.Sim.ItemNames, m.Item)] = m.Short;
-                    foreach (var r in answer.Rates) made.rates.Add(new UiItemRate { item = Name(runner.Sim.ItemNames, r.Item), madePerMinute = r.MadePerMinute, neededPerMinute = r.NeededPerMinute, plainMadePerMinute = r.MadePerMinute / Mathf.Max(0.01f, answer.RateScale) });
+                    foreach (var r in answer.Rates) made.rates.Add(new UiItemRate { item = Name(runner.Sim.ItemNames, r.Item), madePerMinute = r.MadePerMinute, neededPerMinute = r.NeededPerMinute, plainMadePerMinute = r.MadePerMinute / Mathf.Max(0.01f, answer.RateScale), ratedMadePerMinute = r.RatedMadePerMinute, ratedNeededPerMinute = r.RatedNeededPerMinute });   // 16 Nov, sim 4c0b10a: at full speed, shown first
                     // The ember tree on it (11 Nov): the techs that boost it, and the tower's numbers without them.
                     made.boosts.AddRange(answer.Boosts);
                     if (answer.Tower) { made.plainRange = ts.Range - answer.RangeAdd; made.plainShotsPerMinute = ts.ShotsPerMinute * answer.ReloadScale; }

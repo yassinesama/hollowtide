@@ -76,6 +76,17 @@ namespace Hollowtide.World
         };
         static Texture hexTexture;
 
+        // The bone turrets' glow: one material of its own (not the shared boss glow), its emission breathed gently by Pulse.
+        static Material turretGlow;
+        static Material TurretGlow() => turretGlow ??= new Material(WorldKit.SharedToon(new Color(0.45f, 0.8f, 1f), null, 0f, new Color(0.4f, 0.75f, 1.4f))) { name = "bone turret glow", enableInstancing = true };
+        /// <summary>Once a frame from the world: the turret glow breathes between 70 and 130 percent, about every 2.5 s.</summary>
+        public static void Pulse()
+        {
+            if (turretGlow == null) return;
+            float k = 1f + 0.3f * Mathf.Sin(Time.time * 2.5f);
+            turretGlow.SetColor("_EmissionColor", new Color(0.4f, 0.75f, 1.4f) * k);
+        }
+
         // 16 Nov, the abbey sketch's "colossal stone saint": the robed skeleton mage (Characters/Skeleton_Mage, the KayKit pack),
         // its hood reading as a robe from above, baked once into a still mesh at map build and drawn in stone grey, 9 m tall.
         static Kind Saint()
@@ -150,6 +161,9 @@ namespace Hollowtide.World
                 if (tex != null) tex.filterMode = FilterMode.Point;
                 Material mat;
                 if (pine) { leaf ??= new Material(WorldKit.SharedToon(Color.white, tex, 3f)) { name = "rim pine (season)", enableInstancing = true }; mat = leaf; }
+                // 16 Nov, shift-feel's bone turrets (the enemy's towers at the rifts, art only): the bosses' pale bone, and their
+                // blue glow on every "_glow" part (BossLook's glow colours).
+                else if (file.StartsWith("bone_")) mat = mf.name.EndsWith("_glow") ? TurretGlow() : WorldKit.SharedToon(new Color(0.93f, 0.89f, 0.8f), null, 3f);
                 else mat = WorldKit.SharedToon(Color.white, tex, 3f);
                 var batch = new InstancedBatch(mf.sharedMesh, mat, true);
                 k.More.Add((batch, Matrix4x4.Scale(Vector3.one * fit) * prefab.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix));

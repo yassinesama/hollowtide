@@ -119,6 +119,7 @@ namespace Hollowtide.World
                 "baselooks" => BaseLooksScene(),
                 "abbeydecor" => AbbeyDecorScene(),
                 "forms" => FormsScene(),
+                "rampcheck" => RampCheckScene(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);
@@ -2086,6 +2087,72 @@ namespace Hollowtide.World
             var hud = Object.FindFirstObjectByType<HollowtideUI>();
             Check("the end of night panel showed", ui.State.nightResult != null && ui.State.nightResult.attempt == 2, $"state nightResult {(ui.State.nightResult == null ? "none" : $"night {ui.State.nightResult.night} attempt {ui.State.nightResult.attempt}")}");
         }
+        // rampcheck -map maps/abbey (16 Nov, his picture of the hook plateau: the hero stepped on from the side and jumped metres
+        // up, and the sides looked like a green wall): says what the world built for each plateau (its drawn rims, their points,
+        // how many edges are ramp), then walks the hero from the clearing up the ramp onto the top and pictures him halfway up,
+        // with his drawn height against the ground's there, and the plateau's sides from play height.
+        IEnumerator RampCheckScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/rampcheck" : "../../../../Logs/rampcheck");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5, 30f);
+            var map = runner.Map;
+            if (map == null || map.Plateaus.Count == 0) { Check("a plateau on the map", false, "none"); yield break; }
+            Debug.Log($"parade {scene}: {map.Plateaus.Count} plateaus, {Ground.Rims.Count} drawn rims, sim grid {(map.GridLevel != null ? map.GridLevel.Length : 0)} cells of {map.GridCell} m, ramp rises {(map.GridRampRise != null ? map.GridRampRise.Length : 0)}");
+            foreach (var rim in Ground.Rims)
+            {
+                int rampEdges = 0; foreach (var r in rim.RampAfter) if (r) rampEdges++;
+                Debug.Log($"parade {scene}: rim of plateau {rim.Plateau}: {rim.Points.Count} points, {rampEdges} ramp edges");
+            }
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig == null) { Check("camera", false, "none"); yield break; }
+            CameraRig.NoInput = true; rig.Locked = false;
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugHeroGodMode { on = true }, "hero immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            foreach (var cv in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) cv.enabled = false;
+            ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+            var (poly, ramps) = map.Plateaus[0];
+            float cx = 0f, cy = 0f; foreach (var (x, y) in poly) { cx += x; cy += y; } cx /= poly.Count; cy /= poly.Count;
+            IEnumerator Shot(string name, Vector3 at, float dist, float yaw)
+            {
+                rig.Yaw = yaw; rig.Jump(at, dist);
+                for (int f = 0; f < 25; f++) yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
+                yield return new WaitForEndOfFrame();
+                for (int f = 0; f < 5; f++) yield return null;
+                Debug.Log($"parade {scene}: picture {name}");
+            }
+            yield return Shot("1-plateau-play-height", WorldKit.ToWorld(cx, cy), 40f, 0f);
+            yield return Shot("2-plateau-side-close", WorldKit.ToWorld(cx, cy), 18f, 90f);
+            // The hero to the plateau's middle: the sim walks him round to the ramp.
+            Send(new HeroMove { pos = new Vector2(cx, cy) }, "hero up");
+            float top = Ground.PlateauHeight, best = 99f; bool half = false;
+            float until = Time.realtimeSinceStartup + 40f;
+            while (Time.realtimeSinceStartup < until)
+            {
+                var c = Cur;
+                float g = Ground.At(c.HeroX, c.HeroY);
+                if (!half && g > top * 0.35f && g < top * 0.65f)
+                {
+                    half = true;
+                    Pause();
+                    var hero = WorldKit.ToWorld(c.HeroX, c.HeroY);
+                    Debug.Log($"parade {scene}: hero halfway up at ({c.HeroX:0.0}, {c.HeroY:0.0}), ground {g:0.00} m");
+                    yield return Shot("3-hero-halfway-up-the-ramp", hero, 12f, 300f);
+                    ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+                }
+                if (Vector2.Distance(new Vector2(c.HeroX, c.HeroY), new Vector2(cx, cy)) < 1f) break;
+                yield return null;
+            }
+            var e = Cur;
+            Debug.Log($"parade {scene}: hero at ({e.HeroX:0.0}, {e.HeroY:0.0}), ground there {Ground.At(e.HeroX, e.HeroY):0.00} m");
+            Check("the hero went up the ramp", half, half ? "pictured halfway" : "never between a third and two thirds of the plateau's height");
+            yield return Shot("4-hero-on-top", WorldKit.ToWorld(e.HeroX, e.HeroY), 16f, 300f);
+        }
+
         // forms -map maps/abbey (16 Nov, monster forms; design: "the form must read from PLAY HEIGHT on the abbey at real night"):
         // the same group of 12 runners in the clearing at full night, pictured from his play height as a night, a full moon and a blood
         // moon body (CrowdRenderer.FormOverride: the sim gives one form a night), then the three side by side, then one close from
@@ -2192,6 +2259,21 @@ namespace Hollowtide.World
             yield return Shot("4-from-the-fire-south", hearth, 40f, 180f);
             yield return Shot("5-from-the-fire-west", hearth, 40f, 270f);
             yield return Shot("6-wide", hearth, 95f, 0f);
+            // The bone turrets at each rift, from play height at night (design: "pictures from play height at night").
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+            yield return new WaitForSeconds(1f);
+            Pause();
+            yield return new WaitForSeconds(4f);   // the light eases to night on the screen's clock
+            if (runner.Map != null)
+                for (int r = 0; r < runner.Map.Rifts.Count; r++)
+                {
+                    var (rid, rx, ry) = runner.Map.Rifts[r];
+                    var toward = new Vector2(Cur.HearthX - rx, Cur.HearthY - ry).normalized;
+                    var at = WorldKit.ToWorld(rx + toward.x * 6f, ry + toward.y * 6f);
+                    yield return Shot($"7-bone-turrets-{rid}-night", at, 40f, Mathf.Atan2(-toward.x, -toward.y) * Mathf.Rad2Deg);
+                    yield return Shot($"8-bone-turrets-{rid}-night-close", at, 16f, Mathf.Atan2(-toward.x, -toward.y) * Mathf.Rad2Deg);
+                }
             Check("decoration pictured", System.IO.File.Exists(System.IO.Path.Combine(dir, "6-wide.png")), dir);
         }
 

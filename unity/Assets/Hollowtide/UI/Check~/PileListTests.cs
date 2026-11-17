@@ -48,7 +48,7 @@ namespace Hollowtide.UI.Check
         }
 
         // Pickers never move (11 Nov).
-        static readonly List<string> Catalog = new List<string> { "wood", "stone", "block", "iron_ore", "iron", "coal", "arrow", "iron_arrow", "fire_pot", "frost_crystal", "relic" };
+        static readonly List<string> Catalog = new List<string> { "wood", "stone", "block", "iron_ore", "iron", "coal", "arrow", "iron_arrow", "stone_arrow", "copper", "relic" };
 
         [Fact]
         public void Items_group_by_resource_type()
@@ -57,7 +57,7 @@ namespace Hollowtide.UI.Check
             Assert.Equal(PileList.Group.Raw, PileList.GroupOf("coal"));
             Assert.Equal(PileList.Group.Refined, PileList.GroupOf("block"));
             Assert.Equal(PileList.Group.Ammo, PileList.GroupOf("iron_arrow"));
-            Assert.Equal(PileList.Group.Ammo, PileList.GroupOf("fire_pot"));
+            Assert.Equal(PileList.Group.Ammo, PileList.GroupOf("stone_arrow"));
             Assert.Equal(PileList.Group.Other, PileList.GroupOf("relic"));
         }
 
@@ -69,7 +69,7 @@ namespace Hollowtide.UI.Check
             var after = PileList.Slots(Catalog, null);
             Assert.Equal(before, after);
             // Raw first, then refined, ammo, other, each in catalog order.
-            Assert.Equal(new[] { "wood", "stone", "iron_ore", "coal", "frost_crystal", "block", "iron", "arrow", "iron_arrow", "fire_pot", "relic" }, before.ConvertAll(x => x.item));
+            Assert.Equal(new[] { "wood", "stone", "iron_ore", "coal", "copper", "block", "iron", "arrow", "iron_arrow", "stone_arrow", "relic" }, before.ConvertAll(x => x.item));
             // An item content adds later takes a slot at the end: nothing before it moves.
             var grown = PileList.Slots(Catalog, new List<string> { "zinc" });
             for (int i = 0; i < before.Count; i++) Assert.Equal(before[i], grown[i]);

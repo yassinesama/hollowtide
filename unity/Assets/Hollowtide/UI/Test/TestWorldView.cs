@@ -21,7 +21,7 @@ namespace Hollowtide.UI.Test
         static readonly Dictionary<string, Color> NodeColors = new Dictionary<string, Color>
         {
             { "woods", new Color(0.18f, 0.42f, 0.16f) }, { "quarry", new Color(0.6f, 0.6f, 0.62f) }, { "iron", new Color(0.55f, 0.3f, 0.2f) },
-            { "coal", new Color(0.12f, 0.12f, 0.14f) }, { "lapis", new Color(0.2f, 0.35f, 0.85f) }, { "copper", new Color(0.85f, 0.45f, 0.15f) },
+            { "coal", new Color(0.12f, 0.12f, 0.14f) }, { "copper", new Color(0.85f, 0.45f, 0.15f) },
         };
 
         GameObject Prim(PrimitiveType t, Color c, string name)

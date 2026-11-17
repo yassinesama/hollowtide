@@ -43,7 +43,7 @@ namespace Hollowtide.UI
         public enum Group { Raw, Refined, Ammo, Other }
         public static readonly string[] GroupNames = { "Raw", "Refined", "Ammo", "Other" };
 
-        static readonly HashSet<string> RawItems = new HashSet<string> { "wood", "stone", "coal", "copper", "lapis", "silver", "gold", "sand", "clay", "frost_crystal" };
+        static readonly HashSet<string> RawItems = new HashSet<string> { "wood", "stone", "coal", "copper", "silver", "gold", "sand", "clay" };
         static readonly HashSet<string> RefinedItems = new HashSet<string> { "block", "iron", "steel", "glass", "brick" };
 
         // Which group an item sits in: raw (wood, stone, ores, coal), refined (blocks, iron),

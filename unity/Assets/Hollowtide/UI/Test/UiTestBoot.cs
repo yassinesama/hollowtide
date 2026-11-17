@@ -636,15 +636,15 @@ namespace Hollowtide.UI.Test
             // 1b. The towers' list going up from their button: the catapult one level away and grey,
             // the light tower further and absent, the pile short for some.
             ui.Catalog.Row("catapult").level = 3;
-            ui.Catalog.Row("holy_tower").level = 4;
+            ui.Catalog.Row("tesla_tower").level = 4;
             yield return Frames(2);   // the button leaves the locked catapult first
             ui.ShowBarList("arrow_tower");
             yield return Frames(2);
             yield return Shot(dir, "ui-01b-group-list.png");
             ui.CloseBarList();
-            Debug.Log("ui shot: list keeps next level, hides further: " + (ui.Catalog.MemberKinds("Towers").Contains("catapult") && !ui.Catalog.MemberKinds("Towers").Contains("holy_tower")));
+            Debug.Log("ui shot: list keeps next level, hides further: " + (ui.Catalog.MemberKinds("Towers").Contains("catapult") && !ui.Catalog.MemberKinds("Towers").Contains("tesla_tower")));
             ui.Catalog.Row("catapult").level = 1;
-            ui.Catalog.Row("holy_tower").level = 1;
+            ui.Catalog.Row("tesla_tower").level = 1;
 
             // 1b2. Walls only one level away: a grey button with its list. Refine further: a grey button, no list.
             var farWalls = ui.Catalog.rows.FindAll(r => r.group == "Walls");
@@ -1219,7 +1219,7 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "ui-07c-unloader-picked.png");
             ui.Select(0);
 
-            // 8. Carrying 10 coal, the mouse over the empty flame tower says what a right click does.
+            // 8. Carrying 10 coal, the mouse over the empty catapult says what a right click does.
             game.Send(new HeroLoad { storehouseId = store.id, item = "coal" }, null);
             game.Answer(true);
             game.Send(new HeroMove { pos = new Vector2(7, 11) }, null);
@@ -1778,12 +1778,12 @@ namespace Hollowtide.UI.Test
             Debug.Log("ui shot: boss dusk wakes '" + ui.BannerWakes + "'");
             yield return Shot(dir, "ui-09-dusk.png");
 
-            // 10. Night: enemies, the empty flame tower alarm, a selected tower with its target rule,
+            // 10. Night: enemies, the empty catapult alarm, a selected tower with its target rule,
             //    the mouse over the arrow tower saying how well it is fed.
             focus = new Vector3(0, 0, 6);
             game.SetPhase(UiPhase.Night, 95f);
             for (int i = 0; i < 8; i++) game.AddEnemy(i % 4 == 0 ? "ice_elemental" : "runner", new Vector2(-6 + i * 2.2f, 24 + (i % 3)), 10 + i * 2.5f, 30);
-            ui.Select(game.State.buildings.Find(b => b.kind == "frost_tower").id);
+            ui.Select(game.State.buildings.Find(b => b.kind == "ballista_mast").id);
             yield return Frames(2); // let the camera come back before aiming the mouse
             Mouse(new Vector2(2, 12));
             yield return new WaitForSeconds(3.8f);

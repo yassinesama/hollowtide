@@ -43,8 +43,8 @@ namespace Hollowtide.UI.Test
         static readonly Dictionary<string, int> TilesOf = new Dictionary<string, int>
         {
             ["lumber_camp"] = 2, ["mine"] = 2, ["unloader"] = 2,
-            ["arrow_tower"] = 2, ["flame_tower"] = 2, ["frost_tower"] = 2, ["tesla_tower"] = 2, ["holy_tower"] = 2,
-            ["mason"] = 3, ["forge"] = 3, ["kiln"] = 3, ["combiner"] = 3, ["pot_maker"] = 3, ["barracks"] = 3, ["catapult"] = 3,
+            ["arrow_tower"] = 2, ["tesla_tower"] = 2,
+            ["mason"] = 3, ["forge"] = 3, ["combiner"] = 3, ["barracks"] = 3, ["catapult"] = 3,
             ["storehouse"] = 4,
         };
 
@@ -214,7 +214,7 @@ namespace Hollowtide.UI.Test
             s.embers = 2;   // two embers to spend, so the tree shows a choice
             s.clock.day = 2; s.clock.phase = UiPhase.Day; s.clock.secondsLeftInPhase = 74f; s.clock.speed = 1;
             s.clock.seasonName = "summer"; s.clock.seasonCount = 4; s.clock.nightCount = 12;
-            foreach (var (k, n) in new[] { ("wood", 120), ("stone", 18), ("iron", 30), ("iron_ore", 6), ("coal", 12), ("lapis", 9), ("arrow", 40) }) s.pile[k] = n;
+            foreach (var (k, n) in new[] { ("wood", 120), ("stone", 18), ("iron", 30), ("iron_ore", 6), ("coal", 12), ("copper", 9), ("arrow", 40) }) s.pile[k] = n;
             s.hearthfire = new UiHearthfire { id = nextId++, pos = Vector2.zero, level = 2, lit = true, hp = 100, maxHp = 100 };
             FireNumbers();
             // A map for the minimap: 120 m square, a lake in the west, rock in the south east,
@@ -238,7 +238,7 @@ namespace Hollowtide.UI.Test
             s.hero = new UiHero { id = HeroId, pos = new Vector2(3, -3), hp = 80, maxHp = 100, stackMax = 10 };
             s.spawnRates["runner"] = 30;
 
-            Node("woods", -11, 5, 3f); Node("quarry", 9, 9, 2.5f); Node("iron", 13, -7, 2f); Node("coal", -8, -11, 2f); Node("lapis", -17, -4, 2f);
+            Node("woods", -11, 5, 3f); Node("quarry", 9, 9, 2.5f); Node("iron", 13, -7, 2f); Node("coal", -8, -11, 2f); Node("copper", -17, -4, 2f);
 
             // On one metre tiles: a 2 or 4 tile building centres on a tile corner (whole numbers), a 3
             // tile one and a belt on a tile centre (halves).
@@ -246,13 +246,13 @@ namespace Hollowtide.UI.Test
             var forge = Building("forge", 13.5f, 0.5f);
             var tower = Building("arrow_tower", 2, 12); Hopper(tower, "arrow", 7); tower.fedPercent = 64;
             tower.moreHoppers.Add(new UiHopper { item = "iron_arrow", count = 4, max = 10 });
-            tower.moreHoppers.Add(new UiHopper { item = "fire_arrow", count = 6, max = 10 });
+            tower.moreHoppers.Add(new UiHopper { item = "stone_arrow", count = 6, max = 10 });
             tower.lastAmmo = "iron_arrow";   // it just shot a husk
-            var flame = Building("flame_tower", 9, 14); Hopper(flame, "coal", 0); flame.fedPercent = 0; flame.accepts.Add("coal");
+            var flame = Building("catapult", 9, 14); Hopper(flame, "stone", 0); flame.fedPercent = 0; flame.accepts.Add("stone");   // the empty tower
             flame.light = UiLight.Red; flame.lightReason = "EmptyShots";
-            var frost = Building("frost_tower", -6, 13); Hopper(frost, "lapis", 10); frost.fedPercent = 100; frost.targetRule = UiTargetRule.Strongest;
+            var frost = Building("ballista_mast", -6, 13); Hopper(frost, "iron_arrow", 10); frost.fedPercent = 100; frost.targetRule = UiTargetRule.Strongest;
             var store = Building("storehouse", -4, -7);
-            store.arriving.Add("coal");   // a coal belt ends here while the flame tower is empty
+            store.arriving.Add("stone");   // a stone belt ends here while the catapult is empty
             var unloader = Building("unloader", -1, -7); unloader.stall = "nothing_picked";
             unloader.light = UiLight.Red; unloader.lightReason = "NothingPicked";
             var ruin = Building("arrow_tower", -12, 0); ruin.wrecked = true; ruin.hp = 0; Hopper(ruin, null, 0);
@@ -1327,7 +1327,7 @@ namespace Hollowtide.UI.Test
             {
                 refillTimer = 2f;
                 foreach (var b in s.buildings)
-                    if (b.hasHopper && b.kind != "flame_tower" && b.hopper.count < b.hopper.max) { b.hopper.count++; s.stats["itemsProduced"]++; }
+                    if (b.hasHopper && b.kind != "catapult" && b.hopper.count < b.hopper.max) { b.hopper.count++; s.stats["itemsProduced"]++; }
             }
 
             if (c.phase != UiPhase.Night) return;

@@ -65,7 +65,7 @@ namespace Hollowtide.UI.Check
                     Same(want, GhostArrows.ForAxis(ins, outs, rot));
                 }
             }
-            Assert.True(makers >= 5);
+            Assert.True(makers >= 4);   // sawmill, mason, forge, combiner (kiln and pot maker left, content 07eda86)
         }
 
         [Fact]

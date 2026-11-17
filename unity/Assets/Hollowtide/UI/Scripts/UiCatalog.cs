@@ -270,15 +270,10 @@ namespace Hollowtide.UI
             Item("iron", "iron", "#5b6b7d");
             Item("coal", "coal", "#2a2a2e");
             Item("copper", "copper", "#d9792b");
-            Item("lapis", "lapis", "#2f5fd0");
             Item("silver", "silver", "#e5e7eb");
             Item("arrow", "arrows", "#c9a25a");
             Item("stone_arrow", "stone arrows", "#a3a8ad");   // content items.json, made by the mason line (9 Nov)
             Item("iron_arrow", "iron arrows", "#7f8fa3");
-            Item("fire_arrow", "fire arrows", "#ef5a2a");
-            Item("frost_crystal", "frost crystal", "#7fd8ff");
-            Item("fire_pot", "fire pots", "#c2410c");
-            Item("ice_pot", "ice pots", "#93c5fd");
 
             void Enemy(string id, string name, string col) { c.enemyColors[id] = Hex(col); c.enemyNames[id] = name; c.enemyOrder.Add(id); }
             Enemy("runner", "runners", "#e5e0d0");
@@ -302,7 +297,7 @@ namespace Hollowtide.UI
             c.enemyNotes["husk"] = "only iron arrows hurt it";
             c.duskWarnings["ember_drake"] = "Something that breathes fire is coming. Wooden walls will burn, stone will hold";
             // Placeholder rings for the admin panel, the bridge overwrites them from content.
-            foreach (var k in new[] { "copper", "silver", "frost_crystal", "fire_pot", "ice_pot", "iron_arrow", "fire_arrow", "iron_ore", "iron", "coal", "lapis" }) c.rings[k] = 1;
+            foreach (var k in new[] { "copper", "silver", "iron_arrow", "iron_ore", "iron", "coal" }) c.rings[k] = 1;
             foreach (var k in new[] { "bat", "fire_elemental", "ice_elemental", "husk", "ghost", "golem", "rift_mother" }) c.rings[k] = 1;
             foreach (var k in new[] { "archer", "knight" }) c.rings[k] = 2;
             c.rings["pyromancer"] = 3;

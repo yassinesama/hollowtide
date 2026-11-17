@@ -25,9 +25,8 @@ namespace Hollowtide.UI.Test
             E("forge", "Iron forge", "refine", "refiner", 3, 1, 15),
             E("storehouse", "Storehouse", "store", "storehouse", 1, 0, 20), E("unloader", "Unloader", "store", "unloader", 1, 0, 12),
             E("arrow_tower", "Arrow tower", "towers", "tower", 1, 0, 10), E("ballista_mast", "Ballista", "towers", "tower", 1, 1, 40),
-            E("catapult", "Catapult", "towers", "tower", 2, 2, 35), E("flame_tower", "Flame tower", "towers", "tower", 3, 1, 20),
-            E("frost_tower", "Frost tower", "towers", "tower", 4, 1, 20), E("tesla_tower", "Lightning tower", "towers", "tower", 4, 2, 30),
-            E("holy_tower", "Light tower", "towers", "tower", 5, 3, 35), E("barracks", "Barracks", "towers", "barracks", 3, 2, 50),
+            E("catapult", "Catapult", "towers", "tower", 2, 2, 35), E("tesla_tower", "Lightning tower", "towers", "tower", 4, 2, 30),
+            E("barracks", "Barracks", "towers", "barracks", 3, 2, 50),
             E("palisade", "Wooden wall", "walls", null, 1, 0, 2, null, true), E("gate", "Gate", "walls", null, 1, 0, 10, null, true, true),
             E("stone", "Stone wall", "walls", null, 2, 0, 3, null, true), E("gate_stone", "Stone gate", "hidden", null, 2, 0, 5, null, true, true),
         };

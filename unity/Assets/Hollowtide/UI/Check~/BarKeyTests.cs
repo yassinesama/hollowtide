@@ -81,9 +81,9 @@ namespace Hollowtide.UI.Check
         }
 
         // Reached through their group's number only (Yassine, 7 Nov).
-        static readonly string[] NoLetter = { "arrow_tower", "flame_tower", "frost_tower", "tesla_tower", "holy_tower", "catapult", "ballista_mast", "harpoon_pier", "belt_water", "belt_overflow", "palisade", "stone", "mason", "sawmill" };   // sawmill back 17 Nov: every letter is taken, its group number and second pick reach it
+        static readonly string[] NoLetter = { "arrow_tower", "tesla_tower", "catapult", "ballista_mast", "belt_water", "belt_overflow", "palisade", "stone", "mason", "sawmill" };   // sawmill back 17 Nov: every letter is taken, its group number and second pick reach it
 
-        static readonly string[] Towers = { "arrow_tower", "flame_tower", "frost_tower", "tesla_tower", "holy_tower", "catapult" };
+        static readonly string[] Towers = { "arrow_tower", "ballista_mast", "catapult", "tesla_tower" };
         static readonly string[] Walls = { "palisade", "stone", "gate" };
         static readonly string[] Belts = { "belt", "belt_junction", "belt_overflow", "belt_water" };
 
@@ -178,7 +178,7 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void A_button_shows_the_best_unlocked_until_one_is_used()
         {
-            Assert.Equal("holy_tower", BarGroups.Current("Towers", Towers, k => true, null, Level));
+            Assert.Equal("tesla_tower", BarGroups.Current("Towers", Towers, k => true, null, Level));
             Assert.Equal("stone", BarGroups.Current("Walls", Walls, k => true, null, Level));
             Assert.Equal("palisade", BarGroups.Current("Walls", Walls, k => k != "stone", null, Level));
             Assert.Equal("gate", BarGroups.Current("Walls", Walls, k => k == "gate", null, Level));

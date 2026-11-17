@@ -33,6 +33,9 @@ namespace Hollowtide.Bridge
             public float DaySize = 1f, NightSize = 1f;
             // Sim 19c584d (ui a3bc99a): the tutorial helper's place, where the unit pointed at must go (the snapshot does not carry it).
             public bool TutHasPlace; public float TutPlaceX, TutPlaceY;
+            // Sim 338ab6d (rules 25): far orders the hero walks to, in order, and whether he is walking to the first.
+            public List<Hollowtide.UI.UiQueuedBuild> BuildQueue = new List<Hollowtide.UI.UiQueuedBuild>();
+            public bool WalkingToBuild;
             public float Seconds;
             // 16 Nov, the abbey without end (sim a6de28c): nights survived so far, and the run's score once the run is over (null before).
             public int NightsSurvived;
@@ -85,6 +88,21 @@ namespace Hollowtide.Bridge
             Part("sizes", () => { c.DaySize = st.DaySize; c.NightSize = st.NightSize; });
             Part("tutorial place", () => { var tv = st.Tutorial; if (tv != null) { c.TutHasPlace = tv.HasPlace; c.TutPlaceX = tv.Place.x; c.TutPlaceY = tv.Place.y; } });
             Part("capped", () => Capped(real, st));
+            Part("build queue", () =>
+            {
+                c.WalkingToBuild = st.WalkingToBuild;
+                foreach (var q in st.BuildQueue)
+                {
+                    var u = new Hollowtide.UI.UiQueuedBuild { spot = new UnityEngine.Vector2(q.Pos.x, q.Pos.y) };
+                    switch (q.Command)
+                    {
+                        case Hollowtide.Game.PlaceBuilding pb: u.kind = pb.Kind; u.pos = new UnityEngine.Vector2(pb.Pos.x, pb.Pos.y); u.rotation = pb.Rotation; break;
+                        case Hollowtide.Game.PlaceWall pw: u.wall = true; u.kind = pw.Kind; u.from = new UnityEngine.Vector2(pw.From.x, pw.From.y); u.to = new UnityEngine.Vector2(pw.To.x, pw.To.y); break;
+                        case Hollowtide.Game.RepairWall rw: u.repairId = rw.Id; break;
+                    }
+                    c.BuildQueue.Add(u);
+                }
+            });
             var r = st.NightResult;
             if (r != null)
             {

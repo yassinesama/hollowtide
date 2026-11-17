@@ -1423,6 +1423,7 @@ namespace Hollowtide.Bridge
             // Sim f0ec112 (ui 97fafc5): the night strip's live numbers.
             st.nightEnemiesLeft = nt.EnemiesLeft; st.dayAttackLeft = nt.DayAttackLeft; st.nightCapSecondsLeft = nt.CapSecondsLeft;
             st.daySize = nt.DaySize; st.nightSize = nt.NightSize;
+            st.walkingToBuild = nt.WalkingToBuild; st.buildQueue = nt.BuildQueue;   // sim 338ab6d, ui c0b10c4: the copy is a new list each poll
             // ui's list is rebuilt only when the jobs change (counts or count of jobs), so the strip does not churn every half second.
             if (st.toCome.Count != nt.ToCome.Count) { st.toCome.Clear(); foreach (var _ in nt.ToCome) st.toCome.Add(new UiComing()); }
             for (int i = 0; i < nt.ToCome.Count; i++) { var j = nt.ToCome[i]; var cm = st.toCome[i]; cm.rift = j.rift; cm.kind = j.kind; cm.count = j.count; cm.seconds = j.seconds; }

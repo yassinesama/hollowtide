@@ -921,7 +921,7 @@ namespace Hollowtide.UI
             // While paused the keyboard belongs to the menu: Escape (or Space) carries on.
             if (pause.Open)
             {
-                hints.Hide();
+                hints.Hide(); hoverCard?.Hide();
                 if (ScriptedInput == null && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Space))) { if (pause.Asking) pause.CancelAsk(); else ClosePause(); }
                 return;
             }
@@ -1079,6 +1079,9 @@ namespace Hollowtide.UI
             HolderFrame(s);
             // A finger does not hover: on touch, hints under the finger only while placing.
             if (IsTouch && !Placement.Active) cursorText = null;
+            // Before every early return below (17 Nov, world's shot: the sawmill's hover card stayed up long after the pointer left,
+            // because a tip or a refusal returned before it was refreshed).
+            HoverCard(s, input);
             lastPointer = IsTouch && Input.touchCount > 0 ? (Vector2)Input.GetTouch(0).position : input.mouse;
             if (PointerNoWords != null) { SocketArrows(s); cursor.Show(pointerNo, UiKit.Bad, pointerNoAt); return; }
             SocketArrows(s);   // before the hover returns below: skipped, its arrows stayed up (14 Nov, world's perf file)
@@ -1093,7 +1096,6 @@ namespace Hollowtide.UI
             if (input.overUi && top.HoveredItem != null) { cursor.Show(top.HoveredItem + " in the pile", UiKit.Text, input.mouse); return; }
             bool showBill = !ended && Placement.Active && !(input.overUi && !Placement.Dragging);
             cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse, showBill ? Placement.CursorBill : null, s.Pile);
-            HoverCard(s, input);
         }
 
         // Every ghost's pieces, once a frame after all of them are done (14 Nov: no GameObject per piece any more).

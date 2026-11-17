@@ -8,8 +8,15 @@
 - Rules 15 runner climb, rules 16: an overflow junction dropped on a belt links a line drawn beside it afterwards (his live game).
 - UI: "Play: The abbey" first on the start screen, two number keys for every buildable thing, the first way of an overflow junction in yellow when selected, a question mark tile for anything without its own picture, real boss icons, admin panel in chapters with a Next night chapter, tutorial keycaps and pointer arrow, quest box beside the hero box, a counted step shows its count, "wood +12, 15 built".
 - Build safety: make play opens only a build that passed its smoke test and the last passing build is kept; the build prints the sim commit it holds and refuses another; parallel copies of the game are allowed; make play-abbey; the smoke is 6 minutes instead of 9; content-check plays both guided games.
+- Evening balance, all in content files read at each start: one unit of ammo is 3 shots (was 10), a lumber camp costs 45 wood, the ballista opens at level 2, the day is 2 minutes (autumn 1:48, winter 1:36), prices, hp and damage are editable without a build.
+- Abbey reshaped: map 108 x 100 m, a plateau reached only by its ramp, the west rift 8 m further, two more stone groups. Rules 17: monster forms (day weaker, own soil and night bigger, full moon and blood moon stronger), no burning at dawn.
+- Bone turret models in the bosses' blue for the rifts (docs/art/bone-turrets). Blender connector installed so the model workers see what they build (port 9886).
+- UI, committed and waiting on a build: night strip shows "Enemies left" with pictures, the last five pulse on the minimap with a Find button, end of night panel says cleared or ended at the cap, damage dealt bars with shares, belt takeover marks, full speed rates per building.
 
 **Next**
+- Sim: a new belt takes over whatever it crosses and never joins; the night ends when the wave is cleared, 5 minute cap, and a cap is reported as a finding (who was left, where); damage dealt per defence; the hero's kills named.
+- World: one build with all of the above, the ramp drawn as a real slope, bone turrets in game, a picture proving the forms.
+- Waiting on him: seasons and weather plan, units and rift conquest, leaderboard hosting.
 - Main base look (the Hearthfire as a tall wooden building, 5 levels), abbey decoration, cast pictures redone clean.
 - Tutorials: one about the hero only, then one per base level (T0 to T3), steps that never ask for what is already done.
 - Pictures instead of words on every choice control (hero weapon first).

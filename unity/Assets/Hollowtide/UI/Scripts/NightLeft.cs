@@ -19,6 +19,8 @@ namespace Hollowtide.UI
         int lastFound = -1;
         public System.Action<Vector2> OnFind;
         public bool Showing => root.gameObject.activeSelf;
+        // How far down from the top its plate and cap bar reach, in canvas units; 0 while hidden (toasts stack below it).
+        public float Bottom => Showing ? -root.anchoredPosition.y + root.sizeDelta.y + 10f : 0f;
         public string Words => Showing ? words.text : null;   // shots
 
         public NightLeft(Transform canvas, UiCatalog catalog)

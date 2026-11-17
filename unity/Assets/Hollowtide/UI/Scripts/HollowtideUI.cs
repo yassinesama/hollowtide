@@ -1432,8 +1432,10 @@ namespace Hollowtide.UI
             if (on) { var c = toast.color; c.a = Mathf.Clamp01((toastUntil - now) / 0.4f); toast.color = c; }
             // Under the phase banner while it shows, never on its title (12 Nov: "Hero lost" over "Dusk").
             float below = banners != null ? banners.Bottom : 0f;
+            // Under the night or day attack line too (17 Nov, world's shot: "Day 3: you can build far..." sat on it).
+            if (nightLeft != null) below = Mathf.Max(below, nightLeft.Bottom);
             // With no banner: under the resource strip and its "a minute" line, never on them (14 Nov shots: the plate hid the numbers).
-            toast.rectTransform.anchoredPosition = new Vector2(0, below > 0f ? -below - 6f : -ToastTop);
+            toast.rectTransform.anchoredPosition = new Vector2(0, below > 0f ? -below - 6f : -Mathf.Max(ToastTop, CoverUnits() + 6f));
             toastBack.gameObject.SetActive(on);
             if (on)
             {

@@ -280,6 +280,9 @@ namespace Hollowtide.UI
             // Clock, left.
             day = UiKit.Label("day", t, "Day 1", 20, UiKit.Gold, TextAnchor.MiddleLeft, true);
             day.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(116, 30));   // "Night 12 of 12": the count from content (8 Nov)
+            // A long name shrinks to fit its place (17 Nov, world's shot: "The first nig" under "Day").
+            day.resizeTextForBestFit = true; day.resizeTextMinSize = 11; day.resizeTextMaxSize = 20;
+            day.horizontalOverflow = HorizontalWrapMode.Wrap; day.verticalOverflow = VerticalWrapMode.Truncate;
             phase = UiKit.Label("phase", t, "Day", 18, UiKit.Text, TextAnchor.MiddleLeft, true);
             phase.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(128, 4), new Vector2(70, 24));
             timeLeft = UiKit.Label("time", t, "2:00", 18, UiKit.Text, TextAnchor.MiddleRight, true);

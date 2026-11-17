@@ -23,6 +23,10 @@ namespace Hollowtide.UI.Newcomer
         readonly ReasonWords reasons;
         public readonly StringBuilder Log = new StringBuilder();
         readonly StringBuilder report = new StringBuilder();
+        // Each game's accepted commands as a run file the game replays (sim CommandLog: a header line, then tick and command
+        // lines), for world's real-app pictures of a step (17 Nov). Game id to its lines.
+        public readonly Dictionary<string, StringBuilder> Runs = new Dictionary<string, StringBuilder>();
+        StringBuilder run;
         Sim sim;
         int stepAt, lastStep = -1, lastActTick = -1000;
         string lastActKey;
@@ -65,6 +69,9 @@ namespace Hollowtide.UI.Newcomer
             string path = MapPath(map) ?? MapPath(StartMap());
             sim = Sim.Create(MapData.FromFile(path), ContentSet.FromDirectory(content), seed, opts);
             var tv = sim.State.Tutorial;
+            int ring = (int?)Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(path))["maxRing"] ?? 0;
+            run = new StringBuilder().AppendLine(CommandLog.Header(seed, "maps/" + Path.GetFileNameWithoutExtension(path), ring, true, false, tv.Game));
+            Runs[tv.GameId] = run;
             Log.AppendLine("== guided game " + tv.GameId + " (" + (tv.Game + 1) + " of " + tv.Games + ") on " + Path.GetFileName(path) + " ==");
             report.AppendLine();
             report.AppendLine("Game " + tv.GameId + ":");
@@ -141,6 +148,7 @@ namespace Hollowtide.UI.Newcomer
         {
             var r = sim.Apply(cmd);
             if (r.Ok && acting != null) doneThisStep.Add(acting);
+            if (r.Ok) run?.AppendLine(CommandLog.Line(T, cmd));
             string words = r.Ok ? "" : (cmd is PlaceBelt ? reasons.BridgeShort(r.Reason, r.Bridges != null ? r.Bridges.Count : 0, r.BridgeCost != null ? new Dictionary<string, int>(r.BridgeCost) : null) : null) ?? reasons.Refused(r.Reason);
             Say((r.Ok ? "do " : "REFUSED ") + cmd.GetType().Name + "  (" + why + ")" + (r.Ok ? "" : ": " + r.Reason + " = \"" + words + "\""));
             if (!r.Ok) { string k = r.Reason + " = \"" + words + "\""; refusals[k] = refusals.TryGetValue(k, out int n) ? n + 1 : 1; }

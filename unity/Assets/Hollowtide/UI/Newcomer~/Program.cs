@@ -40,6 +40,7 @@ namespace Hollowtide.UI.Newcomer
                     guided.Play();
                     string log = Path.Combine(outDir, "guided-log-seed" + (seed + k) + ".txt");
                     File.WriteAllText(log, guided.Log.ToString());
+                    foreach (var kv in guided.Runs) File.WriteAllText(Path.Combine(outDir, "guided-run-" + kv.Key + "-seed" + (seed + k) + ".jsonl"), kv.Value.ToString());
                     all.AppendLine("=== seed " + (seed + k) + " ===").AppendLine(guided.Report()).AppendLine("log: " + log).AppendLine();
                 }
                 File.WriteAllText(Path.Combine(outDir, "guided-report.txt"), all.ToString());

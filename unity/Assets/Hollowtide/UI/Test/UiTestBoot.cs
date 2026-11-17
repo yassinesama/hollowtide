@@ -18,6 +18,7 @@ namespace Hollowtide.UI.Test
         void Awake()
         {
             var catalog = HollowtideCatalog.Create();
+            catalog.LoadBar(TestBar.Entries(), TestBar.Groups());   // the game's bar comes from content through the bridge (17 Nov)
             // UI_MAX_RING=0 shows the bar as the first playable has it.
             if (int.TryParse(System.Environment.GetEnvironmentVariable("UI_MAX_RING"), out int ring)) catalog.maxRing = ring;
             game = new FakeGame(catalog);

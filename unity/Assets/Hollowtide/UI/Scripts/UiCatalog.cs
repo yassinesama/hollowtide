@@ -160,6 +160,44 @@ namespace Hollowtide.UI
         }
 
         // Is this row in this run at all, whatever the core's level?
+        // The bar from content (17 Nov): every building and wall row made from content's entries, in bar order, under its
+        // group's label ("?" when its group is missing or unknown); the UI's own tools go under the tools group. Hidden walls
+        // (the stone gate the gate tool becomes) get a row off the bar so a selected one has its name. The bridge fills costs,
+        // sizes and card facts on these rows after, as before.
+        public void LoadBar(IList<BarEntry> entries, IList<BarGroup> barGroups)
+        {
+            var tools = rows.FindAll(r => r.mode == PlaceMode.Dismantle || r.mode == PlaceMode.Repair || r.mode == PlaceMode.Stamp);
+            rows.Clear();
+            string toolsLabel = BarPlan.ToolsLabel(barGroups);
+            foreach (var e in BarPlan.Ordered(entries, barGroups)) rows.Add(RowFrom(e, BarPlan.GroupLabel(e, barGroups)));
+            foreach (var t in tools) { t.group = toolsLabel; rows.Add(t); }
+            foreach (var e in entries) if (e != null && e.wall && BarPlan.IsHidden(e)) rows.Add(RowFrom(e, ""));
+            groups.Clear();
+            groups.AddRange(BarPlan.GroupLabels(entries, barGroups));
+            if (!groups.Contains(toolsLabel)) groups.Add(toolsLabel);
+        }
+
+        static BarRow RowFrom(BarEntry e, string group)
+        {
+            var r = new BarRow { kind = e.name, label = e.label ?? e.name, hint = e.hint ?? "", group = group, level = e.level, ring = e.ring, icon = new Color(0.62f, 0.5f, 0.34f) };
+            switch (BarPlan.ShapeOf(e))
+            {
+                case BarPlan.Shape.Belt: r.mode = PlaceMode.Belt; r.costIsPerMetre = true; break;
+                case BarPlan.Shape.Junction: r.mode = PlaceMode.Junction; r.height = 1f; break;
+                case BarPlan.Shape.Wall: r.mode = PlaceMode.Wall; r.costIsPerMetre = true; break;
+                case BarPlan.Shape.Gate: r.mode = PlaceMode.Gate; r.height = 2f; break;
+            }
+            // What the card and the tools do with it, from content's kind.
+            switch (e.contentKind)
+            {
+                case "tower": r.isTower = true; r.showsHopper = true; r.hasTargetRule = true; r.height = 4f; break;
+                case "storehouse": r.showsPile = true; r.takesAnything = true; break;
+                case "barracks": r.showsHopper = true; r.hasRally = true; break;
+                case "refiner": r.inSides = 1; r.outSides = 4; break;   // the bridge fills the real sides
+            }
+            return r;
+        }
+
         public bool InRun(BarRow r) => r.ring <= maxRing && (loaded.Count == 0 || r.mode != PlaceMode.Point || loaded.Contains(r.kind));
         public List<string> groups = new List<string>();
         public List<string> pileOrder = new List<string>();
@@ -264,7 +302,7 @@ namespace Hollowtide.UI
             c.ammoPer[("arrow_tower", "wood")] = ("arrows", 10);
             c.ammoPer[("arrow_tower", "stone")] = ("stone tips", 10);
 
-            c.groups.AddRange(new[] { "Belts", "Gather", "Refine", "Store", "Towers", "Walls", "Tools" });
+            c.groups.Add("Tools");   // the rest from content/bar.json (LoadBar)
 
             BarRow R(string group, string kind, string label, string hint, string iconItem, params (string item, int n)[] cost)
             {
@@ -274,61 +312,9 @@ namespace Hollowtide.UI
                 return r;
             }
 
-            var belt = R("Belts", "belt", "Belt", "Carries things. Drag to draw, R swaps the corner.", "wood", ("wood", 1));
-            belt.mode = PlaceMode.Belt; belt.costIsPerMetre = true; belt.perMetre["wood"] = 0.5f;
-            var junction = R("Belts", "belt_junction", "Junction", "Belts in on any side, belts out on any side, fair share.", "wood", ("wood", 1));
-            junction.mode = PlaceMode.Junction; junction.height = 1f;
-            // A junction with a front (8 Nov): the gold arrow, R turns it.
-            var overflow = R("Belts", "belt_overflow", "Overflow junction", "Everything goes out the front, the rest only when the front is full. R turns the front.", "wood", ("wood", 1));
-            overflow.mode = PlaceMode.Junction; overflow.height = 1f;
-            // A belt that lays only over water (8 Nov): the same drag, blue where the game says yes.
-            var water = R("Belts", "belt_water", "Water belt", "Lays only over water. Two wood, half a block and an iron a tile.", "wood", ("wood", 2), ("block", 1), ("iron", 1));
-            water.mode = PlaceMode.Belt; water.costIsPerMetre = true; water.level = 3; water.perMetre["block"] = 0.5f;   // ring 1 (not in the first set below), level 3
-
-            R("Gather", "lumber_camp", "Lumber camp", "Put it on trees. Makes wood.", "iron_ore", ("wood", 10), ("stone", 5));
-            R("Gather", "mine", "Mine", "Put it on rocks. Makes stone, iron, coal, copper, lapis or silver.", "iron_ore", ("wood", 10), ("stone", 5));
-
-            // Level 1, first in Refine (17 Nov: planks are back; without a row here it went to Tools and Refine read "Level 2").
-            R("Refine", "sawmill", "Sawmill", "Two wood in, one plank out.", "plank", ("wood", 30));
-            R("Refine", "mason", "Mason", "Two stone in, one block out. Blocks build the strong things.", "block", ("wood", 20));
-            var comb = R("Refine", "combiner", "Combiner", "Two things in, one new thing out.", "arrow", ("wood", 15));
-            R("Refine", "forge", "Iron forge", "Iron ore in, iron out.", "iron", ("stone", 15));
-            R("Refine", "kiln", "Crystal kiln", "Lapis and coal in, frost crystal out.", "frost_crystal", ("stone", 15), ("coal", 5));
-            R("Refine", "pot_maker", "Pot maker", "Stone and coal make fire pots, stone and lapis ice pots.", "fire_pot", ("stone", 20), ("wood", 5));
-
-            var store = R("Store", "storehouse", "Storehouse", "Everything that arrives is yours to build with. It never comes back out on a belt.", "wood", ("wood", 20));
-            store.showsPile = true;
-            R("Store", "unloader", "Unloader", "Next to a storehouse. Pick one thing from your pile, it puts it on the belt.", "wood", ("wood", 12));
-            var barracks = R("Store", "barracks", "Barracks", "Feed it by belt and it makes units. Right click sets the rally flag.", "iron", ("wood", 30), ("stone", 20));
-            barracks.showsHopper = true; barracks.hasRally = true;
-
-            void Tower(string kind, string label, string hint, string iconItem, params (string, int)[] cost)
-            {
-                var t = R("Towers", kind, label, hint, iconItem, cost);
-                t.isTower = true; t.showsHopper = true; t.hasTargetRule = true; t.height = 4f;
-            }
-            Tower("arrow_tower", "Arrow tower", "Shoots arrows. Feed it wood: 1 wood makes 10 arrows. A runner dies to 2.", "wood", ("wood", 10));
-            c.Row("arrow_tower").ringHints.Add((1, "Iron arrows hurt husks, fire arrows hurt ghosts."));
-            // 17 Nov, Yassine on the abbey: "Still only one type of tower level 1": these had no row and went to Tools.
-            Tower("ballista_mast", "Ballista", "Shoots heavy bolts far. Feed it wood.", "wood", ("wood", 40));
-            Tower("flame_tower", "Flame tower", "Burns everything close to it. Feed it coal.", "coal", ("stone", 15), ("iron", 5));
-            Tower("frost_tower", "Frost tower", "Slows and freezes. Feed it lapis, or frost crystal to freeze.", "lapis", ("stone", 15), ("iron", 5));
-            c.Row("frost_tower").ringHints.Add((1, "Best against fire elementals and the boss's runners."));
-            Tower("tesla_tower", "Lightning tower", "Lightning that jumps between enemies. Feed it copper.", "copper", ("stone", 20), ("iron", 10));
-            Tower("holy_tower", "Light tower", "Hurts ghosts and mends walls near it. Feed it silver.", "silver", ("stone", 25), ("iron", 10));
-            Tower("catapult", "Catapult", "Throws big rocks far. Feed it stone, or pots of fire or ice.", "stone", ("wood", 25), ("iron", 10));
-            Tower("harpoon_pier", "Harpoon pier", "Shoots harpoons from the water's edge.", "wood", ("wood", 30));
-
-            var pal = R("Walls", "palisade", "Wooden wall", "Cheap. Burns. Monsters must break it or walk round. Mend it with wood.", "wood", ("wood", 2));
-            pal.mode = PlaceMode.Wall; pal.costIsPerMetre = true;
-            var stone = R("Walls", "stone", "Stone wall", "Strong. Monsters must break it or walk round. Mend it with blocks.", "stone", ("stone", 3));
-            stone.mode = PlaceMode.Wall; stone.costIsPerMetre = true;
-            var gate = R("Walls", "gate", "Gate", "Your people pass, monsters do not. Mend it with wood.", "wood", ("wood", 10));
-            gate.mode = PlaceMode.Gate; gate.height = 2f;
-            // A stone line's own gate: the gate tool becomes it in that wall (sim, 8 Nov). Never on
-            // the bar (no group), here so a selected one has its name; the bridge fills the rest from content.
-            R("", "gate_stone", "Stone gate", "Your people pass, monsters do not. Mend it with blocks.", "stone", ("block", 5)).mode = PlaceMode.Gate;
-
+            // The buildings on the bar come from content only (17 Nov, Yassine: "No handwritten plz, have a group based
+            // logic"): the bridge calls LoadBar with content's buildings and content/bar.json's groups. Only the UI's own
+            // tools are here.
             var dis = R("Tools", "dismantle", "Take down", "Removes a building, a belt, a wall or a tree. You get everything a building cost back, a tree gives nothing. Hold and sweep to take down a line.", "wood");
             dis.mode = PlaceMode.Dismantle; dis.icon = Hex("#b91c1c");
             var mend = R("Tools", "repair", "Repair", "Mends a damaged wall whole, paid from your pile. Hold and sweep to mend a whole line.", "wood");
@@ -336,57 +322,6 @@ namespace Hollowtide.UI
             var copy = R("Tools", "stamp", "Copy", "Drag a box over what you built, then stamp it somewhere else. Saved stamps stay for your next game.", "wood");
             copy.mode = PlaceMode.Stamp; copy.icon = Hex("#2f5fd0");
 
-            // Placeholder card facts, as content had them on 4 Nov (the bridge reads the real ones).
-            UiRecipe Rc() => new UiRecipe();
-            foreach (var row in c.rows)
-            {
-                // Makers: in at the back (north at rotation 0), out at the front (south), as content
-                // has it; the bridge fills the real sides.
-                if (row.group == "Refine") { row.inSides = 1; row.outSides = 4; }
-                switch (row.kind)
-                {
-                    case "lumber_camp": case "mine":
-                        row.workRadius = 6f;   // placeholder; the bridge reads content "workRadius"
-                        if (BarRow.WorksTrees(row)) row.makes.Add("wood");
-                        else row.makes.AddRange(new[] { "stone", "iron_ore", "coal", "copper", "lapis", "silver" });
-                        break;
-                    case "mason": row.recipes.Add(Rc().In("stone", 2).Out("block", 1)); break;
-                    case "forge": row.recipes.Add(Rc().In("iron_ore", 1).Out("iron", 1)); break;
-                    case "kiln": row.recipes.Add(Rc().In("lapis", 1).In("coal", 1).Out("frost_crystal", 1)); break;
-                    case "pot_maker": row.recipes.Add(Rc().In("stone", 1).In("coal", 1).Out("fire_pot", 1)); row.recipes.Add(Rc().In("stone", 1).In("lapis", 1).Out("ice_pot", 1)); break;
-                    case "combiner":
-                        row.recipes.Add(Rc().In("wood", 1).In("iron", 1).Out("iron_arrow", 2));
-                        row.recipes.Add(Rc().In("wood", 1).In("coal", 1).Out("fire_arrow", 1));
-                        row.recipes.Add(Rc().In("stone", 1).In("lapis", 1).Out("ice_pot", 1));
-                        break;
-                    case "barracks": row.recipes.Add(new UiRecipe { unit = "archer" }.In("wood", 5).In("iron", 5)); break;
-                    case "storehouse": row.takesAnything = true; break;
-                    case "outpost": row.sight = 14f; break;
-                    case "arrow_tower":
-                        row.eats.AddRange(new[] { "wood", "stone" }); row.shotsPerItem["wood"] = 10; row.shotsPerItem["stone"] = 10;
-                        // No typed feed notes (12 Nov sweep): the card says "1 = N shots" from shotsPerItem, which
-                        // the bridge reads from content; a typed "1 = 10 arrows" stayed when content changed.
-                        row.upgradeCost["stone"] = 12;
-                        break;
-                    case "flame_tower": row.eats.AddRange(new[] { "coal", "fire_pot" }); break;
-                    case "frost_tower": row.eats.AddRange(new[] { "lapis", "frost_crystal" }); break;
-                    case "tesla_tower": row.eats.AddRange(new[] { "copper", "silver" }); break;
-                    case "holy_tower": row.eats.Add("silver"); break;
-                    case "catapult": row.eats.AddRange(new[] { "stone", "fire_pot", "ice_pot" }); break;
-                }
-            }
-
-            // Placeholder ranges, from content on 4 Nov (the bridge reads "range", "minRange", "revealRadius").
-            foreach (var (k, rg, mn) in new[] { ("arrow_tower", 18f, 0f), ("flame_tower", 10f, 0f), ("frost_tower", 14f, 0f), ("tesla_tower", 16f, 0f), ("holy_tower", 12f, 0f), ("catapult", 32f, 5f) })
-            {
-                var tr = c.Row(k);
-                if (tr != null) { tr.range = rg; tr.minRange = mn; }
-            }
-
-            // Placeholder rings: the first playable is ring 0, everything else waits. The bridge
-            // overwrites these from content.
-            var first = new HashSet<string> { "belt", "belt_junction", "lumber_camp", "mine", "mason", "combiner", "storehouse", "unloader", "arrow_tower", "palisade", "dismantle", "repair", "stamp" };
-            foreach (var row in c.rows) row.ring = first.Contains(row.kind) ? 0 : 1;
             return c;
         }
     }

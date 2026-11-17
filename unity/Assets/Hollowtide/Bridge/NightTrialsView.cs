@@ -31,6 +31,8 @@ namespace Hollowtide.Bridge
             public float CapSecondsLeft = -1f;
             public List<(int rift, string kind, int count, float seconds)> ToCome = new List<(int, string, int, float)>();
             public float DaySize = 1f, NightSize = 1f;
+            // Sim 19c584d (ui a3bc99a): the tutorial helper's place, where the unit pointed at must go (the snapshot does not carry it).
+            public bool TutHasPlace; public float TutPlaceX, TutPlaceY;
             public float Seconds;
             // 16 Nov, the abbey without end (sim a6de28c): nights survived so far, and the run's score once the run is over (null before).
             public int NightsSurvived;
@@ -42,6 +44,7 @@ namespace Hollowtide.Bridge
         public static Copy Now = new Copy();
         static float next;
         static bool asking;
+        static readonly HashSet<string> saidThrows = new HashSet<string>();
         static int trialsSentFor = -1;
 
         public static void Poll(SimRunner runner)
@@ -57,7 +60,14 @@ namespace Hollowtide.Bridge
             if (asking || UnityEngine.Time.realtimeSinceStartup < next) return;
             next = UnityEngine.Time.realtimeSinceStartup + 0.5f;
             asking = true;
-            runner.Ask(() => Take(runner), c => { asking = false; if (c is Copy copy) Now = copy; });
+            // 16 Nov: a throw in Take comes back as the answer (SimRunner.AnswerChecks); it was dropped without a word, so after a
+            // retry the copy froze on attempt 1 while the sim was on attempt 2. Now said once per distinct message.
+            runner.Ask(() => Take(runner), c =>
+            {
+                asking = false;
+                if (c is Copy copy) Now = copy;
+                else if (c is System.Exception e && saidThrows.Add(e.Message)) UnityEngine.Debug.LogError("night trials view: the copy threw: " + e);
+            });
         }
 
         // On the sim's thread.
@@ -68,10 +78,13 @@ namespace Hollowtide.Bridge
             var c = new Copy { On = st.NightTrialsOn, CanRetry = st.CanRetryNight, Waiting = st.WaitingRetry, Attempt = st.NightAttempt, NextNight = st.NextNightNumber, NightsSurvived = st.NightsSurvived };
             var sc = st.Score;
             if (sc != null) { c.HasScore = true; c.ScoreWon = sc.Won; c.ScoreNights = sc.NightsSurvived; c.ScoreFireHp = sc.FireHpAtLastDawn; c.ScoreSeconds = sc.SecondsInLastNight; }
-            c.EnemiesLeft = st.NightEnemiesLeft; c.DayAttackLeft = st.DayAttackLeft; c.CapSecondsLeft = st.NightCapSecondsLeft;
-            foreach (var j in st.ToCome) c.ToCome.Add((j.rift, st.EnemyKindName(j.kind) ?? "?", j.count, j.seconds));
-            c.DaySize = st.DaySize; c.NightSize = st.NightSize;
-            Capped(real, st);
+            // The live extras each on their own: one that throws is said and skipped, never the whole copy.
+            void Part(string name, System.Action f) { try { f(); } catch (System.Exception e) { if (saidThrows.Add(name + e.Message)) UnityEngine.Debug.LogError($"night trials view: {name} threw: {e}"); } }
+            Part("enemies left", () => { c.EnemiesLeft = st.NightEnemiesLeft; c.DayAttackLeft = st.DayAttackLeft; c.CapSecondsLeft = st.NightCapSecondsLeft; });
+            Part("to come", () => { foreach (var j in st.ToCome) c.ToCome.Add((j.rift, (j.kind >= 0 ? st.EnemyKindName(j.kind) : null) ?? "?", j.count, j.seconds)); });
+            Part("sizes", () => { c.DaySize = st.DaySize; c.NightSize = st.NightSize; });
+            Part("tutorial place", () => { var tv = st.Tutorial; if (tv != null) { c.TutHasPlace = tv.HasPlace; c.TutPlaceX = tv.Place.x; c.TutPlaceY = tv.Place.y; } });
+            Part("capped", () => Capped(real, st));
             var r = st.NightResult;
             if (r != null)
             {

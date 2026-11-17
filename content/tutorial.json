@@ -830,7 +830,10 @@
             "groups": 2,
             "secondsApart": 12,
             "from": "spawnRight",
-            "text": "Night! They come from the right. The wall holds them, the tower and the mage shoot."
+            "text": "Night! They come from the right. The wall holds them, the tower and the mage shoot.",
+            "wallBreaks": {
+              "percent": 50
+            }
           },
           "mission": "Send the mage to the gate",
           "helper": {
@@ -865,7 +868,7 @@
           },
           "then": {
             "do": "dawn",
-            "text": "Dawn. The right held."
+            "text": "Dawn. The right held, but the wall is hurt."
           },
           "mission": "Hold until dawn",
           "helper": {
@@ -886,6 +889,38 @@
             "wall:gate",
             "bar:sawmill",
             "place:sawmill"
+          ]
+        },
+        {
+          "id": "repair",
+          "icon": "Buildings/palisade",
+          "text": "Walls can be repaired after an attack: use the Repair tool, then click the hurt wall.",
+          "pass": {
+            "trigger": "wallMended"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Repair the wall",
+          "helper": {
+            "kind": "arrowToWall",
+            "text": "Pick Repair, then click the wall."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "bar:palisade",
+            "wall:palisade",
+            "bar:gate",
+            "wall:gate",
+            "bar:sawmill",
+            "place:sawmill",
+            "wall:repair"
           ]
         },
         {

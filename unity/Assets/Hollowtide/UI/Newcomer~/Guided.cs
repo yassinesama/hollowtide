@@ -209,9 +209,21 @@ namespace Hollowtide.UI.Newcomer
         // ----- the planner: the step's pass rule, then the shortest way there with the shown tools -----
 
         Newtonsoft.Json.Linq.JObject tutorialJson, buildingsJson;
+        // A named place of a guided game (tutorial.json "places"), null when it has none.
+        Vec2? PlacePos(string gameId, string name)
+        {
+            if (name == null) return null;
+            StepRule(null);
+            if (tutorialJson["games"] is Newtonsoft.Json.Linq.JArray games)
+                foreach (var g in games)
+                    if ((string)g["id"] == gameId && g["places"]?[name]?["pos"] is Newtonsoft.Json.Linq.JArray p && p.Count >= 2) return new Vec2((float)p[0], (float)p[1]);
+            return null;
+        }
+
         Newtonsoft.Json.Linq.JToken StepRule(TutorialView tv)
         {
             tutorialJson ??= Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(content, "tutorial.json")));
+            if (tv == null) return null;
             if (tutorialJson["games"] is Newtonsoft.Json.Linq.JArray games)
                 foreach (var g in games)
                     if ((string)g["id"] == tv.GameId && g["steps"] is Newtonsoft.Json.Linq.JArray steps)
@@ -312,6 +324,22 @@ namespace Hollowtide.UI.Newcomer
                     {
                         var ids = Of(kind);
                         if (ids.Count > 0 && Once("select " + ids[0])) { Do(new SelectBuilding(ids[0]), "click the " + kind, refusals); return true; }
+                        return false;
+                    }
+                // A unit of that kind into the place (content's mage step, 17 Nov): click it, then right click by the place.
+                case "unitNear":
+                    {
+                        Vec2? at = tv.HasPlace ? tv.Place : PlacePos(tv.GameId, (string)rule["place"]);
+                        if (at == null || !Allowed(allow, "unit:move")) return false;
+                        var u = sim.State.Units;
+                        for (int i = 0; i < u.High; i++)
+                        {
+                            if (!u.IsAlive(i) || sim.State.UnitKindName(u.Kind[i]) != kind) continue;
+                            float dx = u.X[i] - at.Value.x, dy = u.Y[i] - at.Value.y;
+                            if (dx * dx + dy * dy <= 4f) return true;   // there: wait for the step
+                            if (Once("move " + kind + " " + T / (Tps * 5))) Do(new MoveUnits(new List<int> { u.IdOf(i) }, at.Value), "click the " + kind + ", right click by the " + (string)rule["place"], refusals);
+                            return true;
+                        }
                         return false;
                     }
                 // Walk to the marked place (content T0 "walk", "away"): right click the spot the step shows.

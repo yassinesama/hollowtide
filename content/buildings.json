@@ -87,6 +87,13 @@
     "secondsPerItem": 6.0, "workRadius": 8
   },
 
+  "sawmill": {
+    "displayName": "Sawmill", "what": "Two wood in, one plank out. One sawmill eats all a lumber camp cuts. Planks grow your fire.",
+    "kind": "refiner", "in": ["north"], "out": ["south"], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 30}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
+    "recipes": [
+      {"in": {"wood": 2}, "out": {"plank": 1}, "seconds": 2.0}
+    ]
+  },
   "mason": {
     "displayName": "Mason", "what": "Two stone in, one block out. Blocks build the strong things.",
     "kind": "refiner", "in": ["north"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 20}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
@@ -147,11 +154,11 @@
   },
 
   "hearthfire": {
-    "displayName": "Hearthfire", "what": "Your fire. If monsters put it out, the run is over. Feed it wood to grow it.", 
+    "displayName": "Hearthfire", "what": "Your fire. If monsters put it out, the run is over. Feed it wood and planks to grow it.",
     "kind": "hearthfire", "level": 1, "ring": 0, "buildSeconds": 0, "cost": {}, "hp": 500, "healPerSecondByDay": 2.75, "tiles": 6,
     "reinforceLevel": 3,
     "levels": [
-      {"level": 1, "woodToReach": 0,   "unitCap": 8,  "healPerSecondByDay": 2.75, "sightTiles": 16, "toNext": [{"item": "wood", "count": 200}]},
+      {"level": 1, "woodToReach": 0,   "unitCap": 8,  "healPerSecondByDay": 2.75, "sightTiles": 16, "toNext": [{"item": "wood", "count": 300}, {"item": "plank", "count": 150}]},
       {"level": 2, "woodToReach": 30,  "unitCap": 8, "healPerSecondByDay": 3.44, "sightTiles": 20, "toNext": [{"item": "wood", "count": 600}, {"item": "block", "count": 80}]},
       {"level": 3, "woodToReach": 60,  "unitCap": 8, "healPerSecondByDay": 4.13, "sightTiles": 24, "toNext": [{"item": "wood", "count": 1200}, {"item": "block", "count": 250}, {"item": "iron", "count": 100}]},
       {"level": 4, "woodToReach": 120, "unitCap": 8, "healPerSecondByDay": 4.81, "sightTiles": 28, "toNext": [{"item": "wood", "count": 2500}, {"item": "block", "count": 500}, {"item": "iron", "count": 250}, {"item": "frost_crystal", "count": 50}]},

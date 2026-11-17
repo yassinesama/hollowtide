@@ -467,10 +467,10 @@
       "ring": 2,
       "sightTiles": 28,
       "startPile": {
-        "wood": 120
+        "wood": 170
       },
       "pileFloor": {
-        "wood": 50
+        "wood": 100
       },
       "alwaysAllow": [
         "hero:move"
@@ -607,6 +607,90 @@
           ]
         },
         {
+          "id": "sawmill",
+          "icon": "Buildings/sawmill",
+          "text": "Your fire grows with wood and planks. Build a sawmill: it turns wood into planks.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "sawmill"
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Make planks",
+          "helper": {
+            "kind": "arrowToBar",
+            "building": "sawmill",
+            "text": "Pick the sawmill, then a spot near your wood belt."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:sawmill",
+            "place:sawmill"
+          ]
+        },
+        {
+          "id": "planks",
+          "icon": "Items/plank",
+          "text": "Belt wood into the sawmill.",
+          "pass": {
+            "trigger": "itemsMade",
+            "kind": "sawmill",
+            "item": "plank",
+            "count": 3
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Make planks",
+          "helper": {
+            "kind": "greenRoad",
+            "text": "A junction on the wood belt, then draw to the sawmill."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:sawmill",
+            "place:sawmill"
+          ]
+        },
+        {
+          "id": "plankFire",
+          "icon": "Items/plank",
+          "text": "Now belt the planks from the sawmill to the fire.",
+          "pass": {
+            "trigger": "itemsArrived",
+            "kind": "hearthfire",
+            "item": "plank",
+            "count": 3
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Make planks",
+          "helper": {
+            "kind": "greenRoad",
+            "text": "Press on the sawmill, let go on the fire.",
+            "to": "core"
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:sawmill",
+            "place:sawmill"
+          ]
+        },
+        {
           "id": "tower",
           "icon": "Buildings/arrow_tower",
           "text": "Build an arrow tower on the right: the monsters come from there tonight.",
@@ -630,7 +714,9 @@
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
-            "place:arrow_tower"
+            "place:arrow_tower",
+            "bar:sawmill",
+            "place:sawmill"
           ]
         },
         {
@@ -657,7 +743,9 @@
             "bar:belt_junction",
             "place:belt_junction",
             "bar:arrow_tower",
-            "place:arrow_tower"
+            "place:arrow_tower",
+            "bar:sawmill",
+            "place:sawmill"
           ]
         },
         {
@@ -687,7 +775,9 @@
             "bar:arrow_tower",
             "place:arrow_tower",
             "bar:palisade",
-            "wall:palisade"
+            "wall:palisade",
+            "bar:sawmill",
+            "place:sawmill"
           ]
         },
         {
@@ -719,7 +809,9 @@
             "bar:palisade",
             "wall:palisade",
             "bar:gate",
-            "wall:gate"
+            "wall:gate",
+            "bar:sawmill",
+            "place:sawmill"
           ]
         },
         {
@@ -759,7 +851,9 @@
             "wall:palisade",
             "bar:gate",
             "wall:gate",
-            "unit:move"
+            "unit:move",
+            "bar:sawmill",
+            "place:sawmill"
           ]
         },
         {
@@ -789,7 +883,9 @@
             "bar:palisade",
             "wall:palisade",
             "bar:gate",
-            "wall:gate"
+            "wall:gate",
+            "bar:sawmill",
+            "place:sawmill"
           ]
         },
         {
@@ -815,7 +911,9 @@
             "bar:palisade",
             "wall:palisade",
             "bar:gate",
-            "wall:gate"
+            "wall:gate",
+            "bar:sawmill",
+            "place:sawmill"
           ],
           "doneSeconds": 0
         }
@@ -830,11 +928,13 @@
       "sightTiles": 28,
       "startPile": {
         "wood": 450,
-        "block": 10
+        "block": 10,
+        "plank": 150
       },
       "pileFloor": {
         "wood": 300,
-        "block": 5
+        "block": 5,
+        "plank": 150
       },
       "alwaysAllow": [
         "hero:move"

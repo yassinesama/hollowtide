@@ -300,6 +300,30 @@ namespace Hollowtide.UI.Newcomer
             return false;
         }
 
+        // Tiles seen carrying each item since the game began (17 Nov: a stone point passes a tile in a moment; "now" missed it).
+        readonly Dictionary<string, HashSet<(int, int)>> seenOn = new Dictionary<string, HashSet<(int, int)>>();
+        int seenAt = -1;
+        void LookAtBelts()
+        {
+            if (seenAt == T) return;
+            seenAt = T;
+            var st = sim.State; var bi = st.BeltItems;
+            for (int i = 0; i < bi.High; i++)
+            {
+                if (!bi.IsAlive(i)) continue;
+                var p = st.Belts.Get(bi.Piece[i]).Pos;
+                string name = st.ItemName(bi.Item[i]);
+                if (!seenOn.TryGetValue(name, out var set)) seenOn[name] = set = new HashSet<(int, int)>();
+                set.Add(((int)Math.Round(p.x * 2), (int)Math.Round(p.y * 2)));
+            }
+        }
+        // Has the item ridden this tile (now or before), and is a belt still there?
+        bool TileCarried(Vec2 pos, string item)
+        {
+            LookAtBelts();
+            return seenOn.TryGetValue(item, out var set) && set.Contains(((int)Math.Round(pos.x * 2), (int)Math.Round(pos.y * 2)));
+        }
+
         // Is the item on the belt tile at this spot now?
         bool TileCarries(Vec2 pos, string item)
         {
@@ -345,6 +369,7 @@ namespace Hollowtide.UI.Newcomer
         // One action a call at most; true when he did (or tried) something this second.
         bool PlanStep(TutorialView tv, HashSet<string> allow, Dictionary<string, int> refusals)
         {
+            LookAtBelts();
             var rule = StepRule(tv);
             if (rule == null) return false;
             string trigger = (string)rule["trigger"], kind = (string)rule["kind"], item = (string)rule["item"];
@@ -644,7 +669,7 @@ namespace Hollowtide.UI.Newcomer
             // went on the plank belt and on its crossing with the arrow belt, and none could feed the tower). None yet: wait.
             if (carrying != null)
             {
-                tiles = tiles.Where(t => TileCarries(t.Pos, carrying)).ToList();
+                tiles = tiles.Where(t => TileCarried(t.Pos, carrying)).ToList();
                 if (tiles.Count == 0) { if (Once("wait for " + carrying)) Say("no " + carrying + " on a belt near yet: waiting"); return true; }
             }
             foreach (var t in tiles)

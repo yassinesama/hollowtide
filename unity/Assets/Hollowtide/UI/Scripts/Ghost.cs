@@ -83,7 +83,7 @@ namespace Hollowtide.UI
         // A round outline on the ground: an attacked enemy (13 Nov).
         public void Ring(Vector2 c, float r, Color color)
         {
-            const int n = 24;
+            int n = Mathf.Clamp(Mathf.CeilToInt(r * 2.5f), 24, 120);   // a tower's reach is big: short pieces so it reads round
             for (int i = 0; i < n; i++)
             {
                 float a0 = i * Mathf.PI * 2f / n, a1 = (i + 1) * Mathf.PI * 2f / n;

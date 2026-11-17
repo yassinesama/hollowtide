@@ -1231,6 +1231,19 @@ namespace Hollowtide.UI
         // Building id to its drawn side and middle (map metres, size 0 unknown), from the world: marks and clicks use the larger
         // of that and the game's footprint (17 Nov).
         public System.Func<int, (float size, Vector2 centre)> DrawnSize { get => BuildingBox.Drawn; set => BuildingBox.Drawn = value; }
+        // A tower's reach on the ground: the game's live range (its ammo and research) when it says, else its kind's range with
+        // research, else content's; the least range in red inside. Selected strong, hovered light; placing draws its own.
+        readonly UiBuildingStats ringStats = new UiBuildingStats();
+        void TowerRing(UiBuilding b, BarRow row, float alpha)
+        {
+            if (b == null || row == null || !row.isTower || b.wrecked || Game == null) return;
+            float r = Game.TryBuildingStats(b.id, ringStats) && ringStats.range > 0f ? ringStats.range : Game.GhostRange(b.kind);
+            if (r <= 0f) r = row.range;
+            if (r <= 0f) return;
+            marks.Ring(b.pos, r, new Color(1f, 0.55f, 0.2f, alpha));
+            if (row.minRange > 0f) marks.Ring(b.pos, row.minRange, new Color(1f, 0.25f, 0.2f, alpha * 0.8f));
+        }
+
         WorldPointer worldPointer;   // the arrow on the map over a guided step's building (16 Nov)
         public KeyHint Keys => keyHint;   // shots
         string hintStep;
@@ -1742,6 +1755,7 @@ namespace Hollowtide.UI
                         var row = Catalog.Row(b.kind);
                         var box = BuildingBox.Of(b.id, b.pos, row != null ? row.size : PlacementTool.Tile);
                         marks.Square(box.centre, box.side + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f));
+                        TowerRing(b, row, 0.85f);
                         if (b.hasRally) { marks.Bar(b.pos, b.rally, 0.08f, 0.05f, new Color(1f, 0.85f, 0.3f, 0.7f)); marks.Box(Ghost.Ground(b.rally, 0.9f), new Vector3(0.15f, 1.8f, 0.15f), 0, new Color(1f, 0.85f, 0.3f, 0.95f)); }
                     }
                 }
@@ -1789,6 +1803,9 @@ namespace Hollowtide.UI
                 else { var b = s.buildings.Find(x => x.id == m.id); if (b != null) { var row = Catalog.Row(b.kind); var box = BuildingBox.Of(b.id, b.pos, row != null ? row.size : PlacementTool.Tile); marks.Square(box.centre, box.side + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f)); } }
             }
             if (heroPicked && !s.hero.dead) marks.Square(s.hero.pos, 1.4f, new Color(0.4f, 1f, 0.4f, 0.9f));   // clicked on his own (11 Nov)
+            // A hovered tower's reach, lighter than a selected one's (17 Nov, Yassine: "When I click on a turret, I want to see its
+            // range. Or even when I hover them").
+            if (hoverBuilding != null && hoverBuilding.id != selection.SelectedId && !Placement.Active) TowerRing(hoverBuilding, Catalog.Row(hoverBuilding.kind), 0.4f);
             HeroRingOn = !s.hero.dead && selection.SelectedId == 0 && !group.Active;
             marks.End();
         }

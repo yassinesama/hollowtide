@@ -132,6 +132,17 @@ namespace Hollowtide.Sim.Tests.Game
                 int farHits = ev.Count(e => e.Type == CoreEvents.Hit && e.Id == far);
                 Assert.True(ev.Any(e => e.Type == CoreEvents.Hit && e.Id == near), "the near one is hit");
                 if (pierce == 1) Assert.Equal(0, farHits); else Assert.True(farHits > 0, "the bolt went on into the one behind");
+                // 17 Nov (world, the ballista bolt): one Pierced per enemy it goes through, in order, then where it comes to rest.
+                var pierced = ev.Where(e => e.Type == CoreEvents.Pierced).ToList();
+                var rests = ev.Where(e => e.Type == CoreEvents.BoltRest).ToList();
+                if (pierce == 1) { Assert.Empty(pierced); Assert.Empty(rests); continue; }
+                var first = pierced.First();
+                Assert.Equal(near, first.Id); Assert.Equal(0, first.Kind); Assert.Equal(tower, first.Other);
+                var second = pierced.First(e => e.Kind == 1);
+                Assert.Equal(far, second.Id);
+                var rest = rests.First();
+                Assert.Equal(tower, rest.Id); Assert.Equal(0, rest.Kind);
+                Assert.True(rest.Pos.y > second.Pos.y, $"it rests past the last one hit: {rest.Pos} after {second.Pos}");
             }
         }
 

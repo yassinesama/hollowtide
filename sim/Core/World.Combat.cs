@@ -522,8 +522,14 @@ namespace Hollowtide.Core
                 return;
             }
             if (targetSlot < 0) return;
-            DamageEnemy(targetSlot, damage, shot, events);
-            if (shot.PierceCount > 1) Pierce(shot, damage, targetSlot, at, hitsAir, events);
+            var firstAt = new Vec2(Enemies.x[targetSlot], Enemies.y[targetSlot]);
+            int firstId = Enemies.IdOf(targetSlot);
+            float firstDealt = DamageEnemy(targetSlot, damage, shot, events);
+            if (shot.PierceCount > 1)
+            {
+                events.Add(CoreEvents.Pierced, firstId, 0, hitSource, firstDealt, firstAt);
+                Pierce(shot, damage, targetSlot, at, hitsAir, events);
+            }
             if (shot.Chain <= 0) return;
             int hits = 0;
             chainHit[hits++] = targetSlot;
@@ -561,11 +567,11 @@ namespace Hollowtide.Core
         /// </summary>
         void Pierce(ShotKind shot, float damage, int targetSlot, Vec2 at, bool hitsAir, EventBuffer events)
         {
-            if (!SourcePos(hitSource, out var from)) return;
-            var line = at - from;
-            if (line.LengthSq < 1e-6f) return;
-            var dir = line.Normalized;
             bool flyer = Tables.Enemies[Enemies.kind[targetSlot]].Flies;
+            const float Overshoot = 0.6f;
+            if (!SourcePos(hitSource, out var from) || (at - from).LengthSq < 1e-6f) { events.Add(CoreEvents.BoltRest, hitSource, flyer ? 1 : 0, 0, 0, at); return; }
+            var dir = (at - from).Normalized;
+            var last = at;
             int left = Math.Min(shot.PierceCount - 1, chainHit.Length - 1);
             int hits = 0;
             chainHit[hits++] = targetSlot;
@@ -590,8 +596,12 @@ namespace Hollowtide.Core
                 }
                 if (best < 0) break;
                 chainHit[hits++] = best;
-                DamageEnemy(best, damage, shot, events);
+                last = new Vec2(Enemies.x[best], Enemies.y[best]);
+                int bestId = Enemies.IdOf(best);
+                float dealt = DamageEnemy(best, damage, shot, events);
+                events.Add(CoreEvents.Pierced, bestId, hits - 1, hitSource, dealt, last);   // 17 Nov (world): which ones, in order
             }
+            events.Add(CoreEvents.BoltRest, hitSource, flyer ? 1 : 0, 0, 0, last + dir * Overshoot);
         }
 
         /// <summary>A rock never does less than this to a big one (the rock rule's floor).</summary>

@@ -109,6 +109,8 @@ namespace Hollowtide.UI
         public bool Shown => root.gameObject.activeSelf;
         public float Top => root.anchoredPosition.y + root.sizeDelta.y;
         public string HoverTip { get; private set; }
+        // The middle of the row's top edge in screen pixels, for a guided arrow (17 Nov, content's "towerFocus" step).
+        public Vector2? TopMiddle { get { if (!Shown) return null; var r = Spotlight.ScreenRect(root); return new Vector2(r.center.x, r.yMax); } }
 
         readonly Image[] pictures = new Image[FocusPlan.Words.Length];
 

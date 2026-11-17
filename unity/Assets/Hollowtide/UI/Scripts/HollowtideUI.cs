@@ -1286,9 +1286,12 @@ namespace Hollowtide.UI
                     if (world.HasValue) { var q = cam.WorldToScreenPoint(Ghost.Ground(world.Value, 2.5f)); if (q.z > 0) at = new Vector2(q.x, q.y); }
                 }
                 // "arrowToBuilding" (sim 1e69c97): the arrow over the nearest building or wall piece of the helper's kind (the gate).
+                // With "ui": "focus" (content's towerFocus step), once a building is selected the arrow moves to its Focus first row.
                 if (t.Guided && !t.done && cam != null && t.helperKind == "arrowToBuilding" && t.hasSpot)
                 {
-                    var q = cam.WorldToScreenPoint(Ghost.Ground(t.spot, 2.5f)); if (q.z > 0) at = new Vector2(q.x, q.y);
+                    var row = t.helperUi == "focus" && selection.SelectedId != 0 && !selection.SelectedIsUnit && focusRow != null ? focusRow.TopMiddle : null;
+                    if (row.HasValue) at = row;
+                    else { var q = cam.WorldToScreenPoint(Ghost.Ground(t.spot, 2.5f)); if (q.z > 0) at = new Vector2(q.x, q.y); }
                 }
                 worldPointer?.Refresh(at);
                 // The place the step sends the unit to (sim Place, the gate side): a pulsing ring on the ground, the whole step.

@@ -862,6 +862,12 @@
             34,
             0
           ]
+        },
+        "outsideGate": {
+          "pos": [
+            24,
+            0
+          ]
         }
       },
       "steps": [
@@ -1249,7 +1255,7 @@
             "count": 4,
             "groups": 1,
             "secondsApart": 0,
-            "from": "spawnRight",
+            "from": "outsideGate",
             "text": "Bone archers! The tower set to Ranged shoots them first."
           },
           "mission": "Hold until dawn",

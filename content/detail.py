@@ -51,6 +51,7 @@ MIX = {
                     ("pebbles", 6), ("boulder_small", 2), ("bush", 4), ("stump", 2), ("fallen_log", 1)]),
 }
 BLIGHT = 25.0        # metres round a rift that are dead soil, a ragged edge 20 to 30
+FIRE_HALF = 3.0       # metres: half the fire's side (buildings.json hearthfire "tiles": 6, 17 Nov); roads end on the middle of a side
 HEARTH_REACH = 22.0  # metres round the fire with the most flowers
 RIFT_PORTAL = 5.0    # the portal itself stays bare
 SHORE_REACH = 2.5    # metres from water
@@ -232,7 +233,17 @@ def add(m):
         if not cells:
             continue
         road |= set(cells)
-        tracks.append({"id": "road_" + r["id"], "points": [[round(x, 2), round(y, 2)] for x, y in terrain.simplify(cells[::-1])], "width": 2})
+        # 17 Nov (sim, design): the fire is 6 tiles wide; the track stops at its edge and ends on the middle of the nearest side,
+        # not along a row of the base 2.5 m off its centre line.
+        pts = terrain.simplify(cells[::-1])
+        inside = lambda p: abs(p[0] - fire[0]) < FIRE_HALF and abs(p[1] - fire[1]) < FIRE_HALF
+        cut = next((i for i, p in enumerate(pts) if inside(p)), len(pts))
+        pts = pts[:cut]
+        if pts:
+            lx, ly = pts[-1]
+            sides = [(fire[0] + FIRE_HALF, fire[1]), (fire[0] - FIRE_HALF, fire[1]), (fire[0], fire[1] + FIRE_HALF), (fire[0], fire[1] - FIRE_HALF)]
+            pts.append(min(sides, key=lambda s: math.hypot(s[0] - lx, s[1] - ly)))
+        tracks.append({"id": "road_" + r["id"], "points": [[round(x, 2), round(y, 2)] for x, y in pts], "width": 2})
 
     # What takes no prop.
     taken = set(t.rock) | set(t.water) | set(t.trees)

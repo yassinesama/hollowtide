@@ -23,7 +23,7 @@
    "catapult+ice_pot": "measured: 6 of 10 in 120 s, 2 shots, the defender fell",
    "catapult+stone": "measured: 5 of 10 in 120 s, 2 shots, the defender fell"
   },
-  "ring0": "on ring 0 maps it has 16 hp and takes physical x1.0: Arrow tower with wood: 4 a hit against 16 hp, 4 hits, 4 s each, 1.33 ammo a kill; Arrow tower with stone arrow: 16 a hit against 16 hp, 1 hit, 1 s each, 0.33 ammo a kill; Hero's sword: 38 a hit against 16 hp, 1 hit, 0.4 s each"
+  "ring0": "on ring 0 maps it has 16 hp and takes physical x1.0: Arrow tower with wood: 4 a hit against 16 hp, 4 hits, 4 s each, 0.67 ammo a kill; Arrow tower with stone arrow: 16 a hit against 16 hp, 1 hit, 1 s each, 0.17 ammo a kill; Hero's sword: 38 a hit against 16 hp, 1 hit, 0.4 s each"
  },
  "bat": {
   "best": [
@@ -47,7 +47,7 @@
   ],
   "measured": false,
   "computed": true,
-  "how": "Ballista mast with iron: 60 a hit against 20 hp, 1 hit, 0.5 s each, 0.17 ammo a kill in a swarm, hurts 2 of a swarm at once | Archer: 12 a hit against 20 hp, 2 hits, 1.7 s each | Hero's bow: 30 a hit against 20 hp, 1 hit, 0.4 s each",
+  "how": "Ballista mast with iron: 60 a hit against 20 hp, 1 hit, 0.5 s each, 0.08 ammo a kill in a swarm, hurts 2 of a swarm at once | Archer: 12 a hit against 20 hp, 2 hits, 1.7 s each | Hero's bow: 30 a hit against 20 hp, 1 hit, 0.4 s each",
   "needsSim": [],
   "measuredFights": {}
  },
@@ -98,7 +98,7 @@
   ],
   "measured": false,
   "computed": true,
-  "how": "Arrow tower with iron arrow: 21 a hit against 150 hp, 8 hits, 7.1 s each, 2.67 ammo a kill | Archer: 12 a hit against 150 hp, 13 hits, 12.5 s each | Hero's bow: 30 a hit against 150 hp, 5 hits, 3.1 s each",
+  "how": "Arrow tower with iron arrow: 21 a hit against 150 hp, 8 hits, 7.1 s each, 1.33 ammo a kill | Archer: 12 a hit against 150 hp, 13 hits, 12.5 s each | Hero's bow: 30 a hit against 150 hp, 5 hits, 3.1 s each",
   "needsSim": [],
   "measuredFights": {}
  },
@@ -255,7 +255,7 @@
   ],
   "measured": true,
   "computed": true,
-  "how": "Arrow tower with stone arrow: 16 a hit against 2000 hp, 125 hits, 125 s each, 41.67 ammo a kill | Pyromancer: 6 a hit against 2000 hp, 334 hits, 222.2 s each | Hero's bow: 20 a hit against 2000 hp, 100 hits, 62.5 s each",
+  "how": "Arrow tower with stone arrow: 16 a hit against 2000 hp, 125 hits, 125 s each, 20.83 ammo a kill | Pyromancer: 6 a hit against 2000 hp, 334 hits, 222.2 s each | Hero's bow: 20 a hit against 2000 hp, 100 hits, 62.5 s each",
   "needsSim": [],
   "measuredFights": {
    "hero:sword": "measured: did not kill it in 120 s, the defender fell",
@@ -313,7 +313,7 @@
   ],
   "measured": true,
   "computed": true,
-  "how": "Arrow tower with iron arrow: 21 a hit against 500 hp, 24 hits, 23.8 s each, 8 ammo a kill | Archer: 12 a hit against 500 hp, 42 hits, 41.7 s each | Hero's bow: 30 a hit against 500 hp, 17 hits, 10.4 s each",
+  "how": "Arrow tower with iron arrow: 21 a hit against 500 hp, 24 hits, 23.8 s each, 4 ammo a kill | Archer: 12 a hit against 500 hp, 42 hits, 41.7 s each | Hero's bow: 30 a hit against 500 hp, 17 hits, 10.4 s each",
   "needsSim": [],
   "measuredFights": {
    "hero:sword": "measured: killed it in 18.9 s, 14 shots",
@@ -337,7 +337,7 @@
   ],
   "measured": false,
   "computed": true,
-  "how": "Arrow tower with stone arrow: 16 a hit against 3600 hp, 225 hits, 225 s each, 75 ammo a kill",
+  "how": "Arrow tower with stone arrow: 16 a hit against 3600 hp, 225 hits, 225 s each, 37.5 ammo a kill",
   "needsSim": [],
   "measuredFights": {}
  },
@@ -381,7 +381,7 @@
   ],
   "measured": false,
   "computed": true,
-  "how": "Ballista mast with iron: 60 a hit against 90 hp, 2 hits, 2.2 s each, 0.67 ammo a kill | Archer: 12 a hit against 90 hp, 8 hits, 7.5 s each | Hero's bow: 30 a hit against 90 hp, 3 hits, 1.9 s each",
+  "how": "Ballista mast with iron: 60 a hit against 90 hp, 2 hits, 2.2 s each, 0.33 ammo a kill | Archer: 12 a hit against 90 hp, 8 hits, 7.5 s each | Hero's bow: 30 a hit against 90 hp, 3 hits, 1.9 s each",
   "needsSim": [],
   "measuredFights": {}
  },
@@ -419,7 +419,7 @@
   ],
   "measured": false,
   "computed": true,
-  "how": "Arrow tower with iron arrow: 21 a hit against 140 hp, 7 hits, 6.7 s each, 2.33 ammo a kill | Pyromancer: 9 a hit against 140 hp, 16 hits, 10.4 s each | Hero's bow: 30 a hit against 140 hp, 5 hits, 2.9 s each",
+  "how": "Arrow tower with iron arrow: 21 a hit against 140 hp, 7 hits, 6.7 s each, 1.17 ammo a kill | Pyromancer: 9 a hit against 140 hp, 16 hits, 10.4 s each | Hero's bow: 30 a hit against 140 hp, 5 hits, 2.9 s each",
   "needsSim": [],
   "measuredFights": {}
  },

@@ -30,7 +30,7 @@
   }
  ],
  "version": 1,
- "saved": "2026-11-17T01:35:22.463Z",
+ "saved": "2026-11-17T15:11:45.822Z",
  "map": "abbey",
  "rifts": [
   "rift_a",
@@ -67,7 +67,7 @@
     "rift_a": [
      {
       "enemy": "runner",
-      "count": 4,
+      "count": 10,
       "groups": 2
      }
     ],
@@ -92,8 +92,8 @@
     "rift_a": [
      {
       "enemy": "runner",
-      "count": 8,
-      "groups": 2
+      "count": 30,
+      "groups": 3
      }
     ],
     "rift_b": []
@@ -105,25 +105,25 @@
    "rift_a": [
     {
      "enemy": "runner",
-     "count": 150
+     "count": 100
     },
     {
      "enemy": "bat",
-     "count": 20
+     "count": 10
     },
     {
      "enemy": "bone_archer",
-     "count": 5
+     "count": 2
     }
    ],
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 125
+     "count": 70
     },
     {
      "enemy": "bone_archer",
-     "count": 5
+     "count": 2
     }
    ],
    "day": {
@@ -143,31 +143,27 @@
    "rift_a": [
     {
      "enemy": "runner",
-     "count": 175,
+     "count": 100,
      "groups": 2
     },
     {
      "enemy": "bone_archer",
-     "count": 30
+     "count": 5
     },
     {
      "enemy": "bat",
-     "count": 40
+     "count": 10
     }
    ],
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 150,
+     "count": 75,
      "groups": 2
     },
     {
      "enemy": "bone_archer",
-     "count": 30
-    },
-    {
-     "enemy": "ice_elemental",
-     "count": 2
+     "count": 5
     },
     {
      "enemy": "rift_ox",

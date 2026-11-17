@@ -375,6 +375,7 @@ DECIDED_STEPS = {
     (None, 2): "night 2 is the first real test (valley and hold: 160 runners, Yassine 11 Nov, 480 since runners x3 on 14 Nov, 360 since a quarter fewer on 15 Nov, so the bow alone no longer carries it)",
     ("abbey.json", 1): "the jam map opens on a handful at night 0, a show of the prebuilt base; night 1 is its first real night (15 Nov)",
     ("abbey.json", 4): "the jam map's last night is the big organized army with the ox, the finale (15 Nov)",
+    ("abbey.json", 3): "Yassine's own wave page save of 17 Nov 14:54: night 3 opens the stone chapter with the archers (30 a rift)",
     ("valley.json", 3): "nights 3 and 4 as written 11 Nov (HOLD_EARLY, one new threat a night), kept 12 Nov",
     ("mountain-hold.json", 3): "nights 3 and 4 as written 11 Nov (HOLD_EARLY, one new threat a night), kept 12 Nov",
 }

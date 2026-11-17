@@ -355,7 +355,14 @@ namespace Hollowtide.Game
             }
             var step = TutStep;
             if (step == null) { FinishTutorial(); return; }
-            if (tutWaitTicks > 0) { tutWaitTicks--; return; }
+            if (tutWaitTicks > 0)
+            {
+                // 17 Nov (ui's bench, guided wood): the step shows during the dawn wait and the player may act in it. Not met when it is shown:
+                // whatever passes it later was the player's doing, not met at start.
+                if (tutLooks == 0 && !Passed(step)) tutLooks = 1;
+                tutWaitTicks--;
+                return;
+            }
             if (tutDoneTicks > 0)
             {
                 if (--tutDoneTicks == 0) { Act(step); tutStep++; tutHanded = 0; tutStallTicks = 0; tutButton = false; tutCounted = 0; tutSelected = false; tutToggled = tutRecalled = tutCalled = tutReleased = false; tutFocus = null; tutLooks = 0; tutMetAtStart = false; }

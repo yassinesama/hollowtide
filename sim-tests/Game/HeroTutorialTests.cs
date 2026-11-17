@@ -86,5 +86,35 @@ namespace Hollowtide.Sim.Tests.Game
             Run(sim, 5);
             Assert.Equal("end", v.Id);
         }
+
+        const string DawnJson = @"{""games"": [{
+  ""name"": ""Dawn"", ""map"": ""first"", ""ring"": 2, ""startPile"": {""wood"": 400}, ""rules"": {""coreCanDie"": false}, ""stepShowSeconds"": 0, ""clock"": {""dawnSeconds"": 3},
+  ""steps"": [
+    {""id"": ""wall"", ""allow"": [""wall:palisade""], ""pass"": {""trigger"": ""wallEdges"", ""kind"": ""palisade"", ""count"": 3}, ""then"": {""do"": ""dawn""}, ""doneSeconds"": 0},
+    {""id"": ""mend"", ""allow"": [""wall:repair""], ""pass"": {""trigger"": ""wallMended""}, ""then"": {""do"": ""next""}, ""doneSeconds"": 0},
+    {""id"": ""end"", ""allow"": [""none""], ""pass"": {""trigger"": ""buttonPressed""}, ""then"": {""do"": ""openRealGame""}}
+  ]}]}";
+
+        [Fact]
+        public void A_wall_mended_during_the_dawn_wait_is_the_players_doing_not_met_at_start()
+        {
+            var c = G.Content();
+            c.Tutorial = JObject.Parse(DawnJson);
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f });
+            var v = sim.State.Tutorial;
+            Run(sim, 3);
+            Assert.True(sim.Apply(new PlaceWall(new Vec2(-3, 6), new Vec2(0, 6), "palisade")).Ok);
+            for (int t = 0; t < 20 * 5 && v.Id != "mend"; t++) sim.Tick();
+            Assert.Equal("mend", v.Id);
+            int hurt = -1;
+            for (int s = 0; s < sim.World.Walls.High && hurt < 0; s++) if (sim.World.Walls.IsAlive(s)) { sim.World.Walls.items[s].Hp *= 0.5f; hurt = sim.World.Walls.items[s].Id; }
+            bool said = false;
+            foreach (var e in sim.Tick()) said |= e.Type == (int)EventType.TutorialStepMetAtStart;
+            var mend = sim.Apply(new RepairWall(hurt));                                        // inside the 3 s dawn wait, as ui's bench does
+            Assert.True(mend.Ok, mend.ToString());
+            for (int t = 0; t < 20 * 6 && v.Id == "mend"; t++) { foreach (var e in sim.Tick()) said |= e.Type == (int)EventType.TutorialStepMetAtStart; if (v.Id == "mend") Assert.False(v.MetAtStart); }
+            Assert.Equal("end", v.Id);
+            Assert.False(said, "the mend was the player's");
+        }
     }
 }

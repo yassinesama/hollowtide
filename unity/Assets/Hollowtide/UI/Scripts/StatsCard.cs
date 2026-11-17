@@ -196,7 +196,7 @@ namespace Hollowtide.UI
                 foreach (var item in eats)
                 {
                     var ic = ItemIcon(body, item, Pad, y);
-                    Tip(ic.gameObject, "Eats " + catalog.ItemName(item) + ". The bar is how full it is, the number how much it needs a minute");
+                    Tip(ic.gameObject, "Eats " + catalog.ItemName(item) + ". The bar is how full it is, the number how much it needs a minute at full speed");
                     var bb = Bar(body, Pad + 28, y - 8, 90, 8, Needed, out var f);
                     bb.raycastTarget = false;
                     eatFills[item] = f;
@@ -216,7 +216,7 @@ namespace Hollowtide.UI
                 foreach (var item in makes)
                 {
                     var ic = ItemIcon(body, item, Pad, y);
-                    Tip(ic.gameObject, "Makes " + catalog.ItemName(item) + ", this many a minute");
+                    Tip(ic.gameObject, "Makes " + catalog.ItemName(item) + ", this many a minute at full speed");
                     makeNumbers[item] = Number(body, y, Made);
                     string mk = item, mtip = "Made a minute";
                     TipLive(makeNumbers[item].gameObject, () => mtip + (boostNotes.TryGetValue("make " + mk, out var note) ? note : ""));
@@ -712,13 +712,16 @@ namespace Hollowtide.UI
             {
                 // Stopped (output full, waiting...): 0/min now, its running rate in the tip (13 Nov: "Output full" beside "7/min").
                 bool stopped = known && Stopped(b, kv.Key);
-                kv.Value.text = CardPlan.PerMinute(known ? (stopped ? 0f : Rate(kv.Key, true)) : (float?)null);
+                // Full speed, steady (16 Nov); stopped shows it greyed with "stopped now" in the tip.
+                kv.Value.text = CardPlan.PerMinute(known ? Rate(kv.Key, true) : (float?)null);
+                float liveMade = known ? LiveRate(kv.Key, true) : -1f;
                 // Boosted by a tech: the number in gold, the plain one in its tip (11 Nov).
                 float plain = known ? PlainRate(kv.Key) : -1f;
                 bool boosted = !stopped && plain >= 0f && Rate(kv.Key, true) > plain + 0.01f;
                 kv.Value.color = stopped ? UiKit.TextDim : boosted ? UiKit.Gold : Made;
-                boostNotes["make " + kv.Key] = stopped ? ". Stopped now; " + CardPlan.PerMinute(Rate(kv.Key, true)) + " when running"
-                    : boosted ? ". Boosted by your techs; " + CardPlan.PerMinute(plain) + " without" : "";
+                boostNotes["make " + kv.Key] = (stopped ? ". Stopped now; " + CardPlan.PerMinute(Rate(kv.Key, true)) + " when running"
+                    : boosted ? ". Boosted by your techs; " + CardPlan.PerMinute(plain) + " without" : "")
+                    + (liveMade >= 0f ? ". Now " + CardPlan.PerMinute(liveMade) + ", full speed " + CardPlan.PerMinute(Rate(kv.Key, true)) : "");
             }
             if (rangeText != null)
             {
@@ -786,10 +789,18 @@ namespace Hollowtide.UI
             return -1f;
         }
 
+        // The figure the card shows: full speed when the game gives it (16 Nov), else the last minute's count.
         float Rate(string item, bool made)
         {
-            foreach (var r in stats.rates) if (r.item == item) return made ? r.madePerMinute : r.neededPerMinute;
+            foreach (var r in stats.rates) if (r.item == item) { float rated = made ? r.ratedMadePerMinute : r.ratedNeededPerMinute; return rated >= 0f ? rated : made ? r.madePerMinute : r.neededPerMinute; }
             return 0f;
+        }
+
+        // The last minute's count, for the tip ("now 9"); -1 when the card already shows it.
+        float LiveRate(string item, bool made)
+        {
+            foreach (var r in stats.rates) if (r.item == item) { float rated = made ? r.ratedMadePerMinute : r.ratedNeededPerMinute; return rated >= 0f ? (made ? r.madePerMinute : r.neededPerMinute) : -1f; }
+            return -1f;
         }
 
         static List<string> HopperItems(UiBuilding b)

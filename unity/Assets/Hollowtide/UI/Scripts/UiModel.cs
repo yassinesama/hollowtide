@@ -104,7 +104,10 @@ namespace Hollowtide.UI
         public bool bridge;    // rides over another belt on this tile: the tile below has its own row at the same place
     }
     // One item a building eats or makes, over the last minute (sim's ItemRate).
-    public class UiItemRate { public string item; public float madePerMinute, neededPerMinute; public float plainMadePerMinute = -1f; }   // plain: without tech boosts, -1 unknown (11 Nov)
+    public class UiItemRate { public string item; public float madePerMinute, neededPerMinute; public float plainMadePerMinute = -1f;
+        // At full speed for its state now (kind, level, node, season, techs), steady from the first second (16 Nov, Yassine: "the
+        // theoretical one when it is at full speed"); -1 until the game says. The card shows these first, the live ones in the tip.
+        public float ratedMadePerMinute = -1f, ratedNeededPerMinute = -1f; }   // plain: without tech boosts, -1 unknown (11 Nov)
     // The building card's numbers (IUiGame.TryBuildingStats). The tower lines only when isTower.
     public class UiBuildingStats
     {

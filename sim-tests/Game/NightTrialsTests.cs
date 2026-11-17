@@ -62,7 +62,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.False(r.Lost);
             Assert.True(Sum(r.Spawned, "runner") >= MapRunners(1), $"night 1: {Sum(r.Spawned, "runner")} runners, the map's {MapRunners(1)} and any day runners still out at dusk");
             Assert.Equal(Sum(r.Spawned, "runner"), Sum(r.Killed, "runner") + Sum(r.Left, "runner"));   // every one ends dead or still out
-            Assert.Equal(Sum(r.Killed, "runner"), r.KillsBy.Values.Sum());
+            Assert.Equal(r.Killed.Values.Sum(k => k.Values.Sum()), r.KillsBy.Values.Sum());              // every kill, of any kind, has its killer (the night may bring more than runners)
             Assert.True(r.Seconds > 0);
 
             Assert.True(sim.State.CanRetryNight);                                       // the night just ended

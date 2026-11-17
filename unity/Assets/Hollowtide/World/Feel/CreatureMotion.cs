@@ -92,9 +92,9 @@ namespace Hollowtide.World
             public int Id;
             public string Kind;
             public Transform Root;
-            public Part Turn, Tilt, Shot, Line, Reel;
+            public Part Turn, Tilt, Shot, Line, Reel, Winch, Haul;   // winch and haul: the great ballista only (17 Nov)
             public Bow Bow;
-            public float Yaw, Pitch, ShotAt = -99f, Kick, Out, Reach, ReelAngle;
+            public float Yaw, Pitch, ShotAt = -99f, Kick, Out, Reach, ReelAngle, Pull;
             public int TargetId;
             public Vector3 Target;
             public bool HasTarget, Rope;
@@ -213,6 +213,8 @@ namespace Hollowtide.World
             dust = Puffs("feel: rock dust", new Color(0.55f, 0.47f, 0.36f, 0.9f), 0.24f, 0.7f, -0.6f, 0.6f);
             FeelHooks.ProjectileLanded += Landed;
             FeelHooks.FireArrowDraw += FireDraw;
+            FeelHooks.Pierced += Pierced;
+            FeelHooks.BoltRest += BoltRest;
         }
 
         readonly HitEffects fire, smoke, embers, gloom, dust;
@@ -242,6 +244,8 @@ namespace Hollowtide.World
             FeelHooks.EnemyHit -= Hit;
             FeelHooks.ProjectileLanded -= Landed;
             FeelHooks.FireArrowDraw -= FireDraw;
+            FeelHooks.Pierced -= Pierced;
+            FeelHooks.BoltRest -= BoltRest;
             CreatureLook.FlyHeight = 3.6f;
             Clear();
         }
@@ -255,6 +259,8 @@ namespace Hollowtide.World
             arrows.Clear();
             fallen.Clear();
             rings.Clear();
+            chips.Clear();
+            lastPierce.Clear();
         }
 
         // ---- events
@@ -405,6 +411,7 @@ namespace Hollowtide.World
             Arrows();
             Fallen();
             Rings();
+            Chips(dt);
         }
 
         // The pictures of a creature's own moments (see -creatureshots), with the camera on it.
@@ -681,7 +688,7 @@ namespace Hollowtide.World
                 r.Height = Mathf.Max(0.15f, r.Height - 9.8f * t * step);   // falling: speed g t
                 roll += 400f * t; deg = -20f; fold = 0f; pitch = 30f;
             }
-            body.T.localPosition = body.P0 + Vector3.up * (r.Height + bob);
+            body.T.localPosition = body.P0 + Vector3.up * (r.Height + bob) + Knock(r);   // Knock: a blow or a ballista bolt going through
             body.T.localRotation = body.R0 * Rx(pitch) * Rz(roll);
             Turn(Get(r, "wing_l"), Ry(fold) * Rz(-deg));
             Turn(Get(r, "wing_r"), Ry(-fold) * Rz(deg));
@@ -735,6 +742,9 @@ namespace Hollowtide.World
         // ---- the ballista mast and the harpoon pier
 
         const float BallistaPull = 0.24f, HarpoonPull = 0.18f, LineRest = 0.535f, ReelRadius = 0.07f;
+        // The great ballista (docs/art/ballista/build_ballista.py, 17 Nov): a bow 2.07 wide drawn 0.5, a winch drum of radius
+        // 0.06 that winds the hauling rope (0.734 long at rest), and at rest it looks up at the sky, ready for flyers.
+        const float GreatPull = 0.5f, WinchRadius = 0.06f, HaulRest = 0.734f, SkyPitch = -35f;
 
         void Launchers(float dt)
         {
@@ -774,6 +784,11 @@ namespace Hollowtide.World
                 Turn = F(ballista ? "swivel" : "launcher"), Tilt = F(ballista ? "cradle" : "gun"), Shot = F(ballista ? "bolt" : "harpoon"),
                 Line = ballista ? null : F("line"), Reel = ballista ? null : F("reel") };
             l.Bow = MakeBow(F("limb_l"), F("limb_r"), F("cord_l"), F("cord_r"), F("nock"), Vector3.up);
+            l.Winch = ballista ? F("winch") : null;
+            l.Haul = ballista ? F("haul") : null;
+            // The great bow (its half cord about 1 m) draws 0.5; the old small one keeps its 0.24.
+            l.Pull = !ballista ? HarpoonPull : l.Bow != null && l.Bow.Half > 0.7f ? GreatPull : BallistaPull;
+            if (ballista && l.Haul != null) l.Pitch = SkyPitch;
             return l;
         }
 
@@ -794,13 +809,14 @@ namespace Hollowtide.World
                 want = ballista ? Mathf.Clamp(want, -70f, 15f) : Mathf.Clamp(want, -15f, 10f);
                 l.Pitch = Mathf.MoveTowards(l.Pitch, want, 120f * dt);
             }
+            else if (ballista && l.Haul != null) l.Pitch = Mathf.MoveTowards(l.Pitch, SkyPitch, 30f * dt);   // idle: watching the sky
             l.Kick = Mathf.MoveTowards(l.Kick, 0f, dt / 0.2f);
             Turn(l.Turn, Ry(l.Yaw));
             Turn(l.Tilt, Rx(l.Pitch + 4f * l.Kick));
 
             // The reload, the sim's own (0 just shot, 1 ready): a fresh bolt or harpoon laid on, then the cord wound back.
             float r01 = FeelHooks.Reload(l.Id);
-            float pull = (ballista ? BallistaPull : HarpoonPull) * Smooth((r01 - 0.2f) / 0.6f);
+            float pull = l.Pull * Smooth((r01 - 0.2f) / 0.6f);
 
             // The harpoon's line runs from the eye to its own harpoon while that flies (the sim's shot from this pier),
             // then the reel winds it home in about a second.
@@ -823,6 +839,9 @@ namespace Hollowtide.World
             if (!flying && l.Out <= 0f && now - l.ShotAt > 0.5f) { l.Rope = false; l.Reach = 0f; }
             if (l.Out > 0f) pull = 0f;
             DrawBow(l.Bow, pull);
+            // The winch winds the hauling rope in as the claw comes back; on the shot both spring back with the cord.
+            if (l.Haul != null) l.Haul.T.localScale = new Vector3(l.Haul.S0.x, l.Haul.S0.y, l.Haul.S0.z * (HaulRest - pull) / HaulRest);
+            if (l.Winch != null) Turn(l.Winch, Rx(-pull / WinchRadius * Mathf.Rad2Deg));
             if (l.Line != null)
             {
                 float k = l.Out > 0f ? (LineRest + l.Out) / LineRest : (LineRest - pull) / LineRest;

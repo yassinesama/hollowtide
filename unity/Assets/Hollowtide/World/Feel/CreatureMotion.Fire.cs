@@ -19,6 +19,7 @@ namespace Hollowtide.World
         {
             skinned.Struck(enemy, now);
             if (!rigs.TryGetValue(enemy, out var r) || r.DiedAt >= 0f) return;
+            if (now - r.KnockAt < 0.05f && r.KnockSize >= PierceShove * 0.35f) return;   // a ballista bolt's shove this moment: keep it
             var away = r.Anchor.position - from; away.y = 0f;
             if (away.sqrMagnitude < 1e-4f) return;
             float heavy = r.Kind == "golem" || r.Kind == "necromancer" ? 0.4f : 1f;
@@ -33,7 +34,7 @@ namespace Hollowtide.World
             float t = (now - r.KnockAt) / KnockSeconds;
             if (t < 0f || t >= 1f) return Vector3.zero;
             float k = t < 0.25f ? t / 0.25f : 1f - Smooth((t - 0.25f) / 0.75f);
-            var hips = Get(r, "hips");
+            var hips = Get(r, "hips") ?? Get(r, "body");   // a kite has no hips: its body is what moves
             var space = hips != null && hips.T.parent != null ? hips.T.parent : r.Anchor;
             return space.InverseTransformDirection(r.KnockDir) * r.KnockSize * k;
         }

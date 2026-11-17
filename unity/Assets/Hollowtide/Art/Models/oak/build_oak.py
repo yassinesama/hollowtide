@@ -2090,8 +2090,8 @@ def render_strips(models, scene, cam):
 AXIS_X, AXIS_GAP = 240.0, 6.0
 # maker, item in, (height, z) of the item shown inside it, item out
 AXIS = [("saw_table", "wood", (TOP, 0.45), "plank"), ("mason", "stone", (TOP, 0.45), "block"),
-        ("forge", "iron_ore", (0.49, 0.5), "iron"), ("kiln", "lapis", (0.4, 0.93), "frost_crystal"),
-        ("combiner", "wood", (0.65, 0.58), "iron_arrow"), ("pot_maker", "stone", (0.44, 0.86), "fire_pot")]
+        ("forge", "iron_ore", (0.49, 0.5), "iron"),
+        ("combiner", "wood", (0.65, 0.58), "iron_arrow")]
 
 
 def stage(models, palette_mat):
@@ -2313,20 +2313,14 @@ def main():
         "mine": build_mine("mine"),
         "mason": build_mason("mason"),
         "forge": build_forge("forge"),
-        "kiln": build_kiln("kiln"),
         "combiner": build_combiner("combiner"),
-        "pot_maker": build_pot_maker("pot_maker"),
         "outpost": build_outpost("outpost"),
         "unloader": build_unloader("unloader"),
         "hearthfire": build_hearthfire("hearthfire"),
-        "flame_tower": build_flame_tower("flame_tower"),
-        "frost_tower": build_frost_tower("frost_tower"),
-        "flame_tower_stone": build_flame_tower("flame_tower", True),
-        "frost_tower_stone": build_frost_tower("frost_tower", True),
+        # 17 Nov (Yassine, one special): the flame, frost and light towers, harpoon pier, kiln, pot maker and their items are no
+        # longer built; their builders stay for reference.
         "tesla_tower": build_tesla_tower("tesla_tower"),
-        "holy_tower": build_holy_tower("holy_tower"),
         # ballista_mast: built by feel since 17 Nov (Art/Feel/ballista/ballista_mast.glb); build_ballista_mast stays for reference
-        "harpoon_pier": build_harpoon_pier("harpoon_pier"),
         "palisade": build_palisade("palisade"),
         "gate": build_gate("gate"),
         "wall_plank": build_wall_plank("wall_plank"),
@@ -2335,14 +2329,11 @@ def main():
         "gate_stone": build_gate("gate", "stone"),
         # Stone upgrades (8 Nov, DESIGN.md "The stone picks"): the same part names and pivots as the oak model.
         "tesla_tower_stone": build_tesla_tower("tesla_tower", True),
-        "holy_tower_stone": build_holy_tower("holy_tower", True),
         "catapult_stone": build_catapult("catapult", True),
         "saw_table_stone": build_saw_table("saw_table", True),
         "mason_stone": build_mason("mason", True),
         "forge_stone": build_forge("forge", True),
-        "kiln_stone": build_kiln("kiln", True),
         "combiner_stone": build_combiner("combiner", True),
-        "pot_maker_stone": build_pot_maker("pot_maker", True),
         "outpost_stone": build_outpost("outpost", True),
         "storehouse_rack_stone": build_rack("storehouse_rack", True),
         "lumber_camp_stone": build_lumber_camp("lumber_camp", True),
@@ -2352,7 +2343,6 @@ def main():
         "item_stone": build_stone("item_stone"),
         "item_coal": build_coal("item_coal"),
         "item_iron_ore": build_ore("item_iron_ore", "rust", 11),
-        "item_lapis": build_ore("item_lapis", "lapis", 21),
         "item_copper": build_ore("item_copper", "copper", 31),
         "item_silver": build_ore("item_silver", "silver", 41),
         "item_iron": build_ingots("item_iron"),
@@ -2360,10 +2350,6 @@ def main():
         "item_arrow": build_arrow("item_arrow", "frame", "plank"),
         "item_stone_arrow": build_arrow("item_stone_arrow", "stone", "stone"),
         "item_iron_arrow": build_arrow("item_iron_arrow", "iron_dark", "iron_dark"),
-        "item_fire_arrow": build_arrow("item_fire_arrow", "coal", "coal", tip="flame"),
-        "item_frost_crystal": build_crystal("item_frost_crystal"),
-        "item_fire_pot": build_pot("item_fire_pot", "pot_red", "flame"),
-        "item_ice_pot": build_pot("item_ice_pot", "pot_teal", "crystal_light"),
     }
     models = {}
     for name, shapes in pieces.items():

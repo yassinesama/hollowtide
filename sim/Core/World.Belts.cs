@@ -461,6 +461,8 @@ namespace Hollowtide.Core
         bool HandOver(ref BeltPiece piece, int it, float overflow, EventBuffer events)
         {
             int item = BeltItems.item[it];
+            // A belt running on past a tower (not an open end beside one: 12 Nov, "to feed it, draw the end into it").
+            if (Rules >= RulesTowerSideTake && !piece.Bridge && piece.NextType != BeltNext.None && SideTake(ref piece, it, item, events)) return true;
             switch (piece.NextType)
             {
                 case BeltNext.Building:
@@ -504,6 +506,28 @@ namespace Hollowtide.Core
                 default:
                     return false;
             }
+        }
+
+        /// <summary>
+        /// 17 Nov, rules 23 (Yassine's choice B): a tower beside this tile (not the tile it comes from, not the one it gives to) takes the item when it
+        /// has room for it; a full store lets it go on down the belt, so one line can run past several towers to a store or the fire.
+        /// </summary>
+        bool SideTake(ref BeltPiece piece, int it, int item, EventBuffer events)
+        {
+            for (int side = 0; side < 4; side++)
+            {
+                if (side == piece.In || side == piece.Out) continue;
+                int n = Neighbour(piece.Cell, side);
+                if (n < 0) continue;
+                int bs = BuildingOn(n);
+                if (bs < 0 || !Buildings.IsAlive(bs)) continue;
+                ref Building b = ref Buildings.items[bs];
+                if (Tables.Buildings[b.Kind].Role != BuildingRole.Tower || !Insert(ref b, item, events)) continue;
+                PopHead(ref piece);
+                BeltItems.slots.Free(it);
+                return true;
+            }
+            return false;
         }
 
         /// <summary>Another belt piece ending on this one has its front item at its end, waiting to hand over.</summary>

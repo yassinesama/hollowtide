@@ -253,13 +253,21 @@ namespace Hollowtide.UI.Newcomer
             return list;
         }
 
-        static readonly string[] Makers = { "lumber_camp", "mine", "mason", "combiner" };
+        // Who makes an item: any content building with a recipe for it (17 Nov: the arrow chain's stick and point makers were
+        // missing from a hand list); one already standing first, so a prebuilt sawmill is used before a new one is placed.
         string MakerOf(string item)
         {
             if (item == "wood") return "lumber_camp";
             if (item == "stone") return "mine";
-            foreach (var k in Makers) foreach (var r in Recipes(k)) if (r.outs.ContainsKey(item)) return k;
-            return null;
+            Recipes("lumber_camp");   // loads buildingsJson
+            string any = null;
+            foreach (var p in buildingsJson.Properties())
+            {
+                if (!(p.Value is Newtonsoft.Json.Linq.JObject) || (bool?)p.Value["retired"] == true) continue;
+                foreach (var r in Recipes(p.Name))
+                    if (r.outs.ContainsKey(item)) { if (Of(p.Name).Count > 0) return p.Name; any ??= p.Name; }
+            }
+            return any;
         }
 
         List<int> Of(string kind)
@@ -270,6 +278,26 @@ namespace Hollowtide.UI.Newcomer
                 if (st.Buildings.IsAlive(i) && st.BuildingKindName(st.Buildings.Get(i).Kind) == kind) ids.Add(st.Buildings.Get(i).Id);
             ids.Sort();
             return ids;
+        }
+
+        // A belt whose end goes nowhere and carries the item: draw on from that last tile to the target (the takeover rule
+        // turns the tile into the new line's head, the tile behind still hands into it).
+        bool OpenEnd(string item, int to, HashSet<string> allow, Dictionary<string, int> refusals)
+        {
+            if (!Allowed(allow, "belt") || doneThisStep.Contains("open end " + item + " " + to)) return false;
+            var bs = sim.State.Belts;
+            for (int i = 0; i < bs.High; i++)
+            {
+                if (!bs.IsAlive(i)) continue;
+                var p = bs.Get(i);
+                if (p.Bridge || p.NextType != Hollowtide.Core.BeltNext.None || !TileCarries(p.Pos, item)) continue;
+                var r = sim.RouteBeltPoints(p.Pos, PosOf(to));
+                if (!r.Ok || r.Points == null || r.Points.Count < 2) { Say("OPEN END NO " + item + " at " + p.Pos.x + "," + p.Pos.y + ": " + r.Reason); continue; }
+                doneThisStep.Add("open end " + item + " " + to);
+                Do(new PlaceBelt(new List<Vec2>(r.Points)), "draw on the " + item + " belt's open end", refusals);
+                return true;
+            }
+            return false;
         }
 
         // Is the item on the belt tile at this spot now?
@@ -553,6 +581,9 @@ namespace Hollowtide.UI.Newcomer
         // splits one off. No maker yet: build one first.
         bool Feed(string item, int to, HashSet<string> allow, Dictionary<string, int> refusals)
         {
+            // 17 Nov (content's arrow chain: the sawmill's planks run to an open end): a belt end carrying the item that goes
+            // nowhere is drawn on to the target from its last tile, before any maker is looked for.
+            if (OpenEnd(item, to, allow, refusals)) return true;
             string mk = MakerOf(item);
             if (mk == null) return false;
             var makers = Of(mk);
@@ -589,6 +620,7 @@ namespace Hollowtide.UI.Newcomer
 
         // A junction on the belt tile nearest a point (within 10 m), then the belt the caller wants from or to it.
         int pendingJunction;
+        readonly Dictionary<int, int> junctionTries = new Dictionary<int, int>();
         // carrying: a tile with that item on it comes first (17 Nov, guided-stone seed 8: the nearest tile was on the wood belt).
         bool Junction(Vec2 near, Func<int, bool> then, HashSet<string> allow, Dictionary<string, int> refusals, string carrying = null)
         {
@@ -599,7 +631,12 @@ namespace Hollowtide.UI.Newcomer
                 int j = pendingJunction;
                 if (then(j)) { pendingJunction = 0; return true; }
                 if (Once("junction route no " + j)) { acting = null; Say("ROUTE NO from the junction " + j + ": the belt from it was not laid"); }
-                return true;   // waits on this junction, no second one
+                // 17 Nov (guided-stone seed 7, the arrow chain): a junction no belt can leave is given up after a few tries and
+                // the next tile is tried, instead of waiting on it for good.
+                junctionTries[j] = junctionTries.TryGetValue(j, out int n) ? n + 1 : 1;
+                if (junctionTries[j] < 4) return true;   // waits on this junction a little
+                Say("giving up on the junction " + j + ", trying another tile");
+                pendingJunction = 0;
             }
             var tiles = sim.State.BeltTiles.Where(t => Math.Abs(t.Pos.x - near.x) + Math.Abs(t.Pos.y - near.y) <= 10f)
                 .OrderBy(t => carrying != null && !TileCarries(t.Pos, carrying) ? 1 : 0).ThenBy(t => Math.Abs(t.Pos.x - near.x) + Math.Abs(t.Pos.y - near.y)).ToList();
@@ -669,7 +706,23 @@ namespace Hollowtide.UI.Newcomer
         {
             var st = sim.State; var core = st.Hearthfire.Pos;
             bool camp = kind == "lumber_camp", mine = kind == "mine";
-            if (!camp && !mine) return core;
+            // A maker whose input waits on an open belt end goes by that end, as a step says "by its plank belt" (17 Nov).
+            if (!camp && !mine)
+            {
+                foreach (var r in Recipes(kind))
+                    foreach (var input in r.ins.Keys)
+                    {
+                        var bs = st.Belts;
+                        for (int i = 0; i < bs.High; i++)
+                        {
+                            if (!bs.IsAlive(i)) continue;
+                            var p = bs.Get(i);
+                            if (p.Bridge || p.NextType != Hollowtide.Core.BeltNext.None || !TileCarries(p.Pos, input)) continue;
+                            return new Vec2(p.To.x + (p.To.x - p.Pos.x) * 5f, p.To.y + (p.To.y - p.Pos.y) * 5f);   // a few tiles past its end
+                        }
+                    }
+                return core;
+            }
             var found = new List<(float d, Vec2 p)>();
             for (int i = 0; i < st.Nodes.High; i++)
             {

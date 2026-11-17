@@ -464,7 +464,7 @@
       "id": "guided-wood",
       "name": "Wood and towers",
       "map": "guided-wood",
-      "ring": 0,
+      "ring": 2,
       "sightTiles": 28,
       "startPile": {
         "wood": 120
@@ -498,6 +498,13 @@
             34,
             0
           ]
+        },
+        "gateSide": {
+          "pos": [
+            16,
+            0
+          ],
+          "radius": 8
         }
       },
       "steps": [
@@ -693,13 +700,7 @@
             "count": 1
           },
           "then": {
-            "do": "night",
-            "enemy": "runner",
-            "count": 10,
-            "groups": 2,
-            "secondsApart": 12,
-            "from": "spawnRight",
-            "text": "Night! They come from the right. The wall holds them, the tower shoots."
+            "do": "next"
           },
           "mission": "Wall the right",
           "helper": {
@@ -719,6 +720,46 @@
             "wall:palisade",
             "bar:gate",
             "wall:gate"
+          ]
+        },
+        {
+          "id": "mage",
+          "icon": "Units/pyromancer",
+          "text": "Your fire mage can move too. Send him to the gate for the first wave.",
+          "pass": {
+            "trigger": "unitNear",
+            "kind": "pyromancer",
+            "place": "gateSide"
+          },
+          "then": {
+            "do": "night",
+            "enemy": "runner",
+            "count": 10,
+            "groups": 2,
+            "secondsApart": 12,
+            "from": "spawnRight",
+            "text": "Night! They come from the right. The wall holds them, the tower and the mage shoot."
+          },
+          "mission": "Wall the right",
+          "helper": {
+            "kind": "arrowToUnit",
+            "unit": "pyromancer",
+            "place": "gateSide",
+            "text": "Click the mage, then right click by the gate."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:arrow_tower",
+            "place:arrow_tower",
+            "bar:palisade",
+            "wall:palisade",
+            "bar:gate",
+            "wall:gate",
+            "unit:move"
           ]
         },
         {

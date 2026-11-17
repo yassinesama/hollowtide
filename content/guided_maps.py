@@ -95,12 +95,17 @@ def clear(m, taken, keep_ids):
 BASE_PIECES = [(CAMP_A, 2), (CAMP_B, 2), (JOIN, 1), (SPLIT, 1), (TOWER, 2)]
 
 
+WOOD_MAGE = [-4, -5]   # metres, south west of the fire: 17 Nov (Yassine), the mage the player walks to the gate before the first wave
+
+
 def guided_wood():
     m = base_map("Guided: wood", [("rift_right", RIFT_RIGHT), ("rift_left", RIFT_LEFT)], [("quarry_spare", FAR_STONE)])
+    m["maxRing"] = 2   # the fire mage is a ring 2 unit; a prebuilt unit above the map's ring is a load error (sim 1e69c97)
     keep = {n["id"] for n in m["nodes"]}
     say = clusters.add(m, random.Random("guided-wood"), terrain, groves)
     m = halve_grid.grow(m)
-    clear(m, tiles_of(BELTS, BASE_PIECES), keep)
+    clear(m, tiles_of(BELTS, BASE_PIECES) | {(WOOD_MAGE[0] - 0.5 + i, WOOD_MAGE[1] - 0.5 + j) for i in range(2) for j in range(2)}, keep)
+    m["prebuilt"] = {"buildings": [], "splitters": [], "belts": [], "walls": [], "units": [{"kind": "pyromancer", "pos": WOOD_MAGE}]}
     return "guided-wood", m, say
 
 

@@ -720,29 +720,37 @@ def valley():
 # metre tiles, then grown; the prebuilt base is placed after the grow, in one metre tiles.
 # 16 Nov (sim's WallSiegeTests): rift B's road was 57 m, a runner reached the fire in 13 s with no wall on it. Now a zig-zag
 # about 100 m long (two drops and two runs west, then the 35 m straight), with a prebuilt wall and gate across its neck too.
-ABBEY_HALF = 23                 # old tiles: the map is 46 wide (92 m)
+# 16 Nov evening (Yassine, playing): rift A further west with a real road before the gate, a low plateau to build on inside
+# rift B's hook, more and richer stone. 54 wide now (108 m).
+ABBEY_HALF = 27                 # old tiles
 ABBEY_HALF_H = 25               # and 50 tall (100 m), room under the clearing for rift B's road
 ABBEY_FIRE = (0, 1)
 # The open ground as one outline, counter clockwise from the west map edge under rift A. The cliffs are the rest of the map.
-ABBEY_OPEN = [(-23, 0), (-15, 0), (-14, 2.5), (-10, 2.5),                     # rift A's pocket, then its neck (y 2.5 to 6.5)
-              (-9, -2), (-6, -5.5), (-1, -6.5),                               # the clearing's south west
+ABBEY_OPEN = [(-27, 0), (-21, 0), (-20, 2.5), (-10, 2.5),                     # rift A's pocket, then its road and neck (y 2.5 to 6.5), 20 m
+              (-9, -2), (-13, -3), (-13, -8), (-7, -8.5), (-6, -5.5), (-1, -6.5),   # the clearing's south west and its stone bay
+
               (-1, -24), (12, -24),                                           # rift B's road: the straight's west side, the last run's bottom
               (12, -16), (22, -16),                                           # the second drop's east side, the first run's bottom
               (22, -2), (15, -2), (15, -10), (18, -10),                       # the first drop and rift B's pocket (x 15 to 22, y -10 to -2)
               (18, -12), (8, -12),                                            # the first run west (y -16 to -12)
               (8, -20), (3, -20),                                             # the second drop (x 8 to 12), the last run west (y -24 to -20)
               (3, -6.5),                                                      # the straight stretch north (x -1 to 3), 35 m
-              (7, -5.5), (10.5, -2), (11, 3), (9.5, 7.5),                     # the clearing's south east and east
+              (4.5, -6.3), (4.5, -13), (4, -13), (4, -19), (7, -19), (7, -13), (6.5, -13), (6.5, -6),   # the plateau inside the hook, then its path up
+              (7, -5.5), (10.5, -2), (13.5, -0.5), (14.5, 4), (11, 6.5), (9.5, 7.5),   # the clearing's south east and its east stone bay
               (13, 9), (19, 11.5), (19.5, 17), (15, 19.5), (10, 18.5), (6, 14), (3.5, 10.5),   # the north east lobe (stone, iron, coal)
-              (-2, 10.5), (-7, 8.5), (-10, 6.5), (-14, 6.5), (-15, 9), (-23, 9)]
-ABBEY_RIFT_A = (-20, 4.5)
+              (-2, 10.5), (-7, 8.5), (-10, 6.5), (-20, 6.5), (-21, 9), (-27, 9)]
+# The plateau (16 Nov evening): rock rims (2 m) part it from the road on every side, so towers on it cover the straight and the
+# second drop; one ramp at the top of its path joins it to the clearing, a dead end the road never needs.
+ABBEY_PLATEAU = [(4.5, -6.6), (4.5, -13), (4, -13), (4, -19), (7, -19), (7, -13), (6.5, -13), (6.5, -6.3)]
+ABBEY_PLATEAU_RAMP = [(4.5, -6.6), (6.5, -6.3)]   # on the plateau's top edge
+ABBEY_RIFT_A = (-24, 4.5)
 ABBEY_RIFT_B = (18.5, -5.5)
 ABBEY_PORTAL_W = 12             # one metre tiles: both pockets are about 18 m across
 ABBEY_WOOD_EAST = (6, 2.5, 9)    # touching the clearing's east side, 16 m from the fire
 ABBEY_WOOD_WEST = (-5, 6, 6)
 # 16 Nov: the wood chapter runs three days and wood stays useful all game, so more groves in and round the clearing.
 ABBEY_WOOD_MORE = [("woods_north", (1, 6.5, 7)), ("woods_south", (-5, -2, 8)), ("woods_south_east", (5, -3, 7))]  # the prebuilt lumber camp's grove, by rift A's neck
-ABBEY_QUARRY = (10.5, 14.5)
+ABBEY_QUARRIES = [("quarry_ne", (10.5, 14.5), 1.5), ("quarry_west", (-10, -5.5), 2.0), ("quarry_east", (11.5, 2), 2.0)]   # id, old tiles, purity
 ABBEY_ORES = [("iron_ne", "iron", 15, 16.5), ("coal_ne", "coal", 17.5, 13)]
 ABBEY_LASTS = 600               # stone and ore in each node: plenty for a 20 minute game
 ABBEY_SIGHT = 32                # old tiles: the whole map from the start
@@ -824,7 +832,8 @@ def abbey():
     nodes = []
     for gid, (x, y, n) in [("woods_east", ABBEY_WOOD_EAST), ("woods_west", ABBEY_WOOD_WEST)] + ABBEY_WOOD_MORE:
         nodes += groves.nodes(gid, x, y, n, groves.TREE_WOOD, 1.0, turn=groves.away(x, y, fire))
-    nodes += [dict(n, radius=0.75) for n in groves.rock_nodes("quarry_ne", *ABBEY_QUARRY, ABBEY_LASTS, 1.0)]
+    for qid, (qx, qy), purity in ABBEY_QUARRIES:
+        nodes += [dict(n, radius=0.75) for n in groves.rock_nodes(qid, qx, qy, ABBEY_LASTS * 2, purity)]
     for nid, kind, x, y in ABBEY_ORES:
         nodes.append({"id": nid, "kind": kind, "pos": [x, y], "radius": 1.25, "amount": ABBEY_LASTS, "purity": 1.0})
     # 16 Nov: the wave page's save file is the only source of the abbey's nights (design: one source); the page's server
@@ -839,6 +848,7 @@ def abbey():
          "opensAtNight": True, "noWin": True,
          "riftsAlwaysVisible": True, "nodes": nodes, "water": [], "forest": [],
          "mountains": [{"id": "cliffs", "passable": False, "polygon": [list(p) for p in abbey_cliffs()]}],
+         "plateaus": [{"id": "hook_plateau", "polygon": [list(p) for p in ABBEY_PLATEAU], "ramps": [[list(p) for p in ABBEY_PLATEAU_RAMP]]}],
          "rifts": [{"id": "rift_a", "pos": list(ABBEY_RIFT_A), "widthTiles": ABBEY_PORTAL_W},
                    {"id": "rift_b", "pos": list(ABBEY_RIFT_B), "widthTiles": ABBEY_PORTAL_W, "opensNight": 2}],
          "ruins": [],
@@ -847,8 +857,9 @@ def abbey():
          "moons": abbey_moons(),
          "waves": {"nightlyStrength": 1.0, "nights": nights, "afterLastNight": abbey_growth()}}
     # Filler woods only off the roads, the necks and the middle of the clearing, so the factory has room.
-    avoid = [(x, y, 2.0) for x in range(-23, -9) for y in (3, 4.5, 6)]                       # rift A's pocket and neck
+    avoid = [(x, y, 2.0) for x in range(-27, -9) for y in (3, 4.5, 6)]                       # rift A's pocket and neck
     avoid += [(x, y, 2.0) for x in (0, 1, 2) for y in range(-24, -5)]                        # the straight stretch
+    avoid += [(x, y, 2.0) for x in (4.5, 5.5, 6.5) for y in range(-19, -5)]                  # the plateau and its path: room for towers
     avoid += [(x, y, 2.0) for x in range(-1, 12) for y in (-23, -22, -21)]                   # the last run west
     avoid += [(x, y, 2.0) for x in (9, 10, 11) for y in range(-24, -12)]                     # the second drop
     avoid += [(x, y, 2.0) for x in range(8, 22) for y in (-15, -14, -13)]                    # the first run west

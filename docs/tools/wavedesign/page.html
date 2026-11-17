@@ -60,6 +60,14 @@ button.main:hover{background:#16a34a}
 .chip button.gr{background:#2a2410;border-color:#5b4a14;font-size:11px;color:#fde68a}
 .gcell.day{min-height:30px;padding:3px}.gcell.day .chip img{width:20px;height:20px}
 .meta .n .nm{color:#c7d2fe}
+.cell{position:relative}
+.cell .cpw{position:absolute;right:3px;top:3px;display:flex;gap:3px;z-index:2}
+.cell .cpw button{width:24px;height:24px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#12151c;border:1px solid #3a4252;opacity:.75}
+.cell .cpw button:hover,.cell .cpw button:focus{opacity:1;border-color:#94a3b8}
+.cell .cpw button.un{background:#3a2e0c;border-color:#b45309;opacity:1}
+.cell .cpw svg{width:14px;height:14px;pointer-events:none}
+.cell.day .cpw button{width:20px;height:20px}
+.grid .cell{padding-right:30px}
 .cell{min-height:92px;border-radius:10px;padding:6px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;border:2px dashed transparent}
 .cell.a{background:#0f2a28}.cell.b{background:#2c1a10}
 .cell.closed{background-image:repeating-linear-gradient(45deg,transparent 0 8px,rgba(255,255,255,.04) 8px 16px)}
@@ -225,6 +233,19 @@ function L(wi, r) {
   if (!w.day[k]) w.day[k] = [];
   return w.day[k];
 }
+// "Copy the previous night" (Yassine, 17 Nov): fills a cell with the same column of the night before (a day cell with the
+// day before that night). One step undo: the cell that was just filled shows an undo button until it is edited again.
+var lastCopy = null;
+var COPY_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="#cbd5e1" stroke-width="1.6"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>';
+var UNDO_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"><path d="M5 3 2 6l3 3"/><path d="M2 6h7.5a4.5 4.5 0 0 1 0 9H6"/></svg>';
+function copyBtn(wi, r) {
+  if (wi < 1) return "";
+  var day = r.indexOf("day_") === 0, side = r.slice(-1) === "a" ? "west" : "south east", prev = waves[wi - 1].night;
+  var h = '<span class="cpw">';
+  if (lastCopy && lastCopy.wi === wi && lastCopy.r === r) h += '<button type="button" class="tip un" data-undo="1" aria-label="undo the copy"><span style="display:flex">' + UNDO_SVG + '</span><span class="pop">Undo the copy: put back what this cell had before.</span></button>';
+  h += '<button type="button" class="tip" data-cp="' + wi + '" data-cr="' + r + '" aria-label="copy the previous ' + (day ? "day" : "night") + '"><span style="display:flex">' + COPY_SVG + '</span><span class="pop">Copy ' + (day ? "the day before night " + prev : "night " + prev) + ", " + side + ", into this cell, to start from it and add more. What is here now is replaced; an undo button appears right after.</span></button>";
+  return h + "</span>";
+}
 function dayOf(w) { return w.day || {rift_a: [], rift_b: []}; }
 function threatOf(list) { return list.reduce(function (s, e) { var c = CARD[e.enemy]; return s + (c ? c.threat * e.count * (e.hpScale || 1) : 0); }, 0); }
 
@@ -321,7 +342,7 @@ function dayRow(w, wi, ghost) {
       h += '<div class="gcell day ' + side + ' ghost-row">' + list.map(function (e) { var c = CARD[e.enemy] || {name: e.enemy}; return '<div class="chip ' + cls(c) + '"><span class="tip ci" tabindex="0" data-card="' + e.enemy + '"><img src="' + ic("Enemies/" + e.enemy) + '" alt="' + esc(c.name) + '"></span><b>' + e.count + "</b></div>"; }).join("") + (list.length ? "" : '<span class="hint">nothing by day</span>') + "</div>";
       return;
     }
-    h += '<div class="cell day ' + side + (closed ? " closed" : "") + '" data-w="' + wi + '" data-r="' + dr + '">';
+    h += '<div class="cell day ' + side + (closed ? " closed" : "") + '" data-w="' + wi + '" data-r="' + dr + '">' + copyBtn(wi, dr);
     list.forEach(function (e, ei) {
       var c = CARD[e.enemy] || {name: e.enemy, threat: 1};
       h += '<div class="chip ' + cls(c) + '" data-w="' + wi + '" data-r="' + dr + '" data-e="' + ei + '"><span class="tip ci" tabindex="0" data-card="' + e.enemy + '"><img src="' + ic("Enemies/" + e.enemy) + '" alt="' + esc(c.name) + '"></span><button type="button" data-d="-1">&minus;</button><input type="number" min="0" value="' + e.count + '"><button type="button" data-d="1">+</button>' +
@@ -352,7 +373,7 @@ function drawGrid() {
     h += '<div class="unl">' + unl + '</div><div class="act" data-night="' + w.night + '"></div></div>';
     ["rift_a", "rift_b"].forEach(function (r) {
       var closed = r === "rift_b" && w.night < D.rifts[1].opens;
-      h += '<div class="cell ' + (r === "rift_a" ? "a" : "b") + (closed ? " closed" : "") + '" data-w="' + wi + '" data-r="' + r + '">';
+      h += '<div class="cell ' + (r === "rift_a" ? "a" : "b") + (closed ? " closed" : "") + '" data-w="' + wi + '" data-r="' + r + '">' + copyBtn(wi, r);
       w[r].forEach(function (e, ei) {
         var c = CARD[e.enemy] || {name: e.enemy, threat: 1};
         h += '<div class="chip ' + cls(c) + '" data-w="' + wi + '" data-r="' + r + '" data-e="' + ei + '"><span class="tip ci" tabindex="0" data-card="' + e.enemy + '"><img src="' + ic("Enemies/" + e.enemy) + '" alt="' + esc(c.name) + '"></span>' + (c.boss ? '<span class="bn">' + esc(c.name) + "</span>" : "") + '<button type="button" data-d="-1">&minus;</button><input type="number" min="0" value="' + e.count + '"><button type="button" data-d="1">+</button>' +
@@ -389,7 +410,7 @@ function drawGrid() {
 
 function setStatus(kind, text) { var s = document.getElementById("status"); s.className = "pill " + kind; s.textContent = text; }
 var touched = {};
-function changed(wi) { if (wi != null && waves[wi]) touched[waves[wi].night] = true; if (tipOf && tipOf.closest(".grid")) hideTip(); dirty = true; setStatus("dirty", "changes not saved"); drawGrid(); }
+function changed(wi) { if (wi != null && waves[wi]) { touched[waves[wi].night] = true; if (lastCopy && lastCopy.wi === wi) lastCopy = null; } if (tipOf && tipOf.closest(".grid")) hideTip(); dirty = true; setStatus("dirty", "changes not saved"); drawGrid(); }
 
 function defaultCount(k) { var c = CARD[k]; return c.boss ? 1 : c.threat <= 1 ? 10 : 4; }
 function add(wi, r, k) {
@@ -442,6 +463,17 @@ function save() {
 
 document.addEventListener("click", function (e) {
   var t = e.target;
+  var cpb = t.closest && t.closest("[data-cp], [data-undo]");
+  if (cpb && cpb.dataset.cp) {
+    var cwi = +cpb.dataset.cp, cr = cpb.dataset.cr, dst = L(cwi, cr), old = JSON.parse(JSON.stringify(dst));
+    var src = JSON.parse(JSON.stringify(L(cwi - 1, cr)));
+    dst.length = 0; src.forEach(function (x) { dst.push(x); });
+    changed(cwi); lastCopy = {wi: cwi, r: cr, old: old}; drawGrid(); return;
+  }
+  if (cpb && cpb.dataset.undo && lastCopy) {
+    var ul = L(lastCopy.wi, lastCopy.r), uw = lastCopy.wi; ul.length = 0; lastCopy.old.forEach(function (x) { ul.push(x); });
+    lastCopy = null; changed(uw); return;
+  }
   var card = t.closest(".card");
   if (card) { var k = card.dataset.k; picked = picked === k ? null : k; document.querySelectorAll(".card").forEach(function (c) { c.classList.toggle("sel", c.dataset.k === picked); }); document.body.classList.toggle("picking", !!picked); return; }
   if (t.classList.contains("place")) { var cell = t.closest(".cell"); if (picked) add(+cell.dataset.w, cell.dataset.r, picked); return; }

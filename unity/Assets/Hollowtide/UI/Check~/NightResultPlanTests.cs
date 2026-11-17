@@ -53,6 +53,30 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void Damage_shares_biggest_first_with_their_percent()
+        {
+            var r = new UiNightResult
+            {
+                damageBy = new Dictionary<string, int> { ["arrow_tower+stone_arrow"] = 1000, ["arrow_tower+arrow"] = 240, ["hero:sword"] = 900, ["unit:knight"] = 560 },
+                killsBy = new Dictionary<string, int> { ["arrow_tower+arrow"] = 11, ["hero:bow"] = 6 },
+                damageTotal = 2700,
+            };
+            var s = NightResultPlan.Shares(r, 5);
+            Assert.Equal(new[] { "arrow_tower", "hero", "knight" }, s.ConvertAll(x => x.kind).ToArray());
+            Assert.Equal(1240, s[0].damage);
+            Assert.Equal(11, s[0].kills);
+            Assert.Equal("1240, 46%", NightResultPlan.ShareWords(s[0], true));
+            Assert.Equal("Damage dealt: 2700", NightResultPlan.DealtTitle(r));
+            // No damage known: the kills' share, the old words.
+            var old = new UiNightResult { killsBy = new Dictionary<string, int> { ["hero:bow"] = 3, ["arrow_tower+arrow"] = 1 } };
+            var o = NightResultPlan.Shares(old, 5);
+            Assert.Equal("hero", o[0].kind);
+            Assert.Equal(0.75f, o[0].share, 3);
+            Assert.Equal("Killed by", NightResultPlan.DealtTitle(old));
+            Assert.Equal("3 killed", NightResultPlan.ShareWords(o[0], false));
+        }
+
+        [Fact]
         public void Losses_leave_out_the_empty_ones()
         {
             Assert.Empty(NightResultPlan.Losses(new UiNightResult()));

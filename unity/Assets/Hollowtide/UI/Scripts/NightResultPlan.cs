@@ -15,6 +15,10 @@ namespace Hollowtide.UI
         public Dictionary<string, int> killsBy = new Dictionary<string, int>();   // sim's KillsBy as it is: "arrow_tower+stone_arrow", "unit:knight", "hero:sword", "hero:bow", "other"
         public Dictionary<string, int> through = new Dictionary<string, int>();   // enemy kind to how many reached the Hearthfire
         public int heroDeaths, wallsLost, buildingsLost;
+        // Damage (16 Nov, Yassine: "give me the total damage dealt" and its share): dealt per defence with KillsBy's keys, the
+        // night's total, and what the fire and the walls took. 0 and empty until the game says.
+        public Dictionary<string, int> damageBy = new Dictionary<string, int>();
+        public int damageTotal, damageTakenFire, damageTakenWalls;
     }
 
     // The end of night panel's words and order. No Unity in here so a plain dotnet test checks it (make ui-check).
@@ -75,6 +79,44 @@ namespace Hollowtide.UI
             if (list.Count > max) list.RemoveRange(max, list.Count - max);
             return list;
         }
+
+        // One line per defence for the panel: its damage, its share of the night's total (0 to 1) and its kills, biggest damage
+        // first. With no damage known (an older game) the share is its kills' share. Keys grouped by picture, as for kills.
+        public struct Share { public string kind; public int damage, kills; public float share; }
+        public static List<Share> Shares(UiNightResult r, int max)
+        {
+            var dmg = ByKiller(r.damageBy);
+            var kills = ByKiller(r.killsBy);
+            int total = 0; foreach (var v in dmg.Values) total += v;
+            if (r.damageTotal > total) total = r.damageTotal;
+            bool byDamage = total > 0;
+            int killTotal = 0; foreach (var v in kills.Values) killTotal += v;
+            var kinds = new HashSet<string>(dmg.Keys); foreach (var k in kills.Keys) kinds.Add(k);
+            var list = new List<Share>();
+            foreach (var k in kinds)
+            {
+                int d = dmg.TryGetValue(k, out var dv) ? dv : 0, n = kills.TryGetValue(k, out var kv) ? kv : 0;
+                if (d <= 0 && n <= 0) continue;
+                float s = byDamage ? d / (float)total : killTotal > 0 ? n / (float)killTotal : 0f;
+                list.Add(new Share { kind = k, damage = d, kills = n, share = s });
+            }
+            list.Sort((a, b) => b.share != a.share ? b.share.CompareTo(a.share) : b.kills != a.kills ? b.kills.CompareTo(a.kills) : string.CompareOrdinal(a.kind, b.kind));
+            if (list.Count > max) list.RemoveRange(max, list.Count - max);
+            return list;
+        }
+
+        // "1240, 46%" beside the bar; "11 killed" when no damage is known.
+        public static string ShareWords(Share s, bool damageKnown) => damageKnown ? s.damage + ", " + (int)Math.Round(s.share * 100f) + "%" : s.kills + " killed";
+
+        // "Damage dealt: 2700", or "Killed by" without damage.
+        public static string DealtTitle(UiNightResult r)
+        {
+            int total = r.damageTotal; if (total <= 0 && r.damageBy != null) foreach (var v in r.damageBy.Values) total += v;
+            return total > 0 ? "Damage dealt: " + total : "Killed by";
+        }
+
+        // The tip on the fire's words: what the fire and the walls took.
+        public static string TakenWords(UiNightResult r) => "The Hearthfire took " + r.damageTakenFire + " damage, the walls " + r.damageTakenWalls;
 
         // The small facts under the bars: "Hero fell twice", "4 wall pieces lost", "1 building lost"; empty ones left out.
         public static List<string> Losses(UiNightResult r)

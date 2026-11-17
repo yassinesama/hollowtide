@@ -1,10 +1,10 @@
-{"seed":1,"map":"first.json","ring":0,"sim":"dev","content":"dev","tutorial":true}
+{"seed":1,"map":"first.json","ring":0,"sim":"dev","content":"dev","tutorial":true,"guided":0,"rules":24}
 {"tick":0,"cmd":"HeroMove","args":{"Pos":{"x":-7.0,"y":11.0}}}
-{"tick":39,"cmd":"HeroGather","args":{"NodeId":1048599}}
-{"tick":119,"cmd":"HeroUnload","args":{"TargetId":1310720}}
-{"tick":165,"cmd":"PlaceBuilding","args":{"Kind":"arrow_tower","Pos":{"x":15.0,"y":5.0},"Rotation":0}}
-{"tick":186,"cmd":"PlaceBelt","args":{"Points":[{"x":8.5,"y":4.5},{"x":14.5,"y":4.5}],"Reversed":false}}
-{"tick":716,"cmd":"PlaceWall","args":{"From":{"x":18.0,"y":8.0},"To":{"x":18.0,"y":14.0},"Kind":"palisade"}}
-{"tick":1414,"cmd":"HeroUnload","args":{"TargetId":1507330}}
-{"tick":1495,"cmd":"StartRealGame","args":{}}
-{"tick":1516,"assertions":["walk: 2.0 s of 10","gather: 4.0 s of 15","core: 2.3 s of 15","tower: 1.1 s of 20","belt: 8.0 s of 25","night1: 18.6 s of 30","wall: 4.1 s of 25","night2: 30.9 s of 40","mend: 4.1 s of 30","ready: 0.1 s of 10","every step passed by playing it, 76 s in all"],"hash":"083c0c8c0f9b476d"}
+{"tick":37,"cmd":"HeroGather","args":{"NodeId":1048599}}
+{"tick":87,"cmd":"HeroUnload","args":{"TargetId":1310720}}
+{"tick":131,"cmd":"PlaceBuilding","args":{"Kind":"arrow_tower","Pos":{"x":15.0,"y":5.0},"Rotation":0}}
+{"tick":152,"cmd":"PlaceBelt","args":{"Points":[{"x":8.5,"y":4.5},{"x":14.5,"y":4.5}],"Reversed":false}}
+{"tick":613,"cmd":"PlaceWall","args":{"From":{"x":18.0,"y":8.0},"To":{"x":18.0,"y":14.0},"Kind":"palisade"}}
+{"tick":1311,"cmd":"HeroUnload","args":{"TargetId":1507330}}
+{"tick":1392,"cmd":"StartRealGame","args":{}}
+{"tick":1413,"assertions":["walk: 1.9 s of 10","gather: 2.5 s of 15","core: 2.2 s of 15","tower: 1.1 s of 20","belt: 4.5 s of 25","night1: 18.6 s of 30","wall: 4.1 s of 25","night2: 30.9 s of 40","mend: 4.1 s of 30","ready: 0.1 s of 10","every step passed by playing it, 71 s in all"],"hash":"8c568fc9aa48c3eb"}

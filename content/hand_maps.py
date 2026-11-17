@@ -746,7 +746,10 @@ ABBEY_OPEN = [(-27, 0), (-21, 0), (-20, 2.5), (-10, 2.5),                     # 
 ABBEY_PLATEAU = [(4, -13), (4, -19), (7, -19), (7, -13)]
 ABBEY_PLATEAU_RAMP = [(4.5, -13), (6.5, -13)]   # on the pad's north edge, the path's end
 # The slope world draws (metres, after the grow): from the path's floor at the foot up to the pad's height at the top.
-ABBEY_PLATEAU_SLOPE = {"foot": [11, -21], "top": [11, -26], "width": 4}
+# 17 Nov (Yassine: "the plateau can be less high and also the slope can start way before to be less steep"): 10 m long
+# instead of 5, its foot 4 m inside the path from the clearing, and the pad 3 m high instead of 6 (the plateau's "height").
+ABBEY_PLATEAU_SLOPE = {"foot": [11, -16], "top": [11, -26], "width": 4}
+ABBEY_PLATEAU_HEIGHT = 3
 ABBEY_PATH_CLEAR = (3.5, 7.5, -19.5, -4)        # old tiles x0, x1, y0, y1: the path, the pad and a 2 tile approach, no trees or rocks
 ABBEY_RIFT_A = (-24, 4.5)
 ABBEY_RIFT_B = (18.5, -5.5)
@@ -883,6 +886,7 @@ def abbey():
     m["nodes"] = [n for n in m["nodes"] if not (x0 - 1 <= n["pos"][0] <= x1 + 1 and y0 <= n["pos"][1] <= y1 + 2)]
     m = halve_grid.grow(m)
     m["plateaus"][0]["slope"] = ABBEY_PLATEAU_SLOPE
+    m["plateaus"][0]["height"] = ABBEY_PLATEAU_HEIGHT   # metres, world draws the pad at it (17 Nov)
     m["clearGround"] = [[[x0 * 2, y0 * 2], [x1 * 2, y0 * 2], [x1 * 2, y1 * 2], [x0 * 2, y1 * 2]]]   # metres: no tree needed in sight here
     # The prebuilt base, in one metre tiles: a palisade with a gate across rift A's neck, an arrow tower behind it, and a
     # lumber camp in the west grove belting wood into the tower.
@@ -916,7 +920,7 @@ def abbey():
                 taken.add((x + 0.5, y + 0.5))
     m["nodes"] = [n for n in m["nodes"] if n["kind"] != "woods" or n["id"] == "woods_west_1" or not (terrain.tree_cells(n) & taken)]
     # The one mage the opening night shows (16 Nov, sim reads prebuilt "units"), behind the gate beside the tower.
-    units = [{"kind": "pyromancer", "pos": [-19, 9.5]}]   # 17 Nov: 3 m behind the gate, so his 4 m flame reaches the runners at the wall (at -17 he never reached them)
+    units = [{"kind": "pyromancer", "pos": [-20.5, 8.6]}]   # 17 Nov: just behind the west wall, level with its middle: runners hit it from x -22.8, y 5 to 12.3 (measured), all inside his 4 m flame
     m["prebuilt"] = {"buildings": buildings, "splitters": [], "belts": belts, "walls": walls, "units": units}
     return "abbey", m, say
 

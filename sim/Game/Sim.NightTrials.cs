@@ -26,6 +26,15 @@ namespace Hollowtide.Game
         /// <summary>Item to items the towers used (shots over the feed's shots per item, rounded up at the end).</summary>
         public readonly Dictionary<string, float> AmmoSpent = new Dictionary<string, float>();
         public readonly Dictionary<string, int> WallsLost = new Dictionary<string, int>(), BuildingsLost = new Dictionary<string, int>();
+        /// <summary>
+        /// 16 Nov (Yassine: "also give me the total damage dealt"): defence id (the KillsBy keys) to hit points it took off enemies, overkill left
+        /// out; DamageTotal their sum. Hits a shield or an immunity stopped take nothing off and are counted in HitsBlocked instead.
+        /// </summary>
+        public readonly Dictionary<string, float> DamageBy = new Dictionary<string, float>();
+        public float DamageTotal;
+        public int HitsBlocked;
+        /// <summary>What the enemies took off: the Hearthfire, wall pieces, the other buildings, units (the hero among them).</summary>
+        public float DamageTakenFire, DamageTakenWalls, DamageTakenBuildings, DamageTakenUnits;
         /// <summary>Boss kind to its hit points left at the end (0: killed).</summary>
         public readonly Dictionary<string, int> BossHpLeft = new Dictionary<string, int>();
         internal int StartTick;
@@ -192,9 +201,24 @@ namespace Hollowtide.Game
                     case CoreEvents.Hit:
                         if (ev.Id == hearthfireId)
                         {
+                            r.DamageTakenFire += ev.Amount;
                             if (World.Enemies.TryResolve(ev.Other, out int es) && !nightLastHit.ContainsKey(-ev.Other)) { nightLastHit[-ev.Other] = ""; Bump(r.ReachedFire, t.Enemies[World.Enemies.kind[es]].Name); }
                         }
-                        else if (World.Enemies.TryResolve(ev.Id, out _)) nightLastHit[ev.Id] = DefenceOf(ev.Other);
+                        else if (Ids.Kind(ev.Id) == Ids.KindEnemy)   // 16 Nov (the hero read "other"): the hit that kills is gone from the store by now; known by its id
+                        {
+                            string by = DefenceOf(ev.Other);
+                            if (ev.Amount > 0f) nightLastHit[ev.Id] = by;
+                            else if (!nightLastHit.ContainsKey(ev.Id)) nightLastHit[ev.Id] = by;
+                            float hp = World.Enemies.TryResolve(ev.Id, out int hs) ? World.Enemies.hp[hs] : 0f;   // gone: its overkill is not known, the hit counts whole
+                            float taken = hp < 0f ? Math.Max(0f, ev.Amount + hp) : ev.Amount;   // the hit that killed it: only what it had left
+                            if (taken > 0f) { r.DamageBy.TryGetValue(by, out float had); r.DamageBy[by] = had + taken; r.DamageTotal += taken; }
+                        }
+                        else if (World.Walls.TryResolve(ev.Id, out _)) r.DamageTakenWalls += ev.Amount;
+                        else if (World.Buildings.TryResolve(ev.Id, out _)) r.DamageTakenBuildings += ev.Amount;
+                        else if (World.Units.TryResolve(ev.Id, out _)) r.DamageTakenUnits += ev.Amount;
+                        break;
+                    case CoreEvents.Bounced:
+                        if (World.Enemies.TryResolve(ev.Id, out _)) r.HitsBlocked++;
                         break;
                     case CoreEvents.Died:
                         if (ev.Other == 1)

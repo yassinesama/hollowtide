@@ -139,5 +139,29 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(spawned, killed + left);
             Assert.Equal(killed, r.KillsBy.Values.Sum());
         }
+
+        /// <summary>Yassine (16 Nov): "the hero ends up being 'Other' in the list of kills", and "give me the total damage dealt".</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void The_heros_kills_and_damage_read_as_the_hero_and_the_damage_adds_up(bool sword)
+        {
+            var sim = New();
+            Assert.True(sim.Apply(new NightTrials(true)).Ok);
+            Assert.True(sim.Apply(new DebugWaveMultiplier(0)).Ok);
+            ToNight(sim, 1);
+            if (sword) Assert.True(sim.Apply(new HeroToggleWeapon()).Ok);
+            var hero = sim.State.Hero.Pos;
+            int runner = sim.Content.Tables.FindEnemy("runner");
+            var ids = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < 4; i++) ids.Add(sim.World.SpawnEnemy(runner, hero + new Vec2(1.5f + i * 0.5f, 1f), 1));
+            for (int t = 0; t < 20 * 30; t++) sim.Tick();
+            var r = sim.nightLive ?? sim.State.NightResult;                                    // night 1 under way
+            string me = sword ? "hero:sword" : "hero:bow";
+            Assert.True(r.KillsBy.TryGetValue(me, out int k) && k > 0, $"kills: {string.Join(", ", r.KillsBy.Select(x => x.Key + " " + x.Value))}");
+            Assert.False(r.KillsBy.ContainsKey("other"), $"kills: {string.Join(", ", r.KillsBy.Select(x => x.Key + " " + x.Value))}");
+            Assert.True(r.DamageBy[me] > 0);
+            Assert.Equal(r.DamageBy.Values.Sum(), r.DamageTotal, 1);
+        }
     }
 }

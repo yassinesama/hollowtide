@@ -61,6 +61,11 @@ SVG = {
     "kindling": '<path d="M6 30 L30 22 M8 34 L33 26 M10 26 L32 18" stroke="#c08a45" stroke-width="3"/><path d="M18 22 L20 32" stroke="#ef4444" stroke-width="2.5"/><path d="M30 14 C32 10 30 8 32 4" stroke="#f97316" stroke-width="2" fill="none"/>',
     "bench": '<rect x="5" y="16" width="30" height="5" fill="#d6a35c"/><path d="M8 21 V34 M32 21 V34" stroke="#8a5a2b" stroke-width="3"/><path d="M12 10 L22 14 M24 8 L30 14" stroke="#9ca3af" stroke-width="2.5"/>',
     "crossfire": '<rect x="2" y="22" width="8" height="14" fill="#8a5a2b"/><rect x="30" y="22" width="8" height="14" fill="#8a5a2b"/><path d="M10 24 L20 16 M30 24 L20 16" stroke="#e5e7eb" stroke-width="2"/><circle cx="20" cy="14" r="3" fill="#ef4444"/>',
+    "lever": '<rect x="18" y="14" width="4" height="23" fill="#8a5a2b"/><path d="M20 22 L31 9" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="9" r="3.5" fill="#ef4444"/><path d="M22 4 V14 M22 4 L31 1 L31 7 L22 9" fill="#22c55e" stroke="#22c55e" stroke-width="1"/><rect x="12" y="35" width="16" height="3" rx="1" fill="#5b4630"/>',
+    "switch": '<path d="M2 26 H38" stroke="#475569" stroke-width="7"/><path d="M18 26 L30 8" stroke="#475569" stroke-width="7" stroke-linecap="round" opacity=".6"/><circle cx="18" cy="26" r="5" fill="#eab308"/><path d="M18 26 L32 26" stroke="#fde68a" stroke-width="3" stroke-linecap="round"/>',
+    "sorter": '<path d="M2 24 H38" stroke="#475569" stroke-width="7"/><path d="M20 24 V4" stroke="#475569" stroke-width="7"/><rect x="13" y="17" width="14" height="14" rx="3" fill="#1e293b" stroke="#eab308" stroke-width="2"/><path d="M17 24 h6" stroke="#e5e7eb" stroke-width="2"/><path d="M21 21 l2 3 -2 3" stroke="#e5e7eb" stroke-width="1.6" fill="none"/><circle cx="20" cy="8" r="3" fill="#d6a35c"/>',
+    "merge": '<path d="M2 14 H22 M2 32 H14 Q22 32 22 22 M22 22 V14 H38" stroke="#475569" stroke-width="7" fill="none"/><path d="M4 14 H14" stroke="#eab308" stroke-width="3"/><path d="M12 10 l4 4 -4 4" stroke="#eab308" stroke-width="2.5" fill="none"/>',
+    "eye": '<rect x="4" y="22" width="16" height="14" rx="2" fill="#a16207"/><rect x="6" y="29" width="12" height="5" fill="#e5e7eb"/><path d="M22 14 Q30 4 38 14 Q30 24 22 14Z" fill="#e0f2fe"/><circle cx="30" cy="14" r="3.2" fill="#0f172a"/><path d="M28 22 Q24 30 20 28" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="2 2" fill="none"/>',
     "fire": '<path d="M20 4 C27 13 31 18 27 27 C26 22 23 20 21 17 C20 23 14 24 14 30 C8 24 12 13 20 4Z" fill="#f97316"/><path d="M20 18 C23 23 24 27 21 31 C18 28 17 26 18 22Z" fill="#fde68a"/>',
 }
 
@@ -207,6 +212,21 @@ IDEAS = [
 ]
 GROUPS = ["Towers", "Traps", "Workshops and items", "Supplies"]
 
+# Belts (17 Nov, his lever idea): shown in their own section with the lever drawing, not in the groups above. The tower
+# reserve rule and the Reserve Perch stay out: he said no.
+IDEAS += [
+    ("Belts", "lever_switch", "Lever switch", "wood", LIKED, "switch", "A switch on the wood belt, pulled by a lever: wood joins the arrow belt.",
+     ["Liked by him: his own idea.", "Lever up: wood goes straight on to the storehouse. Lever down: the switch swings and wood joins the arrow belt, so the towers get both.",
+      "Click the lever, or press a key while it is selected. R on the switch picks which exit it rests on.",
+      "One lever can pull several switches; a rope is drawn to each. The flag on the lever shows up or down from far away."]),
+    ("Belts", "sorter", "Sorter", "wood", "maybe", "sorter", "One marked item goes out the side; everything else keeps going.",
+     ["He said maybe.", "Click an item on the belt to mark it; R swaps the exits.", "Useful far beyond ammo: wood out of an arrow belt, stone to the walls."]),
+    ("Belts", "priority_merge", "Priority merge", "wood", IDEA, "merge", "The yellow entry always goes first; the other fills the gaps.",
+     ["R turns the yellow entry arrow.", "Same yellow arrow as the overflow junction we already have.", "Limit: if the first tower eats every arrow, no gap ever comes, so later towers can still run dry."]),
+    ("Belts", "stock_eye", "Stock eye", "wood", IDEA, "eye", "Watches a box (\"arrows below half\") and pulls the same rope by itself.",
+     ["Click the box to watch. R flips below half or above half.", "It pulls the lever's rope, so the lever switch becomes automatic later without a new piece.", "The watched box must be easy to see."]),
+]
+
 # Production trees: rows of (count, name, picture) joined by arrows. "note" lines go in the tooltip.
 TREES = [
     {"id": "simple", "name": "Simple", "levels": [
@@ -256,6 +276,8 @@ def build_page():
     for i in IDEAS:
         if "/" in i[5]:
             icon_names.add(i[5])
+    icon_names |= {"Buildings/fletcher", "Buildings/lumber_camp", "Buildings/storehouse", "Buildings/arrow_tower", "Buildings/gate",
+                   "Buildings/palisade", "Buildings/mason", "Items/arrow", "Items/wood", "Items/stone"}   # the belt drawings
     for a in ANSWERS:
         if a[2]:
             icon_names.add(a[2])

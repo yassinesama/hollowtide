@@ -22,7 +22,21 @@ button{font:inherit;color:#e6e9ef;background:#262c38;border:1px solid #3a4252;bo
 .score{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .score span{border-radius:8px;padding:3px 10px;font-weight:700;font-size:13px}
 .tag{border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;white-space:nowrap}
-.tag.t-liked{background:#14532d;color:#bbf7d0}.tag.t-pick{background:#1e3a5f;color:#bfdbfe}.tag.t-idea{background:#334155;color:#e2e8f0}.tag.t-game{background:#134e4a;color:#99f6e4}
+.tag.t-liked{background:#14532d;color:#bbf7d0}.tag.t-pick{background:#1e3a5f;color:#bfdbfe}.tag.t-idea{background:#334155;color:#e2e8f0}.tag.t-game{background:#134e4a;color:#99f6e4}.tag.t-maybe{background:#854d0e;color:#fef3c7}
+.jump{color:#fde68a;background:#3a2e0c;border:1px solid #b45309;border-radius:8px;padding:6px 12px;font-weight:700;text-decoration:none}
+.scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:10px}
+.scene{background:#1b2029;border:2px solid #3a4252;border-radius:12px;padding:8px;min-width:0}
+.scene.down{border-color:#eab308}
+.scene .st{font-weight:800;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.scene svg{width:100%;height:auto;display:block;margin-top:6px;background:#2a3a22;border-radius:10px}
+.scene .say{font-size:13px;color:#cbd5e1;margin-top:4px}
+.minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
+.mini2{background:#1b2029;border:1px solid #3a4252;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;font-size:13px}
+.mini2 svg{width:100%;max-width:180px;height:auto;background:#2a3a22;border-radius:8px}
+.mini2 b{font-size:14px}
+.strips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px}
+.bcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.sub{font-size:13px;font-weight:700;color:#aab3c2;margin:16px 0 6px;text-transform:uppercase;letter-spacing:.04em}
 .era{border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;white-space:nowrap}
 .era.wood{background:#5b3a1a;color:#fcd9a8}.era.stone{background:#3f4652;color:#e5e7eb}.era.both{background:linear-gradient(90deg,#5b3a1a 50%,#3f4652 50%);color:#fff}
 .pk.yes{background:#166534;color:#dcfce7}.pk.maybe{background:#854d0e;color:#fef3c7}.pk.no{background:#7f1d1d;color:#fee2e2}.pk.none{background:#262c38;color:#cbd5e1}
@@ -85,11 +99,23 @@ summary{cursor:pointer;font-weight:700}
   <span class="tip" tabindex="0">&#9432; how to use<span class="pop">Tap Yes, Maybe or No on each card; it saves at once for game design to read (a second tap clears it). Hover or tap a card for its numbers and what beats it; double click (or press and hold on a phone) to pin it. The grid on top says which answer beats which monster.</span></span>
 </div>
 <div class="score" id="score"></div>
+<div style="margin-top:10px"><a class="jump" href="#belts">&#8595; Belts: your lever switch</a></div>
 
 <h2>What beats what <span class="cnt">green: the main answer</span></h2>
 <div class="mwrap"><table class="m" id="matrix"></table></div>
 
 <div id="groups"></div>
+
+<h2 id="belts">Belts: the lever switch <span class="cnt">your idea, like railway points</span></h2>
+<div class="scenes" id="scenes"></div>
+<div class="sub">How you use it</div>
+<div class="minis" id="usage"></div>
+<div class="sub">Why: three moments in a night</div>
+<div class="strips" id="moments"></div>
+<div class="sub">Pick: the lever switch and three helpers</div>
+<div class="bcards" id="bcards"></div>
+<div class="sub">Other things one lever could do</div>
+<div class="minis" id="uses"></div>
 
 <h2>Three ways to chain the workshops <span class="cnt">a ratio is one group that never waits</span></h2>
 <div class="trees" id="trees"></div>
@@ -106,7 +132,7 @@ var IDEA = {}; D.ideas.forEach(function (i) { IDEA[i.id] = i; });
 var PICKS = {};
 /*COMMON_JS*/
 
-var TAG_WORD = {liked: "liked by him", pick: "game design's pick", idea: "idea", game: "in the game"};
+var TAG_WORD = {liked: "liked by him", pick: "game design's pick", idea: "idea", game: "in the game", maybe: "he said maybe"};
 var ERA_WORD = {wood: "wood, level 1", stone: "stone, level 2", both: "wood + stone"};
 function pic(p) { if (D.svg[p]) return D.svg[p]; var u = ic(p); return u ? '<img src="' + u + '" alt="">' : D.svg.crate; }
 function ideaHtml(i) {
@@ -168,7 +194,83 @@ function drawScore() {
   var left = D.ideas.length - n.yes - n.maybe - n.no;
   document.getElementById("score").innerHTML = '<span class="pk yes">' + n.yes + ' yes</span><span class="pk maybe">' + n.maybe + ' maybe</span><span class="pk no">' + n.no + ' no</span><span class="pk none">' + left + " not picked</span>";
 }
-function drawAll() { drawMatrix(); drawCards(); drawTrees(); drawScore(); }
+
+// Belts section (17 Nov): his lever switch drawn twice, lever up and lever down, with arrows and wood moving.
+var BELT = "#475569";
+function icon(name, x, y, w) { var u = ic(name); return u ? '<image href="' + u + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + w + '"/>' : ""; }
+function belt(d, dim) { return '<path d="' + d + '" stroke="' + BELT + '" stroke-width="11" fill="none" stroke-linejoin="round"' + (dim ? ' opacity=".35"' : "") + '/><path d="' + d + '" stroke="#64748b" stroke-width="2" fill="none" stroke-dasharray="3 6"' + (dim ? ' opacity=".35"' : "") + '/>'; }
+function movers(path, item, n, dur) {
+  var h = "";
+  for (var i = 0; i < n; i += 1) h += '<g>' + icon(item, -8, -8, 16) + '<animateMotion dur="' + dur + 's" repeatCount="indefinite" begin="-' + (dur * i / n).toFixed(2) + 's" path="' + path + '"/></g>';
+  return h;
+}
+function lever(x, y, down, scale) {
+  scale = scale || 1;
+  var h = '<g transform="translate(' + x + ' ' + y + ') scale(' + scale + ')"><rect x="-3" y="-4" width="6" height="34" fill="#8a5a2b"/><rect x="-10" y="28" width="20" height="5" rx="2" fill="#5b4630"/>';
+  h += down ? '<path d="M0 6 L14 20" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/><circle cx="14" cy="20" r="5" fill="#ef4444"/>' : '<path d="M0 6 L14 -8" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/><circle cx="14" cy="-8" r="5" fill="#ef4444"/>';
+  h += down ? '<path d="M3 8 V22 L18 25 L18 17 L3 14" fill="#eab308"/>' : '<path d="M3 -26 V-4 M3 -26 L18 -23 L18 -15 L3 -18Z" fill="#22c55e" stroke="#22c55e" stroke-width="1.5"/>';
+  return h + "</g>";
+}
+function scene(down) {
+  var A = "M60 60 H300 V92", W = down ? "M60 175 H100 V60 H300 V92" : "M60 175 H300 V132";
+  var h = '<svg viewBox="0 0 340 215" role="img" aria-label="' + (down ? "lever down: wood joins the arrow belt" : "lever up: wood goes to the storehouse") + '">';
+  h += belt("M60 60 H300 V92") + belt("M60 175 H300 V132") + belt("M100 175 V60", !down);
+  [130, 190, 250].forEach(function (x) { h += icon("Buildings/arrow_tower", x - 17, 10, 34); });
+  h += icon("Buildings/fletcher", 6, 36, 46) + icon("Buildings/lumber_camp", 6, 152, 46) + icon("Buildings/storehouse", 280, 88, 52);
+  h += '<circle cx="100" cy="175" r="9" fill="#eab308" stroke="#713f12" stroke-width="2"/>';
+  h += down ? '<path d="M100 175 L100 157" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>' : '<path d="M100 175 L118 175" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>';
+  h += '<path d="M47 112 Q75 150 98 168" stroke="#e5e7eb" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/>';
+  h += lever(40, 100, down, 0.8);
+  h += movers(A, "Items/arrow", 6, 7) + movers(W, "Items/wood", down ? 5 : 6, down ? 8 : 7);
+  h += '<text x="6" y="208" fill="#e5e7eb" font-size="11" font-weight="700">' + (down ? "lever down: towers get arrows and wood" : "lever up: wood goes to the storehouse") + "</text>";
+  return h + "</svg>";
+}
+function drawScenes() {
+  document.getElementById("scenes").innerHTML =
+    '<div class="scene tip" tabindex="0" data-sheet="1" data-idea="lever_switch"><div class="st">Lever up <span class="tag t-liked">liked by him</span></div>' + scene(false) + '<div class="say">Arrows feed the 3 towers alone. Wood goes straight on to the storehouse.</div></div>' +
+    '<div class="scene down tip" tabindex="0" data-sheet="1" data-idea="lever_switch"><div class="st">Lever down</div>' + scene(true) + '<div class="say">The switch swings: wood joins the arrow belt, so the towers get both.</div></div>';
+}
+function miniSvg(body) { return '<svg viewBox="0 0 180 90">' + body + "</svg>"; }
+function drawUsage() {
+  var items = [
+    ["Click the lever", "Or press a key while it is selected. The switch swings at once.", lever(70, 40, true, 1) + '<path d="M110 30 l10 -6 l2 12 z M118 30 l14 14" stroke="#e5e7eb" stroke-width="3" fill="#e5e7eb"/>'],
+    ["R on the switch", "Picks which exit it rests on when the lever is up.", belt("M10 60 H170") + belt("M90 60 V10", true) + '<circle cx="90" cy="60" r="9" fill="#eab308"/><rect x="120" y="14" width="30" height="26" rx="5" fill="#e5e7eb"/><text x="135" y="33" text-anchor="middle" font-size="16" font-weight="800" fill="#12151c">R</text><path d="M76 40 A20 20 0 0 1 104 40" stroke="#fde68a" stroke-width="2" fill="none"/>'],
+    ["One lever, many switches", "Each switch it pulls gets its own rope.", lever(25, 40, true, 0.9) + [50, 100, 150].map(function (x) { return '<path d="M30 45 Q' + (x - 10) + ' 20 ' + x + ' 72" stroke="#e5e7eb" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/><circle cx="' + x + '" cy="76" r="7" fill="#eab308"/>'; }).join("")],
+    ["Seen from far", "The flag: green up, yellow down.", lever(55, 45, false, 0.9) + lever(125, 45, true, 0.9)],
+  ];
+  document.getElementById("usage").innerHTML = items.map(function (u) { return '<div class="mini2 tip" tabindex="0">' + miniSvg(u[2]) + "<b>" + u[0] + '</b><span class="pop"><b>' + u[0] + "</b><div>" + u[1] + "</div></span></div>"; }).join("");
+}
+function towersBar(level, wood) {
+  var h = "";
+  [30, 80, 130].forEach(function (x) {
+    h += icon("Buildings/arrow_tower", x - 14, 6, 28) + '<rect x="' + (x - 14) + '" y="40" width="28" height="7" rx="3" fill="#262c38"/><rect x="' + (x - 14) + '" y="40" width="' + Math.round(28 * level) + '" height="7" rx="3" fill="' + (level > 0.5 ? "#22c55e" : "#ef4444") + '"/>';
+    if (wood) h += '<rect x="' + (x - 14) + '" y="49" width="20" height="5" rx="2" fill="#d6a35c"/>';
+  });
+  return h;
+}
+function drawMoments() {
+  var m = [
+    ["1. Arrows plenty", "Lever up. Towers are full of arrows; the wood stocks up in the storehouse.", false, 1, false, "wood in store: growing"],
+    ["2. Arrows short", "He pulls the lever: the wood tops up the towers until arrows come back.", true, 0.25, true, "wood goes to the towers"],
+    ["3. Arrows back", "He releases it: arrows only again, wood back to the store.", false, 0.9, false, "wood in store: growing again"],
+  ];
+  document.getElementById("moments").innerHTML = m.map(function (x) {
+    return '<div class="mini2 tip" tabindex="0">' + miniSvg(towersBar(x[3], x[4]) + lever(165, 30, x[2], 0.7) + '<text x="6" y="80" fill="#e5e7eb" font-size="11" font-weight="700">' + x[5] + "</text>") + "<b>" + x[0] + '</b><span class="pop"><b>' + x[0] + "</b><div>" + x[1] + "</div></span></div>";
+  }).join("");
+}
+function drawBeltCards() {
+  document.getElementById("bcards").innerHTML = D.ideas.filter(function (i) { return i.group === "Belts"; }).map(card).join("");
+}
+function drawUses() {
+  var u = [
+    ["Stop a lumber camp", "Lever down: the camp stops cutting, so the wood belt does not jam when the store is full.", icon("Buildings/lumber_camp", 70, 18, 52) + '<circle cx="135" cy="30" r="13" fill="#b91c1c"/><rect x="127" y="27" width="16" height="6" fill="#fff"/>' + lever(30, 40, true, 0.8)],
+    ["Open a gate", "Lever down: the gate opens to let the hero out; up: it shuts before the night.", icon("Buildings/gate", 70, 14, 56) + '<path d="M140 30 l12 0 M146 24 l6 6 -6 6" stroke="#22c55e" stroke-width="3" fill="none"/>' + lever(30, 40, true, 0.8)],
+    ["Stone to the walls", "Lever down: stone leaves the mason's belt and goes to repair the walls instead.", icon("Items/stone", 64, 30, 22) + '<path d="M90 41 H120" stroke="#e5e7eb" stroke-width="2"/>' + icon("Buildings/palisade", 120, 12, 44) + '<path d="M90 41 L104 66" stroke="#64748b" stroke-width="2" stroke-dasharray="3 3"/>' + icon("Buildings/mason", 100, 56, 30) + lever(30, 40, true, 0.8)],
+  ];
+  document.getElementById("uses").innerHTML = u.map(function (x) { return '<div class="mini2 tip" tabindex="0">' + miniSvg(x[2]) + "<b>" + x[0] + '</b><span class="pop"><b>' + x[0] + "</b><div>" + x[1] + "</div></span></div>"; }).join("");
+}
+function drawAll() { drawMatrix(); drawCards(); drawTrees(); drawScore(); drawBeltCards(); }
+drawScenes(); drawUsage(); drawMoments(); drawUses();
 function setStatus(k, t) { var s = document.getElementById("status"); s.className = "pill " + k; s.textContent = t; }
 
 EXTRA.ref = function (t) { return t.dataset.idea ? "idea:" + t.dataset.idea : null; };

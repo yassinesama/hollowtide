@@ -60,9 +60,6 @@
 <circle cx="322.0" cy="385.0" r="17.5" fill="#c2703d" stroke="#ffd400" stroke-width="4"/>
 <text x="322.0" y="390.0" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">2x</text>
 <text x="322.0" y="416.5" font-size="11" fill="#10220a" text-anchor="middle">copper</text>
-<circle cx="378.0" cy="385.0" r="17.5" fill="#2563eb" stroke="#ffd400" stroke-width="4"/>
-<text x="378.0" y="390.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">2x</text>
-<text x="378.0" y="416.5" font-size="11" fill="#10220a" text-anchor="middle">lapis</text>
 <circle cx="434.0" cy="385.0" r="17.5" fill="#d9dde3" stroke="#ffd400" stroke-width="4"/>
 <text x="434.0" y="390.0" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">2x</text>
 <text x="434.0" y="416.5" font-size="11" fill="#10220a" text-anchor="middle">silver</text>
@@ -218,44 +215,41 @@
 <text x="608.0" y="144" font-size="14" fill="#111">iron seam (iron ore)</text>
 <circle cx="590.0" cy="165" r="9" fill="#222222" stroke="#111" stroke-width="2"/>
 <text x="608.0" y="170" font-size="14" fill="#111">coal seam (coal)</text>
-<circle cx="590.0" cy="191" r="9" fill="#2563eb" stroke="#111" stroke-width="2"/>
-<text x="608.0" y="196" font-size="14" fill="#111">lapis vein (lapis)</text>
-<circle cx="590.0" cy="217" r="9" fill="#c2703d" stroke="#111" stroke-width="2"/>
-<text x="608.0" y="222" font-size="14" fill="#111">copper seam (copper)</text>
-<circle cx="590.0" cy="243" r="9" fill="#d9dde3" stroke="#111" stroke-width="2"/>
-<text x="608.0" y="248" font-size="14" fill="#111">silver vein (silver)</text>
-<text x="580.0" y="282" font-size="13" fill="#111" font-weight="bold">number on a node</text>
-<text x="580.0" y="299" font-size="13" fill="#333">purity: 0.5x poor, 1x normal, 2x rich</text>
-<text x="580.0" y="323" font-size="13" fill="#111" font-weight="bold">small green dots</text>
-<text x="580.0" y="340" font-size="13" fill="#333">trees, one dot each; packed dots block</text>
-<text x="580.0" y="364" font-size="13" fill="#111" font-weight="bold">small grey dots</text>
-<text x="580.0" y="381" font-size="13" fill="#333">boulders: stone, a group of 4 for a mine</text>
-<text x="580.0" y="405" font-size="13" fill="#111" font-weight="bold">yellow ring</text>
-<text x="580.0" y="422" font-size="13" fill="#333">a rich node (2x)</text>
-<text x="580.0" y="446" font-size="13" fill="#111" font-weight="bold">number under it</text>
-<text x="580.0" y="463" font-size="13" fill="#333">how many items it holds</text>
-<text x="580.0" y="487" font-size="13" fill="#111" font-weight="bold">pale yellow circle</text>
-<text x="580.0" y="504" font-size="13" fill="#333">the start light, seen from minute one</text>
-<text x="580.0" y="528" font-size="13" fill="#111" font-weight="bold">red dashes</text>
-<text x="580.0" y="545" font-size="13" fill="#333">summer road from a rift</text>
-<text x="580.0" y="569" font-size="13" fill="#111" font-weight="bold">white dashes</text>
-<text x="580.0" y="586" font-size="13" fill="#333">winter road over the ice</text>
-<text x="580.0" y="610" font-size="13" fill="#111" font-weight="bold">purple circle</text>
-<text x="580.0" y="627" font-size="13" fill="#333">a rift</text>
-<text x="580.0" y="651" font-size="13" fill="#111" font-weight="bold">grey rock</text>
-<text x="580.0" y="668" font-size="13" fill="#333">mountain: no walking, no building</text>
-<text x="580.0" y="692" font-size="13" fill="#111" font-weight="bold">dark green</text>
-<text x="580.0" y="709" font-size="13" fill="#333">dense forest: a wall of trees</text>
-<text x="580.0" y="733" font-size="13" fill="#111" font-weight="bold">tan with a dark rim</text>
-<text x="580.0" y="750" font-size="13" fill="#333">high ground; pale bar = ramp up</text>
-<text x="580.0" y="774" font-size="13" fill="#111" font-weight="bold">brown diamond</text>
-<text x="580.0" y="791" font-size="13" fill="#333">a ruin and what it gives</text>
-<text x="580.0" y="821" font-size="14" fill="#111" font-weight="bold">Distance from the keep</text>
-<text x="715.0" y="841" font-size="12" fill="#333">   15 tiles  coal 2x</text>
-<text x="850.0" y="841" font-size="12" fill="#333">   16 tiles  copper 2x</text>
-<text x="985.0" y="841" font-size="12" fill="#333">   18 tiles  iron 2x</text>
-<text x="1120.0" y="841" font-size="12" fill="#333">   21 tiles  lapis 2x</text>
-<text x="1255.0" y="841" font-size="12" fill="#333">   24 tiles  quarry 2x</text>
-<text x="1390.0" y="841" font-size="12" fill="#333">   27 tiles  silver 2x</text>
-<text x="1525.0" y="841" font-size="12" fill="#333">   35 tiles  grove of 9 2x</text>
+<circle cx="590.0" cy="191" r="9" fill="#c2703d" stroke="#111" stroke-width="2"/>
+<text x="608.0" y="196" font-size="14" fill="#111">copper seam (copper)</text>
+<circle cx="590.0" cy="217" r="9" fill="#d9dde3" stroke="#111" stroke-width="2"/>
+<text x="608.0" y="222" font-size="14" fill="#111">silver vein (silver)</text>
+<text x="580.0" y="256" font-size="13" fill="#111" font-weight="bold">number on a node</text>
+<text x="580.0" y="273" font-size="13" fill="#333">purity: 0.5x poor, 1x normal, 2x rich</text>
+<text x="580.0" y="297" font-size="13" fill="#111" font-weight="bold">small green dots</text>
+<text x="580.0" y="314" font-size="13" fill="#333">trees, one dot each; packed dots block</text>
+<text x="580.0" y="338" font-size="13" fill="#111" font-weight="bold">small grey dots</text>
+<text x="580.0" y="355" font-size="13" fill="#333">boulders: stone, a group of 4 for a mine</text>
+<text x="580.0" y="379" font-size="13" fill="#111" font-weight="bold">yellow ring</text>
+<text x="580.0" y="396" font-size="13" fill="#333">a rich node (2x)</text>
+<text x="580.0" y="420" font-size="13" fill="#111" font-weight="bold">number under it</text>
+<text x="580.0" y="437" font-size="13" fill="#333">how many items it holds</text>
+<text x="580.0" y="461" font-size="13" fill="#111" font-weight="bold">pale yellow circle</text>
+<text x="580.0" y="478" font-size="13" fill="#333">the start light, seen from minute one</text>
+<text x="580.0" y="502" font-size="13" fill="#111" font-weight="bold">red dashes</text>
+<text x="580.0" y="519" font-size="13" fill="#333">summer road from a rift</text>
+<text x="580.0" y="543" font-size="13" fill="#111" font-weight="bold">white dashes</text>
+<text x="580.0" y="560" font-size="13" fill="#333">winter road over the ice</text>
+<text x="580.0" y="584" font-size="13" fill="#111" font-weight="bold">purple circle</text>
+<text x="580.0" y="601" font-size="13" fill="#333">a rift</text>
+<text x="580.0" y="625" font-size="13" fill="#111" font-weight="bold">grey rock</text>
+<text x="580.0" y="642" font-size="13" fill="#333">mountain: no walking, no building</text>
+<text x="580.0" y="666" font-size="13" fill="#111" font-weight="bold">dark green</text>
+<text x="580.0" y="683" font-size="13" fill="#333">dense forest: a wall of trees</text>
+<text x="580.0" y="707" font-size="13" fill="#111" font-weight="bold">tan with a dark rim</text>
+<text x="580.0" y="724" font-size="13" fill="#333">high ground; pale bar = ramp up</text>
+<text x="580.0" y="748" font-size="13" fill="#111" font-weight="bold">brown diamond</text>
+<text x="580.0" y="765" font-size="13" fill="#333">a ruin and what it gives</text>
+<text x="580.0" y="795" font-size="14" fill="#111" font-weight="bold">Distance from the keep</text>
+<text x="715.0" y="815" font-size="12" fill="#333">   15 tiles  coal 2x</text>
+<text x="850.0" y="815" font-size="12" fill="#333">   16 tiles  copper 2x</text>
+<text x="985.0" y="815" font-size="12" fill="#333">   18 tiles  iron 2x</text>
+<text x="1120.0" y="815" font-size="12" fill="#333">   24 tiles  quarry 2x</text>
+<text x="1255.0" y="815" font-size="12" fill="#333">   27 tiles  silver 2x</text>
+<text x="1390.0" y="815" font-size="12" fill="#333">   35 tiles  grove of 9 2x</text>
 </svg>

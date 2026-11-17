@@ -55,9 +55,9 @@
 <polygon points="883.1,728.8 872.9,688.9 829.4,680.3 798.7,689.5 792.5,731.9 799.1,762.2 833.4,769.3 872.3,770.7" fill="#c9b27c" stroke="#5a4426" stroke-width="5"/>
 <line x1="797.9" y1="695.1" x2="793.4" y2="726.3" stroke="#f7ecc8" stroke-width="8" stroke-linecap="round"/>
 <line x1="837.2" y1="769.4" x2="868.6" y2="770.6" stroke="#f7ecc8" stroke-width="8" stroke-linecap="round"/>
-<polyline points="1337.0,343.0 1337.0,385.0 1337.0,427.0 1309.0,441.0 1267.0,441.0 1225.0,441.0 1183.0,441.0 1141.0,441.0 1099.0,441.0 1057.0,441.0 1015.0,441.0 1001.0,469.0 959.0,469.0 917.0,469.0 875.0,469.0 847.0,483.0 805.0,483.0 763.0,483.0 721.0,483.0 707.0,483.0" fill="none" stroke="#7a1f1f" stroke-width="3" stroke-dasharray="10 8" opacity="0.8"/>
-<polyline points="77.0,595.0 77.0,553.0 77.0,511.0 119.0,511.0 161.0,511.0 203.0,511.0 245.0,511.0 287.0,511.0 329.0,511.0 371.0,511.0 385.0,483.0 427.0,483.0 469.0,483.0 511.0,483.0 553.0,483.0 595.0,483.0 637.0,483.0 679.0,483.0 707.0,483.0" fill="none" stroke="#7a1f1f" stroke-width="3" stroke-dasharray="10 8" opacity="0.8"/>
-<polyline points="1337.0,343.0 1337.0,385.0 1337.0,427.0 1309.0,441.0 1267.0,441.0 1225.0,441.0 1183.0,441.0 1141.0,441.0 1099.0,441.0 1057.0,441.0 1015.0,441.0 1001.0,469.0 973.0,483.0 931.0,483.0 889.0,483.0 847.0,483.0 805.0,483.0 763.0,483.0 721.0,483.0 707.0,483.0" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="4 8" opacity="0.9"/>
+<polyline points="1340.5,339.5 1340.5,360.5 1340.5,381.5 1340.5,402.5 1340.5,423.5 1333.5,437.5 1312.5,437.5 1291.5,437.5 1270.5,437.5 1249.5,437.5 1228.5,437.5 1207.5,437.5 1186.5,437.5 1165.5,437.5 1144.5,437.5 1123.5,437.5 1102.5,437.5 1081.5,437.5 1060.5,437.5 1039.5,437.5 1025.5,444.5 1011.5,451.5 1004.5,465.5 983.5,465.5 962.5,465.5 941.5,465.5 920.5,465.5 906.5,472.5 885.5,472.5 871.5,479.5 857.5,486.5 836.5,486.5 815.5,486.5 794.5,486.5 773.5,486.5 752.5,486.5 731.5,486.5 710.5,486.5 703.5,486.5" fill="none" stroke="#7a1f1f" stroke-width="3" stroke-dasharray="10 8" opacity="0.8"/>
+<polyline points="80.5,591.5 80.5,570.5 80.5,549.5 80.5,528.5 80.5,507.5 101.5,507.5 122.5,507.5 143.5,507.5 164.5,507.5 185.5,507.5 206.5,507.5 227.5,507.5 248.5,507.5 269.5,507.5 290.5,507.5 311.5,507.5 332.5,507.5 353.5,507.5 367.5,500.5 388.5,500.5 395.5,486.5 416.5,486.5 437.5,486.5 458.5,486.5 479.5,486.5 500.5,486.5 521.5,486.5 542.5,486.5 563.5,486.5 584.5,486.5 605.5,486.5 626.5,486.5 647.5,486.5 668.5,486.5 689.5,486.5 703.5,486.5" fill="none" stroke="#7a1f1f" stroke-width="3" stroke-dasharray="10 8" opacity="0.8"/>
+<polyline points="1340.5,339.5 1340.5,360.5 1340.5,381.5 1340.5,402.5 1340.5,423.5 1333.5,437.5 1312.5,437.5 1291.5,437.5 1270.5,437.5 1249.5,437.5 1228.5,437.5 1207.5,437.5 1186.5,437.5 1165.5,437.5 1144.5,437.5 1123.5,437.5 1102.5,437.5 1081.5,437.5 1060.5,437.5 1039.5,437.5 1025.5,444.5 1011.5,451.5 1011.5,472.5 1004.5,486.5 983.5,486.5 962.5,486.5 941.5,486.5 920.5,486.5 899.5,486.5 878.5,486.5 857.5,486.5 836.5,486.5 815.5,486.5 794.5,486.5 773.5,486.5 752.5,486.5 731.5,486.5 710.5,486.5 703.5,486.5" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="4 8" opacity="0.9"/>
 <circle cx="700.0" cy="490.0" r="140.0" fill="#ffe9a8" fill-opacity="0.35" stroke="#f2b632" stroke-width="3"/>
 <circle cx="665.0" cy="385.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="665.0" cy="371.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
@@ -77,19 +77,16 @@
 <circle cx="805.0" cy="553.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="791.0" cy="553.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="763.0" cy="399.0" r="7.0" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
-<text x="763.0" y="420.0" font-size="11" fill="#10220a" text-anchor="middle">4 rocks x 60, 1x</text>
+<text x="763.0" y="420.0" font-size="11" fill="#10220a" text-anchor="middle">4 rocks x 90, 1x</text>
 <circle cx="735.0" cy="385.0" r="7.0" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
 <circle cx="763.0" cy="427.0" r="7.0" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
 <circle cx="791.0" cy="385.0" r="7.0" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
 <circle cx="623.0" cy="539.0" r="17.5" fill="#8a4b2a" stroke="#111" stroke-width="2"/>
 <text x="623.0" y="544.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
-<text x="623.0" y="570.5" font-size="11" fill="#10220a" text-anchor="middle">iron 400</text>
+<text x="623.0" y="570.5" font-size="11" fill="#10220a" text-anchor="middle">iron 600</text>
 <circle cx="693.0" cy="609.0" r="17.5" fill="#222222" stroke="#111" stroke-width="2"/>
 <text x="693.0" y="614.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
-<text x="693.0" y="640.5" font-size="11" fill="#10220a" text-anchor="middle">coal 400</text>
-<circle cx="595.0" cy="427.0" r="17.5" fill="#2563eb" stroke="#111" stroke-width="2"/>
-<text x="595.0" y="432.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
-<text x="595.0" y="458.5" font-size="11" fill="#10220a" text-anchor="middle">lapis 300</text>
+<text x="693.0" y="640.5" font-size="11" fill="#10220a" text-anchor="middle">coal 600</text>
 <circle cx="567.0" cy="637.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="567.0" cy="651.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="553.0" cy="651.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
@@ -108,13 +105,13 @@
 <circle cx="721.0" cy="735.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="721.0" cy="721.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="553.0" cy="329.0" r="7.0" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
-<text x="553.0" y="350.0" font-size="11" fill="#10220a" text-anchor="middle">4 rocks x 60, 0.5x</text>
+<text x="553.0" y="350.0" font-size="11" fill="#10220a" text-anchor="middle">4 rocks x 90, 0.5x</text>
 <circle cx="539.0" cy="357.0" r="7.0" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
 <circle cx="581.0" cy="329.0" r="7.0" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
 <circle cx="539.0" cy="301.0" r="7.0" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
 <circle cx="791.0" cy="273.0" r="17.5" fill="#8a4b2a" stroke="#111" stroke-width="2"/>
 <text x="791.0" y="278.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
-<text x="791.0" y="304.5" font-size="11" fill="#10220a" text-anchor="middle">iron 500</text>
+<text x="791.0" y="304.5" font-size="11" fill="#10220a" text-anchor="middle">iron 750</text>
 <circle cx="917.0" cy="399.0" r="7.0" fill="#2f7d32" stroke="#ffd400" stroke-width="4"/>
 <circle cx="917.0" cy="385.0" r="7.0" fill="#2f7d32" stroke="#ffd400" stroke-width="4"/>
 <circle cx="931.0" cy="385.0" r="7.0" fill="#2f7d32" stroke="#ffd400" stroke-width="4"/>
@@ -126,24 +123,24 @@
 <circle cx="959.0" cy="399.0" r="7.0" fill="#2f7d32" stroke="#ffd400" stroke-width="4"/>
 <circle cx="273.0" cy="553.0" r="21.0" fill="#8a4b2a" stroke="#ffd400" stroke-width="4"/>
 <text x="273.0" y="558.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">2x</text>
-<text x="273.0" y="588.0" font-size="11" fill="#10220a" text-anchor="middle">iron 800</text>
+<text x="273.0" y="588.0" font-size="11" fill="#10220a" text-anchor="middle">iron 1200</text>
 <circle cx="833.0" cy="735.0" r="7.0" fill="#8d8d8d" stroke="#ffd400" stroke-width="4"/>
-<text x="833.0" y="756.0" font-size="11" fill="#10220a" text-anchor="middle">4 rocks x 60, 2x</text>
+<text x="833.0" y="756.0" font-size="11" fill="#10220a" text-anchor="middle">4 rocks x 90, 2x</text>
 <circle cx="861.0" cy="749.0" r="7.0" fill="#8d8d8d" stroke="#ffd400" stroke-width="4"/>
 <circle cx="833.0" cy="707.0" r="7.0" fill="#8d8d8d" stroke="#ffd400" stroke-width="4"/>
 <circle cx="805.0" cy="749.0" r="7.0" fill="#8d8d8d" stroke="#ffd400" stroke-width="4"/>
 <circle cx="735.0" cy="847.0" r="17.5" fill="#c2703d" stroke="#111" stroke-width="2"/>
 <text x="735.0" y="852.0" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">1x</text>
-<text x="735.0" y="878.5" font-size="11" fill="#10220a" text-anchor="middle">copper 500</text>
+<text x="735.0" y="878.5" font-size="11" fill="#10220a" text-anchor="middle">copper 750</text>
 <circle cx="693.0" cy="175.0" r="17.5" fill="#c2703d" stroke="#111" stroke-width="2"/>
 <text x="693.0" y="180.0" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">0.5x</text>
-<text x="693.0" y="206.5" font-size="11" fill="#10220a" text-anchor="middle">copper 400</text>
+<text x="693.0" y="206.5" font-size="11" fill="#10220a" text-anchor="middle">copper 600</text>
 <circle cx="371.0" cy="203.0" r="17.5" fill="#d9dde3" stroke="#ffd400" stroke-width="4"/>
 <text x="371.0" y="208.0" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">2x</text>
-<text x="371.0" y="234.5" font-size="11" fill="#10220a" text-anchor="middle">silver 300</text>
+<text x="371.0" y="234.5" font-size="11" fill="#10220a" text-anchor="middle">silver 450</text>
 <circle cx="1029.0" cy="903.0" r="17.5" fill="#d9dde3" stroke="#111" stroke-width="2"/>
 <text x="1029.0" y="908.0" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">1x</text>
-<text x="1029.0" y="934.5" font-size="11" fill="#10220a" text-anchor="middle">silver 300</text>
+<text x="1029.0" y="934.5" font-size="11" fill="#10220a" text-anchor="middle">silver 450</text>
 <circle cx="805.0" cy="175.0" r="7.0" fill="#2f7d32" stroke="#ffd400" stroke-width="4"/>
 <circle cx="819.0" cy="175.0" r="7.0" fill="#2f7d32" stroke="#ffd400" stroke-width="4"/>
 <circle cx="819.0" cy="161.0" r="7.0" fill="#2f7d32" stroke="#ffd400" stroke-width="4"/>
@@ -2314,54 +2311,51 @@
 <text x="1448.0" y="144" font-size="14" fill="#111">iron seam (iron ore)</text>
 <circle cx="1430.0" cy="165" r="9" fill="#222222" stroke="#111" stroke-width="2"/>
 <text x="1448.0" y="170" font-size="14" fill="#111">coal seam (coal)</text>
-<circle cx="1430.0" cy="191" r="9" fill="#2563eb" stroke="#111" stroke-width="2"/>
-<text x="1448.0" y="196" font-size="14" fill="#111">lapis vein (lapis)</text>
-<circle cx="1430.0" cy="217" r="9" fill="#c2703d" stroke="#111" stroke-width="2"/>
-<text x="1448.0" y="222" font-size="14" fill="#111">copper seam (copper)</text>
-<circle cx="1430.0" cy="243" r="9" fill="#d9dde3" stroke="#111" stroke-width="2"/>
-<text x="1448.0" y="248" font-size="14" fill="#111">silver vein (silver)</text>
-<text x="1420.0" y="282" font-size="13" fill="#111" font-weight="bold">number on a node</text>
-<text x="1420.0" y="299" font-size="13" fill="#333">purity: 0.5x poor, 1x normal, 2x rich</text>
-<text x="1420.0" y="323" font-size="13" fill="#111" font-weight="bold">small green dots</text>
-<text x="1420.0" y="340" font-size="13" fill="#333">trees, one dot each; packed dots block</text>
-<text x="1420.0" y="364" font-size="13" fill="#111" font-weight="bold">small grey dots</text>
-<text x="1420.0" y="381" font-size="13" fill="#333">boulders: stone, a group of 4 for a mine</text>
-<text x="1420.0" y="405" font-size="13" fill="#111" font-weight="bold">yellow ring</text>
-<text x="1420.0" y="422" font-size="13" fill="#333">a rich node (2x)</text>
-<text x="1420.0" y="446" font-size="13" fill="#111" font-weight="bold">number under it</text>
-<text x="1420.0" y="463" font-size="13" fill="#333">how many items it holds</text>
-<text x="1420.0" y="487" font-size="13" fill="#111" font-weight="bold">pale yellow circle</text>
-<text x="1420.0" y="504" font-size="13" fill="#333">the start light, seen from minute one</text>
-<text x="1420.0" y="528" font-size="13" fill="#111" font-weight="bold">red dashes</text>
-<text x="1420.0" y="545" font-size="13" fill="#333">summer road from a rift</text>
-<text x="1420.0" y="569" font-size="13" fill="#111" font-weight="bold">white dashes</text>
-<text x="1420.0" y="586" font-size="13" fill="#333">winter road over the ice</text>
-<text x="1420.0" y="610" font-size="13" fill="#111" font-weight="bold">purple circle</text>
-<text x="1420.0" y="627" font-size="13" fill="#333">a rift</text>
-<text x="1420.0" y="651" font-size="13" fill="#111" font-weight="bold">grey rock</text>
-<text x="1420.0" y="668" font-size="13" fill="#333">mountain: no walking, no building</text>
-<text x="1420.0" y="692" font-size="13" fill="#111" font-weight="bold">dark green</text>
-<text x="1420.0" y="709" font-size="13" fill="#333">dense forest: a wall of trees</text>
-<text x="1420.0" y="733" font-size="13" fill="#111" font-weight="bold">tan with a dark rim</text>
-<text x="1420.0" y="750" font-size="13" fill="#333">high ground; pale bar = ramp up</text>
-<text x="1420.0" y="774" font-size="13" fill="#111" font-weight="bold">brown diamond</text>
-<text x="1420.0" y="791" font-size="13" fill="#333">a ruin and what it gives</text>
-<text x="1420.0" y="821" font-size="14" fill="#111" font-weight="bold">Distance from the keep</text>
-<text x="1420.0" y="841" font-size="12" fill="#333">   13 tiles  grove of 9 1x</text>
-<text x="1420.0" y="856" font-size="12" fill="#333">   13 tiles  iron 1x</text>
-<text x="1420.0" y="871" font-size="12" fill="#333">   15 tiles  grove of 9 1x</text>
-<text x="1420.0" y="886" font-size="12" fill="#333">   17 tiles  coal 1x</text>
-<text x="1420.0" y="901" font-size="12" fill="#333">   17 tiles  grove of 8 1x</text>
-<text x="1420.0" y="916" font-size="12" fill="#333">   17 tiles  lapis 1x</text>
-<text x="1420.0" y="931" font-size="12" fill="#333">   19 tiles  grove of 9 1x</text>
-<text x="1420.0" y="946" font-size="12" fill="#333">   31 tiles  grove of 9 0.5x</text>
-<text x="1420.0" y="961" font-size="12" fill="#333">   34 tiles  iron 1x</text>
-<text x="1555.0" y="841" font-size="12" fill="#333">   34 tiles  grove of 8 1x</text>
-<text x="1555.0" y="856" font-size="12" fill="#333">   37 tiles  grove of 9 2x</text>
-<text x="1555.0" y="871" font-size="12" fill="#333">   45 tiles  copper 0.5x</text>
-<text x="1555.0" y="886" font-size="12" fill="#333">   50 tiles  grove of 9 2x</text>
-<text x="1555.0" y="901" font-size="12" fill="#333">   51 tiles  copper 1x</text>
-<text x="1555.0" y="916" font-size="12" fill="#333">   62 tiles  iron 2x</text>
-<text x="1555.0" y="931" font-size="12" fill="#333">   62 tiles  silver 2x</text>
-<text x="1555.0" y="946" font-size="12" fill="#333">   75 tiles  silver 1x</text>
+<circle cx="1430.0" cy="191" r="9" fill="#c2703d" stroke="#111" stroke-width="2"/>
+<text x="1448.0" y="196" font-size="14" fill="#111">copper seam (copper)</text>
+<circle cx="1430.0" cy="217" r="9" fill="#d9dde3" stroke="#111" stroke-width="2"/>
+<text x="1448.0" y="222" font-size="14" fill="#111">silver vein (silver)</text>
+<text x="1420.0" y="256" font-size="13" fill="#111" font-weight="bold">number on a node</text>
+<text x="1420.0" y="273" font-size="13" fill="#333">purity: 0.5x poor, 1x normal, 2x rich</text>
+<text x="1420.0" y="297" font-size="13" fill="#111" font-weight="bold">small green dots</text>
+<text x="1420.0" y="314" font-size="13" fill="#333">trees, one dot each; packed dots block</text>
+<text x="1420.0" y="338" font-size="13" fill="#111" font-weight="bold">small grey dots</text>
+<text x="1420.0" y="355" font-size="13" fill="#333">boulders: stone, a group of 4 for a mine</text>
+<text x="1420.0" y="379" font-size="13" fill="#111" font-weight="bold">yellow ring</text>
+<text x="1420.0" y="396" font-size="13" fill="#333">a rich node (2x)</text>
+<text x="1420.0" y="420" font-size="13" fill="#111" font-weight="bold">number under it</text>
+<text x="1420.0" y="437" font-size="13" fill="#333">how many items it holds</text>
+<text x="1420.0" y="461" font-size="13" fill="#111" font-weight="bold">pale yellow circle</text>
+<text x="1420.0" y="478" font-size="13" fill="#333">the start light, seen from minute one</text>
+<text x="1420.0" y="502" font-size="13" fill="#111" font-weight="bold">red dashes</text>
+<text x="1420.0" y="519" font-size="13" fill="#333">summer road from a rift</text>
+<text x="1420.0" y="543" font-size="13" fill="#111" font-weight="bold">white dashes</text>
+<text x="1420.0" y="560" font-size="13" fill="#333">winter road over the ice</text>
+<text x="1420.0" y="584" font-size="13" fill="#111" font-weight="bold">purple circle</text>
+<text x="1420.0" y="601" font-size="13" fill="#333">a rift</text>
+<text x="1420.0" y="625" font-size="13" fill="#111" font-weight="bold">grey rock</text>
+<text x="1420.0" y="642" font-size="13" fill="#333">mountain: no walking, no building</text>
+<text x="1420.0" y="666" font-size="13" fill="#111" font-weight="bold">dark green</text>
+<text x="1420.0" y="683" font-size="13" fill="#333">dense forest: a wall of trees</text>
+<text x="1420.0" y="707" font-size="13" fill="#111" font-weight="bold">tan with a dark rim</text>
+<text x="1420.0" y="724" font-size="13" fill="#333">high ground; pale bar = ramp up</text>
+<text x="1420.0" y="748" font-size="13" fill="#111" font-weight="bold">brown diamond</text>
+<text x="1420.0" y="765" font-size="13" fill="#333">a ruin and what it gives</text>
+<text x="1420.0" y="795" font-size="14" fill="#111" font-weight="bold">Distance from the keep</text>
+<text x="1420.0" y="815" font-size="12" fill="#333">   13 tiles  grove of 9 1x</text>
+<text x="1420.0" y="830" font-size="12" fill="#333">   13 tiles  iron 1x</text>
+<text x="1420.0" y="845" font-size="12" fill="#333">   15 tiles  grove of 9 1x</text>
+<text x="1420.0" y="860" font-size="12" fill="#333">   17 tiles  coal 1x</text>
+<text x="1420.0" y="875" font-size="12" fill="#333">   17 tiles  grove of 8 1x</text>
+<text x="1420.0" y="890" font-size="12" fill="#333">   19 tiles  grove of 9 1x</text>
+<text x="1420.0" y="905" font-size="12" fill="#333">   31 tiles  grove of 9 0.5x</text>
+<text x="1420.0" y="920" font-size="12" fill="#333">   34 tiles  iron 1x</text>
+<text x="1420.0" y="935" font-size="12" fill="#333">   34 tiles  grove of 8 1x</text>
+<text x="1420.0" y="950" font-size="12" fill="#333">   37 tiles  grove of 9 2x</text>
+<text x="1420.0" y="965" font-size="12" fill="#333">   45 tiles  copper 0.5x</text>
+<text x="1555.0" y="815" font-size="12" fill="#333">   50 tiles  grove of 9 2x</text>
+<text x="1555.0" y="830" font-size="12" fill="#333">   51 tiles  copper 1x</text>
+<text x="1555.0" y="845" font-size="12" fill="#333">   62 tiles  iron 2x</text>
+<text x="1555.0" y="860" font-size="12" fill="#333">   62 tiles  silver 2x</text>
+<text x="1555.0" y="875" font-size="12" fill="#333">   75 tiles  silver 1x</text>
 </svg>

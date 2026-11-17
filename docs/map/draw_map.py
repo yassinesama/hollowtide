@@ -22,7 +22,6 @@ NODE_COLOURS = {
     "quarry": "#8d8d8d",
     "iron": "#8a4b2a",
     "coal": "#222222",
-    "lapis": "#2563eb",
     "copper": "#c2703d",
     "silver": "#d9dde3",
 }
@@ -32,7 +31,6 @@ NODE_WORDS = {
     "quarry": "quarry (stone)",
     "iron": "iron seam (iron ore)",
     "coal": "coal seam (coal)",
-    "lapis": "lapis vein (lapis)",
     "copper": "copper seam (copper)",
     "silver": "silver vein (silver)",
 }

@@ -278,6 +278,9 @@ namespace Hollowtide.Game
         /// <summary>16 Nov: the helper's key (a keycap) and the control it points at (arrowToUi); null none.</summary>
         [SaveAdded(6)] public string HelperKey, HelperUi;
         public bool HasSpot, IsLine;
+        /// <summary>16 Nov (ui, the fire mage step): the helper's "place" as a point too, where the unit pointed at must go (HasPlace false: none).</summary>
+        [SaveAdded(8)] public bool HasPlace;
+        [SaveAdded(8)] public Vec2 Place;
         public Vec2 Spot, From, To;
         /// <summary>All done or skipped. WantsRealGame: the screen starts the first map at level 1 with the ladder.</summary>
         public bool Finished, WantsRealGame;
@@ -806,6 +809,8 @@ namespace Hollowtide.Game
                 v.Spot = (v.From + v.To) * 0.5f;
                 return;
             }
+            v.HasPlace = h?.Place != null && tutorial.Places.ContainsKey(h.Place);
+            if (v.HasPlace) v.Place = PlacePos(h.Place);
             if (h?.Kind == "arrowToUnit" || h?.Kind == "arrowToBuilding")
             {
                 // 16 Nov (ui: the mage, the gate): the spot is the nearest unit of the helper's "unit" kind, or building or wall of its "building" kind.

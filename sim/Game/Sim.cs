@@ -157,6 +157,7 @@ namespace Hollowtide.Game
                 PlaceOnlyInRevealed = !options.IgnoreFog,
             });
             if (options.Rules > 0) World.Rules = BeganRules = options.Rules;
+            World.DawnBurns = tutorial != null;   // 16 Nov: a guided game's nights end on a dawn that clears what is left (content's first night needs it since 3 shots an ammo)
             World.CrowdSpacingScale = options.CrowdSpacingScale > 0 ? options.CrowdSpacingScale : content.CrowdSpacing;
             World.PortalWidth = content.PortalWidth;
             World.SwordStaggerSeconds = content.Hero.SwordStaggerSeconds;

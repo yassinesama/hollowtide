@@ -965,7 +965,7 @@ namespace Hollowtide.Core
 
                 // Status effects wear off; burning hurts every tick (fire damage, no hit event to keep events few).
                 byte fx = 0;
-                if (Daylight && Rules < RulesMoons && !e.doomed[s] && !k.Stationary && !OnDeadSoil(new Vec2(e.x[s], e.y[s])) && !(e.gatherer[s] && Rules >= RulesGroups)) // 10 Nov: the dead soil shelters it by day (level 12: and one sheltering until the dark, pushed off its edge)
+                if (Daylight && (Rules < RulesMoons || DawnBurns) && !e.doomed[s] && !k.Stationary && !OnDeadSoil(new Vec2(e.x[s], e.y[s])) && !(e.gatherer[s] && Rules >= RulesGroups)) // 10 Nov: the dead soil shelters it by day (level 12: and one sheltering until the dark, pushed off its edge)
                 {
                     e.doomed[s] = true;
                     e.doomLeft[s] = LightKillSeconds;
@@ -2497,6 +2497,8 @@ namespace Hollowtide.Core
 
         /// <summary>16 Nov, rules 17: tonight's form for every enemy at night (Forms.Night, FullMoon or BloodMoon), set by the game at the night's start.</summary>
         [SaveAdded(7)] public byte MoonTonight = Forms.Night;
+        /// <summary>16 Nov: daylight still burns enemies in this game though the rules have day forms (a guided game: its scripted nights end on a dawn that clears them).</summary>
+        [SaveAdded(8)] public bool DawnBurns;
 
         /// <summary>An enemy's form now: by day the day form, on its dead soil the night form; at night tonight's (a moon's on a moon night).</summary>
         public byte FormOf(int s)

@@ -272,6 +272,38 @@ namespace Hollowtide.UI.Newcomer
             return ids;
         }
 
+        // Is the item on the belt tile at this spot now?
+        bool TileCarries(Vec2 pos, string item)
+        {
+            var st = sim.State;
+            var bi = st.BeltItems;
+            for (int i = 0; i < bi.High; i++)
+            {
+                if (!bi.IsAlive(i) || st.ItemName(bi.Item[i]) != item) continue;
+                var p = st.Belts.Get(bi.Piece[i]).Pos;
+                if (Math.Abs(p.x - pos.x) < 0.1f && Math.Abs(p.y - pos.y) < 0.1f) return true;
+            }
+            return false;
+        }
+
+        // Does this junction carry the item: one of it on a belt tile that runs into it or out of it? (17 Nov, guided-stone seed 8: the
+        // junction sim offered sat on the wood belt; following tiles from the maker also caught belts passing beside it.)
+        bool Carries(int junction, string item)
+        {
+            var st = sim.State;
+            var at = PosOf(junction);
+            var bi = st.BeltItems;
+            for (int i = 0; i < bi.High; i++)
+            {
+                if (!bi.IsAlive(i) || st.ItemName(bi.Item[i]) != item) continue;
+                // On a belt tile that runs into the junction or out of it (a belt passing beside it does not count).
+                var bp = st.Belts.Get(bi.Piece[i]);
+                bool Touches(Vec2 q) => Math.Abs(q.x - at.x) <= 0.55f && Math.Abs(q.y - at.y) <= 0.55f;
+                if (Touches(bp.To) || Touches(bp.From)) return true;
+            }
+            return false;
+        }
+
         Vec2 PosOf(int id)
         {
             var st = sim.State;
@@ -522,8 +554,10 @@ namespace Hollowtide.UI.Newcomer
             // whose one output is taken): split its belt with a junction, as the step's sentence says.
             // No free output: the junction goes on the taken output belt itself (sim 9bf7d39 OutputAt).
             // sim 26c9b3c: a junction already standing with a free side toward the target: start the belt there.
-            if (r.Reason == "no_output" && r.FromJunction) return Belt(r.OutputTo, to, "from the junction already on the belt", allow, refusals, "feed " + from + " " + to);
-            if ((r.Reason == "no_output" || r.Reason == "no_route") && !doneThisStep.Contains("split tried " + from + " " + to) && Junction(r.Reason == "no_output" ? r.OutputAt : PosOf(from), j => Belt(j, to, "split " + item + " off at a junction", allow, refusals, "feed " + from + " " + to), allow, refusals)) return true;
+            // 17 Nov (content, guided-stone seed 8): sim answered a junction on the combiner's wood belt in, so the second tower
+            // got wood; it is taken only when the item is on the belt at it.
+            if (r.Reason == "no_output" && r.FromJunction && Carries(r.OutputTo, item)) return Belt(r.OutputTo, to, "from the junction already on the belt", allow, refusals, "feed " + from + " " + to);
+            if ((r.Reason == "no_output" || r.Reason == "no_route") && !doneThisStep.Contains("split tried " + from + " " + to) && Junction(r.Reason == "no_output" ? r.OutputAt : PosOf(from), j => Belt(j, to, "split " + item + " off at a junction", allow, refusals, "feed " + from + " " + to), allow, refusals, item)) return true;
             if (r.Reason == "no_input") return Junction(PosOf(to), j => Belt(from, j, "join " + item + " in at a junction", allow, refusals, "feed " + from + " " + to), allow, refusals);
             // Any other no from the route planner: said once a step, with the player's words for it.
             if (Once("route no " + from + " " + to)) { acting = null; Say("ROUTE NO from " + mk + " to " + to + " for " + item + ": " + r.Reason + " = \"" + reasons.Route(r.Reason, mk, "tower") + "\""); }
@@ -543,7 +577,8 @@ namespace Hollowtide.UI.Newcomer
 
         // A junction on the belt tile nearest a point (within 10 m), then the belt the caller wants from or to it.
         int pendingJunction;
-        bool Junction(Vec2 near, Func<int, bool> then, HashSet<string> allow, Dictionary<string, int> refusals)
+        // carrying: a tile with that item on it comes first (17 Nov, guided-stone seed 8: the nearest tile was on the wood belt).
+        bool Junction(Vec2 near, Func<int, bool> then, HashSet<string> allow, Dictionary<string, int> refusals, string carrying = null)
         {
             if (!Allowed(allow, "place:belt_junction") || !Allowed(allow, "belt")) return false;
             // One junction per feed: the one he just laid is used, kept for the next tries, never stacked with a second.
@@ -555,7 +590,7 @@ namespace Hollowtide.UI.Newcomer
                 return true;   // waits on this junction, no second one
             }
             var tiles = sim.State.BeltTiles.Where(t => Math.Abs(t.Pos.x - near.x) + Math.Abs(t.Pos.y - near.y) <= 10f)
-                .OrderBy(t => Math.Abs(t.Pos.x - near.x) + Math.Abs(t.Pos.y - near.y)).ToList();
+                .OrderBy(t => carrying != null && !TileCarries(t.Pos, carrying) ? 1 : 0).ThenBy(t => Math.Abs(t.Pos.x - near.x) + Math.Abs(t.Pos.y - near.y)).ToList();
             foreach (var t in tiles)
                 foreach (int rot in new[] { 0, 90, 180, 270 })
                     if (sim.Check(new PlaceBuilding("belt_junction", t.Pos, rot)).Ok)

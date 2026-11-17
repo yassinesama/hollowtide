@@ -2149,6 +2149,12 @@ namespace Hollowtide.World
             float Row(string kind) { var r = hud.Catalog.Row(kind); return r != null ? r.size : -1f; }
             int hearthId = Cur.HearthId;
             var hearth = WorldKit.ToWorld(hx, hy);
+            // 17 Nov, design: the top strip by day (ui 8af25f0's fixes from his shot), nothing selected.
+            hud.Select(0); rig.Yaw = 0f; rig.Jump(hearth, 30f);
+            for (int f = 0; f < 30; f++) yield return null;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "0-top-strip-by-day.png"));
+            yield return new WaitForEndOfFrame();
+            for (int f = 0; f < 5; f++) yield return null;
             float smallestRoom = 99f;
             for (int lv = 1; lv <= 5; lv++)
             {
@@ -2200,15 +2206,24 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(1.5f);
             int BeltOn(float x, float y) { var t = PlacementTool.SnapPoint(new Vector2(x, y)); foreach (var b in hud.Game.State.belts) if (PlacementTool.OnTile(b, t)) return b.id; return 0; }
             { var near = new List<string>(); foreach (var b in hud.Game.State.belts) if (Vector2.Distance(b.from, new Vector2(hx + 5f, edgeY)) < 8f) near.Add($"{b.id} ({b.from.x},{b.from.y})-({b.to.x},{b.to.y})"); Debug.Log($"parade {scene}: belts near the base's north edge: {(near.Count == 0 ? "none" : string.Join(", ", near))}"); }
-            int target = BeltOn(hx + 2.5f, edgeY);
+            // The belt's tile nearest the base (17 Nov, sim d0aa6af: the base's footprint is 6 tiles now, its drawn size, so the line stops
+            // at its edge); clicked on its middle.
+            float tx = hx + 2.5f; int target = 0; float bestD = 99f;
+            foreach (var b in hud.Game.State.belts)
+            {
+                var m = (b.from + b.to) / 2f;
+                if (Mathf.Abs(m.y - edgeY) > 0.3f) continue;
+                float d = Vector2.Distance(m, new Vector2(hx, hy));
+                if (d < bestD) { bestD = d; target = b.id; tx = m.x; }
+            }
             var drop = hud.Catalog.rows.Find(r => r.mode == PlaceMode.Dismantle);
-            Check("a belt tile under the base's drawn edge", target != 0 && drop != null, $"belt at ({hx + 2.5f}, {edgeY}): {target}, take down tool {(drop != null ? drop.kind : "none")}");
+            Check("a belt tile under the base's drawn edge", target != 0 && drop != null, $"belt at ({tx}, {edgeY}): {target}, take down tool {(drop != null ? drop.kind : "none")}");
             if (target != 0 && drop != null)
             {
                 rig.Yaw = 0f; rig.Jump(hearth, 16f);
                 hud.PickTool(drop.kind);
                 for (int f = 0; f < 20; f++) yield return null;
-                var bp = cam.WorldToScreenPoint(WorldKit.ToWorld(hx + 2.5f, edgeY));
+                var bp = cam.WorldToScreenPoint(WorldKit.ToWorld(tx, edgeY));
                 hud.ScriptedInput = new UiInput { mouse = new Vector2(bp.x, bp.y) };
                 for (int f = 0; f < 10; f++) yield return null;
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "8-take-down-a-belt-under-the-base-edge-before.png"));
@@ -2225,9 +2240,57 @@ namespace Hollowtide.World
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "9-take-down-a-belt-under-the-base-edge-after.png"));
                 yield return new WaitForEndOfFrame();
                 bool baseStands = false; foreach (var b in hud.Game.State.buildings) if (b.id == hearthId) baseStands = true;
-                Check("Take down on a belt under the base's drawn edge takes the belt", BeltOn(hx + 2.5f, edgeY) == 0 && (baseStands || hud.Game.State.hearthfire.id == hearthId),
-                    $"belt tile at ({hx + 2.5f}, {edgeY}) now {BeltOn(hx + 2.5f, edgeY)} (was {target}); the base still stands {baseStands || hud.Game.State.hearthfire.id == hearthId}");
+                Check("Take down on a belt under the base's drawn edge takes the belt", BeltOn(tx, edgeY) == 0 && (baseStands || hud.Game.State.hearthfire.id == hearthId),
+                    $"belt tile at ({tx}, {edgeY}) now {BeltOn(tx, edgeY)} (was {target}); the base still stands {baseStands || hud.Game.State.hearthfire.id == hearthId}");
             }
+
+            // 17 Nov, design: a belt ending against the base's visible side, carrying wood in (Yassine's 115356 game: his line released on
+            // the base did not deliver). An unloader set to wood south east of the base, routed by the sim into the base, then watched.
+            // An unloader draws from a storehouse beside it (17 Nov run: "no_store" without one); the belt lab's own layout, 3 m apart.
+            Send(new PlaceBuilding { kind = "storehouse", pos = new Vector2(hx + 9f, hy - 11f), byPlayer = true }, "storehouse");
+            yield return new WaitForSeconds(4f);
+            Send(new PlaceBuilding { kind = "unloader", pos = new Vector2(hx + 9f, hy - 8f), byPlayer = true }, "unloader");
+            yield return new WaitForSeconds(5f);
+            string laid = null; int unl = 0;
+            yield return host.StartCoroutine(AskSim(sim =>
+            {
+                unl = BuildingAt(sim, hx + 9f, hy - 8f);
+                if (unl == 0) return "no unloader";
+                var r = sim.RouteBelt(unl, hearthId);
+                if (!r.Ok) return "no route: " + r.Reason;
+                var apply = sim.Apply(new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2>(r.Points)) { PressedOn = unl, ReleasedOn = hearthId });
+                return (apply.Ok ? "laid" : "refused " + apply.Reason) + " " + string.Join(" ", new List<Hollowtide.Core.Vec2>(r.Points).ConvertAll(q => $"({q.x},{q.y})"));
+            }, a2 => laid = a2));
+            Send(new SetUnloaderItem { id = unl, item = "wood" }, "unloader wood");
+            Check("a belt into the base's side", laid != null && laid.StartsWith("laid"), laid ?? "no answer");
+            yield return new WaitForSeconds(12f);
+            UiBelt end = null; float endD = 99f;
+            foreach (var b in hud.Game.State.belts) { float d = Vector2.Distance(b.to, new Vector2(hx, hy)); if (d < endD && Vector2.Distance(b.from, new Vector2(hx + 9f, hy - 8f)) > 1.5f) { endD = d; end = b; } }
+            int itemsAtEnd = 0; var cs = Cur;
+            if (end != null) for (int i = 0; i < cs.BeltItemCount; i++) if (Vector2.Distance(new Vector2(cs.ItemX[i], cs.ItemY[i]), (end.from + end.to) / 2f) < 1f) itemsAtEnd++;
+            rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(end != null ? end.to.x : hx, end != null ? end.to.y : hy), 14f);
+            for (int f = 0; f < 30; f++) yield return null;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "10-belt-into-the-base-side-wood.png"));
+            yield return new WaitForEndOfFrame();
+            Check("the belt into the base delivers", end != null && !end.endRefused && !end.deadEnd && itemsAtEnd > 0,
+                end == null ? "no belt end found" : $"last tile ({end.from.x},{end.from.y})-({end.to.x},{end.to.y}), {endD:0.0} m from the base's middle, refused {end.endRefused}, dead end {end.deadEnd}, items on it {itemsAtEnd}");
+
+            // 17 Nov, sim fe1a79f (rules 21): bone archers shoot walls from range. A palisade north of the base, three archers beyond it at
+            // night; every EnemyShot whose target is that wall counted, pictured while they shoot.
+            int wallShots = 0;
+            void Shot2(int id, string kind, int other, Vector3 from, Vector3 to, float amount) { foreach (var w in hud.Game.State.walls) if (w.id == other) { wallShots++; break; } }
+            FeelHooks.EnemyShot += Shot2;
+            Send(new PlaceWall { kind = "palisade", from = new Vector2(hx - 6f, hy + 10f), to = new Vector2(hx + 6f, hy + 10f) }, "wall");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            yield return WaitFor(() => Cur.Phase == 2, 10f);
+            Spawn("bone_archer", hx, hy + 24f, 3, 1f);
+            yield return WaitFor(() => wallShots >= 2, 30f);
+            rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy + 16f), 20f);
+            for (int f = 0; f < 45; f++) yield return null;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "11-archers-shooting-a-wall-at-night.png"));
+            yield return new WaitForEndOfFrame();
+            FeelHooks.EnemyShot -= Shot2;
+            Check("bone archers shoot the wall at night", wallShots >= 2, $"{wallShots} shots at the wall");
         }
 
         // magestep -replay <ui bench's guided-run-guided-wood-seed7.jsonl> (16 Nov, content 6fe6a5e, design): the guided wood game played

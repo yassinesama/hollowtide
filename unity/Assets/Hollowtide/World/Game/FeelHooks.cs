@@ -604,6 +604,20 @@ namespace Hollowtide.World
                         Vector3 shotTo = at;
                         if (buildingAt.TryGetValue(e.Other, out var shotAt)) shotTo = shotAt + Vector3.up * 1.5f;
                         else if (SimIds.IsUnit(e.Other) && UnitAt(e.Other, out var unitAt, out _)) shotTo = unitAt + Vector3.up * 1f;
+                        else
+                        {
+                            // Sim fe1a79f (rules 21): bone archers shoot walls and gates; Other is the wall piece's id. The arrow goes to the
+                            // piece's nearest point to the archer, 1 m up.
+                            for (int w = 0; w < s.WallCount; w++)
+                            {
+                                if (s.WallId[w] != e.Other) continue;
+                                var a = new Vector2(s.WallFromX[w], s.WallFromY[w]); var d = new Vector2(s.WallToX[w], s.WallToY[w]) - a;
+                                float t = d.sqrMagnitude < 1e-6f ? 0f : Mathf.Clamp01(Vector2.Dot(new Vector2(e.X, e.Y) - a, d) / d.sqrMagnitude);
+                                var q = a + d * t;
+                                shotTo = WorldKit.ToWorld(q.x, q.y, 1f);
+                                break;
+                            }
+                        }
                         EnemyShot?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), e.Other, WorldKit.ToWorld(e.X, e.Y, 1.2f), shotTo, e.Amount);
                         break;
                     }

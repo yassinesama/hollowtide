@@ -1604,7 +1604,7 @@ namespace Hollowtide.Bridge
                 st.belts[i].id = s.BeltId[i];   // the sim's id: Take down sends Remove with it
                 st.belts[i].from = new Vector2(s.BeltFromX[i], s.BeltFromY[i]);
                 st.belts[i].to = new Vector2(s.BeltToX[i], s.BeltToY[i]);
-                st.belts[i].deadEnd = s.BeltDeadEnd[i];
+                st.belts[i].deadEnd = s.BeltDeadEnd[i]; st.belts[i].endRefused = s.BeltEndRefused[i];   // sim d0aa6af: its end touches a building that does not take what comes (ui 8af25f0)
                 st.belts[i].bridge = s.BeltBridge[i];
                 Site(st.belts[i].id, out st.belts[i].rising, out st.belts[i].buildProgress, out st.belts[i].takeDownProgress);
             }

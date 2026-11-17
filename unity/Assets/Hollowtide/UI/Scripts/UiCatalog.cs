@@ -283,7 +283,6 @@ namespace Hollowtide.UI
             Enemy("fire_elemental", "fire elementals", "#f97316");
             Enemy("ice_elemental", "ice elementals", "#60a5fa");
             Enemy("husk", "armoured husks", "#78716c");
-            Enemy("ghost", "ghosts", "#c4b5fd");
             Enemy("golem", "golems", "#57534e");
             Enemy("rift_mother", "the rift mother", "#be185d");
             Enemy("ember_drake", "ember drakes", "#e8552b");   // the abbey's small fire breather (content 9af9d7d)
@@ -295,12 +294,11 @@ namespace Hollowtide.UI
             c.maps.Add(("abbey", "The abbey"));   // the bridge names every map from its "name" in content
             c.enemyNotes["rift_mother"] = "drops runners as she walks";
             // Words from content/NOTES.md "Lines for the UI tooltips", so they match the itch page.
-            c.enemyNotes["ghost"] = "only fire and light hurt it";
             c.enemyNotes["husk"] = "only iron arrows hurt it";
             c.duskWarnings["ember_drake"] = "Something that breathes fire is coming. Wooden walls will burn, stone will hold";
             // Placeholder rings for the admin panel, the bridge overwrites them from content.
             foreach (var k in new[] { "copper", "silver", "iron_arrow", "iron_ore", "iron", "coal" }) c.rings[k] = 1;
-            foreach (var k in new[] { "bat", "fire_elemental", "ice_elemental", "husk", "ghost", "golem", "rift_mother" }) c.rings[k] = 1;
+            foreach (var k in new[] { "bat", "fire_elemental", "ice_elemental", "husk", "golem", "rift_mother" }) c.rings[k] = 1;
             foreach (var k in new[] { "archer", "knight" }) c.rings[k] = 2;
             c.rings["pyromancer"] = 3;
 

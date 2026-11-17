@@ -1387,3 +1387,4 @@ The camera moves only when he moves it or asks. Hero portrait top left: click se
 - 17 Nov (Yassine): "Remove the fire and frost tower. we will not use them. the harpoon too. Crystal kiln too, fire pots too. Let us just have one special, the electricity, and let us lead with that." Enemies make way: "if a boss try to pass the others leave their way. Same for tanks or any frontline really."
 - 17 Nov, tower looks per level (Yassine): level 1 full wood; level 2 wood plus stone, mainly stone besides the crossbow or what makes sense; level 3 iron for the most part plus stone for the turret, most of the wood disappears unless it is logical to have it there.
 - 17 Nov (Yassine): also "remove: the holy tower and fire arrows". Towers left: arrow, volley, ballista, catapult, and the electricity tower as the one special.
+- 17 Nov (Yassine): when a zone tower shoots (catapult, volley), show the zone where it will land, "but have it light".

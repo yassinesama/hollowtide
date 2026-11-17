@@ -34,12 +34,21 @@ namespace Hollowtide.Headless
             var results = new List<Result>();
             Console.WriteLine($"counter bench: one defender, a swarm of 10 (a boss alone) from the south, at night, ammo kept full, cut at {MaxSeconds} s");
             Console.WriteLine($"{"enemy",-14}{"defender",-28}{"result",-26}{"shots",-7}{"hits",-7}{"ammo",-7}{"reached core",-14}note");
+            // 17 Nov (content: the old shield fight stayed in the file): every fight already in the out file is run again, then the page's new ones.
+            var todo = new List<(string enemy, string defender)>();
+            if (outPath != null && File.Exists(outPath) && JObject.Parse(File.ReadAllText(outPath))["fights"] is JArray old)
+                foreach (var f in old) todo.Add(((string)f["enemy"], (string)f["defender"]));
             foreach (var p in page.Properties())
+                if (p.Value is JObject row && row["needsSim"] is JArray pairs)
+                    foreach (var pair in pairs) if (!todo.Contains((p.Name, (string)pair))) todo.Add((p.Name, (string)pair));
+            var cs = ContentSet.FromDirectory(contentDir);
+            foreach (var (enemy, defender) in todo)
             {
-                if (!(p.Value is JObject row) || !(row["needsSim"] is JArray pairs)) continue;
-                foreach (var pair in pairs)
                 {
-                    var r = One(contentDir, p.Name, (string)pair);
+                    if (cs.Enemies[enemy] == null) { Console.WriteLine($"{enemy,-14}{defender,-28}dropped: no such enemy now"); continue; }
+                    Result r;
+                    try { r = One(contentDir, enemy, defender); }
+                    catch (Exception e) { Console.WriteLine($"{enemy,-14}{defender,-28}dropped: {e.Message}"); continue; }
                     results.Add(r);
                     string res = r.Note != null && r.Count == 0 ? "not measured" : r.AllDead ? $"all {r.Count} dead in {r.Seconds:0.0} s" : $"{r.Killed} of {r.Count} dead in {MaxSeconds} s";
                     Console.WriteLine($"{r.Enemy,-14}{r.Defender,-28}{res,-26}{r.Shots,-7}{r.Hits,-7}{r.AmmoUsed,-7:0.#}{r.CoreHits,-14}{(r.DefenderFell ? "defender fell; " : "")}{r.Note}");

@@ -1,4 +1,4 @@
-"""The main base (the Hearthfire), second round (18 Nov, Yassine through design): one family growing a storey a level, the fire
+"""The main base (the Hearthfire), third round (18 Nov, Yassine through design): one family growing a storey a level, the fire
 bowl burning on top at every level. Footprint the sim's 6 by 6 tiles. One file a level, the same part names in all three:
 hearthfire_base_1.glb, hearthfire_base_2.glb, hearthfire_base_3.glb.
 
@@ -9,16 +9,17 @@ hearthfire_base_1.glb, hearthfire_base_2.glb, hearthfire_base_3.glb.
 - Level 3: the same plus another storey of stone, wood and iron: iron strapped stone, a tiled roof, four small turrets with
   pointed roofs and pennants at the corners like a castle, the fire on the roof's flat top.
 
-The ground floor is tall on purpose: a door opening shows the belt and 2 m of height above it, so the belt inside reads
-from the game's camera. Every side has 6 bays, one per tile. A bay is either a door or plain wall; world shows one set.
-Part names (side n, e, s, w; k 0 to 5):
-- hearthfire_frame: everything that does not change
-- hearthfire_wall_<side><k>: the boards that fill the bay when it is not a door
-- hearthfire_bay_<side><k>: a door bay's fittings: the sill and the short belt frame behind the door (part of the building,
-  from the wall's face 2 m inward; its outer end meets the player's belt)
+Doors (third round): 3 a side, on tiles 0, 2 and 4 of each side counted clockwise, so the building turns into itself a
+quarter turn (a pinwheel). Tiles 1, 3 and 5 are solid wall in the frame. A doorway is round at the top (an arch); behind it a
+dark alcove of its own (back, sides, ceiling, dark floor), 1 m deep from the wall's face, the building's short belt running in
+and ending at the dark back. (Deeper is not possible: tile 0 of one side and tile 4 of the next would cut into each other.)
+Part names, only for the 12 door bays (side n, e, s, w; k 0, 2, 4):
+- hearthfire_frame: everything that does not change (the solid walls, arches, alcoves included)
+- hearthfire_wall_<side><k>: an arched board plug filling the doorway, if world wants the bay shut for good
+- hearthfire_bay_<side><k>: the sill and the short belt's frame in the alcove, from the wall's face 1 m inward
 - hearthfire_bay_<side><k>_tread: that short belt's moving band (oak_tread, like every belt); items run inward
-- hearthfire_door_<side><k>: a plain plank door in a slot inside the wall. Its pivot is the bottom middle of the opening.
-  It slides straight up along its local y: closed +0, half way +1.05, open +2.1 (DOOR_OPEN), where the wall above hides it.
+- hearthfire_door_<side><k>: a plain arched plank door in a slot inside the wall. Its pivot is the bottom middle of the
+  opening. It slides straight up along its local y: closed +0, half way +1.05, open +2.1 (DOOR_OPEN), into the wall above.
 - hearthfire_fire (empty): the middle of the fire bowl, where the fire effect and the light go
 - hearthfire_flame: the static flames in the bowl
 
@@ -33,17 +34,22 @@ import os
 import bpy
 
 N_BAYS = 6
+DOOR_BAYS = (0, 2, 4)           # the tiles of each side with a door, counted clockwise
 HALF_FOOT = 3.0                 # the base's half width: 6 tiles of 1 m
 FACE = HALF_FOOT - 0.05         # the outer face of the walls
 WALL = 0.4                      # the ground floor wall's thickness
-OPEN_W, OPEN_H = 0.92, 2.1      # a door opening: a belt is 0.9 wide; 2.1 high is the belt and about 2 m over it
+OPEN_W, OPEN_H = 0.92, 2.1      # a doorway: a belt is 0.9 wide; 2.1 high at the arch's top is the belt and about 2 m over it
+ARCH_R = OPEN_W / 2
+SPRING = OPEN_H - ARCH_R        # where the arch starts
 DOOR_OPEN = OPEN_H              # how far a door slides up to be open
-G = OPEN_H + 2.4                # the ground floor's height: the wall over the openings is tall enough to swallow an open door
+G = OPEN_H + 2.4                # the ground floor's height: the wall over the doorways is tall enough to swallow an open door
 SLOT = FACE - WALL / 2          # the door's slot, in the middle of the wall
-STUB = 2.0                      # the short belt behind the door, from the wall's outer face inward (two tiles, so it reads inside)
+STUB = 1.0                      # the short belt in the alcove, from the wall's outer face inward
+BACK = FACE + 0.05 - STUB       # the alcove's back wall (z on the north side)
 SIDES = (("n", 0.0), ("e", 90.0), ("s", 180.0), ("w", 270.0))
 S2, H2 = 2.2, 2.6               # storey 2: half width, height (levels 2 and 3)
 S3, H3 = 1.45, 2.2              # storey 3: half width, height (level 3)
+WOOD = "table"                  # the hall's boards: the wood set's warm orange, not the pale plank
 
 
 def roty(p, deg):
@@ -78,35 +84,47 @@ def bay_u(k):
     return -2.5 + k
 
 
+def arch_outline(u, w, spring, n=8):
+    """A doorway's outline (x, y): up the left jamb, round the arch, down the right jamb, along the bottom."""
+    r = w / 2
+    pts = [(u - r, 0.0), (u - r, spring)]
+    for i in range(1, n):
+        a = math.pi - math.pi * i / n
+        pts.append((u + r * math.cos(a), spring + r * math.sin(a)))
+    return pts + [(u + r, spring), (u + r, 0.0)]
+
+
 # ---------------------------------------------------------------- per bay parts, built on the north side then turned
 
 def bay_wall(name, k, level):
-    """Upright boards filling a bay's opening, a little back from the face, with a rail across."""
+    """Upright boards filling a doorway, arch and all, a little back from the face, with a rail across."""
     s = Shape(name)
     u = bay_u(k)
-    s.box((u, OPEN_H / 2, FACE - WALL / 2 - 0.02), (OPEN_W + 0.02, OPEN_H, WALL - 0.04), "plank", chamfer=0.0)
+    s.prism(arch_outline(u, OPEN_W + 0.02, SPRING), FACE - WALL + 0.02, FACE - 0.02, WOOD)
     for j in range(1, 4):
-        s.box((u - OPEN_W / 2 + j * OPEN_W / 4, OPEN_H / 2, FACE - 0.035), (0.02, OPEN_H - 0.04, 0.012), "seam", chamfer=0.0)
-    s.box((u, OPEN_H * 0.55, FACE - 0.025), (OPEN_W - 0.04, 0.1, 0.03), "frame", chamfer=0.0)
+        x = u - OPEN_W / 2 + j * OPEN_W / 4
+        top = SPRING + math.sqrt(max(0.0, ARCH_R ** 2 - (x - u) ** 2)) - 0.03
+        s.box((x, top / 2, FACE - 0.015), (0.02, top, 0.012), "peg", chamfer=0.0)
+    s.box((u, OPEN_H * 0.5, FACE - 0.01), (OPEN_W - 0.04, 0.1, 0.03), "frame", chamfer=0.0)
     return s
 
 
 def bay_fittings(name, k, level):
-    """A stone sill in the opening and the short belt's frame behind it, items running inward."""
+    """A stone sill in the doorway and the short belt's frame in the alcove, items running inward."""
     s = Shape(name)
     u = bay_u(k)
     s.box((u, 0.015, FACE - WALL / 2), (OPEN_W, 0.03, WALL), "cut_stone_dark", chamfer=0.0)
     zc = FACE + 0.05 - STUB / 2
     for sx in (-1.0, 1.0):
         s.box((u + sx * 0.405, oak.TOP, zc), (0.09, 0.1, STUB), "frame", chamfer=0.0)
-        for zz in (zc - 0.75, zc, zc + 0.75):
+        for zz in (zc - 0.3, zc + 0.3):
             s.box((u + sx * 0.33, (oak.TOP - 0.05) / 2, zz), (0.06, oak.TOP - 0.05, 0.06), "frame", chamfer=0.0)
     s.box((u, oak.TOP - 0.03, zc), (0.72, 0.04, STUB), "seam", chamfer=0.0)
     return s
 
 
 def bay_tread(name, k):
-    t = oak.tread(name, oak.straight(-STUB / 2, STUB / 2), 2, 0.0, STUB)
+    t = oak.tread(name, oak.straight(-STUB / 2, STUB / 2), 1, 0.0, STUB)
     t.v = [roty(p, 180.0) for p in t.v]            # items run inward
     zc = FACE + 0.05 - STUB / 2
     t.v = [(p[0] + bay_u(k), p[1], p[2] + zc) for p in t.v]
@@ -114,21 +132,23 @@ def bay_tread(name, k):
 
 
 def bay_door(name, level):
-    """A plain door of upright planks, built standing on its pivot (the bottom middle of the opening, in the wall's slot)."""
+    """A plain door of upright planks with a round top, built standing on its pivot (the bottom middle of the doorway, in the
+    wall's slot). A little wider than the doorway, so its edges run hidden in the jambs."""
     s = Shape(name)
-    colour = "peg"                                 # dark, so a shut door stands out from the pale boards of a plain bay
-    w = OPEN_W + 0.06                              # a little wider than the opening, its edges run in the jambs
-    s.box((0.0, OPEN_H / 2, 0.0), (w, OPEN_H, 0.08), colour, chamfer=0.0)
+    w = OPEN_W + 0.06
+    s.prism(arch_outline(0.0, w, SPRING), -0.04, 0.04, "peg")
     for j in range(1, 5):                          # the joints between planks, front and back
+        x = -w / 2 + j * w / 5
+        top = SPRING + math.sqrt(max(0.0, (w / 2) ** 2 - x ** 2)) - 0.03
         for z in (0.041, -0.041):
-            s.box((-w / 2 + j * w / 5, OPEN_H / 2, z), (0.018, OPEN_H - 0.02, 0.006), "bark", chamfer=0.0)
+            s.box((x, top / 2, z), (0.018, top - 0.02, 0.006), "bark", chamfer=0.0)
     return s
 
 
 def bays(level):
     shapes, piv, ch = [], {}, {}
     for side, deg in SIDES:
-        for k in range(N_BAYS):
+        for k in DOOR_BAYS:
             tag = "%s%d" % (side, k)
             shapes.append(turn_shape(bay_wall("hearthfire_wall_" + tag, k, level), deg))
             shapes.append(turn_shape(bay_fittings("hearthfire_bay_" + tag, k, level), deg))
@@ -221,21 +241,50 @@ def flames(r):
 # ---------------------------------------------------------------- the ground floor: a tall timber hall (every level)
 
 def ground_floor(t, level):
-    """Posts between the openings, a heavy beam over them, the plank wall up to the deck with lit windows, the dark hall
-    inside with a warm back wall, the deck on top. Level 2 sets the posts on stone feet; level 3 adds iron straps."""
-    t.box((0.0, 0.01, 0.0), (2 * HALF_FOOT - 0.1, 0.02, 2 * HALF_FOOT - 0.1), "clay", chamfer=0.0)   # the hall's floor, warm in the firelight
+    """Solid board walls on tiles 1, 3, 5 of each side, arched doorways with their own dark alcoves on tiles 0, 2, 4, a heavy
+    beam over them, the board wall up to the deck with lit windows, the deck on top. Level 2 sets the arches' jambs on
+    stone feet and frames the arches in stone; level 3 adds iron straps."""
+    trim = "cut_stone" if level >= 2 else "frame"
     def side(s):
-        for k in range(N_BAYS + 1):                # the posts at the bay edges, through the wall
-            u = -HALF_FOOT + k
-            w = 1.0 - OPEN_W
-            uc = u + (w / 2 if k == 0 else -w / 2 if k == N_BAYS else 0.0)
-            s.box((uc, OPEN_H / 2, FACE - WALL / 2), (w, OPEN_H, WALL), "frame", chamfer=0.0)
-            if level >= 2 and 0 < k < N_BAYS:      # a stone foot under the post, outside the slot
-                s.box((u, 0.17, FACE + 0.02), (0.14, 0.34, 0.1), "cut_stone", chamfer=0.01)
+        for k in range(N_BAYS):
+            u = bay_u(k)
+            if k not in DOOR_BAYS:                 # a plain wall tile: boards with their joints
+                if k == N_BAYS - 1:                # the corner tile: the next side's tile 0 doorway and alcove run behind it,
+                    s.box((u, OPEN_H / 2, FACE), (1.0, OPEN_H, 0.03), WOOD, chamfer=0.0)   # so only a skin of boards
+                else:
+                    s.box((u, OPEN_H / 2, FACE - WALL / 2), (1.0, OPEN_H, WALL), WOOD, chamfer=0.0)
+                for j in (-0.25, 0.0, 0.25):
+                    s.box((u + j, OPEN_H / 2, FACE + 0.003), (0.02, OPEN_H - 0.05, 0.01), "peg", chamfer=0.0)
+                continue
+            r, side_w = ARCH_R, (1.0 - OPEN_W) / 2
+            for sx in (-1.0, 1.0):                 # the thin jambs, and the wall in the arch's corners
+                s.box((u + sx * (0.5 - side_w / 2), OPEN_H / 2, FACE - WALL / 2), (side_w, OPEN_H, WALL), WOOD, chamfer=0.0)
+                arc = [(u + sx * r * math.cos(math.pi / 2 * i / 6), SPRING + r * math.sin(math.pi / 2 * i / 6)) for i in range(7)]
+                pts = [(u + sx * 0.5, SPRING)] + arc + [(u + sx * 0.5, OPEN_H + 0.01)]
+                if sx > 0:
+                    pts = list(reversed(pts))
+                s.prism(pts, FACE - WALL, FACE, WOOD)
+            for i in range(9):                     # the arch's ring of blocks on the face
+                a = math.pi * (i + 0.5) / 9
+                c, n = math.cos(a), math.sin(a)
+                s.beam((u + r * c, SPRING + r * n, FACE + 0.02), (u + (r + 0.13) * c, SPRING + (r + 0.13) * n, FACE + 0.02), 0.12, trim)
+            for sx in (-1.0, 1.0):                 # the jamb trims down to the ground
+                s.box((u + sx * (r + 0.06), SPRING / 2, FACE + 0.02), (0.12, SPRING, 0.05), trim, chamfer=0.0)
+                if level >= 2:
+                    s.box((u + sx * (r + 0.06), 0.17, FACE + 0.04), (0.16, 0.34, 0.09), "cut_stone_dark", chamfer=0.01)
+            # the dark alcove behind the doorway: floor, sides, back, ceiling; the belt runs in and ends at the back
+            deep = FACE - WALL - BACK
+            mid = (FACE - WALL + BACK) / 2
+            # (all inside the tile: at a corner the alcove's outer side is the next side's face)
+            s.box((u, 0.012, mid), (0.84, 0.02, deep + 0.02), "coal", chamfer=0.0)
+            for sx in (-1.0, 1.0):
+                s.box((u + sx * 0.42, OPEN_H / 2, mid), (0.02, OPEN_H, deep + 0.02), "coal_light", chamfer=0.0)
+            s.box((u, OPEN_H / 2, BACK - 0.03), (0.86, OPEN_H, 0.06), "coal", chamfer=0.0)
+            s.box((u, OPEN_H + 0.03, mid), (0.86, 0.06, deep + 0.02), "coal_light", chamfer=0.0)
         s.box((0.0, OPEN_H + 0.12, FACE - WALL / 2 + 0.02), (2 * HALF_FOOT, 0.24, WALL + 0.04), "frame", chamfer=0.0)   # the beam
-        s.box((0.0, (OPEN_H + 0.24 + G) / 2, FACE - WALL / 2), (2 * HALF_FOOT, G - OPEN_H - 0.24, WALL), "plank", chamfer=0.0)
+        s.box((0.0, (OPEN_H + 0.24 + G) / 2, FACE - WALL / 2), (2 * HALF_FOOT, G - OPEN_H - 0.24, WALL), WOOD, chamfer=0.0)
         for j in range(1, 8):                      # the board joints of the wall above
-            s.box((0.0, OPEN_H + 0.24 + j * (G - OPEN_H - 0.24) / 8, FACE + 0.003), (2 * HALF_FOOT - 0.1, 0.02, 0.01), "seam", chamfer=0.0)
+            s.box((0.0, OPEN_H + 0.24 + j * (G - OPEN_H - 0.24) / 8, FACE + 0.003), (2 * HALF_FOOT - 0.1, 0.02, 0.01), "peg", chamfer=0.0)
         for x in (-2.0, 0.0, 2.0):                 # upright timbers in the wall above, between windows
             s.box((x, (OPEN_H + G) / 2 + 0.1, FACE + 0.02), (0.12, G - OPEN_H - 0.25, 0.05), "frame", chamfer=0.0)
         for x in (-1.0, 1.0):
@@ -246,8 +295,6 @@ def ground_floor(t, level):
         if level >= 3:                             # iron straps: on the eaves beam and the corners
             s.box((0.0, G - 0.06, FACE + 0.075), (2 * HALF_FOOT + 0.1, 0.05, 0.012), "iron_dark", chamfer=0.0)
             s.box((0.0, OPEN_H + 0.12, FACE + 0.045), (2 * HALF_FOOT, 0.05, 0.012), "iron_dark", chamfer=0.0)
-        # inside: the warm lit hall wall behind the openings, so a doorway is bright with the belt dark against it
-        s.box((0.0, OPEN_H / 2, FACE - STUB - 0.3), (2 * (FACE - STUB - 0.3), OPEN_H, 0.06), "flame_light", chamfer=0.0)
     all_sides(t, side)
     for cx, cz in ((-1, -1), (1, -1), (1, 1), (-1, 1)):   # corner posts, just outside the bays
         x, z = cx * (FACE + 0.06), cz * (FACE + 0.06)

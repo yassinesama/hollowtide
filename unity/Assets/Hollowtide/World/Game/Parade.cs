@@ -4542,7 +4542,12 @@ namespace Hollowtide.World
             for (int f = 0; f < 20; f++) yield return null;
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-belt-tool-door-arrows.png"));
             yield return new WaitForEndOfFrame(); yield return null;
-            Check("a belt into a wall tile of the base is refused", wallWhy == "no_door", $"answer {wallWhy ?? "none"}; ui's words: {(wallWhy != null ? ui.Catalog.ReasonText(wallWhy) : "-")}; {ui.State.doors.Count} doors marked");
+            // The real sim's link (rules 36, content dee6d481): the belt's last tile at the south door feeds the base (not a dead end);
+            // the one at the wall tile does not.
+            int DeadAt(float x, float y) { var c = Cur; for (int i = 0; i < c.BeltCount; i++) if (Mathf.Abs(c.BeltPosX[i] - x) < 0.3f && Mathf.Abs(c.BeltPosY[i] - y) < 0.3f) return c.BeltDeadEnd[i] ? 1 : 0; return -1; }
+            int doorDead = DeadAt(hx + 0.5f, hy - 3.5f), wallDead = DeadAt(hx + 1.5f, hy - 3.5f);
+            Check("the belt at a door links to the base, the one at a wall does not", doorDead == 0 && wallDead == 1, $"door tile's belt end: {(doorDead == 0 ? "links" : doorDead == 1 ? "dead end" : "no belt")}; wall tile's: {(wallDead == 0 ? "links" : wallDead == 1 ? "dead end" : "no belt")}");
+            Debug.Log($"parade {scene}: a belt into a wall tile: {wallWhy ?? "no answer"} (the sim places it and refuses only the link); {ui.State.doors.Count} doors marked");
             Check("the main base at each level, a door open where the belt joins", beltWhy == "ok" && doors.TrueForAll(d => d >= 1),
                   $"belt {beltWhy}; doors open at levels 1 to 3: {string.Join(", ", doors)} (-1: the bought base, feel's model not in the art table)");
         }

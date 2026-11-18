@@ -43,8 +43,10 @@ namespace Hollowtide.UI
             root.gameObject.SetActive(false);
         }
 
-        public void Refresh(UiState s)
+        // below: how far down the dusk or night banner reaches (Banners.Bottom); the line sits under it, never on it (18 Nov).
+        public void Refresh(UiState s, float below = 0f)
         {
+            root.anchoredPosition = new Vector2(0, -Mathf.Max(152f, below + 10f));
             var a = s?.advice;
             if (a == null || !AdvicePlan.IsNew(a.id, a.tick, closedId, closedTick)) { root.gameObject.SetActive(false); return; }
             if (shown == null || shown.id != a.id || shown.tick != a.tick) { shown = a; since = Time.unscaledTime; }

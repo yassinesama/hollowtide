@@ -38,6 +38,9 @@ namespace Hollowtide.UI
             back.gameObject.SetActive(true);
             text.text = Touch ? HintPlan.TouchLines[current] : HintPlan.Lines[current];
             var c = UiKit.Text; c.a = a; text.color = c;
+            // The backing fits the words and fades with them (18 Nov: the line ran over the hero's ring with nothing behind it).
+            back.rectTransform.sizeDelta = new Vector2(text.preferredWidth + 40f, 42f);
+            back.color = new Color(0.07f, 0.06f, 0.08f, 0.88f * a);
             back.color = new Color(0.08f, 0.06f, 0.05f, 0.85f * a);
         }
     }

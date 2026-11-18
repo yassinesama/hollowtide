@@ -1022,7 +1022,7 @@ namespace Hollowtide.UI
             levelGoal.Refresh(s);
             sizeCard.Refresh(s);
             nightLeft.Refresh(s, banners != null && banners.Showing ? banners.Bottom : CoverUnits());
-            adviceLine.Refresh(s);
+            adviceLine.Refresh(s, banners.Bottom);   // one stack at the top centre: the banner, then the advice under it
             faultBanner.Refresh(s);   // under the dusk or night banner while it shows
             top.VersionDown(levelGoal.Showing ? levelGoal.Height + 6f : 0f);
             CountReds(s);

@@ -478,7 +478,23 @@ namespace Hollowtide.View
                 n++;
             }
             s.TrapCount = n;
+            // 18 Nov: the doors.
+            int d = 0;
+            var bs = sim.World.Buildings;
+            for (int i = 0; i < bs.High && d < Hollowtide.Bridge.RenderSnapshot.MaxDoors; i++)
+            {
+                if (!bs.IsAlive(i) || sim.Content.Tables.Buildings[bs.Get(i).Kind].DoorTiles == null) continue;
+                sim.World.Doors(i, doorScratch);
+                foreach (var (at, side) in doorScratch)
+                {
+                    if (d >= Hollowtide.Bridge.RenderSnapshot.MaxDoors) break;
+                    s.DoorBuilding[d] = bs.Get(i).Id; s.DoorX[d] = at.x; s.DoorY[d] = at.y; s.DoorSide[d] = side; d++;
+                }
+            }
+            s.DoorCount = d;
         }
+
+        readonly System.Collections.Generic.List<(Hollowtide.Core.Vec2, int)> doorScratch = new System.Collections.Generic.List<(Hollowtide.Core.Vec2, int)>();
 
         void FillWalls(RenderSnapshot s)
         {

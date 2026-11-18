@@ -386,6 +386,8 @@ namespace Hollowtide.Game
         public const string Locked = "locked";
         /// <summary>18 Nov, the ember tree: a row it requires (or the side picked in a fork it needs) is not bought yet.</summary>
         public const string NeedsFirst = "needs_first";
+        /// <summary>18 Nov: a belt drawn onto a wall tile of the base (a building with doors): "The base has no door here: use one of its doors".</summary>
+        public const string NoDoor = "no_door";
         /// <summary>The reason a locked thing gives: locked_2 when it opens at core level 2.</summary>
         public static string LockedAt(int level) => Locked + "_" + level;
         /// <summary>It takes this item, but has no room for it now.</summary>

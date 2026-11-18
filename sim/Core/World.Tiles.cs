@@ -85,6 +85,51 @@ namespace Hollowtide.Core
             return TakesInput(b.Kind) && (Sides.Rotate(InSidesOf(b.Kind), b.Rotation) & (1 << side)) != 0;
         }
 
+        /// <summary>
+        /// 18 Nov: is the tile cell of this building, on its side side (0 north to 3 west), one of its doors? A kind with no DoorTiles: every tile.
+        /// Tiles count from 0 clockwise along the side.
+        /// </summary>
+        public bool DoorAt(int slot, int cell, int side)
+        {
+            ref readonly Building b = ref Buildings.items[slot];
+            var doors = Tables.Buildings[b.Kind].DoorTiles;
+            if (doors == null || Rules < RulesDoors) return true;
+            return Array.IndexOf(doors, DoorIndex(b, cell, side)) >= 0;
+        }
+
+        int DoorIndex(in Building b, int cell, int side)
+        {
+            float e = 0.01f;
+            int x0 = Grid.CellX(b.Pos.x - b.Half + e), x1 = Grid.CellX(b.Pos.x + b.Half - e), y0 = Grid.CellY(b.Pos.y - b.Half + e), y1 = Grid.CellY(b.Pos.y + b.Half - e);
+            int x = cell % Grid.Width, y = cell / Grid.Width;
+            switch (side)
+            {
+                case 0: return x - x0;
+                case 1: return y1 - y;
+                case 2: return x1 - x;
+                default: return y - y0;
+            }
+        }
+
+        /// <summary>18 Nov: the doors of the building in this slot, as tile centres on its edge and the side each opens on (for world and the placing tool).</summary>
+        public void Doors(int slot, List<(Vec2 at, int side)> into)
+        {
+            into.Clear();
+            ref readonly Building b = ref Buildings.items[slot];
+            var doors = Tables.Buildings[b.Kind].DoorTiles;
+            if (doors == null) return;
+            float e = 0.01f, h = Grid.CellSize * 0.5f;
+            int x0 = Grid.CellX(b.Pos.x - b.Half + e), x1 = Grid.CellX(b.Pos.x + b.Half - e), y0 = Grid.CellY(b.Pos.y - b.Half + e), y1 = Grid.CellY(b.Pos.y + b.Half - e);
+            foreach (int i in doors)
+            {
+                if (i < 0 || i > x1 - x0) continue;
+                into.Add((Grid.CellCentre(y1 * Grid.Width + x0 + i) + new Vec2(0, h), 0));
+                into.Add((Grid.CellCentre((y1 - i) * Grid.Width + x1) + new Vec2(h, 0), 1));
+                into.Add((Grid.CellCentre(y0 * Grid.Width + x1 - i) + new Vec2(0, -h), 2));
+                into.Add((Grid.CellCentre((y0 + i) * Grid.Width + x0) + new Vec2(-h, 0), 3));
+            }
+        }
+
         /// <summary>Does this building give on this side (after its rotation)?</summary>
         public bool GivesOn(int slot, int side)
         {
@@ -918,6 +963,8 @@ namespace Hollowtide.Core
             // A cut belt rejoined (9 Nov, his 09:27 game): its open end dragged onto the belt or building right after it lays no tile, it links them.
             int head = walkCells[0], tail = walkCells[walkCells.Count - 1];
             bool rejoins = TileOut(head) >= 0 && !TileHasNext(head, TileOut(head)) && (TileOut(tail) >= 0 || buildingAt[tail] > 0);
+            // 18 Nov, rules 36: a line ending on a wall tile of a building with doors (the base) is refused: its doors only.
+            if (walkCells.Count >= 2 && buildingAt[tail] > 0 && !DoorAt(buildingAt[tail] - 1, tail, Opposite(walkOuts[walkCells.Count - 2]))) { RefusedCell = tail; return "no_door"; }
             if (newTiles > 0 || bridgeCells.Count > 0 || turnsEnd || rejoins || replaced > 0) return null;
             // 13 Nov evening (his mason joined to the belt in front of it, refused bad_shape three times): a building drawn straight onto the
             // flank of a belt touching it joins it there; nothing crosses, nothing is laid.
@@ -1632,7 +1679,7 @@ namespace Hollowtide.Core
                     if (t.In == back || (Rules < RulesTakeOver && BeltJoins(n, back))) { q.NextType = BeltNext.Piece; q.NextSlot = touched; }   // 18: no side join between lines
                     continue;
                 }
-                if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, back))
+                if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, back) && DoorAt(buildingAt[n] - 1, n, back))
                 {
                     int into = buildingAt[n] - 1;
                     q.NextType = BeltNext.Building; q.NextSlot = into;

@@ -1083,6 +1083,7 @@ namespace Hollowtide.Game
                 bk.Overflow = J.B(b, "overflow", false);
                 bk.BeltGate = J.B(b, "beltGate", false);
                 bk.Family = J.S(b, "family");
+                if (b["doorTiles"] is JArray dt) bk.DoorTiles = dt.ToObject<int[]>();
                 bk.BeltFilter = J.B(b, "beltFilter", false);
                 bk.Watcher = J.B(b, "watcher", false);
                 bk.EmptySeconds = J.F(b, "emptySeconds", 3f);

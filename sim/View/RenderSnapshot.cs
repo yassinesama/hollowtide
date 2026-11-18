@@ -221,6 +221,13 @@ namespace Hollowtide.Bridge
         public readonly int[] TrapId = new int[MaxTraps], TrapKind = new int[MaxTraps], TrapTiles = new int[MaxTraps], TrapCharges = new int[MaxTraps], TrapChargesMax = new int[MaxTraps], TrapPushedBy = new int[MaxTraps];
         public readonly float[] TrapFromX = new float[MaxTraps], TrapFromY = new float[MaxTraps], TrapToX = new float[MaxTraps], TrapToY = new float[MaxTraps], TrapBurn01 = new float[MaxTraps];
 
+        /// <summary>18 Nov: the doors of the buildings that have them (the base): DoorBuilding its id, (DoorX, DoorY) the middle of the door
+        /// tile's outer edge, DoorSide the side it opens on (0 north to 3 west).</summary>
+        public const int MaxDoors = 64;
+        public int DoorCount;
+        public readonly int[] DoorBuilding = new int[MaxDoors], DoorSide = new int[MaxDoors];
+        public readonly float[] DoorX = new float[MaxDoors], DoorY = new float[MaxDoors];
+
         public int WallVersion;
         public int WallCount;
         public readonly int[] WallId = new int[4096];

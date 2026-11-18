@@ -283,6 +283,19 @@ namespace Hollowtide.Core
         int OpenWay(ref Building m, int item, float spacing, bool now = false)
         {
             int front = -1;
+            if (Tables.Buildings[m.Kind].Switch)
+            {
+                // 17 Nov, the belt switch: its resting exit (the front) while its lever stands, the other ways while it is pulled; it waits for that way.
+                int rest = Sides.FirstSide(Sides.Rotate(Tables.Buildings[m.Kind].FrontSide, m.Rotation));
+                bool pulled = SwitchPulled(m);
+                for (int t = 0; t < m.OutWayCount; t++)
+                {
+                    int w = (m.OutRoundRobin + t) % m.OutWayCount;
+                    bool isRest = SideToward(m.Pos, WayPoint(m.OutWays[w])) == rest;
+                    if (isRest != pulled && WayOpen(ref m, m.OutWays[w], item, spacing, now)) return w;
+                }
+                return -1;
+            }
             if (Tables.Buildings[m.Kind].Overflow)
             {
                 // The overflow junction: its front first, every time it has room; the others in turn only when it has none.
@@ -299,6 +312,29 @@ namespace Hollowtide.Core
                 if (open) return w;
             }
             return -1;
+        }
+
+        /// <summary>17 Nov: is this switch's lever pulled (no lever, or one taken down: no)?</summary>
+        public bool SwitchPulled(in Building m) => LeverPulled(LeverOf(m.Id));
+
+        /// <summary>
+        /// 17 Nov, the lever switch: switch id to its lever id (the rope), and the levers pulled. Kept beside the buildings, not in them, so the
+        /// building's saved shape (and every save of the build he plays) stays as it was. A lever taken down: its switches read standing.
+        /// </summary>
+        [SaveAdded(11)] Dictionary<int, int> leverOfSwitch;
+        [SaveAdded(11)] HashSet<int> leversPulled;
+        public int LeverOf(int switchId) => leverOfSwitch != null && leverOfSwitch.TryGetValue(switchId, out int l) && Buildings.TryResolve(l, out _) ? l : 0;
+        public bool LeverPulled(int leverId) => leverId != 0 && leversPulled != null && leversPulled.Contains(leverId) && Buildings.TryResolve(leverId, out _);
+        public void SetLever(int switchId, int leverId) { if (leverId == 0) leverOfSwitch?.Remove(switchId); else (leverOfSwitch ??= new Dictionary<int, int>())[switchId] = leverId; }
+        public bool FlipLever(int leverId) { leversPulled ??= new HashSet<int>(); if (!leversPulled.Remove(leverId)) { leversPulled.Add(leverId); return true; } return false; }
+
+        /// <summary>The side a switch sends items out of now (0 north to 3 west): its resting exit, or the opposite side while pulled (where items go when pulled is any other way).</summary>
+        public int SwitchLiveSide(in Building m)
+        {
+            int rest = Sides.FirstSide(Sides.Rotate(Tables.Buildings[m.Kind].FrontSide, m.Rotation));
+            if (!SwitchPulled(m)) return rest;
+            for (int w = 0; w < m.OutWayCount; w++) { int side = SideToward(m.Pos, WayPoint(m.OutWays[w])); if (side != rest) return side; }
+            return (rest + 2) % 4;
         }
 
         /// <summary>A way out into a touching junction (it pulls the item itself).</summary>

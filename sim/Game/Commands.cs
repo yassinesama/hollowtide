@@ -51,6 +51,12 @@ namespace Hollowtide.Game
     /// Out of the hero's range from rules 25 he walks to it (walk_to_build), as for a building.
     /// </summary>
     public record PlaceTrap(string Kind, Vec2 From, Vec2 To) : Command;
+    /// <summary>17 Nov, the lever: the hero walks to it and pulls it (a pulled one goes back up). A move of his own stops the walk. Refused: not_a_lever, hero_dead.</summary>
+    public record PullLever(int LeverId) : Command;
+    /// <summary>17 Nov: the rope from a lever to a switch (a switch has one lever: a new rope replaces the old). Refused: not_a_lever, not_a_switch.</summary>
+    public record LinkLever(int LeverId, int SwitchId) : Command;
+    /// <summary>17 Nov: the switch's rope taken off (it then sends to its resting exit). Refused: not_a_switch.</summary>
+    public record UnlinkLever(int SwitchId) : Command;
     public record PlaceWall(Vec2 From, Vec2 To, string Kind) : Command
     {
         public PlaceWall(IReadOnlyList<Vec2> points, string kind) : this(points[0], points[points.Count - 1], kind) { Points = points; }
@@ -415,6 +421,10 @@ namespace Hollowtide.Game
         public const string NoDuskKept = "no_dusk_kept";
         /// <summary>17 Nov: the command threw inside the sim (a bug): refused, nothing more done, the game goes on. Sim.LastCommandError says what.</summary>
         public const string InternalError = "internal_error";
+        /// <summary>17 Nov: PullLever or LinkLever on something that is not a standing lever.</summary>
+        public const string NotALever = "not_a_lever";
+        /// <summary>17 Nov: LinkLever or UnlinkLever on something that is not a belt switch.</summary>
+        public const string NotASwitch = "not_a_switch";
         /// <summary>SetNightWave on the night under way.</summary>
         public const string NightStarted = "night_started";
         /// <summary>A wave given that does not read: bad JSON, or an enemy this build lacks.</summary>
@@ -486,6 +496,10 @@ namespace Hollowtide.Game
         NightCapped = 129,         // 16 Nov, rules 19: Id the night, Kind how many enemies were still out when it reached its cap (a finding: State.CapSurvivors lists them)
         NightEnded = 126,          // 16 Nov (night trials): Id the night, Kind its attempt (1 the first), Other 1 when lost; State.NightResult holds the rest
         CommandFailed = 140,       // 17 Nov: a command threw inside the sim and was refused internal_error (Sim.LastCommandError holds the stack): log it
+        LeverPullStarted = 136,    // 17 Nov: Id the lever, Amount the seconds the pull takes, Pos the lever: the hero has reached it and starts to pull
+        LeverPulled = 137,         // Id the lever, Kind 1 now pulled (down), 0 back up, Pos the lever: the swing
+        SwitchFlipped = 138,       // Id the switch, Kind the side items now leave by (0 north, 1 east, 2 south, 3 west), Other its lever, Pos the switch
+        LeverLinked = 139,         // Id the lever (0: unlinked), Other the switch, Pos the switch: a rope tied or taken off
         TrapPlaced = 135,          // 17 Nov: Id the trap, Kind its trap kind (Tables.Traps), Other its tiles, Pos its middle (World.Traps holds it; TrapSprung, TrapGone, TrapBurning, TrapPushed, TrapHit follow in the core events)
         NightGone = 134,           // 17 Nov: Id the night, Kind its attempt, Other 1 when its dusk came back (0: this game plays on into it): GotoNight
         NightRetried = 127,        // 16 Nov: Id the night, Kind the attempt now starting: the dusk state came back, the night starts again

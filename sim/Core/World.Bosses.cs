@@ -382,6 +382,22 @@ namespace Hollowtide.Core
             else if (Units.TryResolve(id, out int us)) FaceEnemy(s, new Vec2(Units.x[us], Units.y[us]) - pos);
         }
 
+        /// <summary>The first wall piece on this enemy's road to the base within reach of pos (0: none, the way is open that far).</summary>
+        int WallOnOwnRoad(int s, EnemyKind k, Vec2 pos, float reach)
+        {
+            int a = Grid.CellOf(pos);
+            var field = FieldAt(Enemies.kind[s], a);
+            int b = field.NextCell(a);
+            for (int guard = 0; guard < 128 && b >= 0 && b != a; guard++)
+            {
+                if (Vec2.Dist(pos, Grid.CellCentre(b)) > reach) return 0;
+                int w = Grid.WallBetween(a, b);
+                if (w != 0) return w;
+                a = b; b = field.NextCell(a);
+            }
+            return 0;
+        }
+
         /// <summary>The run it wants before a charge: ChargeBackOff, and never less than MinChargeRun.</summary>
         static float RunUp(EnemyKind k) => Math.Max(MinChargeRun, k.ChargeBackOff);
 
@@ -408,6 +424,9 @@ namespace Hollowtide.Core
                 if (along < bestAlong) { bestAlong = along; best = w; }
             }
             if (best < 0) return false;
+            // 17 Nov, rules 29 (Yassine: "smash walls that actually lead to the main base, not residuals of walls"): only the first wall piece its
+            // road to the base crosses (the road weighs walls, so it goes round a stub or through an open gap instead).
+            if (Rules >= RulesOxRoute && WallOnOwnRoad(s, k, pos, k.ChargeWithin + k.Radius + Grid.CellSize * 2f) != Walls.items[best].Id) return false;
             ref readonly Wall target = ref Walls.items[best];
             var e = Enemies;
             var aim = (target.From + target.To) * 0.5f;

@@ -117,6 +117,7 @@ namespace Hollowtide.View
             FillPieces(s);
             FillWalls(s);
             FillTraps(s);
+            s.HeroPullingLever = sim.State.PullingLever;
             FillBuildings(s);
             FillSites(s);
             FillFog(s);
@@ -539,6 +540,8 @@ namespace Hollowtide.View
                 s.BuildingInSides[bc] = ins; s.BuildingOutSides[bc] = outs;
                 s.BuildingLastOut[bc] = (byte)b.LastOutSide;
                 s.BuildingUnloaderItem[bc] = b.UnloaderItem;
+                s.BuildingLeverId[bc] = sim.World.LeverOf(b.Id); s.BuildingPulled[bc] = sim.World.LeverPulled(b.Id);   // 17 Nov, the lever switch
+                s.BuildingLiveSide[bc] = sim.Content.Tables.Buildings[b.Kind].Switch ? sim.World.SwitchLiveSide(b) : -1;
                 s.BuildingLastShot[bc] = b.LastShotItem;
                 s.BuildingWorkNode[bc] = st.WorkingNodeId(b);
                 // Hoppers: one per item inside (the ammo first for a tower), up to four.

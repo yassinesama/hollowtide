@@ -476,6 +476,9 @@ namespace Hollowtide.Game
                     }
                 case PlaceWall c: return DoPlaceWall(c, apply);
                 case PlaceTrap c: return DoPlaceTrap(c, apply);
+                case PullLever c: return DoPullLever(c, apply);
+                case LinkLever c: return DoLinkLever(c, apply);
+                case UnlinkLever c: return DoUnlinkLever(c, apply);
                 case Remove c: return DoRemove(c, apply);
                 case UndoWallUpgrade c: return DoUndoWallUpgrade(c, apply);
                 case RulesUp _:

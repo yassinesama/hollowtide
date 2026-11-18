@@ -14,7 +14,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
 
-        static Hollowtide.Game.Sim Sim() => Sim(0);
+        static Hollowtide.Game.Sim Sim() => Sim(World.RulesRightOfWay);   // 17 Nov: the charge scenes run at a lone wall piece, which from rules 29 (the ox charges only what its road crosses) it walks round; OxRouteTests holds that
 
         /// <summary>rules above 0: the game begun under that level (17 Nov: from 27 the hero starts clear of the fire, not stuck inside it).</summary>
         static Hollowtide.Game.Sim Sim(int rules)
@@ -179,7 +179,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// </summary>
         [Theory]
         [InlineData(World.RulesArcherWalls, false)]
-        [InlineData(World.RulesNow, true)]
+        [InlineData(World.RulesRightOfWay, true)]
         public void The_ox_charge_runs_over_its_own_kind_on_the_way_to_the_wall(int rules, bool tramples)
         {
             var sim = Sim();

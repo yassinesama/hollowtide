@@ -48,6 +48,9 @@ namespace Hollowtide.Core
         readonly List<FlowField> classFields = new List<FlowField>();
         readonly List<float> classCostPerHp = new List<float>();
         readonly List<bool> classSeeksWeakSpot = new List<bool>();
+        /// <summary>17 Nov: the class of a kind that charges walls (the ox); from rules 29 its road weighs walls, so it charges only what its road crosses.</summary>
+        [SaveAdded(11)] readonly List<bool> classCharger = new List<bool>();
+        static bool Charger(EnemyKind k) => k.ChargeWithin > 0 && k.ChargeDamage > 0;
         int[] kindClass;
         public readonly Fog Fog;
         public readonly Rng Rng;
@@ -545,7 +548,7 @@ namespace Hollowtide.Core
             if (f.Fallback != null) BuildClass(classFields.IndexOf(f.Fallback));
             ref readonly Building g = ref Buildings.items[goalSlot];
             f.CostPerHp = i == ghostClass ? 0f : Tables.BlockerCostPerHp >= 0 ? Tables.BlockerCostPerHp : classCostPerHp[i];
-            f.WallCostPerHp = classSeeksWeakSpot[i] || WalkersWeighWalls ? f.CostPerHp : 0f;
+            f.WallCostPerHp = classSeeksWeakSpot[i] || WalkersWeighWalls || (classCharger[i] && Rules >= RulesOxRoute) ? f.CostPerHp : 0f;
             long t = Profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             if (f.Swim == 2 && LandingCell >= 0)
             {
@@ -609,7 +612,7 @@ namespace Hollowtide.Core
             kindClass = new int[Tables.Enemies.Count];
             classFields.Add(Flow);
             classCostPerHp.Add(Tables.BlockerCostPerHp >= 0 ? Tables.BlockerCostPerHp : 2f);
-            classSeeksWeakSpot.Add(false);
+            classSeeksWeakSpot.Add(false); classCharger.Add(false);
             bool first = true;
             for (int i = 0; i < Tables.Enemies.Count; i++)
             {
@@ -622,7 +625,7 @@ namespace Hollowtide.Core
                     // Swimmers: a field of their own per way of swimming, water open to them (an eel's toward its landing tile, RefreshFlow).
                     int sw = -1;
                     for (int j = 1; j < classFields.Count; j++) if (classFields[j].Swim == k.Swims && classFields[j].Climbs == k.Climbs) { sw = j; break; }
-                    if (sw < 0) { sw = classFields.Count; classFields.Add(new FlowField(Grid) { Swim = k.Swims, Climbs = k.Climbs }); classCostPerHp.Add(c); classSeeksWeakSpot.Add(k.SeeksWeakSpot); }
+                    if (sw < 0) { sw = classFields.Count; classFields.Add(new FlowField(Grid) { Swim = k.Swims, Climbs = k.Climbs }); classCostPerHp.Add(c); classSeeksWeakSpot.Add(k.SeeksWeakSpot); classCharger.Add(Charger(k)); }
                     kindClass[i] = sw;
                     continue;
                 }
@@ -630,9 +633,9 @@ namespace Hollowtide.Core
                 // Same class (12 Nov): the same answer on climbing cliffs and on weighing walls. The cost per hit point of what stands in the way
                 // no longer splits classes (it made 20 roads on the valley, each rebuilt at every change); the class takes its first kind's.
                 for (int j = 0; j < classCostPerHp.Count; j++)
-                    if (classFields[j].Climbs == k.Climbs && classSeeksWeakSpot[j] == k.SeeksWeakSpot && classFields[j].Swim == 0 && classFields[j].ClearRadius == 0 && j != ghostClass) { found = j; break; }
-                if (found < 0 && first) { classCostPerHp[0] = c; classFields[0].Climbs = k.Climbs; classSeeksWeakSpot[0] = k.SeeksWeakSpot; found = 0; }
-                else if (found < 0) { found = classFields.Count; classFields.Add(new FlowField(Grid) { Climbs = k.Climbs }); classCostPerHp.Add(c); classSeeksWeakSpot.Add(k.SeeksWeakSpot); }
+                    if (classFields[j].Climbs == k.Climbs && classSeeksWeakSpot[j] == k.SeeksWeakSpot && classCharger[j] == Charger(k) && classFields[j].Swim == 0 && classFields[j].ClearRadius == 0 && j != ghostClass) { found = j; break; }
+                if (found < 0 && first) { classCostPerHp[0] = c; classFields[0].Climbs = k.Climbs; classSeeksWeakSpot[0] = k.SeeksWeakSpot; classCharger[0] = Charger(k); found = 0; }
+                else if (found < 0) { found = classFields.Count; classFields.Add(new FlowField(Grid) { Climbs = k.Climbs }); classCostPerHp.Add(c); classSeeksWeakSpot.Add(k.SeeksWeakSpot); classCharger.Add(Charger(k)); }
                 first = false;
                 kindClass[i] = found;
             }
@@ -652,7 +655,7 @@ namespace Hollowtide.Core
                 {
                     found = classFields.Count;
                     classFields.Add(new FlowField(Grid) { Climbs = classFields[point].Climbs, ClearRadius = r, Fallback = classFields[point], IgnoreTrees = Tramples(k) });
-                    classCostPerHp.Add(classCostPerHp[point]); classSeeksWeakSpot.Add(classSeeksWeakSpot[point]);
+                    classCostPerHp.Add(classCostPerHp[point]); classSeeksWeakSpot.Add(classSeeksWeakSpot[point]); classCharger.Add(classCharger[point]);
                 }
                 kindClass[i] = found;
             }
@@ -661,7 +664,7 @@ namespace Hollowtide.Core
             for (int i = 0; i < kindClass.Length; i++)
             {
                 if (kindClass[i] != -1) continue;
-                if (ghostClass < 0) { ghostClass = classFields.Count; classFields.Add(new FlowField(Grid)); classCostPerHp.Add(0f); classSeeksWeakSpot.Add(false); }
+                if (ghostClass < 0) { ghostClass = classFields.Count; classFields.Add(new FlowField(Grid)); classCostPerHp.Add(0f); classSeeksWeakSpot.Add(false); classCharger.Add(false); }
                 kindClass[i] = ghostClass;
             }
         }

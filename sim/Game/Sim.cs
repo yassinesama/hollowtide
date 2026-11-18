@@ -268,6 +268,7 @@ namespace Hollowtide.Game
             HeroAfterStep();
             try { BuildQueueStep(); }   // 17 Nov, rules 25: orders he has come within range of
             catch (Exception e) { Failed(new PlaceBelt(null), e); buildQueue?.Clear(); walkingToBuild = false; }   // one that throws drops the queue, never the game
+            LeverStep();        // 17 Nov: the lever he was sent to pull
             if (!nightShrinks && Season.Name == Content.Hero.NightShrinkFrom) nightShrinks = true;
             if (World.Tick % SightEveryTicks == 0) UpdateSight();
             HearthfireAfterStep();

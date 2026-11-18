@@ -1044,6 +1044,9 @@ namespace Hollowtide.Game
                 if (b["in"] != null) bk.InSides = SideBits(b["in"], p.Name, "in");
                 bk.MaxPerMap = J.I(b, "maxPerMap", 0);
                 bk.Overflow = J.B(b, "overflow", false);
+                bk.Switch = J.B(b, "switch", false);   // 17 Nov, the lever switch
+                bk.Lever = J.B(b, "lever", false);
+                bk.PullSeconds = J.F(b, "pullSeconds", 1f);
                 if (J.S(b, "front") != null) bk.FrontSide = SideBits(new JArray(J.S(b, "front")), p.Name, "front");
                 if (b["out"] != null) bk.OutSides = SideBits(b["out"], p.Name, "out");
                 if ((bk.Role == BuildingRole.Refiner || bk.Role == BuildingRole.Barracks) && bk.Recipes.Length == 0 && !bk.Retired) continue; // a retired maker stays, so old saves still know it

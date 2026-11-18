@@ -317,6 +317,15 @@ namespace Hollowtide.Core
         [SaveAdded(3)] public bool Retired;
         /// <summary>The overflow junction (8 Nov night): every item goes out of its front (the side a maker gives from at its rotation); the other ways get items only when the front has no room.</summary>
         public bool Overflow;
+        /// <summary>
+        /// 17 Nov (Yassine: "come and click the lever"), the belt switch (content "switch": true, kind merge): everything goes out
+        /// of its resting exit (its front, turned with R) while its lever stands, out of the other ways while the lever is pulled. Never overflows.
+        /// </summary>
+        [SaveAdded(11)] public bool Switch;
+        /// <summary>17 Nov, the lever (content "lever": true): a post the player pulls (PullLever); its rope drives every switch linked to it.</summary>
+        [SaveAdded(11)] public bool Lever;
+        /// <summary>Seconds a pull takes, once beside it (content "pullSeconds").</summary>
+        [SaveAdded(11)] public float PullSeconds;
         /// <summary>The overflow junction's front at rotation 0, as a Sides bit (content's "front", south when absent); turned clockwise with the building.</summary>
         public int FrontSide = Sides.South;
         /// <summary>How far it sees: the circle round it that is in sight while it stands (a wreck sees nothing).</summary>

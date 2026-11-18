@@ -81,6 +81,7 @@ namespace Hollowtide.Game
         /// <summary>A command of his own that moves the hero ends the walk; the orders stay, as ghosts.</summary>
         void StopWalkToBuild(Command c)
         {
+            if (pullLever != 0 && (c is HeroMove || c is HeroGather || c is HeroLoad || c is HeroUnload || c is HeroSteer || c is RecallHero)) { pullLever = 0; pullLeft = 0; }   // 17 Nov: his own move ends the walk to the lever
             if (walkingToBuild && (c is HeroMove || c is HeroGather || c is HeroLoad || c is HeroUnload || c is HeroSteer || c is RecallHero)) walkingToBuild = false;
         }
 

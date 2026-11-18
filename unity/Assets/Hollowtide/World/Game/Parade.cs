@@ -105,6 +105,7 @@ namespace Hollowtide.World
                 "gates" => GatesScene(),
                 "towerlevels" => TowerLevelsScene(),
                 "uiscreens" => UiScreensScene(),
+                "baselevels" => BaseLevelsScene(),
                 "dusk" => DuskScene(),
                 "beltlab" => BeltLabScene(),
                 "beltdrag" => BeltDragScene(),
@@ -4239,6 +4240,22 @@ namespace Hollowtide.World
                       $"spot {(found ? spot.ToString() : "none")}, tower {tower}; at his fire level: \"{c1Locked}\"; fresh: \"{c1}\"; after one: \"{c2}\"; after two: \"{c3}\"");
             }
 
+            // 18 Nov (Yassine: paused with Space, the belts still moved): paused through the same button, nothing the game draws moves
+            // for 30 frames: the game's drawing clock stands, the belt stripes stand, and every belt item's drawn place stands.
+            {
+                var beltsR = Object.FindFirstObjectByType<BeltRenderer>();
+                ui.Send(new SetSpeed { speed = 1 }, _ => { });
+                for (int f = 0; f < 10; f++) yield return null;
+                ui.Send(new SetSpeed { speed = 0 }, _ => { });
+                for (int f = 0; f < 5; f++) yield return null;
+                float clock0 = WorldKit.GameTime, stripe0 = beltsR != null ? beltsR.StripePhase : 0f;
+                var items0 = new List<Vector2>(); for (int i = 0; i < Cur.BeltItemCount; i++) items0.Add(new Vector2(Cur.ItemX[i], Cur.ItemY[i]));
+                for (int f = 0; f < 30; f++) yield return null;
+                int moved = 0; for (int i = 0; i < Mathf.Min(items0.Count, Cur.BeltItemCount); i++) if (Vector2.Distance(items0[i], new Vector2(Cur.ItemX[i], Cur.ItemY[i])) > 1e-4f) moved++;
+                bool still = WorldKit.GameTime == clock0 && (beltsR == null || beltsR.StripePhase == stripe0) && moved == 0;
+                Check("paused, nothing drawn moves", still, $"clock {clock0:F2} then {WorldKit.GameTime:F2}, stripes {(beltsR != null ? $"{stripe0:F3} then {beltsR.StripePhase:F3}" : "no belts")}, {items0.Count} belt items, {moved} moved");
+            }
+
             // Three game minutes fast forward: no fault, no stop.
             int faults0 = SimRunner.FaultCount, t0 = runner.TicksDone;
             runner.SetSpeed(0);
@@ -4486,6 +4503,37 @@ namespace Hollowtide.World
             for (int f = 0; f < 15; f++) yield return null;
             yield return Picture("3-advice-line.png");
             Check("an advice line shows", ui.State.advice != null, fired ? $"fired by the sim: {ui.State.advice.id}, side {ui.State.advice.side ?? "none"}: {ui.State.advice.line}" : "no advice fired in 40 s at 3x; shown by hand (first_ox, south)");
+        }
+
+        // 18 Nov (feel f26c0bf4): the main base at levels 1, 2 and 3 in the abbey with a belt joined on its south side (the camera's side), its door rolled up.
+        IEnumerator BaseLevelsScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/baselevels" : "../../../../Logs/baselevels");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugBuildRadius { tiles = 40f }, "radius");
+            Send(new DebugGive { item = "wood", count = 500 }, "wood");
+            float hx = Cur.HearthX, hy = Cur.HearthY;
+            string beltWhy = null;
+            ui.Send(new PlaceBelt { points = new List<Vector2> { new Vector2(hx + 0.5f, hy - 9.5f), new Vector2(hx + 0.5f, hy - 3.5f) } }, r => beltWhy = r.ok ? "ok" : r.reason);   // the south side, the side the game's camera looks at (19:16 run: the north door was hidden)
+            for (int f = 0; f < 120 && beltWhy == null; f++) yield return null;
+            yield return new WaitForSeconds(2f);
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 2f), 24f); }
+            var wg = WorldGame.Current; var doors = new List<int>();
+            for (int lv = 1; lv <= 3; lv++)
+            {
+                Send(new DebugSetCoreLevel { level = lv }, "level " + lv);
+                yield return new WaitForSeconds(1.5f);
+                doors.Add(wg.BaseDoorsOpen);
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{lv}-main-base-level-{lv}-door-open.png"));
+                yield return new WaitForEndOfFrame(); yield return null;
+            }
+            Check("the main base at each level, a door open where the belt joins", beltWhy == "ok" && doors.TrueForAll(d => d >= 1),
+                  $"belt {beltWhy}; doors open at levels 1 to 3: {string.Join(", ", doors)} (-1: the bought base, feel's model not in the art table)");
         }
 
         IEnumerator RestartScene()

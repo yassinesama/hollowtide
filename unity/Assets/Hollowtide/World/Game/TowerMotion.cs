@@ -114,9 +114,9 @@ namespace Hollowtide.World
             FeelHooks.TowerFired += (id, shot, left, target, at) =>
             {
                 if (!parts.TryGetValue(id, out var p) || p.Root == null) return;
-                float gap = Time.time - p.LastShot;
+                float gap = WorldKit.GameTime - p.LastShot;
                 if (gap > 0.2f && gap < 6f) p.Measured = p.Measured > 0f ? Mathf.Lerp(p.Measured, gap, 0.5f) : gap;
-                p.LastShot = Time.time;
+                p.LastShot = WorldKit.GameTime;
                 p.Kick = 1f;
                 // A cone shot (the flame) names no single enemy, so the event's point is the tower itself: then the
                 // shot goes where the tower aims (FeelHooks.TowerTargetAt), else the jet and cone point into the tower.
@@ -136,7 +136,7 @@ namespace Hollowtide.World
         public void Show(RenderSnapshot s, BuildingRenderer buildings, IReadOnlyList<string> kindNames)
         {
             seen.Clear();
-            float t = Time.time, dt = Time.deltaTime;
+            float t = WorldKit.GameTime, dt = WorldKit.GameDt;   // frozen while paused
             bool night = s.Phase != 0;
             for (int i = 0; i < s.BuildingCount; i++)
             {

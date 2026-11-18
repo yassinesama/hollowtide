@@ -8,6 +8,10 @@ namespace Hollowtide.World
     // camera's patch of ground for culling.
     public static class WorldKit
     {
+        // 18 Nov (Yassine: paused with Space, the belts still moved): the clock of things drawn by the game's state. GameDt is this
+        // frame's real seconds times the game's speed, 0 while paused; GameTime adds them up. Set once a frame by WorldGame.
+        public static float GameDt, GameTime;
+
         static Shader toon, flat;
         static readonly Dictionary<PrimitiveType, Mesh> prims = new Dictionary<PrimitiveType, Mesh>();
 

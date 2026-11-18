@@ -53,7 +53,7 @@ namespace Hollowtide.World
         public void Show(RenderSnapshot s, BuildingRenderer buildings, IReadOnlyList<string> kindNames)
         {
             seen.Clear();
-            float t = Time.time, dt = Time.deltaTime;
+            float t = WorldKit.GameTime, dt = WorldKit.GameDt;   // frozen while paused
             int stored = 0;
             for (int k = 0; k < s.Pile.Length; k++) stored += s.Pile[k];
             for (int i = 0; i < s.BuildingCount; i++)

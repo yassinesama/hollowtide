@@ -78,6 +78,7 @@ namespace Hollowtide.World
         Material stripeMat, stillMat;
         Texture2D stripes;
         float stripePhase;
+        public float StripePhase => stripePhase;   // the pause check (Parade quick)
         bool anyStill;
         // Worked out once per layout: where each tile stands and which of the three shapes it is.
         Matrix4x4[] placed = new Matrix4x4[0];
@@ -89,7 +90,7 @@ namespace Hollowtide.World
             if (cur.BeltVersion != version || (oak && (cur.BuildingVersion != startBuildings || cur.SplitterVersion != startSplitters))) Rebuild(cur);
             // The stripes move at the sim's belt speed for the season (slower in winter); the phase
             // adds up so a speed change does not make them jump.
-            stripePhase = Mathf.Repeat(stripePhase - Time.deltaTime * Speed * cur.BeltSpeedScale * StripesPerUnit, 1f);
+            stripePhase = Mathf.Repeat(stripePhase - WorldKit.GameDt * Speed * cur.BeltSpeedScale * StripesPerUnit, 1f);
             stripeMat.SetTextureOffset("_BaseMap", new Vector2(0f, stripePhase));
             // A backed up tile stands still (Yassine: a stopped belt looks stopped): the still material
             // keeps the offset it had when the first tile stopped.

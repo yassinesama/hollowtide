@@ -120,6 +120,7 @@ namespace Hollowtide.World
         public CrowdRenderer Crowd => crowd;
         public CreatureLook Creatures => creatures;
         public BossLook Bosses => bossLook;
+        public int BaseDoorsOpen => hearth != null ? hearth.DoorsOpen : -1;   // feel's main base: doors rolled up (baselevels scene)
         // 17 Nov, the stand-in gate (the hollowtide-add-to-game skill): things this run draws with a stand-in instead of their own model.
         public static readonly HashSet<string> StandIns = new HashSet<string>();
         public BarLayer Bars => bars;
@@ -187,6 +188,10 @@ namespace Hollowtide.World
 
         void Update()
         {
+            // The game's own clock for what it draws: 0 while paused (Space, the pause menu), faster at x2 and x3.
+            int playSpeed = runner != null ? runner.Speed : 0;
+            if (runner != null && runner.Cur != null && runner.Cur.Speed <= 0) playSpeed = 0;
+            WorldKit.GameDt = Time.deltaTime * playSpeed; WorldKit.GameTime += WorldKit.GameDt;
             if (ready && runner.RunNumber != builtRun)
             {
                 // A new run (Play again): throw the old models away and build again.
@@ -194,7 +199,7 @@ namespace Hollowtide.World
                 if (sun != null) Destroy(sun.gameObject);
                 flashes = null;   // its lights were children: made again on the next landing
                 landingCircles.Clear();
-                volleyTowers.Clear(); volleyFlying.Clear(); volleyPool.Clear(); volleyKind = volleyProjectile = stoneVolleyProjectile = -2; StandIns.Clear(); enemyArrows.Clear(); enemyLoosed.Clear(); enemyArrowBatch = null; traps.Clear(); burntTraps.Clear(); trapBox = null; foreach (var bl in blockLooks.Values) if (bl.Root != null) Destroy(bl.Root.gameObject); blockLooks.Clear(); gateKind = filterKind = watcherKind = -2; ammoParts.Clear(); lastShotProj.Clear(); volleyBox = null;
+                volleyTowers.Clear(); volleyFlying.Clear(); volleyPool.Clear(); volleyKind = volleyProjectile = stoneVolleyProjectile = -2; StandIns.Clear(); enemyArrows.Clear(); enemyLoosed.Clear(); enemyArrowBatch = null; traps.Clear(); burntTraps.Clear(); trapBox = null; foreach (var bl in blockLooks.Values) if (bl.Root != null) Destroy(bl.Root.gameObject); blockLooks.Clear(); gateKind = filterKind = watcherKind = -2; ammoParts.Clear(); lastShotProj.Clear(); volleyBox = null; stage = null; subject = null; stageCam = null; stageKind = null;
                 ready = false;
             }
             if (!ready)
@@ -1312,7 +1317,7 @@ namespace Hollowtide.World
             crowd?.Raised(slot, at.x, at.z);
             creatures?.Raised(slot, at);
         }
-        void OnDestroy() { FeelHooks.EnemyRaised -= RaisedFromCorpse; }
+        void OnDestroy() { FeelHooks.EnemyRaised -= RaisedFromCorpse; UnhookPortrait(); }
 
         int riftFog = -1;
         // The rift that attacks tonight: the sim's chosen one when it says (RiftChosen), else any rift with a wave
@@ -2075,6 +2080,7 @@ namespace Hollowtide.World
             {
                 this.root = root;
                 this.hexTex = hexTex;
+                if (BuildFeelBase()) return;
                 if (BuildBase()) return;
                 var oakModel = Oak.Make(root, "hearthfire");
                 var oakGem = oakModel != null ? Oak.Find(oakModel.transform, "hearthfire_crystal") : null;
@@ -2222,6 +2228,112 @@ namespace Hollowtide.World
                 return true;
             }
 
+            // 18 Nov (feel f26c0bf4, design: wire it now): feel's main base, hearthfire_base_1/2/3, one per base level (3 and up: the
+            // third). 24 bays round its 6 m sides, each a wall or a roll-up door: a bay is a door exactly where a belt tile ends at it
+            // or leaves from it; its door rolls up over 0.5 s when the belt joins and down when it goes. The crystal and the light sit at
+            // hearthfire_fire; the flame cones flicker. Bay order (feel): north k west to east, east north to south, south east to west,
+            // west south to north, k 0 to 5 at -2.5 to 2.5 m.
+            sealed class Bay { public Transform Wall, Frame, Tread, Door; public float Open; }
+            GameObject[] feelLevels;
+            readonly Dictionary<string, Bay>[] feelBays = new Dictionary<string, Bay>[4];
+            readonly Transform[] feelFire = new Transform[4], feelFlame = new Transform[4];
+            readonly HashSet<string> doorsWanted = new HashSet<string>();
+            public int DoorsOpen { get; private set; }
+            static readonly string[] Sides = { "n", "e", "s", "w" };
+
+            bool BuildFeelBase()
+            {
+                if (ArtTable.Model("hearthfire_base_1") == null) return false;
+                feelLevels = new GameObject[4];
+                for (int lv = 1; lv <= 3; lv++)
+                {
+                    string file = "hearthfire_base_" + lv;
+                    if (ArtTable.Model(file) == null) file = "hearthfire_base_1";
+                    var go = Oak.Make(root, file, Oak.Tread());
+                    if (go == null) continue;
+                    var bays = feelBays[lv] = new Dictionary<string, Bay>();
+                    foreach (var side in Sides)
+                        for (int k = 0; k < 6; k++)
+                        {
+                            string key = side + k;
+                            var bay = new Bay { Wall = Oak.Find(go.transform, "hearthfire_wall_" + key), Frame = Oak.Find(go.transform, "hearthfire_bay_" + key), Tread = Oak.Find(go.transform, "hearthfire_bay_" + key + "_tread"), Door = Oak.Find(go.transform, "hearthfire_door_" + key) };
+                            if (bay.Wall == null && bay.Door == null) continue;
+                            bays[key] = bay; SetBay(bay, false);
+                        }
+                    feelFire[lv] = Oak.Find(go.transform, "hearthfire_fire");
+                    feelFlame[lv] = Oak.Find(go.transform, "hearthfire_flame");
+                    feelLevels[lv] = go; go.SetActive(false);
+                }
+                var at = feelFire[1] != null ? feelFire[1].position : root.position + Vector3.up * 2.7f;
+                gem = WorldKit.Box(root, at + Vector3.up * 0.6f, Quaternion.identity, new Vector3(0.35f, 0.55f, 0.35f), WorldKit.Flat(new Color(0.45f, 0.9f, 1f, 1f))).transform;
+                light = MakeLight(at);
+                Debug.Log($"base look: feel's main base, bays {feelBays[1]?.Count ?? 0} on level 1");
+                return true;
+            }
+
+            static void SetBay(Bay b, bool door)
+            {
+                if (b.Wall != null && b.Wall.gameObject.activeSelf == door) b.Wall.gameObject.SetActive(!door);
+                foreach (var t in new[] { b.Frame, b.Tread, b.Door }) if (t != null && t.gameObject.activeSelf != door) t.gameObject.SetActive(door);
+            }
+
+            // The bays a belt ends at or leaves from: a belt tile just outside a side, its in or out side facing the base.
+            void WantedDoors(RenderSnapshot s)
+            {
+                doorsWanted.Clear();
+                float hx = s.HearthX, hy = s.HearthY;
+                for (int i = 0; i < s.BeltCount; i++)
+                {
+                    float dx = s.BeltPosX[i] - hx, dy = s.BeltPosY[i] - hy;
+                    int toward = -1; string side = null; float along = 0f;
+                    if (dy > 3f && dy < 4f && Mathf.Abs(dx) < 3f) { side = "n"; toward = 2; along = dx + 2.5f; }
+                    else if (dx > 3f && dx < 4f && Mathf.Abs(dy) < 3f) { side = "e"; toward = 3; along = 2.5f - dy; }
+                    else if (dy < -3f && dy > -4f && Mathf.Abs(dx) < 3f) { side = "s"; toward = 0; along = 2.5f - dx; }
+                    else if (dx < -3f && dx > -4f && Mathf.Abs(dy) < 3f) { side = "w"; toward = 1; along = dy + 2.5f; }
+                    if (side == null || (s.BeltOut[i] != toward && s.BeltIn[i] != toward)) continue;
+                    int k = Mathf.Clamp(Mathf.RoundToInt(along), 0, 5);
+                    doorsWanted.Add(side + k);
+                }
+            }
+
+            void FeelShow(RenderSnapshot s, float t)
+            {
+                int lv = Mathf.Clamp(CoreStage > 0 ? CoreStage : s.HearthLevel, 1, 3);
+                if (feelLevels[lv] == null) lv = 1;
+                if (lv != levelShown)
+                {
+                    levelShown = lv;
+                    for (int k = 1; k <= 3; k++) if (feelLevels[k] != null) feelLevels[k].SetActive(k == lv);
+                }
+                WantedDoors(s);
+                DoorsOpen = 0;
+                var bays = feelBays[lv];
+                if (bays != null)
+                    foreach (var kv in bays)
+                    {
+                        var b = kv.Value; bool want = doorsWanted.Contains(kv.Key);
+                        b.Open = Mathf.MoveTowards(b.Open, want ? 1f : 0f, Time.deltaTime * 2f);   // 0.5 s up or down, also while paused
+                        SetBay(b, want || b.Open > 0.001f);
+                        if (b.Door != null) { var sc = b.Door.localScale; sc.y = Mathf.Lerp(1f, 0.06f, b.Open); b.Door.localScale = sc; }
+                        if (b.Open > 0.99f) DoorsOpen++;
+                    }
+                var fire = feelFire[lv] != null ? feelFire[lv].position : root.position + Vector3.up * 2.7f;
+                gem.gameObject.SetActive(s.HearthLit);
+                gem.position = fire + Vector3.up * (0.6f + Mathf.Sin(t * 1.4f) * 0.06f);
+                gem.rotation = Quaternion.Euler(0, t * 25f, 0) * Quaternion.Euler(35f, 0, 35f);
+                if (feelFlame[lv] != null)
+                {
+                    feelFlame[lv].gameObject.SetActive(s.HearthLit);
+                    float f = 1f + 0.08f * Mathf.Sin(t * 11f) + 0.05f * Mathf.Sin(t * 17.3f);
+                    feelFlame[lv].localScale = new Vector3(1f, f, 1f);
+                    feelFlame[lv].localRotation = Quaternion.Euler(0f, t * 30f, 0f);
+                }
+                light.transform.position = fire + Vector3.up * 0.4f;
+                light.color = new Color(1f, 0.62f, 0.3f);
+                light.intensity = s.HearthLit ? 0.8f + s.HearthLevel * 0.12f + Mathf.Sin(t * 9f) * 0.08f : 0f;
+                light.range = 4f + s.HearthLevel * 1f;
+            }
+
             void ShowLevel(int level)
             {
                 level = Mathf.Clamp(level, 1, 5);
@@ -2244,6 +2356,7 @@ namespace Hollowtide.World
             public void Show(RenderSnapshot s)
             {
                 float t = Time.time;
+                if (feelLevels != null) { FeelShow(s, t); return; }
                 if (levels != null)
                 {
                     int lv = CoreStage > 0 ? CoreStage : s.HearthLevel;

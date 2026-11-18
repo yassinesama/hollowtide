@@ -13,7 +13,8 @@ namespace Hollowtide.World
         static readonly Vector3 StageAt = new Vector3(0f, -1000f, 0f);
         Transform stage, subject; Camera stageCam; RenderTexture stageTex; Light stageLight;
         string stageKind; Animation stageAnim; readonly List<string> stageClips = new List<string>(); int stageClip; float clipEnds;
-        public static readonly Color PortraitBackground = new Color(0.16f, 0.13f, 0.1f, 1f);
+        const int PortraitLayer = 30;   // the stage's own layer: its lights and camera touch nothing else
+        public static readonly Color PortraitBackground = new Color(0.32f, 0.27f, 0.2f, 1f);
 
         public RenderTexture Portrait(string kind, int size = 384)
         {
@@ -26,10 +27,21 @@ namespace Hollowtide.World
                 stageCam = cg.AddComponent<Camera>();
                 stageCam.clearFlags = CameraClearFlags.SolidColor; stageCam.backgroundColor = PortraitBackground;
                 stageCam.targetTexture = stageTex; stageCam.nearClipPlane = 0.1f; stageCam.farClipPlane = 60f; stageCam.fieldOfView = 30f;
-                stageCam.depth = -10; stageCam.enabled = false;
+                stageCam.depth = -10; stageCam.enabled = false; stageCam.cullingMask = 1 << PortraitLayer;
+                // 18 Nov (the 19:16 book: still dark): the world's toon shader lights by the sun alone, so for the portrait camera's
+                // own render the sun turns to light the model from the front at full day strength, and is put back right after.
+                UnhookPortrait();   // once, also after a new run made the stage again
+                UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering += PortraitSunOn;
+                UnityEngine.Rendering.RenderPipelineManager.endCameraRendering += PortraitSunOff;
                 var lg = new GameObject("portrait light"); lg.transform.SetParent(stage, false);
-                stageLight = lg.AddComponent<Light>(); stageLight.type = LightType.Directional; stageLight.intensity = 1.1f;
-                lg.transform.rotation = Quaternion.Euler(40f, -30f, 0f);
+                stageLight = lg.AddComponent<Light>(); stageLight.type = LightType.Directional; stageLight.intensity = 1.6f; stageLight.cullingMask = 1 << PortraitLayer;
+                lg.transform.rotation = Quaternion.Euler(35f, -30f, 0f);
+                // 18 Nov (the 19:11 book: the ox nearly black): a fill from the front and a rim from behind, so any model reads at night too.
+                foreach (var (rot, power) in new[] { (Quaternion.Euler(15f, 160f, 0f), 0.9f), (Quaternion.Euler(20f, 20f, 0f), 0.7f) })
+                {
+                    var fl = new GameObject("portrait fill"); fl.transform.SetParent(stage, false); fl.transform.rotation = rot;
+                    var l2 = fl.AddComponent<Light>(); l2.type = LightType.Directional; l2.intensity = power; l2.color = new Color(1f, 0.95f, 0.88f); l2.cullingMask = 1 << PortraitLayer;
+                }
             }
             if (kind == stageKind && subject != null) { stageCam.enabled = true; return stageTex; }
             ClearSubject();
@@ -41,6 +53,7 @@ namespace Hollowtide.World
             if (model == null) model = EnemyModel(kind, subject);
             if (model == null) { ClearSubject(); stageKind = null; stageCam.enabled = false; return null; }
             foreach (var c in subject.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            foreach (var tr in subject.GetComponentsInChildren<Transform>(true)) tr.gameObject.layer = PortraitLayer;
             // Frame it: the camera back far enough to hold its whole height and width, a little from above.
             var b = WorldKit.Bounds(subject);
             float span = Mathf.Max(b.size.y, Mathf.Max(b.size.x, b.size.z), 0.5f);
@@ -50,6 +63,24 @@ namespace Hollowtide.World
             stageCam.transform.LookAt(look);
             stageCam.enabled = true;
             return stageTex;
+        }
+
+        float sunI; Color sunC; Quaternion sunR; bool sunHeld;
+        void PortraitSunOn(UnityEngine.Rendering.ScriptableRenderContext ctx, Camera cam)
+        {
+            if (cam != stageCam || sun == null) return;
+            sunI = sun.intensity; sunC = sun.color; sunR = sun.transform.rotation; sunHeld = true;
+            sun.intensity = 1.2f; sun.color = new Color(1f, 0.96f, 0.9f); sun.transform.rotation = Quaternion.Euler(35f, -25f, 0f);
+        }
+        void PortraitSunOff(UnityEngine.Rendering.ScriptableRenderContext ctx, Camera cam)
+        {
+            if (cam != stageCam || sun == null || !sunHeld) return;
+            sun.intensity = sunI; sun.color = sunC; sun.transform.rotation = sunR; sunHeld = false;
+        }
+        void UnhookPortrait()
+        {
+            UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering -= PortraitSunOn;
+            UnityEngine.Rendering.RenderPipelineManager.endCameraRendering -= PortraitSunOff;
         }
 
         public void EndPortrait() { ClearSubject(); stageKind = null; if (stageCam != null) stageCam.enabled = false; }

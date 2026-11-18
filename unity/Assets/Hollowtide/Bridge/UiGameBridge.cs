@@ -879,6 +879,31 @@ namespace Hollowtide.Bridge
             State.advice = new UiAdvice { id = id, line = row.line ?? id, icon = row.icon, side = side, tick = tick, hasAt = at.HasValue, at = at ?? default };
         }
 
+        // 18 Nov (ui baca5d3e): play time, real seconds while the game runs (not paused, not in a menu, not the held stand-in), kept
+        // in play-time.txt beside the save as "<run log name> <seconds>", so a loaded game carries on and a new game starts at 0.
+        float playSeconds = -1f, playSavedAt; string playRun;
+        void CountPlay()
+        {
+            string run = ErrorInbox.RunName;
+            if (string.IsNullOrEmpty(run) || SaveSlot.Held) { State.playSeconds = playSeconds; return; }
+            string file = System.IO.Path.Combine(DataDir.Data, "play-time.txt");
+            if (run != playRun)
+            {
+                playRun = run; playSeconds = 0f;
+                try { if (System.IO.File.Exists(file)) { var parts = System.IO.File.ReadAllText(file).Trim().Split(' '); if (parts.Length == 2 && parts[0] == run) float.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out playSeconds); } }
+                catch (Exception e) { Debug.LogWarning("play time: not read: " + e.Message); }
+            }
+            bool running = runner.Speed > 0 && runner.Cur != null && runner.Cur.Speed > 0 && !MenuUp;
+            if (running) playSeconds += Time.unscaledDeltaTime;
+            if (Time.unscaledTime - playSavedAt > 5f && !TestRun.Muted)
+            {
+                playSavedAt = Time.unscaledTime;
+                try { System.IO.File.WriteAllText(file, run + " " + playSeconds.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)); }
+                catch (Exception e) { Debug.LogWarning("play time: not written: " + e.Message); }
+            }
+            State.playSeconds = playSeconds;
+        }
+
         static List<string> ReqList(JToken t) { var l = new List<string>(); if (t is JArray a) foreach (var x in a) { var id = (string)x; if (!string.IsNullOrEmpty(id)) l.Add(id); } return l; }
 
         // The menu's Tests row.
@@ -1456,6 +1481,7 @@ namespace Hollowtide.Bridge
             if (leaveDue != null && Time.realtimeSinceStartup >= leaveBy) leaveDue();
             PollContinue();
             FillFault();
+            CountPlay();
             // 18 Nov (sim 1936d193): advice the sim fired this frame (AdviceFired), the last one shown.
             foreach (var ev in runner.Events)
             {
@@ -1975,6 +2001,7 @@ namespace Hollowtide.Bridge
                 }
                 // 18 Nov (ui abcc1990): the book's monster pages. Numbers from enemies.json; flies, boss and the best tower from counters.json;
                 // what and special from content's own sentences (the fields "what" and "special" on the enemy row, empty until content writes them).
+                c.liveEffects = new HashSet<string>(Hollowtide.Game.TechEffects.Live);   // ui c8360c68, sim 85e87e2b: the tech effects the sim applies today
                 c.bookEnemies.Clear();
                 JObject counters = null;
                 if (content.TryGetValue("counters", out var ct)) try { counters = JObject.Parse(ct)["enemies"] as JObject; } catch (Exception) { counters = null; }

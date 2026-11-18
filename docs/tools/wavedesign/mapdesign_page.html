@@ -45,6 +45,7 @@ canvas{display:block;width:100%;max-width:1080px;height:auto;border-radius:8px;t
 .tip{position:relative;cursor:help;border-bottom:1px dotted #64748b}
 .tip .pop{display:none;position:absolute;left:0;top:100%;z-index:40;width:260px;background:#0b0e13;border:1px solid #3a4252;border-radius:8px;padding:8px;font-size:12px;font-weight:400;color:#e6e9ef;line-height:1.4}
 .tip:hover .pop,.tip:focus .pop{display:block}
+.bar .tip .pop{left:auto;right:0}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:#aab3c2;margin-top:8px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
 @media (max-width:760px){
@@ -67,6 +68,7 @@ canvas{display:block;width:100%;max-width:1080px;height:auto;border-radius:8px;t
  <select id="from"><option value="">Start from a game map</option></select>
  <button id="save">Save</button>
  <button id="build" class="go">Build</button>
+ <button id="play" class="go tip" disabled>Play this map<span class="pop">Opens this map in the game, from its first night. Build it first: the button wakes up after a build that worked. The game must be open.</span></button>
  <span id="state" class="pill">nothing yet</span>
 </div>
 <div class="wrap">
@@ -140,7 +142,7 @@ function drawTools() {
  document.getElementById("undo").disabled = !undo.length;
 }
 document.getElementById("legend").innerHTML =
- '<span><i style="background:#f472b6"></i>road from a rift</span><span><i style="background:' + DEAD_COL + '"></i>dead soil</span><span><i style="background:rgba(250,204,21,.35)"></i>buildable by a road</span>';
+ '<span><i style="background:#f472b6"></i>walking road</span><span>- - - flying line</span><span><i style="background:' + DEAD_COL + '"></i>dead soil</span><span><i style="background:rgba(250,204,21,.35)"></i>buildable by a road</span>';
 
 document.getElementById("brushes").addEventListener("click", function (e) {
  var b = e.target.closest("[data-b]"); if (!b) return; brush = b.dataset.b; drawTools();
@@ -270,7 +272,8 @@ function walk() {
    var j = r * W + c, off = Math.abs(c - t[0]) + Math.abs(r - t[1]);
    if (dist[j] < Infinity && (best < 0 || off < bd || (off === bd && dist[j] < dist[best]))) { best = j; bd = off; }
   }
-  var road = {id: rf.id, col: ROAD_COLS[n % ROAD_COLS.length], ok: best >= 0, path: [], tiles: 0, build: 0};
+  var road = {id: rf.id, col: ROAD_COLS[n % ROAD_COLS.length], ok: best >= 0, path: [], tiles: 0, build: 0,
+   fly: Math.hypot(rf.pos[0] - base[0], rf.pos[1] - base[1])};   // a flier goes straight from the rift to the fire
   if (!road.ok) return road;
   road.tiles = dist[best];
   var i = best, guard = 0;
@@ -335,6 +338,12 @@ function redraw() {
   var t = tileOf(rf.pos);
   ctx.fillStyle = DEAD_COL; ctx.beginPath(); ctx.arc((t[0] + 0.5) * CELL, (t[1] + 0.5) * CELL, rf.deadRadius * CELL, 0, 7); ctx.fill();
  });
+ rifts.forEach(function (rf, n) {
+  var t = tileOf(rf.pos), bc = base[0] + W / 2, br = H / 2 - base[1];
+  ctx.setLineDash([CELL * 1.2, CELL * 0.9]); ctx.lineWidth = 2.5; ctx.strokeStyle = ROAD_COLS[n % ROAD_COLS.length];
+  ctx.beginPath(); ctx.moveTo((t[0] + 0.5) * CELL, (t[1] + 0.5) * CELL); ctx.lineTo(bc * CELL, br * CELL); ctx.stroke();
+  ctx.setLineDash([]);
+ });
  roads.forEach(function (rd) {
   if (!rd.path.length) return;
   ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 7; ctx.lineJoin = "round"; ctx.beginPath();
@@ -353,10 +362,13 @@ function redraw() {
   var t = tileOf(rf.pos), x = (t[0] + 0.5) * CELL, y = (t[1] + 0.5) * CELL, rd = roads[n];
   ctx.fillStyle = "#1a0b24"; ctx.strokeStyle = rd && rd.ok ? rd.col : "#ef4444"; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.ellipse(x, y, CELL * 1.2, CELL * 2.2, 0, 0, 7); ctx.fill(); ctx.stroke();
-  var label = rd && rd.ok ? Math.round(rd.tiles / D.runnerSpeed) + " s" : "cannot reach the base";
+  var label = rd && rd.ok ? "walk " + Math.round(rd.tiles / D.runnerSpeed) + " s" : "cannot reach the base";
   ctx.font = "bold " + (CELL * 2.2) + "px sans-serif"; ctx.textAlign = "center";
   ctx.lineWidth = 5; ctx.strokeStyle = "#000"; ctx.strokeText(label, x, y - CELL * 3.2);
   ctx.fillStyle = rd && rd.ok ? "#fff" : "#fca5a5"; ctx.fillText(label, x, y - CELL * 3.2);
+  var fl = "fly " + Math.round(rd.fly / D.batSpeed) + " s";
+  ctx.font = "bold " + (CELL * 1.6) + "px sans-serif"; ctx.lineWidth = 4; ctx.strokeText(fl, x, y + CELL * 4.2);
+  ctx.fillStyle = "#cbd5e1"; ctx.fillText(fl, x, y + CELL * 4.2);
  });
  drawRoads(a);
 }
@@ -364,11 +376,13 @@ function redraw() {
 function drawRoads(a) {
  var h = roads.map(function (rd) {
   var nm = rd.id.replace("rift_", "Rift ").toUpperCase().replace("RIFT", "Rift");
-  if (!rd.ok) return '<div class="road bad tip" tabindex="0"><span class="sw" style="background:#ef4444"></span>' + esc(nm) + ' <b>cannot reach the base</b><span class="pop">No walk from this rift to the base: rock, trees or a cliff without a ramp close every way. Enemies from here would never arrive.</span></div>';
+  var fs = Math.round(rd.fly / D.batSpeed);
+  var flyPop = 'A bat (' + D.batSpeed + ' tiles a second) flies straight over rock and trees: ' + Math.round(rd.fly) + ' tiles, about ' + fs + ' seconds (the dashed line). Worked out, not measured.';
+  if (!rd.ok) return '<div class="road bad tip" tabindex="0"><span class="sw" style="background:#ef4444"></span>' + esc(nm) + ' <b>cannot reach the base</b><span class="sub">fly ' + fs + ' s</span><span class="pop">No walk from this rift to the base: rock, trees or a cliff without a ramp close every way. Walkers from here would never arrive; fliers still would.<br><br>' + flyPop + '</span></div>';
   var s = Math.round(rd.tiles / D.runnerSpeed);
-  return '<div class="road tip" tabindex="0"><span class="sw" style="background:' + rd.col + '"></span>' + esc(nm) + ' <b>' + s + ' s</b><span class="sub">' + Math.round(rd.tiles) + ' tiles, ' + rd.build + ' to build on</span>' +
+  return '<div class="road tip" tabindex="0"><span class="sw" style="background:' + rd.col + '"></span>' + esc(nm) + ' <b>walk ' + s + ' s</b><b>fly ' + fs + ' s</b><span class="sub">' + Math.round(rd.tiles) + ' tiles, ' + rd.build + ' to build on</span>' +
    '<span class="pop">A runner (' + D.runnerSpeed + ' tiles a second) walks ' + Math.round(rd.tiles) + ' tiles from this rift to the base: about ' + s + ' seconds. Worked out on this grid, not measured in the game; the game may cut a corner or two.<br><br>' +
-   rd.build + ' flat tiles within ' + REACH + ' tiles of this road can take a tower or a wall (not dead soil, not the road itself). Example: 36 tiles is one 6 by 6 patch.</span></div>';
+   flyPop + '<br><br>' + rd.build + ' flat tiles within ' + REACH + ' tiles of this road can take a tower or a wall (not dead soil, not the road itself). Example: 36 tiles is one 6 by 6 patch.</span></div>';
  });
  h.push('<div class="road tip" tabindex="0"><span class="sw" style="background:#1d6b3c"></span>Wood <b>' + a.trees + '</b><span class="sub">trees near the base</span><span class="pop">Trees within ' + WOOD_REACH + ' tiles of the base, in a straight line. Each tree is one tile of forest the hero can chop.</span></div>');
  if (!rifts.length) h.unshift('<div class="road bad"><b>no rift yet</b></div>');
@@ -391,6 +405,7 @@ function listSaved(pick) {
 }
 function save() {
  var d = design();
+ if (/-design$/.test(d.name)) { say(["The name may not end in -design: the game skips maps named that way."], true); return Promise.reject(); }
  if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(d.name)) { say(["Give the map a name first: small letters, digits and hyphens, like two-passes."], true); document.getElementById("name").focus(); return Promise.reject(); }
  return api("api/map-design", d).then(function () { name = d.name; setDirty(false); say(["Saved as " + d.name + "."]); listSaved(d.name); })
   .catch(function (e) { say(["Not saved: " + e.message], true); throw e; });
@@ -401,6 +416,7 @@ document.getElementById("build").addEventListener("click", function () {
  (dirty || !name ? save() : Promise.resolve()).then(function () {
   return api("api/map-build", {name: name}).then(function (j) {
    say((j.ok ? ["Built: the game can play " + name + "."] : ["Not built. Why:"]).concat(j.lines || []), !j.ok);
+   builtName = j.ok ? name : ""; document.getElementById("play").disabled = !j.ok;
   });
  }).catch(function (e) { if (e) say(["Not built: " + e.message], true); }).then(function () { b.disabled = false; });
 });
@@ -414,6 +430,26 @@ document.getElementById("from").addEventListener("change", function () {
  var n = this.value; this.value = ""; if (!n) return;
  if (dirty && !confirmLeave()) return;
  startFrom(n);
+});
+var builtName = "";
+document.getElementById("play").addEventListener("click", function () {
+ if (!builtName) return;
+ if (dirty) { say(["This map changed since it was built. Build again first, so the game plays what you see."], true); return; }
+ var nm = builtName;
+ api("api/live").then(function (lv) {
+  if (lv.age === null || lv.age > 5) { say(["The game is not open, so it cannot be asked. Open it on this map with: make play-map MAP=" + nm], true); return; }
+  return api("api/command", {do: "play_map", map: nm, reload: true}).then(function (cmd) {
+   say(["Asked the game to play " + nm + "..."]);
+   var t0 = Date.now();
+   (function wait() {   // the game answers in its status: done, or refused with a reason
+    api("api/live").then(function (l) {
+     var lc = l.status && l.status.lastCommand;
+     if (lc && lc.id === cmd.id) { var ok = lc.result === "done" || lc.ok === true; say([ok ? "The game is playing " + nm + "." : "The game said no: " + (lc.reason || lc.why || lc.result || "no reason given")], !ok); return; }
+     if (Date.now() - t0 < 15000) setTimeout(wait, 700); else say(["No answer from the game in 15 seconds. It may still be loading the map."], true);
+    }).catch(function () {});
+   })();
+  });
+ }).catch(function (e) { say(["The game was not asked: " + e.message], true); });
 });
 var leaveAsked = 0;
 function confirmLeave() {   // no browser dialogs: a second pick within 4 seconds means yes

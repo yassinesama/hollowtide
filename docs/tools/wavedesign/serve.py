@@ -34,7 +34,7 @@ PAGE = ROOT / "docs/wave-designer.html"
 SAVE = ROOT / "content/maps/abbey-waves-design.json"
 MAKER = ["python3", "-I", "-B", "content/hand_maps.py", "abbey"]
 LIVE = pathlib.Path(os.environ.get("WAVES_LIVE", ROOT / "live"))  # a test points this at a scratch folder
-COMMANDS = {"retry_night", "goto_night"}
+COMMANDS = {"retry_night", "goto_night", "play_map"}
 sys.path.insert(0, str(HERE))
 import build  # noqa: E402
 import cast  # noqa: E402
@@ -248,14 +248,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
             try:
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
                 assert body.get("do") in COMMANDS, "unknown command"
+                if body["do"] == "play_map":   # the map designer's Play: a built map by name, from its first night
+                    assert mapdesign.NAME.match(str(body.get("map", ""))), "no map name"
+                    assert (ROOT / "content/maps" / (body["map"] + ".json")).exists(), "that map is not built yet"
+                    body["night"] = 0
                 assert isinstance(body.get("night"), int), "no night"
             except (ValueError, AssertionError) as e:
                 self.send(400, json.dumps({"error": str(e)}))
                 return
             cmd = {"version": 1, "id": uuid.uuid4().hex[:12], "written": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                   "do": body["do"], "map": "abbey", "night": body["night"], "reload": bool(body.get("reload"))}
+                   "do": body["do"], "map": body["map"] if body["do"] == "play_map" else "abbey", "night": body["night"], "reload": bool(body.get("reload"))}
             write_json(LIVE / "command.json", cmd)
-            log("asked the game: %s night %d, reload %s (id %s)" % (cmd["do"], cmd["night"], cmd["reload"], cmd["id"]))
+            log("asked the game: %s %s night %d, reload %s (id %s)" % (cmd["do"], cmd["map"], cmd["night"], cmd["reload"], cmd["id"]))
             self.send(200, json.dumps(cmd))
             return
         if self.path != "/api/save":

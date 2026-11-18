@@ -83,6 +83,8 @@ def check(d):
         return "not a design"
     if not NAME.match(str(d.get("name", ""))):
         return "the name must be small letters, digits and hyphens, up to 40"
+    if str(d["name"]).endswith("-design"):
+        return "the name may not end in -design (the game skips maps named that way)"
     w, h, rows = d.get("width"), d.get("height"), d.get("rows")
     if not (isinstance(w, int) and isinstance(h, int) and 20 <= w <= 400 and 20 <= h <= 400):
         return "the size must be between 20 and 400 tiles"
@@ -151,7 +153,7 @@ def build_map(name):
 
 def build_page():
     enemies = json.loads((CONTENT / "enemies.json").read_text())
-    data = {"runnerSpeed": enemies["runner"]["speed"], "legend": LEGEND,
+    data = {"runnerSpeed": enemies["runner"]["speed"], "batSpeed": enemies["bat"]["speed"], "legend": LEGEND,
             "maps": sorted(p.stem for p in (CONTENT / "maps").glob("*.json") if not p.stem.endswith("-design"))}
     page = (HERE / "mapdesign_page.html").read_text().replace("/*DATA*/", json.dumps(data, separators=(",", ":")))
     for bad in ("\u2014", "\u2013"):

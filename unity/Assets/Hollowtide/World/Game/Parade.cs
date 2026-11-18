@@ -102,6 +102,8 @@ namespace Hollowtide.World
                 "restart" => RestartScene(),
                 "quick" => QuickScene(),
                 "firewall" => FireWallScene(),
+                "gates" => GatesScene(),
+                "towerlevels" => TowerLevelsScene(),
                 "dusk" => DuskScene(),
                 "beltlab" => BeltLabScene(),
                 "beltdrag" => BeltDragScene(),
@@ -2497,13 +2499,14 @@ namespace Hollowtide.World
                     Check("a stake trap row of three is drawn", tw.TrapsDrawn > 0 && tiles == 3, $"{tw.TrapsDrawn} traps, {tiles} tiles drawn");
                     var outward = (tMid - new Vector2(Cur.HearthX, Cur.HearthY)).normalized;
                     Spawn("runner", tMid.x + outward.x * 2.5f, tMid.y + outward.y * 2.5f, 6, 1f);   // 18:28 run: from 10 m out none walked in
-                    int sprung = 0;
+                    int sprung = 0, trapHits0 = tw.TrapHitsDrawn;
                     yield return WaitFor(() => { foreach (var e in runner.Events) if (e.Type == Hollowtide.Core.CoreEvents.TrapSprung) sprung++; return sprung > 0; }, 25f);
                     yield return new WaitForSeconds(1.5f);
                     ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "14-stake-trap-after-runners.png"));
                     yield return new WaitForEndOfFrame();
                     Debug.Log($"parade {scene}: stake trap sprung {sprung} times, traps drawn {tw.TrapsDrawn}");
                     Check("runners walking into a stake trap spring it", sprung > 0, $"{sprung} springs");
+                    Check("an enemy hurt by the trap is drawn hit", tw.TrapHitsDrawn > trapHits0, $"{tw.TrapHitsDrawn - trapHits0} trap hits drawn");
                 }
             }
 
@@ -4262,13 +4265,20 @@ namespace Hollowtide.World
             Send(new DebugBuildRadius { tiles = 40f }, "radius");
             Send(new DebugGive { item = "wood", count = 500 }, "wood");
             float hx = Cur.HearthX, hy = Cur.HearthY;
-            var a = new Vector2(Mathf.Round(hx - 6f), Mathf.Round(hy + 9f)); var b2 = new Vector2(Mathf.Round(hx + 6f), Mathf.Round(hy + 9f));
+            // 18 Nov: rules 33 shoot a wall only on the archers' road, so the wall closes right round their target: an arrow tower
+            // 14 m north of the fire inside a palisade square 10 m a side; the archers come from 14 m beyond it.
+            var tAt = new Vector2(Mathf.Round(hx), Mathf.Round(hy + 14f));
+            string towerWhy = null;
+            ui.Send(new PlaceBuilding { kind = "arrow_tower", pos = tAt, byPlayer = true }, r => towerWhy = r.ok ? "ok" : r.reason);
+            for (int f = 0; f < 120 && towerWhy == null; f++) yield return null;
+            var c0 = tAt + new Vector2(-5f, -5f); var c1 = tAt + new Vector2(5f, -5f); var c2 = tAt + new Vector2(5f, 5f); var c3 = tAt + new Vector2(-5f, 5f);
             string wallWhy = null;
-            ui.Send(new PlaceWall { kind = "palisade", from = a, to = b2, points = new List<Vector2> { a, b2 } }, r => wallWhy = r.ok ? "ok" : r.reason);
+            ui.Send(new PlaceWall { kind = "palisade", from = c0, to = c0, points = new List<Vector2> { c0, c1, c2, c3, c0 } }, r => wallWhy = r.ok ? "ok" : r.reason);
             for (int f = 0; f < 120 && wallWhy == null; f++) yield return null;
-            yield return new WaitForSeconds(3f);   // the wall rises
-            Spawn("bone_archer", hx, hy + 22f, 3, 1f);
-            if (rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(hx, hy + 12f), 22f); }
+            Debug.Log($"parade {scene}: tower {towerWhy}, ring {wallWhy}");
+            yield return new WaitForSeconds(4f);   // the tower and the wall rise
+            Spawn("bone_archer", tAt.x + 18f, tAt.y, 3, 1f);   // the 17:28 run: 19 m north was refused (blocked)
+            if (rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(tAt.x, tAt.y + 6f), 22f); }
             runner.SetSpeed(1);
             var wg = WorldGame.Current; int fire0 = wg.FireArrowsAtWalls; bool burning = false, shot = false;
             for (float t0 = Time.time; Time.time - t0 < 40f && !(burning && wg.FireArrowsAtWalls > fire0); )
@@ -4279,7 +4289,144 @@ namespace Hollowtide.World
                 if (!shot && burning) { shot = true; ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-wall-burning.png")); }
             }
             Check("a fire arrow is drawn at the wooden wall and the wall burns", wallWhy == "ok" && wg.FireArrowsAtWalls > fire0 && burning,
-                  $"wall {wallWhy}, fire arrows at walls drawn {wg.FireArrowsAtWalls - fire0}, a wall piece burning {burning}{(shot ? ", 1-wall-burning.png" : "")}");
+                  $"tower {towerWhy}, ring {wallWhy}, fire arrows at walls drawn {wg.FireArrowsAtWalls - fire0}, a wall piece burning {burning}{(shot ? ", 1-wall-burning.png" : "")}");
+        }
+
+        // 18 Nov (Yassine was not sure the belt gate works): proved in the app, a picture each. A) a gate on a plain belt running east:
+        // open, items pass; closed, items stop and queue behind it. B) his case: wood into an overflow junction whose front goes through
+        // the gate to the tower line, the rest to storage; closed, all to storage; open, to the towers first. Runs once, then in FULL.
+        IEnumerator GatesScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/gates" : "../../../../Logs/gates");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig != null) rig.Locked = false;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            var real = runner.Sim as RealSim;
+            float ts = Hollowtide.Game.GameContent.TileSize;
+            int ox = (int)(Cur.HearthX / ts) + 6, oy = (int)(Cur.HearthY / ts) + 6;
+            Hollowtide.Core.Vec2 T(int x, int y) => new Hollowtide.Core.Vec2((ox + x + 0.5f) * ts, (oy + y + 0.5f) * ts);
+            string Place(System.Func<Hollowtide.Game.Command>[] plan, List<int> ids)
+            {
+                var g = real.Sim;
+                g.Apply(new Hollowtide.Game.DebugBuildRadius(0));
+                foreach (var it in new[] { "wood", "stone", "plank", "block" }) g.Apply(new Hollowtide.Game.DebugGive(it, 900));
+                foreach (var p in plan) { var c = g.Check(p()); if (!c.Ok) return "check: " + c.Reason; }
+                foreach (var p in plan) { var r = g.Apply(p()); if (!r.Ok) return "placing: " + r.Reason; ids.Add(r.Id); }
+                return "ok";
+            }
+            int Items(int x0, int x1, int y) { int n = 0; var g = real.Sim; var gr = g.World.Grid; for (int x = x0; x <= x1; x++) { int b = g.World.BeltOn(gr.CellY(T(x, y).y) * gr.Width + gr.CellX(T(x, y).x)); if (b >= 0) n += g.World.BeltPieces.Items[b].ItemCount; } return n; }
+            IEnumerator Ask(System.Func<object> q, System.Action<object> a) { bool d = false; runner.Ask(q, r => { a(r); d = true; }); while (!d) yield return null; }
+            IEnumerator Feed(int x, int y, int n) { for (int i = 0; i < n; i++) { runner.Ask(() => real.DebugBeltDrop(T(x, y).x, T(x, y).y, "wood"), _ => { }); yield return new WaitForSeconds(0.6f); } }
+            IEnumerator Picture(string file) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file)); yield return new WaitForEndOfFrame(); yield return null; }
+            runner.SetSpeed(1);
+
+            // A) a plain belt east through a gate (its front east: turned 90).
+            var ids = new List<int>(); string why = null;
+            yield return Ask(() => Place(new System.Func<Hollowtide.Game.Command>[]
+            {
+                () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(0, 0), T(3, 0) }),
+                () => new Hollowtide.Game.PlaceBuilding("belt_gate", T(4, 0), 270),   // front east (90 turns the south front to the west, as in sim's test)
+                () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(5, 0), T(9, 0) }),
+            }, ids), r => why = r as string);
+            int beyondOpen = -1, beyondShut0 = -1, beyondShut = -1, queued = -1;
+            if (why == "ok")
+            {
+                int gate = ids[1];
+                if (rig != null) rig.Jump(WorldKit.ToWorld(T(4, 0).x, T(4, 0).y), 12f);
+                yield return Feed(1, 0, 4);
+                yield return new WaitForSeconds(2f);
+                yield return Ask(() => (object)Items(5, 9, 0), r => beyondOpen = (int)r);
+                yield return Picture("1-plain-belt-gate-open-items-pass.png");
+                yield return Ask(() => real.Sim.Apply(new Hollowtide.Game.FlipGate(gate)), _ => { });
+                yield return new WaitForSeconds(0.5f);
+                yield return Ask(() => (object)Items(5, 9, 0), r => beyondShut0 = (int)r);
+                yield return Feed(1, 0, 5);
+                yield return new WaitForSeconds(3f);
+                yield return Ask(() => (object)Items(5, 9, 0), r => beyondShut = (int)r);
+                yield return Ask(() => (object)Items(0, 3, 0), r => queued = (int)r);
+                yield return Picture("2-plain-belt-gate-closed-items-queue.png");
+            }
+            Check("a gate on a plain belt: open passes, closed stops and queues", why == "ok" && beyondOpen > 0 && beyondShut == beyondShut0 && queued >= 4,
+                  $"{why}; open: {beyondOpen} past the gate; closed: past it {beyondShut0} then {beyondShut}, queued behind it {queued}");
+
+            // B) his case (sim's GateFilterTests.Circuit), 10 tiles north of A.
+            oy += 10;
+            ids.Clear(); why = null;
+            yield return Ask(() => Place(new System.Func<Hollowtide.Game.Command>[]
+            {
+                () => new Hollowtide.Game.PlaceBuilding("belt_overflow", T(6, 4), 90),
+                () => new Hollowtide.Game.PlaceBuilding("belt_gate", T(5, 4), 90),
+                () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(6, 9), T(6, 5) }),
+                () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(4, 4), T(1, 4) }),
+                () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(7, 4), T(11, 4) }),
+            }, ids), r => why = r as string);
+            int towersShut = -1, storageShut = -1, towersOpen = -1;
+            if (why == "ok")
+            {
+                int gate = ids[1];
+                if (rig != null) rig.Jump(WorldKit.ToWorld(T(6, 5).x, T(6, 5).y), 14f);
+                yield return Ask(() => real.Sim.Apply(new Hollowtide.Game.FlipGate(gate)), _ => { });   // closed
+                yield return Feed(6, 8, 4);
+                yield return new WaitForSeconds(3f);
+                yield return Ask(() => (object)Items(1, 4, 4), r => towersShut = (int)r);
+                yield return Ask(() => (object)Items(7, 11, 4), r => storageShut = (int)r);
+                yield return Picture("3-his-case-gate-closed-all-to-storage.png");
+                yield return Ask(() => real.Sim.Apply(new Hollowtide.Game.FlipGate(gate)), _ => { });   // open
+                yield return Feed(6, 8, 3);
+                yield return new WaitForSeconds(3f);
+                yield return Ask(() => (object)Items(1, 4, 4), r => towersOpen = (int)r);
+                yield return Picture("4-his-case-gate-open-to-the-towers.png");
+            }
+            Check("his case: gate closed, all to storage; open, to the towers", why == "ok" && towersShut == 0 && storageShut > 0 && towersOpen > 0,
+                  $"{why}; closed: towers {towersShut}, storage {storageShut}; open: towers {towersOpen}");
+        }
+
+        // 18 Nov (feel cf2dc17c and 46e8e0b2): a level 2 (stone) and a level 3 (iron) arrow tower and ballista side by side, fed and
+        // shooting at runners; pictured mid shot with their loaded ammo part and missiles visible. Runs once, then in FULL.
+        IEnumerator TowerLevelsScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/towerlevels" : "../../../../Logs/towerlevels");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig != null) rig.Locked = false;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugBuildRadius { tiles = 40f }, "radius");
+            Send(new DebugSetCoreLevel { level = 3 }, "level 3");
+            foreach (var it in new[] { "wood", "block", "plank", "iron" }) Send(new DebugGive { item = it, count = 900 }, it);
+            float hx = Cur.HearthX, hy = Cur.HearthY;
+            var spots = new (string kind, Vector2 at, int level)[] { ("arrow_tower", new Vector2(Mathf.Round(hx - 6f), Mathf.Round(hy + 8f)), 2), ("arrow_tower", new Vector2(Mathf.Round(hx - 2f), Mathf.Round(hy + 8f)), 3),
+                                                                     ("ballista_mast", new Vector2(Mathf.Round(hx + 2f), Mathf.Round(hy + 8f)), 2), ("ballista_mast", new Vector2(Mathf.Round(hx + 6f), Mathf.Round(hy + 8f)), 3) };
+            foreach (var sp in spots) Send(new PlaceBuilding { kind = sp.kind, pos = sp.at, byPlayer = true }, sp.kind);
+            yield return new WaitForSeconds(6f);
+            var ids = new int[spots.Length];
+            for (int n = 0; n < spots.Length; n++) foreach (var b in ui.State.buildings) if (b.kind == spots[n].kind && Vector2.Distance(b.pos, spots[n].at) < 1.5f) ids[n] = b.id;
+            for (int up = 1; up <= 2; up++)
+            {
+                for (int n = 0; n < spots.Length; n++) if (ids[n] != 0 && spots[n].level > up) Send(new UpgradeBuilding { id = ids[n] }, $"up {spots[n].kind}");
+                yield return new WaitForSeconds(6f);
+            }
+            Send(new DebugFillHoppers(), "fill");
+            var levels = new List<string>();
+            for (int n = 0; n < spots.Length; n++) foreach (var b in ui.State.buildings) if (b.id == ids[n]) levels.Add($"{b.kind} level {b.level}");
+            Spawn("runner", hx, hy + 24f, 8, 1f);
+            if (rig != null) { rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy + 10f), 13f); }
+            var wg = WorldGame.Current; int pictures = 0; float next = 0f;
+            for (float t0 = Time.time; Time.time - t0 < 20f && pictures < 3; )
+            {
+                yield return null;
+                var c = Cur; bool flying = false;
+                for (int i = 0; c != null && i < c.ProjectileCount; i++) flying = true;
+                if (flying && Time.time >= next) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{pictures + 1}-level-2-and-3-towers-shooting.png")); pictures++; next = Time.time + 0.7f; }
+            }
+            Check("level 2 and 3 towers are drawn shooting with their ammo shown", levels.Count == 4 && levels.Contains("arrow_tower level 3") && levels.Contains("ballista_mast level 2") && pictures > 0 && wg.AmmoPartsShown >= 4,
+                  $"{string.Join(", ", levels)}; ammo parts shown on {wg.AmmoPartsShown} towers; {pictures} pictures in {dir}");
         }
 
         IEnumerator RestartScene()

@@ -169,6 +169,7 @@ namespace Hollowtide.World
                     : e.Type == EventTypes.BuildingDestroyed ? e.Other + stone   // 1 burnt down, 2 stone
                     : e.Type == EventTypes.BuildingDamaged ? stone
                     : e.Type == EventTypes.BuildingUpgraded ? e.Other   // the new Material, 1 stone
+                    : e.Type == Hollowtide.Core.CoreEvents.TrapGone ? e.Kind   // 18 Nov (sound b06a6f4b): why it went, 0 used 1 burnt 2 smashed 3 removed
                     : -1;
                 long ck = ((long)e.Type << 32) | (uint)(detail + 16);
                 if (!keyCache.TryGetValue(ck, out var key)) keyCache[ck] = key = KeyFor(sim, e.Type, detail);
@@ -447,7 +448,13 @@ namespace Hollowtide.World
         {
             string name = sim.EventName(type);
             string extra = null;
-            if (type == EventTypes.ShotFired || type == EventTypes.ProjectileLanded) extra = Name(sim.ProjectileNames, detail);   // 17 Nov: ProjectileLanded.<projectile> (sound's volley)
+            if (type == EventTypes.ShotFired || type == EventTypes.ProjectileLanded) extra = Name(sim.ProjectileNames, detail);
+            else if (type == Hollowtide.Core.CoreEvents.TrapGone)
+            {
+                // TrapGone.<why>, plain TrapGone for an unknown why or a missing row.
+                string why = detail == 0 ? "used" : detail == 1 ? "burnt" : detail == 2 ? "smashed" : detail == 3 ? "removed" : null;
+                return why != null && shots.ContainsKey(name + "." + why) ? name + "." + why : name;
+            }   // 17 Nov: ProjectileLanded.<projectile> (sound's volley)
             else if (type == EventTypes.Died)
             {
                 extra = detail == -2 ? "unit" : Name(sim.EnemyNames, detail);

@@ -194,7 +194,7 @@ namespace Hollowtide.World
                 if (sun != null) Destroy(sun.gameObject);
                 flashes = null;   // its lights were children: made again on the next landing
                 landingCircles.Clear();
-                volleyTowers.Clear(); volleyFlying.Clear(); volleyPool.Clear(); volleyKind = volleyProjectile = -2; StandIns.Clear(); enemyArrows.Clear(); enemyLoosed.Clear(); enemyArrowBatch = null; traps.Clear(); burntTraps.Clear(); trapBox = null; foreach (var bl in blockLooks.Values) if (bl.Root != null) Destroy(bl.Root.gameObject); blockLooks.Clear(); gateKind = filterKind = watcherKind = -2; volleyBox = null;
+                volleyTowers.Clear(); volleyFlying.Clear(); volleyPool.Clear(); volleyKind = volleyProjectile = stoneVolleyProjectile = -2; StandIns.Clear(); enemyArrows.Clear(); enemyLoosed.Clear(); enemyArrowBatch = null; traps.Clear(); burntTraps.Clear(); trapBox = null; foreach (var bl in blockLooks.Values) if (bl.Root != null) Destroy(bl.Root.gameObject); blockLooks.Clear(); gateKind = filterKind = watcherKind = -2; ammoParts.Clear(); lastShotProj.Clear(); volleyBox = null;
                 ready = false;
             }
             if (!ready)
@@ -327,6 +327,7 @@ namespace Hollowtide.World
                     EnemyArrows(cur);
                     Traps(cur);
                     BeltBlocks(cur);
+                    ShowAmmoParts(cur);
                     Light(cur);
                     PropLayer.Pulse();   // the bone turrets' glow breathes
                     if (Follow) FollowAction(cur);
@@ -620,7 +621,9 @@ namespace Hollowtide.World
             {
                 if (kind == "unloader" || kind.StartsWith("belt_") || kind == "hearthfire") continue;
                 string k = kind; var wood = buildings.Makers[kind];
-                buildings.Makers[kind] = root => buildings.MakingStone && StoneFile(k) is string sf ? Oak.Make(root, sf) : wood(root);
+                // 18 Nov: level 3 draws <kind>_iron (feel cf2dc17c), falling back to the stone look, then wood.
+                buildings.Makers[kind] = root => buildings.MakingLevel >= 3 && LevelFile(k, "_iron") is string iron ? Oak.Make(root, iron)
+                    : (buildings.MakingStone || buildings.MakingLevel >= 2) && StoneFile(k) is string sf ? Oak.Make(root, sf) : wood(root);
             }
             // A destroyed building becomes the destroyed model (F14), rubble that stays where it fell.
             // Rubble a little wider than the footprint (2.4 m on the old 2 m tile), the plain block the footprint.
@@ -1836,6 +1839,13 @@ namespace Hollowtide.World
         public bool RefitWallLook(GameObject look, string kind, Vector3 a, Vector3 b) => walls != null && look != null && walls.Refit(look.transform, kind, a, b);
 
         // Content's stone model for a building kind: <kind>_stone, else <its oak file>_stone. Null when neither exists.
+        static string LevelFile(string kind, string suffix)
+        {
+            if (Oak.Has(kind + suffix)) return kind + suffix;
+            foreach (var (k, file) in OakBuildings)
+                if (k == kind && file != kind && Oak.Has(file + suffix)) return file + suffix;
+            return null;
+        }
         static string StoneFile(string kind)
         {
             if (Oak.Has(kind + "_stone")) return kind + "_stone";
@@ -1915,6 +1925,9 @@ namespace Hollowtide.World
             var light = hot ? new Color(1f, 0.55f, 0.2f, 1f) : cold ? new Color(0.5f, 0.8f, 1f, 1f) : name == "arc" || name == "holyPulse" ? new Color(1f, 0.95f, 0.6f, 1f) : new Color(0, 0, 0, 0);
             // How high it arcs: arrows a little, pots and rocks a lot, bolts of flame and frost almost flat.
             float arc = name == "rock" ? 5f : name.Contains("Pot") ? 4f : name.Contains("rrow") ? 2.5f : 0.6f;
+            // 18 Nov (feel 46e8e0b2): a projectile with a model file of its own name (Art/Feel/missiles: arrow, stoneArrow, ironArrow,
+            // bolt, stoneBolt, ironBolt) is drawn from it, tip at its origin, flying point first. Volleys draw their own twelve arrows.
+            if (!name.Contains("olley") && name != "fireArrow" && ModelShot(name, name.Contains("olt") ? 30f : 18f, name.Contains("olt") ? 1f : arc) is ProjectileRenderer.Look own) return own;
             if (name.Contains("rrow") && arrow != null)
                 return new ProjectileRenderer.Look { Mesh = arrow, Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * 1.4f, Turn = Quaternion.Euler(90, 0, 0), Speed = 18f, Arc = arc, Trail = name == "fireArrow" ? null : trail, Light = light, Fireball = name == "fireArrow" ? 0.35f : 0f };
             // 17 Nov (Yassine's new ballista, feel's ballista_bolt.glb): the bolt is its own wooden model, tip at its origin and the
@@ -1932,11 +1945,20 @@ namespace Hollowtide.World
             // The fire pot is the fireball picture (0.7 m) in place of a ball; the flame shot is drawn as
             // a cone from the tower (FlameCone), so its own ball is hidden.
             if (name == "firePot") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Light = light, Fireball = 0.7f, Hidden = true };
-            if (name == "volley") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Hidden = true };   // twelve arrows of its own (WorldGame.Volley)
+            if (name.Contains("olley")) return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Hidden = true };   // twelve arrows of its own (WorldGame.Volley)
             if (name == "arc") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Hidden = true };   // drawn as a bolt on landing
             if (name == "flame") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Light = light, Hidden = true };
             if (!(name == "rock" || name.Contains("Pot") || name == "frost" || name == "holyPulse")) StandIns.Add("projectile " + name + " (a plain ball)");
             return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f, c * 0.6f), Scale = Vector3.one * size, Speed = 14f, Arc = arc, Trail = trail, Light = light, ArcOfThrow = name == "rock" ? 0.25f : 0f };
+        }
+
+        static ProjectileRenderer.Look ModelShot(string file, float speed, float arc)
+        {
+            var mp = ArtTable.Model(file);
+            var mf = mp != null ? mp.GetComponentInChildren<MeshFilter>() : null;
+            var mr = mf != null ? mf.GetComponent<MeshRenderer>() : null;
+            if (mf == null || mr == null || mr.sharedMaterial == null) return null;
+            return new ProjectileRenderer.Look { Mesh = mf.sharedMesh, Material = new Material(mr.sharedMaterial) { name = file + " shot", enableInstancing = true }, Scale = mf.transform.lossyScale, Turn = mf.transform.rotation, Speed = speed, Arc = arc };
         }
 
         static Mesh MeshOf(string path)

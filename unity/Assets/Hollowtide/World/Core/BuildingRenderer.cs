@@ -21,12 +21,12 @@ namespace Hollowtide.World
         // Whether a kind has a model of its own, without making one (making some, the Hearthfire, rebinds a live look; parade, 13 Nov).
         public bool HasModel(string kind) => kind != null && (LooksFirst.ContainsKey(kind) || Makers.ContainsKey(kind));
 
-        public GameObject Make(string kind, Transform root, bool stone = false)
+        public GameObject Make(string kind, Transform root, bool stone = false, int level = 0)
         {
             if (kind == null) return null;
             if (!LooksFirst.TryGetValue(kind, out var make) && !Makers.TryGetValue(kind, out make)) return null;
-            MakingStone = stone;
-            try { var go = make(root); LightSnow(go); return go; } finally { MakingStone = false; }
+            MakingStone = stone; MakingLevel = level > 0 ? level : stone ? 2 : 1;
+            try { var go = make(root); LightSnow(go); return go; } finally { MakingStone = false; MakingLevel = 1; }
         }
 
         // Winter on a building is patches of snow on its up faces, never a cap or a coat (13 Nov, Yassine: "why during the winter
@@ -38,9 +38,11 @@ namespace Hollowtide.World
         public IReadOnlyCollection<string> Boxed => boxed;   // kinds drawn as the stand-in box this run (the stand-in gate)
         public IReadOnlyList<string> KindNames;
 
-        sealed class Entry { public Transform Root, Model; public bool Wrecked, Stone; public Vector3 Home; public float Shake; public GameObject Frame; public float FrameTop; public bool OnSite; public int SiteStamp; public bool Measured; public float Top; public Vector3 Mid; }
+        sealed class Entry { public Transform Root, Model; public bool Wrecked, Stone; public int Level; public Vector3 Home; public float Shake; public GameObject Frame; public float FrameTop; public bool OnSite; public int SiteStamp; public bool Measured; public float Top; public Vector3 Mid; }
         // Set while a maker runs: the building being made is stone (level 2), not the wooden level 1.
         public bool MakingStone;
+        // 18 Nov (feel cf2dc17c): the level being made, 1 wood, 2 stone, 3 iron (RenderSnapshot.BuildingLevel).
+        public int MakingLevel = 1;
         // The footprint's width in world units (tiles times the tile size) of the building whose model is
         // being made, for the wreck and the plain block; one tile when unknown.
         public float MakingWidth = RenderSnapshot.TileSize;
@@ -129,8 +131,9 @@ namespace Hollowtide.World
                         bool moved = (new Vector2(have.Root.position.x, have.Root.position.z) - new Vector2(at.x, at.z)).sqrMagnitude > 0.0001f
                             || Mathf.Abs(Mathf.DeltaAngle(have.Root.eulerAngles.y, s.BuildingRotation[i])) > 0.5f;
                         bool stoneNow = s.BuildingStone[i];
-                        if (have.Wrecked == wrecked && !moved && have.Stone == stoneNow) continue;
-                        if (!have.Wrecked && !wrecked && !have.Stone && stoneNow) Upgraded?.Invoke(at);
+                        int levelNow = Mathf.Max(1, s.BuildingLevel[i]);
+                        if (have.Wrecked == wrecked && !moved && have.Stone == stoneNow && have.Level == levelNow) continue;
+                        if (!have.Wrecked && !wrecked && levelNow > have.Level && have.Level > 0) Upgraded?.Invoke(at);
                         batcher.Drop(have.Root);
                         Destroy(have.Root.gameObject);
                         byId.Remove(id);
@@ -145,12 +148,12 @@ namespace Hollowtide.World
                     if (wrecked && Wreck != null) model = Wreck(root);
                     else
                     {
-                        model = Make(kind, root, s.BuildingStone[i]);
+                        model = Make(kind, root, s.BuildingStone[i], s.BuildingLevel[i]);
                         // No model for this kind: a plain box, said once in the log so the smoke and the parade see it (sweep, 12 Nov).
                         if (model == null) { model = Fallback?.Invoke(root); if (boxed.Add(kind ?? "?")) Debug.LogError($"building drawn as a box: {kind ?? "unknown kind " + s.BuildingKind[i]} has no model"); }
                     }
                     batcher.Take(root);
-                    byId[id] = new Entry { Root = root, Model = model != null ? model.transform : root, Wrecked = wrecked, Stone = s.BuildingStone[i], Home = model != null ? model.transform.localPosition : Vector3.zero };
+                    byId[id] = new Entry { Root = root, Model = model != null ? model.transform : root, Wrecked = wrecked, Stone = s.BuildingStone[i], Level = Mathf.Max(1, s.BuildingLevel[i]), Home = model != null ? model.transform.localPosition : Vector3.zero };
                 }
                 gone.Clear();
                 foreach (var id in byId.Keys) if (!seen.Contains(id)) gone.Add(id);

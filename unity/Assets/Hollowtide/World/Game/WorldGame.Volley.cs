@@ -19,10 +19,12 @@ namespace Hollowtide.World
         static readonly float[] VolleyRows = { -0.16f, 0f, 0.16f };
 
         sealed class VolleyTower { public Transform Root, Rack, Drawn, Loose, Arrows; public int Id; }
-        struct VolleyArrow { public Transform T; public Vector3 From, Mid, To; public float Age, Flight, Delay, Stuck; public int Tower; public bool Last; }
+        struct VolleyArrow { public Transform T; public Vector3 From, Mid, To; public float Age, Flight, Delay, Stuck; public int Tower; public bool Last; public string Model; }
         readonly Dictionary<int, VolleyTower> volleyTowers = new Dictionary<int, VolleyTower>();
         readonly List<VolleyArrow> volleyFlying = new List<VolleyArrow>();
-        readonly Stack<Transform> volleyPool = new Stack<Transform>();
+        // 18 Nov (feel 46e8e0b2): one arrow model per ammo (Art/Feel/missiles/volley, stoneVolley), pooled per model.
+        readonly Dictionary<string, Stack<Transform>> volleyPool = new Dictionary<string, Stack<Transform>>();
+        int stoneVolleyProjectile = -2;
         readonly HashSet<int> volleySeen = new HashSet<int>();
         readonly List<int> volleyGone = new List<int>();
         Transform volleyBox;
@@ -33,7 +35,7 @@ namespace Hollowtide.World
         void Volleys(RenderSnapshot cur)
         {
             if (volleyKind == -2) volleyKind = IndexOf(runner.Sim.BuildingNames, "volley_tower");
-            if (volleyProjectile == -2) volleyProjectile = IndexOf(runner.Sim.ProjectileNames, "volley");
+            if (volleyProjectile == -2) { volleyProjectile = IndexOf(runner.Sim.ProjectileNames, "volley"); stoneVolleyProjectile = IndexOf(runner.Sim.ProjectileNames, "stoneVolley"); }
             if (volleyKind < 0) return;
             // The towers: parts found once, the strings and arrows swapped by whether it is loaded.
             volleySeen.Clear();
@@ -57,11 +59,11 @@ namespace Hollowtide.World
             // A volley leaves: twelve arrows from the rack to the landing circle.
             foreach (var e in runner.Events)
             {
-                if (e.Type != Hollowtide.Core.CoreEvents.ShotLanding || e.Kind != volleyProjectile || volleyProjectile < 0) continue;
+                if (e.Type != Hollowtide.Core.CoreEvents.ShotLanding || e.Kind < 0 || (e.Kind != volleyProjectile && e.Kind != stoneVolleyProjectile)) continue;
                 if (!volleyTowers.TryGetValue(e.Id, out var v)) continue;
                 var land = WorldKit.ToWorld(e.X, e.Y);
                 float flight = Mathf.Max(0.3f, e.Other / 1000f);
-                LooseVolley(v, land, e.Amount, flight);
+                LooseVolley(v, land, e.Amount, flight, VolleyModel(runner.Sim.ProjectileNames[e.Kind]));
                 VolleysLoosed++;
                 FeelHooks.RaiseVolleyLoosed(v.Id, land, e.Amount, flight / Mathf.Max(1, runner.Speed));
             }
@@ -76,7 +78,7 @@ namespace Hollowtide.World
                     if (a.Stuck == 0f && a.Last) FeelHooks.RaiseVolleyLanded(a.Tower, a.To);
                     a.Stuck += dt;
                     a.Age = a.Flight + a.Delay;
-                    if (a.Stuck >= VolleyStuck) { a.T.gameObject.SetActive(false); volleyPool.Push(a.T); volleyFlying.RemoveAt(i); continue; }
+                    if (a.Stuck >= VolleyStuck) { a.T.gameObject.SetActive(false); PoolOf(a.Model).Push(a.T); volleyFlying.RemoveAt(i); continue; }
                 }
                 else a.Age += simDt;
                 float u = Mathf.Clamp01((a.Age - a.Delay) / a.Flight);
@@ -89,7 +91,7 @@ namespace Hollowtide.World
             }
         }
 
-        void LooseVolley(VolleyTower v, Vector3 land, float radius, float flight)
+        void LooseVolley(VolleyTower v, Vector3 land, float radius, float flight, string model)
         {
             var rack = v.Rack != null ? v.Rack : v.Root;
             var fwd = rack.TransformDirection(RackForward).normalized;
@@ -107,18 +109,22 @@ namespace Hollowtide.World
                     to.y = WorldKit.ToWorld(to.x, to.z).y + 0.15f;
                     float dist = Vector3.Distance(from, to);
                     var mid = from + fwd * Mathf.Max(1.5f, dist * 0.55f);
-                    var t = TakeVolleyArrow(scale);
+                    var t = TakeVolleyArrow(scale, model);
                     if (t == null) return;
                     t.position = from;
-                    volleyFlying.Add(new VolleyArrow { T = t, From = from, Mid = mid, To = to, Flight = flight, Delay = n * 0.012f, Tower = v.Id, Last = n == VolleyCount - 1 });
+                    volleyFlying.Add(new VolleyArrow { Model = model, T = t, From = from, Mid = mid, To = to, Flight = flight, Delay = n * 0.012f, Tower = v.Id, Last = n == VolleyCount - 1 });
                     n++;
                 }
         }
 
-        Transform TakeVolleyArrow(float scale)
+        // The arrow model for this ammo: its projectile's own file (feel's missiles), else the old volley_arrow.
+        static string VolleyModel(string projectile) => ArtTable.Model(projectile) != null ? projectile : "volley_arrow";
+        Stack<Transform> PoolOf(string model) { if (!volleyPool.TryGetValue(model ?? "", out var p)) volleyPool[model ?? ""] = p = new Stack<Transform>(); return p; }
+        Transform TakeVolleyArrow(float scale, string modelName)
         {
-            if (volleyPool.Count > 0) { var p = volleyPool.Pop(); if (p != null) { p.localScale = Vector3.one * scale; return p; } }
-            var model = ArtTable.Model("volley_arrow");
+            var pool = PoolOf(modelName);
+            if (pool.Count > 0) { var p = pool.Pop(); if (p != null) { p.localScale = Vector3.one * scale; return p; } }
+            var model = ArtTable.Model(modelName ?? "volley_arrow");
             if (model == null) return null;
             Box(ref volleyBox, "volley arrows");
             var t = Instantiate(model, volleyBox).transform;

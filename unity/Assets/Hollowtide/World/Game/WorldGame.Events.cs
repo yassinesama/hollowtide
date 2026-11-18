@@ -23,6 +23,7 @@ namespace Hollowtide.World
         // already timed to land then; with none (a boss, a kind with no wind-up) the attack starts at once, its blow on the hit.
         // Each blow is looked at two frames later: the attack pose shown (or the near body, drawn by feel) counts it; else the
         // kind is listed as hitting while idle (barshots).
+        public int TrapHitsDrawn { get; private set; }   // enemies drawn hurt by a stake trap (barshots)
         public static readonly Dictionary<string, int[]> StrikesByKind = new Dictionary<string, int[]>();   // kind: hits, attack shown, idle
         readonly List<(int slot, string kind, int frame, bool shown)> strikesToLook = new List<(int, string, int, bool)>();
         readonly float[] lastWindup = new float[8192], lastWindupLen = new float[8192];
@@ -63,6 +64,15 @@ namespace Hollowtide.World
                 EventSeen?.Invoke(e.Type, e.Id, e.Amount);
                 // The node the hero works (sim: HeroGathered, Other the node id): his tool and clip follow it, not the nearest node.
                 if (e.Type == EventTypes.HeroGathered && hero != null) hero.WorkNode = e.Other;
+                // 18 Nov (queue 5a): an enemy hurt on a stake trap comes as TrapSprung (Id trap, Other the enemy, Amount dealt), not a
+                // Hit: drawn hit the same way (flash and flinch away from the trap, a spark); sound plays its own TrapSprung row.
+                if (e.Type == Hollowtide.Core.CoreEvents.TrapSprung && SimIds.IsEnemy(e.Other) && e.Amount > 0f)
+                {
+                    int ts = SimIds.Slot(e.Other);
+                    crowd.Hit(ts, new Vector2(e.X, e.Y), false);   // away from the trap (sim ground coordinates, as LastShooterNear)
+                    bossLook?.Hit(ts);
+                    if (FogRenderer.Revealed(cur, e.X, e.Y)) { hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 0.7f)); TrapHitsDrawn++; }
+                }
                 if (e.Type == EventTypes.Hit && SimIds.IsEnemy(e.Other) && !SimIds.IsEnemy(e.Id) && !SimIds.IsBuilding(e.Id) && !SimIds.IsWall(e.Id)) Struck(cur, e, e.Other);   // buildings and walls: EnemyStruck below
                 // sim 40ce053f: every blow at a building or wall (a building's Hit comes once a second only).
                 if (e.Type == Hollowtide.Core.CoreEvents.EnemyStruck && SimIds.IsEnemy(e.Id)) Struck(cur, e, e.Id);

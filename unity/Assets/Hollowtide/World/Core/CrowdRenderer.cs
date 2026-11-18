@@ -451,7 +451,10 @@ namespace Hollowtide.World
                 // Frozen or stunned, or standing still by the sim (Standing, the sweep of 12 Nov: idle enemies walked on the spot): one still frame.
                 bool still = (fxBits & 12) != 0 || (!UseUnits && c.Standing[slot]);
                 int frame = still ? (slot * 3) % Frames : ((int)(t * fps) + slot * 3) % Frames;
-                if (t < holdUntil[slot]) { if (heldFrame[slot] < 0) heldFrame[slot] = frame; frame = heldFrame[slot]; }
+                // 18 Nov (the shield husk's blows drawn with no attack pose): a swing the sim timed wins over a short hold (a shield's
+                // bounce holds the frame 0.05 s, and each bounce restarted it mid swing).
+                bool swinging = swingLen[slot] > 0f && t - swingAt[slot] >= 0f && t - swingAt[slot] < swingLen[slot] + 0.6f;
+                if (t < holdUntil[slot] && !swinging) { if (heldFrame[slot] < 0) heldFrame[slot] = frame; frame = heldFrame[slot]; }
                 else if (st != 2 && riseAt[slot] > 0f && t - riseAt[slot] < RiseSeconds)
                 {
                     st = 2; frame = Mathf.Clamp(Frames - 1 - (int)((t - riseAt[slot]) / RiseSeconds * Frames), 0, Frames - 1);

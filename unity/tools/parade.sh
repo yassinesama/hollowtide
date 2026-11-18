@@ -35,6 +35,8 @@ map_of() {
     selectmarks) echo maps/test-flat-arena ;;
     barshots) echo maps/abbey ;;
     firewall) echo maps/test-flat-arena ;;
+    gates) echo maps/test-flat-arena ;;
+    towerlevels) echo maps/test-flat-arena ;;
     walkbuild) echo maps/abbey ;;
     edges-*) echo "maps/${1#edges-}" ;;
     lake) echo maps/test-frozen-lake ;;
@@ -101,6 +103,7 @@ for scene in $scenes; do
   [ "$scene" = magestep ] && { look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0); extra=(-replay "${MAGE_RUN:-$ROOT/unity/build/newcomer/guided-run-guided-wood-seed7.jsonl}"); }
   [ "$scene" = selectmarks ] && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)
   [ "$scene" = barshots ] && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)
+  { [ "$scene" = gates ] || [ "$scene" = firewall ] || [ "$scene" = towerlevels ]; } && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)   # 18 Nov: at the default 640 x 480 their pictures came out black
   [ "$scene" = walkbuild ] && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)
   [ "$scene" = daywave ] && { look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0); extra=(-repomaps); }   # 16 Nov: the map's "day" rows as his start reads them   # his maps from the repo, as his own start reads them
   # PARADE_SWITCH (14 Nov): one more -switch for this run, so a picture can be taken with a pass off (crowdvat=0, ssao=0).
@@ -118,7 +121,7 @@ for scene in $scenes; do
   while kill -0 "$pid" 2>/dev/null; do
     if [ "$SECONDS" -ge "$ends" ]; then kill "$pid"; echo "parade $scene: stopped after ${limit}s"; bad=1; break; fi
     # The screen scene has a real window: if Unity brings itself to the front, the app that was in front gets it straight back.
-    if { [ "$scene" = screen ] || [ "$scene" = snow ] || [ "$scene" = cliffwall ] || [ "$scene" = dusk ] || [ "$scene" = beltlab ] || [ "$scene" = beltdrag ] || [ "$scene" = closeshots ] || [ "$scene" = perfswitches ] || [ "$scene" = perfquick ] || [ "$scene" = lookshots ] || [ "$scene" = saveplay ] || [ "$scene" = savenight6 ] || [ "$scene" = groupshake ] || [ "$scene" = duskglow ] || [ "$scene" = abbeyfirst ] || [ "$scene" = cast ] || [ "$scene" = replayloop ] || [ "$scene" = baselooks ] || [ "$scene" = abbeydecor ] || [ "$scene" = forms ] || [ "$scene" = rampcheck ] || [ "$scene" = daywave ] || [ "$scene" = magestep ] || [ "$scene" = selectmarks ] || [ "$scene" = barshots ] || [ "$scene" = firewall ] || [ "$scene" = walkbuild ] || [ "${scene#edges}" != "$scene" ]; } && [ -n "$front" ]; then
+    if { [ "$scene" = screen ] || [ "$scene" = snow ] || [ "$scene" = cliffwall ] || [ "$scene" = dusk ] || [ "$scene" = beltlab ] || [ "$scene" = beltdrag ] || [ "$scene" = closeshots ] || [ "$scene" = perfswitches ] || [ "$scene" = perfquick ] || [ "$scene" = lookshots ] || [ "$scene" = saveplay ] || [ "$scene" = savenight6 ] || [ "$scene" = groupshake ] || [ "$scene" = duskglow ] || [ "$scene" = abbeyfirst ] || [ "$scene" = cast ] || [ "$scene" = replayloop ] || [ "$scene" = baselooks ] || [ "$scene" = abbeydecor ] || [ "$scene" = forms ] || [ "$scene" = rampcheck ] || [ "$scene" = daywave ] || [ "$scene" = magestep ] || [ "$scene" = selectmarks ] || [ "$scene" = barshots ] || [ "$scene" = firewall ] || [ "$scene" = gates ] || [ "$scene" = towerlevels ] || [ "$scene" = walkbuild ] || [ "${scene#edges}" != "$scene" ]; } && [ -n "$front" ]; then
       now="$(osascript -e 'tell application "System Events" to get the unix id of first process whose frontmost is true' 2>/dev/null)"
       [ "$now" = "$pid" ] && osascript -e "tell application id \"$front\" to activate" >/dev/null 2>&1
     fi

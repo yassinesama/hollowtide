@@ -851,8 +851,10 @@ def abbey():
          "plateaus": [{"id": "hook_plateau", "polygon": [list(p) for p in ABBEY_PLATEAU], "ramps": [[list(p) for p in ABBEY_PLATEAU_RAMP]]}],
          # 18 Nov (Yassine: "focus on the south rift, up to the first winter"): the south is open from night 0; the west sleeps
          # until the first winter is over (nights 7 to 9), its rows parked in the wave page's file to design later.
-         "rifts": [{"id": "rift_a", "pos": list(ABBEY_RIFT_A), "widthTiles": ABBEY_PORTAL_W, "opensNight": 10},
-                   {"id": "rift_b", "pos": list(ABBEY_RIFT_B), "widthTiles": ABBEY_PORTAL_W, "opensNight": 0}],
+         # 18 Nov (design, Yassine): "side" is where a rift's road reaches the defences (the gate its monsters come through),
+         # the word every screen shows; the south rift sits further east than south, but its road comes up from the south.
+         "rifts": [{"id": "rift_a", "pos": list(ABBEY_RIFT_A), "side": "west", "widthTiles": ABBEY_PORTAL_W, "opensNight": 10},
+                   {"id": "rift_b", "pos": list(ABBEY_RIFT_B), "side": "south", "widthTiles": ABBEY_PORTAL_W, "opensNight": 0}],
          "ruins": [],
          # 16 Nov: moon nights (limits.json enemyForms has what a moon does). full and blood list hand made nights; past the last
          # listed one a full moon every fullEvery nights and a blood moon every bloodEvery (a blood moon wins a tie).

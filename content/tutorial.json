@@ -467,7 +467,7 @@
       "ring": 2,
       "sightTiles": 28,
       "startPile": {
-        "wood": 170
+        "wood": 320
       },
       "pileFloor": {
         "wood": 100
@@ -962,7 +962,7 @@
       "ring": 1,
       "sightTiles": 28,
       "startPile": {
-        "wood": 450,
+        "wood": 850,
         "block": 10,
         "plank": 150
       },

@@ -352,9 +352,9 @@ namespace Hollowtide.UI
         public BarRow KeyPressed(bool buildMode)
         {
             foreach (var s in slots)
-                if (Input.GetKeyDown(s.keyCode) && BarKeyMap.Picks(BarGroups.KeyOf(s.group), buildMode)) return NumberKey(int.Parse(BarGroups.KeyOf(s.group)));
+                if (UiKeys.Down(s.keyCode) && BarKeyMap.Picks(BarGroups.KeyOf(s.group), buildMode)) return NumberKey(int.Parse(BarGroups.KeyOf(s.group)));
             foreach (var r in catalog.rows)
-                if (r.keyCode != KeyCode.None && (Input.GetKeyDown(r.keyCode) || (r.mode == PlaceMode.Dismantle && Input.GetKeyDown(KeyCode.Backspace))) && catalog.Shows(r)) { CloseList(); return r; }
+                if (r.keyCode != KeyCode.None && (UiKeys.Down(r.keyCode) || (r.mode == PlaceMode.Dismantle && UiKeys.Down(KeyCode.Backspace))) && catalog.Shows(r)) { CloseList(); return r; }
             return null;
         }
 

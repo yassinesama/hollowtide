@@ -22,7 +22,6 @@ namespace Hollowtide.UI
         {
             if (key == null || key.Length != 1) return KeyCode.None;
             char c = char.ToUpperInvariant(key[0]);
-            if (c >= '0' && c <= '9') return KeyCode.Alpha0 + (c - '0');
             if (c >= 'A' && c <= 'Z') return KeyCode.A + (c - 'A');
             return KeyCode.None;
         }
@@ -38,14 +37,14 @@ namespace Hollowtide.UI
             t.rectTransform.Fill();
         }
 
-        // Every frame while a card is open and no tool is in hand. True when a card button was clicked by its key.
+        // Every frame while a thing clicked on purpose is selected and no tool is in hand. True when a card button was clicked by its key.
         public static bool Fire()
         {
             bound.RemoveAll(x => x.b == null);
             foreach (var (b, code) in bound)
             {
                 if (!b.gameObject.activeInHierarchy || !b.interactable) continue;
-                bool down = Input.GetKeyDown(code) || (code > KeyCode.Alpha0 && code <= KeyCode.Alpha9 && Input.GetKeyDown(KeyCode.Keypad0 + (code - KeyCode.Alpha0)));
+                bool down = UiKeys.Down(code);
                 if (!down) continue;
                 b.onClick.Invoke();
                 return true;

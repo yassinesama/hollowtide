@@ -49,6 +49,20 @@ namespace Hollowtide.UI.Check
         static Dictionary<string, string> AllKeys() => Pairs(Regex.Match(ContractLine, @"\): (.*?)\. Group keys").Groups[1].Value);
         static Dictionary<string, string> Table() { var t = AllKeys(); t.Remove("Let go"); return t; }
 
+        // Every key that picks from the bar: the group numbers and every letter content gives a row, plus Take down and Repair.
+        public static List<string> EveryBarKey()
+        {
+            var keys = new List<string>(GroupTable().Values) { BarKeyMap.TakeDownKey, "Y" };
+            var b = JObject.Parse(File.ReadAllText(Path.Combine(Repo, "content", "buildings.json")));
+            foreach (var p in b.Properties())
+            {
+                if (p.Value is JObject o && o["key"] != null) keys.Add(((string)o["key"]).ToUpperInvariant());
+                if (p.Name == "walls" && p.Value is JObject w)
+                    foreach (var wp in w.Properties()) if (wp.Value is JObject wo && wo["key"] != null) keys.Add(((string)wo["key"]).ToUpperInvariant());
+            }
+            return keys;
+        }
+
         [Fact]
         public void Let_go_has_a_key_no_bar_row_takes()
         {

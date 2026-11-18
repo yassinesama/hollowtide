@@ -939,10 +939,12 @@ namespace Hollowtide.UI
                     p => { var g = GroundUnder(p); return g == null ? default : Picked.At(s, g.Value, Catalog, true); });
             var ground = GroundUnder(input.mouse);
             bool ended = s.result != UiRunResult.Playing;
-            // A selected thing's card keys (17 Nov, Yassine): while a card is open and no tool is in hand, the key on a shown card
-            // button clicks it and wins over the bar's letter or number and the global key (E edit, R turn, X the Take down tool).
-            bool cardKeyUsed = !ended && ScriptedInput == null && !Placement.Active && !UiInput.CommandHeld && !input.groupRecall && !input.shift && CardKeys.Fire();
-            if (cardKeyUsed) { input.edit = false; input.rotate = false; input.numberKey = 0; input.attackKey = false; }
+            // A selected thing's card keys (17 Nov, Yassine): with a building, unit or enemy clicked on purpose and no tool in hand,
+            // the letter on a shown card button clicks it and wins over the bar letter and the global key (E edit, R turn, X the Take
+            // down tool). Never with only the hero (his card is always there), never a number: the numbers stay the bar's.
+            bool cardKeyUsed = !ended && ScriptedInput == null && !Placement.Active && !UiInput.CommandHeld && !input.groupRecall && !input.shift
+                && CardKeyPlan.Wins("A", selection.SelectedId != 0) && CardKeys.Fire();
+            if (cardKeyUsed) { input.edit = false; input.rotate = false; input.attackKey = false; }
 
             // Space pauses and comes back to the speed before; F1, F2, F3 pick a speed.
             if (!ended && input.pause) Send(new SetSpeed { speed = s.clock.speed > 0 ? 0 : Mathf.Max(1, speedBeforePause) });

@@ -12,13 +12,25 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void With_only_the_hero_selected_every_bar_number_and_letter_picks_from_the_bar()
+        {
+            foreach (var key in BarKeyTests.EveryBarKey())
+            {
+                Assert.False(CardKeyPlan.Wins(key, thingSelected: false), key + " is taken by a card with only the hero selected");
+                Assert.True(BarKeyMap.Picks(key, true), key + " does not pick from the bar");
+            }
+            foreach (var card in CardKeyPlan.Cards.Values)
+                foreach (var key in card) Assert.False(key.Length == 1 && char.IsDigit(key[0]), key + ": the numbers are the bar's");
+            foreach (var key in CardKeyPlan.Cards["hero"]) Assert.DoesNotContain(key, BarKeyTests.EveryBarKey());
+        }
+
+        [Fact]
         public void The_same_action_keeps_its_global_key()
         {
             Assert.Equal("X", CardKeyPlan.TakeDown);
             Assert.Equal(BarKeyMap.AttackMoveKey, CardKeyPlan.Attack);
             Assert.Equal("E", CardKeyPlan.Edit);
             Assert.Equal("R", CardKeyPlan.Rebuild);
-            Assert.Equal("1", CardKeyPlan.Slot(0));
             Assert.Equal(new[] { "X", "X" }.Length, CardKeyPlan.Twice(new[] { "X", "E", "X", "X" }).Count + 1);
         }
     }

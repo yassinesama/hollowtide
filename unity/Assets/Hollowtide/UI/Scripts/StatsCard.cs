@@ -272,7 +272,6 @@ namespace Hollowtide.UI
                     }
                     btn.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(Pad + i * 33, y - 2), new Vector2(31, 32));
                     ruleButtons[i] = btn;
-                    CardKeys.Bind(btn, CardKeyPlan.Slot(i));
                     ruleFrames[i] = btn.GetComponent<Image>();
                 }
                 y -= 40;

@@ -69,7 +69,7 @@ namespace Hollowtide.UI
         static int NumberDown()
         {
             for (int i = 1; i <= 9; i++)
-                if (Input.GetKeyDown(KeyCode.Alpha0 + i) || Input.GetKeyDown(KeyCode.Keypad0 + i)) return i;
+                if (UiKeys.Down(KeyCode.Alpha0 + i) || UiKeys.Down(KeyCode.Keypad0 + i)) return i;
             return 0;
         }
     }

@@ -120,6 +120,8 @@ namespace Hollowtide.World
         public CrowdRenderer Crowd => crowd;
         public CreatureLook Creatures => creatures;
         public BossLook Bosses => bossLook;
+        // 17 Nov, the stand-in gate (the hollowtide-add-to-game skill): things this run draws with a stand-in instead of their own model.
+        public static readonly HashSet<string> StandIns = new HashSet<string>();
         public BarLayer Bars => bars;
         public UnitLook Units => units;
         public BuildingRenderer Buildings => buildings;
@@ -192,7 +194,7 @@ namespace Hollowtide.World
                 if (sun != null) Destroy(sun.gameObject);
                 flashes = null;   // its lights were children: made again on the next landing
                 landingCircles.Clear();
-                volleyTowers.Clear(); volleyFlying.Clear(); volleyPool.Clear(); volleyKind = volleyProjectile = -2; enemyArrows.Clear(); enemyLoosed.Clear(); enemyArrowBatch = null; traps.Clear(); burntTraps.Clear(); trapBox = null; volleyBox = null;
+                volleyTowers.Clear(); volleyFlying.Clear(); volleyPool.Clear(); volleyKind = volleyProjectile = -2; StandIns.Clear(); enemyArrows.Clear(); enemyLoosed.Clear(); enemyArrowBatch = null; traps.Clear(); burntTraps.Clear(); trapBox = null; volleyBox = null;
                 ready = false;
             }
             if (!ready)
@@ -608,6 +610,11 @@ namespace Hollowtide.World
             // the wooden look above (the tinted hex model or the oak one). Looked up at make time, so the
             // files work the moment content lands them. The renderer remakes a building when its stone flag
             // changes, so a reinforce swaps the model.
+            // 17 Nov (Yassine: the volley tower drawn as a box; it was only missing from OakBuildings above): every content building with
+            // a model file of its own name in the art table (Art/Models or Art/Feel) and no look yet is drawn from that file. A new row
+            // and its file need no line here.
+            foreach (var k in sim.BuildingNames)
+                if (!string.IsNullOrEmpty(k) && !buildings.HasModel(k) && Oak.Has(k)) { string f = k; buildings.Makers[k] = root => Oak.Make(root, f); }
             foreach (var kind in new List<string>(buildings.Makers.Keys))
             {
                 if (kind == "unloader" || kind.StartsWith("belt_") || kind == "hearthfire") continue;
@@ -1927,6 +1934,7 @@ namespace Hollowtide.World
             if (name == "volley") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Hidden = true };   // twelve arrows of its own (WorldGame.Volley)
             if (name == "arc") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Hidden = true };   // drawn as a bolt on landing
             if (name == "flame") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Light = light, Hidden = true };
+            if (!(name == "rock" || name.Contains("Pot") || name == "frost" || name == "holyPulse")) StandIns.Add("projectile " + name + " (a plain ball)");
             return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f, c * 0.6f), Scale = Vector3.one * size, Speed = 14f, Arc = arc, Trail = trail, Light = light, ArcOfThrow = name == "rock" ? 0.25f : 0f };
         }
 

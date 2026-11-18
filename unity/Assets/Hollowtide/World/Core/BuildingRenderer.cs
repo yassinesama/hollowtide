@@ -35,6 +35,7 @@ namespace Hollowtide.World
 
         public Func<Transform, GameObject> Wreck;
         readonly HashSet<string> boxed = new HashSet<string>();
+        public IReadOnlyCollection<string> Boxed => boxed;   // kinds drawn as the stand-in box this run (the stand-in gate)
         public IReadOnlyList<string> KindNames;
 
         sealed class Entry { public Transform Root, Model; public bool Wrecked, Stone; public Vector3 Home; public float Shake; public GameObject Frame; public float FrameTop; public bool OnSite; public int SiteStamp; public bool Measured; public float Top; public Vector3 Mid; }

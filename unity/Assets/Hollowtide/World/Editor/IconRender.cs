@@ -76,6 +76,15 @@ namespace Hollowtide.World.Editor
             foreach (var kind in new[] { "ballista_mast", "harpoon_pier", "hearthfire", "gate_plank", "gate_stone" })
                 if (Oak.Has(kind)) { string k = kind; made += Shoot(cam, stage, Path.Combine(buildings, k + ".png"), r => Oak.Make(r, k)); }
                 else Debug.LogWarning("icons: no oak model for " + kind + ", icon still owed");
+            // 17 Nov (the volley tower's "?" on the bar): every content building with a model file of its own name and no icon yet gets
+            // one from that file, as the game draws it. A new row and its file need no line here.
+            if (content.TryGetValue("buildings", out var btext))
+                foreach (var p in JObject.Parse(btext).Properties())
+                {
+                    string k = p.Name;
+                    if (Retired.Contains(k) || !(p.Value is JObject) || !Oak.Has(k) || File.Exists(Path.Combine(buildings, k + ".png"))) continue;
+                    made += Shoot(cam, stage, Path.Combine(buildings, k + ".png"), r => Oak.Make(r, k));
+                }
             if (Oak.Has("belt_bridge")) made += Shoot(cam, stage, Path.Combine(buildings, "belt_bridge.png"), r => Oak.Make(r, "belt_bridge", Oak.Tread()));
             else Debug.LogWarning("icons: no oak model for belt_bridge, icon still owed");
             if (Oak.Has("belt_water_straight")) made += Shoot(cam, stage, Path.Combine(buildings, "belt_water.png"), r => Oak.Make(r, "belt_water_straight", Oak.Tread()));

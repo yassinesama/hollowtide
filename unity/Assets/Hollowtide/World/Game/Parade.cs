@@ -2251,6 +2251,25 @@ namespace Hollowtide.World
                 Press(group);   // closes it again
                 for (int f = 0; f < 5; f++) yield return null;
             }
+
+            // 17 Nov (Yassine on 18:56: the hero's card took the number keys, the bar could not be reached; ui b88dfb9c): the hero selected,
+            // 5 pressed through ui's own key read (UiKeys, at the start of a frame, no scripted input), and the bar's Towers list must open.
+            {
+                hud.ScriptedInput = null;
+                if (bar != null && bar.ListOpen) { Press("Towers"); for (int f = 0; f < 3; f++) yield return null; }
+                hud.SelectHero();
+                for (int f = 0; f < 10; f++) yield return null;
+                var listField = typeof(BuildBar).GetField("listFor", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                string OpenGroup() { var sl = bar != null ? listField?.GetValue(bar) : null; return sl != null ? (string)sl.GetType().GetField("group").GetValue(sl) : null; }
+                KeyPresser.PressNextFrame(KeyCode.Alpha5);
+                for (int f = 0; f < 6; f++) yield return null;
+                string opened = OpenGroup();
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2b-hero-selected-key-5-towers.png"));
+                yield return new WaitForEndOfFrame();
+                Check("with the hero selected, key 5 opens the bar's Towers", opened == "Towers", $"pressed at frame {KeyPresser.PressedFrame}; the list open after it: {opened ?? "none"}");
+                if (bar != null && bar.ListOpen) Press(opened);
+                for (int f = 0; f < 5; f++) yield return null;
+            }
             // A sawmill and its card.
             Send(new DebugGive { item = "wood", count = 200 }, "wood");
             // A free spot: the game's own check over a ring of spots round the fire (the 16:30 run: (-9.5, -4.5) was blocked on the abbey).
@@ -2501,6 +2520,25 @@ namespace Hollowtide.World
                     yield return new WaitForSeconds(0.5f);
                 }
                 Check("every enemy kind killed leaves no body after 3 s", tried > 0 && left.Count == 0, left.Count == 0 ? $"{tried} kinds killed, none left a body" : "still drawn after 3 s: " + string.Join(", ", left));
+            }
+
+            // 17 Nov, the stand-in gate (Yassine: "The volley arrow doesn't show up properly, it's a box"): every bar row of this run has
+            // its own icon (not the "?" tile) and its own model (not the box); no building was drawn as a box; no projectile is a plain
+            // ball by default. Belts and walls are drawn by their own renderers and only need the icon.
+            {
+                var bad = new List<string>();
+                var wgs = WorldGame.Current;
+                foreach (var r in hud.Catalog.rows)
+                {
+                    if (!hud.Catalog.InRun(r)) continue;
+                    if (Resources.Load<Sprite>("Icons/Buildings/" + r.kind) == null) bad.Add("icon ? " + r.kind);
+                    bool drawnElsewhere = r.costIsPerMetre || r.contentKind == "belt" || r.contentKind == "wall";
+                    bool hasModel = r.contentKind == "trap" ? ArtTable.Model(r.kind) != null : wgs != null && wgs.Buildings.HasModel(r.kind);
+                    if (!drawnElsewhere && !hasModel) bad.Add("box " + r.kind);
+                }
+                if (wgs != null) foreach (var k in wgs.Buildings.Boxed) bad.Add("drawn as a box " + k);
+                foreach (var k in WorldGame.StandIns) bad.Add(k);
+                Check("nothing drawn falls back to the stand-in box or the ? icon", bad.Count == 0, bad.Count == 0 ? "every bar row has its icon and model" : string.Join(", ", bad));
             }
 
             Check("the pierce pictured mid flight", pierceShot, pierceShot ? "6-ballista-pierce-mid-flight.png" : "no pierce seen");

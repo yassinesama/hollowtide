@@ -467,7 +467,7 @@
       "ring": 2,
       "sightTiles": 28,
       "startPile": {
-        "wood": 320
+        "wood": 240
       },
       "pileFloor": {
         "wood": 100
@@ -962,7 +962,7 @@
       "ring": 1,
       "sightTiles": 28,
       "startPile": {
-        "wood": 850,
+        "wood": 640,
         "block": 10,
         "plank": 150
       },
@@ -1530,7 +1530,7 @@
       "ring": 0,
       "sightTiles": 28,
       "startPile": {
-        "wood": 140
+        "wood": 100
       },
       "clock": {
         "dayWaitsForThePlayer": true,

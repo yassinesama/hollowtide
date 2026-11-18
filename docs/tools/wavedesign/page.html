@@ -84,6 +84,11 @@ body.picking .cell .place{display:inline-block;font-size:12px;padding:4px 8px;ba
 .chip button.hp{background:#3b1d1d;border-color:#7f1d1d;font-size:12px}
 .ghost{position:fixed;z-index:60;pointer-events:none;width:52px;height:52px;opacity:.85;transform:translate(-50%,-50%)}
 .addrow{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.parked{grid-column:1/-1;background:#1b1d26;border:1px dashed #64748b;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.parked .ph{color:#cbd5e1}
+.parked .prow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;opacity:.8}
+.parked .pn{min-width:64px;font-weight:700;color:#aab3c2}
+.parked .pd{font-size:12px;color:#94a3b8;margin-left:6px}
 .season{border-radius:999px;padding:0 8px;font-size:11px;font-weight:700}
 .season.summer{background:#713f12;color:#fde68a}.season.autumn{background:#7c2d12;color:#fed7aa}.season.winter{background:#1e3a5f;color:#bfdbfe}.season.spring{background:#14532d;color:#bbf7d0}
 .moon{border-radius:999px;padding:0 8px;font-size:11px;font-weight:700;margin-left:4px;white-space:nowrap}
@@ -337,12 +342,36 @@ function drawGrowth() {
 // The day before night N: a smaller, sunny row above the night (content, 17 Nov). Same rows as the night; "groups"
 // (default 2) is how many bunches the game spreads evenly over the day. By day enemies hit 15% softer and move 15%
 // slower (limits.json enemyForms.day); their life is the same, so the trouble estimate counts them in full.
+// When a rift first sends enemies (abbey.json opensNight), and its parked rows (content 935181ab: the west's old rows
+// kept read-only in the save's "parked" block until it wakes; the save keeps that block untouched through extra).
+function opensOf(r) { var x = D.rifts.filter(function (q) { return q.id === r; })[0]; return x ? x.opens || 0 : 0; }
+function parkedOf(r) { return extra.parked && extra.parked[r] ? extra.parked[r] : null; }
+function closedWord(r) {
+  var pk = parkedOf(r);
+  return pk ? "parked, wakes after the first winter (night " + (pk.wakesNight != null ? pk.wakesNight : opensOf(r)) + "), to design later" : "the map opens it on night " + opensOf(r);
+}
+function drawParked() {
+  var h = "";
+  ["rift_a", "rift_b"].forEach(function (r) {
+    var pk = parkedOf(r); if (!pk) return;
+    var chips = function (list) { return (list || []).map(function (e) { var c = CARD[e.enemy] || {name: e.enemy}; return '<div class="chip ' + cls(c) + '"><span class="tip ci" tabindex="0" data-card="' + e.enemy + '"><img src="' + ic("Enemies/" + e.enemy) + '" alt="' + esc(c.name) + '"></span><b>' + e.count + "</b></div>"; }).join(""); };
+    h += '<div class="parked"><div class="ph"><b>' + (r === "rift_a" ? "Rift A, west" : "Rift B, south east") + ': parked</b> <span class="tip" tabindex="0">&#9432;<span class="pop">These are the rows this rift had before it was put to sleep. They are kept as they were, read only, and saved untouched. The rift wakes after the first winter (night ' + (pk.wakesNight != null ? pk.wakesNight : opensOf(r)) + "); its nights are to be designed later." + (pk.note ? " Note: " + esc(pk.note) : "") + "</span></span></div>";
+    (pk.waves || []).forEach(function (w) {
+      var day = w.day && w.day[r], night = w[r];
+      if (!(night && night.length) && !(day && day.length)) return;
+      h += '<div class="prow"><span class="pn">Night ' + w.night + "</span>" + (day && day.length ? '<span class="pd">&#9728; day</span>' + chips(day) : "") + (night && night.length ? '<span class="pd">&#9790; night</span>' + chips(night) : "") + "</div>";
+    });
+    h += "</div>";
+  });
+  return h;
+}
+
 function dayRow(w, wi, ghost) {
   var d = dayOf(w), mul = ghost ? w.strength : 1, ta = threatOf(d.rift_a || []) * mul, tb = threatOf(d.rift_b || []) * mul;
   var h = '<div class="dmeta' + (ghost ? " ghost-row" : "") + '"><span class="n">&#9728; day before night ' + w.night + '</span><span class="tip dbar2" tabindex="0"><b class="a" style="width:' + (100 * ta / maxThreat) + '%"></b><b class="b" style="width:' + (100 * tb / maxThreat) + '%"></b><span class="pop">Trouble by day, an estimate: ' + Math.round(ta + tb) + " runners worth, on the same scale as the nights. By day enemies hit " + Math.round((1 - D.dayForm.damage) * 100) + "% softer and move " + Math.round((1 - D.dayForm.speed) * 100) + "% slower, with the same life. The game sends each row in a few bunches spread evenly over the day.</span></span><span>" + Math.round(ta + tb) + " runners worth</span></div>";
   ["rift_a", "rift_b"].forEach(function (r) {
     var list = d[r] || [], side = r === "rift_a" ? "a" : "b", dr = "day_" + side;
-    var closed = r === "rift_b" && w.night < D.rifts[1].opens;
+    var closed = w.night < opensOf(r);
     if (ghost) {
       h += '<div class="gcell day ' + side + ' ghost-row">' + list.map(function (e) { var c = CARD[e.enemy] || {name: e.enemy}; return '<div class="chip ' + cls(c) + '"><span class="tip ci" tabindex="0" data-card="' + e.enemy + '"><img src="' + ic("Enemies/" + e.enemy) + '" alt="' + esc(c.name) + '"></span><b>' + e.count + "</b></div>"; }).join("") + (list.length ? "" : '<span class="hint">nothing by day</span>') + "</div>";
       return;
@@ -353,7 +382,7 @@ function dayRow(w, wi, ghost) {
       h += '<div class="chip ' + cls(c) + '" data-w="' + wi + '" data-r="' + dr + '" data-e="' + ei + '"><span class="tip ci" tabindex="0" data-card="' + e.enemy + '"><img src="' + ic("Enemies/" + e.enemy) + '" alt="' + esc(c.name) + '"></span><button type="button" data-d="-1">&minus;</button><input type="number" min="0" value="' + e.count + '"><button type="button" data-d="1">+</button>' +
         '<button type="button" class="gr" data-gr="1" aria-label="bunches over the day, click to change">in ' + (e.groups || 2) + '</button><button type="button" class="x" data-x="1">x</button></div>';
     });
-    if (!list.length) h += '<span class="hint">' + (closed ? "closed" : "nothing by day, drop cards here") + "</span>";
+    if (!list.length) h += '<span class="hint">' + (closed ? closedWord(r) : "nothing by day, drop cards here") + "</span>";
     h += '<button type="button" class="place">+ place</button></div>';
   });
   return h;
@@ -362,7 +391,7 @@ function dayRow(w, wi, ghost) {
 function drawGrid() {
   var grown = grownNights(PREVIEW);
   maxThreat = Math.max.apply(null, waves.concat(grown).map(function (w) { return Math.max((threatOf(w.rift_a) + threatOf(w.rift_b)) * moonMul(w.night), threatOf(dayOf(w).rift_a || []) + threatOf(dayOf(w).rift_b || [])) * (w.strength || 1); }).concat([1]));
-  var h = '<div class="corner"></div><div class="head a">Rift A, west</div><div class="head b">Rift B, south east</div>';
+  var h = '<div class="corner"></div><div class="head a">Rift A, west' + (parkedOf("rift_a") ? " (parked)" : "") + '</div><div class="head b">Rift B, south east' + (parkedOf("rift_b") ? " (parked)" : "") + "</div>";
   waves.forEach(function (w, wi) {
     var mm = moonMul(w.night), ta = threatOf(w.rift_a) * mm, tb = threatOf(w.rift_b) * mm, last = wi === waves.length - 1;
     var fire = "";
@@ -377,19 +406,20 @@ function drawGrid() {
     h += '<span class="tip fire" tabindex="0">' + fire + '<span class="pop">The fire level you expect the player to have by this night. The player grows the fire with wood, so this is a guess you set. Click a flame to change it. The icons under it are the defences that level unlocks on this map.</span></span>';
     h += '<div class="unl">' + unl + '</div><div class="act" data-night="' + w.night + '"></div></div>';
     ["rift_a", "rift_b"].forEach(function (r) {
-      var closed = r === "rift_b" && w.night < D.rifts[1].opens;
+      var closed = w.night < opensOf(r);
       h += '<div class="cell ' + (r === "rift_a" ? "a" : "b") + (closed ? " closed" : "") + '" data-w="' + wi + '" data-r="' + r + '">' + copyBtn(wi, r);
       w[r].forEach(function (e, ei) {
         var c = CARD[e.enemy] || {name: e.enemy, threat: 1};
         h += '<div class="chip ' + cls(c) + '" data-w="' + wi + '" data-r="' + r + '" data-e="' + ei + '"><span class="tip ci" tabindex="0" data-card="' + e.enemy + '"><img src="' + ic("Enemies/" + e.enemy) + '" alt="' + esc(c.name) + '"></span>' + (c.boss ? '<span class="bn">' + esc(c.name) + "</span>" : "") + '<button type="button" data-d="-1">&minus;</button><input type="number" min="0" value="' + e.count + '"><button type="button" data-d="1">+</button>' +
           (c.boss ? '<button type="button" class="hp" data-hp="1" aria-label="boss strength, click to change">' + Math.round((e.hpScale || 1) * 100) + '%</button>' : "") + '<button type="button" class="x" data-x="1">x</button></div>';
       });
-      if (!w[r].length) h += '<span class="hint">' + (closed ? "the map opens it on night " + D.rifts[1].opens : "drop cards here") + "</span>";
+      if (!w[r].length) h += '<span class="hint">' + (closed ? closedWord(r) : "drop cards here") + "</span>";
       h += '<button type="button" class="place">+ place</button></div>';
     });
     h += '<div class="runs" data-night="' + w.night + '"></div>';
   });
   h += '<div class="addrow"><button type="button" id="grow">+ add a night by hand (the last one, &#215;' + growth.countGrowth + ', no boss)</button><button type="button" id="empty">+ add an empty night</button></div>';
+  h += drawParked();
   h += drawGrowth();
   grown.forEach(function (w) {
     var mm = moonMul(w.night), ta = threatOf(w.rift_a) * w.strength * mm, tb = threatOf(w.rift_b) * w.strength * mm;

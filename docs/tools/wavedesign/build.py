@@ -248,8 +248,9 @@ def build():
         "icons": icons, "measured": measured, "maxRing": abbey.get("maxRing", 3),
         "proposal": PROPOSAL, "why": PROPOSAL_WHY, "seasons": json.loads((CONTENT / "seasons.json").read_text()),
         "growthDefault": GROWTH_DEFAULT, "moonsDefault": MOONS_DEFAULT, "moonForms": moon_forms(), "dayForm": day_form(),
-        "rifts": [{"id": "rift_a", "name": "Rift A", "where": "west"}, {"id": "rift_b", "name": "Rift B", "where": "south east",
-                                                                           "opens": abbey["rifts"][1].get("opensNight", 0)}],
+        # When each rift first sends enemies: abbey.json's opensNight (18 Nov: the west sleeps until night 10, the south opens on 0).
+        "rifts": [{"id": r["id"], "name": "Rift " + r["id"][-1].upper(), "where": "west" if r["id"] == "rift_a" else "south east",
+                   "opens": r.get("opensNight", 0)} for r in abbey["rifts"]],
     }
     page = with_common((HERE / "page.html").read_text())
     page = page.replace("/*DATA*/", json.dumps(data, separators=(",", ":")))

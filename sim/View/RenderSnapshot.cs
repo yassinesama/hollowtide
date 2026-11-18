@@ -129,9 +129,8 @@ namespace Hollowtide.Bridge
         public float HolderSummonIn = -1f;
         public int HolderSummonKind = -1;
         public readonly bool[] RiftOpen = new bool[32], RiftVisible = new bool[32];
-        /// <summary>18 Nov: a rift asleep for the whole game (the easy difficulty): sends nothing, drawn dormant. Difficulty: "easy" or "normal".</summary>
+        /// <summary>18 Nov: a rift asleep until its first night (the map's opensNight): sends nothing, drawn dormant; it wakes with RiftWoke.</summary>
         public readonly bool[] RiftDormant = new bool[32];
-        public string Difficulty = "normal";
         public readonly List<(int enemy, int count)>[] RiftWave = NewWaves();
         static List<(int, int)>[] NewWaves() { var a = new List<(int, int)>[32]; for (int i = 0; i < a.Length; i++) a[i] = new List<(int, int)>(); return a; }
         public float OutpostSees = 14f;

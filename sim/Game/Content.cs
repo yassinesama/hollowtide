@@ -97,7 +97,7 @@ namespace Hollowtide.Game
     public sealed class MapMountain { public string Name; public Vec2[] Polygon; }
     /// <summary>A raised plateau: its top is ground, its edge a cliff walkable only on the ramps (segments on the edge).</summary>
     public sealed class MapPlateau { public string Name; public Vec2[] Polygon; public List<(Vec2 a, Vec2 b)> Ramps = new List<(Vec2, Vec2)>(); /** <summary>16 Nov: the slope's length, foot to top, in metres (the plateau's "slope": {"foot", "top"}); 0: Grid.RampRunMetres.</summary> */ [SaveAdded(8)] public float SlopeRun; }
-    public sealed class MapMarker { public string Name; public Vec2 Pos; public Dictionary<string, int> Reward = new Dictionary<string, int>(); /** <summary>15 Nov: a rift's portal width in tiles (rifts[].widthTiles), 0: the limits' portalWidthTiles.</summary> */ [SaveAdded(2)] public float WidthTiles; /** <summary>16 Nov, the abbey: a rift's first night (rifts[].opensNight); it sends nothing before. 0: from the start.</summary> */ [SaveAdded(4)] public int OpensNight; /** <summary>18 Nov: a rift that stays shut all game in easy (rifts[].easy false).</summary> */ [SaveAdded(17)] public bool ClosedInEasy; /** <summary>18 Nov: its first night in easy (rifts[].easyOpensNight), -1: OpensNight.</summary> */ [SaveAdded(18)] public int EasyOpensNight = -1; }
+    public sealed class MapMarker { public string Name; public Vec2 Pos; public Dictionary<string, int> Reward = new Dictionary<string, int>(); /** <summary>15 Nov: a rift's portal width in tiles (rifts[].widthTiles), 0: the limits' portalWidthTiles.</summary> */ [SaveAdded(2)] public float WidthTiles; /** <summary>16 Nov, the abbey: a rift's first night (rifts[].opensNight); it sends nothing before. 0: from the start.</summary> */ [SaveAdded(4)] public int OpensNight; }
 
     /// <summary>Things standing on the map from tick 0, for free (an equilibrium or showcase map).</summary>
     public sealed class Prebuilt
@@ -355,7 +355,7 @@ namespace Hollowtide.Game
                 }
             if (m.Plateaus.Count > 255) throw new ContentException("at most 255 plateaus on a map");
             if (j["rifts"] is JArray rifts)
-                foreach (JObject r in rifts) m.Rifts.Add(new MapMarker { Name = (string)r["id"], Pos = V(r["pos"]), WidthTiles = r["widthTiles"] != null ? (float)r["widthTiles"] : 0f, OpensNight = J.I(r, "opensNight", 0), ClosedInEasy = !J.B(r, "easy", true), EasyOpensNight = J.I(r, "easyOpensNight", -1) });
+                foreach (JObject r in rifts) m.Rifts.Add(new MapMarker { Name = (string)r["id"], Pos = V(r["pos"]), WidthTiles = r["widthTiles"] != null ? (float)r["widthTiles"] : 0f, OpensNight = J.I(r, "opensNight", 0) });
             if (j["ruins"] is JArray ruins)
                 foreach (JObject r in ruins) m.Ruins.Add(new MapMarker { Name = (string)r["id"], Pos = V(r["pos"]), Reward = J.ItemMap(r["reward"]) });
             if (j["startPile"] is JObject sp) m.StartPile = J.ItemMap(sp);
@@ -457,10 +457,6 @@ namespace Hollowtide.Game
         [SaveAdded(4)] public List<(int enemy, string rift, float hpScale)> Bosses;
         /// <summary>16 Nov (Yassine: "waves of monsters don't stop coming from the rift, during the day and the night"): the day before this night, each rift's rows ("day": {"byRift": ...}), whole day counts, groups spread over the day. Null: none.</summary>
         [SaveAdded(8)] public List<(string rift, WaveEntry row)> Day;
-        /// <summary>18 Nov: the night's "easy" block, its own byRift and day rows used instead in easy. Null: easy plays the night's rows.</summary>
-        [SaveAdded(18)] public List<(string rift, WaveEntry row)> EasyByRift, EasyDay;
-        public List<(string rift, WaveEntry row)> RiftRows(bool easy) => easy && EasyByRift != null ? EasyByRift : ByRift;
-        public List<(string rift, WaveEntry row)> DayRows(bool easy) => easy && EasyDay != null ? EasyDay : Day;
     }
 
     public sealed class WavesConfig
@@ -1182,20 +1178,6 @@ namespace Hollowtide.Game
             return w.Nights[0];
         }
 
-        static List<(string, WaveEntry)> RiftRowsOf(JObject br, Tables t, JObject enemies, string where)
-        {
-            var list = new List<(string, WaveEntry)>();
-            foreach (var rp in br.Properties())
-                if (rp.Value is JArray rows)
-                    foreach (JObject e in rows)
-                    {
-                        int ek = t.FindEnemy(J.S(e, "enemy"));
-                        if (ek < 0) { if (enemies?[J.S(e, "enemy")] == null) throw new ContentException($"{where} names unknown enemy {J.S(e, "enemy")}"); continue; }
-                        list.Add((rp.Name, new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0) }));
-                    }
-            return list;
-        }
-
         /// <summary>The night rows of one waves block. An enemy of a later ring is skipped when enemies knows it; with no enemies list every name must be in this build.</summary>
         static void ReadNights(JObject wv, Tables t, JObject enemies, WavesConfig into, string where)
         {
@@ -1216,11 +1198,6 @@ namespace Hollowtide.Game
                                     if (ek < 0) { if (enemies?[J.S(e, "enemy")] == null) throw new ContentException($"{where} names unknown enemy {J.S(e, "enemy")}"); continue; }
                                     nw.ByRift.Add((rp.Name, new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0) }));
                                 }
-                    }
-                    if (n["easy"] is JObject ez)
-                    {
-                        nw.EasyByRift = ez["byRift"] is JObject ebr ? RiftRowsOf(ebr, t, enemies, where) : null;
-                        nw.EasyDay = ez["day"] is JObject ed && ed["byRift"] is JObject edb ? RiftRowsOf(edb, t, enemies, where) : null;
                     }
                     if (n["day"] is JObject day && day["byRift"] is JObject dbr)
                     {

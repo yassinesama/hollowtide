@@ -509,6 +509,7 @@ namespace Hollowtide.Game
         BuildQueueDropped = 132,   // Pos the spot: an order that can no longer go (the pile, the spot taken); Sim.LastQueueDropReason says why
         NightCapped = 129,         // 16 Nov, rules 19: Id the night, Kind how many enemies were still out when it reached its cap (a finding: State.CapSurvivors lists them)
         NightEnded = 126,          // 16 Nov (night trials): Id the night, Kind its attempt (1 the first), Other 1 when lost; State.NightResult holds the rest
+        RiftWoke = 144,            // 18 Nov: Id the rift, Kind the side it lies on (0 north, 1 east, 2 south, 3 west), Other its first night, Pos the rift: a sleeping rift wakes at that night's dawn
         AdviceFired = 143,         // 18 Nov: Id the index into Sim.AdviceIds, Kind the side it comes from (0 north, 1 east, 2 south, 3 west; -1 none), Pos the place (the hearthfire when none); once a game each
         GateFlipped = 141,         // 17 Nov: Id the gate, Kind 1 now open, 0 now closed, Pos the gate
         FilterSet = 142,           // 17 Nov: Id the filter, Kind the item it now turns aside (-1: none), Pos the filter

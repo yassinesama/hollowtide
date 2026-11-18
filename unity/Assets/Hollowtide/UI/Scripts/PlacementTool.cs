@@ -1144,7 +1144,7 @@ namespace Hollowtide.UI
         }
 
         // A junction with a front (belt_overflow, 8 Nov): south at rotation 0, the side a maker gives out of, turned clockwise by R.
-        bool HasFront => Row != null && Row.kind == "belt_overflow";
+        bool HasFront => Row != null && LeverPlan.HasFront(Row.kind);   // the belt switch too (17 Nov)
         public static readonly Color FrontGold = new Color(1f, 0.8f, 0.25f, 0.95f);
 
         static readonly Color ChangedGhost = new Color(0.75f, 1f, 0.75f, 0.4f);

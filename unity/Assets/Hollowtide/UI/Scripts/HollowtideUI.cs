@@ -505,6 +505,7 @@ namespace Hollowtide.UI
             selection.OnEdit = EditSelected;
             selection.OnFind = p => OnMinimapGo?.Invoke(p);   // the camera pans there, as a minimap click does
             selection.OnPick = OpenPickMenu;
+            selection.Order = (cmd, at) => Send(cmd, at);
             selection.OnUpgrade = id =>
             {
                 // A gate steps up in place through the wall command; a building upgrades.
@@ -1536,7 +1537,7 @@ namespace Hollowtide.UI
             {
                 if (b.wrecked) continue;
                 var row = Catalog.Row(b.kind);
-                bool overflow = b.kind == "belt_overflow";
+                bool overflow = LeverPlan.HasFront(b.kind);
                 bool focus = b == hoverBuilding || (!selection.SelectedIsUnit && b.id == selection.SelectedId);
                 bool show = all || focus;
                 if (!show || (IsSeen != null && !IsSeen(b.pos))) continue;
@@ -1553,7 +1554,7 @@ namespace Hollowtide.UI
 
         // The overflow junction's first way, the side he set with R, as the same yellow arrow the placement ghost shows (16 Nov,
         // Yassine: "the yellow says that"), on the hovered or selected junction; its other ways out stay blue out arrows.
-        static int FrontAngle(UiBuilding b) => SideMath.SimToAngle((2 + ((b.rotation / 90) % 4 + 4) % 4) % 4);   // south (sim side 2) at rotation 0
+        static int FrontAngle(UiBuilding b) => SideMath.SimToAngle(b.liveSide >= 0 ? b.liveSide : (2 + ((b.rotation / 90) % 4 + 4) % 4) % 4);   // south (sim side 2) at rotation 0
         void FrontArrow(UiBuilding b, float size)
         {
             int front = FrontAngle(b);
@@ -1644,6 +1645,15 @@ namespace Hollowtide.UI
             if (input.leftDown)
             {
                 hero.CloseLoadMenu();
+                // Tying a lever (17 Nov): the next click on a switch sends the rope; any other click stops.
+                if (selection.LinkingLever != 0)
+                {
+                    int lv = selection.LinkingLever;
+                    selection.LinkingLever = 0;
+                    var sw = hit.kind == Picked.Kind.Building ? s.buildings.Find(x => x.id == hit.id) : null;
+                    if (sw != null) Send(new LinkLever { lever = lv, sw = sw.id }, sw.pos);
+                    return;
+                }
                 if (OrderClick(input, hit, ground.Value, s)) return;
                 group.Clear();
                 heroPicked = false;

@@ -45,6 +45,13 @@ namespace Hollowtide.UI
         // A button's errand when distance is all that says no: what to send and where the hero walks.
         class Walk { public UiCommand cmd; public Vector2 at, stop; }
         Walk dismantleWalk, upgradeWalk, rebuildWalk;
+        // The lever and the belt switch (17 Nov): Pull (L) sends the hero, Tie waits for a click on a switch, Cut drops a rope.
+        readonly Button leverButton, linkButton;
+        readonly Text leverText, linkText;
+        public int LinkingLever;
+        public System.Action<UiCommand, Vector2> Order;
+        UiCommand leverCmd, linkCmd;
+        Vector2 leverAt;
 
         // too_far from the game: the button greys and a click says "The hero needs to be closer" (13 Nov, Yassine: the
         // "walk 40 m" on the button changed at every step he took). No distance in the words any more (words stays null).
@@ -195,6 +202,13 @@ namespace Hollowtide.UI
             upgrade.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 44), new Vector2(-24, 28));
             upgradeText = upgrade.GetComponentInChildren<Text>();
             CardKeys.Bind(upgrade, CardKeyPlan.Upgrade);
+            leverButton = UiKit.Button("lever", t, "Pull", 13, () => { if (leverCmd != null) Order?.Invoke(leverCmd, leverAt); });
+            leverButton.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(6, 44), new Vector2(-18, 28));
+            leverText = leverButton.GetComponentInChildren<Text>();
+            CardKeys.Bind(leverButton, CardKeyPlan.Lever);
+            linkButton = UiKit.Button("link", t, LeverPlan.Link, 13, () => { if (linkCmd != null) { Order?.Invoke(linkCmd, leverAt); return; } LinkingLever = LinkingLever == SelectedId ? 0 : SelectedId; });
+            linkButton.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(-6, 44), new Vector2(-18, 28));
+            linkText = linkButton.GetComponentInChildren<Text>();
             dismantleText = d.GetComponentInChildren<Text>();
             rebuild = UiKit.Button("rebuild", t, "Rebuild", 13, () => { if (rebuildWalk != null) { OnTooFar?.Invoke(rebuildWalk.at); Go(rebuildWalk); return; } onRebuild(); });
             rebuild.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 10), new Vector2(180, 28));
@@ -266,6 +280,10 @@ namespace Hollowtide.UI
             edit.SetActive(false);
             keep.SetActive(false);
             upgrade.gameObject.SetActive(false);
+            leverButton.gameObject.SetActive(false);
+            linkButton.gameObject.SetActive(false);
+            leverCmd = linkCmd = null;
+            if (LinkingLever != SelectedId) LinkingLever = 0;
             pickRow.gameObject.SetActive(false);
             dismantleWalk = upgradeWalk = rebuildWalk = null;
             find.SetActive(false);
@@ -505,6 +523,33 @@ namespace Hollowtide.UI
                     upgrade.interactable = canUp;
                     upgrade.gameObject.SetActive(true);
                     upgradeH = 34f;   // the button sits above the bottom row
+                }
+                // A lever: Pull and Tie to a switch. A switch: whether a lever turns it, and Cut the rope.
+                if (b.lever || b.liveSide >= 0)
+                {
+                    leverAt = b.pos;
+                    if (b.lever)
+                    {
+                        int tied = 0;
+                        foreach (var o in s.buildings) if (o.leverId == b.id) tied++;
+                        info.text += "\n" + LeverPlan.LeverLine(b.pulled, tied);
+                        bool going = s.heroPullingLever == b.id;
+                        leverCmd = new PullLever { lever = b.id };
+                        var pull = Check?.Invoke(leverCmd);
+                        bool canPull = pull == null || pull.Value.ok;
+                        leverText.text = canPull ? LeverPlan.PullLabel(b.pulled, going) : catalog.ReasonText(pull.Value.reason);
+                        leverButton.interactable = canPull && !going;
+                        leverButton.gameObject.SetActive(true);
+                        linkText.text = LinkingLever == b.id ? "Click a switch" : LeverPlan.Link;
+                        if (LinkingLever == b.id) hint.text = LeverPlan.LinkHint;
+                    }
+                    else
+                    {
+                        info.text += "\n" + LeverPlan.SwitchLine(b.leverId);
+                        if (b.leverId != 0) { linkCmd = new UnlinkLever { sw = b.id }; linkText.text = LeverPlan.Cut; }
+                    }
+                    linkButton.gameObject.SetActive(b.lever || b.leverId != 0);
+                    upgradeH = 34f;
                 }
                 // One line on why: the idle reason when it does nothing (11 Nov night), else the light's words.
                 var why = StuckWords?.Invoke(b) ?? LightWords.IdleLine(b.idle, b.holdFire) ?? LightWords.Text(b.light, b.lightReason, b.kind);

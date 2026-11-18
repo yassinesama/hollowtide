@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hollowtide Map Designer</title>
+<style>
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:#12151c;color:#e6e9ef;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:0 max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+h1{font-size:20px;margin:0}
+button,select,input{font:inherit;color:#e6e9ef;background:#262c38;border:1px solid #3a4252;border-radius:8px;padding:6px 10px}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.bar{position:sticky;top:0;z-index:30;background:#12151c;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #262c38}
+.bar .grow{flex:1}
+.lnk{color:#e6e9ef;text-decoration:none;background:#1e3a5f;border:1px solid #3b82f6;border-radius:8px;padding:6px 12px;font-weight:600}
+.go{background:#14532d;border-color:#22c55e;font-weight:700}
+.pill{border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:#262c38;color:#cbd5e1}
+.pill.ok{background:#14532d;color:#bbf7d0}.pill.err{background:#7f1d1d;color:#fecaca}.pill.warn{background:#713f12;color:#fde68a}
+.wrap{display:flex;gap:14px;align-items:flex-start;margin-top:12px}
+.tools{display:flex;flex-direction:column;gap:10px;width:200px;flex:none}
+.brushes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.brush{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;font-size:12px;border-radius:10px}
+.brush svg{width:40px;height:40px}
+.brush.on{outline:3px solid #facc15;background:#3a3420}
+.sizes{display:flex;gap:6px}
+.sizes button{flex:1;padding:6px 0}
+.sizes button.on{outline:3px solid #facc15}
+.row2{display:flex;gap:6px}
+.row2 button{flex:1}
+.board{flex:1;min-width:0}
+canvas{display:block;width:100%;max-width:1080px;height:auto;border-radius:8px;touch-action:none;cursor:crosshair;background:#000}
+.roads{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.road{display:flex;align-items:center;gap:8px;background:#1b2029;border:1px solid #2c3442;border-radius:10px;padding:6px 10px}
+.road .sw{width:14px;height:14px;border-radius:4px}
+.road b{font-size:18px}
+.road.bad{border-color:#ef4444;background:#3b1414}
+.road.bad b{color:#fca5a5}
+.road .sub{font-size:12px;color:#aab3c2}
+.under{font-size:12px;color:#aab3c2;margin-top:6px;min-height:18px}
+.msg{margin-top:8px;font-size:13px}
+.msg div{padding:2px 0}
+.msg .err{color:#fca5a5}
+.tip{position:relative;cursor:help;border-bottom:1px dotted #64748b}
+.tip .pop{display:none;position:absolute;left:0;top:100%;z-index:40;width:260px;background:#0b0e13;border:1px solid #3a4252;border-radius:8px;padding:8px;font-size:12px;font-weight:400;color:#e6e9ef;line-height:1.4}
+.tip:hover .pop,.tip:focus .pop{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:#aab3c2;margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+@media (max-width:760px){
+ .wrap{flex-direction:column}
+ .tools,.board{width:100%}
+ .brushes{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .bar input{width:9em}
+ .brush svg{width:30px;height:30px}
+ .tip .pop{position:fixed;left:8px;right:8px;top:auto;bottom:8px;width:auto}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+ <h1>Map designer</h1>
+ <a class="lnk" href="/">Waves</a>
+ <span class="grow"></span>
+ <label class="tip" tabindex="0">Name <input id="name" size="14" maxlength="40"><span class="pop">The map's name: small letters, digits and hyphens, like "two-passes". Saving under a name that exists replaces that map.</span></label>
+ <select id="open"><option value="">Open a saved map</option></select>
+ <select id="from"><option value="">Start from a game map</option></select>
+ <button id="save">Save</button>
+ <button id="build" class="go">Build</button>
+ <span id="state" class="pill">nothing yet</span>
+</div>
+<div class="wrap">
+ <div class="tools">
+  <div class="brushes" id="brushes"></div>
+  <div><span class="tip" tabindex="0">Brush size<span class="pop">How many tiles wide the brush paints. 1 tile is 1 metre; the base is 6 by 6 tiles.</span></span></div>
+  <div class="sizes" id="sizes"></div>
+  <div class="row2"><button id="undo">Undo</button></div>
+  <div class="legend" id="legend"></div>
+ </div>
+ <div class="board">
+  <div class="roads" id="roads"></div>
+  <canvas id="cv"></canvas>
+  <div class="under" id="under">Pick a brush and paint on the map.</div>
+  <div class="msg" id="msg"></div>
+ </div>
+</div>
+<script>
+var D = /*DATA*/;
+var CELL = 10;
+var BRUSHES = [
+ {k: "#", name: "Mountain", col: "#5b5662", tip: "Rock nobody can walk through. Use it to wall the map and shape the ways in."},
+ {k: ".", name: "Flat", col: "#3d5c36", tip: "Open ground. Enemies walk on it and you can build on it."},
+ {k: "^", name: "High", col: "#8a7848", tip: "Raised ground, a plateau. Walkers cannot climb its edge: they get up and down only by a ramp."},
+ {k: "/", name: "Ramp", col: "#c7a560", tip: "The slope up to raised ground. Paint it on the edge of a plateau, touching flat ground."},
+ {k: "T", name: "Forest", col: "#1d6b3c", tip: "Trees, one a tile. Walkers go round them; the hero chops them for wood."},
+ {k: "s", name: "Stone", col: "#9aa4ae", tip: "A stone spot to quarry. One patch of touching tiles is one quarry, bigger with more tiles."},
+ {k: "i", name: "Iron", col: "#b0603a", tip: "An iron ore spot. One patch of touching tiles is one mine, bigger with more tiles."},
+ {k: "c", name: "Coal", col: "#2b2b30", tip: "A coal spot. One patch of touching tiles is one mine, bigger with more tiles."},
+ {k: "u", name: "Copper", col: "#d08a4a", tip: "A copper spot. One patch of touching tiles is one mine, bigger with more tiles."},
+ {k: "base", name: "Base", col: "#facc15", tip: "Your fire and camp, 6 by 6 tiles. There is one: a click moves it."},
+ {k: "rift", name: "Rift", col: "#a855f7", tip: "Where enemies come from, with dead soil round it where nothing can be built. A click adds one; a click on a rift removes it."},
+ {k: "erase", name: "Erase", col: "#3d5c36", tip: "Back to flat ground. A click on a rift removes the rift."}
+];
+var ROAD_COLS = ["#f472b6", "#38bdf8", "#facc15", "#4ade80", "#fb923c", "#e879f9"];
+var DEAD_COL = "rgba(120,60,140,0.38)";
+var REACH = 3, WOOD_REACH = 25;
+var colOf = {};
+BRUSHES.forEach(function (b) { if (b.k.length === 1) colOf[b.k] = b.col; });
+
+var W = 0, H = 0, cells = [], base = [0, 0], rifts = [], name = "", dirty = false, undo = [];
+var brush = "#", size = 3;
+var cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+var roads = [];
+
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
+
+function svgOf(b) {
+ var c = b.col, s = '<svg viewBox="0 0 40 40">';
+ if (b.k === "c") c = "#111114";
+ if (b.k === "#") s += '<rect width="40" height="40" rx="6" fill="#2a2d33"/><path d="M3 34 L14 12 L20 22 L27 8 L37 34 Z" fill="' + c + '"/><path d="M27 8 L31 16 L24 16 Z" fill="#d6d3dc"/>';
+ else if (b.k === ".") s += '<rect width="40" height="40" rx="6" fill="' + c + '"/><path d="M8 28 l2 -5 l2 5 M22 18 l2 -5 l2 5 M28 32 l2 -5 l2 5" stroke="#6fa35f" stroke-width="2" fill="none"/>';
+ else if (b.k === "^") s += '<rect width="40" height="40" rx="6" fill="#3d5c36"/><path d="M4 30 L4 16 L36 16 L36 30 Z" fill="' + c + '"/><path d="M4 16 L36 16" stroke="#e8d9a8" stroke-width="2"/><path d="M4 30 L36 30" stroke="#2a2416" stroke-width="3"/>';
+ else if (b.k === "/") s += '<rect width="40" height="40" rx="6" fill="#3d5c36"/><path d="M4 34 L24 14 L36 14 L36 34 Z" fill="' + c + '"/><path d="M10 30 L14 26 M15 25 L19 21 M20 20 L24 16" stroke="#6b5420" stroke-width="2"/>';
+ else if (b.k === "T") s += '<rect width="40" height="40" rx="6" fill="#26472a"/><circle cx="13" cy="15" r="8" fill="' + c + '"/><circle cx="27" cy="22" r="9" fill="#2a8a4d"/><rect x="25" y="29" width="4" height="7" fill="#6b4423"/><rect x="11" y="21" width="4" height="7" fill="#6b4423"/>';
+ else if (b.k === "s") s += '<rect width="40" height="40" rx="6" fill="#3d5c36"/><path d="M6 32 L12 18 L24 14 L34 24 L32 34 Z" fill="' + c + '"/><path d="M12 18 L20 26 L34 24 M20 26 L18 34" stroke="#5e6670" stroke-width="2" fill="none"/>';
+ else if (b.k === "i" || b.k === "c" || b.k === "u") s += '<rect width="40" height="40" rx="6" fill="#3d5c36"/><path d="M6 32 L12 18 L24 14 L34 24 L32 34 Z" fill="#7d858e"/><circle cx="16" cy="24" r="3.5" fill="' + c + '"/><circle cx="26" cy="22" r="3" fill="' + c + '"/><circle cx="22" cy="30" r="2.5" fill="' + c + '"/>';
+ else if (b.k === "base") s += '<rect width="40" height="40" rx="6" fill="#3d5c36"/><rect x="6" y="6" width="28" height="28" fill="none" stroke="' + c + '" stroke-width="3" stroke-dasharray="5 3"/><path d="M20 10 C27 18 26 26 20 30 C14 26 13 18 20 10 Z" fill="#f97316"/><path d="M20 18 C23 22 23 26 20 28 C17 26 17 22 20 18 Z" fill="#fde047"/>';
+ else if (b.k === "rift") s += '<rect width="40" height="40" rx="6" fill="#3d5c36"/><circle cx="20" cy="20" r="16" fill="' + DEAD_COL + '"/><ellipse cx="20" cy="20" rx="6" ry="11" fill="#1a0b24" stroke="' + c + '" stroke-width="3"/>';
+ else s += '<rect width="40" height="40" rx="6" fill="#262c38"/><path d="M8 26 L22 10 L32 20 L20 32 L12 32 Z" fill="#f1a7b5"/><path d="M8 26 L14 20 L24 30 L20 32 L12 32 Z" fill="#cbd5e1"/>';
+ return s + "</svg>";
+}
+
+function drawTools() {
+ document.getElementById("brushes").innerHTML = BRUSHES.map(function (b) {
+  return '<button class="brush tip' + (b.k === brush ? " on" : "") + '" data-b="' + esc(b.k) + '">' + svgOf(b) + esc(b.name) + '<span class="pop">' + esc(b.tip) + "</span></button>";
+ }).join("");
+ document.getElementById("sizes").innerHTML = [1, 3, 5, 9].map(function (n) {
+  return '<button data-s="' + n + '"' + (n === size ? ' class="on"' : "") + ">" + n + "</button>";
+ }).join("");
+ document.getElementById("undo").disabled = !undo.length;
+}
+document.getElementById("legend").innerHTML =
+ '<span><i style="background:#f472b6"></i>road from a rift</span><span><i style="background:' + DEAD_COL + '"></i>dead soil</span><span><i style="background:rgba(250,204,21,.35)"></i>buildable by a road</span>';
+
+document.getElementById("brushes").addEventListener("click", function (e) {
+ var b = e.target.closest("[data-b]"); if (!b) return; brush = b.dataset.b; drawTools();
+});
+document.getElementById("sizes").addEventListener("click", function (e) {
+ var b = e.target.closest("[data-s]"); if (!b) return; size = +b.dataset.s; drawTools();
+});
+
+// Tiles: index i = r * W + c; row 0 is the north edge. A tile's centre is x = -W/2 + c + 0.5, y = H/2 - r - 0.5.
+function posOf(c, r) { return [-W / 2 + c + 0.5, H / 2 - r - 0.5]; }
+function tileOf(p) { return [Math.floor(p[0] + W / 2), Math.floor(H / 2 - p[1])]; }
+function baseTiles() {   // the 6 by 6 square round the base's centre (a tile corner)
+ var cx = Math.round(base[0] + W / 2), ry = Math.round(H / 2 - base[1]), out = [];
+ for (var r = ry - 3; r < ry + 3; r++) for (var c = cx - 3; c < cx + 3; c++) if (c >= 0 && r >= 0 && c < W && r < H) out.push(r * W + c);
+ return out;
+}
+
+function snapshot() { return {cells: cells.slice(), base: base.slice(), rifts: JSON.parse(JSON.stringify(rifts))}; }
+function pushUndo() { undo.push(snapshot()); if (undo.length > 60) undo.shift(); drawTools(); }
+function setDirty(v) {
+ dirty = v;
+ var s = document.getElementById("state");
+ s.className = "pill " + (v ? "warn" : "ok"); s.textContent = v ? "not saved" : "saved";
+}
+
+function load(d) {
+ W = d.width; H = d.height; cells = d.rows.join("").split(""); base = d.base.slice();
+ rifts = d.rifts.map(function (r) { return {id: r.id, pos: r.pos.slice(), deadRadius: r.deadRadius || 10, widthTiles: r.widthTiles || 12, opensNight: r.opensNight || 0}; });
+ name = d.name || ""; document.getElementById("name").value = name;
+ cv.width = W * CELL; cv.height = H * CELL; undo = []; drawTools(); redraw();
+}
+function design() {
+ var rows = [];
+ for (var r = 0; r < H; r++) rows.push(cells.slice(r * W, r * W + W).join(""));
+ return {version: 1, name: document.getElementById("name").value.trim(), from: "designer", width: W, height: H, rows: rows,
+  base: base, rifts: rifts, keep: {waves: "abbey"}};
+}
+
+// Painting
+var painting = false, last = -1;
+function cellAt(e) {
+ var b = cv.getBoundingClientRect();
+ var c = Math.floor((e.clientX - b.left) / b.width * W), r = Math.floor((e.clientY - b.top) / b.height * H);
+ return c >= 0 && r >= 0 && c < W && r < H ? [c, r] : null;
+}
+function riftNear(c, r) {
+ for (var i = 0; i < rifts.length; i++) { var t = tileOf(rifts[i].pos); if (Math.abs(t[0] - c) <= 3 && Math.abs(t[1] - r) <= 3) return i; }
+ return -1;
+}
+function nextRiftId() {
+ for (var i = 0; i < 26; i++) { var id = "rift_" + String.fromCharCode(97 + i); if (!rifts.some(function (x) { return x.id === id; })) return id; }
+ return "rift_" + rifts.length;
+}
+function paintAt(c, r) {
+ var ch = brush === "erase" ? "." : brush, h = Math.floor(size / 2);
+ for (var y = r - h; y <= r - h + size - 1; y++) for (var x = c - h; x <= c - h + size - 1; x++)
+  if (x >= 0 && y >= 0 && x < W && y < H) cells[y * W + x] = ch;
+}
+function click(c, r) {   // base and rift brushes act once a press
+ if (brush === "base") { base = [-W / 2 + c, H / 2 - r]; return; }
+ var i = riftNear(c, r);
+ if (brush === "rift") { if (i >= 0) rifts.splice(i, 1); else if (rifts.length < 6) rifts.push({id: nextRiftId(), pos: posOf(c, r), deadRadius: 10, widthTiles: 12, opensNight: 0}); return; }
+ if (brush === "erase" && i >= 0) { rifts.splice(i, 1); return; }
+}
+cv.addEventListener("pointerdown", function (e) {
+ var t = cellAt(e); if (!t || !W) return;
+ pushUndo(); painting = true; cv.setPointerCapture(e.pointerId);
+ if (brush === "base" || brush === "rift" || (brush === "erase" && riftNear(t[0], t[1]) >= 0)) { click(t[0], t[1]); painting = false; }
+ else { paintAt(t[0], t[1]); last = t[1] * W + t[0]; }
+ setDirty(true); redraw();
+});
+cv.addEventListener("pointermove", function (e) {
+ var t = cellAt(e);
+ if (t) {
+  var i = t[1] * W + t[0], p = posOf(t[0], t[1]);
+  var b = BRUSHES.filter(function (x) { return x.k === cells[i]; })[0];
+  document.getElementById("under").textContent = "x " + p[0] + ", y " + p[1] + ": " + (b ? b.name.toLowerCase() : "") + (deadAt(t[0], t[1]) ? ", dead soil" : "");
+ }
+ if (!painting || !t) return;
+ var i2 = t[1] * W + t[0]; if (i2 === last) return; last = i2;
+ paintAt(t[0], t[1]); redraw();
+});
+function stop() { painting = false; last = -1; }
+cv.addEventListener("pointerup", stop); cv.addEventListener("pointercancel", stop);
+document.getElementById("undo").addEventListener("click", function () {
+ var s = undo.pop(); if (!s) return; cells = s.cells; base = s.base; rifts = s.rifts; setDirty(true); drawTools(); redraw();
+});
+document.addEventListener("keydown", function (e) {
+ if ((e.metaKey || e.ctrlKey) && e.key === "z") { e.preventDefault(); document.getElementById("undo").click(); }
+});
+
+function deadAt(c, r) {
+ var p = posOf(c, r);
+ return rifts.some(function (x) { return Math.hypot(p[0] - x.pos[0], p[1] - x.pos[1]) <= x.deadRadius; });
+}
+
+// Roads: the shortest walk from every tile to the base (8 ways, a diagonal 1.41 and only past two open sides), the
+// game's rules from content/terrain.py: rock and trees block; a step between raised and low ground needs a ramp.
+function walk() {
+ var N = W * H, dist = new Float64Array(N).fill(Infinity), isBase = new Uint8Array(N);
+ var heap = [];
+ function push(d, i) { heap.push([d, i]); var k = heap.length - 1; while (k > 0) { var p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; var t = heap[p]; heap[p] = heap[k]; heap[k] = t; k = p; } }
+ function pop() { var top = heap[0], end = heap.pop(); if (heap.length) { heap[0] = end; var k = 0; for (;;) { var l = 2 * k + 1, r = l + 1, m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; var t = heap[m]; heap[m] = heap[k]; heap[k] = t; k = m; } } return top; }
+ baseTiles().forEach(function (i) { isBase[i] = 1; dist[i] = 0; push(0, i); });
+ function open(i) { var ch = cells[i]; return isBase[i] || (ch !== "#" && ch !== "T"); }
+ function high(i) { return !isBase[i] && (cells[i] === "^" || cells[i] === "/"); }
+ function stepOk(a, b) { return high(a) === high(b) || cells[a] === "/" || cells[b] === "/"; }
+ var D8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [-1, -1, 1.4142]];
+ while (heap.length) {
+  var top = pop(), d = top[0], i = top[1];
+  if (d > dist[i]) continue;
+  var c = i % W, r = (i - c) / W;
+  for (var k = 0; k < 8; k++) {
+   var nc = c + D8[k][0], nr = r + D8[k][1];
+   if (nc < 0 || nr < 0 || nc >= W || nr >= H) continue;
+   var j = nr * W + nc;
+   if (!open(j) || !stepOk(i, j)) continue;
+   if (D8[k][2] > 1) { var a = r * W + nc, b = nr * W + c; if (!open(a) || !open(b) || !stepOk(i, a) || !stepOk(i, b) || !stepOk(a, j) || !stepOk(b, j)) continue; }
+   var nd = d + D8[k][2];
+   if (nd < dist[j]) { dist[j] = nd; push(nd, j); }
+  }
+ }
+ roads = rifts.map(function (rf, n) {
+  var t = tileOf(rf.pos), best = -1, bd = Infinity;
+  for (var r = t[1] - 3; r <= t[1] + 3; r++) for (var c = t[0] - 3; c <= t[0] + 3; c++) {   // the rift's tile, or the nearest open one
+   if (c < 0 || r < 0 || c >= W || r >= H) continue;
+   var j = r * W + c, off = Math.abs(c - t[0]) + Math.abs(r - t[1]);
+   if (dist[j] < Infinity && (best < 0 || off < bd || (off === bd && dist[j] < dist[best]))) { best = j; bd = off; }
+  }
+  var road = {id: rf.id, col: ROAD_COLS[n % ROAD_COLS.length], ok: best >= 0, path: [], tiles: 0, build: 0};
+  if (!road.ok) return road;
+  road.tiles = dist[best];
+  var i = best, guard = 0;
+  while (i >= 0 && !isBase[i] && guard++ < N) {   // downhill on the distances, the same moves the walk allowed
+   road.path.push(i);
+   var c = i % W, r = (i - c) / W, nxt = -1, nd = dist[i];
+   for (var k = 0; k < 8; k++) {
+    var nc = c + D8[k][0], nr = r + D8[k][1]; if (nc < 0 || nr < 0 || nc >= W || nr >= H) continue;
+    var j = nr * W + nc;
+    if (dist[j] + D8[k][2] <= dist[i] + 1e-6 && dist[j] < nd && stepOk(i, j)) { nd = dist[j]; nxt = j; }
+   }
+   i = nxt;
+  }
+  if (i >= 0) road.path.push(i);
+  return road;
+ });
+ // Ground you can build on by each road: flat, not dead soil, not the road itself or the base, within REACH tiles of it.
+ var onRoad = new Uint8Array(N); roads.forEach(function (rd) { rd.path.forEach(function (i) { onRoad[i] = 1; }); });
+ var buildable = new Uint8Array(N);
+ roads.forEach(function (rd) {
+  var seen = {};
+  rd.path.forEach(function (i) {
+   var c = i % W, r = (i - c) / W;
+   for (var y = r - REACH; y <= r + REACH; y++) for (var x = c - REACH; x <= c + REACH; x++) {
+    if (x < 0 || y < 0 || x >= W || y >= H) continue;
+    var j = y * W + x;
+    if (seen[j] || onRoad[j] || isBase[j] || cells[j] !== "." || deadAt(x, y)) continue;
+    seen[j] = 1; buildable[j] = 1; rd.build++;
+   }
+  });
+ });
+ var trees = 0, bc = Math.round(base[0] + W / 2), br = Math.round(H / 2 - base[1]);
+ for (var j = 0; j < N; j++) if (cells[j] === "T") { var c = j % W, r = (j - c) / W; if (Math.hypot(c + 0.5 - bc, r + 0.5 - br) <= WOOD_REACH) trees++; }
+ return {buildable: buildable, trees: trees};
+}
+
+function redraw() {
+ if (!W) return;
+ var a = walk();
+ ctx.clearRect(0, 0, cv.width, cv.height);
+ for (var i = 0; i < cells.length; i++) {
+  var c = i % W, r = (i - c) / W, ch = cells[i];
+  ctx.fillStyle = colOf[ch] || "#3d5c36";
+  ctx.fillRect(c * CELL, r * CELL, CELL, CELL);
+  if (ch === "T") { ctx.fillStyle = "#2a8a4d"; ctx.beginPath(); ctx.arc(c * CELL + CELL / 2, r * CELL + CELL / 2, CELL * 0.38, 0, 7); ctx.fill(); }
+  else if (ch === "/") { ctx.strokeStyle = "#6b5420"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(c * CELL + 2, r * CELL + CELL - 2); ctx.lineTo(c * CELL + CELL - 2, r * CELL + 2); ctx.stroke(); }
+  else if (ch === "i" || ch === "c" || ch === "u") { ctx.fillStyle = "#7d858e"; ctx.fillRect(c * CELL, r * CELL, CELL, CELL); ctx.fillStyle = colOf[ch]; ctx.beginPath(); ctx.arc(c * CELL + CELL / 2, r * CELL + CELL / 2, CELL * 0.3, 0, 7); ctx.fill(); }
+  if (a.buildable[i]) { ctx.fillStyle = "rgba(250,204,21,.22)"; ctx.fillRect(c * CELL, r * CELL, CELL, CELL); }
+ }
+ // A thin dark edge where raised ground meets low ground: the cliff walkers cannot climb.
+ ctx.fillStyle = "#1b1710";
+ for (var i2 = 0; i2 < cells.length; i2++) {
+  var hi = cells[i2] === "^"; if (!hi) continue;
+  var c2 = i2 % W, r2 = (i2 - c2) / W;
+  [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+   var x = c2 + d[0], y = r2 + d[1]; if (x < 0 || y < 0 || x >= W || y >= H) return;
+   var o = cells[y * W + x]; if (o === "^" || o === "/" || o === "#") return;
+   ctx.fillRect(c2 * CELL + (d[0] > 0 ? CELL - 2 : 0), r2 * CELL + (d[1] > 0 ? CELL - 2 : 0), d[0] ? 2 : CELL, d[1] ? 2 : CELL);
+  });
+ }
+ rifts.forEach(function (rf) {
+  var t = tileOf(rf.pos);
+  ctx.fillStyle = DEAD_COL; ctx.beginPath(); ctx.arc((t[0] + 0.5) * CELL, (t[1] + 0.5) * CELL, rf.deadRadius * CELL, 0, 7); ctx.fill();
+ });
+ roads.forEach(function (rd) {
+  if (!rd.path.length) return;
+  ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 7; ctx.lineJoin = "round"; ctx.beginPath();
+  rd.path.forEach(function (i, n) { var c = i % W, r = (i - c) / W; ctx[n ? "lineTo" : "moveTo"]((c + 0.5) * CELL, (r + 0.5) * CELL); });
+  ctx.stroke(); ctx.strokeStyle = rd.col; ctx.lineWidth = 4; ctx.stroke();
+ });
+ var bt = baseTiles();
+ if (bt.length) {
+  var c0 = bt[0] % W, r0 = (bt[0] - c0) / W;
+  ctx.fillStyle = "rgba(250,204,21,.25)"; ctx.fillRect(c0 * CELL, r0 * CELL, 6 * CELL, 6 * CELL);
+  ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3; ctx.strokeRect(c0 * CELL, r0 * CELL, 6 * CELL, 6 * CELL);
+  ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.arc((c0 + 3) * CELL, (r0 + 3) * CELL, CELL * 1.2, 0, 7); ctx.fill();
+  ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc((c0 + 3) * CELL, (r0 + 3) * CELL, CELL * 0.6, 0, 7); ctx.fill();
+ }
+ rifts.forEach(function (rf, n) {
+  var t = tileOf(rf.pos), x = (t[0] + 0.5) * CELL, y = (t[1] + 0.5) * CELL, rd = roads[n];
+  ctx.fillStyle = "#1a0b24"; ctx.strokeStyle = rd && rd.ok ? rd.col : "#ef4444"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(x, y, CELL * 1.2, CELL * 2.2, 0, 0, 7); ctx.fill(); ctx.stroke();
+  var label = rd && rd.ok ? Math.round(rd.tiles / D.runnerSpeed) + " s" : "cannot reach the base";
+  ctx.font = "bold " + (CELL * 2.2) + "px sans-serif"; ctx.textAlign = "center";
+  ctx.lineWidth = 5; ctx.strokeStyle = "#000"; ctx.strokeText(label, x, y - CELL * 3.2);
+  ctx.fillStyle = rd && rd.ok ? "#fff" : "#fca5a5"; ctx.fillText(label, x, y - CELL * 3.2);
+ });
+ drawRoads(a);
+}
+
+function drawRoads(a) {
+ var h = roads.map(function (rd) {
+  var nm = rd.id.replace("rift_", "Rift ").toUpperCase().replace("RIFT", "Rift");
+  if (!rd.ok) return '<div class="road bad tip" tabindex="0"><span class="sw" style="background:#ef4444"></span>' + esc(nm) + ' <b>cannot reach the base</b><span class="pop">No walk from this rift to the base: rock, trees or a cliff without a ramp close every way. Enemies from here would never arrive.</span></div>';
+  var s = Math.round(rd.tiles / D.runnerSpeed);
+  return '<div class="road tip" tabindex="0"><span class="sw" style="background:' + rd.col + '"></span>' + esc(nm) + ' <b>' + s + ' s</b><span class="sub">' + Math.round(rd.tiles) + ' tiles, ' + rd.build + ' to build on</span>' +
+   '<span class="pop">A runner (' + D.runnerSpeed + ' tiles a second) walks ' + Math.round(rd.tiles) + ' tiles from this rift to the base: about ' + s + ' seconds. Worked out on this grid, not measured in the game; the game may cut a corner or two.<br><br>' +
+   rd.build + ' flat tiles within ' + REACH + ' tiles of this road can take a tower or a wall (not dead soil, not the road itself). Example: 36 tiles is one 6 by 6 patch.</span></div>';
+ });
+ h.push('<div class="road tip" tabindex="0"><span class="sw" style="background:#1d6b3c"></span>Wood <b>' + a.trees + '</b><span class="sub">trees near the base</span><span class="pop">Trees within ' + WOOD_REACH + ' tiles of the base, in a straight line. Each tree is one tile of forest the hero can chop.</span></div>');
+ if (!rifts.length) h.unshift('<div class="road bad"><b>no rift yet</b></div>');
+ document.getElementById("roads").innerHTML = h.join("");
+}
+
+// Save, open, build
+function say(lines, bad) {
+ document.getElementById("msg").innerHTML = lines.map(function (l) { return '<div class="' + (bad ? "err" : "") + '">' + esc(l) + "</div>"; }).join("");
+}
+function api(url, body) {
+ return fetch(url, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : undefined)
+  .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ("error " + r.status)); return j; }); });
+}
+function listSaved(pick) {
+ api("api/map-designs").then(function (j) {
+  var s = document.getElementById("open");
+  s.innerHTML = '<option value="">Open a saved map</option>' + j.names.map(function (n) { return '<option' + (n === pick ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("");
+ }).catch(function () {});
+}
+function save() {
+ var d = design();
+ if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(d.name)) { say(["Give the map a name first: small letters, digits and hyphens, like two-passes."], true); document.getElementById("name").focus(); return Promise.reject(); }
+ return api("api/map-design", d).then(function () { name = d.name; setDirty(false); say(["Saved as " + d.name + "."]); listSaved(d.name); })
+  .catch(function (e) { say(["Not saved: " + e.message], true); throw e; });
+}
+document.getElementById("save").addEventListener("click", function () { save().catch(function () {}); });
+document.getElementById("build").addEventListener("click", function () {
+ var b = this; b.disabled = true; say(["Building..."]);
+ (dirty || !name ? save() : Promise.resolve()).then(function () {
+  return api("api/map-build", {name: name}).then(function (j) {
+   say((j.ok ? ["Built: the game can play " + name + "."] : ["Not built. Why:"]).concat(j.lines || []), !j.ok);
+  });
+ }).catch(function (e) { if (e) say(["Not built: " + e.message], true); }).then(function () { b.disabled = false; });
+});
+document.getElementById("open").addEventListener("change", function () {
+ var n = this.value; if (!n) return;
+ if (dirty && !confirmLeave()) { this.value = ""; return; }
+ api("api/map-design?name=" + encodeURIComponent(n)).then(function (d) { load(d); setDirty(false); say(["Opened " + n + "."]); })
+  .catch(function (e) { say(["Could not open it: " + e.message], true); });
+});
+document.getElementById("from").addEventListener("change", function () {
+ var n = this.value; this.value = ""; if (!n) return;
+ if (dirty && !confirmLeave()) return;
+ startFrom(n);
+});
+var leaveAsked = 0;
+function confirmLeave() {   // no browser dialogs: a second pick within 4 seconds means yes
+ if (Date.now() - leaveAsked < 4000) return true;
+ leaveAsked = Date.now(); say(["This map has changes not saved. Pick again to drop them, or Save first."], true); return false;
+}
+function startFrom(n) {
+ api("api/map-from?map=" + encodeURIComponent(n)).then(function (d) { load(d); setDirty(true); say(["Started from " + n + ". Give it a name and Save."]); })
+  .catch(function (e) { say(["Could not read " + n + ": " + e.message], true); });
+}
+document.getElementById("from").innerHTML = '<option value="">Start from a game map</option>' + D.maps.map(function (n) { return "<option>" + esc(n) + "</option>"; }).join("");
+window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+drawTools(); listSaved(""); startFrom("abbey");
+</script>
+</body>
+</html>

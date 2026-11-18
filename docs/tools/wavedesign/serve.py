@@ -2,6 +2,7 @@
 """Serve the abbey wave designer on http://127.0.0.1:8795/ and save what Yassine places.
 
 Usage: serve.py [port]   (make waves)
+Map designer at /maps (mapdesign.py): designs saved in content/maps/designs, Build runs shift-content's maker.
 Second page: the cast at /cast (cast.py), rebuilt on every open so new pictures from shift-world show at once; its
 pictures are served from unity/Logs/cast at /cast-img/<file>. A character picture is a whole game screen with the
 character in the middle, so it is served cut to the 600 by 600 square in the middle (no menus, the character fills
@@ -38,6 +39,7 @@ sys.path.insert(0, str(HERE))
 import build  # noqa: E402
 import cast  # noqa: E402
 import ideas  # noqa: E402
+import mapdesign  # noqa: E402
 
 
 def log(msg):
@@ -148,6 +150,26 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.send(500, "<p style='font:16px sans-serif'>The ideas page could not be built: %s</p>" % e, "text/html")
                 return
             self.send(200, page, "text/html")
+        elif path in ("/maps", "/maps.html"):
+            try:
+                page = mapdesign.build_page()
+                (ROOT / "docs/map-designer.html").write_text(page)
+            except Exception as e:
+                log("map page failed: %r" % e)
+                self.send(500, "<p style='font:16px sans-serif'>The map designer could not be built: %s</p>" % e, "text/html")
+                return
+            self.send(200, page, "text/html")
+        elif path == "/api/map-designs":
+            self.send(200, json.dumps({"names": mapdesign.names()}))
+        elif path in ("/api/map-design", "/api/map-from"):
+            q = dict(x.split("=", 1) for x in query.split("&") if "=" in x)
+            try:
+                d = mapdesign.load(q.get("name", "")) if path == "/api/map-design" else (
+                    mapdesign.from_map(q["map"]) if mapdesign.NAME.match(q.get("map", "")) else None)
+            except (OSError, ValueError, KeyError) as e:
+                log("map read failed: %r" % e)
+                d = None
+            self.send(200, json.dumps(d)) if d else self.send(404, '{"error":"no such map"}')
         elif path == "/api/ideas-picks":
             f = LIVE / "ideas-picks.json"
             self.send(200, f.read_bytes() if f.exists() else json.dumps({"version": 1, "picks": {}}))
@@ -206,6 +228,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
             write_json(f, {"version": 1, "written": now, "picks": picks})
             log("idea %s: %s" % (body["id"], body["pick"] or "cleared"))
             self.send(200, json.dumps({"ok": True, "count": len(picks)}))
+            return
+        if self.path in ("/api/map-design", "/api/map-build"):
+            try:
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+            except ValueError:
+                self.send(400, '{"error":"not JSON"}')
+                return
+            if self.path == "/api/map-design":
+                ok, said = mapdesign.save(body)
+                log(("saved map design " + said) if ok else ("map design refused: " + said))
+                self.send(200 if ok else 400, json.dumps({"ok": True, "path": said} if ok else {"error": said}))
+            else:
+                ok, lines = mapdesign.build_map(str(body.get("name", "")))
+                log("map build %s: %s" % (body.get("name"), "done" if ok else " | ".join(lines)))
+                self.send(200, json.dumps({"ok": ok, "lines": lines}))
             return
         if self.path == "/api/command":
             try:

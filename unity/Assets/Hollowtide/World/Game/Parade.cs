@@ -4522,7 +4522,7 @@ namespace Hollowtide.World
             ui.Send(new PlaceBelt { points = new List<Vector2> { new Vector2(hx + 0.5f, hy - 9.5f), new Vector2(hx + 0.5f, hy - 3.5f) } }, r => beltWhy = r.ok ? "ok" : r.reason);   // the south side, the side the game's camera looks at (19:16 run: the north door was hidden)
             for (int f = 0; f < 120 && beltWhy == null; f++) yield return null;
             yield return new WaitForSeconds(2f);
-            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 2f), 24f); }
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy + 1f), 34f); }   // the game's own play distance, every level whole in frame
             var wg = WorldGame.Current; var doors = new List<int>();
             for (int lv = 1; lv <= 3; lv++)
             {

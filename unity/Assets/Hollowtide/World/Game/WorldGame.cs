@@ -2233,7 +2233,9 @@ namespace Hollowtide.World
             // or leaves from it; its door rolls up over 0.5 s when the belt joins and down when it goes. The crystal and the light sit at
             // hearthfire_fire; the flame cones flicker. Bay order (feel): north k west to east, east north to south, south east to west,
             // west south to north, k 0 to 5 at -2.5 to 2.5 m.
-            sealed class Bay { public Transform Wall, Frame, Tread, Door; public float Open; }
+            sealed class Bay { public Transform Wall, Frame, Tread, Door; public float Open; public Vector3 DoorRest; }
+            // feel's redo (18 Nov): the door slides straight up along its local y, open at +DoorLift (into the wall above).
+            public const float DoorLift = 2.1f;
             GameObject[] feelLevels;
             readonly Dictionary<string, Bay>[] feelBays = new Dictionary<string, Bay>[4];
             readonly Transform[] feelFire = new Transform[4], feelFlame = new Transform[4];
@@ -2258,6 +2260,7 @@ namespace Hollowtide.World
                             string key = side + k;
                             var bay = new Bay { Wall = Oak.Find(go.transform, "hearthfire_wall_" + key), Frame = Oak.Find(go.transform, "hearthfire_bay_" + key), Tread = Oak.Find(go.transform, "hearthfire_bay_" + key + "_tread"), Door = Oak.Find(go.transform, "hearthfire_door_" + key) };
                             if (bay.Wall == null && bay.Door == null) continue;
+                            if (bay.Door != null) bay.DoorRest = bay.Door.localPosition;
                             bays[key] = bay; SetBay(bay, false);
                         }
                     feelFire[lv] = Oak.Find(go.transform, "hearthfire_fire");
@@ -2314,7 +2317,7 @@ namespace Hollowtide.World
                         var b = kv.Value; bool want = doorsWanted.Contains(kv.Key);
                         b.Open = Mathf.MoveTowards(b.Open, want ? 1f : 0f, Time.deltaTime * 2f);   // 0.5 s up or down, also while paused
                         SetBay(b, want || b.Open > 0.001f);
-                        if (b.Door != null) { var sc = b.Door.localScale; sc.y = Mathf.Lerp(1f, 0.06f, b.Open); b.Door.localScale = sc; }
+                        if (b.Door != null) b.Door.localPosition = b.DoorRest + Vector3.up * (DoorLift * b.Open);   // slides up into the wall
                         if (b.Open > 0.99f) DoorsOpen++;
                     }
                 var fire = feelFire[lv] != null ? feelFire[lv].position : root.position + Vector3.up * 2.7f;

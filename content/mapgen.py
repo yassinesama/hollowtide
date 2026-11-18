@@ -55,6 +55,7 @@ def load_module(path, name):
 terrain = load_module(os.path.join(HERE, "terrain.py"), "terrain")
 groves = load_module(os.path.join(HERE, "groves.py"), "groves")
 clusters = load_module(os.path.join(HERE, "clusters.py"), "clusters")
+tree_kinds = load_module(os.path.join(HERE, "tree_kinds.py"), "tree_kinds")
 KEPT_TRIES = {2: 12, 3: 25, 4: 13, 5: 2}  # where these seeds landed before the clusters, so each keeps its terrain
 FILLER = ("_wood_", "_loose_")  # ids of the woods clusters.py adds to fill the map
 
@@ -564,7 +565,9 @@ def main():
 
 
 def dump(m):
-    """JSON with one line per node, polygon or ruin, so a diff stays readable."""
+    """JSON with one line per node, polygon or ruin, so a diff stays readable. Every woods node gets its tree kind first
+    (tree_kinds.py, 18 Nov: leafy or pine)."""
+    tree_kinds.mark(m)
     out = ["{"]
     keys = list(m)
     for i, k in enumerate(keys):

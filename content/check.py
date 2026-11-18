@@ -979,6 +979,10 @@ def check_rift_openings(folder, errors):
         for r in m.get("rifts", []):
             if "side" in r and r["side"] not in ("north", "east", "south", "west"):
                 errors.append(f"{os.path.basename(path)}: rift {r['id']} side {r['side']!r} is not north, east, south or west")
+        # 18 Nov (agreed with shift-world): a woods node's "tree" is "leafy" or "pine" (tree_kinds.py), missing means leafy.
+        for n in m.get("nodes", []):
+            if isinstance(n, dict) and "tree" in n and (n.get("kind") != "woods" or n["tree"] not in ("leafy", "pine")):
+                errors.append(f"{os.path.basename(path)}: node {n.get('id')} tree {n['tree']!r} is not leafy or pine on a woods node")
         for n in m.get("waves", {}).get("nights", []):
             for rid, first in opens.items():
                 rows = n.get("byRift", {}).get(rid, []) + n.get("day", {}).get("byRift", {}).get(rid, [])

@@ -19,7 +19,7 @@ namespace Hollowtide.UI
             ["stack_full"] = "The hero's back is full",
             ["wrong_item"] = "It does not take that",
             ["bad_shape"] = "Lines run north, south, east or west only",
-            ["too_long"] = "A trap row is 4 tiles at most",
+            ["too_long"] = "That row is too long",
             ["out_of_map"] = "That is past the edge of the map",
             ["no_dusk_kept"] = "That night was never reached in this game: pick one from the list",   // GotoNight (sim, 17 Nov)
             ["internal_error"] = "Something went wrong inside the game, so that was not done. It was reported",   // a command that threw (sim 3fe485a)
@@ -63,6 +63,7 @@ namespace Hollowtide.UI
             ["not_coming_down"] = "It is not coming down",   // Keep it after the take down ended (sim e1dbc97)
             ["no_ember"] = "No ember to spend: level up the Hearthfire",
             ["already"] = "Already learnt",
+            ["needs_first"] = "Learn the one above it first",
             ["not_water"] = "A water belt lays only over water",
             ["water"] = "Belts cannot cross water: use a water belt",
             ["belt_in_the_way"] = "A belt is in the way, take it down first",

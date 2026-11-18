@@ -10,6 +10,11 @@ namespace Hollowtide.UI
         public string id, column, name, line, effect;
         public int tier;          // 1 is the top of its column
         public float amount;
+        // The four branch tree (18 Nov, content tech.json): its branch, price in embers, the ids it needs first, the fork it
+        // belongs to and its side there (buying one side locks the others), and the tower family it boosts when it has one.
+        public string branch, fork, side, family;
+        public int cost = 1;
+        public List<string> requires = new List<string>();
         public TechRow() { }
         public TechRow(string id, string column, int tier, string name, string line) { this.id = id; this.column = column; this.tier = tier; this.name = name; this.line = line; }
     }

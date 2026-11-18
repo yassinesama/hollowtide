@@ -4,30 +4,38 @@ using UnityEngine.UI;
 
 namespace Hollowtide.UI
 {
-    // The ember tree page, behind the top strip's Tech button. Three columns (Towers, Hero, Works),
-    // each opening top to bottom; one node a technology: a disc with its step number, its name, one
-    // line, and a small word on what it needs. Learnt nodes are gold, buyable ones lit, the rest
-    // grey. A click on a lit node sends Research. The world keeps running behind it; Escape closes.
+    // The ember tree page, behind the top strip's Tech button (18 Nov, docs/tech-tree.md): four branches side by side, Hero green,
+    // Towers blue, Economy yellow, Fortress red, each drawn as a tree from its root down through its forks to the finisher at the
+    // bottom. Learnt nodes are gold, buyable ones lit, the rest grey; the other sides of a bought fork say "locked by your choice".
+    // A node's full line is its tooltip. A click on a lit node sends Research. Everything comes from content (TechTreePlan).
     public class TechPage
     {
-        const float NodeW = 270f, NodeH = 86f, Gap = 18f;
-        static readonly Color GoldFill = new Color(0.45f, 0.34f, 0.14f);
-        static readonly Color[] ColumnColor = { new Color(0.85f, 0.45f, 0.25f), new Color(0.35f, 0.65f, 0.95f), new Color(0.4f, 0.8f, 0.4f) };
+        const float BranchW = 300f, BranchGap = 16f, NodeW = 92f, NodeH = 58f, StepX = 100f, StepY = 80f, Top = -96f;
+        static readonly Color[] BranchColor =
+        {
+            new Color(0.4f, 0.8f, 0.4f), new Color(0.35f, 0.65f, 0.95f), new Color(0.95f, 0.8f, 0.3f), new Color(0.9f, 0.35f, 0.3f),
+        };
+        static readonly Color GoldFill = new Color(0.45f, 0.34f, 0.14f), Grey = new Color(0.45f, 0.42f, 0.38f);
 
         class Node
         {
             public TechRow row;
             public Button button;
             public Image frame, inner, disc, icon;
-            public Text name, line, status, step;
-            public Image linkAbove;
+            public Text name, status;
+            public string tip;
         }
 
-        readonly RectTransform root;
+        class Link { public Image line; public string from; }
+
+        readonly RectTransform root, panel;
         readonly Text embersLine;
         readonly List<Node> nodes = new List<Node>();
+        readonly List<Link> links = new List<Link>();
+        readonly List<GameObject> drawn = new List<GameObject>();
         readonly UiCatalog catalog;
         List<TechRow> built;
+        int builtCount = -1;
 
         public bool Open => root.gameObject.activeSelf;
         public System.Action<TechRow> OnBuy;
@@ -38,83 +46,81 @@ namespace Hollowtide.UI
             var shade = UiKit.Image("TechPage", parent, new Color(0.02f, 0.02f, 0.05f, 0.62f));
             shade.raycastTarget = true;
             root = shade.rectTransform.Fill();
-            var panel = UiKit.Framed("panel", root, UiKit.Panel);
-            panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -10), new Vector2(3 * NodeW + 4 * 26f, 600));
-            var t = panel.transform;
-            var title = UiKit.Label("title", t, "Ember tree", 30, UiKit.Gold, TextAnchor.UpperCenter, true);
-            title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(0, 36));
-            embersLine = UiKit.Label("embers", t, "", 16, UiKit.Text, TextAnchor.UpperCenter);
-            embersLine.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -52), new Vector2(0, 22));
-            var close = UiKit.Button("tech close", t, "Close", 15, Hide);
+            var p = UiKit.Framed("panel", root, UiKit.Panel);
+            panel = p.rectTransform;
+            panel.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -10), new Vector2(4 * BranchW + 5 * BranchGap, 640));
+            var title = UiKit.Label("title", panel, "Ember tree", 30, UiKit.Gold, TextAnchor.UpperCenter, true);
+            title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -12), new Vector2(0, 36));
+            embersLine = UiKit.Label("embers", panel, "", 15, UiKit.Text, TextAnchor.UpperCenter);
+            embersLine.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -48), new Vector2(0, 22));
+            var close = UiKit.Button("tech close", panel, "Close", 15, Hide);
             close.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-14, -14), new Vector2(80, 32));
             root.gameObject.SetActive(false);
         }
 
-        // Lays the nodes out again when the catalog's list changed (content arrived).
+        // Lays the trees out again when content's list changed.
         void Build()
         {
-            if (built == catalog.techs) return;
-            built = catalog.techs;
-            foreach (var n in nodes) Object.Destroy(n.button.gameObject);
-            nodes.Clear();
-            var panel = root.GetChild(0);
-            for (int c = 0; c < TechPlan.Columns.Length; c++)
+            if (built == catalog.techs && builtCount == catalog.techs.Count) return;
+            built = catalog.techs; builtCount = built.Count;
+            foreach (var g in drawn) Object.Destroy(g);
+            drawn.Clear(); nodes.Clear(); links.Clear();
+            for (int b = 0; b < TechTreePlan.Branches.Length; b++)
             {
-                float x = 26f + c * (NodeW + 26f);
-                var head = UiKit.Label("column " + c, panel, TechPlan.Columns[c], 20, ColumnColor[c], TextAnchor.MiddleLeft, true);
-                head.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -86), new Vector2(NodeW, 26));
-                var col = TechPlan.Column(built, TechPlan.Columns[c]);
-                for (int i = 0; i < col.Count; i++)
-                {
-                    float y = -120f - i * (NodeH + Gap);
-                    nodes.Add(MakeNode(panel, col[i], c, x, y, i > 0));
-                }
+                float left = BranchGap + b * (BranchW + BranchGap), mid = left + BranchW / 2f;
+                var head = UiKit.Label("branch " + b, panel, TechTreePlan.Titles[b], 20, BranchColor[b], TextAnchor.MiddleCenter, true);
+                head.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0.5f, 1), new Vector2(mid, -74), new Vector2(BranchW, 24));
+                drawn.Add(head.gameObject);
+                var spots = TechTreePlan.Layout(built, TechTreePlan.Branches[b]);
+                var at = new Dictionary<string, Vector2>();
+                foreach (var sp in spots) at[sp.row.id] = new Vector2(mid + sp.x * StepX, Top - sp.depth * StepY - NodeH / 2f);
+                // The lines first, so the nodes sit on top of them.
+                foreach (var sp in spots)
+                    foreach (var r in sp.row.requires)
+                        if (at.TryGetValue(r, out var from)) links.Add(new Link { line = Line(from, at[sp.row.id]), from = r });
+                foreach (var sp in spots) nodes.Add(MakeNode(sp.row, b, at[sp.row.id]));
             }
         }
 
-        Node MakeNode(Transform panel, TechRow row, int column, float x, float y, bool hasAbove)
+        Image Line(Vector2 a, Vector2 b)
+        {
+            var img = UiKit.Image("link", panel, Grey);
+            img.raycastTarget = false;
+            var d = b - a;
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = (a + b) / 2f;
+            rt.sizeDelta = new Vector2(d.magnitude, 3f);
+            rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+            drawn.Add(img.gameObject);
+            return img;
+        }
+
+        Node MakeNode(TechRow row, int branch, Vector2 centre)
         {
             var n = new Node { row = row };
-            n.button = UiKit.Button("tech " + row.id, panel, null, 14, () => OnBuy?.Invoke(row));
-            var rt = n.button.GetComponent<RectTransform>();
-            rt.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, y), new Vector2(NodeW, NodeH));
+            n.button = UiKit.Button("tech " + row.id, panel, null, 12, () => OnBuy?.Invoke(row));
+            drawn.Add(n.button.gameObject);
+            n.button.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0.5f, 0.5f), centre, new Vector2(NodeW, NodeH));
             n.frame = n.button.GetComponent<Image>();
             n.inner = n.button.transform.childCount > 0 ? n.button.transform.GetChild(0).GetComponent<Image>() : null;
-            n.disc = UiKit.Image("disc", n.button.transform, ColumnColor[column], UiKit.Circle);
-            n.disc.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -10), new Vector2(34, 34));
+            n.disc = UiKit.Image("disc", n.button.transform, BranchColor[branch], UiKit.Circle);
+            n.disc.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(5, -5), new Vector2(18, 18));
             n.disc.raycastTarget = false;
-            n.step = UiKit.Label("step", n.disc.transform, row.tier.ToString(), 16, Color.black, TextAnchor.MiddleCenter, true);
-            n.step.rectTransform.Fill();
-            // Content's picture (Icons/Tech/<id>) on the disc when there is one; the step number
-            // then sits small in its corner.
             var pic = UiIcons.Get(UiIcons.Group.Tech, row.id);
             if (pic != null)
             {
-                n.disc.rectTransform.sizeDelta = new Vector2(40, 40);
-                var icon = UiKit.Image("icon", n.disc.transform, Color.white, pic);
-                icon.preserveAspect = true;
-                icon.raycastTarget = false;
-                icon.rectTransform.Fill(3f);
-                n.icon = icon;
-                n.step.fontSize = 11;
-                n.step.alignment = TextAnchor.LowerRight;
-                n.step.transform.SetAsLastSibling();
-                n.step.rectTransform.offsetMin = new Vector2(0, -6); n.step.rectTransform.offsetMax = new Vector2(6, 0);
+                n.icon = UiKit.Image("icon", n.disc.transform, Color.white, pic);
+                n.icon.preserveAspect = true; n.icon.raycastTarget = false;
+                n.icon.rectTransform.Fill(1f);
             }
-            n.name = UiKit.Label("name", n.button.transform, row.name, 16, UiKit.Text, TextAnchor.UpperLeft, true);
-            n.name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(52, -10), new Vector2(-60, 20));
-            n.line = UiKit.Label("line", n.button.transform, row.line, 13, UiKit.TextDim, TextAnchor.UpperLeft);
-            n.line.horizontalOverflow = HorizontalWrapMode.Wrap;
-            n.line.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(52, -32), new Vector2(-60, 34));
-            n.status = UiKit.Label("status", n.button.transform, "", 12, UiKit.Gold, TextAnchor.LowerRight, true);
-            n.status.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-10, 6), new Vector2(-20, 16));
-            if (hasAbove)
-            {
-                // The short line up to the node above: the column opens top to bottom.
-                n.linkAbove = UiKit.Image("link", n.button.transform, UiKit.TextDim);
-                n.linkAbove.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 0), new Vector2(0, 0), new Vector2(4, Gap));
-                n.linkAbove.raycastTarget = false;
-            }
+            n.name = UiKit.Label("name", n.button.transform, row.name, 12, UiKit.Text, TextAnchor.UpperLeft, true);
+            n.name.horizontalOverflow = HorizontalWrapMode.Wrap;
+            n.name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(26, -4), new Vector2(-30, 30));
+            n.status = UiKit.Label("status", n.button.transform, "", 10, UiKit.Gold, TextAnchor.LowerCenter, true);
+            n.status.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 3), new Vector2(-6, 14));
+            UiKit.AddTip(n.button.gameObject, () => n.tip);
             return n;
         }
 
@@ -126,26 +132,23 @@ namespace Hollowtide.UI
         {
             if (!Open) return;
             Build();
-            embersLine.text = TechPlan.EmberWords(s.embers) + ". Growing the Hearthfire gives embers. Each column opens top to bottom.";   // no typed level: content says when
+            embersLine.text = TechPlan.EmberWords(s.embers) + ". A boost costs 1 ember, a finisher 2. Picking a side of a fork locks the other sides for this game.";
             foreach (var n in nodes)
             {
-                var look = TechPlan.Look(n.row, built, s.researched, s.embers);
-                bool lit = look == TechLook.Buyable, gold = look == TechLook.Bought;
+                var look = TechTreePlan.Look(n.row, built, s.researched, s.embers);
+                bool lit = look == TreeLook.Buyable, gold = look == TreeLook.Bought, locked = look == TreeLook.LockedByChoice;
                 n.button.interactable = lit;
-                n.frame.color = gold || lit ? UiKit.Gold : new Color(0.45f, 0.42f, 0.38f);
+                n.frame.color = gold || lit ? UiKit.Gold : Grey;
                 if (n.inner != null) n.inner.color = gold ? GoldFill : lit ? UiKit.PanelLight : new Color(0.16f, 0.14f, 0.12f);
-                n.name.color = gold || lit ? Color.white : new Color(0.62f, 0.6f, 0.56f);
-                n.line.color = gold || lit ? UiKit.Text : new Color(0.5f, 0.48f, 0.45f);
-                var dc = n.disc.color; dc.a = gold || lit ? 1f : 0.35f; n.disc.color = dc;
-                if (n.icon != null) n.icon.color = gold || lit ? Color.white : new Color(1f, 1f, 1f, 0.35f);
-                n.status.text = TechPlan.Status(look, TechPlan.Above(built, n.row));
+                n.name.color = gold || lit ? Color.white : locked ? new Color(0.45f, 0.43f, 0.4f) : new Color(0.62f, 0.6f, 0.56f);
+                var dc = n.disc.color; dc.a = gold || lit ? 1f : locked ? 0.2f : 0.45f; n.disc.color = dc;
+                if (n.icon != null) n.icon.color = new Color(1f, 1f, 1f, gold || lit ? 1f : 0.35f);
+                string status = TechTreePlan.Status(look, n.row.cost);
+                n.status.text = status;
                 n.status.color = gold ? UiKit.Gold : lit ? UiKit.Good : new Color(0.62f, 0.6f, 0.56f);
-                if (n.linkAbove != null)
-                {
-                    var above = TechPlan.Above(built, n.row);
-                    n.linkAbove.color = above != null && s.researched.Contains(above.id) ? UiKit.Gold : new Color(0.35f, 0.33f, 0.3f);
-                }
+                n.tip = n.row.name + ": " + n.row.line + " (" + status + ")";
             }
+            foreach (var l in links) l.line.color = s.researched.Contains(l.from) ? UiKit.Gold : new Color(0.35f, 0.33f, 0.3f);
         }
     }
 }

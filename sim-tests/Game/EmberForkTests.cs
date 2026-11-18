@@ -78,5 +78,25 @@ namespace Hollowtide.Sim.Tests.Game
             new Hollowtide.View.SnapshotFiller(sim).Fill(s);
             Assert.Equal(sim.SeasonProgress, s.SeasonProgress);
         }
+    
+        [Fact]
+        public void A_tower_in_the_heros_aura_is_flagged_and_longbow_grows_the_aura()
+        {
+            var sim = New(@",{""id"": ""longbow"", ""branch"": ""hero"", ""effect"": ""heroBowRange"", ""amount"": 30}");
+            float aura = sim.AuraRadius;
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            Assert.True(sim.Apply(new DebugGive("wood", 900)).Ok);
+            var r = sim.Apply(new PlaceBuilding("arrow_tower", sim.Map.Hearthfire + new Vec2(0, -6), 0));
+            Assert.True(r.Ok, r.ToString());
+            G.Run(sim, 20 * 5);
+            var s = new Hollowtide.Bridge.RenderSnapshot(Hollowtide.Bridge.Caps.Default(false));
+            new Hollowtide.View.SnapshotFiller(sim).Fill(s);
+            int i = System.Array.IndexOf(s.BuildingId, r.Id, 0, s.BuildingCount);
+            Assert.True(s.BuildingHeroBoosted[i]);                                             // he stands by the fire, the tower 6 m off
+            Assert.True(s.BuildingHeroBoost[i] > 0f);
+            Assert.Equal(aura, s.HeroAuraRadius, 3);
+            Assert.True(sim.Apply(new Research("longbow")).Ok);
+            Assert.Equal(aura + (30f - sim.Content.Hero.BowRange), sim.AuraRadius, 3);
+        }
     }
 }

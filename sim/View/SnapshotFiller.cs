@@ -211,7 +211,8 @@ namespace Hollowtide.View
             bool heroIn = st.Units.TryResolve(hero.Id, out heroSlot);
             s.HeroAimId = heroIn ? st.Units.AimId[heroSlot] : 0;
             s.HeroMoveX = heroIn ? st.Units.MoveX[heroSlot] : 0f; s.HeroMoveY = heroIn ? st.Units.MoveY[heroSlot] : 0f;
-            s.HeroRange = hero.Weapon == Weapon.Sword ? sim.Content.Hero.SwordRange : sim.Content.Hero.BowRange;
+            s.HeroRange = hero.Weapon == Weapon.Sword ? sim.Content.Hero.SwordRange : sim.BowRange;
+            s.HeroAuraRadius = sim.AuraRadius; s.HeroBowRange = sim.BowRange;   // 18 Nov: the rings are the sim's numbers (Longbow grows both)
             s.HeroX = hero.Pos.x; s.HeroY = hero.Pos.y; s.HeroFacing = hero.Facing; s.HeroHp01 = hero.MaxHp > 0 ? hero.Hp / hero.MaxHp : 0; s.HeroRecallIn = hero.RecallIn; s.HeroHealing = hero.Healing; s.HeroFocus = sim.FocusOf(hero.Id);
             s.HeroWeapon = (byte)hero.Weapon; s.HeroStackItem = hero.StackItem; s.HeroStackCount = hero.StackCount; s.HeroStackMax = hero.StackMax;
             s.HeroStackItemA = hero.StackItems[0]; s.HeroStackCountA = hero.StackCounts[0];
@@ -560,7 +561,7 @@ namespace Hollowtide.View
                 s.BuildingLeverId[bc] = sim.World.LeverOf(b.Id); s.BuildingPulled[bc] = sim.World.LeverPulled(b.Id);   // 17 Nov, the lever switch
                 s.BuildingLiveSide[bc] = sim.Content.Tables.Buildings[b.Kind].Switch ? sim.World.SwitchLiveSide(b) : -1;
                 s.BuildingGateOpen[bc] = sim.World.GateOpen(b.Id); s.BuildingFilterItem[bc] = sim.World.FilterOf(b.Id); s.BuildingFilterSide[bc] = sim.Content.Tables.Buildings[b.Kind].BeltFilter ? sim.World.FilterSide(b) : -1; s.BuildingSignalOn[bc] = sim.World.SignalOn(b.Id);
-                s.BuildingOutLinked[bc] = sim.World.FrontLinked(b); s.BuildingWatchesBelt[bc] = sim.World.WatchesBelt(b);   // 18 Nov (ui)   // 17 Nov, rules 32
+                s.BuildingHeroBoost[bc] = Math.Max(0f, b.RateScale - 1f); s.BuildingHeroBoosted[bc] = b.RateScale > 1f; s.BuildingOutLinked[bc] = sim.World.FrontLinked(b); s.BuildingWatchesBelt[bc] = sim.World.WatchesBelt(b);   // 18 Nov (ui)   // 17 Nov, rules 32
                 s.BuildingLastShot[bc] = b.LastShotItem;
                 s.BuildingWorkNode[bc] = st.WorkingNodeId(b);
                 // Hoppers: one per item inside (the ammo first for a tower), up to four.

@@ -374,7 +374,7 @@ namespace Hollowtide.Game
             }
 
             // Aura: towers near him fire faster.
-            float r2 = h.AuraRadius * h.AuraRadius;
+            float r2 = AuraRadius * AuraRadius;
             float boosted = 1f + h.AuraSpeedBonus;
             var b = World.Buildings;
             for (int bs = 0; bs < b.High; bs++)
@@ -385,6 +385,12 @@ namespace Hollowtide.Game
                 bd.RateScale = Vec2.DistSq(bd.Pos, heroPos) <= r2 ? boosted : 1f;
             }
         }
+
+        /// <summary>18 Nov: the hero's aura reach now: hero.json auraRadius, grown by as much as the ember tree grew his bow (Longbow).</summary>
+        public float AuraRadius => Content.Hero.AuraRadius + Math.Max(0f, BowRange - Content.Hero.BowRange);
+
+        /// <summary>18 Nov: his bow's reach now (hero.json bowRange, or the tree's Longbow).</summary>
+        public float BowRange => TechAtLeast(TechEffects.HeroBowRange, Content.Hero.BowRange);
 
         void ClearAura()
         {

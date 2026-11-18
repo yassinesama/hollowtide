@@ -460,7 +460,7 @@ namespace Hollowtide.UI
                 edit.SetActive(true);
                 var sb = new StringBuilder();
                 sb.Append("Health ").Append(Mathf.CeilToInt(b.hp)).Append(" of ").Append(Mathf.CeilToInt(b.maxHp));
-                if (b.stone) sb.Insert(0, "Reinforced. ");
+                sb.Insert(0, TowerLevelPlan.Line(b.level, b.stone));
                 if (b.showsAmmo)
                 {
                     if (b.ammo.Count == 0 && (row == null || row.isTower)) sb.Append(",  nothing to fire");   // tower words, never on a maker (13 Nov kiln shot)
@@ -510,15 +510,18 @@ namespace Hollowtide.UI
                     edit.SetActive(false);   // Keep it takes Edit's place while it comes down
                     keep.SetActive(true);
                 }
-                // Upgrade to stone, with the game's price and its reason when it says no.
-                var upPrice = b.upgradeCost.Count > 0 ? b.upgradeCost : row != null ? row.upgradeCost : null;
-                if (!b.stone && upPrice != null && upPrice.Count > 0)
+                // Reinforce, level 1 to 2 (stone) to 3 (iron, sim 2a5a84f5), with the game's price for the next level and its reason when it says no.
+                int lvl = TowerLevelPlan.Level(b.level, b.stone);
+                var upNext = lvl < 3 ? Check?.Invoke(new UpgradeBuilding { id = b.id }) : null;
+                var upPrice = upNext != null && upNext.Value.cost != null && upNext.Value.cost.Count > 0 ? upNext.Value.cost : b.upgradeCost.Count > 0 ? b.upgradeCost : !b.stone && row != null ? row.upgradeCost : null;
+                if (lvl < 3 && !(upNext != null && upNext.Value.reason == "top_level") && upPrice != null && upPrice.Count > 0)
                 {
-                    var up = Check?.Invoke(new UpgradeBuilding { id = b.id });
+                    var up = upNext;
+                    string upLabel = TowerLevelPlan.UpLabel(lvl);
                     bool canUp = up == null || up.Value.ok;
-                    upgradeText.text = canUp ? "Reinforce (" + CostText(upPrice, s, out _) + ")" : "Reinforce: " + catalog.ReasonText(up.Value.reason).ToLower();
+                    upgradeText.text = canUp ? upLabel + " (" + CostText(upPrice, s, out _) + ")" : upLabel + ": " + catalog.ReasonText(up.Value.reason).ToLower();
                     upgradeWalk = FarWalk(new UpgradeBuilding { id = b.id }, b.pos, s, out string upWalk);
-                    if (upgradeWalk != null) { canUp = true; upgradeText.text = "Reinforce (" + CostText(upPrice, s, out _) + ")"; }
+                    if (upgradeWalk != null) { canUp = true; upgradeText.text = upLabel + " (" + CostText(upPrice, s, out _) + ")"; }
                     Greyed(upgradeText, upgradeWalk != null);
                     upgrade.interactable = canUp;
                     upgrade.gameObject.SetActive(true);

@@ -76,7 +76,7 @@ namespace Hollowtide.UI
             if (b.wrecked) return "Ruined: rebuild or clear it";
             var sb = new System.Text.StringBuilder();
             sb.Append("Health ").Append(Mathf.CeilToInt(b.hp)).Append(" of ").Append(Mathf.CeilToInt(b.maxHp));
-            if (b.stone) sb.Insert(0, "Reinforced. ");
+            sb.Insert(0, TowerLevelPlan.Line(b.level, b.stone));
             if (b.showsAmmo)
             {
                 if (b.ammo.Count == 0 && (row == null || row.isTower)) sb.Append(". Nothing to fire");   // tower words, never on a maker (13 Nov kiln shot)

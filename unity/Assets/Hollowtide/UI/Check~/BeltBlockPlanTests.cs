@@ -8,7 +8,9 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void The_cards_say_what_each_block_does_now()
         {
-            Assert.Equal("Closed: items wait", BeltBlockPlan.GateLine(false, false));
+            Assert.Equal(BeltBlockPlan.ClosedHelp, BeltBlockPlan.GateLine(false, false));
+            Assert.Equal(BeltBlockPlan.NothingInFront, BeltBlockPlan.GateLine(true, false, false));
+            Assert.Equal(BeltBlockPlan.WatchesNothing, BeltBlockPlan.WatcherLine(true, false));
             Assert.Equal("Open: items pass\nDriven by a watcher", BeltBlockPlan.GateLine(true, true));
             Assert.Equal("Close", BeltBlockPlan.GateButton(true));
             Assert.Equal("On: the belt in front is empty", BeltBlockPlan.WatcherLine(true));
@@ -22,7 +24,7 @@ namespace Hollowtide.UI.Check
             Assert.True(BeltBlockPlan.TurnsWithR(BeltBlockPlan.Filter));
             Assert.True(BeltBlockPlan.TurnsWithR(BeltBlockPlan.Watcher));
             Assert.False(BeltBlockPlan.TurnsWithR(BeltBlockPlan.Gate));
-            Assert.False(BeltBlockPlan.ShowsFront(BeltBlockPlan.Watcher));
+            Assert.True(BeltBlockPlan.ShowsFront(BeltBlockPlan.Watcher));
         }
     }
 }

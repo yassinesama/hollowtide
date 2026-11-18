@@ -74,6 +74,9 @@ namespace Hollowtide.UI
         public bool gateOpen, signalOn;
         public string filterItem;
         public int filterSide = -1;
+        // 18 Nov, for the card's hints: outLinked false when a gate's or filter's front leads nowhere, watchesBelt false when no
+        // belt is on the tile a watcher faces. True until the bridge says (no wrong hint).
+        public bool outLinked = true, watchesBelt = true;
         public Dictionary<string, int> upgradeCost = new Dictionary<string, int>();
         // Destroyed: it stays on the map as a ruin (hp 0) until the player rebuilds or clears it.
         public bool wrecked;

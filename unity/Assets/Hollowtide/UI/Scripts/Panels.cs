@@ -545,7 +545,7 @@ namespace Hollowtide.UI
                     bool watched = false;
                     foreach (var o in s.buildings)
                         if (o.kind == BeltBlockPlan.Watcher && !o.wrecked && Mathf.Abs(o.pos.x - b.pos.x) + Mathf.Abs(o.pos.y - b.pos.y) <= PlacementTool.Tile * 1.05f) watched = true;
-                    info.text += "\n" + BeltBlockPlan.GateLine(b.gateOpen, watched);
+                    info.text += "\n" + BeltBlockPlan.GateLine(b.gateOpen, watched, b.outLinked);
                     if (!watched)
                     {
                         leverAt = b.pos;
@@ -556,7 +556,7 @@ namespace Hollowtide.UI
                         upgradeH = 34f;
                     }
                 }
-                else if (b.kind == BeltBlockPlan.Watcher) info.text += "\n" + BeltBlockPlan.WatcherLine(b.signalOn);
+                else if (b.kind == BeltBlockPlan.Watcher) info.text += "\n" + BeltBlockPlan.WatcherLine(b.signalOn, b.watchesBelt);
                 else if (b.kind == BeltBlockPlan.Filter) info.text += "\n" + BeltBlockPlan.FilterLine(b.filterItem != null ? catalog.ItemName(b.filterItem) : null);
                 // One line on why: the idle reason when it does nothing (11 Nov night), else the light's words.
                 var why = StuckWords?.Invoke(b) ?? LightWords.IdleLine(b.idle, b.holdFire) ?? LightWords.Text(b.light, b.lightReason, b.kind);

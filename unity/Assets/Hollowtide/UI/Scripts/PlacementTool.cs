@@ -365,6 +365,8 @@ namespace Hollowtide.UI
             if (Row.mode != PlaceMode.Junction) return q;
             forkBelt = BeltOnTile(game.State, q);
             if (forkBelt != null) forkOn = forkBelt.id;
+            // A filter on a belt (18 Nov): its side arrow never lies along the belt, so it turns itself; R still flips the side.
+            if (Row.kind == BeltBlockPlan.Filter && BeltDown >= 0 && (((Rotation + 180 - BeltDown) % 180) + 180) % 180 == 0) Rotation = (Rotation + 90) % 360;
             return q;
         }
 
@@ -1932,6 +1934,12 @@ namespace Hollowtide.UI
                 var forkArrows = GhostArrows.ForFork(linksKnown && planLinks.Count > 0 ? planLinks : null, beltDown);
                 // One fork on its own shows the sides it could use; along a row they would pile up.
                 foreach (var a in inRow ? forkArrows : GhostArrows.WithFreeSides(forkArrows)) DrawArrow(p, s, a);
+                // A gate or filter on a belt (18 Nov): the flow through it, in at the back, out at the front.
+                if ((Row.kind == BeltBlockPlan.Gate || Row.kind == BeltBlockPlan.Filter) && beltDown >= 0)
+                {
+                    DrawSocketOn(ghost.Over, p, s, (beltDown + 180) % 360, true, InColor, 1.2f);
+                    DrawSocketOn(ghost.Over, p, s, beltDown, false, OutColor, 1.2f);
+                }
                 // The overflow junction's front, where everything goes first: a big gold arrow out.
                 if (HasFront)
                 {
@@ -1958,6 +1966,13 @@ namespace Hollowtide.UI
                     DrawSocketOn(ghost.Over, p, s, a.angle, a.inward, new Color(tint.r, tint.g, tint.b, 1f), big);
                 }
                 return;
+            }
+            // The watcher's eye (18 Nov): a gold arrow toward the tile it watches, turned with R.
+            if (Row.kind == BeltBlockPlan.Watcher)
+            {
+                int eye = SideMath.SimToAngle((2 + ((Rot / 90) % 4 + 4) % 4) % 4);   // south at rotation 0, like the overflow's front
+                DrawSocketOn(ghost.Over, p, s, eye, false, ArrowEdge, 1.4f, 0.2f);
+                DrawSocketOn(ghost.Over, p, s, eye, false, FrontGold, 1.4f, 0f);
             }
             // The rest: arrows where belts already meet it, the belts decide its sides, so alone it shows none.
             var links = linksKnown ? planLinks : null;

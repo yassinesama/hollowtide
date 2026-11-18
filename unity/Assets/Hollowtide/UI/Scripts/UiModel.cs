@@ -790,4 +790,12 @@ namespace Hollowtide.UI
         // A new run on a map at a chosen build ring (0 to 3), so every stage of the game can be played.
         void RestartOnMapAtRing(string mapId, int ring, System.Action done) => RestartOnMap(mapId, done);
     }
+
+    // The encyclopedia's moving picture (18 Nov): world sets these at start (WorldGame.Portrait and EndPortrait). Of(kind) gives a
+    // turning picture of an enemy or building by its content name, one at a time; End() clears it. Null until world sets them.
+    public static class UiPortrait
+    {
+        public static System.Func<string, Texture> Of;
+        public static System.Action End;
+    }
 }

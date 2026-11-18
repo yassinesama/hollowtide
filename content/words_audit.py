@@ -34,13 +34,13 @@ NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, 
 NUM = r"(\d+(?:\.\d+)?|one|two|three|four|five|six|ten|a)"
 
 # The keys the game binds (UI/Scripts/UiInput.cs, HeroControls.cs, BarKeys.cs, CameraRig.cs), and what each does.
-KEYS = {"tab": "switches bow and sword", "r": "turns", "h": "finds the hero", "space": "pauses", "c": "calls",
+KEYS = {"tab": "switches bow and axe", "r": "turns", "h": "finds the hero", "space": "pauses", "c": "calls",
         "v": "releases", "e": "edits", "x": "takes down", "escape": "cancels", "home": "jumps to the alert"}
-HERO_WEAPONS = {"bow", "sword"}
+HERO_WEAPONS = {"bow", "axe"}
 
 # Words the game no longer uses for a thing, with the name it has now.
 RETIRED = {"fork": "junction (7 Nov)", "merge": "junction (7 Nov)", "splitter": "junction (7 Nov)", "core": "Hearthfire",
-           "axe": "sword (the hero has a bow and a sword)", "tesla tower": "Lightning tower", "holy tower": "Light tower"}
+           "sword": "axe (the hero has a bow and an axe, Yassine 18 Nov)", "tesla tower": "Lightning tower", "holy tower": "Light tower"}
 
 # Codes the sim may return that no sim test reaches yet, with why that is fine for now.
 UNREACHED = {
@@ -289,7 +289,7 @@ def check_names(said, buildings, item_names, fail):
         if re.search(r"\btab\b", low):
             weapons = set(re.findall(r"\b(bow|sword|axe|spear|dagger)\b", low))
             if weapons - HERO_WEAPONS:
-                fail("names", f"{where}: \"{text}\": Tab switches the hero's bow and sword, not {', '.join(sorted(weapons - HERO_WEAPONS))}")
+                fail("names", f"{where}: \"{text}\": Tab switches the hero's bow and axe, not {', '.join(sorted(weapons - HERO_WEAPONS))}")
 
 
 # 13. guided_pay ----------------------------------------------------------------------------------------------------

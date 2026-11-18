@@ -190,7 +190,7 @@
           "then": {
             "do": "next"
           },
-          "mission": "Bow and sword",
+          "mission": "Bow and axe",
           "helper": {
             "kind": "arrowToEnemy",
             "text": "Walk near the runner; the hero shoots by himself."
@@ -203,7 +203,7 @@
         {
           "id": "sword",
           "icon": "Units/hero",
-          "text": "A crowd is coming. Press Tab to take the sword: one swing hits several.",
+          "text": "A crowd is coming. Press Tab to take the axe: one swing hits several.",
           "pass": {
             "trigger": "heroWeapon",
             "weapon": "sword"
@@ -215,9 +215,9 @@
             "groups": 1,
             "secondsApart": 0,
             "from": "spawnLeft",
-            "text": "Six on the left. Walk into them with the sword."
+            "text": "Six on the left. Walk into them with the axe."
           },
-          "mission": "Bow and sword",
+          "mission": "Bow and axe",
           "helper": {
             "kind": "keycap",
             "key": "Tab",
@@ -232,7 +232,7 @@
         {
           "id": "clump",
           "icon": "Enemies/runner",
-          "text": "Walk into the crowd: the sword hits all in front of you.",
+          "text": "Walk into the crowd: the axe hits all in front of you.",
           "pass": {
             "trigger": "enemiesDead"
           },
@@ -240,7 +240,7 @@
             "do": "dawn",
             "text": "Dawn. Your archers are waiting by the fire."
           },
-          "mission": "Bow and sword",
+          "mission": "Bow and axe",
           "helper": {
             "kind": "arrowToEnemy",
             "text": "Right click near them."
@@ -377,7 +377,7 @@
         {
           "id": "bowBack",
           "icon": "Units/hero",
-          "text": "The sword cannot reach flyers. Press Tab to take the bow back before the bats come.",
+          "text": "The axe cannot reach flyers. Press Tab to take the bow back before the bats come.",
           "pass": {
             "trigger": "heroWeapon",
             "weapon": "bow"
@@ -389,7 +389,7 @@
             "groups": 2,
             "secondsApart": 10,
             "from": "spawnRight",
-            "text": "Night! Bats from the right. The bow and the archers hit flyers; the sword does not."
+            "text": "Night! Bats from the right. The bow and the archers hit flyers; the axe does not."
           },
           "mission": "Hold the night",
           "helper": {

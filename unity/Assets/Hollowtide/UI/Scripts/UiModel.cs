@@ -346,6 +346,8 @@ namespace Hollowtide.UI
         // A night ends when its wave is cleared, with a 5 minute cap (16 Nov): enemies alive plus still to come (-1 by day or
         // unknown), the kinds not spawned yet, and the seconds before the cap ends it (-1 by day or unknown).
         public int nightEnemiesLeft = -1;
+        // The last error the game hit (17 Nov, the bridge copies SimRunner.Last), null when none: the fault banner.
+        public UiFault fault;
         // sim State.ToCome (f0ec112): every spawn job still to come, by day or night. dayAttackLeft: a day wave's enemies out
         // plus to come (-1 none or unknown, asked of sim). daySize, nightSize: how big an enemy is drawn by day and at night.
         public List<UiComing> toCome = new List<UiComing>();
@@ -412,6 +414,11 @@ namespace Hollowtide.UI
     public sealed class SetUnloaderItem : UiCommand { public int id; public string item; }   // item null clears the pick
     // A trap row (sim PlaceTrap, 17 Nov): from and to are the first and last tile of a straight row of up to 4 tiles.
     public sealed class PlaceTrap : UiCommand { public string kind; public Vector2 from, to; }
+    // An error in the game (17 Nov): what broke in plain words ("laying a belt failed"), whether the game goes on, whether it was
+    // reported, and the tick and Time.time it happened, so a closed banner comes back only for a new one.
+    public class UiFault { public string what; public bool goesOn, reported; public int tick; public float at; }
+    // "Back to the last dusk" after an error the game cannot go on from: the bridge's RestoreLastDusk, answered like goto_night.
+    public sealed class RestoreLastDusk : UiCommand { }
     public sealed class RepairWall : UiCommand { public int id; }   // mends it whole from the pile: the answer's cost is the price, missing what lacks
     public sealed class SetSpeed : UiCommand { public int speed; }
     public sealed class HeroMove : UiCommand { public Vector2 pos; }

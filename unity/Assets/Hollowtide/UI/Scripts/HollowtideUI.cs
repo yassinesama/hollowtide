@@ -383,6 +383,8 @@ namespace Hollowtide.UI
             levelGoal.OnClick = () => { if (Game != null) Select(Game.State.hearthfire.id); };
             // At night: what is left of the wave, Find for the last few, the cap bar in its last minute (16 Nov).
             nightLeft = new NightLeft(safeRoot, Catalog);
+            faultBanner = new FaultBanner(safeRoot);
+            faultBanner.OnRestore = () => Send(new RestoreLastDusk());
             nightLeft.OnFind = p => OnMinimapGo?.Invoke(p);
             sizeCard = new SizeCard(safeRoot, Catalog);
             bar = new BuildBar(safeRoot, Catalog, PickRow, IsTouch);
@@ -1007,7 +1009,8 @@ namespace Hollowtide.UI
             top.Refresh(s, phaseLength);
             levelGoal.Refresh(s);
             sizeCard.Refresh(s);
-            nightLeft.Refresh(s, banners != null && banners.Showing ? banners.Bottom : CoverUnits());   // under the dusk or night banner while it shows
+            nightLeft.Refresh(s, banners != null && banners.Showing ? banners.Bottom : CoverUnits());
+            faultBanner.Refresh(s);   // under the dusk or night banner while it shows
             top.VersionDown(levelGoal.Showing ? levelGoal.Height + 6f : 0f);
             CountReds(s);
             top.ShowSound(Game.IsMusicOn, Game.IsSoundsOn);
@@ -1219,6 +1222,8 @@ namespace Hollowtide.UI
         int selectedSent;
         LevelGoal levelGoal;
         NightLeft nightLeft;
+        FaultBanner faultBanner;
+        public FaultBanner Fault => faultBanner;   // shots
         SizeCard sizeCard;
         public NightLeft Left => nightLeft;   // shots
         public LevelGoal Goal => levelGoal;   // shots

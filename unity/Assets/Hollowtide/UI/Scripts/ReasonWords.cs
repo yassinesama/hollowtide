@@ -22,6 +22,9 @@ namespace Hollowtide.UI
             ["too_long"] = "A trap row is 4 tiles at most",
             ["out_of_map"] = "That is past the edge of the map",
             ["no_dusk_kept"] = "That night was never reached in this game: pick one from the list",   // GotoNight (sim, 17 Nov)
+            ["internal_error"] = "Something went wrong inside the game, so that was not done. It was reported",   // a command that threw (sim 3fe485a)
+            ["not_a_lever"] = "That is not a lever",
+            ["not_a_switch"] = "A lever can only be linked to a belt switch",
             ["enemy_in_the_way"] = "An enemy stands there: wait for it to move",
             ["unknown_kind"] = "The game does not know this building",
             ["not_removable"] = "This cannot be taken down",

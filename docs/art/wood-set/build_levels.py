@@ -6,7 +6,7 @@ Each level shows its trick: arrow tower a second bow (2) then a marksman's sight
 double rack (3); ballista a capstan winch (2) then a heavy bolt (3); catapult three cups (2) then a basket of five (3).
 
 Part names stay the same at every level. Parts that exist only from a level up: arrow_tower_b_limb_l/_r, _b_cord_l/_r,
-_b_nock, _b_bolt (the second bow, level 2 and 3). Files: <kind>.glb (level 1), <kind>_l2.glb, <kind>_l3.glb, and
+_b_nock, _b_bolt (the second bow, level 2 and 3). Files (world finds them by name): <kind>.glb (level 1), <kind>_stone.glb (level 2), <kind>_iron.glb (level 3), and
 ballista_bolt_heavy.glb (level 3's bolt in flight).
 
 Run in Blender after build_wood_set.py and build_towers.py are loaded (NO_BUILD = True).
@@ -308,7 +308,7 @@ def build_level(kind, level, export_dir=None):
     shapes, piv, ch, empties = LEVELS[kind](level)
     obs = assemble(shapes, bpy.data.materials["oak"], piv, ch, empties=empties)
     if export_dir:
-        oak.export(os.path.join(export_dir, kind + ("" if level == 1 else "_l%d" % level) + ".glb"), obs)
+        oak.export(os.path.join(export_dir, kind + ("", "", "_stone", "_iron")[level] + ".glb"), obs)
     print(kind, "level", level, "tris", tris(obs))
     return obs, piv, ch
 

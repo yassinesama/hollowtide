@@ -360,6 +360,7 @@ namespace Hollowtide.UI
         public UiAdvice advice;
         // The base's doors (sim 842ef9e6 Door*): the middle of each door tile's outer edge and its side, 0 north to 3 west.
         public List<UiDoor> doors = new List<UiDoor>();
+        public string difficulty;   // "easy" or "normal" (sim, 18 Nov), null for a game without one
         public float playSeconds = -1f;   // real time played in this game, paused time left out, kept in the save (world, 18 Nov); -1 unknown   // the advice fired last (18 Nov, content/advice.json), null none
         // sim State.ToCome (f0ec112): every spawn job still to come, by day or night. dayAttackLeft: a day wave's enemies out
         // plus to come (-1 none or unknown, asked of sim). daySize, nightSize: how big an enemy is drawn by day and at night.

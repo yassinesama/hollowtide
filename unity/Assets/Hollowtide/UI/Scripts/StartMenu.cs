@@ -325,9 +325,63 @@ namespace Hollowtide.UI
         // A pick: the loading bar until the game says the new run stands.
         void Pick(string mode)
         {
+            if (DifficultyPlan.Asks(mode, MenuPlan.Abbey, Campaign)) { AskDifficulty(mode); return; }
+            if (diffRoot != null) diffRoot.gameObject.SetActive(false);
             Debug.Log("ui: start menu pick " + mode);
-            ShowLoading(mode == MenuPlan.Abbey ? "Loading the abbey..." : mode == Campaign ? "Loading the valley..." : mode == Endless ? "Loading Endless..." : mode == GuidedStart ? "Loading the guided start..." : mode.StartsWith(GuidedStart) ? "Loading the guided game..." : "Loading...");
+            string m = DifficultyPlan.Base(mode);
+            ShowLoading(m == MenuPlan.Abbey ? "Loading the abbey..." : m == Campaign ? "Loading the valley..." : m == Endless ? "Loading Endless..." : m == GuidedStart ? "Loading the guided start..." : m.StartsWith(GuidedStart) ? "Loading the guided game..." : "Loading...");
             onStart(mode);
+        }
+
+        // The difficulty (18 Nov, Yassine): two big cards, Easy (one rift open) and Normal (both), each with a small map of the
+        // rifts that wake. Keys 1 and 2 pick, Escape goes back.
+        RectTransform diffRoot;
+        string diffMode;
+        public bool AskingDifficulty => diffRoot != null && diffRoot.gameObject.activeSelf;
+        void AskDifficulty(string mode)
+        {
+            diffMode = mode;
+            if (diffRoot == null)
+            {
+                var shade = UiKit.Image("difficulty", root, new Color(0.03f, 0.03f, 0.06f, 0.92f));
+                shade.raycastTarget = true;
+                diffRoot = shade.rectTransform.Fill();
+                var title = UiKit.Label("title", diffRoot, "How hard?", 32, UiKit.Gold, TextAnchor.MiddleCenter, true);
+                title.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 190), new Vector2(500, 44));
+                for (int i = 0; i < DifficultyPlan.All.Length; i++) DiffCard(DifficultyPlan.All[i], i);
+                var back = UiKit.Button("difficulty back", diffRoot, "Back (Esc)", 15, () => diffRoot.gameObject.SetActive(false));
+                back.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -200), new Vector2(160, 34));
+            }
+            diffRoot.SetAsLastSibling();
+            diffRoot.gameObject.SetActive(true);
+        }
+
+        void DiffCard(string d, int i)
+        {
+            var card = UiKit.Button("difficulty " + d, diffRoot, null, 15, () => Pick(DifficultyPlan.Mode(diffMode, d)));
+            card.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(i == 0 ? -170 : 170, 0), new Vector2(300, 300));
+            var t = card.transform;
+            var name = UiKit.Label("name", t, (i + 1) + "  " + DifficultyPlan.Title(d), 28, UiKit.Gold, TextAnchor.UpperCenter, true);
+            name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(0, 36));
+            // The small map: the land, the fire in the middle, a rift on each side; a sleeping rift is grey.
+            var map = UiKit.Image("map", t, new Color(0.2f, 0.28f, 0.16f));
+            map.raycastTarget = false;
+            map.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(200, 130));
+            var fire = UiKit.Image("fire", map.transform, UiKit.Flame, UiKit.Circle);
+            fire.raycastTarget = false;
+            fire.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(18, 18));
+            for (int r = 0; r < 2; r++)
+            {
+                bool awake = r < DifficultyPlan.OpenRifts(d);
+                var rift = UiKit.Image("rift", map.transform, awake ? new Color(0.85f, 0.2f, 0.25f) : new Color(0.45f, 0.45f, 0.45f, 0.7f), UiKit.Circle);
+                rift.raycastTarget = false;
+                rift.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(r == 0 ? -70 : 70, r == 0 ? 30 : -30), new Vector2(22, 22));
+                var tag = UiKit.Label("tag", rift.transform, awake ? "open" : "asleep", 11, Color.white, TextAnchor.UpperCenter, true);
+                tag.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -2), new Vector2(60, 14));
+            }
+            var line = UiKit.Label("line", t, DifficultyPlan.Line(d), 15, UiKit.Text, TextAnchor.UpperCenter);
+            line.horizontalOverflow = HorizontalWrapMode.Wrap;
+            line.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 20), new Vector2(-30, 60));
         }
 
         void Continue()
@@ -509,6 +563,13 @@ namespace Hollowtide.UI
                 }
                 loadFill.rectTransform.anchorMax = new Vector2(p >= 0 ? Mathf.Clamp01(p) : 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3f) * 0.5f, 1);
                 loadFill.rectTransform.offsetMax = Vector2.zero;
+                return;
+            }
+            if (AskingDifficulty)
+            {
+                if (Input.GetKeyDown(KeyCode.Alpha1)) Pick(DifficultyPlan.Mode(diffMode, DifficultyPlan.Easy));
+                else if (Input.GetKeyDown(KeyCode.Alpha2)) Pick(DifficultyPlan.Mode(diffMode, DifficultyPlan.Normal));
+                else if (Input.GetKeyDown(KeyCode.Escape)) diffRoot.gameObject.SetActive(false);
                 return;
             }
             if (resume.gameObject.activeSelf)

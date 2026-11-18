@@ -41,7 +41,7 @@ def outside_belt(tag, at=(0.0, 0.0), length=3):
     side, k = tag[0], int(tag[1])
     deg = dict(SIDES)[side]
     for j in range(length):
-        frame, tread = oak.build_straight("shot_belt_%s_%d_%d" % (tag, j, int(at[0] * 10)))
+        frame, tread = (build_straight if "deck_tread" in globals() else oak.build_straight)("shot_belt_%s_%d_%d" % (tag, j, int(at[0] * 10)))
         for s in (frame, tread):
             s.v = [roty(p, 180.0) for p in s.v]
             s.v = [(p[0] + bay_u(k), p[1], p[2] + HALF_FOOT + 0.5 + j) for p in s.v]

@@ -9,7 +9,7 @@ import bpy
 W = "/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 NO_BUILD = True
-for f in ("wood-set/build_wood_set.py", "wood-set/build_towers.py", "belts/build_belts.py", "main-base/build_main_base.py"):
+for f in ("wood-set/build_wood_set.py", "wood-set/soft_glow.py", "wood-set/build_towers.py", "belts/build_belts.py", "main-base/build_main_base.py"):
     exec(open(W + f).read(), globals())
 scratch = tempfile.mkdtemp(prefix="hearth_")
 palette, slats = oak.write_pictures(scratch)

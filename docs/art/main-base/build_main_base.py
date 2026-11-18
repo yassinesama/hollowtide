@@ -298,6 +298,9 @@ def ground_floor(t, level):
             lit_window(s, x, OPEN_H + 1.25, FACE + 0.01, 0.4, 0.6)
         for x in (-2.5, 2.5):
             banner(s, x, G - 0.25, FACE + 0.02, long=1.1, colour="pot_red")
+        if "lantern" in globals():                 # lanterns on brackets over the wall tiles between the doors (soft_glow.py)
+            for k in (1, 3):
+                lantern(s, (bay_u(k), OPEN_H + 0.45, FACE + 0.24), arm=(0.0, -0.22), size=1.3)
         s.box((0.0, G - 0.06, FACE + 0.02), (2 * HALF_FOOT + 0.1, 0.12, 0.1), "frame", chamfer=0.0)   # the eaves beam
         if level >= 3:                             # iron straps: on the eaves beam and the corners
             s.box((0.0, G - 0.06, FACE + 0.075), (2 * HALF_FOOT + 0.1, 0.05, 0.012), "iron_dark", chamfer=0.0)
@@ -332,6 +335,9 @@ def wood_tower(t, y0):
         lash(t, [(p + q) / 2 for p, q in zip(pa(0.35, a), pa(0.35, b))], 0.07, 0.05)
     t.box((0.0, top, 0.0), (1.8, 0.12, 1.8), "table", chamfer=0.01)
     square_rail(t, 0.86, top + 0.06, high=0.28)
+    if "lantern" in globals():                     # two lanterns on the platform's front corner posts
+        for sx in (-1.0, 1.0):
+            lantern(t, (sx * 0.86, top + 0.48, -0.86), post=False)
     lad = Shape("tmp")
     ladder(lad, 0.0, -1.35, -0.95, top - y0, 6)
     add_shape(t, lad, (0.0, y0, 0.0))

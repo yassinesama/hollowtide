@@ -9,8 +9,8 @@ post at the inside corner, a curved rim beam outside. Same files, part names and
   belt_end: one mesh, belt_end (the log roller where a run starts or stops)
   belt_junction, belt_overflow: content's part names (hub, arm_<side>, arm_<side>_in / _out, arrow_<side>_<way>, paddle,
   the overflow's plate)
-  belt_band.png: the band's picture: 3 wide boards a tile with nail heads at their ends and a small burnt arrow on the
-  middle one. One repeat a tile along V (items flow toward +V); U runs across the band (on a turn: from the hub out, so
+  belt_band.png: the band's picture: 3 wide boards a tile, one warm wood with a slight natural change, no marks.
+  One repeat a tile along V (items flow toward +V); U runs across the band (on a turn: from the hub out, so
   the boards fan).
 
 Rules kept: the tile is 1 m, the band's top at TOP 0.24, 0.8 wide here (the beams take the rest of the 0.9), a straight
@@ -44,32 +44,31 @@ BEAM_LOW, BEAM_TOP = 0.07, TOP + 0.045
 
 # ---------------------------------------------------------------- the band's picture
 
-BAND_W, BAND_H = 32, 96
+BAND_W, BAND_H = 64, 192
 
 
 def band_pixels():
-    C = oak.COLOURS
-    boards = (C["table"], C["cut"], C["table"])
-    gap, grain, nail, mark = C["bark"], C["frame"], C["iron_dark"], C["clay_dark"]
+    """3 boards a tile, all the same warm wood with only a slight natural change: each board a touch lighter or darker,
+    a soft gradient along it, a few faint grain lines, a dark joint between boards. No marks: the moving joints show the
+    way (Yassine, 18 Nov)."""
+    base = oak.COLOURS["table"]
+    joint = oak.COLOURS["bark"]
     per = BAND_H // BOARDS
+    shade = (1.0, 0.95, 1.035)                       # each board's own tone
+    rng = random.Random(5)
+    grains = [sorted(rng.sample(range(5, per - 4), 3)) for _ in range(BOARDS)]
     px = []
     for y in range(BAND_H):
-        v = (y + 0.5) / BAND_H
         b, k = y // per, y % per
         for x in range(BAND_W):
             u = (x + 0.5) / BAND_W
-            c = boards[b]
-            if k < 2:
-                c = gap
-            elif k in (9, 22) and 0.12 < u < 0.88:
-                c = grain
-            elif k in (8, 23) and (2 <= x <= 3 or 28 <= x <= 29):
-                c = nail
-            if b == 1:                                   # a small burnt arrow on the middle board, pointing +V
-                d = abs(u - 0.5)
-                apex = (b * per + per * 0.78) / BAND_H - d * 0.45
-                if d < 0.16 and apex - 0.07 < v < apex:
-                    c = mark
+            if k < 3:
+                c = joint
+            else:
+                f = shade[b] * (1.0 + 0.04 * math.sin(math.pi * u * (1.3 + 0.4 * b) + b))   # lighter and darker along the board
+                if k in grains[b] and 0.04 < (u + 0.13 * b) % 1.0 < 0.8:
+                    f *= 0.93                                                          # a faint grain line
+                c = tuple(min(1.0, ch * f) for ch in base)
             px += [c[0], c[1], c[2], 1.0]
     return px
 
@@ -289,7 +288,7 @@ def build_junction(name):
             mark = Shape(f"{name}_arrow_{side}_{way}")
             dx, dz = direction
             sgn = -1.0 if coming_in else 1.0
-            oak.arrow_mark(mark, dx * (h - 0.08), dz * (h - 0.08), dx * sgn, dz * sgn, 0.14, 0.18, TOP + 0.012, "pot_red")
+            oak.arrow_mark(mark, dx * (h - 0.08), dz * (h - 0.08), dx * sgn, dz * sgn, 0.12, 0.15, TOP + 0.012, "rust")   # a calm painted mark
             shapes.append(mark)
     paddle = Shape(name + "_paddle")                     # on a post in the middle of the platform, lying along +z; turn it about y
     paddle.cyl((0.0, 0.0, 0.0), (0.0, 0.22, 0.0), 0.045, "frame", sides=8, chamfer=0.012)

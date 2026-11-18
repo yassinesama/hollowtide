@@ -540,6 +540,9 @@ namespace Hollowtide.Game
             BlastRadius = "blastRadius", RockSplits = "rockSplits", ChainJumps = "chainJumps", BoltStunSeconds = "boltStunSeconds", FlyersFirst = "flyersFirst",
             BuildCostPct = "buildCostPct", AmmoDayMul = "ammoDayMul", AmmoNightMul = "ammoNightMul", Boneworks = "boneworks", RepairPct = "repairPct", WallHpPct = "wallHpPct",
             GateHpPct = "gateHpPct", WallAttackers = "wallAttackers", TrapCharges = "trapCharges", TrapStopSeconds = "trapStopSeconds", TrapPushDamage = "trapPushDamage", BlueprintDawn = "blueprintDawn";
+        /// <summary>18 Nov (ui): the effects the sim applies today; the rest of All are read and do nothing yet ("coming soon" on the tree).</summary>
+        public static readonly string[] Live = { ArrowDamagePct, TowerRangeAdd, TowerReloadPct, BallistaBoltsPerShot, HeroCarry, HeroSpeedPct, HeroBowDamageMul, HeroRespawnMul, RefinerSpeedPct, MineSpeedPct,
+            TreeRegrowMul, BeltSpeedPct, CatapultLeadShot, TowerDamagePct, NightBuildRadius, HeroBowRange, HeroAxeReach };
         public static readonly string[] All = { ArrowDamagePct, TowerRangeAdd, TowerReloadPct, BallistaBoltsPerShot, HeroCarry, HeroSpeedPct, HeroBowDamageMul, HeroRespawnMul, RefinerSpeedPct, MineSpeedPct, TreeRegrowMul, BeltSpeedPct, CatapultLeadShot,
             TowerDamagePct, NightBuildRadius, HeroBowRange, HeroBowArrows, HeroAxeReach, HeroAxeArcDegrees, HeroAxeStunSeconds, MarkAndCleave, VolleyRadius, ArrowsIgnite, BlastRadius, RockSplits,
             ChainJumps, BoltStunSeconds, FlyersFirst, BuildCostPct, AmmoDayMul, AmmoNightMul, Boneworks, RepairPct, WallHpPct, GateHpPct, WallAttackers, TrapCharges, TrapStopSeconds, TrapPushDamage, BlueprintDawn };

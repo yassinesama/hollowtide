@@ -22,22 +22,32 @@ namespace Hollowtide.World.Editor
             var table = AssetDatabase.LoadAssetAtPath<ArtTable>(path);
             if (table == null) { table = ScriptableObject.CreateInstance<ArtTable>(); AssetDatabase.CreateAsset(table, path); }
             table.ModelNames.Clear(); table.Models.Clear(); table.TextureNames.Clear(); table.Textures.Clear();
-            var modelFolders = new List<string> { "Assets/Hollowtide/Art/Models" };
+            // 18 Nov (feel's belts, same names as content's oak set): Art/Feel first, and a name already in the table is skipped,
+            // so for a duplicate name feel's file wins, whatever the folder order.
+            var modelFolders = new List<string>();
             if (AssetDatabase.IsValidFolder("Assets/Hollowtide/Art/Feel")) modelFolders.Add("Assets/Hollowtide/Art/Feel");
-            foreach (var guid in AssetDatabase.FindAssets("t:GameObject", modelFolders.ToArray()))
+            modelFolders.Add("Assets/Hollowtide/Art/Models");
+            int shadowed = 0;
+            foreach (var folder in modelFolders)
             {
-                var p = AssetDatabase.GUIDToAssetPath(guid);
-                var go = AssetDatabase.LoadAssetAtPath<GameObject>(p);
-                if (go == null) continue;
-                table.ModelNames.Add(Path.GetFileNameWithoutExtension(p));
-                table.Models.Add(go);
+                foreach (var guid in AssetDatabase.FindAssets("t:GameObject", new[] { folder }))
+                {
+                    var p = AssetDatabase.GUIDToAssetPath(guid);
+                    var go = AssetDatabase.LoadAssetAtPath<GameObject>(p);
+                    string n = Path.GetFileNameWithoutExtension(p);
+                    if (go == null) continue;
+                    if (table.ModelNames.Contains(n)) { shadowed++; continue; }
+                    table.ModelNames.Add(n); table.Models.Add(go);
+                }
+                foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { folder }))
+                {
+                    var p = AssetDatabase.GUIDToAssetPath(guid);
+                    string n = Path.GetFileNameWithoutExtension(p);
+                    if (table.TextureNames.Contains(n)) { shadowed++; continue; }
+                    table.TextureNames.Add(n); table.Textures.Add(AssetDatabase.LoadAssetAtPath<Texture2D>(p));
+                }
             }
-            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", modelFolders.ToArray()))
-            {
-                var p = AssetDatabase.GUIDToAssetPath(guid);
-                table.TextureNames.Add(Path.GetFileNameWithoutExtension(p));
-                table.Textures.Add(AssetDatabase.LoadAssetAtPath<Texture2D>(p));
-            }
+            Debug.Log($"art table: {shadowed} names in Art/Models shadowed by Art/Feel");
             table.ClipNames.Clear(); table.Clips.Clear();
             foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Hollowtide/Art/Audio" }))
             {

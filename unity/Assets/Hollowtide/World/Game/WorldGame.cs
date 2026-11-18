@@ -2240,6 +2240,7 @@ namespace Hollowtide.World
             readonly Dictionary<string, Bay>[] feelBays = new Dictionary<string, Bay>[4];
             readonly Transform[] feelFire = new Transform[4], feelFlame = new Transform[4];
             readonly HashSet<string> doorsWanted = new HashSet<string>();
+            readonly HashSet<string> doorsAllowed = new HashSet<string>();
             public int DoorsOpen { get; private set; }
             static readonly string[] Sides = { "n", "e", "s", "w" };
 
@@ -2296,6 +2297,19 @@ namespace Hollowtide.World
                     if (side == null || (s.BeltOut[i] != toward && s.BeltIn[i] != toward)) continue;
                     int k = Mathf.Clamp(Mathf.RoundToInt(along), 0, 5);
                     doorsWanted.Add(side + k);
+                }
+                // sim 842ef9e6: the base's own door tiles (a belt links only on those). When the sim lists them, only those bays open.
+                if (s.DoorCount > 0)
+                {
+                    doorsAllowed.Clear();
+                    for (int d = 0; d < s.DoorCount; d++)
+                    {
+                        float ex = s.DoorX[d] - hx, ey = s.DoorY[d] - hy; int sd = s.DoorSide[d];
+                        string side = sd == 0 ? "n" : sd == 1 ? "e" : sd == 2 ? "s" : "w";
+                        float along = sd == 0 ? ex + 2.5f : sd == 1 ? 2.5f - ey : sd == 2 ? 2.5f - ex : ey + 2.5f;
+                        doorsAllowed.Add(side + Mathf.Clamp(Mathf.RoundToInt(along), 0, 5));
+                    }
+                    doorsWanted.IntersectWith(doorsAllowed);
                 }
             }
 

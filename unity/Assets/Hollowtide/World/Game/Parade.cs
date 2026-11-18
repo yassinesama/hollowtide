@@ -4532,6 +4532,17 @@ namespace Hollowtide.World
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{lv}-main-base-level-{lv}-door-open.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
             }
+            // Rules 36 (sim 842ef9e6): a belt into a solid wall tile of the base (south tile 1, 1.5 m east of the middle) is refused
+            // no_door, with ui's words; pictured with the belt tool in hand so the gold door arrows show.
+            string wallWhy = null;
+            ui.Send(new PlaceBelt { points = new List<Vector2> { new Vector2(hx + 1.5f, hy - 9.5f), new Vector2(hx + 1.5f, hy - 3.5f) } }, r => wallWhy = r.ok ? "accepted" : r.reason);
+            for (int f = 0; f < 120 && wallWhy == null; f++) yield return null;
+            var hudB = Object.FindFirstObjectByType<HollowtideUI>();
+            if (hudB != null) hudB.PickTool("belt");
+            for (int f = 0; f < 20; f++) yield return null;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-belt-tool-door-arrows.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            Check("a belt into a wall tile of the base is refused", wallWhy == "no_door", $"answer {wallWhy ?? "none"}; ui's words: {(wallWhy != null ? ui.Catalog.ReasonText(wallWhy) : "-")}; {ui.State.doors.Count} doors marked");
             Check("the main base at each level, a door open where the belt joins", beltWhy == "ok" && doors.TrueForAll(d => d >= 1),
                   $"belt {beltWhy}; doors open at levels 1 to 3: {string.Join(", ", doors)} (-1: the bought base, feel's model not in the art table)");
         }

@@ -110,6 +110,7 @@ namespace Hollowtide.World
             go.transform.localPosition = Vector3.zero; go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);   // facing the camera
             if (crowdLook != null && crowdLook.SourceTex != null)
                 foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = WorldKit.Toon(crowdLook.SourceTint, crowdLook.SourceTex, 3f);
+            else Dress(go);
             stageAnim = go.GetComponentInChildren<Animation>(true);
             if (stageAnim != null)
             {
@@ -123,6 +124,30 @@ namespace Hollowtide.World
                 if (stageClips.Count > 6) stageClips.RemoveRange(6, stageClips.Count - 6);
             }
             return go;
+        }
+
+        // 18 Nov (the 19:28 book: the ox still dark): a model file's own materials (glTF) are not what the game draws with; like
+        // BossLook.Dress, every material becomes our toon with its picture (baseColorTexture or its main texture), a glow part bright.
+        static void Dress(GameObject go)
+        {
+            var glowMat = WorldKit.Toon(new Color(0.45f, 0.8f, 1f), null, 0f, new Color(0.4f, 0.75f, 1.4f));
+            var made = new Dictionary<Texture, Material>();
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i];
+                    if (m != null && m.shader != null && m.shader.name.StartsWith("Hollowtide/")) continue;   // already ours
+                    if (r.name.EndsWith("_glow") || (m != null && m.name.Contains("glow"))) { mats[i] = glowMat; continue; }
+                    Texture tex = m == null ? null : m.HasProperty("baseColorTexture") ? m.GetTexture("baseColorTexture") : m.mainTexture;
+                    if (tex != null) tex.filterMode = FilterMode.Point;
+                    var key = tex ?? Texture2D.whiteTexture;
+                    if (!made.TryGetValue(key, out var toon)) made[key] = toon = WorldKit.Toon(Color.white, tex, 3f);
+                    mats[i] = toon;
+                }
+                r.sharedMaterials = mats;
+            }
         }
 
         // Every frame while a portrait shows: the model turns slowly and its clips play one after another.

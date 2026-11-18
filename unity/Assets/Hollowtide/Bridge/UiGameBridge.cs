@@ -1482,6 +1482,13 @@ namespace Hollowtide.Bridge
             PollContinue();
             FillFault();
             CountPlay();
+            // sim 842ef9e6 (ui's door marks while laying a belt): the base's door tiles, the middle of each door's outer edge.
+            if (runner.Cur != null && State.doors != null)
+            {
+                var dc = runner.Cur;
+                if (State.doors.Count != dc.DoorCount) { State.doors.Clear(); for (int d = 0; d < dc.DoorCount; d++) State.doors.Add(new UiDoor()); }
+                for (int d = 0; d < dc.DoorCount; d++) { State.doors[d].pos = new Vector2(dc.DoorX[d], dc.DoorY[d]); State.doors[d].side = dc.DoorSide[d]; State.doors[d].building = dc.DoorBuilding[d]; }
+            }
             // 18 Nov (sim 1936d193): advice the sim fired this frame (AdviceFired), the last one shown.
             foreach (var ev in runner.Events)
             {

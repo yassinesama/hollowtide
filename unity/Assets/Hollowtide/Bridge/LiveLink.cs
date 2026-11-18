@@ -160,6 +160,20 @@ namespace Hollowtide.Bridge
             if (DateTime.TryParse((string)c["written"], null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var at) && (DateTime.UtcNow - at).TotalSeconds > 30)
             { Answer(id, "refused", "the command was older than 30 s"); return; }
             if (what == "goto_night") { GotoNight(r, c, id); return; }
+            // 18 Nov (sound's map designer page): {"do": "play_map", "map": "<name>"} starts a new game on content/maps/<name>.json
+            // (a map built by content's maker), read fresh from the content folder.
+            if (what == "play_map")
+            {
+                string mp = (string)c["map"];
+                if (string.IsNullOrEmpty(mp)) { Answer(id, "refused", "no map given"); return; }
+                if (mp.StartsWith("maps/")) mp = mp.Substring(5);
+                if (mp.EndsWith(".json")) mp = mp.Substring(0, mp.Length - 5);
+                if (!ContentSource.LoadAll().ContainsKey("maps/" + mp)) { Answer(id, "refused", $"no map named {mp} in the content folder"); return; }
+                var ub = UiGameBridge.Current;
+                if (ub == null) { Answer(id, "refused", "the game screen is not up yet"); return; }
+                ub.StartGame("map:" + mp, () => Answer(id, "done", $"a new game on {mp}"));
+                return;
+            }
             if (what != "retry_night") { Answer(id, "refused", $"the game does not know \"{what}\""); return; }
             var nt = NightTrialsView.Now;
             if (!nt.CanRetry) { Answer(id, "refused", RetryWhy(nt)); return; }

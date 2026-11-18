@@ -40,7 +40,7 @@ namespace Hollowtide.World
         // A tread material: the slats picture, repeating along the belt.
         public static Material Tread()
         {
-            var tex = Picture("oak_slats");
+            var tex = Picture("belt_band") ?? Picture("oak_slats");   // 18 Nov (feel 4f525684): 4 slats and a chevron a tile, along V
             if (tex != null) tex.wrapMode = TextureWrapMode.Repeat;
             return WorldKit.Toon(Color.white, tex, 0f);
         }

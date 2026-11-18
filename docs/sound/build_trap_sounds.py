@@ -44,6 +44,15 @@ def main():
         clip("trap_sprung_%d.ogg" % n, mix([(thuds[n], 0, 0.8), (speed(blades[n - 1], 1.15), 0.01, 1.0)], 0.6), -17, 0.6)
     for n in (1, 2):
         clip("trap_pushed_%d.ogg" % n, speed(load(KEN / ("creak%d.ogg" % n)), 0.8), -20, 1.2, 0.3)
+    # 18 Nov: a big enemy (boss or wide body) tramples through, costing the trap several charges: the heavy door boom
+    # slowed, the chop slowed, then stakes cracking under it.
+    gates = [load(AUDIO / ("wall_hit_gate_%d.ogg" % i)) for i in range(1, 4)]
+    cracks = [load(AUDIO / ("wall_crack_wood_%d.ogg" % i)) for i in range(1, 4)]
+    for n in (1, 2):
+        clip("trap_sprung_big_%d.ogg" % n, mix([(speed(gates[n], 0.8), 0, 0.9), (speed(blades[n], 0.85), 0.02, 0.8), (speed(cracks[n], 1.1), 0.12, 0.7)], 1.0), -15, 1.0, 0.25)
+    # 18 Nov: the last charge is spent, the stakes give way: a short dry crack and a light wood knock, quicker than a wall cracking.
+    for n in (1, 2):
+        clip("trap_spent_%d.ogg" % n, mix([(speed(cracks[n - 1], 1.35), 0, 1.0), (speed(thuds[n + 1], 1.5), 0.08, 0.5)], 0.7), -18, 0.7, 0.2)
 
 
 if __name__ == "__main__":

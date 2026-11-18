@@ -62,6 +62,17 @@ def build_stick_maker():
         t.merge(plank, (0.95, 0.07 + k * 0.08, 0.95), turned=True)
     stick_bundle(t, (-0.95, 0.07, -0.9))                                                   # sticks done, at the front
     stick_bundle(t, (-0.95, 0.2, -0.9), n=3)
+    # 18 Nov, more to look at: curled shavings under the lathe, a rack of chisels on a post, the turner's stool
+    for k, (x, z) in enumerate(((0.22, -0.1), (0.3, 0.12), (-0.25, 0.05), (0.18, 0.3), (-0.2, -0.25))):
+        t.lathe((x, TOP + 0.0, z), (x, TOP + 0.05, z), [(0, 0.06), (0.5, 0.075), (1, 0.03)], "plank" if k % 2 else "slat", sides=6, smooth=False)
+    t.box((1.05, 0.5, -0.3), (0.06, 0.9, 0.06), "frame", chamfer=0.0)
+    t.box((1.0, 0.72, -0.3), (0.04, 0.06, 0.5), "table", chamfer=0.0)
+    for k in range(4):
+        z = -0.48 + k * 0.12
+        t.cyl((0.98, 0.76, z), (0.98, 0.56, z), 0.012, "bark", sides=4, chamfer=0.0)
+        t.box((0.98, 0.52, z), (0.02, 0.08, 0.035), "iron", chamfer=0.0)
+    t.lathe((-0.45, 0.07, -0.35), (-0.45, 0.38, -0.35), [(0, 0.1), (1, 0.13)], "bark", sides=8, smooth=False)
+    t.lathe((-0.45, 0.38, -0.35), (-0.45, 0.42, -0.35), [(0, 0.15), (1, 0.15)], "cut", sides=8, smooth=False)
     sp = Shape(STICK + "_spindle")     # the stick being turned, on its centres: spin it about local z
     sp.cyl((0.0, 0.0, -0.3), (0.0, 0.0, 0.3), 0.035, "cut", sides=6, chamfer=0.0)
     for z in (-0.12, 0.04, 0.18):
@@ -84,6 +95,9 @@ def build_point_maker():
     for x in (-0.95, -0.7):            # raw stones waiting at the back, a tray of points done at the front
         t.merge(build_stone("x")[0], (x, 0.07, 0.95))
     t.box((0.9, 0.11, -0.9), (0.46, 0.08, 0.34), "frame", chamfer=0.01)
+    t.lathe((-0.75, 0.07, -0.45), (-0.75, 0.33, -0.45), [(0, 0.13), (1, 0.15)], "frame", sides=8, smooth=False)   # a water bucket
+    t.lathe((-0.75, 0.3, -0.45), (-0.75, 0.31, -0.45), [(0, 0.13), (1, 0.13)], "crystal", sides=8, smooth=False)
+    lash(t, (-0.75, 0.2, -0.45), 0.155, 0.03)
     for k in range(5):
         stone_point(t, (0.74 + k * 0.08, 0.14, -0.9), "stone" if k % 2 else "stone_dark")
     rngs = [(-0.3, 0.32), (0.32, -0.26), (0.28, 0.3), (-0.25, -0.3)]

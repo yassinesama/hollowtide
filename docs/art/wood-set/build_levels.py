@@ -164,9 +164,23 @@ def volley_swivel_sized(half_x, rack_up, iron):
     return recolour(sw, IRON) if iron else sw
 
 
+def volley_ammo(shapes, piv, ch, rows, xs):
+    """The arrows on the rack switch with the ammo (Yassine, 18 Nov): volley_tower_arrows becomes an empty slot (world still
+    hides it on the loose) holding volley_tower_ammo_volley and _stoneVolley, each the full rack of arrows."""
+    tails = [(x, y + 0.012, bow_arc(x, y, 0.0)[0][2] - V_DRAW) for y in rows for x in xs]
+    ammo, apiv, ach = loaded_parts(V, piv[V + "_arrows"], V + "_arrows", tails=tails, lite=True)
+    for a in ammo:
+        a.tip(V_TILT)
+    piv, ch = dict(piv), dict(ch)
+    piv.update(apiv)
+    ch.update(ach)
+    return [x for x in shapes if x.name != V + "_arrows"] + ammo, piv, ch, [V + "_arrows"]
+
+
 def volley_level(level):
     if level == 1:
-        return [volley_frame_big(), volley_swivel_big()] + volley_rack_big(), volley_pivots(), V2_CHILDREN, []
+        shapes = [volley_frame_big(), volley_swivel_big()] + volley_rack_big()
+        return volley_ammo(shapes, volley_pivots(), V2_CHILDREN, V_ROWS, V_COLS)
     rows = (-0.3, 0.0, 0.3) if level == 2 else (-0.6, -0.3, 0.0, 0.3, 0.6)
     rack_up = 0.78 if level == 2 else 1.05
     rack, piv, half_x = volley_rack_sized(rows, 5 if level == 2 else 4, rack_up)   # level 3: 5 by 4, kept near 4500 triangles
@@ -182,7 +196,9 @@ def volley_level(level):
         t.box(c, (1.7, 0.14, 0.12) if side[1] else (0.12, 0.14, 1.7), "cut_stone", chamfer=0.015)
     if level == 3:
         iron_bands(t, 0.82, (0.5, V_DECK - 0.3))
-    return [t, volley_swivel_sized(half_x, rack_up, level == 3)] + rack, piv, V2_CHILDREN, []
+    cols = 5 if level == 2 else 4
+    xs = [-(cols - 1) * 0.15 + 0.3 * k for k in range(cols)]
+    return volley_ammo([t, volley_swivel_sized(half_x, rack_up, level == 3)] + rack, piv, V2_CHILDREN, rows, xs)
 
 
 # ---------------------------------------------------------------- catapult
@@ -276,10 +292,14 @@ def ballista_level(level):
         recolour(cradle, {"frame": "iron_dark", "table": "iron", "peg": "iron_dark"})
         recolour(winch, IRON)
         recolour(claw, IRON)
-        bolt = Shape(n + "_bolt")      # the heavy bolt: thicker, an iron head and bands
-        heavy_bolt(bolt, (0.0, 0.0, 0.0))
-    shapes = [frame, swivel, cradle] + bow + [claw, winch, haul, bolt]
-    return shapes, B["pivots"](), B["CHILDREN"], [n + "_nock"]
+    # The bolt on the rail switches with the ammo (Yassine, 18 Nov): ballista_mast_bolt is now an empty slot under the nock
+    # (world still hides it on the shot) holding ballista_mast_ammo_bolt, _stoneBolt and _ironBolt (build_missiles.py).
+    piv, ch = dict(B["pivots"]()), dict(B["CHILDREN"])
+    ammo, apiv, ach = loaded_parts(n, piv[n + "_bolt"], n + "_bolt")
+    piv.update(apiv)
+    ch.update(ach)
+    shapes = [frame, swivel, cradle] + bow + [claw, winch, haul] + ammo
+    return shapes, piv, ch, [n + "_nock", n + "_bolt"]
 
 
 def heavy_bolt(s, at, back=False):

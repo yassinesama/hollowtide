@@ -678,7 +678,9 @@ namespace Hollowtide.UI
         // ----- a trap row (stake trap, 17 Nov) -----
         // Press on a tile and drag: a straight row of up to 4 tiles, the way the drag went furthest. One PlaceTrap goes on
         // release from the first tile to the last; the game's Check colours the whole row and its reason says why not.
-        public const int TrapMaxTiles = 4;
+        // The drag's own reach (18 Nov, Yassine: drop a whole line, not only 4 tiles). The game says how long a row may be:
+        // a longer one comes back too_long and the ghost turns red with its words.
+        public const int TrapMaxTiles = 64;
         Vector2 trapPressed;
         readonly List<Vector2> trapTiles = new List<Vector2>();
 
@@ -694,7 +696,7 @@ namespace Hollowtide.UI
             var col = SpotColor(sure, check.ok);
             foreach (var t in trapTiles) ghost.Box(Ghost.Ground(t, Row.height / 2f), new Vector3(Tile * 0.9f, Row.height, Tile * 0.9f), 0, col);
             if (!sure) { CursorText = "Checking..."; CursorColor = UiKit.TextDim; }
-            else if (check.ok) { CursorText = trapTiles.Count + " tile" + (trapTiles.Count == 1 ? "" : "s") + " of " + Row.label.ToLower() + Priced(check.cost ?? TrapCost(trapTiles.Count)) + (pressing ? "" : ". Drag for up to " + TrapMaxTiles); CursorColor = UiKit.Text; }
+            else if (check.ok) { CursorText = trapTiles.Count + " tile" + (trapTiles.Count == 1 ? "" : "s") + " of " + Row.label.ToLower() + Priced(check.cost ?? TrapCost(trapTiles.Count)) + (pressing ? "" : ". Drag for a line"); CursorColor = UiKit.Text; }
             else { CursorText = catalog.ReasonText(check.reason); CursorColor = UiKit.Bad; }
             if (pressing && (input.leftUp || !input.leftHeld))
             {

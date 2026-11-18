@@ -60,6 +60,14 @@ namespace Hollowtide.UI
             building.Add(new Piece { m = Matrix4x4.TRS(center, Quaternion.Euler(0, yaw, 0), size), c = color });
         }
 
+        // A thin post standing on foot and leaning lean degrees towards dir (sim metres): a stake.
+        public void Stake(Vector2 foot, Vector2 dir, float length, float thick, float lean, Color color)
+        {
+            var axis = (Vector3.up * Mathf.Cos(lean * Mathf.Deg2Rad) + new Vector3(dir.x, 0, dir.y).normalized * Mathf.Sin(lean * Mathf.Deg2Rad)).normalized;
+            if (building.Count >= Cap) return;
+            building.Add(new Piece { m = Matrix4x4.TRS(Ground(foot) + axis * (length / 2f), Quaternion.FromToRotation(Vector3.up, axis), new Vector3(thick, length, thick)), c = color });
+        }
+
         // A flat bar on the ground from a to b (sim metres).
         public void Bar(Vector2 a, Vector2 b, float width, float height, Color color)
         {

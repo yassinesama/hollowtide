@@ -693,10 +693,14 @@ namespace Hollowtide.UI
             var last = pressing ? g + first - trapPressed : first;
             trapTiles.Clear();
             foreach (var (x, y) in RowPlan.Spots(first.x, first.y, last.x, last.y, Tile, TrapMaxTiles)) trapTiles.Add(new Vector2(x, y));
-            var cmd = new PlaceTrap { kind = Row.kind, from = trapTiles[0], to = trapTiles[trapTiles.Count - 1] };
+            int facing = SideMath.FromRotation(Rotation);
+            var cmd = new PlaceTrap { kind = Row.kind, from = trapTiles[0], to = trapTiles[trapTiles.Count - 1], facing = facing };
             var check = Ask(game, cmd, out bool sure);
             var col = SpotColor(sure, check.ok);
-            foreach (var t in trapTiles) ghost.Box(Ghost.Ground(t, Row.height / 2f), new Vector3(Tile * 0.9f, Row.height, Tile * 0.9f), 0, col);
+            // A low base and stakes leaning the way they point (18 Nov, Yassine: R turns them, four ways, as for belts).
+            foreach (var t in trapTiles) { ghost.Box(Ghost.Ground(t, 0.08f), new Vector3(Tile * 0.9f, 0.16f, Tile * 0.9f), 0, col); Stakes(ghost, t, facing, col); }
+            var mid = (trapTiles[0] + trapTiles[trapTiles.Count - 1]) / 2f;
+            DrawSocketOn(ghost.Over, mid, Tile, SideMath.SimToAngle(facing), false, UiKit.Gold, 0.9f);
             if (!sure) { CursorText = "Checking..."; CursorColor = UiKit.TextDim; }
             else if (check.ok) { CursorText = trapTiles.Count + " tile" + (trapTiles.Count == 1 ? "" : "s") + " of " + Row.label.ToLower() + Priced(check.cost ?? TrapCost(trapTiles.Count)) + (pressing ? "" : ". Drag for a line"); CursorColor = UiKit.Text; }
             else { CursorText = catalog.ReasonText(check.reason); CursorColor = UiKit.Bad; }
@@ -708,6 +712,15 @@ namespace Hollowtide.UI
                 shape.pts.AddRange(trapTiles);
                 SendNow(game, cmd, trapTiles[0], shape);
             }
+        }
+
+        // Three stakes on a tile, leaning towards side facing, for the ghost and a laid trap's arrow.
+        public static void Stakes(Ghost g, Vector2 tile, int facing, Color col)
+        {
+            var a = SideMath.SimToAngle(facing) * Mathf.Deg2Rad;
+            var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+            var across = new Vector2(-d.y, d.x);
+            for (int i = -1; i <= 1; i++) g.Stake(tile + across * (i * Tile * 0.28f) - d * (Tile * 0.2f), d, 1.1f, 0.14f, 40f, col);
         }
 
         // The price of n tiles from the bar row's per tile cost, while the game's answer has none.

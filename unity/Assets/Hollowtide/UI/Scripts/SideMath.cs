@@ -12,6 +12,8 @@ namespace Hollowtide.UI
         // A side after the building is turned: rotation goes clockwise seen from above (90 takes
         // north to east), while side angles count counter clockwise from east, so it subtracts.
         public static int Turned(string side, int rotation) => ((SideAngle(side) - rotation) % 360 + 360) % 360;
+        // A clockwise rotation in degrees (0 north, 90 east) as a sim side: the way a trap's stakes point.
+        public static int FromRotation(int rotation) => ((rotation / 90) % 4 + 4) % 4;
         public static int SimToAngle(int side) => side == 0 ? 90 : side == 1 ? 0 : side == 2 ? 270 : 180;
         public static int AngleToSim(int angle) { angle = ((angle % 360) + 360) % 360; return angle == 90 ? 0 : angle == 0 ? 1 : angle == 270 ? 2 : 3; }
         public static int SideOf(float dx, float dy) => System.Math.Abs(dx) >= System.Math.Abs(dy) ? (dx >= 0 ? 1 : 3) : (dy >= 0 ? 0 : 2);

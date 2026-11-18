@@ -37,5 +37,14 @@ namespace Hollowtide.UI.Check
         [InlineData(2, -2, 1)]
         [InlineData(-2, -2, 3)]
         public void An_exact_diagonal_goes_east_or_west(float dx, float dy, int side) => Assert.Equal(side, SideMath.SideOf(dx, dy));
+
+        // A trap's stakes: R turns them clockwise from north, four ways.
+        [Theory]
+        [InlineData(0, 0)]
+        [InlineData(90, 1)]
+        [InlineData(180, 2)]
+        [InlineData(270, 3)]
+        [InlineData(360, 0)]
+        public void A_rotation_is_the_side_the_stakes_point_to(int rotation, int side) => Assert.Equal(side, SideMath.FromRotation(rotation));
     }
 }

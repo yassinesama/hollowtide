@@ -1565,6 +1565,10 @@ namespace Hollowtide.UI
                     foreach (var l in arrowLinks)
                         if (!(l.outFlow && SideMath.SimToAngle(l.side) == front)) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, SideMath.SimToAngle(l.side), !l.outFlow);
             }
+            // Laid traps: the way their stakes point, while a trap is in hand (18 Nov, Yassine).
+            if (Placement.Active && Placement.Row != null && Placement.Row.mode == PlaceMode.Trap)
+                foreach (var t in s.traps)
+                    if (t.facing >= 0 && (IsSeen == null || IsSeen(t.from))) PlacementTool.DrawSocketOn(socketGhost, (t.from + t.to) / 2f, PlacementTool.Tile, SideMath.SimToAngle(t.facing), false, UiKit.Gold, 0.9f);
             socketGhost.End();
         }
 

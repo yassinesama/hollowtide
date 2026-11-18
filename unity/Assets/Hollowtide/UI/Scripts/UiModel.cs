@@ -187,6 +187,9 @@ namespace Hollowtide.UI
     public class UiRift { public int id; public Vector2 pos; public bool open = true; public bool visible; public List<UiWaveEntry> nextWave = new List<UiWaveEntry>();
         public int opensNight; }   // sim Rift.OpensNight: the first night it sends (17 Nov: a new side is flagged the day before)
     public class UiOutpost { public int id; public Vector2 pos; public float radius; }
+    // A laid trap row (sim World.Traps, 18 Nov): its tiles from first to last, the way its stakes point (sim side, -1 unknown),
+    // its charges left, and whether the game lets it be turned after laying.
+    public class UiTrap { public int id; public string kind; public Vector2 from, to; public int facing = -1, charges, maxCharges; public bool canTurn; }
     // The Hearthfire is also the base storehouse: what the hero unloads into it joins the pile.
     // Growing it is an explicit button (GrowHearthfire) that costs wood from the pile.
     public struct UiBillLine { public string item; public int count, delivered; }
@@ -336,6 +339,7 @@ namespace Hollowtide.UI
         public List<UiWall> walls = new List<UiWall>();
         public List<UiRift> rifts = new List<UiRift>();
         public List<UiOutpost> outposts = new List<UiOutpost>();
+        public List<UiTrap> traps = new List<UiTrap>();
         public UiActor[] units = new UiActor[256];
         public int unitCount;
         public UiActor[] enemies = new UiActor[4096];
@@ -427,7 +431,10 @@ namespace Hollowtide.UI
     public sealed class SetRally : UiCommand { public int barracksId; public Vector2 pos; }
     public sealed class SetUnloaderItem : UiCommand { public int id; public string item; }   // item null clears the pick
     // A trap row (sim PlaceTrap, 17 Nov): from and to are the first and last tile of a straight row of up to 4 tiles.
-    public sealed class PlaceTrap : UiCommand { public string kind; public Vector2 from, to; }
+    // facing (18 Nov, Yassine): the way the stakes point, a sim side (0 north, 1 east, 2 south, 3 west), R turns it.
+    public sealed class PlaceTrap : UiCommand { public string kind; public Vector2 from, to; public int facing; }
+    // Turns a laid trap's stakes (only offered when the trap says canTurn).
+    public sealed class TurnTrap : UiCommand { public int id; public int facing; }
     // An error in the game (17 Nov): what broke in plain words ("laying a belt failed"), whether the game goes on, whether it was
     // reported, and the tick and Time.time it happened, so a closed banner comes back only for a new one.
     public class UiFault { public string what; public bool goesOn, reported; public int tick; public float at; }

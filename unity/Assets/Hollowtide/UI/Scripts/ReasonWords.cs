@@ -21,6 +21,8 @@ namespace Hollowtide.UI
             ["bad_shape"] = "Lines run north, south, east or west only",
             ["no_door"] = "The base has no door here: use one of its doors",
             ["too_long"] = "That row is too long",
+            ["trap_here"] = "A trap is already there: pick another tile",   // 18 Nov, sim rules 37
+            ["building_here"] = "A building stands there: lay the trap beside it",
             ["out_of_map"] = "That is past the edge of the map",
             ["no_dusk_kept"] = "That night was never reached in this game: pick one from the list",   // GotoNight (sim, 17 Nov)
             ["internal_error"] = "Something went wrong inside the game, so that was not done. It was reported",   // a command that threw (sim 3fe485a)

@@ -366,7 +366,7 @@ namespace Hollowtide.UI
             forkBelt = BeltOnTile(game.State, q);
             if (forkBelt != null) forkOn = forkBelt.id;
             // A filter on a belt (18 Nov): its side arrow never lies along the belt, so it turns itself; R still flips the side.
-            if (Row.kind == BeltBlockPlan.Filter && BeltDown >= 0 && (((Rotation + 180 - BeltDown) % 180) + 180) % 180 == 0) Rotation = (Rotation + 90) % 360;
+            if (Row.kind == BeltBlockPlan.Filter && BeltDown >= 0 && (((SideMath.SimToAngle((2 + Rotation / 90) % 4) - BeltDown) % 180) + 180) % 180 == 0) Rotation = (Rotation + 90) % 360;   // the side arrow's angle, as drawn
             return q;
         }
 
@@ -739,6 +739,15 @@ namespace Hollowtide.UI
         void LineFrame(UiInput input, Vector2 groundRaw, Vector2 p, IUiGame game)
         {
             var state = game.State;
+            // The base's doors while laying a belt (18 Nov, sim no_door): a gold arrow in at each door's outer edge.
+            if (Row.mode == PlaceMode.Belt && state.doors != null)
+                foreach (var d in state.doors)
+                {
+                    int a = SideMath.SimToAngle(d.side);
+                    var dir = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
+                    DrawSocketOn(ghost.Over, d.pos - dir * (Tile / 2f), Tile, a, true, ArrowEdge, 1.4f, 0.2f);
+                    DrawSocketOn(ghost.Over, d.pos - dir * (Tile / 2f), Tile, a, true, FrontGold, 1.4f, 0f);
+                }
             if (ConfirmMode && confirmRequested)
             {
                 confirmRequested = false;

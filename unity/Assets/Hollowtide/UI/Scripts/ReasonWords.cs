@@ -19,6 +19,7 @@ namespace Hollowtide.UI
             ["stack_full"] = "The hero's back is full",
             ["wrong_item"] = "It does not take that",
             ["bad_shape"] = "Lines run north, south, east or west only",
+            ["no_door"] = "The base has no door here: use one of its doors",
             ["too_long"] = "That row is too long",
             ["out_of_map"] = "That is past the edge of the map",
             ["no_dusk_kept"] = "That night was never reached in this game: pick one from the list",   // GotoNight (sim, 17 Nov)

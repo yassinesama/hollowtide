@@ -49,7 +49,7 @@
     }
   },
   "stake_trap": {"group": "walls", "key": "P", "shape": "trap",
-    "displayName": "Stake trap", "what": "A short row of sharp stakes. Each enemy that steps on it is hurt and held a moment; big ones wear it out faster. Fire arrows burn it.",
+    "displayName": "Stake trap", "what": "A short row of sharp stakes. Each enemy that steps on it is hurt and held a moment. Fire arrows burn it.",
     "kind": "trap", "level": 1, "ring": 0, "buildSeconds": 2, "cost": {"plank": 8}, "maxTiles": 4,
     "charges": 8, "bigCharges": 1, "bigRadius": 0.8, "damage": 20, "damageKind": "pierce", "stopSeconds": 0.6, "burnSeconds": 4, "pushDamage": 30
   },
@@ -136,14 +136,12 @@
     "levels": [
       {"level": 1, "woodToReach": 0,   "unitCap": 8,  "healPerSecondByDay": 2.75, "sightTiles": 16, "toNext": [{"item": "wood", "count": 300}, {"item": "plank", "count": 150}]},
       {"level": 2, "woodToReach": 30,  "unitCap": 8, "healPerSecondByDay": 3.44, "sightTiles": 20, "toNext": [{"item": "wood", "count": 600}, {"item": "block", "count": 80}]},
-      {"level": 3, "woodToReach": 60,  "unitCap": 8, "healPerSecondByDay": 4.13, "sightTiles": 24, "toNext": [{"item": "wood", "count": 1200}, {"item": "block", "count": 250}, {"item": "iron", "count": 100}]},
-      {"level": 4, "woodToReach": 120, "unitCap": 8, "healPerSecondByDay": 4.81, "sightTiles": 28, "toNext": [{"item": "wood", "count": 2500}, {"item": "block", "count": 500}, {"item": "iron", "count": 250}, {"item": "copper", "count": 50}]},
-      {"level": 5, "woodToReach": 240, "unitCap": 8, "healPerSecondByDay": 5.5, "sightTiles": 32}
+      {"level": 3, "woodToReach": 60,  "unitCap": 8, "healPerSecondByDay": 4.13, "sightTiles": 24}
     ]
   },
   "outpost": {"group": "store", "key": "Z",
     "displayName": "Outpost", "what": "A small camp out in the dark. Lights a circle and shows what a nearby rift sends tonight.", 
-    "kind": "outpost", "level": 5, "ring": 2, "buildSeconds": 6, "cost": {"wood": 60, "block": 12}, "stoneUpgradeCost": {"block": 25}, "hp": 250, "tiles": 2,
+    "kind": "outpost", "level": 3, "ring": 2, "buildSeconds": 6, "cost": {"wood": 60, "block": 12}, "stoneUpgradeCost": {"block": 25}, "hp": 250, "tiles": 2,
     "revealRadius": 14, "seesRiftWithin": 14
   },
 

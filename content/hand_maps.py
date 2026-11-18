@@ -204,7 +204,7 @@ def equilibrium():
         for sgn in (1, -1):
             walls.append({"from": [x, 2 * sgn], "to": [x, 5 * sgn], "kind": "stone", "hp": LANE_WALL_HP})
     m = {"lengthsIn": "tiles", "name": "Equilibrium", "width": 80, "height": 50, "origin": "centre", "maxRing": old["maxRing"],
-         "hearthfire": {"pos": [0, 0]}, "startRevealRadius": 30, "startLevel": 5, "startPile": old["startPile"], "riftsAlwaysVisible": True,
+         "hearthfire": {"pos": [0, 0]}, "startRevealRadius": 30, "startLevel": 3, "startPile": old["startPile"], "riftsAlwaysVisible": True,
          "nodes": nodes, "water": [], "rifts": [{"id": "rift_west", "pos": [-34.5, 0.5]}, {"id": "rift_east", "pos": [34.5, 0.5]}], "ruins": [],
          "prebuilt": {"buildings": hw_buildings + [{"kind": "belt_junction", "pos": centre(f), "rotation": 0} for f in [g for c in (FORGE_FORK, COMBINER_FORK, SAW_FORK) for g in (c, (-1 - c[0], c[1]))]], "splitters": [], "belts": lines, "walls": walls},
          "endless": old["endless"]}
@@ -530,7 +530,7 @@ def testbed():
     with open(os.path.join(HERE, "items.json")) as f:
         pile = {item: 200 for item, row in json.load(f).items() if not row.get("retired")}   # retired items (plank, 15 Nov) stay out
     m = {"lengthsIn": "tiles", "name": "Test bed", "width": 40, "height": 40, "origin": "centre", "maxRing": 3, "dayOnly": True,
-         "hearthfire": {"pos": fire}, "startRevealRadius": 20, "fireClearTiles": 6, "startLevel": 5, "startPile": pile,
+         "hearthfire": {"pos": fire}, "startRevealRadius": 20, "fireClearTiles": 6, "startLevel": 3, "startPile": pile,
          "riftsAlwaysVisible": True, "nodes": nodes,
          "water": [{"id": "river_north", "kind": "river", "freezes": False, "polygon": [list(p) for p in TESTBED_RIVER],
                     "fords": [list(p) for p in TESTBED_FORD]},

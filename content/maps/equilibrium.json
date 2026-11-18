@@ -8,7 +8,7 @@
   "maxRing": 3,
   "hearthfire": {"pos": [0.0, 0.0]},
   "startRevealRadius": 60,
-  "startLevel": 5,
+  "startLevel": 3,
   "startPile": {"wood": 100, "stone": 100, "coal": 200},
   "riftsAlwaysVisible": true,
   "nodes": [

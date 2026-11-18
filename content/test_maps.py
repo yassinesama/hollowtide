@@ -27,7 +27,7 @@ def base(name, fire, rifts):
     return {
         "lengthsIn": "tiles", "tileMetres": 1, "name": name, "width": SIZE, "height": SIZE, "origin": "centre",
         "maxRing": 3,
-        "hearthfire": {"pos": fire}, "startRevealRadius": SIZE, "fireClearTiles": 4, "startLevel": 5,
+        "hearthfire": {"pos": fire}, "startRevealRadius": SIZE, "fireClearTiles": 4, "startLevel": 3,
         "startPile": {"wood": 600, "stone": 200, "block": 200},
         "riftsAlwaysVisible": True,
         "nodes": [], "water": [], "mountains": [], "forest": [], "plateaus": [],
@@ -80,7 +80,7 @@ def walled_ring():
 
 def belt_lab():
     # Yassine 13 Nov: "a map empty but with just reprs of the belts working maybe with a mine on one side and storage".
-    # Flat grass, no rift and no night (dayOnly), everything unlocked (startLevel 5, maxRing 3), a big pile.
+    # Flat grass, no rift and no night (dayOnly), everything unlocked (startLevel 3, maxRing 3), a big pile.
     # West: stone, coal and iron ore 6 tiles apart, one mine's work circle (8) reaches its own rock, and a clump of trees.
     # East: the Hearthfire at (14, 4) and a storehouse below it at (14, -5). Free ground from x -15 to x 11: about 28 tiles.
     m = base("Test: belt lab", [14, 4], [])

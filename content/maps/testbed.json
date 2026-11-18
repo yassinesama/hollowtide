@@ -10,7 +10,7 @@
   "hearthfire": {"pos": [0.0, 0.0]},
   "startRevealRadius": 40,
   "fireClearTiles": 12,
-  "startLevel": 5,
+  "startLevel": 3,
   "startPile": {"wood": 200, "stone": 200, "iron_ore": 200, "coal": 200, "copper": 200, "silver": 200, "iron": 200, "block": 200, "arrow": 200, "stone_arrow": 200, "iron_arrow": 200},
   "riftsAlwaysVisible": true,
   "nodes": [

@@ -14,7 +14,7 @@
   },
   "startRevealRadius": 60,
   "fireClearTiles": 4,
-  "startLevel": 5,
+  "startLevel": 3,
   "startPile": {
     "wood": 1500,
     "stone": 300,

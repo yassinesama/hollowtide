@@ -281,7 +281,8 @@ namespace Hollowtide.Bridge
             Hollowtide.Core.CoreEvents.TrapSprung => "TrapSprung", Hollowtide.Core.CoreEvents.TrapGone => "TrapGone",
             Hollowtide.Core.CoreEvents.TrapBurning => "TrapBurning", Hollowtide.Core.CoreEvents.TrapPushed => "TrapPushed",
             Hollowtide.Core.CoreEvents.TrapHit => "TrapHit",
-            Hollowtide.Core.CoreEvents.TrapSprungBig => "TrapSprung.big",   // 18 Nov (sim 16425442, sound's row): the big boom under the plain impale
+            Hollowtide.Core.CoreEvents.TrapSprungBig => "TrapSprung.big",
+            (int)G.EventType.RiftWoke => "RiftOpened",   // sound c310a44c: the 6 s rumble; the row named RiftWoke is the dusk horn (RiftChosen)   // 18 Nov (sim 16425442, sound's row): the big boom under the plain impale
             Hollowtide.Core.CoreEvents.EnemyStruck => "EnemyStruck", Hollowtide.Core.CoreEvents.SignalChanged => "SignalChanged",
             _ => ((G.EventType)type).ToString(),
         };

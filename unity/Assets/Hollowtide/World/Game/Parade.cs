@@ -4528,6 +4528,41 @@ namespace Hollowtide.World
                 yield return Picture("polish-1-bar-after.png");
                 hud.ScriptedInput = null;
                 Check("ui polish shots taken", saw != 0, $"sawmill {saw}");
+                // 18 Nov (ui fb049c90): the same sawmill running, fed wood by a belt from an unloader beside a storehouse (the base line's
+                // layout, unloader 3 m above its store), routed by the sim into the sawmill, and its card pictured once wood has arrived.
+                if (saw != 0)
+                {
+                    var unPos = new Vector2(spot.x + 8f, spot.y + 3f);
+                    Send(new PlaceBuilding { kind = "storehouse", pos = new Vector2(unPos.x, unPos.y - 3f), byPlayer = true }, "storehouse for the sawmill");
+                    yield return new WaitForSeconds(4f);
+                    Send(new PlaceBuilding { kind = "unloader", pos = unPos, byPlayer = true }, "unloader for the sawmill");
+                    yield return new WaitForSeconds(5f);
+                    int arrived = 0;
+                    void IntoSaw(int id, string item, Vector3 at) { if (id == saw) arrived++; }
+                    FeelHooks.BeltItemArrived += IntoSaw;
+                    string laidS = null; int unS = 0;
+                    yield return host.StartCoroutine(AskSim(sim =>
+                    {
+                        unS = BuildingAt(sim, unPos.x, unPos.y);
+                        if (unS == 0) return "no unloader";
+                        var r = sim.RouteBelt(unS, saw);
+                        if (!r.Ok) return "no route: " + r.Reason;
+                        var apply = sim.Apply(new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2>(r.Points)) { PressedOn = unS, ReleasedOn = saw });
+                        return apply.Ok ? "laid" : "refused " + apply.Reason;
+                    }, a2 => laidS = a2));
+                    if (unS != 0) Send(new SetUnloaderItem { id = unS, item = "wood" }, "unloader wood");
+                    runner.SetSpeed(3);
+                    for (float t0 = Time.time; arrived < 4 && Time.time - t0 < 40f; ) yield return null;
+                    yield return new WaitForSeconds(4f);
+                    runner.SetSpeed(1);
+                    if (rigU != null) rigU.Jump(WorldKit.ToWorld(spot.x + 3f, spot.y + 1f), 18f);
+                    hud.Select(saw);
+                    for (int f = 0; f < 30; f++) yield return null;
+                    yield return Picture("polish-1-sawmill-running.png");
+                    hud.Select(0);
+                    FeelHooks.BeltItemArrived -= IntoSaw;
+                    Check("a sawmill fed by a belt, pictured running", laidS == "laid" && arrived > 0, $"belt {laidS ?? "no answer"}, {arrived} wood arrived in the sawmill");
+                }
             }
             Check("an advice line shows", ui.State.advice != null, fired ? $"fired by the sim: {ui.State.advice.id}, side {ui.State.advice.side ?? "none"}: {ui.State.advice.line}" : "no advice fired in 40 s at 3x; shown by hand (first_ox, south)");
         }
@@ -4631,6 +4666,28 @@ namespace Hollowtide.World
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "day-3-placing-grid.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             Check("the build grid shows while placing", gridOn, $"grid shown {gridOn}");
+            if (hudL != null) hudL.Placement.Cancel();
+            // 18 Nov (the hero's ring): two arrow towers, one 7 m from the hero (inside his 12 m ring, boosted: motes and a chevron),
+            // one 20 m away (outside, plain), pictured side by side with the hero selected so his ring shows.
+            {
+                Send(new DebugBuildRadius { tiles = 40f }, "radius");
+                Send(new DebugGive { item = "wood", count = 600 }, "wood");
+                Send(new DebugGive { item = "stone", count = 300 }, "stone");
+                float bx = Mathf.Round(Cur.HeroX) + 0.5f, by = Mathf.Round(Cur.HeroY - 3f) + 0.5f;
+                Send(new PlaceBuilding { kind = "arrow_tower", pos = new Vector2(bx + 7f, by), byPlayer = true }, "tower inside the ring");
+                Send(new PlaceBuilding { kind = "arrow_tower", pos = new Vector2(bx - 20f, by), byPlayer = true }, "tower outside the ring");
+                yield return new WaitForSeconds(6f);
+                Send(new DebugFillHoppers(), "fill");
+                yield return new WaitForSeconds(3f);
+                int towers = 0; foreach (var b in hudL != null ? hudL.Game.State.buildings : new List<UiBuilding>()) if (b.kind == "arrow_tower") towers++;
+                if (rig != null) rig.Jump(WorldKit.ToWorld(bx - 6f, by), 34f);
+                if (hudL != null) hudL.SelectHero();
+                for (int f = 0; f < 40; f++) yield return null;
+                int boosted = WorldGame.Current.TowersBoostedDrawn;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "hero-ring-boosted-tower.png"));
+                yield return new WaitForEndOfFrame(); yield return null;
+                Check("a tower in the hero's ring shows its boost, one outside does not", towers >= 2 && boosted == 1, $"{towers} arrow towers, {boosted} drawn boosted");
+            }
             Check("the abbey pictured with the finishing look off and on, by day and night", System.IO.Directory.GetFiles(dir, "*.png").Length >= 3, dir);
         }
 

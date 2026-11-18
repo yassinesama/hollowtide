@@ -15,7 +15,7 @@ namespace Hollowtide.World
         readonly List<(InstancedBatch b, Matrix4x4 local)> patch = new List<(InstancedBatch, Matrix4x4)>();
         public static readonly Color Green = new Color(0.30f, 0.68f, 0.20f), Yellow = new Color(0.95f, 0.82f, 0.30f), Orange = new Color(0.98f, 0.52f, 0.16f);
         public bool Ready => shapes.Count > 0;
-        public int ClumpsTurned, ClumpsFallen;   // last frame, for the seasons scene
+        public int ClumpsTurned, ClumpsFallen, TreesAdded;   // last frame: the seasons scene and the autumn rustle (sound's "near": "trees")
 
         public LeafyStamp(float height)
         {
@@ -58,7 +58,7 @@ namespace Hollowtide.World
 
         public void Clear()
         {
-            ClumpsTurned = ClumpsFallen = 0;
+            ClumpsTurned = ClumpsFallen = TreesAdded = 0;
             foreach (var sh in shapes) { foreach (var t in sh.Trunk) t.b.Clear(); foreach (var c in sh.Clumps) foreach (var b in c.by) b.Clear(); }
             foreach (var p in patch) p.b.Clear();
         }
@@ -66,6 +66,7 @@ namespace Hollowtide.World
         // One tree: at its place and turn (size in `at`), autumn progress p (or winter: bare).
         public void Add(in Matrix4x4 at, int seed, float p, bool autumn, bool winter)
         {
+            TreesAdded++;
             var sh = shapes[(int)(Hash(seed, 7) * shapes.Count) % shapes.Count];
             foreach (var t in sh.Trunk) t.b.Add(at * t.local);
             float start = Hash(seed, 1) * 0.55f;

@@ -45,7 +45,7 @@ namespace Hollowtide.World
         public void EndTrack() { foreach (var l in loops) if (l.Name.StartsWith("music.") && l.Src.isPlaying) l.Src.Stop(); }
         // A random sound: one of its clips per play, never the same twice running; only in its phases and, when it
         // names one, its season.
-        sealed class RandomSound { public AudioClip[] Clips; public int Last = -1; public float Volume, Pitch, Min, Max, Next; public string Season; public HashSet<string> In = new HashSet<string>(); }
+        sealed class RandomSound { public AudioClip[] Clips; public int Last = -1; public float Volume, Pitch, Min, Max, Next; public string Season, Near; public HashSet<string> In = new HashSet<string>(); }
 
         const int Voices = 16;
         const float Hearing = 70f;   // metres from the camera's focus where a sound fades to nothing
@@ -115,6 +115,7 @@ namespace Hollowtide.World
                     var every = p.Value["everySeconds"] as JArray;
                     var r = new RandomSound { Clips = found, Season = (string)p.Value["season"], Volume = (float?)p.Value["volume"] ?? defaultVolume, Pitch = (float?)p.Value["pitch"] ?? 1f, Min = every != null ? (float)every[0] : 30f, Max = every != null ? (float)every[1] : 60f };
                     if (p.Value["playIn"] is JArray pin) foreach (var s in pin) r.In.Add((string)s);
+                    r.Near = (string)p.Value["near"];
                     r.Next = Time.time + Random.Range(r.Min, r.Max);
                     randoms.Add(r);
                 }
@@ -173,12 +174,14 @@ namespace Hollowtide.World
                     : -1;
                 long ck = ((long)e.Type << 32) | (uint)(detail + 16);
                 if (!keyCache.TryGetValue(ck, out var key)) keyCache[ck] = key = KeyFor(sim, e.Type, detail);
-                bool everywhere = e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.RunWon || e.Type == EventTypes.RunLost || e.Type == EventTypes.HearthfireLevel || e.Type == EventTypes.WaveStarted;
+                bool everywhere = e.Type == (int)Hollowtide.Game.EventType.RiftWoke || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.RunWon || e.Type == EventTypes.RunLost || e.Type == EventTypes.HearthfireLevel || e.Type == EventTypes.WaveStarted;
                 if (!everywhere && !FogRenderer.Revealed(s, e.X, e.Y)) continue;
                 float vol = everywhere ? 1f : Near(e.X, e.Y);
                 Vector2? where = everywhere ? (Vector2?)null : new Vector2(e.X, e.Y);
                 if (e.Type == EventTypes.Hit && resisted.Contains(e.Id) && shots.ContainsKey("EnemyHit.resisted")) key = "EnemyHit.resisted";
                 if (shots.TryGetValue(key, out var delayed) && delayed.Delay > 0f) later.Add((now + delayed.Delay, key, vol, where));
+                // 18 Nov (sound): a waking rift is heard at full level but from its side, so the player knows where the threat is.
+                else if (e.Type == (int)Hollowtide.Game.EventType.RiftWoke) PlayPanned(key, vol, new Vector2(e.X, e.Y));
                 else Play(key, vol, where);
             }
             for (int i = later.Count - 1; i >= 0; i--)
@@ -247,7 +250,17 @@ namespace Hollowtide.World
                     int pick = Random.Range(0, r.Clips.Length);
                     if (r.Clips.Length > 1 && pick == r.Last) pick = (pick + 1 + Random.Range(0, r.Clips.Length - 1)) % r.Clips.Length;
                     r.Last = pick;
-                    PlayClip(null, r.Clips[pick], r.Volume, r.Pitch, 0f, 0f);
+                    // 18 Nov (sound c310a44c, autumn.leaves "near": "trees"): only with leafy trees on screen, louder with more of them,
+                    // and fuller while leaves are falling.
+                    float near = 1f;
+                    if (r.Near == "trees")
+                    {
+                        var lf = WorldGame.Current != null ? WorldGame.Current.Leafy : null;
+                        int n = lf != null ? lf.TreesAdded : 0;
+                        if (n == 0) continue;
+                        near = Mathf.Clamp01(0.35f + n / 20f) * (lf.ClumpsFallen > 0 || WorldGame.Current.LeavesFalling ? 1f : 0.7f);
+                    }
+                    PlayClip(null, r.Clips[pick], r.Volume * near, r.Pitch, 0f, 0f);
                 }
         }
 

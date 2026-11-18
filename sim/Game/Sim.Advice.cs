@@ -1,3 +1,4 @@
+using System;
 using Hollowtide.Core;
 
 namespace Hollowtide.Game
@@ -6,6 +7,19 @@ namespace Hollowtide.Game
     // advice.json says what (rows keyed by these ids, a {side} word filled from the event).
     public sealed partial class Sim
     {
+        /// <summary>18 Nov (world, trees turning with the season): how far into its season the game is, 0 at its first dawn, 1 at its end;
+        /// by days, a day's day half 0 to 0.5 of it and its night the rest. The last season of a run that ends stays at most 1.</summary>
+        public float SeasonProgress
+        {
+            get
+            {
+                int per = Math.Max(1, Content.Calendar.NightsPerSeason);
+                int into = Map.Endless != null || day - 1 < per * (seasonIndex + 1) ? (day - 1) % per : per - 1;
+                float half = phase == Phase.Night ? 0.5f : 0f;
+                return Math.Min(1f, Math.Max(0f, (into + half) / per));
+            }
+        }
+
         /// <summary>The advice ids, by the index AdviceFired carries in its Id. New ones are appended, never reordered.</summary>
         public static readonly string[] AdviceIds = { "dragon_coming", "first_ox", "day_attack", "first_bats", "early_camps" };
         const int AdviceDragon = 0, AdviceOx = 1, AdviceDayAttack = 2, AdviceBats = 3, AdviceCamps = 4;

@@ -130,7 +130,7 @@ namespace Hollowtide.View
             s.Tick = clock.Tick; s.Day = clock.Day; s.Phase = (byte)clock.Phase; s.SecondsLeftInPhase = clock.SecondsLeftInPhase;
             s.RiftChosen = clock.ActiveRift;   // the rift that sends tonight from dusk, -1 by day or when every rift sends (sim 0fee40f)
             s.NightHeld = clock.NightHeld;     // dawn waits on a living necromancer (sim b789bea)
-            s.Season = (byte)clock.SeasonIndex; s.SeasonName = st.SeasonName(clock.SeasonIndex); s.SeasonCount = sim.Content.Calendar.Seasons.Count; s.NightsInRun = sim.Map.Endless != null ? 0 : clock.TotalNights; s.Speed = clock.Speed; s.EndlessPile = sim.World.EndlessPile; s.LakesFrozen = st.LakesFrozen; s.Outcome = (byte)st.Outcome;
+            s.Season = (byte)clock.SeasonIndex; s.SeasonName = st.SeasonName(clock.SeasonIndex); s.SeasonCount = sim.Content.Calendar.Seasons.Count; s.SeasonProgress = sim.SeasonProgress; s.NightsInRun = sim.Map.Endless != null ? 0 : clock.TotalNights; s.Speed = clock.Speed; s.EndlessPile = sim.World.EndlessPile; s.LakesFrozen = st.LakesFrozen; s.Outcome = (byte)st.Outcome;
 
             var pile = st.PileByItem;
             for (int i = 0; i < s.Pile.Length; i++) s.Pile[i] = i < pile.Length ? pile[i] : 0;

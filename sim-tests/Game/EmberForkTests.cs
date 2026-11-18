@@ -65,5 +65,18 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Single(bats);
             Assert.Equal(1, bats[0].Kind);                                                      // east
         }
+    
+        [Fact]
+        public void Season_progress_runs_from_0_to_below_1_through_a_season()
+        {
+            var sim = New();
+            Assert.Equal(0f, sim.SeasonProgress);
+            Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
+            G.Run(sim, 1);
+            Assert.True(sim.SeasonProgress > 0f && sim.SeasonProgress < 1f);
+            var s = new Hollowtide.Bridge.RenderSnapshot(Hollowtide.Bridge.Caps.Default(false));
+            new Hollowtide.View.SnapshotFiller(sim).Fill(s);
+            Assert.Equal(sim.SeasonProgress, s.SeasonProgress);
+        }
     }
 }

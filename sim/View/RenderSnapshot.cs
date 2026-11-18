@@ -26,7 +26,9 @@ namespace Hollowtide.Bridge
         public byte Phase;          // 0 day, 1 dusk, 2 night
         public float SecondsLeftInPhase;
         public byte Season;         // the season's place in content's list (seasons.json), any number of them
-        public string SeasonName = "summer";   // its name in content, as written there ("summer", "autumn", "winter"...)
+        public string SeasonName = "summer";
+        /// <summary>18 Nov: how far into its season the game is, 0 at its first dawn, 1 at its end (trees turning).</summary>
+        public float SeasonProgress;   // its name in content, as written there ("summer", "autumn", "winter"...)
         public int SeasonCount = 1, NightsInRun;   // seasons in content's list; nights in the run (0: endless or unknown)
         public bool Winter => string.Equals(SeasonName, "winter", System.StringComparison.OrdinalIgnoreCase);
         public bool LakesFrozen;

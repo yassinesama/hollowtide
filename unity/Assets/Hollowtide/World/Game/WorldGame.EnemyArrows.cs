@@ -24,6 +24,7 @@ namespace Hollowtide.World
         const float EnemyArrowSpeed = 18f, EnemyArrowMax = 600;
         public int EnemyArrowsFlying => enemyArrows.Count;   // for the parade's check
         public int EnemyArrowsLoosed { get; private set; }
+        public int FireArrowsAtWalls { get; private set; }   // drawn fire arrows whose target is a wall piece (rules 33), for the firewall scene
 
         void HookEnemyArrows()
         {
@@ -56,6 +57,7 @@ namespace Hollowtide.World
                 float dist = Vector3.Distance(from, l.to);
                 enemyArrows.Add(new EnemyArrow { From = from, To = l.to, Flight = Mathf.Max(0.08f, dist / EnemyArrowSpeed), Fire = l.fire, Target = l.target });
                 EnemyArrowsLoosed++;
+                if (l.fire && SimIds.IsWall(l.target)) FireArrowsAtWalls++;
             }
             enemyLoosed.Clear(); fireThisFrame.Clear();
 

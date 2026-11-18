@@ -101,6 +101,7 @@ namespace Hollowtide.World
                 "snow" => SnowScene(),
                 "restart" => RestartScene(),
                 "quick" => QuickScene(),
+                "firewall" => FireWallScene(),
                 "dusk" => DuskScene(),
                 "beltlab" => BeltLabScene(),
                 "beltdrag" => BeltDragScene(),
@@ -4181,6 +4182,59 @@ namespace Hollowtide.World
             }
             foreach (var k in WorldGame.StandIns) listed.Add(k);
             Check("every bar row has its icon and model", bad.Count == 0, (bad.Count == 0 ? "ok" : string.Join(", ", bad)) + (listed.Count > 0 ? "; listed, not failed: " + string.Join(", ", listed) : ""));
+            // 18 Nov (Yassine on the 00:36 build: a level 1 tower's card goes straight to iron): a fresh arrow tower's own card, its
+            // upgrade button's real text read off the screen (SelectionPanel), at each level: stone, then iron, then no button.
+            {
+                string CardText()
+                {
+                    var selF = typeof(HollowtideUI).GetField("selection", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    var sel = selF?.GetValue(hud);
+                    if (sel == null) return "no card";
+                    var bt = sel.GetType().GetField("upgrade", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(sel) as UnityEngine.UI.Button;
+                    var tx = sel.GetType().GetField("upgradeText", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(sel) as UnityEngine.UI.Text;
+                    return bt == null || !bt.gameObject.activeInHierarchy ? "no button" : tx != null ? tx.text : "no text";
+                }
+                IEnumerator Ticks(int n) { bool d = false; runner.SetSpeed(0); runner.Advance(n, () => d = true); while (!d) yield return null; for (int f = 0; f < 5; f++) yield return null; }
+                Send(new DebugBuildRadius { tiles = 40f }, "radius");
+                foreach (var it in new[] { "wood", "block", "plank", "iron" }) Send(new DebugGive { item = it, count = 500 }, it);
+                Vector2 spot = default; bool found = false;
+                foreach (var (dx, dy) in new[] { (-9f, -6f), (9f, -6f), (-9f, 6f), (9f, 6f), (0f, -10f), (-13f, 0f), (13f, 0f), (0f, 11f) })
+                {
+                    var at = new Vector2(Mathf.Round(Cur.HearthX + dx), Mathf.Round(Cur.HearthY + dy));
+                    string answer = null; var ask = new PlaceBuilding { kind = "arrow_tower", pos = at, byPlayer = true };
+                    for (int f = 0; f < 60 && answer == null; f++) { if (ui.TryCheck(ask, out var r) && (r.ok || !string.IsNullOrEmpty(r.reason))) answer = r.ok ? "ok" : r.reason; yield return null; }
+                    if (answer == "ok") { spot = at; found = true; break; }
+                }
+                int tower = 0; string c1 = "-", c1Locked = "-", c2 = "-", c3 = "-";
+                if (found)
+                {
+                    Send(new PlaceBuilding { kind = "arrow_tower", pos = spot, byPlayer = true }, "arrow tower");
+                    yield return Ticks(20 * 15);   // built
+                    foreach (var bb in hud.Game.State.buildings) if (bb.kind == "arrow_tower" && Vector2.Distance(bb.pos, spot) < 1.5f) tower = bb.id;
+                    if (tower != 0)
+                    {
+                        hud.Select(tower);
+                        for (int f = 0; f < 10; f++) yield return null;
+                        c1Locked = CardText();   // at his fire level, maybe locked
+                        Send(new DebugSetCoreLevel { level = 3 }, "level 3");   // content reinforceLevel 3
+                        yield return Ticks(2);
+                        for (int f = 0; f < 10; f++) yield return null;
+                        c1 = CardText();
+                        Send(new UpgradeBuilding { id = tower }, "to stone");
+                        yield return Ticks(20 * 15);
+                        for (int f = 0; f < 10; f++) yield return null;
+                        c2 = CardText();
+                        Send(new UpgradeBuilding { id = tower }, "to iron");
+                        yield return Ticks(20 * 15);
+                        for (int f = 0; f < 10; f++) yield return null;
+                        c3 = CardText();
+                        hud.Select(0);
+                    }
+                }
+                Check("a fresh tower's card offers stone, then iron, then nothing", c1.Contains("to stone") && c2.Contains("to iron") && c3 == "no button",
+                      $"spot {(found ? spot.ToString() : "none")}, tower {tower}; at his fire level: \"{c1Locked}\"; fresh: \"{c1}\"; after one: \"{c2}\"; after two: \"{c3}\"");
+            }
+
             // Three game minutes fast forward: no fault, no stop.
             int faults0 = SimRunner.FaultCount, t0 = runner.TicksDone;
             runner.SetSpeed(0);
@@ -4192,6 +4246,40 @@ namespace Hollowtide.World
             Check("three game minutes run with no fault", done && runner.TicksDone - t0 >= 3600 && SimRunner.FaultCount == faults0 && !runner.Stopped,
                   $"ticks {runner.TicksDone - t0} in {Time.realtimeSinceStartup - asked:F1} s, faults {SimRunner.FaultCount - faults0}{(SimRunner.Last != null ? " (" + SimRunner.Last.What + ")" : "")}, stopped {runner.Stopped}");
             Debug.Log($"parade {scene}: {Time.realtimeSinceStartup - started:F1} s in the scene");
+        }
+
+        // 18 Nov (sim 86b6817a, rules 33: wooden walls take the fire arrow and burn): a palisade, bone archers beyond it; a fire arrow
+        // drawn flying at the wall and the wall piece drawn burning (the burning list feel draws from). Pictured. Runs once in the pass
+        // that adds it, then in FULL.
+        IEnumerator FireWallScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/firewall" : "../../../../Logs/firewall");
+            System.IO.Directory.CreateDirectory(dir);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugBuildRadius { tiles = 40f }, "radius");
+            Send(new DebugGive { item = "wood", count = 500 }, "wood");
+            float hx = Cur.HearthX, hy = Cur.HearthY;
+            var a = new Vector2(Mathf.Round(hx - 6f), Mathf.Round(hy + 9f)); var b2 = new Vector2(Mathf.Round(hx + 6f), Mathf.Round(hy + 9f));
+            string wallWhy = null;
+            ui.Send(new PlaceWall { kind = "palisade", from = a, to = b2, points = new List<Vector2> { a, b2 } }, r => wallWhy = r.ok ? "ok" : r.reason);
+            for (int f = 0; f < 120 && wallWhy == null; f++) yield return null;
+            yield return new WaitForSeconds(3f);   // the wall rises
+            Spawn("bone_archer", hx, hy + 22f, 3, 1f);
+            if (rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(hx, hy + 12f), 22f); }
+            runner.SetSpeed(1);
+            var wg = WorldGame.Current; int fire0 = wg.FireArrowsAtWalls; bool burning = false, shot = false;
+            for (float t0 = Time.time; Time.time - t0 < 40f && !(burning && wg.FireArrowsAtWalls > fire0); )
+            {
+                yield return null;
+                var c = Cur;
+                for (int i = 0; c != null && i < c.BurnCount; i++) if (c.BurnThing[i] == 0) burning = true;
+                if (!shot && burning) { shot = true; ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-wall-burning.png")); }
+            }
+            Check("a fire arrow is drawn at the wooden wall and the wall burns", wallWhy == "ok" && wg.FireArrowsAtWalls > fire0 && burning,
+                  $"wall {wallWhy}, fire arrows at walls drawn {wg.FireArrowsAtWalls - fire0}, a wall piece burning {burning}{(shot ? ", 1-wall-burning.png" : "")}");
         }
 
         IEnumerator RestartScene()

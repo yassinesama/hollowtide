@@ -34,6 +34,7 @@ map_of() {
     magestep) echo maps/guided-wood ;;
     selectmarks) echo maps/test-flat-arena ;;
     barshots) echo maps/abbey ;;
+    firewall) echo maps/test-flat-arena ;;
     walkbuild) echo maps/abbey ;;
     edges-*) echo "maps/${1#edges-}" ;;
     lake) echo maps/test-frozen-lake ;;
@@ -117,7 +118,7 @@ for scene in $scenes; do
   while kill -0 "$pid" 2>/dev/null; do
     if [ "$SECONDS" -ge "$ends" ]; then kill "$pid"; echo "parade $scene: stopped after ${limit}s"; bad=1; break; fi
     # The screen scene has a real window: if Unity brings itself to the front, the app that was in front gets it straight back.
-    if { [ "$scene" = screen ] || [ "$scene" = snow ] || [ "$scene" = cliffwall ] || [ "$scene" = dusk ] || [ "$scene" = beltlab ] || [ "$scene" = beltdrag ] || [ "$scene" = closeshots ] || [ "$scene" = perfswitches ] || [ "$scene" = perfquick ] || [ "$scene" = lookshots ] || [ "$scene" = saveplay ] || [ "$scene" = savenight6 ] || [ "$scene" = groupshake ] || [ "$scene" = duskglow ] || [ "$scene" = abbeyfirst ] || [ "$scene" = cast ] || [ "$scene" = replayloop ] || [ "$scene" = baselooks ] || [ "$scene" = abbeydecor ] || [ "$scene" = forms ] || [ "$scene" = rampcheck ] || [ "$scene" = daywave ] || [ "$scene" = magestep ] || [ "$scene" = selectmarks ] || [ "$scene" = barshots ] || [ "$scene" = walkbuild ] || [ "${scene#edges}" != "$scene" ]; } && [ -n "$front" ]; then
+    if { [ "$scene" = screen ] || [ "$scene" = snow ] || [ "$scene" = cliffwall ] || [ "$scene" = dusk ] || [ "$scene" = beltlab ] || [ "$scene" = beltdrag ] || [ "$scene" = closeshots ] || [ "$scene" = perfswitches ] || [ "$scene" = perfquick ] || [ "$scene" = lookshots ] || [ "$scene" = saveplay ] || [ "$scene" = savenight6 ] || [ "$scene" = groupshake ] || [ "$scene" = duskglow ] || [ "$scene" = abbeyfirst ] || [ "$scene" = cast ] || [ "$scene" = replayloop ] || [ "$scene" = baselooks ] || [ "$scene" = abbeydecor ] || [ "$scene" = forms ] || [ "$scene" = rampcheck ] || [ "$scene" = daywave ] || [ "$scene" = magestep ] || [ "$scene" = selectmarks ] || [ "$scene" = barshots ] || [ "$scene" = firewall ] || [ "$scene" = walkbuild ] || [ "${scene#edges}" != "$scene" ]; } && [ -n "$front" ]; then
       now="$(osascript -e 'tell application "System Events" to get the unix id of first process whose frontmost is true' 2>/dev/null)"
       [ "$now" = "$pid" ] && osascript -e "tell application id \"$front\" to activate" >/dev/null 2>&1
     fi

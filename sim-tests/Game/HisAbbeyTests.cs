@@ -80,7 +80,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new PlaceBelt(L(T(0, -12), T(0, -3)))).Ok);
             Hollowtide.Game.Result o = null, side = null;
             void Overflow() { o = sim.Apply(new PlaceBuilding("belt_overflow", T(0, -7), 180) { ByPlayer = true }); Assert.True(o.Ok, o.ToString()); }
-            void Side() { side = sim.Apply(new PlaceBelt(L(T(1, -7), T(1, -2), T(5, -2))) { PressedOn = 0, ReleasedOn = 0 }); Assert.True(side.Ok, side.ToString()); }   // begun east of it, north at once
+            void Side() { side = sim.Apply(new PlaceBelt(L(T(1, -7), T(1, -5), T(2, -5), T(2, -3))) { PressedOn = 0, ReleasedOn = 0 });   /* 18 Nov: into the base by its south door at x 2.5 */ Assert.True(side.Ok, side.ToString()); }   // begun east of it, north at once
             if (overflowFirst) { Overflow(); Side(); } else { Side(); Overflow(); }
             G.Run(sim, 5);
             var links = sim.BuildingLinks(o.Id).ToList();

@@ -28,6 +28,7 @@ namespace Hollowtide.Sim.Tests.Game
             // Down from the north onto the north side's tile 1 (a wall tile), then tile 2 (a door).
             var wall = new PlaceBelt(new List<Vec2> { Tile(x0 + 1, y1 + 4), Tile(x0 + 1, y1) });
             Assert.Equal(Reasons.NoDoor, sim.Check(wall).Reason);
+            Assert.Equal(Reasons.NoDoor, sim.Check(new PlaceBelt(new List<Vec2> { Tile(x0 + 1, y1 + 4), Tile(x0 + 1, y1 + 1) })).Reason);   // one short of the wall, head on (world's 19:46 pass)
             var door = sim.Apply(new PlaceBelt(new List<Vec2> { Tile(x0 + 2, y1 + 4), Tile(x0 + 2, y1) }));
             Assert.True(door.Ok, door.ToString());
             G.Run(sim, 20 * 3);

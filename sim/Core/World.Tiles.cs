@@ -965,6 +965,12 @@ namespace Hollowtide.Core
             bool rejoins = TileOut(head) >= 0 && !TileHasNext(head, TileOut(head)) && (TileOut(tail) >= 0 || buildingAt[tail] > 0);
             // 18 Nov, rules 36: a line ending on a wall tile of a building with doors (the base) is refused: its doors only.
             if (walkCells.Count >= 2 && buildingAt[tail] > 0 && !DoorAt(buildingAt[tail] - 1, tail, Opposite(walkOuts[walkCells.Count - 2]))) { RefusedCell = tail; return "no_door"; }
+            // 18 Nov (world's 19:46 pass): a line whose last tile stops head on against a wall tile of the base, one short of it, too: never a dead belt that looks connected.
+            if (walkCells.Count >= 2 && buildingAt[tail] == 0)
+            {
+                int ahead = Neighbour(tail, walkOuts[walkCells.Count - 2]);
+                if (ahead >= 0 && buildingAt[ahead] > 0 && Tables.Buildings[Buildings.items[buildingAt[ahead] - 1].Kind].DoorTiles != null && !DoorAt(buildingAt[ahead] - 1, ahead, Opposite(walkOuts[walkCells.Count - 2]))) { RefusedCell = tail; return "no_door"; }
+            }
             if (newTiles > 0 || bridgeCells.Count > 0 || turnsEnd || rejoins || replaced > 0) return null;
             // 13 Nov evening (his mason joined to the belt in front of it, refused bad_shape three times): a building drawn straight onto the
             // flank of a belt touching it joins it there; nothing crosses, nothing is laid.

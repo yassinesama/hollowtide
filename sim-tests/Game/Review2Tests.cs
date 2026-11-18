@@ -492,7 +492,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Contains(ev, e => e.Type == (int)EventType.PileAdded && e.Id == store.Id && e.Other == 160);
             // Wood that arrives by belt into the fire (a storehouse too) comes from the fire.
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 4), new Vec2(0, 4), new Vec2(0, 2) })).Ok);
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 4), new Vec2(-1, 4), new Vec2(-1, 2) })).Ok);
             ev = G.Run(sim, 20 * 30);
             Assert.Contains(ev, e => e.Type == (int)EventType.PileAdded && e.Id == sim.hearthfireId && e.Kind == sim.State.ItemIndex("wood"));
         }

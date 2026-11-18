@@ -97,7 +97,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.NotEqual(0, v.LookAt);
             Until(sim, "belt", 120);
             Assert.Equal("belt", v.Id);
-            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-7.5f, 7.5f), new Vec2(-7.5f, 3.5f), new Vec2(-1.5f, 3.5f), new Vec2(-1.5f, 2.5f) }));
+            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-7.5f, 7.5f), new Vec2(-7.5f, 3.5f), new Vec2(-2.5f, 3.5f), new Vec2(-2.5f, 2.5f) }));
             Assert.True(belt.Ok, belt.Reason);
             Until(sim, "grow", 120);
             Assert.Equal("grow", v.Id);
@@ -230,9 +230,9 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var drags = new[]
             {
-                // Content fd9a7de (17 Nov): the fire is 6 by 6 (tiles -3 to 2 each way), its north side's belt ends at y 3.5, its south side's at -3.5.
-                L(-7.5f, 8.5f, -7.5f, 4.5f, -1.5f, 4.5f, -1.5f, 3.5f),                               // from inside the camp: down, then across
-                L(-6.5f, 8.5f, -6.5f, 7.5f, -1.5f, 7.5f, -1.5f, 3.5f),                               // out, across, then down
+                // Content fd9a7de (17 Nov): the fire is 6 by 6 (tiles -3 to 2 each way), its north side's belt ends at y 3.5, its south side's at -3.5; 18 Nov: on a door (north x -2.5, -0.5, 1.5; south x 2.5, 0.5, -1.5).
+                L(-7.5f, 8.5f, -7.5f, 4.5f, -2.5f, 4.5f, -2.5f, 3.5f),                               // from inside the camp: down, then across
+                L(-6.5f, 8.5f, -6.5f, 7.5f, -2.5f, 7.5f, -2.5f, 3.5f),                               // out, across, then down
                 L(-6.5f, 9.5f, 3.5f, 9.5f, 3.5f, -5.5f, 0.5f, -5.5f, 0.5f, -3.5f),                   // the long way round, into the core from below
             };
             foreach (var drag in drags)
@@ -291,7 +291,7 @@ namespace Hollowtide.Sim.Tests.Game
             sim.Tick();
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-7, 9), 0)).Ok);
             Until(sim, "camp2", 10);
-            Assert.True(sim.Apply(new PlaceBelt(L(-7.5f, 7.5f, -7.5f, 3.5f, -1.5f, 3.5f, -1.5f, 2.5f))).Ok);   // the first camp's wood flows: not counted
+            Assert.True(sim.Apply(new PlaceBelt(L(-7.5f, 7.5f, -7.5f, 3.5f, -2.5f, 3.5f, -2.5f, 2.5f))).Ok);   // the first camp's wood flows: not counted
             for (int t = 0; t < 20 * 60; t++) sim.Tick();
             Assert.Equal("camp2", sim.State.Tutorial.Id);
             int second = PlaceNear(sim, "lumber_camp", new Vec2(-7, 15), r => r.Warning == null);

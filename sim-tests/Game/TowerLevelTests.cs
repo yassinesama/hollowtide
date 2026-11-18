@@ -20,7 +20,7 @@ namespace Hollowtide.Sim.Tests.Game
             var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
-            foreach (var item in new[] { "wood", "block", "iron" }) Assert.True(sim.Apply(new DebugGive(item, 900)).Ok);
+            foreach (var item in new[] { "wood", "block", "iron", "plank" }) Assert.True(sim.Apply(new DebugGive(item, 900)).Ok);
             var r = sim.Apply(new PlaceBuilding("arrow_tower", sim.Map.Hearthfire + new Vec2(6, 0), 0));
             Assert.True(r.Ok, r.ToString());
             int id = r.Id;
@@ -48,9 +48,11 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_kind_with_no_level_3_row_stops_at_stone()
         {
             var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
+            var c = G.Content();
+            ((JObject)c.Buildings["arrow_tower"]).Remove("ironUpgradeCost");
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
-            foreach (var item in new[] { "wood", "block" }) Assert.True(sim.Apply(new DebugGive(item, 900)).Ok);
+            foreach (var item in new[] { "wood", "block", "plank" }) Assert.True(sim.Apply(new DebugGive(item, 900)).Ok);
             var r = sim.Apply(new PlaceBuilding("arrow_tower", sim.Map.Hearthfire + new Vec2(6, 0), 0));
             G.Run(sim, 20 * 10);
             Assert.True(sim.Apply(new UpgradeBuilding(r.Id)).Ok);

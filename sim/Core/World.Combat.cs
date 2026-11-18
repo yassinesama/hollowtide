@@ -1071,7 +1071,8 @@ namespace Hollowtide.Core
                     if (e.drawLeft[s] <= 0)
                     {
                         e.drawLeft[s] = 0;
-                        if (Buildings.TryResolve(e.drawTarget[s], out int dbs) && !Buildings.items[dbs].Wrecked) { loosing = true; AttackBuilding(s, k, ref Buildings.items[dbs], events); loosing = false; }
+                        if (Buildings.TryResolve(e.drawTarget[s], out int dbs) && !Buildings.items[dbs].Wrecked && !(Rules >= RulesSoilHold && !k.Flies && OnDeadSoil(new Vec2(e.x[s], e.y[s]))) && ShotClear(k, new Vec2(e.x[s], e.y[s]), Buildings.items[dbs].Pos)) {   // rules 31: not from its dead soil, not through the ridge
+                            loosing = true; AttackBuilding(s, k, ref Buildings.items[dbs], events); loosing = false; }
                     }
                     continue;
                 }
@@ -1133,7 +1134,10 @@ namespace Hollowtide.Core
                 if (k.FreezesTowerSeconds > 0) FreezeTowersNear(s, k, pos, k.FreezeAuraRadius, k.FreezesTowerSeconds, e.IdOf(s), events);
 
                 // 1. A unit within reach: fight it.
-                int victim = k.AttacksNothing ? -1 : NearestUnit(pos, reach + 0.5f, k);
+                // 17 Nov, rules 31 (his abbey day attack): one on foot on its own dead soil attacks nothing; it walks off it first.
+                bool onSoil = Rules >= RulesSoilHold && !k.Flies && OnDeadSoil(pos);
+                int victim = k.AttacksNothing || onSoil ? -1 : NearestUnit(pos, reach + 0.5f, k);
+                if (victim >= 0 && !ShotClear(k, pos, new Vec2(Units.x[victim], Units.y[victim]))) victim = -1;
                 if (victim >= 0 && Units.IdOf(victim) == e.ignoreUnit[s]) victim = -1; // gave up on that one: walk on
                 if (victim >= 0 && !k.Boss && !k.Flies && k.AttackRange <= MeleeRange)
                 {
@@ -1165,10 +1169,10 @@ namespace Hollowtide.Core
                 float speed = k.Speed * FormMul(s, 0) * ((fx & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
                 float step = F32.Mul(speed, dt);
                 if (e.homeR[s] > 0) { StepRoamer(s, k, pos, reach, step, events); continue; }
-                if (Rules >= RulesShooterOrder && Shooter(k) && !k.Breaker && ShooterPick(s, k, pos, reach, step, events)) continue;
+                if (Rules >= RulesShooterOrder && Shooter(k) && !k.Breaker && !onSoil && ShooterPick(s, k, pos, reach, step, events)) continue;
 
                 // 2a. A breaker smashes the nearest wall or building it sees on its way (looked up again once a second).
-                if (k.Breaker && !k.Flies && !k.Ethereal)
+                if (k.Breaker && !k.Flies && !k.Ethereal && !onSoil)
                 {
                     if ((Tick + s) % SimTime.TicksPerSecond == 0 || !SmashAlive(e.smashId[s])) e.smashId[s] = FindSmash(pos, BreakerSight, k);
                     int sid = e.smashId[s];
@@ -1274,7 +1278,7 @@ namespace Hollowtide.Core
                     bool near = k.Damage <= 0 && k.SmashRadius > 0
                         ? RectGap(pos, db) <= reach // a crusher measures as its crush does, round, or it stops at a corner just out of it
                         : Math.Abs(pos.x - db.Pos.x) <= destHalf + reach && Math.Abs(pos.y - db.Pos.y) <= destHalf + reach;
-                    if (near && MeleeReaches(k, pos, db.Pos)) // below a cliff it walks on (the road goes by the ramp) instead of swinging at it
+                    if (near && !onSoil && MeleeReaches(k, pos, db.Pos) && ShotClear(k, pos, db.Pos)) // below a cliff it walks on (the road goes by the ramp) instead of swinging at it
                     {
                         AttackBuilding(s, k, ref db, events);
                         continue;
@@ -1320,7 +1324,7 @@ namespace Hollowtide.Core
                     {
                         // 17 Nov, rules 21 (Yassine: archers should shoot the walls too): one that shoots, with a wall on its road within its range and
                         // nothing nearer to shoot (a unit or a building it hunts in range came first above), shoots the wall from where it stands.
-                        if (Rules >= RulesArcherWalls && k.AttackRange > MeleeRange && !k.Ethereal && !k.AttacksNothing)
+                        if (Rules >= RulesArcherWalls && k.AttackRange > MeleeRange && !k.Ethereal && !k.AttacksNothing && !onSoil)
                         {
                             int far = WallOnRoad(k, field, c, next, pos, k.AttackRange + k.Radius);
                             if (far != 0 && far != e.ignoreUnit[s] && CanHurt(s, k, far)) { AttackBlocker(s, k, far, events); continue; }
@@ -2313,6 +2317,28 @@ namespace Hollowtide.Core
             return Rules >= RulesShooterOrder && Shooter(k) ? hit * Tables.Walls[wallKind].ArrowTakes : hit;
         }
 
+        /// <summary>
+        /// 17 Nov, rules 31 (his abbey day attack, shooters hitting his mines over the ridge): a ground shooter's shot is stopped by rock and by a
+        /// change of floor on its line (the ridge is a wall, as rules 20 made it for walkers). Melee, flyers and older rules: always clear.
+        /// </summary>
+        bool ShotClear(EnemyKind k, Vec2 a, Vec2 b)
+        {
+            if (Rules < RulesSoilHold || !Shooter(k)) return true;
+            float len = Vec2.Dist(a, b);
+            int steps = Math.Max(1, (int)Math.Ceiling(len / (Grid.CellSize * 0.25f)));
+            int prev = Grid.CellOf(a);
+            for (int i = 1; i <= steps; i++)
+            {
+                var p = a + (b - a) * (i / (float)steps);
+                if (!Grid.InMap(p)) continue;
+                int c = Grid.CellOf(p);
+                if (c == prev) continue;
+                if (Grid.terrain[c] == Grid.Mountain || Grid.level[c] != Grid.level[prev]) return false;
+                prev = c;
+            }
+            return true;
+        }
+
         /// <summary>17 Nov, rules 30: a walker that shoots from range (not a ghost, not one that hits nothing).</summary>
         internal static bool Shooter(EnemyKind k) => k.AttackRange > MeleeRange && !k.Flies && !k.Ethereal && !k.AttacksNothing;
 
@@ -2339,7 +2365,7 @@ namespace Hollowtide.Core
                 ref readonly Building bb = ref Buildings.items[b];
                 float gap = RectGap(pos, bb);
                 if (gap <= reach * 2f && gap < nearD) { nearD = gap; near = b; }
-                if (gap > reach || !MeleeReaches(k, pos, bb.Pos)) continue;
+                if (gap > reach || !MeleeReaches(k, pos, bb.Pos) || !ShotClear(k, pos, bb.Pos)) continue;
                 bool tower = Tables.Buildings[bb.Kind].Role == BuildingRole.Tower;
                 if ((tower && !bestTower) || (tower == bestTower && gap < bestGap)) { best = b; bestTower = tower; bestGap = gap; }
             }
@@ -2354,7 +2380,7 @@ namespace Hollowtide.Core
                 if (d <= reach && d < woodD && CanHurt(s, k, ww.Id)) { woodD = d; wood = ww.Id; }
             }
             if (wood != 0) { AttackBlocker(s, k, wood, events); return true; }
-            if (near < 0) return false;
+            if (near < 0 || (Rules >= RulesSoilHold && !LineWalkable(k, pos, Buildings.items[near].Pos))) return false;   // rules 31: no straight walk to it: the road finds the line
             // Something better a little further: walk for a line on it (a stone wall right ahead is shot only if it holds it there).
             var to = Buildings.items[near].Pos;
             var dir = (to - pos).Normalized;
@@ -2429,6 +2455,7 @@ namespace Hollowtide.Core
                 var mid = new Vec2((w.From.x + w.To.x) * 0.5f, (w.From.y + w.To.y) * 0.5f);
                 if (Rules >= RulesArcherWalls && k.AttackRange > MeleeRange) events.Add(CoreEvents.EnemyShot, Enemies.IdOf(s), Enemies.kind[s], blockerId, wallHit, new Vec2(Enemies.x[s], Enemies.y[s]));   // its arrow, to be drawn
                 events.Add(CoreEvents.Hit, blockerId, (int)DamageKind.Physical, Enemies.IdOf(s), wallHit, mid);
+                events.Add(CoreEvents.EnemyStruck, Enemies.IdOf(s), Enemies.kind[s], blockerId, wallHit, mid);
             }
             else if (Ids.Kind(blockerId) == Ids.KindUnit)
             {
@@ -2516,7 +2543,9 @@ namespace Hollowtide.Core
                 return; // the damage lands when the arrow does (StepProjectiles)
             }
             HurtBuilding(ref b, dmg, Enemies.kind[s]);
-            WideHit(k, ClosestOnRect(new Vec2(Enemies.x[s], Enemies.y[s]), b), dmg, b.Id);
+            var struck = ClosestOnRect(new Vec2(Enemies.x[s], Enemies.y[s]), b);
+            events.Add(CoreEvents.EnemyStruck, Enemies.IdOf(s), Enemies.kind[s], b.Id, dmg, struck);   // 17 Nov (world): every blow, to be drawn
+            WideHit(k, struck, dmg, b.Id);
             if (k.FreezesTowerSeconds > 0 && Tables.Buildings[b.Kind].Role == BuildingRole.Tower)
             {
                 if (b.FrozenLeft <= 0) events.Add(CoreEvents.TowerFrozen, b.Id, b.Kind, Enemies.IdOf(s), k.FreezesTowerSeconds, b.Pos);

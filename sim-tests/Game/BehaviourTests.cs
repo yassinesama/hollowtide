@@ -218,7 +218,7 @@ namespace Hollowtide.Sim.Tests.Game
 
             int wood = sim.State.Pile["wood"];
             Assert.True(sim.Apply(new Rebuild(tower)).Ok);
-            Assert.Equal(wood - 5, sim.State.Pile["wood"]);                    // half the cost (10 wood, 10 stone)
+            Assert.Equal(wood - G.Price(sim, "arrow_tower", "wood") / 2, sim.State.Pile["wood"]);   // half the cost
             Assert.False(sim.State.Buildings.Items[ts].Wrecked);
             Assert.Equal(200f, sim.State.Buildings.Items[ts].Hp);
             Assert.DoesNotContain(tower, sim.State.Wrecks);
@@ -236,7 +236,7 @@ namespace Hollowtide.Sim.Tests.Game
             int wood = sim.State.Pile["wood"], stone = sim.State.Pile["stone"];
             var r = sim.Apply(new Remove(tower));
             Assert.True(r.Ok, r.Reason);
-            Assert.Equal(wood + 5, sim.State.Pile["wood"]);
+            Assert.Equal(wood + G.Price(sim, "arrow_tower", "wood") / 2, sim.State.Pile["wood"]);
             Assert.Equal(stone, sim.State.Pile["stone"]);                  // the arrow tower cost no stone (content 160e236)
             Assert.Empty(sim.State.Wrecks);
         }

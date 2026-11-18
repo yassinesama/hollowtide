@@ -36,7 +36,16 @@ namespace Hollowtide.Sim.Tests.Game
         /// The first map as the older tests know it: the wave comes out of the rift at night. Its dead soil (10 Nov: the wave gathers there by day) is
         /// left out here; DeadSoilTests play it on Mountain hold.
         /// </summary>
-        public static MapData Map() { var m = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")); m.DeadSoil.Clear(); return m; }
+        public static MapData Map()
+        {
+            var m = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json"));
+            m.DeadSoil.Clear();
+            m.StartPile["wood"] = StartWood;   // 17 Nov: content's prices (c6fec11e) put a tower at 100 wood; the old 40 paid for one, the tests still place one or two
+            return m;
+        }
+
+        /// <summary>The first map's wood as the tests start it: enough for two towers at today's prices.</summary>
+        public const int StartWood = 400;
 
         /// <summary>The first map without a tree: for a test about belts, where the groves are not the point and move with every layout.</summary>
         public static MapData Treeless() { var m = Map(); m.Nodes.RemoveAll(n => n.Kind == "woods"); return m; }

@@ -967,6 +967,22 @@ def check_levels(folder, items, buildings, errors):
                 errors.append(f"{bname}: level {n} but nothing it digs is unlocked by then")
 
 
+def check_rift_openings(folder, errors):
+    """18 Nov (sim 1bffd715): a rift sleeps until its opensNight and sends nothing before it, so no night or day row may name
+    it on an earlier night (they would never play)."""
+    for path in sorted(glob.glob(os.path.join(folder, "maps", "*.json"))):
+        if path.endswith("-design.json"):
+            continue
+        m = json.load(open(path))
+        opens = {r["id"]: r.get("opensNight", 0) for r in m.get("rifts", [])}
+        for n in m.get("waves", {}).get("nights", []):
+            for rid, first in opens.items():
+                rows = n.get("byRift", {}).get(rid, []) + n.get("day", {}).get("byRift", {}).get(rid, [])
+                rows += [b for b in n.get("bosses", []) if b.get("rift") == rid]
+                if n["night"] < first and rows:
+                    errors.append(f"{os.path.basename(path)}: night {n['night']} sends from {rid}, which opens on night {first}")
+
+
 def check_fire_doors(folder, buildings, errors):
     """18 Nov (sim rules 36): a belt links to the base only on a door tile (the hearthfire row's doorTiles, each side's six
     tiles counted from 0 clockwise: north west to east, east north to south, south east to west, west south to north).
@@ -1079,6 +1095,7 @@ def check_view(folder, label, walk_maps):
             errors.append(f"{bname}: tiles {side}, the halved grid gives it {FOOTPRINTS[bname]}")
     check_tutorial_footprints(load(folder, "tutorial.json"), buildings, errors)
     check_fire_doors(folder, buildings, errors)
+    check_rift_openings(folder, errors)
 
     # Every item carries what the UI writes and shows ("needs 1 wood and 2 iron, makes iron arrows"): a name, a plural
     # and an icon, the icon being a picture shift-world rendered into UI/Resources/Icons/<icon>.png.

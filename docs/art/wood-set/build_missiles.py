@@ -84,3 +84,15 @@ def loaded_parts(tower, slot_pivot, slot, tails=None, lite=False):
         piv[s.name] = slot_pivot
         ch[s.name] = slot
     return shapes, piv, ch
+
+
+def rock():
+    """The catapult's shot in flight (18 Nov, was a grey ball): a rough rock about 0.55 m across, origin at its middle,
+    two greys and a few chipped faces so it tumbles visibly."""
+    s = Shape("rock")
+    s.lathe((0.0, -0.24, 0.0), (0.0, 0.26, 0.0), [(0, 0.06), (0.2, 0.22), (0.55, 0.27), (0.85, 0.2), (1, 0.05)], "stone",
+            sides=7, smooth=False, angle=0.3)
+    for (x, y, z, sx, sy, sz, c) in ((0.17, 0.05, 0.12, 0.2, 0.18, 0.16, "stone_dark"), (-0.15, -0.06, 0.16, 0.18, 0.16, 0.14, "stone_dark"),
+                                     (0.02, 0.14, -0.2, 0.2, 0.14, 0.16, "stone_dark"), (-0.18, 0.1, -0.06, 0.14, 0.16, 0.18, "stone")):
+        s.box((x * 0.75, y * 0.75, z * 0.75), (sx * 1.2, sy * 1.2, sz * 1.2), c, chamfer=0.05, turn=x * 3.0)   # sunk in, chipped faces
+    return s

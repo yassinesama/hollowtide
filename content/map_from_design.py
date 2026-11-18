@@ -180,8 +180,9 @@ def build(design):
     nodes = []
     for k, group in enumerate(patches(cells["T"]), 1):
         spots = sorted({(2 * round((X(c) + 0.5) / 2), 2 * round((Y(r) - 0.5) / 2)) for c, r in group})
-        # a tree covers the four tiles round its corner: none of them may be stone or ore
-        spots = [(x, y) for x, y in spots if not any(at(*tile((x + dx, y + dy))) in ORES for dx in (-0.5, 0.5) for dy in (-0.5, 0.5))]
+        # a tree covers the four tiles round its corner: none of them may be rock, plateau, stone or ore (18 Nov, shift-sound:
+        # the abbey turned into a design has trees on 1 m tiles beside rock, and the snap moved some onto it)
+        spots = [(x, y) for x, y in spots if all(at(*tile((x + dx, y + dy))) in (".", "T") for dx in (-0.5, 0.5) for dy in (-0.5, 0.5))]
         nodes += [{"id": f"woods_{k}_{i + 1}", "kind": "woods", "pos": [x, y], "radius": 1.0, "amount": TREE_WOOD, "purity": 1.0}
                   for i, (x, y) in enumerate(spots)]
     for ch, kind in ORES.items():

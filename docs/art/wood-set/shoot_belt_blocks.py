@@ -27,7 +27,7 @@ def neighbour_belts(kind):
     obs = []
     spots = [(0.0, -1.0), (0.0, 1.0)] if kind != "watcher" else [(-1.0, 1.0), (0.0, 1.0), (1.0, 1.0)]
     for i, (x, z) in enumerate(spots):
-        frame, tread = oak.build_straight("shot_belt_%d" % i)
+        frame, tread = (build_straight if "deck_tread" in globals() else oak.build_straight)("shot_belt_%d" % i)
         for o in assemble([frame, tread], bpy.data.materials["oak"], {}, {}):
             o.location = game_to_blender((x, 0.0, z))
             if kind == "watcher":

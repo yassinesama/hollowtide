@@ -23,8 +23,9 @@ BT = oak.TOP
 
 
 def belt_bed(name):
-    """The straight belt piece under a block: its frame and its moving tread, renamed for the block."""
-    frame, tr = oak.build_straight(name)
+    """The straight belt piece under a block: its frame and its moving tread, renamed for the block. The plank deck of
+    docs/art/belts/build_belts.py when that is loaded (round 2, 18 Nov), else content's oak straight."""
+    frame, tr = build_straight(name) if "deck_tread" in globals() else oak.build_straight(name)
     return [frame, tr]
 
 

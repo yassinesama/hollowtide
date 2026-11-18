@@ -36,26 +36,26 @@ def missile(s, name, at=(0.0, 0.0, 0.0), back=False, scale=1.0, lite=False):
     z0 = z - long if back else z
     P = lambda f: (x, y, z0 + long * f)
     sides = 4 if lite else 6 if r > 0.03 else 5
-    if head == "wood":          # a pale shaft, a charred fire hardened point, a bark collar behind it
+    # Colours pushed apart for game zoom (design, 18 Nov): pale wood, light grey stone, dark blue iron, a feather colour each.
+    if head == "wood":          # the shaft itself sharpened to a long pale point, no head
         s.cyl(P(0.0), P(0.84), r, "cut", sides=sides, chamfer=0.0)
-        s.lathe(P(0.82), P(1.0), [(0, r * 1.5), (0.3, r * 1.9), (1, 0)], "coal", sides=sides, smooth=False)
-        s.lathe(P(0.8), P(0.84), [(0, r * 1.55), (1, r * 1.55)], "bark", sides=sides, smooth=False)
+        s.lathe(P(0.84), P(1.0), [(0, r), (1, 0)], "plank", sides=sides, smooth=False)
         bind = "rope"
     elif head == "stone":       # a grey knapped leaf head, wider and flat, lashed on with rope
         s.cyl(P(0.0), P(0.8), r, "cut", sides=sides, chamfer=0.0)
         hx = r * 3.0                # the leaf's half width
         a0, a1 = z0 + long * 0.78, z0 + long
-        s.lathe((x, y, a0), (x, y, a1), [(0, r * 1.4), (0.35, hx), (1, 0)], "stone", sides=4, smooth=False, angle=math.pi / 4)  # a four faced leaf
+        s.lathe((x, y, a0), (x, y, a1), [(0, r * 1.4), (0.35, hx), (1, 0)], "block", sides=4, smooth=False, angle=math.pi / 4)  # a four faced leaf
         s.lathe(P(0.76), P(0.81), [(0, r * 1.7), (1, r * 1.7)], "rope", sides=sides, smooth=False)
         bind = "rope"
     else:                       # iron: a dark shaft band, an iron socket and a long four sided bodkin point
         s.cyl(P(0.0), P(0.8), r, "cut", sides=sides, chamfer=0.0)
-        s.lathe(P(0.76), P(0.84), [(0, r * 1.35), (1, r * 1.5)], "iron_dark", sides=sides, smooth=False)
-        s.lathe(P(0.84), P(1.0), [(0, r * 1.7), (0.35, r * 1.5), (1, 0)], "iron", sides=4, smooth=False)
+        s.lathe(P(0.76), P(0.84), [(0, r * 1.35), (1, r * 1.5)], "coal", sides=sides, smooth=False)
+        s.lathe(P(0.84), P(1.0), [(0, r * 1.7), (0.35, r * 1.5), (1, 0)], "iron_dark", sides=4, smooth=False)
         bind = "iron_dark"
     for f in (() if lite else (0.2, 0.62) if long > 1.0 else (0.24,)):
         s.lathe(P(f - 0.012), P(f + 0.012), [(0, r * 1.3), (1, r * 1.3)], bind, sides=sides, smooth=False)
-    vane = "plank" if head != "iron" else "bark"
+    vane = {"wood": "pot_red", "stone": "petal_white", "iron": "pot_teal"}[head]
     w, th = (4.0, 0.01) if long > 1.0 else (4.2, 0.006)
     for i in range(vanes):
         a = math.pi / 2 + 2 * math.pi * i / vanes

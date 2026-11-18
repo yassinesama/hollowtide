@@ -121,6 +121,7 @@ namespace Hollowtide.UI
         // The ember tree's twelve technologies. The defaults are DESIGN.md's; the bridge replaces
         // them from content/tech.json when content has it.
         public List<TechRow> techs = TechPlan.Defaults();
+        public string heroAuraWords;   // content words.json heroAura.what: the hero card says it when set (18 Nov)
         public float heroBoostRadius = -1f, heroBoostPct = -1f;   // the hero's ring and how much faster towers in it fire (content, 18 Nov); -1 unknown
         public HashSet<string> liveEffects;   // the tech effects the game applies today (sim, 18 Nov); null: all of them
         // Rows with a higher ring than this do not appear on the bar (the sim's MaxRing, set by the bridge).

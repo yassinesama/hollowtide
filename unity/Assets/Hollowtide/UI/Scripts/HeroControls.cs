@@ -85,8 +85,8 @@ namespace Hollowtide.UI
             var ring = UiKit.Label("ring", t, HeroBoostPlan.RingWord(catalog.heroBoostRadius), 11, UiKit.Gold, TextAnchor.UpperLeft, true);
             ring.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(208, -10), new Vector2(90, 16));
             ring.raycastTarget = true;
-            UiKit.AddTip(ring.gameObject, () => { ring.text = HeroBoostPlan.RingWord(catalog.heroBoostRadius); return HeroBoostPlan.HeroLine(catalog.heroBoostRadius, catalog.heroBoostPct); });
-            UiKit.AddTip(title.gameObject, () => HeroBoostPlan.HeroLine(catalog.heroBoostRadius, catalog.heroBoostPct));
+            UiKit.AddTip(ring.gameObject, () => { ring.text = HeroBoostPlan.RingWord(catalog.heroBoostRadius); return catalog.heroAuraWords ?? HeroBoostPlan.HeroLine(catalog.heroBoostRadius, catalog.heroBoostPct); });
+            UiKit.AddTip(title.gameObject, () => catalog.heroAuraWords ?? HeroBoostPlan.HeroLine(catalog.heroBoostRadius, catalog.heroBoostPct));
             var hpBack = UiKit.Image("hp", t, new Color(0, 0, 0, 0.7f));
             hpBack.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(70, -14), new Vector2(120, 9));
             hpFill = UiKit.Image("fill", hpBack.transform, UiKit.Good);

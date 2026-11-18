@@ -342,6 +342,29 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Empty(sim.State.Burning.Where(b => b.Thing == 0));
         }
 
+        /// <summary>18 Nov, rules 35 (Yassine: a stone wall stops the dragon's fire): the flame ends on the stone and nothing behind it burns.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_stone_wall_stops_the_flame_and_nothing_behind_it_burns(bool now)
+        {
+            var sim = Sim();
+            sim.World.Rules = now ? World.RulesStoneStopsFire : World.RulesStoneStopsFire - 1;
+            var stone = Walls(sim, new Vec2(4, 14), new Vec2(10, 14), "stone");                 // across the cone, 2 m off its mouth
+            var wood = Walls(sim, new Vec2(5, 11), new Vec2(9, 11), "palisade").Except(stone).ToList();
+            var belt = sim.Apply(new PlaceBelt(L(T(6, 12), T(8, 12))));
+            Assert.True(belt.Ok, belt.ToString());
+            int dragon = Spawn(sim, "test_dragon", new Vec2(7, 17));
+            sim.World.FaceEnemy(Slot(sim, dragon), new Vec2(0, -1));
+            var first = G.Run(sim, 2);
+            var breath = first.Single(e => e.Type == CoreEvents.FireBreath);
+            var lit = first.Where(e => e.Type == CoreEvents.CaughtFire).ToList();
+            if (!now) { Assert.NotEmpty(lit); return; }                                             // before: the belt and wood behind caught
+            Assert.Empty(lit);
+            Assert.True(breath.Amount < 3f, $"the flame drawn {breath.Amount} m, ends on the stone");
+            Assert.Contains(stone, id => sim.World.Walls.TryResolve(id, out int ws) && sim.World.Walls.items[ws].Hp < sim.World.Walls.items[ws].MaxHp);
+        }
+
         [Fact]
         public void A_stone_building_never_catches_fire_it_takes_only_the_breaths_share_and_a_burning_one_made_stone_goes_out()
         {

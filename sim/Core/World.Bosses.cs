@@ -413,11 +413,17 @@ namespace Hollowtide.Core
             var dir = Facing(s);
             int best = -1;
             float bestAlong = float.MaxValue;
+            // 18 Nov, rules 34 (his abbey run 11:40: it stood hitting the piece its road crosses, charge ready, because a neighbour piece of the
+            // same line was as near by its middle and came first): the road's piece is chosen first, measured at its point nearest the ox.
+            bool byRoad = Rules >= RulesOxAim;
+            int wanted = byRoad ? WallOnOwnRoad(s, k, pos, k.ChargeWithin + k.Radius + Grid.CellSize * 2f) : 0;
+            if (byRoad && wanted == 0) return false;
             for (int w = 0; w < Walls.High; w++)
             {
                 if (!Walls.IsAlive(w)) continue;
                 ref readonly Wall tw = ref Walls.items[w];
-                var m = (tw.From + tw.To) * 0.5f;
+                if (byRoad && tw.Id != wanted) continue;
+                var m = byRoad ? ClosestOnSegment(pos, tw.From, tw.To) : (tw.From + tw.To) * 0.5f;
                 float dx = m.x - pos.x, dy = m.y - pos.y;
                 float along = dx * dir.x + dy * dir.y;
                 float side = Math.Abs(dx * dir.y - dy * dir.x);
@@ -429,7 +435,7 @@ namespace Hollowtide.Core
             if (best < 0) return false;
             // 17 Nov, rules 29 (Yassine: "smash walls that actually lead to the main base, not residuals of walls"): only the first wall piece its
             // road to the base crosses (the road weighs walls, so it goes round a stub or through an open gap instead).
-            if (Rules >= RulesOxRoute && WallOnOwnRoad(s, k, pos, k.ChargeWithin + k.Radius + Grid.CellSize * 2f) != Walls.items[best].Id) return false;
+            if (!byRoad && Rules >= RulesOxRoute && WallOnOwnRoad(s, k, pos, k.ChargeWithin + k.Radius + Grid.CellSize * 2f) != Walls.items[best].Id) return false;
             ref readonly Wall target = ref Walls.items[best];
             var e = Enemies;
             var aim = (target.From + target.To) * 0.5f;
@@ -635,7 +641,11 @@ namespace Hollowtide.Core
             if (!any) return false;
 
             int id = Enemies.IdOf(s);
-            events.Add(CoreEvents.FireBreath, id, ((int)Math.Round(Enemies.facing[s]) % 360 + 360) % 360, (int)Math.Round(k.BreathHalfAngle), len, mouth);
+            // 18 Nov, rules 35 (Yassine: a stone wall stops the flame): the flame ends on the first stone wall or gate on its line and
+            // hurts nothing behind one; wooden walls do not stop it.
+            bool stoneStops = Rules >= RulesStoneStopsFire;
+            float drawn = stoneStops ? StoneAlong(mouth, dir, len) : len;
+            events.Add(CoreEvents.FireBreath, id, ((int)Math.Round(Enemies.facing[s]) % 360 + 360) % 360, (int)Math.Round(k.BreathHalfAngle), drawn, mouth);
             float secs = k.BreathBurnSeconds, dps = EnemyDamage(s, k.BreathBurnPerSecond), stone = secs * dps * k.BreathStoneScale;
             for (int w = 0; w < Walls.High; w++)
             {
@@ -643,6 +653,7 @@ namespace Hollowtide.Core
                 ref Wall tw = ref Walls.items[w];
                 var m = (tw.From + tw.To) * 0.5f;
                 if (!InCone(mouth, dir, len, cosHalf, m, 0.5f)) continue;
+                if (stoneStops && BehindStone(mouth, m, tw.Id)) continue;
                 if (!Tables.Walls[tw.Kind].Burns) { tw.Hp -= stone; continue; }
                 if (tw.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tw.Id, 0, id, secs, m);
                 tw.BurnLeft = Math.Max(tw.BurnLeft, secs);
@@ -653,6 +664,7 @@ namespace Hollowtide.Core
                 if (!Working(b) || b == goalSlot) continue;
                 ref Building tb = ref Buildings.items[b];
                 if (!InCone(mouth, dir, len, cosHalf, tb.Pos, tb.Half)) continue;
+                if (stoneStops && BehindStone(mouth, tb.Pos, 0)) continue;
                 if (tb.Material != 0) { HurtBuilding(ref tb, stone); continue; }
                 if (tb.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tb.Id, 1, id, secs, tb.Pos);
                 tb.BurnLeft = Math.Max(tb.BurnLeft, secs);
@@ -663,6 +675,7 @@ namespace Hollowtide.Core
                 if (!BeltPieces.IsAlive(p)) continue;
                 ref BeltPiece q = ref BeltPieces.items[p];
                 if (!InCone(mouth, dir, len, cosHalf, q.Pos, 0.5f)) continue;
+                if (stoneStops && BehindStone(mouth, q.Pos, 0)) continue;
                 if (q.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, q.Id, 2, id, secs, q.Pos);
                 q.BurnLeft = Math.Max(q.BurnLeft, secs);
                 q.BurnDps = Math.Max(q.BurnDps, dps);
@@ -675,6 +688,7 @@ namespace Hollowtide.Core
                     if (!u.IsAlive(i) || u.hp[i] <= 0 || u.invulnerable[i]) continue;
                     var at = new Vec2(u.x[i], u.y[i]);
                     if (!InCone(mouth, dir, len, cosHalf, at, 0.5f)) continue;
+                    if (stoneStops && BehindStone(mouth, at, 0)) continue;
                     if (u.burnLeft[i] <= 0) events.Add(CoreEvents.CaughtFire, u.IdOf(i), 3, id, k.BreathUnitBurnSeconds, at);
                     u.burnLeft[i] = Math.Max(u.burnLeft[i], k.BreathUnitBurnSeconds);
                     u.burnDps[i] = Math.Max(u.burnDps[i], EnemyDamage(s, k.BreathUnitBurnPerSecond));
@@ -682,6 +696,47 @@ namespace Hollowtide.Core
             }
             return true;
         }
+
+        /// <summary>Rules 35: a stone wall or gate piece (one that does not burn), other than but, stands across the line from a to b.</summary>
+        bool BehindStone(Vec2 a, Vec2 b, int but)
+        {
+            for (int w = 0; w < Walls.High; w++)
+            {
+                if (!Walls.IsAlive(w)) continue;
+                ref readonly Wall tw = ref Walls.items[w];
+                if (tw.Id == but || Tables.Walls[tw.Kind].Burns) continue;
+                if (SegmentsCross(a, b, tw.From, tw.To)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>How far the flame runs from the mouth along dir before the first stone piece across its middle line (len when none).</summary>
+        float StoneAlong(Vec2 mouth, Vec2 dir, float len)
+        {
+            float best = len;
+            var end = mouth + dir * len;
+            for (int w = 0; w < Walls.High; w++)
+            {
+                if (!Walls.IsAlive(w)) continue;
+                ref readonly Wall tw = ref Walls.items[w];
+                if (Tables.Walls[tw.Kind].Burns || !SegmentsCross(mouth, end, tw.From, tw.To)) continue;
+                // where the middle line meets the piece
+                var r = end - mouth; var q = tw.To - tw.From;
+                float den = r.x * q.y - r.y * q.x;
+                if (Math.Abs(den) < 1e-6f) continue;
+                float t = ((tw.From.x - mouth.x) * q.y - (tw.From.y - mouth.y) * q.x) / den;
+                best = Math.Min(best, Math.Max(0f, t) * len);
+            }
+            return best;
+        }
+
+        static bool SegmentsCross(Vec2 a, Vec2 b, Vec2 c, Vec2 d)
+        {
+            float d1 = Cross(c, d, a), d2 = Cross(c, d, b), d3 = Cross(a, b, c), d4 = Cross(a, b, d);
+            // a and b strictly on either side of the piece's line; the piece's ends may touch the a to b line (a joint between two pieces stops it too)
+            return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 >= 0 && d4 <= 0) || (d3 <= 0 && d4 >= 0));
+        }
+        static float Cross(Vec2 o, Vec2 p, Vec2 q) => (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
 
         /// <summary>Units on fire lose hit points each tick until it is out (SweepDead takes the ones it kills).</summary>
         void StepUnitFires()

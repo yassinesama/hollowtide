@@ -1,0 +1,530 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Hollowtide.UI
+{
+    // The one card (18 Nov, Yassine: "the card wasn't only for the sawmill but to become the general card"): whatever he clicks shows
+    // on the same docked frame, its name on the title plate, a health and level line, then the sections that fit what it is (a maker
+    // its Recipes, Input, Output and progress; a tower its Ammo, Numbers and Focus first), the full price of its next level as item
+    // pictures with have and need, and the actions in one row at the bottom with their letters. The sections come from what content
+    // and the sim say the thing has, never from its name. One body of sections per layout, built once and shown again (the leak rule).
+    public class ThingCard
+    {
+        public const float W = 372f;
+        const float HeadH = 112f, PriceTileS = 40f;
+        readonly UiCatalog catalog;
+        readonly RectTransform root, bodies, priceBox;
+        readonly Text title, levelText, healthText, priceHead;
+        readonly Image healthFill;
+        readonly UiBuildingStats stats = new UiBuildingStats();
+        readonly Dictionary<string, Body> built = new Dictionary<string, Body>();
+        readonly List<(UiLook.Tile tile, Text words)> priceTiles = new List<(UiLook.Tile, Text)>();
+        readonly Button upgrade, pause;
+        readonly Text upgradeText, pauseText;
+        readonly (string id, Button button, Text text)[] actions = new (string, Button, Text)[3];
+        Body shown;
+        string shownKey;
+        int shownId;
+        bool shownPaused;
+        System.Func<string, int> pile;
+
+        public System.Action<int, bool> OnPause;
+        public System.Action<int, UiTargetRule> OnRule;
+        public System.Action<int, string> OnFocus;
+        // The selection card's actions (it stays hidden): their words and state, and a press through its button so the walk and
+        // the checks stay in one place. Upgrade: the next level's price, the game's reason, the action's words and whether it can.
+        public System.Func<string, (string text, bool active, bool interactable)> ActionState;
+        public System.Action<string> Press;
+        public System.Func<(Dictionary<string, int> price, string reason, string label, bool ok)> Upgrade;
+        public bool Open => root.gameObject.activeSelf;
+        public int ShownId => shownId;
+
+        // A section: built once into its body, refreshed every frame.
+        abstract class Section
+        {
+            public float height;
+            public abstract void Refresh(ThingCard card, UiBuilding b, BarRow row, bool known);
+        }
+        sealed class Body { public RectTransform rect; public float height; public readonly List<Section> sections = new List<Section>(); }
+
+        public ThingCard(Transform parent, UiCatalog catalog)
+        {
+            this.catalog = catalog;
+            root = UiLook.Frame("ThingCard", parent);
+            // Docked bottom left, in the selection card's place: the bottom stays put as the card grows.
+            root.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(8, 8), new Vector2(W, 400));
+            root.GetComponent<Image>().color = new Color(UiLook.Ink.r, UiLook.Ink.g, UiLook.Ink.b, 1f);
+            title = UiLook.TitlePlate(root, "", -16);
+            // Health on the left, the level on the right.
+            var back = UiLook.Round("health", root, UiLook.InkDeep);
+            back.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(22, -88), new Vector2(150, 10));
+            healthFill = UiLook.Round("fill", back.transform, UiLook.Bar);
+            healthFill.rectTransform.anchorMin = Vector2.zero; healthFill.rectTransform.anchorMax = Vector2.one;
+            healthFill.rectTransform.offsetMin = healthFill.rectTransform.offsetMax = Vector2.zero;
+            healthText = UiLook.Label("hp", root, "", 13, UiKit.Text, TextAnchor.MiddleLeft);
+            healthText.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(180, -88), new Vector2(80, 20));
+            levelText = UiLook.Label("level", root, "", 13, UiLook.Muted, TextAnchor.MiddleRight);
+            levelText.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 0.5f), new Vector2(-22, -88), new Vector2(150, 20));
+            bodies = UiKit.Rect("bodies", root).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -HeadH), new Vector2(0, 10));
+            // The next level's price: every item with have and need, always visible.
+            priceBox = UiKit.Rect("price", root).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 90));
+            priceHead = UiLook.Section(priceBox, "", 0, W - 40, 15);
+            upgrade = UiKit.Button("card upgrade", root, "", 13, () => Press?.Invoke("upgrade"));
+            upgradeText = upgrade.GetComponentInChildren<Text>();
+            CardKeys.Bind(upgrade, CardKeyPlan.Upgrade);
+            pause = UiKit.Button("card pause", root, "Pause", 13, () => OnPause?.Invoke(shownId, !shownPaused));
+            pauseText = pause.GetComponentInChildren<Text>();
+            CardKeys.Bind(pause, CardKeyPlan.Pause);
+            Action(0, "edit", CardKeyPlan.Edit);
+            Action(1, "dismantle", CardKeyPlan.TakeDown);
+            Action(2, "keep", CardKeyPlan.Keep);
+            root.gameObject.SetActive(false);
+        }
+
+        void Action(int i, string id, string key)
+        {
+            var b = UiKit.Button("card " + id, root, id, 13, () => Press?.Invoke(id));
+            CardKeys.Bind(b, key);
+            actions[i] = (id, b, b.GetComponentInChildren<Text>());
+            b.gameObject.SetActive(false);
+        }
+
+        public void Hide() { root.gameObject.SetActive(false); shownId = 0; foreach (var d in built.Values) foreach (var s in d.sections) if (s is MakerSection m) m.picked = -1; }
+
+        // Whether the one card shows this building (more kinds move over one by one; the rest still use the old card).
+        public static bool Takes(UiBuilding b, BarRow row) => row != null && (Maker(row) || Tower(b, row));
+        static bool Maker(BarRow row) => row.recipes.Count > 0 && !row.isTower && row.recipes.TrueForAll(r => r.unit == null);
+        static bool Tower(UiBuilding b, BarRow row) => row.isTower || b.showsAmmo;
+
+        public void Show(UiBuilding b, BarRow row, IUiGame game)
+        {
+            bool known = game != null && game.TryBuildingStats(b.id, stats);
+            var state = game != null ? game.State : null;
+            pile = state != null ? state.Pile : (System.Func<string, int>)null;
+            bool tower = Tower(b, row);
+            string ammoKey = tower && row.eats.Count == 0 ? string.Join(",", b.ammo.ConvertAll(a => a.item)) : "";
+            string key = b.kind + "|" + tower + "|" + ammoKey;
+            if (key != shownKey || b.id != shownId)
+            {
+                if (shown != null) shown.rect.gameObject.SetActive(false);
+                if (!built.TryGetValue(key, out shown)) built[key] = shown = Build(b, row, tower);
+                shown.rect.gameObject.SetActive(true);
+                shownKey = key; shownId = b.id;
+                title.text = (row.label ?? b.kind).ToUpperInvariant();
+                foreach (var s in shown.sections) if (s is MakerSection m) m.Rebuild(row);
+            }
+            // Health and level.
+            float f = b.maxHp > 0 ? Mathf.Clamp01(b.hp / b.maxHp) : 0f;
+            healthFill.rectTransform.anchorMax = new Vector2(f, 1);
+            int band = CardPlan.HealthBand(b.hp, b.maxHp);
+            healthFill.color = band == 0 ? UiLook.Bar : band == 1 ? UiKit.Flame : UiKit.Bad;
+            healthText.text = Mathf.CeilToInt(b.hp) + " / " + Mathf.CeilToInt(b.maxHp);
+            levelText.text = tower ? TowerLevelPlan.Line(b.level, b.stone).Trim().TrimEnd('.') : "";
+            foreach (var s in shown.sections) s.Refresh(this, b, row, known);
+            Layout(b, row, tower);
+            root.SetAsLastSibling();
+            root.gameObject.SetActive(true);
+        }
+
+        Body Build(UiBuilding b, BarRow row, bool tower)
+        {
+            var d = new Body { rect = UiKit.Rect("body " + built.Count, bodies) };
+            d.rect.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 10));
+            float y = 0;
+            void Add(Section s, RectTransform r) { r.anchoredPosition = new Vector2(0, -y); y += s.height; d.sections.Add(s); }
+            if (Maker(row)) { var m = new MakerSection(this, d.rect); Add(m, m.rect); }
+            if (tower)
+            {
+                var a = new AmmoSection(this, d.rect, b, row); Add(a, a.rect);
+                var n = new TowerNumbers(this, d.rect); Add(n, n.rect);
+                if (row.hasTargetRule) { var fs = new FocusSection(this, d.rect); Add(fs, fs.rect); }
+            }
+            d.height = y;
+            d.rect.sizeDelta = new Vector2(0, y);
+            return d;
+        }
+
+        // Body, then the price and the upgrade, then the bottom row; the card grows upward from its docked foot.
+        void Layout(UiBuilding b, BarRow row, bool tower)
+        {
+            float y = HeadH + shown.height + 6f;
+            var up = ActionState != null ? ActionState("upgrade") : (null, false, false);
+            var info = Upgrade != null ? Upgrade() : (null, null, null, false);
+            bool showUp = up.active && !string.IsNullOrEmpty(up.text);
+            bool priced = showUp && info.price != null && info.price.Count > 0;
+            priceBox.gameObject.SetActive(priced);
+            if (priced)
+            {
+                priceBox.anchoredPosition = new Vector2(0, -y);
+                priceHead.text = info.label ?? "Next level";
+                RefreshPrice(info.price);
+                y += 92f;
+            }
+            upgrade.gameObject.SetActive(showUp);
+            if (showUp)
+            {
+                // The button greyed with what is missing spelled once, or the base level it waits for.
+                bool ok = up.interactable && (info.price == null || info.ok);
+                string missing = PricePlan.Missing(info.price, pile, catalog.ItemName);
+                upgradeText.text = priced ? PricePlan.Button(info.label ?? up.text, ok, info.reason, missing, catalog.ReasonText(info.reason)) : up.text;
+                upgrade.interactable = ok;
+                upgradeText.color = ok ? UiKit.Text : UiKit.TextDim;
+                upgrade.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -y), new Vector2(-36, 30));
+                y += 38f;
+            }
+            // The bottom row: Pause for anything that works (recipes or a work circle), then Edit, Take down or Keep it.
+            var row1 = new List<RectTransform>();
+            bool producer = (row.recipes.Count > 0 || row.workRadius > 0f) && !tower;
+            pause.gameObject.SetActive(producer);
+            if (producer)
+            {
+                shownPaused = b.paused || b.stall == "paused";
+                pauseText.text = shownPaused ? "Resume" : "Pause";
+                row1.Add(pause.GetComponent<RectTransform>());
+            }
+            foreach (var a in actions)
+            {
+                var st = ActionState != null ? ActionState(a.id) : (null, false, false);
+                bool on = st.active && !string.IsNullOrEmpty(st.text);
+                if (a.button.gameObject.activeSelf != on) a.button.gameObject.SetActive(on);
+                if (!on) continue;
+                a.text.text = st.text;
+                a.button.interactable = st.interactable;
+                row1.Add(a.button.GetComponent<RectTransform>());
+            }
+            float bw = row1.Count > 0 ? (W - 36f - (row1.Count - 1) * 8f) / row1.Count : 0f;
+            for (int i = 0; i < row1.Count; i++)
+                row1[i].Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(18 + i * (bw + 8f), -y), new Vector2(bw, 30));
+            if (row1.Count > 0) y += 38f;
+            root.sizeDelta = new Vector2(W, y + 12f);
+        }
+
+        void RefreshPrice(Dictionary<string, int> price)
+        {
+            var rows = PricePlan.Rows(price, pile);
+            while (priceTiles.Count < rows.Count)
+            {
+                var tile = UiLook.MakeTile(priceBox, PriceTileS);
+                var words = UiLook.Label("have need", priceBox, "", 13, UiKit.Text, TextAnchor.UpperCenter);
+                priceTiles.Add((tile, words));
+            }
+            float step = 84f, x0 = -(rows.Count - 1) * step / 2f;
+            for (int i = 0; i < priceTiles.Count; i++)
+            {
+                bool on = i < rows.Count;
+                priceTiles[i].tile.rect.gameObject.SetActive(on);
+                priceTiles[i].words.gameObject.SetActive(on);
+                if (!on) continue;
+                var r = rows[i];
+                priceTiles[i].tile.rect.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * step, -30), new Vector2(PriceTileS, PriceTileS));
+                UiIcons.Apply(priceTiles[i].tile.pic, UiIcons.Group.Items, r.item, catalog.ItemColor(r.item));
+                priceTiles[i].words.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * step, -72), new Vector2(80, 18));
+                priceTiles[i].words.text = r.have + " / " + r.need;
+                priceTiles[i].words.color = r.enough ? UiKit.Good : UiKit.Bad;
+            }
+        }
+
+        // ----- a maker: Recipes, the recipe's name, Input and Output, the progress bar or why it is idle -----
+        sealed class MakerSection : Section
+        {
+            const float TileS = 58f, ItemS = 52f;
+            public readonly RectTransform rect, recipeRow, inBox, outBox;
+            readonly ThingCard card;
+            readonly Text recipeName, startText, pctText, endText, idleText;
+            readonly Image barFill;
+            readonly List<UiLook.Tile> recipeTiles = new List<UiLook.Tile>();
+            readonly List<(UiLook.Tile tile, Text amount, Text rate, string item, bool output)> lines = new List<(UiLook.Tile, Text, Text, string, bool)>();
+            int shownRecipe = -1;
+            public int picked = -1;
+
+            public MakerSection(ThingCard card, RectTransform parent)
+            {
+                this.card = card;
+                height = 372f;
+                rect = UiKit.Rect("maker", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, height));
+                UiLook.Section(rect, "Recipes", -14, W - 40);
+                recipeRow = UiKit.Rect("recipes", rect).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -44), new Vector2(W - 40, TileS));
+                recipeName = UiLook.Section(rect, "", -116, W - 40, 20, UiKit.Gold);
+                var inHead = UiLook.Label("input", rect, "Input", 15, UiLook.Muted, TextAnchor.MiddleCenter, true);
+                inHead.rectTransform.Place(new Vector2(0, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(10, -150), new Vector2(-20, 22));
+                var outHead = UiLook.Label("output", rect, "Output", 15, UiLook.Muted, TextAnchor.MiddleCenter, true);
+                outHead.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(-10, -150), new Vector2(-20, 22));
+                inBox = Box(new Vector2(0, 1), new Vector2(0.5f, 1), 18f);
+                outBox = Box(new Vector2(0.5f, 1), new Vector2(1, 1), -18f);
+                var arrow = UiLook.Label("arrow", rect, ">", 18, UiLook.Line, TextAnchor.MiddleCenter, true);
+                arrow.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -236), new Vector2(20, 24));
+                var back = UiLook.Round("bar", rect, UiLook.InkDeep);
+                back.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -330), new Vector2(-80, 14));
+                barFill = UiLook.Round("fill", back.transform, UiLook.Bar);
+                barFill.rectTransform.anchorMin = Vector2.zero; barFill.rectTransform.anchorMax = new Vector2(0, 1);
+                barFill.rectTransform.offsetMin = barFill.rectTransform.offsetMax = Vector2.zero;
+                startText = Small("0 s", new Vector2(0, 1), TextAnchor.UpperLeft, new Vector2(40, -350));
+                pctText = Small("", new Vector2(0.5f, 1), TextAnchor.UpperCenter, new Vector2(0, -350));
+                endText = Small("", new Vector2(1, 1), TextAnchor.UpperRight, new Vector2(-40, -350));
+                idleText = UiLook.Label("idle", rect, "", 13, UiKit.Flame, TextAnchor.MiddleCenter);
+                idleText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                idleText.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -328), new Vector2(-40, 36));
+            }
+
+            RectTransform Box(Vector2 min, Vector2 max, float x)
+            {
+                var b = UiLook.Round("box", rect, new Color(1f, 1f, 1f, 0.045f));
+                b.rectTransform.Place(min, max, new Vector2(0.5f, 1), new Vector2(x * 0.55f, -176), new Vector2(-30, 124));
+                return b.rectTransform;
+            }
+
+            Text Small(string text, Vector2 anchor, TextAnchor align, Vector2 at)
+            {
+                var t = UiLook.Label("bar words", rect, text, 13, UiLook.Muted, align);
+                t.rectTransform.Place(anchor, anchor, new Vector2(align == TextAnchor.UpperLeft ? 0 : align == TextAnchor.UpperRight ? 1 : 0.5f, 1), at, new Vector2(90, 18));
+                return t;
+            }
+
+            // A new building: its own recipe tiles (the same layout can be another maker kind's... no: the key holds the kind).
+            public void Rebuild(BarRow row)
+            {
+                picked = -1;
+                foreach (var t in recipeTiles) Object.Destroy(t.rect.gameObject);
+                recipeTiles.Clear();
+                float total = row.recipes.Count * TileS + (row.recipes.Count - 1) * 12f;
+                for (int i = 0; i < row.recipes.Count; i++)
+                {
+                    var tile = UiLook.MakeTile(recipeRow, TileS);
+                    tile.rect.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-total / 2f + TileS / 2f + i * (TileS + 12f), 0), new Vector2(TileS, TileS));
+                    string item = null; foreach (var kv in row.recipes[i].output) { item = kv.Key; break; }
+                    if (item != null) UiIcons.Apply(tile.pic, UiIcons.Group.Items, item, card.catalog.ItemColor(item));
+                    int k = i;
+                    var btn = tile.rect.gameObject.AddComponent<Button>();
+                    btn.targetGraphic = tile.fill;
+                    tile.fill.raycastTarget = true;
+                    btn.onClick.AddListener(() => picked = k);
+                    if (item != null) UiKit.AddTip(tile.rect.gameObject, () => card.catalog.ItemName(item));
+                    recipeTiles.Add(tile);
+                }
+                shownRecipe = -1;
+            }
+
+            public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
+            {
+                var stats = c.stats;
+                var outs = row.recipes.ConvertAll(r => (IDictionary<string, int>)r.output);
+                string cooking = known ? stats.cookingItem : null;
+                if (known && cooking == null) foreach (var m in stats.making) if (m.running && m.item != null) { cooking = m.item; break; }
+                int active = MakerCardPlan.Active(outs, cooking);
+                int show = picked >= 0 && picked < row.recipes.Count ? picked : active;
+                for (int i = 0; i < recipeTiles.Count; i++) recipeTiles[i].ring.enabled = i == show;
+                if (show != shownRecipe) BuildLines(row.recipes[show]);
+                shownRecipe = show;
+                var rc = row.recipes[show];
+                string outItem = null; foreach (var kv in rc.output) { outItem = kv.Key; break; }
+                recipeName.text = outItem != null ? c.catalog.ItemName(outItem) : row.label;
+                bool running = show == active && cooking != null;
+                foreach (var l in lines)
+                {
+                    // Running: the rate now. Idle: the full speed rate, greyed, as "up to" (18 Nov: "0/min" read as broken).
+                    float rate = -1f, full = -1f;
+                    if (known) foreach (var r in stats.rates) if (r.item == l.item) { rate = l.output ? r.madePerMinute : r.neededPerMinute; full = l.output ? r.ratedMadePerMinute : r.ratedNeededPerMinute; }
+                    bool live = running && rate > 0f;
+                    if (!known) continue;   // the stats answer comes a moment after the click: keep what shows until then
+                    l.rate.text = live ? MakerCardPlan.Rate(rate) : full > 0f ? "up to " + MakerCardPlan.Rate(full) : "";
+                    l.rate.color = live ? UiLook.Muted : new Color(0.5f, 0.48f, 0.45f);
+                    int held = -1;
+                    foreach (var st in l.output ? stats.stocksOut : stats.stocksIn) if (st.item == l.item) held = st.count;
+                    if (held < 0 && !l.output && b.hopper.item == l.item) held = b.hopper.count;
+                    UiLook.Badge(l.tile, held >= 0 ? held.ToString() : "");
+                }
+                float p = b.progress, left = known ? stats.secondsLeft : -1f;
+                if (known)
+                {
+                    p = stats.progress;
+                    foreach (var m in stats.making) if (m.item == outItem) { p = m.progress; break; }
+                }
+                if (!running) p = 0f;
+                barFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(p), 1);
+                barFill.transform.parent.gameObject.SetActive(running);
+                startText.gameObject.SetActive(running);
+                pctText.text = running ? MakerCardPlan.Percent(p) : "";
+                endText.text = running ? MakerCardPlan.Seconds(MakerCardPlan.TotalSeconds(p, left)) : "";
+                // The words already start with "Idle:" (18 Nov, it read twice).
+                idleText.text = running ? "" : (LightWords.IdleLine(b.idle, null) ?? "Idle: waiting").TrimEnd('.');
+            }
+
+            void BuildLines(UiRecipe rc)
+            {
+                foreach (var l in lines) Object.Destroy(l.tile.rect.parent.gameObject);
+                lines.Clear();
+                Fill(inBox, rc.input, false);
+                Fill(outBox, rc.output, true);
+            }
+
+            void Fill(RectTransform box, Dictionary<string, int> items, bool output)
+            {
+                int i = 0, n = items.Count;
+                float rowH = 54f, top = (124f - n * rowH) / 2f;
+                foreach (var kv in items)
+                {
+                    var line = UiKit.Rect("line " + kv.Key, box).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -top - i * rowH), new Vector2(0, rowH));
+                    var tile = UiLook.MakeTile(line, ItemS);
+                    tile.rect.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(10, 2), new Vector2(ItemS, ItemS));
+                    UiIcons.Apply(tile.pic, UiIcons.Group.Items, kv.Key, card.catalog.ItemColor(kv.Key));
+                    var amount = UiLook.Label("amount", line, MakerCardPlan.Amount(kv.Value, card.catalog.ItemName(kv.Key)), 14, UiKit.Text, TextAnchor.LowerLeft);
+                    amount.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0), new Vector2(ItemS + 18, 0), new Vector2(-ItemS - 22, 18));
+                    amount.horizontalOverflow = HorizontalWrapMode.Overflow;
+                    var rate = UiLook.Label("rate", line, "", 12, UiLook.Muted, TextAnchor.UpperLeft);
+                    rate.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 1), new Vector2(ItemS + 18, -1), new Vector2(-ItemS - 22, 16));
+                    lines.Add((tile, amount, rate, kv.Key, output));
+                    i++;
+                }
+            }
+        }
+
+        // ----- a tower: Ammo, one line per kind it is fed, its picture with the shots held, the shots and one shot's damage -----
+        sealed class AmmoSection : Section
+        {
+            const float ItemS = 48f, RowH = 58f;
+            public readonly RectTransform rect;
+            readonly List<(string item, UiLook.Tile tile, Text held, Text damage)> lines = new List<(string, UiLook.Tile, Text, Text)>();
+
+            public AmmoSection(ThingCard card, RectTransform parent, UiBuilding b, BarRow row)
+            {
+                var items = new List<string>();
+                foreach (var k in row.eats) if (!items.Contains(k)) items.Add(k);
+                if (items.Count == 0) foreach (var a in b.ammo) if (!items.Contains(a.item)) items.Add(a.item);
+                height = 34f + Mathf.Max(1, items.Count) * RowH + 6f;
+                rect = UiKit.Rect("ammo", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, height));
+                UiLook.Section(rect, "Ammo", -4, W - 40);
+                for (int i = 0; i < items.Count; i++)
+                {
+                    string item = items[i];
+                    float y = -34f - i * RowH;
+                    var tile = UiLook.MakeTile(rect, ItemS);
+                    tile.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, y), new Vector2(ItemS, ItemS));
+                    UiIcons.Apply(tile.pic, UiIcons.Group.Items, item, card.catalog.ItemColor(item));
+                    UiKit.AddTip(tile.rect.gameObject, () => card.catalog.ItemName(item));
+                    tile.fill.raycastTarget = true;
+                    var name = UiLook.Label("name", rect, card.catalog.ItemName(item), 14, UiKit.Text, TextAnchor.UpperLeft);
+                    name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(26 + ItemS + 14, y - 2), new Vector2(-ItemS - 60, 18));
+                    var held = UiLook.Label("held", rect, "", 13, UiKit.Text, TextAnchor.UpperLeft);
+                    held.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(26 + ItemS + 14, y - 22), new Vector2(-ItemS - 60, 18));
+                    var damage = UiLook.Label("damage", rect, "", 13, UiLook.Muted, TextAnchor.UpperRight);
+                    damage.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-26, y - 22), new Vector2(140, 18));
+                    lines.Add((item, tile, held, damage));
+                }
+                if (items.Count == 0)
+                {
+                    var none = UiLook.Label("none", rect, "Fed by belts: nothing yet", 13, UiLook.Muted, TextAnchor.MiddleCenter);
+                    none.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -40), new Vector2(-40, 20));
+                }
+            }
+
+            public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
+            {
+                foreach (var l in lines)
+                {
+                    UiAmmoLine? line = null;
+                    foreach (var a in b.ammo) if (a.item == l.item) line = a;
+                    int shots = line != null ? line.Value.shots : 0, max = line != null ? line.Value.maxShots : 0;
+                    l.held.text = CountPlan.Text(shots, 0, max) + " shots";
+                    l.held.color = UiKit.ToneColor(CountPlan.ToneOf(shots, 1, max));
+                    UiLook.Badge(l.tile, shots > 0 ? shots.ToString() : "");
+                    float dmg = row.damage.TryGetValue(l.item, out var d) ? d : 0f;
+                    if (dmg <= 0 && known && b.ammo.Count > 0 && b.ammo[0].item == l.item) dmg = c.stats.damagePerShot;
+                    l.damage.text = dmg > 0 ? Mathf.RoundToInt(dmg) + " damage a shot" : "";
+                }
+            }
+        }
+
+        // ----- a tower's numbers: its range, its shots a minute (with the hero's ring), or why it holds fire -----
+        sealed class TowerNumbers : Section
+        {
+            public readonly RectTransform rect;
+            readonly Text range, rate, hero;
+
+            public TowerNumbers(ThingCard card, RectTransform parent)
+            {
+                height = 34f + 3 * 24f + 6f;
+                rect = UiKit.Rect("numbers", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, height));
+                UiLook.Section(rect, "Numbers", -4, W - 40);
+                range = Line("Range", 0);
+                rate = Line("Shots a minute", 1);
+                hero = Line("Hero's ring", 2);
+            }
+
+            Text Line(string what, int i)
+            {
+                var name = UiLook.Label(what, rect, what, 14, UiLook.Muted, TextAnchor.MiddleLeft);
+                name.rectTransform.Place(new Vector2(0, 1), new Vector2(0.5f, 1), new Vector2(0, 1), new Vector2(26, -34 - i * 24), new Vector2(0, 22));
+                var value = UiLook.Label(what + " value", rect, "", 14, UiKit.Text, TextAnchor.MiddleRight);
+                value.rectTransform.Place(new Vector2(0.3f, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-26, -34 - i * 24), new Vector2(-26, 22));
+                return value;
+            }
+
+            public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
+            {
+                var stats = c.stats;
+                float r = known && stats.range > 0 ? stats.range : row.range;
+                range.text = r > 0 ? Mathf.RoundToInt(r) + " m" : "...";
+                bool rangeUp = known && stats.plainRange > 0 && stats.range > stats.plainRange + 0.01f;
+                range.color = rangeUp ? UiKit.Gold : UiKit.Text;
+                rate.text = known ? Mathf.RoundToInt(stats.shotsPerMinute) + " of " + Mathf.RoundToInt(stats.maxShotsPerMinute) : "...";
+                rate.color = UiKit.Text;
+                hero.text = b.heroBoosted ? HeroBoostPlan.TowerLine(c.catalog.heroBoostPct) : HeroBoostPlan.NotNear;
+                hero.color = b.heroBoosted ? UiKit.Gold : UiLook.Muted;
+                if (b.heroBoosted && known) { rate.text = HeroBoostPlan.Rate(stats.maxShotsPerMinute, c.catalog.heroBoostPct); rate.color = UiKit.Gold; }
+                var hold = LightWords.IdleLine(b.idle, b.holdFire);
+                if (hold != null) { rate.text = hold; rate.color = UiKit.Flame; }
+            }
+        }
+
+        // ----- Focus first: the tower's target rules and focus words as picture buttons, the lit one framed -----
+        sealed class FocusSection : Section
+        {
+            const float S = 40f;
+            public readonly RectTransform rect;
+            readonly UiLook.Tile[] tiles = new UiLook.Tile[FocusPlan.TowerRow.Length];
+            string shownFocus;
+
+            public FocusSection(ThingCard card, RectTransform parent)
+            {
+                height = 34f + S + 12f;
+                rect = UiKit.Rect("focus", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, height));
+                UiLook.Section(rect, "Focus first", -4, W - 40);
+                int n = FocusPlan.TowerRow.Length;
+                float step = S + 6f, x0 = -(n - 1) * step / 2f;
+                for (int i = 0; i < n; i++)
+                {
+                    var (ri, word) = FocusPlan.TowerRow[i];
+                    var tile = UiLook.MakeTile(rect, S);
+                    tile.rect.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * step, -34), new Vector2(S, S));
+                    tile.pic.gameObject.SetActive(false);
+                    var btn = tile.rect.gameObject.AddComponent<Button>();
+                    btn.targetGraphic = tile.fill;
+                    tile.fill.raycastTarget = true;
+                    if (ri >= 0)
+                    {
+                        var rule = (UiTargetRule)ri;
+                        // A rule clears a focus the tower had, so one slot is lit at a time.
+                        btn.onClick.AddListener(() => { if (!string.IsNullOrEmpty(shownFocus)) card.OnFocus?.Invoke(card.shownId, null); card.OnRule?.Invoke(card.shownId, rule); });
+                        StatsCard.RulePicture(tile.rect, rule);
+                        UiKit.AddTip(tile.rect.gameObject, () => CardPlan.RuleTips[ri]);
+                    }
+                    else
+                    {
+                        btn.onClick.AddListener(() => card.OnFocus?.Invoke(card.shownId, FocusPlan.Click(shownFocus, word)));
+                        StatsCard.FocusPicture(tile.rect, word);
+                        UiKit.AddTip(tile.rect.gameObject, () => FocusPlan.Tip(word) + ". Click again to clear");
+                    }
+                    tiles[i] = tile;
+                }
+            }
+
+            public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
+            {
+                shownFocus = b.focus;
+                int lit = FocusPlan.TowerLit((int)b.targetRule, b.focus);
+                for (int i = 0; i < tiles.Length; i++) tiles[i].ring.enabled = i == lit;
+            }
+        }
+    }
+}

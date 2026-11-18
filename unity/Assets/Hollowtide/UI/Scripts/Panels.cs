@@ -144,6 +144,10 @@ namespace Hollowtide.UI
             }
             return (null, false, false);
         }
+        // The next level's full price, the game's reason when it says no, the action's words and whether it can (18 Nov: the one
+        // card shows every item with have and need).
+        Dictionary<string, int> shownUpPrice; string shownUpReason, shownUpLabel; bool shownUpOk;
+        public (Dictionary<string, int> price, string reason, string label, bool ok) UpgradeInfo() => (shownUpPrice, shownUpReason, shownUpLabel, shownUpOk);
         public void Press(string which)
         {
             var g = which == "upgrade" ? upgrade.gameObject : which == "edit" ? edit : which == "dismantle" ? dismantle : keep;
@@ -540,6 +544,7 @@ namespace Hollowtide.UI
                     keep.SetActive(true);
                 }
                 // Reinforce, level 1 to 2 (stone) to 3 (iron, sim 2a5a84f5), with the game's price for the next level and its reason when it says no.
+                shownUpPrice = null; shownUpReason = null; shownUpLabel = null; shownUpOk = false;
                 int lvl = TowerLevelPlan.Level(b.level, b.stone);
                 var upNext = lvl < 3 ? Check?.Invoke(new UpgradeBuilding { id = b.id }) : null;
                 var upPrice = upNext != null && upNext.Value.cost != null && upNext.Value.cost.Count > 0 ? upNext.Value.cost : b.upgradeCost.Count > 0 ? b.upgradeCost : !b.stone && row != null ? row.upgradeCost : null;
@@ -555,6 +560,7 @@ namespace Hollowtide.UI
                     upgrade.interactable = canUp;
                     upgrade.gameObject.SetActive(true);
                     upgradeH = 34f;   // the button sits above the bottom row
+                    shownUpPrice = upPrice; shownUpReason = up != null ? up.Value.reason : null; shownUpLabel = upLabel; shownUpOk = canUp;
                 }
                 // The belt blocks (17 Nov): a gate opens and closes from its card unless a watcher touches it; a watcher says on or off;
                 // a filter names the item it turns aside (its picker is the Gives row below).

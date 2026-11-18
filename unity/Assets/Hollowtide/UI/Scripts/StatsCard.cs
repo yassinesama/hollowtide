@@ -48,11 +48,11 @@ namespace Hollowtide.UI
         public System.Action<int, string> OnFocus;
         string shownFocus;
 
-        public bool Open => root.gameObject.activeSelf || (maker != null && maker.Open);
-        // A maker (a building with item recipes) shows the polished maker card instead (18 Nov).
-        MakerCard maker;
-        public MakerCard Maker => maker;
-        public bool MakerOpen => maker != null && maker.Open;
+        public bool Open => root.gameObject.activeSelf || (card != null && card.Open);
+        // The one card (18 Nov): makers and towers show on it; the other kinds move over one by one.
+        ThingCard card;
+        public ThingCard Card => card;
+        public bool ThingOpen => card != null && card.Open;
         const int Badges = 6;
         readonly Image[] badges = new Image[Badges];
         readonly string[] badgeTips = new string[Badges];
@@ -74,8 +74,10 @@ namespace Hollowtide.UI
             var panel = UiKit.Framed("StatsCard", parent, UiKit.Panel);
             panel.raycastTarget = true;
             root = panel.rectTransform;
-            maker = new MakerCard(parent, catalog);
-            maker.OnPause = (id, p) => OnPause?.Invoke(id, p);
+            card = new ThingCard(parent, catalog);
+            card.OnPause = (id, p) => OnPause?.Invoke(id, p);
+            card.OnRule = (id, r) => OnRule?.Invoke(id, r);
+            card.OnFocus = (id, w) => OnFocus?.Invoke(id, w);
             root.anchorMin = root.anchorMax = root.pivot = Vector2.zero;
             root.sizeDelta = new Vector2(W, 100);
             icon = UiKit.Image("icon", root, Color.white);
@@ -108,7 +110,7 @@ namespace Hollowtide.UI
             root.gameObject.SetActive(false);
         }
 
-        public void Hide() { maker?.Hide(); root.gameObject.SetActive(false); shownId = 0; HoverTip = null; liveTip = null; }
+        public void Hide() { card?.Hide(); root.gameObject.SetActive(false); shownId = 0; HoverTip = null; liveTip = null; }
 
         // A hover tip on any piece: its words show at the cursor while the mouse is on it.
         void Tip(GameObject go, string words)
@@ -585,7 +587,7 @@ namespace Hollowtide.UI
         }
 
         // The picture on a focus button: a boss's face for Boss, an archer for Archers.
-        void FocusPicture(Transform t, string word)
+        public static void FocusPicture(Transform t, string word)
         {
             var pic = UiKit.Image("pic", t, Color.white);
             pic.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24, 24));
@@ -595,7 +597,7 @@ namespace Hollowtide.UI
         }
 
         // The picture on each target button.
-        void RulePicture(Transform t, UiTargetRule rule)
+        public static void RulePicture(Transform t, UiTargetRule rule)
         {
             // Nearest, Weakest and Flyers first wear the focus row's pictures, the same as a group's (18 Nov).
             string same = rule == UiTargetRule.Weakest ? "lowest_hp" : rule == UiTargetRule.FlyersFirst ? "flyers"
@@ -651,13 +653,13 @@ namespace Hollowtide.UI
         {
             if (b == null || b.wrecked) { Hide(); return; }
             var row = catalog.Row(b.kind);
-            if (row != null && row.recipes.Count > 0 && !row.isTower && !b.showsAmmo && row.recipes.TrueForAll(r => r.unit == null))
+            if (ThingCard.Takes(b, row))
             {
                 root.gameObject.SetActive(false);
-                maker.Show(b, row, game);
+                card.Show(b, row, game);
                 return;
             }
-            maker.Hide();
+            card.Hide();
             var eats = CardPlan.Eats(row != null ? row.eats : null, row != null ? row.recipes.ConvertAll(r => (IDictionary<string, int>)r.input) : null, HopperItems(b));
             var makes = CardPlan.Makes(row != null ? row.makes : null, row != null ? row.recipes.ConvertAll(r => (IDictionary<string, int>)r.output) : null);
             bool tower = row != null && (row.isTower || b.showsAmmo);

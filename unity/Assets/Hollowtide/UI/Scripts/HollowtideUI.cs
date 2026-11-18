@@ -510,8 +510,9 @@ namespace Hollowtide.UI
             selection.OnEdit = EditSelected;
             selection.OnFind = p => OnMinimapGo?.Invoke(p);   // the camera pans there, as a minimap click does
             selection.OnPick = OpenPickMenu;
-            statsCard.Maker.ActionState = selection.ActionState;
-            statsCard.Maker.Press = selection.Press;
+            statsCard.Card.ActionState = selection.ActionState;
+            statsCard.Card.Press = selection.Press;
+            statsCard.Card.Upgrade = selection.UpgradeInfo;
             selection.Order = (cmd, at) => Send(cmd, at);
             selection.OnUpgrade = id =>
             {
@@ -1062,7 +1063,7 @@ namespace Hollowtide.UI
                 statsCard.Refresh(cardFor, Game, spot, canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f, safeRoot.rect.size);
             }
             else statsCard.Hide();
-            if (statsCard.MakerOpen) selection.HideFrame();   // one card: the maker card carries the selection card's buttons
+            if (statsCard.ThingOpen) selection.HideFrame();   // one card: it carries the selection card's buttons
             // The resource card (13 Nov): beside the tree clump, rock or deposit clicked last.
             if (nodeCard.Open)
             {

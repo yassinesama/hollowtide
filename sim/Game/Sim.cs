@@ -13,6 +13,8 @@ namespace Hollowtide.Game
         public string Profile = "desktop";
         /// <summary>Lets the sim place anywhere, ignoring the fog (tests and tools).</summary>
         public bool IgnoreFog = false;
+        /// <summary>18 Nov: "easy" (a rift whose map row says "easy": false stays shut all game) or "normal" (null too).</summary>
+        [SaveAdded(17)] public string Difficulty;
         /// <summary>Tools only: the Hearthfire cannot go out, so a run always plays every night (to test the late nights).</summary>
         public bool FireCannotGoOut = false;
         /// <summary>Tools only (the difficulty bench): nights played after the last one before the run is won, in the last season, the waves growing as after the last listed night.</summary>
@@ -202,6 +204,7 @@ namespace Hollowtide.Game
                     World.JoinGrove(nid, grove);
                 }
             }
+            difficulty = options.Difficulty == "easy" ? "easy" : "normal";
             foreach (var r in map.Rifts) { rifts.Add(new Rift { Id = World.NewStaticId(), Name = r.Name, Pos = r.Pos, OpensNight = r.OpensNight }); World.RoadEnds.Add(r.Pos); if (r.WidthTiles > 0) World.SetPortalWidth(r.Pos, r.WidthTiles * GameContent.TileSize); }
             foreach (var r in map.Ruins) ruins.Add(new Ruin { Id = World.NewStaticId(), Name = r.Name, Pos = r.Pos, Reward = r.Reward });
             foreach (var kv in map.StartPile)
@@ -739,7 +742,13 @@ namespace Hollowtide.Game
         }
 
         /// <summary>Open, and its first night has come (16 Nov, rifts[].opensNight): night n's rifts, n being tonight by day and dusk.</summary>
-        internal bool Live(int i, int night = -1) => rifts[i].Open && (night < 0 ? day : night) >= rifts[i].OpensNight;
+        internal bool Live(int i, int night = -1) => rifts[i].Open && (night < 0 ? day : night) >= rifts[i].OpensNight && !Dormant(i);
+
+        /// <summary>18 Nov: the difficulty the game began with ("easy" or "normal"), in the save and the run log.</summary>
+        [SaveAdded(17)] internal string difficulty = "normal";
+        public string Difficulty => difficulty;
+        /// <summary>18 Nov: a rift asleep for this whole game (easy, its map row "easy": false): it sends nothing, its waves are dropped, not moved.</summary>
+        public bool Dormant(int i) => difficulty == "easy" && i < Map.Rifts.Count && Map.Rifts[i].ClosedInEasy;
 
         /// <summary>
         /// Dusk on a oneRiftPerNight map with two open rifts or more: one sends tonight, picked by the seeded roll among the open ones, but not the one

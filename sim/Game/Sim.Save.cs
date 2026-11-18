@@ -21,7 +21,7 @@ namespace Hollowtide.Game
         /// <summary>The run so far as text: the log's header, one line per command, and a last line with this tick and its hash. Store it whole, replacing the last one. Hand it back to Resume.</summary>
         public string SaveText()
         {
-            if (savedLines.Length == 0) savedLines.Append(CommandLog.Header(startSeed, Path.GetFileName(Map.Key) + ".json", Content.MaxRing, tutorial != null, beganUnderOldBelts, tutGame, BeganRules)).Append('\n');
+            if (savedLines.Length == 0) savedLines.Append(CommandLog.Header(startSeed, Path.GetFileName(Map.Key) + ".json", Content.MaxRing, tutorial != null, beganUnderOldBelts, tutGame, BeganRules, difficulty)).Append('\n');
             for (; savedCount < playedLines.Count; savedCount++) savedLines.Append(playedLines[savedCount]).Append('\n');
             return savedLines + CommandLog.End(TickCount, new string[0], Hash()) + "\n";
         }
@@ -46,6 +46,7 @@ namespace Hollowtide.Game
             o.Tutorial = log.Tutorial;
             o.GuidedGame = log.GuidedGame;
             o.GuidedId = log.GuidedId;
+            o.Difficulty = log.Difficulty;
             var sim = Create(map, content, log.Seed, o);
             sim.World.LegacyBeltJoins = log.LegacyBelts;                    // 12 Nov: an old game replays with the joins it was built with...
             sim.beganUnderOldBelts = log.LegacyBelts;

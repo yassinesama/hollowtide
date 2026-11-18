@@ -35,13 +35,14 @@ namespace Hollowtide.Game
             }
         }
 
-        public static string Header(ulong seed, string map, int ring, bool tutorial = false, bool legacyBelts = false, int guided = 0, int rules = World.RulesNow)
+        public static string Header(ulong seed, string map, int ring, bool tutorial = false, bool legacyBelts = false, int guided = 0, int rules = World.RulesNow, string difficulty = null)
         {
             var o = new JObject { ["seed"] = seed, ["map"] = map, ["ring"] = ring, ["sim"] = SimBuild.Commit, ["content"] = SimBuild.ContentCommit }; // the build stamp (11 Nov night)
             if (tutorial) o["tutorial"] = true;
             if (tutorial) o["guided"] = guided;                             // 12 Nov: the guided start's game
             if (legacyBelts) o["legacyBelts"] = true;                       // 12 Nov: a game begun before the belt rule keeps the old joins
             if (rules > 0) o["rules"] = rules;                              // 14 Nov: the rules level it began with (World.Rules)
+            if (difficulty != null && difficulty != "normal") o["difficulty"] = difficulty;   // 18 Nov: easy
             return o.ToString(Formatting.None);
         }
 
@@ -67,6 +68,8 @@ namespace Hollowtide.Game
             public bool LegacyBelts;
             /// <summary>14 Nov: the rules level it began with (header "rules"; none: 0, every rule since 14 Nov off) (World.Rules).</summary>
             public int Rules;
+            /// <summary>18 Nov: header "difficulty" (easy), or null: normal.</summary>
+            public string Difficulty;
 
             /// <summary>14 Nov: sets a sim just created for this log to the rules it was begun under (World.Rules; the belt joins stay the caller's).</summary>
             public void RulesOn(Sim sim)
@@ -129,6 +132,7 @@ namespace Hollowtide.Game
                         // 12 Nov: a log with no build stamp was begun before the belt rule; one stamped later says so itself.
                         log.LegacyBelts = log.SimCommit == null || (o["legacyBelts"] != null && (bool)o["legacyBelts"]);
                         log.Rules = o["rules"] != null ? (int)o["rules"] : 0;
+                        log.Difficulty = (string)o["difficulty"];
                         first = false;
                         continue;
                     }

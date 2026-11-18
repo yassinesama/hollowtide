@@ -588,17 +588,19 @@ namespace Hollowtide.Game
             if (ub.Wrecked) return Result.Fail("wrecked");
             if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
             if (!LevelReached(Content.ReinforceLevel)) return Result.Fail(Reasons.LockedAt(Content.ReinforceLevel));
-            if (ub.Material >= 1) return Result.Fail("already_stone");
-            string lack = World.MissingReason(uk.UpgradeCost);
-            if (lack != null) return new Result(false, lack == "not_enough_stone" ? "no_stone" : lack) { Cost = PriceOf(uk.UpgradeCost), Missing = World.MissingOf(uk.UpgradeCost) };
-            if (!apply) return new Result(true, null) { Cost = PriceOf(uk.UpgradeCost), Pays = PaysFor(uk.UpgradeCost) };
-            World.Pay(uk.UpgradeCost, 1f, ub.Id, ub.Pos);
+            // 17 Nov: level 2 is stone (stoneUpgradeCost), level 3 iron (ironUpgradeCost); a kind with no level 3 row stops at stone.
+            var price = ub.Material == 0 ? uk.UpgradeCost : ub.Material == 1 ? uk.IronUpgradeCost : null;
+            if (price == null) return Result.Fail(ub.Material == 1 ? "already_stone" : Reasons.TopLevel);
+            string lack = World.MissingReason(price);
+            if (lack != null) return new Result(false, lack == "not_enough_stone" ? "no_stone" : lack) { Cost = PriceOf(price), Missing = World.MissingOf(price) };
+            if (!apply) return new Result(true, null) { Cost = PriceOf(price), Pays = PaysFor(price) };
+            World.Pay(price, 1f, ub.Id, ub.Pos);
             float before = ub.MaxHp;
-            ub.MaxHp = before * Content.StoneHpScale;
+            ub.MaxHp = before * (ub.Material == 0 ? Content.StoneHpScale : Content.IronHpScale);
             ub.Hp += ub.MaxHp - before;
-            ub.Material = 1;
+            ub.Material++;
             ub.BurnLeft = 0; ub.BurnDps = 0; // stone does not burn: a fire on the wood goes out
-            events.Add((int)EventType.BuildingUpgraded, ub.Id, ub.Kind, 1, 0, ub.Pos);
+            events.Add((int)EventType.BuildingUpgraded, ub.Id, ub.Kind, ub.Material, 0, ub.Pos);
             return Result.Made(ub.Id);
         }
 

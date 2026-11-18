@@ -374,6 +374,8 @@ namespace Hollowtide.Game
         public const string WrongItem = "wrong_item";
         public const string BadShape = "bad_shape";
         public const string UnknownKind = "unknown_kind";
+        /// <summary>17 Nov: the building is at its top level already (UpgradeBuilding).</summary>
+        public const string TopLevel = "top_level";
         public const string CannotPause = "cannot_pause";
         public const string AlreadyRecalling = "already_recalling";   // SetPaused on a building that does not produce (a tower, a wall, the core)
         /// <summary>The core's level is too low for this building, wall, item or upgrade.</summary>

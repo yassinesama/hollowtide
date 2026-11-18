@@ -514,7 +514,8 @@ namespace Hollowtide.View
                 bsig = bsig * 31 + b.Id + (b.Wrecked ? 7 : 0) + (int)(b.Pos.x * 8) * 17 + (int)(b.Pos.y * 8) * 131 + b.Rotation + b.Material * 977 + (b.Rising ? 3 : 0);   // a move changes it too, a frame finishing too; its progress never does
                 s.BuildingRising[bc] = b.Rising;
                 s.BuildingWrecked[bc] = b.Wrecked;
-                s.BuildingStone[bc] = b.Material == 1;
+                s.BuildingStone[bc] = b.Material >= 1;
+                s.BuildingLevel[bc] = b.Material + 1;   // 17 Nov: 1 wood, 2 stone, 3 iron
                 s.BuildingReload[bc] = b.Reload; s.BuildingTarget[bc] = b.TargetId; s.BuildingAmmoFraction[bc] = sim.State.AmmoFraction(b);
                 // What a tower can shoot, an entry per kind of ammo, in feed order.
                 s.BuildingShowsAmmo[bc] = st.BuildingKindOf(b).Role == BuildingRole.Tower;   // 13 Nov evening (world): every kind gets a feed table at Seal, so only a tower shows ammo
@@ -557,7 +558,7 @@ namespace Hollowtide.View
                 s.BuildingId[bc] = b.Id; s.BuildingKind[bc] = b.Kind; s.BuildingRotation[bc] = b.Rotation;
                 {
                     var bk = st.BuildingKindOf(b);
-                    s.BuildingReach[bc] = tower ? bk.Range + sim.World.TowerRangeAdd
+                    s.BuildingReach[bc] = tower ? sim.World.TowerReach(b)
                         : bk.WorkRadius > 0 ? bk.WorkRadius
                         : bk.WallRepairPerSecond > 0 ? bk.Range
                         : b.Kind == sim.Content.OutpostKind ? sim.Content.OutpostSeesRiftWithin : 0f;

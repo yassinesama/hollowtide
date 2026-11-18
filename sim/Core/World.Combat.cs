@@ -140,6 +140,13 @@ namespace Hollowtide.Core
 
         // ----- towers -----
 
+        /// <summary>A tower's reach at its level (17 Nov: content "levelRange" scales the row's range), plus the reach every tower gets.</summary>
+        public float TowerReach(in Building b)
+        {
+            var k = Tables.Buildings[b.Kind];
+            return k.Range * BuildingKind.AtLevel(k.LevelRange, b.Material) + TowerRangeAdd;
+        }
+
         void StepTowers(EventBuffer events)
         {
             float dt = SimTime.Dt;
@@ -159,7 +166,7 @@ namespace Hollowtide.Core
 
                 int ammo = BestAmmo(b, k);
                 b.Ammo = ammo;
-                float range = k.Range + TowerRangeAdd;
+                float range = TowerReach(b);
                 if (ammo < 0)
                 {
                     b.TargetId = 0;
@@ -198,6 +205,7 @@ namespace Hollowtide.Core
                     else { b.Stock[ammo]--; b.StockTotal--; b.Shots[ammo] = k.FeedByItem[ammo].ShotsPerItem - 1; CountRate(ref b, 1, ammo, 1); }
                 }
                 float damage = shot.Projectile >= 0 && shot.Projectile < ScaledProjectiles.Length && ScaledProjectiles[shot.Projectile] ? shot.Damage * ShotDamageScale : shot.Damage;
+                damage *= BuildingKind.AtLevel(k.LevelDamage, b.Material);   // 17 Nov: levels 2 and 3
                 Fire(shot, damage, b.Id, b.Pos, target, k.HitsAir, range, events);
                 CountRate(ref b, 2, -1, 1);
                 if (!k.HitsGround)
@@ -207,7 +215,7 @@ namespace Hollowtide.Core
                         int next = FindFocused(b.FocusFirst, b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly);
                         Fire(shot, damage, b.Id, b.Pos, next >= 0 ? next : target, k.HitsAir, range, events);
                     }
-                b.Cooldown += ReloadScale / Math.Max(0.01f, shot.ShotsPerSecond);
+                b.Cooldown += ReloadScale / Math.Max(0.01f, shot.ShotsPerSecond * BuildingKind.AtLevel(k.LevelRate, b.Material));
                 b.ReloadSeconds = b.Cooldown;
             }
         }

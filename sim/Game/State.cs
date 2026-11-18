@@ -638,7 +638,7 @@ namespace Hollowtide.Game
                         if (b.Ammo >= 0 && b.Ammo < k.FeedByItem.Length) shot = k.FeedByItem[b.Ammo];
                         if (shot == null && k.FeedByItem != null) foreach (var f in k.FeedByItem) if (f != null) { shot = f; break; }
                         r.PlainRange = k.Range;
-                        r.Range = k.Range + w.TowerRangeAdd;
+                        r.Range = w.TowerReach(b);
                         if (shot == null) break;
                         r.PlainShotsPerMinute = 60f * shot.ShotsPerSecond;
                         r.ShotsPerMinute = 60f * shot.ShotsPerSecond / Math.Max(0.05f, w.ReloadScale) * (!k.HitsGround ? Math.Max(1, w.AirShotsPerShot) : 1);
@@ -705,7 +705,7 @@ namespace Hollowtide.Game
         public TowerStatsView TowerStats(in Building b)
         {
             var k = t.Buildings[b.Kind];
-            var v = new TowerStatsView { Range = k.Range + sim.World.TowerRangeAdd };
+            var v = new TowerStatsView { Range = sim.World.TowerReach(b) };
             if (b.ShotBuckets != null) v.ShotsPerMinute = LastMinute(b.ShotBuckets, 0, b.RateBucket);
             int ammo = b.Ammo >= 0 ? b.Ammo : b.LastShotItem;
             var feed = k.FeedByItem != null && ammo >= 0 && ammo < k.FeedByItem.Length ? k.FeedByItem[ammo] : null;

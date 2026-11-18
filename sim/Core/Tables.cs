@@ -358,6 +358,11 @@ namespace Hollowtide.Core
         public int[] FeedPriority = new int[0];
         /// <summary>The cost of the stone upgrade (Level 2: twice the hit points), or null when this kind has none.</summary>
         public Cost UpgradeCost;
+        /// <summary>17 Nov: the cost of level 3 (stone to iron, Material 2; content "ironUpgradeCost"), or null when this kind stops at level 2.</summary>
+        [SaveAdded(12)] public Cost IronUpgradeCost;
+        /// <summary>17 Nov: per level (index level - 1), what a tower's damage, range and rate of fire are multiplied by (content "levelDamage", "levelRange", "levelRate"); null or short: 1.</summary>
+        [SaveAdded(12)] public float[] LevelDamage, LevelRange, LevelRate;
+        public static float AtLevel(float[] a, int material) => a != null && material >= 0 && material < a.Length ? a[material] : 1f;
         // Refiner and barracks
         public Recipe[] Recipes = new Recipe[0];
         public int InputCap = 10;

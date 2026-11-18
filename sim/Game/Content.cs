@@ -601,6 +601,8 @@ namespace Hollowtide.Game
 
         /// <summary>The stone upgrade's hit point scale (limits.json stoneHpScale, default 2).</summary>
         public float StoneHpScale = 2f;
+        /// <summary>17 Nov: level 3 (iron) hit points, times the stone ones (limits.json "ironHpScale").</summary>
+        [SaveAdded(12)] public float IronHpScale = 1.5f;
         /// <summary>limits.json: World.CrowdSpacingScale unless SimOptions sets one.</summary>
         public float CrowdSpacing = DefaultCrowdSpacing;
         public const float DefaultCrowdSpacing = 1.25f;
@@ -692,6 +694,7 @@ namespace Hollowtide.Game
             // Limits first: they size everything.
             var lim = new Limits();
             g.StoneHpScale = J.F(c.Limits, "stoneHpScale", 2f);
+            g.IronHpScale = J.F(c.Limits, "ironHpScale", 1.5f);
             t.MinesPerDeposit = J.I(c.Limits, "minesPerDeposit", 4);
             g.NightCapSeconds = J.F(c.Limits, "nightCapSeconds", 300f);   // 16 Nov, rules 19: a night ends on clear, at most this long
             if (c.Limits["enemyForms"] is JObject forms)   // 16 Nov, day and night forms and moon nights
@@ -951,6 +954,10 @@ namespace Hollowtide.Game
                 bk.AimDensest = J.S(b, "aim") == "densest";
                 bk.VolleyArrows = J.I(b, "volleyArrows", 0);
                 if (b["stoneUpgradeCost"] != null) bk.UpgradeCost = CostOf(t, b["stoneUpgradeCost"]);
+                if (b["ironUpgradeCost"] != null) bk.IronUpgradeCost = CostOf(t, b["ironUpgradeCost"]);
+                if (b["levelDamage"] is JArray ld) bk.LevelDamage = ld.ToObject<float[]>();
+                if (b["levelRange"] is JArray lr) bk.LevelRange = lr.ToObject<float[]>();
+                if (b["levelRate"] is JArray lt) bk.LevelRate = lt.ToObject<float[]>();
                 if (b["nodeKinds"] is JArray nkArr)
                 {
                     var kinds = new List<int>();

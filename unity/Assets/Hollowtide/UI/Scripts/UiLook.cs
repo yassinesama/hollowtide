@@ -46,7 +46,7 @@ namespace Hollowtide.UI
                         bool corner = (x + 0.5f < r || x + 0.5f > n - r) && (y + 0.5f < r || y + 0.5f > n - r);
                         a = corner ? Mathf.Clamp01(r - d + 0.5f) * Mathf.Clamp01(d - (r - 3f) + 0.5f) : Mathf.Clamp01(3.5f - inner);
                     }
-                    px[y * n + x] = new Color(1, 1, 1, a);
+                    px[y * n + x] = new Color(1, 1, 1, a);   // (rounded tile and ring)
                 }
             tex.SetPixels(px); tex.Apply();
             return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(r + 2, r + 2, r + 2, r + 2));
@@ -136,7 +136,7 @@ namespace Hollowtide.UI
             tile.rect.sizeDelta = new Vector2(size, size);
             var edge = Round("edge", tile.rect, TileEdge, true); edge.rectTransform.Fill();
             tile.pic = UiKit.Image("pic", tile.rect, Color.white); tile.pic.raycastTarget = false; tile.pic.preserveAspect = true;
-            tile.pic.rectTransform.Fill(size * 0.12f);
+            tile.pic.rectTransform.Fill(size * 0.07f);   // the picture fills its tile (18 Nov: they read small)
             tile.ring = Round("ring", tile.rect, UiKit.Gold, true); tile.ring.rectTransform.Fill(-3f); tile.ring.enabled = false;
             tile.badgeBack = Round("badge", tile.rect, InkDeep);
             tile.badgeBack.rectTransform.Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(4, -6), new Vector2(26, 17));

@@ -131,7 +131,25 @@ namespace Hollowtide.UI
 
         // Asks the game (read only) whether a command would work; null result means it cannot tell.
         public System.Func<UiCommand, UiResult?> Check;
-        public System.Func<UiBuilding, string> StuckWords;   // a stuck router's full words (HollowtideUI.StuckWords)
+        public System.Func<UiBuilding, string> StuckWords;
+        // The maker card takes this card's place and buttons (18 Nov): their state, a press, and hiding the frame.
+        public (string text, bool active, bool interactable) ActionState(string which)
+        {
+            switch (which)
+            {
+                case "upgrade": return (upgradeText.text, upgrade.gameObject.activeSelf, upgrade.interactable);
+                case "edit": return ("Edit", edit.activeSelf, edit.GetComponent<Button>().interactable);
+                case "dismantle": return (dismantleText.text, dismantle.activeSelf, dismantle.GetComponent<Button>().interactable);
+                case "keep": return ("Keep it", keep != null && keep.activeSelf, true);
+            }
+            return (null, false, false);
+        }
+        public void Press(string which)
+        {
+            var g = which == "upgrade" ? upgrade.gameObject : which == "edit" ? edit : which == "dismantle" ? dismantle : keep;
+            g?.GetComponent<Button>()?.onClick.Invoke();
+        }
+        public void HideFrame() => root.gameObject.SetActive(false);   // a stuck router's full words (HollowtideUI.StuckWords)
 
         public SelectionPanel(Transform canvas, UiCatalog catalog, float bottom, System.Action<UiTargetRule> onRule, System.Action onDismantle, System.Action onGrow, System.Action onRebuild)
         {

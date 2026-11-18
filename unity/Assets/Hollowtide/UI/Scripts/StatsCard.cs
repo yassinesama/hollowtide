@@ -51,6 +51,8 @@ namespace Hollowtide.UI
         public bool Open => root.gameObject.activeSelf || (maker != null && maker.Open);
         // A maker (a building with item recipes) shows the polished maker card instead (18 Nov).
         MakerCard maker;
+        public MakerCard Maker => maker;
+        public bool MakerOpen => maker != null && maker.Open;
         const int Badges = 6;
         readonly Image[] badges = new Image[Badges];
         readonly string[] badgeTips = new string[Badges];

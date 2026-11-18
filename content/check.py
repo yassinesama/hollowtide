@@ -12,6 +12,7 @@ It runs twice over: once on the base files, then on every ring's merged view (co
 ring's patch from rings.json on top, the way the sim does), so a ring 0 number is held to the same rules.
 """
 
+import glob
 import importlib.util
 import json
 import math
@@ -966,6 +967,41 @@ def check_levels(folder, items, buildings, errors):
                 errors.append(f"{bname}: level {n} but nothing it digs is unlocked by then")
 
 
+def check_fire_doors(folder, buildings, errors):
+    """18 Nov (sim rules 36): a belt links to the base only on a door tile (the hearthfire row's doorTiles, each side's six
+    tiles counted from 0 clockwise: north west to east, east north to south, south east to west, west south to north).
+    Every prebuilt belt that ends against the base, on a map or in a guided game, must end on a door."""
+    doors = set(buildings["hearthfire"].get("doorTiles", range(6)))
+    sources = []
+    for path in sorted(glob.glob(os.path.join(folder, "maps", "*.json"))):
+        if path.endswith("-design.json"):
+            continue
+        m = json.load(open(path))
+        if "hearthfire" in m:
+            sources.append((os.path.basename(path), m["hearthfire"]["pos"], m.get("prebuilt", {}).get("belts", [])))
+    t = load(folder, "tutorial.json")
+    for g in t.get("games", []):
+        mp = os.path.join(folder, "maps", g["map"] + ".json")
+        if os.path.exists(mp) and g.get("prebuilt", {}).get("belts"):
+            sources.append((f"tutorial {g['id']}", json.load(open(mp))["hearthfire"]["pos"], g["prebuilt"]["belts"]))
+    for where, (fx, fy), belts in sources:
+        for line in belts:
+            for x, y in (line[0], line[-1]):
+                dx, dy = x - fx, y - fy
+                if not (abs(dx) <= 3.6 and abs(dy) <= 3.6) or (abs(dx) < 2.5 and abs(dy) < 2.5):
+                    continue
+                if dy >= 2.5:
+                    side, i = "north", math.floor(x - (fx - 3))
+                elif dx >= 2.5:
+                    side, i = "east", math.floor((fy + 3) - y)
+                elif dy <= -2.5:
+                    side, i = "south", math.floor((fx + 3) - x)
+                else:
+                    side, i = "west", math.floor(y - (fy - 3))
+                if i not in doors:
+                    errors.append(f"{where}: a prebuilt belt ends on the base's {side} side at tile {i}, a wall; the doors are tiles {sorted(doors)}")
+
+
 def check_view(folder, label, walk_maps):
     """Every check on one folder; walk_maps None walks every map, else only the listed ones. Returns the problems,
     each starting with label."""
@@ -1042,6 +1078,7 @@ def check_view(folder, label, walk_maps):
         elif bname in FOOTPRINTS and side != FOOTPRINTS[bname]:
             errors.append(f"{bname}: tiles {side}, the halved grid gives it {FOOTPRINTS[bname]}")
     check_tutorial_footprints(load(folder, "tutorial.json"), buildings, errors)
+    check_fire_doors(folder, buildings, errors)
 
     # Every item carries what the UI writes and shows ("needs 1 wood and 2 iron, makes iron arrows"): a name, a plural
     # and an icon, the icon being a picture shift-world rendered into UI/Resources/Icons/<icon>.png.

@@ -62,13 +62,18 @@ namespace Hollowtide.World
             stageCam.transform.position = look + Quaternion.Euler(18f, 0f, 0f) * new Vector3(0f, 0f, -dist);
             stageCam.transform.LookAt(look);
             stageCam.enabled = true;
+            // 18 Nov (the portrait stayed dark twice): what it is drawn with, said once a kind, for the log.
+            var shaders = new HashSet<string>();
+            foreach (var r in subject.GetComponentsInChildren<Renderer>(true)) foreach (var m in r.sharedMaterials) shaders.Add(m == null ? "none" : m.shader.name + (m.mainTexture != null ? " +picture" : ""));
+            Debug.Log($"portrait: {kind} on layer {PortraitLayer}, {subject.GetComponentsInChildren<Renderer>(true).Length} renderers, shaders {string.Join(", ", shaders)}, camera at {dist:F1} m, renders so far {portraitRenders}");
             return stageTex;
         }
 
-        float sunI; Color sunC; Quaternion sunR; bool sunHeld;
+        float sunI; Color sunC; Quaternion sunR; bool sunHeld; int portraitRenders;
         void PortraitSunOn(UnityEngine.Rendering.ScriptableRenderContext ctx, Camera cam)
         {
             if (cam != stageCam || sun == null) return;
+            if (portraitRenders++ == 3) Debug.Log($"portrait: render hook seen, sun was {sun.intensity:F2} {sun.color}, night {Shader.GetGlobalFloat("_HollowtideNight"):F2}, ambient {Shader.GetGlobalColor("_HollowtideAmbient")}, fog {RenderSettings.fog} {RenderSettings.fogColor}");
             sunI = sun.intensity; sunC = sun.color; sunR = sun.transform.rotation; sunHeld = true;
             sun.intensity = 1.2f; sun.color = new Color(1f, 0.96f, 0.9f); sun.transform.rotation = Quaternion.Euler(35f, -25f, 0f);
         }

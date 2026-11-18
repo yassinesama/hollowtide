@@ -134,7 +134,7 @@
   "hearthfire": {"group": "hidden",
     "displayName": "Hearthfire", "what": "Your fire. If monsters put it out, the run is over. Feed it wood and planks to grow it.",
     "kind": "hearthfire", "level": 1, "ring": 0, "buildSeconds": 0, "cost": {}, "hp": 500, "healPerSecondByDay": 2.75, "tiles": 6,
-    "reinforceLevel": 2, "ironUpgradeLevel": 3,
+    "reinforceLevel": 2, "ironUpgradeLevel": 3, "doorTiles": [0, 2, 4],
     "levels": [
       {"level": 1, "woodToReach": 0,   "unitCap": 8,  "healPerSecondByDay": 2.75, "sightTiles": 16, "toNext": [{"item": "wood", "count": 300}, {"item": "plank", "count": 150}]},
       {"level": 2, "woodToReach": 30,  "unitCap": 8, "healPerSecondByDay": 3.44, "sightTiles": 20, "toNext": [{"item": "wood", "count": 600}, {"item": "block", "count": 80}]},

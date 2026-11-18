@@ -32,6 +32,13 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(door.Ok, door.ToString());
             G.Run(sim, 20 * 3);
             Assert.True(w.Buildings.items[hs].BeltsIn > 0);
+            // The planner's road (the bots, the guided bench): it ends on a door, never on a wall tile (content's bench, seeds 8 and 9).
+            for (int x = x0 - 6; x <= x0 + 10; x += 2)
+            {
+                var route = w.RouteBeltPoints(Tile(x, y1 + 7), h.Pos, out string why);
+                if (route == null) continue;
+                Assert.True(sim.Check(new PlaceBelt(route)).Reason != Reasons.NoDoor, $"from {x}: {string.Join(" ", route)}");
+            }
             var doors = new List<(Vec2, int)>();
             w.Doors(hs, doors);
             Assert.Equal(12, doors.Count);                                                      // 3 a side

@@ -1898,7 +1898,7 @@ namespace Hollowtide.Core
                 {
                     int n = Neighbour(c, s);
                     if (n < 0 || buildingAt[n] - 1 == slot) continue;
-                    if (inputs ? !TakesOn(slot, s) : !GivesOn(slot, s)) continue;
+                    if (inputs ? !TakesOn(slot, s) || !DoorAt(slot, c, s) : !GivesOn(slot, s)) continue;
                     bool taken = inputs
                         ? (beltAt[n] > 0 && OutOn(n, Opposite(s)) == Opposite(s)) || (buildingAt[n] > 0 && GivesOn(buildingAt[n] - 1, Opposite(s)))
                         : (beltAt[n] > 0 && OutOn(n, Opposite(s)) >= 0 && OutOn(n, Opposite(s)) != Opposite(s) && BeltTakesFrom(n, Opposite(s))) || (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, Opposite(s)));
@@ -2057,6 +2057,7 @@ namespace Hollowtide.Core
                 if (isGoal.Contains(n))
                 {
                     if (!CanEnter(n, dir)) continue;
+                    if (buildingAt[n] > 0 && !DoorAt(buildingAt[n] - 1, n, Opposite(dir))) continue;   // 18 Nov, rules 36: the base's doors only
                     if (routeGoalCell >= 0 && (n != routeGoalCell || Opposite(dir) != routeGoalSide)) continue;   // a named input: that tile, that side
                     var cells = new List<int> { n };
                     for (int s = state; s >= 0; s = prev[s]) cells.Add(s / 4);

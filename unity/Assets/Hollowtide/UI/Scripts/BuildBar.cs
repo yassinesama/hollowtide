@@ -24,7 +24,11 @@ namespace Hollowtide.UI
             public bool open;             // that member is unlocked; if not, the button is grey
             public KeyCode keyCode;
             public RectTransform rect;
-            public Image frame;
+            public Image frame, edge;
+            public float x;                 // where it sits; a hovered or held tile lifts above it (18 Nov)
+            public RectTransform chip;      // have/need of its first cost, over the held tile
+            public Image chipIcon;
+            public Text chipText;
         }
 
         readonly UiCatalog catalog;
@@ -56,10 +60,11 @@ namespace Hollowtide.UI
             var groups = new List<string>();
             foreach (var g in catalog.groups) if (catalog.stepBar == null || catalog.ShownRow(g) != null) groups.Add(g);
 
-            var bar = UiKit.Framed("BuildBar", canvas, UiKit.Panel);
+            // The bar floats (18 Nov, Yassine: "the menu at the bottom floating"): no plate, separate tiles over the ground.
+            var bar = UiKit.Image("BuildBar", canvas, new Color(0, 0, 0, 0));
             bar.raycastTarget = true; // clicks on the bar never reach the world
             float width = groups.Count * stepW - gap + 2f * EdgeX;
-            Root = bar.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(width, ButtonH * scale + 2f * EdgeY));
+            Root = bar.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(width, ButtonH * scale + 2f * EdgeY));
 
             BarKeys.Assign(catalog.rows);
 
@@ -75,9 +80,13 @@ namespace Hollowtide.UI
         Slot MakeButton(Transform parent, string group, BarRow row, Vector2 topLeft)
         {
             var s = new Slot { group = group, row = row, open = row != null && catalog.Unlocked(row.kind) };
-            var frame = UiKit.Framed(group, parent, UiKit.PanelLight);
+            // A rounded dark tile (UiLook), its edge lit gold while held.
+            var frame = UiLook.Round(group, parent, UiLook.TileFill);
             frame.raycastTarget = true;
             s.frame = frame;
+            s.edge = UiLook.Round("edge", frame.transform, UiLook.TileEdge, true);
+            s.edge.rectTransform.Fill();
+            s.x = topLeft.x;
             s.rect = frame.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), topLeft, new Vector2(ButtonW, ButtonH));
             s.rect.localScale = new Vector3(scale, scale, 1f);
             var button = frame.gameObject.AddComponent<Button>();
@@ -85,32 +94,33 @@ namespace Hollowtide.UI
             button.onClick.AddListener(() => ToggleList(s));
 
             var icon = UiKit.Image("icon", frame.transform, row != null ? row.icon : LockedIcon);
-            icon.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -5), new Vector2(32, 32));
+            icon.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -4), new Vector2(40, 40));
+            icon.preserveAspect = true;
             var iconEdge = icon.gameObject.AddComponent<Outline>();
             iconEdge.effectColor = new Color(0, 0, 0, 0.8f);
             if (row != null && !IsTool(row)) UiIcons.Apply(icon, UiIcons.Group.Buildings, row.kind, row.icon);
             if (row != null) DrawToolMark(icon, row);
             if (!s.open) icon.color = LockedIcon;
 
-            var name = UiKit.Label("name", frame.transform, group, 13, s.open ? UiKit.Text : UiKit.TextDim, TextAnchor.MiddleCenter, true);
-            name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -38), new Vector2(-4, 16));
+            var name = UiLook.Label("name", frame.transform, group, 12, s.open ? UiKit.Text : UiKit.TextDim, TextAnchor.MiddleCenter);
+            name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -44), new Vector2(-4, 15));
             // Which member a click on the map would use, in small under the group's name.
-            var member = UiKit.Label("member", frame.transform, s.open ? row.label : row != null ? "Level " + row.level : "", 10, UiKit.TextDim, TextAnchor.MiddleCenter);
+            var member = UiLook.Label("member", frame.transform, s.open ? row.label : row != null ? "Level " + row.level : "", 10, UiLook.Muted, TextAnchor.MiddleCenter);
             member.horizontalOverflow = HorizontalWrapMode.Wrap;
             member.verticalOverflow = VerticalWrapMode.Truncate;
             member.resizeTextForBestFit = true;
             member.resizeTextMinSize = 8;
             member.resizeTextMaxSize = 10;
-            member.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -54), new Vector2(-4, 14));
+            member.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -57), new Vector2(-4, 13));
 
             // The group's number in the icon's top left corner.
             string key = BarGroups.KeyOf(group);
             if (key != null)
             {
                 s.keyCode = KeyCode.Alpha0 + (key[0] - '0');
-                var kb = UiKit.Image("key", frame.transform, new Color(0, 0, 0, 0.7f));
-                var kt = UiKit.Label("k", kb.transform, key, 10, new Color(1f, 0.83f, 0.3f), TextAnchor.MiddleCenter, true);
-                kb.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(3, -3), new Vector2(14, 13));
+                var kb = UiLook.Round("key", frame.transform, UiLook.InkDeep);
+                var kt = UiLook.Label("k", kb.transform, key, 12, UiKit.Gold, TextAnchor.MiddleCenter, true);
+                kb.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(4, -4), new Vector2(18, 18));
                 kt.rectTransform.Fill();
             }
 
@@ -120,6 +130,15 @@ namespace Hollowtide.UI
             var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
             exit.callback.AddListener(_ => { if (hovered == s) hovered = null; });
             trigger.triggers.Add(enter); trigger.triggers.Add(exit);
+            // The cost chip over the held tile: its first cost's picture and "have/need".
+            var chip = UiLook.Round("cost chip", frame.transform, UiLook.InkDeep);
+            s.chip = chip.rectTransform;
+            s.chip.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(ButtonW + 6, 24));
+            s.chipIcon = UiKit.Image("cost icon", s.chip, Color.white); s.chipIcon.raycastTarget = false; s.chipIcon.preserveAspect = true;
+            s.chipIcon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(5, 0), new Vector2(18, 18));
+            s.chipText = UiLook.Label("cost", s.chip, "", 12, UiKit.Text, TextAnchor.MiddleCenter);
+            s.chipText.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(10, 0), new Vector2(-24, 0));
+            s.chip.gameObject.SetActive(false);
             return s;
         }
 
@@ -433,9 +452,22 @@ namespace Hollowtide.UI
             foreach (var s in slots)
             {
                 bool lit = listFor == s || (Active != null && Active.group == s.group);
-                var fill = s.frame.transform.GetChild(0).GetComponent<Image>();
-                fill.color = lit ? new Color(0.45f, 0.34f, 0.14f, 1f) : s.open ? UiKit.PanelLight : UiKit.Panel;
-                s.frame.color = lit ? Color.white : s.open ? UiKit.Gold : UiKit.TextDim;
+                bool up = lit || hovered == s;
+                s.frame.color = lit ? new Color(0.26f, 0.21f, 0.15f, 1f) : s.open ? UiLook.TileFill : new Color(0.12f, 0.115f, 0.13f, 0.9f);
+                s.edge.color = lit ? UiKit.Gold : hovered == s ? UiLook.Line : s.open ? UiLook.TileEdge : new Color(0.22f, 0.21f, 0.23f);
+                s.rect.anchoredPosition = new Vector2(s.x, -EdgeY + (up ? 8f : 0f));
+                // The held tool's first cost, have over need (red when short).
+                var held = lit && Active != null && Active.group == s.group ? Active : null;
+                string first = null; int need = 0;
+                if (held != null && !held.costIsPerMetre) foreach (var kv in held.cost) { first = kv.Key; need = kv.Value; break; }
+                s.chip.gameObject.SetActive(first != null && hovered != s);
+                if (first != null)
+                {
+                    int have = state.Pile(first);
+                    UiIcons.Apply(s.chipIcon, UiIcons.Group.Items, first, catalog.ItemColor(first));
+                    s.chipText.text = have + "/" + need;
+                    s.chipText.color = have >= need ? UiKit.Text : UiKit.Bad;
+                }
             }
 
             // A closed drawer (phone) takes its tooltip with it.
@@ -473,7 +505,7 @@ namespace Hollowtide.UI
                 if (x > half) x = (left - gapped) * k;
             }
             else x = (barLeft + tip.rect.anchoredPosition.x + ButtonW * scale / 2f) * k;
-            card.Root.anchoredPosition = new Vector2(Mathf.Clamp(x, -half, half), Root.anchoredPosition.y + Root.sizeDelta.y * k + 8f);
+            card.Root.anchoredPosition = new Vector2(Mathf.Clamp(x, -half, half), Root.anchoredPosition.y + Root.sizeDelta.y * k + 40f);   // over the lifted tile and its cost chip
         }
     }
 }

@@ -413,6 +413,8 @@ namespace Hollowtide.Game
         public const string NoNightToRetry = "no_night_to_retry";
         /// <summary>GotoNight to a night this game has no dusk of and has not reached yet (State.KeptDusks lists those it has).</summary>
         public const string NoDuskKept = "no_dusk_kept";
+        /// <summary>17 Nov: the command threw inside the sim (a bug): refused, nothing more done, the game goes on. Sim.LastCommandError says what.</summary>
+        public const string InternalError = "internal_error";
         /// <summary>SetNightWave on the night under way.</summary>
         public const string NightStarted = "night_started";
         /// <summary>A wave given that does not read: bad JSON, or an enemy this build lacks.</summary>
@@ -483,6 +485,7 @@ namespace Hollowtide.Game
         BuildQueueDropped = 132,   // Pos the spot: an order that can no longer go (the pile, the spot taken); Sim.LastQueueDropReason says why
         NightCapped = 129,         // 16 Nov, rules 19: Id the night, Kind how many enemies were still out when it reached its cap (a finding: State.CapSurvivors lists them)
         NightEnded = 126,          // 16 Nov (night trials): Id the night, Kind its attempt (1 the first), Other 1 when lost; State.NightResult holds the rest
+        CommandFailed = 140,       // 17 Nov: a command threw inside the sim and was refused internal_error (Sim.LastCommandError holds the stack): log it
         TrapPlaced = 135,          // 17 Nov: Id the trap, Kind its trap kind (Tables.Traps), Other its tiles, Pos its middle (World.Traps holds it; TrapSprung, TrapGone, TrapBurning, TrapPushed, TrapHit follow in the core events)
         NightGone = 134,           // 17 Nov: Id the night, Kind its attempt, Other 1 when its dusk came back (0: this game plays on into it): GotoNight
         NightRetried = 127,        // 16 Nov: Id the night, Kind the attempt now starting: the dusk state came back, the night starts again

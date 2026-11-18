@@ -14,7 +14,9 @@ namespace Hollowtide.Game
             Recorder?.Invoke(TickCount, command);
             StopWalkToBuild(command);
             playedLines.Add(CommandLog.Line(TickCount, command));
-            var r = Run(command, apply: true);
+            Result r;
+            try { r = Run(command, apply: true); }
+            catch (Exception e) { r = Failed(command, e); }   // 17 Nov (his game froze on one order): a command that throws is refused, the game ticks on
             if (r.Ok && tutorial != null) TutorialSaw(command);   // 16 Nov: the hero tutorial's steps see what the player did
             if (r.Ok && command is HeroMove || r.Ok && command is HeroGather || r.Ok && command is HeroLoad || r.Ok && command is HeroUnload || r.Ok && command is HeroSteer) heroIdle = HeroIdle.None; // a new order: the last stop's reason is over
             return r;
@@ -24,7 +26,22 @@ namespace Hollowtide.Game
         public Action<int, Command> Recorder;
 
         /// <summary>The answer Apply would give, without changing anything (for the placement ghost).</summary>
-        public Result Check(Command command) => Run(command, apply: false);
+        public Result Check(Command command)
+        {
+            try { return Run(command, apply: false); }
+            catch (Exception e) { return Failed(command, e); }
+        }
+
+        /// <summary>17 Nov: what threw inside the last command that threw (null none), for the run's error file; the command itself is refused internal_error.</summary>
+        public string LastCommandError => lastCommandError;
+        [NotSaved] string lastCommandError;
+
+        Result Failed(Command command, Exception e)
+        {
+            lastCommandError = $"{command.GetType().Name} at tick {TickCount}: {e.GetType().Name}: {e.Message}\n{e.StackTrace}";
+            events.Add((int)EventType.CommandFailed, 0, 0, 0, 0, heroPos);
+            return Result.Fail(Reasons.InternalError);
+        }
 
         /// <summary>
         /// Separate ground roads from each rift to the Hearthfire for an ordinary walker (no climbing): two roads are separate when no
@@ -888,7 +905,11 @@ namespace Hollowtide.Game
             World.LayingWater = false;
             // Nothing new when an open end only turned into what it was drawn to.
             int firstBelt = World.BeltOn(World.Grid.CellOf(points[0])), lastBelt = World.BeltOn(World.Grid.CellOf(points[points.Count - 1]));
-            int id = ids.Length > 0 ? ids[0] : World.BeltPieces.items[firstBelt >= 0 ? firstBelt : lastBelt].Id;   // a side join lays nothing: the belt it joined
+            // 17 Nov (his abbey run 211245, the game froze): a line from one building to another over a belt already lying between them lays
+            // nothing and neither end is a belt: the belt it runs over, else none (it read slot -1 and threw).
+            int onLine = firstBelt >= 0 ? firstBelt : lastBelt;
+            if (onLine < 0) foreach (int cell in cells) if ((onLine = World.BeltOn(cell)) >= 0) break;
+            int id = ids.Length > 0 ? ids[0] : onLine >= 0 ? World.BeltPieces.items[onLine].Id : 0;   // a side join lays nothing: the belt it joined
             if (ids.Length > 0)
             {
                 if (water) { int laid = 0; foreach (int tile in ids) if (!World.IsBridge(tile)) laid++; World.Pay(Content.Tables.Belt.WaterCost, laid, id, points[0]); }

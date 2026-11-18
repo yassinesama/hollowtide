@@ -136,6 +136,7 @@ namespace Hollowtide.World
             rockTopX = map.GridOriginX; rockTopZ = map.GridOriginY;
             rockTopW = Mathf.CeilToInt(map.GridWidth * map.GridCell) + 1; rockTopH = Mathf.CeilToInt(map.GridHeight * map.GridCell) + 1;
             rockTop = new float[rockTopW * rockTopH];
+            CrowdRenderer.RockTop = RockTopAt;
             foreach (var r in rocks)
             {
                 var mesh = rockBatches[r.Look].Mesh;

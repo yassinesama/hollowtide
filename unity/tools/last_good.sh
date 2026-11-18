@@ -37,7 +37,8 @@ case "${1:-}" in
   passed)
     dir="$2"
     t="$(exe_time "$dir")" || { echo "last good: no app in $dir"; exit 1; }
-    printf '%s\n%s passed its smoke %s, sources %s\n' "$t" "$(basename "$dir")" "$(date '+%d %b %H:%M')" "$(git -C "$ROOT" rev-parse --short HEAD)" > "$dir/smoke-passed.txt"
+    tier="${3:-full}"   # 18 Nov: "quick" (the default pass, Parade.QuickScene) or "full" (every scene)
+    printf '%s\n%s passed its %s smoke %s, sources %s\n' "$t" "$(basename "$dir")" "$tier" "$(date '+%d %b %H:%M')" "$(git -C "$ROOT" rev-parse --short HEAD)" > "$dir/smoke-passed.txt"
     echo "last good: $(tail -1 "$dir/smoke-passed.txt")"
     ;;
   play)

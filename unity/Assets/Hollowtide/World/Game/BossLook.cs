@@ -439,7 +439,7 @@ namespace Hollowtide.World
         public void Struck(int slot, Vector3 at)
         {
             if (!bySlot.TryGetValue(slot, out var b) || b.DiedAt >= 0f || b.Name == "skull_colossus") return;
-            if (b.Special != null && Time.time < b.SpecialUntil && b.Special != Clip(b.Anim, "Attack_Headbutt", "Attack")) return;
+            if (b.Special != null && Time.time < b.SpecialUntil && !b.Special.Contains("Attack")) return;
             string clip = Clip(b.Anim, b.Name == "rift_ox" ? "Attack_Headbutt" : "Attack");
             if (clip == null) return;
             b.Special = null;
@@ -449,8 +449,8 @@ namespace Hollowtide.World
             if (look.sqrMagnitude > 0.01f) { b.FaceYaw = Quaternion.LookRotation(look).eulerAngles.y; b.FaceUntil = Time.time + 0.6f; }
             Strikes++;
         }
-        public bool Attacking(int slot) => bySlot.TryGetValue(slot, out var b) && b.Playing != null && b.Playing.StartsWith("Attack")
-                                           || bySlot.TryGetValue(slot, out var c) && c.Special != null && c.Special.StartsWith("Attack") && Time.time < c.SpecialUntil;
+        // Clip names carry the armature ("AnimalArmature|Attack_Headbutt"): matched by containing Attack.
+        public bool Attacking(int slot) => bySlot.TryGetValue(slot, out var b) && (b.Playing != null && b.Playing.Contains("Attack") || b.Special != null && b.Special.Contains("Attack") && Time.time < b.SpecialUntil);
 
         // Where a boss stands now, for the feel hooks; false when it is not one of these.
         public bool Where(int slot, out Vector3 at)

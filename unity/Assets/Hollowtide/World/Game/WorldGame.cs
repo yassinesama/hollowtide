@@ -194,7 +194,7 @@ namespace Hollowtide.World
                 if (sun != null) Destroy(sun.gameObject);
                 flashes = null;   // its lights were children: made again on the next landing
                 landingCircles.Clear();
-                volleyTowers.Clear(); volleyFlying.Clear(); volleyPool.Clear(); volleyKind = volleyProjectile = -2; StandIns.Clear(); enemyArrows.Clear(); enemyLoosed.Clear(); enemyArrowBatch = null; traps.Clear(); burntTraps.Clear(); trapBox = null; volleyBox = null;
+                volleyTowers.Clear(); volleyFlying.Clear(); volleyPool.Clear(); volleyKind = volleyProjectile = -2; StandIns.Clear(); enemyArrows.Clear(); enemyLoosed.Clear(); enemyArrowBatch = null; traps.Clear(); burntTraps.Clear(); trapBox = null; foreach (var bl in blockLooks.Values) if (bl.Root != null) Destroy(bl.Root.gameObject); blockLooks.Clear(); gateKind = filterKind = watcherKind = -2; volleyBox = null;
                 ready = false;
             }
             if (!ready)
@@ -326,6 +326,7 @@ namespace Hollowtide.World
                     Volleys(cur);
                     EnemyArrows(cur);
                     Traps(cur);
+                    BeltBlocks(cur);
                     Light(cur);
                     PropLayer.Pulse();   // the bone turrets' glow breathes
                     if (Follow) FollowAction(cur);

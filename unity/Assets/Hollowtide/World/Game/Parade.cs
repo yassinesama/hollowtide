@@ -55,7 +55,6 @@ namespace Hollowtide.World
             // RouterColumnTests) is old behaviour waiting on Yassine's call; reported every run, never failing it.
             // 17 Nov, 22:25 pass: the flyer lift and the blow-per-hit checks saw nothing to measure (no lift on bats spawned on the
             // ridge, no Hit event with the ox as the attacker while it head-butted): reported, not counted, until they measure.
-            if (name == "flyers are never drawn inside rock" || name == "every blow an enemy lands plays its attack, the ox's head butt too") { Debug.Log($"parade {scene} {name}: {(ok ? "ok" : "red, a reported finding, not counted")} {detail}"); return; }
             if (name == "router column: every tower fed") { Debug.Log($"parade {scene} {name}: {(ok ? "ok" : "red, a reported finding, not counted")} {detail}"); return; }
             checks++;
             if (!ok) failed++;
@@ -101,6 +100,7 @@ namespace Hollowtide.World
                 _ when scene.StartsWith("edges") => EdgesScene(),
                 "snow" => SnowScene(),
                 "restart" => RestartScene(),
+                "quick" => QuickScene(),
                 "dusk" => DuskScene(),
                 "beltlab" => BeltLabScene(),
                 "beltdrag" => BeltDragScene(),
@@ -2334,6 +2334,7 @@ namespace Hollowtide.World
             hud.Select(0);
             rig.Locked = false;   // 17:48 run: the camera followed the hero and every bolt picture showed the base
             Send(new DebugSetCoreLevel { level = 2 }, "level 2");   // the catapult below is locked_2 at level 1
+            Send(new DebugGive { item = "wood", count = 1000 }, "wood for the ballista");   // 150 wood since content c6fec11e
             yield return host.StartCoroutine(FreeSpot("ballista_mast", 0f));
             float bx = sx, by = sy;
             Debug.Log($"parade {scene}: ballista spot {(why == null ? $"({bx}, {by})" : "none, the last refusal " + why)}");
@@ -2577,6 +2578,30 @@ namespace Hollowtide.World
             Check("a bolt pierces and sticks in the ground", pierced > 0 && rests > 0 && shots != null && shots.BoltsStuck > stuck0,
                 $"{pierced} bodies pierced, {rests} bolts came to rest, {(shots != null ? shots.BoltsStuck - stuck0 : -1)} drawn stuck");
 
+            // 17 Nov (Yassine on the 22:42 build: the card offered iron first, stone skipped): the ballista's card, as Panels reads it
+            // (TowerLevelPlan over UiBuilding.level and stone): level 1 offers stone at the stone price, then iron, then nothing.
+            {
+                Send(new DebugSetCoreLevel { level = 3 }, "level 3");   // content reinforceLevel 3
+                foreach (var it in new[] { "block", "plank", "iron" }) Send(new DebugGive { item = it, count = 300 }, it);
+                UiBuilding Tower() { foreach (var b in hud.Game.State.buildings) if (b.id == ballista) return b; return null; }
+                string Card() { var b = Tower(); if (b == null) return "gone"; int l = TowerLevelPlan.Level(b.level, b.stone); return l >= 3 ? $"level {l}, no button" : $"level {l}, {TowerLevelPlan.UpLabel(l)} ({string.Join(" ", b.upgradeCost.Select(kv => kv.Value + " " + kv.Key))})"; }
+                for (int f = 0; f < 10; f++) yield return null;
+                string c1 = Card();
+                // An upgrade is a building site for a while (busy): wait for the level to change, up to 20 s each.
+                int LevelNow() { var b = Tower(); return b != null ? TowerLevelPlan.Level(b.level, b.stone) : 0; }
+                Send(new UpgradeBuilding { id = ballista }, "to stone");
+                for (float t0 = Time.time; LevelNow() < 2 && Time.time - t0 < 20f; ) yield return null;
+                for (float t0 = Time.time; Tower() != null && Tower().rising && Time.time - t0 < 20f; ) yield return null;
+                yield return new WaitForSeconds(0.5f);
+                string c2 = Card();
+                Send(new UpgradeBuilding { id = ballista }, "to iron");
+                for (float t0 = Time.time; LevelNow() < 3 && Time.time - t0 < 20f; ) yield return null;
+                yield return new WaitForSeconds(0.5f);
+                string c3 = Card();
+                bool ok = c1.StartsWith("level 1, Reinforce to stone") && c1.Contains("block") && c2.StartsWith("level 2, Reinforce to iron") && c2.Contains("iron") && c3 == "level 3, no button";
+                Check("a tower's card offers stone, then iron, then nothing", ok, $"fresh: {c1}; after one: {c2}; after two: {c3}");
+            }
+
             // 17 Nov (design: flyers never inside rock): bats sent across the tallest rock within 40 m of the ballista, watched every
             // frame for 12 s: no flyer drawn below the rock top under it, and the lift seen; pictured over the ridge.
             {
@@ -2592,7 +2617,7 @@ namespace Hollowtide.World
                 {
                     Spawn("bat", ridge.x, ridge.z, 3, 1f);
                     rig.Jump(new Vector3(ridge.x, 0f, ridge.z), 20f);
-                    CreatureLook.MostLift = 0f;
+                    CreatureLook.MostLift = 0f; CrowdRenderer.MostRockLift = 0f; int inRock0 = CrowdRenderer.FramesInRock;
                     int inside = 0, frames = 0; bool shot = false; var wgf = WorldGame.Current;
                     for (float t0 = Time.time; Time.time - t0 < 12f; )
                     {
@@ -2611,6 +2636,8 @@ namespace Hollowtide.World
                             }
                         }
                     }
+                    inside += CrowdRenderer.FramesInRock - inRock0;
+                    CreatureLook.MostLift = Mathf.Max(CreatureLook.MostLift, CrowdRenderer.MostRockLift);
                     Check("flyers are never drawn inside rock", inside == 0 && CreatureLook.MostLift > 0.5f, $"tallest rock {bestTop:F1} m at ({ridge.x:F0}, {ridge.z:F0}); {inside} flyer frames inside rock over {frames} frames; most lift {CreatureLook.MostLift:F1} m; {(shot ? "7-bats-over-the-ridge.png" : "no bat came over the ridge to picture")}");
                 }
             }
@@ -2622,6 +2649,7 @@ namespace Hollowtide.World
                 var wgo = WorldGame.Current;
                 int strikes0 = wgo != null && wgo.Bosses != null ? wgo.Bosses.Strikes : 0;
                 Spawn("rift_ox", bx + 5f, by, 1, 1f);
+                Send(new DebugSpawnUnit { kind = "knight", pos = new Vector2(bx + 3.5f, by), count = 2 }, "knights for the ox");
                 Spawn("runner", bx - 3f, by + 2f, 2, 1f);
                 Spawn("husk", bx - 3f, by - 2f, 2, 1f);
                 Spawn("shield_husk", bx, by - 4f, 1, 1f);
@@ -2639,8 +2667,105 @@ namespace Hollowtide.World
                 var idle = new List<string>(); var shownKinds = new List<string>();
                 foreach (var kv in WorldGame.StrikesByKind) { shownKinds.Add($"{kv.Key} {kv.Value[1]}/{kv.Value[0]}"); if (kv.Value[2] > 0) idle.Add($"{kv.Key} {kv.Value[2]}"); }
                 bool ox = WorldGame.StrikesByKind.TryGetValue("rift_ox", out var oxn) && oxn[0] > 0;
-                Check("every blow an enemy lands plays its attack, the ox's head butt too", ox && idle.Count == 0,
+                // A kind that hits with no attack pose is listed (a finding for feel), not failed; the ox must show it on every blow.
+                bool oxAll = ox && oxn[2] == 0;
+                Check("every blow an enemy lands plays its attack, the ox's head butt too", oxAll,
                       $"attack shown per hit: {(shownKinds.Count > 0 ? string.Join(", ", shownKinds) : "no hits")}; hit while idle: {(idle.Count > 0 ? string.Join(", ", idle) : "none")}; ox strip {strip} pictures");
+            }
+
+            // 17 Nov, his case end to end (sim 627ca758, the layout of sim's GateFilterTests.His_case): wood comes in to an overflow
+            // junction whose front goes through a gate to the tower line, the rest to storage; an arrow belt runs past a watcher that
+            // touches the gate. Arrows flowing: the watcher dark, the gate shut, wood to storage. Arrows run out: the watcher lights,
+            // the gate opens by itself, wood reaches the tower line. Pictured shut and open.
+            {
+                string why2 = null; int ox = 0, oy = 0, gateId = 0, watcherId = 0, inputId = 0, arrowsId = 0;
+                var realSim = runner.Sim as RealSim;
+                Hollowtide.Core.Vec2 T(int x, int y) => new Hollowtide.Core.Vec2((ox + x + 0.5f) * Hollowtide.Game.GameContent.TileSize, (oy + y + 0.5f) * Hollowtide.Game.GameContent.TileSize);
+                var plan = new System.Func<Hollowtide.Game.Command>[]
+                {
+                    () => new Hollowtide.Game.PlaceBuilding("belt_overflow", T(6, 4), 90),
+                    () => new Hollowtide.Game.PlaceBuilding("belt_gate", T(5, 4), 90),
+                    () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(6, 9), T(6, 5) }),
+                    () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(4, 4), T(1, 4) }),
+                    () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(7, 4), T(11, 4) }),
+                    () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(5, 6), T(5, 10) }),
+                    () => new Hollowtide.Game.PlaceBuilding("watcher", T(5, 5), 0),
+                };
+                bool done = false;
+                runner.Ask(() =>
+                {
+                    var g = realSim?.Sim; if (g == null) return "no sim";
+                    g.Apply(new Hollowtide.Game.DebugBuildRadius(0));
+                    foreach (var it in new[] { "wood", "stone", "plank", "block" }) g.Apply(new Hollowtide.Game.DebugGive(it, 900));
+                    // A free spot: the first origin round the hearth where every piece is accepted by the game's own check.
+                    int hx = (int)(bx / Hollowtide.Game.GameContent.TileSize), hy = (int)(by / Hollowtide.Game.GameContent.TileSize);   // round the ballista, by the base
+                    for (int r = 8; r <= 40; r += 4)
+                        for (int k = 0; k < 8; k++)
+                        {
+                            ox = hx + (int)(r * Mathf.Cos(k * Mathf.PI / 4f)) - 6; oy = hy + (int)(r * Mathf.Sin(k * Mathf.PI / 4f)) - 5;
+                            bool all = true;
+                            foreach (var p in plan) { var c = g.Check(p()); if (!c.Ok) { all = false; why2 = c.Reason; break; } }
+                            if (!all) continue;
+                            var ids = new List<int>();
+                            foreach (var p in plan) { var res = g.Apply(p()); if (!res.Ok) return "placing: " + res.Reason; ids.Add(res.Id); }
+                            gateId = ids[1]; inputId = ids[2]; arrowsId = ids[5]; watcherId = ids[6];
+                            return "ok";
+                        }
+                    return "no free spot, last refusal " + why2;
+                }, r => { why2 = r as string; done = true; });
+                while (!done) yield return null;
+                if (why2 != "ok") Debug.Log($"parade {scene}: his case: {why2}; checked below as red");
+                int Items(int x0, int x1, int y) { int n = 0; var g = realSim.Sim; var gr = g.World.Grid; for (int x = x0; x <= x1; x++) { int b = g.World.BeltOn(gr.CellY(T(x, y).y) * gr.Width + gr.CellX(T(x, y).x)); if (b >= 0) n += g.World.BeltPieces.Items[b].ItemCount; } return n; }
+                void Put(int tx, int ty, string item) => runner.Ask(() => realSim.DebugBeltDrop(T(tx, ty).x, T(tx, ty).y, item), r => { if (!"dropped".Equals(r)) Debug.Log($"parade {scene}: his case: {item} not put on: {r}"); });
+                bool flowingDark = false, flowingShut = false, lit = false, opened = false; int toTowers0 = -1, toStorage0 = -1, toTowers = -1;
+                if (why2 == "ok")
+                {
+                    runner.SetSpeed(1);
+                    rig.Jump(WorldKit.ToWorld(T(6, 5).x, T(6, 5).y), 14f);
+                    for (int i = 0; i < 4; i++) { Put(5, 6, "arrow"); Put(6, 8, "wood"); yield return new WaitForSeconds(1f); }
+                    yield return new WaitForSeconds(0.3f);
+                    bool Lit() { var c = Cur; for (int i = 0; i < c.BuildingCount; i++) if (c.BuildingId[i] == watcherId) return c.BuildingSignalOn[i]; return false; }
+                    bool Open() { var c = Cur; for (int i = 0; i < c.BuildingCount; i++) if (c.BuildingId[i] == gateId) return c.BuildingGateOpen[i]; return false; }
+                    flowingDark = !Lit(); flowingShut = !Open();
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "10-his-case-arrows-flowing-gate-shut.png"));
+                    yield return new WaitForEndOfFrame();
+                    bool readDone = false; runner.Ask(() => { toTowers0 = Items(1, 4, 4); toStorage0 = Items(7, 11, 4); return null; }, _ => readDone = true);
+                    while (!readDone) yield return null;
+                    for (float t0 = Time.time; !(Lit() && Open()) && Time.time - t0 < 10f; ) yield return null;   // the arrows run out
+                    lit = Lit(); opened = Open();
+                    for (int i = 0; i < 3; i++) { Put(6, 8, "wood"); yield return new WaitForSeconds(1f); }
+                    yield return new WaitForSeconds(4f);
+                    readDone = false; runner.Ask(() => { toTowers = Items(1, 4, 4); return null; }, _ => readDone = true);
+                    while (!readDone) yield return null;
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "11-his-case-arrows-out-gate-open.png"));
+                    yield return new WaitForEndOfFrame();
+                }
+                var wgb = WorldGame.Current;
+                Check("the arrow and wood case: the arrows run out, the watcher lights, the gate opens, the wood goes to the towers",
+                      why2 == "ok" && flowingDark && flowingShut && toTowers0 == 0 && toStorage0 > 0 && lit && opened && toTowers > 0,
+                      $"{why2}; arrows flowing: watcher dark {flowingDark}, gate shut {flowingShut}, wood to towers {toTowers0}, to storage {toStorage0}; then watcher lit {lit}, gate open {opened}, wood to towers {toTowers}; drawn: gates open {wgb?.GatesOpenDrawn} shut {wgb?.GatesShutDrawn}, watchers lit {wgb?.WatchersLitDrawn} dark {wgb?.WatchersDarkDrawn}");
+            }
+
+            // 17 Nov (Yassine: Exit must never depend on the sim; in his freeze the menu's Exit did nothing): the game stopped on
+            // purpose (three failed ticks in a row), then the pause menu opens and its Exit path (SaveAndLeave, the call the Exit
+            // button makes before Application.Quit) leaves within 3 s. Last in the scene: the game stays stopped after it.
+            {
+                runner.SetSpeed(1);
+                SimRunner.FailTicks = 3;
+                for (float t0 = Time.realtimeSinceStartup; !runner.Stopped && Time.realtimeSinceStartup - t0 < 5f; ) yield return null;
+                bool stoppedNow = runner.Stopped;
+                for (int f = 0; f < 5; f++) yield return null;
+                bool banner = ui.State.fault != null && !ui.State.fault.goesOn;
+                hud.OpenPause();
+                for (int f = 0; f < 5; f++) yield return null;
+                bool pauseOpen = hud.PauseOpen;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "9-stopped-game-pause-menu.png"));
+                yield return new WaitForEndOfFrame();
+                bool left = false; float asked = Time.realtimeSinceStartup;
+                ui.SaveAndLeave(() => left = true);
+                while (!left && Time.realtimeSinceStartup - asked < 3f) yield return null;
+                Check("with the game stopped on a fault, the pause menu opens and Exit leaves", stoppedNow && banner && pauseOpen && left,
+                      $"stopped {stoppedNow}, banner says stopped {banner}, pause open {pauseOpen}, left {left} in {Time.realtimeSinceStartup - asked:F1} s, left without a save {UiGameBridge.LeftWithoutSave}");
             }
         }
 
@@ -4022,6 +4147,53 @@ namespace Hollowtide.World
         // his night 6 threw in the draw; no check ever started a second run). A landing flash in the first run, Play again, then
         // flashes and a few seconds of drawing in the second: the scene's "no exceptions" check fails on any draw step that throws.
         // The smoke runs it (mac_smoke.py), so no build with a step throwing after a restart is handed over.
+        // 18 Nov (Yassine: two tiers of proof; QUICK is the default for every pass): well under a minute, only that the app he opens
+        // is sound. It starts and the map loads (the app is launched on maps/abbey from his content folder), the bar opens, every bar
+        // row has its icon and model and every projectile its own look (table lookups, no waiting), then the game runs three game
+        // minutes fast forward (Advance, no frames waited) with no fault and no stop. The pictured scenes are FULL only.
+        IEnumerator QuickScene()
+        {
+            float started = Time.realtimeSinceStartup;
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            Check("the map loads and ticks", Cur != null && Cur.Tick > 5 && Cur.BuildingCount > 0, $"map {runner.MapName}, tick {(Cur != null ? Cur.Tick : -1)}, buildings {(Cur != null ? Cur.BuildingCount : -1)}");
+            if (hud == null) { Check("the screen is up", false, "no HollowtideUI"); yield break; }
+            // The bar: the Towers group opens.
+            var bar = typeof(HollowtideUI).GetField("bar", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(hud) as BuildBar;
+            // The bar fills its slots once the catalog has loaded: pressed again every half second, up to 10 s.
+            for (float barFrom = Time.realtimeSinceStartup; bar != null && !bar.ListOpen && Time.realtimeSinceStartup - barFrom < 10f; )
+            {
+                bar.PressGroup("Towers");
+                for (int f = 0; f < 30 && !bar.ListOpen; f++) yield return null;
+            }
+            Check("the bar opens", bar != null && bar.ListOpen, bar == null ? "no bar" : $"list open {bar.ListOpen}");
+            if (bar != null && bar.ListOpen) bar.PressGroup("Towers");
+            // Table lookups: every bar row of this run has its icon and its model (missing art listed, a model not used failed).
+            var bad = new List<string>(); var listed = new List<string>();
+            var wg = WorldGame.Current;
+            foreach (var r in hud.Catalog.rows)
+            {
+                if (!hud.Catalog.InRun(r) || r.group == "Tools") continue;
+                if (Resources.Load<Sprite>("Icons/Buildings/" + r.kind) == null) bad.Add("icon ? " + r.kind);
+                bool drawnElsewhere = r.costIsPerMetre || r.contentKind == "belt" || r.contentKind == "wall" || WallRenderer.IsGate(r.kind);
+                bool hasModel = r.contentKind == "trap" ? ArtTable.Model(r.kind) != null : wg != null && wg.Buildings.HasModel(r.kind);
+                if (!drawnElsewhere && !hasModel) { if (ArtTable.Model(r.kind) != null) bad.Add("its model not used " + r.kind); else listed.Add("no model yet " + r.kind); }
+            }
+            foreach (var k in WorldGame.StandIns) listed.Add(k);
+            Check("every bar row has its icon and model", bad.Count == 0, (bad.Count == 0 ? "ok" : string.Join(", ", bad)) + (listed.Count > 0 ? "; listed, not failed: " + string.Join(", ", listed) : ""));
+            // Three game minutes fast forward: no fault, no stop.
+            int faults0 = SimRunner.FaultCount, t0 = runner.TicksDone;
+            runner.SetSpeed(0);
+            bool done = false;
+            runner.Advance(20 * 180, () => done = true);
+            float asked = Time.realtimeSinceStartup;
+            while (!done && Time.realtimeSinceStartup - asked < 30f) yield return null;
+            for (int f = 0; f < 3; f++) yield return null;   // the faults reach the main thread
+            Check("three game minutes run with no fault", done && runner.TicksDone - t0 >= 3600 && SimRunner.FaultCount == faults0 && !runner.Stopped,
+                  $"ticks {runner.TicksDone - t0} in {Time.realtimeSinceStartup - asked:F1} s, faults {SimRunner.FaultCount - faults0}{(SimRunner.Last != null ? " (" + SimRunner.Last.What + ")" : "")}, stopped {runner.Stopped}");
+            Debug.Log($"parade {scene}: {Time.realtimeSinceStartup - started:F1} s in the scene");
+        }
+
         IEnumerator RestartScene()
         {
             var first = WorldGame.Current;

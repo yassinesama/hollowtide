@@ -461,6 +461,8 @@ namespace Hollowtide.Bridge
                 case U.PlaceWall w: return new G.PlaceWall(V(w.from), V(w.to), w.kind);
                 // A stake trap row (ui d733167, sim 0afa27d): first and last tile of up to 4 in a line; one plan, one cost for the row.
                 case U.PlaceTrap t: return new G.PlaceTrap(t.kind, V(t.from), V(t.to));
+                case U.FlipGate f: return new G.FlipGate(f.id);
+                case U.SetFilter f: return new G.SetFilter(f.id, f.item);
                 // Taking down an upgraded wall takes the upgrade back; the old wall stands there again.
                 case U.Remove r: return current != null && current.WasUpgraded(r.id) ? new G.UndoWallUpgrade(r.id) : new G.Remove(r.id);
                 // 12 Nov: a second Remove is refused (already_coming_down); Undo of a take down calls it off (sim e1dbc97).

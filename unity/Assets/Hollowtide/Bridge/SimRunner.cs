@@ -83,8 +83,10 @@ namespace Hollowtide.Bridge
         // Test switches for the smoke (barshots): the next command, or the next tick, fails on purpose. The report then has no stack
         // and goes to no inbox, so the smoke's log check stays clean.
         public static volatile bool FailNextCommand, FailNextTick;
+        public static volatile int FailTicks;   // this many ticks in a row fail (3 stops the game)
         readonly Queue<Fault> faults = new Queue<Fault>();
         int tickFailsInRow;
+        readonly List<(object cmd, Action<UiResult> done)> applying = new List<(object, Action<UiResult>)>();
         volatile bool stopped;
         public bool Stopped => stopped;
         public static void ClearFault() => Last = null;
@@ -267,11 +269,12 @@ namespace Hollowtide.Bridge
 
         void StepOnce()
         {
-            lock (commands)
-            {
-                while (commands.Count > 0)
+            // 17 Nov (Exit did nothing in his frozen game): the commands are taken out under the lock and applied outside it, so a
+            // command that hangs never blocks the main thread's Send (the pause menu's SetSpeed, Exit's save).
+            applying.Clear();
+            lock (commands) while (commands.Count > 0) applying.Add(commands.Dequeue());
+            foreach (var (cmd, done) in applying)
                 {
-                    var (cmd, done) = commands.Dequeue();
                     UiResult answer;
                     try
                     {
@@ -290,12 +293,11 @@ namespace Hollowtide.Bridge
                     }
                     if (done != null) lock (results) results.Enqueue((done, answer));
                 }
-            }
             tickEvents.Clear();
             long t0 = clock.ElapsedTicks;
             try
             {
-                if (FailNextTick) { FailNextTick = false; throw new InvalidOperationException("a tick made to fail on purpose"); }
+                if (FailNextTick || FailTicks > 0) { FailNextTick = false; if (FailTicks > 0) FailTicks--; throw new InvalidOperationException("a tick made to fail on purpose"); }
                 Sim.Tick(tickEvents);
                 tickFailsInRow = 0;
             }
@@ -485,7 +487,11 @@ namespace Hollowtide.Bridge
             thread?.Join(1000);
             if (thread != null && thread.IsAlive) { Debug.LogWarning("save: sim thread still busy at quit, the 10 s save stands"); return; }
             thread = null;
-            if (Sim is RealSim real) real.SaveOnQuit();
+            // After a fault that stopped the game the state may be half done: no save then (the last dusk is kept), and a save that
+            // throws never keeps the app open.
+            if (stopped || (Last != null && !Last.GoesOn)) { Debug.Log("save: the game had stopped on a fault; quitting without the last save"); return; }
+            try { if (Sim is RealSim real) real.SaveOnQuit(); }
+            catch (Exception e) { Debug.LogWarning("save: the quit save failed, quitting anyway: " + e.Message); }
         }
 
         void OnDestroy()

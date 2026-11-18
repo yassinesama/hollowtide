@@ -297,10 +297,10 @@ namespace Hollowtide.World
                     at.y += FlyHeight;
                     // 17 Nov (design: flyers never inside rock): lifted over the drawn rocks under it and 3 m ahead, eased so a bat climbs
                     // before a ridge and sinks after it. FlownHeight is the flight height feel draws (FlyHeight or its own lift).
-                    var ahead = WorldKit.Facing(face) * Vector3.forward * 3f;
+                    var ahead = WorldKit.Facing(face) * Vector3.forward * 6f;
                     float top = Mathf.Max(WorldGame.RockTopAt(at.x, at.z), WorldGame.RockTopAt(at.x + ahead.x, at.z + ahead.z));
                     float want = Mathf.Max(0f, top + RockClearance - (WorldKit.ToWorld(x, y).y + FlownHeight));
-                    b.RockLift = Mathf.Lerp(b.RockLift, want, 1f - Mathf.Exp(-4f * Time.deltaTime));
+                    b.RockLift = Mathf.Lerp(b.RockLift, want, 1f - Mathf.Exp(-(want > b.RockLift ? 12f : 3f) * Time.deltaTime));
                     at.y += b.RockLift;
                     if (b.RockLift > MostLift) MostLift = b.RockLift;
                 }

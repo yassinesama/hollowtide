@@ -108,6 +108,10 @@ namespace Hollowtide.World
             if (stop) { holdUntil[slot] = Time.time + 0.05f; heldFrame[slot] = -1; }
         }
         readonly float[] holdUntil = new float[8192];
+        // The drawn rock's top at a world point (set by WorldGame), each slot's eased lift over it, and what barshots reads.
+        public static System.Func<float, float, float> RockTop;
+        readonly float[] rockLift = new float[8192];
+        public static float MostRockLift; public static int FramesInRock;
         // A wind-up (the sim's AttackWindup): the body holds its frame, weapon raised, until the blow.
         public void Hold(int slot, float seconds) { if (slot >= 0 && slot < holdUntil.Length) { holdUntil[slot] = Time.time + seconds; heldFrame[slot] = -1; } }
         readonly int[] heldFrame = new int[8192];
@@ -478,6 +482,19 @@ namespace Hollowtide.World
                 bool sunburnt = !UseUnits && SunburnUntil.TryGetValue(slot, out var sbEnd) && t < sbEnd;
                 int tint = since < FlashSeconds || sunburnt ? 1 : (fx & 1) != 0 ? 2 : (fx & 14) != 0 ? 3 : 0;
                 var pos = WorldKit.ToWorld(x, y, look.Lift);
+                // 17 Nov (design: flyers never inside rock; the 22:25 pass found bats are drawn here, not by CreatureLook): a flyer
+                // (a look lifted over 1 m) rises over the drawn rock under it and 3 m ahead, eased, as CreatureLook does.
+                if (look.Lift > 1f && RockTop != null && slot < rockLift.Length && st != 2)
+                {
+                    var ahead = WorldKit.Facing(face) * Vector3.forward * 6f;
+                    float top = Mathf.Max(RockTop(pos.x, pos.z), RockTop(pos.x + ahead.x, pos.z + ahead.z));
+                    float want = Mathf.Max(0f, top + 1.2f - pos.y);
+                    bool fresh = slot < drawnFrame.Length && drawnFrame[slot] < Time.frameCount - 1;   // not drawn last frame: no easing from 0
+                    rockLift[slot] = fresh ? want : Mathf.Lerp(rockLift[slot], want, 1f - Mathf.Exp(-(want > rockLift[slot] ? 12f : 3f) * Time.deltaTime));
+                    pos.y += rockLift[slot];
+                    if (rockLift[slot] > MostRockLift) MostRockLift = rockLift[slot];
+                    if (top > 0f && pos.y < top) FramesInRock++;
+                }
                 var size = Vector3.one * look.Scale;
                 if (since < FlinchSeconds && st != 2)
                 {

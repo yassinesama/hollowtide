@@ -25,7 +25,10 @@ import time
 
 here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 clicks = "--clicks" in sys.argv
-args = [a for a in sys.argv[1:] if a != "--clicks"]
+# 18 Nov (Yassine: two tiers; QUICK is the default for every pass): one window, his abbey, the quick scene (Parade.QuickScene), well
+# under a minute. FULL is this script without --quick.
+quick = "--quick" in sys.argv
+args = [a for a in sys.argv[1:] if a not in ("--clicks", "--quick")]
 app = args[0] if len(args) > 0 else os.path.join(here, "build/mac/Hollowtide.app")
 
 # The player's window settings back after every run of this smoke (13 Nov: its 960 x 540 parade window stayed in his keys and his
@@ -735,6 +738,17 @@ def run_pool(stages, width):
     return results
 
 
+if quick:
+    began = time.time()
+    reports_before = crash_reports()
+    say("quick: one window, maps/abbey, the quick scene")
+    results = run_pool([("quick", ["-map", "maps/abbey", "-parade", "quick"], True, 90, scene_result("quick"))], 1)
+    if crash_reports() - reports_before:
+        say("FAILED LOUDLY: a new crash or WindowServer report appeared during the quick run")
+        sys.exit(1)
+    ok = all(results.values()) and len(results) > 0
+    say(f"quick {'passed' if ok else 'FAILED'} in {time.time() - began:.0f} s")
+    sys.exit(0 if ok else 1)
 if PARALLEL >= 2:
     width = min(PARALLEL, 3)
     began = time.time()

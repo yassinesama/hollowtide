@@ -24,11 +24,11 @@ namespace Hollowtide.World
         // Each blow is looked at two frames later: the attack pose shown (or the near body, drawn by feel) counts it; else the
         // kind is listed as hitting while idle (barshots).
         public static readonly Dictionary<string, int[]> StrikesByKind = new Dictionary<string, int[]>();   // kind: hits, attack shown, idle
-        readonly List<(int slot, string kind, int frame)> strikesToLook = new List<(int, string, int)>();
+        readonly List<(int slot, string kind, int frame, bool shown)> strikesToLook = new List<(int, string, int, bool)>();
         readonly float[] lastWindup = new float[8192], lastWindupLen = new float[8192];
-        void Struck(RenderSnapshot cur, WorldEvent e)
+        void Struck(RenderSnapshot cur, WorldEvent e, int attacker)
         {
-            int s = SimIds.Slot(e.Other);
+            int s = SimIds.Slot(attacker);
             if (s < 0 || s >= cur.Enemies.High || !cur.Enemies.Alive[s]) return;
             int kind = cur.Enemies.Kind[s];
             string name = kind >= 0 && kind < runner.Sim.EnemyNames.Count ? runner.Sim.EnemyNames[kind] : "?";
@@ -38,15 +38,15 @@ namespace Hollowtide.World
             if (FogRenderer.Revealed(cur, e.X, e.Y)) marks.Spawn(GroundMarks.Kind.Spark, at, 0.6f, 0.15f, 0.2f, 0.2f, 0.15f);
             if (!StrikesByKind.TryGetValue(name, out var n)) StrikesByKind[name] = n = new int[3];
             n[0]++;
-            strikesToLook.Add((s, name, Time.frameCount));
+            strikesToLook.Add((s, name, Time.frameCount, false));
         }
         void LookAtStrikes()
         {
             for (int i = strikesToLook.Count - 1; i >= 0; i--)
             {
-                var (s, name, frame) = strikesToLook[i];
-                if (Time.frameCount - frame < 2) continue;
-                bool shown = (bossLook != null && bossLook.Attacking(s)) || (creatures != null && creatures.IsNear(s)) || crowd.ShownState(s) == 1;
+                var (s, name, frame, shown) = strikesToLook[i];
+                shown |= (bossLook != null && bossLook.Attacking(s)) || (creatures != null && creatures.IsNear(s)) || crowd.ShownState(s) == 1;
+                if (!shown && Time.frameCount - frame < 6) { strikesToLook[i] = (s, name, frame, false); continue; }
                 StrikesByKind[name][shown ? 1 : 2]++;
                 strikesToLook.RemoveAt(i);
             }
@@ -63,7 +63,9 @@ namespace Hollowtide.World
                 EventSeen?.Invoke(e.Type, e.Id, e.Amount);
                 // The node the hero works (sim: HeroGathered, Other the node id): his tool and clip follow it, not the nearest node.
                 if (e.Type == EventTypes.HeroGathered && hero != null) hero.WorkNode = e.Other;
-                if (e.Type == EventTypes.Hit && SimIds.IsEnemy(e.Other) && !SimIds.IsEnemy(e.Id)) Struck(cur, e);
+                if (e.Type == EventTypes.Hit && SimIds.IsEnemy(e.Other) && !SimIds.IsEnemy(e.Id) && !SimIds.IsBuilding(e.Id) && !SimIds.IsWall(e.Id)) Struck(cur, e, e.Other);   // buildings and walls: EnemyStruck below
+                // sim 40ce053f: every blow at a building or wall (a building's Hit comes once a second only).
+                if (e.Type == Hollowtide.Core.CoreEvents.EnemyStruck && SimIds.IsEnemy(e.Id)) Struck(cur, e, e.Id);
                 // Nothing in the fog makes a spark.
                 if (!FogRenderer.Revealed(cur, e.X, e.Y)) continue;
                 if (e.Type == EventTypes.Died || (e.Type == EventTypes.Hit && !resistedNow.Contains(e.Id))) hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.0f));

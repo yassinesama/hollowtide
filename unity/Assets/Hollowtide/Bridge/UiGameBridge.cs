@@ -834,18 +834,27 @@ namespace Hollowtide.Bridge
         }
 
         // The pause menu's "Back to menu": the run is written now, then held paused behind the menu.
+        // 17 Nov (Exit did nothing in his frozen game; Yassine: Exit must never depend on the sim): the save is asked of the sim, but
+        // the leaving never waits on it. A stopped game leaves at once, and an answer not back in 2 s leaves without it. Leave runs once
+        // and always calls done, whatever throws on the way.
+        Action leaveDue; float leaveBy;
+        public static int LeftWithoutSave { get; private set; }
         public void SaveAndLeave(Action done)
         {
+            bool left = false;
             void Leave()
             {
-                runner.SetSpeed(0);
-                SaveSlot.Held = true;
-                MenuUp = true;
-                Saved = SaveSlot.Load(ContentSource.LoadAll());
+                if (left) return;
+                left = true; leaveDue = null;
+                try { runner.SetSpeed(0); SaveSlot.Held = true; MenuUp = true; Saved = SaveSlot.Load(ContentSource.LoadAll()); }
+                catch (Exception e) { Debug.LogWarning("exit: leaving anyway: " + e.Message); }
                 done?.Invoke();
             }
-            if (runner.Sim is RealSim) runner.Ask(() => runner.Sim is RealSim real ? real.SaveNow() : "no sim", _ => Leave());
-            else Leave();
+            bool faulted = runner.Stopped || (SimRunner.Last != null && !SimRunner.Last.GoesOn);
+            if (!(runner.Sim is RealSim) || faulted) { if (faulted) { LeftWithoutSave++; Debug.Log("exit: the game had stopped on a fault; leaving without a save"); } Leave(); return; }
+            leaveDue = () => { LeftWithoutSave++; Debug.Log("exit: the save did not come back in 2 s; leaving without it"); Leave(); };
+            leaveBy = Time.realtimeSinceStartup + 2f;
+            runner.Ask(() => runner.Sim is RealSim real ? real.SaveNow() : "no sim", _ => Leave());
         }
 
         // The menu's Tests row.
@@ -1420,6 +1429,7 @@ namespace Hollowtide.Bridge
 
         void RefreshNow()
         {
+            if (leaveDue != null && Time.realtimeSinceStartup >= leaveBy) leaveDue();
             PollContinue();
             FillFault();
             var s = runner.Cur;
@@ -1604,7 +1614,17 @@ namespace Hollowtide.Bridge
                 }
                 // What the upgrade to stone would cost now: the kind's price, nothing once stone.
                 b.upgradeCost.Clear();
-                if (!b.stone && b.kind != null) AddUpgradeCost(b.kind, b.upgradeCost);
+                // 17 Nov (sim 2a5a84f5, ui c345db98): the tower's level, 1 wood, 2 stone, 3 iron; the next level's price, none at 3.
+                b.level = Mathf.Max(1, s.BuildingLevel[i]);
+                if (s.BuildingLevel[i] >= 1) b.stone = b.level >= 2;
+                // The belt blocks (sim 627ca758, ui eea03fd3).
+                b.gateOpen = s.BuildingGateOpen[i];
+                int fi = s.BuildingFilterItem[i];
+                b.filterItem = fi >= 0 ? Name(sim.ItemNames, fi) : null;
+                b.filterSide = fi >= 0 || (b.kind == "belt_filter") ? s.BuildingFilterSide[i] : -1;
+                b.signalOn = s.BuildingSignalOn[i];   // the level decides; the old stone flag must not make a fresh tower read as stone (22:42 build: iron offered first)
+                if (b.kind != null && b.level < 3) AddUpgradeCost(b.kind, b.upgradeCost, b.level == 2);
+
                 b.progress = s.BuildingProgress[i];
                 Site(b.id, out b.rising, out b.buildProgress, out b.takeDownProgress);
             }
@@ -1805,11 +1825,11 @@ namespace Hollowtide.Bridge
         }
 
         // A kind's price to upgrade to stone.
-        void AddUpgradeCost(string kind, Dictionary<string, int> into)
+        void AddUpgradeCost(string kind, Dictionary<string, int> into, bool toIron = false)
         {
             var tables = SimTables;
             int k = tables != null ? tables.FindBuilding(kind) : -1;
-            var cost = k >= 0 ? tables.Buildings[k].UpgradeCost : null;
+            var cost = k >= 0 ? (toIron ? tables.Buildings[k].IronUpgradeCost : tables.Buildings[k].UpgradeCost) : null;
             if (cost == null) return;
             foreach (int item in cost.Items) into[tables.Items[item]] = cost.Count(item);
         }

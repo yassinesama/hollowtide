@@ -291,7 +291,7 @@ namespace Hollowtide.UI.Newcomer
                 if (!bs.IsAlive(i)) continue;
                 var p = bs.Get(i);
                 if (p.Bridge || p.NextType != Hollowtide.Core.BeltNext.None || !TileCarries(p.Pos, item)) continue;
-                var r = sim.RouteBeltPoints(p.Pos, PosOf(to));
+                var r = sim.RouteBeltPoints(p.Pos, DoorOf(to, p.Pos));
                 if (!r.Ok || r.Points == null || r.Points.Count < 2) { Say("OPEN END NO " + item + " at " + p.Pos.x + "," + p.Pos.y + ": " + r.Reason); continue; }
                 doneThisStep.Add("open end " + item + " " + to);
                 Do(new PlaceBelt(new List<Vec2>(r.Points)), "draw on the " + item + " belt's open end", refusals);
@@ -354,6 +354,25 @@ namespace Hollowtide.UI.Newcomer
                 if (Touches(bp.To) || Touches(bp.From)) return true;
             }
             return false;
+        }
+
+        // A building with doors (18 Nov, sim rules 36): the door tile nearest the belt, so the line ends on a door and is not refused
+        // no_door; a building without doors: its middle, as before.
+        readonly List<(Vec2 at, int side)> doorBuf = new List<(Vec2 at, int side)>();
+        Vec2 DoorOf(int id, Vec2 from)
+        {
+            if (!sim.World.Buildings.TryResolve(id, out int slot)) return PosOf(id);
+            sim.World.Doors(slot, doorBuf);
+            if (doorBuf.Count == 0) return PosOf(id);
+            float h = sim.World.Grid.CellSize * 0.5f, bd = float.MaxValue;
+            Vec2 best = PosOf(id);
+            foreach (var (at, side) in doorBuf)
+            {
+                var inner = new Vec2(at.x - (side == 1 ? h : side == 3 ? -h : 0), at.y - (side == 0 ? h : side == 2 ? -h : 0));
+                float dx = inner.x - from.x, dy = inner.y - from.y, dd = dx * dx + dy * dy;
+                if (dd < bd) { bd = dd; best = inner; }
+            }
+            return best;
         }
 
         Vec2 PosOf(int id)

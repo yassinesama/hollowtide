@@ -745,8 +745,9 @@ namespace Hollowtide.UI
                 {
                     int a = SideMath.SimToAngle(d.side);
                     var dir = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
-                    DrawSocketOn(ghost.Over, d.pos - dir * (Tile / 2f), Tile, a, true, ArrowEdge, 1.4f, 0.2f);
-                    DrawSocketOn(ghost.Over, d.pos - dir * (Tile / 2f), Tile, a, true, FrontGold, 1.4f, 0f);
+                    float big = snapDoor.HasValue && (snapDoor.Value - d.pos).sqrMagnitude < 0.01f ? 2.2f : 1.4f;   // the door the drag will use
+                    DrawSocketOn(ghost.Over, d.pos - dir * (Tile / 2f), Tile, a, true, ArrowEdge, big, 0.2f);
+                    DrawSocketOn(ghost.Over, d.pos - dir * (Tile / 2f), Tile, a, true, FrontGold, big, 0f);
                 }
             if (ConfirmMode && confirmRequested)
             {
@@ -925,9 +926,42 @@ namespace Hollowtide.UI
         // what the tile holds. id is the building there, for the words.
         End TileEnd(Vector2 raw, IUiGame game)
         {
+            var s = game.State;
             var q = SnapPoint(raw);
-            var hit = Picked.At(game.State, q, catalog, false);
-            return new End { p = q, id = hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire ? hit.id : 0 };
+            var hit = Picked.At(s, q, catalog, false);
+            int id = hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire ? hit.id : 0;
+            q = ToDoor(q, raw, id, s);
+            return new End { p = q, id = id };
+        }
+
+        // The base's doors are friendly, not a trap (18 Nov, sim no_door): a belt end on a wall tile of a building with doors, or on
+        // the tile just outside one, moves to the nearest door of it (inside or outside as it was), and that door is drawn big.
+        Vector2? snapDoor;
+        static Vector2 DoorDir(int side) => side == 0 ? Vector2.up : side == 1 ? Vector2.right : side == 2 ? Vector2.down : Vector2.left;
+        Vector2 ToDoor(Vector2 q, Vector2 raw, int id, UiState s)
+        {
+            snapDoor = null;
+            if (s.doors == null || s.doors.Count == 0) return q;
+            int near = id; bool outside = false;
+            if (near == 0)
+                foreach (var d4 in new[] { Vector2.up, Vector2.right, Vector2.down, Vector2.left })
+                {
+                    var h4 = Picked.At(s, q + d4 * Tile, catalog, false);
+                    if ((h4.kind == Picked.Kind.Building || h4.kind == Picked.Kind.Hearthfire) && s.doors.Exists(d => d.building == h4.id)) { near = h4.id; outside = true; break; }
+                }
+            if (near == 0) return q;
+            UiDoor best = null; float bd = float.MaxValue;
+            foreach (var d in s.doors)
+            {
+                if (d.building != near) continue;
+                var at = d.pos + DoorDir(d.side) * (outside ? Tile / 2f : -Tile / 2f);
+                if ((at - q).sqrMagnitude < 0.01f) { snapDoor = d.pos; return q; }   // already on a door
+                float dd = (at - raw).sqrMagnitude;
+                if (dd < bd) { bd = dd; best = d; }
+            }
+            if (best == null) return q;
+            snapDoor = best.pos;
+            return best.pos + DoorDir(best.side) * (outside ? Tile / 2f : -Tile / 2f);
         }
 
         bool SameTile => Row.mode == PlaceMode.Belt && (dragFrom.p - dragTo.p).sqrMagnitude < 0.01f;

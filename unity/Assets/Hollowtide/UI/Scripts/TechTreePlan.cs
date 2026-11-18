@@ -39,11 +39,22 @@ namespace Hollowtide.UI
             return false;
         }
 
+        // Some side of the fork has every one of its boosts bought.
+        public static bool SideDone(IList<TechRow> all, string fork, ICollection<string> bought)
+        {
+            var sides = new Dictionary<string, bool>();
+            foreach (var o in all)
+                if (o.fork == fork) sides[o.side ?? ""] = (!sides.TryGetValue(o.side ?? "", out bool ok) || ok) && bought.Contains(o.id);
+            foreach (var kv in sides) if (kv.Value) return true;
+            return false;
+        }
+
         public static TreeLook Look(TechRow t, IList<TechRow> all, ICollection<string> bought, int embers)
         {
             if (bought.Contains(t.id)) return TreeLook.Bought;
             if (Locked(t, all, bought)) return TreeLook.LockedByChoice;
             foreach (var r in t.requires) if (!bought.Contains(r)) return TreeLook.NeedsFirst;
+            if (!string.IsNullOrEmpty(t.requiresSideOf) && !SideDone(all, t.requiresSideOf, bought)) return TreeLook.NeedsFirst;
             return embers >= t.cost ? TreeLook.Buyable : TreeLook.NoEmber;
         }
 
@@ -63,6 +74,7 @@ namespace Hollowtide.UI
                 if (depth.TryGetValue(t.id, out int d)) return d;
                 d = 0;
                 if (guard < 32) foreach (var r in t.requires) { var p = Find(rows, r); if (p != null) d = System.Math.Max(d, Depth(p, guard + 1) + 1); }
+                if (guard < 32 && !string.IsNullOrEmpty(t.requiresSideOf)) foreach (var o in rows) if (o.fork == t.requiresSideOf) d = System.Math.Max(d, Depth(o, guard + 1) + 1);
                 depth[t.id] = d;
                 return d;
             }

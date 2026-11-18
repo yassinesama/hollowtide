@@ -13,6 +13,7 @@ namespace Hollowtide.UI
         // The four branch tree (18 Nov, content tech.json): its branch, price in embers, the ids it needs first, the fork it
         // belongs to and its side there (buying one side locks the others), and the tower family it boosts when it has one.
         public string branch, fork, side, family;
+        public string requiresSideOf;   // a finisher: needs every boost of whichever side of this fork was picked (content, 18 Nov)
         public int cost = 1;
         public List<string> requires = new List<string>();
         public TechRow() { }

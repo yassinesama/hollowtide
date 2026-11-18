@@ -38,6 +38,19 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void A_finisher_needs_the_whole_picked_side()
+        {
+            var all = Hero();
+            all.Add(new TechRow { id = "cleave", branch = "hero", cost = 2, requiresSideOf = "weapon" });
+            var fin = all[all.Count - 1];
+            Assert.Equal(TreeLook.NeedsFirst, TechTreePlan.Look(fin, all, new HashSet<string> { "boots", "longbow" }, 5));
+            Assert.Equal(TreeLook.Buyable, TechTreePlan.Look(fin, all, new HashSet<string> { "boots", "long_axe" }, 5));
+            var spots = TechTreePlan.Layout(all, "hero");
+            Assert.Equal(0f, spots.Find(s => s.row.id == "cleave").x);
+            Assert.Equal(3, spots.Find(s => s.row.id == "cleave").depth);
+        }
+
+        [Fact]
         public void A_fork_spreads_its_sides_and_the_finisher_sits_at_the_bottom()
         {
             var spots = TechTreePlan.Layout(Hero(), "hero");

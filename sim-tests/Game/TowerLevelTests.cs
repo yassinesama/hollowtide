@@ -58,5 +58,21 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new UpgradeBuilding(r.Id)).Ok);
             Assert.Equal("already_stone", sim.Apply(new UpgradeBuilding(r.Id)).Reason);
         }
+    
+        [Fact]
+        public void Iron_waits_for_its_own_fire_level()
+        {
+            var c = G.Content();
+            foreach (var row in c.Buildings.Properties()) if (row.Value is JObject r && r["reinforceLevel"] != null) { r["reinforceLevel"] = 1; r["ironUpgradeLevel"] = 3; }
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 2 };
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
+            Assert.Equal(3, sim.Content.IronUpgradeLevel);
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            foreach (var item in new[] { "wood", "block", "iron", "plank" }) Assert.True(sim.Apply(new DebugGive(item, 900)).Ok);
+            var r0 = sim.Apply(new PlaceBuilding("arrow_tower", sim.Map.Hearthfire + new Vec2(6, 0), 0));
+            G.Run(sim, 20 * 10);
+            Assert.True(sim.Apply(new UpgradeBuilding(r0.Id)).Ok);                               // stone at level 2
+            Assert.Equal(Reasons.LockedAt(3), sim.Apply(new UpgradeBuilding(r0.Id)).Reason);    // iron: before, it went through
+        }
     }
 }

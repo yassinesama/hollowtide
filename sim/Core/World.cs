@@ -50,7 +50,14 @@ namespace Hollowtide.Core
         readonly List<bool> classSeeksWeakSpot = new List<bool>();
         /// <summary>17 Nov: the class of a kind that charges walls (the ox); from rules 29 its road weighs walls, so it charges only what its road crosses.</summary>
         [SaveAdded(11)] readonly List<bool> classCharger = new List<bool>();
-        static bool Charger(EnemyKind k) => k.ChargeWithin > 0 && k.ChargeDamage > 0;
+        /// <summary>A kind whose road weighs walls in its own class: a charger (rules 29), and from rules 33 a walker that shoots (it walks round by a hole rather than shoot a line).</summary>
+        static bool Charger(EnemyKind k) => (k.ChargeWithin > 0 && k.ChargeDamage > 0) || Shooter(k);
+        bool ShooterClass(int i)
+        {
+            if (kindClass == null) return false;
+            for (int k = 0; k < kindClass.Length && k < Tables.Enemies.Count; k++) if (kindClass[k] == i && Shooter(Tables.Enemies[k])) return true;
+            return false;
+        }
         int[] kindClass;
         public readonly Fog Fog;
         public readonly Rng Rng;
@@ -548,7 +555,8 @@ namespace Hollowtide.Core
             if (f.Fallback != null) BuildClass(classFields.IndexOf(f.Fallback));
             ref readonly Building g = ref Buildings.items[goalSlot];
             f.CostPerHp = i == ghostClass ? 0f : Tables.BlockerCostPerHp >= 0 ? Tables.BlockerCostPerHp : classCostPerHp[i];
-            f.WallCostPerHp = classSeeksWeakSpot[i] || WalkersWeighWalls || (classCharger[i] && Rules >= RulesOxRoute) ? f.CostPerHp : 0f;
+            bool shooters = ShooterClass(i);   // 18 Nov, rules 33 (his abbey run 00:59): archers' road crossed a wooden line a metre from its open end
+            f.WallCostPerHp = classSeeksWeakSpot[i] || WalkersWeighWalls || (classCharger[i] && !shooters && Rules >= RulesOxRoute) || (shooters && Rules >= RulesShooterPath) ? f.CostPerHp : 0f;
             long t = Profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             if (f.Swim == 2 && LandingCell >= 0)
             {

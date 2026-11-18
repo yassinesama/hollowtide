@@ -547,6 +547,8 @@ namespace Hollowtide.Game
         public int HearthfireKind = -1, OutpostKind = -1;
         /// <summary>The core level the stone upgrade needs.</summary>
         public int ReinforceLevel = 1;
+        /// <summary>18 Nov: the fire level the iron upgrade (level 3) needs (the hearthfire row's "ironUpgradeLevel"; absent: ReinforceLevel).</summary>
+        [SaveAdded(14)] public int IronUpgradeLevel = 1;
         public float OutpostReveal = 14, OutpostSeesRiftWithin = 14;
         public int HeroUnitKind = -1;
         public ShotKind BowShot, SwordShot;
@@ -1036,6 +1038,7 @@ namespace Hollowtide.Game
                         g.HeroHealPerSecond = J.F(b, "heroHealPerSecond", 3);
                         g.UnitHealPerSecond = J.F(b, "unitHealPerSecond", 2);
                         g.ReinforceLevel = J.I(b, "reinforceLevel", 1);
+                        g.IronUpgradeLevel = J.I(b, "ironUpgradeLevel", g.ReinforceLevel);
                         if (b["levels"] is JArray levels)
                             foreach (JObject l in levels)
                             {

@@ -589,7 +589,8 @@ namespace Hollowtide.Game
             if (ub.Kind == Content.HearthfireKind || uk.UpgradeCost == null) return Result.Fail(Reasons.UnknownKind);
             if (ub.Wrecked) return Result.Fail("wrecked");
             if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
-            if (!LevelReached(Content.ReinforceLevel)) return Result.Fail(Reasons.LockedAt(Content.ReinforceLevel));
+            int needs = ub.Material >= 1 ? Content.IronUpgradeLevel : Content.ReinforceLevel;   // 18 Nov: stone and iron unlock apart
+            if (!LevelReached(needs)) return Result.Fail(Reasons.LockedAt(needs));
             // 17 Nov: level 2 is stone (stoneUpgradeCost), level 3 iron (ironUpgradeCost); a kind with no level 3 row stops at stone.
             var price = ub.Material == 0 ? uk.UpgradeCost : ub.Material == 1 ? uk.IronUpgradeCost : null;
             if (price == null) return Result.Fail(ub.Material == 1 ? "already_stone" : Reasons.TopLevel);

@@ -383,6 +383,9 @@ namespace Hollowtide.Core
         }
 
         /// <summary>The first wall piece on this enemy's road to the base within reach of pos (0: none, the way is open that far).</summary>
+        /// <summary>The first wall piece this enemy's own road crosses within reach metres, 0: none (its road is open that far).</summary>
+        public int RoadWall(int s, float reach) => WallOnOwnRoad(s, Tables.Enemies[Enemies.kind[s]], new Vec2(Enemies.x[s], Enemies.y[s]), reach);
+
         int WallOnOwnRoad(int s, EnemyKind k, Vec2 pos, float reach)
         {
             int a = Grid.CellOf(pos);

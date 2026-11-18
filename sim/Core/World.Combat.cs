@@ -1351,7 +1351,7 @@ namespace Hollowtide.Core
                     }
                 }
                 // Level 11: held off a wall's line, often a tile back where the look above does not see it: it strikes the wall that holds it.
-                int holder = k.AttacksNothing ? 0 : WallHolding(k, pos, dir, step);
+                int holder = k.AttacksNothing || (Rules >= RulesShooterPath && Shooter(k)) ? 0 : WallHolding(k, pos, dir, step);   // rules 33: a shooter rounding a line's end walks on (its road says which wall to shoot)
                 if (holder != 0 && holder != e.ignoreUnit[s]) { AttackBlocker(s, k, holder, events); continue; }
                 MoveEnemy(s, k, pos, dir, step, events);
             }
@@ -2379,7 +2379,7 @@ namespace Hollowtide.Core
                 float d = Vec2.Dist(pos, ClosestOnSegment(pos, ww.From, ww.To));
                 if (d <= reach && d < woodD && CanHurt(s, k, ww.Id)) { woodD = d; wood = ww.Id; }
             }
-            if (wood != 0) { AttackBlocker(s, k, wood, events); return true; }
+            if (wood != 0 && Rules < RulesShooterPath) { AttackBlocker(s, k, wood, events); return true; }   // rules 33: a wall only when it is on its road
             if (near < 0 || (Rules >= RulesSoilHold && !LineWalkable(k, pos, Buildings.items[near].Pos))) return false;   // rules 31: no straight walk to it: the road finds the line
             // Something better a little further: walk for a line on it (a stone wall right ahead is shot only if it holds it there).
             var to = Buildings.items[near].Pos;
@@ -2446,6 +2446,22 @@ namespace Hollowtide.Core
                 Enemies.state[s] = (byte)EnemyState.Attacking;
                 Enemies.targetId[s] = blockerId;
                 FaceEnemy(s, ClosestOnSegment(new Vec2(Enemies.x[s], Enemies.y[s]), w.From, w.To) - new Vec2(Enemies.x[s], Enemies.y[s]));
+                if (Rules >= RulesShooterPath && k.FireArrowEverySeconds > 0 && Shooter(k) && Tables.Walls[w.Kind].Burns)
+                {
+                    // 18 Nov, rules 33 (his abbey run 00:59: 636 plain arrows on wood, no fire arrow): a wooden wall or gate takes the fire arrow,
+                    // whole, and burns for one arrow's cycle at the same damage again; between arrows it waits, as at a building.
+                    if (Enemies.fireArrowIn[s] > 0) return;
+                    float fd = EnemyDamage(s, k.FireArrowDamage) * Tables.Walls[w.Kind].ArrowTakes;
+                    var fm = (w.From + w.To) * 0.5f;
+                    w.Hp -= fd;
+                    w.BurnLeft = Math.Max(w.BurnLeft, k.FireArrowEverySeconds);
+                    w.BurnDps = Math.Max(w.BurnDps, fd / k.FireArrowEverySeconds);
+                    Enemies.fireArrowIn[s] = k.FireArrowEverySeconds;
+                    events.Add(CoreEvents.FireArrow, Enemies.IdOf(s), Enemies.kind[s], blockerId, fd, fm);
+                    events.Add(CoreEvents.EnemyStruck, Enemies.IdOf(s), Enemies.kind[s], blockerId, fd, fm);
+                    events.Add(CoreEvents.Hit, blockerId, (int)DamageKind.Fire, Enemies.IdOf(s), fd, fm);
+                    return;
+                }
                 if (!ReadyToStrike(s, k, (w.From + w.To) * 0.5f, events)) return;
                 float wallHit = WallHit(s, k, w.Kind);
                 w.Hp -= wallHit;

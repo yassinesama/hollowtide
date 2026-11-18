@@ -1,11 +1,12 @@
 {
   "arrow_tower": {"group": "towers",
-    "displayName": "Arrow tower", "what": "Eats wood, 1 = 6 arrows. Stone arrows hit 4 times as hard, 1 = 6. Iron arrows for husks, 1 = 6.", 
+    "displayName": "Arrow tower", "what": "Eats wood, 1 = 6 arrows. Stone arrows hit 4 times as hard, 1 = 6. Arrow bundles, 1 = 20. Iron arrows for husks, 1 = 6.", 
     "kind": "tower", "revealRadius": 27, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 10}, "stoneUpgradeCost": {"block": 5}, "hp": 200, "tiles": 2,
-    "hopperMax": 10, "range": 18, "minRange": 0, "hitsAir": true, "feedPriority": ["iron_arrow", "stone_arrow", "arrow", "wood"],
+    "hopperMax": 10, "range": 18, "minRange": 0, "hitsAir": true, "feedPriority": ["iron_arrow", "arrow_bundle", "stone_arrow", "arrow", "wood"],
     "feeds": {
       "wood":       {"projectile": "arrow",     "damageKind": "physical", "damage": 4,  "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 6, "storeMax": 100},
       "stone_arrow": {"projectile": "stoneArrow", "damageKind": "physical", "damage": 16, "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 6, "storeMax": 100},
+      "arrow_bundle": {"projectile": "stoneArrow", "damageKind": "physical", "damage": 16, "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 20, "storeMax": 100},
       "arrow":      {"projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
       "iron_arrow": {"projectile": "ironArrow", "damageKind": "pierce",   "damage": 14, "shotsPerSecond": 1.0, "effect": "pierce", "shotsPerItem": 6, "storeMax": 100}
     }
@@ -82,13 +83,28 @@
       {"in": {"iron_ore": 1, "coal": 1}, "out": {"iron": 1}, "seconds": 2.0}
     ]
   },
+  "stick_maker": {"group": "refine",
+    "displayName": "Stick maker", "what": "One plank in, two sticks out. Sticks and stone points make arrow bundles.",
+    "kind": "refiner", "in": ["north"], "out": ["south"], "revealRadius": 8, "level": 3, "ring": 0, "buildSeconds": 4, "cost": {"wood": 20}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
+    "recipes": [
+      {"in": {"plank": 1}, "out": {"stick": 2}, "seconds": 4.0}
+    ]
+  },
+  "point_maker": {"group": "refine",
+    "displayName": "Point maker", "what": "One stone in, three stone points out. Points and sticks make arrow bundles.",
+    "kind": "refiner", "in": ["north"], "out": ["south"], "revealRadius": 8, "level": 3, "ring": 0, "buildSeconds": 4, "cost": {"wood": 20}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
+    "recipes": [
+      {"in": {"stone": 1}, "out": {"stone_point": 3}, "seconds": 6.0}
+    ]
+  },
 
   "combiner": {"group": "refine", "key": "O",
-    "displayName": "Combiner", "what": "Wood and a mineral in at the red arrow, arrows out at the blue. 2 wood and a stone make a stone arrow, 2 wood and an iron two iron arrows.", 
+    "displayName": "Combiner", "what": "Wood and a mineral in at the red arrow, arrows out at the blue. 2 wood and a stone make a stone arrow, 2 wood and an iron two iron arrows, a stick and a stone point an arrow bundle.", 
     "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 20}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"wood": 2, "stone": 1}, "out": {"stone_arrow": 1},  "seconds": 2.0},
-      {"in": {"wood": 2, "iron": 1},  "out": {"iron_arrow": 2},    "seconds": 2.0}
+      {"in": {"wood": 2, "iron": 1},  "out": {"iron_arrow": 2},    "seconds": 2.0},
+      {"in": {"stick": 1, "stone_point": 1}, "out": {"arrow_bundle": 1}, "seconds": 2.0}
     ]
   },
 

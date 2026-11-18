@@ -384,6 +384,8 @@ namespace Hollowtide.Game
         public const string AlreadyRecalling = "already_recalling";   // SetPaused on a building that does not produce (a tower, a wall, the core)
         /// <summary>The core's level is too low for this building, wall, item or upgrade.</summary>
         public const string Locked = "locked";
+        /// <summary>18 Nov, the ember tree: a row it requires (or the side picked in a fork it needs) is not bought yet.</summary>
+        public const string NeedsFirst = "needs_first";
         /// <summary>The reason a locked thing gives: locked_2 when it opens at core level 2.</summary>
         public static string LockedAt(int level) => Locked + "_" + level;
         /// <summary>It takes this item, but has no room for it now.</summary>
@@ -505,6 +507,7 @@ namespace Hollowtide.Game
         BuildQueueDropped = 132,   // Pos the spot: an order that can no longer go (the pile, the spot taken); Sim.LastQueueDropReason says why
         NightCapped = 129,         // 16 Nov, rules 19: Id the night, Kind how many enemies were still out when it reached its cap (a finding: State.CapSurvivors lists them)
         NightEnded = 126,          // 16 Nov (night trials): Id the night, Kind its attempt (1 the first), Other 1 when lost; State.NightResult holds the rest
+        AdviceFired = 143,         // 18 Nov: Id the index into Sim.AdviceIds, Kind the side it comes from (0 north, 1 east, 2 south, 3 west; -1 none), Pos the place (the hearthfire when none); once a game each
         GateFlipped = 141,         // 17 Nov: Id the gate, Kind 1 now open, 0 now closed, Pos the gate
         FilterSet = 142,           // 17 Nov: Id the filter, Kind the item it now turns aside (-1: none), Pos the filter
         CommandFailed = 140,       // 17 Nov: a command threw inside the sim and was refused internal_error (Sim.LastCommandError holds the stack): log it

@@ -205,7 +205,7 @@ namespace Hollowtide.Core
                     else { b.Stock[ammo]--; b.StockTotal--; b.Shots[ammo] = k.FeedByItem[ammo].ShotsPerItem - 1; CountRate(ref b, 1, ammo, 1); }
                 }
                 float damage = shot.Projectile >= 0 && shot.Projectile < ScaledProjectiles.Length && ScaledProjectiles[shot.Projectile] ? shot.Damage * ShotDamageScale : shot.Damage;
-                damage *= BuildingKind.AtLevel(k.LevelDamage, b.Material);   // 17 Nov: levels 2 and 3
+                damage *= BuildingKind.AtLevel(k.LevelDamage, b.Material) * KindScale(KindDamageScale, b.Kind);   // 17 Nov: levels 2 and 3; 18 Nov: its family's boosts
                 Fire(shot, damage, b.Id, b.Pos, target, k.HitsAir, range, events);
                 CountRate(ref b, 2, -1, 1);
                 if (!k.HitsGround)
@@ -215,7 +215,7 @@ namespace Hollowtide.Core
                         int next = FindFocused(b.FocusFirst, b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly);
                         Fire(shot, damage, b.Id, b.Pos, next >= 0 ? next : target, k.HitsAir, range, events);
                     }
-                b.Cooldown += ReloadScale / Math.Max(0.01f, shot.ShotsPerSecond * BuildingKind.AtLevel(k.LevelRate, b.Material));
+                b.Cooldown += ReloadScale * KindScale(KindReloadScale, b.Kind) / Math.Max(0.01f, shot.ShotsPerSecond * BuildingKind.AtLevel(k.LevelRate, b.Material));
                 b.ReloadSeconds = b.Cooldown;
             }
         }

@@ -326,6 +326,8 @@ namespace Hollowtide.Core
         [SaveAdded(11)] public bool Switch;
         /// <summary>17 Nov (Yassine: small belt blocks composed into circuits), the gate (content "beltGate"): out of its front only; open it passes everything, closed it takes nothing.</summary>
         [SaveAdded(13)] public bool BeltGate;
+        /// <summary>18 Nov: a tower's family for the ember tree's boosts (content "family": arrows, siege, lightning), or null.</summary>
+        [SaveAdded(15)] public string Family;
         /// <summary>17 Nov, the filter (content "beltFilter"): in a line, everything goes straight through; the item chosen for it (SetFilter) turns out of its front (the yellow arrow, turned with R), or straight on when that way is missing or full.</summary>
         [SaveAdded(13)] public bool BeltFilter;
         /// <summary>17 Nov, the watcher (content "watcher"): a signal block. It watches the belt tile in front of it and is on once nothing has stood on

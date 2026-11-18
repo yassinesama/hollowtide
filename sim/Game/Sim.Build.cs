@@ -24,7 +24,7 @@ namespace Hollowtide.Game
                     // 17 Nov (Yassine: "huge as it is during the day. Then as the night goes on it goes lower. Down to what we have now for the
                     // night. Starting from the winter."): the day's by day; at night the day's, and from the first winter on shrinking evenly
                     // to the night's over nightShrinkSeconds (0: the whole night, its cap).
-                    float floor = Content.Hero.NightBuildRadius;
+                    float floor = TechAtLeast(TechEffects.NightBuildRadius, Content.Hero.NightBuildRadius);   // 18 Nov: Night Builder
                     if (phase != Phase.Night || !nightShrinks || floor <= 0 || floor >= buildRadius) return buildRadius;
                     float over = Content.Hero.NightShrinkSeconds > 0 ? Content.Hero.NightShrinkSeconds * SimTime.TicksPerSecond : PhaseTicks(Phase.Night);
                     float t = System.Math.Min(1f, System.Math.Max(0f, (TickCount - nightStartTick) / System.Math.Max(1f, over)));

@@ -518,14 +518,31 @@ namespace Hollowtide.Game
     /// One technology of the ember tree (tech.json): bought with one ember, in its column a tier at a time (tier 2 needs every tier 1 of its column).
     /// Effect is one of TechEffects; Amount its number (a percent, metres, a total or a multiplier, as the effect says).
     /// </summary>
-    public sealed class TechKind { public string Id, Column, Name, Line, Icon, Effect; public int Tier; public float Amount; }
+    public sealed class TechKind
+    {
+        public string Id, Column, Name, Line, Icon, Effect; public int Tier; public float Amount;
+        /// <summary>18 Nov, the tree (docs/tech-tree.md): its branch (hero, towers, economy, fortress; null: an old column row, bought tier by tier),
+        /// embers it costs, rows to buy first, a fork whose side picked must be bought whole first, its own fork and side (buying one side
+        /// locks the others), the tower family an effect is for (null: every tower) and the wall material (null: both).</summary>
+        [SaveAdded(15)] public string Branch, RequiresSideOf, Fork, Side, Family, Material;
+        [SaveAdded(15)] public int Cost = 1;
+        [SaveAdded(15)] public string[] Requires;
+    }
 
     public static class TechEffects
     {
         public const string ArrowDamagePct = "arrowDamagePct", TowerRangeAdd = "towerRangeAdd", TowerReloadPct = "towerReloadPct", BallistaBoltsPerShot = "ballistaBoltsPerShot",
             HeroCarry = "heroCarry", HeroSpeedPct = "heroSpeedPct", HeroBowDamageMul = "heroBowDamageMul", HeroRespawnMul = "heroRespawnMul",
-            RefinerSpeedPct = "refinerSpeedPct", MineSpeedPct = "mineSpeedPct", TreeRegrowMul = "treeRegrowMul", BeltSpeedPct = "beltSpeedPct", CatapultLeadShot = "catapultLeadShot";
-        public static readonly string[] All = { ArrowDamagePct, TowerRangeAdd, TowerReloadPct, BallistaBoltsPerShot, HeroCarry, HeroSpeedPct, HeroBowDamageMul, HeroRespawnMul, RefinerSpeedPct, MineSpeedPct, TreeRegrowMul, BeltSpeedPct, CatapultLeadShot };
+            RefinerSpeedPct = "refinerSpeedPct", MineSpeedPct = "mineSpeedPct", TreeRegrowMul = "treeRegrowMul", BeltSpeedPct = "beltSpeedPct", CatapultLeadShot = "catapultLeadShot",
+            // 18 Nov, the tree (docs/tech-tree.md)
+            TowerDamagePct = "towerDamagePct", NightBuildRadius = "nightBuildRadius", HeroBowRange = "heroBowRange", HeroBowArrows = "heroBowArrows", HeroAxeReach = "heroAxeReach",
+            HeroAxeArcDegrees = "heroAxeArcDegrees", HeroAxeStunSeconds = "heroAxeStunSeconds", MarkAndCleave = "markAndCleave", VolleyRadius = "volleyRadius", ArrowsIgnite = "arrowsIgnite",
+            BlastRadius = "blastRadius", RockSplits = "rockSplits", ChainJumps = "chainJumps", BoltStunSeconds = "boltStunSeconds", FlyersFirst = "flyersFirst",
+            BuildCostPct = "buildCostPct", AmmoDayMul = "ammoDayMul", AmmoNightMul = "ammoNightMul", Boneworks = "boneworks", RepairPct = "repairPct", WallHpPct = "wallHpPct",
+            GateHpPct = "gateHpPct", WallAttackers = "wallAttackers", TrapCharges = "trapCharges", TrapStopSeconds = "trapStopSeconds", TrapPushDamage = "trapPushDamage", BlueprintDawn = "blueprintDawn";
+        public static readonly string[] All = { ArrowDamagePct, TowerRangeAdd, TowerReloadPct, BallistaBoltsPerShot, HeroCarry, HeroSpeedPct, HeroBowDamageMul, HeroRespawnMul, RefinerSpeedPct, MineSpeedPct, TreeRegrowMul, BeltSpeedPct, CatapultLeadShot,
+            TowerDamagePct, NightBuildRadius, HeroBowRange, HeroBowArrows, HeroAxeReach, HeroAxeArcDegrees, HeroAxeStunSeconds, MarkAndCleave, VolleyRadius, ArrowsIgnite, BlastRadius, RockSplits,
+            ChainJumps, BoltStunSeconds, FlyersFirst, BuildCostPct, AmmoDayMul, AmmoNightMul, Boneworks, RepairPct, WallHpPct, GateHpPct, WallAttackers, TrapCharges, TrapStopSeconds, TrapPushDamage, BlueprintDawn };
     }
 
     public sealed class GameContent
@@ -534,6 +551,8 @@ namespace Hollowtide.Game
         /// <summary>The ember tree, in file order, and the core level the first ember comes at (one per level from there).</summary>
         public readonly List<TechKind> Techs = new List<TechKind>();
         public int EmbersFromLevel = 2;
+        /// <summary>18 Nov, the ember pace (tech.json): embers per base level from EmbersFromLevel, at each dawn after a night survived, for the first boss killed.</summary>
+        [SaveAdded(15)] public int EmbersPerLevel = 1, EmbersPerNight, EmbersFirstBoss;
         /// <summary>tutorial.json, or null.</summary>
         public TutorialPlan Tutorial;
         /// <summary>12 Nov: the guided games in order (tutorial.json "games"); Tutorial is the first. Empty without tutorial.json.</summary>
@@ -651,10 +670,15 @@ namespace Hollowtide.Game
             c = c.ForRing(maxRing);
             if (c.Tutorial.Count > 0) { g.Guided = TutorialPlan.ReadAll(c.Tutorial); g.GuidedStart = TutorialPlan.Resolve(c.Tutorial, -1, null); g.Tutorial = g.Guided[g.GuidedStart]; }
             g.EmbersFromLevel = J.I(c.Tech, "embersFromLevel", 2);
+            g.EmbersPerLevel = J.I(c.Tech, "embersPerLevel", 1);
+            g.EmbersPerNight = J.I(c.Tech, "embersPerNight", 0);
+            g.EmbersFirstBoss = J.I(c.Tech, "embersFirstBoss", 0);
             if (c.Tech["techs"] is JArray techs)
                 foreach (JObject tr in techs)
                 {
-                    var tk = new TechKind { Id = J.S(tr, "id"), Column = J.S(tr, "column"), Tier = J.I(tr, "tier", 1), Name = J.S(tr, "name"), Line = J.S(tr, "line"), Icon = J.S(tr, "icon"), Effect = J.S(tr, "effect"), Amount = J.F(tr, "amount", 0) };
+                    var tk = new TechKind { Id = J.S(tr, "id"), Column = J.S(tr, "column"), Tier = J.I(tr, "tier", 1), Name = J.S(tr, "name"), Line = J.S(tr, "line"), Icon = J.S(tr, "icon"), Effect = J.S(tr, "effect"), Amount = J.F(tr, "amount", 0),
+                        Branch = J.S(tr, "branch"), RequiresSideOf = J.S(tr, "requiresSideOf"), Fork = J.S(tr, "fork"), Side = J.S(tr, "side"), Family = J.S(tr, "family"), Material = J.S(tr, "material"), Cost = J.I(tr, "cost", 1),
+                        Requires = tr["requires"] is JArray rq ? rq.ToObject<string[]>() : null };
                     if (tk.Id == null) throw new ContentException("tech.json: a technology with no id");
                     if (System.Array.IndexOf(TechEffects.All, tk.Effect) < 0) throw new ContentException($"tech.json {tk.Id}: unknown effect {tk.Effect} ({string.Join(", ", TechEffects.All)})");
                     g.Techs.Add(tk);
@@ -1055,6 +1079,7 @@ namespace Hollowtide.Game
                 bk.MaxPerMap = J.I(b, "maxPerMap", 0);
                 bk.Overflow = J.B(b, "overflow", false);
                 bk.BeltGate = J.B(b, "beltGate", false);
+                bk.Family = J.S(b, "family");
                 bk.BeltFilter = J.B(b, "beltFilter", false);
                 bk.Watcher = J.B(b, "watcher", false);
                 bk.EmptySeconds = J.F(b, "emptySeconds", 3f);

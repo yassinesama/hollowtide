@@ -110,8 +110,8 @@ namespace Hollowtide.Game
             if (!HeroSlot(out int s)) return;
             var h = Content.Hero;
             var u = World.Units;
-            if (weapon == Weapon.Bow) { u.shot[s] = World.RegisterShot(heroBow ?? Content.BowShot); u.range[s] = h.BowRange; u.hitsAir[s] = true; }
-            else { u.shot[s] = World.RegisterShot(Content.SwordShot); u.range[s] = h.SwordRange; u.hitsAir[s] = false; }
+            if (weapon == Weapon.Bow) { u.shot[s] = World.RegisterShot(heroBow ?? Content.BowShot); u.range[s] = TechAtLeast(TechEffects.HeroBowRange, h.BowRange); u.hitsAir[s] = true; }
+            else { u.shot[s] = World.RegisterShot(Content.SwordShot); u.range[s] = TechAtLeast(TechEffects.HeroAxeReach, h.SwordRange); u.hitsAir[s] = false; }
         }
 
         /// <summary>

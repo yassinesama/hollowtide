@@ -13,11 +13,39 @@ namespace Hollowtide.Game
         /// <summary>The technologies bought so far, in the order bought.</summary>
         public IReadOnlyList<string> Researched => researched;
 
-        /// <summary>Embers earned so far: one per Hearthfire level from EmbersFromLevel (level 2 gives the first).</summary>
-        public int EmbersEarned => Math.Max(0, hearthfireLevel - Content.EmbersFromLevel + 1);
+        /// <summary>
+        /// Embers earned so far: EmbersPerLevel per Hearthfire level from EmbersFromLevel (level 2 gives the first), and from the tree of 18 Nov
+        /// EmbersPerNight at each dawn after a night survived and EmbersFirstBoss once the first boss falls.
+        /// </summary>
+        public int EmbersEarned => Math.Max(0, hearthfireLevel - Content.EmbersFromLevel + 1) * Content.EmbersPerLevel + nightsSurvived * Content.EmbersPerNight + (firstBossDown ? Content.EmbersFirstBoss : 0);
 
-        /// <summary>Embers to spend now.</summary>
-        public int Embers => EmbersEarned - researched.Count;
+        /// <summary>18 Nov: the first boss has fallen (its ember).</summary>
+        [SaveAdded(15)] internal bool firstBossDown;
+
+        /// <summary>Embers to spend now (a row's Cost each).</summary>
+        public int Embers
+        {
+            get
+            {
+                int spent = 0;
+                foreach (var id in researched) { var t = FindTech(id); spent += t != null ? Math.Max(0, t.Cost) : 1; }
+                return EmbersEarned - spent;
+            }
+        }
+
+        /// <summary>The side picked in this fork, or null.</summary>
+        public string SidePicked(string fork)
+        {
+            foreach (var id in researched) { var t = FindTech(id); if (t != null && t.Fork == fork && t.Side != null) return t.Side; }
+            return null;
+        }
+
+        void WatchFirstBoss(int from)
+        {
+            var span = events.Span;
+            for (int i = from; i < span.Length; i++)
+                if (span[i].Type == CoreEvents.Died && span[i].Other == 1 && span[i].Kind >= 0 && span[i].Kind < Content.Tables.Enemies.Count && Content.Tables.Enemies[span[i].Kind].Boss) { firstBossDown = true; return; }
+        }
 
         internal TechKind FindTech(string id)
         {
@@ -31,9 +59,24 @@ namespace Hollowtide.Game
             var t = FindTech(id);
             if (t == null) return Reasons.UnknownKind;
             if (researched.Contains(id)) return Reasons.Already;
-            foreach (var o in Content.Techs)
-                if (o.Column == t.Column && o.Tier < t.Tier && !researched.Contains(o.Id)) return Reasons.Locked;
-            if (Embers <= 0) return Reasons.NoEmber;
+            if (t.Branch == null)
+            {
+                foreach (var o in Content.Techs)
+                    if (o.Branch == null && o.Column == t.Column && o.Tier < t.Tier && !researched.Contains(o.Id)) return Reasons.Locked;
+            }
+            else
+            {
+                // 18 Nov, the tree: another side of its fork bought locks it; what it requires (and the whole side picked in a fork) comes first.
+                if (t.Fork != null) { string picked = SidePicked(t.Fork); if (picked != null && picked != t.Side) return Reasons.Locked; }
+                if (t.Requires != null) foreach (var r in t.Requires) if (!researched.Contains(r)) return Reasons.NeedsFirst;
+                if (t.RequiresSideOf != null)
+                {
+                    string side = SidePicked(t.RequiresSideOf);
+                    if (side == null) return Reasons.NeedsFirst;
+                    foreach (var o in Content.Techs) if (o.Fork == t.RequiresSideOf && o.Side == side && !researched.Contains(o.Id)) return Reasons.NeedsFirst;
+                }
+            }
+            if (Embers < Math.Max(1, t.Cost)) return Reasons.NoEmber;
             return null;
         }
 
@@ -78,8 +121,23 @@ namespace Hollowtide.Game
         {
             var w = World;
             w.ShotDamageScale = 1f + TechAmount(TechEffects.ArrowDamagePct, 0f, false) / 100f;
+            // 18 Nov, the tree: damage and reload boosts per tower family (a row with no family: every tower).
+            float[] dmg = null, rel = null;
+            foreach (var id in researched)
+            {
+                var t = FindTech(id);
+                if (t == null || (t.Effect != TechEffects.TowerDamagePct && !(t.Effect == TechEffects.TowerReloadPct && t.Family != null))) continue;
+                var arr = t.Effect == TechEffects.TowerDamagePct ? (dmg ??= Ones()) : (rel ??= Ones());
+                for (int k = 0; k < arr.Length; k++)
+                {
+                    var bk = Content.Tables.Buildings[k];
+                    if (bk.Role != BuildingRole.Tower || (t.Family != null && bk.Family != t.Family)) continue;
+                    arr[k] = t.Effect == TechEffects.TowerDamagePct ? arr[k] + t.Amount / 100f : Math.Max(0.05f, arr[k] - t.Amount / 100f);
+                }
+            }
+            w.KindDamageScale = dmg; w.KindReloadScale = rel;
             w.TowerRangeAdd = TechAmount(TechEffects.TowerRangeAdd, 0f, false) * GameContent.TileSize;
-            w.ReloadScale = Math.Max(0.05f, 1f - TechAmount(TechEffects.TowerReloadPct, 0f, false) / 100f);
+            w.ReloadScale = Math.Max(0.05f, 1f - FamilyLess(TechEffects.TowerReloadPct) / 100f);
             w.AirShotsPerShot = Math.Max(1, (int)TechAmount(TechEffects.BallistaBoltsPerShot, 1f, false));
             w.RefinerSpeedScale = 1f + TechAmount(TechEffects.RefinerSpeedPct, 0f, false) / 100f;
             w.ExtractSpeedScale = 1f + TechAmount(TechEffects.MineSpeedPct, 0f, false) / 100f;
@@ -101,6 +159,23 @@ namespace Hollowtide.Game
             heroBow.Damage = Content.BowShot.Damage * bowMul;
             ApplyHeroSpeed();
             ApplyWeapon();
+        }
+
+        float[] Ones() { var a = new float[Content.Tables.Buildings.Count]; for (int i = 0; i < a.Length; i++) a[i] = 1f; return a; }
+
+        /// <summary>The sum of an effect's amounts over bought rows with no family (every tower).</summary>
+        float FamilyLess(string effect)
+        {
+            float v = 0;
+            foreach (var id in researched) { var t = FindTech(id); if (t != null && t.Effect == effect && t.Family == null) v += t.Amount; }
+            return v;
+        }
+
+        /// <summary>18 Nov, the tree: a number some row sets outright (the largest bought), or the given one.</summary>
+        internal float TechAtLeast(string effect, float own)
+        {
+            foreach (var id in researched) { var t = FindTech(id); if (t != null && t.Effect == effect) own = Math.Max(own, t.Amount); }
+            return own;
         }
 
         void ApplyHeroSpeed()

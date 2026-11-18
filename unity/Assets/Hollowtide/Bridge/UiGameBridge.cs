@@ -522,9 +522,14 @@ namespace Hollowtide.Bridge
         // ui's placement tool, every frame a lumber camp or mine is held (12 Nov): the world makes the trees in its reach blink.
         public void HoldWorkReach(Vector2 ghostPos, float radius, bool trees) => WorkReach.Hold(ghostPos, radius, trees);
 
+        // 18 Nov (ui 45d9488a): "play@easy", "campaign@normal": the part after "@" is the game's difficulty (sim SimOptions.Difficulty),
+        // read when the next sim is made; null when the mode carries none (the sim's own default, normal).
+        public static string Difficulty;
         public void StartGame(string mode, Action done = null)
         {
             if (startingGame || SaveResume.Busy) { done?.Invoke(); return; }
+            Difficulty = null;
+            if (mode != null && mode.IndexOf('@') >= 0) { int at = mode.IndexOf('@'); Difficulty = mode.Substring(at + 1); mode = mode.Substring(0, at); }
             startingGame = true;
             // "guided:<id>" a guided game by its id (the finish card's Next), "guided:" the file's start game (sim 425fc3f).
             bool guided = mode != null && mode.StartsWith("guided:");
@@ -1482,6 +1487,7 @@ namespace Hollowtide.Bridge
             PollContinue();
             FillFault();
             CountPlay();
+            State.difficulty = runner.Cur != null && !SaveSlot.Held ? runner.Cur.Difficulty : null;
             // sim 842ef9e6 (ui's door marks while laying a belt): the base's door tiles, the middle of each door's outer edge.
             if (runner.Cur != null && State.doors != null)
             {

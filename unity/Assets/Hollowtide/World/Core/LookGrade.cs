@@ -26,9 +26,9 @@ namespace Hollowtide.World
             volume.isGlobal = true; volume.priority = 10f;
             var p = ScriptableObject.CreateInstance<VolumeProfile>();
             var tone = p.Add<Tonemapping>(true); tone.mode.Override(TonemappingMode.Neutral);
-            var wb = p.Add<WhiteBalance>(true); wb.temperature.Override(8f); wb.tint.Override(2f);
-            var ca = p.Add<ColorAdjustments>(true); ca.postExposure.Override(0.15f); ca.contrast.Override(8f); ca.saturation.Override(12f);
-            var bloom = p.Add<Bloom>(true); bloom.threshold.Override(1.1f); bloom.intensity.Override(0.45f); bloom.scatter.Override(0.6f); bloom.tint.Override(new Color(1f, 0.85f, 0.65f));
+            var wb = p.Add<WhiteBalance>(true); wb.temperature.Override(6f); wb.tint.Override(1f);
+            var ca = p.Add<ColorAdjustments>(true); ca.postExposure.Override(0.1f); ca.contrast.Override(8f); ca.saturation.Override(4f);   // 19:59 pictures: +12 went neon
+            var bloom = p.Add<Bloom>(true); bloom.threshold.Override(0.95f); bloom.intensity.Override(0.55f); bloom.scatter.Override(0.6f); bloom.tint.Override(new Color(1f, 0.85f, 0.65f));
             var vig = p.Add<Vignette>(true); vig.intensity.Override(0.16f); vig.smoothness.Override(0.5f);
             volume.sharedProfile = p;
             bool off = false;

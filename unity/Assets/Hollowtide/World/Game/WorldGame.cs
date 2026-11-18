@@ -174,7 +174,10 @@ namespace Hollowtide.World
         static readonly Color AutumnTint = new Color(1.35f, 0.72f, 0.32f);
         int leavesTinted = -1;
 
-        static readonly Color GrassSummer = new Color(0.36f, 0.6f, 0.24f);   // 18 Nov: brighter, cleaner (was 0.3, 0.5, 0.2)
+        byte sunPhase = 255; float sunPhaseLen = 1f;
+        public float SunHeight { get; private set; }   // the looks scene's sun pictures read where it stands
+        public float SunAround { get; private set; }
+        static readonly Color GrassSummer = new Color(0.3f, 0.54f, 0.26f);   // 18 Nov: a truer, calmer mid green so buildings sit on it (was 0.3, 0.5, 0.2; 0.36, 0.6, 0.24 read lime)
         // The land past the map's edges (13 Nov, Yassine's shot 20:48: zoomed at the valley's north end the camera saw past the
         // edge onto the black clear colour). A wide flat skirt under the map in a hazy land colour by season, and the clear
         // colour the same, so past the edge the land just fades on: never a void. Darker at night with the rest of the light.
@@ -199,7 +202,7 @@ namespace Hollowtide.World
                 if (sun != null) Destroy(sun.gameObject);
                 flashes = null;   // its lights were children: made again on the next landing
                 landingCircles.Clear();
-                volleyTowers.Clear(); volleyFlying.Clear(); volleyPool.Clear(); volleyKind = volleyProjectile = stoneVolleyProjectile = -2; StandIns.Clear(); enemyArrows.Clear(); enemyLoosed.Clear(); enemyArrowBatch = null; traps.Clear(); burntTraps.Clear(); trapBox = null; foreach (var bl in blockLooks.Values) if (bl.Root != null) Destroy(bl.Root.gameObject); blockLooks.Clear(); gateKind = filterKind = watcherKind = -2; ammoParts.Clear(); lastShotProj.Clear(); gridMesh = null; gridAt = new Vector2Int(int.MinValue, 0); volleyBox = null; stage = null; subject = null; stageCam = null; stageKind = null;
+                volleyTowers.Clear(); volleyFlying.Clear(); volleyPool.Clear(); volleyKind = volleyProjectile = stoneVolleyProjectile = -2; StandIns.Clear(); enemyArrows.Clear(); enemyLoosed.Clear(); enemyArrowBatch = null; traps.Clear(); burntTraps.Clear(); trapBox = null; foreach (var bl in blockLooks.Values) if (bl.Root != null) Destroy(bl.Root.gameObject); blockLooks.Clear(); gateKind = filterKind = watcherKind = -2; ammoParts.Clear(); lastShotProj.Clear(); gridMesh = null; gridAt = new Vector2Int(int.MinValue, 0); seasonTrees.Clear(); leaves.Clear(); leafBox = null; leafMat = null; leafStage = -1; leafShown = new Color(-1, 0, 0); volleyBox = null; stage = null; subject = null; stageCam = null; stageKind = null;
                 ready = false;
             }
             if (!ready)
@@ -338,6 +341,7 @@ namespace Hollowtide.World
                     ShowAmmoParts(cur);
                     PortraitStep();
                     BuildGrid();
+                    SeasonForest(cur);
                     Light(cur);
                     PropLayer.Pulse();   // the bone turrets' glow breathes
                     if (Follow) FollowAction(cur);
@@ -1337,7 +1341,10 @@ namespace Hollowtide.World
                 var (root, glow, tear, x, y) = riftLooks[i];
                 bool seen = FogRenderer.Off || FogRenderer.Known(s, x, y) || (i < s.RiftCount && s.RiftVisible[i]);
                 if (root.activeSelf != seen) root.SetActive(seen);
-                bool open = i >= s.RiftCount || s.RiftOpen[i];
+                // 18 Nov (easy mode): a rift asleep for the whole game is drawn closed and still: no tear, no glow, grey stone resting
+                // on the ground, no motes, no warning light, so the player sees it will never open.
+                bool dormant = i < s.RiftCount && s.RiftDormant[i];
+                bool open = (i >= s.RiftCount || s.RiftOpen[i]) && !dormant;
                 if (tear.activeSelf != open) { tear.SetActive(open); portalClosed = true; }
                 // A dark violet pool that breathes, not a flat sticker: low base, a soft glow pulse.
                 // From dusk (design, 10 Nov "the glowing side") the rift that attacks tonight glows strongly and
@@ -1355,6 +1362,7 @@ namespace Hollowtide.World
                     foreach (var (st, home, ph) in riftStones[i])
                     {
                         if (st == null) continue;
+                        if (dormant) { st.position = home + Vector3.down * 0.15f; st.rotation = Quaternion.Euler(8f * Mathf.Sin(ph), ph * 40f, 6f * Mathf.Cos(ph)); continue; }   // fallen, still
                         st.position = home + Vector3.up * (lift * 0.6f + Mathf.Sin(Time.time * (0.6f + lift * 0.6f) + ph) * 0.35f);
                         st.rotation = Quaternion.Euler(0f, Time.time * 12f + ph * 40f, Mathf.Sin(Time.time * 0.5f + ph) * 10f);
                     }
@@ -2009,7 +2017,20 @@ namespace Hollowtide.World
             var sunCol = Color.Lerp(Color.Lerp(nightSun, daySun, dayness), duskSun, duskness * 0.8f);
             sun.color = sunCol;
             sun.intensity = Mathf.Lerp(0.95f, 1.3f, dayness);   // 11 Nov: night is a cool colour mood, not darkness (was 0.75)
-            sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(25f, 55f, dayness), 35f + 70f * (1 - dayness), 0);
+            // 18 Nov (Yassine: the sun moves across the sky): by the sim's own clock (pause and speed follow), how far into the day or
+            // dusk we are: the sun rises in the east (warm, low), climbs to noon, sinks west, and dusk is its sunset, never under 14
+            // degrees so buildings stay readable; the night keeps the cool moon from the north. Its shadows turn and lengthen with it.
+            if (s.Phase != sunPhase) { sunPhase = s.Phase; sunPhaseLen = Mathf.Max(1f, s.SecondsLeftInPhase); }
+            sunPhaseLen = Mathf.Max(sunPhaseLen, s.SecondsLeftInPhase);
+            float through = Mathf.Clamp01(1f - s.SecondsLeftInPhase / sunPhaseLen);
+            float sunUp, sunAround; Color warm;
+            if (s.Phase == 0) { sunUp = Mathf.Lerp(16f, 58f, Mathf.Sin(through * Mathf.PI) * 0.85f + 0.15f * through); sunAround = Mathf.Lerp(-60f, 70f, through); warm = Color.Lerp(new Color(1f, 0.72f, 0.5f), Color.white, Mathf.Clamp01(through * 6f)); }
+            else if (s.Phase == 1) { sunUp = Mathf.Lerp(26f, 14f, through); sunAround = Mathf.Lerp(70f, 95f, through); warm = Color.Lerp(new Color(1f, 0.78f, 0.55f), new Color(1f, 0.55f, 0.32f), through); }
+            else { sunUp = 40f; sunAround = 160f; warm = Color.white; }
+            var sunWant = Quaternion.Euler(sunUp, sunAround, 0f);
+            sun.transform.rotation = Quaternion.Slerp(sun.transform.rotation, sunWant, 1f - Mathf.Exp(-3f * dt));
+            if (s.Phase != 2) sun.color = sunCol * warm;
+            SunHeight = sunUp; SunAround = sunAround;
             // 11 Nov (Yassine after night 6: "I couldn't follow what was happening"): the night ambient lifted so a big base
             // stays readable, still blue and cool (was 0.17, 0.21, 0.40).
             var amb = Color.Lerp(new Color(0.27f, 0.32f, 0.52f), new Color(0.36f, 0.4f, 0.47f), dayness);
@@ -2029,7 +2050,7 @@ namespace Hollowtide.World
             rig.Cam.backgroundColor = edge;
             // A painted ground keeps its own colours (the shader's snow whitens it in winter); the plain one is tinted.
             // Winter's white comes from the shader's patchy snow on every map now, so the ground keeps its own colour.
-            ground.SetColor("_BaseColor", (groundPainted ? Color.white : GrassSummer) * Mathf.Lerp(0.9f, 1.1f, dayness));   // 18 Nov: a brighter day (was 0.88 to 1)
+            ground.SetColor("_BaseColor", (groundPainted ? Color.white * new Color(0.94f, 1f, 0.94f) : GrassSummer) * Mathf.Lerp(0.88f, 1.02f, dayness));   // 18 Nov: a touch brighter by day, the painted ground nudged from yellow toward green
         }
 
         // A flat skirt far wider than any view, a little under the map's ground so it never shows through it; lit by nothing
@@ -2271,7 +2292,7 @@ namespace Hollowtide.World
                     feelLevels[lv] = go; go.SetActive(false);
                 }
                 var at = feelFire[1] != null ? feelFire[1].position : root.position + Vector3.up * 2.7f;
-                gem = WorldKit.Box(root, at + Vector3.up * 0.6f, Quaternion.identity, new Vector3(0.35f, 0.55f, 0.35f), WorldKit.Flat(new Color(0.45f, 0.9f, 1f, 1f))).transform;
+                gem = WorldKit.Box(root, at + Vector3.up * 0.6f, Quaternion.identity, new Vector3(0.35f, 0.55f, 0.35f), WorldKit.Flat(new Color(0.45f, 0.9f, 1f, 1f) * 2.2f)).transform;   // brighter than 1: it blooms (the look pass)
                 light = MakeLight(at);
                 Debug.Log($"base look: feel's main base, bays {feelBays[1]?.Count ?? 0} on level 1");
                 return true;

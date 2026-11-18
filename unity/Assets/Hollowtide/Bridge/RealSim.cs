@@ -351,7 +351,7 @@ namespace Hollowtide.Bridge
             var mapData = MapData.FromJson(mapText, map);
             mapHash = SaveSlot.MapHash(mapText);
             bool web = caps.TicksPerFrame <= 2;
-            var options = new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop", Tutorial = UiGameBridge.TutorialRun, GuidedId = UiGameBridge.TutorialRun ? UiGameBridge.GuidedRunId : null, CrowdSpacingScale = CrowdSpacing };
+            var options = new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop", Tutorial = UiGameBridge.TutorialRun, GuidedId = UiGameBridge.TutorialRun ? UiGameBridge.GuidedRunId : null, CrowdSpacingScale = CrowdSpacing, Difficulty = UiGameBridge.Difficulty };   // 18 Nov (ui 45d9488a): easy or normal, from the start menu
             if (TournamentNights) options.ExtraNights = Math.Max(0, 12 - GameContent.Build(ContentSet.FromJson(files), MaxRing, web ? "web" : "desktop").Calendar.TotalNights);   // the tournament's length (sim c317db1)
             keptMap = mapData; keptFiles = files; keptOptions = options;
             bool resumed = false;

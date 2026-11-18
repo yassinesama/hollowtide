@@ -37,6 +37,13 @@ namespace Hollowtide.World
             return m;
         }
 
+        static Material glow;
+        public static Material Glow()
+        {
+            if (glow == null) glow = WorldKit.Toon(Color.white, Picture("oak_palette"), 0f, new Color(1.9f, 1.25f, 0.6f));
+            return glow;
+        }
+
         // A tread material: the slats picture, repeating along the belt.
         public static Material Tread()
         {
@@ -60,8 +67,11 @@ namespace Hollowtide.World
             {
                 // A tread: named _tread, or made in content's tread material (the junction's _in and _out arms).
                 bool isTread = tread != null && (r.name.EndsWith("_tread") || (r.name.Contains("_arm_") && (r.name.EndsWith("_in") || r.name.EndsWith("_out"))) || (r.sharedMaterial != null && r.sharedMaterial.name.StartsWith("oak_tread")));
-                var mats = new Material[r.sharedMaterials.Length];
-                for (int i = 0; i < mats.Length; i++) mats[i] = isTread ? tread : mat;
+                var src = r.sharedMaterials;
+                var mats = new Material[src.Length];
+                // 18 Nov (feel 27daa225): faces made in feel's "glow" material (flames, lit windows, lanterns) take the glow, warm and
+                // brighter than 1, so the look pass's bloom catches them.
+                for (int i = 0; i < mats.Length; i++) mats[i] = isTread ? tread : src[i] != null && src[i].name.StartsWith("glow") ? Glow() : mat;
                 r.sharedMaterials = mats;
             }
             return go;

@@ -84,7 +84,7 @@ namespace Hollowtide.Bridge
                 // drifts from shift-sim's replay: {"seed": 1, "map": "first.json", "ring": 0}.
                 // guided: which guided game ran, so a replay plays the same one. "build": "quick" marks a Mono run (make quick, 13 Nov
                 // evening): Mono rounds decimals its own way, so a headless replay of its log may drift from what he saw.
-                var header = JObject.Parse(Hollowtide.Game.CommandLog.Header(seed, name + ".json", ring, tutorial, false, guided, rules));
+                var header = JObject.Parse(Hollowtide.Game.CommandLog.Header(seed, name + ".json", ring, tutorial, false, guided, rules, UiGameBridge.Difficulty));
                 if (!ReplayStore.ExactBuild) header["build"] = "quick";
                 log.writer.WriteLine(header.ToString(Formatting.None));
                 UnityEngine.Debug.Log("run log: " + log.Path);

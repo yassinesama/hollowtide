@@ -107,6 +107,8 @@ namespace Hollowtide.World
                 "uiscreens" => UiScreensScene(),
                 "baselevels" => BaseLevelsScene(),
                 "looks" => LooksScene(),
+                "seasons" => SeasonsScene(),
+                "easyrift" => EasyRiftScene(),
                 "dusk" => DuskScene(),
                 "beltlab" => BeltLabScene(),
                 "beltdrag" => BeltDragScene(),
@@ -4576,6 +4578,25 @@ namespace Hollowtide.World
                 }
             }
             LookGrade.Set(true);
+            // 18 Nov (the moving sun): the same view at sunrise (a day's first moments), morning, noon and sunset (dusk past its half),
+            // the sim fast forwarded to each point (Advance), then 1.5 s of frames for the light to ease there.
+            IEnumerator Jump(float into)
+            {
+                int ticks = Mathf.Max(0, Mathf.RoundToInt(Cur.SecondsLeftInPhase * into * 20f));
+                bool d = false; runner.SetSpeed(0); runner.Advance(ticks, () => d = true);
+                while (!d) yield return null;
+                runner.SetSpeed(1);
+                yield return new WaitForSeconds(1.5f);
+            }
+            var wgs = WorldGame.Current; var sunSaid = new List<string>();
+            IEnumerator SunShot(string name) { sunSaid.Add($"{name} {wgs.SunHeight:F0} up, {wgs.SunAround:F0} round"); ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "sun-" + name + ".png")); yield return new WaitForEndOfFrame(); yield return null; }
+            Send(new DebugSetPhase { phase = "Day" }, "day"); yield return new WaitForSeconds(1.5f);
+            yield return SunShot("1-sunrise");
+            yield return Jump(0.2f); yield return SunShot("2-morning");
+            yield return Jump(0.4f); yield return SunShot("3-noon");
+            Send(new DebugSetPhase { phase = "Dusk" }, "dusk"); yield return new WaitForSeconds(0.5f);
+            yield return Jump(0.6f); yield return SunShot("4-sunset");
+            Debug.Log($"parade {scene}: the sun: {string.Join("; ", sunSaid)}");
             // The faint build grid, only while a placing tool is in hand: the belt tool picked, by day.
             Send(new DebugSetPhase { phase = "Day" }, "day");
             yield return new WaitForSeconds(3f);
@@ -4587,6 +4608,56 @@ namespace Hollowtide.World
             yield return new WaitForEndOfFrame(); yield return null;
             Check("the build grid shows while placing", gridOn, $"grid shown {gridOn}");
             Check("the abbey pictured with the finishing look off and on, by day and night", System.IO.Directory.GetFiles(dir, "*.png").Length >= 3, dir);
+        }
+
+        // 18 Nov (feel 50e04560's trees): the abbey's forest through the year, the same view: summer, early autumn (yellowing), late
+        // autumn (orange, thinning, leaves on the ground and falling), winter (bare). The season's progress is set for the picture.
+        IEnumerator SeasonsScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/seasons" : "../../../../Logs/seasons");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            // The view: the forest nearest the fire.
+            var wg = WorldGame.Current;
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(Cur.HearthX + 12f, Cur.HearthY + 10f), 26f); }
+            var said = new List<string>();
+            foreach (var (season, p, file) in new[] { ("Summer", 0.5f, "1-summer"), ("Autumn", 0.3f, "2-autumn-early"), ("Autumn", 0.8f, "3-autumn-late"), ("Winter", 0.3f, "4-winter") })
+            {
+                Send(new DebugSetSeason { season = season }, season);
+                WorldGame.SeasonProgressShown = p;
+                yield return new WaitForSeconds(2.5f);
+                said.Add($"{file}: bare {wg.SeasonTreesBare}");
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file + ".png"));
+                yield return new WaitForEndOfFrame(); yield return null;
+            }
+            WorldGame.SeasonProgressShown = -1f;
+            Check("the forest through the seasons pictured", System.IO.Directory.GetFiles(dir, "*.png").Length >= 4, string.Join(", ", said));
+        }
+
+        // 18 Nov (easy mode, sim 519582d1): a new abbey game on easy; a rift asleep for the game is drawn closed and still, pictured.
+        // When content has not marked any rift "easy" yet, none sleeps and the picture says so.
+        IEnumerator EasyRiftScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/easyrift" : "../../../../Logs/easyrift");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            int run0 = runner.RunNumber; bool started = false;
+            ui.StartGame("play@easy", () => started = true);
+            yield return WaitFor(() => started && runner.RunNumber != run0 && WorldGame.Current != null && Cur != null && Cur.Tick > 5, 30f);
+            yield return new WaitForSeconds(2f);
+            int sleeping = -1; for (int i = 0; i < Cur.RiftCount; i++) if (Cur.RiftDormant[i]) { sleeping = i; break; }
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (sleeping >= 0 && rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(runner.Map.Rifts[sleeping].x, runner.Map.Rifts[sleeping].y), 24f); }
+            yield return new WaitForSeconds(1.5f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-easy-sleeping-rift.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            Check("easy mode: a sleeping rift is drawn closed", Cur.Difficulty == "easy",
+                  $"difficulty {Cur.Difficulty}, ui says {ui.State.difficulty}; {(sleeping >= 0 ? $"rift {sleeping} sleeps" : "no rift sleeps: content has not marked one easy yet, so easy plays like normal")}");
         }
 
         IEnumerator RestartScene()

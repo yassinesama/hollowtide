@@ -206,6 +206,8 @@ namespace Hollowtide.World
                 t.SetParent(parent, false);
                 t.position = WorldKit.ToWorld(px, py);
                 t.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
+                // 18 Nov: feel's own trees (tree_conifer, tree_leafy) with leaves that turn by season, when they are in the art table.
+                if (FeelTree(t, size * 1.05f, rng) != null) { tall.Add(t); return; }
                 int k = rng.Next(models.Length);
                 // Measured across, so the crown never spreads past the cell.
                 var tree = WorldKit.Model(t, models[k], hexTex, new Color(0.75f, 0.85f, 0.75f), size * 1.05f);

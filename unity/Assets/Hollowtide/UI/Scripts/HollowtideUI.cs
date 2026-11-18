@@ -1580,6 +1580,18 @@ namespace Hollowtide.UI
 
         // Edit mode: the selected building comes up as a ghost (R turns it), a click drops it with
         // the game's MoveBuilding, Escape or right click puts it back where it was.
+        // Where the selected building or unit stands on the map, null when nothing is selected (18 Nov, world: the tall base
+        // turns see-through when it hides it). World's bridge sets WorldGame.SelectedAt = ui.SelectedAt once at start.
+        public Vector2? SelectedAt()
+        {
+            var s = Game?.State;
+            if (s == null || selection == null || selection.SelectedId == 0) return null;
+            int id = selection.SelectedId;
+            if (selection.SelectedIsUnit) { for (int i = 0; i < s.unitCount; i++) if (s.units[i].id == id) return s.units[i].pos; return null; }
+            foreach (var b in s.buildings) if (b.id == id) return b.pos;
+            return null;
+        }
+
         // E picks the selected building up when one is selected and no tool is in hand; otherwise it
         // stays the camera's turn key (the camera checks this before turning).
         public bool EditKeyTaken => Placement != null && !Placement.Active && ((selection != null && selection.SelectedId != 0 && !selection.SelectedIsUnit) || GroupHasBuildings);

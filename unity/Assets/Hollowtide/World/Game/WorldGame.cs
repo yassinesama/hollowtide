@@ -1927,7 +1927,9 @@ namespace Hollowtide.World
             float arc = name == "rock" ? 5f : name.Contains("Pot") ? 4f : name.Contains("rrow") ? 2.5f : 0.6f;
             // 18 Nov (feel 46e8e0b2): a projectile with a model file of its own name (Art/Feel/missiles: arrow, stoneArrow, ironArrow,
             // bolt, stoneBolt, ironBolt) is drawn from it, tip at its origin, flying point first. Volleys draw their own twelve arrows.
-            if (!name.Contains("olley") && name != "fireArrow" && ModelShot(name, name.Contains("olt") ? 30f : 18f, name.Contains("olt") ? 1f : arc) is ProjectileRenderer.Look own) return own;
+            // feel 2beeebdc: the catapult's rock from its own file, tumbling, keeping its high throw and its dust trail.
+            if (name == "rock" && ModelShot("rock", 14f, arc) is ProjectileRenderer.Look rk) { rk.ArcOfThrow = 0.25f; rk.Trail = trail; rk.Spin = 1.3f; return rk; }
+            if (!name.Contains("olley") && name != "fireArrow" && name != "rock" && ModelShot(name, name.Contains("olt") ? 30f : 18f, name.Contains("olt") ? 1f : arc) is ProjectileRenderer.Look own) return own;
             if (name.Contains("rrow") && arrow != null)
                 return new ProjectileRenderer.Look { Mesh = arrow, Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * 1.4f, Turn = Quaternion.Euler(90, 0, 0), Speed = 18f, Arc = arc, Trail = name == "fireArrow" ? null : trail, Light = light, Fireball = name == "fireArrow" ? 0.35f : 0f };
             // 17 Nov (Yassine's new ballista, feel's ballista_bolt.glb): the bolt is its own wooden model, tip at its origin and the

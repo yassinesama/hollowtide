@@ -1622,7 +1622,9 @@ namespace Hollowtide.Bridge
                 int fi = s.BuildingFilterItem[i];
                 b.filterItem = fi >= 0 ? Name(sim.ItemNames, fi) : null;
                 b.filterSide = fi >= 0 || (b.kind == "belt_filter") ? s.BuildingFilterSide[i] : -1;
-                b.signalOn = s.BuildingSignalOn[i];   // the level decides; the old stone flag must not make a fresh tower read as stone (22:42 build: iron offered first)
+                b.signalOn = s.BuildingSignalOn[i];
+                b.outLinked = s.BuildingOutLinked[i];     // 18 Nov (sim 16425442, ui dd44877e): a gate or filter whose front leads nowhere
+                b.watchesBelt = s.BuildingWatchesBelt[i]; // a watcher with no belt in front of it   // the level decides; the old stone flag must not make a fresh tower read as stone (22:42 build: iron offered first)
                 if (b.kind != null && b.level < 3) AddUpgradeCost(b.kind, b.upgradeCost, b.level == 2);
 
                 b.progress = s.BuildingProgress[i];

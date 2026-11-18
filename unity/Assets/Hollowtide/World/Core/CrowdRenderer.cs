@@ -672,6 +672,7 @@ namespace Hollowtide.World
             public Color Light;                 // alpha 0: no light
             public float Fireball;              // >0: a camera-facing fire picture this wide with a tail (VFX brief 2a)
             public bool Hidden;                 // the mesh is not drawn (the flame cone draws itself)
+            public float Spin;                  // 18 Nov (feel's rock): whole turns over its flight, tumbling about a sideways axis
         }
         public GroundMarks Marks;
         public readonly List<Look> Looks = new List<Look>();
@@ -849,7 +850,7 @@ namespace Hollowtide.World
                 }
                 if (Launched != null && launched.Add((cur.ProjSource[i], new Vector2(sx, sy)))) Launched(cur.ProjSource[i], hasMuzzle, muzzle, pos, done);
                 Drawn?.Invoke(cur.ProjSource[i], new Vector2(sx, sy), pos, t);
-                if (!look.Hidden) batches[k].Add(Matrix4x4.TRS(pos, Quaternion.LookRotation(along) * look.Turn, look.Scale));
+                if (!look.Hidden) batches[k].Add(Matrix4x4.TRS(pos, Quaternion.LookRotation(along) * look.Turn * (look.Spin != 0f ? Quaternion.Euler(t * look.Spin * 360f + i * 47f, i * 31f, 0f) : Quaternion.identity), look.Scale));
                 if (look.Fireball > 0f && Marks != null)
                 {
                     // White-yellow ball, a tail of six of the same picture behind it, smaller and fainter,

@@ -149,6 +149,7 @@ MonoBehaviour:
   - bolt
   - ironArrow
   - ironBolt
+  - rock
   - stoneArrow
   - stoneBolt
   - stoneVolley
@@ -158,17 +159,22 @@ MonoBehaviour:
   - arrow_tower_stone
   - ballista_mast_iron
   - ballista_mast_stone
+  - belt_filter
+  - belt_gate
   - belt_switch_left
   - belt_switch_right
   - catapult
   - catapult_iron
   - catapult_stone
   - lever
+  - point_maker
   - stake_trap
+  - stick_maker
   - volley_arrow
   - volley_tower
   - volley_tower_iron
   - volley_tower_stone
+  - watcher
   Models:
   - {fileID: 8771091787928289351, guid: 618330215729f46fbbe4fbeaefdc0743, type: 3}
   - {fileID: 8771091787928289351, guid: ddcc2f114536d4638b51ac030a184b85, type: 3}
@@ -306,6 +312,7 @@ MonoBehaviour:
   - {fileID: -6046463965933951766, guid: 655591f4610d84d6eacc8db33eeda6b5, type: 3}
   - {fileID: 134521327237484658, guid: cc24666219e254de5903df2a6bb84e54, type: 3}
   - {fileID: 7073467403737373971, guid: b59b08de5126c43d9866ca27ed84de2b, type: 3}
+  - {fileID: -6957742629394534362, guid: 7cf4e159d10524f179b4dadc0b0307f3, type: 3}
   - {fileID: -6866998425230396413, guid: c376130ff01594dc4a7ecddfade35a7a, type: 3}
   - {fileID: 2278102541468797422, guid: b58301735cf2441de82dd0ea45818e5f, type: 3}
   - {fileID: 5941888661512607270, guid: 55bd92ac30d0844a284c479879af9d8c, type: 3}
@@ -315,17 +322,22 @@ MonoBehaviour:
   - {fileID: 8771091787928289351, guid: 6d77984c8df184d2e80509661af9af02, type: 3}
   - {fileID: 8771091787928289351, guid: e1178ea2d6c74448fa58890fc819ab1e, type: 3}
   - {fileID: 8771091787928289351, guid: b14881f6d0bbc4be5911f5c0ff420464, type: 3}
+  - {fileID: 8771091787928289351, guid: f39c5572b710c4fdb95fd1560ef1cba9, type: 3}
+  - {fileID: 8771091787928289351, guid: 2f3ed6af744ff46dcaacee95597f151e, type: 3}
   - {fileID: 8771091787928289351, guid: 756889ba8b0f141ff8aba2f1935e3f19, type: 3}
   - {fileID: 8771091787928289351, guid: 5ad812e59fa864797995c82f3b5a3908, type: 3}
   - {fileID: 8771091787928289351, guid: e77b059e2a70e42b0be1d7122bf94f7b, type: 3}
   - {fileID: 8771091787928289351, guid: b54f59c98fd6440fa85f27d5ae8d0a36, type: 3}
   - {fileID: 8771091787928289351, guid: 546dd3dda878f4505b12bccfe61038ca, type: 3}
   - {fileID: 8771091787928289351, guid: 7d330c13851ed4c49a1ab5f3e50e80d7, type: 3}
+  - {fileID: 8771091787928289351, guid: ce43bdb054490445ea788fdb9667fe57, type: 3}
   - {fileID: -8760524164373673296, guid: f0b30421f20e842fe8f68d0b52865341, type: 3}
+  - {fileID: 8771091787928289351, guid: 7e35def7ed02d460cb62874fac6586a3, type: 3}
   - {fileID: -6368772116636971339, guid: ec7d672272801498fa74e4733ec8dafd, type: 3}
   - {fileID: 8771091787928289351, guid: 7b32a3b973d3f4f4f8e6311813e248bc, type: 3}
   - {fileID: 8771091787928289351, guid: 7149c956f40a74c648f2b66e9d958421, type: 3}
   - {fileID: 8771091787928289351, guid: 2ec10078df9c94a68a4dfcc0aa815dae, type: 3}
+  - {fileID: 8771091787928289351, guid: ef403dbad802449e9bac30adcd5658de, type: 3}
   TextureNames:
   - bone_dragon
   - bone_hound
@@ -419,6 +431,7 @@ MonoBehaviour:
   - bolt
   - ironArrow
   - ironBolt
+  - rock
   - stoneArrow
   - stoneBolt
   - stoneVolley
@@ -428,17 +441,22 @@ MonoBehaviour:
   - arrow_tower_stone
   - ballista_mast_iron
   - ballista_mast_stone
+  - belt_filter
+  - belt_gate
   - belt_switch_left
   - belt_switch_right
   - catapult
   - catapult_iron
   - catapult_stone
   - lever
+  - point_maker
   - stake_trap
+  - stick_maker
   - volley_arrow
   - volley_tower
   - volley_tower_iron
   - volley_tower_stone
+  - watcher
   Textures:
   - {fileID: -4491038712689858836, guid: 618330215729f46fbbe4fbeaefdc0743, type: 3}
   - {fileID: -4491038712689858836, guid: ddcc2f114536d4638b51ac030a184b85, type: 3}
@@ -532,6 +550,7 @@ MonoBehaviour:
   - {fileID: 1889088186296702588, guid: 655591f4610d84d6eacc8db33eeda6b5, type: 3}
   - {fileID: 1889088186296702588, guid: cc24666219e254de5903df2a6bb84e54, type: 3}
   - {fileID: 1889088186296702588, guid: b59b08de5126c43d9866ca27ed84de2b, type: 3}
+  - {fileID: 1889088186296702588, guid: 7cf4e159d10524f179b4dadc0b0307f3, type: 3}
   - {fileID: 1889088186296702588, guid: c376130ff01594dc4a7ecddfade35a7a, type: 3}
   - {fileID: 1889088186296702588, guid: b58301735cf2441de82dd0ea45818e5f, type: 3}
   - {fileID: 1889088186296702588, guid: 55bd92ac30d0844a284c479879af9d8c, type: 3}
@@ -541,17 +560,22 @@ MonoBehaviour:
   - {fileID: 1889088186296702588, guid: 6d77984c8df184d2e80509661af9af02, type: 3}
   - {fileID: 1889088186296702588, guid: e1178ea2d6c74448fa58890fc819ab1e, type: 3}
   - {fileID: 1889088186296702588, guid: b14881f6d0bbc4be5911f5c0ff420464, type: 3}
+  - {fileID: 1889088186296702588, guid: f39c5572b710c4fdb95fd1560ef1cba9, type: 3}
+  - {fileID: 1889088186296702588, guid: 2f3ed6af744ff46dcaacee95597f151e, type: 3}
   - {fileID: 1889088186296702588, guid: 756889ba8b0f141ff8aba2f1935e3f19, type: 3}
   - {fileID: 1889088186296702588, guid: 5ad812e59fa864797995c82f3b5a3908, type: 3}
   - {fileID: 1889088186296702588, guid: e77b059e2a70e42b0be1d7122bf94f7b, type: 3}
   - {fileID: 1889088186296702588, guid: b54f59c98fd6440fa85f27d5ae8d0a36, type: 3}
   - {fileID: 1889088186296702588, guid: 546dd3dda878f4505b12bccfe61038ca, type: 3}
   - {fileID: 1889088186296702588, guid: 7d330c13851ed4c49a1ab5f3e50e80d7, type: 3}
+  - {fileID: 1889088186296702588, guid: ce43bdb054490445ea788fdb9667fe57, type: 3}
   - {fileID: 1889088186296702588, guid: f0b30421f20e842fe8f68d0b52865341, type: 3}
+  - {fileID: 1889088186296702588, guid: 7e35def7ed02d460cb62874fac6586a3, type: 3}
   - {fileID: 1889088186296702588, guid: ec7d672272801498fa74e4733ec8dafd, type: 3}
   - {fileID: 1889088186296702588, guid: 7b32a3b973d3f4f4f8e6311813e248bc, type: 3}
   - {fileID: 1889088186296702588, guid: 7149c956f40a74c648f2b66e9d958421, type: 3}
   - {fileID: 1889088186296702588, guid: 2ec10078df9c94a68a4dfcc0aa815dae, type: 3}
+  - {fileID: 1889088186296702588, guid: ef403dbad802449e9bac30adcd5658de, type: 3}
   ClipNames:
   - alert_breach.ogg
   - alert_edge_1.ogg

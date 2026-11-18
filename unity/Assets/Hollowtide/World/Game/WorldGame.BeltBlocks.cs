@@ -11,7 +11,9 @@ namespace Hollowtide.World
     // - watcher: a lamp on top, lit warm when ON (the belt in front of it is empty), dark when OFF.
     public sealed partial class WorldGame
     {
-        sealed class BlockLook { public Transform Root, Bar, Arrow, Picture, Lamp; public Renderer BarMesh; public int Kind; public string Item; public bool? Open, On; }
+        sealed class BlockLook { public Transform Root, Bar, Arrow, Picture, Lamp; public Renderer BarMesh;
+            // 18 Nov (feel ead27d52): the model's own parts, when it has them; then no stand-in parts are made.
+            public Transform Model, Shut, OpenBar, LampShut, LampOpen, ChuteL, ChuteR, LampOn, LampOff; public bool Feel; public int Side = -2; public int Kind; public string Item; public bool? Open, On; }
         readonly Dictionary<int, BlockLook> blockLooks = new Dictionary<int, BlockLook>();
         readonly HashSet<int> blockSeen = new HashSet<int>();
         Material barShut, barOpen, arrowMat, lampOn, lampOff;
@@ -40,11 +42,57 @@ namespace Hollowtide.World
                 if (kind != gateKind && kind != filterKind && kind != watcherKind) continue;
                 int id = cur.BuildingId[i];
                 blockSeen.Add(id);
-                if (!blockLooks.TryGetValue(id, out var look) || look.Kind != kind) { if (look != null) Destroy(look.Root.gameObject); look = MakeBlock(kind); blockLooks[id] = look; }
+                blockLooks.TryGetValue(id, out var look);
+                var bRoot = buildings.Find(id);
+                var bModel = bRoot != null && bRoot.childCount > 0 ? bRoot.GetChild(0) : null;
+                if (look != null && look.Feel && look.Model != bModel) { if (look.Root != null) Destroy(look.Root.gameObject); look = null; blockLooks.Remove(id); }
+                if (!blockLooks.TryGetValue(id, out look) || look.Kind != kind) { if (look != null) Destroy(look.Root.gameObject); look = FeelBlock(kind, bModel) ?? MakeBlock(kind); blockLooks[id] = look; }
                 look.Root.position = WorldKit.ToWorld(cur.BuildingX[i], cur.BuildingY[i]);
                 look.Root.rotation = Quaternion.Euler(0f, cur.BuildingRotation[i], 0f);
                 bool seen = FogRenderer.Revealed(cur, cur.BuildingX[i], cur.BuildingY[i]);
                 if (look.Root.gameObject.activeSelf != seen) look.Root.gameObject.SetActive(seen);
+                if (look.Feel)
+                {
+                    if (kind == gateKind)
+                    {
+                        bool open = cur.BuildingGateOpen[i];
+                        if (look.Open != open)
+                        {
+                            look.Open = open;
+                            if (look.Bar != null) look.Bar.localRotation = open ? Quaternion.Euler(0f, 0f, 75f) : Quaternion.identity;
+                            Show(look.Shut, !open); Show(look.OpenBar, open); Show(look.LampShut, !open); Show(look.LampOpen, open);
+                        }
+                        if (open) GatesOpenDrawn++; else GatesShutDrawn++;
+                    }
+                    else if (kind == filterKind)
+                    {
+                        int item = cur.BuildingFilterItem[i], side = cur.BuildingFilterSide[i];
+                        if (look.Arrow != null) look.Arrow.rotation = Quaternion.Euler(0f, side * 90f, 0f);
+                        if (look.Side != side || item < 0)
+                        {
+                            look.Side = side;
+                            // The side relative to the block's own front (+z): 90 its right (+x), 270 its left; straight on, no chute.
+                            int rel = item < 0 ? 0 : ((side * 90 - cur.BuildingRotation[i]) % 360 + 360) % 360;
+                            Show(look.ChuteR, rel == 90); Show(look.ChuteL, rel == 270);
+                        }
+                        string name = item >= 0 && item < runner.Sim.ItemNames.Count ? runner.Sim.ItemNames[item] : null;
+                        if (name != look.Item && look.Picture != null)
+                        {
+                            look.Item = name;
+                            var tex = name != null ? Resources.Load<Texture2D>("Icons/Items/" + name) : null;
+                            look.Picture.gameObject.SetActive(tex != null);
+                            if (tex != null) look.Picture.GetComponent<Renderer>().sharedMaterial = WorldKit.Toon(Color.white, tex, 1f, new Color(0.6f, 0.6f, 0.6f));
+                        }
+                        FiltersDrawn++;
+                    }
+                    else
+                    {
+                        bool on = cur.BuildingSignalOn[i];
+                        if (look.On != on) { look.On = on; Show(look.LampOn, on); Show(look.LampOff, !on); }
+                        if (on) WatchersLitDrawn++; else WatchersDarkDrawn++;
+                    }
+                    continue;
+                }
                 if (kind == gateKind)
                 {
                     bool open = cur.BuildingGateOpen[i];
@@ -85,6 +133,28 @@ namespace Hollowtide.World
                 foreach (var kv in blockLooks) if (!blockSeen.Contains(kv.Key)) gone.Add(kv.Key);
                 foreach (var id in gone) { Destroy(blockLooks[id].Root.gameObject); blockLooks.Remove(id); }
             }
+        }
+
+        // feel's model, when it has its parts: switched in place. The filter's picture is a quad made on the sign's anchor.
+        BlockLook FeelBlock(int kind, Transform model)
+        {
+            if (model == null) return null;
+            Transform F(string n) => Deepest(model, n);
+            var look = new BlockLook { Kind = kind, Model = model, Feel = true };
+            if (kind == gateKind) { look.Bar = F("belt_gate_bar"); look.Shut = F("belt_gate_bar_shut"); look.OpenBar = F("belt_gate_bar_open"); look.LampShut = F("belt_gate_lamp_shut"); look.LampOpen = F("belt_gate_lamp_open"); if (look.Bar == null || look.Shut == null) return null; }
+            else if (kind == filterKind)
+            {
+                look.Arrow = F("belt_filter_arrow"); look.ChuteL = F("belt_filter_chute_left"); look.ChuteR = F("belt_filter_chute_right");
+                var anchor = F("belt_filter_picture");
+                if (look.Arrow == null || anchor == null) return null;
+                var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(q.GetComponent<Collider>());
+                q.name = "filter item"; q.transform.SetParent(anchor, false); q.transform.localScale = Vector3.one * 0.5f;
+                q.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);   // the board faces -z
+                q.SetActive(false); look.Picture = q.transform;
+            }
+            else { look.LampOn = F("watcher_lamp_on"); look.LampOff = F("watcher_lamp_off"); if (look.LampOn == null || look.LampOff == null) return null; }
+            look.Root = new GameObject("belt block (feel)").transform; look.Root.SetParent(transform, false);   // a holder, so the cleanup stays one rule
+            return look;
         }
 
         BlockLook MakeBlock(int kind)

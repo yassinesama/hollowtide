@@ -330,8 +330,21 @@ quick-steps:
 	bash unity/tools/sim_guard.sh $(SIM_EXPECT)   # 16 Nov: says the sim it holds; SIM_EXPECT=<commit> refuses any other
 	bash unity/tools/last_good.sh keep $(UPROJ)/build/mac-mono
 	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.MacMono -logFile $(ULOGS)/build-mac-mono.log
+	python3 -I unity/tools/mac_smoke.py --quick $(UPROJ)/build/mac-mono/Hollowtide.app
+	bash unity/tools/last_good.sh passed $(UPROJ)/build/mac-mono quick
+
+# The whole proof with every pictured scene (18 Nov: quick is the default, full only when design asks, before a build is
+# shared or about once a day).
+.PHONY: full full-steps
+full: quiet
+	$(LOCKED) $(MAKE) --no-print-directory full-steps
+
+full-steps:
+	bash unity/tools/sim_guard.sh $(SIM_EXPECT)
+	bash unity/tools/last_good.sh keep $(UPROJ)/build/mac-mono
+	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.MacMono -logFile $(ULOGS)/build-mac-mono.log
 	python3 -I unity/tools/mac_smoke.py $(UPROJ)/build/mac-mono/Hollowtide.app
-	bash unity/tools/last_good.sh passed $(UPROJ)/build/mac-mono
+	bash unity/tools/last_good.sh passed $(UPROJ)/build/mac-mono full
 
 play-quick:
 	bash tools/one-game.sh

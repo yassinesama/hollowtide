@@ -99,7 +99,12 @@ namespace Hollowtide.UI
             cells.Add(b.gameObject);
         }
 
-        void Portrait(string kind) => portrait.texture = UiPortrait.Of?.Invoke(kind);
+        // A RawImage's colour multiplies its picture: white with a picture, the dark stage colour for the empty frame (18 Nov).
+        void Portrait(string kind)
+        {
+            portrait.texture = UiPortrait.Of?.Invoke(kind);
+            portrait.color = portrait.texture != null ? Color.white : new Color(0.16f, 0.13f, 0.1f);
+        }
 
         void ShowEnemy(string kind)
         {

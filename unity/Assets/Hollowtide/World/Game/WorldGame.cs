@@ -174,7 +174,7 @@ namespace Hollowtide.World
         static readonly Color AutumnTint = new Color(1.35f, 0.72f, 0.32f);
         int leavesTinted = -1;
 
-        static readonly Color GrassSummer = new Color(0.3f, 0.5f, 0.2f);
+        static readonly Color GrassSummer = new Color(0.36f, 0.6f, 0.24f);   // 18 Nov: brighter, cleaner (was 0.3, 0.5, 0.2)
         // The land past the map's edges (13 Nov, Yassine's shot 20:48: zoomed at the valley's north end the camera saw past the
         // edge onto the black clear colour). A wide flat skirt under the map in a hazy land colour by season, and the clear
         // colour the same, so past the edge the land just fades on: never a void. Darker at night with the rest of the light.
@@ -199,7 +199,7 @@ namespace Hollowtide.World
                 if (sun != null) Destroy(sun.gameObject);
                 flashes = null;   // its lights were children: made again on the next landing
                 landingCircles.Clear();
-                volleyTowers.Clear(); volleyFlying.Clear(); volleyPool.Clear(); volleyKind = volleyProjectile = stoneVolleyProjectile = -2; StandIns.Clear(); enemyArrows.Clear(); enemyLoosed.Clear(); enemyArrowBatch = null; traps.Clear(); burntTraps.Clear(); trapBox = null; foreach (var bl in blockLooks.Values) if (bl.Root != null) Destroy(bl.Root.gameObject); blockLooks.Clear(); gateKind = filterKind = watcherKind = -2; ammoParts.Clear(); lastShotProj.Clear(); volleyBox = null; stage = null; subject = null; stageCam = null; stageKind = null;
+                volleyTowers.Clear(); volleyFlying.Clear(); volleyPool.Clear(); volleyKind = volleyProjectile = stoneVolleyProjectile = -2; StandIns.Clear(); enemyArrows.Clear(); enemyLoosed.Clear(); enemyArrowBatch = null; traps.Clear(); burntTraps.Clear(); trapBox = null; foreach (var bl in blockLooks.Values) if (bl.Root != null) Destroy(bl.Root.gameObject); blockLooks.Clear(); gateKind = filterKind = watcherKind = -2; ammoParts.Clear(); lastShotProj.Clear(); gridMesh = null; gridAt = new Vector2Int(int.MinValue, 0); volleyBox = null; stage = null; subject = null; stageCam = null; stageKind = null;
                 ready = false;
             }
             if (!ready)
@@ -337,6 +337,7 @@ namespace Hollowtide.World
                     BeltBlocks(cur);
                     ShowAmmoParts(cur);
                     PortraitStep();
+                    BuildGrid();
                     Light(cur);
                     PropLayer.Pulse();   // the bone turrets' glow breathes
                     if (Follow) FollowAction(cur);
@@ -473,6 +474,7 @@ namespace Hollowtide.World
             var camGo = Camera.main != null ? Camera.main.gameObject : new GameObject("Main Camera") { tag = "MainCamera" };
             var cam = camGo.GetComponent<Camera>() ?? camGo.AddComponent<Camera>();
             cam.fieldOfView = 40f; cam.farClipPlane = 600f; cam.clearFlags = CameraClearFlags.SolidColor;
+            LookGrade.Make(cam);   // 18 Nov: the finishing pass (grading, bloom on fire), -switch look=0 off
             if (camGo.GetComponent<AudioListener>() == null) camGo.AddComponent<AudioListener>();
             rig = camGo.GetComponent<CameraRig>() ?? camGo.AddComponent<CameraRig>();
             // The replay viewer's "follow the hero" (13 Nov): the rig's own lock, read back every frame (a pan lets go of it).
@@ -2027,7 +2029,7 @@ namespace Hollowtide.World
             rig.Cam.backgroundColor = edge;
             // A painted ground keeps its own colours (the shader's snow whitens it in winter); the plain one is tinted.
             // Winter's white comes from the shader's patchy snow on every map now, so the ground keeps its own colour.
-            ground.SetColor("_BaseColor", (groundPainted ? Color.white : GrassSummer) * Mathf.Lerp(0.88f, 1f, dayness));
+            ground.SetColor("_BaseColor", (groundPainted ? Color.white : GrassSummer) * Mathf.Lerp(0.9f, 1.1f, dayness));   // 18 Nov: a brighter day (was 0.88 to 1)
         }
 
         // A flat skirt far wider than any view, a little under the map's ground so it never shows through it; lit by nothing

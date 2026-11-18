@@ -106,6 +106,7 @@ namespace Hollowtide.World
                 "towerlevels" => TowerLevelsScene(),
                 "uiscreens" => UiScreensScene(),
                 "baselevels" => BaseLevelsScene(),
+                "looks" => LooksScene(),
                 "dusk" => DuskScene(),
                 "beltlab" => BeltLabScene(),
                 "beltdrag" => BeltDragScene(),
@@ -4550,6 +4551,42 @@ namespace Hollowtide.World
             Debug.Log($"parade {scene}: a belt into a wall tile: {wallWhy ?? "no answer"} (the sim places it and refuses only the link); {ui.State.doors.Count} doors marked");
             Check("the main base at each level, a door open where the belt joins", beltWhy == "ok" && doors.TrueForAll(d => d >= 1),
                   $"belt {beltWhy}; doors open at levels 1 to 3: {string.Join(", ", doors)} (-1: the bought base, feel's model not in the art table)");
+        }
+
+        // 18 Nov (Yassine's reference pictures): the same abbey view by day, with the finishing look off, then on. Day and night.
+        IEnumerator LooksScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/looks" : "../../../../Logs/looks");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY + 2f), 30f); }
+            foreach (var phase in new[] { "Day", "Night" })
+            {
+                Send(new DebugSetPhase { phase = phase }, phase);
+                yield return new WaitForSeconds(4f);   // the light eases to the phase
+                foreach (bool on in new[] { false, true })
+                {
+                    LookGrade.Set(on);
+                    for (int f = 0; f < 5; f++) yield return null;
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{phase.ToLower()}-{(on ? "2-after" : "1-before")}.png"));
+                    yield return new WaitForEndOfFrame(); yield return null;
+                }
+            }
+            LookGrade.Set(true);
+            // The faint build grid, only while a placing tool is in hand: the belt tool picked, by day.
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            yield return new WaitForSeconds(3f);
+            var hudL = Object.FindFirstObjectByType<HollowtideUI>();
+            if (hudL != null) hudL.PickTool("lumber_camp");
+            for (int f = 0; f < 20; f++) yield return null;
+            bool gridOn = WorldGame.Current.GridShown;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "day-3-placing-grid.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            Check("the build grid shows while placing", gridOn, $"grid shown {gridOn}");
+            Check("the abbey pictured with the finishing look off and on, by day and night", System.IO.Directory.GetFiles(dir, "*.png").Length >= 3, dir);
         }
 
         IEnumerator RestartScene()

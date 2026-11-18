@@ -752,26 +752,39 @@ namespace Hollowtide.UI
         void LineFrame(UiInput input, Vector2 groundRaw, Vector2 p, IUiGame game)
         {
             var state = game.State;
-            // The belts' way while a belt tool is in hand (18 Nov: the planks have no painted arrows any more): a light arrow
-            // in the middle of each piece, pointing the way items ride. Nothing when no belt tool is held.
+            // The belts' way while a belt tool is in hand (18 Nov evening, Yassine: white arrows on every belt were "horrible"): only
+            // on the belt line under the pointer, a small thin chevron in the wood's own tone every 4 pieces. The drawn line: one at its end.
             if (Row.mode == PlaceMode.Belt)
+            {
+                flowPieces.Clear(); flowBelts.Clear();
                 foreach (var bl in state.belts)
+                    if (!bl.bridge && (bl.to - bl.from).sqrMagnitude > 0.0001f) { flowPieces.Add(new BeltFlowPlan.Piece(bl.from.x, bl.from.y, bl.to.x, bl.to.y)); flowBelts.Add(bl); }
+                int under = BeltFlowPlan.Under(flowPieces, groundRaw.x, groundRaw.y, Tile);
+                foreach (int i in BeltFlowPlan.Marked(BeltFlowPlan.Line(flowPieces, under), 4))
                 {
-                    var d = bl.to - bl.from;
-                    if (bl.bridge || d.sqrMagnitude < 0.0001f) continue;
-                    var dir = d.normalized;
-                    DrawSocketOn(ghost.Over, (bl.from + bl.to) / 2f - dir * (Tile / 2f), Tile, Angle(dir), false, FlowArrow, 0.9f, 0f);
+                    var bl = flowBelts[i];
+                    Chevron(ghost.Over, (bl.from + bl.to) / 2f, (bl.to - bl.from).normalized, FlowChevron);
                 }
-            // The base's doors while laying a belt (18 Nov, sim no_door): a gold arrow in at each door's outer edge.
-            if (Row.mode == PlaceMode.Belt && state.doors != null)
+                if ((Dragging || linePending) && pts.Count >= 2 && (pts[pts.Count - 1] - pts[pts.Count - 2]).sqrMagnitude > 0.0001f)
+                    Chevron(ghost.Over, pts[pts.Count - 1], (pts[pts.Count - 1] - pts[pts.Count - 2]).normalized, FlowChevron);
+            }
+            // The base's doors while laying a belt (18 Nov, sim no_door): a small thin gold arrow in at each door on the side of the base
+            // the pointer is near (18 Nov evening, Yassine: they were too big); the door a drag will end on alone when there is one.
+            if (Row.mode == PlaceMode.Belt && state.doors != null && state.doors.Count > 0)
+            {
+                var centre = Vector2.zero;
+                foreach (var d in state.doors) centre += d.pos;
+                centre /= state.doors.Count;
+                int near = SideMath.SideOf(groundRaw.x - centre.x, groundRaw.y - centre.y);
                 foreach (var d in state.doors)
                 {
+                    bool target = snapDoor.HasValue && (snapDoor.Value - d.pos).sqrMagnitude < 0.01f;
+                    if (snapDoor.HasValue ? !target : d.side != near) continue;
                     int a = SideMath.SimToAngle(d.side);
                     var dir = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
-                    float big = snapDoor.HasValue && (snapDoor.Value - d.pos).sqrMagnitude < 0.01f ? 2.2f : 1.4f;   // the door the drag will use
-                    DrawSocketOn(ghost.Over, d.pos - dir * (Tile / 2f), Tile, a, true, ArrowEdge, big, 0.2f);
-                    DrawSocketOn(ghost.Over, d.pos - dir * (Tile / 2f), Tile, a, true, FrontGold, big, 0f);
+                    DrawSocketOn(ghost.Over, d.pos - dir * (Tile / 2f), Tile, a, true, FrontGold, target ? 0.6f : 0.45f, 0f);
                 }
+            }
             if (ConfirmMode && confirmRequested)
             {
                 confirmRequested = false;
@@ -1216,7 +1229,19 @@ namespace Hollowtide.UI
         // A junction with a front (belt_overflow, 8 Nov): south at rotation 0, the side a maker gives out of, turned clockwise by R.
         bool HasFront => Row != null && BeltBlockPlan.TurnsWithR(Row.kind);   // the filter and the watcher too (17 Nov)
         public static readonly Color FrontGold = new Color(1f, 0.8f, 0.25f, 0.95f);
-        public static readonly Color FlowArrow = new Color(1f, 1f, 1f, 0.6f);   // the way a belt runs, while a belt tool is held
+        public static readonly Color FlowChevron = new Color(0.62f, 0.44f, 0.28f, 0.55f);   // the belt's wood, a little lighter: the way it runs
+        readonly List<BeltFlowPlan.Piece> flowPieces = new List<BeltFlowPlan.Piece>();
+        readonly List<UiBelt> flowBelts = new List<UiBelt>();
+
+        // A small thin chevron on the ground at c pointing along dir: the way a belt runs.
+        public static void Chevron(Ghost g, Vector2 c, Vector2 dir, Color col)
+        {
+            var side = new Vector2(-dir.y, dir.x) * 0.32f;
+            var back = -dir * 0.32f;
+            var tip = c + dir * 0.16f;
+            g.Bar(tip, tip + back + side, 0.09f, 0.12f, col);
+            g.Bar(tip, tip + back - side, 0.09f, 0.12f, col);
+        }
 
         static readonly Color ChangedGhost = new Color(0.75f, 1f, 0.75f, 0.4f);
         static readonly Color ReplaceGhost = new Color(1f, 0.8f, 0.25f, 0.55f);   // a line tile over a belt already there (13 Nov)

@@ -616,7 +616,7 @@ namespace Hollowtide.World
             // a model file of its own name in the art table (Art/Models or Art/Feel) and no look yet is drawn from that file. A new row
             // and its file need no line here.
             foreach (var k in sim.BuildingNames)
-                if (!string.IsNullOrEmpty(k) && !buildings.HasModel(k) && Oak.Has(k)) { string f = k; buildings.Makers[k] = root => Oak.Make(root, f); }
+                if (!string.IsNullOrEmpty(k) && !buildings.HasModel(k) && Oak.Has(k)) { string f = k; bool belt = k.StartsWith("belt_"); buildings.Makers[k] = root => belt ? Oak.Make(root, f, Oak.Tread()) : Oak.Make(root, f); }   // a belt block's _tread takes the belts' tread (feel, 18 Nov: with none it drew the palette)
             foreach (var kind in new List<string>(buildings.Makers.Keys))
             {
                 if (kind == "unloader" || kind.StartsWith("belt_") || kind == "hearthfire") continue;

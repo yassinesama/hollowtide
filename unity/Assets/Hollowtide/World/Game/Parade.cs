@@ -4256,40 +4256,41 @@ namespace Hollowtide.World
         // that adds it, then in FULL.
         IEnumerator FireWallScene()
         {
+            // 18 Nov, sim's layout (ArcherOrderTests, ring 16): a building or unit in range comes before any wall and archers shoot over
+            // walls, so the wall is shot only when it is on their road and nothing better is in range. A closed palisade square round the
+            // hearth, 16 m out on every side, nothing built near it; night; a bone archer 30 m north. It stops about 10 m from the north
+            // side and looses a fire arrow every 5 s at the piece on its road, which burns.
             string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/firewall" : "../../../../Logs/firewall");
             System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
             var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
             Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
-            Send(new DebugSetPhase { phase = "Day" }, "day");
             Send(new DebugBuildRadius { tiles = 40f }, "radius");
-            Send(new DebugGive { item = "wood", count = 500 }, "wood");
-            float hx = Cur.HearthX, hy = Cur.HearthY;
-            // 18 Nov: rules 33 shoot a wall only on the archers' road, so the wall closes right round their target: an arrow tower
-            // 14 m north of the fire inside a palisade square 10 m a side; the archers come from 14 m beyond it.
-            var tAt = new Vector2(Mathf.Round(hx), Mathf.Round(hy + 14f));
-            string towerWhy = null;
-            ui.Send(new PlaceBuilding { kind = "arrow_tower", pos = tAt, byPlayer = true }, r => towerWhy = r.ok ? "ok" : r.reason);
-            for (int f = 0; f < 120 && towerWhy == null; f++) yield return null;
-            var c0 = tAt + new Vector2(-5f, -5f); var c1 = tAt + new Vector2(5f, -5f); var c2 = tAt + new Vector2(5f, 5f); var c3 = tAt + new Vector2(-5f, 5f);
+            Send(new DebugGive { item = "wood", count = 900 }, "wood");
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            var c0 = new Vector2(hx - 16f, hy - 16f); var c1 = new Vector2(hx + 16f, hy - 16f); var c2 = new Vector2(hx + 16f, hy + 16f); var c3 = new Vector2(hx - 16f, hy + 16f);
             string wallWhy = null;
             ui.Send(new PlaceWall { kind = "palisade", from = c0, to = c0, points = new List<Vector2> { c0, c1, c2, c3, c0 } }, r => wallWhy = r.ok ? "ok" : r.reason);
             for (int f = 0; f < 120 && wallWhy == null; f++) yield return null;
-            Debug.Log($"parade {scene}: tower {towerWhy}, ring {wallWhy}");
-            yield return new WaitForSeconds(4f);   // the tower and the wall rise
-            Spawn("bone_archer", tAt.x + 18f, tAt.y, 3, 1f);   // the 17:28 run: 19 m north was refused (blocked)
-            if (rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(tAt.x, tAt.y + 6f), 22f); }
+            yield return new WaitForSeconds(5f);   // the wall rises
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            Spawn("bone_archer", hx, hy + 30f, 1, 1f);
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy + 20f), 16f); }
             runner.SetSpeed(1);
-            var wg = WorldGame.Current; int fire0 = wg.FireArrowsAtWalls; bool burning = false, shot = false;
-            for (float t0 = Time.time; Time.time - t0 < 40f && !(burning && wg.FireArrowsAtWalls > fire0); )
+            var wg = WorldGame.Current; int fire0 = wg.FireArrowsAtWalls; bool burning = false; int pictures = 0; float next = 0f;
+            for (float t0 = Time.time; Time.time - t0 < 45f && !(burning && wg.FireArrowsAtWalls > fire0 && pictures >= 2); )
             {
                 yield return null;
                 var c = Cur;
-                for (int i = 0; c != null && i < c.BurnCount; i++) if (c.BurnThing[i] == 0) burning = true;
-                if (!shot && burning) { shot = true; ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-wall-burning.png")); }
+                bool now = false;
+                for (int i = 0; c != null && i < c.BurnCount; i++) if (c.BurnThing[i] == 0) now = true;
+                burning |= now;
+                bool arrowUp = wg.EnemyArrowsFlying > 0 && wg.FireArrowsAtWalls > fire0;
+                if ((now || arrowUp) && Time.time >= next && pictures < 3) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{pictures + 1}-fire-arrow-wall-{(now ? "burning" : "arrow")}.png")); pictures++; next = Time.time + 1f; }
             }
             Check("a fire arrow is drawn at the wooden wall and the wall burns", wallWhy == "ok" && wg.FireArrowsAtWalls > fire0 && burning,
-                  $"tower {towerWhy}, ring {wallWhy}, fire arrows at walls drawn {wg.FireArrowsAtWalls - fire0}, a wall piece burning {burning}{(shot ? ", 1-wall-burning.png" : "")}");
+                  $"ring {wallWhy}, fire arrows at walls drawn {wg.FireArrowsAtWalls - fire0}, a wall piece burning {burning}, {pictures} pictures in {dir}");
         }
 
         // 18 Nov (Yassine was not sure the belt gate works): proved in the app, a picture each. A) a gate on a plain belt running east:
@@ -4349,6 +4350,19 @@ namespace Hollowtide.World
                 yield return Ask(() => (object)Items(5, 9, 0), r => beyondShut = (int)r);
                 yield return Ask(() => (object)Items(0, 3, 0), r => queued = (int)r);
                 yield return Picture("2-plain-belt-gate-closed-items-queue.png");
+                // 18 Nov (a magenta square beside the gate in the 17:32 pictures): every renderer within 2 m of the gate whose shader is
+                // missing or unsupported in this build, by name, so the part is found from the log.
+                {
+                    var gp = WorldKit.ToWorld(T(4, 0).x, T(4, 0).y); var broken = new List<string>();
+                    foreach (var rr in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                    {
+                        if (!rr.enabled || !rr.gameObject.activeInHierarchy || Vector3.Distance(rr.bounds.center, gp) > 2.5f) continue;
+                        foreach (var m in rr.sharedMaterials)
+                            if (m == null || m.shader == null || !m.shader.isSupported || m.shader.name == "Hidden/InternalErrorShader")
+                                broken.Add($"{rr.name} (under {(rr.transform.parent != null ? rr.transform.parent.name : "-")}): {(m == null ? "no material" : m.name + " / " + (m.shader != null ? m.shader.name : "no shader"))}");
+                    }
+                    Debug.Log($"parade {scene}: broken materials by the gate: {(broken.Count == 0 ? "none" : string.Join("; ", broken))}");
+                }
             }
             Check("a gate on a plain belt: open passes, closed stops and queues", why == "ok" && beyondOpen > 0 && beyondShut == beyondShut0 && queued >= 4,
                   $"{why}; open: {beyondOpen} past the gate; closed: past it {beyondShut0} then {beyondShut}, queued behind it {queued}");

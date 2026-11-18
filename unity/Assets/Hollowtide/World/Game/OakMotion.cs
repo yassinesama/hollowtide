@@ -41,6 +41,7 @@ namespace Hollowtide.World
             ("_wheel", Job.Spin, Vector3.right, 240f, 0f),
             ("_windlass", Job.Spin, Vector3.right, 120f, 0f),
             ("_dummy", Job.Spin, Vector3.up, 90f, 0f),
+            ("_spindle", Job.Spin, Vector3.forward, 600f, 0f),   // 18 Nov (feel 1f02d468): the stick maker's spindle, about local z
             ("_axe", Job.Chop, Vector3.right, 1.1f, -40f),
             ("_hammer", Job.Chop, Vector3.forward, 1.4f, 35f),
             ("_fire", Job.Breathe, Vector3.one, 9f, 0.14f),
@@ -83,7 +84,9 @@ namespace Hollowtide.World
                 foreach (var (end, job, axis, rate, reach) in Jobs)
                 {
                     if (!tr.name.EndsWith(end) || !UnderFile(tr, tr.name.Substring(0, tr.name.Length - end.Length))) continue;
-                    var part = new Part { T = tr, Job = job, Axis = axis, Rate = rate, Reach = reach, Pos0 = tr.localPosition, Rot0 = tr.localRotation, Scale0 = tr.localScale, Phase = Random.value };
+                    // The point maker's hammer lifts about local x (feel 1f02d468: rx +35), not z as the forge's does.
+                    var partAxis = end == "_hammer" && tr.name == "point_maker_hammer" ? Vector3.right : axis;
+                    var part = new Part { T = tr, Job = job, Axis = partAxis, Rate = rate, Reach = reach, Pos0 = tr.localPosition, Rot0 = tr.localRotation, Scale0 = tr.localScale, Phase = Random.value };
                     if (end == "_windlass")
                     {
                         string file = tr.name.Substring(0, tr.name.Length - end.Length);

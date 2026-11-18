@@ -943,7 +943,7 @@ namespace Hollowtide.UI
             // the letter on a shown card button clicks it and wins over the bar letter and the global key (E edit, R turn, X the Take
             // down tool). Never with only the hero (his card is always there), never a number: the numbers stay the bar's.
             bool cardKeyUsed = !ended && ScriptedInput == null && !Placement.Active && !UiInput.CommandHeld && !input.groupRecall && !input.shift
-                && CardKeyPlan.Wins("A", selection.SelectedId != 0) && CardKeys.Fire();
+                && CardKeyPlan.Wins("A", selection.SelectedId != 0 || GroupHasBuildings) && CardKeys.Fire();
             if (cardKeyUsed) { input.edit = false; input.rotate = false; input.attackKey = false; }
 
             // Space pauses and comes back to the speed before; F1, F2, F3 pick a speed.

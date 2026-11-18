@@ -27,6 +27,7 @@ namespace Hollowtide.UI
             ["hero"] = new List<string> { Weapon, Call, LetGo, Recall },
             ["enemy"] = new List<string> { Attack },
             ["lever"] = new List<string> { Lever, Edit, TakeDown },
+            ["group"] = new List<string> { Rebuild, Repair, Upgrade, TakeDown, Edit },   // a box of buildings: each key acts on every member that can
         };
 
         // Does a card key win this frame? Only with a thing clicked on purpose; never a number; the hero's card never does.

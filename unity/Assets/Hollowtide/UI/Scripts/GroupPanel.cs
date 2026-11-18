@@ -16,7 +16,7 @@ namespace Hollowtide.UI
         {
             (Act.Rebuild, "Rebuild"), (Act.Repair, "Repair"), (Act.Reinforce, "Reinforce"),   // ruins first (9 Nov)
             (Act.TakeDown, "Take down"), (Act.Call, "Call"), (Act.Move, "Move"), (Act.Dismiss, "Dismiss"),
-            (Act.Copy, "Copy (Cmd/Ctrl C)"), (Act.Relocate, "Move buildings (E)"),   // 14 Nov, Yassine: move and copy a group
+            (Act.Copy, "Copy (Cmd/Ctrl C)"), (Act.Relocate, "Move buildings"),   // 14 Nov, Yassine: move and copy a group
         };
         const int MaxRows = 6;
         const string RuinTag = "ruin:";
@@ -112,9 +112,25 @@ namespace Hollowtide.UI
                 var b = UiKit.Button("group " + Acts[i].verb.ToLowerInvariant(), t, Acts[i].verb, 13, () => Do(act));
                 actButtons[i] = b;
                 actTexts[i] = b.GetComponentInChildren<Text>();
+                // The same letters as one building's card (17 Nov, Yassine: "When selecting a group, I'd like the same shortcut
+                // to work, for building. R for rebuild"): each acts on every member that has that action.
+                CardKeys.Bind(b, KeyOf(act));
             }
             costLines = new ItemLines(t, catalog);
             root.gameObject.SetActive(false);
+        }
+
+        static string KeyOf(Act act)
+        {
+            switch (act)
+            {
+                case Act.Rebuild: return CardKeyPlan.Rebuild;
+                case Act.Repair: return CardKeyPlan.Repair;
+                case Act.Reinforce: return CardKeyPlan.Upgrade;
+                case Act.TakeDown: return CardKeyPlan.TakeDown;
+                case Act.Relocate: return CardKeyPlan.Edit;
+            }
+            return null;   // the unit orders (call, move, dismiss) and copy keep their own keys
         }
 
         // The last full price of each action (15 Nov, Yassine: the panel shook while the hero walked to a box of buildings).

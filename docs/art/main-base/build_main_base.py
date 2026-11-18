@@ -115,6 +115,13 @@ def bay_fittings(name, k, level):
     u = bay_u(k)
     s.box((u, 0.015, FACE - WALL / 2), (OPEN_W, 0.03, WALL), "cut_stone_dark", chamfer=0.0)
     zc = FACE + 0.05 - STUB / 2
+    if "frame_along" in globals():                 # the high detail belt frame (docs/art/belts/build_belts.py), its joint plate at the face
+        f = Shape("tmp")
+        frame_along(f, oak.straight(), 1, ends=(True, False), hubs=())
+        legs(f, oak.straight(), 0.5)
+        f.v = [roty(q, 180.0) for q in f.v]
+        add_shape(s, f, (u, 0.0, zc))
+        return s
     for sx in (-1.0, 1.0):
         s.box((u + sx * 0.405, oak.TOP, zc), (0.09, 0.1, STUB), "frame", chamfer=0.0)
         for zz in (zc - 0.3, zc + 0.3):

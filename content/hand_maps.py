@@ -742,7 +742,7 @@ ABBEY_PORTAL_W = 12             # one metre tiles: both pockets are about 18 m a
 ABBEY_WOOD_EAST = (6, 2.5, 9)    # touching the clearing's east side, 16 m from the fire
 ABBEY_WOOD_WEST = (-5, 6, 6)
 # 16 Nov: the wood chapter runs three days and wood stays useful all game, so more groves in and round the clearing.
-ABBEY_WOOD_MORE = [("woods_north", (1, 6.5, 7)), ("woods_south", (-5, -2, 8)), ("woods_south_east", (5, -3, 7))]  # the prebuilt lumber camp's grove, by rift A's neck
+ABBEY_WOOD_MORE = [("woods_north", (1, 6.5, 7)), ("woods_south", (-5, -2, 8)), ("woods_south_east", (5, -3, 7))]   # woods_south holds the prebuilt lumber camp (18 Nov)
 ABBEY_QUARRIES = [("quarry_ne", (10.5, 14.5), 1.5), ("quarry_west", (-10, -5.5), 2.0), ("quarry_east", (11.5, 2), 2.0)]   # id, old tiles, purity
 ABBEY_ORES = [("iron_ne", "iron", 15, 16.5), ("coal_ne", "coal", 17.5, 13),
               ("copper_ne", "copper", 14.5, 10.5)]   # 17 Nov: the lightning tower opens at level 3 with iron, so its copper sits by the iron
@@ -876,23 +876,26 @@ def abbey():
     m["plateaus"][0]["slope"] = ABBEY_PLATEAU_SLOPE
     m["plateaus"][0]["height"] = ABBEY_PLATEAU_HEIGHT   # metres, world draws the pad at it (17 Nov)
     m["clearGround"] = [[[x0 * 2, y0 * 2], [x1 * 2, y0 * 2], [x1 * 2, y1 * 2], [x0 * 2, y1 * 2]]]   # metres: no tree needed in sight here
-    # The prebuilt base, in one metre tiles: a palisade with a gate across rift A's neck, an arrow tower behind it, and a
-    # lumber camp in the west grove belting wood into the tower.
+    # The prebuilt base, in one metre tiles (18 Nov, Yassine: only the south rift plays until the first winter is over, so
+    # the starting set faces the south road): a palisade with a gate across the top of the straight, an arrow tower just
+    # above it, and a lumber camp in the south grove belting wood into the tower. The west neck keeps its palisade and gate
+    # (every road crosses a wall, audit wall_holes), ready for night 10 when the west wakes; no tower or mage there now.
+    # The south gate is x 1 to 4 in metres, where the ox comes up.
     nx = ABBEY_NECK_A_X * 2
     y0, y1 = 2.5 * 2, 6.5 * 2
     walls = [{"from": [nx, 8], "to": [nx, 11], "kind": "gate"},
              {"from": [nx, y0], "to": [nx, 8], "kind": "palisade"},
              {"from": [nx, 11], "to": [nx, y1], "kind": "palisade"}]
-    # The south neck too (16 Nov): every road crosses a wall (sim's WallSiegeTests). Across the straight at its top, the gate
-    # in the middle where the ox comes up; x -2 to 6 in metres.
     ny = ABBEY_NECK_B_Y * 2
     walls += [{"from": [1, ny], "to": [4, ny], "kind": "gate"},
-              {"from": [-2, ny], "to": [1, ny], "kind": "palisade"},
-              {"from": [4, ny], "to": [6, ny], "kind": "palisade"}]
-    camp = next(n["pos"] for n in m["nodes"] if n["id"] == "woods_west_1")
-    tower = [-16, 4]                     # 2 by 2: tiles x -16.5 to -15.5, y 3.5 to 4.5; the neck and the gate in reach
+             {"from": [-2, ny], "to": [1, ny], "kind": "palisade"},
+             {"from": [4, ny], "to": [6, ny], "kind": "palisade"}]
+    camp = next(n["pos"] for n in m["nodes"] if n["id"] == "woods_south_1")
+    tower = [-1, -12]                    # 2 by 2: tiles x -1.5 to -0.5, y -12.5 to -11.5, inside the straight's width, so its
+    #                                      shots run down the straight past no rock corner; 4 m above the wall, range 18 m
     cx, cy = camp
-    belts = [[[cx - 0.5, cy - 0.5], [cx - 0.5, 4.5], [tower[0] + 0.5, 4.5]]]
+    # Out of the camp's south east tile, east clear of the grove, down to the tower's row and east into its west side.
+    belts = [[[cx + 0.5, cy - 0.5], [-6.5, cy - 0.5], [-6.5, -11.5], [tower[0] - 0.5, -11.5]]]
     buildings = [{"kind": "lumber_camp", "pos": list(camp), "rotation": 0},
                  {"kind": "arrow_tower", "pos": tower, "rotation": 0, "fill": 1.0}]
     taken = set()
@@ -906,9 +909,10 @@ def abbey():
         for x in range(int(min(ax, bx)) - 1, int(max(ax, bx)) + 1):
             for y in range(int(min(ay, by)) - 1, int(max(ay, by)) + 1):
                 taken.add((x + 0.5, y + 0.5))
-    m["nodes"] = [n for n in m["nodes"] if n["kind"] != "woods" or n["id"] == "woods_west_1" or not (terrain.tree_cells(n) & taken)]
-    # The one mage the opening night shows (16 Nov, sim reads prebuilt "units"), behind the gate beside the tower.
-    units = [{"kind": "pyromancer", "pos": [-20.5, 8.6]}]   # 17 Nov: just behind the west wall, level with its middle: runners hit it from x -22.8, y 5 to 12.3 (measured), all inside his 4 m flame
+    m["nodes"] = [n for n in m["nodes"] if n["kind"] != "woods" or n["id"] == "woods_south_1" or not (terrain.tree_cells(n) & taken)]
+    # The one mage the opening night shows (16 Nov, sim reads prebuilt "units"): just behind the south gate, level with its
+    # middle, as he stood behind the west one (17 Nov: runners at the gate all inside his 4 m flame).
+    units = [{"kind": "pyromancer", "pos": [2.5, ny + 1.4]}]
     m["prebuilt"] = {"buildings": buildings, "splitters": [], "belts": belts, "walls": walls, "units": units}
     return "abbey", m, say
 

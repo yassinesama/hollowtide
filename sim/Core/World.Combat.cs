@@ -1157,6 +1157,7 @@ namespace Hollowtide.Core
                 float speed = k.Speed * FormMul(s, 0) * ((fx & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
                 float step = F32.Mul(speed, dt);
                 if (e.homeR[s] > 0) { StepRoamer(s, k, pos, reach, step, events); continue; }
+                if (Rules >= RulesShooterOrder && Shooter(k) && !k.Breaker && ShooterPick(s, k, pos, reach, step, events)) continue;
 
                 // 2a. A breaker smashes the nearest wall or building it sees on its way (looked up again once a second).
                 if (k.Breaker && !k.Flies && !k.Ethereal)
@@ -1314,7 +1315,7 @@ namespace Hollowtide.Core
                         if (Rules >= RulesArcherWalls && k.AttackRange > MeleeRange && !k.Ethereal && !k.AttacksNothing)
                         {
                             int far = WallOnRoad(k, field, c, next, pos, k.AttackRange + k.Radius);
-                            if (far != 0 && far != e.ignoreUnit[s]) { AttackBlocker(s, k, far, events); continue; }
+                            if (far != 0 && far != e.ignoreUnit[s] && CanHurt(s, k, far)) { AttackBlocker(s, k, far, events); continue; }
                         }
                         int bl = ThingAhead(k, c, next);
                         if (bl != 0 && bl != GoalId && !k.Ethereal && bl != e.ignoreUnit[s])
@@ -2297,12 +2298,72 @@ namespace Hollowtide.Core
         /// <summary>How far along a wall an enemy held up at one piece looks for another (world units); and how long it stands first.</summary>
         const float SidestepReach = 8f, WallQueueSeconds = 1.5f;
 
+        /// <summary>One blow or arrow of this enemy on a wall of this kind; from rules 30 a shooter's arrow is scaled by the kind's ArrowTakes.</summary>
+        float WallHit(int s, EnemyKind k, int wallKind)
+        {
+            float hit = StructureHit(s, k) * k.WallDamageScale;
+            return Rules >= RulesShooterOrder && Shooter(k) ? hit * Tables.Walls[wallKind].ArrowTakes : hit;
+        }
+
+        /// <summary>17 Nov, rules 30: a walker that shoots from range (not a ghost, not one that hits nothing).</summary>
+        internal static bool Shooter(EnemyKind k) => k.AttackRange > MeleeRange && !k.Flies && !k.Ethereal && !k.AttacksNothing;
+
+        /// <summary>17 Nov, rules 30: its hit on this thing is a hurt (above 0 and at least its kind's HurtFloor). Buildings and units: always.</summary>
+        bool CanHurt(int s, EnemyKind k, int id)
+        {
+            if (Rules < RulesShooterOrder || Ids.Kind(id) != Ids.KindWall || !Walls.TryResolve(id, out int ws)) return true;
+            float hit = WallHit(s, k, Walls.items[ws].Kind);
+            return hit > 0 && hit >= k.HurtFloor;
+        }
+
+        /// <summary>
+        /// 17 Nov, rules 30 (Yassine via design): a shooter's order. Traps took its fire arrow already (CatchFireArrow), units came first above;
+        /// then a tower in range, then any other building in range, then a wooden wall or gate in range. Stone is shot only when it is the
+        /// only thing in its way: with something better within twice its range it walks for a line on that instead. True: it acted.
+        /// </summary>
+        bool ShooterPick(int s, EnemyKind k, Vec2 pos, float reach, float step, EventBuffer events)
+        {
+            int best = -1; bool bestTower = false; float bestGap = float.MaxValue;
+            int near = -1; float nearD = float.MaxValue;
+            for (int b = 0; b < Buildings.High; b++)
+            {
+                if (!Working(b)) continue;
+                ref readonly Building bb = ref Buildings.items[b];
+                float gap = RectGap(pos, bb);
+                if (gap <= reach * 2f && gap < nearD) { nearD = gap; near = b; }
+                if (gap > reach || !MeleeReaches(k, pos, bb.Pos)) continue;
+                bool tower = Tables.Buildings[bb.Kind].Role == BuildingRole.Tower;
+                if ((tower && !bestTower) || (tower == bestTower && gap < bestGap)) { best = b; bestTower = tower; bestGap = gap; }
+            }
+            if (best >= 0) { AttackBuilding(s, k, ref Buildings.items[best], events); return true; }
+            int wood = 0; float woodD = float.MaxValue;
+            for (int w = 0; w < Walls.High; w++)
+            {
+                if (!Walls.IsAlive(w)) continue;
+                ref readonly Wall ww = ref Walls.items[w];
+                if (!Tables.Walls[ww.Kind].Burns || Walls.items[w].Id == Enemies.ignoreUnit[s]) continue;
+                float d = Vec2.Dist(pos, ClosestOnSegment(pos, ww.From, ww.To));
+                if (d <= reach && d < woodD && CanHurt(s, k, ww.Id)) { woodD = d; wood = ww.Id; }
+            }
+            if (wood != 0) { AttackBlocker(s, k, wood, events); return true; }
+            if (near < 0) return false;
+            // Something better a little further: walk for a line on it (a stone wall right ahead is shot only if it holds it there).
+            var to = Buildings.items[near].Pos;
+            var dir = (to - pos).Normalized;
+            int ahead = Grid.CellOf(pos + dir * (Grid.CellSize * 0.5f + k.Radius + AheadExtra));
+            int bl = ThingAhead(k, Grid.CellOf(pos), ahead);
+            if (bl != 0 && bl != GoalId) return false;   // walled off that way: its road decides
+            MoveEnemy(s, k, pos, dir, step, events);
+            return true;
+        }
+
         void AttackBlocker(int s, EnemyKind k, int blockerId, EventBuffer events)
         {
             if (k.AttacksNothing) return;
             if (Ids.Kind(blockerId) == Ids.KindWall)
             {
                 if (!Walls.TryResolve(blockerId, out int ws)) return;
+                if (!CanHurt(s, k, blockerId)) { Enemies.state[s] = (byte)EnemyState.Idle; Enemies.targetId[s] = 0; Enemies.windup[s] = 0; return; }   // rules 30: no hurt, no blow (the night cap lists it)
                 {
                     var from = new Vec2(Enemies.x[s], Enemies.y[s]);
                     if (!MeleeReaches(k, from, WallSpot(from, Walls.items[ws].From, Walls.items[ws].To))) { Enemies.state[s] = (byte)EnemyState.Idle; Enemies.targetId[s] = 0; Enemies.windup[s] = 0; return; } // across a cliff
@@ -2352,7 +2413,7 @@ namespace Hollowtide.Core
                 Enemies.targetId[s] = blockerId;
                 FaceEnemy(s, ClosestOnSegment(new Vec2(Enemies.x[s], Enemies.y[s]), w.From, w.To) - new Vec2(Enemies.x[s], Enemies.y[s]));
                 if (!ReadyToStrike(s, k, (w.From + w.To) * 0.5f, events)) return;
-                float wallHit = StructureHit(s, k) * k.WallDamageScale;
+                float wallHit = WallHit(s, k, w.Kind);
                 w.Hp -= wallHit;
                 WideHit(k, ClosestOnSegment(new Vec2(Enemies.x[s], Enemies.y[s]), w.From, w.To), wallHit, blockerId);
                 if (k.IgnitesOnTouch && Tables.Walls[w.Kind].Burns) { w.BurnLeft = Math.Max(w.BurnLeft, 5f); w.BurnDps = Math.Max(w.BurnDps, k.BurnPerSecondOnBuildings); }

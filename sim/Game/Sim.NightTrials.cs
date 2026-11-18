@@ -106,6 +106,7 @@ namespace Hollowtide.Game
                 string state = ((EnemyState)e.state[s]).ToString().ToLowerInvariant();
                 if (World.NoPath(s)) state = "no_path";
                 else if (t.Enemies[e.kind[s]].Boss && e.stillFor[s] >= 3f && Crowded(s)) state = "blocked_by_crowd";   // 17 Nov (design): a boss held by a pack
+                else if (World.Shooter(t.Enemies[e.kind[s]]) && e.stillFor[s] >= 3f && e.state[s] != (byte)EnemyState.Attacking) state = "shooter_stuck";   // 17 Nov (design): an archer with nothing it can hurt
                 list.Add(new CapSurvivor { Id = e.IdOf(s), Kind = t.Enemies[e.kind[s]].Name, Pos = new Vec2(e.x[s], e.y[s]), State = state, StillSeconds = e.stillFor[s] });
                 Bump(left, t.Enemies[e.kind[s]].Name);
             }

@@ -168,6 +168,8 @@ namespace Hollowtide.Core
         public float DamageToBuildings = -1;
         /// <summary>17 Nov (content, archers on walls): what share of its hit a wall or gate takes ("wallDamageScale"; the bone archer's 0.25); 1: all.</summary>
         [SaveAdded(9)] public float WallDamageScale = 1f;
+        /// <summary>17 Nov, rules 30: a hit below this many hit points is no hurt; such a target is not chosen (content "hurtFloor").</summary>
+        [SaveAdded(12)] public float HurtFloor;
         /// <summary>
         /// The dive (the carrion kite, 8 Nov): every DiveEverySeconds, a belt (DiveBelts) or maker (DiveRefiners) within DiveReach loses up to DiveTakes
         /// items (ItemLost each). 0 seconds: no dive. A diver with no target of its own flies to the nearest maker.
@@ -454,6 +456,8 @@ namespace Hollowtide.Core
         [SaveAdded(3)] public bool Retired;
         /// <summary>A retired kind: the wall kind its standing pieces become from rules level 14 (the plank wall: the wooden wall, which took its numbers), or -1.</summary>
         [SaveAdded(3)] public int RetiredAs = -1;
+        /// <summary>17 Nov, rules 30: the share of a shooter's hit this kind takes (content "arrowTakes"; stone takes less, so arrows wear it slowly).</summary>
+        [SaveAdded(12)] public float ArrowTakes = 1f;
     }
 
     public sealed class BeltSpec

@@ -758,7 +758,7 @@ namespace Hollowtide.UI
                 {
                     heroText.text = b.heroBoosted ? HeroBoostPlan.TowerLine(catalog.heroBoostPct) : HeroBoostPlan.NotNear;
                     heroText.color = b.heroBoosted ? UiKit.Gold : Dim;
-                    if (b.heroBoosted && known) { shotsText.text = HeroBoostPlan.Rate(stats.shotsPerMinute, catalog.heroBoostPct); shotsText.color = UiKit.Gold; }
+                    if (b.heroBoosted && known) { shotsText.text = HeroBoostPlan.Rate(stats.maxShotsPerMinute, catalog.heroBoostPct); shotsText.color = UiKit.Gold; }
                 }
                 if (hold != null) { shotsText.text = hold; shotsText.color = UiKit.Flame; }
                 foreach (var kv in ammoNumbers)

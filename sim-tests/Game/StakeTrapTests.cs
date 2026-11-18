@@ -47,11 +47,11 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("bad_shape", sim.Apply(new PlaceTrap("stake_trap", Tile(sim, 0, 0), Tile(sim, 2, 2))).Reason);
             Assert.Equal("too_long", sim.Apply(new PlaceTrap("stake_trap", Tile(sim, 0, 0), Tile(sim, 4, 0))).Reason);
             Assert.True(sim.Apply(new DebugSpawnEnemyAt("runner", Tile(sim, 1, 3), 1, 1f)).Ok);
-            Assert.Equal("enemy_in_the_way", sim.Apply(new PlaceTrap("stake_trap", Tile(sim, 0, 3), Tile(sim, 3, 3))).Reason);
+            Assert.Equal("enemy_in_the_way", sim.Apply(new PlaceTrap("stake_trap", Tile(sim, 1, 3), Tile(sim, 1, 3))).Reason);   // rules 37: a longer row skips that tile (TrapRowTests)
             int id = Lay(sim, 4);
             Assert.Equal(4, Of(sim, id).Tiles);
             Assert.Equal(8, Of(sim, id).Charges);
-            Assert.Equal("blocked", sim.Apply(new PlaceTrap("stake_trap", Tile(sim, 2, 0), Tile(sim, 2, 0))).Reason);   // a trap there already
+            Assert.Equal(Reasons.TrapHere, sim.Apply(new PlaceTrap("stake_trap", Tile(sim, 2, 0), Tile(sim, 2, 0))).Reason);   // a trap there already (rules 37: named)
         }
 
         [Fact]

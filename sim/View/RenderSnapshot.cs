@@ -131,6 +131,8 @@ namespace Hollowtide.Bridge
         public readonly bool[] RiftOpen = new bool[32], RiftVisible = new bool[32];
         /// <summary>18 Nov: a rift asleep until its first night (the map's opensNight): sends nothing, drawn dormant; it wakes with RiftWoke.</summary>
         public readonly bool[] RiftDormant = new bool[32];
+        /// <summary>18 Nov: the side of the base its monsters come in by, 0 north, 1 east, 2 south, 3 west (the map's side word, else where its road reaches the base): name this side, not where the rift lies.</summary>
+        public readonly int[] RiftSide = new int[32];
         public readonly List<(int enemy, int count)>[] RiftWave = NewWaves();
         static List<(int, int)>[] NewWaves() { var a = new List<(int, int)>[32]; for (int i = 0; i < a.Length; i++) a[i] = new List<(int, int)>(); return a; }
         public float OutpostSees = 14f;
@@ -222,9 +224,10 @@ namespace Hollowtide.Bridge
         // 17 Nov (world), the stake traps: a row of TrapTiles tiles from (TrapFromX, TrapFromY) to (TrapToX, TrapToY), the centres of its end
         // tiles (they move while a shield pushes it, TrapPushedBy its id, 0 none); TrapCharges of TrapChargesMax stakes left; TrapBurn01 the
         // share of its burn still to come (0 not burning). TrapKind indexes the sim's Tables.Traps.
+        // 18 Nov: TrapFacing, where its stakes point, 0 north (+y), 1 east (+x), 2 south, 3 west; only the look.
         public const int MaxTraps = 1024;
         public int TrapCount;
-        public readonly int[] TrapId = new int[MaxTraps], TrapKind = new int[MaxTraps], TrapTiles = new int[MaxTraps], TrapCharges = new int[MaxTraps], TrapChargesMax = new int[MaxTraps], TrapPushedBy = new int[MaxTraps];
+        public readonly int[] TrapId = new int[MaxTraps], TrapKind = new int[MaxTraps], TrapTiles = new int[MaxTraps], TrapCharges = new int[MaxTraps], TrapChargesMax = new int[MaxTraps], TrapPushedBy = new int[MaxTraps], TrapFacing = new int[MaxTraps];
         public readonly float[] TrapFromX = new float[MaxTraps], TrapFromY = new float[MaxTraps], TrapToX = new float[MaxTraps], TrapToY = new float[MaxTraps], TrapBurn01 = new float[MaxTraps];
 
         /// <summary>18 Nov: the doors of the buildings that have them (the base): DoorBuilding its id, (DoorX, DoorY) the middle of the door

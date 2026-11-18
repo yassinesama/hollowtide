@@ -41,10 +41,11 @@ namespace Hollowtide.Game
                 if (!e.IsAlive(s)) continue;
                 var k = t.Enemies[e.kind[s]];
                 var at = new Vec2(e.x[s], e.y[s]);
-                if (k.BreathLength > 0 && k.BreathEverySeconds > 0) Advise(AdviceDragon, at);
-                if (k.ChargeWithin > 0 && k.ChargeDamage > 0) Advise(AdviceOx, at);
-                if (k.Flies) Advise(AdviceBats, at);
-                if (phase == Phase.Day && !k.Stationary && e.HomeRadius[s] <= 0 && !e.Gathering[s]) Advise(AdviceDayAttack, at);
+                int side = EnemySide(s);
+                if (k.BreathLength > 0 && k.BreathEverySeconds > 0) Advise(AdviceDragon, at, side: side);
+                if (k.ChargeWithin > 0 && k.ChargeDamage > 0) Advise(AdviceOx, at, side: side);
+                if (k.Flies) Advise(AdviceBats, at, side: side);
+                if (phase == Phase.Day && !k.Stationary && e.HomeRadius[s] <= 0 && !e.Gathering[s]) Advise(AdviceDayAttack, at, side: side);
             }
             if (phase == Phase.Night && nightsSurvived == 0 && (adviceFired & (1 << AdviceCamps)) == 0)
             {
@@ -60,17 +61,57 @@ namespace Hollowtide.Game
             }
         }
 
-        void Advise(int which, Vec2 at, bool sided = true)
+        void Advise(int which, Vec2 at, bool sided = true, int side = -1)
         {
             if ((adviceFired & (1 << which)) != 0) return;
             adviceFired |= 1 << which;
-            int side = -1;
-            if (sided)
-            {
-                float dx = at.x - Map.Hearthfire.x, dy = at.y - Map.Hearthfire.y;
-                side = System.Math.Abs(dx) >= System.Math.Abs(dy) ? (dx >= 0 ? 1 : 3) : (dy >= 0 ? 0 : 2);
-            }
+            if (sided && side < 0) side = SideOf(at);
             events.Add((int)EventType.AdviceFired, which, side, 0, 0, at);
+        }
+
+        /// <summary>The side of the base a point lies on: 0 north, 1 east, 2 south, 3 west.</summary>
+        int SideOf(Vec2 at)
+        {
+            float dx = at.x - Map.Hearthfire.x, dy = at.y - Map.Hearthfire.y;
+            return System.Math.Abs(dx) >= System.Math.Abs(dy) ? (dx >= 0 ? 1 : 3) : (dy >= 0 ? 0 : 2);
+        }
+
+        public static readonly string[] SideWords = { "north", "east", "south", "west" };
+
+        /// <summary>How near the fire a rift's road is read for the side it comes in by (a map with no side word).</summary>
+        const float ClearingRadius = 16f;
+
+        [NotSaved] int[] roadSide;
+
+        /// <summary>
+        /// 18 Nov (Yassine: "Day attack from the east" while they came up the south road): the side of the base a rift's monsters come in by,
+        /// 0 north, 1 east, 2 south, 3 west. The map's rifts[].side when it has one; else where the rift's road first comes within
+        /// ClearingRadius of the fire (worked out once a game, the walls then standing); else where the rift lies. -1 for no such rift.
+        /// </summary>
+        public int RiftSide(int i)
+        {
+            if (i < 0 || i >= rifts.Count) return -1;
+            foreach (var m in Map.Rifts)
+                if (m.Name == rifts[i].Name && m.Side != null) { int w = System.Array.IndexOf(SideWords, m.Side); if (w >= 0) return w; }
+            roadSide ??= new int[rifts.Count];
+            if (roadSide.Length < rifts.Count) System.Array.Resize(ref roadSide, rifts.Count);
+            if (roadSide[i] == 0)
+            {
+                var road = new System.Collections.Generic.List<Vec2>();
+                World.Flow.Trace(rifts[i].Pos, road);
+                int side = SideOf(rifts[i].Pos);
+                foreach (var p in road) if (Vec2.Dist(p, Map.Hearthfire) <= ClearingRadius) { side = SideOf(p); break; }
+                roadSide[i] = side + 1;
+            }
+            return roadSide[i] - 1;
+        }
+
+        /// <summary>18 Nov: the side an enemy comes in by: its own rift's when a wave brought it (RiftSide), else where it stands.</summary>
+        public int EnemySide(int slot)
+        {
+            int tag = World.Enemies.tag[slot], ri = tag - 1;   // a wave's tag (rift + 1); the debug spawns' negative ones are not told apart from -1
+            if (ri >= 0 && ri < rifts.Count) return RiftSide(ri);
+            return SideOf(new Vec2(World.Enemies.x[slot], World.Enemies.y[slot]));
         }
     }
 }

@@ -14,6 +14,28 @@ namespace Hollowtide.Core
         /// </summary>
         public string CheckTrap(int kind, Vec2 a, Vec2 b, List<int> cells)
         {
+            string why = TrapLine(kind, a, b, cells);
+            if (why != null) return why;
+            int floor = Grid.level[cells[0]];
+            for (int i = 0; i < cells.Count; i++)
+            {
+                int c = cells[i];
+                var centre = Grid.CellCentre(c);
+                BlockedAt = centre;
+                if (!Buildable(c)) return Unbuildable(c);
+                if (Grid.level[c] != floor) return "cliff";
+                if (i > 0 && Grid.WallBetween(cells[i - 1], c) != 0) return "blocked";
+                if (forkAt[c] > 0 || beltAt[c] > 0) return "blocked";
+                if (BuildingOn(c) >= 0) return "blocked";
+                if (TrapOn(c) >= 0) return "blocked";
+                if (EnemyOn(c)) return "enemy_in_the_way";
+            }
+            return null;
+        }
+
+        /// <summary>The cells of the drawn row, in order, or why the drag itself is wrong (kind, shape, length, map edge).</summary>
+        string TrapLine(int kind, Vec2 a, Vec2 b, List<int> cells)
+        {
             cells.Clear();
             if (kind < 0 || kind >= Tables.Traps.Count) return "unknown_kind";
             var k = Tables.Traps[kind];
@@ -28,19 +50,30 @@ namespace Hollowtide.Core
                 if (x < 0 || y < 0 || x >= Grid.Width || y >= Grid.Height) return "out_of_map";
                 cells.Add(y * Grid.Width + x);
             }
-            int floor = Grid.level[cells[0]];
-            for (int i = 0; i < cells.Count; i++)
+            return null;
+        }
+
+        /// <summary>
+        /// 18 Nov, rules 37 (Yassine could not lay a row over his own trap): the drawn row tile by tile. tiles gets every cell of the row, why
+        /// its reason per tile (null: a trap tile goes there), named for what is in the way: rock, forest, blocked (other ground no trap takes),
+        /// trap_here, building_here, belt_in_the_way, enemy_in_the_way. The caller lays each stretch of free tiles on one floor with no wall
+        /// between two of them as one trap. The result is why the drag itself is wrong, else null (even when no tile is free: the caller says so
+        /// with the first tile's reason).
+        /// </summary>
+        public string PlanTrap(int kind, Vec2 a, Vec2 b, List<int> tiles, List<string> why)
+        {
+            why.Clear();
+            string bad = TrapLine(kind, a, b, tiles);
+            if (bad != null) return bad;
+            for (int i = 0; i < tiles.Count; i++)
             {
-                int c = cells[i];
-                var centre = Grid.CellCentre(c);
-                BlockedAt = centre;
-                if (!Buildable(c)) return Unbuildable(c);
-                if (Grid.level[c] != floor) return "cliff";
-                if (i > 0 && Grid.WallBetween(cells[i - 1], c) != 0) return "blocked";
-                if (forkAt[c] > 0 || beltAt[c] > 0) return "blocked";
-                if (BuildingOn(c) >= 0) return "blocked";
-                if (TrapOn(c) >= 0) return "blocked";
-                if (EnemyOn(c)) return "enemy_in_the_way";
+                int c = tiles[i];
+                string w = !Buildable(c) ? Unbuildable(c)
+                    : forkAt[c] > 0 || beltAt[c] > 0 ? "belt_in_the_way"
+                    : BuildingOn(c) >= 0 ? "building_here"
+                    : TrapOn(c) >= 0 ? "trap_here"
+                    : EnemyOn(c) ? "enemy_in_the_way" : null;
+                why.Add(w);
             }
             return null;
         }
@@ -73,6 +106,30 @@ namespace Hollowtide.Core
             return Vec2.Dist(p, q);
         }
 
+        /// <summary>18 Nov: where each trap's stakes point (0 north, 1 east, 2 south, 3 west), by trap id; none: north. Only the look.</summary>
+        [SaveAdded(19)] Dictionary<int, int> trapFacing;
+
+        /// <summary>Where this trap's stakes point, 0 north, 1 east, 2 south, 3 west.</summary>
+        public int TrapFacing(int id) => trapFacing != null && trapFacing.TryGetValue(id, out int f) ? f : 0;
+
+        /// <summary>The way a row from a to b faces when the player picks none: square to the row, away from the point given (the base).</summary>
+        public static int TrapFacingAway(Vec2 a, Vec2 b, Vec2 from)
+        {
+            var mid = (a + b) * 0.5f;
+            float dx = mid.x - from.x, dy = mid.y - from.y;
+            bool alongX = Math.Abs(b.x - a.x) > Math.Abs(b.y - a.y), alongY = Math.Abs(b.y - a.y) > Math.Abs(b.x - a.x);
+            bool northSouth = alongX || (!alongY && Math.Abs(dy) >= Math.Abs(dx));
+            return northSouth ? (dy >= 0 ? 0 : 2) : (dx >= 0 ? 1 : 3);
+        }
+
+        /// <summary>Lays a strip checked by CheckTrap (cells in order) with its stakes pointing that way; the caller pays. Its id.</summary>
+        public int AddTrap(int kind, List<int> cells, EventBuffer events, int facing)
+        {
+            int id = AddTrap(kind, cells, events);
+            (trapFacing ??= new Dictionary<int, int>())[id] = ((facing % 4) + 4) % 4;
+            return id;
+        }
+
         /// <summary>Lays a strip checked by CheckTrap (cells in order); the caller pays. Its id.</summary>
         public int AddTrap(int kind, List<int> cells, EventBuffer events)
         {
@@ -90,6 +147,7 @@ namespace Hollowtide.Core
         void TrapGone(int slot, int why, EventBuffer events)
         {
             events.Add(CoreEvents.TrapGone, Traps.items[slot].Id, why, 0, 0, Traps.items[slot].Mid);
+            trapFacing?.Remove(Traps.items[slot].Id);
             Traps.slots.Free(slot);
             LayoutVersion++;
         }

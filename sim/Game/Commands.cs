@@ -49,8 +49,18 @@ namespace Hollowtide.Game
     /// 17 Nov (design), the stake trap: a strip from the tile at From to the tile at To, in one row or column, 1 to the kind's maxTiles tiles,
     /// paid per tile. Refused: unknown_kind, bad_shape, too_long, out_of_map, blocked, cliff, rock, forest, enemy_in_the_way, too_far, not_enough_*.
     /// Out of the hero's range from rules 25 he walks to it (walk_to_build), as for a building.
+    /// 18 Nov, rules 37: a row with blocked tiles lays the free ones as one trap per stretch and skips the rest (Result.LineTiles says each
+    /// tile's status: "new" or why it is skipped: rock, forest, blocked, cliff, trap_here, building_here, belt_in_the_way, enemy_in_the_way,
+    /// too_far...); refused only when no tile is free, with the first tile's reason, RefusedAt on it.
     /// </summary>
-    public record PlaceTrap(string Kind, Vec2 From, Vec2 To) : Command;
+    public record PlaceTrap(string Kind, Vec2 From, Vec2 To) : Command
+    {
+        /// <summary>
+        /// 18 Nov (Yassine: "I should be able to see the arrow and turn them"): where the stakes point, 0 north, 1 east, 2 south, 3 west. Null:
+        /// square to the row, away from the base. Only the look: a trap hurts an enemy on foot crossing it from any side.
+        /// </summary>
+        [field: SaveAdded(19)] public int? Facing { get; init; }
+    }
     /// <summary>17 Nov, the lever: the hero walks to it and pulls it (a pulled one goes back up). A move of his own stops the walk. Refused: not_a_lever, hero_dead.</summary>
     public record PullLever(int LeverId) : Command;
     /// <summary>17 Nov: the rope from a lever to a switch (a switch has one lever: a new rope replaces the old). Refused: not_a_lever, not_a_switch.</summary>
@@ -388,6 +398,9 @@ namespace Hollowtide.Game
         public const string NeedsFirst = "needs_first";
         /// <summary>18 Nov: a belt drawn onto a wall tile of the base (a building with doors): "The base has no door here: use one of its doors".</summary>
         public const string NoDoor = "no_door";
+        /// <summary>18 Nov, rules 37, a stake trap tile skipped or refused: a trap is already there, a building stands there.</summary>
+        public const string TrapHere = "trap_here", BuildingHere = "building_here";
+        public const string EnemyInTheWay = "enemy_in_the_way";
         /// <summary>The reason a locked thing gives: locked_2 when it opens at core level 2.</summary>
         public static string LockedAt(int level) => Locked + "_" + level;
         /// <summary>It takes this item, but has no room for it now.</summary>

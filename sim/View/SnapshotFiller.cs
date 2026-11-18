@@ -191,7 +191,7 @@ namespace Hollowtide.View
             for (int r = 0; r < rc; r++)
             {
                 var rf = rifts[r];
-                s.RiftOpen[r] = rf.Open; s.RiftVisible[r] = rf.Visible; s.RiftDormant[r] = sim.Dormant(r);   // 18 Nov: asleep until its first night
+                s.RiftOpen[r] = rf.Open; s.RiftVisible[r] = rf.Visible; s.RiftDormant[r] = sim.Dormant(r); s.RiftSide[r] = sim.RiftSide(r);   // 18 Nov: asleep until its first night; the side they come in by
                 s.RiftWave[r].Clear();
                 foreach (var w in rf.NextWave) s.RiftWave[r].Add((w.Enemy, w.Count));
             }
@@ -471,7 +471,7 @@ namespace Hollowtide.View
                 if (!ts.IsAlive(i)) continue;
                 ref readonly var t = ref ts.Get(i);
                 var k = sim.State.TrapKindOf(t.Kind);
-                s.TrapId[n] = t.Id; s.TrapKind[n] = t.Kind; s.TrapTiles[n] = t.Tiles;
+                s.TrapId[n] = t.Id; s.TrapKind[n] = t.Kind; s.TrapTiles[n] = t.Tiles; s.TrapFacing[n] = sim.State.TrapFacing(t.Id);
                 s.TrapFromX[n] = t.From.x; s.TrapFromY[n] = t.From.y; s.TrapToX[n] = t.To.x; s.TrapToY[n] = t.To.y;
                 s.TrapCharges[n] = t.Charges; s.TrapChargesMax[n] = k != null ? k.Charges : t.Charges;
                 s.TrapBurn01[n] = t.BurnLeft > 0 && k != null && k.BurnSeconds > 0 ? Math.Min(1f, t.BurnLeft / k.BurnSeconds) : 0f;

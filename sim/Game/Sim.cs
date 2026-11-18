@@ -569,14 +569,10 @@ namespace Hollowtide.Game
             fireHpAtLastDawn = (int)Math.Ceiling(World.Goal.Hp);
             if (day >= LastNight && Map.Endless == null && !Map.NoWin) { End(Outcome.Won); return; }   // 16 Nov: "noWin", the score is the nights survived
             day++;
-            // 18 Nov: a sleeping rift wakes at the dawn of its first night (RiftWoke: Id the rift, Kind the side it lies on, Pos the rift).
+            // 18 Nov: a sleeping rift wakes at the dawn of its first night (RiftWoke: Id the rift, Kind the side its monsters come in by, Pos the rift).
             for (int i = 0; i < rifts.Count; i++)
                 if (rifts[i].Open && rifts[i].OpensNight == day && day > 1)
-                {
-                    float dx = rifts[i].Pos.x - Map.Hearthfire.x, dy = rifts[i].Pos.y - Map.Hearthfire.y;
-                    int side = Math.Abs(dx) >= Math.Abs(dy) ? (dx >= 0 ? 1 : 3) : (dy >= 0 ? 0 : 2);
-                    events.Add((int)EventType.RiftWoke, rifts[i].Id, side, day, 0, rifts[i].Pos);
-                }
+                    events.Add((int)EventType.RiftWoke, rifts[i].Id, RiftSide(i), day, 0, rifts[i].Pos);
             int perSeason = Math.Max(1, Content.Calendar.NightsPerSeason);
             int newSeason = Map.Endless != null
                 ? ((day - 1) / perSeason) % Content.Calendar.Seasons.Count                 // endless: the seasons keep turning

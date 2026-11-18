@@ -212,6 +212,8 @@ namespace Hollowtide.Game
         public int PullingLever => sim.PullingLever;
         public string TrapKindName(int i) => i >= 0 && i < t.Traps.Count ? t.Traps[i].Name : null;
         public TrapKind TrapKindOf(int i) => i >= 0 && i < t.Traps.Count ? t.Traps[i] : null;
+        /// <summary>18 Nov: where trap id's stakes point, 0 north, 1 east, 2 south, 3 west (only the look).</summary>
+        public int TrapFacing(int id) => sim.World.TrapFacing(id);
         /// <summary>Resource nodes. Slots with Kind -1 are other map markers: skip them.</summary>
         public StructStore<Node> Nodes => sim.World.Nodes;
         public IReadOnlyList<Rift> Rifts => sim.rifts;

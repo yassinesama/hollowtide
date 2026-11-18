@@ -508,42 +508,65 @@ def check_prebuilt_belts(m, mname, errors, buildings=None):
                     errors.append(f"{mname}: prebuilt belt from {line[0]} crosses tree {trees[p]} at {list(p)}")
 
 
-# The ember tree (8 Nov evening, DESIGN.md "The ember tree"), effect keys agreed with sim.
-TECH_EFFECTS = {"arrowDamagePct", "towerRangeAdd", "towerReloadPct", "ballistaBoltsPerShot", "heroCarry", "heroSpeedPct",
-                "heroBowDamageMul", "heroRespawnMul", "refinerSpeedPct", "mineSpeedPct", "treeRegrowMul", "beltSpeedPct",
-                "catapultLeadShot"}   # lead shot (9 Nov)
-TECH_COLUMNS = ("towers", "hero", "works")
+# The ember tree (18 Nov, docs/tech-tree.md), effect keys agreed with sim. Four branches, each a root, then forks whose sides lock
+# each other; a finisher needs every boost of its side (requires, or requiresSideOf a fork when it belongs to whichever side).
+TECH_EFFECTS = {"heroSpeedPct", "nightBuildRadius", "heroBowRange", "heroBowArrows", "heroAxeReach", "heroAxeArcDegrees",
+                "heroAxeStunSeconds", "markAndCleave", "towerRangeAdd", "towerDamagePct", "towerReloadPct", "volleyRadius",
+                "arrowsIgnite", "catapultLeadShot", "ballistaBoltsPerShot", "blastRadius", "rockSplits", "chainJumps",
+                "chainJumpsSilver", "boltStunSeconds", "flyersFirst", "treeRegrowMul", "mineSpeedPct", "buildCostPct",
+                "refinerSpeedPct", "beltSpeedPct", "ammoDayMul", "ammoNightMul", "boneworks", "repairPct", "wallHpPct",
+                "gateHpPct", "wallAttackers", "trapCharges", "trapStopSeconds", "trapPushDamage", "blueprintDawn"}
+TECH_BRANCHES = ("hero", "towers", "economy", "fortress")
+TECH_FAMILIES = ("arrows", "siege", "lightning")
 
 
 def check_tech(tech, errors):
-    """Technologies in three columns, each column a ladder of tiers 1 to n once each (the towers column is five long since
-    lead shot, 9 Nov), known effect keys, a positive amount, an icon in UI/Resources/Icons/Tech."""
-    if not (isinstance(tech.get("embersFromLevel"), int) and tech["embersFromLevel"] >= 1):
-        errors.append("tech.json: embersFromLevel must be a whole number of at least 1")
-    seen = set()
-    tiers = {c: [] for c in TECH_COLUMNS}
+    """Known branches and effects, a positive amount and cost, requires naming earlier rows, one root per branch, every fork
+    with at least two sides, every requiresSideOf naming a fork, an icon in UI/Resources/Icons/Tech."""
+    for key in ("embersFromLevel", "embersPerLevel", "embersPerNight", "embersFirstBoss"):
+        if not (isinstance(tech.get(key), int) and tech[key] >= 0):
+            errors.append(f"tech.json: {key} must be a whole number")
+    rows = tech.get("techs", [])
+    seen, roots, forks = set(), {}, {}
     icons = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "unity", "Assets", "Hollowtide", "UI", "Resources", "Icons")
-    for t in tech.get("techs", []):
+    for t in rows:
         where = f"tech {t.get('id')}"
         if t["id"] in seen:
             errors.append(f"{where}: listed twice")
-        seen.add(t["id"])
-        if t["column"] not in tiers:
-            errors.append(f"{where}: column must be one of {TECH_COLUMNS}")
-            continue
-        tiers[t["column"]].append(t["tier"])
+        if t.get("branch") not in TECH_BRANCHES:
+            errors.append(f"{where}: branch must be one of {TECH_BRANCHES}")
         if t["effect"] not in TECH_EFFECTS:
             errors.append(f"{where}: unknown effect {t['effect']}")
+        if t.get("family") and t["family"] not in TECH_FAMILIES:
+            errors.append(f"{where}: family must be one of {TECH_FAMILIES}")
         if not (isinstance(t["amount"], (int, float)) and t["amount"] > 0):
             errors.append(f"{where}: amount must be above 0")
+        if not (isinstance(t.get("cost", 1), int) and t.get("cost", 1) >= 1):
+            errors.append(f"{where}: cost must be a whole number of embers")
+        for r in t.get("requires", []):
+            if r not in seen:
+                errors.append(f"{where}: requires {r}, which is not an earlier row")
+        if not t.get("requires") and not t.get("requiresSideOf"):
+            roots.setdefault(t.get("branch"), []).append(t["id"])
+        if ("fork" in t) != ("side" in t):
+            errors.append(f"{where}: fork and side go together")
+        if "fork" in t:
+            forks.setdefault(t["fork"], set()).add(t["side"])
         for key in ("name", "line"):
             if not t.get(key):
                 errors.append(f"{where}: no {key}")
         if not os.path.exists(os.path.join(icons, t["icon"] + ".png")):
             errors.append(f"{where}: no icon at UI/Resources/Icons/{t['icon']}.png")
-    for c, ts in tiers.items():
-        if len(ts) < 4 or sorted(ts) != list(range(1, len(ts) + 1)):
-            errors.append(f"tech.json column {c}: tiers must run 1, 2, 3 and on, once each, at least 4, found {sorted(ts)}")
+        seen.add(t["id"])
+    for b in TECH_BRANCHES:
+        if len(roots.get(b, [])) != 1:
+            errors.append(f"tech.json branch {b}: needs exactly one root (no requires), found {roots.get(b, [])}")
+    for f, sides in forks.items():
+        if len(sides) < 2:
+            errors.append(f"tech.json fork {f}: needs at least two sides, found {sorted(sides)}")
+    for t in rows:
+        if t.get("requiresSideOf") and t["requiresSideOf"] not in forks:
+            errors.append(f"tech {t['id']}: requiresSideOf {t['requiresSideOf']} is not a fork")
 
 
 # Raw and refined (8 Nov night, DESIGN.md "Raw and refined"): stone buys only the day one kit; the rest costs blocks.
@@ -1266,6 +1289,11 @@ def check_view(folder, label, walk_maps):
         if t.get("kind") == "tower":
             eats = ", ".join(f"{60 * f['shotsPerSecond'] / f.get('shotsPerItem', 1):g} {k}" for k, f in t["feeds"].items())
             print(f"  {tname} at full fire eats {eats}")
+
+    # 18 Nov (Yassine's volley tower refused his bundles): every tower that takes stone arrows takes arrow bundles too.
+    for tname, t in buildings.items():
+        if isinstance(t, dict) and t.get("kind") == "tower" and "stone_arrow" in t.get("feeds", {}) and "arrow_bundle" not in t["feeds"]:
+            errors.append(f"{tname}: takes stone arrows but not arrow bundles")
 
     # One arrow maker feeds one arrow tower at full fire, for every kind of arrow it makes (one maker per tower).
     # Not at ring 0, on purpose: there one maker feeds two towers through a belt fork, which is the lesson the fork is

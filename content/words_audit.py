@@ -227,6 +227,12 @@ def check_claims(said, buildings, tech, hero, words, fail):
                 ok(m, t["amount"] == int(m.group(1)) and hero["stackMax"] == int(m.group(2)), f"{m.group(0)}, the effect is {t['amount']} and the hero carries {hero['stackMax']}")
             for m in re.finditer(r"fires (two|\d+) bolts a shot", low):
                 ok(m, t["amount"] == num(m.group(1)), f"{m.group(0)}, the effect is {t['amount']}")
+            # 18 Nov, the ember tree: any other number in a tech line is the row's amount ("reaches 12 m", "twice the ammo").
+            for m in re.finditer(r"\b(\d+(?:\.\d+)?|twice|half)\b", low):
+                if any(a <= m.start() < b for a, b in covered):
+                    continue
+                v = {"twice": 2.0, "half": 0.5}.get(m.group(1)) or float(m.group(1))
+                ok(m, v == t["amount"], f"{m.group(0)}, the row's amount is {t['amount']}")
         # One off rules, each against the number it repeats.
         lights = read(os.path.join(SIM, "Core", "World.Lights.cs")) + read(os.path.join(SIM, "Core", "Basics.cs"))
         consts = {k: float(v.rstrip("f")) for k, v in re.findall(r"(\w+) = (\d+(?:\.\d+)?f?)", lights)}

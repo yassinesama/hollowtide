@@ -2261,6 +2261,45 @@ namespace Hollowtide.UI.Test
             Debug.Log("ui shot: sweep took " + (before - game.State.buildings.Count) + " buildings");
             ui.Placement.Cancel();
 
+            // 8m. Friendly doors (18 Nov, sim no_door): the fire gets doors on south tiles 0, 2 and 4; a belt dragged from the south
+            // onto south tile 1 (a wall) and released must be sent ending on a door tile. Writes ui-08m-belt-to-door.png and a line in
+            // ui-overlaps.txt when it does not.
+            {
+                var doorWrong = new System.Text.StringBuilder();
+                float t = PlacementTool.Tile;
+                var hf = game.State.hearthfire;
+                bool OnFire(Vector2 q) { var h = Picked.At(game.State, q, ui.Catalog, false); return h.kind == Picked.Kind.Hearthfire || h.id == hf.id; }
+                // The fire's south row and west column, found by walking out from its middle a tile at a time.
+                var mid = PlacementTool.SnapPoint(hf.pos);
+                float south = mid.y, west = mid.x;
+                while (OnFire(new Vector2(mid.x, south - t)) && south > mid.y - 20 * t) south -= t;
+                while (OnFire(new Vector2(west - t, mid.y)) && west > mid.x - 20 * t) west -= t;
+                game.State.doors.Clear();
+                foreach (int i in new[] { 0, 2, 4 }) game.State.doors.Add(new UiDoor { building = hf.id, side = 2, pos = new Vector2(west + i * t, south - t / 2f) });
+                var wall = new Vector2(west + t, south);
+                var from = new Vector2(west + t, south - 6 * t);
+                int sentBefore = game.Sent.Count;
+                ui.PickTool("belt");
+                Mouse(from, down: true, held: true); yield return Frames(1);
+                for (int i = 1; i <= 6; i++) { Mouse(Vector2.Lerp(from, wall, i / 6f), held: true); yield return null; }
+                yield return Frames(3);
+                yield return Shot(dir, "ui-08m-belt-to-door.png");
+                Mouse(wall, up: true); yield return Frames(3);
+                PlaceBelt sent = null;
+                for (int i = sentBefore; i < game.Sent.Count; i++) if (game.Sent[i] is PlaceBelt pb) sent = pb;
+                if (sent == null || sent.points.Count == 0) doorWrong.Append("ui-08m-belt-to-door.png: releasing on south tile 1 sent no belt\n");
+                else
+                {
+                    var end = sent.points[sent.points.Count - 1];
+                    bool onDoor = game.State.doors.Exists(d => (new Vector2(d.pos.x, d.pos.y + t / 2f) - end).sqrMagnitude < 0.01f);
+                    Debug.Log("ui shot: belt to the fire's wall ended at " + end + (onDoor ? " (a door)" : " (not a door)"));
+                    if (!onDoor) doorWrong.Append("ui-08m-belt-to-door.png: the belt dragged onto south tile 1 ends at " + end + ", not on a door tile\n");
+                }
+                ui.Placement.Cancel(); ui.ScriptedInput = null;
+                game.State.doors.Clear();
+                if (doorWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), doorWrong.ToString());
+            }
+
             yield return new WaitForSeconds(0.5f);
             Application.Quit();
         }

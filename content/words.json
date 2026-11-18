@@ -1,5 +1,6 @@
 {
   "dismantle": {"displayName": "Take down", "what": "Removes a building. You get everything it cost back."},
+  "heroAura": {"displayName": "The hero's aura", "what": "Towers within 12 m of the hero fire 50 percent faster."},
   "belt_bridge": {"displayName": "Belt bridge", "what": "Carries a belt over another belt. Laid by itself when you drag across one."},
   "targetRule": {
     "Strongest":           {"displayName": "Strongest", "what": "Shoots the enemy with the most health."},

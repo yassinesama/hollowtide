@@ -582,14 +582,18 @@ namespace Hollowtide.UI
         {
             var pic = UiKit.Image("pic", t, Color.white);
             pic.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24, 24));
-            string kind = word == "boss" ? "golem" : "bone_archer";
-            UiIcons.Apply(pic, UiIcons.Group.Enemies, kind, catalog.EnemyColor(kind));
+            var (group, kind) = FocusRow.Picture(word);   // the group's focus row draws the same pictures (18 Nov)
+            UiIcons.Apply(pic, group, kind, Color.white);
             pic.raycastTarget = false;
         }
 
         // The picture on each target button.
         void RulePicture(Transform t, UiTargetRule rule)
         {
+            // Nearest, Weakest and Flyers first wear the focus row's pictures, the same as a group's (18 Nov).
+            string same = rule == UiTargetRule.Weakest ? "lowest_hp" : rule == UiTargetRule.FlyersFirst ? "flyers"
+                : rule == UiTargetRule.Strongest || rule == UiTargetRule.ClosestToHearthfire ? null : "nearest";
+            if (same != null) { FocusPicture(t, same); return; }
             switch (rule)
             {
                 case UiTargetRule.Strongest:

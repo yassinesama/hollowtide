@@ -115,7 +115,8 @@ namespace Hollowtide.UI
         readonly Image[] pictures = new Image[FocusPlan.Words.Length];
 
         // The picture of a focus choice: a target for the nearest, the kind it means for the others, a near empty heart for the weakest.
-        static (UiIcons.Group, string) Picture(string word)
+        // One set for a group and a single tower (18 Nov, Yassine: the icons differed): StatsCard draws these too.
+        public static (UiIcons.Group, string) Picture(string word)
         {
             switch (word)
             {

@@ -45,10 +45,6 @@
    {
     "enemy": "rift_ox",
     "rift": "rift_b"
-   },
-   {
-    "enemy": "ember_drake",
-    "rift": "rift_a"
    }
   ]
  },
@@ -734,7 +730,14 @@
       ]
      }
     }
-   ]
+   ],
+   "bossPool": [
+    {
+     "enemy": "ember_drake",
+     "rift": "rift_a"
+    }
+   ],
+   "bossPoolNote": "Taken out of growth.bossPool while the west is parked (18 Nov, design): put back when the west is designed."
   }
  }
 }

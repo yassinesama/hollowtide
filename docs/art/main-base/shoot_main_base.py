@@ -1,6 +1,7 @@
-# Pictures of the main base, second round (18 Nov): the three levels side by side from the game's own camera (CameraRig:
-# 40 degree field, distance 28, pitch 40.7 at that distance, so the tallest level fits), two south doors open with belts joined at each level; then the
-# door closed, half way and open, closer but at the same angle.
+# Pictures of the main base, fourth round (18 Nov): the three levels side by side from the game's own camera (CameraRig:
+# 40 degree field, pitch from the distance), two south doors open with belts joined at each level, and behind each (north)
+# an arrow tower and a short belt one and two tiles back, to check they stay in sight; the same by night; then the door
+# closed, half way and open, closer but at the same angle.
 # Run in Blender (headless: shoot_headless.py loads everything and calls these).
 import math
 import os
@@ -10,7 +11,7 @@ import bpy
 from mathutils import Vector
 
 W = "/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/"
-MPICS = "/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/playtest/2026-11-18-main-base/"
+MPICS = "/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/playtest/2026-11-18-main-base-r4/"
 GAME_DIST = 22.0
 GAME_PITCH = 68.0 - 34.0 * (110.0 - GAME_DIST) / (110.0 - 8.0)   # CameraRig.Place
 # doors per level: bays shown as doors and how open each is (0 shut, 1 open); every other bay plain wall
@@ -77,22 +78,72 @@ def place_base(level, doors, x):
     return obs
 
 
+def place_behind(x, n):
+    """An arrow tower and a short belt in the first and second tile rows north of a base standing at game x (rows z 3.5, 4.5)."""
+    for row, (tx, bx) in ((3.5, (1.5, -1.5)), (4.5, (-1.5, 1.5))):
+        obs, piv, ch = build_level(A, 1)
+        pose(piv, ch, AIMS[A])
+        for o in obs:
+            if o.parent is None:
+                o.location.x -= x + tx
+                o.location.y -= row
+            if o.data is not None:
+                o.data.name = "B%d_%d_%s" % (n, int(row), o.data.name)
+            o.name = "B%d_%d_%s" % (n, int(row), o.name)
+        for j in range(3):
+            frame, tread = (build_straight if "deck_tread" in globals() else oak.build_straight)("behind_%d_%d_%d" % (n, int(row), j))
+            for sh in (frame, tread):
+                turn_shape(sh, 90.0)
+                sh.v = [(q[0] + x + bx - 1.0 + j, q[1], q[2] + row) for q in sh.v]
+            assemble([frame, tread], bpy.data.materials["oak"], {}, {})
+
+
+def night(on):
+    """Dusk light: a low blue moon instead of the sun, a dark sky, warm lights in the fires; the glow faces carry the rest."""
+    sc = bpy.context.scene
+    bg = next(nd for nd in sc.world.node_tree.nodes if nd.type == "BACKGROUND")
+    sun = bpy.data.objects["sun"]
+    if on:
+        bg.inputs[0].default_value = (0.05, 0.07, 0.14, 1)
+        bg.inputs[1].default_value = 0.5
+        sun.data.energy, sun.data.color = 0.35, (0.55, 0.65, 1.0)
+        next(nd for nd in bpy.data.materials["glow"].node_tree.nodes if nd.type == "BSDF_PRINCIPLED").inputs["Emission Strength"].default_value = 6.0
+        for o in list(bpy.data.objects):
+            if o.type == "EMPTY" and o.name.endswith("hearthfire_fire"):
+                l = bpy.data.lights.new("firelight", "POINT")
+                l.energy, l.color, l.shadow_soft_size = 900.0, (1.0, 0.6, 0.25), 0.4
+                lo = bpy.data.objects.new("firelight", l)
+                bpy.context.scene.collection.objects.link(lo)
+                lo.location = o.matrix_world.translation
+    else:
+        bg.inputs[0].default_value = (0.55, 0.62, 0.72, 1)
+        bg.inputs[1].default_value = 0.9
+        sun.data.energy, sun.data.color = 3.2, (1.0, 1.0, 1.0)
+
+
 def shoot(path):
     bpy.context.scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
     print("wrote", path)
 
 
-def shoot_levels():
+def shoot_levels(dark=False):
     os.makedirs(MPICS, exist_ok=True)
     clear()
     sc = bpy.context.scene
     sc.render.resolution_x, sc.render.resolution_y = 1920, 1080
-    for level, x in ((1, -8.5), (2, 0.0), (3, 8.5)):
+    for n, (level, x) in enumerate(((1, -8.5), (2, 0.0), (3, 8.5))):
         place_base(level, DOORS[level], x)
-    game_camera((0.0, 0.0, 4.5), dist=28.0, pitch=68.0 - 34.0 * (110.0 - 28.0) / 102.0)
-    p = MPICS + "main_base_levels.png"
+        if "build_level" in globals():
+            place_behind(x, n)
+    night(dark)
+    game_camera((0.0, 0.0, 1.0), dist=26.0, pitch=68.0 - 34.0 * (110.0 - 26.0) / 102.0)
+    p = MPICS + ("main_base_night.png" if dark else "main_base_levels.png")
     shoot(p)
+    night(False)
+    for o in list(bpy.data.objects):
+        if o.name.startswith("firelight"):
+            bpy.data.objects.remove(o)
     subprocess.run(["python3", W + "wood-set/label_picture.py", p, p, "24", "level 1@440", "level 2@960", "level 3@1480"])
     return p
 

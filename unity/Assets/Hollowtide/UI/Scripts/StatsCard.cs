@@ -32,7 +32,7 @@ namespace Hollowtide.UI
         Dictionary<string, Image> eatFills = new Dictionary<string, Image>();
         Dictionary<string, Image> ammoFills = new Dictionary<string, Image>();
         Dictionary<string, Text> ammoNumbers = new Dictionary<string, Text>();
-        Text rangeText, shotsText;
+        Text rangeText, shotsText, heroText;
         // The cooking row: a ring filling round the picture of what is being made; idle, the items
         // it still waits for with how many short.
         RectTransform cookRow;
@@ -185,7 +185,7 @@ namespace Hollowtide.UI
             cookRow = null; cookRing = cookIcon = null; cookNeeds = null; waitIcons.Clear(); waitNumbers.Clear();
             cardRow = row;
             makeRects.Clear(); stockInTexts.Clear(); stallText = null; inputBatch.Clear(); needLines = null; ammoCounts.Clear();
-            rangeText = shotsText = null;
+            rangeText = shotsText = heroText = null;
             for (int i = 0; i < ruleButtons.Length; i++) { ruleFrames[i] = null; ruleButtons[i] = null; }
             y = 0;
 
@@ -233,6 +233,7 @@ namespace Hollowtide.UI
                 Line();
                 rangeText = TowerLine("range", "Range: how far it shoots");
                 shotsText = TowerLine("shots", "Shots a minute now, and the most it can fire");
+                heroText = TowerLine("hero", "The hero's ring: towers inside it fire faster");   // 18 Nov
                 // One line per item it is fed (content's feed rows: wood, stone...), with the damage a
                 // shot; the bar shows only when that item is also an ammo line of its own.
                 var ammoItems = new List<string>();
@@ -302,7 +303,7 @@ namespace Hollowtide.UI
         sealed class Body
         {
             public RectTransform rect; public float height;
-            public Image healthFill; public Text healthText, rangeText, shotsText, cookNeeds, stallText;
+            public Image healthFill; public Text healthText, rangeText, shotsText, heroText, cookNeeds, stallText;
             public Dictionary<string, Text> eatNumbers = new Dictionary<string, Text>(), makeNumbers = new Dictionary<string, Text>(), ammoNumbers = new Dictionary<string, Text>(), eatCounts = new Dictionary<string, Text>(), stockInTexts = new Dictionary<string, Text>(), ammoCounts = new Dictionary<string, Text>();
             public Dictionary<string, Image> eatFills = new Dictionary<string, Image>(), ammoFills = new Dictionary<string, Image>();
             public RectTransform cookRow; public Image cookRing, cookIcon;
@@ -321,7 +322,7 @@ namespace Hollowtide.UI
         {
             if (current != null && current != d) current.rect.gameObject.SetActive(false);
             current = d; d.rect.gameObject.SetActive(true); body = d.rect;
-            healthFill = d.healthFill; healthText = d.healthText; rangeText = d.rangeText; shotsText = d.shotsText; cookNeeds = d.cookNeeds; stallText = d.stallText;
+            healthFill = d.healthFill; healthText = d.healthText; rangeText = d.rangeText; shotsText = d.shotsText; heroText = d.heroText; cookNeeds = d.cookNeeds; stallText = d.stallText;
             eatNumbers = d.eatNumbers; makeNumbers = d.makeNumbers; ammoNumbers = d.ammoNumbers; eatCounts = d.eatCounts; stockInTexts = d.stockInTexts; ammoCounts = d.ammoCounts;
             eatFills = d.eatFills; ammoFills = d.ammoFills; cookRow = d.cookRow; cookRing = d.cookRing; cookIcon = d.cookIcon;
             waitIcons = d.waitIcons; waitNumbers = d.waitNumbers; cardRow = d.cardRow; ruleFrames = d.ruleFrames; ruleButtons = d.ruleButtons;
@@ -332,7 +333,7 @@ namespace Hollowtide.UI
         void Save(Body d)
         {
             d.height = root.sizeDelta.y;
-            d.healthFill = healthFill; d.healthText = healthText; d.rangeText = rangeText; d.shotsText = shotsText; d.cookNeeds = cookNeeds; d.stallText = stallText;
+            d.healthFill = healthFill; d.healthText = healthText; d.rangeText = rangeText; d.shotsText = shotsText; d.heroText = heroText; d.cookNeeds = cookNeeds; d.stallText = stallText;
             d.cookRow = cookRow; d.cookRing = cookRing; d.cookIcon = cookIcon; d.cardRow = cardRow; d.needLines = needLines;
         }
 
@@ -752,6 +753,13 @@ namespace Hollowtide.UI
                 boostNotes["shots"] = shotsUp ? ". Boosted by your techs; " + Mathf.RoundToInt(stats.plainShotsPerMinute) + "/min without" : "";
                 // A fed tower holding fire on purpose says why on the shots line (11 Nov), never "no ammo".
                 var hold = LightWords.IdleLine(b.idle, b.holdFire);
+                // Inside the hero's ring (18 Nov): a clear gold line, and the rate without then with him.
+                if (heroText != null)
+                {
+                    heroText.text = b.heroBoosted ? HeroBoostPlan.TowerLine(catalog.heroBoostPct) : HeroBoostPlan.NotNear;
+                    heroText.color = b.heroBoosted ? UiKit.Gold : Dim;
+                    if (b.heroBoosted && known) { shotsText.text = HeroBoostPlan.Rate(stats.shotsPerMinute, catalog.heroBoostPct); shotsText.color = UiKit.Gold; }
+                }
                 if (hold != null) { shotsText.text = hold; shotsText.color = UiKit.Flame; }
                 foreach (var kv in ammoNumbers)
                 {

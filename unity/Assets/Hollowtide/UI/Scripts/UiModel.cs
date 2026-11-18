@@ -68,6 +68,7 @@ namespace Hollowtide.UI
         public int arrows = -1, tips = -1, arrowsMax = 100, tipsMax = 100;   // old: unread, go when the bridge stops filling them
         // Upgraded to stone: double health. upgradeCost is what the upgrade would cost now (empty: none).
         public bool stone;
+        public bool heroBoosted;   // inside the hero's ring: fires faster (sim, 18 Nov)
         public int level = 1;   // 1 wood, 2 stone, 3 iron (sim 2a5a84f5, RenderSnapshot.BuildingLevel)
         // The belt blocks (sim 627ca758): a gate's gateOpen, a filter's filterItem (null none) and filterSide (the yellow arrow,
         // 0 north to 3 west, -1 not a filter), a watcher's signalOn (on while the belt in front is empty).

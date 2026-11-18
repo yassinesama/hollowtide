@@ -48,7 +48,9 @@ namespace Hollowtide.UI
         public System.Action<int, string> OnFocus;
         string shownFocus;
 
-        public bool Open => root.gameObject.activeSelf;
+        public bool Open => root.gameObject.activeSelf || (maker != null && maker.Open);
+        // A maker (a building with item recipes) shows the polished maker card instead (18 Nov).
+        MakerCard maker;
         const int Badges = 6;
         readonly Image[] badges = new Image[Badges];
         readonly string[] badgeTips = new string[Badges];
@@ -70,6 +72,8 @@ namespace Hollowtide.UI
             var panel = UiKit.Framed("StatsCard", parent, UiKit.Panel);
             panel.raycastTarget = true;
             root = panel.rectTransform;
+            maker = new MakerCard(parent, catalog);
+            maker.OnPause = (id, p) => OnPause?.Invoke(id, p);
             root.anchorMin = root.anchorMax = root.pivot = Vector2.zero;
             root.sizeDelta = new Vector2(W, 100);
             icon = UiKit.Image("icon", root, Color.white);
@@ -102,7 +106,7 @@ namespace Hollowtide.UI
             root.gameObject.SetActive(false);
         }
 
-        public void Hide() { root.gameObject.SetActive(false); shownId = 0; HoverTip = null; liveTip = null; }
+        public void Hide() { maker?.Hide(); root.gameObject.SetActive(false); shownId = 0; HoverTip = null; liveTip = null; }
 
         // A hover tip on any piece: its words show at the cursor while the mouse is on it.
         void Tip(GameObject go, string words)
@@ -644,6 +648,13 @@ namespace Hollowtide.UI
         {
             if (b == null || b.wrecked) { Hide(); return; }
             var row = catalog.Row(b.kind);
+            if (row != null && row.recipes.Count > 0 && !row.isTower && !b.showsAmmo && row.recipes.TrueForAll(r => r.unit == null))
+            {
+                root.gameObject.SetActive(false);
+                maker.Show(b, row, game);
+                return;
+            }
+            maker.Hide();
             var eats = CardPlan.Eats(row != null ? row.eats : null, row != null ? row.recipes.ConvertAll(r => (IDictionary<string, int>)r.input) : null, HopperItems(b));
             var makes = CardPlan.Makes(row != null ? row.makes : null, row != null ? row.recipes.ConvertAll(r => (IDictionary<string, int>)r.output) : null);
             bool tower = row != null && (row.isTower || b.showsAmmo);

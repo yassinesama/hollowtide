@@ -11,10 +11,10 @@ namespace Hollowtide.UI
     // Reinforce, Take down for buildings and walls; Call and Move for units.
     public class GroupPanel
     {
-        public enum Act { Repair, Rebuild, Reinforce, TakeDown, Call, Move, Dismiss, Copy, Relocate }
+        public enum Act { Restore, Repair, Rebuild, Reinforce, TakeDown, Call, Move, Dismiss, Copy, Relocate }
         static readonly (Act act, string verb)[] Acts =
         {
-            (Act.Rebuild, "Rebuild"), (Act.Repair, "Repair"), (Act.Reinforce, "Reinforce"),   // ruins first (9 Nov)
+            (Act.Restore, "Restore"), (Act.Reinforce, "Reinforce"),   // repairs the hurt and rebuilds the ruins in one press (18 Nov)
             (Act.TakeDown, "Take down"), (Act.Call, "Call"), (Act.Move, "Move"), (Act.Dismiss, "Dismiss"),
             (Act.Copy, "Copy (Cmd/Ctrl C)"), (Act.Relocate, "Move buildings"),   // 14 Nov, Yassine: move and copy a group
         };
@@ -124,8 +124,7 @@ namespace Hollowtide.UI
         {
             switch (act)
             {
-                case Act.Rebuild: return CardKeyPlan.Rebuild;
-                case Act.Repair: return CardKeyPlan.Repair;
+                case Act.Restore: return CardKeyPlan.Restore;
                 case Act.Reinforce: return CardKeyPlan.Upgrade;
                 case Act.TakeDown: return CardKeyPlan.TakeDown;
                 case Act.Relocate: return CardKeyPlan.Edit;
@@ -230,6 +229,7 @@ namespace Hollowtide.UI
         // One command per member the action fits, with where its answer floats.
         public List<(UiCommand cmd, Vector2 at)> Commands(Act act, UiState s)
         {
+            if (act == Act.Restore) { var both = Commands(Act.Repair, s); both.AddRange(Commands(Act.Rebuild, s)); return both; }
             var list = new List<(UiCommand, Vector2)>();
             var unitIds = new List<int>();
             Vector2 unitsAt = Vector2.zero;
@@ -289,6 +289,7 @@ namespace Hollowtide.UI
         // What a press sends: one command per member, or one RebuildAll for every ruin (sim, 9 Nov).
         List<(UiCommand cmd, Vector2 at)> ToSend(Act act, UiState s)
         {
+            if (act == Act.Restore) { var both = ToSend(Act.Repair, s); both.AddRange(ToSend(Act.Rebuild, s)); return both; }
             var cmds = Commands(act, s);
             if (act != Act.Rebuild) return cmds;
             var all = new RebuildAll(); Vector2 at = Vector2.zero;

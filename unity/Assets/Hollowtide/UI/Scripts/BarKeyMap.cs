@@ -13,10 +13,10 @@ namespace Hollowtide.UI
         public const string AttackMoveKey = "M";
 
         // A building's letter is content's "key" (17 Nov, Yassine: no handwritten list); the UI's own tools keep theirs here.
-        static readonly Dictionary<string, string> Keys = new Dictionary<string, string> { { "dismantle", TakeDownKey }, { "repair", "Y" } };
+        static readonly Dictionary<string, string> Keys = new Dictionary<string, string> { { "dismantle", TakeDownKey } };   // the Repair tool has no letter since 18 Nov: R on a card is Restore
         public static void LoadKeys(IEnumerable<(string kind, string key)> keys)
         {
-            Keys.Clear(); Keys["dismantle"] = TakeDownKey; Keys["repair"] = "Y";
+            Keys.Clear(); Keys["dismantle"] = TakeDownKey;
             foreach (var (kind, key) in keys) if (!string.IsNullOrEmpty(kind) && !string.IsNullOrEmpty(key)) Keys[kind] = key.ToUpperInvariant();
         }
         // The keys nothing on the bar may take: the camera's, R (turn), H (find the hero), C and V (units), M (attack-move).

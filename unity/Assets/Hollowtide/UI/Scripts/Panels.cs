@@ -52,6 +52,9 @@ namespace Hollowtide.UI
         UiCommand leverCmd;
         Vector2 leverAt;
         Text gives;
+        // R is Restore (18 Nov): on a hurt wall the Rebuild button becomes Repair and sends this.
+        UiCommand restoreCmd;
+        Vector2 restoreAt;
 
         // too_far from the game: the button greys and a click says "The hero needs to be closer" (13 Nov, Yassine: the
         // "walk 40 m" on the button changed at every step he took). No distance in the words any more (words stays null).
@@ -207,7 +210,7 @@ namespace Hollowtide.UI
             leverText = leverButton.GetComponentInChildren<Text>();
             CardKeys.Bind(leverButton, CardKeyPlan.Gate);
             dismantleText = d.GetComponentInChildren<Text>();
-            rebuild = UiKit.Button("rebuild", t, "Rebuild", 13, () => { if (rebuildWalk != null) { OnTooFar?.Invoke(rebuildWalk.at); Go(rebuildWalk); return; } onRebuild(); });
+            rebuild = UiKit.Button("rebuild", t, "Rebuild", 13, () => { if (rebuildWalk != null) { OnTooFar?.Invoke(rebuildWalk.at); Go(rebuildWalk); return; } if (restoreCmd != null) { Order?.Invoke(restoreCmd, restoreAt); return; } onRebuild(); });
             rebuild.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 10), new Vector2(180, 28));
             rebuildText = rebuild.GetComponentInChildren<Text>();
             CardKeys.Bind(rebuild, CardKeyPlan.Rebuild);
@@ -293,6 +296,7 @@ namespace Hollowtide.UI
             bool isFire = !SelectedIsUnit && s.hearthfire.id != 0 && SelectedId == s.hearthfire.id;
             grow.gameObject.SetActive(isFire);
             rebuild.gameObject.SetActive(false);
+            restoreCmd = null;
             dismantleText.text = "Take down";
             growLine.gameObject.SetActive(isFire);
             billLines.Root.gameObject.SetActive(isFire);
@@ -373,6 +377,18 @@ namespace Hollowtide.UI
                 var wallMid = (w.from + w.to) / 2f;
                 dismantleWalk = FarWalk(new Remove { id = w.id }, wallMid, s, out string wallWalk);
                 dismantleText.text = "Take down"; Greyed(dismantleText, dismantleWalk != null);
+                // R is Restore (18 Nov): a hurt wall's Repair button mends it whole from the pile.
+                if (w.hp < w.maxHp)
+                {
+                    restoreCmd = new RepairWall { id = w.id }; restoreAt = wallMid;
+                    var fix = Check?.Invoke(restoreCmd);
+                    bool canFix = fix == null || fix.Value.ok;
+                    rebuildText.text = canFix ? "Repair" : "Repair: " + catalog.ReasonText(fix.Value.reason).ToLower();
+                    Greyed(rebuildText, false);
+                    rebuild.interactable = canFix;
+                    rebuild.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 10), new Vector2(180, 28));
+                    rebuild.gameObject.SetActive(true);
+                }
 
                 // A gate steps up one kind at the next gate's price, with the sim's reason when it says no.
                 float gateH = 0f;

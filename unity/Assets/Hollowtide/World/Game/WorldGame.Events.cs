@@ -23,7 +23,26 @@ namespace Hollowtide.World
         // already timed to land then; with none (a boss, a kind with no wind-up) the attack starts at once, its blow on the hit.
         // Each blow is looked at two frames later: the attack pose shown (or the near body, drawn by feel) counts it; else the
         // kind is listed as hitting while idle (barshots).
-        public int TrapHitsDrawn { get; private set; }   // enemies drawn hurt by a stake trap (barshots)
+        public int TrapHitsDrawn { get; private set; }
+        public int RiftsWoken { get; private set; }   // RiftWoke seen (the rift wake scene)
+        // 18 Nov (Yassine did not know the hero's aura existed): a tower his ring speeds up shows it. Light motes rising from its top
+        // a few times a second, and a small gold speed chevron hovering over it; off the moment he walks away. Brighter at night.
+        float boostEvery; public int TowersBoostedDrawn { get; private set; }
+        void HeroBoost(RenderSnapshot s)
+        {
+            TowersBoostedDrawn = 0; boostEvery -= Time.deltaTime; bool emit = boostEvery <= 0f; if (emit) boostEvery = 0.18f;
+            float night = Mathf.Clamp01(NightMood.Amount);
+            for (int i = 0; i < s.BuildingCount; i++)
+            {
+                if (!s.BuildingHeroBoosted[i] || !FogRenderer.Revealed(s, s.BuildingX[i], s.BuildingY[i])) continue;
+                TowersBoostedDrawn++;
+                var root = buildings.Find(s.BuildingId[i]);
+                float top = root != null ? WorldKit.Bounds(root).max.y : 3f;
+                var foot = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
+                marks.Now(GroundMarks.Kind.TargetArrow, new Vector3(foot.x, top + 0.9f + Mathf.Sin(Time.time * 4f + i) * 0.12f, foot.z), 0.55f, 0.45f + 0.4f * night);
+                if (emit) marks.Spawn(GroundMarks.Kind.Spark, new Vector3(foot.x + Random.Range(-0.5f, 0.5f), top - 0.4f, foot.z + Random.Range(-0.5f, 0.5f)), 0.35f + 0.25f * night, 0.12f, 0.7f, 0.7f, 0.5f, Vector3.up * 2.2f);
+            }
+        }   // enemies drawn hurt by a stake trap (barshots)
         public static readonly Dictionary<string, int[]> StrikesByKind = new Dictionary<string, int[]>();   // kind: hits, attack shown, idle
         readonly List<(int slot, string kind, int frame, bool shown)> strikesToLook = new List<(int, string, int, bool)>();
         readonly float[] lastWindup = new float[8192], lastWindupLen = new float[8192];
@@ -56,6 +75,7 @@ namespace Hollowtide.World
         void PlayEvents(RenderSnapshot prev, RenderSnapshot cur)
         {
             LookAtStrikes();
+            HeroBoost(cur);
             resistedNow.Clear(); resistedAt.Clear();
             foreach (var e in runner.Events)
                 if (e.Type == EventTypes.Resisted) { resistedNow.Add(e.Id); resistedAt.Add(new Vector2(e.X, e.Y)); }
@@ -74,6 +94,20 @@ namespace Hollowtide.World
                     if (FogRenderer.Revealed(cur, e.X, e.Y)) { hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 0.7f)); TrapHitsDrawn++; }
                 }
                 if (e.Type == EventTypes.Hit && SimIds.IsEnemy(e.Other) && !SimIds.IsEnemy(e.Id) && !SimIds.IsBuilding(e.Id) && !SimIds.IsWall(e.Id)) Struck(cur, e, e.Other);   // buildings and walls: EnemyStruck below
+                // sim 1bffd715 (the west rift sleeps until the first winter ends): it wakes at dawn. Its tear, glow and motes come back by
+                // themselves as RiftDormant clears; here a rumble (the camera shakes) and, when the rift is off screen, the view drifts a
+                // third of the way toward it so he sees which side woke.
+                if (e.Type == 144)
+                {
+                    RiftsWoken++;
+                    var at = WorldKit.ToWorld(e.X, e.Y);
+                    rig?.Shake(0.35f, 1.4f);
+                    var cam = rig != null ? rig.Cam : null;
+                    var vp = cam != null ? cam.WorldToViewportPoint(at) : Vector3.zero;
+                    if (cam != null && (vp.z < 0f || vp.x < 0.05f || vp.x > 0.95f || vp.y < 0.05f || vp.y > 0.95f))
+                    { rig.Locked = false; rig.Focus = Vector3.Lerp(rig.Focus, at, 0.35f); }
+                    marks.Spawn(GroundMarks.Kind.PurpleGlow, at, 0.9f, 6f, 1.6f, 1.2f, 0.9f);
+                }
                 // sim 40ce053f: every blow at a building or wall (a building's Hit comes once a second only).
                 if (e.Type == Hollowtide.Core.CoreEvents.EnemyStruck && SimIds.IsEnemy(e.Id)) Struck(cur, e, e.Id);
                 // Nothing in the fog makes a spark.

@@ -133,7 +133,11 @@ namespace Hollowtide.World
             // little so the ground does not cut it on a slope.
             auraMat = WorldKit.Flat(new Color(1f, 0.85f, 0.35f, 0f));
             auraMat.renderQueue = RingQueue;
-            aura = WorldKit.Box(root, root.position + Vector3.up * 0.06f, Quaternion.identity, Vector3.one, auraMat, PrimitiveType.Cylinder).transform;
+            // 18 Nov (Yassine: only a circle line, nothing inside): a thin ring, radius 1 (scaled to the range), 8 cm wide at radius 9.
+            var ringGo = new GameObject("hero range ring"); ringGo.transform.SetParent(root, false); ringGo.transform.position = root.position + Vector3.up * 0.06f;
+            ringGo.AddComponent<MeshFilter>().sharedMesh = RingMesh(0.991f, 1f, 96);
+            ringGo.AddComponent<MeshRenderer>().sharedMaterial = auraMat;
+            aura = ringGo.transform;
             // A round marker on the ground under him, a child of the same object the body moves with,
             // so it can never lag or shake against the body.
             var ringMat = WorldKit.Flat(new Color(1f, 0.85f, 0.3f, 0.55f));
@@ -141,6 +145,20 @@ namespace Hollowtide.World
             marker = WorldKit.Box(root, root.position + Vector3.up * 0.1f, Quaternion.identity, new Vector3(1.6f, 0.01f, 1.6f), ringMat, PrimitiveType.Cylinder).transform;
             foreach (var r in go.GetComponentsInChildren<Renderer>(true)) foreach (var m in r.sharedMaterials) if (m != null && m != seen && m.renderQueue < BodyQueue) m.renderQueue = BodyQueue;
             WorldKit.Box(marker, marker.position + Vector3.up * 0.005f, Quaternion.identity, new Vector3(0.82f, 1f, 0.82f), WorldKit.Flat(new Color(0.3f, 0.5f, 0.2f, 1f)), PrimitiveType.Cylinder);
+        }
+
+        static Mesh RingMesh(float inner, float outer, int steps)
+        {
+            var v = new Vector3[steps * 2]; var t = new int[steps * 6];
+            for (int i = 0; i < steps; i++)
+            {
+                float a = i * Mathf.PI * 2f / steps; var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                v[i * 2] = d * inner; v[i * 2 + 1] = d * outer;
+                int n = (i + 1) % steps;
+                t[i * 6] = i * 2; t[i * 6 + 1] = n * 2; t[i * 6 + 2] = i * 2 + 1; t[i * 6 + 3] = i * 2 + 1; t[i * 6 + 4] = n * 2; t[i * 6 + 5] = n * 2 + 1;
+            }
+            var m = new Mesh { name = "hero range ring", vertices = v, triangles = t }; m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
         }
 
         void Face(float dx, float dy)
@@ -266,11 +284,12 @@ namespace Hollowtide.World
             DrawStack(cur, looks);
 
             // The aura ring, shown at dusk and night when where he stands matters.
-            float show = cur.Phase == 0 ? 0f : 0.07f;   // faint: on the dark night ground 0.18 read as a solid yellow sheet
+            float show = cur.Phase == 0 ? 0.35f : 0.55f;   // a thin line now, so it can be seen all day (it was a faint filled disc at night only)
             var c = auraMat.GetColor("_BaseColor");
             c.a = Mathf.MoveTowards(c.a, show, dt * 0.5f);
             auraMat.SetColor("_BaseColor", c);
-            aura.localScale = new Vector3(cur.AuraRadius * 2, 0.01f, cur.AuraRadius * 2);
+            float ringR = cur.HeroAuraRadius > 0f ? cur.HeroAuraRadius : cur.AuraRadius;   // sim 7bdecaac: aura and bow the same (content 12 m); the Longbow grows it
+            aura.localScale = new Vector3(ringR, 1f, ringR);   // the ring mesh is radius 1
         }
 
         // Items hop on and off one by one, like the proof's carry: each HeroLoaded flies from where it

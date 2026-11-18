@@ -522,14 +522,9 @@ namespace Hollowtide.Bridge
         // ui's placement tool, every frame a lumber camp or mine is held (12 Nov): the world makes the trees in its reach blink.
         public void HoldWorkReach(Vector2 ghostPos, float radius, bool trees) => WorkReach.Hold(ghostPos, radius, trees);
 
-        // 18 Nov (ui 45d9488a): "play@easy", "campaign@normal": the part after "@" is the game's difficulty (sim SimOptions.Difficulty),
-        // read when the next sim is made; null when the mode carries none (the sim's own default, normal).
-        public static string Difficulty;
         public void StartGame(string mode, Action done = null)
         {
             if (startingGame || SaveResume.Busy) { done?.Invoke(); return; }
-            Difficulty = null;
-            if (mode != null && mode.IndexOf('@') >= 0) { int at = mode.IndexOf('@'); Difficulty = mode.Substring(at + 1); mode = mode.Substring(0, at); }
             startingGame = true;
             // "guided:<id>" a guided game by its id (the finish card's Next), "guided:" the file's start game (sim 425fc3f).
             bool guided = mode != null && mode.StartsWith("guided:");
@@ -865,23 +860,23 @@ namespace Hollowtide.Bridge
 
         // 18 Nov (ui 75ae674b): the advice line. content/advice.json's rows by id (the sim's trigger); ShowAdvice puts the one the sim
         // fired last into UiState.advice, its line and icon from the row, {side} left for the UI to fill.
-        Dictionary<string, (string line, string icon)> adviceRows;
+        Dictionary<string, (string line, string icon, bool warning)> adviceRows;
         public void ShowAdvice(string id, string side, int tick, Vector2? at)
         {
             if (adviceRows == null)
             {
-                adviceRows = new Dictionary<string, (string, string)>();
+                adviceRows = new Dictionary<string, (string, string, bool)>();
                 try
                 {
                     var content = ContentSource.LoadAll();
                     if (content.TryGetValue("advice", out var at2) && JObject.Parse(at2)["advice"] is JArray rows)
-                        foreach (var r in rows) if ((string)r["id"] is string rid) adviceRows[rid] = ((string)r["line"], (string)r["icon"]);
+                        foreach (var r in rows) if ((string)r["id"] is string rid) adviceRows[rid] = ((string)r["line"], (string)r["icon"], (bool?)r["warning"] == true);
                 }
                 catch (Exception e) { Debug.LogWarning("advice: content/advice.json not read: " + e.Message); }
             }
             if (string.IsNullOrEmpty(id)) return;
             adviceRows.TryGetValue(id, out var row);
-            State.advice = new UiAdvice { id = id, line = row.line ?? id, icon = row.icon, side = side, tick = tick, hasAt = at.HasValue, at = at ?? default };
+            State.advice = new UiAdvice { id = id, line = row.line ?? id, icon = row.icon, side = side, tick = tick, hasAt = at.HasValue, at = at ?? default, warning = row.warning };   // ui 3c899471: a red plate when content marks it
         }
 
         // 18 Nov (ui baca5d3e): play time, real seconds while the game runs (not paused, not in a menu, not the held stand-in), kept
@@ -1487,7 +1482,7 @@ namespace Hollowtide.Bridge
             PollContinue();
             FillFault();
             CountPlay();
-            State.difficulty = runner.Cur != null && !SaveSlot.Held ? runner.Cur.Difficulty : null;
+            if (Catalog != null && runner.Cur != null) Catalog.heroBoostRadius = runner.Cur.HeroAuraRadius;
             // sim 842ef9e6 (ui's door marks while laying a belt): the base's door tiles, the middle of each door's outer edge.
             if (runner.Cur != null && State.doors != null)
             {
@@ -1498,6 +1493,15 @@ namespace Hollowtide.Bridge
             // 18 Nov (sim 1936d193): advice the sim fired this frame (AdviceFired), the last one shown.
             foreach (var ev in runner.Events)
             {
+                if (ev.Type == (int)Hollowtide.Game.EventType.RiftWoke)
+                {
+                    // ui 3c899471: the rift that woke, on the red warning plate, Find on the rift. The line from advice.json's
+                    // "rift_woke" row when content writes one ({side} filled by the UI), else plain words.
+                    string wside = ev.Kind == 0 ? "north" : ev.Kind == 1 ? "east" : ev.Kind == 2 ? "south" : ev.Kind == 3 ? "west" : null;
+                    ShowAdvice("rift_woke", wside, runner.Cur != null ? runner.Cur.Tick : 0, new Vector2(ev.X, ev.Y));
+                    if (State.advice != null) { State.advice.warning = true; if (State.advice.line == "rift_woke") State.advice.line = "The {side} rift has woken. Monsters will come from it tonight."; }
+                    continue;
+                }
                 if (ev.Type != (int)Hollowtide.Game.EventType.AdviceFired) continue;
                 var ids = Hollowtide.Game.Sim.AdviceIds;
                 string aid = ev.Id >= 0 && ev.Id < ids.Length ? ids[ev.Id] : null;
@@ -1698,7 +1702,9 @@ namespace Hollowtide.Bridge
                 b.filterSide = fi >= 0 || (b.kind == "belt_filter") ? s.BuildingFilterSide[i] : -1;
                 b.signalOn = s.BuildingSignalOn[i];
                 b.outLinked = s.BuildingOutLinked[i];     // 18 Nov (sim 16425442, ui dd44877e): a gate or filter whose front leads nowhere
-                b.watchesBelt = s.BuildingWatchesBelt[i]; // a watcher with no belt in front of it   // the level decides; the old stone flag must not make a fresh tower read as stone (22:42 build: iron offered first)
+                b.watchesBelt = s.BuildingWatchesBelt[i]; // a watcher with no belt in front of it
+                b.heroBoosted = s.BuildingHeroBoosted[i];   // ui d397b602, sim 7bdecaac: inside the hero's ring, firing faster
+                if (b.heroBoosted && Catalog != null) Catalog.heroBoostPct = s.BuildingHeroBoost[i] * 100f;   // the level decides; the old stone flag must not make a fresh tower read as stone (22:42 build: iron offered first)
                 if (b.kind != null && b.level < 3) AddUpgradeCost(b.kind, b.upgradeCost, b.level == 2);
 
                 b.progress = s.BuildingProgress[i];
@@ -1710,7 +1716,7 @@ namespace Hollowtide.Bridge
             for (int r = 0; r < st.rifts.Count && r < s.RiftCount; r++)
             {
                 var rift = st.rifts[r];
-                rift.open = s.RiftOpen[r]; rift.visible = s.RiftVisible[r];
+                rift.open = s.RiftOpen[r] && !s.RiftDormant[r]; rift.visible = s.RiftVisible[r];   // ui 3c899471: a sleeping rift draws dim on the minimap
                 rift.nextWave.Clear();
                 foreach (var (enemy, count) in s.RiftWave[r]) rift.nextWave.Add(new UiWaveEntry { enemyKind = Name(sim.EnemyNames, enemy), count = count });
                 if (!rift.open) closed++;
@@ -2015,6 +2021,7 @@ namespace Hollowtide.Bridge
                 // 18 Nov (ui abcc1990): the book's monster pages. Numbers from enemies.json; flies, boss and the best tower from counters.json;
                 // what and special from content's own sentences (the fields "what" and "special" on the enemy row, empty until content writes them).
                 c.liveEffects = new HashSet<string>(Hollowtide.Game.TechEffects.Live);   // ui c8360c68, sim 85e87e2b: the tech effects the sim applies today
+                if (content.TryGetValue("words", out var wt)) try { c.heroAuraWords = (string)JObject.Parse(wt)["heroAura"]?["what"]; } catch (Exception) { }   // ui 53384837
                 c.bookEnemies.Clear();
                 JObject counters = null;
                 if (content.TryGetValue("counters", out var ct)) try { counters = JObject.Parse(ct)["enemies"] as JObject; } catch (Exception) { counters = null; }

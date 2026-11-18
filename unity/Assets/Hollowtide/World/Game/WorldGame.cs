@@ -120,6 +120,8 @@ namespace Hollowtide.World
         public CrowdRenderer Crowd => crowd;
         public CreatureLook Creatures => creatures;
         public BossLook Bosses => bossLook;
+        LeafyStamp leafy;
+        public LeafyStamp Leafy => leafy;
         public int BaseDoorsOpen => hearth != null ? hearth.DoorsOpen : -1;   // feel's main base: doors rolled up (baselevels scene)
         // 17 Nov, the stand-in gate (the hollowtide-add-to-game skill): things this run draws with a stand-in instead of their own model.
         public static readonly HashSet<string> StandIns = new HashSet<string>();
@@ -202,7 +204,7 @@ namespace Hollowtide.World
                 if (sun != null) Destroy(sun.gameObject);
                 flashes = null;   // its lights were children: made again on the next landing
                 landingCircles.Clear();
-                volleyTowers.Clear(); volleyFlying.Clear(); volleyPool.Clear(); volleyKind = volleyProjectile = stoneVolleyProjectile = -2; StandIns.Clear(); enemyArrows.Clear(); enemyLoosed.Clear(); enemyArrowBatch = null; traps.Clear(); burntTraps.Clear(); trapBox = null; foreach (var bl in blockLooks.Values) if (bl.Root != null) Destroy(bl.Root.gameObject); blockLooks.Clear(); gateKind = filterKind = watcherKind = -2; ammoParts.Clear(); lastShotProj.Clear(); gridMesh = null; gridAt = new Vector2Int(int.MinValue, 0); seasonTrees.Clear(); leaves.Clear(); leafBox = null; leafMat = null; leafStage = -1; leafShown = new Color(-1, 0, 0); volleyBox = null; stage = null; subject = null; stageCam = null; stageKind = null;
+                volleyTowers.Clear(); volleyFlying.Clear(); volleyPool.Clear(); volleyKind = volleyProjectile = stoneVolleyProjectile = -2; StandIns.Clear(); enemyArrows.Clear(); enemyLoosed.Clear(); enemyArrowBatch = null; traps.Clear(); burntTraps.Clear(); trapBox = null; foreach (var bl in blockLooks.Values) if (bl.Root != null) Destroy(bl.Root.gameObject); blockLooks.Clear(); gateKind = filterKind = watcherKind = -2; ammoParts.Clear(); lastShotProj.Clear(); gridMesh = null; gridAt = new Vector2Int(int.MinValue, 0); seasonTrees.Clear(); leaves.Clear(); leafy = null; leafBox = null; leafMat = null; leafStage = -1; leafShown = new Color(-1, 0, 0); volleyBox = null; stage = null; subject = null; stageCam = null; stageKind = null;
                 ready = false;
             }
             if (!ready)
@@ -1485,6 +1487,13 @@ namespace Hollowtide.World
                 };
             if (treeAutumnShown < 0f) foreach (var st in treeStamps) st.Tint(Color.Lerp(Color.white, AutumnTint, autumn));
             foreach (var st in treeStamps) st.Clear();
+            // 18 Nov (feel 928bb145): about half the gatherable trees are feel's leafy ones, turning clump by clump with the season.
+            if (leafy == null && Oak.Has("tree_leafy")) leafy = new LeafyStamp(3.4f);
+            bool leafyOn = leafy != null && leafy.Ready;
+            string seasonName = s.SeasonName ?? "";
+            bool leafAutumn = seasonName.Equals("autumn", System.StringComparison.OrdinalIgnoreCase) || seasonName.Equals("fall", System.StringComparison.OrdinalIgnoreCase);
+            float leafP = Mathf.Clamp01(SeasonProgressShown >= 0f ? SeasonProgressShown : s.SeasonProgress);
+            if (leafyOn) leafy.Clear();
             // Trees a held lumber camp would reach blink slowly, about once a second (12 Nov, Yassine after guided-wood: the
             // one small gold square was lost among the trees). The same trees drawn by a second set of stamps whose colour
             // pulses brighter; trees out of reach are drawn as always, nothing on them.
@@ -1537,6 +1546,8 @@ namespace Hollowtide.World
                         litStamps[3 - want].Add(Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale));
                         TreesBlinking++;
                     }
+                    else if (leafyOn && want > 0 && (look.SimId * 2654435761u) % 2 == 0)
+                        leafy.Add(Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale * (want == 3 ? 1f : want == 2 ? 0.78f : 0.55f)), look.SimId, leafP, leafAutumn, s.Winter);
                     else treeStamps[want == 0 ? 3 : 3 - want].Add(Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale));
                     continue;
                 }
@@ -1547,6 +1558,7 @@ namespace Hollowtide.World
                 look.Dry.SetActive(want == 0);
             }
             foreach (var st in treeStamps) st.Draw();
+            if (leafyOn) leafy.Draw();
             if (blink) foreach (var st in litStamps) st.Draw();
             if (deadTreeStamp != null) { deadTreeStamp.Draw(); deadTreeStamp.Clear(); }
             foreach (var st in boulderStamps.Values) { st.Draw(); st.Clear(); }

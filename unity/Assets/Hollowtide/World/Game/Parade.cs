@@ -108,7 +108,7 @@ namespace Hollowtide.World
                 "baselevels" => BaseLevelsScene(),
                 "looks" => LooksScene(),
                 "seasons" => SeasonsScene(),
-                "easyrift" => EasyRiftScene(),
+                "riftwake" => RiftWakeScene(),
                 "dusk" => DuskScene(),
                 "beltlab" => BeltLabScene(),
                 "beltdrag" => BeltDragScene(),
@@ -4505,6 +4505,30 @@ namespace Hollowtide.World
             if (!fired) ui.ShowAdvice("first_ox", "south", Cur.Tick, new Vector2(Cur.HearthX, Cur.HearthY - 20f));
             for (int f = 0; f < 15; f++) yield return null;
             yield return Picture("3-advice-line.png");
+            // ui's polish round (0829e64e, a25c752b): the sawmill selected while it cooks, and the bottom bar with a tool held over a tile.
+            {
+                Send(new DebugBuildRadius { tiles = 40f }, "radius");
+                Send(new DebugGive { item = "wood", count = 600 }, "wood");
+                var spot = new Vector2(Mathf.Round(Cur.HearthX + 8f) + 0.5f, Mathf.Round(Cur.HearthY - 7f) + 0.5f);
+                ui.Send(new PlaceBuilding { kind = "sawmill", pos = spot, byPlayer = true }, _ => { });
+                yield return new WaitForSeconds(5f);
+                Send(new DebugFillHoppers(), "fill");
+                yield return new WaitForSeconds(3f);
+                int saw = 0; foreach (var b in ui.State.buildings) if (b.kind == "sawmill") saw = b.id;
+                var rigU = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+                if (rigU != null) { rigU.Locked = false; rigU.Jump(WorldKit.ToWorld(spot.x, spot.y), 16f); }
+                if (saw != 0) hud.Select(saw);
+                for (int f = 0; f < 20; f++) yield return null;
+                yield return Picture("polish-1-sawmill-after.png");
+                hud.Select(0);
+                hud.PickTool("lumber_camp");
+                var camU = Camera.main;
+                if (camU != null) { var sp = camU.WorldToScreenPoint(WorldKit.ToWorld(spot.x - 4f, spot.y - 2f)); hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y) }; }
+                for (int f = 0; f < 20; f++) yield return null;
+                yield return Picture("polish-1-bar-after.png");
+                hud.ScriptedInput = null;
+                Check("ui polish shots taken", saw != 0, $"sawmill {saw}");
+            }
             Check("an advice line shows", ui.State.advice != null, fired ? $"fired by the sim: {ui.State.advice.id}, side {ui.State.advice.side ?? "none"}: {ui.State.advice.line}" : "no advice fired in 40 s at 3x; shown by hand (first_ox, south)");
         }
 
@@ -4623,41 +4647,61 @@ namespace Hollowtide.World
             Send(new DebugSetPhase { phase = "Day" }, "day");
             // The view: the forest nearest the fire.
             var wg = WorldGame.Current;
-            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(Cur.HearthX + 12f, Cur.HearthY + 10f), 26f); }
+            // The abbey's own trees (the ones you gather): the leafy one nearest the fire, by the same choice the world makes.
+            Vector2 view = new Vector2(Cur.HearthX + 12f, Cur.HearthY + 10f); float best = float.MaxValue;
+            foreach (var nd in runner.Map.Nodes)
+            {
+                if (nd.Kind == null || !(nd.Kind.Contains("wood") || nd.Kind.Contains("tree"))) continue;
+                if ((nd.SimId * 2654435761u) % 2 != 0) continue;
+                float d = (nd.X - Cur.HearthX) * (nd.X - Cur.HearthX) + (nd.Y - Cur.HearthY) * (nd.Y - Cur.HearthY);
+                if (d < best && d > 64f) { best = d; view = new Vector2(nd.X, nd.Y); }
+            }
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(view.x, view.y), 18f); }
             var said = new List<string>();
-            foreach (var (season, p, file) in new[] { ("Summer", 0.5f, "1-summer"), ("Autumn", 0.3f, "2-autumn-early"), ("Autumn", 0.8f, "3-autumn-late"), ("Winter", 0.3f, "4-winter") })
+            foreach (var (season, p, file) in new[] { ("Summer", 0.5f, "1-summer"), ("Autumn", 0.15f, "2-autumn-early"), ("Autumn", 0.45f, "3-autumn-mid"), ("Autumn", 0.75f, "4-autumn-late"), ("Winter", 0.1f, "5-winter-start") })
             {
                 Send(new DebugSetSeason { season = season }, season);
                 WorldGame.SeasonProgressShown = p;
                 yield return new WaitForSeconds(2.5f);
-                said.Add($"{file}: bare {wg.SeasonTreesBare}");
+                said.Add($"{file}: clumps turned {(wg.Leafy != null ? wg.Leafy.ClumpsTurned : -1)}, fallen {(wg.Leafy != null ? wg.Leafy.ClumpsFallen : -1)}");
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file + ".png"));
                 yield return new WaitForEndOfFrame(); yield return null;
             }
             WorldGame.SeasonProgressShown = -1f;
-            Check("the forest through the seasons pictured", System.IO.Directory.GetFiles(dir, "*.png").Length >= 4, string.Join(", ", said));
+            yield return new WaitForSeconds(0.5f);   // the last picture is written
+            Check("the forest through the seasons pictured", System.IO.Directory.GetFiles(dir, "*.png").Length >= 5, string.Join(", ", said));
         }
 
-        // 18 Nov (easy mode, sim 519582d1): a new abbey game on easy; a rift asleep for the game is drawn closed and still, pictured.
-        // When content has not marked any rift "easy" yet, none sleeps and the picture says so.
-        IEnumerator EasyRiftScene()
+        // 18 Nov (sim 1bffd715): a rift asleep until its opensNight (the abbey's rift_b, night 2) wakes at that dawn. Pictured asleep,
+        // then the game run fast to its waking (RiftWoke), pictured as it opens with the warning plate up.
+        IEnumerator RiftWakeScene()
         {
-            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/easyrift" : "../../../../Logs/easyrift");
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/riftwake" : "../../../../Logs/riftwake");
             System.IO.Directory.CreateDirectory(dir);
             foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
-            int run0 = runner.RunNumber; bool started = false;
-            ui.StartGame("play@easy", () => started = true);
-            yield return WaitFor(() => started && runner.RunNumber != run0 && WorldGame.Current != null && Cur != null && Cur.Tick > 5, 30f);
-            yield return new WaitForSeconds(2f);
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
             int sleeping = -1; for (int i = 0; i < Cur.RiftCount; i++) if (Cur.RiftDormant[i]) { sleeping = i; break; }
+            if (sleeping < 0) { Check("a rift sleeps and then wakes", false, "no rift asleep at the start on this map"); yield break; }
+            var at = runner.Map.Rifts[sleeping];
             var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
-            if (sleeping >= 0 && rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(runner.Map.Rifts[sleeping].x, runner.Map.Rifts[sleeping].y), 24f); }
-            yield return new WaitForSeconds(1.5f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-easy-sleeping-rift.png"));
-            yield return new WaitForEndOfFrame(); yield return null;
-            Check("easy mode: a sleeping rift is drawn closed", Cur.Difficulty == "easy",
-                  $"difficulty {Cur.Difficulty}, ui says {ui.State.difficulty}; {(sleeping >= 0 ? $"rift {sleeping} sleeps" : "no rift sleeps: content has not marked one easy yet, so easy plays like normal")}");
+            if (rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(at.x, at.y), 24f); }
+            yield return new WaitForSeconds(2f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-rift-asleep.png")); yield return new WaitForEndOfFrame(); yield return null;
+            var wg = WorldGame.Current; int woke0 = wg.RiftsWoken;
+            // Fast forward in steps (the camera stays on the rift); stop the moment it wakes.
+            for (int step = 0; step < 60 && wg.RiftsWoken == woke0 && Cur.RiftDormant[sleeping]; step++)
+            {
+                bool d = false; runner.SetSpeed(0); runner.Advance(1200, () => d = true);
+                while (!d) yield return null;
+                for (int f = 0; f < 3; f++) yield return null;
+            }
+            runner.SetSpeed(1);
+            yield return new WaitForSeconds(1.2f);
+            if (rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(at.x, at.y), 24f); }
+            yield return new WaitForSeconds(0.8f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-rift-woken.png")); yield return new WaitForEndOfFrame(); yield return null;
+            Check("a rift sleeps and then wakes", !Cur.RiftDormant[sleeping] && Cur.RiftOpen[sleeping], $"rift {sleeping}: woke events {wg.RiftsWoken - woke0}, asleep now {Cur.RiftDormant[sleeping]}, warning plate {(ui.State.advice != null && ui.State.advice.warning ? ui.State.advice.line : "none")}");
         }
 
         IEnumerator RestartScene()

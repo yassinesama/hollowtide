@@ -1,0 +1,116 @@
+{
+  "runner": {
+    "displayName": "Runner", "plural": "runners",
+    "behaviour": "walker", "ring": 0, "hp": 30, "speed": 4.5,"size": 0.8, "range": 0.25, "damage": 5, "attacksPerSecond": 1.0, "windupSeconds": 0.4,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
+    "resist": {}, "immune": [], "weakTo": {"physical": 1.5, "pierce": 1.5, "fire": 1.5, "frost": 1.5}
+  },
+  "bat": {
+    "displayName": "Bat", "plural": "bats",
+    "behaviour": "walker", "ring": 1, "hp": 20, "speed": 5, "size": 0.6, "range": 0.25, "damage": 10, "attacksPerSecond": 1.0, "windupSeconds": 0.4,
+    "flies": true, "climbs": true, "ethereal": false, "armor": 0, "targets": "extractor",
+    "resist": {"rock": 0.75, "frost": 0.75}, "immune": [], "weakTo": {"physical": 1.5, "pierce": 1.5, "lightning": 1.5}
+  },
+  "fire_elemental": {
+    "displayName": "Fire elemental", "plural": "fire elementals",
+    "behaviour": "walker", "ring": 1, "hp": 60, "speed": 2.5, "size": 1, "range": 0.25, "damage": 8, "attacksPerSecond": 1.0, "windupSeconds": 0.6,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "ignitesOnTouch": true, "burnPerSecondOnBuildings": 10,
+    "resist": {"fire": 0.75}, "immune": [], "weakTo": {"frost": 2.0}
+  },
+  "husk": {
+    "displayName": "Armoured husk", "plural": "armoured husks",
+    "behaviour": "breaker", "ring": 2, "wallDamageScale": 1.5, "hp": 150, "speed": 1.5, "size": 1.1, "range": 0.25, "damage": 20, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
+    "resist": {"physical": 0.75, "fire": 0.75}, "immune": [], "weakTo": {"pierce": 1.5, "lightning": 1.5, "rock": 1.5}
+  },
+  "ice_elemental": {
+    "displayName": "Ice elemental", "plural": "ice elementals",
+    "behaviour": "walker", "ring": 1, "hp": 80, "speed": 2.5, "size": 1, "range": 0.25, "damage": 8, "attacksPerSecond": 1.0, "windupSeconds": 0.6,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "freezesTowerSeconds": 5, "freezeAuraRadius": 3, "freezeOncePerTower": true,
+    "resist": {"frost": 0.75}, "immune": [], "weakTo": {"fire": 2.0}
+  },
+  "golem": {
+    "displayName": "Golem", "plural": "golems",
+    "behaviour": "breaker", "ring": 3, "wallDamageScale": 1.5, "hp": 600, "speed": 1.2, "size": 2, "range": 0.4, "noStagger": true, "damage": 39, "damageToBuildings": 140, "attacksPerSecond": 0.33, "windupSeconds": 0.8,
+    "flies": false, "climbs": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
+    "resist": {"physical": 0.75, "pierce": 0.75, "fire": 0.75, "frost": 0.75}, "immune": [], "weakTo": {"rock": 2.0, "lightning": 1.5}
+  },
+  "rift_mother": {
+    "displayName": "Rift mother", "plural": "the rift mother",
+    "behaviour": "breaker", "ring": 1, "boss": true, "hp": 450, "speed": 0.8, "size": 3, "range": 0.6, "noStagger": true, "damage": 50, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
+    "spawns": {"enemy": "runner", "everySeconds": 8.0, "count": 1},
+    "resist": {"physical": 0.5, "pierce": 0.25}, "immune": [], "weakTo": {"rock": 1.5, "holy": 1.5}
+  },
+  "bone_hound": {
+    "displayName": "Bone hound", "plural": "bone hounds",
+    "behaviour": "walker", "ring": 0, "boss": true, "hp": 1200, "speed": 8, "size": 2.4, "range": 0.5, "noStagger": true, "damage": 20, "attacksPerSecond": 1.0, "windupSeconds": 0.5,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "units", "leapsWallLevel": 1, "leapSeconds": 1, "ignoresTowers": true,
+    "resist": {}, "immune": [], "weakTo": {}
+  },
+  "rift_ox": {
+    "displayName": "Rift ox", "plural": "rift oxen",
+    "behaviour": "walker", "ring": 0, "boss": true, "hp": 2000, "speed": 2.5, "size": 3.6, "range": 0.7, "noStagger": true, "damage": 30, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "chargeWithinTiles": 8, "chargeBackOffTiles": 4, "chargeSpeedScale": 2, "chargeDamage": 960, "chargeRecoverySeconds": 3, "chargeThrowTiles": 2, "chargeTrampleDamage": 36, "onDeath": {"enemy": "runner", "count": 5},
+    "resist": {}, "immune": [], "weakTo": {}
+  },
+  "bone_dragon": {
+    "displayName": "Bone dragon", "plural": "bone dragons",
+    "behaviour": "walker", "ring": 0, "boss": true, "hp": 2400, "speed": 3, "size": 4, "range": 0.75, "noStagger": true, "damage": 25, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "breathEverySeconds": 12,
+    "breathTiles": 8, "breathDegrees": 60, "breathBurnSeconds": 6, "breathBurnPerSecond": 60, "breathUnitBurnPerSecond": 10, "breathUnitBurnSeconds": 3, "breathStoneScale": 0.1,
+    "resist": {}, "immune": [], "weakTo": {"frost": 3.0}
+  },
+  "ember_drake": {
+    "displayName": "Ember drake", "plural": "ember drakes",
+    "behaviour": "walker", "ring": 0, "boss": true, "hp": 500, "speed": 2.5, "size": 2.4, "range": 0.6, "noStagger": true, "damage": 15, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "breathEverySeconds": 10,
+    "breathTiles": 6, "breathDegrees": 60, "breathBurnSeconds": 6, "breathBurnPerSecond": 40, "breathUnitBurnPerSecond": 6, "breathUnitBurnSeconds": 3, "breathStoneScale": 0.1,
+    "resist": {"fire": 0.75}, "immune": [], "weakTo": {"frost": 2.0, "pierce": 1.5}
+  },
+  "skull_colossus": {
+    "displayName": "Skull colossus", "plural": "skull colossi",
+    "behaviour": "walker", "ring": 0, "boss": true, "hp": 3600, "speed": 1.2, "size": 6, "range": 1, "noStagger": true, "damage": 0, "attacksPerSecond": 0.25,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "nearest_building", "smashEverySeconds": 8, "smashTiles": 5, "smashDamage": 600, "smashKillsUnits": true, "onlyTowersHurt": true,
+    "resist": {}, "immune": [], "weakTo": {}
+  },
+  "necromancer": {
+    "displayName": "Necromancer", "plural": "necromancers",
+    "behaviour": "walker", "ring": 0, "boss": true, "hp": 15000, "speed": 1.0, "size": 2.4, "range": 0.5, "noStagger": true, "damage": 10, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "raiseEverySeconds": 15, "raiseRadius": 20,
+    "summonEverySeconds": 60, "summons": ["bone_hound", "rift_ox", "rift_mother", "bone_dragon", "skull_colossus"], "holdsNight": true,
+    "resist": {"pierce": 0.75, "physical": 0.75}, "immune": [], "weakTo": {"holy": 3.0}
+  },
+  "carrion_kite": {
+    "displayName": "Carrion kite", "plural": "carrion kites",
+    "behaviour": "walker", "ring": 2, "hp": 90, "speed": 4.5, "size": 1.0, "range": 0.25, "damage": 10, "attacksPerSecond": 0.5, "windupSeconds": 0.5,
+    "flies": true, "climbs": true, "ethereal": false, "armor": 0, "targets": "nearest_building",
+    "dives": {"targets": ["belt", "refiner"], "takesItems": 3, "everySeconds": 6},
+    "resist": {"rock": 0.75, "frost": 0.75}, "immune": [], "weakTo": {"physical": 1.5, "pierce": 1.5, "lightning": 1.5}
+  },
+  "mire_eel": {
+    "displayName": "Mire eel", "plural": "mire eels",
+    "behaviour": "walker", "ring": 1, "hp": 60, "speed": 6, "size": 0.9, "range": 0.25, "damage": 8, "attacksPerSecond": 1.0, "windupSeconds": 0.4,
+    "flies": false, "swims": "only", "ethereal": false, "armor": 0, "targets": "nearest_building",
+    "resist": {}, "immune": [], "weakTo": {"pierce": 1.5, "lightning": 1.5}
+  },
+  "drowned": {
+    "displayName": "Drowned", "plural": "drowned",
+    "behaviour": "walker", "ring": 2, "hp": 140, "speed": 1.5, "size": 1.1, "range": 0.25, "damage": 15, "attacksPerSecond": 0.5, "windupSeconds": 0.6,
+    "flies": false, "swims": "also", "ethereal": false, "armor": 0, "targets": "hearthfire",
+    "resist": {}, "immune": [], "weakTo": {"fire": 1.5, "pierce": 1.5}
+  },
+  "bone_archer": {
+    "displayName": "Bone archer", "plural": "bone archers",
+    "behaviour": "walker", "ring": 1, "hp": 40, "speed": 3, "size": 0.8, "damage": 4, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner", "range": 10, "shootsOverWalls": true, "fireArrowEverySeconds": 5, "fireArrowDamage": 15, "wallDamageScale": 0.25,
+    "resist": {}, "immune": [], "weakTo": {"rock": 2.0, "physical": 1.5}
+  },
+  "shield_husk": {
+    "displayName": "Shield husk", "plural": "shield husks",
+    "behaviour": "breaker", "ring": 2, "wallDamageScale": 1.5, "hp": 200, "speed": 1.4, "size": 1.5, "range": 0.25, "noStagger": true, "damage": 20, "attacksPerSecond": 0.5, "windupSeconds": 0.5,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
+    "shield": {"arcDegrees": 180, "blocks": ["physical", "pierce"], "frontTakes": 0.25, "backTakes": 1.5}, "shieldBurns": true,
+    "resist": {}, "immune": [], "weakTo": {"fire": 1.5, "lightning": 1.5}
+  }
+}

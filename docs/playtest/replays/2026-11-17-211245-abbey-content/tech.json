@@ -1,0 +1,18 @@
+{
+  "embersFromLevel": 2,
+  "techs": [
+    {"id": "sharp_arrows", "column": "towers", "tier": 1, "name": "Sharp arrows", "line": "Arrows and bolts hit 25 percent harder.", "effect": "arrowDamagePct", "amount": 25, "icon": "Tech/sharp_arrows"},
+    {"id": "long_sight", "column": "towers", "tier": 2, "name": "Long sight", "line": "Every tower sees 2 m further.", "effect": "towerRangeAdd", "amount": 2, "icon": "Tech/long_sight"},
+    {"id": "lead_shot", "column": "towers", "tier": 3, "name": "Lead shot", "line": "The catapult aims where the swarm will be when the rock lands.", "effect": "catapultLeadShot", "amount": 1, "icon": "Tech/lead_shot"},
+    {"id": "fast_cranks", "column": "towers", "tier": 4, "name": "Fast cranks", "line": "Every tower reloads 20 percent faster.", "effect": "towerReloadPct", "amount": 20, "icon": "Tech/fast_cranks"},
+    {"id": "twin_bolts", "column": "towers", "tier": 5, "name": "Twin bolts", "line": "The ballista mast fires two bolts a shot.", "effect": "ballistaBoltsPerShot", "amount": 2, "icon": "Tech/twin_bolts"},
+    {"id": "big_pack", "column": "hero", "tier": 1, "name": "Big pack", "line": "The hero carries 15 instead of 10.", "effect": "heroCarry", "amount": 15, "icon": "Tech/big_pack"},
+    {"id": "quick_boots", "column": "hero", "tier": 2, "name": "Quick boots", "line": "The hero walks 25 percent faster.", "effect": "heroSpeedPct", "amount": 25, "icon": "Tech/quick_boots"},
+    {"id": "hunters_bow", "column": "hero", "tier": 3, "name": "Hunter's bow", "line": "The hero's bow hits twice as hard.", "effect": "heroBowDamageMul", "amount": 2, "icon": "Tech/hunters_bow"},
+    {"id": "second_wind", "column": "hero", "tier": 4, "name": "Second wind", "line": "The hero comes back from death twice as fast.", "effect": "heroRespawnMul", "amount": 0.5, "icon": "Tech/second_wind"},
+    {"id": "sharp_saws", "column": "works", "tier": 1, "name": "Sharp saws", "line": "Refiners work 20 percent faster.", "effect": "refinerSpeedPct", "amount": 20, "icon": "Tech/sharp_saws"},
+    {"id": "deep_picks", "column": "works", "tier": 2, "name": "Deep picks", "line": "Mines dig 25 percent faster.", "effect": "mineSpeedPct", "amount": 25, "icon": "Tech/deep_picks"},
+    {"id": "green_shoots", "column": "works", "tier": 3, "name": "Green shoots", "line": "Trees grow back twice as fast.", "effect": "treeRegrowMul", "amount": 2, "icon": "Tech/green_shoots"},
+    {"id": "quick_belts", "column": "works", "tier": 4, "name": "Quick belts", "line": "Belts run 25 percent faster.", "effect": "beltSpeedPct", "amount": 25, "icon": "Tech/quick_belts"}
+  ]
+}

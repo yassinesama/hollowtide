@@ -22,6 +22,14 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void Time_played_reads_like_a_clock()
+        {
+            Assert.Equal("0:05", NightResultPlan.PlayTime(5));
+            Assert.Equal("23:45", NightResultPlan.PlayTime(23 * 60 + 45));
+            Assert.Equal("1:23:45", NightResultPlan.PlayTime(3600 + 23 * 60 + 45));
+        }
+
+        [Fact]
         public void The_fire_bar_is_the_share_lost()
         {
             Assert.Equal(0.24f, NightResultPlan.FireShare(new UiNightResult { fireHpLost = 120, fireHpMax = 500 }), 3);

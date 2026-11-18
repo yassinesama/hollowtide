@@ -61,6 +61,14 @@ namespace Hollowtide.UI
         // The line on the strip during a night: "Night 3, try 2", "" on a first try.
         public static string NightLine(int night, int attempt) => attempt > 1 ? SeasonWords.NightName(night) + ", try " + attempt : "";
 
+        // Time played (18 Nov): "1:23:45", or "23:45" under an hour.
+        public static string PlayTime(float seconds)
+        {
+            int s = Math.Max(0, (int)seconds);
+            string ms = (s / 60 % 60).ToString(s >= 3600 ? "00" : "0", CultureInfo.InvariantCulture) + ":" + (s % 60).ToString("00", CultureInfo.InvariantCulture);
+            return s >= 3600 ? (s / 3600) + ":" + ms : ms;
+        }
+
         // "2:35".
         public static string Clock(float seconds)
         {

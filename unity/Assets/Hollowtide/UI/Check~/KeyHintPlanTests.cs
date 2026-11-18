@@ -54,12 +54,12 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void A_step_that_names_Tab_teaches_the_weapon()
         {
-            var h = KeyHintPlan.For(new[] { "hero:move" }, new[] { "hero:move" }, "His bow fires by itself, Tab gives the sword.", Name);
+            var h = KeyHintPlan.For(new[] { "hero:move" }, new[] { "hero:move" }, "His bow fires by itself, Tab gives the axe.", Name);
             Assert.Equal("Tab", h.Value.key);
             Assert.Equal(KeyHintPlan.WeaponPoint, h.Value.point);
             Assert.Null(h.Value.kind);
             Assert.Contains("bow", h.Value.words);
-            Assert.Contains("sword", h.Value.words);
+            Assert.Contains("axe", h.Value.words);
             // "Table" is not the key.
             Assert.Null(KeyHintPlan.For(new[] { "hero:move" }, new[] { "hero:move" }, "Set the Table", Name));
         }

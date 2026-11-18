@@ -419,13 +419,18 @@ namespace Hollowtide.UI
 
             // The core's level, right of the pile: a small cyan gem, a square stood on its corner.
             flame = UiKit.Image("gem", t, UiKit.Gem);
-            flame.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-580, 0), new Vector2(18, 18));
+            flame.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-628, 0), new Vector2(18, 18));   // 18 Nov: left of the Book button
             flame.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
             var shine = UiKit.Image("shine", flame.transform, new Color(0.8f, 0.98f, 1f));
             shine.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8, 8));
             fireText = UiKit.Label("fire", t, "Level 1", 17, UiKit.Text, TextAnchor.MiddleLeft, true);
-            fireText.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(-550, 0), new Vector2(70, 24));
+            fireText.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(-598, 0), new Vector2(70, 24));
+            // How long he has played this game (18 Nov): real time, stopped while paused, kept in the save (world counts it).
+            playTime = UiKit.Label("play time", t, "", 13, UiKit.TextDim, TextAnchor.MiddleRight, true);
+            playTime.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-656, 0), new Vector2(64, 24));
+            UiKit.AddTip(playTime.gameObject, () => "Time played in this game (it stops while paused)");
         }
+        Text playTime;
 
         // An accepted order's price (what the pile gives for it): counted as built, not as used (16 Nov).
         public void NoteSpent(Dictionary<string, int> paid)
@@ -514,7 +519,7 @@ namespace Hollowtide.UI
                 if (Mathf.Abs(pileRow.localScale.x - s1) > 0.001f) pileRow.localScale = new Vector3(s1, s1, 1f);
                 return;
             }
-            var (below, s) = PileList.Place(pileRow.rect.width, stripW - 610f - 372f, stripW - 16f);   // the gem spans 598 to 580 from the right
+            var (below, s) = PileList.Place(pileRow.rect.width, stripW - 728f - 372f, stripW - 16f);   // the play time and the gem span 720 to 628 from the right (18 Nov)
             if (Mathf.Abs(pileRow.localScale.x - s) > 0.001f) pileRow.localScale = new Vector3(s, s, 1f);
             if (below == pileBelow) return;
             pileBelow = below;
@@ -567,6 +572,7 @@ namespace Hollowtide.UI
         public void Refresh(UiState s, float phaseLength)
         {
             FitPile();
+            playTime.text = s.playSeconds >= 0f ? NightResultPlan.PlayTime(s.playSeconds) : "";
             var c = s.clock;
             day.text = "Day " + c.day;
             phase.text = c.phase.ToString();

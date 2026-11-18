@@ -112,12 +112,12 @@ namespace Hollowtide.UI
             bowPic = UiKit.Picture(w, UiIcons.Group.Tech, "hunters_bow", 3f);
             CardKeys.Keycap(w.transform, CardKeyPlan.Weapon);   // the hero keys work everywhere: the caps only show them
             UiKit.AddTip(w.gameObject, () => "Bow: shoots by itself from afar. Tab swaps");
-            var sw = UiKit.Button("weapon", t, "Sword", 13, () => { if (shownWeapon != UiWeapon.Sword) send(new HeroToggleWeapon(), null); });
+            var sw = UiKit.Button("weapon", t, "Axe", 13, () => { if (shownWeapon != UiWeapon.Sword) send(new HeroToggleWeapon(), null); });
             swordButton = sw;
             sw.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(56, 10), new Vector2(40, 40));
             CardKeys.Keycap(sw.transform, CardKeyPlan.Weapon);
             swordPic = UiKit.Picture(sw, UiIcons.Group.Units, "hero_sword", 3f);   // the "?" tile until world renders it
-            UiKit.AddTip(sw.gameObject, () => "Sword: hits hard up close. Tab swaps");
+            UiKit.AddTip(sw.gameObject, () => "Axe: hits hard up close. Tab swaps");
             var call = UiKit.Button("call", t, "Call units", 13, () => send(new HeroCallUnits { radius = CallRadius }, null));
             callButton = call;
             call.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(112, 10), new Vector2(40, 40));

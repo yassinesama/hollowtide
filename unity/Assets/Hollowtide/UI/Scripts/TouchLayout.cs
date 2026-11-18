@@ -214,7 +214,7 @@ namespace Hollowtide.UI
         public void Refresh(UiState s, PlacementTool placement, BuildBar bar)
         {
             PickAct(s);
-            weaponText.text = s.hero.weapon == UiWeapon.Bow ? "Bow" : "Sword";
+            weaponText.text = s.hero.weapon == UiWeapon.Bow ? "Bow" : "Axe";
             bool tool = placement.Active;
             if (tool) DrawerOpen = false;
             centreMark.gameObject.SetActive(tool);

@@ -27,7 +27,7 @@ namespace Hollowtide.UI
         {
             bool New(string token) => allowNow != null && allowNow.Contains(token) && (allowBefore == null || !allowBefore.Contains(token));
             if (NamesTab(text) || New(WeaponPoint))
-                return new Hint { key = "Tab", point = WeaponPoint, words = "Press Tab to swap: the bow shoots by itself from afar, the sword hits hard up close" };
+                return new Hint { key = "Tab", point = WeaponPoint, words = "Press Tab to swap: the bow shoots by itself from afar, the axe hits hard up close" };
             if (allowNow == null) return null;
             foreach (var token in allowNow)
             {
@@ -46,7 +46,7 @@ namespace Hollowtide.UI
             return null;
         }
 
-        // "Tab gives the sword": the step talks about the Tab key itself.
+        // "Tab gives the axe": the step talks about the Tab key itself.
         static bool NamesTab(string text)
         {
             if (string.IsNullOrEmpty(text)) return false;

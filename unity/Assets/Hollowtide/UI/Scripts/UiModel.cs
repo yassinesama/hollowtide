@@ -357,7 +357,8 @@ namespace Hollowtide.UI
         public int nightEnemiesLeft = -1;
         // The last error the game hit (17 Nov, the bridge copies SimRunner.Last), null when none: the fault banner.
         public UiFault fault;
-        public UiAdvice advice;   // the advice fired last (18 Nov, content/advice.json), null none
+        public UiAdvice advice;
+        public float playSeconds = -1f;   // real time played in this game, paused time left out, kept in the save (world, 18 Nov); -1 unknown   // the advice fired last (18 Nov, content/advice.json), null none
         // sim State.ToCome (f0ec112): every spawn job still to come, by day or night. dayAttackLeft: a day wave's enemies out
         // plus to come (-1 none or unknown, asked of sim). daySize, nightSize: how big an enemy is drawn by day and at night.
         public List<UiComing> toCome = new List<UiComing>();

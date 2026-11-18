@@ -223,6 +223,7 @@ namespace Hollowtide.UI
         // The ring of each item, enemy and unit kind, for the admin panel. Missing means ring 0.
         public Dictionary<string, int> rings = new Dictionary<string, int>();
         public List<string> enemyOrder = new List<string>();
+        public Dictionary<string, UiBookEnemy> bookEnemies = new Dictionary<string, UiBookEnemy>();   // the book's monster pages, world fills them from content (18 Nov)
         public List<string> unitKinds = new List<string>();
         // The maps the admin panel can restart on: (id the bridge understands, button label).
         public List<(string id, string label)> maps = new List<(string, string)>();

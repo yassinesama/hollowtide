@@ -43,6 +43,7 @@ namespace Hollowtide.UI
         bool menuFirstShown;
         PauseMenu pause;
         TechPage tech;
+        BookPage book;
         int speedBeforeMenu = 1;
         string builtStepBar = "";
         TopStrip top;
@@ -460,6 +461,8 @@ namespace Hollowtide.UI
             tech = new TechPage(safeRoot, Catalog);
             tech.OnBuy = row => Game.Send(new Research { id = row.id }, r => { Say(r.ok ? row.name + " learnt" : Catalog.ReasonText(r.reason)); if (!r.ok) Refused(r.reason, null); });
             top.OnTech = tech.Toggle;
+            book = new BookPage(safeRoot, Catalog);
+            top.OnBook = book.Toggle;
             top.OnRedBadge = NextRed;
             tutorial.OnSkip = () => Send(new SkipTutorial());
             tutorial.OnRealGame = () => Send(new StartRealGame());
@@ -727,6 +730,7 @@ namespace Hollowtide.UI
             hero.CloseLoadMenu();
             pause.Hide();
             tech.Hide();
+            book.Hide();
             seenPhase = (UiPhase)(-1);
             speedBeforePause = 1;
             banners.ResetRun();
@@ -937,6 +941,7 @@ namespace Hollowtide.UI
             if (nightPanel != null && nightPanel.Showing && input.rotate) { input.rotate = false; ReplayNight(); }
             // The ember tree is open: Escape closes it and does nothing else.
             if (tech.Open && input.cancel) { tech.Hide(); input.cancel = false; }
+            if (book.Open && input.cancel) { book.Hide(); input.cancel = false; }
             // Escape closes an open bar list; with a tool in hand it goes on to drop the tool too.
             if (input.cancel && bar.ListOpen) { bar.CloseList(); if (!Placement.Active) input.cancel = false; }
             // Escape with nothing to let go of: leave for the menu. Read now, before the tools let go.

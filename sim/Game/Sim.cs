@@ -518,7 +518,7 @@ namespace Hollowtide.Game
         }
 
         /// <summary>16 Nov: a night past the last listed one on a map whose nights grow by afterLastNight.</summary>
-        bool Endless(int night, NightWaves last) => Waves.AfterLast != null && last != null && last.ByRift != null && night > last.Night;
+        bool Endless(int night, NightWaves last) => Waves.AfterLast != null && last != null && last.RiftRows(Easy) != null && night > last.Night;
 
         [NotSaved] List<(int enemy, string rift, float hpScale)> bossScratch;   // scratch, never saved; lazy: a restored object gets no field initializers
         List<(int enemy, string rift, float hpScale)> BossScratch => bossScratch ??= new List<(int, string, float)>(4);
@@ -639,12 +639,12 @@ namespace Hollowtide.Game
             float grown = 1f;
             bool endless = false;
             if (found == null && Endless(night, last)) { found = last; endless = true; grown = (float)Math.Pow(Waves.AfterLast.CountGrowth, night - last.Night); }   // 16 Nov: past the last night, it grows
-            if (found != null && found.ByRift != null)
+            if (found != null && found.RiftRows(Easy) != null)
             {
                 // 16 Nov, the abbey's design: this rift's own rows, whole night for it (rift -1: none, the caller sums the rifts).
                 boss = endless ? -1 : found.Boss; bossRift = found.BossRift;
                 if (rift < 0) return;
-                foreach (var (name, e) in found.ByRift) if (name == rifts[rift].Name) AddRow(into, e, endless ? (int)Math.Round(e.Count * grown) : e.Count);
+                foreach (var (name, e) in found.RiftRows(Easy)) if (name == rifts[rift].Name) AddRow(into, e, endless ? (int)Math.Round(e.Count * grown) : e.Count);
                 if (Map.NightCounts != null) foreach (var (n, enemy, count) in Map.NightCounts) if (n == night) SetNightCount(into, night, Content.Tables.FindEnemy(enemy), count, false, ordinal);
                 if (nightCounts != null) foreach (var kv in nightCounts) if ((int)(kv.Key >> 16) == night) SetNightCount(into, night, (int)(kv.Key & 0xFFFF), kv.Value, false, ordinal);
                 if (waveMultiplier != 1f) foreach (var e in into) e.Count = Math.Max(0, (int)Math.Round(e.Count * waveMultiplier));
@@ -742,7 +742,10 @@ namespace Hollowtide.Game
         }
 
         /// <summary>Open, and its first night has come (16 Nov, rifts[].opensNight): night n's rifts, n being tonight by day and dusk.</summary>
-        internal bool Live(int i, int night = -1) => rifts[i].Open && (night < 0 ? day : night) >= rifts[i].OpensNight && !Dormant(i);
+        internal bool Live(int i, int night = -1) => rifts[i].Open && (night < 0 ? day : night) >= OpensNightOf(i) && !Dormant(i);
+        bool Easy => difficulty == "easy";
+        /// <summary>18 Nov: a rift's first night, its easy one in easy when the map gives one.</summary>
+        int OpensNightOf(int i) => Easy && i < Map.Rifts.Count && Map.Rifts[i].EasyOpensNight >= 0 ? Map.Rifts[i].EasyOpensNight : rifts[i].OpensNight;
 
         /// <summary>18 Nov: the difficulty the game began with ("easy" or "normal"), in the save and the run log.</summary>
         [SaveAdded(17)] internal string difficulty = "normal";
@@ -796,7 +799,7 @@ namespace Hollowtide.Game
             foreach (var n in Waves.Nights) { if (n.Night == night) found = n; if (last == null || n.Night > last.Night) last = n; }
             found = OverrideOf(night) ?? found;
             if (found == null && Endless(night, last)) found = last;
-            return ((found ?? last)?.Total ?? false) || found?.ByRift != null;   // a byRift night has its own counts per rift: no bonus for closed ones either
+            return ((found ?? last)?.Total ?? false) || found?.RiftRows(Easy) != null;   // a byRift night has its own counts per rift: no bonus for closed ones either
         }
 
         /// <summary>The admin wave size: 1 is the content's waves, 2 doubles every night's counts and the live spawn rates.</summary>
@@ -848,7 +851,7 @@ namespace Hollowtide.Game
             int open = 0, closed = 0;
             for (int i = 0; i < rifts.Count; i++) { if (Live(i, night)) open++; else if (!rifts[i].Open) closed++; }
             var byRift = NightOf(night) ?? (Endless(night, LastListed()) ? LastListed() : null);
-            if (byRift?.ByRift != null)
+            if (byRift?.RiftRows(Easy) != null)
             {
                 // 16 Nov: the sum of every rift live that night, each with its own rows; the first of "bosses" when "boss" is not set.
                 WaveFor(night, comingScratch, out boss, out _, 0, -1);

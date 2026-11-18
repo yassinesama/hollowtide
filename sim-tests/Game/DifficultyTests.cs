@@ -56,5 +56,22 @@ namespace Hollowtide.Sim.Tests.Game
             var log = CommandLog.Read(new[] { CommandLog.Header(1, "abbey.json", 2, difficulty: "easy") });
             Assert.Equal("easy", log.Difficulty);
         }
+    
+        [Fact]
+        public void In_easy_a_rift_opens_on_its_easy_night_and_a_night_plays_its_easy_rows()
+        {
+            Hollowtide.Game.Sim Make(string d)
+            {
+                var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json"));
+                map.Rifts[1].EasyOpensNight = 0;
+                var o = new SimOptions { IgnoreFog = true, Difficulty = d };
+                return Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
+            }
+            Assert.True(Make("easy").Live(1));                                                  // easy: from night 0
+            Assert.False(Make("normal").Live(1));                                               // normal: its opensNight 2
+            var nw = new NightWaves { ByRift = new System.Collections.Generic.List<(string, WaveEntry)>(), EasyByRift = new System.Collections.Generic.List<(string, WaveEntry)>() };
+            Assert.Same(nw.EasyByRift, nw.RiftRows(true));
+            Assert.Same(nw.ByRift, nw.RiftRows(false));
+        }
     }
 }

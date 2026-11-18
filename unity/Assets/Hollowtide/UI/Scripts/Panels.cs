@@ -801,14 +801,14 @@ namespace Hollowtide.UI
             dim.raycastTarget = true;
             endRoot = dim.rectTransform.Fill();
             var panel = UiKit.Framed("panel", dim.transform, UiKit.Panel);
-            panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(520, 438));
+            panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(520, 414));
             endTitle = UiKit.Label("title", panel.transform, "", 40, UiKit.Gold, TextAnchor.UpperCenter, true);
             endTitle.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -22), new Vector2(0, 46));
             endLine = UiKit.Label("line", panel.transform, "", 17, UiKit.Text, TextAnchor.UpperCenter);
             endLine.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -74), new Vector2(0, 24));
             endStats = UiKit.Label("stats", panel.transform, "", 17, UiKit.Text, TextAnchor.UpperLeft);
             endStats.lineSpacing = 1.25f;
-            endStats.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -116), new Vector2(260, 238));
+            endStats.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -116), new Vector2(260, 214));
             var again = UiKit.Button("again", panel.transform, "Restart", 18, () => { if (!restarting) OnPlayAgain?.Invoke(); });
             againButton = again;
             againText = again.GetComponentInChildren<Text>();
@@ -947,7 +947,6 @@ namespace Hollowtide.UI
                 + "\nItems produced:  " + Stat("itemsProduced")
                 + "\nRuins rebuilt:  " + Stat("wreckedRebuilt")
                 + "\nCore level:  " + s.hearthfire.level
-                + (string.IsNullOrEmpty(s.difficulty) ? "" : "\nDifficulty:  " + DifficultyPlan.Title(s.difficulty))
                 + (s.playSeconds >= 0f ? "\nTime played:  " + NightResultPlan.PlayTime(s.playSeconds) : "");
         }
 

@@ -739,6 +739,16 @@ namespace Hollowtide.UI
         void LineFrame(UiInput input, Vector2 groundRaw, Vector2 p, IUiGame game)
         {
             var state = game.State;
+            // The belts' way while a belt tool is in hand (18 Nov: the planks have no painted arrows any more): a light arrow
+            // in the middle of each piece, pointing the way items ride. Nothing when no belt tool is held.
+            if (Row.mode == PlaceMode.Belt)
+                foreach (var bl in state.belts)
+                {
+                    var d = bl.to - bl.from;
+                    if (bl.bridge || d.sqrMagnitude < 0.0001f) continue;
+                    var dir = d.normalized;
+                    DrawSocketOn(ghost.Over, (bl.from + bl.to) / 2f - dir * (Tile / 2f), Tile, Angle(dir), false, FlowArrow, 0.9f, 0f);
+                }
             // The base's doors while laying a belt (18 Nov, sim no_door): a gold arrow in at each door's outer edge.
             if (Row.mode == PlaceMode.Belt && state.doors != null)
                 foreach (var d in state.doors)
@@ -1193,6 +1203,7 @@ namespace Hollowtide.UI
         // A junction with a front (belt_overflow, 8 Nov): south at rotation 0, the side a maker gives out of, turned clockwise by R.
         bool HasFront => Row != null && BeltBlockPlan.TurnsWithR(Row.kind);   // the filter and the watcher too (17 Nov)
         public static readonly Color FrontGold = new Color(1f, 0.8f, 0.25f, 0.95f);
+        public static readonly Color FlowArrow = new Color(1f, 1f, 1f, 0.6f);   // the way a belt runs, while a belt tool is held
 
         static readonly Color ChangedGhost = new Color(0.75f, 1f, 0.75f, 0.4f);
         static readonly Color ReplaceGhost = new Color(1f, 0.8f, 0.25f, 0.55f);   // a line tile over a belt already there (13 Nov)

@@ -8,6 +8,7 @@ namespace Hollowtide.UI
     public class AdviceLine
     {
         readonly RectTransform root;
+        readonly Image plate;
         readonly Image icon;
         readonly Text words;
         readonly Button find;
@@ -18,7 +19,7 @@ namespace Hollowtide.UI
 
         public AdviceLine(Transform canvas)
         {
-            var plate = UiKit.Framed("AdviceLine", canvas, UiKit.Panel);
+            plate = UiKit.Framed("AdviceLine", canvas, UiKit.Panel);
             plate.raycastTarget = true;
             root = plate.rectTransform;
             root.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -152), new Vector2(640, 40));
@@ -50,6 +51,9 @@ namespace Hollowtide.UI
             if (Time.unscaledTime - since > AdvicePlan.ShowSeconds) { Close(); return; }
             root.gameObject.SetActive(true);
             words.text = AdvicePlan.Words(a.line, a.side);
+            // A warning (18 Nov: the west rift woke) stands out: an ember plate and bright words.
+            plate.color = a.warning ? new Color(0.42f, 0.13f, 0.07f, 0.97f) : UiKit.Panel;
+            words.color = a.warning ? Color.white : UiKit.Text;
             var (group, name) = AdvicePlan.Icon(a.icon);
             icon.enabled = name != null;
             if (name != null) UiIcons.Apply(icon, group == "Enemies" ? UiIcons.Group.Enemies : group == "Items" ? UiIcons.Group.Items : UiIcons.Group.Buildings, name, Color.white);

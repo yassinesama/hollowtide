@@ -239,7 +239,8 @@ namespace Hollowtide.UI
                 // A dry tower (nothing to fire) blinks a red frame (10 Nov).
                 if (b.dry && !b.wrecked && beat > 0.35f) SquareRing(b.pos, 4, Dry);
             }
-            foreach (var r in s.rifts) if (r.open && Ever(r.pos)) Dot(r.pos, 3, RiftC);
+            // A woken rift bright, a sleeping one dim (18 Nov).
+            foreach (var r in s.rifts) if (Ever(r.pos)) Dot(r.pos, 3, r.open ? RiftC : new Color32(80, 40, 100, 200));
             // A rift sending for the first time tonight pulses through the day before (17 Nov), seen or not.
             foreach (var r in s.rifts) if (r.open && HollowtideUI.RiftIsNew(s, r)) Ring(r.pos, Bounds.width / Px * (4f + 4f * beat), new Color(1f, 0.8f, 0.3f));
             // The rift that wakes tonight pulses from dusk to dawn, seen or not (10 Nov).

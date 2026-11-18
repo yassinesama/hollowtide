@@ -25,6 +25,8 @@ namespace Hollowtide.UI.Check
             Assert.Equal(TreeLook.LockedByChoice, TechTreePlan.Look(all[1], all, bought, 5));
             Assert.Equal(TreeLook.LockedByChoice, TechTreePlan.Look(all[4], all, bought, 5));
             Assert.Equal("locked by your choice", TechTreePlan.Status(TreeLook.LockedByChoice, 1));
+            all[4].effect = "markAndCleave";
+            Assert.Equal(TreeLook.ComingSoon, TechTreePlan.Look(all[4], all, new HashSet<string>(), 5, new HashSet<string> { "heroSpeedPct" }));
         }
 
         [Fact]

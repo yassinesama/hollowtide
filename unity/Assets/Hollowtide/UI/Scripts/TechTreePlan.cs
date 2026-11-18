@@ -6,7 +6,7 @@ namespace Hollowtide.UI
     // opens with a root, then forks; buying one side of a fork locks the other sides for this game, and what needs a locked node
     // is locked too. Every row, cost, requirement and fork comes from content/tech.json; the state (bought, embers) from the sim.
     // No Unity in here (make ui-check).
-    public enum TreeLook { Bought, Buyable, NoEmber, NeedsFirst, LockedByChoice }
+    public enum TreeLook { Bought, Buyable, NoEmber, NeedsFirst, LockedByChoice, ComingSoon }
 
     public struct TreeSpot { public TechRow row; public int depth; public float x; }
 
@@ -49,9 +49,11 @@ namespace Hollowtide.UI
             return false;
         }
 
-        public static TreeLook Look(TechRow t, IList<TechRow> all, ICollection<string> bought, int embers)
+        // live: the effect names the game applies today (sim's list); null means all. Others are "coming soon" and not buyable.
+        public static TreeLook Look(TechRow t, IList<TechRow> all, ICollection<string> bought, int embers, ICollection<string> live = null)
         {
             if (bought.Contains(t.id)) return TreeLook.Bought;
+            if (live != null && !string.IsNullOrEmpty(t.effect) && !live.Contains(t.effect)) return TreeLook.ComingSoon;
             if (Locked(t, all, bought)) return TreeLook.LockedByChoice;
             foreach (var r in t.requires) if (!bought.Contains(r)) return TreeLook.NeedsFirst;
             if (!string.IsNullOrEmpty(t.requiresSideOf) && !SideDone(all, t.requiresSideOf, bought)) return TreeLook.NeedsFirst;
@@ -59,7 +61,7 @@ namespace Hollowtide.UI
         }
 
         public static string Status(TreeLook look, int cost) =>
-            look == TreeLook.Bought ? "Learnt" : look == TreeLook.LockedByChoice ? LockedWords : look == TreeLook.NeedsFirst ? "Needs the one above"
+            look == TreeLook.Bought ? "Learnt" : look == TreeLook.ComingSoon ? "coming soon" : look == TreeLook.LockedByChoice ? LockedWords : look == TreeLook.NeedsFirst ? "Needs the one above"
             : (cost == 1 ? "1 ember" : cost + " embers") + (look == TreeLook.NoEmber ? ", not enough" : "");
 
         // One branch laid out top to bottom: depth from its longest chain of requirements, x in node widths from the middle.

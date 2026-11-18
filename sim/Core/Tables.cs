@@ -209,7 +209,7 @@ namespace Hollowtide.Core
         public string Name;
         /// <summary>The cost of one tile.</summary>
         public Cost Cost;
-        public int MaxTiles = 4, Charges = 8, BigCharges = 3, Level = 1;
+        public int MaxTiles = 4, Charges = 8, BigCharges = 3, Level = 1;   // MaxTiles 0: no limit
         public float Damage = 20, StopSeconds = 0.6f, BurnSeconds = 4, PushDamage = 30, BigRadius = 0.8f;
         public DamageKind DamageKind = DamageKind.Pierce;
         /// <summary>The hit it deals, registered with the World's shots (DamageEnemy needs one).</summary>

@@ -285,6 +285,7 @@ namespace Hollowtide.Core
         public const int TrapBurning = 60;       // Id the trap, Other the archer, Amount the seconds it burns, Pos its middle: a fire arrow set it alight (FireArrow is raised too, Other the trap)
         public const int TrapPushed = 61;        // Id the trap, Other the enemy pushing it (a shield husk), Pos its middle: it moves ahead of that enemy until it hits something of ours
         public const int TrapHit = 62;           // Id the trap, Other what it broke on (a building, wall or unit), Amount the damage, Pos there: the pushed trap hurts it once and is gone
+        public const int TrapSprungBig = 65;     // 18 Nov: the same fields as the TrapSprung of the same tick, raised only when the one impaled is big (a boss, or as wide as the trap's bigRadius)
         public const int SignalChanged = 64;     // 17 Nov: Id the signal block (a watcher), Kind 1 now on, 0 now off, Pos the block
         public const int EnemyStruck = 63;       // Id the enemy, Kind its kind, Other the building or wall it struck, Amount the damage, Pos where: every blow (17 Nov, for its strike to be drawn; a building's Hit stays once a second)
         public const int ShotLanding = 57;       // 17 Nov: Id the shooter, Kind the projectile, Other the flight in ms, Amount the splash radius, Pos where it lands (a splash shot, after the lead)

@@ -366,6 +366,25 @@ namespace Hollowtide.Core
             return gatesClosed == null || !gatesClosed.Contains(id);
         }
 
+        /// <summary>18 Nov (ui via world): does this gate's or filter's front give into something (a belt, a fork, a building)? True for any other kind.</summary>
+        public bool FrontLinked(in Building m)
+        {
+            var k = Tables.Buildings[m.Kind];
+            if (!k.BeltGate && !k.BeltFilter) return true;
+            int fs = Sides.FirstSide(Sides.Rotate(k.FrontSide, m.Rotation));
+            for (int w = 0; w < m.OutWayCount; w++) if (SideToward(m.Pos, WayPoint(m.OutWays[w])) == fs) return true;
+            return false;
+        }
+
+        /// <summary>18 Nov: does this watcher's front tile hold a belt (the tile it watches)? True for any other kind.</summary>
+        public bool WatchesBelt(in Building w)
+        {
+            var k = Tables.Buildings[w.Kind];
+            if (!k.Watcher) return true;
+            int front = Neighbour(Grid.CellOf(w.Pos), Sides.FirstSide(Sides.Rotate(k.FrontSide, w.Rotation)));
+            return front >= 0 && BeltOn(front) >= 0;
+        }
+
         /// <summary>17 Nov: per watcher, the ticks its tile has stood empty. One flag per signal block, read by SignalOn: an inverter or gauge can come later.</summary>
         [SaveAdded(13)] Dictionary<int, int> emptyTicks;
 

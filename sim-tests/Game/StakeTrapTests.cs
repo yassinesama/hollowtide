@@ -55,6 +55,20 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void With_max_tiles_0_a_line_has_any_length()
+        {
+            var c = G.Content();
+            c.Buildings["stake_trap"] = JObject.Parse(Row.Replace(@"""maxTiles"": 4", @"""maxTiles"": 0"));
+            var o = new SimOptions { IgnoreFog = true };
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            Assert.True(sim.Apply(new DebugGive("plank", 200)).Ok);
+            var r = sim.Apply(new PlaceTrap("stake_trap", Tile(sim, 0, 0), Tile(sim, 8, 0)));   // before: too_long
+            Assert.True(r.Ok, r.ToString());
+            Assert.Equal(9, Of(sim, r.Id).Tiles);
+        }
+
+        [Fact]
         public void Each_walker_is_impaled_once_a_big_one_uses_three_flyers_pass_and_spent_it_is_gone()
         {
             var sim = New();
@@ -67,9 +81,10 @@ namespace Hollowtide.Sim.Tests.Game
             var sprung = ev.Where(e => e.Type == CoreEvents.TrapSprung && e.Id == id).ToList();
             Assert.Single(sprung);                                                                       // once, though it stands on it 10 ticks
             Assert.Equal(7, Of(sim, id).Charges);
+            Assert.DoesNotContain(ev, e => e.Type == CoreEvents.TrapSprungBig);                          // a runner is not big
             Assert.True(sim.World.Enemies.TryResolve(sprung[0].Other, out int rs) && sim.World.Enemies.stunLeft[rs] > 0 || sprung[0].Amount > 0);
             Assert.True(sim.Apply(new DebugSpawnEnemyAt("rift_ox", mid, 1, 1f)).Ok);
-            G.Run(sim, 3);
+            Assert.Contains(G.Run(sim, 3), e => e.Type == CoreEvents.TrapSprungBig && e.Id == id);         // 18 Nov (sound): the big flag
             Assert.Equal(4, Of(sim, id).Charges);                                                       // a big one: 3
             bool gone = false;
             for (int i = 0; i < 4 && !gone; i++)

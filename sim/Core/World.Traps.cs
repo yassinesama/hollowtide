@@ -20,7 +20,7 @@ namespace Hollowtide.Core
             int ax = Grid.CellX(a.x), ay = Grid.CellY(a.y), bx = Grid.CellX(b.x), by = Grid.CellY(b.y);
             if (ax != bx && ay != by) return "bad_shape";
             int n = Math.Max(Math.Abs(bx - ax), Math.Abs(by - ay)) + 1;
-            if (n > k.MaxTiles) return "too_long";
+            if (k.MaxTiles > 0 && n > k.MaxTiles) return "too_long";   // 18 Nov: maxTiles 0, a line of any length
             int dx = Math.Sign(bx - ax), dy = Math.Sign(by - ay);
             for (int i = 0; i < n; i++)
             {
@@ -154,6 +154,7 @@ namespace Hollowtide.Core
                 bool big = ek.Boss || ek.Radius >= k.BigRadius;
                 t.Charges -= big ? k.BigCharges : 1;
                 events.Add(CoreEvents.TrapSprung, t.Id, Math.Max(0, t.Charges), Enemies.IdOf(e), dealt, at);
+                if (big) events.Add(CoreEvents.TrapSprungBig, t.Id, Math.Max(0, t.Charges), Enemies.IdOf(e), dealt, at);   // 18 Nov (sound): its heavier sound
                 if (t.Charges <= 0) TrapGone(slot, 0, events);
             }
         }

@@ -57,6 +57,10 @@ namespace Hollowtide.Game
     public record LinkLever(int LeverId, int SwitchId) : Command;
     /// <summary>17 Nov: the switch's rope taken off (it then sends to its resting exit). Refused: not_a_switch.</summary>
     public record UnlinkLever(int SwitchId) : Command;
+    /// <summary>17 Nov, rules 32: opens a closed belt gate, closes an open one; from anywhere, at once. Refused: not_a_gate.</summary>
+    public record FlipGate(int Id) : Command;
+    /// <summary>17 Nov, rules 32: the item a belt filter turns out of its yellow arrow side (null or empty: none, a plain belt). Refused: not_a_filter, unknown_kind (no such item).</summary>
+    public record SetFilter(int Id, string Item) : Command;
     public record PlaceWall(Vec2 From, Vec2 To, string Kind) : Command
     {
         public PlaceWall(IReadOnlyList<Vec2> points, string kind) : this(points[0], points[points.Count - 1], kind) { Points = points; }
@@ -427,6 +431,10 @@ namespace Hollowtide.Game
         public const string NotALever = "not_a_lever";
         /// <summary>17 Nov: LinkLever or UnlinkLever on something that is not a belt switch.</summary>
         public const string NotASwitch = "not_a_switch";
+        /// <summary>17 Nov: FlipGate on something that is not a belt gate.</summary>
+        public const string NotAGate = "not_a_gate";
+        /// <summary>17 Nov: SetFilter on something that is not a belt filter.</summary>
+        public const string NotAFilter = "not_a_filter";
         /// <summary>SetNightWave on the night under way.</summary>
         public const string NightStarted = "night_started";
         /// <summary>A wave given that does not read: bad JSON, or an enemy this build lacks.</summary>
@@ -497,6 +505,8 @@ namespace Hollowtide.Game
         BuildQueueDropped = 132,   // Pos the spot: an order that can no longer go (the pile, the spot taken); Sim.LastQueueDropReason says why
         NightCapped = 129,         // 16 Nov, rules 19: Id the night, Kind how many enemies were still out when it reached its cap (a finding: State.CapSurvivors lists them)
         NightEnded = 126,          // 16 Nov (night trials): Id the night, Kind its attempt (1 the first), Other 1 when lost; State.NightResult holds the rest
+        GateFlipped = 141,         // 17 Nov: Id the gate, Kind 1 now open, 0 now closed, Pos the gate
+        FilterSet = 142,           // 17 Nov: Id the filter, Kind the item it now turns aside (-1: none), Pos the filter
         CommandFailed = 140,       // 17 Nov: a command threw inside the sim and was refused internal_error (Sim.LastCommandError holds the stack): log it
         LeverPullStarted = 136,    // 17 Nov: Id the lever, Amount the seconds the pull takes, Pos the lever: the hero has reached it and starts to pull
         LeverPulled = 137,         // Id the lever, Kind 1 now pulled (down), 0 back up, Pos the lever: the swing

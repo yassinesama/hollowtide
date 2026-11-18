@@ -1051,6 +1051,10 @@ namespace Hollowtide.Game
                 if (b["in"] != null) bk.InSides = SideBits(b["in"], p.Name, "in");
                 bk.MaxPerMap = J.I(b, "maxPerMap", 0);
                 bk.Overflow = J.B(b, "overflow", false);
+                bk.BeltGate = J.B(b, "beltGate", false);
+                bk.BeltFilter = J.B(b, "beltFilter", false);
+                bk.Watcher = J.B(b, "watcher", false);
+                bk.EmptySeconds = J.F(b, "emptySeconds", 3f);
                 bk.Switch = J.B(b, "switch", false);   // 17 Nov, the lever switch
                 bk.Lever = J.B(b, "lever", false);
                 bk.PullSeconds = J.F(b, "pullSeconds", 1f);

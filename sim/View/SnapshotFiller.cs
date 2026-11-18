@@ -543,6 +543,7 @@ namespace Hollowtide.View
                 s.BuildingUnloaderItem[bc] = b.UnloaderItem;
                 s.BuildingLeverId[bc] = sim.World.LeverOf(b.Id); s.BuildingPulled[bc] = sim.World.LeverPulled(b.Id);   // 17 Nov, the lever switch
                 s.BuildingLiveSide[bc] = sim.Content.Tables.Buildings[b.Kind].Switch ? sim.World.SwitchLiveSide(b) : -1;
+                s.BuildingGateOpen[bc] = sim.World.GateOpen(b.Id); s.BuildingFilterItem[bc] = sim.World.FilterOf(b.Id); s.BuildingFilterSide[bc] = sim.Content.Tables.Buildings[b.Kind].BeltFilter ? sim.World.FilterSide(b) : -1; s.BuildingSignalOn[bc] = sim.World.SignalOn(b.Id);   // 17 Nov, rules 32
                 s.BuildingLastShot[bc] = b.LastShotItem;
                 s.BuildingWorkNode[bc] = st.WorkingNodeId(b);
                 // Hoppers: one per item inside (the ammo first for a tower), up to four.

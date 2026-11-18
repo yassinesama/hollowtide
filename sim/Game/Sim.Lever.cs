@@ -16,6 +16,27 @@ namespace Hollowtide.Game
 
         bool IsSwitch(int id, out int slot) => World.Buildings.TryResolve(id, out slot) && Content.Tables.Buildings[World.Buildings.items[slot].Kind].Switch;
 
+        Result DoFlipGate(FlipGate c, bool apply)
+        {
+            if (!World.Buildings.TryResolve(c.Id, out int s) || !Content.Tables.Buildings[World.Buildings.items[s].Kind].BeltGate) return Result.Fail(Reasons.NotAGate);
+            if (!apply) return Result.Success;
+            bool open = !World.GateOpen(c.Id);
+            World.SetGate(c.Id, open);
+            events.Add((int)EventType.GateFlipped, c.Id, open ? 1 : 0, 0, 0, World.Buildings.items[s].Pos);
+            return Result.Success;
+        }
+
+        Result DoSetFilter(SetFilter c, bool apply)
+        {
+            if (!World.Buildings.TryResolve(c.Id, out int s) || !Content.Tables.Buildings[World.Buildings.items[s].Kind].BeltFilter) return Result.Fail(Reasons.NotAFilter);
+            int item = string.IsNullOrEmpty(c.Item) ? -1 : Content.Tables.Items.Find(c.Item);
+            if (!string.IsNullOrEmpty(c.Item) && item < 0) return Result.Fail(Reasons.UnknownKind);
+            if (!apply) return Result.Success;
+            World.SetFilter(c.Id, item);
+            events.Add((int)EventType.FilterSet, c.Id, item, 0, 0, World.Buildings.items[s].Pos);
+            return Result.Success;
+        }
+
         Result DoPullLever(PullLever c, bool apply)
         {
             if (!IsLever(c.LeverId, out int ls)) return Result.Fail(Reasons.NotALever);

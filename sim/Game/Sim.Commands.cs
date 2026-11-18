@@ -479,6 +479,8 @@ namespace Hollowtide.Game
                 case PullLever c: return DoPullLever(c, apply);
                 case LinkLever c: return DoLinkLever(c, apply);
                 case UnlinkLever c: return DoUnlinkLever(c, apply);
+                case FlipGate c: return DoFlipGate(c, apply);
+                case SetFilter c: return DoSetFilter(c, apply);
                 case Remove c: return DoRemove(c, apply);
                 case UndoWallUpgrade c: return DoUndoWallUpgrade(c, apply);
                 case RulesUp _:

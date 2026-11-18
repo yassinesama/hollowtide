@@ -185,6 +185,7 @@ namespace Hollowtide.Core
         /// </summary>
         void StepMerges(float spacing, float dt, EventBuffer events)
         {
+            if (Rules >= RulesGates) StepWatchers(events);
             float step = Tables.Belt.Speed * BeltSpeedScale * dt;
             for (int s = 0; s < Buildings.High; s++)
             {
@@ -261,6 +262,8 @@ namespace Hollowtide.Core
                 if (m.CrossCount == m.Crossing.Length) continue;
                 int item = MergePeek(s, out int feeder);
                 if (item < 0) { if (m.CrossCount == 0) m.Stall = StallReason.None; continue; }
+                filterInSide = SideToward(m.Pos, MergeFeederPoint(ref m, feeder));   // rules 32: the filter's straight way is the one opposite
+                if (!PieceTakes(m, item)) { m.InRoundRobin++; if (m.CrossCount == 0) m.Stall = StallReason.NoTaker; continue; }   // rules 32: a closed gate, a filter for another item: the belt behind backs up
                 int way = OpenWay(ref m, item, spacing);
                 // 14 Nov evening (his iron arrows packed at a router whose every exit led to a flame tower): the card says why it takes nothing in.
                 if (way < 0) { if (m.CrossCount == 0) m.Stall = NoWayTakes(ref m, item) ? StallReason.NoTaker : StallReason.OutputFull; continue; }
@@ -283,6 +286,28 @@ namespace Hollowtide.Core
         int OpenWay(ref Building m, int item, float spacing, bool now = false)
         {
             int front = -1;
+            if (Rules >= RulesGates && Tables.Buildings[m.Kind].BeltGate)
+            {
+                // 17 Nov, rules 32: a gate sits in a line and gives out of its front only.
+                int fs = Sides.FirstSide(Sides.Rotate(Tables.Buildings[m.Kind].FrontSide, m.Rotation));
+                for (int w = 0; w < m.OutWayCount; w++)
+                    if (SideToward(m.Pos, WayPoint(m.OutWays[w])) == fs) return WayOpen(ref m, m.OutWays[w], item, spacing, now) ? w : -1;
+                return -1;
+            }
+            if (Rules >= RulesGates && Tables.Buildings[m.Kind].BeltFilter)
+            {
+                // 17 Nov, rules 32 (Yassine: "like a transistor"): everything carries on straight through (out of the side opposite the one it came
+                // in by); its chosen item turns out of the yellow arrow side (its front, turned with R), or straight on when that way is missing or full.
+                int straight = (filterInSide + 2) % 4, yellow = Sides.FirstSide(Sides.Rotate(Tables.Buildings[m.Kind].FrontSide, m.Rotation));
+                int sw = -1, yw = -1;
+                for (int w = 0; w < m.OutWayCount; w++)
+                {
+                    int side = SideToward(m.Pos, WayPoint(m.OutWays[w]));
+                    if (side == straight) sw = w; else if (side == yellow) yw = w;
+                }
+                if (item == FilterOf(m.Id) && yw >= 0 && WayOpen(ref m, m.OutWays[yw], item, spacing, now)) return yw;
+                return sw >= 0 && WayOpen(ref m, m.OutWays[sw], item, spacing, now) ? sw : -1;
+            }
             if (Tables.Buildings[m.Kind].Switch)
             {
                 // 17 Nov, the belt switch: its resting exit (the front) while its lever stands, the other ways while it is pulled; it waits for that way.
@@ -312,6 +337,84 @@ namespace Hollowtide.Core
                 if (open) return w;
             }
             return -1;
+        }
+
+        /// <summary>
+        /// 17 Nov, rules 32: gates and filters. Their state lives beside the buildings (the building's saved shape stays): the gates closed, and
+        /// the item each filter takes. A gate's state is one flag: anything (the player's FlipGate, later a watcher block) drives it with SetGate.
+        /// </summary>
+        [SaveAdded(13)] HashSet<int> gatesClosed;
+        [SaveAdded(13)] Dictionary<int, int> filterOf;
+        /// <summary>A gate's state now: with a signal block on any side, open while any of them is on; with none, as the player last set it.</summary>
+        public bool GateOpen(int id)
+        {
+            if (Rules >= RulesGates && Buildings.TryResolve(id, out int g) && Tables.Buildings[Buildings.items[g].Kind].BeltGate)
+            {
+                int cell = Grid.CellOf(Buildings.items[g].Pos);
+                bool watched = false;
+                for (int side = 0; side < 4; side++)
+                {
+                    int n = Neighbour(cell, side);
+                    if (n < 0 || buildingAt[n] == 0) continue;
+                    ref readonly Building o = ref Buildings.items[buildingAt[n] - 1];
+                    if (!Tables.Buildings[o.Kind].Watcher || o.Rising || o.Wrecked) continue;
+                    watched = true;
+                    if (SignalOn(o.Id)) return true;
+                }
+                if (watched) return false;
+            }
+            return gatesClosed == null || !gatesClosed.Contains(id);
+        }
+
+        /// <summary>17 Nov: per watcher, the ticks its tile has stood empty. One flag per signal block, read by SignalOn: an inverter or gauge can come later.</summary>
+        [SaveAdded(13)] Dictionary<int, int> emptyTicks;
+
+        /// <summary>Is this signal block on (a watcher: its tile empty for its EmptySeconds)?</summary>
+        public bool SignalOn(int id)
+        {
+            if (!Buildings.TryResolve(id, out int s)) return false;
+            var k = Tables.Buildings[Buildings.items[s].Kind];
+            if (!k.Watcher) return false;
+            int t = emptyTicks != null && emptyTicks.TryGetValue(id, out int e) ? e : 0;
+            return t >= (int)Math.Ceiling(k.EmptySeconds * SimTime.TicksPerSecond - 1e-3f);
+        }
+
+        void StepWatchers(EventBuffer events)
+        {
+            for (int s = 0; s < Buildings.High; s++)
+            {
+                if (!Ready(s)) continue;
+                ref Building w = ref Buildings.items[s];
+                var k = Tables.Buildings[w.Kind];
+                if (!k.Watcher) continue;
+                int cell = Grid.CellOf(w.Pos);
+                int front = Neighbour(cell, Sides.FirstSide(Sides.Rotate(k.FrontSide, w.Rotation)));
+                int belt = front >= 0 ? BeltOn(front) : -1;
+                bool item = belt >= 0 && BeltPieces.items[belt].ItemCount > 0;
+                bool was = SignalOn(w.Id);
+                emptyTicks ??= new Dictionary<int, int>();
+                emptyTicks.TryGetValue(w.Id, out int t);
+                emptyTicks[w.Id] = item ? 0 : Math.Min(t + 1, 1 << 30);
+                bool now = SignalOn(w.Id);
+                if (now != was) events.Add(CoreEvents.SignalChanged, w.Id, now ? 1 : 0, 0, 0, w.Pos);
+            }
+        }
+        public void SetGate(int id, bool open) { if (open) gatesClosed?.Remove(id); else (gatesClosed ??= new HashSet<int>()).Add(id); }
+        /// <summary>The side the item now deciding at a filter came in by (set before OpenWay; not saved, read the same tick).</summary>
+        [NotSaved] int filterInSide;
+        /// <summary>The side a filter turns its chosen item out of (its yellow arrow, 0 north to 3 west).</summary>
+        public int FilterSide(in Building m) => Sides.FirstSide(Sides.Rotate(Tables.Buildings[m.Kind].FrontSide, m.Rotation));
+        /// <summary>The item this filter turns aside, -1: none (a plain belt).</summary>
+        public int FilterOf(int id) => filterOf != null && filterOf.TryGetValue(id, out int i) ? i : -1;
+        public void SetFilter(int id, int item) { if (item < 0) filterOf?.Remove(id); else (filterOf ??= new Dictionary<int, int>())[id] = item; }
+
+        /// <summary>Does this junction piece take this item in now: a closed gate nothing, a filter only its item, any other piece everything.</summary>
+        bool PieceTakes(in Building m, int item)
+        {
+            if (Rules < RulesGates) return true;
+            var k = Tables.Buildings[m.Kind];
+            if (k.BeltGate) return GateOpen(m.Id);
+            return true;
         }
 
         /// <summary>17 Nov: is this switch's lever pulled (no lever, or one taken down: no)?</summary>
@@ -349,7 +452,7 @@ namespace Hollowtide.Core
                     case OutWayKind.BeltStart: open = CanAppend(way.Slot, spacing) || (!now && BeltPieces.IsAlive(way.Slot) && !BeltPieces.items[way.Slot].Rising && !BeltPieces.items[way.Slot].Stopped); break;
                     case OutWayKind.Fork: open = Splitters.IsAlive(way.Slot) && ForkRoom(way.Slot, spacing); break;
                     default:
-                        if (IntoJunction(way)) open = Ready(way.Slot) && Buildings.items[way.Slot].CrossCount < Buildings.items[way.Slot].Crossing.Length - 1;
+                        if (IntoJunction(way)) open = Ready(way.Slot) && Buildings.items[way.Slot].CrossCount < Buildings.items[way.Slot].Crossing.Length - 1 && PieceTakes(Buildings.items[way.Slot], item);
                         else open = Working(way.Slot) && Accepts(Buildings.items[way.Slot], item);
                         break;
                 }
@@ -445,6 +548,8 @@ namespace Hollowtide.Core
         /// <summary>A way out other than this one that can take the item now (room on a belt, a building that takes it), in turn from the round robin; -1 for none.</summary>
         int OpenWayBut(ref Building m, int item, float spacing, int but)
         {
+            // Rules 32: a gate keeps to its front, a filter's held item to its straight way (it came in from the back): no other way.
+            if (Rules >= RulesGates && (Tables.Buildings[m.Kind].BeltGate || Tables.Buildings[m.Kind].BeltFilter)) return -1;
             for (int t = 0; t < m.OutWayCount; t++)
             {
                 int i = (m.OutRoundRobin + t) % m.OutWayCount;

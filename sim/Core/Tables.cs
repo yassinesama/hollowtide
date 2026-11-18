@@ -324,6 +324,14 @@ namespace Hollowtide.Core
         /// of its resting exit (its front, turned with R) while its lever stands, out of the other ways while the lever is pulled. Never overflows.
         /// </summary>
         [SaveAdded(11)] public bool Switch;
+        /// <summary>17 Nov (Yassine: small belt blocks composed into circuits), the gate (content "beltGate"): out of its front only; open it passes everything, closed it takes nothing.</summary>
+        [SaveAdded(13)] public bool BeltGate;
+        /// <summary>17 Nov, the filter (content "beltFilter"): in a line, everything goes straight through; the item chosen for it (SetFilter) turns out of its front (the yellow arrow, turned with R), or straight on when that way is missing or full.</summary>
+        [SaveAdded(13)] public bool BeltFilter;
+        /// <summary>17 Nov, the watcher (content "watcher"): a signal block. It watches the belt tile in front of it and is on once nothing has stood on
+        /// or passed that tile for EmptySeconds (content "emptySeconds"), off as soon as an item is there. Signals go by touch (World.SignalOn).</summary>
+        [SaveAdded(13)] public bool Watcher;
+        [SaveAdded(13)] public float EmptySeconds = 3f;
         /// <summary>17 Nov, the lever (content "lever": true): a post the player pulls (PullLever); its rope drives every switch linked to it.</summary>
         [SaveAdded(11)] public bool Lever;
         /// <summary>Seconds a pull takes, once beside it (content "pullSeconds").</summary>

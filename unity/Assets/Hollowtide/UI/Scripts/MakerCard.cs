@@ -121,6 +121,7 @@ namespace Hollowtide.UI
                 float rate = -1f, full = -1f;
                 if (known) foreach (var r in stats.rates) if (r.item == l.item) { rate = l.output ? r.madePerMinute : r.neededPerMinute; full = l.output ? r.ratedMadePerMinute : r.ratedNeededPerMinute; }
                 bool live = running && rate > 0f;
+                if (!known) continue;   // the stats answer comes a moment after the click: keep what shows until then
                 l.rate.text = live ? MakerCardPlan.Rate(rate) : full > 0f ? "up to " + MakerCardPlan.Rate(full) : "";
                 l.rate.color = live ? UiLook.Muted : new Color(0.5f, 0.48f, 0.45f);
                 int held = -1;
@@ -142,7 +143,7 @@ namespace Hollowtide.UI
             pctText.text = running ? MakerCardPlan.Percent(p) : "";
             endText.text = running ? MakerCardPlan.Seconds(MakerCardPlan.TotalSeconds(p, left)) : "";
             // Idle: why, in the bar's place.
-            idleText.text = running ? "" : "Idle: " + (LightWords.IdleLine(b.idle, null) ?? "waiting").TrimEnd('.');
+            idleText.text = running ? "" : (LightWords.IdleLine(b.idle, null) ?? "Idle: waiting").TrimEnd('.');   // the words already start with "Idle:" (18 Nov, it read twice)
             foreach (var a in actions)
             {
                 var st = ActionState != null ? ActionState(a.id) : (null, false, false);

@@ -258,16 +258,18 @@ namespace Hollowtide.Sim.Tests.Game
         public void Walls_lay_what_they_can()
         {
             var w = new Scene();
-            w.Do(new DebugGive("wood", 6 - w.Wood));
+            var tables = w.Sim.Content.Tables;
+            int per = tables.Walls[tables.FindWall("palisade")].CostPerTile.Count(tables.Items.Find("wood"));   // 17 Nov: the price is content's (4 a tile since c6fec11e)
+            w.Do(new DebugGive("wood", 3 * per - w.Wood));
             w.Seconds(1);
-            var line = new PlaceWall(V(-4, -4), V(2, -4), "palisade");                            // six edges, 2 wood each
+            var line = new PlaceWall(V(-4, -4), V(2, -4), "palisade");                            // six edges, wood for three
             var first = w.Do(line);
-            Assert.Equal(6, first.Cost["wood"]);
+            Assert.Equal(3 * per, first.Cost["wood"]);
             Assert.Equal(3, first.Plan.Count(p => p.Status == WallPieceStatus.Ok));
             Assert.Equal(3, first.Plan.Count(p => p.Status == WallPieceStatus.Blocked && p.Reason == "not_enough_wood"));
             Assert.Equal(3, w.Sim.State.Walls.Count);
             w.Seconds(3);
-            w.Do(new DebugGive("wood", 6));
+            w.Do(new DebugGive("wood", 3 * per));
             w.Seconds(1);
             w.Do(line);
             w.Seconds(3);

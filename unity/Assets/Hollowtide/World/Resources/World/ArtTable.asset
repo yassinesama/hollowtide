@@ -145,6 +145,9 @@ MonoBehaviour:
   - prop_stump
   - ballista_bolt
   - ballista_mast
+  - hearthfire_base_1
+  - hearthfire_base_2
+  - hearthfire_base_3
   - arrow
   - bolt
   - ironArrow
@@ -308,6 +311,9 @@ MonoBehaviour:
   - {fileID: 7935598313097189246, guid: 0ab17525284624111abc797e103673a7, type: 3}
   - {fileID: 5504597902063259715, guid: 319b3547202224265bc5da7c2654d85b, type: 3}
   - {fileID: 8771091787928289351, guid: 90e00e5738cfb44ad82fc633a2025a8e, type: 3}
+  - {fileID: 8771091787928289351, guid: f028336fe58ed4265accd2013dbe1d71, type: 3}
+  - {fileID: 8771091787928289351, guid: f998a761286ee406fb493bbc0019b6d1, type: 3}
+  - {fileID: 8771091787928289351, guid: b94498f775e0241bb9dc087313a75eff, type: 3}
   - {fileID: -2052823243960165877, guid: f4414dcb4eecd42949e8d797d58b4ead, type: 3}
   - {fileID: -6046463965933951766, guid: 655591f4610d84d6eacc8db33eeda6b5, type: 3}
   - {fileID: 134521327237484658, guid: cc24666219e254de5903df2a6bb84e54, type: 3}
@@ -427,6 +433,9 @@ MonoBehaviour:
   - prop_stump
   - ballista_bolt
   - ballista_mast
+  - hearthfire_base_1
+  - hearthfire_base_2
+  - hearthfire_base_3
   - arrow
   - bolt
   - ironArrow
@@ -546,6 +555,9 @@ MonoBehaviour:
   - {fileID: 1889088186296702588, guid: 0ab17525284624111abc797e103673a7, type: 3}
   - {fileID: 1889088186296702588, guid: 319b3547202224265bc5da7c2654d85b, type: 3}
   - {fileID: 1889088186296702588, guid: 90e00e5738cfb44ad82fc633a2025a8e, type: 3}
+  - {fileID: 1889088186296702588, guid: f028336fe58ed4265accd2013dbe1d71, type: 3}
+  - {fileID: 1889088186296702588, guid: f998a761286ee406fb493bbc0019b6d1, type: 3}
+  - {fileID: 1889088186296702588, guid: b94498f775e0241bb9dc087313a75eff, type: 3}
   - {fileID: 1889088186296702588, guid: f4414dcb4eecd42949e8d797d58b4ead, type: 3}
   - {fileID: 1889088186296702588, guid: 655591f4610d84d6eacc8db33eeda6b5, type: 3}
   - {fileID: 1889088186296702588, guid: cc24666219e254de5903df2a6bb84e54, type: 3}

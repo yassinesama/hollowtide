@@ -104,6 +104,7 @@ namespace Hollowtide.World
                 "firewall" => FireWallScene(),
                 "gates" => GatesScene(),
                 "towerlevels" => TowerLevelsScene(),
+                "uiscreens" => UiScreensScene(),
                 "dusk" => DuskScene(),
                 "beltlab" => BeltLabScene(),
                 "beltdrag" => BeltDragScene(),
@@ -4441,6 +4442,50 @@ namespace Hollowtide.World
             }
             Check("level 2 and 3 towers are drawn shooting with their ammo shown", levels.Count == 4 && levels.Contains("arrow_tower level 3") && levels.Contains("ballista_mast level 2") && pictures > 0 && wg.AmmoPartsShown >= 4,
                   $"{string.Join(", ", levels)}; ammo parts shown on {wg.AmmoPartsShown} towers; {pictures} pictures in {dir}");
+        }
+
+        // 18 Nov (the ember tree, the book, the advice quests): the tree screen open, the book on the rift ox's page with its portrait
+        // playing, and the advice line as the sim fires it (or, after 40 s of no advice, the bridge's own ShowAdvice, said so). Pictured.
+        IEnumerator UiScreensScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/uiscreens" : "../../../../Logs/uiscreens");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            if (hud == null) { Check("the screen is up", false, "no HollowtideUI"); yield break; }
+            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            IEnumerator Picture(string file) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file)); yield return new WaitForEndOfFrame(); yield return null; }
+            // 1. The tree.
+            hud.OpenTech();
+            for (int f = 0; f < 15; f++) yield return null;
+            yield return Picture("1-ember-tree.png");
+            var tech = typeof(HollowtideUI).GetField("tech", flags)?.GetValue(hud);
+            tech?.GetType().GetMethod("Hide")?.Invoke(tech, null);
+            for (int f = 0; f < 5; f++) yield return null;
+            // 2. The book on the rift ox, its portrait turning.
+            var book = typeof(HollowtideUI).GetField("book", flags)?.GetValue(hud) as BookPage;
+            bool bookShown = false; Texture portrait = null;
+            if (book != null)
+            {
+                book.Show();
+                typeof(BookPage).GetMethod("ShowEnemy", flags)?.Invoke(book, new object[] { "rift_ox" });
+                for (int f = 0; f < 60; f++) yield return null;
+                bookShown = book.Open;
+                portrait = UiPortrait.Of?.Invoke("rift_ox");
+                yield return Picture("2-book-rift-ox.png");
+                book.Hide();
+            }
+            Check("the book shows a monster page with its portrait", bookShown && portrait != null && ui.Catalog.bookEnemies.ContainsKey("rift_ox"),
+                  $"book open {bookShown}, portrait {(portrait != null ? portrait.width + " px" : "none")}, {ui.Catalog.bookEnemies.Count} monster pages");
+            // 3. The advice line: the first one the sim fires (early_camps comes early), else shown by hand.
+            runner.SetSpeed(3);
+            for (float t0 = Time.time; ui.State.advice == null && Time.time - t0 < 40f; ) yield return null;
+            bool fired = ui.State.advice != null;
+            if (!fired) ui.ShowAdvice("first_ox", "south", Cur.Tick, new Vector2(Cur.HearthX, Cur.HearthY - 20f));
+            for (int f = 0; f < 15; f++) yield return null;
+            yield return Picture("3-advice-line.png");
+            Check("an advice line shows", ui.State.advice != null, fired ? $"fired by the sim: {ui.State.advice.id}, side {ui.State.advice.side ?? "none"}: {ui.State.advice.line}" : "no advice fired in 40 s at 3x; shown by hand (first_ox, south)");
         }
 
         IEnumerator RestartScene()

@@ -51,6 +51,7 @@ namespace Hollowtide.World
 
         // 15 Nov, the abbey: kinds drawn with another boss's file, scaled to content's size against that file's
         // (ember_drake 2.4 against bone_dragon 4) and tinted ember red with an orange glow in place of the blue.
+        public static string BorrowedFile(string kind) => Borrowed.TryGetValue(kind, out var b) ? b.file : null;   // the encyclopedia portrait
         static readonly Dictionary<string, (string file, float scale, Color tint, Color glow)> Borrowed = new Dictionary<string, (string, float, Color, Color)>
         {
             ["ember_drake"] = ("bone_dragon", 2.4f / 4f, new Color(1f, 0.42f, 0.28f, 1f), new Color(1.6f, 0.6f, 0.15f, 1f)),
@@ -256,6 +257,26 @@ namespace Hollowtide.World
         // ground under it, smoke rising off the far end, and a light that lights what it touches.
         const int BreathRows = 16, BreathAcross = 5;
         Light breathLight;
+        // 18 Nov (sim bb8755ee, rules 35): the flame stops on the first stone wall or gate (FireBreath's length is then shorter). Where a
+        // stone piece stands at the stream's end, the fire is drawn crashing on it: a burst splashing sideways along the stone, sparks
+        // and smoke, every 0.12 s while the breath lasts. Set by the world: this frame's snapshot and the wall kinds' names.
+        public RenderSnapshot WallsFrom; public IReadOnlyList<string> WallNames;
+        public int FlameCrashes { get; private set; }
+        bool StoneAt(Vector3 p)
+        {
+            var c = WallsFrom; if (c == null || WallNames == null) return false;
+            var q = new Vector2(p.x, p.z);
+            for (int i = 0; i < c.WallCount; i++)
+            {
+                int k = c.WallKind[i]; string n = k >= 0 && k < WallNames.Count ? WallNames[k] : null;
+                if (n == null || !n.Contains("stone")) continue;
+                var a = new Vector2(c.WallFromX[i], c.WallFromY[i]); var e = new Vector2(c.WallToX[i], c.WallToY[i]);
+                var ab = e - a; float u = ab.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(q - a, ab) / ab.sqrMagnitude) : 0f;
+                if (Vector2.Distance(q, a + ab * u) < 1.3f) return true;
+            }
+            return false;
+        }
+
         void Breath(Boss b, float t)
         {
             if (Marks == null) return;
@@ -289,6 +310,16 @@ namespace Hollowtide.World
                 b.NextFlame = t + 0.08f;
                 var end = new Vector3(mouth.x, ground + 0.6f, mouth.z) + dir * reach + side * Random.Range(-1f, 1f) * Mathf.Tan(b.BreathHalf) * reach;
                 Marks.Spawn(GroundMarks.Kind.Smoke, end, 0.8f, 2.4f, 1.2f, 1.2f, 0.8f, default, 1.2f);
+                var tip = new Vector3(mouth.x, ground + 0.9f, mouth.z) + dir * b.BreathLength;
+                if (reach >= b.BreathLength * 0.95f && StoneAt(tip))
+                {
+                    // The crash: the stream flattens on the stone and splashes out to both sides, low; sparks fly back off the face.
+                    FlameCrashes++;
+                    Marks.Spawn(GroundMarks.Kind.FireBurst, tip - dir * 0.3f, 1.2f, 2.6f, 0.35f, 0.3f, 0.9f);
+                    foreach (float sgn in new[] { -1f, 1f })
+                        Marks.Spawn(GroundMarks.Kind.Flame, tip - dir * 0.4f + side * sgn * Random.Range(0.8f, 2.2f), 1.3f, 0.6f, 0.4f, 0.35f, 0.9f, side * sgn * 3f);
+                    Marks.Spawn(GroundMarks.Kind.Spark, tip - dir * 0.5f + Vector3.up * Random.Range(0f, 1f), 0.5f, 0.15f, 0.3f, 0.3f, 0.2f, -dir * 4f + Vector3.up * 2f);
+                }
             }
             if (breathLight == null)
             {

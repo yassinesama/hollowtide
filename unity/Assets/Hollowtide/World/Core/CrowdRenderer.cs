@@ -28,6 +28,7 @@ namespace Hollowtide.World
 
         public sealed class KindLook
         {
+            public string Source; public Texture SourceTex; public Color SourceTint = Color.white; public string[] Clips;
             public Mesh[] Meshes = new Mesh[States * Frames];
             public float[] FramesPerSecond = new float[States];
             public Material Material;
@@ -261,7 +262,15 @@ namespace Hollowtide.World
             }
         }
 
+        // 18 Nov (the encyclopedia portrait): a baked kind remembers its source model, picture, tint and clips, so a live copy can be posed.
         public static KindLook Bake(string modelPath, Texture tex, Color tint, Color glow, string walk, string attack, string die, float scale = 1f, float lift = 0f)
+        {
+            var kl = BakeFrom(modelPath, tex, tint, glow, walk, attack, die, scale, lift);
+            if (kl != null) { kl.Source = modelPath; kl.SourceTex = tex; kl.SourceTint = tint; kl.Clips = new[] { walk, attack, die }; }
+            return kl;
+        }
+
+        static KindLook BakeFrom(string modelPath, Texture tex, Color tint, Color glow, string walk, string attack, string die, float scale, float lift)
         {
             var prefab = Resources.Load<GameObject>(modelPath);
             // Loud on every way a bake can come out empty or frozen (9 Nov: pyromancers seen as none), so a missing

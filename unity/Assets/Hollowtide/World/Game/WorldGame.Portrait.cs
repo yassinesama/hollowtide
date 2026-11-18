@@ -1,0 +1,110 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Hollowtide.World
+{
+    // 18 Nov (the encyclopedia, ui's book): an animated portrait of any enemy or building by its content name, rendered off screen
+    // into a texture ui shows in a panel. One portrait at a time: a stage 1 km under the world with its own camera, a plain
+    // background, the model turning slowly. An enemy plays its moves in turn (its clips: walk, attack, then the rest it has);
+    // a building stands as the game draws it at level 1. Portrait(kind) starts or switches it and returns the texture;
+    // EndPortrait() clears the stage. Null when the kind has nothing to show.
+    public sealed partial class WorldGame
+    {
+        static readonly Vector3 StageAt = new Vector3(0f, -1000f, 0f);
+        Transform stage, subject; Camera stageCam; RenderTexture stageTex; Light stageLight;
+        string stageKind; Animation stageAnim; readonly List<string> stageClips = new List<string>(); int stageClip; float clipEnds;
+        public static readonly Color PortraitBackground = new Color(0.16f, 0.13f, 0.1f, 1f);
+
+        public RenderTexture Portrait(string kind, int size = 384)
+        {
+            if (string.IsNullOrEmpty(kind)) return null;
+            if (stage == null)
+            {
+                stage = new GameObject("portrait stage").transform; stage.SetParent(transform, false); stage.position = StageAt;
+                stageTex = new RenderTexture(size, size, 24) { name = "portrait", antiAliasing = 4 };
+                var cg = new GameObject("portrait camera"); cg.transform.SetParent(stage, false);
+                stageCam = cg.AddComponent<Camera>();
+                stageCam.clearFlags = CameraClearFlags.SolidColor; stageCam.backgroundColor = PortraitBackground;
+                stageCam.targetTexture = stageTex; stageCam.nearClipPlane = 0.1f; stageCam.farClipPlane = 60f; stageCam.fieldOfView = 30f;
+                stageCam.depth = -10; stageCam.enabled = false;
+                var lg = new GameObject("portrait light"); lg.transform.SetParent(stage, false);
+                stageLight = lg.AddComponent<Light>(); stageLight.type = LightType.Directional; stageLight.intensity = 1.1f;
+                lg.transform.rotation = Quaternion.Euler(40f, -30f, 0f);
+            }
+            if (kind == stageKind && subject != null) { stageCam.enabled = true; return stageTex; }
+            ClearSubject();
+            stageKind = kind;
+            subject = new GameObject("portrait " + kind).transform; subject.SetParent(stage, false); subject.localPosition = Vector3.zero;
+            GameObject model = null;
+            // Not the main base: its maker rebinds the game's live hearth look (the main base gets its own portrait with feel's new model).
+            if (buildings != null && kind != "hearthfire" && buildings.HasModel(kind)) model = buildings.Make(kind, subject);
+            if (model == null) model = EnemyModel(kind, subject);
+            if (model == null) { ClearSubject(); stageKind = null; stageCam.enabled = false; return null; }
+            foreach (var c in subject.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            // Frame it: the camera back far enough to hold its whole height and width, a little from above.
+            var b = WorldKit.Bounds(subject);
+            float span = Mathf.Max(b.size.y, Mathf.Max(b.size.x, b.size.z), 0.5f);
+            float dist = span * 0.5f / Mathf.Tan(stageCam.fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.35f;
+            var look = b.center;
+            stageCam.transform.position = look + Quaternion.Euler(18f, 0f, 0f) * new Vector3(0f, 0f, -dist);
+            stageCam.transform.LookAt(look);
+            stageCam.enabled = true;
+            return stageTex;
+        }
+
+        public void EndPortrait() { ClearSubject(); stageKind = null; if (stageCam != null) stageCam.enabled = false; }
+
+        void ClearSubject()
+        {
+            if (subject != null) Destroy(subject.gameObject);
+            subject = null; stageAnim = null; stageClips.Clear(); stageClip = 0; clipEnds = 0f;
+        }
+
+        // An enemy's model as the game draws it: content's own creature or boss file, a boss's borrowed file, or the crowd's
+        // pack skeleton with its picture. Its legacy Animation clips are played in turn (walk and attack first).
+        GameObject EnemyModel(string kind, Transform parent)
+        {
+            GameObject prefab = CreatureLook.PortraitSource(kind) ?? ArtTable.Model(kind);
+            if (prefab == null && BossLook.BorrowedFile(kind) is string bf) prefab = ArtTable.Model(bf);
+            CrowdRenderer.KindLook crowdLook = null;
+            if (prefab == null && runner != null && crowd != null)
+            {
+                int k = -1; var names = runner.Sim.EnemyNames;
+                for (int i = 0; i < names.Count; i++) if (names[i] == kind) k = i;
+                if (k >= 0 && k < crowd.Looks.Count) crowdLook = crowd.Looks[k];
+                if (crowdLook != null && crowdLook.Source != null) prefab = Resources.Load<GameObject>(crowdLook.Source);
+            }
+            if (prefab == null) return null;
+            var go = Instantiate(prefab, parent);
+            go.transform.localPosition = Vector3.zero; go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);   // facing the camera
+            if (crowdLook != null && crowdLook.SourceTex != null)
+                foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = WorldKit.Toon(crowdLook.SourceTint, crowdLook.SourceTex, 3f);
+            stageAnim = go.GetComponentInChildren<Animation>(true);
+            if (stageAnim != null)
+            {
+                stageAnim.playAutomatically = false; stageAnim.cullingType = AnimationCullingType.AlwaysAnimate;
+                var all = new List<string>();
+                foreach (AnimationState st in stageAnim) all.Add(st.name);
+                // Its moves: walk and attack first (the crowd's own clip names when known), then the rest, never death or a T pose.
+                if (crowdLook?.Clips != null) foreach (var c in crowdLook.Clips) if (c != null && all.Contains(c) && !c.ToLower().Contains("death")) stageClips.Add(c);
+                foreach (var w in new[] { "walk", "run", "gallop", "attack", "headbutt", "spell", "shoot", "idle" })
+                    foreach (var c in all) if (c.ToLower().Contains(w) && !stageClips.Contains(c) && !c.ToLower().Contains("death")) stageClips.Add(c);
+                if (stageClips.Count > 6) stageClips.RemoveRange(6, stageClips.Count - 6);
+            }
+            return go;
+        }
+
+        // Every frame while a portrait shows: the model turns slowly and its clips play one after another.
+        void PortraitStep()
+        {
+            if (subject == null || stageCam == null || !stageCam.enabled) return;
+            subject.localRotation = Quaternion.Euler(0f, Time.unscaledTime * 20f, 0f);
+            if (stageAnim != null && stageClips.Count > 0 && Time.unscaledTime >= clipEnds)
+            {
+                string c = stageClips[stageClip % stageClips.Count]; stageClip++;
+                var st = stageAnim[c];
+                if (st != null) { st.wrapMode = WrapMode.Loop; stageAnim.Play(c); clipEnds = Time.unscaledTime + Mathf.Clamp(st.length * 2f, 1.2f, 4f); }
+            }
+        }
+    }
+}

@@ -205,6 +205,8 @@ namespace Hollowtide.World
                 builtRun = runner.RunNumber;
                 ready = true;
                 Current = this;
+                Hollowtide.UI.UiPortrait.Of = kind => Portrait(kind);   // 18 Nov (ui c6ad414e): the encyclopedia's animated portrait
+                Hollowtide.UI.UiPortrait.End = EndPortrait;
             }
             var prev = runner.Prev;
             var cur = runner.Cur;
@@ -297,7 +299,8 @@ namespace Hollowtide.World
                 case 23: LiftGates(cur, a); break;
                 case 24: belts.Show(cur, a, view2); break;
                 case 25: crowd.Show(prev, cur, a, view2); break;
-                case 26: bossLook?.Show(prev, cur, a); break;
+                case 26: if (bossLook != null) { bossLook.WallsFrom = cur; bossLook.WallNames = runner.Sim.WallNames; }   // the flame crash on stone (rules 35)
+                    bossLook?.Show(prev, cur, a); break;
                 case 27: creatures?.Show(prev, cur, a); break;
                 case 28: units.Show(prev, cur, a); break;
                 case 29: shots.Show(cur, a, view2); break;
@@ -328,6 +331,7 @@ namespace Hollowtide.World
                     Traps(cur);
                     BeltBlocks(cur);
                     ShowAmmoParts(cur);
+                    PortraitStep();
                     Light(cur);
                     PropLayer.Pulse();   // the bone turrets' glow breathes
                     if (Follow) FollowAction(cur);

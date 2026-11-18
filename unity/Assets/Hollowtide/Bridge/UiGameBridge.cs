@@ -40,6 +40,7 @@ namespace Hollowtide.Bridge
             State.nodes.Clear(); State.rifts.Clear(); State.buildings.Clear(); State.belts.Clear();
             nodeSig = 0;
             State.enemyCount = 0; State.unitCount = 0;
+            State.advice = null;   // a new run: nothing fired yet
             var map = runner.Map;
             foreach (var n in map.Nodes)
                 State.nodes.Add(new UiNode { id = n.SimId != 0 ? n.SimId : State.nodes.Count + 1, kind = n.Kind, pos = new Vector2(n.X, n.Y), radius = n.Radius, remaining = n.Amount });
@@ -857,6 +858,29 @@ namespace Hollowtide.Bridge
             runner.Ask(() => runner.Sim is RealSim real ? real.SaveNow() : "no sim", _ => Leave());
         }
 
+        // 18 Nov (ui 75ae674b): the advice line. content/advice.json's rows by id (the sim's trigger); ShowAdvice puts the one the sim
+        // fired last into UiState.advice, its line and icon from the row, {side} left for the UI to fill.
+        Dictionary<string, (string line, string icon)> adviceRows;
+        public void ShowAdvice(string id, string side, int tick, Vector2? at)
+        {
+            if (adviceRows == null)
+            {
+                adviceRows = new Dictionary<string, (string, string)>();
+                try
+                {
+                    var content = ContentSource.LoadAll();
+                    if (content.TryGetValue("advice", out var at2) && JObject.Parse(at2)["advice"] is JArray rows)
+                        foreach (var r in rows) if ((string)r["id"] is string rid) adviceRows[rid] = ((string)r["line"], (string)r["icon"]);
+                }
+                catch (Exception e) { Debug.LogWarning("advice: content/advice.json not read: " + e.Message); }
+            }
+            if (string.IsNullOrEmpty(id)) return;
+            adviceRows.TryGetValue(id, out var row);
+            State.advice = new UiAdvice { id = id, line = row.line ?? id, icon = row.icon, side = side, tick = tick, hasAt = at.HasValue, at = at ?? default };
+        }
+
+        static List<string> ReqList(JToken t) { var l = new List<string>(); if (t is JArray a) foreach (var x in a) { var id = (string)x; if (!string.IsNullOrEmpty(id)) l.Add(id); } return l; }
+
         // The menu's Tests row.
         static readonly string[] TestMapIds = { "mountain-hold", "first", "barracks", "testbed", "equilibrium", "test-belt-lab" };   // the belt lab shows once content's map lands (13 Nov night)
         static readonly Dictionary<string, string> TestMapLines = new Dictionary<string, string>
@@ -1432,6 +1456,17 @@ namespace Hollowtide.Bridge
             if (leaveDue != null && Time.realtimeSinceStartup >= leaveBy) leaveDue();
             PollContinue();
             FillFault();
+            // 18 Nov (sim 1936d193): advice the sim fired this frame (AdviceFired), the last one shown.
+            foreach (var ev in runner.Events)
+            {
+                if (ev.Type != (int)Hollowtide.Game.EventType.AdviceFired) continue;
+                var ids = Hollowtide.Game.Sim.AdviceIds;
+                string aid = ev.Id >= 0 && ev.Id < ids.Length ? ids[ev.Id] : null;
+                string side = ev.Kind == 0 ? "north" : ev.Kind == 1 ? "east" : ev.Kind == 2 ? "south" : ev.Kind == 3 ? "west" : null;
+                var hearthAt = runner.Cur != null ? new Vector2(runner.Cur.HearthX, runner.Cur.HearthY) : new Vector2(float.NaN, float.NaN);
+                var place = new Vector2(ev.X, ev.Y);
+                ShowAdvice(aid, side, runner.Cur != null ? runner.Cur.Tick : 0, Vector2.Distance(place, hearthAt) > 0.5f ? place : (Vector2?)null);
+            }
             var s = runner.Cur;
             if (s != null && TutorialRun && s.TutWantsRealGame) StartGame("play");
             if (s != null && s.NodeSig != 0 && (s.NodeSig != nodeSig || s.HearthLevel != nodeLevel)) FillNodes(s);
@@ -1938,6 +1973,24 @@ namespace Hollowtide.Bridge
                     c.enemyOrder.Add(p.Name);
                     if (p.Value is JObject eo && (bool?)eo["boss"] == true) c.bosses.Add(p.Name);
                 }
+                // 18 Nov (ui abcc1990): the book's monster pages. Numbers from enemies.json; flies, boss and the best tower from counters.json;
+                // what and special from content's own sentences (the fields "what" and "special" on the enemy row, empty until content writes them).
+                c.bookEnemies.Clear();
+                JObject counters = null;
+                if (content.TryGetValue("counters", out var ct)) try { counters = JObject.Parse(ct)["enemies"] as JObject; } catch (Exception) { counters = null; }
+                foreach (var p in JObject.Parse(et).Properties())
+                {
+                    if (!(p.Value is JObject eo)) continue;
+                    var co = counters?[p.Name] as JObject;
+                    c.bookEnemies[p.Name] = new UiBookEnemy
+                    {
+                        kind = p.Name, name = (string)eo["displayName"] ?? p.Name,
+                        hp = (float?)eo["hp"] ?? 0f, speed = (float?)eo["speed"] ?? 0f, damage = (float?)eo["damage"] ?? 0f, attacksPerSecond = (float?)eo["attacksPerSecond"] ?? 0f,
+                        flies = (bool?)co?["flies"] ?? (bool?)eo["flies"] ?? false, boss = (bool?)co?["boss"] ?? (bool?)eo["boss"] ?? false,
+                        beatenBy = (string)co?["bestTower"]?["label"],
+                        what = (string)eo["what"], special = (string)eo["special"],
+                    };
+                }
             }
             if (content.TryGetValue("units", out var ut)) { c.unitKinds.Clear(); foreach (var p in JObject.Parse(ut).Properties()) c.unitKinds.Add(p.Name); }
             // Every map in content/maps (generated gen-<seed> maps included), named by the map's "name".
@@ -2046,6 +2099,10 @@ namespace Hollowtide.Bridge
                         id = (string)t["id"], column = col.Length > 0 ? char.ToUpperInvariant(col[0]) + col.Substring(1) : col,
                         tier = (int?)t["tier"] ?? 1, name = (string)t["name"] ?? (string)t["id"], line = (string)t["line"] ?? "",
                         effect = (string)t["effect"] ?? "", amount = (float?)t["amount"] ?? 0f,
+                        // 18 Nov, the ember tree (ui d15320f1): its branch, fork, side and family, its price in embers, what it needs first.
+                        branch = (string)t["branch"], fork = (string)t["fork"], side = (string)t["side"], family = (string)t["family"],
+                        cost = (int?)t["cost"] ?? 1, requiresSideOf = (string)t["requiresSideOf"],   // ui 428a8ecb: a fork id
+                        requires = ReqList(t["requires"]),
                     });
                 }
             }

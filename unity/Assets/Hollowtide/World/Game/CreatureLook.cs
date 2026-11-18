@@ -65,6 +65,7 @@ namespace Hollowtide.World
         static readonly Color EyeGlow = new Color(0.44f, 0.85f, 1f);   // 6fd8ff
 
         // The model a kind is drawn from: the pack skeleton for a skinned kind, else content's glb.
+        public static GameObject PortraitSource(string kind) => Source(kind);   // the encyclopedia portrait (Portraits)
         static GameObject Source(string file)
         {
             var sk = SkinnedSource(file);

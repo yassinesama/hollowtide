@@ -2306,10 +2306,10 @@ def main():
         "belt_water_straight": build_water_belt("belt_water_straight"),
         "belt_water_turn_from_right": build_water_belt("belt_water_turn_from_right", "right"),
         "belt_water_turn_from_left": build_water_belt("belt_water_turn_from_left", "left"),
-        "saw_table": build_saw_table("saw_table"),
+        # saw_table, lumber_camp and their stone versions: built by feel since 18 Nov (Art/Feel/wood-set, soft edges and a lantern);
+        # build_saw_table, build_lumber_camp, maker_deck and stump stay here, feel's builder imports them
         "storehouse_rack": build_rack("storehouse_rack"),
         # arrow_tower, arrow_tower_stone, catapult: built by feel since 17 Nov (Art/Feel/wood-set); their builders stay for reference
-        "lumber_camp": build_lumber_camp("lumber_camp"),
         "mine": build_mine("mine"),
         "mason": build_mason("mason"),
         "forge": build_forge("forge"),
@@ -2330,13 +2330,11 @@ def main():
         # Stone upgrades (8 Nov, DESIGN.md "The stone picks"): the same part names and pivots as the oak model.
         "tesla_tower_stone": build_tesla_tower("tesla_tower", True),
         # catapult_stone: built by feel since 18 Nov (Art/Feel/wood-set), like the oak catapult
-        "saw_table_stone": build_saw_table("saw_table", True),
         "mason_stone": build_mason("mason", True),
         "forge_stone": build_forge("forge", True),
         "combiner_stone": build_combiner("combiner", True),
         "outpost_stone": build_outpost("outpost", True),
         "storehouse_rack_stone": build_rack("storehouse_rack", True),
-        "lumber_camp_stone": build_lumber_camp("lumber_camp", True),
         "mine_stone": build_mine("mine", True),
         "item_wood": build_wood("item_wood"),
         "item_plank": build_plank("item_plank"),

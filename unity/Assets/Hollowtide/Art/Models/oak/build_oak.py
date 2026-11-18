@@ -2329,7 +2329,7 @@ def main():
         "gate_stone": build_gate("gate", "stone"),
         # Stone upgrades (8 Nov, DESIGN.md "The stone picks"): the same part names and pivots as the oak model.
         "tesla_tower_stone": build_tesla_tower("tesla_tower", True),
-        "catapult_stone": build_catapult("catapult", True),
+        # catapult_stone: built by feel since 18 Nov (Art/Feel/wood-set), like the oak catapult
         "saw_table_stone": build_saw_table("saw_table", True),
         "mason_stone": build_mason("mason", True),
         "forge_stone": build_forge("forge", True),

@@ -62,6 +62,7 @@
     <Compile Include="../Scripts/BeltBlockPlan.cs" />
     <Compile Include="../Scripts/TechTreePlan.cs" />
     <Compile Include="../Scripts/BookPlan.cs" />
+    <Compile Include="../Scripts/AdvicePlan.cs" />
     <Compile Include="../Scripts/TowerLevelPlan.cs" />
     <Compile Include="../Scripts/LevelGoalPlan.cs" />
     <Compile Include="../Scripts/NightLeftPlan.cs" />

@@ -357,6 +357,7 @@ namespace Hollowtide.UI
         public int nightEnemiesLeft = -1;
         // The last error the game hit (17 Nov, the bridge copies SimRunner.Last), null when none: the fault banner.
         public UiFault fault;
+        public UiAdvice advice;   // the advice fired last (18 Nov, content/advice.json), null none
         // sim State.ToCome (f0ec112): every spawn job still to come, by day or night. dayAttackLeft: a day wave's enemies out
         // plus to come (-1 none or unknown, asked of sim). daySize, nightSize: how big an enemy is drawn by day and at night.
         public List<UiComing> toCome = new List<UiComing>();
@@ -428,6 +429,9 @@ namespace Hollowtide.UI
     public class UiFault { public string what; public bool goesOn, reported; public int tick; public float at; }
     // "Back to the last dusk" after an error the game cannot go on from: the bridge's RestoreLastDusk, answered like goto_night.
     public sealed class RestoreLastDusk : UiCommand { }
+    // An advice the sim fired (18 Nov): content's id, line (with {side}) and icon; the attack's side; the tick it fired; where
+    // Find sends the camera when there is a place.
+    public class UiAdvice { public string id, line, icon, side; public int tick; public bool hasAt; public Vector2 at; }
     // The belt blocks (sim 627ca758): FlipGate opens or closes a gate from anywhere, SetFilter picks the item it turns aside (null none).
     public sealed class FlipGate : UiCommand { public int id; }
     public sealed class SetFilter : UiCommand { public int id; public string item; }

@@ -386,6 +386,8 @@ namespace Hollowtide.UI
             nightLeft = new NightLeft(safeRoot, Catalog);
             faultBanner = new FaultBanner(safeRoot);
             faultBanner.OnRestore = () => Send(new RestoreLastDusk());
+            adviceLine = new AdviceLine(safeRoot);
+            adviceLine.OnFind = p => OnMinimapGo?.Invoke(p);   // the camera pans there, as a minimap click does
             nightLeft.OnFind = p => OnMinimapGo?.Invoke(p);
             sizeCard = new SizeCard(safeRoot, Catalog);
             bar = new BuildBar(safeRoot, Catalog, PickRow, IsTouch);
@@ -1020,6 +1022,7 @@ namespace Hollowtide.UI
             levelGoal.Refresh(s);
             sizeCard.Refresh(s);
             nightLeft.Refresh(s, banners != null && banners.Showing ? banners.Bottom : CoverUnits());
+            adviceLine.Refresh(s);
             faultBanner.Refresh(s);   // under the dusk or night banner while it shows
             top.VersionDown(levelGoal.Showing ? levelGoal.Height + 6f : 0f);
             CountReds(s);
@@ -1233,6 +1236,7 @@ namespace Hollowtide.UI
         LevelGoal levelGoal;
         NightLeft nightLeft;
         FaultBanner faultBanner;
+        AdviceLine adviceLine;
         public FaultBanner Fault => faultBanner;   // shots
         SizeCard sizeCard;
         public NightLeft Left => nightLeft;   // shots

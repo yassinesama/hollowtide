@@ -207,14 +207,14 @@ namespace Hollowtide.UI.Check
         public void A_wall_line_short_of_wood_lays_what_it_can()
         {
             var sim = ForkGhostSimTests.Rich();
-            sim.Apply(new DebugGive("wood", 8 - sim.World.PileOf(sim.Content.Tables.Items.Find("wood"))));
+            sim.Apply(new DebugGive("wood", 16 - sim.World.PileOf(sim.Content.Tables.Items.Find("wood"))));
             var cmd = new PlaceWall(new Vec2(-28, 8), new Vec2(-8, 8), "palisade");
             var r = sim.Check(cmd);
             Assert.True(r.Ok, r.ToString());
             int laid = r.Plan.Count(p => p.Status == WallPieceStatus.Ok);
-            Assert.Equal(4, laid);   // 2 wood a one metre piece
+            Assert.Equal(4, laid);   // 4 wood a one metre piece (content c6fec11e, was 2)
             Assert.Contains(r.Plan, p => p.Status == WallPieceStatus.Blocked && p.Reason == "not_enough_wood");
-            Assert.Equal(8, r.Cost["wood"]);
+            Assert.Equal(16, r.Cost["wood"]);
         }
 
         [Fact]

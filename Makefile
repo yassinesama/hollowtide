@@ -155,6 +155,11 @@ play-abbey:
 	bash tools/one-game.sh
 	PLAY_ARGS="-map maps/abbey" bash unity/tools/last_good.sh play $(UPROJ)/build/mac $(UPROJ)/build/mac-mono
 
+# Any map by name, for the map designer page (18 Nov): make play-map MAP=my-map
+play-map:
+	bash tools/one-game.sh
+	PLAY_ARGS="-map maps/$(MAP)" bash unity/tools/last_good.sh play $(UPROJ)/build/mac $(UPROJ)/build/mac-mono
+
 # The small barracks test map: everything prebuilt and fed, the three units cook from the start.
 play-barracks:
 	bash tools/one-game.sh

@@ -13,7 +13,7 @@ namespace Hollowtide.Sim.Tests.Game
     /// </summary>
     public class AbbeyTests
     {
-        static MapData Abbey() => MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json"));
+        static MapData Abbey() => MapData.FromFile(Path.Combine(Fixtures.RepoRoot, "sim-tests", "fixtures", "maps", "abbey-17nov.json"));   // 18 Nov: the abbey as these rules were written for (content 935181ab moved its rifts)
 
         static Hollowtide.Game.Sim New(MapData map = null) => G.New(map: map ?? Abbey(), o: new SimOptions { StartLevel = 2 });
 

@@ -54,7 +54,7 @@ namespace Hollowtide.Sim.Tests.Game
       ""rules"": {""coreCanDie"": false},
       ""prebuilt"": {
         ""buildings"": [{""kind"": ""lumber_camp"", ""pos"": [-7, 9], ""rotation"": 0}],
-        ""belts"": [[[-7.5, 7.5], [-7.5, 3.5], [-1.5, 3.5], [-1.5, 2.5]]]
+        ""belts"": [[[-7.5, 7.5], [-7.5, 3.5], [-2.5, 3.5], [-2.5, 2.5]]]
       },
       ""places"": {""spawn"": {""pos"": [24.5, 16.5]}},
       ""steps"": [

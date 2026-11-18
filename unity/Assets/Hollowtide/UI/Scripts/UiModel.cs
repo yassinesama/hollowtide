@@ -69,10 +69,11 @@ namespace Hollowtide.UI
         // Upgraded to stone: double health. upgradeCost is what the upgrade would cost now (empty: none).
         public bool stone;
         public int level = 1;   // 1 wood, 2 stone, 3 iron (sim 2a5a84f5, RenderSnapshot.BuildingLevel)
-        // The lever and the belt switch (sim bd0b9a4): lever true for a lever, pulled while it is down; a switch's leverId
-        // (0 none) and liveSide, the side it sends out of now (0 north to 3 west, -1 not a switch).
-        public bool lever, pulled;
-        public int leverId, liveSide = -1;
+        // The belt blocks (sim 627ca758): a gate's gateOpen, a filter's filterItem (null none) and filterSide (the yellow arrow,
+        // 0 north to 3 west, -1 not a filter), a watcher's signalOn (on while the belt in front is empty).
+        public bool gateOpen, signalOn;
+        public string filterItem;
+        public int filterSide = -1;
         public Dictionary<string, int> upgradeCost = new Dictionary<string, int>();
         // Destroyed: it stays on the map as a ruin (hp 0) until the player rebuilds or clears it.
         public bool wrecked;
@@ -353,7 +354,6 @@ namespace Hollowtide.UI
         public int nightEnemiesLeft = -1;
         // The last error the game hit (17 Nov, the bridge copies SimRunner.Last), null when none: the fault banner.
         public UiFault fault;
-        public int heroPullingLever;   // the lever the hero walks to or pulls (sim HeroPullingLever), 0 none
         // sim State.ToCome (f0ec112): every spawn job still to come, by day or night. dayAttackLeft: a day wave's enemies out
         // plus to come (-1 none or unknown, asked of sim). daySize, nightSize: how big an enemy is drawn by day and at night.
         public List<UiComing> toCome = new List<UiComing>();
@@ -425,10 +425,9 @@ namespace Hollowtide.UI
     public class UiFault { public string what; public bool goesOn, reported; public int tick; public float at; }
     // "Back to the last dusk" after an error the game cannot go on from: the bridge's RestoreLastDusk, answered like goto_night.
     public sealed class RestoreLastDusk : UiCommand { }
-    // The lever switch (sim bd0b9a4): LinkLever(leverId, switchId), UnlinkLever(switchId), PullLever(leverId).
-    public sealed class LinkLever : UiCommand { public int lever, sw; }
-    public sealed class UnlinkLever : UiCommand { public int sw; }
-    public sealed class PullLever : UiCommand { public int lever; }
+    // The belt blocks (sim 627ca758): FlipGate opens or closes a gate from anywhere, SetFilter picks the item it turns aside (null none).
+    public sealed class FlipGate : UiCommand { public int id; }
+    public sealed class SetFilter : UiCommand { public int id; public string item; }
     public sealed class RepairWall : UiCommand { public int id; }   // mends it whole from the pile: the answer's cost is the price, missing what lacks
     public sealed class SetSpeed : UiCommand { public int speed; }
     public sealed class HeroMove : UiCommand { public Vector2 pos; }

@@ -45,13 +45,13 @@ namespace Hollowtide.UI
         // A button's errand when distance is all that says no: what to send and where the hero walks.
         class Walk { public UiCommand cmd; public Vector2 at, stop; }
         Walk dismantleWalk, upgradeWalk, rebuildWalk;
-        // The lever and the belt switch (17 Nov): Pull (L) sends the hero, Tie waits for a click on a switch, Cut drops a rope.
-        readonly Button leverButton, linkButton;
-        readonly Text leverText, linkText;
-        public int LinkingLever;
+        // The belt gate (17 Nov): Open / Close (L), hidden while a watcher drives it.
+        readonly Button leverButton;
+        readonly Text leverText;
         public System.Action<UiCommand, Vector2> Order;
-        UiCommand leverCmd, linkCmd;
+        UiCommand leverCmd;
         Vector2 leverAt;
+        Text gives;
 
         // too_far from the game: the button greys and a click says "The hero needs to be closer" (13 Nov, Yassine: the
         // "walk 40 m" on the button changed at every step he took). No distance in the words any more (words stays null).
@@ -165,7 +165,7 @@ namespace Hollowtide.UI
             ruleLine.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -50), new Vector2(-24, 18));
 
             pickRow = UiKit.Rect("pick", t).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), Vector2.zero, new Vector2(0, 30));
-            var gives = UiKit.Label("gives", pickRow, "Gives", 13, UiKit.TextDim, TextAnchor.MiddleLeft, true);
+            gives = UiKit.Label("gives", pickRow, "Gives", 13, UiKit.TextDim, TextAnchor.MiddleLeft, true);
             gives.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -6), new Vector2(44, 18));
             pickIcon = UiKit.Image("icon", pickRow, Color.white);
             pickIcon.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(56, -5), new Vector2(20, 20));
@@ -202,13 +202,10 @@ namespace Hollowtide.UI
             upgrade.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 44), new Vector2(-24, 28));
             upgradeText = upgrade.GetComponentInChildren<Text>();
             CardKeys.Bind(upgrade, CardKeyPlan.Upgrade);
-            leverButton = UiKit.Button("lever", t, "Pull", 13, () => { if (leverCmd != null) Order?.Invoke(leverCmd, leverAt); });
-            leverButton.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(6, 44), new Vector2(-18, 28));
+            leverButton = UiKit.Button("gate", t, "Open", 13, () => { if (leverCmd != null) Order?.Invoke(leverCmd, leverAt); });
+            leverButton.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 44), new Vector2(-24, 28));
             leverText = leverButton.GetComponentInChildren<Text>();
-            CardKeys.Bind(leverButton, CardKeyPlan.Lever);
-            linkButton = UiKit.Button("link", t, LeverPlan.Link, 13, () => { if (linkCmd != null) { Order?.Invoke(linkCmd, leverAt); return; } LinkingLever = LinkingLever == SelectedId ? 0 : SelectedId; });
-            linkButton.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(-6, 44), new Vector2(-18, 28));
-            linkText = linkButton.GetComponentInChildren<Text>();
+            CardKeys.Bind(leverButton, CardKeyPlan.Gate);
             dismantleText = d.GetComponentInChildren<Text>();
             rebuild = UiKit.Button("rebuild", t, "Rebuild", 13, () => { if (rebuildWalk != null) { OnTooFar?.Invoke(rebuildWalk.at); Go(rebuildWalk); return; } onRebuild(); });
             rebuild.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 10), new Vector2(180, 28));
@@ -281,9 +278,7 @@ namespace Hollowtide.UI
             keep.SetActive(false);
             upgrade.gameObject.SetActive(false);
             leverButton.gameObject.SetActive(false);
-            linkButton.gameObject.SetActive(false);
-            leverCmd = linkCmd = null;
-            if (LinkingLever != SelectedId) LinkingLever = 0;
+            leverCmd = null;
             pickRow.gameObject.SetActive(false);
             dismantleWalk = upgradeWalk = rebuildWalk = null;
             find.SetActive(false);
@@ -527,33 +522,26 @@ namespace Hollowtide.UI
                     upgrade.gameObject.SetActive(true);
                     upgradeH = 34f;   // the button sits above the bottom row
                 }
-                // A lever: Pull and Tie to a switch. A switch: whether a lever turns it, and Cut the rope.
-                if (b.lever || b.liveSide >= 0)
+                // The belt blocks (17 Nov): a gate opens and closes from its card unless a watcher touches it; a watcher says on or off;
+                // a filter names the item it turns aside (its picker is the Gives row below).
+                if (b.kind == BeltBlockPlan.Gate)
                 {
-                    leverAt = b.pos;
-                    if (b.lever)
+                    bool watched = false;
+                    foreach (var o in s.buildings)
+                        if (o.kind == BeltBlockPlan.Watcher && !o.wrecked && Mathf.Abs(o.pos.x - b.pos.x) + Mathf.Abs(o.pos.y - b.pos.y) <= PlacementTool.Tile * 1.05f) watched = true;
+                    info.text += "\n" + BeltBlockPlan.GateLine(b.gateOpen, watched);
+                    if (!watched)
                     {
-                        int tied = 0;
-                        foreach (var o in s.buildings) if (o.leverId == b.id) tied++;
-                        info.text += "\n" + LeverPlan.LeverLine(b.pulled, tied);
-                        bool going = s.heroPullingLever == b.id;
-                        leverCmd = new PullLever { lever = b.id };
-                        var pull = Check?.Invoke(leverCmd);
-                        bool canPull = pull == null || pull.Value.ok;
-                        leverText.text = canPull ? LeverPlan.PullLabel(b.pulled, going) : catalog.ReasonText(pull.Value.reason);
-                        leverButton.interactable = canPull && !going;
+                        leverAt = b.pos;
+                        leverCmd = new FlipGate { id = b.id };
+                        leverText.text = BeltBlockPlan.GateButton(b.gateOpen);
+                        leverButton.interactable = true;
                         leverButton.gameObject.SetActive(true);
-                        linkText.text = LinkingLever == b.id ? "Click a switch" : LeverPlan.Link;
-                        if (LinkingLever == b.id) hint.text = LeverPlan.LinkHint;
+                        upgradeH = 34f;
                     }
-                    else
-                    {
-                        info.text += "\n" + LeverPlan.SwitchLine(b.leverId);
-                        if (b.leverId != 0) { linkCmd = new UnlinkLever { sw = b.id }; linkText.text = LeverPlan.Cut; }
-                    }
-                    linkButton.gameObject.SetActive(b.lever || b.leverId != 0);
-                    upgradeH = 34f;
                 }
+                else if (b.kind == BeltBlockPlan.Watcher) info.text += "\n" + BeltBlockPlan.WatcherLine(b.signalOn);
+                else if (b.kind == BeltBlockPlan.Filter) info.text += "\n" + BeltBlockPlan.FilterLine(b.filterItem != null ? catalog.ItemName(b.filterItem) : null);
                 // One line on why: the idle reason when it does nothing (11 Nov night), else the light's words.
                 var why = StuckWords?.Invoke(b) ?? LightWords.IdleLine(b.idle, b.holdFire) ?? LightWords.Text(b.light, b.lightReason, b.kind);
                 if (why != null) info.text += "\n" + why;
@@ -567,14 +555,16 @@ namespace Hollowtide.UI
                     factsH += infoH - 20f;
                     if (row == null || !row.hasRally) hint.text = "";
                 }
-                if (b.kind == "unloader")
+                if (b.kind == "unloader" || b.kind == BeltBlockPlan.Filter)
                 {
-                    // The Gives row under the info and any card lines; the card already said what it is.
+                    // The Gives row under the info and any card lines; the card already said what it is. The filter's row picks the item it turns aside.
                     hint.text = "";
-                    bool picked = b.pickedItem != null;
+                    string pickItem = b.kind == "unloader" ? b.pickedItem : b.filterItem;
+                    gives.text = b.kind == "unloader" ? "Gives" : "Aside";
+                    bool picked = pickItem != null;
                     pickIcon.enabled = picked;
-                    if (picked) UiIcons.Apply(pickIcon, UiIcons.Group.Items, b.pickedItem, catalog.ItemColor(b.pickedItem));
-                    pickText.text = picked ? catalog.ItemName(b.pickedItem) : "Nothing picked";
+                    if (picked) UiIcons.Apply(pickIcon, UiIcons.Group.Items, pickItem, catalog.ItemColor(pickItem));
+                    pickText.text = picked ? catalog.ItemName(pickItem) : "Nothing picked";
                     pickText.rectTransform.anchoredPosition = new Vector2(picked ? 80 : 56, -6);
                     pickRow.anchoredPosition = new Vector2(0, -(factsH > 0 ? 54f + factsH : 36f + infoH));
                     pickH = 34f + (factsH > 0 ? 0f : infoH - 20f);

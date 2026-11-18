@@ -12,7 +12,7 @@ namespace Hollowtide.UI
     public static class CardKeyPlan
     {
         public const string Edit = "E", TakeDown = BarKeyMap.TakeDownKey, Repair = "Y", Rebuild = "R", Upgrade = "U", Pause = "P",
-            Keep = "K", Pick = "G", Find = "F", Attack = BarKeyMap.AttackMoveKey, Lever = "L";
+            Keep = "K", Pick = "G", Find = "F", Attack = BarKeyMap.AttackMoveKey, Gate = "L";   // Open / Close on a belt gate (O is the bar's combiner, so L)
         // The hero's keys work everywhere already; his buttons only show them.
         public const string Weapon = "Tab", Call = "C", LetGo = "V", Recall = "Shift+H";
 
@@ -26,7 +26,8 @@ namespace Hollowtide.UI
             ["unit"] = new List<string> { TakeDown },
             ["hero"] = new List<string> { Weapon, Call, LetGo, Recall },
             ["enemy"] = new List<string> { Attack },
-            ["lever"] = new List<string> { Lever, Edit, TakeDown },
+            ["gate"] = new List<string> { Gate, Edit, TakeDown },
+            ["filter"] = new List<string> { Pick, Edit, TakeDown },
             ["group"] = new List<string> { Rebuild, Repair, Upgrade, TakeDown, Edit },   // a box of buildings: each key acts on every member that can
         };
 

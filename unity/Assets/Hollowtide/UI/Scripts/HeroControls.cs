@@ -178,6 +178,12 @@ namespace Hollowtide.UI
             s => s.buildings.Exists(b => b.id == unloaderId && !b.wrecked),
             () => send(new SetUnloaderItem { id = unloaderId, item = null }, pos), zeroPicks: true);   // what to give once it arrives (11 Nov)
 
+        // The filter's picker (17 Nov): the item it turns out to the side; Clear turns nothing aside.
+        public void OpenFilterMenu(int filterId, Vector2 pos) => loadMenu.Show(filterId, pos, "Pick what it turns aside",
+            item => send(new SetFilter { id = filterId, item = item }, pos),
+            s => s.buildings.Exists(b => b.id == filterId && !b.wrecked),
+            () => send(new SetFilter { id = filterId, item = null }, pos), zeroPicks: true);
+
         // The items unlocked this game, so the menu keeps their slots (11 Nov).
         public ICollection<string> KnownItems { set => loadMenu.Known = value; }
 

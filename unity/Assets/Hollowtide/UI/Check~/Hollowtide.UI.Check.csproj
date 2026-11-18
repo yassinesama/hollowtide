@@ -59,7 +59,7 @@
     <Compile Include="../Scripts/NightResultPlan.cs" />
     <Compile Include="../Scripts/CardKeyPlan.cs" />
     <Compile Include="../Scripts/FaultPlan.cs" />
-    <Compile Include="../Scripts/LeverPlan.cs" />
+    <Compile Include="../Scripts/BeltBlockPlan.cs" />
     <Compile Include="../Scripts/TowerLevelPlan.cs" />
     <Compile Include="../Scripts/LevelGoalPlan.cs" />
     <Compile Include="../Scripts/NightLeftPlan.cs" />

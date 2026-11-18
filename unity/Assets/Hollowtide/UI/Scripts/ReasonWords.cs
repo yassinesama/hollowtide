@@ -24,8 +24,10 @@ namespace Hollowtide.UI
             ["no_dusk_kept"] = "That night was never reached in this game: pick one from the list",   // GotoNight (sim, 17 Nov)
             ["internal_error"] = "Something went wrong inside the game, so that was not done. It was reported",   // a command that threw (sim 3fe485a)
             ["top_level"] = "It is already at its top level",
-            ["not_a_lever"] = "That is not a lever",
-            ["not_a_switch"] = "A lever can only be linked to a belt switch",
+            ["not_a_gate"] = "That is not a belt gate",
+            ["not_a_filter"] = "That is not a belt filter",
+            ["not_a_lever"] = "That is not a lever",   // the lever is gone from content; kept while sim still lists it
+            ["not_a_switch"] = "That is not a belt switch",
             ["enemy_in_the_way"] = "An enemy stands there: wait for it to move",
             ["unknown_kind"] = "The game does not know this building",
             ["not_removable"] = "This cannot be taken down",

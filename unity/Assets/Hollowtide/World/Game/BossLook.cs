@@ -433,6 +433,25 @@ namespace Hollowtide.World
             b.ChargeUntil = Time.time + Mathf.Max(0.3f, seconds);
         }
 
+        // 17 Nov (design: the ox head butt on every hit): a blow the sim dealt plays the attack now, started at its impact, facing
+        // what it hit; never over a leap, breath or charge, which play out.
+        public int Strikes { get; private set; }
+        public void Struck(int slot, Vector3 at)
+        {
+            if (!bySlot.TryGetValue(slot, out var b) || b.DiedAt >= 0f || b.Name == "skull_colossus") return;
+            if (b.Special != null && Time.time < b.SpecialUntil && b.Special != Clip(b.Anim, "Attack_Headbutt", "Attack")) return;
+            string clip = Clip(b.Anim, b.Name == "rift_ox" ? "Attack_Headbutt" : "Attack");
+            if (clip == null) return;
+            b.Special = null;
+            Special(b, clip, 0.6f);
+            if (b.Anim != null) b.Anim[clip].time = b.Anim[clip].length * 0.3f;   // the horns already coming down: the impact is now
+            var look = at - b.Go.transform.position; look.y = 0f;
+            if (look.sqrMagnitude > 0.01f) { b.FaceYaw = Quaternion.LookRotation(look).eulerAngles.y; b.FaceUntil = Time.time + 0.6f; }
+            Strikes++;
+        }
+        public bool Attacking(int slot) => bySlot.TryGetValue(slot, out var b) && b.Playing != null && b.Playing.StartsWith("Attack")
+                                           || bySlot.TryGetValue(slot, out var c) && c.Special != null && c.Special.StartsWith("Attack") && Time.time < c.SpecialUntil;
+
         // Where a boss stands now, for the feel hooks; false when it is not one of these.
         public bool Where(int slot, out Vector3 at)
         {

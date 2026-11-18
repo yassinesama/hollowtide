@@ -19,8 +19,42 @@ namespace Hollowtide.World
         readonly List<Vector2> resistedAt = new List<Vector2>();
         bool ResistedNear(float x, float y) { foreach (var p in resistedAt) if ((p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) < 0.8f) return true; return false; }
 
+        // 17 Nov (design: the ox head butt on every hit): every Hit an enemy deals plays its attack. After a wind-up the swing is
+        // already timed to land then; with none (a boss, a kind with no wind-up) the attack starts at once, its blow on the hit.
+        // Each blow is looked at two frames later: the attack pose shown (or the near body, drawn by feel) counts it; else the
+        // kind is listed as hitting while idle (barshots).
+        public static readonly Dictionary<string, int[]> StrikesByKind = new Dictionary<string, int[]>();   // kind: hits, attack shown, idle
+        readonly List<(int slot, string kind, int frame)> strikesToLook = new List<(int, string, int)>();
+        readonly float[] lastWindup = new float[8192], lastWindupLen = new float[8192];
+        void Struck(RenderSnapshot cur, WorldEvent e)
+        {
+            int s = SimIds.Slot(e.Other);
+            if (s < 0 || s >= cur.Enemies.High || !cur.Enemies.Alive[s]) return;
+            int kind = cur.Enemies.Kind[s];
+            string name = kind >= 0 && kind < runner.Sim.EnemyNames.Count ? runner.Sim.EnemyNames[kind] : "?";
+            var at = WorldKit.ToWorld(e.X, e.Y, 0.9f);
+            if (bossLook != null && bossLook.Owns(kind)) bossLook.Struck(s, at);
+            else if (s < lastWindup.Length && Time.time - lastWindup[s] > lastWindupLen[s] + 0.3f) crowd.Swing(s, 0.08f);
+            if (FogRenderer.Revealed(cur, e.X, e.Y)) marks.Spawn(GroundMarks.Kind.Spark, at, 0.6f, 0.15f, 0.2f, 0.2f, 0.15f);
+            if (!StrikesByKind.TryGetValue(name, out var n)) StrikesByKind[name] = n = new int[3];
+            n[0]++;
+            strikesToLook.Add((s, name, Time.frameCount));
+        }
+        void LookAtStrikes()
+        {
+            for (int i = strikesToLook.Count - 1; i >= 0; i--)
+            {
+                var (s, name, frame) = strikesToLook[i];
+                if (Time.frameCount - frame < 2) continue;
+                bool shown = (bossLook != null && bossLook.Attacking(s)) || (creatures != null && creatures.IsNear(s)) || crowd.ShownState(s) == 1;
+                StrikesByKind[name][shown ? 1 : 2]++;
+                strikesToLook.RemoveAt(i);
+            }
+        }
+
         void PlayEvents(RenderSnapshot prev, RenderSnapshot cur)
         {
+            LookAtStrikes();
             resistedNow.Clear(); resistedAt.Clear();
             foreach (var e in runner.Events)
                 if (e.Type == EventTypes.Resisted) { resistedNow.Add(e.Id); resistedAt.Add(new Vector2(e.X, e.Y)); }
@@ -29,6 +63,7 @@ namespace Hollowtide.World
                 EventSeen?.Invoke(e.Type, e.Id, e.Amount);
                 // The node the hero works (sim: HeroGathered, Other the node id): his tool and clip follow it, not the nearest node.
                 if (e.Type == EventTypes.HeroGathered && hero != null) hero.WorkNode = e.Other;
+                if (e.Type == EventTypes.Hit && SimIds.IsEnemy(e.Other) && !SimIds.IsEnemy(e.Id)) Struck(cur, e);
                 // Nothing in the fog makes a spark.
                 if (!FogRenderer.Revealed(cur, e.X, e.Y)) continue;
                 if (e.Type == EventTypes.Died || (e.Type == EventTypes.Hit && !resistedNow.Contains(e.Id))) hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.0f));
@@ -75,6 +110,7 @@ namespace Hollowtide.World
                 {
                     float secs = e.Other / 20f;   // ticks to seconds (20 ticks a second)
                     int ws = SimIds.Slot(e.Id);
+                    if (ws >= 0 && ws < lastWindup.Length) { lastWindup[ws] = Time.time; lastWindupLen[ws] = secs; }
                     crowd.Swing(ws, secs);   // the attack clip, timed so the blow lands when the sim deals the damage
                     if (e.Kind >= 0 && e.Kind < runner.Sim.EnemyNames.Count && runner.Sim.EnemyNames[e.Kind] == "rift_warden" && ws < cur.Enemies.High && cur.Enemies.Alive[ws]
                         && FogRenderer.Revealed(cur, cur.Enemies.X[ws], cur.Enemies.Y[ws]))

@@ -25,7 +25,7 @@ namespace Hollowtide.World
             public string Name;
             public Transform Anchor;
             public byte State, Effects;
-            public bool InWater, Flies;
+            public bool InWater, Flies; public float RockLift;
             public int Target, Carry = -1;   // what it attacks now (0 none), the item it carries off (-1 none)
             public float HitAt = -9f, DiedAt = -1f;
             // Raised from a corpse (feel, 10 Nov: the necromancer): when it stood up, -1 for one that came out of a
@@ -140,6 +140,9 @@ namespace Hollowtide.World
         // height over (feel sets FlyHeight to 0 and lifts the parts itself).
         public IReadOnlyList<bool> Flying;
         public static float FlyHeight = 3.6f;
+        // The flight height as drawn (feel lifts the parts 3.6 m when it sets FlyHeight to 0), and the room kept over a rock.
+        public const float FlownHeight = 3.6f, RockClearance = 1.2f;
+        public static float MostLift;   // the highest rock lift given this run, for barshots
         readonly Dictionary<int, string> files = new Dictionary<int, string>();
         readonly Dictionary<int, Creature> bySlot = new Dictionary<int, Creature>();
         readonly List<Creature> dying = new List<Creature>();
@@ -289,7 +292,18 @@ namespace Hollowtide.World
                 b.InWater = c.InWater[s]; b.ShieldGone = c.ShieldGone[s];
                 b.Target = c.Target[s]; b.Carry = c.Carry[s];
                 var at = b.InWater ? new Vector3(x, WaterTop, y) : WorldKit.ToWorld(x, y);
-                if (b.Flies) at.y += FlyHeight;
+                if (b.Flies)
+                {
+                    at.y += FlyHeight;
+                    // 17 Nov (design: flyers never inside rock): lifted over the drawn rocks under it and 3 m ahead, eased so a bat climbs
+                    // before a ridge and sinks after it. FlownHeight is the flight height feel draws (FlyHeight or its own lift).
+                    var ahead = WorldKit.Facing(face) * Vector3.forward * 3f;
+                    float top = Mathf.Max(WorldGame.RockTopAt(at.x, at.z), WorldGame.RockTopAt(at.x + ahead.x, at.z + ahead.z));
+                    float want = Mathf.Max(0f, top + RockClearance - (WorldKit.ToWorld(x, y).y + FlownHeight));
+                    b.RockLift = Mathf.Lerp(b.RockLift, want, 1f - Mathf.Exp(-4f * Time.deltaTime));
+                    at.y += b.RockLift;
+                    if (b.RockLift > MostLift) MostLift = b.RockLift;
+                }
                 b.Anchor.SetPositionAndRotation(at, WorldKit.Facing(face));
                 b.State = c.State[s]; b.Effects = c.Effects[s];
                 // One bad creature never stops the rest (11 Nov): it is skipped this frame and said once in the log.

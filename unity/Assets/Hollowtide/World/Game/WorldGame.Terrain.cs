@@ -124,9 +124,49 @@ namespace Hollowtide.World
                     var peakSeat = peakTurn * Vector3.Scale(peakScale, new Vector3(-pb.center.x, -pb.min.y, -pb.center.z));
                     rocks.Add(new Rock { Look = rockBatches.IndexOf(peak), Place = Matrix4x4.TRS(at + peakSeat, peakTurn, peakScale), X = at.x, Z = at.z });
                 }
+            BuildRockTops(map);
         }
 
         // Every frame: the rocks near the screen, normal once seen, dimmed over the fog before that.
+        // 17 Nov (design: flyers never inside rock): the top of the drawn rocks on a 1 m grid, from each rock's placed bounds, so a
+        // flyer can be lifted over a ridge it crosses. Conservative: a rock's highest point counts over its whole footprint.
+        static float[] rockTop; static int rockTopW, rockTopH; static float rockTopX, rockTopZ;
+        void BuildRockTops(MapView map)
+        {
+            rockTopX = map.GridOriginX; rockTopZ = map.GridOriginY;
+            rockTopW = Mathf.CeilToInt(map.GridWidth * map.GridCell) + 1; rockTopH = Mathf.CeilToInt(map.GridHeight * map.GridCell) + 1;
+            rockTop = new float[rockTopW * rockTopH];
+            foreach (var r in rocks)
+            {
+                var mesh = rockBatches[r.Look].Mesh;
+                if (mesh == null) continue;
+                var b = mesh.bounds; Vector3 lo = Vector3.positiveInfinity, hi = Vector3.negativeInfinity;
+                for (int c = 0; c < 8; c++)
+                {
+                    var p = r.Place.MultiplyPoint3x4(new Vector3((c & 1) == 0 ? b.min.x : b.max.x, (c & 2) == 0 ? b.min.y : b.max.y, (c & 4) == 0 ? b.min.z : b.max.z));
+                    lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p);
+                }
+                // A peak is a cone: its top only over its middle half, the rest at half its height.
+                float mx = (lo.x + hi.x) * 0.5f, mz = (lo.z + hi.z) * 0.5f, rx = (hi.x - lo.x) * 0.5f, rz = (hi.z - lo.z) * 0.5f;
+                for (int z = Mathf.FloorToInt(lo.z - rockTopZ); z <= Mathf.CeilToInt(hi.z - rockTopZ); z++)
+                    for (int x = Mathf.FloorToInt(lo.x - rockTopX); x <= Mathf.CeilToInt(hi.x - rockTopX); x++)
+                    {
+                        if (x < 0 || z < 0 || x >= rockTopW || z >= rockTopH) continue;
+                        float dx = Mathf.Abs(x + rockTopX - mx) / Mathf.Max(0.5f, rx), dz = Mathf.Abs(z + rockTopZ - mz) / Mathf.Max(0.5f, rz);
+                        float h = Mathf.Lerp(hi.y, lo.y + (hi.y - lo.y) * 0.5f, Mathf.Clamp01(Mathf.Max(dx, dz) * 2f - 1f));
+                        if (h > rockTop[z * rockTopW + x]) rockTop[z * rockTopW + x] = h;
+                    }
+            }
+        }
+
+        // The top of the drawn rock at a ground point (x, z in world metres), 0 where there is none.
+        public static float RockTopAt(float x, float z)
+        {
+            if (rockTop == null) return 0f;
+            int ix = Mathf.RoundToInt(x - rockTopX), iz = Mathf.RoundToInt(z - rockTopZ);
+            return ix < 0 || iz < 0 || ix >= rockTopW || iz >= rockTopH ? 0f : rockTop[iz * rockTopW + ix];
+        }
+
         void DrawRocks(RenderSnapshot s)
         {
             if (rocks.Count == 0) return;

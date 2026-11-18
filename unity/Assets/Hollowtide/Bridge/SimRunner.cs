@@ -72,6 +72,51 @@ namespace Hollowtide.Bridge
         public List<WorldEvent> Events => frameEvents;
 
         public event Action Started;
+
+        // 17 Nov, the catch-all (design log "no silent freeze"; his abbey game froze on a command that threw): a command or a tick
+        // that throws is reported here and the game goes on. Three tick throws in a row stop the sim (GoesOn false) until
+        // RestoreLastDusk or a restart. Last and Faulted are on the main thread; the bridge copies Last into UiState.fault each frame.
+        public sealed class Fault { public string What; public bool GoesOn, Reported; public int Tick; public float At; }
+        public static Fault Last { get; private set; }
+        public static event Action<Fault> Faulted;
+        public static int FaultCount { get; private set; }
+        // Test switches for the smoke (barshots): the next command, or the next tick, fails on purpose. The report then has no stack
+        // and goes to no inbox, so the smoke's log check stays clean.
+        public static volatile bool FailNextCommand, FailNextTick;
+        readonly Queue<Fault> faults = new Queue<Fault>();
+        int tickFailsInRow;
+        volatile bool stopped;
+        public bool Stopped => stopped;
+        public static void ClearFault() => Last = null;
+
+        void Report(string what, Exception e, bool goesOn, bool test)
+        {
+            string detail = e == null ? "" : test ? e.Message : e.ToString();
+            bool reported = false;
+            if (!test)
+            {
+                ErrorInbox.Finding("fault", what + (detail.Length > 0 ? ": " + detail : ""));
+                reported = true;
+                Debug.LogWarning($"sim fault: {what} at tick {ticksDone}; the game {(goesOn ? "goes on" : "has stopped")}: {detail}");
+            }
+            else Debug.Log($"sim fault (test, on purpose): {what} at tick {ticksDone}; the game {(goesOn ? "goes on" : "has stopped")}");
+            lock (faults) faults.Enqueue(new Fault { What = what, GoesOn = goesOn, Reported = reported, Tick = ticksDone });
+        }
+
+        // After a stop: tick again (RestoreLastDusk has put the sim back at a dusk).
+        public void Resume()
+        {
+            tickFailsInRow = 0;
+            if (!stopped) return;
+            stopped = false;
+            if (IsThreaded && (thread == null || !thread.IsAlive))
+            {
+                stepAt = Now; stallLogged = false;
+                running = true;
+                thread = new Thread(ThreadLoop) { IsBackground = true, Name = "Hollowtide sim" };
+                thread.Start();
+            }
+        }
         // Goes up by one for every new run (Restart), so the World knows to rebuild its models.
         public int RunNumber { get; private set; }
         Func<ISimSource> make;
@@ -105,6 +150,7 @@ namespace Hollowtide.Bridge
             lock (gate) pendingEvents.Clear();
             Seed = seed;
             ticksDone = 0;
+            stopped = false; tickFailsInRow = 0; Last = null;
             accumulator = 0;
             StartRun();
             done?.Invoke();
@@ -227,14 +273,41 @@ namespace Hollowtide.Bridge
                 {
                     var (cmd, done) = commands.Dequeue();
                     UiResult answer;
-                    if (Sim is RealSim real) answer = real.ApplyFull(cmd);
-                    else { bool ok = Sim.Apply(cmd, out var reason); answer = new UiResult { ok = ok, reason = reason }; }
+                    try
+                    {
+                        if (FailNextCommand) { FailNextCommand = false; throw new InvalidOperationException("a command made to fail on purpose"); }
+                        if (Sim is RealSim real) answer = real.ApplyFull(cmd);
+                        else { bool ok = Sim.Apply(cmd, out var reason); answer = new UiResult { ok = ok, reason = reason }; }
+                        // The sim caught it itself (sim 3fe485a): refused internal_error, Sim.LastCommandError holds the message and stack.
+                        if (!answer.ok && answer.reason == "internal_error")
+                            Report("the game could not do that (" + cmd.GetType().Name + ")", new Exception((Sim as RealSim)?.Sim?.LastCommandError ?? "no message"), true, false);
+                    }
+                    catch (Exception e)
+                    {
+                        bool test = e.Message == "a command made to fail on purpose";
+                        answer = UiResult.No("internal_error");
+                        Report("the game could not do that (" + cmd.GetType().Name + ")", e, true, test);
+                    }
                     if (done != null) lock (results) results.Enqueue((done, answer));
                 }
             }
             tickEvents.Clear();
             long t0 = clock.ElapsedTicks;
-            Sim.Tick(tickEvents);
+            try
+            {
+                if (FailNextTick) { FailNextTick = false; throw new InvalidOperationException("a tick made to fail on purpose"); }
+                Sim.Tick(tickEvents);
+                tickFailsInRow = 0;
+            }
+            catch (Exception e)
+            {
+                bool test = e.Message == "a tick made to fail on purpose";
+                tickFailsInRow++;
+                bool goesOn = tickFailsInRow < 3;
+                Report(goesOn ? "a moment of the game failed and was skipped" : "the game failed three times in a row and stopped", e, goesOn, test);
+                if (!goesOn) { stopped = true; running = false; }
+                return;
+            }
             float ms = (clock.ElapsedTicks - t0) * 1000f / Stopwatch.Frequency;
             LastTickMs = ms;
             if (ms > WorstTickMs) WorstTickMs = ms;   // PerfLog reads and resets it every 10 s
@@ -311,7 +384,8 @@ namespace Hollowtide.Bridge
                 while (acc >= dt && steps < Caps.TicksPerFrame)
                 {
                     try { StepOnce(); }
-                    catch (Exception e) { Debug.LogException(e); running = false; break; }
+                    catch (Exception e) { Report("the game's step failed", e, true, false); }
+                    if (stopped) break;
                     acc -= dt;
                     steps++;
                     stepAt = Now;
@@ -370,7 +444,7 @@ namespace Hollowtide.Bridge
             {
                 accumulator += Time.unscaledDeltaTime * speed;
                 int steps = 0;
-                while (accumulator >= 0.05 && steps < Caps.TicksPerFrame) { StepOnce(); accumulator -= 0.05; steps++; }
+                while (!stopped && accumulator >= 0.05 && steps < Caps.TicksPerFrame) { StepOnce(); accumulator -= 0.05; steps++; }
                 BehindTicks = (float)Math.Max(0.0, accumulator / 0.05 - 1.0);
                 if (steps == Caps.TicksPerFrame && accumulator > 0.05) { DroppedTicks += (float)((accumulator - 0.05) / 0.05); accumulator = 0.05; }
             }
@@ -386,6 +460,15 @@ namespace Hollowtide.Bridge
                 pendingEvents.Clear();
             }
             if (speed == 0) Alpha = 1f;
+
+            lock (faults)
+                while (faults.Count > 0)
+                {
+                    var f = faults.Dequeue();
+                    f.At = Time.realtimeSinceStartup;
+                    Last = f; FaultCount++;
+                    try { Faulted?.Invoke(f); } catch (Exception e) { Debug.LogWarning("sim fault: a listener failed: " + e.Message); }
+                }
 
             lock (results)
             {

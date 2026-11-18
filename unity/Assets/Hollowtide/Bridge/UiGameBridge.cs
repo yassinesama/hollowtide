@@ -971,6 +971,7 @@ namespace Hollowtide.Bridge
             // Anything sent can change what fits where: old answers go, so a ghost on the spot just
             // built is neutral until the sim answers again, never green from before.
             checks.Clear(); routes.Clear(); pointRoutes.Clear(); sideRoutes.Clear(); sockets.Clear();
+            if (command is RestoreLastDusk) { RestoreLastDusk(done); return; }
             if (command is SetSpeed sp) runner.SetSpeed(sp.speed);
             runner.SendFull(command, r =>
             {
@@ -1392,9 +1393,35 @@ namespace Hollowtide.Bridge
             p.beltItems = l.BeltItems; p.enemies = l.Enemies; p.instances = l.Instances; p.slowest = l.Slowest;
         }
 
+        // 17 Nov, the fault banner (ui b943ccdc): the runner's last fault in the UI's words; the same UiFault while it is the same fault.
+        SimRunner.Fault faultShown; UiFault faultUi;
+        void FillFault()
+        {
+            var f = SimRunner.Last;
+            if (f == null) { State.fault = null; faultShown = null; return; }
+            if (f != faultShown) { faultShown = f; faultUi = new UiFault { what = f.What, goesOn = f.GoesOn, reported = f.Reported, tick = f.Tick, at = f.At }; }
+            State.fault = faultUi;
+        }
+
+        // "Back to the last dusk": the newest kept dusk of this game, gone to like the live link's goto_night, then the sim ticks again.
+        public void RestoreLastDusk(Action<UiResult> done = null)
+        {
+            var kept = NightTrialsView.Now.KeptDusks;
+            if (kept == null || kept.Count == 0) { done?.Invoke(UiResult.No("no_dusk_kept")); return; }
+            int n = kept[0]; foreach (var k in kept) if (k > n) n = k;
+            if (runner.Stopped) runner.Resume();
+            runner.Ask(() => runner.Sim is RealSim real && real.Sim != null ? (object)real.Sim.Apply(new Hollowtide.Game.GotoNight(n, null, 0)) : null,
+                res =>
+                {
+                    if (res is Hollowtide.Game.Result x && x.Ok) { SimRunner.ClearFault(); runner.SetSpeed(Mathf.Max(1, runner.Speed)); done?.Invoke(new UiResult { ok = true }); }
+                    else done?.Invoke(UiResult.No(res is Hollowtide.Game.Result y ? y.Reason : "no_game"));
+                });
+        }
+
         void RefreshNow()
         {
             PollContinue();
+            FillFault();
             var s = runner.Cur;
             if (s != null && TutorialRun && s.TutWantsRealGame) StartGame("play");
             if (s != null && s.NodeSig != 0 && (s.NodeSig != nodeSig || s.HearthLevel != nodeLevel)) FillNodes(s);

@@ -538,9 +538,11 @@ namespace Hollowtide.Bridge
             string map = test ? mode.Substring(4)
                 : guided ? GuidedMap(GuidedRunId)
                 : GameMaps.Id(mode == "campaign" ? GameMaps.Campaign : mode == "sandbox" || mode == "endless" ? GameMaps.Sandbox : mode == "tutorial" ? GameMaps.Tutorial : GameMaps.Play);
+            mapFailedNow = false; MapCannotLoad = null;
             try { RestartOnMap(map, null); }
             catch (Exception e) { Debug.LogError("start game failed: " + e.Message); }
             startingGame = false;
+            if (mapFailedNow) { MenuUp = true; SaveSlot.Held = true; runner.SetSpeed(0); done?.Invoke(); return; }   // stays on the menu, saying why
             MenuUp = false;
             runner.SetSpeed(1);
             done?.Invoke();
@@ -1067,6 +1069,10 @@ namespace Hollowtide.Bridge
 
         // Set when a map failed to load and the first map was started instead: one line for the UI.
         public static string LastMapError;
+        // The menu's plain line when the map asked for could not be loaded (null when it loaded); ui shows it on the menu.
+        public static string MapCannotLoad;
+        public string MapLoadProblem => MapCannotLoad;
+        bool mapFailedNow;
         // The test menu's "Test: his builds" (14 Nov): the world's watchbuilds scene, his examples built one by one with captions, in this
         // window, the app kept open at the end. Set by MainBoot; null when the world is not up.
         public static Action StartWatch;
@@ -1111,11 +1117,14 @@ namespace Hollowtide.Bridge
             try { runner.Restart(runner.Seed + 1, () => { FillStatic(); done?.Invoke(); }); }
             catch (Exception e)
             {
-                // A map that fails to load must never stall the game: say why, go back to the first map.
+                // A map that fails to load must never stall the game, and never quietly become another map (19 Nov, design): back to the
+                // menu over the empty stand-in, paused, never saved, with the reason for ui's menu (MapCannotLoad).
                 string failed = runner.MapName;
                 LastMapError = $"{failed.Replace("maps/", "")} could not load: {e.Message.Split('\n')[0]}";
-                Debug.LogError("map load failed, back to the first map: " + LastMapError + "\n" + e);   // the whole exception with its stack (14 Nov: his valley resume said only "Object reference not set")
-                runner.MapName = GameMaps.Fallback;
+                MapCannotLoad = "This map cannot be loaded: " + LastMapError;
+                Debug.LogError("map load failed, back to the menu: " + LastMapError + "\n" + e);   // the whole exception with its stack (14 Nov: his valley resume said only "Object reference not set")
+                mapFailedNow = true;
+                runner.MapName = GameMaps.MenuStandIn;
                 if (Catalog != null) Catalog.maxRing = MapRing(runner.MapName, 0);
                 runner.MaxRing = MapRing(runner.MapName, 0);
                 runner.Restart(runner.Seed + 1, () => { FillStatic(); done?.Invoke(); });

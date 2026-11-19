@@ -83,7 +83,7 @@ namespace Hollowtide.World
                 if (mi >= 0 && mi + 1 < cl.Length)
                 {
                     string want = cl[mi + 1].Replace("\\", "/"); if (want.EndsWith(".json")) want = want.Substring(0, want.Length - 5); if (!want.StartsWith("maps/")) want = "maps/" + want;
-                    if (GameMaps.Id(runner.MapName) != GameMaps.Id(want)) { Check("the map asked for is the map running", false, $"SETUP FAILED: asked {want}, running {runner.MapName} (the map did not load; see the log's content error)"); Finish(); yield break; }
+                    if (GameMaps.Id(runner.MapName) != GameMaps.Id(want)) { Check("the map asked for is the map running", false, $"SETUP FAILED: asked {want}, running {runner.MapName}: {UiGameBridge.LastMapError ?? "the map did not load"}"); Finish(); yield break; }
                 }
             }
             yield return new WaitForSeconds(1f);

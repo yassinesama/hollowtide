@@ -161,10 +161,13 @@ namespace Hollowtide.World
             try { runner.Begin(Make); if (menuFirst) runner.SetSpeed(0); }
             catch (Exception e)
             {
-                // A map that fails to load never stops the game: say why, start the first map.
+                // A map that fails to load never stops the game, and never quietly becomes another map (19 Nov, design: the abbey failed
+                // and runs went on in maps/first): the menu stays up over the empty stand-in, saying why, nothing started.
                 UiGameBridge.LastMapError = $"{runner.MapName.Replace("maps/", "")} could not load: {e.Message.Split('\n')[0]}";
-                Debug.LogError("map load failed, starting the first map: " + UiGameBridge.LastMapError + "\n" + e);   // the whole exception with its stack (14 Nov: his valley resume said only "Object reference not set")
-                runner.MapName = GameMaps.Fallback;
+                UiGameBridge.MapCannotLoad = "This map cannot be loaded: " + UiGameBridge.LastMapError;
+                Debug.LogError("map load failed, the menu stays up: " + UiGameBridge.LastMapError + "\n" + e);   // the whole exception with its stack (14 Nov: his valley resume said only "Object reference not set")
+                runner.MapName = GameMaps.MenuStandIn;
+                UiGameBridge.MenuUp = true; SaveSlot.Held = true;
                 MaxRing = UiGameBridge.MapRing(runner.MapName, 0);
                 runner.MaxRing = MaxRing;
                 runner.Begin(() => FilmSource.NextFilm != null ? new FilmSource() : new RealSim { MaxRing = MaxRing, UseBot = useBot });

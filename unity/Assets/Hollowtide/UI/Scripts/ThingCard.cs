@@ -77,6 +77,7 @@ namespace Hollowtide.UI
         public System.Action OnClose;
         readonly Button attack, close;
         FocusSection actorFocus;   // a unit's Focus first, the same row as a tower's
+        PassiveSection wallPassives;   // a wall's or gate's passives, under its words
         readonly RectTransform[] chipRows = new RectTransform[2];
         readonly Text[] chipHeads = new Text[2];
         readonly List<(UiLook.Tile tile, Text words)>[] chipTiles = { new List<(UiLook.Tile, Text)>(), new List<(UiLook.Tile, Text)>() };
@@ -216,7 +217,10 @@ namespace Hollowtide.UI
             levelText.text = w.maxLevel > 0 ? "Level " + w.level + " of " + w.maxLevel : "";
             note.text = SelectionPanel.WallRepairLine(w, catalog);
             GateAction(w, row);
-            Layout(false, false, 50f, false);
+            if (wallPassives == null) wallPassives = new PassiveSection(root);
+            wallPassives.Set(ContentData.Passives(w.kind));
+            wallPassives.rect.anchoredPosition = new Vector2(0, -(HeadH + 50f));
+            Layout(false, false, 50f + wallPassives.height, false);
         }
 
         // A wall ruin: what it was, that it blocks nothing, Restore (R) with its price, Take away (X).
@@ -477,6 +481,7 @@ namespace Hollowtide.UI
         void ClearExtras()
         {
             gateButton.gameObject.SetActive(false); GatePreview = null;
+            if (wallPassives != null) wallPassives.rect.gameObject.SetActive(false);
             if (heroBox != null) heroBox.gameObject.SetActive(false);
             if (actorFocus != null) actorFocus.rect.gameObject.SetActive(false);
             for (int r = 0; r < 2; r++) chipRows[r].gameObject.SetActive(false);
@@ -521,6 +526,8 @@ namespace Hollowtide.UI
                 if (row.hasTargetRule) { var fs = new FocusSection(this, d.rect); Add(fs, fs.rect); }
                 if (MiniJson.Obj(ContentData.Building(b.kind), "vs") != null) { var cs = new CounterSection(this, d.rect, b.kind); Add(cs, cs.rect); }
             }
+            var passives = ContentData.Passives(b.kind);
+            if (passives.Count > 0) { var ps = new PassiveSection(d.rect); ps.Set(passives); Add(ps, ps.rect); }
             d.height = y;
             d.rect.sizeDelta = new Vector2(0, y);
             return d;
@@ -1097,6 +1104,53 @@ namespace Hollowtide.UI
                 var hold = LightWords.IdleLine(b.idle, b.holdFire);
                 if (hold != null) { rate.text = hold; rate.color = UiKit.Flame; }
             }
+        }
+
+        // ----- Passives (19 Nov): what a building or wall does by itself, from content's "passives", a picture and a line each -----
+        sealed class PassiveSection : Section
+        {
+            const float S = 26f, RowH = 30f;
+            public readonly RectTransform rect;
+            readonly List<(UiLook.Tile tile, Text words)> rows = new List<(UiLook.Tile, Text)>();
+
+            public PassiveSection(RectTransform parent)
+            {
+                rect = UiKit.Rect("passives", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 0));
+                UiLook.Section(rect, "Passive", -4, W - 40);
+            }
+
+            // Fills the rows; the height is 0 when there is none, so the card does not grow for nothing.
+            public void Set(List<(string icon, string line)> list)
+            {
+                while (rows.Count < list.Count)
+                {
+                    var tile = UiLook.MakeTile(rect, S);
+                    var words = UiLook.Label("passive", rect, "", 13, UiKit.Text, TextAnchor.MiddleLeft);
+                    words.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    words.resizeTextForBestFit = true; words.resizeTextMinSize = 10; words.resizeTextMaxSize = 13;
+                    rows.Add((tile, words));
+                }
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    bool on = i < list.Count;
+                    rows[i].tile.rect.gameObject.SetActive(on); rows[i].words.gameObject.SetActive(on);
+                    if (!on) continue;
+                    float y = -32f - i * RowH;
+                    rows[i].tile.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, y), new Vector2(S, S));
+                    var (icon, line) = list[i];
+                    int slash = icon != null ? icon.IndexOf('/') : -1;
+                    var group = UiIcons.Group.Controls; string kind = icon;
+                    if (slash > 0 && System.Enum.TryParse<UiIcons.Group>(icon.Substring(0, slash), out var g)) { group = g; kind = icon.Substring(slash + 1); }
+                    UiIcons.Apply(rows[i].tile.pic, group, kind, UiKit.Gold);
+                    rows[i].words.text = line;
+                    rows[i].words.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(26 + S + 10, y), new Vector2(-(26 + S + 10) - 26, S + 2));
+                }
+                height = list.Count == 0 ? 0f : 32f + list.Count * RowH + 4f;
+                rect.sizeDelta = new Vector2(0, height);
+                rect.gameObject.SetActive(list.Count > 0);
+            }
+
+            public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known) { }
         }
 
         // ----- Against (19 Nov, Yassine: from content only): the monsters it hits hard and the ones it barely scratches, as pictures,

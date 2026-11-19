@@ -24,6 +24,24 @@ namespace Hollowtide.UI
 
         public static Dictionary<string, object> Enemy(string id) => id != null ? MiniJson.Obj(Enemies, id) : null;
         public static Dictionary<string, object> Building(string id) => id != null ? MiniJson.Obj(Buildings, id) : null;
+        // Any building or wall row: walls and gates sit under buildings.json "walls".
+        public static Dictionary<string, object> Row(string id) => Building(id) ?? (id != null ? MiniJson.Obj(MiniJson.Obj(Buildings, "walls"), id) : null);
+
+        // A row's passives (19 Nov, Yassine: "a new passive in its card saying that it blocks runners"): content's "passives" list,
+        // each a picture ("icon": "Controls/climb") and one short line. Empty when the row has none.
+        public static List<(string icon, string line)> Passives(string id)
+        {
+            var l = new List<(string, string)>();
+            var row = Row(id);
+            if (row != null && row.TryGetValue("passives", out var v) && v is List<object> list)
+                foreach (var o in list)
+                {
+                    var p = o as Dictionary<string, object>;
+                    string line = MiniJson.Str(p, "line");
+                    if (!string.IsNullOrEmpty(line)) l.Add((MiniJson.Str(p, "icon"), line));
+                }
+            return l;
+        }
 
         // Enemy ids in content's order, notes left out.
         public static List<string> EnemyIds()

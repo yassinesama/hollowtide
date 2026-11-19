@@ -66,7 +66,9 @@ namespace Hollowtide.UI
                 back.rectTransform.position = new Vector2(q.x, q.y);
                 UiIcons.Apply(pic.pic, UiIcons.Group.Enemies, lane.kind, Color.white);
                 var lc = s.laneCounts.Find(x => x.lane == i);
-                string n = "Shift+" + (i + 1) + "  " + Name(lane.kind);
+                // "Bone hound A" (content's ids <kind>_<A|B|C>, 51 lanes): the shortcut only for the first nine.
+                string letter = lane.id != null && lane.id.Length > 2 && lane.id[lane.id.Length - 2] == '_' ? " " + lane.id.Substring(lane.id.Length - 1) : "";
+                string n = (i < 9 ? "Shift+" + (i + 1) + "  " : "") + Name(lane.kind) + letter;
                 words.text = lc != null ? n + "\n" + Mathf.RoundToInt(lc.damage20) + " damage, " + lc.kills20 + " killed in 20 s  (all: " + Mathf.RoundToInt(lc.damage) + ", " + lc.kills + ")" : n;
                 back.rectTransform.sizeDelta = new Vector2(Mathf.Max(150f, words.preferredWidth + 56f), 44f);
             }

@@ -104,11 +104,34 @@ namespace Hollowtide.View
 
         readonly List<G.TowerAmmoLine> ammoLines = new List<G.TowerAmmoLine>();
 
+        /// <summary>19 Nov night (world: "Collection was modified" in his Range run): the counts copied into the snapshot's own objects, so a published snapshot never changes under its reader.</summary>
+        void CopyCounts(RenderSnapshot s)
+        {
+            var tc = sim.Map.TowerCounters ? sim.TowerCounts() : null;
+            int n = tc?.Count ?? 0;
+            while (s.TowerCounts.Count < n) s.TowerCounts.Add(new Hollowtide.Game.TowerCount());
+            if (s.TowerCounts.Count > n) s.TowerCounts.RemoveRange(n, s.TowerCounts.Count - n);
+            for (int i = 0; i < n; i++)
+            {
+                var a = tc[i]; var b = s.TowerCounts[i];
+                b.Tower = a.Tower; b.EnemyKind = a.EnemyKind; b.Damage = a.Damage; b.Damage20 = a.Damage20; b.Kills = a.Kills; b.Kills20 = a.Kills20; b.Shots = a.Shots; b.Shots20 = a.Shots20;
+            }
+            var lc = sim.Map.TowerCounters ? sim.LaneCounts() : null;
+            n = lc?.Count ?? 0;
+            while (s.LaneCounts.Count < n) s.LaneCounts.Add(new Hollowtide.Game.LaneCount());
+            if (s.LaneCounts.Count > n) s.LaneCounts.RemoveRange(n, s.LaneCounts.Count - n);
+            for (int i = 0; i < n; i++)
+            {
+                var a = lc[i]; var b = s.LaneCounts[i];
+                b.Lane = a.Lane; b.Id = a.Id; b.Damage = a.Damage; b.Damage20 = a.Damage20; b.Kills = a.Kills; b.Kills20 = a.Kills20;
+            }
+        }
+
         public void Fill(RenderSnapshot s)
         {
             FillClock(s);
             s.Embers = sim.Embers;
-            if (sim.Map.TowerCounters) { s.TowerCounts = sim.TowerCounts(); s.LaneCounts = sim.LaneCounts(); }
+            CopyCounts(s);
             if (s.ResearchedCount != sim.Researched.Count) { s.Researched.Clear(); foreach (var r in sim.Researched) s.Researched.Add(r); s.ResearchedCount = s.Researched.Count; }
             FillRifts(s);
             FillHero(s);

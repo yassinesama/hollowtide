@@ -153,6 +153,25 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_filled_snapshot_keeps_its_counts_while_the_game_runs_on()
+        {
+            // 19 Nov night (world: "Collection was modified" while the screen read the counts): the snapshot holds its own copies
+            var sim = New(Range(count: 1, every: 5f));
+            var r = sim.Apply(new PlaceBuilding("arrow_tower", G.T(-16, 16), 0));
+            G.Run(sim, 20 * 15);
+            var s = new Hollowtide.Bridge.RenderSnapshot(Hollowtide.Bridge.Caps.Default(false));
+            new Hollowtide.View.SnapshotFiller(sim).Fill(s);
+            Assert.NotEmpty(s.TowerCounts);
+            Assert.NotSame(sim.TowerCounts(), s.TowerCounts);
+            float before = s.TowerCounts.Sum(c => c.Damage);
+            int rows = s.TowerCounts.Count;
+            G.Run(sim, 20 * 15);
+            Assert.True(sim.TowerCounts().Sum(c => c.Damage) > before);   // the game counted on
+            Assert.Equal(rows, s.TowerCounts.Count);                       // the published snapshot did not change
+            Assert.Equal(before, s.TowerCounts.Sum(c => c.Damage));
+        }
+
+        [Fact]
         public void Without_lanes_nothing_comes()
         {
             var j = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "test-flat-arena.json")));

@@ -42,6 +42,7 @@ MonoBehaviour:
   - ironArrow
   - ironBolt
   - rock
+  - skull_rock
   - stoneArrow
   - stoneBolt
   - stoneVolley
@@ -230,6 +231,7 @@ MonoBehaviour:
   - {fileID: 134521327237484658, guid: cc24666219e254de5903df2a6bb84e54, type: 3}
   - {fileID: 7073467403737373971, guid: b59b08de5126c43d9866ca27ed84de2b, type: 3}
   - {fileID: -6957742629394534362, guid: 7cf4e159d10524f179b4dadc0b0307f3, type: 3}
+  - {fileID: -4451600548387096113, guid: 672444703bc1f4804a945bd458b441af, type: 3}
   - {fileID: -6866998425230396413, guid: c376130ff01594dc4a7ecddfade35a7a, type: 3}
   - {fileID: 2278102541468797422, guid: b58301735cf2441de82dd0ea45818e5f, type: 3}
   - {fileID: 5941888661512607270, guid: 55bd92ac30d0844a284c479879af9d8c, type: 3}
@@ -419,6 +421,7 @@ MonoBehaviour:
   - ironArrow
   - ironBolt
   - rock
+  - skull_rock
   - stoneArrow
   - stoneBolt
   - stoneVolley
@@ -564,6 +567,7 @@ MonoBehaviour:
   - {fileID: 1889088186296702588, guid: cc24666219e254de5903df2a6bb84e54, type: 3}
   - {fileID: 1889088186296702588, guid: b59b08de5126c43d9866ca27ed84de2b, type: 3}
   - {fileID: 1889088186296702588, guid: 7cf4e159d10524f179b4dadc0b0307f3, type: 3}
+  - {fileID: 566454183269474178, guid: 672444703bc1f4804a945bd458b441af, type: 3}
   - {fileID: 1889088186296702588, guid: c376130ff01594dc4a7ecddfade35a7a, type: 3}
   - {fileID: 1889088186296702588, guid: b58301735cf2441de82dd0ea45818e5f, type: 3}
   - {fileID: 1889088186296702588, guid: 55bd92ac30d0844a284c479879af9d8c, type: 3}
@@ -730,6 +734,7 @@ MonoBehaviour:
   - chop_wood_1.ogg
   - chop_wood_2.ogg
   - chop_wood_3.ogg
+  - climb_bonk.ogg
   - corpse_raise_1.ogg
   - corpse_raise_2.ogg
   - crack.ogg
@@ -830,6 +835,11 @@ MonoBehaviour:
   - roar_rift_ox.ogg
   - roar_skull_colossus.ogg
   - ruin_loot.ogg
+  - runner_fling_land_1.ogg
+  - runner_fling_land_2.ogg
+  - runner_fling_land_3.ogg
+  - runner_fling_yell_1.ogg
+  - runner_fling_yell_2.ogg
   - shield_burnt_1.ogg
   - shield_burnt_2.ogg
   - shield_burnt_3.ogg
@@ -872,8 +882,8 @@ MonoBehaviour:
   - stone_hit_2.ogg
   - stone_hit_3.ogg
   - tesla_crackle_loop.wav
-  - tnt_blast_1.ogg
-  - tnt_blast_2.ogg
+  - tnt_boom_1.ogg
+  - tnt_boom_2.ogg
   - tnt_laugh_1.ogg
   - tnt_laugh_2.ogg
   - tnt_laugh_3.ogg
@@ -973,6 +983,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: af15b79979a84df4b9622ee3894d8b0f, type: 3}
   - {fileID: 8300000, guid: e4991ac85a6848788d95f3acfb2ff19e, type: 3}
   - {fileID: 8300000, guid: b2aa5a20223342adbb1f290254cee9fa, type: 3}
+  - {fileID: 8300000, guid: 74f639f5d9354fb5af1c003848d3cd13, type: 3}
   - {fileID: 8300000, guid: 1d1710cd4f7f469b997cbb3c0419727f, type: 3}
   - {fileID: 8300000, guid: 1b6e25b2e523462f9cf940da25a062af, type: 3}
   - {fileID: 8300000, guid: a109cd4657a2b43cc8affdceb0569e6a, type: 3}
@@ -1073,6 +1084,11 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 6b3c71c63a15432c847b0a44c1b53574, type: 3}
   - {fileID: 8300000, guid: 7f919f5dd3b94e28886286deefcd507b, type: 3}
   - {fileID: 8300000, guid: d564e160f3e754a7a8a092f74c08b5c3, type: 3}
+  - {fileID: 8300000, guid: d7931b511646418b966f8b41b2268164, type: 3}
+  - {fileID: 8300000, guid: 18334a30f6a84abf891c3a4a2d8d518c, type: 3}
+  - {fileID: 8300000, guid: 9fd40347fc34470186238f38f208da26, type: 3}
+  - {fileID: 8300000, guid: 1fe916310d1e423fbf6ab7a2e7dbf1f6, type: 3}
+  - {fileID: 8300000, guid: 3f6708986da44d08977623af40ec71a2, type: 3}
   - {fileID: 8300000, guid: 2518d35c1a644e24a33af383822b86e8, type: 3}
   - {fileID: 8300000, guid: 342bb18b0cd54707a172a546d2bf315a, type: 3}
   - {fileID: 8300000, guid: 25b8cf89c17c4f8b8c6fec2351e77e5f, type: 3}
@@ -1115,8 +1131,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: de921bceda214410aa3f3295011c7093, type: 3}
   - {fileID: 8300000, guid: ce7648fb7daa4ed293eec798736440cc, type: 3}
   - {fileID: 8300000, guid: a170bceadb5d74f0dab39b23b634c1a0, type: 3}
-  - {fileID: 8300000, guid: ea20f89615d24ab48e7a22f755cca087, type: 3}
-  - {fileID: 8300000, guid: 7dd3a337fd864aa0855bc9a984cf194e, type: 3}
+  - {fileID: 8300000, guid: c20bfde988654b1b8784b2a53550f87c, type: 3}
+  - {fileID: 8300000, guid: 8f52170aeca04e25857e0e275e07a770, type: 3}
   - {fileID: 8300000, guid: e371ed541640408a8cd4f5c4c6c9782a, type: 3}
   - {fileID: 8300000, guid: 93d230aa68de491b9f73edd453e67b6f, type: 3}
   - {fileID: 8300000, guid: 49c02180d0fa4bc39d1bd31bd8896b3a, type: 3}

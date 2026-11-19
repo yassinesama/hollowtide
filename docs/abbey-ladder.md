@@ -56,3 +56,19 @@ Rerun of nights 2 to 12 on his rebuilt bases. With the ballista no longer thinni
 | 10 | 64% | 24 of 32 | 7 of 11 | 500 |
 | 11 | 77% | 20 of 32 | 7 of 11 | 500 |
 | 12 | 54% | 18 of 32 | 7 of 11 | 500 |
+
+## Catapults walk on (sim rules 74), nights 6 to 12
+
+Catapults now walk until something is in reach, shoot towers first and throw every escort. Lost before the trim: night 10 at 64%, 36 runners (1667 life) at the fire; night 11 at 77%, 23 runners (757); night 12 at 54%, 20 runners (776).
+
+| Night | Counts | Walls lost | Towers lost | Fire lowest |
+|---|---|---|---|---|
+| 6 | as before | 20 of 32 | 7 of 11 | 500 |
+| 7 | as before | 19 of 32 | 7 of 11 | 500 |
+| 8 | 85% | 13 of 32 | 0 of 11 | 500 |
+| 9 | 51% | 23 of 32 | 8 of 11 | 290 |
+| 10 | 54% | 18 of 32 | 7 of 11 | 500 |
+| 11 | 65% | 23 of 32 | 8 of 11 | 500 |
+| 12 | 46% | 20 of 32 | 7 of 11 | 500 |
+
+Every late night now costs him 7 or 8 of his 11 towers, so his night 6 base is near its limit from night 6 on. The trims keep getting deeper (night 12 is under half its written counts) because each new rule (archers on towers, the ballista on one ground target, catapults that walk on and throw) lands on the same night 6 base; a base built for those nights will read them differently.

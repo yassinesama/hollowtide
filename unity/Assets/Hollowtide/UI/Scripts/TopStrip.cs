@@ -249,14 +249,14 @@ namespace Hollowtide.UI
         public TopStrip(Transform canvas, UiCatalog catalog, System.Action<int> onSpeed, System.Action onAdmin)
         {
             this.catalog = catalog;
-            var strip = UiKit.Framed("TopStrip", canvas, UiKit.Panel);
+            var strip = UiLook.Card("TopStrip", canvas, true);   // the card look, slim (19 Nov)
             strip.raycastTarget = true;
             stripRoot = strip.transform;
             stripRect = strip.rectTransform;
             strip.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, 2), new Vector2(-12, H));
             // On a dark plate (17 Nov: plain text over the world); by day the coming night's kinds as pictures with counts, the
             // words in the tooltip.
-            var nightPlate = UiKit.Framed("tonight", canvas, UiKit.Panel);
+            var nightPlate = UiLook.Card("tonight", canvas, true);
             nightBox = nightPlate.rectTransform;
             nightBox.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -H - RateLineH), new Vector2(760, 26));
             nightLine = UiKit.Label("words", nightBox, "", 14, UiKit.Text, TextAnchor.MiddleCenter, true);
@@ -484,7 +484,7 @@ namespace Hollowtide.UI
             sq.rectTransform.sizeDelta = new Vector2(22, 22);
             sq.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
             UiIcons.Apply(sq, UiIcons.Group.Items, item, catalog.ItemColor(item));
-            var n = UiKit.Label("count", cell, "0", 17, UiKit.Text, TextAnchor.MiddleLeft, true);
+            var n = UiLook.Label("count", cell, "0", 17, UiKit.Text, TextAnchor.MiddleLeft);
             n.horizontalOverflow = HorizontalWrapMode.Wrap;
             n.gameObject.AddComponent<LayoutElement>().minWidth = 22;
             n.rectTransform.sizeDelta = new Vector2(30, 24);
@@ -594,8 +594,12 @@ namespace Hollowtide.UI
 
         public bool ClockShown => timeLeft.text.Length > 0 && phaseBarBack.gameObject.activeSelf;   // shots
 
+        bool fonted;
+
         public void Refresh(UiState s, float phaseLength)
         {
+            // The card's faces on everything the strip built (19 Nov); a pile cell made later gets the body face where it is made.
+            if (!fonted) { fonted = true; UiLook.Fonts(stripRoot); UiLook.Fonts(nightBox); }
             FitPile();
             playTime.text = s.playSeconds >= 0f ? NightResultPlan.PlayTime(s.playSeconds) : "";
             var c = s.clock;

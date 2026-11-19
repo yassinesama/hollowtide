@@ -106,19 +106,20 @@ namespace Hollowtide.UI
 
         Counter MakeCounter()
         {
-            var back = UiKit.Image("counter", layer, new Color(0.08f, 0.06f, 0.05f, 0.85f));
+            var back = UiKit.Image("counter", layer, new Color(UiLook.Ink.r, UiLook.Ink.g, UiLook.Ink.b, 0.92f));   // the card's ink and line (19 Nov)
+            back.gameObject.AddComponent<Outline>().effectColor = UiLook.Line;
             var c = new Counter { rect = back.rectTransform, back = back };
             c.rect.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(58, 20));
             c.icon = UiKit.Image("icon", back.transform, Color.white);
             c.icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(3, 0), new Vector2(15, 15));
-            c.text = UiKit.Label("n", back.transform, "", 14, UiKit.Text, TextAnchor.MiddleLeft, true);
+            c.text = UiLook.Label("n", back.transform, "", 14, UiKit.Text, TextAnchor.MiddleLeft);
             c.text.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(38, 0));
             // The second hopper of a two input building, side by side.
             for (int i = 0; i < 2; i++)
             {
                 c.icons2[i] = UiKit.Image("icon" + (i + 2), back.transform, Color.white);
                 c.icons2[i].rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(61 + i * 58, 0), new Vector2(15, 15));
-                c.texts2[i] = UiKit.Label("n" + (i + 2), back.transform, "", 14, UiKit.Text, TextAnchor.MiddleLeft, true);
+                c.texts2[i] = UiLook.Label("n" + (i + 2), back.transform, "", 14, UiKit.Text, TextAnchor.MiddleLeft);
                 c.texts2[i].rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(78 + i * 58, 0), new Vector2(38, 0));
             }
             return c;
@@ -136,10 +137,12 @@ namespace Hollowtide.UI
 
         WaveRow MakeWaveRow()
         {
-            var back = UiKit.Framed("wave", layer, new Color(0.18f, 0.06f, 0.08f, 0.92f));
+            var back = UiLook.Card("wave", layer, true);
+            back.color = UiLook.WarnInk;
+            back.raycastTarget = false;
             var w = new WaveRow { rect = back.rectTransform };
             w.rect.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(200, 46));
-            w.title = UiKit.Label("title", back.transform, "Tonight", 12, UiKit.Flame, TextAnchor.UpperCenter, true);
+            w.title = UiLook.Label("title", back.transform, "Tonight", 12, UiKit.Flame, TextAnchor.UpperCenter, true);
             w.title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -3), new Vector2(0, 14));
             for (int i = 0; i < w.icons.Length; i++)
             {
@@ -170,14 +173,15 @@ namespace Hollowtide.UI
 
         FloatLabel MakeLock()
         {
-            var back = UiKit.Image("lock", layer, new Color(0.12f, 0.1f, 0.08f, 0.85f));
+            var back = UiKit.Image("lock", layer, new Color(UiLook.Ink.r, UiLook.Ink.g, UiLook.Ink.b, 0.92f));
+            back.gameObject.AddComponent<Outline>().effectColor = UiLook.Line;
             back.raycastTarget = false;
             back.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(40, 22));
             var pic = UiKit.Image("pic", back.transform, Color.white);
             pic.raycastTarget = false;
             UiIcons.Apply(pic, UiIcons.Group.Controls, "lock", UiKit.Gold);
             pic.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(2, 0), new Vector2(18, 18));
-            var t = UiKit.Label("level", back.transform, "", 13, UiKit.Gold, TextAnchor.MiddleLeft, true);
+            var t = UiLook.Label("level", back.transform, "", 13, UiKit.Gold, TextAnchor.MiddleLeft);
             t.raycastTarget = false;
             t.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(21, 0), new Vector2(-21, 0));
             return new FloatLabel { rect = back.rectTransform, text = t };

@@ -636,6 +636,7 @@ namespace Hollowtide.World
             belts = Add<BeltRenderer>("belts");
             tileGrid = Add<TileGrid>("tile grid");
             enemyRoad = Add<EnemyRoad>("enemy road");
+            EnemyRoad.PaintedTracks = sim.Map.Tracks.Count == 0 ? null : System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(sim.Map.Tracks, tr => System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(tr.points, q => new Vector2(q.x, q.y)))));
             {
                 var m = sim.Map;
                 EnemyRoad.Open = (p, from) =>

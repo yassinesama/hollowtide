@@ -34,6 +34,9 @@ namespace Hollowtide.World
         // Whether a spot is the corridor's open ground (same floor as the road point, not rock nor water); set by WorldGame.
         public static System.Func<Vector2, Vector2, bool> Open;
         public static readonly List<Vector2[]> Centred = new List<Vector2[]>();   // checks: the drawn centre lines
+        // 19 Nov (content 1ab76688: the map's "tracks" are painted into the ground down each corridor's middle): a map with its own tracks
+        // gets no second band along the monsters' path; only the rift marks are drawn here, and the tracks are the road the checks read.
+        public static List<Vector2[]> PaintedTracks;
         public void Show(IReadOnlyList<IReadOnlyList<Hollowtide.Core.Vec2>> roads)
         {
             if (roads == null || ReferenceEquals(roads, shown)) return;
@@ -41,7 +44,8 @@ namespace Hollowtide.World
             if (mesh == null) Make();
             corners.Clear(); strength.Clear(); triangles.Clear(); lines.Clear(); Centred.Clear();
             // The road's tile centres as the sim gives them (Vec2, since the snapshot moved to sim/View on 13 Nov).
-            foreach (var tiles in roads) { var pts = new List<Vector2>(tiles.Count); foreach (var p in tiles) pts.Add(new Vector2(p.x, p.y)); AddStrip(pts); }
+            if (PaintedTracks != null && PaintedTracks.Count > 0) Centred.AddRange(PaintedTracks);
+            else foreach (var tiles in roads) { var pts = new List<Vector2>(tiles.Count); foreach (var p in tiles) pts.Add(new Vector2(p.x, p.y)); AddStrip(pts); }
             foreach (var rift in Rifts) AddDisc(rift);
             mesh.Clear();
             mesh.SetVertices(corners);

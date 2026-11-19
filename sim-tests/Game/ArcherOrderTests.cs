@@ -19,7 +19,7 @@ namespace Hollowtide.Sim.Tests.Game
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
-            foreach (var item in new[] { "wood", "block" }) Assert.True(sim.Apply(new DebugGive(item, 5000)).Ok);
+            foreach (var item in new[] { "wood", "block", "plank" }) Assert.True(sim.Apply(new DebugGive(item, 5000)).Ok);
             var h = sim.World.Grid.CellCentre(sim.World.Grid.CellOf(sim.Map.Hearthfire)) + new Vec2(0.5f, 0.5f);
             var r4 = new[] { new Vec2(-ring, -ring), new Vec2(ring, -ring), new Vec2(ring, ring), new Vec2(-ring, ring) };
             for (int i = 0; i < 4; i++) { var r = sim.Apply(new PlaceWall(h + r4[i], h + r4[(i + 1) % 4], "stone")); Assert.True(r.Ok, r.ToString()); }

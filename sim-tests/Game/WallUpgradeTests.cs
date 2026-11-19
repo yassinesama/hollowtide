@@ -19,7 +19,7 @@ namespace Hollowtide.Sim.Tests.Game
             var c = G.Content();
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, Rules = World.RulesOneStep - 1 };   // stone straight over wood: the rules before 41 (one step a time: WallRuinTests)
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));
             return sim;
@@ -110,7 +110,7 @@ namespace Hollowtide.Sim.Tests.Game
             var down = sim.Check(new PlaceWall(mid.Item1, mid.Item2, "gate"));
             Assert.False(down.Ok);
             Assert.Equal("same_or_better", down.Plan.Single().Reason);
-            Assert.Equal("unknown_kind", sim.Check(new PlaceWall(new Vec2(10, 10), new Vec2(11, 10), "gate_plank")).Reason);   // the plank gate is retired
+            Assert.NotEqual("unknown_kind", sim.Check(new PlaceWall(new Vec2(10, 10), new Vec2(11, 10), "gate_plank")).Reason);   // 18 Nov: the plank gate is back (content 6453624d)
             var jump = sim.Check(new PlaceWall(new Vec2(10, 10), new Vec2(11, 10), "gate_stone"));   // wooden straight to stone, as a wall can
             Assert.True(jump.Ok, jump.ToString());
         }

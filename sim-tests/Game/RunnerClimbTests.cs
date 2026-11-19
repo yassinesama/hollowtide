@@ -101,6 +101,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Sim(rules);
             // His canyon: a wall across the low ground just south of the cliff foot, the crowd between it and the cliff.
+            sim.Apply(new DebugGive("wood", 3000)); sim.Apply(new DebugGive("plank", 1000)); sim.Apply(new DebugGive("block", 500));   // 18 Nov: content 6453624d prices
             var wall = sim.Apply(new PlaceWall(new Vec2(4, -5), new Vec2(30, -5), "stone"));
             Assert.True(wall.Ok, wall.ToString());
             var ids = Crowd(sim, 8f, 22f, -4.4f, -0.6f);

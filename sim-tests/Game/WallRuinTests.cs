@@ -27,6 +27,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("wood", 900)).Ok);
+            Assert.True(sim.Apply(new DebugGive("plank", 200)).Ok);
             var h = sim.World.Grid.CellCentre(sim.World.Grid.CellOf(sim.Map.Hearthfire)) + new Vec2(0.5f, 0.5f);
             return (sim, h, c);
         }

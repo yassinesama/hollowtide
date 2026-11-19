@@ -61,6 +61,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Stone_over_wood_is_paid_keeps_the_health_share_and_gives_no_wood_back()
         {
             var sim = G.Rich();
+            sim.World.Rules = World.RulesOneStep - 1;   // stone straight over wood: the rules before 41
             var ids = Line(sim, "palisade");
             var cap = At(sim, ids[0]).MaxHp;
             At(sim, ids[0]).Hp = cap / 2;
@@ -93,6 +94,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Stone_over_a_wooden_gate_upgrades_it_to_the_stone_gate()
         {
             var sim = G.Rich();
+            sim.World.Rules = World.RulesOneStep - 1;   // stone straight over wood: the rules before 41
             Assert.True(sim.Apply(new PlaceWall(A, B, "gate")).Ok);
             var r = sim.Apply(new PlaceWall(A, B, "stone"));
             Assert.True(r.Ok, r.Reason);
@@ -103,7 +105,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_stone_level_rule_still_holds_over_wood()
         {
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { IgnoreFog = true, StartLevel = 1 });
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { IgnoreFog = true, StartLevel = 1, Rules = World.RulesOneStep - 1 });
             sim.Apply(new DebugGive("wood", 500));
             sim.Apply(new DebugGive("stone", 500));
             Assert.True(sim.Apply(new PlaceWall(A, B, "palisade")).Ok);
@@ -114,6 +116,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Undoing_an_upgrade_brings_the_wood_back_at_the_same_share_and_refunds_the_blocks()
         {
             var sim = G.Rich();
+            sim.World.Rules = World.RulesOneStep - 1;   // stone straight over wood: the rules before 41
             var ids = Line(sim, "palisade");
             var cap = At(sim, ids[0]).MaxHp;
             At(sim, ids[0]).Hp = cap / 2;
@@ -134,14 +137,14 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Only_an_upgraded_wall_can_be_undone_and_a_save_replays_the_undo()
         {
-            var sim = G.Rich();
+            var sim = G.Rich(rules: World.RulesOneStep - 1);   // stone straight over wood: the rules before 41
             var ids = Line(sim, "palisade");
             Assert.False(sim.Apply(new UndoWallUpgrade(ids[0])).Ok);
             int up = sim.Apply(new PlaceWall(A, B, "stone")).Id;
             G.Run(sim, 3);
             Assert.True(sim.Apply(new UndoWallUpgrade(up)).Ok);
             G.Run(sim, 3);
-            Assert.False(Hollowtide.Game.Sim.Resume(G.Map(), G.Content(), sim.SaveText(), new SimOptions { IgnoreFog = true, StartLevel = 5 }).ResumeDiffers);
+            Assert.False(Hollowtide.Game.Sim.Resume(G.Map(), G.Content(), sim.SaveText(), new SimOptions { IgnoreFog = true, StartLevel = 5, Rules = World.RulesOneStep - 1 }).ResumeDiffers);
         }
 
         // ----- the short way -----
@@ -174,7 +177,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_road_shown_to_the_player_runs_through_a_wall_set_across_it()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: new SimOptions { IgnoreFog = true, Rules = World.RulesOneStep - 1 });
             sim.Tick();
             var before = sim.State.EnemyRoad[0].Points.ToArray();
             var mid = before[before.Length / 2];

@@ -26,7 +26,7 @@ namespace Hollowtide.Sim.Tests.Game
             sim.World.Rules = rules;
             sim.Apply(new DebugWaveMultiplier(0));   // the crowd under test only (15 Nov: with content's runners x3 the night's own wave filled the wall)
             sim.Apply(new DebugSetPhase("night"));
-            sim.Apply(new DebugGive("block", 500));
+            sim.Apply(new DebugGive("wood", 3000)); sim.Apply(new DebugGive("plank", 1000)); sim.Apply(new DebugGive("block", 500));   // 18 Nov: content 6453624d, a stone tile is wood, plank and block
             Assert.True(sim.Apply(new PlaceWall(new Vec2(-10, -12), new Vec2(10, -12), "stone")).Ok);
             G.Run(sim, 20 * 10);
             var walls = new HashSet<int>();
@@ -88,7 +88,7 @@ namespace Hollowtide.Sim.Tests.Game
             sim.World.Rules = rules;
             sim.Apply(new DebugWaveMultiplier(0));   // the crowd under test only (15 Nov: with content's runners x3 the night's own wave filled the wall)
             sim.Apply(new DebugSetPhase("night"));
-            sim.Apply(new DebugGive("block", 500));
+            sim.Apply(new DebugGive("wood", 3000)); sim.Apply(new DebugGive("plank", 1000)); sim.Apply(new DebugGive("block", 500));   // 18 Nov: content 6453624d, a stone tile is wood, plank and block
             Assert.True(sim.Apply(new PlaceWall(new Vec2(-10, -12), new Vec2(10, -12), "stone")).Ok);
             G.Run(sim, 20 * 10);
             var w = sim.World;

@@ -66,9 +66,9 @@ namespace Hollowtide.Sim.Tests.Game
         static readonly string[] RichItems = { "wood", "stone", "iron", "plank", "block", "coal", "arrow", "iron_arrow" };   // 17 Nov: lapis and fire arrows gone (content)
 
         /// <summary>The one rich sim of the tests: fog off, everything open at this level, 500 of every item a build asks for.</summary>
-        public static Hollowtide.Game.Sim Rich(int level = 5, Action<GameContent> tweak = null, MapData map = null)
+        public static Hollowtide.Game.Sim Rich(int level = 5, Action<GameContent> tweak = null, MapData map = null, int rules = World.RulesNow)
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = level };
+            var o = new SimOptions { IgnoreFog = true, StartLevel = level, Rules = rules };
             var gc = GameContent.Build(Content(), o.MaxRing, o.Profile);
             tweak?.Invoke(gc);
             var sim = Hollowtide.Game.Sim.Create(map ?? Map(), gc, 1, o);

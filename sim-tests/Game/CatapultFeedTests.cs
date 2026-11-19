@@ -26,6 +26,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_catapult_the_hero_feeds_stone_holds_it_and_throws_at_an_enemy_in_reach()
         {
             var sim = Real();
+            sim.World.Rules = World.RulesLeadAll - 1;   // this scene checks it lands by its target as it stood; from rules 87 it lands ahead (BuildingMatrixTests)
             var cat = sim.Apply(new PlaceBuilding("catapult", sim.SnapBuilding(new Vec2(10, -4), 3), 0));
             Assert.True(cat.Ok, cat.ToString());
             var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-5, -5), 0));

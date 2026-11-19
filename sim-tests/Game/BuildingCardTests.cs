@@ -120,6 +120,7 @@ namespace Hollowtide.Sim.Tests.Game
                 c.Enemies["test_walker"] = JObject.Parse("{\"behaviour\": \"walker\", \"ring\": 0, \"hp\": 5000, \"speed\": 2, \"size\": 0.8, \"damage\": 0}");
             });
             sim.World.LeadShot = lead;
+            if (!lead) sim.World.Rules = World.RulesLeadAll - 1;   // from rules 87 every travelling shot leads, research or not
             sim.Apply(new DebugSetPhase("night"));
             int tower = Tower(sim);
             int e = Enemy(sim, "test_walker", new Vec2(10, 12));

@@ -332,7 +332,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 foreach (var ev in sim.Tick()) if (ev.Type == CoreEvents.Hit && ev.Id == e && ev.Other == id) dmg += ev.Amount;
                 ref Building keep = ref B(sim, id); keep.Hp = keep.MaxHp; keep.BurnLeft = 0;   // the target may shoot back: this column is about the tower's shots
-                if (sim.World.Enemies.TryResolve(e, out int held)) { sim.World.Enemies.x[held] = at.x; sim.World.Enemies.y[held] = at.y; }   // held in its reach: can it hurt it, not can it catch it
+                if (sim.World.Enemies.TryResolve(e, out int held)) { sim.World.Enemies.x[held] = at.x; sim.World.Enemies.y[held] = at.y; sim.World.Enemies.freezeLeft[held] = 1f; }   // held in its reach: can it hurt it, not can it catch it
                 if (!sim.World.Enemies.TryResolve(e, out _)) break;
             }
             if (sim.World.Enemies.TryResolve(e, out int es)) sim.World.Enemies.hp[es] = 0;
@@ -394,5 +394,65 @@ namespace Hollowtide.Sim.Tests.Game
             }
             Assert.True(lines.Count == 0, string.Join("\n", lines));
         }
+
+        /// <summary>
+        /// Rules 87 (design's pick (a): "no tower fires at where a target was"): every tower, every ammo it takes, against a lane of runners (the
+        /// fastest walker) and a lane of bats (a flyer) it can reach, on a flat range: some damage within 20 s. Before 87 the catapult misses.
+        /// </summary>
+        [Theory, Trait("speed", "slow")]
+        [InlineData(World.RulesLeadAll - 1, false)]
+        [InlineData(World.RulesLeadAll, true)]
+        public void Every_tower_and_ammo_hurts_a_walking_and_a_flying_target(int rules, bool allHit)
+        {
+            var names = Kinds(New()).Where(k => k.Role == BuildingRole.Tower).Select(k => k.Name).ToList();
+            var misses = new List<string>();
+            foreach (var name in names)
+                foreach (var (enemy, flies) in new[] { ("runner", false), ("bat", true) })
+                {
+                    var probe = Range(enemy, rules);
+                    var k = probe.Content.Tables.Buildings[probe.Content.Tables.FindBuilding(name)];
+                    if (flies ? !k.HitsAir : !k.HitsGround) continue;
+                    for (int item = 0; item < k.FeedByItem.Length; item++)
+                    {
+                        if (k.FeedByItem[item] == null || !probe.World.ItemOpen(item)) continue;
+                        var sim = Range(enemy, rules);
+                        var r = PlaceBeside(sim, k);
+                        if (r == 0) { misses.Add($"{name}: no place beside the {enemy} lane"); break; }
+                        Assert.True(sim.Apply(new SetTowerAmmo(r, sim.Content.Tables.Items[item])).Ok);
+                        G.Run(sim, 20 * 20);
+                        float dmg = sim.TowerCounts().Where(c => c.Tower == r).Sum(c => c.Damage);
+                        output.WriteLine($"rules {rules}: {name} {sim.Content.Tables.Items[item]} on {enemy}: {dmg:0}");
+                        if (dmg <= 0) misses.Add($"{name} {sim.Content.Tables.Items[item]} on {enemy}");
+                    }
+                }
+            if (allHit) Assert.True(misses.Count == 0, "no damage: " + string.Join(", ", misses));
+            else Assert.Contains(misses, m => m.StartsWith("catapult"));
+        }
+
+        static Hollowtide.Game.Sim Range(string enemy, int rules)
+        {
+            var j = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "test-flat-arena.json")));
+            j["rifts"] = new Newtonsoft.Json.Linq.JArray();
+            j["range"] = Newtonsoft.Json.Linq.JObject.Parse(@"{""lanes"": [{""id"": ""lane"", ""enemy"": """ + enemy + @""", ""count"": 3, ""everySeconds"": 6, ""from"": [-28, 20], ""to"": [28, 20], ""width"": 3}],
+                ""endlessPile"": true, ""allUnlocked"": true, ""buildAnywhere"": true, ""noNight"": true, ""noLose"": true, ""endlessAmmo"": true}");
+            return Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/test-range"), G.Content(), 1, new SimOptions { Rules = rules });
+        }
+
+        /// <summary>A tower beside the lane, past its minimum reach, a little way in from where they come out. Its id, or 0.</summary>
+        static int PlaceBeside(Hollowtide.Game.Sim sim, BuildingKind k)
+        {
+            var ln = sim.World.Lanes[0];
+            var along = (ln.To - ln.From).Normalized;
+            float o0 = Math.Max(4f, Math.Min(k.MinRange + 3f, k.Range - 2f));
+            foreach (float off in new[] { -o0, -(o0 + 2), -(o0 - 1) })
+                foreach (float slide in new[] { 0f, 3f, -3f })
+                {
+                    var at = ln.From + along * Math.Max(6f, k.Range * 0.6f + slide) + new Vec2(0, off);
+                    var r = sim.Apply(new PlaceBuilding(k.Name, sim.SnapBuilding(at, (int)Math.Round(k.Size)), 0) { ByPlayer = true });
+                    if (r.Ok) return r.Id;
+                }
+            return 0;
+        }
+
     }
 }

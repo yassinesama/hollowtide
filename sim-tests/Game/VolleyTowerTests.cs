@@ -41,6 +41,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_volley_lands_on_the_thickest_group_not_the_nearest_walker_nor_a_flyer_nor_one_too_close()
         {
             var (sim, id, s) = Tower();
+            sim.World.Rules = World.RulesLeadAll - 1;   // the group as it stands; from rules 87 the volley lands where it will be
             var pos = sim.World.Buildings.items[s].Pos;
             Assert.True(sim.Apply(new DebugSpawnEnemyAt("runner", pos + new Vec2(3, 0), 1, 1f)).Ok);     // inside its least range
             Assert.True(sim.Apply(new DebugSpawnEnemyAt("bat", pos + new Vec2(8, 0), 1, 1f)).Ok);        // a flyer, nearer than the group

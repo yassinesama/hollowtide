@@ -446,7 +446,8 @@ namespace Hollowtide.Core
                 return;
             }
             // Lead shot (an ember, 9 Nov): a thrown rock or pot lands where its target will be after the flight, not where it stands now.
-            if (LeadShot && shot.Splash > 0) tp = LeadPoint(targetSlot, from, shot.ProjectileSpeed);
+            // Rules 87 (his Range: a lobbed rock never hit a walker, a slow bolt never caught a flyer): every shot that travels aims there.
+            if ((LeadShot && shot.Splash > 0) || Rules >= RulesLeadAll) tp = LeadPoint(targetSlot, from, shot.ProjectileSpeed);
             var ps = Projectiles;
             if (!ps.slots.TryAlloc(out int p, out _))
             {
@@ -489,7 +490,9 @@ namespace Hollowtide.Core
             float walk = k.Speed * FormMul(s, 0) * ((e.effects[s] & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
             if (e.freezeLeft[s] > 0 || e.stunLeft[s] > 0) walk = 0;
             var at = now;
-            for (int pass = 0; pass < 2; pass++)
+            // Rules 87: the guess settles in more passes (two swung between a near and a far spot for a walker coming at the tower).
+            int passes = Rules >= RulesLeadAll ? 8 : 2;
+            for (int pass = 0; pass < passes; pass++)
             {
                 float seconds = Vec2.Dist(from, at) / speed;
                 at = AlongRoad(s, k, now, walk * seconds);
@@ -501,6 +504,14 @@ namespace Hollowtide.Core
         Vec2 AlongRoad(int s, EnemyKind k, Vec2 pos, float distance)
         {
             if (k.Flies) return new Vec2(pos.x + Enemies.headX[s] * distance, pos.y + Enemies.headY[s] * distance);
+            int lane = LaneOf(Enemies.IdOf(s));   // the Range: one of a lane walks its lane
+            if (lane >= 0)
+            {
+                var ln = lanes[lane];
+                var dir = (ln.To - ln.From).Normalized;
+                float left = (ln.To.x - pos.x) * dir.x + (ln.To.y - pos.y) * dir.y;   // it leaves at the end
+                return pos + dir * Math.Max(0f, Math.Min(distance, left));
+            }
             for (int step = 0; step < 64 && distance > 1e-4f; step++)
             {
                 int c = Grid.CellOf(pos);

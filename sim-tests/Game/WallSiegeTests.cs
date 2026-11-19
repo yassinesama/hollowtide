@@ -23,7 +23,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 MapData m;
                 try { m = MapData.FromFile(f); } catch { continue; }
-                if (m.Prebuilt != null && m.Prebuilt.Walls.Count > 0 && m.Rifts.Count > 0) yield return new object[] { Path.GetFileName(f) };
+                if (m.Prebuilt != null && m.Prebuilt.Walls.Count > 0 && m.Rifts.Count > 0 && m.Lanes == null) yield return   /* 19 Nov night: not the Range, whose monsters walk lanes */ new object[] { Path.GetFileName(f) };
             }
         }
 

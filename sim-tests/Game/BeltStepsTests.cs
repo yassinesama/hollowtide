@@ -41,9 +41,12 @@ namespace Hollowtide.Sim.Tests.Game
                     for (int x = 10; x < g.Width - 10 && rampWhy == "none found"; x++)
                     {
                         int a = y * g.Width + x;
-                        if (!g.ramp[a] || !g.ramp[a + 1] || g.CliffBetween(a, a + 1) || g.level[a] == g.level[a + 1] && g.RampRise[a] == g.RampRise[a + 1]) continue;
-                        var r = sim.Check(new PlaceBelt(new List<Vec2> { g.CellCentre(a), g.CellCentre(a + 1) }));
-                        if (r.Ok) rampWhy = "ok";
+                        foreach (int b in new[] { a + 1, a + g.Width })   // 19 Nov night: content's long ramps (baa9d934) run north and south too
+                        {
+                            if (!g.ramp[a] || !g.ramp[b] || g.CliffBetween(a, b) || g.level[a] == g.level[b] && g.RampRise[a] == g.RampRise[b]) continue;
+                            var r = sim.Check(new PlaceBelt(new List<Vec2> { g.CellCentre(a), g.CellCentre(b) }));
+                            if (r.Ok) rampWhy = "ok";
+                        }
                     }
                 output.WriteLine($"rules {rules}: over a cliff {cliffWhy}, along a ramp {rampWhy}");
                 Assert.Equal(rules >= World.RulesBeltSteps ? "too_steep" : "cliff", cliffWhy);

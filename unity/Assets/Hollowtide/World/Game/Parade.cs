@@ -948,6 +948,12 @@ namespace Hollowtide.World
             for (int f = 0; f < 120; f++) { yield return null; float ms = Time.unscaledDeltaTime * 1000f; worst = Mathf.Max(worst, ms); sum += ms; n++; }
             float menuCpu = (float)((Cpu() - c1) / ((Time.realtimeSinceStartup - w1) * 1000.0));
             int sleeps = SimRunner.SleepsPaused - sleeps0;
+            // The same menu while his mouse moves (60 frames a second for a second after each move): the hand on the buttons.
+            double c2 = Cpu(); float w2 = Time.realtimeSinceStartup; var hudM = Object.FindFirstObjectByType<HollowtideUI>(); int mf = 0;
+            while (Time.realtimeSinceStartup - w2 < 4f) { if (hudM != null) hudM.ScriptedInput = new UiInput { mouse = new Vector2(200f + 40f * Mathf.Sin(mf * 0.2f), 200f) }; FrameCap.Stir(); mf++; yield return null; }
+            if (hudM != null) hudM.ScriptedInput = null;
+            float movingCpu = (float)((Cpu() - c2) / ((Time.realtimeSinceStartup - w2) * 1000.0));
+            Debug.Log($"parade {scene}: menu CPU idle {menuCpu * 100f:0}% of a core at {FrameCap.MenuFps} fps, with the mouse moving {movingCpu * 100f:0}% ({mf} frames in 4 s), playing {playCpu * 100f:0}%");
             var cam = Camera.main;
             bool camOff = Object.FindObjectsByType<CameraRig>(FindObjectsSortMode.None).All(r => r.Cam == null || !r.Cam.enabled);
             Debug.Log($"parade {scene}: playing worst {playMs:0.0} ms; menu {n} frames, average {sum / n:0.0} ms, worst {worst:0.0} ms, world skipped {WorldGame.MenuFrames - m0} of them, world camera off {camOff}");

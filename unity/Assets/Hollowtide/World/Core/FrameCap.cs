@@ -17,7 +17,10 @@ namespace Hollowtide.World
         // 19 Nov (design: the menu is a still picture and must cost near nothing): while the start menu is up, 10 frames a second, no
         // vsync, in every run (a test's timing does not matter behind a still picture).
         public static System.Func<bool> Menu;
-        public const int MenuFps = 10;
+        public const int MenuFps = 10, MenuActiveFps = 60;   // design: idle 10, but 60 while the mouse moves or a key is down, back after 1 s still
+        static float menuStirredAt = -9f; static Vector3 menuMouse;
+        public static void Stir() => menuStirredAt = Time.unscaledTime;   // a scripted hand on the menu (tests)
+        public static int MenuFpsNow => Time.unscaledTime - menuStirredAt < 1f ? MenuActiveFps : MenuFps;
         public const int Idle = 15, Behind = 30;
 
         bool focused;
@@ -220,9 +223,13 @@ namespace Hollowtide.World
             bool paused = Paused != null && Paused();
             if (Menu != null && Menu())
             {
-                if (applied == MenuFps && appliedSync == 0) return;
-                applied = MenuFps; appliedSync = 0;
-                QualitySettings.vSyncCount = 0; Application.targetFrameRate = MenuFps;
+                var mp = Input.mousePosition;
+                if ((mp - menuMouse).sqrMagnitude > 0.5f || Input.anyKey || Input.mouseScrollDelta.sqrMagnitude > 0f) menuStirredAt = Time.unscaledTime;
+                menuMouse = mp;
+                int menuWant = MenuFpsNow;
+                if (applied == menuWant && appliedSync == 0) return;
+                applied = menuWant; appliedSync = 0;
+                QualitySettings.vSyncCount = 0; Application.targetFrameRate = menuWant;
                 return;
             }
             bool idle = !Scripted && (paused || !focused);

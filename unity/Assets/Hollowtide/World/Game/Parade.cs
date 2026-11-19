@@ -6122,15 +6122,18 @@ namespace Hollowtide.World
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 12f), 22f); }
             yield return new WaitForSeconds(6f);
             var hud = Object.FindFirstObjectByType<HollowtideUI>();
-            var en = Cur.Enemies; int pick = 0;
-            for (int i = 0; i < en.High && pick == 0; i++) if (en.Alive[i]) pick = SimIds.Enemy(i, en.Generation[i]);
+            // 02:58 run: the first runner had slipped round the wall's end. Held still, the one nearest the crowd's middle is clicked.
+            runner.SetSpeed(0);
+            yield return null; yield return null;
+            var en = Cur.Enemies; int pick = 0; float mx = 0f, my = 0f; int alive = 0;
+            for (int i = 0; i < en.High; i++) if (en.Alive[i]) { mx += en.X[i]; my += en.Y[i]; alive++; }
+            if (alive > 0) { mx /= alive; my /= alive; float best = float.MaxValue; for (int i = 0; i < en.High; i++) if (en.Alive[i]) { float d = (en.X[i] - mx) * (en.X[i] - mx) + (en.Y[i] - my) * (en.Y[i] - my); if (d < best) { best = d; pick = SimIds.Enemy(i, en.Generation[i]); } } }
+            { int ps0 = SimIds.Slot(pick); if (rig != null && pick != 0) rig.Jump(WorldKit.ToWorld(en.X[ps0], en.Y[ps0]), 12f); }
+            for (int f = 0; f < 6; f++) yield return null;
             int feet0 = WorldGame.EnemyFeetDrawn;
             if (hud != null && pick != 0)
             {
-                runner.SetSpeed(0); yield return ClickEnemy(hud, pick); yield return new WaitForSeconds(0.4f);
-                // The camera on the one clicked (02:52 run: it stood behind the crowd at the picture's top edge).
-                int ps = SimIds.Slot(pick); if (rig != null && ps >= 0 && ps < Cur.Enemies.High) rig.Jump(WorldKit.ToWorld(Cur.Enemies.X[ps], Cur.Enemies.Y[ps]), 12f);
-                yield return new WaitForSeconds(0.4f);
+                yield return ClickEnemy(hud, pick); yield return new WaitForSeconds(0.6f);
             }
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-one-selected-in-40.png"));
             yield return new WaitForEndOfFrame(); yield return null;

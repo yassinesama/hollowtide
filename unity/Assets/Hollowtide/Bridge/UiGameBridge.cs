@@ -1439,6 +1439,33 @@ namespace Hollowtide.Bridge
         }
         object roadCellsFrom; readonly List<Vector2> roadCells = new List<Vector2>();
 
+        // 19 Nov (ui 8669475f, sim db48cc5d): the plain game's day checklist, rows from the snapshot (camps, towers, link, tonight by the
+        // first day; level_up after night 1 with the core's bill as its price). "tonight" is a note, not ticked. Null when there are none.
+        public IReadOnlyList<UiCheck> DayChecklist
+        {
+            get
+            {
+                var s = runner.Cur;
+                if (s == null || s.ChecklistCount <= 0) return null;
+                if (ReferenceEquals(s, dayChecksFrom)) return dayChecks;   // made once per snapshot, not per read
+                dayChecksFrom = s;
+                var sim = runner.Sim;
+                dayChecks.Clear();
+                for (int i = 0; i < s.ChecklistCount && i < RenderSnapshot.MaxChecklist; i++)
+                {
+                    var c = new UiCheck { id = s.ChecklistId[i], done = s.ChecklistDone[i], why = s.ChecklistWhy[i] ?? "", ticks = s.ChecklistId[i] != "tonight" };
+                    if (c.id == "level_up" && s.BillCount > 0)
+                    {
+                        c.need = new Dictionary<string, int>();
+                        for (int b = 0; b < s.BillCount; b++) { var item = Name(sim.ItemNames, s.BillItem[b]); if (item != null) c.need[item] = s.BillAsked[b]; }
+                    }
+                    dayChecks.Add(c);
+                }
+                return dayChecks;
+            }
+        }
+        readonly List<UiCheck> dayChecks = new List<UiCheck>(); object dayChecksFrom;
+
         // The boss coming tonight (its enemy kind id) from the dusk before until dawn, null when none (sim's snapshot BossComingName).
         public string BossComing => bossComing;
         string bossComing; bool bossComingOn; Vector2 bossComingAt; int bossHereId;

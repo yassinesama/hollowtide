@@ -223,3 +223,9 @@ On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound
 - liujiajun, 95 SFX pack, Beats Warrior Nian (snd_bat), CC0: https://opengameart.org/content/95-sfx-pack-beats-warrior-nian
 - VishwaJai, Dragon flap, CC0: https://opengameart.org/content/dragon-flap-0
 - Already in the game: the kite screech (kite_screech_1)
+
+On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/boss-coming.html (made by build_boss_coming.py, 19 Nov 2026), the warning at the dusk before a boss night (rows BossComing and BossComing.<boss>). Not picked yet; in the game as a stand-in: made A0, the boss's own roar from the game far off over a low note made from numbers (boss_coming.ogg and boss_coming_<boss>.ogg). The found ones, all CC0, no credit needed:
+
+- bretbernhoft, Droning sound effects (drone55), CC0: https://opengameart.org/content/droning-sound-effects
+- StumpyStrust, Their coming generic horn sound, CC0: https://opengameart.org/content/their-coming-generic-horn-sound
+- Spring Spring, A kinda cool sound effect (sound 21), CC0: https://opengameart.org/content/a-kinda-cool-sound-effect

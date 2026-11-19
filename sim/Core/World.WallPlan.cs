@@ -125,6 +125,13 @@ namespace Hollowtide.Core
                     if (onEdge != 0)
                     {
                         int becomes = OnWallBecomes(kind, onEdge);
+                        if (becomes == NotOneStep)
+                        {
+                            piece.Kind = -1; piece.Status = WallPieceStatus.Blocked; piece.Reason = "one_step";   // rules 41: one level at a time
+                            first = first ?? piece.Reason;
+                            into.Add(piece);
+                            continue;
+                        }
                         if (becomes < 0)
                         {
                             piece.Kind = -1; piece.Status = WallPieceStatus.Skipped; piece.Reason = "same_or_better";
@@ -178,11 +185,22 @@ namespace Hollowtide.Core
             return id != 0 && Walls.TryResolve(id, out int s) && Tables.Walls[Walls.items[s].Kind].BeltsCross;
         }
 
+        /// <summary>OnWallBecomes: a stronger kind, but more than one step of the chain above the piece there (rules 41).</summary>
+        const int NotOneStep = -2;
+
         int OnWallBecomes(int kind, int wallId)
         {
             if (!Walls.TryResolve(wallId, out int s)) return -1;
             var k = Tables.Walls[kind];
             var there = Tables.Walls[Walls.items[s].Kind];
+            if (Rules >= RulesOneStep && there.UpgradeTo >= 0)   // a kind with no chain in content: by hp, as before
+            {
+                // 18 Nov (Yassine: "no skipping levels"): a wall or gate over one of its chain becomes only the next level up.
+                int mine = k.BeltsCross == there.BeltsCross ? kind : !k.BeltsCross && there.BeltsCross ? k.GateKind : -1;
+                if (mine < 0) return k.BeltsCross ? (there.GateKind >= 0 ? there.GateKind : kind) : -1;   // a gate dropped into a wall: as before
+                if (mine == there.UpgradeTo) return mine;
+                return Tables.Walls[mine].Hp > there.Hp ? NotOneStep : -1;
+            }
             if (k.BeltsCross) return there.BeltsCross ? (GateStepsUpTo(Walls.items[s].Kind, kind) ? kind : -1) : (there.GateKind >= 0 ? there.GateKind : kind);
             if (!there.BeltsCross) return k.Hp > there.Hp ? kind : -1;
             return k.GateKind >= 0 && Tables.Walls[k.GateKind].Hp > there.Hp ? k.GateKind : -1;
@@ -193,6 +211,7 @@ namespace Hollowtide.Core
         {
             if (p.Status == WallPieceStatus.SkippedBuilding || p.Status == WallPieceStatus.Skipped || p.Kind < 0) return;
             var c = WallCost(p.Kind, p.From, p.To, out float scale);
+            if (Rules >= RulesOneStep && p.Status == WallPieceStatus.Upgrade && Tables.Walls[p.Kind].UpgradeCost != null) c = Tables.Walls[p.Kind].UpgradeCost;   // rules 41: one step's price
             // A gate dropped into a wall counts the wall's price off; an upgrade (a gate's too) pays its own price in full.
             bool countOff = Tables.Walls[p.Kind].BeltsCross && p.Status != WallPieceStatus.Upgrade && p.ReplacesWall != 0 && Walls.TryResolve(p.ReplacesWall, out _);
             for (int i = 0; i < c.Items.Length; i++)

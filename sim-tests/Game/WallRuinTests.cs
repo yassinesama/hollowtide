@@ -23,7 +23,7 @@ namespace Hollowtide.Sim.Tests.Game
                 ["level"] = 1, ["ring"] = 0, ["costPerTile"] = new JObject { ["wood"] = 6 }, ["upgradeCostPerTile"] = new JObject { ["wood"] = 3 },
                 ["hp"] = 900, ["burns"] = true, ["burnRate"] = 0.5, ["bossTakes"] = 0.5, ["repairItem"] = "wood", ["repairPerItem"] = 300, ["upgradeTo"] = "stone",
             };
-            var o = new SimOptions { IgnoreFog = true, Rules = rules };
+            var o = new SimOptions { IgnoreFog = true, Rules = rules, StartLevel = 3 };
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("wood", 900)).Ok);
@@ -103,6 +103,27 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("plank", sim.Content.Tables.Walls[up.Kind].Name);
             Assert.Equal(900f, up.MaxHp);
             Assert.Equal(450f, up.Hp, 1);
+        }
+
+        [Fact]
+        public void Drawn_over_a_wall_it_steps_up_one_level_only_at_the_step_price()
+        {
+            var (old, oh, _) = New(World.RulesOneStep - 1);
+            Lay(old, oh);
+            Assert.True(old.Apply(new DebugGive("block", 50)).Ok);
+            Assert.True(old.Apply(new PlaceWall(oh + new Vec2(4, 6), oh + new Vec2(5, 6), "stone")).Ok);   // before: wood straight to stone
+
+            var (sim, h, _) = New(World.RulesNow);
+            Lay(sim, h);
+            Assert.True(sim.Apply(new DebugGive("block", 50)).Ok);
+            var skip = sim.Check(new PlaceWall(h + new Vec2(4, 6), h + new Vec2(5, 6), "stone"));
+            Assert.Equal("one_step", skip.Reason);
+            int wood = sim.World.PileOf(sim.Content.Wood);
+            var step = sim.Apply(new PlaceWall(h + new Vec2(4, 6), h + new Vec2(5, 6), "plank"));
+            Assert.True(step.Ok, step.ToString());
+            G.Run(sim, 20 * 3);
+            Assert.Equal("plank", sim.Content.Tables.Walls[sim.World.Walls.items[Enumerable.Range(0, sim.World.Walls.High).First(sim.World.Walls.IsAlive)].Kind].Name);
+            Assert.Equal(wood - 3, sim.World.PileOf(sim.Content.Wood));                            // the step price, not the 6 of a new plank wall
         }
 
         [Fact]

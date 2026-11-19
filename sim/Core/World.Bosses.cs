@@ -476,6 +476,9 @@ namespace Hollowtide.Core
                 if (dist - k.Radius > k.ChargeWithin) continue;
                 bool hits = tw.Id == hitting;
                 if (!hits && (at.x - pos.x) * dir.x + (at.y - pos.y) * dir.y <= 0) continue;   // behind it
+                // 18 Nov, rules 44 (Yassine: "the ox always charges to finish walls he already passed"): only what stands in its way: the piece
+                // its road crosses, the one it is hitting, or one straight ahead along its road within its body's width.
+                if (Rules >= RulesOxAhead && !hits && tw.Id != road && !OnItsWay(s, k, pos, at)) continue;
                 if (!hits && !Joined(pos, WallSpot(pos, tw.From, tw.To))) continue;             // another floor
                 int rank = tw.Id == road ? 0 : hits ? 1 : 2;
                 if (rank < bestRank || (rank == bestRank && dist < bestDist)) { best = w; bestRank = rank; bestDist = dist; bestAt = at; }
@@ -490,6 +493,17 @@ namespace Hollowtide.Core
             if (run0 >= RunUp(k)) BeginRun(s, k, pos, events);
             else e.backLeft[s] = (RunUp(k) - Math.Max(0f, run0)) / Math.Max(0.1f, k.Speed) + 1f; // walking backwards, a second's slack
             return true;
+        }
+
+        /// <summary>18 Nov, rules 44: this point lies ahead along the enemy's road (the way to its road's next cell) within its body's width.</summary>
+        bool OnItsWay(int s, EnemyKind k, Vec2 pos, Vec2 at)
+        {
+            int c = Grid.CellOf(pos);
+            int next = FieldAt(Enemies.kind[s], c).NextCell(c);
+            if (next < 0) return false;
+            var road = (Grid.CellCentre(next) - pos).Normalized;
+            float dx = at.x - pos.x, dy = at.y - pos.y;
+            return dx * road.x + dy * road.y > 0 && Math.Abs(dx * road.y - dy * road.x) <= k.Radius + 0.5f;
         }
 
         /// <summary>The run itself: ChargeStarted, then StepCharge carries it at ChargeSpeedScale to the wall piece.</summary>

@@ -78,7 +78,8 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("wood", 5000)).Ok);
             var h = sim.World.Grid.CellCentre(sim.World.Grid.CellOf(sim.Map.Hearthfire)) + new Vec2(0.5f, 0.5f);
-            Assert.True(sim.Apply(new PlaceWall(h + new Vec2(-4, 14), h + new Vec2(4, 14), "palisade")).Ok);   // a short line, open ground round it
+            var line = sim.Apply(new PlaceWall(h + new Vec2(-24, 14), h + new Vec2(24, 14), "palisade"));   // one line across its way (rules 44: a short stub it walks round is not charged)
+            Assert.True(line.Ok, line.ToString());
             G.Run(sim, 20 * 10);
             Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
             Assert.True(sim.Apply(new DebugSpawnEnemyAt("rift_ox", h + new Vec2(0, 34), 1, 1f)).Ok);

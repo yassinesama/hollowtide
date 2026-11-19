@@ -295,6 +295,17 @@ def main():
     stale = subprocess.run([sys.executable, "-I", os.path.join(folder, "counters.py"), "--check"], capture_output=True, text=True)
     if stale.returncode:
         errors.append("counters: " + (stale.stdout.strip().splitlines() or ["counters.py --check failed"])[-1])
+    # 19 Nov (a map the sim refused sat in his folder): with HEADLESS set to a built tools/headless, every map must load in the sim
+    tool = os.environ.get("HEADLESS")
+    if tool:
+        out = subprocess.run([tool, "check-maps", "--content", folder], capture_output=True, text=True,
+                             env=dict(os.environ, DOTNET_ROOT=os.path.expanduser("~/.dotnet")))
+        lines = out.stdout.splitlines()
+        for i, line in enumerate(lines):
+            if line.startswith("ERROR"):
+                errors.append("sim load: " + line[7:].strip() + " " + " ".join(l.strip() for l in lines[i + 1:i + 3] if l.startswith("  ")))
+    else:
+        print("note: set HEADLESS to a built tools/headless to check that every map loads in the sim")
     with open(os.path.join(folder, "rings.json")) as f:
         rings = sorted(json.load(f))
     for ring in rings:

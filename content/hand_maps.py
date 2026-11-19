@@ -10,6 +10,7 @@ equilibrium: the whole prebuilt layout is written below in tile numbers: (i, j) 
 (i, j), so its centre is (i + 0.5, j + 0.5). A belt runs from a building's tile or a fork to a building's tile or a
 fork. West and east are mirrors: tile i on one side is tile -1 - i on the other.
 """
+import glob
 import importlib.util
 import json
 import math
@@ -946,13 +947,70 @@ def abbey():
 ABBEY_TERRAIN_DESIGN = os.path.join(HERE, "maps", "designs", "abbey-copy.map.json")
 
 
+def point_in(pt, poly):
+    """Even-odd test: is the point inside the polygon."""
+    x, y = pt
+    inside = False
+    for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
+        if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+            inside = not inside
+    return inside
+
+
+def abbey_apply_rows(m, mfd, d, pad):
+    """The abbey's rock and raised ground from design rows: the designer's builder, the tower pad's slope, the west ground's ramp."""
+    _, dm, _ = mfd.build(d)
+    m["mountains"] = dm["mountains"]
+    m["plateaus"] = dm["plateaus"]
+    for p in m["plateaus"]:   # the tower pad keeps the slope world draws up its path
+        xs = [q[0] for q in p["polygon"]]
+        ys = [q[1] for q in p["polygon"]]
+        if min(xs) <= 11 <= max(xs) and min(ys) <= -30 <= max(ys):
+            p["id"] = pad["id"]
+            # its ramp on its top edge where the old slope comes up from the clearing (x 11), the slope's top moved onto it
+            poly = p["polygon"]
+            tops = [(a, b) for a, b in zip(poly, poly[1:] + poly[:1]) if a[1] == b[1] and min(a[0], b[0]) <= 11 <= max(a[0], b[0])
+                    and point_in((11, a[1] - 0.5), poly) and not point_in((11, a[1] + 0.5), poly)]
+            if tops:
+                (a, b) = max(tops, key=lambda e: e[0][1])
+                y = a[1]
+                x0, x1 = max(min(a[0], b[0]), 8.0), min(max(a[0], b[0]), 14.0)
+                p["ramps"] = [[[x0, y], [x1, y]]]
+                sl = dict(pad.get("slope") or {})
+                sl.update({"top": [11, y], "width": x1 - x0})
+                p["slope"] = sl
+    # the west ground's ramp faces west, with a short slope (5 m), away from the start set: on its north edge the slope ran over
+    # the camp, the overflow junction and their belts (19 Nov, Yassine: "A belt can't teleport resources ... just don't go that way").
+    # Its northmost west face of 4 m or more below y -10.
+    for p in m["plateaus"]:
+        poly = p["polygon"]
+        if max(q[0] for q in poly) >= 0:
+            continue
+        faces = []
+        for a, b in zip(poly, poly[1:] + poly[:1]):
+            if a[0] == b[0] and abs(a[1] - b[1]) >= 4 and max(a[1], b[1]) <= -10:
+                mid = (a[0] + 0.5, (a[1] + b[1]) / 2)
+                if point_in(mid, poly) and not point_in((a[0] - 0.5, mid[1]), poly):
+                    faces.append((max(a[1], b[1]), a, b))
+        if faces:
+            _, a, b = max(faces)   # the northmost, nearest the base and its open ground
+            y0, y1 = sorted((a[1], b[1]))
+            y1 = min(y1, y0 + 6)
+            p["ramps"] = [[[a[0], y0], [a[0], y1]]]
+            p["slope"] = {"foot": [a[0] - 5, (y0 + y1) / 2], "top": [a[0], (y0 + y1) / 2], "width": y1 - y0}
+    # the game wants a ramp side of 4 tiles or more: the staircase of his drawn ramps keeps its long sides only
+    for p in m["plateaus"]:
+        p["ramps"] = [rp for rp in p["ramps"] if math.dist(rp[0], rp[1]) >= 4] or p["ramps"]
+    return dm
+
+
 def abbey_terrain_from_design(m):
     mfd = load_module("map_from_design")
     d = json.load(open(ABBEY_TERRAIN_DESIGN))
     rows = [list(r) for r in d["rows"]]
     W, H = d["width"], d["height"]
-    rng = random.Random("abbey-terrain")
     old_open = terrain.Terrain(m)
+    old_mountains = m["mountains"]
     # flat ground the abbey already had stays flat (his drawing put ramps over the west quarry's mines and the east masons of his
     # played bases): only rock becomes raised ground
     for r in range(H):
@@ -960,17 +1018,21 @@ def abbey_terrain_from_design(m):
             x, y = -W / 2 + c + 0.5, H / 2 - r - 0.5
             if rows[r][c] in "^/" and (x, y) not in old_open.rock and (x, y) not in old_open.plateau_of:
                 rows[r][c] = "."
-    # roughen: a raised tile on the edge of new raised ground, next to rock and to no ramp, goes back to rock now and then
-    for r in range(1, H - 1):
-        for c in range(1, W - 1):
-            if rows[r][c] not in "^T":
+    # 2 m blocks (19 Nov: world draws a 2 by 2 block of cells, aligned to even cells from the grid's corner, as mountain only when all
+    # four are rock, so a rock cell in a mixed block looked like grass and still blocked; Yassine: "a border that is continuous, no
+    # bumps, so easier to build"): each block takes one kind, rock only when all four are rock, else flat when any cell is flat,
+    # else a ramp when any is a ramp, else raised. Borders run on the 2 m grid, with no one tile teeth.
+    for r0 in range(0, H - 1, 2):
+        for c0 in range(0, W - 1, 2):
+            cells = [(r0 + i, c0 + j) for i in (0, 1) for j in (0, 1)]
+            kinds = {rows[r][c] for r, c in cells}
+            if kinds == {"#"}:
                 continue
-            x, y = -W / 2 + c + 0.5, H / 2 - r - 0.5
-            if (x, y) not in old_open.rock:
-                continue   # ground the abbey already had stays as it is
-            near = [rows[r + dr][c + dc] for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1))]
-            if "#" in near and "/" not in near and "." not in near and rng.random() < 0.45:
-                rows[r][c] = "#"
+            flat = any(k not in "#^/" for k in kinds)   # flat ground, trees, stone, ore: anything that is not rock or raised
+            k = "." if flat else ("/" if "/" in kinds else "^")
+            for r, c in cells:
+                if rows[r][c] in "#^/":
+                    rows[r][c] = k
     # a tree drawn on raised ground: the game grows trees on flat ground only, so it is raised ground (the forest he drew on
     # flat ground stays)
     for _ in range(2):
@@ -1012,38 +1074,95 @@ def abbey_terrain_from_design(m):
         if ring and ring <= {"^", "/"}:
             for c, r in group:
                 rows[r][c] = "^"
-    # one rock tile so the west face is a straight 4 m edge (x -13, y -16 to -12) for its ramp (below)
-    rows[int(H / 2 + 15.5 - 0.5)][int(W / 2 - 13.5 - 0.5)] = "#"
-    d = dict(d, rows=["".join(r) for r in rows])
-    _, dm, _ = mfd.build(d)
     pad = m["plateaus"][0]
-    m["mountains"] = dm["mountains"]
-    m["plateaus"] = dm["plateaus"]
-    for p in m["plateaus"]:   # the tower pad keeps the slope world draws up its path
-        xs = [q[0] for q in p["polygon"]]
-        ys = [q[1] for q in p["polygon"]]
-        if min(xs) <= 11 <= max(xs) and min(ys) <= -30 <= max(ys):
-            p["slope"] = pad.get("slope")
-            p["id"] = pad["id"]
-    # the west ground's ramp faces west, with a short slope (5 m), away from the start set: on its north edge the slope ran over
-    # the camp, the overflow junction and their belts (19 Nov, Yassine: "A belt can't teleport resources ... just don't go that way")
-    for p in m["plateaus"]:
-        if max(q[0] for q in p["polygon"]) < 0:
-            p["ramps"] = [[[-13.0, -16.0], [-13.0, -12.0]]]
-            p["slope"] = {"foot": [-18, -14], "top": [-13, -14], "width": 4}
-    # the game wants a ramp side of 4 tiles or more: the staircase of his drawn ramps keeps its long sides only
-    for p in m["plateaus"]:
-        p["ramps"] = [rp for rp in p["ramps"] if math.dist(rp[0], rp[1]) >= 4] or p["ramps"]
+    leak = load_module("wall_leak")
+    start_ground = set()   # tiles on both sides of each start set wall, and under its buildings
+    for w in m.get("prebuilt", {}).get("walls", []):
+        (ax, ay), (bx, by) = w["from"], w["to"]
+        for k in range(int(max(abs(bx - ax), abs(by - ay)))):
+            if ax == bx:
+                y = min(ay, by) + k + 0.5
+                start_ground |= {(ax - 0.5, y), (ax + 0.5, y)}
+            else:
+                x = min(ax, bx) + k + 0.5
+                start_ground |= {(x, ay - 0.5), (x, ay + 0.5)}
+    for b in m.get("prebuilt", {}).get("buildings", []):
+        start_ground |= {(math.floor(b["pos"][0]) + i + 0.5, math.floor(b["pos"][1]) + j + 0.5) for i in (-2, -1, 0, 1) for j in (-2, -1, 0, 1)}
+    bases = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(HERE, "his-bases", "n*.json")))]
+    for _ in range(20):
+        dm = abbey_apply_rows(m, mfd, dict(d, rows=["".join(r) for r in rows]), pad)
+        # no way round his walls (19 Nov): a block a rift's route to the fire crosses, past any of his played bases' walls, where
+        # the abbey had rock, goes back to rock whole (drawn as mountain); the rest stay open
+        refill = set()
+        for base in bases:
+            for rid, (reach, through) in leak.leaks(m, base, {"width": m["width"], "height": m["height"], "mountains": old_mountains, "nodes": []}).items():
+                if reach:
+                    refill |= {(int(H / 2 - y - 0.5) // 2 * 2, int(x + W / 2 - 0.5) // 2 * 2) for x, y in through}
+        if not refill:
+            break
+        for r0, c0 in refill:
+            cells = [(r0 + i, c0 + j) for i in (0, 1) for j in (0, 1)]
+            # a block holding a start set piece's ground gets back only the cells that were rock, so the piece keeps its ground
+            keep_open = any((-W / 2 + c + 0.5, H / 2 - r - 0.5) in start_ground for r, c in cells)
+            for r, c in cells:
+                if not keep_open or (-W / 2 + c + 0.5, H / 2 - r - 0.5) in old_open.rock:
+                    rows[r][c] = "#"
+    else:
+        raise SystemExit("abbey: a rift still finds a way round his walls after 20 refills")
     have = [n["pos"] for n in m["nodes"]]
     for n in dm["nodes"]:
         if n["kind"] != "woods" and all(math.dist(n["pos"], h) > 2.5 for h in have):
             m["nodes"].append(dict(n, id="painted_" + n["id"]))
     # his small forest west of the clearing, and a few trees on the new west ground so the wood stays in sight there
     m["nodes"] = [n for n in m["nodes"] if n["id"] != "woods_loose_5_1"]   # the filler tree where his forest stands
-    for gid, spots in (("woods_painted", [(-24, -14), (-24, -12), (-24, -10)]), ("woods_westhigh", [(-15, -27), (-13, -27), (-15, -29)]),
-                       ("woods_easthigh", [(31, -5), (33, -5), (33, -7)])):
+    for gid, spots in (("woods_painted", [(-24, -14), (-24, -12), (-24, -10)]),):
         for i, (x, y) in enumerate(spots, 1):
-            m["nodes"].append({"id": f"{gid}_{i}", "kind": "woods", "pos": [x, y], "radius": 1.0, "amount": groves.TREE_WOOD, "purity": 1.0, "tree": "pine"})
+            m["nodes"].append({"id": f"{gid}_{i}", "kind": "woods", "pos": [x, y], "radius": 1.0, "amount": groves.TREE_WOOD, "purity": 1.0, "tree": "leafy"})
+    abbey_plateau_woods(m)
+
+
+# 19 Nov (Yassine: "I expected more woods on the right plateau and some on the middle one. And actually more on the left one too"):
+# groves inland on each raised ground, its rim (2 tiles) left free for towers that overlook the road and the walls. Groves of 4 to 6
+# trees 2 m apart, 7 m between groves; how many per plateau below.
+ABBEY_PLATEAU_GROVES = {"hook_plateau": 2, "east": 5, "west": 3}
+
+
+def abbey_plateau_woods(m):
+    T = terrain.Terrain(m)
+    have = [n["pos"] for n in m["nodes"]]
+    # the first day's tower spots stay clear (tutorial.json first_day)
+    spots = [p["pos"] for g in json.load(open(os.path.join(HERE, "tutorial.json")))["games"] if g.get("map") == "abbey"
+             for p in g.get("places", {}).values() if "pos" in p]
+    # and where his played bases stand their towers and buildings (content/his-bases)
+    for f in glob.glob(os.path.join(HERE, "his-bases", "n*.json")):
+        b = json.load(open(f))
+        spots += [[q["x"], q["y"]] for q in b.get("towers", []) + b.get("others", []) if "x" in q]
+    regions = {}
+    for i, p in enumerate(m["plateaus"]):
+        cells = {c for c, k in T.plateau_of.items() if k == i} - T.rock - T.ramp_tiles
+        # a point (on a tile corner) whose 4 by 4 tiles round it are all this plateau's: 2 tiles of rim stay free
+        for x in range(-60, 60):
+            for y in range(-60, 60):
+                if all((x + dx + 0.5, y + dy + 0.5) in cells for dx in range(-2, 2) for dy in range(-2, 2)):
+                    name = "west" if x < 0 else ("hook_plateau" if x < 16 and y < -21 else "east")
+                    regions.setdefault(name, set()).add((x, y))
+    for name, n_groves in ABBEY_PLATEAU_GROVES.items():
+        pts = regions.get(name, set())
+        placed = 0
+        for cx, cy in sorted(pts, key=lambda q: (-q[1], q[0])):
+            if placed >= n_groves:
+                break
+            if any(math.dist((cx, cy), h) < 7 for h in have) or any(math.dist((cx, cy), sp) < 5 for sp in spots):
+                continue
+            grove = [q for q in ((cx, cy), (cx + 2, cy), (cx, cy - 2), (cx + 2, cy - 2), (cx - 2, cy), (cx, cy + 2)) if q in pts
+                     and not any(math.dist(q, sp) < 4 for sp in spots)][:6]
+            if len(grove) < 4:
+                continue
+            placed += 1
+            for j, (x, y) in enumerate(grove, 1):
+                m["nodes"].append({"id": f"woods_{name.replace('_plateau', '')}high{placed}_{j}", "kind": "woods", "pos": [x, y], "radius": 1.0,
+                                   "amount": groves.TREE_WOOD, "purity": 1.0, "tree": "leafy"})
+                have.append([x, y])
 
 
 # 14 Nov (Yassine: "the portal should be even wider", organized huge groups walking out): a rank as wide as the floor at
@@ -1083,7 +1202,8 @@ def write(stem, m, say):
         keep = [it for it in decor["items"] if (math.floor(it[1]) + 0.5, math.floor(it[2]) + 0.5) not in T.plateau_of]
         m["props"]["items"] += [[it[0] + base] + it[1:] for it in keep]
         say += f", {len(keep)} hand decor items" + (f" ({len(decor['items']) - len(keep)} on raised ground left out)" if len(keep) < len(decor["items"]) else "")
-    path = os.path.join(HERE, "maps", f"{stem}.json")
+    # HAND_MAPS_OUT (19 Nov): a scratch folder to build into; content/safe_map.py checks it there before it reaches the game
+    path = os.path.join(os.environ.get("HAND_MAPS_OUT") or os.path.join(HERE, "maps"), f"{stem}.json")
     # Written beside it, then swapped in (16 Nov: the wave page reruns this after each Save while the game may read the map),
     # so a reader sees the old file or the new one, never half of one.
     with open(path + ".tmp", "w") as f:

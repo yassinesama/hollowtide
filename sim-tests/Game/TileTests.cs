@@ -377,6 +377,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_junction_touching_two_towers_feeds_both()
         {
             var sim = Rich();
+            sim.World.Rules = World.RulesStillTake - 1;   // its feeding tile touches both towers: from rules 43 a tower beside it takes first (StillBeltTakeTests)
             int a = Tower(sim, T(6, 3)), b = Tower(sim, T(9, 3));                              // 2 by 2, one each side of the junction
             Assert.True(sim.Apply(new PlaceBuilding("belt_junction", T(8, 3), 0)).Ok);
             var belt = sim.Apply(new PlaceBelt(L(T(8, 7), T(8, 4))));

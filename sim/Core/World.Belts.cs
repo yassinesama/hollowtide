@@ -310,6 +310,9 @@ namespace Hollowtide.Core
                     continue;
                 }
                 if (piece.ItemCount == 0) { piece.Stopped = false; continue; }
+                // 18 Nov, rules 43 (Yassine, his abbey run 22:04: towers beside a stopped belt of wood took nothing until he cut the belt): a
+                // tower beside the tile takes its front item whether it moves or not, a line backed up or ending open included.
+                if (Rules >= RulesStillTake && !piece.Bridge && piece.NextType != BeltNext.None && SideTake(ref piece, piece.Head, bi.item[piece.Head], events) && piece.ItemCount == 0) { piece.Stopped = false; continue; }
                 float step = piece.Speed * BeltSpeedScale * dt;
                 float limit = piece.Length;
                 // A stopped tile ahead: its last item is the one to keep a spacing from, over the edge between the two tiles.

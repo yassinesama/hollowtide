@@ -23,7 +23,8 @@ namespace Hollowtide.World
         readonly JObject tableRef;
         public float Scale = 1f;
         bool mirrored;
-        float turnSign = -1f;   // fact 2 below; the strike check picks the other sign if the sheet says so
+        float turnSign = 1f;   // fact 2 below; the strike check picks the other sign if the sheet says so
+        Vector3 tableOffset;   // the table's frame minus the model's own (the table measures from the feet, the model may not)
         public bool Mirrored => mirrored;
 
         public sealed class Body
@@ -58,6 +59,9 @@ namespace Hollowtide.World
             float agree = 0f;
             for (int i = 0; i < partNames.Length; i++) if (joints.TryGetValue(partNames[i], out var j)) agree += j.x * restPos[i].x;
             mirrored = agree < 0f;
+            Vector3 sum = Vector3.zero; int counted = 0;
+            for (int i = 0; i < partNames.Length; i++) if (joints.TryGetValue(partNames[i], out var tj)) { sum += tj - restPos[i]; counted++; }
+            tableOffset = counted > 0 ? sum / counted : Vector3.zero;
             for (int i = 0; i < partNames.Length; i++) joints[partNames[i]] = restPos[i];
             foreach (var p in ((JObject)table["poses"]).Properties()) solved[p.Name] = Solve((JObject)p.Value);
             StrikeCheck();
@@ -67,7 +71,10 @@ namespace Hollowtide.World
         //  1. Blender to Unity: the glTF import mirrors x. A table written in Blender's axes can disagree in sign with the parts' own
         //     places; Solve flips a move's x and the y and z turns when it does (mirrored, logged on load). Joints are taken from the
         //     parts' own pivots, not the table's numbers.
-        //  2. Turn direction: Blender turns counterclockwise for a positive angle, Unity's AngleAxis clockwise. Every turn is negated.
+        //  2. Turn direction: the table's numbers go straight into AngleAxis, NOT negated. Negating them (tried 03:19) swung the giant's
+        //     club 3.3 m behind it; unity/tools/pose_check.py solves the table offline under every convention and only this one
+        //     lands the strike ahead. Run it before any build when a pose table changes.
+        //  3. Frames: the table measures from the feet; the model's own root may sit elsewhere. The difference is logged on load.
         // The check: feel writes where the strike lands in notes.strike_point ("the X part local (x, y, z); at <pose> about U m up and
         // A m ahead of the model root"). Solved here and compared; off by more than 0.5 m means the axes are wrong again, a loud warning
         // and StrikeErrors (counted by the scenes).
@@ -95,13 +102,13 @@ namespace Hollowtide.World
             {
                 turnSign = sign;
                 var pose = Solve(poseJson);
-                var p = pose.pos[i] + pose.rot[i] * local;
+                var p = pose.pos[i] + pose.rot[i] * local + tableOffset;
                 bool good = Mathf.Abs(p.y - up) < 0.5f && Mathf.Abs(p.z - ahead) < 0.5f;
                 tried += $" [turns x{sign}: {p.y:0.00} up, {p.z:0.00} ahead, {p.x:0.00} aside]";
                 if (good && !ok) { ok = true; at = p; keep = sign; }
             }
             turnSign = keep;
-            if (ok && keep != -1f) foreach (var q in ((JObject)tableRef["poses"]).Properties()) solved[q.Name] = Solve((JObject)q.Value);
+            if (ok && keep != 1f) foreach (var q in ((JObject)tableRef["poses"]).Properties()) solved[q.Name] = Solve((JObject)q.Value);
             StrikeResult = $"strike at {poseName} (sheet {up} up, {ahead} ahead):{tried}: {(ok ? "matches with turns x" + keep : "WRONG AXES")}";
             if (ok) Debug.Log("PosedLook " + Kind + ": " + StrikeResult); else { StrikeErrors++; Debug.LogWarning("PosedLook " + Kind + ": " + StrikeResult); }
         }
@@ -112,7 +119,7 @@ namespace Hollowtide.World
             var text = Resources.Load<TextAsset>("World/Poses/" + kind);
             if (src == null || text == null) { Debug.LogWarning($"PosedLook: {kind} has {(src == null ? "no model" : "a model")} and {(text == null ? "no pose table" : "a pose table")}"); return null; }
             var look = new PosedLook(kind, src, JObject.Parse(text.text));
-            Debug.Log($"PosedLook: {kind}, {look.partNames.Length} parts, table mirrored against the model: {look.mirrored}");
+            Debug.Log($"PosedLook: {kind}, {look.partNames.Length} parts, table mirrored against the model: {look.mirrored}, table frame minus model frame {look.tableOffset}");
             return look;
         }
 
@@ -139,8 +146,7 @@ namespace Hollowtide.World
                         if (op == "move") { var v = (JArray)m[1]; step = Matrix4x4.Translate(new Vector3((mirrored ? -1f : 1f) * (float)v[0], (float)v[1], (float)v[2])); joint = step.MultiplyPoint3x4(joint); }
                         else
                         {
-                            // Blender turns counterclockwise (right-handed), Unity's AngleAxis clockwise (left-handed): the same number turns
-                            // the other way here, so every turn is negated (03:19 run: the giant's raised shield lay flat across its chest).
+                            // Turn direction: see AXIS FACTS 2 (not negated; turnSign is 1 unless the strike check proves otherwise).
                             float deg = turnSign * (float)m[1] * (mirrored && op != "rx" ? -1f : 1f);
                             var axis = op == "rx" ? Vector3.right : op == "ry" ? Vector3.up : Vector3.forward;
                             step = Matrix4x4.Translate(joint) * Matrix4x4.Rotate(Quaternion.AngleAxis(deg, axis)) * Matrix4x4.Translate(-joint);

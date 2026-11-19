@@ -20,6 +20,9 @@ namespace Hollowtide.World
         public int ClimbersNow => climbs.Count;
         const float StepUp = 0.75f;   // one runner's head height at crowd scale, more or less
 
+        // A gold ring at a spot for a moment (a scene's way to show which runner it follows).
+        public void MarkFollowed(Vector3 at) => marks.Spawn(GroundMarks.Kind.GuideRing, at, 0.9f, 0.9f, 0.4f, 0f, 0.3f);
+
         // How tall a wall piece is drawn, by its kind (feel's models; the Ironbound now 2.35 m at its merlons).
         static float WallTopOf(string kind) => kind == null ? 1.8f : kind.Contains("reinforced") ? 2.35f : kind.Contains("stone") ? 1.45f : kind.Contains("plank") ? 1.7f : 1.85f;
 

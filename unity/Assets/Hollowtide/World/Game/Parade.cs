@@ -5795,8 +5795,12 @@ namespace Hollowtide.World
             float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
             string stoneWhy = null, ironWhy = null;
             // Two walls closing the south: stone on the west half, Ironbound on the east half, with rock-free flat ground before them.
-            ui.Send(new PlaceWall { kind = "stone", from = new Vector2(hx - 20f, hy - 8f), to = new Vector2(hx - 2f, hy - 8f) }, r => stoneWhy = r.ok ? "ok" : r.reason);
-            ui.Send(new PlaceWall { kind = "reinforced", from = new Vector2(hx + 2f, hy - 8f), to = new Vector2(hx + 20f, hy - 8f) }, r => ironWhy = r.ok ? "ok" : r.reason);
+            // 01:59 run: a 4 m gap between the two walls let every runner through to the Ironbound side; now one closed line, stone
+            // to the west of the middle and Ironbound to the east, each with a short return so nothing walks round its end.
+            ui.Send(new PlaceWall { kind = "stone", from = new Vector2(hx - 20f, hy - 8f), to = new Vector2(hx, hy - 8f) }, r => stoneWhy = r.ok ? "ok" : r.reason);
+            ui.Send(new PlaceWall { kind = "reinforced", from = new Vector2(hx, hy - 8f), to = new Vector2(hx + 20f, hy - 8f) }, r => ironWhy = r.ok ? "ok" : r.reason);
+            ui.Send(new PlaceWall { kind = "stone", from = new Vector2(hx - 20f, hy - 8f), to = new Vector2(hx - 20f, hy + 6f) }, _ => { });
+            ui.Send(new PlaceWall { kind = "reinforced", from = new Vector2(hx + 20f, hy - 8f), to = new Vector2(hx + 20f, hy + 6f) }, _ => { });
             yield return new WaitForSeconds(5f);
             int started0 = WorldGame.ClimbsStarted, over0 = WorldGame.ClimbsOver, blocked0 = WorldGame.ClimbsBlocked, steps0 = WorldGame.ClimbSteps;
             int firstStone = 0, firstIron = 0; bool stoneOver = false, ironBack = false;
@@ -5822,7 +5826,9 @@ namespace Hollowtide.World
                 {
                     int s = SimIds.Slot(who()); var en = Cur.Enemies;
                     if (s < 0 || s >= en.High || !en.Alive[s]) break;
-                    if (rig != null) { rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(en.X[s], en.Y[s]), 7f); }
+                    // design wants to see any jump: a side view at a distance that shows the rows, and a ring on the one followed.
+                    if (rig != null) { rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(en.X[s], en.Y[s]), 11f); }
+                    WorldGame.Current.MarkFollowed(WorldKit.ToWorld(en.X[s], en.Y[s], 0.05f));
                     yield return null; yield return null;
                     ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{name}-{i + 1:00}.png"));
                     yield return new WaitForEndOfFrame();

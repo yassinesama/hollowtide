@@ -31,8 +31,19 @@ namespace Hollowtide.World
         }
         public static Matrix4x4 GroundTile(Vector2 at, float yawDegrees, Vector3 scale, float lift = 0f)
         {
-            var tilt = GroundTilt(at.x, at.y, Hollowtide.Bridge.RenderSnapshot.TileSize * 0.5f);
-            return Matrix4x4.TRS(ToWorld(at.x, at.y) + tilt * Vector3.up * lift, tilt * Quaternion.Euler(0f, yawDegrees, 0f), scale);
+            // 19 Nov (beltramp: pieces jumped 15 cm where a ramp meets flat ground, the middle's height not the ends'): the piece is set
+            // by the ground at its own two ends along its way (and across it), its middle halfway between, so two pieces that meet
+            // share the same end point and height.
+            float h = Hollowtide.Bridge.RenderSnapshot.TileSize * 0.5f;
+            var yaw = Quaternion.Euler(0f, yawDegrees, 0f);
+            var f = yaw * Vector3.forward; var r = yaw * Vector3.right;
+            float f0 = Ground.At(at.x - f.x * h, at.y - f.z * h), f1 = Ground.At(at.x + f.x * h, at.y + f.z * h);
+            float r0 = Ground.At(at.x - r.x * h, at.y - r.z * h), r1 = Ground.At(at.x + r.x * h, at.y + r.z * h);
+            var up = Vector3.Cross(new Vector3(f.x * 2f * h, f1 - f0, f.z * 2f * h), new Vector3(r.x * 2f * h, r1 - r0, r.z * 2f * h));
+            if (up.y < 0f) up = -up;
+            var tilt = Quaternion.FromToRotation(Vector3.up, up.normalized);
+            var mid = new Vector3(at.x, (f0 + f1) * 0.5f, at.y);
+            return Matrix4x4.TRS(mid + tilt * Vector3.up * lift, tilt * yaw, scale);
         }
 
         // Sim facing in degrees (0 east, counter clockwise) to a Unity rotation for a model facing +Z.

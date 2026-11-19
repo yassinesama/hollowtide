@@ -2,8 +2,8 @@
 """A skeleton climbing the runner pile bumps its head on an Ironbound wall top and slides back down (19 Nov 2026, sim's
 ClimbBlocked; game design for Yassine: "a funny thud against the wall and a slide back down, in the spirit of the boing:
 a bonk then a descending slide whistle or scrape"). Builds docs/sound/wall-bonk.html: made and found side by side, each
-alone and in the moment (boing, boing, BONK and the slide, then a crowd), and with "write" writes the stand-in
-climb_bonk.ogg (made M0) until he picks.
+alone and in the moment (boing, boing, BONK and the slide, then a crowd), and with "write" writes climb_bonk.ogg
+(made B0, Yassine's pick, 19 Nov).
 
 Usage: build_wall_bonk.py <download folder from fetch_oga.py> [write]
 The folder holds these CC0 OpenGameArt packs (credited in CREDITS.md): 100-cc0-sfx and 30-weird-cc0-sfx (rubberduck),
@@ -148,7 +148,7 @@ def page(sounds, rng):
                                                            made=[moment(x, rng)], source=src, licence=lic, raw=True))
     sub = ("A skeleton climbing the pile bumps its head on an Ironbound wall top and slides back down. Pick one: three made here (B0 to B2) "
            "and four found, free to use (F0 to F3). The same number plays in the climb (M for made, N for found). "
-           "B0 is in the game as a stand-in until you pick. Nobody has listened yet: made and levelled by measuring. Hover or tap a name for the source.")
+           "Picked 19 Nov: B0, in the game. Nobody has listened yet: made and levelled by measuring. Hover or tap a name for the source.")
     then = [
         ("When it plays", "Each time a climber bumps an Ironbound wall top and slides back (sim's ClimbBlocked)."),
         ("Many at once", "Like the boing: at most 3 at once and one every 0.25 s at most, a small pitch shift each time so a crowd does not sound cloned."),
@@ -166,7 +166,7 @@ def main():
     for k, n, l, x, s in sounds:
         print("%-28s %4.2f s" % ("%s: %s" % (k, n), len(x) / RATE), flush=True)
     if len(sys.argv) > 2 and sys.argv[2] == "write":
-        report("climb_bonk.ogg", write_clip(sounds[0][3], AUDIO / "climb_bonk.ogg", LEVEL))   # the stand-in: made B0
+        report("climb_bonk.ogg", write_clip(sounds[0][3], AUDIO / "climb_bonk.ogg", LEVEL))   # made B0, his pick
     bc.build(page(sounds, rng), "wall-bonk.html")
 
 

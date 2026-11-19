@@ -200,7 +200,7 @@ On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound
 
 ## Wall bonk candidates (19 Nov 2026)
 
-On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/wall-bonk.html (made by build_wall_bonk.py), for sim's ClimbBlocked: a skeleton bumps an Ironbound wall top and slides back. The stand-in in the game, climb_bonk.ogg, is made here from numbers. The found ones, all CC0, no credit needed:
+On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/wall-bonk.html (made by build_wall_bonk.py), for sim's ClimbBlocked: a skeleton bumps an Ironbound wall top and slides back. Yassine picked made B0 (19 Nov): in the game as climb_bonk.ogg, made here from numbers. The found ones, all CC0, no credit needed:
 
 - rubberduck, 100 CC0 SFX (wooden_01, pot_01, metal_06, slam_04), CC0: https://opengameart.org/content/100-cc0-sfx
 - rubberduck, 30 weird CC0 SFX (weird_08), CC0: https://opengameart.org/content/30-weird-cc0-sfx

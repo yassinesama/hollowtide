@@ -745,6 +745,9 @@ namespace Hollowtide.UI
         // ("camps", "towers", "link", the note "tonight"), after night 1 the one row "level_up"; null when none. Words come from
         // content's words.json "checklist" by id; the game ticks each with the guided steps' own checks.
         IReadOnlyList<UiCheck> DayChecklist => null;
+        // Why the map asked for could not load (19 Nov, world 08377221: the game stays on the menu, never a quiet other map), null
+        // when it loaded; cleared when the next game starts.
+        string MapLoadProblem => null;
         bool TryPickInRect(Rect screen, List<int> buildingIds, List<int> wallIds, List<int> unitIds) { buildingIds.Clear(); wallIds.Clear(); unitIds.Clear(); return false; }
         // A new game from the start menu: mode is StartMenu.Campaign (the valley), Endless, Play (mountain
         // hold), or "map:" plus a test map's id.

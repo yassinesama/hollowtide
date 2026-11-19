@@ -55,6 +55,24 @@ namespace Hollowtide.UI
         readonly System.Action<bool> onPause;   // true: stop the world, false: carry on
 
         public bool Open => root.gameObject.activeSelf;
+
+        // A map that could not load (19 Nov): one plain line low on the menu, in the flame colour; null hides it.
+        Text problem;
+        public string ProblemWords => problem != null && problem.gameObject.activeSelf ? problem.text : "";   // shots
+        public void SetProblem(string words)
+        {
+            bool on = !string.IsNullOrEmpty(words);
+            if (problem == null)
+            {
+                if (!on) return;
+                problem = UiLook.Label("map problem", root, "", 17, UiKit.Flame, TextAnchor.MiddleCenter);
+                problem.horizontalOverflow = HorizontalWrapMode.Wrap;
+                problem.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(-120, 48));
+                problem.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);
+            }
+            if (on) { problem.text = words; problem.transform.SetAsLastSibling(); }
+            if (problem.gameObject.activeSelf != on) problem.gameObject.SetActive(on);
+        }
         public RectTransform Root => root;
 
         public StartMenu(Transform parent, bool touch, System.Action<string> onStart, System.Action<bool> onPause)

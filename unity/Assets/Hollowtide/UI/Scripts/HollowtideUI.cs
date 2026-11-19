@@ -950,7 +950,7 @@ namespace Hollowtide.UI
             else if (menu != null && !resumeAsked) { resumeAsked = true; menu.AskResume(); speedBeforeMenu = Mathf.Max(1, speedBeforeMenu); }   // Continue never lands on a paused game
             // The game opens on the start menu, before any real map (11 Nov).
             if (menu != null && Game.MenuFirst && !menu.Open && !menuFirstShown) { menuFirstShown = true; menu.ShowStart(true); }
-            if (menu != null && menu.Open) { replayView?.Show(false); hints.Hide(); HideHud(true); menu.Keys(); return; }
+            if (menu != null && menu.Open) { replayView?.Show(false); hints.Hide(); HideHud(true); menu.SetProblem(Game.MapLoadProblem); menu.Keys(); return; }
             // A replay plays: the world and the transport bar, no tools and no commands (13 Nov).
             if (Game.ReplayOn && replayView != null)
             {

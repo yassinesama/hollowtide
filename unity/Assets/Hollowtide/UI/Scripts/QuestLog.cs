@@ -24,7 +24,7 @@ namespace Hollowtide.UI
         public const float Width = StepCard.W;
 
         // The first day's steps (sim runs content's "first_day" tutorial in the plain game): one card, no big words.
-        public static bool FirstDay(UiTutorial t) => t != null && t.active && t.gameId == "first_day";
+        public static bool FirstDay(UiTutorial t) => t != null && t.active && (t.opening || t.gameId == "first_day");
         // A step with no mission of its own (the first day, an old First Night tutorial): the card alone, one step at a time.
         public static bool OneStep(UiTutorial t) => t != null && t.active && (FirstDay(t) || (!t.Guided && t.games == 0));
 

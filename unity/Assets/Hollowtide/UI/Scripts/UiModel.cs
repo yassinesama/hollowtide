@@ -19,6 +19,7 @@ namespace Hollowtide.UI
         public int day = 1;
         public UiPhase phase;
         public float secondsLeftInPhase;
+        public bool dayHeld;          // sim Clock.DayHeld (19 Nov): day 1 waits for the first day's steps; no day clock then
         public string seasonName;     // from content: "summer", "autumn", "winter", "spring" (8 Nov)
         public int seasonCount;       // how many seasons content lists
         public int nightCount;        // nights in the run (12), 0 while unknown
@@ -243,6 +244,8 @@ namespace Hollowtide.UI
         // Places the step suggests (19 Nov, the first day: "3 spots where a lumber camp could go"), drawn as gold squares on the
         // ground sized to barKind's building; empty none.
         public List<Vector2> spots = new List<Vector2>();
+        public string spotsKind;      // sim TutorialView.SpotsKind: the building the spots are sized for ("lumber_camp"), null: barKind
+        public bool opening;          // sim TutorialView.Opening: the plain game's first day steps (nothing gated)
         // True when the step lists what it allows: the spotlight hides the rest. Old First Night steps list nothing.
         public bool Guided => active && allow.Count > 0;
         public bool Allows(string token) => !Guided || allow.Contains(token);

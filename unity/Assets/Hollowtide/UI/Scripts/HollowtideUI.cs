@@ -1992,7 +1992,7 @@ namespace Hollowtide.UI
             // go"): a gold square on the ground each, the size of the building the step places, softly pulsing.
             if (tl.active && !tl.done && tl.spots.Count > 0)
             {
-                float side = Catalog.Row(tl.barKind)?.size ?? 2f;
+                float side = Catalog.Row(tl.spotsKind ?? tl.barKind)?.size ?? 2f;
                 float glow = 0.25f + 0.15f * Mathf.Sin(Time.unscaledTime * 3f);
                 foreach (var sp in tl.spots)
                 {

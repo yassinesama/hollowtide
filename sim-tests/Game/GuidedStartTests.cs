@@ -583,7 +583,7 @@ namespace Hollowtide.Sim.Tests.Game
             var wall = WallSomewhere(sim, "palisade", 6);
             Pass(sim, "wall", 10);
             At(sim, "gate");
-            WallSomewhere(sim, "gate", 3);
+            var made = sim.Apply(new MakeGate(wall.Id)); Assert.True(made.Ok, "a gate made of the wall: " + made);   // 19 Nov night: gates are made from a wall (rules 62)
             // Content 6fe6a5e (16 Nov): the fire mage to the gate before the first wave.
             At(sim, "mage");
             var mages = new System.Collections.Generic.List<int>();
@@ -779,5 +779,25 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         static ContentSet Content() { var c = G.Content(); c.Tutorial = JObject.Parse(Guided); return c; }
+    
+        /// <summary>
+        /// 19 Nov night (gates are made from walls, rules 62; the wooden walls game stuck at its gate step): jump to guided-wood's "gate" step
+        /// (DebugTutorialStep), lay a wall, MakeGate on it: the step passes.
+        /// </summary>
+        [Fact]
+        public void Guided_wood_passes_its_gate_step_by_making_a_gate()
+        {
+            var sim = Real("guided-wood");
+            Assert.True(sim.Apply(new DebugTutorialStep("gate")).Ok);
+            sim.Tick();
+            Assert.Equal("gate", sim.State.Tutorial.Id);
+            Assert.True(sim.Apply(new DebugGive("wood", 900)).Ok);
+            var wall = WallSomewhere(sim, "palisade", 6);
+            G.Run(sim, 20 * 10);
+            var made = sim.Apply(new MakeGate(wall.Id));
+            Assert.True(made.Ok, "make gate: " + made);
+            for (int t = 0; t < 20 * 15 && sim.State.Tutorial.Id == "gate"; t++) sim.Tick();
+            Assert.NotEqual("gate", sim.State.Tutorial.Id);
+        }
     }
 }

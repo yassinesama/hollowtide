@@ -32,7 +32,7 @@ namespace Hollowtide.Sim.Tests.Game
         [InlineData("stone", "gate_stone", "block")]
         public void A_gate_dropped_into_a_wall_is_of_that_wall_and_costs_its_price_less_the_wall(string wall, string gateKind, string item)
         {
-            var sim = G.Rich();
+            var sim = G.Rich(); sim.World.Rules = World.RulesNoPlacedGates - 1;   // 19 Nov night: gates are drawn here; from rules 62 MakeGate makes them (MakeGateTests)
             var ids = Line(sim, wall);
             // Rules 47: the gate's price is for the whole gate, each of its three pieces pays a third (rounded up) less the wall piece it replaces.
             int have = Pile(sim, item), net = (Price(sim, gateKind, item) + 2) / 3 - Price(sim, wall, item);
@@ -52,7 +52,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_gate_on_a_gate_is_skipped()
         {
-            var sim = G.Rich();
+            var sim = G.Rich(); sim.World.Rules = World.RulesNoPlacedGates - 1;   // 19 Nov night: gates are drawn here; from rules 62 MakeGate makes them (MakeGateTests)
             var gate = new PlaceWall(A, B, "gate");
             Assert.True(sim.Apply(gate).Ok);
             Assert.False(sim.Check(gate).Ok);
@@ -61,7 +61,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Stone_over_wood_is_paid_keeps_the_health_share_and_gives_no_wood_back()
         {
-            var sim = G.Rich();
+            var sim = G.Rich(); sim.World.Rules = World.RulesNoPlacedGates - 1;   // 19 Nov night: gates are drawn here; from rules 62 MakeGate makes them (MakeGateTests)
             sim.World.Rules = World.RulesOneStep - 1;   // stone straight over wood: the rules before 41
             var ids = Line(sim, "palisade");
             var cap = At(sim, ids[0]).MaxHp;
@@ -85,7 +85,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_line_never_downgrades_and_pays_nothing_for_what_is_already_there()
         {
-            var sim = G.Rich();
+            var sim = G.Rich(); sim.World.Rules = World.RulesNoPlacedGates - 1;   // 19 Nov night: gates are drawn here; from rules 62 MakeGate makes them (MakeGateTests)
             Line(sim, "stone");
             Assert.All(sim.Check(new PlaceWall(A, B, "palisade")).Plan, p => { Assert.Equal(WallPieceStatus.Skipped, p.Status); Assert.Equal("same_or_better", p.Reason); });
             Assert.All(sim.Check(new PlaceWall(A, B, "stone")).Plan, p => { Assert.Equal(WallPieceStatus.Skipped, p.Status); Assert.Equal("same_or_better", p.Reason); });
@@ -94,7 +94,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Stone_over_a_wooden_gate_upgrades_it_to_the_stone_gate()
         {
-            var sim = G.Rich();
+            var sim = G.Rich(); sim.World.Rules = World.RulesNoPlacedGates - 1;   // 19 Nov night: gates are drawn here; from rules 62 MakeGate makes them (MakeGateTests)
             sim.World.Rules = World.RulesOneStep - 1;   // stone straight over wood: the rules before 41
             Assert.True(sim.Apply(new PlaceWall(A, B, "gate")).Ok);
             var r = sim.Apply(new PlaceWall(A, B, "stone"));
@@ -116,7 +116,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Undoing_an_upgrade_brings_the_wood_back_at_the_same_share_and_refunds_the_blocks()
         {
-            var sim = G.Rich();
+            var sim = G.Rich(); sim.World.Rules = World.RulesNoPlacedGates - 1;   // 19 Nov night: gates are drawn here; from rules 62 MakeGate makes them (MakeGateTests)
             sim.World.Rules = World.RulesOneStep - 1;   // stone straight over wood: the rules before 41
             var ids = Line(sim, "palisade");
             var cap = At(sim, ids[0]).MaxHp;
@@ -260,7 +260,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_piece_with_no_merge_beside_it_stays_as_asked()
         {
-            var sim = G.Rich();
+            var sim = G.Rich(); sim.World.Rules = World.RulesNoPlacedGates - 1;   // 19 Nov night: gates are drawn here; from rules 62 MakeGate makes them (MakeGateTests)
             var at = G.T(-20, -20);
             Assert.True(sim.Apply(new PlaceBeltPiece(at, 1)).Ok);
             Assert.Equal(1, sim.World.TileOut(sim.World.Grid.CellOf(at)));

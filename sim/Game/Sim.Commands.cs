@@ -1051,6 +1051,9 @@ namespace Hollowtide.Game
             int kind = Content.Tables.FindWall(c.Kind);
             if (kind < 0 || (Content.Tables.Walls[kind].Retired && World.Rules >= World.RulesOneWood)) return Result.Fail(Reasons.UnknownKind); // 15 Nov: plank walls are gone
             if (!LevelReached(Content.Tables.Walls[kind].Level)) return Result.Fail(Reasons.LockedAt(Content.Tables.Walls[kind].Level));
+            // 19 Nov night, rules 62 (Yassine: gates are not placed; a wall part is made a gate): a gate kind is not drawn, MakeGate makes one.
+            // A wall line over a belt still lays its gate there.
+            if (World.Rules >= World.RulesNoPlacedGates && Content.Tables.Walls[kind].BeltsCross) return Result.Fail("make_gate_instead");
             // The line skips buildings (they close it) and lays a gate over each belt it crosses.
             int gateKind = -1;
             for (int i = 0; i < Content.Tables.Walls.Count; i++) if (Content.Tables.Walls[i].BeltsCross) { gateKind = i; break; }

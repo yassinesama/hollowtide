@@ -229,6 +229,16 @@ namespace Hollowtide.Game
                         if (!apply) return HasHealth(c.Id) ? Result.Success : Result.Fail(Reasons.NoTarget);
                         return World.ForceHit(c.Id, c.Amount, false, events) ? Result.Success : Result.Fail(Reasons.NoTarget);
                     }
+                case DebugTutorialStep c:
+                    {
+                        // 19 Nov night (world: check one step without playing the guided game through): jump to the step with this id.
+                        if (tutorial == null || tutFinished) return Result.Fail(Reasons.NoTarget);
+                        int at = tutorial.Steps.FindIndex(x => x.Id == c.Step);
+                        if (at < 0) return Result.Fail(Reasons.NoTarget);
+                        if (!apply) return Result.Success;
+                        JumpToStep(at);
+                        return Result.Success;
+                    }
                 case DebugKill c:
                     if (!apply) return HasHealth(c.Id) ? Result.Success : Result.Fail(Reasons.NoTarget);
                     return World.ForceHit(c.Id, 0, true, events) ? Result.Success : Result.Fail(Reasons.NoTarget);

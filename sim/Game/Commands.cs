@@ -216,6 +216,8 @@ namespace Hollowtide.Game
     public record DebugHit(int Id, float Amount) : Command;
     /// <summary>11 Nov night, the parade check: a sure death for anything with an id, as if hit for all it has left; it dies the normal death next step. no_target when it is gone.</summary>
     public record DebugKill(int Id) : Command;
+    /// <summary>19 Nov night: a guided game jumps to the step with this id (tutorial.json steps[].id). Refused: no_target (no guided game, no such step).</summary>
+    public record DebugTutorialStep(string Step) : Command;
     /// <summary>13 Nov (world's parade): sets a unit on fire for Seconds, losing DamagePerSecond as a dragon's breath would (0: it burns without harm). CaughtFire is raised when it was not burning.</summary>
     public record DebugBurnUnit(int Id, float Seconds, float DamagePerSecond = 0) : Command;
     public record DebugHeroGodMode(bool On) : Command;

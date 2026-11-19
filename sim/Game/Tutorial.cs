@@ -396,6 +396,13 @@ namespace Hollowtide.Game
             }
         }
 
+        /// <summary>19 Nov night, DebugTutorialStep: the guided game goes on from this step, its counters fresh.</summary>
+        void JumpToStep(int at)
+        {
+            tutStep = at; tutHanded = 0; tutStallTicks = 0; tutDoneTicks = 0; tutWaitTicks = 0; tutButton = false; tutCounted = 0; tutSelected = false;
+            tutToggled = tutRecalled = tutCalled = tutReleased = false; tutFocus = null; tutLooks = 0; tutMetAtStart = false;
+        }
+
         /// <summary>The hero's unload landed. A step that waits for his wood at the core counts it here: events are for the screen and may drop.</summary>
         void TutorialHeardUnload(int item, int targetId)
         {
@@ -904,9 +911,11 @@ namespace Hollowtide.Game
                             break;
                         case "card":
                             if ((arg == "pause" && c is SetPaused) || (arg == "reinforce" && c is UpgradeBuilding) || (arg == "target" && c is SetTargetRule)) return null;
+                            if (arg == "makegate" && c is MakeGate) return null;   // 19 Nov night: the card's Make gate button (ui's token)
                             break;
                         // 16 Nov, the hero tutorial (T0, T1): walls by kind, the hero's weapon and recall, calling and releasing units, focus.
-                        case "wall": if ((c is PlaceWall pw && pw.Kind == arg) || (arg == "repair" && c is RepairWall)) return null; break;   // 17 Nov: "wall:repair", the Y tool
+                        case "wall": if ((c is PlaceWall pw && pw.Kind == arg) || (arg == "repair" && c is RepairWall) || (arg != null && arg.StartsWith("gate") && c is MakeGate)) return null; break;   // 17 Nov: "wall:repair", the Y tool; 19 Nov night: "wall:gate" now makes a gate from a wall (rules 62)
+                        case "gate": if (c is MakeGate || c is GateToWall) return null; break;   // 19 Nov night: "gate", make a gate of a wall part (or back)
                         case "units": if ((arg == "call" && (c is HeroCallUnits || c is CallUnits)) || (arg == "release" && c is HeroReleaseUnits)) return null; break;
                         case "unit": if (arg == "move" && (c is MoveUnits || c is AttackMove)) return null; break;   // 16 Nov: select a unit, then click where it goes
                         case "focus": if (c is SetFocus) return null; break;

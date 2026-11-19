@@ -5091,25 +5091,28 @@ namespace Hollowtide.World
                     {
                         hud.Select(tower);
                         for (int f = 0; f < 10; f++) yield return null;
-                        c1Locked = CardText();   // at his fire level, maybe locked
-                        Send(new DebugSetCoreLevel { level = 3 }, "level 3");   // content reinforceLevel 3
+                        // 19 Nov (design: one ladder, content's "tiers" with UpgradeTower; the old stone and iron Reinforce is gone from the
+                        // arrow tower): every tier content lists is climbed in order, each one a step, and no Reinforce offered.
+                        UiBuilding T() { foreach (var bb in hud.Game.State.buildings) if (bb.id == tower) return bb; return null; }
+                        foreach (var it in new[] { "wood", "plank", "block", "iron" }) Send(new DebugGive { item = it, count = 500 }, it);
                         yield return Ticks(2);
-                        for (int f = 0; f < 10; f++) yield return null;
                         c1 = CardText();
-                        Send(new UpgradeBuilding { id = tower }, "to stone");
-                        yield return Ticks(20 * 15);
-                        for (int f = 0; f < 10; f++) yield return null;
-                        c2 = CardText();
-                        Send(new UpgradeBuilding { id = tower }, "to iron");
-                        yield return Ticks(20 * 15);
-                        for (int f = 0; f < 10; f++) yield return null;
+                        int max = T()?.tierMax ?? -1, start = T()?.tier ?? -1; var steps = new List<int>();
+                        for (int k = 0; k < max && T() != null && T().tier < max; k++)
+                        {
+                            Send(new UpgradeTower { id = tower }, "tier up");
+                            for (float tw = Time.time; T() != null && T().tier == start + k && Time.time - tw < 20f; ) yield return null;
+                            steps.Add(T() != null && T().tier == start + k + 1 ? T().tier : -1);   // -1: this step did not take
+                        }
                         c3 = CardText();
+                        c2 = $"tiers {start} of {max}, climbed to {string.Join(", ", steps)}";
                         hud.Select(0);
                     }
                 }
-                string Up(string c) { int i = c.IndexOf("Reinforce to", System.StringComparison.OrdinalIgnoreCase); return i < 0 ? "nothing" : c.Substring(i, Mathf.Min(24, c.Length - i)); }
-                Check("a fresh tower's card offers stone, then iron, then nothing", Up(c1).Contains("stone") && Up(c2).Contains("iron") && Up(c3) == "nothing" && c3 != "no card",
-                      $"spot {(found ? spot.ToString() : "none")}, tower {tower}; at his fire level: {Up(c1Locked)}; fresh: {Up(c1)}; after one: {Up(c2)}; after two: {Up(c3)}");
+                bool reinforce = c1.IndexOf("Reinforce to", System.StringComparison.OrdinalIgnoreCase) >= 0 || c3.IndexOf("Reinforce to", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                bool climbed = tower != 0 && !c2.Contains("-1") && !c2.StartsWith("-");
+                Check("a fresh arrow tower climbs content's tiers one by one, no Reinforce offered", tower != 0 && climbed && !reinforce,
+                      $"spot {(found ? spot.ToString() : "none")}, tower {tower}; {c2}; Reinforce offered {reinforce}");
             }
 
             // 18 Nov (Yassine: paused with Space, the belts still moved): paused through the same button, nothing the game draws moves

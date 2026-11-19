@@ -1511,3 +1511,16 @@ The camera moves only when he moves it or asks. Hero portrait top left: click se
 - 2026-11-19 (afternoon, playing) Teach repair after the first night: repair the damage if there is any.
 - 2026-11-19 (afternoon, playing) Abbey map: the ground to the left (west) of the first south wall is all blocked; it must be open so he can build on that side too, with a small forest there. He will also draw what he wants in the map designer page.
 - 2026-11-19 (afternoon) His map drawing is an idea, not a blueprint: make it sensible and natural looking. The aim is more places for towers, so the monsters can be pushed harder.
+- 2026-11-19 (afternoon) Menu music: F2, Willow and the Light (Kevin MacLeod).
+- 2026-11-19 (afternoon) His complaint: the new bat lost what the old bat had (flying over rock), "why are we rebuilding the same things over and over". Rule: one shared path for every enemy whatever draws its body (height over rock, click box, bars, circle, body, cleanup), with one check over all kinds.
+- 2026-11-19 (13:11, playing) A belt cannot teleport resources across a height change. A belt handles at most a small height (about the bridge level); more would need an elevator, not now: just do not route belts that way. The start set belt crosses the new raised ground and drops to the tower: wrong. He will build the start he wants in his game; his buildings as he placed them become the new start set.
+- 2026-11-19 (playing) The ghost on a slope is still wrong. Fix it.
+- 2026-11-19 (playing) The first day quest list is ugly and tells everything at once. New opening: one step at a time, in the new card design (not the old list). No day timer on the very first day. Steps: (1) the tower needs wood to shoot, shown with the wood icon (hover like every other icon), not the word; (2) show the existing lumber camp that collects wood and ask to click it to see its card; (3) we need more wood to grow the base: propose 3 spots, highlighted in gold, where a lumber camp could go (maybe more starting wood so the first 2 camps and their belts can be built at once); (4) click, drag and drop to the base while drawing the belt path; belts can cross.
+- 2026-11-19 (playing) The night must not start until the player has things in place: no opening night, the first night comes when the opening steps are done.
+- 2026-11-19 (playing) Arrow towers are quite useless next to the others: improve them, shoot faster and a little stronger.
+- 2026-11-19 (playing) The new west plateau: a continuous border, no bumps, so it is easier to build on.
+- 2026-11-19 (playing) Remove every decorative fir (sapin). Remove the small rocks on the floor that pave the path and ring the mountains; make it extra space instead. Any new decoration must be something else, not those.
+- 2026-11-19 (playing) Make the volley tower zone slightly smaller.
+- 2026-11-19 (playing) More woods (real trees) on the right plateau, some on the middle one, and more on the left one too.
+- 2026-11-19 (playing) Night 1: only 1 dog (hound), so a beginner can kill it.
+- 2026-11-19 (playing) The start he wants: the starting tower on the plateau, near the gate, fed with wood by a lumber camp. One lumber camp feeds through an overflow to storage, and one lumber camp only feeds the tower, so it goes inactive when the tower is full.

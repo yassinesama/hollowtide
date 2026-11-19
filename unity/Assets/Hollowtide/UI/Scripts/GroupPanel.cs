@@ -11,10 +11,10 @@ namespace Hollowtide.UI
     // Reinforce, Take down for buildings and walls; Call and Move for units.
     public class GroupPanel
     {
-        public enum Act { Restore, Repair, Rebuild, Reinforce, TakeDown, Call, Move, Dismiss, Copy, Relocate }
+        public enum Act { Restore, Repair, Rebuild, Reinforce, TierUp, TakeDown, Call, Move, Dismiss, Copy, Relocate }
         static readonly (Act act, string verb)[] Acts =
         {
-            (Act.Restore, "Restore"), (Act.Reinforce, "Reinforce"),   // repairs the hurt and rebuilds the ruins in one press (18 Nov)
+            (Act.Restore, "Restore"), (Act.Reinforce, "Reinforce"), (Act.TierUp, "Upgrade"),   // Restore repairs the hurt and rebuilds the ruins in one press (18 Nov); Upgrade a tower tier each (19 Nov)
             (Act.TakeDown, "Take down"), (Act.Call, "Call"), (Act.Move, "Move"), (Act.Dismiss, "Dismiss"),
             (Act.Copy, "Copy (Cmd/Ctrl C)"), (Act.Relocate, "Move buildings"),   // 14 Nov, Yassine: move and copy a group
         };
@@ -129,6 +129,7 @@ namespace Hollowtide.UI
                 case Act.Reinforce: return CardKeyPlan.Upgrade;
                 case Act.TakeDown: return CardKeyPlan.TakeDown;
                 case Act.Relocate: return CardKeyPlan.Edit;
+                case Act.TierUp: return CardKeyPlan.TierUp;
             }
             return null;   // the unit orders (call, move, dismiss) and copy keep their own keys
         }
@@ -275,6 +276,8 @@ namespace Hollowtide.UI
                 if (act == Act.Rebuild && ruin) list.Add((new Rebuild { id = b.id }, b.pos));
                 else if (act == Act.Repair && !ruin && b.maxHp > 0 && b.hp < b.maxHp - 0.5f) list.Add((new RepairBuilding { id = b.id }, b.pos));   // sim 0edd38ca
                 else if (act == Act.Reinforce && !ruin && TowerLevelPlan.Level(b.level, b.stone) < 3 && HasUpgrade(b)) list.Add((new UpgradeBuilding { id = b.id }, b.pos));
+                // Every tower that has a tier above (sim: each pays in turn until one says not_enough).
+                else if (act == Act.TierUp && !ruin && b.tierMax > 0 && b.tier < b.tierMax) list.Add((new UpgradeTower { id = b.id }, b.pos));
                 else if (act == Act.TakeDown) list.Add((new Remove { id = b.id }, b.pos));
             }
             if (unitIds.Count > 0 && act == Act.Call) { var c = new CallUnits(); c.ids.AddRange(unitIds); list.Add((c, unitsAt)); }

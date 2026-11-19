@@ -14,7 +14,8 @@ namespace Hollowtide.UI
         // R is Restore (18 Nov, Yassine: "easier when you are in a rush during the night"): one press repairs what is hurt and
         // rebuilds what is a ruin, on one thing or a group. Y is free.
         public const string Edit = "E", TakeDown = BarKeyMap.TakeDownKey, Restore = "R", Rebuild = Restore, Upgrade = "U", Pause = "P",
-            Keep = "K", Pick = "G", Find = "F", Attack = BarKeyMap.AttackMoveKey, Gate = "L";   // Open / Close on a belt gate (O is the bar's combiner, so L)
+            Keep = "K", Pick = "G", Find = "F", Attack = BarKeyMap.AttackMoveKey, Gate = "L",
+            TierUp = "Y";   // a tower's Upgrade, a tier up (19 Nov; U is its Reinforce)   // Open / Close on a belt gate (O is the bar's combiner, so L)
         // The hero's keys work everywhere already; his buttons only show them.
         public const string Weapon = "Tab", Call = "C", LetGo = "V", Recall = "Shift+H";
 
@@ -22,7 +23,7 @@ namespace Hollowtide.UI
         public static readonly Dictionary<string, List<string>> Cards = new Dictionary<string, List<string>>
         {
             ["building"] = new List<string> { Edit, TakeDown, Keep, Pause, Find, Pick, Rebuild },
-            ["tower"] = new List<string> { Edit, TakeDown, Keep, Upgrade, Rebuild },
+            ["tower"] = new List<string> { Edit, TakeDown, Keep, Upgrade, Rebuild, TierUp },
             ["wall"] = new List<string> { TakeDown, Restore, Upgrade },
             ["base"] = new List<string> { Upgrade },
             ["unit"] = new List<string> { TakeDown },

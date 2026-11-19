@@ -67,6 +67,10 @@ namespace Hollowtide.UI
         // range shrugs this ammo off) or "TooClose" (an enemy inside its least range). Null or "None": it is not.
         public string holdFire;
         public int arrows = -1, tips = -1, arrowsMax = 100, tipsMax = 100;   // old: unread, go when the bridge stops filling them
+        // A tower's tiers (19 Nov, sim 0996268c BuildingTier and its next numbers): tier now (0 its own), the top tier (0: it has none,
+        // no Upgrade shows), and what the next tier multiplies: shots, damage a shot, and the next full health (0 unchanged).
+        public int tier, tierMax;
+        public float nextRateScale = 1f, nextDamageScale = 1f, nextHp;
         // Upgraded to stone: double health. upgradeCost is what the upgrade would cost now (empty: none).
         public bool stone;
         public bool endBeside;   // an open belt end beside it holds what it takes but runs along it, feeding nothing (sim 07c32a9d)
@@ -537,6 +541,7 @@ namespace Hollowtide.UI
     // end at pos, and its far end links like any belt end (the sim's PlaceBeltPiece).
     // Upgrade a placed building to stone (double health); refusals no_stone, already_stone.
     public sealed class UpgradeBuilding : UiCommand { public int id; }
+    public sealed class UpgradeTower : UiCommand { public int id; }   // 19 Nov, sim 0996268c: a tower one tier up, paid from the pile
     public sealed class PlaceBeltPiece : UiCommand { public Vector2 pos; public int toSide; public string kind; }   // kind as PlaceBelt
     // Edit mode: pick a placed building up and drop it elsewhere, turned (the sim's Move).
     public sealed class MoveBuilding : UiCommand { public int id; public Vector2 pos; public int rotation; }

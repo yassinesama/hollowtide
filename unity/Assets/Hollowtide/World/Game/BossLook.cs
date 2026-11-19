@@ -44,6 +44,7 @@ namespace Hollowtide.World
             public float CartRolled;
             // 15 Nov: a kind drawn with another kind's file (the ember drake on the bone dragon): its scale and its own colour.
             public float Scale = 1f;
+            public float SeatLift;   // 19 Nov (enemykinds: the colossus's feet 0.6 m under the ground): raised so its lowest part meets the ground
             public Color Own = Color.white;
             public string KindName;
             public byte Form;   // 16 Nov: 0 day, 1 night, 2 full moon, 3 blood moon
@@ -133,7 +134,7 @@ namespace Hollowtide.World
                 b.Walked += moved;
                 // A breath or a headbutt turns the whole body to it for its moment; otherwise the sim's facing.
                 var turn = t < b.FaceUntil ? Quaternion.Euler(0f, b.FaceYaw, 0f) : WorldKit.Facing(face);
-                b.Go.transform.SetPositionAndRotation(at, turn);
+                b.Go.transform.SetPositionAndRotation(at + Vector3.up * b.SeatLift, turn);
                 // 16 Nov, monster forms (sim 6e91c9a): the sim's draw scale on the boss's own scale; the form for its colour (Tint).
                 float formSize = s < c.Size.Length && c.Size[s] > 0f ? c.Size[s] : 1f;
                 b.Form = s < c.Form.Length ? c.Form[s] : (byte)0;
@@ -562,6 +563,10 @@ namespace Hollowtide.World
                 }
             if (file == "skull_colossus")
             {
+                // Its parts reach under its root in the file: measured once at rest, the whole body raised by that much.
+                var rest = Hollowtide.Bridge.BodyPicks.Of(b.Go.transform);
+                if (rest.HasValue) b.SeatLift = Mathf.Max(0f, b.Go.transform.position.y - rest.Value.min.y);
+                Debug.Log($"boss look: skull_colossus raised {b.SeatLift:0.00} m so its feet meet the ground");
                 var r = b.Go.transform;
                 b.Crystal = Oak.Find(r, "skull_colossus_crystal");
                 b.LegFl = Oak.Find(r, "skull_colossus_leg_fl"); b.LegFr = Oak.Find(r, "skull_colossus_leg_fr");

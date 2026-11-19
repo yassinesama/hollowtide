@@ -41,6 +41,7 @@ namespace Hollowtide.UI
             ["no_target"] = "Nothing to aim at there",
             // Make gate (sim c1a1efcd, 19 Nov).
             ["already_a_gate"] = "That is already a gate",
+            ["make_gate_instead"] = "Gates are not placed: click a piece of your wall and press Make gate",
             ["no_gate_for_this_wall"] = "This wall has no gate of its own",
             ["too_short"] = "A gate needs a long enough straight run of this wall: not at a corner, an end or a ruin",   // its width is content's, not typed here
             ["cannot_hit_air"] = "They cannot hit a flyer",

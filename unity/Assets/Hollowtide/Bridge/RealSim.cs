@@ -100,6 +100,7 @@ namespace Hollowtide.Bridge
         }
 
         // 19 Nov (the dragon to content's size): a kind's body radius in metres (content "size" / 2), 0 for an unknown kind.
+        public bool ThrowsJunk(int kind) => kind >= 0 && kind < sim.Content.Tables.Enemies.Count && sim.Content.Tables.Enemies[kind].JunkItem >= 0;   // rules 86
         public float EnemyRadius(int kind) => kind >= 0 && kind < sim.Content.Tables.Enemies.Count ? sim.Content.Tables.Enemies[kind].Radius : 0f;
 
         public EnemyAnswer EnemyKindCardOf(int kind)

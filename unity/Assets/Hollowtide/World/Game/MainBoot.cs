@@ -197,6 +197,7 @@ namespace Hollowtide.World
                 hud.PickGround = WorldKit.PickGround;   // clicks, ghosts and placements on the plateaus land where pointed (11 Nov)
                 Ghost.HeightAt = p => Ground.At(p.x, p.y);   // what ui draws on the ground stands on the plateaus too (a grid read)
                 Ghost.FootAt = (p, half) => Ground.Footprint(p.x, p.y, half);
+                SoundPlayer.JunkKind = k => (runner?.Sim as RealSim)?.ThrowsJunk(k) ?? false;
                 BossLook.KindRadius = k => (runner?.Sim as RealSim)?.EnemyRadius(k) ?? 0f;
                 UiGameBridge.Pose = () => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; return r == null ? null : $"focus x {r.Focus.x:0.0} z {r.Focus.z:0.0}, yaw {r.Yaw:0}, distance {r.Distance:0.0}"; };
                 UiGameBridge.LookAt = p => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; if (r != null) r.Jump(WorldKit.ToWorld(p.x, p.y), r.Distance); };

@@ -172,7 +172,7 @@ namespace Hollowtide.World
                 // A building's stone (Material 1) is read from the last tick's rows: a broken one is gone from this one.
                 int stone = (e.Type == EventTypes.BuildingDamaged || e.Type == EventTypes.BuildingDestroyed) && stoneIds.Contains(e.Id) ? 2 : 0;
                 int detail = e.Type == EventTypes.ShotFired || e.Type == EventTypes.ProjectileLanded || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.HeroGathered
-                    || e.Type == EventTypes.FireArrow || e.Type == EventTypes.ShieldBurnt || e.Type == EventTypes.BossSpecial || e.Type == EventTypes.TowerDry || e.Type == 149 || e.Type == 150 ? e.Kind
+                    || e.Type == EventTypes.FireArrow || e.Type == EventTypes.ShieldBurnt || e.Type == EventTypes.BossSpecial || e.Type == EventTypes.TowerDry || e.Type == 149 || e.Type == 150 || e.Type == 151 ? e.Kind
                     : e.Type == EventTypes.Died ? (e.Other == 2 ? -2 : e.Kind)
                     : e.Type == EventTypes.Hit ? HitDetail(e.Id, e.Kind, s.HearthId)
                     : e.Type == EventTypes.WaveStarted ? (e.Kind >= 0 ? BossBase + e.Kind : -5)
@@ -227,6 +227,7 @@ namespace Hollowtide.World
                 if (l.Near == "hearthfire") want = l.Volume * NearLoop(s.HearthX, s.HearthY) * (0.7f + 0.15f * s.HearthLevel);
                 else if (l.Near == "belt") want = l.Volume * (s.BeltItemCount > 0 ? NearestBelt(s) : 0f);
                 else if (l.Near == "burning") want = l.Volume * (s.BurnCount > 0 ? NearestBurning(s) : 0f);
+                else if (l.Near == "junk_thrower") want = l.Volume * NearestJunkThrower(s, sim);   // the Bone Clogger's chatter (sound 19 Nov)
                 else if (l.Near != null && l.Near.StartsWith("working:")) want = l.Volume * NearestWorking(s, sim, l.Near.Substring(8)) * WorkingSoft;
                 else if (l.Near != null) want = 0f;   // tower loops wait for a tower look that says it is fed
                 else want = l == music || l == bed ? l.Volume : 0f;
@@ -472,6 +473,16 @@ namespace Hollowtide.World
         }
 
         // The nearest thing on fire (State.Burning), the same falloff as the belts.
+        // The nearest live enemy whose kind throws junk (content's JunkItem), as near "burning" reads its fires.
+        float NearestJunkThrower(RenderSnapshot s, ISimSource sim)
+        {
+            if (JunkKind == null) return 0f;
+            float best = 0f; var en = s.Enemies;
+            for (int i = 0; i < en.High; i++) if (en.Alive[i] && JunkKind(en.Kind[i])) best = Mathf.Max(best, NearLoop(en.X[i], en.Y[i]));
+            return best * best;
+        }
+        public static System.Func<int, bool> JunkKind;   // RealSim.ThrowsJunk
+
         float NearestBurning(RenderSnapshot s)
         {
             float best = 0f;
@@ -569,6 +580,7 @@ namespace Hollowtide.World
             // 10 Nov: FireArrow.<enemy>, ShieldBurnt.<enemy>, BossSpecial.<boss>, TowerDry.<tower kind>, each falling back to the bare name.
             else if (type == EventTypes.FireArrow || type == EventTypes.ShieldBurnt || type == EventTypes.BossSpecial) extra = Name(sim.EnemyNames, detail);
             else if (type == EventTypes.TowerDry) extra = Name(sim.BuildingNames, detail);
+            else if (type == 151) extra = Name(sim.BuildingNames, detail);   // TowerUpgraded.<building>, else the plain row (sound, 19 Nov)
             else if (type == EventTypes.WallDestroyed && detail == 1) extra = "burnt";
             else if (type == EventTypes.BuildingDestroyed)
             {

@@ -945,6 +945,7 @@ namespace Hollowtide.Game
             g.BowShot = new ShotKind { Projectile = arrow, Damage = g.Hero.BowDamage, ShotsPerSecond = g.Hero.BowShotsPerSecond, DamageKind = g.Hero.BowDamageKind, ProjectileSpeed = Speed("arrow", h) };
             g.SwordShot = new ShotKind { Projectile = -1, Damage = g.Hero.SwordDamage, ShotsPerSecond = g.Hero.SwordHitsPerSecond, DamageKind = g.Hero.SwordDamageKind, ConeDegrees = g.Hero.SwordArcDegrees, Swing = g.Hero.SwordArcDegrees > 0 };
             g.BowShot.Vs = g.SwordShot.Vs = Vs(t, h["vs"], null);   // rules 58
+            g.SwordShot.Vs = Vs(t, h["swordVs"], g.BowShot.Vs);      // 19 Nov night (content: the axe kills a catapult in two blows, the bow does not): the sword's own, else "vs"
             g.HeroUnitKind = t.Units.Count;
             t.Units.Add(new UnitKind { Name = "hero", Hp = g.Hero.Hp, Speed = g.Hero.Speed, Range = g.Hero.BowRange, HitsAir = true, Shot = g.BowShot });
 

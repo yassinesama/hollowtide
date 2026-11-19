@@ -1327,6 +1327,10 @@ namespace Hollowtide.Core
                         if (Rules >= RulesArcherWalls && k.AttackRange > MeleeRange && !k.Ethereal && !k.AttacksNothing && !onSoil)
                         {
                             int far = WallOnRoad(k, field, c, next, pos, k.AttackRange + k.Radius);
+                            // 18 Nov, rules 46 (his abbey run 23:06: archers shot a stone gate all night from ten metres): a wall it cannot burn
+                            // is not shot from afar. It walks up to it, so the towers and buildings behind come into reach (ShooterPick above);
+                            // only standing at it with nothing else to shoot does it fall back to the wall (the blocker below).
+                            if (far != 0 && Rules >= RulesArcherBurnOnly && Shooter(k) && !WallBurns(far)) far = 0;
                             if (far != 0 && far != e.ignoreUnit[s] && CanHurt(s, k, far)) { AttackBlocker(s, k, far, events); continue; }
                         }
                         int bl = ThingAhead(k, c, next);
@@ -1356,6 +1360,9 @@ namespace Hollowtide.Core
                 MoveEnemy(s, k, pos, dir, step, events);
             }
         }
+
+        /// <summary>This wall or gate piece burns (wood, plank); false for stone, Ironbound, or one already gone.</summary>
+        bool WallBurns(int wallId) => Walls.TryResolve(wallId, out int ws) && Tables.Walls[Walls.items[ws].Kind].Burns;
 
         /// <summary>17 Nov, rules 21: the first wall piece on this kind's road from cell c (next its next cell) whose crossing is within range of pos; 0: none (or something else blocks first).</summary>
         int WallOnRoad(EnemyKind k, FlowField field, int c, int next, Vec2 pos, float range)

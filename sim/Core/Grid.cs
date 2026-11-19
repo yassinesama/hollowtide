@@ -541,6 +541,10 @@ namespace Hollowtide.Core
         public float CostPerHp = 2f;
         /// <summary>The same for a wall or a building on the way. 0: they are not there as far as the road goes, the walker just breaks what it meets.</summary>
         public float WallCostPerHp = 0f;
+        /// <summary>18 Nov, rules 46: a multiplier on one wall's cost by its id (null: 1). The shooters' road makes walls their arrows cannot burn dear.</summary>
+        [NotSaved] public Func<int, float> WallScale;
+
+        int WallStep(int a, int b, int wallHp) => wallHp <= 0 ? 0 : WallScale == null ? (int)(wallHp * WallCostPerHp) : (int)(wallHp * WallCostPerHp * WallScale(grid.WallBetween(a, b)));
 
         public void Build(Vec2 goalMin, Vec2 goalMax, int ignoreBlockerId, bool lakesFrozen)
         {
@@ -613,7 +617,7 @@ namespace Hollowtide.Core
                     if (Swim == 2 && !grid.Swimmable(nc)) step *= LandStepScale; // an eel keeps to the water
                     // The cost of leaving the neighbour into this cell is paid on the neighbour's own blocker.
                     if (!solidMode && blk[nc] != 0 && blk[nc] != ignoreBlockerId) step += (int)(blkCost[nc] * (Ids.Kind(blk[nc]) == Ids.KindBuilding ? WallCostPerHp : CostPerHp));
-                    step += (int)(wallHp * WallCostPerHp);
+                    step += WallStep(nc, cell, wallHp);
                     int nd = cost + step;
                     if (nd < dist[nc])
                     {
@@ -639,7 +643,7 @@ namespace Hollowtide.Core
                         if (dist[nc] == Unreachable) continue;
                         int wallHp = walled[c] || walled[nc] ? grid.StepWallCost(c, nc, solidMode) : 0;
                         if (wallHp < 0) continue;
-                        int via = dist[nc] + (int)(wallHp * WallCostPerHp); // for a kind that weighs walls, one on the way counts as the time to break it
+                        int via = dist[nc] + WallStep(c, nc, wallHp); // for a kind that weighs walls, one on the way counts as the time to break it
                         if (via >= best) continue;
                         if (levelEdge[c] && Cliff(c, nc)) continue;
                         if ((d & 1) == 1)

@@ -547,6 +547,11 @@ namespace Hollowtide.Core
 
         bool[] classDirty = new bool[0];
 
+        /// <summary>18 Nov, rules 46: how much dearer a wall that does not burn is on a shooter's road: dear enough that any way round wins.</summary>
+        public const float ShooterFireproofScale = 100f;
+        [NotSaved] Func<int, float> shooterWallScale;
+        float ShooterWallScale(int wallId) => Walls.TryResolve(wallId, out int ws) && !Tables.Walls[Walls.items[ws].Kind].Burns ? ShooterFireproofScale : 1f;
+
         /// <summary>Builds this class's road now if it is stale (and the point walkers' road a wide class falls back on).</summary>
         void BuildClass(int i)
         {
@@ -560,6 +565,10 @@ namespace Hollowtide.Core
             f.CostPerHp = i == ghostClass ? 0f : Tables.BlockerCostPerHp >= 0 ? Tables.BlockerCostPerHp : classCostPerHp[i];
             bool shooters = ShooterClass(i);   // 18 Nov, rules 33 (his abbey run 00:59): archers' road crossed a wooden line a metre from its open end
             f.WallCostPerHp = classSeeksWeakSpot[i] || WalkersWeighWalls || (classCharger[i] && !shooters && Rules >= RulesOxRoute) || (shooters && Rules >= RulesShooterPath) ? f.CostPerHp : 0f;
+            // 18 Nov, rules 46 (Yassine via design, his abbey run 23:06: archers shooting stone and Ironbound all night): a shooter's road goes
+            // round any wall its arrows cannot burn whenever there is a way round; only with none does it cross one (and shoot it, WallOnRoad).
+            if (shooterWallScale == null) shooterWallScale = ShooterWallScale;
+            f.WallScale = shooters && Rules >= RulesArcherBurnOnly ? shooterWallScale : null;
             long t = Profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             if (f.Swim == 2 && LandingCell >= 0)
             {

@@ -489,6 +489,7 @@ namespace Hollowtide.Game
                     {
                         bool toOneWood = World.Rules < World.RulesOneWood;
                         World.Rules = World.RulesNow;
+                        World.MarkFlowDirty();   // 18 Nov: rules 46 changes the shooters' road
                         if (toOneWood) ToOneWood();
                     }
                     return Result.Success;

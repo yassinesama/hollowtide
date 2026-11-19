@@ -30,6 +30,12 @@ namespace Hollowtide.UI
         readonly System.Collections.Generic.List<GameObject> replayLines = new System.Collections.Generic.List<GameObject>();
         public System.Action<string> OnReplay;   // start this replay (the game loads it, then the menu closes)
         readonly Image shade, loadFill;
+        // The still picture behind the start menu (19 Nov, Yassine: "it should just be an image, a screen static", no map under
+        // it). The world sets Backdrop before the menu shows; else Resources/Menu/backdrop; else the dark ground alone.
+        public static Texture2D Backdrop;
+        readonly RawImage picture;
+        readonly AspectRatioFitter pictureFit;
+        public bool PictureShown => picture != null && picture.gameObject.activeSelf && picture.texture != null;   // shots
         readonly Text loadWords, testsHead;
         readonly Button continueButton, abbeyButton, guidedButton, campaignButton, endlessButton;
         readonly Text abbeyLine, guidedLine, campaignLine, normalHead, replayHead;
@@ -59,6 +65,16 @@ namespace Hollowtide.UI
             holder.raycastTarget = true;
             root = holder.rectTransform;
             root.Fill();
+            // The picture fills the screen, cut rather than stretched, under the shade that darkens it.
+            var frameRect = UiKit.Rect("picture frame", root).Fill();
+            frameRect.gameObject.AddComponent<RectMask2D>();
+            picture = new GameObject("picture", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+            picture.transform.SetParent(frameRect, false);
+            picture.rectTransform.anchorMin = picture.rectTransform.anchorMax = picture.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            picture.raycastTarget = false;
+            pictureFit = picture.gameObject.AddComponent<AspectRatioFitter>();
+            pictureFit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            picture.gameObject.SetActive(false);
             shade = UiKit.Image("backdrop", root, new Color(0.02f, 0.02f, 0.05f, 0.78f));
             shade.rectTransform.Fill();
             shade.raycastTarget = true;
@@ -386,8 +402,12 @@ namespace Hollowtide.UI
             onPause(true);
             root.SetAsLastSibling();
             root.gameObject.SetActive(true);
-            // Nothing loaded yet: a solid screen, not a dim view of a world that is not there.
-            shade.color = new Color(0.03f, 0.03f, 0.06f, 1f);   // a dark ground, map or not (the HUD is hidden too)
+            // Nothing loaded: the still picture darkened a little so the menu reads, else a solid dark ground (the HUD is hidden too).
+            var tex = Backdrop != null ? Backdrop : Resources.Load<Texture2D>("Menu/backdrop");
+            picture.texture = tex;
+            picture.gameObject.SetActive(tex != null);
+            if (tex != null) pictureFit.aspectRatio = tex.height > 0 ? (float)tex.width / tex.height : 16f / 9f;
+            shade.color = tex != null ? new Color(0.03f, 0.03f, 0.06f, 0.45f) : new Color(0.03f, 0.03f, 0.06f, 1f);
             question.gameObject.SetActive(false);
             resume.gameObject.SetActive(false);
             credits.gameObject.SetActive(false);

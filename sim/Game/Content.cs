@@ -799,6 +799,7 @@ namespace Hollowtide.Game
                 k.DomeRadius = Len(e, "domeRadiusTiles", 0); k.DomeCapacity = J.I(e, "domeCapacity", 0); k.DomeGather = Len(e, "domeGatherTiles", 0);
                 if (k.DomeGather <= 0) k.DomeGather = k.DomeRadius * 3f;
                 k.PileClimbs = J.B(e, "pileClimbs", false); k.ClimbSeconds = J.F(e, "climbSeconds", 1f);
+                k.BlastRadius = Len(e, "blastRadiusTiles", 0); k.BlastDamage = J.F(e, "blastDamage", 0); k.BlastWallDamage = J.F(e, "blastWallDamage", 0); k.FuseSeconds = J.F(e, "fuseSeconds", 1f);
                 // A ranged enemy's own arrow (feel, 8 Nov): "projectile", or boneArrow for one that shoots over walls.
                 string own = J.S(e, "projectile") ?? (J.B(e, "shootsOverWalls", false) ? "boneArrow" : null);
                 if (own != null)

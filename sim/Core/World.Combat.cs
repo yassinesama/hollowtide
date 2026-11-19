@@ -1852,6 +1852,7 @@ namespace Hollowtide.Core
         bool ReadyToStrike(int s, EnemyKind k, Vec2 target, EventBuffer events)
         {
             if (Enemies.attackCooldown[s] > 0) return false;
+            if (LightFuse(s, k, events)) return false;   // rules 54: the exploder lights its fuse instead of striking
             if (k.WindupSeconds <= 0) return true;
             if (Enemies.windup[s] <= 0)
             {
@@ -2929,8 +2930,9 @@ namespace Hollowtide.Core
             {
                 if (!e.IsAlive(s) || e.hp[s] > 0) continue;
                 Stats.EnemiesKilled++;
+                bool blew = BlastOnDeath(s, events);   // rules 54: killed with its fuse burning, it blows up; blown up, it leaves no body
                 events.Add(CoreEvents.Died, e.IdOf(s), e.kind[s], 1, 0, new Vec2(e.x[s], e.y[s]));
-                LeaveCorpse(s);
+                if (!blew) LeaveCorpse(s);
                 LeaveKin(s, events);
                 OnEnemyDied?.Invoke(e.IdOf(s), e.kind[s], e.tag[s]);
                 e.slots.Free(s);

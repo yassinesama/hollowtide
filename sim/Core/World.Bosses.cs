@@ -19,6 +19,7 @@ namespace Hollowtide.Core
         {
             var e = Enemies;
             float dt = SimTime.Dt;
+            if (k.BlastRadius > 0 && StepFuse(s, k, events)) return true;   // rules 54: the fuse burning, it stands
             if (e.leapLeft[s] > 0)
             {
                 e.leapLeft[s] -= dt;

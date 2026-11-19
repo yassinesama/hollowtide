@@ -189,6 +189,12 @@ namespace Hollowtide.Core
         /// <summary>19 Nov, rules 52: building kinds (Tables.Buildings indexes) a shooter takes first when one is in reach ("prefers": ["ballista_mast"]); null none.</summary>
         [SaveAdded(23)] public int[] Prefers;
         /// <summary>
+        /// 19 Nov, rules 54 (the exploder): at its target it lights a fuse of FuseSeconds ("fuseSeconds") instead of striking, then blows up:
+        /// BlastDamage ("blastDamage") to buildings, belts and units and BlastWallDamage ("blastWallDamage") to walls within BlastRadius metres
+        /// ("blastRadiusTiles"). 0 radius: no blast.
+        /// </summary>
+        [SaveAdded(23)] public float BlastRadius, BlastDamage, BlastWallDamage, FuseSeconds = 1f;
+        /// <summary>
         /// The dive (the carrion kite, 8 Nov): every DiveEverySeconds, a belt (DiveBelts) or maker (DiveRefiners) within DiveReach loses up to DiveTakes
         /// items (ItemLost each). 0 seconds: no dive. A diver with no target of its own flies to the nearest maker.
         /// </summary>

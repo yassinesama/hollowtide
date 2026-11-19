@@ -289,6 +289,8 @@ namespace Hollowtide.Core
         public const int DomeDown = 69;          // Id the enemy that held it (gone or its shield burnt), Kind its kind, Pos where it stood: everyone in it is in the open again
         public const int Sheltered = 70;         // Id the enemy now sheltering, Kind its kind, Other the dome's holder, Pos where it stands: it walks in the dome from now on
         public const int Unsheltered = 71;       // Id the enemy, Kind its kind, Other the dome's holder, Pos where it stands: out of that dome (the dome went down, or it died)
+        public const int FuseLit = 73;           // 19 Nov, rules 54: Id the exploder, Kind its kind, Amount the fuse in seconds, Pos where it stands: it reached its target (its laugh)
+        public const int Exploded = 74;          // Id the exploder, Kind its kind, Amount the blast radius in metres, Pos the blast: it blew up and is gone this tick (no body)
         public const int PileFormed = 72;        // 19 Nov, rules 51: Id the wall piece, Kind its wall kind, Other the first to climb, Amount how many press on it, Pos the spot on the piece: the pile is high enough, the next ones climb over (each raises EnemyLeapt)
         public const int RuinCleared = 67;     // 18 Nov, rules 40: Id the ruin (the fallen piece's id), Kind its wall kind, Pos its middle: taken down
         public const int RuinRestored = 66;      // 18 Nov, rules 40: Id the new piece, Kind its wall kind, Other the ruin's id, Pos its middle: built up again

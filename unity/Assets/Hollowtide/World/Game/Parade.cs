@@ -990,11 +990,20 @@ namespace Hollowtide.World
             }
             WorldGame.EventSeen -= OnSeen;
             float dmg = 0f; int kills = 0; foreach (var c in hud.Game.State.towerCounts) { dmg += c.damage; kills += c.kills; }
+            float laneDmg = 0f; foreach (var c in hud.Game.State.laneCounts) laneDmg += c.damage;
+            // The ammo picker (endless ammo): the tower set to stone arrows, then read back.
+            int towerId = 0; foreach (var b in hud.Game.State.buildings) if (b.kind == "arrow_tower" && Vector2.Distance(b.pos, spot) < 1.5f) towerId = b.id;
+            string ammoBefore = null, ammoAfter = null, ammoWhy = null;
+            foreach (var b in hud.Game.State.buildings) if (b.id == towerId) ammoBefore = b.chosenAmmo;
+            if (towerId != 0) { ui.Send(new SetTowerAmmo { id = towerId, item = "stone_arrow" }, r => ammoWhy = r.ok ? "ok" : r.reason); yield return WaitFor(() => ammoWhy != null, 5f); yield return new WaitForSeconds(1f); }
+            foreach (var b in hud.Game.State.buildings) if (b.id == towerId) ammoAfter = b.chosenAmmo;
             int walking = 0; for (int s = 0; s < Cur.Enemies.High; s++) if (Cur.Enemies.Alive[s]) walking++;
             Debug.Log($"parade {scene}: {lanes} lanes ({uiLanes} for ui), bare {bare}, {rocksDrawn} rock renderers, tower at {spot} ({found}), {spawned} spawned, {left} left at the east end, {walking} walking now, tower damage {dmg:0} kills {kills}; frames average {sum / Mathf.Max(1, n):0.0} ms, worst {worst:0.0} ms over {n}");
             Check("the Range loads bare: lanes known to ui, no mountain or rock drawn", lanes > 0 && uiLanes == lanes && bare && rocksDrawn == 0, $"{lanes} lanes, ui {uiLanes}, bare {bare}, rock renderers {rocksDrawn}");
             Check("every lane spawns and its monsters leave at the east end", spawned >= lanes && left > 0, $"{spawned} spawned for {lanes} lanes, {left} left");
-            Check("a tower on the first strip shoots and is counted", found && dmg > 0f, $"tower {(found ? spot.ToString() : "not placed")}, damage {dmg:0}, kills {kills}");
+            Check("a tower on the first strip shoots and is counted, and the lane totals move", found && dmg > 0f && laneDmg > 0f, $"tower {(found ? spot.ToString() : "not placed")}, damage {dmg:0}, kills {kills}, lanes' damage {laneDmg:0}");
+            Check("the ammo picker changes what the tower fires", ammoWhy == "ok" && ammoAfter == "stone_arrow", $"before {ammoBefore ?? "auto"}, set stone_arrow: {ammoWhy}, after {ammoAfter ?? "auto"}");
+            Check("endless ammo on the Range", hud.Game.State.endlessAmmo, $"endlessAmmo {hud.Game.State.endlessAmmo}");
             // Test runs are capped at 30 frames a second (33.3 ms): the cap itself, not a cost, so under 40 ms average holds.
             Check("every lane walking: frames hold (average under 40 ms at the test's 30 a second cap)", n > 0 && sum / n < 40f, $"average {sum / Mathf.Max(1, n):0.0} ms, worst {worst:0.0} ms, {walking} walking; 1-first-strip-and-lane.png");
         }
@@ -1035,6 +1044,7 @@ namespace Hollowtide.World
                 if (phase == 2) { stillCpu = cpu; stillDrawn = pics; timeMoved = Time.time - t0; }
             }
             bool held = FrameCap.HeldPicture; float scale = Time.timeScale;
+            Debug.Log($"parade {scene}: world frames skipped while held {WorldGame.HeldFrames}");
             runner.SetSpeed(1); FrameCap.PlayerPacing = false;
             yield return null;
             Debug.Log($"parade {scene}: " + string.Join("; ", res));

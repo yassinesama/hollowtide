@@ -259,6 +259,7 @@ namespace Hollowtide.World
             return list;
         }
         public static int MenuFrames;
+        public static int HeldFrames;   // checks: frames the world skipped while pause held the picture
         public static bool CleanShot;   // the menu picture: no guide arrow or guided marks   // checks: frames the world skipped behind the menu
         Camera menuCam;
         bool MenuQuiet()
@@ -310,6 +311,9 @@ namespace Hollowtide.World
                 MenuFrames++;
                 return;
             }
+            // 19 Nov (pausequiet 21% of a core paused and untouched): a frame that will not be drawn (pause holds the last picture) does
+            // none of the world's draw work either.
+            if (!UnityEngine.Rendering.OnDemandRendering.willCurrentFrameRender) { HeldFrames++; return; }
             var prev = runner.Prev;
             var cur = runner.Cur;
             float a = runner.Alpha;

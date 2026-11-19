@@ -1189,17 +1189,24 @@ namespace Hollowtide.World
             Add("flat ground", Nearest((x, y) => Lv(x, y) == 0 && !Rp(x, y) && (C(x, y) - hero).sqrMagnitude > 36f && !Near(x, y, (a, b) => Lv(a, b) != 0 || Rp(a, b))));
             var tools = new[] { ("junction", "belt_junction", 1, false), ("trap", "stake_trap", 1, false), ("tower", "arrow_tower", 2, false), ("building", "sawmill", 3, false), ("wall", "stone", 1, true), ("belt", "belt", 1, true), ("gate", "gate", 1, false) };
             var fails = new List<string>(); int cases = 0; float worst = 0f; string worstName = null; (string tool, Vector2 at, int turn) worstCase = default;
+            // 15:50 run: 214 to 331 pieces and the same 3 m gap at every spot: pieces of other ghosts far from the cursor (the step's
+            // demo line, the cell tiles round the base) were measured too. Only pieces within 8 m of the spot count for the case; the
+            // worst far piece is logged with its place, a finding of its own.
+            Vector2 caseAt = default; float farWorst = 0f; Vector3 farAt = default;
             float Measure(out int boxes)
             {
                 float w = 0f; boxes = 0;
                 foreach (var m in Ghost.GroundBoxes)
                 {
-                    boxes++;
+                    var centre = m.MultiplyPoint3x4(Vector3.zero);
+                    bool near = (new Vector2(centre.x, centre.z) - caseAt).magnitude <= 8f;
+                    if (near) boxes++;
                     for (int i = 0; i < 4; i++)
                     {
                         var corner = m.MultiplyPoint3x4(new Vector3(i % 2 == 0 ? -0.5f : 0.5f, -0.5f, i < 2 ? -0.5f : 0.5f));
                         float gap = corner.y - Drawn(corner.x, corner.z);
-                        if (Mathf.Abs(gap) > Mathf.Abs(w)) w = gap;
+                        if (near) { if (Mathf.Abs(gap) > Mathf.Abs(w)) w = gap; }
+                        else if (Mathf.Abs(gap) > Mathf.Abs(farWorst)) { farWorst = gap; farAt = corner; }
                     }
                 }
                 return w;
@@ -1208,7 +1215,7 @@ namespace Hollowtide.World
                 foreach (var (where, at) in spots)
                     for (int turn = 0; turn < (drag ? 1 : (size > 1 || kind == "stake_trap" ? 4 : 1)); turn++)
                     {
-                        hud.PickTool(kind);
+                        hud.PickTool(kind); caseAt = at;
                         rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(at.x, at.y), 30f);
                         for (int f = 0; f < 8; f++) yield return null;
                         Vector2 Screen(Vector2 w2) { var sp = cam.WorldToScreenPoint(WorldKit.ToWorld(w2.x, w2.y)); return new Vector2(sp.x, sp.y); }
@@ -1246,6 +1253,8 @@ namespace Hollowtide.World
                 yield return new WaitForEndOfFrame();
                 hud.ScriptedInput = new UiInput { cancel = true }; yield return null; hud.ScriptedInput = null;
             }
+            Debug.Log($"parade {scene}: the worst ghost piece away from the cursor: {farWorst * 100f:+0;-0} cm at ({farAt.x:0.0}, {farAt.z:0.0})");
+            Check("no ghost piece anywhere sits more than 5 cm off the drawn ground", Mathf.Abs(farWorst) <= 0.05f, $"worst {farWorst * 100f:+0;-0} cm at ({farAt.x:0.0}, {farAt.z:0.0}) (a ghost other than the one under the cursor)");
             Check("every ghost piece sits on the drawn ground (5 cm) at ramps, ramp tops and feet, cliff edges, the raised ground, the slope and flat, in every turn", cases > 0 && fails.Count == 0,
                   $"{cases} cases, {fails.Count} off; worst {worst * 100f:+0;-0} cm at {worstName ?? "none"}" + (fails.Count > 0 ? "; off: " + string.Join("; ", fails.Take(30)) : "") + "; 1-worst-case.png");
         }

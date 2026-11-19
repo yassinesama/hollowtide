@@ -65,6 +65,7 @@ namespace Hollowtide.World
         // Each frame: heights and leans eased toward their stage, finished climbs let go.
         void KeepPiles(RenderSnapshot cur)
         {
+            DrawThrown(cur);
             if (climbs.Count == 0 && ducked.Count == 0) return;
             float dt = Time.deltaTime;
             List<int> done = null;
@@ -119,6 +120,34 @@ namespace Hollowtide.World
             }
         }
 
+        // The runner's own body on its arc, every frame of its flight: leaves the cup (2.5 m up), rises about a third of the way's length
+        // and comes down, tumbling head over heels. One plain draw per flying body.
+        public static int ThrownDrawn;   // checks: frames a flying body was drawn
+        readonly Dictionary<int, Material> thrownMats = new Dictionary<int, Material>();
+        void DrawThrown(RenderSnapshot cur)
+        {
+            if (thrown.Count == 0 || crowd == null) return;
+            var en = cur.Enemies;
+            foreach (var kv in thrown)
+            {
+                var th = kv.Value; int s = kv.Key;
+                if (th.LandedAt >= 0f || s < 0 || s >= en.High || !en.Alive[s]) continue;
+                int kind = en.Kind[s];
+                if (kind < 0 || kind >= crowd.Looks.Count) continue;
+                var look = crowd.Looks[kind];
+                Mesh mesh = null;
+                for (int i = 0; i < look.Meshes.Length && mesh == null; i++) mesh = look.Meshes[i];
+                if (mesh == null) continue;
+                // A plain toon material with the body's own texture: the crowd's material wants per-instance data a single draw lacks.
+                if (!thrownMats.TryGetValue(kind, out var mat)) thrownMats[kind] = mat = WorldKit.Toon(look.SourceTint, look.SourceTex, 0f);
+                float u = Mathf.Clamp01((Time.time - th.At) / th.Secs);
+                var pos = WorldKit.ToWorld(en.X[s], en.Y[s]) + Vector3.up * (2.5f * (1f - u) + th.High * 4f * u * (1f - u));
+                var rot = WorldKit.Facing(en.Facing[s]) * Quaternion.Euler(u * 720f, 0f, 25f * Mathf.Sin(u * 20f));
+                Graphics.DrawMesh(mesh, Matrix4x4.TRS(pos, rot, Vector3.one * look.Scale), mat, 0);
+                ThrownDrawn++;
+            }
+        }
+
         // Where a body on the pile is drawn instead of its sim spot, and how it is tipped. False: drawn as the crowd draws it.
         bool PileShapeAt(int slot, float x, float y, out Vector3 offset, out Quaternion tilt)
         {
@@ -127,11 +156,10 @@ namespace Hollowtide.World
             {
                 if (th.LandedAt < 0f)
                 {
-                    float u = Mathf.Clamp01((Time.time - th.At) / th.Secs);
+                    // In the air the crowd's own copy is put far under the ground (batch 32: high in the air it was not seen, only its
+                    // shadow); DrawThrown draws the body on its arc instead.
                     ThrowShapeCalls++;
-                    // Leaves from the cup (2.5 m up at the throw, feel's catapult points) and comes down to the ground on the arc.
-                    offset = new Vector3(0f, 2.5f * (1f - u) + th.High * 4f * u * (1f - u), 0f);
-                    tilt = Quaternion.Euler(u * 720f, 0f, 25f * Mathf.Sin(u * 20f));   // tumbling head over heels, limbs flailing
+                    offset = new Vector3(0f, -500f, 0f);
                     return true;
                 }
                 float v = Time.time - th.LandedAt;

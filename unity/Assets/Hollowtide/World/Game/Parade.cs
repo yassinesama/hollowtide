@@ -5770,8 +5770,21 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(0.5f);
             float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY), wy = hy - 8f;
             string wallWhy = null;
+            // A closed square round the fire (sim rules 63: runners take a way round an open wall rather than pile at it). Its south
+            // face, 40 m, is the long face the 80 come at.
             ui.Send(new PlaceWall { kind = "stone", from = new Vector2(hx - 20f, wy), to = new Vector2(hx + 20f, wy) }, r => wallWhy = r.ok ? "ok" : r.reason);
-            yield return new WaitForSeconds(4f);
+            yield return new WaitForSeconds(2f);
+            string sideWhy = "ok";
+            foreach (var (f, t) in new[] { (new Vector2(hx + 20f, wy), new Vector2(hx + 20f, wy + 30f)), (new Vector2(hx + 20f, wy + 30f), new Vector2(hx - 20f, wy + 30f)), (new Vector2(hx - 20f, wy + 30f), new Vector2(hx - 20f, wy)) })
+            {
+                string w = null;
+                ui.Send(new PlaceWall { kind = "stone", from = f, to = t }, r => w = r.ok ? "ok" : r.reason);
+                yield return WaitFor(() => w != null, 3f);
+                if (w != "ok") sideWhy = w ?? "no answer";
+                yield return new WaitForSeconds(1f);
+            }
+            if (sideWhy != "ok") wallWhy = "square side refused: " + sideWhy;
+            yield return new WaitForSeconds(3f);
             int climbs0 = WorldGame.ClimbsStarted;
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, wy - 2f), 40f); }
             for (int k = 0; k < 4; k++) Spawn("runner", hx - 6f + 4f * k, hy - 26f, 20, 1f);
@@ -5854,7 +5867,7 @@ namespace Hollowtide.World
             // A tower inside the wall for it to shoot at (it targets towers, not walls).
             Vector2? tower = null;
             yield return PlaceFirst("arrow_tower", Around(new Vector2(hx, hy - 4f)), v => tower = v);
-            Send(new DebugFillHoppers(), "tower loaded");
+            // No ammo for it (design, 04:16 run: it shot the landed runners before they got up): the catapult still targets it.
             int skulls0 = WorldGame.CatapultThrows;
             // 03:57 run: spawned 23 m from the tower behind a closed 40 m wall it never moved (no way round to its 22 m spot) and never
             // shot. Spawned 21 m from the tower it stands in reach from the start.

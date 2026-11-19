@@ -83,6 +83,7 @@ namespace Hollowtide.World
         // Dawn: the night's arrows and bodies go (a short sink), so the morning shows a clean field.
         // -switch litter=0 (perf runs): the old short-lived arrows and bodies, to measure what the battlefield costs.
         static bool? litterOn;
+        public static void SetLitter(bool on) { litterOn = on; CrowdRenderer.Battlefield = on; }   // the litter night scene compares both
         static bool LitterOn { get { if (litterOn == null) { litterOn = true; foreach (var (k, v) in LookChecks.Address()) if (k == "litter") litterOn = v != "0"; CrowdRenderer.Battlefield = litterOn.Value; } return litterOn.Value; } }
         void DawnClear()
         {

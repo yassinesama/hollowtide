@@ -1136,7 +1136,8 @@ namespace Hollowtide.UI
             hero.OnCard = !IsTouch;
             hero.Refresh(s, Cam, heroShows);
             // The hero on the one card (19 Nov) when nothing is selected; an enemy's card takes the card while it is open.
-            if (hero.OnCard && heroShows && !tech.Open && !pause.Open && (enemyCard == null || !enemyCard.Shown))
+            // Not while a tool is in hand (19 Nov, 08p): the card is tall and the ground under it is where he builds.
+            if (hero.OnCard && heroShows && !Placement.Active && !tech.Open && !pause.Open && (enemyCard == null || !enemyCard.Shown))
             {
                 var hw = hero.CardWords(s);
                 statsCard.Card.OnHero = hero.Press;

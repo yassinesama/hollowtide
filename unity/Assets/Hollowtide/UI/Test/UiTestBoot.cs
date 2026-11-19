@@ -301,8 +301,11 @@ namespace Hollowtide.UI.Test
                 // (all switches on, the normal view), a click on Black outlines turns it off, a click on the depth view shows it,
                 // and the plain line explains that view.
                 {
-                    int greyedNone = ui.Perf.GreyedButtons, shownNone = ui.Perf.DrawButtons;
                     var keepSw = LookHooks.Switches; var keepSet = LookHooks.Set; var keepViews = LookHooks.Views; var keepShow = LookHooks.Show; var keepShowing = LookHooks.Showing; var keepMs = LookHooks.FrameMs; var keepChoices = LookHooks.Choices; var keepChoose = LookHooks.Choose; var keepCalls = LookHooks.DrawCalls;
+                    // The built app carries world's look code, which fills the hooks at start: take them away to see the greyed lists.
+                    LookHooks.Switches = null; LookHooks.Set = null; LookHooks.Views = null; LookHooks.Show = null; LookHooks.Showing = null; LookHooks.Choices = null; LookHooks.Choose = null;
+                    yield return new WaitForSecondsRealtime(PerfPlan.Refresh + 0.1f);
+                    int greyedNone = ui.Perf.GreyedButtons, shownNone = ui.Perf.DrawButtons;
                     var standOn = new System.Collections.Generic.HashSet<string>();
                     foreach (var (id, _) in DrawPlan.DefaultSwitches) standOn.Add(id);
                     string standView = DrawPlan.Normal;
@@ -1805,7 +1808,7 @@ namespace Hollowtide.UI.Test
                 // "Checking..." and never the UI's own count or verdict (12 Nov sweep).
                 game.LateChecks = true;
                 ui.PickTool("lumber_camp");
-                Mouse(reachWoods.pos + new Vector2(reachWoods.radius + 4f, 0));
+                Mouse(reachWoods.pos + new Vector2(reachWoods.radius + 6.5f, 1.5f));   // a spot not asked before: its answer is not known
                 yield return Frames(3);
                 string waiting = ui.Placement.CursorText;
                 Debug.Log("ui shot: camp before the game answers: '" + waiting + "'");
@@ -2340,6 +2343,7 @@ namespace Hollowtide.UI.Test
                 foreach (int i in new[] { 0, 2, 4 }) game.State.doors.Add(new UiDoor { building = hf.id, side = 2, pos = new Vector2(west + i * t, south - t / 2f) });
                 var wall = new Vector2(west + t, south);
                 var from = new Vector2(west + t, south - 6 * t);
+                game.State.buildings.RemoveAll(x => x.id != hf.id && (x.pos - from).sqrMagnitude < 4f * t * t);   // free ground under the press
                 int sentBefore = game.Sent.Count;
                 ui.PickTool("belt");
                 Mouse(from, down: true, held: true); yield return Frames(1);

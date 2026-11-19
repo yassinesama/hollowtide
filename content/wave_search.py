@@ -35,6 +35,16 @@ SHAPES = {
     "drake over a crowd": [("runner", 100, 0), ("bone_archer", 10, 10), ("ember_drake", 1, 20, {"hpScale": 1.5})],
     "catapults behind a crowd": [("runner", 80, 0), ("shield_husk", 2, 10), ("skeleton_catapult", 3, 15)],
     "rams under domes": [("runner", 60, 0), ("shield_husk", 3, 10), ("ram_carrier", 3, 15, DOME), ("bone_archer", 12, 15, DOME)],
+    # 19 Nov (Yassine via design): the order of first appearances, up to two new kinds a night, each threat arriving as the thing it beats
+    # becomes his main defence (fire for wood, the ox for a wall line, rams for stone, catapults for towers). No fire or ice elementals.
+    "archers with hounds": [("runner", 70, 0), ("bone_archer", 20, 15), ("bone_hound", 2, 10, {"hpScale": 0.3})],
+    "exploders behind runners": [("runner", 80, 0), ("exploder", 12, 15)],
+    "drake over domes and archers": [("runner", 50, 0), ("shield_husk", 3, 10), ("bone_archer", 18, 15, DOME), ("ember_drake", 1, 20, {"hpScale": 1.0})],
+    "rams and catapults": [("runner", 60, 0), ("shield_husk", 3, 10), ("ram_carrier", 3, 15, DOME), ("skeleton_catapult", 3, 15)],
+    "bone dragon over a crowd": [("runner", 100, 0), ("bone_archer", 10, 10), ("bone_dragon", 1, 20, {"hpScale": 0.5})],
+    "kites and the rift mother": [("runner", 80, 0), ("bat", 10, 0), ("carrion_kite", 10, 10), ("rift_mother", 1, 15, {"hpScale": 1.0})],
+    "necromancer behind a crowd": [("runner", 100, 0), ("bone_archer", 10, 10), ("necromancer", 1, 20, {"hpScale": 0.2})],
+    "colossus under domes": [("runner", 100, 0), ("bone_archer", 10, 10), ("shield_husk", 3, 10), ("skull_colossus", 1, 20, {"hpScale": 0.8})],
 }
 
 

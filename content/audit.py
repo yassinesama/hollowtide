@@ -356,7 +356,8 @@ def best(tower, e):
     """The tower's best multiplier on enemy e over everything it can eat, 0 if out of reach."""
     if not reaches(tower, e):
         return 0.0
-    return max([multiplier(e, f.get("damageKind", "physical")) for f in (tower.get("feeds") or {}).values()] or [0.0])
+    # 19 Nov (sim rules 60): a monster takes the tower's vs (its feed's vs on top) at the monster's class; units keep resist and weakTo
+    return max([float(dict(tower.get("vs") or {}, **(f.get("vs") or {})).get(e.get("class"), 1.0)) for f in (tower.get("feeds") or {}).values()] or [0.0])
 
 
 for tname, t in towers.items():
@@ -374,12 +375,12 @@ WAVE_STEP_MAX = 1.6   # 12 Nov (Yassine): no night more than about 1.5 times the
 # Keyed (map, night); map None means every table.
 DECIDED_STEPS = {
     (None, 2): "night 2 is the first real test (valley and hold: 160 runners, Yassine 11 Nov, 480 since runners x3 on 14 Nov, 360 since a quarter fewer on 15 Nov, so the bow alone no longer carries it)",
-    ("abbey.json", 1): "the jam map opens on a handful at night 0, a show of the prebuilt base; night 1 is its first real night (15 Nov)",
-    ("abbey.json", 5): "18 Nov ladder (Yassine: barely survive): the stronger ox night, tuned against his own base after he held old night 5 easily (10 towers, state 21019)",
-    ("abbey.json", 8): "18 Nov ladder: carrion kites and the rift mother as a mini boss after the ox and dragon night, tuned against his 10 tower base",
-    ("abbey.json", 3): "Yassine's own wave page save of 17 Nov 14:54: night 3 opens the stone chapter with the archers (30 a rift)",
-    ("abbey.json", 4): "19 Nov wave search: the first domes over archers, sized at 80% of what breaks his own night 4 base (11 shield husks over 65 archers)",
-    ("abbey.json", 6): "19 Nov: night 5 is one heavy ox behind runners (few monsters, much hp); night 6 goes back to a crowd with fire elementals",
+    ("abbey.json", 1): "the jam map opens on a handful at night 0, a show of the prebuilt base; night 1 is its first real night (15 Nov), 59 runners in rows, 80% of the 74 that break his night 1 base (19 Nov, pile in rows)",
+    ("abbey.json", 5): "19 Nov order of first appearances: two oxen and the first husks, sized at 85% of the 80% line after the full size hurt his fire (his night 5 base keeps 60 of 500)",
+    ("abbey.json", 8): "19 Nov order of first appearances: carrion kites and the rift mother on the full moon; his night 8 base holds every shape, so it is sized by walls lost (15 of 31)",
+    ("abbey.json", 3): "19 Nov order of first appearances: night 3 brings the exploders behind runners; his night 3 base breaks between 142 and 118 runners with 21 to 18 exploders, shipped at the 118 that holds",
+    ("abbey.json", 4): "19 Nov order of first appearances: the ember drake and the first domes over archers on the full moon, 80% of the 86 runners, 5 domes, 31 archers and 2 drakes that break his night 4 base",
+    ("abbey.json", 6): "19 Nov order of first appearances: ram carriers under domes and skeleton catapults, 80% of the 473 runners, 24 domes, 24 rams and 24 catapults that break his night 6 base (10 towers, stone)",
     ("valley.json", 3): "nights 3 and 4 as written 11 Nov (HOLD_EARLY, one new threat a night), kept 12 Nov",
     ("mountain-hold.json", 3): "nights 3 and 4 as written 11 Nov (HOLD_EARLY, one new threat a night), kept 12 Nov",
 }

@@ -783,7 +783,7 @@
         {
           "id": "gate",
           "icon": "Buildings/gate",
-          "text": "Put a gate in the wall: your hero passes, monsters do not.",
+          "text": "Make a gate in your wall: your hero passes, monsters do not.",
           "pass": {
             "trigger": "wallEdges",
             "kind": "gate",
@@ -794,9 +794,9 @@
           },
           "mission": "Wall the right",
           "helper": {
-            "kind": "arrowToBar",
-            "building": "gate",
-            "text": "Pick the gate, then click on your wall."
+            "kind": "arrowToBuilding",
+            "building": "palisade",
+            "text": "Click a piece of your wall, then click Make gate on its card."
           },
           "allow": [
             "bar:lumber_camp",
@@ -808,8 +808,8 @@
             "place:arrow_tower",
             "bar:palisade",
             "wall:palisade",
-            "bar:gate",
-            "wall:gate",
+            "select:palisade",
+            "card:makegate",
             "bar:sawmill",
             "place:sawmill"
           ]
@@ -852,8 +852,8 @@
             "place:arrow_tower",
             "bar:palisade",
             "wall:palisade",
-            "bar:gate",
-            "wall:gate",
+            "select:palisade",
+            "card:makegate",
             "unit:move",
             "bar:sawmill",
             "place:sawmill"
@@ -885,8 +885,8 @@
             "place:arrow_tower",
             "bar:palisade",
             "wall:palisade",
-            "bar:gate",
-            "wall:gate",
+            "select:palisade",
+            "card:makegate",
             "bar:sawmill",
             "place:sawmill"
           ]
@@ -916,8 +916,8 @@
             "place:arrow_tower",
             "bar:palisade",
             "wall:palisade",
-            "bar:gate",
-            "wall:gate",
+            "select:palisade",
+            "card:makegate",
             "bar:sawmill",
             "place:sawmill",
             "wall:repair"
@@ -945,8 +945,8 @@
             "place:arrow_tower",
             "bar:palisade",
             "wall:palisade",
-            "bar:gate",
-            "wall:gate",
+            "select:palisade",
+            "card:makegate",
             "bar:sawmill",
             "place:sawmill"
           ],

@@ -56,18 +56,18 @@ MATRIX = {
         "shrugs": [],
     },
     "husk": {
-        "dies": [("tesla_tower", "copper"), ("catapult", "stone"), ("arrow_tower", "iron_arrow")],
+        "dies": [("catapult", "stone"), ("arrow_tower", "iron_arrow")],
         "shrugs": [],
-        "blunted": [("arrow_tower", "wood")],   # 17 Nov (Yassine): very tanky, never immune
+        "blunted": [("arrow_tower", "wood"), ("tesla_tower", "copper")],   # 17 Nov (Yassine): very tanky, never immune; 19 Nov: lightning is poor on armour (vs)
     },
     "ice_elemental": {
         "dies": [],
         "shrugs": [],
     },
     "golem": {
-        "dies": [("catapult", "stone"), ("tesla_tower", "copper")],
+        "dies": [("catapult", "stone")],
         "shrugs": [],
-        "blunted": [("arrow_tower", "wood")],
+        "blunted": [("arrow_tower", "wood"), ("tesla_tower", "copper")],
     },
     "rift_mother": {
         "dies": [("catapult", "stone")],
@@ -111,11 +111,10 @@ def load(folder, name):
         return json.load(f)
 
 
-def multiplier(enemy, kind):
-    """Damage taken per point dealt. resist is the share removed (0.25 takes 75 percent), the way the sim reads it."""
-    if kind in enemy["immune"]:
-        return 0.0
-    return max(0.0, 1.0 - enemy["resist"].get(kind, 0.0)) * enemy["weakTo"].get(kind, 1.0)
+def multiplier(enemy, tower, feed):
+    """Damage taken per point dealt (sim rules 60): the tower's vs table, with its feed's vs on top, read at the monster's class; missing is 1."""
+    vs = dict(tower.get("vs") or {}, **(feed.get("vs") or {}))
+    return float(vs.get(enemy.get("class"), 1.0))
 
 
 RIFT_EARTH_TILES = 3
@@ -412,7 +411,7 @@ GUIDED_TEXT_MAX = 100
 # its "missionCounts" steps make the count shown beside it ("Build 3 towers 1/3"). The docked line is narrow.
 MISSION_MAX = 40
 LIGHTS = {"green", "amber", "red"}
-GUIDED_ALLOW = re.compile(r"^(bar:\w+|place:\w+|wall:\w+|belt|select:\w+|card:(pause|reinforce|target)|core:grow|hero:(gather|unload|load|move|weapon|recall)|units:(call|release)|unit:move|focus|none)$")
+GUIDED_ALLOW = re.compile(r"^(bar:\w+|place:\w+|wall:\w+|belt|select:\w+|card:(pause|reinforce|target|makegate)|core:grow|hero:(gather|unload|load|move|weapon|recall)|units:(call|release)|unit:move|focus|none)$")
 TUTORIAL_HELPERS = {"arrowToPlace", "arrowToCore", "arrowToBar", "greenRoad", "arrowToEnemy", "arrowToWall",
                     "arrowToBuilding", "keycap", "arrowToUi", "sizes", "arrowToUnit"}   # 17 Nov (ui a453475): sizes {unit} shows an enemy by day beside its night size; arrowToUnit {unit, place} for the mage step   # 16 Nov: keycap {key} shows a key to press; arrowToUi {ui} points at a panel (focus)   # 16 Nov: points at a placed building of helper.building on the map (the step's look), not its bar button
 
@@ -777,7 +776,11 @@ def check_guided_doable(folder, g, gid, buildings, errors):
             return count.get(k, 0) > 0 or ("place:" + k in allow and "bar:" + k in allow)
         if trig == "buildingPlaced" and not ("place:" + kind in allow and "bar:" + kind in allow):
             errors.append(f"{where}: asks to place a {kind} but does not allow bar:{kind} and place:{kind}")
-        if trig == "wallEdges" and "wall:" + kind not in allow:
+        if trig == "wallEdges" and kind.startswith("gate"):
+            # 19 Nov (sim c1a1efcd, ui card:makegate): a gate is made from a selected wall piece, never laid
+            if "card:makegate" not in allow or not any(a.startswith("select:") for a in allow):
+                errors.append(f"{where}: asks for a {kind} but does not allow select:<a wall> and card:makegate")
+        elif trig == "wallEdges" and "wall:" + kind not in allow:
             errors.append(f"{where}: asks for {kind} walls but does not allow wall:{kind}")
         if trig == "selected":
             if "select:" + kind not in allow:
@@ -1307,9 +1310,9 @@ def check_view(folder, label, walk_maps):
             need_item(k, f"wall {wname}")
 
     for ename, e in enemies.items():
-        for k in list(e["resist"]) + e["immune"] + list(e["weakTo"]):
-            if k not in DAMAGE_KINDS:
-                errors.append(f"{ename}: unknown damage kind {k}")
+        for k in ("resist", "weakTo", "immune"):
+            if k in e:
+                errors.append(f"{ename}: {k} is gone since sim rules 60; a monster takes damage by its class from the attacker's vs")
         if "spawns" in e and e["spawns"]["enemy"] not in enemies:
             errors.append(f"{ename}: spawns unknown enemy")
         for s in e.get("summons", []):
@@ -1364,7 +1367,7 @@ def check_view(folder, label, walk_maps):
                 # A flyer needs a tower that hits the air, a walker one that hits the ground (the ballista mast does not), and
                 # a water only tower (the harpoon pier) reaches swimmers alone.
                 reach = (t["hitsAir"] if e["flies"] else t.get("hitsGround", True)) and (not t.get("hitsWaterOnly") or bool(e.get("swims")))
-                m = multiplier(e, feed["damageKind"]) if reach else 0.0
+                m = multiplier(e, t, feed) if reach else 0.0
                 ok = m >= 1.5 if verdict == "dies" else 0.0 < m <= 0.5 if verdict == "blunted" else m == 0.0
                 if verdict == "dies" and ename == "rift_mother":
                     ok = m >= 1.0

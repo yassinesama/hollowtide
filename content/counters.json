@@ -158,7 +158,7 @@
      "hitsToKill": 2,
      "secondsToKillOne": 2.3600000000000003,
      "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 34.3,
+     "crowdKillsPerMinute": 48.0,
      "ammoPerKill": 1.0,
      "ammoPerKillInSwarm": 0.17,
      "fireLevel": 2,
@@ -901,9 +901,9 @@
      "damagePerHit": 80.0,
      "multiplier": 2.0,
      "hitsToKill": 4,
-     "secondsToKillOne": 26.2,
+     "secondsToKillOne": 18.8,
      "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 13.7,
+     "crowdKillsPerMinute": 19.2,
      "ammoPerKill": 2.0,
      "ammoPerKillInSwarm": 0.33,
      "fireLevel": 2
@@ -1279,9 +1279,9 @@
      "damagePerHit": 80.0,
      "multiplier": 2.0,
      "hitsToKill": 15,
-     "secondsToKillOne": 104.9,
+     "secondsToKillOne": 75.0,
      "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 3.4,
+     "crowdKillsPerMinute": 4.8,
      "ammoPerKill": 7.5,
      "ammoPerKillInSwarm": 1.25,
      "fireLevel": 2
@@ -1710,6 +1710,22 @@
      "fireLevel": 1
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 23,
+     "secondsToKillOne": 112.5,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 3.2,
+     "ammoPerKill": 11.5,
+     "ammoPerKillInSwarm": 1.92,
+     "fireLevel": 2
+    },
+    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -1753,22 +1769,6 @@
      "ammoPerKill": 150.0,
      "ammoPerKillInSwarm": 50.0,
      "fireLevel": 3
-    },
-    {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 23,
-     "secondsToKillOne": 157.3,
-     "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 2.3,
-     "ammoPerKill": 11.5,
-     "ammoPerKillInSwarm": 1.92,
-     "fireLevel": 2
     },
     {
      "id": "tesla_tower+silver",
@@ -2162,6 +2162,35 @@
      "measuredLine": "measured: did not kill it in 120 s, 119 shots"
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 60,
+     "secondsToKillOne": 300.0,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 1.2,
+     "ammoPerKill": 30.0,
+     "ammoPerKillInSwarm": 5.0,
+     "fireLevel": 2,
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 17,
+      "hits": 16,
+      "ammoUsed": 8.5,
+      "reachedCore": 0,
+      "defenderFell": false,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, 17 shots"
+    },
+    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -2202,35 +2231,6 @@
       "note": null
      },
      "measuredLine": "measured: did not kill it in 120 s, 119 shots"
-    },
-    {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 60,
-     "secondsToKillOne": 419.6,
-     "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 0.9,
-     "ammoPerKill": 30.0,
-     "ammoPerKillInSwarm": 5.0,
-     "fireLevel": 2,
-     "measured": {
-      "count": 1,
-      "killed": 0,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 17,
-      "hits": 16,
-      "ammoUsed": 8.5,
-      "reachedCore": 0,
-      "defenderFell": false,
-      "note": null
-     },
-     "measuredLine": "measured: did not kill it in 120 s, 17 shots"
     },
     {
      "id": "tesla_tower+silver",
@@ -2611,6 +2611,22 @@
      "fireLevel": 1
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 50,
+     "secondsToKillOne": 250.0,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 1.4,
+     "ammoPerKill": 25.0,
+     "ammoPerKillInSwarm": 4.17,
+     "fireLevel": 2
+    },
+    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -2654,22 +2670,6 @@
      "ammoPerKill": 334.0,
      "ammoPerKillInSwarm": 111.33,
      "fireLevel": 3
-    },
-    {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 50,
-     "secondsToKillOne": 349.7,
-     "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 1.0,
-     "ammoPerKill": 25.0,
-     "ammoPerKillInSwarm": 4.17,
-     "fireLevel": 2
     },
     {
      "id": "tesla_tower+silver",
@@ -3031,6 +3031,35 @@
      "fireLevel": 1
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 120,
+     "secondsToKillOne": 600.0,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 0.6,
+     "ammoPerKill": 60.0,
+     "ammoPerKillInSwarm": 10.0,
+     "fireLevel": 2,
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 2,
+      "hits": 0,
+      "ammoUsed": 1.0,
+      "reachedCore": 0,
+      "defenderFell": false,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, 2 shots"
+    },
+    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -3074,35 +3103,6 @@
      "ammoPerKill": 800.0,
      "ammoPerKillInSwarm": 266.67,
      "fireLevel": 3
-    },
-    {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 120,
-     "secondsToKillOne": 839.2,
-     "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 0.4,
-     "ammoPerKill": 60.0,
-     "ammoPerKillInSwarm": 10.0,
-     "fireLevel": 2,
-     "measured": {
-      "count": 1,
-      "killed": 0,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 2,
-      "hits": 0,
-      "ammoUsed": 1.0,
-      "reachedCore": 0,
-      "defenderFell": false,
-      "note": null
-     },
-     "measuredLine": "measured: did not kill it in 120 s, 2 shots"
     },
     {
      "id": "tesla_tower+silver",
@@ -3466,6 +3466,22 @@
      "fireLevel": 1
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 25,
+     "secondsToKillOne": 125.0,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 2.9,
+     "ammoPerKill": 12.5,
+     "ammoPerKillInSwarm": 2.08,
+     "fireLevel": 2
+    },
+    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -3509,22 +3525,6 @@
      "ammoPerKill": 167.0,
      "ammoPerKillInSwarm": 55.67,
      "fireLevel": 3
-    },
-    {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 25,
-     "secondsToKillOne": 174.8,
-     "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 2.1,
-     "ammoPerKill": 12.5,
-     "ammoPerKillInSwarm": 2.08,
-     "fireLevel": 2
     },
     {
      "id": "tesla_tower+silver",
@@ -3776,6 +3776,22 @@
      "fireLevel": 1
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 180,
+     "secondsToKillOne": 900.0,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 0.4,
+     "ammoPerKill": 90.0,
+     "ammoPerKillInSwarm": 15.0,
+     "fireLevel": 2
+    },
+    {
      "id": "arrow_tower+wood",
      "label": "Arrow tower with wood",
      "kind": "tower",
@@ -3806,22 +3822,6 @@
      "ammoPerKill": 1200.0,
      "ammoPerKillInSwarm": 400.0,
      "fireLevel": 3
-    },
-    {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 180,
-     "secondsToKillOne": 1258.7,
-     "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 0.3,
-     "ammoPerKill": 90.0,
-     "ammoPerKillInSwarm": 15.0,
-     "fireLevel": 2
     },
     {
      "id": "tesla_tower+silver",
@@ -4176,6 +4176,22 @@
      "fireLevel": 1
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 750,
+     "secondsToKillOne": 3750.0,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 0.1,
+     "ammoPerKill": 375.0,
+     "ammoPerKillInSwarm": 62.5,
+     "fireLevel": 2
+    },
+    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -4219,22 +4235,6 @@
      "ammoPerKill": 5000.0,
      "ammoPerKillInSwarm": 1666.67,
      "fireLevel": 3
-    },
-    {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 750,
-     "secondsToKillOne": 5244.8,
-     "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 0.1,
-     "ammoPerKill": 375.0,
-     "ammoPerKillInSwarm": 62.5,
-     "fireLevel": 2
     },
     {
      "id": "tesla_tower+silver",
@@ -4942,6 +4942,23 @@
      "fireLevel": 1
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 3,
+     "secondsToKillOne": 15.0,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 24.0,
+     "ammoPerKill": 1.5,
+     "ammoPerKillInSwarm": 0.25,
+     "fireLevel": 2,
+     "unmeasured": "ask sim: swims only: needs water, not measured on the open field"
+    },
+    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -4969,23 +4986,6 @@
      "ammoPerKill": 20.0,
      "ammoPerKillInSwarm": 20.0,
      "fireLevel": 1
-    },
-    {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 3,
-     "secondsToKillOne": 21.0,
-     "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 17.2,
-     "ammoPerKill": 1.5,
-     "ammoPerKillInSwarm": 0.25,
-     "fireLevel": 2,
-     "unmeasured": "ask sim: swims only: needs water, not measured on the open field"
     },
     {
      "id": "arrow_tower+wood",
@@ -5321,6 +5321,22 @@
      "fireLevel": 1
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 7,
+     "secondsToKillOne": 35.0,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 10.3,
+     "ammoPerKill": 3.5,
+     "ammoPerKillInSwarm": 0.58,
+     "fireLevel": 2
+    },
+    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -5348,22 +5364,6 @@
      "ammoPerKill": 47.0,
      "ammoPerKillInSwarm": 47.0,
      "fireLevel": 1
-    },
-    {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 7,
-     "secondsToKillOne": 49.0,
-     "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 7.4,
-     "ammoPerKill": 3.5,
-     "ammoPerKillInSwarm": 0.58,
-     "fireLevel": 2
     },
     {
      "id": "arrow_tower+wood",
@@ -5526,7 +5526,7 @@
      "hitsToKill": 1,
      "secondsToKillOne": 1.8399999999999999,
      "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 58.8,
+     "crowdKillsPerMinute": 82.3,
      "ammoPerKill": 0.5,
      "ammoPerKillInSwarm": 0.08,
      "fireLevel": 2,
@@ -6054,6 +6054,22 @@
      "measuredLine": "measured: 0 of 10 in 120 s, 14 shots, the defender fell"
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 15,
+     "secondsToKillOne": 75.0,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 4.8,
+     "ammoPerKill": 7.5,
+     "ammoPerKillInSwarm": 1.25,
+     "fireLevel": 2
+    },
+    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -6124,22 +6140,6 @@
      "ammoPerKillInSwarm": 13.4,
      "fireLevel": 1,
      "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5"
-    },
-    {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 15,
-     "secondsToKillOne": 104.9,
-     "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 3.4,
-     "ammoPerKill": 7.5,
-     "ammoPerKillInSwarm": 1.25,
-     "fireLevel": 2
     },
     {
      "id": "volley_tower+iron_arrow",
@@ -6474,9 +6474,9 @@
      "damagePerHit": 80.0,
      "multiplier": 2.0,
      "hitsToKill": 5,
-     "secondsToKillOne": 35.0,
+     "secondsToKillOne": 25.0,
      "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 10.3,
+     "crowdKillsPerMinute": 14.4,
      "ammoPerKill": 2.5,
      "ammoPerKillInSwarm": 0.42,
      "fireLevel": 2
@@ -7001,6 +7001,23 @@
      "fireLevel": 1
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 2,
+     "secondsToKillOne": 10.0,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 36.0,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.17,
+     "fireLevel": 2,
+     "unmeasured": "ask sim: a thrown shot lands where the enemy stood; fast ones walk out of it (Lead shot tech helps)"
+    },
+    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -7012,23 +7029,6 @@
      "secondsToKillOne": 10.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 6.0
-    },
-    {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 14.0,
-     "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 25.7,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 0.17,
-     "fireLevel": 2,
-     "unmeasured": "ask sim: a thrown shot lands where the enemy stood; fast ones walk out of it (Lead shot tech helps)"
     },
     {
      "id": "volley_tower+wood",
@@ -7242,6 +7242,22 @@
      "fireLevel": 1
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 80.0,
+     "multiplier": 2.0,
+     "hitsToKill": 8,
+     "secondsToKillOne": 37.5,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 9.6,
+     "ammoPerKill": 4.0,
+     "ammoPerKillInSwarm": 0.67,
+     "fireLevel": 2
+    },
+    {
      "id": "tesla_tower+copper",
      "label": "Lightning tower with copper",
      "kind": "tower",
@@ -7269,22 +7285,6 @@
      "secondsToKillOne": 50.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 1.2
-    },
-    {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 80.0,
-     "multiplier": 2.0,
-     "hitsToKill": 8,
-     "secondsToKillOne": 52.4,
-     "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 6.9,
-     "ammoPerKill": 4.0,
-     "ammoPerKillInSwarm": 0.67,
-     "fireLevel": 2
     },
     {
      "id": "unit:pyromancer",

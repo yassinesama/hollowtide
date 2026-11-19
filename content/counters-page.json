@@ -84,8 +84,8 @@
   ],
   "worst": [
    "arrow_tower+arrow",
-   "arrow_tower+wood",
    "catapult+stone",
+   "arrow_tower+wood",
    "tesla_tower+silver",
    "volley_tower+wood"
   ],
@@ -107,8 +107,8 @@
    "arrow_tower+iron_arrow": "measured: killed it in 86.6 s, 86 shots",
    "tesla_tower+copper": "measured: killed it in 100.3 s, 100 shots",
    "arrow_tower+arrow": "measured: did not kill it in 120 s, 119 shots",
-   "arrow_tower+wood": "measured: did not kill it in 120 s, 119 shots",
    "catapult+stone": "measured: did not kill it in 120 s, 17 shots",
+   "arrow_tower+wood": "measured: did not kill it in 120 s, 119 shots",
    "tesla_tower+silver": "measured: did not kill it in 120 s, 58 shots",
    "volley_tower+wood": "measured: did not kill it in 120 s, 47 shots"
   }

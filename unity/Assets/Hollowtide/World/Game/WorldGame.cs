@@ -198,7 +198,8 @@ namespace Hollowtide.World
         Material skirt;
         public static Color EdgeNow { get; private set; }
 
-        public static int MenuFrames;   // checks: frames the world skipped behind the menu
+        public static int MenuFrames;
+        public static bool CleanShot;   // the menu picture: no guide arrow or guided marks   // checks: frames the world skipped behind the menu
         Camera menuCam;
         bool MenuQuiet()
         {
@@ -359,7 +360,7 @@ namespace Hollowtide.World
                         LookAt = null;
                     }
                     break;
-                case 37: guide?.Show(cur, marks, buildings); break;
+                case 37: if (!CleanShot) guide?.Show(cur, marks, buildings); break;
                 // Last (14 Nov, batching): walls and buildings drawn in batches from where every layer above left their parts this frame.
                 case 38: walls.DrawBatched(); buildings.DrawBatched(); creatures?.DrawBatched(); UiGameBridge.WorldFrames++; break;
                 case 36:

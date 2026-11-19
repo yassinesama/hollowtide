@@ -46,14 +46,14 @@
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "chargeWithinTiles": 8, "chargeBackOffTiles": 4, "chargeSpeedScale": 2, "chargeDamage": 960, "chargeRecoverySeconds": 3, "chargeThrowTiles": 2, "chargeTrampleDamage": 36, "onDeath": {"enemy": "runner", "count": 5}
   },
   "bone_dragon": {
-    "displayName": "Bone dragon", "what": "A boss that walks to your fire and breathes fire every few seconds.", "special": "Its breath burns every building in a cone in front of it; stone barely burns, so meet it with stone walls on its side.", "plural": "bone dragons",
-    "behaviour": "walker", "class": "giant", "colour": "#cfc6b0", "specialName": "Fire breath", "counter": "Stone walls and ballistas", "beats": "Everything made of wood", "ring": 0, "boss": true, "hp": 4800, "speed": 3, "size": 4, "range": 0.75, "noStagger": true, "damage": 25, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "displayName": "Bone dragon", "what": "A boss that walks to your fire, breathing fire as it comes.", "special": "It burns everything of wood in seconds: its flame sweeps a whole wall. Build in stone before it comes.", "plural": "bone dragons",
+    "behaviour": "walker", "class": "giant", "colour": "#cfc6b0", "specialName": "Fire breath", "counter": "Stone walls and ballistas", "beats": "Everything made of wood", "ring": 0, "boss": true, "hp": 4800, "speed": 3, "size": 4, "range": 0.75, "breathSweepDegrees": 90, "noStagger": true, "damage": 25, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "breathEverySeconds": 12,
     "breathTiles": 8, "breathDegrees": 60, "breathBurnSeconds": 6, "breathBurnPerSecond": 60, "breathUnitBurnPerSecond": 10, "breathUnitBurnSeconds": 3, "breathStoneScale": 0.1
   },
   "ember_drake": {
-    "displayName": "Ember drake", "what": "A small boss that walks to your fire and breathes fire.", "special": "Its breath sets a cone of buildings alight; stone barely burns, and iron arrows pierce its hide.", "plural": "ember drakes",
-    "behaviour": "walker", "class": "giant", "colour": "#e0532a", "specialName": "Fire breath", "counter": "Stone walls and ballistas", "beats": "Everything made of wood", "ring": 0, "boss": true, "hp": 1000, "speed": 2.5, "size": 2.4, "range": 0.6, "noStagger": true, "damage": 15, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "displayName": "Ember drake", "what": "A small boss that walks to your fire, breathing fire as it comes.", "special": "It burns everything of wood in seconds: its flame sweeps a whole wall. Build in stone before it comes.", "plural": "ember drakes",
+    "behaviour": "walker", "class": "giant", "colour": "#e0532a", "specialName": "Fire breath", "counter": "Stone walls and ballistas", "beats": "Everything made of wood", "ring": 0, "boss": true, "hp": 1000, "speed": 2.5, "size": 2.4, "range": 0.6, "breathSweepDegrees": 90, "noStagger": true, "damage": 15, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "breathEverySeconds": 10,
     "breathTiles": 6, "breathDegrees": 60, "breathBurnSeconds": 6, "breathBurnPerSecond": 40, "breathUnitBurnPerSecond": 6, "breathUnitBurnSeconds": 3, "breathStoneScale": 0.1
   },

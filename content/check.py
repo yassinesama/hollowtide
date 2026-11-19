@@ -1125,6 +1125,12 @@ def check_view(folder, label, walk_maps):
     for f, row in focus.items():
         if not f.startswith("_") and not os.path.exists(os.path.join(icons, row.get("icon", "") + ".png")):
             errors.append(f"focus.json: {f} icon {row.get('icon')}.png is missing")
+    # 19 Nov night (sim rules 64): every wall, gate and trap says what it is made of; a building's material is its upgrade level.
+    for bname, b in list(buildings["walls"].items()) + [(k, v) for k, v in rows.items() if isinstance(v, dict) and v.get("kind") == "trap"]:
+        if b.get("material") not in ("wood", "stone", "iron"):
+            errors.append(f"{bname}: material must be wood, stone or iron, got {b.get('material')}")
+        elif (b.get("material") == "wood") != bool(b.get("burns", b.get("kind") == "trap")):
+            errors.append(f"{bname}: material {b['material']} but burns is {b.get('burns')}")
     # 19 Nov (ui's passives row, one source rule): a card's standing properties are {"icon", "line"} pairs on the row; the icon must exist
     # and the line must be short enough for one card line.
     for bname, b in list(rows.items()) + list(buildings["walls"].items()):

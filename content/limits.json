@@ -1,5 +1,7 @@
 {
   "lengthsIn": "tiles",
+  "_burnSecondsWood": "19 Nov night (Yassine: the dragon must burn every wooden wall in about 10 s): a wooden thing caught by fire burns down in this many seconds (sim rules 64)",
+  "burnSecondsWood": 10,
   "desktop": {"maxEnemies": 2000, "maxProjectiles": 3000, "maxBeltItems": 5000, "maxUnits": 200, "ticksPerFrameCap": 4},
   "web":     {"maxEnemies": 1200, "maxProjectiles": 2000, "maxBeltItems": 3000, "maxUnits": 120, "ticksPerFrameCap": 2},
   "atCap":   {"spawns": "delay_and_count", "projectiles": "instant_hit", "extractors": "stall"},

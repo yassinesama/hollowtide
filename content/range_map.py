@@ -30,6 +30,9 @@ LANE, STRIP, POCKET = 6, 10, 2          # metres, north to south: pocket, strip,
 STRIP_LEN, LANE_OVER = 48, 4            # the lane runs LANE_OVER past each end of the strip
 MARGIN = 6
 COLUMNS = "ABC"
+# rows of several kinds walking together (19 Nov night, design: "a Shield giant walking with 9 runners under its dome", so the
+# dome's cover of others can be judged): the first kind names the row
+MIXED = {"dome": [("shield_husk", 1), ("runner", 9)]}
 LEAVE_OUT = {"fire_elemental", "ice_elemental", "mire_eel", "drowned"}   # gone from the game, or swimmers needing water
 
 
@@ -54,6 +57,7 @@ def kinds():
 def design():
     gap = math.ceil(reach()) + MARGIN
     order, bosses = kinds()
+    order = order + list(MIXED)
     cell_w = STRIP_LEN + 2 * LANE_OVER
     pitch_x, pitch_y = cell_w + gap, LANE + STRIP + POCKET + gap
     home_h = 24
@@ -80,9 +84,11 @@ def design():
                 for c in range(left, left + cell_w):
                     rows[r][c] = "."
             y = H / 2 - (top + POCKET + STRIP + LANE / 2)
-            lanes.append({"id": f"{kind}_{col}", "enemy": kind, "count": 1 if kind in bosses else 10, "everySeconds": 20,
-                          "from": [-W / 2 + left + 1, y], "to": [-W / 2 + left + cell_w - 1, y], "width": LANE,
-                          "label": {"kind": kind, "column": col, "pos": [-W / 2 + left - 2, y]}})
+            group = MIXED.get(kind) or [(kind, 1 if kind in bosses else 10)]
+            for k, (enemy, count) in enumerate(group):   # a mixed row: one lane per kind, same place, same tick
+                lanes.append({"id": f"{kind}_{col}" + (f"_{enemy}" if k else ""), "enemy": enemy, "count": count, "everySeconds": 20,
+                              "from": [-W / 2 + left + 1, y], "to": [-W / 2 + left + cell_w - 1, y], "width": LANE,
+                              "label": {"kind": group[0][0], "column": col, "pos": [-W / 2 + left - 2, y]}})
             pairs.append({"lane": f"{kind}_{col}", "strip": [[-W / 2 + s0, H / 2 - top - POCKET], [-W / 2 + s1, H / 2 - top - POCKET - STRIP]]})
     # home: the fire and a sealed rift, south west, a gap away from the last row
     h0 = H - home_h
@@ -109,7 +115,9 @@ def main():
     # lane edge, the middle of its length; on every column B lane a reinforced wall across it, inside the volleys' reach, downstream
     m["prebuilt"] = {"buildings": [], "splitters": [], "belts": [], "walls": []}
     kind = {"A": "arrow_tower", "B": "volley_tower", "C": "ballista_mast"}
-    for pr, ln in zip(pairs, lanes):
+    by_id = {ln["id"]: ln for ln in lanes}
+    for pr in pairs:
+        ln = by_id[pr["lane"]]
         (sx0, sy0), (sx1, sy1) = pr["strip"]
         edge, mid = min(sy0, sy1), round((sx0 + sx1) / 2)
         col = ln["label"]["column"]
@@ -122,7 +130,7 @@ def main():
     m["maxRing"] = max(v.get("ring", 0) for k, v in e.items() if isinstance(v, dict) and k not in LEAVE_OUT)   # every kind exists
     m["range"] = {"lanes": lanes, "pairs": pairs, "gap": gap, "endlessPile": True, "allUnlocked": True, "buildAnywhere": True,
                   "noNight": True, "noLose": True, "bare": True, "endlessAmmo": True, "wallsHold": True}
-    say = f"{len(lanes)} lanes ({len(lanes) // 3} kinds x 3), pairs {gap} m apart (longest reach {reach():g} m + {MARGIN})"
+    say = f"{len(lanes)} lanes ({len(pairs) // 3} rows x 3), pairs {gap} m apart (longest reach {reach():g} m + {MARGIN})"
     # its own writer: the map is already in one metre tiles (no grow) and carries no decoration (no detail pass)
     path = os.path.join(os.environ.get("HAND_MAPS_OUT") or os.path.join(HERE, "maps"), "range.json")
     with open(path + ".tmp", "w") as f:

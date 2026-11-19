@@ -1247,7 +1247,7 @@ def check_range(m, buildings, enemies, errors):
         (ax, ay), (bx, by) = pr["strip"]
         sx0, sy0, sx1, sy1 = min(ax, bx), min(ay, by), max(ax, bx), max(ay, by)
         for lid, (lx0, ly0, lx1, ly1) in lanes.items():
-            if lid == pr["lane"]:
+            if lid == pr["lane"] or lid.startswith(pr["lane"] + "_"):   # its own lane, or a kind walking with it (a mixed row)
                 continue
             d = math.hypot(max(0, lx0 - sx1, sx0 - lx1), max(0, ly0 - sy1, sy0 - ly1))
             if d <= reach:

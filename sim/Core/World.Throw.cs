@@ -68,6 +68,7 @@ namespace Hollowtide.Core
             e.state[s] = (byte)EnemyState.Attacking;
             FaceEnemy(s, aim - pos);
             e.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
+            SiegeAfterThrow(s, k);   // rules 79: its last escort gone, it rolls on
             return true;
         }
 

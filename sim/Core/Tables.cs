@@ -207,6 +207,8 @@ namespace Hollowtide.Core
         /// <summary>19 Nov night, rules 70 (the shield giant's bone club): its blow on a wall or building lands from this many metres off it ("clubReachTiles"
         /// in tiles); it stays a fighter on foot, not a shooter. 0: its body's reach only.</summary>
         [SaveAdded(25)] public float ClubReach;
+        /// <summary>19 Nov night, rules 79 (a siege engine pushes the fight forward): seconds it lobs from one spot before rolling on ("siegeHoldSeconds"), and how far each roll takes it, in metres ("siegeStepTiles").</summary>
+        [SaveAdded(25)] public float SiegeHoldSeconds = 25f, SiegeStep = 6f;
         [SaveAdded(25)] public float LoadReachTiles = 3f, ThrowLandDamage, ThrowLandRadiusTiles = 1.5f, ThrowLifeLoss = 0.5f, ThrowScatterTiles = 1.5f, ThrowFlightSeconds = 1.5f;
         /// <summary>19 Nov, rules 58: its class (content "class": swarm, flyer, archer, siege, armoured, shielded, giant), an index into Tables.EnemyClasses; -1 none.</summary>
         [SaveAdded(23)] public int Class = -1;

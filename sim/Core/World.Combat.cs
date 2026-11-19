@@ -1158,8 +1158,11 @@ namespace Hollowtide.Core
                 bool onSoil = Rules >= RulesSoilHold && !k.Flies && OnDeadSoil(pos) && !(Rules >= RulesLobs && k.SiegeWalls);   // rules 65 (his night 6): a siege engine shoots from wherever it stands
                 // 19 Nov night, rules 74 (world's scene: a siege engine lobbed at the player's unit by the fire all night and never threw its escorts): it takes
                 // towers, then buildings, then walls in reach first (ShooterPick below); a unit only when none of those is.
-                bool siegeFirst = Rules >= RulesStuckLob && k.SiegeWalls && SiegeHasMark(s, k, pos, reach);
-                int victim = k.AttacksNothing || onSoil || siegeFirst ? -1 : NearestUnit(pos, reach + 0.5f, k);
+                // 19 Nov night, rules 79: a siege engine rolling forward shoots nothing on the way but the fire (World.SiegePush.cs).
+                bool rolling = false;
+                if (Rules >= RulesSiegePush && k.SiegeWalls) { rolling = SiegeRolls(s, k, pos, reach, events, out bool shotFire); if (shotFire) continue; }
+                bool siegeFirst = !rolling && Rules >= RulesStuckLob && k.SiegeWalls && SiegeHasMark(s, k, pos, reach);
+                int victim = k.AttacksNothing || onSoil || siegeFirst || rolling ? -1 : NearestUnit(pos, reach + 0.5f, k);
                 if (victim >= 0 && !ShotClear(k, pos, new Vec2(Units.x[victim], Units.y[victim]))) victim = -1;
                 if (victim >= 0 && Units.IdOf(victim) == e.ignoreUnit[s]) victim = -1; // gave up on that one: walk on
                 if (victim >= 0 && !k.Boss && !k.Flies && k.AttackRange <= MeleeRange)
@@ -1192,7 +1195,7 @@ namespace Hollowtide.Core
                 float speed = k.Speed * FormMul(s, 0) * ((fx & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
                 float step = F32.Mul(speed, dt);
                 if (e.homeR[s] > 0) { StepRoamer(s, k, pos, reach, step, events); continue; }
-                if (Rules >= RulesShooterOrder && Shooter(k) && !k.Breaker && !onSoil && ShooterPick(s, k, pos, reach, step, events)) continue;
+                if (!rolling && Rules >= RulesShooterOrder && Shooter(k) && !k.Breaker && !onSoil && ShooterPick(s, k, pos, reach, step, events)) continue;
 
                 // 2a. A breaker smashes the nearest wall or building it sees on its way (looked up again once a second).
                 if (k.Breaker && !k.Flies && !k.Ethereal && !onSoil)
@@ -1301,6 +1304,7 @@ namespace Hollowtide.Core
                     bool near = k.Damage <= 0 && k.SmashRadius > 0
                         ? RectGap(pos, db) <= reach // a crusher measures as its crush does, round, or it stops at a corner just out of it
                         : Math.Abs(pos.x - db.Pos.x) <= destHalf + reach && Math.Abs(pos.y - db.Pos.y) <= destHalf + reach;
+                    if (near && rolling) near = false;   // rules 79: rolling, it comes on till SiegeRolls stops it close
                     if (near && !onSoil && MeleeReaches(k, pos, db.Pos) && ShotClear(k, pos, db.Pos)) // below a cliff it walks on (the road goes by the ramp) instead of swinging at it
                     {
                         AttackBuilding(s, k, ref db, events);

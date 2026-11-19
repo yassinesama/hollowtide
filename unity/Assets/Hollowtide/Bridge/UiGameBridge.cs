@@ -1767,6 +1767,7 @@ namespace Hollowtide.Bridge
                     if (item != null) list.Add((item, Time.time));
                 }
             st.clock.day = s.Day;
+            st.clock.dayHeld = s.DayHeld;   // sim 2eda74b2: day 1 held by the opening, no clock (ui ffc59fbb)
             st.clock.phase = (UiPhase)s.Phase;
             st.clock.secondsLeftInPhase = s.SecondsLeftInPhase;
             st.endlessPile = s.EndlessPile;
@@ -1820,7 +1821,8 @@ namespace Hollowtide.Bridge
             tut.allow.Clear();
             if (s.TutAllow != null) tut.allow.AddRange(s.TutAllow);
             tut.lookAt = s.TutLookAt; tut.tiles = s.TutTiles; tut.button = s.TutButton ?? ""; tut.why = s.TutWhy ?? "";   // sim 6dcccc89: "too_far_from_road" on a towerCovers step (ui dc9f0709)
-            tut.spots.Clear(); foreach (var sp in s.TutSpots) tut.spots.Add(new Vector2(sp.x, sp.y));   // sim 2eda74b2: up to 3 places the step suggests (ui cf9f6373)
+            tut.spots.Clear(); foreach (var sp in s.TutSpots) tut.spots.Add(new Vector2(sp.x, sp.y));
+            tut.spotsKind = string.IsNullOrEmpty(s.TutSpotsKind) ? null : s.TutSpotsKind; tut.opening = s.TutOpening;   // sim 2eda74b2: up to 3 places the step suggests (ui cf9f6373)
             tut.game = s.TutGame; tut.games = s.TutGames; tut.nextGame = s.TutNextGame;
             tut.gameId = s.TutGameId; tut.nextGameId = s.TutNextGameId; tut.nextMap = s.TutNextMap;
             tut.beltLine.Clear(); foreach (var p in s.TutBeltLine) tut.beltLine.Add(new Vector2(p.x, p.y));

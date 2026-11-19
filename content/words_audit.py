@@ -102,9 +102,9 @@ def run(fail_hard, note):
         if w.get("what"):
             said.append((f"buildings.json walls {k}", ("wall", k), w["what"]))
     for k, w in words.items():
-        if k == "alerts":   # plain lines the ui shows, {building} filled in by ui
+        if k in ("alerts", "checklist"):   # plain lines the ui shows ({building}, {boss} filled in by ui; the checklist numbered by ui)
             for kk, line in w.items():
-                said.append((f"words.json alerts {kk}", ("words", kk), line))
+                said.append((f"words.json {k} {kk}", ("words", kk), line))
             continue
         for kk, ww in ([(k, w)] if "what" in w else w.items()):
             said.append((f"words.json {kk}", ("words", kk), ww["what"]))
@@ -260,6 +260,16 @@ def check_claims(said, buildings, tech, hero, words, fail):
         for m in re.finditer(r"trap row is (\d+) tiles", low):   # 17 Nov: every trap's maxTiles (the sim's default is 4)
             longest = {b.get("maxTiles", 4) for b in buildings.values() if isinstance(b, dict) and b.get("kind") == "trap"}
             ok(m, longest == {int(m.group(1))}, f"{m.group(0)}, the traps' maxTiles are {sorted(longest)}")
+        # 19 Nov (the first day checklist): "stone at level 2" is the item's opening level; "4 lumber camps" is the guided opening's count.
+        items_all = load("items.json")
+        for m in re.finditer(r"([a-z_ ]+?) at level (\d)", low):
+            name = m.group(1).split()[-1]
+            if name in items_all:
+                ok(m, items_all[name].get("level", 1) == int(m.group(2)), f"{m.group(0)}, items.json opens {name} at level {items_all[name].get('level', 1)}")
+        for m in re.finditer(r"(\d+) lumber camps", low):
+            camps = max([s["pass"].get("count", 1) for g in load("tutorial.json")["games"] if g["id"] == "guided-wood"
+                         for s in g["steps"] if s["pass"].get("kind") == "lumber_camp" and s["pass"]["trigger"] == "buildingPlaced"] or [0])
+            ok(m, camps == int(m.group(1)), f"{m.group(0)}, the guided opening asks for {camps}")
         # Rules with no number: taking down gives the whole cost back (sim World.Remove refunds 1, a ruin 0.5).
         if owner == ("words", "dismantle"):
             sim = read(os.path.join(SIM, "Core", "World.Structures.cs"))

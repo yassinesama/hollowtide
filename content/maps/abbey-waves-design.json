@@ -202,30 +202,30 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 27,
+     "count": 81,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 39,
+     "count": 117,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 25
     },
     {
      "enemy": "runner",
-     "count": 50,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 150,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "runner",
-     "count": 61,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 183,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 75
     },
     {
@@ -283,21 +283,21 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 13,
+     "count": 26,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 20,
+     "count": 40,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 25
     },
     {
      "enemy": "runner",
-     "count": 32,
+     "count": 64,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50
@@ -363,30 +363,30 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 38,
+     "count": 53,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 55,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 77,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 25
     },
     {
      "enemy": "runner",
-     "count": 70,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 98,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "runner",
-     "count": 87,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 122,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 75
     },
     {
@@ -461,30 +461,30 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 38,
+     "count": 152,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 55,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 220,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 25
     },
     {
      "enemy": "runner",
-     "count": 70,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 280,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "runner",
-     "count": 87,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 348,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 75
     },
     {
@@ -571,30 +571,30 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 38,
+     "count": 152,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 55,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 220,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 25
     },
     {
      "enemy": "runner",
-     "count": 70,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 280,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "runner",
-     "count": 87,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 348,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 75
     },
     {
@@ -689,30 +689,30 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 42,
+     "count": 210,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 62,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 310,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 25
     },
     {
      "enemy": "runner",
-     "count": 78,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 390,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "runner",
-     "count": 98,
-     "groups": 3,
-     "secondsApart": 6,
+     "count": 490,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 75
     },
     {
@@ -814,30 +814,30 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 38,
+     "count": 190,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 56,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 280,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 25
     },
     {
      "enemy": "runner",
-     "count": 71,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 355,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "runner",
-     "count": 90,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 450,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 75
     },
     {
@@ -939,30 +939,30 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 45,
+     "count": 225,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 66,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 330,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 25
     },
     {
      "enemy": "runner",
-     "count": 84,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 420,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "runner",
-     "count": 105,
-     "groups": 3,
-     "secondsApart": 6,
+     "count": 525,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 75
     },
     {
@@ -1069,30 +1069,30 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 45,
+     "count": 225,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 66,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 330,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 25
     },
     {
      "enemy": "runner",
-     "count": 84,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 420,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "runner",
-     "count": 105,
-     "groups": 3,
-     "secondsApart": 6,
+     "count": 525,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 75
     },
     {
@@ -1199,30 +1199,30 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 45,
+     "count": 225,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 66,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 330,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 25
     },
     {
      "enemy": "runner",
-     "count": 84,
-     "groups": 2,
-     "secondsApart": 6,
+     "count": 420,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "runner",
-     "count": 105,
-     "groups": 3,
-     "secondsApart": 6,
+     "count": 525,
+     "groups": 1,
+     "secondsApart": 0,
      "delaySeconds": 75
     },
     {

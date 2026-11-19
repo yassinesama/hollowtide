@@ -197,3 +197,11 @@ On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound
 - Thimras, Battle at sea (ship_destroyed_short, cannon_hit_wall_no_splash), CC0: https://opengameart.org/content/battle-at-sea
 - rubberduck, 25 CC0 bang and firework sfx (shot_01, also used here), CC0: https://opengameart.org/content/25-cc0-bang-firework-sfx
 - NenadSimic, Muffled distant explosion, CC0: https://opengameart.org/content/muffled-distant-explosion
+
+## Wall bonk candidates (19 Nov 2026)
+
+On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/wall-bonk.html (made by build_wall_bonk.py), for sim's ClimbBlocked: a skeleton bumps an Ironbound wall top and slides back. The stand-in in the game, climb_bonk.ogg, is made here from numbers. The found ones, all CC0, no credit needed:
+
+- rubberduck, 100 CC0 SFX (wooden_01, pot_01, metal_06, slam_04), CC0: https://opengameart.org/content/100-cc0-sfx
+- rubberduck, 30 weird CC0 SFX (weird_08), CC0: https://opengameart.org/content/30-weird-cc0-sfx
+- Aureolus_Omicron, 15 strange retro SFX (fall2, fall3), CC0: https://opengameart.org/content/15-strange-retro-sfx

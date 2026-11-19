@@ -37,7 +37,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void The_abbey_opens_on_night_0_from_rift_A_with_its_mage_and_day_1_follows()
+        public void The_abbey_opens_on_night_0_from_rift_A_with_its_units_and_day_1_follows()
         {
             var sim = New();
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);
@@ -45,7 +45,7 @@ namespace Hollowtide.Sim.Tests.Game
             int mage = sim.Content.Tables.FindUnit("pyromancer");
             int mages = 0;
             for (int s = 0; s < sim.World.Units.High; s++) if (sim.World.Units.IsAlive(s) && sim.World.Units.Kind[s] == mage) mages++;
-            Assert.Equal(1, mages);
+            Assert.Equal(sim.Map.Prebuilt?.Units?.Count(u => u.kind == "pyromancer") ?? 0, mages);   // 19 Nov night (design): the mage leaves the start; whatever the map lists stands
             var first = sim.Tick().ToArray();
             var started = first.Where(e => e.Type == (int)EventType.WaveStarted).ToList();
             Assert.Single(started);

@@ -587,7 +587,14 @@ namespace Hollowtide.Sim.Tests.Game
             // Content 6fe6a5e (16 Nov): the fire mage to the gate before the first wave. 19 Nov night (design: the mage is gone from every start):
             // only while content still has the step.
             for (int t = 0; t < 20 * 10 && v.Id == "gate"; t++) sim.Tick();
-            if (v.Id == "mage")
+            var step = sim.tutorial.Steps.FirstOrDefault(x => x.Id == v.Id);
+            if (step != null && (step.Trigger == "towerFed" || step.Trigger == "towerHolding") && step.Kind == "volley_tower")
+            {
+                // 19 Nov night (design: "the volley must be there, they have to build it"): a volley tower built and fed before the night
+                PlaceNear(sim, "volley_tower", lay.Tower + new Vec2(3, 3), r => r.Warning == null);
+                Assert.True(sim.Apply(new DebugFillHoppers()).Ok);
+            }
+            else if (v.Id == "mage")
             {
                 var mages = new System.Collections.Generic.List<int>();
                 for (int u = 0; u < sim.World.Units.High; u++)

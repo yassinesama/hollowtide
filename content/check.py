@@ -15,6 +15,7 @@ ring's patch from rings.json on top, the way the sim does), so a ring 0 number i
 import glob
 import importlib.util
 import json
+import subprocess
 import math
 import re
 import os
@@ -290,6 +291,10 @@ def main():
     """Check the base files, then every ring's merged view (rings.json laid on top, as the sim sees it)."""
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
     errors = check_view(folder, "base files", walk_maps=None)
+    # 19 Nov (one source rule): counters.json and counters-page.json are made from the numbers; stale copies fail.
+    stale = subprocess.run([sys.executable, "-I", os.path.join(folder, "counters.py"), "--check"], capture_output=True, text=True)
+    if stale.returncode:
+        errors.append("counters: " + (stale.stdout.strip().splitlines() or ["counters.py --check failed"])[-1])
     with open(os.path.join(folder, "rings.json")) as f:
         rings = sorted(json.load(f))
     for ring in rings:

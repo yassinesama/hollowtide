@@ -130,7 +130,7 @@
   },
   "skeleton_catapult": {
     "displayName": "Skeleton catapult", "what": "A slow bone catapult that lobs skulls at your towers from beyond their reach.", "special": "Arrow towers cannot reach it; a ballista or a catapult tower can, or send the hero out. With no tower in reach it pounds your walls, stone too.", "plural": "skeleton catapults",
-    "behaviour": "walker", "class": "siege", "colour": "#e6ddc6", "specialName": "Skull rocks", "counter": "A ballista, a catapult tower or the hero", "beats": "Towers from out of their reach, then stone walls", "ring": 2, "hp": 600, "speed": 1.0, "size": 1.8, "range": 22, "damage": 60, "attacksPerSecond": 0.2, "windupSeconds": 1.5, "noStagger": true,
+    "behaviour": "walker", "class": "siege", "colour": "#e6ddc6", "specialName": "Skull rocks", "counter": "A ballista, a catapult tower or the hero", "beats": "Towers from out of their reach, then stone walls", "ring": 2, "hp": 600, "speed": 1.0, "size": 1.8, "range": 22, "damage": 25, "damageToBuildings": 60, "attacksPerSecond": 0.2, "windupSeconds": 1.5, "noStagger": true,
     "projectile": "skullRock", "siegeWalls": true,
     "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner",
     "resist": {}, "immune": [], "weakTo": {"rock": 1.5, "pierce": 1.5}

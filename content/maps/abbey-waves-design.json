@@ -308,33 +308,25 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 299,
+     "count": 331,
      "groups": 4
     },
     {
      "enemy": "bat",
-     "count": 36,
+     "count": 6,
      "groups": 2
     },
     {
      "enemy": "bone_archer",
-     "count": 23,
-     "groups": 2
-    },
-    {
-     "enemy": "husk",
-     "count": 3,
-     "groups": 2
-    },
-    {
-     "enemy": "shield_husk",
-     "count": 8,
-     "groups": 2
+     "count": 10,
+     "groups": 2,
+     "delaySeconds": 10
     },
     {
      "enemy": "fire_elemental",
-     "count": 10,
-     "groups": 2
+     "count": 55,
+     "groups": 2,
+     "delaySeconds": 10
     }
    ],
    "day": {
@@ -525,7 +517,8 @@
     {
      "enemy": "shield_husk",
      "count": 16,
-     "groups": 2
+     "groups": 2,
+     "delaySeconds": 10
     },
     {
      "enemy": "fire_elemental",
@@ -535,12 +528,15 @@
     {
      "enemy": "ram_carrier",
      "count": 8,
-     "groups": 2
+     "groups": 2,
+     "delaySeconds": 15,
+     "follows": "shield_husk"
     },
     {
-     "enemy": "ice_elemental",
-     "count": 16,
-     "groups": 2
+     "enemy": "skeleton_catapult",
+     "count": 12,
+     "groups": 2,
+     "delaySeconds": 15
     }
    ],
    "day": {
@@ -562,9 +558,9 @@
       "groups": 2
      },
      {
-      "enemy": "ice_elemental",
-      "count": 2,
-      "groups": 2
+      "enemy": "skeleton_catapult",
+      "count": 1,
+      "groups": 1
      }
     ]
    }
@@ -653,47 +649,47 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 450,
+     "count": 345,
      "groups": 4
     },
     {
      "enemy": "bat",
-     "count": 54,
+     "count": 41,
      "groups": 2
     },
     {
      "enemy": "bone_archer",
-     "count": 39,
+     "count": 30,
      "groups": 2
     },
     {
      "enemy": "husk",
-     "count": 4,
+     "count": 3,
      "groups": 2
     },
     {
      "enemy": "shield_husk",
-     "count": 15,
+     "count": 12,
      "groups": 2
     },
     {
      "enemy": "carrion_kite",
-     "count": 18,
+     "count": 14,
      "groups": 2
     },
     {
      "enemy": "ram_carrier",
-     "count": 8,
+     "count": 6,
      "groups": 2
     },
     {
      "enemy": "fire_elemental",
-     "count": 12,
+     "count": 9,
      "groups": 2
     },
     {
      "enemy": "ice_elemental",
-     "count": 12,
+     "count": 9,
      "groups": 2
     },
     {
@@ -735,37 +731,37 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 480,
+     "count": 368,
      "groups": 4
     },
     {
      "enemy": "bat",
-     "count": 57,
+     "count": 44,
      "groups": 2
     },
     {
      "enemy": "bone_archer",
-     "count": 42,
+     "count": 32,
      "groups": 2
     },
     {
      "enemy": "husk",
-     "count": 6,
+     "count": 5,
      "groups": 2
     },
     {
      "enemy": "shield_husk",
-     "count": 18,
+     "count": 14,
      "groups": 2
     },
     {
      "enemy": "ram_carrier",
-     "count": 9,
+     "count": 7,
      "groups": 2
     },
     {
      "enemy": "carrion_kite",
-     "count": 18,
+     "count": 14,
      "groups": 2
     },
     {

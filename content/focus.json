@@ -1,15 +1,18 @@
 {
- "_about": "The picture for each tower focus choice (19 Nov, one source rule: ui reads it, never types it).",
+ "_about": "The picture for each tower focus choice, keyed by the UI focus words (19 Nov, one source rule: ui reads it, never types it).",
  "boss": {
   "icon": "Enemies/rift_ox"
  },
  "flyers": {
   "icon": "Enemies/bat"
  },
- "nearest": {
+ "ranged": {
+  "icon": "Enemies/bone_archer"
+ },
+ "lowest_hp": {
   "icon": "Enemies/runner"
  },
- "strongest": {
-  "icon": "Enemies/shield_husk"
+ "nearest": {
+  "icon": "Enemies/husk"
  }
 }

@@ -12,6 +12,7 @@ dodging) is marked "unmeasured: ask sim" on that row, not guessed.
 Writes content/counters.json. Run: python3 -I content/counters.py
 Base content, as the abbey reads it (maxRing 2). Ring 0 maps make runners weaker (rings.json "0"); that row says so."""
 import json
+import sys
 import math
 import os
 
@@ -37,9 +38,13 @@ GROUP = 10   # a crowd to score area attacks on: one swarm of ten
 MAP_RING = 2  # the abbey's maxRing: the best picks use only what it can build (the full list keeps everything)
 
 
-def multiplier(e, kind):
+def multiplier(e, kind, vs=None):
+    """19 Nov (one source rule): the attacker's vs table against the enemy's class is the truth (missing = 1). Without a vs table
+    (the ring 0 note below) the old damage kind numbers are read."""
     if kind in e.get("immune", []):
         return 0.0
+    if vs is not None:
+        return float(vs.get(e.get("class"), 1.0))
     return max(0.0, 1.0 - e.get("resist", {}).get(kind, 0.0)) * e.get("weakTo", {}).get(kind, 1.0)
 
 
@@ -78,20 +83,22 @@ def attackers():
                         "hitsAir": t.get("hitsAir", False), "hitsGround": t.get("hitsGround", True), "waterOnly": t.get("hitsWaterOnly", False),
                         "range": t["range"], "minRange": t.get("minRange", 0), "shotsPerItem": f.get("shotsPerItem", 1),
                         "crowd": crowd_hit(area, f.get("chain", 0), f.get("pierceCount", 2 if f.get("effect") == "pierce" else 0)),
-                        "level": t.get("level"), "ring": t.get("ring"), "effect": f.get("effect"), "projectile": f.get("projectile")})
+                        "level": t.get("level"), "ring": t.get("ring"), "effect": f.get("effect"), "projectile": f.get("projectile"),
+                        "vs": dict(t.get("vs", {}), **f.get("vs", {}))})
     for uname, u in UNITS.items():
         area = math.pi * u["range"] ** 2 * u.get("coneDegrees", 0) / 360 if u.get("coneDegrees") else 0.0
         out.append({"id": f"unit:{uname}", "kind": "unit", "label": u["displayName"], "damage": u["damage"], "damageKind": u["damageKind"],
                     "perSecond": u["attacksPerSecond"], "burn": u.get("burnDamagePerSecond", 0), "burnSeconds": u.get("burnSeconds", 0),
                     "hitsAir": u.get("hitsAir", False), "hitsGround": True, "waterOnly": False, "range": u["range"], "minRange": 0,
-                    "shotsPerItem": None, "crowd": crowd_hit(area), "ring": u.get("ring"), "effect": u.get("effect"), "projectile": u.get("projectile")})
+                    "shotsPerItem": None, "crowd": crowd_hit(area), "ring": u.get("ring"), "effect": u.get("effect"), "projectile": u.get("projectile"),
+                    "vs": u.get("vs", {})})
     sword_area = math.pi * HERO["swordRange"] ** 2 * HERO["swordArcDegrees"] / 360
     out.append({"id": "hero:bow", "kind": "hero", "label": "Hero's bow", "damage": HERO["bowDamage"], "damageKind": HERO["bowDamageKind"],
                 "perSecond": HERO["bowShotsPerSecond"], "burn": 0, "burnSeconds": 0, "hitsAir": True, "hitsGround": True, "waterOnly": False,
-                "range": HERO["bowRange"], "minRange": 0, "shotsPerItem": None, "crowd": 1, "effect": None, "projectile": "arrow"})
+                "range": HERO["bowRange"], "minRange": 0, "shotsPerItem": None, "crowd": 1, "effect": None, "projectile": "arrow", "vs": HERO.get("vs", {})})
     out.append({"id": "hero:sword", "kind": "hero", "label": "Hero's sword", "damage": HERO["swordDamage"], "damageKind": HERO["swordDamageKind"],
                 "perSecond": HERO["swordHitsPerSecond"], "burn": 0, "burnSeconds": 0, "hitsAir": False, "hitsGround": True, "waterOnly": False,
-                "range": HERO["swordRange"], "minRange": 0, "shotsPerItem": None, "crowd": crowd_hit(sword_area), "effect": "stagger", "projectile": None})
+                "range": HERO["swordRange"], "minRange": 0, "shotsPerItem": None, "crowd": crowd_hit(sword_area), "effect": "stagger", "projectile": None, "vs": HERO.get("vs", {})})
     return out
 
 
@@ -123,7 +130,7 @@ def unmeasured(a, e):
 
 
 def score(a, e, hp):
-    m = multiplier(e, a["damageKind"])
+    m = multiplier(e, a["damageKind"], a.get("vs"))
     if e.get("onlyTowersHurt") and a["kind"] != "tower":
         m = 0.0
     hit = a["damage"] * m
@@ -254,9 +261,7 @@ def main():
                 line(score(a, r0, r0["hp"]), r0, r0["hp"]) for a in att if a["id"] in ("arrow_tower+wood", "arrow_tower+stone_arrow", "hero:sword"))
         out["enemies"][ename] = entry
     path = os.path.join(HERE, "counters.json")
-    with open(path, "w") as f:
-        json.dump(out, f, indent=1, ensure_ascii=False)
-        f.write("\n")
+    texts = {path: json.dumps(out, indent=1, ensure_ascii=False) + "\n"}
     # The wave designer page's shape (shift-sound, 16 Nov): best and worst ids, how, and which pairs the sim must measure.
     page = {}
     for ename, en in out["enemies"].items():
@@ -271,9 +276,17 @@ def main():
         page[ename]["measured"] = bool(page[ename]["measuredFights"])
         if en.get("ring0Note"):
             page[ename]["ring0"] = en["ring0Note"]
-    with open(os.path.join(HERE, "counters-page.json"), "w") as f:
-        json.dump(page, f, indent=1, ensure_ascii=False)
-        f.write("\n")
+    texts[os.path.join(HERE, "counters-page.json")] = json.dumps(page, indent=1, ensure_ascii=False) + "\n"
+    # 19 Nov (one source rule): both files are made from the numbers only; --check says whether they still match the numbers.
+    if "--check" in sys.argv:
+        stale = [os.path.basename(k) for k, t in texts.items() if not os.path.exists(k) or open(k).read() != t]
+        if stale:
+            print("stale: " + ", ".join(stale) + " no longer match the numbers; run content/counters.py")
+            sys.exit(1)
+        return
+    for k, t in texts.items():
+        with open(k, "w") as f:
+            f.write(t)
     for ename, en in out["enemies"].items():
         print(f"{ename}: tower {en['bestTower'] and en['bestTower']['id']} | unit {en['bestUnit'] and en['bestUnit']['id']} | hero {en['bestHero'] and en['bestHero']['id']}")
     print(f"wrote {path}")

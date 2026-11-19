@@ -10,10 +10,10 @@
   "abbey": 6
  },
  "husk": {
-  "abbey": 6
+  "abbey": 7
  },
  "ice_elemental": {
-  "abbey": 9
+  "abbey": 11
  },
  "golem": {
   "valley": 7
@@ -65,6 +65,10 @@
  },
  "ram_carrier": {
   "abbey": 8
+ },
+ "exploder": {},
+ "skeleton_catapult": {
+  "abbey": 9
  },
  "_notes": {
   "mire_eel": {

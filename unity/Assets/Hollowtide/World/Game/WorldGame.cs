@@ -259,7 +259,8 @@ namespace Hollowtide.World
             return list;
         }
         public static int MenuFrames;
-        public static int HeldFrames;   // checks: frames the world skipped while pause held the picture
+        public static int HeldFrames;
+        public static int LeftSeen;   // checks: Range monsters gone at a lane's end or a held wall   // checks: frames the world skipped while pause held the picture
         public static bool CleanShot;   // the menu picture: no guide arrow or guided marks   // checks: frames the world skipped behind the menu
         Camera menuCam;
         bool MenuQuiet()

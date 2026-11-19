@@ -255,6 +255,9 @@ namespace Hollowtide.World
                 }
                 // The rift mother drops a runner: a purple burst where it climbs out.
                 if (e.Type == EventTypes.EnemySpawned) Landing.Spawn(marks, WorldKit.ToWorld(e.X, e.Y), this);
+                // The Range (sim 80d85382, 79f79c3a): EnemyLeft (82) at the lane's end (Amount 0) or held at an unbreakable wall (1): a pale
+                // puff where it went, no body (it never died, so nothing is left lying).
+                if (e.Type == 82) { var at = WorldKit.ToWorld(e.X, e.Y); marks.Spawn(GroundMarks.Kind.DustRing, at, 0.6f, 2.5f, 0.5f, 0.35f, 0.25f); LeftSeen++; }
                 // The holy pulse: a ring that grows from the tower to its 6 m reach, with rising shafts.
                 // One of our units shot: an archer's shoot, reload, aim starts now (UnitLook).
                 if (e.Type == EventTypes.ShotFired && SimIds.IsUnit(e.Id)) units.Shot(SimIds.Slot(e.Id));

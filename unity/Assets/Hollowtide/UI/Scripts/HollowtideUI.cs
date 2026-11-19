@@ -1474,6 +1474,20 @@ namespace Hollowtide.UI
                     foreach (var w in s.walls) if (w.maxHp > 0f && w.hp < w.maxHp && w.hp / w.maxHp < low) { low = w.hp / w.maxHp; worst = w; }
                     if (worst != null) { var q = cam.WorldToScreenPoint(Ghost.Ground((worst.from + worst.to) / 2f, 1.5f)); if (q.z > 0) at = new Vector2(q.x, q.y); }
                 }
+                // "arrowToHurt" (19 Nov, content's repair lesson): the arrow over the thing most in need, a ruin first, else the most hurt
+                // building, tower or wall piece (its share of health left), until nothing is hurt.
+                if (t.active && !t.done && cam != null && t.helperKind == "arrowToHurt")
+                {
+                    Vector2? spot = null; float low = 1f;
+                    foreach (var b in s.buildings)
+                    {
+                        if (b.kind == "hearthfire") continue;
+                        float share = b.wrecked ? 0f : b.maxHp > 0f ? b.hp / b.maxHp : 1f;
+                        if (share < low - 0.001f || (b.wrecked && spot == null)) { low = share; spot = b.pos; }
+                    }
+                    foreach (var w in s.walls) if (w.maxHp > 0f && w.hp < w.maxHp && w.hp / w.maxHp < low) { low = w.hp / w.maxHp; spot = (w.from + w.to) / 2f; }
+                    if (spot != null && low < 1f) { var q = cam.WorldToScreenPoint(Ghost.Ground(spot.Value, 1.8f)); if (q.z > 0) at = new Vector2(q.x, q.y); }
+                }
                 // "arrowToBuilding" (sim 1e69c97): the arrow over the nearest building or wall piece of the helper's kind (the gate).
                 // With "ui": "focus" (content's towerFocus step), once a building is selected the arrow moves to its Focus first row.
                 if (t.Guided && !t.done && cam != null && t.helperKind == "arrowToBuilding" && t.hasSpot)

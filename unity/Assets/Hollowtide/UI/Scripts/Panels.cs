@@ -1066,7 +1066,7 @@ namespace Hollowtide.UI
                 var r = s.rifts.Find(x => x.id == id);
                 if (r == null) continue;
                 var d = r.pos - s.hearthfire.pos;
-                var side = RiftWords.Side(d.x, d.y);
+                var side = CompassPlan.SideWord(r.side) ?? RiftWords.Side(d.x, d.y);   // the side it attacks (sim RiftSide), as the wave panel says
                 sides.Add(side);
                 if (shown >= wakeArrows.Length) continue;
                 // Toward the rift as the camera sees it; the compass when it cannot tell.
@@ -1124,7 +1124,7 @@ namespace Hollowtide.UI
                 // rift, or the map shows every wave (ring 0). So a filled wave is a known wave.
                 if (!r.visible || r.nextWave.Count == 0) { unseenRift = true; continue; }
                 var d0 = r.pos - s.hearthfire.pos;
-                string from = Mathf.Abs(d0.x) >= Mathf.Abs(d0.y) ? (d0.x < 0 ? "west" : "east") : (d0.y < 0 ? "south" : "north");
+                string from = CompassPlan.SideWord(r.side) ?? (Mathf.Abs(d0.x) >= Mathf.Abs(d0.y) ? (d0.x < 0 ? "west" : "east") : (d0.y < 0 ? "south" : "north"));   // sim RiftSide first
                 var what = new List<string>();
                 foreach (var e in r.nextWave) what.Add(e.count + " " + (e.count == 1 ? Singular(catalog.EnemyName(e.enemyKind)) : catalog.EnemyName(e.enemyKind)));
                 parts.Add(string.Join(", ", what) + " from the " + from);

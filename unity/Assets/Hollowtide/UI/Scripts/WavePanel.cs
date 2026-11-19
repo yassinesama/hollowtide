@@ -11,7 +11,7 @@ namespace Hollowtide.UI
     public class WavePanel
     {
         const int MaxKinds = 7;
-        const float W = 560f, H = 86f, TileS = 34f;
+        const float W = 560f, H = 100f, TileS = 34f;   // room for the count badges above the bar (22:51 shot: the bar hid them)
         readonly UiCatalog catalog;
         readonly RectTransform root, barBack, capTrack;
         readonly Text title, words;
@@ -56,7 +56,7 @@ namespace Hollowtide.UI
             // The fight's bar: what is left of the most seen this night.
             var back = UiLook.Round("left bar", root, UiLook.InkDeep);
             barBack = back.rectTransform;
-            barBack.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 10), new Vector2(-36, 6));
+            barBack.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 9), new Vector2(-36, 6));
             barFill = UiLook.Round("left", barBack, UiKit.Bad);
             barFill.rectTransform.anchorMin = Vector2.zero; barFill.rectTransform.anchorMax = Vector2.one;
             barFill.rectTransform.offsetMin = barFill.rectTransform.offsetMax = Vector2.zero;

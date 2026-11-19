@@ -60,7 +60,7 @@ namespace Hollowtide.UI
         {
             arrow.gameObject.SetActive(screen != null);
             if (screen == null) return;
-            arrow.SetAsLastSibling();
+            arrow.SetAsFirstSibling();   // it points into the world: the top panels and the advice line draw over it (22:51 shot: it sat on the advice text)
             arrow.position = screen.Value + Vector2.up * (18f + 8f * Mathf.Sin(Time.unscaledTime * 4f));
         }
     }

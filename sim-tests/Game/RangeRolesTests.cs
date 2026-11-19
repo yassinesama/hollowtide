@@ -1,0 +1,172 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    /// <summary>
+    /// 19 Nov night (him, after going through the whole Range: "the ballista is the one that really destroys bosses and tanks. Turret arrow is
+    /// good against boss but excellent against single target. Volley is terrible unless there is a big group of runners I suppose that would
+    /// overwhelm a wall."): today's balance locked as ROLES, not numbers. On content's maps/range, each of the three towers alone beside every
+    /// A lane, and beside the runner lane held at its wall (B), for two spawn periods with endless ammo. The numbers go to
+    /// sim-tests/fixtures/range-roles-baseline.txt for a human to diff; the roles are asserted.
+    /// </summary>
+    public class RangeRolesTests
+    {
+        readonly ITestOutputHelper output;
+        public RangeRolesTests(ITestOutputHelper output) { this.output = output; }
+
+        static readonly string[] Towers = { "arrow_tower", "volley_tower", "ballista_mast" };
+        const string HeldRow = "runner_B";   // the runner group held at a wall that holds: the dense crowd
+
+        sealed class Cell { public float Damage; public int Kills; public bool Placed; }
+
+        [Fact, Trait("speed", "slow")]
+        public void Each_tower_keeps_his_role_on_the_range()
+        {
+            var table = new Dictionary<string, Dictionary<string, Cell>>();   // row (lane id) to tower to its numbers
+            var rowKind = new Dictionary<string, EnemyKind>();
+            var rowCount = new Dictionary<string, int>();
+            int periods = 2;
+            float every = 20;
+            foreach (var tower in Towers)
+            {
+                var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "range.json"));
+                map.Prebuilt?.Buildings.Clear();   // his strips' own towers out: one tower of a kind per row
+                map.Prebuilt?.Fill.Clear();
+                var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.RealContent()), 1, new SimOptions());
+                var t = sim.Content.Tables;
+                var k = t.Buildings[t.FindBuilding(tower)];
+                var rows = new List<int>();
+                for (int i = 0; i < sim.World.Lanes.Count; i++)
+                {
+                    string id = map.Lanes[i].Id;
+                    if (id.EndsWith("_A") || id == HeldRow) rows.Add(i);
+                }
+                var placedBy = new Dictionary<int, int>();   // lane to tower id
+                foreach (int li in rows)
+                {
+                    var ln = sim.World.Lanes[li];
+                    string id = map.Lanes[li].Id;
+                    every = ln.Every;
+                    rowKind[id] = t.Enemies[ln.Kind];
+                    rowCount[id] = ln.Count;
+                    if (!table.TryGetValue(id, out var byTower)) table[id] = byTower = new Dictionary<string, Cell>();
+                    byTower[tower] = new Cell();
+                    var along = (ln.To - ln.From).Normalized;
+                    var side = new Vec2(-along.y, along.x);
+                    // the held row: just short of its wall; the others a little way in from where they come out
+                    float into = id == HeldRow ? HeldSpot(sim, ln) : Math.Max(6f, k.Range * 0.6f);
+                    int placed = 0;
+                    foreach (float off in new[] { 5f, -5f, 7f, -7f, 4f, -4f, 9f, -9f })
+                        foreach (float slide in new[] { 0f, -3f, 3f, -6f, 6f })
+                        {
+                            if (placed != 0 || Math.Abs(off) > k.Range - 1f) continue;
+                            var r = sim.Apply(new PlaceBuilding(tower, sim.SnapBuilding(ln.From + along * (into + slide) + side * off, (int)Math.Round(k.Size)), 0) { ByPlayer = true });
+                            if (r.Ok) placed = r.Id;
+                        }
+                    if (placed != 0) { placedBy[li] = placed; byTower[tower].Placed = true; }
+                }
+                G.Run(sim, (int)(20 * every * periods) + 20);
+                var lanes = sim.LaneCounts();
+                foreach (var (li, tid) in placedBy)
+                {
+                    string id = map.Lanes[li].Id;
+                    var c = table[id][tower];
+                    foreach (var tc in sim.TowerCounts().Where(x => x.Tower == tid)) { c.Damage += tc.Damage; c.Kills += tc.Kills; }
+                    c.Damage /= periods;
+                }
+            }
+
+            // the numbers, for a human to diff
+            var sb = new StringBuilder();
+            sb.AppendLine($"# Range roles baseline: damage and kills per spawn period ({every:0} s), one tower beside the row, two periods, endless ammo.");
+            sb.AppendLine($"# content {ContentCommit()}, rules {World.RulesNow}. A row is a lane: <kind>_A, and {HeldRow} (runners held at a wall that holds).");
+            sb.AppendLine("row\tkind\tcount\t" + string.Join("\t", Towers.Select(x => x + " dmg\t" + x + " kills")));
+            foreach (var row in table.Keys.OrderBy(x => x))
+                sb.AppendLine($"{row}\t{rowKind[row].Name}\t{rowCount[row]}\t" + string.Join("\t", Towers.Select(x => table[row].TryGetValue(x, out var c) && c.Placed ? $"{c.Damage:0}\t{c.Kills / (float)periods:0.#}" : "-\t-")));
+            string text = sb.ToString();
+            File.WriteAllText(Path.Combine(Fixtures.RepoRoot, "sim-tests", "fixtures", "range-roles-baseline.txt"), text);
+            output.WriteLine(text);
+
+            // his roles
+            var broke = new List<string>();
+            var t2 = GameContent.Build(G.RealContent()).Tables;
+            string ClassOf(EnemyKind ek) => ek.Class >= 0 && ek.Class < t2.EnemyClasses.Count ? t2.EnemyClasses[ek.Class] : "";
+            float D(string row, string tower) => table[row].TryGetValue(tower, out var c) && c.Placed ? c.Damage : -1f;
+            bool CanHurt(string tower, EnemyKind ek)
+            {
+                var bk = t2.Buildings[t2.FindBuilding(tower)];
+                if (ek.Flies ? !bk.HitsAir : !bk.HitsGround) return false;
+                if (ek.DomeRadius > 0 && !bk.PiercesDome) return false;   // rules 90
+                return true;
+            }
+            int bestEverywhere = 0;
+            var wins = Towers.ToDictionary(x => x, x => 0);
+            foreach (var row in table.Keys)
+            {
+                var ek = rowKind[row];
+                string cls = ClassOf(ek);
+                bool tank = ek.Boss || cls == "armoured" || cls == "giant" || cls == "shielded" || cls == "siege";
+                bool single = ek.Boss || rowCount[row] == 1;
+                bool dense = row == HeldRow;
+                float a = D(row, "arrow_tower"), v = D(row, "volley_tower"), b = D(row, "ballista_mast");
+                // (5) every tower deals damage on every row it should be able to hurt
+                foreach (var tw in Towers)
+                    if (CanHurt(tw, ek) && D(row, tw) <= 0) broke.Add($"(5) {tw} dealt no damage on {row} ({D(row, tw):0})");
+                var hurtable = Towers.Where(tw => CanHurt(tw, ek) && D(row, tw) >= 0).ToList();
+                if (hurtable.Count > 0) wins[hurtable.OrderByDescending(tw => D(row, tw)).First()]++;
+                // (1) the ballista deals the most to every boss and tank
+                if (tank && CanHurt("ballista_mast", ek) && hurtable.Any(tw => tw != "ballista_mast" && D(row, tw) > b)) broke.Add($"(1) on {row} ({cls}{(ek.Boss ? ", boss" : "")}) the ballista ({b:0}) is not the best");
+                // (2) the arrow tower beats the volley on single targets and bosses, and is second to the ballista on bosses
+                if (single && CanHurt("arrow_tower", ek) && CanHurt("volley_tower", ek) && a <= v) broke.Add($"(2) on {row} (single{(ek.Boss ? ", boss" : "")}) the arrow tower ({a:0}) does not beat the volley ({v:0})");
+                if (ek.Boss && CanHurt("arrow_tower", ek) && CanHurt("ballista_mast", ek) && !(b > a && a > v)) broke.Add($"(2) on {row} (boss) not ballista > arrow > volley ({b:0}, {a:0}, {v:0})");
+                // (3) "Volley is terrible unless there is a big group": the worst on every single target or boss row, the best on the held crowd.
+                // A row of 10 walking free is a group too: there it may beat one or both (measured 19 Nov on runners, archers, exploders and
+                // siege skeletons), so no claim is made on those rows; the baseline file keeps their numbers.
+                if (CanHurt("volley_tower", ek) && hurtable.Count == 3)
+                {
+                    bool worst = v <= a && v <= b, best = v >= a && v >= b;
+                    if (dense && !best) broke.Add($"(3) on {row} (the held crowd) the volley ({v:0}) is not the best ({a:0} arrow, {b:0} ballista)");
+                    if (single && !dense && !worst) broke.Add($"(3) on {row} (single{(ek.Boss ? ", boss" : "")}) the volley ({v:0}) is not the worst ({a:0} arrow, {b:0} ballista)");
+                }
+            }
+            // (4) no tower is best on every row
+            foreach (var (tw, n) in wins) if (n == table.Count) broke.Add($"(4) {tw} is the best on every row");
+            Assert.True(broke.Count == 0, $"{broke.Count} roles broken:\n" + string.Join("\n", broke) + "\n\n" + text);
+        }
+
+        /// <summary>How far along the lane its wall stands, less a few metres: where the held crowd waits. Its middle when it has no wall.</summary>
+        static float HeldSpot(Hollowtide.Game.Sim sim, World.Lane ln)
+        {
+            var dir = (ln.To - ln.From).Normalized;
+            float len = Vec2.Dist(ln.From, ln.To);
+            for (float d = 2f; d < len; d += 0.5f)
+            {
+                var p = ln.From + dir * d;
+                int a = sim.World.Grid.CellOf(p), b = sim.World.Grid.CellOf(p + dir * 0.5f);
+                if (a >= 0 && b >= 0 && a != b && sim.World.Grid.EdgeWall(a, b) != 0) return Math.Max(4f, d - 3f);
+            }
+            return len * 0.5f;
+        }
+
+        static string ContentCommit()
+        {
+            try
+            {
+                var psi = new System.Diagnostics.ProcessStartInfo("git", $"-C \"{Fixtures.RepoRoot}\" log --format=%h -1 -- content") { RedirectStandardOutput = true, UseShellExecute = false };
+                using var p = System.Diagnostics.Process.Start(psi);
+                string s = p.StandardOutput.ReadToEnd().Trim();
+                p.WaitForExit();
+                return s.Length > 0 ? s : "unknown";
+            }
+            catch { return "unknown"; }
+        }
+    }
+}

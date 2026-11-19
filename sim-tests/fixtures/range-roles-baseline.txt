@@ -1,0 +1,22 @@
+# Range roles baseline: damage and kills per spawn period (20 s), one tower beside the row, two periods, endless ammo.
+# content 524d0f47, rules 91. A row is a lane: <kind>_A, and runner_B (runners held at a wall that holds).
+row	kind	count	arrow_tower dmg	arrow_tower kills	volley_tower dmg	volley_tower kills	ballista_mast dmg	ballista_mast kills
+bat_A	bat	10	374	8.5	0	0	495	2
+bone_archer_A	bone_archer	10	704	7.5	378	0	124	0.5
+bone_dragon_A	bone_dragon	1	341	0	27	0	495	0
+bone_hound_A	bone_hound	1	99	0	9	0	248	0
+carrion_kite_A	carrion_kite	10	440	1.5	0	0	743	3
+dome_A	shield_husk	1	132	2	81	1	908	1
+ember_drake_A	ember_drake	1	429	0	32	0	619	0
+exploder_A	exploder	10	594	6.5	473	2.5	99	0.5
+golem_A	golem	10	875	0.5	560	0	2723	1
+husk_A	husk	10	858	2	520	0	2228	4.5
+necromancer_A	necromancer	1	572	0	63	0	1485	0
+ram_carrier_A	ram_carrier	10	875	1.5	493	0	2475	5
+rift_mother_A	rift_mother	1	572	0	63	0	1114	1
+rift_ox_A	rift_ox	1	429	0	32	0	619	0
+runner_A	runner	10	220	3	378	0	198	2
+runner_B	runner	10	583	8.5	810	10	594	6
+shield_husk_A	shield_husk	10	0	0	0	0	1650	1
+skeleton_catapult_A	skeleton_catapult	10	572	0.5	765	0	1980	2
+skull_colossus_A	skull_colossus	1	583	0	59	0	1238	0

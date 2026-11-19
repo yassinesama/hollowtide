@@ -18,7 +18,8 @@ make -C "$ROOT" --no-print-directory sim-sync SIM_REF="$SIM" || exit 1
 # last COMMITTED content, exported, never the working tree, unless HOLLOWTIDE_CONTENT_DIR names one.
 if [ -z "${HOLLOWTIDE_CONTENT_DIR:-}" ]; then
   CH=$(git -C "$ROOT" log -1 --format=%h -- content)
-  export HOLLOWTIDE_CONTENT_DIR="$ROOT/unity/Temp/content-$CH"
+  # 19 Nov 15:42: not under unity/Temp, which Unity empties when it starts (the copy then found nothing and kept an old abbey).
+  export HOLLOWTIDE_CONTENT_DIR="$ROOT/unity/build/content-export/content-$CH"
   if [ ! -d "$HOLLOWTIDE_CONTENT_DIR" ]; then mkdir -p "$HOLLOWTIDE_CONTENT_DIR"; git -C "$ROOT" archive "$CH" content | tar -x -C "$HOLLOWTIDE_CONTENT_DIR" --strip-components=1; fi
   echo "content: committed $CH, exported to $HOLLOWTIDE_CONTENT_DIR"
 fi
@@ -38,6 +39,8 @@ while kill -0 $build_pid 2> /dev/null; do
   sleep 3
 done
 wait $build_pid
+if grep -q "content folder not found" "$ROOT/unity/Logs/build-mac-side.log"; then echo "content copy failed (the folder was gone): no build"; exit 1; fi
+grep -h "content copied" "$ROOT/unity/Logs/build-mac-side.log" | head -1
 echo "unity build peak memory: $(awk '/maximum resident set size/ {print int($1 / 1048576)}' "$ROOT/unity/Logs/build-mac-side.time.txt") MB"
 [ -f "$APP/Contents/MacOS/Hollowtide" ] || { echo "no app built, see unity/Logs/build-mac-side.log"; exit 1; }
 echo "built: $APP"

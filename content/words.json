@@ -7,5 +7,9 @@
     "ClosestToHearthfire": {"displayName": "Furthest along", "what": "Shoots the enemy closest to your fire."},
     "Weakest":             {"displayName": "Weakest", "what": "Shoots the enemy with the least health."}
   },
-  "alerts": {"air": "Aerial attack spotted"}
+  "alerts": {"air": "Aerial attack spotted", "boss_coming": "{boss} is coming. Get ready", "boss_here": "{boss} is here. Defend your fire", "blood_moon": "Blood moon tonight"},
+  "moons": {
+    "fullMoon":  {"displayName": "Full moon", "what": "On a full moon night the monsters come enraged: a fifth more health, nearly a third more damage, faster and bigger. A wolf howls at dusk to warn you."},
+    "bloodMoon": {"displayName": "Blood moon", "what": "Once a year, on the last night of winter, the moon turns red. The monsters come stronger than at any full moon: more damage, more health, faster and bigger."}
+  }
 }

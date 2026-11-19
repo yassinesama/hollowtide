@@ -590,7 +590,7 @@ namespace Hollowtide.World
                 if (!UseUnits && slot < c.Form.Length) { form = c.Form[slot]; if (c.Size[slot] > 0f) formScale = c.Size[slot]; }
                 if (!UseUnits && FormOverride != null && FormOverride(slot, x) is int forced) { form = forced; formScale = FormSizes[Mathf.Clamp(forced, 0, 3)]; }
                 size *= formScale;
-                var m = Matrix4x4.TRS(pos, pileTilt * WorldKit.Facing(face), size);
+                var m = Matrix4x4.TRS(pos, WorldKit.Facing(face) * pileTilt, size);   // the climb's lean is about the body's own axes
                 bool asVat = vat && look.VatMesh != null;
                 if (asVat) vatBatches[kind].Add(m, st * Frames + frame + form * 1000, TintColors[tint]);
                 // From his play height the eyes are too small (design, 16 Nov): a full moon or blood moon body also lays a soft glow on

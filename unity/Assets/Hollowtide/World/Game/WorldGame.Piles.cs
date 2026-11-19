@@ -4,91 +4,104 @@ using Hollowtide.Bridge;
 
 namespace Hollowtide.World
 {
-    // 19 Nov (sim rules 51, Yassine: "they smash each other on the wall and then climb each other"): PileFormed (Id the wall piece, Pos
-    // the spot on it) starts a pile there. The sim keeps the pressing runners in a file; drawn, they make a MOUND against the wall's
-    // face: spread several wide along the wall, pushed against it, the low ones crushed (leaning or lying, tipped toward the wall),
-    // the high ones on their backs leaning in, the nearest at the wall's top, all scrambling; dust kicks up at its foot. The ones that
-    // climb over leap on their own (EnemyLeapt, as before). A pile fades when nobody has pressed on it for a few seconds.
+    // 19 Nov night (Yassine: "they accumulate at the wall and then they teleport, kind of fly, and some pass over"; sim rules 61): the
+    // runners stand in rows along the wall (the sim places them; row 0 touches the wall and keeps hitting it), and where the crowd is
+    // thick enough a back runner climbs. Drawn at its sim spot, which moves smoothly along each stage, plus a height by stage, eased so
+    // nothing jumps: ClimbStarted (its row), ClimbedOn (up onto a head; the one stepped on ducks), ClimbTop (up onto the wall top),
+    // ClimbLanded (down the far side), ClimbBlocked (a wall too tall: it bumps under the top and slides back down over the rows,
+    // tumbling). Leaning into the climb with a scramble the whole time; never a leap arc. The old mound (a lift by distance) is gone.
     public sealed partial class WorldGame
     {
-        sealed class Pile { public int Wall; public Vector2 At, Along = Vector2.right, Out = Vector2.up; public float Last, NextDust; }
-        readonly List<Pile> piles = new List<Pile>();
-        public int PilesShown => piles.Count;
-        public static int PileBodiesLifted;   // bodies drawn lifted on a pile, for checks
-        public static float PileHighest;      // the highest body drawn on a pile, metres above the ground (checks)
-        const float PileReach = 5.5f, PileTop = 2.3f, PileForget = 4f, PileSpread = 2.6f;   // 00:57 run: the queue past 2.8 m still read as a file
+        sealed class Climb { public float Height, Want, Tilt, TiltWant, Since; public int Steps; public bool Blocked, Down; public Vector2 Wall; public float WallTop; }
+        readonly Dictionary<int, Climb> climbs = new Dictionary<int, Climb>();
+        readonly Dictionary<int, float> ducked = new Dictionary<int, float>();   // slot: when it was stepped on
+        public static int ClimbsStarted, ClimbsOver, ClimbsBlocked, ClimbSteps;   // checks
+        public static float PileHighest;
+        public int ClimbersNow => climbs.Count;
+        const float StepUp = 0.75f;   // one runner's head height at crowd scale, more or less
+
+        // How tall a wall piece is drawn, by its kind (feel's models; the Ironbound now 2.35 m at its merlons).
+        static float WallTopOf(string kind) => kind == null ? 1.8f : kind.Contains("reinforced") ? 2.35f : kind.Contains("stone") ? 1.45f : kind.Contains("plank") ? 1.7f : 1.85f;
 
         void PileEvent(RenderSnapshot cur, WorldEvent e)
         {
-            if (e.Type != 72) return;   // PileFormed
-            Pile p = null;
-            foreach (var q in piles) if (q.Wall == e.Id) p = q;
-            if (p == null) { p = new Pile { Wall = e.Id }; piles.Add(p); }
-            p.At = new Vector2(e.X, e.Y); p.Last = Time.time;
-            // The wall's line, and the side the pile is on (where its first climber stands).
-            for (int i = 0; i < cur.WallCount; i++)
-                if (cur.WallId[i] == e.Id)
+            if (!SimIds.IsEnemy(e.Id) && e.Type != 76) return;
+            int s = SimIds.Slot(e.Id);
+            switch (e.Type)
+            {
+                case 75:   // ClimbStarted
                 {
-                    var a = new Vector2(cur.WallFromX[i], cur.WallFromY[i]); var b = new Vector2(cur.WallToX[i], cur.WallToY[i]);
-                    if ((b - a).sqrMagnitude > 1e-4f) p.Along = (b - a).normalized;
-                    p.Out = new Vector2(-p.Along.y, p.Along.x);
-                    int s = SimIds.IsEnemy(e.Other) ? SimIds.Slot(e.Other) : -1;
-                    if (s >= 0 && s < cur.Enemies.High && Vector2.Dot(new Vector2(cur.Enemies.X[s], cur.Enemies.Y[s]) - p.At, p.Out) < 0f) p.Out = -p.Out;
+                    ClimbsStarted++;
+                    string kind = null;
+                    for (int i = 0; i < cur.WallCount; i++) if (cur.WallId[i] == e.Other) { int k = cur.WallKind[i]; kind = k >= 0 && k < runner.Sim.WallNames.Count ? runner.Sim.WallNames[k] : null; }
+                    climbs[s] = new Climb { Want = 0.15f, TiltWant = 25f, WallTop = WallTopOf(kind), Since = Time.time };
+                    CrowdRenderer.PileShape = PileShapeAt;   // this run's climbs (a new run makes a new world)
                     break;
                 }
-            CrowdRenderer.PileShape = PileShapeAt;   // this run's piles (a new run makes a new world)
-        }
-
-        // Each frame: a pile stays while bodies press near it, and kicks up dust at its foot.
-        void KeepPiles(RenderSnapshot cur)
-        {
-            if (piles.Count == 0) return;
-            for (int i = piles.Count - 1; i >= 0; i--)
-            {
-                var p = piles[i];
-                bool pressed = false;
-                for (int s = 0; s < cur.Enemies.High && !pressed; s++)
-                    if (cur.Enemies.Alive[s] && (new Vector2(cur.Enemies.X[s], cur.Enemies.Y[s]) - p.At).sqrMagnitude < PileReach * PileReach) pressed = true;
-                if (pressed) p.Last = Time.time;
-                if (Time.time - p.Last > PileForget) { piles.RemoveAt(i); continue; }
-                if (pressed && Time.time >= p.NextDust && FogRenderer.Revealed(cur, p.At.x, p.At.y))
-                {
-                    p.NextDust = Time.time + 0.35f;
-                    var foot = p.At + p.Out * 0.9f + p.Along * Random.Range(-PileSpread, PileSpread);
-                    marks.Spawn(GroundMarks.Kind.DustRing, WorldKit.ToWorld(foot.x, foot.y, 0.05f), 0.5f, 1.6f, 0.7f, 0.5f, 0.4f);
-                }
+                case 76:   // ClimbedOn: up onto a head, the one below ducks
+                    ClimbSteps++;
+                    if (climbs.TryGetValue(s, out var c1)) { c1.Steps++; c1.Want = Mathf.Min(c1.WallTop - 0.2f, StepUp * c1.Steps); }
+                    if (SimIds.IsEnemy(e.Other)) ducked[SimIds.Slot(e.Other)] = Time.time;
+                    break;
+                case 77:   // ClimbTop
+                    if (climbs.TryGetValue(s, out var c2)) { c2.Want = c2.WallTop; c2.TiltWant = 35f; }
+                    break;
+                case 78:   // ClimbLanded: down the far side
+                    ClimbsOver++;
+                    if (climbs.TryGetValue(s, out var c3)) { c3.Want = 0f; c3.TiltWant = 0f; c3.Down = true; c3.Since = Time.time; }
+                    break;
+                case 79:   // ClimbBlocked: bumps under the top, slides back down tumbling
+                    ClimbsBlocked++;
+                    if (climbs.TryGetValue(s, out var c4)) { c4.Blocked = true; c4.Want = 0f; c4.TiltWant = -50f; c4.Down = true; c4.Since = Time.time; c4.Height = Mathf.Max(c4.Height, c4.WallTop - 0.45f); }
+                    break;
             }
         }
 
-        static float Hash01(int n) { unchecked { uint h = (uint)n * 2654435761u; h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15; return (h & 0xffff) / 65535f; } }
+        // Each frame: heights and leans eased toward their stage, finished climbs let go.
+        void KeepPiles(RenderSnapshot cur)
+        {
+            if (climbs.Count == 0 && ducked.Count == 0) return;
+            float dt = Time.deltaTime;
+            List<int> done = null;
+            foreach (var kv in climbs)
+            {
+                var c = kv.Value;
+                // Up at a scramble (about 1.6 m/s), down faster when dropping off the far side, slower sliding back.
+                float speed = c.Down ? (c.Blocked ? 2.2f : 4f) : 1.6f;
+                c.Height = Mathf.MoveTowards(c.Height, c.Want, speed * dt);
+                c.Tilt = Mathf.MoveTowards(c.Tilt, c.TiltWant, 180f * dt);
+                if (c.Height > PileHighest) PileHighest = c.Height;
+                bool alive = kv.Key < cur.Enemies.High && cur.Enemies.Alive[kv.Key];
+                bool stillClimbing = alive && cur.Enemies.Climbing != null && cur.Enemies.Climbing[kv.Key];
+                if (!alive || (c.Down && c.Height <= 0.01f && Mathf.Abs(c.Tilt) < 1f) || (!stillClimbing && !c.Down && Time.time - c.Since > 8f)) (done ??= new List<int>()).Add(kv.Key);
+                if (c.Blocked && c.Height <= 0.01f) c.TiltWant = 0f;
+            }
+            if (done != null) foreach (var s in done) climbs.Remove(s);
+            if (ducked.Count > 0)
+            {
+                List<int> up = null;
+                foreach (var kv in ducked) if (Time.time - kv.Value > 0.35f) (up ??= new List<int>()).Add(kv.Key);
+                if (up != null) foreach (var s in up) ducked.Remove(s);
+            }
+        }
 
-        // Where a body pressing on a pile is drawn instead of its sim spot (offset in metres) and how it is tipped. False: not on a pile.
+        // Where a body on the pile is drawn instead of its sim spot, and how it is tipped. False: drawn as the crowd draws it.
         bool PileShapeAt(int slot, float x, float y, out Vector3 offset, out Quaternion tilt)
         {
             offset = Vector3.zero; tilt = Quaternion.identity;
-            foreach (var p in piles)
+            if (climbs.TryGetValue(slot, out var c))
             {
-                var rel = new Vector2(x, y) - p.At;
-                float outward = Vector2.Dot(rel, p.Out), along = Vector2.Dot(rel, p.Along);
-                if (outward < -0.3f || outward > PileReach || Mathf.Abs(along) > PileReach) continue;
-                float k = 1f - Mathf.Clamp01(outward / PileReach);   // 1 at the wall face, 0 at the mound's foot
-                float h1 = Hash01(slot), h2 = Hash01(slot * 7 + 3);
-                // Several wide along the wall, wider low down; pressed against the face up high.
-                float side = (h1 * 2f - 1f) * PileSpread * (0.55f + 0.45f * (1f - k)) - along * 0.5f;
-                float press = -outward * 0.45f * k;   // the queue drawn squeezed toward the wall
-                float scramble = Mathf.Sin(Time.time * 10f + slot * 1.9f);
-                float height = PileTop * Mathf.Pow(k, 1.8f) + 0.1f * k * Mathf.Max(0f, scramble);
-                var dir2 = p.Along * side + p.Out * press;
-                offset = new Vector3(dir2.x, height, dir2.y);
-                // Tipped toward the wall: the crushed ones low in the mound lean hard or lie, the climbers on top lean in.
-                var axis = new Vector3(p.Along.x, 0f, p.Along.y);
-                var toward = new Vector3(-p.Out.x, 0f, -p.Out.y);
-                float lean = k < 0.6f && h2 < 0.55f ? Mathf.Lerp(40f, 80f, h2 / 0.55f) * (0.4f + k) : 20f + 15f * k;
-                lean += 8f * scramble;
-                tilt = Quaternion.AngleAxis(lean, Vector3.Cross(Vector3.up, toward).sqrMagnitude > 1e-4f ? Vector3.Cross(Vector3.up, toward) : axis)
-                     * Quaternion.AngleAxis((h1 - 0.5f) * 30f, toward);
-                if (height > 0.05f) PileBodiesLifted++;
-                if (height > PileHighest) PileHighest = height;
+                float scramble = Mathf.Sin(Time.time * 14f + slot * 1.3f);
+                offset = new Vector3(0f, c.Height + (c.Down ? 0f : 0.06f * Mathf.Abs(scramble)), 0f);
+                // Leaning into the climb about the body's own sideways axis (the crowd turns it to face its way after this).
+                tilt = Quaternion.Euler(c.Tilt + 6f * scramble, 0f, c.Blocked ? 25f * Mathf.Sin(Time.time * 9f + slot) : 0f);
+                return true;
+            }
+            if (ducked.TryGetValue(slot, out var at))
+            {
+                float k = 1f - Mathf.Clamp01((Time.time - at) / 0.35f);
+                offset = new Vector3(0f, -0.12f * k, 0f);
+                tilt = Quaternion.Euler(18f * k, 0f, 0f);
                 return true;
             }
             return false;

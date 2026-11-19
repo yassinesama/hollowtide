@@ -18,7 +18,7 @@
     {"id": "first_husk", "when": "first_seen", "enemy": "husk", "line": "Armoured husks smash through walls. Iron arrows, catapult rocks and lightning bring them down.", "icon": "Enemies/husk"},
     {"id": "first_shield_husk", "when": "first_seen", "enemy": "shield_husk", "line": "Shield husks block arrows from the front. Hit them from the side or the back.", "icon": "Enemies/shield_husk"},
     {"id": "first_golem", "when": "first_seen", "enemy": "golem", "line": "A golem breaks walls in a few blows. Catapult rocks hit it twice as hard.", "icon": "Enemies/golem"},
-    {"id": "first_mire_eel", "when": "first_seen", "enemy": "mire_eel", "line": "Mire eels strike from the water. Iron arrows and lightning reach them.", "icon": "Enemies/mire_eel"},
+    {"id": "first_mire_eel", "when": "first_seen", "enemy": "mire_eel", "line": "Mire eels swim in and crawl ashore to bite. Arrows and lightning kill them fast.", "icon": "Enemies/mire_eel"},
     {"id": "first_drowned", "when": "first_seen", "enemy": "drowned", "line": "The drowned climb out of the water. Iron arrows kill them.", "icon": "Enemies/drowned"},
     {"id": "first_bone_dragon", "when": "first_seen", "enemy": "bone_dragon", "line": "A bone dragon comes from the {side}. Wood burns under its breath; stone walls hold.", "icon": "Enemies/bone_dragon"},
     {"id": "full_moon", "when": "full_moon", "line": "A wolf howls: full moon tonight, they come enraged. Mend your walls before dark.", "icon": "Enemies/bone_hound"},

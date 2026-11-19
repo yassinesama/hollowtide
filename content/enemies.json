@@ -75,8 +75,8 @@
     "dives": {"targets": ["belt", "refiner"], "takesItems": 3, "everySeconds": 6}
   },
   "mire_eel": {
-    "displayName": "Mire eel", "what": "Lives in the water and bites buildings on the shore.", "special": "It cannot leave the water, so build little on the shore or guard it.", "plural": "mire eels",
-    "behaviour": "walker", "class": "swarm", "colour": "#4f7d5a", "specialName": "Strikes from water", "counter": "Iron arrows and lightning", "beats": "Shore buildings", "ring": 1, "hp": 120, "speed": 6, "size": 0.9, "range": 0.25, "damage": 8, "attacksPerSecond": 1.0, "windupSeconds": 0.4,
+    "displayName": "Mire eel", "what": "Swims in by water, crawls ashore where it lands and bites the buildings near the shore.", "special": "It comes out of the water to bite, so guard the shore where it lands with a tower.", "plural": "mire eels",
+    "behaviour": "walker", "class": "swarm", "colour": "#4f7d5a", "specialName": "Comes ashore", "counter": "Iron arrows and lightning", "beats": "Shore buildings", "ring": 1, "hp": 120, "speed": 6, "size": 0.9, "range": 0.25, "damage": 8, "attacksPerSecond": 1.0, "windupSeconds": 0.4,
     "flies": false, "swims": "only", "ethereal": false, "armor": 0, "targets": "nearest_building"
   },
   "drowned": {

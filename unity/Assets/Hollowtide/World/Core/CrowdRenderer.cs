@@ -342,10 +342,14 @@ namespace Hollowtide.World
         // extra baked states (Aim, Reload, Shoot, FireDraw) with their clip and pose name; between the clip's sample and the
         // bake, pose(poseName, t01, the node holding the Animation) lets feel push its bones (CrossbowShot.PoseAt), so every
         // body of the crowd shows the same aim, reload and drawn fire arrow as a live one.
+        // 19 Nov (feel: the exploder's laugh is Cheer plus a head and chest overlay): set just before a bake, it moves bones on every
+        // sampled frame of the attack clip (the body's root, how far through the clip 0 to 1), between the sample and the snapshot.
+        public static System.Action<Transform, float> NextAttackPose;
         public static KindLook BakeModel(string name, GameObject prefab, System.Action<GameObject> dress, string walk, string attack, string die,
             (int state, string clip, string pose)[] poses, System.Action<string, float, Transform> pose, float scale = 1f, float lift = 0f)
         {
             var look = new KindLook { Scale = scale, Lift = lift };
+            var attackPose = NextAttackPose; NextAttackPose = null;   // taken by this bake only
             var go = Object.Instantiate(prefab, new Vector3(0, -1000, 0), Quaternion.identity);
             dress?.Invoke(go);
             go.transform.localScale = Vector3.one;   // the crowd scales each instance; the bake stays in the model's own size
@@ -388,6 +392,7 @@ namespace Hollowtide.World
                         state.enabled = false;
                     }
                     if (poseName != null && pose != null && anim != null) pose(poseName, f / (float)(Frames - 1), anim.transform);
+                    if (st == 1 && attackPose != null && anim != null) attackPose(anim.transform, f / (float)(Frames - 1));   // 19 Nov: the exploder's laugh
                     look.Meshes[st * Frames + f] = Combine(go.transform, skinned, statics, materials);
                     look.Hands[st * Frames + f] = hand != null ? toRoot.MultiplyPoint3x4(hand.position) : new Vector3(0.3f, 1f, 0.2f);
                 }

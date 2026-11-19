@@ -129,6 +129,15 @@ namespace Hollowtide.World
             shake = strength; shakeFade = strength / Mathf.Max(0.05f, seconds);
         }
 
+        // 19 Nov (Yassine: "When it explodes, could it make the camera tremble"): shakes that add up (two blasts shake more than one),
+        // capped so the view stays readable, each fading over its own seconds.
+        public const float ShakeCap = 0.6f;
+        public void AddShake(float strength, float seconds)
+        {
+            shake = Mathf.Min(ShakeCap, shake + Mathf.Max(0f, strength));
+            shakeFade = shake / Mathf.Max(0.05f, seconds);   // the whole shake fades out over this hit's seconds
+        }
+
         // Phone: one finger on the world slides the map, in build mode too, where the tools aim at the middle of
         // the screen. Two fingers: pinch zooms toward their middle, sliding them pans. A finger that landed on a UI
         // element (the stick, a button, the drawer) never counts, so a thumb held on Place leaves the other hand free to slide the map.

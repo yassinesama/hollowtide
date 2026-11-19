@@ -768,6 +768,9 @@ MonoBehaviour:
   - fire_hit.wav
   - harpoon_shot_1.ogg
   - harpoon_shot_2.ogg
+  - head_boing_1.ogg
+  - head_boing_2.ogg
+  - head_boing_3.ogg
   - hearthfire_crackle.ogg
   - hero_chop.ogg
   - hero_down_1.ogg
@@ -1008,6 +1011,9 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 743848a32c2cf46129845af7e1d01f0b, type: 3}
   - {fileID: 8300000, guid: 08e63ae35991473892e376514d2d9cae, type: 3}
   - {fileID: 8300000, guid: 57dada80b95d4a37a3b32eb47e6694aa, type: 3}
+  - {fileID: 8300000, guid: bcbf06551df243f682af3de7ad29d26e, type: 3}
+  - {fileID: 8300000, guid: 6a4b6d640d9e4946aea12b7016b0d50e, type: 3}
+  - {fileID: 8300000, guid: b8dc45fd509347f786a829cc70ca2900, type: 3}
   - {fileID: 8300000, guid: 5da51132a16ad4647bb5aac4ce2a7960, type: 3}
   - {fileID: 8300000, guid: 4acf7de5270ed4aef931f27528371980, type: 3}
   - {fileID: 8300000, guid: 1bdfd46724ca4805b63ee2a6cebf155b, type: 3}

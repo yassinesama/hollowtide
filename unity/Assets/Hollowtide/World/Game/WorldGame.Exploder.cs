@@ -19,6 +19,43 @@ namespace Hollowtide.World
         public static int ExploderBlasts, ExploderFuses;   // checks
         public int ExplodersDrawn => bombs.Count;
 
+        // feel (docs/art/enemies/poses/exploder.json "laugh"): Cheer (arms up) with the head thrown back 28 degrees about the body's right
+        // axis, turned side to side 9 degrees about its up axis (about 5 swings over the clip, so it reads however long the fuse), and the
+        // chest back 10 degrees; baked into the crowd body as its attack clip, played over the fuse.
+        static CrowdRenderer.KindLook BakeExploder(Texture skel, string die, float s)
+        {
+            CrowdRenderer.NextAttackPose = (root, t) =>
+            {
+                Transform head = null, chest = null;
+                foreach (var b in root.GetComponentsInChildren<Transform>(true))
+                {
+                    var n = b.name.ToLowerInvariant();
+                    if (head == null && (n == "head" || n.EndsWith(":head") || n.EndsWith("_head"))) head = b;
+                    if (chest == null && (n == "chest" || n.EndsWith(":chest") || n.EndsWith("_chest") || n == "spine2" || n == "upperchest")) chest = b;
+                }
+                var right = root.right; var up = root.up;
+                if (chest != null) chest.rotation = Quaternion.AngleAxis(-10f, right) * chest.rotation;
+                if (head != null) head.rotation = Quaternion.AngleAxis(Mathf.Sin(t * 5f * 2f * Mathf.PI) * 9f, up) * Quaternion.AngleAxis(-28f, right) * head.rotation;
+                if (head == null && t == 0f) Debug.LogWarning("exploder laugh: no head bone found, baked as plain Cheer");
+            };
+            return CrowdRenderer.Bake("Characters/Skeleton_Rogue", skel, new Color(0.45f, 0.35f, 0.6f), Color.black, Clips.RunC, Clips.Cheer, die, s * 0.6f);
+        }
+
+        // One shake for any big hit: strongest when it happens near the middle of the view, fading toward the edges, nothing when it
+        // is well off screen; several add up to the camera's cap. The exploder's blast uses 0.45 over 0.4 s; the ox's charge hit and
+        // the ram's blow can use a smaller one.
+        public void ShakeAt(Vector3 at, float strength, float seconds)
+        {
+            var cam = rig != null ? rig.Cam : null;
+            if (cam == null) return;
+            var v = cam.WorldToViewportPoint(at);
+            if (v.z < 0f) return;
+            float off = Mathf.Max(Mathf.Abs(v.x - 0.5f), Mathf.Abs(v.y - 0.5f));   // 0 in the middle, 0.5 at the screen's edge
+            float k = Mathf.Clamp01(1f - Mathf.Max(0f, off - 0.15f) / 0.6f);      // full in the middle, none a good way off screen
+            if (k <= 0f) return;
+            rig.AddShake(strength * k, seconds);
+        }
+
         bool ExploderReady()
         {
             if (exploderKind == -2)
@@ -62,7 +99,7 @@ namespace Hollowtide.World
                 // design: the loudest thing on screen. A white-yellow core, a flash on the ground and the walls round it, a harder shake.
                 marks.Spawn(GroundMarks.Kind.WarmGlow, at + Vector3.up * 0.6f, r * 0.6f, r * 0.2f, 0.18f, 0f, 0.5f);
                 marks.Spawn(GroundMarks.Kind.WarmGlow, WorldKit.ToWorld(e.X, e.Y, 0.08f), r * 2.2f, r * 2.6f, 0.35f, 0f, 0.5f);
-                rig?.Shake(0.6f, 0.6f);
+                ShakeAt(at, 0.45f, 0.4f);
             }
         }
 

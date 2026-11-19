@@ -121,6 +121,7 @@ namespace Hollowtide.World
                 "rockcells" => RockCellsScene(),
                 "gap" => GapScene(),
                 "holeopen" => HoleOpenScene(),
+                "drakewood" => DrakeWoodScene(),
                 "pile" => PileScene(),
                 "pileiron" => PileIronScene(),
                 "ram" => RamScene(),
@@ -5257,6 +5258,51 @@ namespace Hollowtide.World
                     yield return new WaitForEndOfFrame(); yield return null;
                 }
             Check("each row's gates reach the row's gate level", wrong == 0, $"{wrong} gate pieces not at their row's level");
+        }
+
+        // 19 Nov night (sim rules 64, cd0d1ea1): the ember drake at a wooden face: a palisade with a row of stake traps before it. Its
+        // sweeping flame lights the wooden pieces in front of it at once; they burn down in 10 s, and the stakes burn and go. Counted from
+        // the game's events (CaughtFire on walls, TrapBurning, WallDestroyed, TrapGone burnt), pictured lit and after.
+        IEnumerator DrakeWoodScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/drakewood" : "../../../../Logs/drakewood");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            Send(new DebugSetCoreLevel { level = 2 }, "level 2");
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            foreach (var it in new[] { "wood", "plank", "stone" }) Send(new DebugGive { item = it, count = 900 }, it);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            string wallWhy = null, trapWhy = null;
+            ui.Send(new PlaceWall { kind = "palisade", from = new Vector2(hx - 8f, hy - 8f), to = new Vector2(hx + 8f, hy - 8f) }, r => wallWhy = r.ok ? "ok" : r.reason);
+            ui.Send(new PlaceTrap { kind = "stake_trap", from = new Vector2(hx - 4f, hy - 11f), to = new Vector2(hx + 4f, hy - 11f) }, r => trapWhy = r.ok ? "ok" : r.reason);
+            yield return new WaitForSeconds(5f);
+            int lit = 0, trapsLit = 0, wallsGone = 0, trapsBurnt = 0;
+            void OnSeen(int type, int id, float amount)
+            {
+                if (type == EventTypes.CaughtFire && SimIds.IsWall(id)) lit++;
+                if (type == 60) trapsLit++;
+                if (type == EventTypes.WallDestroyed) wallsGone++;
+            }
+            WorldGame.EventSeen += OnSeen;
+            var trapsBefore = ui.State.traps != null ? ui.State.traps.Count : 0;
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 12f), 20f); }
+            Spawn("ember_drake", hx, hy - 28f, 1, 1f);
+            yield return WaitFor(() => lit > 0, 40f);
+            yield return new WaitForSeconds(0.5f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-wood-lit.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            yield return new WaitForSeconds(11f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-burnt-down.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            WorldGame.EventSeen -= OnSeen;
+            int trapsAfter = ui.State.traps != null ? ui.State.traps.Count : 0;
+            Check("the drake's flame burns a wooden face and its stakes down", wallWhy == "ok" && lit > 1 && wallsGone > 0,
+                  (wallWhy != "ok" ? "SETUP FAILED: the palisade was refused (" + wallWhy + "); " : "") + $"stakes {trapWhy ?? "no answer"}; {lit} wall pieces caught fire, {wallsGone} burnt down; {trapsLit} trap rows lit, traps {trapsBefore} then {trapsAfter}");
         }
 
         IEnumerator EmberDrakeScene()

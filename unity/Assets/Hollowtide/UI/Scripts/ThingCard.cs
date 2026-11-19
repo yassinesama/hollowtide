@@ -1051,7 +1051,8 @@ namespace Hollowtide.UI
         // from content's "vs" (strong 1.5 or more, weak 0.5 or less), then content's counter line and, from its feeds, what an ammo changes.
         sealed class CounterSection : Section
         {
-            const float S = 30f, LabelW = 70f;
+            const float S = 26f, LabelW = 70f;
+            string feedTip;   // what an ammo with its own "vs" changes, on the Strong label's tip
             public readonly RectTransform rect;
 
             public CounterSection(ThingCard card, RectTransform parent, string kind)
@@ -1060,21 +1061,22 @@ namespace Hollowtide.UI
                 var vs = MiniJson.Obj(row, "vs");
                 rect = UiKit.Rect("against", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 10));
                 UiLook.Section(rect, "Against", -4, W - 40);
-                float y = 34f;
-                y = Row(card, "Strong", CounterPlan.MonstersOf(ContentData.Enemies, CounterPlan.Strong(vs)), UiKit.Good, y);
-                y = Row(card, "Weak", CounterPlan.MonstersOf(ContentData.Enemies, CounterPlan.Weak(vs)), UiKit.Bad, y);
-                var lines = new List<string>();
-                string counter = MiniJson.Str(row, "counter");
-                if (!string.IsNullOrEmpty(counter)) lines.Add(counter);
+                var feedLines = new List<string>();
                 var feeds = MiniJson.Obj(row, "feeds");
                 if (feeds != null)
                     foreach (var f in feeds)
                     {
-                        var fvs = MiniJson.Obj(f.Value as Dictionary<string, object>, "vs");
-                        var up = CounterPlan.Strong(fvs);
-                        if (up.Count > 0) lines.Add("With " + card.catalog.ItemName(f.Key) + ": strong against " + string.Join(", ", CounterPlan.MonstersOf(ContentData.Enemies, up).ConvertAll(card.catalog.EnemyName)) + ".");
+                        var up = CounterPlan.Strong(MiniJson.Obj(f.Value as Dictionary<string, object>, "vs"));
+                        if (up.Count > 0) feedLines.Add("With " + card.catalog.ItemName(f.Key) + ": strong against " + string.Join(", ", CounterPlan.MonstersOf(ContentData.Enemies, up).ConvertAll(card.catalog.EnemyName)));
                     }
-                if (CounterPlan.WeakUnderDome(row)) lines.Add("Weak under a dome.");
+                feedTip = feedLines.Count > 0 ? string.Join("\n", feedLines) : null;
+                float y = 32f;
+                y = Row(card, "Strong", CounterPlan.MonstersOf(ContentData.Enemies, CounterPlan.Strong(vs)), UiKit.Good, y);
+                y = Row(card, "Weak", CounterPlan.MonstersOf(ContentData.Enemies, CounterPlan.Weak(vs)), UiKit.Bad, y);
+                var lines = new List<string>();
+                string counter = MiniJson.Str(row, "counter");
+                bool dome = CounterPlan.WeakUnderDome(row);
+                if (!string.IsNullOrEmpty(counter) || dome) lines.Add(((counter ?? "") + (dome ? " Weak under a dome." : "")).Trim());
                 if (lines.Count > 0)
                 {
                     var t = UiLook.Label("counter", rect, string.Join("\n", lines), 13, UiLook.Muted, TextAnchor.UpperLeft);
@@ -1094,6 +1096,7 @@ namespace Hollowtide.UI
                 if (kinds.Count == 0) return y;
                 var l = UiLook.Label(word, rect, word, 14, tint, TextAnchor.MiddleLeft, true);
                 l.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, -y), new Vector2(LabelW, S));
+                if (word == "Strong" && feedTip != null) { l.raycastTarget = true; string tip = feedTip; UiKit.AddTip(l.gameObject, () => tip); l.text = word + " *"; }
                 int fit = Mathf.FloorToInt((W - 52 - LabelW) / (S + 4f));
                 for (int i = 0; i < kinds.Count && i < fit; i++)
                 {
@@ -1104,7 +1107,7 @@ namespace Hollowtide.UI
                     tile.fill.raycastTarget = true;
                     UiKit.AddTip(tile.rect.gameObject, () => card.catalog.EnemyName(k));
                 }
-                return y + S + 6f;
+                return y + S + 4f;
             }
 
             public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known) { }

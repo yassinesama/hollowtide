@@ -727,6 +727,14 @@ namespace Hollowtide.UI.Test
             }
             yield return Frames(2);
 
+            // 1i. The Book (19 Nov): a tower's Strong and Weak against from content, then a monster's Beats and Answer with.
+            ui.ShowBookPage("arrow_tower");
+            yield return Shot(dir, "ui-01i-book-tower.png");
+            ui.ShowBookPage("husk");
+            yield return Shot(dir, "ui-01i2-book-monster.png");
+            ui.ShowBookPage(null);
+            yield return Frames(2);
+
             // 1h. The loading screen as Continue shows it (19 Nov): the bar, then the turning ring, then lifted with no trace.
             ui.ShowLoading(0.4f);
             yield return Shot(dir, "ui-01h-loading-bar.png");

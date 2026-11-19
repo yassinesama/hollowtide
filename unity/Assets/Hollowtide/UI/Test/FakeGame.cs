@@ -610,7 +610,10 @@ namespace Hollowtide.UI.Test
             foreach (var kv in cost)
                 if (State.Pile(kv.Key) < Mathf.CeilToInt(kv.Value * times)) return UiResult.No("not_enough_" + kv.Key);
             if (commit) foreach (var kv in cost) State.pile[kv.Key] = State.Pile(kv.Key) - Mathf.CeilToInt(kv.Value * times);
-            return UiResult.Ok;
+            // The price rides on the answer, as the sim's does (06p: a far answer had no price, so the group's line never showed).
+            var paid = new UiResult { ok = true, cost = new Dictionary<string, int>() };
+            foreach (var kv in cost) paid.cost[kv.Key] = Mathf.CeilToInt(kv.Value * times);
+            return paid;
         }
 
         bool InsideBuilding(Vector2 p, float margin, out UiBuilding hit)

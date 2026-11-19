@@ -59,6 +59,14 @@ namespace Hollowtide.UI
         public void Show() { root.SetAsLastSibling(); root.gameObject.SetActive(true); Fill(); }
         public void Hide() { root.gameObject.SetActive(false); portrait.texture = null; UiPortrait.End?.Invoke(); }
         public void Toggle() { if (Open) Hide(); else Show(); }
+        // Shots: open the book on a monster's page or a building's.
+        public void ShowPage(string kind)
+        {
+            Show();
+            var r = catalog.Row(kind);
+            if (r != null) { tab = Tab.Buildings; Fill(); ShowBuilding(r); }
+            else { tab = Tab.Monsters; Fill(); ShowEnemy(kind); }
+        }
 
         void Fill()
         {

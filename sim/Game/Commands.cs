@@ -223,6 +223,17 @@ namespace Hollowtide.Game
     public record DebugHeroGodMode(bool On) : Command;
     /// <summary>Every tower full of its first feed.</summary>
     public record DebugFillHoppers() : Command;
+    /// <summary>
+    /// 19 Nov night (content's style base runs): every tower that takes this item is topped up with it, once a second, all night; null or "" off.
+    /// Refused: unknown_kind for an item content does not have.
+    /// </summary>
+    public record DebugKeepHoppers(string Item) : Command;
+    /// <summary>
+    /// 19 Nov night (content's style base runs, design: the hero present and fighting): the hero keeps within Radius metres of Pos, bow in hand,
+    /// shooting what comes in reach by Focus (a SetFocus word or kind; null keeps his own); when he is pushed or lured out he walks back. Radius 0 off.
+    /// Refused: bad_shape (radius below 0), unknown_kind.
+    /// </summary>
+    public record DebugHeroGuard(Vec2 Pos, float Radius, string Focus) : Command;
     /// <summary>Removes every belt piece joined end to end with this one, up to the buildings, splitters or open ends at both ends; same refund as Remove.</summary>
     public record RemoveBeltRun(int Id) : Command;
     /// <summary>Enemies a minute of one kind, 0 to 120, evenly over time and across the open rifts, day and night, on top of the map's own waves.</summary>

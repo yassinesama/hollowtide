@@ -258,6 +258,8 @@ namespace Hollowtide.Game
                     heroGodMode = c.On;
                     if (HeroSlot(out int hs)) { World.Units.invulnerable[hs] = c.On; if (c.On) World.Units.hp[hs] = World.Units.maxHp[hs]; }
                     return Result.Success;
+                case DebugKeepHoppers c: return DoKeepHoppers(c, apply);
+                case DebugHeroGuard c: return DoHeroGuard(c, apply);
                 case DebugFillHoppers _:
                     {
                         if (!apply) return Result.Success;

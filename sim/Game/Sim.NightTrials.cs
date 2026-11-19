@@ -44,7 +44,22 @@ namespace Hollowtide.Game
         /// <summary>Boss kind to its hit points left at the end (0: killed).</summary>
         public readonly Dictionary<string, int> BossHpLeft = new Dictionary<string, int>();
         internal int StartTick;
+        /// <summary>
+        /// 19 Nov night (Yassine via design: "if just an ox or 2 killed the base, I would have handled them with the hero by hand"): the margin of a
+        /// lost night. Enemy kind to the damage it did to the fire over the night, and in its last FireLastSeconds; and every enemy alive within
+        /// MarginRadius of the fire when it fell, by kind (count, life left and full life, summed).
+        /// </summary>
+        [SaveAdded(25)] public readonly Dictionary<string, float> FireDamageBy = new Dictionary<string, float>(), FireDamageLast = new Dictionary<string, float>();
+        [SaveAdded(25)] public readonly List<NearFire> NearFireAtFall = new List<NearFire>();
+        [SaveAdded(25)] internal readonly List<FireBlow> fireBlows = new List<FireBlow>();
+        public const float FireLastSeconds = 10f, MarginRadius = 15f;
     }
+
+    /// <summary>19 Nov night: one blow on the fire (the lost night's margin).</summary>
+    public sealed class FireBlow { public int Tick, Kind; public float Amount; }
+
+    /// <summary>19 Nov night: the enemies of one kind alive near the fire when it fell.</summary>
+    public sealed class NearFire { public string Kind; public int Count; public float LifeLeft, LifeFull; }
 
     /// <summary>16 Nov: one enemy alive when a night reached its cap: its kind, where, its state (walking, attacking, idle, no path) and seconds it has not moved.</summary>
     public sealed class CapSurvivor
@@ -238,6 +253,23 @@ namespace Hollowtide.Game
             r.FireHpLeft = (int)Math.Max(0, Math.Ceiling(hf.Hp));
             var e = World.Enemies;
             var t = Content.Tables;
+            if (lost)
+            {
+                int since = TickCount - (int)(NightResult.FireLastSeconds * SimTime.TicksPerSecond);
+                foreach (var b in r.fireBlows) if (b.Tick >= since) { string kn = t.Enemies[b.Kind].Name; r.FireDamageLast.TryGetValue(kn, out float fd); r.FireDamageLast[kn] = fd + b.Amount; }
+                var near = new Dictionary<string, NearFire>();
+                for (int s = 0; s < e.High; s++)
+                {
+                    if (!e.IsAlive(s) || e.hp[s] <= 0 || Vec2.Dist(new Vec2(e.x[s], e.y[s]), hf.Pos) > NightResult.MarginRadius) continue;
+                    var k = t.Enemies[e.kind[s]];
+                    if (k.Stationary) continue;
+                    if (!near.TryGetValue(k.Name, out var n)) near[k.Name] = n = new NearFire { Kind = k.Name };
+                    n.Count++; n.LifeLeft += e.hp[s]; n.LifeFull += e.maxHp[s];
+                }
+                var names = new List<string>(near.Keys); names.Sort();
+                foreach (var n in names) r.NearFireAtFall.Add(near[n]);
+            }
+            r.fireBlows.Clear();
             for (int s = 0; s < e.High; s++)
             {
                 if (!e.IsAlive(s)) continue;
@@ -303,6 +335,14 @@ namespace Hollowtide.Game
             for (int i = from; i < span.Length; i++)
             {
                 var ev = span[i];
+                // 19 Nov night: every blow and shot on the fire, by kind (a blow raises EnemyStruck, a shot at a building EnemyShot)
+                if ((ev.Type == CoreEvents.EnemyStruck || ev.Type == CoreEvents.EnemyShot) && ev.Other == hearthfireId && ev.Amount > 0 && ev.Kind >= 0 && ev.Kind < t.Enemies.Count)
+                {
+                    string kn = t.Enemies[ev.Kind].Name;
+                    r.FireDamageBy.TryGetValue(kn, out float fd); r.FireDamageBy[kn] = fd + ev.Amount;
+                    r.fireBlows.Add(new FireBlow { Tick = TickCount, Kind = ev.Kind, Amount = ev.Amount });
+                    if (r.fireBlows.Count > 4096) r.fireBlows.RemoveRange(0, 1024);
+                }
                 switch (ev.Type)
                 {
                     case CoreEvents.EnemySpawned:   // one dropped by another (a split, a necromancer's call): of the rift its maker came from

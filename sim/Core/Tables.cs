@@ -37,6 +37,7 @@ namespace Hollowtide.Core
         Nothing = 4,      // attacks nothing (a guard that only has to be killed)
         TowerOrRefiner = 5, // the nearest tower or maker (the bone archer, the second wave)
         Refiners = 6,       // the nearest maker (the carrion kite goes for one to dive on)
+        LeastGuarded = 7,   // 19 Nov, rules 53 (the saboteur bat): the building, not a tower, with the fewest towers that shoot the sky in reach of it; the nearest of those
     }
 
     /// <summary>How a tower or a unit picks between enemies in range.</summary>

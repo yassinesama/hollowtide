@@ -2029,6 +2029,36 @@ namespace Hollowtide.Core
         bool ChaseAlive(int id) => id != 0 && ((Buildings.TryResolve(id, out int b) && !Buildings.items[b].Wrecked) || Units.TryResolve(id, out _));
 
         /// <summary>The id of the nearest thing of the hunted sort, or 0 (then it goes for the goal).</summary>
+        /// <summary>
+        /// 19 Nov, rules 53 (Yassine via design, "Spice" 3: bats as saboteurs): the working building, not a tower, that the fewest working towers
+        /// able to shoot the sky have in reach; among the equally bare, the nearest. 0 when there is none.
+        /// </summary>
+        int LeastGuarded(Vec2 pos, float within)
+        {
+            int best = 0, bestCover = int.MaxValue;
+            float bestD = float.MaxValue;
+            for (int s = 0; s < Buildings.High; s++)
+            {
+                if (!Working(s)) continue;
+                ref readonly Building b = ref Buildings.items[s];
+                var bk = Tables.Buildings[b.Kind];
+                if (bk.Role == BuildingRole.Tower || b.Id == GoalId) continue;
+                if (within < float.MaxValue && RectGap(pos, b) > within) continue;
+                int cover = 0;
+                for (int g = 0; g < Buildings.High && cover <= bestCover; g++)
+                {
+                    if (!Working(g)) continue;
+                    ref readonly Building tb = ref Buildings.items[g];
+                    var tk = Tables.Buildings[tb.Kind];
+                    if (tk.Role != BuildingRole.Tower || !tk.HitsAir) continue;
+                    if (RectGap(tb.Pos, b) <= TowerReach(tb)) cover++;
+                }
+                float d2 = Vec2.DistSq(pos, b.Pos);
+                if (cover < bestCover || (cover == bestCover && d2 < bestD)) { best = b.Id; bestCover = cover; bestD = d2; }
+            }
+            return best;
+        }
+
         int FindChase(EnemyTarget t, Vec2 pos, float within = float.MaxValue, EnemyKind by = null)
         {
             int best = 0;
@@ -2059,6 +2089,8 @@ namespace Hollowtide.Core
                 }
                 return best;
             }
+            if (t == EnemyTarget.LeastGuarded && Rules < RulesSaboteur) t = EnemyTarget.Extractors;   // before rules 53: the bat's old way
+            if (t == EnemyTarget.LeastGuarded) return LeastGuarded(pos, within);
             for (int s = 0; s < Buildings.High; s++)
             {
                 if (!Working(s)) continue;

@@ -30,3 +30,27 @@ Open questions
 - Step 3: seven maps set aside (gen-1 to gen-5, testbed, barracks) with their play targets and menu entries; the map generator no longer writes them. Kept: abbey, valley, range, mountain hold, the three guided maps, the five test arenas (the Unity proof scenes run on them), first (the default map in about 25 places) and equilibrium (Endless, his call pending). Content audit passes, game code compiles, special cases record lost exactly one line (the barracks menu entry).
 - Step 4: the Campaign button and mode are gone (menu plan, start menu, bridge, map constant, menu test); New game on the old save screen starts the abbey. The game title is one content field (words.json game.title, Feed the Towers), read by the menu, the loading screen, the first question and the window title (target B14 green). Standing build grant taught to with-lock. ui-compile 0 errors, ui-check 623 pass, compile-check 0 errors, content audit passes. Not yet seen in a Unity run.
 - Unity proof after step 4 (side build, his game closed): quick smoke 8 checks 0 failed; rockcells 0 off; range all ok but the known start time red (63 lanes since content 9fb8c041, 245 posed bodies each its own monster); enemykinds 20 kinds, only the known colossus feet red, so the bone clogger and drakeling are clickable, barred and leave a body. Same as shift-world's baseline. Numbers kept in docs/baselines/audit-step4-2026-11-19.txt.
+- Swap after step 4: his folder unity/build/mac-mono holds the side build (stamp 19 Nov 20:55); the 19:20 app is in unity/build/last-good. Swap script: unity/tools/swap_side.sh.
+
+## Design of the one posed presenter (targets B2, B8, B1a), read from the six files on 19 Nov
+
+What the six files share (WorldGame.Clogger, Catapult, Giant, Ram, Drakeling for two flyers, Exploder), each with its own copy:
+- find my kind number this run and load my pose table; tell the crowd to skip my kind
+- one body per live monster of my kind, made on first sight, removed when the slot is gone (EnemyPresence.Show and Release)
+- place it between the last two snapshots, face it, hide it under fog
+- pick two poses and a blend: a move cycle, a wind up, a strike
+- a public counter or two that the proof scenes read (CatapultThrows, GiantSmashes, RamBlowsLanded, CloggerLobs, ...Drawn)
+
+The one presenter: a spec row per kind, kept as data in the kind's pose table ("present" block), and one loop.
+- cycle: the pose name prefix (walk_, push_, fly_), paced by metres covered (clogger 2.08, catapult 0.72, giant 2.64, ram 1.5) or by seconds (drakeling 0.9, bat 0.42)
+- windup: starts on AttackWindup, lasts the sim's wind up (at least 0.3 s, ram 0.2); keys as (pose, share of the wind up) from a named first pose; holds until the strike or for 2 s more (giant: until struck)
+- strike: starts on a named event (ShotFired, EnemyStruck, JunkThrown; flyers: the wind up itself); keys as (pose, seconds); ends on a named pose
+- place: height, bob, drop during a dive, scale, table offset (none, world, turned with the body), outline width, body picture
+- options that are data too: wheels turned by the distance covered (catapult), a part hidden during the strike (the rock in the cup), a part's mesh taken from another model (the skull in the cup), a spark and a shake at a point of a part on the strike (giant club, ram head), smooth blending (giant)
+- extras that stay code, small and attached by kind in ONE registry: the giant's raised shield arm (a second pose layer on DomeUp and DomeDown, shield hidden when burnt, glow), the ram's wall line up, the clogger's flying skulls (an effect on two events), the exploder (a prop on a crowd body plus the blast effect: not a posed body)
+- counters: one table by kind (drawn, windups, strikes); the old names stay as one line readers until the proof scenes use the table
+
+Known quirk to fix, not to keep: the catapult pulls its arm back again for a moment after a throw (its wind up window outlives the throw).
+
+Order: (a) one run scope: kind numbers and per run lists declared with their reset, the hand list in WorldGame.cs gone (B8); (b) the presenter with the clogger, the catapult and the two flyers moved in, their files deleted; (c) ram and giant with their extras; (d) the exploder as a prop; then the crowd switch and CreatureLook and BossLook lists into the same look rows (B1a, B2b).
+Proof for each: compile-check, then the side build with rockcells, range (every posed body is its own live monster), enemykinds and the monster's own scene (catapultthrow, giant, ram, exploder).

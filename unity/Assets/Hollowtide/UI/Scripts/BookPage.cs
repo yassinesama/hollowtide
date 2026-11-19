@@ -62,6 +62,7 @@ namespace Hollowtide.UI
 
         void Fill()
         {
+            foreach (var s in strips) if (s != null) s.gameObject.SetActive(false);   // a new tab or page fills its own
             foreach (var c in cells) Object.Destroy(c);
             cells.Clear();
             for (int i = 0; i < 3; i++) tabs[i].GetComponentInChildren<Text>().color = (int)tab == i ? UiKit.Gold : UiKit.Text;
@@ -109,9 +110,59 @@ namespace Hollowtide.UI
         void ShowEnemy(string kind)
         {
             Portrait(kind);
-            heading.text = catalog.EnemyName(kind);
-            body.text = catalog.bookEnemies.TryGetValue(kind, out var e) ? string.Join("\n\n", BookPlan.EnemyLines(e)) : "";
+            var c = ContentData.Enemy(kind);
+            heading.text = MiniJson.Str(c, "displayName") ?? catalog.EnemyName(kind);
+            var l = catalog.bookEnemies.TryGetValue(kind, out var e) ? BookPlan.EnemyLines(e) : new List<string>();
+            // Beats and Answer with (19 Nov): content's own sentences, never typed here.
+            string beats = MiniJson.Str(c, "beats"), answer = MiniJson.Str(c, "counter");
+            if (!string.IsNullOrEmpty(beats)) l.Add("Beats: " + beats);
+            if (!string.IsNullOrEmpty(answer)) l.Add("Answer with: " + answer);
+            body.text = string.Join("\n\n", l);
+            Strip(0, "Answer with", UiIcons.Group.Buildings, CounterPlan.TowersStrongAgainst(ContentData.Buildings, MiniJson.Str(c, "class")), UiKit.Good, k => catalog.Row(k)?.label ?? k);
+            Strip(1, null, UiIcons.Group.Buildings, null, UiKit.Good, null);
         }
+
+        // Two rows of small pictures under the portrait (19 Nov): what a tower is strong and weak against, or the towers that answer a
+        // monster. Built once, filled again on each page.
+        readonly RectTransform[] strips = new RectTransform[2];
+        readonly Text[] stripHeads = new Text[2];
+        readonly List<Image>[] stripPics = { new List<Image>(), new List<Image>() };
+
+        void Strip(int i, string head, UiIcons.Group group, List<string> kinds, Color tint, System.Func<string, string> tip)
+        {
+            if (strips[i] == null)
+            {
+                strips[i] = UiKit.Rect("strip " + i, panel).Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(20 + 6 * Cell + 20, -320 - i * 70), new Vector2(240, 64));
+                stripHeads[i] = UiKit.Label("head", strips[i], "", 14, UiKit.Text, TextAnchor.UpperLeft, true);
+                stripHeads[i].rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), Vector2.zero, new Vector2(0, 20));
+            }
+            bool on = kinds != null && kinds.Count > 0;
+            strips[i].gameObject.SetActive(on);
+            if (!on) return;
+            stripHeads[i].text = head;
+            stripHeads[i].color = tint;
+            var pics = stripPics[i];
+            int n = Mathf.Min(kinds.Count, 6);
+            while (pics.Count < n)
+            {
+                var p = UiKit.Image("pic", strips[i], Color.white);
+                p.preserveAspect = true;
+                p.raycastTarget = true;
+                int slot = pics.Count;
+                UiKit.AddTip(p.gameObject, () => stripTips[i] != null && slot < stripTips[i].Count ? stripTips[i][slot] : "");
+                pics.Add(p);
+            }
+            stripTips[i] = new List<string>();
+            for (int k = 0; k < pics.Count; k++)
+            {
+                pics[k].gameObject.SetActive(k < n);
+                if (k >= n) continue;
+                pics[k].rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(k * 40, -22), new Vector2(36, 36));
+                UiIcons.Apply(pics[k], group, kinds[k], group == UiIcons.Group.Enemies ? catalog.EnemyColor(kinds[k]) : Color.gray);
+                stripTips[i].Add(tip != null ? tip(kinds[k]) : kinds[k]);
+            }
+        }
+        readonly List<string>[] stripTips = new List<string>[2];
 
         void ShowBuilding(BarRow r)
         {
@@ -125,7 +176,19 @@ namespace Hollowtide.UI
             foreach (var rc in r.recipes) l.Add(BookPlan.RecipeLine(r.label, rc.input, rc.output, catalog.ItemName));
             foreach (var kv in r.damage) l.Add(catalog.ItemName(kv.Key) + ": " + Mathf.RoundToInt(kv.Value) + " a hit");
             if (r.upgradeCost.Count > 0) l.Add("Levels: wood, then stone (" + BookPlan.Bill(r.upgradeCost, catalog.ItemName) + "), then iron where the game allows");
+            // Strong and weak against (19 Nov): content's "vs" and counter line, the monsters as pictures under the portrait.
+            var row = ContentData.Building(r.kind);
+            var vs = MiniJson.Obj(row, "vs");
+            var strong = CounterPlan.MonstersOf(ContentData.Enemies, CounterPlan.Strong(vs));
+            var weak = CounterPlan.MonstersOf(ContentData.Enemies, CounterPlan.Weak(vs));
+            if (strong.Count > 0) l.Add("Strong against: " + string.Join(", ", strong.ConvertAll(catalog.EnemyName)));
+            if (weak.Count > 0) l.Add("Weak against: " + string.Join(", ", weak.ConvertAll(catalog.EnemyName)));
+            string counter = MiniJson.Str(row, "counter");
+            if (!string.IsNullOrEmpty(counter)) l.Add(counter);
+            if (CounterPlan.WeakUnderDome(row)) l.Add("Weak under a dome.");
             body.text = string.Join("\n\n", l);
+            Strip(0, "Strong against", UiIcons.Group.Enemies, strong, UiKit.Good, catalog.EnemyName);
+            Strip(1, "Weak against", UiIcons.Group.Enemies, weak, UiKit.Bad, catalog.EnemyName);
         }
 
         void ShowMadeFrom()

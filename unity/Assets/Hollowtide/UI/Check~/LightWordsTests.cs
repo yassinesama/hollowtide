@@ -84,10 +84,10 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
-        public void Only_the_arrow_tower_says_arrows()
+        public void Every_fed_tower_says_shots()
         {
-            Assert.Equal("Out of arrows", LightWords.Text(UiLight.Red, "EmptyShots", "arrow_tower"));
-            Assert.Equal("Low on arrows", LightWords.Text(UiLight.Amber, "LowShots", "arrow_tower"));
+            Assert.Equal("Out of shots", LightWords.Text(UiLight.Red, "EmptyShots", "arrow_tower"));
+            Assert.Equal("Low on shots", LightWords.Text(UiLight.Amber, "LowShots", "arrow_tower"));
             Assert.Equal("Out of shots", LightWords.Text(UiLight.Red, "EmptyShots", "flame_tower"));
             Assert.Equal("Low on shots", LightWords.Text(UiLight.Amber, "LowShots", "flame_tower"));
         }
@@ -95,6 +95,7 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void A_barracks_at_the_cap_says_so_and_no_other_building_does()
         {
+            LightWords.IsBarracks = k => k == "barracks";   // content's "kind": "barracks"
             Assert.Equal("Unit cap reached", LightWords.Text(UiLight.Amber, "BackingUp", "barracks"));
             Assert.Equal("Output belt full", LightWords.Text(UiLight.Amber, "BackingUp", "mason"));
         }

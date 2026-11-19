@@ -1002,12 +1002,7 @@ namespace Hollowtide.UI
                 var notesText = new System.Text.StringBuilder();
                 if (c.phase == UiPhase.Dusk)
                     for (int i = 0; i < n; i++)
-                        if (catalog.duskWarnings.TryGetValue(waveOrder[i], out var warn))
-                        {
-                            if (notesText.Length > 0) notesText.Append("\n");
-                            notesText.Append(warn);
-                        }
-                        else if (catalog.enemyNotes.TryGetValue(waveOrder[i], out var note))
+                        if (catalog.enemyNotes.TryGetValue(waveOrder[i], out var note))
                         {
                             if (notesText.Length > 0) notesText.Append("\n");
                             var nm = catalog.EnemyName(waveOrder[i]);

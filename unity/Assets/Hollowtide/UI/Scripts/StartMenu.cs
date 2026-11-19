@@ -408,6 +408,10 @@ namespace Hollowtide.UI
             if (continueButton.gameObject.activeSelf != save) continueButton.gameObject.SetActive(save);
             string cannot = save ? g.SaveCannotLoad : null;
             continueButton.interactable = cannot == null;
+            var cw = continueButton.GetComponentInChildren<Text>();
+            if (cw != null) cw.color = cannot == null ? UiKit.Text : new Color(0.5f, 0.47f, 0.42f, 1f);   // greyed: it cannot be pressed
+            var cf = continueButton.GetComponent<Image>();
+            if (cf != null) cf.color = cannot == null ? Color.white : new Color(1f, 1f, 1f, 0.35f);
             continueLine.text = save ? (cannot ?? g.SaveSummary ?? "Your last game") : "";
             continueLine.color = cannot != null ? UiKit.Flame : UiKit.TextDim;
         }

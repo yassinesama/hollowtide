@@ -6,7 +6,7 @@ namespace Hollowtide.UI.Check
 {
     public class TechPlanTests
     {
-        static readonly List<TechRow> All = TechPlan.Defaults();
+        static readonly List<TechRow> All = Hollowtide.UI.Test.TestTech.Rows();
         static TechRow T(string id) => All.Find(t => t.id == id);
 
         [Fact]
@@ -46,7 +46,7 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void Content_columns_in_lower_case_still_fill_the_page_columns()
         {
-            var lower = TechPlan.Defaults();
+            var lower = Hollowtide.UI.Test.TestTech.Rows();
             foreach (var t in lower) t.column = t.column.ToLowerInvariant();
             Assert.Equal(4, TechPlan.Column(lower, "Towers").Count);
             Assert.Equal(TechLook.Locked, TechPlan.Look(lower.Find(t => t.id == "long_sight"), lower, new List<string>(), 1));

@@ -54,12 +54,13 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void The_card_reads_the_special_and_its_wait()
         {
-            Assert.Equal("Fire breath every 8 s, ready in 3 s", EnemyCardPlan.SpecialLine("breath", 8f, 3f));
-            Assert.Equal("Fire breath every 8 s, ready now", EnemyCardPlan.SpecialLine("breath", 8f, 0f));
+            Assert.Equal("Fire breath every 8 s, ready in 3 s", EnemyCardPlan.SpecialLine("breath", 8f, 3f, "Fire breath"));
+            Assert.Equal("Fire breath every 8 s, ready now", EnemyCardPlan.SpecialLine("breath", 8f, 0f, "Fire breath"));
+            Assert.Equal("Breath every 8 s", EnemyCardPlan.SpecialLine("breath", 8f, -1f));   // no name in content: the sim's word
             // A kind card has no live wait.
             Assert.Equal("Fire arrow every 3 s", EnemyCardPlan.SpecialLine("fire_arrow", 3f, -1f));
             Assert.Null(EnemyCardPlan.SpecialLine(null, 0f, -1f));
-            Assert.Equal("Calls a boss every 60 s, ready in 12 s", EnemyCardPlan.SpecialLine("summon", 60f, 12.4f));
+            Assert.Equal("Calls a boss every 60 s, ready in 12 s", EnemyCardPlan.SpecialLine("summon", 60f, 12.4f, "Calls a boss"));
         }
 
         [Fact]

@@ -107,14 +107,15 @@ namespace Hollowtide.UI
         public static string Idle(string reason) =>
             !string.IsNullOrEmpty(reason) && IdleWordsByName.TryGetValue(reason, out var w) ? w : null;
 
-        // Amber and red say why; green and no lantern add nothing. Only the arrow tower says arrows:
-        // the others shoot flame, frost, sparks or rocks. A barracks backs up on the unit cap, not on a belt.
+        // A building content calls a barracks ("kind": "barracks"): it backs up on the unit cap, not on a belt. Set from content at
+        // start (19 Nov, one source rule: no building named here).
+        public static System.Func<string, bool> IsBarracks = _ => false;
+
+        // Amber and red say why; green and no lantern add nothing.
         public static string Text(UiLight light, string reason, string kind = null)
         {
             if ((light != UiLight.Amber && light != UiLight.Red) || string.IsNullOrEmpty(reason)) return null;
-            if (kind == "arrow_tower" && reason == "EmptyShots") return "Out of arrows";
-            if (kind == "arrow_tower" && reason == "LowShots") return "Low on arrows";
-            if (kind == "barracks" && reason == "BackingUp") return "Unit cap reached";
+            if (reason == "BackingUp" && kind != null && IsBarracks(kind)) return "Unit cap reached";
             return Words.TryGetValue(reason, out var words) ? words : null;
         }
 

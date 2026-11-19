@@ -120,7 +120,7 @@ namespace Hollowtide.UI
         public List<BarRow> rows = new List<BarRow>();
         // The ember tree's twelve technologies. The defaults are DESIGN.md's; the bridge replaces
         // them from content/tech.json when content has it.
-        public List<TechRow> techs = TechPlan.Defaults();
+        public List<TechRow> techs = new List<TechRow>();   // content/tech.json, through the bridge
         public string heroAuraWords;   // content words.json heroAura.what: the hero card says it when set (18 Nov)
         public float heroBoostRadius = -1f, heroBoostPct = -1f;   // the hero's ring and how much faster towers in it fire (content, 18 Nov); -1 unknown
         public HashSet<string> liveEffects;   // the tech effects the game applies today (sim, 18 Nov); null: all of them
@@ -236,7 +236,6 @@ namespace Hollowtide.UI
         // One line under an enemy in the dusk preview, for the ones that need a warning.
         public Dictionary<string, string> enemyNotes = new Dictionary<string, string>();
         // A whole sentence the dusk banner shows as it is on the night this enemy comes, in place of its note (15 Nov, the ember drake).
-        public Dictionary<string, string> duskWarnings = new Dictionary<string, string>();
         public int Ring(string kind) => kind != null && rings.TryGetValue(kind, out var r) ? r : 0;
         public bool Open(string kind) => Ring(kind) <= maxRing;
         public bool UnitOpen(string kind) => RunRing.HasUnit(Ring(kind), maxRing, rows.FindAll(r => loaded.Contains(r.kind)).ConvertAll(r => r.ring));
@@ -268,46 +267,38 @@ namespace Hollowtide.UI
         public static UiCatalog Create()
         {
             var c = new UiCatalog();
-            void Item(string id, string name, string col, bool inPile = true) { c.itemColors[id] = Hex(col); c.itemNames[id] = name; if (inPile) c.pileOrder.Add(id); }
-            Item("wood", "wood", "#a0682f");
-            Item("stone", "stone", "#9ca3af");
-            Item("block", "blocks", "#aeb4bb");
-            Item("iron_ore", "iron ore", "#8b4a2b");
-            Item("iron", "iron", "#5b6b7d");
-            Item("coal", "coal", "#2a2a2e");
-            Item("copper", "copper", "#d9792b");
-            Item("silver", "silver", "#e5e7eb");
-            Item("arrow", "arrows", "#c9a25a");
-            Item("stone_arrow", "stone arrows", "#a3a8ad");   // content items.json, made by the mason line (9 Nov)
-            Item("iron_arrow", "iron arrows", "#7f8fa3");
-
-            void Enemy(string id, string name, string col) { c.enemyColors[id] = Hex(col); c.enemyNames[id] = name; c.enemyOrder.Add(id); }
-            Enemy("runner", "runners", "#e5e0d0");
-            Enemy("bat", "bats", "#6b4f8a");
-            Enemy("fire_elemental", "fire elementals", "#f97316");
-            Enemy("ice_elemental", "ice elementals", "#60a5fa");
-            Enemy("husk", "armoured husks", "#78716c");
-            Enemy("golem", "golems", "#57534e");
-            Enemy("rift_mother", "the rift mother", "#be185d");
-            Enemy("ember_drake", "ember drakes", "#e8552b");   // the abbey's small fire breather (content 9af9d7d)
-
-            c.unitKinds.AddRange(new[] { "archer", "knight", "pyromancer" });
-            c.bosses.Add("rift_mother");
-            c.maps.Add(("first", "First light (the game)"));
+            // Items, monsters, their counter lines and ammo come from content's files (19 Nov, one source rule): nothing typed here.
+            foreach (var kv in ContentData.Items)
+            {
+                if (kv.Key.StartsWith("_") || !(kv.Value is Dictionary<string, object> it)) continue;
+                c.itemNames[kv.Key] = MiniJson.Str(it, "plural") ?? MiniJson.Str(it, "name") ?? kv.Key.Replace('_', ' ');
+                c.itemColors[kv.Key] = ContentData.Colour(MiniJson.Str(it, "color") ?? MiniJson.Str(it, "colour"), new Color(0.6f, 0.6f, 0.6f));
+                c.pileOrder.Add(kv.Key);
+            }
+            foreach (var id in ContentData.EnemyIds())
+            {
+                var e = ContentData.Enemy(id);
+                c.enemyNames[id] = MiniJson.Str(e, "plural") ?? MiniJson.Str(e, "displayName") ?? id.Replace('_', ' ');
+                c.enemyColors[id] = ContentData.Colour(MiniJson.Str(e, "colour"), new Color(0.7f, 0.3f, 0.3f));
+                c.enemyOrder.Add(id);
+                string counter = MiniJson.Str(e, "counter");
+                if (!string.IsNullOrEmpty(counter)) c.enemyNotes[id] = counter;
+                if (MiniJson.Bool(e, "boss")) c.bosses.Add(id);
+            }
+            // What one item makes inside a tower: content's feeds, shotsPerItem.
+            foreach (var kv in ContentData.Buildings)
+            {
+                var feeds = MiniJson.Obj(kv.Value as Dictionary<string, object>, "feeds");
+                if (feeds == null) continue;
+                foreach (var f in feeds)
+                {
+                    int per = (int)MiniJson.Num(f.Value as Dictionary<string, object>, "shotsPerItem");
+                    if (per > 0) c.ammoPer[(kv.Key, f.Key)] = ("shots", per);
+                }
+            }
+            c.maps.Add(("first", "First light (the game)"));   // the bridge names every map from its "name" in content
             c.maps.Add(("equilibrium", "Equilibrium world"));
-            c.maps.Add(("abbey", "The abbey"));   // the bridge names every map from its "name" in content
-            c.enemyNotes["rift_mother"] = "drops runners as she walks";
-            // Words from content/NOTES.md "Lines for the UI tooltips", so they match the itch page.
-            c.enemyNotes["husk"] = "only iron arrows hurt it";
-            c.duskWarnings["ember_drake"] = "Something that breathes fire is coming. Wooden walls will burn, stone will hold";
-            // Placeholder rings for the admin panel, the bridge overwrites them from content.
-            foreach (var k in new[] { "copper", "silver", "iron_arrow", "iron_ore", "iron", "coal" }) c.rings[k] = 1;
-            foreach (var k in new[] { "bat", "fire_elemental", "ice_elemental", "husk", "golem", "rift_mother" }) c.rings[k] = 1;
-            foreach (var k in new[] { "archer", "knight" }) c.rings[k] = 2;
-            c.rings["pyromancer"] = 3;
-
-            c.ammoPer[("arrow_tower", "wood")] = ("arrows", 10);
-            c.ammoPer[("arrow_tower", "stone")] = ("stone tips", 10);
+            c.maps.Add(("abbey", "The abbey"));
 
             c.groups.Add("Tools");   // the rest from content/bar.json (LoadBar)
 

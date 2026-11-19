@@ -6,31 +6,18 @@ namespace Hollowtide.UI
     // resists, what it is weak to, its special and its cooldown. Pure, tested in Check~.
     public static class EnemyCardPlan
     {
-        // "Fire breath" for "breath". An unknown word is shown as it is, underscores as spaces.
-        public static string SpecialName(string special)
+        // The special's name: content's "specialName" for the monster (19 Nov, one source rule), else the sim's word as it is.
+        public static string SpecialName(string special, string contentName = null)
         {
-            switch (special)
-            {
-                case null: case "": return null;
-                case "breath": return "Fire breath";
-                case "crush": return "Crush";
-                case "charge": return "Charge";
-                case "dive": return "Dive";
-                case "fire_arrow": return "Fire arrow";
-                case "raise": return "Raises the dead";
-                case "summon": return "Calls a boss";
-                case "spawn": return "Spawns more";
-                case "freeze": return "Freeze";
-                case "leap": return "Leap";
-                case "shield": return "Shield";
-                default: return char.ToUpperInvariant(special[0]) + special.Substring(1).Replace('_', ' ');
-            }
+            if (string.IsNullOrEmpty(special)) return null;
+            if (!string.IsNullOrEmpty(contentName)) return contentName;
+            return char.ToUpperInvariant(special[0]) + special.Substring(1).Replace('_', ' ');
         }
 
         // "Fire breath every 8 s, ready in 3 s", "..., ready now", or without the wait on a kind card (-1).
-        public static string SpecialLine(string special, float everySeconds, float inSeconds)
+        public static string SpecialLine(string special, float everySeconds, float inSeconds, string contentName = null)
         {
-            var name = SpecialName(special);
+            var name = SpecialName(special, contentName);
             if (name == null) return null;
             var line = everySeconds > 0f ? name + " every " + Secs(everySeconds) : name;
             if (inSeconds < 0f) return line;

@@ -468,6 +468,7 @@ namespace Hollowtide.UI
                 var a = new AmmoSection(this, d.rect, b, row); Add(a, a.rect);
                 var n = new TowerNumbers(this, d.rect); Add(n, n.rect);
                 if (row.hasTargetRule) { var fs = new FocusSection(this, d.rect); Add(fs, fs.rect); }
+                if (MiniJson.Obj(ContentData.Building(b.kind), "vs") != null) { var cs = new CounterSection(this, d.rect, b.kind); Add(cs, cs.rect); }
             }
             d.height = y;
             d.rect.sizeDelta = new Vector2(0, y);
@@ -1044,6 +1045,69 @@ namespace Hollowtide.UI
                 var hold = LightWords.IdleLine(b.idle, b.holdFire);
                 if (hold != null) { rate.text = hold; rate.color = UiKit.Flame; }
             }
+        }
+
+        // ----- Against (19 Nov, Yassine: from content only): the monsters it hits hard and the ones it barely scratches, as pictures,
+        // from content's "vs" (strong 1.5 or more, weak 0.5 or less), then content's counter line and, from its feeds, what an ammo changes.
+        sealed class CounterSection : Section
+        {
+            const float S = 30f, LabelW = 70f;
+            public readonly RectTransform rect;
+
+            public CounterSection(ThingCard card, RectTransform parent, string kind)
+            {
+                var row = ContentData.Building(kind);
+                var vs = MiniJson.Obj(row, "vs");
+                rect = UiKit.Rect("against", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 10));
+                UiLook.Section(rect, "Against", -4, W - 40);
+                float y = 34f;
+                y = Row(card, "Strong", CounterPlan.MonstersOf(ContentData.Enemies, CounterPlan.Strong(vs)), UiKit.Good, y);
+                y = Row(card, "Weak", CounterPlan.MonstersOf(ContentData.Enemies, CounterPlan.Weak(vs)), UiKit.Bad, y);
+                var lines = new List<string>();
+                string counter = MiniJson.Str(row, "counter");
+                if (!string.IsNullOrEmpty(counter)) lines.Add(counter);
+                var feeds = MiniJson.Obj(row, "feeds");
+                if (feeds != null)
+                    foreach (var f in feeds)
+                    {
+                        var fvs = MiniJson.Obj(f.Value as Dictionary<string, object>, "vs");
+                        var up = CounterPlan.Strong(fvs);
+                        if (up.Count > 0) lines.Add("With " + card.catalog.ItemName(f.Key) + ": strong against " + string.Join(", ", CounterPlan.MonstersOf(ContentData.Enemies, up).ConvertAll(card.catalog.EnemyName)) + ".");
+                    }
+                if (CounterPlan.WeakUnderDome(row)) lines.Add("Weak under a dome.");
+                if (lines.Count > 0)
+                {
+                    var t = UiLook.Label("counter", rect, string.Join("\n", lines), 13, UiLook.Muted, TextAnchor.UpperLeft);
+                    t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    t.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -y), new Vector2(-52, 10));
+                    float h = 4f;   // about 46 letters a line at this size and width
+                    foreach (var ln in lines) h += 17f * Mathf.Max(1, Mathf.CeilToInt(ln.Length / 46f));
+                    t.rectTransform.sizeDelta = new Vector2(-52, h);
+                    y += h + 4f;
+                }
+                height = y + 6f;
+                rect.sizeDelta = new Vector2(0, height);
+            }
+
+            float Row(ThingCard card, string word, List<string> kinds, Color tint, float y)
+            {
+                if (kinds.Count == 0) return y;
+                var l = UiLook.Label(word, rect, word, 14, tint, TextAnchor.MiddleLeft, true);
+                l.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, -y), new Vector2(LabelW, S));
+                int fit = Mathf.FloorToInt((W - 52 - LabelW) / (S + 4f));
+                for (int i = 0; i < kinds.Count && i < fit; i++)
+                {
+                    string k = kinds[i];
+                    var tile = UiLook.MakeTile(rect, S);
+                    tile.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26 + LabelW + i * (S + 4f), -y), new Vector2(S, S));
+                    UiIcons.Apply(tile.pic, UiIcons.Group.Enemies, k, card.catalog.EnemyColor(k));
+                    tile.fill.raycastTarget = true;
+                    UiKit.AddTip(tile.rect.gameObject, () => card.catalog.EnemyName(k));
+                }
+                return y + S + 6f;
+            }
+
+            public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known) { }
         }
 
         // ----- Focus first: the tower's target rules and focus words as picture buttons, the lit one framed -----

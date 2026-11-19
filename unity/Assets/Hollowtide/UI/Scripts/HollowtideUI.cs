@@ -398,6 +398,7 @@ namespace Hollowtide.UI
                 () => Send(new GrowHearthfire(), Game.State.hearthfire.pos),
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); if (b != null) Send(new Rebuild { id = b.id }, b.pos); });
             statsCard = new StatsCard(safeRoot, Catalog);
+            LightWords.IsBarracks = k => MiniJson.Str(ContentData.Building(k), "kind") == "barracks";   // content's own word, 19 Nov
             nodeCard = new NodeCard(safeRoot);
             statsCard.OnPause = (id, on) => { var pb = Game.State.buildings.Find(x => x.id == id); Send(new SetPaused { id = id, paused = on }, pb != null ? pb.pos : (Vector2?)null); };
             statsCard.OnRule = (id, rule) => { var tb = Game.State.buildings.Find(x => x.id == id); Send(new SetTargetRule { id = id, rule = rule }, tb != null ? tb.pos : (Vector2?)null); };

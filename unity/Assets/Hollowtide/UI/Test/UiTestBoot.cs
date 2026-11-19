@@ -19,6 +19,7 @@ namespace Hollowtide.UI.Test
         {
             var catalog = HollowtideCatalog.Create();
             catalog.LoadBar(TestBar.Entries(), TestBar.Groups());   // the game's bar comes from content through the bridge (17 Nov)
+            catalog.techs = TestTech.Rows();   // the game's techs come from content/tech.json through the bridge
             // The fake rows carry no price or words: give each a small one, so the hover card shows its real shape (19 Nov).
             foreach (var r in catalog.rows)
             {
@@ -1199,6 +1200,7 @@ namespace Hollowtide.UI.Test
                     yield return Shot(dir, "ui-06p-group-hero-far.png");
                     // 15 Nov, design: a price does not depend on where the hero stands, so it shows from the first frame.
                     var rebuildBill = ui.Group.Bill(GroupPanel.Act.Rebuild, game.State);
+                    Debug.Log("ui shot: 06p answers at the start: " + ui.Group.Answers());
                     bool priceAtStart = ui.Group.ShowsPrice;
                     if (rebuildBill.far == 0) shakeWrong.Append("ui-06p-group-hero-far.png: the two ruins did not answer too_far at the start, the step proves nothing\n");
                     else if (!priceAtStart || !rebuildBill.WholePrice) shakeWrong.Append("ui-06p-group-hero-far.png: the hero is far and the Rebuild price is not shown; it should show from the first frame\n");

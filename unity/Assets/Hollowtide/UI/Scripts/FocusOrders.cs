@@ -115,16 +115,14 @@ namespace Hollowtide.UI
 
         // The picture of a focus choice: a target for the nearest, the kind it means for the others, a near empty heart for the weakest.
         // One set for a group and a single tower (18 Nov, Yassine: the icons differed): StatsCard draws these too.
+        // From content/focus.json ("boss": {"icon": "Enemies/rift_ox"}, 19 Nov one source rule); a word it does not list keeps the
+        // UI's own control picture (a target, a near empty heart).
         public static (UiIcons.Group, string) Picture(string word)
         {
-            switch (word)
-            {
-                case "boss": return (UiIcons.Group.Enemies, "rift_mother");
-                case "flyers": return (UiIcons.Group.Enemies, "bat");
-                case "ranged": return (UiIcons.Group.Enemies, "bone_archer");
-                case "lowest_hp": return (UiIcons.Group.Controls, "weakest");
-                default: return (UiIcons.Group.Controls, "nearest");
-            }
+            var icon = MiniJson.Str(MiniJson.Obj(ContentData.Focus, word ?? ""), "icon");
+            int slash = icon != null ? icon.IndexOf('/') : -1;
+            if (slash > 0 && System.Enum.TryParse<UiIcons.Group>(icon.Substring(0, slash), out var g)) return (g, icon.Substring(slash + 1));
+            return (UiIcons.Group.Controls, word == "lowest_hp" ? "weakest" : "nearest");
         }
 
         public FocusRow(Transform parent, System.Action<string> onWord)
@@ -209,7 +207,7 @@ namespace Hollowtide.UI
             sb.Append("   Speed ").Append(card.speed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture));
             if (card.armor > 0f) sb.Append("   Armour ").Append(Mathf.RoundToInt(card.armor));
             if (card.attackRange > 2f) sb.Append("   Range ").Append(Mathf.RoundToInt(card.attackRange));
-            var sp = EnemyCardPlan.SpecialLine(card.special, card.specialEverySeconds, card.specialIn);
+            var sp = EnemyCardPlan.SpecialLine(card.special, card.specialEverySeconds, card.specialIn, MiniJson.Str(ContentData.Enemy(kind), "specialName"));
             if (sp != null) sb.Append('\n').Append(sp);
             var resists = EnemyCardPlan.Chips(card.resists, false);
             var weak = EnemyCardPlan.Chips(card.weakTo, true);

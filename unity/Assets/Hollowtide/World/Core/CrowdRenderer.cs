@@ -74,7 +74,13 @@ namespace Hollowtide.World
         readonly Vector2[] hitFrom = new Vector2[8192];
         // The dead: the sim frees a slot the tick it dies, so the death is played here, from the Died
         // event: the dying frames once, then the last frame held a moment, then gone.
-        struct Corpse { public int Kind; public float X, Y, Face, Born; }
+        struct Corpse { public int Kind; public float X, Y, Face, Born, Dawn; }
+        // 19 Nov (Yassine: dead bodies left "so that it becomes a battlefield"): an enemy's body lies on its last frame until dawn, at
+        // most MaxBodies (the oldest goes first), then sinks out over DawnSink. Off: the old 3 s bodies (units always keep those).
+        public static bool Battlefield = true;
+        public const int MaxBodies = 300;
+        const float DawnSink = 1.5f;
+        public void ClearBodiesAtDawn() { float t = Time.time; for (int i = 0; i < corpses.Count; i++) { var c = corpses[i]; if (c.Dawn <= 0f) { c.Dawn = t; corpses[i] = c; } } }
         // Bodies stay (feel, 10 Nov): after the death clip a body lies on its last frame for CorpseSeconds in all
         // (the sim's corpse lifetime once it keeps corpses), sinking SinkDepth into the ground over the last SinkSeconds.
         // 17 Nov (Yassine: the dead stayed "like they are still here"): no more the sim's 60 s; a body goes 2.6 s after it died at most.
@@ -97,7 +103,7 @@ namespace Hollowtide.World
         public void AddCorpse(int kind, float x, float y, float face)
         {
             if (kind < 0 || kind >= Looks.Count || (SkipKinds != null && SkipKinds.Contains(kind))) return;
-            if (corpses.Count > 300) corpses.RemoveAt(0);
+            if (corpses.Count >= MaxBodies) corpses.RemoveAt(0);
             corpses.Add(new Corpse { Kind = kind, X = x, Y = y, Face = face, Born = Time.time });
         }
 
@@ -633,9 +639,19 @@ namespace Hollowtide.World
                 // An enemy's body lies the sim's corpse lifetime and only while the sim keeps it (a boss, a flyer or a
                 // raised one leaves none; a raised body is gone). A unit's body lies 3 s after its death plays.
                 float age = t - d.Born, playTime = Frames / fps, life = UseUnits ? playTime + 3f : Mathf.Min(2.9f, Mathf.Max(playTime + 0.5f, CorpseSeconds));   // 17 Nov: gone within 3 s
-                if (age > life) { corpses.RemoveAt(i); continue; }
-                if (!UseUnits && prune && age > playTime + 0.5f && !cur.HasCorpseNear(d.Kind, d.X, d.Y)) { corpses.RemoveAt(i); continue; }
-                float sink = life - age < SinkSeconds ? SinkDepth * (1f - (life - age) / SinkSeconds) : 0f;
+                float sink;
+                if (Battlefield && !UseUnits)
+                {
+                    // Lies until dawn (a body the necromancer stood up is taken by Raised).
+                    if (d.Dawn > 0f) { float f = (t - d.Dawn) / DawnSink; if (f >= 1f) { corpses.RemoveAt(i); continue; } sink = SinkDepth * f; }
+                    else sink = 0f;
+                }
+                else
+                {
+                    if (age > life) { corpses.RemoveAt(i); continue; }
+                    if (!UseUnits && prune && age > playTime + 0.5f && !cur.HasCorpseNear(d.Kind, d.X, d.Y)) { corpses.RemoveAt(i); continue; }
+                    sink = life - age < SinkSeconds ? SinkDepth * (1f - (life - age) / SinkSeconds) : 0f;
+                }
                 if (!view.Contains(new Vector2(d.X, d.Y)) || (HideInFog && !FogRenderer.Revealed(cur, d.X, d.Y))) continue;
                 int frame = Mathf.Min(Frames - 1, (int)(age * fps));
                 var m = Matrix4x4.TRS(WorldKit.ToWorld(d.X, d.Y, look.Lift) + Vector3.down * sink, WorldKit.Facing(d.Face), Vector3.one * look.Scale);

@@ -68,13 +68,24 @@ namespace Hollowtide.World
             for (int i = 0; i < 2; i++) if (flashes[i] != null && flashes[i].enabled && Time.time > flashEnd[i]) flashes[i].enabled = false;
         }
 
-        // Arrows that hit stay in the ground at the spot for a second, then go.
-        const int StuckMax = 128;
+        // 19 Nov (Yassine: "When towers shoot arrows and we see them on the floor, or any dead bodies, leave them ... so that it becomes a
+        // battlefield"): every arrow that comes down stays stuck where it landed (ground or wall foot) the whole night, at most StuckMax
+        // (the oldest goes first), and the field is cleared at dawn: each one sinks out over DawnFade seconds. Static, instanced, no shadow.
+        public const int StuckMax = 600;
+        public const float DawnFade = 1.5f;
+        float dawnAt = -1f;
+        public static int StuckShown;   // checks: arrows drawn last frame
         readonly Vector3[] stuckAt = new Vector3[StuckMax];
         readonly float[] stuckBorn = new float[StuckMax];
         readonly Quaternion[] stuckTurn = new Quaternion[StuckMax];
         int stuckNext;
         InstancedBatch stuckBatch;
+        // Dawn: the night's arrows and bodies go (a short sink), so the morning shows a clean field.
+        void DawnClear()
+        {
+            dawnAt = Time.time;
+            crowd?.ClearBodiesAtDawn();
+        }
         void StickArrow(float x, float y)
         {
             int i = stuckNext++ % StuckMax;
@@ -92,8 +103,20 @@ namespace Hollowtide.World
             }
             stuckBatch.Clear();
             float now = Time.time;
+            StuckShown = 0;
             for (int i = 0; i < StuckMax; i++)
-                if (now - stuckBorn[i] < 1.2f && stuckBorn[i] > 0f) stuckBatch.Add(Matrix4x4.TRS(stuckAt[i], stuckTurn[i], Vector3.one * 1.4f));
+            {
+                if (stuckBorn[i] <= 0f) continue;
+                float sink = 0f;
+                if (dawnAt >= 0f && stuckBorn[i] <= dawnAt)
+                {
+                    float f = (now - dawnAt) / DawnFade;
+                    if (f >= 1f) { stuckBorn[i] = 0f; continue; }
+                    sink = 0.6f * f;
+                }
+                stuckBatch.Add(Matrix4x4.TRS(stuckAt[i] + Vector3.down * sink, stuckTurn[i], Vector3.one * 1.4f));
+                StuckShown++;
+            }
             stuckBatch.Draw();
         }
 

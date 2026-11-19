@@ -2759,10 +2759,16 @@ namespace Hollowtide.World
                     yield return new WaitForSeconds(2.5f);
                     int crowdLeft = wgd.Crowd != null ? wgd.Crowd.CorpseCountOf(k) : 0, creatureLeft = wgd.Creatures != null ? wgd.Creatures.DyingCount : 0, bossLeft = wgd.Bosses != null ? wgd.Bosses.DyingCount : 0;
                     Debug.Log($"parade {scene}: dead body check: {kind} 3 s after its death: crowd bodies {crowdLeft}, creatures dying {creatureLeft}, bosses dying {bossLeft}, tipped so far {(wgd.Creatures != null ? wgd.Creatures.TippedBodies : 0)}");
-                    if (crowdLeft + creatureLeft + bossLeft > 0) left.Add(kind);
+                    // 19 Nov (Yassine: a battlefield): a crowd body may lie until dawn; nothing may still stand or animate.
+                    if (creatureLeft + bossLeft > 0) left.Add(kind);
                     yield return new WaitForSeconds(0.5f);
                 }
-                Check("every enemy kind killed leaves no body after 3 s", tried > 0 && left.Count == 0, left.Count == 0 ? $"{tried} kinds killed, none left a body" : "still drawn after 3 s: " + string.Join(", ", left));
+                Check("every enemy kind killed: nothing left standing or animating after 3 s", tried > 0 && left.Count == 0, left.Count == 0 ? $"{tried} kinds killed, none still standing or dying" : "still standing or dying after 3 s: " + string.Join(", ", left));
+                int bodies = wgd.Crowd != null ? wgd.Crowd.CorpseCount : 0;
+                Send(new DebugSetPhase { phase = "Day" }, "dawn");
+                yield return new WaitForSeconds(2.5f);
+                int bodiesAfter = wgd.Crowd != null ? wgd.Crowd.CorpseCount : 0;
+                Check("all bodies and arrows are gone by the next dawn", bodiesAfter == 0 && WorldGame.StuckShown == 0, $"{bodies} bodies lying before dawn, {bodiesAfter} after; {WorldGame.StuckShown} arrows after");
             }
 
             // 17 Nov, the stand-in gate (Yassine: "The volley arrow doesn't show up properly, it's a box"): every bar row of this run has

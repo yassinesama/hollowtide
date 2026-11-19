@@ -237,12 +237,13 @@ namespace Hollowtide.World
                 }
                 // Every shot that comes down, hit or miss (the sim's ProjectileLanded): the landing for
                 // its kind, sized by its splash radius, the frost mark lasting its effect time.
+                if (e.Type == EventTypes.PhaseChanged && e.Kind == 0) DawnClear();   // 19 Nov: the battlefield cleared at dawn
                 if (e.Type == EventTypes.ProjectileLanded)
                 {
                     string shot = e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count ? runner.Sim.ProjectileNames[e.Kind] : "";
                     var ground = WorldKit.ToWorld(e.X, e.Y);
                     float radius = e.Amount, seconds = e.Other / 1000f;
-                    if ((shot == "arrow" || shot == "ironArrow") && !ResistedNear(e.X, e.Y)) StickArrow(e.X, e.Y);   // stays stuck a moment; a resisted one broke off
+                    if ((shot == "arrow" || shot == "ironArrow" || shot == "stoneArrow") && !ResistedNear(e.X, e.Y)) StickArrow(e.X, e.Y);   // stays stuck a moment; a resisted one broke off
                     if (shot == "flame") radius = Mathf.Min(radius, 0.8f);   // the cone's reach is not a splash: a small scorch per tongue
                     if (shot == "fireArrow" || shot == "flame" || shot == "firePot") Landing.Fire(marks, ground, this, radius);
                     else if (shot == "frost" || shot == "icePot") Landing.Frost(marks, ground, this, radius, seconds);

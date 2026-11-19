@@ -77,6 +77,9 @@ namespace Hollowtide.Bridge
         public readonly List<Hollowtide.Core.Vec2> TutSpots = new List<Hollowtide.Core.Vec2>(3);
         public string TutSpotsKind = "";
         public bool TutOpening, DayHeld;
+        /// <summary>19 Nov night (ui's demonstration): the step's demo ("belt", "" none) and the line the belt drag would lay, camp to base.</summary>
+        public string TutDemoKind = "";
+        public readonly List<Hollowtide.Core.Vec2> TutDemoLine = new List<Hollowtide.Core.Vec2>();
         /// <summary>19 Nov night: the plain game's day checklist (State.DayChecklist): rows "camps", "towers", "link", "tonight" by the first day, "level_up" after night 1 (its price is BillItem/BillAsked). ChecklistCount 0: none shown.</summary>
         public const int MaxChecklist = 6;
         public int ChecklistCount;

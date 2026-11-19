@@ -856,6 +856,37 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("end", hurt.State.Tutorial.Id);
         }
 
+        /// <summary>19 Nov night (ui: a gold ghost draws the belt being laid): a step's "demo": "belt" gives the line the belt drag lays from the camp to the base, a belt the game accepts.</summary>
+        [Fact]
+        public void A_belt_demo_step_gives_the_drags_own_line_from_the_camp_to_the_base()
+        {
+            const string json = @"{""games"": [{
+  ""name"": ""Demo"", ""map"": ""first"", ""ring"": 0, ""startPile"": {""wood"": 500}, ""rules"": {""coreCanDie"": false},
+  ""steps"": [
+    {""id"": ""camp"", ""allow"": [""place:lumber_camp""], ""pass"": {""trigger"": ""buildingPlaced"", ""kind"": ""lumber_camp""}, ""then"": {""do"": ""next""}},
+    {""id"": ""belt"", ""demo"": ""belt"", ""allow"": [""belt""], ""pass"": {""trigger"": ""itemsArrived"", ""item"": ""wood"", ""count"": 3}, ""then"": {""do"": ""next""}},
+    {""id"": ""end"", ""allow"": [""none""], ""pass"": {""trigger"": ""buttonPressed"", ""button"": ""Play""}, ""then"": {""do"": ""openRealGame""}}
+  ]}]}";
+            var c = G.Content();
+            c.Tutorial = JObject.Parse(json);
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f });
+            sim.Tick();
+            Assert.Null(sim.State.Tutorial.DemoKind);
+            int camp = PlaceNear(sim, "lumber_camp", new Vec2(-7, 13), r => r.Warning == null);
+            Until(sim, "belt", 10);
+            sim.Tick();
+            var v = sim.State.Tutorial;
+            Assert.Equal("belt", v.DemoKind);
+            var line = v.DemoLine.ToList();
+            output.WriteLine("demo line: " + string.Join(" ", line));
+            Assert.True(line.Count >= 2);
+            Assert.True(sim.Check(new PlaceBelt(line) { PressedOn = camp, ReleasedOn = FirstOf(sim, "hearthfire") }).Ok, "the demo line is a belt the game lays");
+            var snap = new Hollowtide.Bridge.RenderSnapshot(Hollowtide.Bridge.Caps.Default(false));
+            new Hollowtide.View.SnapshotFiller(sim).Fill(snap);
+            Assert.Equal("belt", snap.TutDemoKind);
+            Assert.Equal(line, snap.TutDemoLine);
+        }
+
         [Fact]
         public void A_pile_floor_keeps_the_steps_own_action_paid_for()
         {

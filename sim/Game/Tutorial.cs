@@ -59,6 +59,8 @@ namespace Hollowtide.Game
         [SaveAdded(25)] public string SkippedText;
         /// <summary>19 Nov night (the opening): a building kind whose good spots the step proposes (TutorialView.Spots, up to 3), null none.</summary>
         [SaveAdded(26)] public string Spots;
+        /// <summary>19 Nov night (ui: a gold ghost draws the belt being laid): a demonstration the step shows, "belt" (later "place", "wall"); null none.</summary>
+        [SaveAdded(26)] public string Demo;
         /// <summary>12 Nov, the quest log: the mission's title (steps next to each other with the same title are one mission); null: a mission of its own.</summary>
         public string Mission;
         /// <summary>This step counts toward its mission's count ("Build 3 towers": towerA, towerB, towerC).</summary>
@@ -169,6 +171,7 @@ namespace Hollowtide.Game
                     step.DoneSeconds = J.F(s, "doneSeconds", -1);
                     step.SkippedText = J.S(s, "skippedText");
                     step.Spots = J.S(s, "spots");
+                    step.Demo = J.S(s, "demo");
                     if (s["pass"] is JObject pass)
                     {
                         step.Trigger = J.S(pass, "trigger"); step.Item = J.S(pass, "item"); step.Kind = J.S(pass, "kind");
@@ -325,6 +328,9 @@ namespace Hollowtide.Game
         [SaveAdded(26)] public string SpotsKind = "";
         /// <summary>19 Nov night: this guided view is a plain game's opening (no gates, no guided nights).</summary>
         [SaveAdded(26)] public bool Opening;
+        /// <summary>19 Nov night: the step's demonstration (DemoKind "belt", null none) and, for a belt, the tile centres the belt tool itself would lay from the step's camp (the one it looks at, else the nearest) to the base; empty when no route.</summary>
+        [SaveAdded(26)] public string DemoKind;
+        [NotSaved] public List<Vec2> DemoLine = new List<Vec2>();
     }
 
     // The tutorial: steps from content, each passed by something the player really does, each followed by an action. There are no waves
@@ -868,6 +874,10 @@ namespace Hollowtide.Game
             v.Why = s?.Trigger == "towerCovers" ? tutWhy ?? "" : "";
             v.Opening = opening;
             v.SpotsKind = s?.Spots ?? "";
+            v.DemoKind = s?.Demo;
+            v.DemoLine ??= new List<Vec2>();
+            v.DemoLine.Clear();
+            if (s?.Demo == "belt") DemoBelt(s, v.DemoLine);
             v.Spots ??= new List<Vec2>(3);
             v.Spots.Clear();
             if (s?.Spots != null) v.Spots.AddRange(SpotsFor(s.Spots));   // 19 Nov night: a skip button on any step that names one
@@ -943,6 +953,29 @@ namespace Hollowtide.Game
             ref readonly Building b = ref World.Buildings.items[s];
             if (kind != null && Content.Tables.Buildings[b.Kind].Name != kind) return false;
             return Vec2.Dist(b.Pos, m.Pos) < 0.01f;
+        }
+
+        /// <summary>
+        /// 19 Nov night (ui's demonstration): the line the belt drag lays (RouteBelt, the drag's own) from the step's camp, the one it looks at,
+        /// else the camp nearest the fire, to the fire. Nothing when there is no camp or no route.
+        /// </summary>
+        void DemoBelt(TutorialStep s, List<Vec2> into)
+        {
+            int camp = s.Look != null ? LookAtId(s.Look) : 0;
+            if (camp == 0)
+            {
+                int kind = Content.Tables.FindBuilding("lumber_camp");
+                float best = float.MaxValue;
+                for (int i = 0; i < World.Buildings.High; i++)
+                {
+                    if (!World.Working(i) || World.Buildings.items[i].Kind != kind) continue;
+                    float d = Vec2.Dist(World.Buildings.items[i].Pos, Map.Hearthfire);
+                    if (d < best) { best = d; camp = World.Buildings.items[i].Id; }
+                }
+            }
+            if (camp == 0) return;
+            var r = RouteBelt(camp, hearthfireId);
+            if (r.Ok) into.AddRange(r.Points);
         }
 
         /// <summary>The first standing building of this kind, by id, or 0.</summary>

@@ -555,7 +555,8 @@ namespace Hollowtide.UI
     public class UiLane { public string id, kind; public Vector2 from, to; public float width; }
     // A tower's counts against one enemy kind (null kind: a shot whose target was gone): since built or reset, and the last 20 s.
     public class UiTowerCount { public int tower; public string kind; public float damage, damage20; public int kills, kills20, shots, shots20; }
-    public class UiLaneCount { public int lane; public string id; public float damage, damage20; public int kills, kills20; }   // 19 Nov, sim 0996268c: a tower one tier up, paid from the pile
+    // left: the lane's monsters that got away (reached the end, or held at a wall a spawn period) since the start or a reset (sim 79f79c3a).
+    public class UiLaneCount { public int lane; public string id; public float damage, damage20; public int kills, kills20, left; }   // 19 Nov, sim 0996268c: a tower one tier up, paid from the pile
     public sealed class PlaceBeltPiece : UiCommand { public Vector2 pos; public int toSide; public string kind; }   // kind as PlaceBelt
     // Edit mode: pick a placed building up and drop it elsewhere, turned (the sim's Move).
     public sealed class MoveBuilding : UiCommand { public int id; public Vector2 pos; public int rotation; }

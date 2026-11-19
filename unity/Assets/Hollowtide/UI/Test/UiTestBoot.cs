@@ -2254,6 +2254,10 @@ namespace Hollowtide.UI.Test
                     yield return Frames(4);
                     Debug.Log("ui shot: cover road, " + ui.Placement.RoadCovered + " cells, cursor '" + ui.Placement.CursorText + "'");
                     yield return Shot(dir, "ui-22z2-cover-road.png");
+                    tut.why = "too_far_from_road";
+                    yield return Frames(3);
+                    yield return Shot(dir, "ui-22z3-too-far-from-road.png");
+                    tut.why = "";
                     if (ui.Placement.RoadCovered <= 0) tutWrong.Append("ui-22z2 cover road: the tower in hand lit " + ui.Placement.RoadCovered + " road cells\n");
                     ui.Placement.Cancel();
                     tut.helperKind = null; game.RoadCellList = null;

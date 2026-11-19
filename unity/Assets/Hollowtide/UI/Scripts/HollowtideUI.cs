@@ -477,6 +477,7 @@ namespace Hollowtide.UI
             tutorial.OnNextGame = id => { banners.SetRestarting(true); Game.StartGame("guided:" + id, () => { menu?.Close(); NewRunReady(); }); };
             spotlight = new Spotlight(canvas.transform, safeRoot);
             questLog = new QuestLog(safeRoot);
+            questLog.WhyWords = r => Catalog.ReasonText(r);
             questLog.OnStepButton = tutorial.OnStepButton;
             questLog.OnNextGame = tutorial.OnNextGame;
             questLog.OnRealGame = tutorial.OnRealGame;

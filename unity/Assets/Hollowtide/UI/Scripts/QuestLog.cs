@@ -20,6 +20,7 @@ namespace Hollowtide.UI
         readonly Button button;
         readonly Text buttonText;
         public System.Action<string> OnStepButton, OnNextGame;
+        public System.Func<string, string> WhyWords;   // a reason code in plain words (the catalog's)
         public System.Action OnRealGame;
         string stepButton = "", nextGameId;
         bool realGame;
@@ -116,7 +117,9 @@ namespace Hollowtide.UI
             string now = ticked ? "" : t.text ?? "";
             if (!ticked && t.mission == lastMission && lastSentence != null && now != lastSentence) flashAt = Time.unscaledTime;
             if (!ticked) { lastMission = t.mission; lastSentence = now; }
-            sentence.text = now;
+            // Why it is not passing yet, under the sentence in the flame colour (19 Nov: a tower that reaches no road).
+            string why = !ticked && !string.IsNullOrEmpty(t.why) ? (WhyWords != null ? WhyWords(t.why) : t.why) : null;
+            sentence.text = why != null ? now + "\n<color=#" + ColorUtility.ToHtmlStringRGB(UiKit.Flame) + ">" + why + "</color>" : now;
             sentence.color = Color.Lerp(UiKit.Text, UiKit.Gold, MissionPlan.Flash(Time.unscaledTime - flashAt));
             stepButton = t.button ?? "";
             nextGameId = t.finished && t.nextGame >= 0 && !string.IsNullOrEmpty(t.nextGameId) ? t.nextGameId : null;

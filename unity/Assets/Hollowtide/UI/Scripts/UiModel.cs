@@ -227,6 +227,8 @@ namespace Hollowtide.UI
         public List<string> allow = new List<string>();
         public int lookAt, tiles;
         public string button = "";
+        // Why the step is not passing yet (sim TutorialView.Why, 19 Nov: "too_far_from_road" on a towerCovers step), "" none.
+        public string why = "";
         public int game, games, nextGame = -1;
         public string gameId, nextGameId, nextMap;
         // The mission the quest log shows (12 Nov, Yassine): its number (a new one means a new mission), its title,

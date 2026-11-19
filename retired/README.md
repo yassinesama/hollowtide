@@ -1,0 +1,7 @@
+# Retired: set aside, not deleted
+
+Things believed unused, moved here so the game and the tests prove they are not needed. Each line: date, group, what, why. Bring one back with `git mv retired/<group>/<path> <path>`. A group is removed for good only when the owner says so.
+
+- 2026-11-19 **recorded-nights**: docs/playtest/replays, content/his-bases (444 files). His recorded games, saved states, the content copies they needed, and his saved bases. He asked on 19 Nov to remove all recorded nights; the tests that replayed them go with them.
+- 2026-11-19 **recorded-nights**: sim-tests/Game/AddedContentResumeTests.cs, sim-tests/Game/ArcherStoneTests.cs, sim-tests/Game/ArcherWallTests.cs, sim-tests/Game/BeltRuleTests.cs, sim-tests/Game/EndBesideTests.cs, sim-tests/Game/HeroFrozeTests.cs, sim-tests/Game/HisDragonNightTests.cs, sim-tests/Game/HisNight6Tests.cs, sim-tests/Game/OxAheadTests.cs, sim-tests/Game/OxChargeTests.cs, sim-tests/Game/ResumeWavesTests.cs, sim-tests/Game/RiftSideTests.cs, sim-tests/Game/RouteMixedJunctionTests.cs, sim-tests/Game/SoilHoldTests.cs, sim-tests/Game/StillBeltTakeTests.cs, sim-tests/Game/TuningKnobTests.cs (16 files). Test files left with no test once the tests replaying his recorded games were cut (their cut text is in removed-tests).
+- 2026-11-19 **recorded-nights**: sim-tests/Game/OxClearRunTests.cs (1 files). Test file left with no test (it read a recorded night's content copy).

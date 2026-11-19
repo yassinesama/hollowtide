@@ -88,7 +88,7 @@ namespace Hollowtide.Sim.Tests.Game
             }
             while (again.TickCount < log.EndTick) again.Tick();
             Assert.Equal(log.Hash, again.Hash().ToString("x16"));
-            var dir = Path.Combine(Fixtures.RepoRoot, "docs", "playtest", "replays");
+            var dir = Path.Combine(Fixtures.RepoRoot, "sim-tests", "out", "watch");   // 19 Nov: an ignored output folder; a test run no longer rewrites tracked files
             Directory.CreateDirectory(dir);
             File.WriteAllLines(Path.Combine(dir, name + ".jsonl"), lines);
         }

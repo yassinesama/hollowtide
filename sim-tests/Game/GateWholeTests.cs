@@ -48,15 +48,6 @@ namespace Hollowtide.Sim.Tests.Game
             return line;
         }
 
-        [Fact]
-        public void His_gate_into_his_ironbound_line_comes_out_whole()
-        {
-            var old = HisGate(World.RulesWholeGate - 1);
-            Assert.Equal(1, old.Count(n => n == "gate_reinforced"));
-            var now = HisGate(World.RulesNow);
-            Assert.Equal(new[] { "gate_reinforced", "gate_reinforced", "gate_reinforced" }, now);
-        }
-
         [Theory]
         [InlineData("palisade", true)]
         [InlineData("palisade", false)]

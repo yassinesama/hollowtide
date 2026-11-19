@@ -53,11 +53,5 @@ namespace Hollowtide.Sim.Tests.Game
             return bad;
         }
 
-        [Fact]
-        public void His_day_attack_shooters_walk_off_their_soil_and_need_a_line()
-        {
-            Assert.True(BadShots(World.RulesSoilHold - 1) > 0, "before, they shot from their dead soil or over the ridge");
-            Assert.Equal(0, BadShots(World.RulesSoilHold));
-        }
     }
 }

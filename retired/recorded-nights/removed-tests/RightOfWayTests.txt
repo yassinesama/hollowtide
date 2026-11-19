@@ -1,0 +1,12 @@
+// cut from sim-tests/Game/RightOfWayTests.cs
+        [Fact]
+        public void His_night_5_ox_leaves_the_rift_mouth_through_the_pack()
+        {
+            var mouth = new Vec2(37f, -27.5f);
+            var old = OxAt70(World.RulesRightOfWay - 1);
+            var now = OxAt70(World.RulesRightOfWay);
+            output.WriteLine($"ox at 70 s: before {old}, now {now}");
+            Assert.True(Vec2.Dist(old, mouth) < 3f, "under rules 27 the pack held it at the rift mouth");
+            Assert.True(Vec2.Dist(now, mouth) > 10f, "with right of way it is on its way");
+        }
+

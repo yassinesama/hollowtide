@@ -68,14 +68,5 @@ namespace Hollowtide.Sim.Tests.Game
             return (stone, idle, nightTicks);
         }
 
-        [Fact]
-        public void His_archers_leave_stone_alone_and_never_stand_idle()
-        {
-            var old = His(World.RulesArcherBurnOnly - 1);
-            var now = His(World.RulesNow);
-            Assert.True(old.stoneShots > 100, "before, his archers shot his stone and Ironbound walls");
-            Assert.True(now.stoneShots * 10 < old.stoneShots, $"{now.stoneShots} shots on stone, {old.stoneShots} before");
-            Assert.True(now.idleSeconds * 4 < old.idleSeconds, $"{now.idleSeconds} archer seconds idle, {old.idleSeconds} before");
-        }
     }
 }

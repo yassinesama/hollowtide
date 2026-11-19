@@ -1,0 +1,20 @@
+// cut from sim-tests/Game/HisAbbeyTests.cs
+        /// <summary>
+        /// Case 29 (16 Nov, build 15:59): "There is something wrong with the overflow junction I put, it doesn't know about that new belt I created back
+        /// to the main base." His overflow at (-13.5,-1.5), turned 90 (its front west, fed from the south), and at tick 6782 a line drawn from the
+        /// tile north of it, east at once, then on to the fire; pressed on nothing. Wanted: the overflow spills into that line. Under rules 15 its
+        /// first tile, which turns, was fed only when it ran straight away from the overflow, and an overflow dropped on a belt was never marked as
+        /// his, so no line drawn beside it was fed at all.
+        /// </summary>
+        [Theory]
+        [InlineData(World.RulesRampOnly, false)]
+        [InlineData(World.RulesNow, true)]
+        public void An_overflow_spills_into_a_line_that_begins_beside_it_and_turns(int rules, bool linked)
+        {
+            var sim = Play(6782, rules);
+            const int overflow = 1310742;
+            var outs = sim.BuildingLinks(overflow).Where(l => l.Out).ToList();
+            Assert.Contains(outs, l => l.Side == 3);                                            // its front, west, as before
+            Assert.Equal(linked, outs.Any(l => l.Side == 0));                                   // north: his new line
+        }
+

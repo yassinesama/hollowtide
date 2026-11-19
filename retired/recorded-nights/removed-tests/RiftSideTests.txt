@@ -1,0 +1,28 @@
+// cut from sim-tests/Game/RiftSideTests.cs
+        [Fact]
+        public void The_maps_side_word_wins()
+        {
+            var sim = Abbey("west");
+            Assert.Equal(3, sim.RiftSide(1));
+        }
+
+        [Fact]
+        public void The_south_rift_is_named_by_its_road_not_by_where_it_lies()
+        {
+            var sim = Abbey(null);
+            int b = 1;                                                    // rift_b at (37, -11): east of the fire, its road comes up from the south
+            Assert.Equal(2, sim.RiftSide(b));                             // before: 1 (east), from its position
+            Assert.Equal(3, sim.RiftSide(0));                             // rift_a, west, its road from the west
+
+            Assert.True(sim.Apply(new DebugSpawnEnemy("runner", b, 1)).Ok);
+            G.Run(sim, 20 * 3);
+            var e = sim.World.Enemies;
+            int s = Enumerable.Range(0, e.High).First(e.IsAlive);
+            e.tag[s] = b + 1;                                             // as a night's wave from rift_b tags it
+            Assert.Equal(2, sim.EnemySide(s));
+
+            var snap = new Hollowtide.Bridge.RenderSnapshot(Hollowtide.Bridge.Caps.Default(false));
+            new Hollowtide.View.SnapshotFiller(sim).Fill(snap);
+            Assert.Equal(2, snap.RiftSide[b]);
+        }
+

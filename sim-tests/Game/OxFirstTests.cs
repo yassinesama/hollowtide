@@ -60,16 +60,6 @@ namespace Hollowtide.Sim.Tests.Game
             return (ready, charges);
         }
 
-        [Fact]
-        public void His_oxen_charge_the_walls_they_meet()
-        {
-            var old = His(World.RulesOxFirst - 1);
-            Assert.True(old.readyBlows >= 10, "before, three oxen stood hitting his palisade with their charge ready");
-            var now = His(World.RulesNow);
-            Assert.Equal(0, now.readyBlows);
-            Assert.True(now.charges > old.charges, $"{now.charges} charges, {old.charges} before");
-        }
-
         (int ready, int charges) ShortPalisade(int rules)
         {
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules };

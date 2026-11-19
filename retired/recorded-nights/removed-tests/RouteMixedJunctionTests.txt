@@ -1,18 +1,4 @@
-using System.IO;
-using System.Linq;
-using Hollowtide.Core;
-using Hollowtide.Game;
-using Xunit;
-
-namespace Hollowtide.Sim.Tests.Game
-{
-    /// <summary>
-    /// 17 Nov (ui's guided-stone seed 8 bench, tick 1080): the combiner's east side gives arrows into the start of the wood row at y 7.5, which
-    /// runs into the junction at (5.5,7.5) where the wood trunk comes down. Asked for a belt from the combiner to its first tower, the route
-    /// offered that junction: wood and arrows mixed, a newcomer following it fed the tower wood. Now it offers only what the combiner alone feeds.
-    /// </summary>
-    public class RouteMixedJunctionTests
-    {
+// cut from sim-tests/Game/RouteMixedJunctionTests.cs
         [Fact]
         public void The_route_from_a_maker_never_offers_a_junction_another_belt_feeds_too()
         {
@@ -38,5 +24,4 @@ namespace Hollowtide.Sim.Tests.Game
             sim.World.PureOutputNetwork(comb, js, cs);
             Assert.True(cs.Contains(cell) || js.Contains(r.OutputTo), $"{r.OutputAt} is fed by the combiner alone");
         }
-    }
-}
+

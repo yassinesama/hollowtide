@@ -43,12 +43,5 @@ namespace Hollowtide.Sim.Tests.Game
             return (spawned, sim);
         }
 
-        [Fact]
-        public void A_resumed_state_plays_the_nights_of_the_map_it_is_resumed_with()
-        {
-            var full = NextNight(false);
-            var cut = NextNight(true);
-            Assert.True(cut.spawned * 4 < full.spawned, $"{cut.spawned} with every row at 1, {full.spawned} as written");
-        }
     }
 }

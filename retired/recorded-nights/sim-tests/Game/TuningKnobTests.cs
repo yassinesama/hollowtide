@@ -45,14 +45,5 @@ namespace Hollowtide.Sim.Tests.Game
             return (seen.Count - before, runnerHp, hit);
         }
 
-        [Fact]
-        public void The_knobs_scale_his_resumed_night()
-        {
-            var plain = Night(1f, 1f, 1f);
-            var tuned = Night(0.1f, 2f, 3f);
-            Assert.True(tuned.spawned * 4 < plain.spawned, $"{tuned.spawned} with a tenth, {plain.spawned} as written");
-            Assert.Equal(plain.runnerHp * 2f, tuned.runnerHp, 1);
-            Assert.Equal(plain.hit * 3f, tuned.hit, 1);
-        }
     }
 }

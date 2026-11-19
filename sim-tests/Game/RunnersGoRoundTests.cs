@@ -99,16 +99,5 @@ namespace Hollowtide.Sim.Tests.Game
             return (through.Count, piledAfter);
         }
 
-        [Fact]
-        public void On_his_night_2_runners_take_the_hole_the_archers_took()
-        {
-            // How many get through depends on his towers too (from rules 69 the archers shoot the towers and the runners die on the way):
-            // the rule is that none stays in its pile once the hole is open.
-            var before = ThroughHisHole(World.RulesPilersGoRound - 1);
-            var now = ThroughHisHole(World.RulesNow);
-            Assert.True(before.piledAfter > 500, $"before, {before.piledAfter} runner-ticks in a pile after the hole");
-            Assert.Equal(0, now.piledAfter);
-            Assert.True(now.through > before.through, $"{now.through} through now, {before.through} before");
-        }
     }
 }

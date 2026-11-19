@@ -49,13 +49,5 @@ namespace Hollowtide.Sim.Tests.Game
             return (charges, hits);
         }
 
-        [Fact]
-        public void An_ox_never_starts_a_charge_it_cannot_run()
-        {
-            var old = TreesBeside(World.RulesClearRun - 1);
-            Assert.True(old.charges > old.hits, "before, a charge ran into the trees and missed");
-            var now = TreesBeside(World.RulesNow);
-            Assert.Equal(now.charges, now.hits);
-        }
     }
 }

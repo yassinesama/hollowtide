@@ -42,13 +42,5 @@ namespace Hollowtide.Sim.Tests.Game
             return least;
         }
 
-        [Fact]
-        public void His_volley_towers_take_from_the_stopped_belt_beside_them()
-        {
-            float old = LeastVolleyShots(World.RulesStillTake - 1);
-            Assert.True(old <= 25, "before, they ran down beside a belt full of wood");
-            float now = LeastVolleyShots(World.RulesNow);
-            Assert.True(now >= 36, $"{now} shots");
-        }
     }
 }

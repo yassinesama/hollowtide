@@ -109,17 +109,6 @@ namespace Hollowtide.Sim.Tests.Game
             if (kind == "shield_husk") Assert.True(old > 0.8f, $"before, the pack held it off ({old:0.00} m)");   // the bone dragon is too big to be held off either way
         }
 
-        [Fact]
-        public void His_night_5_ox_leaves_the_rift_mouth_through_the_pack()
-        {
-            var mouth = new Vec2(37f, -27.5f);
-            var old = OxAt70(World.RulesRightOfWay - 1);
-            var now = OxAt70(World.RulesRightOfWay);
-            output.WriteLine($"ox at 70 s: before {old}, now {now}");
-            Assert.True(Vec2.Dist(old, mouth) < 3f, "under rules 27 the pack held it at the rift mouth");
-            Assert.True(Vec2.Dist(now, mouth) > 10f, "with right of way it is on its way");
-        }
-
         /// <summary>The probe of his run (left for the next look): every boss every 5 s, where, doing what, how crowded.</summary>
         [Fact(Skip = "a probe: run by hand")]
         public void Probe_bosses() => Probe();

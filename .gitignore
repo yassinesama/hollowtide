@@ -23,6 +23,9 @@ sim/**/bin/
 sim/**/obj/
 sim-tests/**/bin/
 sim-tests/**/obj/
+# What a test run writes: replays for `make watch`, results and coverage files. Never tracked.
+sim-tests/out/
+sim-tests/TestResults/
 tools/**/bin/
 tools/**/obj/
 

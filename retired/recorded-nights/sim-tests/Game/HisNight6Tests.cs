@@ -21,15 +21,5 @@ namespace Hollowtide.Sim.Tests.Game
             return NightReport.Night(sim, output, $"his night 6, rules {rules}").First(r => r.Kind == "skeleton_catapult");
         }
 
-        [Fact]
-        public void On_his_night_6_the_catapults_shoot_and_none_stands_in_a_corner()
-        {
-            var before = Catapults(World.RulesLobs - 1);
-            Assert.True(before.Dealt <= 12 && before.ToTowers == 0, $"before: {before.Dealt} of {before.Sent} did damage, {before.ToTowers} to towers");
-            var now = Catapults(World.RulesNow);
-            Assert.True(now.Dealt >= 20, $"{now.Dealt} of {now.Sent} did damage");
-            Assert.True(now.ToTowers > 0, "they hit his towers");
-            Assert.True(now.Idle <= 2, $"{now.Idle} stood still 20 s");
-        }
     }
 }

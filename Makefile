@@ -204,9 +204,9 @@ pages:
 	python3 -I -B content/level_page.py
 
 # Watch a sim test on screen: the test's command log (written by make sim-check for watchable tests) replayed in the app.
-# make watch TEST=NoSideJoin   (file docs/playtest/replays/<TEST>.jsonl); REPLAY=<path> for any run log.
+# make watch TEST=NoSideJoin   (file sim-tests/out/watch/<TEST>.jsonl, written by the test run); REPLAY=<path> for any run log.
 TEST ?=
-REPLAY ?= $(CURDIR)/docs/playtest/replays/$(TEST).jsonl
+REPLAY ?= $(CURDIR)/sim-tests/out/watch/$(TEST).jsonl
 watch:
 	test -f "$(REPLAY)" || { echo "no replay at $(REPLAY); run make sim-check first or pass REPLAY=<file>"; exit 1; }
 	bash tools/one-game.sh

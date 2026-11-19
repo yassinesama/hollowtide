@@ -64,15 +64,5 @@ namespace Hollowtide.Sim.Tests.Game
             return (crossed, charges, ready);
         }
 
-        [Fact]
-        public void His_ox_does_not_turn_back_on_a_line_it_has_crossed()
-        {
-            var old = His(World.RulesOxAhead - 1);
-            Assert.True(old.crossed >= 1, "before, it charged a piece of his line behind it");
-            var now = His(World.RulesNow);
-            Assert.Equal(0, now.crossed);
-            Assert.Equal(0, now.readyBlows);
-            Assert.True(now.charges >= 1, "it still charges the wall in its way");
-        }
     }
 }

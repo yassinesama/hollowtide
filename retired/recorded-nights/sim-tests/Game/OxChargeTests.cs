@@ -51,14 +51,5 @@ namespace Hollowtide.Sim.Tests.Game
             return (plain, charges);
         }
 
-        [Fact]
-        public void His_ox_charges_the_wall_in_its_way()
-        {
-            var now = Replay(World.RulesNow);
-            var old = Replay(World.RulesOxAim - 1);
-            Assert.True(old.plainOnWalls >= 5, "before, it stood hitting the wall with its charge ready");
-            Assert.True(now.charges > 0);
-            Assert.True(now.plainOnWalls <= 1, $"{now.plainOnWalls} plain blows before its charge");
-        }
     }
 }

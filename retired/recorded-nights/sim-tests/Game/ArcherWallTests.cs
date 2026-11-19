@@ -59,16 +59,5 @@ namespace Hollowtide.Sim.Tests.Game
             return (off, on, fire, plain);
         }
 
-        [Fact]
-        public void His_archers_walk_through_the_hole_and_burn_wood()
-        {
-            var old = Replay(World.RulesGates);
-            var now = Replay(World.RulesNow);
-            Assert.True(old.offRoad > 0, "before, they shot walls off their road");
-            Assert.True(now.offRoad * 50 < old.offRoad, $"off its road: {now.offRoad} now, {old.offRoad} before");   // 3 left: a diagonal step round the line's end post, read as blocked by that post
-            Assert.True(old.plainOnWood > 0 && old.fireOnWood == 0, "before, plain arrows on wood");
-            Assert.True(now.fireOnWood > 0, "the fire arrow on wood");
-            Assert.Equal(now.fireOnWood, now.plainOnWood);                                     // every blow on wood is a fire arrow
-        }
     }
 }

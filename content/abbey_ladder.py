@@ -72,7 +72,7 @@ def play(content, nights, base=None, ammo=None):
         night.pop("day", None)
         wf = os.path.join(out_dir, f"style{n}.json")
         json.dump(night, open(wf, "w"))
-        b = base or os.path.join(HERE, "his-bases", f"n{1 if n <= 2 else n}.json")
+        b = base or os.path.join(os.environ.get("BASES") or os.path.join(HERE, "his-bases"), f"n{1 if n <= 2 else n}.json")   # BASES: another set (his-bases-priced)
         out = subprocess.run([tool, "style-night", os.path.join(content, "maps", "abbey.json"), b, wf, "--content", content],
                              capture_output=True, text=True, env=env).stdout
         keep = [l.strip() for l in out.splitlines() if l.strip().startswith(("result", "walls:", "archers", "wave refused", "FAILED", "damage"))]

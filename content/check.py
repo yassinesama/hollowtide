@@ -42,8 +42,14 @@ TEST_MAP_PREFIX = "test-"
 # (a weakness), "shrugs" must do nothing (immune, or the tower cannot hit it at all), "blunted" must hurt a little, at most
 # half (the golem's arrows do a quarter, Yassine 14 Nov).
 MATRIX = {
+    # 19 Nov evening (Yassine: the arrow tower is the marksman, the volley the crowd tower): runners die to volleys; the arrow
+    # tower kills archers, exploders (class sapper) and flyers before they act
     "runner": {
-        "dies": [("arrow_tower", "wood")],
+        "dies": [("volley_tower", "wood")],
+        "shrugs": [],
+    },
+    "exploder": {
+        "dies": [("arrow_tower", "wood"), ("volley_tower", "wood")],
         "shrugs": [],
     },
     "bat": {
@@ -79,11 +85,11 @@ MATRIX = {
         "shrugs": [("catapult", "stone")],
     },
     "mire_eel": {
-        "dies": [("arrow_tower", "iron_arrow"), ("tesla_tower", "copper")],
+        "dies": [("tesla_tower", "copper")],
         "shrugs": [],  # the ballista hits ground too since 18 Nov late (Yassine)
     },
     "drowned": {
-        "dies": [("arrow_tower", "iron_arrow")],
+        "dies": [("volley_tower", "iron_arrow")],
         "shrugs": [],  # the ballista hits ground too since 18 Nov late (Yassine)
     },
     "bone_archer": {
@@ -1308,7 +1314,7 @@ def check_view(folder, label, walk_maps):
 
     # 19 Nov (counter matrix, one source rule): each monster has a class, colour, special name, counter and beats sentences; each tower a
     # "vs" table and a counter sentence; every class named in a "vs" is a monster class. Strong and weak are derived from "vs", never typed.
-    classes = {"swarm", "flyer", "archer", "siege", "armoured", "shielded", "giant"}
+    classes = {"swarm", "sapper", "flyer", "archer", "siege", "armoured", "shielded", "giant"}   # sapper: the exploder (19 Nov, the marksman favours it)
     for kind, e in enemies.items():
         if kind.startswith("_"):
             continue

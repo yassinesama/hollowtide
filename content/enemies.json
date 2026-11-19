@@ -104,7 +104,7 @@
   },
   "exploder": {
     "displayName": "Exploder", "what": "A skeleton with TNT strapped on that runs at your nearest wall or building and blows it up.", "special": "Kill it on its way: once its fuse is lit it blows even if you kill it. Volley towers and stakes catch it in the open; a shield dome keeps your towers off it.", "plural": "exploders",
-    "behaviour": "breaker", "class": "swarm", "colour": "#d2452e", "specialName": "Blast", "counter": "Volley towers and stakes before it reaches the wall", "beats": "Walls and packed towers", "ring": 1, "hp": 80, "speed": 3.5, "size": 0.6, "range": 0.4, "damage": 0, "attacksPerSecond": 1.0, "windupSeconds": 0.9,
+    "behaviour": "breaker", "class": "sapper", "colour": "#d2452e", "specialName": "Blast", "counter": "Volley towers and stakes before it reaches the wall", "beats": "Walls and packed towers", "ring": 1, "hp": 80, "speed": 3.5, "size": 0.6, "range": 0.4, "damage": 0, "attacksPerSecond": 1.0, "windupSeconds": 0.9,
     "blastRadiusTiles": 1.5, "blastDamage": 150, "blastWallDamage": 400, "fuseSeconds": 0.9,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire"
   },

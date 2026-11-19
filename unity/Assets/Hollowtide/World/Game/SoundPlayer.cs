@@ -457,11 +457,32 @@ namespace Hollowtide.World
         }
 
         readonly Dictionary<long, string> keyCache = new Dictionary<long, string>();
+        string ShotKey(string name, string projectile)
+        {
+            if (projectile != null)
+            {
+                if (shots.ContainsKey(name + "." + projectile)) return name + "." + projectile;
+                string b = projectile;
+                foreach (var m in new[] { "stone", "iron", "wood", "fire", "holy" })
+                    if (b.StartsWith(m) && b.Length > m.Length && char.IsUpper(b[m.Length])) { b = char.ToLower(b[m.Length]) + b.Substring(m.Length + 1); break; }
+                if (shots.ContainsKey(name + "." + b)) return name + "." + b;
+            }
+            if (shots.ContainsKey(name)) return name;
+            return shots.ContainsKey(name + ".arrow") ? name + ".arrow" : name;
+        }
+        // The quick scene's check: the row a shot of this projectile plays, null when it would be silent.
+        public string FiredRow(string projectile) { string k = ShotKey("ShotFired", projectile); return shots.ContainsKey(k) ? k : null; }
         string KeyFor(ISimSource sim, int type, int detail)
         {
             string name = sim.EventName(type);
             string extra = null;
-            if (type == EventTypes.ShotFired || type == EventTypes.ProjectileLanded) extra = Name(sim.ProjectileNames, detail);
+            if (type == EventTypes.ShotFired || type == EventTypes.ProjectileLanded)
+            {
+                // 18 Nov (Yassine: "arrows land but are not fired"): the per ammo missiles (stoneArrow, stoneBolt, stoneVolley, flame...)
+                // had no row and fell to a plain row that does not exist either: silent. Each tries its own row, then its base kind
+                // without the material (stoneArrow to arrow, ironBolt to bolt), then the arrow's, so a shot is never silent.
+                return ShotKey(name, Name(sim.ProjectileNames, detail));
+            }
             else if (type == Hollowtide.Core.CoreEvents.TrapGone)
             {
                 // TrapGone.<why>, plain TrapGone for an unknown why or a missing row.

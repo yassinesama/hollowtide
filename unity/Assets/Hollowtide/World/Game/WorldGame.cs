@@ -1714,6 +1714,7 @@ namespace Hollowtide.World
         // An oak gate's bar swings up while something is about to pass through: a belt item, the hero or
         // one of our units within 2 units of the gate's middle; it drops again after.
         readonly Dictionary<Transform, float> gateLift = new Dictionary<Transform, float>();
+        public static bool GatesShutForPicture;   // the south gate scene's closed shot (a unit of ours stands in the abbey's gate)
         void LiftGates(RenderSnapshot s, float alpha)
         {
             if (walls == null) return;
@@ -1722,9 +1723,9 @@ namespace Hollowtide.World
             foreach (var (bar, at, rest) in walls.GateBars)
             {
                 if (bar == null) continue;
-                bool open = Close(s.HeroX, s.HeroY);
-                for (int i = 0; i < s.BeltItemCount && !open; i++) open = Close(s.ItemX[i], s.ItemY[i]);
-                for (int i = 0; i < s.Units.High && !open; i++) open = s.Units.Alive[i] && Close(s.Units.X[i], s.Units.Y[i]);
+                bool open = !GatesShutForPicture && Close(s.HeroX, s.HeroY);
+                for (int i = 0; i < s.BeltItemCount && !open && !GatesShutForPicture; i++) open = Close(s.ItemX[i], s.ItemY[i]);
+                for (int i = 0; i < s.Units.High && !open && !GatesShutForPicture; i++) open = s.Units.Alive[i] && Close(s.Units.X[i], s.Units.Y[i]);
                 gateLift.TryGetValue(bar, out float lift);
                 lift = Mathf.MoveTowards(lift, open ? 1f : 0f, dt * 3f);
                 gateLift[bar] = lift;

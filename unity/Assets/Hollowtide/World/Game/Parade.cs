@@ -111,6 +111,8 @@ namespace Hollowtide.World
                 "riftwake" => RiftWakeScene(),
                 "oxcharge" => OxChargeScene(),
                 "southgate" => SouthGateScene(),
+                "wavepanel" => WavePanelScene(),
+                "emberdrake" => EmberDrakeScene(),
                 "dusk" => DuskScene(),
                 "beltlab" => BeltLabScene(),
                 "beltdrag" => BeltDragScene(),
@@ -4191,6 +4193,14 @@ namespace Hollowtide.World
             var hud = Object.FindFirstObjectByType<HollowtideUI>();
             Check("the map loads and ticks", Cur != null && Cur.Tick > 5 && Cur.BuildingCount > 0, $"map {runner.MapName}, tick {(Cur != null ? Cur.Tick : -1)}, buildings {(Cur != null ? Cur.BuildingCount : -1)}");
             if (hud == null) { Check("the screen is up", false, "no HollowtideUI"); yield break; }
+            // 18 Nov (Yassine: arrows heard landing, never fired): every missile a tower can shoot (the sim's projectile names: the arrow
+            // tower's, the volley tower's, the ballista's, each ammo's) has a firing sound row, its own or its base kind's.
+            {
+                var player = Object.FindFirstObjectByType<SoundPlayer>();
+                var silent = new List<string>(); var heard = new List<string>();
+                if (player != null) foreach (var pn in runner.Sim.ProjectileNames) { var row = player.FiredRow(pn); if (row == null) silent.Add(pn); else heard.Add(pn + ": " + row); }
+                Check("every tower missile plays a firing sound", player != null && silent.Count == 0, player == null ? "no sound player" : $"silent: {(silent.Count == 0 ? "none" : string.Join(", ", silent))}; {string.Join(", ", heard)}");
+            }
             // The bar: the Towers group opens.
             var bar = typeof(HollowtideUI).GetField("bar", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(hud) as BuildBar;
             // The bar fills its slots once the catalog has loaded: pressed again every half second, up to 10 s.
@@ -4910,6 +4920,26 @@ namespace Hollowtide.World
                 int ringed = WorldGame.Current.TrapsRinged;
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "traps-tool-in-hand.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
+                // ui 5c50d644: R twice with the trap in hand, then a 6 tile drag east; the laid trap's facing must be the ghost's arrow.
+                int arrowBefore = -1, laidFacing = -1, trapsBefore = Cur.TrapCount;
+                if (hudL != null && Camera.main != null)
+                {
+                    var camD = Camera.main;
+                    Vector2 Scr(float x, float y) { var p3 = camD.WorldToScreenPoint(WorldKit.ToWorld(x, y)); return new Vector2(p3.x, p3.y); }
+                    float dx0 = gx, dy0 = gy + 4f;
+                    hudL.ScriptedInput = new UiInput { mouse = Scr(dx0, dy0) };
+                    for (int f = 0; f < 5; f++) yield return null;
+                    for (int k = 0; k < 2; k++) { hudL.ScriptedInput = new UiInput { mouse = Scr(dx0, dy0), rotate = true }; yield return null; hudL.ScriptedInput = new UiInput { mouse = Scr(dx0, dy0) }; for (int f = 0; f < 3; f++) yield return null; }
+                    arrowBefore = hudL.Placement.TrapFacingShown;
+                    hudL.ScriptedInput = new UiInput { mouse = Scr(dx0, dy0), leftDown = true, leftHeld = true }; yield return null;
+                    for (int step = 1; step <= 10; step++) { hudL.ScriptedInput = new UiInput { mouse = Scr(dx0 + 5f * step / 10f, dy0), leftHeld = true }; yield return null; }
+                    hudL.ScriptedInput = new UiInput { mouse = Scr(dx0 + 5f, dy0), leftUp = true }; yield return null;
+                    hudL.ScriptedInput = null;
+                    yield return new WaitForSeconds(2f);
+                    for (int i = 0; i < Cur.TrapCount; i++) if (Mathf.Abs(Cur.TrapFromY[i] - dy0) < 0.6f && Mathf.Abs(Mathf.Min(Cur.TrapFromX[i], Cur.TrapToX[i]) - dx0) < 1.1f) laidFacing = Cur.TrapFacing[i];
+                }
+                Check("a trap row dragged after R twice points where the ghost's arrow did", laidFacing >= 0 && laidFacing == arrowBefore,
+                      $"arrow before the drag {arrowBefore}, laid trap's facing {laidFacing} (0 north, 1 east, 2 south, 3 west), traps {trapsBefore} then {Cur.TrapCount}");
                 if (hudL != null) hudL.Placement.Cancel();
                 // ui a8ac1439: a laid row selected (uses left, the way its stakes point, its gold arrow), 1.5 s after the click.
                 if (hudL != null && ui.State.traps.Count > 0)
@@ -5025,6 +5055,81 @@ namespace Hollowtide.World
             Check("the forest through the seasons pictured", System.IO.Directory.GetFiles(dir, "*.png").Length >= 5, string.Join(", ", said));
         }
 
+        // 18 Nov (content 24d409ed brings the ember drake on night 6): the drake (the bone dragon's model at 0.6, tinted ember) at a stone
+        // wall north of the base, pictured while it breathes; its FireBreath reach logged, shorter than its full cone when the wall stops it.
+        IEnumerator EmberDrakeScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/emberdrake" : "../../../../Logs/emberdrake");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            foreach (var it in new[] { "wood", "stone", "block" }) Send(new DebugGive { item = it, count = 900 }, it);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            float hx = Cur.HearthX, hy = Cur.HearthY;
+            string wallWhy = null;
+            ui.Send(new PlaceWall { kind = "stone", from = new Vector2(hx - 6f, hy + 10f), to = new Vector2(hx + 6f, hy + 10f) }, r => wallWhy = r.ok ? "ok" : r.reason);
+            yield return new WaitForSeconds(6f);
+            int breaths = 0; float firstReach = -1f, firstFull = -1f;
+            void OnBreath(int id, Vector3 at, float a, float b, float c) { breaths++; if (firstReach < 0f) { firstReach = b; firstFull = c; } }
+            FeelHooks.FireBreath += OnBreath;
+            Spawn("ember_drake", hx, hy + 24f, 1, 1f);
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy + 14f), 26f); }
+            yield return WaitFor(() => breaths > 0, 45f);
+            yield return new WaitForSeconds(0.4f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-ember-drake-breath-at-stone-wall.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            FeelHooks.FireBreath -= OnBreath;
+            bool drawn = WorldGame.StrikesByKind.ContainsKey("ember_drake") || breaths > 0;
+            Check("the ember drake breathes at a stone wall", wallWhy == "ok" && breaths > 0, $"stone wall {wallWhy ?? "no answer"}; {breaths} breaths; the first one's numbers {firstReach:F1} and {firstFull:F1}");
+        }
+
+        // 18 Nov (ui bdbf8b72, design): ui's one wave panel at the top centre, at 1600 x 900: by day with tonight known, at dusk with its
+        // banner, in a night fight with enemies left, and with an advice line, to judge by eye that nothing overlaps.
+        IEnumerator WavePanelScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/wavepanel" : "../../../../Logs/wavepanel");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            IEnumerator Shot(string name) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name)); yield return new WaitForEndOfFrame(); yield return null; }
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            yield return new WaitForSeconds(3f);
+            yield return Shot("1-day-tonight-known.png");
+            Send(new DebugSetPhase { phase = "Dusk" }, "dusk");
+            yield return new WaitForSeconds(1.5f);
+            yield return Shot("2-dusk-banner.png");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            Spawn("runner", Cur.HearthX, Cur.HearthY + 22f, 15, 1f);
+            yield return new WaitForSeconds(5f);
+            yield return Shot("3-night-fight.png");
+            // ui f61201d8: the panel folded to one slim line by its own "-" button (pressed twice in all, so his kept choice is as before).
+            {
+                var hudW = Object.FindFirstObjectByType<HollowtideUI>();
+                var any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance;
+                var wroot = hudW != null && hudW.Wave != null ? typeof(WavePanel).GetField("root", any)?.GetValue(hudW.Wave) as RectTransform : null;
+                UnityEngine.UI.Button fold = null;
+                if (wroot != null) foreach (var b in wroot.GetComponentsInChildren<UnityEngine.UI.Button>(true)) if (b.name == "fold") fold = b;
+                if (fold != null)
+                {
+                    fold.onClick.Invoke();
+                    for (int f = 0; f < 3; f++) yield return null;
+                    yield return Shot("3b-night-folded.png");
+                    fold.onClick.Invoke();
+                    for (int f = 0; f < 3; f++) yield return null;
+                }
+                Debug.Log($"parade {scene}: fold button {(fold != null ? "pressed and pressed back" : "not found")}");
+            }
+            ui.ShowAdvice("first_ox", "south", Cur.Tick, new Vector2(Cur.HearthX, Cur.HearthY - 20f));
+            for (int f = 0; f < 20; f++) yield return null;
+            yield return Shot("4-advice-line.png");
+            yield return new WaitForSeconds(1f);   // the last picture is written before the files are counted (22:51 run)
+            Check("the wave panel pictured by day, at dusk, at night and with advice", System.IO.Directory.GetFiles(dir, "*.png").Length >= 4, dir);
+        }
+
         // 18 Nov (Yassine: "the south wall is weird", his 22:13 shot: the abbey's south gate drawn as two gates side by side): the
         // abbey's own south gate from the play camera, closed (nobody near), open (one of ours at it), hurt (runners at it) and burning
         // (bone archers' fire arrows at night). Checked: one bar, so one gate model, for that gate.
@@ -5046,7 +5151,10 @@ namespace Hollowtide.World
             int bars = 0; var midW = WorldKit.ToWorld(mid.x, mid.y);
             foreach (var (bar, at, _) in WorldGame.Current.GateBarsForChecks) if (new Vector2(at.x - midW.x, at.z - midW.z).magnitude < 2.5f) bars++;   // the gate's pieces are 1 m; its whole span is about 3 m
             IEnumerator Shot(string name) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name)); yield return new WaitForEndOfFrame(); yield return null; }
+            WorldGame.GatesShutForPicture = true;   // the abbey's own unit stands in the gate (22:25 run): shut for this one shot
+            yield return new WaitForSeconds(1f);
             yield return Shot("1-closed.png");
+            WorldGame.GatesShutForPicture = false;
             Send(new DebugSpawnUnit { kind = "archer", pos = mid + new Vector2(0f, 1f), count = 1 }, "one of ours at the gate");
             yield return new WaitForSeconds(2f);
             yield return Shot("2-open.png");
@@ -5055,6 +5163,35 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(10f);
             float hp = 1f; foreach (var w in ui.State.walls) if (w.id == gate.id && w.maxHp > 0f) hp = w.hp / w.maxHp;
             yield return Shot("3-hurt.png");
+            // ui 5429675e, sim 0edd38ca: the most hurt building the runners left (the abbey's tower by the gate), selected: its card offers
+            // Repair; R mends it.
+            {
+                Send(new DebugKillAllEnemies(), "runners gone");
+                Send(new DebugGive { item = "wood", count = 600 }, "wood");
+                Send(new DebugGive { item = "stone", count = 300 }, "stone");
+                yield return new WaitForSeconds(1f);
+                UiBuilding hurtB = null; float least = 0.99f;
+                foreach (var b in ui.State.buildings) if (b.kind != "hearthfire" && b.maxHp > 0f && b.hp / b.maxHp < least) { least = b.hp / b.maxHp; hurtB = b; }
+                float after = -1f;
+                var hudG = Object.FindFirstObjectByType<HollowtideUI>();
+                if (hurtB != null && hudG != null)
+                {
+                    if (rig != null) rig.Jump(WorldKit.ToWorld(hurtB.pos.x, hurtB.pos.y), 16f);
+                    hudG.Select(hurtB.id);
+                    yield return new WaitForSecondsRealtime(1.5f);
+                    yield return Shot("5-hurt-building-card.png");
+                    hudG.ScriptedInput = new UiInput { mouse = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f) };
+                    UiKeys.Press(KeyCode.R);
+                    for (int f = 0; f < 3; f++) yield return null;
+                    hudG.ScriptedInput = null;
+                    yield return new WaitForSeconds(3f);
+                    foreach (var b in ui.State.buildings) if (b.id == hurtB.id && b.maxHp > 0f) after = b.hp / b.maxHp;
+                    yield return Shot("6-after-r.png");
+                    hudG.Select(0);
+                }
+                Check("a hurt building's card offers Repair and R mends it", hurtB == null || after >= 0.99f,
+                      hurtB == null ? "no building hurt by the runners (nothing to repair)" : $"{hurtB.kind} {hurtB.id} at {least:P0}, after R {after:P0}");
+            }
             Spawn("bone_archer", mid.x, mid.y - 22f, 2, 1f);
             bool burning = false;
             for (float t0 = Time.time; !burning && Time.time - t0 < 30f; )
@@ -5092,7 +5229,22 @@ namespace Hollowtide.World
             FeelHooks.ChargeStarted += OnCharge; FeelHooks.ChargeHit += OnChargeHit;
             WorldGame.StrikesByKind.Remove("rift_ox");
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy + 16f), 24f); }
+            WorldGame.EnemyBlowLog.Clear(); WorldGame.LogEnemyBlows = true;
+            float oxT0 = Time.time;
             Spawn("rift_ox", hx, hy + 28f, 1, 1f);
+            // sim asks where the ox stands through the scene (its missed charge): every 0.5 s its spot, state, facing and target.
+            IEnumerator OxTrack()
+            {
+                while (WorldGame.LogEnemyBlows)
+                {
+                    var en = Cur.Enemies;
+                    for (int s = 0; s < en.High; s++)
+                        if (en.Alive[s])
+                            Debug.Log($"parade {scene}: ox at {Time.time - oxT0:F1} s tick {Cur.Tick}: ({en.X[s]:F1}, {en.Y[s]:F1}) state {en.State[s]} facing {en.Facing[s]:F0} target {en.Target[s]}");
+                    yield return new WaitForSeconds(0.5f);
+                }
+            }
+            host.StartCoroutine(OxTrack());
             yield return WaitFor(() => charges > 0, 40f);
             if (charges > 0)
             {
@@ -5107,6 +5259,14 @@ namespace Hollowtide.World
             yield return new WaitForEndOfFrame(); yield return null;
             FeelHooks.ChargeStarted -= OnCharge; FeelHooks.ChargeHit -= OnChargeHit;
             int blows = WorldGame.StrikesByKind.TryGetValue("rift_ox", out var n) ? n[0] : 0;
+            WorldGame.LogEnemyBlows = false;
+            int wallBlows = 0;
+            foreach (var b in WorldGame.EnemyBlowLog)
+            {
+                if (!b.charge && b.wall) wallBlows++;
+                Debug.Log($"parade {scene}: {(b.charge ? "ChargeStarted" : "EnemyStruck")} at {b.time - oxT0:F1} s tick {b.tick}: enemy {b.id} other {b.other} {(b.wall ? "WALL" : "not a wall")} at ({b.x:F1}, {b.y:F1})");
+            }
+            Debug.Log($"parade {scene}: ox blows on wall or gate pieces (EnemyStruck, Other a wall): {wallBlows}");
             Debug.Log($"parade {scene}: wall states drawn after the ox: {WorldGame.Current.WallsHurtShown} hurt or broken, {WorldGame.Current.WallRuinsShown} ruins");
             // ui ebabb251: R mends a box of walls. The ox killed, the palisade's walls it hurt taken as a group, R pressed once, and
             // the sim's WallRepaired events counted.
@@ -5143,7 +5303,7 @@ namespace Hollowtide.World
             if (hud != null && hurtWalls.Count > 0)
             {
                 hud.GroupOfWalls(hurtWalls);
-                for (int f = 0; f < 10; f++) yield return null;
+                yield return new WaitForSecondsRealtime(1f);   // ui: as a player would, the group card drawn first
                 // ui: the card keys read UiKeys.Down, the path a real key takes; a neutral pointer held meanwhile.
                 hud.ScriptedInput = new UiInput { mouse = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f) };
                 UiKeys.Press(KeyCode.R);

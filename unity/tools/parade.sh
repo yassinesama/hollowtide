@@ -44,6 +44,8 @@ map_of() {
     riftwake) echo maps/abbey ;;
     oxcharge) echo maps/abbey ;;
     southgate) echo maps/abbey ;;
+    wavepanel) echo maps/abbey ;;
+    emberdrake) echo maps/abbey ;;
     easyrift) echo maps/abbey ;;
     walkbuild) echo maps/abbey ;;
     edges-*) echo "maps/${1#edges-}" ;;
@@ -111,7 +113,7 @@ for scene in $scenes; do
   [ "$scene" = magestep ] && { look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0); extra=(-replay "${MAGE_RUN:-$ROOT/unity/build/newcomer/guided-run-guided-wood-seed7.jsonl}"); }
   [ "$scene" = selectmarks ] && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)
   [ "$scene" = barshots ] && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)
-  { [ "$scene" = gates ] || [ "$scene" = firewall ] || [ "$scene" = towerlevels ] || [ "$scene" = uiscreens ] || [ "$scene" = baselevels ] || [ "$scene" = looks ] || [ "$scene" = seasons ] || [ "$scene" = riftwake ] || [ "$scene" = oxcharge ] || [ "$scene" = southgate ] || [ "$scene" = easyrift ] || [ "$scene" = baselevels ] || [ "$scene" = looks ] || [ "$scene" = seasons ] || [ "$scene" = easyrift ]; } && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)   # 18 Nov: at the default 640 x 480 their pictures came out black
+  { [ "$scene" = gates ] || [ "$scene" = firewall ] || [ "$scene" = towerlevels ] || [ "$scene" = uiscreens ] || [ "$scene" = baselevels ] || [ "$scene" = looks ] || [ "$scene" = seasons ] || [ "$scene" = riftwake ] || [ "$scene" = oxcharge ] || [ "$scene" = southgate ] || [ "$scene" = wavepanel ] || [ "$scene" = emberdrake ] || [ "$scene" = easyrift ] || [ "$scene" = baselevels ] || [ "$scene" = looks ] || [ "$scene" = seasons ] || [ "$scene" = easyrift ]; } && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)   # 18 Nov: at the default 640 x 480 their pictures came out black
   [ "$scene" = walkbuild ] && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)
   [ "$scene" = daywave ] && { look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0); extra=(-repomaps); }   # 16 Nov: the map's "day" rows as his start reads them   # his maps from the repo, as his own start reads them
   # PARADE_SWITCH (14 Nov): one more -switch for this run, so a picture can be taken with a pass off (crowdvat=0, ssao=0).

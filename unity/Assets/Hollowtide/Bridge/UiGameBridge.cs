@@ -1736,6 +1736,7 @@ namespace Hollowtide.Bridge
                 b.signalOn = s.BuildingSignalOn[i];
                 b.outLinked = s.BuildingOutLinked[i];     // 18 Nov (sim 16425442, ui dd44877e): a gate or filter whose front leads nowhere
                 b.watchesBelt = s.BuildingWatchesBelt[i]; // a watcher with no belt in front of it
+                b.endBeside = s.BuildingEndBeside[i];      // sim 07c32a9d: an open belt end beside it runs along it, feeding nothing
                 b.heroBoosted = s.BuildingHeroBoosted[i];   // ui d397b602, sim 7bdecaac: inside the hero's ring, firing faster
                 if (b.heroBoosted && Catalog != null) Catalog.heroBoostPct = s.BuildingHeroBoost[i] * 100f;   // the level decides; the old stone flag must not make a fresh tower read as stone (22:42 build: iron offered first)
                 if (b.kind != null && b.level < 3) AddUpgradeCost(b.kind, b.upgradeCost, b.level == 2);

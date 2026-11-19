@@ -501,7 +501,8 @@ namespace Hollowtide.Bridge
                 case U.SetTargetRule r: return new G.SetTargetRule(r.id, Rule(r.rule));
                 case U.SetUnloaderItem u: return new G.SetUnloaderItem(u.id, u.item == null ? -1 : UnloaderItemIndex(u.item));
                 case U.RepairWall w: return new G.RepairWall(w.id);
-                case U.RestoreWall rw: return new G.RestoreWall(rw.ruinId);   // sim 7783134f: a ruin built up again (ui 4c0df269)
+                case U.RestoreWall rw: return new G.RestoreWall(rw.ruinId);
+                case U.RepairBuilding rb: return new G.RepairBuilding(rb.id);   // sim 0edd38ca: a hurt building mended whole (ui 5429675e)   // sim 7783134f: a ruin built up again (ui 4c0df269)
                 case U.SetRally r: return new G.SetRally(r.barracksId, V(r.pos));
                 case U.SetSpeed s: return new G.SetSpeed(s.speed);
                 case U.HeroMove m: return new G.HeroMove(V(m.pos));

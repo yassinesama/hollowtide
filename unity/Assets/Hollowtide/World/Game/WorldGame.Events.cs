@@ -49,6 +49,8 @@ namespace Hollowtide.World
             }
         }   // enemies drawn hurt by a stake trap (barshots)
         public static readonly Dictionary<string, int[]> StrikesByKind = new Dictionary<string, int[]>();   // kind: hits, attack shown, idle
+        public static bool LogEnemyBlows;
+        public static readonly List<(float time, bool charge, int id, int other, bool wall, float x, float y, int tick)> EnemyBlowLog = new List<(float, bool, int, int, bool, float, float, int)>();
         readonly List<(int slot, string kind, int frame, bool shown)> strikesToLook = new List<(int, string, int, bool)>();
         readonly float[] lastWindup = new float[8192], lastWindupLen = new float[8192];
         void Struck(RenderSnapshot cur, WorldEvent e, int attacker)
@@ -115,6 +117,10 @@ namespace Hollowtide.World
                 }
                 // sim 40ce053f: every blow at a building or wall (a building's Hit comes once a second only).
                 if (e.Type == Hollowtide.Core.CoreEvents.EnemyStruck && SimIds.IsEnemy(e.Id)) Struck(cur, e, e.Id);
+                // 18 Nov (sim asks): the oxcharge scene logs every enemy blow and charge with what it struck (Other) and whether that
+                // is a wall or gate piece.
+                if (LogEnemyBlows && SimIds.IsEnemy(e.Id) && (e.Type == Hollowtide.Core.CoreEvents.EnemyStruck || e.Type == EventTypes.ChargeStarted))
+                    EnemyBlowLog.Add((Time.time, e.Type == EventTypes.ChargeStarted, e.Id, e.Other, SimIds.IsWall(e.Other), e.X, e.Y, cur.Tick));
                 // Nothing in the fog makes a spark.
                 if (!FogRenderer.Revealed(cur, e.X, e.Y)) continue;
                 if (e.Type == EventTypes.Died || (e.Type == EventTypes.Hit && !resistedNow.Contains(e.Id))) hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.0f));

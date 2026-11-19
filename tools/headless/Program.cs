@@ -65,6 +65,7 @@ namespace Hollowtide.Headless
                 if (mode == "belt-golden" && args.Length > 2) return BeltGolden.Run(content, args[1], args[2], Array.IndexOf(args, "--bless") >= 0);
                 if (mode == "sieve") return Sieve.Run(content, args.Length > 1 && !args[1].StartsWith("--") ? args[1] : null);
                 if (mode == "necro-night") return NecroNight.Run(content, args);
+                if (mode == "night-from-state") return NightFromState.Run(content, args);
                 // A map with an "endless" block is an equilibrium map; any other map is played like the first one, honest and full.
                 if (mapFile != null && MapData.FromFile(MapPath(content, mapFile)).Endless != null) return Equilibrium.PlayTwice(content, mapFile, seed, minutes);
                 return PlayTwice(content, seed, ring);

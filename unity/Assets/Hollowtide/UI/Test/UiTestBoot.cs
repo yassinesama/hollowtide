@@ -272,6 +272,9 @@ namespace Hollowtide.UI.Test
             // have and need per item equal the top bar's rule over the same pile.
             {
                 var hf = game.State.hearthfire;
+                var billWas = new System.Collections.Generic.List<UiBillLine>(hf.bill);
+                hf.bill.Clear();
+                hf.bill.Add(new UiBillLine { item = "wood", count = 300 }); hf.bill.Add(new UiBillLine { item = "planks", count = 150 });
                 ui.ClearPicks();
                 yield return Frames(2);
                 ui.Select(hf.id);
@@ -283,6 +286,7 @@ namespace Hollowtide.UI.Test
                 yield return Shot(dir, "ui-20o1-base-level-up.png");
                 if (hf.bill.Count > 0 && cardWords != want.ToString())
                     System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "ui-20o1 base card: level up reads '" + cardWords + "', the top bar's '" + want + "'\n");
+                hf.bill.Clear(); hf.bill.AddRange(billWas);
                 ui.ClearPicks();
                 yield return Frames(2);
             }
@@ -2294,11 +2298,14 @@ namespace Hollowtide.UI.Test
                     tut.helperKind = "arrowToPlace"; tut.hasSpot = true; tut.spot = camp.pos + new Vector2(6, 2); tut.stalled = false;
                     yield return Frames(4);
                     yield return Shot(dir, "ui-22z1-arrow-to-place.png");
-                    Guided("Build a ballista that covers the monsters' road.", null, "bar:ballista_mast", "place:ballista_mast");
+                    var reachRow = ui.Catalog.rows.Find(r => r.isTower && r.range > 0f) ?? ui.Catalog.Row("ballista_mast");
+                    float rangeWas = reachRow.range;
+                    if (reachRow.range <= 0f) reachRow.range = 10f;   // the stand-in catalog has no ranges (the bridge fills them from sim)
+                    Guided("Build a tower that covers the monsters' road.", null, "bar:" + reachRow.kind, "place:" + reachRow.kind);
                     tut.helperKind = "coverRoad"; tut.hasSpot = false;
                     game.RoadCellList = new System.Collections.Generic.List<Vector2>();
                     for (int i = -12; i <= 12; i++) game.RoadCellList.Add(new Vector2(i * PlacementTool.Tile, 28f));
-                    ui.PickTool("ballista_mast");
+                    ui.PickTool(reachRow.kind);
                     Mouse(new Vector2(2, 20));
                     yield return Frames(4);
                     Debug.Log("ui shot: cover road, " + ui.Placement.RoadCovered + " cells, cursor '" + ui.Placement.CursorText + "'");
@@ -2309,7 +2316,7 @@ namespace Hollowtide.UI.Test
                     tut.why = "";
                     if (ui.Placement.RoadCovered <= 0) tutWrong.Append("ui-22z2 cover road: the tower in hand lit " + ui.Placement.RoadCovered + " road cells\n");
                     ui.Placement.Cancel();
-                    tut.helperKind = null; game.RoadCellList = null;
+                    tut.helperKind = null; game.RoadCellList = null; reachRow.range = rangeWas;
                     yield return Frames(2);
                     if (tutWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), tutWrong.ToString());
                 }

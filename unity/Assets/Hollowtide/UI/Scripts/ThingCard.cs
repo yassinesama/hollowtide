@@ -714,7 +714,7 @@ namespace Hollowtide.UI
             public void Show(bool on, float y, string label, Dictionary<string, int> price)
             {
                 if (box.gameObject.activeSelf != on) box.gameObject.SetActive(on);
-                if (!on) return;
+                if (!on) { card.priceWords.Clear(); return; }
                 box.anchoredPosition = new Vector2(0, -y);
                 head.text = label;
                 var rows = PricePlan.Rows(price, card.pile);
@@ -757,7 +757,7 @@ namespace Hollowtide.UI
                 priceTiles[i].tile.rect.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * step, -30), new Vector2(PriceTileS, PriceTileS));
                 UiIcons.Apply(priceTiles[i].tile.pic, UiIcons.Group.Items, r.item, catalog.ItemColor(r.item));
                 priceTiles[i].words.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * step, -72), new Vector2(80, 18));
-                priceTiles[i].words.text = r.have + " / " + r.need;
+                priceTiles[i].words.text = LevelGoalPlan.Words(r.have, r.need);   // one rule for every price: what counts, up to the need
                 priceTiles[i].words.color = r.enough ? UiKit.Good : UiKit.Bad;
             }
         }

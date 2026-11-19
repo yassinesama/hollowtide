@@ -1385,6 +1385,32 @@ namespace Hollowtide.Bridge
         }
 
         const float RoamerNear = 25f, AirEvery = 6f;
+        // 19 Nov (ui c23238dc, the guided opening's tower step): the centre of every tile enemies walk on toward the fire, from every rift,
+        // from the snapshot's roads (sim's EnemyRoad polylines, made again only when the roads change): each one sampled every half metre
+        // and snapped to its tile. Rebuilt when the snapshot hands a new road list.
+        public IReadOnlyList<Vector2> RoadCells
+        {
+            get
+            {
+                var roads = runner.Cur?.Roads;
+                if (roads == null) return null;
+                if (!ReferenceEquals(roads, roadCellsFrom))
+                {
+                    roadCellsFrom = roads; roadCells.Clear();
+                    var seen = new HashSet<Vector2>();
+                    foreach (var road in roads)
+                        for (int i = 1; i < road.Count; i++)
+                        {
+                            var a = new Vector2(road[i - 1].x, road[i - 1].y); var b = new Vector2(road[i].x, road[i].y);
+                            int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(a, b) / 0.5f));
+                            for (int k = 0; k <= steps; k++) { var c = RealSim.SnapTile(Vector2.Lerp(a, b, k / (float)steps)); if (seen.Add(c)) roadCells.Add(c); }
+                        }
+                }
+                return roadCells;
+            }
+        }
+        object roadCellsFrom; readonly List<Vector2> roadCells = new List<Vector2>();
+
         // The boss coming tonight (its enemy kind id) from the dusk before until dawn, null when none (sim's snapshot BossComingName).
         public string BossComing => bossComing;
         string bossComing; bool bossComingOn; Vector2 bossComingAt; int bossHereId;
@@ -1738,7 +1764,7 @@ namespace Hollowtide.Bridge
             // The guided start (sim 425fc3f).
             tut.allow.Clear();
             if (s.TutAllow != null) tut.allow.AddRange(s.TutAllow);
-            tut.lookAt = s.TutLookAt; tut.tiles = s.TutTiles; tut.button = s.TutButton ?? "";
+            tut.lookAt = s.TutLookAt; tut.tiles = s.TutTiles; tut.button = s.TutButton ?? ""; tut.why = s.TutWhy ?? "";   // sim 6dcccc89: "too_far_from_road" on a towerCovers step (ui dc9f0709)
             tut.game = s.TutGame; tut.games = s.TutGames; tut.nextGame = s.TutNextGame;
             tut.gameId = s.TutGameId; tut.nextGameId = s.TutNextGameId; tut.nextMap = s.TutNextMap;
             tut.beltLine.Clear(); foreach (var p in s.TutBeltLine) tut.beltLine.Add(new Vector2(p.x, p.y));

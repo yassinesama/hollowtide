@@ -99,7 +99,7 @@ namespace Hollowtide.World
         // 4 * peak * u * (1 - u), peak 0.22 of the way's length; it turns head over heels at a steady rate, two whole turns, upright as it
         // lands. Before, it was drawn at the sim's spot (moved in 20 steps a second, never smoothed between them), a fixed 2.5 m start
         // falling away linearly, a peak capped at 5 m, and a wobble on top: that read as a jerky, lopsided arc.
-        sealed class Throw { public float At, Secs, Peak; public float LandedAt = -1f; public Vector3 From, To; public readonly List<Vector3> Path = new List<Vector3>(); }
+        sealed class Throw { public float At, Secs, Peak, NextPuff; public float LandedAt = -1f; public Vector3 From, To; public readonly List<Vector3> Path = new List<Vector3>(); }
         readonly Dictionary<int, Throw> thrown = new Dictionary<int, Throw>();
         public static int RunnersThrown, RunnersLanded, ThrowShapeCalls;   // checks; ThrowShapeCalls: frames a flying runner's crowd copy was hidden
         public static int LastThrownSlot = -1;
@@ -160,7 +160,7 @@ namespace Hollowtide.World
         // A thrown runner is in the air until its drawn flight has ended (not the sim's landing event, which can come a frame early).
         static bool InAir(Throw th) => Time.time - th.At < th.Secs;
 
-        public static int ThrownDrawn;   // checks: frames a flying body was drawn
+        public static int ThrownDrawn, TrailPuffs;   // checks: frames a flying body was drawn
         void DrawThrown(RenderSnapshot cur)
         {
             if (ShowThrowPath && lastPath != null && lastPath.Count > 1) DrawPath(lastPath);
@@ -190,6 +190,13 @@ namespace Hollowtide.World
                 Graphics.DrawMesh(mesh, Matrix4x4.TRS(pos, rot, Vector3.one * look.Scale), mat, 0);
                 ThrownDrawn++;
                 if (RingThrown) DrawRing(pos);
+                // 19 Nov (design: a speck at his 40 m): a short dust streak behind it so the eye follows the arc, like the rock's trail.
+                if (Time.time >= th.NextPuff && FogRenderer.Revealed(cur, pos.x, pos.z))
+                {
+                    th.NextPuff = Time.time + 0.04f;
+                    marks.Spawn(GroundMarks.Kind.Smoke, pos, 0.55f, 1.2f, 0.5f, 0.6f, 0.45f);
+                    TrailPuffs++;
+                }
                 lastPath = th.Path;
             }
         }

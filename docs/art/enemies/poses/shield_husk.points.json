@@ -1,0 +1,2002 @@
+{
+ "walk_0.000": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.018,
+    3.631,
+    -0.997
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    0.693,
+    3.955,
+    -0.894
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.053,
+    2.556,
+    0.421
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -1.087,
+    1.837,
+    0.976
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -1.248,
+    1.822,
+    1.206
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.0,
+    3.355,
+    0.213
+   ]
+  }
+ },
+ "walk_0.275": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.956,
+    3.633,
+    -1.055
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    0.639,
+    3.957,
+    -0.931
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.079,
+    2.555,
+    0.357
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -1.023,
+    1.835,
+    1.042
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -1.169,
+    1.819,
+    1.28
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.013,
+    3.355,
+    0.215
+   ]
+  }
+ },
+ "walk_0.550": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.93,
+    3.635,
+    -1.075
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    0.616,
+    3.959,
+    -0.943
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.088,
+    2.554,
+    0.33
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -0.995,
+    1.833,
+    1.067
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -1.135,
+    1.817,
+    1.309
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.018,
+    3.354,
+    0.218
+   ]
+  }
+ },
+ "walk_0.825": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.956,
+    3.633,
+    -1.055
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    0.639,
+    3.957,
+    -0.931
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.079,
+    2.555,
+    0.357
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -1.023,
+    1.835,
+    1.042
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -1.169,
+    1.819,
+    1.28
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.013,
+    3.355,
+    0.215
+   ]
+  }
+ },
+ "walk_1.100": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.018,
+    3.631,
+    -0.997
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    0.693,
+    3.955,
+    -0.894
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.053,
+    2.556,
+    0.421
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -1.087,
+    1.837,
+    0.976
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -1.248,
+    1.822,
+    1.206
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.0,
+    3.355,
+    0.213
+   ]
+  }
+ },
+ "walk_1.375": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.076,
+    3.633,
+    -0.929
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    0.745,
+    3.957,
+    -0.845
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.023,
+    2.555,
+    0.487
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -1.147,
+    1.835,
+    0.908
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -1.321,
+    1.819,
+    1.126
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    -0.013,
+    3.355,
+    0.215
+   ]
+  }
+ },
+ "walk_1.650": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.098,
+    3.634,
+    -0.898
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    0.765,
+    3.958,
+    -0.822
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.009,
+    2.554,
+    0.514
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -1.171,
+    1.834,
+    0.878
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -1.35,
+    1.817,
+    1.092
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    -0.018,
+    3.354,
+    0.218
+   ]
+  }
+ },
+ "walk_1.925": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.076,
+    3.633,
+    -0.929
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    0.745,
+    3.957,
+    -0.845
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.023,
+    2.555,
+    0.487
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -1.147,
+    1.835,
+    0.908
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -1.321,
+    1.819,
+    1.126
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    -0.013,
+    3.355,
+    0.215
+   ]
+  }
+ },
+ "raise_plants_lifts": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.228,
+    0.378,
+    1.505
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    1.052,
+    0.571,
+    1.897
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.956,
+    1.596,
+    0.236
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -0.548,
+    2.62,
+    1.127
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -0.548,
+    2.677,
+    1.401
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.0,
+    3.34,
+    0.286
+   ]
+  }
+ },
+ "raise_held_high": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.32,
+    0.75,
+    1.727
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    1.128,
+    0.995,
+    2.08
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.97,
+    1.707,
+    0.268
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -0.6,
+    4.308,
+    -0.034
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -0.646,
+    4.568,
+    0.061
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    -0.105,
+    3.351,
+    -0.024
+   ]
+  }
+ },
+ "raise_lowers": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.228,
+    0.431,
+    1.556
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    1.052,
+    0.638,
+    1.94
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.956,
+    1.604,
+    0.245
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -0.509,
+    3.089,
+    0.977
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -0.557,
+    3.29,
+    1.166
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.0,
+    3.348,
+    0.25
+   ]
+  }
+ },
+ "smash_wind_up": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.176,
+    2.564,
+    -2.19
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    -0.223,
+    2.345,
+    -2.072
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.809,
+    3.211,
+    -0.658
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -0.642,
+    2.065,
+    1.293
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -0.705,
+    2.097,
+    1.564
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.077,
+    3.366,
+    -0.076
+   ]
+  }
+ },
+ "smash_over_the_head": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.39,
+    5.234,
+    -1.224
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    0.173,
+    5.595,
+    -1.014
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.656,
+    4.045,
+    0.073
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -0.901,
+    1.958,
+    1.144
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -1.019,
+    1.969,
+    1.398
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.033,
+    3.367,
+    0.027
+   ]
+  }
+ },
+ "smash_lands_on_the_wall": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.747,
+    0.892,
+    3.259
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    1.168,
+    1.065,
+    3.377
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.171,
+    1.954,
+    1.952
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -1.183,
+    1.516,
+    0.794
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -1.367,
+    1.423,
+    0.984
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    -0.018,
+    3.181,
+    0.727
+   ]
+  }
+ },
+ "smash_recovers": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.482,
+    0.395,
+    1.868
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    1.865,
+    0.612,
+    2.034
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.597,
+    1.657,
+    0.978
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -1.087,
+    1.668,
+    0.961
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -1.248,
+    1.613,
+    1.184
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.0,
+    3.297,
+    0.465
+   ]
+  }
+ },
+ "shield_carry": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    2.58,
+    0.848,
+    0.325
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    2.7,
+    0.848,
+    0.78
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.8,
+    0.848,
+    0.325
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -1.087,
+    1.837,
+    0.976
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -1.248,
+    1.822,
+    1.206
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.0,
+    3.348,
+    0.252
+   ]
+  }
+ },
+ "shield_chest": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    2.58,
+    0.848,
+    0.325
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    2.7,
+    0.848,
+    0.78
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.8,
+    0.848,
+    0.325
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -0.548,
+    2.697,
+    1.07
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -0.548,
+    2.773,
+    1.339
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.0,
+    3.348,
+    0.252
+   ]
+  }
+ },
+ "shield_high": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    2.58,
+    0.848,
+    0.325
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    2.7,
+    0.848,
+    0.78
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.8,
+    0.848,
+    0.325
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -0.427,
+    4.334,
+    0.224
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -0.456,
+    4.585,
+    0.346
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.0,
+    3.348,
+    0.252
+   ]
+  }
+ },
+ "shield_lower": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    2.58,
+    0.848,
+    0.325
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    2.7,
+    0.848,
+    0.78
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.8,
+    0.848,
+    0.325
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -0.509,
+    3.122,
+    0.933
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -0.557,
+    3.329,
+    1.115
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.0,
+    3.348,
+    0.252
+   ]
+  }
+ },
+ "club_shoulder": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.018,
+    3.631,
+    -0.997
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    0.693,
+    3.955,
+    -0.894
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.053,
+    2.556,
+    0.421
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -0.8,
+    0.848,
+    0.325
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -0.8,
+    0.568,
+    0.325
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.0,
+    3.348,
+    0.252
+   ]
+  }
+ },
+ "club_ground": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.228,
+    0.486,
+    1.604
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    1.052,
+    0.706,
+    1.981
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.956,
+    1.613,
+    0.253
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -0.8,
+    0.848,
+    0.325
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -0.8,
+    0.568,
+    0.325
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.0,
+    3.348,
+    0.252
+   ]
+  }
+ },
+ "club_wind": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.924,
+    2.933,
+    -1.817
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    0.524,
+    2.697,
+    -1.894
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.904,
+    3.305,
+    -0.076
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -0.8,
+    0.848,
+    0.325
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -0.8,
+    0.568,
+    0.325
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.0,
+    3.348,
+    0.252
+   ]
+  }
+ },
+ "club_up": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.534,
+    5.343,
+    -0.782
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    0.278,
+    5.68,
+    -0.576
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.593,
+    4.025,
+    0.413
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -0.8,
+    0.848,
+    0.325
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -0.8,
+    0.568,
+    0.325
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.0,
+    3.348,
+    0.252
+   ]
+  }
+ },
+ "club_lands": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.096,
+    2.182,
+    3.281
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    1.519,
+    2.387,
+    3.281
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.355,
+    2.677,
+    1.739
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -0.8,
+    0.848,
+    0.325
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -0.8,
+    0.568,
+    0.325
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.0,
+    3.348,
+    0.252
+   ]
+  }
+ },
+ "club_recover": {
+  "club_head": {
+   "part": "shield_husk_club",
+   "local": [
+    1.78,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    1.482,
+    0.741,
+    2.09
+   ]
+  },
+  "club_strike_face": {
+   "part": "shield_husk_club",
+   "local": [
+    1.9,
+    -0.21,
+    0.61
+   ],
+   "at": [
+    1.865,
+    0.984,
+    2.217
+   ]
+  },
+  "hand_r": {
+   "part": "shield_husk_club",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    0.597,
+    1.83,
+    0.995
+   ]
+  },
+  "hand_l": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.21,
+    0.155
+   ],
+   "at": [
+    -0.8,
+    0.848,
+    0.325
+   ]
+  },
+  "shield_centre": {
+   "part": "shield_husk_shield",
+   "local": [
+    0.0,
+    -0.49,
+    0.155
+   ],
+   "at": [
+    -0.8,
+    0.568,
+    0.325
+   ]
+  },
+  "head": {
+   "part": "shield_husk_head",
+   "local": [
+    0.0,
+    0.22,
+    0.06
+   ],
+   "at": [
+    0.0,
+    3.348,
+    0.252
+   ]
+  }
+ }
+}

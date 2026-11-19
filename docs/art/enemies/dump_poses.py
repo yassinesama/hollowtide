@@ -32,16 +32,20 @@ def load(name):
     return ns
 
 
+kp = {}
+exec(open(HERE + "key_points.py").read(), kp)
 r = load("build_ram_carrier.py")
-_, piv, _ = r["build_ram_carrier"]()
+_, piv, kids = r["build_ram_carrier"]()
 poses = {"walk_%.3f" % t: plain(r["walk"](t)) for t in [i * r["WALK_T"] / 8 for i in range(8)]}
 for label, p in r["blow"]():
     poses["blow_" + label.replace(" ", "_")] = plain(p)
+strike = kp["point"](piv, kids, poses["blow_head_lands"], r["P"] + "_ram", (0.0, 0.0, r["LOG_FRONT"] + 0.36))
 json.dump({"joints": {k: [round(c, 3) for c in v] for k, v in piv.items()}, "poses": poses,
-           "notes": {"walk_period_s": r["WALK_T"], "walk": "8 poses over one period; both brutes step together",
+           "notes": {"root": "joints, poses and points share one frame: x right, y up, z forward, origin on the ground under the middle; every part's node in the exported model sits at its joint from that origin",
+                     "walk_period_s": r["WALK_T"], "walk": "8 poses over one period; both brutes step together",
                      "blow_order": ["rest", "step_back", "ram_back", "run_in", "head_lands", "recoil"],
                      "blow_timing_s": {"step_back": 0.35, "ram_back": 0.35, "run_in": 0.3, "head_lands": 0.08, "recoil": 0.3, "back_to_rest": 0.4},
-                     "strike_point": "the ram's iron face: ram part local (0, 0, %.2f); at head_lands about 1.2 m up and 2.6 m ahead of the model root" % (r["LOG_FRONT"] + 0.36),
+                     "strike_point": "the ram's iron face: ram part local (0, 0, %.2f); at blow_head_lands it is at (%.2f, %.2f, %.2f): %.2f m up and %.2f m ahead of the root (ram_carrier.points.json has it for every pose)" % (r["LOG_FRONT"] + 0.36, *strike, strike[1], strike[2]),
                      "hands": "every arm and forearm angle is solved so the fists sit on the log's handles; blend between poses, never mix arm angles from one pose with the ram of another"}},
           open(OUT + "ram_carrier.json", "w"), indent=1)
 print("wrote", OUT + "ram_carrier.json", len(poses), "poses")
@@ -62,3 +66,18 @@ json.dump({"joints": {k: [round(x, 3) for x in v] for k, v in piv.items()}, "pos
                      "rock_leaves": "the rock (a child of the arm) is hidden at thrown; world launches its own rock from the cup: arm local (0, 0.2, %.2f)" % -c["ARM_LONG"]}},
           open(OUT + "skeleton_catapult.json", "w"), indent=1)
 print("wrote", OUT + "skeleton_catapult.json", len(poses), "poses")
+cat_poses, cat_piv, cat_kids = poses, {k: tuple(v) for k, v in piv.items()}, c["build_catapult"]()[2]
+
+# Key points in every pose (key_points.py): world checks its pose player against these numbers.
+_, piv, kids = r["build_ram_carrier"]()
+ram = json.load(open(OUT + "ram_carrier.json"))
+pts = {"ram_iron_face": (r["P"] + "_ram", (0.0, 0.0, r["LOG_FRONT"] + 0.36))}
+for part in sorted(piv):
+    if "_forearm_" in part:
+        pts["hand_" + part.replace(r["P"] + "_", "").replace("forearm_", "")] = (part, (0.0, -r["FORE"], 0.0))
+kp["write"](OUT + "ram_carrier.points.json", piv, kids, ram["poses"], pts)
+pts = {"cup": (c["P"] + "_arm", (0.0, 0.2, -c["ARM_LONG"])), "arm_tip": (c["P"] + "_arm", (0.0, 0.0, -c["ARM_LONG"] - 0.27))}
+for part in sorted(cat_piv):
+    if "forearm_" in part:
+        pts["hand_" + part.replace(c["P"] + "_", "").replace("forearm_", "")] = (part, (0.0, -0.25, 0.0))
+kp["write"](OUT + "skeleton_catapult.points.json", cat_piv, cat_kids, cat_poses, pts)

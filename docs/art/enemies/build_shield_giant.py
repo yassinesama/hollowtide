@@ -50,8 +50,17 @@ GRIP = FORE + 0.1            # from the elbow to the middle of the hand's grip
 SH_X, SH_Y, SH_Z = 0.8, 1.1, -0.06   # the shoulders, in the torso built upright
 TORSO_AT = Vector((0.0, HIP + 0.06, 0.0))
 # The shield, in its own frame: the left hand's grip at the origin, the face to +z, up +y.
-SH_CENTRE = Vector((0.0, 0.05, 0.12))   # one hand: the grip right behind the middle
+SH_CENTRE = Vector((0.0, 0.0, 0.28))   # the shield's middle seen from its grip bar, which is across the back behind the middle
 CLUB_HEAD = 1.78                           # from the right hand's grip to the middle of the club's head, along the club
+# The fists (feel, 19 Nov, his verdict "correct the hand so it goes around the massue"). Each hand is part of what it holds:
+# the club and the shield parts turn at the wrist, and the hand inside them is a closed fist round the grip. The hand's frame:
+# wrist at the origin, the hand down -y, the palm to +z, the thumb out to the side (+x on the right hand, -x on the left).
+# The grip passes through the fist across the palm, along x, its middle at FIST_C; the fingers curl round its front.
+HANDLE_R, FINGER_R = 0.085, 0.036
+FIST_C = Vector((0.0, -0.21, HANDLE_R + 0.07))
+CURL = HANDLE_R + FINGER_R + 0.004
+CLUB_ROT = Matrix.Rotation(math.radians(-90.0), 3, "Z")   # the club's length (+y) out the thumb side of the right fist
+SHIELD_ROT = Matrix(((-1.0, 0.0, 0.0), (0.0, 0.0, -1.0), (0.0, -1.0, 0.0)))   # the bar across the left fist, the board beyond the knuckles
 OUTLINE = [(-0.32, 1.0), (-0.02, 1.1), (0.3, 1.17), (0.62, 1.1), (0.92, 1.0), (0.94, -0.25), (0.72, -0.72), (0.3, -1.0),
            (-0.12, -0.72), (-0.34, -0.25)]
 
@@ -102,6 +111,48 @@ def horn(s, root, side, seed):
     for k, (a, b) in enumerate(zip(pts, pts[1:])):
         s.lathe(tuple(a), tuple(b), [(0, r[k]), (1, r[k + 1])], "bone" if k < 4 else BLUE, sides=6, smooth=False)
         s.lump(tuple(a), r[k] * 1.05, (1.0, 1.0, 1.0), "bone_shade" if k % 2 else "bone", random.Random(seed + k))
+
+
+def merge_turned(dst, src, rot, at):
+    """Copies a shape in turned by rot, then moved to at."""
+    n = len(dst.v)
+    for v in src.v:
+        dst.v.append(tuple(rot @ Vector(v) + at))
+    dst.f.extend(tuple(i + n for i in f) for f in src.f)
+    dst.colour.extend(src.colour)
+    dst.smooth.extend(src.smooth)
+
+
+def curl_at(dx, deg):
+    """A point on the ring the fingers make round the grip: 0 toward the palm, 90 under, 180 in front, 270 above."""
+    a = math.radians(deg)
+    return Vector((dx, FIST_C.y - CURL * math.sin(a), FIST_C.z - CURL * math.cos(a)))
+
+
+def fist(s, thumb):
+    """A big bony hand closed round a grip, in the hand's frame. thumb: +1 the thumb on +x (the right hand), -1 on -x."""
+    s.box((0.0, -0.12, 0.015), (0.3, 0.23, 0.11), "bone", chamfer=0.02)   # the palm, its inside against the grip
+    for k in range(4):   # the back of the hand: four long bones from the wrist to the knuckles
+        dx = (k - 1.5) * 0.072
+        s.cyl((dx * 0.7, -0.03, -0.035), (dx, -0.22, -0.02), 0.026, "bone_shade", sides=5, chamfer=0.0)
+    for k in range(4):   # fingers from the knuckles under the grip, round its front, the tips back up over it
+        dx = (k - 1.5) * 0.072
+        r = 0.038 if k in (1, 2) else 0.034
+        pts = [curl_at(dx, d) for d in (18, 92, 165, 232)]
+        s.lump(tuple(pts[0]), r * 1.25, (1.0, 1.0, 1.0), "bone_shade", random.Random(76 + k))   # the knuckle
+        s.lathe(tuple(pts[0]), tuple(pts[1]), [(0, r), (1, r * 0.92)], "bone", sides=6, smooth=False)
+        s.lump(tuple(pts[1]), r * 1.05, (1.0, 1.0, 1.0), "bone_shade", random.Random(80 + k))
+        s.lathe(tuple(pts[1]), tuple(pts[2]), [(0, r * 0.92), (1, r * 0.82)], "bone", sides=6, smooth=False)
+        s.lump(tuple(pts[2]), r * 0.95, (1.0, 1.0, 1.0), "bone_shade", random.Random(84 + k))
+        s.lathe(tuple(pts[2]), tuple(pts[3]), [(0, r * 0.82), (1, r * 0.3)], "bone_shade", sides=6, smooth=False)
+    # the thumb from the palm's side, over the top of the grip, its tip pressed on the first two fingers
+    root = Vector((thumb * 0.16, -0.08, 0.04))
+    t1, t2, t3 = curl_at(thumb * 0.17, 318), curl_at(thumb * 0.14, 262), curl_at(thumb * 0.08, 214)
+    s.lump(tuple(root), 0.06, (1.0, 1.2, 1.0), "bone_shade", random.Random(88))
+    for a, b, r0, r1, col in ((root, t1, 0.045, 0.042, "bone"), (t1, t2, 0.042, 0.038, "bone"), (t2, t3, 0.038, 0.014, "bone_shade")):
+        s.lathe(tuple(a), tuple(b), [(0, r0), (1, r1)], col, sides=6, smooth=False)
+    s.lump(tuple(t1), 0.045, (1.0, 1.0, 1.0), "bone_shade", random.Random(89))
+    s.lump(tuple(t2), 0.04, (1.0, 1.0, 1.0), "bone_shade", random.Random(90))
 
 
 def build():
@@ -198,17 +249,7 @@ def build():
         fore = part("forearm_" + side, sh + Vector((0.0, -UPPER, 0.0)), "arm_" + side)
         for dx in (-0.055, 0.055):
             fore.cyl((dx, 0.0, 0.0), (dx * 0.8, -FORE + 0.04, 0.0), 0.065, "bone", sides=6, chamfer=0.0)
-        fore.lump((0.0, -FORE, 0.0), 0.11, (1.2, 0.8, 1.0), "bone_shade", random.Random(73))   # the wrist
-        fore.box((0.0, -FORE - 0.12, 0.02), (0.3, 0.2, 0.11), "bone", chamfer=0.02)   # the palm
-        for k in range(4):   # long fingers, curled forward
-            dx = (k - 1.5) * 0.075
-            a = Vector((dx, -FORE - 0.21, 0.03))
-            m = a + Vector((dx * 0.2, -0.18, 0.07))
-            e = m + Vector((0.0, -0.11, 0.13))
-            fore.lathe(tuple(a), tuple(m), [(0, 0.036), (1, 0.03)], "bone", sides=5, smooth=False)
-            fore.lump(tuple(m), 0.036, (1.0, 1.0, 1.0), "bone_shade", random.Random(76 + k))
-            fore.lathe(tuple(m), tuple(e), [(0, 0.03), (1, 0.006)], "bone_shade", sides=5, smooth=False)
-        fore.lathe((-sign * 0.15, -FORE - 0.08, 0.04), (-sign * 0.18, -FORE - 0.26, 0.2), [(0, 0.04), (1, 0.008)], "bone", sides=5, smooth=False)
+        fore.lump((0.0, -FORE, 0.0), 0.11, (1.2, 0.8, 1.0), "bone_shade", random.Random(73))   # the wrist; the hand is in the held part
         if side == "r":   # a chain wound round the striking forearm, one end loose
             for k in range(3):
                 y = -0.25 - k * 0.14
@@ -217,8 +258,8 @@ def build():
         else:
             fore.lump((0.0, -0.3, 0.0), 0.13, (1.1, 1.4, 1.1), HIDE, random.Random(75))   # a hide wrap under the shield
 
-    # ---- the shield: bone frame, the face the eyes' blue (glow), a skull and a rune on it, two grips behind
-    holder = part("shield", Vector(piv[P + "_forearm_l"]) + Vector((0.0, -GRIP, 0.0)), "forearm_l")
+    # ---- the shield: bone frame, the face the eyes' blue (glow), a skull and a rune on it, a grip bar behind; the left fist on it
+    holder = part("shield", Vector(piv[P + "_forearm_l"]) + Vector((0.0, -FORE, 0.0)), "forearm_l")
     shield = Shape("tmp_shield")   # drawn with the grip 0.3 left of the middle, then moved so the grip is behind the middle
     pts = [Vector((x, y, 0.0)) for x, y in OUTLINE]
     shield.prism(OUTLINE, 0.04, 0.1, BLUE)   # the board
@@ -241,14 +282,24 @@ def build():
     for a, b in ((r0, r0 + Vector((0, -0.75, 0))), (r0 + Vector((0, -0.25, 0)), r0 + Vector((-0.28, -0.05, 0))),
                  (r0 + Vector((0, -0.25, 0)), r0 + Vector((0.28, -0.05, 0))), (r0 + Vector((-0.18, -0.55, 0)), r0 + Vector((0.18, -0.55, 0)))):
         shield.beam(tuple(a), tuple(b), 0.045, "bone_shade")
-    shield.box((0.3, 0.05, -0.02), (0.07, 0.3, 0.07), CHAIN, chamfer=0.0)   # the grip behind the middle
-    shield.beam((-0.2, 0.6, 0.02), (0.8, 0.6, 0.02), 0.06, "bone_shade")   # back braces
+    # the grip: a centre grip, a round bar across the back behind the middle, wrapped in hide, standing off the board on two
+    # posts. The fist closes round it knuckles first toward the board, the forearm straight out behind the middle, so the
+    # shield faces the way the forearm points.
+    g = Vector((0.3, 0.05, -0.16))
+    shield.lathe(tuple(g + Vector((-0.3, 0, 0))), tuple(g + Vector((0.3, 0, 0))), [(0, HANDLE_R - 0.01), (1, HANDLE_R - 0.01)], HIDE, sides=8, smooth=False)
+    for dx in (-0.28, 0.28):
+        shield.beam(tuple(g + Vector((dx, 0, 0))), (g.x + dx, g.y, 0.06), 0.07, CHAIN)
+    shield.beam((-0.2, 0.6, 0.02), (0.8, 0.6, 0.02), 0.06, "bone_shade")   # back braces, the upright one stopping short of the fist
     shield.beam((-0.2, -0.4, 0.02), (0.8, -0.4, 0.02), 0.06, "bone_shade")
-    shield.beam((0.3, -0.7, 0.02), (0.3, 0.9, 0.02), 0.06, "bone_shade")
-    holder.merge(shield, (-0.3, 0.0, 0.0))
+    shield.beam((0.3, -0.7, 0.02), (0.3, -0.4, 0.02), 0.06, "bone_shade")
+    shield.beam((0.3, 0.25, 0.02), (0.3, 0.9, 0.02), 0.06, "bone_shade")
+    at_grip = Shape("tmp_shield_grip")
+    at_grip.merge(shield, tuple(-g))
+    merge_turned(holder, at_grip, SHIELD_ROT, FIST_C)
+    fist(holder, -1.0)
 
     # ---- the club in the right hand: a giant's thigh bone, its knuckle end a head of bones lashed round a horned skull
-    club = part("club", Vector(piv[P + "_forearm_r"]) + Vector((0.0, -GRIP, 0.0)), "forearm_r")
+    club = Shape("tmp_club")   # drawn with the grip's middle at the origin, the length along +y, then put in the right fist
     club.lathe((0.0, -0.3, 0.0), (0.0, 1.45, 0.0), [(0, 0.07), (0.12, 0.065), (0.5, 0.08), (0.85, 0.11), (1, 0.14)], "bone", sides=8, smooth=False)
     club.lump((0.0, -0.34, 0.0), 0.11, (1.0, 1.0, 1.0), "bone_shade", random.Random(110))   # the pommel knuckle
     for k in range(4):   # sinew and chain wound round the grip
@@ -271,6 +322,9 @@ def build():
     for k, d in enumerate(((0.0, 1.0, 0.0), (0.7, 0.5, -0.4), (-0.7, 0.5, -0.4), (0.0, 0.3, -1.0), (0.8, -0.1, 0.4), (-0.8, -0.1, 0.4))):
         d = Vector(d).normalized()
         club.lathe(tuple(hd + d * 0.2), tuple(hd + d * 0.52), [(0, 0.07), (1, 0)], BLUE, sides=5, smooth=False)   # blue spikes
+    held = part("club", Vector(piv[P + "_forearm_r"]) + Vector((0.0, -FORE, 0.0)), "forearm_r")   # turns at the right wrist
+    merge_turned(held, club, CLUB_ROT, FIST_C)
+    fist(held, 1.0)
 
     # ---- legs: a long thigh bone, a knee cap, two shin bones, big clawed feet
     for side, sign in (("l", -1.0), ("r", 1.0)):
@@ -305,17 +359,78 @@ def arm_matrix(a, b, e):
     return ra, ra @ rmat("rx", e)
 
 
-def wield(side, part, grip, turn):
-    """One arm on a held thing: the hand put on grip (torso frame, rest coordinates) by the kit's reach search, the wrist (the
-    thing's own joint) turned so the thing ends up turned by the matrix turn. Returns the pose, where the hand really is and the
-    miss."""
+WRISTS = {}   # the wrist check per held pose, for the close up pictures and the log
+
+
+def wrist_angles(rel, thumb):
+    """How a hand sits on its forearm: the bend (degrees off the forearm's line), whether it bends toward the palm (+) or back
+    (-), and the twist off the relaxed hand (thumb forward)."""
+    down = Vector((0.0, -1.0, 0.0))
+    h = rel @ down
+    bend = math.degrees(down.angle(h))
+    curl = math.degrees(math.asin(max(-1.0, min(1.0, h.z)))) - 0.0   # toward the palm side (+z) or the back of the hand
+    swing = down.rotation_difference(h).to_matrix()
+    tw = swing.inverted() @ rel
+    t = tw @ Vector((thumb, 0.0, 0.0))
+    twist = math.degrees(math.atan2(t.x, t.z))   # 0: the thumb straight forward, the hand's relaxed way
+    return bend, curl, twist
+
+
+def hold(side, part, grip, thumb_dir, face=None, face_limit=180.0):
+    """One arm whose fist closes round a grip. grip: where the grip's middle goes (torso frame, rest coordinates); thumb_dir:
+    the grip's direction out of the thumb side. The fist may turn round the grip, so the search runs over the arm itself
+    (shoulder ry and rx, elbow rx, every 3 degrees, as the kit's reach): for each arm the hand is laid straight on from the
+    forearm, then bent toward the palm or back by up to 40 or 15 degrees, and the one whose fist lands on the grip with the
+    straightest wrist wins. face: for the shield, which way the palm must look (into the board), within face_limit degrees.
+    Returns the pose, the hand's turn, the miss, and (sideways bend, bend toward the palm, twist off the relaxed hand)."""
     S = S_L if side == "l" else S_R
-    d, a, b, e = reach(S, UPPER, GRIP, Vector(grip))
-    ra, rf = arm_matrix(a, b, e)
+    thumb = 1.0 if side == "r" else -1.0
+    G, u = Vector(grip), Vector(thumb_dir).normalized()
+    hx = u * thumb   # the hand's +x
+    flexes = [math.radians(f) for f in range(-15, 41, 5)]
+    best = None
+    for a in range(-150, 151, 3):
+        Ra = rmat("ry", a)
+        for b in range(-180, 61, 3):
+            M = Ra @ rmat("rx", b)
+            elbow = S + M @ Vector((0.0, -UPPER, 0.0))
+            if (elbow - G).length > FORE + 0.32:
+                continue
+            for e in range(-150, 1, 3):
+                rf = M @ rmat("rx", e)
+                f = rf @ Vector((0.0, -1.0, 0.0))
+                W = elbow + f * FORE
+                if (W - G).length > 0.3:
+                    continue
+                d0 = f - hx * f.dot(hx)
+                if d0.length < 1e-3:
+                    continue
+                d0.normalize()
+                dev = math.degrees(math.asin(max(-1.0, min(1.0, f.dot(hx)))))
+                z0 = hx.cross(-d0)
+                for fl in flexes:
+                    down = d0 * math.cos(fl) + z0 * math.sin(fl)
+                    y = -down
+                    z = hx.cross(y)
+                    Rh = Matrix((hx, y, z)).transposed()
+                    miss = (W + Rh @ FIST_C - G).length
+                    if miss > 0.15:
+                        continue
+                    off = math.degrees(down.angle(face)) if face is not None else 0.0
+                    if off > face_limit:
+                        continue
+                    flex = math.degrees(fl)
+                    score = 400.0 * miss + abs(dev) + max(0.0, abs(dev) - 20.0) + 0.3 * abs(flex) + 2.0 * max(0.0, -flex - 5.0) + 0.3 * off
+                    if best is None or score < best[0]:
+                        best = (score, miss, a, b, e, rf, Rh, dev, flex)
+    if best is None:
+        raise SystemExit("no arm puts the %s fist on its grip at %s" % (part, tuple(round(c, 2) for c in G)))
+    _, miss, a, b, e, rf, Rh, dev, flex = best
+    rel = rf.transposed() @ Rh
+    twist = wrist_angles(rel, thumb)[2]
     pose = {f"{P}_arm_{side}": [("ry", float(a)), ("rx", float(b))], f"{P}_forearm_{side}": [("rx", float(e))],
-            f"{P}_{part}": euler_moves(rf.inverted() @ turn)}
-    hand = S + ra @ Vector((0.0, -UPPER, 0.0)) + rf @ Vector((0.0, -GRIP, 0.0))
-    return pose, hand, d
+            f"{P}_{part}": euler_moves(rel)}
+    return pose, Rh, miss, (dev, flex, twist)
 
 
 def ry(deg):
@@ -326,9 +441,18 @@ def rx(deg):
     return rmat("rx", deg)
 
 
+def report(what, name, d, ang):
+    WRISTS[(what, name)] = ang
+    print("%s %-18s fist miss %.3f  sideways %5.1f  %s %5.1f  twist %6.1f" % (what, name, d, ang[0], "toward palm" if ang[1] >= 0 else "BENT BACK", abs(ang[1]), ang[2]))
+
+
 def shield_at(centre, turn, name):
-    pose, hand, d = wield("l", "shield", Vector(centre) - turn @ SH_CENTRE, turn)
-    print("SHIELD", name, "hand miss %.3f" % d)
+    """The left fist round the shield's grip bar (across the shield), knuckles toward the board, so the shield faces the way
+    the hand points (the fist may turn round the bar by up to 35 degrees, which tips the shield that much about the bar)."""
+    thumb_side, n = turn @ Vector((1.0, 0.0, 0.0)), turn @ Vector((0.0, 0.0, 1.0))
+    pose, Rh, d, ang = hold("l", "shield", Vector(centre) - turn @ SH_CENTRE, thumb_side, n, 35.0)
+    report("SHIELD", name, d, ang)
+    print("    shield turned %.0f degrees off the asked angle" % math.degrees((Rh @ Vector((0.0, -1.0, 0.0))).angle(n)))
     return pose
 
 
@@ -337,20 +461,76 @@ def along(d, roll=0.0):
     return Vector((0.0, 1.0, 0.0)).rotation_difference(Vector(d).normalized()).to_matrix() @ ry(roll)
 
 
-def club_at(grip, d, name, roll=0.0):
-    turn = along(d, roll)
-    pose, hand, miss = wield("r", "club", grip, turn)
-    head = hand + turn @ Vector((0.0, CLUB_HEAD, 0.0))
-    print("CLUB", name, "hand miss %.3f" % miss, "head at", tuple(round(c, 2) for c in head))
+ARMS = {}
+
+
+def arm_table(side):
+    """Every arm the rig can make (shoulder ry and rx, elbow rx, every 3 degrees, the kit's reach ranges): the forearm's turn
+    and where its wrist is, as arrays."""
+    if side in ARMS:
+        return ARMS[side]
+    import numpy as np
+    S = np.array(S_L if side == "l" else S_R)
+    A, B, E = np.meshgrid(np.radians(np.arange(-150, 151, 3)), np.radians(np.arange(-180, 61, 3)), np.radians(np.arange(-150, 1, 3)), indexing="ij")
+    A, B, E = A.ravel(), B.ravel(), E.ravel()
+
+    def ry_(t):
+        c, s, o, i = np.cos(t), np.sin(t), np.zeros_like(t), np.ones_like(t)
+        return np.stack([np.stack([c, o, s], -1), np.stack([o, i, o], -1), np.stack([-s, o, c], -1)], -2)
+
+    def rx_(t):
+        c, s, o, i = np.cos(t), np.sin(t), np.zeros_like(t), np.ones_like(t)
+        return np.stack([np.stack([i, o, o], -1), np.stack([o, c, -s], -1), np.stack([o, s, c], -1)], -2)
+
+    M = ry_(A) @ rx_(B)
+    rf = M @ rx_(E)
+    elbow = S - UPPER * M[:, :, 1]
+    W = elbow - FORE * rf[:, :, 1]
+    ARMS[side] = (A, B, E, rf, W)
+    return ARMS[side]
+
+
+def club_at(grip, head, name):
+    """The right fist round the club's grip, aimed so the club's head goes to head. A real hand on a club: the forearm turns
+    the hand up to 90 degrees either way from thumb forward, the wrist bends toward the little finger by up to 40 degrees
+    (the snap that brings a hammer's head down) and toward the thumb by up to 20, toward the palm a little. The search runs
+    over every arm and every such hand, and keeps the one whose fist lands nearest the grip and whose head lands nearest
+    the head."""
+    import numpy as np
+    A, B, E, rf, W = arm_table("r")
+    G, H = np.array(grip), np.array(head)
+    keep = np.linalg.norm(W - G, axis=1) < 0.36
+    A, B, E, rf, W = A[keep], B[keep], E[keep], rf[keep], W[keep]
+    f, fx, fz = -rf[:, :, 1], rf[:, :, 0], rf[:, :, 2]
+    best = None
+    for tau in range(-120, 121, 10):
+        t = np.cos(np.radians(tau)) * fz + np.sin(np.radians(tau)) * fx   # the thumb, turned by the forearm
+        for dev in range(-20, 41, 10):
+            dv = np.radians(dev)
+            u = np.cos(dv) * t + np.sin(dv) * f
+            d = np.cos(dv) * f - np.sin(dv) * t
+            for flex in (0, 15, 30):
+                fl = np.radians(flex)
+                z0 = np.cross(u, -d)
+                d2 = np.cos(fl) * d + np.sin(fl) * z0
+                y = -d2
+                z = np.cross(u, y)
+                g = W + y * FIST_C.y + z * FIST_C.z
+                h = g + u * CLUB_HEAD
+                gm, hm = np.linalg.norm(g - G, axis=1), np.linalg.norm(h - H, axis=1)
+                score = 150.0 * gm + 80.0 * hm + 0.1 * abs(dev - 10) + 0.05 * flex + 0.1 * max(0, abs(tau) - 70)
+                i = int(np.argmin(score))
+                if best is None or score[i] < best[0]:
+                    best = (score[i], i, tau, dev, flex, gm[i], hm[i], np.stack([u[i], y[i], z[i]], -1), h[i])
+    _, i, tau, dev, flex, gm, hm, Rh, h = best
+    a, b, e = (round(math.degrees(v[i])) for v in (A, B, E))
+    rfm = Matrix(rf[i].tolist())
+    rel = rfm.transposed() @ Matrix(Rh.tolist())
+    pose = {P + "_arm_r": [("ry", float(a)), ("rx", float(b))], P + "_forearm_r": [("rx", float(e))], P + "_club": euler_moves(rel)}
+    WRISTS[("CLUB", name)] = (dev, flex, tau)
+    print("CLUB %-18s fist miss %.3f  head miss %.2f  wrist: toward little finger %d, toward palm %d, forearm turn %d" % (name, gm, hm, dev, flex, tau))
+    print("    head at", tuple(round(float(c), 2) for c in h))
     return pose
-
-
-def club_on_ground(grip, out, head_y, name):
-    """The club's head resting on the ground ahead and to the right, the hand on its grip."""
-    _, hand, _ = wield("r", "club", grip, Matrix.Identity(3))
-    dy = (head_y - hand.y) / CLUB_HEAD
-    flat = Vector((out[0], 0.0, out[1])).normalized() * math.sqrt(max(0.0, 1.0 - dy * dy))
-    return club_at(grip, (flat.x, dy, flat.z), name)
 
 
 WALK_T = 2.2
@@ -401,18 +581,18 @@ def smash_frames():
 # Where the shield and the club go (torso frame, rest coordinates).
 HEAD_TOP = TORSO_AT.y + lean((0.0, 1.3, -0.08)).y + 0.6
 SHIELD = {
-    "carry": shield_at((-1.15, 1.95, 0.4), ry(-40.0), "carry"),          # upright at its left side, face turned forward and out
-    "chest": shield_at((-0.55, 2.75, 0.95), rx(-10.0), "chest"),
+    "carry": shield_at((-1.25, 1.85, 1.2), ry(-35.0), "carry"),          # in guard at its left front, forearm forward, face forward and out
+    "chest": shield_at((-0.55, 2.75, 1.35), rx(-10.0), "chest"),
     "high": shield_at((-0.45, HEAD_TOP + 0.85, 0.35), rx(-62.0) @ ry(-6.0), "high"),   # over the head, face up and a little forward
-    "lower": shield_at((-0.7, 3.0, 0.95), rx(-38.0) @ ry(-10.0), "lower"),
+    "lower": shield_at((-0.55, 3.3, 1.15), rx(-38.0) @ ry(-10.0), "lower"),
 }
 CLUB = {
-    "shoulder": club_at((1.0, 2.55, 0.5), (-0.1, 0.55, -1.0), "on the shoulder"),
-    "ground": club_on_ground((1.0, 1.75, 0.55), (0.25, 1.0), 0.32, "head on the ground"),
-    "wind": club_at((0.8, 3.45, -0.15), (0.05, -0.3, -1.0), "wind up"),
-    "up": club_at((0.6, 3.95, 0.5), (0.0, 1.0, 0.3), "over the head"),
-    "lands": club_at((0.45, 2.35, 1.4), (-0.05, 0.12, 1.0), "lands"),
-    "recover": club_at((0.85, 1.75, 0.95), (0.15, -0.6, 0.8), "recovers"),
+    "shoulder": club_at((0.95, 2.5, 0.5), (0.8, 3.3, -1.0), "on the shoulder"),           # the club over the right shoulder, head behind
+    "ground": club_at((1.0, 1.7, 0.45), (1.35, 0.3, 1.6), "head on the ground"),          # resting, its head on the ground ahead
+    "wind": club_at((0.85, 3.4, -0.1), (0.9, 2.9, -1.8), "wind up"),                       # cocked behind the right shoulder
+    "up": club_at((0.6, 4.0, 0.4), (0.6, 5.3, -0.4), "over the head"),                     # the top of the swing, head up and back
+    "lands": club_at((0.45, 2.75, 1.7), (0.4, 1.5, 3.0), "lands"),                        # arm out ahead, the head snapped down onto the wall
+    "recover": club_at((0.85, 1.8, 0.95), (1.1, 0.6, 2.3), "recovers"),
 }
 
 
@@ -679,6 +859,81 @@ if os.environ.get("GIANT_EXPORT"):   # into Art/Feel/enemies under the shield hu
     raise SystemExit(0)
 
 
+STRIKE_LOCAL = tuple(round(c, 2) for c in CLUB_ROT @ Vector((0.0, CLUB_HEAD + 0.12, 0.45)) + FIST_C)
+
+
+def hand_closeups(sc, cam):
+    """Every held pose, the fist close up from two sides: from the little finger's side and the front (the fingers' curl round
+    the grip), and from the thumb's side and above (the thumb over, the wrist's line). One row per hand."""
+    walk0, raise_ = walk(0.0), dict(raise_frames())
+    smash = dict(smash_frames())
+    club = [("on the shoulder", walk0), ("head on the ground", raise_["held high: dome up"]), ("wind up", smash["wind up"]),
+            ("over the head", smash["over the head"]), ("lands", smash["lands on the wall"]), ("recovers", smash["recovers"])]
+    shield = [("carry", walk0), ("chest", raise_["plants, lifts"]), ("high", raise_["held high: dome up"]), ("lower", raise_["lowers: dome falls"])]
+    sc.render.resolution_x, sc.render.resolution_y = 480, 480
+    mood(sc, False)
+    cam.data.sensor_fit, cam.data.lens = "AUTO", 50
+    rows = []
+    for what, frames, thumb in (("club", club, 1.0), ("shield", shield, -1.0)):
+        for view, vdir in (("a", Vector((-thumb * 0.55, -0.15, 0.85))), ("b", Vector((thumb * 0.6, 0.5, -0.45)))):
+            tiles = []
+            for i, (name, pose) in enumerate(frames):
+                h, copies = place(OBS, pose, 300.0 + 20 * i, 0.0, 0.0, 1.0, True, P)
+                ob = next(c for o, c in copies.items() if o.name == P + "_" + what)
+                m = ob.matrix_world
+                at = m @ Vector(game_to_blender(FIST_C))
+                d = (m.to_3x3() @ Vector(game_to_blender(vdir))).normalized()
+                cam.location = at + d * 1.15
+                cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
+                bpy.context.view_layer.update()
+                p = PICS + "hand_%s_%s_%d.png" % (what, view, i)
+                shoot(sc, p)
+                ang = WRISTS.get((what.upper(), name))
+                txt = name if ang is None else "%s  bend %d" % (name, round(ang[0]))
+                label(p, p, 14, [(txt, 240)])
+                tiles.append(p)
+                hide([h] + list(copies.values()))
+            row = PICS + "hands_%s_%s.png" % (what, view)
+            __import__("subprocess").run(["python3", REPO + "/docs/art/ballista/strip.py", row] + tiles, check=True)
+            for t in tiles:
+                os.remove(t)
+            rows.append(row)
+    sheet = PICS + "hands.png"
+    __import__("subprocess").run(["python3", REPO + "/docs/art/ballista/strip.py", "-v", sheet] + rows, check=True)
+    for r in rows:
+        os.remove(r)
+    return sheet
+
+
+def fist_closeup(sc, cam):
+    """The right fist on the club, large: walking with it on the shoulder, and the blow landing."""
+    smash = dict(smash_frames())
+    sc.render.resolution_x, sc.render.resolution_y = 900, 900
+    mood(sc, False)
+    cam.data.sensor_fit, cam.data.lens = "AUTO", 50
+    tiles = []
+    for i, (name, pose, vdir) in enumerate((("walking, club on the shoulder", walk(0.0), Vector((-0.55, -0.15, 0.85))),
+                                            ("the blow lands", smash["lands on the wall"], Vector((-0.55, -0.15, 0.85))))):
+        h, copies = place(OBS, pose, 400.0 + 20 * i, 0.0, 0.0, 1.0, True, P)
+        ob = next(c for o, c in copies.items() if o.name == P + "_club")
+        m = ob.matrix_world
+        at = m @ Vector(game_to_blender(FIST_C))
+        d = (m.to_3x3() @ Vector(game_to_blender(vdir))).normalized()
+        cam.location = at + d * 1.0
+        cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
+        bpy.context.view_layer.update()
+        p = PICS + "fist_%d.png" % i
+        shoot(sc, p)
+        label(p, p, 18, [(name, 450)])
+        tiles.append(p)
+        hide([h] + list(copies.values()))
+    out = PICS + "fist_on_club.png"
+    __import__("subprocess").run(["python3", REPO + "/docs/art/ballista/strip.py", out] + tiles, check=True)
+    for t in tiles:
+        os.remove(t)
+    return out
+
+
 def plain(pose):
     return {part: [[m[0], round(float(m[1]), 2)] for m in moves] for part, moves in pose.items()}
 
@@ -695,19 +950,42 @@ def dump_poses():   # the pose table world plays, from the same functions as the
     for k in CLUB:
         poses["club_" + k] = plain(CLUB[k])
     piv = {o.name: [round(c, 3) for c in PIV[o.name]] for o in OBS}
+    kp = {}
+    exec(open(HERE + "key_points.py").read(), kp)
+    pts = {"club_head": (P + "_club", CLUB_ROT @ Vector((0.0, CLUB_HEAD, 0.0)) + FIST_C),
+           "club_strike_face": (P + "_club", Vector(STRIKE_LOCAL)),
+           "hand_r": (P + "_club", FIST_C), "hand_l": (P + "_shield", FIST_C),
+           "shield_centre": (P + "_shield", SHIELD_ROT @ SH_CENTRE + FIST_C),
+           "head": (P + "_head", Vector((0.0, 0.22, 0.06)))}
+    kids = {k: v for k, v in KIDS.items()}
+    for o in OBS:   # the glow children split off by the kit
+        if o.parent is not None:
+            kids[o.name] = o.parent.name
+    allpiv = {o.name: PIV[o.name] for o in OBS}
+    strike = kp["point"](allpiv, kids, poses["smash_lands_on_the_wall"], P + "_club", Vector(STRIKE_LOCAL))
     notes = {
-        "walk_period_s": WALK_T, "walk": "8 poses over one period, the club on the right shoulder, the shield at the left side",
+        "root": "joints, poses and points share one frame: x right, y up, z forward, origin on the ground under the middle (the feet frame). The hips joint is at (0, %.2f, 0) in it; in the exported model every part's node sits at its joint measured from that same origin" % HIP,
+        "walk_period_s": WALK_T, "walk": "8 poses over one period, the club on the right shoulder, the shield held in guard at the left front",
         "raise_order": ["walk_0.000", "raise_plants_lifts", "raise_held_high", "raise_lowers"],
         "raise_timing_s": {"plants_lifts": 0.35, "held_high": 0.35, "hold while the dome stands": "-", "lowers": 0.4, "back_to_walk": 0.4},
         "smash_order": ["smash_wind_up", "smash_over_the_head", "smash_lands_on_the_wall", "smash_recovers"],
         "smash_timing_s": {"wind_up": 0.55, "over_the_head": 0.2, "lands_on_the_wall": 0.12, "recovers": 0.5, "back_to_walk": 0.4},
         "arms": "each arm is solved so its hand stays on its grip; take the left arm and shield from one pose and the right arm and club from another freely (smash with the shield up: the raise_held_high left side with the smash right side), but never mix an arm with another pose's forearm or held part",
-        "strike_point": "the club's skull face: club part local (0, %.2f, 0.45); at smash_lands_on_the_wall about %.2f m up and %.2f m ahead of the model root" % (CLUB_HEAD + 0.12, STRIKE.get("high", 1.0), STRIKE.get("ahead", 3.0)),
+        "strike_point": "the club's skull face: club part local (%.2f, %.2f, %.2f); at smash_lands_on_the_wall it is at (%.2f, %.2f, %.2f): %.2f m up and %.2f m ahead of the root (shield_husk.points.json has it for every pose)" % (*STRIKE_LOCAL, *strike, strike[1], strike[2]),
+        "hands": "each hand is part of what it holds: shield_husk_club and shield_husk_shield turn at the wrists (their joints), the fist closed round the grip inside them",
         "glow": "shield_husk_shield_glow is the shield's face: brighten it while the dome stands; shield_husk_torso_glow the heart, shield_husk_head_glow the eyes",
         "shield_burnt": "hide shield_husk_shield (its glow is its child) when the shield burns",
     }
     json.dump({"joints": piv, "poses": poses, "notes": notes}, open(HERE + "poses/shield_husk.json", "w"), indent=1)
     print("wrote", HERE + "poses/shield_husk.json", len(poses), "poses")
+    kp["write"](HERE + "poses/shield_husk.points.json", allpiv, kids, poses, pts)
+    # the same point through Blender's own scene, to prove the written rule is the pictures' rule
+    h, copies = place(OBS, poses["smash_lands_on_the_wall"], 0.0, 0.0, 0.0, 1.0, False, P)
+    c = next(c for o, c in copies.items() if o.name == P + "_club")
+    w = c.matrix_world @ Vector(game_to_blender(pts["club_head"][1]))
+    print("CHECK club head at smash_lands, Blender scene", [round(v, 3) for v in (-w.x, w.z, -w.y)],
+          "key_points", kp["point"]({o.name: PIV[o.name] for o in OBS}, kids, poses["smash_lands_on_the_wall"], P + "_club", pts["club_head"][1]))
+    hide([h] + list(copies.values()))
 
 GLOW = emission_mat("glow_light", GLOW_RGB, 1.6)
 for o in OBS:
@@ -733,6 +1011,10 @@ if "smash" in jobs:
     outs.append(strip(sc, cam, "smash", smash_frames(), 90.0, 5.5, 2.3, 30.0, wall=2))
 if "beauty" in jobs:
     outs += beauty(sc, cam, 4.5)
+if "hands" in jobs:
+    outs.append(hand_closeups(sc, cam))
+if "fist" in jobs:
+    outs.append(fist_closeup(sc, cam))
 print("PICTURES", outs)
 if os.environ.get("GIANT_POSES"):
     dump_poses()

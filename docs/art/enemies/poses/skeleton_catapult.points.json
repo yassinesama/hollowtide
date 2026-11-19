@@ -1,0 +1,962 @@
+{
+ "push_0.00": {
+  "cup": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.2,
+    -1.3
+   ],
+   "at": [
+    0.0,
+    1.107,
+    -1.107
+   ]
+  },
+  "arm_tip": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.0,
+    -1.57
+   ],
+   "at": [
+    0.0,
+    0.844,
+    -1.317
+   ]
+  },
+  "hand_crew_a_l": {
+   "part": "skeleton_catapult_crew_a_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.513,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_a_r": {
+   "part": "skeleton_catapult_crew_a_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_l": {
+   "part": "skeleton_catapult_crew_b_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_r": {
+   "part": "skeleton_catapult_crew_b_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.513,
+    0.754,
+    -1.535
+   ]
+  }
+ },
+ "push_0.15": {
+  "cup": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.2,
+    -1.3
+   ],
+   "at": [
+    0.0,
+    1.107,
+    -1.107
+   ]
+  },
+  "arm_tip": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.0,
+    -1.57
+   ],
+   "at": [
+    0.0,
+    0.844,
+    -1.317
+   ]
+  },
+  "hand_crew_a_l": {
+   "part": "skeleton_catapult_crew_a_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.513,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_a_r": {
+   "part": "skeleton_catapult_crew_a_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_l": {
+   "part": "skeleton_catapult_crew_b_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_r": {
+   "part": "skeleton_catapult_crew_b_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.513,
+    0.754,
+    -1.535
+   ]
+  }
+ },
+ "push_0.30": {
+  "cup": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.2,
+    -1.3
+   ],
+   "at": [
+    0.0,
+    1.107,
+    -1.107
+   ]
+  },
+  "arm_tip": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.0,
+    -1.57
+   ],
+   "at": [
+    0.0,
+    0.844,
+    -1.317
+   ]
+  },
+  "hand_crew_a_l": {
+   "part": "skeleton_catapult_crew_a_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.513,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_a_r": {
+   "part": "skeleton_catapult_crew_a_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_l": {
+   "part": "skeleton_catapult_crew_b_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_r": {
+   "part": "skeleton_catapult_crew_b_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.513,
+    0.754,
+    -1.535
+   ]
+  }
+ },
+ "push_0.45": {
+  "cup": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.2,
+    -1.3
+   ],
+   "at": [
+    0.0,
+    1.107,
+    -1.107
+   ]
+  },
+  "arm_tip": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.0,
+    -1.57
+   ],
+   "at": [
+    0.0,
+    0.844,
+    -1.317
+   ]
+  },
+  "hand_crew_a_l": {
+   "part": "skeleton_catapult_crew_a_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.513,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_a_r": {
+   "part": "skeleton_catapult_crew_a_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_l": {
+   "part": "skeleton_catapult_crew_b_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_r": {
+   "part": "skeleton_catapult_crew_b_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.513,
+    0.754,
+    -1.535
+   ]
+  }
+ },
+ "push_0.60": {
+  "cup": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.2,
+    -1.3
+   ],
+   "at": [
+    0.0,
+    1.107,
+    -1.107
+   ]
+  },
+  "arm_tip": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.0,
+    -1.57
+   ],
+   "at": [
+    0.0,
+    0.844,
+    -1.317
+   ]
+  },
+  "hand_crew_a_l": {
+   "part": "skeleton_catapult_crew_a_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.513,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_a_r": {
+   "part": "skeleton_catapult_crew_a_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_l": {
+   "part": "skeleton_catapult_crew_b_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_r": {
+   "part": "skeleton_catapult_crew_b_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.513,
+    0.754,
+    -1.535
+   ]
+  }
+ },
+ "push_0.75": {
+  "cup": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.2,
+    -1.3
+   ],
+   "at": [
+    0.0,
+    1.107,
+    -1.107
+   ]
+  },
+  "arm_tip": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.0,
+    -1.57
+   ],
+   "at": [
+    0.0,
+    0.844,
+    -1.317
+   ]
+  },
+  "hand_crew_a_l": {
+   "part": "skeleton_catapult_crew_a_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.513,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_a_r": {
+   "part": "skeleton_catapult_crew_a_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_l": {
+   "part": "skeleton_catapult_crew_b_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_r": {
+   "part": "skeleton_catapult_crew_b_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.513,
+    0.754,
+    -1.535
+   ]
+  }
+ },
+ "push_0.90": {
+  "cup": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.2,
+    -1.3
+   ],
+   "at": [
+    0.0,
+    1.107,
+    -1.107
+   ]
+  },
+  "arm_tip": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.0,
+    -1.57
+   ],
+   "at": [
+    0.0,
+    0.844,
+    -1.317
+   ]
+  },
+  "hand_crew_a_l": {
+   "part": "skeleton_catapult_crew_a_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.513,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_a_r": {
+   "part": "skeleton_catapult_crew_a_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_l": {
+   "part": "skeleton_catapult_crew_b_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_r": {
+   "part": "skeleton_catapult_crew_b_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.513,
+    0.754,
+    -1.535
+   ]
+  }
+ },
+ "push_1.05": {
+  "cup": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.2,
+    -1.3
+   ],
+   "at": [
+    0.0,
+    1.107,
+    -1.107
+   ]
+  },
+  "arm_tip": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.0,
+    -1.57
+   ],
+   "at": [
+    0.0,
+    0.844,
+    -1.317
+   ]
+  },
+  "hand_crew_a_l": {
+   "part": "skeleton_catapult_crew_a_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.513,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_a_r": {
+   "part": "skeleton_catapult_crew_a_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_l": {
+   "part": "skeleton_catapult_crew_b_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_r": {
+   "part": "skeleton_catapult_crew_b_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.513,
+    0.754,
+    -1.535
+   ]
+  }
+ },
+ "throw_stop": {
+  "cup": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.2,
+    -1.3
+   ],
+   "at": [
+    0.0,
+    1.107,
+    -1.107
+   ]
+  },
+  "arm_tip": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.0,
+    -1.57
+   ],
+   "at": [
+    0.0,
+    0.844,
+    -1.317
+   ]
+  },
+  "hand_crew_a_l": {
+   "part": "skeleton_catapult_crew_a_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.513,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_a_r": {
+   "part": "skeleton_catapult_crew_a_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_l": {
+   "part": "skeleton_catapult_crew_b_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_r": {
+   "part": "skeleton_catapult_crew_b_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.513,
+    0.754,
+    -1.535
+   ]
+  }
+ },
+ "throw_pulled_back": {
+  "cup": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.2,
+    -1.3
+   ],
+   "at": [
+    0.0,
+    0.86,
+    -1.056
+   ]
+  },
+  "arm_tip": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.0,
+    -1.57
+   ],
+   "at": [
+    0.0,
+    0.562,
+    -1.211
+   ]
+  },
+  "hand_crew_a_l": {
+   "part": "skeleton_catapult_crew_a_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.513,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_a_r": {
+   "part": "skeleton_catapult_crew_a_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_l": {
+   "part": "skeleton_catapult_crew_b_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_r": {
+   "part": "skeleton_catapult_crew_b_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.513,
+    0.754,
+    -1.535
+   ]
+  }
+ },
+ "throw_swing": {
+  "cup": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.2,
+    -1.3
+   ],
+   "at": [
+    0.0,
+    2.239,
+    -0.667
+   ]
+  },
+  "arm_tip": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.0,
+    -1.57
+   ],
+   "at": [
+    0.0,
+    2.259,
+    -1.003
+   ]
+  },
+  "hand_crew_a_l": {
+   "part": "skeleton_catapult_crew_a_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.513,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_a_r": {
+   "part": "skeleton_catapult_crew_a_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_l": {
+   "part": "skeleton_catapult_crew_b_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_r": {
+   "part": "skeleton_catapult_crew_b_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.513,
+    0.754,
+    -1.535
+   ]
+  }
+ },
+ "throw_thrown": {
+  "cup": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.2,
+    -1.3
+   ],
+   "at": [
+    0.0,
+    2.528,
+    0.513
+   ]
+  },
+  "arm_tip": {
+   "part": "skeleton_catapult_arm",
+   "local": [
+    0.0,
+    0.0,
+    -1.57
+   ],
+   "at": [
+    0.0,
+    2.814,
+    0.337
+   ]
+  },
+  "hand_crew_a_l": {
+   "part": "skeleton_catapult_crew_a_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.513,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_a_r": {
+   "part": "skeleton_catapult_crew_a_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    -0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_l": {
+   "part": "skeleton_catapult_crew_b_forearm_l",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.247,
+    0.754,
+    -1.535
+   ]
+  },
+  "hand_crew_b_r": {
+   "part": "skeleton_catapult_crew_b_forearm_r",
+   "local": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "at": [
+    0.513,
+    0.754,
+    -1.535
+   ]
+  }
+ }
+}

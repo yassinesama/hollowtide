@@ -2639,6 +2639,7 @@
   }
  },
  "notes": {
+  "root": "joints, poses and points share one frame: x right, y up, z forward, origin on the ground under the middle; every part's node in the exported model sits at its joint from that origin",
   "walk_period_s": 1.5,
   "walk": "8 poses over one period; both brutes step together",
   "blow_order": [
@@ -2657,7 +2658,7 @@
    "recoil": 0.3,
    "back_to_rest": 0.4
   },
-  "strike_point": "the ram's iron face: ram part local (0, 0, 2.11); at head_lands about 1.2 m up and 2.6 m ahead of the model root",
+  "strike_point": "the ram's iron face: ram part local (0, 0, 2.11); at blow_head_lands it is at (0.00, 1.10, 2.92): 1.10 m up and 2.92 m ahead of the root (ram_carrier.points.json has it for every pose)",
   "hands": "every arm and forearm angle is solved so the fists sit on the log's handles; blend between poses, never mix arm angles from one pose with the ram of another"
  }
 }

@@ -344,7 +344,7 @@ namespace Hollowtide.Core
                 if (!Walls.IsAlive(w)) continue;
                 ref Wall tw = ref Walls.items[w];
                 if (tw.Id == exceptId || tw.Hp <= 0) continue;
-                if (DistPointSegment(at, tw.From, tw.To) <= r && Joined(at, WallSpot(at, tw.From, tw.To))) tw.Hp -= damage; // 11 Nov night: same floor only
+                if (DistPointSegment(at, tw.From, tw.To) <= r && Joined(at, WallSpot(at, tw.From, tw.To))) tw.Hp -= damage * Tables.Walls[tw.Kind].BossTakes; // 11 Nov night: same floor only; 18 Nov: bossTakes
             }
             for (int b = 0; b < Buildings.High; b++)
             {
@@ -540,7 +540,7 @@ namespace Hollowtide.Core
             if (Vec2.Dist(pos, at) - k.Radius <= WallTouchMargin + 0.1f)
             {
                 ThrowUnitsInLine(s, k, pos, pos, Facing(s), events);
-                float charge = EnemyDamage(s, k.ChargeDamage);
+                float charge = EnemyDamage(s, k.ChargeDamage) * Tables.Walls[w.Kind].BossTakes;   // 18 Nov: bossTakes per wall kind (1 by default)
                 w.Hp -= charge;
                 bool broke = w.Hp <= 0;
                 WideHit(k, at, charge, w.Id);

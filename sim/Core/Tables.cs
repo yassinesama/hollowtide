@@ -476,6 +476,14 @@ namespace Hollowtide.Core
         [SaveAdded(3)] public int RetiredAs = -1;
         /// <summary>17 Nov, rules 30: the share of a shooter's hit this kind takes (content "arrowTakes"; stone takes less, so arrows wear it slowly).</summary>
         [SaveAdded(12)] public float ArrowTakes = 1f;
+        /// <summary>18 Nov (the plank wall): how fast it burns, a share of the burn's hurt per second (content "burnRate", 1 by default).</summary>
+        [SaveAdded(20)] public float BurnRate = 1f;
+        /// <summary>18 Nov, rules 40: what restoring its ruin costs (content "ruinCostPerTile", a gate's "ruinCost"); null: its build price.</summary>
+        [SaveAdded(20)] public Cost RuinCost;
+        /// <summary>18 Nov: the share of a boss's hurt this kind takes (content "bossTakes", 1 by default): an ox's charge, a boss's own blow and its wide hit.</summary>
+        [SaveAdded(20)] public float BossTakes = 1f;
+        /// <summary>18 Nov: what the upgrade command pays to make a piece of the kind below into this kind (content "upgradeCostPerTile", a gate's "upgradeCost"); null: this kind's build price.</summary>
+        [SaveAdded(20)] public Cost UpgradeCost;
     }
 
     public sealed class BeltSpec

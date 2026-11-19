@@ -2464,7 +2464,7 @@ namespace Hollowtide.Core
                 }
                 if (!ReadyToStrike(s, k, (w.From + w.To) * 0.5f, events)) return;
                 float wallHit = WallHit(s, k, w.Kind);
-                w.Hp -= wallHit;
+                w.Hp -= k.Boss ? wallHit * Tables.Walls[w.Kind].BossTakes : wallHit;   // 18 Nov: bossTakes
                 WideHit(k, ClosestOnSegment(new Vec2(Enemies.x[s], Enemies.y[s]), w.From, w.To), wallHit, blockerId);
                 if (k.IgnitesOnTouch && Tables.Walls[w.Kind].Burns) { w.BurnLeft = Math.Max(w.BurnLeft, 5f); w.BurnDps = Math.Max(w.BurnDps, k.BurnPerSecondOnBuildings); }
                 Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
@@ -2650,7 +2650,7 @@ namespace Hollowtide.Core
             {
                 if (!Walls.IsAlive(s)) continue;
                 ref Wall w = ref Walls.items[s];
-                if (w.BurnLeft > 0) { w.BurnLeft -= dt; w.Hp -= w.BurnDps * dt; if (w.BurnLeft <= 0) w.BurnDps = 0; }
+                if (w.BurnLeft > 0) { w.BurnLeft -= dt; w.Hp -= w.BurnDps * Tables.Walls[w.Kind].BurnRate * dt; if (w.BurnLeft <= 0) w.BurnDps = 0; }   // 18 Nov: burnRate, the plank wall burns slower
             }
             StepBuildingFires();
             StepUnitFires();
@@ -2929,6 +2929,7 @@ namespace Hollowtide.Core
                 if (w.Hp > 0) continue;
                 Stats.WallsLost++;
                 events.Add(CoreEvents.WallDestroyed, w.Id, w.Kind, w.BurnLeft > 0 ? 1 : 0, 0, new Vec2((w.From.x + w.To.x) * 0.5f, (w.From.y + w.To.y) * 0.5f));
+                LeaveRuin(w);   // rules 40: a ruin stays on its edge, blocking nothing
                 Walls.slots.Free(s);
                 StructureChanged(fell: true);
             }

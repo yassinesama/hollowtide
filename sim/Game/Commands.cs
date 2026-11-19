@@ -103,6 +103,8 @@ namespace Hollowtide.Game
     public record RulesUp() : Command;
     /// <summary>Mends a damaged wall whole at once from the pile: Cost says the price (Check and Apply). Pile short: not_enough_item and Missing, item name to what lacks. Whole: not_damaged.</summary>
     public record RepairWall(int Id) : Command;
+    /// <summary>18 Nov, rules 40: builds a wall ruin (its id, the fallen piece's) up again where it lies, for its kind's ruin price. Remove(Id) takes a ruin away.</summary>
+    public record RestoreWall(int Id) : Command;
     /// <summary>Puts a ruin (a building the Hollow destroyed) back up on the spot for half its cost. Reasons no_target, not_a_ruin, not_enough_x.</summary>
     public record Rebuild(int Id) : Command;
     /// <summary>Moves a building to a new place and rotation, for free; its hoppers, stock and level stay. Check(MoveBuilding) for the ghost.</summary>

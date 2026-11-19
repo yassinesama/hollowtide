@@ -514,6 +514,16 @@ namespace Hollowtide.View
                 s.WallId[wc] = w.Id; s.WallMaxHp[wc] = w.MaxHp;
                 wc++;
             }
+            int rc = 0;
+            foreach (var r in sim.World.Ruins)
+            {
+                if (rc >= RenderSnapshot.MaxRuins) break;
+                wsig = (wsig * 31 + r.Id) * 7 + r.Kind + 3;
+                s.RuinId[rc] = r.Id; s.RuinKind[rc] = r.Kind;
+                s.RuinFromX[rc] = r.From.x; s.RuinFromY[rc] = r.From.y; s.RuinToX[rc] = r.To.x; s.RuinToY[rc] = r.To.y;
+                rc++;
+            }
+            s.RuinCount = rc;
             if (wsig != wallSig) { wallSig = wsig; wallVersion++; }
             s.WallCount = wc; s.WallVersion = wallVersion;
         }

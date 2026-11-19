@@ -243,6 +243,11 @@ namespace Hollowtide.Bridge
         public readonly float[] WallMaxHp = new float[4096];
         public readonly float[] WallFromX = new float[4096], WallFromY = new float[4096], WallToX = new float[4096], WallToY = new float[4096], WallHp01 = new float[4096];
         public readonly int[] WallKind = new int[4096];
+        /// <summary>18 Nov, rules 40: the wall ruins (a fallen piece left on its edge, blocking nothing): RuinCount of them, each its id (RestoreWall and Remove take it), wall kind and ends. WallVersion moves when one comes or goes.</summary>
+        public const int MaxRuins = 1024;
+        public int RuinCount;
+        public readonly int[] RuinId = new int[MaxRuins], RuinKind = new int[MaxRuins];
+        public readonly float[] RuinFromX = new float[MaxRuins], RuinFromY = new float[MaxRuins], RuinToX = new float[MaxRuins], RuinToY = new float[MaxRuins];
 
         // Stretches of belt the enemies destroyed, waiting to be laid again.
         // The run's totals from the sim (enemiesKilled, itemsProduced, towersLost, ...).

@@ -501,6 +501,7 @@ namespace Hollowtide.Game
                     if (apply) World.CancelTakeDown(c.Id, events);
                     return Result.Success;
                 case RepairWall c: return DoRepairWall(c, apply);
+                case RestoreWall c: return DoRestoreWall(c, apply);
                 case RemoveBeltRun c: return DoRemoveBeltRun(c, apply);
                 case SetTargetRule c: return DoSetTargetRule(c, apply);
                 case SetPaused c: return DoSetPaused(c, apply);
@@ -581,8 +582,60 @@ namespace Hollowtide.Game
             }
         }
 
+        /// <summary>
+        /// 18 Nov (Yassine: one chain of walls, each an upgrade of the last): UpgradeBuilding on a wall or gate piece makes it the next kind of
+        /// its chain (the row's "upgradeTo": palisade, plank, stone, reinforced; gate, gate_plank, gate_stone...), for that kind's
+        /// "upgradeCostPerTile" (a gate's "upgradeCost"), else its build price, at the same share of health. Refused: top_level, locked_N, busy,
+        /// too_far, not_enough_*.
+        /// </summary>
+        Result DoUpgradeWall(int id, bool apply)
+        {
+            World.Walls.TryResolve(id, out int ws);
+            ref Wall w = ref World.Walls.items[ws];
+            var t = Content.Tables;
+            int next = t.Walls[w.Kind].UpgradeTo;
+            if (next < 0) return Result.Fail(Reasons.TopLevel);
+            if (!LevelReached(t.Walls[next].Level)) return Result.Fail(Reasons.LockedAt(t.Walls[next].Level));
+            if (World.OnSite(id)) return Result.Fail(Reasons.Busy);
+            var mid = (w.From + w.To) * 0.5f;
+            if (!InBuildCircle(mid)) return Result.Fail(FarWhy(mid));
+            var price = t.Walls[next].UpgradeCost ?? World.WallCost(next, w.From, w.To, out _);
+            string lack = World.MissingReason(price);
+            if (lack != null) return new Result(false, lack) { Cost = PriceOf(price), Missing = World.MissingOf(price) };
+            if (!apply) return new Result(true, null) { Cost = PriceOf(price), Pays = PaysFor(price) };
+            int oldKind = w.Kind;
+            World.Pay(price, 1f, id, mid);
+            int wid = World.SwapWall(id, next);
+            if (World.Walls.TryResolve(wid, out int made)) World.Walls.items[made].UpgradedFrom = oldKind;
+            return Result.Made(wid);
+        }
+
+        /// <summary>
+        /// 18 Nov, rules 40: builds a ruin up again as a whole piece of its kind where it lies, for the kind's ruin price ("ruinCostPerTile", a
+        /// gate's "ruinCost"; else its build price). Refused: no_target, blocked (a wall stands on that edge), too_far, not_enough_*.
+        /// </summary>
+        Result DoRestoreWall(RestoreWall c, bool apply)
+        {
+            var r = World.RuinOf(c.Id);
+            if (r == null) return Result.Fail(Reasons.NoTarget);
+            var mid = (r.From + r.To) * 0.5f;
+            string why = World.CheckRestore(r);
+            if (why != null) return Result.Fail(why);
+            if (!InBuildCircle(mid)) return Result.Fail(FarWhy(mid));
+            var price = World.RuinCost(r.Kind);
+            string lack = World.MissingReason(price);
+            if (lack != null) return new Result(false, lack) { Cost = PriceOf(price), Missing = World.MissingOf(price) };
+            if (!apply) return new Result(true, null) { Cost = PriceOf(price), Pays = PaysFor(price) };
+            int kind = r.Kind, ruinId = r.Id;
+            int wid = World.RestoreRuin(r);
+            World.Pay(price, 1f, wid, mid);
+            events.Add(CoreEvents.RuinRestored, wid, kind, ruinId, 0, mid);
+            return Result.Made(wid);
+        }
+
         Result DoUpgradeBuilding(UpgradeBuilding c, bool apply)
         {
+            if (World.Walls.TryResolve(c.Id, out _)) return DoUpgradeWall(c.Id, apply);
             if (!World.Buildings.TryResolve(c.Id, out int us)) return Result.Fail("no_target");
             ref Building ub = ref World.Buildings.items[us];
             var uk = Content.Tables.Buildings[ub.Kind];
@@ -1178,6 +1231,13 @@ namespace Hollowtide.Game
             // 12 Nov (Yassine clicked Remove five times on a junction: start, cancel, start, cancel, start): a second Remove is refused, it never
             // cancels; the screen shows the thing coming down (State.TakeDownProgress), and Undo sends CancelTakeDown.
             if (World.ComingDown(c.Id)) return Result.Fail(Reasons.AlreadyComingDown);
+            if (World.RuinOf(c.Id) is WallRuin ruin)   // 18 Nov, rules 40: a ruin is taken away, nothing back
+            {
+                var rm = (ruin.From + ruin.To) * 0.5f;
+                if (!InBuildCircle(rm)) return Result.Fail(FarWhy(rm));
+                if (apply) World.RemoveRuin(ruin.Id, events);
+                return Result.Success;
+            }
             if (kind == Ids.KindStatic)
             {
                 if (!World.Nodes.TryResolve(c.Id, out int ns) || World.Nodes.items[ns].Kind < 0) return Result.Fail(Reasons.NoTarget);

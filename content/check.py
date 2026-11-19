@@ -204,6 +204,7 @@ def check_terrain(m, mname, errors, buildings=None):
     check_prebuilt_belts(m, mname, errors, buildings)
     check_flat_start(m, mname, m.get("prebuilt", {}), {}, buildings, errors)
     check_road_flat(m, mname, errors)
+    check_no_decor_rock(m, mname, errors)
     check_groves(m, mname, errors)
     check_props(m, mname, errors)
     if not (m.get("mountains") or m.get("forest") or m.get("plateaus") or any(n["kind"] == "woods" for n in m["nodes"])):
@@ -501,6 +502,18 @@ def slope_tiles(m):
 
 
 FLAT_ROAD_MAPS = {"The abbey"}   # the valley sends its monsters up its ramps on purpose
+
+
+DECOR_GONE = {"pebbles", "boulder_small", "scree", "sand_boulders", "sand_slab", "sand_stack", "sand_stack_tall", "sand_arch"}
+
+
+def check_no_decor_rock(m, mname, errors):
+    """19 Nov night (Yassine: the decorative firs and the small rocks "just take them off"): no map lists a decor rock or pine."""
+    p = m.get("props") or {}
+    kinds = p.get("kinds", [])
+    left = sorted({kinds[it[0]] for it in p.get("items", []) if kinds[it[0]] in DECOR_GONE or "pine" in kinds[it[0]]})
+    if left:
+        errors.append(f"{mname}: decor that should be gone: {', '.join(left)} (content/drop_decor.py)")
 
 
 def check_road_flat(m, mname, errors):

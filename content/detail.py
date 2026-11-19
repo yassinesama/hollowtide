@@ -362,7 +362,10 @@ def add(m):
     zones += [{"zone": "shore", "polygon": _grown(w["polygon"], SHORE_REACH + 1.0)} for w in m.get("water", []) if w.get("kind") != "river"]
     zones += [{"zone": "scree", "polygon": q} for q in scree]
     zones += [{"zone": "rift", "polygon": b} for b in blights]
-    m["props"] = {"kinds": KINDS + (CANYON_KINDS if m.get("canyon") else []), "items": items}
+    # 19 Nov night (Yassine: the small rocks that pave the path or ring the mountains "just take them off"): no decor rock
+    kinds = KINDS + (CANYON_KINDS if m.get("canyon") else [])
+    items = [it for it in items if kinds[it[0]] not in ROCKY]
+    m["props"] = {"kinds": kinds, "items": items}
     m["tracks"] = tracks
     m["groundZones"] = zones
     top = ", ".join(f"{k} {v}" for k, v in sorted(counts.items(), key=lambda kv: -kv[1])[:4])

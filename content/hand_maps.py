@@ -1077,6 +1077,28 @@ def abbey_terrain_from_design(m):
         if ring and ring <= {"^", "/"}:
             for c, r in group:
                 rows[r][c] = "^"
+    # 19 Nov night (Yassine: "get rid of those ugly rocks"; world draws every rock group as one solid mass): a rock patch smaller than
+    # 4 by 4 m that is no part of a mountain goes back to open ground (raised when raised ground rings it, else flat); a patch a road
+    # needs to keep his walls closed comes back below, as a whole block of the mountain beside it
+    rock = {(c, r) for r in range(H) for c in range(W) if rows[r][c] == "#"}
+    while rock:
+        start = rock.pop()
+        group, todo, ring = {start}, [start], set()
+        while todo:
+            c, r = todo.pop()
+            for n in ((c + 1, r), (c - 1, r), (c, r + 1), (c, r - 1)):
+                if not (0 <= n[0] < W and 0 <= n[1] < H):
+                    ring.add("edge")
+                elif n in rock:
+                    rock.discard(n)
+                    group.add(n)
+                    todo.append(n)
+                elif n not in group:
+                    ring.add(rows[n[1]][n[0]])
+        if len(group) < 16 and "edge" not in ring:
+            k = "^" if ring <= {"^", "/"} else "."
+            for c, r in group:
+                rows[r][c] = k
     pad = m["plateaus"][0]
     leak = load_module("wall_leak")
     bases = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(HERE, "his-bases", "n*.json")))]
@@ -1229,7 +1251,8 @@ def write(stem, m, say):
         # 19 Nov (world's picture of the new east ground): decor set on rock that a drawing has since made raised building ground
         # (a bone catapult and flame tower read as enemies standing there, pines in the way) is left out; world re-homes it
         T = terrain.Terrain(m)
-        keep = [it for it in decor["items"] if (math.floor(it[1]) + 0.5, math.floor(it[2]) + 0.5) not in T.plateau_of]
+        keep = [it for it in decor["items"] if (math.floor(it[1]) + 0.5, math.floor(it[2]) + 0.5) not in T.plateau_of
+                and "pine" not in decor["kinds"][it[0]]]   # 19 Nov night (Yassine): every decorative fir goes
         m["props"]["items"] += [[it[0] + base] + it[1:] for it in keep]
         say += f", {len(keep)} hand decor items" + (f" ({len(decor['items']) - len(keep)} on raised ground left out)" if len(keep) < len(decor["items"]) else "")
     clear_start_view(m)   # every hand map: no tree hides a start building from the camera

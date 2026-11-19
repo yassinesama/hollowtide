@@ -644,7 +644,7 @@ namespace Hollowtide.World
                     int cx = Mathf.FloorToInt((p.x - m.GridOriginX) / m.GridCell), cy = Mathf.FloorToInt((p.y - m.GridOriginY) / m.GridCell);
                     if (cx < 0 || cy < 0 || cx >= m.GridWidth || cy >= m.GridHeight) return false;
                     int i = cy * m.GridWidth + cx;
-                    if (m.GridTerrain.Length == m.GridLevel.Length && (m.GridTerrain[i] == 3 || m.GridTerrain[i] == 1 || m.GridTerrain[i] == 2 || m.GridTerrain[i] == 4)) return false;   // rock, water or forest
+                    if (m.GridTerrain.Length == m.GridLevel.Length && (m.GridTerrain[i] == 3 || m.GridTerrain[i] == 1 || m.GridTerrain[i] == 2)) return false;   // rock or water: the corridor runs between the rock walls (his words), a wood inside it is part of it
                     return Mathf.Abs(Ground.At(p.x, p.y) - Ground.At(from.x, from.y)) < 0.5f;   // its own floor: a plateau's edge bounds it too
                 };
             }

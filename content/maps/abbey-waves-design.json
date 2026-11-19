@@ -69,7 +69,8 @@
     {
      "enemy": "runner",
      "count": 20,
-     "groups": 4
+     "groups": 1,
+     "secondsApart": 0
     }
    ]
   },
@@ -80,8 +81,9 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 59,
-     "groups": 4
+     "count": 177,
+     "groups": 6,
+     "secondsApart": 25
     }
    ],
    "day": {
@@ -107,14 +109,16 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 56,
-     "groups": 4
+     "count": 199,
+     "groups": 7,
+     "secondsApart": 21
     },
     {
      "enemy": "bone_archer",
-     "count": 16,
-     "groups": 2,
-     "delaySeconds": 15
+     "count": 57,
+     "groups": 8,
+     "delaySeconds": 15,
+     "secondsApart": 19
     },
     {
      "enemy": "bone_hound",
@@ -150,25 +154,29 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 118,
-     "groups": 4
+     "count": 177,
+     "groups": 6,
+     "secondsApart": 25
     },
     {
      "enemy": "bat",
-     "count": 2,
-     "groups": 2
+     "count": 3,
+     "groups": 1,
+     "secondsApart": 0
     },
     {
      "enemy": "bone_archer",
-     "count": 3,
-     "groups": 2,
-     "delaySeconds": 10
+     "count": 4,
+     "groups": 1,
+     "delaySeconds": 10,
+     "secondsApart": 0
     },
     {
      "enemy": "exploder",
-     "count": 18,
-     "groups": 2,
-     "delaySeconds": 15
+     "count": 26,
+     "groups": 4,
+     "delaySeconds": 15,
+     "secondsApart": 38
     }
    ],
    "day": {
@@ -204,26 +212,30 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 70,
-     "groups": 4
+     "count": 91,
+     "groups": 4,
+     "secondsApart": 38
     },
     {
      "enemy": "bat",
-     "count": 4,
-     "groups": 2
+     "count": 5,
+     "groups": 1,
+     "secondsApart": 0
     },
     {
      "enemy": "shield_husk",
-     "count": 4,
-     "groups": 2,
-     "delaySeconds": 10
+     "count": 5,
+     "groups": 1,
+     "delaySeconds": 10,
+     "secondsApart": 0
     },
     {
      "enemy": "bone_archer",
-     "count": 25,
-     "groups": 2,
-     "delaySeconds": 15,
-     "follows": "shield_husk"
+     "count": 32,
+     "groups": 1,
+     "delaySeconds": 10,
+     "follows": "shield_husk",
+     "secondsApart": 0
     },
     {
      "enemy": "ember_drake",
@@ -264,31 +276,36 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 146,
-     "groups": 4
+     "count": 437,
+     "groups": 15,
+     "secondsApart": 10
     },
     {
      "enemy": "bat",
-     "count": 5,
-     "groups": 2
+     "count": 15,
+     "groups": 2,
+     "secondsApart": 75
     },
     {
      "enemy": "bone_archer",
-     "count": 14,
-     "groups": 2,
-     "delaySeconds": 10
+     "count": 43,
+     "groups": 6,
+     "delaySeconds": 10,
+     "secondsApart": 25
     },
     {
      "enemy": "exploder",
-     "count": 5,
+     "count": 15,
      "groups": 2,
-     "delaySeconds": 15
+     "delaySeconds": 15,
+     "secondsApart": 75
     },
     {
      "enemy": "husk",
-     "count": 3,
-     "groups": 2,
-     "delaySeconds": 10
+     "count": 8,
+     "groups": 1,
+     "delaySeconds": 10,
+     "secondsApart": 0
     },
     {
      "enemy": "rift_ox",
@@ -334,38 +351,44 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 381,
-     "groups": 4
+     "count": 705,
+     "groups": 24,
+     "secondsApart": 6
     },
     {
      "enemy": "bat",
-     "count": 6,
-     "groups": 2
+     "count": 11,
+     "groups": 2,
+     "secondsApart": 75
     },
     {
      "enemy": "bone_archer",
-     "count": 10,
-     "groups": 2,
-     "delaySeconds": 10
+     "count": 18,
+     "groups": 3,
+     "delaySeconds": 10,
+     "secondsApart": 50
     },
     {
      "enemy": "shield_husk",
-     "count": 19,
-     "groups": 2,
-     "delaySeconds": 10
+     "count": 35,
+     "groups": 5,
+     "delaySeconds": 10,
+     "secondsApart": 30
     },
     {
      "enemy": "ram_carrier",
-     "count": 19,
-     "groups": 2,
-     "delaySeconds": 15,
-     "follows": "shield_husk"
+     "count": 35,
+     "groups": 5,
+     "delaySeconds": 10,
+     "follows": "shield_husk",
+     "secondsApart": 30
     },
     {
      "enemy": "skeleton_catapult",
-     "count": 19,
-     "groups": 2,
-     "delaySeconds": 15
+     "count": 35,
+     "groups": 5,
+     "delaySeconds": 15,
+     "secondsApart": 30
     }
    ],
    "day": {
@@ -406,50 +429,58 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 380,
-     "groups": 4
+     "count": 703,
+     "groups": 19,
+     "secondsApart": 8
     },
     {
      "enemy": "bat",
-     "count": 40,
-     "groups": 2
+     "count": 74,
+     "groups": 6,
+     "secondsApart": 25
     },
     {
      "enemy": "bone_archer",
-     "count": 30,
-     "groups": 2,
-     "delaySeconds": 10
+     "count": 56,
+     "groups": 6,
+     "delaySeconds": 10,
+     "secondsApart": 25
     },
     {
      "enemy": "husk",
-     "count": 4,
-     "groups": 2
+     "count": 7,
+     "groups": 1,
+     "secondsApart": 0
     },
     {
      "enemy": "shield_husk",
-     "count": 14,
-     "groups": 2,
-     "delaySeconds": 10
+     "count": 26,
+     "groups": 3,
+     "delaySeconds": 10,
+     "secondsApart": 50
     },
     {
      "enemy": "ram_carrier",
-     "count": 10,
-     "groups": 2,
-     "delaySeconds": 15,
-     "follows": "shield_husk"
+     "count": 18,
+     "groups": 3,
+     "delaySeconds": 10,
+     "follows": "shield_husk",
+     "secondsApart": 50
     },
     {
      "enemy": "skeleton_catapult",
-     "count": 10,
+     "count": 18,
      "groups": 2,
-     "delaySeconds": 15
+     "delaySeconds": 15,
+     "secondsApart": 75
     },
     {
      "enemy": "exploder",
-     "count": 20,
-     "groups": 2,
-     "delaySeconds": 20,
-     "follows": "shield_husk"
+     "count": 37,
+     "groups": 3,
+     "delaySeconds": 10,
+     "follows": "shield_husk",
+     "secondsApart": 50
     },
     {
      "enemy": "bone_dragon",
@@ -490,56 +521,65 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 450,
-     "groups": 4
+     "count": 729,
+     "groups": 16,
+     "secondsApart": 9
     },
     {
      "enemy": "bat",
-     "count": 54,
-     "groups": 2
+     "count": 87,
+     "groups": 6,
+     "secondsApart": 25
     },
     {
      "enemy": "bone_archer",
-     "count": 40,
-     "groups": 2,
-     "delaySeconds": 10
+     "count": 65,
+     "groups": 6,
+     "delaySeconds": 10,
+     "secondsApart": 25
     },
     {
      "enemy": "husk",
-     "count": 5,
-     "groups": 2
+     "count": 8,
+     "groups": 1,
+     "secondsApart": 0
     },
     {
      "enemy": "shield_husk",
-     "count": 15,
+     "count": 24,
      "groups": 2,
-     "delaySeconds": 10
+     "delaySeconds": 10,
+     "secondsApart": 75
     },
     {
      "enemy": "ram_carrier",
-     "count": 10,
+     "count": 16,
      "groups": 2,
-     "delaySeconds": 15,
-     "follows": "shield_husk"
+     "delaySeconds": 10,
+     "follows": "shield_husk",
+     "secondsApart": 75
     },
     {
      "enemy": "skeleton_catapult",
-     "count": 10,
+     "count": 16,
      "groups": 2,
-     "delaySeconds": 15
+     "delaySeconds": 15,
+     "secondsApart": 75
     },
     {
      "enemy": "exploder",
-     "count": 25,
+     "count": 40,
      "groups": 2,
-     "delaySeconds": 20,
-     "follows": "shield_husk"
+     "delaySeconds": 10,
+     "follows": "shield_husk",
+     "secondsApart": 75
     },
     {
      "enemy": "carrion_kite",
-     "count": 22,
-     "groups": 2,
-     "delaySeconds": 10
+     "count": 36,
+     "groups": 3,
+     "delaySeconds": 10,
+     "secondsApart": 50
     },
     {
      "enemy": "rift_mother",
@@ -580,56 +620,65 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 520,
-     "groups": 4
+     "count": 660,
+     "groups": 18,
+     "secondsApart": 8
     },
     {
      "enemy": "bat",
-     "count": 64,
-     "groups": 2
+     "count": 81,
+     "groups": 7,
+     "secondsApart": 21
     },
     {
      "enemy": "bone_archer",
-     "count": 48,
-     "groups": 2,
-     "delaySeconds": 10
+     "count": 61,
+     "groups": 7,
+     "delaySeconds": 10,
+     "secondsApart": 21
     },
     {
      "enemy": "husk",
-     "count": 6,
-     "groups": 2
+     "count": 8,
+     "groups": 1,
+     "secondsApart": 0
     },
     {
      "enemy": "shield_husk",
-     "count": 16,
+     "count": 20,
      "groups": 2,
-     "delaySeconds": 10
+     "delaySeconds": 10,
+     "secondsApart": 75
     },
     {
      "enemy": "ram_carrier",
-     "count": 12,
+     "count": 15,
      "groups": 2,
-     "delaySeconds": 15,
-     "follows": "shield_husk"
+     "delaySeconds": 10,
+     "follows": "shield_husk",
+     "secondsApart": 75
     },
     {
      "enemy": "skeleton_catapult",
-     "count": 14,
+     "count": 18,
      "groups": 2,
-     "delaySeconds": 15
+     "delaySeconds": 15,
+     "secondsApart": 75
     },
     {
      "enemy": "exploder",
-     "count": 30,
+     "count": 38,
      "groups": 2,
-     "delaySeconds": 20,
-     "follows": "shield_husk"
+     "delaySeconds": 10,
+     "follows": "shield_husk",
+     "secondsApart": 75
     },
     {
      "enemy": "carrion_kite",
-     "count": 16,
+     "count": 20,
      "groups": 2,
-     "delaySeconds": 10
+     "delaySeconds": 10,
+     "secondsApart": 75
     },
     {
      "enemy": "necromancer",
@@ -670,56 +719,65 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 297,
-     "groups": 4
+     "count": 621,
+     "groups": 17,
+     "secondsApart": 9
     },
     {
      "enemy": "bat",
-     "count": 36,
-     "groups": 2
+     "count": 75,
+     "groups": 6,
+     "secondsApart": 25
     },
     {
      "enemy": "bone_archer",
-     "count": 26,
-     "groups": 2,
-     "delaySeconds": 10
+     "count": 54,
+     "groups": 6,
+     "delaySeconds": 10,
+     "secondsApart": 25
     },
     {
      "enemy": "husk",
-     "count": 3,
-     "groups": 2
+     "count": 6,
+     "groups": 1,
+     "secondsApart": 0
     },
     {
      "enemy": "shield_husk",
-     "count": 10,
-     "groups": 2,
-     "delaySeconds": 10
+     "count": 21,
+     "groups": 3,
+     "delaySeconds": 10,
+     "secondsApart": 50
     },
     {
      "enemy": "ram_carrier",
-     "count": 7,
-     "groups": 2,
-     "delaySeconds": 15,
-     "follows": "shield_husk"
+     "count": 14,
+     "groups": 3,
+     "delaySeconds": 10,
+     "follows": "shield_husk",
+     "secondsApart": 50
     },
     {
      "enemy": "skeleton_catapult",
-     "count": 8,
+     "count": 16,
      "groups": 2,
-     "delaySeconds": 15
+     "delaySeconds": 15,
+     "secondsApart": 75
     },
     {
      "enemy": "exploder",
-     "count": 22,
-     "groups": 2,
-     "delaySeconds": 20,
-     "follows": "shield_husk"
+     "count": 46,
+     "groups": 3,
+     "delaySeconds": 10,
+     "follows": "shield_husk",
+     "secondsApart": 50
     },
     {
      "enemy": "carrion_kite",
-     "count": 12,
-     "groups": 2,
-     "delaySeconds": 10
+     "count": 25,
+     "groups": 3,
+     "delaySeconds": 10,
+     "secondsApart": 50
     },
     {
      "enemy": "skull_colossus",
@@ -765,56 +823,65 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 400,
-     "groups": 4
+     "count": 712,
+     "groups": 19,
+     "secondsApart": 8
     },
     {
      "enemy": "bat",
-     "count": 45,
-     "groups": 2
+     "count": 80,
+     "groups": 7,
+     "secondsApart": 21
     },
     {
      "enemy": "bone_archer",
-     "count": 34,
-     "groups": 2,
-     "delaySeconds": 10
+     "count": 61,
+     "groups": 7,
+     "delaySeconds": 10,
+     "secondsApart": 21
     },
     {
      "enemy": "husk",
-     "count": 4,
-     "groups": 2
+     "count": 7,
+     "groups": 1,
+     "secondsApart": 0
     },
     {
      "enemy": "shield_husk",
-     "count": 14,
-     "groups": 2,
-     "delaySeconds": 10
+     "count": 25,
+     "groups": 3,
+     "delaySeconds": 10,
+     "secondsApart": 50
     },
     {
      "enemy": "ram_carrier",
-     "count": 10,
-     "groups": 2,
-     "delaySeconds": 15,
-     "follows": "shield_husk"
+     "count": 18,
+     "groups": 3,
+     "delaySeconds": 10,
+     "follows": "shield_husk",
+     "secondsApart": 50
     },
     {
      "enemy": "skeleton_catapult",
-     "count": 10,
+     "count": 18,
      "groups": 2,
-     "delaySeconds": 15
+     "delaySeconds": 15,
+     "secondsApart": 75
     },
     {
      "enemy": "exploder",
-     "count": 30,
-     "groups": 2,
-     "delaySeconds": 20,
-     "follows": "shield_husk"
+     "count": 53,
+     "groups": 3,
+     "delaySeconds": 10,
+     "follows": "shield_husk",
+     "secondsApart": 50
     },
     {
      "enemy": "carrion_kite",
-     "count": 14,
-     "groups": 2,
-     "delaySeconds": 10
+     "count": 25,
+     "groups": 3,
+     "delaySeconds": 10,
+     "secondsApart": 50
     },
     {
      "enemy": "bone_hound",
@@ -860,56 +927,65 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 252,
-     "groups": 4
+     "count": 594,
+     "groups": 16,
+     "secondsApart": 9
     },
     {
      "enemy": "bat",
-     "count": 28,
-     "groups": 2
+     "count": 66,
+     "groups": 6,
+     "secondsApart": 25
     },
     {
      "enemy": "bone_archer",
-     "count": 21,
-     "groups": 2,
-     "delaySeconds": 10
+     "count": 50,
+     "groups": 5,
+     "delaySeconds": 10,
+     "secondsApart": 30
     },
     {
      "enemy": "husk",
-     "count": 3,
-     "groups": 2
+     "count": 7,
+     "groups": 1,
+     "secondsApart": 0
     },
     {
      "enemy": "shield_husk",
-     "count": 8,
+     "count": 20,
      "groups": 2,
-     "delaySeconds": 10
+     "delaySeconds": 10,
+     "secondsApart": 75
     },
     {
      "enemy": "ram_carrier",
-     "count": 6,
+     "count": 13,
      "groups": 2,
-     "delaySeconds": 15,
-     "follows": "shield_husk"
+     "delaySeconds": 10,
+     "follows": "shield_husk",
+     "secondsApart": 75
     },
     {
      "enemy": "skeleton_catapult",
-     "count": 6,
+     "count": 13,
      "groups": 2,
-     "delaySeconds": 15
+     "delaySeconds": 15,
+     "secondsApart": 75
     },
     {
      "enemy": "exploder",
-     "count": 14,
+     "count": 33,
      "groups": 2,
-     "delaySeconds": 20,
-     "follows": "shield_husk"
+     "delaySeconds": 10,
+     "follows": "shield_husk",
+     "secondsApart": 75
     },
     {
      "enemy": "carrion_kite",
-     "count": 8,
+     "count": 20,
      "groups": 2,
-     "delaySeconds": 10
+     "delaySeconds": 10,
+     "secondsApart": 75
     },
     {
      "enemy": "skull_colossus",

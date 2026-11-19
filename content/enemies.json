@@ -90,11 +90,11 @@
     "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner", "prefers": ["ballista_mast"], "range": 10, "shootsOverWalls": true, "fireArrowEverySeconds": 5, "fireArrowDamage": 15, "wallDamageScale": 0.25
   },
   "shield_husk": {
-    "displayName": "Shield husk", "what": "An armoured brute with a big shield that breaks walls.", "special": "It raises a see through dome that keeps tower shots off up to 8 monsters inside; only ballista bolts go through. Its shield stops most arrows from the front; fire burns the shield and the dome falls with it.", "plural": "shield husks",
+    "displayName": "Shield husk", "what": "An armoured brute with a big shield that breaks walls.", "special": "It raises a see through dome that keeps tower shots off up to 10 monsters inside; only ballista bolts go through. Its shield stops most arrows from the front; fire burns the shield and the dome falls with it.", "plural": "shield husks",
     "behaviour": "breaker", "class": "shielded", "colour": "#5f8fb8", "specialName": "Shield dome", "counter": "Ballistas, the only bolts that pierce the dome; fire burns the shield", "beats": "Arrow and volley towers", "ring": 2, "wallDamageScale": 1.5, "hp": 400, "speed": 1.4, "size": 1.5, "range": 0.25, "noStagger": true, "damage": 20, "attacksPerSecond": 0.5, "windupSeconds": 0.5,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
     "shield": {"arcDegrees": 180, "blocks": ["physical", "pierce"], "frontTakes": 0.25, "backTakes": 1.5}, "shieldBurns": true,
-    "domeRadiusTiles": 2.5, "domeCapacity": 8, "domeGatherTiles": 6
+    "domeRadiusTiles": 3.2, "domeCapacity": 10, "domeGatherTiles": 7
   },
   "ram_carrier": {
     "displayName": "Ram carrier", "what": "Two brutes behind a shield carry a log ram straight at your walls and gates.", "special": "Its ram breaks stone and ironbound walls three times as fast; its shield stops most arrows from the front. Kill it before it reaches the wall: ballistas, catapults, and stakes while it winds up.", "plural": "ram carriers",

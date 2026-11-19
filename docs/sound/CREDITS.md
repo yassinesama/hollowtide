@@ -177,3 +177,13 @@ Candidates on /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide
 - US National Park Service, wolf howl recorded at Denali, public domain: https://www.nps.gov/subjects/sound/sounds-wolf.htm (file https://www.nps.gov/nps-audiovideo/legacy/mp3/nri/avElement/nri-WolfDENA.mp3 )
 - US Fish and Wildlife Service, Wolf howls, public domain: https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg
 - Pick 2 is made from numbers in build_wolf_howl.py, nothing to credit.
+
+## New monster sounds (19 Nov 2026)
+
+On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/new-monsters.html (made by build_new_monsters.py). All CC0, no credit needed. In the game as tnt_laugh (pick L0 until Yassine picks) and tnt_blast_1 and 2; the ram, catapult, dome and pile clips are made from clips already in the game and from numbers.
+
+- fvcalderan, Tiny creatures sounds (laugh), CC0: https://opengameart.org/content/tiny-creatures-sounds
+- AntumDeluge, Witch cackle, CC0: https://opengameart.org/content/witch-cackle
+- Nocturnal_Vanguard, Evil cackle laugh 2, CC0: https://opengameart.org/content/evil-cackle-laugh-2
+- rubberduck, 25 CC0 bang and firework sfx (cannon_02, bang_06, bang_09), CC0: https://opengameart.org/content/25-cc0-bang-firework-sfx
+- qubodup, Synthesized explosion, CC0: https://opengameart.org/content/synthesized-explosion

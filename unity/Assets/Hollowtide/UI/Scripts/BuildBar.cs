@@ -438,7 +438,7 @@ namespace Hollowtide.UI
             if (!Root.gameObject.activeInHierarchy) hovered = null;
             var tip = hovered ?? forcedTip;
             // With the list open the card follows the list's rows and stays beside it.
-            var tipRow = listFor != null ? listHover : hovered != null ? hovered.row : forcedRow ?? forcedTip?.row;
+            var tipRow = listFor != null ? listHover ?? forcedRow : hovered != null ? hovered.row : forcedRow ?? forcedTip?.row;
             if (tipRow == null) { card.Hide(); return; }
             var words = new StringBuilder(tipRow.hint);
             foreach (var (ring, line) in tipRow.ringHints) if (ring <= catalog.maxRing) words.Append(' ').Append(line);

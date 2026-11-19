@@ -603,6 +603,33 @@ namespace Hollowtide.UI.Test
             Application.Quit();
         }
 
+        // Two words that sit on each other inside these panels (the bar, its list, the hover card) go to ui-overlaps.txt.
+        void TextsTouch(string dir, string shot, params string[] roots)
+        {
+            var found = new System.Text.StringBuilder();
+            var texts = new System.Collections.Generic.List<UnityEngine.UI.Text>();
+            foreach (var t in ui.GetComponentsInChildren<UnityEngine.UI.Text>(false))
+            {
+                if (!t.enabled || string.IsNullOrEmpty(t.text) || t.color.a < 0.1f) continue;
+                var p = t.transform;
+                while (p != null && System.Array.IndexOf(roots, p.name) < 0) p = p.parent;
+                if (p != null) texts.Add(t);
+            }
+            for (int i = 0; i < texts.Count; i++)
+                for (int j = i + 1; j < texts.Count; j++)
+                {
+                    var a = GlyphRect(texts[i]); var b = GlyphRect(texts[j]);
+                    float w = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin);
+                    float h = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
+                    if (w > 2f && h > 2f)
+                        found.Append(shot).Append(": text '").Append(Short(texts[i].text)).Append("' over text '").Append(Short(texts[j].text)).Append("'\n");
+                }
+            if (found.Length == 0) return;
+            System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), found.ToString());
+            Debug.LogWarning("ui overlap:\n" + found);
+        }
+        static string Short(string s) => s.Length > 40 ? s.Substring(0, 40) : s;
+
         IEnumerator Shots()
         {
             var dir = System.Environment.GetEnvironmentVariable("UI_SHOTS_DIR");
@@ -669,6 +696,22 @@ namespace Hollowtide.UI.Test
             yield return Frames(2);
             yield return Shot(dir, "ui-01c-tools-list.png");
             ui.CloseBarList();
+
+            // 1g. Every group's list with its first member's hover card (19 Nov, Yassine: "too much text overlaps"): pictures and
+            // names only, the price only on the card. Any two words of the bar, the list or the card that touch are written down.
+            foreach (var g in ui.Catalog.groups)
+            {
+                var kinds = ui.Catalog.MemberKinds(g);
+                if (kinds.Count == 0) continue;
+                ui.ShowBarList(kinds[0]);
+                ui.ForceTooltip(kinds[0]);
+                yield return Frames(2);
+                TextsTouch(dir, "ui-01g-bar-" + g.ToLowerInvariant() + ".png", "BuildBar", "GroupList", "Tooltip");
+                yield return Shot(dir, "ui-01g-bar-" + g.ToLowerInvariant() + ".png");
+                ui.ForceTooltip(null);
+                ui.CloseBarList();
+            }
+            yield return Frames(2);
 
             // 1e. The Belts list (Belt and Junction only) and the junction ghost on the belt at x 13: the
             // one unit square, in from upstream, out downstream, dim on the two free sides.

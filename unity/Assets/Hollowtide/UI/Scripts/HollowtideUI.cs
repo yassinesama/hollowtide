@@ -1262,7 +1262,9 @@ namespace Hollowtide.UI
                 System.IO.Directory.CreateDirectory(dir);
                 string file = System.IO.Path.Combine(dir, "hollowtide-" + System.DateTime.Now.ToString("yyyy-MM-dd-HH-mm-ss") + ".png");
                 ScreenCapture.CaptureScreenshot(file);
-                Debug.Log("[ui] screenshot " + file);
+                var cam = Cam;
+                string pose = Game?.CameraPose ?? (cam != null ? "camera at " + cam.transform.position.ToString("F1") + ", angles " + cam.transform.eulerAngles.ToString("F1") : "camera unknown");
+                Debug.Log("[ui] screenshot " + file + "  " + pose);   // the pose too, so a picture can be taken again from his spot
                 ToastFrame();
                 toast.text = "Saved";
                 toastShowAt = Time.unscaledTime + 0.15f;   // after the capture, so the toast is not in the picture

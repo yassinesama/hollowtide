@@ -116,8 +116,9 @@ namespace Hollowtide.World
                     // peaks; an edge block draws nothing of its own, the low apron under it covers its cells (no ring, no columns).
                     // design 17:05 (the flat apron read as a grey rectangle on the grass): an edge block is a low step of the mountain's own
                     // faceted rock, about a metre tall, so the foot climbs in steps to the body; no columns, no rectangle.
-                    if (inner) Lay(rng.NextDouble() < 0.5 ? 0 : 1, bc, px, py, turn);
-                    else Lay(rng.NextDouble() < 0.5 ? 0 : 1, bc, px, py, turn, 1.1f);
+                    // 19 Nov 19:20 (design, from the road picture: "a ring of small rounded grey lumps ... the rubble he asked three
+                    // times to remove"): no block model of its own, inner or edge; the flat rock floor covers every rock cell and only the
+                    // big peaks (6 m and up) stand on it. Nothing grey under 4 m.
                     var at = WorldKit.ToWorld(px, py);
                     // From just behind the valley's edge, one peak on a staggered grid of three blocks,
                     // climbing toward the spine. Its footprint stays inside the ridge: 1.5 blocks each way.
@@ -152,7 +153,8 @@ namespace Hollowtide.World
             Blocked = (cx, cy) => BlockRock(cx - cx % step, cy - cy % step);
             BuildRockMass(map, mat);
             SmallRocksDrawn = 0;
-            foreach (var r in rocks) { var b = rockBatches[r.Look].Mesh != null ? rockBatches[r.Look].Mesh.bounds.size : Vector3.zero; var s = r.Place.lossyScale; if (r.Look == 2) SmallRocksDrawn++; }   // the small boulder model (19 Nov: the mountain's own 2 m blocks are its accepted body)
+            // Every rock model counted by its drawn footprint (19:20: the 1.1 m steps passed a check that only counted the boulder model).
+            foreach (var r in rocks) { var b = rockBatches[r.Look].Mesh != null ? rockBatches[r.Look].Mesh.bounds.size : Vector3.zero; var s = r.Place.lossyScale; if (Mathf.Max(Mathf.Abs(b.x * s.x), Mathf.Abs(b.z * s.z)) < 4f) SmallRocksDrawn++; }   // the small boulder model (19 Nov: the mountain's own 2 m blocks are its accepted body)
             Debug.Log($"rocks: {rocks.Count} laid, {edgeRocks} small edge rocks, {PartialRockCells} rock cells in partial blocks left undrawn (for content to open)");
             BuildRockTops(map);
         }
@@ -178,7 +180,7 @@ namespace Hollowtide.World
                 for (int x = 0; x < w; x++)
                 {
                     if (!Rock(x, y)) continue;
-                    if (Blocked != null && Blocked(x, y)) continue;   // under a block's own rock: no apron
+
                     float x0 = map.GridOriginX + x * c, y0 = map.GridOriginY + y * c, x1 = x0 + c, y1 = y0 + c;
                     // On its own cell's ground (16:58 rockcells: in a low hollow the apron at height 0 was under the ground).
                     float g = Ground.SimHeight(map, x0 + c * 0.5f, y0 + c * 0.5f), H = g + MassHeight;

@@ -444,6 +444,8 @@ namespace Hollowtide.Bridge
         // Weapon faces the target (sim 703b335): units: the enemy id aimed at (0 none) and this tick's move as a unit vector (0, 0
         // standing); enemies: the walk heading as a unit vector, which can differ from Facing while turning to strike.
         public readonly int[] AimId;
+        /// <summary>19 Nov night (ui's bat alert): enemies: the building or unit id it has picked to go for, set the tick it picks (a saboteur bat: its least guarded building) and kept till it changes its mind (rechecked each second); 0 while it walks the road. Units 0.</summary>
+        public readonly int[] Chase;
         public readonly float[] MoveX, MoveY, HeadX, HeadY;
         // Units: the "Focus first" rule word (sim 6baec9d, FocusOf), null none. Enemies null.
         public readonly string[] Focus;
@@ -455,7 +457,7 @@ namespace Hollowtide.Bridge
             Alive = new bool[cap]; Generation = new int[cap]; Kind = new int[cap];
             X = new float[cap]; Y = new float[cap]; Facing = new float[cap]; Hp01 = new float[cap]; MaxHp = new float[cap];
             State = new byte[cap]; Effects = new byte[cap]; Rule = new byte[cap];
-            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap]; ShieldGone = new bool[cap]; ShelterOf = new int[cap]; PileRow = new int[cap]; Climbing = new bool[cap]; HomeRadius = new float[cap]; Gathering = new bool[cap]; Healing = new bool[cap]; Focus = new string[cap]; Idle = new byte[cap]; Standing = new bool[cap]; Form = new byte[cap]; Size = new float[cap]; Range = new float[cap]; AimId = new int[cap]; MoveX = new float[cap]; MoveY = new float[cap]; HeadX = new float[cap]; HeadY = new float[cap];
+            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap]; ShieldGone = new bool[cap]; ShelterOf = new int[cap]; PileRow = new int[cap]; Climbing = new bool[cap]; HomeRadius = new float[cap]; Gathering = new bool[cap]; Healing = new bool[cap]; Focus = new string[cap]; Idle = new byte[cap]; Standing = new bool[cap]; Form = new byte[cap]; Size = new float[cap]; Range = new float[cap]; AimId = new int[cap]; Chase = new int[cap]; MoveX = new float[cap]; MoveY = new float[cap]; HeadX = new float[cap]; HeadY = new float[cap];
         }
 
         public int Capacity => Alive.Length;

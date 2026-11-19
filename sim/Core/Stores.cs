@@ -155,6 +155,8 @@ namespace Hollowtide.Core
         public ReadOnlySpan<byte> EffectBits => effects;
         /// <summary>What it is attacking now (a wall, a building, a unit) or 0.</summary>
         public ReadOnlySpan<int> TargetId => targetId;
+        /// <summary>19 Nov night (ui's bat alert): the building or unit it has picked to go for (a flyer's least guarded building), from the tick it picks; 0 on the road.</summary>
+        public ReadOnlySpan<int> ChaseId => chaseId;
         /// <summary>12 Nov, for the screen: the way it is walking (a unit vector), which can differ from Facing while it turns to strike.</summary>
         public ReadOnlySpan<float> HeadX => headX;
         public ReadOnlySpan<float> HeadY => headY;

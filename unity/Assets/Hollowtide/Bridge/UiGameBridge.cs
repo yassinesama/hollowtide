@@ -1447,8 +1447,8 @@ namespace Hollowtide.Bridge
             {
                 var s = runner.Cur;
                 if (s == null || s.ChecklistCount <= 0) return null;
-                if (ReferenceEquals(s, dayChecksFrom)) return dayChecks;   // made once per snapshot, not per read
-                dayChecksFrom = s;
+                if (s.Tick == dayChecksTick && dayChecks.Count > 0) return dayChecks;   // made once per tick, not per read (snapshots are reused objects)
+                dayChecksTick = s.Tick;
                 var sim = runner.Sim;
                 dayChecks.Clear();
                 for (int i = 0; i < s.ChecklistCount && i < RenderSnapshot.MaxChecklist; i++)
@@ -1464,7 +1464,7 @@ namespace Hollowtide.Bridge
                 return dayChecks;
             }
         }
-        readonly List<UiCheck> dayChecks = new List<UiCheck>(); object dayChecksFrom;
+        readonly List<UiCheck> dayChecks = new List<UiCheck>(); int dayChecksTick = -1;
 
         // The boss coming tonight (its enemy kind id) from the dusk before until dawn, null when none (sim's snapshot BossComingName).
         public string BossComing => bossComing;

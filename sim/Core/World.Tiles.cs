@@ -924,7 +924,8 @@ namespace Hollowtide.Core
                         CrossRefused = c;
                         return "no_cross";
                     }
-                    if (last && !TakesOn(buildingAt[c] - 1, Opposite(arriving))) return "no_input";
+                    if (last && !TakesOn(buildingAt[c] - 1, Opposite(arriving)))
+                        return Rules >= RulesMakerSides && GivesOn(buildingAt[c] - 1, Opposite(arriving)) ? "into_out_side" : "no_input";   // rules 78: brought into the side it gives on
                     // A maker gives only at its front (8 Nov). One that gives nothing may still start a belt, simply not linked (4 Nov).
                     if (first && !last && GivesOutput(Buildings.items[buildingAt[c] - 1].Kind) && !GivesOn(buildingAt[c] - 1, walkOuts[0])) return "no_output";
                     continue;
@@ -1533,7 +1534,7 @@ namespace Hollowtide.Core
             notTaken = -1;
             var k = Tables.Buildings[kind];
             string crosses = "belt_crosses_" + k.Name;
-            int ins = Sides.Rotate(InSidesFor(k), rotation), outs = Sides.Rotate(OutSidesFor(k), rotation);
+            int ins = Sides.Rotate(InSidesFor(k, Rules), rotation), outs = Sides.Rotate(OutSidesFor(k), rotation);
             FootprintCells(kind, pos, out int x0, out int y0, out int x1, out int y1);
             bool Inside(int cell) { int x = cell % Grid.Width, y = cell / Grid.Width; return x >= x0 && x <= x1 && y >= y0 && y <= y1; }
             bool entered = false;

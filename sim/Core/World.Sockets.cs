@@ -39,15 +39,21 @@ namespace Hollowtide.Core
         }
 
         /// <summary>The input sides of a kind at rotation 0, with the role's default when content gives none.</summary>
-        public int InSidesOf(int kind) => InSidesFor(Tables.Buildings[kind]);
+        public int InSidesOf(int kind) => InSidesFor(Tables.Buildings[kind], Rules);
 
         /// <summary>The output sides of a kind at rotation 0, with the role's default when content gives none.</summary>
         public int OutSidesOf(int kind) => OutSidesFor(Tables.Buildings[kind]);
 
-        /// <summary>The input sides of a kind at rotation 0, with the role's default when content gives none. Pure: the row alone.</summary>
-        public static int InSidesFor(BuildingKind k)
+        /// <summary>
+        /// The input sides of a kind at rotation 0, with the role's default when content gives none. Pure: the row and the rules alone.
+        /// 19 Nov night, rules 78 (Yassine accepted design's pick: "one fixed output side, the front; the other three all take inputs"): a maker
+        /// with its out sides set takes on every other side, whatever its "in" says, so a one input maker takes its belt on any of three sides
+        /// and a two or three input one a belt per side.
+        /// </summary>
+        public static int InSidesFor(BuildingKind k, int rules = RulesNow)
         {
             if (k.Role == BuildingRole.Merge) return Sides.All;
+            if (rules >= RulesMakerSides && k.Role == BuildingRole.Refiner && k.OutSides > 0) return Sides.All & ~k.OutSides;
             if (k.InSides >= 0) return k.InSides;
             switch (k.Role)
             {

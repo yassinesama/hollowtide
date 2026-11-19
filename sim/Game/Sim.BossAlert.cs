@@ -17,9 +17,10 @@ namespace Hollowtide.Game
             if (World.Rules < World.RulesBossAlert || tutorial != null) return;
             int night = ComingNight();
             if (night <= 0) return;
-            ComingWave(night, out int boss);
+            var rows = ComingWave(night, out int boss);
             var told = new List<int>(2);
             if (boss >= 0) TellBoss(boss, night, told);
+            foreach (var r in rows) if (r.Count > 0 && r.Enemy >= 0 && r.Enemy < Content.Tables.Enemies.Count && Content.Tables.Enemies[r.Enemy].Boss) TellBoss(r.Enemy, night, told);   // a boss kind in the night's own rows (DebugSetNextNight, a map's rows)
             BossesOf(night, BossScratch);
             foreach (var (enemy, _, _) in BossScratch) TellBoss(enemy, night, told);
         }

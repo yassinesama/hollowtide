@@ -174,7 +174,8 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_junction_feeds_a_touching_maker_at_its_back_and_not_at_its_side()
         {
-            foreach (var (rotation, feeds) in new[] { (90, true), (0, false) })                  // turned 90 its back is east, on the junction
+            // turned 90 its back is east, on the junction; rules 78: at 0 that east side takes too; at 270 east is its front and never takes
+            foreach (var (rotation, feeds) in new[] { (90, true), (0, true), (270, false) })
             {
                 var sim = Rich();
                 var mill = sim.Apply(new PlaceBuilding("sawmill", G.Foot(3, 3, 3), rotation));

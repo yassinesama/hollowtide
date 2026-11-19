@@ -21,11 +21,11 @@ namespace Hollowtide.Sim.Tests.Game
         static readonly Vec2 Mill = T(7, 6);
         const int Second = 20;
 
-        static Hollowtide.Game.Sim Rich()
+        static Hollowtide.Game.Sim Rich(int rules = World.RulesNow)
         {
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            return G.Rich(5, map: map);
+            return G.Rich(5, map: map, rules: rules);
         }
 
         static int Sawmill(Hollowtide.Game.Sim sim, int rotation = 0)
@@ -111,7 +111,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Only_the_back_takes_a_belt_into_the_side_is_refused()
         {
-            var sim = Rich();
+            var sim = Rich(World.RulesMakerSides - 1);   // before rules 78 (three sides take since)
             int mill = Sawmill(sim, 270);
             int west = Lay(sim, T(2, 6), T(5, 6));
             Assert.Equal("no_input", sim.Check(new PlaceBelt(L(T(7, 1), T(7, 5)))).Reason);     // into its south side
@@ -152,12 +152,22 @@ namespace Hollowtide.Sim.Tests.Game
         {
             foreach (int rotation in new[] { 0, 90, 180, 270 })
             {
-                var sim = Rich();
+                var sim = Rich(World.RulesMakerSides - 1);
                 Sawmill(sim, rotation);
                 var feed = sim.Check(new PlaceBelt(L(T(2, 6), T(6, 6))));                     // ends in its west side
                 var take = sim.Check(new PlaceBelt(L(T(8, 6), T(12, 6))));
                 Assert.Equal(rotation == 270, feed.Ok);                                           // west is its back only at 270
                 Assert.Equal(rotation == 270, take.Ok);                                           // east is its front only at 270
+            }
+            // rules 78: every side but the front takes; the front (west at 90) refuses a belt brought in
+            foreach (int rotation in new[] { 0, 90, 180, 270 })
+            {
+                var sim = Rich();
+                Sawmill(sim, rotation);
+                var feed = sim.Check(new PlaceBelt(L(T(2, 6), T(6, 6))));
+                var take = sim.Check(new PlaceBelt(L(T(8, 6), T(12, 6))));
+                if (rotation == 90) Assert.Equal("into_out_side", feed.Reason); else Assert.True(feed.Ok, $"feed at {rotation}");
+                Assert.Equal(rotation == 270, take.Ok);
             }
         }
 

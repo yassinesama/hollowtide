@@ -82,5 +82,21 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.DoesNotContain(ev, e => e.Type == (int)EventType.BossComing);
             Assert.Equal(-1, sim.State.Clock.BossComing);
         }
+
+        /// <summary>World's scene (19 Nov night): a boss put in the night's rows by DebugSetNextNight, then DebugSetPhase dusk, is told too.</summary>
+        [Fact]
+        public void A_boss_in_the_nights_rows_is_told_at_a_debug_dusk()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true, FireCannotGoOut = true });
+            Assert.True(sim.Apply(new DebugSetNextNight("bone_hound", 1)).Ok);
+            var ev = new List<SimEvent>();
+            ev.AddRange(G.Run(sim, 2));
+            Assert.True(sim.Apply(new DebugSetPhase("dusk")).Ok);
+            ev.AddRange(G.Run(sim, 2));
+            var told = ev.Where(e => e.Type == (int)EventType.BossComing).ToList();
+            Assert.Single(told);
+            Assert.Equal(sim.Content.Tables.FindEnemy("bone_hound"), told[0].Kind);
+            Assert.Equal(told[0].Kind, sim.State.Clock.BossComing);
+        }
     }
 }

@@ -307,13 +307,13 @@ namespace Hollowtide.Sim.Tests.Game
             var outR = sim.RouteOut(saw.Id, T(10, 1));
             Assert.True(outR.Ok, outR.Reason);
             Assert.True(sim.Apply(new PlaceBelt(outR.Points.ToList())).Ok);
-            var inR = sim.RouteIn(T(2, 12), saw.Id);                                            // takes north
+            var inR = sim.RouteIn(T(2, 12), saw.Id);                                            // takes north, east or west (rules 78)
             Assert.True(inR.Ok, inR.Reason);
             Assert.True(sim.Apply(new PlaceBelt(inR.Points.ToList())).Ok);
             G.Run(sim, 2);
             var links = sim.BuildingLinks(saw.Id).ToList();
             Assert.Contains(links, l => l.Out && l.Side == 2);
-            Assert.Contains(links, l => !l.Out && l.Side == 0);
+            Assert.Contains(links, l => !l.Out && l.Side != 2);
         }
 
         [Fact]

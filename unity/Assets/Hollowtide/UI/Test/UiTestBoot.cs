@@ -268,6 +268,41 @@ namespace Hollowtide.UI.Test
             Debug.Log("ui shot: focus lit " + ui.FocusLit + ", unit focus " + s.units[0].focus);
             yield return Shot(dir, "ui-20o-focus-first.png");
 
+            // 20o2. ONE focus row (19 Nov, Yassine, "again"): one arrow tower's card, a box of 3 towers, a mixed box and the hero
+            // all show the same slots in the same order with the same pictures.
+            {
+                var focusWrong = new System.Text.StringBuilder();
+                var towers = s.buildings.FindAll(b => !b.wrecked && ui.Catalog.Row(b.kind) != null && ui.Catalog.Row(b.kind).isTower);
+                string cardKeys = null;
+                if (towers.Count > 0)
+                {
+                    ui.ClearPicks(); ui.Select(towers[0].id);
+                    yield return Frames(3);
+                    cardKeys = ui.CardFocusPictures;
+                    yield return Shot(dir, "ui-20o2-focus-one-tower.png");
+                }
+                void Same(string what, string keys) { if (cardKeys != null && keys != cardKeys) focusWrong.Append("ui-20o2 focus: " + what + " shows other focus pictures than one tower's card\n"); }
+                if (towers.Count >= 3)
+                {
+                    ui.ClearPicks(); ui.GroupOf(towers.GetRange(0, 3).ConvertAll(b => b.id));
+                    yield return Frames(3);
+                    Same("a box of 3 towers", ui.FocusRowPictures);
+                    yield return Shot(dir, "ui-20o3-focus-three-towers.png");
+                }
+                var mixedIds = towers.ConvertAll(b => b.id);
+                foreach (var b in s.buildings) if (!b.wrecked && !mixedIds.Contains(b.id) && mixedIds.Count < 6) mixedIds.Add(b.id);
+                ui.ClearPicks(); ui.GroupOf(mixedIds);
+                yield return Frames(3);
+                Same("a mixed box", ui.FocusRowPictures);
+                yield return Shot(dir, "ui-20o4-focus-mixed-box.png");
+                ui.ClearPicks();
+                yield return Frames(3);
+                Same("the hero", ui.FocusRowPictures);
+                yield return Shot(dir, "ui-20o5-focus-hero.png");
+                Debug.Log("ui shot: focus pictures, card '" + cardKeys + "', hero row '" + ui.FocusRowPictures + "'");
+                if (focusWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), focusWrong.ToString());
+            }
+
             // 20p. A click on an enemy with nothing selected opens its card.
             ui.Select(0);
             ui.ClearPicks();   // the hero picked by 20h2 lets go (Escape would open the pause menu)

@@ -76,6 +76,30 @@ namespace Hollowtide.UI
             return -1;
         }
 
+        // ONE focus row in the whole game (19 Nov, Yassine, "again": the group and the tower showed different lists and pictures):
+        // every selection (one tower, a box of towers, a mixed box, a unit, units, the hero) shows TowerRow, in its order.
+        // A holder with no target rule (the hero) takes the rule slots that have a word of the same meaning; Strongest and
+        // Furthest along apply only to those with a target rule.
+        public static string HeroWord(int slot)
+        {
+            if (slot < 0 || slot >= TowerRow.Length) return null;
+            var (rule, focus) = TowerRow[slot];
+            if (focus != null) return focus;
+            return rule == 4 ? "nearest" : rule == 2 ? "lowest_hp" : rule == 3 ? "flyers" : null;
+        }
+
+        // The slot a holder lights: a tower or unit by its rule and focus, the hero (no rule) by its focus only.
+        public static int SlotOf(bool hasRule, int targetRule, string focus) => hasRule ? TowerLit(targetRule, focus) : string.IsNullOrEmpty(focus) ? -1 : TowerLit(int.MinValue, focus);
+
+        // The slot they all share, or -1 (mixed: they differ).
+        public static int CommonSlot(IList<int> slots, out bool mixed)
+        {
+            mixed = false;
+            if (slots == null || slots.Count == 0) return -1;
+            for (int i = 1; i < slots.Count; i++) if (slots[i] != slots[0]) { mixed = true; return -1; }
+            return slots[0];
+        }
+
         static string Norm(string w) => string.IsNullOrEmpty(w) ? null : w;
     }
 }

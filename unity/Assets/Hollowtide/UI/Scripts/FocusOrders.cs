@@ -22,16 +22,36 @@ namespace Hollowtide.UI
         public int EnemyCardId => enemyCard != null ? enemyCard.EnemyId : 0;
         public string EnemyChipWords => enemyCard != null ? enemyCard.ChipWords : "";   // shots
         public string FocusLit => focusRow != null && focusRow.Shown ? focusRow.Lit ?? "none" : null;
+        public string FocusRowPictures => focusRow != null && focusRow.Shown ? focusRow.PictureKeys : null;   // shots: the row's pictures
         string FocusTip => focusRow != null ? focusRow.HoverTip : null;
 
         void MakeFocusParts()
         {
             if (focusRow != null) return;
-            focusRow = new FocusRow(safeRoot, word =>
+            focusRow = new FocusRow(safeRoot, slot =>
             {
-                var cmd = new SetFocus { rule = FocusPlan.Click(focusRow.Lit, word) };
-                cmd.ids.AddRange(focusIds);
-                if (cmd.ids.Count > 0) Send(cmd);
+                // A slot means the same for everyone it fits (19 Nov): a target rule for towers and units (it clears their focus word,
+                // as on the card), the word of the same meaning for the hero; a focus word for all. The lit word clears.
+                var s = Game.State;
+                var (ri, word) = FocusPlan.TowerRow[slot];
+                bool again = slot == focusRow.LitSlot;
+                var withRule = focusIds.FindAll(id => id != s.hero.id);
+                bool heroIn = focusIds.Contains(s.hero.id) && s.hero.id != 0;
+                if (ri >= 0)
+                {
+                    foreach (var id in withRule) Send(new SetTargetRule { id = id, rule = (UiTargetRule)ri });
+                    var clear = new SetFocus { rule = null };
+                    foreach (var id in withRule) if (!string.IsNullOrEmpty(FocusOf(s, id))) clear.ids.Add(id);
+                    if (clear.ids.Count > 0) Send(clear);
+                    string hw = FocusPlan.HeroWord(slot);
+                    if (heroIn && hw != null) { var hc = new SetFocus { rule = again ? null : hw }; hc.ids.Add(s.hero.id); Send(hc); }
+                }
+                else
+                {
+                    var cmd = new SetFocus { rule = again ? null : word };
+                    cmd.ids.AddRange(focusIds);
+                    if (cmd.ids.Count > 0) Send(cmd);
+                }
             });
             enemyCard = new EnemyCardPanel(statsCard.Card, Catalog);
             enemyCard.OnAttack = enemyId =>
@@ -56,6 +76,16 @@ namespace Hollowtide.UI
             enemyCard.Open(enemyId);
         }
 
+        readonly List<int> slotsSeen = new List<int>();
+        // The slot one holder lights: a tower or unit by its rule and focus word, the hero by its word.
+        int SlotOf(UiState s, int id)
+        {
+            if (id != 0 && id == s.hero.id) return FocusPlan.SlotOf(false, 0, s.hero.focus);
+            for (int i = 0; i < s.unitCount; i++) if (s.units[i].id == id) return FocusPlan.SlotOf(true, (int)s.units[i].targetRule, s.units[i].focus);
+            var b = s.buildings.Find(x => x.id == id);
+            return b != null ? FocusPlan.SlotOf(true, (int)b.targetRule, b.focus) : -1;
+        }
+
         // The current focus of one holder: the hero, a unit or a tower.
         string FocusOf(UiState s, int id)
         {
@@ -73,9 +103,9 @@ namespace Hollowtide.UI
             focusIds.Clear();
             if (!ended && !enemyCard.Shown) focusIds.AddRange(OrderPlan.AttackIds(Selected(s, true), s.hero.id, IsTower));
             else if (!ended && !s.hero.dead && s.hero.id != 0) focusIds.Add(s.hero.id);
-            focusSeen.Clear();
-            foreach (var id in focusIds) focusSeen.Add(FocusOf(s, id));
-            var lit = FocusPlan.Common(focusSeen, out bool mixed);
+            slotsSeen.Clear();
+            foreach (var id in focusIds) slotsSeen.Add(SlotOf(s, id));
+            var lit = FocusPlan.CommonSlot(slotsSeen, out bool mixed);
             RectTransform under = group.Active ? group.Root : statsCard.ThingOpen ? statsCard.Card.Root : selection.SelectedId != 0 ? selection.Root : hero.Panel;
             float top = under != null && under.gameObject.activeInHierarchy ? under.anchoredPosition.y + under.sizeDelta.y : bar.Root.sizeDelta.y + 14f;
             // A lone tower or unit carries its row on the one card (design, 11 Nov; units 19 Nov): no second row here.
@@ -98,11 +128,39 @@ namespace Hollowtide.UI
         }
     }
 
-    // The row of five focus buttons.
+    // The one focus row's pictures and tips (19 Nov: ONE list and ONE picture per focus in the whole game). The tower card's
+    // Focus first section and the row over a group, units or the hero both draw from here.
+    public static class FocusSlots
+    {
+        public static int Count => FocusPlan.TowerRow.Length;
+        public static void Picture(Transform t, int slot)
+        {
+            var (ri, word) = FocusPlan.TowerRow[slot];
+            if (ri >= 0) StatsCard.RulePicture(t, (UiTargetRule)ri); else StatsCard.FocusPicture(t, word);
+        }
+        public static string Tip(int slot)
+        {
+            var (ri, word) = FocusPlan.TowerRow[slot];
+            return ri >= 0 && ri < CardPlan.RuleTips.Length ? CardPlan.RuleTips[ri] : FocusPlan.Label(word) + ": " + FocusPlan.Tip(word);
+        }
+        public static string Name(int slot) { var (ri, word) = FocusPlan.TowerRow[slot]; return ri >= 0 ? "rule pic " + ri : "focus " + word; }
+        // Shots: what a slot's picture is, so two rows can be compared.
+        public static string PictureKey(Transform slotRoot)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var img in slotRoot.GetComponentsInChildren<Image>(true)) if (img.transform != slotRoot && img.name != "ring" && img.name != "fill") sb.Append(img.name).Append(':').Append(img.sprite != null ? img.sprite.name : "-").Append(' ');
+            return sb.ToString();
+        }
+    }
+
+    // The row of focus buttons over a group, units or the hero: the tower card's row, the same slots, order and pictures.
     public class FocusRow
     {
         readonly RectTransform root;
-        readonly Image[] frames = new Image[FocusPlan.Words.Length];
+        readonly Image[] frames = new Image[FocusSlots.Count];
+        readonly RectTransform[] slotRects = new RectTransform[FocusSlots.Count];
+        public int LitSlot { get; private set; } = -1;
+        public string PictureKeys { get { var sb = new System.Text.StringBuilder(); foreach (var r in slotRects) sb.Append(FocusSlots.PictureKey(r)).Append('|'); return sb.ToString(); } }   // shots
         readonly Text caption;
         public string Lit { get; private set; }
         public bool Shown => root.gameObject.activeSelf;
@@ -111,7 +169,6 @@ namespace Hollowtide.UI
         // The middle of the row's top edge in screen pixels, for a guided arrow (17 Nov, content's "towerFocus" step).
         public Vector2? TopMiddle { get { if (!Shown) return null; var r = Spotlight.ScreenRect(root); return new Vector2(r.center.x, r.yMax); } }
 
-        readonly Image[] pictures = new Image[FocusPlan.Words.Length];
 
         // The picture of a focus choice: a target for the nearest, the kind it means for the others, a near empty heart for the weakest.
         // One set for a group and a single tower (18 Nov, Yassine: the icons differed): StatsCard draws these too.
@@ -125,27 +182,33 @@ namespace Hollowtide.UI
             return (UiIcons.Group.Controls, word == "lowest_hp" ? "weakest" : "nearest");
         }
 
-        public FocusRow(Transform parent, System.Action<string> onWord)
+        const float S = 26f;
+        public FocusRow(Transform parent, System.Action<int> onSlot)
         {
             var panel = UiKit.Framed("FocusRow", parent, UiKit.Panel);
             panel.raycastTarget = true;
             // Small and tight to the card under it (19 Nov, Yassine: "the what to attack first also being smaller").
-            root = panel.rectTransform.Place(Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(8, 0), new Vector2(178, 42));
+            int n = FocusSlots.Count;
+            root = panel.rectTransform.Place(Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(8, 0), new Vector2(12 + n * (S + 4f), 46));
             caption = UiKit.Label("caption", panel.transform, "Focus first", 11, UiKit.TextDim, TextAnchor.MiddleLeft, true);
-            caption.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(10, -2), new Vector2(-20, 14));
-            for (int i = 0; i < FocusPlan.Words.Length; i++)
+            caption.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(8, -2), new Vector2(-16, 14));
+            for (int i = 0; i < n; i++)
             {
-                string w = FocusPlan.Words[i];
-                var b = UiKit.Button("focus " + w, panel.transform, FocusPlan.Label(w), 13, () => onWord(w));
-                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8 + i * 33, -16), new Vector2(29, 22));
-                frames[i] = b.GetComponent<Image>();
-                // 16 Nov: a picture per choice, the chosen one in colour with a bright frame, the others greyed; words in the tip.
-                var (g, k) = Picture(w);
-                pictures[i] = UiKit.Picture(b, g, k, 2f);
-                string tip = FocusPlan.Tip(w);
+                int slot = i;
+                var tile = UiLook.MakeTile(panel.transform, S);
+                tile.rect.name = FocusSlots.Name(i);
+                tile.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8 + i * (S + 4f), -16), new Vector2(S, S));
+                tile.pic.gameObject.SetActive(false);
+                var b = tile.rect.gameObject.AddComponent<Button>();
+                b.targetGraphic = tile.fill;
+                tile.fill.raycastTarget = true;
+                b.onClick.AddListener(() => onSlot(slot));
+                FocusSlots.Picture(tile.rect, i);   // the tower card's own picture for this slot
+                frames[i] = tile.ring;
+                slotRects[i] = tile.rect;
                 var trig = b.gameObject.AddComponent<EventTrigger>();
                 var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-                enter.callback.AddListener(_ => HoverTip = FocusPlan.Label(w) + ": " + tip + (Lit == w ? ". Click again to clear" : ""));
+                enter.callback.AddListener(_ => HoverTip = FocusSlots.Tip(slot) + (LitSlot == slot ? ". Click again to clear" : ""));
                 var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
                 exit.callback.AddListener(_ => HoverTip = null);
                 trig.triggers.Add(enter); trig.triggers.Add(exit);
@@ -153,20 +216,16 @@ namespace Hollowtide.UI
             root.gameObject.SetActive(false);
         }
 
-        public void Refresh(bool show, string lit, bool mixed, float bottom)
+        // lit: the slot they all share (-1 none); mixed: they differ.
+        public void Refresh(bool show, int lit, bool mixed, float bottom)
         {
-            Lit = lit;
+            LitSlot = lit;
+            Lit = lit >= 0 ? FocusSlots.Name(lit) : null;
             if (root.gameObject.activeSelf != show) root.gameObject.SetActive(show);
             if (!show) { HoverTip = null; return; }
             root.anchoredPosition = new Vector2(8, bottom);
-            caption.text = mixed ? "Focus first (they differ: a click sets them all)" : lit != null && !System.Array.Exists(FocusPlan.Words, x => x == lit) ? "Focus first: " + FocusPlan.Label(lit) : "Focus first";
-            for (int i = 0; i < frames.Length; i++)
-            {
-                bool on = FocusPlan.Words[i] == lit;
-                frames[i].color = on ? new Color(1f, 0.85f, 0.35f, 1f) : UiKit.TextDim;
-                frames[i].transform.GetChild(0).GetComponent<Image>().color = on ? new Color(0.45f, 0.34f, 0.14f) : UiKit.Panel;
-                pictures[i].color = on ? Color.white : new Color(0.5f, 0.5f, 0.5f, 0.8f);
-            }
+            caption.text = mixed ? "Focus first (they differ: a click sets them all)" : "Focus first";
+            for (int i = 0; i < frames.Length; i++) frames[i].enabled = i == lit;   // the lit one framed in gold, as on the card
         }
     }
 

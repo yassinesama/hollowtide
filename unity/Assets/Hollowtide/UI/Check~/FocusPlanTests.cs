@@ -7,6 +7,32 @@ namespace Hollowtide.UI.Check
     // Focus first and the enemy card (11 Nov).
     public class FocusPlanTests
     {
+        // ONE focus row (19 Nov, Yassine, "again"): the hero lights the same slot a tower lights for the same meaning, and a
+        // rule slot with no word of its meaning (Strongest, Furthest along) is not the hero's.
+        [Fact]
+        public void The_hero_and_a_tower_light_the_same_slot_for_the_same_choice()
+        {
+            for (int slot = 0; slot < FocusPlan.TowerRow.Length; slot++)
+            {
+                var (rule, focus) = FocusPlan.TowerRow[slot];
+                int tower = FocusPlan.SlotOf(true, rule >= 0 ? rule : 0, focus);
+                Assert.Equal(slot, tower);
+                string hw = FocusPlan.HeroWord(slot);
+                if (hw != null) Assert.Equal(slot, FocusPlan.SlotOf(false, 0, hw));
+            }
+            Assert.Null(FocusPlan.HeroWord(1));   // Strongest
+            Assert.Null(FocusPlan.HeroWord(2));   // Furthest along
+        }
+
+        [Fact]
+        public void A_mixed_selection_lights_nothing_and_says_so()
+        {
+            Assert.Equal(4, FocusPlan.CommonSlot(new[] { 4, 4, 4 }, out bool same));
+            Assert.False(same);
+            Assert.Equal(-1, FocusPlan.CommonSlot(new[] { 4, 0 }, out bool mixed));
+            Assert.True(mixed);
+        }
+
         [Fact]
         public void The_row_lights_the_word_they_all_share()
         {

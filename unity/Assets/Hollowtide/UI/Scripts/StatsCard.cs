@@ -56,7 +56,8 @@ namespace Hollowtide.UI
         {
             // Nearest, Weakest and Flyers first wear the focus row's pictures, the same as a group's (18 Nov).
             string same = rule == UiTargetRule.Weakest ? "lowest_hp" : rule == UiTargetRule.FlyersFirst ? "flyers"
-                : rule == UiTargetRule.Strongest || rule == UiTargetRule.ClosestToHearthfire ? null : "nearest";
+                : rule == UiTargetRule.Strongest ? (ContentData.Focus.ContainsKey("strongest") ? "strongest" : null)
+                : rule == UiTargetRule.ClosestToHearthfire ? (ContentData.Focus.ContainsKey("furthest") ? "furthest" : null) : "nearest";
             if (same != null) { FocusPicture(t, same); return; }
             switch (rule)
             {

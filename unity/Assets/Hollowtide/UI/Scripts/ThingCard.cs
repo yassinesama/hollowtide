@@ -52,6 +52,16 @@ namespace Hollowtide.UI
         public System.Action<int, Vector2> OnPick;
         public int ShownId => shownId;
         public RectTransform Root => root;
+        // Shots: the pictures of the Focus first section on show (a tower's or a unit's), to compare with the row's.
+        public string FocusPictures
+        {
+            get
+            {
+                if (actorFocus != null && actorFocus.rect.gameObject.activeInHierarchy) return actorFocus.PictureKeys;
+                if (shown != null) foreach (var sec in shown.sections) if (sec is FocusSection f && f.rect.gameObject.activeInHierarchy) return f.PictureKeys;
+                return null;
+            }
+        }
         // Never over the top strip (19 Nov shots: the ballista with Against and Passive reached past it at 1600x900): a card taller
         // than the room shrinks as a whole, its foot staying docked. room: the height between its foot and the strip, canvas units.
         public void Fit(float room)
@@ -1276,6 +1286,7 @@ namespace Hollowtide.UI
             readonly UiLook.Tile[] tiles = new UiLook.Tile[FocusPlan.TowerRow.Length];
             string shownFocus;
 
+            public string PictureKeys { get { var sb = new System.Text.StringBuilder(); foreach (var t in tiles) sb.Append(FocusSlots.PictureKey(t.rect)).Append('|'); return sb.ToString(); } }   // shots
             public FocusSection(ThingCard card, RectTransform parent)
             {
                 height = 34f + S + 12f;
@@ -1287,7 +1298,7 @@ namespace Hollowtide.UI
                 {
                     var (ri, word) = FocusPlan.TowerRow[i];
                     var tile = UiLook.MakeTile(rect, S);
-                    tile.rect.name = ri >= 0 ? "rule pic " + ri : "focus " + word;   // the shots press them by name
+                    tile.rect.name = FocusSlots.Name(i);   // the shots press them by name
                     tile.rect.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * step, -34), new Vector2(S, S));
                     tile.pic.gameObject.SetActive(false);
                     var btn = tile.rect.gameObject.AddComponent<Button>();
@@ -1298,14 +1309,16 @@ namespace Hollowtide.UI
                         var rule = (UiTargetRule)ri;
                         // A rule clears a focus the tower had, so one slot is lit at a time.
                         btn.onClick.AddListener(() => { if (!string.IsNullOrEmpty(shownFocus)) card.OnFocus?.Invoke(card.shownId, null); card.OnRule?.Invoke(card.shownId, rule); });
-                        StatsCard.RulePicture(tile.rect, rule);
-                        UiKit.AddTip(tile.rect.gameObject, () => CardPlan.RuleTips[ri]);
+                        FocusSlots.Picture(tile.rect, i);
+                        int slot = i;
+                        UiKit.AddTip(tile.rect.gameObject, () => FocusSlots.Tip(slot));
                     }
                     else
                     {
                         btn.onClick.AddListener(() => card.OnFocus?.Invoke(card.shownId, FocusPlan.Click(shownFocus, word)));
-                        StatsCard.FocusPicture(tile.rect, word);
-                        UiKit.AddTip(tile.rect.gameObject, () => FocusPlan.Tip(word) + ". Click again to clear");
+                        FocusSlots.Picture(tile.rect, i);
+                        int slot = i;
+                        UiKit.AddTip(tile.rect.gameObject, () => FocusSlots.Tip(slot) + ". Click again to clear");
                     }
                     tiles[i] = tile;
                 }

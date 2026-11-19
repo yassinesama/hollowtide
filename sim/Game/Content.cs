@@ -566,6 +566,8 @@ namespace Hollowtide.Game
         /// </summary>
         [NotSaved] public List<(string id, int enemy)> AdviceFirstSeen = new List<(string, int)>();
         [NotSaved] public string AdviceFullMoon;
+        /// <summary>19 Nov night, rules 77 (content): the row with "when": "blood_moon", fired at a blood moon's dusk in place of the full_moon row.</summary>
+        [NotSaved] public string AdviceBloodMoon;
         /// <summary>The ember tree, in file order, and the core level the first ember comes at (one per level from there).</summary>
         public readonly List<TechKind> Techs = new List<TechKind>();
         public int EmbersFromLevel = 2;
@@ -1196,6 +1198,7 @@ namespace Hollowtide.Game
                     string when = J.S(ao, "when");
                     if (when == "first_seen" && J.S(ao, "enemy") is string en && t.FindEnemy(en) >= 0) g.AdviceFirstSeen.Add((aid, t.FindEnemy(en)));
                     if (when == "full_moon") g.AdviceFullMoon = aid;
+                    if (when == "blood_moon") g.AdviceBloodMoon = aid;
                 }
             // 19 Nov, rules 52: "prefers", building names a shooter takes first.
             foreach (var ek in t.Enemies)

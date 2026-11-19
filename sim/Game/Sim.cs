@@ -621,7 +621,8 @@ namespace Hollowtide.Game
                 if (moon == Forms.FullMoon || moon == Forms.BloodMoon)
                 {
                     events.Add((int)EventType.FullMoonRose, 0, moon, night, 0, Map.Hearthfire);
-                    AdviseRow(Content.AdviceFullMoon, Map.Hearthfire, -1);   // rules 57: content's full_moon advice
+                    bool blood = moon == Forms.BloodMoon && World.Rules >= World.RulesBloodAdvice && Content.AdviceBloodMoon != null;   // rules 77: the blood moon's own row
+                    AdviseRow(blood ? Content.AdviceBloodMoon : Content.AdviceFullMoon, Map.Hearthfire, -1);   // rules 57: content's full_moon advice
                 }
             }
         }

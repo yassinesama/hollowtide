@@ -26,11 +26,12 @@ namespace Hollowtide.Sim.Tests.Game
             var m = Abbey();
             Assert.Equal(Forms.FullMoon, m.MoonOf(4));
             Assert.Equal(Forms.FullMoon, m.MoonOf(8));
-            Assert.Equal(Forms.BloodMoon, m.MoonOf(12));
+            Assert.Equal(Forms.FullMoon, m.MoonOf(12));
+            Assert.Equal(Forms.BloodMoon, m.MoonOf(9));   // 19 Nov night (content, his call): the blood moon is night 9, the last night of winter
             Assert.Equal(Forms.Night, m.MoonOf(6));
             Assert.Equal(Forms.FullMoon, m.MoonOf(16));
             Assert.Equal(Forms.FullMoon, m.MoonOf(20));
-            Assert.Equal(Forms.BloodMoon, m.MoonOf(24));                                   // blood wins a tie
+            Assert.Equal(Forms.FullMoon, m.MoonOf(24));                                    // bloodEvery 0 (content, 19 Nov night): no blood moon after the list
         }
 
         [Theory]

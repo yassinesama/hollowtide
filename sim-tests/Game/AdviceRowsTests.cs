@@ -20,15 +20,16 @@ namespace Hollowtide.Sim.Tests.Game
         static ContentSet WithRows()
         {
             var c = G.Content();
-            c.Advice = JObject.Parse("{\"advice\": [{\"id\": \"first_bone_hound\", \"when\": \"first_seen\", \"enemy\": \"bone_hound\", \"line\": \"x\"}, {\"id\": \"full_moon\", \"when\": \"full_moon\", \"line\": \"y\"}]}");
+            c.Advice = JObject.Parse("{\"advice\": [{\"id\": \"first_bone_hound\", \"when\": \"first_seen\", \"enemy\": \"bone_hound\", \"line\": \"x\"}, {\"id\": \"full_moon\", \"when\": \"full_moon\", \"line\": \"y\"}, {\"id\": \"blood_moon\", \"when\": \"blood_moon\", \"line\": \"z\"}]}");
             return c;
         }
 
-        List<string> Fired(int rules, bool fullMoon)
+        List<string> Fired(int rules, bool fullMoon, bool bloodMoon = false)
         {
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
             var map = G.Map();
             if (fullMoon) map.FullMoons = new[] { 1 };
+            if (bloodMoon) { map.FullMoons = new int[0]; map.BloodMoons = new[] { 1 }; }
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(WithRows(), o.MaxRing, o.Profile), 1, o);
             var fired = new List<string>();
             var h = sim.State.Hearthfire.Pos;
@@ -51,6 +52,19 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(1, now.Count(x => x == "first_bone_hound"));
             Assert.Equal(1, now.Count(x => x == "full_moon"));
             Assert.DoesNotContain("full_moon", Fired(World.RulesNow, false));
+            Assert.DoesNotContain("blood_moon", now);
+        }
+
+        /// <summary>19 Nov night, rules 77 (content: blood moon on night 9, "Blood moon tonight"): a blood moon's dusk fires the blood_moon row, not the full_moon one.</summary>
+        [Fact]
+        public void A_blood_moon_fires_its_own_row()
+        {
+            var old = Fired(World.RulesBloodAdvice - 1, false, true);
+            Assert.Contains("full_moon", old);
+            Assert.DoesNotContain("blood_moon", old);
+            var now = Fired(World.RulesNow, false, true);
+            Assert.Equal(1, now.Count(x => x == "blood_moon"));
+            Assert.DoesNotContain("full_moon", now);
         }
     }
 }

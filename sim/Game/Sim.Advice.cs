@@ -46,6 +46,7 @@ namespace Hollowtide.Game
                     adviceIdList = new List<string>(AdviceIds);
                     if (Content.AdviceFullMoon != null) adviceIdList.Add(Content.AdviceFullMoon);
                     foreach (var (id, _) in Content.AdviceFirstSeen) adviceIdList.Add(id);
+                    if (Content.AdviceBloodMoon != null) adviceIdList.Add(Content.AdviceBloodMoon);   // rules 77: last, so the others keep their index
                 }
                 return adviceIdList;
             }

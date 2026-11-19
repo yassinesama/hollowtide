@@ -21,6 +21,16 @@ namespace Hollowtide.UI
         public static string Nights(int night, int nightCount) =>
             night <= 0 ? NightName(night) : nightCount > 0 ? "Night " + night + " of " + nightCount : "Night " + night;
 
+        // The strip's top left word (19 Nov, Yassine: "it's written night 1 on day 1"): the day by day and at dusk ("Day 1 of 12"),
+        // the night only once it has begun; the coming night is the wave panel's "Tonight". Day 0 (a map that opens at night) reads
+        // "Day 1" by day.
+        public static string StripLabel(bool night, int day, int nightCount)
+        {
+            if (night) return Nights(day, nightCount);
+            int d = day < 1 ? 1 : day;
+            return nightCount > 0 ? "Day " + d + " of " + nightCount : "Day " + d;
+        }
+
         public static bool IsWinter(string seasonName) => string.Equals(seasonName, "winter", StringComparison.OrdinalIgnoreCase);
 
         // The icon's tint per season; winter keeps its frost blue, an unknown name gets gold.

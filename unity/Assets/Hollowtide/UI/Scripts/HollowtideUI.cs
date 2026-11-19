@@ -1041,6 +1041,7 @@ namespace Hollowtide.UI
                 Placement.WallLooks.Refit = RefitWallLook;
                 Placement.Update(input, ground, Game);
                 cursorText = Placement.CursorText; cursorColor = Placement.CursorColor;
+                if (Placement.ShowsArrows && !string.IsNullOrEmpty(cursorText)) cursorText += "\n" + PlacementTool.ArrowKey;
             }
             else if (!ended) { Placement.IdleFrame(Game); WorldClicks(input, ground, s, ref cursorText); }
             if (ended && Placement.Active) Placement.Cancel();
@@ -1673,7 +1674,7 @@ namespace Hollowtide.UI
             // Laid traps: the way their stakes point, while a trap is in hand, and on the selected one (18 Nov, Yassine).
             bool trapInHand = Placement.Active && Placement.Row != null && Placement.Row.mode == PlaceMode.Trap;
                 foreach (var t in s.traps)
-                    if (t.facing >= 0 && (trapInHand || (!selection.SelectedIsUnit && t.id == selection.SelectedId)) && (IsSeen == null || IsSeen(t.from))) PlacementTool.DrawSocketOn(socketGhost, (t.from + t.to) / 2f, PlacementTool.Tile, SideMath.SimToAngle(t.facing), false, UiKit.Gold, 0.9f);
+                    if (t.facing >= 0 && (trapInHand || (!selection.SelectedIsUnit && t.id == selection.SelectedId)) && (IsSeen == null || IsSeen(t.from))) PlacementTool.DrawSocketOn(socketGhost, (t.from + t.to) / 2f, PlacementTool.Tile, SideMath.SimToAngle(t.facing), false, PlacementTool.NeutralMark, 0.9f);
             socketGhost.End();
         }
 

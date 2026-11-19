@@ -737,7 +737,7 @@ namespace Hollowtide.UI
                 Ghost.Floor = null;
             }
             var mid = (trapTiles[0] + trapTiles[trapTiles.Count - 1]) / 2f;
-            DrawSocketOn(ghost.Over, mid, Tile, SideMath.SimToAngle(facing), false, UiKit.Gold, 0.9f);
+            DrawSocketOn(ghost.Over, mid, Tile, SideMath.SimToAngle(facing), false, NeutralMark, 0.9f);
             if (!sure) { CursorText = "Checking..."; CursorColor = UiKit.TextDim; }
             else if (check.ok)
             {
@@ -824,7 +824,7 @@ namespace Hollowtide.UI
                     if (snapDoor.HasValue ? !target : d.side != near) continue;
                     int a = SideMath.SimToAngle(d.side);
                     var dir = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
-                    DrawSocketOn(ghost.Over, d.pos - dir * (Tile / 2f), Tile, a, true, FrontGold, target ? 0.6f : 0.45f, 0f);
+                    DrawSocketOn(ghost.Over, d.pos - dir * (Tile / 2f), Tile, a, true, InColor, target ? 0.6f : 0.45f, 0f);   // the base takes in: red
                 }
             }
             if (ConfirmMode && confirmRequested)
@@ -1506,6 +1506,12 @@ namespace Hollowtide.UI
         // ----- the links a fork or merge will make (the game's Check answer) -----
         bool linksKnown;
         public static readonly Color ArrowEdge = new Color(0.05f, 0.05f, 0.08f, 1f);
+        // One colour code for every arrow (19 Nov, Yassine: "Red is In, blue is Out and yellow is priority"). A mark that is none of
+        // those (where a trap's stakes point, the tile a watcher looks at) is a pale grey, never yellow.
+        public static readonly Color NeutralMark = new Color(0.86f, 0.86f, 0.88f, 0.95f);
+        // The little key under the cursor words while a ghost shows arrows.
+        public static string ArrowKey => "<color=#" + ColorUtility.ToHtmlStringRGB(InColor) + ">→</color> In   <color=#" + ColorUtility.ToHtmlStringRGB(OutColor) + ">→</color> Out   <color=#" + ColorUtility.ToHtmlStringRGB(FrontGold) + ">→</color> Priority";
+        public bool ShowsArrows => Active && Row != null && (GhostArrows.HasAxis(Row.inSides, Row.outSides) || Row.mode == PlaceMode.Junction || Row.mode == PlaceMode.Belt);
         static readonly Color DimArrow = new Color(0.78f, 0.78f, 0.8f, 0.55f);
 
         readonly List<PlanLink> planLinks = new List<PlanLink>();
@@ -2153,7 +2159,7 @@ namespace Hollowtide.UI
             {
                 int eye = SideMath.SimToAngle((2 + ((Rot / 90) % 4 + 4) % 4) % 4);   // south at rotation 0, like the overflow's front
                 DrawSocketOn(ghost.Over, p, s, eye, false, ArrowEdge, 1.4f, 0.2f);
-                DrawSocketOn(ghost.Over, p, s, eye, false, FrontGold, 1.4f, 0f);
+                DrawSocketOn(ghost.Over, p, s, eye, false, NeutralMark, 1.4f, 0f);   // it looks, it does not serve first: grey
             }
             // The rest: arrows where belts already meet it, the belts decide its sides, so alone it shows none.
             var links = linksKnown ? planLinks : null;

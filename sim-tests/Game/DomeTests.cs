@@ -39,14 +39,15 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 20 * 10);
             sim.World.Buildings.TryResolve(towerId, out int ts);
             sim.World.Buildings.items[ts].Protected = true;
+            Assert.True(sim.Apply(new SetFocus(new System.Collections.Generic.List<int> { towerId }, "runner")).Ok);   // at those under the dome, not the giant holding it
             Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
             var tb = sim.Content.Tables;
             int huskId = sim.World.SpawnEnemy(tb.FindEnemy("shield_husk"), h + new Vec2(0, 30), -1);
-            for (int i = 0; i < 6; i++) sim.World.SpawnEnemy(tb.FindEnemy("runner"), h + new Vec2(-5 + 2 * i, 36), -1);
+            for (int i = 0; i < 6; i++) sim.World.SpawnEnemy(tb.FindEnemy("runner"), h + new Vec2(-3 + 1.2f * i, 34), -1);   // all within its gathering reach
             var r = new Run();
             var w = sim.World;
             var wasInside = new HashSet<int>();
-            for (int tick = 0; tick < 20 * 30; tick++)
+            for (int tick = 0; tick < 20 * 60; tick++)   // 60 s: the giant (content 19 Nov night) walks slower
             {
                 if (tick % 20 == 0) sim.Apply(new DebugFillHoppers());
                 if (burnShield && tick == 20 * 8 && w.Enemies.TryResolve(huskId, out int hb)) w.Enemies.shieldGone[hb] = true;
@@ -54,7 +55,7 @@ namespace Hollowtide.Sim.Tests.Game
                 var insideBefore = new HashSet<int>();
                 if (w.Enemies.TryResolve(huskId, out int h0))
                     for (int s = 0; s < w.Enemies.High; s++)
-                        if (w.Enemies.IsAlive(s) && w.ShelterOf(w.Enemies.IdOf(s)) != 0 && Vec2.Dist(new Vec2(w.Enemies.x[s], w.Enemies.y[s]), new Vec2(w.Enemies.x[h0], w.Enemies.y[h0])) <= radius)
+                        if (w.Enemies.IsAlive(s) && w.ShelterOf(w.Enemies.IdOf(s)) != 0 && Vec2.Dist(new Vec2(w.Enemies.x[s], w.Enemies.y[s]), new Vec2(w.Enemies.x[h0], w.Enemies.y[h0])) <= radius * 0.9f)   // well inside, not on the rim
                             insideBefore.Add(w.Enemies.IdOf(s));
                 var evs = sim.Tick().ToArray();
                 bool huskThere = w.Enemies.TryResolve(huskId, out int hs);

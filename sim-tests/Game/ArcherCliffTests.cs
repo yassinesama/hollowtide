@@ -26,7 +26,7 @@ namespace Hollowtide.Sim.Tests.Game
             var at = sim.SnapBuilding(h + new Vec2(0, 10), 2);
             var g = sim.World.Grid;
             // The tower's ground: a plateau (level 1) from y+7 up, its south face two cells of rock; or (plateau false) the same rock on flat ground.
-            for (float x = h.x - 12; x <= h.x + 12; x += 0.5f)
+            for (float x = h.x - 30; x <= h.x + 30; x += 0.5f)   // wider than any archer's reach, so it cannot shoot past the band's ends
                 for (float y = h.y + 5; y <= h.y + 20; y += 0.5f)
                 {
                     int c = g.CellOf(new Vec2(x, y));

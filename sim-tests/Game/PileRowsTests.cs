@@ -38,9 +38,18 @@ namespace Hollowtide.Sim.Tests.Game
             foreach (var item in new[] { "wood", "plank", "block", "iron" }) Assert.True(sim.Apply(new DebugGive(item, 9000)).Ok);
             var h = sim.State.Hearthfire.Pos;
             float y = h.y + 8;
-            // A closed square round the fire, 16 tiles a side: they come at its north face and cannot walk round.
-            var ps = new[] { new Vec2(h.x - 8, y), new Vec2(h.x + 8, y), new Vec2(h.x + 8, y - 16), new Vec2(h.x - 8, y - 16), new Vec2(h.x - 8, y) };
-            for (int i = 0; i + 1 < ps.Length; i++) { var lay = sim.Apply(new PlaceWall(ps[i], ps[i + 1], wall)); Assert.True(lay.Ok, lay.ToString()); }
+            // 19 Nov night, rules 72 (pilers spread along a long face first): a 6 m wall closing the only gap in a rock band across the map, so
+            // they come at it and cannot walk round, and a short wall still stacks and is climbed.
+            var g = sim.World.Grid;
+            for (float x = g.Origin.x + 0.5f; x < g.Origin.x + g.WorldWidth; x += 0.5f)
+                for (float yy = y; yy < y + 1.9f; yy += 0.5f)
+                {
+                    if (x > h.x - 3f && x < h.x + 3f) continue;
+                    int cc = g.CellOf(new Vec2(x, yy)); if (cc >= 0) g.terrain[cc] = Grid.Mountain;
+                }
+            var lay = sim.Apply(new PlaceWall(new Vec2(h.x - 3, y), new Vec2(h.x + 3, y), wall));
+            Assert.True(lay.Ok, lay.ToString());
+            sim.World.MarkFlowDirty();
             G.Run(sim, 20 * 40);
             var w = sim.World;
             foreach (var q in Enumerable.Range(0, w.Walls.High).Where(w.Walls.IsAlive)) { w.Walls.items[q].MaxHp = 1e7f; w.Walls.items[q].Hp = 1e7f; }   // unbreakable: only climbing gets them in
@@ -94,19 +103,28 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Forty_runners_climb_only_where_three_rows_stand_and_never_jump()
+        public void Sixty_runners_at_a_short_wall_climb_only_where_three_rows_stand_and_never_jump()
         {
-            var now = Night(World.RulesNow, 40, "palisade");
+            var now = Night(World.RulesNow, 60, "palisade");
             Assert.True(now.Started > 0 && now.Landed > 0, "some climbed over");
             Assert.Equal(0, now.BadClimbs);
             Assert.True(now.Steps >= now.Started, "each climber stepped on heads");
             Assert.True(now.BiggestJump <= 0.25f, $"a move of {now.BiggestJump} m in one tick while climbing");
         }
 
+        /// <summary>19 Nov night (design: only 5 of 41 climbs landed on stone in his game): with nothing shooting, every climber that tops a stone wall lands.</summary>
+        [Fact]
+        public void On_stone_every_climber_that_tops_the_wall_lands()
+        {
+            var now = Night(World.RulesNow, 60, "stone");
+            Assert.True(now.Tops > 10, $"{now.Tops} tops");
+            Assert.Equal(now.Tops, now.Landed);
+        }
+
         [Fact]
         public void An_ironbound_wall_lets_them_climb_the_pile_but_none_over()
         {
-            var now = Night(World.RulesNow, 40, "reinforced", blocks: true);
+            var now = Night(World.RulesNow, 60, "reinforced", blocks: true);
             Assert.True(now.Started > 0 && now.Blocked > 0, "they climbed and bumped");
             Assert.Equal(0, now.Landed);
             Assert.Equal(0, now.Beyond);

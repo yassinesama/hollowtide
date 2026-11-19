@@ -105,6 +105,9 @@ namespace Hollowtide.Core
         bool PileHeld(int wall, int slot, int row) => pileGrid != null && pileGrid.ContainsKey(PileKey(wall, slot, row));
 
         /// <summary>Stopped by a wall: take the best spot near (the shallowest row first, then the nearest). False: it acts as before.</summary>
+        /// <summary>Rules 72: how far along a wall a piler walks for a spot one row shallower.</summary>
+        const float PileSpreadMetres = 20f;
+
         bool PileJoin(int s, EnemyKind k, int wallId, EventBuffer events)
         {
             if (Rules < RulesPileRows || !k.PileClimbs || pileStriking) return false;
@@ -114,13 +117,16 @@ namespace Hollowtide.Core
             var at0 = new Vec2(Enemies.x[s], Enemies.y[s]);
             if (Rules >= RulesPilersGoRound && !WallBlocksRoad(s, k, at0, wallId)) return false;   // rules 63: a way round: it takes it, no pile
             var pos = new Vec2(Enemies.x[s], Enemies.y[s]);
+            // 19 Nov night, rules 72 (Yassine via design: a crowd stacked three deep where it arrived on a 40 m wall): it weighs every spot along the
+            // wall within PileSpreadMetres, and one row deeper costs as much as walking that far along it, so the face fills before the rows deepen.
+            bool spread = Rules >= RulesPileSpread;
             int bestWall = 0, bestSlot = 0, bestRow = 0, bestSide = 0;
             float bestCost = float.MaxValue;
             for (int q = 0; q < Walls.High; q++)
             {
                 if (!Walls.IsAlive(q) || Walls.items[q].Hp <= 0) continue;
                 ref readonly Wall w = ref Walls.items[q];
-                if (DistPointSegment(pos, w.From, w.To) > PileReach) continue;
+                if (DistPointSegment(pos, w.From, w.To) > (spread ? PileSpreadMetres + PileReach : PileReach)) continue;
                 int side = SideOf(w, pos);
                 int n = SlotsOn(w, k);
                 for (int slot = 0; slot < n; slot++)
@@ -129,7 +135,7 @@ namespace Hollowtide.Core
                         if (PileHeld(w.Id, slot, row)) continue;
                         var at = PileSpotAt(w, k, slot, row, side);
                         if (!Joined(pos, at) || !Grid.InMap(at) || Grid.Solid(Grid.CellOf(at), lakesFrozen)) break;
-                        float cost = row * 1000f + Vec2.Dist(pos, at);
+                        float cost = row * (spread ? PileSpreadMetres : 1000f) + Vec2.Dist(pos, at);
                         if (cost < bestCost) { bestCost = cost; bestWall = w.Id; bestSlot = slot; bestRow = row; bestSide = side; }
                         break;   // the shallowest free row of this spot is its only offer
                     }

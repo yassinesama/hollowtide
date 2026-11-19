@@ -20,6 +20,7 @@ namespace Hollowtide.Core
             var e = Enemies;
             float dt = SimTime.Dt;
             if (k.BlastRadius > 0 && StepFuse(s, k, events)) return true;   // rules 54: the fuse burning, it stands
+            if (k.PileClimbs && Rules >= RulesPileRows && PileStep(s, k, events)) return true;   // rules 61: its spot in the pile, or its climb
             if (e.leapLeft[s] > 0)
             {
                 e.leapLeft[s] -= dt;
@@ -163,7 +164,7 @@ namespace Hollowtide.Core
         /// </summary>
         bool StartClimb(int s, EnemyKind k, int wallId, EventBuffer events)
         {
-            if (Rules < RulesPile || !k.PileClimbs || !Walls.TryResolve(wallId, out int ws)) return false;
+            if (Rules < RulesPile || Rules >= RulesPileRows || !k.PileClimbs || !Walls.TryResolve(wallId, out int ws)) return false;   // rules 61: the rows replace it
             ref readonly Wall w = ref Walls.items[ws];
             int need = Tables.Walls[w.Kind].PileToClimb;
             if (need <= 0) return false;

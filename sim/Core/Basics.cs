@@ -289,6 +289,11 @@ namespace Hollowtide.Core
         public const int DomeDown = 69;          // Id the enemy that held it (gone or its shield burnt), Kind its kind, Pos where it stood: everyone in it is in the open again
         public const int Sheltered = 70;         // Id the enemy now sheltering, Kind its kind, Other the dome's holder, Pos where it stands: it walks in the dome from now on
         public const int Unsheltered = 71;       // Id the enemy, Kind its kind, Other the dome's holder, Pos where it stands: out of that dome (the dome went down, or it died)
+        public const int ClimbStarted = 75;      // 19 Nov night, rules 61: Id the climber, Kind its kind, Other the wall piece, Amount the row it starts from, Pos where it stands
+        public const int ClimbedOn = 76;         // Id the climber, Kind its kind, Other the one it stepped on (0: an empty spot), Amount that one's row, Pos the head it stands on (the clonk)
+        public const int ClimbTop = 77;          // Id the climber, Kind its kind, Other the wall piece, Pos the wall top it reached
+        public const int ClimbLanded = 78;       // Id the climber, Kind its kind, Other the wall piece, Pos where it lands on the far side: it goes on from there
+        public const int ClimbBlocked = 79;      // Id the climber, Kind its kind, Other the wall piece (a kind that blocks climbers), Pos the top: it bumps and slides back to the rear
         public const int FuseLit = 73;           // 19 Nov, rules 54: Id the exploder, Kind its kind, Amount the fuse in seconds, Pos where it stands: it reached its target (its laugh)
         public const int Exploded = 74;          // Id the exploder, Kind its kind, Amount the blast radius in metres, Pos the blast: it blew up and is gone this tick (no body)
         public const int PileFormed = 72;        // 19 Nov, rules 51: Id the wall piece, Kind its wall kind, Other the first to climb, Amount how many press on it, Pos the spot on the piece: the pile is high enough, the next ones climb over (each raises EnemyLeapt)

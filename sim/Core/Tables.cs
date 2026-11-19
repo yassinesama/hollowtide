@@ -522,6 +522,12 @@ namespace Hollowtide.Core
         [SaveAdded(20)] public float BossTakes = 1f;
         /// <summary>19 Nov, rules 51: how many pressing on a piece of this kind let the next one of a piling kind climb over ("pileToClimb"); 0 never.</summary>
         [SaveAdded(23)] public int PileToClimb;
+        /// <summary>
+        /// 19 Nov night, rules 61 (the pile redesign): how many rows deep a spot on a piece of this kind must be before those behind climb
+        /// over ("climbRows", 3 when not written); BlocksClimbers ("blocksClimbers", the Ironbound wall): they climb the pile but cannot get over.
+        /// </summary>
+        [SaveAdded(23)] public int ClimbRows = 3;
+        [SaveAdded(23)] public bool BlocksClimbers;
         /// <summary>18 Nov: what the upgrade command pays to make a piece of the kind below into this kind (content "upgradeCostPerTile", a gate's "upgradeCost"); null: this kind's build price.</summary>
         [SaveAdded(20)] public Cost UpgradeCost;
     }

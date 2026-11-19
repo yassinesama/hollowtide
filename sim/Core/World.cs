@@ -451,6 +451,7 @@ namespace Hollowtide.Core
             StepUnits(events);
             Lap(3, ref t0);
             StepDomes(events);
+            BuildPileGrid();
             StepEnemies(events);
             Lap(4, ref t0);
             if (CrowdSpacing) SpaceOutEnemies();

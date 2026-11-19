@@ -1931,6 +1931,7 @@ namespace Hollowtide.Core
                 if (!e.IsAlive(s) || e.hp[s] <= 0) continue;
                 var k = Tables.Enemies[e.kind[s]];
                 if (k.Stationary || (e.effects[s] & (byte)(Effects.Frozen | Effects.Stunned)) != 0) continue;
+                if (k.PileClimbs && Climbing(e.IdOf(s))) continue;   // rules 61: a climber is not jostled off its line
                 var pos = new Vec2(e.x[s], e.y[s]);
                 bool holds = HoldsGround(s, k);
                 int n = enemyBuckets.QueryNear(pos, (k.Radius + widest) * CrowdSpacingScale, e.x, e.y, queryBuffer, SpacingNeighbours);
@@ -2479,6 +2480,7 @@ namespace Hollowtide.Core
                 }
                 if (StartLeap(s, k, blockerId, events)) return; // a low wall: over it, not through it
                 if (StartClimb(s, k, blockerId, events)) return; // rules 51: over the pile of its own kind
+                if (PileJoin(s, k, blockerId, events)) return;   // rules 61: a spot in the rows at the wall
                 ref Wall w = ref Walls.items[ws];
                 // Melee only reaches what its body touches: it walks on up to the wall, and those behind the first line wait behind it.
                 if (k.AttackRange <= MeleeRange)

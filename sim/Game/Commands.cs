@@ -504,6 +504,11 @@ namespace Hollowtide.Game
         ItemLost = CoreEvents.ItemLost,                // Id where it was taken from (a belt piece or a building), Kind the item, Other the enemy, Pos there: a carrion kite's dive
         EnemyShot = CoreEvents.EnemyShot,              // Id the enemy, Kind its kind, Other the building or unit it shot, Amount the damage, Pos where it stands: a ranged enemy's arrow (the bone archer), over walls
         FireArrow = CoreEvents.FireArrow,              // Id the archer, Kind its kind, Other the building, Amount the damage, Pos the building: the bone archer's fire arrow, every fireArrowEverySeconds (10 Nov)
+        ClimbStarted = CoreEvents.ClimbStarted,        // 19 Nov night, rules 61: Id the climber, Kind its kind, Other the wall piece, Amount its row, Pos where it stands
+        ClimbedOn = CoreEvents.ClimbedOn,              // Id the climber, Kind its kind, Other the one stepped on, Amount that one's row, Pos the head (sound's clonk)
+        ClimbTop = CoreEvents.ClimbTop,                // Id the climber, Kind its kind, Other the wall piece, Pos the wall top
+        ClimbLanded = CoreEvents.ClimbLanded,          // Id the climber, Kind its kind, Other the wall piece, Pos where it lands on the far side
+        ClimbBlocked = CoreEvents.ClimbBlocked,        // Id the climber, Kind its kind, Other the wall piece, Pos the top: blocked (blocksClimbers), it slides back
         FuseLit = CoreEvents.FuseLit,                  // 19 Nov, rules 54: Id the exploder, Kind its kind, Amount the fuse in seconds, Pos where it stands: it reached its target
         Exploded = CoreEvents.Exploded,                // Id the exploder, Kind its kind, Amount the blast radius in metres, Pos the blast: gone this tick, no body (Died follows)
         PileFormed = CoreEvents.PileFormed,            // 19 Nov, rules 51: Id the wall piece, Kind its wall kind, Other the first climber, Amount how many press on it, Pos the spot: runners pile up and climb over (each climber raises EnemyLeapt)

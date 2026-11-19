@@ -57,7 +57,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var before = Night(World.RulesPile - 1, 4);
             Assert.Equal(0, before.climbs);
-            var now = Night(World.RulesNow, 4);
+            var now = Night(World.RulesPileRows - 1, 4);   // 19 Nov night: rules 61 replaced this pile with rows (PileRowsTests)
             Assert.True(now.climbs >= 3, $"{now.climbs} climbed");
             Assert.True(now.piles >= 1);
             Assert.True(now.inside >= 3, $"{now.inside} inside");
@@ -66,7 +66,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_wall_needing_a_bigger_pile_than_there_are_runners_holds()
         {
-            var now = Night(World.RulesNow, 20);
+            var now = Night(World.RulesPileRows - 1, 20);
             Assert.Equal(0, now.climbs);
         }
     }

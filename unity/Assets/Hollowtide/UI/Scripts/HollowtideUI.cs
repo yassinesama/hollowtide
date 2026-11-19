@@ -933,11 +933,14 @@ namespace Hollowtide.UI
             var tut = Game.State.tutorial;
             // A guided step (12 Nov) names its bar in its allow list: bar:<kind>, and the belt for a belt step.
             var stepKinds = tut.Guided ? Spotlight.BarOf(tut) : tut.bar;
-            string stepBar = tut.active ? "step:" + string.Join(",", stepKinds) : "";
+            // A step limits the bar only when it names one (19 Nov, world's quick smoke: the first day's opening names none and
+            // the whole bar went empty); the opening never limits it.
+            bool limits = tut.active && !tut.opening && (tut.Guided || tut.bar.Count > 0);
+            string stepBar = limits ? "step:" + string.Join(",", stepKinds) : "";
             if (stepBar != builtStepBar)
             {
                 builtStepBar = stepBar;
-                Catalog.stepBar = tut.active ? stepKinds : null;
+                Catalog.stepBar = limits ? stepKinds : null;
                 RebuildForRing(true);
             }
             int coreLevel = Game.State.hearthfire.level;

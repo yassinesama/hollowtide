@@ -21,7 +21,7 @@ import os
 import random
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 REPO = "/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide"
 HERE = REPO + "/docs/art/enemies/"
@@ -38,13 +38,13 @@ Shape, gait, legs, rmat, reach = kit["Shape"], kit["gait"], kit["legs"], kit["rm
 
 P = "ram_carrier"
 HIP = 1.0
-TWIST = 30.0                  # the torso's built in turn to the left, degrees
 UPPER, FORE = 0.4, 0.4        # long brute arms
-TORSO_AT = (0.0, HIP + 0.08, 0.0)
-RAM_AT = (0.44, 0.22, 0.0)    # the log's joint (rear grip) in the torso's frame
-GRIP_R = Vector((0.0, 0.2, 0.05))     # where each hand closes on the log, in the log's frame
-GRIP_L = Vector((-0.1, 0.18, 0.5))
-LOG_BACK, LOG_FRONT, LOG_R = -0.6, 1.75, 0.15
+LOG_AT = (0.0, 1.3, 0.0)      # the log's joint, the middle of the log, at the model root
+LOG_BACK, LOG_FRONT, LOG_R = -1.5, 1.75, 0.16   # longer now that two carry it
+# The two brutes: which side of the log (s = -1 left, +1 right), where their hips stand, and the turn of their shoulders
+# toward the log (the log side shoulder back, the far shoulder forward, as someone carrying a pole at their side).
+BODIES = {"a": dict(s=-1.0, x=-0.47, z=0.4), "b": dict(s=1.0, x=0.47, z=-0.5)}
+TWIST = 30.0
 
 
 def turned(v, deg):
@@ -53,27 +53,29 @@ def turned(v, deg):
     return (x * math.cos(a) + z * math.sin(a), y, -x * math.sin(a) + z * math.cos(a))
 
 
-def shoulder(sign):
-    return Vector(turned((sign * 0.38, 0.54, 0.0), TWIST))
+def twist(k):
+    return -BODIES[k]["s"] * TWIST
 
 
-def build_ram_carrier():
-    hips = Shape(P + "_hips")
-    hips.box((0.0, 0.0, 0.0), (0.54, 0.22, 0.34), "plate", chamfer=0.03)
-    hips.prism([(-0.3, 0.0), (0.3, 0.0), (0.33, -0.38), (0.05, -0.3), (-0.33, -0.36)], 0.13, 0.18, "rag")   # torn tabard
-    hips.prism([(-0.28, 0.0), (0.28, 0.0), (0.3, -0.3), (-0.3, -0.33)], -0.2, -0.15, "rag_light")
-    torso = Shape(P + "_torso")
-    torso.lathe((0.0, 0.05, 0.0), (0.0, 0.68, 0.0), [(0, 0.23), (0.4, 0.35), (0.8, 0.36), (1, 0.25)], "plate", sides=10)
-    torso.lathe((0.0, 0.3, 0.0), (0.0, 0.36, 0.0), [(0, 0.355), (1, 0.355)], "plate_light", sides=10, smooth=False)
-    torso.lathe((0.0, 0.62, 0.0), (0.0, 0.72, 0.0), [(0, 0.28), (1, 0.22)], "iron_dark", sides=8, smooth=False)   # heavy collar
-    torso.lump((-0.36, 0.6, 0.0), 0.19, (1.15, 0.85, 1.05), "plate_light", random.Random(21))   # big left pauldron
-    torso.lump((0.36, 0.6, 0.0), 0.13, (1.0, 0.8, 1.0), "plate", random.Random(22))
-    torso.prism([(-0.3, 0.66), (0.3, 0.66), (0.34, 0.1), (0.1, 0.2), (-0.12, 0.05), (-0.33, 0.18)], -0.38, -0.34, "rag")   # a rag down the back
-    torso.v = [turned(v, TWIST) for v in torso.v]
-    head = Shape(P + "_head")
-    head.lathe((0.0, 0.0, 0.0), (0.0, 0.34, 0.0), [(0, 0.14), (0.5, 0.16), (0.85, 0.15), (1, 0.05)], "plate", sides=10)
-    head.box((0.0, 0.17, 0.15), (0.2, 0.035, 0.03), "glow", chamfer=0.0)   # eyes behind the visor slit
-    for sign in (-1.0, 1.0):   # curled ram horns, so the brute reads apart from the shield husk at play distance
+def torso_at(k):
+    b = BODIES[k]
+    return Vector((b["x"], HIP + 0.08, b["z"]))
+
+
+def shoulder(k, sign):
+    """A shoulder in its torso's frame."""
+    return Vector(turned((sign * 0.38, 0.54, 0.0), twist(k)))
+
+
+def grips(k):
+    """(hand, point on the log in the log's frame): the log side hand near the body, the far hand reaching across, further on."""
+    b = BODIES[k]
+    near, far = ("r", "l") if b["s"] < 0 else ("l", "r")
+    return [(near, Vector((0.0, 0.21, b["z"] + 0.05))), (far, Vector((b["s"] * 0.1, 0.19, b["z"] + 0.5)))]
+
+
+def horns(head):
+    for sign in (-1.0, 1.0):   # curled ram horns, so the brutes read apart from the shield husk at play distance
         c = Vector((sign * 0.17, 0.15, -0.04))
         pts = []
         for k in range(10):
@@ -83,64 +85,136 @@ def build_ram_carrier():
         for k, (a, b) in enumerate(zip(pts, pts[1:])):
             w0, w1 = 0.05 * (1 - 0.65 * k / 9), 0.05 * (1 - 0.65 * (k + 1) / 9)
             head.lathe(tuple(a), tuple(b), [(0, w0), (1, w1)], "bone_shade" if k % 2 else "bone", sides=6, smooth=False)
+
+
+def build_body(k):
+    q, b = f"{P}_{k}", BODIES[k]
+    s = b["s"]
+    hips = Shape(q + "_hips")
+    hips.box((0.0, 0.0, 0.0), (0.56, 0.22, 0.36), "plate", chamfer=0.03)
+    hips.prism([(-0.3, 0.0), (0.3, 0.0), (0.33, -0.38), (0.05, -0.3), (-0.33, -0.36)], 0.14, 0.19, "rag")   # torn tabard
+    hips.prism([(-0.28, 0.0), (0.28, 0.0), (0.3, -0.3), (-0.3, -0.33)], -0.21, -0.16, "rag_light")
+    torso = Shape(q + "_torso")
+    torso.lathe((0.0, 0.05, 0.0), (0.0, 0.68, 0.0), [(0, 0.23), (0.4, 0.35), (0.8, 0.36), (1, 0.25)], "plate", sides=10)
+    torso.lathe((0.0, 0.3, 0.0), (0.0, 0.36, 0.0), [(0, 0.355), (1, 0.355)], "plate_light", sides=10, smooth=False)
+    torso.lathe((0.0, 0.62, 0.0), (0.0, 0.72, 0.0), [(0, 0.28), (1, 0.22)], "iron_dark", sides=8, smooth=False)   # heavy collar
+    torso.lump((s * 0.36, 0.6, 0.0), 0.19, (1.15, 0.85, 1.05), "plate_light", random.Random(21))   # big pauldron on the outer side
+    torso.lump((-s * 0.36, 0.6, 0.0), 0.13, (1.0, 0.8, 1.0), "plate", random.Random(22))
+    torso.prism([(-0.3, 0.66), (0.3, 0.66), (0.34, 0.1), (0.1, 0.2), (-0.12, 0.05), (-0.33, 0.18)], -0.38, -0.34, "rag")   # a rag down the back
+    torso.v = [turned(v, twist(k)) for v in torso.v]
+    head = Shape(q + "_head")
+    head.lathe((0.0, 0.0, 0.0), (0.0, 0.34, 0.0), [(0, 0.14), (0.5, 0.16), (0.85, 0.15), (1, 0.05)], "plate", sides=10)
+    head.box((0.0, 0.17, 0.15), (0.2, 0.035, 0.03), "glow", chamfer=0.0)   # eyes behind the visor slit
+    horns(head)
     shapes = [hips, torso, head]
-    piv = {P + "_hips": (0.0, HIP, 0.0), P + "_torso": TORSO_AT, P + "_head": (0.0, HIP + 0.78, 0.02)}
-    kids = {P + "_torso": P + "_hips", P + "_head": P + "_torso"}
+    T = torso_at(k)
+    piv = {q + "_hips": (b["x"], HIP, b["z"]), q + "_torso": tuple(T), q + "_head": (b["x"], HIP + 0.78, b["z"] + 0.02)}
+    kids = {q + "_torso": q + "_hips", q + "_head": q + "_torso"}
     for side, sign in (("l", -1.0), ("r", 1.0)):
-        arm = Shape(f"{P}_arm_{side}")
+        arm = Shape(f"{q}_arm_{side}")
         arm.cyl((0.0, 0.0, 0.0), (0.0, -UPPER, 0.0), 0.075, "plate", sides=8, chamfer=0.0)
         arm.lump((0.0, -UPPER, 0.0), 0.085, (1.0, 1.0, 1.0), "plate_light", random.Random(23))
-        fore = Shape(f"{P}_forearm_{side}")
+        fore = Shape(f"{q}_forearm_{side}")
         fore.cyl((0.0, 0.0, 0.0), (0.0, -FORE + 0.04, 0.0), 0.068, "bone_shade", sides=8, chamfer=0.0)
         fore.lathe((0.0, -0.05, 0.0), (0.0, -0.2, 0.0), [(0, 0.085), (1, 0.08)], "iron_dark", sides=8, smooth=False)   # bracer
         fore.lump((0.0, -FORE, 0.0), 0.095, (1.0, 1.1, 1.0), "bone", random.Random(24))   # the fist
         shapes += [arm, fore]
-        sh = Vector(TORSO_AT) + shoulder(sign)
-        piv[f"{P}_arm_{side}"] = tuple(sh)
-        piv[f"{P}_forearm_{side}"] = (sh.x, sh.y - UPPER, sh.z)
-        kids[f"{P}_arm_{side}"] = P + "_torso"
-        kids[f"{P}_forearm_{side}"] = f"{P}_arm_{side}"
-    ram = Shape(P + "_ram")
-    ram.cyl((0.0, 0.0, LOG_BACK), (0.0, 0.0, LOG_FRONT), LOG_R, "bark", sides=9, chamfer=0.0, cap_colour="cut")
-    for k, z in enumerate((-0.35, 0.3, 0.9, 1.35)):   # knots in the bark
-        a = 2.1 * k
-        ram.lump((LOG_R * math.cos(a), LOG_R * math.sin(a), z), 0.045, (1.0, 1.0, 1.3), "peg", random.Random(30 + k))
-    for z in (-0.45, 0.25, 1.05):   # iron bands
-        ram.lathe((0.0, 0.0, z), (0.0, 0.0, z + 0.07), [(0, LOG_R + 0.018), (1, LOG_R + 0.018)], "iron_dark", sides=9, smooth=False)
-    for z in (GRIP_R.z, GRIP_L.z):   # rope wound round the grips
-        ram.lathe((0.0, 0.0, z - 0.09), (0.0, 0.0, z + 0.09), [(0, LOG_R + 0.012), (0.5, LOG_R + 0.02), (1, LOG_R + 0.012)], "rope", sides=9, smooth=False)
-    ram.lathe((0.0, 0.0, LOG_FRONT - 0.15), (0.0, 0.0, LOG_FRONT + 0.3),
-              [(0, LOG_R + 0.025), (0.45, 0.22), (0.85, 0.215), (1, 0.16)], "iron_dark", sides=9, smooth=False)   # the iron head
-    ram.lathe((0.0, 0.0, LOG_FRONT + 0.3), (0.0, 0.0, LOG_FRONT + 0.34), [(0, 0.16), (1, 0.11)], "iron", sides=9, smooth=False)   # its striking face
-    for k in range(6):   # stubby spikes round the head
-        a = 2 * math.pi * k / 6 + 0.3
-        at = Vector((0.2 * math.cos(a), 0.2 * math.sin(a), LOG_FRONT + 0.14))
-        out = Vector((math.cos(a), math.sin(a), 0.25)).normalized()
-        ram.lathe(tuple(at), tuple(at + out * 0.11), [(0, 0.04), (1, 0)], "iron", sides=4, smooth=False)
-    shapes.append(ram)
-    piv[P + "_ram"] = tuple(Vector(TORSO_AT) + Vector(RAM_AT))
-    kids[P + "_ram"] = P + "_torso"
-    ls, lp, lk = legs(P, HIP - 0.04, 0.16, 0.48, 0.48, 0.08, "plate", "iron_dark")
+        sh = T + shoulder(k, sign)
+        piv[f"{q}_arm_{side}"] = tuple(sh)
+        piv[f"{q}_forearm_{side}"] = (sh.x, sh.y - UPPER, sh.z)
+        kids[f"{q}_arm_{side}"] = q + "_torso"
+        kids[f"{q}_forearm_{side}"] = f"{q}_arm_{side}"
+    ls, lp, lk = legs(q, HIP - 0.04, 0.17, 0.48, 0.48, 0.11, "plate", "iron_dark")   # thick legs for the load
     for side in ("l", "r"):
-        kids[f"{P}_thigh_{side}"] = P + "_hips"
+        kids[f"{q}_thigh_{side}"] = q + "_hips"
+        lp[f"{q}_thigh_{side}"] = (lp[f"{q}_thigh_{side}"][0] + b["x"], lp[f"{q}_thigh_{side}"][1], b["z"])
+        lp[f"{q}_shin_{side}"] = (lp[f"{q}_shin_{side}"][0] + b["x"], lp[f"{q}_shin_{side}"][1], b["z"])
     return shapes + ls, {**piv, **lp}, {**kids, **lk}
 
 
-def hold(pose, ram_move=(0.0, 0.0, 0.0), ram_rx=0.0):
-    """Adds the log's slide and both arms reaching its grips to a pose (all in the torso's frame, so the torso may bend)."""
+def build_log():
+    ram = Shape(P + "_ram")
+    ram.cyl((0.0, 0.0, LOG_BACK), (0.0, 0.0, LOG_FRONT), LOG_R, "bark", sides=9, chamfer=0.0, cap_colour="cut")
+    for k, z in enumerate((-1.2, -0.75, 0.25, 1.2, 1.5)):   # knots in the bark
+        a = 2.1 * k
+        ram.lump((LOG_R * math.cos(a), LOG_R * math.sin(a), z), 0.045, (1.0, 1.0, 1.3), "peg", random.Random(30 + k))
+    for z in (-1.35, -0.25, 0.65, 1.35):   # iron bands
+        ram.lathe((0.0, 0.0, z), (0.0, 0.0, z + 0.07), [(0, LOG_R + 0.018), (1, LOG_R + 0.018)], "iron_dark", sides=9, smooth=False)
+    for k in BODIES:   # rope wound round the four grips
+        for _, g in grips(k):
+            ram.lathe((0.0, 0.0, g.z - 0.09), (0.0, 0.0, g.z + 0.09), [(0, LOG_R + 0.012), (0.5, LOG_R + 0.02), (1, LOG_R + 0.012)], "rope", sides=9, smooth=False)
+    ram.lathe((0.0, 0.0, LOG_FRONT - 0.15), (0.0, 0.0, LOG_FRONT + 0.32),
+              [(0, LOG_R + 0.025), (0.45, 0.24), (0.85, 0.235), (1, 0.17)], "iron_dark", sides=9, smooth=False)   # the iron head
+    ram.lathe((0.0, 0.0, LOG_FRONT + 0.32), (0.0, 0.0, LOG_FRONT + 0.36), [(0, 0.17), (1, 0.12)], "iron", sides=9, smooth=False)   # its striking face
+    for k in range(6):   # stubby spikes round the head
+        a = 2 * math.pi * k / 6 + 0.3
+        at = Vector((0.22 * math.cos(a), 0.22 * math.sin(a), LOG_FRONT + 0.15))
+        out = Vector((math.cos(a), math.sin(a), 0.25)).normalized()
+        ram.lathe(tuple(at), tuple(at + out * 0.12), [(0, 0.045), (1, 0)], "iron", sides=4, smooth=False)
+    return ram
+
+
+def build_ram_carrier():
+    shapes, piv, kids = [build_log()], {P + "_ram": LOG_AT}, {}
+    for k in BODIES:
+        s2, p2, k2 = build_body(k)
+        shapes += s2
+        piv.update(p2)
+        kids.update(k2)
+    return shapes, piv, kids
+
+
+def rot(moves):
+    """A pose list as (rotation, move) in the game's axes, the way build_oak.game_matrix reads it."""
+    R, t = Matrix.Identity(3), Vector((0.0, 0.0, 0.0))
+    for m in moves:
+        if m[0] in ("rx", "ry"):
+            R = R @ rmat(m[0], m[1])
+        elif m[0] == "rz":
+            a = math.radians(m[1])
+            R = R @ Matrix(((math.cos(a), -math.sin(a), 0), (math.sin(a), math.cos(a), 0), (0, 0, 1)))
+        elif m[0] == "move":
+            t += Vector(m[1])
+    return R, t
+
+
+def hold(pose):
+    """Puts every hand on its grip: the log's place from its pose, each torso's place from its hips and torso pose, then the
+    kit's reach search for the shoulder and elbow turns, in the torso's own frame."""
     pose = dict(pose)
-    pose[P + "_ram"] = [("move", ram_move), ("rx", ram_rx)]
-    R = rmat("rx", ram_rx)
-    for side, sign, grip in (("l", -1.0, GRIP_L), ("r", 1.0, GRIP_R)):
-        target = Vector(RAM_AT) + Vector(ram_move) + R @ grip
-        best = reach(shoulder(sign), UPPER, FORE, target)
-        if best is None:
-            raise SystemExit("%s hand cannot reach its grip at %s" % (side, tuple(round(c, 2) for c in target)))
-        d, a, b, e = best
-        if d > 0.06:
-            print("WARNING", side, "hand misses its grip by", round(d, 3))
-        pose[f"{P}_arm_{side}"] = [("ry", float(a)), ("rx", float(b))]
-        pose[f"{P}_forearm_{side}"] = [("rx", float(e))]
+    Rr, tr = rot(pose.get(P + "_ram", []))
+    for k in BODIES:
+        q, b = f"{P}_{k}", BODIES[k]
+        H, T = Vector((b["x"], HIP, b["z"])), torso_at(k)
+        Rh, th = rot(pose.get(q + "_hips", []))
+        Rt, tt = rot(pose.get(q + "_torso", []))
+        O = H + th + Rh @ ((T - H) + tt)
+        R = Rh @ Rt
+        for side, g in grips(k):
+            G = Vector(LOG_AT) + tr + Rr @ g
+            target = R.transposed() @ (G - O)
+            best = reach(shoulder(k, -1.0 if side == "l" else 1.0), UPPER, FORE, target)
+            if best is None:
+                raise SystemExit("%s %s hand cannot reach its grip at %s" % (k, side, tuple(round(c, 2) for c in target)))
+            d, a, bb, e = best
+            if d > 0.06:
+                print("WARNING", k, side, "hand misses its grip by", round(d, 3))
+            pose[f"{q}_arm_{side}"] = [("ry", float(a)), ("rx", float(bb))]
+            pose[f"{q}_forearm_{side}"] = [("rx", float(e))]
+    return pose
+
+
+def both(hips=((0.0, 0.0, 0.0), 0.0), torso=0.0, head=0.0, thigh_l=0.0, shin_l=0.0, thigh_r=0.0, shin_r=0.0, lag=None):
+    """The same body pose on both brutes, so they stay in step; lag gives b its own torso and head when it trails a."""
+    pose = {}
+    for k in BODIES:
+        q = f"{P}_{k}"
+        tr, hd = (lag if (lag and k == "b") else (torso, head))
+        pose[q + "_hips"] = [("move", hips[0]), ("rz", hips[1])]
+        pose[q + "_torso"] = [("rx", tr)]
+        pose[q + "_head"] = [("rx", hd)]
+        pose[q + "_thigh_l"], pose[q + "_shin_l"] = [("rx", thigh_l)], [("rx", shin_l)]
+        pose[q + "_thigh_r"], pose[q + "_shin_r"] = [("rx", thigh_r)], [("rx", shin_r)]
     return pose
 
 
@@ -149,22 +223,32 @@ WALK_T = 1.5
 
 def walk(t):
     ph = 2 * math.pi * t / WALK_T
-    pose = gait(P, t, WALK_T, 17.0, 32.0, 0.0, ())
-    pose[P + "_hips"] = [("rz", 3.0 * math.sin(ph))]
-    pose[P + "_torso"] = [("rx", 5.0)]
-    pose[P + "_head"] = [("rx", -4.0)]
-    return hold(pose, (0.0, 0.025 * math.cos(2 * ph), 0.0))
+    pose = {}
+    for k in BODIES:   # in step: both lead with the same foot
+        q = f"{P}_{k}"
+        g = gait(q, t, WALK_T, 17.0, 32.0, 0.0, ())
+        pose.update(g)
+        pose[q + "_hips"] = [("move", (0.0, -0.02 * abs(math.sin(ph)), 0.0)), ("rz", 3.0 * math.sin(ph))]
+        pose[q + "_torso"] = [("rx", 5.0)]
+        pose[q + "_head"] = [("rx", -4.0)]
+    pose[P + "_ram"] = [("move", (0.0, -0.03 * abs(math.sin(ph)), 0.0)), ("rz", 2.0 * math.sin(ph))]
+    return hold(pose)
 
 
 def blow():
-    back = {P + "_hips": [("move", (0.0, 0.0, -0.12))], P + "_torso": [("rx", -8.0)], P + "_head": [("rx", 6.0)],
-            P + "_thigh_l": [("rx", -12.0)], P + "_shin_l": [("rx", 8.0)], P + "_thigh_r": [("rx", 18.0)], P + "_shin_r": [("rx", 14.0)]}
-    lunge = {P + "_hips": [("move", (0.0, 0.0, 0.12))], P + "_torso": [("rx", 10.0)], P + "_head": [("rx", -6.0)],
-             P + "_thigh_l": [("rx", -32.0)], P + "_shin_l": [("rx", 26.0)], P + "_thigh_r": [("rx", 20.0)], P + "_shin_r": [("rx", 8.0)]}
-    land = {P + "_hips": [("move", (0.0, 0.0, 0.3))], P + "_torso": [("rx", 18.0)], P + "_head": [("rx", -12.0)],
-            P + "_thigh_l": [("rx", -42.0)], P + "_shin_l": [("rx", 30.0)], P + "_thigh_r": [("rx", 28.0)], P + "_shin_r": [("rx", 6.0)]}
-    return [("ram drawn back", hold(back, (0.0, 0.05, -0.22), 4.0)), ("drives in", hold(lunge, (0.0, 0.0, 0.06), -2.0)),
-            ("head lands on the wall", hold(land, (0.0, -0.02, 0.16), -6.0))]
+    """Rest, a short step back, the ram swung back, the run in together, the head on the wall, the recoil."""
+    frames = []
+    def add(label, body, ram_move, ram_rx):
+        pose = dict(body)
+        pose[P + "_ram"] = [("move", ram_move), ("rx", ram_rx)]
+        frames.append((label, hold(pose)))
+    add("rest", both(), (0.0, 0.0, 0.0), 0.0)
+    add("step back", both(((0.0, -0.02, -0.28), 0.0), -4.0, 4.0, -8.0, 6.0, 22.0, 18.0), (0.0, 0.0, -0.28), 0.0)
+    add("ram back", both(((0.0, -0.06, -0.4), 0.0), -14.0, 10.0, -16.0, 14.0, 26.0, 24.0, lag=(-10.0, 6.0)), (0.0, 0.08, -0.72), -5.0)
+    add("run in", both(((0.0, -0.04, 0.35), 0.0), 22.0, -10.0, -42.0, 22.0, 32.0, 50.0), (0.0, -0.02, 0.42), 0.0)
+    add("head lands", both(((0.0, -0.1, 0.65), 0.0), 32.0, -22.0, -52.0, 42.0, 40.0, 6.0, lag=(28.0, -16.0)), (0.0, -0.05, 0.82), 4.0)
+    add("recoil", both(((0.0, -0.06, 0.48), 0.0), 12.0, 12.0, -36.0, 30.0, 26.0, 10.0), (0.0, 0.0, 0.6), -4.0)
+    return frames
 
 
 # ---- the stage, borrowed from build_enemies with three changes: the shield husk stands where the stand-in stood, the
@@ -200,7 +284,8 @@ def wall_at(mat, tip, fwd, top=None):
     near = min(p.dot(fwd) for p in pts)
     mid_side = (min(p.dot(side) for p in pts) + max(p.dot(side) for p in pts)) / 2
     low = min(p.z for p in pts)
-    shift = fwd * (tip.dot(fwd) - near - 0.04) + side * (tip.dot(side) - mid_side)
+    # the farthest point is a spike tip; the striking face sits 0.1 behind it, so the wall comes that much closer
+    shift = fwd * (tip.dot(fwd) - near - 0.14) + side * (tip.dot(side) - mid_side)
     piece.location = (shift.x, shift.y, -low)
     bpy.context.view_layer.update()
     top_z = max((piece.matrix_world @ v.co).z for v in piece.data.vertices)
@@ -209,20 +294,54 @@ def wall_at(mat, tip, fwd, top=None):
 
 
 def relabel(src, out, y, items):
-    items = [("shield husk (it replaces)" if n.startswith("now") else ("ram carrier" if n == "new" else n), x) for n, x in items]
+    items = [(NAMES[0] if n.startswith("now") else (NAMES[1] if n == "new" else n), x) for n, x in items]
     LABEL(src, out, y, items)
 
 
 LABEL = ns["label"]
+NAMES = ("shield husk (it replaces)", "ram carrier")
 ns["stand_in"] = shield_husk_beside
 ns["target_post"] = wall_at
 ns["label"] = relabel
-
 sc, cam = ns["stage"]()
 MAT = kit["bo"].material("creature", kit["palette"]())
-obs = ns["make_model"](*build_ram_carrier(), MAT)
-frames = [("%.2f s" % t, walk(t)) for t in (0.0, 0.375, 0.75, 1.125)]
-enemy = ("ram_carrier", obs, ("shield_husk", None, 1.0, None), walk(0.375), frames, "walk", [(l, p, 0.0) for l, p in blow()],
-         dict(size=1.0, lift=0.0, plant=True, hit="_ram", gap=1.6, high=0.95, far=7.5, step=3.6, side_yaw=65.0, side_far=21.0,
-              side_pitch=10.0, attack_high=1.1, side_high=1.0, attack_far=21.0, attack_pitch=14.0))
-print("PICTURE", ns["picture"](sc, cam, MAT, enemy))
+
+def blow_row(obs, frames, opts, path):
+    """The last blow frames side by side; the wall stands where the head lands and stays there for the recoil."""
+    made, items, wall_off = [], [], None
+    x0, step = 200.0, opts["step"]
+    for i, (lab, pose) in enumerate(frames):
+        h, copies = ns["place"](obs, pose, x0 + i * step, 0.0, opts["side_yaw"], 1.0, True, P)
+        made += [h] + list(copies.values())
+        items.append((lab, x0 + i * step))
+        if lab == "head lands":
+            tip, fwd = ns["far_point"](copies, "_ram", h)
+            made.append(wall_at(MAT, tip, fwd))
+            wall_off = tip - h.location
+            print("head lands at", tuple(round(c, 2) for c in wall_off), "from the pair's root (blender axes)")
+        elif wall_off is not None:
+            made.append(wall_at(MAT, h.location + wall_off, fwd))
+    mid = x0 + step * (len(frames) - 1) / 2 + 1.0   # room for the wall on the right
+    ns["aim"](cam, ns["game_to_blender"]((mid, opts["attack_high"], 0.0)), opts["attack_far"], opts["attack_pitch"], 0.0)
+    bpy.context.view_layer.update()
+    ns["shoot"](sc, path)
+    relabel(path, path, 16, [(lab, ns["pixel_x"](sc, cam, Vector(ns["game_to_blender"]((x, 0, 0))))) for lab, x in items])
+    ns["hide"](made)
+    return path
+
+
+if __name__ == "__main__":   # build_giant_skeleton.py borrows the stage above without running this
+    import subprocess
+    obs = ns["make_model"](*build_ram_carrier(), MAT)
+    frames = [("%.2f s" % t, walk(t)) for t in (0.0, 0.375, 0.75, 1.125)]
+    hits = blow()
+    opts = dict(size=1.0, lift=0.0, plant=True, hit="_ram", gap=2.2, high=0.95, far=9.5, step=4.6, side_yaw=65.0, side_far=24.0,
+                side_pitch=12.0, attack_high=1.1, side_high=1.0, attack_far=21.0, attack_pitch=14.0)
+    ns["target_post"] = lambda *a, **k: bpy.data.objects.new("no_wall", None)   # the first three blow frames hit nothing yet
+    enemy = ("ram_carrier", obs, ("shield_husk", None, 1.0, None), walk(0.375), frames, "walk", [(l, p, 0.0) for l, p in hits[:3]], opts)
+    ns["picture"](sc, cam, MAT, enemy)
+    pics = ns["PICS"]
+    row4 = blow_row(obs, hits[3:], opts, pics + "ram_carrier_row4.png")
+    out = pics + "ram_carrier.png"
+    subprocess.run(["python3", ns["TOOLS"] + "ballista/strip.py", "-v", out] + [pics + "ram_carrier_row%d.png" % n for n in (1, 2, 3)] + [row4], check=True)
+    print("PICTURE", out)

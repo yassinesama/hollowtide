@@ -272,6 +272,7 @@ namespace Hollowtide.UI
                 // A ruin by the game's flag or by how the box caught it: never reinforced, only rebuilt or taken down.
                 bool ruin = b.wrecked || m.type.StartsWith(RuinTag);
                 if (act == Act.Rebuild && ruin) list.Add((new Rebuild { id = b.id }, b.pos));
+                else if (act == Act.Repair && !ruin && b.maxHp > 0 && b.hp < b.maxHp - 0.5f) list.Add((new RepairBuilding { id = b.id }, b.pos));   // sim 0edd38ca
                 else if (act == Act.Reinforce && !ruin && TowerLevelPlan.Level(b.level, b.stone) < 3 && HasUpgrade(b)) list.Add((new UpgradeBuilding { id = b.id }, b.pos));
                 else if (act == Act.TakeDown) list.Add((new Remove { id = b.id }, b.pos));
             }

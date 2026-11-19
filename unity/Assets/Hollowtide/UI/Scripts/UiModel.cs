@@ -68,6 +68,7 @@ namespace Hollowtide.UI
         public int arrows = -1, tips = -1, arrowsMax = 100, tipsMax = 100;   // old: unread, go when the bridge stops filling them
         // Upgraded to stone: double health. upgradeCost is what the upgrade would cost now (empty: none).
         public bool stone;
+        public bool endBeside;   // an open belt end beside it holds what it takes but runs along it, feeding nothing (sim 07c32a9d)
         public bool heroBoosted;   // inside the hero's ring: fires faster (sim, 18 Nov)
         public int level = 1;   // 1 wood, 2 stone, 3 iron (sim 2a5a84f5, RenderSnapshot.BuildingLevel)
         // The belt blocks (sim 627ca758): a gate's gateOpen, a filter's filterItem (null none) and filterSide (the yellow arrow,
@@ -443,6 +444,8 @@ namespace Hollowtide.UI
     public sealed class TurnTrap : UiCommand { public int id; public int facing; }
     // A wall ruin built back as the wall it was (sim RestoreWall, rules 40).
     public sealed class RestoreWall : UiCommand { public int ruinId; }
+    // A hurt building mended whole at once (sim RepairBuilding, 0edd38ca): half its build price times the share of health it lacks.
+    public sealed class RepairBuilding : UiCommand { public int id; }
     // An error in the game (17 Nov): what broke in plain words ("laying a belt failed"), whether the game goes on, whether it was
     // reported, and the tick and Time.time it happened, so a closed banner comes back only for a new one.
     public class UiFault { public string what; public bool goesOn, reported; public int tick; public float at; }

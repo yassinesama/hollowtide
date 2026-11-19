@@ -151,8 +151,8 @@ namespace Hollowtide.UI
         // card shows every item with have and need).
         Dictionary<string, int> shownUpPrice; string shownUpReason, shownUpLabel; bool shownUpOk;
         public (Dictionary<string, int> price, string reason, string label, bool ok) UpgradeInfo() => (shownUpPrice, shownUpReason, shownUpLabel, shownUpOk);
-        Dictionary<string, int> shownRestorePrice; string shownRestoreReason; bool shownRestoreOk;
-        public (Dictionary<string, int> price, string reason, string label, bool ok) RestoreInfo() => (shownRestorePrice, shownRestoreReason, "Restore", shownRestoreOk);
+        Dictionary<string, int> shownRestorePrice; string shownRestoreReason, shownRestoreLabel = "Restore"; bool shownRestoreOk;
+        public (Dictionary<string, int> price, string reason, string label, bool ok) RestoreInfo() => (shownRestorePrice, shownRestoreReason, shownRestoreLabel, shownRestoreOk);
         public void Press(string which)
         {
             var g = which == "upgrade" ? upgrade.gameObject : which == "grow" ? grow.gameObject : which == "rebuild" ? rebuild.gameObject : which == "lever" ? leverButton.gameObject : which == "edit" ? edit : which == "dismantle" ? dismantle : keep;
@@ -432,7 +432,7 @@ namespace Hollowtide.UI
                 bool can = !sure || back.Value.ok;
                 var price = sure && back.Value.cost != null && back.Value.cost.Count > 0 ? back.Value.cost : null;
                 rebuildWalk = FarWalk(restoreCmd, mid, s, out string backWalk);
-                shownRestorePrice = price; shownRestoreReason = sure ? back.Value.reason : null; shownRestoreOk = can || rebuildWalk != null;
+                shownRestorePrice = price; shownRestoreReason = sure ? back.Value.reason : null; shownRestoreOk = can || rebuildWalk != null; shownRestoreLabel = "Restore";
                 rebuildText.text = can || rebuildWalk != null ? "Restore" + (price != null ? " (" + CostText(price, s, out _) + ")" : "") : "Restore: " + catalog.ReasonText(back.Value.reason).ToLower();
                 Greyed(rebuildText, rebuildWalk != null);
                 rebuild.interactable = can || rebuildWalk != null;
@@ -552,6 +552,24 @@ namespace Hollowtide.UI
                 factsH = facts.End();
                 if (factsH > 0) factsH += 6f;
                 edit.SetActive(true);
+                // A hurt building mends whole at once (sim RepairBuilding, 18 Nov evening: he could not repair buildings): R, at the
+                // game's price in its own build items, greyed with what is missing.
+                shownRestorePrice = null; shownRestoreReason = null; shownRestoreOk = false; shownRestoreLabel = "Repair";
+                if (b.maxHp > 0 && b.hp < b.maxHp - 0.5f)
+                {
+                    restoreCmd = new RepairBuilding { id = b.id }; restoreAt = b.pos;
+                    var fixB = Check?.Invoke(restoreCmd);
+                    bool sureB = fixB != null && fixB.Value.reason != "unchecked";
+                    bool canB = !sureB || fixB.Value.ok;
+                    rebuildWalk = FarWalk(restoreCmd, b.pos, s, out string fixWalk);
+                    shownRestorePrice = sureB && fixB.Value.cost != null && fixB.Value.cost.Count > 0 ? fixB.Value.cost : null;
+                    shownRestoreReason = sureB ? fixB.Value.reason : null;
+                    shownRestoreOk = canB || rebuildWalk != null;
+                    rebuildText.text = canB || rebuildWalk != null ? "Repair" : "Repair: " + catalog.ReasonText(fixB.Value.reason).ToLower();
+                    Greyed(rebuildText, rebuildWalk != null);
+                    rebuild.interactable = canB || rebuildWalk != null;
+                    rebuild.gameObject.SetActive(true);
+                }
                 var sb = new StringBuilder();
                 sb.Append("Health ").Append(Mathf.CeilToInt(b.hp)).Append(" of ").Append(Mathf.CeilToInt(b.maxHp));
                 sb.Insert(0, TowerLevelPlan.Line(b.level, b.stone));

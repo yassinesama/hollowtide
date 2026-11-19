@@ -20,6 +20,8 @@ namespace Hollowtide.UI
         readonly UiBuildingStats stats = new UiBuildingStats();
         readonly Dictionary<string, Body> built = new Dictionary<string, Body>();
         readonly List<(UiLook.Tile tile, Text words)> priceTiles = new List<(UiLook.Tile, Text)>();
+        PriceRow repairRow;
+        public const string EndBeside = "Draw the belt's end into me to feed me";   // sim 07c32a9d: an open end runs along it
         readonly Button upgrade, pause;
         readonly Text upgradeText, pauseText;
         readonly (string id, Button button, Text text)[] actions = new (string, Button, Text)[5];
@@ -85,6 +87,7 @@ namespace Hollowtide.UI
             // The next level's price: every item with have and need, always visible.
             priceBox = UiKit.Rect("price", root).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 90));
             priceHead = UiLook.Section(priceBox, "", 0, W - 40, 15);
+            repairRow = new PriceRow(this, root);
             upgrade = UiKit.Button("card upgrade", root, "", 13, () => Press?.Invoke(wideAction));
             upgradeText = upgrade.GetComponentInChildren<Text>();
             CardKeys.Bind(upgrade, CardKeyPlan.Upgrade);
@@ -254,6 +257,12 @@ namespace Hollowtide.UI
             var info = ruin ? (Restore != null ? Restore() : (null, null, null, false)) : (Upgrade != null ? Upgrade() : (null, null, null, false));
             bool showUp = up.active && !string.IsNullOrEmpty(up.text);
             bool priced = showUp && info.price != null && info.price.Count > 0;
+            // A hurt building's Repair (sim RepairBuilding): its price as pictures above, its button in the bottom row with R.
+            var rep = ActionState?.Invoke("rebuild") ?? (null, false, false);
+            var rinfo = Restore != null ? Restore() : (null, null, null, false);
+            bool repPriced = !ruin && rep.active && rinfo.price != null && rinfo.price.Count > 0;
+            repairRow.Show(repPriced, y, rinfo.label ?? "Repair", rinfo.price);
+            if (repPriced) y += 92f;
             priceBox.gameObject.SetActive(priced);
             if (priced)
             {
@@ -291,6 +300,13 @@ namespace Hollowtide.UI
                 if (!on) continue;
                 a.text.text = st.text;
                 a.button.interactable = st.interactable;
+                if (a.id == "rebuild" && rinfo.price != null && rinfo.price.Count > 0)
+                {
+                    // Greyed with what is missing spelled once.
+                    bool rok = st.interactable && rinfo.ok;
+                    a.text.text = PricePlan.Button(rinfo.label ?? st.text, rok && PricePlan.Missing(rinfo.price, pile, catalog.ItemName) == null, rinfo.reason, PricePlan.Missing(rinfo.price, pile, catalog.ItemName), catalog.ReasonText(rinfo.reason));
+                    a.button.interactable = rok && PricePlan.Missing(rinfo.price, pile, catalog.ItemName) == null;
+                }
                 row1.Add(a.button.GetComponent<RectTransform>());
             }
             float bw = row1.Count > 0 ? (W - 36f - (row1.Count - 1) * 8f) / row1.Count : 0f;
@@ -298,6 +314,46 @@ namespace Hollowtide.UI
                 row1[i].Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(18 + i * (bw + 8f), -y), new Vector2(bw, 30));
             if (row1.Count > 0) y += 38f;
             root.sizeDelta = new Vector2(W, y + 12f);
+        }
+
+        // A price row of its own: a section header and every item's picture with have/need (the repair's, beside the next level's).
+        sealed class PriceRow
+        {
+            readonly ThingCard card;
+            readonly RectTransform box;
+            readonly Text head;
+            readonly List<(UiLook.Tile tile, Text words)> tiles = new List<(UiLook.Tile, Text)>();
+
+            public PriceRow(ThingCard card, RectTransform parent)
+            {
+                this.card = card;
+                box = UiKit.Rect("repair price", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 90));
+                head = UiLook.Section(box, "", 0, W - 40, 15);
+                box.gameObject.SetActive(false);
+            }
+
+            public void Show(bool on, float y, string label, Dictionary<string, int> price)
+            {
+                if (box.gameObject.activeSelf != on) box.gameObject.SetActive(on);
+                if (!on) return;
+                box.anchoredPosition = new Vector2(0, -y);
+                head.text = label;
+                var rows = PricePlan.Rows(price, card.pile);
+                while (tiles.Count < rows.Count) tiles.Add((UiLook.MakeTile(box, PriceTileS), UiLook.Label("have need", box, "", 13, UiKit.Text, TextAnchor.UpperCenter)));
+                float step = 84f, x0 = -(rows.Count - 1) * step / 2f;
+                for (int i = 0; i < tiles.Count; i++)
+                {
+                    bool v = i < rows.Count;
+                    tiles[i].tile.rect.gameObject.SetActive(v); tiles[i].words.gameObject.SetActive(v);
+                    if (!v) continue;
+                    var r = rows[i];
+                    tiles[i].tile.rect.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * step, -30), new Vector2(PriceTileS, PriceTileS));
+                    UiIcons.Apply(tiles[i].tile.pic, UiIcons.Group.Items, r.item, card.catalog.ItemColor(r.item));
+                    tiles[i].words.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * step, -72), new Vector2(80, 18));
+                    tiles[i].words.text = r.have + " / " + r.need;
+                    tiles[i].words.color = r.enough ? UiKit.Good : UiKit.Bad;
+                }
+            }
         }
 
         void RefreshPrice(Dictionary<string, int> price)
@@ -447,7 +503,7 @@ namespace Hollowtide.UI
                 pctText.text = running ? MakerCardPlan.Percent(p) : "";
                 endText.text = running ? MakerCardPlan.Seconds(MakerCardPlan.TotalSeconds(p, left)) : "";
                 // The words already start with "Idle:" (18 Nov, it read twice).
-                idleText.text = running ? "" : (LightWords.IdleLine(b.idle, null) ?? "Idle: waiting").TrimEnd('.');
+                idleText.text = running ? "" : b.endBeside ? EndBeside : (LightWords.IdleLine(b.idle, null) ?? "Idle: waiting").TrimEnd('.');
             }
 
             void BuildLines(UiRecipe rc)
@@ -659,6 +715,7 @@ namespace Hollowtide.UI
             {
                 string w = c.Info != null ? c.Info() : null;
                 words.text = string.IsNullOrEmpty(w) ? row.hint ?? "" : w;
+                if (b.endBeside) words.text = EndBeside + "\n" + words.text;
             }
         }
 

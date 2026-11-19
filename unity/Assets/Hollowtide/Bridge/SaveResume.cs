@@ -99,8 +99,13 @@ namespace Hollowtide.Bridge
                 var st = SaveSlot.ReadState();
                 if (save.Other == null) return null;   // this version: a replay can always stand in
                 if (st == null || st.Seed != l.Seed) return "made by an older version, and it has no saved state this one can read";
-                System.Threading.Interlocked.Increment(ref ProbeSimsBuilt);   // checks: an old save must be told before this
-                G.Sim.ResumeState(MapData.FromJson(mapText, save.MapName), ContentSet.FromJson(files), st.Bytes, opts);
+                var map = MapData.FromJson(mapText, save.MapName); var set = ContentSet.FromJson(files);
+                // 19 Nov (sim 567e43c4): an old save is told from its header and the content alone, before any world is built (the 12:04
+                // freeze came while this probe built a whole second sim only to read "the content has changed").
+                var refusal = G.Sim.StateRefusal(map, set, st.Bytes, opts);
+                if (refusal != null) { UnityEngine.Debug.Log("save: probe says it cannot load: " + refusal + " (no sim built)"); return "made by an older version"; }
+                System.Threading.Interlocked.Increment(ref ProbeSimsBuilt);   // checks: an old save never gets here
+                G.Sim.ResumeState(map, set, st.Bytes, opts);
                 return null;
             }
             catch (Exception e) { UnityEngine.Debug.Log("save: probe says it cannot load: " + e.Message); return "made by an older version"; }

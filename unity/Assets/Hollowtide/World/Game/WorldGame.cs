@@ -656,7 +656,7 @@ namespace Hollowtide.World
             else buildings.Makers["belt_junction"] = root => MergeLook(root, hexTex, 1f, false);
             // The overflow junction (content's belt_overflow.glb): the junction's parts under belt_overflow_ names plus
             // its gold arrow plate on the front, turned to the sim's rotation like any building; arms by ShowJunctions.
-            if (Oak.Has("belt_overflow")) buildings.Makers["belt_overflow"] = root => SideArrows(FitAcross(Oak.Make(root, "belt_overflow", belts.TreadMaterial), RenderSnapshot.TileSize));   // its front plate stays gold
+            if (Oak.Has("belt_overflow")) buildings.Makers["belt_overflow"] = root => SideArrows(FitAcross(Oak.Make(root, "belt_overflow", belts.TreadMaterial), RenderSnapshot.TileSize), "belt_overflow_arrow_s_out");   // its front (content "front": south, turned with it) is served first: that arm's arrow yellow; the gold plate stays
             // Stone (Yassine's stone picks, 8 Nov): a building placed or reinforced in stone takes content's
             // <kind>_stone model (or <oak file>_stone) when it exists, same node names as the oak one; else
             // the wooden look above (the tinted hex model or the oak one). Looked up at make time, so the
@@ -1832,9 +1832,10 @@ namespace Hollowtide.World
         // 19 Nov (Yassine: "Red is In, blue is Out and yellow is priority"): every in and out marker the world draws, one rule whatever the
         // model's palette. The filter's arrow and the overflow's front plate are the yellow ones (served first).
         public static readonly Color SideIn = new Color(0.9f, 0.2f, 0.15f, 0.95f), SideOut = new Color(0.2f, 0.5f, 1f, 0.95f);
-        static Material sideInMat, sideOutMat;
-        static GameObject SideArrows(GameObject go)
+        static Material sideInMat, sideOutMat, sideFirstMat;
+        static GameObject SideArrows(GameObject go, string firstArrow = null)
         {
+            sideFirstMat ??= WorldKit.Toon(new Color(1f, 0.85f, 0.1f), null, 0f, new Color(0.5f, 0.4f, 0.0f));   // the filter arrow's yellow
             if (go == null) return go;
             sideInMat ??= WorldKit.Toon(new Color(SideIn.r, SideIn.g, SideIn.b), null, 0f, new Color(0.45f, 0.08f, 0.05f));
             sideOutMat ??= WorldKit.Toon(new Color(SideOut.r, SideOut.g, SideOut.b), null, 0f, new Color(0.08f, 0.2f, 0.5f));
@@ -1842,7 +1843,7 @@ namespace Hollowtide.World
             {
                 string n = r.name;
                 if (!n.Contains("_arrow_")) continue;
-                var m = n.EndsWith("_in") ? sideInMat : n.EndsWith("_out") ? sideOutMat : null;
+                var m = n == firstArrow ? sideFirstMat : n.EndsWith("_in") ? sideInMat : n.EndsWith("_out") ? sideOutMat : null;
                 if (m == null) continue;
                 var mats = r.sharedMaterials; for (int i = 0; i < mats.Length; i++) mats[i] = m; r.sharedMaterials = mats;
             }

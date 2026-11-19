@@ -502,6 +502,7 @@ namespace Hollowtide.Game
                     return Result.Success;
                 case RepairWall c: return DoRepairWall(c, apply);
                 case RestoreWall c: return DoRestoreWall(c, apply);
+                case RepairBuilding c: return DoRepairBuilding(c, apply);
                 case RemoveBeltRun c: return DoRemoveBeltRun(c, apply);
                 case SetTargetRule c: return DoSetTargetRule(c, apply);
                 case SetPaused c: return DoSetPaused(c, apply);

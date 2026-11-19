@@ -103,6 +103,12 @@ namespace Hollowtide.Game
     public record RulesUp() : Command;
     /// <summary>Mends a damaged wall whole at once from the pile: Cost says the price (Check and Apply). Pile short: not_enough_item and Missing, item name to what lacks. Whole: not_damaged.</summary>
     public record RepairWall(int Id) : Command;
+    /// <summary>
+    /// 18 Nov (Yassine: "I can't repair buildings"): mends a hurt building (a tower, maker, gatherer, store, belt block or the base) whole at once,
+    /// for its kind's repairShare of its build price times the share of health it lacks. Cost and Pays say the price. Refused: no_target,
+    /// not_damaged, wrecked (a ruin is rebuilt instead), busy, too_far words, not_enough_*.
+    /// </summary>
+    public record RepairBuilding(int Id) : Command;
     /// <summary>18 Nov, rules 40: builds a wall ruin (its id, the fallen piece's) up again where it lies, for its kind's ruin price. Remove(Id) takes a ruin away.</summary>
     public record RestoreWall(int Id) : Command;
     /// <summary>Puts a ruin (a building the Hollow destroyed) back up on the spot for half its cost. Reasons no_target, not_a_ruin, not_enough_x.</summary>
@@ -525,6 +531,7 @@ namespace Hollowtide.Game
         NightCapped = 129,         // 16 Nov, rules 19: Id the night, Kind how many enemies were still out when it reached its cap (a finding: State.CapSurvivors lists them)
         NightEnded = 126,          // 16 Nov (night trials): Id the night, Kind its attempt (1 the first), Other 1 when lost; State.NightResult holds the rest
         RiftWoke = 144,            // 18 Nov: Id the rift, Kind the side it lies on (0 north, 1 east, 2 south, 3 west), Other its first night, Pos the rift: a sleeping rift wakes at that night's dawn
+        BuildingRepaired = 145,    // 18 Nov: Id the building, Kind its kind, Amount the hit points mended, Pos it
         AdviceFired = 143,         // 18 Nov: Id the index into Sim.AdviceIds, Kind the side it comes from (0 north, 1 east, 2 south, 3 west; -1 none), Pos the place (the hearthfire when none); once a game each
         GateFlipped = 141,         // 17 Nov: Id the gate, Kind 1 now open, 0 now closed, Pos the gate
         FilterSet = 142,           // 17 Nov: Id the filter, Kind the item it now turns aside (-1: none), Pos the filter

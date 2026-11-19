@@ -979,7 +979,7 @@ namespace Hollowtide.Game
                 bk.InputCap = bk.HopperMax;
                 bk.BuildSeconds = J.F(b, "buildSeconds", 0);
                 bk.Level = J.I(b, "level", 1);
-                bk.Retired = J.B(b, "retired", false);
+                bk.Retired = J.B(b, "retired", false); bk.RepairShare = J.F(b, "repairShare", 0.5f);
                 bk.AimDensest = J.S(b, "aim") == "densest";
                 bk.VolleyArrows = J.I(b, "volleyArrows", 0);
                 if (b["stoneUpgradeCost"] != null) bk.UpgradeCost = CostOf(t, b["stoneUpgradeCost"]);

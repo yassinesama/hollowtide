@@ -8,6 +8,10 @@ Env: CREATURES_OUT (glb folder, default this folder), CREATURES_RENDERS (picture
 OAK_SCRIPT (the oak build script whose shapes this borrows, default ../oak/build_oak.py).
 
 Axes as the oak set: x right, y up, z forward (the way the creature faces). A creature's left is -x.
+
+19 Nov (feel: the ram pair came out in wrong colours): this script also writes creature_palette.png, which shift-feel's enemy
+exports read too. A run that moves the palette's cells must be followed by docs/art/enemies/reexport_all.sh, and the palette
+committed with every glb that reads it, in the same hour.
 """
 import importlib.util
 import math

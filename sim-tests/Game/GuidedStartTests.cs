@@ -894,7 +894,7 @@ namespace Hollowtide.Sim.Tests.Game
             const string json = @"{""games"": [{
   ""name"": ""Tutorial"", ""map"": ""first"", ""ring"": 0, ""startPile"": {""wood"": 2000}, ""rules"": {""coreCanDie"": false},
   ""steps"": [
-    {""id"": ""split"", ""allow"": [""belt"", ""place:belt_junction""], ""pass"": {""trigger"": ""junctionSplit""}, ""then"": {""do"": ""next""}},
+    {""id"": ""split"", ""allow"": [""belt"", ""place:belt_junction"", ""place:belt_overflow""], ""pass"": {""trigger"": ""junctionSplit"", ""kind"": ""belt_junction""}, ""then"": {""do"": ""next""}},
     {""id"": ""tower"", ""allow"": [""place:arrow_tower""], ""pass"": {""trigger"": ""buildingPlaced"", ""kind"": ""arrow_tower""}, ""then"": {""do"": ""next""}},
     {""id"": ""demo"", ""demo"": ""belt"", ""demoTo"": ""arrow_tower"", ""allow"": [""place:lumber_camp""], ""pass"": {""trigger"": ""buttonPressed"", ""button"": ""Go""}, ""then"": {""do"": ""next""}},
     {""id"": ""ammo"", ""allow"": [""belt"", ""place:belt_junction""], ""pass"": {""trigger"": ""ammoChanged"", ""kind"": ""arrow_tower""}, ""then"": {""do"": ""next""}},
@@ -906,6 +906,15 @@ namespace Hollowtide.Sim.Tests.Game
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
             var sim = Hollowtide.Game.Sim.Create(map, c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, StartLevel = 5 });
             sim.Tick();
+            // "kind": an overflow splitting first does not pass a junction step
+            Assert.True(sim.Apply(new PlaceBuilding("belt_overflow", G.T(6, -6), 0)).Ok);
+            var oin = sim.Apply(new PlaceBelt(L(6.5f, -1.5f, 6.5f, -4.5f)));
+            Assert.True(oin.Ok, oin.ToString());
+            Assert.True(sim.Apply(new PlaceBelt(L(5.5f, -5.5f, 1.5f, -5.5f))).Ok);
+            Assert.True(sim.Apply(new PlaceBelt(L(7.5f, -5.5f, 11.5f, -5.5f))).Ok);
+            G.Run(sim, 20);
+            for (int i = 0; i < 8; i++) { Assert.True(sim.World.BeltPieces.TryResolve(oin.Id, out int op)); sim.World.AppendItem(op, sim.State.ItemIndex("wood"), 0f); G.Run(sim, 20); }
+            Assert.Equal("split", sim.State.Tutorial.Id);
             // a junction with a belt in and two out
             Assert.True(sim.Apply(new PlaceBuilding("belt_junction", G.T(6, 4), 0)).Ok);
             var input = sim.Apply(new PlaceBelt(L(6.5f, 9.5f, 6.5f, 5.5f)));

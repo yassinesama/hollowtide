@@ -581,6 +581,7 @@ namespace Hollowtide.Game
                         for (int i = 0; i < b.High; i++)
                         {
                             if (!World.Working(i) || Content.Tables.Buildings[b.items[i].Kind].Role != BuildingRole.Merge || b.items[i].OutWays == null) continue;
+                            if (s.Kind != null && Content.Tables.Buildings[b.items[i].Kind].Name != s.Kind) continue;   // "kind": only that kind (a start set's overflow already splits)
                             int carrying = 0;
                             for (int o = 0; o < b.items[i].OutWayCount; o++)
                             {

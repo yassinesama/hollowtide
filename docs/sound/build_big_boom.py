@@ -278,6 +278,8 @@ def main():
     booms = [(k, n, l, lifted(x), s) for k, n, l, x, s in made]
     booms += [("found", n, l, even(x, LEVEL), s) for n, l, x, s in found()]
     for name in ("tnt_blast_1.ogg", "boss_roar.ogg"):
+        if not (AUDIO / name).exists():   # the old blast left the game on 19 Nov; it measured -10.1 dB, written into the page notes
+            continue
         m = numbers(load(AUDIO / name))
         print("%-30s loudest 50 ms %6.1f  laptop %6.1f  low %3d%%  (game today)" % (name, m["loud"], m["laptop"], m["low"]), flush=True)
     bc.build(page(booms, rng), "big-boom.html")

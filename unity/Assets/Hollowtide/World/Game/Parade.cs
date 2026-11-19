@@ -1030,6 +1030,7 @@ namespace Hollowtide.World
                 int i = y * map.GridWidth + x; if (map.GridLevel[i] == 0 || map.GridRamp[i]) continue;
                 bool edge = map.GridLevel[i - 1] == 0 || map.GridLevel[i + 1] == 0 || map.GridLevel[i - map.GridWidth] == 0 || map.GridLevel[i + map.GridWidth] == 0;
                 if (!edge) continue;
+                if (map.GridTerrain[i] == 4 || map.GridTerrain[i - 1] == 4 || map.GridTerrain[i + 1] == 4 || map.GridTerrain[i - map.GridWidth] == 4 || map.GridTerrain[i + map.GridWidth] == 4) continue;   // a bare rim, not a wooded one
                 var c = new Vector2(map.GridOriginX + (x + 0.5f) * map.GridCell, map.GridOriginY + (y + 0.5f) * map.GridCell); float d = (c - hero).sqrMagnitude; if (d < rd) { rd = d; rim = c; }
             }
             foreach (var (name, at) in new[] { ("1-the-road", road), ("2-a-mountain-foot", foot), ("3-the-west-ground", west), ("4-a-plateau-rim-close", rim) })

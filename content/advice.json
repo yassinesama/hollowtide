@@ -34,6 +34,7 @@
     {"id": "night_7_coming", "when": "night_coming", "night": 7, "map": "abbey", "line": "Tonight: the bone dragon at full strength. Stone walls and ballistas.", "icon": "Enemies/bone_dragon"},
     {"id": "night_8_coming", "when": "night_coming", "night": 8, "map": "abbey", "line": "Tonight: carrion kites and the rift mother, under a full moon. Ballistas and arrow towers by your belts; catapult rocks for the mother.", "icon": "Enemies/carrion_kite"},
     {"id": "night_9_coming", "when": "night_coming", "night": 9, "map": "abbey", "line": "Tonight: the necromancer, under the blood moon. Kill it fast: the night lasts while it lives.", "icon": "Enemies/necromancer"},
-    {"id": "night_10_coming", "when": "night_coming", "night": 10, "map": "abbey", "line": "Tonight: the skull colossus. Only towers hurt it: keep your hero and soldiers away.", "icon": "Enemies/skull_colossus"}
+    {"id": "night_10_coming", "when": "night_coming", "night": 10, "map": "abbey", "line": "Tonight: the skull colossus. Only towers hurt it: keep your hero and soldiers away.", "icon": "Enemies/skull_colossus"},
+    {"id": "level_up", "when": "night_coming", "night": 2, "map": "abbey", "line": "Your fire can grow: click it, then Grow. It opens new materials: stone at level 2, iron at level 3. Level 2 needs wood and planks.", "icon": "Buildings/hearthfire"}
   ]
 }

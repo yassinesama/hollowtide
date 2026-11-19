@@ -31,6 +31,7 @@ namespace Hollowtide.UI
         int shownId;
         bool shownPaused;
         System.Func<string, int> pile;
+        UiState shownState;
 
         public System.Action<int, bool> OnPause;
         public System.Action<int, UiTargetRule> OnRule;
@@ -109,8 +110,9 @@ namespace Hollowtide.UI
         public void Hide() { root.gameObject.SetActive(false); shownId = 0; foreach (var d in built.Values) foreach (var s in d.sections) if (s is MakerSection m) m.picked = -1; }
 
         // Whether the one card shows this building (more kinds move over one by one; the rest still use the old card).
-        // Every building but a barracks (its unit queue still on the old card) and a ruin.
-        public static bool Takes(UiBuilding b, BarRow row) => row != null && !b.wrecked && b.kind != "hearthfire" && !row.recipes.Exists(r => r.unit != null);   // the base moves over with its level up
+        // Every standing building (a ruin keeps the old card's Rebuild).
+        public static bool Takes(UiBuilding b, BarRow row) => row != null && !b.wrecked && b.kind != "hearthfire";   // the base has its own ShowBase
+        static bool Barracks(BarRow row) => row.recipes.Exists(r => r.unit != null);
         static bool Picks(UiBuilding b) => b.kind == "unloader" || b.kind == BeltBlockPlan.Filter;
         static bool Gatherer(UiBuilding b, BarRow row) => row.workRadius > 0f && row.recipes.Count == 0 && !Tower(b, row);
         static bool Maker(BarRow row) => row.recipes.Count > 0 && !row.isTower && row.recipes.TrueForAll(r => r.unit == null);
@@ -120,6 +122,7 @@ namespace Hollowtide.UI
         {
             bool known = game != null && game.TryBuildingStats(b.id, stats);
             var state = game != null ? game.State : null;
+            shownState = state;
             pile = state != null ? state.Pile : (System.Func<string, int>)null;
             bool tower = Tower(b, row);
             string ammoKey = tower && row.eats.Count == 0 ? string.Join(",", b.ammo.ConvertAll(a => a.item)) : "";
@@ -226,8 +229,9 @@ namespace Hollowtide.UI
             void Add(Section s, RectTransform r) { r.anchoredPosition = new Vector2(0, -y); y += s.height; d.sections.Add(s); }
             if (Maker(row)) { var m = new MakerSection(this, d.rect); Add(m, m.rect); }
             if (Gatherer(b, row)) { var g = new GatherSection(this, d.rect, row); Add(g, g.rect); }
+            if (Barracks(row)) { var bk = new BarracksSection(this, d.rect, row); Add(bk, bk.rect); }
             if (Picks(b)) { var pk = new PickSection(this, d.rect, b.kind == "unloader" ? "Gives" : "Turns aside"); Add(pk, pk.rect); }
-            if (!Maker(row) && !tower && !Gatherer(b, row)) { var inf = new InfoSection(this, d.rect, row); Add(inf, inf.rect); }
+            if (!Maker(row) && !tower && !Gatherer(b, row) || Barracks(row)) { var inf = new InfoSection(this, d.rect, row); Add(inf, inf.rect); }
             if (tower)
             {
                 var a = new AmmoSection(this, d.rect, b, row); Add(a, a.rect);
@@ -526,6 +530,78 @@ namespace Hollowtide.UI
                     UiLook.Badge(l.tile, held >= 0 ? held.ToString() : "");
                 }
                 idle.text = idleNow ? (LightWords.IdleLine(b.idle, null) ?? "Idle").TrimEnd('.') : "";
+            }
+        }
+
+        // ----- a barracks: Trains, a tile per unit it makes (the one training framed), its price, the progress, the units it has -----
+        sealed class BarracksSection : Section
+        {
+            const float S = 56f;
+            public readonly RectTransform rect;
+            readonly List<(string unit, UiLook.Tile tile)> tiles = new List<(string, UiLook.Tile)>();
+            readonly List<UiRecipe> recipes = new List<UiRecipe>();
+            readonly Text name, price, count, idle, pct;
+            readonly Image barFill;
+
+            public BarracksSection(ThingCard card, RectTransform parent, BarRow row)
+            {
+                foreach (var r in row.recipes) if (!string.IsNullOrEmpty(r.unit)) recipes.Add(r);
+                height = 34f + S + 128f;
+                rect = UiKit.Rect("trains", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, height));
+                UiLook.Section(rect, "Trains", -4, W - 40);
+                float step = S + 10f, x0 = -(recipes.Count - 1) * step / 2f;
+                for (int i = 0; i < recipes.Count; i++)
+                {
+                    string u = recipes[i].unit;
+                    var t = UiLook.MakeTile(rect, S);
+                    t.rect.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * step, -34), new Vector2(S, S));
+                    UiIcons.Apply(t.pic, UiIcons.Group.Units, u, UiKit.Gold, UiKit.Circle);
+                    t.fill.raycastTarget = true;
+                    UiKit.AddTip(t.rect.gameObject, () => char.ToUpperInvariant(u[0]) + u.Substring(1));
+                    tiles.Add((u, t));
+                }
+                float y = -34f - S - 8f;
+                name = UiLook.Label("name", rect, "", 16, UiKit.Gold, TextAnchor.MiddleCenter, true);
+                name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(-40, 22));
+                price = UiLook.Label("price", rect, "", 13, UiLook.Muted, TextAnchor.MiddleCenter);
+                price.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, y - 22), new Vector2(-40, 20));
+                var back = UiLook.Round("bar", rect, UiLook.InkDeep);
+                back.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, y - 50), new Vector2(-80, 14));
+                barFill = UiLook.Round("fill", back.transform, UiLook.Bar);
+                barFill.rectTransform.anchorMin = Vector2.zero; barFill.rectTransform.anchorMax = new Vector2(0, 1);
+                barFill.rectTransform.offsetMin = barFill.rectTransform.offsetMax = Vector2.zero;
+                pct = UiLook.Label("pct", rect, "", 13, UiLook.Muted, TextAnchor.MiddleCenter);
+                pct.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, y - 68), new Vector2(-40, 18));
+                idle = UiLook.Label("idle", rect, "", 13, UiKit.Flame, TextAnchor.MiddleCenter);
+                idle.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, y - 50), new Vector2(-40, 20));
+                count = UiLook.Label("count", rect, "", 13, UiKit.Text, TextAnchor.MiddleCenter);
+                count.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, y - 92), new Vector2(-40, 20));
+            }
+
+            public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
+            {
+                var stats = c.stats;
+                string training = known ? stats.cookingUnit : null;
+                int show = 0;
+                for (int i = 0; i < tiles.Count; i++) if (tiles[i].unit == training) show = i;
+                for (int i = 0; i < tiles.Count; i++) tiles[i].tile.ring.enabled = training != null && i == show;
+                if (recipes.Count == 0) return;
+                var rc = recipes[show];
+                name.text = char.ToUpperInvariant(rc.unit[0]) + rc.unit.Substring(1);
+                var parts = new List<string>();
+                foreach (var kv in rc.input) parts.Add(MakerCardPlan.Amount(kv.Value, c.catalog.ItemName(kv.Key)));
+                price.text = parts.Count > 0 ? "Each costs " + string.Join(", ", parts) : "";
+                bool running = training != null;
+                float p = known ? stats.progress : 0f;
+                barFill.transform.parent.gameObject.SetActive(running);
+                barFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(p), 1);
+                pct.text = running ? MakerCardPlan.Percent(p) : "";
+                idle.text = running ? "" : (LightWords.IdleLine(b.idle, null) ?? "Idle: waiting").TrimEnd('.');
+                // Its units out in the world, and the room the base gives (the cap is shared by every barracks).
+                int mine = 0;
+                var st = c.shownState;
+                if (st != null) for (int i = 0; i < st.unitCount; i++) if (st.units[i].homeId == b.id) mine++;
+                count.text = st != null && st.hearthfire.unitCap > 0 ? mine + " of its units out, room for " + st.hearthfire.unitCap + " in all" : mine + " of its units out";
             }
         }
 

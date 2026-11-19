@@ -28,7 +28,12 @@ namespace Hollowtide.Sim.Tests.Game
             var feet = new List<(Vec2 foot, Vec2 top, float width)>();
             foreach (JObject p in (JArray)raw["plateaus"])
                 if (p["slope"] is JObject sl)
-                    feet.Add((new Vec2((float)sl["foot"][0], (float)sl["foot"][1]), new Vec2((float)sl["top"][0], (float)sl["top"][1]), (float)sl["width"]));
+                {
+                    // 19 Nov: the map no longer writes the slope's "width"; it is the length of the plateau's ramp line (its top edge), as the loader reads it.
+                    float width = sl["width"] != null ? (float)sl["width"]
+                        : Vec2.Dist(new Vec2((float)p["ramps"][0][0][0], (float)p["ramps"][0][0][1]), new Vec2((float)p["ramps"][0][1][0], (float)p["ramps"][0][1][1]));
+                    feet.Add((new Vec2((float)sl["foot"][0], (float)sl["foot"][1]), new Vec2((float)sl["top"][0], (float)sl["top"][1]), width));
+                }
             Assert.NotEmpty(feet);
             int Count(int rules, out List<int> outside, out Grid g)
             {

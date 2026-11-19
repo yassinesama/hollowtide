@@ -265,6 +265,12 @@ sim-check:
 sim-fast:
 	caffeinate -i $(DOTNET) test sim-tests --filter "speed!=slow"
 
+# The content gate (19 Nov, shift-audit): the rules tests read a frozen copy of the content, so this runs the same tests on the LIVE
+# content folder. Content runs it before landing a change to rows or maps; a red here is the content's, not the code's.
+# After a content change that is meant: python3 -I docs/tools/architecture/freeze_content.py, then the golden files (see that script).
+sim-on-live-content: quiet
+	HOLLOWTIDE_CONTENT=$(CURDIR)/content caffeinate -i $(DOTNET) test sim-tests -c Release --nologo -v q --filter "Suite!=Regression"
+
 # shift-ui's plain dotnet checks (no Unity, no build): every building's ghost arrows against the sim's sockets.
 ui-check:
 	$(DOTNET) test "unity/Assets/Hollowtide/UI/Check~/Hollowtide.UI.Check.csproj"

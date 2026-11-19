@@ -29,8 +29,15 @@ namespace Hollowtide.Sim.Tests
             }
         }
 
-        /// <summary>The live content folder, or HOLLOWTIDE_CONTENT when set (to test the sim against committed content while content is mid-edit).</summary>
-        public static string ContentDir => planks.Value ? PlankContentDir : System.Environment.GetEnvironmentVariable("HOLLOWTIDE_CONTENT") is string c && c.Length > 0 ? c : Path.Combine(RepoRoot, "content");
+        /// <summary>
+        /// 19 Nov, shift-audit: the tests read a FROZEN copy of the content (sim-tests/fixtures/content-freeze, a commit's content, written by
+        /// docs/tools/architecture/freeze_content.py), so a price edit or a removed map cannot turn a rules test red, and a code change is judged
+        /// on fixed data. To judge the LIVE content with the same tests (the content gate, `make sim-on-live-content`), set HOLLOWTIDE_CONTENT
+        /// to the content folder.
+        /// </summary>
+        public static string ContentDir => planks.Value ? PlankContentDir : System.Environment.GetEnvironmentVariable("HOLLOWTIDE_CONTENT") is string c && c.Length > 0 ? c : FrozenContentDir;
+
+        public static string FrozenContentDir => Path.Combine(RepoRoot, "sim-tests", "fixtures", "content-freeze");
 
         /// <summary>
         /// 15 Nov, wood and plank one item (content 7ad756c): the content as it was just before (7ad756c^), frozen. His games recorded before then

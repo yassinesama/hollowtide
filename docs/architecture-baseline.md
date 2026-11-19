@@ -1,0 +1,29 @@
+# Refactor baseline and step log
+
+Kept by shift-audit. One line per step: what changed, what the checks said. Newest at the bottom.
+
+## Status dashboard
+
+- Frozen commit the refactor starts from: 9fb8c041 (19 Nov 2026)
+- Rules test suite before any change: 1,258 tests, 1,248 pass, 8 red, 24 min 42 s on a busy Mac
+- Rules test suite now: 1,195 tests, all pass but the Range start time when the Mac is busy, 1 min 45 s
+- Lines of rules code the tests run: 89.2% (Core 94%, Game 85%, View 90%); the gaps are the test bot, not the game
+- Safety net (Suite=Regression): 70 tests, golden files in sim-tests/fixtures/refactor-net
+- Drawing and bridge safety net: docs/tools/architecture/golden/world-facts.txt, 1,123 lines
+- Targets: 24 checks, see `make health-why`; ceiling in docs/architecture-target-counts.json
+- Unity proof scenes baseline: docs/baselines/world-2026-11-19.txt (written by shift-world)
+- Set aside, not deleted: see retired/README.md
+
+Known reds inherited (not regressions)
+- The Range takes about 1.9 s to start (RangeTests, red only when the Mac is busy)
+- Four speed tests go red under coverage or load (CrowdCost, HunterCost, RoadCost, Range start)
+
+Open questions
+- Does the Endless button go with its map (equilibrium): ???
+- Does the Replays row of the menu stay: ???
+
+## Steps
+
+- Step 0 (16f2b887, 75b46f2d, f9c2416d): safety net, targets, `make health`, the commit and push gates. No game code changed.
+- Step 1 (0ccf86b2): recorded nights set aside (444 files, 48 tests). Tests no longer write into tracked folders. Suite 1,195 tests.
+- Step 2: the rules tests read the frozen content by default (target B10 green); `make sim-on-live-content` runs them on the live folder. The abbey ramp test reads the ramp's width from the ramp line (the map no longer writes "width").

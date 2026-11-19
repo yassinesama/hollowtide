@@ -120,12 +120,16 @@ namespace Hollowtide.Game
             o.Tutorial = h.Tutorial;
             o.GuidedGame = h.GuidedGame;
             var sim = Create(map, content, h.Seed, o);
+            var freshWaves = sim.Waves;
             Snapshot.ReadInto(state, sim, sim.SnapshotExternals());
             // A state from before 14 Nov holds its commands as objects: as text from here on.
             foreach (var (tick, cmd) in sim.played) sim.playedLines.Add(CommandLog.Line(tick, cmd));
             sim.played.Clear();
             sim.WireWorld();                                                  // delegates are not saved: wire them as Create does
             if (sim.TickCount != h.Tick || sim.Hash() != h.Hash) throw new SnapshotRefused("the state did not come back the same");
+            // 18 Nov (content tuning nights against his saved base): the nights to come are the map's as it is now, not the schedule saved in
+            // the state. A night already begun keeps what it has queued; the wave page's overrides are kept.
+            sim.Waves = freshWaves;
             // 14 Nov: a game begun under older rules (its log header says a lower level, or none) and saved before World.Rules existed:
             // the rules from here, written into its log as a resumed text save does, so the log plays back the same.
             if (sim.savedLines.Length > 0)

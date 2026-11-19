@@ -622,7 +622,8 @@ namespace Hollowtide.Game
         }
 
         /// <summary>This game's nights: the map's own waves when it has them, else the ring's.</summary>
-        internal readonly WavesConfig Waves;
+        /// 18 Nov (content tuning nights against his saved base): a resumed state takes them from the map it is resumed with (ResumeState), not the copy it was saved with.
+        internal WavesConfig Waves;
 
         /// <summary>
         /// Tonight's wave for one rift (ordinal: its place among the open rifts): the listed counts, or the last listed night grown by nightlyGrowth per

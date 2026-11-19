@@ -471,7 +471,7 @@ for fname in sorted(glob.glob(os.path.join(HERE, "*.json"))):
             fail("files", f"{where} names icon {icon}, but UI/Resources/Icons/{icon}.png is missing")
 # Icons world's icon pass owes (12 Nov): a note, not a failure, while missing. Once the file exists the entry must go,
 # so the build fails until this list is cleaned and the rule is strict again for that icon.
-OWED_ICONS = set()   # world's icon pass delivered all seven (9435931, 13 Nov)
+OWED_ICONS = {"plank", "gate_plank", "reinforced", "gate_reinforced"}   # 18 Nov: the plank and ironbound walls and gates, icons owed by world (renders) from feel's wall_* files
 building_icons = [n for n, b in buildings.items() if n != "walls" and isinstance(b, dict)]   # the Hearthfire too (13 Nov)
 # The hero shows in the multi selection panel like any unit (13 Nov), so he needs Icons/Units/hero.png too.
 hero_icon = os.path.exists(os.path.join(ICONS, "Units", "hero.png"))

@@ -1530,7 +1530,7 @@
       "ring": 0,
       "sightTiles": 28,
       "startPile": {
-        "wood": 100
+        "wood": 140
       },
       "clock": {
         "dayWaitsForThePlayer": true,

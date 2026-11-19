@@ -5865,13 +5865,17 @@ namespace Hollowtide.World
             runner.Ask(() => runner.Sim is RealSim real ? real.DebugFollow("runner", "skeleton_catapult") : -1, r => told = r is int v ? v : -1);
             yield return WaitFor(() => told >= 0, 3f);
             Debug.Log($"parade catapultthrow: {told} runners follow the catapult");
+            // 04:16 run: thrown and landed by the numbers but the pictures, from 20 m over the wall, missed the flight. Now the camera
+            // waits beside the catapult, side on, 12 m away, framing the cup and the first part of the arc toward the wall.
+            { int ck0 = IndexOfName(runner.Sim.EnemyNames, "skeleton_catapult"); var ce = Cur.Enemies;
+              for (int i = 0; i < ce.High; i++) if (ce.Alive[i] && ce.Kind[i] == ck0 && rig != null) { float mx = ce.X[i], my = (ce.Y[i] + wy) * 0.5f; rig.MinDistance = 6f; rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(mx, my, 2f), 14f); break; } }
             yield return WaitFor(() => WorldGame.RunnersThrown > thrown0, 90f);
             Debug.Log($"parade catapultthrow: first skull {WorldGame.CatapultThrows > skulls0}, first runner thrown {WorldGame.RunnersThrown > thrown0}");
             // design: one runner's throw in frames: leaving the cup, mid tumble, landing in dust, getting up.
             float flight = 1.5f;
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-runner-leaves-the-cup.png"));
             yield return new WaitForEndOfFrame(); yield return null;
-            yield return new WaitForSeconds(flight * 0.45f);
+            yield return new WaitForSeconds(flight * 0.3f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-runner-mid-tumble.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return WaitFor(() => WorldGame.RunnersLanded > landed0, 6f);

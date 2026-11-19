@@ -5322,8 +5322,16 @@ namespace Hollowtide.World
                 yield return new WaitForSeconds(1f);
                 // No building hurt yet: golems beside the nearest one to the gate until it is below 80 %.
                 {
-                    UiBuilding near = null; float best = float.MaxValue;
-                    foreach (var b in ui.State.buildings) if (b.kind != "hearthfire" && b.maxHp > 0f && Vector2.Distance(b.pos, mid) < best) { best = Vector2.Distance(b.pos, mid); near = b; }
+                    // 18 Nov 23:22 run: husks at the nearest building went for the walls instead. A lone arrow tower outside the gate, with
+                    // nothing else to strike near it.
+                    var towerAt = new Vector2(Mathf.Round(mid.x) + 6f, Mathf.Round(mid.y) - 6f);
+                    string placed = null;
+                    ui.Send(new PlaceBuilding { kind = "arrow_tower", pos = towerAt, byPlayer = true }, a => placed = a.ok ? "ok" : a.reason ?? "refused");
+                    yield return WaitFor(() => placed != null, 5f);
+                    yield return new WaitForSeconds(4f);
+                    UiBuilding near = null; float best = 3f;
+                    foreach (var b in ui.State.buildings) if (b.kind == "arrow_tower" && Vector2.Distance(b.pos, towerAt) < best) { best = Vector2.Distance(b.pos, towerAt); near = b; }
+                    Debug.Log($"parade {scene}: a lone arrow tower outside the gate: {placed ?? "no answer"}, found {near != null}");
                     if (near != null)
                     {
                         Spawn("husk", near.pos.x, near.pos.y - 3f, 6, 1f);

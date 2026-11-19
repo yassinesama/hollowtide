@@ -56,6 +56,9 @@ if [ "$need_grant" -eq 1 ]; then
   say "grant: $(tr '\n' ' ' < "$LOCK/grant")"
 fi
 say "taken for: $*"
+# 18 Nov: the Mac's state every 5 s for the whole run (machine-recorder.sh stops when this script ends).
+bash "$(dirname "$0")/machine-recorder.sh" "$*" &
+say "machine record: $HOME/Library/Logs/hollowtide/machine/$(date +%Y-%m-%d).log"
 # 18 Nov (his Mac froze at 23:29 under a build plus test games): the run's peak memory, the biggest single program it started
 # (Unity's build, usually), printed by time -l as "maximum resident set size" in bytes, then said in MB.
 /usr/bin/time -l "$@" 2> >(tee "$LOCK/time.txt" >&2)

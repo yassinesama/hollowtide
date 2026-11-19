@@ -214,7 +214,7 @@ namespace Hollowtide.UI
         {
             foreach (var p in pending)
                 if (p.line) { for (int i = 1; i < p.pts.Count; i++) ghost.Bar(p.pts[i - 1], p.pts[i], p.size, p.height, PendingGhost); }
-                else ghost.Box(Ghost.Ground(p.a, p.height / 2f), new Vector3(p.size, p.height, p.size), 0, PendingGhost);
+                else ghost.Box(Ghost.Foot(p.a, p.size / 2f, p.height / 2f), new Vector3(p.size, p.height, p.size), 0, PendingGhost);
         }
 
         // Sends one command without waiting. The shape stays drawn until the answer arrives.
@@ -730,7 +730,9 @@ namespace Hollowtide.UI
                 string st = skipped ? check.lineTiles[i].status : null;
                 var tc = skipped ? SpotColor(true, false) : col;
                 if (skipped) { skippedN++; if (!skipWords.Contains(st)) skipWords.Add(st); }
+                Ghost.Floor = Ghost.FootHeight(t, Tile * 0.45f);
                 ghost.Box(Ghost.Ground(t, 0.08f), new Vector3(Tile * 0.9f, 0.16f, Tile * 0.9f), 0, tc); Stakes(ghost, t, facing, tc);
+                Ghost.Floor = null;
             }
             var mid = (trapTiles[0] + trapTiles[trapTiles.Count - 1]) / 2f;
             DrawSocketOn(ghost.Over, mid, Tile, SideMath.SimToAngle(facing), false, UiKit.Gold, 0.9f);
@@ -957,7 +959,7 @@ namespace Hollowtide.UI
             if (routeFrom == 0 && routeNote == null)
             {
                 // Before anything: a small square where a hand drawn line would start.
-                ghost.Box(Ghost.Ground(p, 0.15f), new Vector3(Row.size + 0.2f, 0.3f, Row.size + 0.2f), 0, GreenGhost);
+                ghost.Box(Ghost.Foot(p, Row.size / 2f + 0.1f, 0.15f), new Vector3(Row.size + 0.2f, 0.3f, Row.size + 0.2f), 0, GreenGhost);
                 CursorText = Row.mode == PlaceMode.Belt
                     ? "Click a building with a blue arrow to start, then one with a red arrow. Or drag to draw"
                     : (ConfirmMode ? "Tap Place to start the " + Row.label.ToLower() + ", slide the map, tap Place at its end" : "Click and drag to draw a " + Row.label.ToLower()) + StoneSoon();
@@ -982,8 +984,10 @@ namespace Hollowtide.UI
                 var row = catalog.Row(b.kind);
                 at = b.pos; size = row != null ? row.size : Tile;
             }
+            Ghost.Floor = Ghost.FootHeight(at, size / 2f);
             ghost.Over.Box(Ghost.Ground(at, 0.35f), new Vector3(size + 0.3f, 0.5f, size + 0.3f), 0f, StartGreen);
             ghost.Square(at, size + 0.7f, StartGreen);
+            Ghost.Floor = null;
         }
 
         // One end of a hand drawn line. id is the building on its tile, 0 when none.
@@ -2058,6 +2062,12 @@ namespace Hollowtide.UI
         static Vector2 Dir(int deg) => new Vector2(Mathf.Cos(deg * Mathf.Deg2Rad), Mathf.Sin(deg * Mathf.Deg2Rad));
 
         void DrawPointGhost(Vector2 p, Color col)
+        {
+            Ghost.Floor = Ghost.FootHeight(p, Row.size / 2f);
+            try { DrawPointGhostOnFoot(p, col); } finally { Ghost.Floor = null; }
+        }
+
+        void DrawPointGhostOnFoot(Vector2 p, Color col)
         {
             float s = Row.size;
             if (Row.mode == PlaceMode.Gate)

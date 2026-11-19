@@ -144,6 +144,20 @@ namespace Hollowtide.UI
         // The ground's height under a point (11 Nov, the valley's high ground is 3 m up): set by the
         // world (WorldKit), unset means flat ground at 0. Every ghost, mark, bar and float stands on it.
         public static System.Func<Vector2, float> HeightAt;
-        public static Vector3 Ground(Vector2 p, float y = 0f) => new Vector3(p.x, (HeightAt != null ? HeightAt(p) : 0f) + y, p.y);
+        public static Vector3 Ground(Vector2 p, float y = 0f)
+        {
+            float h = HeightAt != null ? HeightAt(p) : 0f;
+            if (Floor.HasValue && Floor.Value > h) h = Floor.Value;
+            return new Vector3(p.x, h + y, p.y);
+        }
+
+        // Where a footprint stands (19 Nov, his bug: on a ramp the uphill half of a ghost sank): set by the world to the rule
+        // placed buildings use (Ground.Footprint, the highest of 9 points under it), from a centre and a half width. Unset: the
+        // centre's height.
+        public static System.Func<Vector2, float, float> FootAt;
+        public static float FootHeight(Vector2 p, float half) => FootAt != null ? FootAt(p, half) : (HeightAt != null ? HeightAt(p) : 0f);
+        public static Vector3 Foot(Vector2 p, float half, float y = 0f) => new Vector3(p.x, FootHeight(p, half) + y, p.y);
+        // While a footprint's pieces are drawn (its arrows, gold marks, outline): nothing of them goes below its foot.
+        public static float? Floor;
     }
 }

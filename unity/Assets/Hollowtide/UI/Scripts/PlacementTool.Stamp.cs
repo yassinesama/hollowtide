@@ -224,7 +224,7 @@ namespace Hollowtide.UI
                 case BpKind.Belt: DrawTile(ghost, new UiTile { pos = a, fromSide = (p.outSide + 2) % 4, toSide = p.outSide }, BeltWidth, 0.25f, col); break;
                 default:
                     float side = p.Side * t - 0.1f * t;
-                    ghost.Box(Ghost.Ground(a, 0.3f), new Vector3(side, p.kind == BpKind.Building ? 0.9f : 0.55f, side), p.rotation, col);
+                    ghost.Box(Ghost.Foot(a, side / 2f, 0.3f), new Vector3(side, p.kind == BpKind.Building ? 0.9f : 0.55f, side), p.rotation, col);
                     break;
             }
         }

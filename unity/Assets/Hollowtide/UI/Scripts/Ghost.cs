@@ -13,7 +13,7 @@ namespace Hollowtide.UI
     // but nothing piles up: the list is exactly what the last End had.
     public class Ghost
     {
-        struct Piece { public Matrix4x4 m; public Color c; }
+        struct Piece { public Matrix4x4 m; public Color c; public bool ground; }
 
         static readonly List<Ghost> live = new List<Ghost>();
         static readonly Dictionary<(Shader, int), Material> materials = new Dictionary<(Shader, int), Material>();
@@ -57,7 +57,7 @@ namespace Hollowtide.UI
         public void Box(Vector3 center, Vector3 size, float yaw, Color color)
         {
             if (building.Count >= Cap) return;   // a cap: a runaway caller cannot pile up draws
-            building.Add(new Piece { m = Matrix4x4.TRS(center, Quaternion.Euler(0, yaw, 0), size), c = color });
+            building.Add(new Piece { m = Matrix4x4.TRS(center, Quaternion.Euler(0, yaw, 0), size), c = color, ground = true });
         }
 
         // A thin post standing on foot and leaning lean degrees towards dir (sim metres): a stake.
@@ -115,9 +115,19 @@ namespace Hollowtide.UI
         // same frame on.
         public static bool Hidden;
 
+        // World's slope scene (19 Nov): the unit cube matrix of every drawn piece meant to sit on the ground, filled each frame by
+        // RenderAll. That is every Box and Bar of the plain ghosts (footprint boxes, cell tiles, wall and belt pieces, trap tiles, the
+        // flat arrows lying on a belt); left out are stakes (they stand up from their foot) and every piece of an Over or OnTop ghost
+        // (arrows over everything, bridge and crossing marks, selection squares).
+        public static readonly List<Matrix4x4> GroundBoxes = new List<Matrix4x4>();
+
         public static void RenderAll()
         {
+            GroundBoxes.Clear();
             if (cube == null || Hidden) return;
+            foreach (var g in live)
+                if (!g.overAll)
+                    foreach (var p in g.shown) if (p.ground) GroundBoxes.Add(p.m);
             block ??= new MaterialPropertyBlock();
             foreach (var g in live) g.Render();
         }

@@ -2453,6 +2453,27 @@ namespace Hollowtide.UI.Test
                 if (restoreWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), restoreWrong.ToString());
             }
 
+            // 8q. Make gate (19 Nov, Yassine: a gate is made from a wall, not placed): a wall piece selected, its card's Make gate
+            // hovered, the piece that would become the gate lit gold on the ground.
+            {
+                var gateWrong = new System.Text.StringBuilder();
+                var wallPiece = game.State.walls.Find(w => ui.Catalog.Row(w.kind) != null && ui.Catalog.Row(w.kind).mode == PlaceMode.Wall);
+                if (wallPiece == null) gateWrong.Append("ui-08q make gate: no wall piece in the fake game\n");
+                else
+                {
+                    ui.Select(wallPiece.id);
+                    yield return Frames(3);
+                    ui.HoverGate(true);
+                    yield return new WaitForSeconds(0.3f);
+                    Debug.Log("ui shot: make gate preview " + ui.GatePreviewShown);
+                    yield return Shot(dir, "ui-08q-make-gate.png");
+                    if (!ui.GatePreviewShown) gateWrong.Append("ui-08q make gate: hovering Make gate lit nothing on the ground\n");
+                    ui.HoverGate(false); ui.Select(0);
+                    yield return Frames(2);
+                }
+                if (gateWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), gateWrong.ToString());
+            }
+
             yield return new WaitForSeconds(0.5f);
             Application.Quit();
         }

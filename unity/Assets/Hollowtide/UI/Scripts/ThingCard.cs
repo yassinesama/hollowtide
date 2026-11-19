@@ -71,6 +71,7 @@ namespace Hollowtide.UI
         string gateTip;
         // While the pointer is on Make gate: the pieces the game says would become the gate, for the ground (null otherwise).
         public List<UiWallPiece> GatePreview { get; private set; }
+        public void HoverGate(bool on) => gateHover = on;   // shots: as if the pointer were on Make gate
         // The hero (19 Nov): a press of one of his buttons (bow, sword, call, letgo, recall), sent through HeroControls.
         public System.Action<string> OnHero;
         RectTransform heroBox;

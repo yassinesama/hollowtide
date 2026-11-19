@@ -560,6 +560,8 @@ namespace Hollowtide.UI
 
         public void PickTool(string kind) { var r = Catalog.Row(kind); if (r != null) PickRow(r); }
         public void Select(int id, bool isUnit = false) => selection.Select(id, isUnit);
+        public void HoverGate(bool on) => statsCard.Card.HoverGate(on);   // shots
+        public bool GatePreviewShown => statsCard.Card.GatePreview != null;   // shots
         public void ShowBookPage(string kind) { if (kind == null) book.Hide(); else book.ShowPage(kind); }   // shots
         // Shots: nothing selected and the hero not picked, as after Escape, without opening the pause menu.
         public void ClearPicks() { selection.Clear(); group.Clear(); heroPicked = false; }

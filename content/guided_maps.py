@@ -105,7 +105,7 @@ def guided_wood():
     say = clusters.add(m, random.Random("guided-wood"), terrain, groves)
     m = halve_grid.grow(m)
     clear(m, tiles_of(BELTS, BASE_PIECES) | {(WOOD_MAGE[0] - 0.5 + i, WOOD_MAGE[1] - 0.5 + j) for i in range(2) for j in range(2)}, keep)
-    m["prebuilt"] = {"buildings": [], "splitters": [], "belts": [], "walls": [], "units": [{"kind": "pyromancer", "pos": WOOD_MAGE}]}
+    m["prebuilt"] = {"buildings": [], "splitters": [], "belts": [], "walls": []}   # 19 Nov (Yassine): no mage in any start set
     return "guided-wood", m, say
 
 

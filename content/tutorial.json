@@ -467,7 +467,7 @@
       "ring": 2,
       "sightTiles": 28,
       "startPile": {
-        "wood": 240
+        "wood": 330
       },
       "pileFloor": {
         "wood": 100
@@ -814,51 +814,7 @@
             "place:sawmill"
           ]
         },
-        {
-          "id": "mage",
-          "icon": "Units/pyromancer",
-          "text": "Your fire mage can move too. Send him to the gate for the first wave.",
-          "pass": {
-            "trigger": "unitNear",
-            "kind": "pyromancer",
-            "place": "gateSide"
-          },
-          "then": {
-            "do": "night",
-            "enemy": "runner",
-            "count": 10,
-            "groups": 2,
-            "secondsApart": 12,
-            "from": "spawnRight",
-            "text": "Night! They come from the right. The wall holds them, the tower and the mage shoot.",
-            "wallBreaks": {
-              "percent": 50
-            }
-          },
-          "mission": "Send the mage to the gate",
-          "helper": {
-            "kind": "arrowToUnit",
-            "unit": "pyromancer",
-            "place": "gateSide",
-            "text": "Click the mage, then right click by the gate."
-          },
-          "allow": [
-            "bar:lumber_camp",
-            "place:lumber_camp",
-            "belt",
-            "bar:belt_junction",
-            "place:belt_junction",
-            "bar:arrow_tower",
-            "place:arrow_tower",
-            "bar:palisade",
-            "wall:palisade",
-            "select:palisade",
-            "card:makegate",
-            "unit:move",
-            "bar:sawmill",
-            "place:sawmill"
-          ]
-        },
+        {"id": "volley", "icon": "Buildings/volley_tower", "text": "Tonight: runners. Build a volley tower by the wood belt: it rains arrows on a crowd.", "pass": {"trigger": "buildingPlaced", "kind": "volley_tower"}, "then": {"do": "night", "enemy": "runner", "count": 10, "groups": 2, "secondsApart": 12, "from": "spawnRight", "text": "Night! They come from the right. The wall holds them, the towers shoot.", "wallBreaks": {"percent": 50}}, "mission": "Build and feed a volley tower", "helper": {"kind": "arrowToBar", "building": "volley_tower", "text": "Pick the volley tower, then a spot by the wood belt."}, "allow": ["bar:lumber_camp", "place:lumber_camp", "belt", "bar:belt_junction", "place:belt_junction", "bar:arrow_tower", "place:arrow_tower", "bar:palisade", "wall:palisade", "select:palisade", "card:makegate", "bar:sawmill", "place:sawmill", "bar:volley_tower", "place:volley_tower"]},
         {
           "id": "hold",
           "icon": "Enemies/runner",

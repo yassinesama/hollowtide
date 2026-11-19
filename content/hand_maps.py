@@ -919,10 +919,8 @@ def abbey():
             for y in range(int(min(ay, by)) - 1, int(max(ay, by)) + 1):
                 taken.add((x + 0.5, y + 0.5))
     m["nodes"] = [n for n in m["nodes"] if n["kind"] != "woods" or n["id"] == "woods_south_1" or not (terrain.tree_cells(n) & taken)]
-    # The one mage the opening night shows (16 Nov, sim reads prebuilt "units"): just behind the south gate, level with its
-    # middle, as he stood behind the west one (17 Nov: runners at the gate all inside his 4 m flame).
-    units = [{"kind": "pyromancer", "pos": [2.5, ny + 1.4]}]
-    m["prebuilt"] = {"buildings": buildings, "splitters": [], "belts": belts, "walls": walls, "units": units}
+    # 19 Nov (Yassine: "we will get rid of the mage"): no unit in the start set; the hero, the fed arrow tower and the camp.
+    m["prebuilt"] = {"buildings": buildings, "splitters": [], "belts": belts, "walls": walls}
     return "abbey", m, say
 
 

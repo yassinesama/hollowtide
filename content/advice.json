@@ -24,6 +24,16 @@
     {"id": "blood_moon", "when": "blood_moon", "line": "Blood moon tonight, the last night of winter: they come bigger, faster and harder than at any full moon. Mend every wall and fill every tower before dark.", "icon": "Enemies/bone_hound"},
     {"id": "first_ram", "when": "first_seen", "enemy": "ram_carrier", "line": "Ram carriers break stone walls fast. Kill them before they reach the wall: ballistas and catapults.", "icon": "Enemies/ram_carrier"},
     {"id": "first_skeleton_catapult", "when": "first_seen", "enemy": "skeleton_catapult", "line": "Skeleton catapults throw runners over your walls. Kill the catapult, keep a tower or soldiers inside; the ballista can hit them in the air.", "icon": "Enemies/skeleton_catapult"},
-    {"id": "first_exploder", "when": "first_seen", "enemy": "exploder", "line": "Exploders run at your wall and blow it up. Kill them on the way: volley towers and stakes.", "icon": "Enemies/exploder"}
+    {"id": "first_exploder", "when": "first_seen", "enemy": "exploder", "line": "Exploders run at your wall and blow it up. Kill them on the way: volley towers and stakes.", "icon": "Enemies/exploder"},
+    {"id": "night_1_coming", "when": "night_coming", "night": 1, "map": "abbey", "line": "Tonight: runners and bats. Build a volley tower for the runners and a ballista for the bats.", "icon": "Enemies/runner"},
+    {"id": "night_2_coming", "when": "night_coming", "night": 2, "map": "abbey", "line": "Tonight: bone archers and hounds. Archers shoot your towers from afar: more arrow towers to outshoot them, and a stone wall stops the hounds.", "icon": "Enemies/bone_archer"},
+    {"id": "night_3_coming", "when": "night_coming", "night": 3, "map": "abbey", "line": "Tonight: exploders run at your wall and blow it up. Volley towers and stakes kill them on the way.", "icon": "Enemies/exploder"},
+    {"id": "night_4_coming", "when": "night_coming", "night": 4, "map": "abbey", "line": "Tonight: the bone dragon and shield giants. Build in stone, and ballistas: their bolts go through the domes.", "icon": "Enemies/bone_dragon"},
+    {"id": "night_5_coming", "when": "night_coming", "night": 5, "map": "abbey", "line": "Tonight: two rift oxen and armoured husks. Several wall lines stop the oxen, iron arrows kill the husks.", "icon": "Enemies/rift_ox"},
+    {"id": "night_6_coming", "when": "night_coming", "night": 6, "map": "abbey", "line": "Tonight: ram carriers and skeleton catapults. Ballistas kill the rams before the wall; send the hero to axe the catapults.", "icon": "Enemies/skeleton_catapult"},
+    {"id": "night_7_coming", "when": "night_coming", "night": 7, "map": "abbey", "line": "Tonight: the bone dragon at full strength. Stone walls and ballistas.", "icon": "Enemies/bone_dragon"},
+    {"id": "night_8_coming", "when": "night_coming", "night": 8, "map": "abbey", "line": "Tonight: carrion kites and the rift mother, under a full moon. Ballistas and arrow towers by your belts; catapult rocks for the mother.", "icon": "Enemies/carrion_kite"},
+    {"id": "night_9_coming", "when": "night_coming", "night": 9, "map": "abbey", "line": "Tonight: the necromancer, under the blood moon. Kill it fast: the night lasts while it lives.", "icon": "Enemies/necromancer"},
+    {"id": "night_10_coming", "when": "night_coming", "night": 10, "map": "abbey", "line": "Tonight: the skull colossus. Only towers hurt it: keep your hero and soldiers away.", "icon": "Enemies/skull_colossus"}
   ]
 }

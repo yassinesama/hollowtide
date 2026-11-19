@@ -335,9 +335,6 @@
     ],
     "walls": [
 
-    ],
-    "units": [
-      {"kind": "pyromancer", "pos": [-4, -5]}
     ]
   }
 }

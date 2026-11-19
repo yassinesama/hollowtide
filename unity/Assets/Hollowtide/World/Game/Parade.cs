@@ -737,10 +737,12 @@ namespace Hollowtide.World
         IEnumerator GateStepScene()
         {
             bool started = false;
-            ui.StartGame("guided:", () => started = true);
+            // 02:21 run: "guided:" now opens guided-hero (16 steps, no gate step); the wooden walls game by its id.
+            ui.StartGame("guided:guided-wood", () => started = true);
             yield return WaitFor(() => started, 10f);
             yield return WaitFor(() => WorldGame.Current != null && Cur != null && Cur.TutActive, 10f);
             if (Cur == null || !Cur.TutActive) { Check("the guided gate step completes", false, "SETUP FAILED: no guided game started"); yield break; }
+            Debug.Log($"parade {scene}: guided game {Cur.TutGameId}, {Cur.TutSteps} steps");
             string jumped = null;
             runner.Send(new Hollowtide.Game.DebugTutorialStep("gate"), (ok, reason) => jumped = ok ? "ok" : reason);
             yield return WaitFor(() => jumped != null, 5f);

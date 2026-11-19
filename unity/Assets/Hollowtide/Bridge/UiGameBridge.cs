@@ -1708,7 +1708,9 @@ namespace Hollowtide.Bridge
             h.id = s.HeroId;   // his unit id, for MoveUnits, AttackTarget and AttackMove
             st.waveMultiplier = s.WaveMultiplier;
             h.hasMoveTo = s.HeroHasMoveTo; h.moveTo = new Vector2(s.HeroMoveToX, s.HeroMoveToY);
-            h.hp = s.HeroHp01; h.maxHp = 1;
+            // 19 Nov night (ui: "1 / 1" on his card): points, not a share; his max from content (sim State.Hero.MaxHp = content's hero hp).
+            float heroMax = runner.Sim is RealSim heroSim && heroSim.Sim != null ? heroSim.Sim.Content.Hero.Hp : 0f;
+            if (heroMax > 0f) { h.maxHp = heroMax; h.hp = s.HeroHp01 * heroMax; } else { h.hp = s.HeroHp01; h.maxHp = 1; }
             h.range = s.HeroRange;   // sim 1fe0c79: his reach with the weapon in hand (ui's ring)
             // A recall counting down (sim bd7170c), and "lost" when he cannot be shown: a position that is no number or off the map.
             h.recallIn = s.HeroRecallIn; h.healing = s.HeroHealing; h.focus = s.HeroFocus;

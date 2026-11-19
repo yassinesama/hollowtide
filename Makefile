@@ -316,8 +316,10 @@ ui-newcomer: quiet
 	$(DOTNET) run -c Release --project "unity/Assets/Hollowtide/UI/Newcomer~/Newcomer.csproj" -- --seed 7 --nights 4
 
 # The scripted beginner on the two guided games: does only what each step shows. Report in unity/build/newcomer/guided-report.txt.
+# NEWCOMER_ARGS: more bench options, e.g. --content <dir> for a chapter content has not committed yet (19 Nov). Always through
+# this target, so the quiet gate stops the run before anything starts; never call dotnet run on the bench directly.
 ui-newcomer-guided: quiet
-	$(DOTNET) run -c Release --project "unity/Assets/Hollowtide/UI/Newcomer~/Newcomer.csproj" -- --guided --seed 7
+	$(DOTNET) run -c Release --project "unity/Assets/Hollowtide/UI/Newcomer~/Newcomer.csproj" -- --guided --seed 7 $(NEWCOMER_ARGS)
 
 # The old Mono player, built beside the normal one (build/mac-mono), only to compare engines. The normal game (make mac) is IL2CPP since 13 Nov: same results as the tournament.
 mac-mono: quiet

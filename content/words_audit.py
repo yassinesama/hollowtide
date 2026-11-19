@@ -174,6 +174,14 @@ def check_claims(said, buildings, tech, hero, words, fail):
             good = any(r["in"] == {ia: a, ib: b} and r["out"] == {ic: c}
                        for row in buildings.values() if isinstance(row, dict) for r in row.get("recipes") or [] if "out" in r)
             ok(m, good, f"{m.group(0)}, but no recipe takes {a:g} {ia} and {b:g} {ib} for {c:g} {ic}")
+        # 19 Nov evening, the Tutorial's ammo step: "Better ammo hits harder: {wood} 4, {stone_arrow} 16, {iron_arrow} 20 a shot ...
+        # {arrow_tower}": each "{item} N" is the damage a shot of that item does from the tower the line names.
+        towers = [k for k in re.findall(r"\{(\w+)\}", text) if isinstance(buildings.get(k), dict) and buildings[k].get("feeds")]
+        if towers and "a shot" in low:
+            feeds = buildings[towers[-1]]["feeds"]
+            for m in re.finditer(r"\{(\w+)\} (\d+)", low):
+                dmg = (feeds.get(m.group(1)) or {}).get("damage")
+                ok(m, dmg == int(m.group(2)), f"{m.group(0)} a shot, the {towers[-1]} row says {dmg}")
         # "Feed the Hearthfire 30 wood to raise it to level 2"
         for m in re.finditer(rf"{NUM} ({items_re}) to raise it to level (\d)", low):
             lvl = int(m.group(3))

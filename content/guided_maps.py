@@ -105,7 +105,12 @@ def guided_wood():
     say = clusters.add(m, random.Random("guided-wood"), terrain, groves)
     m = halve_grid.grow(m)
     clear(m, tiles_of(BELTS, BASE_PIECES) | {(WOOD_MAGE[0] - 0.5 + i, WOOD_MAGE[1] - 0.5 + j) for i in range(2) for j in range(2)}, keep)
-    m["prebuilt"] = {"buildings": [], "splitters": [], "belts": [], "walls": []}   # 19 Nov (Yassine): no mage in any start set
+    # 19 Nov evening (Yassine: overflow "as an example, don't teach"): the chapter starts with camp A, its belt through an overflow
+    # junction whose front (east) feeds the arrow tower first, the rest on to the fire. No mage in any start set (19 Nov).
+    m["prebuilt"] = {"buildings": [{"kind": "lumber_camp", "pos": CAMP_A, "rotation": 0},
+                                   {"kind": "belt_overflow", "pos": SPLIT, "rotation": 90},
+                                   {"kind": "arrow_tower", "pos": TOWER, "rotation": 0, "fill": 1.0}],
+                     "splitters": [], "belts": [BELTS[0][:1] + [SPLIT], BELTS[3], BELTS[4]], "walls": []}
     return "guided-wood", m, say
 
 

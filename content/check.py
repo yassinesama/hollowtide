@@ -818,7 +818,7 @@ def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors)
         errors.append(f"tutorial {gid}: two steps share an id")
     for s in g["steps"]:
         where = f"tutorial {gid} step {s['id']}"
-        if not 0 < len(s["text"]) <= GUIDED_TEXT_MAX:
+        if not 0 < len(re.sub(r"\{\w+\}", "x", s["text"])) <= GUIDED_TEXT_MAX:   # an {id} shows as one small icon
             errors.append(f"{where}: the sentence must be short, {GUIDED_TEXT_MAX} letters at most")
         if not 0 < len(s.get("mission", "")) <= MISSION_MAX:
             errors.append(f"{where}: needs a mission title, {MISSION_MAX} letters at most")

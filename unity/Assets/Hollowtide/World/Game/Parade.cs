@@ -5552,7 +5552,9 @@ namespace Hollowtide.World
             System.IO.File.Copy(src.Substring(0, src.Length - 4) + ".state", dst + ".state", true);
             SaveSlot.InitForCheck(dst);
             UiGameBridge.Saved = SaveSlot.Load(ContentSource.LoadAll());
-            if (UiGameBridge.Saved == null) { Check("the save is offered", false, "not offered"); yield break; }
+            // design (content dd2e349f gained a monster row): say exactly what Continue does with his save on this content.
+            Debug.Log($"parade {scene}: his save {(UiGameBridge.Saved == null ? "is NOT offered by the menu (no Continue button)" : $"is offered: {UiGameBridge.Saved.MapName} night {UiGameBridge.Saved.Night}, tick {UiGameBridge.Saved.EndTick}")}");
+            if (UiGameBridge.Saved == null) { Check("the save is offered", false, "not offered: the menu shows no Continue for it"); yield break; }
             bool revealed = false;
             int leaks = 0, framesBefore = UiGameBridge.WorldFrames, shots = 0, runBefore = runner.RunNumber;
             ui.ContinueSave(() => revealed = true);
@@ -5570,6 +5572,8 @@ namespace Hollowtide.World
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-after-the-reveal.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             SaveSlot.Held = true;
+            Debug.Log($"parade {scene}: Continue ended by {SaveResume.Way ?? "nothing"}{(SaveResume.Error != null ? ", error: " + SaveResume.Error : "")}{(SaveResume.WhyReplay != null ? ", replay because " + SaveResume.WhyReplay : "")}{(string.IsNullOrEmpty(ui.ResumeMismatch) ? "" : ", told him: " + ui.ResumeMismatch)}; run day {Cur?.Day}, {Cur?.BuildingCount} buildings");
+            Check("Continue loads his save by its state, no error", SaveResume.Ready && SaveResume.Error == null, $"{SaveResume.Way ?? "nothing"}{(SaveResume.Error != null ? ": " + SaveResume.Error : "")}");
             Check("resuming: no world frame shows before the state is caught up", revealed && leaks == 0 && UiGameBridge.ResumeFramesHidden >= 4,
                   $"{(revealed ? "revealed" : "never revealed")} after {Time.realtimeSinceStartup - t0:F1} s; {UiGameBridge.ResumeFramesHidden} frames drawn under the screen, {leaks} drawn uncovered before the reveal");
         }

@@ -583,7 +583,10 @@ namespace Hollowtide.Bridge
         public string LoadWay => SaveResume.Way;
         public string LoadWhyReplay => SaveResume.WhyReplay;
         // After Continue: why the game shown is not exactly his (the replay ended at another tick or state), null when it is.
-        public string ResumeMismatch => SaveResume.Mismatch;
+        public string ResumeMismatch => resumeRefused ?? SaveResume.Mismatch;
+        // 19 Nov (design: an old save must be refused with a clear message, never a silent new game): set when Continue could not
+        // load the save, said by the menu once the new game stands (HollowtideUI says ResumeMismatch), then cleared on the next start.
+        string resumeRefused;
         // Cancel or Escape on the panel: the replay stops, the menu stays, the save is kept as it was (never written, never dropped).
         public void CancelLoad() => SaveResume.Cancel();
         // True when the last Continue ended by CancelLoad (its done is then called with the menu still up).
@@ -595,6 +598,7 @@ namespace Hollowtide.Bridge
         public void ContinueSave(Action done)
         {
             if (Saved == null || SaveResume.Busy || continueDone != null) { done?.Invoke(); return; }
+            resumeRefused = null;
             continueDone = done ?? (() => { });
             SaveResume.Begin(Saved, ContentSource.LoadAll(), Application.platform == RuntimePlatform.WebGLPlayer);
         }
@@ -610,6 +614,7 @@ namespace Hollowtide.Bridge
             if (!SaveResume.Ready)
             {
                 Debug.Log($"save: deleted, it did not resume: {SaveResume.Error ?? "no reason given"}");
+                resumeRefused = $"Your saved game (night {Saved?.Night}) was made by an older version of the game and cannot be continued in this one, so a new game has started.";
                 SaveSlot.Held = false; SaveSlot.Clear(); Saved = null;
                 StartGame("play", done);
                 return;

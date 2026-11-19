@@ -399,14 +399,16 @@ namespace Hollowtide.World
         // carrier, the bone catapult, the exploder's TNT) keep glTF's top-down v on their uvs, so the palette is read upside down
         // unless the picture is flipped; measured by sampling the file's uvs both ways (as stored: grey, brown, red; flipped: cream,
         // green). Their toon reads content's palette with v flipped.
-        public static readonly HashSet<string> FlipVFiles = new HashSet<string> { "ram_carrier", "skeleton_catapult", "exploder_tnt" };
+        // 19 Nov, later (feel 1aa596e0): not a flip after all. Content had rebuilt its palette after feel's first export, so the old file
+        // pointed at cells holding other colours; re-exported, every file reads straight like every other creature. The set stays
+        // empty, and FlippedPalette is now the plain palette.
+        public static readonly HashSet<string> FlipVFiles = new HashSet<string>();
         public static bool FlipsV(string file) => file != null && FlipVFiles.Contains(file);
         static Material flipped;
         public static Material FlippedPalette()
         {
             if (flipped != null) return flipped;
             flipped = WorldKit.Toon(Color.white, Oak.Picture("creature_palette"), 2f);
-            flipped.SetTextureScale("_BaseMap", new Vector2(1f, -1f)); flipped.SetTextureOffset("_BaseMap", new Vector2(0f, 1f));
             return flipped;
         }
 

@@ -5672,7 +5672,10 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(4f);
             int fuses = WorldGame.ExploderFuses, blasts = WorldGame.ExploderBlasts;
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 12f), 16f); }
-            Spawn("exploder", hx - 1f, hy - 16f, 3, 1f);   // 01:07 run: none reached the wall in 30 s from 12 m further
+            // 01:15 run: by day the three stood still 5 m short of the wall (day monsters roam); at night they march.
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            yield return new WaitForSeconds(0.5f);
+            Spawn("exploder", hx - 1f, hy - 16f, 3, 1f);
             yield return WaitFor(() => WorldGame.Current.ExplodersDrawn > 0, 5f);
             bool drawnAny = WorldGame.Current.ExplodersDrawn > 0;
             yield return new WaitForSeconds(1.5f);

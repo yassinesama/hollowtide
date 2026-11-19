@@ -98,6 +98,7 @@ namespace Hollowtide.World
                 "menuquiet" => MenuQuietScene(),
                 "litternight" => LitterNightScene(),
                 "menubackdrop" => MenuBackdropScene(),
+                "abbeyground" => AbbeyGroundScene(),
                 "play" => PlayFromMenu(),
                 "replay" => ReplayScene(),
                 "nightframe" => NightFrame(),
@@ -968,6 +969,46 @@ namespace Hollowtide.World
             yield return WaitFor(() => started && WorldGame.Current != null && Cur != null && Cur.Tick > 5, 15f);
             int m1 = WorldGame.MenuFrames; for (int f = 0; f < 30; f++) yield return null;
             Check("a game picked from the menu draws its world again", started && WorldGame.MenuFrames == m1, $"started {started}, menu frames since {WorldGame.MenuFrames - m1}");
+        }
+
+        // abbeyground -map maps/abbey (19 Nov, content 9c524696: his drawing's raised ground west of the first south wall and east of the
+        // clearing): the raised cells found from the ground's own heights, one picture of each side from his camera (40 m, yaw 0), revealed.
+        IEnumerator AbbeyGroundScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/abbeyground" : "../../../../Logs/abbeyground");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig == null) { Check("the new raised ground", false, "no camera"); yield break; }
+            CameraRig.NoInput = true; rig.Locked = false;
+            var map = runner.Map;
+            float hx = Cur.HearthX, hy = Cur.HearthY;
+            Vector2 west = default, east = default; int nw = 0, ne = 0;
+            for (float x = -map.Width / 2f; x < map.Width / 2f; x += 2f)
+                for (float y = -map.Height / 2f; y < map.Height / 2f; y += 2f)
+                {
+                    if (Ground.At(x, y) < 0.5f) continue;
+                    int cx = Mathf.FloorToInt((x - map.GridOriginX) / map.GridCell), cy = Mathf.FloorToInt((y - map.GridOriginY) / map.GridCell);
+                    bool walkable = cx >= 0 && cy >= 0 && cx < map.GridWidth && cy < map.GridHeight && map.GridLevel.Length == map.GridWidth * map.GridHeight && map.GridLevel[cy * map.GridWidth + cx] > 0;
+                    if (!walkable) continue;
+                    if (x < hx) { west += new Vector2(x, y); nw++; } else { east += new Vector2(x, y); ne++; }
+                }
+            if (nw > 0) west /= nw; if (ne > 0) east /= ne;
+            Debug.Log($"parade {scene}: raised walkable ground west {nw} samples about ({west.x:0}, {west.y:0}), east {ne} about ({east.x:0}, {east.y:0}); hearth ({hx:0}, {hy:0})");
+            yield return new WaitForSeconds(2f);
+            foreach (var (name, at, n) in new[] { ("west", west, nw), ("east", east, ne) })
+            {
+                if (n == 0) continue;
+                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(at.x, at.y), 40f);
+                for (int f = 0; f < 30; f++) yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{(name == "west" ? 1 : 2)}-new-{name}-ground.png"));
+                yield return new WaitForEndOfFrame();
+            }
+            Check("the new raised ground is found west and east", nw > 0 && ne > 0, $"west {nw} samples, east {ne}; 1-new-west-ground.png and 2-new-east-ground.png (judged by eye)");
         }
 
         // menubackdrop -map maps/abbey (19 Nov): the start menu's still picture, the abbey's base at dusk from above, no HUD, written to

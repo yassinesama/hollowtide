@@ -480,6 +480,9 @@ namespace Hollowtide.Core
                 // its road crosses, the one it is hitting, or one straight ahead along its road within its body's width.
                 if (Rules >= RulesOxAhead && !hits && tw.Id != road && !OnItsWay(s, k, pos, at)) continue;
                 if (!hits && !Joined(pos, WallSpot(pos, tw.From, tw.To))) continue;             // another floor
+                // 19 Nov, rules 50 (world's oxcharge scene: trees between it and a wall's end; it slid along them, the run ran out, 0 hits): only a
+                // piece its body can run straight at.
+                if (Rules >= RulesClearRun && !RunClear(k, pos, at)) continue;
                 int rank = tw.Id == road ? 0 : hits ? 1 : 2;
                 if (rank < bestRank || (rank == bestRank && dist < bestDist)) { best = w; bestRank = rank; bestDist = dist; bestAt = at; }
             }
@@ -514,6 +517,24 @@ namespace Hollowtide.Core
             ref readonly Wall w = ref Walls.items[wallSlot];
             var at = ClosestOnSegment(pos, w.From, w.To);
             ChargeAt(s, k, pos, wallSlot, at, Vec2.Dist(pos, at), events);
+            return true;
+        }
+
+        /// <summary>19 Nov, rules 50: the straight run from pos until the body touches at has no rock, woods, water or cliff in it (CanStep all the way).</summary>
+        bool RunClear(EnemyKind k, Vec2 pos, Vec2 at)
+        {
+            float len = Vec2.Dist(pos, at) - k.Radius - WallTouchMargin;
+            if (len <= 0) return true;
+            var dir = (at - pos).Normalized;
+            float stepLen = Grid.CellSize * 0.25f;
+            int steps = Math.Max(1, (int)Math.Ceiling(len / stepLen));
+            var prev = pos;
+            for (int i = 1; i <= steps; i++)
+            {
+                var p = pos + dir * Math.Min(len, i * stepLen);
+                if (!CanStep(k, prev, p)) return false;
+                prev = p;
+            }
             return true;
         }
 

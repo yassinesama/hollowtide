@@ -102,6 +102,10 @@ def run(fail_hard, note):
         if w.get("what"):
             said.append((f"buildings.json walls {k}", ("wall", k), w["what"]))
     for k, w in words.items():
+        if k == "alerts":   # plain lines the ui shows, {building} filled in by ui
+            for kk, line in w.items():
+                said.append((f"words.json alerts {kk}", ("words", kk), line))
+            continue
         for kk, ww in ([(k, w)] if "what" in w else w.items()):
             said.append((f"words.json {kk}", ("words", kk), ww["what"]))
     for t in tech["techs"]:

@@ -6,5 +6,6 @@
     "Strongest":           {"displayName": "Strongest", "what": "Shoots the enemy with the most health."},
     "ClosestToHearthfire": {"displayName": "Furthest along", "what": "Shoots the enemy closest to your fire."},
     "Weakest":             {"displayName": "Weakest", "what": "Shoots the enemy with the least health."}
-  }
+  },
+  "alerts": {"bats": "Bats heading for your {building}"}
 }

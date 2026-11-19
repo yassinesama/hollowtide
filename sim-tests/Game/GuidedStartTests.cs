@@ -887,6 +887,65 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(line, snap.TutDemoLine);
         }
 
+        /// <summary>19 Nov night (the tutorial, design): junctionSplit (a junction giving onto two belts, both carrying), ammoChanged (a tower now shoots another ammo), a belt demo to a named building.</summary>
+        [Fact]
+        public void Junction_split_ammo_change_and_a_demo_to_a_tower()
+        {
+            const string json = @"{""games"": [{
+  ""name"": ""Tutorial"", ""map"": ""first"", ""ring"": 0, ""startPile"": {""wood"": 2000}, ""rules"": {""coreCanDie"": false},
+  ""steps"": [
+    {""id"": ""split"", ""allow"": [""belt"", ""place:belt_junction""], ""pass"": {""trigger"": ""junctionSplit""}, ""then"": {""do"": ""next""}},
+    {""id"": ""tower"", ""allow"": [""place:arrow_tower""], ""pass"": {""trigger"": ""buildingPlaced"", ""kind"": ""arrow_tower""}, ""then"": {""do"": ""next""}},
+    {""id"": ""demo"", ""demo"": ""belt"", ""demoTo"": ""arrow_tower"", ""allow"": [""place:lumber_camp""], ""pass"": {""trigger"": ""buttonPressed"", ""button"": ""Go""}, ""then"": {""do"": ""next""}},
+    {""id"": ""ammo"", ""allow"": [""belt""], ""pass"": {""trigger"": ""ammoChanged"", ""kind"": ""arrow_tower""}, ""then"": {""do"": ""next""}},
+    {""id"": ""end"", ""allow"": [""none""], ""pass"": {""trigger"": ""buttonPressed"", ""button"": ""Play""}, ""then"": {""do"": ""openRealGame""}}
+  ]}]}";
+            var c = G.Content();
+            c.Tutorial = JObject.Parse(json);
+            var map = G.Map();
+            map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
+            var sim = Hollowtide.Game.Sim.Create(map, c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, StartLevel = 5 });
+            sim.Tick();
+            // a junction with a belt in and two out
+            Assert.True(sim.Apply(new PlaceBuilding("belt_junction", G.T(6, 4), 0)).Ok);
+            var input = sim.Apply(new PlaceBelt(L(6.5f, 9.5f, 6.5f, 5.5f)));
+            Assert.True(input.Ok, input.ToString());
+            Assert.True(sim.Apply(new PlaceBelt(L(5.5f, 4.5f, 1.5f, 4.5f))).Ok);
+            Assert.True(sim.Apply(new PlaceBelt(L(7.5f, 4.5f, 11.5f, 4.5f))).Ok);
+            G.Run(sim, 20 * 2);
+            Assert.Equal("split", sim.State.Tutorial.Id);
+            int wood = sim.State.ItemIndex("wood");
+            for (int i = 0; i < 8 && sim.State.Tutorial.Id == "split"; i++)
+            {
+                Assert.True(sim.World.BeltPieces.TryResolve(input.Id, out int ip)); sim.World.AppendItem(ip, wood, 0f);
+                G.Run(sim, 20);
+            }
+            Until(sim, "tower", 10);
+            Assert.Equal("tower", sim.State.Tutorial.Id);
+            int tower = PlaceNear(sim, "arrow_tower", new Vec2(-10, -6), r => r.Warning == null);
+            Until(sim, "demo", 10);
+            PlaceNear(sim, "lumber_camp", new Vec2(-7, 13), r => r.Warning == null);
+            G.Run(sim, 20 * 3);
+            var line = sim.State.Tutorial.DemoLine.ToList();
+            output.WriteLine("demo to the tower: " + string.Join(" ", line));
+            Assert.True(line.Count >= 2);
+            Assert.True(Vec2.Dist(line[line.Count - 1], B(sim, tower).Pos) < 2.5f, "it ends on the tower");
+            Assert.True(sim.Apply(new TutorialButton("Go")).Ok);
+            Until(sim, "ammo", 10);
+            G.Run(sim, 20);
+            Assert.Equal("ammo", sim.State.Tutorial.Id);
+            Assert.True(sim.Apply(new DebugKeepHoppers("wood")).Ok);   // now it shoots wood
+            Until(sim, "end", 10);
+            Assert.Equal("end", sim.State.Tutorial.Id);
+            // damage per ammo: every feed of the kind, with a shot's damage
+            var lines = new List<TowerAmmoLine>();
+            sim.State.AmmoOfKind("arrow_tower", lines);
+            Assert.NotEmpty(lines);
+            Assert.All(lines, l => Assert.True(l.Damage > 0));
+            sim.State.TowerAmmo(B(sim, tower), lines);
+            Assert.Contains(lines, l => l.Item == wood && l.Damage > 0 && l.Shots > 0);
+        }
+
         [Fact]
         public void A_pile_floor_keeps_the_steps_own_action_paid_for()
         {

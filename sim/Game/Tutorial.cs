@@ -61,6 +61,8 @@ namespace Hollowtide.Game
         [SaveAdded(26)] public string Spots;
         /// <summary>19 Nov night (ui: a gold ghost draws the belt being laid): a demonstration the step shows, "belt" (later "place", "wall"); null none.</summary>
         [SaveAdded(26)] public string Demo;
+        /// <summary>19 Nov night: where a belt demo goes: a building kind (its first standing one) or a building id; null the base.</summary>
+        [SaveAdded(26)] public string DemoTo;
         /// <summary>12 Nov, the quest log: the mission's title (steps next to each other with the same title are one mission); null: a mission of its own.</summary>
         public string Mission;
         /// <summary>This step counts toward its mission's count ("Build 3 towers": towerA, towerB, towerC).</summary>
@@ -172,6 +174,7 @@ namespace Hollowtide.Game
                     step.SkippedText = J.S(s, "skippedText");
                     step.Spots = J.S(s, "spots");
                     step.Demo = J.S(s, "demo");
+                    step.DemoTo = s["demoTo"]?.ToString() ?? s["demo to"]?.ToString();
                     if (s["pass"] is JObject pass)
                     {
                         step.Trigger = J.S(pass, "trigger"); step.Item = J.S(pass, "item"); step.Kind = J.S(pass, "kind");
@@ -342,6 +345,23 @@ namespace Hollowtide.Game
         string tutSay;
         bool tutHurtWall;
         bool tutFinished, tutWantsGame, tutButton;
+        /// <summary>19 Nov night: some tile of the belt line from this piece on (up to 40 tiles, following each tile's way out) holds an item.</summary>
+        bool LineCarries(int slot)
+        {
+            for (int hop = 0; hop < 40 && slot >= 0 && World.BeltPieces.IsAlive(slot); hop++)
+            {
+                ref readonly BeltPiece p = ref World.BeltPieces.items[slot];
+                if (p.ItemCount > 0) return true;
+                int n = World.Neighbour(p.Cell, p.Out);
+                int next = n >= 0 ? World.BeltOn(n) : -1;
+                if (next < 0 || World.BeltPieces.items[next].In != World.Opposite(p.Out)) return false;
+                slot = next;
+            }
+            return false;
+        }
+
+        /// <summary>19 Nov night: each tower's ammo when the ammoChanged step began (cleared at every step).</summary>
+        [SaveAdded(26)] Dictionary<int, int> tutAmmoAtStart;
         [NotSaved] string tutWhy;
 
         /// <summary>
@@ -405,7 +425,7 @@ namespace Hollowtide.Game
             }
             if (tutDoneTicks > 0)
             {
-                if (--tutDoneTicks == 0) { Act(step); tutStep++; tutHanded = 0; tutStallTicks = 0; tutButton = false; tutCounted = 0; tutSelected = false; tutToggled = tutRecalled = tutCalled = tutReleased = false; tutFocus = null; tutLooks = 0; tutMetAtStart = false; }
+                if (--tutDoneTicks == 0) { Act(step); tutStep++; tutHanded = 0; tutStallTicks = 0; tutButton = false; tutCounted = 0; tutSelected = false; tutToggled = tutRecalled = tutCalled = tutReleased = false; tutFocus = null; tutLooks = 0; tutMetAtStart = false; tutAmmoAtStart?.Clear(); }
                 return;
             }
             tutStallTicks++;
@@ -440,7 +460,7 @@ namespace Hollowtide.Game
         void JumpToStep(int at)
         {
             tutStep = at; tutHanded = 0; tutStallTicks = 0; tutDoneTicks = 0; tutWaitTicks = 0; tutButton = false; tutCounted = 0; tutSelected = false;
-            tutToggled = tutRecalled = tutCalled = tutReleased = false; tutFocus = null; tutLooks = 0; tutMetAtStart = false;
+            tutToggled = tutRecalled = tutCalled = tutReleased = false; tutFocus = null; tutLooks = 0; tutMetAtStart = false; tutAmmoAtStart?.Clear();
         }
 
         /// <summary>The hero's unload landed. A step that waits for his wood at the core counts it here: events are for the screen and may drop.</summary>
@@ -555,6 +575,37 @@ namespace Hollowtide.Game
                 case "coreLevel": return hearthfireLevel >= s.Count;
                 // 19 Nov night (design's guided opening): the pile holds these items; a tower of the kind covers the defence; one is fed by a belt.
                 case "nothingHurt": return !SomethingHurt();   // 19 Nov night: every wall, gate, tower and building whole, no ruin
+                case "junctionSplit":   // 19 Nov night (the tutorial): a junction giving onto two belts, each carrying now
+                    {
+                        var b = World.Buildings;
+                        for (int i = 0; i < b.High; i++)
+                        {
+                            if (!World.Working(i) || Content.Tables.Buildings[b.items[i].Kind].Role != BuildingRole.Merge || b.items[i].OutWays == null) continue;
+                            int carrying = 0;
+                            for (int o = 0; o < b.items[i].OutWayCount; o++)
+                            {
+                                var way = b.items[i].OutWays[o];
+                                if (way.Kind == OutWayKind.BeltStart && LineCarries(way.Slot)) carrying++;
+                            }
+                            if (carrying >= 2) return true;
+                        }
+                        return false;
+                    }
+                case "ammoChanged":     // 19 Nov night (the tutorial): a tower of the kind now shoots another ammo than when the step began
+                    {
+                        var b = World.Buildings;
+                        tutAmmoAtStart ??= new Dictionary<int, int>();
+                        bool first = tutAmmoAtStart.Count == 0 && tutLooks <= 1;
+                        bool changed = false;
+                        for (int i = 0; i < b.High; i++)
+                        {
+                            if (!World.Working(i) || Content.Tables.Buildings[b.items[i].Kind].Name != s.Kind) continue;
+                            int id = b.items[i].Id, ammo = b.items[i].Ammo;
+                            if (!tutAmmoAtStart.TryGetValue(id, out int was)) { tutAmmoAtStart[id] = ammo; continue; }
+                            if (ammo >= 0 && ammo != was) changed = true;
+                        }
+                        return !first && changed;
+                    }
                 case "beltBridge":   // 19 Nov night (the opening: belts crossing): this many bridge tiles, one belt over another
                     {
                         int n = 0;
@@ -974,7 +1025,10 @@ namespace Hollowtide.Game
                 }
             }
             if (camp == 0) return;
-            var r = RouteBelt(camp, hearthfireId);
+            int to = hearthfireId;
+            if (s.DemoTo != null) to = int.TryParse(s.DemoTo, out int id) ? id : LookAtId(s.DemoTo);   // 19 Nov night: a kind or a building id
+            if (to == 0 || to == camp) return;
+            var r = RouteBelt(camp, to);
             if (r.Ok) into.AddRange(r.Points);
         }
 

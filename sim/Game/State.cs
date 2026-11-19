@@ -81,6 +81,8 @@ namespace Hollowtide.Game
     public struct TowerAmmoLine
     {
         public int Item, Shots, MaxShots;
+        /// <summary>19 Nov night (the tutorial: see damage per ammo): one shot's damage with this ammo, and shots a second.</summary>
+        public float Damage, ShotsPerSecond;
     }
 
     /// <summary>One item on the core's bill: how many it asks and how many of those the pile holds now.</summary>
@@ -466,7 +468,22 @@ namespace Hollowtide.Game
         {
             var f = k.FeedByItem[item];
             int shots = b.Shots[item] + b.Stock[item] * f.ShotsPerItem;
-            if (shots > 0) into.Add(new TowerAmmoLine { Item = item, Shots = shots, MaxShots = f.StoreMax > 0 ? f.StoreMax : k.HopperMax * f.ShotsPerItem });
+            if (shots > 0) into.Add(new TowerAmmoLine { Item = item, Shots = shots, MaxShots = f.StoreMax > 0 ? f.StoreMax : k.HopperMax * f.ShotsPerItem, Damage = f.Damage, ShotsPerSecond = f.ShotsPerSecond });
+        }
+
+        /// <summary>19 Nov night (the tutorial: damage per ammo): every ammo a tower kind takes, held or not, with a shot's damage and shots a second (Shots 0).</summary>
+        public void AmmoOfKind(string kind, List<TowerAmmoLine> into)
+        {
+            into.Clear();
+            int ki = t.FindBuilding(kind);
+            if (ki < 0) return;
+            var k = t.Buildings[ki];
+            if (k.FeedByItem == null) return;
+            for (int item = 0; item < k.FeedByItem.Length; item++)
+            {
+                var f = k.FeedByItem[item];
+                if (f != null) into.Add(new TowerAmmoLine { Item = item, MaxShots = f.StoreMax > 0 ? f.StoreMax : k.HopperMax * f.ShotsPerItem, Damage = f.Damage, ShotsPerSecond = f.ShotsPerSecond });
+            }
         }
         /// <summary>
         /// The building card (8 Nov evening): per item, what this building made and used over the last minute (six 10 s buckets). Into is cleared

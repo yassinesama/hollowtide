@@ -55,7 +55,7 @@ namespace Hollowtide.Game
         {
             tutSay = TutStep?.ThenText;
             tutStep++; tutHanded = 0; tutStallTicks = 0; tutButton = false; tutCounted = 0; tutSelected = false;
-            tutToggled = tutRecalled = tutCalled = tutReleased = false; tutFocus = null; tutLooks = 0; tutMetAtStart = false;
+            tutToggled = tutRecalled = tutCalled = tutReleased = false; tutFocus = null; tutLooks = 0; tutMetAtStart = false; tutAmmoAtStart?.Clear();
             spotsAt = -1;
             if (TutStep == null) { FinishTutorial(); dayHeld = false; }
         }

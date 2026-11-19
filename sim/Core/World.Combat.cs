@@ -1131,7 +1131,7 @@ namespace Hollowtide.Core
                     }
                 }
 
-                float reach = k.AttackRange + k.Radius;
+                float reach = k.AttackRange + k.Radius + Club(k);   // rules 70: a club reaches further
                 // No bite, only a crush (the colossus): it walks on until what it goes for is inside the crush, or it would stand there forever.
                 if (k.Damage <= 0 && k.SmashRadius > 0) reach = Math.Min(reach, k.SmashRadius * 0.9f);
                 if (Tramples(k) && !k.Stationary) GuardStall(s, pos);
@@ -1352,7 +1352,7 @@ namespace Hollowtide.Core
                         {
                             // Something stands in the way. Walk up to it, then break it (a ghost just passes through).
                             var nc = Grid.CellCentre(next);
-                            float reachIn = 0.3f + AheadExtra;   // level 11: the body stops 0.4 m off the line, so it strikes from there
+                            float reachIn = 0.3f + AheadExtra + Club(k);   // level 11: the body stops 0.4 m off the line, so it strikes from there
                             if (Math.Abs(nc.x - pos.x) <= cell * 0.5f + k.Radius + reachIn && Math.Abs(nc.y - pos.y) <= cell * 0.5f + k.Radius + reachIn)
                             {
                                 AttackBlocker(s, k, bl, events);
@@ -2198,6 +2198,9 @@ namespace Hollowtide.Core
         /// <summary>Do these two spots touch: the same floor, or both on a ramp (Grid.Joined)?</summary>
         internal bool Joined(Vec2 a, Vec2 b) => Grid.Joined(Grid.CellOf(a), Grid.CellOf(b));
 
+        /// <summary>Rules 70: how much further this kind's blow lands than its body reaches (its club), 0 for most.</summary>
+        float Club(EnemyKind k) => Rules >= RulesClub ? k.ClubReach : 0f;
+
         /// <summary>
         /// May this enemy's blow from "from" land on something at "to"? Flyers and ghosts change floor freely and reach anything; a ranged kind
         /// shoots across a cliff; everything else on foot only reaches what is on its own floor or with it on a ramp.
@@ -2513,7 +2516,7 @@ namespace Hollowtide.Core
                 {
                     var pos = new Vec2(Enemies.x[s], Enemies.y[s]);
                     var at = ClosestOnSegment(pos, w.From, w.To);
-                    float gap = Vec2.Dist(pos, at) - k.Radius - WallTouchMargin;
+                    float gap = Vec2.Dist(pos, at) - k.Radius - WallTouchMargin - Club(k);   // rules 70: a club strikes from further off
                     if (gap > (Rules >= RulesWallStandOff ? 0.01f : 0f))   // level 11: held off the line by KeepOffWalls, a float hair short must not keep it walking
                     {
                         float pace = k.Speed * FormMul(s, 0) * ((Enemies.effects[s] & (byte)Effects.Slowed) != 0 ? Enemies.slowFactor[s] : 1f) * SimTime.Dt;

@@ -51,20 +51,35 @@ namespace Hollowtide.World
         static readonly List<Left> left = new List<Left>();
         public static int LeftCount => left.Count;
 
+        // A body gone from the snapshot waits up to half a second for its Died event (13:40 enemykinds: the giant, the ram and the
+        // catapult left no body, their drawer saw them gone a frame before the death was read); then it lies, or it goes.
+        static readonly List<(int slot, GameObject root, float at)> pending = new List<(int, GameObject, float)>();
         public static void Release(int slot, GameObject root)
         {
             shown.Remove(slot);
             if (root == null) return;
-            bool died = diedAt.TryGetValue(slot, out var at) && Time.time - at < 3f;
-            diedAt.Remove(slot);
-            if (!died || !CrowdRenderer.Battlefield) { Object.Destroy(root); return; }
-            if (left.Count >= CrowdRenderer.MaxBodies) { Object.Destroy(left[0].Root); left.RemoveAt(0); }
-            left.Add(new Left { Root = root, Born = Time.time, Scale = root.transform.localScale });
+            pending.Add((slot, root, Time.time));
+        }
+        static void Settle()
+        {
+            for (int i = pending.Count - 1; i >= 0; i--)
+            {
+                var (slot, root, at) = pending[i];
+                bool died = diedAt.TryGetValue(slot, out var dAt) && dAt >= at - 3f;
+                if (!died && Time.time - at < 0.5f) continue;
+                pending.RemoveAt(i);
+                if (root == null) continue;
+                diedAt.Remove(slot);
+                if (!died || !CrowdRenderer.Battlefield) { Object.Destroy(root); continue; }
+                if (left.Count >= CrowdRenderer.MaxBodies) { Object.Destroy(left[0].Root); left.RemoveAt(0); }
+                left.Add(new Left { Root = root, Born = Time.time, Scale = root.transform.localScale });
+            }
         }
 
         // Each frame: a left body settles flat over 0.4 s and, after dawn, sinks out over 1.5 s.
         public static void Keep()
         {
+            Settle();
             float t = Time.time;
             for (int i = left.Count - 1; i >= 0; i--)
             {

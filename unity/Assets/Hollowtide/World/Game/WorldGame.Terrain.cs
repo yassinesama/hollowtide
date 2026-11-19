@@ -349,7 +349,7 @@ namespace Hollowtide.World
                         for (int cx = 0; cx < map.GridWidth; cx++)
                         {
                             int ci = cy * map.GridWidth + cx;
-                            if (map.GridLevel[ci] != pi + 1 || (map.GridRamp.Length == map.GridLevel.Length && map.GridRamp[ci])) continue;
+                            if (map.GridLevel[ci] != pi + 1) continue;   // a raised cell flagged ramp (its run's top) is flat at the top too (13:40 groundmatch: 20 holes)
                             float x0 = map.GridOriginX + cx * gc, y0 = map.GridOriginY + cy * gc;
                             int b0 = tv.Count;
                             tv.Add(new Vector3(x0, H, y0)); tv.Add(new Vector3(x0, H, y0 + gc)); tv.Add(new Vector3(x0 + gc, H, y0 + gc)); tv.Add(new Vector3(x0 + gc, H, y0));

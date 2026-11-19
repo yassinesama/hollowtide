@@ -5658,7 +5658,7 @@ namespace Hollowtide.World
             yield return PlaceFirst("arrow_tower", Around(new Vector2(hx, hy - 6f)), v => tower = v);
             yield return new WaitForSeconds(4f);
             Send(new DebugFillHoppers(), "tower loaded");
-            int throws = WorldGame.CatapultThrows, landed = 0;
+            int throws = WorldGame.CatapultThrows, landed = 0, arrowsBefore = WorldGame.Current.EnemyArrowsLoosed;
             void OnSeen(int type, int id, float amount) { if (type == EventTypes.ProjectileLanded) landed++; }
             WorldGame.EventSeen += OnSeen;
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 22f), 22f); }
@@ -5688,6 +5688,8 @@ namespace Hollowtide.World
             float stoodAt = -1f;
             var en = Cur.Enemies;
             for (int s = 0; s < en.High; s++) if (en.Alive[s] && tower != null) stoodAt = Mathf.Max(stoodAt, Vector2.Distance(new Vector2(en.X[s], en.Y[s]), tower.Value));
+            Check("the bone catapult throws a skull rock, never an arrow", WorldGame.Current.EnemyArrowsLoosed == arrowsBefore,
+                  $"{WorldGame.Current.EnemyArrowsLoosed - arrowsBefore} arrows drawn from it, {WorldGame.ArrowsSkippedForThrowers} enemy shots of a thrower drawn as its own rock instead");
             Check("the bone catapult stops out of arrow range and throws its skull rock", tower != null && WorldGame.CatapultThrows > throws && landed > landedAt,
                   (!spawned ? "SETUP FAILED: the catapult could not be spawned at any spot; " : tower == null ? "SETUP FAILED: no tower placed; " : "")
                   + $"tower {(tower != null ? "placed" : "refused")}; {WorldGame.CatapultThrows - throws} throws, rock landed {landed - landedAt}; it stood {stoodAt:F1} m from the tower (arrow tower range 18 m)");

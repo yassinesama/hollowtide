@@ -6098,10 +6098,12 @@ namespace Hollowtide.World
                     float x = grid.Origin.x + (cx + 0.5f) * grid.CellSize, y = grid.Origin.y + (cy + 0.5f) * grid.CellSize;
                     bool sim = Rock(x, y);
                     float ground = WorldKit.ToWorld(x, y).y;
-                    bool drawn = WorldGame.Current.RockCoveredExact(x, y, ground + 0.4f);   // the rocks' real shapes (02:41: their boxes overcounted)
+                    // The rocks' real shapes (02:41: their boxes overcounted); a low single rock counts from 0.2 m up.
+                    bool drawn = WorldGame.Current.RockCoveredExact(x, y, ground + 0.2f);
                     if (!sim && Woods(x, y)) { woods++; continue; }
                     if (sim && drawn) both++;
-                    else if (sim) { simOnly++; var k = (Mathf.FloorToInt(x / 8f), Mathf.FloorToInt(y / 8f)); simOnlyAreas.TryGetValue(k, out int n); simOnlyAreas[k] = n + 1; }
+                    else if (sim) { if (simOnly < 40) { int open = 0; for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (!Rock(x + dx, y + dy)) open++; Debug.Log($"parade {scene}: open-looking rock cell ({x:F1}, {y:F1}), {open} open neighbours, box top {WorldGame.RockTopAt(x, y) - ground:F2} m"); }
+                        simOnly++; var k = (Mathf.FloorToInt(x / 8f), Mathf.FloorToInt(y / 8f)); simOnlyAreas.TryGetValue(k, out int n); simOnlyAreas[k] = n + 1; }
                     else if (drawn) { drawnOnly++; var k = (Mathf.FloorToInt(x / 8f), Mathf.FloorToInt(y / 8f)); drawnOnlyAreas.TryGetValue(k, out int n); drawnOnlyAreas[k] = n + 1; }
                 }
             Debug.Log($"parade {scene}: {grid.Width}x{grid.Height} cells: rock in both {both}, sim rock with no drawn rock {simOnly}, drawn rock where the sim walks {drawnOnly}; {woods} woods cells left out (drawn as trees)");

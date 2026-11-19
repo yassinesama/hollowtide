@@ -10,8 +10,11 @@ ROOT=/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide
 SIM="$1"; shift
 SIDE="$ROOT/unity/build/${SIDE_DIR:-mac-side}"
 APP="$SIDE/Hollowtide.app"
-if pgrep -f "Hollowtide.app/Contents/MacOS/Hollowtide" > /dev/null; then
-  echo "pass side: a Hollowtide game is running (his or a test): no build beside it"; pgrep -fl "Hollowtide.app/Contents/MacOS/Hollowtide"; exit 75
+# 19 Nov 16:45: the guard matched by command line and stopped on a shell whose command only mentioned the name. It reads each process's
+# own executable path now (ps comm), so only a running Hollowtide app counts.
+games() { ps -Ao pid=,comm= | awk '$2 ~ /Hollowtide\.app\/Contents\/MacOS\/Hollowtide$/'; }
+if [ -n "$(games)" ]; then
+  echo "pass side: a Hollowtide game is running (his or a test): no build beside it"; games; exit 75
 fi
 make -C "$ROOT" --no-print-directory sim-sync SIM_REF="$SIM" || exit 1
 # 19 Nov (design: content's half-saved abbey.json went into a build and every abbey scene ran on maps/first): the build takes the
@@ -31,7 +34,7 @@ if [ "${ICONS:-0}" = 1 ]; then
   echo "icons: $(grep -h "icons: .* pictures written" "$ROOT/unity/Logs/icons.log" | tail -1)"; grep -h "error CS" "$ROOT/unity/Logs/icons.log" | sort -u | head -5
 fi
 # 19 Nov (design: he may reopen his game at any moment): the build runs watched; his game (build/mac-mono) opening stops it at once.
-his_game() { pgrep -f "build/mac-mono/Hollowtide.app/Contents/MacOS/Hollowtide" > /dev/null; }
+his_game() { games | grep -q "build/mac-mono/Hollowtide.app/Contents/MacOS/Hollowtide$"; }
 HT_BUILD_DIR="build/${SIDE_DIR:-mac-side}" /usr/bin/time -l /Applications/Unity/Hub/Editor/6000.3.24f1/Unity.app/Contents/MacOS/Unity -batchmode -quit -projectPath "$ROOT/unity" -executeMethod Hollowtide.World.Editor.MainScene.MacMono -logFile "$ROOT/unity/Logs/build-mac-side.log" > /dev/null 2> "$ROOT/unity/Logs/build-mac-side.time.txt" &
 build_pid=$!
 while kill -0 $build_pid 2> /dev/null; do

@@ -15,8 +15,9 @@ ROOT = "/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/unity
 
 
 def running():
-    r = subprocess.run(["pgrep", "-f", "Hollowtide.app/Contents/MacOS/Hollowtide"], capture_output=True, text=True)
-    return [line for line in r.stdout.split() if line.strip()]
+    # The executable path of each process (ps comm), never a command line that only mentions the name (19 Nov 16:45).
+    r = subprocess.run(["ps", "-Ao", "pid=,comm="], capture_output=True, text=True)
+    return [line for line in r.stdout.splitlines() if line.strip().endswith("Hollowtide.app/Contents/MacOS/Hollowtide")]
 
 
 def main():

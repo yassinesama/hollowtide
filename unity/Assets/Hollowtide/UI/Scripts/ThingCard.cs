@@ -74,6 +74,10 @@ namespace Hollowtide.UI
         public System.Func<UiCommand, UiResult?> Check;
         public System.Action<UiCommand, Vector2> Send;
         readonly Button gateButton;
+        // A refiner's Turn (19 Nov: one fixed in side, one fixed out side): a quarter clockwise where it stands.
+        readonly Button turnButton;
+        Text turnText;
+        UiCommand turnCmd; Vector2 turnAt; string turnTip = "";
         readonly Text gateText;
         UiCommand gateCmd;
         Vector2 gateAt;
@@ -159,6 +163,10 @@ namespace Hollowtide.UI
             gx.callback.AddListener(_ => gateHover = false);
             gt.triggers.Add(ge); gt.triggers.Add(gx);
             gateButton.gameObject.SetActive(false);
+            turnButton = UiKit.Button("card turn", root, "Turn", 13, () => { if (turnCmd != null) Send?.Invoke(turnCmd, turnAt); });
+            turnText = turnButton.GetComponentInChildren<Text>();
+            UiKit.AddTip(turnButton.gameObject, () => turnTip);
+            turnButton.gameObject.SetActive(false);
             attack = UiKit.Button("card attack", root, "Hero attacks it", 13, () => { if (shownId != 0) OnAttack?.Invoke(shownId); });
             CardKeys.Bind(attack, CardKeyPlan.Attack);
             attack.gameObject.SetActive(false);
@@ -200,6 +208,7 @@ namespace Hollowtide.UI
             pile = state != null ? state.Pile : (System.Func<string, int>)null;
             bool tower = Tower(b, row);
             ClearExtras();
+            TurnAction(b, row);
             string ammoKey = tower && row.eats.Count == 0 ? string.Join(",", b.ammo.ConvertAll(a => a.item)) : "";
             string key = b.kind + "|" + tower + "|" + ammoKey;
             note.gameObject.SetActive(false);
@@ -535,11 +544,29 @@ namespace Hollowtide.UI
             gateButton.gameObject.SetActive(true);
         }
 
+        // Turn for a building with one in side and one out side (a refiner): the same spot, a quarter clockwise, as R does on
+        // placing. Greyed with the game's reason when it cannot turn there.
+        void TurnAction(UiBuilding b, BarRow row)
+        {
+            if (row == null || row.contentKind != "refiner" || !GhostArrows.HasAxis(row.inSides, row.outSides)) return;
+            turnCmd = new MoveBuilding { id = b.id, pos = b.pos, rotation = (b.rotation + 90) % 360 };
+            turnAt = b.pos;
+            var ans = Check?.Invoke(turnCmd);
+            bool sure = ans.HasValue && ans.Value.reason != "unchecked";
+            bool ok = !sure || ans.Value.ok;
+            turnText.text = ok ? "Turn" : "Turn: " + catalog.ReasonText(ans.Value.reason).ToLowerInvariant();
+            turnButton.interactable = ok;
+            turnText.color = ok ? UiKit.Text : UiKit.TextDim;
+            turnTip = "Turn it a quarter: its out side is the blue arrow, belts come in at the other three";
+            turnButton.gameObject.SetActive(true);
+        }
+
         // What only a unit, an enemy or the hero shows, put away for anything else.
         void ClearExtras()
         {
             Head(true);
             gateButton.gameObject.SetActive(false); GatePreview = null;
+            turnButton.gameObject.SetActive(false); turnCmd = null;
             if (wallPassives != null) wallPassives.rect.gameObject.SetActive(false);
             if (heroBox != null) heroBox.gameObject.SetActive(false);
             if (actorFocus != null) actorFocus.rect.gameObject.SetActive(false);
@@ -655,6 +682,7 @@ namespace Hollowtide.UI
                 row1.Add(a.button.GetComponent<RectTransform>());
             }
             if (gateButton.gameObject.activeSelf) row1.Add(gateButton.GetComponent<RectTransform>());   // a wall's Make gate, a gate's Back to wall
+            if (turnButton.gameObject.activeSelf) row1.Add(turnButton.GetComponent<RectTransform>());   // a refiner's Turn
             float bw = row1.Count > 0 ? (W - 36f - (row1.Count - 1) * 8f) / row1.Count : 0f;
             for (int i = 0; i < row1.Count; i++)
                 row1[i].Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(18 + i * (bw + 8f), -y), new Vector2(bw, 30));

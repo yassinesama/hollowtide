@@ -8,6 +8,17 @@ namespace Hollowtide.UI.Check
     public class AlertPlanTests
     {
         [Fact]
+        public void A_boss_alert_names_the_boss_and_says_get_ready()
+        {
+            Assert.Equal("Necromancer is coming. Get ready", AlertPlan.Boss("{boss} is coming. Get ready", "Necromancer"));
+            Assert.Equal("Necromancer is here. Get ready", AlertPlan.Boss("{boss} is here. Get ready", "Necromancer"));
+            Assert.Equal("A boss is coming. Get ready", AlertPlan.Boss(null, null));
+            Assert.Equal("A boss is coming. Get ready", AlertPlan.Words("boss_here", null));
+            Assert.True(AlertPlan.IsBoss("boss_coming"));
+            Assert.False(AlertPlan.IsBoss("air"));
+        }
+
+        [Fact]
         public void Flyers_coming_say_aerial_attack_spotted()
         {
             Assert.Equal("Aerial attack spotted", AlertPlan.Air(null));

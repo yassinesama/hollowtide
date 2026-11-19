@@ -58,8 +58,28 @@ namespace Hollowtide.UI
             return null;
         }
 
-        string AlertText(UiState s, string kind)
+        // The boss an alert is about: the game's BossComing, else the nearest boss on the map to the alert.
+        string BossKind(UiState s, Vector2 at)
         {
+            if (Game != null && !string.IsNullOrEmpty(Game.BossComing)) return Game.BossComing;
+            string best = null; float bd = float.MaxValue;
+            for (int i = 0; i < s.enemyCount; i++)
+            {
+                var e = s.enemies[i];
+                if (!Catalog.IsBoss(e.kind)) continue;
+                float d = (e.pos - at).sqrMagnitude;
+                if (d < bd) { bd = d; best = e.kind; }
+            }
+            return best;
+        }
+
+        string AlertText(UiState s, string kind, Vector2 at)
+        {
+            if (AlertPlan.IsBoss(kind))
+            {
+                var bk = BossKind(s, at);
+                return AlertPlan.Boss(ContentData.AlertLine(kind) ?? ContentData.AlertLine("boss_coming"), bk != null ? Catalog.EnemyName(bk) : null);
+            }
             if (kind == "air") return AlertPlan.Air(ContentData.AlertLine("air"));
             return AlertPlan.Words(kind, AlertDetail(s, kind));
         }
@@ -79,14 +99,25 @@ namespace Hollowtide.UI
             foreach (var k in alertWords.Keys) if (!alertsNow.Exists(a => a.kind == k)) gone.Add(k);
             foreach (var k in gone) alertWords.Remove(k);
             foreach (var a in alertsNow)
-                if (!alertWords.ContainsKey(a.kind)) alertWords[a.kind] = AlertText(s, a.kind);
+                if (!alertWords.ContainsKey(a.kind)) alertWords[a.kind] = AlertText(s, a.kind, a.at);
             minimap.Marks = alertsNow;
             bool shown = minimap.Root.gameObject.activeSelf && s.result == UiRunResult.Playing;
+            alerts.Picture = k => AlertPlan.IsBoss(k) ? BossKind(s, alertsNow.Find(x => x.kind == k).at) : null;
+            alerts.Catalog = Catalog;
             alerts.Refresh(shown ? alertsNow : null, alertWords, minimap.Root);
         }
 
         // For the screenshot log.
         public string AlertWords => alerts != null ? alerts.Words : "";
+
+        // The wave panel's line while a boss is coming (19 Nov): the same words as its chip, null when none.
+        string BossLine()
+        {
+            var bk = Game != null ? Game.BossComing : null;
+            if (string.IsNullOrEmpty(bk)) return null;
+            return AlertPlan.Boss(ContentData.AlertLine("boss_coming"), Catalog.EnemyName(bk));
+        }
+        public string WaveBossLine => BossLine();   // shots
     }
 
     // The chips stacked above the minimap, the first alert lowest: red for an attack, amber for the rest.
@@ -94,6 +125,9 @@ namespace Hollowtide.UI
     {
         readonly Transform parent;
         readonly List<(RectTransform root, Text text, Image back)> chips = new List<(RectTransform, Text, Image)>();
+        readonly List<Image> pics = new List<Image>();
+        public System.Func<string, string> Picture;   // an alert's enemy picture (a boss's), or null
+        public UiCatalog Catalog;
         readonly List<Vector2> places = new List<Vector2>();
         public System.Action<Vector2> OnClick;
 
@@ -121,6 +155,11 @@ namespace Hollowtide.UI
                 rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1, 0);
                 b.gameObject.SetActive(false);
                 chips.Add((rt, text, b.GetComponent<Image>()));
+                var pic = UiKit.Rect("pic", rt).gameObject.AddComponent<Image>();
+                pic.raycastTarget = false; pic.preserveAspect = true;
+                pic.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(6, 0), new Vector2(30, 30));
+                pic.gameObject.SetActive(false);
+                pics.Add(pic);
             }
             return chips[i];
         }
@@ -138,14 +177,26 @@ namespace Hollowtide.UI
                 var a = on[i];
                 places.Add(a.at);
                 if (!rt.gameObject.activeSelf) { rt.gameObject.SetActive(true); rt.SetAsLastSibling(); }   // pops once, when it turns on
-                back.color = AlertPlan.IsRed(a.kind) ? new Color(0.55f, 0.08f, 0.06f, 0.95f) : new Color(0.5f, 0.32f, 0.05f, 0.95f);
+                // A boss: deep purple with a gold word and its picture, taller, so it reads stronger than the rest.
+                bool boss = AlertPlan.IsBoss(a.kind);
+                back.color = boss ? new Color(0.30f, 0.08f, 0.38f, 0.97f) : AlertPlan.IsRed(a.kind) ? new Color(0.55f, 0.08f, 0.06f, 0.95f) : new Color(0.5f, 0.32f, 0.05f, 0.95f);
+                string pk = Picture != null ? Picture(a.kind) : null;
+                var pic = pics[i];
+                pic.gameObject.SetActive(pk != null);
+                if (pk != null) UiIcons.Apply(pic, UiIcons.Group.Enemies, pk, Catalog != null ? Catalog.EnemyColor(pk) : Color.white);
                 // A slow blink so it catches the eye without shouting.
                 float alpha = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 6f);
                 text.text = (words.TryGetValue(a.kind, out var w) ? w : a.kind) + "  (Home)";
-                text.color = new Color(1f, 1f, 1f, alpha);
-                rt.sizeDelta = new Vector2(text.preferredWidth + 20f, 26f);
+                var gold = UiKit.Gold;
+                text.color = boss ? new Color(gold.r, gold.g, gold.b, alpha) : new Color(1f, 1f, 1f, alpha);
+                text.fontSize = boss ? 16 : 14;
+                float left = pk != null ? 40f : 10f;
+                text.rectTransform.offsetMin = new Vector2(left, text.rectTransform.offsetMin.y);
+                text.rectTransform.offsetMax = new Vector2(-10f, text.rectTransform.offsetMax.y);
+                float h = boss ? 36f : 26f;
+                rt.sizeDelta = new Vector2(text.preferredWidth + left + 10f, h);
                 rt.anchoredPosition = new Vector2(minimap.anchoredPosition.x, y);
-                y += 30f;
+                y += h + 4f;
             }
         }
     }

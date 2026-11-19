@@ -1936,6 +1936,49 @@ namespace Hollowtide.UI.Test
                 yield return Frames(2);
             }
 
+            // 10a3. A boss coming (19 Nov, Yassine: "an alert of which boss, and tell the player to be ready"): a strong chip with its
+            // picture and name, the wave panel says it too; again when it appears.
+            {
+                string bossKind = ContentData.EnemyIds().Find(k => ui.Catalog.IsBoss(k));
+                var bossWrong = new System.Text.StringBuilder();
+                if (bossKind == null) bossWrong.Append("ui-10a3 boss alert: no boss kind in content\n");
+                else
+                {
+                    game.BossComing = bossKind; game.BossAt = new Vector2(12, 30); game.BossHere = false;
+                    yield return Frames(4);
+                    string coming = ui.AlertWords, waveLine = ui.WaveBossLine;
+                    Debug.Log("ui shot: boss coming '" + coming + "', wave '" + waveLine + "'");
+                    yield return Shot(dir, "ui-10a3-boss-coming.png");
+                    string name = ui.Catalog.EnemyName(bossKind);
+                    if (!coming.Contains(name + " is coming")) bossWrong.Append("ui-10a3 boss alert: chip reads '" + coming + "'\n");
+                    if (waveLine == null || !waveLine.Contains(name)) bossWrong.Append("ui-10a3 boss alert: wave panel reads '" + waveLine + "'\n");
+                    game.BossHere = true;
+                    yield return Frames(4);
+                    Debug.Log("ui shot: boss here '" + ui.AlertWords + "'");
+                    yield return Shot(dir, "ui-10a4-boss-here.png");
+                    if (!ui.AlertWords.Contains(name)) bossWrong.Append("ui-10a4 boss alert: chip reads '" + ui.AlertWords + "'\n");
+                    game.BossComing = null; game.BossHere = false;
+                    yield return Frames(2);
+                }
+                if (bossWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), bossWrong.ToString());
+            }
+
+            // 10a5. A refiner's fixed sides (19 Nov): its card has Turn, which turns it a quarter where it stands.
+            {
+                var mill = new UiBuilding { id = 9100, kind = "sawmill", pos = PlacementTool.SnapPoint(game.State.hearthfire.pos + new Vector2(8, -6)), rotation = 0, hp = 150, maxHp = 150 };
+                game.State.buildings.Add(mill);
+                ui.ClearPicks(); ui.Select(mill.id);
+                yield return Frames(3);
+                yield return Shot(dir, "ui-10a5-refiner-turn.png");
+                Press("card turn");
+                yield return Frames(3);
+                Debug.Log("ui shot: refiner turned to " + mill.rotation);
+                if (mill.rotation != 90) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "ui-10a5 refiner turn: rotation " + mill.rotation + ", wanted 90\n");
+                ui.ClearPicks();
+                game.State.buildings.Remove(mill);
+                yield return Frames(2);
+            }
+
             // 10b. The necromancer holds the night: the bar, its countdown, Home jumps to him.
             game.State.nightHeld = true;
             game.State.holder = new UiNightHolder { enemyId = 999, kind = "necromancer", pos = new Vector2(10, 26), hp = 700, maxHp = 1000, nextSummonIn = 42f, nextSummonKind = "rift_mother" };

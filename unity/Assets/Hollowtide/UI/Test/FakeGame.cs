@@ -90,16 +90,21 @@ namespace Hollowtide.UI.Test
         public bool MarchAlertOn => State.spottedPings.Count > 0;
         // Shots: flyers coming at this place (19 Nov). Null: no list, the screen reads the two flags.
         public Vector2? AirAt;
+        // Shots: a boss coming (its kind), where, and whether it has appeared (19 Nov).
+        public string BossComing { get; set; }
+        public Vector2 BossAt;
+        public bool BossHere;
         readonly List<(string kind, Vector2 at)> alertList = new List<(string, Vector2)>();
         public IReadOnlyList<(string kind, Vector2 at)> ActiveAlerts
         {
             get
             {
-                if (AirAt == null) return null;
+                if (AirAt == null && BossComing == null) return null;
                 alertList.Clear();
                 if (AttackAlertOn) alertList.Add(("attack", State.attackPings[State.attackPings.Count - 1].pos));
                 if (MarchAlertOn) alertList.Add(("march", State.spottedPings[State.spottedPings.Count - 1].pos));
-                alertList.Add(("air", AirAt.Value));
+                if (AirAt != null) alertList.Add(("air", AirAt.Value));
+                if (BossComing != null) alertList.Add((BossHere ? "boss_here" : "boss_coming", BossAt));
                 return alertList;
             }
         }

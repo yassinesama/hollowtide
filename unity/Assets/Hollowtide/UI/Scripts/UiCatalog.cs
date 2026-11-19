@@ -206,7 +206,7 @@ namespace Hollowtide.UI
                 case "tower": r.isTower = true; r.showsHopper = true; r.hasTargetRule = true; r.height = 4f; break;
                 case "storehouse": r.showsPile = true; r.takesAnything = true; break;
                 case "barracks": r.showsHopper = true; r.hasRally = true; break;
-                case "refiner": r.inSides = 1; r.outSides = 4; break;   // the bridge fills the real sides
+                case "refiner": r.inSides = 11; r.outSides = 4; break;   // 19 Nov: one out side, the other three take in   // the bridge fills the real sides
             }
             return r;
         }

@@ -40,6 +40,7 @@ namespace Hollowtide.UI
                 case "attack": return UnderAttack(detail);
                 case "march": return Spotted(detail);
                 case "air": return Air(detail);
+                case "boss_coming": case "boss_here": return Boss(null, detail);
                 default:
                     if (string.IsNullOrEmpty(alert)) return "Alert";
                     var w = alert.Replace('_', ' ');
@@ -51,7 +52,16 @@ namespace Hollowtide.UI
         // line, this one when content has none.
         public static string Air(string line) => string.IsNullOrEmpty(line) ? "Aerial attack spotted" : line;
 
-        // Red for an attack, amber for the rest.
+        // A boss coming or here (19 Nov): content's line with the boss's name for {boss}; "A boss" when the name is unknown.
+        public static string Boss(string line, string bossName)
+        {
+            if (string.IsNullOrEmpty(line)) line = "{boss} is coming. Get ready";
+            return line.Replace("{boss}", string.IsNullOrEmpty(bossName) ? "A boss" : bossName);
+        }
+
+        public static bool IsBoss(string alert) => alert == "boss_coming" || alert == "boss_here";
+
+        // Red for an attack, amber for the rest (a boss has its own strong look).
         public static bool IsRed(string alert) => alert == "attack";
 
         // "Runners spotted" from the kind's plural name, "Enemy spotted" without one.

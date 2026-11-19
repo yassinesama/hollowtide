@@ -723,6 +723,10 @@ namespace Hollowtide.UI
         // or any later one) and where it is. Null when the game does not list them: the UI then reads the two
         // flags above.
         IReadOnlyList<(string kind, Vector2 at)> ActiveAlerts => null;
+        // The boss coming (19 Nov, Yassine: "an alert of which boss, and tell the player to be ready"): its enemy kind from the dusk
+        // before its night until it is dead or the night ends, else null. ActiveAlerts lists "boss_coming" from dusk, then
+        // "boss_here" at the boss once it appears (world, from sim).
+        string BossComing => null;
         bool TryPickInRect(Rect screen, List<int> buildingIds, List<int> wallIds, List<int> unitIds) { buildingIds.Clear(); wallIds.Clear(); unitIds.Clear(); return false; }
         // A new game from the start menu: mode is StartMenu.Campaign (the valley), Endless, Play (mountain
         // hold), or "map:" plus a test map's id.

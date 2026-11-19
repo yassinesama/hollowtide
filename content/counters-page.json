@@ -322,25 +322,7 @@
   "measured": false,
   "computed": true,
   "how": "Ballista mast with iron arrow: 495 a hit against 400 hp, 1 hit, 2.4 s each, 0.17 ammo a kill | Knight: 22.5 a hit against 400 hp, 18 hits, 22.2 s each | Hero's sword: 38 a hit against 400 hp, 11 hits, 8.8 s each",
-  "needsSim": [
-   "ballista_mast+iron_arrow",
-   "ballista_mast+stone_arrow",
-   "ballista_mast+arrow_bundle",
-   "ballista_mast+wood",
-   "arrow_tower+iron_arrow",
-   "hero:sword",
-   "hero:bow",
-   "unit:knight",
-   "unit:archer",
-   "arrow_tower+stone_arrow",
-   "arrow_tower+arrow_bundle",
-   "volley_tower+iron_arrow",
-   "volley_tower+stone_arrow",
-   "volley_tower+arrow_bundle",
-   "arrow_tower+arrow",
-   "arrow_tower+wood",
-   "volley_tower+wood"
-  ],
+  "needsSim": [],
   "measuredFights": {}
  },
  "exploder": {

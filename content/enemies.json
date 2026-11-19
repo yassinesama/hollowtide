@@ -87,10 +87,10 @@
     "domeRadiusTiles": 3.2, "domeCapacity": 10, "domeGatherTiles": 7
   },
   "ram_carrier": {
-    "displayName": "Ram carrier", "what": "Two brutes behind a shield carry a log ram straight at your walls and gates.", "special": "Its ram breaks stone and ironbound walls three times as fast; its shield stops most arrows from the front. Kill it before it reaches the wall: ballistas, catapults, and stakes while it winds up.", "plural": "ram carriers",
+    "displayName": "Ram carrier", "what": "Two brutes carry a log ram straight at your walls and gates.", "special": "Its ram breaks stone and ironbound walls three times as fast. Kill it before it reaches the wall: ballistas, catapults, and stakes while it winds up.", "plural": "ram carriers",
     "behaviour": "breaker", "class": "armoured", "colour": "#7b5a3a", "specialName": "Ram", "counter": "Ballistas and catapults before it reaches the wall; stakes while it winds up", "beats": "Stone and ironbound walls", "ring": 2, "wallDamageScale": 1.5, "wallKindScale": {"stone": 3, "reinforced": 3}, "hp": 400, "speed": 1.3, "size": 2.6, "range": 0.4, "noStagger": true, "damage": 30, "attacksPerSecond": 0.4, "windupSeconds": 1.2,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
-    "shield": {"arcDegrees": 180, "blocks": ["physical", "pierce"], "frontTakes": 0.25, "backTakes": 1.5}, "shieldBurns": true
+    "shieldBurns": true
   },
   "exploder": {
     "displayName": "Exploder", "what": "A skeleton with TNT strapped on that runs at your nearest wall or building and blows it up.", "special": "Kill it on its way: once its fuse is lit it blows even if you kill it. Volley towers and stakes catch it in the open; a shield dome keeps your towers off it.", "plural": "exploders",

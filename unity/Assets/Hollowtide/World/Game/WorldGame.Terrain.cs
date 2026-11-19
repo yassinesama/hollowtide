@@ -147,7 +147,7 @@ namespace Hollowtide.World
                 }
             BuildRockMass(map, mat);
             SmallRocksDrawn = 0;
-            foreach (var r in rocks) { var b = rockBatches[r.Look].Mesh != null ? rockBatches[r.Look].Mesh.bounds.size : Vector3.zero; var s = r.Place.lossyScale; if (Mathf.Max(b.x * s.x, b.z * s.z) < 4f) SmallRocksDrawn++; }
+            foreach (var r in rocks) { var b = rockBatches[r.Look].Mesh != null ? rockBatches[r.Look].Mesh.bounds.size : Vector3.zero; var s = r.Place.lossyScale; if (r.Look == 2) SmallRocksDrawn++; }   // the small boulder model (19 Nov: the mountain's own 2 m blocks are its accepted body)
             Debug.Log($"rocks: {rocks.Count} laid, {edgeRocks} small edge rocks, {PartialRockCells} rock cells in partial blocks left undrawn (for content to open)");
             BuildRockTops(map);
         }
@@ -171,12 +171,14 @@ namespace Hollowtide.World
                 for (int x = 0; x < w; x++)
                 {
                     if (!Rock(x, y)) continue;
-                    float x0 = map.GridOriginX + x * c, y0 = map.GridOriginY + y * c, x1 = x0 + c, y1 = y0 + c, H = MassHeight;
+                    float x0 = map.GridOriginX + x * c, y0 = map.GridOriginY + y * c, x1 = x0 + c, y1 = y0 + c;
+                    // On its own cell's ground (16:58 rockcells: in a low hollow the apron at height 0 was under the ground).
+                    float g = Ground.SimHeight(map, x0 + c * 0.5f, y0 + c * 0.5f), H = g + MassHeight;
                     Quad(v, t, new Vector3(x0, H, y0), new Vector3(x0, H, y1), new Vector3(x1, H, y1), new Vector3(x1, H, y0), Vector3.up);
-                    if (!Rock(x - 1, y)) Quad(v, t, new Vector3(x0, H, y0), new Vector3(x0, H, y1), new Vector3(x0, 0f, y1), new Vector3(x0, 0f, y0), Vector3.left);
-                    if (!Rock(x + 1, y)) Quad(v, t, new Vector3(x1, H, y0), new Vector3(x1, H, y1), new Vector3(x1, 0f, y1), new Vector3(x1, 0f, y0), Vector3.right);
-                    if (!Rock(x, y - 1)) Quad(v, t, new Vector3(x0, H, y0), new Vector3(x1, H, y0), new Vector3(x1, 0f, y0), new Vector3(x0, 0f, y0), Vector3.back);
-                    if (!Rock(x, y + 1)) Quad(v, t, new Vector3(x0, H, y1), new Vector3(x1, H, y1), new Vector3(x1, 0f, y1), new Vector3(x0, 0f, y1), Vector3.forward);
+                    if (!Rock(x - 1, y)) Quad(v, t, new Vector3(x0, H, y0), new Vector3(x0, H, y1), new Vector3(x0, g - 0.3f, y1), new Vector3(x0, g - 0.3f, y0), Vector3.left);
+                    if (!Rock(x + 1, y)) Quad(v, t, new Vector3(x1, H, y0), new Vector3(x1, H, y1), new Vector3(x1, g - 0.3f, y1), new Vector3(x1, g - 0.3f, y0), Vector3.right);
+                    if (!Rock(x, y - 1)) Quad(v, t, new Vector3(x0, H, y0), new Vector3(x1, H, y0), new Vector3(x1, g - 0.3f, y0), new Vector3(x0, g - 0.3f, y0), Vector3.back);
+                    if (!Rock(x, y + 1)) Quad(v, t, new Vector3(x0, H, y1), new Vector3(x1, H, y1), new Vector3(x1, g - 0.3f, y1), new Vector3(x0, g - 0.3f, y1), Vector3.forward);
                 }
             // Its own plain grey (16:47 run: drawn with the painted map's uv over the rock's palette it came out in blue, red, orange
             // and green slabs).
@@ -193,7 +195,7 @@ namespace Hollowtide.World
             for (int z = 0; z < rockTopH; z++) for (int x = 0; x < rockTopW; x++)
             {
                 int cx = Mathf.FloorToInt(x / map.GridCell), cy = Mathf.FloorToInt(z / map.GridCell);
-                if (cx < map.GridWidth && cy < map.GridHeight && map.GridTerrain[cy * map.GridWidth + cx] == 3) rockTop[z * rockTopW + x] = MassHeight;
+                if (cx < map.GridWidth && cy < map.GridHeight && map.GridTerrain[cy * map.GridWidth + cx] == 3) rockTop[z * rockTopW + x] = Mathf.Max(rockTop[z * rockTopW + x], Ground.At(x + rockTopX, z + rockTopZ) + MassHeight);
             }
             foreach (var r in rocks)
             {
@@ -378,7 +380,8 @@ namespace Hollowtide.World
             // 16 Nov, design after the rampcheck pictures: the ramp's sides were grass, a green wall down to the floor; they wear
             // the cliff rocks' grey now, so the ramp reads as a stone causeway up to the pad.
             var rampSide = WorldKit.Terrain(WorldKit.Toon(new Color(0.42f, 0.42f, 0.46f), null, 0f));
-            if (simRamps) BuildRamps(map, ramp, wallMat);   // 19 Nov (his 15:54 shots: a dark grey wedge): the ramp's sides are the cliff's dirt
+            // 16:58 lookaround: the cliff's strata material on the ramp sides took the map's paint uv (stray stripes); a plain dirt.
+            if (simRamps) BuildRamps(map, ramp, WorldKit.Terrain(WorldKit.Toon(new Color(0.47f, 0.31f, 0.18f), null, 0f)));   // 19 Nov (his 15:54 shots: a dark grey wedge): the ramp's sides are the cliff's dirt
             for (int pi = 0; pi < map.Plateaus.Count; pi++)
             {
                 var (poly, ramps) = map.Plateaus[pi];

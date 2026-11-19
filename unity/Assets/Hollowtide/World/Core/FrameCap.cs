@@ -24,7 +24,8 @@ namespace Hollowtide.World
         public const int Idle = 15, Behind = 30;
         public const int HeldInterval = 600;   // paused and untouched: one picture a minute at 10 loops a second (a resize still redraws)
         public static bool HeldPicture;        // checks: the picture is being held
-        public static bool PlayerPacing;       // a scene measuring the player's pacing (pausequiet) asks for it in a scripted run
+        public static bool PlayerPacing;
+        static bool froze;       // a scene measuring the player's pacing (pausequiet) asks for it in a scripted run
 
         bool focused;
         int applied = -1, appliedSync = -1;
@@ -247,8 +248,9 @@ namespace Hollowtide.World
                 if (focused && ((mp - menuMouse).sqrMagnitude > 0.5f || Input.anyKey || Input.mouseScrollDelta.sqrMagnitude > 0f)) menuStirredAt = Time.unscaledTime;
                 menuMouse = mp;
                 float scale = paused ? 0f : 1f;
-                if (Time.timeScale != scale && (Time.timeScale == 0f || Time.timeScale == 1f)) Time.timeScale = scale;
+                if (Time.timeScale != scale && (Time.timeScale == 0f || Time.timeScale == 1f)) { Time.timeScale = scale; froze = scale == 0f; }
             }
+            else if (froze) { Time.timeScale = 1f; froze = false; }   // 16:58 pausequiet: the clock stayed stopped once the scene let go
             bool idle = live && (paused || !focused);
             bool stirred = Time.unscaledTime - menuStirredAt < 1f;
             // design, sharper: "just stop moving where we were, like a debug mode": paused and untouched, NO new picture at all; the

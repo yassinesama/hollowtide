@@ -436,6 +436,7 @@ namespace Hollowtide.Bridge
             UpgradeBuilding a => new UpgradeBuilding { id = a.id },
             UpgradeTower a => new UpgradeTower { id = a.id },
             ResetTowerCounters a => new ResetTowerCounters { id = a.id },
+            SetTowerAmmo a => new SetTowerAmmo { id = a.id, item = a.item },
             PlaceBeltPiece a => new PlaceBeltPiece { pos = a.pos, toSide = a.toSide },
             PlaceBelt a => new PlaceBelt { kind = a.kind, pressedOn = a.pressedOn, releasedOn = a.releasedOn, points = a.points != null ? new List<Vector2>(a.points) : null },
             _ => null,
@@ -1960,7 +1961,8 @@ namespace Hollowtide.Bridge
                 b.upgradeCost.Clear();
                 // 17 Nov (sim 2a5a84f5, ui c345db98): the tower's level, 1 wood, 2 stone, 3 iron; the next level's price, none at 3.
                 b.level = Mathf.Max(1, s.BuildingLevel[i]);
-                b.tier = s.BuildingTier[i]; b.tierMax = s.BuildingTierMax[i];   // 19 Nov (ui e773f118): the tower's tiers and what the next one gives
+                b.tier = s.BuildingTier[i]; b.tierMax = s.BuildingTierMax[i];
+                b.chosenAmmo = Name(runner.Sim.ItemNames, s.BuildingChosenAmmo[i]);   // the Range's ammo picker (sim 33b4812a)   // 19 Nov (ui e773f118): the tower's tiers and what the next one gives
                 b.nextRateScale = s.BuildingNextRateScale[i]; b.nextDamageScale = s.BuildingNextDamageScale[i]; b.nextHp = s.BuildingNextHp[i];
                 if (s.BuildingLevel[i] >= 1) b.stone = b.level >= 2;
                 // The belt blocks (sim 627ca758, ui eea03fd3).
@@ -2228,7 +2230,7 @@ namespace Hollowtide.Bridge
         void FillRange(RenderSnapshot s, ISimSource sim)
         {
             var st = State; var map = sim.Map;
-            st.rangeMap = map.TowerCounters; st.dayOnly = map.DayOnly;
+            st.rangeMap = map.TowerCounters; st.dayOnly = map.DayOnly; st.endlessAmmo = map.EndlessAmmo;
             if (rangeLanesOf != map)
             {
                 rangeLanesOf = map; st.lanes.Clear();

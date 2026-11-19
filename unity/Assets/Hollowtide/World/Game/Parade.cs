@@ -1008,8 +1008,8 @@ namespace Hollowtide.World
             Spawn("runner", Cur.HearthX, Cur.HearthY - 20f, 30, 1f);
             yield return new WaitForSeconds(3f);
             FrameCap.PlayerPacing = true;
-            int drawn = 0;
-            UnityEngine.Rendering.RenderPipelineManager.endContextRendering += (c, l) => drawn++;
+            // 16:58 run: the pipeline's end-of-rendering event never fired here (0 pictures in every phase); Unity's own count instead.
+            int Drawn() => Time.renderedFrameCount;
             var proc = System.Diagnostics.Process.GetCurrentProcess();
             double Cpu() { proc.Refresh(); return proc.TotalProcessorTime.TotalMilliseconds; }
             var hud = Object.FindFirstObjectByType<HollowtideUI>();
@@ -1017,7 +1017,7 @@ namespace Hollowtide.World
             for (int phase = 0; phase < 3; phase++)
             {
                 if (phase == 1) { runner.SetSpeed(0); yield return new WaitForSecondsRealtime(1.5f); }
-                int d0 = drawn; double c0 = Cpu(); float w0 = Time.realtimeSinceStartup; int mf = 0; float t0 = Time.time;
+                int d0 = Drawn(); double c0 = Cpu(); float w0 = Time.realtimeSinceStartup; int mf = 0; float t0 = Time.time;
                 string at = System.DateTime.Now.ToString("HH:mm:ss");
                 while (Time.realtimeSinceStartup - w0 < 10f)
                 {
@@ -1027,7 +1027,7 @@ namespace Hollowtide.World
                 if (hud != null) hud.ScriptedInput = null;
                 float secs = Time.realtimeSinceStartup - w0;
                 float cpu = (float)((Cpu() - c0) / (secs * 1000.0));
-                int pics = drawn - d0;
+                int pics = Drawn() - d0;
                 string name = phase == 0 ? "playing" : phase == 1 ? "paused, mouse moving" : "paused, untouched";
                 res.Add($"{name}: CPU {cpu * 100f:0}% of a core, {pics / secs:0.0} pictures a second (from {at}, 10 s)");
                 if (phase == 1) yield return new WaitForSecondsRealtime(1.5f);   // the second after his last move, then still
@@ -5163,12 +5163,14 @@ namespace Hollowtide.World
                         int max = T()?.tierMax ?? -1, start = T()?.tier ?? -1; var steps = new List<int>();
                         for (int k = 0; k < max && T() != null && T().tier < max; k++)
                         {
-                            Send(new UpgradeTower { id = tower }, "tier up");
+                            string upWhy = null; ui.Send(new UpgradeTower { id = tower }, r => upWhy = r.ok ? "ok" : r.reason);
+                            for (int f = 0; f < 60 && upWhy == null; f++) yield return null;
+                            if (upWhy != "ok") c3 = "refused " + upWhy;
                             for (float tw = Time.time; T() != null && T().tier == start + k && Time.time - tw < 20f; ) yield return null;
                             steps.Add(T() != null && T().tier == start + k + 1 ? T().tier : -1);   // -1: this step did not take
                         }
-                        c3 = CardText();
-                        c2 = $"tiers {start} of {max}, climbed to {string.Join(", ", steps)}";
+                        string refused = c3; c3 = CardText();
+                        c2 = $"tiers {start} of {max}, climbed to {string.Join(", ", steps)}" + (refused != null && refused.StartsWith("refused") ? " (" + refused + ")" : "");
                         hud.Select(0);
                     }
                 }

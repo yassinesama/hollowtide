@@ -398,6 +398,24 @@ namespace Hollowtide.UI
                 dismantleText.text = DismissArmed ? "Click again" : "Dismiss";
                 dismantle.GetComponent<Button>().interactable = true;
             }
+            else if (s.traps.Exists(x => x.id == SelectedId))
+            {
+                // A laid trap row (18 Nov): what it is and Take down; the one card shows its uses and the way it points.
+                var tr = s.traps.Find(x => x.id == SelectedId);
+                var row = catalog.Row(tr.kind);
+                title.text = row != null ? row.label : tr.kind;
+                info.text = row != null ? row.hint ?? "" : "";
+                hint.text = "";
+                rulesBox.SetActive(false);
+                dismantle.SetActive(true);
+                dismantle.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));
+                var tmid = (tr.from + tr.to) / 2f;
+                dismantleWalk = FarWalk(new Remove { id = tr.id }, tmid, s, out string trapWalk);
+                dismantleText.text = "Take down"; Greyed(dismantleText, dismantleWalk != null);
+                root.sizeDelta = new Vector2(330, 104);
+                root.gameObject.SetActive(true);
+                return;
+            }
             else if (s.wallRuins.Exists(x => x.id == SelectedId))
             {
                 // A wall ruin (sim rules 40): blocks nothing; R builds it back as the wall it was, X takes it away.

@@ -186,6 +186,20 @@ namespace Hollowtide.UI
             Layout(false, false, 80f, false, "grow");
         }
 
+        // A laid trap row: its uses left, the way its stakes point (its gold arrow shows on the map while selected), Take down.
+        public void ShowTrap(UiTrap t, BarRow row)
+        {
+            Plain(t.id, "trap " + t.id);
+            title.text = (row != null ? row.label : t.kind).ToUpperInvariant();
+            healthBack.SetActive(false);
+            healthText.text = "";
+            levelText.text = t.maxCharges > 0 ? t.charges + " of " + t.maxCharges + " uses left" : "";
+            string way = t.facing >= 0 ? "The stakes point " + CompassPlan.SideWord(t.facing) + "." : "";
+            note.text = ((row != null ? row.hint ?? "" : "") + (way.Length > 0 ? "\n" + way : "")).Trim();
+            note.rectTransform.sizeDelta = new Vector2(-44, 60);
+            Layout(false, false, 66f, false);
+        }
+
         void Plain(int id, string key)
         {
             if (shown != null) shown.rect.gameObject.SetActive(false);

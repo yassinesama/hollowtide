@@ -6,7 +6,7 @@ namespace Hollowtide.UI
     // What sits under the mouse on the ground, found from the state (no colliders needed).
     public struct Picked
     {
-        public enum Kind { None, Building, Belt, Wall, Unit, Node, Hearthfire, Gap, Ruin }
+        public enum Kind { None, Building, Belt, Wall, Unit, Node, Hearthfire, Gap, Ruin, Trap }
         public Kind kind;
         public int id;
         public Vector2 pos;
@@ -45,6 +45,12 @@ namespace Hollowtide.UI
             {
                 float d = DistToSegment(p, w.from, w.to);
                 if (d < bestD) { bestD = d; best = new Picked { kind = Kind.Wall, id = w.id, from = w.from, to = w.to, pos = (w.from + w.to) / 2f }; }
+            }
+            // A laid trap row (18 Nov): picked anywhere along its tiles.
+            foreach (var tr in s.traps)
+            {
+                float d = Mathf.Max(0.01f, DistToSegment(p, tr.from, tr.to) - PlacementTool.Tile / 2f);
+                if (d < bestD) { bestD = d; best = new Picked { kind = Kind.Trap, id = tr.id, from = tr.from, to = tr.to, pos = (tr.from + tr.to) / 2f }; }
             }
             // A wall ruin (sim rules 40): picked like a wall; a standing wall on the same edge wins.
             foreach (var r in s.wallRuins)

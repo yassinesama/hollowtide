@@ -1075,7 +1075,12 @@ namespace Hollowtide.UI
                 var sw = s.walls.Find(x => x.id == selection.SelectedId);
                 if (selection.SelectedId == s.hearthfire.id) statsCard.Card.ShowBase(s.hearthfire, selection.BaseNote);
                 else if (sw != null) statsCard.Card.ShowWall(sw, Catalog.Row(sw.kind));
-                else { var sr = s.wallRuins.Find(x => x.id == selection.SelectedId); if (sr != null) statsCard.Card.ShowRuin(sr, Catalog.Row(sr.kind)); }
+                else
+                {
+                    var sr = s.wallRuins.Find(x => x.id == selection.SelectedId);
+                    if (sr != null) statsCard.Card.ShowRuin(sr, Catalog.Row(sr.kind));
+                    else { var st = s.traps.Find(x => x.id == selection.SelectedId); if (st != null) statsCard.Card.ShowTrap(st, Catalog.Row(st.kind)); }
+                }
             }
             if (statsCard.ThingOpen) selection.HideFrame();   // one card: it carries the selection card's buttons
             // The resource card (13 Nov): beside the tree clump, rock or deposit clicked last.
@@ -1581,10 +1586,10 @@ namespace Hollowtide.UI
                     foreach (var l in arrowLinks)
                         if (!(l.outFlow && SideMath.SimToAngle(l.side) == front)) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, SideMath.SimToAngle(l.side), !l.outFlow);
             }
-            // Laid traps: the way their stakes point, while a trap is in hand (18 Nov, Yassine).
-            if (Placement.Active && Placement.Row != null && Placement.Row.mode == PlaceMode.Trap)
+            // Laid traps: the way their stakes point, while a trap is in hand, and on the selected one (18 Nov, Yassine).
+            bool trapInHand = Placement.Active && Placement.Row != null && Placement.Row.mode == PlaceMode.Trap;
                 foreach (var t in s.traps)
-                    if (t.facing >= 0 && (IsSeen == null || IsSeen(t.from))) PlacementTool.DrawSocketOn(socketGhost, (t.from + t.to) / 2f, PlacementTool.Tile, SideMath.SimToAngle(t.facing), false, UiKit.Gold, 0.9f);
+                    if (t.facing >= 0 && (trapInHand || (!selection.SelectedIsUnit && t.id == selection.SelectedId)) && (IsSeen == null || IsSeen(t.from))) PlacementTool.DrawSocketOn(socketGhost, (t.from + t.to) / 2f, PlacementTool.Tile, SideMath.SimToAngle(t.facing), false, UiKit.Gold, 0.9f);
             socketGhost.End();
         }
 
@@ -1707,7 +1712,7 @@ namespace Hollowtide.UI
                 group.Clear();
                 heroPicked = false;
                 if (hit.kind == Picked.Kind.Unit) selection.Select(hit.id, true);
-                else if (hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Wall || hit.kind == Picked.Kind.Ruin) selection.Select(hit.id, false);
+                else if (hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Wall || hit.kind == Picked.Kind.Ruin || hit.kind == Picked.Kind.Trap) selection.Select(hit.id, false);
                 else selection.Clear();
                 // A tree clump, rock or deposit: its card with what is left (13 Nov).
                 if (hit.kind == Picked.Kind.Node && hit.node != null) nodeCard.Show(hit.node.id); else nodeCard.Hide();

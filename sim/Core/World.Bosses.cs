@@ -533,15 +533,46 @@ namespace Hollowtide.Core
                 int rank = tw.Id == road ? 0 : hits ? 1 : 2;
                 if (rank < bestRank || (rank == bestRank && dist < bestDist)) { best = w; bestRank = rank; bestDist = dist; bestAt = at; }
             }
-            if (best < 0) return false;
-            ChargeAt(s, k, pos, best, bestAt, bestDist, events);
+            int bestId = best >= 0 ? Walls.items[best].Id : 0;
+            // 19 Nov night, rules 76 (Yassine accepted design's pick: the ox charges buildings and towers in its way too, not only walls): a
+            // standing building in its way, or the one it is hitting, under the same clear run rule; a wall on its road still comes first.
+            if (Rules >= RulesOxBuildings && bestRank > 0)
+                for (int b = 0; b < Buildings.High; b++)
+                {
+                    if (!Buildings.IsAlive(b) || b == goalSlot) continue;
+                    ref readonly Building tb = ref Buildings.items[b];
+                    if (tb.Wrecked) continue;
+                    var at = ClosestOnRect(pos, tb);
+                    float dist = Vec2.Dist(pos, at);
+                    if (dist - k.Radius > k.ChargeWithin) continue;
+                    bool hits = tb.Id == hitting;
+                    if (!hits && (at.x - pos.x) * dir.x + (at.y - pos.y) * dir.y <= 0) continue;
+                    if (!hits && !OnItsWay(s, k, pos, at)) continue;
+                    if (!hits && !Joined(pos, at)) continue;
+                    if (!RunClear(k, pos, at)) continue;
+                    int rank = hits ? 1 : 2;
+                    if (rank < bestRank || (rank == bestRank && dist < bestDist)) { bestId = tb.Id; bestRank = rank; bestDist = dist; bestAt = at; }
+                }
+            if (bestId == 0) return false;
+            ChargeAtId(s, k, pos, bestId, bestAt, bestDist, events);
             return true;
         }
 
-        void ChargeAt(int s, EnemyKind k, Vec2 pos, int wallSlot, Vec2 at, float dist, EventBuffer events)
+        /// <summary>Rules 76: the point of a charge target (a wall piece or a standing building) nearest pos; false when it is gone.</summary>
+        bool ChargeTarget(int id, Vec2 pos, out Vec2 at)
+        {
+            at = default;
+            if (Walls.TryResolve(id, out int ws)) { at = ClosestOnSegment(pos, Walls.items[ws].From, Walls.items[ws].To); return true; }
+            if (Buildings.TryResolve(id, out int bs) && !Buildings.items[bs].Wrecked) { at = ClosestOnRect(pos, Buildings.items[bs]); return true; }
+            return false;
+        }
+
+        void ChargeAt(int s, EnemyKind k, Vec2 pos, int wallSlot, Vec2 at, float dist, EventBuffer events) => ChargeAtId(s, k, pos, Walls.items[wallSlot].Id, at, dist, events);
+
+        void ChargeAtId(int s, EnemyKind k, Vec2 pos, int targetId, Vec2 at, float dist, EventBuffer events)
         {
             var e = Enemies;
-            e.chargeWall[s] = Walls.items[wallSlot].Id;
+            e.chargeWall[s] = targetId;
             e.leapToX[s] = at.x; e.leapToY[s] = at.y;
             e.state[s] = (byte)EnemyState.Walking;
             e.targetId[s] = 0;
@@ -564,6 +595,18 @@ namespace Hollowtide.Core
             ref readonly Wall w = ref Walls.items[wallSlot];
             var at = ClosestOnSegment(pos, w.From, w.To);
             ChargeAt(s, k, pos, wallSlot, at, Vec2.Dist(pos, at), events);
+            return true;
+        }
+
+        /// <summary>Rules 76: as ChargeInsteadOfBlow, for a building (never the core) it is about to strike with its charge ready.</summary>
+        bool ChargeInsteadOfBuildingBlow(int s, EnemyKind k, in Building b, EventBuffer events)
+        {
+            var e = Enemies;
+            if (k.ChargeWithin <= 0 || k.ChargeDamage <= 0 || b.Id == GoalId) return false;
+            if (e.abilityIn[s] > 0 || e.chargeLeft[s] > 0 || e.backLeft[s] > 0) return false;
+            var pos = new Vec2(e.x[s], e.y[s]);
+            var at = ClosestOnRect(pos, b);
+            ChargeAtId(s, k, pos, b.Id, at, Vec2.Dist(pos, at), events);
             return true;
         }
 
@@ -601,15 +644,14 @@ namespace Hollowtide.Core
         {
             var e = Enemies;
             e.backLeft[s] = 0;
-            if (!Walls.TryResolve(e.chargeWall[s], out int ws)) { e.abilityIn[s] = Math.Min(1f, k.ChargeRecoverySeconds); return; }
-            ref readonly Wall target = ref Walls.items[ws];
+            if (!ChargeTarget(e.chargeWall[s], pos, out var near)) { e.abilityIn[s] = Math.Min(1f, k.ChargeRecoverySeconds); return; }
             var aim = new Vec2(e.leapToX[s], e.leapToY[s]);
             FaceEnemy(s, aim - pos);
             float speed = Math.Max(0.1f, k.Speed * k.ChargeSpeedScale);
-            float seconds = Math.Max(0f, Vec2.Dist(pos, ClosestOnSegment(pos, target.From, target.To)) - k.Radius) / speed;
+            float seconds = Math.Max(0f, Vec2.Dist(pos, near) - k.Radius) / speed;
             e.chargeLeft[s] = seconds + 0.5f; // a little slack: it hits when its body touches, or gives up
             e.state[s] = (byte)EnemyState.Walking;
-            events.Add(CoreEvents.ChargeStarted, e.IdOf(s), e.kind[s], target.Id, seconds, aim);
+            events.Add(CoreEvents.ChargeStarted, e.IdOf(s), e.kind[s], e.chargeWall[s], seconds, aim);
         }
 
         /// <summary>The back off before a run: it walks backwards, still facing the wall piece, until it has RunUp of room (or cannot go further).</summary>
@@ -617,9 +659,7 @@ namespace Hollowtide.Core
         {
             var e = Enemies;
             e.backLeft[s] -= SimTime.Dt;
-            if (!Walls.TryResolve(e.chargeWall[s], out int ws)) { e.backLeft[s] = 0; e.abilityIn[s] = Math.Min(1f, k.ChargeRecoverySeconds); return; }
-            ref readonly Wall w = ref Walls.items[ws];
-            var at = ClosestOnSegment(pos, w.From, w.To);
+            if (!ChargeTarget(e.chargeWall[s], pos, out var at)) { e.backLeft[s] = 0; e.abilityIn[s] = Math.Min(1f, k.ChargeRecoverySeconds); return; }
             float run = Vec2.Dist(pos, at) - k.Radius;
             if (run >= RunUp(k) || e.backLeft[s] <= 0) { BeginRun(s, k, pos, events); return; }
             var away = (pos - at).Normalized;
@@ -633,17 +673,31 @@ namespace Hollowtide.Core
         {
             var e = Enemies;
             e.chargeLeft[s] -= SimTime.Dt;
-            if (!Walls.TryResolve(e.chargeWall[s], out int ws) || e.chargeLeft[s] <= 0)
+            if (!ChargeTarget(e.chargeWall[s], pos, out var at) || e.chargeLeft[s] <= 0)
             {
                 e.chargeLeft[s] = 0;
                 e.abilityIn[s] = Math.Min(1f, k.ChargeRecoverySeconds); // the piece fell or it never got there: it looks again soon
                 return;
             }
-            ref Wall w = ref Walls.items[ws];
-            var at = ClosestOnSegment(pos, w.From, w.To);
             if (Vec2.Dist(pos, at) - k.Radius <= WallTouchMargin + 0.1f)
             {
                 ThrowUnitsInLine(s, k, pos, pos, Facing(s), events);
+                if (!Walls.TryResolve(e.chargeWall[s], out int ws))
+                {
+                    // rules 76: a building takes the charge's full blow
+                    int bid = e.chargeWall[s];
+                    float hit = EnemyDamage(s, k.ChargeDamage);
+                    ForceHit(bid, hit, false, events);
+                    bool down = !Buildings.TryResolve(bid, out int bs2) || Buildings.items[bs2].Wrecked || Buildings.items[bs2].Hp <= 0;
+                    WideHit(k, at, hit, bid);
+                    events.Add(CoreEvents.ChargeHit, e.IdOf(s), down ? 1 : 0, bid, hit, at);
+                    e.chargeLeft[s] = 0;
+                    e.abilityIn[s] = k.ChargeRecoverySeconds;
+                    e.state[s] = (byte)EnemyState.Attacking;
+                    e.targetId[s] = bid;
+                    return;
+                }
+                ref Wall w = ref Walls.items[ws];
                 float charge = EnemyDamage(s, k.ChargeDamage) * Tables.Walls[w.Kind].BossTakes;   // 18 Nov: bossTakes per wall kind (1 by default)
                 w.Hp -= charge;
                 bool broke = w.Hp <= 0;

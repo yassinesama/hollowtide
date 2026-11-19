@@ -100,13 +100,13 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Theory]
-        [InlineData("ember_drake")]
+        [InlineData("bone_dragon")]   // 19 Nov night: the ember drake is dropped (design); the bone dragon is the walking boss left
         [InlineData("shield_husk")]
         public void A_boss_or_a_shield_behind_a_pack_at_the_wall_reaches_the_wall(string kind)
         {
             float old = BossToWall(kind, World.RulesRightOfWay - 1, output), now = BossToWall(kind, World.RulesRightOfWay, output);
             Assert.True(now < 0.6f, $"{kind} reaches the wall under right of way ({now:0.00} m off)");
-            if (kind == "ember_drake") Assert.True(old > 1.5f, $"before, the pack held it off ({old:0.00} m)");
+            if (kind == "shield_husk") Assert.True(old > 0.8f, $"before, the pack held it off ({old:0.00} m)");   // the bone dragon is too big to be held off either way
         }
 
         [Fact]

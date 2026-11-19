@@ -1298,7 +1298,7 @@ def dump_prebuilt(m):
 
 
 def main():
-    makers = {"first": first, "equilibrium": equilibrium, "mountain-hold": mountain_hold, "barracks": barracks, "testbed": testbed, "valley": valley, "abbey": abbey}
+    makers = {"first": first, "equilibrium": equilibrium, "mountain-hold": mountain_hold, "valley": valley, "abbey": abbey}   # 19 Nov: barracks and testbed set aside (retired/maps), no longer written
     for name in sys.argv[1:] or sorted(makers):
         write(*makers[name]())
 

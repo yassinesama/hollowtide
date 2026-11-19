@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: mac-mono ui-newcomer-guided ui-newcomer parade content-check play-barracks play-testbed play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: mac-mono ui-newcomer-guided ui-newcomer parade content-check play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -165,15 +165,6 @@ play-map:
 	bash tools/one-game.sh
 	PLAY_ARGS="-map maps/$(MAP)" bash unity/tools/last_good.sh play $(UPROJ)/build/mac $(UPROJ)/build/mac-mono
 
-# The small barracks test map: everything prebuilt and fed, the three units cook from the start.
-play-barracks:
-	bash tools/one-game.sh
-	open -n $(UPROJ)/build/mac/Hollowtide.app --args -map maps/barracks.json
-
-# The flat test bed: every node in a row, no nights, for building belt tests by hand (Endless pile on the admin panel).
-play-testbed:
-	bash tools/one-game.sh
-	open -n $(UPROJ)/build/mac/Hollowtide.app --args -map maps/testbed.json
 play-valley:
 	bash tools/one-game.sh
 	open -n $(UPROJ)/build/mac/Hollowtide.app --args -map maps/valley.json

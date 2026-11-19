@@ -1023,11 +1023,10 @@ namespace Hollowtide.Bridge
         static List<string> ReqList(JToken t) { var l = new List<string>(); if (t is JArray a) foreach (var x in a) { var id = (string)x; if (!string.IsNullOrEmpty(id)) l.Add(id); } return l; }
 
         // The menu's Tests row.
-        static readonly string[] TestMapIds = { "mountain-hold", "first", "barracks", "testbed", "equilibrium", "test-belt-lab" };   // the belt lab shows once content's map lands (13 Nov night)
+        static readonly string[] TestMapIds = { "mountain-hold", "first", "equilibrium", "test-belt-lab" };   // the belt lab shows once content's map lands (13 Nov night)
         static readonly Dictionary<string, string> TestMapLines = new Dictionary<string, string>
         {
             { "mountain-hold", "The first map: one hold in the hills." }, { "first", "First light, the small starter map." },
-            { "barracks", "Everything prebuilt and fed, units from the start." }, { "testbed", "A flat test field." },
             { "equilibrium", "The endless world." },
             { "test-belt-lab", "Try belts: deposits on one side, a storehouse on the other, free building, no enemies." },
         };

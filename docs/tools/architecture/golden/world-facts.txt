@@ -182,7 +182,6 @@ unloader: unity/Assets/Hollowtide/UI/Scripts/ThingCard.cs x3
 unloader: unity/Assets/Hollowtide/World/Core/WorkBenches.cs x1
 unloader: unity/Assets/Hollowtide/World/Game/Parade.cs x7
 unloader: unity/Assets/Hollowtide/World/Game/WorldGame.cs x9
-barracks: unity/Assets/Hollowtide/Bridge/UiGameBridge.cs x2
 barracks: unity/Assets/Hollowtide/UI/Scripts/HollowtideUI.cs x1
 barracks: unity/Assets/Hollowtide/UI/Scripts/UiCatalog.cs x1
 barracks: unity/Assets/Hollowtide/World/Game/MainBoot.cs x1

@@ -131,6 +131,13 @@ def hide_all(objs):
             c.hide_render = True
 
 
+if os.environ.get("ENEMY_EXPORT"):   # ENEMY_EXPORT=1: write Art/Feel/enemies/exploder_tnt.glb (the prop alone) and stop
+    # The prop is in the rig's root space at rest (Skeleton_Rogue unscaled: Y up, facing +z, the hood tops out at 2.31),
+    # so world puts it under the spawned body's root at no offset, then hands it to the chest bone keeping its place.
+    exec(open(HERE + "export_enemy.py").read(), globals())
+    export_enemy(ns["make_model"]([build_tnt()], {"exploder_tnt": (0.0, 0.0, 0.0)}, {}, MAT), "exploder_tnt")
+    raise SystemExit(0)
+
 sc.frame_set(1000)
 rows = []
 # Row 1: the exploder on the ground beside the plain bat in the air, the game's camera and sizes.

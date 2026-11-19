@@ -32,6 +32,9 @@ namespace Hollowtide.World
         BuildingLights lights;
         NightMood night;
         readonly PropLayer props = new PropLayer();
+        public static bool Bare;   // a functional map (the Range): nothing drawn but ground, strips, lanes
+        // Placeholder until sim names the map's own flag (asked 19 Nov): false, so every map is drawn as before.
+        static bool BareOf(MapView map) => false;
         readonly List<Vector3> chain = new List<Vector3>();
         ProjectileRenderer shots;
         BarLayer bars;
@@ -619,17 +622,18 @@ namespace Hollowtide.World
             if (groundPainted) { ground.SetTexture("_BaseMap", paint); ground.SetColor("_BaseColor", Color.white); }
             terrain.Painted = groundPainted;
             terrain.NodeColor = NodeColor;
-            terrain.Decorate = DecorateNode;
+            // 19 Nov (Yassine on the Range: "no need for any decorations, it's a functional map"): a bare map draws flat ground,
+            // raised strips and lanes only: no node dressing, mountains, forest, props (tufts, flowers), rifts or fog.
+            Bare = BareOf(sim.Map);
+            terrain.Decorate = Bare ? null : DecorateNode;
             BuildSkirt();
             Ground.PlateauRuns = (sim as RealSim)?.PlateauRuns;
             Ground.PlateauHeights = (sim as RealSim)?.PlateauHeights;   // each plateau as high as its map says (content 2914a4a)   // each ramp as long as its plateau's "slope" (sim 1e69c97)
             Ground.Build(sim.Map);   // plateau heights first: everything placed after stands on them
             terrain.Build(sim.Map);
-            BuildMountains(sim.Map);
-            BuildForest(sim.Map);
+            if (!Bare) { BuildMountains(sim.Map); BuildForest(sim.Map); }
             BuildPlateaus(sim.Map);
-            props.Build(sim.Map);   // content's detail props, drawn instanced (PropLayer)
-            BuildRiftsAndRuins(sim.Map);
+            if (!Bare) { props.Build(sim.Map); BuildRiftsAndRuins(sim.Map); }   // content's detail props, drawn instanced (PropLayer)
             fog = Add<FogRenderer>("fog");
 
             // Belts and their items

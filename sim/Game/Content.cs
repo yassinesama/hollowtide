@@ -139,6 +139,9 @@ namespace Hollowtide.Game
     }
 
     /// <summary>A map file. Positions are metres with the Hearthfire at the map centre (0, 0).</summary>
+    /// <summary>19 Nov night (the Range): one lane of a map, as content writes it.</summary>
+    public sealed class RangeLane { public string Id, Enemy; public int Count; public float Every, Width; public Vec2 From, To; }
+
     public sealed class MapData
     {
         public string Name = "map";
@@ -154,6 +157,16 @@ namespace Hollowtide.Game
         public EndlessWaves Endless;
         /// <summary>"dayOnly" (9 Nov, the belt test bed): the clock stays in daylight, no dusk, no night, no waves, no win.</summary>
         public bool DayOnly;
+        /// <summary>
+        /// 19 Nov night (his order, the Range): a test map's own settings, all from the map file. "lanes": [{"enemy", "count", "everySeconds",
+        /// "from", "to"}]: a line of count of one kind every so many seconds walks from to to, where it leaves (World.AddLane). "endlessPile": the
+        /// pile is never spent. "fireCannotGoOut": no fire to lose. "revealAll": no fog. "towerCounters": each tower counts its damage, kills and
+        /// shots by enemy kind (Sim.TowerCounters). With "dayOnly", no night clock.
+        /// </summary>
+        [SaveAdded(26)] public List<RangeLane> Lanes;
+        [SaveAdded(26)] public bool EndlessPile, FireCannotGoOut, RevealAll, TowerCounters, BuildAnywhere;
+        /// <summary>19 Nov night (world): "bare": a functional map, drawn as ground only (no dressing, mountains, forest, props or rifts). The sim reads nothing from it.</summary>
+        [SaveAdded(26)] public bool Bare;
         public readonly List<MapNode> Nodes = new List<MapNode>();
         public readonly List<MapWater> Water = new List<MapWater>();
         public readonly List<MapMountain> Mountains = new List<MapMountain>();
@@ -411,6 +424,22 @@ namespace Hollowtide.Game
                 m.Prebuilt = p;
             }
             m.DayOnly = J.B(j, "dayOnly", false);
+            m.EndlessPile = J.B(j, "endlessPile", false); m.FireCannotGoOut = J.B(j, "fireCannotGoOut", false); m.RevealAll = J.B(j, "revealAll", false); m.TowerCounters = J.B(j, "towerCounters", false); m.Bare = J.B(j, "bare", false);
+            // 19 Nov night (content's shape): a "range" block holds the same, with noNight, noLose, allUnlocked and buildAnywhere; it turns on the counters and lifts the fog.
+            var range = j["range"] as JObject;
+            if (range != null)
+            {
+                m.DayOnly |= J.B(range, "noNight", false); m.FireCannotGoOut |= J.B(range, "noLose", false); m.EndlessPile |= J.B(range, "endlessPile", false);
+                m.BuildAnywhere = J.B(range, "buildAnywhere", false); m.Bare |= J.B(range, "bare", false);
+                if (J.B(range, "allUnlocked", false)) m.StartLevel = 99;   // clamped to the top level
+                m.RevealAll = true; m.TowerCounters = true;
+            }
+            if ((range?["lanes"] ?? j["lanes"]) is JArray lanesJ)
+            {
+                m.Lanes = new List<RangeLane>();
+                foreach (JObject l in lanesJ)
+                    m.Lanes.Add(new RangeLane { Id = J.S(l, "id") ?? ("lane_" + m.Lanes.Count), Enemy = J.S(l, "enemy"), Count = J.I(l, "count", 10), Every = J.F(l, "everySeconds", 20f), From = V(l["from"]), To = V(l["to"]), Width = l["width"] != null ? (float)l["width"] * tile : 0f });
+            }
             if (j["endless"] is JObject en)
             {
                 var e = new EndlessWaves { PerMinute = J.F(en, "perMinute", 30), BreakerShare = J.F(en, "breakerShare", 0), FromMinute = J.F(en, "fromMinute", 0) };

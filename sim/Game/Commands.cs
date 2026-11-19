@@ -135,6 +135,8 @@ namespace Hollowtide.Game
     public record UpgradeBuilding(int Id) : Command;
     /// <summary>19 Nov night (his order: the arrow tower's plank upgrade): the tower's next tier (its row's "tiers"), paid from the pile. Refused: no_target, not_a_tower (no tiers), top_tier, wrecked, busy, too_far, not_enough_<item>. Cost and Pays say the price.</summary>
     public record UpgradeTower(int Id) : Command;
+    /// <summary>19 Nov night (the Range): zero a tower's counters (Id 0: every tower's).</summary>
+    public record ResetTowerCounters(int Id) : Command;
     public record SetTargetRule(int Id, TargetRule Rule) : Command;
     /// <summary>11 Nov: stop or restart a producing building (camp, mine, maker, barracks, unloader). Paused it takes no input and starts no batch; one under way finishes. Building.Paused, stall "paused".</summary>
     public record SetPaused(int BuildingId, bool Paused) : Command;
@@ -589,6 +591,7 @@ namespace Hollowtide.Game
         NightEnded = 126,          // 16 Nov (night trials): Id the night, Kind its attempt (1 the first), Other 1 when lost; State.NightResult holds the rest
         RiftWoke = 144,            // 18 Nov: Id the rift, Kind the side it lies on (0 north, 1 east, 2 south, 3 west), Other its first night, Pos the rift: a sleeping rift wakes at that night's dawn
         FullMoonRose = 146,        // 19 Nov, rules 56: Kind the moon of the coming night (2 full moon, 3 blood moon), Other the night, Pos the hearthfire: at dusk, before a moon night (the howl); every monster is in its moon form that night
+        EnemyLeft = 82,            // 19 Nov night (the Range): Id the enemy, Kind its kind, Other its lane, Pos where it left: gone at its lane's end, no death, no body
         TowerUpgraded = 151,       // 19 Nov night: Id the tower, Kind its building kind, Other the tier it now stands at (1 the first), Pos the tower: UpgradeTower
         BossComing = 149,          // 19 Nov night, rules 75: Kind the boss's enemy kind, Other the night, Pos the hearthfire: at dusk before a night that brings it ("<boss> is coming"), once per boss kind
         BossArrived = 150,         // Id the boss, Kind its enemy kind, Other the cause (0 appeared by day or gathering, 1 with its wave's release at night, 2 called by the necromancer), Pos where it appeared: a boss came onto the map

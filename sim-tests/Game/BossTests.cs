@@ -20,6 +20,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Sim(int rules)
         {
             var c = G.Content();
+            c.Buildings["arrow_tower"]["stoneUpgradeCost"] = JObject.Parse(@"{""block"": 4}");   // 19 Nov night: content dropped it from the arrow tower; the stone scenes keep it
             c.Enemies["test_hound"] = JObject.Parse("{\"behaviour\": \"walker\", \"boss\": true, \"hp\": 450, \"speed\": 4, \"size\": 1.0, \"damage\": 20, \"attacksPerSecond\": 1, \"targets\": \"units\", \"leapsWallLevel\": 1, \"leapSeconds\": 1}");
             c.Enemies["test_hound"]["ignoresTowers"] = true;
             c.Enemies["test_ox"] = JObject.Parse("{\"behaviour\": \"breaker\", \"boss\": true, \"hp\": 1200, \"speed\": 1, \"size\": 1.2, \"damage\": 10, \"attacksPerSecond\": 1, \"chargeWithinTiles\": 8, \"chargeSpeedScale\": 2, \"chargeDamage\": 960, \"chargeRecoverySeconds\": 3, \"chargeBackOffTiles\": 4, \"onDeath\": {\"enemy\": \"runner\", \"count\": 5}}");

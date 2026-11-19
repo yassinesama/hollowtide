@@ -343,6 +343,10 @@ namespace Hollowtide.Bridge
         public readonly int[] BuildingTier, BuildingTierMax;
         public readonly string[] BuildingTierModel;
         public readonly float[] BuildingNextRateScale, BuildingNextDamageScale, BuildingNextHp;
+        /// <summary>19 Nov night (the Range): each tower's counts by enemy kind (Tower the building id, EnemyKind the kind index, -1 a shot whose target was gone); empty unless the map has "towerCounters". Read only; the list is reused.</summary>
+        public List<Hollowtide.Game.TowerCount> TowerCounts = new List<Hollowtide.Game.TowerCount>();
+        /// <summary>19 Nov night (the Range): what all towers did to each lane (Id the map's lane id), for A, B and C side by side.</summary>
+        public List<Hollowtide.Game.LaneCount> LaneCounts = new List<Hollowtide.Game.LaneCount>();
         /// <summary>17 Nov: a belt gate open (true for any other building); the item a belt filter turns aside (-1: none, or not a filter).</summary>
         public readonly bool[] BuildingGateOpen;
         public readonly int[] BuildingFilterItem;

@@ -50,7 +50,7 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 20);
             var h = sim.State.Hearthfire.Pos;
             // his own touches: a tower turned to strongest and made stone, a junction on a new belt, a palisade
-            var tower = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(h + new Vec2(6, 6), 2), 0));
+            var tower = sim.Apply(new PlaceBuilding("volley_tower", sim.SnapBuilding(h + new Vec2(6, 6), 2), 0));   // 19 Nov night: the arrow tower has no stone level now; the volley does
             Assert.True(tower.Ok, tower.ToString());
             G.Run(sim, 20 * 30);                                                                // built
             Assert.True(sim.Apply(new SetFocus(new List<int> { tower.Id }, "strongest")).Ok);

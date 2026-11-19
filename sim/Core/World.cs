@@ -464,6 +464,7 @@ namespace Hollowtide.Core
             StepUnits(events);
             Lap(3, ref t0);
             StepDomes(events);
+            if (lanes != null && lanes.Count > 0) StepLanes(events);   // 19 Nov night: the Range's lanes
             BuildPileGrid();
             StepEnemies(events);
             Lap(4, ref t0);

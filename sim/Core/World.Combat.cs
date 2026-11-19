@@ -1263,6 +1263,9 @@ namespace Hollowtide.Core
                     }
                 }
 
+                // 19 Nov night (the Range): one of a lane walks its lane to the end, where it leaves; what it does to towers in reach is its kind's own (above).
+                if (laneOf != null && laneOf.Count > 0 && laneOf.TryGetValue(e.IdOf(s), out int lane) && LaneWalk(s, k, pos, lane, step, events)) continue;
+
                 // Sent to a point: it walks straight there and waits for the game to say what happens.
                 if (MarchTag != 0 && e.tag[s] == MarchTag)
                 {

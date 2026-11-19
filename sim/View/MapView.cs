@@ -17,6 +17,10 @@ namespace Hollowtide.Bridge
         }
 
         public string Name;
+        /// <summary>19 Nov night (the Range): draw ground only (map "bare"); no day clock ("dayOnly"); no fire to lose ("fireCannotGoOut"); the counters on ("towerCounters").</summary>
+        public bool Bare, DayOnly, NoFireLoss, TowerCounters;
+        /// <summary>19 Nov night (the Range): each lane's enemy kind index, where its lines come out (west) and where they leave (east).</summary>
+        public readonly List<(string id, int kind, float fromX, float fromY, float toX, float toY, float width)> Lanes = new List<(string, int, float, float, float, float, float)>();
         public float Width, Height;
         public readonly List<NodeView> Nodes = new List<NodeView>();
         public readonly List<WaterView> Water = new List<WaterView>();

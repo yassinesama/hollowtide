@@ -108,6 +108,7 @@ namespace Hollowtide.View
         {
             FillClock(s);
             s.Embers = sim.Embers;
+            if (sim.Map.TowerCounters) { s.TowerCounts = sim.TowerCounts(); s.LaneCounts = sim.LaneCounts(); }
             if (s.ResearchedCount != sim.Researched.Count) { s.Researched.Clear(); foreach (var r in sim.Researched) s.Researched.Add(r); s.ResearchedCount = s.Researched.Count; }
             FillRifts(s);
             FillHero(s);

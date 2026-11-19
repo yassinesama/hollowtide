@@ -165,7 +165,7 @@ namespace Hollowtide.Game
             // The equilibrium world builds anywhere; so does a map with "buildAnywhere": true (13 Nov evening, the belt lab). Read from the map text, no new field.
             buildRadius = map.Endless != null || (map.Raw?["buildAnywhere"] is JToken anywhere && anywhere.Type == JTokenType.Boolean && (bool)anywhere) ? 0 : content.Hero.BuildRadius;
             OpeningFromMap(map, content, options);   // 19 Nov night: the plain game's own first steps ("opening")
-            fireImmortal = options.FireCannotGoOut || (Guided && !tutorial.CoreCanDie);
+            fireImmortal = options.FireCannotGoOut || map.FireCannotGoOut || (Guided && !tutorial.CoreCanDie);
             World = new World(content.Tables, new WorldOptions
             {
                 Origin = map.Origin, Width = map.Width, Height = map.Height, Seed = seed, PathCellSize = GameContent.TileSize,
@@ -237,6 +237,7 @@ namespace Hollowtide.Game
             WireWorld();
 
             PlacePrebuilt();
+            MapSettings();   // 19 Nov night: the Range's lanes and flags
             World.ForgetClearedNodes();
             InitSpawnRates();
             SpawnWardens();
@@ -302,6 +303,7 @@ namespace Hollowtide.Game
             if (nightLive != null) TallyEvents(tallyFrom);
             if (!firstBossDown && Content.EmbersFirstBoss > 0) WatchFirstBoss(tallyFrom);
             WatchBossArrivals(tallyFrom);   // rules 75
+            CountTowers(tallyFrom);         // the Range's counters
             if (!Guided) AdviceStep();
             State.Refresh();
             returnedEvents = events.Count;

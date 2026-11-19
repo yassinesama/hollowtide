@@ -1,0 +1,75 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hollowtide.Core
+{
+    // 19 Nov night (his order, the Range: "let me build infinitely"): lanes a map lists. Every EverySeconds a line of Count of one kind comes out
+    // at a lane's start, walks to its end and leaves there (EnemyLeft: no death, no body). On the way each does what its kind does to what is in
+    // its reach (a shooter shoots, a blow lands), and otherwise keeps to its lane.
+    public sealed partial class World
+    {
+        public sealed class Lane
+        {
+            public int Kind, Count;
+            public float Every, Timer, Width;
+            public Vec2 From, To;
+        }
+
+        [SaveAdded(26)] List<Lane> lanes;
+        /// <summary>Which lane each enemy walks, by id.</summary>
+        [SaveAdded(26)] Dictionary<int, int> laneOf;
+
+        public IReadOnlyList<Lane> Lanes => (IReadOnlyList<Lane>)lanes ?? Array.Empty<Lane>();
+
+        /// <summary>A lane: count of this kind every so many seconds, from start to end. The first line comes at once.</summary>
+        public void AddLane(int kind, int count, float everySeconds, Vec2 from, Vec2 to, float width = 0f)
+            => (lanes ??= new List<Lane>()).Add(new Lane { Kind = kind, Count = Math.Max(1, count), Every = Math.Max(0.5f, everySeconds), From = from, To = to, Width = Math.Max(0f, width) });
+
+        /// <summary>The lane this enemy walks, -1 none.</summary>
+        public int LaneOf(int enemyId) => laneOf != null && laneOf.TryGetValue(enemyId, out int l) ? l : -1;
+
+        void StepLanes(EventBuffer events)
+        {
+            for (int li = 0; li < lanes.Count; li++)
+            {
+                var ln = lanes[li];
+                ln.Timer -= SimTime.Dt;
+                if (ln.Timer > 0) continue;
+                ln.Timer += ln.Every;
+                var along = (ln.To - ln.From).Normalized;
+                var side = new Vec2(-along.y, along.x);
+                float gap = Math.Max(1f, Tables.Enemies[ln.Kind].Radius * 2f + 0.2f);
+                if (ln.Width > 0 && ln.Count > 1) gap = Math.Min(gap, ln.Width / ln.Count);   // the line fits the lane's width (they crowd if it is narrow)
+                for (int i = 0; i < ln.Count; i++)
+                {
+                    var at = ln.From + side * ((i - (ln.Count - 1) * 0.5f) * gap);
+                    int id = SpawnEnemy(ln.Kind, at, 0);
+                    if (id == 0) continue;
+                    (laneOf ??= new Dictionary<int, int>())[id] = li;
+                    events.Add(CoreEvents.EnemySpawned, id, ln.Kind, 0, 3f, at);   // Amount 3: a lane's
+                }
+            }
+        }
+
+        /// <summary>One tick of a lane walker: toward its lane's end (along the lane, keeping its place across it); at the end it leaves. True: it moved or left.</summary>
+        bool LaneWalk(int s, EnemyKind k, Vec2 pos, int lane, float step, EventBuffer events)
+        {
+            if (lane < 0 || lanes == null || lane >= lanes.Count) return false;
+            var ln = lanes[lane];
+            var along = (ln.To - ln.From).Normalized;
+            float done = (pos.x - ln.From.x) * along.x + (pos.y - ln.From.y) * along.y, len = Vec2.Dist(ln.From, ln.To);
+            if (done >= len - 0.5f)
+            {
+                var e = Enemies;
+                int id = e.IdOf(s);
+                events.Add(CoreEvents.EnemyLeft, id, e.kind[s], lane, 0, pos);
+                laneOf.Remove(id);
+                e.slots.Free(s);   // gone: no death, no body, nothing dropped
+                return true;
+            }
+            Enemies.state[s] = (byte)EnemyState.Walking;
+            MoveEnemy(s, k, pos, along, step, events);
+            return true;
+        }
+    }
+}

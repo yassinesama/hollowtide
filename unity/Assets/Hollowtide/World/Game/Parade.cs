@@ -1010,6 +1010,9 @@ namespace Hollowtide.World
                 if (!shot && Time.realtimeSinceStartup - w0 > 25f) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-first-strip-and-lane.png")); shot = true; }
             }
             WorldGame.EventSeen -= OnSeen;
+            var audit = WorldGame.Current.PosedAudit(Cur);
+            Check("every posed body drawn is its own live monster (no giant over an archer)", audit.wrong == 0,
+                  $"{audit.wrong} posed bodies on a slot of another kind or gone; {audit.drawn} posed bodies drawn, {audit.live} posed kind monsters alive");
             float dmg = 0f; int kills = 0; foreach (var c in hud.Game.State.towerCounts) { dmg += c.damage; kills += c.kills; }
             float laneDmg = 0f; foreach (var c in hud.Game.State.laneCounts) laneDmg += c.damage;
             // The ammo picker (endless ammo): the tower set to stone arrows, then read back.

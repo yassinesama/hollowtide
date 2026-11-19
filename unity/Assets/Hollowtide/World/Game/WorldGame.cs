@@ -292,6 +292,12 @@ namespace Hollowtide.World
                 flashes = null;   // its lights were children: made again on the next landing
                 landingCircles.Clear();
                 volleyTowers.Clear(); volleyFlying.Clear(); volleyPool.Clear(); volleyKind = volleyProjectile = stoneVolleyProjectile = -2; StandIns.Clear(); enemyArrows.Clear(); enemyLoosed.Clear(); enemyArrowBatch = null; traps.Clear(); burntTraps.Clear(); trapBox = null; foreach (var bl in blockLooks.Values) if (bl.Root != null) Destroy(bl.Root.gameObject); blockLooks.Clear(); gateKind = filterKind = watcherKind = -2; ammoParts.Clear(); lastShotProj.Clear(); gridMesh = null; gridAt = new Vector2Int(int.MinValue, 0); seasonTrees.Clear(); leaves.Clear(); leafy = null; leafBox = null; leafMat = null; leafStage = -1; leafShown = new Color(-1, 0, 0); volleyBox = null; stage = null; subject = null; stageCam = null; stageKind = null;
+                // 19 Nov (Yassine in the Range: "for the archer, I see the giant as well and the archer under it"): the posed drawers kept
+                // the kind numbers of the map before; on the next map the same numbers can name other monsters, so archers got the giant.
+                // Every kind cache and every drawn body by slot starts again with the new run.
+                giantKind = catKind = clogKind = exploderKind = ramKind = wardenKind = -2; flyerKinds = null;
+                giants.Clear(); cats.Clear(); clogs.Clear(); bombs.Clear(); rams.Clear(); junk.Clear();
+                EnemyPresence.Clear();
                 ready = false;
             }
             if (!ready)
@@ -926,6 +932,19 @@ namespace Hollowtide.World
             Mark("the rest");
             LastBuildMs = buildClock.ElapsedMilliseconds;
             Debug.Log($"world build: {sim.Map.Name}, {sim.Map.GridWidth} x {sim.Map.GridHeight} cells, {LastBuildMs} ms in all: {buildStages}");
+        }
+        // Checks (the Range's giant over archers): posed bodies drawn for a slot whose live enemy is not that drawer's kind, and how many
+        // posed bodies stand against live enemies of the posed kinds.
+        public (int wrong, int drawn, int live) PosedAudit(RenderSnapshot s)
+        {
+            int wrong = 0, drawn = 0, live = 0; var en = s.Enemies;
+            void One<T>(Dictionary<int, T> d, int kind) { foreach (var slot in d.Keys) { drawn++; if (slot >= en.High || !en.Alive[slot] || en.Kind[slot] != kind) wrong++; } }
+            One(giants, giantKind); One(cats, catKind); One(clogs, clogKind); One(bombs, exploderKind); One(rams, ramKind);
+            if (flyerKinds != null) foreach (var f in flyerKinds) One(f.Drawn, f.Kind);
+            var kinds = new HashSet<int> { giantKind, catKind, clogKind, exploderKind, ramKind };
+            if (flyerKinds != null) foreach (var f in flyerKinds) kinds.Add(f.Kind);
+            for (int i = 0; i < en.High; i++) if (en.Alive[i] && kinds.Contains(en.Kind[i])) live++;
+            return (wrong, drawn, live);
         }
         public static long LastBuildMs;
         // The world's loading state, read by ui through the bridge: on from the first frame of a build until the built world drew once.

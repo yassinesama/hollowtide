@@ -401,7 +401,9 @@ TUTORIAL_TRIGGERS = {"heroNear": ["place"], "heroCarrying": ["item", "count"], "
                      # the hero tutorial (16 Nov, asked of shift-sim)
                      "heroWeapon": ["weapon"], "heroRecalled": [], "unitsCalled": [], "unitsReleased": [], "focusSet": ["focus"],
                      # the mage step (17 Nov, sim 1e69c97): a unit of that kind stands in the place
-                     "unitNear": ["kind", "place"]}
+                     "unitNear": ["kind", "place"],
+                     # the guided opening (19 Nov midday, sim 2f27839e): the pile holds enough, a tower covers the road, a belt feeds a tower
+                     "pileReached": ["items"], "towerCovers": ["kind", "count"], "towerLinked": ["kind", "count"]}
 TUTORIAL_THEN = {"next": [], "night": ["enemy", "count", "groups", "secondsApart", "from", "text"], "dawn": ["text"], "openRealGame": [],
                  "wave": ["enemy", "count", "from", "text"], "nextGame": []}
 # A guided game's step sentence: one short sentence, what to do and why (Yassine's guided start, 12 Nov). First Night's
@@ -412,7 +414,7 @@ GUIDED_TEXT_MAX = 100
 MISSION_MAX = 40
 LIGHTS = {"green", "amber", "red"}
 GUIDED_ALLOW = re.compile(r"^(bar:\w+|place:\w+|wall:\w+|belt|select:\w+|card:(pause|reinforce|target|makegate)|core:grow|hero:(gather|unload|load|move|weapon|recall)|units:(call|release)|unit:move|focus|none)$")
-TUTORIAL_HELPERS = {"arrowToPlace", "arrowToCore", "arrowToBar", "greenRoad", "arrowToEnemy", "arrowToWall",
+TUTORIAL_HELPERS = {"coverRoad", "arrowToPlace", "arrowToCore", "arrowToBar", "greenRoad", "arrowToEnemy", "arrowToWall",
                     "arrowToBuilding", "keycap", "arrowToUi", "sizes", "arrowToUnit"}   # 17 Nov (ui a453475): sizes {unit} shows an enemy by day beside its night size; arrowToUnit {unit, place} for the mage step   # 16 Nov: keycap {key} shows a key to press; arrowToUi {ui} points at a panel (focus)   # 16 Nov: points at a placed building of helper.building on the map (the step's look), not its bar button
 
 
@@ -752,7 +754,7 @@ def check_guided_doable(folder, g, gid, buildings, errors):
         if not watch and not helper.get("text"):
             errors.append(f"{where}: needs a plain 'do this' line (helper text)")
         target = ((helper.get("kind") in ("arrowToBar", "arrowToBuilding") and helper.get("building"))
-                  or helper.get("kind") in ("arrowToCore", "arrowToEnemy", "arrowToWall", "greenRoad", "arrowToPlace")
+                  or helper.get("kind") in ("arrowToCore", "arrowToEnemy", "arrowToWall", "greenRoad", "arrowToPlace", "coverRoad")
                   or (helper.get("kind") == "keycap" and helper.get("key")) or (helper.get("kind") == "arrowToUi" and helper.get("ui"))
                   or (helper.get("kind") == "arrowToUnit" and helper.get("unit"))
                   or s.get("look"))
@@ -762,7 +764,7 @@ def check_guided_doable(folder, g, gid, buildings, errors):
         met = {"buildingPlaced": count.get(kind, 0) >= c, "coreLevel": level >= c, "towerFed": fed >= c,
                "towerHolding": held.get((kind, p.get("item")), 0) >= c, "wallEdges": walls.get(kind, 0) >= c,
                "heroWeapon": weapon == p.get("weapon"), "focusSet": focus == p.get("focus"),
-               "heroCarrying": carrying.get(p.get("item"), 0) >= c}.get(trig, False)
+               "heroCarrying": carrying.get(p.get("item"), 0) >= c, "towerCovers": False, "pileReached": False}.get(trig, False)   # the pile here never spends, so a stock wait is never met early
         if met:
             errors.append(f"{where}: is already met when it begins ({trig} {kind or ''} {c}); drop it or ask for more")
         # Words asking for an amount the pile already holds (counted steps count from their start, so they are fine).
@@ -805,7 +807,9 @@ def check_guided_doable(folder, g, gid, buildings, errors):
             if trig == trig_name and token not in allow and token not in g.get("alwaysAllow", []):
                 errors.append(f"{where}: {trig} needs {token} allowed")
         # What the player has once it passes (the least it asked).
-        if trig == "buildingPlaced" or (trig in ("towerFed", "towerHolding") and kind):
+        if trig == "towerCovers" and not ("place:" + kind in allow and "bar:" + kind in allow):
+            errors.append(f"{where}: asks for a {kind} covering the road but does not allow bar:{kind} and place:{kind}")
+        if trig == "buildingPlaced" or (trig in ("towerFed", "towerHolding", "towerCovers", "towerLinked") and kind):
             count[kind] = max(count.get(kind, 0), c)
         if trig == "coreLevel":
             level = c

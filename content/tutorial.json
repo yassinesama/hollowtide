@@ -467,7 +467,7 @@
       "ring": 2,
       "sightTiles": 28,
       "startPile": {
-        "wood": 330
+        "wood": 455
       },
       "pileFloor": {
         "wood": 100
@@ -505,6 +505,48 @@
             0
           ],
           "radius": 8
+        },
+        "camp1": {
+          "pos": [
+            5,
+            11
+          ]
+        },
+        "camp2": {
+          "pos": [
+            -5,
+            11
+          ]
+        },
+        "camp3": {
+          "pos": [
+            1,
+            -13
+          ]
+        },
+        "camp4": {
+          "pos": [
+            7,
+            15
+          ]
+        },
+        "sawmillSpot": {
+          "pos": [
+            3,
+            6
+          ]
+        },
+        "volleySpot": {
+          "pos": [
+            12,
+            3
+          ]
+        },
+        "ballistaSpot": {
+          "pos": [
+            12,
+            7
+          ]
         }
       },
       "steps": [
@@ -519,11 +561,11 @@
           "then": {
             "do": "next"
           },
-          "mission": "Build a lumber camp",
+          "mission": "Four lumber camps",
           "helper": {
-            "kind": "arrowToBar",
-            "building": "lumber_camp",
-            "text": "Click Gather, then the lumber camp, then a spot among trees."
+            "kind": "arrowToPlace",
+            "place": "camp1",
+            "text": "Click Gather, then the lumber camp, then the spot the arrow shows."
           },
           "allow": [
             "bar:lumber_camp",
@@ -592,18 +634,76 @@
           "then": {
             "do": "next"
           },
-          "mission": "Build a second camp",
+          "mission": "Four lumber camps",
           "helper": {
-            "kind": "arrowToBar",
-            "building": "lumber_camp",
-            "text": "Same as before, among other trees."
+            "kind": "arrowToPlace",
+            "place": "camp2",
+            "text": "Pick the lumber camp, then the spot the arrow shows."
           },
           "allow": [
             "bar:lumber_camp",
             "place:lumber_camp",
             "belt",
             "bar:belt_junction",
-            "place:belt_junction"
+            "place:belt_junction",
+            "bar:sawmill",
+            "place:sawmill"
+          ]
+        },
+        {
+          "id": "camp3",
+          "icon": "Buildings/lumber_camp",
+          "text": "A third camp, by the trees south of the fire. Join its belt in too.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "lumber_camp",
+            "count": 3
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Four lumber camps",
+          "helper": {
+            "kind": "arrowToPlace",
+            "place": "camp3",
+            "text": "Pick the lumber camp, then the spot the arrow shows."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:sawmill",
+            "place:sawmill"
+          ]
+        },
+        {
+          "id": "camp4",
+          "icon": "Buildings/lumber_camp",
+          "text": "A fourth camp: four keep the wood coming for your towers.",
+          "pass": {
+            "trigger": "buildingPlaced",
+            "kind": "lumber_camp",
+            "count": 4
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Four lumber camps",
+          "helper": {
+            "kind": "arrowToPlace",
+            "place": "camp4",
+            "text": "Pick the lumber camp, then the spot the arrow shows."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:sawmill",
+            "place:sawmill"
           ]
         },
         {
@@ -619,9 +719,9 @@
           },
           "mission": "Make planks",
           "helper": {
-            "kind": "arrowToBar",
-            "building": "sawmill",
-            "text": "Pick the sawmill, then a spot near your wood belt."
+            "kind": "arrowToPlace",
+            "place": "sawmillSpot",
+            "text": "Pick the sawmill, then the spot the arrow shows, by your wood belt."
           },
           "allow": [
             "bar:lumber_camp",
@@ -686,64 +786,6 @@
             "belt",
             "bar:belt_junction",
             "place:belt_junction",
-            "bar:sawmill",
-            "place:sawmill"
-          ]
-        },
-        {
-          "id": "tower",
-          "icon": "Buildings/arrow_tower",
-          "text": "Build an arrow tower on the right: the monsters come from there tonight.",
-          "pass": {
-            "trigger": "buildingPlaced",
-            "kind": "arrow_tower"
-          },
-          "then": {
-            "do": "next"
-          },
-          "mission": "Build and feed a tower",
-          "helper": {
-            "kind": "arrowToBar",
-            "building": "arrow_tower",
-            "text": "Pick the tower, then a spot."
-          },
-          "allow": [
-            "bar:lumber_camp",
-            "place:lumber_camp",
-            "belt",
-            "bar:belt_junction",
-            "place:belt_junction",
-            "bar:arrow_tower",
-            "place:arrow_tower",
-            "bar:sawmill",
-            "place:sawmill"
-          ]
-        },
-        {
-          "id": "feed",
-          "icon": "Items/wood",
-          "text": "Towers shoot only what you feed them: belt wood from the camps to the tower.",
-          "pass": {
-            "trigger": "towerFed",
-            "kind": "arrow_tower",
-            "count": 1
-          },
-          "then": {
-            "do": "next"
-          },
-          "mission": "Build and feed a tower",
-          "helper": {
-            "kind": "greenRoad",
-            "text": "A junction on the wood belt splits it in two."
-          },
-          "allow": [
-            "bar:lumber_camp",
-            "place:lumber_camp",
-            "belt",
-            "bar:belt_junction",
-            "place:belt_junction",
-            "bar:arrow_tower",
-            "place:arrow_tower",
             "bar:sawmill",
             "place:sawmill"
           ]
@@ -814,11 +856,196 @@
             "place:sawmill"
           ]
         },
-        {"id": "volley", "icon": "Buildings/volley_tower", "text": "Tonight: runners. Build a volley tower by the wood belt: it rains arrows on a crowd.", "pass": {"trigger": "buildingPlaced", "kind": "volley_tower"}, "then": {"do": "night", "enemy": "runner", "count": 10, "groups": 2, "secondsApart": 12, "from": "spawnRight", "text": "Night! They come from the right. The wall holds them, the towers shoot.", "wallBreaks": {"percent": 50}}, "mission": "Build and feed a volley tower", "helper": {"kind": "arrowToBar", "building": "volley_tower", "text": "Pick the volley tower, then a spot by the wood belt."}, "allow": ["bar:lumber_camp", "place:lumber_camp", "belt", "bar:belt_junction", "place:belt_junction", "bar:arrow_tower", "place:arrow_tower", "bar:palisade", "wall:palisade", "select:palisade", "card:makegate", "bar:sawmill", "place:sawmill", "bar:volley_tower", "place:volley_tower"]},
+        {
+          "id": "save",
+          "icon": "Items/wood",
+          "text": "Let the camps work: wait until you have enough wood for two towers.",
+          "pass": {
+            "trigger": "pileReached",
+            "items": {
+              "wood": 200
+            }
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Two towers",
+          "helper": {
+            "kind": "arrowToBuilding",
+            "building": "lumber_camp",
+            "text": "Your camps fill the pile by themselves."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:sawmill",
+            "place:sawmill",
+            "bar:palisade",
+            "wall:palisade",
+            "select:palisade",
+            "card:makegate"
+          ]
+        },
+        {
+          "id": "volley",
+          "icon": "Buildings/volley_tower",
+          "text": "Tonight: runners. Build a volley tower that reaches the monsters' road: it rains arrows on crowds.",
+          "pass": {
+            "trigger": "towerCovers",
+            "kind": "volley_tower",
+            "count": 1
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Two towers",
+          "helper": {
+            "kind": "coverRoad",
+            "place": "volleySpot",
+            "text": "Pick the volley tower: green on the ground is the road it reaches."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:sawmill",
+            "place:sawmill",
+            "bar:palisade",
+            "wall:palisade",
+            "select:palisade",
+            "card:makegate",
+            "bar:volley_tower",
+            "place:volley_tower",
+            "bar:ballista_mast",
+            "place:ballista_mast"
+          ]
+        },
+        {
+          "id": "feedVolley",
+          "icon": "Items/wood",
+          "text": "Towers shoot only what you feed them: belt wood to the volley tower.",
+          "pass": {
+            "trigger": "towerHolding",
+            "kind": "volley_tower",
+            "item": "wood",
+            "count": 1
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Feed both towers",
+          "helper": {
+            "kind": "greenRoad",
+            "text": "A junction on the wood belt splits it in two."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:sawmill",
+            "place:sawmill",
+            "bar:palisade",
+            "wall:palisade",
+            "select:palisade",
+            "card:makegate",
+            "bar:volley_tower",
+            "place:volley_tower",
+            "bar:ballista_mast",
+            "place:ballista_mast"
+          ]
+        },
+        {
+          "id": "ballista",
+          "icon": "Buildings/ballista_mast",
+          "text": "Now a ballista, reaching the road too: it shoots the bats, and big monsters.",
+          "pass": {
+            "trigger": "towerCovers",
+            "kind": "ballista_mast",
+            "count": 1
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Two towers",
+          "helper": {
+            "kind": "coverRoad",
+            "place": "ballistaSpot",
+            "text": "Pick the ballista: green on the ground is the road it reaches."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:sawmill",
+            "place:sawmill",
+            "bar:palisade",
+            "wall:palisade",
+            "select:palisade",
+            "card:makegate",
+            "bar:volley_tower",
+            "place:volley_tower",
+            "bar:ballista_mast",
+            "place:ballista_mast"
+          ]
+        },
+        {
+          "id": "feedBallista",
+          "icon": "Items/wood",
+          "text": "Now belt wood to the ballista too.",
+          "pass": {
+            "trigger": "towerHolding",
+            "kind": "ballista_mast",
+            "item": "wood",
+            "count": 1
+          },
+          "then": {
+            "do": "night",
+            "enemy": "runner",
+            "count": 10,
+            "groups": 2,
+            "secondsApart": 12,
+            "from": "spawnRight",
+            "text": "Night! Runners come from the right. The wall holds them, your two towers shoot.",
+            "wallBreaks": {
+              "percent": 50
+            }
+          },
+          "mission": "Feed both towers",
+          "helper": {
+            "kind": "greenRoad",
+            "text": "Another junction, then draw to the ballista."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:sawmill",
+            "place:sawmill",
+            "bar:palisade",
+            "wall:palisade",
+            "select:palisade",
+            "card:makegate",
+            "bar:volley_tower",
+            "place:volley_tower",
+            "bar:ballista_mast",
+            "place:ballista_mast"
+          ]
+        },
         {
           "id": "hold",
           "icon": "Enemies/runner",
-          "text": "Hold until dawn: the tower shoots by itself, the hero can help.",
+          "text": "Hold until dawn: the towers shoot by themselves, the hero can help.",
           "pass": {
             "trigger": "enemiesDead"
           },
@@ -837,14 +1064,16 @@
             "belt",
             "bar:belt_junction",
             "place:belt_junction",
-            "bar:arrow_tower",
-            "place:arrow_tower",
+            "bar:sawmill",
+            "place:sawmill",
             "bar:palisade",
             "wall:palisade",
             "select:palisade",
             "card:makegate",
-            "bar:sawmill",
-            "place:sawmill"
+            "bar:volley_tower",
+            "place:volley_tower",
+            "bar:ballista_mast",
+            "place:ballista_mast"
           ]
         },
         {
@@ -918,7 +1147,7 @@
       "ring": 1,
       "sightTiles": 28,
       "startPile": {
-        "wood": 640,
+        "wood": 650,
         "block": 10,
         "plank": 150
       },

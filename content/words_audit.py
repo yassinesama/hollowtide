@@ -365,14 +365,19 @@ def check_guided_pay(tutorial, buildings, fail):
             elif t == "buildingLight":
                 spend(cost_of(buildings, "belt_junction"), "a junction", where)
                 belts(1, where)
-            elif t in ("towerFed", "towerHolding"):
+            elif t == "pileReached":   # 19 Nov: the step waits for the camps, so it promises this much
+                for item, n in p["items"].items():
+                    pile[item] = max(pile.get(item, 0), n)
+            elif t == "towerCovers":
+                build(kind, p.get("count", 1) - have.get(kind, 0), where)
+            elif t in ("towerFed", "towerHolding", "towerLinked"):
                 n = p["count"]
-                new = n - have.get("arrow_tower_fed", 0)
-                build("arrow_tower", n - have.get(kind, 0), where)
+                new = n - have.get(kind + "_fed", 0)
+                build(kind, n - have.get(kind, 0), where)
                 for _ in range(max(new, 0)):
                     spend(cost_of(buildings, "belt_junction"), "a junction", where)
                 belts(max(new, 0), where)
-                have["arrow_tower_fed"] = n
+                have[kind + "_fed"] = n
             elif t == "coreLevel":
                 while level < p["count"]:
                     spend({x["item"]: x["count"] for x in levels[level].get("toNext", [])}, f"core level {level + 1}", where)

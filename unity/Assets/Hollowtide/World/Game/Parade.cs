@@ -5783,6 +5783,7 @@ namespace Hollowtide.World
             // Sim (rules 68, until runners follow their catapult): a runner is loaded only if it is within 3 tiles when the catapult
             // shoots, and runners outrun it. So, as ThrownRunnerTests does: once it stands and shoots, a runner beside it every 3 s.
             yield return WaitFor(() => WorldGame.CatapultThrows > skulls0, 60f);
+            Debug.Log($"parade catapultthrow: first skull thrown: {WorldGame.CatapultThrows > skulls0}");
             int cs = -1; { var ce = Cur.Enemies; int ck = IndexOfName(runner.Sim.EnemyNames, "skeleton_catapult"); for (int i = 0; i < ce.High; i++) if (ce.Alive[i] && ce.Kind[i] == ck) cs = i; }
             for (int n = 0; n < 6 && cs >= 0 && WorldGame.RunnersThrown - thrown0 < 2; n++)
             {
@@ -5858,7 +5859,7 @@ namespace Hollowtide.World
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-shield-raised-dome-up.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             // design: the grip he asked for, seen in the app: both fists close, from the giant's side (shield fist high, club fist).
-            yield return Frame(5f, 2.6f);
+            yield return Frame(8f, 4.2f);   // 03:46 run: 5 m at 2.6 m high centred the chest and cut both raised fists off the top
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2b-fists-close.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return WaitFor(() => WorldGame.GiantSmashes > smashes0, 30f);

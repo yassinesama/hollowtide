@@ -19,6 +19,22 @@ namespace Hollowtide.World
         // Map point to world point, standing on the ground there (a plateau's top is 2 m up).
         public static Vector3 ToWorld(float x, float y, float h = 0f) => new Vector3(x, h + Ground.At(x, y), y);
 
+        // 19 Nov (Yassine: "the ghost of belt in the slopes are wrong and look at the build"): one placement for a tile-sized piece on the
+        // ground, shared by the placed belt pieces and ui's ghost (Ghost.GroundTile): at the ground under its middle, tilted to the ground's
+        // slope across the tile (measured from its own edges), so on a ramp each piece lies on the slope and the next one joins it end to end.
+        public static Quaternion GroundTilt(float x, float y, float half)
+        {
+            float e = half * 0.98f;
+            float gx = (Ground.At(x + e, y) - Ground.At(x - e, y)) / (2f * e), gz = (Ground.At(x, y + e) - Ground.At(x, y - e)) / (2f * e);
+            if (Mathf.Abs(gx) < 1e-4f && Mathf.Abs(gz) < 1e-4f) return Quaternion.identity;
+            return Quaternion.FromToRotation(Vector3.up, new Vector3(-gx, 1f, -gz).normalized);
+        }
+        public static Matrix4x4 GroundTile(Vector2 at, float yawDegrees, Vector3 scale, float lift = 0f)
+        {
+            var tilt = GroundTilt(at.x, at.y, Hollowtide.Bridge.RenderSnapshot.TileSize * 0.5f);
+            return Matrix4x4.TRS(ToWorld(at.x, at.y) + tilt * Vector3.up * lift, tilt * Quaternion.Euler(0f, yawDegrees, 0f), scale);
+        }
+
         // Sim facing in degrees (0 east, counter clockwise) to a Unity rotation for a model facing +Z.
         public static Quaternion Facing(float degrees) => Quaternion.Euler(0f, 90f - degrees, 0f);
 

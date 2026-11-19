@@ -111,6 +111,7 @@ namespace Hollowtide.World
                 "abbeyground" => AbbeyGroundScene(),
                 "enemykinds" => EnemyKindsScene(),
                 "ghostground" => GhostGroundScene(),
+                "beltramp" => BeltRampScene(),
                 "groundmatch" => GroundMatchScene(),
                 "lookaround" => LookAroundScene(),
                 "play" => PlayFromMenu(),
@@ -1129,6 +1130,71 @@ namespace Hollowtide.World
             Check("the road's dirt band runs down the corridor's middle (1.5 m)", roadPts > 0 && offCentre <= roadPts / 10, $"{roadPts} points between walls, {offCentre} more than 1.5 m off the middle, worst {worstOff:0.0} m");
             Check("the drawn ground matches the sim's ground on every cell (0.3 m), ramps drawn as slopes", cells > 0 && bad == 0,
                   $"{cells} cells, {bad} off ({rampBad} of {rampCells} ramp cells); worst {worst:+0.0;-0.0} m at ({worstAt.x:0.0}, {worstAt.y:0.0}); first ones: " + string.Join("; ", listed.Take(12)));
+        }
+
+        // beltramp -map maps/abbey (19 Nov, Yassine: "the ghost of belt in the slopes are wrong and look at the build"): a belt laid from a
+        // ramp's foot up to its top along the slope; every drawn piece's two ends (its middle plus or minus half a tile along its way) must
+        // be within 3 cm of the drawn ground and of the next piece's end. The worst is pictured.
+        IEnumerator BeltRampScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/beltramp" : "../../../../Logs/beltramp");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugBuildRadius { tiles = 120f }, "radius");
+            foreach (var it in new[] { "wood", "plank", "stone" }) Send(new DebugGive { item = it, count = 2000 }, it);
+            var map = runner.Map; int gw = map.GridWidth, gh = map.GridHeight; float gc = map.GridCell;
+            // The ramp cell nearest the hero, its up direction: the belt runs from 2 tiles below its foot to 2 above its top.
+            var hero = new Vector2(Cur.HeroX, Cur.HeroY); int best = -1; float bd = 1e9f;
+            for (int i = 0; i < gw * gh; i++) if (map.GridRamp.Length == gw * gh && map.GridRamp[i] && map.GridLevel[i] == 0) { var c0 = new Vector2(map.GridOriginX + (i % gw + 0.5f) * gc, map.GridOriginY + (i / gw + 0.5f) * gc); float d = (c0 - hero).sqrMagnitude; if (d < bd) { bd = d; best = i; } }
+            if (best < 0) { Check("a belt up a ramp lies on its slope", false, "SETUP FAILED: no ramp on the map"); yield break; }
+            var up = new Vector2(map.GridRampUpX[best], map.GridRampUpY[best]); up = Mathf.Abs(up.x) > Mathf.Abs(up.y) ? new Vector2(Mathf.Sign(up.x), 0f) : new Vector2(0f, Mathf.Sign(up.y));
+            var mid = new Vector2(map.GridOriginX + (best % gw + 0.5f) * gc, map.GridOriginY + (best / gw + 0.5f) * gc);
+            var a = mid - up * (map.GridRampRun + 3f); var b = mid + up * (map.GridRampRun + 3f);
+            string why = null;
+            ui.Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(a), RealSim.SnapTile(b) } }, r => why = r.ok ? "ok" : r.reason);
+            yield return WaitFor(() => why != null, 5f);
+            yield return new WaitForSeconds(4f);
+            var belts = Object.FindFirstObjectByType<BeltRenderer>();
+            if (why != "ok" || belts == null || belts.PlacedCount == 0) { Check("a belt up a ramp lies on its slope", false, $"SETUP FAILED: belt {why}, {belts?.PlacedCount ?? 0} pieces"); yield break; }
+            int colliders = 0;
+            foreach (var mf in WorldGame.Current.GetComponentsInChildren<MeshFilter>(true))
+            {
+                string n = mf.name.ToLowerInvariant();
+                if (!(n.Contains("plateau") || n.Contains("ramp") || n.Contains("ground") || n.Contains("terrain"))) continue;
+                if (mf.GetComponent<Collider>() != null || mf.sharedMesh == null) continue;
+                mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh; colliders++;
+            }
+            Physics.SyncTransforms();
+            float Drawn(Vector3 p) => Physics.Raycast(new Vector3(p.x, 60f, p.z), Vector3.down, out var hit, 120f) ? hit.point.y : Ground.At(p.x, p.z);
+            float worst = 0f; Vector3 worstAt = default; int onSlope = 0;
+            float tile = RenderSnapshot.TileSize;
+            var ends = new List<(Vector3 a, Vector3 b)>();
+            for (int i = 0; i < belts.PlacedCount; i++)
+            {
+                var m = belts.PlacedAt(i); var c = (Vector3)m.GetColumn(3);
+                if ((new Vector2(c.x, c.z) - mid).magnitude > map.GridRampRun + 4f) continue;
+                var fwd = m.MultiplyVector(Vector3.forward).normalized;
+                var e0 = c - fwd * tile * 0.5f; var e1 = c + fwd * tile * 0.5f;
+                ends.Add((e0, e1));
+                if (Mathf.Abs(Ground.At(c.x, c.z) - Ground.At(c.x + up.x * tile, c.z + up.y * tile)) > 0.05f) onSlope++;
+                foreach (var e in new[] { e0, e1 }) { float g = e.y - Drawn(e); if (Mathf.Abs(g) > Mathf.Abs(worst)) { worst = g; worstAt = e; } }
+            }
+            // Neighbour ends: each end against the nearest end of another piece.
+            float worstJoin = 0f;
+            for (int i = 0; i < ends.Count; i++)
+                foreach (var e in new[] { ends[i].a, ends[i].b })
+                {
+                    float near = 1e9f, dy = 0f;
+                    for (int j = 0; j < ends.Count; j++) if (j != i) foreach (var o in new[] { ends[j].a, ends[j].b }) { float d = new Vector2(o.x - e.x, o.z - e.z).magnitude; if (d < near) { near = d; dy = o.y - e.y; } }
+                    if (near < 0.2f && Mathf.Abs(dy) > Mathf.Abs(worstJoin)) worstJoin = dy;
+                }
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig != null) { CameraRig.NoInput = true; rig.Locked = false; rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(mid.x, mid.y, 1f), 14f); for (int f = 0; f < 25; f++) yield return null; ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-belt-up-the-ramp-side.png")); yield return new WaitForEndOfFrame(); }
+            Check("a belt up a ramp lies on its slope: each piece's ends on the drawn ground and on its neighbour's (3 cm)", onSlope > 0 && Mathf.Abs(worst) <= 0.03f && Mathf.Abs(worstJoin) <= 0.03f,
+                  $"{ends.Count} pieces near the ramp, {onSlope} on its slope; worst end {worst * 100f:+0;-0} cm off the drawn ground at ({worstAt.x:0.0}, {worstAt.z:0.0}), worst join {worstJoin * 100f:+0;-0} cm; 1-belt-up-the-ramp-side.png");
         }
 
         // ghostground -map maps/abbey (19 Nov, Yassine: "Still the ghost on slope isn't doing well. Fix that."; ghostslope only read the

@@ -82,6 +82,9 @@ namespace Hollowtide.World
         bool anyStill;
         // Worked out once per layout: where each tile stands and which of the three shapes it is.
         Matrix4x4[] placed = new Matrix4x4[0];
+        int placedCount;
+        public Matrix4x4 PlacedAt(int i) => placed[i];   // checks: each belt piece as drawn
+        public int PlacedCount => placedCount;
         byte[] shape = new byte[0];
 
         public void Show(RenderSnapshot cur, float alpha, Rect view)
@@ -176,15 +179,17 @@ namespace Hollowtide.World
             version = s.BeltVersion;
             startBuildings = s.BuildingVersion; startSplitters = s.SplitterVersion;
             if (placed.Length < s.BeltCount) { int n = s.BeltCount + 256; placed = new Matrix4x4[n]; shape = new byte[n]; startCap = new Matrix4x4[n]; starts = new bool[n]; }
+            placedCount = s.BeltCount;
             for (int i = 0; i < s.BeltCount; i++)
             {
                 int side = s.BeltOut[i], from = s.BeltIn[i];
                 int plain = from == (side + 2) % 4 ? Straight : from == (side + 1) % 4 ? FromRight : FromLeft;
                 shape[i] = (byte)(s.BeltBridge[i] ? Over : s.BeltWater[i] ? Water + plain : plain);
-                var at = WorldKit.ToWorld(s.BeltPosX[i], s.BeltPosY[i]);
                 var scale = new Vector3(fit, 1f, fit);
-                placed[i] = Matrix4x4.TRS(at, Quaternion.Euler(0, side * 90f, 0), scale);
-                startCap[i] = Matrix4x4.TRS(at, Quaternion.Euler(0, from * 90f, 0), scale);   // the roller on the side items come in by
+                // On the ground's slope (WorldKit.GroundTile, shared with ui's ghost): a belt up a ramp is one sloping line, no steps.
+                var bAt = new Vector2(s.BeltPosX[i], s.BeltPosY[i]);
+                placed[i] = WorldKit.GroundTile(bAt, side * 90f, scale);
+                startCap[i] = WorldKit.GroundTile(bAt, from * 90f, scale);   // the roller on the side items come in by
             }
             if (oak) FindStarts(s);
             inletAt.Clear(); inletTile.Clear();

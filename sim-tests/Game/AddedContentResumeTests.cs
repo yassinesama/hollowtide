@@ -44,6 +44,22 @@ namespace Hollowtide.Sim.Tests.Game
             for (int t = 0; t < 20 * 60; t++) { plain.Tick(); sim.Tick(); }
             Assert.Equal(plain.Hash(), sim.Hash());   // the new row is in no wave: the night plays the same
             output.WriteLine($"resumed at tick {plain.TickCount - 20 * 60}, a minute on, same hash");
+            // Content's crash (19 Nov): the first of a new kind to come out had no road.
+            var en = sim.World.Enemies;
+            int far = -1; float farD = 0;
+            for (int s = 0; s < en.High; s++)
+                if (en.IsAlive(s) && en.hp[s] > 0 && !sim.Content.Tables.Enemies[en.kind[s]].Flies && Vec2.Dist(new Vec2(en.x[s], en.y[s]), sim.State.Hearthfire.Pos) > farD) { farD = Vec2.Dist(new Vec2(en.x[s], en.y[s]), sim.State.Hearthfire.Pos); far = s; }
+            Assert.True(far >= 0, "a monster on the map to start beside");
+            var at = new Vec2(en.x[far], en.y[far]);
+            int brute = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("test_brute"), at, -1);
+            int husk = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("shield_husk"), at, -1);
+            float Moved(int id, Vec2 from) => sim.World.Enemies.TryResolve(id, out int s) ? Vec2.Dist(new Vec2(sim.World.Enemies.x[s], sim.World.Enemies.y[s]), from) : -1f;
+            Assert.True(sim.World.Enemies.TryResolve(brute, out int b0));
+            Assert.True(sim.World.Enemies.TryResolve(husk, out int k0));
+            var bStart = new Vec2(sim.World.Enemies.x[b0], sim.World.Enemies.y[b0]); var kStart = new Vec2(sim.World.Enemies.x[k0], sim.World.Enemies.y[k0]);
+            for (int t = 0; t < 20 * 5; t++) sim.Tick();
+            output.WriteLine($"{sim.State.Clock.Phase}: the new kind moved {Moved(brute, bStart):0.0} m, a shield husk beside it {Moved(husk, kStart):0.0} m");
+            Assert.True(Moved(brute, bStart) < 0 || Moved(brute, bStart) >= Moved(husk, kStart) - 1f, "the new kind (a copy of the shield husk) acts as the husk does");
         }
 
         [Fact]

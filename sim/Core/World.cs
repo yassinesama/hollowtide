@@ -690,6 +690,20 @@ namespace Hollowtide.Core
             }
         }
 
+        /// <summary>
+        /// 19 Nov (content's bench: a state resumed into content with a new enemy kind crashed at its first spawn): the road classes worked out
+        /// again for today's kinds, every road rebuilt. Only when the kinds outnumber the saved classes.
+        /// </summary>
+        public void KindsGained()
+        {
+            if (kindClass != null && kindClass.Length >= Tables.Enemies.Count) return;
+            classFields.Clear(); classCostPerHp.Clear(); classSeeksWeakSpot.Clear(); classCharger.Clear();
+            ghostClass = -1;
+            BuildBreakClasses();
+            classDirty = new bool[0]; classBuilt = new bool[0];
+            MarkFlowDirty();
+        }
+
         /// <summary>The field this enemy kind walks by.</summary>
         public FlowField FieldFor(int enemyKind) { EnsureBuilt(kindClass[enemyKind]); return classFields[kindClass[enemyKind]]; }
 

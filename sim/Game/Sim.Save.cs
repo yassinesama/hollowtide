@@ -133,6 +133,7 @@ namespace Hollowtide.Game
             sim.played.Clear();
             sim.WireWorld();                                                  // delegates are not saved: wire them as Create does
             if (sim.TickCount != h.Tick || sim.Hash() != h.Hash) throw new SnapshotRefused("the state did not come back the same");
+            if (savedRoots != null) sim.World.KindsGained();                  // 19 Nov: content's bench, new enemy kinds get their roads
             // 18 Nov (content tuning nights against his saved base): the nights to come are the map's as it is now, not the schedule saved in
             // the state. A night already begun keeps what it has queued; the wave page's overrides are kept.
             if (!o.KeepSavedWaves) sim.Waves = freshWaves;

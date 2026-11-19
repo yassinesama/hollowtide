@@ -53,7 +53,8 @@ namespace Hollowtide.World
         // 15 Nov, the abbey: kinds drawn with another boss's file, scaled to content's size against that file's
         // (ember_drake 2.4 against bone_dragon 4) and tinted ember red with an orange glow in place of the blue.
         public static string BorrowedFile(string kind) => Borrowed.TryGetValue(kind, out var b) ? b.file : null;   // the encyclopedia portrait
-        static readonly Dictionary<string, float> OwnScale = new Dictionary<string, float> { ["bone_dragon"] = 0.375f };
+        static readonly Dictionary<string, (float scale, float modelSize)> OwnScale = new Dictionary<string, (float, float)> { ["bone_dragon"] = (0.375f, 4f) };
+        public static System.Func<int, float> KindRadius;   // RealSim.EnemyRadius
         static readonly Dictionary<string, (string file, float scale, Color tint, Color glow)> Borrowed = new Dictionary<string, (string, float, Color, Color)>
         {
             ["ember_drake"] = ("bone_dragon", 2.4f / 4f, new Color(1f, 0.42f, 0.28f, 1f), new Color(1.6f, 0.6f, 0.15f, 1f)),
@@ -536,7 +537,13 @@ namespace Hollowtide.World
             Color? ownGlow = null;
             // 19 Nov (Yassine: "the dragon is too big, make it 2, 3x smaller"): drawn at its own scale (8 m long to 3 m); the flame's mouth,
             // the stride, the click box and the flight follow b.Scale.
-            if (OwnScale.TryGetValue(file, out var ownScale)) b.Scale = ownScale;
+            // 19 Nov (sim: content gives it "size": 1.5): drawn from content's size, the model being 8 m long at size 4; my 0.375 only
+            // until a smaller size lands (so the build he gets next is never back to 8 m).
+            if (OwnScale.TryGetValue(file, out var own))
+            {
+                float r = KindRadius != null ? KindRadius(kind) : 0f;
+                b.Scale = r > 0f && r * 2f < own.modelSize ? r * 2f / own.modelSize : own.scale;
+            }
             if (borrowedBy.TryGetValue(kind, out var kn) && Borrowed.TryGetValue(kn, out var bw))
             {
                 b.KindName = kn; b.Go.name = kn;

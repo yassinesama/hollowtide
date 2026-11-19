@@ -197,6 +197,7 @@ namespace Hollowtide.World
                 hud.PickGround = WorldKit.PickGround;   // clicks, ghosts and placements on the plateaus land where pointed (11 Nov)
                 Ghost.HeightAt = p => Ground.At(p.x, p.y);   // what ui draws on the ground stands on the plateaus too (a grid read)
                 Ghost.FootAt = (p, half) => Ground.Footprint(p.x, p.y, half);
+                BossLook.KindRadius = k => (runner?.Sim as RealSim)?.EnemyRadius(k) ?? 0f;
                 Ghost.GroundTile = (p, yaw, scale, lift) => WorldKit.GroundTile(p, yaw, scale, lift);   // 19 Nov (ui a469e44e): the ghost's belt pieces on the slope, as built   // 19 Nov: a placing ghost stands where its building will (ui 3be73a70)
                 hud.SnapPoint = RealSim.SnapTile;
                 hud.SnapBuilding = RealSim.SnapBuilding;

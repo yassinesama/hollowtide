@@ -99,6 +99,9 @@ namespace Hollowtide.Bridge
             return sim.State.EnemyCard(enemyId, out a.Card, a.Resists, a.WeakTo) ? a : null;
         }
 
+        // 19 Nov (the dragon to content's size): a kind's body radius in metres (content "size" / 2), 0 for an unknown kind.
+        public float EnemyRadius(int kind) => kind >= 0 && kind < sim.Content.Tables.Enemies.Count ? sim.Content.Tables.Enemies[kind].Radius : 0f;
+
         public EnemyAnswer EnemyKindCardOf(int kind)
         {
             if (kind < 0 || kind >= sim.Content.Tables.Enemies.Count) return null;

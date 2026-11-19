@@ -68,14 +68,28 @@ namespace Hollowtide.UI
             building.Add(new Piece { m = Matrix4x4.TRS(Ground(foot) + axis * (length / 2f), Quaternion.FromToRotation(Vector3.up, axis), new Vector3(thick, length, thick)), c = color });
         }
 
-        // A flat bar on the ground from a to b (sim metres).
+        // A bar on the ground from a to b (sim metres), lying on the ground the way a placed belt piece does (GroundTile).
         public void Bar(Vector2 a, Vector2 b, float width, float height, Color color)
         {
             var d = b - a;
             float len = d.magnitude;
-            if (len < 0.01f) { Box(Ground(a, height / 2f), new Vector3(width, height, width), 0, color); return; }
+            if (len < 0.01f) { Tile(a, 0, new Vector3(width, height, width), height / 2f, color); return; }
             float yaw = -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
-            Box(Ground((a + b) / 2f, height / 2f), new Vector3(len + width, height, width), yaw, color);
+            Tile((a + b) / 2f, yaw, new Vector3(len + width, height, width), height / 2f, color);
+        }
+
+        // One shared placement with the built belts (19 Nov, his ramp shot: flat slabs floating over the low ground): set by the
+        // world to WorldKit.GroundTile(at, yaw degrees, scale, lift), the unit cube's matrix for a piece lying on the ground under
+        // its middle, tilted to the slope across its tile; lift is the centre's height over the ground. Unset: flat at HeightAt.
+        public static System.Func<Vector2, float, Vector3, float, Matrix4x4> GroundTile;
+
+        // A piece lying on the ground at at (sim metres), turned yaw, of this size, its centre lift over the ground. Inside a
+        // Floor scope (a footprint's own marks) it stays flat on the floor as before.
+        public void Tile(Vector2 at, float yaw, Vector3 size, float lift, Color color)
+        {
+            if (building.Count >= Cap) return;
+            var m = GroundTile != null && !Floor.HasValue ? GroundTile(at, yaw, size, lift) : Matrix4x4.TRS(Ground(at, lift), Quaternion.Euler(0, yaw, 0), size);
+            building.Add(new Piece { m = m, c = color, ground = true });
         }
 
         // A square outline on the ground, for selection and dismantle.

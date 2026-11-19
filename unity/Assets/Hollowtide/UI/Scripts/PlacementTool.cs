@@ -1356,7 +1356,7 @@ namespace Hollowtide.UI
             float half = Tile / 2f;
             var inP = t.pos + vin * half; var outP = t.pos + vout * half;
             // An open end is a whole tile with a small cap near its far edge.
-            if (t.openEnd) g.Box(Ghost.Ground(t.pos + vout * (half * 0.8f), height * 0.75f), new Vector3(width + 0.1f, height * 1.5f, width + 0.1f), 0, col);
+            if (t.openEnd) g.Tile(t.pos + vout * (half * 0.8f), 0, new Vector3(width + 0.1f, height * 1.5f, width + 0.1f), height * 0.75f, col);
             if (!t.IsCorner) { g.Bar(inP, outP, width, height, col); return; }
             var centre = t.pos + (vin + vout) * half;
             var prev = inP;
@@ -1483,7 +1483,7 @@ namespace Hollowtide.UI
                 if (d > near) continue;
                 bool inside = d <= r2;
                 if (inside) n++;
-                ghost.Box(Ghost.Ground(c, 0.04f), new Vector3(Tile * 0.8f, 0.08f, Tile * 0.8f), 0, inside ? new Color(0.35f, 1f, 0.4f, 0.75f) : new Color(1f, 0.35f, 0.25f, 0.35f));
+                ghost.Tile(c, 0, new Vector3(Tile * 0.8f, 0.08f, Tile * 0.8f), 0.04f, inside ? new Color(0.35f, 1f, 0.4f, 0.75f) : new Color(1f, 0.35f, 0.25f, 0.35f));
             }
             RoadCovered = n;
             CursorText += n > 0 ? ". It reaches " + n + " tiles of the monsters' road" : ". It does not reach the monsters' road: move it closer";
@@ -2112,7 +2112,7 @@ namespace Hollowtide.UI
             {
                 // The placed junction's own shape, the world's square and low, with a dark outline so it
                 // shows on grass. Its arrows stay at the tile's edges, where its arms reach.
-                ghost.Box(Ghost.Ground(p, 0.275f), new Vector3(ForkSize, 0.55f, ForkSize), 0, col);
+                ghost.Tile(p, 0, new Vector3(ForkSize, 0.55f, ForkSize), 0.275f, col);
                 ghost.Over.Square(p, ForkSize, ArrowEdge);
                 // A junction takes and gives on any side the belts meet. Two junctions touching, or
                 // one beside a building, link nothing: only belts link it.

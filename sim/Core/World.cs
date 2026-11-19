@@ -59,6 +59,14 @@ namespace Hollowtide.Core
             return false;
         }
         int[] kindClass;
+
+        /// <summary>19 Nov, rules 55: this road class holds a siege shooter (the skeleton siege engine).</summary>
+        bool SiegeClass(int i)
+        {
+            if (kindClass == null || Rules < RulesSiege) return false;
+            for (int k = 0; k < kindClass.Length && k < Tables.Enemies.Count; k++) if (kindClass[k] == i && Tables.Enemies[k].SiegeWalls) return true;
+            return false;
+        }
         public readonly Fog Fog;
         public readonly Rng Rng;
         public readonly WorldStats Stats = new WorldStats();
@@ -569,7 +577,7 @@ namespace Hollowtide.Core
             // 18 Nov, rules 46 (Yassine via design, his abbey run 23:06: archers shooting stone and Ironbound all night): a shooter's road goes
             // round any wall its arrows cannot burn whenever there is a way round; only with none does it cross one (and shoot it, WallOnRoad).
             if (shooterWallScale == null) shooterWallScale = ShooterWallScale;
-            f.WallScale = shooters && Rules >= RulesArcherBurnOnly ? shooterWallScale : null;
+            f.WallScale = shooters && Rules >= RulesArcherBurnOnly && !SiegeClass(i) ? shooterWallScale : null;   // rules 55: siege shooters do not go round stone
             long t = Profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             if (f.Swim == 2 && LandingCell >= 0)
             {

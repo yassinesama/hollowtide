@@ -194,6 +194,8 @@ namespace Hollowtide.Core
         /// ("blastRadiusTiles"). 0 radius: no blast.
         /// </summary>
         [SaveAdded(23)] public float BlastRadius, BlastDamage, BlastWallDamage, FuseSeconds = 1f;
+        /// <summary>19 Nov, rules 55 (the skeleton siege engine): a shooter that lobs at any wall or gate in reach, stone too, at full damage ("siegeWalls").</summary>
+        [SaveAdded(23)] public bool SiegeWalls;
         /// <summary>
         /// The dive (the carrion kite, 8 Nov): every DiveEverySeconds, a belt (DiveBelts) or maker (DiveRefiners) within DiveReach loses up to DiveTakes
         /// items (ItemLost each). 0 seconds: no dive. A diver with no target of its own flies to the nearest maker.

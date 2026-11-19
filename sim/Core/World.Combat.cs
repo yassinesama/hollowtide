@@ -1330,7 +1330,7 @@ namespace Hollowtide.Core
                             // 18 Nov, rules 46 (his abbey run 23:06: archers shot a stone gate all night from ten metres): a wall it cannot burn
                             // is not shot from afar. It walks up to it, so the towers and buildings behind come into reach (ShooterPick above);
                             // only standing at it with nothing else to shoot does it fall back to the wall (the blocker below).
-                            if (far != 0 && Rules >= RulesArcherBurnOnly && Shooter(k) && !WallBurns(far)) far = 0;
+                            if (far != 0 && Rules >= RulesArcherBurnOnly && Shooter(k) && !WallBurns(far) && !(Rules >= RulesSiege && k.SiegeWalls)) far = 0;
                             if (far != 0 && far != e.ignoreUnit[s] && CanHurt(s, k, far)) { AttackBlocker(s, k, far, events); continue; }
                         }
                         int bl = ThingAhead(k, c, next);
@@ -2360,7 +2360,7 @@ namespace Hollowtide.Core
         {
             float hit = StructureHit(s, k) * k.WallDamageScale;
             if (Rules >= RulesWallKindScale && k.WallKindScale != null && wallKind < k.WallKindScale.Length) hit *= k.WallKindScale[wallKind];   // 18 Nov: the ram carrier on stone
-            return Rules >= RulesShooterOrder && Shooter(k) ? hit * Tables.Walls[wallKind].ArrowTakes : hit;
+            return Rules >= RulesShooterOrder && Shooter(k) && !(Rules >= RulesSiege && k.SiegeWalls) ? hit * Tables.Walls[wallKind].ArrowTakes : hit;   // rules 55: a siege rock is no arrow
         }
 
         /// <summary>
@@ -2418,6 +2418,20 @@ namespace Hollowtide.Core
                 if (rank < bestRank || (rank == bestRank && gap < bestGap)) { best = b; bestRank = rank; bestGap = gap; }
             }
             if (best >= 0) { AttackBuilding(s, k, ref Buildings.items[best], events); return true; }
+            // 19 Nov, rules 55 (the skeleton siege engine): a siege shooter, with nothing better in reach, lobs at the nearest wall or gate piece in
+            // reach, stone and Ironbound too.
+            if (Rules >= RulesSiege && k.SiegeWalls)
+            {
+                int any = 0; float anyD = float.MaxValue;
+                for (int w = 0; w < Walls.High; w++)
+                {
+                    if (!Walls.IsAlive(w) || Walls.items[w].Id == Enemies.ignoreUnit[s]) continue;
+                    ref readonly Wall ww = ref Walls.items[w];
+                    float d = Vec2.Dist(pos, ClosestOnSegment(pos, ww.From, ww.To));
+                    if (d <= reach && d < anyD && ShotClear(k, pos, ClosestOnSegment(pos, ww.From, ww.To)) && CanHurt(s, k, ww.Id)) { anyD = d; any = ww.Id; }
+                }
+                if (any != 0) { AttackBlocker(s, k, any, events); return true; }
+            }
             int wood = 0; float woodD = float.MaxValue;
             for (int w = 0; w < Walls.High; w++)
             {

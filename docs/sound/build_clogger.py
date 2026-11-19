@@ -2,7 +2,9 @@
 """The Bone Clogger's skulls (19 Nov 2026, sim rules 86): it throws a skull onto one of our belts as junk (JunkThrown,
 83, lands at once, placed on the belt piece), and a skull that rides to a belt's open end falls off (JunkDropped, 84).
 
-Usage: build_clogger.py     writes junk_thrown_1 to 3.ogg and junk_dropped_1 to 2.ogg into the game's audio folder
+Usage: build_clogger.py     writes junk_thrown_1 to 3.ogg, junk_dropped_1 to 2.ogg and clogger_chatter.ogg into the game's audio folder
+The chatter (no sim event, sim 19 Nov: a loop near it while it lives) is bursts of fast teeth clicks with quiet gaps, a
+6 s loop whose end runs straight into its start.
 Stand-ins until Yassine picks, made from numbers and the game's own bones (die_bones_1, AntumDeluge, Bones 2, CC0):
 the throw is a short whoosh and a hollow skull knock on wood with a little rattle; the drop is a knock on the ground and
 a bounce. Nobody has listened.
@@ -15,7 +17,7 @@ from build_steps import even, report, write_clip
 from measure_steps import RATE, load
 
 AUDIO = pathlib.Path(__file__).resolve().parents[2] / "unity/Assets/Hollowtide/Art/Audio"
-LEVEL = {"thrown": -19, "dropped": -21}   # a belt sound, under a tower shot (-19 dB) or level with it; the drop a touch softer
+LEVEL = {"thrown": -19, "dropped": -21, "chatter": -24}   # the throw level with a tower shot, the drop a touch softer, the chatter under both: it runs all the time near one
 
 
 def t_of(seconds):
@@ -64,6 +66,22 @@ def dropped(rng, bones):
     return out
 
 
+def chatter(rng, seconds=6.0):
+    """Teeth chattering: bursts of 5 to 11 fast dry clicks, some gaps, nothing within 0.3 s of the end so the loop
+    joins clean."""
+    out = np.zeros(int(seconds * RATE), np.float32)
+    at = 0.2
+    while at < seconds - 1.0:
+        f = rng.uniform(1800, 2600)
+        for i in range(int(rng.integers(5, 12))):
+            t = t_of(0.02)
+            c = (np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * f * 1.7 * t)) * np.exp(-t / 0.003)
+            place(out, c.astype(np.float32), at, rng.uniform(0.5, 1.0))
+            at += rng.uniform(0.045, 0.07)
+        at += rng.uniform(0.5, 1.2)
+    return out
+
+
 def main():
     rng = np.random.default_rng(1983)
     bones = load(AUDIO / "die_bones_1.ogg")
@@ -73,6 +91,7 @@ def main():
     for k in (1, 2):
         name = "junk_dropped_%d.ogg" % k
         report(name, write_clip(even(dropped(rng, bones), LEVEL["dropped"]), AUDIO / name, LEVEL["dropped"]))
+    report("clogger_chatter.ogg", write_clip(even(chatter(rng), LEVEL["chatter"]), AUDIO / "clogger_chatter.ogg", LEVEL["chatter"]))
 
 
 if __name__ == "__main__":

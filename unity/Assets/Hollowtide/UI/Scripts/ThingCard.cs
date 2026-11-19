@@ -52,6 +52,17 @@ namespace Hollowtide.UI
         public System.Action<int, Vector2> OnPick;
         public int ShownId => shownId;
         public RectTransform Root => root;
+        // Make gate on a wall piece, Back to wall on a gate (19 Nov): asked of the game, sent through the UI's Send.
+        public System.Func<UiCommand, UiResult?> Check;
+        public System.Action<UiCommand, Vector2> Send;
+        readonly Button gateButton;
+        readonly Text gateText;
+        UiCommand gateCmd;
+        Vector2 gateAt;
+        bool gateHover;
+        string gateTip;
+        // While the pointer is on Make gate: the pieces the game says would become the gate, for the ground (null otherwise).
+        public List<UiWallPiece> GatePreview { get; private set; }
         // The hero (19 Nov): a press of one of his buttons (bow, sword, call, letgo, recall), sent through HeroControls.
         public System.Action<string> OnHero;
         RectTransform heroBox;
@@ -118,6 +129,17 @@ namespace Hollowtide.UI
             Action(2, "dismantle", CardKeyPlan.TakeDown);
             Action(3, "keep", CardKeyPlan.Keep);
             Action(4, "lever", CardKeyPlan.Gate);   // a belt gate's Open or Close
+            gateButton = UiKit.Button("card gate", root, "Make gate", 13, () => { if (gateCmd != null) Send?.Invoke(gateCmd, gateAt); });
+            gateText = gateButton.GetComponentInChildren<Text>();
+            CardKeys.Bind(gateButton, CardKeyPlan.Gate);
+            UiKit.AddTip(gateButton.gameObject, () => gateTip);
+            var gt = gateButton.gameObject.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+            var ge = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerEnter };
+            ge.callback.AddListener(_ => gateHover = true);
+            var gx = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerExit };
+            gx.callback.AddListener(_ => gateHover = false);
+            gt.triggers.Add(ge); gt.triggers.Add(gx);
+            gateButton.gameObject.SetActive(false);
             attack = UiKit.Button("card attack", root, "Hero attacks it", 13, () => { if (shownId != 0) OnAttack?.Invoke(shownId); });
             CardKeys.Bind(attack, CardKeyPlan.Attack);
             attack.gameObject.SetActive(false);
@@ -193,6 +215,7 @@ namespace Hollowtide.UI
             SetHealth(w.hp, w.maxHp);
             levelText.text = w.maxLevel > 0 ? "Level " + w.level + " of " + w.maxLevel : "";
             note.text = SelectionPanel.WallRepairLine(w, catalog);
+            GateAction(w, row);
             Layout(false, false, 50f, false);
         }
 
@@ -423,9 +446,37 @@ namespace Hollowtide.UI
             foreach (var a in actions) a.button.gameObject.SetActive(false);
         }
 
+        // Make gate on a wall piece, Back to wall on a gate: the game's answer greys it with its reason, the price shows on the tip as
+        // have/need, and while the pointer is on it the pieces that would become the gate are lit on the ground.
+        void GateAction(UiWall w, BarRow row)
+        {
+            bool isGate = row != null && row.mode == PlaceMode.Gate;
+            gateCmd = isGate ? (UiCommand)new GateToWall { gateId = w.id } : new MakeGate { wallId = w.id };
+            gateAt = (w.from + w.to) / 2f;
+            string verb = isGate ? "Back to wall" : "Make gate";
+            var ans = Check?.Invoke(gateCmd);
+            bool sure = ans.HasValue && ans.Value.reason != "unchecked";
+            bool ok = sure && ans.Value.ok;
+            gateText.text = !sure ? verb : ok ? verb : verb + ": " + catalog.ReasonText(ans.Value.reason).ToLowerInvariant();
+            gateButton.interactable = ok;
+            gateText.color = ok ? UiKit.Text : UiKit.TextDim;
+            var price = sure ? ans.Value.cost : null;
+            if (price != null && price.Count > 0)
+            {
+                var parts = new List<string>();
+                foreach (var r in PricePlan.Rows(price, pile)) parts.Add(catalog.ItemName(r.item) + " " + r.have + "/" + r.need);
+                string missing = PricePlan.Missing(price, pile, catalog.ItemName);
+                gateTip = verb + ": " + string.Join(", ", parts) + (missing != null ? ". " + missing : "");
+            }
+            else gateTip = !sure ? "Checking..." : verb;
+            GatePreview = gateHover && sure && ans.Value.plan != null && ans.Value.plan.Count > 0 ? ans.Value.plan : null;
+            gateButton.gameObject.SetActive(true);
+        }
+
         // What only a unit, an enemy or the hero shows, put away for anything else.
         void ClearExtras()
         {
+            gateButton.gameObject.SetActive(false); GatePreview = null;
             if (heroBox != null) heroBox.gameObject.SetActive(false);
             if (actorFocus != null) actorFocus.rect.gameObject.SetActive(false);
             for (int r = 0; r < 2; r++) chipRows[r].gameObject.SetActive(false);
@@ -537,6 +588,7 @@ namespace Hollowtide.UI
                 }
                 row1.Add(a.button.GetComponent<RectTransform>());
             }
+            if (gateButton.gameObject.activeSelf) row1.Add(gateButton.GetComponent<RectTransform>());   // a wall's Make gate, a gate's Back to wall
             float bw = row1.Count > 0 ? (W - 36f - (row1.Count - 1) * 8f) / row1.Count : 0f;
             for (int i = 0; i < row1.Count; i++)
                 row1[i].Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(18 + i * (bw + 8f), -y), new Vector2(bw, 30));

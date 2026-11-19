@@ -446,6 +446,11 @@ namespace Hollowtide.UI
     public sealed class RestoreWall : UiCommand { public int ruinId; }
     // A hurt building mended whole at once (sim RepairBuilding, 0edd38ca): half its build price times the share of health it lacks.
     public sealed class RepairBuilding : UiCommand { public int id; }
+    // A gate is made out of a wall, not placed (19 Nov, Yassine: "we click on a wall and say we transform that part into a gate ...
+    // like in Age of Mythology"): the wall piece clicked, the gate starting from it. The answer's plan holds the pieces that would
+    // become the gate, its cost the price. GateToWall turns a gate back into its wall. Names until sim sends its own.
+    public sealed class MakeGate : UiCommand { public int wallId; }
+    public sealed class GateToWall : UiCommand { public int gateId; }
     // An error in the game (17 Nov): what broke in plain words ("laying a belt failed"), whether the game goes on, whether it was
     // reported, and the tick and Time.time it happened, so a closed banner comes back only for a new one.
     public class UiFault { public string what; public bool goesOn, reported; public int tick; public float at; }

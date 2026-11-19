@@ -1131,6 +1131,25 @@ namespace Hollowtide.UI.Test
                 case DebugEndlessPile ep:
                     if (commit) State.endlessPile = ep.on;
                     return UiResult.Ok;
+                case MakeGate mg:
+                {
+                    // Stand-in until sim's command: the clicked piece becomes the gate, at a gate's price.
+                    var w = State.walls.Find(x => x.id == mg.wallId);
+                    if (w == null) return UiResult.No("no_target");
+                    var gateRow = catalog.rows.Find(r => r.mode == PlaceMode.Gate);
+                    var r0 = Pay(gateRow != null ? gateRow.cost : new Dictionary<string, int> { ["wood"] = 10 }, 1f, commit);
+                    if (!r0.ok) return r0;
+                    r0.plan = new List<UiWallPiece> { new UiWallPiece { from = w.from, to = w.to, gate = true } };
+                    if (commit && gateRow != null) w.kind = gateRow.kind;
+                    return r0;
+                }
+                case GateToWall gw:
+                {
+                    var w = State.walls.Find(x => x.id == gw.gateId);
+                    if (w == null) return UiResult.No("no_target");
+                    if (commit) w.kind = "palisade";
+                    return new UiResult { ok = true, plan = new List<UiWallPiece> { new UiWallPiece { from = w.from, to = w.to } } };
+                }
                 case PlaceTrap pt:
                 {
                     // A row of stakes (sim rules): one price a tile, three uses a tile.

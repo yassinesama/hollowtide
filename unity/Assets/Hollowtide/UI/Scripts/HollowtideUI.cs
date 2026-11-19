@@ -399,6 +399,8 @@ namespace Hollowtide.UI
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); if (b != null) Send(new Rebuild { id = b.id }, b.pos); });
             statsCard = new StatsCard(safeRoot, Catalog);
             LightWords.IsBarracks = k => MiniJson.Str(ContentData.Building(k), "kind") == "barracks";   // content's own word, 19 Nov
+            statsCard.Card.Check = cmd => CheckMemo.TryCheck(Game, cmd, out var gr) ? gr : (UiResult?)null;
+            statsCard.Card.Send = (cmd, at) => Send(cmd, at);
             nodeCard = new NodeCard(safeRoot);
             statsCard.OnPause = (id, on) => { var pb = Game.State.buildings.Find(x => x.id == id); Send(new SetPaused { id = id, paused = on }, pb != null ? pb.pos : (Vector2?)null); };
             statsCard.OnRule = (id, rule) => { var tb = Game.State.buildings.Find(x => x.id == id); Send(new SetTargetRule { id = id, rule = rule }, tb != null ? tb.pos : (Vector2?)null); };
@@ -1997,6 +1999,9 @@ namespace Hollowtide.UI
                     prev = q.spot;
                 }
             }
+            // Make gate hovered (19 Nov): the pieces that would become the gate, lit gold on the ground.
+            var gp = statsCard.Card.GatePreview;
+            if (gp != null) foreach (var piece in gp) marks.Square((piece.from + piece.to) / 2f, Mathf.Max(PlacementTool.Tile * 0.9f, (piece.to - piece.from).magnitude), new Color(1f, 0.82f, 0.3f, 0.75f));
             if (heroPicked && !s.hero.dead) { marks.Square(s.hero.pos, 1.4f, new Color(0.4f, 1f, 0.4f, 0.9f)); if (s.hero.range > 0f) marks.Ring(s.hero.pos, s.hero.range, AttackRing(0.85f)); }   // clicked on his own (11 Nov)
             // A hovered tower's reach, lighter than a selected one's (17 Nov, Yassine: "When I click on a turret, I want to see its
             // range. Or even when I hover them").

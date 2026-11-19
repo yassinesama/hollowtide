@@ -1029,7 +1029,7 @@ namespace Hollowtide.UI
             if (!ended && !cardKeyUsed && ScriptedInput == null && !UiInput.CommandHeld && (touch == null || touch.DrawerOpen))
             {
                 var keyed = bar.KeyPressed(numbersPickGroups);
-                if (keyed != null) PickRow(keyed);
+                if (keyed != null && !bar.RefuseShort(keyed)) PickRow(keyed);   // a key on a greyed member: as a click (19 Nov)
             }
             if (Input.GetKeyDown(KeyCode.F12)) SaveScreenshot();
             ToastFrame();

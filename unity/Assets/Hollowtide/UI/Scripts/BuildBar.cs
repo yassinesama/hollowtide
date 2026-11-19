@@ -78,6 +78,17 @@ namespace Hollowtide.UI
                 if (s.icon != null && s.row != null && s.open && !IsTool(s.row)) s.icon.color = miss != null ? ShortIcon : s.iconColor;
             }
         }
+        // A member the pile cannot pay, picked by a click or a key (19 Nov, design: one behaviour): nothing in hand, the one line of
+        // what is missing and the refusal sound. True when it refused.
+        public bool RefuseShort(BarRow row)
+        {
+            if (row == null || IsTool(row) || lastState == null || !catalog.Unlocked(row.kind)) return false;
+            string miss = Missing(row, lastState, catalog, out int shortBy);
+            if (miss == null) return false;
+            OnShort?.Invoke(ShortWords(row, miss, shortBy));
+            return true;
+        }
+
         public bool GroupGreyed(string group) => slots.Exists(x => x.group == group && x.allShort);   // shots
         public string NeedOn(string group) { var s = slots.Find(x => x.group == group); return s != null && s.need != null && s.need.rect.gameObject.activeSelf ? s.need.pic.sprite?.name : null; }   // shots
 
@@ -306,11 +317,7 @@ namespace Hollowtide.UI
         // A pick closes the list and is the tool in hand.
         void PickFromList(BarRow row)
         {
-            if (row != null && !IsTool(row) && lastState != null && catalog.Unlocked(row.kind))
-            {
-                string miss = Missing(row, lastState, catalog, out int shortBy);
-                if (miss != null) { OnShort?.Invoke(ShortWords(row, miss, shortBy)); return; }   // greyed: says what is missing, picks nothing
-            }
+            if (RefuseShort(row)) return;   // greyed: says what is missing, picks nothing
             CloseList();
             if (Active != row) onPick(row);
         }

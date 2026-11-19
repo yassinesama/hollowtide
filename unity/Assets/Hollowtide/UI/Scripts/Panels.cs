@@ -819,6 +819,8 @@ namespace Hollowtide.UI
         readonly Image[] wakeArrows = new Image[2];
         // The banner is on screen (the necromancer bar steps under it).
         public bool Showing => banner.gameObject.activeSelf;
+        // The phase news for the wave panel's one line (dusk's countdown and waking rift, dawn, nightfall), null when none.
+        public string PhaseLine { get; private set; }
         // Seconds since the banner came up (it stays all through dusk; only its arrival holds a mission).
         public float ShownFor => Time.unscaledTime - shownAt;
         // For the screenshot log: the words of the last dusk banner's waking line, null when none.
@@ -931,7 +933,10 @@ namespace Hollowtide.UI
             float age = Time.unscaledTime - shownAt;
             bool show = c.phase == UiPhase.Dusk || age < 3.5f;
             if (s.result != UiRunResult.Playing || HideAll) show = false;
-            banner.gameObject.SetActive(show);
+            // 18 Nov evening (Yassine: two big things told the same wave): the old banner never shows; its news goes into the wave
+            // panel as one short line (PhaseLine). Its words are still worked out here.
+            banner.gameObject.SetActive(false);
+            PhaseLine = null;
             if (!show) WakesWords = null;
             if (show)
             {
@@ -957,6 +962,7 @@ namespace Hollowtide.UI
                     WakesWords = Wakes(s);
                     if (WakesWords != null && bossName == null) big.text = WakesWords;
                     else if (WakesWords != null) small.text = WakesWords + ".\n" + small.text;
+                    PhaseLine = "Dusk: night falls in " + UiKit.Clock(c.secondsLeftInPhase) + (WakesWords != null ? ". " + WakesWords : "") + (bossName != null ? ". " + char.ToUpper(bossName[0]) + bossName.Substring(1) + " comes from the " + bossFrom : "");
                 }
                 else if (c.phase == UiPhase.Night)
                 {
@@ -964,6 +970,7 @@ namespace Hollowtide.UI
                     big.text = SeasonWords.NightName(c.day);
                     big.color = new Color(0.6f, 0.72f, 1f);
                     small.text = "Hold the Hearthfire.";
+                    PhaseLine = "Night falls: hold the Hearthfire";
                 }
                 else
                 {
@@ -971,6 +978,7 @@ namespace Hollowtide.UI
                     big.text = "Dawn, day " + c.day;
                     big.color = new Color(1f, 0.85f, 0.4f);
                     small.text = "Build while the sun is up.";
+                    PhaseLine = "Dawn, day " + c.day + ": build while the sun is up";
                 }
                 // Lay the row out once to know its width, then again centred.
                 float rowW = 0f;

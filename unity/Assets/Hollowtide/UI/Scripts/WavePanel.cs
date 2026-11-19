@@ -14,7 +14,9 @@ namespace Hollowtide.UI
         const float W = 560f, H = 100f, TileS = 34f;   // room for the count badges above the bar (22:51 shot: the bar hid them)
         readonly UiCatalog catalog;
         readonly RectTransform root, barBack, capTrack;
-        readonly Text title, words;
+        readonly Text title, words, phase, foldText;
+        bool folded;
+        const string FoldKey = "hollowtide.ui.waveFolded";   // his choice, kept across nights and games
         readonly Image barFill, capFill;
         readonly Button find;
         readonly List<UiLook.Tile> tiles = new List<UiLook.Tile>();
@@ -40,7 +42,17 @@ namespace Hollowtide.UI
             title.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(18, -10), new Vector2(170, 22));
             words = UiLook.Label("words", root, "", 13, UiKit.Text, TextAnchor.MiddleLeft);
             words.horizontalOverflow = HorizontalWrapMode.Overflow;
-            words.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(18, -10), new Vector2(-36, 22));
+            words.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(18, -10), new Vector2(-70, 22));
+            // The phase news in one short line (18 Nov evening: the old dusk and dawn banner is gone, its news lives here).
+            phase = UiLook.Label("phase", root, "", 13, UiKit.Flame, TextAnchor.MiddleLeft);
+            phase.horizontalOverflow = HorizontalWrapMode.Overflow;
+            phase.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(18, -32), new Vector2(-36, 18));
+            // "-" folds it to one slim line, "+" opens it again (Yassine: shrink it).
+            var fold = UiKit.Button("fold", root, "-", 15, () => { folded = !folded; try { PlayerPrefs.SetInt(FoldKey, folded ? 1 : 0); PlayerPrefs.Save(); } catch { } });
+            fold.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -8), new Vector2(24, 22));
+            foldText = fold.GetComponentInChildren<Text>();
+            UiKit.AddTip(fold.gameObject, () => folded ? "Show the wave in full" : "Fold the wave to one line");
+            try { folded = PlayerPrefs.GetInt(FoldKey, 0) == 1; } catch { folded = false; }
             for (int i = 0; i < MaxKinds; i++)
             {
                 var t = UiLook.MakeTile(root, TileS);
@@ -86,7 +98,7 @@ namespace Hollowtide.UI
         }
 
         // Every frame. top: how far down the strip reaches; tonight: the coming night's kinds and its side words (by day).
-        public void Refresh(UiState s, float top, List<(string kind, int count)> tonight, string tonightSides, List<int> tonightRifts)
+        public void Refresh(UiState s, float top, List<(string kind, int count)> tonight, string tonightSides, List<int> tonightRifts, string phaseNews = null)
         {
             last = s;
             bool playing = s.result == UiRunResult.Playing && s.endlessPerMinute <= 0f;
@@ -129,12 +141,20 @@ namespace Hollowtide.UI
                 words.text = n + " coming" + (string.IsNullOrEmpty(tonightSides) ? "" : ", " + tonightSides);
                 if (tonightRifts != null) dayRifts.AddRange(tonightRifts);
             }
+            // Folded: the title and its words on one slim line. Open: the phase news, the kinds, Find and the bar under it.
+            foldText.text = folded ? "+" : "-";
+            bool news = !folded && !string.IsNullOrEmpty(phaseNews);
+            phase.gameObject.SetActive(news);
+            if (news) phase.text = phaseNews;
+            float tilesY = news ? -54f : -38f;
+            root.sizeDelta = new Vector2(W, folded ? 40f : H + (news ? 18f : 0f));
             // The words follow the title on its line.
             words.rectTransform.offsetMin = new Vector2(18 + title.preferredWidth + 12f, words.rectTransform.offsetMin.y);
             names.Clear();
             for (int i = 0; i < tiles.Count; i++)
             {
-                bool on = list != null && i < list.Count;
+                bool on = !folded && list != null && i < list.Count;
+                tiles[i].rect.anchoredPosition = new Vector2(tiles[i].rect.anchoredPosition.x, tilesY);
                 tiles[i].rect.gameObject.SetActive(on);
                 if (!on) continue;
                 var k = list[i];
@@ -143,8 +163,9 @@ namespace Hollowtide.UI
                 tiles[i].ring.enabled = catalog.IsBoss(k.kind);   // a boss framed in gold
                 names.Add(k.count + " " + catalog.EnemyName(k.kind) + (catalog.IsBoss(k.kind) ? " (boss)" : ""));
             }
-            find.gameObject.SetActive(m == WavePlan.Mode.Fight ? NightLeftPlan.Few(left) && s.enemyCount > 0 : dayRifts.Count > 0);
-            bool fight = m == WavePlan.Mode.Fight;
+            find.gameObject.SetActive(!folded && (m == WavePlan.Mode.Fight ? NightLeftPlan.Few(left) && s.enemyCount > 0 : dayRifts.Count > 0));
+            find.GetComponent<RectTransform>().anchoredPosition = new Vector2(-16, tilesY - 4f);
+            bool fight = m == WavePlan.Mode.Fight && !folded;
             barBack.gameObject.SetActive(fight);
             if (fight) barFill.rectTransform.anchorMax = new Vector2(WavePlan.Drain(left, peak), 1);
             bool cap = fight && NightLeftPlan.CapBar(s.nightCapSecondsLeft);

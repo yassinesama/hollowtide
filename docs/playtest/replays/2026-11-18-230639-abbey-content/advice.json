@@ -1,0 +1,10 @@
+{
+  "_about": "Advice quests (18 Nov, docs/queue-2026-11-18.md 7b). Content writes the lines, sim says when: each id is the sim's trigger, fired once a game; {side} is the attack's side (north, east, south or west), filled for dragon_coming, first_ox and day_attack. Ui shows them.",
+  "advice": [
+    {"id": "early_camps", "when": "early_camps", "line": "Build many lumber camps, about one for every 4 trees.", "icon": "Buildings/lumber_camp"},
+    {"id": "day_attack", "when": "day_attack", "line": "An attack comes from the {side} by day. Start building on that side.", "icon": "Enemies/runner"},
+    {"id": "first_bats", "when": "first_bats", "line": "Bats are coming. Guard the base and your gatherers with ballistas.", "icon": "Enemies/bat"},
+    {"id": "first_ox", "when": "first_ox", "line": "Something big is coming from the {side}. Send the hero that way and build several walls.", "icon": "Enemies/rift_ox"},
+    {"id": "dragon_coming", "when": "dragon_coming", "line": "A dragon comes from the {side}. Build a stone wall on its side: fire breaks on stone.", "icon": "Enemies/ember_drake"}
+  ]
+}

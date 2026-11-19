@@ -14,6 +14,10 @@ namespace Hollowtide.World
         public static int Cap => Hollowtide.Bridge.SimRunner.FrameCapFps;
         // Set by the game: true while the clock is stopped (speed 0).
         public static System.Func<bool> Paused;
+        // 19 Nov (design: the menu is a still picture and must cost near nothing): while the start menu is up, 10 frames a second, no
+        // vsync, in every run (a test's timing does not matter behind a still picture).
+        public static System.Func<bool> Menu;
+        public const int MenuFps = 10;
         public const int Idle = 15, Behind = 30;
 
         bool focused;
@@ -214,6 +218,13 @@ namespace Hollowtide.World
             // Paused: 15. Behind other windows: 30 (design, 12 Nov). A scripted run always 60, focused or not, so its pictures
             // and clips keep their timing.
             bool paused = Paused != null && Paused();
+            if (Menu != null && Menu())
+            {
+                if (applied == MenuFps && appliedSync == 0) return;
+                applied = MenuFps; appliedSync = 0;
+                QualitySettings.vSyncCount = 0; Application.targetFrameRate = MenuFps;
+                return;
+            }
             bool idle = !Scripted && (paused || !focused);
             int want = Scripted ? (Uncapped ? -1 : 60) : paused ? Idle : !focused ? Behind : Mathf.Clamp(Cap, 15, 120);
             // Vsync only while he plays in front at 60 or more (no tearing in his fullscreen play). Behind, paused, at the

@@ -175,6 +175,7 @@ namespace Hollowtide.World
             UiGameBridge.GroundAt = Ground.At;   // box selection boxes things on hills where they are drawn
             // Frames a second: vsync and 60 while playing, 15 when the window is behind or the game paused.
             gameObject.AddComponent<FrameCap>();
+            FrameCap.Menu = () => UiGameBridge.MenuUp;
             FrameCap.Paused = () => runner.Speed == 0;   // the runner's pace: the snapshot's speed cannot change while paused
             var hud = FindAnyObjectByType<HollowtideUI>();
             if (hud != null)

@@ -17,5 +17,8 @@
  },
  "furthest": {
   "icon": "Controls/furthest"
+ },
+ "strongest": {
+  "icon": "Controls/strongest"
  }
 }

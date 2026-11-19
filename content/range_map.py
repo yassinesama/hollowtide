@@ -105,7 +105,7 @@ def main():
     e = json.load(open(os.path.join(HERE, "enemies.json")))
     m["maxRing"] = max(v.get("ring", 0) for k, v in e.items() if isinstance(v, dict) and k not in LEAVE_OUT)   # every kind exists
     m["range"] = {"lanes": lanes, "pairs": pairs, "gap": gap, "endlessPile": True, "allUnlocked": True, "buildAnywhere": True,
-                  "noNight": True, "noLose": True, "bare": True}
+                  "noNight": True, "noLose": True, "bare": True, "endlessAmmo": True}
     say = f"{len(lanes)} lanes ({len(lanes) // 3} kinds x 3), pairs {gap} m apart (longest reach {reach():g} m + {MARGIN})"
     # its own writer: the map is already in one metre tiles (no grow) and carries no decoration (no detail pass)
     path = os.path.join(os.environ.get("HAND_MAPS_OUT") or os.path.join(HERE, "maps"), "range.json")

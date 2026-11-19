@@ -15,10 +15,10 @@ Files (Art/Feel/walls, same names as content's so the art table takes these firs
 - wall_stone.glb (level 3): pale cut blocks in staggered courses, a cap course, a walk on top between small merlons.
   wall_stone_fresh, _hurt (cracks, a merlon gone), _broken (the top course and merlons down, rubble), _ruin (a rubble line).
   Stone does not burn: no charred part.
-- wall_reinforced.glb (base level 3, Yassine: "a very nice wall with some areas boosted with iron"): the stone wall with
-  riveted iron bands on both faces, an iron edged cap, iron capped merlons. wall_reinforced_fresh, _hurt (a band
-  torn and hanging), _broken, _ruin.
-- palisade_post.glb, wall_plank_post.glb, wall_stone_post.glb, wall_reinforced_post.glb (iron banded, iron corner straps): one post each, origin on the ground, for ends, corners, T and
+- wall_reinforced.glb, the Ironbound wall (base level 3, Yassine: "a very nice wall with some areas boosted with iron"):
+  the stone wall bound in heavy iron, a broad riveted band along the base and under the cap and a riveted plate with a boss
+  set into each face, iron capped merlons. wall_reinforced_fresh, _hurt (a plate torn loose), _broken, _ruin.
+- palisade_post.glb, wall_plank_post.glb, wall_stone_post.glb, wall_reinforced_post.glb (plated corners, broad bands, a plate a face): one post each, origin on the ground, for ends, corners, T and
   cross joins (one part each, named as the file).
 - gate.glb, gate_plank.glb, gate_stone.glb, gate_reinforced.glb (iron plated leaves, iron banded piers): 3 m along z.
   Hurt (below 0.66): <file>_frame_hurt, <file>_door_a_hurt, <file>_door_b_hurt replace frame and leaves (same pivots). <file>_frame (posts or piers and a lintel), <file>_bar (the locking
@@ -226,20 +226,28 @@ def courses(s, y0, y1, n, wide, skip=None, z0=-H, z1=H):
             s.box((0.0, yc, (a + b) / 2), (wide, h - 0.025, b - a - 0.025), colour, chamfer=0.025)
 
 
+def rivets(s, x, ys, zs, sx):
+    for y in ys:
+        for z in zs:
+            s.lump((x + sx * 0.012, y, z), 0.024, (0.6, 1.0, 1.0), "iron", random.Random(int(y * 100 + z * 10)))
+
+
 def iron_dress(s, state):
-    """The reinforced wall's iron on a stone piece: two riveted bands on both faces, an iron edge on the cap,
-    iron caps on the merlons (drawn by stone_wall). Hurt: a band torn and hanging on one face."""
+    """The Ironbound wall's iron on a stone piece (design, 18 Nov: heavy iron, not a cage): on both faces a broad riveted band
+    along the base and under the cap, and one solid riveted plate set into the middle of the face. Hurt: the plate torn
+    loose, hanging by a corner, on one face."""
     for sx in (-1.0, 1.0):
         f = sx * (ST_W / 2 + 0.012)
-        for y in (0.3, 0.76):
-            if state == "hurt" and sx > 0 and y > 0.5:
-                s.box((f, y, -0.3), (0.03, 0.08, 0.4), "iron_dark", chamfer=0.006)
-                s.beam((f + sx * 0.01, y, -0.08), (f + sx * 0.06, y - 0.4, 0.3), 0.06, "iron_dark")   # torn, hanging
-                continue
-            s.box((f, y, 0.0), (0.03, 0.08, 1.0), "iron_dark", chamfer=0.006)
-            for z in (-0.375, -0.125, 0.125, 0.375):
-                s.lump((f + sx * 0.016, y, z), 0.022, (0.6, 1.0, 1.0), "iron", random.Random(int(z * 100)))
-        s.box((sx * (ST_W / 2 + 0.06), ST_BODY + 0.05, 0.0), (0.03, 0.11, 1.0), "iron_dark", chamfer=0.005)   # cap edge
+        for yc, hh in ((0.16, 0.24), (ST_BODY - 0.12, 0.2)):                        # base band, band under the cap
+            s.box((f, yc, 0.0), (0.035, hh, 1.0), "iron_dark", chamfer=0.008)
+            rivets(s, f, (yc,), (-0.42, -0.25, -0.08, 0.08, 0.25, 0.42), sx)
+        if state == "hurt" and sx > 0:
+            s.box((f + sx * 0.06, 0.36, 0.12), (0.035, 0.34, 0.4), "iron_dark", chamfer=0.008, turn=0.5)   # torn loose
+            s.box((f, 0.56, 0.0), (0.008, 0.32, 0.38), "coal", chamfer=0.0)                                  # its mark
+            continue
+        s.box((f, 0.56, 0.0), (0.04, 0.4, 0.44), "iron_dark", chamfer=0.01)                                # the plate
+        rivets(s, f + sx * 0.005, (0.42, 0.7), (-0.17, 0.17), sx)
+        s.lathe((f, 0.56, 0.0), (f + sx * 0.06, 0.56, 0.0), [(0, 0.07), (1, 0.03)], "iron", sides=8, smooth=False)   # a boss
 
 
 def stone_wall(state, prefix="wall_stone", iron=False):
@@ -282,6 +290,24 @@ def stone_wall(state, prefix="wall_stone", iron=False):
     return s
 
 
+def plated_pier(s, half, y0, y1, z=0.0):
+    """Heavy iron on a square stone pier of this half width: plated corners (an L of plate on each), a broad riveted band at
+    the foot and under the top, a riveted plate on each face."""
+    for cx, cz in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        s.box((cx * (half - 0.06), (y0 + y1) / 2, z + cz * (half + 0.012)), (0.16, y1 - y0, 0.035), "iron_dark", chamfer=0.008)
+        s.box((cx * (half + 0.012), (y0 + y1) / 2, z + cz * (half - 0.06)), (0.035, y1 - y0, 0.16), "iron_dark", chamfer=0.008)
+    for yc, hh in ((y0 + 0.14, 0.24), (y1 - 0.12, 0.2)):
+        s.box((0.0, yc, z), (2 * half + 0.035, hh, 2 * half + 0.035), "iron_dark", chamfer=0.008)
+    ym = (y0 + y1) / 2 + 0.05
+    for sx in (-1, 1):
+        s.box((sx * (half + 0.016), ym, z), (0.04, 0.42, 2 * half - 0.4), "iron_dark", chamfer=0.01)
+        s.box((0.0, ym, z + sx * (half + 0.016)), (2 * half - 0.4, 0.42, 0.04), "iron_dark", chamfer=0.01)
+        for k in (-1, 1):
+            for yy in (ym - 0.14, ym + 0.14):
+                s.lump((sx * (half + 0.04), yy, z + k * (half - 0.32)), 0.024, (0.6, 1.0, 1.0), "iron", random.Random(k))
+                s.lump((k * (half - 0.32), yy, z + sx * (half + 0.04)), 0.024, (1.0, 1.0, 0.6), "iron", random.Random(k + 5))
+
+
 def stone_post(prefix="wall_stone", iron=False):
     s = Shape(prefix + "_post")
     courses(s, 0.0, 1.5, 5, 0.86, z0=-0.43, z1=0.43)
@@ -290,14 +316,8 @@ def stone_post(prefix="wall_stone", iron=False):
         s.box((cx * 0.36, 1.78, cz * 0.36), (0.22, 0.32, 0.22), "cut_stone", chamfer=0.025)
         if iron:
             s.box((cx * 0.36, 1.96, cz * 0.36), (0.26, 0.05, 0.26), "iron_dark", chamfer=0.008)
-            s.box((cx * 0.44, 0.75, cz * 0.44), (0.07, 1.5, 0.07), "iron_dark", chamfer=0.008)   # corner straps
     if iron:
-        for y in (0.35, 0.95, 1.42):
-            s.box((0.0, y, 0.0), (0.9, 0.09, 0.9), "iron_dark", chamfer=0.006)
-        for sx in (-1, 1):
-            for y in (0.35, 0.95):
-                for z in (-0.2, 0.2):
-                    s.lump((sx * 0.455, y, z), 0.025, (0.6, 1.0, 1.0), "iron", random.Random(int(y * 10 + z * 10)))
+        plated_pier(s, 0.43, 0.0, 1.5)
     return s
 
 
@@ -403,13 +423,7 @@ def gate_frame(name, kind, hurt=False):
                     if iron:
                         frame.box((sx * 0.3, 2.14, zz), (0.2, 0.05, 0.24), "iron_dark", chamfer=0.006)
             if iron:
-                for y in (0.4, 1.1, 1.62):
-                    if hurt and z < 0 and y > 1.5:
-                        continue
-                    frame.box((0.0, y, z), (0.84, 0.09, 0.64), "iron_dark", chamfer=0.006)
-                for sx in (-1, 1):
-                    for zz in (z - 0.33, z + 0.33):
-                        frame.box((sx * 0.42, 0.85, zz), (0.06, 1.7, 0.06), "iron_dark", chamfer=0.006)
+                plated_pier(frame, 0.3, 0.0, 1.7, z=z) if not hurt or z > 0 else plated_pier(frame, 0.3, 0.0, 1.2, z=z)
             if hurt:
                 for sx in (-1, 1):
                     frame.box((sx * 0.404, 0.9, z + 0.05), (0.006, 0.025, 0.4), "coal", chamfer=0.0)

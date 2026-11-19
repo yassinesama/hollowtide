@@ -36,7 +36,7 @@ namespace Hollowtide.World
             float night = Mathf.Clamp01(NightMood.Amount);
             for (int i = 0; i < s.BuildingCount; i++)
             {
-                if (!s.BuildingHeroBoosted[i] || !FogRenderer.Revealed(s, s.BuildingX[i], s.BuildingY[i])) continue;
+                if (CleanShot || !s.BuildingHeroBoosted[i] || !FogRenderer.Revealed(s, s.BuildingX[i], s.BuildingY[i])) continue;   // the menu picture: no boost chevron
                 TowersBoostedDrawn++;
                 var root = buildings.Find(s.BuildingId[i]);
                 float top = root != null ? WorldKit.Bounds(root).max.y : 3f;

@@ -965,7 +965,7 @@ namespace Hollowtide.World
             WorldGame.CleanShot = true; HeroLook.RingOn = () => false;
             var hudUi = Object.FindFirstObjectByType<HollowtideUI>(); if (hudUi != null) hudUi.enabled = false;
             yield return new WaitForSeconds(9f);   // 12:29 run: 3 s after dusk the light still read as day
-            Debug.Log($"parade {scene}: phase {Cur.Phase}, light {RenderSettings.ambientLight}");
+            Debug.Log($"parade {scene}: phase {Cur.Phase}, light {RenderSettings.ambientLight}, ui HUD found and off {hudUi != null && !hudUi.enabled}");
             rig.Yaw = 20f; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY - 6f), 46f);
             for (int f = 0; f < 40; f++) yield return null;
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "menu_backdrop.png"));

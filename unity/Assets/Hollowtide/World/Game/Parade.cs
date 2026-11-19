@@ -979,6 +979,7 @@ namespace Hollowtide.World
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
             Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
             Send(new DebugSetPhase { phase = "Dusk" }, "dusk");
+            Send(new DebugRevealAll { on = true }, "reveal");   // 12:44 run: the fog's edges cut through the rocks
             var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
             if (rig == null) { Check("the menu picture", false, "no camera"); yield break; }
             CameraRig.NoInput = true; rig.Locked = false;

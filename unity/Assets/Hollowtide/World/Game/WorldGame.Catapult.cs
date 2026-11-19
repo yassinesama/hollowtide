@@ -65,6 +65,11 @@ namespace Hollowtide.World
                     c = new Cat { Body = catLook.Make(transform, catBody, catGlow), Last = new Vector2(en.X[s], en.Y[s]) };
                     c.Wheels = new[] { catLook.Part(c.Body, "skeleton_catapult_wheel_fl"), catLook.Part(c.Body, "skeleton_catapult_wheel_fr"), catLook.Part(c.Body, "skeleton_catapult_wheel_bl"), catLook.Part(c.Body, "skeleton_catapult_wheel_br") };
                     c.Rock = catLook.Part(c.Body, "skeleton_catapult_rock");
+                    // The cup loaded with the skull it throws (feel's skull_rock), not a stone.
+                    var skull = ArtTable.Model("skull_rock");
+                    var skullMf = skull != null ? skull.GetComponentInChildren<MeshFilter>() : null;
+                    var cupMf = c.Rock != null ? c.Rock.GetComponentInChildren<MeshFilter>() : null;
+                    if (skullMf != null && cupMf != null) cupMf.sharedMesh = skullMf.sharedMesh;
                     cats[s] = c;
                 }
                 c.Seen = true;

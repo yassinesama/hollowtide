@@ -161,6 +161,29 @@ namespace Hollowtide.World
         }
 
         // The top of the drawn rock at a ground point (x, z in world metres), 0 where there is none.
+        // 19 Nov night (the rock cells check): the rocks' real shapes as colliders, made once for a check, so a straight look down tells
+        // whether drawn rock stands over a point (the boxes of RockTopAt are too generous for that).
+        Transform rockShapes;
+        public bool RockCoveredExact(float x, float z, float above)
+        {
+            if (rockShapes == null)
+            {
+                rockShapes = new GameObject("rock shapes (check)").transform; rockShapes.SetParent(transform, false);
+                foreach (var r in rocks)
+                {
+                    if (r.Look < 0 || r.Look >= rockBatches.Count || rockBatches[r.Look].Mesh == null) continue;
+                    var go = new GameObject("rock"); go.transform.SetParent(rockShapes, false);
+                    go.transform.position = r.Place.GetColumn(3); go.transform.rotation = r.Place.rotation; go.transform.localScale = r.Place.lossyScale;
+                    go.AddComponent<MeshCollider>().sharedMesh = rockBatches[r.Look].Mesh;
+                }
+                Physics.SyncTransforms();
+            }
+            var from = new Vector3(x, 400f, z);
+            foreach (var hit in Physics.RaycastAll(from, Vector3.down, 800f))
+                if (hit.collider != null && hit.collider.transform.parent == rockShapes && hit.point.y > above) return true;
+            return false;
+        }
+
         public static float RockTopAt(float x, float z)
         {
             if (rockTop == null) return 0f;

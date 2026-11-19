@@ -2038,7 +2038,8 @@ namespace Hollowtide.World
             // 18 Nov (feel 46e8e0b2): a projectile with a model file of its own name (Art/Feel/missiles: arrow, stoneArrow, ironArrow,
             // bolt, stoneBolt, ironBolt) is drawn from it, tip at its origin, flying point first. Volleys draw their own twelve arrows.
             // feel 2beeebdc: the catapult's rock from its own file, tumbling, keeping its high throw and its dust trail.
-            if ((name == "rock" || name == "skullRock") && ModelShot("rock", 14f, arc) is ProjectileRenderer.Look rk) { rk.ArcOfThrow = 0.25f; rk.Trail = trail; rk.Spin = 1.3f; return rk; }
+            // 19 Nov night (Yassine: a real skull in flight; feel 384aac6f skull_rock, the runner's own head): same flight as our rock.
+            if ((name == "rock" || name == "skullRock") && ModelShot(name == "skullRock" && ArtTable.Model("skull_rock") != null ? "skull_rock" : "rock", 14f, arc) is ProjectileRenderer.Look rk) { rk.ArcOfThrow = 0.25f; rk.Trail = trail; rk.Spin = 1.3f; return rk; }
             if (!name.Contains("olley") && name != "fireArrow" && name != "rock" && ModelShot(name, name.Contains("olt") ? 30f : 18f, name.Contains("olt") ? 1f : arc) is ProjectileRenderer.Look own) return own;
             if (name.Contains("rrow") && arrow != null)
                 return new ProjectileRenderer.Look { Mesh = arrow, Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * 1.4f, Turn = Quaternion.Euler(90, 0, 0), Speed = 18f, Arc = arc, Trail = name == "fireArrow" ? null : trail, Light = light, Fireball = name == "fireArrow" ? 0.35f : 0f };

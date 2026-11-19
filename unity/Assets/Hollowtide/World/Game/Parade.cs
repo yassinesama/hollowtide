@@ -5957,7 +5957,7 @@ namespace Hollowtide.World
                     float x = grid.Origin.x + (cx + 0.5f) * grid.CellSize, y = grid.Origin.y + (cy + 0.5f) * grid.CellSize;
                     bool sim = Rock(x, y);
                     float ground = WorldKit.ToWorld(x, y).y;
-                    bool drawn = WorldGame.RockTopAt(x, y) > ground + 0.4f;
+                    bool drawn = WorldGame.Current.RockCoveredExact(x, y, ground + 0.4f);   // the rocks' real shapes (02:41: their boxes overcounted)
                     if (sim && drawn) both++;
                     else if (sim) { simOnly++; var k = (Mathf.FloorToInt(x / 8f), Mathf.FloorToInt(y / 8f)); simOnlyAreas.TryGetValue(k, out int n); simOnlyAreas[k] = n + 1; }
                     else if (drawn) { drawnOnly++; var k = (Mathf.FloorToInt(x / 8f), Mathf.FloorToInt(y / 8f)); drawnOnlyAreas.TryGetValue(k, out int n); drawnOnlyAreas[k] = n + 1; }
@@ -5993,6 +5993,23 @@ namespace Hollowtide.World
                   $"{simOnly} sim rock cells look open, {drawnOnly} walkable cells look like rock (both {both}); areas listed in the log");
         }
 
+        // A real click on an enemy where it stands, as his mouse does (02:41 run: hud.Select does not open an enemy's card).
+        IEnumerator ClickEnemy(HollowtideUI hud, int enemyId)
+        {
+            int s = SimIds.Slot(enemyId); var en = Cur.Enemies; var cam = Camera.main;
+            if (hud == null || cam == null || s < 0 || s >= en.High || !en.Alive[s]) yield break;
+            var sp = cam.WorldToScreenPoint(WorldKit.ToWorld(en.X[s], en.Y[s], 0.5f));
+            hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y) };
+            yield return null;
+            hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y), leftDown = true, leftHeld = true };
+            yield return null;
+            hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y), leftUp = true };
+            yield return null;
+            hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y) };
+            yield return null;
+            hud.ScriptedInput = null;
+        }
+
         // 19 Nov night (Yassine: the circle at the feet of the one he clicked, so he knows which one it is in the crowd): 40 runners at
         // a palisade, one clicked through the card; pictured from the game camera.
         IEnumerator EnemySelectScene()
@@ -6017,7 +6034,7 @@ namespace Hollowtide.World
             var en = Cur.Enemies; int pick = 0;
             for (int i = 0; i < en.High && pick == 0; i++) if (en.Alive[i]) pick = SimIds.Enemy(i, en.Generation[i]);
             int feet0 = WorldGame.EnemyFeetDrawn;
-            if (hud != null && pick != 0) { hud.Select(pick); yield return new WaitForSeconds(0.6f); }
+            if (hud != null && pick != 0) { runner.SetSpeed(0); yield return ClickEnemy(hud, pick); yield return new WaitForSeconds(0.6f); }
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-one-selected-in-40.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             Check("the clicked enemy shows a circle at its feet in a crowd of 40", pick != 0 && hud != null && hud.EnemyCardId == pick && WorldGame.EnemyFeetDrawn > feet0,
@@ -6071,8 +6088,7 @@ namespace Hollowtide.World
                 int feetBefore = WorldGame.EnemyFeetDrawn;
                 if (hudD != null && huskId != 0)
                 {
-                    hudD.Select(huskId);
-                    yield return new WaitForSeconds(0.6f);
+                    runner.SetSpeed(0); yield return ClickEnemy(hudD, huskId); yield return new WaitForSeconds(0.6f); runner.SetSpeed(1);
                     ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2b-selected-husk-feet-circle.png"));
                     yield return new WaitForEndOfFrame(); yield return null;
                 }

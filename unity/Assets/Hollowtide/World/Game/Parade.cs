@@ -102,6 +102,7 @@ namespace Hollowtide.World
                 "enemykinds" => EnemyKindsScene(),
                 "ghostground" => GhostGroundScene(),
                 "groundmatch" => GroundMatchScene(),
+                "lookaround" => LookAroundScene(),
                 "play" => PlayFromMenu(),
                 "replay" => ReplayScene(),
                 "nightframe" => NightFrame(),
@@ -976,6 +977,50 @@ namespace Hollowtide.World
             yield return WaitFor(() => started && WorldGame.Current != null && Cur != null && Cur.Tick > 5, 15f);
             int m1 = WorldGame.MenuFrames; for (int f = 0; f < 30; f++) yield return null;
             Check("a game picked from the menu draws its world again", started && WorldGame.MenuFrames == m1, $"started {started}, menu frames since {WorldGame.MenuFrames - m1}");
+        }
+
+        // lookaround -map maps/abbey (19 Nov, Yassine: no decor pines, no small rocks): his camera on the monsters' road, a mountain foot and
+        // the new west ground, revealed, by day, for the eye.
+        IEnumerator LookAroundScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/lookaround" : "../../../../Logs/lookaround");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugKillAllEnemies(), "clear");
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig == null) { Check("the look around pictures", false, "no camera"); yield break; }
+            CameraRig.NoInput = true; rig.Locked = false;
+            var map = runner.Map; var hero = new Vector2(Cur.HeroX, Cur.HeroY);
+            Vector2 road = hero + new Vector2(0f, -20f);
+            if (Cur.Roads != null && Cur.Roads.Count > 0 && Cur.Roads[0].Count > 2) { var r = Cur.Roads[0]; var q = r[r.Count / 2]; road = new Vector2(q.x, q.y); }
+            Vector2 foot = hero; float bd = 1e9f;
+            for (int y = 0; y < map.GridHeight; y++) for (int x = 0; x < map.GridWidth; x++)
+            {
+                int i = y * map.GridWidth + x; if (map.GridTerrain[i] != 3) continue;
+                var c = new Vector2(map.GridOriginX + (x + 0.5f) * map.GridCell, map.GridOriginY + (y + 0.5f) * map.GridCell);
+                float d = (c - hero).sqrMagnitude; if (d > 144f && d < bd) { bd = d; foot = c; }
+            }
+            Vector2 west = default; int nw = 0;
+            for (int y = 0; y < map.GridHeight; y++) for (int x = 0; x < map.GridWidth; x++)
+            {
+                int i = y * map.GridWidth + x; if (map.GridLevel[i] == 0 || map.GridRamp[i]) continue;
+                var c = new Vector2(map.GridOriginX + (x + 0.5f) * map.GridCell, map.GridOriginY + (y + 0.5f) * map.GridCell);
+                if (c.x < Cur.HearthX) { west += c; nw++; }
+            }
+            if (nw > 0) west /= nw;
+            yield return new WaitForSeconds(1.5f);
+            foreach (var (name, at) in new[] { ("1-the-road", road), ("2-a-mountain-foot", foot), ("3-the-west-ground", west) })
+            {
+                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(at.x, at.y), 30f);
+                for (int f = 0; f < 30; f++) yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
+                yield return new WaitForEndOfFrame();
+            }
+            Check("the look around pictures are taken", true, "road, mountain foot, west ground (judged by eye)");
         }
 
         // groundmatch -map maps/abbey (19 Nov, his "teleporting belt": the sim had a ramp where the screen drew a plateau edge; his 13:11 shot

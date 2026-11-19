@@ -21,12 +21,24 @@ if [ "${ICONS:-0}" = 1 ]; then
   /Applications/Unity/Hub/Editor/6000.3.24f1/Unity.app/Contents/MacOS/Unity -batchmode -quit -projectPath "$ROOT/unity" -executeMethod Hollowtide.World.Editor.IconRender.All -logFile "$ROOT/unity/Logs/icons.log" > /dev/null 2>&1
   echo "icons: $(grep -h "icons: .* pictures written" "$ROOT/unity/Logs/icons.log" | tail -1)"; grep -h "error CS" "$ROOT/unity/Logs/icons.log" | sort -u | head -5
 fi
-HT_BUILD_DIR="build/${SIDE_DIR:-mac-side}" /usr/bin/time -l /Applications/Unity/Hub/Editor/6000.3.24f1/Unity.app/Contents/MacOS/Unity -batchmode -quit -projectPath "$ROOT/unity" -executeMethod Hollowtide.World.Editor.MainScene.MacMono -logFile "$ROOT/unity/Logs/build-mac-side.log" > /dev/null 2> "$ROOT/unity/Logs/build-mac-side.time.txt"
+# 19 Nov (design: he may reopen his game at any moment): the build runs watched; his game (build/mac-mono) opening stops it at once.
+his_game() { pgrep -f "build/mac-mono/Hollowtide.app/Contents/MacOS/Hollowtide" > /dev/null; }
+HT_BUILD_DIR="build/${SIDE_DIR:-mac-side}" /usr/bin/time -l /Applications/Unity/Hub/Editor/6000.3.24f1/Unity.app/Contents/MacOS/Unity -batchmode -quit -projectPath "$ROOT/unity" -executeMethod Hollowtide.World.Editor.MainScene.MacMono -logFile "$ROOT/unity/Logs/build-mac-side.log" > /dev/null 2> "$ROOT/unity/Logs/build-mac-side.time.txt" &
+build_pid=$!
+while kill -0 $build_pid 2> /dev/null; do
+  if his_game; then echo "pass side: his game opened during the build: build stopped"; pkill -f "executeMethod Hollowtide.World.Editor.MainScene.MacMono"; kill $build_pid 2> /dev/null; wait $build_pid 2> /dev/null; exit 75; fi
+  sleep 3
+done
+wait $build_pid
 echo "unity build peak memory: $(awk '/maximum resident set size/ {print int($1 / 1048576)}' "$ROOT/unity/Logs/build-mac-side.time.txt") MB"
 [ -f "$APP/Contents/MacOS/Hollowtide" ] || { echo "no app built, see unity/Logs/build-mac-side.log"; exit 1; }
 echo "built: $APP"
+if his_game; then echo "pass side: his game is open: no smoke, no scenes"; exit 75; fi
 python3 -I "$ROOT/unity/tools/mac_smoke.py" --quick "$APP"; smoke=$?
 echo "smoke exit $smoke"
-[ $# -gt 0 ] && PARADE_APP="$APP" bash "$ROOT/unity/tools/parade.sh" "$@"
+for scene in "$@"; do
+  if his_game; then echo "pass side: his game opened: the scenes from $scene on are skipped"; exit 75; fi
+  PARADE_APP="$APP" bash "$ROOT/unity/tools/parade.sh" "$scene"
+done
 [ $smoke -eq 0 ] || { echo "smoke was red"; exit 1; }
 exit 0

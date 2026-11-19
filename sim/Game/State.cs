@@ -21,6 +21,8 @@ namespace Hollowtide.Game
         public int TotalNights;
         /// <summary>16 Nov: the moon of the night under way, else of the coming night: Forms.Night (none), FullMoon or BloodMoon.</summary>
         [SaveAdded(7)] public byte Moon;
+        /// <summary>19 Nov night, rules 75: the boss's enemy kind the night under way or the coming one (from dusk) brings, -1 none; set at dusk or when one appears, cleared at dawn.</summary>
+        [SaveAdded(25)] public int BossComing = -1;
     }
 
     public sealed class HearthfireView
@@ -836,6 +838,7 @@ namespace Hollowtide.Game
             c.Phase = sim.phase;
             c.ActiveRift = sim.activeRift;
             c.NightHeld = sim.nightHeld;
+            c.BossComing = sim.bossTonight;   // rules 75
             c.SecondsLeftInPhase = sim.phaseTicksLeft * SimTime.Dt;
             c.SeasonIndex = sim.seasonIndex;
             c.Season = sim.Season.Name;

@@ -290,6 +290,7 @@ namespace Hollowtide.Game
             else if (outcome == Outcome.Running) CalendarAfterStep();
             if (nightLive != null) TallyEvents(tallyFrom);
             if (!firstBossDown && Content.EmbersFirstBoss > 0) WatchFirstBoss(tallyFrom);
+            WatchBossArrivals();   // rules 75
             if (tutorial == null) AdviceStep();
             State.Refresh();
             returnedEvents = events.Count;
@@ -610,6 +611,8 @@ namespace Hollowtide.Game
             World.Daylight = p == Phase.Day && Map.Endless == null;
             phaseTicksLeft = PhaseTicks(p);
             events.Add((int)EventType.PhaseChanged, 0, (int)p, day, 0, Map.Hearthfire);
+            if (p == Phase.Dusk) TellBossesAtDusk();   // rules 75: "<boss> is coming"
+            else if (p == Phase.Day) bossTonight = -1;
             // 19 Nov, rules 56 (the full moon nights): at dusk the coming night's moon is told, for the howl and the big moon.
             if (p == Phase.Dusk && World.Rules >= World.RulesMoonRise)
             {

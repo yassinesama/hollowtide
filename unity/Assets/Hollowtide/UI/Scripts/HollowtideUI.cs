@@ -432,7 +432,7 @@ namespace Hollowtide.UI
             menu = new StartMenu(safeRoot, IsTouch, mode =>
             {
                 banners.SetRestarting(true);
-                Game.StartGame(mode, () => { menu.Close(); NewRunReady(); });
+                StartWithPicture(() => Game.StartGame(mode, () => { menu.Close(); NewRunReady(); startPending = false; }));
             }, HoldWorld);
             pause = new PauseMenu(safeRoot);
             pause.OnResume = ClosePause;
@@ -458,7 +458,7 @@ namespace Hollowtide.UI
             };
             menu.OnExit = QuitApp;   // the start menu has no game running: "Back to menu" saved already
             // A replay that ended differently from the save says so (world's ResumeMismatch, 13 Nov).
-            menu.OnContinue = done => { banners.SetRestarting(true); Game.ContinueSave(() => { done(); NewRunReady(); var mm = Game.ResumeMismatch; if (!string.IsNullOrEmpty(mm)) Say(mm); }); };
+            menu.OnContinue = done => { banners.SetRestarting(true); StartWithPicture(() => Game.ContinueSave(() => { done(); NewRunReady(); startPending = false; var mm = Game.ResumeMismatch; if (!string.IsNullOrEmpty(mm)) Say(mm); })); };
             menu.OnLoadCancelled = () => banners.SetRestarting(false);   // 13 Nov: Cancel or Escape while a save loads
             pause.OnMusic = v => Game.SetMusicVolume(v);
             pause.OnEffects = v => Game.SetEffectsVolume(v);
@@ -478,7 +478,7 @@ namespace Hollowtide.UI
             questLog.OnRealGame = () => Send(new StartRealGame());
             questLog.OnStepButton = label => Send(new TutorialButton { label = label });
             // The next guided game, asked from the finish card (the bridge starts it: GuidedId and NextMap).
-            questLog.OnNextGame = id => { banners.SetRestarting(true); Game.StartGame("guided:" + id, () => { menu?.Close(); NewRunReady(); }); };
+            questLog.OnNextGame = id => { banners.SetRestarting(true); StartWithPicture(() => Game.StartGame("guided:" + id, () => { menu?.Close(); NewRunReady(); startPending = false; })); };
             worldPointer = new WorldPointer(safeRoot);
             // The drawn key over the button a step brings in (16 Nov); keys mean nothing on a phone.
             if (!IsTouch)
@@ -769,10 +769,13 @@ namespace Hollowtide.UI
         public void RestartWith(string mapId, int ring)
         {
             banners.SetRestarting(true);
-            System.Action done = NewRunReady;
-            if (mapId == null) Game.Restart(done);
-            else if (ring >= 0) Game.RestartOnMapAtRing(mapId, ring, done);
-            else Game.RestartOnMap(mapId, done);
+            System.Action done = () => { NewRunReady(); startPending = false; };
+            StartWithPicture(() =>
+            {
+                if (mapId == null) Game.Restart(done);
+                else if (ring >= 0) Game.RestartOnMapAtRing(mapId, ring, done);
+                else Game.RestartOnMap(mapId, done);
+            });
         }
 
         void PickRow(BarRow row)
@@ -928,8 +931,41 @@ namespace Hollowtide.UI
         }
         public void HideLoading() => loadingCover?.Hide();
 
+        // Every way into a game (19 Nov, world: the sim's start freezes the main thread before the world builds): the loading
+        // picture goes up, one frame draws, then the start; it stays while the world builds in slices, then fades.
+        bool startPending, coverForWorld;
+        float startAt;
+        public void StartWithPicture(System.Action start)
+        {
+            if (loadingCover == null) loadingCover = new LoadingCover(transform);
+            loadingCover.Show(-1f, "Loading", null);
+            coverForWorld = true; startPending = true; startAt = Time.unscaledTime;
+            StartCoroutine(AfterAFrame(start));
+        }
+        System.Collections.IEnumerator AfterAFrame(System.Action start)
+        {
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            start();
+        }
+        void WorldLoadingFrame()
+        {
+            if (Game == null) return;
+            bool building = Game.WorldLoading;
+            if (building)
+            {
+                if (loadingCover == null) loadingCover = new LoadingCover(transform);
+                loadingCover.Show(Game.WorldLoadingFraction, "Building the world", Game.WorldLoadingStage);
+                coverForWorld = true; startPending = false;
+                return;
+            }
+            if (startPending && Time.unscaledTime - startAt > 10f) startPending = false;   // the world never said: do not hold forever
+            if (coverForWorld && !startPending) { coverForWorld = false; loadingCover?.Hide(); }
+        }
+
         void Update()
         {
+            WorldLoadingFrame();
             if (loadingCover != null) { loadingCover.Tick(); if (loadingCover.Blocking) return; }
             if (Game == null || canvas == null) return;
             var s = Game.State;

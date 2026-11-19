@@ -778,6 +778,11 @@ namespace Hollowtide.UI
         // The camera's pose in words for the F12 log (19 Nov, world: design takes pictures from his exact spots): the rig's focus x
         // and z, yaw, pitch and distance, as the world reads them; null when it cannot say.
         string CameraPose => null;
+        // The world being built in slices (19 Nov, world 1ae..): true from its first frame until the built world has drawn once, the
+        // stage in plain words ("terrain cells"), and 0 to 1 (below 0 unknown). The loading picture stays up all that time.
+        bool WorldLoading => false;
+        string WorldLoadingStage => null;
+        float WorldLoadingFraction => -1f;
         // The Range: the camera over lane i (world, 19 Nov).
         void FocusLane(int i) { }
         bool TryPickInRect(Rect screen, List<int> buildingIds, List<int> wallIds, List<int> unitIds) { buildingIds.Clear(); wallIds.Clear(); unitIds.Clear(); return false; }

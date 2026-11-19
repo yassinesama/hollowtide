@@ -15,7 +15,7 @@ namespace Hollowtide.UI
         readonly RectTransform root, barBack, spinner;
         readonly Image fill;
         readonly Image[] dots = new Image[Dots];
-        readonly Text tip;
+        readonly Text tip, words, stage;
         readonly CanvasGroup group;
         bool on;
         float alpha;
@@ -35,6 +35,20 @@ namespace Hollowtide.UI
             root = veil.rectTransform;
             root.Fill();
             group = veil.gameObject.AddComponent<CanvasGroup>();
+            // A picture, not a black page (19 Nov, Yassine: "loading should have an image"): the menu's still picture, darkened.
+            var tex = Resources.Load<Texture2D>("World/menu_backdrop");
+            if (tex != null)
+            {
+                var pic = UiKit.Rect("picture", root).gameObject.AddComponent<RawImage>();
+                pic.texture = tex; pic.raycastTarget = false;
+                pic.rectTransform.Fill();
+                var fit = pic.gameObject.AddComponent<AspectRatioFitter>();
+                fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                fit.aspectRatio = tex.height > 0 ? (float)tex.width / tex.height : 16f / 9f;
+                var shade = UiKit.Image("shade", root, new Color(0.02f, 0.02f, 0.04f, 0.45f));
+                shade.raycastTarget = false;
+                shade.rectTransform.Fill();
+            }
             // A soft warm glow behind the card, so the page is not a flat black.
             var glow = UiKit.Image("glow", root, new Color(0.35f, 0.22f, 0.1f, 0.18f));
             glow.sprite = UiKit.Circle;
@@ -42,7 +56,7 @@ namespace Hollowtide.UI
             var card = UiLook.Frame("card", root);
             card.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(W, H));
             UiLook.TitlePlate(card, "Hollowtide", -20, 60);
-            var words = UiLook.Label("words", card, "Loading your game", 18, UiKit.Text, TextAnchor.MiddleCenter, true);
+            words = UiLook.Label("words", card, "Loading your game", 18, UiKit.Text, TextAnchor.MiddleCenter, true);
             words.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -96), new Vector2(W - 40, 26));
             // The bar, rounded like a health bar.
             var back = UiLook.Round("bar", card, UiLook.InkDeep);
@@ -62,6 +76,8 @@ namespace Hollowtide.UI
                 d.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(Mathf.Sin(a) * 22f, Mathf.Cos(a) * 22f), new Vector2(9, 9));
                 dots[i] = d;
             }
+            stage = UiLook.Label("stage", card, "", 13, UiLook.Muted, TextAnchor.MiddleCenter);
+            stage.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -156), new Vector2(W - 40, 20));
             tip = UiLook.Label("tip", card, "", 14, UiLook.Muted, TextAnchor.MiddleCenter);
             tip.horizontalOverflow = HorizontalWrapMode.Wrap;
             tip.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 22), new Vector2(W - 60, 44));
@@ -82,8 +98,14 @@ namespace Hollowtide.UI
         }
 
         // progress 0 to 1 fills the bar; below 0 shows the turning dots instead.
-        public void Show(float progress)
+        public void Show(float progress) => Show(progress, "Loading your game", null);
+
+        // The same with its own words ("Building the world") and the stage under the bar ("terrain cells").
+        public void Show(float progress, string title, string stageWords)
         {
+            words.text = title ?? "Loading";
+            stage.text = string.IsNullOrEmpty(stageWords) ? "" : char.ToUpperInvariant(stageWords[0]) + stageWords.Substring(1);
+            spinner.anchoredPosition = new Vector2(0, string.IsNullOrEmpty(stageWords) ? -156 : -176);
             if (!root.gameObject.activeSelf || !on) tip.text = PickTip();
             on = true;
             alpha = 1f;

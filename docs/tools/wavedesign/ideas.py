@@ -272,7 +272,7 @@ def build_page():
         measured = json.loads(build.COUNTERS.read_text())
     except (OSError, ValueError):
         measured = {}
-    icon_names = set(["Enemies/" + k for k in enemies] + [d[2] for d in build.DEFS] + [d[3] for d in build.DEFS if d[3]])
+    icon_names = set(["Enemies/" + k for k in enemies] + build.def_icons())
     for i in IDEAS:
         if "/" in i[5]:
             icon_names.add(i[5])
@@ -289,8 +289,7 @@ def build_page():
                         icon_names.add(p)
     data = {
         "cards": cards, "measured": measured, "maxRing": 3,
-        "defs": [{"id": d[0], "name": d[1], "icon": d[2], "ammo": d[3], "kind": build.KIND_WORD[d[4]], "dps": round(d[5] * d[6], 1),
-                  "air": "a" in d[7], "ground": "g" in d[7], "level": d[8], "ring": d[9], "words": d[10]} for d in build.DEFS],
+        "defs": build.def_rows(),
         "icons": build.icon_cache(sorted(icon_names)),
         "svg": {k: picture(k) for k in SVG},
         "ideas": [{"group": g, "id": i, "name": n, "era": e, "tag": t, "pic": p, "line": l, "tip": tip} for g, i, n, e, t, p, l, tip in IDEAS],

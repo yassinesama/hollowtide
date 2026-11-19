@@ -185,7 +185,7 @@ body.picking .cell .place{display:inline-block;font-size:12px;padding:4px 8px;ba
   <a class="lnk" href="cast">Who is in the game</a>
   <a class="lnk" href="ideas">Ideas</a>
   <a class="lnk" href="maps">Draw a map</a>
-  <button id="reset" type="button">Back to the proposal</button>
+  <button id="reset" type="button">Back to the game waves</button>
   <button id="save" class="main" type="button">Save</button>
 </div>
 <div class="legend">
@@ -321,9 +321,9 @@ function drawGrowth() {
     "Content's map maker copies these numbers into the map; the sim plays them. Nights you add by hand come before the growing starts.</span></span></div>";
   h += '<div class="gf">';
   h += '<label class="tip" tabindex="0">more enemies each night &#215;<input type="number" step="0.05" min="1" data-g="countGrowth" value="' + g.countGrowth + '"><span class="pop">How many more enemies each night: 1.2 means 20% more, so 100 runners become 120, then 144.</span></label>';
-  h += '<label class="tip" tabindex="0">stronger each night &#215;<input type="number" step="0.05" min="1" data-g="strengthGrowth" value="' + g.strengthGrowth + '"><span class="pop">How much tougher each enemy gets each night: 1.1 means 10% more life, so a runner with 30 life has 33, then 36.</span></label>';
+  h += '<label class="tip" tabindex="0">stronger each night &#215;<input type="number" step="0.05" min="1" data-g="strengthGrowth" value="' + g.strengthGrowth + '"><span class="pop">How much tougher each enemy gets each night: 1.1 means 10% more life, so a runner with ' + D.examples.runnerHp + ' life has ' + Math.round(D.examples.runnerHp * 1.1) + ', then ' + Math.round(D.examples.runnerHp * 1.21) + '.</span></label>';
   h += '<label class="tip" tabindex="0">a boss every<input type="number" step="1" min="0" data-g="bossEveryNights" value="' + g.bossEveryNights + '">nights<span class="pop">2 means a boss every second grown night. 0 means no boss after the hand made nights.</span></label>';
-  h += '<label class="tip" tabindex="0">boss life &#215;<input type="number" step="0.05" min="1" data-g="bossHpGrowth" value="' + g.bossHpGrowth + '">each return<span class="pop">Each time a boss from the list comes back it has this much more life: 1.25 means a 2000 life ox comes back with 2500, then 3125.</span></label>';
+  h += '<label class="tip" tabindex="0">boss life &#215;<input type="number" step="0.05" min="1" data-g="bossHpGrowth" value="' + g.bossHpGrowth + '">each return<span class="pop">Each time a boss from the list comes back it has this much more life: 1.25 means a ' + D.examples.oxHp + ' life ox comes back with ' + Math.round(D.examples.oxHp * 1.25) + ', then ' + Math.round(D.examples.oxHp * 1.5625) + '.</span></label>';
   h += "</div>";
   h += '<div class="pool"><span class="small">Bosses, in turn:</span>' + g.bossPool.map(function (b, i) {
     return '<span class="pb"><span class="tip" tabindex="0" data-card="' + b.enemy + '"><img src="' + ic("Enemies/" + b.enemy) + '" alt=""></span>' + esc((CARD[b.enemy] || {name: b.enemy}).name) +
@@ -399,7 +399,7 @@ function drawGrid() {
     var unl = D.defs.filter(function (d) { return d.level <= w.fire && d.ring <= D.maxRing; }).map(function (d) { return d.icon; });
     unl = unl.filter(function (x, i) { return unl.indexOf(x) === i; }).map(function (x) { return '<img src="' + ic(x) + '" alt="">'; }).join("");
     h += dayRow(w, wi, false);
-    var why = D.why[w.night] ? '<span class="tip" tabindex="0">&#9432;<span class="pop">Proposal: ' + esc(D.why[w.night]) + "</span></span>" : "";
+    var why = "";
     h += '<div class="meta' + (w.grown ? " ghost-row" : "") + '"><div class="n"><span><span class="nm">&#9790;</span> Night ' + w.night + " " + why + "</span>" + seasonChip(w.night) + moonChip(w.night) + (last && waves.length > 1 ? '<button type="button" data-del="' + wi + '">x</button>' : "") + "</div>";
     h += '<span class="tip diff" tabindex="0"><b class="a" style="width:' + (100 * ta / maxThreat) + '%"></b><b class="b" style="width:' + (100 * tb / maxThreat) + '%"></b><span class="pop">Trouble this night, an estimate: ' + Math.round(ta + tb) + " runners worth (west " + Math.round(ta) + ", south east " + Math.round(tb) + "). One runner is 1. A kind counts its life against a runner's 30, times 1.5 if it flies, times 1.5 with a shield, plus 15% per thing it cannot be hurt by. A boss counts its strength too." + (mm > 1 ? " A moon night: everything counts " + mm + " times." : "") + "</span></span>";
     h += '<span class="dnum">' + Math.round(ta + tb) + " runners worth</span>";
@@ -455,10 +455,8 @@ function add(wi, r, k) {
 }
 
 function fromProposal() {
-  return D.proposal.map(function (p) {
-    function rows(l) { return l.map(function (x) { var o = {enemy: x[0], count: x[1]}; if (x.length > 2) o.hpScale = x[2]; return o; }); }
-    return {night: p.night, fire: p.fire, rift_a: rows(p.rift_a), rift_b: rows(p.rift_b)};
-  });
+  // No save yet: start from the waves the game plays today (content/maps/abbey.json, sent as D.proposal).
+  return JSON.parse(JSON.stringify(D.proposal)).map(function (w) { w.fire = w.fire || 2; return w; });
 }
 function load() {
   fetch("api/load").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
@@ -469,7 +467,7 @@ function load() {
     extra = {}; Object.keys(j).forEach(function (k) { if (["version", "saved", "map", "rifts", "growth", "moons", "waves"].indexOf(k) < 0) extra[k] = j[k]; });
     saved = j.saved; dirty = false; setStatus("ok", "saved " + new Date(j.saved).toLocaleString()); drawGrid();
   }).catch(function () {
-    waves = fromProposal(); dirty = false; setStatus("new", "the proposal, not saved yet"); drawGrid();
+    waves = fromProposal(); dirty = false; setStatus("new", "the waves the game plays today, not saved yet"); drawGrid();
   });
 }
 function save() {

@@ -2,11 +2,13 @@
 """Build docs/wave-designer.html, the abbey wave designer Yassine places enemy cards on (asked 16 Nov 2026).
 
 Usage: build.py [<output html>]
-Reads content/enemies.json, buildings.json, units.json, hero.json and maps/abbey.json, embeds the game's icons from
-unity/Assets/Hollowtide/UI/Resources/Icons (cropped and shrunk to 64 px with Pillow), and writes one page. serve.py serves it and
-saves what he places to content/maps/abbey-waves-design.json. The counters come from
-content/counters-page.json (shift-content, worked out from the numbers, not a fight run); pairs it lists under
-needsSim show as "not measured".
+Every value comes from content at build time, and serve.py builds on every open (19 Nov rule: content JSON is the only
+source of numbers and words). Enemies: enemies.json (their "what" and "special" sentences too). Towers, traps and walls:
+buildings.json, one row per tower and ammo, ammo names from items.json. Units: units.json. Hero: hero.json. Waves with
+no save yet: maps/abbey.json. Growth and moon calendar defaults: read as data from content/hand_maps.py (asked content
+to move them into JSON). Counters: content/counters-page.json. Icons from unity/Assets/Hollowtide/UI/Resources/Icons
+(cropped and shrunk to 64 px with Pillow). The only words made here are the plain names of damage kinds and targets.
+serve.py saves what he places to content/maps/abbey-waves-design.json.
 """
 import base64
 import io
@@ -20,87 +22,104 @@ CONTENT = ROOT / "content"
 ICONS = ROOT / "unity/Assets/Hollowtide/UI/Resources/Icons"
 COUNTERS = CONTENT / "counters-page.json"
 
-# Enemy kinds on the tray, in the order he meets them. Swimmers are left out: the abbey has no water.
-ENEMIES = ["runner", "bat", "fire_elemental", "ice_elemental", "bone_archer", "husk", "shield_husk",
-           "carrion_kite", "golem"]
-BOSSES = ["rift_ox", "ember_drake", "bone_hound", "rift_mother", "bone_dragon", "skull_colossus", "necromancer"]
-
-# Everything that can hurt an enemy. hits: g ground, a air. dmg x rate is the rules damage per second of one shot.
-DEFS = [
-    # id, name, icon, ammo icon, kind, dmg, rate, hits, level, ring, extra words
-    ("arrow_tower+wood", "Arrow tower, wood", "Buildings/arrow_tower", "Items/wood", "physical", 4, 1.0, "ga", 1, 0, ""),
-    ("arrow_tower+arrow", "Arrow tower, arrows", "Buildings/arrow_tower", "Items/arrow", "physical", 8, 1.0, "ga", 1, 0, ""),
-    ("arrow_tower+stone_arrow", "Arrow tower, stone arrows", "Buildings/arrow_tower", "Items/stone_arrow", "physical", 16, 1.0, "ga", 2, 0, ""),
-    ("arrow_tower+iron_arrow", "Arrow tower, iron arrows", "Buildings/arrow_tower", "Items/iron_arrow", "pierce", 14, 1.0, "ga", 3, 1, "goes through"),
-    ("arrow_tower+fire_arrow", "Arrow tower, fire arrows", "Buildings/arrow_tower", "Items/fire_arrow", "fire", 8, 1.0, "ga", 3, 1, "sets on fire, 3 a second for 3 s"),
-    ("volley_tower+wood", "Volley tower, wood", "Buildings/volley_tower", "Items/wood", "physical", 6, 4.8, "g", 1, 0, "12 arrows a volley on the thickest 2.5 m of a crowd, a volley every 2.5 s"),
-    ("trap:stake_trap", "Stake trap", "Buildings/stake_trap", None, "pierce", 20, 0, "g", 1, 0, "stakes on the road: 8 uses, holds each enemy 0.6 s, a big one uses 3; fire burns it, a shield husk pushes it"),
-    ("catapult+stone", "Catapult, stone", "Buildings/catapult", "Items/stone", "rock", 40, 0.2, "g", 2, 2, "hits a 2.5 m circle, far range 32 m"),
-    ("catapult+fire_pot", "Catapult, fire pot", "Buildings/catapult", "Items/fire_pot", "fire", 30, 0.2, "g", 5, 2, "fire in a 3 m circle"),
-    ("catapult+ice_pot", "Catapult, ice pot", "Buildings/catapult", "Items/ice_pot", "frost", 30, 0.2, "g", 5, 2, "freezes a 3 m circle for 2 s"),
-    ("flame_tower+coal", "Flame tower, coal", "Buildings/flame_tower", "Items/coal", "fire", 10, 1.0, "g", 3, 1, "a cone of fire, burns 4 a second"),
-    ("frost_tower+lapis", "Frost tower, lapis", "Buildings/frost_tower", "Items/lapis", "frost", 6, 1.0, "g", 4, 1, "slows to half speed for 2 s"),
-    ("frost_tower+frost_crystal", "Frost tower, frost crystal", "Buildings/frost_tower", "Items/frost_crystal", "frost", 8, 0.5, "g", 4, 1, "freezes for 2 s"),
-    ("tesla_tower+copper", "Lightning tower, copper", "Buildings/tesla_tower", "Items/copper", "lightning", 12, 1.0, "ga", 4, 2, "jumps to 3 enemies"),
-    ("ballista_mast+wood", "Ballista, wood", "Buildings/ballista_mast", "Items/wood", "physical", 25, 0.667, "a", 3, 1, "shoots flyers only"),
-    ("ballista_mast+iron", "Ballista, iron", "Buildings/ballista_mast", "Items/iron", "pierce", 40, 0.667, "a", 3, 1, "flyers only, through two"),
-    ("holy_tower+silver", "Light tower, silver", "Buildings/holy_tower", "Items/silver", "holy", 30, 0.5, "ga", 5, 3, "a 6 m pulse, mends walls"),
-    ("archer", "Archer", "Units/archer", None, "pierce", 8, 1.0, "ga", 3, 2, "made at the barracks from wood and iron"),
-    ("knight", "Knight", "Units/knight", None, "physical", 15, 0.8, "g", 3, 2, "blocks the road, made from iron and stone"),
-    ("pyromancer", "Fire mage", "Units/pyromancer", None, "fire", 6, 1.0, "g", 3, 2, "a cone of fire, made from coal"),
-    ("hero_bow", "Hero's bow", "Tech/hunters_bow", None, "pierce", 20, 1.6, "ga", 1, 0, "range 9 m"),
-    ("hero_sword", "Hero's sword", "SWORD", None, "physical", 38, 1.2, "g", 1, 0, "a 120 degree swing, staggers"),
-]
-
-
-def in_game(d):
-    """A defence stays on the pages only while content still has its tower and its ammo (17 Nov: content is taking
-    the flame, frost and holy towers, the harpoon pier, lapis, frost crystal, fire and ice pots and fire arrows out of
-    the game). Units and the hero are not buildings and always stay."""
+def read(name):
     try:
-        buildings = json.loads((CONTENT / "buildings.json").read_text())
-        items = json.loads((CONTENT / "items.json").read_text())
+        return json.loads((CONTENT / name).read_text())
     except (OSError, ValueError):
-        return True
-    if d[2].startswith("Buildings/") and d[2].split("/", 1)[1] not in buildings:
-        return False
-    if d[3] and d[3].startswith("Items/") and d[3].split("/", 1)[1] not in items:
-        return False
-    return True
+        return {}
 
 
-DEFS = [d for d in DEFS if in_game(d)]
-WALLS = [("palisade", "Wooden wall", "Buildings/palisade", 1, "600 hp, burns, 2 wood a tile"),
-         ("stone", "Stone wall", "Buildings/stone", 2, "1200 hp, does not burn"),
-         ("gate", "Gate", "Buildings/gate", 1, "600 hp, your people pass, monsters do not")]
+def tray():
+    """Enemy kinds on the tray, from content/enemies.json, in the order he meets them (ring, then life). Kinds that only
+    swim are left out: the abbey has no water. Bosses come second, in the same order."""
+    enemies = read("enemies.json")
+    order = sorted(enemies, key=lambda k: (enemies[k].get("ring", 0), enemies[k].get("hp", 0)))
+    plain = [k for k in order if not enemies[k].get("boss") and enemies[k].get("swims") != "only"]
+    return plain, [k for k in order if enemies[k].get("boss")]
+
+
+def m(v):
+    return ("%g" % v)
+
+
+def feed_words(b, f):
+    """Short plain words for one tower and ammo, every number read from buildings.json."""
+    w = ["range %s m" % m(b["range"])] if b.get("range") else []
+    if b.get("minRange"):
+        w.append("cannot hit closer than %s m" % m(b["minRange"]))
+    if b.get("volleyArrows"):
+        w.append("%d arrows a volley" % b["volleyArrows"])
+    if f.get("splashRadius"):
+        w.append("hits a %s m circle" % m(f["splashRadius"]))
+    if f.get("chain"):
+        w.append("jumps to %d enemies" % f["chain"])
+    if f.get("pierceCount"):
+        w.append("goes through %d" % f["pierceCount"])
+    elif f.get("effect") == "pierce":
+        w.append("goes through")
+    if f.get("stunSeconds"):
+        w.append("stuns %s s" % m(f["stunSeconds"]))
+    return ", ".join(w) + (". " + b["what"] if b.get("what") else "")
+
+
+def defs():
+    """Everything that can hurt an enemy, read from content at every build: one row per tower and ammo (buildings.json
+    feeds, names from items.json), the traps, the units (units.json) and the hero's bow and sword (hero.json).
+    Row: id, name, icon, ammo icon, damage kind, damage, shots a second, hits (g ground, a air), level, ring, words.
+    A volley's shots a second counts every arrow of the volley."""
+    buildings, items, units, hero = read("buildings.json"), read("items.json"), read("units.json"), read("hero.json")
+    out = []
+    for k, b in buildings.items():
+        if not isinstance(b, dict):
+            continue
+        if b.get("kind") == "tower":
+            for item, f in b.get("feeds", {}).items():
+                it = items.get(item, {})
+                hits = ("g" if b.get("hitsGround", True) else "") + ("a" if b.get("hitsAir") else "")
+                out.append(("%s+%s" % (k, item), "%s, %s" % (b["displayName"], it.get("plural", item)), "Buildings/" + k,
+                            it.get("icon", "Items/" + item), f["damageKind"], f["damage"],
+                            f["shotsPerSecond"] * b.get("volleyArrows", 1), hits,
+                            max(b.get("level", 1), it.get("level", 1)), max(b.get("ring", 0), it.get("ring", 0)), feed_words(b, f)))
+        elif b.get("kind") == "trap":
+            out.append(("trap:" + k, b["displayName"], "Buildings/" + k, None, b["damageKind"], b["damage"], 0, "g",
+                        b.get("level", 1), b.get("ring", 0), b.get("what", "")))
+    barracks = buildings.get("barracks", {})
+    for k, u in units.items():
+        w = ["range %s m" % m(u["range"])] + (["blocks the road"] if u.get("blocks") else []) + ["made at the barracks"]
+        out.append((k, u["displayName"], "Units/" + k, None, u["damageKind"], u["damage"], u["attacksPerSecond"],
+                    "g" + ("a" if u.get("hitsAir") else ""), barracks.get("level", 1), max(u.get("ring", 0), barracks.get("ring", 0)), ", ".join(w)))
+    if hero:
+        out.append(("hero_bow", "Hero's bow", "Tech/hunters_bow", None, hero["bowDamageKind"], hero["bowDamage"],
+                    hero["bowShotsPerSecond"], "ga", 1, 0, "range %s m" % m(hero["bowRange"])))
+        out.append(("hero_sword", "Hero's sword", "SWORD", None, hero["swordDamageKind"], hero["swordDamage"],
+                    hero["swordHitsPerSecond"], "g", 1, 0, "a %s degree swing, range %s m, holds the enemy %s s"
+                    % (m(hero["swordArcDegrees"]), m(hero["swordRange"]), m(hero["swordStaggerSeconds"]))))
+    return out
+
+
+def walls():
+    """The walls and gates from buildings.json walls: id, name, icon, level, words (life and content's own sentence)."""
+    return [(k, w["displayName"], "Buildings/" + k, w.get("level", 1), "%d life. %s" % (w["hp"], w.get("what", "")))
+            for k, w in read("buildings.json").get("walls", {}).items() if isinstance(w, dict) and "hp" in w]
+
 
 KIND_WORD = {"physical": "plain hits", "pierce": "piercing", "fire": "fire", "frost": "frost", "lightning": "lightning",
              "rock": "rocks", "holy": "light"}
 TARGET_WORD = {"hearthfire": "your fire", "extractor": "camps and mines", "units": "your soldiers",
                "nearest_building": "the nearest building", "tower_or_refiner": "towers and workshops"}
 
-# The proposal game design asked for (16 Nov). Counts are per rift for the whole night; the third number is hpScale for a boss.
-PROPOSAL = [
-    {"night": 0, "fire": 2, "rift_a": [["runner", 6]], "rift_b": []},
-    {"night": 1, "fire": 2, "rift_a": [["runner", 30]], "rift_b": []},
-    {"night": 2, "fire": 2, "rift_a": [["runner", 35]], "rift_b": [["runner", 35]]},
-    {"night": 3, "fire": 3, "rift_a": [["runner", 45], ["rift_ox", 1, 0.5]], "rift_b": [["runner", 45]]},
-    {"night": 4, "fire": 3, "rift_a": [["runner", 60], ["rift_ox", 1, 0.75]], "rift_b": [["runner", 60], ["ember_drake", 1, 1.0]]},
-    {"night": 5, "fire": 4, "rift_a": [["runner", 75], ["bat", 6]], "rift_b": [["runner", 75]]},
-    {"night": 6, "fire": 4, "rift_a": [["runner", 90], ["bat", 8]], "rift_b": [["runner", 90], ["bat", 8], ["shield_husk", 3]]},
-    {"night": 7, "fire": 5, "rift_a": [["runner", 110], ["bat", 10], ["shield_husk", 4]],
-     "rift_b": [["runner", 110], ["bat", 10], ["shield_husk", 4], ["carrion_kite", 3]]},
-]
-PROPOSAL_WHY = {
-    0: "A few runners from the west only, so the first night teaches the road.",
-    1: "Still west only, a real wave.",
-    2: "Rift B opens: both sides, so the hero must pick one side to hold.",
-    3: "A weak ox (half strength) breaks a wall: its charge hits 960, a wooden wall has 600.",
-    4: "A stronger ox west, the ember drake (the small dragon) south east.",
-    5: "Both sides grow. Bats come in, on one side only.",
-    6: "Bats on both sides, shield husks start south east.",
-    7: "Shield husks on both sides, carrion kites start (they steal from belts).",
-}
+def content_waves():
+    """With no save yet the page starts from the waves the game plays today: content/maps/abbey.json, one row per night."""
+    out = []
+    for n in read("maps/abbey.json").get("waves", {}).get("nights", []):
+        def rows(lst):
+            return [{k: e[k] for k in ("enemy", "count", "hpScale", "groups", "secondsApart") if k in e} for e in lst]
+        w = {"night": n["night"], "fire": n.get("fire", 2), "rift_a": rows(n.get("byRift", {}).get("rift_a", [])),
+             "rift_b": rows(n.get("byRift", {}).get("rift_b", []))}
+        if n.get("day"):
+            w["day"] = {"rift_a": rows(n["day"].get("byRift", {}).get("rift_a", [])), "rift_b": rows(n["day"].get("byRift", {}).get("rift_b", []))}
+        out.append(w)
+    return out
 
 
 # No real icon yet (16 Nov rule: "placeholder should be ?"): these show a "?" tile with their name, never another
@@ -109,11 +128,15 @@ PROPOSAL_WHY = {
 NO_ICON = {"SWORD": "Sword", "Buildings/volley_tower": "Volley", "Buildings/stake_trap": "Stakes"}   # no game icon yet: a "?" tile with the name
 
 
-# After the last hand made night the game grows the waves by itself (content's maker, hand_maps.py ABBEY_GROWTH, 16 Nov);
-# the page edits these numbers as "growth" in the save file. Same defaults as the maker.
-# Moon nights (shift-content, 16 Nov): listed nights win, otherwise a full moon every fullEvery nights and a blood moon
-# every bloodEvery, blood winning a tie. Saved in the page file as "moons".
-MOONS_DEFAULT = {"full": [4, 8], "blood": [12], "fullEvery": 4, "bloodEvery": 12}
+def maker_defaults(name):
+    """A default the wave maker uses (ABBEY_GROWTH, ABBEY_MOONS), read from content/hand_maps.py as it stands, never
+    copied here. Read as plain data, without running the file. Asked shift-content (19 Nov) to move both into JSON."""
+    import ast
+    tree = ast.parse((CONTENT / "hand_maps.py").read_text())
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == name for t in node.targets):
+            return ast.literal_eval(node.value)
+    return {}
 
 
 def moon_forms():
@@ -134,10 +157,6 @@ def day_form():
     return {"damage": f.get("damage", 0.85), "speed": f.get("speed", 0.85), "hp": f.get("hp", 1.0)}
 
 
-GROWTH_DEFAULT = {"countGrowth": 1.2, "strengthGrowth": 1.1, "bossEveryNights": 2, "bossHpGrowth": 1.25,
-                  "bossPool": [{"enemy": "rift_ox", "rift": "rift_b"}, {"enemy": "ember_drake", "rift": "rift_a"}]}
-
-
 def question_svg(name):
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="10" '
            'fill="#2a2f3a" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>'
@@ -147,8 +166,12 @@ def question_svg(name):
     return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
 
 
+ICON_MEMO = {}
+
+
 def icon_cache(names):
-    """Each icon cropped to what is drawn (many renders sit small in a big empty square), squared, 64 px, as text."""
+    """Each icon cropped to what is drawn (many renders sit small in a big empty square), squared, 64 px, as text.
+    Kept in memory per file and change time, so a page rebuilt on every open stays quick."""
     from PIL import Image
     out = {}
     for n in names:
@@ -159,22 +182,25 @@ def icon_cache(names):
         if not src.exists():
             out[n] = None
             continue
-        im = Image.open(src).convert("RGBA")
-        box = im.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox() or (0, 0, im.width, im.height)
-        im = im.crop(box)
-        side = max(im.size) + 4
-        sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-        sq.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
-        sq = sq.resize((64, 64), Image.LANCZOS)
-        buf = io.BytesIO()
-        sq.save(buf, "PNG", optimize=True)
-        out[n] = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+        key = (n, src.stat().st_mtime)
+        if key not in ICON_MEMO:
+            im = Image.open(src).convert("RGBA")
+            box = im.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox() or (0, 0, im.width, im.height)
+            im = im.crop(box)
+            side = max(im.size) + 4
+            sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+            sq.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+            sq = sq.resize((64, 64), Image.LANCZOS)
+            buf = io.BytesIO()
+            sq.save(buf, "PNG", optimize=True)
+            ICON_MEMO[key] = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+        out[n] = ICON_MEMO[key]
     return out
 
 
-def threat(e, nerf=1.0):
-    """Estimate, not measured: how much of a fight one enemy is, in runners. Runner hp is 30."""
-    t = e["hp"] / 30.0
+def threat(e, runner_hp, nerf=1.0):
+    """Estimate, not measured: how much of a fight one enemy is, in runners (its life over a runner's, from enemies.json)."""
+    t = e["hp"] / float(runner_hp)
     if e.get("flies"):
         t *= 1.5
     if e.get("shield"):
@@ -183,33 +209,32 @@ def threat(e, nerf=1.0):
     return round(t * nerf, 2)
 
 
-def enemy_card(key, e, boss):
-    special = []
-    for k, w in (("ignitesOnTouch", "sets buildings on fire"), ("freezesTowerSeconds", "freezes towers 5 s"),
-                 ("shootsOverWalls", "shoots over walls, 10 m"), ("noStagger", "cannot be pushed back"),
-                 ("climbs", "climbs cliffs")):
+def enemy_card(key, e, boss, runner_hp=None):
+    """One enemy as the pages show it. The words are content's own: its "what" and "special" sentences from
+    enemies.json; the short lines after them only name fields content has, with content's numbers."""
+    if runner_hp is None:
+        runner_hp = read("enemies.json").get("runner", {}).get("hp", 30)
+    special = [x for x in (e.get("what"), e.get("special")) if x]
+    for k, w in (("ignitesOnTouch", "sets buildings on fire"), ("noStagger", "cannot be pushed back"), ("climbs", "climbs cliffs"),
+                 ("shootsOverWalls", "shoots over walls"), ("ethereal", "a spirit: most weapons pass through")):
         if e.get(k):
             special.append(w)
-    if e.get("shield"):
-        special.append("a shield in front blocks plain and piercing hits")
+    if e.get("freezesTowerSeconds"):
+        special.append("freezes towers %s s" % m(e["freezesTowerSeconds"]))
     if e.get("chargeDamage"):
-        special.append("charges for %d damage, breaks a wooden wall (600)" % e["chargeDamage"])
+        special.append("charges for %d damage" % e["chargeDamage"])
     if e.get("breathEverySeconds"):
-        special.append("breathes fire every %d s, %d tiles" % (e["breathEverySeconds"], e["breathTiles"]))
+        special.append("breathes fire every %s s, %s tiles" % (m(e["breathEverySeconds"]), m(e.get("breathTiles", 0))))
     if e.get("dives"):
         special.append("dives on belts and steals %d items" % e["dives"]["takesItems"])
     if e.get("spawns"):
-        special.append("makes a runner every %g s" % e["spawns"]["everySeconds"])
+        special.append("makes a %s every %s s" % (e["spawns"].get("enemy", "runner").replace("_", " "), m(e["spawns"]["everySeconds"])))
     if e.get("onDeath"):
-        special.append("drops %d runners when it dies" % e["onDeath"]["count"])
-    if e.get("leapsWallLevel"):
-        special.append("jumps over wooden walls, hunts soldiers")
+        special.append("drops %d %s when it dies" % (e["onDeath"]["count"], str(e["onDeath"].get("enemy", "runner")).replace("_", " ")))
     if e.get("smashEverySeconds"):
-        special.append("smashes %d every %d s, only towers hurt it" % (e["smashDamage"], e["smashEverySeconds"]))
+        special.append("smashes %d every %s s" % (e["smashDamage"], m(e["smashEverySeconds"])))
     if e.get("summonEverySeconds"):
-        special.append("raises the dead, calls a boss every 60 s, the night lasts until it dies")
-    if e.get("ethereal"):
-        special.append("a spirit: most weapons pass through")
+        special.append("calls a boss every %s s" % m(e["summonEverySeconds"]))
     return {
         "key": key, "name": e["displayName"], "boss": boss, "hp": e["hp"], "speed": e["speed"],
         "dmg": e.get("damage", 0), "aps": e.get("attacksPerSecond", 0), "flies": bool(e.get("flies")),
@@ -218,8 +243,18 @@ def enemy_card(key, e, boss):
         "immune": [KIND_WORD.get(k, k) for k in e.get("immune", [])],
         "weak": {KIND_WORD.get(k, k): v for k, v in e.get("weakTo", {}).items()},
         "resist": {KIND_WORD.get(k, k): v for k, v in e.get("resist", {}).items()},
-        "special": special, "threat": threat(e),
+        "special": special, "threat": threat(e, runner_hp),
     }
+
+
+def def_rows():
+    """The defence rows as the pages read them (wave designer, cast, ideas), built from content at every call."""
+    return [{"id": d[0], "name": d[1], "icon": d[2], "ammo": d[3], "kind": KIND_WORD.get(d[4], d[4]), "dps": round(d[5] * d[6], 1),
+             "air": "a" in d[7], "ground": "g" in d[7], "level": d[8], "ring": d[9], "words": d[10]} for d in defs()]
+
+
+def def_icons():
+    return [d["icon"] for d in def_rows()] + [d["ammo"] for d in def_rows() if d["ammo"]]
 
 
 def with_common(page):
@@ -229,28 +264,31 @@ def with_common(page):
 
 
 def build():
-    enemies = json.loads((CONTENT / "enemies.json").read_text())
-    abbey = json.loads((CONTENT / "maps/abbey.json").read_text())
-    cards = [enemy_card(k, enemies[k], False) for k in ENEMIES if k in enemies]
-    cards += [enemy_card(k, enemies[k], True) for k in BOSSES if k in enemies]
-    measured = json.loads(COUNTERS.read_text()) if COUNTERS.exists() else {}
+    """The wave designer page, read fresh from content every time (serve.py calls this on every open)."""
+    enemies = read("enemies.json")
+    abbey = read("maps/abbey.json")
+    runner_hp = enemies.get("runner", {}).get("hp", 30)
+    plain, bosses = tray()
+    cards = [enemy_card(k, enemies[k], False, runner_hp) for k in plain] + [enemy_card(k, enemies[k], True, runner_hp) for k in bosses]
+    measured = read("counters-page.json")
     names = {c["key"] for c in cards}
-    ids = {i for m in measured.values() for i in m.get("best", []) + m.get("worst", [])}
+    ids = {i for mm in measured.values() if isinstance(mm, dict) for i in mm.get("best", []) + mm.get("worst", [])}
     extra = [i.split("+") for i in ids if "+" in i]
-    icon_names = (["Enemies/" + k for k in names] + [d[2] for d in DEFS] + [d[3] for d in DEFS if d[3]] + [w[2] for w in WALLS]
+    wl = walls()
+    icon_names = (["Enemies/" + k for k in names] + def_icons() + [w[2] for w in wl]
                   + ["Buildings/" + t for t, _ in extra] + ["Items/" + a for _, a in extra])
     icons = icon_cache(sorted(set(icon_names)))
     data = {
-        "cards": cards,
-        "defs": [{"id": d[0], "name": d[1], "icon": d[2], "ammo": d[3], "kind": KIND_WORD[d[4]], "dps": round(d[5] * d[6], 1),
-                  "air": "a" in d[7], "ground": "g" in d[7], "level": d[8], "ring": d[9], "words": d[10]} for d in DEFS],
-        "walls": [{"id": w[0], "name": w[1], "icon": w[2], "level": w[3], "words": w[4]} for w in WALLS],
+        "cards": cards, "defs": def_rows(),
+        "walls": [{"id": w[0], "name": w[1], "icon": w[2], "level": w[3], "words": w[4]} for w in wl],
         "icons": icons, "measured": measured, "maxRing": abbey.get("maxRing", 3),
-        "proposal": PROPOSAL, "why": PROPOSAL_WHY, "seasons": json.loads((CONTENT / "seasons.json").read_text()),
-        "growthDefault": GROWTH_DEFAULT, "moonsDefault": MOONS_DEFAULT, "moonForms": moon_forms(), "dayForm": day_form(),
-        # When each rift first sends enemies: abbey.json's opensNight (18 Nov: the west sleeps until night 10, the south opens on 0).
+        "proposal": content_waves(), "seasons": read("seasons.json"),
+        "growthDefault": maker_defaults("ABBEY_GROWTH"), "moonsDefault": maker_defaults("ABBEY_MOONS"),
+        "moonForms": moon_forms(), "dayForm": day_form(),
+        "examples": {"runnerHp": runner_hp, "oxHp": enemies.get("rift_ox", {}).get("hp")},
+        # When each rift first sends enemies: abbey.json's opensNight.
         "rifts": [{"id": r["id"], "name": "Rift " + r["id"][-1].upper(), "where": "west" if r["id"] == "rift_a" else "south east",
-                   "opens": r.get("opensNight", 0)} for r in abbey["rifts"]],
+                   "opens": r.get("opensNight", 0)} for r in abbey.get("rifts", [])],
     }
     page = with_common((HERE / "page.html").read_text())
     page = page.replace("/*DATA*/", json.dumps(data, separators=(",", ":")))

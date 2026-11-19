@@ -7,7 +7,7 @@ Second page: the cast at /cast (cast.py), rebuilt on every open so new pictures 
 pictures are served from unity/Logs/cast at /cast-img/<file>. A character picture is a whole game screen with the
 character in the middle, so it is served cut to the 600 by 600 square in the middle (no menus, the character fills
 the card); all-together.png, together-N.png and any picture asked at s=900 are served whole.
-Rebuilds docs/wave-designer.html on start, then serves it. GET /api/load returns content/maps/abbey-waves-design.json
+Every page is rebuilt from content on every open, so a change in content shows on a reload. GET /api/load returns content/maps/abbey-waves-design.json
 (404 until the first save, and the page then shows the proposal); POST /api/save checks the shape and writes that file,
 keeping the previous one as live/abbey-waves-design.prev.json (outside content/, which the build copies into the game), then runs shift-content's abbey map maker (MAKER) so
 content/maps/abbey.json is rebuilt at once; the reply says whether the rebuild worked, with the maker's last error line
@@ -131,7 +131,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         path, _, query = self.path.partition("?")
         if path in ("/", "/index.html", "/wave-designer.html"):
-            self.send(200, PAGE.read_bytes(), "text/html")
+            # Built fresh from content on every open (19 Nov rule: content JSON is the only source of values).
+            try:
+                page = build.build()
+                PAGE.write_text(page)
+            except Exception as e:
+                log("wave page failed: %r" % e)
+                self.send(500, "<p style='font:16px sans-serif'>The wave designer could not be built: %s</p>" % e, "text/html")
+                return
+            self.send(200, page, "text/html")
         elif path in ("/cast", "/cast.html"):
             try:
                 page = cast.build_page()

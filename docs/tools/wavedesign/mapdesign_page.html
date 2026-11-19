@@ -74,7 +74,7 @@ canvas{display:block;width:100%;max-width:1080px;height:auto;border-radius:8px;t
 <div class="wrap">
  <div class="tools">
   <div class="brushes" id="brushes"></div>
-  <div><span class="tip" tabindex="0">Brush size<span class="pop">How many tiles wide the brush paints. 1 tile is 1 metre; the base is 6 by 6 tiles.</span></span></div>
+  <div><span class="tip" tabindex="0">Brush size<span class="pop">How many tiles wide the brush paints. 1 tile is 1 metre; the base is <span id="baseSize"></span> tiles.</span></span></div>
   <div class="sizes" id="sizes"></div>
   <div class="row2"><button id="undo">Undo</button></div>
   <div class="legend" id="legend"></div>
@@ -99,13 +99,14 @@ var BRUSHES = [
  {k: "i", name: "Iron", col: "#b0603a", tip: "An iron ore spot. One patch of touching tiles is one mine, bigger with more tiles."},
  {k: "c", name: "Coal", col: "#2b2b30", tip: "A coal spot. One patch of touching tiles is one mine, bigger with more tiles."},
  {k: "u", name: "Copper", col: "#d08a4a", tip: "A copper spot. One patch of touching tiles is one mine, bigger with more tiles."},
- {k: "base", name: "Base", col: "#facc15", tip: "Your fire and camp, 6 by 6 tiles. There is one: a click moves it."},
+ {k: "base", name: "Base", col: "#facc15", tip: "Your fire and camp, " + D.baseTiles + " by " + D.baseTiles + " tiles. There is one: a click moves it."},
  {k: "rift", name: "Rift", col: "#a855f7", tip: "Where enemies come from, with dead soil round it where nothing can be built. A click adds one; a click on a rift removes it."},
  {k: "erase", name: "Erase", col: "#3d5c36", tip: "Back to flat ground. A click on a rift removes the rift."}
 ];
 var ROAD_COLS = ["#f472b6", "#38bdf8", "#facc15", "#4ade80", "#fb923c", "#e879f9"];
 var DEAD_COL = "rgba(120,60,140,0.38)";
-var REACH = 3, WOOD_REACH = 25;
+var REACH = 3, WOOD_REACH = 25;   // yardsticks for the road and wood counts on this page, not game values
+document.addEventListener("DOMContentLoaded", function () { var e = document.getElementById("baseSize"); if (e) e.textContent = D.baseTiles + " by " + D.baseTiles; });
 var colOf = {};
 BRUSHES.forEach(function (b) { if (b.k.length === 1) colOf[b.k] = b.col; });
 
@@ -154,9 +155,9 @@ document.getElementById("sizes").addEventListener("click", function (e) {
 // Tiles: index i = r * W + c; row 0 is the north edge. A tile's centre is x = -W/2 + c + 0.5, y = H/2 - r - 0.5.
 function posOf(c, r) { return [-W / 2 + c + 0.5, H / 2 - r - 0.5]; }
 function tileOf(p) { return [Math.floor(p[0] + W / 2), Math.floor(H / 2 - p[1])]; }
-function baseTiles() {   // the 6 by 6 square round the base's centre (a tile corner)
- var cx = Math.round(base[0] + W / 2), ry = Math.round(H / 2 - base[1]), out = [];
- for (var r = ry - 3; r < ry + 3; r++) for (var c = cx - 3; c < cx + 3; c++) if (c >= 0 && r >= 0 && c < W && r < H) out.push(r * W + c);
+function baseTiles() {   // the square round the base's centre (a tile corner), as wide as the hearthfire's tiles in buildings.json
+ var cx = Math.round(base[0] + W / 2), ry = Math.round(H / 2 - base[1]), half = D.baseTiles / 2, out = [];
+ for (var r = ry - half; r < ry + half; r++) for (var c = cx - half; c < cx + half; c++) if (c >= 0 && r >= 0 && c < W && r < H) out.push(r * W + c);
  return out;
 }
 

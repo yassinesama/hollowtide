@@ -18,8 +18,12 @@ import build  # noqa: E402
 
 ROOT = build.ROOT
 SHOTS = ROOT / "unity/Logs/cast"
-OURS = [("hero_bow", "Hero with the bow"), ("hero_sword", "Hero with the sword"), ("archer", "Archer"), ("knight", "Knight"),
-        ("pyromancer", "Fire mage")]
+
+
+def ours():
+    """Your side: the hero with each weapon, then every unit in content/units.json under its own name."""
+    units = build.read("units.json")
+    return [("hero_bow", "Hero with the bow"), ("hero_sword", "Hero with the sword")] + [(k, u["displayName"]) for k, u in units.items()]
 POSES = ("stand", "walk", "attack")
 # Problems seen by eye in the pictures that world's measuring does not catch (game design, 16 Nov). Remove a line when
 # world's cast.json reports it in "off" or the picture is fixed.
@@ -96,6 +100,7 @@ def build_page():
     cards = [build.enemy_card(k, e, bool(e.get("boss"))) for k, e in enemies.items()]
     measured = read(build.COUNTERS)
     people = []
+    OURS = ours()
     for kind, name in [(k, enemies[k]["displayName"]) for k in enemies] + OURS:
         warn, words = world_notes(world.get(kind))
         said = " ".join(map(str, (world.get(kind) or {}).get("off") or [])).lower()
@@ -111,13 +116,12 @@ def build_page():
                        "shots": sh, "sends": where if isinstance(where, dict) else None,
                        "noAttack": kind in world and not sh["attack"], "onlyIn": [m for m in sent_world if m not in MAP_WORD],
                        "notes": notes.get(kind, {}), "warn": warn, "world": words, "seen": kind in world})
-    icon_names = (["Enemies/" + k for k in enemies] + [d[2] for d in build.DEFS] + [d[3] for d in build.DEFS if d[3]]
+    icon_names = (["Enemies/" + k for k in enemies] + build.def_icons()
                   + ["Buildings/" + i.split("+")[0] for m in measured.values() if isinstance(m, dict) for i in m.get("best", []) + m.get("worst", []) if "+" in i]
                   + ["Items/" + i.split("+")[1] for m in measured.values() if isinstance(m, dict) for i in m.get("best", []) + m.get("worst", []) if "+" in i])
     data = {
         "cards": cards, "people": people, "measured": measured, "maxRing": 3, "mapWord": MAP_WORD,
-        "defs": [{"id": d[0], "name": d[1], "icon": d[2], "ammo": d[3], "kind": build.KIND_WORD[d[4]], "dps": round(d[5] * d[6], 1),
-                  "air": "a" in d[7], "ground": "g" in d[7], "level": d[8], "ring": d[9], "words": d[10]} for d in build.DEFS],
+        "defs": build.def_rows(),
         "icons": build.icon_cache(sorted(set(icon_names))),
         "group": ["cast-img/%s" % f.name for f in sorted(SHOTS.glob("together-*.png"))]
                  or (["cast-img/all-together.png"] if (SHOTS / "all-together.png").exists() else []),

@@ -153,7 +153,8 @@ def build_map(name):
 
 def build_page():
     enemies = json.loads((CONTENT / "enemies.json").read_text())
-    data = {"runnerSpeed": enemies["runner"]["speed"], "batSpeed": enemies["bat"]["speed"], "legend": LEGEND,
+    base = json.loads((CONTENT / "buildings.json").read_text()).get("hearthfire", {}).get("tiles", 6)
+    data = {"runnerSpeed": enemies["runner"]["speed"], "batSpeed": enemies["bat"]["speed"], "legend": LEGEND, "baseTiles": base,
             "maps": sorted(p.stem for p in (CONTENT / "maps").glob("*.json") if not p.stem.endswith("-design"))}
     page = (HERE / "mapdesign_page.html").read_text().replace("/*DATA*/", json.dumps(data, separators=(",", ":")))
     for bad in ("\u2014", "\u2013"):

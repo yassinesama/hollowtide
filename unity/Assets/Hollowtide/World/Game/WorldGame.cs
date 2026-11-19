@@ -318,7 +318,7 @@ namespace Hollowtide.World
                 case 25: crowd.Show(prev, cur, a, view2); break;
                 case 26: if (bossLook != null) { bossLook.WallsFrom = cur; bossLook.WallNames = runner.Sim.WallNames; }   // the flame crash on stone (rules 35)
                     bossLook?.Show(prev, cur, a); break;
-                case 27: creatures?.Show(prev, cur, a); ShowRams(prev, cur, a); break;
+                case 27: creatures?.Show(prev, cur, a); ShowRams(prev, cur, a); ShowExploders(prev, cur, a); break;
                 case 28: units.Show(prev, cur, a); break;
                 case 29: shots.Show(cur, a, view2); break;
                 case 30: bars.Show(prev, cur, a, view2, rig.Cam); break;
@@ -1831,6 +1831,8 @@ namespace Hollowtide.World
                 "ice_elemental" => CrowdRenderer.Bake("Characters/Skeleton_Mage", skel, new Color(0.5f, 0.75f, 1f), new Color(0.08f, 0.2f, 0.45f), Clips.WalkA, Clips.Spellcast, die, s),
                 "ghost" => CrowdRenderer.Bake("Characters/Skeleton_Rogue", skel, new Color(0.8f, 0.95f, 1f), new Color(0.2f, 0.25f, 0.3f), Clips.IdleB, atk, die, s, 0.3f),
                 "bat" => CrowdRenderer.Bake("Characters/Skeleton_Rogue", skel, new Color(0.45f, 0.35f, 0.6f), Color.black, Clips.RunC, atk, die, s * 0.6f, 2.2f),
+                // 19 Nov (feel b11895b2, Yassine: the exploder runs on the ground): the bat's body, on the ground; its TNT is WorldGame.Exploder.
+                "exploder" => CrowdRenderer.Bake("Characters/Skeleton_Rogue", skel, new Color(0.45f, 0.35f, 0.6f), Color.black, Clips.RunC, atk, die, s * 0.6f),
                 "golem" => CrowdRenderer.Bake("Characters/Skeleton_Warrior", skel, new Color(0.6f, 0.58f, 0.55f), Color.black, Clips.WalkSkeleton, atk, die, s * 1.8f),
                 "rift_mother" => CrowdRenderer.Bake("Characters/Skeleton_Warrior", skel, new Color(0.75f, 0.35f, 0.75f), new Color(0.2f, 0.02f, 0.2f), Clips.WalkSkeleton, atk, die, s * 2.3f),
                 // The bosses, until content's models come: the golem three times as big.
@@ -2122,9 +2124,14 @@ namespace Hollowtide.World
             var daySun = new Color(1f, 0.95f, 0.85f);
             var duskSun = new Color(1f, 0.6f, 0.35f);
             var nightSun = new Color(0.45f, 0.55f, 1f);
+            // 19 Nov (sim rules 56, design): on a full moon night (from dusk) the night light is colder and brighter; a blood moon's red.
+            fullMoon = Mathf.MoveTowards(fullMoon, (s.Moon == 2 || s.Moon == 3) && s.Phase != 0 ? 1f : 0f, dt / 3f);
+            if (s.Moon == 3) bloodMoon = true; else if (s.Moon == 2) bloodMoon = false;
+            nightSun = Color.Lerp(nightSun, bloodMoon ? new Color(1f, 0.5f, 0.45f) : new Color(0.75f, 0.85f, 1.15f), fullMoon);
             var sunCol = Color.Lerp(Color.Lerp(nightSun, daySun, dayness), duskSun, duskness * 0.8f);
             sun.color = sunCol;
-            sun.intensity = Mathf.Lerp(0.95f, 1.3f, dayness);   // 11 Nov: night is a cool colour mood, not darkness (was 0.75)
+            sun.intensity = Mathf.Lerp(0.95f, 1.3f, dayness) + 0.25f * fullMoon * (1f - dayness);   // 11 Nov: night is a cool colour mood, not darkness (was 0.75)
+            ShowMoon();
             // 18 Nov (Yassine: the sun moves across the sky): by the sim's own clock (pause and speed follow), how far into the day or
             // dusk we are: the sun rises in the east (warm, low), climbs to noon, sinks west, and dusk is its sunset, never under 14
             // degrees so buildings stay readable; the night keeps the cool moon from the north. Its shadows turn and lengthen with it.

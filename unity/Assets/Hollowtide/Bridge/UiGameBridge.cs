@@ -590,7 +590,28 @@ namespace Hollowtide.Bridge
         // Cancel or Escape on the panel: the replay stops, the menu stays, the save is kept as it was (never written, never dropped).
         public void CancelLoad() => SaveResume.Cancel();
         // True when the last Continue ended by CancelLoad (its done is then called with the menu still up).
-        public bool LoadCancelled => SaveResume.Cancelled;
+        public bool LoadCancelled => SaveResume.Cancelled || continueRefusedNow;
+        bool continueRefusedNow;
+
+        // 19 Nov (design and ui's IUiGame.SaveCannotLoad): null when the saved game loads in this build, else one plain line for the
+        // start menu, which greys Continue and offers New game. Probed once per save on a thread (about a second), null until known.
+        public string SaveCannotLoad
+        {
+            get
+            {
+                var save = Saved;
+                if (save == null) return null;
+                if (!ReferenceEquals(probedSave, save))
+                {
+                    probedSave = save; probeAnswer = null; probeDone = false;
+                    var content = ContentSource.LoadAll();
+                    System.Threading.ThreadPool.QueueUserWorkItem(_ => { var why = SaveResume.ProbeWhyNot(save, content); if (ReferenceEquals(probedSave, save)) { probeAnswer = why; probeDone = true; } });
+                }
+                if (!probeDone || probeAnswer == null) return null;
+                return $"Saved game{(save.Night > 0 ? ", night " + save.Night : "")}: {probeAnswer}, cannot be continued in this one";
+            }
+        }
+        SaveSlot.Found probedSave; volatile string probeAnswer; volatile bool probeDone;
         Action continueDone;
 
         // Continue: the save replays off the main thread (SaveResume) while the menu shows LoadProgress; done comes
@@ -613,10 +634,13 @@ namespace Hollowtide.Bridge
             if (SaveResume.Cancelled) { done(); return; }   // stopped by the player: done with LoadCancelled true, the menu stays, the save kept
             if (!SaveResume.Ready)
             {
-                Debug.Log($"save: deleted, it did not resume: {SaveResume.Error ?? "no reason given"}");
-                resumeRefused = $"Your saved game (night {Saved?.Night}) was made by an older version of the game and cannot be continued in this one, so a new game has started.";
-                SaveSlot.Held = false; SaveSlot.Clear(); Saved = null;
-                StartGame("play", done);
+                // 19 Nov (design: nothing is deleted by trying): the save is kept and the menu stays, saying why; the old slot is only
+                // replaced when he starts and saves a new game.
+                Debug.Log($"save: kept, it did not resume here: {SaveResume.Error ?? "no reason given"}");
+                resumeRefused = $"Your saved game (night {Saved?.Night}) was made by an older version of the game and cannot be continued in this one. Start a new game.";
+                continueRefusedNow = true;
+                done();
+                continueRefusedNow = false;
                 return;
             }
             TutorialRun = false; TestMapRun = false;

@@ -118,6 +118,8 @@ namespace Hollowtide.World
                 "dome" => DomeScene(),
                 "pile" => PileScene(),
                 "ram" => RamScene(),
+                "exploder" => ExploderScene(),
+                "fullmoon" => FullMoonScene(),
                 "resumecover" => ResumeCoverScene(),
                 "hisgate" => HisGateScene(),
                 "gatelevels" => GateLevelsScene(),
@@ -5555,6 +5557,21 @@ namespace Hollowtide.World
             // design (content dd2e349f gained a monster row): say exactly what Continue does with his save on this content.
             Debug.Log($"parade {scene}: his save {(UiGameBridge.Saved == null ? "is NOT offered by the menu (no Continue button)" : $"is offered: {UiGameBridge.Saved.MapName} night {UiGameBridge.Saved.Night}, tick {UiGameBridge.Saved.EndTick}")}");
             if (UiGameBridge.Saved == null) { Check("the save is offered", false, "not offered: the menu shows no Continue for it"); yield break; }
+            // design: an unloadable save shows the greyed line before any press, and a press deletes nothing.
+            string cannot = null;
+            for (float tp = Time.realtimeSinceStartup; cannot == null && Time.realtimeSinceStartup - tp < 6f; ) { cannot = ui.SaveCannotLoad; yield return null; }
+            Debug.Log($"parade {scene}: the menu's line for it: {cannot ?? "none (it loads)"}");
+            if (cannot != null)
+            {
+                bool back = false;
+                ui.ContinueSave(() => back = true);
+                for (float tq = Time.realtimeSinceStartup; !back && Time.realtimeSinceStartup - tq < 60f; ) yield return null;
+                bool kept = System.IO.File.Exists(dst) && System.IO.File.Exists(dst + ".state") && UiGameBridge.Saved != null;
+                Check("an unloadable save: the menu says why before any press, and a press deletes nothing", back && kept && ui.LoadCancelled == false,
+                      $"line \"{cannot}\"; Continue {(back ? "came back" : "never came back")}, save {(kept ? "kept" : "DELETED")}; told: {ui.ResumeMismatch ?? "nothing"}");
+                SaveSlot.Held = true;
+                yield break;
+            }
             bool revealed = false;
             int leaks = 0, framesBefore = UiGameBridge.WorldFrames, shots = 0, runBefore = runner.RunNumber;
             ui.ContinueSave(() => revealed = true);
@@ -5576,6 +5593,75 @@ namespace Hollowtide.World
             Check("Continue loads his save by its state, no error", SaveResume.Ready && SaveResume.Error == null, $"{SaveResume.Way ?? "nothing"}{(SaveResume.Error != null ? ": " + SaveResume.Error : "")}");
             Check("resuming: no world frame shows before the state is caught up", revealed && leaks == 0 && UiGameBridge.ResumeFramesHidden >= 4,
                   $"{(revealed ? "revealed" : "never revealed")} after {Time.realtimeSinceStartup - t0:F1} s; {UiGameBridge.ResumeFramesHidden} frames drawn under the screen, {leaks} drawn uncovered before the reveal");
+        }
+
+        // 19 Nov (sim rules 54, feel b11895b2): exploders running at a palisade on flat ground; pictured running (TNT on the body), at
+        // the fuse (the laugh) and at the blast; fuses and blasts counted from the game's events.
+        IEnumerator ExploderScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/exploder" : "../../../../Logs/exploder");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            Send(new DebugGive { item = "wood", count = 900 }, "wood");
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            string wallWhy = null;
+            ui.Send(new PlaceWall { kind = "palisade", from = new Vector2(hx - 6f, hy - 8f), to = new Vector2(hx + 6f, hy - 8f) }, r => wallWhy = r.ok ? "ok" : r.reason);
+            yield return new WaitForSeconds(4f);
+            int fuses = WorldGame.ExploderFuses, blasts = WorldGame.ExploderBlasts;
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 11f), 12f); }
+            Spawn("exploder", hx - 1f, hy - 20f, 3, 1f);
+            yield return WaitFor(() => WorldGame.Current.ExplodersDrawn > 0, 5f);
+            yield return new WaitForSeconds(1.5f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-running-with-its-tnt.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            yield return WaitFor(() => WorldGame.ExploderFuses > fuses, 30f);
+            yield return new WaitForSeconds(0.3f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-the-laugh.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            yield return WaitFor(() => WorldGame.ExploderBlasts > blasts, 5f);
+            yield return new WaitForSeconds(0.1f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-the-blast.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            yield return new WaitForSeconds(5f);
+            Check("exploders run with their TNT, laugh at the wall and blow up", wallWhy == "ok" && WorldGame.ExploderFuses > fuses && WorldGame.ExploderBlasts > blasts,
+                  $"wall {wallWhy ?? "no answer"}; {WorldGame.ExploderFuses - fuses} fuses lit, {WorldGame.ExploderBlasts - blasts} blasts");
+        }
+
+        // 19 Nov (sim rules 56): a full moon night: dusk set before the abbey's first full moon night, the moon rising and the night
+        // light pictured, the FullMoonRose event counted (its howl plays from it, muted here).
+        IEnumerator FullMoonScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/fullmoon" : "../../../../Logs/fullmoon");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            int rose = 0;
+            void OnSeen(int type, int id, float amount) { if (type == 146) rose++; }
+            WorldGame.EventSeen += OnSeen;
+            // The abbey's full moons are nights 4 and 8: skip to day 4's dusk.
+            for (int i = 0; i < 3 && Cur.Day < 4; i++) { Send(new DebugSkipNight(), "skip"); yield return new WaitForSeconds(1.5f); }
+            Send(new DebugSetPhase { phase = "Dusk" }, "dusk");
+            yield return WaitFor(() => rose > 0 || Cur.Moon == 2, 10f);
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY), 40f); }
+            yield return new WaitForSeconds(4f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-full-moon-at-dusk.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            Spawn("runner", Cur.HearthX + 4f, Cur.HearthY - 12f, 6, 1f);
+            yield return new WaitForSeconds(4f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-full-moon-night.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            WorldGame.EventSeen -= OnSeen;
+            Check("a full moon rises at dusk and lights the night", Cur.Moon == 2 && WorldGame.Current.MoonShown > 0.5f,
+                  $"day {Cur.Day}, moon {Cur.Moon}, FullMoonRose seen {rose} times, moon drawn {WorldGame.Current.MoonShown:F2}");
         }
 
         // 19 Nov (feel 3373f910): the ram carrier walking at a stone wall on flat ground: its walk, the step back of its wind up and
@@ -5617,8 +5703,8 @@ namespace Hollowtide.World
             yield return new WaitForEndOfFrame(); yield return null;
             yield return new WaitForSeconds(6f);
             WorldGame.EventSeen -= OnSeen;
-            Check("the ram carrier walks, winds up and lands its head on the wall", wallWhy == "ok" && WorldGame.Current.RamsDrawn > 0 && windups > 0 && WorldGame.RamBlowsLanded > landedBefore,
-                  $"wall {wallWhy ?? "no answer"}; drawn {WorldGame.Current.RamsDrawn}; {windups} wind ups, {WorldGame.RamBlowsLanded - landedBefore} blows landed");
+            Check("the ram carrier walks, winds up and lands its head on the wall", wallWhy == "ok" && WorldGame.Current.RamsDrawn > 0 && windups > 0 && WorldGame.RamBlowsLanded > landedBefore && Mathf.Abs(WorldGame.RamFaceGap) < 0.5f,
+                  $"wall {wallWhy ?? "no answer"}; drawn {WorldGame.Current.RamsDrawn}; {windups} wind ups, {WorldGame.RamBlowsLanded - landedBefore} blows landed, the iron face {WorldGame.RamFaceGap:F2} m from the wall face at contact");
         }
 
         // 19 Nov (sim rules 51): runners heaped against a palisade, climbing each other and dropping over the top. A wall across the
@@ -5651,11 +5737,11 @@ namespace Hollowtide.World
             // design: from the front (low, facing the wall) and from above.
             if (rig != null)
             {
-                rig.Yaw = 180f; rig.Jump(WorldKit.ToWorld(hx, hy - 8f), 9f);
+                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 9f), 8f);   // from the attackers' side, close (yaw 180 at 00:57 looked off the map)
                 for (int f = 0; f < 10; f++) yield return null;
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-pile-from-the-front.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
-                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 8f), 22f);
+                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 8f), 30f);
                 for (int f = 0; f < 10; f++) yield return null;
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-pile-from-above.png"));
                 yield return new WaitForEndOfFrame(); yield return null;

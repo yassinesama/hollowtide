@@ -82,6 +82,28 @@ namespace Hollowtide.Bridge
             }
         }
 
+        // 19 Nov (design: the menu must know before any press whether the save can load): the same refusal Continue would meet, tried
+        // once on a thread at menu time with the save's own state: null when it loads (or when a replay may stand in, a save of this
+        // version), else the plain reason. Nothing is written or deleted.
+        public static string ProbeWhyNot(SaveSlot.Found save, IReadOnlyDictionary<string, string> content)
+        {
+            try
+            {
+                var files = new Dictionary<string, string>();
+                foreach (var name in ContentSet.FileNames) if (content.TryGetValue(name, out var t)) files[name] = t;
+                if (!content.TryGetValue(save.MapName, out var mapText)) return "its map is not in this version";
+                var l = CommandLog.Read(save.Text.Split('\n'));
+                if (l.Problems.Count > 0) return "it cannot be read";
+                var opts = new SimOptions { MaxRing = l.Ring, Profile = "desktop", Tutorial = l.Tutorial, CrowdSpacingScale = RealSim.CrowdSpacing };
+                var st = SaveSlot.ReadState();
+                if (save.Other == null) return null;   // this version: a replay can always stand in
+                if (st == null || st.Seed != l.Seed) return "made by an older version, and it has no saved state this one can read";
+                G.Sim.ResumeState(MapData.FromJson(mapText, save.MapName), ContentSet.FromJson(files), st.Bytes, opts);
+                return null;
+            }
+            catch (Exception e) { UnityEngine.Debug.Log("save: probe says it cannot load: " + e.Message); return "made by an older version"; }
+        }
+
         // The state when this build takes it and it belongs to this log, else a fresh game from tick 0.
         static void Start()
         {

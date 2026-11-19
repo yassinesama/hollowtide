@@ -16,7 +16,7 @@ namespace Hollowtide.World
         public int PilesShown => piles.Count;
         public static int PileBodiesLifted;   // bodies drawn lifted on a pile, for checks
         public static float PileHighest;      // the highest body drawn on a pile, metres above the ground (checks)
-        const float PileReach = 2.8f, PileTop = 2.1f, PileForget = 4f, PileSpread = 1.4f;
+        const float PileReach = 5.5f, PileTop = 2.3f, PileForget = 4f, PileSpread = 2.6f;   // 00:57 run: the queue past 2.8 m still read as a file
 
         void PileEvent(RenderSnapshot cur, WorldEvent e)
         {
@@ -75,9 +75,9 @@ namespace Hollowtide.World
                 float h1 = Hash01(slot), h2 = Hash01(slot * 7 + 3);
                 // Several wide along the wall, wider low down; pressed against the face up high.
                 float side = (h1 * 2f - 1f) * PileSpread * (0.55f + 0.45f * (1f - k)) - along * 0.5f;
-                float press = -0.45f * k * k;
+                float press = -outward * 0.45f * k;   // the queue drawn squeezed toward the wall
                 float scramble = Mathf.Sin(Time.time * 10f + slot * 1.9f);
-                float height = PileTop * Mathf.Pow(k, 1.25f) + 0.1f * k * Mathf.Max(0f, scramble);
+                float height = PileTop * Mathf.Pow(k, 1.8f) + 0.1f * k * Mathf.Max(0f, scramble);
                 var dir2 = p.Along * side + p.Out * press;
                 offset = new Vector3(dir2.x, height, dir2.y);
                 // Tipped toward the wall: the crushed ones low in the mound lean hard or lie, the climbers on top lean in.

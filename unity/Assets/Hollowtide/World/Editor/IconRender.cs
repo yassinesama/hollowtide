@@ -145,6 +145,32 @@ namespace Hollowtide.World.Editor
                         continue;
                     }
                     // A kind nobody drew yet is a clear "?" tile (Yassine, 16 Nov: "placeholder should be ?"), never another kind's picture.
+                    // 19 Nov (content dd674423): the exploder, the bat's body on the ground with feel's TNT belt on it.
+                    if (kindName == "exploder")
+                    {
+                        made += Shoot(cam, stage, Path.Combine(enemiesDir, "exploder.png"), r =>
+                        {
+                            var body = WorldKit.Model(r, "Characters/Skeleton_Rogue", skel, new Color(0.45f, 0.35f, 0.6f), 2f, true);
+                            var tnt = ArtTable.Model("exploder_tnt");
+                            if (body != null && tnt != null)
+                            {
+                                var b = WorldKit.Bounds(body.transform);
+                                var t = UnityEngine.Object.Instantiate(tnt, r, false);
+                                // The prop is made in the rig's unscaled root space, hood top at 2.31: scaled to the drawn body's height.
+                                t.transform.localScale = Vector3.one * (b.size.y / 2.31f);
+                                t.transform.position = new Vector3(b.center.x, b.min.y, b.center.z);
+                                t.transform.rotation = body.transform.rotation;
+                                foreach (var rr in t.GetComponentsInChildren<Renderer>(true))
+                                {
+                                    var mats = new Material[rr.sharedMaterials.Length];
+                                    for (int i = 0; i < mats.Length; i++) mats[i] = rr.name.EndsWith("_glow") ? WorldKit.Toon(new Color(1f, 0.8f, 0.3f), null, 0f, new Color(2f, 1.3f, 0.4f)) : CreatureLook.FlippedPalette();
+                                    rr.sharedMaterials = mats;
+                                }
+                            }
+                            return body;
+                        }, true);
+                        continue;
+                    }
                     var (model, tint) = EnemyBody(p.Name);
                     if (model == null) { made += Unknown(Path.Combine(enemiesDir, p.Name + ".png")); Debug.Log("icons: no look for enemy " + p.Name + ", drawn as ?"); continue; }
                     made += Shoot(cam, stage, Path.Combine(enemiesDir, p.Name + ".png"), r => WorldKit.Model(r, model, skel, tint, 2f, true), true);

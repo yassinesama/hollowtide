@@ -395,6 +395,21 @@ namespace Hollowtide.World
 
         // A still creature for a picture (the icons, 10 Nov: the necromancer drew as a plain skeleton): the model
         // in its own palette and glow, scaled to tall metres, standing on the parent. Null when the file is missing.
+        // 19 Nov (design: the ram carrier came out cream and olive, feel's is grey armour, brown log): feel's new kit exports (the ram
+        // carrier, the bone catapult, the exploder's TNT) keep glTF's top-down v on their uvs, so the palette is read upside down
+        // unless the picture is flipped; measured by sampling the file's uvs both ways (as stored: grey, brown, red; flipped: cream,
+        // green). Their toon reads content's palette with v flipped.
+        public static readonly HashSet<string> FlipVFiles = new HashSet<string> { "ram_carrier", "skeleton_catapult", "exploder_tnt" };
+        public static bool FlipsV(string file) => file != null && FlipVFiles.Contains(file);
+        static Material flipped;
+        public static Material FlippedPalette()
+        {
+            if (flipped != null) return flipped;
+            flipped = WorldKit.Toon(Color.white, Oak.Picture("creature_palette"), 2f);
+            flipped.SetTextureScale("_BaseMap", new Vector2(1f, -1f)); flipped.SetTextureOffset("_BaseMap", new Vector2(0f, 1f));
+            return flipped;
+        }
+
         public static GameObject Picture(Transform parent, string file, float tall = 2f)
         {
             var prefab = Source(file);
@@ -403,7 +418,7 @@ namespace Hollowtide.World
             root.SetParent(parent, false);
             var go = Object.Instantiate(prefab, root, false);
             go.name = prefab.name;
-            var body = WorldKit.Toon(Color.white, Oak.Picture("creature_palette"), 2f);
+            var body = FlipsV(file) ? FlippedPalette() : WorldKit.Toon(Color.white, Oak.Picture("creature_palette"), 2f);
             var shine = WorldKit.Toon(new Color(0.45f, 0.88f, 1f), null, 0f, new Color(0.4f, 0.8f, 1.3f));
             if (GlowOf.TryGetValue(file, out var gc)) shine = WorldKit.Toon(gc.color, null, 0f, gc.emission);
             if (SkinnedSource(file).model != null) DressSkinned(go, file);

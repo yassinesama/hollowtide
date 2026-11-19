@@ -21,10 +21,12 @@ namespace Hollowtide.World
             public PosedLook.Body Body; public float WalkPhase; public Vector2 Last; public bool Seen;
             public float WindAt = -1f, WindLen, StruckAt = -1f; public Vector2 Target; public bool AtWall;
             public float Pull;   // metres drawn back along its facing, eased
+            public Vector2 WallA, WallB;   // the wall piece it hits
         }
         readonly Dictionary<int, Ram> rams = new Dictionary<int, Ram>();
         public int RamsDrawn => rams.Count;
         public static int RamBlowsLanded;   // head_lands played on EnemyStruck (checks)
+        public static float RamFaceGap = 99f;   // metres between the iron face and the wall face at the last contact (checks)
         static readonly string[] RamWalk = { "walk_0.000", "walk_0.188", "walk_0.375", "walk_0.562", "walk_0.750", "walk_0.938", "walk_1.125", "walk_1.312" };
 
         // The kind index, the look and the crowd told to leave it alone; once a run, when the kind exists.
@@ -41,7 +43,7 @@ namespace Hollowtide.World
                     if (ramLook == null) ramKind = -1;
                     else
                     {
-                        ramBody = WorldKit.Toon(Color.white, Oak.Picture("creature_palette"), 2f);
+                        ramBody = CreatureLook.FlippedPalette();   // feel's new kit: v as glTF stores it (CreatureLook.FlipVFiles)
                         ramGlow = WorldKit.Toon(new Color(1f, 0.5f, 0.3f), null, 0f, new Color(1.4f, 0.5f, 0.2f));
                         if (crowd != null) { crowd.SkipKinds ??= new HashSet<int>(); crowd.SkipKinds.Add(ramKind); }
                     }
@@ -59,13 +61,27 @@ namespace Hollowtide.World
             {
                 r.WindAt = Time.time; r.WindLen = Mathf.Max(0.2f, e.Other / 20f); r.StruckAt = -1f;
                 r.Target = new Vector2(e.X, e.Y);
-                r.AtWall = false;
-                foreach (var w in WallPositions(cur)) if (Vector2.Distance(w, r.Target) < 0.8f) { r.AtWall = true; break; }
+                // At a wall when its target lies on a wall or gate piece; the face is measured to that piece's line (00:57 run: the
+                // head stopped short, its target was matched to piece middles only).
+                r.AtWall = false; r.WallA = r.WallB = Vector2.zero;
+                for (int i = 0; i < cur.WallCount; i++)
+                {
+                    var wa = new Vector2(cur.WallFromX[i], cur.WallFromY[i]); var wb = new Vector2(cur.WallToX[i], cur.WallToY[i]);
+                    if (DistToSegment(r.Target, wa, wb) < 0.9f) { r.AtWall = true; r.WallA = wa; r.WallB = wb; break; }
+                }
             }
             else if (e.Type == Hollowtide.Core.CoreEvents.EnemyStruck)
             {
                 r.StruckAt = Time.time; RamBlowsLanded++;
                 var ramPart = ramLook.Part(r.Body, "ram_carrier_ram");
+                // For checks: how far the iron face is from the wall's line at contact (0 is touching).
+                if (ramPart != null && r.AtWall)
+                {
+                    var faceW = ramPart.TransformPoint(new Vector3(0f, 0f, 2.11f));
+                    var faceSim = new Vector2(faceW.x, faceW.z);
+                    RamFaceGap = DistToSegment(faceSim, r.WallA, r.WallB) - RamWallHalf;
+                    Debug.Log($"ram: head lands {RamFaceGap:F2} m from the wall face (pulled back {r.Pull:F2} m, at wall {r.AtWall})");
+                }
                 if (ramPart != null && FogRenderer.Revealed(cur, e.X, e.Y))
                 {
                     var face = ramPart.TransformPoint(new Vector3(0f, 0f, 2.11f));
@@ -73,6 +89,13 @@ namespace Hollowtide.World
                     rig?.Shake(0.12f, 0.25f);
                 }
             }
+        }
+
+        static float DistToSegment(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var ab = b - a; float l = ab.sqrMagnitude;
+            float t = l < 1e-6f ? 0f : Mathf.Clamp01(Vector2.Dot(p - a, ab) / l);
+            return Vector2.Distance(p, a + ab * t);
         }
 
         IEnumerable<Vector2> WallPositions(RenderSnapshot cur)
@@ -125,10 +148,10 @@ namespace Hollowtide.World
                     float want = 0f;
                     if (r.AtWall)
                     {
-                        float d = Mathf.Max(0f, Vector2.Distance(now2, r.Target) - RamWallHalf);
+                        float d = Mathf.Max(0f, DistToSegment(now2, r.WallA, r.WallB) - RamWallHalf);
                         want = Mathf.Max(0f, RamHeadAhead - d);
                     }
-                    r.Pull = Mathf.MoveTowards(r.Pull, want, Time.deltaTime * want / 0.35f + Time.deltaTime);
+                    r.Pull = Mathf.MoveTowards(r.Pull, want, Time.deltaTime * (want / Mathf.Max(0.1f, r.WindLen * 0.35f) + 1f));
                 }
                 else
                 {

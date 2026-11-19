@@ -10,10 +10,11 @@ namespace Hollowtide.World
     // flashes the dome and leaves a short spark where it hit. The shader is World/WorldDome.
     public sealed partial class WorldGame
     {
-        sealed class Dome { public int Holder; public float Radius; public Transform Root; public Material Mat; public float Born, Died = -1f; public Vector3 At; }
+        sealed class Dome { public int Holder; public float Radius; public Transform Root; public Material Mat; public float Born, Died = -1f, Cracked = -1f; public Vector3 At; }
         readonly Dictionary<int, Dome> domes = new Dictionary<int, Dome>();
         static Mesh domeMesh;
         public int DomesShown => domes.Count;
+        public static int DomesCracked;   // checks
         public static int DomeFlashes;   // arrows seen stopping on a dome (checks)
         public static int DomePierces;   // tower hits through a dome on a sheltering monster (the ballista mast; checks)
         public static System.Action<Vector2> DomePierced;   // sound plays its DomePierced row here (sim ground coordinates)
@@ -35,6 +36,16 @@ namespace Hollowtide.World
                 r.sharedMaterial = d.Mat;
                 d.Root = go.transform;
                 domes[e.Id] = d;
+            }
+            // Rules 90 (sim f4d9123a): a catapult's rock cracks the dome (85): it flashes, flickers and drops, and stays down (a second
+            // rock keeps it down) until DomeRestored (86), when it rises again.
+            else if (e.Type == 85)
+            {
+                if (domes.TryGetValue(e.Id, out var d) && d.Died < 0f) { if (d.Cracked < 0f) d.Cracked = Time.time; d.Mat.SetFloat("_Flash", 1f); DomesCracked++; }
+            }
+            else if (e.Type == 86)
+            {
+                if (domes.TryGetValue(e.Id, out var d) && d.Died < 0f && d.Cracked >= 0f) { d.Cracked = -1f; d.Born = Time.time; d.Root.gameObject.SetActive(true); }
             }
             else if (e.Type == 69)   // DomeDown
             {
@@ -143,6 +154,14 @@ namespace Hollowtide.World
                     if (t >= 1f) k = 1f + 0.015f * Mathf.Sin((Time.time - d.Born) * 2.2f);
                 }
                 d.Root.position = d.At;
+                if (d.Cracked >= 0f && d.Died < 0f)
+                {
+                    // Cracked: 0.5 s of flicker while it sinks to a low broken ring, then gone until restored.
+                    float c = Time.time - d.Cracked;
+                    bool on = c < 0.5f && Mathf.Repeat(c * 14f, 1f) < 0.55f;
+                    if (d.Root.gameObject.activeSelf != on) d.Root.gameObject.SetActive(on);
+                    if (on) k = Mathf.Lerp(1f, 0.2f, c / 0.5f);
+                }
                 // Tall enough to clear the giant's horns and its raised shield (design: about 4.5 m high), as wide as the sim's radius.
                 float high = Mathf.Max(d.Radius, 4.5f);
                 d.Root.localScale = new Vector3(d.Radius, high * Mathf.Max(0.05f, k), d.Radius) * Mathf.Max(0.05f, Mathf.Min(1.05f, 0.6f + 0.4f * k));

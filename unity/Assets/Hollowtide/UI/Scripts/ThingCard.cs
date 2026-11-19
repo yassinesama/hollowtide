@@ -22,7 +22,7 @@ namespace Hollowtide.UI
         readonly List<(UiLook.Tile tile, Text words)> priceTiles = new List<(UiLook.Tile, Text)>();
         readonly Button upgrade, pause;
         readonly Text upgradeText, pauseText;
-        readonly (string id, Button button, Text text)[] actions = new (string, Button, Text)[4];
+        readonly (string id, Button button, Text text)[] actions = new (string, Button, Text)[5];
         readonly Text note;
         readonly GameObject healthBack;
         Body shown;
@@ -42,6 +42,10 @@ namespace Hollowtide.UI
         // A wall ruin's Restore: its price, the game's reason and whether it can (sim rules 40).
         public System.Func<(Dictionary<string, int> price, string reason, string label, bool ok)> Restore;
         public bool Open => root.gameObject.activeSelf;
+        // The selection card's own words about the thing (a gate's state, a watcher's, a filter's, the hint): the info section.
+        public System.Func<string> Info;
+        // The unloader's and the filter's item picker (G).
+        public System.Action<int, Vector2> OnPick;
         public int ShownId => shownId;
 
         // A section: built once into its body, refreshed every frame.
@@ -89,6 +93,7 @@ namespace Hollowtide.UI
             Action(1, "edit", CardKeyPlan.Edit);
             Action(2, "dismantle", CardKeyPlan.TakeDown);
             Action(3, "keep", CardKeyPlan.Keep);
+            Action(4, "lever", CardKeyPlan.Gate);   // a belt gate's Open or Close
             root.gameObject.SetActive(false);
         }
 
@@ -103,7 +108,9 @@ namespace Hollowtide.UI
         public void Hide() { root.gameObject.SetActive(false); shownId = 0; foreach (var d in built.Values) foreach (var s in d.sections) if (s is MakerSection m) m.picked = -1; }
 
         // Whether the one card shows this building (more kinds move over one by one; the rest still use the old card).
-        public static bool Takes(UiBuilding b, BarRow row) => row != null && (Maker(row) || Tower(b, row) || Gatherer(b, row));
+        // Every building but a barracks (its unit queue still on the old card) and a ruin.
+        public static bool Takes(UiBuilding b, BarRow row) => row != null && !b.wrecked && b.kind != "hearthfire" && !row.recipes.Exists(r => r.unit != null);   // the base moves over with its level up
+        static bool Picks(UiBuilding b) => b.kind == "unloader" || b.kind == BeltBlockPlan.Filter;
         static bool Gatherer(UiBuilding b, BarRow row) => row.workRadius > 0f && row.recipes.Count == 0 && !Tower(b, row);
         static bool Maker(BarRow row) => row.recipes.Count > 0 && !row.isTower && row.recipes.TrueForAll(r => r.unit == null);
         static bool Tower(UiBuilding b, BarRow row) => row.isTower || b.showsAmmo;
@@ -188,6 +195,8 @@ namespace Hollowtide.UI
             void Add(Section s, RectTransform r) { r.anchoredPosition = new Vector2(0, -y); y += s.height; d.sections.Add(s); }
             if (Maker(row)) { var m = new MakerSection(this, d.rect); Add(m, m.rect); }
             if (Gatherer(b, row)) { var g = new GatherSection(this, d.rect, row); Add(g, g.rect); }
+            if (Picks(b)) { var pk = new PickSection(this, d.rect, b.kind == "unloader" ? "Gives" : "Turns aside"); Add(pk, pk.rect); }
+            if (!Maker(row) && !tower && !Gatherer(b, row)) { var inf = new InfoSection(this, d.rect, row); Add(inf, inf.rect); }
             if (tower)
             {
                 var a = new AmmoSection(this, d.rect, b, row); Add(a, a.rect);
@@ -483,6 +492,62 @@ namespace Hollowtide.UI
                     UiLook.Badge(l.tile, held >= 0 ? held.ToString() : "");
                 }
                 idle.text = idleNow ? (LightWords.IdleLine(b.idle, null) ?? "Idle").TrimEnd('.') : "";
+            }
+        }
+
+        // ----- the unloader's item (Gives) or the filter's (Turns aside), with Pick (G) -----
+        sealed class PickSection : Section
+        {
+            public readonly RectTransform rect;
+            readonly UiLook.Tile tile;
+            readonly Text name;
+            UiBuilding shown;
+
+            public PickSection(ThingCard card, RectTransform parent, string head)
+            {
+                height = 34f + 60f;
+                rect = UiKit.Rect("pick", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, height));
+                UiLook.Section(rect, head, -4, W - 40);
+                tile = UiLook.MakeTile(rect, 52f);
+                tile.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, -34), new Vector2(52, 52));
+                name = UiLook.Label("name", rect, "", 14, UiKit.Text, TextAnchor.MiddleLeft);
+                name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(92, -46), new Vector2(-210, 26));
+                var pick = UiKit.Button("card pick", rect, "Pick", 13, () => { if (shown != null) card.OnPick?.Invoke(shown.id, shown.pos); });
+                pick.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -44), new Vector2(96, 30));
+                CardKeys.Bind(pick, CardKeyPlan.Pick);
+            }
+
+            public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
+            {
+                shown = b;
+                string item = b.kind == "unloader" ? b.pickedItem : b.filterItem;
+                tile.pic.enabled = item != null;
+                if (item != null) UiIcons.Apply(tile.pic, UiIcons.Group.Items, item, c.catalog.ItemColor(item));
+                name.text = item != null ? c.catalog.ItemName(item) : "Nothing picked";
+                name.color = item != null ? UiKit.Text : UiLook.Muted;
+            }
+        }
+
+        // ----- what it is and what it does now, in the selection card's own words (a gate open or closed, a watcher on, a hint) -----
+        sealed class InfoSection : Section
+        {
+            public readonly RectTransform rect;
+            readonly Text words;
+
+            public InfoSection(ThingCard card, RectTransform parent, BarRow row)
+            {
+                height = 64f;
+                rect = UiKit.Rect("info", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, height));
+                words = UiLook.Label("words", rect, "", 13, UiLook.Muted, TextAnchor.UpperLeft);
+                words.horizontalOverflow = HorizontalWrapMode.Wrap;
+                words.verticalOverflow = VerticalWrapMode.Truncate;
+                words.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -6), new Vector2(-44, 56));
+            }
+
+            public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
+            {
+                string w = c.Info != null ? c.Info() : null;
+                words.text = string.IsNullOrEmpty(w) ? row.hint ?? "" : w;
             }
         }
 

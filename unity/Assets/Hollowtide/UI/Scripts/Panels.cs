@@ -142,6 +142,7 @@ namespace Hollowtide.UI
                 case "dismantle": return (dismantleText.text, dismantle.activeSelf, dismantle.GetComponent<Button>().interactable);
                 case "keep": return ("Keep it", keep != null && keep.activeSelf, true);
                 case "rebuild": return (rebuildText.text, rebuild.gameObject.activeSelf, rebuild.interactable);
+                case "lever": return (leverText.text, leverButton.gameObject.activeSelf, leverButton.interactable);
             }
             return (null, false, false);
         }
@@ -153,9 +154,11 @@ namespace Hollowtide.UI
         public (Dictionary<string, int> price, string reason, string label, bool ok) RestoreInfo() => (shownRestorePrice, shownRestoreReason, "Restore", shownRestoreOk);
         public void Press(string which)
         {
-            var g = which == "upgrade" ? upgrade.gameObject : which == "rebuild" ? rebuild.gameObject : which == "edit" ? edit : which == "dismantle" ? dismantle : keep;
+            var g = which == "upgrade" ? upgrade.gameObject : which == "rebuild" ? rebuild.gameObject : which == "lever" ? leverButton.gameObject : which == "edit" ? edit : which == "dismantle" ? dismantle : keep;
             g?.GetComponent<Button>()?.onClick.Invoke();
         }
+        // Its words about the selected thing (the info line, then the hint), for the one card's info section.
+        public string InfoText() => string.IsNullOrEmpty(hint.text) ? info.text : info.text + "\n" + hint.text;
         public void HideFrame() => root.gameObject.SetActive(false);   // a stuck router's full words (HollowtideUI.StuckWords)
 
         public SelectionPanel(Transform canvas, UiCatalog catalog, float bottom, System.Action<UiTargetRule> onRule, System.Action onDismantle, System.Action onGrow, System.Action onRebuild)

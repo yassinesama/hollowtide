@@ -514,6 +514,8 @@ namespace Hollowtide.UI
             statsCard.Card.Press = selection.Press;
             statsCard.Card.Upgrade = selection.UpgradeInfo;
             statsCard.Card.Restore = selection.RestoreInfo;
+            statsCard.Card.Info = selection.InfoText;
+            statsCard.Card.OnPick = OpenPickMenu;
             selection.Order = (cmd, at) => Send(cmd, at);
             selection.OnUpgrade = id =>
             {

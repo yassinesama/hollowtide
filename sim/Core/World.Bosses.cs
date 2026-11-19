@@ -484,14 +484,36 @@ namespace Hollowtide.Core
                 if (rank < bestRank || (rank == bestRank && dist < bestDist)) { best = w; bestRank = rank; bestDist = dist; bestAt = at; }
             }
             if (best < 0) return false;
-            e.chargeWall[s] = Walls.items[best].Id;
-            e.leapToX[s] = bestAt.x; e.leapToY[s] = bestAt.y;
+            ChargeAt(s, k, pos, best, bestAt, bestDist, events);
+            return true;
+        }
+
+        void ChargeAt(int s, EnemyKind k, Vec2 pos, int wallSlot, Vec2 at, float dist, EventBuffer events)
+        {
+            var e = Enemies;
+            e.chargeWall[s] = Walls.items[wallSlot].Id;
+            e.leapToX[s] = at.x; e.leapToY[s] = at.y;
             e.state[s] = (byte)EnemyState.Walking;
             e.targetId[s] = 0;
             e.windup[s] = 0;
-            float run0 = bestDist - k.Radius;
+            float run0 = dist - k.Radius;
             if (run0 >= RunUp(k)) BeginRun(s, k, pos, events);
             else e.backLeft[s] = (RunUp(k) - Math.Max(0f, run0)) / Math.Max(0.1f, k.Speed) + 1f; // walking backwards, a second's slack
+        }
+
+        /// <summary>
+        /// 18 Nov, rules 45 (world's ox scene on rules 44: three plain blows on a palisade): an enemy that charges, its charge ready, about to
+        /// strike a wall or gate piece charges it instead. Rules 44 chooses what it goes for; whatever wall it does come to strike is charged.
+        /// </summary>
+        internal bool ChargeInsteadOfBlow(int s, EnemyKind k, int wallSlot, EventBuffer events)
+        {
+            var e = Enemies;
+            if (Rules < RulesNoPlainBlow || k.ChargeWithin <= 0 || k.ChargeDamage <= 0) return false;
+            if (e.abilityIn[s] > 0 || e.chargeLeft[s] > 0 || e.backLeft[s] > 0) return false;
+            var pos = new Vec2(e.x[s], e.y[s]);
+            ref readonly Wall w = ref Walls.items[wallSlot];
+            var at = ClosestOnSegment(pos, w.From, w.To);
+            ChargeAt(s, k, pos, wallSlot, at, Vec2.Dist(pos, at), events);
             return true;
         }
 

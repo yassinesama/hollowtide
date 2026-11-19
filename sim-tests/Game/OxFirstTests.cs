@@ -70,6 +70,31 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(now.charges > old.charges, $"{now.charges} charges, {old.charges} before");
         }
 
+        (int ready, int charges) ShortPalisade(int rules)
+        {
+            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules };
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            Assert.True(sim.Apply(new DebugGive("wood", 5000)).Ok);
+            var h = sim.World.Grid.CellCentre(sim.World.Grid.CellOf(sim.Map.Hearthfire)) + new Vec2(0.5f, 0.5f);
+            var line = sim.Apply(new PlaceWall(h + new Vec2(-6, 14), h + new Vec2(0, 14), "palisade"));   // 6 m, open at its east end (world's oxcharge scene)
+            Assert.True(line.Ok, line.ToString());
+            G.Run(sim, 20 * 10);
+            Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
+            Assert.True(sim.Apply(new DebugSpawnEnemyAt("rift_ox", h + new Vec2(-3, 34), 1, 1f)).Ok);
+            int ready = 0, charges = 0;
+            for (int k = 0; k < 60; k++) Count(sim, G.Run(sim, 20), ref ready, ref charges);
+            output.WriteLine($"rules {rules}, a 6 m palisade open at its east end: plain blows with the charge ready {ready}, charges {charges}");
+            return (ready, charges);
+        }
+
+        [Fact]
+        public void An_ox_at_a_short_palisade_never_strikes_it_plain_with_its_charge_ready()
+        {
+            ShortPalisade(World.RulesNoPlainBlow - 1);
+            Assert.Equal(0, ShortPalisade(World.RulesNow).ready);
+        }
+
         [Fact]
         public void An_ox_and_one_palisade_it_charges_and_never_strikes_it_plain_with_its_charge_ready()
         {

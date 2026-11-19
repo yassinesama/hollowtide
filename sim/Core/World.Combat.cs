@@ -2462,6 +2462,7 @@ namespace Hollowtide.Core
                     events.Add(CoreEvents.Hit, blockerId, (int)DamageKind.Fire, Enemies.IdOf(s), fd, fm);
                     return;
                 }
+                if (ChargeInsteadOfBlow(s, k, ws, events)) return;   // rules 45: never a plain blow with the charge ready
                 if (!ReadyToStrike(s, k, (w.From + w.To) * 0.5f, events)) return;
                 float wallHit = WallHit(s, k, w.Kind);
                 w.Hp -= k.Boss ? wallHit * Tables.Walls[w.Kind].BossTakes : wallHit;   // 18 Nov: bossTakes

@@ -34,8 +34,10 @@ vertebra, hoop, leg_chain, paw, eyes, polyline, spike = (ns[k] for k in ("verteb
 UP, FWD = ns["UP"], ns["FWD"]
 
 # The drake's own colours, after the boss kit's (every kit colour keeps its cell). The glow is ember orange.
-ns["COLOURS"].update({"char": (0.3, 0.19, 0.16), "char_light": (0.56, 0.38, 0.3), "ember": (0.93, 0.42, 0.12), "ash": (0.72, 0.66, 0.6),
-                      "wing": (0.62, 0.17, 0.08)})
+# 19 Nov (design: it read as mud brown): the bones a deep ember red, the discs between them and the bands hot orange
+# (the cracks), the wing skin bright ember, so "ember" is what you see first.
+ns["COLOURS"].update({"char": (0.95, 0.45, 0.1), "char_light": (0.52, 0.2, 0.12), "ember": (1.0, 0.62, 0.15), "ash": (0.75, 0.68, 0.6),
+                      "wing": (0.9, 0.3, 0.08)})
 ns["GLOW"] = (1.0, 0.42, 0.06)
 RECOLOUR = {"bone": "char_light", "bone_dark": "char", "band": "ember", "claw": "ash", "tooth": "ash"}
 
@@ -157,15 +159,214 @@ def _tri(pts):
     return bm
 
 
+# ---- the pictures: the game's light ground and camera, labelled frames, the breath at full effect.
+import bpy
+from mathutils import Vector as V
+
+WALLS = REPO + "/unity/Assets/Hollowtide/Art/Feel/walls/"
+BONE_DRAGON = REPO + "/unity/Assets/Hollowtide/Art/Models/bosses/bone_dragon.glb"
+LABEL = REPO + "/docs/art/wood-set/label_picture.py"
+
+
+def stage():
+    sc = bpy.context.scene
+    g = bpy.data.meshes.new("ground")
+    g.from_pydata([(-200, -200, 0), (200, -200, 0), (200, 200, 0), (-200, 200, 0)], [], [(0, 1, 2, 3)])
+    m = bpy.data.materials.new("grass")
+    m.use_nodes = True
+    next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (0.19, 0.42, 0.13, 1.0)
+    g.materials.append(m)
+    sc.collection.objects.link(bpy.data.objects.new("ground", g))
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+    sun.data.energy, sun.data.angle = 2.2, math.radians(8)
+    sun.rotation_euler = (math.radians(45), math.radians(20), math.radians(-30))
+    sc.collection.objects.link(sun)
+    w = bpy.data.worlds.new("w")
+    w.use_nodes = True
+    bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND")
+    bg.inputs[0].default_value, bg.inputs[1].default_value = (1.0, 1.0, 1.0, 1.0), 0.62
+    sc.world = w
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    sc.view_settings.view_transform = "Standard"
+    try:
+        sc.render.engine = "BLENDER_EEVEE"
+    except TypeError:
+        sc.render.engine = "BLENDER_EEVEE_NEXT"
+    return sc, cam
+
+
+def aim(cam, target, far, pitch, turn=0.0, lens_game=True):
+    p, t = math.radians(pitch), math.radians(turn)
+    d = V((math.sin(t) * math.cos(p), math.cos(t) * math.cos(p), math.sin(p)))   # from the south (+y) by default
+    cam.data.sensor_fit = "VERTICAL"
+    cam.data.angle_y = math.radians(40.0 if lens_game else 30.0)
+    cam.location = V(target) + d * far
+    cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
+
+
+def shoot(sc, path, labels, y="20"):
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    from bpy_extras.object_utils import world_to_camera_view
+    items = ["%s@%d" % (n, int(world_to_camera_view(sc, sc.camera, V(at)).x * sc.render.resolution_x)) for n, at in labels]
+    for k, item in enumerate(items):   # one label per call, each a little lower, so close neighbours never overlap
+        subprocess.run(["python3", LABEL, path, path, str(int(y) + k * 70 * (len(items) > 1 and sc.render.resolution_x > 2000))] + [item], check=True)
+    return path
+
+
+def pose(action, share):
+    arm = rig.arm
+    arm.animation_data_create()
+    if action is None:
+        arm.animation_data.action = None
+        for pb in arm.pose.bones:
+            pb.matrix_basis = Matrix.Identity(4)
+    else:
+        act = next(a for a in bpy.data.actions if a.name.endswith(action))
+        arm.animation_data.action = act
+        f0, f1 = act.frame_range
+        bpy.context.scene.frame_set(int(f0 + (f1 - f0) * share))
+    bpy.context.view_layer.update()
+
+
+def mouth():
+    """The front of the fire in the jaws, as posed: the farthest forward point of the glow mesh's head pieces."""
+    g = bpy.data.objects["ember_drake_glow"]
+    ev = g.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    me = ev.to_mesh()
+    pts = [g.matrix_world @ v.co for v in me.vertices]
+    ev.to_mesh_clear()
+    return min(pts, key=lambda p: p.y)
+
+
+def static(skin, name):
+    """A Skin with no rig as one object, glow faces in the glow material (the fire)."""
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(skin.v, [], skin.f)
+    me.materials.append(bone_mat)
+    me.materials.append(glow_mat)
+    uv = me.uv_layers.new(name="UVMap")
+    for poly in me.polygons:
+        c = skin.colour[poly.index]
+        poly.material_index = 1 if c == "glow" else 0
+        for li in poly.loop_indices:
+            uv.uv[li].vector = ns["cell_uv"]("bone" if c == "glow" else c)
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def fire_cone(m, d, reach, half_deg, stop_on_wall=False, seed=3):
+    """The breath: a cone of flames from the mouth along d, half_deg wide on each side. On a stone wall it stops dead at
+    reach and splashes sideways along the wall's face; on wood it reaches the wall and sets it alight."""
+    import random
+    rng = random.Random(seed)
+    s = Skin()
+    side = V((-d.y, d.x, 0.0)).normalized()
+    for k in range(70):
+        t = rng.uniform(0.08, 1.0) ** 0.8
+        spread = math.tan(math.radians(half_deg)) * t * reach
+        p = m + d * t * reach + side * rng.uniform(-spread, spread) + UP * rng.uniform(-spread * 0.35, spread * 0.45)
+        p.z = max(p.z, 0.15)
+        size = 0.12 + 0.3 * t
+        s.blade(p, p + UP * size * 1.6 + d * size * 0.5, size * 0.55, size * 0.25, "glow" if k % 3 else "ember", "x", side=side)
+    for k in range(10):   # the hot core near the jaws
+        t = k / 10
+        s.ball(m + d * t * reach * 0.5, 0.08 + 0.12 * t, "glow", "x")
+    if stop_on_wall:
+        at = m + d * reach
+        for k in range(16):   # splashing out along the stone face, none past it
+            x = (k - 7.5) / 7.5
+            p = V((at.x, at.y, 0.0)) + side * x * 1.6 - d * 0.15 + UP * (0.2 + 0.9 * (1 - abs(x)) * rng.uniform(0.6, 1.0))
+            s.blade(p, p + UP * 0.45 - d * 0.25, 0.22, 0.1, "glow" if k % 2 else "ember", "x", side=side)
+    return static(s, "breath")
+
+
+def wall_row(kind, piece, centre, along, count=4):
+    """A short wall of count pieces across the fire, from Art/Feel/walls, standing on the ground."""
+    made = []
+    for k in range(count):
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=WALLS + kind + ".glb")
+        new = [o for o in bpy.data.objects if o not in before]
+        keep = next(o for o in new if o.type == "MESH" and o.name.startswith(kind + "_" + piece))
+        for o in new:
+            if o is not keep:
+                bpy.data.objects.remove(o)
+        keep.parent = None
+        keep.rotation_euler = (0.0, 0.0, math.atan2(along.y, along.x) - math.pi / 2)
+        keep.location = centre + along * (k - (count - 1) / 2)
+        bpy.context.view_layer.update()
+        low = min((keep.matrix_world @ v.co).z for v in keep.data.vertices)
+        keep.location.z -= low
+        made.append(keep)
+    return made
+
+
+def wall_fire(walls, seed=5):
+    """Flames standing on a burning wooden wall."""
+    import random
+    rng = random.Random(seed)
+    s = Skin()
+    for w in walls:
+        c = w.location
+        for k in range(5):
+            p = c + V((rng.uniform(-0.45, 0.45), rng.uniform(-0.1, 0.1), rng.uniform(0.4, 1.4)))
+            h = rng.uniform(0.35, 0.7)
+            s.blade(p, p + UP * h, h * 0.35, h * 0.15, "glow" if k % 2 else "ember", "x")
+    return static(s, "wall_fire")
+
+
 rig, skin = build_drake(2.4)
 bone_mat, glow_mat = ns["palette_material"](), ns["glow_material"]()
 ob = ns["export"]("ember_drake", rig, skin, bone_mat, glow_mat)
-print("ember_drake:", len(skin.f), "faces;", sorted(a.name for a in ns["bpy"].data.actions))
-frames = [("rest", None, 0), ("walk", "Walk", 0.3), ("walk2", "Walk", 0.7), ("breath", "Attack", 0.5), ("side", None, 0, 90, 0.25),
-          ("front", None, 0, -20, 0.5)]
-ns["render"]("ember_drake", rig, frames, ob=ob)
-shots = [PICS + "ember_drake_%s.png" % f[0] for f in frames]
-subprocess.run(["python3", REPO + "/docs/art/ballista/strip.py", PICS + "ember_drake.png"] + shots[:3], check=True)
-subprocess.run(["python3", REPO + "/docs/art/ballista/strip.py", PICS + "ember_drake_b.png"] + shots[3:], check=True)
-subprocess.run(["python3", REPO + "/docs/art/ballista/strip.py", "-v", PICS + "ember_drake.png", PICS + "ember_drake.png", PICS + "ember_drake_b.png"], check=True)
+print("ember_drake:", len(skin.f), "faces;", sorted(a.name for a in bpy.data.actions))
+sc, cam = stage()
+shots = []
+
+# 1. Game size, the game's camera and ground, beside the bone dragon it borrowed until now (the dragon at its own size 4).
+before = set(bpy.data.objects)
+bpy.ops.import_scene.gltf(filepath=BONE_DRAGON)
+dragon = [o for o in bpy.data.objects if o not in before]
+for o in dragon:
+    if o.parent is None:
+        o.location.x += 5.0
+pose("Walk", 0.3)
+sc.render.resolution_x, sc.render.resolution_y = 2700, 900
+aim(cam, (2.5, -0.8, 1.2), 14.0, 50.0)
+shots.append(shoot(sc, PICS + "drake_1_game.png", [("ember drake (new, 2.4 long)", (0.0, 0.0, 0.0)), ("bone dragon (size 4)", (5.0, 0.0, 0.0))]))
+for o in dragon:
+    o.hide_render = True
+    for c in o.children_recursive:
+        c.hide_render = True
+
+# 2. Walk and rest, a closer look from the front left.
+sc.render.resolution_x, sc.render.resolution_y = 900, 700
+for k, (lab, act, share) in enumerate((("rest", None, 0.0), ("walk", "Walk", 0.3), ("walk, other foot", "Walk", 0.7))):
+    pose(act, share)
+    aim(cam, (0.0, -0.2, 0.7), 5.2, 30.0, 145.0)   # from its front left: it faces -y
+    shots.append(shoot(sc, PICS + "drake_2_%d.png" % k, [(lab, (0.0, 0.0, 0.0))]))
+
+# 3. The breath at full effect: on a plank wall it reaches and sets it burning; on a stone wall it stops dead.
+pose("Attack", 0.5)
+m = mouth()
+d = (FWD + V((0.0, 0.0, -0.12))).normalized()
+for lab, kind, piece, stop in (("breath: the plank wall catches fire", "wall_plank", "charred", False),
+                               ("breath: stopped dead by a stone wall", "wall_stone", "fresh", True)):
+    reach = 3.6
+    at = V((m.x, m.y, 0.0)) + V((d.x, d.y, 0.0)).normalized() * reach
+    walls = wall_row(kind, piece, at + V((0.0, -0.25, 0.0)), V((1.0, 0.0, 0.0)))
+    fire = fire_cone(m, d, reach, 30.0, stop_on_wall=stop)
+    extra = [] if stop else [wall_fire(walls)]
+    sc.render.resolution_x, sc.render.resolution_y = 1350, 700
+    aim(cam, (m.x - 0.5, m.y - 1.6, 0.6), 8.2, 28.0, -62.0)
+    shots.append(shoot(sc, PICS + "drake_3_%s.png" % kind, [(lab, (m.x, m.y - 1.6, 0.0))]))
+    for o in walls + [fire] + extra:
+        o.hide_render = True
+
+subprocess.run(["python3", REPO + "/docs/art/ballista/strip.py", PICS + "row_walk.png"] + shots[1:4], check=True)
+subprocess.run(["python3", REPO + "/docs/art/ballista/strip.py", PICS + "row_breath.png"] + shots[4:6], check=True)
+subprocess.run(["python3", REPO + "/docs/art/ballista/strip.py", "-v", PICS + "ember_drake.png", shots[0], PICS + "row_walk.png", PICS + "row_breath.png"], check=True)
 print("PICTURE", PICS + "ember_drake.png")

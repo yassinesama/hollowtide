@@ -14,7 +14,7 @@ namespace Hollowtide.Game
         void TellBossesAtDusk()
         {
             bossTonight = -1;
-            if (World.Rules < World.RulesBossAlert || tutorial != null) return;
+            if (World.Rules < World.RulesBossAlert || Guided) return;
             int night = ComingNight();
             if (night <= 0) return;
             var rows = ComingWave(night, out int boss);

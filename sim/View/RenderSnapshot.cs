@@ -73,6 +73,10 @@ namespace Hollowtide.Bridge
         public string TutNextMap, TutGameId, TutNextGameId, TutButton = "";
         /// <summary>19 Nov night: why the guided step is not met yet (TutorialView.Why): "too_far_from_road" on a towerCovers step, "" none.</summary>
         public string TutWhy = "";
+        /// <summary>19 Nov night (the opening): up to 3 proposed spots for the step's kind (TutSpotsKind), best first; TutOpening: the steps are a plain game's opening; DayHeld: day 1 held, no clock.</summary>
+        public readonly List<Hollowtide.Core.Vec2> TutSpots = new List<Hollowtide.Core.Vec2>(3);
+        public string TutSpotsKind = "";
+        public bool TutOpening, DayHeld;
         /// <summary>19 Nov night: the plain game's day checklist (State.DayChecklist): rows "camps", "towers", "link", "tonight" by the first day, "level_up" after night 1 (its price is BillItem/BillAsked). ChecklistCount 0: none shown.</summary>
         public const int MaxChecklist = 6;
         public int ChecklistCount;

@@ -57,6 +57,8 @@ namespace Hollowtide.Game
         [SaveAdded(25)] public List<(string item, int count)> Need;
         /// <summary>19 Nov night (content: the repair lesson): the line shown instead of Text when the step passes on its first look (the night did no damage). Null: Text.</summary>
         [SaveAdded(25)] public string SkippedText;
+        /// <summary>19 Nov night (the opening): a building kind whose good spots the step proposes (TutorialView.Spots, up to 3), null none.</summary>
+        [SaveAdded(26)] public string Spots;
         /// <summary>12 Nov, the quest log: the mission's title (steps next to each other with the same title are one mission); null: a mission of its own.</summary>
         public string Mission;
         /// <summary>This step counts toward its mission's count ("Build 3 towers": towerA, towerB, towerC).</summary>
@@ -166,6 +168,7 @@ namespace Hollowtide.Game
                     step.Look = J.S(s, "look");
                     step.DoneSeconds = J.F(s, "doneSeconds", -1);
                     step.SkippedText = J.S(s, "skippedText");
+                    step.Spots = J.S(s, "spots");
                     if (s["pass"] is JObject pass)
                     {
                         step.Trigger = J.S(pass, "trigger"); step.Item = J.S(pass, "item"); step.Kind = J.S(pass, "kind");
@@ -317,6 +320,11 @@ namespace Hollowtide.Game
         public string Button = "";
         /// <summary>19 Nov night (the guided opening): why the step's check is not met yet, for the hint: "too_far_from_road" (a tower of the kind stands but its reach covers no road cell and no wall piece); "" none.</summary>
         [SaveAdded(25)] public string Why = "";
+        /// <summary>19 Nov night (the opening): up to 3 places the step proposes for its "spots" kind, best first (SpotsKind names it). Reused: copy to keep.</summary>
+        [NotSaved] public List<Vec2> Spots = new List<Vec2>(3);   // refilled every refresh (a restored view gets it back there)
+        [SaveAdded(26)] public string SpotsKind = "";
+        /// <summary>19 Nov night: this guided view is a plain game's opening (no gates, no guided nights).</summary>
+        [SaveAdded(26)] public bool Opening;
     }
 
     // The tutorial: steps from content, each passed by something the player really does, each followed by an action. There are no waves
@@ -364,6 +372,7 @@ namespace Hollowtide.Game
         /// <summary>Runs in place of the calendar.</summary>
         void TutorialAfterStep()
         {
+            if (opening) { OpeningStep(); return; }
             if (phase == Phase.Night && ++tutNightTicks > tutorial.NightMaxSeconds * SimTime.TicksPerSecond) SetPhase(Phase.Day); // dawn burns whoever is left
             // 12 Nov: in a guided game the night ends soon after its last enemy is dead, not at the night's longest.
             if (phase == Phase.Night && tutorial.DawnWhenClearSeconds > 0)
@@ -540,6 +549,12 @@ namespace Hollowtide.Game
                 case "coreLevel": return hearthfireLevel >= s.Count;
                 // 19 Nov night (design's guided opening): the pile holds these items; a tower of the kind covers the defence; one is fed by a belt.
                 case "nothingHurt": return !SomethingHurt();   // 19 Nov night: every wall, gate, tower and building whole, no ruin
+                case "beltBridge":   // 19 Nov night (the opening: belts crossing): this many bridge tiles, one belt over another
+                    {
+                        int n = 0;
+                        for (int i = 0; i < World.BeltPieces.High; i++) if (World.BeltPieces.IsAlive(i) && World.BeltPieces.items[i].Bridge) n++;
+                        return n >= Math.Max(1, s.Count);
+                    }
                 case "pileReached":
                     {
                         if (s.Need == null) return false;
@@ -834,7 +849,7 @@ namespace Hollowtide.Game
 
         internal void FillTutorialView(TutorialView v)
         {
-            v.Active = tutorial != null;
+            v.Active = tutorial != null && !(opening && tutFinished);   // an opening leaves the screen once done
             if (tutorial == null) return;
             v.Finished = tutFinished;
             v.WantsRealGame = tutWantsGame;
@@ -850,7 +865,12 @@ namespace Hollowtide.Game
             v.NextGame = tutNext; v.NextMap = tutNext >= 0 ? Content.Guided[tutNext].Map : null;
             v.GameId = tutorial.Id; v.NextGameId = tutNext >= 0 ? Content.Guided[tutNext].Id : null;
             v.Button = s?.Trigger == "buttonPressed" || s?.Button != null ? s.Button ?? "" : "";
-            v.Why = s?.Trigger == "towerCovers" ? tutWhy ?? "" : "";   // 19 Nov night: a skip button on any step that names one
+            v.Why = s?.Trigger == "towerCovers" ? tutWhy ?? "" : "";
+            v.Opening = opening;
+            v.SpotsKind = s?.Spots ?? "";
+            v.Spots ??= new List<Vec2>(3);
+            v.Spots.Clear();
+            if (s?.Spots != null) v.Spots.AddRange(SpotsFor(s.Spots));   // 19 Nov night: a skip button on any step that names one
             FillMission(v, s);
             v.MetAtStart = tutMetAtStart;
             v.BeltLine = s?.Helper?.Path != null ? s.Helper.Path.ToArray() : new Vec2[0];
@@ -940,7 +960,7 @@ namespace Hollowtide.Game
         /// </summary>
         string GuidedRefuses(Command c)
         {
-            if (tutorial == null || tutFinished) return null;
+            if (tutorial == null || tutFinished || opening) return null;   // 19 Nov night: an opening gates nothing
             var s = TutStep;
             if (s?.Allow == null) return null;
             string type = c.GetType().Name;

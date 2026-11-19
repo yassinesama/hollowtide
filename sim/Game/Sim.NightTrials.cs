@@ -85,7 +85,7 @@ namespace Hollowtide.Game
         /// </summary>
         internal void ScheduleDayWave()
         {
-            if (World.Rules < World.RulesNightClear || tutorial != null || Map.Endless != null || outcome != Outcome.Running || phase != Phase.Day) return;
+            if (World.Rules < World.RulesNightClear || Guided || Map.Endless != null || outcome != Outcome.Running || phase != Phase.Day) return;
             var own = NightOf(day);
             var last = LastListed();
             var rows = own?.Day;

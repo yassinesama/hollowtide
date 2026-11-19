@@ -35,7 +35,7 @@ namespace Hollowtide.Game
         internal void FillChecklist()
         {
             int n = 0;
-            if (tutorial == null && Map.Endless == null)
+            if (!Guided && !(opening && !tutFinished) && Map.Endless == null)   // the opening's steps show instead while they run
             {
                 if (day <= 1 && phase == Phase.Day)
                 {

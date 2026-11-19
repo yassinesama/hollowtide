@@ -130,6 +130,7 @@ namespace Hollowtide.View
             s.Tick = clock.Tick; s.Day = clock.Day; s.Phase = (byte)clock.Phase; s.SecondsLeftInPhase = clock.SecondsLeftInPhase; s.Moon = clock.Moon;
             s.RiftChosen = clock.ActiveRift;   // the rift that sends tonight from dusk, -1 by day or when every rift sends (sim 0fee40f)
             s.NightHeld = clock.NightHeld;     // dawn waits on a living necromancer (sim b789bea)
+            s.DayHeld = clock.DayHeld;         // 19 Nov night: day 1 held by the opening
             var rows = st.DayChecklist;   // 19 Nov night: the day checklist
             s.ChecklistCount = System.Math.Min(rows.Count, RenderSnapshot.MaxChecklist);
             for (int i = 0; i < s.ChecklistCount; i++) { s.ChecklistId[i] = rows[i].Id; s.ChecklistDone[i] = rows[i].Done; s.ChecklistWhy[i] = rows[i].Why; }
@@ -153,6 +154,7 @@ namespace Hollowtide.View
             // its button; tiles: the size of the building the step wants placed (the first building in its allow list).
             s.TutAllow = tut.Allow; s.TutLookAt = tut.LookAt; s.TutGame = tut.Game; s.TutGames = tut.Games; s.TutNextGame = tut.NextGame;
             s.TutNextMap = tut.NextMap; s.TutGameId = tut.GameId; s.TutNextGameId = tut.NextGameId; s.TutButton = tut.Button ?? ""; s.TutWhy = tut.Why ?? "";
+            s.TutSpots.Clear(); if (tut.Spots != null) s.TutSpots.AddRange(tut.Spots); s.TutSpotsKind = tut.SpotsKind ?? ""; s.TutOpening = tut.Opening;
             s.TutBeltLine.Clear(); if (tut.BeltLine != null) foreach (var p in tut.BeltLine) s.TutBeltLine.Add(p);   // the exact line a guided belt step lays (sim eca6d6c)
             s.TutMission = tut.Mission; s.TutMissionText = tut.MissionText; s.TutMissionCount = tut.MissionCount; s.TutMissionTotal = tut.MissionTotal; s.TutMissionDone = tut.MissionDone;   // the quest log (sim d4ac6a2)
             s.TutTiles = 0;

@@ -164,14 +164,15 @@ namespace Hollowtide.Game
             this.options = options;
             // The equilibrium world builds anywhere; so does a map with "buildAnywhere": true (13 Nov evening, the belt lab). Read from the map text, no new field.
             buildRadius = map.Endless != null || (map.Raw?["buildAnywhere"] is JToken anywhere && anywhere.Type == JTokenType.Boolean && (bool)anywhere) ? 0 : content.Hero.BuildRadius;
-            fireImmortal = options.FireCannotGoOut || (tutorial != null && !tutorial.CoreCanDie);
+            OpeningFromMap(map, content, options);   // 19 Nov night: the plain game's own first steps ("opening")
+            fireImmortal = options.FireCannotGoOut || (Guided && !tutorial.CoreCanDie);
             World = new World(content.Tables, new WorldOptions
             {
                 Origin = map.Origin, Width = map.Width, Height = map.Height, Seed = seed, PathCellSize = GameContent.TileSize,
                 PlaceOnlyInRevealed = !options.IgnoreFog,
             });
             if (options.Rules > 0) World.Rules = BeganRules = options.Rules;
-            World.DawnBurns = tutorial != null;   // 16 Nov: a guided game's nights end on a dawn that clears what is left (content's first night needs it since 3 shots an ammo)
+            World.DawnBurns = Guided;   // 16 Nov: a guided game's nights end on a dawn that clears what is left (content's first night needs it since 3 shots an ammo)
             World.CrowdSpacingScale = options.CrowdSpacingScale > 0 ? options.CrowdSpacingScale : content.CrowdSpacing;
             World.PortalWidth = content.PortalWidth;
             World.SwordStaggerSeconds = content.Hero.SwordStaggerSeconds;
@@ -241,7 +242,7 @@ namespace Hollowtide.Game
             SpawnWardens();
             SpawnHero(HeroHome);
             // 16 Nov, the abbey ("opensAtNight"): the game opens on night 0 with the base already standing; day 1 follows its dawn.
-            bool opensAtNight = map.OpensAtNight && tutorial == null && map.Endless == null && !map.DayOnly;
+            bool opensAtNight = map.OpensAtNight && tutorial == null && map.Endless == null && !map.DayOnly;   // an opening (tutorial set) opens by day
             if (opensAtNight)
             {
                 day = 0;
@@ -292,12 +293,16 @@ namespace Hollowtide.Game
             DayTrickleStep();
             RoamersStep();
             GatherStep();
-            if (tutorial != null) TutorialAfterStep();
-            else if (outcome == Outcome.Running) CalendarAfterStep();
+            if (Guided) TutorialAfterStep();
+            else
+            {
+                if (opening && !tutFinished) TutorialAfterStep();   // 19 Nov night: the opening's steps over the plain game
+                if (outcome == Outcome.Running) CalendarAfterStep();
+            }
             if (nightLive != null) TallyEvents(tallyFrom);
             if (!firstBossDown && Content.EmbersFirstBoss > 0) WatchFirstBoss(tallyFrom);
             WatchBossArrivals(tallyFrom);   // rules 75
-            if (tutorial == null) AdviceStep();
+            if (!Guided) AdviceStep();
             State.Refresh();
             returnedEvents = events.Count;
             return events.Span;
@@ -464,7 +469,7 @@ namespace Hollowtide.Game
         }
 
         internal int UnitCap => World.UnitCap;
-        internal float HearthfireRevealRadius => tutorial != null ? tutorial.SightRadius : Math.Max(Map.StartRevealRadius, Content.HearthfireLevels[Math.Min(hearthfireLevel, Content.HearthfireLevels.Count) - 1].RevealRadius);
+        internal float HearthfireRevealRadius => Guided ? tutorial.SightRadius : Math.Max(Map.StartRevealRadius, Content.HearthfireLevels[Math.Min(hearthfireLevel, Content.HearthfireLevels.Count) - 1].RevealRadius);
 
         void End(Outcome o)
         {
@@ -483,13 +488,16 @@ namespace Hollowtide.Game
         {
             var c = Content.Calendar;
             float sec = p == Phase.Day ? c.DaySeconds * Season.DayScale : p == Phase.Dusk ? c.DuskSeconds : NightOf(day)?.MaxSeconds > 0 ? NightOf(day).MaxSeconds : c.NightSeconds * Season.NightScale;
-            if (p == Phase.Night && World.Rules >= World.RulesNightClear && tutorial == null)   // 16 Nov, rules 19: the night lasts until cleared, the cap at most
+            if (p == Phase.Night && World.Rules >= World.RulesNightClear && !Guided)   // 16 Nov, rules 19: the night lasts until cleared, the cap at most
                 sec = NightOf(day)?.MaxSeconds > 0 ? Math.Min(NightOf(day).MaxSeconds, Content.NightCapSeconds) : Content.NightCapSeconds;
             return Math.Max(1, (int)Math.Round(sec * SimTime.TicksPerSecond));
         }
 
         void CalendarAfterStep()
         {
+            // 19 Nov night (design, his words: "the night shouldn't start until they have things in place"): day 1 with an opening holds until its last step is done.
+            dayHeld = opening && !tutFinished && phase == Phase.Day;
+            if (dayHeld) return;
             // Regrowth runs in World once a second (each node's rate, times the season's RegrowMultiplier).
             phaseTicksLeft--;
             if (Map.DayOnly) { if (phaseTicksLeft <= 0) phaseTicksLeft = PhaseTicks(Phase.Day); return; } // the test bed's endless day
@@ -497,7 +505,7 @@ namespace Hollowtide.Game
             if (phaseTicksLeft > 0 && !nightCleared) return;
             nightHeld = phase == Phase.Night && World.PhaseHeld();          // 10 Nov: dawn waits while a necromancer lives
             if (nightHeld) { phaseTicksLeft = 0; return; }
-            nightCapped = phase == Phase.Night && !nightCleared && World.Rules >= World.RulesNightClear && tutorial == null;
+            nightCapped = phase == Phase.Night && !nightCleared && World.Rules >= World.RulesNightClear && !Guided;
             if (nightCapped) CapReport();
 
             switch (phase)
@@ -875,7 +883,7 @@ namespace Hollowtide.Game
         /// <summary>The night the top strip talks about: tonight until it starts, tomorrow's while one runs. 0 when none is coming: the last night has started, or this game has no nights of its own (tutorial, endless map).</summary>
         internal int ComingNight()
         {
-            if (tutorial != null || Map.Endless != null) return 0;
+            if (Guided || Map.Endless != null) return 0;
             int night = phase == Phase.Night ? day + 1 : day;
             if (Map.NoWin) return night;   // 16 Nov: nights without end
             return night > (Map.LastNight > 0 ? Map.LastNight : Content.Calendar.TotalNights) ? 0 : night;
@@ -1026,7 +1034,7 @@ namespace Hollowtide.Game
         void RoamersStep()
         {
             var groups = Waves.Roamers;
-            if (groups.Count == 0 || tutorial != null || phase != Phase.Day || World.Tick % SimTime.TicksPerSecond != 0) return;
+            if (groups.Count == 0 || Guided || phase != Phase.Day || World.Tick % SimTime.TicksPerSecond != 0) return;
             var e = World.Enemies;
             for (int i = 0; i < groups.Count; i++)
             {
@@ -1047,7 +1055,7 @@ namespace Hollowtide.Game
         void DayTrickleStep()
         {
             var d = Waves.Day;
-            if (d == null || tutorial != null || phase != Phase.Day || day < d.FromNight) return;
+            if (d == null || Guided || phase != Phase.Day || day < d.FromNight) return;
             if (++dayTrickleTicks < d.EverySeconds * SimTime.TicksPerSecond) return;
             dayTrickleTicks = 0;
             for (int tries = 0; tries < rifts.Count; tries++)
@@ -1072,7 +1080,7 @@ namespace Hollowtide.Game
         /// <summary>Per rift, tonight's gathered total and boss (-1 none), told at dusk by WaveStarted.</summary>
         int[] gatherTotal = new int[0], gatherBoss = new int[0];
 
-        bool Gathers => Map.DeadSoil.Count > 0 && Map.Endless == null && tutorial == null && World.Rules < World.RulesGroups;   // 15 Nov, level 12: nothing gathers by day, the wave walks out of the portal at dusk
+        bool Gathers => Map.DeadSoil.Count > 0 && Map.Endless == null && !Guided && World.Rules < World.RulesGroups;   // 15 Nov, level 12: nothing gathers by day, the wave walks out of the portal at dusk
 
         /// <summary>
         /// 10 Nov, the horde gathers by day: on a map with dead soil, from dawn (and from the start of day 1) tonight's wave comes out of its rift over

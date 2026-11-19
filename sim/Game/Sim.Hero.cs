@@ -333,7 +333,7 @@ namespace Hollowtide.Game
             if (!HeroSlot(out int s))
             {
                 // He fell this tick.
-                heroRespawnTicks = Math.Max(1, (int)Math.Round((tutorial != null ? tutorial.HeroRespawnSeconds : h.RespawnSeconds) * HeroRespawnScale * SimTime.TicksPerSecond));
+                heroRespawnTicks = Math.Max(1, (int)Math.Round((Guided ? tutorial.HeroRespawnSeconds : h.RespawnSeconds) * HeroRespawnScale * SimTime.TicksPerSecond));
                 for (int i = 0; i < 2; i++)
                 {
                     if (slotCount[i] > 0 && slotItem[i] >= 0) World.AddToPile(slotItem[i], slotCount[i], heroUnitId, heroPos); // what he carried goes back to the pile

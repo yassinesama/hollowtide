@@ -1,0 +1,102 @@
+using System.IO;
+using System.Linq;
+using Hollowtide.Bridge;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Hollowtide.View;
+using Newtonsoft.Json.Linq;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    /// <summary>
+    /// 19 Nov night (design, his words: "the night shouldn't start until they have things in place"; "don't have that [the day's timer] for
+    /// the very first one"): a map with "opening" plays that guided game's steps over the plain game. It opens by day; with nothing built no
+    /// night ever starts and the clock is held; once the last step passes, the day runs out, dusk, then night 1. A step with "spots" proposes up
+    /// to 3 places for its kind.
+    /// </summary>
+    public class OpeningTests
+    {
+        readonly ITestOutputHelper output;
+        public OpeningTests(ITestOutputHelper o) { output = o; }
+
+        const string Steps = @"{""id"": ""first_day"", ""name"": ""First day"", ""map"": ""abbey"", ""steps"": [
+            {""id"": ""camps"", ""text"": ""Build two lumber camps."", ""spots"": ""lumber_camp"", ""pass"": {""trigger"": ""buildingPlaced"", ""kind"": ""lumber_camp"", ""count"": 3}, ""then"": {""do"": ""next""}},
+            {""id"": ""card"", ""text"": ""Open a camp's card."", ""pass"": {""trigger"": ""selected"", ""kind"": ""lumber_camp""}, ""then"": {""do"": ""next""}}
+        ]}";
+
+        Hollowtide.Game.Sim New()
+        {
+            var raw = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json")));
+            raw["opening"] = "first_day";
+            raw["opensAtNight"] = true;   // the opening opens by day all the same
+            string path = Path.Combine(Path.GetTempPath(), "opening-abbey-" + System.Guid.NewGuid().ToString("N") + ".json");
+            File.WriteAllText(path, raw.ToString());
+            try
+            {
+                var map = MapData.FromFile(path);
+                map.Key = "abbey.json";
+                var c = G.RealContent();
+                var tut = (JObject)c.Tutorial;
+                ((JArray)tut["games"]).Add(JObject.Parse(Steps));
+                var sim = Hollowtide.Game.Sim.Create(map, c, 1, new SimOptions { FireCannotGoOut = true, IgnoreFog = true });
+                Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+                Assert.True(sim.Apply(new DebugGive("wood", 2000)).Ok);
+                return sim;
+            }
+            finally { File.Delete(path); }
+        }
+
+        [Fact]
+        public void The_first_night_waits_for_the_opening_and_comes_after_it()
+        {
+            var sim = New();
+            sim.Tick();
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            Assert.Equal(1, sim.State.Clock.Day);
+            Assert.True(sim.State.Tutorial.Active);
+            Assert.True(sim.State.Tutorial.Opening);
+            Assert.Equal("first_day", sim.State.Tutorial.GameId);
+            Assert.Equal("camps", sim.State.Tutorial.Id);
+            Assert.Empty(sim.State.DayChecklist);   // the opening's steps show instead
+
+            // nothing built: the day holds, however long
+            float left = sim.State.Clock.SecondsLeftInPhase;
+            G.Run(sim, 20 * 600);
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            Assert.True(sim.State.Clock.DayHeld);
+            Assert.Equal(left, sim.State.Clock.SecondsLeftInPhase);
+            var snap = new RenderSnapshot(Caps.Default(false));
+            new SnapshotFiller(sim).Fill(snap);
+            Assert.True(snap.DayHeld && snap.TutOpening);
+
+            // the step proposes spots; camps placed there pass it
+            var spots = sim.State.Tutorial.Spots.ToList();
+            output.WriteLine("spots: " + string.Join(" ", spots));
+            Assert.InRange(spots.Count, 1, 3);
+            Assert.Equal(spots, snap.TutSpots);
+            int placed = 0;
+            foreach (var at in spots) if (sim.Apply(new PlaceBuilding("lumber_camp", at, 0)).Ok) placed++;
+            Assert.Equal(spots.Count, placed);
+            for (int g = 0; g < 20 * 60 && sim.State.Tutorial.Id == "camps"; g++)
+            {
+                sim.Tick();
+                if (g % 40 == 0 && sim.State.Tutorial.Id == "camps")
+                    foreach (var at in sim.State.Tutorial.Spots.ToList()) if (sim.Apply(new PlaceBuilding("lumber_camp", at, 0)).Ok) break;
+            }
+            Assert.Equal("card", sim.State.Tutorial.Id);
+            int camp = 0;
+            for (int s = 0; s < sim.World.Buildings.High; s++) if (sim.World.Buildings.IsAlive(s) && sim.Content.Tables.Buildings[sim.World.Buildings.items[s].Kind].Name == "lumber_camp") camp = sim.World.Buildings.items[s].Id;
+            Assert.True(sim.Apply(new SelectBuilding(camp)).Ok);
+            G.Run(sim, 20 * 5);
+            Assert.False(sim.State.Tutorial.Active);   // done: off the screen
+            Assert.False(sim.State.Clock.DayHeld);
+
+            // then the day runs out: dusk, then night 1
+            for (int g = 0; g < 20 * 900 && sim.State.Clock.Phase != Phase.Night; g++) sim.Tick();
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            Assert.Equal(1, sim.State.Clock.Day);
+        }
+    }
+}

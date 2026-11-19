@@ -118,6 +118,8 @@ namespace Hollowtide.World
                 "oxopen" => OxOpenScene(),
                 "dome" => DomeScene(),
                 "enemyselect" => EnemySelectScene(),
+                "rockcells" => RockCellsScene(),
+                "gap" => GapScene(),
                 "pile" => PileScene(),
                 "pileiron" => PileIronScene(),
                 "ram" => RamScene(),
@@ -5894,6 +5896,101 @@ namespace Hollowtide.World
             Check(iron ? "at the Ironbound wall the climbers bump and slide back, none over" : "runners stand in rows at the stone wall and climb over it",
                   why == "ok" && (iron ? WorldGame.ClimbsBlocked > blocked0 && WorldGame.ClimbsOver == over0 : WorldGame.ClimbsOver > over0),
                   (why != "ok" ? "SETUP FAILED: the wall was refused (" + why + "); " : first == 0 ? "SETUP FAILED: no climb started; " : "") + counts);
+        }
+
+        // 19 Nov night (sim rules 63: runners take a way round up to 30 tiles rather than break a wall): a palisade across flat ground
+        // with a 3 m hole in it, 30 runners: they go through the hole, not at the wall. Counted: runners past the wall's line, blows on it.
+        IEnumerator GapScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/gap" : "../../../../Logs/gap");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            Send(new DebugGive { item = "wood", count = 900 }, "wood");
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY), wy = hy - 8f;
+            string a = null, b = null;
+            ui.Send(new PlaceWall { kind = "palisade", from = new Vector2(hx - 20f, wy), to = new Vector2(hx + 4f, wy) }, r => a = r.ok ? "ok" : r.reason);
+            ui.Send(new PlaceWall { kind = "palisade", from = new Vector2(hx + 7f, wy), to = new Vector2(hx + 20f, wy) }, r => b = r.ok ? "ok" : r.reason);
+            yield return new WaitForSeconds(4f);
+            int blows = 0;
+            void OnSeen(int type, int id, float amount) { }
+            WorldGame.StrikesByKind.Remove("runner");
+            Spawn("runner", hx - 8f, hy - 24f, 30, 1f);
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, wy - 4f), 24f); }
+            yield return new WaitForSeconds(9f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-through-the-hole.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            int past = 0, before = 0; var en = Cur.Enemies;
+            for (int i = 0; i < en.High; i++) if (en.Alive[i]) { if (en.Y[i] > wy + 0.5f) past++; else before++; }
+            blows = WorldGame.StrikesByKind.TryGetValue("runner", out var n) ? n[0] : 0;
+            Check("runners go through the hole in the wall rather than break it", a == "ok" && b == "ok" && past > 0,
+                  (a != "ok" || b != "ok" ? "SETUP FAILED: a wall was refused; " : "") + $"{past} past the wall's line, {before} still before it, {blows} blows struck (walls and anything else)");
+        }
+
+        // 19 Nov night (sim, design: his palisade at (16..24, -32) on the abbey closes the pass in the sim, both ends rock cells, yet his
+        // picture shows open grass there): the sim's rock and woods cells (Grid: Mountain, Forest) drawn as red dots over the ground at
+        // that spot, and the whole map compared: a sim rock cell with no drawn rock over it, and drawn rock (WorldGame.RockTopAt, the
+        // rocks' own boxes) over a cell the sim walks. Every mismatch listed by area; pictured from above and at the game angle.
+        IEnumerator RockCellsScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/rockcells" : "../../../../Logs/rockcells");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            if (!(runner.Sim is RealSim rs) || rs.Sim == null) { Check("rock cells", false, "SETUP FAILED: no real sim"); yield break; }
+            var grid = rs.Sim.World.Grid;
+            bool Rock(float x, float y) { byte t = grid.TerrainAt(new Hollowtide.Core.Vec2(x, y)); return t == 3 || t == 4; }
+            // The whole map, cell by cell (one metre cells).
+            int simOnly = 0, drawnOnly = 0, both = 0;
+            var simOnlyAreas = new Dictionary<(int, int), int>(); var drawnOnlyAreas = new Dictionary<(int, int), int>();
+            for (int cy = 0; cy < grid.Height; cy++)
+                for (int cx = 0; cx < grid.Width; cx++)
+                {
+                    float x = grid.Origin.x + (cx + 0.5f) * grid.CellSize, y = grid.Origin.y + (cy + 0.5f) * grid.CellSize;
+                    bool sim = Rock(x, y);
+                    float ground = WorldKit.ToWorld(x, y).y;
+                    bool drawn = WorldGame.RockTopAt(x, y) > ground + 0.4f;
+                    if (sim && drawn) both++;
+                    else if (sim) { simOnly++; var k = (Mathf.FloorToInt(x / 8f), Mathf.FloorToInt(y / 8f)); simOnlyAreas.TryGetValue(k, out int n); simOnlyAreas[k] = n + 1; }
+                    else if (drawn) { drawnOnly++; var k = (Mathf.FloorToInt(x / 8f), Mathf.FloorToInt(y / 8f)); drawnOnlyAreas.TryGetValue(k, out int n); drawnOnlyAreas[k] = n + 1; }
+                }
+            Debug.Log($"parade {scene}: {grid.Width}x{grid.Height} cells: rock in both {both}, sim rock with no drawn rock {simOnly}, drawn rock where the sim walks {drawnOnly}");
+            foreach (var kv in simOnlyAreas.OrderByDescending(k => k.Value).Take(15)) Debug.Log($"parade {scene}: sim rock, open on screen: {kv.Value} cells around ({kv.Key.Item1 * 8 + 4}, {kv.Key.Item2 * 8 + 4})");
+            foreach (var kv in drawnOnlyAreas.OrderByDescending(k => k.Value).Take(15)) Debug.Log($"parade {scene}: drawn rock, walkable in the sim: {kv.Value} cells around ({kv.Key.Item1 * 8 + 4}, {kv.Key.Item2 * 8 + 4})");
+            {
+                var c = new Hollowtide.Core.Vec2(15f, -32f); var e = new Hollowtide.Core.Vec2(25f, -33f);
+                Debug.Log($"parade {scene}: at his palisade: west end (15,-32) terrain {grid.TerrainAt(c)}, east end (25,-33) terrain {grid.TerrainAt(e)}, level west (12,-32) {grid.level[grid.CellOf(12f, -32f)]}, on the road (20,-34) {grid.level[grid.CellOf(20f, -34f)]}");
+            }
+            // His spot: the sim's rock cells as red dots, the plateau's higher cells as blue ones, held over a few frames per picture.
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            var spot = new Vector2(20f, -32f);
+            foreach (var (yaw, dist, name) in new[] { (0f, 14f, "1-his-pass-from-above-sim-cells.png"), (0f, 24f, "2-his-pass-wider-sim-cells.png"), (180f, 18f, "3-his-pass-from-the-north.png") })
+            {
+                if (rig != null) { rig.Locked = false; rig.Yaw = yaw; rig.Jump(WorldKit.ToWorld(spot.x, spot.y), dist); }
+                for (int f = 0; f < 12; f++)
+                {
+                    for (int dy = -9; dy <= 9; dy++)
+                        for (int dx = -14; dx <= 14; dx++)
+                        {
+                            float x = Mathf.Round(spot.x) + dx + 0.5f, y = Mathf.Round(spot.y) + dy + 0.5f;
+                            if (Rock(x, y)) WorldGame.Current.MarkCell(WorldKit.ToWorld(x, y, 0.15f), true);
+                            else if (grid.level[grid.CellOf(x, y)] > grid.level[grid.CellOf(spot.x, spot.y - 2f)]) WorldGame.Current.MarkCell(WorldKit.ToWorld(x, y, 0.15f), false);
+                        }
+                    yield return null;
+                }
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name));
+                yield return new WaitForEndOfFrame(); yield return null;
+            }
+            Check("every sim rock cell has drawn rock over it, and no drawn rock stands on walkable cells", simOnly == 0 && drawnOnly == 0,
+                  $"{simOnly} sim rock cells look open, {drawnOnly} walkable cells look like rock (both {both}); areas listed in the log");
         }
 
         // 19 Nov night (Yassine: the circle at the feet of the one he clicked, so he knows which one it is in the crowd): 40 runners at

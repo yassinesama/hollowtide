@@ -22,6 +22,8 @@ namespace Hollowtide.World
 
         // A gold ring at a spot for a moment (a scene's way to show which runner it follows).
         public void MarkFollowed(Vector3 at) => marks.Spawn(GroundMarks.Kind.GuideRing, at, 0.9f, 0.9f, 0.4f, 0f, 0.3f);
+        // A dot on one ground cell for a debug picture: red for the sim's rock, blue for a higher plateau cell.
+        public void MarkCell(Vector3 at, bool rock) => marks.Now(rock ? GroundMarks.Kind.WarnRing : GroundMarks.Kind.FrostRing, at, 0.7f, 0.9f);
 
         // How tall a wall piece is drawn, by its kind (feel's models; the Ironbound now 2.35 m at its merlons).
         static float WallTopOf(string kind) => kind == null ? 1.8f : kind.Contains("reinforced") ? 2.35f : kind.Contains("stone") ? 1.45f : kind.Contains("plank") ? 1.7f : 1.85f;

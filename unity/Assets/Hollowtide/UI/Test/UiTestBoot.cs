@@ -19,6 +19,13 @@ namespace Hollowtide.UI.Test
         {
             var catalog = HollowtideCatalog.Create();
             catalog.LoadBar(TestBar.Entries(), TestBar.Groups());   // the game's bar comes from content through the bridge (17 Nov)
+            // The fake rows carry no price or words: give each a small one, so the hover card shows its real shape (19 Nov).
+            foreach (var r in catalog.rows)
+            {
+                if (r.mode == PlaceMode.Dismantle || r.mode == PlaceMode.Repair || r.mode == PlaceMode.Stamp) continue;
+                if (r.cost.Count == 0) { r.cost["wood"] = 10 * Mathf.Max(1, r.level); if (r.level >= 2) r.cost["stone"] = 5 * r.level; }
+                if (string.IsNullOrEmpty(r.hint)) r.hint = r.label + ": what it does, in one line from content.";
+            }
             // UI_MAX_RING=0 shows the bar as the first playable has it.
             if (int.TryParse(System.Environment.GetEnvironmentVariable("UI_MAX_RING"), out int ring)) catalog.maxRing = ring;
             game = new FakeGame(catalog);
@@ -536,8 +543,10 @@ namespace Hollowtide.UI.Test
         // Presses a UI button by its name, as a click would.
         void Press(string name)
         {
-            foreach (var b in ui.GetComponentsInChildren<UnityEngine.UI.Button>())
-                if (b.name == name) { b.onClick.Invoke(); return; }
+            // The one card's buttons carry "card " before the selection card's names (19 Nov).
+            foreach (var n in new[] { name, "card " + name })
+                foreach (var b in ui.GetComponentsInChildren<UnityEngine.UI.Button>())
+                    if (b.name == n && b.interactable) { b.onClick.Invoke(); return; }
             Debug.LogWarning("no button named " + name);
         }
 
@@ -1032,7 +1041,7 @@ namespace Hollowtide.UI.Test
                 yield return new WaitForSeconds(0.4f);
                 Debug.Log("ui shot: box took " + ui.GroupCount + " things, walls hurt " + walls.FindAll(w => w.hp < w.maxHp).Count);
                 yield return Shot(dir, "ui-06f-group-panel.png");
-                Press("group repair");
+                Press("group restore");
                 yield return new WaitForSeconds(0.6f);
                 Debug.Log("ui shot: after Repair all, walls hurt " + walls.FindAll(w => w.hp < w.maxHp).Count + ", wood " + game.State.Pile("wood"));
                 yield return Shot(dir, "ui-06g-repaired.png");
@@ -1097,7 +1106,7 @@ namespace Hollowtide.UI.Test
                 yield return new WaitForSeconds(0.4f);
                 Debug.Log("ui shot: ruins in the box " + ui.GroupCount);
                 yield return Shot(dir, "ui-06j-ruins-group.png");
-                Press("group rebuild");
+                Press("group restore");
                 yield return new WaitForSeconds(0.6f);
                 Debug.Log("ui shot: after Rebuild all, ruins left " + wrecks.FindAll(x => x.wrecked).Count);
                 yield return Shot(dir, "ui-06k-rebuilt.png");
@@ -1121,7 +1130,7 @@ namespace Hollowtide.UI.Test
                 yield return new WaitForSeconds(0.4f);
                 yield return Shot(dir, "ui-06l-rebuild-greyed.png");
                 var farWrong = new System.Text.StringBuilder();
-                var rebuildBtn = System.Array.Find(ui.GetComponentsInChildren<UnityEngine.UI.Button>(), x => x.name == "group rebuild");
+                var rebuildBtn = System.Array.Find(ui.GetComponentsInChildren<UnityEngine.UI.Button>(), x => x.name == "group restore");
                 var rebuildWords = rebuildBtn != null ? rebuildBtn.GetComponentInChildren<UnityEngine.UI.Text>() : null;
                 string label = rebuildWords != null ? rebuildWords.text : "";
                 // The count of ruins stays ("Rebuild 4"); no distance ("m", "walk") and no other number.
@@ -1129,7 +1138,7 @@ namespace Hollowtide.UI.Test
                 if (label.Contains("walk") || label.Contains(" m") || System.Text.RegularExpressions.Regex.IsMatch(labelNoCount, "\\d")) farWrong.Append("ui-06l-rebuild-greyed.png: the button still shows a distance: '" + label + "'\n");
                 if (rebuildWords != null && rebuildWords.color != UiKit.TextDim) farWrong.Append("ui-06l-rebuild-greyed.png: the too far button is not grey\n");
                 int sentBefore = game.Sent.Count;
-                Press("group rebuild");
+                Press("group restore");
                 yield return Frames(3);
                 string message = ui.FarMessageShown;
                 Debug.Log("ui shot: too far, label '" + label + "', message '" + message + "', sent " + (game.Sent.Count - sentBefore));
@@ -2393,6 +2402,7 @@ namespace Hollowtide.UI.Test
                     ui.ScriptedInput = new UiInput { mouse = ToScreen((hurtWall.from + hurtWall.to) / 2f) };
                     foreach (bool asGroup in new[] { false, true })
                     {
+                        hurtWall.hp = hurtWall.maxHp * 0.5f;   // the first pass mended it whole: hurt it again for the box
                         if (asGroup) { ui.Select(0); ui.GroupOfWalls(new System.Collections.Generic.List<int> { hurtWall.id }); } else ui.Select(hurtWall.id);
                         yield return Frames(3);
                         int sentAt = game.Sent.Count;

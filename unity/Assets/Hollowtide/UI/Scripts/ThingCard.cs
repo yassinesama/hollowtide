@@ -330,6 +330,7 @@ namespace Hollowtide.UI
                 bool on = item != null && n > 0;
                 if (on) UiIcons.Apply(carry[c].tile.pic, UiIcons.Group.Items, item, catalog.ItemColor(item));
                 carry[c].tile.pic.enabled = on;
+                carry[c].tile.rect.gameObject.SetActive(on || c == 0);   // no empty second square
                 UiLook.Badge(carry[c].tile, on ? n.ToString() : "");
                 carry[c].words.text = on ? (c == 0 ? col0 : col1) : c == 0 ? "Nothing on his back" : "";
                 carry[c].words.color = on ? UiKit.Text : UiLook.Muted;
@@ -1049,6 +1050,7 @@ namespace Hollowtide.UI
                 {
                     var (ri, word) = FocusPlan.TowerRow[i];
                     var tile = UiLook.MakeTile(rect, S);
+                    tile.rect.name = ri >= 0 ? "rule pic " + ri : "focus " + word;   // the shots press them by name
                     tile.rect.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * step, -34), new Vector2(S, S));
                     tile.pic.gameObject.SetActive(false);
                     var btn = tile.rect.gameObject.AddComponent<Button>();

@@ -1076,18 +1076,6 @@ def abbey_terrain_from_design(m):
                 rows[r][c] = "^"
     pad = m["plateaus"][0]
     leak = load_module("wall_leak")
-    start_ground = set()   # tiles on both sides of each start set wall, and under its buildings
-    for w in m.get("prebuilt", {}).get("walls", []):
-        (ax, ay), (bx, by) = w["from"], w["to"]
-        for k in range(int(max(abs(bx - ax), abs(by - ay)))):
-            if ax == bx:
-                y = min(ay, by) + k + 0.5
-                start_ground |= {(ax - 0.5, y), (ax + 0.5, y)}
-            else:
-                x = min(ax, bx) + k + 0.5
-                start_ground |= {(x, ay - 0.5), (x, ay + 0.5)}
-    for b in m.get("prebuilt", {}).get("buildings", []):
-        start_ground |= {(math.floor(b["pos"][0]) + i + 0.5, math.floor(b["pos"][1]) + j + 0.5) for i in (-2, -1, 0, 1) for j in (-2, -1, 0, 1)}
     bases = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(HERE, "his-bases", "n*.json")))]
     for _ in range(20):
         dm = abbey_apply_rows(m, mfd, dict(d, rows=["".join(r) for r in rows]), pad)
@@ -1102,13 +1090,28 @@ def abbey_terrain_from_design(m):
             break
         for r0, c0 in refill:
             cells = [(r0 + i, c0 + j) for i in (0, 1) for j in (0, 1)]
-            # a block holding a start set piece's ground gets back only the cells that were rock, so the piece keeps its ground
-            keep_open = any((-W / 2 + c + 0.5, H / 2 - r - 0.5) in start_ground for r, c in cells)
             for r, c in cells:
-                if not keep_open or (-W / 2 + c + 0.5, H / 2 - r - 0.5) in old_open.rock:
-                    rows[r][c] = "#"
+                rows[r][c] = "#"
     else:
         raise SystemExit("abbey: a rift still finds a way round his walls after 20 refills")
+    # a start set wall piece whose tiles are now rock (a refilled block at a road's edge) is left out; the wall ends one block in
+    T = terrain.Terrain(m)
+    walls = []
+    for w in m.get("prebuilt", {}).get("walls", []):
+        (ax, ay), (bx, by) = w["from"], w["to"]
+        n = int(max(abs(bx - ax), abs(by - ay)))
+        sx, sy = (bx - ax) / n, (by - ay) / n
+        run = None
+        for k in range(n + 1):
+            free = k < n and not ({(ax + sx * (k + 0.5) - (0.5 if sx == 0 else 0), ay + sy * (k + 0.5) - (0.5 if sy == 0 else 0)),
+                                   (ax + sx * (k + 0.5) + (0.5 if sx == 0 else 0), ay + sy * (k + 0.5) + (0.5 if sy == 0 else 0))} & T.rock)
+            if free and run is None:
+                run = k
+            if not free and run is not None:
+                walls.append(dict(w, **{"from": [ax + sx * run, ay + sy * run], "to": [ax + sx * k, ay + sy * k]}))
+                run = None
+    if "prebuilt" in m:
+        m["prebuilt"]["walls"] = walls
     have = [n["pos"] for n in m["nodes"]]
     for n in dm["nodes"]:
         if n["kind"] != "woods" and all(math.dist(n["pos"], h) > 2.5 for h in have):

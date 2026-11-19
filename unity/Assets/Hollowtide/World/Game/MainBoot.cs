@@ -221,7 +221,8 @@ namespace Hollowtide.World
                 hud.OnFindHero = () => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; r?.FindHero(); };   // jump to him and follow (14 Nov)
                 // A tap on the minimap: the camera goes there and lets go of the hero.
                 hud.OnMinimapGo = p => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; if (r == null) return; r.Locked = false; r.Focus = WorldKit.ToWorld(p.x, p.y); };
-                WorldGame.SelectedAt = hud.SelectedAt;   // 18 Nov (ui f6ae0ebb): the see-through base knows what is selected
+                WorldGame.SelectedAt = hud.SelectedAt;
+                WorldGame.EnemySelected = () => hud.EnemyCardId;   // 19 Nov night (ui): the enemy whose card is open, 0 none   // 18 Nov (ui f6ae0ebb): the see-through base knows what is selected
                 ui.Catalog = UiGameBridge.MakeCatalog(allContent, MaxRing);
                 hud.Bind(ui, ui.Catalog);
                 CameraRig.NoEdgePan = hud.IsTouch;   // known only after Bind

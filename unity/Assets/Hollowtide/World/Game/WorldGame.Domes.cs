@@ -69,8 +69,35 @@ namespace Hollowtide.World
             }
         }
 
+        // 19 Nov night (Yassine: "I should also see the circle around the enemy I selected"): the selected enemy's reach as a ring that
+        // follows it (its attack range, a melee one's reach the same field), and for a dome holder its dome's radius in the dome's blue.
+        public static System.Func<int> EnemySelected;
+        public static int EnemyRingsDrawn;   // checks
+        void ShowEnemyRing(RenderSnapshot prev, RenderSnapshot cur, float alpha)
+        {
+            int id = EnemySelected != null ? EnemySelected() : 0;
+            if (id == 0 || !SimIds.IsEnemy(id)) return;
+            int s = SimIds.Slot(id);
+            var en = cur.Enemies;
+            if (s < 0 || s >= en.High || !en.Alive[s]) return;
+            float x = en.X[s], y = en.Y[s];
+            if (prev != null && s < prev.Enemies.High && prev.Enemies.Alive[s]) { x = Mathf.Lerp(prev.Enemies.X[s], x, alpha); y = Mathf.Lerp(prev.Enemies.Y[s], y, alpha); }
+            var at = WorldKit.ToWorld(x, y, 0.06f);
+            float reach = en.Range != null && s < en.Range.Length ? en.Range[s] : 0f;
+            marks.Now(GroundMarks.Kind.WarnRing, at, Mathf.Max(1.2f, reach * 2f), 0.85f);
+            float dome = 0f;
+            if (runner.Sim is RealSim rs && rs.Sim != null)
+            {
+                var kinds = rs.Sim.Content.Tables.Enemies; int k = en.Kind[s];
+                if (k >= 0 && k < kinds.Count) dome = kinds[k].DomeRadius;
+            }
+            if (dome > 0f) marks.Now(GroundMarks.Kind.FrostRing, at, dome * 2f, 0.7f);
+            EnemyRingsDrawn++;
+        }
+
         void ShowDomes(RenderSnapshot prev, RenderSnapshot cur, float alpha)
         {
+            ShowEnemyRing(prev, cur, alpha);
             if (domes.Count == 0) return;
             List<int> gone = null;
             foreach (var d in domes.Values)

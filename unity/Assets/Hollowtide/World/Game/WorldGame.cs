@@ -296,21 +296,30 @@ namespace Hollowtide.World
             }
             if (!ready)
             {
+                // 19 Nov (Yassine: starting "kind of going non responding mode"; "while it's catching up should have an image ... A
+                // loading one"): the world is built in slices, one stage a frame, after one frame that only shows the loading picture;
+                // Loading stays on until it is built and has drawn once, for ui's loading screen.
+                if (building) return;
                 runner = SimRunner.Instance;
                 if (runner == null || runner.Sim == null) return;
-                Build();
-                builtRun = runner.RunNumber;
-                ready = true;
-                Current = this;
-                Hollowtide.UI.UiPortrait.Of = kind => Portrait(kind);   // 18 Nov (ui c6ad414e): the encyclopedia's animated portrait
-                Hollowtide.UI.UiPortrait.End = EndPortrait;
+                building = true; Loading = true; LoadingStage = "starting"; LoadingFraction = 0f;
+                StartCoroutine(BuildThen());
+                return;
             }
             // 19 Nov (Yassine: the menu "should just be an image ... It shouldn't have a big map underneath"): while the start menu is up the
             // world draws nothing and its camera is off; a camera that only clears to a dark plate stands in under ui's picture.
             if (MenuQuiet())
             {
                 MenuFrames++;
+                if (!menuTimed) { menuTimed = true; Debug.Log($"start: launch to the menu {Time.realtimeSinceStartup:0.00} s"); }
                 return;
+            }
+            // The first world frame he can act in after picking a map (or after launch, for a direct start).
+            if (!playTimed || (UiGameBridge.StartAskedAt >= 0f && UiGameBridge.StartAskedAt > playTimedAt))
+            {
+                float from = UiGameBridge.StartAskedAt >= 0f ? UiGameBridge.StartAskedAt : 0f;
+                Debug.Log($"start: {(UiGameBridge.StartAskedAt >= 0f ? "picked " + UiGameBridge.StartAskedFor : "launch")} to the first playable frame {Time.realtimeSinceStartup - from:0.00} s (world build {LastBuildMs} ms, frame {Time.frameCount})");
+                LastStartSeconds = Time.realtimeSinceStartup - from; playTimed = true; playTimedAt = Time.realtimeSinceStartup;
             }
             // 19 Nov (pausequiet 21% of a core paused and untouched): a frame that will not be drawn (pause holds the last picture) does
             // none of the world's draw work either.
@@ -563,8 +572,12 @@ namespace Hollowtide.World
             rig.Focus = Vector3.Lerp(rig.Focus, want, 1f - Mathf.Exp(-2f * Time.deltaTime));
         }
 
-        void Build()
+        System.Collections.IEnumerator BuildSlices()
         {
+            // 19 Nov (Yassine: "Why the fuck is starting the game taking so much time and kind of going non responding mode?"): every stage
+            // of building the world timed, one line in the log each start ("world build: ...").
+            var buildClock = System.Diagnostics.Stopwatch.StartNew(); var buildStages = new System.Text.StringBuilder(); long buildLast = 0;
+            void Mark(string stage) { long now = buildClock.ElapsedMilliseconds; buildStages.Append(stage).Append(' ').Append(now - buildLast).Append(" ms, "); buildLast = now; }
             hearth = null;
             nodeLooks.Clear();
             nodeRoots.Clear(); nodeIndex.Clear(); nodeSig = 0;
@@ -633,17 +646,17 @@ namespace Hollowtide.World
             // raised strips and lanes only: no node dressing, mountains, forest, props (tufts, flowers), rifts or fog.
             Bare = BareOf(sim.Map);
             terrain.Decorate = Bare ? null : DecorateNode;
-            BuildSkirt();
+            BuildSkirt(); Mark("skirt"); LoadingStage = "skirt"; LoadingFraction = 1f / BuildSlicesCount; yield return null;
             Ground.PlateauRuns = (sim as RealSim)?.PlateauRuns;
             Ground.PlateauHeights = (sim as RealSim)?.PlateauHeights;   // each plateau as high as its map says (content 2914a4a)   // each ramp as long as its plateau's "slope" (sim 1e69c97)
-            Ground.Build(sim.Map);   // plateau heights first: everything placed after stands on them
-            terrain.Build(sim.Map);
-            if (!Bare) { BuildMountains(sim.Map); BuildForest(sim.Map); }
-            BuildPlateaus(sim.Map);
+            Ground.Build(sim.Map);   // plateau heights first: everything placed after stands on them Mark("ground heights"); LoadingStage = "ground heights"; LoadingFraction = 2f / BuildSlicesCount; yield return null;
+            terrain.Build(sim.Map); Mark("terrain cells"); LoadingStage = "terrain cells"; LoadingFraction = 3f / BuildSlicesCount; yield return null;
+            if (!Bare) { BuildMountains(sim.Map); BuildForest(sim.Map); } Mark("mountains and forest"); LoadingStage = "mountains and forest"; LoadingFraction = 4f / BuildSlicesCount; yield return null;
+            BuildPlateaus(sim.Map); Mark("raised ground and ramps"); LoadingStage = "raised ground and ramps"; LoadingFraction = 5f / BuildSlicesCount; yield return null;
             if (!Bare) { props.Build(sim.Map); BuildRiftsAndRuins(sim.Map); }
             // His 17:26 Range run (step 3 threw): a bare map built no rifts, so the last map's rift looks (destroyed with it) were drawn.
             else { riftLooks.Clear(); ruinLooks.Clear(); portalPlanes.Clear(); riftMotes.Clear(); riftLamps.Clear(); riftStones.Clear(); }   // content's detail props, drawn instanced (PropLayer)
-            fog = Add<FogRenderer>("fog");
+            fog = Add<FogRenderer>("fog"); Mark("props, rifts, fog"); LoadingStage = "props, rifts, fog"; LoadingFraction = 6f / BuildSlicesCount; yield return null;
 
             // Belts and their items
             belts = Add<BeltRenderer>("belts");
@@ -672,7 +685,7 @@ namespace Hollowtide.World
             }
 
             // Buildings
-            buildings = Add<BuildingRenderer>("buildings");
+            buildings = Add<BuildingRenderer>("buildings"); Mark("belts and road"); LoadingStage = "belts and road"; LoadingFraction = 7f / BuildSlicesCount; yield return null;
             buildings.KindNames = sim.BuildingNames;
             float SizeOr(string kind, string old) => b[kind] != null ? Size(kind) : Size(old);
             // Every building fills its tiles exactly (Yassine, 2026-11-04 second batch: ten towers in a
@@ -765,7 +778,7 @@ namespace Hollowtide.World
             buildings.Fallback = root => WorldKit.Box(root, root.position + Vector3.up * 0.75f, Quaternion.identity, new Vector3(buildings.MakingWidth, 1.5f, buildings.MakingWidth), WorldKit.Toon(new Color(0.6f, 0.55f, 0.5f)));
 
             // Walls: the wood fence for the palisade, the stone wall, the gate piece
-            walls = Add<WallRenderer>("walls");
+            walls = Add<WallRenderer>("walls"); Mark("building looks"); LoadingStage = "building looks"; LoadingFraction = 8f / BuildSlicesCount; yield return null;
             walls.KindNames = sim.WallNames;
             foreach (var (kind, file, length) in WallModels)
             {
@@ -797,7 +810,7 @@ namespace Hollowtide.World
                 if (!walls.Looks.ContainsKey(kind)) Debug.LogWarning("WorldGame: no model for wall kind " + kind);
 
             // Enemies: the KayKit skeletons baked into flipbooks (bats are a stand in until the Quaternius bat lands)
-            crowd = Add<CrowdRenderer>("enemies");
+            crowd = Add<CrowdRenderer>("enemies"); Mark("walls"); LoadingStage = "walls"; LoadingFraction = 9f / BuildSlicesCount; yield return null;
             crowd.KindNames = sim.EnemyNames;
             var skel = Resources.Load<Texture2D>("Characters/skeleton_texture");
             CrowdBodyOf.Clear();
@@ -819,7 +832,7 @@ namespace Hollowtide.World
             bars = Add<BarLayer>("health bars");
             bars.Kinds = EnemyBars(sim.EnemyNames);
             Sounds = Add<SoundPlayer>("sounds");
-            Sounds.Setup(runner, rig, content);
+            Sounds.Setup(runner, rig, content); Mark("crowd, units, shots, sounds"); LoadingStage = "crowd, units, shots, sounds"; LoadingFraction = 10f / BuildSlicesCount; yield return null;
             Sounds.GroundAt = enemyRoad.GroundAt;
             hits = Add<HitEffects>("hits");
             // A hit is a short pale flash on the body, not a wide ring (rings from several hits
@@ -849,7 +862,7 @@ namespace Hollowtide.World
             };
             FeelHooks.secondsPerShot = towers.SecondsPerShot;   // feel's draws in step with the shots
             // The bosses with a model of their own are drawn by BossLook, the crowd leaves them alone.
-            bossLook = Add<BossLook>("bosses");
+            bossLook = Add<BossLook>("bosses"); Mark("effects"); LoadingStage = "effects"; LoadingFraction = 11f / BuildSlicesCount; yield return null;
             bossLook.KindNames = sim.EnemyNames;
             bossLook.Marks = marks;
             // The second wave's creatures: anchors here, every part inside them moved by feel (CreatureMotion).
@@ -864,7 +877,7 @@ namespace Hollowtide.World
             var sawRoot = new GameObject("saw pass").transform;
             sawRoot.SetParent(transform, false);
             makerPass = new MakerPass(sawRoot);
-            lights = Add<BuildingLights>("building lights");
+            lights = Add<BuildingLights>("building lights"); Mark("bosses and creatures"); LoadingStage = "bosses and creatures"; LoadingFraction = 12f / BuildSlicesCount; yield return null;
             lights.KindNames = sim.BuildingNames;
             night = Add<NightMood>("night mood");
             night.WallNames = sim.WallNames; night.BuildingNames = sim.BuildingNames; night.Marks = marks;
@@ -885,7 +898,7 @@ namespace Hollowtide.World
             FeelHooks.SetPortals(portalPlanes);
             FeelHooks.hero = () => hero?.Root;
             FeelHooks.heroModel = () => hero?.Model;
-            FeelHooks.RaiseHeroMade(hero.Model);
+            FeelHooks.RaiseHeroMade(hero.Model); Mark("lights, night, hero"); LoadingStage = "lights, night, hero"; LoadingFraction = 13f / BuildSlicesCount; yield return null;
             FeelHooks.building = id => buildings.Find(id);
             FeelHooks.node = id => nodeRoots.TryGetValue(id, out var t) ? t : null;
             FeelHooks.nodeLeft = id => nodeIndex.TryGetValue(id, out var i) ? nodeLooks[i].Left : 0f;
@@ -910,7 +923,32 @@ namespace Hollowtide.World
             FeelHooks.RaiseRunStarted();
 
             Debug.Log($"WorldGame: {sim.ItemNames.Count} item looks, {crowd.Looks.Count} enemy looks, {shots.Looks.Count} projectile looks");
+            Mark("the rest");
+            LastBuildMs = buildClock.ElapsedMilliseconds;
+            Debug.Log($"world build: {sim.Map.Name}, {sim.Map.GridWidth} x {sim.Map.GridHeight} cells, {LastBuildMs} ms in all: {buildStages}");
         }
+        public static long LastBuildMs;
+        // The world's loading state, read by ui through the bridge: on from the first frame of a build until the built world drew once.
+        public static bool Loading { get => UiGameBridge.WorldLoading; set => UiGameBridge.WorldLoading = value; }
+        public static string LoadingStage { get => UiGameBridge.WorldLoadingStage; set => UiGameBridge.WorldLoadingStage = value; }
+        public static float LoadingFraction { get => UiGameBridge.WorldLoadingFraction; set => UiGameBridge.WorldLoadingFraction = value; }
+        const float BuildSlicesCount = 13;
+        bool building;
+        System.Collections.IEnumerator BuildThen()
+        {
+            yield return null;   // one frame for the loading picture before any heavy work
+            yield return BuildSlices();
+            builtRun = runner.RunNumber;
+            ready = true;
+            Current = this;
+            Hollowtide.UI.UiPortrait.Of = kind => Portrait(kind);   // 18 Nov (ui c6ad414e): the encyclopedia's animated portrait
+            Hollowtide.UI.UiPortrait.End = EndPortrait;
+            building = false;
+            LoadingStage = "first picture"; LoadingFraction = 1f;
+            yield return null; yield return null;   // drawn once, then the picture goes
+            Loading = false;
+        }
+        public static float LastStartSeconds; bool menuTimed, playTimed; float playTimedAt;   // checks: the last world build in ms
 
         T Add<T>(string name) where T : Component
         {

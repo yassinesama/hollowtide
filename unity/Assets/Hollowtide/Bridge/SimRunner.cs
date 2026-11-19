@@ -169,15 +169,20 @@ namespace Hollowtide.Bridge
             if (MaxRing >= 0 && source is RealSim real) real.MaxRing = MaxRing;
             bool web = Application.platform == RuntimePlatform.WebGLPlayer;
             IsThreaded = Threaded && !web;
+            // 19 Nov (his slow starts): each stage of starting the sim timed, one line in the log.
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             var content = ContentSource.LoadAll();
+            long tContent = sw.ElapsedMilliseconds;
             Caps = Caps.FromLimits(content, web);
             Sim = source;
             Sim.Create(content, MapName, Seed, Caps);
+            long tCreate = sw.ElapsedMilliseconds;
             buffers = new RenderSnapshot[4];
             pubPrev = 0; pubCur = 1; readPrev = 0; readCur = 1;
             for (int i = 0; i < 4; i++) buffers[i] = new RenderSnapshot(Caps);
             Sim.Fill(buffers[0]);
             Sim.Fill(buffers[1]);
+            Debug.Log($"sim start: {MapName}, content load {tContent} ms, world made {tCreate - tContent} ms, snapshots {sw.ElapsedMilliseconds - tCreate} ms, {sw.ElapsedMilliseconds} ms in all");
             pubTime = Now;
             Debug.Log($"sim started: {(IsThreaded ? "own thread" : "main thread")}, map {MapName}, seed {Seed}, caps {Caps.Enemies} enemies, {Caps.Projectiles} projectiles, {Caps.BeltItems} belt items");
             if (IsThreaded)

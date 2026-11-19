@@ -525,10 +525,15 @@ namespace Hollowtide.Bridge
         // ui's placement tool, every frame a lumber camp or mine is held (12 Nov): the world makes the trees in its reach blink.
         public void HoldWorkReach(Vector2 ghostPos, float radius, bool trees) => WorkReach.Hold(ghostPos, radius, trees);
 
+        public static float StartAskedAt = -1f; public static string StartAskedFor;
+        // 19 Nov (his slow, frozen starts): the world builds in slices; while it does, ui keeps its loading picture up and shows the stage
+        // and how far along (0 to 1). On from the first frame of a build until the built world has drawn once.
+        public static bool WorldLoading; public static string WorldLoadingStage = ""; public static float WorldLoadingFraction;
         public void StartGame(string mode, Action done = null)
         {
             if (startingGame || SaveResume.Busy) { done?.Invoke(); return; }
             startingGame = true;
+            StartAskedAt = UnityEngine.Time.realtimeSinceStartup; StartAskedFor = mode;   // the start's clock (19 Nov, his slow starts)
             // "guided:<id>" a guided game by its id (the finish card's Next), "guided:" the file's start game (sim 425fc3f).
             bool guided = mode != null && mode.StartsWith("guided:");
             GuidedRunId = guided && mode.Length > 7 ? mode.Substring(7) : null;

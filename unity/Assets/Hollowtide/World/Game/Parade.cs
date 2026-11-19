@@ -960,12 +960,25 @@ namespace Hollowtide.World
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
             // As he reaches it (his 17:26 run: the abbey's rifts were still drawn after it): the scene starts on the abbey, then the
             // menu entry's "map:range".
+            float abbeyStart = WorldGame.LastStartSeconds; long abbeyBuild = WorldGame.LastBuildMs;
+            float rangeStart = -1f, worstLoadFrame = 0f; bool sawLoading = false;
             if (!runner.Map.Bare)
             {
-                bool started = false; ui.StartGame("map:range", () => started = true);
-                yield return WaitFor(() => started, 30f);
-                yield return WaitFor(() => Cur != null && runner.Map.Bare && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+                // 19 Nov (his starts froze for 9.6 s): from the pick to the first playable frame, the worst frame while the loading
+                // picture is up, and whether the loading state showed at all.
+                bool started = false; float picked = Time.realtimeSinceStartup;
+                ui.StartGame("map:range", () => started = true);
+                while ((!started || !(Cur != null && runner.Map.Bare && Cur.Tick > 5 && WorldGame.Current != null && !UiGameBridge.WorldLoading)) && Time.realtimeSinceStartup - picked < 40f)
+                {
+                    yield return null;
+                    if (UiGameBridge.WorldLoading) sawLoading = true;
+                    worstLoadFrame = Mathf.Max(worstLoadFrame, Time.unscaledDeltaTime * 1000f);
+                }
+                rangeStart = Time.realtimeSinceStartup - picked;
             }
+            Check("starts: abbey from launch and the Range from its pick under 5 s each, no frame over 500 ms, the loading state shown",
+                  abbeyStart > 0f && abbeyStart < 5f && rangeStart > 0f && rangeStart < 5f && worstLoadFrame < 500f && sawLoading,
+                  $"abbey launch to playable {abbeyStart:0.00} s (world build {abbeyBuild} ms); Range pick to playable {rangeStart:0.00} s (world build {WorldGame.LastBuildMs} ms); worst frame while loading {worstLoadFrame:0} ms; loading shown {sawLoading}; stages in the log (world build:, sim start:)");
             var map = runner.Map; var hud = Object.FindFirstObjectByType<HollowtideUI>();
             int spawned = 0, left = 0;
             void OnSeen(int type, int id, float amount) { if (type == EventTypes.EnemySpawned) spawned++; else if (type == 82) left++; }

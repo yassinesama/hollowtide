@@ -269,7 +269,7 @@ namespace Hollowtide.UI.Test
 
             // 20p. A click on an enemy with nothing selected opens its card.
             ui.Select(0);
-            ui.ScriptedInput = new UiInput { cancel = true }; yield return Frames(1); ui.ScriptedInput = null;   // the hero picked by 20h2 lets go
+            ui.ClearPicks();   // the hero picked by 20h2 lets go (Escape would open the pause menu)
             var dragonAt = s.hero.pos + new Vector2(6f, 2f);
             game.AddEnemy("dragon", dragonAt, 600, 900);
             yield return Frames(2);

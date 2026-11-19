@@ -53,7 +53,7 @@ namespace Hollowtide.UI
             fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
             // The ring of dots, the brightest one leading.
             spinner = UiKit.Rect("spinner", card);
-            spinner.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -146), new Vector2(56, 56));
+            spinner.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -156), new Vector2(56, 56));
             for (int i = 0; i < Dots; i++)
             {
                 float a = i * Mathf.PI * 2f / Dots;

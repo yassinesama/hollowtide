@@ -1008,6 +1008,20 @@ namespace Hollowtide.UI
             return new End { p = q, id = id };
         }
 
+        // The line that follows the mouse ends where the pointer is; when that end moved to a door (ToDoor), the line ends there
+        // too (19 Nov, shots 08m: it still ended on the wall tile), its last leg going straight in through the door.
+        void EndOnDoor()
+        {
+            if (!snapDoor.HasValue || pts.Count < 2) return;
+            var end = dragTo.p;
+            if ((pts[pts.Count - 1] - end).sqrMagnitude < 0.01f) return;
+            var prev = pts[pts.Count - 2];
+            pts[pts.Count - 1] = end;
+            bool upDown = Mathf.Abs(end.x - snapDoor.Value.x) < 0.01f;   // a north or south door: come in along y
+            var corner = upDown ? new Vector2(end.x, prev.y) : new Vector2(prev.x, end.y);
+            if ((corner - prev).sqrMagnitude > 0.01f && (corner - end).sqrMagnitude > 0.01f) pts.Insert(pts.Count - 1, corner);
+        }
+
         // The base's doors are friendly, not a trap (18 Nov, sim no_door): a belt end on a wall tile of a building with doors, or on
         // the tile just outside one, moves to the nearest door of it (inside or outside as it was), and that door is drawn big.
         Vector2? snapDoor;
@@ -1534,7 +1548,7 @@ namespace Hollowtide.UI
         // (any number of bends) is drawn instead.
         void FillLine(IUiGame game)
         {
-            if (Row.mode == PlaceMode.Belt) { RoadPoints(game, pts); TrimInside(game.State); }
+            if (Row.mode == PlaceMode.Belt) { RoadPoints(game, pts); TrimInside(game.State); EndOnDoor(); }
             else LinePoints(dragFrom.p, dragTo.p, cornerFlip, pts);
             BuildLineCommands();
             MarkEnds(cmds.Count > 0 ? cmds[0] as PlaceBelt : null);

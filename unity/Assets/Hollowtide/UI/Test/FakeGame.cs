@@ -671,7 +671,7 @@ namespace Hollowtide.UI.Test
 
         Vector2? TargetPos(UiCommand c)
         {
-            int id = c is Remove rm ? rm.id : c is Rebuild rb ? rb.id : c is UpgradeBuilding ub ? ub.id : c is RepairWall rw ? rw.id : 0;
+            int id = c is Remove rm ? rm.id : c is Rebuild rb ? rb.id : c is UpgradeBuilding ub ? ub.id : c is RepairWall rw ? rw.id : c is RepairBuilding rpb ? rpb.id : 0;
             if (id == 0) return null;
             var b = State.buildings.Find(x => x.id == id);
             if (b != null) return b.pos;
@@ -681,7 +681,7 @@ namespace Hollowtide.UI.Test
 
         UiResult Judge(UiCommand c, bool commit)
         {
-            if (FarReach > 0f && (c is Remove || c is Rebuild) && TargetPos(c) is Vector2 tp && (tp - State.hero.pos).magnitude > FarReach)
+            if (FarReach > 0f && (c is Remove || c is Rebuild || c is RepairBuilding) && TargetPos(c) is Vector2 tp && (tp - State.hero.pos).magnitude > FarReach)
             {
                 // The price rides on the too_far answer (asked of sim 15 Nov): it does not depend on where the hero stands.
                 float keep = FarReach; FarReach = 0f;
@@ -1127,6 +1127,16 @@ namespace Hollowtide.UI.Test
                 case DebugEndlessPile ep:
                     if (commit) State.endlessPile = ep.on;
                     return UiResult.Ok;
+                case PlaceTrap pt:
+                {
+                    // A row of stakes (sim rules): one price a tile, three uses a tile.
+                    var row = catalog.Row(pt.kind);
+                    if (row == null) return UiResult.No("unknown_kind");
+                    int n = Mathf.Max(1, Mathf.RoundToInt((pt.to - pt.from).magnitude / PlacementTool.Tile) + 1);
+                    var r = Pay(row.cost, n, commit);
+                    if (r.ok && commit) State.traps.Add(new UiTrap { id = nextId++, kind = pt.kind, from = pt.from, to = pt.to, facing = pt.facing, charges = 3 * n, maxCharges = 3 * n });
+                    return r;
+                }
                 case RepairBuilding rpb:
                 {
                     var b = State.buildings.Find(x => x.id == rpb.id);

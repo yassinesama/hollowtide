@@ -21,12 +21,12 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_shipping_golem_lets_a_quarter_of_an_arrow_through()
         {
-            // Content wrote his answer (14 Nov): resist physical and pierce 0.75, holy 0.5, immune fire and frost.
+            // 19 Nov, rules 58 to 60 (content's class numbers replace resist and weakTo): the golem is armoured; an arrow does a quarter, a rock more.
             var t = Golem(_ => { });
-            Assert.Equal(0.25f, M(t, DamageKind.Physical), 3);
-            Assert.Equal(0.25f, M(t, DamageKind.Pierce), 3);
-            Assert.Equal(0.25f, M(t, DamageKind.Fire), 3);   // 17 Nov (Yassine): no one fully immune, fire a resist too
-            Assert.Equal(2f, M(t, DamageKind.Rock));
+            var golem = t.Enemies[t.FindEnemy("golem")];
+            float V(string tower, string item) { var f = t.Buildings[t.FindBuilding(tower)].FeedByItem[t.Items.Find(item)]; return f.Vs != null && golem.Class >= 0 ? f.Vs[golem.Class] : 1f; }
+            Assert.Equal(0.25f, V("arrow_tower", "wood"), 3);
+            Assert.True(V("catapult", "stone") >= 1.5f);
         }
 
         [Fact]
@@ -34,9 +34,9 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var t = Golem(g =>
             {
-                g["immune"] = new JArray("fire", "frost");
-                ((JObject)g["resist"])["physical"] = 0.75;
-                ((JObject)g["resist"])["pierce"] = 0.75;
+                g["immune"] = new JArray("fire", "frost");   // 19 Nov: its own numbers, content no longer writes resist or weakTo (rules 57 and before read them)
+                g["resist"] = new JObject { ["physical"] = 0.75, ["pierce"] = 0.75 };
+                g["weakTo"] = new JObject { ["rock"] = 2.0 };
             });
             Assert.Equal(0.25f, M(t, DamageKind.Physical), 3);
             Assert.Equal(0.25f, M(t, DamageKind.Pierce), 3);

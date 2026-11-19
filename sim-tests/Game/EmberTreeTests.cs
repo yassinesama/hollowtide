@@ -68,7 +68,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim0 = Sim(3);
             var t = sim0.Content.Tables;
             var feed = t.Buildings[t.FindBuilding("arrow_tower")].FeedByItem[sim0.State.ItemIndex("wood")];
-            float plain = feed.Damage * t.Enemies[t.FindEnemy("runner")].DamageMultiplier[(int)feed.DamageKind];
+            float plain = feed.Damage * World.Mult(t.Enemies[t.FindEnemy("runner")], feed, World.RulesNow);   // 19 Nov: the class numbers (rules 60)
             Assert.Equal(plain * 1.25f, with, 2);
         }
 

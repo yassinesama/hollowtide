@@ -355,9 +355,9 @@ namespace Hollowtide.Sim.Tests.Game
                 Still(c, "necromancer"); Still(c, "runner");
                 c.Enemies["necromancer"]["damage"] = 0; c.Enemies["runner"]["damage"] = 0;
                 c.Enemies["necromancer"]["summonEverySeconds"] = 0; c.Enemies["necromancer"]["holdsNight"] = holdsNight;
-                c.Buildings["arrow_tower"]["feeds"]["wood"]["damageKind"] = "holy";   // 17 Nov: no holy tower left; the rule is a tower whose shot hits him doubly
+                // 17 Nov: no holy tower left; the rule is a tower whose shot hits him doubly. 19 Nov, rules 60: doubly by the class numbers.
+                c.Buildings["arrow_tower"]["feeds"]["wood"]["vs"] = new Newtonsoft.Json.Linq.JObject { [(string)c.Enemies["necromancer"]["class"] ?? "giant"] = 2.0, ["swarm"] = 1.0 };
             });
-            sim.World.Rules = World.RulesVsAll - 1;   // 19 Nov: immunity and weakness readings are rules 59 and before; from rules 60 content's class numbers decide (DamageByClassTests)
             foreach (var item in new[] { "silver", "iron", "copper" }) sim.Apply(new DebugGive(item, 900));
             var t = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(new Vec2(10, 2), 2), 0));   // 17 Nov: the holy tower is gone; any tower's rule
             Assert.True(t.Ok, t.ToString());

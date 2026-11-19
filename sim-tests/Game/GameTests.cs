@@ -154,16 +154,15 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Damage_tables_match_the_design_matrix()
         {
+            // 19 Nov, rules 58 to 60 (his counter matrix, content the one source): each shot's "vs" by the target's class decides.
             var t = GameContent.Build(G.Content()).Tables;
-            float M(string enemy, DamageKind k) => t.Enemies[t.FindEnemy(enemy)].DamageMultiplier[(int)k];
-            // 17 Nov (Yassine: "no enemy is fully immune any more, only very tanky"): a strong resist, never 0.
-            Assert.InRange(M("husk", DamageKind.Physical), 0.01f, 0.5f);   // plain arrows barely bite
-            Assert.True(M("husk", DamageKind.Pierce) > 1f);     // iron arrows pierce
-            Assert.InRange(M("fire_elemental", DamageKind.Fire), 0.01f, 0.5f);
-            Assert.True(M("fire_elemental", DamageKind.Frost) > 1f);
-            Assert.InRange(M("bat", DamageKind.Rock), 0.01f, 0.5f);
-            Assert.True(M("bat", DamageKind.Lightning) > 1f);
-            Assert.True(M("runner", DamageKind.Physical) > 1f);
+            ShotKind Feed(string tower, string item) => t.Buildings[t.FindBuilding(tower)].FeedByItem[t.Items.Find(item)];
+            float V(ShotKind s, string enemy) { var k = t.Enemies[t.FindEnemy(enemy)]; return s.Vs != null && k.Class >= 0 ? s.Vs[k.Class] : 1f; }
+            // 17 Nov (Yassine: "no enemy is fully immune any more, only very tanky"): no shot is 0 against any class.
+            foreach (var b in t.Buildings) if (b.FeedByItem != null) foreach (var f in b.FeedByItem) if (f?.Vs != null) Assert.All(f.Vs, v => Assert.True(v > 0f, $"{b.Name}: a class it cannot hurt"));
+            Assert.InRange(V(Feed("arrow_tower", "wood"), "husk"), 0.01f, 0.5f);   // plain arrows barely bite armour
+            Assert.True(V(Feed("arrow_tower", "iron_arrow"), "husk") > 1f);       // iron arrows pierce it
+            Assert.True(V(Feed("arrow_tower", "wood"), "runner") > 1f);           // arrows cut swarms
         }
     }
 

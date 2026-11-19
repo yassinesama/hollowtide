@@ -120,6 +120,7 @@ namespace Hollowtide.World
                 "enemyselect" => EnemySelectScene(),
                 "rockcells" => RockCellsScene(),
                 "gap" => GapScene(),
+                "holeopen" => HoleOpenScene(),
                 "pile" => PileScene(),
                 "pileiron" => PileIronScene(),
                 "ram" => RamScene(),
@@ -5896,6 +5897,41 @@ namespace Hollowtide.World
             Check(iron ? "at the Ironbound wall the climbers bump and slide back, none over" : "runners stand in rows at the stone wall and climb over it",
                   why == "ok" && (iron ? WorldGame.ClimbsBlocked > blocked0 && WorldGame.ClimbsOver == over0 : WorldGame.ClimbsOver > over0),
                   (why != "ok" ? "SETUP FAILED: the wall was refused (" + why + "); " : first == 0 ? "SETUP FAILED: no climb started; " : "") + counts);
+        }
+
+        // 19 Nov night (design, sim 3c28fd00: runners leave the pile when a hole opens): his night 2 (state 5238), the palisade piece at
+        // (23.5, -32) taken out under the pile; the runners must use the hole (counted crossing to the north of the wall's line).
+        IEnumerator HoleOpenScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/holeopen" : "../../../../Logs/holeopen");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            bool loaded = false;
+            yield return LoadHisSave(ok => loaded = ok);
+            if (!loaded) yield break;
+            runner.SetSpeed(1);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(20f, -33f), 16f); }
+            var mid = new Vector2(23.5f, -32f);
+            UiWall piece = null; float best = 1.5f;
+            foreach (var w in ui.State.walls) { float d = Vector2.Distance((w.from + w.to) * 0.5f, mid); if (d < best) { best = d; piece = w; } }
+            int CountSouth() { int n = 0; var en = Cur.Enemies; for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Y[i] < -32.2f && en.Y[i] > -40f && en.X[i] > 14f && en.X[i] < 30f) n++; return n; }
+            int CountNorth() { int n = 0; var en = Cur.Enemies; for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Y[i] > -31.5f && en.Y[i] < -24f && en.X[i] > 14f && en.X[i] < 30f) n++; return n; }
+            yield return new WaitForSeconds(1f);
+            int south0 = CountSouth(), north0 = CountNorth();
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-the-pile-before.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            string why = piece == null ? "no wall piece near (23.5, -32)" : null;
+            if (piece != null) ui.Send(new Remove { id = piece.id }, r => why = r.ok ? "ok" : r.reason);
+            yield return WaitFor(() => why != null, 5f);
+            yield return new WaitForSeconds(8f);
+            int south1 = CountSouth(), north1 = CountNorth();
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-through-the-hole.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            SaveSlot.Held = true;
+            Check("runners leave the pile and use the hole when a wall piece goes", why == "ok" && south0 > 0 && north1 > north0,
+                  (why != "ok" ? "SETUP FAILED: the piece could not be taken out (" + why + "); " : south0 == 0 ? "SETUP FAILED: no runners at the wall at that moment; " : "")
+                  + $"piece {piece?.id} {piece?.kind}; before: {south0} south of the wall, {north0} north; 8 s after: {south1} south, {north1} north");
         }
 
         // 19 Nov night (sim rules 63: runners take a way round up to 30 tiles rather than break a wall): a palisade across flat ground

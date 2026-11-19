@@ -48,6 +48,7 @@ map_of() {
     enemyselect) echo maps/test-flat-arena ;;
     rockcells) echo maps/abbey ;;
     gap) echo maps/test-flat-arena ;;
+    holeopen) echo maps/abbey ;;
     pile) echo maps/test-flat-arena ;;
     pileiron) echo maps/test-flat-arena ;;
     ram) echo maps/test-flat-arena ;;
@@ -98,7 +99,7 @@ for scene in $scenes; do
   # FULLTEST=1 (nobody at the Mac): the screen scene also goes fullscreen and back out (it covers the whole screen for seconds).
   [ "$scene" = screen ] && [ "${FULLTEST:-0}" = 1 ] && look+=(-fulltest)
   # closeshots (14 Nov): close pictures of a save, so a bigger window; PARADE_SAVE is the save copy it loads (never his own slot).
-  extra=(); { [ "$scene" = closeshots ] || [ "$scene" = hisgate ] || [ "$scene" = resumecover ] || [ "$scene" = lookshots ] || [ "$scene" = groupshake ]; } && { look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}); extra=(-savefile "${PARADE_SAVE:-}" -shotdir "${PARADE_SHOTDIR:-$ROOT/unity/Logs/$scene}"); }
+  extra=(); { [ "$scene" = closeshots ] || [ "$scene" = hisgate ] || [ "$scene" = holeopen ] || [ "$scene" = resumecover ] || [ "$scene" = lookshots ] || [ "$scene" = groupshake ]; } && { look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}); extra=(-savefile "${PARADE_SAVE:-}" -shotdir "${PARADE_SHOTDIR:-$ROOT/unity/Logs/$scene}"); }
   # perfswitches and perfquick (15 Nov): short measuring runs of a save in a window (the make targets run them fullscreen for real numbers).
   { [ "$scene" = perfswitches ] || [ "$scene" = perfquick ] || [ "$scene" = saveplay ] || [ "$scene" = savenight6 ] || [ "$scene" = duskglow ]; } && { look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}); extra=(-savefile "${PARADE_SAVE:-}"); }
   [ "$scene" = cast ] && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})

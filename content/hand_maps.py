@@ -904,8 +904,14 @@ def abbey():
     #                                      shots run down the straight past no rock corner; 4 m above the wall, range 18 m
     cx, cy = camp
     # Out of the camp's south east tile, east clear of the grove, down to the tower's row and east into its west side.
-    belts = [[[cx + 0.5, cy - 0.5], [-6.5, cy - 0.5], [-6.5, -11.5], [tower[0] - 0.5, -11.5]]]
+    # 19 Nov (Yassine: "the overflow junction to route the rest to the base ... prioritise one lane"): an overflow junction where the
+    # camp's belt turns south; its front (rotation 0, south) is the tower's lane, served first; the rest goes north into the fire.
+    ox, oy = -6.5, cy - 0.5
+    belts = [[[cx + 0.5, cy - 0.5], [ox, oy]],
+             [[ox, oy], [ox, -11.5], [tower[0] - 0.5, -11.5]],
+             [[ox, oy], [ox, 1.5], [-3.5, 1.5]]]   # into the fire's west door (its middle one, tile 2)
     buildings = [{"kind": "lumber_camp", "pos": list(camp), "rotation": 0},
+                 {"kind": "belt_overflow", "pos": [ox, oy], "rotation": 0},
                  {"kind": "arrow_tower", "pos": tower, "rotation": 0, "fill": 1.0}]
     taken = set()
     for line in belts:

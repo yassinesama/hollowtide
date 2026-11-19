@@ -529,6 +529,11 @@ namespace Hollowtide.Bridge
         // 19 Nov (his slow, frozen starts): the world builds in slices; while it does, ui keeps its loading picture up and shows the stage
         // and how far along (0 to 1). On from the first frame of a build until the built world has drawn once.
         public static bool WorldLoading; public static string WorldLoadingStage = ""; public static float WorldLoadingFraction;
+        // ui 0645af4c reads them through IUiGame (it has no reference into Bridge). Also on while the sim starts (StartRun), before
+        // the world's first slice.
+        bool IUiGame.WorldLoading => WorldLoading || SimRunner.Starting;
+        string IUiGame.WorldLoadingStage => SimRunner.Starting ? "Starting the game" : WorldLoadingStage;
+        float IUiGame.WorldLoadingFraction => SimRunner.Starting ? 0f : WorldLoadingFraction;
         public void StartGame(string mode, Action done = null)
         {
             if (startingGame || SaveResume.Busy) { done?.Invoke(); return; }

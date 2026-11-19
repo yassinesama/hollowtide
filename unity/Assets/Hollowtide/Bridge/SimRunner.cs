@@ -159,6 +159,7 @@ namespace Hollowtide.Bridge
         }
 
         public int MaxRing = -1;
+        public static bool Starting;   // the sim's start is running (main thread): ui keeps its loading picture
 
         void StartRun()
         {
@@ -170,7 +171,7 @@ namespace Hollowtide.Bridge
             bool web = Application.platform == RuntimePlatform.WebGLPlayer;
             IsThreaded = Threaded && !web;
             // 19 Nov (his slow starts): each stage of starting the sim timed, one line in the log.
-            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var sw = System.Diagnostics.Stopwatch.StartNew(); Starting = true;
             var content = ContentSource.LoadAll();
             long tContent = sw.ElapsedMilliseconds;
             Caps = Caps.FromLimits(content, web);
@@ -182,6 +183,7 @@ namespace Hollowtide.Bridge
             for (int i = 0; i < 4; i++) buffers[i] = new RenderSnapshot(Caps);
             Sim.Fill(buffers[0]);
             Sim.Fill(buffers[1]);
+            Starting = false;
             Debug.Log($"sim start: {MapName}, content load {tContent} ms, world made {tCreate - tContent} ms, snapshots {sw.ElapsedMilliseconds - tCreate} ms, {sw.ElapsedMilliseconds} ms in all");
             pubTime = Now;
             Debug.Log($"sim started: {(IsThreaded ? "own thread" : "main thread")}, map {MapName}, seed {Seed}, caps {Caps.Enemies} enemies, {Caps.Projectiles} projectiles, {Caps.BeltItems} belt items");

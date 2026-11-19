@@ -108,19 +108,19 @@
 <text x="303.33333333333337" y="280.0" font-size="11" fill="#10220a" text-anchor="middle">6 trees x 40, 1x</text>
 <text x="399.0" y="280.0" font-size="11" fill="#10220a" text-anchor="middle">7 trees x 40, 1x</text>
 <text x="299.25" y="420.0" font-size="11" fill="#10220a" text-anchor="middle">8 trees x 40, 1x</text>
-<polyline points="311.5,262.5 311.5,318.5 269.5,318.5" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
-<polyline points="311.5,262.5 311.5,318.5 269.5,318.5" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
-<circle cx="269.5" cy="318.5" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
+<polyline points="318.5,374.5 332.5,374.5 332.5,430.5 367.5,430.5" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="318.5,374.5 332.5,374.5 332.5,430.5 367.5,430.5" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
+<circle cx="367.5" cy="430.5" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
 <line x1="224.0" y1="315.0" x2="224.0" y2="294.0" stroke="#6b6b6b" stroke-width="7" stroke-linecap="square"/>
 <line x1="224.0" y1="273.0" x2="224.0" y2="259.0" stroke="#6b6b6b" stroke-width="7" stroke-linecap="square"/>
 <line x1="364.0" y1="462.0" x2="385.0" y2="462.0" stroke="#6b6b6b" stroke-width="7" stroke-linecap="square"/>
 <line x1="406.0" y1="462.0" x2="420.0" y2="462.0" stroke="#6b6b6b" stroke-width="7" stroke-linecap="square"/>
 <line x1="224.0" y1="294.0" x2="224.0" y2="273.0" stroke="#f0c040" stroke-width="7" stroke-linecap="square"/>
 <line x1="385.0" y1="462.0" x2="406.0" y2="462.0" stroke="#f0c040" stroke-width="7" stroke-linecap="square"/>
-<rect x="308.0" y="252.0" width="14.0" height="14.0" fill="#5a3b1f" stroke="#111" stroke-width="2"/>
-<text x="315.0" y="263.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">lc</text>
-<rect x="259.0" y="315.0" width="14.0" height="14.0" fill="#2f6b2f" stroke="#111" stroke-width="2"/>
-<text x="266.0" y="326.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">ARR</text>
+<rect x="308.0" y="364.0" width="14.0" height="14.0" fill="#5a3b1f" stroke="#111" stroke-width="2"/>
+<text x="315.0" y="375.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">lc</text>
+<rect x="364.0" y="427.0" width="14.0" height="14.0" fill="#2f6b2f" stroke="#111" stroke-width="2"/>
+<text x="371.0" y="438.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">ARR</text>
 <circle cx="42.0" cy="287.0" r="22" fill="#4b1060" stroke="#d946ef" stroke-width="5"/>
 <text x="42.0" y="329.0" font-size="14" fill="#2a0636" text-anchor="middle" font-weight="bold">rift a</text>
 <circle cx="637.0" cy="427.0" r="22" fill="#4b1060" stroke="#d946ef" stroke-width="5"/>

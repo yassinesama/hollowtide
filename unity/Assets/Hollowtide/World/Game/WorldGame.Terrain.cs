@@ -339,19 +339,29 @@ namespace Hollowtide.World
                 var (poly, ramps) = map.Plateaus[pi];
                 if (poly.Count < 3) continue;
                 H = Ground.HeightOf(pi);   // 17 Nov: each plateau as high as its map says
+                // The top: one square per cell of this plateau at its height (19 Nov, his 13:11 shot: the top cut into triangles from a
+                // jagged cell outline spanned a notch and lay flat over ramp cells, a dark wedge where the sim had a slope).
+                if (map.GridCell > 0f && map.GridLevel.Length == map.GridWidth * map.GridHeight)
+                {
+                    var tv = new List<Vector3>(); var tt = new List<int>();
+                    float gc = map.GridCell;
+                    for (int cy = 0; cy < map.GridHeight; cy++)
+                        for (int cx = 0; cx < map.GridWidth; cx++)
+                        {
+                            int ci = cy * map.GridWidth + cx;
+                            if (map.GridLevel[ci] != pi + 1 || (map.GridRamp.Length == map.GridLevel.Length && map.GridRamp[ci])) continue;
+                            float x0 = map.GridOriginX + cx * gc, y0 = map.GridOriginY + cy * gc;
+                            int b0 = tv.Count;
+                            tv.Add(new Vector3(x0, H, y0)); tv.Add(new Vector3(x0, H, y0 + gc)); tv.Add(new Vector3(x0 + gc, H, y0 + gc)); tv.Add(new Vector3(x0 + gc, H, y0));
+                            tt.Add(b0); tt.Add(b0 + 1); tt.Add(b0 + 2); tt.Add(b0); tt.Add(b0 + 2); tt.Add(b0 + 3);
+                        }
+                    if (tv.Count > 0) AddMesh("plateau top", tv, tt, top);
+                }
                 foreach (var rim in Ground.Rims)
                 {
                 if (rim.Plateau != pi) continue;
                 int n = rim.Points.Count;
                 if (n < 3) continue;
-
-                // The top: the rim itself, cut into triangles (11 Nov night: the rim is the sim's cell border, so the top ends
-                // exactly where the plateau's cells do).
-                var outline = new List<(float x, float y)>();
-                foreach (var q in rim.Points) outline.Add((q.x, q.y));
-                var topVerts = new List<Vector3>();
-                foreach (var (x, y) in outline) topVerts.Add(new Vector3(x, H, y));
-                AddMesh("plateau top", topVerts, Triangulate(outline), top);
 
                 // The wall: one column of WallRows + 1 points under each rim point, pushed out and in.
                 var wv = new List<Vector3>(); var wuv = new List<Vector2>(); var wt = new List<int>();

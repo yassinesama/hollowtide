@@ -101,6 +101,7 @@ namespace Hollowtide.World
                 "abbeyground" => AbbeyGroundScene(),
                 "enemykinds" => EnemyKindsScene(),
                 "ghostground" => GhostGroundScene(),
+                "groundmatch" => GroundMatchScene(),
                 "play" => PlayFromMenu(),
                 "replay" => ReplayScene(),
                 "nightframe" => NightFrame(),
@@ -975,6 +976,67 @@ namespace Hollowtide.World
             yield return WaitFor(() => started && WorldGame.Current != null && Cur != null && Cur.Tick > 5, 15f);
             int m1 = WorldGame.MenuFrames; for (int f = 0; f < 30; f++) yield return null;
             Check("a game picked from the menu draws its world again", started && WorldGame.MenuFrames == m1, $"started {started}, menu frames since {WorldGame.MenuFrames - m1}");
+        }
+
+        // groundmatch -map maps/abbey (19 Nov, his "teleporting belt": the sim had a ramp where the screen drew a plateau edge; his 13:11 shot
+        // shows a dark wedge where the raised ground's top is drawn across a notch of its outline): every cell's centre, the drawn terrain
+        // height (a test-only ray on the terrain meshes) against the sim's own height (level and ramp rise, Ground.SimHeight). Fails beyond
+        // 0.3 m; ramp cells listed apart, since a ramp drawn flat or as a cliff is the worst kind. The worst cell is pictured.
+        IEnumerator GroundMatchScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/groundmatch" : "../../../../Logs/groundmatch");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            yield return new WaitForSeconds(1f);
+            int colliders = 0;
+            foreach (var mf in WorldGame.Current.GetComponentsInChildren<MeshFilter>(true))
+            {
+                string n = mf.name.ToLowerInvariant();
+                if (!(n.Contains("plateau") || n.Contains("ramp") || n.Contains("ground") || n.Contains("terrain") || n.Contains("lip"))) continue;
+                if (mf.GetComponent<Collider>() != null || mf.sharedMesh == null) continue;
+                mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh; colliders++;
+            }
+            Physics.SyncTransforms();
+            var map = runner.Map; int gw = map.GridWidth, gh = map.GridHeight; float gc = map.GridCell;
+            int cells = 0, bad = 0, rampCells = 0, rampBad = 0; float worst = 0f; Vector2 worstAt = default; bool worstRamp = false;
+            var listed = new List<string>();
+            for (int y = 0; y < gh; y++)
+                for (int x = 0; x < gw; x++)
+                {
+                    int i = y * gw + x;
+                    if (map.GridTerrain.Length == gw * gh && map.GridTerrain[i] == 3) continue;   // rock: drawn as mountain, nobody stands there
+                    float px = map.GridOriginX + (x + 0.5f) * gc, py = map.GridOriginY + (y + 0.5f) * gc;
+                    float sim = Ground.SimHeight(map, px, py);
+                    if (!Physics.Raycast(new Vector3(px, 60f, py), Vector3.down, out var hit, 120f)) continue;
+                    // The ground mesh is flat at 0 and drawn under everything: the highest surface is the one seen.
+                    float drawn = hit.point.y;
+                    bool ramp = map.GridRamp.Length == gw * gh && map.GridRamp[i];
+                    cells++; if (ramp) rampCells++;
+                    float gap = drawn - sim;
+                    if (Mathf.Abs(gap) > 0.3f)
+                    {
+                        bad++; if (ramp) rampBad++;
+                        if (listed.Count < 40) listed.Add($"({px:0.0}, {py:0.0}){(ramp ? " ramp" : "")} drawn {drawn:0.0} sim {sim:0.0}");
+                    }
+                    if (Mathf.Abs(gap) > Mathf.Abs(worst)) { worst = gap; worstAt = new Vector2(px, py); worstRamp = ramp; }
+                }
+            Debug.Log($"parade {scene}: {colliders} terrain meshes; {cells} cells measured, {bad} off by over 0.3 m ({rampBad} of {rampCells} ramp cells); worst {worst:+0.0;-0.0} m at ({worstAt.x:0.0}, {worstAt.y:0.0}){(worstRamp ? " (ramp)" : "")}");
+            foreach (var l in listed) Debug.Log($"parade {scene}: off: {l}");
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig != null && bad > 0)
+            {
+                CameraRig.NoInput = true; rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(worstAt.x, worstAt.y), 26f);
+                for (int f = 0; f < 30; f++) yield return null;
+                WorldGame.Current.MarkCell(WorldKit.ToWorld(worstAt.x, worstAt.y, 0.1f), true);
+                yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-worst-cell.png"));
+                yield return new WaitForEndOfFrame();
+            }
+            Check("the drawn ground matches the sim's ground on every cell (0.3 m), ramps drawn as slopes", cells > 0 && bad == 0,
+                  $"{cells} cells, {bad} off ({rampBad} of {rampCells} ramp cells); worst {worst:+0.0;-0.0} m at ({worstAt.x:0.0}, {worstAt.y:0.0}); first ones: " + string.Join("; ", listed.Take(12)));
         }
 
         // ghostground -map maps/abbey (19 Nov, Yassine: "Still the ghost on slope isn't doing well. Fix that."; ghostslope only read the

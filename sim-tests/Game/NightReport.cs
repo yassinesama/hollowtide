@@ -25,7 +25,7 @@ namespace Hollowtide.Sim.Tests.Game
         public static string Replays => Path.Combine(Fixtures.RepoRoot, "docs", "playtest", "replays");
 
         /// <summary>todayContent: today's content and map over his state (the bench resume); else the content he had.</summary>
-        public static Hollowtide.Game.Sim Resume(string run, string state, bool todayContent, int rules, string newer = null)
+        public static Hollowtide.Game.Sim Resume(string run, string state, bool todayContent, int rules, string newer = null, System.Action<ContentSet> tweak = null)
         {
             string his = Path.Combine(Replays, run + "-content");
             var savedMap = MapData.FromFile(Path.Combine(his, "maps", "abbey.json"));
@@ -34,7 +34,9 @@ namespace Hollowtide.Sim.Tests.Game
             if (todayContent)
             {
                 string today = newer != null ? Path.Combine(Replays, newer) : Path.Combine(Fixtures.RepoRoot, "content");
-                sim = Hollowtide.Game.Sim.ResumeState(MapData.FromFile(Path.Combine(today, "maps", "abbey.json")), ContentSet.FromDirectory(today), bytes,
+                var cs = ContentSet.FromDirectory(today);
+                tweak?.Invoke(cs);
+                sim = Hollowtide.Game.Sim.ResumeState(MapData.FromFile(Path.Combine(today, "maps", "abbey.json")), cs, bytes,
                     new SimOptions { CrowdSpacingScale = 1f, SavedContent = ContentSet.FromDirectory(his), SavedMap = savedMap });
             }
             else sim = Hollowtide.Game.Sim.ResumeState(savedMap, ContentSet.FromDirectory(his), bytes, new SimOptions { CrowdSpacingScale = 1f });

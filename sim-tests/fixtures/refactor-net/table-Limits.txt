@@ -1,0 +1,11 @@
+MaxBeltItems = 5000
+MaxBeltPieces = 8192
+MaxBuildings = 2048
+MaxEnemies = 2000
+MaxEvents = 4096
+MaxProjectiles = 3000
+MaxSplitters = 1024
+MaxStatics = 8192
+MaxTraps = 1024
+MaxUnits = 200
+MaxWalls = 4096

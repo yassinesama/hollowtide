@@ -1,0 +1,7 @@
+.count = 6
+[0] = "woods"
+[1] = "quarry"
+[2] = "iron"
+[3] = "coal"
+[4] = "copper"
+[5] = "silver"

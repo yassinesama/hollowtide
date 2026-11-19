@@ -1,0 +1,30 @@
+end hash 12236931379779768578
+events 2567, order hash 5498785234919697109
+buildings 10, enemies 46
+event AdviceFired 6
+event AttackWindup 172
+event BuildDone 17
+event BuildStarted 17
+event BuildingPlaced 6
+event Died 12
+event EnemyStruck 165
+event HeroGathered 94
+event HeroLoaded 97
+event HeroStackFull 7
+event HeroUnloaded 96
+event Hit 327
+event ItemArrived 269
+event ItemOut 203
+event ItemProduced 206
+event NodeDry 17
+event NodeRegrown 17
+event NodeRemoved 3
+event PhaseChanged 1
+event PileAdded 150
+event PileSpent 14
+event ProjectileLanded 162
+event Resisted 148
+event ShotAimed 163
+event ShotFired 163
+event TowerDry 34
+event WaveStarted 1

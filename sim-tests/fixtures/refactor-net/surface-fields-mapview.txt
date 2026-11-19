@@ -1,0 +1,33 @@
+Boolean Bare
+Boolean DayOnly
+List<ValueTuple<Single, Single>> DeadNodes
+Boolean EndlessAmmo
+List<List<ValueTuple<Single, Single>>> Forest
+Single GridCell
+Int32 GridHeight
+Byte[] GridLevel
+Single GridOriginX
+Single GridOriginY
+Boolean[] GridRamp
+Single[] GridRampRise
+Single GridRampRun
+Single[] GridRampUpX
+Single[] GridRampUpY
+Byte[] GridTerrain
+Int32 GridWidth
+List<ValueTuple<String, List<ValueTuple<Single, Single>>>> GroundZones
+Single Height
+List<ValueTuple<String, Int32, Single, Single, Single, Single, Single>> Lanes
+List<List<ValueTuple<Single, Single>>> Mountains
+String Name
+Boolean NoFireLoss
+List<NodeView> Nodes
+List<ValueTuple<List<ValueTuple<Single, Single>>, List<ValueTuple<Single, Single, Single, Single>>>> Plateaus
+List<String> PropKinds
+List<ValueTuple<Int32, Single, Single, Single, Single>> Props
+List<ValueTuple<String, Single, Single>> Rifts
+List<ValueTuple<String, Single, Single>> Ruins
+Boolean TowerCounters
+List<ValueTuple<List<ValueTuple<Single, Single>>, Single>> Tracks
+List<WaterView> Water
+Single Width

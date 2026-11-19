@@ -1,0 +1,6 @@
+Single Amount
+Int32 Id
+Int32 Kind
+Int32 Other
+Vec2 Pos
+Int32 Type

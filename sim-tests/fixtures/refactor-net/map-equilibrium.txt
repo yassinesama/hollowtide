@@ -1,0 +1,7 @@
+loaded, map hash 1917520304140544511
+start hash 13662614713748618384
+after 200 ticks hash 17366562478843964207
+event ItemArrived 35
+event ItemOut 79
+event ItemProduced 49
+event PileSpent 30

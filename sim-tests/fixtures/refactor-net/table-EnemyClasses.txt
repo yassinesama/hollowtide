@@ -1,0 +1,9 @@
+.count = 8
+[0] = "swarm"
+[1] = "flyer"
+[2] = "armoured"
+[3] = "giant"
+[4] = "archer"
+[5] = "shielded"
+[6] = "sapper"
+[7] = "siege"

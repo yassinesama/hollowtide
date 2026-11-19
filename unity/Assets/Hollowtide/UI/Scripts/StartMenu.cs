@@ -333,7 +333,7 @@ namespace Hollowtide.UI
         void Continue()
         {
             var g = Game?.Invoke();
-            if (g == null || !g.HasSave) return;
+            if (g == null || !g.HasSave || g.SaveCannotLoad != null) return;   // a save this build cannot load: New game is the way
             ShowLoading(LoadPlan.Title, true);
             Debug.Log("ui: start menu pick continue (" + g.SaveSummary + ")");
             int run = ++loadRun;
@@ -400,14 +400,24 @@ namespace Hollowtide.UI
         Text versionLine, versionSim;
         public string VersionWords => versionLine.text + (versionSim.text.Length > 0 ? " / " + versionSim.text : "");   // shots
 
+        // The Continue entry: the save's words, or greyed with why this build cannot load it (19 Nov). Every frame while open,
+        // so the game's answer shows as soon as it comes.
+        void RefreshContinue(IUiGame g)
+        {
+            bool save = g != null && g.HasSave;
+            if (continueButton.gameObject.activeSelf != save) continueButton.gameObject.SetActive(save);
+            string cannot = save ? g.SaveCannotLoad : null;
+            continueButton.interactable = cannot == null;
+            continueLine.text = save ? (cannot ?? g.SaveSummary ?? "Your last game") : "";
+            continueLine.color = cannot != null ? UiKit.Flame : UiKit.TextDim;
+        }
+
         void RefreshChoices()
         {
             var g = Game?.Invoke();
             versionLine.text = VersionPlan.Menu(g?.BuildTime, g?.BuildKind);
             versionSim.text = VersionPlan.Sim(g?.SimCommit, g?.ContentCommit);
-            bool save = g != null && g.HasSave;
-            continueButton.gameObject.SetActive(save);
-            continueLine.text = save ? (g.SaveSummary ?? "Your last game") : "";
+            RefreshContinue(g);
             Arrange();
             var maps = g != null ? g.TestMaps : null;
             string key = (maps == null ? "" : string.Join("|", maps.ConvertAll(m => m.id))) + (StartWatch != null ? "|his builds" : "");
@@ -533,6 +543,7 @@ namespace Hollowtide.UI
                 else if (Input.GetKeyDown(KeyCode.N) || Input.GetKeyDown(KeyCode.Escape)) Stay();
                 return;
             }
+            RefreshContinue(Game?.Invoke());
             if (Input.GetKeyDown(KeyCode.Alpha1)) Continue();
             else if (Input.GetKeyDown(KeyCode.Alpha2)) Pick(MenuPlan.Abbey);
             else if (Input.GetKeyDown(KeyCode.Alpha3)) Pick(GuidedStart);

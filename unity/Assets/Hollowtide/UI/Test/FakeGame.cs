@@ -89,6 +89,7 @@ namespace Hollowtide.UI.Test
         // The march alert stays on while any sighting ping is listed.
         public bool MarchAlertOn => State.spottedPings.Count > 0;
         public string SaveSummary => "Night 3, Mountain hold";
+        public string SaveCannotLoad { get; set; }   // shots: a save this build cannot load
         public float LoadProgress => 0.4f;
         // Every blocked click, for the shot run's check: one per click, with the words shown (13 Nov).
         public readonly List<(string tried, string kind, Vector2? at, string reason, string words)> Blocked = new List<(string, string, Vector2?, string, string)>();

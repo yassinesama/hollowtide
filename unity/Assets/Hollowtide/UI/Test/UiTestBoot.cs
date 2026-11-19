@@ -1940,6 +1940,17 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "ui-17a-menu-credits-button.png");
             var hisBuilds = System.Array.Find(ui.GetComponentsInChildren<UnityEngine.UI.Button>(), x => x.name == "test his builds");
             if (hisBuilds == null) menuWrong.Append("ui-17a-menu-credits-button.png: no 'Test: his builds' entry in the tests row\n");
+            // 17a2. A save this build cannot load (19 Nov, design): Continue greyed with the plain line, before any press, and a press
+            // of 1 loads nothing.
+            game.SaveCannotLoad = "Saved game, night 10: made by an older version, cannot be continued in this one";
+            yield return Frames(2);
+            UiKeys.Press(KeyCode.Alpha1);
+            yield return Frames(3);
+            Debug.Log("ui shot: start menu with a save that cannot load: " + ui.MenuWords + ", loading " + ui.MenuLoadingSave);
+            yield return Shot(dir, "ui-17a2-menu-save-cannot-load.png");
+            if (!ui.MenuWords.Contains("cannot be continued") || ui.MenuLoadingSave) menuWrong.Append("ui-17a2: the save that cannot load: '" + ui.MenuWords + "', loading " + ui.MenuLoadingSave + "\n");
+            game.SaveCannotLoad = null;
+            yield return Frames(2);
             if (menuWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), menuWrong.ToString());
             // Which build (13 Nov): the menu's line and the strip's stamp, from the fake game's build time.
             {

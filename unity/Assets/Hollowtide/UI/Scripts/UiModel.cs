@@ -769,6 +769,10 @@ namespace Hollowtide.UI
         bool MenuFirst => false;
         bool HasSave => false;
         string SaveSummary => null;
+        // A save this build cannot load (19 Nov, design: content or rules changed): the one plain line the menu shows under a greyed
+        // Continue ("Saved game, night 10: made by an older version, cannot be continued in this one"); null when it loads.
+        // World answers it at menu time, before any press, so pressing never deletes a save.
+        string SaveCannotLoad => null;
         void ContinueSave(System.Action done) { UnityEngine.Debug.LogWarning("ContinueSave is not wired in this IUiGame yet"); done?.Invoke(); }
         void SaveAndLeave(System.Action done) { done?.Invoke(); }
         float LoadProgress => -1f;

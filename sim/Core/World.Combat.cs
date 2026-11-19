@@ -2393,6 +2393,8 @@ namespace Hollowtide.Core
         bool CanHurt(int s, EnemyKind k, int id)
         {
             if (Rules < RulesShooterOrder || Ids.Kind(id) != Ids.KindWall || !Walls.TryResolve(id, out int ws)) return true;
+            // 19 Nov, rules 59 (world's scene: content's exploder has "damage": 0 and stood off a wooden wall, never lighting): its blast hurts.
+            if (Rules >= RulesBlastHurts && k.BlastRadius > 0 && k.BlastWallDamage > 0) return true;
             float hit = WallHit(s, k, Walls.items[ws].Kind);
             return hit > 0 && hit >= k.HurtFloor;
         }

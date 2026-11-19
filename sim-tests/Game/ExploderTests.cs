@@ -85,5 +85,32 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(0, now.Blasts);
             Assert.Equal(0f, now.WallLost, 0);
         }
+    
+        /// <summary>
+        /// 19 Nov (world's scene: content's exploder, "damage": 0, stood 5 m from a palisade under fire, day and night, and never lit): with the
+        /// real row, an exploder sent at a wall reaches it, lights and blows within 20 s, by day and by night.
+        /// </summary>
+        [Theory]
+        [InlineData("day")]
+        [InlineData("night")]
+        public void Contents_exploder_reaches_the_wall_and_blows(string phase)
+        {
+            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5 };
+            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
+            Assert.True(sim.Content.Tables.FindEnemy("exploder") >= 0, "content's exploder row");
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            Assert.True(sim.Apply(new DebugGive("wood", 5000)).Ok);
+            var h = sim.State.Hearthfire.Pos;
+            Assert.True(sim.Apply(new PlaceWall(new Vec2(h.x - 6, h.y - 8), new Vec2(h.x + 6, h.y - 8), "palisade")).Ok);   // world's scene
+            G.Run(sim, 20 * 10);
+            Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
+            Assert.True(sim.Apply(new DebugSetPhase(phase)).Ok);
+            Assert.True(sim.Apply(new DebugSpawnEnemyAt("exploder", new Vec2(h.x - 1, h.y - 16), 3, 1f)).Ok);
+            int fuses = 0, blasts = 0;
+            for (int t = 0; t < 20 * 20; t++)
+                foreach (var ev in sim.Tick().ToArray()) { if (ev.Type == CoreEvents.FuseLit) fuses++; if (ev.Type == CoreEvents.Exploded) blasts++; }
+            output.WriteLine($"{phase}: content's exploder x3 at a palisade: fuses {fuses}, blasts {blasts}");
+            Assert.Equal(3, blasts);
+        }
     }
 }

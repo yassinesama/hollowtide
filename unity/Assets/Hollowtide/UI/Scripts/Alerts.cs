@@ -81,6 +81,8 @@ namespace Hollowtide.UI
                 return AlertPlan.Boss(ContentData.AlertLine(kind) ?? ContentData.AlertLine("boss_coming"), bk != null ? Catalog.EnemyName(bk) : null);
             }
             if (kind == "air") return AlertPlan.Air(ContentData.AlertLine("air"));
+            // Any later alert with a line in content's words.json "alerts" shows it (19 Nov: "blood_moon": "Blood moon tonight").
+            if (kind != "attack" && kind != "march") { var line = ContentData.AlertLine(kind); if (!string.IsNullOrEmpty(line)) return line; }
             return AlertPlan.Words(kind, AlertDetail(s, kind));
         }
 

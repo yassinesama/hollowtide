@@ -5780,19 +5780,14 @@ namespace Hollowtide.World
             Send(new DebugFillHoppers(), "tower loaded");
             int skulls0 = WorldGame.CatapultThrows;
             Spawn("skeleton_catapult", hx, hy - 27f, 1, 1f);
-            // Sim (rules 68, until runners follow their catapult): a runner is loaded only if it is within 3 tiles when the catapult
-            // shoots, and runners outrun it. So, as ThrownRunnerTests does: once it stands and shoots, a runner beside it every 3 s.
-            yield return WaitFor(() => WorldGame.CatapultThrows > skulls0, 60f);
-            Debug.Log($"parade catapultthrow: first skull thrown: {WorldGame.CatapultThrows > skulls0}");
-            int cs = -1; { var ce = Cur.Enemies; int ck = IndexOfName(runner.Sim.EnemyNames, "skeleton_catapult"); for (int i = 0; i < ce.High; i++) if (ce.Alive[i] && ce.Kind[i] == ck) cs = i; }
-            for (int n = 0; n < 6 && cs >= 0 && WorldGame.RunnersThrown - thrown0 < 2; n++)
-            {
-                var ce = Cur.Enemies;
-                if (!ce.Alive[cs]) break;
-                Spawn("runner", ce.X[cs] + 1f, ce.Y[cs] - 0.5f, 1, 1f);
-                yield return new WaitForSeconds(3f);
-            }
-            yield return WaitFor(() => WorldGame.RunnersThrown > thrown0, 20f);
+            Spawn("runner", hx + 1f, hy - 28f, 6, 1f);
+            // Sim rules 71: runners told to follow the catapult walk beside it and are thrown at its next shots.
+            int told = -1;
+            runner.Ask(() => runner.Sim is RealSim real ? real.DebugFollow("runner", "skeleton_catapult") : -1, r => told = r is int v ? v : -1);
+            yield return WaitFor(() => told >= 0, 3f);
+            Debug.Log($"parade catapultthrow: {told} runners follow the catapult");
+            yield return WaitFor(() => WorldGame.RunnersThrown > thrown0, 90f);
+            Debug.Log($"parade catapultthrow: first skull {WorldGame.CatapultThrows > skulls0}, first runner thrown {WorldGame.RunnersThrown > thrown0}");
             // design: one runner's throw in frames: leaving the cup, mid tumble, landing in dust, getting up.
             float flight = 1.5f;
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-runner-leaves-the-cup.png"));

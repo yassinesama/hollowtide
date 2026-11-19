@@ -319,6 +319,18 @@ namespace Hollowtide.Bridge
             return r.Ok ? "ok" : r.Reason;
         }
 
+        // Scenes (sim rules 71): every live enemy of a kind walks beside a holder kind from now on (a wave row's "follows"), as
+        // ThrownRunnerTests does for runners and the skeleton catapult. Returns how many were told.
+        public int DebugFollow(string kind, string holder)
+        {
+            var w = sim.World;
+            int k = w.Tables.FindEnemy(kind), hk = w.Tables.FindEnemy(holder), n = 0;
+            if (k < 0 || hk < 0) return 0;
+            var kinds = w.Enemies.Kind;
+            for (int s = 0; s < w.Enemies.High; s++) if (w.Enemies.IsAlive(s) && kinds[s] == k) { w.Follows(w.Enemies.IdOf(s), hk); n++; }
+            return n;
+        }
+
         public string DebugSpawnAt(string kind, float x, float y, int count, float hp01)
         {
             var r = sim.Apply(new G.DebugSpawnEnemyAt(kind, new Hollowtide.Core.Vec2(x, y), count, hp01));

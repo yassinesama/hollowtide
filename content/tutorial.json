@@ -1079,17 +1079,17 @@
         {
           "id": "repair",
           "icon": "Buildings/palisade",
-          "text": "Walls can be repaired after an attack: use the Repair tool, then click the hurt wall.",
+          "text": "Morning: repair the night's damage. Select what is hurt, or box several, then press R.",
           "pass": {
-            "trigger": "wallMended"
+            "trigger": "nothingHurt"
           },
           "then": {
             "do": "next"
           },
-          "mission": "Repair the wall",
+          "mission": "Repair the damage",
           "helper": {
-            "kind": "arrowToWall",
-            "text": "Pick Repair, then click the wall."
+            "kind": "arrowToHurt",
+            "text": "The arrow shows the most hurt piece: select it and press R."
           },
           "allow": [
             "bar:lumber_camp",
@@ -1105,8 +1105,13 @@
             "card:makegate",
             "bar:sawmill",
             "place:sawmill",
-            "wall:repair"
-          ]
+            "wall:repair",
+            "card:repair",
+            "select:volley_tower",
+            "select:ballista_mast",
+            "select:gate"
+          ],
+          "skippedText": "Nothing to repair this time."
         },
         {
           "id": "dawn1",

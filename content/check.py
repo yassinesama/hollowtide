@@ -403,7 +403,7 @@ TUTORIAL_TRIGGERS = {"heroNear": ["place"], "heroCarrying": ["item", "count"], "
                      # the mage step (17 Nov, sim 1e69c97): a unit of that kind stands in the place
                      "unitNear": ["kind", "place"],
                      # the guided opening (19 Nov midday, sim 2f27839e): the pile holds enough, a tower covers the road, a belt feeds a tower
-                     "pileReached": ["items"], "towerCovers": ["kind", "count"], "towerLinked": ["kind", "count"]}
+                     "nothingHurt": [], "pileReached": ["items"], "towerCovers": ["kind", "count"], "towerLinked": ["kind", "count"]}
 TUTORIAL_THEN = {"next": [], "night": ["enemy", "count", "groups", "secondsApart", "from", "text"], "dawn": ["text"], "openRealGame": [],
                  "wave": ["enemy", "count", "from", "text"], "nextGame": []}
 # A guided game's step sentence: one short sentence, what to do and why (Yassine's guided start, 12 Nov). First Night's
@@ -413,8 +413,8 @@ GUIDED_TEXT_MAX = 100
 # its "missionCounts" steps make the count shown beside it ("Build 3 towers 1/3"). The docked line is narrow.
 MISSION_MAX = 40
 LIGHTS = {"green", "amber", "red"}
-GUIDED_ALLOW = re.compile(r"^(bar:\w+|place:\w+|wall:\w+|belt|select:\w+|card:(pause|reinforce|target|makegate)|core:grow|hero:(gather|unload|load|move|weapon|recall)|units:(call|release)|unit:move|focus|none)$")
-TUTORIAL_HELPERS = {"coverRoad", "arrowToPlace", "arrowToCore", "arrowToBar", "greenRoad", "arrowToEnemy", "arrowToWall",
+GUIDED_ALLOW = re.compile(r"^(bar:\w+|place:\w+|wall:\w+|belt|select:\w+|card:(pause|reinforce|target|makegate|repair)|core:grow|hero:(gather|unload|load|move|weapon|recall)|units:(call|release)|unit:move|focus|none)$")
+TUTORIAL_HELPERS = {"arrowToHurt", "coverRoad", "arrowToPlace", "arrowToCore", "arrowToBar", "greenRoad", "arrowToEnemy", "arrowToWall",
                     "arrowToBuilding", "keycap", "arrowToUi", "sizes", "arrowToUnit"}   # 17 Nov (ui a453475): sizes {unit} shows an enemy by day beside its night size; arrowToUnit {unit, place} for the mage step   # 16 Nov: keycap {key} shows a key to press; arrowToUi {ui} points at a panel (focus)   # 16 Nov: points at a placed building of helper.building on the map (the step's look), not its bar button
 
 
@@ -754,7 +754,7 @@ def check_guided_doable(folder, g, gid, buildings, errors):
         if not watch and not helper.get("text"):
             errors.append(f"{where}: needs a plain 'do this' line (helper text)")
         target = ((helper.get("kind") in ("arrowToBar", "arrowToBuilding") and helper.get("building"))
-                  or helper.get("kind") in ("arrowToCore", "arrowToEnemy", "arrowToWall", "greenRoad", "arrowToPlace", "coverRoad")
+                  or helper.get("kind") in ("arrowToCore", "arrowToEnemy", "arrowToWall", "greenRoad", "arrowToPlace", "coverRoad", "arrowToHurt")
                   or (helper.get("kind") == "keycap" and helper.get("key")) or (helper.get("kind") == "arrowToUi" and helper.get("ui"))
                   or (helper.get("kind") == "arrowToUnit" and helper.get("unit"))
                   or s.get("look"))

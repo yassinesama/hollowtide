@@ -1552,3 +1552,14 @@ The camera moves only when he moves it or asks. Hero portrait top left: click se
 - 2026-11-19 (playing) A paused game still uses the GPU heavily. Make pause (and an unfocused window) cheap.
 - 2026-11-19 (playing) Pause must not maintain anything: everything just stops where it was, like a debug mode.
 - 2026-11-19 (evening) Range map: unlimited building and unlimited arrows (towers never run dry there).
+- 2026-11-19 (evening, on the Range) Volley: damage back to what it was before. Ballista: a little more damage so it one shots a runner.
+- 2026-11-19 (evening, on the Range) Volley hit zone back to 2.2.
+- 2026-11-19 (evening, on the Range) Range prebuilt: 2 towers on each strip, arrow towers on the left column, volleys in the middle, ballistas on the last; a wall across the volley lanes, because volleys hardly hit moving targets.
+- 2026-11-19 (evening) Starting the game takes far too long and the window goes not responding. It should not do much at start. Fix.
+- 2026-11-19 (evening) Every load (the Range, any game) shows a loading picture while it catches up, whatever picture.
+- 2026-11-19 (evening, on the Range) On the Range the monsters must not attack the towers, they just run past.
+- 2026-11-19 (evening, on the Range) Selecting a group of monsters should show them as a group, each with its face and life, so he can pick the one losing life. The ram should not have a shield. Surprise: an arrow tower managed to kill a shielded one.
+- 2026-11-19 (evening) ORDERED: an independent code audit (Fable 5.2, read only) focused on model, concepts and modules: what is good, what is wrong, a target folder and module structure so adding a monster or a map is easy, and so parts can be exported to a new game. A visual, concise page for him, explained like to a Data Engineer.
+- 2026-11-19 (evening) DECIDED: the Shield giant is itself shielded while its dome is up (not only the others under it). The ballista should focus them.
+- 2026-11-19 (evening) DECIDED: a catapult rock cracks a shield dome for about 3 seconds (everything can hit during that), and the catapult takes 5 s to reload. The lightning tower ignores domes (far away, maybe not in the demo).
+- 2026-11-19 (19:01, on the Range) Bug: the volley aims where the monster wants to go; when a wall blocks it the shot lands past the wall.

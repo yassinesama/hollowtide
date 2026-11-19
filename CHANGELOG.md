@@ -7,6 +7,14 @@
 - Full moon dusk wolf howl row (FullMoonRose) with a stand-in clip; three howls to pick on the sound page.
 - Wave designer, cast and map pages read every value from content and rebuild on every open.
 - Machine recorder on every granted run (memory pressure, swap, GPU, top programs, step, every 5 s, survives a restart); picture scenes at 960x540 and 30 fps.
+- Day of 19 Nov, builds stamped 11:38 to 18:52. Rules 46 to 89: dome, pile and climb, exploder, skeleton catapult throwing runners, full moon and blood moon, damage by class, siege push, boss alerts, makers' sides, belts refused across a cliff (83), ramp rise only on the ramp's footprint (84), UpgradeTower with a tiers list (one plank tier on the arrow tower), every travelling shot leads its target (87), lane monsters leaving after one period at a wall (88), domes sheltering on lanes (89), Bone Clogger (86).
+- The Range (maps/range, make play-range): 17 monster kinds by 3 isolated lanes, endless pile and ammo, per tower ammo pick, damage counters per tower and per lane, two prebuilt towers per strip, walls that hold, passive monsters. His tool to balance towers; we stopped tuning tower numbers ourselves.
+- Tutorial separate from the game: menu has Play and Tutorial; the abbey is a normal game opening on day 1 by day; the tutorial is three chapters (hero, wood and towers, stone and better arrows) on one step card with gold spots, a gold belt demo, a strict junction step, the overflow as an example, an ammo step.
+- Prices gate by material: wood only at the start (belt, lumber camp, sawmill, arrow tower 30 wood, palisade), a few planks for the rest of level 1, a little cut stone at level 2, iron at level 3. The bar hides locked levels; greyed means unlocked but unaffordable.
+- Towers by reach and job: arrow tower the long reach marksman, volley for crowds, ballista short reach and piercing. Volley 12 arrows at 6/14/18, zone 2.2, reach 11; ballista one bolt per runner; catapult reload 5 s.
+- Abbey: his drawn raised ground west and east with straight rims and more woods, long gentle ramps cut into the plateaus, the rift at the bottom right, no decor rocks or pines on any map (1,771 items removed), small rock patches opened, one centred dirt road, mountains without the skirt of small columns.
+- Every panel on the card look; battlefield litter until dawn; one shared enemy presence for flight over rock, click box and bodies; static menu with its own music (Willow and the Light); a paused game holds its last picture; a loading picture on every load; a map that cannot load says so instead of falling back.
+- Hero concept sheets from Codex (docs/art/hero-concept). Code audit by Fable, read only (docs/code-audit.md, docs/code-audit.html); the session shift-audit owns the follow up.
 
 **Next**
 - Sim: shield husk dome with the ballista piercing it, runner pile, saboteur bats, exploder, skeleton catapult, full moon nights, damage by class from content, headless behaviour tests for every unit and building.
@@ -18,6 +26,12 @@
 - The "thin iron gate" was a price bug: each of the 3 gate pieces was charged the whole gate price, he could pay one piece. A drawing that squashes bad data hides the bug; it now draws full size and warns.
 - The pages' typed copy of tower stats was already wrong (ballista 25 damage against 70 in content). Rule from him: content JSON is the only source of a value or a counter line; game and pages load it.
 - His base of 10 towers holds every night of every ladder with the fire untouched; more monsters of the same kind do not make it tense, different jobs do.
+- Two more Mac freezes (23:29 on 18 Nov, 12:04 on 19 Nov) came with a Unity build's shader step beside his open game. Rule since: no Unity build or test instance while his game is open; a grant file per run, HOLD while he plays.
+- Measured on his bases: one volley was worth about 65 arrow towers against a crowd for 1.5 times the price. That, not tower counts, is why the game was easy.
+- The same fault class hit several times in one day: a newer drawing path for posed monsters lacked what the crowd path had (flight over rock, click boxes, bodies), state survived a map change inside one session (kind numbers, rift lists, the abbey's rocks drawn on the Range), and the drawn ground disagreed with the rules' ground (a ramp drawn as a cliff). The audit names the causes: five ways to draw a monster picked by name in code, a thing with no single home (the Bone Clogger took 42 files across 5 areas), three upgrade ladders, facts computed twice.
+- Reported as done before being looked at, then wrong: the small rocks and firs (the ring was replaced by a skirt of small columns), the endless pile on the Range (the pile started empty). Rule kept: pictures from his camera spots before a swap, and a test that starts the way he starts.
+- Start time measured by stage: the abbey 2.5 s; the Range 7.2 s, of which 3.1 s was painting 400,000 empty ground cells in one frozen frame.
+- Open with him: adaptive night size (hidden or shown), nothing built on a ramp tile, the hero's axe and traps against a dome, Reinforce on the other four towers, the stocky hero concept.
 
 ## 2026-11-18
 

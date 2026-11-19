@@ -1508,3 +1508,6 @@ The camera moves only when he moves it or asks. Hero portrait top left: click se
 - 2026-11-19 (afternoon, playing) Bug: the top left reads "Night 1" during day 1. By day it must say the day.
 - 2026-11-19 (afternoon, playing) Arrows that land on the ground and dead bodies should stay for a while (30 seconds or more) so the field becomes a battlefield. Best way to be chosen.
 - 2026-11-19 (afternoon, playing) Bug: the main base card shows the level up amounts as 0 / 300 and 0 / 150 while the top right bar shows 300 / 300 and 100 / 150. It worked before.
+- 2026-11-19 (afternoon, playing) Teach repair after the first night: repair the damage if there is any.
+- 2026-11-19 (afternoon, playing) Abbey map: the ground to the left (west) of the first south wall is all blocked; it must be open so he can build on that side too, with a small forest there. He will also draw what he wants in the map designer page.
+- 2026-11-19 (afternoon) His map drawing is an idea, not a blueprint: make it sensible and natural looking. The aim is more places for towers, so the monsters can be pushed harder.

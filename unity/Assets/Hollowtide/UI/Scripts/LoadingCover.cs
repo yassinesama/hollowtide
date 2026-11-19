@@ -3,56 +3,92 @@ using UnityEngine.UI;
 
 namespace Hollowtide.UI
 {
-    // The loading screen when a saved game resumes (19 Nov, Yassine): it covers everything in the title look, "Loading your game",
-    // a gold bar (or a turning ring while the game gives no number), until the game has caught up with the save. World drives it
-    // (HollowtideUI.ShowLoading every frame, then HideLoading once); it fades out over a quarter second so nothing flickers, and
-    // while it shows the UI takes no clicks or keys.
+    // The loading screen when a saved game resumes (19 Nov, Yassine): it covers everything until the game has caught up with the save.
+    // In the game's look (19 Nov, design): a dark veil, the one card's frame in the middle, the title plate in the game's lettering
+    // and gold, "Loading your game", a rounded bar like the health bars (or a ring of turning dots while the game gives no number),
+    // and one tip from content's advice lines. World drives it (HollowtideUI.ShowLoading every frame, then HideLoading once); it
+    // fades out over a quarter second so nothing flickers, and while it shows the UI takes no clicks or keys.
     public class LoadingCover
     {
-        const float FadeSeconds = 0.25f;
+        const float FadeSeconds = 0.25f, W = 460f, H = 250f;
+        const int Dots = 8;
         readonly RectTransform root, barBack, spinner;
         readonly Image fill;
+        readonly Image[] dots = new Image[Dots];
+        readonly Text tip;
         readonly CanvasGroup group;
         bool on;
         float alpha;
 
-        // True while it shows or fades: the UI under it takes no input.
+        // True while it shows: the UI under it takes no input.
         public bool Blocking => on;
         public bool Visible => alpha > 0f;
 
+        // content/advice.json, read straight from content so the tip is never typed here.
+        [System.Serializable] class AdviceRow { public string id, line; }
+        [System.Serializable] class AdviceFile { public AdviceRow[] advice; }
+
         public LoadingCover(Transform canvas)
         {
-            var back = UiKit.Image("LoadingCover", canvas, new Color(0.02f, 0.02f, 0.05f, 1f));
-            back.raycastTarget = true;   // no click reaches the game under it
-            root = back.rectTransform;
+            var veil = UiKit.Image("LoadingCover", canvas, new Color(0.03f, 0.028f, 0.035f, 1f));
+            veil.raycastTarget = true;   // no click reaches the game under it
+            root = veil.rectTransform;
             root.Fill();
-            group = back.gameObject.AddComponent<CanvasGroup>();
-            var title = UiKit.Label("title", root, "Hollowtide", 44, UiKit.Gold, TextAnchor.MiddleCenter, true);
-            title.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 90), new Vector2(600, 70));
-            var words = UiKit.Label("words", root, "Loading your game", 26, UiKit.Text, TextAnchor.MiddleCenter, true);
-            words.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 24), new Vector2(600, 40));
-            var bar = UiKit.Image("bar", root, new Color(0, 0, 0, 0.6f));
-            barBack = bar.rectTransform;
-            barBack.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(420, 14));
-            fill = UiKit.Image("fill", barBack, UiKit.Gold);
+            group = veil.gameObject.AddComponent<CanvasGroup>();
+            // A soft warm glow behind the card, so the page is not a flat black.
+            var glow = UiKit.Image("glow", root, new Color(0.35f, 0.22f, 0.1f, 0.18f));
+            glow.sprite = UiKit.Circle;
+            glow.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 620));
+            var card = UiLook.Frame("card", root);
+            card.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(W, H));
+            UiLook.TitlePlate(card, "Hollowtide", -20, 60);
+            var words = UiLook.Label("words", card, "Loading your game", 18, UiKit.Text, TextAnchor.MiddleCenter, true);
+            words.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -96), new Vector2(W - 40, 26));
+            // The bar, rounded like a health bar.
+            var back = UiLook.Round("bar", card, UiLook.InkDeep);
+            barBack = back.rectTransform;
+            barBack.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -136), new Vector2(W - 80, 14));
+            fill = UiLook.Round("fill", barBack, UiKit.Gold);
             fill.rectTransform.anchorMin = Vector2.zero; fill.rectTransform.anchorMax = new Vector2(0, 1);
             fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
-            var ring = UiKit.Image("spinner", root, UiKit.Gold);
-            ring.sprite = UiLook.Ring;
-            spinner = ring.rectTransform;
-            spinner.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -30), new Vector2(34, 34));
-            // A gap in the ring so its turning shows: a dark notch on one side.
-            var notch = UiKit.Image("notch", spinner, new Color(0.02f, 0.02f, 0.05f, 1f));
-            notch.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(10, 12));
+            // The ring of dots, the brightest one leading.
+            spinner = UiKit.Rect("spinner", card);
+            spinner.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -146), new Vector2(56, 56));
+            for (int i = 0; i < Dots; i++)
+            {
+                float a = i * Mathf.PI * 2f / Dots;
+                var d = UiKit.Image("dot " + i, spinner, UiKit.Gold);
+                d.sprite = UiKit.Circle;
+                d.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(Mathf.Sin(a) * 22f, Mathf.Cos(a) * 22f), new Vector2(9, 9));
+                dots[i] = d;
+            }
+            tip = UiLook.Label("tip", card, "", 14, UiLook.Muted, TextAnchor.MiddleCenter);
+            tip.horizontalOverflow = HorizontalWrapMode.Wrap;
+            tip.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 22), new Vector2(W - 60, 44));
             root.gameObject.SetActive(false);
         }
 
-        // progress 0 to 1 fills the bar; below 0 shows the turning ring instead.
+        // One tip from content, chosen when the cover appears; lines that wait for a side or a name are left out.
+        static string PickTip()
+        {
+            var text = Resources.Load<TextAsset>("Content/advice");
+            if (text == null) return "";
+            AdviceFile file = null;
+            try { file = JsonUtility.FromJson<AdviceFile>(text.text); } catch { return ""; }
+            if (file?.advice == null) return "";
+            var lines = new System.Collections.Generic.List<string>();
+            foreach (var r in file.advice) if (!string.IsNullOrEmpty(r.line) && r.line.IndexOf('{') < 0) lines.Add(r.line);
+            return lines.Count == 0 ? "" : "Tip: " + lines[Random.Range(0, lines.Count)];
+        }
+
+        // progress 0 to 1 fills the bar; below 0 shows the turning dots instead.
         public void Show(float progress)
         {
+            if (!root.gameObject.activeSelf || !on) tip.text = PickTip();
             on = true;
             alpha = 1f;
             group.alpha = 1f;
+            group.blocksRaycasts = true;
             if (!root.gameObject.activeSelf) root.gameObject.SetActive(true);
             root.SetAsLastSibling();
             bool known = progress >= 0f;
@@ -63,16 +99,25 @@ namespace Hollowtide.UI
 
         public void Hide() => on = false;
 
-        // Every frame: the ring turns, and after Hide the cover fades out, then goes away.
+        // Every frame: the dots turn, and after Hide the cover fades out, then goes away.
         public void Tick()
         {
             if (!root.gameObject.activeSelf) return;
-            if (spinner.gameObject.activeSelf) spinner.localRotation = Quaternion.Euler(0, 0, -Time.unscaledTime * 270f);
+            if (spinner.gameObject.activeSelf)
+            {
+                int lead = (int)(Time.unscaledTime * 10f) % Dots;
+                for (int i = 0; i < Dots; i++)
+                {
+                    int behind = (lead - i + Dots) % Dots;
+                    var c = UiKit.Gold; c.a = 1f - behind / (float)Dots * 0.85f;
+                    dots[i].color = c;
+                }
+            }
             if (on) return;
             alpha -= Time.unscaledDeltaTime / FadeSeconds;
             group.alpha = Mathf.Max(0f, alpha);
             group.blocksRaycasts = alpha > 0.5f;
-            if (alpha <= 0f) { root.gameObject.SetActive(false); group.blocksRaycasts = true; }
+            if (alpha <= 0f) root.gameObject.SetActive(false);
         }
     }
 }

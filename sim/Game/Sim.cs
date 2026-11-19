@@ -609,6 +609,13 @@ namespace Hollowtide.Game
             World.Daylight = p == Phase.Day && Map.Endless == null;
             phaseTicksLeft = PhaseTicks(p);
             events.Add((int)EventType.PhaseChanged, 0, (int)p, day, 0, Map.Hearthfire);
+            // 19 Nov, rules 56 (the full moon nights): at dusk the coming night's moon is told, for the howl and the big moon.
+            if (p == Phase.Dusk && World.Rules >= World.RulesMoonRise)
+            {
+                int night = ComingNight() > 0 ? ComingNight() : day;
+                byte moon = Map.MoonOf(night);
+                if (moon == Forms.FullMoon || moon == Forms.BloodMoon) events.Add((int)EventType.FullMoonRose, 0, moon, night, 0, Map.Hearthfire);
+            }
         }
 
         void ApplySeason(bool silent)

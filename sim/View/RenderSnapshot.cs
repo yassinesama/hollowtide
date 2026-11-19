@@ -25,6 +25,7 @@ namespace Hollowtide.Bridge
         public readonly System.Collections.Generic.List<string> Researched = new System.Collections.Generic.List<string>();
         public byte Phase;          // 0 day, 1 dusk, 2 night
         public float SecondsLeftInPhase;
+        public byte Moon;           // 19 Nov: the moon of the night under way, else of the coming night (from dusk): 1 plain night, 2 full moon, 3 blood moon (Forms)
         public byte Season;         // the season's place in content's list (seasons.json), any number of them
         public string SeasonName = "summer";
         /// <summary>18 Nov: how far into its season the game is, 0 at its first dawn, 1 at its end (trees turning).</summary>

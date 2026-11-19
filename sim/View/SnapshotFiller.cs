@@ -528,11 +528,14 @@ namespace Hollowtide.View
             s.WallCount = wc; s.WallVersion = wallVersion;
         }
 
+        System.Collections.Generic.HashSet<int> endsBeside;
+
         void FillBuildings(RenderSnapshot s)
         {
             var st = sim.State;
             // Buildings
             var bs = st.Buildings;
+            sim.World.EndsBeside(endsBeside ??= new System.Collections.Generic.HashSet<int>());   // 18 Nov: a belt end beside it, not drawn into it
             int bc = 0, bsig = bs.Count * 104729;
             for (int i = 0; i < bs.High && bc < s.BuildingId.Length; i++)
             {
@@ -571,7 +574,7 @@ namespace Hollowtide.View
                 s.BuildingLeverId[bc] = sim.World.LeverOf(b.Id); s.BuildingPulled[bc] = sim.World.LeverPulled(b.Id);   // 17 Nov, the lever switch
                 s.BuildingLiveSide[bc] = sim.Content.Tables.Buildings[b.Kind].Switch ? sim.World.SwitchLiveSide(b) : -1;
                 s.BuildingGateOpen[bc] = sim.World.GateOpen(b.Id); s.BuildingFilterItem[bc] = sim.World.FilterOf(b.Id); s.BuildingFilterSide[bc] = sim.Content.Tables.Buildings[b.Kind].BeltFilter ? sim.World.FilterSide(b) : -1; s.BuildingSignalOn[bc] = sim.World.SignalOn(b.Id);
-                s.BuildingHeroBoost[bc] = Math.Max(0f, b.RateScale - 1f); s.BuildingHeroBoosted[bc] = b.RateScale > 1f; s.BuildingOutLinked[bc] = sim.World.FrontLinked(b); s.BuildingWatchesBelt[bc] = sim.World.WatchesBelt(b);   // 18 Nov (ui)   // 17 Nov, rules 32
+                s.BuildingHeroBoost[bc] = Math.Max(0f, b.RateScale - 1f); s.BuildingHeroBoosted[bc] = b.RateScale > 1f; s.BuildingOutLinked[bc] = sim.World.FrontLinked(b); s.BuildingWatchesBelt[bc] = sim.World.WatchesBelt(b); s.BuildingEndBeside[bc] = endsBeside.Contains(i);   // 18 Nov (ui)   // 17 Nov, rules 32
                 s.BuildingLastShot[bc] = b.LastShotItem;
                 s.BuildingWorkNode[bc] = st.WorkingNodeId(b);
                 // Hoppers: one per item inside (the ammo first for a tower), up to four.

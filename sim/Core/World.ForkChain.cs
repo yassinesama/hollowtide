@@ -376,6 +376,32 @@ namespace Hollowtide.Core
             return false;
         }
 
+        /// <summary>
+        /// 18 Nov (his abbey run 22:30: stone stood on two belt ends running along a point maker's side, which feeds nothing by the 12 Nov rule
+        /// "to feed it, draw the end into it"): the building slots that have an open belt end beside them, not pointed into them, holding an
+        /// item they would take. Fills into (cleared first).
+        /// </summary>
+        public void EndsBeside(HashSet<int> into)
+        {
+            into.Clear();
+            for (int p = 0; p < BeltPieces.High; p++)
+            {
+                if (!BeltPieces.IsAlive(p)) continue;
+                ref readonly BeltPiece piece = ref BeltPieces.items[p];
+                if (piece.NextType != BeltNext.None || piece.ItemCount == 0 || piece.Bridge) continue;
+                int item = BeltItems.item[piece.Head];
+                for (int side = 0; side < 4; side++)
+                {
+                    if (side == piece.In) continue;
+                    int n = Neighbour(piece.Cell, side);
+                    if (n < 0) continue;
+                    int b = BuildingOn(n);
+                    if (b < 0 || !Buildings.IsAlive(b) || into.Contains(b)) continue;
+                    if (Accepts(Buildings.items[b], item)) into.Add(b);
+                }
+            }
+        }
+
         /// <summary>18 Nov: does this watcher's front tile hold a belt (the tile it watches)? True for any other kind.</summary>
         public bool WatchesBelt(in Building w)
         {

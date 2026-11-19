@@ -116,8 +116,8 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Contains(ev, e => e.Type == CoreEvents.ShotFired && e.Id == tower);
             Assert.Equal(post, B().TargetId);
             Assert.True(B().Reload < 0.2f, $"just shot: {B().Reload}");
-            G.Run(sim, 10);
-            Assert.InRange(B().Reload, 0.3f, 0.95f);   // partway through its reload (content sets how fast)
+            G.Run(sim, System.Math.Max(1, (int)(B().ReloadSeconds * 20 / 2)));                    // half its reload (content sets how fast)
+            Assert.InRange(B().Reload, 0.3f, 0.95f);   // partway through its reload
         }
 
         [Fact]

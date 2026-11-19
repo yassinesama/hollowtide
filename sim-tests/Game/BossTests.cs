@@ -158,7 +158,8 @@ namespace Hollowtide.Sim.Tests.Game
                         breaths.Add((sim.World.Tick, sim.World.Enemies.state[ds], sim.World.Enemies.Y[ds]));
             Assert.True(breaths.Count >= 3, "breaths at " + string.Join(", ", breaths.Select(b => $"{b.tick / 20f:0.0}s state {b.state} y {b.y:0.0}")));
             Assert.All(breaths, b => Assert.NotEqual((byte)EnemyState.Walking, b.state));        // it breathes standing, at what it hits, not mid run
-            for (int i = 1; i < breaths.Count; i++) Assert.InRange(breaths[i].tick - breaths[i - 1].tick, 20 * 12 - 2, 20 * 12 + 20);
+            int every = (int)(20 * sim.Content.Tables.Enemies[sim.Content.Tables.FindEnemy("bone_dragon")].BreathEverySeconds);   // content's number (12, then 6 on 19 Nov night)
+            for (int i = 1; i < breaths.Count; i++) Assert.InRange(breaths[i].tick - breaths[i - 1].tick, every - 2, every + 20);
         }
 
         [Fact]

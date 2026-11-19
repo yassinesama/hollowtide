@@ -171,9 +171,8 @@ namespace Hollowtide.Sim.Tests.Game
             float V(ShotKind s, string enemy) { var k = t.Enemies[t.FindEnemy(enemy)]; return s.Vs != null && k.Class >= 0 ? s.Vs[k.Class] : 1f; }
             // 17 Nov (Yassine: "no enemy is fully immune any more, only very tanky"): no shot is 0 against any class.
             foreach (var b in t.Buildings) if (b.FeedByItem != null) foreach (var f in b.FeedByItem) if (f?.Vs != null) Assert.All(f.Vs, v => Assert.True(v > 0f, $"{b.Name}: a class it cannot hurt"));
-            Assert.InRange(V(Feed("arrow_tower", "wood"), "husk"), 0.01f, 0.5f);   // plain arrows barely bite armour
-            Assert.True(V(Feed("arrow_tower", "iron_arrow"), "husk") > 1f);       // iron arrows pierce it
-            Assert.True(V(Feed("arrow_tower", "wood"), "runner") > 1f);           // arrows cut swarms
+            // 19 Nov night (content 54c3153f, his tower roles): the arrow tower's feeds carry no class table any more (each ammo's damage
+            // decides); the matrix is content's, checked by its check.py. What stays a rule: no shot is 0 against any class (above).
         }
     }
 

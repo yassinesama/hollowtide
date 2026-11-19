@@ -25,6 +25,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("wood", 9000)).Ok);
+            Assert.True(sim.Apply(new DebugGive("plank", 9000)).Ok);   // 19 Nov night: content prices towers in planks too
             var h = sim.State.Hearthfire.Pos;
             var tw = sim.Apply(new PlaceBuilding("ballista_mast", sim.SnapBuilding(h + new Vec2(0, 8), 2), 0));
             Assert.True(tw.Ok, tw.ToString());
@@ -38,7 +39,7 @@ namespace Hollowtide.Sim.Tests.Game
             var mine = new HashSet<int>();
             for (int i = 0; i < 5; i++)   // a file straight out from the tower, 0.8 m apart
             {
-                int id = w.SpawnEnemy(sim.Content.Tables.FindEnemy(kind), tp + new Vec2(0, 14 + 0.8f * i), -1);
+                int id = w.SpawnEnemy(sim.Content.Tables.FindEnemy(kind), tp + new Vec2(0, 5 + 0.8f * i), -1);   // inside its reach (10 m since 19 Nov night)
                 w.Enemies.TryResolve(id, out int es); w.Enemies.hp[es] = w.Enemies.maxHp[es] = 1e6f; w.Enemies.stunLeft[es] = 30f;   // they hold still
                 mine.Add(id);
             }

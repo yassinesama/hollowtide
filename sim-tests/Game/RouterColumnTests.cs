@@ -34,7 +34,7 @@ namespace Hollowtide.Sim.Tests.Game
                 .Select(p => { var t = sim.Apply(new PlaceBuilding("arrow_tower", p, 0) { ByPlayer = true }); Assert.True(t.Ok, $"tower at {p}: {t}"); return t.Id; }).ToArray();
             int wood = sim.State.ItemIndex("wood");
             int first = Enumerable.Range(0, sim.World.BeltPieces.High).First(p => sim.World.BeltPieces.IsAlive(p) && sim.World.BeltPieces.Items[p].Cell == sim.World.Grid.CellOf(G.T(4, 8)));
-            for (int t = 0; t < 20 * 40; t++)
+            for (int t = 0; t < 20 * 90; t++)   // 19 Nov night: a wood fills more shots now (content), the first towers hold more before the next is fed
             {
                 if (t % 10 == 0) sim.World.AppendItem(first, wood, 0f);
                 sim.Tick();

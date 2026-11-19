@@ -613,6 +613,8 @@ namespace Hollowtide.Sim.Tests.Game
             // Content eb48de77: wood saved, then a volley tower and a ballista that cover the road, each fed wood by a belt; the night after.
             At(sim, "save");
             Pass(sim, "save", 240);
+            Assert.True(sim.Apply(new DebugGive("plank", 500)).Ok);   // 19 Nov night: today's volley and ballista cost planks and more wood (content), the frozen chapter's pile did not
+            Assert.True(sim.Apply(new DebugGive("wood", 500)).Ok);
             int which = 0;
             foreach (var (kind, spot, place, feed) in new[] { ("volley_tower", "volleySpot", "volley", "feedVolley"), ("ballista_mast", "ballistaSpot", "ballista", "feedBallista") })
             {

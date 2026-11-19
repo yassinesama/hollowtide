@@ -28,6 +28,7 @@ namespace Hollowtide.Sim.Tests.Game
             var husk = (JObject)c.Enemies["shield_husk"];
             // 19 Nov night: content's own dome numbers (his ask: radius 3.2, capacity 10, gathering from 7 tiles); the test reads them.
             ((JObject)c.Buildings["ballista_mast"])["piercesDome"] = true;
+            ((JObject)c.Buildings["ballista_mast"])["range"] = 18;   // 19 Nov night: the ballista's 10 m since content's tower roles; this scene is about the dome, laid for 18
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5, MaxRing = 3 };
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);

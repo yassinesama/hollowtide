@@ -821,7 +821,13 @@ namespace Hollowtide.World
             crowd.KindNames = sim.EnemyNames;
             var skel = Resources.Load<Texture2D>("Characters/skeleton_texture");
             CrowdBodyOf.Clear();
-            foreach (var name in sim.EnemyNames) { CrowdRenderer.LastBakePath = null; crowd.Looks.Add(EnemyLook(name, skel)); CrowdBodyOf[name] = CrowdRenderer.LastBakePath ?? "its own model"; }
+            // 18:49 range run: the enemy looks (each bakes its walk) were 980 ms in one frame; a frame is given back every 60 ms.
+            var lookClock = System.Diagnostics.Stopwatch.StartNew();
+            foreach (var name in sim.EnemyNames)
+            {
+                CrowdRenderer.LastBakePath = null; crowd.Looks.Add(EnemyLook(name, skel)); CrowdBodyOf[name] = CrowdRenderer.LastBakePath ?? "its own model";
+                if (lookClock.ElapsedMilliseconds > 60) { LoadingStage = "monsters: " + name; yield return null; lookClock.Restart(); }
+            }
             // Our own units from the barracks: real animated models like the hero (UnitLook).
             units = Add<UnitLook>("units");
             units.KindNames = sim.UnitNames;

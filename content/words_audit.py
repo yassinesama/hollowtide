@@ -107,7 +107,8 @@ def run(fail_hard, note):
                 said.append((f"words.json {k} {kk}", ("words", kk), line))
             continue
         for kk, ww in ([(k, w)] if "what" in w else w.items()):
-            said.append((f"words.json {kk}", ("words", kk), ww["what"]))
+            # a plain line in a group (19 Nov: ui's moon tile reads "moons": {"full": "...", "blood": "..."})
+            said.append((f"words.json {kk}", ("words", kk), ww if isinstance(ww, str) else ww["what"]))
     for t in tech["techs"]:
         said.append((f"tech.json {t['id']}", ("tech", t), t["line"]))
     for g in tutorial["games"]:

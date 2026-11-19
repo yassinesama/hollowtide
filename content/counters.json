@@ -100,6 +100,35 @@
      "fireLevel": 1
     },
     {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 40.0,
+     "multiplier": 1.0,
+     "hitsToKill": 2,
+     "secondsToKillOne": 2.3600000000000003,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 34.3,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.17,
+     "fireLevel": 2,
+     "measured": {
+      "count": 10,
+      "killed": 10,
+      "allDead": true,
+      "seconds": 23.6,
+      "shots": 4,
+      "hits": 10,
+      "ammoUsed": 2.0,
+      "reachedCore": 0,
+      "defenderFell": false,
+      "note": null
+     },
+     "measuredLine": "measured: 10 of 10 in 23.6 s, 4 shots"
+    },
+    {
      "id": "arrow_tower+stone_arrow",
      "label": "Arrow tower with stone arrow",
      "kind": "tower",
@@ -345,23 +374,6 @@
      "ammoPerKill": 1.67,
      "ammoPerKillInSwarm": 1.67,
      "fireLevel": 1
-    },
-    {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 10.5,
-     "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 34.3,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 0.17,
-     "fireLevel": 2,
-     "unmeasured": "ask sim: a thrown shot lands where the enemy stood; fast ones walk out of it (Lead shot tech helps)"
     },
     {
      "id": "volley_tower+wood",
@@ -2747,23 +2759,6 @@
      "crowdKillsPerMinute": 0.8
     },
     {
-     "id": "arrow_tower+iron_arrow",
-     "label": "Arrow tower with iron arrow",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 20.0,
-     "multiplier": 1.0,
-     "hitsToKill": 120,
-     "secondsToKillOne": 120.0,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 1.0,
-     "ammoPerKill": 20.0,
-     "ammoPerKillInSwarm": 10.0,
-     "fireLevel": 1,
-     "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
-    },
-    {
      "id": "arrow_tower+stone_arrow",
      "label": "Arrow tower with stone arrow",
      "kind": "tower",
@@ -2772,13 +2767,83 @@
      "damagePerHit": 16.0,
      "multiplier": 1.0,
      "hitsToKill": 150,
-     "secondsToKillOne": 150.0,
+     "secondsToKillOne": 75.6,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.4,
      "ammoPerKill": 25.0,
      "ammoPerKillInSwarm": 25.0,
      "fireLevel": 1,
-     "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
+     "measured": {
+      "count": 1,
+      "killed": 1,
+      "allDead": true,
+      "seconds": 75.6,
+      "shots": 75,
+      "hits": 75,
+      "ammoUsed": 12.5,
+      "reachedCore": 0,
+      "defenderFell": false,
+      "note": null
+     },
+     "measuredLine": "measured: killed it in 75.6 s, 75 shots"
+    },
+    {
+     "id": "arrow_tower+iron_arrow",
+     "label": "Arrow tower with iron arrow",
+     "kind": "tower",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 20.0,
+     "multiplier": 1.0,
+     "hitsToKill": 120,
+     "secondsToKillOne": 86.6,
+     "hurtsAtOnce": 2,
+     "crowdKillsPerMinute": 1.0,
+     "ammoPerKill": 20.0,
+     "ammoPerKillInSwarm": 10.0,
+     "fireLevel": 1,
+     "measured": {
+      "count": 1,
+      "killed": 1,
+      "allDead": true,
+      "seconds": 86.6,
+      "shots": 86,
+      "hits": 86,
+      "ammoUsed": 14.3,
+      "reachedCore": 0,
+      "defenderFell": false,
+      "note": null
+     },
+     "measuredLine": "measured: killed it in 86.6 s, 86 shots"
+    },
+    {
+     "id": "tesla_tower+copper",
+     "label": "Lightning tower with copper",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 6.0,
+     "multiplier": 0.5,
+     "hitsToKill": 400,
+     "secondsToKillOne": 100.3,
+     "hurtsAtOnce": 3,
+     "crowdKillsPerMinute": 0.5,
+     "ammoPerKill": 400.0,
+     "ammoPerKillInSwarm": 133.33,
+     "fireLevel": 3,
+     "measured": {
+      "count": 1,
+      "killed": 1,
+      "allDead": true,
+      "seconds": 100.3,
+      "shots": 100,
+      "hits": 100,
+      "ammoUsed": 100.0,
+      "reachedCore": 0,
+      "defenderFell": false,
+      "note": null
+     },
+     "measuredLine": "measured: killed it in 100.3 s, 100 shots"
     },
     {
      "id": "arrow_tower+arrow_bundle",
@@ -2838,7 +2903,19 @@
      "ammoPerKill": 300.0,
      "ammoPerKillInSwarm": 300.0,
      "fireLevel": 1,
-     "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 119,
+      "hits": 119,
+      "ammoUsed": 119.0,
+      "reachedCore": 0,
+      "defenderFell": false,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, 119 shots"
     },
     {
      "id": "unit:archer",
@@ -2852,23 +2929,6 @@
      "secondsToKillOne": 300.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.2
-    },
-    {
-     "id": "tesla_tower+copper",
-     "label": "Lightning tower with copper",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 6.0,
-     "multiplier": 0.5,
-     "hitsToKill": 400,
-     "secondsToKillOne": 400.0,
-     "hurtsAtOnce": 3,
-     "crowdKillsPerMinute": 0.5,
-     "ammoPerKill": 400.0,
-     "ammoPerKillInSwarm": 133.33,
-     "fireLevel": 3,
-     "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
     },
     {
      "id": "catapult+stone",
@@ -2885,7 +2945,19 @@
      "ammoPerKill": 30.0,
      "ammoPerKillInSwarm": 5.0,
      "fireLevel": 2,
-     "unmeasured": "ask sim: a thrown shot lands where the enemy stood; fast ones walk out of it (Lead shot tech helps); it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 17,
+      "hits": 16,
+      "ammoUsed": 8.5,
+      "reachedCore": 0,
+      "defenderFell": false,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, 17 shots"
     },
     {
      "id": "arrow_tower+wood",
@@ -2902,7 +2974,19 @@
      "ammoPerKill": 100.0,
      "ammoPerKillInSwarm": 100.0,
      "fireLevel": 1,
-     "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 119,
+      "hits": 119,
+      "ammoUsed": 19.8,
+      "reachedCore": 0,
+      "defenderFell": false,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, 119 shots"
     },
     {
      "id": "tesla_tower+silver",
@@ -2919,7 +3003,19 @@
      "ammoPerKill": 300.0,
      "ammoPerKillInSwarm": 50.0,
      "fireLevel": 3,
-     "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 58,
+      "hits": 58,
+      "ammoUsed": 58.0,
+      "reachedCore": 0,
+      "defenderFell": false,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, 58 shots"
     },
     {
      "id": "volley_tower+iron_arrow",
@@ -2987,10 +3083,28 @@
      "ammoPerKill": 400.0,
      "ammoPerKillInSwarm": 40.0,
      "fireLevel": 1,
-     "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 47,
+      "hits": 46,
+      "ammoUsed": 23.5,
+      "reachedCore": 0,
+      "defenderFell": false,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, 47 shots"
     }
    ],
-   "lostWhenMeasured": []
+   "lostWhenMeasured": [
+    "Arrow tower with wood: measured: did not kill it in 120 s, 119 shots",
+    "Arrow tower with arrow: measured: did not kill it in 120 s, 119 shots",
+    "Lightning tower with silver: measured: did not kill it in 120 s, 58 shots",
+    "Catapult with stone: measured: did not kill it in 120 s, 17 shots",
+    "Volley tower with wood: measured: did not kill it in 120 s, 47 shots"
+   ]
   },
   "rift_ox": {
    "displayName": "Rift ox",
@@ -3017,34 +3131,32 @@
     "reason": "Ballista mast with iron arrow: 195 a hit against 2000 hp, 11 hits, 30.8 s each, 1.83 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:knight",
-    "label": "Knight",
+    "id": "unit:pyromancer",
+    "label": "Pyromancer",
     "kind": "unit",
     "works": true,
     "ring": 2,
-    "damagePerHit": 15.0,
+    "damagePerHit": 6.0,
     "multiplier": 1.0,
-    "hitsToKill": 134,
-    "secondsToKillOne": 166.7,
-    "hurtsAtOnce": 1,
-    "crowdKillsPerMinute": 0.4,
-    "unmeasured": "ask sim: its charge does 960 to what stands in front",
-    "reason": "Knight: 15 a hit against 2000 hp, 134 hits, 166.7 s each"
+    "hitsToKill": 334,
+    "secondsToKillOne": 222.2,
+    "hurtsAtOnce": 5,
+    "crowdKillsPerMinute": 1.3,
+    "reason": "Pyromancer: 6 a hit against 2000 hp, 334 hits, 222.2 s each"
    },
    "bestHero": {
-    "id": "hero:sword",
-    "label": "Hero's sword",
+    "id": "hero:bow",
+    "label": "Hero's bow",
     "kind": "hero",
     "works": true,
     "ring": 0,
-    "damagePerHit": 38.0,
+    "damagePerHit": 20.0,
     "multiplier": 1.0,
-    "hitsToKill": 53,
-    "secondsToKillOne": 43.9,
-    "hurtsAtOnce": 4,
-    "crowdKillsPerMinute": 5.5,
-    "unmeasured": "ask sim: its charge does 960 to what stands in front",
-    "reason": "Hero's sword: 38 a hit against 2000 hp, 53 hits, 43.9 s each"
+    "hitsToKill": 100,
+    "secondsToKillOne": 62.5,
+    "hurtsAtOnce": 1,
+    "crowdKillsPerMinute": 1.0,
+    "reason": "Hero's bow: 20 a hit against 2000 hp, 100 hits, 62.5 s each"
    },
    "useless": [],
    "all": [
@@ -3108,7 +3220,19 @@
      "secondsToKillOne": 43.9,
      "hurtsAtOnce": 4,
      "crowdKillsPerMinute": 5.5,
-     "unmeasured": "ask sim: its charge does 960 to what stands in front"
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 0,
+      "hits": 0,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, the defender fell"
     },
     {
      "id": "ballista_mast+wood",
@@ -3199,7 +3323,19 @@
      "secondsToKillOne": 166.7,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.4,
-     "unmeasured": "ask sim: its charge does 960 to what stands in front"
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 0,
+      "hits": 0,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, the defender fell"
     },
     {
      "id": "unit:pyromancer",
@@ -3372,7 +3508,10 @@
      "fireLevel": 1
     }
    ],
-   "lostWhenMeasured": []
+   "lostWhenMeasured": [
+    "Knight: measured: did not kill it in 120 s, the defender fell",
+    "Hero's sword: measured: did not kill it in 120 s, the defender fell"
+   ]
   },
   "bone_dragon": {
    "displayName": "Bone dragon",
@@ -3399,34 +3538,32 @@
     "reason": "Ballista mast with iron arrow: 195 a hit against 4800 hp, 25 hits, 73.9 s each, 4.17 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:knight",
-    "label": "Knight",
+    "id": "unit:archer",
+    "label": "Archer",
     "kind": "unit",
     "works": true,
     "ring": 2,
-    "damagePerHit": 15.0,
+    "damagePerHit": 8.0,
     "multiplier": 1.0,
-    "hitsToKill": 320,
-    "secondsToKillOne": 400.0,
+    "hitsToKill": 600,
+    "secondsToKillOne": 600.0,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 0.1,
-    "unmeasured": "ask sim: its breath reaches 8 m, further than this one stands",
-    "reason": "Knight: 15 a hit against 4800 hp, 320 hits, 400 s each"
+    "reason": "Archer: 8 a hit against 4800 hp, 600 hits, 600 s each"
    },
    "bestHero": {
-    "id": "hero:sword",
-    "label": "Hero's sword",
+    "id": "hero:bow",
+    "label": "Hero's bow",
     "kind": "hero",
     "works": true,
     "ring": 0,
-    "damagePerHit": 38.0,
+    "damagePerHit": 20.0,
     "multiplier": 1.0,
-    "hitsToKill": 127,
-    "secondsToKillOne": 105.3,
-    "hurtsAtOnce": 4,
-    "crowdKillsPerMinute": 2.3,
-    "unmeasured": "ask sim: its breath reaches 8 m, further than this one stands",
-    "reason": "Hero's sword: 38 a hit against 4800 hp, 127 hits, 105.3 s each"
+    "hitsToKill": 240,
+    "secondsToKillOne": 150.0,
+    "hurtsAtOnce": 1,
+    "crowdKillsPerMinute": 0.4,
+    "reason": "Hero's bow: 20 a hit against 4800 hp, 240 hits, 150 s each"
    },
    "useless": [],
    "all": [
@@ -3490,7 +3627,19 @@
      "secondsToKillOne": 105.3,
      "hurtsAtOnce": 4,
      "crowdKillsPerMinute": 2.3,
-     "unmeasured": "ask sim: its breath reaches 8 m, further than this one stands"
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 0,
+      "hits": 0,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, the defender fell"
     },
     {
      "id": "ballista_mast+wood",
@@ -3581,7 +3730,19 @@
      "secondsToKillOne": 400.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.1,
-     "unmeasured": "ask sim: its breath reaches 8 m, further than this one stands"
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 0,
+      "hits": 0,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, the defender fell"
     },
     {
      "id": "unit:pyromancer",
@@ -3595,7 +3756,19 @@
      "secondsToKillOne": 533.3,
      "hurtsAtOnce": 5,
      "crowdKillsPerMinute": 0.6,
-     "unmeasured": "ask sim: its breath reaches 8 m, further than this one stands"
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 7,
+      "hits": 7,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, 7 shots, the defender fell"
     },
     {
      "id": "arrow_tower+arrow",
@@ -3657,7 +3830,19 @@
      "ammoPerKill": 60.0,
      "ammoPerKillInSwarm": 10.0,
      "fireLevel": 2,
-     "unmeasured": "ask sim: a thrown shot lands where the enemy stood; fast ones walk out of it (Lead shot tech helps)"
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 2,
+      "hits": 0,
+      "ammoUsed": 1.0,
+      "reachedCore": 0,
+      "defenderFell": false,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, 2 shots"
     },
     {
      "id": "arrow_tower+wood",
@@ -3756,7 +3941,12 @@
      "fireLevel": 1
     }
    ],
-   "lostWhenMeasured": []
+   "lostWhenMeasured": [
+    "Catapult with stone: measured: did not kill it in 120 s, 2 shots",
+    "Knight: measured: did not kill it in 120 s, the defender fell",
+    "Pyromancer: measured: did not kill it in 120 s, 7 shots, the defender fell",
+    "Hero's sword: measured: did not kill it in 120 s, the defender fell"
+   ]
   },
   "ember_drake": {
    "displayName": "Ember drake",
@@ -3783,34 +3973,32 @@
     "reason": "Ballista mast with iron arrow: 195 a hit against 1000 hp, 6 hits, 15.4 s each, 1 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:knight",
-    "label": "Knight",
+    "id": "unit:archer",
+    "label": "Archer",
     "kind": "unit",
     "works": true,
     "ring": 2,
-    "damagePerHit": 15.0,
+    "damagePerHit": 8.0,
     "multiplier": 1.0,
-    "hitsToKill": 67,
-    "secondsToKillOne": 83.3,
+    "hitsToKill": 125,
+    "secondsToKillOne": 125.0,
     "hurtsAtOnce": 1,
-    "crowdKillsPerMinute": 0.7,
-    "unmeasured": "ask sim: its breath reaches 6 m, further than this one stands",
-    "reason": "Knight: 15 a hit against 1000 hp, 67 hits, 83.3 s each"
+    "crowdKillsPerMinute": 0.5,
+    "reason": "Archer: 8 a hit against 1000 hp, 125 hits, 125 s each"
    },
    "bestHero": {
-    "id": "hero:sword",
-    "label": "Hero's sword",
+    "id": "hero:bow",
+    "label": "Hero's bow",
     "kind": "hero",
     "works": true,
     "ring": 0,
-    "damagePerHit": 38.0,
+    "damagePerHit": 20.0,
     "multiplier": 1.0,
-    "hitsToKill": 27,
-    "secondsToKillOne": 21.9,
-    "hurtsAtOnce": 4,
-    "crowdKillsPerMinute": 10.9,
-    "unmeasured": "ask sim: its breath reaches 6 m, further than this one stands",
-    "reason": "Hero's sword: 38 a hit against 1000 hp, 27 hits, 21.9 s each"
+    "hitsToKill": 50,
+    "secondsToKillOne": 31.2,
+    "hurtsAtOnce": 1,
+    "crowdKillsPerMinute": 1.9,
+    "reason": "Hero's bow: 20 a hit against 1000 hp, 50 hits, 31.2 s each"
    },
    "useless": [],
    "all": [
@@ -3874,7 +4062,19 @@
      "secondsToKillOne": 21.9,
      "hurtsAtOnce": 4,
      "crowdKillsPerMinute": 10.9,
-     "unmeasured": "ask sim: its breath reaches 6 m, further than this one stands"
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 0,
+      "hits": 0,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": false,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s"
     },
     {
      "id": "ballista_mast+wood",
@@ -3965,7 +4165,19 @@
      "secondsToKillOne": 83.3,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.7,
-     "unmeasured": "ask sim: its breath reaches 6 m, further than this one stands"
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 30,
+      "hits": 30,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, 30 shots, the defender fell"
     },
     {
      "id": "unit:pyromancer",
@@ -3979,7 +4191,19 @@
      "secondsToKillOne": 111.1,
      "hurtsAtOnce": 5,
      "crowdKillsPerMinute": 2.7,
-     "unmeasured": "ask sim: its breath reaches 6 m, further than this one stands"
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 3,
+      "hits": 3,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": false,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, 3 shots"
     },
     {
      "id": "arrow_tower+arrow",
@@ -4139,7 +4363,11 @@
      "fireLevel": 1
     }
    ],
-   "lostWhenMeasured": []
+   "lostWhenMeasured": [
+    "Knight: measured: did not kill it in 120 s, 30 shots, the defender fell",
+    "Pyromancer: measured: did not kill it in 120 s, 3 shots",
+    "Hero's sword: measured: did not kill it in 120 s"
+   ]
   },
   "skull_colossus": {
    "displayName": "Skull colossus",
@@ -5529,7 +5757,7 @@
      "ammoPerKill": 1.5,
      "ammoPerKillInSwarm": 0.25,
      "fireLevel": 2,
-     "unmeasured": "ask sim: a thrown shot lands where the enemy stood; fast ones walk out of it (Lead shot tech helps)"
+     "unmeasured": "ask sim: swims only: needs water, not measured on the open field"
     },
     {
      "id": "volley_tower+wood",
@@ -5936,21 +6164,34 @@
    "comesInSwarms": false,
    "rankedBy": "seconds to kill one",
    "bestTower": {
-    "id": "arrow_tower+iron_arrow",
-    "label": "Arrow tower with iron arrow",
+    "id": "catapult+stone",
+    "label": "Catapult with stone",
     "kind": "tower",
     "works": true,
-    "ring": 0,
-    "damagePerHit": 30.0,
-    "multiplier": 1.5,
-    "hitsToKill": 3,
-    "secondsToKillOne": 2.3,
-    "hurtsAtOnce": 2,
-    "crowdKillsPerMinute": 51.4,
+    "ring": 2,
+    "damagePerHit": 80.0,
+    "multiplier": 2.0,
+    "hitsToKill": 1,
+    "secondsToKillOne": 1.8399999999999999,
+    "hurtsAtOnce": 6,
+    "crowdKillsPerMinute": 58.8,
     "ammoPerKill": 0.5,
-    "ammoPerKillInSwarm": 0.25,
-    "fireLevel": 1,
-    "reason": "Arrow tower with iron arrow: 30 a hit against 70 hp, 3 hits, 2.3 s each, 0.5 ammo a kill"
+    "ammoPerKillInSwarm": 0.08,
+    "fireLevel": 2,
+    "measured": {
+     "count": 10,
+     "killed": 10,
+     "allDead": true,
+     "seconds": 18.4,
+     "shots": 3,
+     "hits": 10,
+     "ammoUsed": 1.5,
+     "reachedCore": 0,
+     "defenderFell": false,
+     "note": null
+    },
+    "measuredLine": "measured: 10 of 10 in 18.4 s, 3 shots",
+    "reason": "Catapult with stone: measured: 10 of 10 in 18.4 s, 3 shots"
    },
    "bestUnit": {
     "id": "unit:knight",
@@ -5994,6 +6235,35 @@
      "secondsToKillOne": 1.5,
      "hurtsAtOnce": 4,
      "crowdKillsPerMinute": 156.3
+    },
+    {
+     "id": "catapult+stone",
+     "label": "Catapult with stone",
+     "kind": "tower",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 80.0,
+     "multiplier": 2.0,
+     "hitsToKill": 1,
+     "secondsToKillOne": 1.8399999999999999,
+     "hurtsAtOnce": 6,
+     "crowdKillsPerMinute": 58.8,
+     "ammoPerKill": 0.5,
+     "ammoPerKillInSwarm": 0.08,
+     "fireLevel": 2,
+     "measured": {
+      "count": 10,
+      "killed": 10,
+      "allDead": true,
+      "seconds": 18.4,
+      "shots": 3,
+      "hits": 10,
+      "ammoUsed": 1.5,
+      "reachedCore": 0,
+      "defenderFell": false,
+      "note": null
+     },
+     "measuredLine": "measured: 10 of 10 in 18.4 s, 3 shots"
     },
     {
      "id": "hero:bow",
@@ -6116,23 +6386,6 @@
      "secondsToKillOne": 5.8,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 10.3
-    },
-    {
-     "id": "catapult+stone",
-     "label": "Catapult with stone",
-     "kind": "tower",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 80.0,
-     "multiplier": 2.0,
-     "hitsToKill": 1,
-     "secondsToKillOne": 6.1,
-     "hurtsAtOnce": 6,
-     "crowdKillsPerMinute": 58.8,
-     "ammoPerKill": 0.5,
-     "ammoPerKillInSwarm": 0.08,
-     "fireLevel": 2,
-     "unmeasured": "ask sim: a thrown shot lands where the enemy stood; fast ones walk out of it (Lead shot tech helps)"
     },
     {
      "id": "ballista_mast+stone_arrow",
@@ -6346,21 +6599,7 @@
     "crowdKillsPerMinute": 6.8,
     "reason": "Pyromancer: 9 a hit against 600 hp, 67 hits, 44.4 s each"
    },
-   "bestHero": {
-    "id": "hero:sword",
-    "label": "Hero's sword",
-    "kind": "hero",
-    "works": true,
-    "ring": 0,
-    "damagePerHit": 38.0,
-    "multiplier": 1.0,
-    "hitsToKill": 16,
-    "secondsToKillOne": 13.2,
-    "hurtsAtOnce": 4,
-    "crowdKillsPerMinute": 18.2,
-    "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5",
-    "reason": "Hero's sword: 38 a hit against 600 hp, 16 hits, 13.2 s each"
-   },
+   "bestHero": null,
    "useless": [],
    "all": [
     {
@@ -6443,7 +6682,19 @@
      "secondsToKillOne": 13.2,
      "hurtsAtOnce": 4,
      "crowdKillsPerMinute": 18.2,
-     "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5"
+     "measured": {
+      "count": 10,
+      "killed": 1,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 20,
+      "hits": 20,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": false,
+      "note": null
+     },
+     "measuredLine": "measured: 1 of 10 in 120 s, 20 shots"
     },
     {
      "id": "hero:bow",
@@ -6457,7 +6708,19 @@
      "secondsToKillOne": 18.8,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 3.2,
-     "unmeasured": "ask sim: its shield lets 0.25 of pierce through from the front (180 degrees); from behind it takes x1.5"
+     "measured": {
+      "count": 10,
+      "killed": 8,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 59,
+      "hits": 59,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: 8 of 10 in 120 s, 59 shots, the defender fell"
     },
     {
      "id": "tesla_tower+copper",
@@ -6516,7 +6779,19 @@
      "secondsToKillOne": 50.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 1.2,
-     "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5"
+     "measured": {
+      "count": 10,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 14,
+      "hits": 14,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: 0 of 10 in 120 s, 14 shots, the defender fell"
     },
     {
      "id": "arrow_tower+iron_arrow",
@@ -6533,7 +6808,19 @@
      "ammoPerKill": 10.0,
      "ammoPerKillInSwarm": 5.0,
      "fireLevel": 1,
-     "unmeasured": "ask sim: its shield lets 0.25 of pierce through from the front (180 degrees); from behind it takes x1.5"
+     "measured": {
+      "count": 10,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 22,
+      "hits": 22,
+      "ammoUsed": 3.7,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: 0 of 10 in 120 s, 22 shots, the defender fell"
     },
     {
      "id": "unit:archer",
@@ -6547,7 +6834,19 @@
      "secondsToKillOne": 75.0,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.8,
-     "unmeasured": "ask sim: its shield lets 0.25 of pierce through from the front (180 degrees); from behind it takes x1.5"
+     "measured": {
+      "count": 10,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 20,
+      "hits": 20,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: 0 of 10 in 120 s, 20 shots, the defender fell"
     },
     {
      "id": "catapult+stone",
@@ -6580,7 +6879,19 @@
      "ammoPerKill": 25.0,
      "ammoPerKillInSwarm": 25.0,
      "fireLevel": 1,
-     "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5"
+     "measured": {
+      "count": 10,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 22,
+      "hits": 22,
+      "ammoUsed": 3.7,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: 0 of 10 in 120 s, 22 shots, the defender fell"
     },
     {
      "id": "arrow_tower+arrow_bundle",
@@ -6665,7 +6976,19 @@
      "ammoPerKill": 300.0,
      "ammoPerKillInSwarm": 300.0,
      "fireLevel": 1,
-     "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5"
+     "measured": {
+      "count": 10,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 22,
+      "hits": 22,
+      "ammoUsed": 22.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: 0 of 10 in 120 s, 22 shots, the defender fell"
     },
     {
      "id": "volley_tower+wood",
@@ -6682,7 +7005,19 @@
      "ammoPerKill": 100.0,
      "ammoPerKillInSwarm": 10.0,
      "fireLevel": 1,
-     "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5"
+     "measured": {
+      "count": 10,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 8,
+      "hits": 42,
+      "ammoUsed": 4.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: 0 of 10 in 120 s, 8 shots, the defender fell"
     },
     {
      "id": "arrow_tower+wood",
@@ -6699,10 +7034,32 @@
      "ammoPerKill": 100.0,
      "ammoPerKillInSwarm": 100.0,
      "fireLevel": 1,
-     "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5"
+     "measured": {
+      "count": 10,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 22,
+      "hits": 22,
+      "ammoUsed": 3.7,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: 0 of 10 in 120 s, 22 shots, the defender fell"
     }
    ],
-   "lostWhenMeasured": []
+   "lostWhenMeasured": [
+    "Arrow tower with wood: measured: 0 of 10 in 120 s, 22 shots, the defender fell",
+    "Arrow tower with stone arrow: measured: 0 of 10 in 120 s, 22 shots, the defender fell",
+    "Arrow tower with arrow: measured: 0 of 10 in 120 s, 22 shots, the defender fell",
+    "Arrow tower with iron arrow: measured: 0 of 10 in 120 s, 22 shots, the defender fell",
+    "Volley tower with wood: measured: 0 of 10 in 120 s, 8 shots, the defender fell",
+    "Archer: measured: 0 of 10 in 120 s, 20 shots, the defender fell",
+    "Knight: measured: 0 of 10 in 120 s, 14 shots, the defender fell",
+    "Hero's bow: measured: 8 of 10 in 120 s, 59 shots, the defender fell",
+    "Hero's sword: measured: 1 of 10 in 120 s, 20 shots"
+   ]
   },
   "ram_carrier": {
    "displayName": "Ram carrier",

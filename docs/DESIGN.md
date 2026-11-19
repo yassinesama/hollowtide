@@ -1524,3 +1524,20 @@ The camera moves only when he moves it or asks. Hero portrait top left: click se
 - 2026-11-19 (playing) More woods (real trees) on the right plateau, some on the middle one, and more on the left one too.
 - 2026-11-19 (playing) Night 1: only 1 dog (hound), so a beginner can kill it.
 - 2026-11-19 (playing) The start he wants: the starting tower on the plateau, near the gate, fed with wood by a lumber camp. One lumber camp feeds through an overflow to storage, and one lumber camp only feeds the tower, so it goes inactive when the tower is full.
+- 2026-11-19 (playing the new opening) Step 2 asks to click the lumber camp but a tree hides it: move the tree away from it (or let him edit terrain from the admin panel). Steps flash by unread: building one lumber camp must not be a step. One step: build 2 lumber camps, 3 in total is fine.
+- 2026-11-19 (playing the new opening) The opening must also teach the junction belt.
+- 2026-11-19 (playing the new opening) Belt step: show an animation, a gold ghost of the right belt being drawn from the lumber camp to the base, one piece at a time.
+- 2026-11-19 (playing) Dead bats stay in the air instead of falling to the floor. Fix.
+- 2026-11-19 (afternoon) DECIDED: the tutorial is separate from the game. All the opening knowledge moves to the tutorial: junction (taught), overflow shown as an example only (not a lesson step), different ammo giving different damage. The plain game has no steps.
+- 2026-11-19 (afternoon) Focus on the tutorial now. The abbey is a normal game that starts during the day, on day 1 (normal clock, no steps, no opening night).
+- 2026-11-19 (playing, 13:49 build with the new map) The map has problems: the ground is no longer flat, the monsters path looks curved; the drawn trace of the path must sit in the middle of the path, not follow where the monsters will walk; on the plateaus a lot of grass hangs over the cliff, which it should not.
+- 2026-11-19 (15:54, playing 15:48) Rocks are still drawn on and beside the ramp and at the cliff foot: he asked for them gone, remove all of them. The ramp slope is far too steep: take more space and make the slope longer and gentle.
+- 2026-11-19 (15:59, playing) Again: the belt ghost on slopes is wrong, and the built belt on the ramp looks wrong too (stepped, floating pieces).
+- 2026-11-19 (playing) Night 3 last wave is useless: exploders blow a wall and then nothing happens. Pattern wanted: runners tank first, explosion, runners plus archers, explosion, runners, and so on. A breaker is always followed by something that uses the breach.
+- 2026-11-19 (playing, night 4) The dragon is too big: make it 2 to 3 times smaller. It also did nothing.
+- 2026-11-19 (playing, night 4) Remove the moon in the top right that follows the camera.
+- 2026-11-19 (playing) The volley tower should be expensive: wood plus planks.
+- 2026-11-19 (playing) The arrow tower is the cheap one: about 30 wood.
+- 2026-11-19 (playing) DECIDED volley: keep 12 arrows, each deals far less (a third of an arrow tower arrow or even lower, it is absurdly strong), and the price goes up. Prices follow measured damage per tower per night, anchored on the arrow tower at 30 wood, specialist at about 0.8 of its ratio.
+- 2026-11-19 (playing) ORDERED: the arrow tower gets an upgrade paid in planks first: it looks like the wooden one but slightly different, fires faster and a bit harder. (First step of an upgrade line.)
+- 2026-11-19 (playing) DECIDED: the arrow tower is the marksman: less damage but from afar, the answer to flyers, archers, exploders. The ballista still impales but at short distance (range cut).

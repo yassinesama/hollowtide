@@ -135,6 +135,10 @@ namespace Hollowtide.World
             for (int i = 0; i < Voices; i++)
                 if (voiceKey[i] != null && now >= voiceEnds[i]) { playingPerKey[voiceKey[i]]--; voiceKey[i] = null; }
             DelaysAndDuck();
+            // 19 Nov (design and sound: the start menu is quiet): behind the menu no world one-shot plays and the delayed ones are dropped
+            // (a BossComing sting 10.5 s late or the moon howl would land in the menu); the loops below fall to the "Menu" phase.
+            bool menu = UiGameBridge.MenuUp;
+            if (menu) later.Clear();
 
             // The hero's death comes as HeroDied and as a unit's Died: play it once.
             int heroDied = 0;
@@ -151,6 +155,7 @@ namespace Hollowtide.World
 
             foreach (var e in runner.Events)
             {
+                if (menu) break;
                 // 17 Nov (sound, Yassine: "I CAN'T HEAR the runner hitting the wall"): a blow on a wall, a building or a unit has its own
                 // keys, is heard in fog and far off, and is panned to its side (HitOnThing).
                 if (e.Type == EventTypes.Hit && e.Id != s.HearthId && !SimIds.IsEnemy(e.Id) && HitOnThing(e, s, sim, now)) continue;
@@ -192,16 +197,16 @@ namespace Hollowtide.World
             for (int i = later.Count - 1; i >= 0; i--)
                 if (now >= later[i].at) { Play(later[i].key, later[i].volume, later[i].where); later.RemoveAt(i); }
 
-            Banners(s, sim);
+            if (!menu) Banners(s, sim);
             // The pause toggle (menu or Space): the runner's pace going to 0 and back, not the first look at it.
             int speed = runner.Speed;
-            if (lastSpeed >= 0 && (lastSpeed == 0) != (speed == 0)) Play(speed == 0 ? "Paused" : "Unpaused", 1f);
+            if (!menu && lastSpeed >= 0 && (lastSpeed == 0) != (speed == 0)) Play(speed == 0 ? "Paused" : "Unpaused", 1f);
             lastSpeed = speed;
 
-            Footsteps(s);
+            if (!menu) Footsteps(s);
 
             // Loops: fade toward their target volume.
-            string phase = s.Phase < 3 ? Phases[s.Phase] : "Day";
+            string phase = menu ? "Menu" : s.Phase < 3 ? Phases[s.Phase] : "Day";   // sound 32e014d5: only music.menu plays in "Menu"
             string season = s.SeasonName;   // content's name; rows match it ignoring case
             // One music and one ambience at a time: of the music loops (names "music.") and of the
             // ambience beds (the others with no "near"), only the best match for now is wanted: a loop
@@ -224,6 +229,7 @@ namespace Hollowtide.World
                 else if (l.Near != null && l.Near.StartsWith("working:")) want = l.Volume * NearestWorking(s, sim, l.Near.Substring(8)) * WorkingSoft;
                 else if (l.Near != null) want = 0f;   // tower loops wait for a tower look that says it is fed
                 else want = l == music || l == bed ? l.Volume : 0f;
+                if (menu && l.Near != null) want = 0f;   // no hearth, belt, fire or work near the menu
                 // The top strip's toggles: music for the music loops, sounds for everything else.
                 bool isMusic = l.Name.StartsWith("music.");
                 if (!(isMusic ? musicOn : soundsOn)) want = 0f;
@@ -244,7 +250,8 @@ namespace Hollowtide.World
                     // The check on one music at a time: a second one starting while another still plays.
                     if (isMusic) foreach (var o in loops) if (o != l && o.Name.StartsWith("music.") && o.Src.isPlaying) Debug.Log($"playtest: sound loop overlap: {l.Name} over {o.Name}, volume {o.Src.volume:0.00}");
                 }
-                l.Src.volume = Mathf.MoveTowards(l.Src.volume, want, Time.deltaTime * Mathf.Max(0.05f, l.Volume) / Mathf.Max(0.1f, l.Fade));
+                float fade = menu && want < l.Src.volume ? 0.3f : l.Fade;   // the world goes quiet over 0.3 s when the menu comes up
+                l.Src.volume = Mathf.MoveTowards(l.Src.volume, want, Time.deltaTime * Mathf.Max(0.05f, l.Volume) / Mathf.Max(0.1f, fade));
                 if (want <= 0f && l.Src.isPlaying && l.Src.volume <= 0.001f) { l.Src.Stop(); Debug.Log($"playtest: sound loop stop: {l.Name} ({phase}, {season})"); }
             }
 

@@ -410,6 +410,7 @@ namespace Hollowtide.Core
         /// </summary>
         bool StartCharge(int s, EnemyKind k, Vec2 pos, EventBuffer events)
         {
+            if (Rules >= RulesOxFirst) return ChargeAnyWall(s, k, pos, events);
             var dir = Facing(s);
             int best = -1;
             float bestAlong = float.MaxValue;
@@ -447,6 +448,47 @@ namespace Hollowtide.Core
             float run0 = bestAlong - k.Radius;
             if (run0 >= RunUp(k)) BeginRun(s, k, pos, events);
             else e.backLeft[s] = (RunUp(k) - run0) / Math.Max(0.1f, k.Speed) + 1f; // walking backwards, a second's slack
+            return true;
+        }
+
+        /// <summary>
+        /// 18 Nov, rules 38 (Yassine, his abbey run 20:21, three oxen and none charged: "It should be the first thing they do as soon as they see
+        /// a wall at range"): with its charge ready, any wall or gate piece within ChargeWithin of its body, ahead of it or the one it is
+        /// hitting, is charged at once. Its road only picks which when several are in reach (the road's piece, then the one it hits, then the
+        /// nearest); it never cancels a charge. So it never lands a plain blow on a wall with its charge ready.
+        /// </summary>
+        bool ChargeAnyWall(int s, EnemyKind k, Vec2 pos, EventBuffer events)
+        {
+            var e = Enemies;
+            var dir = Facing(s);
+            int hitting = e.state[s] == (byte)EnemyState.Attacking ? e.targetId[s] : 0;
+            int road = WallOnOwnRoad(s, k, pos, k.ChargeWithin + k.Radius + Grid.CellSize * 2f);
+            int best = -1, bestRank = int.MaxValue;
+            float bestDist = float.MaxValue;
+            Vec2 bestAt = default;
+            for (int w = 0; w < Walls.High; w++)
+            {
+                if (!Walls.IsAlive(w)) continue;
+                ref readonly Wall tw = ref Walls.items[w];
+                if (tw.Hp <= 0) continue;
+                var at = ClosestOnSegment(pos, tw.From, tw.To);
+                float dist = Vec2.Dist(pos, at);
+                if (dist - k.Radius > k.ChargeWithin) continue;
+                bool hits = tw.Id == hitting;
+                if (!hits && (at.x - pos.x) * dir.x + (at.y - pos.y) * dir.y <= 0) continue;   // behind it
+                if (!hits && !Joined(pos, WallSpot(pos, tw.From, tw.To))) continue;             // another floor
+                int rank = tw.Id == road ? 0 : hits ? 1 : 2;
+                if (rank < bestRank || (rank == bestRank && dist < bestDist)) { best = w; bestRank = rank; bestDist = dist; bestAt = at; }
+            }
+            if (best < 0) return false;
+            e.chargeWall[s] = Walls.items[best].Id;
+            e.leapToX[s] = bestAt.x; e.leapToY[s] = bestAt.y;
+            e.state[s] = (byte)EnemyState.Walking;
+            e.targetId[s] = 0;
+            e.windup[s] = 0;
+            float run0 = bestDist - k.Radius;
+            if (run0 >= RunUp(k)) BeginRun(s, k, pos, events);
+            else e.backLeft[s] = (RunUp(k) - Math.Max(0f, run0)) / Math.Max(0.1f, k.Speed) + 1f; // walking backwards, a second's slack
             return true;
         }
 

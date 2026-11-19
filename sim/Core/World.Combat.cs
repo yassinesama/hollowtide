@@ -1876,7 +1876,7 @@ namespace Hollowtide.Core
             return (float)Math.Sqrt(dx * dx + dy * dy);
         }
 
-        static Vec2 ClosestOnSegment(Vec2 p, Vec2 a, Vec2 b)
+        internal static Vec2 ClosestOnSegment(Vec2 p, Vec2 a, Vec2 b)
         {
             var ab = b - a;
             float l2 = ab.LengthSq;

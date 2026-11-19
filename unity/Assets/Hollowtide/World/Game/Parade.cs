@@ -983,6 +983,28 @@ namespace Hollowtide.World
             System.IO.Directory.CreateDirectory(dir);
             foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            // Design: which wave brings a giant and a catapult on day 1, and the way they walk (their cells, once a second for 40 s).
+            {
+                var en0 = Cur.Enemies; var names0 = runner.Sim.EnemyNames; var counts = new Dictionary<string, int>();
+                for (int i = 0; i < en0.High; i++) if (en0.Alive[i]) { string n = names0[en0.Kind[i]]; counts[n] = counts.TryGetValue(n, out var c0) ? c0 + 1 : 1; }
+                Debug.Log($"parade {scene}: at start, day {Cur.Day} phase {Cur.Phase}, tick {Cur.Tick}: " + string.Join(", ", counts.Select(kv => kv.Key + " " + kv.Value)));
+                foreach (var ev in runner.Events) if (ev.Type == EventTypes.WaveStarted) Debug.Log($"parade {scene}: WaveStarted kind {ev.Kind} other {ev.Other}");
+            }
+            var trail = new Dictionary<int, List<string>>();
+            for (int sec = 0; sec < 40; sec++)
+            {
+                var en1 = Cur.Enemies; var names1 = runner.Sim.EnemyNames;
+                for (int i = 0; i < en1.High; i++)
+                {
+                    if (!en1.Alive[i]) continue; string n = names1[en1.Kind[i]];
+                    if (n != "shield_husk" && n != "skeleton_catapult" && n != "bone_hound") continue;
+                    int id = (en1.Generation[i] << 20) | i;
+                    if (!trail.TryGetValue(id, out var l)) trail[id] = l = new List<string> { n };
+                    l.Add($"({en1.X[i]:0},{en1.Y[i]:0}) g{Ground.At(en1.X[i], en1.Y[i]):0.0}");
+                }
+                yield return new WaitForSeconds(1f);
+            }
+            foreach (var kv in trail) Debug.Log($"parade {scene}: path of {kv.Value[0]}: " + string.Join(" ", kv.Value.Skip(1)));
             Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
             Send(new DebugSetPhase { phase = "Day" }, "day");
             Send(new DebugRevealAll { on = true }, "reveal");

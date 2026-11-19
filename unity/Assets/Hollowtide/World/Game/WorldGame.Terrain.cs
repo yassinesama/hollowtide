@@ -277,9 +277,47 @@ namespace Hollowtide.World
         const int WallRows = 8;
         const float LipOut = 0.45f, LipDrop = 0.3f, ScreeWide = 2.5f;
 
+        // 19 Nov (design, from the abbey's new raised ground: its edge drawn as square steps, tile by tile): a small rock at the foot of
+        // every outer corner of a raised ground's rim (not on a ramp), so the staircase breaks up; cells and heights unchanged.
+        public static int CornerRocks;
+        void AddCornerRocks()
+        {
+            CornerRocks = 0;
+            if (rockBatches.Count < 3) return;
+            var rng = new System.Random(11);
+            int look = 2;   // rock_single_D
+            var mesh = rockBatches[look].Mesh;
+            if (mesh == null) return;
+            var b = mesh.bounds;
+            foreach (var rim in Ground.Rims)
+            {
+                int n = rim.Points.Count;
+                if (n < 4) continue;
+                for (int j = 0; j < n; j++)
+                {
+                    var p0 = rim.Points[(j - 1 + n) % n]; var p1 = rim.Points[j]; var p2 = rim.Points[(j + 1) % n];
+                    if (rim.RampAfter[j] || rim.RampAfter[(j - 1 + n) % n]) continue;
+                    Vector2 d1 = p1 - p0, d2 = p2 - p1;
+                    if (d1.sqrMagnitude < 0.01f || d2.sqrMagnitude < 0.01f) continue;
+                    float cross = d1.x * d2.y - d1.y * d2.x, turn = Vector2.Angle(d1, d2);
+                    if (turn < 60f || cross <= 0f) continue;   // only a real outer corner (the top on the left: a left turn)
+                    float size = 0.9f + (float)rng.NextDouble() * 0.7f;
+                    float fit = size / Mathf.Max(0.001f, Mathf.Max(b.size.x, b.size.z));
+                    var scale = new Vector3(fit, fit * (0.8f + (float)rng.NextDouble() * 0.5f), fit);
+                    var rot = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+                    var spot = p1 + rim.Outward[j] * 0.35f;
+                    var at = new Vector3(spot.x, Ground.At(spot.x + rim.Outward[j].x, spot.y + rim.Outward[j].y), spot.y);
+                    var seat = rot * Vector3.Scale(scale, new Vector3(-b.center.x, -b.min.y, -b.center.z));
+                    rocks.Add(new Rock { Look = look, Place = Matrix4x4.TRS(at + seat, rot, scale), X = at.x, Z = at.z });
+                    CornerRocks++;
+                }
+            }
+        }
+
         void BuildPlateaus(MapView map)
         {
             if (map.Plateaus.Count == 0) return;
+            AddCornerRocks();
             // On a painted map the top, the lip and the ramps wear the ground's picture (their uv is their map place).
             // All terrain: what they hide gets a silhouette (WorldSilhouette, 11 Nov).
             var top = groundPainted ? ground : WorldKit.Terrain(WorldKit.Toon(new Color(0.46f, 0.62f, 0.3f), null, 0f));

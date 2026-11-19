@@ -527,6 +527,8 @@ namespace Hollowtide.UI
                     Greyed(rebuildText, rebuildWalk != null);
                     rebuild.interactable = afford;
                     rebuild.gameObject.SetActive(true);
+                    // The one card shows this price as pictures with have and need above Rebuild (19 Nov).
+                    shownRestorePrice = price != null && price.Count > 0 ? price : null; shownRestoreReason = null; shownRestoreOk = afford; shownRestoreLabel = "Rebuild";
                     string refund = WoodPay.Words(WoodPay.Of(back), null, catalog.ItemName);   // a refund comes back as itself: no blocks standing in
                     dismantleText.text = "Clear";
                     dismantleWalk = FarWalk(new Remove { id = b.id }, b.pos, s, out string clearWalk);

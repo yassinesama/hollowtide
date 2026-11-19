@@ -223,6 +223,21 @@ namespace Hollowtide.UI
             Layout(false, false, 80f, false, "grow");
         }
 
+        // A ruined building (19 Nov, the last kind off the old card): what it was, Rebuild (R) with its price as pictures with have
+        // and need, and Clear (X) for half the cost back.
+        public int BodiesBuilt => built.Count;   // shots: bodies made, the leak rule
+        public void ShowBuildingRuin(UiBuilding b, BarRow row)
+        {
+            Plain(b.id, "building ruin " + b.id);
+            note.rectTransform.sizeDelta = new Vector2(-44, 44);
+            title.text = ("Ruined " + (row != null ? row.label : b.kind).ToLowerInvariant()).ToUpperInvariant();
+            healthBack.SetActive(false);
+            healthText.text = "";
+            levelText.text = "";
+            note.text = "Destroyed. Rebuild it, or clear it away for half the cost back.";
+            Layout(false, false, 50f, true);
+        }
+
         // A laid trap row: its uses left, the way its stakes point (its gold arrow shows on the map while selected), Take down.
         public void ShowTrap(UiTrap t, BarRow row)
         {

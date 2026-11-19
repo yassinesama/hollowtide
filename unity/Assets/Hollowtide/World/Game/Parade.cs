@@ -5881,7 +5881,7 @@ namespace Hollowtide.World
             // 04:16 run: thrown and landed by the numbers but the pictures, from 20 m over the wall, missed the flight. Now the camera
             // waits beside the catapult, side on, 12 m away, framing the cup and the first part of the arc toward the wall.
             { int ck0 = IndexOfName(runner.Sim.EnemyNames, "skeleton_catapult"); var ce = Cur.Enemies;
-              for (int i = 0; i < ce.High; i++) if (ce.Alive[i] && ce.Kind[i] == ck0 && rig != null) { float mx = ce.X[i], my = (ce.Y[i] + wy) * 0.5f; rig.MinDistance = 6f; rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(mx, my, 2f), 14f); break; } }
+              for (int i = 0; i < ce.High; i++) if (ce.Alive[i] && ce.Kind[i] == ck0 && rig != null) { float mx = ce.X[i], my = (ce.Y[i] + wy) * 0.5f; rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(mx, my, 3f), 26f); break; } }   // 26 m: the arc's top stays below the camera
             yield return WaitFor(() => WorldGame.RunnersThrown > thrown0, 90f);
             Debug.Log($"parade catapultthrow: first skull {WorldGame.CatapultThrows > skulls0}, first runner thrown {WorldGame.RunnersThrown > thrown0}");
             // design: one runner's throw in frames: leaving the cup, mid tumble, landing in dust, getting up.

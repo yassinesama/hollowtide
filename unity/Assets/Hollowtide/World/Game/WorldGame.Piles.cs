@@ -105,7 +105,7 @@ namespace Hollowtide.World
                 int s = SimIds.Slot(e.Other);
                 float dist = 10f;
                 if (s >= 0 && s < cur.Enemies.High) dist = Vector2.Distance(new Vector2(cur.Enemies.X[s], cur.Enemies.Y[s]), new Vector2(e.X, e.Y));
-                thrown[s] = new Throw { At = Time.time, Secs = Mathf.Max(0.3f, e.Amount), High = Mathf.Clamp(dist * 0.33f, 2f, 9f) };
+                thrown[s] = new Throw { At = Time.time, Secs = Mathf.Max(0.3f, e.Amount), High = Mathf.Clamp(dist * 0.2f, 1.5f, 5f) };   // batch 33: up to 9 m it flew over a close camera, only its shadow in frame
                 RunnersThrown++; LastThrownSlot = s;
                 CrowdRenderer.PileShape = PileShapeAt;
             }

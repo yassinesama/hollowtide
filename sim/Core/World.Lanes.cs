@@ -89,6 +89,14 @@ namespace Hollowtide.Core
             }
         }
 
+        /// <summary>How far along this lane a point lies, in metres from its start.</summary>
+        float LaneDone(int lane, float x, float y)
+        {
+            var ln = lanes[lane];
+            var dir = (ln.To - ln.From).Normalized;
+            return (x - ln.From.x) * dir.x + (y - ln.From.y) * dir.y;
+        }
+
         /// <summary>One tick of a lane walker: toward its lane's end (along the lane, keeping its place across it); at the end it leaves. True: it moved or left.</summary>
         bool LaneWalk(int s, EnemyKind k, Vec2 pos, int lane, float step, EventBuffer events)
         {
@@ -106,6 +114,23 @@ namespace Hollowtide.Core
                 return true;
             }
             Enemies.state[s] = (byte)EnemyState.Walking;
+            // rules 89: one sheltering under a dome keeps inside it along the lane: never more than the inner ring ahead of its holder
+            if (Rules >= RulesLaneDomes && shelterOf != null && shelterOf.TryGetValue(Enemies.IdOf(s), out int holder) && Enemies.TryResolve(holder, out int hs))
+            {
+                float lead = done + step - LaneDone(lane, Enemies.x[hs], Enemies.y[hs]);
+                float keep = Tables.Enemies[Enemies.kind[hs]].DomeRadius * DomeKeepIn;
+                if (lead > keep) step = Math.Max(0f, step - (lead - keep));
+                // and across the lane: pushed aside by the crowd, it steps back toward the holder's line
+                var side = new Vec2(-along.y, along.x);
+                float off = (pos.x - Enemies.x[hs]) * side.x + (pos.y - Enemies.y[hs]) * side.y;
+                float sideKeep = keep * 0.5f;
+                var walk = along * step;
+                if (Math.Abs(off) > sideKeep) walk = walk - side * (Math.Sign(off) * Math.Min(Math.Abs(off) - sideKeep, Tables.Enemies[Enemies.kind[s]].Speed * SimTime.Dt));
+                float wlen = (float)Math.Sqrt(walk.LengthSq);
+                if (wlen <= 1e-5f) return true;   // it waits for the holder to come on
+                MoveEnemy(s, k, pos, walk * (1f / wlen), wlen, events);
+                return true;
+            }
             MoveEnemy(s, k, pos, along, step, events);
             return true;
         }

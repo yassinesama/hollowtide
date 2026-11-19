@@ -138,6 +138,9 @@ namespace Hollowtide.Core
         /// <summary>Rules 66: this holder is ahead of the enemy in slot s on its road, or beside it (within DomeBesideTiles), and its road reaches it.</summary>
         bool DomeOnItsWay(int s, EnemyKind k, int hs)
         {
+            // rules 89 (design, the Range: domes sheltered nobody there, lane walkers use no road): along its lane, a dome ahead or beside it
+            int lane = Rules >= RulesLaneDomes ? LaneOf(Enemies.IdOf(s)) : -1;
+            if (lane >= 0) return LaneDone(lane, Enemies.x[hs], Enemies.y[hs]) >= LaneDone(lane, Enemies.x[s], Enemies.y[s]) - DomeBesideTiles * Grid.CellSize;
             var f = FieldFor(Enemies.kind[s]);
             int a = Grid.CellOf(new Vec2(Enemies.x[s], Enemies.y[s])), b = Grid.CellOf(new Vec2(Enemies.x[hs], Enemies.y[hs]));
             if (a < 0 || b < 0 || f.dist[a] == FlowField.Unreachable || f.dist[b] == FlowField.Unreachable) return false;

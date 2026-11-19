@@ -73,6 +73,11 @@ namespace Hollowtide.Bridge
         public string TutNextMap, TutGameId, TutNextGameId, TutButton = "";
         /// <summary>19 Nov night: why the guided step is not met yet (TutorialView.Why): "too_far_from_road" on a towerCovers step, "" none.</summary>
         public string TutWhy = "";
+        /// <summary>19 Nov night: the plain game's day checklist (State.DayChecklist): rows "camps", "towers", "link", "tonight" by the first day, "level_up" after night 1 (its price is BillItem/BillAsked). ChecklistCount 0: none shown.</summary>
+        public const int MaxChecklist = 6;
+        public int ChecklistCount;
+        public readonly string[] ChecklistId = new string[MaxChecklist], ChecklistWhy = new string[MaxChecklist];
+        public readonly bool[] ChecklistDone = new bool[MaxChecklist];
         // The quest log (sim d4ac6a2): the mission number (-1 none), its words, its count of a total, and whether it is done.
         public int TutMission = -1, TutMissionCount, TutMissionTotal;
         public string TutMissionText;

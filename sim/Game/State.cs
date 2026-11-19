@@ -221,6 +221,8 @@ namespace Hollowtide.Game
         public IReadOnlyList<Rift> Rifts => sim.rifts;
         /// <summary>One road per rift, for the kind that leads the coming night. Reused: copy to keep.</summary>
         public IReadOnlyList<EnemyRoadView> EnemyRoad => enemyRoad;
+        /// <summary>19 Nov night: the plain game's day checklist rows (id, done, why), empty in a guided game or when there is nothing to show. Reused: copy to keep.</summary>
+        public IReadOnlyList<ChecklistRow> DayChecklist => sim.Checklist;
         /// <summary>Every wall piece, building and belt tile on fire now, refreshed each tick. Reused: copy to keep.</summary>
         public IReadOnlyList<BurningView> Burning => burning;
         /// <summary>Counts up when any road was worked out again: redraw only then.</summary>
@@ -832,6 +834,7 @@ namespace Hollowtide.Game
             RefreshEnemyRoad();
             RefreshBurning();
             sim.FillTutorialView(Tutorial);
+            sim.FillChecklist();   // 19 Nov night: the plain game's day checklist (Sim.Checklist.cs)
             var c = Clock;
             c.Tick = sim.World.Tick;
             c.Day = sim.day;

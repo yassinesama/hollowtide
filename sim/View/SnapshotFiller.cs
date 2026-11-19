@@ -130,6 +130,9 @@ namespace Hollowtide.View
             s.Tick = clock.Tick; s.Day = clock.Day; s.Phase = (byte)clock.Phase; s.SecondsLeftInPhase = clock.SecondsLeftInPhase; s.Moon = clock.Moon;
             s.RiftChosen = clock.ActiveRift;   // the rift that sends tonight from dusk, -1 by day or when every rift sends (sim 0fee40f)
             s.NightHeld = clock.NightHeld;     // dawn waits on a living necromancer (sim b789bea)
+            var rows = st.DayChecklist;   // 19 Nov night: the day checklist
+            s.ChecklistCount = System.Math.Min(rows.Count, RenderSnapshot.MaxChecklist);
+            for (int i = 0; i < s.ChecklistCount; i++) { s.ChecklistId[i] = rows[i].Id; s.ChecklistDone[i] = rows[i].Done; s.ChecklistWhy[i] = rows[i].Why; }
             s.BossComing = clock.BossComing; s.BossComingName = clock.BossComing >= 0 ? sim.Content.Tables.Enemies[clock.BossComing].Name : "";   // rules 75
             s.Season = (byte)clock.SeasonIndex; s.SeasonName = st.SeasonName(clock.SeasonIndex); s.SeasonCount = sim.Content.Calendar.Seasons.Count; s.SeasonProgress = sim.SeasonProgress; s.NightsInRun = sim.Map.Endless != null ? 0 : clock.TotalNights; s.Speed = clock.Speed; s.EndlessPile = sim.World.EndlessPile; s.LakesFrozen = st.LakesFrozen; s.Outcome = (byte)st.Outcome;
 

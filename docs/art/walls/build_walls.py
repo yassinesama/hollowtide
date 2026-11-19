@@ -15,9 +15,13 @@ Files (Art/Feel/walls, same names as content's so the art table takes these firs
 - wall_stone.glb (level 3): pale cut blocks in staggered courses, a cap course, a walk on top between small merlons.
   wall_stone_fresh, _hurt (cracks, a merlon gone), _broken (the top course and merlons down, rubble), _ruin (a rubble line).
   Stone does not burn: no charred part.
-- palisade_post.glb, wall_plank_post.glb, wall_stone_post.glb: one post each, origin on the ground, for ends, corners, T and
+- wall_reinforced.glb (base level 3, Yassine: "a very nice wall with some areas boosted with iron"): the stone wall with
+  riveted iron bands on both faces, an iron edged cap, iron capped merlons. wall_reinforced_fresh, _hurt (a band
+  torn and hanging), _broken, _ruin.
+- palisade_post.glb, wall_plank_post.glb, wall_stone_post.glb, wall_reinforced_post.glb (iron banded, iron corner straps): one post each, origin on the ground, for ends, corners, T and
   cross joins (one part each, named as the file).
-- gate.glb, gate_plank.glb, gate_stone.glb: 3 m along z. <file>_frame (posts or piers and a lintel), <file>_bar (the locking
+- gate.glb, gate_plank.glb, gate_stone.glb, gate_reinforced.glb (iron plated leaves, iron banded piers): 3 m along z.
+  Hurt (below 0.66): <file>_frame_hurt, <file>_door_a_hurt, <file>_door_b_hurt replace frame and leaves (same pivots). <file>_frame (posts or piers and a lintel), <file>_bar (the locking
   bar, pivot on its hinge at z -1.3, lying along +z; it lifts about local x by -80 like today), <file>_door_a (hinge at
   z -1.25, spans to z 0; opens by turning +90 about y), <file>_door_b (hinge at z +1.25, spans to 0; opens by -90 about y);
   both open toward +x. <file>_ruin: the gate fallen (stumps or broken piers, a door lying).
@@ -222,19 +226,42 @@ def courses(s, y0, y1, n, wide, skip=None, z0=-H, z1=H):
             s.box((0.0, yc, (a + b) / 2), (wide, h - 0.025, b - a - 0.025), colour, chamfer=0.025)
 
 
-def stone_wall(state):
-    s = Shape("wall_stone_" + state)
+def iron_dress(s, state):
+    """The reinforced wall's iron on a stone piece: two riveted bands on both faces, an iron edge on the cap,
+    iron caps on the merlons (drawn by stone_wall). Hurt: a band torn and hanging on one face."""
+    for sx in (-1.0, 1.0):
+        f = sx * (ST_W / 2 + 0.012)
+        for y in (0.3, 0.76):
+            if state == "hurt" and sx > 0 and y > 0.5:
+                s.box((f, y, -0.3), (0.03, 0.08, 0.4), "iron_dark", chamfer=0.006)
+                s.beam((f + sx * 0.01, y, -0.08), (f + sx * 0.06, y - 0.4, 0.3), 0.06, "iron_dark")   # torn, hanging
+                continue
+            s.box((f, y, 0.0), (0.03, 0.08, 1.0), "iron_dark", chamfer=0.006)
+            for z in (-0.375, -0.125, 0.125, 0.375):
+                s.lump((f + sx * 0.016, y, z), 0.022, (0.6, 1.0, 1.0), "iron", random.Random(int(z * 100)))
+        s.box((sx * (ST_W / 2 + 0.06), ST_BODY + 0.05, 0.0), (0.03, 0.11, 1.0), "iron_dark", chamfer=0.005)   # cap edge
+
+
+def stone_wall(state, prefix="wall_stone", iron=False):
+    s = Shape(prefix + "_" + state)
     if state == "ruin":
         courses(s, 0.0, 0.3, 1, ST_W)
         for k, (x, z) in enumerate(((0.35, -0.3), (-0.38, 0.1), (0.3, 0.35))):
             s.box((x, 0.09, z), (0.3, 0.18, 0.22), "cut_stone", chamfer=0.03, turn=0.5 * k)
         lump(s, (0.0, 0.32, 0.1), 0.18, "cut_stone_dark", 3)
+        if iron:
+            s.beam((0.42, 0.04, -0.4), (0.5, 0.04, 0.3), 0.05, "iron_dark")
+            s.box((-0.45, 0.03, -0.25), (0.08, 0.04, 0.3), "iron_dark", chamfer=0.005, turn=0.7)
         return s
     if state == "broken":
         courses(s, 0.0, ST_BODY * 0.6, 3, ST_W, skip=lambda i, j: i == 2 and j == 0)
         for k, (x, z) in enumerate(((0.42, -0.2), (0.4, 0.25), (-0.44, 0.0))):
             s.box((x, 0.1, z), (0.3, 0.2, 0.24), "cut_stone", chamfer=0.03, turn=0.6 * k)
         lump(s, (0.3, 0.1, 0.4), 0.14, "cut_stone_dark", 5)
+        if iron:
+            for sx in (-1.0, 1.0):
+                s.box((sx * (ST_W / 2 + 0.012), 0.3, 0.0), (0.03, 0.08, 1.0), "iron_dark", chamfer=0.006)
+            s.beam((ST_W / 2 + 0.02, 0.6, -0.1), (ST_W / 2 + 0.3, 0.05, 0.35), 0.06, "iron_dark")   # a bent band
         return s
     courses(s, 0.0, ST_BODY, 4, ST_W, skip=(lambda i, j: i == 3 and j == 1) if state == "hurt" else None)
     s.box((0.0, ST_BODY + 0.05, 0.0), (ST_W + 0.1, 0.1, 1.0), "cut_stone_dark", chamfer=0.02)   # the cap course
@@ -244,26 +271,41 @@ def stone_wall(state):
             lump(s, (x + 0.15, 0.08, 0.1), 0.1, "cut_stone", 9)                                   # fallen at the foot
             continue
         s.box((x, ST_BODY + 0.24, 0.0), (0.14, 0.28, 0.42), "cut_stone", chamfer=0.025)
+        if iron:
+            s.box((x, ST_BODY + 0.405, 0.0), (0.18, 0.05, 0.46), "iron_dark", chamfer=0.008)     # its iron cap
     if state == "hurt":
         for (y, z, l, t) in ((0.5, -0.1, 0.35, 0.6), (0.75, 0.2, 0.25, -0.5)):              # cracks on both faces
             for sx in (-1, 1):
                 s.box((sx * (ST_W / 2 + 0.004), y, z), (0.006, 0.025, l), "coal", chamfer=0.0, turn=0.0)
+    if iron:
+        iron_dress(s, state)
     return s
 
 
-def stone_post():
-    s = Shape("wall_stone_post")
+def stone_post(prefix="wall_stone", iron=False):
+    s = Shape(prefix + "_post")
     courses(s, 0.0, 1.5, 5, 0.86, z0=-0.43, z1=0.43)
     s.box((0.0, 1.56, 0.0), (0.98, 0.12, 0.98), "cut_stone_dark", chamfer=0.025)
     for cx, cz in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
         s.box((cx * 0.36, 1.78, cz * 0.36), (0.22, 0.32, 0.22), "cut_stone", chamfer=0.025)
+        if iron:
+            s.box((cx * 0.36, 1.96, cz * 0.36), (0.26, 0.05, 0.26), "iron_dark", chamfer=0.008)
+            s.box((cx * 0.44, 0.75, cz * 0.44), (0.07, 1.5, 0.07), "iron_dark", chamfer=0.008)   # corner straps
+    if iron:
+        for y in (0.35, 0.95, 1.42):
+            s.box((0.0, y, 0.0), (0.9, 0.09, 0.9), "iron_dark", chamfer=0.006)
+        for sx in (-1, 1):
+            for y in (0.35, 0.95):
+                for z in (-0.2, 0.2):
+                    s.lump((sx * 0.455, y, z), 0.025, (0.6, 1.0, 1.0), "iron", random.Random(int(y * 10 + z * 10)))
     return s
 
 
 # ---------------------------------------------------------------- gates (3 m)
 
-def door(name, kind, hinge_z, sign, ruin=False):
-    """A door leaf hanging at z = hinge_z, spanning toward the middle (sign +1: toward +z). Built round its hinge."""
+def door(name, kind, hinge_z, sign, hurt=False):
+    """A door leaf hanging at z = hinge_z, spanning toward the middle (sign +1: toward +z). Built round its hinge. Hurt:
+    a log snapped short (wood), or a hole hacked through with splinters and a torn band (boards, iron)."""
     d = Shape(name)
     w = HINGE - 0.02
     zc = sign * w / 2
@@ -272,37 +314,64 @@ def door(name, kind, hinge_z, sign, ruin=False):
         n = 4
         for k in range(n):
             z = sign * (k + 0.5) * w / n
+            if hurt and k == 2:
+                stump(d, z, 0.7, "table", base=0.06, r=w / n / 2, seed=k)
+                continue
             log(d, z, hi + (0.08 if k % 2 else 0.0), "frame" if k % 2 else "table", "cut", base=0.06, r=w / n / 2)
         for y in (0.4, 1.0):
             d.box((0.0, y, zc), (0.06, 0.1, w), "peg", chamfer=0.01)
+        return d
+    board = "table" if kind == "plank" else "frame"
+    d.box((0.0, 0.06 + hi / 2, zc), (0.09, hi, w), board, chamfer=0.015)
+    for k in range(1, 4):
+        for sx in (-1, 1):
+            d.box((sx * 0.047, 0.06 + hi / 2, sign * k * w / 4), (0.005, hi - 0.04, 0.012), "peg", chamfer=0.0)
+    if kind == "reinforced":                       # plated in iron: two plates a face with a rivet grid and a boss
+        for sx in (-1, 1):
+            for yc in (0.4, 1.0):
+                d.box((sx * 0.055, yc, zc), (0.02, 0.5, w - 0.08), "iron_dark", chamfer=0.006)
+                for k in range(4):
+                    for yy in (yc - 0.18, yc + 0.18):
+                        d.lump((sx * 0.068, yy, sign * (0.12 + k * (w - 0.24) / 3)), 0.02, (0.6, 1.0, 1.0), "iron", random.Random(k))
+            d.lathe((sx * 0.065, 0.7, zc), (sx * 0.1, 0.7, zc), [(0, 0.09), (1, 0.03)], "iron", sides=8, smooth=False)
     else:
-        board = "table" if kind == "plank" else "frame"
-        d.box((0.0, 0.06 + hi / 2, zc), (0.09, hi, w), board, chamfer=0.015)
-        for k in range(1, 4):
-            d.box((0.047, 0.06 + hi / 2, sign * k * w / 4), (0.005, hi - 0.04, 0.012), "peg", chamfer=0.0)
-            d.box((-0.047, 0.06 + hi / 2, sign * k * w / 4), (0.005, hi - 0.04, 0.012), "peg", chamfer=0.0)
         for y in (0.35, 1.05):
+            if hurt and y > 1.0:
+                d.beam((0.06, y, sign * 0.1), (0.07, y - 0.35, sign * (w - 0.15)), 0.07, "iron_dark")   # torn band hanging
+                continue
             d.box((0.0, y, zc), (0.11, 0.08, w), "iron_dark", chamfer=0.0)
         if kind == "stone":
             for y in (0.35, 1.05):
                 for k in range(4):
                     d.lump((0.06, y, sign * (0.15 + k * (w - 0.3) / 3)), 0.02, (1.0, 1.0, 1.0), "iron", random.Random(k))
         d.beam((0.0, 0.4, sign * 0.1), (0.0, 1.0, sign * (w - 0.1)), 0.07, "peg")
+    if hurt:                                       # a hole hacked through, splinters round it
+        hz_ = sign * w * 0.62
+        d.box((0.0, 0.85, hz_), (0.13, 0.26, 0.2), "coal", chamfer=0.01)
+        for k, (dy, dz) in enumerate(((0.15, -0.06), (-0.13, 0.07), (0.05, 0.12))):
+            for sx in (-1, 1):
+                d.lathe((sx * 0.06, 0.85 + dy, hz_ + dz * sign), (sx * 0.14, 0.85 + dy * 1.3, hz_ + dz * sign * 1.4), [(0, 0.025), (1, 0.0)], "cut", sides=4, smooth=False)
     return d
 
 
-def gate(file, kind):
-    frame = Shape(file + "_frame")
+def gate_frame(name, kind, hurt=False):
+    frame = Shape(name)
     if kind == "wood":
         bank(frame, zs=(-GATE_HALF, -HINGE - 0.05))
         bank(frame, zs=(HINGE + 0.05, GATE_HALF))
         for z in (-1.36, 1.36):
-            log(frame, z, 1.9, "frame", "cut", base=0.1, r=0.2)
+            if hurt and z < 0:                     # one post's top hacked off, the lintel slipped down on it
+                stump(frame, z, 1.32, "frame", base=0.1, r=0.2, seed=31)
+            else:
+                log(frame, z, 1.9, "frame", "cut", base=0.1, r=0.2)
             for y in (0.45, 1.05):
                 rope_ring(frame, 0.0, y, z, 0.215)
-        frame.cyl((0.0, 1.72, -1.6), (0.0, 1.72, 1.6), 0.13, "table", sides=7, chamfer=0.0)    # the log lintel
-        for z in (-1.36, 1.36):
-            frame.box((0.0, 1.72, z), (0.3, 0.1, 0.12), "rope", chamfer=0.01)
+        if hurt:
+            frame.beam((0.0, 1.42, -1.6), (0.0, 1.72, 1.6), 0.24, "table")
+        else:
+            frame.cyl((0.0, 1.72, -1.6), (0.0, 1.72, 1.6), 0.13, "table", sides=7, chamfer=0.0)    # the log lintel
+            frame.box((0.0, 1.72, -1.36), (0.3, 0.1, 0.12), "rope", chamfer=0.01)
+        frame.box((0.0, 1.72, 1.36), (0.3, 0.1, 0.12), "rope", chamfer=0.01)
     elif kind == "plank":
         for z in (-1.38, 1.38):
             frame.box((0.0, 0.13, z), (0.48, 0.26, 0.48), "cut_stone", chamfer=0.03)
@@ -312,36 +381,72 @@ def gate(file, kind):
         frame.box((0.0, 1.76, 0.0), (0.3, 0.16, 3.0), "table", chamfer=0.02)                      # the beam over
         frame.box((0.0, 1.86, 0.0), (0.36, 0.05, 3.06), "frame", chamfer=0.01)
         for z in (-1.0, 1.0):
+            if hurt and z > 0:
+                frame.beam((0.05, 0.08, 1.2), (0.45, 0.12, 0.6), 0.1, "frame")                     # the brace knocked down
+                continue
             frame.beam((0.0, 1.68, z * 1.38), (0.0, 1.3, z * 1.0), 0.1, "frame")                   # knee braces
+        if hurt:
+            for sx in (-1, 1):
+                frame.box((sx * 0.152, 1.76, -0.4), (0.006, 0.03, 0.5), "coal", chamfer=0.0)        # a split in the beam
     else:
+        iron = kind == "reinforced"
         for z in (-1.5 + 0.3, 1.5 - 0.3):                                                           # the piers
-            courses(frame, 0.0, 1.7, 6, 0.8, z0=z - 0.3, z1=z + 0.3)
+            courses(frame, 0.0, 1.7, 6, 0.8, z0=z - 0.3, z1=z + 0.3,
+                    skip=(lambda i, j: i == 5 and j == 0) if hurt and z < 0 else None)
             frame.box((0.0, 1.76, z), (0.9, 0.12, 0.7), "cut_stone_dark", chamfer=0.025)
-            for zz in (z - 0.18, z + 0.18):
-                frame.box((0.3, 1.97, zz), (0.16, 0.3, 0.2), "cut_stone", chamfer=0.025)
-                frame.box((-0.3, 1.97, zz), (0.16, 0.3, 0.2), "cut_stone", chamfer=0.025)
+            for k, zz in enumerate((z - 0.18, z + 0.18)):
+                for sx in (-1, 1):
+                    if hurt and z > 0 and k == 1 and sx > 0:
+                        lump(frame, (0.6, 0.1, zz), 0.1, "cut_stone", 13)                         # a merlon fallen
+                        continue
+                    frame.box((sx * 0.3, 1.97, zz), (0.16, 0.3, 0.2), "cut_stone", chamfer=0.025)
+                    if iron:
+                        frame.box((sx * 0.3, 2.14, zz), (0.2, 0.05, 0.24), "iron_dark", chamfer=0.006)
+            if iron:
+                for y in (0.4, 1.1, 1.62):
+                    if hurt and z < 0 and y > 1.5:
+                        continue
+                    frame.box((0.0, y, z), (0.84, 0.09, 0.64), "iron_dark", chamfer=0.006)
+                for sx in (-1, 1):
+                    for zz in (z - 0.33, z + 0.33):
+                        frame.box((sx * 0.42, 0.85, zz), (0.06, 1.7, 0.06), "iron_dark", chamfer=0.006)
+            if hurt:
+                for sx in (-1, 1):
+                    frame.box((sx * 0.404, 0.9, z + 0.05), (0.006, 0.025, 0.4), "coal", chamfer=0.0)
+                    frame.box((sx * 0.404, 0.55, z - 0.1), (0.006, 0.025, 0.3), "coal", chamfer=0.0)
         frame.box((0.0, 1.62, 0.0), (0.7, 0.24, 1.8), "cut_stone", chamfer=0.025)                  # the lintel stone
         for z in (-0.6, 0.0, 0.6):
             frame.box((0.0, 1.62, z), (0.72, 0.25, 0.02), "mortar", chamfer=0.0)
         frame.box((0.0, 1.62, 0.0), (0.74, 0.08, 0.26), "cut_stone_dark", chamfer=0.015)            # keystone
-    hz = HINGE + (0.0 if kind != "stone" else -0.35)
-    a = door(file + "_door_a", kind, -hz, 1.0)
-    b = door(file + "_door_b", kind, hz, -1.0)
-    if kind == "stone":
+        if iron:
+            for z in (-0.6, 0.6):
+                frame.box((0.0, 1.62, z), (0.74, 0.26, 0.08), "iron_dark", chamfer=0.006)
+    return frame
+
+
+def gate(file, kind):
+    piers = kind in ("stone", "reinforced")
+    hz = HINGE - (0.35 if piers else 0.0)
+    bh = 0.9 if piers else BAR_HINGE
+    frame = gate_frame(file + "_frame", kind)
+    frame_hurt = gate_frame(file + "_frame_hurt", kind, hurt=True)
+    leaves = [door(file + "_door_a", kind, -hz, 1.0), door(file + "_door_b", kind, hz, -1.0),
+              door(file + "_door_a_hurt", kind, -hz, 1.0, hurt=True), door(file + "_door_b_hurt", kind, hz, -1.0, hurt=True)]
+    if piers:
         sc = (HINGE - 0.35 - 0.02) / (HINGE - 0.02)                                                   # narrower leaves between piers
-        for d in (a, b):
+        for d in leaves:
             d.v = [(p[0], p[1], p[2] * sc) for p in d.v]
     # the bar: on its hinge, lying along +z across both doors at 0.95, resting in a fork on the other side
     bar = Shape(file + "_bar")
-    bh = BAR_HINGE if kind != "stone" else 0.9
     long = 2 * bh
-    bar.box((-0.1, 0.0, long / 2), (0.08, 0.14, long), "table", chamfer=0.015)
+    bar.box((-0.1, 0.0, long / 2), (0.08, 0.14, long), "iron_dark" if kind == "reinforced" else "table", chamfer=0.015)
     for k in range(4):
-        bar.box((-0.1, 0.0, 0.3 + k * (long - 0.6) / 3), (0.1, 0.16, 0.06), "iron_dark", chamfer=0.01)
-    frame.box((-0.1, 0.95, bh + 0.04), (0.06, 0.22, 0.08), "iron_dark", chamfer=0.0)                 # the fork
-    frame.box((-0.1, 0.95, -bh - 0.03), (0.14, 0.2, 0.06), "iron_dark", chamfer=0.0)                 # the hinge plate
+        bar.box((-0.1, 0.0, 0.3 + k * (long - 0.6) / 3), (0.1, 0.16, 0.06), "iron" if kind == "reinforced" else "iron_dark", chamfer=0.01)
+    for f in (frame, frame_hurt):
+        f.box((-0.1, 0.95, bh + 0.04), (0.06, 0.22, 0.08), "iron_dark", chamfer=0.0)                 # the fork
+        f.box((-0.1, 0.95, -bh - 0.03), (0.14, 0.2, 0.06), "iron_dark", chamfer=0.0)                 # the hinge plate
     ruin = Shape(file + "_ruin")
-    if kind == "stone":
+    if piers:
         for z in (-1.2, 1.2):
             courses(ruin, 0.0, 0.5, 2, 0.8, z0=z - 0.3, z1=z + 0.3)
         for k, (x, z) in enumerate(((0.5, -0.6), (-0.45, 0.4), (0.4, 0.7))):
@@ -349,19 +454,23 @@ def gate(file, kind):
     else:
         for z in (-1.36, 1.36):
             stump(ruin, z, 0.42, "frame", base=0.0, r=0.2, seed=int(z * 10) + 20)
-    ruin.box((0.55, 0.06, 0.1), (0.9, 0.08, 1.1), "coal_light" if kind == "wood" else "table", chamfer=0.015, turn=0.3)  # a door lying
-    piv = {frame.name: (0.0, 0.0, 0.0), ruin.name: (0.0, 0.0, 0.0), a.name: (0.0, 0.0, -hz), b.name: (0.0, 0.0, hz),
-           bar.name: (0.0, 0.95, -bh)}
-    return [frame, a, b, bar, ruin], piv
+    lying = {"wood": "coal_light", "plank": "table", "stone": "frame", "reinforced": "iron_dark"}[kind]
+    ruin.box((0.55, 0.06, 0.1), (0.9, 0.08, 1.1), lying, chamfer=0.015, turn=0.3)  # a door lying
+    piv = {frame.name: (0.0, 0.0, 0.0), frame_hurt.name: (0.0, 0.0, 0.0), ruin.name: (0.0, 0.0, 0.0), bar.name: (0.0, 0.95, -bh)}
+    for d in leaves:
+        piv[d.name] = (0.0, 0.0, -hz if "_door_a" in d.name else hz)
+    return [frame, frame_hurt] + leaves + [bar, ruin], piv
 
 
 # ---------------------------------------------------------------- files
 
 STATES = ("fresh", "hurt", "broken", "charred", "ruin")
 SEGMENTS = {"palisade": (palisade, STATES), "wall_plank": (plank_wall, STATES),
-            "wall_stone": (stone_wall, ("fresh", "hurt", "broken", "ruin"))}
-POSTS = {"palisade_post": palisade_post, "wall_plank_post": plank_post, "wall_stone_post": stone_post}
-GATES = {"gate": "wood", "gate_plank": "plank", "gate_stone": "stone"}
+            "wall_stone": (stone_wall, ("fresh", "hurt", "broken", "ruin")),
+            "wall_reinforced": (lambda st: stone_wall(st, "wall_reinforced", iron=True), ("fresh", "hurt", "broken", "ruin"))}
+POSTS = {"palisade_post": palisade_post, "wall_plank_post": plank_post, "wall_stone_post": stone_post,
+         "wall_reinforced_post": lambda: stone_post("wall_reinforced", iron=True)}
+GATES = {"gate": "wood", "gate_plank": "plank", "gate_stone": "stone", "gate_reinforced": "reinforced"}
 
 
 def build_file(file):

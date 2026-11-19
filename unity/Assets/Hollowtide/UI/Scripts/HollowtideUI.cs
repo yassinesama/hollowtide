@@ -383,12 +383,12 @@ namespace Hollowtide.UI
             levelGoal = new LevelGoal(safeRoot, Catalog, 44f);
             levelGoal.OnClick = () => { if (Game != null) Select(Game.State.hearthfire.id); };
             // At night: what is left of the wave, Find for the last few, the cap bar in its last minute (16 Nov).
-            nightLeft = new NightLeft(safeRoot, Catalog);
+            wave = new WavePanel(safeRoot, Catalog);
             faultBanner = new FaultBanner(safeRoot);
             faultBanner.OnRestore = () => Send(new RestoreLastDusk());
             adviceLine = new AdviceLine(safeRoot);
             adviceLine.OnFind = p => OnMinimapGo?.Invoke(p);   // the camera pans there, as a minimap click does
-            nightLeft.OnFind = p => OnMinimapGo?.Invoke(p);
+            wave.OnFind = p => OnMinimapGo?.Invoke(p);
             sizeCard = new SizeCard(safeRoot, Catalog);
             bar = new BuildBar(safeRoot, Catalog, PickRow, IsTouch);
             builtRing = Catalog.maxRing;
@@ -1030,8 +1030,9 @@ namespace Hollowtide.UI
             top.Refresh(s, phaseLength);
             levelGoal.Refresh(s);
             sizeCard.Refresh(s);
-            nightLeft.Refresh(s, banners != null && banners.Showing ? banners.Bottom : CoverUnits());
-            adviceLine.Refresh(s, banners.Bottom);   // one stack at the top centre: the banner, then the advice under it
+            // One stack at the top centre (18 Nov evening): the wave panel under the strip, the dusk or dawn banner under it, the advice under that.
+            wave.Refresh(s, CoverUnits(), tonightKinds, tonightWords, tonightRifts);
+            adviceLine.Refresh(s, Mathf.Max(banners.Bottom, wave.Bottom));
             faultBanner.Refresh(s);   // under the dusk or night banner while it shows
             top.VersionDown(levelGoal.Showing ? levelGoal.Height + 6f : 0f);
             CountReds(s);
@@ -1043,7 +1044,17 @@ namespace Hollowtide.UI
             tech.Refresh(s);
             // The tutorial card sits where this line goes, and it says what comes itself.
             if (Time.frameCount % 30 == 0) top.ShowVersion(VersionPlan.Strip(Game.BuildTime, Game.BuildKind) + (s.nightTrialsOn ? "   Night trials on" : ""), safeRoot);   // which build (13 Nov); the night trials tag (16 Nov)
-            if (Time.frameCount % 30 == 0) { var sides = TonightSides(s, out string sideWords); top.ShowNight(s.tutorial.active ? "" : s.clock.phase == UiPhase.Night ? NightResultPlan.NightLine(s.clock.day, s.attempt) : NightWords.Line(s.nextNight, Catalog.EnemyName) + sideWords, s.clock.phase == UiPhase.Night ? null : NightWords.Kinds(s.nextNight), sides); }
+            // What comes tonight, for the wave panel (the strip's own Tonight chip is gone: one place tells the wave).
+            if (Time.frameCount % 30 == 0)
+            {
+                TonightSides(s, out string sideWords);
+                tonightWords = sideWords.TrimStart('.', ' ');
+                if (tonightWords.Length > 0) tonightWords = char.ToLowerInvariant(tonightWords[0]) + tonightWords.Substring(1);
+                tonightKinds = NightWords.Kinds(s.nextNight);
+                tonightRifts.Clear();
+                for (int ri = 0; ri < s.rifts.Count; ri++) if (s.rifts[ri].open && s.rifts[ri].nextWave.Count > 0) tonightRifts.Add(ri);
+                top.ShowNight("");
+            }
             bar.Refresh(s);
             bar.Root.gameObject.SetActive(!bar.Empty && (touch == null || touch.DrawerOpen));
             stamps?.Refresh();
@@ -1109,7 +1120,7 @@ namespace Hollowtide.UI
             overlay.Refresh(s, Cam);
             // Panels hung from the top start under what the strip covers now, in the safe area's units.
             float coverUnits = CoverUnits();
-            banners.Under(coverUnits);
+            banners.Under(Mathf.Max(coverUnits, wave.Bottom - 8f));   // under the wave panel
             tutorial?.Under(coverUnits);
             nightPanel.CanReplay = s.canRetryNight;
             nightPanel.Refresh(s.nightResult, s.clock.phase);
@@ -1257,12 +1268,15 @@ namespace Hollowtide.UI
         readonly List<string> litTokens = new List<string>();
         int selectedSent;
         LevelGoal levelGoal;
-        NightLeft nightLeft;
+        WavePanel wave;
+        List<(string kind, int count)> tonightKinds;
+        string tonightWords;
+        readonly List<int> tonightRifts = new List<int>();
         FaultBanner faultBanner;
         AdviceLine adviceLine;
         public FaultBanner Fault => faultBanner;   // shots
         SizeCard sizeCard;
-        public NightLeft Left => nightLeft;   // shots
+        public WavePanel Wave => wave;   // shots
         public LevelGoal Goal => levelGoal;   // shots
         string selectedStep;
         public int SelectionSentFor => selectedSent;   // shots
@@ -1489,7 +1503,7 @@ namespace Hollowtide.UI
             // Under the phase banner while it shows, never on its title (12 Nov: "Hero lost" over "Dusk").
             float below = banners != null ? banners.Bottom : 0f;
             // Under the night or day attack line too (17 Nov, world's shot: "Day 3: you can build far..." sat on it).
-            if (nightLeft != null) below = Mathf.Max(below, nightLeft.Bottom);
+            if (wave != null) below = Mathf.Max(below, wave.Bottom);
             // With no banner: under the resource strip and its "a minute" line, never on them (14 Nov shots: the plate hid the numbers).
             toast.rectTransform.anchoredPosition = new Vector2(0, below > 0f ? -below - 6f : -Mathf.Max(ToastTop, CoverUnits() + 6f));
             toastBack.gameObject.SetActive(on);

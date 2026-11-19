@@ -774,6 +774,9 @@ namespace Hollowtide.Sim.Tests.Game
             for (int t = 0; t < 20 * 3; t++) sim.Tick();
             Assert.Equal("cover", sim.State.Tutorial.Id);
             Assert.Equal("too_far_from_road", sim.State.Tutorial.Why);
+            var snap = new Hollowtide.Bridge.RenderSnapshot(Hollowtide.Bridge.Caps.Default(false));
+            new Hollowtide.View.SnapshotFiller(sim).Fill(snap);
+            Assert.Equal("too_far_from_road", snap.TutWhy);   // the bridge reads it from the snapshot
             var near = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(h + new Vec2(12, 6), 2), 0));
             Assert.True(near.Ok, near.ToString());
             Until(sim, "fed", 10);

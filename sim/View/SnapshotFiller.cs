@@ -149,7 +149,7 @@ namespace Hollowtide.View
             // The guided start (sim 425fc3f): what the step allows, the thing it points at, which game of how many, what comes next,
             // its button; tiles: the size of the building the step wants placed (the first building in its allow list).
             s.TutAllow = tut.Allow; s.TutLookAt = tut.LookAt; s.TutGame = tut.Game; s.TutGames = tut.Games; s.TutNextGame = tut.NextGame;
-            s.TutNextMap = tut.NextMap; s.TutGameId = tut.GameId; s.TutNextGameId = tut.NextGameId; s.TutButton = tut.Button ?? "";
+            s.TutNextMap = tut.NextMap; s.TutGameId = tut.GameId; s.TutNextGameId = tut.NextGameId; s.TutButton = tut.Button ?? ""; s.TutWhy = tut.Why ?? "";
             s.TutBeltLine.Clear(); if (tut.BeltLine != null) foreach (var p in tut.BeltLine) s.TutBeltLine.Add(p);   // the exact line a guided belt step lays (sim eca6d6c)
             s.TutMission = tut.Mission; s.TutMissionText = tut.MissionText; s.TutMissionCount = tut.MissionCount; s.TutMissionTotal = tut.MissionTotal; s.TutMissionDone = tut.MissionDone;   // the quest log (sim d4ac6a2)
             s.TutTiles = 0;

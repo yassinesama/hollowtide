@@ -71,6 +71,8 @@ namespace Hollowtide.Bridge
         public string[] TutAllow;
         public int TutLookAt, TutGame, TutGames, TutNextGame = -1, TutTiles;
         public string TutNextMap, TutGameId, TutNextGameId, TutButton = "";
+        /// <summary>19 Nov night: why the guided step is not met yet (TutorialView.Why): "too_far_from_road" on a towerCovers step, "" none.</summary>
+        public string TutWhy = "";
         // The quest log (sim d4ac6a2): the mission number (-1 none), its words, its count of a total, and whether it is done.
         public int TutMission = -1, TutMissionCount, TutMissionTotal;
         public string TutMissionText;

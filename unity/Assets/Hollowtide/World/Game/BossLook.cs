@@ -193,7 +193,7 @@ namespace Hollowtide.World
             b.Anim.CrossFade(clip, 0.15f);
         }
 
-        const float DragonStride = 3.2f;
+        const float DragonStride = 6f;   // 19 Nov: 3.2 m for the old 4.3 m body, scaled to the winged 8 m one (feel d99ab24a); judged in the dragon scene's pictures
 
         // Test runs with -bossshots <folder>: pictures timed on the boss's own moments. walk-1 to 3 are 0.3 s
         // apart once it has walked 6 s; breath-side at 0.75 s into the first breath (the cone at full length),
@@ -280,7 +280,9 @@ namespace Hollowtide.World
         void Breath(Boss b, float t)
         {
             if (Marks == null) return;
-            var mouth = b.Head != null ? b.Head.position + b.Go.transform.forward * 0.7f : b.Go.transform.position + Vector3.up * 2.2f + b.Go.transform.forward * 2f;
+            // 19 Nov (feel d99ab24a, the winged dragon, 8 m): the mouth is 2.3 m ahead of the Head joint and 0.65 m below it; 5.1 m ahead
+            // and 3.8 m up from the root when no head is found.
+            var mouth = b.Head != null ? b.Head.position + b.Go.transform.forward * (2.3f * b.Scale) - Vector3.up * (0.65f * b.Scale) : b.Go.transform.position + Vector3.up * (3.8f * b.Scale) + b.Go.transform.forward * (5.1f * b.Scale);
             float ground = b.Go.transform.position.y;
             float left = b.BreathUntil - t, fade = Mathf.Clamp01(left / 0.25f) * Mathf.Clamp01((BreathSeconds - left) / 0.15f);
             // Out to full length over the first 0.3 s, so the stream visibly leaves the jaws.

@@ -16,6 +16,7 @@ namespace Hollowtide.World
         readonly GameObject source;
         readonly Dictionary<string, Vector3> joints = new Dictionary<string, Vector3>();
         readonly Dictionary<string, (Vector3[] pos, Quaternion[] rot)> solved = new Dictionary<string, (Vector3[], Quaternion[])>();
+        readonly Dictionary<string, HashSet<int>> hidden = new Dictionary<string, HashSet<int>>();   // per pose, the parts it hides
         string[] partNames;
         int[] parentOf;   // index into partNames, -1 for a root
         Vector3[] restPos; Quaternion[] restRot;   // model space
@@ -65,6 +66,10 @@ namespace Hollowtide.World
             tableOffset = counted > 0 ? sum / counted : Vector3.zero;
             for (int i = 0; i < partNames.Length; i++) joints[partNames[i]] = restPos[i];
             foreach (var p in ((JObject)table["poses"]).Properties()) solved[p.Name] = Solve((JObject)p.Value);
+            // 19 Nov (feel's clogger and catapult): ["hide", 1] hides a part in that pose; it is no move.
+            foreach (var p in ((JObject)table["poses"]).Properties())
+                for (int i = 0; i < partNames.Length; i++)
+                    if (p.Value[partNames[i]] is JArray ms) foreach (var m in ms) if ((string)m[0] == "hide" && (float)m[1] != 0f) (hidden.TryGetValue(p.Name, out var h) ? h : hidden[p.Name] = new HashSet<int>()).Add(i);
             StrikeCheck();
         }
 
@@ -144,6 +149,7 @@ namespace Hollowtide.World
                     {
                         var op = (string)m[0];
                         Matrix4x4 step;
+                        if (op == "hide") continue;   // shown or hidden in Pose, never a turn
                         if (op == "move") { var v = (JArray)m[1]; step = Matrix4x4.Translate(new Vector3((mirrored ? -1f : 1f) * (float)v[0], (float)v[1], (float)v[2])); joint = step.MultiplyPoint3x4(joint); }
                         else
                         {
@@ -195,6 +201,8 @@ namespace Hollowtide.World
                 var p = Vector3.Lerp(pa.pos[i], pb.pos[i], k);
                 var q = Quaternion.Slerp(pa.rot[i], pb.rot[i], k);
                 t.SetPositionAndRotation(root.TransformPoint(p), root.rotation * q);
+                // Hidden by the pose nearer in the blend (the catapult sets its rock after this, by its own clock).
+                if (hidden.Count > 0) { var near = k < 0.5f ? a : to ?? a; bool hide = hidden.TryGetValue(near, out var hs) && hs.Contains(i); if (t.gameObject.activeSelf == hide) t.gameObject.SetActive(!hide); }
             }
             b.From = a; b.To = to; b.Blend = k;
         }

@@ -91,28 +91,57 @@ namespace Hollowtide.World
             }
         }
 
-        // 19 Nov night (sim rules 68, Yassine: the skeleton catapult throws whole runners): Loaded (80: Other the runner, Amount the
-        // flight seconds) starts a runner's flight; the sim moves it in a straight line, drawn here on a high arc (the shared lob, about
-        // a third of the distance high) tumbling head over heels; ThrownLanded (81) ends it with dust, a small shake and a short tumble.
-        sealed class Throw { public float At, Secs, High; public float LandedAt = -1f; }
+        // 19 Nov night (sim rules 68, Yassine: the skeleton catapult throws whole runners): Loaded (80: Other the runner, X/Y where it
+        // lands, Amount the flight seconds) starts a runner's flight; ThrownLanded (81) ends it with dust and a small shake.
+        // 19 Nov (Yassine: "Can the trajectory of the runner they throw be a nice parabola, right now it's a little weird"): the flight is
+        // drawn on its own path, one true parabola. It leaves from the catapult's cup (its real position at the throw), goes in a straight
+        // line at a steady pace to sim's landing spot, its height the straight blend of the cup's and the landing ground's plus one arc
+        // 4 * peak * u * (1 - u), peak 0.22 of the way's length; it turns head over heels at a steady rate, two whole turns, upright as it
+        // lands. Before, it was drawn at the sim's spot (moved in 20 steps a second, never smoothed between them), a fixed 2.5 m start
+        // falling away linearly, a peak capped at 5 m, and a wobble on top: that read as a jerky, lopsided arc.
+        sealed class Throw { public float At, Secs, Peak; public float LandedAt = -1f; public Vector3 From, To; public readonly List<Vector3> Path = new List<Vector3>(); }
         readonly Dictionary<int, Throw> thrown = new Dictionary<int, Throw>();
-        public static int RunnersThrown, RunnersLanded, ThrowShapeCalls;   // checks; ThrowShapeCalls: frames a flying runner was drawn on its arc
+        public static int RunnersThrown, RunnersLanded, ThrowShapeCalls;   // checks; ThrowShapeCalls: frames a flying runner's crowd copy was hidden
         public static int LastThrownSlot = -1;
+        public static float ThrowStartGap = -1f, ThrowEndGap = -1f, ThrowPeakRatio = -1f, ThrowFrameStep = -1f, LastThrowSecs = 1.5f;   // checks: first drawn point to the cup, last to the landing ground, peak over length
+        public static bool ShowThrowPath;   // the throw scene: the last flight's path drawn as dots
+        public static bool RingThrown;      // the throw scene only: a red ring of dots round each flying body, so a test picture shows it
+        List<Vector3> lastPath;
+        Mesh dotMesh; Material dotMat;
+        const float ThrowPeakShare = 0.22f;
+
+        // The cup of the catapult nearest this spot, where it is drawn now (the throw's start); null when none is drawn.
+        Vector3? CupNear(float x, float y)
+        {
+            Vector3? best = null; float bd = 400f;
+            foreach (var c in cats.Values)
+            {
+                if (c.Rock == null) continue;
+                var p = c.Rock.position;
+                float d = (new Vector2(p.x, p.z) - new Vector2(x, y)).sqrMagnitude;
+                if (d < bd) { bd = d; best = p; }
+            }
+            return best;
+        }
+
         void ThrowEvent(RenderSnapshot cur, WorldEvent e)
         {
             if (e.Type == 80 && SimIds.IsEnemy(e.Other))
             {
                 int s = SimIds.Slot(e.Other);
-                float dist = 10f;
-                if (s >= 0 && s < cur.Enemies.High) dist = Vector2.Distance(new Vector2(cur.Enemies.X[s], cur.Enemies.Y[s]), new Vector2(e.X, e.Y));
-                thrown[s] = new Throw { At = Time.time, Secs = Mathf.Max(0.3f, e.Amount), High = Mathf.Clamp(dist * 0.2f, 1.5f, 5f) };   // batch 33: up to 9 m it flew over a close camera, only its shadow in frame
-                RunnersThrown++; LastThrownSlot = s;
+                Vector2 from2 = s >= 0 && s < cur.Enemies.High ? new Vector2(cur.Enemies.X[s], cur.Enemies.Y[s]) : new Vector2(e.X, e.Y);
+                var from = CupNear(from2.x, from2.y) ?? WorldKit.ToWorld(from2.x, from2.y, 2.5f);
+                var to = WorldKit.ToWorld(e.X, e.Y);
+                float dist = Vector2.Distance(new Vector2(from.x, from.z), new Vector2(to.x, to.z));
+                thrown[s] = new Throw { At = Time.time, Secs = Mathf.Max(0.3f, e.Amount), Peak = Mathf.Max(1f, dist * ThrowPeakShare), From = from, To = to };
+                ThrowPeakRatio = dist > 0.1f ? Mathf.Max(1f, dist * ThrowPeakShare) / dist : -1f;
+                RunnersThrown++; LastThrownSlot = s; LastThrowSecs = Mathf.Max(0.3f, e.Amount);
                 CrowdRenderer.PileShape = PileShapeAt;
             }
             else if (e.Type == 81 && SimIds.IsEnemy(e.Id))
             {
                 int s = SimIds.Slot(e.Id);
-                if (thrown.TryGetValue(s, out var t)) t.LandedAt = Time.time; else thrown[s] = new Throw { At = Time.time - 1f, Secs = 1f, LandedAt = Time.time };
+                if (thrown.TryGetValue(s, out var t)) t.LandedAt = Time.time; else thrown[s] = new Throw { At = Time.time - 1f, Secs = 1f, LandedAt = Time.time, From = WorldKit.ToWorld(e.X, e.Y), To = WorldKit.ToWorld(e.X, e.Y) };
                 RunnersLanded++;
                 var at = WorldKit.ToWorld(e.X, e.Y, 0.1f);
                 if (FogRenderer.Revealed(cur, e.X, e.Y)) { marks.Spawn(GroundMarks.Kind.DustRing, at, 0.6f, 2.2f, 0.7f, 0.5f, 0.4f); dusts?.Spawn(at); }
@@ -120,32 +149,64 @@ namespace Hollowtide.World
             }
         }
 
-        // The runner's own body on its arc, every frame of its flight: leaves the cup (2.5 m up), rises about a third of the way's length
-        // and comes down, tumbling head over heels. One plain draw per flying body.
+        // Where the flight is at u (0 at the cup, 1 on the ground): straight across at a steady pace, one arc up.
+        static Vector3 ThrowAt(Throw th, float u)
+        {
+            var p = Vector3.Lerp(th.From, th.To, u);
+            p.y += 4f * th.Peak * u * (1f - u);
+            return p;
+        }
+
+        // A thrown runner is in the air until its drawn flight has ended (not the sim's landing event, which can come a frame early).
+        static bool InAir(Throw th) => Time.time - th.At < th.Secs;
+
         public static int ThrownDrawn;   // checks: frames a flying body was drawn
         void DrawThrown(RenderSnapshot cur)
         {
+            if (ShowThrowPath && lastPath != null && lastPath.Count > 1) DrawPath(lastPath);
             if (thrown.Count == 0 || crowd == null) return;
             var en = cur.Enemies;
             foreach (var kv in thrown)
             {
                 var th = kv.Value; int s = kv.Key;
-                if (th.LandedAt >= 0f || s < 0 || s >= en.High || !en.Alive[s]) continue;
+                if (!InAir(th) || s < 0 || s >= en.High || !en.Alive[s]) continue;
                 int kind = en.Kind[s];
                 if (kind < 0 || kind >= crowd.Looks.Count) continue;
                 var look = crowd.Looks[kind];
                 Mesh mesh = null;
                 for (int i = 0; i < look.Meshes.Length && mesh == null; i++) mesh = look.Meshes[i];
                 if (mesh == null) continue;
-                // The crowd's own material, untinted (batch 34: a plain toon with the source texture came out grey).
-                var mat = look.Tinted(0) ?? look.Material;
+                var mat = look.Tinted(0) ?? look.Material;   // the crowd's own material, untinted (batch 34: a plain toon came out grey)
                 if (mat == null) continue;
                 float u = Mathf.Clamp01((Time.time - th.At) / th.Secs);
-                var pos = WorldKit.ToWorld(en.X[s], en.Y[s]) + Vector3.up * (2.5f * (1f - u) + th.High * 4f * u * (1f - u));
-                var rot = WorldKit.Facing(en.Facing[s]) * Quaternion.Euler(u * 720f, 0f, 25f * Mathf.Sin(u * 20f));
+                var pos = ThrowAt(th, u);
+                if (th.Path.Count == 0) { ThrowStartGap = Vector3.Distance(pos, th.From); ThrowFrameStep = Mathf.Max((th.To - th.From + Vector3.up * 4f * th.Peak).magnitude, (th.To - th.From - Vector3.up * 4f * th.Peak).magnitude) / th.Secs * Time.deltaTime; }   // the arc's speed at its ends, one frame
+                th.Path.Add(pos);
+                ThrowEndGap = Vector3.Distance(pos, th.To);
+                var flat = new Vector3(th.To.x - th.From.x, 0f, th.To.z - th.From.z);
+                var face = flat.sqrMagnitude > 0.01f ? Quaternion.LookRotation(flat) : WorldKit.Facing(en.Facing[s]);
+                // Two whole turns head over heels at a steady rate: upright at the cup and upright on the ground.
+                var rot = face * Quaternion.Euler(u * 720f, 0f, 0f);
                 Graphics.DrawMesh(mesh, Matrix4x4.TRS(pos, rot, Vector3.one * look.Scale), mat, 0);
                 ThrownDrawn++;
+                if (RingThrown) DrawRing(pos);
+                lastPath = th.Path;
             }
+        }
+
+        Material ringMat;
+        void DrawRing(Vector3 at)
+        {
+            if (dotMesh == null) DrawPath(new List<Vector3>());
+            ringMat ??= WorldKit.Toon(new Color(1f, 0.15f, 0.1f), null, 0f, new Color(1.5f, 0.2f, 0.1f));
+            for (int i = 0; i < 16; i++) { float a = i * Mathf.PI / 8f; Graphics.DrawMesh(dotMesh, Matrix4x4.TRS(at + new Vector3(Mathf.Cos(a) * 1.4f, 0f, Mathf.Sin(a) * 1.4f), Quaternion.identity, Vector3.one * 0.22f), ringMat, 0); }
+        }
+
+        void DrawPath(List<Vector3> path)
+        {
+            if (dotMesh == null) { var g = GameObject.CreatePrimitive(PrimitiveType.Sphere); dotMesh = g.GetComponent<MeshFilter>().sharedMesh; Destroy(g); dotMat = WorldKit.Toon(new Color(1f, 0.85f, 0.2f), null, 0f, new Color(1.2f, 0.9f, 0.2f)); }
+            int step = Mathf.Max(1, path.Count / 40);
+            for (int i = 0; i < path.Count; i += step) Graphics.DrawMesh(dotMesh, Matrix4x4.TRS(path[i], Quaternion.identity, Vector3.one * 0.18f), dotMat, 0);
         }
 
         // Where a body on the pile is drawn instead of its sim spot, and how it is tipped. False: drawn as the crowd draws it.
@@ -154,7 +215,7 @@ namespace Hollowtide.World
             offset = Vector3.zero; tilt = Quaternion.identity;
             if (thrown.TryGetValue(slot, out var th))
             {
-                if (th.LandedAt < 0f)
+                if (InAir(th) || (th.LandedAt < 0f && Time.time - th.At < th.Secs + 1f))
                 {
                     // In the air the crowd's own copy is put far under the ground (batch 32: high in the air it was not seen, only its
                     // shadow); DrawThrown draws the body on its arc instead.
@@ -162,8 +223,8 @@ namespace Hollowtide.World
                     offset = new Vector3(0f, -500f, 0f);
                     return true;
                 }
-                float v = Time.time - th.LandedAt;
-                if (v < 0.6f) { tilt = Quaternion.Euler(80f * (1f - v / 0.6f), 0f, 0f); return true; }   // lands on its back, gets up
+                float v = Time.time - Mathf.Max(th.LandedAt, th.At + th.Secs);   // the get up from where the drawn flight ended
+                if (v < 0.35f) { tilt = Quaternion.Euler(15f * (1f - v / 0.35f), 0f, 0f); return true; }   // lands upright, a short stoop from the impact
                 thrown.Remove(slot);
             }
             if (climbs.TryGetValue(slot, out var c))

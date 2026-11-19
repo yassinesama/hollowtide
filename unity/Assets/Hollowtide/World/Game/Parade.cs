@@ -883,8 +883,16 @@ namespace Hollowtide.World
                     float ms = Time.unscaledDeltaTime * 1000f; sum += ms; worst = Mathf.Max(worst, ms); n++; frames.Add(ms);
                 }
                 frames.Sort(); float p95 = frames.Count > 0 ? frames[(int)(frames.Count * 0.95f)] : 0f;
+                // The field full: every runner left falls at once (bodies to the cap), then 8 s of the field drawn, CPU timed.
+                Send(new DebugKillAllEnemies(), "all fall");
+                yield return new WaitForSeconds(1.5f);
+                var lproc = System.Diagnostics.Process.GetCurrentProcess(); lproc.Refresh();
+                double lc0 = lproc.TotalProcessorTime.TotalMilliseconds; float lw0 = Time.realtimeSinceStartup;
+                yield return new WaitForSeconds(8f);
+                lproc.Refresh();
+                float fieldCpu = (float)((lproc.TotalProcessorTime.TotalMilliseconds - lc0) / ((Time.realtimeSinceStartup - lw0) * 1000.0));
                 int bodies = WorldGame.Current.Crowd != null ? WorldGame.Current.Crowd.CorpseCount : 0;
-                results.Add($"litter {(on ? "on" : "off")}: {n} frames, average {sum / Mathf.Max(1, n):0.0} ms, p95 {p95:0.0}, worst {worst:0.0}; {bodies} bodies and {WorldGame.StuckShown} arrows drawn at the end");
+                results.Add($"litter {(on ? "on" : "off")}: fighting {n} frames, average {sum / Mathf.Max(1, n):0.0} ms (capped 30 fps), p95 {p95:0.0}, worst {worst:0.0}; after all fell: {bodies} bodies and {WorldGame.StuckShown} arrows drawn, process CPU {fieldCpu * 100f:0}% of a core");
                 Debug.Log($"parade {scene}: {results[results.Count - 1]}");
                 if (on)
                 {
@@ -913,18 +921,26 @@ namespace Hollowtide.World
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
             Spawn("runner", Cur.HearthX, Cur.HearthY - 20f, 30, 1f);
             yield return new WaitForSeconds(3f);
-            float playMs = 0f; for (int f = 0; f < 60; f++) { yield return null; playMs = Mathf.Max(playMs, Time.unscaledDeltaTime * 1000f); }
+            // 12:29 run: test runs are capped at 30 fps, so frame time read 33 ms everywhere; the process's own CPU time over a span is the cost.
+            var proc = System.Diagnostics.Process.GetCurrentProcess();
+            double Cpu() { proc.Refresh(); return proc.TotalProcessorTime.TotalMilliseconds; }
+            float playMs = 0f; double c0 = Cpu(); float w0 = Time.realtimeSinceStartup;
+            for (int f = 0; f < 60; f++) { yield return null; playMs = Mathf.Max(playMs, Time.unscaledDeltaTime * 1000f); }
+            float playCpu = (float)((Cpu() - c0) / ((Time.realtimeSinceStartup - w0) * 1000.0));
             bool left = false;
             ui.SaveAndLeave(() => left = true);
             yield return WaitFor(() => left, 5f);
             yield return null; yield return null;
-            int m0 = WorldGame.MenuFrames; float worst = 0f, sum = 0f; int n = 0;
+            int m0 = WorldGame.MenuFrames; float worst = 0f, sum = 0f; int n = 0; int sleeps0 = SimRunner.SleepsPaused;
+            double c1 = Cpu(); float w1 = Time.realtimeSinceStartup;
             for (int f = 0; f < 120; f++) { yield return null; float ms = Time.unscaledDeltaTime * 1000f; worst = Mathf.Max(worst, ms); sum += ms; n++; }
+            float menuCpu = (float)((Cpu() - c1) / ((Time.realtimeSinceStartup - w1) * 1000.0));
+            int sleeps = SimRunner.SleepsPaused - sleeps0;
             var cam = Camera.main;
             bool camOff = Object.FindObjectsByType<CameraRig>(FindObjectsSortMode.None).All(r => r.Cam == null || !r.Cam.enabled);
             Debug.Log($"parade {scene}: playing worst {playMs:0.0} ms; menu {n} frames, average {sum / n:0.0} ms, worst {worst:0.0} ms, world skipped {WorldGame.MenuFrames - m0} of them, world camera off {camOff}");
             Check("behind the menu the world draws nothing and its camera is off", left && WorldGame.MenuFrames - m0 >= n - 2 && camOff, $"left {left}, skipped {WorldGame.MenuFrames - m0} of {n} frames, camera off {camOff}");
-            Check("the menu frames cost almost nothing", n > 0 && sum / n < 20f, $"average {sum / n:0.0} ms, worst {worst:0.0} ms over {n} frames (playing worst {playMs:0.0} ms)");
+            Check("the menu frames cost almost nothing", n > 0 && menuCpu < playCpu * 0.5f, $"process CPU {menuCpu * 100f:0}% of one core behind the menu against {playCpu * 100f:0}% playing; frames {sum / n:0.0} ms average (capped at 30 fps), worst {worst:0.0}; the sim thread slept paused {sleeps} times");
             bool started = false;
             ui.StartGame("map:test-flat-arena", () => started = true);
             yield return WaitFor(() => started && WorldGame.Current != null && Cur != null && Cur.Tick > 5, 15f);

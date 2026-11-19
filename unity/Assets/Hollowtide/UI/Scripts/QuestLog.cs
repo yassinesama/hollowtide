@@ -141,21 +141,6 @@ namespace Hollowtide.UI
 
         string ButtonLabel() => stepButton.Length > 0 ? stepButton : nextGameId != null ? "Next game" : realGame ? "Start the real game" : skip ? "Skip tutorial" : "";
 
-        // The plain game's first day checklist until sim runs the steps itself: its first open row, alone, on the same card.
-        public void RefreshDay(IReadOnlyList<UiCheck> list, float cover, float left, System.Func<string, int> pile, UiCatalog catalog)
-        {
-            bigRoot.gameObject.SetActive(false);
-            var rows = new List<(bool, bool)>();
-            if (list != null) foreach (var c in list) rows.Add((c.ticks, c.done));
-            var (at, step, steps) = StepLinePlan.Current(rows);
-            if (at < 0) { card.Hide(); return; }
-            var row = list[at];
-            stepButton = ""; nextGameId = null; realGame = false; skip = false;
-            string why = Why(row.why) ?? DayListPlan.Needs(row.need, pile, catalog.ItemName);
-            card.Show(new Vector2(left, -(cover + 8f)), ContentData.ChecklistLine("title") ?? "First day", StepLinePlan.StepWords(step, steps),
-                DayListPlan.Line(row.id, ContentData.ChecklistLine(row.id)), why, false, -1f, "");
-        }
-
         static float Smooth(float x) => x * x * (3f - 2f * x);
 
         // For the number checks: where the card is on screen, and whether the big words show.

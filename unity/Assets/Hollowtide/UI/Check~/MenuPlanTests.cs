@@ -15,7 +15,7 @@ namespace Hollowtide.UI.Check
             var e = MenuPlan.Entries(done);
             Assert.True(e[0].big);
             Assert.Equal("map:abbey", e[0].mode);
-            Assert.Equal("Play: The abbey", e[0].label);
+            Assert.Equal("Play", e[0].label);
             Assert.Equal("map:abbey", MenuPlan.BigMode(done));
             Assert.Single(e.FindAll(x => x.big));
         }
@@ -23,14 +23,13 @@ namespace Hollowtide.UI.Check
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
-        public void Normal_game_and_both_replays_are_always_there(bool done)
+        public void Play_and_the_tutorial_and_the_normal_games_are_always_there(bool done)
         {
             var e = MenuPlan.Entries(done);
             Assert.Contains(e, x => x.mode == "campaign");
             Assert.Contains(e, x => x.mode == "endless");
-            Assert.Contains(e, x => x.mode == "guided:guided-wood" && x.label == "Guided 1: wood and belts");
-            Assert.Contains(e, x => x.mode == "guided:guided-stone" && x.label == "Guided 2: stone arrows");
-            Assert.Contains(e, x => x.mode == "guided:");
+            Assert.Contains(e, x => x.mode == "guided:" && x.label == "Tutorial");
+            Assert.DoesNotContain(e, x => x.mode.StartsWith("guided:") && x.mode != "guided:");   // one tutorial flow, no guided replays
             Assert.Contains(e, x => x.mode == "exit" && x.label == "Exit game");
             Assert.Contains(e, x => x.mode == "replays" && x.label == "Replays");
         }

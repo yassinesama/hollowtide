@@ -596,6 +596,9 @@ namespace Hollowtide.UI
         // "Leave this game?" straight away (the pause menu's Main menu goes through here).
         public void OpenMenu() => menu.Ask();
         public string MenuWords => menu.Words;
+        public bool MenuFirstAskShown => menu.FirstAskShown;   // shots
+        public void MenuAskTutorial() => menu.AskTutorial();   // shots
+        public void MenuShowStart() => menu.ShowStart();   // shots
         public string MenuVersion => menu.VersionWords;   // shots: "Build 13 Nov 23:09 · quick / sim e26fa93"
         public string StripVersion => top != null ? top.VersionStamp : "";
         public bool MenuLoadingSave => menu.LoadingSave;   // shots: the save loading panel with its Cancel
@@ -1465,10 +1468,8 @@ namespace Hollowtide.UI
             // The mission: big, then into the log under the strip; one popup at a time (12 Nov, Yassine).
             bool toastUp = toast != null && toast.gameObject.activeSelf;
             float logLeft = portrait != null && portrait.ScreenRect != null ? HeroPortrait.RightEdge : 8f;
-            // The plain game's first day checklist, one row at a time on the step card, until sim runs the first day as steps (19 Nov).
-            var checks = Game != null ? Game.DayChecklist : null;
-            if (!t.active && s.result == UiRunResult.Playing && checks != null && checks.Count > 0) questLog.RefreshDay(checks, CoverUnits(), logLeft, s.Pile, Catalog);
-            else questLog.Refresh(t, CoverUnits(), MissionPlan.PopupHolds(toastUp, banners.Showing, banners.ShownFor), logLeft);
+            // The step card is the Tutorial's alone (19 Nov, Yassine: the tutorial is separate from the game); the plain game has none.
+            questLog.Refresh(t, CoverUnits(), MissionPlan.PopupHolds(toastUp, banners.Showing, banners.ShownFor), logLeft);
             KeyHintFrame(s);
             // A guided step that asks to click a building: an arrow on the map over its look building until its card is open.
             {

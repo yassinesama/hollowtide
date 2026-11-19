@@ -25,12 +25,11 @@ namespace Hollowtide.UI
         public static List<Entry> Entries(bool bothGuidedDone)
         {
             var list = new List<Entry>();
-            list.Add(new Entry("Play: The abbey", Abbey, true));
-            list.Add(new Entry("Guided start", GuidedStart, false));
+            // 19 Nov, Yassine: the tutorial is separate from the game, two clear entries; content keeps one tutorial flow.
+            list.Add(new Entry("Play", Abbey, true));
+            list.Add(new Entry("Tutorial", GuidedStart, false));
             list.Add(new Entry("Campaign", Campaign, false));
             list.Add(new Entry("Endless", Endless, false));
-            list.Add(new Entry("Guided 1: wood and belts", GuidedStart + GuidedWood, false));
-            list.Add(new Entry("Guided 2: stone arrows", GuidedStart + GuidedStone, false));
             list.Add(new Entry("Replays", Replays, false));   // 13 Nov, Yassine: watch the bots' games
             list.Add(new Entry("Exit game", Exit, false));   // 12 Nov, Yassine: "there should be an exit button"
             return list;

@@ -2016,9 +2016,9 @@ namespace Hollowtide.UI.Test
                 yield return Frames(2);
             }
 
-            // 10a6. The first day one step at a time on the step card (19 Nov, Yassine: "go one by one"): from the checklist, only its
-            // first open row with "Step 2 of 3" and why it is not done; then sim's first day steps with an icon in the line, three gold
-            // spots on the ground and no day clock; then the level up row with what it still needs.
+            // 10a6. The step card is the Tutorial's alone (19 Nov, Yassine: the tutorial is separate from the game): a plain game with a
+            // checklist shows none. Then the Tutorial's steps one at a time with an icon in the line, Done, the next step sliding in,
+            // three gold spots on the ground and the gold belt demonstration.
             {
                 var listWrong = new System.Text.StringBuilder();
                 game.DayChecks = new System.Collections.Generic.List<UiCheck>
@@ -2029,9 +2029,9 @@ namespace Hollowtide.UI.Test
                     new UiCheck { id = "tonight", ticks = false },
                 };
                 yield return Frames(4);
-                Debug.Log("ui shot: first day card '" + ui.QuestLogWords + "'");
-                yield return Shot(dir, "ui-10a6-first-day-step.png");
-                if (!ui.QuestLogWords.Contains("Step 2 of 3")) listWrong.Append("ui-10a6 first day: the card reads '" + ui.QuestLogWords + "', wanted Step 2 of 3\n");
+                Debug.Log("ui shot: plain game step card '" + ui.QuestLogWords + "'");
+                yield return Shot(dir, "ui-10a6-plain-no-step-card.png");
+                if (ui.QuestLogWords.Length > 0) listWrong.Append("ui-10a6 plain game: a step card shows '" + ui.QuestLogWords + "'\n");
                 game.DayChecks = null;
                 var ft = game.State.tutorial;
                 ft.active = true; ft.done = false; ft.finished = false; ft.gameId = "first_day"; ft.games = 0; ft.mission = -1;
@@ -2063,12 +2063,6 @@ namespace Hollowtide.UI.Test
                 yield return Shot(dir, "ui-10a7f-demo-let-go.png");
                 ft.demoKind = null; ft.demoLine.Clear();
                 ft.active = false; ft.gameId = null; ft.spots.Clear(); ft.text = null; ft.barKind = null; ft.steps = 0;
-                game.DayChecks = new System.Collections.Generic.List<UiCheck> { new UiCheck { id = "level_up", need = new System.Collections.Generic.Dictionary<string, int> { ["wood"] = 99999 } } };
-                yield return Frames(4);
-                Debug.Log("ui shot: level up row '" + ui.QuestLogWords + "'");
-                yield return Shot(dir, "ui-10a8-level-up-row.png");
-                if (!ui.QuestLogWords.Contains("Needs")) listWrong.Append("ui-10a8 level up row: no price line, reads '" + ui.QuestLogWords + "'\n");
-                game.DayChecks = null;
                 // 10a9. The advice bar on the card look, an icon in its words (19 Nov).
                 game.State.advice = new UiAdvice { id = "shot_advice", tick = 1, line = "Build many {lumber_camp}, about one for every 4 trees.", icon = "Buildings/lumber_camp" };
                 yield return Frames(4);
@@ -2145,10 +2139,18 @@ namespace Hollowtide.UI.Test
             string switchWords = perfSwitch != null ? perfSwitch.GetComponentInChildren<UnityEngine.UI.Text>().text : null;
             Debug.Log("ui shot: menu performance switch '" + switchWords + "'");
             if (switchWords == null || !switchWords.StartsWith("Show performance numbers")) menuWrong.Append("ui-17-menu-perf-switch.png: no 'Show performance numbers' switch in the Menu\n");
+            PlayerPrefs.SetInt(StartMenu.TutorialAskedKey, 1);   // the first launch offer has its own shot (17a0)
             Press("Yes");
             yield return Frames(2);
             Debug.Log("ui shot: start menu " + ui.MenuWords + ", version '" + ui.MenuVersion + "', strip '" + ui.StripVersion + "'");
             yield return Shot(dir, "ui-17a-menu-credits-button.png");
+            // 17a0. The first launch offer (19 Nov, Yassine): "Play the tutorial first?" Yes / No, just play.
+            ui.MenuAskTutorial();
+            yield return Frames(3);
+            yield return Shot(dir, "ui-17a0-first-launch-offer.png");
+            if (!ui.MenuFirstAskShown) menuWrong.Append("ui-17a0: the first launch offer did not show\n");
+            ui.MenuShowStart();
+            yield return Frames(2);
             var hisBuilds = System.Array.Find(ui.GetComponentsInChildren<UnityEngine.UI.Button>(), x => x.name == "test his builds");
             if (hisBuilds == null) menuWrong.Append("ui-17a-menu-credits-button.png: no 'Test: his builds' entry in the tests row\n");
             // 17a2. A save this build cannot load (19 Nov, design): Continue greyed with the plain line, before any press, and a press

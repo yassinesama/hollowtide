@@ -104,8 +104,8 @@ namespace Hollowtide.UI
             title.rectTransform.anchoredPosition = new Vector2(0, 262);
             continueButton = Choice(0, K("1") + "Continue", "", "continue", out continueLine, Continue);
             // The big entry (16 Nov, Yassine): the abbey, the jam game; the guided start, the campaign and endless smaller below.
-            abbeyButton = Choice(1, K("2") + MenuPlan.Entries(false)[0].label, "The jam game: hold the abbey for four nights.", "abbey", out abbeyLine, () => Pick(MenuPlan.Abbey));
-            guidedButton = Choice(1, K("3") + "Guided start", "Learn the game in two short games: wood, then stone.", "guided start", out guidedLine, () => Pick(GuidedStart));
+            abbeyButton = Choice(1, K("2") + MenuPlan.Entries(false)[0].label, "Hold the abbey for four nights.", "abbey", out abbeyLine, () => Pick(MenuPlan.Abbey));
+            guidedButton = Choice(1, K("3") + "Tutorial", "Learn the game one step at a time.", "guided start", out guidedLine, () => Pick(GuidedStart));
             campaignButton = Choice(2, "Campaign", "The valley, twelve nights. The real game.", "campaign", out campaignLine, () => Pick(Campaign));
             endlessButton = UiKit.Button("endless", choices, "Endless", 20, () => Pick(Endless));
             normalHead = UiKit.Label("normal head", choices, "Normal game", 15, UiKit.TextDim, TextAnchor.MiddleCenter, true);
@@ -228,10 +228,47 @@ namespace Hollowtide.UI
         {
             if (t == null || !t.finished || string.IsNullOrEmpty(t.gameId)) return;
             string key = DoneKey + t.gameId;
+            SetPref(TutorialDoneKey);   // any finished tutorial game: the first launch offer never comes again
             if (PlayerPrefs.GetInt(key, 0) == 1) return;
             PlayerPrefs.SetInt(key, 1);
             PlayerPrefs.Save();
             Debug.Log("ui: guided game " + t.gameId + " finished, remembered");
+        }
+
+        // The first launch (19 Nov, Yassine): no save and the tutorial never finished, a card offers it once.
+        public const string TutorialDoneKey = "hollowtide.tutorial.done", TutorialAskedKey = "hollowtide.tutorial.asked";
+        static bool Pref(string k) { try { return PlayerPrefs.GetInt(k, 0) == 1; } catch { return false; } }
+        static void SetPref(string k) { try { PlayerPrefs.SetInt(k, 1); PlayerPrefs.Save(); } catch { } }
+        RectTransform firstAsk;
+        public bool FirstAskShown => firstAsk != null && firstAsk.gameObject.activeSelf;   // shots
+
+        void MaybeAskTutorial(IUiGame g)
+        {
+            if (g == null || g.HasSave || Pref(TutorialDoneKey) || Pref(TutorialAskedKey)) return;
+            AskTutorial();
+        }
+
+        public void AskTutorial()   // also the shots'
+        {
+            if (firstAsk == null)
+            {
+                var card = UiLook.Card("first ask", root);
+                firstAsk = card.rectTransform;
+                firstAsk.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(520, 230));
+                UiLook.TitlePlate(firstAsk, "Hollowtide", -14, 44);
+                var ask = UiLook.Label("ask", firstAsk, "Play the tutorial first?", 26, UiKit.Gold, TextAnchor.MiddleCenter, true);
+                ask.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -76), new Vector2(-40, 36));
+                var why = UiLook.Label("why", firstAsk, "It shows the game one step at a time.", 15, UiLook.Muted, TextAnchor.MiddleCenter);
+                why.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -110), new Vector2(-40, 22));
+                var yes = UiKit.Button("first ask yes", firstAsk, "Yes", 18, () => { SetPref(TutorialAskedKey); firstAsk.gameObject.SetActive(false); Pick(GuidedStart); });
+                yes.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-120, 24), new Vector2(200, 46));
+                var no = UiKit.Button("first ask no", firstAsk, "No, just play", 18, () => { SetPref(TutorialAskedKey); firstAsk.gameObject.SetActive(false); Pick(MenuPlan.Abbey); });
+                no.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(120, 24), new Vector2(200, 46));
+                UiLook.Fonts(firstAsk);
+            }
+            choices.gameObject.SetActive(false);
+            firstAsk.SetAsLastSibling();
+            firstAsk.gameObject.SetActive(true);
         }
 
         public static bool GuidedBothDone => PlayerPrefs.GetInt(DoneKey + GuidedWood, 0) == 1 && PlayerPrefs.GetInt(DoneKey + GuidedStone, 0) == 1;
@@ -247,17 +284,19 @@ namespace Hollowtide.UI
             var big = new Vector2(520, 70);
             var row = new Vector2(250, 50);
             SetLabel(abbeyButton, K("2") + MenuPlan.Entries(false)[0].label);
-            SetLabel(guidedButton, K("3") + "Guided start");
+            SetLabel(guidedButton, K("3") + "Tutorial");
             SetLabel(campaignButton, K("4") + "Campaign");
             SetLabel(endlessButton, K("5") + "Endless");
             normalHead.text = "More";
-            At(abbeyButton, 92, big); At(abbeyLine, 46, new Vector2(520, 22)); abbeyLine.enabled = true;
-            At(normalHead, 12, new Vector2(460, 22));
-            ((RectTransform)guidedButton.transform).anchoredPosition = new Vector2(-266, -26); ((RectTransform)guidedButton.transform).sizeDelta = row;
-            ((RectTransform)campaignButton.transform).anchoredPosition = new Vector2(0, -26); ((RectTransform)campaignButton.transform).sizeDelta = row;
-            ((RectTransform)endlessButton.transform).anchoredPosition = new Vector2(266, -26); ((RectTransform)endlessButton.transform).sizeDelta = row;
-            guidedLine.enabled = false; campaignLine.enabled = false;
-            At(replayHead, -66, new Vector2(460, 22));
+            // Play and Tutorial, two clear entries (19 Nov); Campaign and Endless smaller under "More".
+            At(abbeyButton, 96, big); At(abbeyLine, 50, new Vector2(520, 22)); abbeyLine.enabled = true;
+            ((RectTransform)guidedButton.transform).anchoredPosition = new Vector2(0, 2); ((RectTransform)guidedButton.transform).sizeDelta = new Vector2(520, 56);
+            At(guidedLine, -38, new Vector2(520, 22)); guidedLine.enabled = true;
+            At(normalHead, -70, new Vector2(460, 22));
+            ((RectTransform)campaignButton.transform).anchoredPosition = new Vector2(-135, -104); ((RectTransform)campaignButton.transform).sizeDelta = row;
+            ((RectTransform)endlessButton.transform).anchoredPosition = new Vector2(135, -104); ((RectTransform)endlessButton.transform).sizeDelta = row;
+            campaignLine.enabled = false;
+            replayHead.enabled = false; replayRow.gameObject.SetActive(false);
             At(continueButton, 190, new Vector2(460, 60)); At(continueLine, 150, new Vector2(460, 22));
         }
 
@@ -360,7 +399,7 @@ namespace Hollowtide.UI
         void Pick(string mode)
         {
             Debug.Log("ui: start menu pick " + mode);
-            ShowLoading(mode == MenuPlan.Abbey ? "Loading the abbey..." : mode == Campaign ? "Loading the valley..." : mode == Endless ? "Loading Endless..." : mode == GuidedStart ? "Loading the guided start..." : mode.StartsWith(GuidedStart) ? "Loading the guided game..." : "Loading...");
+            ShowLoading(mode == MenuPlan.Abbey ? "Loading the abbey..." : mode == Campaign ? "Loading the valley..." : mode == Endless ? "Loading Endless..." : mode == GuidedStart ? "Loading the tutorial..." : mode.StartsWith(GuidedStart) ? "Loading the tutorial..." : "Loading...");
             onStart(mode);
         }
 
@@ -411,6 +450,7 @@ namespace Hollowtide.UI
             loadWords.text = words;
             choices.gameObject.SetActive(false);
             question.gameObject.SetActive(false);
+            if (firstAsk != null) firstAsk.gameObject.SetActive(false);
             loading.gameObject.SetActive(true);
         }
 
@@ -431,7 +471,9 @@ namespace Hollowtide.UI
             credits.gameObject.SetActive(false);
             loading.gameObject.SetActive(false);
             choices.gameObject.SetActive(true);
+            if (firstAsk != null) firstAsk.gameObject.SetActive(false);
             RefreshChoices();
+            MaybeAskTutorial(Game?.Invoke());
             Debug.Log("ui: start menu shown after " + Time.realtimeSinceStartup.ToString("0.0") + " s, " + Words);
         }
 
@@ -540,7 +582,7 @@ namespace Hollowtide.UI
         }
 
         // For the screenshot log: what the choices show.
-        public string Words => (continueButton.gameObject.activeSelf ? "Continue (" + continueLine.text + "), " : "") + "The abbey (big), Guided start, Campaign, Endless" + ", Guided 1, Guided 2, Replays, Exit game" + (testButtons.Count > 0 ? ", tests " + testButtons.Count : "") + (loading.gameObject.activeSelf ? ", loading" : "");
+        public string Words => (continueButton.gameObject.activeSelf ? "Continue (" + continueLine.text + "), " : "") + "Play (big), Tutorial, Campaign, Endless, Replays, Exit game" + (testButtons.Count > 0 ? ", tests " + testButtons.Count : "") + (loading.gameObject.activeSelf ? ", loading" : "");
 
         // While open the keyboard belongs to the menu; the loading bar follows the game.
         public void Keys()
@@ -583,6 +625,12 @@ namespace Hollowtide.UI
             {
                 if (Input.GetKeyDown(KeyCode.Y)) Leave();
                 else if (Input.GetKeyDown(KeyCode.N) || Input.GetKeyDown(KeyCode.Escape)) Stay();
+                return;
+            }
+            if (FirstAskShown)
+            {
+                if (Input.GetKeyDown(KeyCode.Y) || Input.GetKeyDown(KeyCode.Return)) { SetPref(TutorialAskedKey); Pick(GuidedStart); }
+                else if (Input.GetKeyDown(KeyCode.N) || Input.GetKeyDown(KeyCode.Escape)) { SetPref(TutorialAskedKey); Pick(MenuPlan.Abbey); }
                 return;
             }
             RefreshContinue(Game?.Invoke());

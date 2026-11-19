@@ -1108,6 +1108,10 @@ namespace Hollowtide.UI
             const float ItemS = 48f, RowH = 58f;
             public readonly RectTransform rect;
             readonly List<(string item, UiLook.Tile tile, Text held, Text damage)> lines = new List<(string, UiLook.Tile, Text, Text)>();
+            // The ammo it fires now (19 Nov, the Tutorial's ammo step): its damage in gold and bigger, its tile ringed, and a pulse
+            // for 2 s when it changes, so the switch from wood to stone arrows is seen.
+            string firing; float changedAt = -10f;
+            public string Firing => firing;   // shots
 
             public AmmoSection(ThingCard card, RectTransform parent, UiBuilding b, BarRow row)
             {
@@ -1131,7 +1135,7 @@ namespace Hollowtide.UI
                     var held = UiLook.Label("held", rect, "", 13, UiKit.Text, TextAnchor.UpperLeft);
                     held.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(26 + ItemS + 14, y - 22), new Vector2(-ItemS - 60, 18));
                     var damage = UiLook.Label("damage", rect, "", 13, UiLook.Muted, TextAnchor.UpperRight);
-                    damage.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-26, y - 22), new Vector2(140, 18));
+                    damage.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-26, y - 22), new Vector2(200, 20));
                     lines.Add((item, tile, held, damage));
                 }
                 if (items.Count == 0)
@@ -1143,6 +1147,10 @@ namespace Hollowtide.UI
 
             public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
             {
+                string now = null;
+                foreach (var a in b.ammo) if (a.shots > 0) { now = a.item; break; }
+                if (now != firing) { if (firing != null || now != null) changedAt = Time.unscaledTime; firing = now; }
+                float pulse = Mathf.Clamp01(1f - (Time.unscaledTime - changedAt) / 2f);
                 foreach (var l in lines)
                 {
                     UiAmmoLine? line = null;
@@ -1153,7 +1161,12 @@ namespace Hollowtide.UI
                     UiLook.Badge(l.tile, shots > 0 ? shots.ToString() : "");
                     float dmg = row.damage.TryGetValue(l.item, out var d) ? d : 0f;
                     if (dmg <= 0 && known && b.ammo.Count > 0 && b.ammo[0].item == l.item) dmg = c.stats.damagePerShot;
-                    l.damage.text = dmg > 0 ? Mathf.RoundToInt(dmg) + " damage a shot" : "";
+                    bool cur = l.item == firing;
+                    l.damage.text = dmg > 0 ? (cur ? "Firing: " : "") + Mathf.RoundToInt(dmg) + " damage a shot" : "";
+                    l.damage.fontSize = cur ? 15 : 13;
+                    l.damage.color = cur ? Color.Lerp(UiKit.Gold, Color.white, pulse * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f))) : UiLook.Muted;
+                    l.tile.ring.enabled = cur;
+                    l.tile.rect.localScale = Vector3.one * (cur ? 1f + 0.12f * pulse : 1f);
                 }
             }
         }

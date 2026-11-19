@@ -176,11 +176,18 @@ namespace Hollowtide.Sim.Tests.Game
 
         // ----- content's real guided games (113f489): guided-wood then guided-stone, played by a script that does what each step asks -----
 
+        /// <summary>
+        /// The guided games and their maps as they stood on 19 Nov before content's Tutorial chapters (56a49c82), frozen in
+        /// sim-tests/fixtures/guided-19nov: these walks were written step by step on them. Content's chapters change by the hour.
+        /// </summary>
+        static string Frozen => Path.Combine(Fixtures.RepoRoot, "sim-tests", "fixtures", "guided-19nov");
+
         static Hollowtide.Game.Sim Real(string id)
         {
             var c = G.Content();
+            c.Tutorial = JObject.Parse(File.ReadAllText(Path.Combine(Frozen, "tutorial.json")));
             var game = TutorialPlan.ReadAll(c.Tutorial).Find(x => x.Id == id);
-            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", game.Map + ".json"));
+            var map = MapData.FromFile(Path.Combine(Frozen, "maps", game.Map + ".json"));
             return Hollowtide.Game.Sim.Create(map, c, 5, new SimOptions { Tutorial = true, GuidedId = id, CrowdSpacingScale = 1f });
         }
 

@@ -1333,14 +1333,37 @@ namespace Hollowtide.Bridge
             foreach (var id in attackersGone) attackersAt.Remove(id);
             if (attackSaid && now - lastHitOnUsAt >= CalmSeconds) attackSaid = false;
             if (attackersAt.Count >= VoiceAttackers && !attackSaid) { attackSaid = true; Alerted?.Invoke("attack"); }
+            // Aerial attack (19 Nov, Yassine via design: "Aerial attack spotted", bats and kites alike): a flyer has picked a building
+            // of ours (sim's Enemies.Chase, 0ea600bc). On while any does, at the middle of those flyers; the voice at most every 6 s,
+            // and only when a flyer newly picks one.
+            var fl = sim.EnemyFlying;
+            airNow.Clear(); Vector2 airSum = default;
+            if (fl != null)
+                for (int i = 0; i < e.High; i++)
+                {
+                    if (!e.Alive[i] || e.Kind[i] < 0 || e.Kind[i] >= fl.Count || !fl[e.Kind[i]]) continue;
+                    int c = e.Chase[i];
+                    if (c == 0 || Hollowtide.Core.Ids.Kind(c) != Hollowtide.Core.Ids.KindBuilding) continue;
+                    airNow.Add((e.Generation[i] << 20) | (1 << 16) | i);
+                    airSum += new Vector2(e.X[i], e.Y[i]);
+                }
+            bool airFresh = false;
+            foreach (var id in airNow) if (!airBefore.Contains(id)) airFresh = true;
+            airBefore.Clear();
+            foreach (var id in airNow) airBefore.Add(id);
+            if (airNow.Count > 0) airAtLast = airSum / airNow.Count;
+            if (airFresh && now - airSaidAt >= AirEvery) { airSaidAt = now; Alerted?.Invoke("air"); }
             activeAlerts.Clear();
+            if (airNow.Count > 0) activeAlerts.Add(("air", airAtLast));
             if (attackSaid) activeAlerts.Add(("attack", attackAtLast));
             if (marchSaid) activeAlerts.Add(("march", marchAtLast));
             Ages(attackPingsAt, State.attackPings, AttackPingSeconds, now, attackSaid);   // the last one stays while the attack lasts (ui's Home jump)
             Ages(spottedPingsAt, State.spottedPings, SpottedPingSeconds, now);
         }
 
-        const float RoamerNear = 25f;
+        const float RoamerNear = 25f, AirEvery = 6f;
+        readonly HashSet<int> airNow = new HashSet<int>(), airBefore = new HashSet<int>();
+        Vector2 airAtLast; float airSaidAt = -999f;
 
         // Where a march is: the middle of the enemies walking at us (not gathering, not roamers).
         static Vector2 MarchCentre(Movers e)

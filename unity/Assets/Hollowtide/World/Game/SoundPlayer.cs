@@ -72,7 +72,7 @@ namespace Hollowtide.World
 
         // Alerts (Yassine, 10 Nov), heard everywhere: rows Alert.EnemySpotted and Alert.UnderAttack. The bridge decides
         // when (UiGameBridge.FillAlerts: once per group, cooldowns per area) and gives the screen its pings.
-        void Alert(string what) { if (this != null) Play(what == "spotted" ? "Alert.EnemySpotted" : "Alert.UnderAttack", 1f, null); }
+        void Alert(string what) { if (this != null) Play(what == "spotted" ? "Alert.EnemySpotted" : what == "air" ? (shots.ContainsKey("Alert.AirSpotted") ? "Alert.AirSpotted" : "Alert.EnemySpotted") : "Alert.UnderAttack", 1f, null); }   // air: "Aerial attack spotted" (19 Nov), the spotted call until sound adds its row
         void OnDestroy() { UiGameBridge.Alerted -= Alert; }
 
         public void Setup(SimRunner runner, CameraRig rig, IReadOnlyDictionary<string, string> content)

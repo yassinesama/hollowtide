@@ -734,9 +734,11 @@ namespace Hollowtide.UI
         public CursorLabel(Canvas canvas)
         {
             this.canvas = canvas;
-            var back = UiKit.Image("CursorLabel", canvas.transform, new Color(0.08f, 0.06f, 0.05f, 0.88f));
+            // The card's ink with its thin parchment line (19 Nov: the old brown plate went), no heavy frame: it follows the pointer.
+            var back = UiKit.Image("CursorLabel", canvas.transform, new Color(UiLook.Ink.r, UiLook.Ink.g, UiLook.Ink.b, 0.96f));
+            back.gameObject.AddComponent<Outline>().effectColor = UiLook.Line;
             root = back.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(0, 0), Vector2.zero, new Vector2(10, 26));
-            text = UiKit.Label("text", back.transform, "", 15, UiKit.Text, TextAnchor.MiddleLeft, true);
+            text = UiLook.Label("text", back.transform, "", 15, UiKit.Text, TextAnchor.MiddleLeft);
             text.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(-16, 0));
             root.gameObject.SetActive(false);
         }

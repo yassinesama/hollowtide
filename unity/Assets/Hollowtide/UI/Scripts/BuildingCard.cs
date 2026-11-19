@@ -22,7 +22,8 @@ namespace Hollowtide.UI
         public BuildingCard(Transform parent, UiCatalog catalog, string name = "BuildingCard")
         {
             this.catalog = catalog;
-            var frame = UiKit.Framed(name, parent, UiKit.Panel);
+            var frame = UiLook.Card(name, parent);   // the card look (19 Nov)
+            frame.raycastTarget = false;
             root = frame.rectTransform;
             root.anchorMin = root.anchorMax = new Vector2(0.5f, 0); root.pivot = new Vector2(0.5f, 0);
             title = UiKit.Label("title", frame.transform, "", 17, UiKit.Gold, TextAnchor.UpperLeft, true);
@@ -35,6 +36,8 @@ namespace Hollowtide.UI
             lines = new ItemLines(frame.transform, catalog);
             footer = UiKit.Label("footer", frame.transform, "", 13, UiKit.Text, TextAnchor.UpperLeft, true);
             footer.horizontalOverflow = HorizontalWrapMode.Wrap;
+            title.rectTransform.anchoredPosition = new Vector2(14, -12);
+            UiLook.Fonts(frame.transform);
             root.gameObject.SetActive(false);
         }
 

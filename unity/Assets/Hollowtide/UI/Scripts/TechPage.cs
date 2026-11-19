@@ -49,7 +49,7 @@ namespace Hollowtide.UI
             var shade = UiKit.Image("TechPage", parent, new Color(0.02f, 0.02f, 0.05f, 0.62f));
             shade.raycastTarget = true;
             root = shade.rectTransform.Fill();
-            var p = UiKit.Framed("panel", root, UiKit.Panel);
+            var p = UiLook.Card("panel", root);   // the card look (19 Nov)
             panel = p.rectTransform;
             panel.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -6), new Vector2(1280, PanelH));
             var title = UiKit.Label("title", panel, "Ember tree", 30, UiKit.Gold, TextAnchor.UpperCenter, true);
@@ -58,6 +58,7 @@ namespace Hollowtide.UI
             embersLine.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -46), new Vector2(0, 22));
             var close = UiKit.Button("tech close", panel, "Close", 15, Hide);
             close.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-14, -14), new Vector2(80, 32));
+            UiLook.Fonts(panel);
             root.gameObject.SetActive(false);
         }
 

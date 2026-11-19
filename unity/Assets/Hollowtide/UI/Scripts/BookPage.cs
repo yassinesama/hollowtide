@@ -28,7 +28,7 @@ namespace Hollowtide.UI
             var shade = UiKit.Image("BookPage", parent, new Color(0.02f, 0.02f, 0.05f, 0.62f));
             shade.raycastTarget = true;
             root = shade.rectTransform.Fill();
-            panel = UiKit.Framed("panel", root, UiKit.Panel).rectTransform;
+            panel = UiLook.Card("panel", root).rectTransform;   // the card look (19 Nov)
             panel.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -10), new Vector2(W, H));
             var title = UiKit.Label("title", panel, "Book", 30, UiKit.Gold, TextAnchor.UpperLeft, true);
             title.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -12), new Vector2(200, 36));
@@ -53,6 +53,7 @@ namespace Hollowtide.UI
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
             body.verticalOverflow = VerticalWrapMode.Overflow;
             body.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(20 + 6 * Cell + 280, -100), new Vector2(-(6 * Cell + 320), H - 120));
+            UiLook.Fonts(panel);
             root.gameObject.SetActive(false);
         }
 

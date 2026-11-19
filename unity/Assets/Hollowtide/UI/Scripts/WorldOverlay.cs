@@ -189,12 +189,13 @@ namespace Hollowtide.UI
 
         FloatLabel MakeWarning()
         {
-            var back = UiKit.Image("warning", layer, new Color(0.25f, 0.18f, 0.02f, 0.92f));
+            var back = UiKit.Image("warning", layer, new Color(UiLook.Ink.r, UiLook.Ink.g, UiLook.Ink.b, 0.94f));   // the card's ink (19 Nov)
+            back.gameObject.AddComponent<Outline>().effectColor = new Color(1f, 0.78f, 0.2f, 0.7f);
             back.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(300, 22));
             var mark = UiKit.Image("mark", back.transform, new Color(1f, 0.78f, 0.2f), UiKit.Circle);
             mark.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(4, 0), new Vector2(16, 16));
             UiKit.Label("!", mark.transform, "!", 13, Color.black, TextAnchor.MiddleCenter, true).rectTransform.Fill();
-            var t = UiKit.Label("text", back.transform, "", 13, new Color(1f, 0.85f, 0.45f), TextAnchor.MiddleLeft, true);
+            var t = UiLook.Label("text", back.transform, "", 13, new Color(1f, 0.85f, 0.45f), TextAnchor.MiddleLeft);
             t.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(24, 0), new Vector2(-28, 0));
             return new FloatLabel { rect = back.rectTransform, text = t };
         }

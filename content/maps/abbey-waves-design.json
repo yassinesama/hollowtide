@@ -389,6 +389,13 @@
      "groups": 1,
      "delaySeconds": 15,
      "secondsApart": 0
+    },
+    {
+     "enemy": "runner",
+     "count": 30,
+     "groups": 1,
+     "delaySeconds": 15,
+     "secondsApart": 0
     }
    ],
    "day": {
@@ -464,6 +471,13 @@
     {
      "enemy": "skeleton_catapult",
      "count": 4,
+     "groups": 1,
+     "delaySeconds": 15,
+     "secondsApart": 0
+    },
+    {
+     "enemy": "runner",
+     "count": 20,
      "groups": 1,
      "delaySeconds": 15,
      "secondsApart": 0
@@ -550,6 +564,13 @@
     {
      "enemy": "skeleton_catapult",
      "count": 4,
+     "groups": 1,
+     "delaySeconds": 15,
+     "secondsApart": 0
+    },
+    {
+     "enemy": "runner",
+     "count": 20,
      "groups": 1,
      "delaySeconds": 15,
      "secondsApart": 0
@@ -648,6 +669,13 @@
      "secondsApart": 0
     },
     {
+     "enemy": "runner",
+     "count": 30,
+     "groups": 1,
+     "delaySeconds": 15,
+     "secondsApart": 0
+    },
+    {
      "enemy": "exploder",
      "count": 12,
      "groups": 1,
@@ -736,6 +764,13 @@
     {
      "enemy": "skeleton_catapult",
      "count": 6,
+     "groups": 1,
+     "delaySeconds": 15,
+     "secondsApart": 0
+    },
+    {
+     "enemy": "runner",
+     "count": 30,
      "groups": 1,
      "delaySeconds": 15,
      "secondsApart": 0
@@ -839,6 +874,13 @@
      "secondsApart": 0
     },
     {
+     "enemy": "runner",
+     "count": 30,
+     "groups": 1,
+     "delaySeconds": 15,
+     "secondsApart": 0
+    },
+    {
      "enemy": "exploder",
      "count": 12,
      "groups": 1,
@@ -932,6 +974,13 @@
     {
      "enemy": "skeleton_catapult",
      "count": 6,
+     "groups": 1,
+     "delaySeconds": 15,
+     "secondsApart": 0
+    },
+    {
+     "enemy": "runner",
+     "count": 30,
      "groups": 1,
      "delaySeconds": 15,
      "secondsApart": 0

@@ -90,8 +90,8 @@
     "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner", "prefers": ["ballista_mast"], "range": 10, "shootsOverWalls": true, "fireArrowEverySeconds": 5, "fireArrowDamage": 15, "wallDamageScale": 0.25
   },
   "shield_husk": {
-    "displayName": "Shield husk", "what": "An armoured brute with a big shield that breaks walls.", "special": "It raises a see through dome that keeps tower shots off up to 10 monsters inside; only ballista bolts go through. Its shield stops most arrows from the front; fire burns the shield and the dome falls with it.", "plural": "shield husks",
-    "behaviour": "breaker", "class": "shielded", "colour": "#5f8fb8", "specialName": "Shield dome", "counter": "Ballistas, the only bolts that pierce the dome; fire burns the shield", "beats": "Arrow and volley towers", "ring": 2, "wallDamageScale": 1.5, "hp": 400, "speed": 1.4, "size": 1.5, "range": 0.25, "noStagger": true, "damage": 20, "attacksPerSecond": 0.5, "windupSeconds": 0.5,
+    "displayName": "Shield giant", "what": "A bone giant that lifts a glowing blue shield to shelter the pack under a dome, and smashes walls with a bone club.", "special": "Its dome keeps tower shots off up to 10 monsters inside; only ballista bolts go through, so kill it first. Its club breaks a wooden wall piece in three blows; stone takes much longer.", "plural": "shield giants", "passives": [{"icon": "Enemies/shield_husk", "line": "Its dome stops tower arrows"}],
+    "behaviour": "breaker", "class": "shielded", "colour": "#5f8fb8", "specialName": "Shield dome", "counter": "The ballista pierces its dome: kill it first", "beats": "Arrow and volley towers", "ring": 2, "wallDamageScale": 8, "vsMaterial": {"wood": 1, "stone": 0.6, "iron": 0.4}, "hp": 600, "speed": 1.4, "size": 1.5, "range": 0.25, "noStagger": true, "damage": 30, "attacksPerSecond": 0.33, "windupSeconds": 1.2,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
     "shield": {"arcDegrees": 180, "blocks": ["physical", "pierce"], "frontTakes": 0.25, "backTakes": 1.5}, "shieldBurns": true,
     "domeRadiusTiles": 3.2, "domeCapacity": 10, "domeGatherTiles": 7
@@ -109,9 +109,9 @@
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire"
   },
   "skeleton_catapult": {
-    "displayName": "Skeleton catapult", "what": "A slow bone catapult that lobs skulls at your towers from beyond their reach.", "special": "Arrow towers cannot reach it; a ballista or a catapult tower can, or send the hero out. With no tower in reach it pounds your walls, stone too.", "plural": "skeleton catapults",
-    "behaviour": "walker", "class": "siege", "colour": "#e6ddc6", "specialName": "Skull rocks", "counter": "A ballista, a catapult tower or the hero", "beats": "Towers from out of their reach, then stone walls", "ring": 2, "hp": 600, "speed": 1.0, "size": 1.8, "range": 22, "damage": 25, "damageToBuildings": 60, "attacksPerSecond": 0.2, "windupSeconds": 1.5, "noStagger": true,
-    "projectile": "skullRock", "siegeWalls": true,
+    "displayName": "Skeleton catapult", "what": "A slow bone catapult that throws runners over your walls and lobs skulls at your towers from beyond their reach.", "special": "It throws runners over your walls: kill the catapult, keep a tower or soldiers inside. A runner in the air is hit only by what hits flyers, the ballista too. Arrow towers cannot reach the catapult itself.", "passives": [{"icon": "Enemies/runner", "line": "Throws runners over your walls"}], "plural": "skeleton catapults",
+    "behaviour": "walker", "class": "siege", "colour": "#e6ddc6", "specialName": "Throws runners", "counter": "A ballista, a catapult tower or the hero; a tower or soldiers inside the walls", "beats": "Walls of any kind: runners land inside", "ring": 2, "hp": 600, "speed": 1.0, "size": 1.8, "range": 22, "damage": 25, "damageToBuildings": 60, "attacksPerSecond": 0.2, "windupSeconds": 1.5, "noStagger": true,
+    "projectile": "skullRock", "siegeWalls": true, "throws": {"enemy": "runner", "loadReachTiles": 3, "landDamage": 30, "landRadiusTiles": 1.5, "lifeLoss": 0.5, "scatterTiles": 1.5, "flightSeconds": 1.5},
     "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner"
   }
 }

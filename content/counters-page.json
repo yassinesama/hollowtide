@@ -312,7 +312,7 @@
   ],
   "measured": true,
   "computed": true,
-  "how": "Ballista mast with stone arrow: 220 a hit against 400 hp, 2 hits, 5.5 s each, 0.33 ammo a kill | Pyromancer: 9 a hit against 400 hp, 45 hits, 29.6 s each",
+  "how": "Ballista mast with stone arrow: 220 a hit against 600 hp, 3 hits, 8.2 s each, 0.5 ammo a kill | Pyromancer: 9 a hit against 600 hp, 67 hits, 44.4 s each",
   "needsSim": [
    "ballista_mast+stone_arrow",
    "ballista_mast+arrow_bundle",

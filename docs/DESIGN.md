@@ -1542,3 +1542,13 @@ The camera moves only when he moves it or asks. Hero portrait top left: click se
 - 2026-11-19 (playing) ORDERED: the arrow tower gets an upgrade paid in planks first: it looks like the wooden one but slightly different, fires faster and a bit harder. (First step of an upgrade line.)
 - 2026-11-19 (playing) DECIDED: the arrow tower is the marksman: less damage but from afar, the answer to flyers, archers, exploders. The ballista still impales but at short distance (range cut).
 - 2026-11-19 (playing) Tower prices: no 100+ wood for the other towers (volley, ballista stay under 100 wood). Still nerf the volley a little. Ballista: far shorter reach, strong up close. Arrow tower: from far. The arrow tower upgrade is just the one upgrade with planks.
+- 2026-11-19 (playing) DECIDED: materials gate the start. With 0 planks only belts, sawmill, lumber camp and arrow tower can be built (wood only); everything else needs a bit of planks and shows greyed until then. Even the gate and others use some planks; level 2 things use a bit of stone.
+- 2026-11-19 (playing) Volley: smaller range, smaller hit zone, damage stays good for crowds at 3 per arrow.
+- 2026-11-19 (playing) ORDERED: a test map. Lines of monsters (a lane of 10 runners, a lane of 10 archers, a lane of 10 tanks, and so on) cross from left to right, new ones every 20 s; they pop in and disappear. He can build without limit. Monster lanes are low, his lanes are high, alternating: one his, one monsters, one his, one monsters, until every monster kind has a lane.
+- 2026-11-19 (playing) Bar: greyed means unlocked but cannot be bought. What the level above offers is no longer shown on the bar, so there is no confusion.
+- 2026-11-19 (playing) Range map: one strip of his per monster lane, pairs far enough apart that a tower only reaches its own lane. It can be big. No decoration, a functional map.
+- 2026-11-19 (playing) Range map: three lanes (pairs) per monster kind: 3 runner lanes, 3 archer lanes, and so on.
+- 2026-11-19 (playing) He balances the towers himself on the Range map. We stop tuning tower numbers.
+- 2026-11-19 (playing) A paused game still uses the GPU heavily. Make pause (and an unfocused window) cheap.
+- 2026-11-19 (playing) Pause must not maintain anything: everything just stops where it was, like a debug mode.
+- 2026-11-19 (evening) Range map: unlimited building and unlimited arrows (towers never run dry there).

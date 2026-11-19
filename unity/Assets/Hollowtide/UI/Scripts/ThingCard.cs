@@ -103,7 +103,8 @@ namespace Hollowtide.UI
         public void Hide() { root.gameObject.SetActive(false); shownId = 0; foreach (var d in built.Values) foreach (var s in d.sections) if (s is MakerSection m) m.picked = -1; }
 
         // Whether the one card shows this building (more kinds move over one by one; the rest still use the old card).
-        public static bool Takes(UiBuilding b, BarRow row) => row != null && (Maker(row) || Tower(b, row));
+        public static bool Takes(UiBuilding b, BarRow row) => row != null && (Maker(row) || Tower(b, row) || Gatherer(b, row));
+        static bool Gatherer(UiBuilding b, BarRow row) => row.workRadius > 0f && row.recipes.Count == 0 && !Tower(b, row);
         static bool Maker(BarRow row) => row.recipes.Count > 0 && !row.isTower && row.recipes.TrueForAll(r => r.unit == null);
         static bool Tower(UiBuilding b, BarRow row) => row.isTower || b.showsAmmo;
 
@@ -186,6 +187,7 @@ namespace Hollowtide.UI
             float y = 0;
             void Add(Section s, RectTransform r) { r.anchoredPosition = new Vector2(0, -y); y += s.height; d.sections.Add(s); }
             if (Maker(row)) { var m = new MakerSection(this, d.rect); Add(m, m.rect); }
+            if (Gatherer(b, row)) { var g = new GatherSection(this, d.rect, row); Add(g, g.rect); }
             if (tower)
             {
                 var a = new AmmoSection(this, d.rect, b, row); Add(a, a.rect);
@@ -428,6 +430,59 @@ namespace Hollowtide.UI
                     lines.Add((tile, amount, rate, kv.Key, output));
                     i++;
                 }
+            }
+        }
+
+        // ----- a gatherer (lumber camp, mine): what it digs, its rate a minute, what it holds, its ring, or why it is idle -----
+        sealed class GatherSection : Section
+        {
+            const float ItemS = 52f;
+            public readonly RectTransform rect;
+            readonly List<(string item, UiLook.Tile tile, Text rate)> lines = new List<(string, UiLook.Tile, Text)>();
+            readonly Text ring, idle;
+
+            public GatherSection(ThingCard card, RectTransform parent, BarRow row)
+            {
+                var items = new List<string>(row.makes);
+                height = 34f + Mathf.Max(1, items.Count) * 60f + 60f;
+                rect = UiKit.Rect("gathers", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, height));
+                UiLook.Section(rect, "Gathers", -4, W - 40);
+                for (int i = 0; i < items.Count; i++)
+                {
+                    string item = items[i];
+                    float y = -34f - i * 60f;
+                    var tile = UiLook.MakeTile(rect, ItemS);
+                    tile.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, y), new Vector2(ItemS, ItemS));
+                    UiIcons.Apply(tile.pic, UiIcons.Group.Items, item, card.catalog.ItemColor(item));
+                    var name = UiLook.Label("name", rect, card.catalog.ItemName(item), 14, UiKit.Text, TextAnchor.UpperLeft);
+                    name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(26 + ItemS + 14, y - 4), new Vector2(-ItemS - 60, 18));
+                    var rate = UiLook.Label("rate", rect, "", 13, UiLook.Muted, TextAnchor.UpperLeft);
+                    rate.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(26 + ItemS + 14, y - 24), new Vector2(-ItemS - 60, 18));
+                    lines.Add((item, tile, rate));
+                }
+                float below = -34f - Mathf.Max(1, items.Count) * 60f;
+                ring = UiLook.Label("ring", rect, row.workRadius > 0 ? "Works " + (BarRow.WorksTrees(row) ? "trees" : "rocks") + " in a " + Mathf.RoundToInt(row.workRadius) + " m ring" : "", 13, UiLook.Muted, TextAnchor.MiddleCenter);
+                ring.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, below), new Vector2(-40, 20));
+                idle = UiLook.Label("idle", rect, "", 13, UiKit.Flame, TextAnchor.MiddleCenter);
+                idle.horizontalOverflow = HorizontalWrapMode.Wrap;
+                idle.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, below - 22), new Vector2(-40, 34));
+            }
+
+            public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
+            {
+                var stats = c.stats;
+                bool idleNow = !string.IsNullOrEmpty(b.idle) && b.idle != "None";
+                foreach (var l in lines)
+                {
+                    if (!known) continue;   // keep what shows until the stats answer comes
+                    float live = -1f, full = -1f;
+                    foreach (var r in stats.rates) if (r.item == l.item) { live = r.madePerMinute; full = r.ratedMadePerMinute; }
+                    l.rate.text = !idleNow && live > 0f ? MakerCardPlan.Rate(live) : full > 0f ? "up to " + MakerCardPlan.Rate(full) : "";
+                    int held = -1;
+                    foreach (var st in stats.stocksOut) if (st.item == l.item) held = st.count;
+                    UiLook.Badge(l.tile, held >= 0 ? held.ToString() : "");
+                }
+                idle.text = idleNow ? (LightWords.IdleLine(b.idle, null) ?? "Idle").TrimEnd('.') : "";
             }
         }
 

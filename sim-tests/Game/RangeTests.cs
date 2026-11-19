@@ -195,6 +195,31 @@ namespace Hollowtide.Sim.Tests.Game
             if (hold) Assert.Equal(0, fell); else Assert.True(fell > 0);
         }
 
+        [Theory]
+        [InlineData(World.RulesLaneHeld - 1)]
+        [InlineData(World.RulesLaneHeld)]
+        public void Held_at_an_unbreakable_wall_for_one_spawn_period_they_leave_and_the_lane_counts_them(int rules)
+        {
+            // rules 88 (design: the B lanes would pile up behind walls that hold; each group gets one period in front of the volleys)
+            var j = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "test-flat-arena.json")));
+            j["rifts"] = new JArray();
+            j["range"] = JObject.Parse(@"{""lanes"": [{""id"": ""husk_B"", ""enemy"": ""husk"", ""count"": 6, ""everySeconds"": 10, ""from"": [-26, 20], ""to"": [26, 20], ""width"": 4}],
+                ""endlessPile"": true, ""noNight"": true, ""noLose"": true, ""buildAnywhere"": true, ""wallsHold"": true}");
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/test-range"), G.Content(), 1, new SimOptions { Rules = rules });
+            Assert.True(sim.Apply(new PlaceWall(new Vec2(0, 14), new Vec2(0, 26), "palisade")).Ok);
+            int held = 0, most = 0;
+            for (int t = 0; t < 20 * 120; t++)
+            {
+                foreach (var e in sim.Tick()) if (e.Type == CoreEvents.EnemyLeft && e.Amount == 1f) held++;
+                int alive = 0; for (int s = 0; s < sim.World.Enemies.High; s++) if (sim.World.Enemies.IsAlive(s)) alive++;
+                most = System.Math.Max(most, alive);
+            }
+            var lane = sim.LaneCounts().Single();
+            output.WriteLine($"rules {rules}: {held} left held at the wall, at most {most} alive, lane left {lane.Left}");
+            if (rules < World.RulesLaneHeld) { Assert.Equal(0, held); Assert.True(most > 50); }
+            else { Assert.True(held > 0); Assert.True(most <= 6 * 4, $"{most} alive");   /* a group walks to the wall, then one period there: about four groups at once */ Assert.Equal(held, lane.Left); }
+        }
+
         [Fact]
         public void Without_lanes_nothing_comes()
         {

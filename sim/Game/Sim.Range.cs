@@ -18,6 +18,8 @@ namespace Hollowtide.Game
         public int Lane; public string Id;
         public float Damage, Damage20;
         public int Kills, Kills20;
+        /// <summary>Since the start or a reset: the lane's monsters that got away (reached the end, or were held a spawn period at a wall).</summary>
+        public int Left;
     }
 
     // 19 Nov night (his order, the Range: "let me build infinitely"): a map's own settings (lanes, an endless pile, no fire to lose, no fog) and,
@@ -125,7 +127,11 @@ namespace Hollowtide.Game
                     var c = CounterOf(ev.Id, kind);
                     c.Shots++; c.ShotsBy[second]++;
                 }
-                else if (ev.Type == CoreEvents.EnemyLeft) { lastTowerHit?.Remove(ev.Id); enemyKindSeen.Remove(ev.Id); }
+                else if (ev.Type == CoreEvents.EnemyLeft)
+                {
+                    lastTowerHit?.Remove(ev.Id); enemyKindSeen.Remove(ev.Id);
+                    if (ev.Other >= 0) LaneCounter(ev.Other).Shots++;   // a lane's Counter keeps its "left" in Shots (a lane fires nothing)
+                }
             }
             if (World.Tick % (SimTime.TicksPerSecond * 30) == 0)   // forget the gone
             {
@@ -169,7 +175,7 @@ namespace Hollowtide.Game
                 var v = new LaneCount { Lane = i, Id = Map.Lanes != null && i < Map.Lanes.Count ? Map.Lanes[i].Id : "lane_" + i };
                 if (laneCounts != null && laneCounts.TryGetValue(i, out var c))
                 {
-                    v.Damage = c.Damage; v.Kills = c.Kills;
+                    v.Damage = c.Damage; v.Kills = c.Kills; v.Left = c.Shots;
                     for (int s = 0; s < CountSeconds; s++) { v.Damage20 += c.DamageBy[s]; v.Kills20 += c.KillsBy[s]; }
                 }
                 laneCountView.Add(v);

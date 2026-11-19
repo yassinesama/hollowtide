@@ -30,8 +30,42 @@ namespace Hollowtide.Core
         /// <summary>The lane this enemy walks, -1 none.</summary>
         public int LaneOf(int enemyId) => laneOf != null && laneOf.TryGetValue(enemyId, out int l) ? l : -1;
 
+        /// <summary>Per lane walker by id: how far along its lane it was last tick, and how long it has made no way.</summary>
+        [SaveAdded(26)] Dictionary<int, (float done, float stuck)> laneStuck;
+        [NotSaved] List<int> laneGone;
+
+        /// <summary>
+        /// 19 Nov night (design: the Range's walls hold, so the B lanes would pile up): one that has made no way along its lane for one spawn
+        /// period leaves as if it reached the end (EnemyLeft, Amount 1: held), so every lane gets the same groups at the same instants.
+        /// </summary>
+        void LeaveWhenHeld(EventBuffer events)
+        {
+            if (laneOf == null || laneOf.Count == 0) return;
+            laneStuck ??= new Dictionary<int, (float, float)>();
+            (laneGone ??= new List<int>()).Clear();
+            foreach (var kv in laneOf)
+            {
+                if (!Enemies.TryResolve(kv.Key, out int s) || kv.Value < 0 || kv.Value >= lanes.Count) { laneGone.Add(kv.Key); continue; }
+                var ln = lanes[kv.Value];
+                var dir = (ln.To - ln.From).Normalized;
+                float done = (Enemies.x[s] - ln.From.x) * dir.x + (Enemies.y[s] - ln.From.y) * dir.y;
+                laneStuck.TryGetValue(kv.Key, out var st);
+                float stuck = done > st.done + 0.05f ? 0f : st.stuck + SimTime.Dt;
+                if (stuck >= ln.Every && Enemies.hp[s] > 0)
+                {
+                    events.Add(CoreEvents.EnemyLeft, kv.Key, Enemies.kind[s], kv.Value, 1f, new Vec2(Enemies.x[s], Enemies.y[s]));
+                    Enemies.slots.Free(s);
+                    laneGone.Add(kv.Key);
+                    continue;
+                }
+                laneStuck[kv.Key] = (Math.Max(done, st.done), stuck);
+            }
+            foreach (int id in laneGone) { laneOf.Remove(id); laneStuck.Remove(id); }
+        }
+
         void StepLanes(EventBuffer events)
         {
+            if (Rules >= RulesLaneHeld) LeaveWhenHeld(events);
             for (int li = 0; li < lanes.Count; li++)
             {
                 var ln = lanes[li];
@@ -65,7 +99,7 @@ namespace Hollowtide.Core
                 var e = Enemies;
                 int id = e.IdOf(s);
                 events.Add(CoreEvents.EnemyLeft, id, e.kind[s], lane, 0, pos);
-                laneOf.Remove(id);
+                laneOf.Remove(id); laneStuck?.Remove(id);
                 e.slots.Free(s);   // gone: no death, no body, nothing dropped
                 return true;
             }

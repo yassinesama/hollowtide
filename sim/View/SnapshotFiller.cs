@@ -123,7 +123,7 @@ namespace Hollowtide.View
             for (int i = 0; i < n; i++)
             {
                 var a = lc[i]; var b = s.LaneCounts[i];
-                b.Lane = a.Lane; b.Id = a.Id; b.Damage = a.Damage; b.Damage20 = a.Damage20; b.Kills = a.Kills; b.Kills20 = a.Kills20;
+                b.Lane = a.Lane; b.Id = a.Id; b.Damage = a.Damage; b.Damage20 = a.Damage20; b.Kills = a.Kills; b.Kills20 = a.Kills20; b.Left = a.Left;
             }
         }
 

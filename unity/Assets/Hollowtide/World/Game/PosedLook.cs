@@ -86,7 +86,7 @@ namespace Hollowtide.World
             var note = Notes?["strike_point"]?.ToString();
             if (string.IsNullOrEmpty(note)) return;
             var a = System.Text.RegularExpressions.Regex.Match(note, @"(\w+) part local \(([-\d.]+), ([-\d.]+), ([-\d.]+)\)");
-            var b = System.Text.RegularExpressions.Regex.Match(note, @"at (\S+) about ([-\d.]+) m up and ([-\d.]+) m ahead");
+            var b = System.Text.RegularExpressions.Regex.Match(note, @"at (\S+) (?:about |it is at \([^)]*\): )([-\d.]+) m up and ([-\d.]+) m ahead");
             if (!a.Success || !b.Success) { StrikeResult = "strike note not readable: " + note; Debug.LogWarning("PosedLook " + Kind + ": " + StrikeResult); return; }
             float F(System.Text.RegularExpressions.Group g) => float.Parse(g.Value, System.Globalization.CultureInfo.InvariantCulture);
             int i = System.Array.IndexOf(partNames, Kind + "_" + a.Groups[1].Value);
@@ -104,7 +104,7 @@ namespace Hollowtide.World
                 turnSign = sign;
                 var pose = Solve(poseJson);
                 var p = pose.pos[i] + pose.rot[i] * local + tableOffset;
-                bool good = Mathf.Abs(p.y - up) < 0.5f && Mathf.Abs(p.z - ahead) < 0.5f;
+                bool good = Mathf.Abs(p.y - up) < 0.1f && Mathf.Abs(p.z - ahead) < 0.1f;   // feel computes these numbers now: 10 cm
                 tried += $" [turns x{sign}: {p.y:0.00} up, {p.z:0.00} ahead, {p.x:0.00} aside]";
                 if (good && !ok) { ok = true; at = p; keep = sign; }
             }

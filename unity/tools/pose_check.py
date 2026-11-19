@@ -64,7 +64,7 @@ def targets(kind, table):
     out = []
     note = (table.get('notes') or {}).get('strike_point', '')
     a = re.search(r'(\w+) part local \(([-\d.]+), ([-\d.]+), ([-\d.]+)\)', note)
-    b = re.search(r'at (\S+) about ([-\d.]+) m up and ([-\d.]+) m ahead', note)
+    b = re.search(r'at (\S+) (?:about |it is at \([^)]*\): )([-\d.]+) m up and ([-\d.]+) m ahead', note)
     if a and b:
         pose = b.group(1) if b.group(1) in table['poses'] else next((k for k in table['poses'] if k.endswith('_' + b.group(1))), b.group(1))
         out.append((pose, 'strike', f'{kind}_{a.group(1)}', np.array([float(a.group(i)) for i in (2, 3, 4)]), (None, float(b.group(2)), float(b.group(3))), 0.5))

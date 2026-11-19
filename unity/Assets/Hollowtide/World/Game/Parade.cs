@@ -6066,9 +6066,11 @@ namespace Hollowtide.World
                             if (Rock(x, y)) WorldGame.Current.MarkCell(WorldKit.ToWorld(x, y, 0.15f), true);
                             else if (grid.level[grid.CellOf(x, y)] > grid.level[grid.CellOf(spot.x, spot.y - 2f)]) WorldGame.Current.MarkCell(WorldKit.ToWorld(x, y, 0.15f), false);
                         }
+                    // One-frame marks are drawn only in the frame they are asked for: the picture is taken in that same frame (02:52 run:
+                    // taken a frame later, it never had the dots).
+                    if (f == 11) ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name));
                     yield return null;
                 }
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name));
                 yield return new WaitForEndOfFrame(); yield return null;
             }
             Check("every sim rock cell has drawn rock over it, and no drawn rock stands on walkable cells", simOnly == 0 && drawnOnly == 0,
@@ -6116,7 +6118,13 @@ namespace Hollowtide.World
             var en = Cur.Enemies; int pick = 0;
             for (int i = 0; i < en.High && pick == 0; i++) if (en.Alive[i]) pick = SimIds.Enemy(i, en.Generation[i]);
             int feet0 = WorldGame.EnemyFeetDrawn;
-            if (hud != null && pick != 0) { runner.SetSpeed(0); yield return ClickEnemy(hud, pick); yield return new WaitForSeconds(0.6f); }
+            if (hud != null && pick != 0)
+            {
+                runner.SetSpeed(0); yield return ClickEnemy(hud, pick); yield return new WaitForSeconds(0.4f);
+                // The camera on the one clicked (02:52 run: it stood behind the crowd at the picture's top edge).
+                int ps = SimIds.Slot(pick); if (rig != null && ps >= 0 && ps < Cur.Enemies.High) rig.Jump(WorldKit.ToWorld(Cur.Enemies.X[ps], Cur.Enemies.Y[ps]), 12f);
+                yield return new WaitForSeconds(0.4f);
+            }
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-one-selected-in-40.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             Check("the clicked enemy shows a circle at its feet in a crowd of 40", pick != 0 && hud != null && hud.EnemyCardId == pick && WorldGame.EnemyFeetDrawn > feet0,

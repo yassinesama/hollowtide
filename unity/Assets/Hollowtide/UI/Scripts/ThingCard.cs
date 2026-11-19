@@ -386,7 +386,7 @@ namespace Hollowtide.UI
             int band = CardPlan.HealthBand(h.hp, h.maxHp);
             heroHp.color = band == 0 ? UiLook.Bar : band == 1 ? UiKit.Flame : UiKit.Bad;
             heroHpText.text = CardPlan.HeroHealth(h.hp, h.maxHp);
-            heroRing.text = HeroBoostPlan.RingWord(ringRadius);
+            heroRing.text = "";   // the ring's words ride on the name's tip: the line was too tight beside the health (19 Nov shot)
             heroStatus.text = status ?? "";
             heroStatus.color = statusColor;
             // What he carries: one thin line of small pictures with counts, nothing at all when empty.

@@ -226,7 +226,7 @@ namespace Hollowtide.UI
             if (root.gameObject.activeSelf != show) root.gameObject.SetActive(show);
             if (!show) { HoverTip = null; return; }
             root.anchoredPosition = new Vector2(8, bottom);
-            caption.text = mixed ? "Focus first (they differ: a click sets them all)" : "Focus first";
+            caption.text = mixed ? "Focus first (mixed)" : "Focus first";   // the long words are the tip: the row is small now
             for (int i = 0; i < frames.Length; i++) frames[i].enabled = i == lit;   // the lit one framed in gold, as on the card
         }
     }

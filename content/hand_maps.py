@@ -1066,8 +1066,12 @@ def write(stem, m, say):
             decor = json.load(f)
         base = len(m["props"]["kinds"])
         m["props"]["kinds"] += decor["kinds"]
-        m["props"]["items"] += [[it[0] + base] + it[1:] for it in decor["items"]]
-        say += f", {len(decor['items'])} hand decor items"
+        # 19 Nov (world's picture of the new east ground): decor set on rock that a drawing has since made raised building ground
+        # (a bone catapult and flame tower read as enemies standing there, pines in the way) is left out; world re-homes it
+        T = terrain.Terrain(m)
+        keep = [it for it in decor["items"] if (math.floor(it[1]) + 0.5, math.floor(it[2]) + 0.5) not in T.plateau_of]
+        m["props"]["items"] += [[it[0] + base] + it[1:] for it in keep]
+        say += f", {len(keep)} hand decor items" + (f" ({len(decor['items']) - len(keep)} on raised ground left out)" if len(keep) < len(decor["items"]) else "")
     path = os.path.join(HERE, "maps", f"{stem}.json")
     # Written beside it, then swapped in (16 Nov: the wave page reruns this after each Save while the game may read the map),
     # so a reader sees the old file or the new one, never half of one.

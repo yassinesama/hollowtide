@@ -927,7 +927,8 @@ namespace Hollowtide.Core
                     if (last && !TakesOn(buildingAt[c] - 1, Opposite(arriving)))
                         return Rules >= RulesMakerSides && GivesOn(buildingAt[c] - 1, Opposite(arriving)) ? "into_out_side" : "no_input";   // rules 78: brought into the side it gives on
                     // A maker gives only at its front (8 Nov). One that gives nothing may still start a belt, simply not linked (4 Nov).
-                    if (first && !last && GivesOutput(Buildings.items[buildingAt[c] - 1].Kind) && !GivesOn(buildingAt[c] - 1, walkOuts[0])) return "no_output";
+                    if (first && !last && GivesOutput(Buildings.items[buildingAt[c] - 1].Kind) && !GivesOn(buildingAt[c] - 1, walkOuts[0]))
+                        return Rules >= RulesMakerSides && Tables.Buildings[Buildings.items[buildingAt[c] - 1].Kind].Role == BuildingRole.Refiner && TakesOn(buildingAt[c] - 1, walkOuts[0]) ? "out_of_in_side" : "no_output";   // rules 78 (ui): led out of a side that takes
                     continue;
                 }
                 if (forkAt[c] > 0) continue;

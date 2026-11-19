@@ -56,7 +56,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         /// <summary>
         /// 19 Nov night, rules 78 (Yassine accepted design's pick, then "how about the refiners that need multiple inputs?"): one out side, the
-        /// front; the other three all take. A belt into the front is refused "into_out_side"; one out of a side or the back still "no_output".
+        /// front; the other three all take. A belt into the front is refused "into_out_side"; one led out of a side that takes "out_of_in_side".
         /// </summary>
         [Fact]
         public void A_maker_takes_on_its_three_other_sides_and_refuses_its_front()
@@ -66,7 +66,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Check(new PlaceBelt(L(T(12, 6), T(8, 6)))).Ok, "into its east side");
             Assert.True(sim.Check(new PlaceBelt(L(T(7, 12), T(7, 7)))).Ok, "into its back");
             Assert.Equal("into_out_side", sim.Check(new PlaceBelt(L(T(7, 0), T(7, 5)))).Reason);   // into its front
-            Assert.Equal("no_output", sim.Check(new PlaceBelt(L(T(8, 6), T(12, 6)))).Reason);      // out of its east side
+            Assert.Equal("out_of_in_side", sim.Check(new PlaceBelt(L(T(8, 6), T(12, 6)))).Reason); // out of its east side, which takes
             Assert.True(sim.Check(new PlaceBelt(L(T(7, 5), T(7, 0)))).Ok);                         // out of its front
             Assert.Equal(Sides.All & ~Sides.South, sim.World.InSidesOf(sim.Content.Tables.FindBuilding("sawmill")));
         }

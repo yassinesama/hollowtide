@@ -99,7 +99,7 @@ namespace Hollowtide.Sim.Tests.Game
             Sawmill(sim, 270);
             int feed = Lay(sim, T(2, 6), T(5, 6));
             Lay(sim, T(9, 6), T(12, 6));
-            Assert.Equal("no_output", sim.Check(new PlaceBelt(L(T(7, 7), T(7, 11)))).Reason);    // out of its north side
+            Assert.Equal("out_of_in_side", sim.Check(new PlaceBelt(L(T(7, 7), T(7, 11)))).Reason); // out of its north side, which takes (rules 78)
             Lay(sim, T(7, 8), T(7, 11));                                                          // from an open start just beside it
             Wood(sim, feed, 12);
             G.Run(sim, 60 * Second);

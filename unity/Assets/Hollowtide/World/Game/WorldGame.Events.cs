@@ -243,6 +243,9 @@ namespace Hollowtide.World
                     if (shot == "fireArrow" || shot == "flame" || shot == "firePot") Landing.Fire(marks, ground, this, radius);
                     else if (shot == "frost" || shot == "icePot") Landing.Frost(marks, ground, this, radius, seconds);
                     else if (shot == "rock") { Landing.Rock(marks, ground, this, radius); rig.Shake(0.35f); }
+                    // 19 Nov night (Yassine: "reuse the catapult animation we have"): the bone catapult's skull rock lands as our catapult's
+                    // rock does, its dust and its shake (by where it falls in the view).
+                    else if (shot == "skullRock") { Landing.Rock(marks, ground, this, radius); ShakeAt(ground, 0.3f, 0.3f); }
                 }
                 // The rift mother drops a runner: a purple burst where it climbs out.
                 if (e.Type == EventTypes.EnemySpawned) Landing.Spawn(marks, WorldKit.ToWorld(e.X, e.Y), this);

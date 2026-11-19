@@ -127,6 +127,7 @@ namespace Hollowtide.World
                 "pileiron" => PileIronScene(),
                 "ram" => RamScene(),
                 "exploder" => ExploderScene(),
+                "giant" => GiantScene(),
                 "catapult" => CatapultScene(),
                 "fullmoon" => FullMoonScene(),
                 "resumecover" => ResumeCoverScene(),
@@ -5746,6 +5747,50 @@ namespace Hollowtide.World
             Check("the bone catapult stops out of arrow range and throws its skull rock", tower != null && WorldGame.CatapultThrows > throws && landed > landedAt,
                   (!spawned ? "SETUP FAILED: the catapult could not be spawned at any spot; " : tower == null ? "SETUP FAILED: no tower placed; " : "")
                   + $"tower {(tower != null ? "placed" : "refused")}; {WorldGame.CatapultThrows - throws} throws, rock landed {landed - landedAt}; it stood {stoodAt:F1} m from the tower (arrow tower range 18 m)");
+        }
+
+        // 19 Nov night (feel 903dc2a3, Yassine's bone giant): the shield husk with runners under its dome at a stone wall, by day and at
+        // night: its walk, the shield raised on DomeUp, the club smash on the wall; raises and smashes counted from the game's events.
+        IEnumerator GiantScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/giant" : "../../../../Logs/giant");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugSetCoreLevel { level = 2 }, "level 2");
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            foreach (var it in new[] { "wood", "plank", "block" }) Send(new DebugGive { item = it, count = 900 }, it);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            yield return new WaitForSeconds(0.5f);
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            string wallWhy = null;
+            ui.Send(new PlaceWall { kind = "stone", from = new Vector2(hx - 8f, hy - 8f), to = new Vector2(hx + 8f, hy - 8f) }, r => wallWhy = r.ok ? "ok" : r.reason);
+            yield return new WaitForSeconds(4f);
+            int raises0 = WorldGame.GiantRaises, smashes0 = WorldGame.GiantSmashes;
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 14f), 18f); }
+            Spawn("shield_husk", hx, hy - 24f, 1, 1f);
+            Spawn("runner", hx + 1.5f, hy - 25f, 8, 1f);
+            yield return WaitFor(() => WorldGame.Current.GiantsDrawn > 0, 5f);
+            yield return new WaitForSeconds(2f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-giant-walking-by-day.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            yield return WaitFor(() => WorldGame.GiantRaises > raises0, 20f);
+            yield return new WaitForSeconds(1.2f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-shield-raised-dome-up.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            yield return WaitFor(() => WorldGame.GiantSmashes > smashes0, 30f);
+            yield return new WaitForSeconds(0.04f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-club-lands-on-the-wall.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            yield return new WaitForSeconds(3f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-at-night.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            Check("the bone giant walks, raises its shield under the dome and smashes the wall", wallWhy == "ok" && WorldGame.Current.GiantsDrawn > 0 && WorldGame.GiantRaises > raises0 && WorldGame.GiantSmashes > smashes0,
+                  (wallWhy != "ok" ? "SETUP FAILED: the stone wall was refused (" + wallWhy + "); " : "") + $"drawn {WorldGame.Current.GiantsDrawn}, {WorldGame.GiantRaises - raises0} raises, {WorldGame.GiantSmashes - smashes0} smashes");
         }
 
         // 19 Nov (sim rules 54, feel b11895b2): exploders running at a palisade on flat ground; pictured running (TNT on the body), at

@@ -3081,7 +3081,7 @@ namespace Hollowtide.World
                     () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(4, 4), T(1, 4) }),
                     () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(7, 4), T(11, 4) }),
                     () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(5, 6), T(5, 10) }),
-                    () => new Hollowtide.Game.PlaceBuilding("watcher", T(5, 5), 0),
+                    () => new Hollowtide.Game.PlaceBuilding("watcher", T(5, 5), 180),   // sim: content's watcher faces south at 0; turned to the arrow belt
                 };
                 bool done = false;
                 runner.Ask(() =>

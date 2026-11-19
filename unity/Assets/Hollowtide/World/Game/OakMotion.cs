@@ -107,7 +107,8 @@ namespace Hollowtide.World
         static bool UnderFile(Transform tr, string file)
         {
             string stone = file + "_stone", iron = file + "_iron", plank = file + "_plank";   // 19 Nov: feel's plank tier (arrow tower) keeps the part names too
-            for (var up = tr.parent; up != null; up = up.parent) if (up.name == file || up.name == stone || up.name == iron || up.name == plank) return true;
+            // Any tier model of this file (content's tiers name <file>_<tier>) keeps the part names under its own root.
+            for (var up = tr.parent; up != null; up = up.parent) if (up.name == file || up.name == stone || up.name == iron || up.name == plank || up.name.StartsWith(file + "_")) return true;
             return false;
         }
 

@@ -741,7 +741,9 @@ namespace Hollowtide.World
                 if (kind == "unloader" || kind.StartsWith("belt_") || kind == "hearthfire") continue;
                 string k = kind; var wood = buildings.Makers[kind];
                 // 18 Nov: level 3 draws <kind>_iron (feel cf2dc17c), falling back to the stone look, then wood.
-                buildings.Makers[kind] = root => buildings.MakingLevel >= 3 && LevelFile(k, "_iron") is string iron ? Oak.Make(root, iron)
+                // 19 Nov (sim 0996268c): a tier's own model key from content's tiers list comes first, else the levels' files, else wood.
+                buildings.Makers[kind] = root => !string.IsNullOrEmpty(buildings.MakingTierModel) && Oak.Has(buildings.MakingTierModel) ? Oak.Make(root, buildings.MakingTierModel)
+                    : buildings.MakingLevel >= 3 && LevelFile(k, "_iron") is string iron ? Oak.Make(root, iron)
                     : (buildings.MakingStone || buildings.MakingLevel >= 2) && StoneFile(k) is string sf ? Oak.Make(root, sf) : wood(root);
             }
             // A destroyed building becomes the destroyed model (F14), rubble that stays where it fell.

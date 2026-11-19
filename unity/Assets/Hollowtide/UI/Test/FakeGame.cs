@@ -95,6 +95,9 @@ namespace Hollowtide.UI.Test
         // Shots: the monsters' road for the coverRoad helper (19 Nov).
         public List<Vector2> RoadCellList;
         public IReadOnlyList<Vector2> RoadCells => RoadCellList;
+        // Shots: the first day's checklist (19 Nov).
+        public List<UiCheck> DayChecks;
+        public IReadOnlyList<UiCheck> DayChecklist => DayChecks;
         public Vector2 BossAt;
         public bool BossHere;
         readonly List<(string kind, Vector2 at)> alertList = new List<(string, Vector2)>();

@@ -1979,6 +1979,36 @@ namespace Hollowtide.UI.Test
                 yield return Frames(2);
             }
 
+            // 10a6. The first day's checklist in the plain game (19 Nov, design): rows tick themselves, the towers row says why it is
+            // not done, "-" folds it; after night 1 the one level up row with what it still needs.
+            {
+                var listWrong = new System.Text.StringBuilder();
+                game.DayChecks = new System.Collections.Generic.List<UiCheck>
+                {
+                    new UiCheck { id = "camps", done = true },
+                    new UiCheck { id = "towers", why = "too_far_from_road" },
+                    new UiCheck { id = "link" },
+                    new UiCheck { id = "tonight", ticks = false },
+                };
+                yield return Frames(4);
+                Debug.Log("ui shot: day list " + ui.DayListShown + " rows: '" + ui.DayListWords + "'");
+                yield return Shot(dir, "ui-10a6-day-list.png");
+                if (ui.DayListShown != 4) listWrong.Append("ui-10a6 day list: " + ui.DayListShown + " rows on show, wanted 4\n");
+                Press("daylist fold");
+                yield return Frames(3);
+                yield return Shot(dir, "ui-10a7-day-list-folded.png");
+                if (ui.DayListShown != 0) listWrong.Append("ui-10a7 day list: folded still shows " + ui.DayListShown + " rows\n");
+                Press("daylist fold");
+                game.DayChecks = new System.Collections.Generic.List<UiCheck> { new UiCheck { id = "level_up", need = new System.Collections.Generic.Dictionary<string, int> { ["wood"] = 99999 } } };
+                yield return Frames(4);
+                Debug.Log("ui shot: level up row '" + ui.DayListWords + "'");
+                yield return Shot(dir, "ui-10a8-level-up-row.png");
+                if (!ui.DayListWords.Contains("Needs")) listWrong.Append("ui-10a8 level up row: no price line, reads '" + ui.DayListWords + "'\n");
+                game.DayChecks = null;
+                yield return Frames(2);
+                if (listWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), listWrong.ToString());
+            }
+
             // 10b. The necromancer holds the night: the bar, its countdown, Home jumps to him.
             game.State.nightHeld = true;
             game.State.holder = new UiNightHolder { enemyId = 999, kind = "necromancer", pos = new Vector2(10, 26), hp = 700, maxHp = 1000, nextSummonIn = 42f, nextSummonKind = "rift_mother" };

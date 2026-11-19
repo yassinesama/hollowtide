@@ -35,6 +35,7 @@
     <Compile Include="../Scripts/TechPlan.cs" />
     <Compile Include="../Scripts/WoodPay.cs" />
     <Compile Include="../Scripts/PricePlan.cs" />
+    <Compile Include="../Scripts/DayListPlan.cs" />
     <Compile Include="../Scripts/TrapPlan.cs" />
     <Compile Include="../Scripts/WavePlan.cs" />
     <Compile Include="../Scripts/CardPlan.cs" />

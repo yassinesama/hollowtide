@@ -461,6 +461,9 @@ namespace Hollowtide.UI
     // An advice the sim fired (18 Nov): content's id, line (with {side}) and icon; the attack's side; the tick it fired; where
     // Find sends the camera when there is a place.
     public class UiDoor { public Vector2 pos; public int side; public int building; }
+    // One row of the first day's checklist: its id (content's words), whether it ticks (false: a note), done, the game's reason it
+    // is not done yet ("too_far_from_road"), and what it still needs (the level up's price), null none.
+    public class UiCheck { public string id; public bool ticks = true, done; public string why; public Dictionary<string, int> need; }
     public class UiAdvice { public string id, line, icon, side; public int tick; public bool hasAt, warning; public Vector2 at; }   // warning: a red plate (a rift woke)
     // The belt blocks (sim 627ca758): FlipGate opens or closes a gate from anywhere, SetFilter picks the item it turns aside (null none).
     public sealed class FlipGate : UiCommand { public int id; }
@@ -732,6 +735,10 @@ namespace Hollowtide.UI
         // The monsters' road (19 Nov, the guided opening's tower step): the centre of every cell enemies walk to the fire, for the
         // "coverRoad" helper that lights the cells a tower being placed would reach. Null: not known, nothing lit.
         IReadOnlyList<Vector2> RoadCells => null;
+        // The first day's checklist in the plain game (19 Nov, design): from the start until the first dusk the opening's rows
+        // ("camps", "towers", "link", the note "tonight"), after night 1 the one row "level_up"; null when none. Words come from
+        // content's words.json "checklist" by id; the game ticks each with the guided steps' own checks.
+        IReadOnlyList<UiCheck> DayChecklist => null;
         bool TryPickInRect(Rect screen, List<int> buildingIds, List<int> wallIds, List<int> unitIds) { buildingIds.Clear(); wallIds.Clear(); unitIds.Clear(); return false; }
         // A new game from the start menu: mode is StartMenu.Campaign (the valley), Endless, Play (mountain
         // hold), or "map:" plus a test map's id.

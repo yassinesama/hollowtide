@@ -23,6 +23,8 @@ namespace Hollowtide.UI
         public static Dictionary<string, object> Focus => focus ??= Load("focus");
         public static Dictionary<string, object> Words => words ??= Load("words");
         // An alert's line from words.json "alerts" (19 Nov: "air": "Aerial attack spotted"), null when content has none.
+        // A checklist row's words from words.json "checklist" (19 Nov), null when content has none.
+        public static string ChecklistLine(string id) => id != null ? MiniJson.Str(MiniJson.Obj(Words, "checklist"), id) : null;
         public static string AlertLine(string kind) => kind != null ? MiniJson.Str(MiniJson.Obj(Words, "alerts"), kind) : null;
 
         public static Dictionary<string, object> Enemy(string id) => id != null ? MiniJson.Obj(Enemies, id) : null;

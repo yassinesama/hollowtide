@@ -477,6 +477,7 @@ namespace Hollowtide.UI
             tutorial.OnNextGame = id => { banners.SetRestarting(true); Game.StartGame("guided:" + id, () => { menu?.Close(); NewRunReady(); }); };
             spotlight = new Spotlight(canvas.transform, safeRoot);
             questLog = new QuestLog(safeRoot);
+            dayList = new DayList(safeRoot);
             questLog.WhyWords = r => Catalog.ReasonText(r);
             questLog.OnStepButton = tutorial.OnStepButton;
             questLog.OnNextGame = tutorial.OnNextGame;
@@ -1329,6 +1330,9 @@ namespace Hollowtide.UI
         readonly List<int> tonightRifts = new List<int>();
         FaultBanner faultBanner;
         AdviceLine adviceLine;
+        DayList dayList;
+        public int DayListShown => dayList != null ? dayList.Shown : 0;   // shots
+        public string DayListWords => dayList != null ? dayList.Words : "";   // shots
         public FaultBanner Fault => faultBanner;   // shots
         SizeCard sizeCard;
         public WavePanel Wave => wave;   // shots
@@ -1436,6 +1440,7 @@ namespace Hollowtide.UI
             // The mission: big, then into the log under the strip; one popup at a time (12 Nov, Yassine).
             bool toastUp = toast != null && toast.gameObject.activeSelf;
             questLog.Refresh(t, CoverUnits(), MissionPlan.PopupHolds(toastUp, banners.Showing, banners.ShownFor), portrait != null && portrait.ScreenRect != null ? HeroPortrait.RightEdge : 8f);
+            dayList?.Refresh(Game != null ? Game.DayChecklist : null, t.active || s.result != UiRunResult.Playing, CoverUnits(), portrait != null && portrait.ScreenRect != null ? HeroPortrait.RightEdge : 8f, s.Pile, Catalog);
             KeyHintFrame(s);
             // A guided step that asks to click a building: an arrow on the map over its look building until its card is open.
             {

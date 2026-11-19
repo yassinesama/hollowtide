@@ -735,6 +735,13 @@ namespace Hollowtide.UI.Test
             ui.ShowBookPage(null);
             yield return Frames(2);
 
+            // 1j. The hero card shows his real health points (19 Nov, his game read "1 / 1"): the fake hero's numbers, not a share.
+            {
+                string want = Mathf.CeilToInt(game.State.hero.hp) + "/" + Mathf.CeilToInt(game.State.hero.maxHp);
+                Debug.Log("ui shot: hero card health '" + ui.HeroHealthWords + "', hero " + want);
+                if (ui.HeroHealthWords != want) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "ui-01j hero health: the card reads '" + ui.HeroHealthWords + "', the hero has " + want + "\n");
+            }
+
             // 1h. The loading screen as Continue shows it (19 Nov): the bar, then the turning ring, then lifted with no trace.
             ui.ShowLoading(0.4f);
             yield return Shot(dir, "ui-01h-loading-bar.png");

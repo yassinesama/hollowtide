@@ -375,7 +375,7 @@ namespace Hollowtide.UI
             heroHp.rectTransform.anchorMax = new Vector2(hp, 1);
             int band = CardPlan.HealthBand(h.hp, h.maxHp);
             heroHp.color = band == 0 ? UiLook.Bar : band == 1 ? UiKit.Flame : UiKit.Bad;
-            heroHpText.text = Mathf.CeilToInt(h.hp) + "/" + Mathf.CeilToInt(h.maxHp);
+            heroHpText.text = CardPlan.HeroHealth(h.hp, h.maxHp);
             heroRing.text = HeroBoostPlan.RingWord(ringRadius);
             heroStatus.text = status ?? "";
             heroStatus.color = statusColor;
@@ -410,6 +410,7 @@ namespace Hollowtide.UI
         }
 
         Text heroStatus, heroHpText, heroRing;
+        public string HeroHealthWords => heroHpText != null && heroBox != null && heroBox.gameObject.activeInHierarchy ? heroHpText.text : null;   // shots
         Image heroHp;
         RectTransform heroOrders;
         readonly string[] carryTips = new string[2];

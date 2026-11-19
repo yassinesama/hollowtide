@@ -39,6 +39,11 @@ namespace Hollowtide.UI
         }
 
         // Health in three bands for the bar's colour: 0 good (over 60 percent), 1 hurt, 2 bad (under 30).
+        // The hero's health in points, "80/100" (19 Nov, his game showed "1/1": the bridge sent a share of 1). A share (max 1 or
+        // less) is shown as a percent, never as "1/1".
+        public static string HeroHealth(float hp, float max) =>
+            max > 1f ? System.Math.Ceiling(hp) + "/" + System.Math.Ceiling(max) : max > 0f ? System.Math.Round(100f * hp / max) + "%" : "";
+
         public static int HealthBand(float hp, float max)
         {
             float f = max > 0 ? hp / max : 0f;

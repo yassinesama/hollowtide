@@ -7,6 +7,15 @@ namespace Hollowtide.UI.Check
     public class CardPlanTests
     {
         [Fact]
+        public void The_hero_card_shows_his_health_points_never_one_of_one()
+        {
+            Assert.Equal("80/100", CardPlan.HeroHealth(80f, 100f));
+            Assert.Equal("80/100", CardPlan.HeroHealth(79.2f, 100f));
+            Assert.Equal("80%", CardPlan.HeroHealth(0.8f, 1f));   // a share from an old bridge: a percent, not "1/1"
+            Assert.NotEqual("1/1", CardPlan.HeroHealth(1f, 1f));
+        }
+
+        [Fact]
         public void Eats_lists_each_item_once_catalog_then_recipes_then_hoppers()
         {
             var eats = CardPlan.Eats(new[] { "wood" },

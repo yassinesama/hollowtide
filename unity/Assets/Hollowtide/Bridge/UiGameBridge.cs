@@ -1399,8 +1399,9 @@ namespace Hollowtide.Bridge
                 if (ev.Type == (int)Hollowtide.Game.EventType.BossComing) { bossComingAt = new Vector2(ev.X, ev.Y); bossComingOn = true; Alerted?.Invoke("boss_coming"); }
                 else if (ev.Type == (int)Hollowtide.Game.EventType.BossArrived) { bossHereId = ev.Id; bossComingOn = false; Alerted?.Invoke("boss_here"); }
                 // Blood moon (sim b140b71a rules 77, ui 0fa94b62): FullMoonRose with Kind 3 at dusk, on until the day comes.
-                else if (ev.Type == 146 && ev.Kind == 3) { bloodMoonOn = true; bloodMoonAt = new Vector2(s.HearthX, s.HearthY); }
-                else if (ev.Type == EventTypes.PhaseChanged && ev.Kind == 0) bloodMoonOn = false;
+                else if (ev.Type == 146 && ev.Kind == 3) { bloodMoonOn = true; bloodMoonAt = new Vector2(s.HearthX, s.HearthY); moonTonight = 3; }
+                else if (ev.Type == EventTypes.PhaseChanged && ev.Kind == 0) { bloodMoonOn = false; moonTonight = 0; }
+                if (ev.Type == 146 && ev.Kind == 2) moonTonight = 2;
             }
             if (bossComing == null) bossComingOn = false;
             bool bossHere = false; Vector2 bossAt = default;
@@ -1479,6 +1480,9 @@ namespace Hollowtide.Bridge
         public string BossComing => bossComing;
         string bossComing; bool bossComingOn; Vector2 bossComingAt; int bossHereId;
         bool bloodMoonOn; Vector2 bloodMoonAt;
+        // 19 Nov (ui: the moon tile in place of the screen disc): 2 full moon, 3 blood moon, from FullMoonRose at dusk until day; 0 otherwise.
+        int moonTonight;
+        public int MoonTonight => moonTonight;
         readonly HashSet<int> airNow = new HashSet<int>(), airBefore = new HashSet<int>();
         Vector2 airAtLast; float airSaidAt = -999f;
 

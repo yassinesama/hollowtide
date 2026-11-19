@@ -359,8 +359,22 @@ namespace Hollowtide.Core
         Unloader = 8,    // touches a store: takes its picked item from the global pile and puts it on its output belt
     }
 
+    /// <summary>
+    /// 19 Nov night (Yassine: "For the tower, let's have an upgrade with plank first? It will look like the wood one but slightly different so
+    /// that it can fire faster and a bit harder"): one step up a tower's own ladder, its row's "tiers" list in content: its name, price, rate and
+    /// damage multipliers on every ammo, full health (0 keeps it) and the model world draws it with.
+    /// </summary>
+    public sealed class TowerTier
+    {
+        public string Name, Model;
+        public Cost Cost;
+        public float RateScale = 1f, DamageScale = 1f, Hp;
+    }
+
     public sealed class BuildingKind
     {
+        /// <summary>19 Nov night: a tower's tiers above its own, in order (null none); World.TierCount says how many a tower has bought.</summary>
+        [SaveAdded(26)] public TowerTier[] Tiers;
         public string Name;
         public BuildingRole Role;
         public Cost Cost = Cost.Free;

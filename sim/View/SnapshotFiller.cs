@@ -552,6 +552,14 @@ namespace Hollowtide.View
                 s.BuildingRising[bc] = b.Rising;
                 s.BuildingWrecked[bc] = b.Wrecked;
                 s.BuildingStone[bc] = b.Material >= 1;
+                {
+                    var tk = sim.Content.Tables.Buildings[b.Kind];   // 19 Nov night: the tower's tier
+                    int tierN = sim.World.TierCount(b.Id);
+                    var now = sim.World.TierOf(b, tk);
+                    var next = tk.Tiers != null && tierN < tk.Tiers.Length ? tk.Tiers[tierN] : null;
+                    s.BuildingTier[bc] = tierN; s.BuildingTierMax[bc] = tk.Tiers?.Length ?? 0; s.BuildingTierModel[bc] = now?.Model ?? "";
+                    s.BuildingNextRateScale[bc] = next?.RateScale ?? 1f; s.BuildingNextDamageScale[bc] = next?.DamageScale ?? 1f; s.BuildingNextHp[bc] = next?.Hp ?? 0f;
+                }
                 s.BuildingLevel[bc] = b.Material + 1;   // 17 Nov: 1 wood, 2 stone, 3 iron
                 s.BuildingReload[bc] = b.Reload; s.BuildingTarget[bc] = b.TargetId; s.BuildingAmmoFraction[bc] = sim.State.AmmoFraction(b);
                 // What a tower can shoot, an entry per kind of ammo, in feed order.

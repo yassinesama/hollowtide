@@ -391,6 +391,16 @@ namespace Hollowtide.Core
         /// <summary>A wall that is no gate stands between these touching tiles: nothing on a belt passes.</summary>
         bool WallBars(int a, int b) => Grid.EdgeWall(a, b) != 0 && !Grid.EdgeIsGate(a, b);
 
+        /// <summary>19 Nov night (UpgradeTower): the tiers each tower has bought, by building id (none: 0). A table, not a Building field: old saves keep loading.</summary>
+        [SaveAdded(26)] Dictionary<int, int> towerTier;
+        /// <summary>The tiers this building has bought (0 none).</summary>
+        public int TierCount(int buildingId) => towerTier != null && towerTier.TryGetValue(buildingId, out int n) ? n : 0;
+        internal void SetTier(int buildingId, int tier) => (towerTier ??= new Dictionary<int, int>())[buildingId] = tier;
+        /// <summary>The tier a tower stands at (its row's tiers), null below the first.</summary>
+        public TowerTier TierOf(in Building b, BuildingKind k) { int n = TierCount(b.Id); return n > 0 && k.Tiers != null && n <= k.Tiers.Length ? k.Tiers[n - 1] : null; }
+        float TierRate(in Building b, BuildingKind k) => TierOf(b, k)?.RateScale ?? 1f;
+        float TierDamage(in Building b, BuildingKind k) => TierOf(b, k)?.DamageScale ?? 1f;
+
         /// <summary>
         /// 19 Nov night, rules 83 (Yassine: "A belt can't teleport resources. It can't handle more than a certain height ... Just don't go that
         /// way"): what keeps two tiles' belt link apart: a wall, or ground steeper than a ramp between them (a cliff). Belt to belt, a building

@@ -1048,6 +1048,15 @@ namespace Hollowtide.Game
                 bk.AimDensest = J.S(b, "aim") == "densest";
                 bk.VolleyArrows = J.I(b, "volleyArrows", 0);
                 if (b["stoneUpgradeCost"] != null) bk.UpgradeCost = CostOf(t, b["stoneUpgradeCost"]);
+                if (b["tiers"] is JArray tiers && tiers.Count > 0)   // 19 Nov night: the tower's own ladder (UpgradeTower)
+                {
+                    bk.Tiers = new TowerTier[tiers.Count];
+                    for (int ti = 0; ti < tiers.Count; ti++)
+                    {
+                        var tr = (JObject)tiers[ti];
+                        bk.Tiers[ti] = new TowerTier { Name = J.S(tr, "name") ?? ("tier" + (ti + 1)), Model = J.S(tr, "model"), Cost = CostOf(t, tr["price"] ?? tr["cost"]), RateScale = J.F(tr, "rateScale", 1f), DamageScale = J.F(tr, "damageScale", 1f), Hp = J.F(tr, "hp", 0f) };
+                    }
+                }
                 if (b["ironUpgradeCost"] != null) bk.IronUpgradeCost = CostOf(t, b["ironUpgradeCost"]);
                 if (b["levelDamage"] is JArray ld) bk.LevelDamage = ld.ToObject<float[]>();
                 if (b["levelRange"] is JArray lr) bk.LevelRange = lr.ToObject<float[]>();

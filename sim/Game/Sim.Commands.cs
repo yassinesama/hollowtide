@@ -533,6 +533,7 @@ namespace Hollowtide.Game
                 case AttackMove c: return DoGroupOrder(c.Ids, c.Pos, apply, attackMove: true);
                 case AttackTarget c: return DoAttackTarget(c, apply);
                 case UpgradeBuilding c: return DoUpgradeBuilding(c, apply);
+                case UpgradeTower c: return DoUpgradeTower(c, apply);
                 case MoveBuilding c: return DoMoveBuilding(c, apply);
                 case MoveGroup c: return DoMoveGroup(c, apply);
                 case Rebuild c: return DoRebuild(c, apply);
@@ -662,6 +663,37 @@ namespace Hollowtide.Game
             ub.BurnLeft = 0; ub.BurnDps = 0; // stone does not burn: a fire on the wood goes out
             events.Add((int)EventType.BuildingUpgraded, ub.Id, ub.Kind, ub.Material, 0, ub.Pos);
             return Result.Made(ub.Id);
+        }
+
+        /// <summary>
+        /// 19 Nov night (his order: "an upgrade with plank first ... fire faster and a bit harder"): the tower's next tier from its row's "tiers",
+        /// paid from the pile; it keeps its place, turn, ammo, focus and belts. Its rate and damage multipliers apply from the next shot; its full
+        /// health becomes the tier's (the health it lacks stays lacking).
+        /// </summary>
+        Result DoUpgradeTower(UpgradeTower c, bool apply)
+        {
+            if (!World.Buildings.TryResolve(c.Id, out int bs)) return Result.Fail(Reasons.NoTarget);
+            ref Building b = ref World.Buildings.items[bs];
+            var k = Content.Tables.Buildings[b.Kind];
+            if (k.Role != BuildingRole.Tower || k.Tiers == null || k.Tiers.Length == 0) return Result.Fail(Reasons.NotATower);
+            int tierNow = World.TierCount(b.Id);
+            if (tierNow >= k.Tiers.Length) return Result.Fail(Reasons.TopTier);
+            if (b.Wrecked) return Result.Fail("wrecked");
+            if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
+            if (World.Rules >= World.RulesWalkToBuild && !InBuildCircle(b.Pos)) return Result.Fail(FarWhy(b.Pos));   // as a wall's repair: building is the hero's
+            var tier = k.Tiers[tierNow];
+            var price = tier.Cost;
+            if (price != null)
+            {
+                string lack = World.MissingReason(price);
+                if (lack != null) return new Result(false, lack) { Cost = PriceOf(price), Missing = World.MissingOf(price) };
+            }
+            if (!apply) return new Result(true, null) { Cost = price != null ? PriceOf(price) : null, Pays = price != null ? PaysFor(price) : null };
+            if (price != null) World.Pay(price, 1f, b.Id, b.Pos);
+            World.SetTier(b.Id, tierNow + 1);
+            if (tier.Hp > 0) { float lacking = b.MaxHp - b.Hp; b.MaxHp = tier.Hp; b.Hp = Math.Max(1f, b.MaxHp - lacking); }
+            events.Add((int)EventType.TowerUpgraded, b.Id, b.Kind, tierNow + 1, 0, b.Pos);
+            return Result.Made(b.Id);
         }
 
         Result DoMoveBuilding(MoveBuilding c, bool apply)

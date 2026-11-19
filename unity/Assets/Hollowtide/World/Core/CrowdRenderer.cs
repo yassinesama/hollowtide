@@ -656,7 +656,10 @@ namespace Hollowtide.World
                 }
                 if (!view.Contains(new Vector2(d.X, d.Y)) || (HideInFog && !FogRenderer.Revealed(cur, d.X, d.Y))) continue;
                 int frame = Mathf.Min(Frames - 1, (int)(age * fps));
-                var m = Matrix4x4.TRS(WorldKit.ToWorld(d.X, d.Y, look.Lift) + Vector3.down * sink, WorldKit.Facing(d.Face), Vector3.one * look.Scale);
+                // 19 Nov (design: bodies as flattened skeletons, not upright last frames): once its death has played, a battlefield body
+                // settles flat over 0.4 s (its height squashed to a quarter), a heap of bones on the ground.
+                float flat = Battlefield && !UseUnits ? Mathf.Clamp01((age - playTime) / 0.4f) : 0f;
+                var m = Matrix4x4.TRS(WorldKit.ToWorld(d.X, d.Y, look.Lift * (1f - flat)) + Vector3.down * sink, WorldKit.Facing(d.Face), new Vector3(look.Scale, look.Scale * (1f - 0.75f * flat), look.Scale));
                 if (vat && look.VatMesh != null) vatBatches[d.Kind].Add(m, 2 * Frames + frame, Color.white);
                 else batches[((d.Kind * States + 2) * Frames + frame) * Tints].Add(m);
             }

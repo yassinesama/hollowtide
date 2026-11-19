@@ -78,6 +78,8 @@ namespace Hollowtide.World
         readonly Vector3[] stuckAt = new Vector3[StuckMax];
         readonly float[] stuckBorn = new float[StuckMax];
         readonly Quaternion[] stuckTurn = new Quaternion[StuckMax];
+        readonly Vector3[] stuckDir = new Vector3[StuckMax];
+        ProjectileRenderer.Look stuckLook; float stuckLength;
         int stuckNext;
         InstancedBatch stuckBatch;
         // Dawn: the night's arrows and bodies go (a short sink), so the morning shows a clean field.
@@ -95,15 +97,22 @@ namespace Hollowtide.World
             int i = stuckNext++ % StuckMax;
             stuckAt[i] = WorldKit.ToWorld(x + Random.Range(-0.3f, 0.3f), y + Random.Range(-0.3f, 0.3f), 0.25f);
             stuckBorn[i] = Time.time;
-            stuckTurn[i] = Quaternion.Euler(Random.Range(55f, 75f), Random.Range(0f, 360f), 0);
+            // Tip into the ground at a slant, fletching up: the flight's own direction turned down 35 to 55 degrees, any way round.
+            float yaw = Random.Range(0f, 360f) * Mathf.Deg2Rad, dip = Random.Range(35f, 55f) * Mathf.Deg2Rad;
+            stuckDir[i] = new Vector3(Mathf.Cos(yaw) * Mathf.Cos(dip), -Mathf.Sin(dip), Mathf.Sin(yaw) * Mathf.Cos(dip));
+            stuckAt[i] = WorldKit.ToWorld(x + Random.Range(-0.3f, 0.3f), y + Random.Range(-0.3f, 0.3f));
         }
         void ShowStuck()
         {
             if (stuckBatch == null)
             {
-                var mesh = MeshOf("Props/arrow");
-                if (mesh == null) return;
-                stuckBatch = new InstancedBatch(mesh, WorldKit.Toon(new Color(0.85f, 0.7f, 0.45f), null, 2f), false);
+                // 19 Nov (design: the stuck arrows read as scattered logs): the arrow in flight's own model, material, scale and turn.
+                var names = runner.Sim.ProjectileNames;
+                for (int k = 0; k < names.Count && k < shots.Looks.Count; k++) if (names[k] == "arrow") stuckLook = shots.Looks[k];
+                if (stuckLook == null || stuckLook.Mesh == null) return;
+                var b = stuckLook.Mesh.bounds.size;
+                stuckLength = Mathf.Max(b.x * stuckLook.Scale.x, b.y * stuckLook.Scale.y, b.z * stuckLook.Scale.z);
+                stuckBatch = new InstancedBatch(stuckLook.Mesh, stuckLook.Material, false);
             }
             stuckBatch.Clear();
             float now = Time.time;
@@ -119,7 +128,9 @@ namespace Hollowtide.World
                     if (f >= 1f) { stuckBorn[i] = 0f; continue; }
                     sink = 0.6f * f;
                 }
-                stuckBatch.Add(Matrix4x4.TRS(stuckAt[i] + Vector3.down * sink, stuckTurn[i], Vector3.one * 1.4f));
+                // The model's tip is its origin (feel's missiles): a third of its length goes in along its slant.
+                var at = stuckAt[i] + stuckDir[i] * (stuckLength / 3f) + Vector3.down * sink;
+                stuckBatch.Add(Matrix4x4.TRS(at, Quaternion.LookRotation(stuckDir[i]) * stuckLook.Turn, stuckLook.Scale));
                 StuckShown++;
             }
             stuckBatch.Draw();

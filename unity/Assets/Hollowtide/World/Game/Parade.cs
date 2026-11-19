@@ -964,7 +964,8 @@ namespace Hollowtide.World
             // ui (059f8ef7's frame): no gold ring, guide arrow or selection ring: ui's marks stop with its HUD, the guide and the hero's ring here.
             WorldGame.CleanShot = true; HeroLook.RingOn = () => false;
             var hudUi = Object.FindFirstObjectByType<HollowtideUI>(); if (hudUi != null) hudUi.enabled = false;
-            yield return new WaitForSeconds(3f);
+            yield return new WaitForSeconds(9f);   // 12:29 run: 3 s after dusk the light still read as day
+            Debug.Log($"parade {scene}: phase {Cur.Phase}, light {RenderSettings.ambientLight}");
             rig.Yaw = 20f; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY - 6f), 46f);
             for (int f = 0; f < 40; f++) yield return null;
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "menu_backdrop.png"));

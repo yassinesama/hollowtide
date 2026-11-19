@@ -5143,9 +5143,10 @@ namespace Hollowtide.World
                 {
                     float y = RowY(r), cx = hx - 14f + 14f * k;
                     string why = null;
-                    ui.Send(new PlaceWall { kind = "gate", from = new Vector2(cx, y), to = new Vector2(cx + widths[k], y) }, a => why = a.ok ? "ok" : a.reason);
+                    bool rightToLeft = rows[r].Item1 == "reinforced";   // his 23:06 drag (sim rules 47: laid whole either way)
+                    ui.Send(new PlaceWall { kind = "gate", from = new Vector2(rightToLeft ? cx + widths[k] : cx, y), to = new Vector2(rightToLeft ? cx : cx + widths[k], y) }, a => why = a.ok ? "ok" : a.reason);
                     yield return WaitFor(() => why != null, 5f);
-                    Debug.Log($"parade {scene}: gate {widths[k]} wide into the {rows[r].Item1} row: {why}");
+                    Debug.Log($"parade {scene}: gate {widths[k]} wide into the {rows[r].Item1} row{(rightToLeft ? ", dragged right to left" : "")}: {why}");
                 }
             yield return new WaitForSeconds(4f);
             for (int round = 0; round < 3; round++)

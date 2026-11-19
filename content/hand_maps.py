@@ -802,22 +802,19 @@ def read_design(path, rift_ids):
 # 16 Nov (Yassine: "up to the first winter. After winter, it grows by itself"): after the last hand made night, each night
 # repeats the last one per rift with counts times countGrowth and enemy strength times strengthGrowth, compounding, and
 # every bossEveryNights nights the next boss of bossPool on its rift, its hp times bossHpGrowth each time it comes back.
-# The numbers live in the page's file ("growth"), where he tunes them; these are the defaults when it has none.
-ABBEY_GROWTH = {"countGrowth": 1.2, "strengthGrowth": 1.1, "bossEveryNights": 2, "bossHpGrowth": 1.25,
-                "bossPool": [{"enemy": "rift_ox", "rift": "rift_b"}, {"enemy": "ember_drake", "rift": "rift_a"}]}
-
-
-ABBEY_MOONS = {"full": [4, 8], "blood": [12], "fullEvery": 4, "bloodEvery": 12}
+# The numbers live only in the page's file, content/maps/abbey-waves-design.json: "growth" (countGrowth, strengthGrowth, bossEveryNights,
+# bossHpGrowth, bossPool) and "moons" (full, blood, fullEvery, bloodEvery; the sim's own key, the full moon nights his monsters come
+# enraged). 19 Nov (one source rule): no copy here, a missing block is an error.
 
 
 def abbey_moons():
     with open(ABBEY_DESIGN_FILE) as f:
-        return dict(ABBEY_MOONS, **json.load(f).get("moons", {}))
+        return json.load(f)["moons"]
 
 
 def abbey_growth():
     with open(ABBEY_DESIGN_FILE) as f:
-        return dict(ABBEY_GROWTH, **json.load(f).get("growth", {}))
+        return json.load(f)["growth"]
 
 
 def abbey_cliffs():

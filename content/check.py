@@ -1065,6 +1065,26 @@ def check_view(folder, label, walk_maps):
     for gr in bar.get("groups", []):
         if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "unity", "Assets", "Hollowtide", "UI", "Resources", "Icons", gr.get("icon", "") + ".png")):
             errors.append(f"bar.json: group {gr['id']} icon {gr.get('icon')}.png is missing")
+    # 19 Nov (design: every monster a map sends is complete): its Book line (displayName, plural, what, special), an advice line with
+    # its counter (advice.json "first_seen" with its id), and its icon, Icons/Enemies/<id>.png. cast.json lists what the maps send.
+    icons = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "unity", "Assets", "Hollowtide", "UI", "Resources", "Icons")
+    advice = load(folder, "advice.json")["advice"]
+    advised = {a.get("enemy") for a in advice if a.get("enemy")}   # first_seen rows, and the sim's own first_bats, first_ox, dragon_coming naming theirs
+    for a in advice:
+        if not os.path.exists(os.path.join(icons, a.get("icon", "") + ".png")):
+            errors.append(f"advice.json: {a['id']} icon {a.get('icon')}.png is missing")
+    for kind, maps in load(folder, "cast.json").items():
+        if kind.startswith("_") or not maps or kind not in enemies:
+            continue
+        e = enemies[kind]
+        for field in ("displayName", "plural", "what", "special"):
+            if not str(e.get(field, "")).strip():
+                errors.append(f"{kind}: sent by {', '.join(maps)} but its Book line has no {field}")
+        if kind not in advised:
+            errors.append(f"{kind}: sent by {', '.join(maps)} but has no advice line (advice.json, when first_seen, enemy {kind})")
+        if not os.path.exists(os.path.join(icons, "Enemies", kind + ".png")):
+            errors.append(f"{kind}: sent by {', '.join(maps)} but has no icon Enemies/{kind}.png")
+
     all_rows = dict(rows)
     all_rows.update(buildings["walls"])
     for bname, b in all_rows.items():

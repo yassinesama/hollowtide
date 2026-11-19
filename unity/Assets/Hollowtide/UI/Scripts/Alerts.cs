@@ -78,7 +78,7 @@ namespace Hollowtide.UI
             if (AlertPlan.IsBoss(kind))
             {
                 var bk = BossKind(s, at);
-                return AlertPlan.Boss(ContentData.AlertLine(kind) ?? ContentData.AlertLine("boss_coming"), bk != null ? Catalog.EnemyName(bk) : null);
+                return AlertPlan.Boss(ContentData.AlertLine(kind) ?? ContentData.AlertLine("boss_coming"), bk != null ? BossName(bk) : null);
             }
             if (kind == "air") return AlertPlan.Air(ContentData.AlertLine("air"));
             // Any later alert with a line in content's words.json "alerts" shows it (19 Nov: "blood_moon": "Blood moon tonight").
@@ -117,8 +117,11 @@ namespace Hollowtide.UI
         {
             var bk = Game != null ? Game.BossComing : null;
             if (string.IsNullOrEmpty(bk)) return null;
-            return AlertPlan.Boss(ContentData.AlertLine("boss_coming"), Catalog.EnemyName(bk));
+            return AlertPlan.Boss(ContentData.AlertLine("boss_coming"), BossName(bk));
         }
+
+        // One boss, so its one name (content's displayName, "Bone hound"), not the plural the wave lists use.
+        string BossName(string kind) => MiniJson.Str(ContentData.Enemy(kind), "displayName") ?? Catalog.EnemyName(kind);
         public string WaveBossLine => BossLine();   // shots
     }
 

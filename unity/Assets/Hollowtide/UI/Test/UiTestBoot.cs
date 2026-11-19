@@ -1949,7 +1949,7 @@ namespace Hollowtide.UI.Test
                     string coming = ui.AlertWords, waveLine = ui.WaveBossLine;
                     Debug.Log("ui shot: boss coming '" + coming + "', wave '" + waveLine + "'");
                     yield return Shot(dir, "ui-10a3-boss-coming.png");
-                    string name = ui.Catalog.EnemyName(bossKind);
+                    string name = MiniJson.Str(ContentData.Enemy(bossKind), "displayName") ?? ui.Catalog.EnemyName(bossKind);
                     if (!coming.Contains(name + " is coming")) bossWrong.Append("ui-10a3 boss alert: chip reads '" + coming + "'\n");
                     if (waveLine == null || !waveLine.Contains(name)) bossWrong.Append("ui-10a3 boss alert: wave panel reads '" + waveLine + "'\n");
                     game.BossHere = true;

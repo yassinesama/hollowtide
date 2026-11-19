@@ -39,11 +39,13 @@ namespace Hollowtide.Core
             if (RampRise[r] >= 1f || (RampUpX[r] == 0 && RampUpY[r] == 0)) return false;   // the top, on the plateau, or a short ramp: no sides
             float dx = o % Width - r % Width, dy = o / Width - r / Width;
             float along = Math.Abs(dx * RampUpX[r] + dy * RampUpY[r]) / (float)Math.Sqrt(dx * dx + dy * dy);
-            return along < 0.7f;
+            return along < (RampAxisStrict ? 0.75f : 0.7f);   // rules 84: a diagonal step (0.707) onto the slope is over its side, a wall
         }
 
         /// <summary>16 Nov, rules 20: the slope's sides are walls too (see CliffBetween). World keeps it in step with its Rules.</summary>
         [SaveAdded(8)] public bool RampAxisOnly;
+        /// <summary>19 Nov night, rules 84: onto or off a slope straight along its axis only (a diagonal step from its side is a wall too). World keeps it in step with its Rules.</summary>
+        [SaveAdded(26)] public bool RampAxisStrict;
 
         /// <summary>
         /// 16 Nov, rules level 15 (his case 15: runners up the cliff beside the ramp): a step changes level only from a ramp cell to a ramp cell. Before,
@@ -210,7 +212,15 @@ namespace Hollowtide.Core
         public void MarkRamp(Vec2 a, Vec2 b, Vec2[] polygon) => MarkRamp(a, b, polygon, RampRunMetres);
 
         /// <summary>The same with the slope's own length (16 Nov: the map's plateau "slope", foot to top; the abbey's is 5 m).</summary>
-        public void MarkRamp(Vec2 a, Vec2 b, Vec2[] polygon, float run)
+        public void MarkRamp(Vec2 a, Vec2 b, Vec2[] polygon, float run) => MarkRamp(a, b, polygon, run, false);
+
+        /// <summary>
+        /// 19 Nov night, rules 84 (Yassine: "why isn't it plane anymore? the path of the monsters is curved somehow"): footprintOnly marks a
+        /// slope ramp on its own footprint only: the cells from the foot line (rise 0) to the top line (rise 1) across the segment's width, and
+        /// the one plateau row along the top line (rise 1, the plateau's own height) that the slope's top steps onto. No band round the segment,
+        /// nothing past its ends: open ground and roads next to a ramp stay flat.
+        /// </summary>
+        public void MarkRamp(Vec2 a, Vec2 b, Vec2[] polygon, float run, bool footprintOnly)
         {
             if (run <= 0) run = RampRunMetres;
             var ab = b - a;
@@ -228,6 +238,7 @@ namespace Hollowtide.Core
                     bool near = Vec2.Dist(c, a + ab * t) <= 1.5f;
                     float into = (c.x - a.x) * n.x + (c.y - a.y) * n.y;           // metres into the plateau, negative out on the low side
                     bool slope = polygon != null && raw >= 0 && raw <= 1 && into < 0 && -into <= run;
+                    if (footprintOnly && polygon != null) near = raw >= 0 && raw <= 1 && into >= 0 && into < CellSize;   // the top row only
                     if (!near && !slope) continue;
                     ramp[cell] = true;
                     if (polygon == null) continue;
@@ -580,6 +591,7 @@ namespace Hollowtide.Core
                         int nx = x + DX[d], ny = y + DY[d];
                         if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
                         if (grid.level[ny * w + nx] != lv) edge = true;
+                        else if (grid.RampAxisStrict && grid.ramp[ny * w + nx] != grid.ramp[c]) edge = true;   // rules 84: a slope's side is a wall on one level
                     }
                 }
                 levelEdge[c] = edge;

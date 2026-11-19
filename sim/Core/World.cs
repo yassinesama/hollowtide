@@ -431,6 +431,8 @@ namespace Hollowtide.Core
             if (Grid.RampBothEnds != rampBoth) { Grid.RampBothEnds = rampBoth; flowDirty = true; structureVersion++; }
             bool rampAxis = Rules >= RulesFloorWalls;
             if (Grid.RampAxisOnly != rampAxis) { Grid.RampAxisOnly = rampAxis; flowDirty = true; structureVersion++; }
+            bool rampStrict = Rules >= RulesRampFootprint;
+            if (Grid.RampAxisStrict != rampStrict) { Grid.RampAxisStrict = rampStrict; flowDirty = true; structureVersion++; }
             if (Tick % SimTime.TicksPerSecond == 0) CheckBlockingUnits();
             if (clearedNodes.Count > 0) SayClearedNodes(events);
             if (siteCount > 0) StepSites(events);

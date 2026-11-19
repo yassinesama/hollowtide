@@ -774,7 +774,26 @@ namespace Hollowtide.Core
                     var dir = UnitDirection(pos, order, d);
                     // Walls (not gates) and open water stop our own people: never step into one from outside it.
                     int here = Grid.CellOf(pos), there = Grid.CellOf(pos.x + dir.x * step, pos.y + dir.y * step);
-                    if (there != here && (StopsUnits(there) || Grid.CliffBetween(here, there) || Grid.WallStopsUnits(here, there))) { u.state[s] = (byte)UnitState.Idle; u.idle[s] = IdleReason.NoPath; continue; }
+                    if (there != here && (StopsUnits(there) || Grid.CliffBetween(here, there) || Grid.WallStopsUnits(here, there)))
+                    {
+                        // 19 Nov night, rules 84: a step that cuts a corner into what stops it slides along whichever side is open instead (on a slope's
+                        // top row beside the plateau's cliff, the step north is open while the corner is a cliff).
+                        if (Rules >= RulesRampFootprint && DiagonalCorner(here, there, out int c1, out int c2))
+                        {
+                            bool open1 = !StopsUnits(c1) && !Grid.CliffBetween(here, c1) && !Grid.WallStopsUnits(here, c1);
+                            bool open2 = !StopsUnits(c2) && !Grid.CliffBetween(here, c2) && !Grid.WallStopsUnits(here, c2);
+                            int hx = here % Grid.Width;
+                            if (open1 || open2)
+                            {
+                                // c1/c2: the side cells; move only along the axis that leads into the open one
+                                int open = open1 ? c1 : c2;
+                                if (open % Grid.Width != hx) u.x[s] = F32.MulAdd(dir.x, step, u.x[s]); else u.y[s] = F32.MulAdd(dir.y, step, u.y[s]);
+                                u.state[s] = (byte)UnitState.Walking;
+                                continue;
+                            }
+                        }
+                        u.state[s] = (byte)UnitState.Idle; u.idle[s] = IdleReason.NoPath; continue;
+                    }
                     if (DiagonalCorner(here, there, out int side1, out int side2) && !StopsUnits(here)
                         && (StopsUnits(side1) || StopsUnits(side2) || Grid.CliffBetween(here, side1) || Grid.CliffBetween(here, side2)))
                     {

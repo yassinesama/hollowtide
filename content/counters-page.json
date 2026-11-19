@@ -26,6 +26,7 @@
    "volley_tower+wood",
    "volley_tower+stone_arrow",
    "volley_tower+arrow_bundle",
+   "volley_tower+iron_arrow",
    "unit:knight",
    "unit:pyromancer",
    "hero:sword"
@@ -121,10 +122,12 @@
    "ballista_mast+stone_arrow",
    "ballista_mast+arrow_bundle",
    "ballista_mast+iron",
+   "ballista_mast+iron_arrow",
    "ballista_mast+wood",
    "arrow_tower+arrow_bundle",
    "volley_tower+stone_arrow",
-   "volley_tower+arrow_bundle"
+   "volley_tower+arrow_bundle",
+   "volley_tower+iron_arrow"
   ],
   "measuredFights": {
    "arrow_tower+stone_arrow": "measured: killed it in 75.6 s, 75 shots",
@@ -241,6 +244,7 @@
    "volley_tower+wood",
    "volley_tower+stone_arrow",
    "volley_tower+arrow_bundle",
+   "volley_tower+iron_arrow",
    "unit:knight",
    "unit:pyromancer",
    "hero:sword"
@@ -317,10 +321,12 @@
    "ballista_mast+stone_arrow",
    "ballista_mast+arrow_bundle",
    "ballista_mast+iron",
+   "ballista_mast+iron_arrow",
    "ballista_mast+wood",
    "arrow_tower+arrow_bundle",
    "volley_tower+stone_arrow",
-   "volley_tower+arrow_bundle"
+   "volley_tower+arrow_bundle",
+   "volley_tower+iron_arrow"
   ],
   "measuredFights": {
    "hero:sword": "measured: 1 of 10 in 120 s, 20 shots",
@@ -348,6 +354,7 @@
    "ballista_mast+stone_arrow",
    "ballista_mast+arrow_bundle",
    "ballista_mast+iron",
+   "ballista_mast+iron_arrow",
    "ballista_mast+wood",
    "hero:sword",
    "hero:bow",
@@ -356,6 +363,7 @@
    "unit:archer",
    "arrow_tower+stone_arrow",
    "arrow_tower+arrow_bundle",
+   "volley_tower+iron_arrow",
    "volley_tower+stone_arrow",
    "volley_tower+arrow_bundle",
    "arrow_tower+arrow",

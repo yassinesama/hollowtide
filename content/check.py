@@ -1428,10 +1428,18 @@ def check_view(folder, label, walk_maps):
             eats = ", ".join(f"{60 * f['shotsPerSecond'] / f.get('shotsPerItem', 1):g} {k}" for k, f in t["feeds"].items())
             print(f"  {tname} at full fire eats {eats}")
 
-    # 18 Nov (Yassine's volley tower refused his bundles): every tower that takes stone arrows takes arrow bundles too.
+    # 19 Nov (Yassine, the second time a tower refused arrows he made: "All turrets should take all types of arrows"): a tower
+    # that shoots any arrow item takes every arrow item the player can make (an item named ...arrow or ...arrow_bundle, not
+    # retired, that some recipe makes), so a new arrow or a new arrow tower can never miss one. The plain "arrow" has no maker
+    # since 4 Nov (audit's known leftover), so it is not asked of towers.
+    made = {out for b in buildings.values() if isinstance(b, dict) for r in b.get("recipes", []) or [] for out in r.get("out", {})}
+    arrow_items = sorted(k for k, v in items.items() if isinstance(v, dict) and not v.get("retired") and "arrow" in k.split("_") and k in made)
     for tname, t in buildings.items():
-        if isinstance(t, dict) and t.get("kind") == "tower" and "stone_arrow" in t.get("feeds", {}) and "arrow_bundle" not in t["feeds"]:
-            errors.append(f"{tname}: takes stone arrows but not arrow bundles")
+        feeds = t.get("feeds", {}) if isinstance(t, dict) and t.get("kind") == "tower" else {}
+        if any(k in feeds for k in arrow_items):
+            missing = [k for k in arrow_items if k not in feeds]
+            if missing:
+                errors.append(f"{tname}: shoots arrows but has no feed for {', '.join(missing)} (every arrow tower takes every arrow item)")
 
     # One arrow maker feeds one arrow tower at full fire, for every kind of arrow it makes (one maker per tower).
     # Not at ring 0, on purpose: there one maker feeds two towers through a belt fork, which is the lesson the fork is

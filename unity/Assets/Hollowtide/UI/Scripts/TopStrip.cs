@@ -656,6 +656,11 @@ namespace Hollowtide.UI
             bool held = c.dayHeld || s.dayOnly || (QuestLog.FirstDay(s.tutorial) && c.day <= 1 && c.phase == UiPhase.Day);   // the Range: no day clock
             if (held) timeLeft.text = "";
             if (phaseBarBack.gameObject.activeSelf == held) phaseBarBack.gameObject.SetActive(!held);
+            // The Range (19 Nov, design): the strip slims to the map's name and the speed buttons.
+            bool range = s.rangeMap;
+            foreach (var g in new Component[] { phase, timeLeft, phaseBarBack, seasonIcon, seasonText, pileRow, fireText, rateLine })
+                if (g != null && g.gameObject.activeSelf == range) g.gameObject.SetActive(!range);
+            if (range) { day.text = string.IsNullOrEmpty(s.mapName) ? "The Range" : s.mapName; FitDay(); if (nightBox.gameObject.activeSelf) nightBox.gameObject.SetActive(false); }
             mapText.text = string.IsNullOrEmpty(s.mapName) ? "" : s.mapName;
             bool tipOn = (mapTipWanted || MapTipForced) && mapText.text.Length > 0;
             if (tipOn) mapTip.rectTransform.sizeDelta = new Vector2(Mathf.Max(80f, mapText.preferredWidth + 16f), 24f);

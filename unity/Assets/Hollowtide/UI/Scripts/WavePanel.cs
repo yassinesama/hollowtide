@@ -101,7 +101,7 @@ namespace Hollowtide.UI
         public void Refresh(UiState s, float top, List<(string kind, int count)> tonight, string tonightSides, List<int> tonightRifts, string phaseNews = null)
         {
             last = s;
-            bool playing = s.result == UiRunResult.Playing && s.endlessPerMinute <= 0f;
+            bool playing = s.result == UiRunResult.Playing && s.endlessPerMinute <= 0f && !s.rangeMap;   // no wave panel on the Range
             bool night = s.clock.phase == UiPhase.Night;
             bool dayAttack = !night && NightLeftPlan.DayShows(s.dayAttackLeft, s.toCome);
             var m = WavePlan.Of(playing, s.tutorial.active, night, dayAttack, tonight != null && tonight.Count > 0);

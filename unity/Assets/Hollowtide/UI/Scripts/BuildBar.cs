@@ -495,6 +495,8 @@ namespace Hollowtide.UI
 
         public static string Missing(BarRow row, UiState state, UiCatalog catalog, out int shortBy)
         {
+            shortBy = 0;
+            if (state != null && state.endlessPile) return null;   // an endless pile (the Range) is never short (19 Nov)
             if (!row.costIsPerMetre && SimBill != null)
             {
                 var b = SimBill(row.kind);

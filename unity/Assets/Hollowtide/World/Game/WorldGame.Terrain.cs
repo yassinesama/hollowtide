@@ -37,7 +37,7 @@ namespace Hollowtide.World
         void BuildMountains(MapView map)
         {
             mountainMats.Clear(); mountainSeason = -1; rockFog = -1;
-            rocks.Clear(); rockBatches.Clear();
+            rocks.Clear(); rockBatches.Clear(); PartialRockCells = 0;
             tall.Clear(); tallFog = -1; treeTints.Clear(); treeBase.Clear(); treeAutumnShown = -1f;
             if (map.GridCell <= 0f) return;
             var mat = WorldKit.Toon(RockGrey, hexTex, 3f);
@@ -96,18 +96,20 @@ namespace Hollowtide.World
             for (int y = 0; y < h; y += step)
                 for (int x = 0; x < w; x += step)
                 {
+                    // 19 Nov (Yassine: "I also don't like the small rocks ... around the mountain. Just take them off and make extra space"):
+                    // a block only partly rock gets no small rocks any more; content opens those cells as ground (PartialRockCells).
                     if (!BlockRock(x, y))
                     {
                         for (int yy = y; yy < y + step; yy++)
                             for (int xx = x; xx < x + step; xx++)
-                                if (IsRock(xx, yy)) Lay(2, c, map.GridOriginX + (xx + 0.5f) * c, map.GridOriginY + (yy + 0.5f) * c, Quaternion.Euler(0, rng.Next(4) * 90f, 0));
+                                if (IsRock(xx, yy)) PartialRockCells++;
                         continue;
                     }
                     bool inner = BlockRock(x - step, y) && BlockRock(x + step, y) && BlockRock(x, y - step) && BlockRock(x, y + step);
                     // Depth in old 2 m tiles, so the ridges climb as they did.
                     int deep = Mathf.Min(depth[y * w + x] == int.MaxValue ? 8 : Mathf.RoundToInt(depth[y * w + x] * c / OldTile), 8);
                     var turn = Quaternion.Euler(0, rng.Next(4) * 90f, 0);
-                    int look = inner ? (rng.NextDouble() < 0.5 ? 0 : 1) : 2;
+                    int look = rng.NextDouble() < 0.5 ? 0 : 1;   // 19 Nov: the edge blocks are mountain too, no ring of small boulders
                     float px = map.GridOriginX + x * c + bc / 2f, py = map.GridOriginY + y * c + bc / 2f;
                     Lay(look, bc, px, py, turn);
                     var at = WorldKit.ToWorld(px, py);
@@ -128,7 +130,7 @@ namespace Hollowtide.World
             // every rock cell at the edge (an open cell beside it) inside a whole block gets its own small rock as well, so the drawn
             // rock reaches exactly as far as the cells nobody walks. The rules and his saves are untouched.
             int edgeRocks = 0;
-            for (int y = 0; y < h; y++)
+            for (int y = 0; y < h && SmallEdgeRocks; y++)
                 for (int x = 0; x < w; x++)
                 {
                     if (!IsRock(x, y)) continue;
@@ -141,7 +143,7 @@ namespace Hollowtide.World
                     Lay(2, c, map.GridOriginX + (x + 0.5f) * c, map.GridOriginY + (y + 0.5f) * c, Quaternion.Euler(0, rng.Next(4) * 90f, 0));
                     edgeRocks++;
                 }
-            Debug.Log($"rocks: {rocks.Count} laid, {edgeRocks} of them edge rocks so the drawn rock covers every rock cell");
+            Debug.Log($"rocks: {rocks.Count} laid, {edgeRocks} small edge rocks, {PartialRockCells} rock cells in partial blocks left undrawn (for content to open)");
             BuildRockTops(map);
         }
 
@@ -279,10 +281,12 @@ namespace Hollowtide.World
 
         // 19 Nov (design, from the abbey's new raised ground: its edge drawn as square steps, tile by tile): a small rock at the foot of
         // every outer corner of a raised ground's rim (not on a ramp), so the staircase breaks up; cells and heights unchanged.
-        public static int CornerRocks;
+        public static int CornerRocks, PartialRockCells;
+        public static bool SmallEdgeRocks = false, CornerRocksOn = false;   // 19 Nov (Yassine): off, the small rocks are gone
         void AddCornerRocks()
         {
             CornerRocks = 0;
+            if (!CornerRocksOn) return;
             if (rockBatches.Count < 3) return;
             var rng = new System.Random(11);
             int look = 2;   // rock_single_D

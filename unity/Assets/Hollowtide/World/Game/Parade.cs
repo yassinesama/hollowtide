@@ -5774,19 +5774,31 @@ namespace Hollowtide.World
             Spawn("shield_husk", hx, hy - 24f, 1, 1f);
             Spawn("runner", hx + 1.5f, hy - 25f, 8, 1f);
             yield return WaitFor(() => WorldGame.Current.GiantsDrawn > 0, 5f);
+            int huskKind = -1; { var names = runner.Sim.EnemyNames; for (int i = 0; i < names.Count; i++) if (names[i] == "shield_husk") huskKind = i; }
+            // design: compare pose by pose with feel's sheet; the camera on the giant, from its side, near enough to see its hands.
+            IEnumerator Frame()
+            {
+                var en = Cur.Enemies;
+                for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Kind[i] == huskKind) { if (rig != null) { rig.Yaw = 70f; rig.Jump(WorldKit.ToWorld(en.X[i], en.Y[i], 1.8f), 11f); } break; }
+                for (int f = 0; f < 3; f++) yield return null;
+            }
             yield return new WaitForSeconds(2f);
+            yield return Frame();
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-giant-walking-by-day.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return WaitFor(() => WorldGame.GiantRaises > raises0, 20f);
             yield return new WaitForSeconds(1.2f);
+            yield return Frame();
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-shield-raised-dome-up.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return WaitFor(() => WorldGame.GiantSmashes > smashes0, 30f);
             yield return new WaitForSeconds(0.04f);
+            yield return Frame();
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-club-lands-on-the-wall.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             Send(new DebugSetPhase { phase = "Night" }, "night");
             yield return new WaitForSeconds(3f);
+            yield return Frame();
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-at-night.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             Check("the bone giant walks, raises its shield under the dome and smashes the wall", wallWhy == "ok" && WorldGame.Current.GiantsDrawn > 0 && WorldGame.GiantRaises > raises0 && WorldGame.GiantSmashes > smashes0,

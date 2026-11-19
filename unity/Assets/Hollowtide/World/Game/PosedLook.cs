@@ -93,7 +93,9 @@ namespace Hollowtide.World
                         if (op == "move") { var v = (JArray)m[1]; step = Matrix4x4.Translate(new Vector3((mirrored ? -1f : 1f) * (float)v[0], (float)v[1], (float)v[2])); joint = step.MultiplyPoint3x4(joint); }
                         else
                         {
-                            float deg = (float)m[1] * (mirrored && op != "rx" ? -1f : 1f);
+                            // Blender turns counterclockwise (right-handed), Unity's AngleAxis clockwise (left-handed): the same number turns
+                            // the other way here, so every turn is negated (03:19 run: the giant's raised shield lay flat across its chest).
+                            float deg = -(float)m[1] * (mirrored && op != "rx" ? -1f : 1f);
                             var axis = op == "rx" ? Vector3.right : op == "ry" ? Vector3.up : Vector3.forward;
                             step = Matrix4x4.Translate(joint) * Matrix4x4.Rotate(Quaternion.AngleAxis(deg, axis)) * Matrix4x4.Translate(-joint);
                         }

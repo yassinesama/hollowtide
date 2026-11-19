@@ -1269,7 +1269,7 @@
         {
           "id": "ballista",
           "icon": "Buildings/ballista_mast",
-          "text": "Bats fly over walls. Build a ballista mast: the tower made for flyers.",
+          "text": "Bats fly over walls. Build a ballista mast: it hits air and ground and pierces shield domes.",
           "pass": {
             "trigger": "buildingPlaced",
             "kind": "ballista_mast"

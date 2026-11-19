@@ -93,6 +93,7 @@ namespace Hollowtide.World
                 "idle" => IdleWords(),
                 "units" => UnitHands(),
                 "guided" => Guided(),
+                "gatestep" => GateStepScene(),
                 "play" => PlayFromMenu(),
                 "replay" => ReplayScene(),
                 "nightframe" => NightFrame(),
@@ -728,6 +729,39 @@ namespace Hollowtide.World
             yield return WaitFor(() => answered, 3f);
             Check("guided free", reason != "guided_spot", $"a lumber camp at trees of his choosing: {reason ?? "no answer"} (anything but guided_spot)");
             if (Cur.TutLookAt != 0) Check("guided arrow", GuideMarks.ArrowOn == Cur.TutLookAt, $"arrow on {GuideMarks.ArrowOn}, the step looks at {Cur.TutLookAt}");
+        }
+
+        // 19 Nov night (design: the guided gate step stuck, ui took the gate off the bar): guided-wood jumped to its "gate" step (sim
+        // d0cffcd9 DebugTutorialStep), a palisade laid, Make gate pressed on one of its pieces through the card's command, and the step
+        // must complete (the tutorial moves past it), or this fails.
+        IEnumerator GateStepScene()
+        {
+            bool started = false;
+            ui.StartGame("guided:", () => started = true);
+            yield return WaitFor(() => started, 10f);
+            yield return WaitFor(() => WorldGame.Current != null && Cur != null && Cur.TutActive, 10f);
+            if (Cur == null || !Cur.TutActive) { Check("the guided gate step completes", false, "SETUP FAILED: no guided game started"); yield break; }
+            string jumped = null;
+            runner.Send(new Hollowtide.Game.DebugTutorialStep("gate"), (ok, reason) => jumped = ok ? "ok" : reason);
+            yield return WaitFor(() => jumped != null, 5f);
+            yield return new WaitForSeconds(0.5f);
+            int gateStep = Cur.TutStep;
+            Debug.Log($"parade {scene}: jump to the gate step: {jumped ?? "no answer"}, now step {Cur.TutStep} of {Cur.TutSteps}");
+            foreach (var item in new[] { "wood", "plank", "stone" }) Send(new DebugGive { item = item, count = 400 }, "give");
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            string wallWhy = null;
+            ui.Send(new PlaceWall { kind = "palisade", from = new Vector2(hx + 6f, hy - 4f), to = new Vector2(hx + 6f, hy + 4f) }, r => wallWhy = r.ok ? "ok" : r.reason);
+            yield return WaitFor(() => wallWhy != null, 5f);
+            yield return new WaitForSeconds(3f);
+            int piece = 0;
+            foreach (var w in ui.State.walls) if (w.kind == "palisade" && Mathf.Abs(w.from.x - (hx + 6f)) < 0.1f && Mathf.Abs((w.from.y + w.to.y) * 0.5f - hy) < 0.6f) piece = w.id;
+            string gateWhy = piece == 0 ? "no palisade piece found" : null;
+            if (piece != 0) ui.Send(new MakeGate { wallId = piece }, r => gateWhy = r.ok ? "ok" : r.reason);
+            yield return WaitFor(() => gateWhy != null, 5f);
+            yield return WaitFor(() => Cur.TutStep > gateStep || !Cur.TutActive, 8f);
+            Check("the guided gate step completes", jumped == "ok" && wallWhy == "ok" && gateWhy == "ok" && (Cur.TutStep > gateStep || !Cur.TutActive),
+                  (jumped != "ok" ? "SETUP FAILED: the jump to the gate step was refused (" + jumped + "); " : "")
+                  + $"wall {wallWhy ?? "no answer"}, Make gate {gateWhy ?? "no answer"}; step {gateStep} became {Cur.TutStep} of {Cur.TutSteps}");
         }
 
         // ---------- the player's path: the start menu's Play to a running game (the sweep of 13 Nov: only guided went through the menu) ----------
@@ -5152,10 +5186,14 @@ namespace Hollowtide.World
                 {
                     float y = RowY(r), cx = hx - 14f + 14f * k;
                     string why = null;
-                    bool rightToLeft = rows[r].Item1 == "reinforced";   // his 23:06 drag (sim rules 47: laid whole either way)
-                    ui.Send(new PlaceWall { kind = "gate", from = new Vector2(rightToLeft ? cx + widths[k] : cx, y), to = new Vector2(rightToLeft ? cx : cx + widths[k], y) }, a => why = a.ok ? "ok" : a.reason);
+                    // sim rules 62 (d0cffcd9): a gate is no longer placed, it is made from a wall piece (MakeGate); the piece at cx.
+                    int pieceId = 0;
+                    foreach (var w in ui.State.walls)
+                        if (Mathf.Abs(w.from.y - y) < 0.1f && Mathf.Abs(w.to.y - y) < 0.1f && Mathf.Abs((w.from.x + w.to.x) * 0.5f - (cx + 0.5f)) < 0.6f) pieceId = w.id;
+                    if (pieceId == 0) why = "no wall piece at " + cx;
+                    else ui.Send(new MakeGate { wallId = pieceId }, a => why = a.ok ? "ok" : a.reason);
                     yield return WaitFor(() => why != null, 5f);
-                    Debug.Log($"parade {scene}: gate {widths[k]} wide into the {rows[r].Item1} row{(rightToLeft ? ", dragged right to left" : "")}: {why}");
+                    Debug.Log($"parade {scene}: gate made at {cx} in the {rows[r].Item1} row: {why}");
                 }
             yield return new WaitForSeconds(4f);
             for (int round = 0; round < 3; round++)

@@ -309,6 +309,7 @@ namespace Hollowtide.Sim.Tests.Game
                     if (shot.Vs != null && cls < shot.Vs.Length && shot.Vs[cls] <= 0) continue;
                     if (kind.Flies ? !k.HitsAir : !k.HitsGround) continue;
                     if (kind.Ethereal) continue;   // ghosts: their own rule
+                    if (kind.DomeRadius > 0 && !k.PiercesDome) continue;   // rules 90: a dome holder is safe from towers that do not pierce it
                     float dmg = Fight(sim, k, id, item, ek);
                     if (dmg <= 0) miss.Add($"{t.Items[item]} never hurt a {t.EnemyClasses[cls]} ({kind.Name})");
                 }

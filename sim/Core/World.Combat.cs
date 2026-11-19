@@ -487,6 +487,13 @@ namespace Hollowtide.Core
         /// </summary>
         Vec2 LeadPoint(int s, Vec2 from, float speed)
         {
+            if (Rules >= RulesLeadSeen) return LeadSeen(s, from, speed);
+            return LeadByRoad(s, from, speed);
+        }
+
+        /// <summary>The guess before rules 91 (and for one just come since): its walk along its road at its full speed.</summary>
+        Vec2 LeadByRoad(int s, Vec2 from, float speed)
+        {
             var e = Enemies;
             var k = Tables.Enemies[e.kind[s]];
             var now = new Vec2(e.x[s], e.y[s]);

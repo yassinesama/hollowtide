@@ -469,6 +469,7 @@ namespace Hollowtide.Core
             StepEnemies(events);
             Lap(4, ref t0);
             if (CrowdSpacing) SpaceOutEnemies();
+            if (Rules >= RulesLeadSeen) TrackVelocities();   // rules 91: what each one is really doing, for the shots that lead
             Lap(5, ref t0);
             StepProjectiles(events);
             StepWalls();

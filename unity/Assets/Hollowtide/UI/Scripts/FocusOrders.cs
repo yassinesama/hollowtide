@@ -20,6 +20,8 @@ namespace Hollowtide.UI
 
         // For the screenshot log: the open card's enemy id (0 when closed) and the lit focus word.
         public int EnemyCardId => enemyCard != null ? enemyCard.EnemyId : 0;
+        // The enemy under the mouse each frame, 0 for none (world draws its reach and dome rings on hover).
+        public int EnemyHoverId { get; private set; }
         public string EnemyChipWords => enemyCard != null ? enemyCard.ChipWords : "";   // shots
         public string FocusLit => focusRow != null && focusRow.Shown ? focusRow.Lit ?? "none" : null;
         public string FocusRowPictures => focusRow != null && focusRow.Shown ? focusRow.PictureKeys : null;   // shots: the row's pictures

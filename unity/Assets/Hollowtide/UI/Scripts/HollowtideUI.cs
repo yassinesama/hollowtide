@@ -982,6 +982,9 @@ namespace Hollowtide.UI
                     p => { var g = GroundUnder(p); return g == null ? default : Picked.At(s, g.Value, Catalog, true); });
             var ground = GroundUnder(input.mouse);
             bool ended = s.result != UiRunResult.Playing;
+            // The enemy under the mouse (19 Nov, Yassine: its reach and dome rings show on hover; world draws them): 0 for none,
+            // over the UI or with a tool in hand.
+            EnemyHoverId = ground != null && !input.overUi && !Placement.Active && !ended ? EnemyAt(s, ground.Value, out _) : 0;
             // A selected thing's card keys (17 Nov, Yassine): with a building, unit or enemy clicked on purpose and no tool in hand,
             // the letter on a shown card button clicks it and wins over the bar letter and the global key (E edit, R turn, X the Take
             // down tool). Never with only the hero (his card is always there), never a number: the numbers stay the bar's.

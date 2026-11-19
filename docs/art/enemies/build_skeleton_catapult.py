@@ -215,19 +215,29 @@ def flying_rock(mat, tip, fwd, top=None):
     return ob
 
 
-ns["PICS"] = REPO + "/docs/playtest/2026-11-18-skeleton-catapult/"
-os.makedirs(ns["PICS"], exist_ok=True)
-ns["target_post"] = flying_rock
-sc, cam, MAT = g["sc"], g["cam"], g["MAT"]
-shapes, piv, kids = build_catapult()
-PIV.update(piv)
-obs = ns["make_model"](shapes, piv, kids, MAT)
-frames = [("%.1f s" % t, push(t)) for t in (0.0, 0.3, 0.6, 0.9)]
-gone = {P + "_rock": [("hide",)]}
-throw = [("stops", stand(-15.0)), ("arm pulled back", stand(-26.0, brace=True)), ("swing", stand(40.0, 30.0)),
-         ("throws", {**stand(95.0, 35.0), **gone})]
-enemy = ("skeleton_catapult", obs, ("shield_husk", None, 1.0, None), push(0.3), frames, "push",
-         [(l, p, 0.0) for l, p in throw],
-         dict(size=1.0, lift=0.0, plant=False, hit="_arm", gap=2.4, high=1.0, far=11.0, step=4.4, side_yaw=65.0, side_far=27.0,
-              side_pitch=12.0, attack_high=1.8, side_high=1.0, attack_far=27.0, attack_pitch=12.0))
-print("PICTURE", ns["picture"](sc, cam, MAT, enemy))
+def main(file_name="skeleton_catapult", export_name="skeleton_catapult", pics="2026-11-18-skeleton-catapult"):
+    """Pictures (or, with ENEMY_EXPORT=1, the export) of the catapult the build_* functions in this namespace make."""
+    ns["PICS"] = REPO + "/docs/playtest/" + pics + "/"
+    os.makedirs(ns["PICS"], exist_ok=True)
+    ns["target_post"] = flying_rock
+    sc, cam, MAT = g["sc"], g["cam"], g["MAT"]
+    shapes, piv, kids = build_catapult()
+    PIV.update(piv)
+    obs = ns["make_model"](shapes, piv, kids, MAT)
+    if os.environ.get("ENEMY_EXPORT"):   # ENEMY_EXPORT=1: write Art/Feel/enemies/<export_name>.glb and stop
+        exec(open(HERE + "export_enemy.py").read(), globals())
+        export_enemy(obs, export_name)
+        raise SystemExit(0)
+    frames = [("%.1f s" % t, push(t)) for t in (0.0, 0.3, 0.6, 0.9)]
+    gone = {P + "_rock": [("hide",)]}
+    throw = [("stops", stand(-15.0)), ("arm pulled back", stand(-26.0, brace=True)), ("swing", stand(40.0, 30.0)),
+             ("throws", {**stand(95.0, 35.0), **gone})]
+    enemy = (file_name, obs, ("shield_husk", None, 1.0, None), push(0.3), frames, "push",
+             [(l, p, 0.0) for l, p in throw],
+             dict(size=1.0, lift=0.0, plant=False, hit="_arm", gap=2.4, high=1.0, far=11.0, step=4.4, side_yaw=65.0, side_far=27.0,
+                  side_pitch=12.0, attack_high=1.8, side_high=1.0, attack_far=27.0, attack_pitch=12.0))
+    print("PICTURE", ns["picture"](sc, cam, MAT, enemy))
+
+
+if __name__ == "__main__":   # build_skeleton_catapult_v2.py borrows everything above and swaps the builders
+    main()

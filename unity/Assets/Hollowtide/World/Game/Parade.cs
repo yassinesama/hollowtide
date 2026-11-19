@@ -5958,6 +5958,7 @@ namespace Hollowtide.World
             yield return LoadHisSave(ok => loaded = ok);
             if (!loaded) yield break;
             runner.SetSpeed(1);
+            Send(new DebugBuildRadius { tiles = 80f }, "reach");   // 02:58 run: the take-down was refused too_far (outside his build ring)
             var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(20f, -33f), 16f); }
             var mid = new Vector2(23.5f, -32f);

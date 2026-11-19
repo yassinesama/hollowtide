@@ -134,7 +134,9 @@ namespace Hollowtide.World
                     if (!IsRock(x, y)) continue;
                     int bx = x - x % step, by = y - y % step;
                     if (!BlockRock(bx, by)) continue;   // a partial block already laid one per rock cell
-                    bool edge = !IsRock(x - 1, y) || !IsRock(x + 1, y) || !IsRock(x, y - 1) || !IsRock(x, y + 1);
+                    // Diagonal neighbours too (02:58 run: 34 cells left, in pairs at the ridges' corners).
+                    bool edge = !IsRock(x - 1, y) || !IsRock(x + 1, y) || !IsRock(x, y - 1) || !IsRock(x, y + 1)
+                             || !IsRock(x - 1, y - 1) || !IsRock(x + 1, y - 1) || !IsRock(x - 1, y + 1) || !IsRock(x + 1, y + 1);
                     if (!edge) continue;
                     Lay(2, c, map.GridOriginX + (x + 0.5f) * c, map.GridOriginY + (y + 0.5f) * c, Quaternion.Euler(0, rng.Next(4) * 90f, 0));
                     edgeRocks++;

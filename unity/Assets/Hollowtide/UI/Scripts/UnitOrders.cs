@@ -249,7 +249,7 @@ namespace Hollowtide.UI
             MakeOrderParts();
             savedGroups.Prune(m => m.thing == GroupThing.Hero ? true
                 : m.thing == GroupThing.Unit ? UnitIsAlive(s, m.id)
-                : m.thing == GroupThing.Wall ? s.walls.Exists(w => w.id == m.id)
+                : m.thing == GroupThing.Wall ? s.walls.Exists(w => w.id == m.id) || s.wallRuins.Exists(r => r.id == m.id)
                 : s.buildings.Exists(b => b.id == m.id));
             chips.Refresh(savedGroups, IsTouch);
             sword.Show(input.overUi || IsTouch ? 0 : swordWanted, input.mouse);

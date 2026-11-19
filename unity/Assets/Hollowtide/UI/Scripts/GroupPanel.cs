@@ -211,7 +211,15 @@ namespace Hollowtide.UI
             foreach (var id in wallIds)
             {
                 var w = s.walls.Find(x => x.id == id);
-                if (w == null || (isSeen != null && !isSeen((w.from + w.to) / 2f))) continue;
+                if (w == null)
+                {
+                    var r = s.wallRuins.Find(x => x.id == id);
+                    if (r == null || (isSeen != null && !isSeen((r.from + r.to) / 2f))) continue;
+                    var rr = catalog.Row(r.kind);
+                    list.Add(new GroupMember(id, GroupThing.Wall, RuinTag + r.kind, "Ruined " + (rr != null ? rr.label : r.kind).ToLowerInvariant()));
+                    continue;
+                }
+                if (isSeen != null && !isSeen((w.from + w.to) / 2f)) continue;
                 var row = catalog.Row(w.kind);
                 list.Add(new GroupMember(id, GroupThing.Wall, w.kind, row != null ? row.label : w.kind));
             }
@@ -243,10 +251,19 @@ namespace Hollowtide.UI
                 if (m.thing == GroupThing.Wall)
                 {
                     var w = s.walls.Find(x => x.id == m.id);
-                    if (w == null) continue;
+                    if (w == null)
+                    {
+                        // A wall ruin: Restore builds it back, Take down clears it.
+                        var r = s.wallRuins.Find(x => x.id == m.id);
+                        if (r == null) continue;
+                        var rm = (r.from + r.to) / 2f;
+                        if (act == Act.Rebuild) list.Add((new RestoreWall { ruinId = r.id }, rm));
+                        else if (act == Act.TakeDown) list.Add((new Remove { id = r.id }, rm));
+                        continue;
+                    }
                     var mid = (w.from + w.to) / 2f;
                     if (act == Act.Repair && w.hp < w.maxHp) list.Add((new RepairWall { id = w.id }, mid));
-                    else if (act == Act.Reinforce && ReinforceCommand(w) is PlaceWall pw) list.Add((pw, mid));
+                    else if (act == Act.Reinforce) list.Add((new UpgradeBuilding { id = w.id }, mid));   // sim rules 40: a wall steps up its own chain
                     else if (act == Act.TakeDown) list.Add((new Remove { id = w.id }, mid));
                     continue;
                 }
@@ -293,8 +310,8 @@ namespace Hollowtide.UI
             var cmds = Commands(act, s);
             if (act != Act.Rebuild) return cmds;
             var all = new RebuildAll(); Vector2 at = Vector2.zero;
-            foreach (var (cmd, pos) in cmds) if (cmd is Rebuild rb) { all.ids.Add(rb.id); at = pos; }
             var one = new List<(UiCommand, Vector2)>();
+            foreach (var (cmd, pos) in cmds) if (cmd is Rebuild rb) { all.ids.Add(rb.id); at = pos; } else one.Add((cmd, pos));   // wall ruins go one by one
             if (all.ids.Count > 0) one.Add((all, at));
             return one;
         }
@@ -370,7 +387,7 @@ namespace Hollowtide.UI
         {
             lastState = s;
             // Gone since the box (taken down, killed): out of the group.
-            members.RemoveAll(m => m.thing == GroupThing.Hero ? false : m.thing == GroupThing.Unit ? !UnitAlive(s, m.id) : m.thing == GroupThing.Wall ? !s.walls.Exists(w => w.id == m.id) : !s.buildings.Exists(b => b.id == m.id));
+            members.RemoveAll(m => m.thing == GroupThing.Hero ? false : m.thing == GroupThing.Unit ? !UnitAlive(s, m.id) : m.thing == GroupThing.Wall ? !s.walls.Exists(w => w.id == m.id) && !s.wallRuins.Exists(r => r.id == m.id) : !s.buildings.Exists(b => b.id == m.id));
             if (members.Count == 0) { MoveArmed = false; root.gameObject.SetActive(false); return; }
             rows = GroupPlan.Rows(members);
             title.text = members.Count + " selected";

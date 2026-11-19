@@ -385,6 +385,35 @@ namespace Hollowtide.UI
                 dismantleText.text = DismissArmed ? "Click again" : "Dismiss";
                 dismantle.GetComponent<Button>().interactable = true;
             }
+            else if (s.wallRuins.Exists(x => x.id == SelectedId))
+            {
+                // A wall ruin (sim rules 40): blocks nothing; R builds it back as the wall it was, X takes it away.
+                var r = s.wallRuins.Find(x => x.id == SelectedId);
+                var row = catalog.Row(r.kind);
+                title.text = "Ruined " + (row != null ? row.label : r.kind).ToLowerInvariant();
+                info.text = "Blocks nothing now. Restore it or take it away.";
+                hint.text = "";
+                rulesBox.SetActive(false);
+                var mid = (r.from + r.to) / 2f;
+                restoreCmd = new RestoreWall { ruinId = r.id }; restoreAt = mid;
+                var back = Check?.Invoke(restoreCmd);
+                bool sure = back != null && back.Value.reason != "unchecked";
+                bool can = !sure || back.Value.ok;
+                var price = sure && back.Value.cost != null && back.Value.cost.Count > 0 ? back.Value.cost : null;
+                rebuildWalk = FarWalk(restoreCmd, mid, s, out string backWalk);
+                rebuildText.text = can || rebuildWalk != null ? "Restore" + (price != null ? " (" + CostText(price, s, out _) + ")" : "") : "Restore: " + catalog.ReasonText(back.Value.reason).ToLower();
+                Greyed(rebuildText, rebuildWalk != null);
+                rebuild.interactable = can || rebuildWalk != null;
+                rebuild.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 10), new Vector2(190, 28));
+                rebuild.gameObject.SetActive(true);
+                dismantle.SetActive(true);
+                dismantle.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));
+                dismantleWalk = FarWalk(new Remove { id = r.id }, mid, s, out string clearWalk);
+                dismantleText.text = "Take away"; Greyed(dismantleText, dismantleWalk != null);
+                root.sizeDelta = new Vector2(330, 104);
+                root.gameObject.SetActive(true);
+                return;
+            }
             else if (s.walls.Exists(x => x.id == SelectedId))
             {
                 // A wall piece: its health and how to mend it by hand.
@@ -412,21 +441,21 @@ namespace Hollowtide.UI
                     rebuild.gameObject.SetActive(true);
                 }
 
-                // A gate steps up one kind at the next gate's price, with the sim's reason when it says no.
+                // A wall or gate piece steps up its own chain (sim rules 40: palisade, plank, stone, reinforced; gates the same) at the
+                // game's price, with its reason when it says no; nothing at the top.
                 float gateH = 0f;
-                var gateUp = w.kind.StartsWith("gate") ? GroupPanel.ReinforceCommand(w) : null;
-                if (gateUp != null)
+                var gateUp = new UpgradeBuilding { id = w.id };
+                var answer = Check?.Invoke(gateUp);
+                if (!(answer != null && answer.Value.reason == "top_level"))
                 {
-                    var answer = Check?.Invoke(gateUp);
                     bool sure = answer != null && answer.Value.reason != "unchecked";
                     bool canUp = !sure || answer.Value.ok;
-                    var nextRow = catalog.Row(gateUp.kind);
-                    var price = sure && answer.Value.cost != null && answer.Value.cost.Count > 0 ? answer.Value.cost : nextRow != null ? nextRow.cost : null;
+                    var price = sure && answer.Value.cost != null && answer.Value.cost.Count > 0 ? answer.Value.cost : null;
                     string words = price != null ? CostText(price, s, out _) : "";
-                    string to = nextRow != null ? nextRow.label.ToLower() : gateUp.kind;
-                    upgradeText.text = canUp ? "Reinforce to " + to + (words.Length > 0 ? " (" + words + ")" : "") : "Reinforce: " + catalog.ReasonText(answer.Value.reason).ToLower();
+                    upgradeText.text = canUp ? "Reinforce" + (words.Length > 0 ? " (" + words + ")" : "") : "Reinforce: " + catalog.ReasonText(answer.Value.reason).ToLower();
+                    shownUpPrice = price; shownUpReason = sure ? answer.Value.reason : null; shownUpLabel = "Reinforce"; shownUpOk = canUp;
                     upgradeWalk = FarWalk(gateUp, wallMid, s, out string gateWalk);
-                    if (upgradeWalk != null) { upgradeText.text = "Reinforce to " + to; canUp = true; }
+                    if (upgradeWalk != null) { upgradeText.text = "Reinforce"; canUp = true; }
                     Greyed(upgradeText, upgradeWalk != null);
                     upgrade.interactable = canUp;
                     upgrade.gameObject.SetActive(true);

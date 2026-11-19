@@ -1696,7 +1696,7 @@ namespace Hollowtide.UI
                 group.Clear();
                 heroPicked = false;
                 if (hit.kind == Picked.Kind.Unit) selection.Select(hit.id, true);
-                else if (hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Wall) selection.Select(hit.id, false);
+                else if (hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Wall || hit.kind == Picked.Kind.Ruin) selection.Select(hit.id, false);
                 else selection.Clear();
                 // A tree clump, rock or deposit: its card with what is left (13 Nov).
                 if (hit.kind == Picked.Kind.Node && hit.node != null) nodeCard.Show(hit.node.id); else nodeCard.Hide();
@@ -1790,6 +1790,7 @@ namespace Hollowtide.UI
             bool In(Vector2 p, float up) { var q = cam.WorldToScreenPoint(Ghost.Ground(p, up)); return q.z > 0 && r.Contains(new Vector2(q.x, q.y)); }
             foreach (var b in s.buildings) if (In(b.pos, 1f)) boxBuildings.Add(b.id);
             foreach (var w in s.walls) if (In((w.from + w.to) / 2f, 1f)) boxWalls.Add(w.id);
+            foreach (var wr in s.wallRuins) if (In((wr.from + wr.to) / 2f, 1f)) boxWalls.Add(wr.id);   // ruins ride with the walls: Restore builds them back
             for (int i = 0; i < s.unitCount; i++) if (In(s.units[i].pos, 0.8f)) boxUnits.Add(s.units[i].id);
         }
 

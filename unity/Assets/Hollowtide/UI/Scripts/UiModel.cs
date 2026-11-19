@@ -190,6 +190,9 @@ namespace Hollowtide.UI
     public class UiOutpost { public int id; public Vector2 pos; public float radius; }
     // A laid trap row (sim World.Traps, 18 Nov): its tiles from first to last, the way its stakes point (sim side, -1 unknown),
     // its charges left, and whether the game lets it be turned after laying.
+    // What a broken or burnt wall or gate piece leaves on its edge (sim rules 40, 18 Nov): blocks nothing; R restores it
+    // (RestoreWall), X takes it away (Remove with its id).
+    public class UiWallRuin { public int id; public string kind; public Vector2 from, to; }
     public class UiTrap { public int id; public string kind; public Vector2 from, to; public int facing = -1, charges, maxCharges; public bool canTurn; }
     // The Hearthfire is also the base storehouse: what the hero unloads into it joins the pile.
     // Growing it is an explicit button (GrowHearthfire) that costs wood from the pile.
@@ -341,6 +344,7 @@ namespace Hollowtide.UI
         public List<UiRift> rifts = new List<UiRift>();
         public List<UiOutpost> outposts = new List<UiOutpost>();
         public List<UiTrap> traps = new List<UiTrap>();
+        public List<UiWallRuin> wallRuins = new List<UiWallRuin>();
         public UiActor[] units = new UiActor[256];
         public int unitCount;
         public UiActor[] enemies = new UiActor[4096];
@@ -436,6 +440,8 @@ namespace Hollowtide.UI
     public sealed class PlaceTrap : UiCommand { public string kind; public Vector2 from, to; public int facing; }
     // Turns a laid trap's stakes (only offered when the trap says canTurn).
     public sealed class TurnTrap : UiCommand { public int id; public int facing; }
+    // A wall ruin built back as the wall it was (sim RestoreWall, rules 40).
+    public sealed class RestoreWall : UiCommand { public int ruinId; }
     // An error in the game (17 Nov): what broke in plain words ("laying a belt failed"), whether the game goes on, whether it was
     // reported, and the tick and Time.time it happened, so a closed banner comes back only for a new one.
     public class UiFault { public string what; public bool goesOn, reported; public int tick; public float at; }

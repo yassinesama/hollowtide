@@ -14,7 +14,7 @@ namespace Hollowtide.Core
         // ----- picking a target -----
 
         /// <summary>"Focus first" codes (SetFocus, 11 Nov): none set (the holder's own rule), nearest, the boss, flyers, ranged enemies, the lowest health; FocusKindBase plus an enemy kind index for one kind.</summary>
-        public const int FocusNone = 0, FocusNearest = 1, FocusBoss = 2, FocusFlyers = 3, FocusRanged = 4, FocusLowestHp = 5, FocusKindBase = 100;
+        public const int FocusNone = 0, FocusNearest = 1, FocusBoss = 2, FocusFlyers = 3, FocusRanged = 4, FocusLowestHp = 5, FocusStrongest = 6, FocusFurthest = 7, FocusKindBase = 100;   // 19 Nov night: strongest (most life left), furthest (furthest along its road, nearest the fire)
         /// <summary>An enemy that shoots from at least this far (metres) counts as ranged for "Focus first".</summary>
         public const float RangedFrom = 3f;
         /// <summary>Set only while FindFocused looks for a match: FindTarget then skips every enemy the focus does not name.</summary>
@@ -54,6 +54,8 @@ namespace Hollowtide.Core
             {
                 case FocusNearest: return FindTarget(pos, range, minRange, hitsAir, TargetRule.Nearest, towerSlot, tower, hitsGround, waterOnly);
                 case FocusLowestHp: return FindTarget(pos, range, minRange, hitsAir, TargetRule.Weakest, towerSlot, tower, hitsGround, waterOnly);
+                case FocusStrongest: return FindTarget(pos, range, minRange, hitsAir, TargetRule.Strongest, towerSlot, tower, hitsGround, waterOnly);
+                case FocusFurthest: return FindTarget(pos, range, minRange, hitsAir, TargetRule.ClosestToGoal, towerSlot, tower, hitsGround, waterOnly);
             }
             focusFilter = focus;
             int t = FindTarget(pos, range, minRange, hitsAir, TargetRule.Nearest, towerSlot, tower, hitsGround, waterOnly);

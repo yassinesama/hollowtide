@@ -10,7 +10,7 @@ namespace Hollowtide.Game
         internal int heroFocusFirst;
 
         /// <summary>The rule words SetFocus takes besides an enemy kind name.</summary>
-        public static readonly string[] FocusWords = { "nearest", "boss", "flyers", "ranged", "lowest_hp" };
+        public static readonly string[] FocusWords = { "nearest", "boss", "flyers", "ranged", "lowest_hp", "strongest", "furthest" };
 
         /// <summary>A rule word or enemy kind name as a World.Focus* code; null or "" is none; -1 for a word this build does not know.</summary>
         internal int FocusCode(string rule)
@@ -23,6 +23,8 @@ namespace Hollowtide.Game
                 case "flyers": return World.FocusFlyers;
                 case "ranged": return World.FocusRanged;
                 case "lowest_hp": return World.FocusLowestHp;
+                case "strongest": return World.FocusStrongest;
+                case "furthest": return World.FocusFurthest;
             }
             string name = rule.StartsWith("kind:") ? rule.Substring(5) : rule;
             var all = Content.Tables.Enemies;

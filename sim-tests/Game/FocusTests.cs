@@ -66,6 +66,25 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_tower_on_strongest_shoots_the_most_life_and_on_furthest_the_one_nearest_the_fire()
+        {
+            var sim = Sim();
+            var t = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(new Vec2(10, 2), 2), 0));
+            Assert.True(t.Ok, t.ToString());
+            G.Run(sim, 20 * 10);
+            sim.World.FillTower(t.Id, 1f);
+            int weak = Enemy(sim, "test_post", new Vec2(10, 6));
+            int strong = Enemy(sim, "test_post", new Vec2(14, 10));
+            sim.World.Enemies.TryResolve(weak, out int ws); sim.World.Enemies.hp[ws] = 5f;
+            sim.World.Enemies.TryResolve(strong, out int ss); sim.World.Enemies.hp[ss] = sim.World.Enemies.maxHp[ss] = 5000f;
+            Assert.True(sim.Apply(new SetFocus(new List<int> { t.Id }, "strongest")).Ok);
+            Assert.Equal("strongest", sim.FocusOf(t.Id));
+            Assert.Equal(strong, FirstShot(sim, t.Id));
+            Assert.True(sim.Apply(new SetFocus(new List<int> { t.Id }, "furthest")).Ok);
+            Assert.Equal("furthest", sim.FocusOf(t.Id));
+        }
+
+        [Fact]
         public void An_archer_on_lowest_hp_shoots_the_weakest_and_one_on_flyers_with_none_shoots_the_nearest()
         {
             var sim = Sim();

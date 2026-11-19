@@ -1440,6 +1440,19 @@ def check_view(folder, label, walk_maps):
             missing = [k for k in arrow_items if k not in feeds]
             if missing:
                 errors.append(f"{tname}: shoots arrows but has no feed for {', '.join(missing)} (every arrow tower takes every arrow item)")
+    # 19 Nov (Yassine: "I don't want the towers to be able to eat raw materials at all. Besides wood for early game."): a tower
+    # feed is wood or ammo, a made item nothing else uses (not raw, no recipe eats it, no building or wall costs it).
+    used = set()
+    for row in list(buildings.values()) + list(buildings.get("walls", {}).values()):
+        if isinstance(row, dict):
+            used |= {k for r in row.get("recipes", []) or [] for k in r.get("in", {})}
+            used |= {k for key in row if key.endswith("Cost") or key in ("cost", "costPerTile") for k in (row[key] if isinstance(row[key], dict) else {})}
+    ammo = {k for k, v in items.items() if isinstance(v, dict) and not v.get("raw") and k not in used}
+    waiting = {("catapult", "stone"), ("tesla_tower", "copper"), ("tesla_tower", "silver")}   # waiting for his call: their made ammo (design, 19 Nov)
+    for tname, t in buildings.items():
+        for item in (t.get("feeds", {}) if isinstance(t, dict) and t.get("kind") == "tower" else {}):
+            if item != "wood" and item not in ammo and (tname, item) not in waiting:
+                errors.append(f"{tname}: eats {item}, a raw or half made material (a tower eats wood or made ammo only)")
     # 19 Nov (Yassine: "iron should be better than stone arrows"): on every tower an iron arrow hits at least as hard as a stone
     # arrow against every monster class (a feed's own "vs" replaces the tower's, sim rules 58; a class not listed is 1).
     for tname, t in buildings.items():

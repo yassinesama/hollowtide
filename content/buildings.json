@@ -30,14 +30,13 @@
   },
 
   "ballista_mast": { "passives": [{"icon": "Enemies/bat", "line": "Impales flyers in a line"}, {"icon": "Enemies/runner", "line": "One target on the ground"}, {"icon": "Enemies/shield_husk", "line": "Pierces shield domes"}],"group": "towers",
-    "displayName": "Ballista mast", "what": "Hits air and ground, slowly. On the ground a bolt hits one monster, through a shield dome: the only tower that pierces one. At flyers it impales up to 5 in its line (iron 7). 1 wood is 6 bolts, 1 stone arrow is 6, 1 arrow bundle is 20, 1 iron arrow is 6 and hits hardest, and iron bars work too.", 
+    "displayName": "Ballista mast", "what": "Hits air and ground, slowly. On the ground a bolt hits one monster, through a shield dome: the only tower that pierces one. At flyers it impales up to 5 in its line (iron arrow 7). 1 wood is 6 bolts, 1 stone arrow is 6, 1 arrow bundle is 20, 1 iron arrow is 6 and hits hardest.", 
     "kind": "tower", "vs": {"swarm": 0.3, "archer": 0.3, "flyer": 1.5, "armoured": 2, "shielded": 2, "siege": 2, "giant": 1.5}, "counter": "Heavy bolts for the big ones: domes, rams, catapults, oxen, dragons. Poor on runners and archers.", "family": "siege", "revealRadius": 27, "level": 1, "ring": 1, "buildSeconds": 4, "cost": {"wood": 90}, "stoneUpgradeCost": {"block": 80, "plank": 50}, "ironUpgradeCost": {"iron": 80, "plank": 40}, "levelDamage": [1, 1.25, 1.6], "levelRange": [1, 1.1, 1.2], "levelRate": [1, 1.1, 1.25], "hp": 200, "tiles": 2,
-    "hopperMax": 10, "range": 20, "minRange": 0, "hitsAir": true, "hitsGround": true, "piercesDome": true, "feedPriority": ["iron", "iron_arrow", "arrow_bundle", "stone_arrow", "wood"],
+    "hopperMax": 10, "range": 20, "minRange": 0, "hitsAir": true, "hitsGround": true, "piercesDome": true, "feedPriority": ["iron_arrow", "arrow_bundle", "stone_arrow", "wood"],
     "feeds": {
       "wood":  {"projectile": "bolt",     "damageKind": "physical", "damage": 70, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 5, "pierceAir": 5},
       "stone_arrow": {"projectile": "stoneBolt", "damageKind": "physical", "damage": 110, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 5, "pierceAir": 5},
       "arrow_bundle": {"projectile": "stoneBolt", "damageKind": "physical", "damage": 110, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 20, "storeMax": 50, "pierceCount": 5, "pierceAir": 5},
-      "iron":  {"projectile": "ironBolt", "damageKind": "pierce",   "damage": 90, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 7, "pierceAir": 7},
       "iron_arrow": {"projectile": "ironBolt", "vs": {"swarm": 0.3, "archer": 0.3, "flyer": 1.5, "armoured": 3, "shielded": 2, "siege": 2, "giant": 1.5}, "damageKind": "pierce", "damage": 130, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 7, "pierceAir": 7}
     }
   },

@@ -650,7 +650,13 @@ namespace Hollowtide.World
                 // 19 Nov (design: bodies as flattened skeletons, not upright last frames): once its death has played, a battlefield body
                 // settles flat over 0.4 s (its height squashed to a quarter), a heap of bones on the ground.
                 float flat = Battlefield && !UseUnits ? Mathf.Clamp01((age - playTime) / 0.4f) : 0f;
-                var m = Matrix4x4.TRS(WorldKit.ToWorld(d.X, d.Y, look.Lift * (1f - flat)) + Vector3.down * sink, WorldKit.Facing(d.Face), new Vector3(look.Scale, look.Scale * (1f - 0.75f * flat), look.Scale));
+                // 19 Nov (Yassine: bats died in the air): a flyer's body falls from its height to the ground under it (the rock top over a
+                // ridge) in EnemyPresence's fall time, the same rule as the posed and creature flyers.
+                var bodyAt = WorldKit.ToWorld(d.X, d.Y);
+                float under = EnemyPresence.GroundUnder(bodyAt.x, bodyAt.z);
+                bodyAt.y = under + look.Lift * (1f - EnemyPresence.FallK(age));
+                if (look.Lift > 1f && age > EnemyPresence.FallSeconds + 0.1f && sink == 0f) EnemyPresence.Rested(bodyAt.y, bodyAt.x, bodyAt.z);
+                var m = Matrix4x4.TRS(bodyAt + Vector3.down * sink, WorldKit.Facing(d.Face), new Vector3(look.Scale, look.Scale * (1f - 0.75f * flat), look.Scale));
                 if (vat && look.VatMesh != null) vatBatches[d.Kind].Add(m, 2 * Frames + frame, Color.white);
                 else batches[((d.Kind * States + 2) * Frames + frame) * Tints].Add(m);
             }

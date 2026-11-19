@@ -1270,8 +1270,11 @@ namespace Hollowtide.World
                 }
                 int bodies0 = (wg.Crowd != null ? wg.Crowd.CorpseCount : 0) + EnemyPresence.LeftCount + (wg.Bosses != null ? wg.Bosses.DyingCount : 0) + (wg.Creatures != null ? wg.Creatures.DyingCount : 0);
                 Send(new SetSpeed { speed = 1 }, "run");
+                EnemyPresence.WorstRestGap = 0f;
                 Send(new DebugKillAllEnemies(), "kill " + kind);
                 yield return new WaitForSeconds(1.2f);
+                // 19 Nov (Yassine: bats died in the air): a dead flyer's body rests on the ground under it (the rock top over a ridge).
+                if (flies && Mathf.Abs(EnemyPresence.WorstRestGap) > 0.1f) lacks.Add($"its body rests {EnemyPresence.WorstRestGap:+0.0;-0.0} m off the ground");
                 int bodies1 = (wg.Crowd != null ? wg.Crowd.CorpseCount : 0) + EnemyPresence.LeftCount + (wg.Bosses != null ? wg.Bosses.DyingCount : 0) + (wg.Creatures != null ? wg.Creatures.DyingCount : 0);
                 if (bodies1 <= bodies0) lacks.Add("leaves no body");
                 if (lacks.Count > 0) misses.Add(kind + ": " + string.Join(", ", lacks));

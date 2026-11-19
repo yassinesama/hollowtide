@@ -14,6 +14,14 @@ namespace Hollowtide.World
     public static class EnemyPresence
     {
         public static System.Func<float, float, float> RockTop;   // WorldGame.RockTopAt
+
+        // 19 Nov (Yassine: "When the bats die, they don't die on the floor but in the air, correct that"): every dead flyer falls to the
+        // drawn ground under it (the rock top over a ridge) in FallSeconds, tumbling, then lies there. One rule for every drawer.
+        public const float FallSeconds = 0.5f;
+        public static float GroundUnder(float x, float z) => Mathf.Max(Ground.At(x, z), RockTop != null ? RockTop(x, z) : 0f);
+        public static float FallK(float since) { float k = Mathf.Clamp01(since / FallSeconds); return k * k; }   // falling faster as it goes
+        public static float WorstRestGap;   // checks: the furthest a fallen body lay from the ground under it (after its fall)
+        public static void Rested(float bodyY, float x, float z) { float g = bodyY - GroundUnder(x, z); if (Mathf.Abs(g) > Mathf.Abs(WorstRestGap)) WorstRestGap = g; }
         public const float AboveRock = 1.2f, LookAhead = 6f;
         static readonly float[] lift = new float[8192];
         static readonly int[] liftFrame = new int[8192];
@@ -47,7 +55,7 @@ namespace Hollowtide.World
         static readonly Dictionary<int, float> diedAt = new Dictionary<int, float>();
         public static void Died(int slot) => diedAt[slot] = Time.time;
 
-        sealed class Left { public GameObject Root; public float Born, Dawn = -1f; public Vector3 Scale; }
+        sealed class Left { public GameObject Root; public float Born, Dawn = -1f, FromY; public Vector3 Scale; public Quaternion Turn; }
         static readonly List<Left> left = new List<Left>();
         public static int LeftCount => left.Count;
 
@@ -72,7 +80,7 @@ namespace Hollowtide.World
                 diedAt.Remove(slot);
                 if (!died || !CrowdRenderer.Battlefield) { Object.Destroy(root); continue; }
                 if (left.Count >= CrowdRenderer.MaxBodies) { Object.Destroy(left[0].Root); left.RemoveAt(0); }
-                left.Add(new Left { Root = root, Born = Time.time, Scale = root.transform.localScale });
+                left.Add(new Left { Root = root, Born = Time.time, Scale = root.transform.localScale, FromY = root.transform.position.y, Turn = root.transform.rotation });
             }
         }
 
@@ -85,11 +93,17 @@ namespace Hollowtide.World
             {
                 var l = left[i];
                 if (l.Root == null) { left.RemoveAt(i); continue; }
-                float flat = Mathf.Clamp01((t - l.Born) / 0.4f);
+                float since = t - l.Born, fall = FallK(since);
+                float flat = Mathf.Clamp01((since - FallSeconds) / 0.4f);
                 float sink = 0f;
                 if (l.Dawn > 0f) { float f = (t - l.Dawn) / 1.5f; if (f >= 1f) { Object.Destroy(l.Root); left.RemoveAt(i); continue; } sink = 0.8f * f; }
+                var p = l.Root.transform.position;
+                float ground = GroundUnder(p.x, p.z);
+                // Down to the ground under it, tumbling (a walker starts there and only settles); then flattened where it lies.
+                p.y = Mathf.Lerp(Mathf.Max(l.FromY, ground), ground, fall) - sink;
+                l.Root.transform.SetPositionAndRotation(p, l.Turn * Quaternion.Euler(70f * fall, 0f, 25f * fall));
                 l.Root.transform.localScale = new Vector3(l.Scale.x, l.Scale.y * (1f - 0.75f * flat), l.Scale.z);
-                if (sink > 0f) l.Root.transform.position += Vector3.down * (0.8f * Time.deltaTime / 1.5f);
+                if (since > FallSeconds + 0.1f && sink == 0f) Rested(p.y, p.x, p.z);
             }
         }
 

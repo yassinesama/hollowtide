@@ -26,7 +26,7 @@ namespace Hollowtide.World
             public string Name;
             public Transform Anchor;
             public byte State, Effects;
-            public bool InWater, Flies; public float RockLift;
+            public bool InWater, Flies; public float RockLift, FallFrom = float.NaN;
             public int Target, Carry = -1;   // what it attacks now (0 none), the item it carries off (-1 none)
             public float HitAt = -9f, DiedAt = -1f;
             // Raised from a corpse (feel, 10 Nov: the necromancer): when it stood up, -1 for one that came out of a
@@ -325,6 +325,15 @@ namespace Hollowtide.World
                     b.Tip = Mathf.Min(1f, b.Tip + Time.deltaTime / TipSeconds);
                     float k = b.Tip * b.Tip * (3f - 2f * b.Tip);
                     b.Anchor.rotation = b.DeathTurn * Quaternion.Euler(85f * k, 0f, 0f);
+                }
+                // 19 Nov (Yassine: flyers died in the air): a flyer falls to the ground under it (the rock top over a ridge), the shared rule.
+                if (b.Flies && b.Anchor != null)
+                {
+                    var fp = b.Anchor.position;
+                    if (float.IsNaN(b.FallFrom)) b.FallFrom = fp.y;
+                    float under = EnemyPresence.GroundUnder(fp.x, fp.z);
+                    b.Anchor.position = new Vector3(fp.x, Mathf.Lerp(b.FallFrom, under, EnemyPresence.FallK(dead)) - b.Sunk, fp.z);
+                    if (dead > EnemyPresence.FallSeconds + 0.1f && b.Sunk == 0f) EnemyPresence.Rested(b.Anchor.position.y, fp.x, fp.z);
                 }
                 // Sinking into the ground over the last SinkSeconds (the toon look has no see-through fade).
                 float left = Mathf.Max(DeathSeconds, CorpseSeconds) - dead;

@@ -403,7 +403,21 @@ namespace Hollowtide.UI.Newcomer
             switch (trigger)
             {
                 case "buildingPlaced":
+                    // 19 Nov, the Tutorial's camps step: "count" of them, on the gold spots sim proposes when it gives any.
+                    if (Of(kind).Count >= count) return false;
+                    if (tv.Spots.Count > 0 && (string.IsNullOrEmpty(tv.SpotsKind) || tv.SpotsKind == kind)) return PlaceOnSpot(kind, tv, allow, refusals);
                     return Place(kind, allow, refusals);
+                // 19 Nov, the Tutorial's junction step: a junction on the belt into the first tower, belted on to the second.
+                case "junctionSplit":
+                    {
+                        string toKind = kind == null || kind == "belt_junction" ? "ballista_mast" : kind;   // content names the junction itself (19 Nov)
+                        var to = Of(toKind);
+                        if (to.Count == 0) return Place(toKind, allow, refusals);
+                        if (doneThisStep.Contains("split " + to[to.Count - 1])) return false;   // laid: wait for the wood to run
+                        var feeders = Of("volley_tower");
+                        var near = feeders.Count > 0 ? PosOf(feeders[feeders.Count - 1]) : sim.State.Hearthfire.Pos;
+                        return Junction(near, j => Belt(j, to[to.Count - 1], "split the wood off to the " + toKind, allow, refusals, "split " + to[to.Count - 1]), allow, refusals, item ?? "wood");
+                    }
                 case "itemsArrived":
                     {
                         var to = Of(kind);
@@ -572,6 +586,15 @@ namespace Hollowtide.UI.Newcomer
                         if (Once("mend " + ws.Get(worst).Id + " " + T / (Tps * 5))) Do(new RepairWall(ws.Get(worst).Id), "press Y, click the hurt wall", refusals);
                         return true;
                     }
+                // 19 Nov (the Tutorial's ammo step): the better ammo belted into the tower until it shoots it.
+                case "ammoChanged":
+                    {
+                        var towers = Of(kind ?? "arrow_tower");
+                        if (towers.Count == 0) return Place(kind ?? "arrow_tower", allow, refusals);
+                        string what = item ?? "stone_arrow";
+                        foreach (var t in towers) if (Feed(what, t, allow, refusals)) return true;
+                        return false;
+                    }
                 case "wallEdges":
                     return Wall(kind ?? "palisade", count, refusals);
                 case "coreLevel":
@@ -603,6 +626,9 @@ namespace Hollowtide.UI.Newcomer
 
         bool Wall(string kind, int count, Dictionary<string, int> refusals)
         {
+            // 19 Nov (the Tutorial's wall step counts gates): no wall of his yet, so the wall across the right goes first, then
+            // its gate is made from it on the next try.
+            if (kind.StartsWith("gate") && lastWall == null) { kind = "palisade"; count = Math.Max(count, 6); }
             if (!Once("wall " + kind + " " + count)) return false;
             var c = sim.State.Hearthfire.Pos;
             if (kind.StartsWith("gate") && lastWall is (Vec2 a0, Vec2 b0))
@@ -647,10 +673,21 @@ namespace Hollowtide.UI.Newcomer
             return false;
         }
 
+        // On the first gold spot sim proposes (best first), one building a try.
+        bool PlaceOnSpot(string kind, TutorialView tv, HashSet<string> allow, Dictionary<string, int> refusals)
+        {
+            if (kind == null || !Allowed(allow, "place:" + kind)) return false;
+            if (!Once("spot " + kind + " " + Of(kind).Count)) return false;
+            var hint = tv.Spots[0];
+            if (FreeSpot(kind, hint, out var at, out int rot, out string why, nearest: true)) { Do(new PlaceBuilding(kind, at, rot), "on the gold spot: " + why, refusals); return true; }
+            Do(new PlaceBuilding(kind, hint, 0), "on the gold spot as it is", refusals);
+            return true;
+        }
+
         bool Place(string kind, HashSet<string> allow, Dictionary<string, int> refusals)
         {
             if (kind == null || !Allowed(allow, "place:" + kind)) return false;
-            if (!Once("place " + kind)) return false;
+            if (!Once("place " + kind + " " + Of(kind).Count)) return false;   // one a try, and another once that one stands
             var near = Around(kind);
             if (FreeSpot(kind, near, out var at, out int rot, out string why)) { Do(new PlaceBuilding(kind, at, rot), why, refusals); return true; }
             Do(new PlaceBuilding(kind, near, 0), "nothing fits near where he looked", refusals);

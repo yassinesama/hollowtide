@@ -27,6 +27,9 @@ namespace Hollowtide.UI.Newcomer
             }
             string root = FindRoot();
             string content = Path.Combine(root, "content");
+            // 19 Nov: --content <dir> plays a copy of content (a chapter content has written but not committed yet).
+            int ci = Array.IndexOf(args, "--content");
+            if (ci >= 0 && ci + 1 < args.Length) content = args[ci + 1];
             outDir ??= Path.Combine(root, "unity", "build", "newcomer");
             Directory.CreateDirectory(outDir);
             if (Array.IndexOf(args, "--guided") >= 0)

@@ -525,7 +525,7 @@ namespace Hollowtide.UI
                 var ub = Game.State.buildings.Find(x => x.id == id);
                 Send(new UpgradeBuilding { id = id }, ub != null ? ub.pos : (Vector2?)null);
             };
-            hints = new Hints(safeRoot, bar.Root.sizeDelta.y + 150f);
+            hints = new Hints(safeRoot, bar.Root.sizeDelta.y + 16f, Catalog);   // just over the bar, off the field's middle (19 Nov)
             minimap = new Minimap(safeRoot, Catalog, 180f, new Vector2(-8, bar.Root.sizeDelta.y + 14f));
             minimap.OnGo = p => OnMinimapGo?.Invoke(p);
             minimap.OnFindHero = FindHero;

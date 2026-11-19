@@ -10,7 +10,7 @@ namespace Hollowtide.UI
     // (old version) or New game, 1 and 2 on a keyboard.
     public class StartMenu
     {
-        public const string Play = "play", FirstNight = "tutorial", Sandbox = "sandbox";
+        public const string Play = "play", Sandbox = "sandbox";
         public const string Campaign = "campaign", Endless = "endless", MapPrefix = "map:";
         // The guided start (12 Nov, Yassine): "guided:" plays tutorial.json's "start" game, then Next game goes on;
         // "guided:<id>" replays one. The two ids the replay row offers, and the keys that remember a finished one.

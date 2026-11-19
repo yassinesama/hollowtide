@@ -11,15 +11,23 @@ namespace Hollowtide.UI
 
         // Once per launch, not once per run: Play again does not repeat them.
         static readonly HintPlan plan = new HintPlan();
-        readonly Text text;
+        readonly InlineWords text;
         readonly Image back;
+        readonly CanvasGroup fade;
+        const float MaxW = 560f;
+        public string Words => back.gameObject.activeSelf ? text.Plain : "";   // shots
 
-        public Hints(Transform parent, float bottom)
+        // On the card look, slim and small, just over the build bar (19 Nov, Yassine's 15:54 shot: a big band crossed the field);
+        // items as their icons in the line.
+        public Hints(Transform parent, float bottom, UiCatalog catalog)
         {
-            back = UiKit.Image("Hint", parent, new Color(0.08f, 0.06f, 0.05f, 0.85f));
-            back.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, bottom), new Vector2(520, 40));
-            text = UiKit.Label("text", back.transform, "", 20, UiKit.Text, TextAnchor.MiddleCenter, true);
-            text.rectTransform.Fill();
+            back = UiLook.Card("Hint", parent, true);
+            back.raycastTarget = false;
+            back.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, bottom), new Vector2(MaxW, 36));
+            fade = back.gameObject.AddComponent<CanvasGroup>();
+            fade.blocksRaycasts = false;
+            text = new InlineWords(back.rectTransform, catalog, 15) { Align = TextAnchor.MiddleCenter };
+            text.Root.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(MaxW - 32f, 28f));
             back.gameObject.SetActive(false);
             // Under every panel and menu, just above the world signs: a hint never covers a button.
             back.transform.SetSiblingIndex(1);
@@ -36,12 +44,11 @@ namespace Hollowtide.UI
             int current = plan.Update(Time.unscaledTime, s.hearthfire.id != 0, s.tutorial.active, s.result == UiRunResult.Playing, h.Carrying, h.Total, wallHurt, out float a);
             if (current < 0) { back.gameObject.SetActive(false); return; }
             back.gameObject.SetActive(true);
-            text.text = Touch ? HintPlan.TouchLines[current] : HintPlan.Lines[current];
-            var c = UiKit.Text; c.a = a; text.color = c;
-            // The backing fits the words and fades with them (18 Nov: the line ran over the hero's ring with nothing behind it).
-            back.rectTransform.sizeDelta = new Vector2(text.preferredWidth + 40f, 42f);
-            back.color = new Color(0.07f, 0.06f, 0.08f, 0.88f * a);
-            back.color = new Color(0.08f, 0.06f, 0.05f, 0.85f * a);
+            float lh = text.Layout(Touch ? HintPlan.TouchLines[current] : HintPlan.Lines[current], MaxW - 32f, false);
+            // The card fits the words and fades with them (18 Nov: the line ran over the hero's ring with nothing behind it).
+            text.Root.sizeDelta = new Vector2(MaxW - 32f, lh);
+            back.rectTransform.sizeDelta = new Vector2(MaxW, lh + 10f);
+            fade.alpha = a;
         }
     }
 }

@@ -6319,8 +6319,8 @@ namespace Hollowtide.World
             yield return new WaitForEndOfFrame(); yield return null;
             // 11:20 run: 0.59 m and 0.64 m, one frame of flight each (the first frame is drawn a frame after the throw): judged in frames.
             float step = WorldGame.ThrowFrameStep;
-            Check("the thrown runner flies one smooth parabola from the cup to the ground", startGap >= 0f && endGap >= 0f && step > 0f && startGap <= step * 1.5f && endGap <= step * 1.5f && peak >= 0.2f && peak <= 0.25f,
-                  $"first drawn point {startGap:0.00} m from the cup, last {endGap:0.00} m from the landing ground, one frame of flight {step:0.00} m, peak {peak:0.00} of the length; 6-path-as-dots-side.png");
+            Check("the thrown runner flies one smooth parabola from the cup to the ground", startGap >= 0f && endGap >= 0f && step > 0f && startGap <= step * 1.5f && endGap <= Mathf.Max(step, WorldGame.ThrowEndStep) * 1.5f && peak >= 0.2f && peak <= 0.25f,
+                  $"first drawn point {startGap:0.00} m from the cup, last {endGap:0.00} m from the landing ground, one frame of flight {step:0.00} m (the last frame {WorldGame.ThrowEndStep:0.00} m), peak {peak:0.00} of the length; 6-path-as-dots-side.png");
             // design: his PLAY camera, not the test's: 40 m back (pitch about 45 degrees, the rig's default), straight on from the south,
             // focused between the catapult and the wall; the next runner pictured a third of the way through its flight.
             if (rig != null) { rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, wy - 9f), 40f); }

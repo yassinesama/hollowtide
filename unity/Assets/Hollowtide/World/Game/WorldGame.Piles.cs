@@ -103,7 +103,7 @@ namespace Hollowtide.World
         readonly Dictionary<int, Throw> thrown = new Dictionary<int, Throw>();
         public static int RunnersThrown, RunnersLanded, ThrowShapeCalls;   // checks; ThrowShapeCalls: frames a flying runner's crowd copy was hidden
         public static int LastThrownSlot = -1;
-        public static float ThrowStartGap = -1f, ThrowEndGap = -1f, ThrowPeakRatio = -1f, ThrowFrameStep = -1f, LastThrowSecs = 1.5f;   // checks: first drawn point to the cup, last to the landing ground, peak over length
+        public static float ThrowStartGap = -1f, ThrowEndGap = -1f, ThrowPeakRatio = -1f, ThrowFrameStep = -1f, ThrowEndStep = -1f, LastThrowSecs = 1.5f;   // checks: first drawn point to the cup, last to the landing ground, peak over length
         public static bool ShowThrowPath;   // the throw scene: the last flight's path drawn as dots
         public static bool RingThrown;      // the throw scene only: a red ring of dots round each flying body, so a test picture shows it
         List<Vector3> lastPath;
@@ -183,6 +183,7 @@ namespace Hollowtide.World
                 if (th.Path.Count == 0) { ThrowStartGap = Vector3.Distance(pos, th.From); ThrowFrameStep = Mathf.Max((th.To - th.From + Vector3.up * 4f * th.Peak).magnitude, (th.To - th.From - Vector3.up * 4f * th.Peak).magnitude) / th.Secs * Time.deltaTime; }   // the arc's speed at its ends, one frame
                 th.Path.Add(pos);
                 ThrowEndGap = Vector3.Distance(pos, th.To);
+                ThrowEndStep = Mathf.Max((th.To - th.From + Vector3.up * 4f * th.Peak).magnitude, (th.To - th.From - Vector3.up * 4f * th.Peak).magnitude) / th.Secs * Time.deltaTime;   // one frame of flight at this frame's length
                 var flat = new Vector3(th.To.x - th.From.x, 0f, th.To.z - th.From.z);
                 var face = flat.sqrMagnitude > 0.01f ? Quaternion.LookRotation(flat) : WorldKit.Facing(en.Facing[s]);
                 // Two whole turns head over heels at a steady rate: upright at the cup and upright on the ground.
@@ -194,7 +195,7 @@ namespace Hollowtide.World
                 if (Time.time >= th.NextPuff && FogRenderer.Revealed(cur, pos.x, pos.z))
                 {
                     th.NextPuff = Time.time + 0.04f;
-                    marks.Spawn(GroundMarks.Kind.Smoke, pos, 0.55f, 1.2f, 0.5f, 0.6f, 0.45f);
+                    marks.Spawn(GroundMarks.Kind.Smoke, pos, 0.9f, 2.2f, 0.9f, 0.6f, 0.45f);   // 12:01 run: at 0.55 to 1.2 m it did not show at 40 m
                     TrailPuffs++;
                 }
                 lastPath = th.Path;

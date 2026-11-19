@@ -1,0 +1,1119 @@
+## Lists that pick the drawing path of an enemy
+crowd switch arms: "runner" | "husk" | "fire_elemental" | "ice_elemental" | "ghost" | "bat" | "exploder" | "golem" | "rift_mother" | "bone_hound" or "rift_ox" or "bone_dragon" or "skull_colossus" | _
+CreatureLook.Names: bone_archer, carrion_kite, drowned, golem, mire_eel, necromancer
+CreatureLook.Skinned: bone_archer, necromancer
+CreatureLook.BakedNames: bone_archer, necromancer
+BossLook names compared: bone_dragon, rift_ox, skull_colossus
+BossLook table keys: bone_dragon, ember_drake
+FlyerSpecs: bat, bone_drakeling
+UnitLook arms: archer, pyromancer
+hand made posed drawers: WorldGame.Catapult.cs, WorldGame.Clogger.cs, WorldGame.Drakeling.cs, WorldGame.Exploder.cs, WorldGame.Giant.cs, WorldGame.Ram.cs
+  WorldGame.Catapult.cs: kinds skeleton_catapult; numbers typed 23
+  WorldGame.Clogger.cs: kinds none typed; numbers typed 30
+  WorldGame.Drakeling.cs: kinds bat; numbers typed 23
+  WorldGame.Exploder.cs: kinds exploder; numbers typed 64
+  WorldGame.Giant.cs: kinds shield_husk; numbers typed 47
+  WorldGame.Ram.cs: kinds ram_carrier; numbers typed 39
+
+## Enemy kinds typed by name, per code file
+runner: unity/Assets/Hollowtide/UI/Scripts/AdminPanel.cs x1
+runner: unity/Assets/Hollowtide/UI/Scripts/SizeCard.cs x1
+runner: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+runner: unity/Assets/Hollowtide/World/Game/AdminScript.cs x1
+runner: unity/Assets/Hollowtide/World/Game/Parade.cs x44
+runner: unity/Assets/Hollowtide/World/Game/SwarmShot.cs x1
+runner: unity/Assets/Hollowtide/World/Game/WorldGame.cs x2
+bat: unity/Assets/Hollowtide/UI/Scripts/StatsCard.cs x2
+bat: unity/Assets/Hollowtide/World/Core/CrowdRenderer.cs x2
+bat: unity/Assets/Hollowtide/World/Editor/IconRender.cs x2
+bat: unity/Assets/Hollowtide/World/Game/Parade.cs x7
+bat: unity/Assets/Hollowtide/World/Game/WorldGame.Drakeling.cs x2
+bat: unity/Assets/Hollowtide/World/Game/WorldGame.cs x2
+husk: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+husk: unity/Assets/Hollowtide/World/Game/Parade.cs x10
+husk: unity/Assets/Hollowtide/World/Game/WorldGame.cs x2
+golem: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+golem: unity/Assets/Hollowtide/World/Feel/CreatureMotion.Fire.cs x1
+golem: unity/Assets/Hollowtide/World/Feel/CreatureMotion.Pierce.cs x1
+golem: unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs x6
+golem: unity/Assets/Hollowtide/World/Game/CreatureLook.cs x2
+golem: unity/Assets/Hollowtide/World/Game/Parade.cs x1
+golem: unity/Assets/Hollowtide/World/Game/WorldGame.cs x1
+rift_mother: unity/Assets/Hollowtide/World/Core/CrowdRenderer.cs x1
+rift_mother: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+rift_mother: unity/Assets/Hollowtide/World/Game/Parade.cs x1
+rift_mother: unity/Assets/Hollowtide/World/Game/WorldGame.cs x3
+bone_hound: unity/Assets/Hollowtide/World/Game/BossLook.cs x3
+bone_hound: unity/Assets/Hollowtide/World/Game/Parade.cs x3
+bone_hound: unity/Assets/Hollowtide/World/Game/WorldGame.cs x1
+rift_ox: unity/Assets/Hollowtide/World/Game/BossLook.cs x6
+rift_ox: unity/Assets/Hollowtide/World/Game/Parade.cs x14
+rift_ox: unity/Assets/Hollowtide/World/Game/WorldGame.cs x1
+bone_dragon: unity/Assets/Hollowtide/World/Game/BossLook.cs x8
+bone_dragon: unity/Assets/Hollowtide/World/Game/Parade.cs x3
+bone_dragon: unity/Assets/Hollowtide/World/Game/WorldGame.cs x1
+ember_drake: unity/Assets/Hollowtide/World/Game/BossLook.cs x1
+ember_drake: unity/Assets/Hollowtide/World/Game/Parade.cs x8
+skull_colossus: unity/Assets/Hollowtide/World/Game/BossLook.cs x7
+skull_colossus: unity/Assets/Hollowtide/World/Game/Parade.cs x2
+skull_colossus: unity/Assets/Hollowtide/World/Game/WorldGame.cs x1
+necromancer: unity/Assets/Hollowtide/World/Feel/CreatureMotion.Fire.cs x1
+necromancer: unity/Assets/Hollowtide/World/Feel/CreatureMotion.Pierce.cs x1
+necromancer: unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs x11
+necromancer: unity/Assets/Hollowtide/World/Game/CreatureLook.cs x5
+necromancer: unity/Assets/Hollowtide/World/Game/FeelHooks.cs x1
+carrion_kite: unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs x9
+carrion_kite: unity/Assets/Hollowtide/World/Game/CreatureLook.cs x1
+carrion_kite: unity/Assets/Hollowtide/World/Game/Parade.cs x1
+mire_eel: unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs x7
+mire_eel: unity/Assets/Hollowtide/World/Game/CreatureLook.cs x1
+mire_eel: unity/Assets/Hollowtide/World/Game/Parade.cs x3
+drowned: unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs x6
+drowned: unity/Assets/Hollowtide/World/Game/CreatureLook.cs x1
+drowned: unity/Assets/Hollowtide/World/Game/Parade.cs x3
+bone_archer: unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs x6
+bone_archer: unity/Assets/Hollowtide/World/Feel/SkinnedMotion.cs x2
+bone_archer: unity/Assets/Hollowtide/World/Feel/WorkLayer.cs x1
+bone_archer: unity/Assets/Hollowtide/World/Game/CreatureLook.cs x4
+bone_archer: unity/Assets/Hollowtide/World/Game/Parade.cs x6
+bone_archer: unity/Assets/Hollowtide/World/Game/WorldGame.cs x3
+shield_husk: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+shield_husk: unity/Assets/Hollowtide/World/Feel/CreatureMotion.Fire.cs x1
+shield_husk: unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs x6
+shield_husk: unity/Assets/Hollowtide/World/Game/Parade.cs x13
+shield_husk: unity/Assets/Hollowtide/World/Game/WorldGame.Giant.cs x1
+ram_carrier: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+ram_carrier: unity/Assets/Hollowtide/World/Game/Parade.cs x1
+ram_carrier: unity/Assets/Hollowtide/World/Game/WorldGame.Ram.cs x1
+exploder: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+exploder: unity/Assets/Hollowtide/World/Game/Parade.cs x3
+exploder: unity/Assets/Hollowtide/World/Game/WorldGame.Exploder.cs x1
+exploder: unity/Assets/Hollowtide/World/Game/WorldGame.cs x1
+skeleton_catapult: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+skeleton_catapult: unity/Assets/Hollowtide/World/Game/Parade.cs x12
+skeleton_catapult: unity/Assets/Hollowtide/World/Game/WorldGame.Catapult.cs x1
+skeleton_catapult: unity/Assets/Hollowtide/World/Game/WorldGame.EnemyArrows.cs x1
+
+## Building kinds typed by name, per code file
+arrow_tower: unity/Assets/Hollowtide/UI/Scripts/UiShotScript.cs x9
+arrow_tower: unity/Assets/Hollowtide/World/Feel/FeelShots.cs x1
+arrow_tower: unity/Assets/Hollowtide/World/Feel/StoreLooks.cs x1
+arrow_tower: unity/Assets/Hollowtide/World/Feel/TowerFlash.cs x1
+arrow_tower: unity/Assets/Hollowtide/World/Game/Opening.cs x2
+arrow_tower: unity/Assets/Hollowtide/World/Game/Parade.cs x43
+arrow_tower: unity/Assets/Hollowtide/World/Game/TowerMotion.cs x3
+arrow_tower: unity/Assets/Hollowtide/World/Game/WorldGame.AmmoParts.cs x1
+arrow_tower: unity/Assets/Hollowtide/World/Game/WorldGame.cs x3
+tesla_tower: unity/Assets/Hollowtide/World/Feel/TowerFlash.cs x1
+tesla_tower: unity/Assets/Hollowtide/World/Game/TowerMotion.cs x5
+tesla_tower: unity/Assets/Hollowtide/World/Game/WorldGame.cs x3
+catapult: unity/Assets/Hollowtide/UI/Scripts/Panels.cs x1
+catapult: unity/Assets/Hollowtide/World/Feel/TowerFlash.cs x1
+catapult: unity/Assets/Hollowtide/World/Game/Parade.cs x5
+catapult: unity/Assets/Hollowtide/World/Game/TowerMotion.cs x6
+catapult: unity/Assets/Hollowtide/World/Game/WorldGame.cs x4
+ballista_mast: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+ballista_mast: unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs x4
+ballista_mast: unity/Assets/Hollowtide/World/Game/Parade.cs x7
+ballista_mast: unity/Assets/Hollowtide/World/Game/TowerMotion.cs x1
+ballista_mast: unity/Assets/Hollowtide/World/Game/WorldGame.AmmoParts.cs x1
+ballista_mast: unity/Assets/Hollowtide/World/Game/WorldGame.cs x2
+volley_tower: unity/Assets/Hollowtide/World/Feel/CreatureMotion.Volley.cs x1
+volley_tower: unity/Assets/Hollowtide/World/Game/Parade.cs x5
+volley_tower: unity/Assets/Hollowtide/World/Game/TowerMotion.cs x1
+volley_tower: unity/Assets/Hollowtide/World/Game/WorldGame.AmmoParts.cs x1
+volley_tower: unity/Assets/Hollowtide/World/Game/WorldGame.Volley.cs x1
+stake_trap: unity/Assets/Hollowtide/World/Editor/IconRender.cs x2
+stake_trap: unity/Assets/Hollowtide/World/Game/Parade.cs x9
+stake_trap: unity/Assets/Hollowtide/World/Game/WorldGame.Traps.cs x2
+lumber_camp: unity/Assets/Hollowtide/Bridge/RealSim.cs x2
+lumber_camp: unity/Assets/Hollowtide/UI/Scripts/UiCatalog.cs x1
+lumber_camp: unity/Assets/Hollowtide/UI/Scripts/UiModel.cs x1
+lumber_camp: unity/Assets/Hollowtide/UI/Scripts/UiShotScript.cs x2
+lumber_camp: unity/Assets/Hollowtide/World/Feel/CampLooks.cs x1
+lumber_camp: unity/Assets/Hollowtide/World/Feel/FeelShots.cs x2
+lumber_camp: unity/Assets/Hollowtide/World/Feel/WorkLayer.cs x2
+lumber_camp: unity/Assets/Hollowtide/World/Game/FeelHooks.cs x1
+lumber_camp: unity/Assets/Hollowtide/World/Game/Opening.cs x2
+lumber_camp: unity/Assets/Hollowtide/World/Game/Parade.cs x7
+lumber_camp: unity/Assets/Hollowtide/World/Game/WorldGame.cs x4
+mine: unity/Assets/Hollowtide/Bridge/RealSim.cs x1
+mine: unity/Assets/Hollowtide/UI/Scripts/Panels.cs x1
+mine: unity/Assets/Hollowtide/UI/Scripts/PlacementTool.cs x1
+mine: unity/Assets/Hollowtide/World/Feel/FeelShots.cs x1
+mine: unity/Assets/Hollowtide/World/Feel/WorkLayer.cs x3
+mine: unity/Assets/Hollowtide/World/Game/Parade.cs x5
+mine: unity/Assets/Hollowtide/World/Game/WorldGame.cs x4
+sawmill: unity/Assets/Hollowtide/World/Core/WorkBenches.cs x1
+sawmill: unity/Assets/Hollowtide/World/Feel/MakerPass.cs x8
+sawmill: unity/Assets/Hollowtide/World/Feel/Workshop.cs x1
+sawmill: unity/Assets/Hollowtide/World/Game/Parade.cs x24
+sawmill: unity/Assets/Hollowtide/World/Game/WorldGame.cs x4
+mason: unity/Assets/Hollowtide/World/Core/WorkBenches.cs x1
+mason: unity/Assets/Hollowtide/World/Feel/MakerPass.cs x6
+mason: unity/Assets/Hollowtide/World/Game/WorldGame.cs x5
+forge: unity/Assets/Hollowtide/UI/Scripts/UiShotScript.cs x5
+forge: unity/Assets/Hollowtide/World/Feel/ChimneySmoke.cs x2
+forge: unity/Assets/Hollowtide/World/Feel/MakerPass.cs x4
+forge: unity/Assets/Hollowtide/World/Game/FeelHooks.cs x1
+forge: unity/Assets/Hollowtide/World/Game/WorldGame.cs x4
+stick_maker: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+point_maker: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+combiner: unity/Assets/Hollowtide/UI/Scripts/UiShotScript.cs x1
+combiner: unity/Assets/Hollowtide/World/Feel/MakerPass.cs x3
+combiner: unity/Assets/Hollowtide/World/Game/Opening.cs x1
+combiner: unity/Assets/Hollowtide/World/Game/WorldGame.cs x3
+storehouse: unity/Assets/Hollowtide/Bridge/UiGameBridge.cs x1
+storehouse: unity/Assets/Hollowtide/UI/Scripts/HeroControls.cs x5
+storehouse: unity/Assets/Hollowtide/UI/Scripts/TouchLayout.cs x1
+storehouse: unity/Assets/Hollowtide/UI/Scripts/UiCatalog.cs x1
+storehouse: unity/Assets/Hollowtide/UI/Scripts/WorldOverlay.cs x1
+storehouse: unity/Assets/Hollowtide/World/Feel/FeelShots.cs x2
+storehouse: unity/Assets/Hollowtide/World/Feel/StoreLooks.cs x3
+storehouse: unity/Assets/Hollowtide/World/Game/Opening.cs x2
+storehouse: unity/Assets/Hollowtide/World/Game/Parade.cs x7
+storehouse: unity/Assets/Hollowtide/World/Game/WorldGame.cs x4
+unloader: unity/Assets/Hollowtide/UI/Scripts/Panels.cs x3
+unloader: unity/Assets/Hollowtide/UI/Scripts/ThingCard.cs x3
+unloader: unity/Assets/Hollowtide/World/Core/WorkBenches.cs x1
+unloader: unity/Assets/Hollowtide/World/Game/Parade.cs x7
+unloader: unity/Assets/Hollowtide/World/Game/WorldGame.cs x9
+barracks: unity/Assets/Hollowtide/Bridge/UiGameBridge.cs x2
+barracks: unity/Assets/Hollowtide/UI/Scripts/HollowtideUI.cs x1
+barracks: unity/Assets/Hollowtide/UI/Scripts/UiCatalog.cs x1
+barracks: unity/Assets/Hollowtide/World/Game/MainBoot.cs x1
+barracks: unity/Assets/Hollowtide/World/Game/Parade.cs x2
+barracks: unity/Assets/Hollowtide/World/Game/WorldGame.cs x4
+hearthfire: unity/Assets/Hollowtide/Bridge/UiGameBridge.cs x2
+hearthfire: unity/Assets/Hollowtide/UI/Scripts/AdminPanel.cs x1
+hearthfire: unity/Assets/Hollowtide/UI/Scripts/HollowtideUI.cs x1
+hearthfire: unity/Assets/Hollowtide/UI/Scripts/ThingCard.cs x1
+hearthfire: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+hearthfire: unity/Assets/Hollowtide/World/Game/OakMotion.cs x1
+hearthfire: unity/Assets/Hollowtide/World/Game/Parade.cs x6
+hearthfire: unity/Assets/Hollowtide/World/Game/SoundPlayer.cs x1
+hearthfire: unity/Assets/Hollowtide/World/Game/WorldGame.Portrait.cs x1
+hearthfire: unity/Assets/Hollowtide/World/Game/WorldGame.cs x4
+outpost: unity/Assets/Hollowtide/Bridge/UiGameBridge.cs x2
+outpost: unity/Assets/Hollowtide/UI/Scripts/HollowtideUI.cs x1
+outpost: unity/Assets/Hollowtide/World/Game/WorldGame.cs x9
+belt: unity/Assets/Hollowtide/Bridge/NightTrialsView.cs x1
+belt: unity/Assets/Hollowtide/Bridge/UiGameBridge.cs x2
+belt: unity/Assets/Hollowtide/UI/Scripts/BarPlan.cs x2
+belt: unity/Assets/Hollowtide/UI/Scripts/EdgeAlerts.cs x2
+belt: unity/Assets/Hollowtide/UI/Scripts/HollowtideUI.cs x4
+belt: unity/Assets/Hollowtide/UI/Scripts/KeyHintPlan.cs x3
+belt: unity/Assets/Hollowtide/UI/Scripts/PlacementTool.Stamp.cs x2
+belt: unity/Assets/Hollowtide/UI/Scripts/PlacementTool.cs x2
+belt: unity/Assets/Hollowtide/UI/Scripts/Spotlight.cs x3
+belt: unity/Assets/Hollowtide/UI/Scripts/UiShotScript.cs x5
+belt: unity/Assets/Hollowtide/World/Game/LookChecks.cs x1
+belt: unity/Assets/Hollowtide/World/Game/Parade.cs x9
+belt: unity/Assets/Hollowtide/World/Game/SoundPlayer.cs x1
+belt: unity/Assets/Hollowtide/World/Game/WorldGame.cs x2
+belt_bridge: unity/Assets/Hollowtide/World/Core/BeltRenderer.cs x1
+belt_bridge: unity/Assets/Hollowtide/World/Editor/IconRender.cs x2
+belt_water: unity/Assets/Hollowtide/World/Game/LookChecks.cs x1
+belt_junction: unity/Assets/Hollowtide/UI/Scripts/BlueprintPlan.cs x1
+belt_junction: unity/Assets/Hollowtide/UI/Scripts/PlacementTool.Stamp.cs x3
+belt_junction: unity/Assets/Hollowtide/UI/Scripts/PlacementTool.cs x3
+belt_junction: unity/Assets/Hollowtide/UI/Scripts/UiShotScript.cs x5
+belt_junction: unity/Assets/Hollowtide/World/Game/LookChecks.cs x2
+belt_junction: unity/Assets/Hollowtide/World/Game/Parade.cs x2
+belt_junction: unity/Assets/Hollowtide/World/Game/WorldGame.cs x7
+belt_overflow: unity/Assets/Hollowtide/UI/Scripts/BeltBlockPlan.cs x2
+belt_overflow: unity/Assets/Hollowtide/World/Editor/IconRender.cs x2
+belt_overflow: unity/Assets/Hollowtide/World/Game/Parade.cs x2
+belt_overflow: unity/Assets/Hollowtide/World/Game/WorldGame.cs x4
+belt_gate: unity/Assets/Hollowtide/UI/Scripts/BeltBlockPlan.cs x1
+belt_gate: unity/Assets/Hollowtide/World/Game/Parade.cs x5
+belt_gate: unity/Assets/Hollowtide/World/Game/WorldGame.BeltBlocks.cs x1
+belt_filter: unity/Assets/Hollowtide/Bridge/UiGameBridge.cs x1
+belt_filter: unity/Assets/Hollowtide/UI/Scripts/BeltBlockPlan.cs x1
+belt_filter: unity/Assets/Hollowtide/World/Game/WorldGame.BeltBlocks.cs x1
+watcher: unity/Assets/Hollowtide/UI/Scripts/BeltBlockPlan.cs x1
+watcher: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+watcher: unity/Assets/Hollowtide/World/Game/Parade.cs x1
+watcher: unity/Assets/Hollowtide/World/Game/WorldGame.BeltBlocks.cs x1
+walls: unity/Assets/Hollowtide/Bridge/NightTrialsView.cs x1
+walls: unity/Assets/Hollowtide/Bridge/UiGameBridge.cs x6
+walls: unity/Assets/Hollowtide/UI/Scripts/BarPlan.cs x1
+walls: unity/Assets/Hollowtide/UI/Scripts/ContentData.cs x1
+walls: unity/Assets/Hollowtide/World/Core/WallRenderer.cs x1
+walls: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+walls: unity/Assets/Hollowtide/World/Game/WorldGame.cs x3
+
+## Soldier kinds typed by name, per code file
+archer: unity/Assets/Hollowtide/UI/Scripts/AdminPanel.cs x1
+archer: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+archer: unity/Assets/Hollowtide/World/Feel/BowUsers.cs x1
+archer: unity/Assets/Hollowtide/World/Game/Parade.cs x9
+archer: unity/Assets/Hollowtide/World/Game/UnitLook.cs x5
+knight: unity/Assets/Hollowtide/UI/Scripts/EdgeAlerts.cs x1
+knight: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+knight: unity/Assets/Hollowtide/World/Game/Parade.cs x6
+knight: unity/Assets/Hollowtide/World/Game/UnitLook.cs x1
+knight: unity/Assets/Hollowtide/World/Game/WorldGame.Events.cs x1
+pyromancer: unity/Assets/Hollowtide/UI/Scripts/UiModel.cs x1
+pyromancer: unity/Assets/Hollowtide/World/Core/CrowdRenderer.cs x1
+pyromancer: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+pyromancer: unity/Assets/Hollowtide/World/Game/Parade.cs x7
+pyromancer: unity/Assets/Hollowtide/World/Game/UnitLook.cs x3
+
+## JSON keys read by hand outside the rules loader
+unity/Assets/Hollowtide/Bridge/ContentSource.cs: desktop x1, limits x1, maxEnemies x1
+unity/Assets/Hollowtide/Bridge/ErrorInbox.cs: build x1, content x1, doing x1, kind x1, message x1, run x1, sim x1, stack x1, tick x1, time x1, type x1, who x1
+unity/Assets/Hollowtide/Bridge/ErrorLog.cs: message x2, stack x1, tick x2, times x1, type x2
+unity/Assets/Hollowtide/Bridge/LiveLink.cs: attempt x1, attempts x3, canRetry x1, designSaved x2, do x1, ended x1, enemiesAlive x1, fire x1, hp x1, id x3, lastCommand x1, map x4, max x1, night x4, nights x3, phase x1, reload x2, restorable x1, result x1, retryWhy x1, run x1, saved x1, secondsLeft x1, tick x1, version x2, waitingRetry x1, waves x2, why x1, written x4
+unity/Assets/Hollowtide/Bridge/NightTrialsView.cs: ammoSpent x1, attempt x1, baseHp x1, bossHpLeft x1, buildings x1, buildingsLost x1, damageBy x1, damageTaken x1, damageTotal x1, day x1, endedBy x1, fire x1, heroDeaths x1, hitsBlocked x1, id x1, killed x1, killsBy x1, kind x1, left x2, leftAtEnd x1, max x1, night x1, outcome x1, reachedFire x1, seconds x1, spawned x1, start x1, state x1, stillSeconds x1, survivors x1, time x1, units x1, walls x1, wallsLost x1, x x1, y x1
+unity/Assets/Hollowtide/Bridge/RealSim.cs: belts x1, buildings x1, from x1, height x2, id x5, kind x1, map x1, material x1, nodes x1, plateaus x1, rotation x2, splitters x1, tick x1, to x1, tree x1, x x2, y x2
+unity/Assets/Hollowtide/Bridge/RefusedLog.cs: Points x1, args x2, at x1, from x1, kind x1, reason x1, tick x1, tried x1, words x1, x x6, y x5
+unity/Assets/Hollowtide/Bridge/ReplayFile.cs: args x1, assert x1, assertions x1, cmd x2, hash x2, tick x2, words x1, x x2, y x2
+unity/Assets/Hollowtide/Bridge/Replays.cs: content x1, end_tick x1, file x2, hash x1, id x3, kind x1, label x1, last_night x2, map x2, marks x2, personality x2, result x2, seed x2, sim x1, tick x1, ticks x2, why x2
+unity/Assets/Hollowtide/Bridge/RunLog.cs: build x1
+unity/Assets/Hollowtide/Bridge/UiGameBridge.cs: advice x1, amount x1, attacksPerSecond x1, barEntries x1, barOrder x1, bestFirst x1, bestTower x1, boss x3, branch x1, column x1, cost x4, costPerMetre x3, costPerTile x3, damage x3, displayName x6, effect x1, enemies x1, family x1, feedPriority x1, feeds x2, flies x2, fork x1, group x1, groups x1, heroAura x1, hp x1, icon x2, id x4, in x1, key x1, kind x1, label x2, level x3, line x2, makes x1, maxRing x1, name x3, nodeKinds x1, nodes x2, note x2, out x1, recipes x1, requires x1, requiresSideOf x1, retired x1, ring x7, shape x1, shotsPerItem x2, side x1, special x1, speed x1, stoneUpgradeCost x1, techs x1, tier x1, tiles x2, unit x1, walls x5, warning x1, what x7, width x3
+unity/Assets/Hollowtide/World/Core/LookPanel.cs: corner_shading x1, enemy_shadows x1
+unity/Assets/Hollowtide/World/Game/BossLook.cs: bone_dragon x1, ember_drake x1
+unity/Assets/Hollowtide/World/Game/CreatureLook.cs: golem x1
+unity/Assets/Hollowtide/World/Game/HeroLook.cs: upper_shoot x1
+unity/Assets/Hollowtide/World/Game/PosedLook.cs: joints x1, notes x1, poses x4, strike_point x1
+unity/Assets/Hollowtide/World/Game/PropLayer.cs: tree_pine_large x1, tree_pine_medium x1, tree_pine_orange_large x1, tree_pine_orange_medium x1, tree_pine_orange_small x1, tree_pine_small x1
+unity/Assets/Hollowtide/World/Game/SoundPlayer.cs: clip x3, cooldownSeconds x1, defaults x1, delay x1, delaySeconds x1, duckMusic x1, events x1, everySeconds x1, fadeSeconds x1, loops x1, maxAtOnce x2, near x2, pitch x2, pitchJitter x2, playIn x2, random x1, season x2, stepEveryTiles x1, volume x4, volumeJitter x1
+unity/Assets/Hollowtide/World/Game/WorldGame.cs: belt x2, belt_junction x2, belt_merge x2, belt_overflow x1, color x1, feeds x1, gate x1, hearthfire x1, kind x1, lumber_camp x1, mason x1, mine x1, outpost x1, palisade x1, plank x2, reinforced x1, sawmill x1, shotsPerSecond x2, speed x2, stone x1, tiles x2, unloader x1
+unity/Assets/Hollowtide/World/Feel/CampLooks.cs: lumber_camp x1
+unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs: arm_l x3, arm_r x4, bone_archer x1, drowned x1, forearm_l x1, forearm_r x1, golem x1, mace x1, necromancer x1, shield_husk x1, shin_l x2, shin_r x2, staff x1, thigh_l x2, thigh_r x2, torso x5
+unity/Assets/Hollowtide/World/Feel/TowerFlash.cs: arrow_tower x1, catapult x1, flame_tower x1, frost_tower x1, holy_tower x1, tesla_tower x1
+unity/Assets/Hollowtide/World/Editor/IconRender.cs: color x1, retired x2, walls x1, watcher x1
+
+## Models the game can find (art table)
+alert_air_spotted_1.ogg
+alert_air_spotted_2.ogg
+alert_breach.ogg
+alert_edge_1.ogg
+alert_edge_2.ogg
+alert_enemy_spotted_1.ogg
+alert_enemy_spotted_2.ogg
+alert_enemy_spotted_3.ogg
+alert_under_attack.ogg
+arch
+arrow
+arrow_on_wall_1.ogg
+arrow_on_wall_2.ogg
+arrow_on_wall_3.ogg
+arrow_tower
+arrow_tower_iron
+arrow_tower_plank
+arrow_tower_stone
+ballista_bolt
+ballista_mast
+ballista_mast_iron
+ballista_mast_stone
+ballista_shot_1.ogg
+ballista_shot_2.ogg
+banner_flap_1.ogg
+banner_flap_2.ogg
+barrel
+barrel_burst_1.ogg
+barrel_burst_2.ogg
+barrel_burst_3.ogg
+bat
+belt_band
+belt_bridge
+belt_end
+belt_filter
+belt_gate
+belt_hum.ogg
+belt_junction
+belt_overflow
+belt_straight
+belt_switch_left
+belt_switch_right
+belt_turn_from_left
+belt_turn_from_right
+belt_water_straight
+belt_water_turn_from_left
+belt_water_turn_from_right
+belts_refund_1.ogg
+belts_refund_2.ogg
+belts_refund_3.ogg
+bolt
+bone_A
+bone_archer
+bone_clogger
+bone_dragon
+bone_drakeling
+bone_hound
+boss_charge_1.ogg
+boss_charge_2.ogg
+boss_charge_3.ogg
+boss_charge_hit_1.ogg
+boss_charge_hit_2.ogg
+boss_charge_hit_3.ogg
+boss_coming.ogg
+boss_coming_bone_dragon.ogg
+boss_coming_bone_hound.ogg
+boss_coming_rift_ox.ogg
+boss_coming_skull_colossus.ogg
+boss_crush_1.ogg
+boss_crush_2.ogg
+boss_crush_3.ogg
+boss_fire_breath_1.ogg
+boss_fire_breath_2.ogg
+boss_fire_breath_3.ogg
+boss_hound_land_1.ogg
+boss_hound_land_2.ogg
+boss_hound_land_3.ogg
+boss_roar.ogg
+bucket_arrows
+build_upgrade_plank_1.ogg
+build_upgrade_plank_2.ogg
+build_upgrade_plank_3.ogg
+build_upgrade_stone_1.ogg
+build_upgrade_stone_2.ogg
+build_upgrade_stone_3.ogg
+building_archeryrange_blue
+building_barracks_blue
+building_blacksmith_blue
+building_destroyed
+building_hit.ogg
+building_home_A_blue
+building_lumbermill_blue
+building_market_blue
+building_mine_blue
+building_scaffolding
+building_tavern_blue
+building_tower_A_yellow
+building_tower_B_blue
+building_tower_B_red
+building_tower_B_yellow
+building_tower_base_blue
+building_tower_catapult_blue
+burnt_collapse_1.ogg
+burnt_collapse_2.ogg
+carrion_kite
+catapult
+catapult_iron
+catapult_stone
+catapult_throw_1.ogg
+catapult_throw_2.ogg
+chest
+chop_wood_1.ogg
+chop_wood_2.ogg
+chop_wood_3.ogg
+climb_bonk.ogg
+clogger_chatter.ogg
+combiner
+combiner_stone
+corpse_raise_1.ogg
+corpse_raise_2.ogg
+crack.ogg
+crate_A_big
+crate_A_small
+crate_long_A
+creature_palette
+crypt
+dawn.ogg
+dawn_fanfare.ogg
+die_big.wav
+die_bones_1.ogg
+die_bones_2.ogg
+die_bones_3.ogg
+die_generic_1.ogg
+die_generic_2.ogg
+die_ghost.wav
+die_runner.ogg
+dismantle.ogg
+dome_break.ogg
+dome_ping_1.ogg
+dome_ping_2.ogg
+dome_up.ogg
+drowned
+dusk_horn.ogg
+ember_drake
+enemy_hit_arrow_1.ogg
+enemy_hit_arrow_2.ogg
+enemy_hit_arrow_3.ogg
+enemy_hit_arrow_4.ogg
+enemy_hit_blade_1.ogg
+enemy_hit_blade_2.ogg
+enemy_hit_blade_3.ogg
+enemy_hit_resisted_1.ogg
+enemy_hit_resisted_2.ogg
+enemy_hit_resisted_3.ogg
+exploder_tnt
+fence_wood_straight
+fence_wood_straight_gate
+fire_arrow_1.ogg
+fire_arrow_2.ogg
+fire_burning_loop.ogg
+fire_caught_1.ogg
+fire_caught_2.ogg
+fire_grow.ogg
+fire_hit.wav
+flag_red
+forge
+forge_stone
+gate
+gate_plank
+gate_reinforced
+gate_stone
+golem
+grave_A_destroyed
+halloweenbits_texture
+harpoon_shot_1.ogg
+harpoon_shot_2.ogg
+head_boing_1.ogg
+head_boing_2.ogg
+head_boing_3.ogg
+hearthfire
+hearthfire_base_1
+hearthfire_base_2
+hearthfire_base_3
+hearthfire_crackle.ogg
+hero_chop.ogg
+hero_down_1.ogg
+hero_down_2.ogg
+hero_down_3.ogg
+hero_far_1.ogg
+hero_far_2.ogg
+hero_far_3.ogg
+hero_far_4.ogg
+hero_step.ogg
+hero_unload.ogg
+hexagons_medieval
+hopper_empty_alarm.ogg
+ironArrow
+ironBolt
+item_arrive.ogg
+item_arrow
+item_arrow_bundle
+item_arrow_bundle_bundle
+item_block
+item_coal
+item_copper
+item_iron
+item_iron_arrow
+item_iron_arrow_bundle
+item_iron_ore
+item_plank
+item_silver
+item_skull
+item_stick
+item_stone
+item_stone_arrow
+item_stone_arrow_bundle
+item_stone_point
+item_tick.ogg
+item_wood
+junk_dropped_1.ogg
+junk_dropped_2.ogg
+junk_thrown_1.ogg
+junk_thrown_2.ogg
+junk_thrown_3.ogg
+kite_screech_1.ogg
+kite_screech_2.ogg
+leaf_fall
+leaves_rustle_1.ogg
+leaves_rustle_2.ogg
+leaves_rustle_3.ogg
+leaves_rustle_4.ogg
+lever
+lost.ogg
+lumber_camp
+lumber_camp_stone
+mason
+mason_stone
+melee_swing_1.ogg
+melee_swing_2.ogg
+melee_swing_3.ogg
+melee_swing_4.ogg
+mine
+mine_stone
+mire_eel
+moon_howl_1.ogg
+moon_howl_2.ogg
+moon_howl_3.ogg
+mountain_A
+mountain_C
+music_day.ogg
+music_day_master_of_the_feast.ogg
+music_day_minstrel_guild.ogg
+music_day_pippin.ogg
+music_day_the_britons.ogg
+music_day_village_consort.ogg
+music_menu.ogg
+necromancer
+necromancer_death_1.ogg
+necromancer_death_2.ogg
+night_creak.ogg
+night_crickets.ogg
+night_crickets_loop.mp3
+night_fire_pops.ogg
+night_howl.ogg
+night_howl_far.ogg
+night_owl.ogg
+night_wind_loop.ogg
+oak_palette
+oak_slats
+outpost
+outpost_stone
+palisade
+palisade_post
+pause.ogg
+pick_stone.ogg
+pile_scrabble.ogg
+place_building.ogg
+point_maker
+post_skull
+projectile_catapult
+prop_bones
+prop_boulder_small
+prop_bush
+prop_dead_tree
+prop_fallen_log
+prop_flowers_blue
+prop_flowers_white
+prop_flowers_yellow
+prop_grass_tuft
+prop_grass_tuft_tall
+prop_pebbles
+prop_reeds
+prop_sand_arch
+prop_sand_boulders
+prop_sand_slab
+prop_sand_stack
+prop_sand_stack_tall
+prop_scree
+prop_stump
+ram_carrier
+ram_hit_1.ogg
+ram_hit_2.ogg
+ram_windup.ogg
+refused_1.ogg
+resource_lumber
+resource_stone
+ribcage
+rift_open.ogg
+rift_ox
+rift_ox_cart
+rift_woke.ogg
+roar_bone_dragon.ogg
+roar_bone_hound.ogg
+roar_rift_ox.ogg
+roar_skull_colossus.ogg
+rock
+rock_single_A
+rock_single_D
+rock_single_E
+rubble_large
+ruin_loot.ogg
+runner_fling_land_1.ogg
+runner_fling_land_2.ogg
+runner_fling_land_3.ogg
+runner_fling_yell_1.ogg
+runner_fling_yell_2.ogg
+sack
+saw_table
+saw_table_stone
+shield_burnt_1.ogg
+shield_burnt_2.ogg
+shield_burnt_3.ogg
+shield_husk
+shot_arrow.ogg
+shot_arrow_release.wav
+shot_catapult_hit.wav
+shot_flame.ogg
+shot_frost.ogg
+shot_frost_whoosh.wav
+shot_holy.ogg
+shot_longbow_1.ogg
+shot_longbow_2.ogg
+shot_longbow_3.ogg
+shot_longbow_4.ogg
+shot_longbow_5.ogg
+shot_tesla.mp3
+skeleton_catapult
+skull_colossus
+skull_rock
+skullcat_land.ogg
+skullcat_shot.ogg
+stake_trap
+step_done.ogg
+step_earth_1.ogg
+step_earth_2.ogg
+step_earth_3.ogg
+step_earth_4.ogg
+step_earth_5.ogg
+step_earth_6.ogg
+step_grass_1.ogg
+step_grass_2.ogg
+step_grass_3.ogg
+step_grass_4.ogg
+step_grass_5.ogg
+step_new.ogg
+step_road_1.ogg
+step_road_2.ogg
+step_road_3.ogg
+step_road_4.ogg
+step_road_5.ogg
+step_road_6.ogg
+stick_maker
+stoneArrow
+stoneBolt
+stoneVolley
+stone_collapse_1.ogg
+stone_collapse_2.ogg
+stone_collapse_3.ogg
+stone_hit_1.ogg
+stone_hit_2.ogg
+stone_hit_3.ogg
+storehouse_rack
+storehouse_rack_stone
+tent
+tesla_crackle_loop.wav
+tesla_tower
+tesla_tower_stone
+tnt_boom_1.ogg
+tnt_boom_2.ogg
+tnt_laugh_1.ogg
+tnt_laugh_2.ogg
+tnt_laugh_3.ogg
+tower_dry_1.ogg
+tower_dry_2.ogg
+trap_pushed_1.ogg
+trap_pushed_2.ogg
+trap_spent_1.ogg
+trap_spent_2.ogg
+trap_sprung_1.ogg
+trap_sprung_2.ogg
+trap_sprung_3.ogg
+trap_sprung_big_1.ogg
+trap_sprung_big_2.ogg
+tree_conifer
+tree_dead_large
+tree_leafy
+tree_leafy_b
+tree_leafy_c
+tree_leaves_ground
+tree_pine_yellow_large
+tree_stump
+tree_trampled.ogg
+trees_A_cut
+trees_A_medium
+trees_B_large
+ui_click.ogg
+unit_made.ogg
+unloader
+unpause.ogg
+volley
+volley_arrow
+volley_land_1.ogg
+volley_land_2.ogg
+volley_shot_1.ogg
+volley_shot_2.ogg
+volley_tower
+volley_tower_iron
+volley_tower_stone
+wall_crack_stone_1.ogg
+wall_crack_stone_2.ogg
+wall_crack_wood_1.ogg
+wall_crack_wood_2.ogg
+wall_crack_wood_3.ogg
+wall_hit_crowd_1.ogg
+wall_hit_crowd_2.ogg
+wall_hit_gate_1.ogg
+wall_hit_gate_2.ogg
+wall_hit_gate_3.ogg
+wall_hit_plank_1.ogg
+wall_hit_plank_2.ogg
+wall_hit_plank_3.ogg
+wall_hit_stone_1.ogg
+wall_hit_stone_2.ogg
+wall_hit_stone_3.ogg
+wall_hit_wood_1.ogg
+wall_hit_wood_2.ogg
+wall_hit_wood_3.ogg
+wall_hit_wood_4.ogg
+wall_plank
+wall_plank_post
+wall_reinforced
+wall_reinforced_post
+wall_stone
+wall_stone_post
+wall_straight
+wall_straight_gate
+watcher
+waterlily_A
+waterplant_A
+winter_wind_loop.ogg
+won.ogg
+work_forge.ogg
+work_kiln.ogg
+work_sawmill.ogg
+
+## Enemy models exported
+bat.glb
+bone_clogger.glb
+bone_dragon.glb
+bone_drakeling.glb
+ember_drake.glb
+exploder_tnt.glb
+ram_carrier.glb
+shield_husk.glb
+skeleton_catapult.glb
+
+## Icons
+Buildings/arrow_tower.png
+Buildings/ballista_mast.png
+Buildings/barracks.png
+Buildings/belt.png
+Buildings/belt_bridge.png
+Buildings/belt_filter.png
+Buildings/belt_gate.png
+Buildings/belt_junction.png
+Buildings/belt_merge.png
+Buildings/belt_overflow.png
+Buildings/belt_water.png
+Buildings/catapult.png
+Buildings/combiner.png
+Buildings/flame_tower.png
+Buildings/fletcher.png
+Buildings/forge.png
+Buildings/frost_tower.png
+Buildings/gate.png
+Buildings/gate_plank.png
+Buildings/gate_reinforced.png
+Buildings/gate_stone.png
+Buildings/hearthfire.png
+Buildings/holy_tower.png
+Buildings/kiln.png
+Buildings/lumber_camp.png
+Buildings/mason.png
+Buildings/mine.png
+Buildings/outpost.png
+Buildings/palisade.png
+Buildings/plank.png
+Buildings/point_maker.png
+Buildings/pot_maker.png
+Buildings/reinforced.png
+Buildings/ruin.png
+Buildings/sawmill.png
+Buildings/splitter.png
+Buildings/stake_trap.png
+Buildings/stick_maker.png
+Buildings/stone.png
+Buildings/storehouse.png
+Buildings/tesla_tower.png
+Buildings/unloader.png
+Buildings/volley_tower.png
+Buildings/watcher.png
+Controls/call.png
+Controls/circle.png
+Controls/dusk.png
+Controls/eye.png
+Controls/frames.png
+Controls/fullscreen.png
+Controls/furthest.png
+Controls/infinity.png
+Controls/letgo.png
+Controls/lock.png
+Controls/map.png
+Controls/moon.png
+Controls/music.png
+Controls/nearest.png
+Controls/pause.png
+Controls/recall.png
+Controls/shield.png
+Controls/sound.png
+Controls/speed1.png
+Controls/speed2.png
+Controls/speed3.png
+Controls/star.png
+Controls/strongest.png
+Controls/sun.png
+Controls/weakest.png
+Enemies/bat.png
+Enemies/bone_archer.png
+Enemies/bone_clogger.png
+Enemies/bone_dragon.png
+Enemies/bone_drakeling.png
+Enemies/bone_hound.png
+Enemies/carrion_kite.png
+Enemies/drowned.png
+Enemies/ember_drake.png
+Enemies/exploder.png
+Enemies/fire_elemental.png
+Enemies/golem.png
+Enemies/husk.png
+Enemies/ice_elemental.png
+Enemies/mire_eel.png
+Enemies/necromancer.png
+Enemies/ram_carrier.png
+Enemies/rift_mother.png
+Enemies/rift_ox.png
+Enemies/rift_warden.png
+Enemies/runner.png
+Enemies/shield_husk.png
+Enemies/skeleton_catapult.png
+Enemies/skull_colossus.png
+Items/arrow.png
+Items/arrow_bundle.png
+Items/block.png
+Items/coal.png
+Items/copper.png
+Items/iron.png
+Items/iron_arrow.png
+Items/iron_ore.png
+Items/plank.png
+Items/silver.png
+Items/skull.png
+Items/stick.png
+Items/stone.png
+Items/stone_arrow.png
+Items/stone_point.png
+Items/wood.png
+Tech/big_pack.png
+Tech/big_rocks.png
+Tech/blueprint_dawn.png
+Tech/boneworks.png
+Tech/burning_arrows.png
+Tech/deep_picks.png
+Tech/deep_stakes.png
+Tech/fast_cranks.png
+Tech/field_repairs.png
+Tech/green_shoots.png
+Tech/hard_gates.png
+Tech/heavy_push.png
+Tech/heavy_swing.png
+Tech/hooked_stakes.png
+Tech/hunters_bow.png
+Tech/lead_shot.png
+Tech/long_blade.png
+Tech/long_chain.png
+Tech/long_sight.png
+Tech/longbow.png
+Tech/mark_and_cleave.png
+Tech/moon_shift.png
+Tech/narrow_front.png
+Tech/night_builder.png
+Tech/overcharge.png
+Tech/quick_belts.png
+Tech/quick_boots.png
+Tech/roundhouse.png
+Tech/second_wind.png
+Tech/sharp_arrows.png
+Tech/sharp_saws.png
+Tech/sky_first.png
+Tech/split_rocks.png
+Tech/stun.png
+Tech/sun_shift.png
+Tech/thick_walls.png
+Tech/thrifty_plans.png
+Tech/triple_shot.png
+Tech/twin_bolts.png
+Tech/twin_shot.png
+Tech/wide_volley.png
+Units/archer.png
+Units/hero.png
+Units/hero_sword.png
+Units/knight.png
+Units/pyromancer.png
+unknown.png
+
+## Pose tables (game copy): poses per file
+bat.json joints = 10: bat_body, bat_body_glow, bat_feet, bat_hand_l, bat_hand_r, bat_head, bat_head_glow, bat_jaw, bat_wing_l, bat_wing_r
+bat.json notes = 7: attack_order, attack_timing_s, fly, fly_period_s, glow, root, scale
+bat.json poses = 11: attack_bites, attack_dives, attack_hovers, fly_0.000, fly_0.052, fly_0.105, fly_0.158, fly_0.210, fly_0.263, fly_0.315, fly_0.367
+bone_clogger.json joints = 15: bone_clogger_arm_l, bone_clogger_arm_r, bone_clogger_basket, bone_clogger_forearm_l, bone_clogger_forearm_r, bone_clogger_head, bone_clogger_head_glow, bone_clogger_hips, bone_clogger_jaw, bone_clogger_shin_l, bone_clogger_shin_r, bone_clogger_skull, bone_clogger_thigh_l, bone_clogger_thigh_r, bone_clogger_torso
+bone_clogger.json notes = 8: hide, root, skull_leaves, speed_m_s, throw_order, throw_timing_s, walk, walk_period_s
+bone_clogger.json poses = 12: throw_follows, throw_lobs, throw_reaches, throw_winds, walk_0.00, walk_0.10, walk_0.20, walk_0.30, walk_0.40, walk_0.50, walk_0.60, walk_0.70
+bone_drakeling.json joints = 14: bone_drakeling_body, bone_drakeling_body_glow, bone_drakeling_hand_l, bone_drakeling_hand_r, bone_drakeling_head, bone_drakeling_head_glow, bone_drakeling_jaw, bone_drakeling_jaw_glow, bone_drakeling_legs, bone_drakeling_neck, bone_drakeling_tail, bone_drakeling_tail_tip, bone_drakeling_wing_l, bone_drakeling_wing_r
+bone_drakeling.json notes = 8: attack_order, attack_timing_s, fly, fly_period_s, glow, root, scale, spit
+bone_drakeling.json poses = 12: attack_bites, attack_dives, attack_hovers, attack_spits, fly_0.000, fly_0.113, fly_0.225, fly_0.338, fly_0.450, fly_0.562, fly_0.675, fly_0.787
+ram_carrier.json joints = 23: ram_carrier_a_arm_l, ram_carrier_a_arm_r, ram_carrier_a_forearm_l, ram_carrier_a_forearm_r, ram_carrier_a_head, ram_carrier_a_hips, ram_carrier_a_shin_l, ram_carrier_a_shin_r, ram_carrier_a_thigh_l, ram_carrier_a_thigh_r, ram_carrier_a_torso, ram_carrier_b_arm_l, ram_carrier_b_arm_r, ram_carrier_b_forearm_l, ram_carrier_b_forearm_r, ram_carrier_b_head, ram_carrier_b_hips, ram_carrier_b_shin_l, ram_carrier_b_shin_r, ram_carrier_b_thigh_l, ram_carrier_b_thigh_r, ram_carrier_b_torso, ram_carrier_ram
+ram_carrier.json notes = 7: blow_order, blow_timing_s, hands, root, strike_point, walk, walk_period_s
+ram_carrier.json poses = 14: blow_head_lands, blow_ram_back, blow_recoil, blow_rest, blow_run_in, blow_step_back, walk_0.000, walk_0.188, walk_0.375, walk_0.562, walk_0.750, walk_0.938, walk_1.125, walk_1.312
+shield_husk.json joints = 17: shield_husk_arm_l, shield_husk_arm_r, shield_husk_club, shield_husk_forearm_l, shield_husk_forearm_r, shield_husk_head, shield_husk_head_glow, shield_husk_hips, shield_husk_jaw, shield_husk_shield, shield_husk_shield_glow, shield_husk_shin_l, shield_husk_shin_r, shield_husk_thigh_l, shield_husk_thigh_r, shield_husk_torso, shield_husk_torso_glow
+shield_husk.json notes = 12: arms, glow, hands, raise_order, raise_timing_s, root, shield_burnt, smash_order, smash_timing_s, strike_point, walk, walk_period_s
+shield_husk.json poses = 25: club_ground, club_lands, club_recover, club_shoulder, club_up, club_wind, raise_held_high, raise_lowers, raise_plants_lifts, shield_carry, shield_chest, shield_high, shield_lower, smash_lands_on_the_wall, smash_over_the_head, smash_recovers, smash_wind_up, walk_0.000, walk_0.275, walk_0.550, walk_0.825, walk_1.100, walk_1.375, walk_1.650, walk_1.925
+skeleton_catapult.json joints = 31: skeleton_catapult_arm, skeleton_catapult_cart, skeleton_catapult_crew_a_arm_l, skeleton_catapult_crew_a_arm_r, skeleton_catapult_crew_a_forearm_l, skeleton_catapult_crew_a_forearm_r, skeleton_catapult_crew_a_head, skeleton_catapult_crew_a_hips, skeleton_catapult_crew_a_jaw, skeleton_catapult_crew_a_shin_l, skeleton_catapult_crew_a_shin_r, skeleton_catapult_crew_a_thigh_l, skeleton_catapult_crew_a_thigh_r, skeleton_catapult_crew_a_torso, skeleton_catapult_crew_b_arm_l, skeleton_catapult_crew_b_arm_r, skeleton_catapult_crew_b_forearm_l, skeleton_catapult_crew_b_forearm_r, skeleton_catapult_crew_b_head, skeleton_catapult_crew_b_hips, skeleton_catapult_crew_b_jaw, skeleton_catapult_crew_b_shin_l, skeleton_catapult_crew_b_shin_r, skeleton_catapult_crew_b_thigh_l, skeleton_catapult_crew_b_thigh_r, skeleton_catapult_crew_b_torso, skeleton_catapult_rock, skeleton_catapult_wheel_bl, skeleton_catapult_wheel_br, skeleton_catapult_wheel_fl, skeleton_catapult_wheel_fr
+skeleton_catapult.json notes = 8: arm, push, push_period_s, rock_leaves, speed_m_s, throw_order, throw_timing_s, wheel_radius_m
+skeleton_catapult.json poses = 12: push_0.00, push_0.15, push_0.30, push_0.45, push_0.60, push_0.75, push_0.90, push_1.05, throw_pulled_back, throw_stop, throw_swing, throw_thrown
+
+## Sound rows
+events Alert.AirSpotted: alert_air_spotted_1.ogg, alert_air_spotted_2.ogg
+events Alert.EnemySpotted: alert_enemy_spotted_1.ogg, alert_enemy_spotted_2.ogg, alert_enemy_spotted_3.ogg
+events Alert.UnderAttack: alert_under_attack.ogg
+events ArrowOnWall: arrow_on_wall_1.ogg, arrow_on_wall_2.ogg, arrow_on_wall_3.ogg
+events ArrowOnWall.stone: arrow_on_wall_1.ogg, arrow_on_wall_2.ogg, arrow_on_wall_3.ogg
+events AttackWindup.carrion_kite: kite_screech_1.ogg, kite_screech_2.ogg
+events AttackWindup.ram_carrier: ram_windup.ogg
+events BannerChanged: banner_flap_1.ogg, banner_flap_2.ogg
+events BeltDestroyed: crack.ogg
+events BeltIgnited: shot_flame.ogg
+events BeltsRefunded: belts_refund_1.ogg, belts_refund_2.ogg, belts_refund_3.ogg
+events BossArrived: None
+events BossComing: boss_coming.ogg
+events BossComing.bone_dragon: boss_coming_bone_dragon.ogg
+events BossComing.bone_hound: boss_coming_bone_hound.ogg
+events BossComing.rift_ox: boss_coming_rift_ox.ogg
+events BossComing.skull_colossus: boss_coming_skull_colossus.ogg
+events BossSpecial.necromancer: corpse_raise_1.ogg, corpse_raise_2.ogg
+events Bounced: dome_ping_1.ogg, dome_ping_2.ogg
+events BuildingDamaged: building_hit.ogg
+events BuildingDamaged.stone: stone_hit_1.ogg, stone_hit_2.ogg, stone_hit_3.ogg
+events BuildingDestroyed: die_big.wav
+events BuildingDestroyed.burnt: burnt_collapse_1.ogg, burnt_collapse_2.ogg
+events BuildingDestroyed.stone: stone_collapse_1.ogg, stone_collapse_2.ogg, stone_collapse_3.ogg
+events BuildingHit.stone: stone_hit_1.ogg, stone_hit_2.ogg, stone_hit_3.ogg
+events BuildingHit.wood: wall_hit_wood_1.ogg, wall_hit_wood_2.ogg, wall_hit_wood_3.ogg, wall_hit_wood_4.ogg
+events BuildingPlaced: place_building.ogg
+events BuildingUpgraded.plank: build_upgrade_plank_1.ogg, build_upgrade_plank_2.ogg, build_upgrade_plank_3.ogg
+events BuildingUpgraded.stone: build_upgrade_stone_1.ogg, build_upgrade_stone_2.ogg, build_upgrade_stone_3.ogg
+events CaughtFire: fire_caught_1.ogg, fire_caught_2.ogg
+events ChargeHit: boss_charge_hit_1.ogg, boss_charge_hit_2.ogg, boss_charge_hit_3.ogg
+events ChargeStarted: boss_charge_1.ogg, boss_charge_2.ogg, boss_charge_3.ogg
+events ClimbBlocked: climb_bonk.ogg
+events ClimbedOn: head_boing_1.ogg, head_boing_2.ogg, head_boing_3.ogg
+events Died.bat: die_generic_1.ogg
+events Died.golem: die_big.wav
+events Died.husk: die_bones_1.ogg, die_bones_2.ogg, die_bones_3.ogg
+events Died.necromancer: necromancer_death_1.ogg, necromancer_death_2.ogg
+events Died.rift_mother: die_big.wav
+events Died.rift_warden: die_big.wav
+events Died.runner: die_bones_1.ogg, die_bones_2.ogg, die_bones_3.ogg
+events Died.unit: die_generic_2.ogg
+events Dismantled: dismantle.ogg
+events DomeDown: dome_break.ogg
+events DomePierced: dome_break.ogg
+events DomeUp: dome_up.ogg
+events EnemyHit.physical: enemy_hit_blade_1.ogg, enemy_hit_blade_2.ogg, enemy_hit_blade_3.ogg
+events EnemyHit.pierce: enemy_hit_arrow_1.ogg, enemy_hit_arrow_2.ogg, enemy_hit_arrow_3.ogg, enemy_hit_arrow_4.ogg
+events EnemyHit.resisted: enemy_hit_resisted_1.ogg, enemy_hit_resisted_2.ogg, enemy_hit_resisted_3.ogg
+events EnemyLeapt: boss_hound_land_1.ogg, boss_hound_land_2.ogg, boss_hound_land_3.ogg
+events EnemyLeft: None
+events EnemyStruck.ram_carrier: ram_hit_1.ogg, ram_hit_2.ogg
+events Exploded: tnt_boom_1.ogg, tnt_boom_2.ogg
+events FireArrow.bone_archer: fire_arrow_1.ogg, fire_arrow_2.ogg
+events FireBreath: boss_fire_breath_1.ogg, boss_fire_breath_2.ogg, boss_fire_breath_3.ogg
+events FullMoonRose: moon_howl_1.ogg, moon_howl_2.ogg, moon_howl_3.ogg
+events FuseLit: tnt_laugh_1.ogg, tnt_laugh_2.ogg, tnt_laugh_3.ogg
+events GroundCrushed: boss_crush_1.ogg, boss_crush_2.ogg, boss_crush_3.ogg
+events HearthfireHit: shot_catapult_hit.wav
+events HearthfireLevel: shot_holy.ogg
+events HearthfireOut: None
+events HeroDied: die_generic_2.ogg
+events HeroGathered: pick_stone.ogg
+events HeroGathered.stone: pick_stone.ogg
+events HeroGathered.wood: chop_wood_1.ogg, chop_wood_2.ogg, chop_wood_3.ogg
+events HeroLoaded: item_tick.ogg
+events HeroRespawned: shot_holy.ogg
+events HeroStep: hero_step.ogg
+events HeroStep.earth: step_earth_1.ogg, step_earth_2.ogg, step_earth_3.ogg, step_earth_4.ogg, step_earth_5.ogg, step_earth_6.ogg
+events HeroStep.grass: step_grass_1.ogg, step_grass_2.ogg, step_grass_3.ogg, step_grass_4.ogg, step_grass_5.ogg
+events HeroStep.road: step_road_1.ogg, step_road_2.ogg, step_road_3.ogg, step_road_4.ogg, step_road_5.ogg, step_road_6.ogg
+events HeroUnloaded: hero_unload.ogg
+events Hit.physical: wall_hit_wood_1.ogg, wall_hit_wood_2.ogg, wall_hit_wood_3.ogg, wall_hit_wood_4.ogg
+events Hit.rock: shot_catapult_hit.wav
+events HopperEmptyAtNight: hopper_empty_alarm.ogg
+events ItemArrived: item_arrive.ogg
+events ItemProduced: item_tick.ogg
+events JunkDropped: junk_dropped_1.ogg, junk_dropped_2.ogg
+events JunkThrown: junk_thrown_1.ogg, junk_thrown_2.ogg, junk_thrown_3.ogg
+events Loaded: runner_fling_yell_1.ogg, runner_fling_yell_2.ogg
+events MeleeSwing: melee_swing_1.ogg, melee_swing_2.ogg, melee_swing_3.ogg, melee_swing_4.ogg
+events Paused: pause.ogg
+events PhaseChanged.Day: dawn_fanfare.ogg
+events PhaseChanged.Dusk: dusk_horn.ogg
+events PileFormed: pile_scrabble.ogg
+events ProjectileLanded.skullRock: skullcat_land.ogg
+events ProjectileLanded.stoneVolley: volley_land_1.ogg, volley_land_2.ogg
+events ProjectileLanded.volley: volley_land_1.ogg, volley_land_2.ogg
+events Refused: refused_1.ogg
+events RiftClosed: won.ogg
+events RiftOpened: rift_open.ogg
+events RiftWoke: rift_woke.ogg
+events RuinLooted: ruin_loot.ogg
+events RunLost: lost.ogg
+events RunWon: won.ogg
+events SeasonChanged: dawn.ogg
+events ShieldBurnt.shield_husk: shield_burnt_1.ogg, shield_burnt_2.ogg, shield_burnt_3.ogg
+events ShotFired: shot_longbow_1.ogg, shot_longbow_2.ogg, shot_longbow_3.ogg, shot_longbow_4.ogg, shot_longbow_5.ogg
+events ShotFired.arc: shot_tesla.mp3
+events ShotFired.arrow: shot_longbow_1.ogg, shot_longbow_2.ogg, shot_longbow_3.ogg, shot_longbow_4.ogg, shot_longbow_5.ogg
+events ShotFired.arrow.swish: shot_arrow_release.wav
+events ShotFired.bolt: ballista_shot_1.ogg, ballista_shot_2.ogg
+events ShotFired.flame: shot_flame.ogg
+events ShotFired.ironArrow: shot_longbow_1.ogg, shot_longbow_2.ogg, shot_longbow_3.ogg, shot_longbow_4.ogg, shot_longbow_5.ogg
+events ShotFired.ironBolt: ballista_shot_1.ogg, ballista_shot_2.ogg
+events ShotFired.rock: catapult_throw_1.ogg, catapult_throw_2.ogg
+events ShotFired.runner: skullcat_shot.ogg
+events ShotFired.skullRock: skullcat_shot.ogg
+events ShotFired.stoneArrow: shot_longbow_1.ogg, shot_longbow_2.ogg, shot_longbow_3.ogg, shot_longbow_4.ogg, shot_longbow_5.ogg
+events ShotFired.stoneBolt: ballista_shot_1.ogg, ballista_shot_2.ogg
+events ShotFired.stoneVolley: volley_shot_1.ogg, volley_shot_2.ogg
+events ShotFired.volley: volley_shot_1.ogg, volley_shot_2.ogg
+events SunburnStarted: hearthfire_crackle.ogg
+events ThrownLanded: runner_fling_land_1.ogg, runner_fling_land_2.ogg, runner_fling_land_3.ogg
+events TowerDry: tower_dry_1.ogg, tower_dry_2.ogg
+events TowerFrozen: shot_frost_whoosh.wav, shot_frost.ogg
+events TowerUpgraded: build_upgrade_plank_1.ogg, build_upgrade_plank_2.ogg, build_upgrade_plank_3.ogg
+events TrapBurning: fire_caught_1.ogg, fire_caught_2.ogg
+events TrapGone: wall_crack_wood_1.ogg, wall_crack_wood_2.ogg, wall_crack_wood_3.ogg
+events TrapGone.burnt: burnt_collapse_1.ogg, burnt_collapse_2.ogg
+events TrapGone.removed: place_building.ogg
+events TrapGone.smashed: wall_crack_wood_1.ogg, wall_crack_wood_2.ogg, wall_crack_wood_3.ogg
+events TrapGone.used: trap_spent_1.ogg, trap_spent_2.ogg
+events TrapHit: wall_hit_gate_1.ogg, wall_hit_gate_2.ogg, wall_hit_gate_3.ogg
+events TrapPlaced: place_building.ogg
+events TrapPushed: trap_pushed_1.ogg, trap_pushed_2.ogg
+events TrapSprung: trap_sprung_1.ogg, trap_sprung_2.ogg, trap_sprung_3.ogg
+events TrapSprung.big: trap_sprung_big_1.ogg, trap_sprung_big_2.ogg
+events TreeTrampled: tree_trampled.ogg
+events Ui.alert_breach: alert_breach.ogg
+events Ui.alert_edge: alert_edge_1.ogg, alert_edge_2.ogg
+events Ui.refused_far: hero_far_1.ogg, hero_far_2.ogg, hero_far_3.ogg, hero_far_4.ogg
+events Ui.refused_hero_down: hero_down_1.ogg, hero_down_2.ogg, hero_down_3.ogg
+events Ui.step_done: step_done.ogg
+events Ui.step_new: step_new.ogg
+events UiClick: ui_click.ogg
+events UnitHit: enemy_hit_blade_1.ogg, enemy_hit_blade_2.ogg, enemy_hit_blade_3.ogg
+events UnitMade: unit_made.ogg
+events Unpaused: unpause.ogg
+events WallDestroyed: crack.ogg
+events WallDestroyed.burnt: burnt_collapse_1.ogg, burnt_collapse_2.ogg
+events WallHit: wall_hit_wood_1.ogg, wall_hit_wood_2.ogg, wall_hit_wood_3.ogg, wall_hit_wood_4.ogg
+events WallHit.cracking: wall_crack_wood_1.ogg, wall_crack_wood_2.ogg, wall_crack_wood_3.ogg
+events WallHit.crowd: wall_hit_crowd_1.ogg, wall_hit_crowd_2.ogg
+events WallHit.gate: wall_hit_gate_1.ogg, wall_hit_gate_2.ogg, wall_hit_gate_3.ogg
+events WallHit.gate.cracking: wall_crack_wood_1.ogg, wall_crack_wood_2.ogg, wall_crack_wood_3.ogg
+events WallHit.gate_stone: wall_hit_gate_1.ogg, wall_hit_gate_2.ogg, wall_hit_gate_3.ogg
+events WallHit.gate_stone.cracking: wall_crack_stone_1.ogg, wall_crack_stone_2.ogg
+events WallHit.palisade: wall_hit_wood_1.ogg, wall_hit_wood_2.ogg, wall_hit_wood_3.ogg, wall_hit_wood_4.ogg
+events WallHit.palisade.cracking: wall_crack_wood_1.ogg, wall_crack_wood_2.ogg, wall_crack_wood_3.ogg
+events WallHit.plank: wall_hit_plank_1.ogg, wall_hit_plank_2.ogg, wall_hit_plank_3.ogg
+events WallHit.plank.cracking: wall_crack_wood_1.ogg, wall_crack_wood_2.ogg, wall_crack_wood_3.ogg
+events WallHit.stone: wall_hit_stone_1.ogg, wall_hit_stone_2.ogg, wall_hit_stone_3.ogg
+events WallHit.stone.cracking: wall_crack_stone_1.ogg, wall_crack_stone_2.ogg
+events WavePreview: None
+events WaveStarted.boss: boss_roar.ogg
+events WaveStarted.boss.bone_dragon: roar_bone_dragon.ogg
+events WaveStarted.boss.bone_hound: roar_bone_hound.ogg
+events WaveStarted.boss.rift_ox: roar_rift_ox.ogg
+events WaveStarted.boss.skull_colossus: roar_skull_colossus.ogg
+loops ambience.night: night_wind_loop.ogg
+loops ambience.night.winter: winter_wind_loop.ogg
+loops ambience.wind: winter_wind_loop.ogg
+loops belt.hum: belt_hum.ogg
+loops clogger.chatter: clogger_chatter.ogg
+loops fire.burning: fire_burning_loop.ogg
+loops music.day: music_day.ogg, music_day_village_consort.ogg, music_day_pippin.ogg, music_day_minstrel_guild.ogg, music_day_master_of_the_feast.ogg, music_day_the_britons.ogg
+loops music.menu: music_menu.ogg
+loops tesla.idle: tesla_crackle_loop.wav
+loops work.forge: work_forge.ogg
+loops work.sawmill: work_sawmill.ogg
+random autumn.leaves: leaves_rustle_1.ogg, leaves_rustle_2.ogg, leaves_rustle_3.ogg, leaves_rustle_4.ogg
+random night.sounds: night_owl.ogg, night_creak.ogg, night_fire_pops.ogg, night_howl_far.ogg, night_crickets.ogg
+random night.sounds.autumn: night_owl.ogg, night_creak.ogg, night_fire_pops.ogg, night_howl_far.ogg, night_crickets.ogg
+random night.sounds.spring: night_owl.ogg, night_creak.ogg, night_fire_pops.ogg, night_howl_far.ogg, night_crickets.ogg
+random night.sounds.winter: night_owl.ogg, night_creak.ogg, night_fire_pops.ogg, night_howl_far.ogg

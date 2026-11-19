@@ -287,26 +287,26 @@ def t_drop_a_folder():
 
 # (id, plain name, function, goal, when: "jam" = before 1 Dec, "after" = after the jam)
 TARGETS = [
-    ("B1a", "Monster names typed in drawing code", t_enemy_names_world, 0, "after"),
-    ("B1b", "Building names typed in drawing code", t_building_names_world, 0, "after"),
-    ("B1c", "Soldier names typed in drawing code", t_unit_names_world, 0, "after"),
-    ("B1d", "Kind names typed in screen code", t_kind_names_ui, 0, "after"),
-    ("B1e", "Kind names typed in the bridge", t_kind_names_bridge, 0, "after"),
+    ("B1a", "Monster names typed in drawing code", t_enemy_names_world, 0, "jam"),
+    ("B1b", "Building names typed in drawing code", t_building_names_world, 0, "jam"),
+    ("B1c", "Soldier names typed in drawing code", t_unit_names_world, 0, "jam"),
+    ("B1d", "Kind names typed in screen code", t_kind_names_ui, 0, "jam"),
+    ("B1e", "Kind names typed in the bridge", t_kind_names_bridge, 0, "jam"),
     ("B2a", "Drawers keeping their own kind number", t_hand_kind_caches, 0, "jam"),
     ("B2b", "Unknown monster silently drawn as a runner", t_silent_default_look, 0, "jam"),
     ("B3", "Building rows with an old upgrade ladder", t_upgrade_ladders, 0, "jam"),
-    ("B4", "Ground height worked out outside the rules", t_height_side_door, 0, "after"),
+    ("B4", "Ground height worked out outside the rules", t_height_side_door, 0, "jam"),
     ("B5a", "JSON parsed by hand in the bridge", t_json_reads_bridge, 0, "jam"),
-    ("B5b", "JSON parsed by hand in drawing code", t_json_reads_world, 0, "after"),
+    ("B5b", "JSON parsed by hand in drawing code", t_json_reads_world, 0, "jam"),
     ("B6a", "Monsters missing words, cast, icon or model", t_thing_completeness, 0, "jam"),
     ("B6b", "Pose tables whose two copies differ", t_pose_copies_differ, 0, "jam"),
-    ("B7", "Add a monster by dropping one folder", t_drop_a_folder, 0, "after"),
+    ("B7", "Add a monster by dropping one folder", t_drop_a_folder, 0, "jam"),
     ("B8", "Statements in the hand written new run cleanup", t_new_run_hand_list, 3, "jam"),
-    ("B9", "This game's words inside the rules core", t_core_game_words, 0, "after"),
+    ("B9", "This game's words inside the rules core", t_core_game_words, 0, "jam"),
     ("B10", "Rules tests reading the live content folder", t_tests_on_live_content, 0, "jam"),
     ("B11", "Events compared with a bare number", t_raw_event_numbers, 0, "jam"),
-    ("B12", "Same 8 lines written in two places", t_copied_code, 0, "after"),
-    ("B13", "Code files over 1500 lines", t_giant_files, 0, "after"),
+    ("B12", "Same 8 lines written in two places", t_copied_code, 0, "jam"),
+    ("B13", "Code files over 1500 lines", t_giant_files, 0, "jam"),
 ]
 
 

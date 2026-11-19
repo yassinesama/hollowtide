@@ -18,6 +18,8 @@ namespace Hollowtide.Core
         [SaveAdded(26)] List<Lane> lanes;
         /// <summary>19 Nov night (the Range, content "wallsHold"): every wall is whole again at the end of each tick, so none ever falls.</summary>
         [SaveAdded(26)] public bool WallsHold;
+        /// <summary>19 Nov night (him: "the enemy shouldn't attack the turret, just run past"): lane walkers only walk (content "lanePassive", on by default in a range block).</summary>
+        [SaveAdded(26)] public bool LanePassive;
         /// <summary>Which lane each enemy walks, by id.</summary>
         [SaveAdded(26)] Dictionary<int, int> laneOf;
 

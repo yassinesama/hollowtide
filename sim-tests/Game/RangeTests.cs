@@ -220,6 +220,38 @@ namespace Hollowtide.Sim.Tests.Game
             else { Assert.True(held > 0); Assert.True(most <= 6 * 4, $"{most} alive");   /* a group walks to the wall, then one period there: about four groups at once */ Assert.Equal(held, lane.Left); }
         }
 
+        [Theory, Trait("speed", "slow")]
+        [InlineData(false, 60)]
+        [InlineData(true, 300)]
+        public void On_contents_range_the_lanes_run_past_and_no_building_loses_life(bool passive, int seconds)
+        {
+            // 19 Nov night (him, in the Range: "the enemy shouldn't attack the turret, just run past")
+            var j = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "range.json")));
+            ((JObject)j["range"])["lanePassive"] = passive;
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/range"), GameContent.Build(G.RealContent()), 1, new SimOptions());
+            int towers = 0;
+            for (int s = 0; s < sim.World.Buildings.High; s++)
+                if (sim.World.Buildings.IsAlive(s) && sim.Content.Tables.Buildings[sim.World.Buildings.Items[s].Kind].Role == BuildingRole.Tower) towers++;
+            int hurt = 0; float lost = 0;
+            var wasHurt = new System.Collections.Generic.HashSet<int>();
+            for (int t = 0; t < 20 * seconds; t++)
+            {
+                sim.Tick();
+                if (t % 20 != 0) continue;
+                for (int s = 0; s < sim.World.Buildings.High; s++)
+                {
+                    if (!sim.World.Buildings.IsAlive(s)) continue;
+                    var b = sim.World.Buildings.Items[s];
+                    if ((b.Hp < b.MaxHp - 0.01f || b.Wrecked) && sim.Content.Tables.Buildings[b.Kind].Name != "hearthfire" && wasHurt.Add(b.Id)) { hurt++; lost += b.MaxHp - b.Hp; }
+                }
+            }
+            float damage = sim.TowerCounts().Sum(c => c.Damage);
+            output.WriteLine($"lanePassive {passive}: {towers} towers, {seconds} s: {hurt} buildings lost life ({lost:0} at first sight), towers dealt {damage:0}");
+            Assert.True(towers > 0, "the map placed no towers");
+            Assert.True(damage > 0, "the towers hurt nothing");
+            if (passive) Assert.Equal(0, hurt); else Assert.True(hurt > 0, "nothing hit back: the test proves nothing");
+        }
+
         [Fact]
         public void Without_lanes_nothing_comes()
         {

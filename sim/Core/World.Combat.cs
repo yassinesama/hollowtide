@@ -1109,6 +1109,16 @@ namespace Hollowtide.Core
                 e.effects[s] = fx;
                 if ((fx & (byte)(Effects.Frozen | Effects.Stunned)) != 0) continue;
 
+                // 19 Nov night (him, in the Range: "the enemy shouldn't attack the turret, just run past"): on a lanePassive map one of a lane
+                // only walks its lane: no shot, blow, breath, throw, fuse or charge. It still takes hits, slows, burns and dies.
+                if (LanePassive && laneOf != null && laneOf.TryGetValue(e.IdOf(s), out int passiveLane))
+                {
+                    e.targetId[s] = 0;
+                    float pspeed = k.Speed * FormMul(s, 0) * ((fx & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
+                    LaneWalk(s, k, new Vec2(e.x[s], e.y[s]), passiveLane, F32.Mul(pspeed, dt), events);
+                    continue;
+                }
+
                 if (e.attackCooldown[s] > 0) e.attackCooldown[s] -= dt;
                 if (e.fireArrowIn[s] > 0) e.fireArrowIn[s] -= dt;
                 if (e.drawLeft[s] > 0)

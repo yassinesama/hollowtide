@@ -169,6 +169,8 @@ namespace Hollowtide.Game
         [SaveAdded(26)] public bool EndlessAmmo;
         /// <summary>19 Nov night (the Range): no wall falls ("range": {"wallsHold": true}).</summary>
         [SaveAdded(26)] public bool WallsHold;
+        /// <summary>19 Nov night: the Range's lane monsters attack nothing ("range": {"lanePassive"}, true unless it says false).</summary>
+        [SaveAdded(26)] public bool LanePassive;
         /// <summary>19 Nov night (world): "bare": a functional map, drawn as ground only (no dressing, mountains, forest, props or rifts). The sim reads nothing from it.</summary>
         [SaveAdded(26)] public bool Bare;
         public readonly List<MapNode> Nodes = new List<MapNode>();
@@ -434,7 +436,7 @@ namespace Hollowtide.Game
             if (range != null)
             {
                 m.DayOnly |= J.B(range, "noNight", false); m.FireCannotGoOut |= J.B(range, "noLose", false); m.EndlessPile |= J.B(range, "endlessPile", false);
-                m.BuildAnywhere = J.B(range, "buildAnywhere", false); m.Bare |= J.B(range, "bare", false); m.EndlessAmmo |= J.B(range, "endlessAmmo", false); m.WallsHold = J.B(range, "wallsHold", false);
+                m.BuildAnywhere = J.B(range, "buildAnywhere", false); m.Bare |= J.B(range, "bare", false); m.EndlessAmmo |= J.B(range, "endlessAmmo", false); m.WallsHold = J.B(range, "wallsHold", false); m.LanePassive = J.B(range, "lanePassive", true);
                 if (J.B(range, "allUnlocked", false)) m.StartLevel = 99;   // clamped to the top level
                 m.RevealAll = true; m.TowerCounters = true;
             }

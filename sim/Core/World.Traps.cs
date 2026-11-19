@@ -200,7 +200,7 @@ namespace Hollowtide.Core
                 int e = queryBuffer[i];
                 if (!Enemies.IsAlive(e) || Enemies.hp[e] <= 0) continue;
                 var ek = Tables.Enemies[Enemies.kind[e]];
-                if (ek.Flies || ek.Ethereal || ek.Stationary || Enemies.trapHit[e] == t.Id) continue;
+                if (ek.Flies || Aloft(e) || ek.Ethereal || ek.Stationary || Enemies.trapHit[e] == t.Id) continue;
                 var at = new Vec2(Enemies.x[e], Enemies.y[e]);
                 if (DistToStrip(at, t) > Grid.CellSize * 0.5f) continue;
                 if (Grid.level[Grid.CellOf(at)] != floor) continue;                         // under it or over it on another floor

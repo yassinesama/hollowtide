@@ -102,8 +102,8 @@ namespace Hollowtide.Core
                 // Already dead on paper: the shots in flight cover what it has left, so aim at the next one.
                 if (Enemies.hp[s] - Enemies.pending[s] <= 0) continue;
                 var k = Tables.Enemies[Enemies.kind[s]];
-                if (k.Flies && !hitsAir) continue;
-                if (!k.Flies && !hitsGround) continue; // an air only tower (the ballista mast) never aims at the ground
+                if ((k.Flies || Aloft(s)) && !hitsAir) continue;   // rules 68: one thrown through the air too
+                if (!k.Flies && !Aloft(s) && !hitsGround) continue; // an air only tower (the ballista mast) never aims at the ground
                 if (waterOnly && !InWater(s)) continue; // the harpoon pier: swimmers in the water only
                 float dx = Enemies.x[s] - pos.x, dy = Enemies.y[s] - pos.y;
                 float d2 = dx * dx + dy * dy;
@@ -236,7 +236,7 @@ namespace Hollowtide.Core
                 int s = queryBuffer[i];
                 if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
                 var ek = Tables.Enemies[Enemies.kind[s]];
-                if (ek.Flies ? !k.HitsAir : !k.HitsGround) continue;
+                if (ek.Flies || Aloft(s) ? !k.HitsAir : !k.HitsGround) continue;
                 if (k.HitsWaterOnly && !InWater(s)) continue;
                 float dx = Enemies.x[s] - b.Pos.x, dy = Enemies.y[s] - b.Pos.y, d2 = dx * dx + dy * dy;
                 if (d2 > r2 || d2 < min2 || !CanHurt(b, Enemies.kind[s])) continue;
@@ -277,7 +277,7 @@ namespace Hollowtide.Core
                 int s = queryBuffer[i];
                 if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
                 var ek = Tables.Enemies[Enemies.kind[s]];
-                if (ek.Flies ? !k.HitsAir : !k.HitsGround) continue;
+                if (ek.Flies || Aloft(s) ? !k.HitsAir : !k.HitsGround) continue;
                 if (k.HitsWaterOnly && !InWater(s)) continue;
                 float dx = Enemies.x[s] - b.Pos.x, dy = Enemies.y[s] - b.Pos.y;
                 float d2 = dx * dx + dy * dy;
@@ -294,7 +294,7 @@ namespace Hollowtide.Core
             if (b.Focus == 0) return -1;
             if (!Enemies.TryResolve(b.Focus, out int es) || Enemies.hp[es] <= 0) { b.Focus = 0; return -1; }
             var ek = Tables.Enemies[Enemies.kind[es]];
-            if (ek.Flies ? !k.HitsAir : !k.HitsGround) return -1;
+            if (ek.Flies || Aloft(es) ? !k.HitsAir : !k.HitsGround) return -1;
             float d2 = Vec2.DistSq(b.Pos, new Vec2(Enemies.x[es], Enemies.y[es]));
             if (d2 > range * range || d2 < k.MinRange * k.MinRange || !CanHurt(b, Enemies.kind[es])) return -1;
             return es;
@@ -533,7 +533,7 @@ namespace Hollowtide.Core
             {
                 int s = queryBuffer[i];
                 if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
-                if (!hitsAir && Tables.Enemies[Enemies.kind[s]].Flies) continue;
+                if (!hitsAir && (Tables.Enemies[Enemies.kind[s]].Flies || Aloft(s))) continue;
                 float dx = Enemies.x[s] - from.x, dy = Enemies.y[s] - from.y;
                 float d2 = dx * dx + dy * dy;
                 if (d2 > r2) continue;
@@ -576,7 +576,7 @@ namespace Hollowtide.Core
                 {
                     int s = queryBuffer[i];
                     if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
-                    if (!hitsAir && Tables.Enemies[Enemies.kind[s]].Flies) continue;
+                    if (!hitsAir && (Tables.Enemies[Enemies.kind[s]].Flies || Aloft(s))) continue;
                     if (shot.Skims && !InWater(s)) continue; // a skimming barrel bursts on the water: only swimmers in it
                     if (!OurBlowReaches(at, s)) continue; // 11 Nov night: the burst stays on the floor it lands on
                     float dx = Enemies.x[s] - at.x, dy = Enemies.y[s] - at.y;
@@ -608,7 +608,7 @@ namespace Hollowtide.Core
                 {
                     int s = queryBuffer[i];
                     if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
-                    if (!hitsAir && Tables.Enemies[Enemies.kind[s]].Flies) continue;
+                    if (!hitsAir && (Tables.Enemies[Enemies.kind[s]].Flies || Aloft(s))) continue;
                     bool already = false;
                     for (int h = 0; h < hits; h++) if (chainHit[h] == s) { already = true; break; }
                     if (already) continue;
@@ -630,7 +630,7 @@ namespace Hollowtide.Core
         /// </summary>
         void Pierce(ShotKind shot, float damage, int targetSlot, Vec2 at, bool hitsAir, EventBuffer events)
         {
-            bool flyer = Tables.Enemies[Enemies.kind[targetSlot]].Flies;
+            bool flyer = Tables.Enemies[Enemies.kind[targetSlot]].Flies || Aloft(targetSlot);
             const float Overshoot = 0.6f;
             if (!SourcePos(hitSource, out var from) || (at - from).LengthSq < 1e-6f) { events.Add(CoreEvents.BoltRest, hitSource, flyer ? 1 : 0, 0, 0, at); return; }
             var dir = (at - from).Normalized;
@@ -648,7 +648,7 @@ namespace Hollowtide.Core
                     int s = queryBuffer[i];
                     if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
                     var ek = Tables.Enemies[Enemies.kind[s]];
-                    if (ek.Flies != flyer || (ek.Flies && !hitsAir)) continue;
+                    if ((ek.Flies || Aloft(s)) != flyer || (flyer && !hitsAir)) continue;
                     bool already = false;
                     for (int h = 0; h < hits; h++) if (chainHit[h] == s) { already = true; break; }
                     if (already) continue;
@@ -1042,6 +1042,7 @@ namespace Hollowtide.Core
             {
                 if (!e.IsAlive(s) || e.hp[s] <= 0) continue;
                 var k = Tables.Enemies[e.kind[s]];
+                if (flights != null && flights.Count > 0 && StepFlight(s, k, events)) continue;   // rules 68: in the air, thrown
 
                 // Status effects wear off; burning hurts every tick (fire damage, no hit event to keep events few).
                 byte fx = 0;
@@ -2548,6 +2549,8 @@ namespace Hollowtide.Core
                 }
                 if (ChargeInsteadOfBlow(s, k, ws, events)) return;   // rules 45: never a plain blow with the charge ready
                 if (!ReadyToStrike(s, k, (w.From + w.To) * 0.5f, events)) return;
+                // rules 68: a live one in the sling, aimed two tiles past the wall so it comes down beyond it
+                { var me = new Vec2(Enemies.x[s], Enemies.y[s]); var on = ClosestOnSegment(me, w.From, w.To); if (TryThrow(s, k, on + (on - me).Normalized * (2f * Grid.CellSize), events)) return; }
                 float wallHit = WallHit(s, k, w.Kind);
                 w.Hp -= k.Boss ? wallHit * Tables.Walls[w.Kind].BossTakes : wallHit;   // 18 Nov: bossTakes
                 WideHit(k, ClosestOnSegment(new Vec2(Enemies.x[s], Enemies.y[s]), w.From, w.To), wallHit, blockerId);
@@ -2631,6 +2634,7 @@ namespace Hollowtide.Core
                 return;
             }
             if (!loosing && !ReadyToStrike(s, k, b.Pos, events)) return;
+            if (TryThrow(s, k, b.Pos, events)) return;   // rules 68: a live one in the sling instead of its shot
             float dmg = k.FireArrowEverySeconds > 0 ? EnemyDamage(s, k.FireArrowDamage) : StructureHit(s, k);
             if (Rules >= RulesMaterials && k.VsMaterial != null) dmg *= k.VsMaterial[Math.Min(b.Material, (byte)2)];   // 19 Nov night: by what the building is made of
             if (k.FireArrowEverySeconds > 0)

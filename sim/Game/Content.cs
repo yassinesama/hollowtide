@@ -880,6 +880,13 @@ namespace Hollowtide.Game
                     }
                     t.Enemies[ki].Summons = list.ToArray();
                 }
+                if (p.Value["throws"] is JObject th)
+                {
+                    var tk = t.Enemies[ki];
+                    tk.ThrowsKind = t.FindEnemy(J.S(th, "enemy"));
+                    tk.LoadReachTiles = J.F(th, "loadReachTiles", 3f); tk.ThrowLandDamage = J.F(th, "landDamage", 0f); tk.ThrowLandRadiusTiles = J.F(th, "landRadiusTiles", 1.5f);
+                    tk.ThrowLifeLoss = J.F(th, "lifeLoss", 0.5f); tk.ThrowScatterTiles = J.F(th, "scatterTiles", 1.5f); tk.ThrowFlightSeconds = J.F(th, "flightSeconds", 1.5f);
+                }
                 if (!(p.Value["spawns"] is JObject sp)) continue;
                 var k = t.Enemies[ki];
                 k.SpawnsKind = t.FindEnemy(J.S(sp, "enemy"));

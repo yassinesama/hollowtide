@@ -293,6 +293,10 @@ namespace Hollowtide.Core
         public const int ClimbedOn = 76;         // Id the climber, Kind its kind, Other the one it stepped on (0: an empty spot), Amount that one's row, Pos the head it stands on (the clonk)
         public const int ClimbTop = 77;          // Id the climber, Kind its kind, Other the wall piece, Pos the wall top it reached
         public const int ClimbLanded = 78;       // Id the climber, Kind its kind, Other the wall piece, Pos where it lands on the far side: it goes on from there
+        public const int Loaded = 80;            // 19 Nov night, rules 68: Id the thrower, Kind its kind, Other the one it loads (a live enemy of its throwsKind, standing beside it), Amount the flight in seconds, Pos where it will come down: it goes into the sling and flies at once
+        public const int ThrownLanded = 81;      // Id the thrown one, Kind its kind, Other its life left (rounded), Amount the damage its landing dealt, Pos where it landed: from here it walks and fights as usual
+        /// <summary>ShotFired's Kind for a thrown live enemy (rules 68): Other is the thrown one's id, Amount the flight in seconds.</summary>
+        public const int ThrownBody = -2;
         public const int ClimbBlocked = 79;      // Id the climber, Kind its kind, Other the wall piece (a kind that blocks climbers), Pos the top: it bumps and slides back to the rear
         public const int FuseLit = 73;           // 19 Nov, rules 54: Id the exploder, Kind its kind, Amount the fuse in seconds, Pos where it stands: it reached its target (its laugh)
         public const int Exploded = 74;          // Id the exploder, Kind its kind, Amount the blast radius in metres, Pos the blast: it blew up and is gone this tick (no body)

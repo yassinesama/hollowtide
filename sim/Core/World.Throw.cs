@@ -1,0 +1,134 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hollowtide.Core
+{
+    // 19 Nov night, rules 68 (Yassine, design 19 Nov: a siege engine throws a live small one over the walls; it lands, takes half its life,
+    // and attacks where it fell): a thrower (EnemyKind.ThrowsKind) with a live one of that kind beside it
+    // loads it instead of its own shot and throws it at what it aims at. In the air it is hit only by what hits flyers; it lands near the aim on
+    // ground it can stand on, hurts what is around, loses a share of its full life, and from then on walks and fights as usual, wherever it fell.
+    public sealed partial class World
+    {
+        public sealed class Flight
+        {
+            public int By;
+            public float FromX, FromY, ToX, ToY, Left, Total, LandDamage, LandRadius, LifeLoss;
+        }
+
+        /// <summary>Thrown enemies in the air, by id.</summary>
+        [SaveAdded(25)] Dictionary<int, Flight> flights;
+
+        /// <summary>This enemy (slot) is in the air, thrown.</summary>
+        bool Aloft(int s) => flights != null && flights.Count > 0 && flights.ContainsKey(Enemies.IdOf(s));
+
+        /// <summary>Read by the snapshot and tests: the thrown one's flight, 0 to 1 done; -1 when it is not in the air.</summary>
+        public float FlightDone(int enemyId) => flights != null && flights.TryGetValue(enemyId, out var f) ? 1f - f.Left / Math.Max(0.01f, f.Total) : -1f;
+
+        /// <summary>
+        /// A thrower about to shoot at aim: with a live one of its throwsKind within reach, it throws that one instead. True: thrown (the shot is spent).
+        /// </summary>
+        bool TryThrow(int s, EnemyKind k, Vec2 aim, EventBuffer events)
+        {
+            if (Rules < RulesThrow || k.ThrowsKind < 0) return false;
+            var e = Enemies;
+            var pos = new Vec2(e.x[s], e.y[s]);
+            float reach = k.LoadReachTiles * Grid.CellSize + k.Radius;
+            int best = -1; float bestD = float.MaxValue;
+            int n = enemyBuckets.Query(pos, reach, queryBuffer);
+            for (int i = 0; i < n; i++)
+            {
+                int o = queryBuffer[i];
+                if (o == s || !e.IsAlive(o) || e.hp[o] <= 0 || e.kind[o] != k.ThrowsKind || Aloft(o)) continue;
+                int oid = e.IdOf(o);
+                if (Climbing(oid)) continue;
+                float d = Vec2.Dist(pos, new Vec2(e.x[o], e.y[o]));
+                if (d <= reach && (d < bestD || (d == bestD && oid < e.IdOf(best)))) { bestD = d; best = o; }
+            }
+            if (best < 0) return false;
+            int id = e.IdOf(best);
+            var from = new Vec2(e.x[best], e.y[best]);
+            // Off its pile and out of its dome: it is in the sling now.
+            if (piles != null && piles.TryGetValue(id, out var p)) { pileGrid?.Remove(PileKey(p.Wall, p.Slot, p.Row)); piles.Remove(id); }
+            if (shelterOf != null && shelterOf.Remove(id)) events.Add(CoreEvents.Unsheltered, id, e.kind[best], 0, 0, from);
+            float scatter = k.ThrowScatterTiles * Grid.CellSize;
+            float ang = Rng.Range(0f, 6.2831853f), r = scatter * (float)Math.Sqrt(Rng.Range(0f, 1f));
+            var to = LandingSpot(e.kind[best], new Vec2(aim.x + DetMath.Cos(ang) * r, aim.y + DetMath.Sin(ang) * r));
+            float secs = Math.Max(0.2f, k.ThrowFlightSeconds);
+            (flights ??= new Dictionary<int, Flight>())[id] = new Flight
+            {
+                By = e.IdOf(s), FromX = pos.x, FromY = pos.y, ToX = to.x, ToY = to.y, Left = secs, Total = secs,
+                LandDamage = EnemyDamage(s, k.ThrowLandDamage), LandRadius = k.ThrowLandRadiusTiles * Grid.CellSize, LifeLoss = k.ThrowLifeLoss,
+            };
+            e.x[best] = pos.x; e.y[best] = pos.y;
+            e.state[best] = (byte)EnemyState.Idle; e.targetId[best] = 0; e.windup[best] = 0; e.unstickLeft[best] = 0;
+            e.laneX[best] = 0; e.laneY[best] = 0;
+            events.Add(CoreEvents.Loaded, e.IdOf(s), e.kind[s], id, secs, to);   // Pos: where it will come down
+            events.Add(CoreEvents.ShotFired, e.IdOf(s), CoreEvents.ThrownBody, id, secs, pos);
+            e.state[s] = (byte)EnemyState.Attacking;
+            FaceEnemy(s, aim - pos);
+            e.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
+            return true;
+        }
+
+        /// <summary>The nearest spot to want this kind can stand on: open ground, no building, wall or rock (a spiral out to 8 tiles); want when none.</summary>
+        Vec2 LandingSpot(int kind, Vec2 want)
+        {
+            var k = Tables.Enemies[kind];
+            int c0 = Grid.CellOf(want);
+            if (c0 >= 0 && Grid.InMap(want) && !Grid.Solid(c0, lakesFrozen) && Grid.blocker[c0] == 0 && CanStep(k, want, want)) return want;
+            float cell = Grid.CellSize;
+            for (int ring = 1; ring <= 8; ring++)
+            {
+                Vec2 best = default; float bestD = float.MaxValue; bool found = false;
+                for (int dy = -ring; dy <= ring; dy++)
+                    for (int dx = -ring; dx <= ring; dx++)
+                    {
+                        if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != ring) continue;
+                        var q = new Vec2(want.x + dx * cell, want.y + dy * cell);
+                        if (!Grid.InMap(q)) continue;
+                        int c = Grid.CellOf(q);
+                        if (c < 0 || Grid.Solid(c, lakesFrozen) || Grid.blocker[c] != 0) continue;
+                        var at = Grid.CellCentre(c);
+                        if (!CanStep(k, at, at)) continue;
+                        float d = Vec2.DistSq(at, want);
+                        if (d < bestD) { bestD = d; best = at; found = true; }
+                    }
+                if (found) return best;
+            }
+            return want;
+        }
+
+        /// <summary>One tick of a thrown one in the air. False when it is not in the air (it steps as usual).</summary>
+        bool StepFlight(int s, EnemyKind k, EventBuffer events)
+        {
+            var e = Enemies;
+            int id = e.IdOf(s);
+            if (!flights.TryGetValue(id, out var f)) return false;
+            f.Left -= SimTime.Dt;
+            float t = Math.Min(1f, 1f - f.Left / f.Total);
+            e.x[s] = f.FromX + (f.ToX - f.FromX) * t;
+            e.y[s] = f.FromY + (f.ToY - f.FromY) * t;
+            e.state[s] = (byte)EnemyState.Idle;
+            if (f.Left > 0) return true;
+            flights.Remove(id);
+            var at = new Vec2(f.ToX, f.ToY);
+            e.x[s] = at.x; e.y[s] = at.y;
+            // The landing: what is around takes the blow.
+            float dealt = 0;
+            if (f.LandDamage > 0 && f.LandRadius > 0)
+            {
+                var hit = new List<int>();
+                for (int b = 0; b < Buildings.High; b++)
+                    if (Buildings.IsAlive(b) && !Buildings.items[b].Wrecked && b != goalSlot && RectGap(at, Buildings.items[b]) <= f.LandRadius) hit.Add(Buildings.items[b].Id);
+                for (int w = 0; w < Walls.High; w++)
+                    if (Walls.IsAlive(w) && Vec2.Dist(at, ClosestOnSegment(at, Walls.items[w].From, Walls.items[w].To)) <= f.LandRadius) hit.Add(Walls.items[w].Id);
+                for (int u = 0; u < Units.High; u++)
+                    if (Units.IsAlive(u) && Units.hp[u] > 0 && Vec2.Dist(at, new Vec2(Units.x[u], Units.y[u])) <= f.LandRadius) hit.Add(Units.IdOf(u));
+                foreach (int hid in hit) if (ForceHit(hid, f.LandDamage, false, events)) dealt += f.LandDamage;
+            }
+            e.hp[s] -= e.maxHp[s] * f.LifeLoss;
+            events.Add(CoreEvents.ThrownLanded, id, e.kind[s], (int)Math.Round(Math.Max(0f, e.hp[s])), dealt, at);
+            return true;
+        }
+    }
+}

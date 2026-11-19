@@ -124,13 +124,15 @@
     "rift_b": [
      {
       "enemy": "runner",
-      "count": 12,
-      "groups": 12
+      "count": 1,
+      "groups": 1,
+      "everySeconds": 9
      },
      {
       "enemy": "bat",
       "count": 3,
-      "groups": 1
+      "groups": 3,
+      "delaySeconds": 80
      }
     ]
    }

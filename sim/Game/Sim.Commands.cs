@@ -1102,6 +1102,21 @@ namespace Hollowtide.Game
                         break;
                     }
             }
+            // 18 Nov, rules 47 (his gate into Ironbound came out one piece and a wall): a gate drawn on its own is laid whole or not at all.
+            if (World.Rules >= World.RulesWholeGate && Content.Tables.Walls[kind].FixedLength > 0)
+            {
+                string gateWhy = null;
+                foreach (var p in pieces) if (p.Status == WallPieceStatus.Blocked) { gateWhy = p.Reason; break; }
+                if (gateWhy != null)
+                    for (int k = 0; k < pieces.Count; k++)
+                    {
+                        var piece = pieces[k];
+                        if (!WallPieces.Lays(piece.Status)) continue;
+                        piece.Status = WallPieceStatus.Blocked;
+                        piece.Reason = gateWhy;
+                        pieces[k] = piece;
+                    }
+            }
             int toLay = 0;
             int upgraded = 0;
             foreach (var p in pieces) { if (WallPieces.Lays(p.Status)) toLay++; if (p.Status == WallPieceStatus.Upgrade) upgraded++; }

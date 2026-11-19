@@ -34,7 +34,8 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = G.Rich();
             var ids = Line(sim, wall);
-            int have = Pile(sim, item), net = Price(sim, gateKind, item) - Price(sim, wall, item);
+            // Rules 47: the gate's price is for the whole gate, each of its three pieces pays a third (rounded up) less the wall piece it replaces.
+            int have = Pile(sim, item), net = (Price(sim, gateKind, item) + 2) / 3 - Price(sim, wall, item);
             var gate = new PlaceWall(A, B, "gate");
             var check = sim.Check(gate);
             Assert.True(check.Ok, check.Reason);

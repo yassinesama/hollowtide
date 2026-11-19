@@ -633,7 +633,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(check.Plan[1].Gate && check.Plan[2].Gate && check.Plan[3].Gate);
             var walls = sim.Content.Tables.Walls;
             int wood = sim.Content.Tables.Items.Find("wood");
-            Assert.Equal(2 * walls[walls.FindIndex(k => k.Name == "palisade")].CostPerTile.Count(wood) + 3 * walls[walls.FindIndex(k => k.Name == "gate")].FixedCost.Count(wood), check.Cost["wood"]); // the palisade's gate is wood (content 228e02a)
+            Assert.Equal(2 * walls[walls.FindIndex(k => k.Name == "palisade")].CostPerTile.Count(wood) + 3 * ((walls[walls.FindIndex(k => k.Name == "gate")].FixedCost.Count(wood) + 2) / 3), check.Cost["wood"]); // the palisade's gate is wood (content 228e02a); rules 47: its price is for the whole gate, a third a piece
             Assert.True(sim.Apply(line).Ok);
             Assert.True(sim.Apply(new PlaceWall(new Vec2(4, 5), new Vec2(6, 5), "palisade")).Ok);   // along its side
             Feed(sim, belt.Id, 2);

@@ -1,7 +1,7 @@
 """Build a hand map without ever leaving a broken one in the game's folder (19 Nov: an abbey that the sim refused to load sat in
 content/maps while he played, and the game fell back to another map). The map is built into a copy of content, the copy must pass
 check.py and the sim's own load of every map (tools/headless check-maps), and only then is the one file swapped into content/maps.
-Usage: HEADLESS=<built Hollowtide.Headless> python3 -I content/safe_map.py <stem>..."""
+Usage: python3 -I content/safe_map.py <stem>...   (check.py rebuilds tools/headless from the current sim and loads every map)"""
 import os
 import shutil
 import subprocess
@@ -13,9 +13,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 def main(stems):
     stem = " ".join(stems)
-    tool = os.environ.get("HEADLESS")
-    if not tool:
-        sys.exit("set HEADLESS to the built Hollowtide.Headless (dotnet build tools/headless)")
     tmp = tempfile.mkdtemp(prefix="safe-map-")
     copy = os.path.join(tmp, "content")
     shutil.copytree(HERE, copy, ignore=shutil.ignore_patterns("__pycache__"))
@@ -30,11 +27,7 @@ def main(stems):
     if out.returncode or "all content checks passed" not in last:
         print(out.stdout[-3000:])
         sys.exit(f"{stem}: check failed on the copy; content/maps untouched")
-    out = subprocess.run([tool, "check-maps", "--content", copy], capture_output=True, text=True,
-                         env=dict(os.environ, DOTNET_ROOT=os.path.expanduser("~/.dotnet")))
-    if out.returncode or "ERROR" in out.stdout:
-        print("\n".join(l for l in out.stdout.splitlines() if l.startswith(("ERROR", "  "))))
-        sys.exit(f"{stem}: the sim does not load a map of the copy; content/maps untouched")
+    # check.py has loaded every map of the copy in the sim just now, with tools/headless rebuilt from the current sim
     for rel in [os.path.join("maps", f"{s}.json") for s in stems] + ["counters.json", "counters-page.json"]:
         src, dst = os.path.join(copy, rel), os.path.join(HERE, rel)
         if os.path.exists(src) and (not os.path.exists(dst) or open(src, "rb").read() != open(dst, "rb").read()):

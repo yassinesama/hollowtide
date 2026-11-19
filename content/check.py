@@ -296,17 +296,16 @@ def main():
     stale = subprocess.run([sys.executable, "-I", os.path.join(folder, "counters.py"), "--check"], capture_output=True, text=True)
     if stale.returncode:
         errors.append("counters: " + (stale.stdout.strip().splitlines() or ["counters.py --check failed"])[-1])
-    # 19 Nov (a map the sim refused sat in his folder): with HEADLESS set to a built tools/headless, every map must load in the sim
-    tool = os.environ.get("HEADLESS")
-    if tool:
-        out = subprocess.run([tool, "check-maps", "--content", folder], capture_output=True, text=True,
-                             env=dict(os.environ, DOTNET_ROOT=os.path.expanduser("~/.dotnet")))
-        lines = out.stdout.splitlines()
-        for i, line in enumerate(lines):
-            if line.startswith("ERROR"):
-                errors.append("sim load: " + line[7:].strip() + " " + " ".join(l.strip() for l in lines[i + 1:i + 3] if l.startswith("  ")))
-    else:
-        print("note: set HEADLESS to a built tools/headless to check that every map loads in the sim")
+    # 19 Nov (a map the sim refused sat in his folder): every map must load in the sim, with tools/headless built from the sim as it
+    # is now (headless_tool.py); if it cannot be built the check fails (CHECK_NO_SIM=1 skips it, for a machine with no dotnet)
+    if os.environ.get("CHECK_NO_SIM") != "1":
+        spec = importlib.util.spec_from_file_location("headless_tool", os.path.join(os.path.dirname(os.path.abspath(__file__)), "headless_tool.py"))
+        ht = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ht)
+        try:
+            errors += ["sim load: " + e for e in ht.load_errors(folder)]
+        except RuntimeError as e:
+            errors.append("sim load: " + str(e).splitlines()[0])
     with open(os.path.join(folder, "rings.json")) as f:
         rings = sorted(json.load(f))
     for ring in rings:
@@ -418,7 +417,9 @@ TUTORIAL_TRIGGERS = {"heroNear": ["place"], "heroCarrying": ["item", "count"], "
                      # the guided opening (19 Nov midday, sim 2f27839e): the pile holds enough, a tower covers the road, a belt feeds a tower
                      "nothingHurt": [], "pileReached": ["items"], "towerCovers": ["kind", "count"], "towerLinked": ["kind", "count"],
                      # the plain abbey's first day (19 Nov, asked of shift-sim): camps of a kind with a belt reaching the base
-                     "buildingsLinked": ["kind", "count"], "beltBridge": ["count"]}
+                     "buildingsLinked": ["kind", "count"], "beltBridge": ["count"],
+                     # the Tutorial (19 Nov evening, sim): a junction giving onto two carrying belts; a tower now on another ammo
+                     "junctionSplit": [], "ammoChanged": ["kind"]}
 TUTORIAL_THEN = {"next": [], "night": ["enemy", "count", "groups", "secondsApart", "from", "text"], "dawn": ["text"], "openRealGame": [],
                  "wave": ["enemy", "count", "from", "text"], "nextGame": []}
 # A guided game's step sentence: one short sentence, what to do and why (Yassine's guided start, 12 Nov). First Night's

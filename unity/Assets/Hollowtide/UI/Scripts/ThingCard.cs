@@ -1130,8 +1130,13 @@ namespace Hollowtide.UI
                     var tile = UiLook.MakeTile(rect, ItemS);
                     tile.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, y), new Vector2(ItemS, ItemS));
                     UiIcons.Apply(tile.pic, UiIcons.Group.Items, item, card.catalog.ItemColor(item));
-                    UiKit.AddTip(tile.rect.gameObject, () => card.catalog.ItemName(item));
+                    UiKit.AddTip(tile.rect.gameObject, () => RangeOn ? "Fire " + card.catalog.ItemName(item) : card.catalog.ItemName(item));
                     tile.fill.raycastTarget = true;
+                    // The Range (19 Nov): a click on an ammo picks what the tower fires; it never runs dry there.
+                    var pick = tile.rect.gameObject.AddComponent<Button>();
+                    pick.targetGraphic = tile.fill;
+                    int towerId = b.id; Vector2 towerAt = b.pos;
+                    pick.onClick.AddListener(() => { if (RangeOn) card.Send?.Invoke(new SetTowerAmmo { id = towerId, item = item }, towerAt); });
                     var name = UiLook.Label("name", rect, card.catalog.ItemName(item), 14, UiKit.Text, TextAnchor.UpperLeft);
                     name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(26 + ItemS + 14, y - 2), new Vector2(-ItemS - 60, 18));
                     var held = UiLook.Label("held", rect, "", 13, UiKit.Text, TextAnchor.UpperLeft);

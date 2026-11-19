@@ -67,7 +67,7 @@ namespace Hollowtide.UI
                 UiIcons.Apply(pic.pic, UiIcons.Group.Enemies, lane.kind, Color.white);
                 var lc = s.laneCounts.Find(x => x.lane == i);
                 string n = "Shift+" + (i + 1) + "  " + Name(lane.kind);
-                words.text = lc != null ? n + "\n" + Mathf.RoundToInt(lc.damage20) + " damage, " + lc.kills20 + " killed in 20 s" : n;
+                words.text = lc != null ? n + "\n" + Mathf.RoundToInt(lc.damage20) + " damage, " + lc.kills20 + " killed in 20 s  (all: " + Mathf.RoundToInt(lc.damage) + ", " + lc.kills + ")" : n;
                 back.rectTransform.sizeDelta = new Vector2(Mathf.Max(150f, words.preferredWidth + 56f), 44f);
             }
             for (int i = s.lanes.Count; i < tags.Count; i++) if (tags[i].back.gameObject.activeSelf) tags[i].back.gameObject.SetActive(false);

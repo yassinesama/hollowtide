@@ -548,7 +548,8 @@ namespace Hollowtide.UI
     // Upgrade a placed building to stone (double health); refusals no_stone, already_stone.
     public sealed class UpgradeBuilding : UiCommand { public int id; }
     public sealed class UpgradeTower : UiCommand { public int id; }
-    public sealed class ResetTowerCounters : UiCommand { public int id; }   // one tower; 0 every tower and every lane (sim 80d85382)
+    public sealed class ResetTowerCounters : UiCommand { public int id; }
+    public sealed class SetTowerAmmo : UiCommand { public int id; public string item; }   // the Range: the ammo a tower fires (it never runs dry there)   // one tower; 0 every tower and every lane (sim 80d85382)
     public class UiLane { public string id, kind; public Vector2 from, to; public float width; }
     // A tower's counts against one enemy kind (null kind: a shot whose target was gone): since built or reset, and the last 20 s.
     public class UiTowerCount { public int tower; public string kind; public float damage, damage20; public int kills, kills20, shots, shots20; }

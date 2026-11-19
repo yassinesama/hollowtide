@@ -747,6 +747,7 @@ namespace Hollowtide.Game
             g.IronHpScale = J.F(c.Limits, "ironHpScale", 1.5f);
             t.MinesPerDeposit = J.I(c.Limits, "minesPerDeposit", 4);
             g.NightCapSeconds = J.F(c.Limits, "nightCapSeconds", 300f);
+            t.BurnSecondsWood = J.F(c.Limits, "burnSecondsWood", 10f);   // 19 Nov night, rules 64
             g.EnemyCountScale = J.F(c.Limits, "enemyCountScale", 1f); g.EnemyHpScale = J.F(c.Limits, "enemyHpScale", 1f); g.EnemyDamageScale = J.F(c.Limits, "enemyDamageScale", 1f);   // 18 Nov: tuning knobs   // 16 Nov, rules 19: a night ends on clear, at most this long
             if (c.Limits["enemyForms"] is JObject forms)   // 16 Nov, day and night forms and moon nights
             {
@@ -808,7 +809,8 @@ namespace Hollowtide.Game
                 if (k.DomeGather <= 0) k.DomeGather = k.DomeRadius * 3f;
                 k.PileClimbs = J.B(e, "pileClimbs", false); k.ClimbSeconds = J.F(e, "climbSeconds", 1f);
                 k.BlastRadius = Len(e, "blastRadiusTiles", 0); k.BlastDamage = J.F(e, "blastDamage", 0); k.BlastWallDamage = J.F(e, "blastWallDamage", 0); k.FuseSeconds = J.F(e, "fuseSeconds", 1f);
-                k.SiegeWalls = J.B(e, "siegeWalls", false);
+                k.SiegeWalls = J.B(e, "siegeWalls", false); k.BreathSweepDegrees = J.F(e, "breathSweepDegrees", 0);
+                if (e["vsMaterial"] is JObject vm) { k.VsMaterial = new float[] { 1f, 1f, 1f }; foreach (var m in vm.Properties()) { int mi = Array.IndexOf(Materials.Names, m.Name); if (mi >= 0) k.VsMaterial[mi] = (float)m.Value; } }
                 if (J.S(e, "class") is string cls) { int ci = t.EnemyClasses.IndexOf(cls); if (ci < 0) { ci = t.EnemyClasses.Count; t.EnemyClasses.Add(cls); } k.Class = ci; }
                 // A ranged enemy's own arrow (feel, 8 Nov): "projectile", or boneArrow for one that shoots over walls.
                 string own = J.S(e, "projectile") ?? (J.B(e, "shootsOverWalls", false) ? "boneArrow" : null);
@@ -966,7 +968,7 @@ namespace Hollowtide.Game
                             Name = w.Name, Level = J.I(wo, "level", 1), Hp = J.F(wo, "hp", 100), CostPerTile = CostOf(t, wo["costPerTile"] ?? wo["costPerMetre"]), FixedCost = CostOf(t, wo["cost"]),
                             Burns = J.B(wo, "burns", false), BeltsCross = gate || J.B(wo, "beltsCross", false), FixedLength = gate ? J.F(wo, "width", 3) : J.F(wo, "width", 0),
                             RepairPerItem = J.F(wo, "repairPerItem", 10), MaxAttackersPerEdge = J.I(wo, "maxAttackersPerEdge", 0), ArrowTakes = J.F(wo, "arrowTakes", 1f), BuildSeconds = J.F(wo, "buildSeconds", 0),
-                            Retired = J.B(wo, "retired", false), BurnRate = J.F(wo, "burnRate", 1f), BossTakes = J.F(wo, "bossTakes", 1f), PileToClimb = J.I(wo, "pileToClimb", 0), ClimbRows = J.I(wo, "climbRows", 3), BlocksClimbers = J.B(wo, "blocksClimbers", false), UpgradeCost = wo["upgradeCostPerTile"] != null || wo["upgradeCost"] != null ? CostOf(t, wo["upgradeCostPerTile"] ?? wo["upgradeCost"]) : null, RuinCost = wo["ruinCostPerTile"] != null || wo["ruinCost"] != null ? CostOf(t, wo["ruinCostPerTile"] ?? wo["ruinCost"]) : null,
+                            Retired = J.B(wo, "retired", false), BurnRate = J.F(wo, "burnRate", 1f), BossTakes = J.F(wo, "bossTakes", 1f), PileToClimb = J.I(wo, "pileToClimb", 0), Material = MaterialOf(J.S(wo, "material"), J.B(wo, "burns", false) ? Materials.Wood : Materials.Stone), ClimbRows = J.I(wo, "climbRows", 3), BlocksClimbers = J.B(wo, "blocksClimbers", false), UpgradeCost = wo["upgradeCostPerTile"] != null || wo["upgradeCost"] != null ? CostOf(t, wo["upgradeCostPerTile"] ?? wo["upgradeCost"]) : null, RuinCost = wo["ruinCostPerTile"] != null || wo["ruinCost"] != null ? CostOf(t, wo["ruinCostPerTile"] ?? wo["ruinCost"]) : null,
                         });
                         // Mended by hand with what it is built of: its first cost item (wood for a palisade, stone for a stone wall).
                         var wk = t.Walls[t.Walls.Count - 1];
@@ -992,7 +994,7 @@ namespace Hollowtide.Game
                     {
                         Name = p.Name, Cost = CostOf(t, b["cost"]), Level = J.I(b, "level", 1), MaxTiles = J.I(b, "maxTiles", 4), Charges = J.I(b, "charges", 8),
                         BigCharges = J.I(b, "bigCharges", 3), Damage = J.F(b, "damage", 20), StopSeconds = J.F(b, "stopSeconds", 0.6f), BurnSeconds = J.F(b, "burnSeconds", 4),
-                        PushDamage = J.F(b, "pushDamage", 30), BigRadius = J.F(b, "bigRadius", 0.8f),
+                        PushDamage = J.F(b, "pushDamage", 30), BigRadius = J.F(b, "bigRadius", 0.8f), Material = MaterialOf(J.S(b, "material"), Materials.Wood),
                     };
                     if (J.S(b, "damageKind") is string dk && Enum.TryParse(dk, true, out DamageKind parsed)) tk.DamageKind = parsed;
                     tk.Shot = new ShotKind { Projectile = -1, Damage = tk.Damage, DamageKind = tk.DamageKind, Vs = Vs(t, b["vs"], null) };
@@ -1360,6 +1362,9 @@ namespace Hollowtide.Game
         }
 
         /// <summary>19 Nov, rules 58: a "vs" block as a multiplier per monster class (1 where not listed); fallback when there is no block.</summary>
+        /// <summary>19 Nov night, rules 64: a "material" word (wood, stone, iron), else the fallback.</summary>
+        static byte MaterialOf(string name, byte fallback) { int i = name == null ? -1 : Array.IndexOf(Materials.Names, name); return i >= 0 ? (byte)i : fallback; }
+
         static float[] Vs(Tables t, JToken v, float[] fallback)
         {
             if (!(v is JObject o)) return fallback;

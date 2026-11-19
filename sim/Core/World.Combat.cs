@@ -2373,6 +2373,7 @@ namespace Hollowtide.Core
         {
             float hit = StructureHit(s, k) * k.WallDamageScale;
             if (Rules >= RulesWallKindScale && k.WallKindScale != null && wallKind < k.WallKindScale.Length) hit *= k.WallKindScale[wallKind];   // 18 Nov: the ram carrier on stone
+            if (Rules >= RulesMaterials && k.VsMaterial != null) hit *= k.VsMaterial[Tables.Walls[wallKind].Material];   // 19 Nov night: by what the wall is made of
             return Rules >= RulesShooterOrder && Shooter(k) && !(Rules >= RulesSiege && k.SiegeWalls) ? hit * Tables.Walls[wallKind].ArrowTakes : hit;   // rules 55: a siege rock is no arrow
         }
 
@@ -2627,6 +2628,7 @@ namespace Hollowtide.Core
             }
             if (!loosing && !ReadyToStrike(s, k, b.Pos, events)) return;
             float dmg = k.FireArrowEverySeconds > 0 ? EnemyDamage(s, k.FireArrowDamage) : StructureHit(s, k);
+            if (Rules >= RulesMaterials && k.VsMaterial != null) dmg *= k.VsMaterial[Math.Min(b.Material, (byte)2)];   // 19 Nov night: by what the building is made of
             if (k.FireArrowEverySeconds > 0)
             {
                 Enemies.fireArrowIn[s] = loosing ? Math.Max(0f, k.FireArrowEverySeconds - k.FireArrowDrawSeconds) : k.FireArrowEverySeconds; // the draw is part of the cycle: one arrow every FireArrowEverySeconds still

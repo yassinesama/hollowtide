@@ -196,6 +196,10 @@ namespace Hollowtide.Core
         [SaveAdded(23)] public float BlastRadius, BlastDamage, BlastWallDamage, FuseSeconds = 1f;
         /// <summary>19 Nov, rules 55 (the skeleton siege engine): a shooter that lobs at any wall or gate in reach, stone too, at full damage ("siegeWalls").</summary>
         [SaveAdded(23)] public bool SiegeWalls;
+        /// <summary>19 Nov night, rules 64: its blows on a construction times this, by the construction's material ("vsMaterial": {"wood", "stone", "iron"}); null 1.</summary>
+        [SaveAdded(24)] public float[] VsMaterial;
+        /// <summary>19 Nov night, rules 64: its flame sweeps this many degrees more across, side to side ("breathSweepDegrees"); 0 none.</summary>
+        [SaveAdded(24)] public float BreathSweepDegrees;
         /// <summary>19 Nov, rules 58: its class (content "class": swarm, flyer, archer, siege, armoured, shielded, giant), an index into Tables.EnemyClasses; -1 none.</summary>
         [SaveAdded(23)] public int Class = -1;
         /// <summary>
@@ -232,9 +236,14 @@ namespace Hollowtide.Core
     /// spent, it is gone. A fire arrow burns it away over BurnSeconds. A shield pushes it ahead until it breaks on something of ours (PushDamage, once).
     /// Flyers and ghosts pass over it. Enemies do not stop for it or attack it.
     /// </summary>
+    /// <summary>19 Nov night, rules 64: what a construction is made of (content "material"): wood burns, stone and iron do not.</summary>
+    public static class Materials { public const byte Wood = 0, Stone = 1, Iron = 2; public static readonly string[] Names = { "wood", "stone", "iron" }; }
+
     public sealed class TrapKind
     {
         public string Name;
+        /// <summary>19 Nov night, rules 64: its material ("material", wood when not written).</summary>
+        [SaveAdded(24)] public byte Material;
         /// <summary>The cost of one tile.</summary>
         public Cost Cost;
         public int MaxTiles = 4, Charges = 8, BigCharges = 3, Level = 1;   // MaxTiles 0: no limit
@@ -527,6 +536,8 @@ namespace Hollowtide.Core
         /// over ("climbRows", 3 when not written); BlocksClimbers ("blocksClimbers", the Ironbound wall): they climb the pile but cannot get over.
         /// </summary>
         [SaveAdded(23)] public int ClimbRows = 3;
+        /// <summary>19 Nov night, rules 64: its material ("material"; when not written, wood for one that burns, else stone).</summary>
+        [SaveAdded(24)] public byte Material;
         [SaveAdded(23)] public bool BlocksClimbers;
         /// <summary>18 Nov: what the upgrade command pays to make a piece of the kind below into this kind (content "upgradeCostPerTile", a gate's "upgradeCost"); null: this kind's build price.</summary>
         [SaveAdded(20)] public Cost UpgradeCost;
@@ -603,6 +614,8 @@ namespace Hollowtide.Core
         /// <summary>14 Nov (Yassine): a deposit never runs out, the quarry too (limits.json depositsUnlimited, true for the game; a bare World keeps them finite); trees unchanged.</summary>
         [SaveAdded] public bool DepositsUnlimited;
         public readonly List<EnemyKind> Enemies = new List<EnemyKind>();
+        /// <summary>19 Nov night, rules 64: a wooden thing caught by fire burns down in this many seconds, whatever its size (limits "burnSecondsWood").</summary>
+        [SaveAdded(24)] public float BurnSecondsWood = 10f;
         /// <summary>19 Nov, rules 58: the monster classes content names (enemies.json "class"), in order of first use.</summary>
         [NotSaved] public readonly List<string> EnemyClasses = new List<string>();   // from content at every start
         public readonly List<UnitKind> Units = new List<UnitKind>();

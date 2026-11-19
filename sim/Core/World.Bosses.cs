@@ -37,7 +37,7 @@ namespace Hollowtide.Core
             if (e.chargeLeft[s] > 0) { StepCharge(s, k, pos, events); return true; }
             if (k.Boss) FaceTarget(s, pos); // a boss turns to what it hits, so its breath or charge goes that way
             if (e.abilityIn[s] > 0) { e.abilityIn[s] -= dt; return false; }
-            if (k.BreathLength > 0 && k.BreathEverySeconds > 0 && e.state[s] != (byte)EnemyState.Walking && Breathe(s, k, pos, events)) e.abilityIn[s] = k.BreathEverySeconds; // it breathes standing (hitting or held), never mid run
+            if (k.BreathLength > 0 && k.BreathEverySeconds > 0 && (e.state[s] != (byte)EnemyState.Walking || Rules >= RulesMaterials) && Breathe(s, k, pos, events)) e.abilityIn[s] = k.BreathEverySeconds; // it breathes standing (hitting or held), never mid run; rules 64: on the move too
             if (k.SmashRadius > 0 && k.SmashEverySeconds > 0 && Crush(s, k, pos, events)) e.abilityIn[s] = k.SmashEverySeconds;
             if (k.ChargeWithin > 0 && k.ChargeDamage > 0 && StartCharge(s, k, pos, events)) return true;
             if (k.DiveEverySeconds > 0) StepDive(s, k, pos, events);
@@ -771,7 +771,7 @@ namespace Hollowtide.Core
             var dir = Facing(s);
             var mouth = pos + dir * k.Radius;
             float len = k.BreathLength;
-            float half = k.BreathHalfAngle * 3.14159265f / 180f;
+            float half = (k.BreathHalfAngle + (Rules >= RulesMaterials ? k.BreathSweepDegrees * 0.5f : 0f)) * 3.14159265f / 180f;   // rules 64: a sweep widens the flame
             float cosHalf = DetMath.Cos(half);
             bool any = false;
             for (int w = 0; w < Walls.High && !any; w++)
@@ -793,17 +793,26 @@ namespace Hollowtide.Core
             float drawn = stoneStops ? StoneAlong(mouth, dir, len) : len;
             events.Add(CoreEvents.FireBreath, id, ((int)Math.Round(Enemies.facing[s]) % 360 + 360) % 360, (int)Math.Round(k.BreathHalfAngle), drawn, mouth);
             float secs = k.BreathBurnSeconds, dps = EnemyDamage(s, k.BreathBurnPerSecond), stone = secs * dps * k.BreathStoneScale;
+            // 19 Nov night, rules 64 (Yassine: "it should really easily burn all wooden walls in 10 sec and also the trap, anything made of
+            // wood"): anything of wood the flame catches burns down in BurnSecondsWood, whatever its size; stone and iron do not burn.
+            bool woodBurnsDown = Rules >= RulesMaterials;
+            float woodSecs = Math.Max(0.5f, Tables.BurnSecondsWood);
             for (int w = 0; w < Walls.High; w++)
             {
                 if (!Walls.IsAlive(w)) continue;
                 ref Wall tw = ref Walls.items[w];
                 var m = (tw.From + tw.To) * 0.5f;
-                if (!InCone(mouth, dir, len, cosHalf, m, 0.5f)) continue;
+                // Rules 64, a sweeping flame: along a wall it reaches every piece in front of it within its length, not only the cone.
+                bool swept = woodBurnsDown && k.BreathSweepDegrees > 0 && Vec2.Dist(mouth, m) <= len + 0.5f && (m.x - mouth.x) * dir.x + (m.y - mouth.y) * dir.y >= -0.5f;
+                if (!swept && !InCone(mouth, dir, len, cosHalf, m, 0.5f)) continue;
                 if (stoneStops && BehindStone(mouth, m, tw.Id)) continue;
-                if (!Tables.Walls[tw.Kind].Burns) { tw.Hp -= stone; continue; }
-                if (tw.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tw.Id, 0, id, secs, m);
-                tw.BurnLeft = Math.Max(tw.BurnLeft, secs);
-                tw.BurnDps = Math.Max(tw.BurnDps, dps);
+                bool wood = woodBurnsDown ? Tables.Walls[tw.Kind].Material == Materials.Wood : Tables.Walls[tw.Kind].Burns;
+                if (!wood) { tw.Hp -= stone; continue; }
+                float wsecs = woodBurnsDown ? woodSecs : secs;
+                float wdps = woodBurnsDown ? Math.Max(dps, tw.MaxHp / woodSecs / Math.Max(0.01f, Tables.Walls[tw.Kind].BurnRate)) : dps;   // the burn rate is applied as it burns
+                if (tw.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tw.Id, 0, id, wsecs, m);
+                tw.BurnLeft = Math.Max(tw.BurnLeft, wsecs);
+                tw.BurnDps = Math.Max(tw.BurnDps, wdps);
             }
             for (int b = 0; b < Buildings.High; b++)
             {
@@ -812,9 +821,10 @@ namespace Hollowtide.Core
                 if (!InCone(mouth, dir, len, cosHalf, tb.Pos, tb.Half)) continue;
                 if (stoneStops && BehindStone(mouth, tb.Pos, 0)) continue;
                 if (tb.Material != 0) { HurtBuilding(ref tb, stone); continue; }
-                if (tb.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tb.Id, 1, id, secs, tb.Pos);
-                tb.BurnLeft = Math.Max(tb.BurnLeft, secs);
-                tb.BurnDps = Math.Max(tb.BurnDps, dps);
+                float bsecs = woodBurnsDown ? woodSecs : secs, bdps = woodBurnsDown ? Math.Max(dps, tb.MaxHp / woodSecs) : dps;
+                if (tb.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tb.Id, 1, id, bsecs, tb.Pos);
+                tb.BurnLeft = Math.Max(tb.BurnLeft, bsecs);
+                tb.BurnDps = Math.Max(tb.BurnDps, bdps);
             }
             for (int p = 0; p < BeltPieces.High; p++)
             {
@@ -822,10 +832,22 @@ namespace Hollowtide.Core
                 ref BeltPiece q = ref BeltPieces.items[p];
                 if (!InCone(mouth, dir, len, cosHalf, q.Pos, 0.5f)) continue;
                 if (stoneStops && BehindStone(mouth, q.Pos, 0)) continue;
-                if (q.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, q.Id, 2, id, secs, q.Pos);
-                q.BurnLeft = Math.Max(q.BurnLeft, secs);
-                q.BurnDps = Math.Max(q.BurnDps, dps);
+                float qsecs = woodBurnsDown ? woodSecs : secs, qdps = woodBurnsDown ? Math.Max(dps, q.MaxHp / woodSecs) : dps;
+                if (q.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, q.Id, 2, id, qsecs, q.Pos);
+                q.BurnLeft = Math.Max(q.BurnLeft, qsecs);
+                q.BurnDps = Math.Max(q.BurnDps, qdps);
             }
+            // Rules 64: wooden traps in the flame catch fire too, and are gone when they have burnt.
+            if (woodBurnsDown)
+                for (int r = 0; r < Traps.High; r++)
+                {
+                    if (!Traps.IsAlive(r)) continue;
+                    ref Trap tt = ref Traps.items[r];
+                    if (Tables.Traps[tt.Kind].Material != Materials.Wood || !InCone(mouth, dir, len, cosHalf, tt.Mid, 0.5f)) continue;
+                    if (stoneStops && BehindStone(mouth, tt.Mid, 0)) continue;
+                    if (tt.BurnLeft <= 0) events.Add(CoreEvents.TrapBurning, tt.Id, tt.Kind, id, woodSecs, tt.Mid);
+                    tt.BurnLeft = tt.BurnLeft > 0 ? Math.Min(tt.BurnLeft, woodSecs) : woodSecs;
+                }
             if (k.BreathUnitBurnPerSecond > 0 && k.BreathUnitBurnSeconds > 0)
             {
                 var u = Units;

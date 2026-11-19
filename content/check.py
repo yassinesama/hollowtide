@@ -816,8 +816,10 @@ def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors)
         for item, n in floor.items():
             if item not in items:
                 errors.append(f"tutorial {gid}: pileFloor names {item}, not an item")
+        # 19 Nov night: an item a step waits for (pileReached) is earned in the game, not floored (the wood chapter's planks)
+        earned = {i for st in g["steps"] if st["pass"]["trigger"] == "pileReached" for i in st["pass"]["items"]}
         for item, n in need.items():
-            if floor.get(item, 0) < n:
+            if floor.get(item, 0) < n and item not in earned:
                 errors.append(f"tutorial {gid}: pileFloor {item} {floor.get(item, 0)} is below the costliest allowed action ({n:g})")
     sids = [s["id"] for s in g["steps"]]
     if len(set(sids)) != len(sids):

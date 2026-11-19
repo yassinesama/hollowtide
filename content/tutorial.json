@@ -467,12 +467,10 @@
       "ring": 2,
       "sightTiles": 28,
       "startPile": {
-        "wood": 515,
-        "plank": 200
+        "wood": 515
       },
       "pileFloor": {
-        "wood": 160,
-        "plank": 100
+        "wood": 160
       },
       "alwaysAllow": [
         "hero:move"
@@ -737,6 +735,35 @@
           "then": {
             "do": "next"
           }
+        },
+        {
+          "id": "planksWait",
+          "icon": "Items/plank",
+          "text": "Gates and big towers need {plank}: greyed buttons light up once you have them. Let the sawmill work.",
+          "pass": {
+            "trigger": "pileReached",
+            "items": {
+              "plank": 80
+            }
+          },
+          "then": {
+            "do": "next"
+          },
+          "mission": "Make planks",
+          "helper": {
+            "kind": "arrowToBuilding",
+            "building": "sawmill",
+            "text": "The sawmill turns {wood} into {plank} by itself."
+          },
+          "allow": [
+            "bar:lumber_camp",
+            "place:lumber_camp",
+            "belt",
+            "bar:belt_junction",
+            "place:belt_junction",
+            "bar:sawmill",
+            "place:sawmill"
+          ]
         },
         {
           "id": "wall",

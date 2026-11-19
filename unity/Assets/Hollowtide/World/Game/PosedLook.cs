@@ -1,0 +1,139 @@
+using System.Collections.Generic;
+using Hollowtide.Bridge;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace Hollowtide.World
+{
+    // 19 Nov (feel's ram carrier and bone catapult): a creature made of rigid parts driven by feel's pose table
+    // (World/Resources/World/Poses/<kind>.json, a copy of docs/art/enemies/poses). Each pose lists, per part, moves applied in order
+    // about that part's own joint in the model's axes (rx, ry, rz in degrees, move in metres); a child takes its parent's motion first.
+    // Every pose is solved once into each part's place and turn in model space, so two poses blend part by part.
+    // One GameObject per live monster of the kind, put where the sim has it each frame; the crowd skips the kind.
+    public sealed class PosedLook
+    {
+        public readonly string Kind;
+        readonly GameObject source;
+        readonly Dictionary<string, Vector3> joints = new Dictionary<string, Vector3>();
+        readonly Dictionary<string, (Vector3[] pos, Quaternion[] rot)> solved = new Dictionary<string, (Vector3[], Quaternion[])>();
+        string[] partNames;
+        int[] parentOf;   // index into partNames, -1 for a root
+        Vector3[] restPos; Quaternion[] restRot;   // model space
+        public readonly JObject Notes;
+        public float Scale = 1f;
+
+        public sealed class Body
+        {
+            public GameObject Root; public Transform[] Parts;
+            public string From, To; public float Blend;   // the pose drawn: From blended toward To by Blend
+        }
+
+        PosedLook(string kind, GameObject src, JObject table)
+        {
+            Kind = kind; source = src;
+            Notes = table["notes"] as JObject;
+            foreach (var p in ((JObject)table["joints"]).Properties()) { var a = (JArray)p.Value; joints[p.Name] = new Vector3((float)a[0], (float)a[1], (float)a[2]); }
+            // The parts, parents before children, with their rest place in model space.
+            var names = new List<string>(); var parents = new List<int>(); var pos = new List<Vector3>(); var rot = new List<Quaternion>();
+            void Walk(Transform t, int parent)
+            {
+                int me = parent;
+                if (joints.ContainsKey(t.name))
+                {
+                    me = names.Count; names.Add(t.name); parents.Add(parent);
+                    pos.Add(src.transform.InverseTransformPoint(t.position)); rot.Add(Quaternion.Inverse(src.transform.rotation) * t.rotation);
+                }
+                foreach (Transform c in t) Walk(c, me);
+            }
+            Walk(src.transform, -1);
+            partNames = names.ToArray(); parentOf = parents.ToArray(); restPos = pos.ToArray(); restRot = rot.ToArray();
+            foreach (var p in ((JObject)table["poses"]).Properties()) solved[p.Name] = Solve((JObject)p.Value);
+        }
+
+        public static PosedLook Load(string kind)
+        {
+            var src = ArtTable.Model(kind);
+            var text = Resources.Load<TextAsset>("World/Poses/" + kind);
+            if (src == null || text == null) { Debug.LogWarning($"PosedLook: {kind} has {(src == null ? "no model" : "a model")} and {(text == null ? "no pose table" : "a pose table")}"); return null; }
+            return new PosedLook(kind, src, JObject.Parse(text.text));
+        }
+
+        public bool Has(string pose) => solved.ContainsKey(pose);
+        public IEnumerable<string> Poses => solved.Keys;
+
+        // One pose: each part's place and turn in model space (parents first, so a child rides on its parent's motion).
+        (Vector3[] pos, Quaternion[] rot) Solve(JObject pose)
+        {
+            int n = partNames.Length;
+            var delta = new Matrix4x4[n];
+            var outPos = new Vector3[n]; var outRot = new Quaternion[n];
+            for (int i = 0; i < n; i++)
+            {
+                var parentDelta = parentOf[i] >= 0 ? delta[parentOf[i]] : Matrix4x4.identity;
+                var own = Matrix4x4.identity;
+                if (pose[partNames[i]] is JArray moves)
+                {
+                    var joint = parentDelta.MultiplyPoint3x4(joints[partNames[i]]);
+                    foreach (var m in moves)
+                    {
+                        var op = (string)m[0];
+                        Matrix4x4 step;
+                        if (op == "move") { var v = (JArray)m[1]; step = Matrix4x4.Translate(new Vector3((float)v[0], (float)v[1], (float)v[2])); joint = step.MultiplyPoint3x4(joint); }
+                        else
+                        {
+                            float deg = (float)m[1];
+                            var axis = op == "rx" ? Vector3.right : op == "ry" ? Vector3.up : Vector3.forward;
+                            step = Matrix4x4.Translate(joint) * Matrix4x4.Rotate(Quaternion.AngleAxis(deg, axis)) * Matrix4x4.Translate(-joint);
+                        }
+                        own = step * own;   // applied in order: each move after the ones before it
+                    }
+                }
+                delta[i] = own * parentDelta;
+                outPos[i] = delta[i].MultiplyPoint3x4(restPos[i]);
+                outRot[i] = delta[i].rotation * restRot[i];
+            }
+            return (outPos, outRot);
+        }
+
+        public Body Make(Transform parent, Material body, Material glow)
+        {
+            var go = Object.Instantiate(source, parent, false);
+            go.name = Kind;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = new Material[r.sharedMaterials.Length];
+                for (int i = 0; i < mats.Length; i++) mats[i] = r.name.EndsWith("_glow") ? glow : body;
+                r.sharedMaterials = mats;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            }
+            foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.Destroy(c);
+            var parts = new Transform[partNames.Length];
+            var all = go.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < partNames.Length; i++) foreach (var t in all) if (t.name == partNames[i]) { parts[i] = t; break; }
+            return new Body { Root = go, Parts = parts };
+        }
+
+        // Put every part of a body at pose a blended toward pose b by k (0 is a, 1 is b).
+        public void Pose(Body b, string a, string to, float k)
+        {
+            if (!solved.TryGetValue(a, out var pa)) return;
+            if (to == null || !solved.TryGetValue(to, out var pb)) { pb = pa; k = 0f; }
+            var root = b.Root.transform;
+            for (int i = 0; i < b.Parts.Length; i++)
+            {
+                var t = b.Parts[i];
+                if (t == null) continue;
+                var p = Vector3.Lerp(pa.pos[i], pb.pos[i], k);
+                var q = Quaternion.Slerp(pa.rot[i], pb.rot[i], k);
+                t.SetPositionAndRotation(root.TransformPoint(p), root.rotation * q);
+            }
+            b.From = a; b.To = to; b.Blend = k;
+        }
+
+        public Transform Part(Body b, string name)
+        {
+            for (int i = 0; i < partNames.Length; i++) if (partNames[i] == name) return b.Parts[i];
+            return null;
+        }
+    }
+}

@@ -117,6 +117,7 @@ namespace Hollowtide.World
                 "oxopen" => OxOpenScene(),
                 "dome" => DomeScene(),
                 "pile" => PileScene(),
+                "ram" => RamScene(),
                 "resumecover" => ResumeCoverScene(),
                 "hisgate" => HisGateScene(),
                 "gatelevels" => GateLevelsScene(),
@@ -5571,6 +5572,49 @@ namespace Hollowtide.World
             SaveSlot.Held = true;
             Check("resuming: no world frame shows before the state is caught up", revealed && leaks == 0 && UiGameBridge.ResumeFramesHidden >= 4,
                   $"{(revealed ? "revealed" : "never revealed")} after {Time.realtimeSinceStartup - t0:F1} s; {UiGameBridge.ResumeFramesHidden} frames drawn under the screen, {leaks} drawn uncovered before the reveal");
+        }
+
+        // 19 Nov (feel 3373f910): the ram carrier walking at a stone wall on flat ground: its walk, the step back of its wind up and
+        // the head landing on the wall pictured; its blows counted from the game's events.
+        IEnumerator RamScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/ram" : "../../../../Logs/ram");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugSetCoreLevel { level = 3 }, "level 3");
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            foreach (var it in new[] { "wood", "plank", "block" }) Send(new DebugGive { item = it, count = 900 }, it);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            yield return new WaitForSeconds(0.5f);
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            string wallWhy = null;
+            ui.Send(new PlaceWall { kind = "stone", from = new Vector2(hx - 6f, hy - 8f), to = new Vector2(hx + 6f, hy - 8f) }, r => wallWhy = r.ok ? "ok" : r.reason);
+            yield return new WaitForSeconds(4f);
+            int windups = 0, landedBefore = WorldGame.RamBlowsLanded;
+            void OnSeen(int type, int id, float amount) { if (type == EventTypes.AttackWindup) windups++; }
+            WorldGame.EventSeen += OnSeen;
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 12f), 14f); }
+            Spawn("ram_carrier", hx, hy - 22f, 1, 1f);
+            yield return WaitFor(() => WorldGame.Current.RamsDrawn > 0, 5f);
+            yield return new WaitForSeconds(2f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-walking.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            yield return WaitFor(() => windups > 0, 30f);
+            yield return new WaitForSeconds(0.25f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-wind-up-step-back.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            yield return WaitFor(() => WorldGame.RamBlowsLanded > landedBefore, 10f);
+            yield return new WaitForSeconds(0.03f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-head-lands-on-the-wall.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            yield return new WaitForSeconds(6f);
+            WorldGame.EventSeen -= OnSeen;
+            Check("the ram carrier walks, winds up and lands its head on the wall", wallWhy == "ok" && WorldGame.Current.RamsDrawn > 0 && windups > 0 && WorldGame.RamBlowsLanded > landedBefore,
+                  $"wall {wallWhy ?? "no answer"}; drawn {WorldGame.Current.RamsDrawn}; {windups} wind ups, {WorldGame.RamBlowsLanded - landedBefore} blows landed");
         }
 
         // 19 Nov (sim rules 51): runners heaped against a palisade, climbing each other and dropping over the top. A wall across the

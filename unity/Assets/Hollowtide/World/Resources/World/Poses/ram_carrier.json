@@ -1,0 +1,2663 @@
+{
+ "joints": {
+  "ram_carrier_ram": [
+   0.0,
+   1.3,
+   0.0
+  ],
+  "ram_carrier_a_hips": [
+   -0.7,
+   1.0,
+   0.4
+  ],
+  "ram_carrier_a_torso": [
+   -0.7,
+   1.08,
+   0.4
+  ],
+  "ram_carrier_a_head": [
+   -0.7,
+   1.78,
+   0.42
+  ],
+  "ram_carrier_a_arm_l": [
+   -1.029,
+   1.62,
+   0.59
+  ],
+  "ram_carrier_a_forearm_l": [
+   -1.029,
+   1.22,
+   0.59
+  ],
+  "ram_carrier_a_arm_r": [
+   -0.371,
+   1.62,
+   0.21
+  ],
+  "ram_carrier_a_forearm_r": [
+   -0.371,
+   1.22,
+   0.21
+  ],
+  "ram_carrier_a_thigh_l": [
+   -0.87,
+   0.96,
+   0.4
+  ],
+  "ram_carrier_a_shin_l": [
+   -0.87,
+   0.48,
+   0.4
+  ],
+  "ram_carrier_a_thigh_r": [
+   -0.53,
+   0.96,
+   0.4
+  ],
+  "ram_carrier_a_shin_r": [
+   -0.53,
+   0.48,
+   0.4
+  ],
+  "ram_carrier_b_hips": [
+   0.7,
+   1.0,
+   -0.5
+  ],
+  "ram_carrier_b_torso": [
+   0.7,
+   1.08,
+   -0.5
+  ],
+  "ram_carrier_b_head": [
+   0.7,
+   1.78,
+   -0.48
+  ],
+  "ram_carrier_b_arm_l": [
+   0.371,
+   1.62,
+   -0.69
+  ],
+  "ram_carrier_b_forearm_l": [
+   0.371,
+   1.22,
+   -0.69
+  ],
+  "ram_carrier_b_arm_r": [
+   1.029,
+   1.62,
+   -0.31
+  ],
+  "ram_carrier_b_forearm_r": [
+   1.029,
+   1.22,
+   -0.31
+  ],
+  "ram_carrier_b_thigh_l": [
+   0.53,
+   0.96,
+   -0.5
+  ],
+  "ram_carrier_b_shin_l": [
+   0.53,
+   0.48,
+   -0.5
+  ],
+  "ram_carrier_b_thigh_r": [
+   0.87,
+   0.96,
+   -0.5
+  ],
+  "ram_carrier_b_shin_r": [
+   0.87,
+   0.48,
+   -0.5
+  ]
+ },
+ "poses": {
+  "walk_0.000": {
+   "ram_carrier_a_thigh_l": [
+    [
+     "rx",
+     -0.0
+    ]
+   ],
+   "ram_carrier_a_thigh_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_shin_l": [
+    [
+     "rx",
+     32.0
+    ]
+   ],
+   "ram_carrier_a_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.0,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_torso": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "ram_carrier_a_head": [
+    [
+     "rx",
+     -4.0
+    ]
+   ],
+   "ram_carrier_b_thigh_l": [
+    [
+     "rx",
+     -0.0
+    ]
+   ],
+   "ram_carrier_b_thigh_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_shin_l": [
+    [
+     "rx",
+     32.0
+    ]
+   ],
+   "ram_carrier_b_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.0,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_torso": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "ram_carrier_b_head": [
+    [
+     "rx",
+     -4.0
+    ]
+   ],
+   "ram_carrier_ram": [
+    [
+     "move",
+     [
+      0.0,
+      -0.0,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_arm_r": [
+    [
+     "ry",
+     3.0
+    ],
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_forearm_r": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "ram_carrier_a_arm_l": [
+    [
+     "ry",
+     72.0
+    ],
+    [
+     "rx",
+     -51.0
+    ]
+   ],
+   "ram_carrier_a_forearm_l": [
+    [
+     "rx",
+     -45.0
+    ]
+   ],
+   "ram_carrier_b_arm_l": [
+    [
+     "ry",
+     -3.0
+    ],
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_forearm_l": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "ram_carrier_b_arm_r": [
+    [
+     "ry",
+     -72.0
+    ],
+    [
+     "rx",
+     -51.0
+    ]
+   ],
+   "ram_carrier_b_forearm_r": [
+    [
+     "rx",
+     -45.0
+    ]
+   ]
+  },
+  "walk_0.188": {
+   "ram_carrier_a_thigh_l": [
+    [
+     "rx",
+     -12.02
+    ]
+   ],
+   "ram_carrier_a_thigh_r": [
+    [
+     "rx",
+     12.02
+    ]
+   ],
+   "ram_carrier_a_shin_l": [
+    [
+     "rx",
+     22.63
+    ]
+   ],
+   "ram_carrier_a_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.014,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     2.12
+    ]
+   ],
+   "ram_carrier_a_torso": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "ram_carrier_a_head": [
+    [
+     "rx",
+     -4.0
+    ]
+   ],
+   "ram_carrier_b_thigh_l": [
+    [
+     "rx",
+     -12.02
+    ]
+   ],
+   "ram_carrier_b_thigh_r": [
+    [
+     "rx",
+     12.02
+    ]
+   ],
+   "ram_carrier_b_shin_l": [
+    [
+     "rx",
+     22.63
+    ]
+   ],
+   "ram_carrier_b_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.014,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     2.12
+    ]
+   ],
+   "ram_carrier_b_torso": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "ram_carrier_b_head": [
+    [
+     "rx",
+     -4.0
+    ]
+   ],
+   "ram_carrier_ram": [
+    [
+     "move",
+     [
+      0.0,
+      -0.021,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     1.41
+    ]
+   ],
+   "ram_carrier_a_arm_r": [
+    [
+     "ry",
+     3.0
+    ],
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_forearm_r": [
+    [
+     "rx",
+     -111.0
+    ]
+   ],
+   "ram_carrier_a_arm_l": [
+    [
+     "ry",
+     72.0
+    ],
+    [
+     "rx",
+     -54.0
+    ]
+   ],
+   "ram_carrier_a_forearm_l": [
+    [
+     "rx",
+     -36.0
+    ]
+   ],
+   "ram_carrier_b_arm_l": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_forearm_l": [
+    [
+     "rx",
+     -117.0
+    ]
+   ],
+   "ram_carrier_b_arm_r": [
+    [
+     "ry",
+     -72.0
+    ],
+    [
+     "rx",
+     -48.0
+    ]
+   ],
+   "ram_carrier_b_forearm_r": [
+    [
+     "rx",
+     -51.0
+    ]
+   ]
+  },
+  "walk_0.375": {
+   "ram_carrier_a_thigh_l": [
+    [
+     "rx",
+     -17.0
+    ]
+   ],
+   "ram_carrier_a_thigh_r": [
+    [
+     "rx",
+     17.0
+    ]
+   ],
+   "ram_carrier_a_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.02,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     3.0
+    ]
+   ],
+   "ram_carrier_a_torso": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "ram_carrier_a_head": [
+    [
+     "rx",
+     -4.0
+    ]
+   ],
+   "ram_carrier_b_thigh_l": [
+    [
+     "rx",
+     -17.0
+    ]
+   ],
+   "ram_carrier_b_thigh_r": [
+    [
+     "rx",
+     17.0
+    ]
+   ],
+   "ram_carrier_b_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.02,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     3.0
+    ]
+   ],
+   "ram_carrier_b_torso": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "ram_carrier_b_head": [
+    [
+     "rx",
+     -4.0
+    ]
+   ],
+   "ram_carrier_ram": [
+    [
+     "move",
+     [
+      0.0,
+      -0.03,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     2.0
+    ]
+   ],
+   "ram_carrier_a_arm_r": [
+    [
+     "ry",
+     3.0
+    ],
+    [
+     "rx",
+     3.0
+    ]
+   ],
+   "ram_carrier_a_forearm_r": [
+    [
+     "rx",
+     -111.0
+    ]
+   ],
+   "ram_carrier_a_arm_l": [
+    [
+     "ry",
+     72.0
+    ],
+    [
+     "rx",
+     -54.0
+    ]
+   ],
+   "ram_carrier_a_forearm_l": [
+    [
+     "rx",
+     -33.0
+    ]
+   ],
+   "ram_carrier_b_arm_l": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_forearm_l": [
+    [
+     "rx",
+     -117.0
+    ]
+   ],
+   "ram_carrier_b_arm_r": [
+    [
+     "ry",
+     -69.0
+    ],
+    [
+     "rx",
+     -48.0
+    ]
+   ],
+   "ram_carrier_b_forearm_r": [
+    [
+     "rx",
+     -54.0
+    ]
+   ]
+  },
+  "walk_0.562": {
+   "ram_carrier_a_thigh_l": [
+    [
+     "rx",
+     -12.02
+    ]
+   ],
+   "ram_carrier_a_thigh_r": [
+    [
+     "rx",
+     12.02
+    ]
+   ],
+   "ram_carrier_a_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_shin_r": [
+    [
+     "rx",
+     22.63
+    ]
+   ],
+   "ram_carrier_a_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.014,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     2.12
+    ]
+   ],
+   "ram_carrier_a_torso": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "ram_carrier_a_head": [
+    [
+     "rx",
+     -4.0
+    ]
+   ],
+   "ram_carrier_b_thigh_l": [
+    [
+     "rx",
+     -12.02
+    ]
+   ],
+   "ram_carrier_b_thigh_r": [
+    [
+     "rx",
+     12.02
+    ]
+   ],
+   "ram_carrier_b_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_shin_r": [
+    [
+     "rx",
+     22.63
+    ]
+   ],
+   "ram_carrier_b_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.014,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     2.12
+    ]
+   ],
+   "ram_carrier_b_torso": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "ram_carrier_b_head": [
+    [
+     "rx",
+     -4.0
+    ]
+   ],
+   "ram_carrier_ram": [
+    [
+     "move",
+     [
+      0.0,
+      -0.021,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     1.41
+    ]
+   ],
+   "ram_carrier_a_arm_r": [
+    [
+     "ry",
+     3.0
+    ],
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_forearm_r": [
+    [
+     "rx",
+     -111.0
+    ]
+   ],
+   "ram_carrier_a_arm_l": [
+    [
+     "ry",
+     72.0
+    ],
+    [
+     "rx",
+     -54.0
+    ]
+   ],
+   "ram_carrier_a_forearm_l": [
+    [
+     "rx",
+     -36.0
+    ]
+   ],
+   "ram_carrier_b_arm_l": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_forearm_l": [
+    [
+     "rx",
+     -117.0
+    ]
+   ],
+   "ram_carrier_b_arm_r": [
+    [
+     "ry",
+     -72.0
+    ],
+    [
+     "rx",
+     -48.0
+    ]
+   ],
+   "ram_carrier_b_forearm_r": [
+    [
+     "rx",
+     -51.0
+    ]
+   ]
+  },
+  "walk_0.750": {
+   "ram_carrier_a_thigh_l": [
+    [
+     "rx",
+     -0.0
+    ]
+   ],
+   "ram_carrier_a_thigh_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_shin_r": [
+    [
+     "rx",
+     32.0
+    ]
+   ],
+   "ram_carrier_a_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.0,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_torso": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "ram_carrier_a_head": [
+    [
+     "rx",
+     -4.0
+    ]
+   ],
+   "ram_carrier_b_thigh_l": [
+    [
+     "rx",
+     -0.0
+    ]
+   ],
+   "ram_carrier_b_thigh_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_shin_r": [
+    [
+     "rx",
+     32.0
+    ]
+   ],
+   "ram_carrier_b_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.0,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_torso": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "ram_carrier_b_head": [
+    [
+     "rx",
+     -4.0
+    ]
+   ],
+   "ram_carrier_ram": [
+    [
+     "move",
+     [
+      0.0,
+      -0.0,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_arm_r": [
+    [
+     "ry",
+     3.0
+    ],
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_forearm_r": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "ram_carrier_a_arm_l": [
+    [
+     "ry",
+     72.0
+    ],
+    [
+     "rx",
+     -51.0
+    ]
+   ],
+   "ram_carrier_a_forearm_l": [
+    [
+     "rx",
+     -45.0
+    ]
+   ],
+   "ram_carrier_b_arm_l": [
+    [
+     "ry",
+     -3.0
+    ],
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_forearm_l": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "ram_carrier_b_arm_r": [
+    [
+     "ry",
+     -72.0
+    ],
+    [
+     "rx",
+     -51.0
+    ]
+   ],
+   "ram_carrier_b_forearm_r": [
+    [
+     "rx",
+     -45.0
+    ]
+   ]
+  },
+  "walk_0.938": {
+   "ram_carrier_a_thigh_l": [
+    [
+     "rx",
+     12.02
+    ]
+   ],
+   "ram_carrier_a_thigh_r": [
+    [
+     "rx",
+     -12.02
+    ]
+   ],
+   "ram_carrier_a_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_shin_r": [
+    [
+     "rx",
+     22.63
+    ]
+   ],
+   "ram_carrier_a_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.014,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     -2.12
+    ]
+   ],
+   "ram_carrier_a_torso": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "ram_carrier_a_head": [
+    [
+     "rx",
+     -4.0
+    ]
+   ],
+   "ram_carrier_b_thigh_l": [
+    [
+     "rx",
+     12.02
+    ]
+   ],
+   "ram_carrier_b_thigh_r": [
+    [
+     "rx",
+     -12.02
+    ]
+   ],
+   "ram_carrier_b_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_shin_r": [
+    [
+     "rx",
+     22.63
+    ]
+   ],
+   "ram_carrier_b_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.014,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     -2.12
+    ]
+   ],
+   "ram_carrier_b_torso": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "ram_carrier_b_head": [
+    [
+     "rx",
+     -4.0
+    ]
+   ],
+   "ram_carrier_ram": [
+    [
+     "move",
+     [
+      0.0,
+      -0.021,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     -1.41
+    ]
+   ],
+   "ram_carrier_a_arm_r": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_forearm_r": [
+    [
+     "rx",
+     -117.0
+    ]
+   ],
+   "ram_carrier_a_arm_l": [
+    [
+     "ry",
+     72.0
+    ],
+    [
+     "rx",
+     -48.0
+    ]
+   ],
+   "ram_carrier_a_forearm_l": [
+    [
+     "rx",
+     -51.0
+    ]
+   ],
+   "ram_carrier_b_arm_l": [
+    [
+     "ry",
+     -3.0
+    ],
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_forearm_l": [
+    [
+     "rx",
+     -111.0
+    ]
+   ],
+   "ram_carrier_b_arm_r": [
+    [
+     "ry",
+     -72.0
+    ],
+    [
+     "rx",
+     -54.0
+    ]
+   ],
+   "ram_carrier_b_forearm_r": [
+    [
+     "rx",
+     -36.0
+    ]
+   ]
+  },
+  "walk_1.125": {
+   "ram_carrier_a_thigh_l": [
+    [
+     "rx",
+     17.0
+    ]
+   ],
+   "ram_carrier_a_thigh_r": [
+    [
+     "rx",
+     -17.0
+    ]
+   ],
+   "ram_carrier_a_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.02,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     -3.0
+    ]
+   ],
+   "ram_carrier_a_torso": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "ram_carrier_a_head": [
+    [
+     "rx",
+     -4.0
+    ]
+   ],
+   "ram_carrier_b_thigh_l": [
+    [
+     "rx",
+     17.0
+    ]
+   ],
+   "ram_carrier_b_thigh_r": [
+    [
+     "rx",
+     -17.0
+    ]
+   ],
+   "ram_carrier_b_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.02,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     -3.0
+    ]
+   ],
+   "ram_carrier_b_torso": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "ram_carrier_b_head": [
+    [
+     "rx",
+     -4.0
+    ]
+   ],
+   "ram_carrier_ram": [
+    [
+     "move",
+     [
+      0.0,
+      -0.03,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     -2.0
+    ]
+   ],
+   "ram_carrier_a_arm_r": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_forearm_r": [
+    [
+     "rx",
+     -117.0
+    ]
+   ],
+   "ram_carrier_a_arm_l": [
+    [
+     "ry",
+     69.0
+    ],
+    [
+     "rx",
+     -48.0
+    ]
+   ],
+   "ram_carrier_a_forearm_l": [
+    [
+     "rx",
+     -54.0
+    ]
+   ],
+   "ram_carrier_b_arm_l": [
+    [
+     "ry",
+     -3.0
+    ],
+    [
+     "rx",
+     3.0
+    ]
+   ],
+   "ram_carrier_b_forearm_l": [
+    [
+     "rx",
+     -111.0
+    ]
+   ],
+   "ram_carrier_b_arm_r": [
+    [
+     "ry",
+     -72.0
+    ],
+    [
+     "rx",
+     -54.0
+    ]
+   ],
+   "ram_carrier_b_forearm_r": [
+    [
+     "rx",
+     -33.0
+    ]
+   ]
+  },
+  "walk_1.312": {
+   "ram_carrier_a_thigh_l": [
+    [
+     "rx",
+     12.02
+    ]
+   ],
+   "ram_carrier_a_thigh_r": [
+    [
+     "rx",
+     -12.02
+    ]
+   ],
+   "ram_carrier_a_shin_l": [
+    [
+     "rx",
+     22.63
+    ]
+   ],
+   "ram_carrier_a_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.014,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     -2.12
+    ]
+   ],
+   "ram_carrier_a_torso": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "ram_carrier_a_head": [
+    [
+     "rx",
+     -4.0
+    ]
+   ],
+   "ram_carrier_b_thigh_l": [
+    [
+     "rx",
+     12.02
+    ]
+   ],
+   "ram_carrier_b_thigh_r": [
+    [
+     "rx",
+     -12.02
+    ]
+   ],
+   "ram_carrier_b_shin_l": [
+    [
+     "rx",
+     22.63
+    ]
+   ],
+   "ram_carrier_b_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.014,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     -2.12
+    ]
+   ],
+   "ram_carrier_b_torso": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "ram_carrier_b_head": [
+    [
+     "rx",
+     -4.0
+    ]
+   ],
+   "ram_carrier_ram": [
+    [
+     "move",
+     [
+      0.0,
+      -0.021,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     -1.41
+    ]
+   ],
+   "ram_carrier_a_arm_r": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_forearm_r": [
+    [
+     "rx",
+     -117.0
+    ]
+   ],
+   "ram_carrier_a_arm_l": [
+    [
+     "ry",
+     72.0
+    ],
+    [
+     "rx",
+     -48.0
+    ]
+   ],
+   "ram_carrier_a_forearm_l": [
+    [
+     "rx",
+     -51.0
+    ]
+   ],
+   "ram_carrier_b_arm_l": [
+    [
+     "ry",
+     -3.0
+    ],
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_forearm_l": [
+    [
+     "rx",
+     -111.0
+    ]
+   ],
+   "ram_carrier_b_arm_r": [
+    [
+     "ry",
+     -72.0
+    ],
+    [
+     "rx",
+     -54.0
+    ]
+   ],
+   "ram_carrier_b_forearm_r": [
+    [
+     "rx",
+     -36.0
+    ]
+   ]
+  },
+  "blow_rest": {
+   "ram_carrier_a_hips": [
+    [
+     "move",
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_torso": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_head": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_thigh_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_thigh_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_hips": [
+    [
+     "move",
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_torso": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_head": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_thigh_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_thigh_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_ram": [
+    [
+     "move",
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_arm_r": [
+    [
+     "ry",
+     3.0
+    ],
+    [
+     "rx",
+     -3.0
+    ]
+   ],
+   "ram_carrier_a_forearm_r": [
+    [
+     "rx",
+     -108.0
+    ]
+   ],
+   "ram_carrier_a_arm_l": [
+    [
+     "ry",
+     69.0
+    ],
+    [
+     "rx",
+     -51.0
+    ]
+   ],
+   "ram_carrier_a_forearm_l": [
+    [
+     "rx",
+     -39.0
+    ]
+   ],
+   "ram_carrier_b_arm_l": [
+    [
+     "ry",
+     -3.0
+    ],
+    [
+     "rx",
+     -3.0
+    ]
+   ],
+   "ram_carrier_b_forearm_l": [
+    [
+     "rx",
+     -108.0
+    ]
+   ],
+   "ram_carrier_b_arm_r": [
+    [
+     "ry",
+     -69.0
+    ],
+    [
+     "rx",
+     -51.0
+    ]
+   ],
+   "ram_carrier_b_forearm_r": [
+    [
+     "rx",
+     -39.0
+    ]
+   ]
+  },
+  "blow_step_back": {
+   "ram_carrier_a_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.04,
+      -0.6
+     ]
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_torso": [
+    [
+     "rx",
+     -6.0
+    ]
+   ],
+   "ram_carrier_a_head": [
+    [
+     "rx",
+     4.0
+    ]
+   ],
+   "ram_carrier_a_thigh_l": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "ram_carrier_a_shin_l": [
+    [
+     "rx",
+     8.0
+    ]
+   ],
+   "ram_carrier_a_thigh_r": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "ram_carrier_a_shin_r": [
+    [
+     "rx",
+     24.0
+    ]
+   ],
+   "ram_carrier_b_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.04,
+      -0.6
+     ]
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_torso": [
+    [
+     "rx",
+     -6.0
+    ]
+   ],
+   "ram_carrier_b_head": [
+    [
+     "rx",
+     4.0
+    ]
+   ],
+   "ram_carrier_b_thigh_l": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "ram_carrier_b_shin_l": [
+    [
+     "rx",
+     8.0
+    ]
+   ],
+   "ram_carrier_b_thigh_r": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "ram_carrier_b_shin_r": [
+    [
+     "rx",
+     24.0
+    ]
+   ],
+   "ram_carrier_ram": [
+    [
+     "move",
+     [
+      0.0,
+      0.0,
+      -0.6
+     ]
+    ],
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_arm_r": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rx",
+     -9.0
+    ]
+   ],
+   "ram_carrier_a_forearm_r": [
+    [
+     "rx",
+     -105.0
+    ]
+   ],
+   "ram_carrier_a_arm_l": [
+    [
+     "ry",
+     66.0
+    ],
+    [
+     "rx",
+     -57.0
+    ]
+   ],
+   "ram_carrier_a_forearm_l": [
+    [
+     "rx",
+     -27.0
+    ]
+   ],
+   "ram_carrier_b_arm_l": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rx",
+     -9.0
+    ]
+   ],
+   "ram_carrier_b_forearm_l": [
+    [
+     "rx",
+     -105.0
+    ]
+   ],
+   "ram_carrier_b_arm_r": [
+    [
+     "ry",
+     -66.0
+    ],
+    [
+     "rx",
+     -57.0
+    ]
+   ],
+   "ram_carrier_b_forearm_r": [
+    [
+     "rx",
+     -27.0
+    ]
+   ]
+  },
+  "blow_ram_back": {
+   "ram_carrier_a_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.08,
+      -0.85
+     ]
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_torso": [
+    [
+     "rx",
+     -14.0
+    ]
+   ],
+   "ram_carrier_a_head": [
+    [
+     "rx",
+     10.0
+    ]
+   ],
+   "ram_carrier_a_thigh_l": [
+    [
+     "rx",
+     -18.0
+    ]
+   ],
+   "ram_carrier_a_shin_l": [
+    [
+     "rx",
+     16.0
+    ]
+   ],
+   "ram_carrier_a_thigh_r": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "ram_carrier_a_shin_r": [
+    [
+     "rx",
+     28.0
+    ]
+   ],
+   "ram_carrier_b_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.08,
+      -0.85
+     ]
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_torso": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "ram_carrier_b_head": [
+    [
+     "rx",
+     6.0
+    ]
+   ],
+   "ram_carrier_b_thigh_l": [
+    [
+     "rx",
+     -18.0
+    ]
+   ],
+   "ram_carrier_b_shin_l": [
+    [
+     "rx",
+     16.0
+    ]
+   ],
+   "ram_carrier_b_thigh_r": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "ram_carrier_b_shin_r": [
+    [
+     "rx",
+     28.0
+    ]
+   ],
+   "ram_carrier_ram": [
+    [
+     "move",
+     [
+      0.0,
+      0.08,
+      -1.17
+     ]
+    ],
+    [
+     "rx",
+     -5.0
+    ]
+   ],
+   "ram_carrier_a_arm_r": [
+    [
+     "ry",
+     3.0
+    ],
+    [
+     "rx",
+     -9.0
+    ]
+   ],
+   "ram_carrier_a_forearm_r": [
+    [
+     "rx",
+     -150.0
+    ]
+   ],
+   "ram_carrier_a_arm_l": [
+    [
+     "ry",
+     84.0
+    ],
+    [
+     "rx",
+     -51.0
+    ]
+   ],
+   "ram_carrier_a_forearm_l": [
+    [
+     "rx",
+     -66.0
+    ]
+   ],
+   "ram_carrier_b_arm_l": [
+    [
+     "ry",
+     -3.0
+    ],
+    [
+     "rx",
+     21.0
+    ]
+   ],
+   "ram_carrier_b_forearm_l": [
+    [
+     "rx",
+     -150.0
+    ]
+   ],
+   "ram_carrier_b_arm_r": [
+    [
+     "ry",
+     -90.0
+    ],
+    [
+     "rx",
+     -48.0
+    ]
+   ],
+   "ram_carrier_b_forearm_r": [
+    [
+     "rx",
+     -63.0
+    ]
+   ]
+  },
+  "blow_run_in": {
+   "ram_carrier_a_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.04,
+      0.35
+     ]
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_torso": [
+    [
+     "rx",
+     22.0
+    ]
+   ],
+   "ram_carrier_a_head": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "ram_carrier_a_thigh_l": [
+    [
+     "rx",
+     -42.0
+    ]
+   ],
+   "ram_carrier_a_shin_l": [
+    [
+     "rx",
+     22.0
+    ]
+   ],
+   "ram_carrier_a_thigh_r": [
+    [
+     "rx",
+     32.0
+    ]
+   ],
+   "ram_carrier_a_shin_r": [
+    [
+     "rx",
+     50.0
+    ]
+   ],
+   "ram_carrier_b_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.04,
+      0.35
+     ]
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_torso": [
+    [
+     "rx",
+     22.0
+    ]
+   ],
+   "ram_carrier_b_head": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "ram_carrier_b_thigh_l": [
+    [
+     "rx",
+     -42.0
+    ]
+   ],
+   "ram_carrier_b_shin_l": [
+    [
+     "rx",
+     22.0
+    ]
+   ],
+   "ram_carrier_b_thigh_r": [
+    [
+     "rx",
+     32.0
+    ]
+   ],
+   "ram_carrier_b_shin_r": [
+    [
+     "rx",
+     50.0
+    ]
+   ],
+   "ram_carrier_ram": [
+    [
+     "move",
+     [
+      0.0,
+      -0.02,
+      0.42
+     ]
+    ],
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_arm_r": [
+    [
+     "ry",
+     3.0
+    ],
+    [
+     "rx",
+     -3.0
+    ]
+   ],
+   "ram_carrier_a_forearm_r": [
+    [
+     "rx",
+     -126.0
+    ]
+   ],
+   "ram_carrier_a_arm_l": [
+    [
+     "ry",
+     75.0
+    ],
+    [
+     "rx",
+     -57.0
+    ]
+   ],
+   "ram_carrier_a_forearm_l": [
+    [
+     "rx",
+     -57.0
+    ]
+   ],
+   "ram_carrier_b_arm_l": [
+    [
+     "ry",
+     -3.0
+    ],
+    [
+     "rx",
+     -3.0
+    ]
+   ],
+   "ram_carrier_b_forearm_l": [
+    [
+     "rx",
+     -126.0
+    ]
+   ],
+   "ram_carrier_b_arm_r": [
+    [
+     "ry",
+     -75.0
+    ],
+    [
+     "rx",
+     -57.0
+    ]
+   ],
+   "ram_carrier_b_forearm_r": [
+    [
+     "rx",
+     -57.0
+    ]
+   ]
+  },
+  "blow_head_lands": {
+   "ram_carrier_a_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.1,
+      0.65
+     ]
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_torso": [
+    [
+     "rx",
+     32.0
+    ]
+   ],
+   "ram_carrier_a_head": [
+    [
+     "rx",
+     -22.0
+    ]
+   ],
+   "ram_carrier_a_thigh_l": [
+    [
+     "rx",
+     -52.0
+    ]
+   ],
+   "ram_carrier_a_shin_l": [
+    [
+     "rx",
+     42.0
+    ]
+   ],
+   "ram_carrier_a_thigh_r": [
+    [
+     "rx",
+     40.0
+    ]
+   ],
+   "ram_carrier_a_shin_r": [
+    [
+     "rx",
+     6.0
+    ]
+   ],
+   "ram_carrier_b_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.1,
+      0.65
+     ]
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_torso": [
+    [
+     "rx",
+     28.0
+    ]
+   ],
+   "ram_carrier_b_head": [
+    [
+     "rx",
+     -16.0
+    ]
+   ],
+   "ram_carrier_b_thigh_l": [
+    [
+     "rx",
+     -52.0
+    ]
+   ],
+   "ram_carrier_b_shin_l": [
+    [
+     "rx",
+     42.0
+    ]
+   ],
+   "ram_carrier_b_thigh_r": [
+    [
+     "rx",
+     40.0
+    ]
+   ],
+   "ram_carrier_b_shin_r": [
+    [
+     "rx",
+     6.0
+    ]
+   ],
+   "ram_carrier_ram": [
+    [
+     "move",
+     [
+      0.0,
+      -0.05,
+      0.82
+     ]
+    ],
+    [
+     "rx",
+     4.0
+    ]
+   ],
+   "ram_carrier_a_arm_r": [
+    [
+     "ry",
+     3.0
+    ],
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "ram_carrier_a_forearm_r": [
+    [
+     "rx",
+     -126.0
+    ]
+   ],
+   "ram_carrier_a_arm_l": [
+    [
+     "ry",
+     75.0
+    ],
+    [
+     "rx",
+     -63.0
+    ]
+   ],
+   "ram_carrier_a_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "ram_carrier_b_arm_l": [
+    [
+     "ry",
+     -3.0
+    ],
+    [
+     "rx",
+     -18.0
+    ]
+   ],
+   "ram_carrier_b_forearm_l": [
+    [
+     "rx",
+     -129.0
+    ]
+   ],
+   "ram_carrier_b_arm_r": [
+    [
+     "ry",
+     -72.0
+    ],
+    [
+     "rx",
+     -66.0
+    ]
+   ],
+   "ram_carrier_b_forearm_r": [
+    [
+     "rx",
+     -57.0
+    ]
+   ]
+  },
+  "blow_recoil": {
+   "ram_carrier_a_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.06,
+      0.48
+     ]
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "ram_carrier_a_torso": [
+    [
+     "rx",
+     12.0
+    ]
+   ],
+   "ram_carrier_a_head": [
+    [
+     "rx",
+     12.0
+    ]
+   ],
+   "ram_carrier_a_thigh_l": [
+    [
+     "rx",
+     -36.0
+    ]
+   ],
+   "ram_carrier_a_shin_l": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "ram_carrier_a_thigh_r": [
+    [
+     "rx",
+     26.0
+    ]
+   ],
+   "ram_carrier_a_shin_r": [
+    [
+     "rx",
+     10.0
+    ]
+   ],
+   "ram_carrier_b_hips": [
+    [
+     "move",
+     [
+      0.0,
+      -0.06,
+      0.48
+     ]
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "ram_carrier_b_torso": [
+    [
+     "rx",
+     12.0
+    ]
+   ],
+   "ram_carrier_b_head": [
+    [
+     "rx",
+     12.0
+    ]
+   ],
+   "ram_carrier_b_thigh_l": [
+    [
+     "rx",
+     -36.0
+    ]
+   ],
+   "ram_carrier_b_shin_l": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "ram_carrier_b_thigh_r": [
+    [
+     "rx",
+     26.0
+    ]
+   ],
+   "ram_carrier_b_shin_r": [
+    [
+     "rx",
+     10.0
+    ]
+   ],
+   "ram_carrier_ram": [
+    [
+     "move",
+     [
+      0.0,
+      0.0,
+      0.6
+     ]
+    ],
+    [
+     "rx",
+     -4.0
+    ]
+   ],
+   "ram_carrier_a_arm_r": [
+    [
+     "ry",
+     3.0
+    ],
+    [
+     "rx",
+     -18.0
+    ]
+   ],
+   "ram_carrier_a_forearm_r": [
+    [
+     "rx",
+     -117.0
+    ]
+   ],
+   "ram_carrier_a_arm_l": [
+    [
+     "ry",
+     69.0
+    ],
+    [
+     "rx",
+     -63.0
+    ]
+   ],
+   "ram_carrier_a_forearm_l": [
+    [
+     "rx",
+     -51.0
+    ]
+   ],
+   "ram_carrier_b_arm_l": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rx",
+     -15.0
+    ]
+   ],
+   "ram_carrier_b_forearm_l": [
+    [
+     "rx",
+     -111.0
+    ]
+   ],
+   "ram_carrier_b_arm_r": [
+    [
+     "ry",
+     -66.0
+    ],
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "ram_carrier_b_forearm_r": [
+    [
+     "rx",
+     -48.0
+    ]
+   ]
+  }
+ },
+ "notes": {
+  "walk_period_s": 1.5,
+  "walk": "8 poses over one period; both brutes step together",
+  "blow_order": [
+   "rest",
+   "step_back",
+   "ram_back",
+   "run_in",
+   "head_lands",
+   "recoil"
+  ],
+  "blow_timing_s": {
+   "step_back": 0.35,
+   "ram_back": 0.35,
+   "run_in": 0.3,
+   "head_lands": 0.08,
+   "recoil": 0.3,
+   "back_to_rest": 0.4
+  },
+  "strike_point": "the ram's iron face: ram part local (0, 0, 2.11); at head_lands about 1.2 m up and 2.6 m ahead of the model root",
+  "hands": "every arm and forearm angle is solved so the fists sit on the log's handles; blend between poses, never mix arm angles from one pose with the ram of another"
+ }
+}

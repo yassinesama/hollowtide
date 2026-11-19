@@ -318,7 +318,7 @@ namespace Hollowtide.World
                 case 25: crowd.Show(prev, cur, a, view2); break;
                 case 26: if (bossLook != null) { bossLook.WallsFrom = cur; bossLook.WallNames = runner.Sim.WallNames; }   // the flame crash on stone (rules 35)
                     bossLook?.Show(prev, cur, a); break;
-                case 27: creatures?.Show(prev, cur, a); break;
+                case 27: creatures?.Show(prev, cur, a); ShowRams(prev, cur, a); break;
                 case 28: units.Show(prev, cur, a); break;
                 case 29: shots.Show(cur, a, view2); break;
                 case 30: bars.Show(prev, cur, a, view2, rig.Cam); break;

@@ -1,0 +1,2011 @@
+{
+ "joints": {
+  "skeleton_catapult_cart": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "skeleton_catapult_wheel_fl": [
+   -0.74,
+   0.38,
+   0.75
+  ],
+  "skeleton_catapult_wheel_fr": [
+   0.74,
+   0.38,
+   0.75
+  ],
+  "skeleton_catapult_wheel_bl": [
+   -0.74,
+   0.38,
+   -0.75
+  ],
+  "skeleton_catapult_wheel_br": [
+   0.74,
+   0.38,
+   -0.75
+  ],
+  "skeleton_catapult_arm": [
+   0.0,
+   1.25,
+   0.2
+  ],
+  "skeleton_catapult_rock": [
+   0.0,
+   1.45,
+   -1.1
+  ],
+  "skeleton_catapult_crew_a_hips": [
+   -0.38,
+   0.62,
+   -2.1
+  ],
+  "skeleton_catapult_crew_a_torso": [
+   -0.38,
+   0.66,
+   -2.1
+  ],
+  "skeleton_catapult_crew_a_head": [
+   -0.38,
+   1.083,
+   -1.76
+  ],
+  "skeleton_catapult_crew_a_jaw": [
+   -0.38,
+   1.053,
+   -1.74
+  ],
+  "skeleton_catapult_crew_a_arm_l": [
+   -0.55,
+   1.027,
+   -1.892
+  ],
+  "skeleton_catapult_crew_a_forearm_l": [
+   -0.55,
+   0.757,
+   -1.892
+  ],
+  "skeleton_catapult_crew_a_arm_r": [
+   -0.21,
+   1.027,
+   -1.892
+  ],
+  "skeleton_catapult_crew_a_forearm_r": [
+   -0.21,
+   0.757,
+   -1.892
+  ],
+  "skeleton_catapult_crew_a_thigh_l": [
+   -0.47,
+   0.62,
+   -2.1
+  ],
+  "skeleton_catapult_crew_a_shin_l": [
+   -0.47,
+   0.31,
+   -2.1
+  ],
+  "skeleton_catapult_crew_a_thigh_r": [
+   -0.29,
+   0.62,
+   -2.1
+  ],
+  "skeleton_catapult_crew_a_shin_r": [
+   -0.29,
+   0.31,
+   -2.1
+  ],
+  "skeleton_catapult_crew_b_hips": [
+   0.38,
+   0.62,
+   -2.1
+  ],
+  "skeleton_catapult_crew_b_torso": [
+   0.38,
+   0.66,
+   -2.1
+  ],
+  "skeleton_catapult_crew_b_head": [
+   0.38,
+   1.083,
+   -1.76
+  ],
+  "skeleton_catapult_crew_b_jaw": [
+   0.38,
+   1.053,
+   -1.74
+  ],
+  "skeleton_catapult_crew_b_arm_l": [
+   0.21,
+   1.027,
+   -1.892
+  ],
+  "skeleton_catapult_crew_b_forearm_l": [
+   0.21,
+   0.757,
+   -1.892
+  ],
+  "skeleton_catapult_crew_b_arm_r": [
+   0.55,
+   1.027,
+   -1.892
+  ],
+  "skeleton_catapult_crew_b_forearm_r": [
+   0.55,
+   0.757,
+   -1.892
+  ],
+  "skeleton_catapult_crew_b_thigh_l": [
+   0.29,
+   0.62,
+   -2.1
+  ],
+  "skeleton_catapult_crew_b_shin_l": [
+   0.29,
+   0.31,
+   -2.1
+  ],
+  "skeleton_catapult_crew_b_thigh_r": [
+   0.47,
+   0.62,
+   -2.1
+  ],
+  "skeleton_catapult_crew_b_shin_r": [
+   0.47,
+   0.31,
+   -2.1
+  ]
+ },
+ "poses": {
+  "push_0.00": {
+   "skeleton_catapult_arm": [
+    [
+     "rx",
+     -15.0
+    ]
+   ],
+   "skeleton_catapult_wheel_fl": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "skeleton_catapult_wheel_fr": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "skeleton_catapult_wheel_bl": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "skeleton_catapult_wheel_br": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_l": [
+    [
+     "rx",
+     -25.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_l": [
+    [
+     "rx",
+     75.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_r": [
+    [
+     "rx",
+     -25.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_r": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_head": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_l": [
+    [
+     "rx",
+     -25.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_l": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_r": [
+    [
+     "rx",
+     -25.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_r": [
+    [
+     "rx",
+     75.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_head": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ]
+  },
+  "push_0.15": {
+   "skeleton_catapult_arm": [
+    [
+     "rx",
+     -15.0
+    ]
+   ],
+   "skeleton_catapult_wheel_fl": [
+    [
+     "rx",
+     13.57
+    ]
+   ],
+   "skeleton_catapult_wheel_fr": [
+    [
+     "rx",
+     13.57
+    ]
+   ],
+   "skeleton_catapult_wheel_bl": [
+    [
+     "rx",
+     13.57
+    ]
+   ],
+   "skeleton_catapult_wheel_br": [
+    [
+     "rx",
+     13.57
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_l": [
+    [
+     "rx",
+     -46.21
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_l": [
+    [
+     "rx",
+     60.36
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_r": [
+    [
+     "rx",
+     -3.79
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_r": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_head": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_l": [
+    [
+     "rx",
+     -3.79
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_l": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_r": [
+    [
+     "rx",
+     -46.21
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_r": [
+    [
+     "rx",
+     60.36
+    ]
+   ],
+   "skeleton_catapult_crew_b_head": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ]
+  },
+  "push_0.30": {
+   "skeleton_catapult_arm": [
+    [
+     "rx",
+     -15.0
+    ]
+   ],
+   "skeleton_catapult_wheel_fl": [
+    [
+     "rx",
+     27.14
+    ]
+   ],
+   "skeleton_catapult_wheel_fr": [
+    [
+     "rx",
+     27.14
+    ]
+   ],
+   "skeleton_catapult_wheel_bl": [
+    [
+     "rx",
+     27.14
+    ]
+   ],
+   "skeleton_catapult_wheel_br": [
+    [
+     "rx",
+     27.14
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_l": [
+    [
+     "rx",
+     -55.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_l": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_r": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_r": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_head": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_l": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_l": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_r": [
+    [
+     "rx",
+     -55.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_r": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_head": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ]
+  },
+  "push_0.45": {
+   "skeleton_catapult_arm": [
+    [
+     "rx",
+     -15.0
+    ]
+   ],
+   "skeleton_catapult_wheel_fl": [
+    [
+     "rx",
+     40.71
+    ]
+   ],
+   "skeleton_catapult_wheel_fr": [
+    [
+     "rx",
+     40.71
+    ]
+   ],
+   "skeleton_catapult_wheel_bl": [
+    [
+     "rx",
+     40.71
+    ]
+   ],
+   "skeleton_catapult_wheel_br": [
+    [
+     "rx",
+     40.71
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_l": [
+    [
+     "rx",
+     -46.21
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_l": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_r": [
+    [
+     "rx",
+     -3.79
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_r": [
+    [
+     "rx",
+     60.36
+    ]
+   ],
+   "skeleton_catapult_crew_a_head": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_l": [
+    [
+     "rx",
+     -3.79
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_l": [
+    [
+     "rx",
+     60.36
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_r": [
+    [
+     "rx",
+     -46.21
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_r": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_head": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ]
+  },
+  "push_0.60": {
+   "skeleton_catapult_arm": [
+    [
+     "rx",
+     -15.0
+    ]
+   ],
+   "skeleton_catapult_wheel_fl": [
+    [
+     "rx",
+     54.28
+    ]
+   ],
+   "skeleton_catapult_wheel_fr": [
+    [
+     "rx",
+     54.28
+    ]
+   ],
+   "skeleton_catapult_wheel_bl": [
+    [
+     "rx",
+     54.28
+    ]
+   ],
+   "skeleton_catapult_wheel_br": [
+    [
+     "rx",
+     54.28
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_l": [
+    [
+     "rx",
+     -25.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_l": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_r": [
+    [
+     "rx",
+     -25.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_r": [
+    [
+     "rx",
+     75.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_head": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_l": [
+    [
+     "rx",
+     -25.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_l": [
+    [
+     "rx",
+     75.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_r": [
+    [
+     "rx",
+     -25.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_r": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_head": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ]
+  },
+  "push_0.75": {
+   "skeleton_catapult_arm": [
+    [
+     "rx",
+     -15.0
+    ]
+   ],
+   "skeleton_catapult_wheel_fl": [
+    [
+     "rx",
+     67.85
+    ]
+   ],
+   "skeleton_catapult_wheel_fr": [
+    [
+     "rx",
+     67.85
+    ]
+   ],
+   "skeleton_catapult_wheel_bl": [
+    [
+     "rx",
+     67.85
+    ]
+   ],
+   "skeleton_catapult_wheel_br": [
+    [
+     "rx",
+     67.85
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_l": [
+    [
+     "rx",
+     -3.79
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_l": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_r": [
+    [
+     "rx",
+     -46.21
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_r": [
+    [
+     "rx",
+     60.36
+    ]
+   ],
+   "skeleton_catapult_crew_a_head": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_l": [
+    [
+     "rx",
+     -46.21
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_l": [
+    [
+     "rx",
+     60.36
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_r": [
+    [
+     "rx",
+     -3.79
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_r": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_head": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ]
+  },
+  "push_0.90": {
+   "skeleton_catapult_arm": [
+    [
+     "rx",
+     -15.0
+    ]
+   ],
+   "skeleton_catapult_wheel_fl": [
+    [
+     "rx",
+     81.42
+    ]
+   ],
+   "skeleton_catapult_wheel_fr": [
+    [
+     "rx",
+     81.42
+    ]
+   ],
+   "skeleton_catapult_wheel_bl": [
+    [
+     "rx",
+     81.42
+    ]
+   ],
+   "skeleton_catapult_wheel_br": [
+    [
+     "rx",
+     81.42
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_l": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_l": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_r": [
+    [
+     "rx",
+     -55.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_r": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_head": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_l": [
+    [
+     "rx",
+     -55.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_l": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_r": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_r": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_head": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ]
+  },
+  "push_1.05": {
+   "skeleton_catapult_arm": [
+    [
+     "rx",
+     -15.0
+    ]
+   ],
+   "skeleton_catapult_wheel_fl": [
+    [
+     "rx",
+     94.99
+    ]
+   ],
+   "skeleton_catapult_wheel_fr": [
+    [
+     "rx",
+     94.99
+    ]
+   ],
+   "skeleton_catapult_wheel_bl": [
+    [
+     "rx",
+     94.99
+    ]
+   ],
+   "skeleton_catapult_wheel_br": [
+    [
+     "rx",
+     94.99
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_l": [
+    [
+     "rx",
+     -3.79
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_l": [
+    [
+     "rx",
+     60.36
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_r": [
+    [
+     "rx",
+     -46.21
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_r": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_head": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_l": [
+    [
+     "rx",
+     -46.21
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_l": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_r": [
+    [
+     "rx",
+     -3.79
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_r": [
+    [
+     "rx",
+     60.36
+    ]
+   ],
+   "skeleton_catapult_crew_b_head": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ]
+  },
+  "throw_stop": {
+   "skeleton_catapult_arm": [
+    [
+     "rx",
+     -15.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_l": [
+    [
+     "rx",
+     -20.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_l": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_r": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_r": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_head": [
+    [
+     "rx",
+     -8.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_jaw": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_l": [
+    [
+     "rx",
+     -20.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_l": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_r": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_r": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_head": [
+    [
+     "rx",
+     -8.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_jaw": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ]
+  },
+  "throw_pulled_back": {
+   "skeleton_catapult_arm": [
+    [
+     "rx",
+     -26.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_l": [
+    [
+     "rx",
+     -40.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_l": [
+    [
+     "rx",
+     45.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_r": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_r": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_head": [
+    [
+     "rx",
+     -8.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_jaw": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_l": [
+    [
+     "rx",
+     -40.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_l": [
+    [
+     "rx",
+     45.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_r": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_r": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_head": [
+    [
+     "rx",
+     -8.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_jaw": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ]
+  },
+  "throw_swing": {
+   "skeleton_catapult_arm": [
+    [
+     "rx",
+     40.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_l": [
+    [
+     "rx",
+     -20.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_l": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_r": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_r": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_head": [
+    [
+     "rx",
+     15.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_jaw": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_l": [
+    [
+     "rx",
+     -20.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_l": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_r": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_r": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_head": [
+    [
+     "rx",
+     15.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_jaw": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ]
+  },
+  "throw_thrown": {
+   "skeleton_catapult_arm": [
+    [
+     "rx",
+     95.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_l": [
+    [
+     "rx",
+     -20.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_l": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_thigh_r": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_shin_r": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_head": [
+    [
+     "rx",
+     15.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_jaw": [
+    [
+     "rx",
+     35.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_l": [
+    [
+     "rx",
+     -20.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_l": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_thigh_r": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_shin_r": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_head": [
+    [
+     "rx",
+     15.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_jaw": [
+    [
+     "rx",
+     35.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_a_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_l": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "skeleton_catapult_crew_b_forearm_r": [
+    [
+     "rx",
+     -60.0
+    ]
+   ],
+   "skeleton_catapult_rock": [
+    [
+     "hide",
+     1
+    ]
+   ]
+  }
+ },
+ "notes": {
+  "push_period_s": 1.2,
+  "speed_m_s": 0.6,
+  "wheel_radius_m": 0.38,
+  "push": "8 poses over one period; wheels turn rx = degrees(distance / radius), so turn them from the real distance moved",
+  "throw_order": [
+   "stop",
+   "pulled_back",
+   "swing",
+   "thrown"
+  ],
+  "throw_timing_s": {
+   "pulled_back": 0.8,
+   "swing": 0.1,
+   "thrown": 0.08,
+   "arm_back_down": 1.2
+  },
+  "arm": "joint at the axle; rx -15 loaded, -26 pulled back, +95 against the stop bar",
+  "rock_leaves": "the rock (a child of the arm) is hidden at thrown; world launches its own rock from the cup: arm local (0, 0.2, -1.30)"
+ }
+}

@@ -2054,6 +2054,11 @@ namespace Hollowtide.UI.Test
                 yield return Shot(dir, "ui-10a8-level-up-row.png");
                 if (!ui.QuestLogWords.Contains("Needs")) listWrong.Append("ui-10a8 level up row: no price line, reads '" + ui.QuestLogWords + "'\n");
                 game.DayChecks = null;
+                // 10a9. The advice bar on the card look, an icon in its words (19 Nov).
+                game.State.advice = new UiAdvice { id = "shot_advice", tick = 1, line = "Build many {lumber_camp}, about one for every 4 trees.", icon = "Buildings/lumber_camp" };
+                yield return Frames(4);
+                yield return Shot(dir, "ui-10a9-advice.png");
+                game.State.advice = null;
                 yield return Frames(2);
                 if (listWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), listWrong.ToString());
             }

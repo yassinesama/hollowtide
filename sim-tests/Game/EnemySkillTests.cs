@@ -72,7 +72,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Fire_burns_the_shield_husks_shield_away_for_good()
         {
-            var sim = Sim(c => { Still(c, "shield_husk"); c.Enemies["shield_husk"]["damage"] = 0; });
+            var sim = Sim(c => { Still(c, "shield_husk"); c.Enemies["shield_husk"]["damage"] = 0; c.Enemies["shield_husk"]["domeRadiusTiles"] = 0;   /* rules 90: its dome would keep the towers off it; the shield alone here */ });
             var k = sim.Content.Tables.Enemies[sim.Content.Tables.FindEnemy("shield_husk")];
             Assert.True(k.ShieldBurns);
             int husk = Enemy(sim, "shield_husk", new Vec2(10, 10));
@@ -90,7 +90,7 @@ namespace Hollowtide.Sim.Tests.Game
         [InlineData(0.2)]
         public void The_shield_front_lets_its_share_through(double frontTakes)
         {
-            var sim = Sim(c => { Still(c, "shield_husk"); c.Enemies["shield_husk"]["damage"] = 0; c.Enemies["shield_husk"]["shield"]["frontTakes"] = frontTakes; c.Enemies["shield_husk"]["shield"]["blocks"] = new Newtonsoft.Json.Linq.JArray("physical", "pierce"); c.Enemies["shield_husk"]["immune"] = new Newtonsoft.Json.Linq.JArray(); });
+            var sim = Sim(c => { Still(c, "shield_husk"); c.Enemies["shield_husk"]["damage"] = 0; c.Enemies["shield_husk"]["domeRadiusTiles"] = 0;   /* rules 90: its dome would keep the towers off it; the shield alone here */ c.Enemies["shield_husk"]["shield"]["frontTakes"] = frontTakes; c.Enemies["shield_husk"]["shield"]["blocks"] = new Newtonsoft.Json.Linq.JArray("physical", "pierce"); c.Enemies["shield_husk"]["immune"] = new Newtonsoft.Json.Linq.JArray(); });
             var t = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(new Vec2(10, 2), 2), 0));
             Assert.True(t.Ok, t.ToString());
             G.Run(sim, 20 * 10);
@@ -117,7 +117,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_shield_husks_back_takes_more()
         {
-            var sim = Sim(c => { Still(c, "shield_husk"); c.Enemies["shield_husk"]["damage"] = 0; c.Enemies["shield_husk"]["shield"]["backTakes"] = 1.5; c.Enemies["shield_husk"]["immune"] = new Newtonsoft.Json.Linq.JArray(); });
+            var sim = Sim(c => { Still(c, "shield_husk"); c.Enemies["shield_husk"]["damage"] = 0; c.Enemies["shield_husk"]["domeRadiusTiles"] = 0;   /* rules 90: its dome would keep the towers off it; the shield alone here */ c.Enemies["shield_husk"]["shield"]["backTakes"] = 1.5; c.Enemies["shield_husk"]["immune"] = new Newtonsoft.Json.Linq.JArray(); });
             var t = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(new Vec2(10, 22), 2), 0));
             Assert.True(t.Ok, t.ToString());
             G.Run(sim, 20 * 10);

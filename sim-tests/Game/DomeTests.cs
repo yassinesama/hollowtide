@@ -89,7 +89,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var before = Night(World.RulesDomes - 1, "arrow_tower");
             Assert.Equal(0, before.MaxSheltered);
-            var now = Night(World.RulesNow, "arrow_tower");
+            var now = Night(World.RulesDomeHolder - 1, "arrow_tower");   // the bounce; from rules 90 the tower does not aim into the dome at all (DomeHolderTests)
             var hk = GameContent.Build(G.Content()).Tables.Enemies[GameContent.Build(G.Content()).Tables.FindEnemy("shield_husk")];
             Assert.InRange(now.MaxSheltered, System.Math.Min(6, hk.DomeCapacity), hk.DomeCapacity);   // its six runners at least (the night's others may join), never past its capacity
             Assert.Equal(1, now.Ups);

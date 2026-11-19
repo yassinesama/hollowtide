@@ -233,7 +233,9 @@ namespace Hollowtide.Sim.Tests.Game
                     }
                 case "shield in front":
                     // The tower ahead of it shoots its front: the shield cuts or stops those (Resisted or Bounced), until the shield burns.
-                    return plain.Events.Any(e => (e.Type == CoreEvents.Resisted || e.Type == CoreEvents.Bounced) && e.Id == plain.Enemy && (e.Other == plain.Tower || e.Other == plain.Ballista));
+                    // Rules 90: a dome holder's own dome keeps the towers off it first (they do not aim at it), so its dome counts as its front.
+                    return plain.Events.Any(e => (e.Type == CoreEvents.Resisted || e.Type == CoreEvents.Bounced) && e.Id == plain.Enemy && (e.Other == plain.Tower || e.Other == plain.Ballista))
+                        || plain.Events.Any(e => e.Type == CoreEvents.DomeUp && e.Id == plain.Enemy);
                 case "shield burns":
                     {
                         var w = plain.Sim.World;

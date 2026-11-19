@@ -111,6 +111,7 @@ namespace Hollowtide.Core
                 float d2 = dx * dx + dy * dy;
                 if (d2 > r2 || d2 < min2) continue;
                 if (towerSlot >= 0 && !CanHurt(Buildings.items[towerSlot], Enemies.kind[s])) continue;
+                if (towerSlot >= 0 && tower && DomeStopsTower(s, towerSlot)) continue;   // rules 90: what a dome would stop, it does not aim at
                 // 11 Nov night: a unit's blow (a reach of UnitMeleeRange or less) never lands across a cliff on one on foot; arrows and towers do.
                 if (!tower && range <= UnitMeleeRange && !OurBlowReaches(pos, s)) continue;
                 if (focusFilter != FocusNone && (!FocusMatches(focusFilter, Enemies.kind[s]) || (!tower && k.OnlyTowersHurt))) continue;
@@ -183,6 +184,7 @@ namespace Hollowtide.Core
                     continue;
                 }
                 int target = FocusInReach(ref b, k, range);
+                if (target < 0 && k.PiercesDome && b.FocusFirst == FocusNone && Rules >= RulesDomeHolder) target = NearestDomeHolder(b, k, range, s);   // rules 90: the ballista goes for the dome holders first
                 if (target < 0 && k.AimDensest) target = Densest(ref b, k, range);
                 if (target < 0) target = FindFocused(b.FocusFirst, b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly); // only what its ammo can hurt, a night holder it hits doubly first
                 // Never spend ammo on what it cannot hurt (a ghost under plain arrows): aim at one it can hurt, or hold fire and keep the ammo.
@@ -442,6 +444,7 @@ namespace Hollowtide.Core
             if (shot.Projectile < 0 || shot.ProjectileSpeed <= 0)
             {
                 // Melee, a lightning arc or a pulse: no travel time.
+                if (shot.CracksDome) CrackDomes(shot, tp, sourceId, events);
                 Land(shot, damage, targetSlot, tp, hitsAir, events);
                 return;
             }
@@ -452,6 +455,7 @@ namespace Hollowtide.Core
             if (!ps.slots.TryAlloc(out int p, out _))
             {
                 Stats.ProjectilesSkipped++;
+                if (shot.CracksDome) CrackDomes(shot, tp, sourceId, events);
                 Land(shot, damage, targetSlot, tp, hitsAir, events);
                 return;
             }
@@ -2811,7 +2815,7 @@ namespace Hollowtide.Core
                         if (Buildings.TryResolve(p.targetId[s], out int hb) && Working(hb))
                             HurtBuilding(ref Buildings.items[hb], p.damage[s], Enemies.TryResolve(p.sourceId[s], out int es) ? Enemies.kind[es] : -1);
                     }
-                    else if (target >= 0 || shot.Splash > 0) Land(shot, p.damage[s], target, at, p.hitsAir[s], events);
+                    else if (target >= 0 || shot.Splash > 0) { if (shot.CracksDome) CrackDomes(shot, at, p.sourceId[s], events); Land(shot, p.damage[s], target, at, p.hitsAir[s], events); }
                     // Where it came down, hit or miss, for scorch and rime marks.
                     events.Add(CoreEvents.ProjectileLanded, p.sourceId[s], shot.Projectile, (int)(shot.EffectSeconds * 1000), shot.Splash, at);
                     p.slots.Free(s);

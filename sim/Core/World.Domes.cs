@@ -30,16 +30,87 @@ namespace Hollowtide.Core
         /// <summary>A shot from this source on this enemy is stopped by the dome it shelters in.</summary>
         bool DomeStops(int s, int sourceId)
         {
-            if (Rules < RulesDomes || shelterOf == null || !Buildings.TryResolve(sourceId, out int b) || Tables.Buildings[Buildings.items[b].Kind].PiercesDome) return false;
+            if (Rules < RulesDomes || !Buildings.TryResolve(sourceId, out int b) || Tables.Buildings[Buildings.items[b].Kind].PiercesDome) return false;
+            if (Rules >= RulesDomeHolder && HoldsDome(s)) return !Cracked(Enemies.IdOf(s));   // rules 90 (him: "the giant shielding should be shielded too"): the holder too
+            if (shelterOf == null) return false;
             if (!shelterOf.TryGetValue(Enemies.IdOf(s), out int holder) || !Enemies.TryResolve(holder, out int hs)) return false;
+            if (Cracked(holder)) return false;   // rules 90: cracked, it stops nothing
             float r = Tables.Enemies[Enemies.kind[hs]].DomeRadius;
             float dx = Enemies.x[s] - Enemies.x[hs], dy = Enemies.y[s] - Enemies.y[hs];
             return dx * dx + dy * dy <= r * r;
         }
 
+        /// <summary>Rules 90: seconds each cracked dome stays down, by its holder's id.</summary>
+        [SaveAdded(26)] Dictionary<int, float> domeCrack;
+        [NotSaved] List<int> crackDone;
+
+        bool Cracked(int holderId) => domeCrack != null && domeCrack.TryGetValue(holderId, out float left) && left > 0;
+
+        /// <summary>Rules 90 (him: "it cracks it for like 3 seconds"): a splash that cracks domes, landing here: every dome whose holder or circle it touches is down for its crack time; a second rock starts it over.</summary>
+        void CrackDomes(ShotKind shot, Vec2 at, int sourceId, EventBuffer events)
+        {
+            if (Rules < RulesDomeHolder || !shot.CracksDome || domes == null || domes.Count == 0) return;
+            foreach (int id in domes)
+            {
+                if (!Enemies.TryResolve(id, out int hs) || !HoldsDome(hs)) continue;
+                var k = Tables.Enemies[Enemies.kind[hs]];
+                float reach = shot.Splash + k.DomeRadius;
+                if (Vec2.DistSq(at, new Vec2(Enemies.x[hs], Enemies.y[hs])) > reach * reach) continue;
+                (domeCrack ??= new Dictionary<int, float>())[id] = k.DomeCrackSeconds;
+                events.Add(CoreEvents.DomeCracked, id, Enemies.kind[hs], sourceId, k.DomeCrackSeconds, new Vec2(Enemies.x[hs], Enemies.y[hs]));
+            }
+        }
+
+        void StepCracks(EventBuffer events)
+        {
+            if (domeCrack == null || domeCrack.Count == 0) return;
+            (crackDone ??= new List<int>()).Clear();
+            var ids = new List<int>(domeCrack.Keys);
+            ids.Sort();
+            foreach (int id in ids)
+            {
+                float left = domeCrack[id] - SimTime.Dt;
+                if (left > 0) { domeCrack[id] = left; continue; }
+                domeCrack.Remove(id);
+                if (Enemies.TryResolve(id, out int hs) && HoldsDome(hs)) events.Add(CoreEvents.DomeRestored, id, Enemies.kind[hs], 0, 0, new Vec2(Enemies.x[hs], Enemies.y[hs]));
+            }
+        }
+
+        /// <summary>A tower's shot at this enemy would be stopped by a dome (rules 90: towers do not aim there).</summary>
+        internal bool DomeStopsTower(int s, int towerSlot) => Rules >= RulesDomeHolder && !CracksDomes(Buildings.items[towerSlot]) && DomeStops(s, Buildings.IdOf(towerSlot));
+
+        /// <summary>Rules 90: a tower whose ammo now cracks domes aims at them all the same (the crack is its job).</summary>
+        bool CracksDomes(in Building b)
+        {
+            var k = Tables.Buildings[b.Kind];
+            int ammo = BestAmmo(b, k);
+            return ammo >= 0 && k.FeedByItem[ammo] != null && k.FeedByItem[ammo].CracksDome;
+        }
+
+        /// <summary>
+        /// Rules 90 (him: "the ballista should focus them"): for a tower that pierces domes, the nearest dome holder in its reach that its ammo
+        /// can hurt, or -1. Its default pick; a focus the player set comes first.
+        /// </summary>
+        int NearestDomeHolder(in Building b, BuildingKind k, float range, int towerSlot)
+        {
+            int best = -1; float bestD = range * range, min2 = k.MinRange * k.MinRange;
+            for (int hs = 0; hs < Enemies.High; hs++)   // every one holding a dome now (one that came this tick has not reached the domes list yet)
+            {
+                if (!HoldsDome(hs) || Enemies.hp[hs] - Enemies.pending[hs] <= 0) continue;
+                var ek = Tables.Enemies[Enemies.kind[hs]];
+                if (ek.Flies ? !k.HitsAir : !k.HitsGround) continue;
+                if (!CanHurt(b, Enemies.kind[hs])) continue;
+                float dx = Enemies.x[hs] - b.Pos.x, dy = Enemies.y[hs] - b.Pos.y, d2 = dx * dx + dy * dy;
+                if (d2 < min2 || d2 > bestD) continue;
+                best = hs; bestD = d2;
+            }
+            return best;
+        }
+
         void StepDomes(EventBuffer events)
         {
             if (Rules < RulesDomes) return;
+            StepCracks(events);
             var e = Enemies;
             if (followOf != null && followOf.Count > 0 && Tick % SimTime.TicksPerSecond == 0)
             {

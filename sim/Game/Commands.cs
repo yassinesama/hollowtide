@@ -594,9 +594,11 @@ namespace Hollowtide.Game
         NightEnded = 126,          // 16 Nov (night trials): Id the night, Kind its attempt (1 the first), Other 1 when lost; State.NightResult holds the rest
         RiftWoke = 144,            // 18 Nov: Id the rift, Kind the side it lies on (0 north, 1 east, 2 south, 3 west), Other its first night, Pos the rift: a sleeping rift wakes at that night's dawn
         FullMoonRose = 146,        // 19 Nov, rules 56: Kind the moon of the coming night (2 full moon, 3 blood moon), Other the night, Pos the hearthfire: at dusk, before a moon night (the howl); every monster is in its moon form that night
-        EnemyLeft = 82,
+        EnemyLeft = 82,            // 19 Nov night (the Range): Id the enemy, Kind its kind, Other its lane, Amount 0 at its end, 1 held at a wall, Pos: gone, no death, no body
         JunkThrown = 83,           // 19 Nov night: Id the thrower, Kind the item, Other the belt piece's id, Pos where it landed
-        JunkDropped = 84,          // 19 Nov night: Id the belt piece, Kind the item, Pos where it fell off an open end            // 19 Nov night (the Range): Id the enemy, Kind its kind, Other its lane, Pos where it left: gone at its lane's end, no death, no body
+        JunkDropped = 84,          // 19 Nov night: Id the belt piece, Kind the item, Pos where it fell off an open end
+        DomeCracked = 85,          // 19 Nov night: Id the holder, Kind its kind, Other the shooter, Amount the seconds, Pos: the dome is down for that long
+        DomeRestored = 86,         // 19 Nov night: Id the holder, Kind its kind, Pos: the dome is whole again
         TowerUpgraded = 151,       // 19 Nov night: Id the tower, Kind its building kind, Other the tier it now stands at (1 the first), Pos the tower: UpgradeTower
         BossComing = 149,          // 19 Nov night, rules 75: Kind the boss's enemy kind, Other the night, Pos the hearthfire: at dusk before a night that brings it ("<boss> is coming"), once per boss kind
         BossArrived = 150,         // Id the boss, Kind its enemy kind, Other the cause (0 appeared by day or gathering, 1 with its wave's release at night, 2 called by the necromancer), Pos where it appeared: a boss came onto the map

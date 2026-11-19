@@ -186,6 +186,8 @@ namespace Hollowtide.Core
         /// inside, a tower's shot does nothing to them unless that tower pierces domes.
         /// </summary>
         [SaveAdded(23)] public float DomeRadius, DomeGather;
+        /// <summary>19 Nov night, rules 90: how long a crack keeps this kind's dome down (content "domeCrackSeconds", 3).</summary>
+        [SaveAdded(26)] public float DomeCrackSeconds = 3f;
         [SaveAdded(23)] public int DomeCapacity;
         /// <summary>
         /// 19 Nov, rules 51 (the runner pile): it piles against a wall with its own kind, and once at least the wall kind's PileToClimb of them
@@ -304,6 +306,8 @@ namespace Hollowtide.Core
         /// <summary>19 Nov night, rules 73 (Yassine via design, the ballista): when above 0, a shot at a flyer goes through up to this many along its
         /// line, and a shot at one on the ground hits that one only ("pierceAir"); 0: PierceCount for both.</summary>
         [SaveAdded(25)] public int PierceAir;
+        /// <summary>19 Nov night, rules 90 (him: "it cracks it for like 3 seconds"): where this shot's splash touches a dome (its holder or its circle), the dome is down for the holder's DomeCrackSeconds (content "cracksDome").</summary>
+        [SaveAdded(26)] public bool CracksDome;
         /// <summary>
         /// 19 Nov, rules 58 (his counter matrix, content the one source): this shot's damage times this, by the target's class (Tables.EnemyClasses
         /// index; "vs": {class: multiplier} on the tower, its feed, the trap or the unit; a class not listed 1). Null: 1 for all.

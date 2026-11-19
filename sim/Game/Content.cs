@@ -864,7 +864,7 @@ namespace Hollowtide.Game
                 if (e["resist"] is JObject res) foreach (var r in res.Properties()) k.DamageMultiplier[(int)Damage(r.Name, p.Name)] *= Math.Max(0f, 1f - (float)r.Value);
                 k.DamageToBuildings = J.F(e, "damageToBuildings", -1);
                 k.WallDamageScale = J.F(e, "wallDamageScale", 1f); k.HurtFloor = J.F(e, "hurtFloor", 0f);
-                k.DomeRadius = Len(e, "domeRadiusTiles", 0); k.DomeCapacity = J.I(e, "domeCapacity", 0); k.DomeGather = Len(e, "domeGatherTiles", 0);
+                k.DomeRadius = Len(e, "domeRadiusTiles", 0); k.DomeCapacity = J.I(e, "domeCapacity", 0); k.DomeGather = Len(e, "domeGatherTiles", 0); k.DomeCrackSeconds = J.F(e, "domeCrackSeconds", 3f);
                 if (k.DomeGather <= 0) k.DomeGather = k.DomeRadius * 3f;
                 k.PileClimbs = J.B(e, "pileClimbs", false); k.ClimbSeconds = J.F(e, "climbSeconds", 1f);
                 k.BlastRadius = Len(e, "blastRadiusTiles", 0); k.BlastDamage = J.F(e, "blastDamage", 0); k.BlastWallDamage = J.F(e, "blastWallDamage", 0); k.FuseSeconds = J.F(e, "fuseSeconds", 1f);
@@ -1472,7 +1472,7 @@ namespace Hollowtide.Game
                 DamageKind = Damage(J.S(f, "damageKind") ?? "physical", where),
                 Effect = Effect(J.S(f, "effect"), out bool pierce),
                 EffectSeconds = J.F(f, "effectSeconds", 2), Splash = Len(f, "splashRadius", 0),
-                ConeDegrees = J.F(f, "coneDegrees", 0), Chain = J.I(f, "chain", 0), PierceCount = Math.Max(1, J.I(f, "pierceCount", 1)), PierceAir = Math.Max(0, J.I(f, "pierceAir", 0)), Skims = J.B(f, "skims", false), FullUpToHp = J.F(f, "fullUpToHp", 0),
+                ConeDegrees = J.F(f, "coneDegrees", 0), Chain = J.I(f, "chain", 0), PierceCount = Math.Max(1, J.I(f, "pierceCount", 1)), PierceAir = Math.Max(0, J.I(f, "pierceAir", 0)), CracksDome = J.B(f, "cracksDome", false), Skims = J.B(f, "skims", false), FullUpToHp = J.F(f, "fullUpToHp", 0),
                 ShotsPerItem = Math.Max(1, J.I(f, "shotsPerItem", 1)), StoreMax = J.I(f, "storeMax", 0),
             };
             s.ArmorPierce = pierce;

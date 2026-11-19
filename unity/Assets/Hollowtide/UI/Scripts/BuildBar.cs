@@ -7,9 +7,9 @@ using UnityEngine.UI;
 namespace Hollowtide.UI
 {
     // The bottom bar: one button per group, showing the member last used (Yassine, 7 Nov). A click opens
-    // the group's list going up: the unlocked members, picked with a click, their price or what the pile
-    // lacks on the right, and the next level's grey with "Level N". Further levels are hidden. A group with
-    // nothing unlocked keeps its button, greyed. Another group swaps the list; the open group or a pick
+    // the group's list going up: each member is its picture and name, grey while locked. No price is written on
+    // a tile or a line (19 Nov, Yassine: "just show them and hovering will tell how much resources we need"): the
+    // hover card gives the price as have/need and what is missing. A group with nothing unlocked keeps its button, greyed. Another group swaps the list; the open group or a pick
     // closes it. On a phone it is the same bar, bigger, inside the Build drawer.
     public class BuildBar
     {
@@ -26,13 +26,9 @@ namespace Hollowtide.UI
             public RectTransform rect;
             public Image frame, edge;
             public float x;                 // where it sits; a hovered or held tile lifts above it (18 Nov)
-            public RectTransform chip;      // have/need of its first cost, over the held tile
-            public Image[] chipIcons = new Image[3];
-            public Text[] chipTexts = new Text[3];
         }
 
         readonly UiCatalog catalog;
-        readonly Dictionary<string, int> chipPrice = new Dictionary<string, int>();
         readonly List<Slot> slots = new List<Slot>();
         readonly System.Action<BarRow> onPick;
         readonly bool touch;
@@ -95,7 +91,7 @@ namespace Hollowtide.UI
             button.onClick.AddListener(() => ToggleList(s));
 
             var icon = UiKit.Image("icon", frame.transform, row != null ? row.icon : LockedIcon);
-            icon.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -4), new Vector2(40, 40));
+            icon.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -4), new Vector2(46, 46));
             icon.preserveAspect = true;
             var iconEdge = icon.gameObject.AddComponent<Outline>();
             iconEdge.effectColor = new Color(0, 0, 0, 0.8f);
@@ -104,15 +100,11 @@ namespace Hollowtide.UI
             if (!s.open) icon.color = LockedIcon;
 
             var name = UiLook.Label("name", frame.transform, group, 12, s.open ? UiKit.Text : UiKit.TextDim, TextAnchor.MiddleCenter);
-            name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -44), new Vector2(-4, 15));
-            // Which member a click on the map would use, in small under the group's name.
-            var member = UiLook.Label("member", frame.transform, s.open ? row.label : row != null ? "Level " + row.level : "", 10, UiLook.Muted, TextAnchor.MiddleCenter);
-            member.horizontalOverflow = HorizontalWrapMode.Wrap;
-            member.verticalOverflow = VerticalWrapMode.Truncate;
-            member.resizeTextForBestFit = true;
-            member.resizeTextMinSize = 8;
-            member.resizeTextMaxSize = 10;
-            member.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -57), new Vector2(-4, 13));
+            name.horizontalOverflow = HorizontalWrapMode.Wrap;
+            name.resizeTextForBestFit = true;
+            name.resizeTextMinSize = 9;
+            name.resizeTextMaxSize = 12;
+            name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -52), new Vector2(-4, 16));
 
             // The group's number in the icon's top left corner.
             string key = BarGroups.KeyOf(group);
@@ -131,19 +123,6 @@ namespace Hollowtide.UI
             var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
             exit.callback.AddListener(_ => { if (hovered == s) hovered = null; });
             trigger.triggers.Add(enter); trigger.triggers.Add(exit);
-            // The cost chip over the held tile: its whole price, every item's picture with "have/need", green there, red short
-            // (18 Nov, Yassine: show WHAT is missing). Up to three items; a line tool shows one tile's price.
-            var chip = UiLook.Round("cost chip", frame.transform, UiLook.InkDeep);
-            s.chip = chip.rectTransform;
-            s.chip.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(ButtonW + 6, 24));
-            for (int c = 0; c < 3; c++)
-            {
-                var ic = UiKit.Image("cost icon " + c, s.chip, Color.white); ic.raycastTarget = false; ic.preserveAspect = true;
-                var tx = UiLook.Label("cost " + c, s.chip, "", 12, UiKit.Text, TextAnchor.MiddleLeft);
-                tx.horizontalOverflow = HorizontalWrapMode.Overflow;
-                s.chipIcons[c] = ic; s.chipTexts[c] = tx;
-            }
-            s.chip.gameObject.SetActive(false);
             return s;
         }
 
@@ -173,7 +152,7 @@ namespace Hollowtide.UI
             public BarRow row;
             public Button button;
             public Image icon, keyBack;
-            public Text name, right, key;
+            public Text name, key;
         }
 
         readonly List<ListEntry> listEntries = new List<ListEntry>();
@@ -234,9 +213,11 @@ namespace Hollowtide.UI
             int size = touch ? 15 : 13;
             e.name = UiKit.Label("name", e.button.transform, "", size, UiKit.Text, TextAnchor.MiddleLeft, true);
             e.name.supportRichText = true;
-            e.name.rectTransform.Place(new Vector2(0, 0), new Vector2(0.6f, 1), new Vector2(0, 0.5f), new Vector2(34, 0), new Vector2(-34, 0));
-            e.right = UiKit.Label("right", e.button.transform, "", size - 1, UiKit.TextDim, TextAnchor.MiddleRight);
-            e.right.rectTransform.Place(new Vector2(0.6f, 0), new Vector2(1, 1), new Vector2(1, 0.5f), new Vector2(-6, 0), new Vector2(-6, 0));
+            e.name.horizontalOverflow = HorizontalWrapMode.Wrap;
+            e.name.resizeTextForBestFit = true;
+            e.name.resizeTextMinSize = size - 3;
+            e.name.resizeTextMaxSize = size;
+            e.name.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(36, 0), new Vector2(-42, 0));
             // The member's own letter, on the corner of its icon as the group's number is on the bar.
             e.keyBack = UiKit.Image("key", e.button.transform, new Color(0, 0, 0, 0.7f));
             e.key = UiKit.Label("k", e.keyBack.transform, "", 9, new Color(1f, 0.83f, 0.3f), TextAnchor.MiddleCenter, true);
@@ -272,7 +253,9 @@ namespace Hollowtide.UI
             if (Active != row) onPick(row);
         }
 
-        // Locked: its level. Open: what it costs, or the need words.
+        // Locked: grey. Short of something: its name in a soft red, the hover card says what. No price text.
+        static readonly Color ShortName = new Color(0.92f, 0.56f, 0.5f);
+
         void RefreshList(UiState state)
         {
             foreach (var e in listEntries)
@@ -283,19 +266,9 @@ namespace Hollowtide.UI
                 if (IsTool(e.row)) e.icon.color = e.row.icon;
                 else UiIcons.Apply(e.icon, UiIcons.Group.Buildings, e.row.kind, e.row.icon);
                 if (!open) e.icon.color = LockedIcon;
-                e.name.color = !open ? UiKit.TextDim : e.row == (Active ?? listFor.row) ? UiKit.Gold : UiKit.Text;
                 string miss = open ? Missing(e.row, state, catalog, out _) : null;
-                e.right.color = miss != null ? UiKit.Bad : UiKit.TextDim;
-                e.right.text = !open ? "Level " + e.row.level : miss != null ? "need " + catalog.ItemName(miss) : CostWords(e.row);
+                e.name.color = !open ? UiKit.TextDim : e.row == (Active ?? listFor.row) ? UiKit.Gold : miss != null ? ShortName : UiKit.Text;
             }
-        }
-
-        string CostWords(BarRow row)
-        {
-            if (row.mode == PlaceMode.Dismantle) return "full refund";
-            var parts = new List<string>();
-            foreach (var kv in row.cost) parts.Add((row.costIsPerMetre ? Rate(row, kv.Key) : kv.Value.ToString()) + " " + catalog.ItemName(kv.Key));
-            return string.Join(", ", parts) + (row.costIsPerMetre ? " a tile" : "");
         }
 
         // The group's button again, for another member, in the same place. An open list stays open.
@@ -424,8 +397,6 @@ namespace Hollowtide.UI
         // For the screenshot run: show the tooltip of one member on its group's button, as if hovered.
         public void ForceTooltip(string kind) { forcedTip = kind != null ? SlotOf(kind) : null; forcedRow = kind != null ? catalog.Row(kind) : null; }
 
-        static string Rate(BarRow row, string item) => row.Rate(item).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-
         // What the pile is short of for this row, or null when it can pay. A line needs one tile's worth.
         static int Need(BarRow row, string item) => row.costIsPerMetre ? Mathf.Max(1, row.LineCost(item, 1f)) : row.cost[item];
 
@@ -461,28 +432,6 @@ namespace Hollowtide.UI
                 s.frame.color = lit ? new Color(0.26f, 0.21f, 0.15f, 1f) : s.open ? UiLook.TileFill : new Color(0.12f, 0.115f, 0.13f, 0.9f);
                 s.edge.color = lit ? UiKit.Gold : hovered == s ? UiLook.Line : s.open ? UiLook.TileEdge : new Color(0.22f, 0.21f, 0.23f);
                 s.rect.anchoredPosition = new Vector2(s.x, -EdgeY + (up ? 8f : 0f));
-                // The held tool's whole price, have over need per item (red short, green there).
-                var held = lit && Active != null && Active.group == s.group ? Active : null;
-                chipPrice.Clear();
-                if (held != null) foreach (var kv in held.cost) chipPrice[kv.Key] = held.costIsPerMetre ? Mathf.Max(1, held.LineCost(kv.Key, PlacementTool.Tile)) : kv.Value;
-                var rows = PricePlan.Rows(chipPrice, state.Pile);
-                int n = Mathf.Min(3, rows.Count);
-                s.chip.gameObject.SetActive(n > 0 && hovered != s);
-                const float per = 62f;
-                s.chip.sizeDelta = new Vector2(Mathf.Max(ButtonW + 6, n * per + 6), 24);
-                for (int c = 0; c < 3; c++)
-                {
-                    bool on = c < n;
-                    s.chipIcons[c].gameObject.SetActive(on); s.chipTexts[c].gameObject.SetActive(on);
-                    if (!on) continue;
-                    var r = rows[c];
-                    float x0 = -n * per / 2f + c * per;
-                    s.chipIcons[c].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 0.5f), new Vector2(x0 + 4, 0), new Vector2(18, 18));
-                    s.chipTexts[c].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 0.5f), new Vector2(x0 + 24, 0), new Vector2(per - 24, 20));
-                    UiIcons.Apply(s.chipIcons[c], UiIcons.Group.Items, r.item, catalog.ItemColor(r.item));
-                    s.chipTexts[c].text = r.have + "/" + r.need;
-                    s.chipTexts[c].color = r.enough ? UiKit.Good : UiKit.Bad;
-                }
             }
 
             // A closed drawer (phone) takes its tooltip with it.

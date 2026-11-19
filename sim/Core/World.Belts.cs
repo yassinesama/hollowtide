@@ -192,6 +192,7 @@ namespace Hollowtide.Core
         public bool Accepts(in Building b, int item)
         {
             if (b.Wrecked || b.Rising) return false;
+            if (IsJunk(item)) return false;   // rules 86: nothing takes junk; it blocks the belt it rides until a filter turns it aside
             var k = Tables.Buildings[b.Kind];
             switch (k.Role)
             {
@@ -511,6 +512,14 @@ namespace Hollowtide.Core
                         return true;
                     }
                 default:
+                    // rules 86: junk at an open end falls off (a filter's spur leading nowhere clears it)
+                    if (piece.NextType == BeltNext.None && IsJunk(item))
+                    {
+                        events.Add(CoreEvents.JunkDropped, BeltPieces.IdOf(BeltItems.piece[it]), item, 0, 0, piece.Pos);
+                        PopHead(ref piece);
+                        BeltItems.slots.Free(it);
+                        return true;
+                    }
                     return false;
             }
         }

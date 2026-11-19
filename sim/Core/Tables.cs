@@ -99,6 +99,13 @@ namespace Hollowtide.Core
         /// <summary>10 Nov, the necromancer bigger: every SummonEverySeconds it calls the next kind of Summons beside it (once each, in order, then no more). Empty: never.</summary>
         public int[] Summons = new int[0];
         public float SummonEverySeconds;
+        /// <summary>
+        /// 19 Nov night, rules 86 (his pick, the Bone Clogger: "it throws skulls onto the belts as junk that blocks the cargo; a filter turns them
+        /// aside"): content "throwsJunk": {"item", "everySeconds", "rangeTiles", "count"}. -1: throws none.
+        /// </summary>
+        [SaveAdded(26)] public int JunkItem = -1;
+        [SaveAdded(26)] public float JunkEverySeconds, JunkRange;
+        [SaveAdded(26)] public int JunkCount;
         /// <summary>While one of these lives the clock does not move past the end of its phase (10 Nov, the necromancer holds the night).</summary>
         public bool HoldsPhase;
         /// <summary>How long a dead enemy's body lies where it fell (10 Nov, for the necromancer).</summary>
@@ -672,6 +679,8 @@ namespace Hollowtide.Core
         public int[] ItemLevel = new int[0];
         /// <summary>Per item: dug or cut, not made.</summary>
         public bool[] ItemRaw = new bool[0];
+        /// <summary>19 Nov night, rules 86: per item, junk (content "junk": true): no building takes it; at a belt's open end it falls off. Null: none.</summary>
+        [SaveAdded(26)] public bool[] ItemJunk;
         /// <summary>15 Nov: the one item kept only for old saves (the plank, content "retired"), or -1: from rules level 14 every one of it turns into wood. A number, not an array, so a save from before still matches the content.</summary>
         [SaveAdded(3)] public int RetiredItem = -1;
 

@@ -1136,6 +1136,7 @@ namespace Hollowtide.Core
 
                 if (k.RaiseEverySeconds > 0) Raise(s, k, pos, events);
                 if (k.SummonEverySeconds > 0 && e.summonNext[s] < k.Summons.Length) Summon(s, k, pos, events);
+                if (k.JunkItem >= 0 && Rules >= RulesJunk) ThrowJunk(s, k, pos, events);   // rules 86: the Bone Clogger
 
                 // A broodmother drops more enemies as she walks.
                 if (k.SpawnsKind >= 0 && k.SpawnEverySeconds > 0)

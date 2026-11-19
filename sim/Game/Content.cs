@@ -776,6 +776,7 @@ namespace Hollowtide.Game
             {
                 t.ItemLevel[t.Items.Find(p.Name)] = J.I((JObject)p.Value, "level", 1);
                 t.ItemRaw[t.Items.Find(p.Name)] = J.B((JObject)p.Value, "raw", false);
+                if (J.B((JObject)p.Value, "junk", false)) { t.ItemJunk ??= new bool[t.Items.Count]; if (t.ItemJunk.Length < t.Items.Count) System.Array.Resize(ref t.ItemJunk, t.Items.Count); t.ItemJunk[t.Items.Find(p.Name)] = true; }
                 if (J.B((JObject)p.Value, "retired", false)) t.RetiredItem = t.Items.Find(p.Name); // 15 Nov: the plank, kept for old saves
             }
             g.Wood = t.Items.Find("wood");
@@ -935,6 +936,13 @@ namespace Hollowtide.Game
                         if (sk >= 0) list.Add(sk);
                     }
                     t.Enemies[ki].Summons = list.ToArray();
+                }
+                if (p.Value["throwsJunk"] is JObject tj)
+                {
+                    var jk = t.Enemies[ki];
+                    jk.JunkItem = t.Items.Find(J.S(tj, "item") ?? "");
+                    if (jk.JunkItem < 0) throw new ContentException($"{p.Name}: throwsJunk names an unknown item {J.S(tj, "item")}");
+                    jk.JunkEverySeconds = J.F(tj, "everySeconds", 4f); jk.JunkRange = J.F(tj, "rangeTiles", 8f) * TileSize; jk.JunkCount = Math.Max(1, J.I(tj, "count", 1));
                 }
                 if (p.Value["throws"] is JObject th)
                 {

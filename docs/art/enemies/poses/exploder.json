@@ -1,0 +1,40 @@
+{
+ "body": "Characters/Skeleton_Rogue at the crowd size x 0.6, tint (0.45, 0.35, 0.6), on the ground",
+ "order": [
+  "Running_C to the wall",
+  "laugh (Cheer + overlay)",
+  "blast: body gone the same tick"
+ ],
+ "laugh": {
+  "clip": "Cheer",
+  "seconds": 0.9,
+  "overlay": "on top of the clip, every frame: head pitched back by back_deg about the body's right axis and turned side to side by shake_deg about the body's up axis at shake_hz; chest pitched back by chest_back_deg",
+  "back_deg": 28,
+  "shake_deg": 9,
+  "shake_hz": 6,
+  "chest_back_deg": 10,
+  "frames_pictured": [
+   {
+    "cheer_share": 0.25,
+    "head_back_deg": 25.0,
+    "head_turn_deg": 9.0
+   },
+   {
+    "cheer_share": 0.45,
+    "head_back_deg": 32.0,
+    "head_turn_deg": -9.0
+   },
+   {
+    "cheer_share": 0.65,
+    "head_back_deg": 22.0,
+    "head_turn_deg": 9.0
+   }
+  ]
+ },
+ "tnt": "exploder_tnt under the body root in bind pose, then to the chest bone keeping its place; spark is exploder_tnt_glow",
+ "blast_point_rig": [
+  0.0,
+  0.78,
+  0.0
+ ]
+}

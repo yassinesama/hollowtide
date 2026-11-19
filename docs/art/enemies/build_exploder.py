@@ -17,7 +17,7 @@ import random
 import subprocess
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 REPO = "/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide"
 HERE = REPO + "/docs/art/enemies/"
@@ -124,6 +124,29 @@ def shoot_row(path, items, target, far, pitch, res=(1800, 640)):
     return path
 
 
+LAUGH = [("laughs", 0.25, -25.0, 9.0), ("head back", 0.45, -32.0, -9.0), ("shaking", 0.65, -22.0, 9.0)]   # Cheer share, head back, shake
+LAUGH_CHEST = -10.0
+
+
+def laugh_overlay(objs, head_back, shake, chest_back=LAUGH_CHEST):
+    """18 Nov (Yassine): it laughs before it blows. Holds the clip where it is, then throws the head back (about the body's
+    right axis), turns it side to side for the shake (about the body's up axis), and leans the chest back."""
+    arm = next(o for o in objs if o.type == "ARMATURE")
+    sc.frame_set(1000)
+    keep = {pb.name: (pb.location.copy(), pb.rotation_quaternion.copy(), pb.scale.copy()) for pb in arm.pose.bones}
+    arm.animation_data_clear()
+    for pb in arm.pose.bones:
+        pb.location, pb.rotation_quaternion, pb.scale = keep[pb.name]
+    to_obj = arm.matrix_basis.to_3x3().inverted()
+    right, up = (to_obj @ Vector((1.0, 0.0, 0.0))).normalized(), (to_obj @ Vector((0.0, 0.0, 1.0))).normalized()
+    for name, back, turn in (("head", head_back, shake), ("chest", chest_back, 0.0)):
+        pb = arm.pose.bones[name]
+        rest = pb.bone.matrix_local.to_3x3().inverted()
+        q = Quaternion(rest @ right, math.radians(back)) @ Quaternion(rest @ up, math.radians(turn))
+        pb.rotation_mode = "QUATERNION"
+        pb.rotation_quaternion = pb.rotation_quaternion @ q
+
+
 def hide_all(objs):
     for o in objs:
         o.hide_render = True
@@ -172,6 +195,33 @@ made.append(blast_at(spot + fwd * 0.55 + Vector((0.0, 0.0, 0.55)), 0.85))
 items.append(("the blast", x_blast))
 sc.frame_set(1000)
 rows.append(shoot_row(PICS + "exploder_row3.png", items, (102.9, 0.7, 0.0), 10.5, 14.0))
+hide_all(made)
+# Row 4: at the wall it stops and laughs (KayKit Cheer, head thrown back and shaking), then the blast.
+made, items = [], []
+for i, (lab, share, back, shake) in enumerate(LAUGH):
+    m, hh = exploder("Cheer", share, 150.0 + i * 1.6, SIDE)
+    laugh_overlay(m, back, shake)
+    made += m
+    items.append((lab, 150.0 + i * 1.6))
+x_blast = 150.0 + 3 * 1.6
+for at in (150.0 + 2 * 1.6, x_blast):
+    base = Vector(ns["game_to_blender"]((at, 0.0, 0.0)))
+    made.append(g["wall_at"](MAT, base + fwd * 0.6 + Vector((0.0, 0.0, 0.5)), fwd))
+made.append(blast_at(Vector(ns["game_to_blender"]((x_blast, 0.0, 0.0))) + fwd * 0.4 + Vector((0.0, 0.0, 0.55)), 0.85))
+items.append(("the blast", x_blast))
+sc.frame_set(1000)
+rows.append(shoot_row(PICS + "exploder_row4.png", items, (152.6, 0.6, 0.0), 9.0, 14.0))
+import json
+json.dump({"body": "Characters/Skeleton_Rogue at the crowd size x 0.6, tint (0.45, 0.35, 0.6), on the ground",
+           "order": ["Running_C to the wall", "laugh (Cheer + overlay)", "blast: body gone the same tick"],
+           "laugh": {"clip": "Cheer", "seconds": 0.9,
+                     "overlay": "on top of the clip, every frame: head pitched back by back_deg about the body's right axis and "
+                                "turned side to side by shake_deg about the body's up axis at shake_hz; chest pitched back by chest_back_deg",
+                     "back_deg": 28, "shake_deg": 9, "shake_hz": 6, "chest_back_deg": 10,
+                     "frames_pictured": [{"cheer_share": s_, "head_back_deg": -b_, "head_turn_deg": t_} for _, s_, b_, t_ in LAUGH]},
+           "tnt": "exploder_tnt under the body root in bind pose, then to the chest bone keeping its place; spark is exploder_tnt_glow",
+           "blast_point_rig": [0.0, 0.78, 0.0]},
+          open(HERE + "poses/exploder.json", "w"), indent=1)
 out = PICS + "exploder.png"
 subprocess.run(["python3", ns["TOOLS"] + "ballista/strip.py", "-v", out] + rows, check=True)
 print("PICTURE", out)

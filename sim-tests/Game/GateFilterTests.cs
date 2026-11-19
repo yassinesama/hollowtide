@@ -192,5 +192,51 @@ namespace Hollowtide.Sim.Tests.Game
             new Hollowtide.View.SnapshotFiller(sim).Fill(s);
             Assert.True(s.BuildingSignalOn[System.Array.IndexOf(s.BuildingId, watcher, 0, s.BuildingCount)]);
         }
+
+        /// <summary>
+        /// 19 Nov night (world's barshots, "the arrow and wood case", on today's content rows): content's watcher fronts south at rotation 0, so on
+        /// his layout it is turned 180 to face the arrow belt north of it. Facing the gate instead (rotation 0) it watches no belt and stays lit.
+        /// </summary>
+        [Theory]
+        [InlineData(180, true)]
+        [InlineData(0, false)]
+        public void His_case_on_todays_rows(int watcherRot, bool works)
+        {
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var map = G.Map();
+            map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));
+            Place(sim, "belt_overflow", T(6, 4), 90);
+            int gate = Place(sim, "belt_gate", T(5, 4), 90);
+            int input = Belt(sim, T(6, 9), T(6, 5));
+            Belt(sim, T(4, 4), T(1, 4));
+            Belt(sim, T(7, 4), T(11, 4));
+            int arrows = Belt(sim, T(5, 6), T(5, 10));
+            int watcher = Place(sim, "watcher", T(5, 5), watcherRot);
+            G.Run(sim, 20 * 3);
+            int wood = sim.State.ItemIndex("wood"), arrow = sim.State.ItemIndex("arrow");
+            for (int i = 0; i < 4; i++)
+            {
+                Assert.True(sim.World.BeltPieces.TryResolve(arrows, out int ap)); sim.World.AppendItem(ap, arrow, 0f);
+                Assert.True(sim.World.BeltPieces.TryResolve(input, out int wp)); sim.World.AppendItem(wp, wood, 0f);
+                G.Run(sim, 20);
+            }
+            G.Run(sim, 20 * 2);
+            bool dark = !sim.World.SignalOn(watcher), shut = !sim.World.GateOpen(gate);
+            int towers = ItemsOn(sim, T(1, 4), T(4, 4)), storage = ItemsOn(sim, T(7, 4), T(11, 4));
+            System.Console.WriteLine($"watcher turned {watcherRot}: arrows flowing, watcher dark {dark}, gate shut {shut}, wood to towers {towers}, to storage {storage}");
+            if (!works) { Assert.False(dark && shut, "facing the gate it watches no belt"); return; }
+            Assert.True(dark && shut);
+            Assert.Equal(0, towers);
+            Assert.Equal(4, storage);
+            G.Run(sim, 20 * 6);
+            Assert.True(sim.World.SignalOn(watcher));
+            Assert.True(sim.World.GateOpen(gate));
+            for (int i = 0; i < 3; i++) { Assert.True(sim.World.BeltPieces.TryResolve(input, out int wp)); sim.World.AppendItem(wp, wood, 0f); G.Run(sim, 20); }
+            G.Run(sim, 20 * 4);
+            Assert.Equal(3, ItemsOn(sim, T(1, 4), T(4, 4)));
+        }
     }
 }

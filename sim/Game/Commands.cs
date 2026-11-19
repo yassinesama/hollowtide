@@ -520,6 +520,25 @@ namespace Hollowtide.Game
         ClimbTop = CoreEvents.ClimbTop,                // Id the climber, Kind its kind, Other the wall piece, Pos the wall top
         ClimbLanded = CoreEvents.ClimbLanded,          // Id the climber, Kind its kind, Other the wall piece, Pos where it lands on the far side
         ClimbBlocked = CoreEvents.ClimbBlocked,        // Id the climber, Kind its kind, Other the wall piece, Pos the top: blocked (blocksClimbers), it slides back
+        Loaded = CoreEvents.Loaded,                    // 19 Nov night, rules 68: Id the thrower, Kind its kind, Other the one in its sling, Amount the flight seconds, Pos where it will land
+        ThrownLanded = CoreEvents.ThrownLanded,        // Id the thrown one, Kind its kind, Other its life left (0: it dies), Amount the damage its landing dealt, Pos the landing
+        // 19 Nov night (sound: nameless events stay silent): every core event has its name here; EventNamesTests checks it.
+        FireArrowDraw = CoreEvents.FireArrowDraw,   // see CoreEvents.FireArrowDraw
+        MeleeSwing = CoreEvents.MeleeSwing,   // see CoreEvents.MeleeSwing
+        Staggered = CoreEvents.Staggered,   // see CoreEvents.Staggered
+        Pierced = CoreEvents.Pierced,   // see CoreEvents.Pierced
+        BoltRest = CoreEvents.BoltRest,   // see CoreEvents.BoltRest
+        ShotLanding = CoreEvents.ShotLanding,   // see CoreEvents.ShotLanding
+        TrapSprung = CoreEvents.TrapSprung,   // see CoreEvents.TrapSprung
+        TrapGone = CoreEvents.TrapGone,   // see CoreEvents.TrapGone
+        TrapBurning = CoreEvents.TrapBurning,   // see CoreEvents.TrapBurning
+        TrapPushed = CoreEvents.TrapPushed,   // see CoreEvents.TrapPushed
+        TrapHit = CoreEvents.TrapHit,   // see CoreEvents.TrapHit
+        EnemyStruck = CoreEvents.EnemyStruck,   // see CoreEvents.EnemyStruck
+        SignalChanged = CoreEvents.SignalChanged,   // see CoreEvents.SignalChanged
+        TrapSprungBig = CoreEvents.TrapSprungBig,   // see CoreEvents.TrapSprungBig
+        RuinRestored = CoreEvents.RuinRestored,   // see CoreEvents.RuinRestored
+        RuinCleared = CoreEvents.RuinCleared,   // see CoreEvents.RuinCleared
         FuseLit = CoreEvents.FuseLit,                  // 19 Nov, rules 54: Id the exploder, Kind its kind, Amount the fuse in seconds, Pos where it stands: it reached its target
         Exploded = CoreEvents.Exploded,                // Id the exploder, Kind its kind, Amount the blast radius in metres, Pos the blast: gone this tick, no body (Died follows)
         PileFormed = CoreEvents.PileFormed,            // 19 Nov, rules 51: Id the wall piece, Kind its wall kind, Other the first climber, Amount how many press on it, Pos the spot: runners pile up and climb over (each climber raises EnemyLeapt)

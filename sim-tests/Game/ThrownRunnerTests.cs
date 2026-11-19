@@ -107,3 +107,20 @@ namespace Hollowtide.Sim.Tests.Game
         }
     }
 }
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    /// <summary>19 Nov night (sound: events 80 and 81 came out nameless and silent): every event id the sim's core raises has a name in EventType.</summary>
+    public class EventNamesTests
+    {
+        [Fact]
+        public void Every_core_event_has_a_name()
+        {
+            var named = new System.Collections.Generic.HashSet<int>(System.Enum.GetValues(typeof(EventType)).Cast<EventType>().Select(v => (int)v));
+            var missing = typeof(CoreEvents).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+                .Where(f => f.IsLiteral && f.FieldType == typeof(int) && (int)f.GetRawConstantValue() >= 0 && !named.Contains((int)f.GetRawConstantValue()))
+                .Select(f => f.Name + " " + f.GetRawConstantValue()).ToList();
+            Assert.True(missing.Count == 0, "no name in EventType: " + string.Join(", ", missing));
+        }
+    }
+}

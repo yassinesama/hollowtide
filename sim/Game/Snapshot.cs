@@ -116,6 +116,26 @@ namespace Hollowtide.Game
             return names;
         }
 
+        /// <summary>19 Nov night: the content check of ReadInto alone: null when the state's content count and shape match these roots, else the refusal text.</summary>
+        public static string ContentRefusal(byte[] data, IEnumerable<object> externalRoots)
+        {
+            var r = new BinaryReader(new MemoryStream(data));
+            try
+            {
+                ReadHeader(data);
+                r.BaseStream.Position = 0;
+                r.ReadInt32(); r.ReadInt32(); r.ReadString(); r.ReadUInt64(); r.ReadInt32(); r.ReadBoolean(); r.ReadInt32(); r.ReadInt32(); r.ReadUInt64();
+                r.ReadString(); r.ReadUInt64();   // the root's type and shape: read on load
+                var externals = Walk(externalRoots, null);
+                int savedCount = r.ReadInt32(); ulong savedShape = r.ReadUInt64();
+                if (savedCount != externals.list.Count || (savedShape != externals.shape && Array.IndexOf(externals.shapes, savedShape) < 0))
+                    return $"old_save: the content has changed since this save ({savedCount} content objects, shape {savedShape:x16}; this build {externals.list.Count}, {externals.shape:x16})";
+                return null;
+            }
+            catch (EndOfStreamException) { return "old_save: the save is cut short"; }
+            catch (SnapshotRefused e) { return e.Message; }
+        }
+
         /// <summary>Reads a state written by Write into root, a fresh object of the same type built from the same content and map.</summary>
         public static void ReadInto(byte[] data, object root, IEnumerable<object> externalRoots, IEnumerable<object> savedExternalRoots = null)
         {

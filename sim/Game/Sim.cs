@@ -133,24 +133,30 @@ namespace Hollowtide.Game
         public static Sim Create(MapData map, GameContent content, ulong seed, SimOptions options = null)
             => new Sim(map, content, seed, options ?? new SimOptions());
 
+        /// <summary>The map as a game plays it: the ring's patch, and for a guided game its own map and plan (the game's index in game).</summary>
+        static MapData PrepareMap(MapData map, GameContent content, SimOptions options, out TutorialPlan tutorial, out int game)
+        {
+            tutorial = null; game = -1;
+            map = map.WithRingPatch(content.RingPatch);
+            if (!options.Tutorial) return map;
+            tutorial = content.Tutorial ?? throw new ContentException("tutorial.json is missing");
+            int g = options.GuidedGame;
+            if (options.GuidedId != null || g < 0)                                          // the GameContent overload: resolve here
+            {
+                g = content.Guided.FindIndex(x => x.Id != null && x.Id == options.GuidedId);
+                if (g < 0 && options.GuidedId != null) throw new ContentException($"tutorial.json has no guided game {options.GuidedId}");
+                if (g < 0) g = Math.Max(0, content.GuidedStart);
+            }
+            if (g >= content.Guided.Count) throw new ContentException($"tutorial.json has no guided game {g}");
+            if (content.Guided.Count > 0) tutorial = content.Guided[g];
+            game = g;
+            return map.ForTutorial(tutorial);
+        }
+
         Sim(MapData map, GameContent content, ulong seed, SimOptions options)
         {
-            map = map.WithRingPatch(content.RingPatch);
-            if (options.Tutorial)
-            {
-                tutorial = content.Tutorial ?? throw new ContentException("tutorial.json is missing");
-                int g = options.GuidedGame;
-                if (options.GuidedId != null || g < 0)                                          // the GameContent overload: resolve here
-                {
-                    g = content.Guided.FindIndex(x => x.Id != null && x.Id == options.GuidedId);
-                    if (g < 0 && options.GuidedId != null) throw new ContentException($"tutorial.json has no guided game {options.GuidedId}");
-                    if (g < 0) g = Math.Max(0, content.GuidedStart);
-                }
-                if (g >= content.Guided.Count) throw new ContentException($"tutorial.json has no guided game {g}");
-                if (content.Guided.Count > 0) tutorial = content.Guided[g];
-                tutGame = g;
-                map = map.ForTutorial(tutorial);
-            }
+            map = PrepareMap(map, content, options, out tutorial, out int tg);
+            if (options.Tutorial) tutGame = tg;
             Map = map;
             Content = content;
             startSeed = seed;

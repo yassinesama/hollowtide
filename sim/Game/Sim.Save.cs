@@ -110,6 +110,31 @@ namespace Hollowtide.Game
         /// as first started (the ring and tutorial come from the save). Throws SnapshotRefused when this build cannot load it (an older build, other
         /// content, another map, damaged bytes): fall back to Resume with the command log.
         /// </summary>
+        /// <summary>
+        /// 19 Nov night (world, the start menu froze building a whole second game to learn a save was old): would ResumeState refuse this save
+        /// for its content or map? Null: it matches; else the refusal text ResumeState would give. Builds the content and the map only, no world.
+        /// A null answer is not a promise the load succeeds (the game's own shape is read only on load).
+        /// </summary>
+        public static string StateRefusal(MapData map, ContentSet content, byte[] state, SimOptions options = null)
+        {
+            try
+            {
+                if (state == null || state.Length == 0) return "old_save: the save is empty";
+                var h = Snapshot.ReadHeader(state);
+                if (h.Map != Path.GetFileName(map.Key)) return $"old_save: the save is of {h.Map}, not {map.Key}";
+                var o = (options ?? new SimOptions()).Clone();
+                o.MaxRing = h.Ring; o.Tutorial = h.Tutorial; o.GuidedGame = h.GuidedGame;
+                int guidedRing = -1;
+                if (o.Tutorial) { o.GuidedGame = TutorialPlan.Resolve(content.Tutorial, o.GuidedGame, o.GuidedId); o.GuidedId = null; guidedRing = TutorialPlan.RingOf(content.Tutorial, o.GuidedGame); }
+                int ring = guidedRing >= 0 ? guidedRing : map.MaxRing;
+                if (ring >= 0) o.MaxRing = ring;
+                var gc = GameContent.Build(content, o.MaxRing, o.Profile);
+                var m = PrepareMap(map, gc, o, out _, out _);
+                return Snapshot.ContentRefusal(state, new object[] { gc, m });
+            }
+            catch (SnapshotRefused e) { return e.Message; }
+        }
+
         public static Sim ResumeState(MapData map, ContentSet content, byte[] state, SimOptions options = null)
         {
             if (state == null || state.Length == 0) throw new SnapshotRefused("the save is empty");

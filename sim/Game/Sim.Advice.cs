@@ -47,6 +47,7 @@ namespace Hollowtide.Game
                     if (Content.AdviceFullMoon != null) adviceIdList.Add(Content.AdviceFullMoon);
                     foreach (var (id, _) in Content.AdviceFirstSeen) adviceIdList.Add(id);
                     if (Content.AdviceBloodMoon != null) adviceIdList.Add(Content.AdviceBloodMoon);   // rules 77: last, so the others keep their index
+                    foreach (var (id, _, _) in Content.AdviceNightComing) adviceIdList.Add(id);         // rules 80: after those
                 }
                 return adviceIdList;
             }
@@ -80,6 +81,16 @@ namespace Hollowtide.Game
                     if (!e.IsAlive(s)) continue;
                     foreach (var (id, enemy) in Content.AdviceFirstSeen)
                         if (enemy == e.kind[s] && (rowAdviceFired == null || !rowAdviceFired.Contains(id))) AdviseRow(id, new Vec2(e.x[s], e.y[s]), EnemySide(s));
+                }
+            // 19 Nov night, rules 80: content's night_coming row for tonight, once, early on its day; {side} the side tonight's rift lies on.
+            if (World.Rules >= World.RulesNightComing && phase == Phase.Day && Content.AdviceNightComing.Count > 0)
+                foreach (var (id, night, map) in Content.AdviceNightComing)
+                {
+                    if (night != day || (map != null && Map.Name.IndexOf(map, System.StringComparison.OrdinalIgnoreCase) < 0)) continue;
+                    if (rowAdviceFired != null && rowAdviceFired.Contains(id)) continue;
+                    var at = Map.Hearthfire;
+                    for (int i = 0; i < rifts.Count; i++) if (Live(i, night)) { at = rifts[i].Pos; break; }
+                    AdviseRow(id, at, at.x == Map.Hearthfire.x && at.y == Map.Hearthfire.y ? -1 : SideOf(at));
                 }
             if (adviceFired == (1 << AdviceIds.Length) - 1) return;
             for (int s = 0; s < e.High; s++)

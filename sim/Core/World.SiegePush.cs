@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Hollowtide.Core
 {
-    // 19 Nov night, rules 79 (Yassine: "the catapult never reaches the tower, they attack from so far, we get stale like this. Even if they destroy
+    // 19 Nov night, rules 79 (Yassine: "they never reach the tower, they attack from so far, we get stale like this. Even if they destroy
     // everything, they can't win the game"): a siege engine always pushes the fight forward. After SiegeHoldSeconds lobbing from one spot, or once
     // its last escort is thrown, it rolls on its road for SiegeStep before it stops to lob again; once the rest of the night's wave is dead it rolls
     // straight in. Rolling, it shoots nothing but the fire, which it shoots as soon as the fire is in its reach. So every one ends the night inside
@@ -18,7 +18,7 @@ namespace Hollowtide.Core
         const float SiegeCloseShare = 0.5f;
         [NotSaved] int siegeAloneTick = -1;
         [NotSaved] bool siegeAlone;
-        /// <summary>Rules 79: tonight's wave had others than siege engines (seen alive since dusk); cleared by day.</summary>
+        /// <summary>Rules 79: tonight's wave had others than siege engines (seen alive since the light went); cleared by daylight.</summary>
         [SaveAdded(25)] bool siegeHadOthers;
 
         /// <summary>Read by the snapshot and tests: this siege engine is rolling forward (rules 79).</summary>

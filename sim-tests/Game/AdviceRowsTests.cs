@@ -66,5 +66,36 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(1, now.Count(x => x == "blood_moon"));
             Assert.DoesNotContain("full_moon", now);
         }
+
+        /// <summary>
+        /// 19 Nov night, rules 80 (content, design: before each night with a new kind the game tells what to build): a "night_coming" row with
+        /// "night": N fires once on day N, the day before night N, with the side tonight's rift lies on; a "map" that is not this map keeps it quiet.
+        /// </summary>
+        [Fact]
+        public void A_night_coming_row_fires_on_its_day_once()
+        {
+            List<(string id, int side, int day)> Fired80(int rules)
+            {
+                var c = G.Content();
+                c.Advice = JObject.Parse("{\"advice\": [{\"id\": \"night1\", \"when\": \"night_coming\", \"night\": 1, \"line\": \"x\"}, {\"id\": \"night2\", \"when\": \"night_coming\", \"night\": 2, \"line\": \"y\"}, {\"id\": \"elsewhere\", \"when\": \"night_coming\", \"night\": 1, \"map\": \"nowhere\", \"line\": \"z\"}]}");
+                var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
+                var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
+                Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
+                var fired = new List<(string, int, int)>();
+                for (int t = 0; t < 20 * 1200 && sim.State.Clock.Day <= 2; t++)
+                    foreach (var ev in sim.Tick().ToArray())
+                        if (ev.Type == (int)EventType.AdviceFired) fired.Add((sim.AdviceIdList[ev.Id], ev.Kind, sim.State.Clock.Day));
+                output.WriteLine($"rules {rules}: " + string.Join(", ", fired));
+                return fired;
+            }
+            Assert.DoesNotContain(Fired80(World.RulesNightComing - 1), f => f.id.StartsWith("night"));
+            var now = Fired80(World.RulesNow);
+            Assert.Single(now, f => f.id == "night1");
+            Assert.Equal(1, now.First(f => f.id == "night1").day);
+            Assert.Single(now, f => f.id == "night2");
+            Assert.Equal(2, now.First(f => f.id == "night2").day);
+            Assert.InRange(now.First(f => f.id == "night1").side, 0, 3);   // the side its rift lies on
+            Assert.DoesNotContain(now, f => f.id == "elsewhere");
+        }
     }
 }

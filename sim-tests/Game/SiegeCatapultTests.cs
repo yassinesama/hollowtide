@@ -56,6 +56,43 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(0, hitsOnIt);
         }
 
+        /// <summary>
+        /// 19 Nov night, rules 65 (world on the moved abbey map: one walked up a corridor and threw at an arrow tower from 9 m, inside its reach):
+        /// a rock ridge between it and the tower no longer brings it in; it lobs over from its own range.
+        /// </summary>
+        float OverARidge(int rules)
+        {
+            var sim = New(rules);
+            var h = sim.State.Hearthfire.Pos;
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(h + new Vec2(0, 8), 2), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            G.Run(sim, 20 * 10);
+            var g = sim.World.Grid;
+            for (float x = h.x - 10; x <= h.x + 10; x += 0.5f)
+                for (float y = h.y + 20; y <= h.y + 22; y += 0.5f) { int c = g.CellOf(new Vec2(x, y)); if (c >= 0) g.terrain[c] = Grid.Mountain; }
+            sim.World.MarkFlowDirty();
+            sim.World.Buildings.TryResolve(tower.Id, out int tb); sim.World.Buildings.items[tb].Protected = true;
+            Assert.True(sim.Apply(new DebugFillHoppers()).Ok);
+            Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
+            Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
+            int cat = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("test_catapult"), h + new Vec2(0, 45), -1);
+            float firstGap = -1;
+            for (int t = 0; t < 20 * 90 && firstGap < 0; t++)
+                foreach (var ev in sim.Tick().ToArray())
+                    if (ev.Type == CoreEvents.ShotFired && ev.Id == cat && ev.Other == tower.Id && firstGap < 0 && sim.World.Enemies.TryResolve(cat, out int cs))
+                        firstGap = Vec2.Dist(new Vec2(sim.World.Enemies.x[cs], sim.World.Enemies.y[cs]), sim.World.Buildings.items[tb].Pos);
+            output.WriteLine($"rules {rules}, a rock ridge between: first rock at the tower thrown from {firstGap:0.0} m (the tower reaches {sim.World.TowerReach(sim.World.Buildings.items[tb]):0.0} m)");
+            return firstGap;
+        }
+
+        [Fact]
+        public void Over_a_rock_ridge_it_still_shoots_from_its_own_range()
+        {
+            float before = OverARidge(World.RulesLobs - 1), now = OverARidge(World.RulesNow);
+            Assert.True(before < 0 || before < 18f, $"before, from {before:0.0} m");
+            Assert.True(now > 18f, $"now from {now:0.0} m");
+        }
+
         [Fact]
         public void With_nothing_else_in_reach_it_lobs_at_a_stone_wall_at_full_strength()
         {

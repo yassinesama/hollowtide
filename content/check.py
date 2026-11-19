@@ -1122,6 +1122,15 @@ def check_view(folder, label, walk_maps):
     for f, row in focus.items():
         if not f.startswith("_") and not os.path.exists(os.path.join(icons, row.get("icon", "") + ".png")):
             errors.append(f"focus.json: {f} icon {row.get('icon')}.png is missing")
+    # 19 Nov (ui's passives row, one source rule): a card's standing properties are {"icon", "line"} pairs on the row; the icon must exist
+    # and the line must be short enough for one card line.
+    for bname, b in list(rows.items()) + list(buildings["walls"].items()):
+        for p in (b.get("passives") or []) if isinstance(b, dict) else []:
+            line = str(p.get("line", "")).strip()
+            if not line or len(line) > 60:
+                errors.append(f"{bname}: passive line must be 1 to 60 characters, got {line!r}")
+            if not os.path.exists(os.path.join(icons, str(p.get("icon", "")) + ".png")):
+                errors.append(f"{bname}: passive icon {p.get('icon')}.png is missing")
 
     all_rows = dict(rows)
     all_rows.update(buildings["walls"])

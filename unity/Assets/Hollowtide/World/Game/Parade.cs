@@ -472,7 +472,8 @@ namespace Hollowtide.World
                 Send(new SetSpeed { speed = 1 }, "run");
                 Send(new DebugKillAllEnemies(), "clear");
                 yield return new WaitForSeconds(0.6f);
-                Spawn(kind, home.x + 6f, home.y + 10f, 1, 1f);
+                // 12:55 run: the bat (35 life) was gone in 1.2 s, most likely the hero's own shots at 12 m: spawned out of his reach now.
+                Spawn(kind, home.x + 8f, home.y + 24f, 1, 1f);
                 yield return new WaitForSeconds(1.2f);
                 Send(new SetSpeed { speed = 0 }, "pause");   // it stands still while it is clicked
                 yield return new WaitForSeconds(0.2f);

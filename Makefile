@@ -288,6 +288,20 @@ FOLDER ?=
 sieve:
 	$(DOTNET) run -c Release --project tools/headless -- sieve $(FOLDER)
 
+# Code health, before every commit (19 Nov, shift-audit; no Unity, no dotnet, about 15 s). Prints one line when all is well, else one
+# line per problem, 12 at most: a structure count that ROSE (kind names typed in code, copied blocks, hard functions: these only go down),
+# or the record of special cases changed. Rules and the list of counts: docs/tools/architecture/target_suite.py.
+health:
+	@python3 -I docs/tools/architecture/health.py
+
+# The same, then the safety net tests with coverage (dotnet, heavy: the quiet gate first, never while a Unity build runs).
+health-full: quiet
+	@caffeinate -i python3 -I docs/tools/architecture/health.py --full
+
+# The details behind a short health report: every count with its top files.
+health-why:
+	@python3 -I docs/tools/architecture/target_suite.py --tools --why
+
 # Commits since SINCE that touched more than one owner's folders (CONTRACT.md section 1); run before a push.
 SINCE ?= 2026-11-03
 owner-check:

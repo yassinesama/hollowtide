@@ -173,6 +173,7 @@ namespace Hollowtide.UI
         {
             if (Row == null) return;
             if (Row.mode == PlaceMode.Stamp) { TurnStamp(); return; }
+            if (Row.mode == PlaceMode.Trap) { TrapFacingSet = ((TrapFacingSet >= 0 ? TrapFacingSet : TrapFacingShown) + 1) % 4; return; }   // clockwise from what shows
             if (Row.mode == PlaceMode.Belt && !linePending && !(ConfirmMode && Dragging)) Rotation = (Rotation + 90) % 360;
             else if (Row.mode == PlaceMode.Belt || Row.mode == PlaceMode.Wall)
             {
@@ -696,6 +697,9 @@ namespace Hollowtide.UI
         // a longer one comes back too_long and the ghost turns red with its words.
         public const int TrapMaxTiles = 64;
         Vector2 trapPressed;
+        // The way he set with R (-1: not yet, the default away from the base applies), and the way the ghost shows now.
+        public int TrapFacingSet { get; private set; } = -1;
+        public int TrapFacingShown { get; private set; }
         readonly List<string> skipWords = new List<string>();
         readonly List<Vector2> trapTiles = new List<Vector2>();
 
@@ -708,7 +712,10 @@ namespace Hollowtide.UI
             foreach (var (x, y) in RowPlan.Spots(first.x, first.y, last.x, last.y, Tile, TrapMaxTiles)) trapTiles.Add(new Vector2(x, y));
             // Away from the base square to the row by default (sim TrapFacingAway); R turns it a quarter from there.
             var hf = game.State.hearthfire.pos;
-            int facing = (SideMath.TrapAway(trapTiles[0].x, trapTiles[0].y, trapTiles[trapTiles.Count - 1].x, trapTiles[trapTiles.Count - 1].y, hf.x, hf.y) + SideMath.FromRotation(Rotation)) % 4;
+            // Once he has turned it with R, his way is kept for the whole drag and the next traps, whatever the row's direction
+            // (18 Nov evening, Yassine: it changed by itself on a long drag); only before any R does the default apply.
+            int facing = TrapFacingSet >= 0 ? TrapFacingSet : SideMath.TrapAway(trapTiles[0].x, trapTiles[0].y, trapTiles[trapTiles.Count - 1].x, trapTiles[trapTiles.Count - 1].y, hf.x, hf.y);
+            TrapFacingShown = facing;
             var cmd = new PlaceTrap { kind = Row.kind, from = trapTiles[0], to = trapTiles[trapTiles.Count - 1], facing = facing };
             var check = Ask(game, cmd, out bool sure);
             var col = SpotColor(sure, check.ok);

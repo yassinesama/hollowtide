@@ -2300,6 +2300,35 @@ namespace Hollowtide.UI.Test
                 if (doorWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), doorWrong.ToString());
             }
 
+            // 8p. A trap's way set with R holds (18 Nov evening, Yassine: it changed by itself on a long drag): R twice over a tile,
+            // drag 6 tiles east, the PlaceTrap sent must face the way the ghost showed before the drag.
+            {
+                var trapWrong = new System.Text.StringBuilder();
+                float tt = PlacementTool.Tile;
+                var start = PlacementTool.SnapPoint(game.State.hearthfire.pos + new Vector2(-10 * tt, -12 * tt));
+                ui.PickTool("stake_trap");
+                if (ui.Placement.Row == null || ui.Placement.Row.mode != PlaceMode.Trap) trapWrong.Append("ui-08p trap facing: no stake trap tool\n");
+                else
+                {
+                    Mouse(start); yield return Frames(2);
+                    ui.Placement.Rotate(); yield return Frames(1);
+                    ui.Placement.Rotate(); yield return Frames(2);
+                    int shownBefore = ui.Placement.TrapFacingShown;
+                    int sentFrom = game.Sent.Count;
+                    Mouse(start, down: true, held: true); yield return Frames(1);
+                    for (int i = 1; i <= 6; i++) { Mouse(start + new Vector2(i * tt, 0), held: true); yield return null; }
+                    int shownEnd = ui.Placement.TrapFacingShown;
+                    Mouse(start + new Vector2(6 * tt, 0), up: true); yield return Frames(3);
+                    PlaceTrap sentTrap = null;
+                    for (int i = sentFrom; i < game.Sent.Count; i++) if (game.Sent[i] is PlaceTrap ptr) sentTrap = ptr;
+                    Debug.Log("ui check: trap facing shown " + shownBefore + " before the drag, " + shownEnd + " at its end, sent " + (sentTrap != null ? sentTrap.facing.ToString() : "nothing"));
+                    if (sentTrap == null) trapWrong.Append("ui-08p trap facing: the drag sent no PlaceTrap\n");
+                    else if (sentTrap.facing != shownBefore || shownEnd != shownBefore) trapWrong.Append("ui-08p trap facing: shown " + shownBefore + " before the drag, " + shownEnd + " at its end, sent " + sentTrap.facing + "\n");
+                }
+                ui.Placement.Cancel(); ui.ScriptedInput = null;
+                if (trapWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), trapWrong.ToString());
+            }
+
             // 8o. R restores (18 Nov evening, Yassine: the button worked, the key did nothing): a hurt wall selected alone, then a
             // box of walls, R pressed the way a real key is read, a RepairWall must go out.
             {

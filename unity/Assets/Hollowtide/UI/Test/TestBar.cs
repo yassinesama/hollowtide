@@ -28,6 +28,7 @@ namespace Hollowtide.UI.Test
             E("catapult", "Catapult", "towers", "tower", 2, 2, 35), E("tesla_tower", "Lightning tower", "towers", "tower", 4, 2, 30),
             E("barracks", "Barracks", "towers", "barracks", 3, 2, 50),
             E("palisade", "Wooden wall", "walls", null, 1, 0, 2, null, true), E("gate", "Gate", "walls", null, 1, 0, 10, null, true, true),
+            E("stake_trap", "Stake trap", "walls", "trap", 1, 0, 8, "trap"),   // 18 Nov evening: the trap facing check (8p)
             E("stone", "Stone wall", "walls", null, 2, 0, 3, null, true), E("gate_stone", "Stone gate", "hidden", null, 2, 0, 5, null, true, true),
         };
     }

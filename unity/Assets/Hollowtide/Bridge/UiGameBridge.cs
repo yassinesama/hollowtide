@@ -1490,6 +1490,39 @@ namespace Hollowtide.Bridge
                 if (State.doors.Count != dc.DoorCount) { State.doors.Clear(); for (int d = 0; d < dc.DoorCount; d++) State.doors.Add(new UiDoor()); }
                 for (int d = 0; d < dc.DoorCount; d++) { State.doors[d].pos = new Vector2(dc.DoorX[d], dc.DoorY[d]); State.doors[d].side = dc.DoorSide[d]; State.doors[d].building = dc.DoorBuilding[d]; }
             }
+            // 18 Nov (ui 12010e84): the laid trap rows, for their facing arrows while a trap is in hand. Facing and turning wait on sim's
+            // trap facing (-1 and false until then).
+            if (runner.Cur != null && State.traps != null)
+            {
+                var tc = runner.Cur;
+                var trapKinds = runner.Sim is RealSim rsT ? rsT.Sim.Content.Tables.Traps : null;
+                while (State.traps.Count > tc.TrapCount) State.traps.RemoveAt(State.traps.Count - 1);
+                while (State.traps.Count < tc.TrapCount) State.traps.Add(new UiTrap());
+                for (int i = 0; i < tc.TrapCount; i++)
+                {
+                    var tr = State.traps[i]; int k = tc.TrapKind[i];
+                    tr.id = tc.TrapId[i];
+                    tr.kind = trapKinds != null && k >= 0 && k < trapKinds.Count ? trapKinds[k].Name : null;
+                    tr.from = new Vector2(tc.TrapFromX[i], tc.TrapFromY[i]); tr.to = new Vector2(tc.TrapToX[i], tc.TrapToY[i]);
+                    tr.charges = tc.TrapCharges[i]; tr.maxCharges = tc.TrapChargesMax[i];
+                    tr.facing = tc.TrapFacing[i]; tr.canTurn = false;   // sim e56ecf30; no turn command yet
+                }
+            }
+            // 18 Nov (sim 7783134f, ui 4c0df269): the wall ruins, clickable to restore or take away.
+            if (runner.Cur != null && State.wallRuins != null)
+            {
+                var rc = runner.Cur;
+                while (State.wallRuins.Count > rc.RuinCount) State.wallRuins.RemoveAt(State.wallRuins.Count - 1);
+                while (State.wallRuins.Count < rc.RuinCount) State.wallRuins.Add(new UiWallRuin());
+                var ruinKinds = runner.Sim.WallNames;
+                for (int i = 0; i < rc.RuinCount; i++)
+                {
+                    var wr = State.wallRuins[i]; int k = rc.RuinKind[i];
+                    wr.id = rc.RuinId[i];
+                    wr.kind = ruinKinds != null && k >= 0 && k < ruinKinds.Count ? ruinKinds[k] : null;
+                    wr.from = new Vector2(rc.RuinFromX[i], rc.RuinFromY[i]); wr.to = new Vector2(rc.RuinToX[i], rc.RuinToY[i]);
+                }
+            }
             // 18 Nov (sim 1936d193): advice the sim fired this frame (AdviceFired), the last one shown.
             foreach (var ev in runner.Events)
             {
@@ -1717,6 +1750,7 @@ namespace Hollowtide.Bridge
             {
                 var rift = st.rifts[r];
                 rift.open = s.RiftOpen[r] && !s.RiftDormant[r]; rift.visible = s.RiftVisible[r];   // ui 3c899471: a sleeping rift draws dim on the minimap
+                rift.side = r < s.RiftSide.Length ? s.RiftSide[r] : -1;   // sim e56ecf30: the side it attacks (0 n, 1 e, 2 s, 3 w, -1 unknown)
                 rift.nextWave.Clear();
                 foreach (var (enemy, count) in s.RiftWave[r]) rift.nextWave.Add(new UiWaveEntry { enemyKind = Name(sim.EnemyNames, enemy), count = count });
                 if (!rift.open) closed++;
@@ -1793,6 +1827,7 @@ namespace Hollowtide.Bridge
                 w.kind = Name(wallNames, s.WallKind[i]);
                 Site(w.id, out w.rising, out w.buildProgress, out w.takeDownProgress);
                 w.maxHp = s.WallMaxHp[i]; w.hp = s.WallHp01[i] * s.WallMaxHp[i];
+                WallStep(s.WallKind[i], out w.level, out w.maxLevel);   // ui da9b9778: "Level 2 of 4"
                 if (w.kind != null) FillRepair(w);
             }
             st.stats.Clear(); foreach (var kv in s.Stats) st.stats[kv.Key] = kv.Value;
@@ -1917,6 +1952,29 @@ namespace Hollowtide.Bridge
         }
 
         // How a wall kind mends.
+        // A wall kind's step on its upgradeTo chain (sim rules 40 and 41: wooden 1, plank 2, stone 3, ironbound 4; the gates the same):
+        // 1 plus the kinds that step up to it, and the chain's length. 0 and 0 when the tables are not there.
+        int[] wallLevel, wallMaxLevel;
+        void WallStep(int kind, out int level, out int maxLevel)
+        {
+            level = maxLevel = 0;
+            if (wallLevel == null)
+            {
+                if (!(runner.Sim is RealSim rs)) return;
+                var walls = rs.Sim.Content.Tables.Walls;
+                wallLevel = new int[walls.Count]; wallMaxLevel = new int[walls.Count];
+                for (int k = 0; k < walls.Count; k++)
+                {
+                    int back = 0, cur = k;
+                    for (int guard = 0; guard < 16; guard++) { int prev = -1; for (int j = 0; j < walls.Count; j++) if (walls[j].UpgradeTo == cur) { prev = j; break; } if (prev < 0) break; back++; cur = prev; }
+                    int ahead = 0; cur = k;
+                    for (int guard = 0; guard < 16 && walls[cur].UpgradeTo >= 0; guard++) { cur = walls[cur].UpgradeTo; ahead++; }
+                    wallLevel[k] = back + 1; wallMaxLevel[k] = back + 1 + ahead;
+                }
+            }
+            if (kind >= 0 && kind < wallLevel.Length) { level = wallLevel[kind]; maxLevel = wallMaxLevel[kind]; }
+        }
+
         void FillRepair(UiWall wall)
         {
             var tables = SimTables;

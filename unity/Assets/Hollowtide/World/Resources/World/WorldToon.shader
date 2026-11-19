@@ -20,6 +20,10 @@ Shader "Hollowtide/WorldToon"
         _StencilRef ("Terrain stencil", Float) = 0
         // 1 on moving bodies (hero, units, enemies): a cool rim light so they stand out from the ground, stronger at night (11 Nov).
         _Rim ("Rim light", Float) = 0
+        // 18 Nov (design, Yassine could not see behind the main base): above this world height the body turns see through, a sparse
+        // dotted ghost of itself, by _SeeThrough (0 solid, 1 fully faded). Set per renderer (SeeThrough.cs), off by default.
+        _CutAbove ("See through above (world y)", Float) = 100000
+        _SeeThrough ("See through amount", Float) = 0
     }
 
     SubShader
@@ -37,6 +41,8 @@ Shader "Hollowtide/WorldToon"
             float _NoSnow;
             float _SnowPatch;
             float _Rim;
+            float _CutAbove;
+            float _SeeThrough;
         CBUFFER_END
         half4 _HollowtideAmbient;
         // Winter (design, 10 Nov): 0 to 1, set by the world's light code as the season turns. Faces that look up
@@ -48,6 +54,15 @@ Shader "Hollowtide/WorldToon"
         // 0 by day, 1 at full night (WorldGame's light code).
         float _HollowtideNight;
         #include "LookView.hlsl"
+        // The see through cut: above _CutAbove, keep only a sparse 4 x 4 screen pattern of the pixels (more gone as _SeeThrough rises).
+        void SeeThroughClip(float worldY, float4 positionCS)
+        {
+            if (_SeeThrough <= 0.001 || worldY < _CutAbove) return;
+            uint2 p = uint2(positionCS.xy) & 3;
+            const float bayer[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+            float keep = 1.0 - 0.94 * _SeeThrough;   // 18 Nov pass: to a faint ghost (1 pixel in 16 kept), its outline kept
+            if ((bayer[p.y * 4 + p.x] + 0.5) / 16.0 > keep) discard;
+        }
         ENDHLSL
 
         Pass
@@ -97,6 +112,7 @@ Shader "Hollowtide/WorldToon"
 
             half4 frag (Varyings i) : SV_Target
             {
+                SeeThroughClip(i.positionWS.y, i.positionCS);
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor;
                 float3 nrm = normalize(i.normalWS);
                 // Snow (10 Nov, after the first winter picture blew out flat white): an off white with a blue-grey
@@ -166,7 +182,7 @@ Shader "Hollowtide/WorldToon"
             #pragma multi_compile_instancing
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; };
+            struct Varyings { float4 positionCS : SV_POSITION; float worldY : TEXCOORD0; };
 
             Varyings vert (Attributes i)
             {
@@ -179,10 +195,11 @@ Shader "Hollowtide/WorldToon"
                 if (len > 0.00001 && _OutlineWidth > 0)
                     clip.xy += (dir / len) * _OutlineWidth * 2.0 / _ScreenParams.xy * clip.w;
                 o.positionCS = clip;
+                o.worldY = TransformObjectToWorld(i.positionOS.xyz).y;
                 return o;
             }
 
-            half4 frag (Varyings i) : SV_Target { if (LookOutlineHidden()) discard; return _OutlineColor; }
+            half4 frag (Varyings i) : SV_Target { if (LookOutlineHidden()) discard; SeeThroughClip(i.worldY, i.positionCS); return _OutlineColor; }
             ENDHLSL
         }
 

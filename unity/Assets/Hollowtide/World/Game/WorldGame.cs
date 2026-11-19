@@ -177,6 +177,12 @@ namespace Hollowtide.World
         int leavesTinted = -1;
 
         byte sunPhase = 255; float sunPhaseLen = 1f;
+        // 18 Nov (see through base): where the selected thing stands, in map metres, for the tall base to turn see through when it
+        // hides it. Filled by ui (or a parade scene); null when nothing is selected.
+        public static System.Func<Vector2?> SelectedAt;
+        public int WallsHurtShown => walls != null ? walls.WallsHurtShown : 0;   // feel's wall states (the oxcharge scene)
+        public int WallRuinsShown => walls != null ? walls.RuinsShown : 0;
+        public bool BaseSeenThrough => hearth != null && hearth.SeenThrough;
         public float SunHeight { get; private set; }   // the looks scene's sun pictures read where it stands
         public float SunAround { get; private set; }
         static readonly Color GrassSummer = new Color(0.3f, 0.54f, 0.26f);   // 18 Nov: a truer, calmer mid green so buildings sit on it (was 0.3, 0.5, 0.2; 0.36, 0.6, 0.24 read lime)
@@ -237,7 +243,7 @@ namespace Hollowtide.World
             // ui keeps one mark per enemy every 0.8 s). The sim's "resisted" Hit flag will call it with immune false when it lands.
             if (Shrugged != null)
                 foreach (var e in runner.Events)
-                    if (e.Type == EventTypes.Bounced) { try { Shrugged(e.Id, new Vector2(e.X, e.Y), true); } catch (System.Exception ex) { StepFailed(Steps - 1, ex); } }
+                    if (e.Type == EventTypes.Bounced && Time.unscaledTime - lastShrugWord >= 1f) { lastShrugWord = Time.unscaledTime; try { Shrugged(e.Id, new Vector2(e.X, e.Y), true); } catch (System.Exception ex) { StepFailed(Steps - 1, ex); } }
             PerfLog.InstancesDrawn = InstancedBatch.DrawnLastFrame;
             if (Time.frameCount % 600 == 0) Debug.Log($"WorldGame: {cur.BeltItemCount} belt items, {cur.ProjectileCount} projectiles, hero stack {cur.HeroStackCount}, instances drawn last frame {InstancedBatch.DrawnLastFrame}");
             InstancedBatch.DrawnLastFrame = 0;
@@ -660,14 +666,16 @@ namespace Hollowtide.World
             // Oak: one palisade piece per tile, its model (PalisadeMade long) stretched along the line to the
             // tile. The gate is one model per gate, made GateMade long, stretched to the sim's gate.
             float tile = RenderSnapshot.TileSize;
-            if (Oak.Has("palisade")) walls.Looks["palisade"] = new WallRenderer.Look { Piece = r => { var g = Oak.Make(r, "palisade"); g.transform.localScale = new Vector3(1f, 1f, tile / PalisadeMade); return g; }, PieceLength = tile, Exact = true };
+            if (Oak.Has("palisade")) walls.Looks["palisade"] = new WallRenderer.Look { Piece = r => { var g = Oak.Make(r, "palisade"); g.transform.localScale = new Vector3(1f, 1f, tile / PalisadeMade); return g; }, PieceLength = tile, Exact = true, File = "palisade" };
             if (Oak.Has("gate")) walls.Looks["gate"] = new WallRenderer.Look { Piece = r => { var g = Oak.Make(r, "gate"); g.transform.localScale = new Vector3(1f, 1f, GateLength / GateMade); return g; }, PieceLength = GateLength, Exact = true };
             // Each wall kind by the sim's kind (stone picks, 8 Nov): content's wall_plank and wall_stone (made a tile
             // long, like the palisade) and gate_plank and gate_stone (made GateMade long, like the oak gate). Until a
             // file exists: the plank fence and the hex stone wall above, and the oak gate for every gate.
             if (Oak.Has("wall_plank")) walls.Looks["plank"] = OakWall("wall_plank", PalisadeMade, tile);
             if (Oak.Has("wall_stone")) walls.Looks["stone"] = OakWall("wall_stone", PalisadeMade, tile);
-            foreach (var g in new[] { "gate_plank", "gate_stone" })
+            // feel ca479056: the reinforced wall (base level 3, stone with iron), for the sim kind "reinforced" when it is named.
+            if (Oak.Has("wall_reinforced")) walls.Looks["reinforced"] = OakWall("wall_reinforced", PalisadeMade, tile);
+            foreach (var g in new[] { "gate_plank", "gate_stone", "gate_reinforced" })
                 if (Oak.Has(g)) walls.Looks[g] = OakWall(g, GateMade, GateLength);
                 else if (walls.Looks.TryGetValue("gate", out var oakGate)) walls.Looks[g] = oakGate;
 
@@ -910,6 +918,13 @@ namespace Hollowtide.World
             return false;
         }
         ModelStamp deadTreeStamp;
+        ModelStamp feelPine, feelPineLit, feelStump;
+        float leafNowP; bool leafNowAutumn, leafNowWinter;
+        LeafyStamp leafyLit;
+        // A gatherable tree is a pine (feel's conifer) or leafy: content's "tree" per node when the map carries it (to come), else
+        // one in three from the node id, the same every run.
+        public static bool IsPine(int simId) => pineBySim.TryGetValue(simId, out var pine) ? pine : (simId * 2654435761u) % 3 == 0;
+        static readonly Dictionary<int, bool> pineBySim = new Dictionary<int, bool>();
 
         void DecorateNode(NodeView n, Transform root)
         {
@@ -918,6 +933,7 @@ namespace Hollowtide.World
             float scale = n.Purity <= 0.5f ? 0.85f : n.Purity >= 2f ? 1.2f : 1f;
             float spread = Mathf.Min(0.95f * scale, n.Radius * 0.4f);
             if (n.SimId != 0) nodeIndex[n.SimId] = nodeLooks.Count;
+            if (woods && n.SimId != 0 && runner.Sim is RealSim rsP && rsP.PineNodeIds != null) pineBySim[n.SimId] = n.Id != null && rsP.PineNodeIds.Contains(n.Id);   // content's "tree"
             if (woods)
             {
                 // One big tree per node, drawn instanced in ShowNodes (thousands on the wooded maps):
@@ -1494,6 +1510,21 @@ namespace Hollowtide.World
             bool leafAutumn = seasonName.Equals("autumn", System.StringComparison.OrdinalIgnoreCase) || seasonName.Equals("fall", System.StringComparison.OrdinalIgnoreCase);
             float leafP = Mathf.Clamp01(SeasonProgressShown >= 0f ? SeasonProgressShown : s.SeasonProgress);
             if (leafyOn) leafy.Clear();
+            CutTrees.LeafNow ??= () => (leafNowP, leafNowAutumn, leafNowWinter);   // feel 07be6262: a felled leafy top in the same colours
+            leafNowP = leafP; leafNowAutumn = leafAutumn; leafNowWinter = s.Winter;
+            bool feelTrees = leafyOn && Oak.Has("tree_conifer") && Oak.Has("tree_stump");
+            if (feelTrees)
+            {
+                var pal = Oak.Picture("oak_palette");
+                feelPine ??= new ModelStamp("tree_conifer", pal, Color.white, 3.8f, true);
+                feelPineLit ??= new ModelStamp("tree_conifer", pal, Color.white, 3.8f, true);
+                feelStump ??= new ModelStamp("tree_stump", pal, Color.white, 0.6f, true);
+                leafyLit ??= new LeafyStamp(3.4f);
+                feelPine.Clear(); feelPineLit.Clear(); feelStump.Clear(); leafyLit.Clear();
+                float pulseF = 0.5f - 0.5f * Mathf.Cos(Time.unscaledTime * Mathf.PI * 2f);
+                float k = Mathf.Lerp(1f, BlinkBright, pulseF);
+                feelPineLit.Tint(Color.white * k); leafyLit.Brighten(k);
+            }
             // Trees a held lumber camp would reach blink slowly, about once a second (12 Nov, Yassine after guided-wood: the
             // one small gold square was lost among the trees). The same trees drawn by a second set of stamps whose colour
             // pulses brighter; trees out of reach are drawn as always, nothing on them.
@@ -1541,6 +1572,18 @@ namespace Hollowtide.World
                         deadTreeStamp ??= new ModelStamp("prop_dead_tree", Oak.Picture("oak_palette"), Color.white, 3.2f, true);
                         deadTreeStamp.Add(Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale));
                     }
+                    else if (feelTrees)
+                    {
+                        // 18 Nov (design, Yassine: "I still see old trees only"): every gatherable tree from feel's set. Leafy (three
+                        // shapes, turning with the seasons) or feel's conifer, by content's "tree" per node when the map carries it, else
+                        // from the node id, about two leafy for one pine. Smaller as it is cut; a stump when spent.
+                        bool lit = blink && want > 0 && Hollowtide.Bridge.WorkReach.Reaches(look.Pos.x, look.Pos.z, s.NodeRadius[look.Row]);
+                        if (lit) TreesBlinking++;
+                        var at = Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale * (want == 3 ? 1f : want == 2 ? 0.78f : want == 1 ? 0.55f : 1f));
+                        if (want == 0) feelStump.Add(at);
+                        else if (IsPine(look.SimId)) (lit ? feelPineLit : feelPine).Add(at);
+                        else (lit ? leafyLit : leafy).Add(at, look.SimId, leafP, leafAutumn, s.Winter);
+                    }
                     else if (blink && want > 0 && Hollowtide.Bridge.WorkReach.Reaches(look.Pos.x, look.Pos.z, s.NodeRadius[look.Row]))
                     {
                         litStamps[3 - want].Add(Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale));
@@ -1559,6 +1602,7 @@ namespace Hollowtide.World
             }
             foreach (var st in treeStamps) st.Draw();
             if (leafyOn) leafy.Draw();
+            if (feelTrees) { feelPine.Draw(); feelPineLit.Draw(); feelStump.Draw(); leafyLit.Draw(); }
             if (blink) foreach (var st in litStamps) st.Draw();
             if (deadTreeStamp != null) { deadTreeStamp.Draw(); deadTreeStamp.Clear(); }
             foreach (var st in boulderStamps.Values) { st.Draw(); st.Clear(); }
@@ -1603,14 +1647,38 @@ namespace Hollowtide.World
 
         // An oak item: made at belt size, standing on y 0, long along z. Arrows and pots take the item's
         // colour (their head and feathers, their glaze); the rest keep the palette's own. Null when missing.
+        // 18 Nov (Yassine in winter: "cannot tell what they are"): items on belts, in piles and on the hero never take snow.
+        static readonly Dictionary<Color, Material> itemMats = new Dictionary<Color, Material>();
+        static Material ItemMaterial(Color tint)
+        {
+            if (itemMats.TryGetValue(tint, out var m) && m != null) return m;
+            m = new Material(Oak.Palette(tint)) { name = "item " + tint, enableInstancing = true };
+            m.SetFloat("_NoSnow", 1f);
+            itemMats[tint] = m;
+            return m;
+        }
+        static Material NoSnowItem(Material m) { if (m != null && m.HasProperty("_NoSnow")) m.SetFloat("_NoSnow", 1f); return m; }
+
         static BeltRenderer.ItemLook? OakItem(string name, Color c)
         {
+            // 18 Nov (design): arrows ride as a tied packet lying flat, feel's item_<name>_bundle when it is in the art table.
             string file = "item_" + name;
-            var mesh = Oak.Mesh(file, file);
+            var bundle = Oak.Mesh(file + "_bundle", file + "_bundle");   // arrow_bundle finds feel's sheaf (item_arrow_bundle_bundle) first
+            var mesh = bundle ?? Oak.Mesh(file, file);
             if (mesh == null) return null;
-            bool tint = name.Contains("arrow") || name.EndsWith("_pot");
+            // feel 6cd78955: a packet carries its own colours (the three arrow kinds told apart): drawn with the plain palette, no tint.
+            bool tint = bundle == null && (name.Contains("arrow") || name.EndsWith("_pot"));
             var b = mesh.bounds;
-            return new BeltRenderer.ItemLook { Mesh = mesh, Material = Oak.Palette(tint ? c : Color.white), Scale = Vector3.one, Size = b.size, Lift = -b.min.y, Turn = Quaternion.identity };
+            var look = new BeltRenderer.ItemLook { Mesh = mesh, Material = ItemMaterial(tint ? c : Color.white), Scale = Vector3.one, Size = b.size, Lift = -b.min.y, Turn = Quaternion.identity };
+            // An arrow made standing up (taller than it is long) is laid flat along the belt (Yassine liked them lying down): turned a
+            // quarter about x, its old z is its new height.
+            if (name.Contains("arrow") && b.size.y > Mathf.Max(b.size.x, b.size.z))
+            {
+                look.Turn = Quaternion.Euler(90f, 0f, 0f);
+                look.Size = new Vector3(b.size.x, b.size.z, b.size.y);
+                look.Lift = b.max.z;
+            }
+            return look;
         }
 
         // A fork or merge's middle square without its arms: ShowSplitters lays an arm on each side that meets something.
@@ -1659,7 +1727,11 @@ namespace Hollowtide.World
                 gateLift.TryGetValue(bar, out float lift);
                 lift = Mathf.MoveTowards(lift, open ? 1f : 0f, dt * 3f);
                 gateLift[bar] = lift;
-                bar.localRotation = rest * Quaternion.AngleAxis(-80f * lift * lift * (3f - 2f * lift), Vector3.right);
+                float eased = lift * lift * (3f - 2f * lift);
+                bar.localRotation = rest * Quaternion.AngleAxis(-80f * eased, Vector3.right);
+                // feel d7aaf6fe: the two leaves swing with the bar, door_a +90 about y, door_b -90, both opening toward +x.
+                if (walls.GateDoors.TryGetValue(bar, out var leaves))
+                    foreach (var (door, restD, turn) in leaves) if (door != null) door.localRotation = restD * Quaternion.AngleAxis(turn * eased, Vector3.up);
 
                 bool Close(float x, float y) { float dx = x - at.x, dy = y - at.z; return dx * dx + dy * dy < Near; }
             }
@@ -1678,7 +1750,7 @@ namespace Hollowtide.World
                 : name.EndsWith("_pot") ? ModelItem("World/Hex/barrel", c, null, 0.36f)
                 : (BeltRenderer.ItemLook?)null;
             if (model.HasValue) return model.Value;
-            var look = new BeltRenderer.ItemLook { Material = WorldKit.Toon(c, null, 2.5f), Turn = Quaternion.identity };
+            var look = new BeltRenderer.ItemLook { Material = NoSnowItem(WorldKit.Toon(c, null, 2.5f)), Turn = Quaternion.identity };
             if (name == "plank") { look.Mesh = WorldKit.Primitive(PrimitiveType.Cube); look.Scale = new Vector3(0.24f, 0.07f, 0.66f); look.Lift = 0.035f; }
             else if (name == "block") { look.Mesh = WorldKit.Primitive(PrimitiveType.Cube); look.Scale = new Vector3(0.34f, 0.24f, 0.34f); look.Lift = 0.12f; }
             else if (name.Contains("arrow")) { look.Mesh = WorldKit.Primitive(PrimitiveType.Cube); look.Scale = new Vector3(0.28f, 0.16f, 0.62f); look.Lift = 0.08f; }
@@ -1700,7 +1772,7 @@ namespace Hollowtide.World
             if (mesh == null) { Debug.LogWarning("item look: no mesh in " + path); return null; }
             var b = mesh.bounds;
             float scale = size / Mathf.Max(0.001f, Mathf.Max(b.size.x, b.size.z));
-            return new BeltRenderer.ItemLook { Mesh = mesh, Material = WorldKit.Toon(tint, tex, 2.5f), Scale = Vector3.one * scale, Size = b.size * scale, Lift = -b.min.y * scale, Turn = Quaternion.identity };
+            return new BeltRenderer.ItemLook { Mesh = mesh, Material = NoSnowItem(WorldKit.Toon(tint, tex, 2.5f)), Scale = Vector3.one * scale, Size = b.size * scale, Lift = -b.min.y * scale, Turn = Quaternion.identity };
         }
 
         // The crossbow in a baked archer's right hand (12 Nov, first bake pictures: the crowd had none). A live archer gets it from
@@ -1889,7 +1961,7 @@ namespace Hollowtide.World
         static WallRenderer.Look OakWall(string file, float made, float length) => new WallRenderer.Look
         {
             Piece = r => { var g = Oak.Make(r, file); g.transform.localScale = new Vector3(1f, 1f, length / made); return g; },
-            PieceLength = length, Exact = true,
+            PieceLength = length, Exact = true, File = file,
         };
 
         static readonly Color WoodTint = new Color(0.82f, 0.6f, 0.4f);
@@ -2005,6 +2077,26 @@ namespace Hollowtide.World
         }
 
         // Day, dusk, night and winter: sun colour and angle, ambient, sky and grass, eased over time.
+        // 18 Nov (Yassine: "a circle" of shadow that follows the camera, only with a low sun): the shadow range is a 30 m ball round
+        // the camera, and past it nothing casts. With a low sun the long shadows stop dead on that ball's edge, an arc that travels
+        // with the view. The range now reaches past the far edge of the screen (the camera's distance and a margin), a low sun's
+        // shadows a little softer. The look panel's chosen reach stays the floor. AutoShadowReach off: the old fixed 30 m (pictures).
+        public static bool AutoShadowReach = true;
+        float shadowFloor = -1f, shadowSet = -1f;
+        public float ShadowReachNow { get; private set; }
+        void ShadowReach(float sunUp)
+        {
+            var urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
+            if (urp == null) return;
+            if (shadowFloor < 0f || !Mathf.Approximately(urp.shadowDistance, shadowSet)) shadowFloor = urp.shadowDistance;   // first look, or the look panel moved it
+            float want = shadowFloor;
+            // In 10 m steps, so zooming does not resize the shadow map every frame (that shimmers too).
+            if (AutoShadowReach && rig != null) want = Mathf.Clamp(Mathf.Max(shadowFloor, Mathf.Ceil((rig.Distance * 1.8f + 20f) / 10f) * 10f), shadowFloor, 120f);
+            if (!Mathf.Approximately(want, urp.shadowDistance)) urp.shadowDistance = want;
+            shadowSet = urp.shadowDistance; ShadowReachNow = shadowSet;
+            sun.shadowStrength = AutoShadowReach ? Mathf.Lerp(0.7f, 1f, Mathf.InverseLerp(14f, 35f, sunUp)) : 1f;
+        }
+
         void Light(RenderSnapshot s)
         {
             float dt = Time.deltaTime;
@@ -2039,10 +2131,17 @@ namespace Hollowtide.World
             if (s.Phase == 0) { sunUp = Mathf.Lerp(16f, 58f, Mathf.Sin(through * Mathf.PI) * 0.85f + 0.15f * through); sunAround = Mathf.Lerp(-60f, 70f, through); warm = Color.Lerp(new Color(1f, 0.72f, 0.5f), Color.white, Mathf.Clamp01(through * 6f)); }
             else if (s.Phase == 1) { sunUp = Mathf.Lerp(26f, 14f, through); sunAround = Mathf.Lerp(70f, 95f, through); warm = Color.Lerp(new Color(1f, 0.78f, 0.55f), new Color(1f, 0.55f, 0.32f), through); }
             else { sunUp = 40f; sunAround = 160f; warm = Color.white; }
-            var sunWant = Quaternion.Euler(sunUp, sunAround, 0f);
-            sun.transform.rotation = Quaternion.Slerp(sun.transform.rotation, sunWant, 1f - Mathf.Exp(-3f * dt));
+            // 18 Nov (Yassine: mountain and tower shadows tremble as the sun moves): a sun turning a hair every frame makes the shadow map
+            // shimmer. Its angles now move in 0.25 degree steps, each step taken at once (a shadow shifts by a few centimetres, not seen as a
+            // jump), so between steps the light and its shadows are perfectly still, at any game speed. Only a big change (night falling,
+            // a phase jump) still eases over.
+            const float SunStep = 0.25f;
+            var sunWant = Quaternion.Euler(Mathf.Round(sunUp / SunStep) * SunStep, Mathf.Round(sunAround / SunStep) * SunStep, 0f);
+            if (Quaternion.Angle(sun.transform.rotation, sunWant) > 3f) sun.transform.rotation = Quaternion.RotateTowards(sun.transform.rotation, sunWant, 40f * dt);
+            else if (sun.transform.rotation != sunWant) sun.transform.rotation = sunWant;
             if (s.Phase != 2) sun.color = sunCol * warm;
             SunHeight = sunUp; SunAround = sunAround;
+            ShadowReach(sunUp);
             // 11 Nov (Yassine after night 6: "I couldn't follow what was happening"): the night ambient lifted so a big base
             // stays readable, still blue and cool (was 0.17, 0.21, 0.40).
             var amb = Color.Lerp(new Color(0.27f, 0.32f, 0.52f), new Color(0.36f, 0.4f, 0.47f), dayness);
@@ -2269,9 +2368,16 @@ namespace Hollowtide.World
             // hearthfire_fire; the flame cones flicker. Bay order (feel): north k west to east, east north to south, south east to west,
             // west south to north, k 0 to 5 at -2.5 to 2.5 m.
             sealed class Bay { public Transform Wall, Frame, Tread, Door; public float Open; public Vector3 DoorRest; }
-            // feel's redo (18 Nov): the door slides straight up along its local y, open at +DoorLift (into the wall above).
-            public const float DoorLift = 2.1f;
+            // The door slides along its local y, open at DoorLift.
+            // Round 4 (feel 7db47887, 18 Nov): the foot is 2.5 m with no room above a doorway, so the door slides DOWN into a slot under
+            // the sill: closed 0, open -2.1.
+            public const float DoorLift = -2.1f;
             GameObject[] feelLevels;
+            readonly SeeThrough[] feelSee = new SeeThrough[4];
+            // Round 4: the parts that fade, by name: hearthfire_upper (above the foot) and the foot's four sides, n e s w (doors kept solid).
+            readonly SeeThrough[] feelUpper = new SeeThrough[4];
+            readonly SeeThrough[,] feelSide = new SeeThrough[4, 4];
+            readonly float[] feelTop = new float[4];
             readonly Dictionary<string, Bay>[] feelBays = new Dictionary<string, Bay>[4];
             readonly Transform[] feelFire = new Transform[4], feelFlame = new Transform[4];
             readonly HashSet<string> doorsWanted = new HashSet<string>();
@@ -2301,6 +2407,32 @@ namespace Hollowtide.World
                         }
                     feelFire[lv] = Oak.Find(go.transform, "hearthfire_fire");
                     feelFlame[lv] = Oak.Find(go.transform, "hearthfire_flame");
+                    feelSee[lv] = new SeeThrough(go);
+                    var upper = Oak.Find(go.transform, "hearthfire_upper");
+                    if (upper != null)
+                    {
+                        // The upper part and the frame (corner posts, the timber belt) fade together.
+                        var up = new List<Renderer>(upper.GetComponentsInChildren<Renderer>(true));
+                        var frame = Oak.Find(go.transform, "hearthfire_frame");
+                        if (frame != null) up.AddRange(frame.GetComponentsInChildren<Renderer>(true));
+                        feelUpper[lv] = new SeeThrough(up.ToArray());
+                        // 18 Nov pass (design: too weak at level 1): a side is its foot part and its bays' walls and frames
+                        // (hearthfire_wall_<side><k>, hearthfire_bay_<side><k>); never a door or a belt tread.
+                        for (int sd = 0; sd < 4; sd++)
+                        {
+                            var keep = new List<Renderer>();
+                            var part = Oak.Find(go.transform, "hearthfire_foot_" + Sides[sd]);
+                            if (part != null) foreach (var r in part.GetComponentsInChildren<Renderer>(true)) keep.Add(r);
+                            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+                            {
+                                string n = r.name;
+                                for (var t = r.transform; t != null && t != go.transform; t = t.parent) if (t.name.StartsWith("hearthfire_wall_" + Sides[sd]) || (t.name.StartsWith("hearthfire_bay_" + Sides[sd]) && !t.name.EndsWith("_tread"))) { if (!n.StartsWith("hearthfire_door_") && !n.EndsWith("_tread") && !keep.Contains(r)) keep.Add(r); break; }
+                            }
+                            if (keep.Count > 0) feelSide[lv, sd] = new SeeThrough(keep.ToArray());
+                        }
+                    }
+                    float top = 0f; foreach (var r in go.GetComponentsInChildren<Renderer>(true)) top = Mathf.Max(top, r.bounds.max.y - root.position.y);
+                    feelTop[lv] = top;
                     feelLevels[lv] = go; go.SetActive(false);
                 }
                 var at = feelFire[1] != null ? feelFire[1].position : root.position + Vector3.up * 2.7f;
@@ -2348,6 +2480,50 @@ namespace Hollowtide.World
                 }
             }
 
+            // 18 Nov (design): the upper part, above the doors, turns see through while the hero, the pointer (and the placing ghost
+            // under it) or the selected thing is behind the base from the camera; the foot and doors stay solid.
+            public const float SeeThroughFoot = 2.5f;   // round 4: the foot is 2.5 m
+            public bool SeenThrough { get; private set; }
+            void SeeThroughBase(RenderSnapshot s, int lv)
+            {
+                var see = feelSee[lv];
+                if (see == null) return;
+                var cam = Camera.main;
+                var c = root.position; float foot = c.y + SeeThroughFoot, top = c.y + Mathf.Max(feelTop[lv], SeeThroughFoot + 1f);
+                const float half = 3.2f;
+                bool Behind(Vector3 p) => SeeThrough.Hides(cam, c, half, foot, top, p);
+                bool want = false;
+                if (s.HeroState != RenderSnapshot.HeroDead) want = Behind(WorldKit.ToWorld(s.HeroX, s.HeroY, 1f));
+                var sel = SelectedAt?.Invoke();
+                if (!want && sel.HasValue) want = Behind(WorldKit.ToWorld(sel.Value.x, sel.Value.y, 1f));
+                if (!want && cam != null && Application.isFocused)
+                {
+                    var ray = cam.ScreenPointToRay(Input.mousePosition);
+                    if (Mathf.Abs(ray.direction.y) > 0.01f)
+                    {
+                        var g = ray.origin + ray.direction * ((c.y - ray.origin.y) / ray.direction.y);
+                        if (Mathf.Abs(g.x - c.x) > half || Mathf.Abs(g.z - c.z) > half) want = Behind(g + Vector3.up * 0.5f);
+                    }
+                }
+                for (int k = 1; k <= 3; k++) if (k != lv)
+                {
+                    feelSee[k]?.Step(false, foot); feelUpper[k]?.Step(false, SeeThrough.Whole);
+                    for (int sd = 0; sd < 4; sd++) feelSide[k, sd]?.Step(false, SeeThrough.Whole);
+                }
+                if (feelUpper[lv] == null) { see.Step(want, foot); SeenThrough = see.Amount > 0.5f; return; }
+                // Round 4 parts (feel): the upper part whole, and the three foot sides not facing the camera (looking north: n, e, w).
+                feelUpper[lv].Step(want, SeeThrough.Whole);
+                int front = -1; float best = float.MinValue;
+                if (cam != null)
+                {
+                    var to = cam.transform.position - c;
+                    var outward = new[] { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };   // n e s w (map y is world z)
+                    for (int sd = 0; sd < 4; sd++) { float d = Vector3.Dot(outward[sd], to); if (d > best) { best = d; front = sd; } }
+                }
+                for (int sd = 0; sd < 4; sd++) feelSide[lv, sd]?.Step(want && sd != front, SeeThrough.Whole);
+                SeenThrough = feelUpper[lv].Amount > 0.5f;
+            }
+
             void FeelShow(RenderSnapshot s, float t)
             {
                 int lv = Mathf.Clamp(CoreStage > 0 ? CoreStage : s.HearthLevel, 1, 3);
@@ -2358,6 +2534,7 @@ namespace Hollowtide.World
                     for (int k = 1; k <= 3; k++) if (feelLevels[k] != null) feelLevels[k].SetActive(k == lv);
                 }
                 WantedDoors(s);
+                SeeThroughBase(s, lv);
                 DoorsOpen = 0;
                 var bays = feelBays[lv];
                 if (bays != null)
@@ -2366,7 +2543,7 @@ namespace Hollowtide.World
                         var b = kv.Value; bool want = doorsWanted.Contains(kv.Key);
                         b.Open = Mathf.MoveTowards(b.Open, want ? 1f : 0f, Time.deltaTime * 2f);   // 0.5 s up or down, also while paused
                         SetBay(b, want || b.Open > 0.001f);
-                        if (b.Door != null) b.Door.localPosition = b.DoorRest + Vector3.up * (DoorLift * b.Open);   // slides up into the wall
+                        if (b.Door != null) b.Door.localPosition = b.DoorRest + Vector3.up * (DoorLift * b.Open);   // round 4: slides down into the sill
                         if (b.Open > 0.99f) DoorsOpen++;
                     }
                 var fire = feelFire[lv] != null ? feelFire[lv].position : root.position + Vector3.up * 2.7f;

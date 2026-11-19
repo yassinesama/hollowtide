@@ -224,6 +224,9 @@ namespace Hollowtide.World
         internal static void Sounded(string row, Vector3? at) => SoundPlayed?.Invoke(row, at);
         // A building or wall piece died: (id, kind, where, true when it burnt down).
         public static event Action<int, string, Vector3, bool> Destroyed;
+        // 18 Nov (sim 7783134f, rules 40; feel's dust and stones): a wall ruin built up again: the new piece's id, its wall kind name,
+        // its middle on the ground.
+        public static event Action<int, string, Vector3> RuinRestored;
         // The bone hound leaps a wall: (enemy id, kind, from, where it lands, seconds in the air).
         public static event Action<int, string, Vector3, Vector3, float> EnemyLeapt;
         // Shake the camera (0 to 0.6, the most it takes).
@@ -649,6 +652,9 @@ namespace Hollowtide.World
                         break;
                     case EventTypes.WallDestroyed:
                         Destroyed?.Invoke(e.Id, Name(sim.WallNames, e.Kind), at, e.Other == 1);
+                        break;
+                    case Hollowtide.Core.CoreEvents.RuinRestored:
+                        RuinRestored?.Invoke(e.Id, Name(sim.WallNames, e.Kind), at);
                         break;
                     case EventTypes.EnemyLeapt:
                     {

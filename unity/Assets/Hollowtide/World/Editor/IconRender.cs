@@ -26,7 +26,7 @@ namespace Hollowtide.World.Editor
             // 16 Nov (ui: the run wrote plank, gate_plank and sawmill again): kinds the wood merge removed, or content marks "retired", get no icon; the game keeps
             // their models only so an old save still draws.
             Retired.Clear();
-            foreach (var gone in new[] { "sawmill", "plank", "gate_plank" }) Retired.Add(gone);   // the wood merge (content 7ed4356 deleted their rows)
+            // 18 Nov: planks, the sawmill and the plank wall are back (content 77b3db4); only content's own "retired" rows are skipped now.
             foreach (var file in new[] { "buildings", "items" })
                 if (content.TryGetValue(file, out var text))
                 {
@@ -85,6 +85,15 @@ namespace Hollowtide.World.Editor
                     if (Retired.Contains(k) || !(p.Value is JObject) || !Oak.Has(k) || File.Exists(Path.Combine(buildings, k + ".png"))) continue;
                     made += Shoot(cam, stage, Path.Combine(buildings, k + ".png"), r => Oak.Make(r, k));
                 }
+            // 18 Nov (feel d7aaf6fe, ca479056; design): feel's walls by the sim's wall kinds, each file showing only its whole look (a
+            // segment's _fresh part; a gate's frame, closed doors and bar, no _hurt or _ruin). Last, so they win over the older shots above.
+            foreach (var (kind, file, gate) in new[] { ("palisade", "palisade", false), ("plank", "wall_plank", false), ("stone", "wall_stone", false), ("reinforced", "wall_reinforced", false),
+                                                       ("gate", "gate", true), ("gate_plank", "gate_plank", true), ("gate_stone", "gate_stone", true), ("gate_reinforced", "gate_reinforced", true) })
+            {
+                if (Retired.Contains(kind) || !Oak.Has(file)) continue;
+                string f = file; bool g = gate;
+                made += Shoot(cam, stage, Path.Combine(buildings, kind + ".png"), r => FeelWall(r, f, g));
+            }
             if (Oak.Has("belt_bridge")) made += Shoot(cam, stage, Path.Combine(buildings, "belt_bridge.png"), r => Oak.Make(r, "belt_bridge", Oak.Tread()));
             else Debug.LogWarning("icons: no oak model for belt_bridge, icon still owed");
             if (Oak.Has("belt_water_straight")) made += Shoot(cam, stage, Path.Combine(buildings, "belt_water.png"), r => Oak.Make(r, "belt_water_straight", Oak.Tread()));
@@ -271,6 +280,21 @@ namespace Hollowtide.World.Editor
         }
 
         // Three wall pieces in a row, like a short stretch on the map.
+        // feel's wall as the game draws it whole: a gate as one piece, a segment as three in a row (each 1 m along z, laid along x).
+        static GameObject FeelWall(Transform r, string file, bool gate)
+        {
+            for (int i = gate ? 0 : -1; i <= (gate ? 0 : 1); i++)
+            {
+                var spot = new GameObject("piece").transform;
+                spot.SetParent(r, false);
+                spot.localPosition = new Vector3(i * 1f, 0, 0);
+                spot.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                Oak.Make(spot, file);
+                WallRenderer.SetState(spot, WallRenderer.Fresh);
+            }
+            return r.gameObject;
+        }
+
         static GameObject WallRow(Transform r, string file, Texture tex)
         {
             for (int i = -1; i <= 1; i++)

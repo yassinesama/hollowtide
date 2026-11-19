@@ -49,7 +49,9 @@ namespace Hollowtide.World
         {
             var tex = Picture("belt_band") ?? Picture("oak_slats");   // 18 Nov (feel 4f525684): 4 slats and a chevron a tile, along V
             if (tex != null) tex.wrapMode = TextureWrapMode.Repeat;
-            return WorldKit.Toon(Color.white, tex, 0f);
+            var m = WorldKit.Toon(Color.white, tex, 0f);
+            m.SetFloat("_NoSnow", 1f);   // 18 Nov (Yassine: belts too white in winter): the moving boards stay wood coloured
+            return m;
         }
 
         // An oak model under parent, at the parent's place and turn, every mesh in the palette material

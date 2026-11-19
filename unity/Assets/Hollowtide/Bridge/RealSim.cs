@@ -294,6 +294,9 @@ namespace Hollowtide.Bridge
         // 0 when it has none, the sim's Grid.RampRunMetres then). The world draws each ramp this long, as the sim walks it.
         public readonly List<float> PlateauRuns = new List<float>();
         public readonly List<float> PlateauHeights = new List<float>();
+        // 18 Nov (content a4d4d8c1): the woods nodes whose "tree" is "pine" (feel's conifer), by node id; the rest are leafy. Null when
+        // the map writes no "tree" at all (the world then picks from the node id).
+        public HashSet<string> PineNodeIds;
         Hollowtide.View.SnapshotFiller filler;
         public G.Sim Sim => sim;
 
@@ -422,6 +425,19 @@ namespace Hollowtide.Bridge
                 if (pls != null) foreach (var pl in pls) PlateauHeights.Add(pl["height"] != null ? (float)pl["height"] : 6f);
             }
             catch (Exception) { PlateauHeights.Clear(); }
+            PineNodeIds = null;
+            try
+            {
+                if (Newtonsoft.Json.Linq.JObject.Parse(mapText)["nodes"] is Newtonsoft.Json.Linq.JArray nds)
+                    foreach (var nd in nds)
+                    {
+                        var tree = (string)nd["tree"];
+                        if (tree == null) continue;
+                        PineNodeIds ??= new HashSet<string>();
+                        if (tree == "pine" && (string)nd["id"] != null) PineNodeIds.Add((string)nd["id"]);
+                    }
+            }
+            catch (Exception) { PineNodeIds = null; }
             PlateauRuns.Clear();
             foreach (var pl in mapData.Plateaus) PlateauRuns.Add(pl.SlopeRun > 0 ? pl.SlopeRun : Hollowtide.Core.Grid.RampRunMetres);
             RiftWidths.Clear();
@@ -463,7 +479,7 @@ namespace Hollowtide.Bridge
                 }
                 case U.PlaceWall w: return new G.PlaceWall(V(w.from), V(w.to), w.kind);
                 // A stake trap row (ui d733167, sim 0afa27d): first and last tile of up to 4 in a line; one plan, one cost for the row.
-                case U.PlaceTrap t: return new G.PlaceTrap(t.kind, V(t.from), V(t.to));
+                case U.PlaceTrap t: return new G.PlaceTrap(t.kind, V(t.from), V(t.to)) { Facing = t.facing >= 0 && t.facing <= 3 ? t.facing : (int?)null };   // sim e56ecf30: where the stakes point
                 case U.FlipGate f: return new G.FlipGate(f.id);
                 case U.SetFilter f: return new G.SetFilter(f.id, f.item);
                 // Taking down an upgraded wall takes the upgrade back; the old wall stands there again.
@@ -485,6 +501,7 @@ namespace Hollowtide.Bridge
                 case U.SetTargetRule r: return new G.SetTargetRule(r.id, Rule(r.rule));
                 case U.SetUnloaderItem u: return new G.SetUnloaderItem(u.id, u.item == null ? -1 : UnloaderItemIndex(u.item));
                 case U.RepairWall w: return new G.RepairWall(w.id);
+                case U.RestoreWall rw: return new G.RestoreWall(rw.ruinId);   // sim 7783134f: a ruin built up again (ui 4c0df269)
                 case U.SetRally r: return new G.SetRally(r.barracksId, V(r.pos));
                 case U.SetSpeed s: return new G.SetSpeed(s.speed);
                 case U.HeroMove m: return new G.HeroMove(V(m.pos));

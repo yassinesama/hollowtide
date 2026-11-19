@@ -28,7 +28,7 @@ namespace Hollowtide.World
         GameObject FeelTree(Transform t, float size, System.Random rng)
         {
             if (!Oak.Has("tree_conifer")) return null;
-            bool conifer = !Oak.Has("tree_leafy") || rng.NextDouble() < 0.6;
+            bool conifer = !Oak.Has("tree_leafy") || rng.NextDouble() < 0.34;   // 18 Nov (design): mostly leafy, about one pine in three
             var go = Oak.Make(t, conifer ? "tree_conifer" : "tree_leafy");
             if (go == null) return null;
             float wide = conifer ? 1.3f : 1.6f;

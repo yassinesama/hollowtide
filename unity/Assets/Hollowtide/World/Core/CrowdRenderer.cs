@@ -112,6 +112,54 @@ namespace Hollowtide.World
         // The drawn rock's top at a world point (set by WorldGame), each slot's eased lift over it, and what barshots reads.
         public static System.Func<float, float, float> RockTop;
         readonly float[] rockLift = new float[8192];
+        // 18 Nov (Yassine: the shoving in a big crowd at a wall; sim's body spacing push moves each one back and forth ~76 times a night):
+        // the drawn body eases toward the sim's place and ignores small back and forth. Its net speed is the sim's motion averaged over
+        // about half a second; at walking pace the body follows the sim at once, below it the body eases slowly, keeps the facing it
+        // had while it walked (or while it fights) and sways in place on a slow walk frame instead of walking.
+        readonly float[] calmX = new float[8192], calmY = new float[8192], netVx = new float[8192], netVy = new float[8192], lastSimX = new float[8192], lastSimY = new float[8192], calmFace = new float[8192];
+        readonly int[] calmGen = new int[8192], calmFrame = new int[8192];
+        readonly float[] lastSimDx = new float[8192], lastSimDy = new float[8192], lastDrawDx = new float[8192], lastDrawDy = new float[8192];
+        public static int SimFlips, DrawnFlips;   // reversals of the sim's step and of the drawn step (the crowd scene's count)
+        public static bool CalmCrowd = true;      // off: drawn at the sim's place as before (the before count)
+        const float WalkPace = 0.45f;             // metres a second of net movement that counts as really going somewhere
+        void Calm(int slot, int gen, float simX, float simY, ref float x, ref float y, ref float face, ref bool idle, bool fighting)
+        {
+            float dt = Mathf.Max(0.0001f, Time.deltaTime);
+            bool fresh = calmGen[slot] != gen || calmFrame[slot] < Time.frameCount - 2;
+            calmGen[slot] = gen;
+            calmFrame[slot] = Time.frameCount;
+            if (fresh) { calmX[slot] = x; calmY[slot] = y; netVx[slot] = netVy[slot] = 0f; lastSimX[slot] = simX; lastSimY[slot] = simY; calmFace[slot] = face; lastSimDx[slot] = lastSimDy[slot] = lastDrawDx[slot] = lastDrawDy[slot] = 0f; return; }
+            float sdx = simX - lastSimX[slot], sdy = simY - lastSimY[slot];
+            lastSimX[slot] = simX; lastSimY[slot] = simY;
+            if (sdx * sdx + sdy * sdy > 1e-6f)
+            {
+                if (sdx * lastSimDx[slot] + sdy * lastSimDy[slot] < 0f) SimFlips++;
+                lastSimDx[slot] = sdx; lastSimDy[slot] = sdy;
+            }
+            float k = 1f - Mathf.Exp(-dt / 0.5f);
+            netVx[slot] = Mathf.Lerp(netVx[slot], sdx / dt, k); netVy[slot] = Mathf.Lerp(netVy[slot], sdy / dt, k);
+            float net = Mathf.Sqrt(netVx[slot] * netVx[slot] + netVy[slot] * netVy[slot]);
+            float ox = calmX[slot], oy = calmY[slot];
+            if (!CalmCrowd) { calmX[slot] = x; calmY[slot] = y; }
+            else if (net >= WalkPace) { float e = 1f - Mathf.Exp(-15f * dt); calmX[slot] += (x - calmX[slot]) * e; calmY[slot] += (y - calmY[slot]) * e; }   // going somewhere: follows at once (a 70 ms ease, no jump)
+            else
+            {
+                // Jitter: ease slowly; a gap of more than a body's width (a real push) closes fast.
+                float gx = x - calmX[slot], gy = y - calmY[slot], gap = Mathf.Sqrt(gx * gx + gy * gy);
+                float rate = gap > 0.6f ? 8f : 1.2f;
+                float e = 1f - Mathf.Exp(-rate * dt);
+                calmX[slot] += gx * e; calmY[slot] += gy * e;
+                idle = !fighting;
+            }
+            float ddx = calmX[slot] - ox, ddy = calmY[slot] - oy;
+            if (ddx * ddx + ddy * ddy > 0.004f * 0.004f)   // a step the eye can see (4 mm a frame, about 0.25 m a second)
+            {
+                if (ddx * lastDrawDx[slot] + ddy * lastDrawDy[slot] < 0f) DrawnFlips++;
+                lastDrawDx[slot] = ddx; lastDrawDy[slot] = ddy;
+            }
+            if (CalmCrowd && net < WalkPace && !fighting) face = calmFace[slot]; else calmFace[slot] = face;
+            x = calmX[slot]; y = calmY[slot];
+        }
         public static float MostRockLift; public static int FramesInRock;
         // A wind-up (the sim's AttackWindup): the body holds its frame, weapon raised, until the blow.
         public void Hold(int slot, float seconds) { if (slot >= 0 && slot < holdUntil.Length) { holdUntil[slot] = Time.time + seconds; heldFrame[slot] = -1; } }
@@ -448,6 +496,8 @@ namespace Hollowtide.World
                     y = Mathf.Lerp(p.Y[slot], y, alpha);
                     face = Mathf.LerpAngle(p.Facing[slot], face, alpha);
                 }
+                bool calmIdle = false;
+                if (!UseUnits && slot < calmX.Length && c.State[slot] != 2) Calm(slot, c.Generation[slot], c.X[slot], c.Y[slot], ref x, ref y, ref face, ref calmIdle, c.State[slot] == 1);
                 if (!UseUnits) { var shove = FeelHooks.ShoveOffset(slot, c.Generation[slot]); x += shove.x; y += shove.y; }   // feel's pierce shove (17 Nov)
                 if (!view.Contains(new Vector2(x, y))) continue;
                 if (HideInFog && !FogRenderer.Revealed(cur, x, y)) continue;
@@ -456,7 +506,7 @@ namespace Hollowtide.World
                 // The slot number shifts each mover's frame, so the crowd does not step in time.
                 byte fxBits = UseUnits ? (byte)0 : c.Effects[slot];
                 // Frozen (4) or stunned (8): the body stops on its frame; slowed (2): half speed.
-                float fps = look.FramesPerSecond[st] * ((fxBits & 2) != 0 ? 0.5f : 1f);
+                float fps = look.FramesPerSecond[st] * ((fxBits & 2) != 0 ? 0.5f : 1f) * (calmIdle && st == 0 ? 0.15f : 1f);   // jostled in place: a slow sway, not a walk
                 // Frozen or stunned, or standing still by the sim (Standing, the sweep of 12 Nov: idle enemies walked on the spot): one still frame.
                 bool still = (fxBits & 12) != 0 || (!UseUnits && c.Standing[slot]);
                 int frame = still ? (slot * 3) % Frames : ((int)(t * fps) + slot * 3) % Frames;

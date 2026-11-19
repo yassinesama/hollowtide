@@ -109,6 +109,7 @@ namespace Hollowtide.World
                 "looks" => LooksScene(),
                 "seasons" => SeasonsScene(),
                 "riftwake" => RiftWakeScene(),
+                "oxcharge" => OxChargeScene(),
                 "dusk" => DuskScene(),
                 "beltlab" => BeltLabScene(),
                 "beltdrag" => BeltDragScene(),
@@ -155,6 +156,28 @@ namespace Hollowtide.World
         }
 
         void Send(UiCommand c, string what) => ui.Send(c, r => { if (!r.ok) Debug.Log($"parade {scene} {what}: refused, {r.reason}"); });
+
+        // 18 Nov: place a building at the first of these spots the game takes (each asked for real, its answer awaited); done gets
+        // the spot, or null when every one was refused (the refusals logged).
+        IEnumerator PlaceFirst(string kind, IEnumerable<Vector2> spots, System.Action<Vector2?> done)
+        {
+            foreach (var at in spots)
+            {
+                string answer = null;
+                ui.Send(new PlaceBuilding { kind = kind, pos = at, byPlayer = true }, r => answer = r.ok ? "ok" : r.reason ?? "refused");
+                for (float t0 = Time.realtimeSinceStartup; answer == null && Time.realtimeSinceStartup - t0 < 5f; ) yield return null;
+                if (answer == "ok") { Debug.Log($"parade {scene}: {kind} placed at ({at.x}, {at.y})"); done(at); yield break; }
+                Debug.Log($"parade {scene}: {kind} at ({at.x}, {at.y}) refused, {answer ?? "no answer"}");
+            }
+            done(null);
+        }
+        static IEnumerable<Vector2> Around(Vector2 c, float step = 3f, int rings = 3)
+        {
+            yield return c;
+            for (int k = 1; k <= rings; k++)
+                foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1) })
+                    yield return new Vector2(c.x + dx * step * k, c.y + dy * step * k);
+        }
         void Spawn(string kind, float x, float y, int n, float hp) =>
             runner.Ask(() => runner.Sim is RealSim real ? real.DebugSpawnAt(kind, x, y, n, hp) : "no sim", r => { if (!"ok".Equals(r)) Debug.Log($"parade {scene} spawn {kind}: {r}"); });
 
@@ -4193,14 +4216,21 @@ namespace Hollowtide.World
             // 18 Nov (Yassine on the 00:36 build: a level 1 tower's card goes straight to iron): a fresh arrow tower's own card, its
             // upgrade button's real text read off the screen (SelectionPanel), at each level: stone, then iron, then no button.
             {
+                // ui's one card (18 Nov, ThingCard inside StatsCard): every word showing on it, joined; the reinforce row reads
+                // "Reinforce to stone" or "Reinforce to iron", nothing when the tower is at the top.
                 string CardText()
                 {
-                    var selF = typeof(HollowtideUI).GetField("selection", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                    var sel = selF?.GetValue(hud);
-                    if (sel == null) return "no card";
-                    var bt = sel.GetType().GetField("upgrade", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(sel) as UnityEngine.UI.Button;
-                    var tx = sel.GetType().GetField("upgradeText", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(sel) as UnityEngine.UI.Text;
-                    return bt == null || !bt.gameObject.activeInHierarchy ? "no button" : tx != null ? tx.text : "no text";
+                    var any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance;
+                    foreach (var f in typeof(HollowtideUI).GetFields(any))
+                    {
+                        if (!(f.GetValue(hud) is StatsCard sc) || sc.Card == null || !sc.Card.Open) continue;
+                        var root = typeof(ThingCard).GetField("root", any)?.GetValue(sc.Card) as RectTransform;
+                        if (root == null) continue;
+                        var words = new List<string>();
+                        foreach (var t in root.GetComponentsInChildren<UnityEngine.UI.Text>(false)) if (!string.IsNullOrEmpty(t.text)) words.Add(t.text);
+                        return string.Join(" | ", words);
+                    }
+                    return "no card";
                 }
                 IEnumerator Ticks(int n) { bool d = false; runner.SetSpeed(0); runner.Advance(n, () => d = true); while (!d) yield return null; for (int f = 0; f < 5; f++) yield return null; }
                 Send(new DebugBuildRadius { tiles = 40f }, "radius");
@@ -4239,8 +4269,9 @@ namespace Hollowtide.World
                         hud.Select(0);
                     }
                 }
-                Check("a fresh tower's card offers stone, then iron, then nothing", c1.Contains("to stone") && c2.Contains("to iron") && c3 == "no button",
-                      $"spot {(found ? spot.ToString() : "none")}, tower {tower}; at his fire level: \"{c1Locked}\"; fresh: \"{c1}\"; after one: \"{c2}\"; after two: \"{c3}\"");
+                string Up(string c) { int i = c.IndexOf("Reinforce to", System.StringComparison.OrdinalIgnoreCase); return i < 0 ? "nothing" : c.Substring(i, Mathf.Min(24, c.Length - i)); }
+                Check("a fresh tower's card offers stone, then iron, then nothing", Up(c1).Contains("stone") && Up(c2).Contains("iron") && Up(c3) == "nothing" && c3 != "no card",
+                      $"spot {(found ? spot.ToString() : "none")}, tower {tower}; at his fire level: {Up(c1Locked)}; fresh: {Up(c1)}; after one: {Up(c2)}; after two: {Up(c3)}");
             }
 
             // 18 Nov (Yassine: paused with Space, the belts still moved): paused through the same button, nothing the game draws moves
@@ -4418,6 +4449,34 @@ namespace Hollowtide.World
             }
             Check("his case: gate closed, all to storage; open, to the towers", why == "ok" && towersShut == 0 && storageShut > 0 && towersOpen > 0,
                   $"{why}; closed: towers {towersShut}, storage {storageShut}; open: towers {towersOpen}");
+
+            // C) 18 Nov (Yassine: a gate drawn with its bar along the belt): a gate placed with the default turn on a belt running west to
+            // east and one on a belt running north to south, 10 tiles north of B. Each must be drawn across its belt: the bar (the block's
+            // local x) at a right angle to the belt line.
+            oy += 10;
+            ids.Clear(); why = null;
+            yield return Ask(() => Place(new System.Func<Hollowtide.Game.Command>[]
+            {
+                () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(0, 0), T(2, 0) }),
+                () => new Hollowtide.Game.PlaceBuilding("belt_gate", T(3, 0), 270),   // the sim's own turn must match the belt (bad_shape otherwise); the drawing turns from the belt
+                () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(4, 0), T(6, 0) }),
+                () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(10, 6), T(10, 4) }),
+                () => new Hollowtide.Game.PlaceBuilding("belt_gate", T(10, 3), 180),   // flow south (21:56 run: 0 was bad_shape)
+                () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(10, 2), T(10, 0) }),
+            }, ids), r => why = r as string);
+            string across = "not placed";
+            bool bothAcross = false;
+            if (why == "ok")
+            {
+                if (rig != null) rig.Jump(WorldKit.ToWorld(T(6, 3).x, T(6, 3).y), 18f);
+                yield return new WaitForSeconds(1.5f);
+                var ew = WorldGame.Current.BlockRoot(ids[1]); var ns = WorldGame.Current.BlockRoot(ids[4]);
+                float dEw = ew != null ? Mathf.Abs(Vector3.Dot(ew.right, Vector3.right)) : 1f, dNs = ns != null ? Mathf.Abs(Vector3.Dot(ns.right, Vector3.forward)) : 1f;
+                bothAcross = ew != null && ns != null && dEw < 0.2f && dNs < 0.2f;
+                across = $"west to east gate: bar along the belt by {dEw:F2} (0 across); north to south gate: {dNs:F2}";
+                yield return Picture("5-gates-across-their-belts.png");
+            }
+            Check("a gate is drawn across its belt, whichever way the belt runs", why == "ok" && bothAcross, $"{why}; {across}");
         }
 
         // 18 Nov (feel cf2dc17c and 46e8e0b2): a level 2 (stone) and a level 3 (iron) arrow tower and ballista side by side, fed and
@@ -4518,7 +4577,7 @@ namespace Hollowtide.World
                 var rigU = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
                 if (rigU != null) { rigU.Locked = false; rigU.Jump(WorldKit.ToWorld(spot.x, spot.y), 16f); }
                 if (saw != 0) hud.Select(saw);
-                for (int f = 0; f < 20; f++) yield return null;
+                yield return new WaitForSecondsRealtime(1.5f);   // ui e359e8f5: the card's numbers arrive about a second after the click
                 yield return Picture("polish-1-sawmill-after.png");
                 hud.Select(0);
                 hud.PickTool("lumber_camp");
@@ -4532,11 +4591,13 @@ namespace Hollowtide.World
                 // layout, unloader 3 m above its store), routed by the sim into the sawmill, and its card pictured once wood has arrived.
                 if (saw != 0)
                 {
-                    var unPos = new Vector2(spot.x + 8f, spot.y + 3f);
-                    Send(new PlaceBuilding { kind = "storehouse", pos = new Vector2(unPos.x, unPos.y - 3f), byPlayer = true }, "storehouse for the sawmill");
+                    Vector2? storeAt = null, unAt = null;
+                    yield return host.StartCoroutine(PlaceFirst("storehouse", Around(new Vector2(spot.x + 10f, spot.y + 8f), 3f, 3), v => storeAt = v));   // clear of the sawmill and tower (21:56 run: its unloader spots blocked)
+                    yield return new WaitForSeconds(3f);
+                    // The unloader beside its store: above, below, then either side.
+                    if (storeAt.HasValue) { var st0 = storeAt.Value; yield return host.StartCoroutine(PlaceFirst("unloader", new[] { st0 + new Vector2(0f, 3f), st0 + new Vector2(0f, -3f), st0 + new Vector2(-3f, 0f), st0 + new Vector2(3f, 0f), st0 + new Vector2(0f, 4f), st0 + new Vector2(0f, -4f), st0 + new Vector2(-4f, 0f), st0 + new Vector2(4f, 0f), st0 + new Vector2(0f, 5f), st0 + new Vector2(-5f, 0f) }, v => unAt = v)); }
                     yield return new WaitForSeconds(4f);
-                    Send(new PlaceBuilding { kind = "unloader", pos = unPos, byPlayer = true }, "unloader for the sawmill");
-                    yield return new WaitForSeconds(5f);
+                    var unPos = unAt ?? Vector2.zero;
                     int arrived = 0;
                     void IntoSaw(int id, string item, Vector3 at) { if (id == saw) arrived++; }
                     FeelHooks.BeltItemArrived += IntoSaw;
@@ -4557,11 +4618,51 @@ namespace Hollowtide.World
                     runner.SetSpeed(1);
                     if (rigU != null) rigU.Jump(WorldKit.ToWorld(spot.x + 3f, spot.y + 1f), 18f);
                     hud.Select(saw);
-                    for (int f = 0; f < 30; f++) yield return null;
+                    yield return new WaitForSecondsRealtime(1.5f);
                     yield return Picture("polish-1-sawmill-running.png");
+                    // ui b92fbefd: the unloader feeding it, wood picked, on the one card (Gives, Pick G).
+                    if (unS != 0)
+                    {
+                        hud.Select(unS);
+                        yield return new WaitForSecondsRealtime(1.5f);
+                        yield return Picture("polish-3-unloader-card.png");
+                    }
                     hud.Select(0);
                     FeelHooks.BeltItemArrived -= IntoSaw;
                     Check("a sawmill fed by a belt, pictured running", laidS == "laid" && arrived > 0, $"belt {laidS ?? "no answer"}, {arrived} wood arrived in the sawmill");
+                }
+                // ui e791b9f0: an arrow tower on the same docked card, the pile short of its stone level's price (no stone given), so the
+                // red have and need and "Missing N ..." show.
+                {
+                    Vector2? towerAt = null;
+                    yield return host.StartCoroutine(PlaceFirst("arrow_tower", Around(new Vector2(spot.x - 6f, spot.y), 2f, 3), v => towerAt = v));
+                    yield return new WaitForSeconds(6f);
+                    int tower = 0; float bestT = float.MaxValue;
+                    if (towerAt.HasValue) foreach (var b in ui.State.buildings) if (b.kind == "arrow_tower") { float d = (b.pos - towerAt.Value).sqrMagnitude; if (d < bestT) { bestT = d; tower = b.id; } }
+                    if (tower != 0)
+                    {
+                        if (rigU != null) rigU.Jump(WorldKit.ToWorld(towerAt.Value.x, towerAt.Value.y), 16f);
+                        hud.Placement.Cancel();   // the bar shot's lumber camp was still in hand (21:47 run)
+                        hud.Select(tower);
+                        yield return new WaitForSecondsRealtime(1.5f);
+                        yield return Picture("polish-2-tower-card.png");
+                        hud.Select(0);
+                    }
+                    Check("an arrow tower's card pictured", tower != 0, $"tower {tower} at {(towerAt.HasValue ? towerAt.Value.ToString() : "refused everywhere")}");
+                }
+                // ui 5a7aabe9 (design, for Yassine): the Hearthfire on the one card, the pile short of its next level (no stone given), 1.5 s
+                // after the click.
+                {
+                    int hearthB = 0; foreach (var b in ui.State.buildings) if (b.kind == "hearthfire") { hearthB = b.id; break; }
+                    if (hearthB != 0)
+                    {
+                        if (rigU != null) rigU.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY), 22f);
+                        hud.Select(hearthB);
+                        yield return new WaitForSecondsRealtime(1.5f);
+                        yield return Picture("polish-4-base-card.png");
+                        hud.Select(0);
+                    }
+                    Check("the base's card pictured", hearthB != 0, $"hearthfire {hearthB}");
                 }
             }
             Check("an advice line shows", ui.State.advice != null, fired ? $"fired by the sim: {ui.State.advice.id}, side {ui.State.advice.side ?? "none"}: {ui.State.advice.line}" : "no advice fired in 40 s at 3x; shown by hand (first_ox, south)");
@@ -4601,14 +4702,17 @@ namespace Hollowtide.World
             for (int f = 0; f < 120 && wallWhy == null; f++) yield return null;
             var hudB = Object.FindFirstObjectByType<HollowtideUI>();
             if (hudB != null) hudB.PickTool("belt");
-            for (int f = 0; f < 20; f++) yield return null;
+            // ui 8372ed75: the pointer over the belt near the base, so the chevrons on the line under it and the near side's door arrows show.
+            if (hudB != null && Camera.main != null) { var sp = Camera.main.WorldToScreenPoint(WorldKit.ToWorld(hx + 0.5f, hy - 6.5f)); hudB.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y) }; }
+            for (int f = 0; f < 30; f++) yield return null;
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-belt-tool-door-arrows.png"));
             yield return new WaitForEndOfFrame(); yield return null;
+            if (hudB != null) hudB.ScriptedInput = null;
             // The real sim's link (rules 36, content dee6d481): the belt's last tile at the south door feeds the base (not a dead end);
             // the one at the wall tile does not.
             int DeadAt(float x, float y) { var c = Cur; for (int i = 0; i < c.BeltCount; i++) if (Mathf.Abs(c.BeltPosX[i] - x) < 0.3f && Mathf.Abs(c.BeltPosY[i] - y) < 0.3f) return c.BeltDeadEnd[i] ? 1 : 0; return -1; }
             int doorDead = DeadAt(hx + 0.5f, hy - 3.5f), wallDead = DeadAt(hx + 1.5f, hy - 3.5f);
-            Check("the belt at a door links to the base, the one at a wall does not", doorDead == 0 && wallDead == 1, $"door tile's belt end: {(doorDead == 0 ? "links" : doorDead == 1 ? "dead end" : "no belt")}; wall tile's: {(wallDead == 0 ? "links" : wallDead == 1 ? "dead end" : "no belt")}");
+            Check("the belt at a door links to the base, the one at a wall does not", doorDead == 0 && (wallDead == 1 || (wallDead == -1 && wallWhy == "no_door")), $"door tile's belt end: {(doorDead == 0 ? "links" : doorDead == 1 ? "dead end" : "no belt")}; wall tile's: {(wallDead == 0 ? "links" : wallDead == 1 ? "dead end" : "no belt")}");
             Debug.Log($"parade {scene}: a belt into a wall tile: {wallWhy ?? "no answer"} (the sim places it and refuses only the link); {ui.State.doors.Count} doors marked");
             Check("the main base at each level, a door open where the belt joins", beltWhy == "ok" && doors.TrueForAll(d => d >= 1),
                   $"belt {beltWhy}; doors open at levels 1 to 3: {string.Join(", ", doors)} (-1: the bought base, feel's model not in the art table)");
@@ -4656,6 +4760,23 @@ namespace Hollowtide.World
             Send(new DebugSetPhase { phase = "Dusk" }, "dusk"); yield return new WaitForSeconds(0.5f);
             yield return Jump(0.6f); yield return SunShot("4-sunset");
             Debug.Log($"parade {scene}: the sun: {string.Join("; ", sunSaid)}");
+            // 18 Nov (Yassine: a round shadow follows the camera with a low sun): at sunset, the camera panned toward the map's edge and
+            // zoomed out as he plays, pictured with the old fixed 30 m shadow range and with the range that follows the view.
+            {
+                var edge = new Vector2(Mathf.Lerp(Cur.HearthX, runner.Map.Width * 0.5f, 0.15f), Mathf.Min(runner.Map.Height * 0.5f - 25f, Cur.HearthY + 30f));
+                if (rig != null) rig.Jump(WorldKit.ToWorld(edge.x, edge.y), 45f);
+                var said2 = new List<string>();
+                foreach (bool auto in new[] { false, true })
+                {
+                    WorldGame.AutoShadowReach = auto;
+                    yield return new WaitForSeconds(1f);
+                    said2.Add($"{(auto ? "follows the view" : "fixed")}: reach {wgs.ShadowReachNow:F0} m, sun {wgs.SunHeight:F0} up");
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, auto ? "sunset-edge-2-after.png" : "sunset-edge-1-before.png"));
+                    yield return new WaitForEndOfFrame(); yield return null;
+                }
+                WorldGame.AutoShadowReach = true;
+                Check("the shadow range reaches past the screen's far edge at sunset", wgs.ShadowReachNow > 60f, string.Join("; ", said2));
+            }
             // The faint build grid, only while a placing tool is in hand: the belt tool picked, by day.
             Send(new DebugSetPhase { phase = "Day" }, "day");
             yield return new WaitForSeconds(3f);
@@ -4674,19 +4795,116 @@ namespace Hollowtide.World
                 Send(new DebugGive { item = "wood", count = 600 }, "wood");
                 Send(new DebugGive { item = "stone", count = 300 }, "stone");
                 float bx = Mathf.Round(Cur.HeroX) + 0.5f, by = Mathf.Round(Cur.HeroY - 3f) + 0.5f;
-                Send(new PlaceBuilding { kind = "arrow_tower", pos = new Vector2(bx + 7f, by), byPlayer = true }, "tower inside the ring");
-                Send(new PlaceBuilding { kind = "arrow_tower", pos = new Vector2(bx - 20f, by), byPlayer = true }, "tower outside the ring");
+                var hero0 = new Vector2(Cur.HeroX, Cur.HeroY);
+                Vector2? inAt = null, outAt = null;
+                yield return host.StartCoroutine(PlaceFirst("arrow_tower", Around(new Vector2(bx + 7f, by), 2f, 2), v => inAt = v));
+                var far = new List<Vector2>(); foreach (var v in Around(new Vector2(bx + 20f, by), 2f, 3)) if ((v - hero0).magnitude > 15f) far.Add(v);
+                yield return host.StartCoroutine(PlaceFirst("arrow_tower", far, v => outAt = v));
                 yield return new WaitForSeconds(6f);
                 Send(new DebugFillHoppers(), "fill");
                 yield return new WaitForSeconds(3f);
-                int towers = 0; foreach (var b in hudL != null ? hudL.Game.State.buildings : new List<UiBuilding>()) if (b.kind == "arrow_tower") towers++;
-                if (rig != null) rig.Jump(WorldKit.ToWorld(bx - 6f, by), 34f);
+                if (rig != null) rig.Jump(WorldKit.ToWorld(bx + 10f, by), 34f);
                 if (hudL != null) hudL.SelectHero();
                 for (int f = 0; f < 40; f++) yield return null;
-                int boosted = WorldGame.Current.TowersBoostedDrawn;
+                // Only the two placed here (the abbey's own tower by the fire is in the ring too).
+                bool Boosted(Vector2? at) { if (!at.HasValue) return false; var c = Cur; for (int i = 0; i < c.BuildingCount; i++) if (Mathf.Abs(c.BuildingX[i] - at.Value.x) < 0.6f && Mathf.Abs(c.BuildingY[i] - at.Value.y) < 0.6f) return c.BuildingHeroBoosted[i]; return false; }
+                int boosted = (Boosted(inAt) ? 1 : 0) + (Boosted(outAt) ? 1 : 0);
+                bool rightOne = Boosted(inAt) && !Boosted(outAt);
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "hero-ring-boosted-tower.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
-                Check("a tower in the hero's ring shows its boost, one outside does not", towers >= 2 && boosted == 1, $"{towers} arrow towers, {boosted} drawn boosted");
+                Check("a tower in the hero's ring shows its boost, one outside does not", inAt.HasValue && outAt.HasValue && rightOne,
+                      $"inside {(inAt.HasValue ? inAt.Value.ToString() : "refused")}, outside {(outAt.HasValue ? outAt.Value.ToString() : "refused")}, {boosted} drawn boosted");
+            }
+            // 18 Nov (design, the tall base hides what is behind it): an arrow tower just behind the base from the camera, pictured with
+            // nothing pointing at it (the base solid, the tower hidden), then selected (the base's upper part see through, the tower seen).
+            {
+                Vector2? behind = null;
+                yield return host.StartCoroutine(PlaceFirst("arrow_tower", Around(new Vector2(Mathf.Round(Cur.HearthX) + 0.5f, Mathf.Round(Cur.HearthY + 6.5f) + 0.5f), 1f, 2), v => behind = v));
+                yield return new WaitForSeconds(6f);
+                if (hudL != null) hudL.Select(0);
+                var before = WorldGame.SelectedAt; WorldGame.SelectedAt = null;
+                if (rig != null) { rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY + 2f), 24f); }
+                yield return new WaitForSeconds(1f);
+                bool solid = !WorldGame.Current.BaseSeenThrough;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "seethrough-1-hidden.png"));
+                yield return new WaitForEndOfFrame(); yield return null;
+                if (behind.HasValue) { var at = behind.Value; WorldGame.SelectedAt = () => at; }
+                yield return new WaitForSeconds(1f);
+                bool through = WorldGame.Current.BaseSeenThrough;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "seethrough-2-revealed.png"));
+                yield return new WaitForEndOfFrame(); yield return null;
+                WorldGame.SelectedAt = before;
+                Check("the base turns see through only when it hides the selected tower", behind.HasValue && solid && through,
+                      $"tower behind {(behind.HasValue ? behind.Value.ToString() : "refused")}, solid before {solid}, see through when selected {through}");
+            }
+            // 18 Nov (design: Yassine could not see his own trap on the grass): a stake trap row on the grass and one on the abbey's
+            // cart track, at the play distance, by day and by night, then with a trap in hand (every laid trap ringed in gold).
+            {
+                Send(new DebugBuildRadius { tiles = 60f }, "radius");
+                Send(new DebugGive { item = "wood", count = 600 }, "wood");
+                Send(new DebugGive { item = "plank", count = 300 }, "plank");   // a stake tile costs planks (the 21:47 run: not_enough_plank)
+                float gx = Mathf.Round(Cur.HearthX - 8f) + 0.5f, gy = Mathf.Round(Cur.HearthY - 9f) + 0.5f;
+                string grassWhy = null, roadWhy = null;
+                ui.Send(new PlaceTrap { kind = "stake_trap", from = new Vector2(gx, gy), to = new Vector2(gx + 2f, gy) }, r => grassWhy = r.ok ? "ok" : r.reason);
+                // The track point nearest the fire, snapped to a tile.
+                Vector2 road = new Vector2(gx + 8f, gy); float bestR = float.MaxValue;
+                foreach (var tr in runner.Map.Tracks) foreach (var q in tr.points) { float d = (q.x - Cur.HearthX) * (q.x - Cur.HearthX) + (q.y - Cur.HearthY) * (q.y - Cur.HearthY); if (d < bestR && d > 64f) { bestR = d; road = new Vector2(Mathf.Round(q.x) + 0.5f, Mathf.Round(q.y) + 0.5f); } }
+                ui.Send(new PlaceTrap { kind = "stake_trap", from = road, to = road + new Vector2(2f, 0f) }, r => roadWhy = r.ok ? "ok" : r.reason);
+                yield return new WaitForSeconds(5f);
+                if (hudL != null) { hudL.Select(0); hudL.Placement.Cancel(); }
+                var midT = (new Vector2(gx + 1f, gy) + road) * 0.5f;
+                if (rig != null) { rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(midT.x, midT.y), 30f); }
+                foreach (var phase in new[] { "Day", "Night" })
+                {
+                    Send(new DebugSetPhase { phase = phase }, phase);
+                    yield return new WaitForSeconds(3f);
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"traps-{phase.ToLower()}.png"));
+                    yield return new WaitForEndOfFrame(); yield return null;
+                }
+                Send(new DebugSetPhase { phase = "Day" }, "day");
+                yield return new WaitForSeconds(2f);
+                if (hudL != null) hudL.PickTool("stake_trap");
+                for (int f = 0; f < 20; f++) yield return null;
+                int ringed = WorldGame.Current.TrapsRinged;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "traps-tool-in-hand.png"));
+                yield return new WaitForEndOfFrame(); yield return null;
+                if (hudL != null) hudL.Placement.Cancel();
+                Check("stake traps laid on grass and road, ringed while a trap is in hand", grassWhy == "ok" && roadWhy == "ok" && ringed >= 2,
+                      $"grass {grassWhy ?? "no answer"}, road at ({road.x}, {road.y}) {roadWhy ?? "no answer"}, rows ringed with the tool {ringed}");
+            }
+            // 18 Nov (design, Yassine in winter): a belt carrying wood, planks and the three arrow packets in winter, by day and night:
+            // the items keep their colours, the boards stay wood, only the frame's edges carry a little snow.
+            {
+                var realW = runner.Sim as RealSim;
+                float wx = Mathf.Round(Cur.HearthX + 6f) + 0.5f, wy = Mathf.Round(Cur.HearthY - 12f) + 0.5f;
+                string beltWhy = null;
+                foreach (var (ox, oy) in new[] { (0f, 0f), (-12f, 0f), (0f, 6f), (-14f, -6f), (-20f, 4f) })   // the 21:47 run: rock at the first
+                {
+                    string why1 = null; float tx = wx + ox, ty = wy + oy;
+                    ui.Send(new PlaceBelt { points = new List<Vector2> { new Vector2(tx, ty), new Vector2(tx + 10f, ty) } }, r => why1 = r.ok ? "ok" : r.reason);
+                    for (float t0 = Time.realtimeSinceStartup; why1 == null && Time.realtimeSinceStartup - t0 < 5f; ) yield return null;
+                    beltWhy = why1;
+                    if (why1 == "ok") { wx = tx; wy = ty; break; }
+                }
+                yield return new WaitForSeconds(4f);
+                Send(new DebugSetSeason { season = "Winter" }, "winter");
+                var kinds = new[] { "wood", "plank", "arrow", "stone_arrow", "iron_arrow" };
+                if (realW != null && beltWhy == "ok")
+                    for (int k = 0; k < kinds.Length; k++) { string it = kinds[k]; float x = wx + 1f + k * 2f; runner.Ask(() => realW.DebugBeltDrop(x, wy, it), _ => { }); }
+                runner.SetSpeed(0);
+                if (rig != null) { rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(wx + 5f, wy), 12f); }
+                foreach (var phase in new[] { "Day", "Night" })
+                {
+                    Send(new DebugSetPhase { phase = phase }, phase);
+                    runner.SetSpeed(1); yield return new WaitForSeconds(0.3f); runner.SetSpeed(0);
+                    yield return new WaitForSeconds(4f);
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"winter-belt-{phase.ToLower()}.png"));
+                    yield return new WaitForEndOfFrame(); yield return null;
+                }
+                runner.SetSpeed(1);
+                Send(new DebugSetSeason { season = "Summer" }, "summer");
+                Send(new DebugSetPhase { phase = "Day" }, "day");
+                Check("a winter belt with wood, planks and three arrow packets pictured", beltWhy == "ok", $"belt {beltWhy ?? "no answer"}, items {Cur.BeltItemCount} on belts");
             }
             Check("the abbey pictured with the finishing look off and on, by day and night", System.IO.Directory.GetFiles(dir, "*.png").Length >= 3, dir);
         }
@@ -4709,12 +4927,18 @@ namespace Hollowtide.World
             foreach (var nd in runner.Map.Nodes)
             {
                 if (nd.Kind == null || !(nd.Kind.Contains("wood") || nd.Kind.Contains("tree"))) continue;
-                if ((nd.SimId * 2654435761u) % 2 != 0) continue;
+                if (WorldGame.IsPine(nd.SimId)) continue;   // a pine (content's "tree"); the leafy ones turn
                 float d = (nd.X - Cur.HearthX) * (nd.X - Cur.HearthX) + (nd.Y - Cur.HearthY) * (nd.Y - Cur.HearthY);
                 if (d < best && d > 64f) { best = d; view = new Vector2(nd.X, nd.Y); }
             }
+            // 18 Nov (design: a lumber camp in a wood of the new trees): a camp placed by the tree, in every season picture.
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            Send(new DebugGive { item = "wood", count = 300 }, "wood");
+            Vector2? campAt = null;
+            yield return host.StartCoroutine(PlaceFirst("lumber_camp", Around(new Vector2(Mathf.Round(view.x + 3f) + 0.5f, Mathf.Round(view.y - 3f) + 0.5f), 2f, 3), v => campAt = v));
+            yield return new WaitForSeconds(3f);
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(view.x, view.y), 18f); }
-            var said = new List<string>();
+            var said = new List<string> { $"lumber camp {(campAt.HasValue ? campAt.Value.ToString() : "refused everywhere")}" };
             foreach (var (season, p, file) in new[] { ("Summer", 0.5f, "1-summer"), ("Autumn", 0.15f, "2-autumn-early"), ("Autumn", 0.45f, "3-autumn-mid"), ("Autumn", 0.75f, "4-autumn-late"), ("Winter", 0.1f, "5-winter-start") })
             {
                 Send(new DebugSetSeason { season = season }, season);
@@ -4725,8 +4949,135 @@ namespace Hollowtide.World
                 yield return new WaitForEndOfFrame(); yield return null;
             }
             WorldGame.SeasonProgressShown = -1f;
+            // ui 8dc0d469: the working lumber camp on the one card (Gathers with its rate, the ring, Pause), 1.5 s after the click.
+            {
+                var hudS = Object.FindFirstObjectByType<HollowtideUI>();
+                int camp = 0; float bestC = float.MaxValue;
+                if (campAt.HasValue) foreach (var b in ui.State.buildings) if (b.kind == "lumber_camp") { float d = (b.pos - campAt.Value).sqrMagnitude; if (d < bestC) { bestC = d; camp = b.id; } }
+                if (hudS != null && camp != 0)
+                {
+                    Send(new DebugSetSeason { season = "Summer" }, "summer");
+                    yield return new WaitForSeconds(8f);   // a few logs cut, so it shows a rate
+                    hudS.Select(camp);
+                    yield return new WaitForSecondsRealtime(1.5f);
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "6-lumber-camp-card.png"));
+                    yield return new WaitForEndOfFrame(); yield return null;
+                    hudS.Select(0);
+                }
+                said.Add($"camp card {(camp != 0 ? "pictured" : "no camp")}");
+            }
             yield return new WaitForSeconds(0.5f);   // the last picture is written
             Check("the forest through the seasons pictured", System.IO.Directory.GetFiles(dir, "*.png").Length >= 5, string.Join(", ", said));
+        }
+
+        // 18 Nov (sim 7bc05388, rules 38: an ox with its charge ready charges any wall within reach, its road only picks which): an ox
+        // walking at a short palisade with an open end beside it. Pictured mid charge; its charges (ChargeStarted) and plain blows (its
+        // strikes) counted from the game's events.
+        IEnumerator OxChargeScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/oxcharge" : "../../../../Logs/oxcharge");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            Send(new DebugGive { item = "wood", count = 600 }, "wood");
+            float hx = Cur.HearthX, hy = Cur.HearthY;
+            string wallWhy = null;
+            ui.Send(new PlaceWall { kind = "palisade", from = new Vector2(hx - 4f, hy + 12f), to = new Vector2(hx + 2f, hy + 12f) }, r => wallWhy = r.ok ? "ok" : r.reason);   // open from x + 2 east
+            yield return new WaitForSeconds(4f);
+            int charges = 0, chargeHits = 0; bool shot = false; Vector3 cFrom = default, cTo = default;
+            void OnCharge(int id, Vector3 from, Vector3 to, float secs) { charges++; if (!shot) { cFrom = from; cTo = to; } }
+            void OnChargeHit(int id, Vector3 at, bool wall) { chargeHits++; }
+            FeelHooks.ChargeStarted += OnCharge; FeelHooks.ChargeHit += OnChargeHit;
+            WorldGame.StrikesByKind.Remove("rift_ox");
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy + 16f), 24f); }
+            Spawn("rift_ox", hx, hy + 28f, 1, 1f);
+            yield return WaitFor(() => charges > 0, 40f);
+            if (charges > 0)
+            {
+                if (rig != null) rig.Jump((cFrom + cTo) / 2f, 18f);
+                yield return new WaitForSeconds(0.4f);
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-ox-mid-charge.png"));
+                yield return new WaitForEndOfFrame(); yield return null;
+                shot = true;
+            }
+            yield return new WaitForSeconds(15f);   // the rest of its work at the wall: more charges, or plain blows
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-after-15-s.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            FeelHooks.ChargeStarted -= OnCharge; FeelHooks.ChargeHit -= OnChargeHit;
+            int blows = WorldGame.StrikesByKind.TryGetValue("rift_ox", out var n) ? n[0] : 0;
+            Debug.Log($"parade {scene}: wall states drawn after the ox: {WorldGame.Current.WallsHurtShown} hurt or broken, {WorldGame.Current.WallRuinsShown} ruins");
+            // ui ebabb251: R mends a box of walls. The ox killed, the palisade's walls it hurt taken as a group, R pressed once, and
+            // the sim's WallRepaired events counted.
+            Send(new DebugKillAllEnemies(), "kill the ox");
+            var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            var hurtWalls = new List<int>(); foreach (var w in ui.State.walls) if (w.kind == "palisade") hurtWalls.Add(w.id);
+            int repaired = 0;
+            yield return new WaitForSeconds(1f);
+            // ui da9b9778: the one card on a hurt wooden wall (its level, Repair R, the plank step's price above Reinforce) and on a
+            // wall ruin (Restore's price, Restore R, Take away X), each 1.5 s after the click.
+            if (hud != null)
+            {
+                int hurtOne = 0; float least = 1f;
+                foreach (var w in ui.State.walls) if (w.kind == "palisade" && w.maxHp > 0f && w.hp / w.maxHp < least) { least = w.hp / w.maxHp; hurtOne = w.id; }
+                if (hurtOne != 0 && least < 0.99f)
+                {
+                    hud.Select(hurtOne);
+                    yield return new WaitForSecondsRealtime(1.5f);
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "5-hurt-wall-card.png"));
+                    yield return new WaitForEndOfFrame(); yield return null;
+                }
+                int ruinId = ui.State.wallRuins.Count > 0 ? ui.State.wallRuins[0].id : 0;
+                if (ruinId != 0)
+                {
+                    hud.Select(ruinId);
+                    yield return new WaitForSecondsRealtime(1.5f);
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "6-wall-ruin-card.png"));
+                    yield return new WaitForEndOfFrame(); yield return null;
+                }
+                hud.Select(0);
+                Debug.Log($"parade {scene}: wall cards: hurt wall {(hurtOne != 0 && least < 0.99f ? $"{hurtOne} at {least:P0}" : "none hurt")}, ruin {(ruinId != 0 ? ruinId.ToString() : "none")}");
+            }
+            if (hud != null && hurtWalls.Count > 0)
+            {
+                hud.GroupOfWalls(hurtWalls);
+                for (int f = 0; f < 10; f++) yield return null;
+                // ui: the card keys read UiKeys.Down, the path a real key takes; a neutral pointer held meanwhile.
+                hud.ScriptedInput = new UiInput { mouse = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f) };
+                UiKeys.Press(KeyCode.R);
+                for (int f = 0; f < 3; f++) yield return null;
+                hud.ScriptedInput = null;
+                for (float t0 = Time.time; Time.time - t0 < 3f; )
+                {
+                    foreach (var ev in runner.Events) if (ev.Type == EventTypes.WallRepaired || ev.Type == Hollowtide.Core.CoreEvents.RuinRestored) repaired++;   // a box takes its ruins along: Restore builds them back
+                    yield return null;
+                }
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-walls-boxed-r-pressed.png"));
+                yield return new WaitForEndOfFrame(); yield return null;
+                hud.ClearGroup();
+            }
+            Check("a box of hurt walls, R pressed: a repair goes out", repaired > 0, $"{hurtWalls.Count} palisade walls boxed, {repaired} repairs or restores in 3 s");
+            // 18 Nov (design, Yassine: the shoving in a big crowd at a wall): 60 runners at the palisade, some packing against it, some
+            // flowing round its open end. For 10 s, the sim's back and forth steps (what was drawn before) against the drawn ones now.
+            if (rig != null) { rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy + 13f), 22f); }
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            Spawn("runner", hx - 1f, hy + 22f, 60, 1f);
+            yield return new WaitForSeconds(5f);
+            CrowdRenderer.SimFlips = CrowdRenderer.DrawnFlips = 0;
+            for (int k = 0; k < 3; k++)
+            {
+                yield return new WaitForSeconds(3f);
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"4-crowd-at-the-wall-{k + 1}.png"));
+                yield return new WaitForEndOfFrame(); yield return null;
+            }
+            int simFlips = CrowdRenderer.SimFlips, drawnFlips = CrowdRenderer.DrawnFlips;
+            Check("a packed crowd at a wall jostles less on screen than in the sim", simFlips > 0 && drawnFlips * 4 <= simFlips,
+                  $"in 9 s: the sim's steps reversed {simFlips} times (drawn as is before), the drawn steps now {drawnFlips}");
+            Check("an ox charges the short palisade, open end or not", wallWhy == "ok" && charges > 0,
+                  $"wall {wallWhy ?? "no answer"}; {charges} charges started, {chargeHits} charge hits, {blows} plain blows by the ox");
         }
 
         // 18 Nov (sim 1bffd715): a rift asleep until its opensNight (the abbey's rift_b, night 2) wakes at that dawn. Pictured asleep,

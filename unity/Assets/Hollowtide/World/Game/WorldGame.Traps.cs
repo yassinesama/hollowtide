@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Hollowtide.Bridge;
+using Hollowtide.UI;
 using UnityEngine;
 
 namespace Hollowtide.World
@@ -34,6 +35,8 @@ namespace Hollowtide.World
             return box;
         }
 
+        Material trapBed; HollowtideUI trapHud; bool trapToolHeld;
+        public int TrapsRinged { get; private set; }   // trap rows ringed this frame (a trap tool in hand), for the traps picture
         void Traps(RenderSnapshot cur)
         {
             // The burnt ones TrapGone named this frame (Kind 1) are kept as wrecks; the rest just go.
@@ -41,6 +44,10 @@ namespace Hollowtide.World
             foreach (var e in runner.Events) if (e.Type == Hollowtide.Core.CoreEvents.TrapGone && e.Kind == 1) burntNow.Add(e.Id);
 
             trapSeen.Clear();
+            if (trapHud == null) trapHud = Object.FindFirstObjectByType<HollowtideUI>();
+            var heldRow = trapHud != null && trapHud.Placement != null ? trapHud.Placement.Row : null;
+            trapToolHeld = heldRow != null && heldRow.kind != null && heldRow.kind.Contains("trap");
+            TrapsRinged = 0;
             var model = ArtTable.Model("stake_trap");
             for (int i = 0; i < cur.TrapCount; i++)
             {
@@ -52,7 +59,15 @@ namespace Hollowtide.World
                 int tiles = Mathf.Clamp(cur.TrapTiles[i], 1, 4);
                 if (!traps.TryGetValue(id, out var t)) traps[id] = t = new TrapLook { Id = id, Row = new GameObject("stake trap " + id).transform };
                 if (t.Row.parent != Box(ref trapBox, "stake traps")) t.Row.SetParent(trapBox, false);
-                while (t.Tiles.Count < tiles) { var c = Instantiate(model, t.Row).transform; c.name = "stake tile"; t.Tiles.Add(c); t.State = -1; }
+                while (t.Tiles.Count < tiles)
+                {
+                    var c = Instantiate(model, t.Row).transform; c.name = "stake tile"; t.Tiles.Add(c); t.State = -1;
+                    // 18 Nov (Yassine could not see his own trap on the grass): a bed of dark turned earth under the stakes, so a laid
+                    // trap reads from the play camera on grass and on the road, day and night.
+                    trapBed ??= WorldKit.SharedToon(new Color(0.2f, 0.13f, 0.08f), null, 2f);
+                    var bed = WorldKit.Box(c, c.position, c.rotation, Vector3.one, trapBed).transform;
+                    bed.name = "stake bed"; bed.localPosition = new Vector3(0f, 0.025f, 0f); bed.localRotation = Quaternion.identity; bed.localScale = new Vector3(0.94f, 0.05f, 0.94f);
+                }
                 while (t.Tiles.Count > tiles) { Destroy(t.Tiles[t.Tiles.Count - 1].gameObject); t.Tiles.RemoveAt(t.Tiles.Count - 1); }
                 // Along the row x, out toward the enemies +z: away from the fire, on the side of the row the fire is not.
                 var along = to - from; along.y = 0f;
@@ -66,6 +81,9 @@ namespace Hollowtide.World
                     var side = Vector3.Cross(Vector3.up, along.normalized);   // one side of the row
                     outward = Vector3.Dot(side, away) >= 0f ? side : -side;
                 }
+                // sim e56ecf30: the trap's own facing (0 north +y, 1 east +x, 2 south, 3 west), set when laid; feel's +z points that way.
+                int fc = cur.TrapFacing[i];
+                if (fc >= 0 && fc <= 3) outward = Quaternion.Euler(0f, fc * 90f, 0f) * Vector3.forward;
                 var turn = Quaternion.LookRotation(outward, Vector3.up);
                 for (int k = 0; k < tiles; k++)
                 {
@@ -75,6 +93,14 @@ namespace Hollowtide.World
                     t.Tiles[k].SetPositionAndRotation(at, turn);
                 }
                 t.Mid = mid;
+                // While a trap is in hand, every laid trap tile is ringed in pulsing gold, so his own traps are found before he
+                // tries to lay over them.
+                if (trapToolHeld && FogRenderer.Revealed(cur, (cur.TrapFromX[i] + cur.TrapToX[i]) / 2f, (cur.TrapFromY[i] + cur.TrapToY[i]) / 2f))
+                {
+                    float pulse = 0.55f + 0.35f * Mathf.Sin(Time.unscaledTime * 5f);
+                    foreach (var tile in t.Tiles) marks.Now(GroundMarks.Kind.GuideRing, tile.position + Vector3.up * 0.06f, 1.5f, pulse);
+                    TrapsRinged++;
+                }
                 bool seen = FogRenderer.Revealed(cur, (cur.TrapFromX[i] + cur.TrapToX[i]) / 2f, (cur.TrapFromY[i] + cur.TrapToY[i]) / 2f);
                 if (t.Row.gameObject.activeSelf != seen) t.Row.gameObject.SetActive(seen);
                 int state = cur.TrapCharges[i] >= cur.TrapChargesMax[i] ? 0 : 1;

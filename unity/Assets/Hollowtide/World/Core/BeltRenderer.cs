@@ -322,7 +322,9 @@ namespace Hollowtide.World
             // The straight frame runs the whole tile along its line: its length is the tile it was made for.
             float made = frameMeshes[Straight].bounds.size.z;
             fit = made > 0.1f ? RenderSnapshot.TileSize / made : 1f;
-            var palette = Oak.Palette();
+            // 18 Nov (Yassine: belts too white in winter): the frame takes snow as light patches (side beams and edges), not a coat.
+            var palette = new Material(Oak.Palette()) { name = "belt frame", enableInstancing = true };
+            palette.SetFloat("_SnowPatch", 1f);
             stripeMat = Oak.Tread();
             stillMat = Oak.Tread();
             for (int k = 0; k < Shapes; k++)

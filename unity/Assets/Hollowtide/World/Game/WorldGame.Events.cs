@@ -28,6 +28,8 @@ namespace Hollowtide.World
         // 18 Nov (Yassine did not know the hero's aura existed): a tower his ring speeds up shows it. Light motes rising from its top
         // a few times a second, and a small gold speed chevron hovering over it; off the moment he walks away. Brighter at night.
         float boostEvery; public int TowersBoostedDrawn { get; private set; }
+        static float lastShrugWord = -10f;   // the "resisted" or "immune" word: once a second for the whole screen
+        readonly Dictionary<int, float> glintAt = new Dictionary<int, float>();
         void HeroBoost(RenderSnapshot s)
         {
             TowersBoostedDrawn = 0; boostEvery -= Time.deltaTime; bool emit = boostEvery <= 0f; if (emit) boostEvery = 0.18f;
@@ -39,8 +41,11 @@ namespace Hollowtide.World
                 var root = buildings.Find(s.BuildingId[i]);
                 float top = root != null ? WorldKit.Bounds(root).max.y : 3f;
                 var foot = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
-                marks.Now(GroundMarks.Kind.TargetArrow, new Vector3(foot.x, top + 0.9f + Mathf.Sin(Time.time * 4f + i) * 0.12f, foot.z), 0.55f, 0.45f + 0.4f * night);
-                if (emit) marks.Spawn(GroundMarks.Kind.Spark, new Vector3(foot.x + Random.Range(-0.5f, 0.5f), top - 0.4f, foot.z + Random.Range(-0.5f, 0.5f)), 0.35f + 0.25f * night, 0.12f, 0.7f, 0.7f, 0.5f, Vector3.up * 2.2f);
+                // 18 Nov pass (design: not told apart at a glance): louder. A warm pulsing glow on the ground round its foot, a chevron
+                // twice the size, and twice the motes.
+                marks.Now(GroundMarks.Kind.WarmGlow, foot + Vector3.up * 0.06f, 3.4f, 0.7f + 0.15f * Mathf.Sin(Time.time * 3f + i));
+                marks.Now(GroundMarks.Kind.TargetArrow, new Vector3(foot.x, top + 1.1f + Mathf.Sin(Time.time * 4f + i) * 0.15f, foot.z), 1.1f, 0.8f + 0.2f * night);
+                if (emit) for (int m = 0; m < 2; m++) marks.Spawn(GroundMarks.Kind.Spark, new Vector3(foot.x + Random.Range(-0.7f, 0.7f), top - 0.4f, foot.z + Random.Range(-0.7f, 0.7f)), 0.5f + 0.25f * night, 0.16f, 0.7f, 0.7f, 0.5f, Vector3.up * 2.2f);
             }
         }   // enemies drawn hurt by a stake trap (barshots)
         public static readonly Dictionary<string, int[]> StrikesByKind = new Dictionary<string, int[]>();   // kind: hits, attack shown, idle
@@ -117,12 +122,21 @@ namespace Hollowtide.World
                 {
                     // The glint: two hard pale sparks on the skin at the hit point, the second a little out, as the arrow glances off.
                     var at = WorldKit.ToWorld(e.X, e.Y, 1.0f);
-                    marks.Spawn(GroundMarks.Kind.Spark, at, 0.75f, 0.2f, 0.18f, 0.18f, 0.12f);
-                    marks.Spawn(GroundMarks.Kind.Spark, at + Vector3.up * 0.35f + Random.insideUnitSphere * 0.25f, 0.4f, 0.1f, 0.3f, 0.3f, 0.2f, Vector3.up * 1.5f);
+                    // One calm glint per enemy at most every 0.6 s, however many arrows a volley lands on it.
+                    if (!glintAt.TryGetValue(e.Id, out var gt) || Time.time - gt >= 0.6f)
+                    {
+                        glintAt[e.Id] = Time.time;
+                        marks.Spawn(GroundMarks.Kind.Spark, at, 0.75f, 0.2f, 0.18f, 0.18f, 0.12f);
+                        marks.Spawn(GroundMarks.Kind.Spark, at + Vector3.up * 0.35f + Random.insideUnitSphere * 0.25f, 0.4f, 0.1f, 0.3f, 0.3f, 0.2f, Vector3.up * 1.5f);
+                        if (glintAt.Count > 4096) glintAt.Clear();
+                    }
                     crowd.Hit(SimIds.Slot(e.Id), LastShooterNear(cur, e.X, e.Y), true);
-                    try { Shrugged?.Invoke(e.Id, new Vector2(e.X, e.Y), false); } catch (System.Exception) { }
+                    // 18 Nov (night 8, 113 shield husks: dozens of "resisted" words hid the crowd): the glint marks each enemy, the word
+                    // is shown at most once a second for the whole screen.
+                    if (Time.unscaledTime - lastShrugWord >= 1f) { lastShrugWord = Time.unscaledTime; try { Shrugged?.Invoke(e.Id, new Vector2(e.X, e.Y), false); } catch (System.Exception) { } }
                 }
                 if (e.Type == EventTypes.RuinLooted) LootRuinNear(e.X, e.Y);
+                if (e.Type == EventTypes.WallDestroyed) walls?.Destroyed(e.Id);   // feel d7aaf6fe: its ruin where it stood, a few seconds
                 // The death played out where it fell (facing from the last frame it was alive).
                 if (e.Type == EventTypes.Died)
                 {

@@ -14,7 +14,10 @@ namespace Hollowtide.World
         public const float Thickness = 0.5f;
         // Exact: the piece is made to the wall's measures (the oak palisade and gate), so it is put on the
         // line as it is, not turned, squeezed or moved.
-        public sealed class Look { public Func<Transform, GameObject> Piece; public float PieceLength = 1f; public bool Exact; }
+        public sealed class Look { public Func<Transform, GameObject> Piece; public float PieceLength = 1f; public bool Exact; public string File; }
+        // 18 Nov (feel d7aaf6fe): a gate's two leaves, by its bar, swung with the bar's lift: door_a +90 about y, door_b -90.
+        // feel ca479056: the hurt leaves (_door_a_hurt, _door_b_hurt) swing the same way: every leaf, its rest and its turn (+90 or -90).
+        public readonly Dictionary<Transform, List<(Transform door, Quaternion rest, float turn)>> GateDoors = new Dictionary<Transform, List<(Transform, Quaternion, float)>>();
         // The oak gates' bars, each with the middle of its gate, for the game layer to lift.
         public readonly List<(Transform bar, Vector3 at, Quaternion rest)> GateBars = new List<(Transform, Vector3, Quaternion)>();
         public readonly Dictionary<string, Look> Looks = new Dictionary<string, Look>();
@@ -33,7 +36,104 @@ namespace Hollowtide.World
         {
             if (s.WallVersion != version) Rebuild(s);
             ShowSites(s);
+            ShowStates(s);
+            for (int i = ruins.Count - 1; i >= 0; i--) if (Time.time > ruins[i].until) { if (ruins[i].t != null) Destroy(ruins[i].t.gameObject); ruins.RemoveAt(i); }
         }
+
+        // 18 Nov (feel d7aaf6fe): each wall piece holds its states as parts, <file>_fresh, _hurt, _broken, _charred and _ruin; exactly one
+        // shows. Fresh above 0.66 of its hp, hurt from 0.33, broken below; charred while it burns (feel's fire on top) and after (the scar).
+        public const int Fresh = 0, Hurt = 1, Broken = 2, Charred = 3, Ruin = 4;
+        static readonly string[] StateEnds = { "_fresh", "_hurt", "_broken", "_charred", "_ruin" };
+        readonly Dictionary<int, int> stateShown = new Dictionary<int, int>();
+        readonly HashSet<int> burntOnce = new HashSet<int>(), burningNow = new HashSet<int>();
+        public int WallsHurtShown, WallsCharredShown;   // last frame, for the pictures
+
+        void ShowStates(RenderSnapshot s)
+        {
+            burningNow.Clear();
+            for (int i = 0; i < s.BurnCount; i++) if (s.BurnThing[i] == 0) burningNow.Add(s.BurnId[i]);
+            WallsHurtShown = WallsCharredShown = 0;
+            for (int i = 0; i < s.WallCount; i++)
+            {
+                int id = s.WallId[i];
+                if (!holders.TryGetValue(id, out var holder)) continue;
+                if (burningNow.Contains(id)) burntOnce.Add(id);
+                float hp = s.WallHp01[i];
+                int st = burntOnce.Contains(id) ? Charred : hp > 0.66f ? Fresh : hp >= 0.33f ? Hurt : Broken;
+                if (st == Hurt || st == Broken) WallsHurtShown++; else if (st == Charred) WallsCharredShown++;
+                if (stateShown.TryGetValue(id, out var was) && was == st) continue;
+                stateShown[id] = st;
+                SetState(holder, st);
+            }
+        }
+
+        // Shows one state part under root (falling back to fresh when the piece has no such part, so stone, which has no charred
+        // part, stays whole). Pieces without state parts are left alone.
+        public static void SetState(Transform root, int state)
+        {
+            foreach (Transform piece in root) ShowOne(piece, state);
+            if (root.name == "piece") ShowOne(root, state);
+        }
+        static readonly List<Transform> partsFound = new List<Transform>();
+        static void ShowOne(Transform piece, int state)
+        {
+            partsFound.Clear();
+            piece.GetComponentsInChildren(true, partsFound);
+            bool has = false;
+            foreach (var t in partsFound) if (t.name.EndsWith(StateEnds[state])) { has = true; break; }
+            int want = has ? state : Fresh;
+            foreach (var t in partsFound)
+                for (int k = 0; k < StateEnds.Length; k++)
+                    if (t.name.EndsWith(StateEnds[k])) { bool on = k == want; if (t.gameObject.activeSelf != on) t.gameObject.SetActive(on); }
+            // feel ca479056, a gate's hurt look: <file>_frame_hurt and the hurt leaves take the place of the whole ones below 0.66 (the bar
+            // stays). Each _hurt part swaps with the part of its name without _hurt.
+            bool hurtGate = state == Hurt || state == Broken;
+            foreach (var t in partsFound)
+            {
+                if (!(t.name.EndsWith("_frame_hurt") || t.name.EndsWith("_door_a_hurt") || t.name.EndsWith("_door_b_hurt"))) continue;   // gates only: a wall's <file>_hurt is a state part
+                string whole = t.name.Substring(0, t.name.Length - 5);
+                Transform w = null; foreach (var u in partsFound) if (u.name == whole) { w = u; break; }
+                if (w == null) continue;
+                if (t.gameObject.activeSelf != hurtGate) t.gameObject.SetActive(hurtGate);
+                if (w.gameObject.activeSelf == hurtGate) w.gameObject.SetActive(!hurtGate);
+            }
+        }
+
+        // A wall the sim destroyed (WallDestroyed): its ruin where it stood, for RuinSeconds, outside the batches.
+        public const float RuinSeconds = 8f;
+        readonly Dictionary<int, (string kind, Vector3 a, Vector3 b)> lastLines = new Dictionary<int, (string, Vector3, Vector3)>();
+        readonly List<(Transform t, float until)> ruins = new List<(Transform, float)>();
+        public int RuinsShown => ruins.Count + RuinsDrawn;
+        public void Destroyed(int id)
+        {
+            if (!lastLines.TryGetValue(id, out var line)) return;
+            if (simRuins) return;   // the sim keeps the ruin (rules 40): drawn from the snapshot instead
+            var ruinRoot = LayRuin(line.kind, line.a, line.b, transform);
+            if (ruinRoot != null) ruins.Add((ruinRoot, Time.time + RuinSeconds));
+        }
+
+        // A wall line laid showing only its _ruin parts. Null when the kind has no look or no ruin part.
+        Transform LayRuin(string kind, Vector3 a, Vector3 b, Transform parent)
+        {
+            var ruinRoot = Lay(kind, a, b, parent);
+            if (ruinRoot == null) return null;
+            ruinRoot.name = "ruin";
+            bool any = false;
+            foreach (var t in ruinRoot.GetComponentsInChildren<Transform>(true)) if (t.name.EndsWith("_ruin")) { any = true; break; }
+            if (!any) { Destroy(ruinRoot.gameObject); return null; }
+            foreach (var t in ruinRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (t == ruinRoot || t.name == "piece") continue;
+                bool isRuin = t.name.EndsWith("_ruin");
+                bool underRuin = false; for (var p = t.parent; p != null && p != ruinRoot; p = p.parent) if (p.name.EndsWith("_ruin")) underRuin = true;
+                if (!isRuin && !underRuin && t.GetComponent<Renderer>() != null) t.gameObject.SetActive(false);
+                else if (isRuin) t.gameObject.SetActive(true);
+            }
+            return ruinRoot;
+        }
+        // sim 7783134f (rules 40): a fallen piece stays as a ruin until rebuilt or cleared; RuinsDrawn counts them for the pictures.
+        bool simRuins;
+        public int RuinsDrawn { get; private set; }
 
         // One holder per wall on the ground, so a wall rises and comes down by its holder's height alone.
         readonly Dictionary<int, Transform> holders = new Dictionary<int, Transform>();
@@ -58,9 +158,12 @@ namespace Hollowtide.World
         {
             version = s.WallVersion;
             holders.Clear();
+            stateShown.Clear();
             GateBars.Clear();
+            GateDoors.Clear();
             batcher.Clear();
             if (root != null) Destroy(root.gameObject);
+            if (lastLines.Count > 8192) lastLines.Clear();
             root = new GameObject("walls").transform;
             root.SetParent(transform, false);
             for (int i = 0; i < s.WallCount; i++)
@@ -71,6 +174,7 @@ namespace Hollowtide.World
                 var holder = Lay(kind, a, b, root, GateBars);
                 if (holder == null) continue;
                 holders[s.WallId[i]] = holder;
+                lastLines[s.WallId[i]] = (kind, a, b);
                 var flatAb = new Vector3(b.x - a.x, 0f, b.z - a.z);   // the posts stand upright too
                 var dir = flatAb.sqrMagnitude > 0.000001f ? flatAb.normalized : Vector3.right;
                 AddEnd(s.WallFromX[i], s.WallFromY[i], dir, kind);
@@ -84,10 +188,20 @@ namespace Hollowtide.World
                 var (count, kind, d0, d1) = kv.Value;
                 bool corner = count >= 2 && Mathf.Abs(Vector3.Dot(d0, d1)) < 0.7f;
                 bool end = count == 1;
-                if (!corner && !end) continue;
+                if (!corner && !end && count < 3) continue;   // T joins and crosses carry a post too (feel's posts)
                 if (IsGate(kind)) continue;
                 var at = new Vector3(kv.Key.x / 10f, 0, kv.Key.y / 10f);
                 at.y = LowestNear(at.x, at.z);   // on the lowest ground beside it: at a cliff, its foot (14 Nov), not the top
+                // feel d7aaf6fe: the kind's own post model (<file>_post), origin on the ground.
+                if (kind != null && Looks.TryGetValue(kind, out var pl) && pl.File != null && Oak.Has(pl.File + "_post"))
+                {
+                    var post = new GameObject("post").transform; post.SetParent(root, false);
+                    post.SetPositionAndRotation(at, Quaternion.LookRotation(d0));
+                    Oak.Make(post, pl.File + "_post");
+                    WorldKit.SnowPatches(post.gameObject);
+                    continue;
+                }
+                if (!corner && !end) continue;
                 bool stone = kind == "stone";
                 var mat = stone ? (stoneMat ??= WorldKit.Toon(new Color(0.62f, 0.6f, 0.57f)))
                     : kind == "plank" ? (plankMat ??= WorldKit.Toon(WorkBenches.Planed)) : (woodMat ??= WorldKit.Toon(new Color(0.45f, 0.3f, 0.18f)));
@@ -96,6 +210,12 @@ namespace Hollowtide.World
                 if (stone) WorldKit.Box(root, at + Vector3.up * (size.y + 0.08f), Quaternion.LookRotation(d0), new Vector3(0.95f, 0.16f, 0.95f), mat);
             }
             ends.Clear();
+            simRuins = true; RuinsDrawn = 0;
+            for (int i = 0; i < s.RuinCount; i++)
+            {
+                string rk = KindNames != null && s.RuinKind[i] >= 0 && s.RuinKind[i] < KindNames.Count ? KindNames[s.RuinKind[i]] : null;
+                if (LayRuin(rk, WorldKit.ToWorld(s.RuinFromX[i], s.RuinFromY[i]), WorldKit.ToWorld(s.RuinToX[i], s.RuinToY[i]), root) != null) RuinsDrawn++;
+            }
             batcher.Take(root);
         }
 
@@ -139,8 +259,16 @@ namespace Hollowtide.World
                 spot.rotation = Quaternion.LookRotation(dir);
                 look.Piece(spot);
                 WorldKit.SnowPatches(spot.gameObject);   // winter: snow patches on the wall tops, not a coat (13 Nov)
-                var bar = Oak.Find(spot, "gate_bar");
+                SetState(spot, Fresh);
+                var bar = Oak.Find(spot, "gate_bar") ?? FindEnd(spot, "_bar");
                 if (bar != null) bars?.Add((bar, mid, bar.localRotation));
+                if (bar != null && bars != null)
+                {
+                    var leaves = new List<(Transform, Quaternion, float)>();
+                    foreach (var (end, turn) in new[] { ("_door_a", 90f), ("_door_b", -90f), ("_door_a_hurt", 90f), ("_door_b_hurt", -90f) })
+                    { var d = FindEnd(spot, end); if (d != null) leaves.Add((d, d.localRotation, turn)); }
+                    if (leaves.Count > 0) GateDoors[bar] = leaves;
+                }
                 if (look.Exact) continue;
                 // The art's pieces lie along different axes and some sit off their own centre
                 // (the KayKit fence is long along z and 1 m to the side): measure, turn it to lie
@@ -194,7 +322,7 @@ namespace Hollowtide.World
                 if (cliff) { if (low > lineLow + SkipAbove) continue; } else low = lineOnly;
                 Transform spot;
                 if (used < have.Count) spot = have[used];
-                else { spot = new GameObject("piece").transform; spot.SetParent(holder, false); look.Piece(spot); WorldKit.SnowPatches(spot.gameObject); have.Add(spot); }
+                else { spot = new GameObject("piece").transform; spot.SetParent(holder, false); look.Piece(spot); WorldKit.SnowPatches(spot.gameObject); SetState(spot, Fresh); have.Add(spot); }
                 used++;
                 var mid = a + dir * (len * (k + 0.5f) / n);
                 mid.y = low;
@@ -248,6 +376,12 @@ namespace Hollowtide.World
 
         readonly Dictionary<Vector2Int, (int count, string kind, Vector3 d0, Vector3 d1)> ends = new Dictionary<Vector2Int, (int, string, Vector3, Vector3)>();
         Material stoneMat, woodMat, plankMat;
+
+        static Transform FindEnd(Transform root, string end)
+        {
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name.EndsWith(end)) return t;
+            return null;
+        }
 
         // Counts the wall lines meeting at a point and keeps their directions (to tell a corner from
         // a straight join). A gate never decides the post's look over a wall.

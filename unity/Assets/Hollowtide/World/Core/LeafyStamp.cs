@@ -19,7 +19,7 @@ namespace Hollowtide.World
 
         public LeafyStamp(float height)
         {
-            var leafMats = new[] { Tinted(Green), Tinted(Yellow), Tinted(Orange) };
+            leafMats = new[] { Tinted(Green), Tinted(Yellow), Tinted(Orange) };
             foreach (var file in new[] { "tree_leafy", "tree_leafy_b", "tree_leafy_c" })
             {
                 if (!Oak.Has(file)) continue;
@@ -36,7 +36,7 @@ namespace Hollowtide.World
                     var local = toRoot * mf.transform.localToWorldMatrix;
                     if (mf.name.Contains("_clump_"))
                         sh.Clumps.Add((new[] { new InstancedBatch(mf.sharedMesh, leafMats[0], true), new InstancedBatch(mf.sharedMesh, leafMats[1], true), new InstancedBatch(mf.sharedMesh, leafMats[2], true) }, local));
-                    else sh.Trunk.Add((new InstancedBatch(mf.sharedMesh, new Material(r.sharedMaterial) { enableInstancing = true }, true), local));
+                    else { var tm = new Material(r.sharedMaterial) { enableInstancing = true }; trunkMats.Add(tm); sh.Trunk.Add((new InstancedBatch(mf.sharedMesh, tm, true), local)); }
                 }
                 Object.Destroy(temp);
                 if (sh.Clumps.Count > 0) shapes.Add(sh);
@@ -50,6 +50,16 @@ namespace Hollowtide.World
                     if (mf.sharedMesh != null) patch.Add((new InstancedBatch(mf.sharedMesh, leafMats[2], true), toRoot * mf.transform.localToWorldMatrix));
                 Object.Destroy(temp);
             }
+        }
+
+        readonly Material[] leafMats;
+        readonly List<Material> trunkMats = new List<Material>();
+        // A brightness over the whole tree (the reach blink of a held lumber camp): 1 as made.
+        public void Brighten(float k)
+        {
+            var cols = new[] { Green, Yellow, Orange };
+            for (int i = 0; i < 3; i++) leafMats[i].SetColor("_BaseColor", cols[i] * k);
+            foreach (var m in trunkMats) m.SetColor("_BaseColor", Color.white * k);
         }
 
         static Material Tinted(Color c) { var m = new Material(Oak.Palette()) { enableInstancing = true, name = "leafy " + c }; m.SetColor("_BaseColor", c); return m; }

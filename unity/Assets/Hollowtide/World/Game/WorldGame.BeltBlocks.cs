@@ -20,9 +20,43 @@ namespace Hollowtide.World
         int gateKind = -2, filterKind = -2, watcherKind = -2;
         public int GatesOpenDrawn, GatesShutDrawn, FiltersDrawn, WatchersLitDrawn, WatchersDarkDrawn;
 
+
+        // 18 Nov (Yassine: a gate drawn with its bar along the belt blocks nothing to the eye). A gate or a filter has no direction of its
+        // own in the sim, so it is turned from the belt line it sits in: its front (+z) along the flow (the bar and the filter's sides
+        // across it), the flow read from the next belt tile on either side (one feeding it, or one it feeds); with no belt beside it,
+        // the placing turn. A watcher's eye (+z) looks at the belt tile beside it. Kept per block until a belt is laid or taken.
+        readonly Dictionary<int, float> blockYaw = new Dictionary<int, float>();
+        int yawBelts = -1;
+        public Transform BlockRoot(int id) => blockLooks.TryGetValue(id, out var l) ? l.Root : null;   // the gates scene's check
+        float BlockYaw(RenderSnapshot cur, int i, bool watcher)
+        {
+            int id = cur.BuildingId[i];
+            if (blockYaw.TryGetValue(id, out var y)) return y;
+            y = cur.BuildingRotation[i];
+            float bx = cur.BuildingX[i], by = cur.BuildingY[i], best = 2.3f * 2.3f;
+            for (int j = 0; j < cur.BeltCount; j++)
+            {
+                float dx = cur.BeltPosX[j] - bx, dy = cur.BeltPosY[j] - by;
+                float d = dx * dx + dy * dy;
+                if (d >= best || d < 0.04f) continue;
+                if (Mathf.Min(Mathf.Abs(dx), Mathf.Abs(dy)) > 0.3f * Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy))) continue;   // only straight beside it
+                best = d;
+                // The side of the block the belt is on (0 north +y, 1 east +x, 2 south, 3 west), and Unity's turn toward it.
+                int side = Mathf.Abs(dx) > Mathf.Abs(dy) ? (dx > 0f ? 1 : 3) : (dy > 0f ? 0 : 2);
+                float toward = side * 90f;
+                if (watcher) { y = toward; continue; }
+                // A belt there pointing at the block feeds it: the flow runs from that side through the block, the other way.
+                int facingBlock = (side + 2) % 4;
+                y = cur.BeltOut[j] == facingBlock ? (toward + 180f) % 360f : toward;
+            }
+            blockYaw[id] = y;
+            return y;
+        }
+
         void BeltBlocks(RenderSnapshot cur)
         {
             if (cur == null) return;
+            if (cur.BeltCount != yawBelts) { yawBelts = cur.BeltCount; blockYaw.Clear(); }
             if (gateKind == -2)
             {
                 var names = runner.Sim.BuildingNames; gateKind = filterKind = watcherKind = -1;
@@ -48,7 +82,8 @@ namespace Hollowtide.World
                 if (look != null && look.Feel && look.Model != bModel) { if (look.Root != null) Destroy(look.Root.gameObject); look = null; blockLooks.Remove(id); }
                 if (!blockLooks.TryGetValue(id, out look) || look.Kind != kind) { if (look != null) Destroy(look.Root.gameObject); look = FeelBlock(kind, bModel) ?? MakeBlock(kind); blockLooks[id] = look; }
                 look.Root.position = WorldKit.ToWorld(cur.BuildingX[i], cur.BuildingY[i]);
-                look.Root.rotation = Quaternion.Euler(0f, cur.BuildingRotation[i], 0f);
+                float yaw = BlockYaw(cur, i, kind == watcherKind);
+                look.Root.rotation = Quaternion.Euler(0f, yaw, 0f);
                 bool seen = FogRenderer.Revealed(cur, cur.BuildingX[i], cur.BuildingY[i]);
                 if (look.Root.gameObject.activeSelf != seen) look.Root.gameObject.SetActive(seen);
                 if (look.Feel)
@@ -72,7 +107,7 @@ namespace Hollowtide.World
                         {
                             look.Side = side;
                             // The side relative to the block's own front (+z): 90 its right (+x), 270 its left; straight on, no chute.
-                            int rel = item < 0 ? 0 : ((side * 90 - cur.BuildingRotation[i]) % 360 + 360) % 360;
+                            int rel = item < 0 ? 0 : ((side * 90 - Mathf.RoundToInt(yaw)) % 360 + 360) % 360;
                             Show(look.ChuteR, rel == 90); Show(look.ChuteL, rel == 270);
                         }
                         string name = item >= 0 && item < runner.Sim.ItemNames.Count ? runner.Sim.ItemNames[item] : null;

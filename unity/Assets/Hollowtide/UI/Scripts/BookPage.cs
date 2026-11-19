@@ -9,13 +9,13 @@ namespace Hollowtide.UI
     // (the catalog's rows and world's bookEnemies), the moving picture from world (UiPortrait). The world keeps running behind it.
     public class BookPage
     {
-        enum Tab { Monsters, Buildings, MadeFrom }
+        enum Tab { Monsters, Buildings, MadeFrom, Rules }
         const float W = 960f, H = 620f, Cell = 46f;
 
         readonly RectTransform root, panel, grid;
         readonly RawImage portrait;
         readonly Text heading, body;
-        readonly Button[] tabs = new Button[3];
+        readonly Button[] tabs = new Button[4];
         readonly UiCatalog catalog;
         readonly List<GameObject> cells = new List<GameObject>();
         Tab tab = Tab.Monsters;
@@ -32,8 +32,8 @@ namespace Hollowtide.UI
             panel.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -10), new Vector2(W, H));
             var title = UiKit.Label("title", panel, "Book", 30, UiKit.Gold, TextAnchor.UpperLeft, true);
             title.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -12), new Vector2(200, 36));
-            string[] names = { "Monsters", "Buildings", "Made from" };
-            for (int i = 0; i < 3; i++)
+            string[] names = { "Monsters", "Buildings", "Made from", "Rules" };
+            for (int i = 0; i < 4; i++)
             {
                 var t = (Tab)i;
                 tabs[i] = UiKit.Button("book " + names[i].ToLowerInvariant(), panel, names[i], 15, () => { tab = t; Fill(); });
@@ -73,9 +73,9 @@ namespace Hollowtide.UI
             foreach (var s in strips) if (s != null) s.gameObject.SetActive(false);   // a new tab or page fills its own
             foreach (var c in cells) Object.Destroy(c);
             cells.Clear();
-            for (int i = 0; i < 3; i++) tabs[i].GetComponentInChildren<Text>().color = (int)tab == i ? UiKit.Gold : UiKit.Text;
+            for (int i = 0; i < 4; i++) tabs[i].GetComponentInChildren<Text>().color = (int)tab == i ? UiKit.Gold : UiKit.Text;
             heading.text = ""; body.text = ""; portrait.texture = null; UiPortrait.End?.Invoke();
-            bool wide = tab == Tab.MadeFrom;
+            bool wide = tab == Tab.MadeFrom || tab == Tab.Rules;
             portrait.gameObject.SetActive(!wide);
             float left = wide ? 20f : 20 + 6 * Cell + 280;
             heading.rectTransform.offsetMin = new Vector2(left, heading.rectTransform.offsetMin.y);
@@ -91,8 +91,31 @@ namespace Hollowtide.UI
                 foreach (var r in rows) { var row = r; AddCell(UiIcons.Group.Buildings, row.kind, Color.white, () => ShowBuilding(row)); }
                 if (rows.Count > 0) ShowBuilding(rows[0]);
             }
+            else if (tab == Tab.Rules) ShowRules();
             else ShowMadeFrom();
         }
+
+        // The game's rules from content's words.json (19 Nov: "Arrows"): each entry with a displayName and a what, in content's
+        // order; the Arrows one opens with the three coloured arrows the game draws.
+        void ShowRules()
+        {
+            heading.text = "Rules";
+            var lines = new List<string>();
+            var words = ContentData.Words;
+            if (words != null)
+                foreach (var kv in words)
+                {
+                    if (!(kv.Value is Dictionary<string, object> e)) continue;
+                    string name = MiniJson.Str(e, "displayName"), what = MiniJson.Str(e, "what");
+                    if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(what)) continue;
+                    string key = kv.Key == "arrows" ? PlacementTool.ArrowKey + "\n" : "";
+                    lines.Add("<b>" + name + "</b>\n" + key + what);
+                }
+            body.supportRichText = true;
+            body.text = lines.Count > 0 ? string.Join("\n\n", lines) : "No rules written yet.";
+            RulesWords = body.text;
+        }
+        public string RulesWords { get; private set; } = "";   // shots
 
         List<BarRow> Buildings() => catalog.rows.FindAll(r => !string.IsNullOrEmpty(r.group) && r.group != "hidden" && r.kind != "dismantle" && r.kind != "repair");
 

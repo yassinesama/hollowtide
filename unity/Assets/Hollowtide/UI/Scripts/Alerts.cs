@@ -94,6 +94,7 @@ namespace Hollowtide.UI
                 alerts.OnClick = at => OnMinimapGo?.Invoke(at);
             }
             ReadAlerts(s);
+            if (s.rangeMap) alertsNow.Clear();   // the Range (19 Nov): the old game's alerts stay silent there
             if (input.home && alertsNow.Count > 0) OnMinimapGo?.Invoke(alertsNow[0].at);
             else if (input.home && s.holder != null) OnMinimapGo?.Invoke(s.holder.pos);
             // Words held while on, dropped when the alert turns off.
@@ -115,7 +116,7 @@ namespace Hollowtide.UI
         // The wave panel's line while a boss is coming (19 Nov): the same words as its chip, null when none.
         string BossLine()
         {
-            var bk = Game != null ? Game.BossComing : null;
+            var bk = Game != null && !Game.State.rangeMap ? Game.BossComing : null;
             if (string.IsNullOrEmpty(bk)) return null;
             return AlertPlan.Boss(ContentData.AlertLine("boss_coming"), BossName(bk));
         }

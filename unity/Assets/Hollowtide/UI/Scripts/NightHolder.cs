@@ -17,7 +17,7 @@ namespace Hollowtide.UI
                 holderBar = new HolderBar(safeRoot, Catalog);
                 holderBar.OnClick = () => { var h = Game.State.holder; if (h != null) OnMinimapGo?.Invoke(h.pos); };
             }
-            bool show = s.holder != null && s.result == UiRunResult.Playing && !(menu != null && menu.Open);
+            bool show = s.holder != null && !s.rangeMap && s.result == UiRunResult.Playing && !(menu != null && menu.Open);
             // Under whatever the strip covers now and under the banner while it shows (12 Nov: it sat on the resource row).
             float top = Mathf.Max(Mathf.Max(stripHeight, 48f) + 24f, CoverUnits() + 6f);
             if (banners.Showing) top = Mathf.Max(top, banners.Bottom + 6f);

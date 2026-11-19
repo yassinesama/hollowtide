@@ -21,7 +21,7 @@ namespace Hollowtide.UI
             var cam = Cam;
             edgeArrows.Begin();
             edgeNow.Clear();
-            if (cam != null && s.result == UiRunResult.Playing)
+            if (cam != null && s.result == UiRunResult.Playing && !s.rangeMap)   // the Range's lanes are always busy: no edge arrows
             {
                 foreach (var p in s.attackPings)
                 {

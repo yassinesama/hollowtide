@@ -962,7 +962,7 @@ namespace Hollowtide.World
             CameraRig.NoInput = true; rig.Locked = false;
             foreach (var cv in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) cv.enabled = false;
             // ui (059f8ef7's frame): no gold ring, guide arrow or selection ring: ui's marks stop with its HUD, the guide and the hero's ring here.
-            WorldGame.CleanShot = true; HeroLook.RingOn = () => false;
+            WorldGame.CleanShot = true; HeroLook.RingOn = () => false; Ghost.Hidden = true;   // ui d8b95798: no ui ring, ghost or mark
             var hudUi = Object.FindFirstObjectByType<HollowtideUI>(); if (hudUi != null) hudUi.enabled = false;
             yield return new WaitForSeconds(9f);   // 12:29 run: 3 s after dusk the light still read as day
             Debug.Log($"parade {scene}: phase {Cur.Phase}, light {RenderSettings.ambientLight}, ui HUD found and off {hudUi != null && !hudUi.enabled}");

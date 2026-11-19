@@ -1426,7 +1426,7 @@ namespace Hollowtide.World
             crowd?.Raised(slot, at.x, at.z);
             creatures?.Raised(slot, at);
         }
-        void OnDestroy() { FeelHooks.EnemyRaised -= RaisedFromCorpse; UnhookPortrait(); }
+        void OnDestroy() { FeelHooks.EnemyRaised -= RaisedFromCorpse; UnhookPortrait(); PosedPicksOff(); }
 
         int riftFog = -1;
         // The rift that attacks tonight: the sim's chosen one when it says (RiftChosen), else any rift with a wave

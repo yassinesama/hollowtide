@@ -26,6 +26,28 @@ namespace Hollowtide.World
         public static int DrakelingAttacks, FlyerAttacks;
         public static readonly HashSet<string> PosedFlyerKinds = new HashSet<string>();   // checks: kinds drawn here, not by the crowd
 
+        // 19 Nov (the bodies scene: the bat, the bone giant, the ram carrier and the catapult had no body box: not clickable, bar at a guess):
+        // every posed body answers the click pick with its model's bounds while it is shown.
+        System.Func<int, Bounds?> posedPicks;
+        void PosedPicksOn()
+        {
+            if (posedPicks != null) return;
+            posedPicks = PosedBox;
+            BodyPicks.Enemy.Add(posedPicks);
+        }
+        void PosedPicksOff() { if (posedPicks != null) BodyPicks.Enemy.Remove(posedPicks); }
+        Bounds? PosedBox(int slot)
+        {
+            GameObject root = null;
+            if (cats.TryGetValue(slot, out var c)) root = c.Body.Root;
+            else if (giants.TryGetValue(slot, out var g)) root = g.Body.Root;
+            else if (rams.TryGetValue(slot, out var r)) root = r.Body.Root;
+            else if (clogs.TryGetValue(slot, out var cl)) root = cl.Body.Root;
+            else if (flyerKinds != null) foreach (var f in flyerKinds) if (f.Drawn.TryGetValue(slot, out var d)) { root = d.Body.Root; break; }
+            if (root == null || !root.activeInHierarchy) return null;
+            return BodyPicks.Of(root.transform);
+        }
+
         List<FlyerKind> Flyers()
         {
             if (flyerKinds != null) return flyerKinds;
@@ -58,6 +80,7 @@ namespace Hollowtide.World
 
         void ShowDrakelings(RenderSnapshot prev, RenderSnapshot cur, float alpha)
         {
+            PosedPicksOn();
             var list = Flyers();
             if (list.Count == 0) return;
             var en = cur.Enemies;

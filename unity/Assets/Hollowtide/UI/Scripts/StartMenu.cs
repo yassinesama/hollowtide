@@ -31,7 +31,7 @@ namespace Hollowtide.UI
         public System.Action<string> OnReplay;   // start this replay (the game loads it, then the menu closes)
         readonly Image shade, loadFill;
         // The still picture behind the start menu (19 Nov, Yassine: "it should just be an image, a screen static", no map under
-        // it). The world sets Backdrop before the menu shows; else Resources/Menu/backdrop; else the dark ground alone.
+        // it). Backdrop when set, else world's World/menu_backdrop (the abbey at dusk, no HUD), else the dark ground alone.
         public static Texture2D Backdrop;
         readonly RawImage picture;
         readonly AspectRatioFitter pictureFit;
@@ -403,7 +403,7 @@ namespace Hollowtide.UI
             root.SetAsLastSibling();
             root.gameObject.SetActive(true);
             // Nothing loaded: the still picture darkened a little so the menu reads, else a solid dark ground (the HUD is hidden too).
-            var tex = Backdrop != null ? Backdrop : Resources.Load<Texture2D>("Menu/backdrop");
+            var tex = Backdrop != null ? Backdrop : Resources.Load<Texture2D>("World/menu_backdrop");
             picture.texture = tex;
             picture.gameObject.SetActive(tex != null);
             if (tex != null) pictureFit.aspectRatio = tex.height > 0 ? (float)tex.width / tex.height : 16f / 9f;

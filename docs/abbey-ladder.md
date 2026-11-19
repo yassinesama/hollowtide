@@ -72,3 +72,18 @@ Catapults now walk until something is in reach, shoot towers first and throw eve
 | 12 | 46% | 20 of 32 | 7 of 11 | 500 |
 
 Every late night now costs him 7 or 8 of his 11 towers, so his night 6 base is near its limit from night 6 on. The trims keep getting deeper (night 12 is under half its written counts) because each new rule (archers on towers, the ballista on one ground target, catapults that walk on and throw) lands on the same night 6 base; a base built for those nights will read them differently.
+
+## Nights 7 to 12 on an extended base (e59c4e83), provisional
+
+Design's call: the trims against his bare night 6 base were eating the design (night 12 under half), so nights 7 to 12 are back at their written counts and sized against his night 6 base grown at his own pace. From nights 1 to 6 he went 5, 7, 8, 9, 11, 11 towers, mostly ballistas, raised seven to stone on night 6, began plank and ironbound walls, and reached base level 3 on night 4. content/extend_base.py grows it each night past 6 by one tower in his mix (ballista, arrow, ballista, volley, ballista, arrow) by his plateau group, two towers a level up, and four wooden wall pieces to stone. The bases are in docs/playtest/his-bases (n1 to n6 his own, n7 to n12 extended). These nights are provisional until he plays that far; then they are resized on his real saves.
+
+| Night | Counts | His base | Walls lost | Towers lost | Fire lowest |
+|---|---|---|---|---|---|
+| 7 | 100% | 12 towers | 16 of 32 | 5 of 12 | 500 |
+| 8 | 100% | 13 towers | 13 of 32 | 2 of 13 | 500 |
+| 9 | 100% | 14 towers | 19 of 32 | 10 of 14 | 500 |
+| 10 | 100% | 15 towers | 16 of 32 | 8 of 15 | 500 |
+| 11 | 100% | 16 towers, 1 iron | 15 of 32 | 4 of 16 | 500 |
+| 12 | 100% | 17 towers, 2 iron | 17 of 32 | 13 of 17 | 500 |
+
+Nights 1 to 6 stay as above (his own saves).

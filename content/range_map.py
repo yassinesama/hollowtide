@@ -93,7 +93,9 @@ def design():
     rift = [-W / 2 + 32, base[1]]
     return {"name": "range", "title": "The Range", "width": W, "height": H, "rows": ["".join(r) for r in rows], "base": base,
             "rifts": [{"id": "home_rift", "pos": rift, "deadRadius": 2, "opensNight": 99}], "startLevel": 3,
-            "startPile": {}}, lanes, pairs, gap
+            # every item in the pile from the start (19 Nov night: on his build every build was refused not_enough_wood with
+            # an empty start pile; the endless pile keeps what is there topped up)
+            "startPile": {k: 9999 for k in json.load(open(os.path.join(HERE, "items.json")))}}, lanes, pairs, gap
 
 
 def main():

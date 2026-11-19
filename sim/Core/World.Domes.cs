@@ -13,6 +13,12 @@ namespace Hollowtide.Core
         /// <summary>Who shelters in whose dome: enemy id to the holder's id.</summary>
         [SaveAdded(23)] Dictionary<int, int> shelterOf;
 
+        /// <summary>19 Nov, rules 52 (a wave row's "follows"): enemy id to the kind of dome holder it keeps under, from wherever it is.</summary>
+        [SaveAdded(23)] Dictionary<int, int> followOf;
+
+        /// <summary>This enemy keeps under a dome held by this kind: it joins the nearest such dome with room, however far.</summary>
+        public void Follows(int enemyId, int holderKind) { if (Rules >= RulesWaveRows) (followOf ??= new Dictionary<int, int>())[enemyId] = holderKind; }
+
         /// <summary>The holder of the dome this enemy shelters in, 0 for none. Read by the snapshot.</summary>
         public int ShelterOf(int enemyId) => shelterOf != null && shelterOf.TryGetValue(enemyId, out int h) ? h : 0;
 
@@ -35,6 +41,12 @@ namespace Hollowtide.Core
         {
             if (Rules < RulesDomes) return;
             var e = Enemies;
+            if (followOf != null && followOf.Count > 0 && Tick % SimTime.TicksPerSecond == 0)
+            {
+                List<int> dead = null;
+                foreach (var kv in followOf) if (!e.TryResolve(kv.Key, out int fs) || e.hp[fs] <= 0) (dead ??= new List<int>()).Add(kv.Key);
+                if (dead != null) foreach (int id in dead) followOf.Remove(id);
+            }
             // Up and down.
             for (int s = 0; s < e.High; s++)
             {
@@ -79,26 +91,31 @@ namespace Hollowtide.Core
             for (int i = 0; i < domes.Count; i++) { e.TryResolve(domes[i], out int hs); room[i] = Tables.Enemies[e.kind[hs]].DomeCapacity; }
             if (shelterOf != null) foreach (var kv in shelterOf) { int i = domes.IndexOf(kv.Value); if (i >= 0) room[i]--; }
             // Newcomers: on foot, not a boss, not one with a dome of its own, within gathering reach of a dome with room; the nearest such dome.
-            for (int s = 0; s < e.High; s++)
-            {
-                if (!e.IsAlive(s) || e.hp[s] <= 0) continue;
-                var k = Tables.Enemies[e.kind[s]];
-                if (k.Flies || k.Ethereal || k.Boss || k.Stationary || k.DomeRadius > 0 || e.homeR[s] > 0) continue;
-                int id = e.IdOf(s);
-                if (shelterOf != null && shelterOf.ContainsKey(id)) continue;
-                int best = -1; float bestD = float.MaxValue;
-                for (int i = 0; i < domes.Count; i++)
+            // Rules 52: those whose row follows a kind of holder first, from any distance, to a dome of that kind only.
+            for (int pass = 0; pass < 2; pass++)
+                for (int s = 0; s < e.High; s++)
                 {
-                    if (room[i] <= 0) continue;
-                    e.TryResolve(domes[i], out int hs);
-                    float d = Vec2.Dist(new Vec2(e.x[s], e.y[s]), new Vec2(e.x[hs], e.y[hs]));
-                    if (d <= Tables.Enemies[e.kind[hs]].DomeGather && d < bestD) { bestD = d; best = i; }
+                    if (!e.IsAlive(s) || e.hp[s] <= 0) continue;
+                    var k = Tables.Enemies[e.kind[s]];
+                    if (k.Flies || k.Ethereal || k.Boss || k.Stationary || k.DomeRadius > 0 || e.homeR[s] > 0) continue;
+                    int id = e.IdOf(s);
+                    if (shelterOf != null && shelterOf.ContainsKey(id)) continue;
+                    int follows = followOf != null && followOf.TryGetValue(id, out int fk) ? fk : -1;
+                    if ((pass == 0) != (follows >= 0)) continue;
+                    int best = -1; float bestD = float.MaxValue;
+                    for (int i = 0; i < domes.Count; i++)
+                    {
+                        if (room[i] <= 0) continue;
+                        e.TryResolve(domes[i], out int hs);
+                        if (follows >= 0 && e.kind[hs] != follows) continue;
+                        float d = Vec2.Dist(new Vec2(e.x[s], e.y[s]), new Vec2(e.x[hs], e.y[hs]));
+                        if ((follows >= 0 || d <= Tables.Enemies[e.kind[hs]].DomeGather) && d < bestD) { bestD = d; best = i; }
+                    }
+                    if (best < 0) continue;
+                    room[best]--;
+                    (shelterOf ??= new Dictionary<int, int>())[id] = domes[best];
+                    events.Add(CoreEvents.Sheltered, id, e.kind[s], domes[best], 0, new Vec2(e.x[s], e.y[s]));
                 }
-                if (best < 0) continue;
-                room[best]--;
-                (shelterOf ??= new Dictionary<int, int>())[id] = domes[best];
-                events.Add(CoreEvents.Sheltered, id, e.kind[s], domes[best], 0, new Vec2(e.x[s], e.y[s]));
-            }
         }
 
         void ReleaseAll(EventBuffer events)

@@ -185,6 +185,8 @@ namespace Hollowtide.Core
         /// </summary>
         [SaveAdded(23)] public bool PileClimbs;
         [SaveAdded(23)] public float ClimbSeconds = 1f;
+        /// <summary>19 Nov, rules 52: building kinds (Tables.Buildings indexes) a shooter takes first when one is in reach ("prefers": ["ballista_mast"]); null none.</summary>
+        [SaveAdded(23)] public int[] Prefers;
         /// <summary>
         /// The dive (the carrion kite, 8 Nov): every DiveEverySeconds, a belt (DiveBelts) or maker (DiveRefiners) within DiveReach loses up to DiveTakes
         /// items (ItemLost each). 0 seconds: no dive. A diver with no target of its own flies to the nearest maker.

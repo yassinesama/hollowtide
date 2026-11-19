@@ -2370,8 +2370,9 @@ namespace Hollowtide.Core
         /// </summary>
         bool ShooterPick(int s, EnemyKind k, Vec2 pos, float reach, float step, EventBuffer events)
         {
-            int best = -1; bool bestTower = false; float bestGap = float.MaxValue;
+            int best = -1, bestRank = int.MaxValue; float bestGap = float.MaxValue;
             int near = -1; float nearD = float.MaxValue;
+            bool prefers = Rules >= RulesWaveRows && k.Prefers != null && k.Prefers.Length > 0;
             for (int b = 0; b < Buildings.High; b++)
             {
                 if (!Working(b)) continue;
@@ -2379,8 +2380,9 @@ namespace Hollowtide.Core
                 float gap = RectGap(pos, bb);
                 if (gap <= reach * 2f && gap < nearD) { nearD = gap; near = b; }
                 if (gap > reach || !MeleeReaches(k, pos, bb.Pos) || !ShotClear(k, pos, bb.Pos)) continue;
-                bool tower = Tables.Buildings[bb.Kind].Role == BuildingRole.Tower;
-                if ((tower && !bestTower) || (tower == bestTower && gap < bestGap)) { best = b; bestTower = tower; bestGap = gap; }
+                // A kind it prefers first (rules 52: the archers and the ballista, the only dome piercer), then a tower, then the rest.
+                int rank = prefers && Array.IndexOf(k.Prefers, bb.Kind) >= 0 ? 0 : Tables.Buildings[bb.Kind].Role == BuildingRole.Tower ? 1 : 2;
+                if (rank < bestRank || (rank == bestRank && gap < bestGap)) { best = b; bestRank = rank; bestGap = gap; }
             }
             if (best >= 0) { AttackBuilding(s, k, ref Buildings.items[best], events); return true; }
             int wood = 0; float woodD = float.MaxValue;

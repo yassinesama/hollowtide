@@ -424,7 +424,14 @@ namespace Hollowtide.Game
     }
 
     /// <summary>One kind in a night's wave: how many, in how many groups, how far apart. Each group comes out whole, as a swarm.</summary>
-    public sealed class WaveEntry { public int Enemy; public int Count; public int Groups = 1; public float SecondsApart; }
+    public sealed class WaveEntry
+    {
+        public int Enemy; public int Count; public int Groups = 1; public float SecondsApart;
+        /// <summary>19 Nov, rules 52 (a wave is a composed attack): seconds after the wave starts before this row's first group comes out ("delaySeconds").</summary>
+        [SaveAdded(23)] public float DelaySeconds;
+        /// <summary>19 Nov, rules 52: the dome holder kind this row keeps under ("follows": "shield_husk"), -1 none.</summary>
+        [SaveAdded(23)] public int Follows = -1;
+    }
 
     /// <summary>
     /// 16 Nov ("afterLastNight", content e312358): with L the last listed night, night L+i repeats night L's byRift rows, counts times
@@ -1157,6 +1164,14 @@ namespace Hollowtide.Game
                 }
                 ek.WallKindScale = scale;
             }
+            // 19 Nov, rules 52: "prefers", building names a shooter takes first.
+            foreach (var ek in t.Enemies)
+            {
+                if (!(c.Enemies[ek.Name] is JObject er) || !(er["prefers"] is JArray pr)) continue;
+                var list = new List<int>();
+                foreach (var n in pr) { int bi = t.FindBuilding((string)n); if (bi >= 0) list.Add(bi); }
+                ek.Prefers = list.ToArray();
+            }
 
             t.Seal();
             return g;
@@ -1224,7 +1239,7 @@ namespace Hollowtide.Game
                                 {
                                     int ek = t.FindEnemy(J.S(e, "enemy"));
                                     if (ek < 0) { if (enemies?[J.S(e, "enemy")] == null) throw new ContentException($"{where} names unknown enemy {J.S(e, "enemy")}"); continue; }
-                                    nw.ByRift.Add((rp.Name, new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0) }));
+                                    nw.ByRift.Add((rp.Name, new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0), DelaySeconds = J.F(e, "delaySeconds", 0), Follows = J.S(e, "follows") is string fw ? t.FindEnemy(fw) : -1 }));
                                 }
                     }
                     if (n["day"] is JObject day && day["byRift"] is JObject dbr)
@@ -1236,7 +1251,7 @@ namespace Hollowtide.Game
                                 {
                                     int ek = t.FindEnemy(J.S(e, "enemy"));
                                     if (ek < 0) { if (enemies?[J.S(e, "enemy")] == null) throw new ContentException($"{where} names unknown enemy {J.S(e, "enemy")}"); continue; }
-                                    nw.Day.Add((rp.Name, new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0) }));
+                                    nw.Day.Add((rp.Name, new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0), DelaySeconds = J.F(e, "delaySeconds", 0), Follows = J.S(e, "follows") is string fw ? t.FindEnemy(fw) : -1 }));
                                 }
                     }
                     if (n["bosses"] is JArray bosses)
@@ -1260,7 +1275,7 @@ namespace Hollowtide.Game
                                 if (enemies?[en] == null) throw new ContentException($"{where} names unknown enemy {en}");
                                 continue; // a later ring than this build
                             }
-                            nw.PerRift.Add(new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0) });
+                            nw.PerRift.Add(new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0), DelaySeconds = J.F(e, "delaySeconds", 0), Follows = J.S(e, "follows") is string fw ? t.FindEnemy(fw) : -1 });
                         }
                     string boss = J.S(n, "boss");
                     if (boss != null) nw.Boss = t.FindEnemy(boss);

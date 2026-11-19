@@ -915,7 +915,7 @@ namespace Hollowtide.Game
             var pool = into == waveScratch ? waveRows : into == comingScratch ? comingRows : into == comingExtra ? comingExtraRows : null;
             var row = pool != null && into.Count < WaveRows ? pool[into.Count] : new WaveEntry();
             if (count > 0 && Content.EnemyCountScale > 0 && Content.EnemyCountScale != 1f) count = Math.Max(1, (int)Math.Ceiling(count * Content.EnemyCountScale));   // 18 Nov: limits.json enemyCountScale
-            row.Enemy = from.Enemy; row.Count = count; row.Groups = from.Groups; row.SecondsApart = from.SecondsApart;
+            row.Enemy = from.Enemy; row.Count = count; row.Groups = from.Groups; row.SecondsApart = from.SecondsApart; row.DelaySeconds = from.DelaySeconds; row.Follows = from.Follows;
             into.Add(row);
         }
 
@@ -1114,13 +1114,17 @@ namespace Hollowtide.Game
                 int total = 0;
                 foreach (var e in waveScratch)
                 {
-                    if (gather) World.AddSpawnGroups(r.Pos, e.Enemy, e.Count, e.Groups, e.SecondsApart, i + 1, facing: RiftFacing(i), overSeconds: overSeconds, gatherRadius: GatherRadius, releaseOver: Content.PortalSpawnSeconds);
+                    // 19 Nov, rules 52 (a composed attack): a row's own delay after the wave starts, and the dome it keeps under.
+                    bool rows = World.Rules >= World.RulesWaveRows;
+                    float delay = rows ? e.DelaySeconds : 0f;
+                    int follows = rows ? e.Follows : -1;
+                    if (gather) World.AddSpawnGroups(r.Pos, e.Enemy, e.Count, e.Groups, e.SecondsApart, i + 1, facing: RiftFacing(i), overSeconds: overSeconds, gatherRadius: GatherRadius, releaseOver: Content.PortalSpawnSeconds, startDelay: delay, follows: follows);
                     else if (World.Rules >= World.RulesGroups)   // level 12: each group walks out row by row at its own pace
                     {
                         int perGroup = (e.Count + Math.Max(1, e.Groups) - 1) / Math.Max(1, e.Groups);
-                        World.AddSpawnGroups(r.Pos, e.Enemy, e.Count, e.Groups, e.SecondsApart, i + 1, facing: RiftFacing(i), overSeconds: World.RankSeconds(r.Pos, RiftFacing(i), e.Enemy, perGroup));
+                        World.AddSpawnGroups(r.Pos, e.Enemy, e.Count, e.Groups, e.SecondsApart, i + 1, facing: RiftFacing(i), overSeconds: World.RankSeconds(r.Pos, RiftFacing(i), e.Enemy, perGroup), startDelay: delay, follows: follows);
                     }
-                    else World.AddSpawnGroups(r.Pos, e.Enemy, e.Count, e.Groups, e.SecondsApart, i + 1, facing: RiftFacing(i), overSeconds: overSeconds);
+                    else World.AddSpawnGroups(r.Pos, e.Enemy, e.Count, e.Groups, e.SecondsApart, i + 1, facing: RiftFacing(i), overSeconds: overSeconds, startDelay: delay, follows: follows);
                     total += e.Count;
                 }
                 bool hasBoss = boss >= 0 && bossRift == i;

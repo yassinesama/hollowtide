@@ -93,13 +93,15 @@ namespace Hollowtide.UI.Newcomer
                     Say("step " + (tv.Step + 1) + " of " + tv.Steps + ", mission " + tv.Mission + " \"" + MissionPlan.Line(tv.MissionText, tv.MissionCount, tv.MissionTotal) + "\": \"" + tv.Text + "\"  allow: " + string.Join(" ", tv.Allow) + (tv.Button.Length > 0 ? "  button: " + tv.Button : ""));
                 }
                 if (T % Every == 0) Act(tv, refusals);
-                if (T - stepAt > StuckAfter && !stuckSaid)
+                // A wait step (pileReached) takes its time by design: three times as long before it counts as stuck, twice before giving up.
+                bool wait = (string)StepRule(tv)?["trigger"] == "pileReached";
+                if (T - stepAt > (wait ? 3 : 1) * StuckAfter && !stuckSaid)
                 {
                     stuckSaid = true;
-                    string s = "- STUCK on step " + (tv.Step + 1) + " for 60 s: \"" + tv.Text + "\" (shows: " + string.Join(" ", tv.Allow) + ")";
+                    string s = "- STUCK on step " + (tv.Step + 1) + " for " + (wait ? 180 : 60) + " s: \"" + tv.Text + "\" (shows: " + string.Join(" ", tv.Allow) + ")";
                     report.AppendLine(s); Say(s);
                 }
-                if (T - stepAt > GiveUpAfter) { report.AppendLine("- gave up on step " + (tv.Step + 1) + " after 3 min"); Say("gave up"); break; }
+                if (T - stepAt > (wait ? 2 : 1) * GiveUpAfter) { report.AppendLine("- gave up on step " + (tv.Step + 1) + " after " + (wait ? 6 : 3) + " min"); Say("gave up"); break; }
                 sim.Tick();
                 // 16 Nov, sim bacb9c1: a step that passes on its first look, before he did anything, teaches nothing: a fail line.
                 if (sim.State.Tutorial.MetAtStart && metSaid.Add(sim.State.Tutorial.GameId + " " + sim.State.Tutorial.Step))
@@ -449,7 +451,15 @@ namespace Hollowtide.UI.Newcomer
                 case "nothingHurt":
                     return RepairWorst(refusals);
                 // 19 Nov, the guided opening's "save" step: wait while the camps keep filling the pile.
+                // 19 Nov (the wood chapter's planksWait, plank 80): more makers of what the pile waits for, each fed and belted
+                // to the fire, up to three; nothing to do for an item no building makes.
                 case "pileReached":
+                    if (rule["items"] is Newtonsoft.Json.Linq.JObject waitFor)
+                        foreach (var p in waitFor.Properties())
+                        {
+                            string mk = MakerOf(p.Name);
+                            if (mk != null && Produce(mk, p.Name, allow, refusals)) return true;
+                        }
                     return false;
                 // The tower steps: a tower of the kind within reach of the night's road (the step's place first, else a road
                 // point a little way out from the fire). Sim says "too_far_from_road" when the one he stood is not: another, closer.
@@ -803,6 +813,23 @@ namespace Hollowtide.UI.Newcomer
 
         // A valid spot within 6 tiles of the hint, picked by the seed (so three seeds build in three places).
         // A camp or mine takes the spot whose reach is enough (InReach >= Needed) when there is one.
+        bool Produce(string makerKind, string item, HashSet<string> allow, Dictionary<string, int> refusals)
+        {
+            var at = Of(makerKind);
+            if (at.Count < 3 && Place(makerKind, allow, refusals)) return true;
+            foreach (var maker in at)
+            {
+                foreach (var r in Recipes(makerKind))
+                {
+                    if (item != null && !r.outs.ContainsKey(item)) continue;
+                    foreach (var input in r.ins.Keys) if (Feed(input, maker, allow, refusals)) return true;
+                    break;
+                }
+                if (Belt(maker, sim.State.Hearthfire.Id, "out of the " + makerKind + " to the fire", allow, refusals)) return true;
+            }
+            return false;
+        }
+
         bool RepairWorst(Dictionary<string, int> refusals)
         {
             var st = sim.State;

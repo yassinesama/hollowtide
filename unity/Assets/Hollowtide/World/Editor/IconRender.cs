@@ -92,8 +92,13 @@ namespace Hollowtide.World.Editor
                     made += Shoot(cam, stage, Path.Combine(buildings, k + ".png"), r => ShutState(belt ? Oak.Make(r, k, Oak.Tread()) : Oak.Make(r, k)));
                 }
                 // 19 Nov (design: the stick and point makers looked the same at button size): their product in the corner.
-                foreach (var (maker, product) in new[] { ("stick_maker", "stick"), ("point_maker", "stone_point") })
-                    Badge(Path.Combine(buildings, maker + ".png"), Path.Combine(items, product + ".png"));
+                // The product's own model (feel's item_<name>), shot alone into a scratch picture: the item icons are plain discs (00:21 run).
+                foreach (var (maker, product) in new[] { ("stick_maker", "item_stick"), ("point_maker", "item_stone_point") })
+                {
+                    string tmp = Path.Combine(Path.GetTempPath(), "hollowtide-badge-" + product + ".png"), f = product;
+                    if (Oak.Has(f) && Shoot(cam, stage, tmp, r => Oak.Make(r, f)) > 0) Badge(Path.Combine(buildings, maker + ".png"), tmp);
+                    else Debug.LogWarning("icons: no model " + f + " for the " + maker + " badge");
+                }
             // 18 Nov (feel d7aaf6fe, ca479056; design): feel's walls by the sim's wall kinds, each file showing only its whole look (a
             // segment's _fresh part; a gate's frame, closed doors and bar, no _hurt or _ruin). Last, so they win over the older shots above.
             foreach (var (kind, file, gate) in new[] { ("palisade", "palisade", false), ("plank", "wall_plank", false), ("stone", "wall_stone", false), ("reinforced", "wall_reinforced", false),
@@ -144,6 +149,16 @@ namespace Hollowtide.World.Editor
                     if (model == null) { made += Unknown(Path.Combine(enemiesDir, p.Name + ".png")); Debug.Log("icons: no look for enemy " + p.Name + ", drawn as ?"); continue; }
                     made += Shoot(cam, stage, Path.Combine(enemiesDir, p.Name + ".png"), r => WorldKit.Model(r, model, skel, tint, 2f, true), true);
                 }
+
+            // 19 Nov (ui and content: the new monsters need their icon before a map may send them): feel's models drawn as the game
+            // draws a creature, whether or not content has the row yet.
+            foreach (var k in new[] { "ram_carrier", "skeleton_catapult" })
+            {
+                string kind = k, path = Path.Combine(enemiesDir, k + ".png");
+                if (ShotThisRun.Contains(path)) continue;
+                if (ArtTable.Model(kind) != null) made += Shoot(cam, stage, path, r => CreatureLook.Picture(r, kind), true);
+                else Debug.LogWarning("icons: no model " + kind + " in the art table yet");
+            }
 
             // Our units for ui's cooking ring (content and design, 9 Nov): the same bodies and tints as WorldGame's unit look.
             var unitsDir = Path.Combine(Root, "Units");

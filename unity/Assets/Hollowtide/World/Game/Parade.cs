@@ -5588,9 +5588,14 @@ namespace Hollowtide.World
             Send(new DebugGive { item = "arrow_bundle", count = 200 }, "arrows");
             Send(new DebugFireImmortal { on = true }, "fire immortal");
             float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
-            Vector2? tower = null;
-            yield return PlaceFirst("arrow_tower", Around(new Vector2(hx, hy - 6f)), v => tower = v);
+            Vector2? tower = null, mast = null;
+            Send(new DebugSetCoreLevel { level = 3 }, "level 3");
+            foreach (var it in new[] { "plank", "block", "iron", "iron_bolt", "stone_arrow" }) Send(new DebugGive { item = it, count = 300 }, it);
+            yield return PlaceFirst("arrow_tower", Around(new Vector2(hx - 3f, hy - 8f)), v => tower = v);
+            // design: a ballista bolt going through the dome too (the mast pierces domes).
+            yield return PlaceFirst("ballista_mast", Around(new Vector2(hx + 4f, hy - 8f)), v => mast = v);
             yield return new WaitForSeconds(4f);
+            Send(new DebugFillHoppers(), "towers loaded");   // 00:21 run: the tower stood idle with no ammo
             int flashesBefore = WorldGame.DomeFlashes;
             Spawn("shield_husk", hx, hy - 24f, 1, 1f);
             Spawn("runner", hx + 1.5f, hy - 25f, 5, 1f);
@@ -5603,12 +5608,15 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(1f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-dome-up.png"));
             yield return new WaitForEndOfFrame(); yield return null;
-            yield return WaitFor(() => WorldGame.DomeFlashes > flashesBefore, 25f);
+            for (float t1 = Time.time; WorldGame.DomeFlashes <= flashesBefore && Time.time - t1 < 25f; ) { Send(new DebugFillHoppers(), "towers loaded"); yield return new WaitForSeconds(1f); }
             yield return new WaitForSeconds(0.05f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-arrow-stops-on-the-dome.png"));
             yield return new WaitForEndOfFrame(); yield return null;
+            yield return new WaitForSeconds(2f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-towers-on-the-dome.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
             Check("the shield husk's dome rises and arrows stop on it", tower != null && up && WorldGame.DomeFlashes > flashesBefore,
-                  $"tower {(tower != null ? "placed" : "refused")}; dome {(up ? "up" : "never up (no DomeUp: content's domeRadiusTiles?)")}; {WorldGame.DomeFlashes - flashesBefore} arrows stopped on it");
+                  $"tower {(tower != null ? "placed" : "refused")}, mast {(mast != null ? "placed" : "refused")}; dome {(up ? "up" : "never up (no DomeUp: content's domeRadiusTiles?)")}; {WorldGame.DomeFlashes - flashesBefore} arrows stopped on it");
         }
 
         // 19 Nov (design, sim rules 50): case A, a palisade across open flat ground and an ox straight in front of it with a clear run:

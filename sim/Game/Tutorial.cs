@@ -652,7 +652,7 @@ namespace Hollowtide.Game
         /// <summary>The edge of the wall line nearest its middle, or -1.</summary>
         int TargetEdge()
         {
-            var mended = tutorial.Steps.Find(x => x.Trigger == "wallMended");
+            var mended = tutorial.Steps.Find(x => x.Trigger == "wallMended") ?? tutorial.Steps.Find(x => x.Trigger == "nothingHurt");   // 19 Nov night: the repair lesson's new check takes the break too
             if (mended == null) return -1;
             // 17 Nov (content's repair step): a wallMended with no place takes any wall, the edge nearest the fire.
             var place = mended.Place != null && tutorial.Places.TryGetValue(mended.Place, out var pl) ? pl : null;

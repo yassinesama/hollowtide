@@ -622,10 +622,12 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(Phase.Night, (Phase)WaitFor(sim, () => sim.State.Clock.Phase == Phase.Night, 60));
             Pass(sim, "hold", 180);
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);
-            if (v.Id == "repair")                                                               // content (17 Nov): mend the wall the night hurt
+            if (sim.tutorial.Steps.Exists(x => x.Id == "repair"))                               // content (17 Nov): mend the wall the night hurt; 19 Nov night: never skipped, the night's break guarantees it
             {
                 int hurt = 0;
                 for (int i = 0; i < sim.World.Walls.High; i++) if (sim.World.Walls.IsAlive(i) && sim.World.Walls.Items[i].Hp < sim.World.Walls.Items[i].MaxHp) hurt = sim.World.Walls.Items[i].Id;
+                Assert.Equal("repair", v.Id);
+                Assert.False(v.MetAtStart, "the repair step had something to mend");
                 Assert.NotEqual(0, hurt);
                 var mend = sim.Apply(new RepairWall(hurt));
                 Assert.True(mend.Ok, mend.ToString());

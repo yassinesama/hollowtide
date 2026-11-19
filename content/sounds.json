@@ -88,8 +88,6 @@
 
     "Died.runner":             {"clip": ["die_bones_1.ogg", "die_bones_2.ogg", "die_bones_3.ogg"], "maxAtOnce": 3},
     "Died.bat":                {"clip": "die_generic_1.ogg", "pitch": 1.5, "volume": 0.6},
-    "Died.fire_elemental":     {"clip": "die_generic_1.ogg", "pitch": 0.9},
-    "Died.ice_elemental":      {"clip": ["die_generic_1.ogg", "shot_frost.ogg"], "pitch": 0.9},
     "Died.husk":               {"clip": ["die_bones_1.ogg", "die_bones_2.ogg", "die_bones_3.ogg"], "pitch": 0.8},
     "Died.golem":              {"clip": "die_big.wav"},
     "Died.rift_mother":        {"clip": "die_big.wav", "volume": 1.0, "pitchJitter": 0},

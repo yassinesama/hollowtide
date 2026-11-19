@@ -221,6 +221,23 @@ namespace Hollowtide.World
         Material skirt;
         public static Color EdgeNow { get; private set; }
 
+        // 19 Nov (design: no kind but the exploder may still wear the old hooded stand-in): which body each enemy kind's crowd look was baked
+        // from; a kind drawn by its own model elsewhere (posed, creature, boss) skips the crowd and does not count.
+        public static readonly Dictionary<string, string> CrowdBodyOf = new Dictionary<string, string>();
+        public const string HoodedStandIn = "Characters/Skeleton_Rogue";
+        public List<string> KindsOnHoodedStandIn()
+        {
+            var list = new List<string>();
+            var names = runner.Sim.EnemyNames;
+            for (int k = 0; k < names.Count; k++)
+            {
+                string n = names[k];
+                if (crowd != null && crowd.SkipKinds != null && crowd.SkipKinds.Contains(k)) continue;
+                if (System.Array.IndexOf(CreatureLook.Names, n) >= 0 || (bossLook != null && bossLook.Owns(k))) continue;
+                if (CrowdBodyOf.TryGetValue(n, out var body) && body == HoodedStandIn) list.Add(n);
+            }
+            return list;
+        }
         public static int MenuFrames;
         public static bool CleanShot;   // the menu picture: no guide arrow or guided marks   // checks: frames the world skipped behind the menu
         Camera menuCam;
@@ -739,7 +756,8 @@ namespace Hollowtide.World
             crowd = Add<CrowdRenderer>("enemies");
             crowd.KindNames = sim.EnemyNames;
             var skel = Resources.Load<Texture2D>("Characters/skeleton_texture");
-            foreach (var name in sim.EnemyNames) crowd.Looks.Add(EnemyLook(name, skel));
+            CrowdBodyOf.Clear();
+            foreach (var name in sim.EnemyNames) { CrowdRenderer.LastBakePath = null; crowd.Looks.Add(EnemyLook(name, skel)); CrowdBodyOf[name] = CrowdRenderer.LastBakePath ?? "its own model"; }
             // Our own units from the barracks: real animated models like the hero (UnitLook).
             units = Add<UnitLook>("units");
             units.KindNames = sim.UnitNames;

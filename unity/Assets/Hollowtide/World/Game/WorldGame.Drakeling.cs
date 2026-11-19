@@ -1,89 +1,102 @@
 using System.Collections.Generic;
+using System.Linq;
 using Hollowtide.Bridge;
 using UnityEngine;
 
 namespace Hollowtide.World
 {
-    // 19 Nov (feel aeb42215): the bone drakeling, a small flying bone dragon that comes with the bats, drawn from feel's pose table
-    // (pose_check: matches the part axes rule within 2 cm). Flying: the 8 fly poses over one 0.9 s beat, lifted DrakelingFlies metres
-    // with a small rise on each beat. An attack (AttackWindup) runs feel's order: hovers 0.3 s, dives 0.35 s (dropping toward its
-    // target), bites 0.12 s, back to flying 0.3 s. Glow parts lit blue (core, eyes, throat fire).
+    // 19 Nov: the posed flyers, drawn from feel's pose tables (pose_check: part axes, within 2 cm), the crowd stand-in skipped for them.
+    // - bone_drakeling (feel aeb42215): a small flying bone dragon, 3 m up, one wing beat in 0.9 s.
+    // - bat (feel c9838031, Yassine: the bats were still the hooded stand-in): 2.2 m up as the stand-in was, one beat in 0.42 s.
+    // Flying: the table's fly_* poses over one beat with a small rise. An attack (AttackWindup) runs feel's order with the table's
+    // timings: hovers, dives (dropping toward what it bites), bites, back to flying. Glow parts lit blue.
     public sealed partial class WorldGame
     {
-        const string DrakelingKind = "bone_drakeling";
-        const float DrakelingFlies = 3f, DrakelingBeat = 0.9f, DrakelingDiveDrop = 1.6f;
-        PosedLook drakeLook; int drakeKind = -2; Material drakeBody, drakeGlow;
-        sealed class Drake { public PosedLook.Body Body; public float Phase, AttackAt = -1f; public bool Seen; }
-        readonly Dictionary<int, Drake> drakes = new Dictionary<int, Drake>();
-        public int DrakelingsDrawn => drakes.Count;
-        public static int DrakelingAttacks;
-        static readonly string[] DrakeFly = { "fly_0.000", "fly_0.113", "fly_0.225", "fly_0.338", "fly_0.450", "fly_0.562", "fly_0.675", "fly_0.787" };
-
-        bool DrakeReady()
+        sealed class FlyerSpec { public string Kind; public float Height, Beat, Drop, Hover, Dive, Bite, Back; }
+        static readonly FlyerSpec[] FlyerSpecs =
         {
-            if (drakeKind == -2)
+            new FlyerSpec { Kind = "bone_drakeling", Height = 3f, Beat = 0.9f, Drop = 1.6f, Hover = 0.3f, Dive = 0.35f, Bite = 0.12f, Back = 0.3f },
+            new FlyerSpec { Kind = "bat", Height = 2.2f, Beat = 0.42f, Drop = 1.2f, Hover = 0.25f, Dive = 0.3f, Bite = 0.1f, Back = 0.25f },
+        };
+        sealed class FlyerKind { public FlyerSpec Spec; public int Kind; public PosedLook Look; public string[] Fly; public Material Body, Glow; public readonly Dictionary<int, Drake> Drawn = new Dictionary<int, Drake>(); }
+        sealed class Drake { public PosedLook.Body Body; public float Phase, AttackAt = -1f; public bool Seen; }
+        List<FlyerKind> flyerKinds;
+        public int DrakelingsDrawn => flyerKinds?.FirstOrDefault(f => f.Spec.Kind == "bone_drakeling")?.Drawn.Count ?? 0;
+        public int PosedBatsDrawn => flyerKinds?.FirstOrDefault(f => f.Spec.Kind == "bat")?.Drawn.Count ?? 0;
+        public static int DrakelingAttacks, FlyerAttacks;
+        public static readonly HashSet<string> PosedFlyerKinds = new HashSet<string>();   // checks: kinds drawn here, not by the crowd
+
+        List<FlyerKind> Flyers()
+        {
+            if (flyerKinds != null) return flyerKinds;
+            flyerKinds = new List<FlyerKind>();
+            var names = runner.Sim.EnemyNames;
+            foreach (var spec in FlyerSpecs)
             {
-                drakeKind = -1;
-                var names = runner.Sim.EnemyNames;
-                for (int i = 0; i < names.Count; i++) if (names[i] == DrakelingKind) drakeKind = i;
-                if (drakeKind >= 0)
-                {
-                    drakeLook = PosedLook.Load(DrakelingKind);
-                    if (drakeLook == null) drakeKind = -1;
-                    else
-                    {
-                        drakeBody = new Material(CreatureLook.FlippedPalette());
-                        drakeGlow = WorldKit.Toon(new Color(0.45f, 0.88f, 1f), null, 0f, new Color(0.4f, 0.8f, 1.3f));
-                        if (crowd != null) { crowd.SkipKinds ??= new HashSet<int>(); crowd.SkipKinds.Add(drakeKind); }
-                    }
-                }
+                int kind = -1;
+                for (int i = 0; i < names.Count; i++) if (names[i] == spec.Kind) kind = i;
+                if (kind < 0) continue;
+                var look = PosedLook.Load(spec.Kind);
+                if (look == null) continue;
+                var fly = look.Poses.Where(p => p.StartsWith("fly_")).OrderBy(p => float.Parse(p.Substring(4), System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                if (fly.Length == 0) continue;
+                var f = new FlyerKind { Spec = spec, Kind = kind, Look = look, Fly = fly, Body = new Material(CreatureLook.FlippedPalette()), Glow = WorldKit.Toon(new Color(0.45f, 0.88f, 1f), null, 0f, new Color(0.4f, 0.8f, 1.3f)) };
+                if (crowd != null) { crowd.SkipKinds ??= new HashSet<int>(); crowd.SkipKinds.Add(kind); }
+                PosedFlyerKinds.Add(spec.Kind);
+                flyerKinds.Add(f);
             }
-            return drakeKind >= 0;
+            return flyerKinds;
         }
 
         void DrakelingEvent(RenderSnapshot cur, WorldEvent e)
         {
-            if (!DrakeReady() || !SimIds.IsEnemy(e.Id)) return;
-            if (!drakes.TryGetValue(SimIds.Slot(e.Id), out var d)) return;
-            if (e.Type == EventTypes.AttackWindup) { d.AttackAt = Time.time; DrakelingAttacks++; }
+            if (e.Type != EventTypes.AttackWindup || !SimIds.IsEnemy(e.Id)) return;
+            int s = SimIds.Slot(e.Id);
+            foreach (var f in Flyers())
+                if (f.Drawn.TryGetValue(s, out var d)) { d.AttackAt = Time.time; FlyerAttacks++; if (f.Spec.Kind == "bone_drakeling") DrakelingAttacks++; }
         }
 
         void ShowDrakelings(RenderSnapshot prev, RenderSnapshot cur, float alpha)
         {
-            if (!DrakeReady()) return;
-            foreach (var d in drakes.Values) d.Seen = false;
+            var list = Flyers();
+            if (list.Count == 0) return;
             var en = cur.Enemies;
             float t = Time.time;
-            for (int s = 0; s < en.High; s++)
+            foreach (var f in list)
             {
-                if (!en.Alive[s] || en.Kind[s] != drakeKind) continue;
-                if (!drakes.TryGetValue(s, out var d)) { d = new Drake { Body = drakeLook.Make(transform, drakeBody, drakeGlow), Phase = (s * 0.37f) % 1f }; drakes[s] = d; }
-                d.Seen = true;
-                float x = en.X[s], y = en.Y[s];
-                if (prev != null && s < prev.Enemies.High && prev.Enemies.Alive[s]) { x = Mathf.Lerp(prev.Enemies.X[s], x, alpha); y = Mathf.Lerp(prev.Enemies.Y[s], y, alpha); }
-                d.Phase = (d.Phase + Time.deltaTime / DrakelingBeat) % 1f;
-                string a, b; float k; float drop = 0f;
-                float v = d.AttackAt >= 0f ? t - d.AttackAt : 99f;
-                if (v < 0.3f) { a = DrakeFly[0]; b = "attack_hovers"; k = v / 0.3f; }
-                else if (v < 0.65f) { a = "attack_hovers"; b = "attack_dives"; k = (v - 0.3f) / 0.35f; drop = k; }
-                else if (v < 0.77f) { a = "attack_dives"; b = "attack_bites"; k = (v - 0.65f) / 0.12f; drop = 1f; }
-                else if (v < 1.07f) { a = "attack_bites"; b = DrakeFly[0]; k = (v - 0.77f) / 0.3f; drop = 1f - k; }
-                else
+                var sp = f.Spec;
+                foreach (var d in f.Drawn.Values) d.Seen = false;
+                for (int s = 0; s < en.High; s++)
                 {
-                    d.AttackAt = -1f;
-                    float f = d.Phase * DrakeFly.Length; int i0 = Mathf.FloorToInt(f) % DrakeFly.Length;
-                    a = DrakeFly[i0]; b = DrakeFly[(i0 + 1) % DrakeFly.Length]; k = f - Mathf.Floor(f);
+                    if (!en.Alive[s] || en.Kind[s] != f.Kind) continue;
+                    if (!f.Drawn.TryGetValue(s, out var d)) { d = new Drake { Body = f.Look.Make(transform, f.Body, f.Glow), Phase = (s * 0.37f) % 1f }; f.Drawn[s] = d; }
+                    d.Seen = true;
+                    float x = en.X[s], y = en.Y[s];
+                    if (prev != null && s < prev.Enemies.High && prev.Enemies.Alive[s]) { x = Mathf.Lerp(prev.Enemies.X[s], x, alpha); y = Mathf.Lerp(prev.Enemies.Y[s], y, alpha); }
+                    d.Phase = (d.Phase + Time.deltaTime / sp.Beat) % 1f;
+                    string a, b; float k; float drop = 0f;
+                    float v = d.AttackAt >= 0f ? t - d.AttackAt : 99f;
+                    float h1 = sp.Hover, d1 = h1 + sp.Dive, b1 = d1 + sp.Bite, e1 = b1 + sp.Back;
+                    if (v < h1) { a = f.Fly[0]; b = "attack_hovers"; k = v / h1; }
+                    else if (v < d1) { a = "attack_hovers"; b = "attack_dives"; k = (v - h1) / sp.Dive; drop = k; }
+                    else if (v < b1) { a = "attack_dives"; b = "attack_bites"; k = (v - d1) / sp.Bite; drop = 1f; }
+                    else if (v < e1) { a = "attack_bites"; b = f.Fly[0]; k = (v - b1) / sp.Back; drop = 1f - k; }
+                    else
+                    {
+                        d.AttackAt = -1f;
+                        float fp = d.Phase * f.Fly.Length; int i0 = Mathf.FloorToInt(fp) % f.Fly.Length;
+                        a = f.Fly[i0]; b = f.Fly[(i0 + 1) % f.Fly.Length]; k = fp - Mathf.Floor(fp);
+                    }
+                    float h = sp.Height + 0.1f * Mathf.Sin(d.Phase * Mathf.PI * 2f) - sp.Drop * drop;
+                    d.Body.Root.transform.SetPositionAndRotation(WorldKit.ToWorld(x, y, h), WorldKit.Facing(en.Facing[s]));
+                    d.Body.Root.transform.position += d.Body.Root.transform.rotation * f.Look.TableOffset;
+                    d.Body.Root.SetActive(FogRenderer.Revealed(cur, x, y));
+                    f.Look.Pose(d.Body, a, b, k);
                 }
-                // A small rise on each beat (the poses carry it too) and the dive's drop toward what it bites.
-                float h = DrakelingFlies + 0.12f * Mathf.Sin(d.Phase * Mathf.PI * 2f) - DrakelingDiveDrop * drop;
-                d.Body.Root.transform.SetPositionAndRotation(WorldKit.ToWorld(x, y, h), WorldKit.Facing(en.Facing[s]));
-                d.Body.Root.transform.position += d.Body.Root.transform.rotation * drakeLook.TableOffset;
-                d.Body.Root.SetActive(FogRenderer.Revealed(cur, x, y));
-                drakeLook.Pose(d.Body, a, b, k);
+                List<int> gone = null;
+                foreach (var kv in f.Drawn) if (!kv.Value.Seen) (gone ??= new List<int>()).Add(kv.Key);
+                if (gone != null) foreach (var s in gone) { Destroy(f.Drawn[s].Body.Root); f.Drawn.Remove(s); }
             }
-            List<int> gone = null;
-            foreach (var kv in drakes) if (!kv.Value.Seen) (gone ??= new List<int>()).Add(kv.Key);
-            if (gone != null) foreach (var s in gone) { Destroy(drakes[s].Body.Root); drakes.Remove(s); }
         }
     }
 }

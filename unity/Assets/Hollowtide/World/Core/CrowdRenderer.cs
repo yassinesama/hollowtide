@@ -319,8 +319,10 @@ namespace Hollowtide.World
         }
 
         // 18 Nov (the encyclopedia portrait): a baked kind remembers its source model, picture, tint and clips, so a live copy can be posed.
+        public static string LastBakePath;   // checks: the body the last crowd look was baked from
         public static KindLook Bake(string modelPath, Texture tex, Color tint, Color glow, string walk, string attack, string die, float scale = 1f, float lift = 0f)
         {
+            LastBakePath = modelPath;
             var kl = BakeFrom(modelPath, tex, tint, glow, walk, attack, die, scale, lift);
             if (kl != null) { kl.Source = modelPath; kl.SourceTex = tex; kl.SourceTint = tint; kl.Clips = new[] { walk, attack, die }; }
             return kl;

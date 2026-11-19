@@ -2763,6 +2763,8 @@ namespace Hollowtide.World
                     if (creatureLeft + bossLeft > 0) left.Add(kind);
                     yield return new WaitForSeconds(0.5f);
                 }
+                var hooded = wgd.KindsOnHoodedStandIn(); hooded.Remove("exploder");
+                Check("no enemy kind but the exploder still wears the old hooded stand-in", hooded.Count == 0, hooded.Count == 0 ? "none" : "still hooded: " + string.Join(", ", hooded));
                 Check("every enemy kind killed: nothing left standing or animating after 3 s", tried > 0 && left.Count == 0, left.Count == 0 ? $"{tried} kinds killed, none still standing or dying" : "still standing or dying after 3 s: " + string.Join(", ", left));
                 int bodies = wgd.Crowd != null ? wgd.Crowd.CorpseCount : 0;
                 Send(new DebugSetPhase { phase = "Day" }, "dawn");

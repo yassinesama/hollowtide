@@ -21,6 +21,7 @@ namespace Hollowtide.World
         }
         readonly List<Kind> kinds = new List<Kind>();
         public int Drawn { get; private set; }
+        public static int SkippedAtEdges;   // checks: props left out for standing at a cliff's edge
 
         // The 1 m grid of covered cells, over the map.
         float originX, originY; int gw, gh;
@@ -53,6 +54,11 @@ namespace Hollowtide.World
                 var (k, x, y, yaw, scale) = map.Props[i];
                 if (k >= 0 && k < map.PropKinds.Count && map.PropKinds[k] == "decor_saint") yaw = 180f;   // the saint faces the camera's usual side
                 if (k < 0 || k >= kinds.Count || kinds[k].Batch == null) continue;
+                // 19 Nov (Yassine: grass hovering over the cliff): no tuft, flower or stone within a cell of a change of floor.
+                float hHere = Ground.At(x, y);
+                bool nearEdge = false;
+                for (int e = 0; e < 8 && !nearEdge; e++) { float a = e * Mathf.PI / 4f; nearEdge = Mathf.Abs(Ground.At(x + Mathf.Cos(a) * 1.1f, y + Mathf.Sin(a) * 1.1f) - hHere) > 0.3f; }
+                if (nearEdge) { SkippedAtEdges++; continue; }
                 var m = Matrix4x4.TRS(WorldKit.ToWorld(x, y), Quaternion.Euler(0f, yaw, 0f), Vector3.one * scale);
                 kinds[k].Items.Add((new Vector2(x, y), kinds[k].More.Count > 0 ? m : m * kinds[k].Local));
             }

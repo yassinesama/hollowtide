@@ -636,6 +636,17 @@ namespace Hollowtide.World
             belts = Add<BeltRenderer>("belts");
             tileGrid = Add<TileGrid>("tile grid");
             enemyRoad = Add<EnemyRoad>("enemy road");
+            {
+                var m = sim.Map;
+                EnemyRoad.Open = (p, from) =>
+                {
+                    int cx = Mathf.FloorToInt((p.x - m.GridOriginX) / m.GridCell), cy = Mathf.FloorToInt((p.y - m.GridOriginY) / m.GridCell);
+                    if (cx < 0 || cy < 0 || cx >= m.GridWidth || cy >= m.GridHeight) return false;
+                    int i = cy * m.GridWidth + cx;
+                    if (m.GridTerrain.Length == m.GridLevel.Length && (m.GridTerrain[i] == 3 || m.GridTerrain[i] == 1 || m.GridTerrain[i] == 2 || m.GridTerrain[i] == 4)) return false;   // rock, water or forest
+                    return Mathf.Abs(Ground.At(p.x, p.y) - Ground.At(from.x, from.y)) < 0.5f;   // its own floor: a plateau's edge bounds it too
+                };
+            }
             foreach (var (_, x, y) in sim.Map.Rifts) enemyRoad.Rifts.Add(new Vector2(x, y));
             var b = content.TryGetValue("buildings", out var bt) ? JObject.Parse(bt) : new JObject();
             if (b["belt"]?["speed"] != null) belts.Speed = (float)b["belt"]["speed"];

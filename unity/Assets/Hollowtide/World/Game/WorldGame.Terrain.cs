@@ -279,7 +279,7 @@ namespace Hollowtide.World
         const int WallRows = 8;
         // 19 Nov (groundmatch: the lip 0.45 m out plus the rim's bump reached the middle of the floor cell below, drawn 2.7 m over a
         // cell the sim has at 0, so a ghost or a body at a cliff's foot sat under it): the lip only just over the edge.
-        const float LipOut = 0.12f, LipDrop = 0.3f, ScreeWide = 2.5f;
+        const float LipOut = 0f, LipDrop = 0.3f, ScreeWide = 2.5f;   // 19 Nov (Yassine): nothing green past the cliff face
 
         // 19 Nov (design, from the abbey's new raised ground: its edge drawn as square steps, tile by tile): a small rock at the foot of
         // every outer corner of a raised ground's rim (not on a ramp), so the staircase breaks up; cells and heights unchanged.

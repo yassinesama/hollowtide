@@ -163,7 +163,9 @@ namespace Hollowtide.World
                     var p = Vector2.Lerp(a, b, t);
                     var nrm = k == 0 ? (outward + outPrev).normalized : outward;
                     float fade = isRamp ? 0f : Mathf.Clamp01(Mathf.Min(t * len, (1f - t) * len) / 1f);
-                    rim.Points.Add(p + nrm * (Bump * fade * Wobble(p.x, p.y)));
+                    // 19 Nov (Yassine: "grass ... hovers over the cliff"; content's rims are straight on the 2 m grid): no wobble on a cell
+                    // rim, the cliff face stands exactly on the cells' edge, under the top's edge.
+                    rim.Points.Add(p);
                     rim.Base.Add(p);
                     rim.Outward.Add(nrm);
                     rim.RampAfter.Add(isRamp);

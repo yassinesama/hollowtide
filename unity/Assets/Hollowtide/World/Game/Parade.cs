@@ -1023,9 +1023,18 @@ namespace Hollowtide.World
             }
             if (nw > 0) west /= nw;
             yield return new WaitForSeconds(1.5f);
-            foreach (var (name, at) in new[] { ("1-the-road", road), ("2-a-mountain-foot", foot), ("3-the-west-ground", west) })
+            // A plateau rim close: the first raised cell next to low open ground nearest the hero.
+            Vector2 rim = west; float rd = 1e9f;
+            for (int y = 1; y < map.GridHeight - 1; y++) for (int x = 1; x < map.GridWidth - 1; x++)
             {
-                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(at.x, at.y), 30f);
+                int i = y * map.GridWidth + x; if (map.GridLevel[i] == 0 || map.GridRamp[i]) continue;
+                bool edge = map.GridLevel[i - 1] == 0 || map.GridLevel[i + 1] == 0 || map.GridLevel[i - map.GridWidth] == 0 || map.GridLevel[i + map.GridWidth] == 0;
+                if (!edge) continue;
+                var c = new Vector2(map.GridOriginX + (x + 0.5f) * map.GridCell, map.GridOriginY + (y + 0.5f) * map.GridCell); float d = (c - hero).sqrMagnitude; if (d < rd) { rd = d; rim = c; }
+            }
+            foreach (var (name, at) in new[] { ("1-the-road", road), ("2-a-mountain-foot", foot), ("3-the-west-ground", west), ("4-a-plateau-rim-close", rim) })
+            {
+                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(at.x, at.y), name.Contains("close") ? 10f : 30f);
                 for (int f = 0; f < 30; f++) yield return null;
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
                 yield return new WaitForEndOfFrame();
@@ -1090,6 +1099,31 @@ namespace Hollowtide.World
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-worst-cell.png"));
                 yield return new WaitForEndOfFrame();
             }
+            // 19 Nov (Yassine: "why isn't it plane anymore?"): a sim ramp cell further than its plateau's run from content's ramp edge is a
+            // rise he would not recognise as a ramp.
+            int strayRamps = 0; var strays = new List<string>();
+            for (int y = 0; y < gh; y++) for (int x = 0; x < gw; x++)
+            {
+                int i = y * gw + x; if (map.GridRamp.Length != gw * gh || !map.GridRamp[i]) continue;
+                var c = new Vector2(map.GridOriginX + (x + 0.5f) * gc, map.GridOriginY + (y + 0.5f) * gc); float near = 1e9f;
+                foreach (var pl in map.Plateaus) foreach (var (ax, ay, bx, by) in pl.ramps) { var A = new Vector2(ax, ay); var d = new Vector2(bx, by) - A; float tt = Mathf.Clamp01(Vector2.Dot(c - A, d) / Mathf.Max(1e-4f, d.sqrMagnitude)); near = Mathf.Min(near, Vector2.Distance(A + d * tt, c)); }
+                if (near > map.GridRampRun + 1.5f) { strayRamps++; if (strays.Count < 15) strays.Add($"({c.x:0.0}, {c.y:0.0}) {near:0} m from a ramp edge"); }
+            }
+            Debug.Log($"parade {scene}: {strayRamps} ramp cells away from any content ramp: " + string.Join("; ", strays));
+            Check("every sloping cell belongs to a ramp he would recognise", strayRamps == 0, $"{strayRamps} ramp cells further than a ramp's run from content's ramp edges: " + string.Join("; ", strays));
+            // 19 Nov (Yassine: "the trace of the path should be right in the middle of the path"): the drawn dirt band's centre against the
+            // corridor's middle across it.
+            int roadPts = 0, offCentre = 0; float worstOff = 0f;
+            foreach (var line in EnemyRoad.Centred)
+                for (int i = 1; i + 1 < line.Length; i++)
+                {
+                    var d = line[i + 1] - line[i - 1]; if (d.sqrMagnitude < 1e-4f || EnemyRoad.Open == null) continue;
+                    var across = new Vector2(-d.y, d.x).normalized; float a = 0f, b = 0f; bool ha = false, hb = false;
+                    for (float s = 0.5f; s <= 15f && !(ha && hb); s += 0.5f) { if (!ha && !EnemyRoad.Open(line[i] - across * s, line[i])) { a = s; ha = true; } if (!hb && !EnemyRoad.Open(line[i] + across * s, line[i])) { b = s; hb = true; } }
+                    if (!(ha && hb)) continue;
+                    roadPts++; float off = Mathf.Abs(b - a) * 0.5f; if (off > 1.5f) offCentre++; worstOff = Mathf.Max(worstOff, off);
+                }
+            Check("the road's dirt band runs down the corridor's middle (1.5 m)", roadPts > 0 && offCentre <= roadPts / 10, $"{roadPts} points between walls, {offCentre} more than 1.5 m off the middle, worst {worstOff:0.0} m");
             Check("the drawn ground matches the sim's ground on every cell (0.3 m), ramps drawn as slopes", cells > 0 && bad == 0,
                   $"{cells} cells, {bad} off ({rampBad} of {rampCells} ramp cells); worst {worst:+0.0;-0.0} m at ({worstAt.x:0.0}, {worstAt.y:0.0}); first ones: " + string.Join("; ", listed.Take(12)));
         }

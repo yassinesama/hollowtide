@@ -31,12 +31,15 @@ namespace Hollowtide.World
         readonly List<Vector2[]> lines = new List<Vector2[]>();
 
         // roads: one list of tile centres per rift, in order, a new object when they change.
+        // Whether a spot is the corridor's open ground (same floor as the road point, not rock nor water); set by WorldGame.
+        public static System.Func<Vector2, Vector2, bool> Open;
+        public static readonly List<Vector2[]> Centred = new List<Vector2[]>();   // checks: the drawn centre lines
         public void Show(IReadOnlyList<IReadOnlyList<Hollowtide.Core.Vec2>> roads)
         {
             if (roads == null || ReferenceEquals(roads, shown)) return;
             shown = roads;
             if (mesh == null) Make();
-            corners.Clear(); strength.Clear(); triangles.Clear(); lines.Clear();
+            corners.Clear(); strength.Clear(); triangles.Clear(); lines.Clear(); Centred.Clear();
             // The road's tile centres as the sim gives them (Vec2, since the snapshot moved to sim/View on 13 Nov).
             foreach (var tiles in roads) { var pts = new List<Vector2>(tiles.Count); foreach (var p in tiles) pts.Add(new Vector2(p.x, p.y)); AddStrip(pts); }
             foreach (var rift in Rifts) AddDisc(rift);
@@ -64,6 +67,28 @@ namespace Hollowtide.World
             if (n < 2) return;
             var line = new Vector2[n];
             for (int i = 0; i < n; i++) line[i] = tiles[i];
+            // 19 Nov (Yassine: "the trace of the path should be right in the middle of the path, not traced to what the monsters are going
+            // to go for"): each point moved to the middle of the open corridor across it (open ground on its own floor, out to 15 m each
+            // side), then smoothed harder, so the dirt band runs down the corridor's centre whatever the monsters do.
+            if (Open != null)
+            {
+                var centred = new Vector2[n];
+                for (int i = 0; i < n; i++)
+                {
+                    var d = line[Mathf.Min(n - 1, i + 1)] - line[Mathf.Max(0, i - 1)];
+                    if (d.sqrMagnitude < 1e-4f) { centred[i] = line[i]; continue; }
+                    var across = new Vector2(-d.y, d.x).normalized;
+                    float a = 0f, b = 0f; bool ha = false, hb = false;
+                    for (float s = 0.5f; s <= 15f && !(ha && hb); s += 0.5f)
+                    {
+                        if (!ha && !Open(line[i] - across * s, line[i])) { a = s; ha = true; }
+                        if (!hb && !Open(line[i] + across * s, line[i])) { b = s; hb = true; }
+                    }
+                    centred[i] = ha && hb ? line[i] + across * ((b - a) * 0.5f) : line[i];
+                }
+                line = centred;
+                for (int pass = 0; pass < Smoothing * 2; pass++) for (int i = 1; i + 1 < n; i++) line[i] = (line[i - 1] + line[i] * 2f + line[i + 1]) / 4f;
+            }
             for (int pass = 0; pass < Smoothing; pass++)
             {
                 var before = line[0];
@@ -74,7 +99,7 @@ namespace Hollowtide.World
                     before = here;
                 }
             }
-            lines.Add(line);
+            lines.Add(line); Centred.Add(line);
             int first = corners.Count;
             for (int i = 0; i < n; i++)
             {

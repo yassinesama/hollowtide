@@ -1133,20 +1133,33 @@ namespace Hollowtide.UI.Test
                     return UiResult.Ok;
                 case MakeGate mg:
                 {
-                    // Stand-in until sim's command: the clicked piece becomes the gate, at a gate's price.
+                    // As sim c1a1efcd: the picked piece and the next ones along the same straight wall of the same kind, then back the
+                    // other way, 3 in all; a corner, an end or a ruin makes it too short. Its price once.
                     var w = State.walls.Find(x => x.id == mg.wallId);
                     if (w == null) return UiResult.No("no_target");
+                    var wr = catalog.Row(w.kind);
+                    if (wr != null && wr.mode == PlaceMode.Gate) return UiResult.No("already_a_gate");
                     var gateRow = catalog.rows.Find(r => r.mode == PlaceMode.Gate);
-                    var r0 = Pay(gateRow != null ? gateRow.cost : new Dictionary<string, int> { ["wood"] = 10 }, 1f, commit);
+                    if (gateRow == null) return UiResult.No("no_gate_for_this_wall");
+                    var run = new List<UiWall> { w };
+                    var dir = (w.to - w.from).normalized;
+                    UiWall Next(UiWall a, bool forward) => State.walls.Find(x => x != a && !run.Contains(x) && x.kind == w.kind
+                        && Vector2.Dot((x.to - x.from).normalized, dir) > 0.99f && ((forward ? (x.from - a.to) : (x.to - a.from)).sqrMagnitude < 0.01f));
+                    for (var n = Next(run[run.Count - 1], true); n != null && run.Count < 3; n = Next(n, true)) run.Add(n);
+                    for (var n = Next(run[0], false); n != null && run.Count < 3; n = Next(n, false)) run.Insert(0, n);
+                    if (run.Count < 3) return UiResult.No("too_short");
+                    var r0 = Pay(gateRow.cost, 1f, commit);
                     if (!r0.ok) return r0;
-                    r0.plan = new List<UiWallPiece> { new UiWallPiece { from = w.from, to = w.to, gate = true } };
-                    if (commit && gateRow != null) w.kind = gateRow.kind;
+                    r0.plan = run.ConvertAll(x => new UiWallPiece { from = x.from, to = x.to, gate = true, buildingId = x.id });
+                    if (commit) foreach (var x in run) x.kind = gateRow.kind;
                     return r0;
                 }
                 case GateToWall gw:
                 {
                     var w = State.walls.Find(x => x.id == gw.gateId);
                     if (w == null) return UiResult.No("no_target");
+                    var gr = catalog.Row(w.kind);
+                    if (gr == null || gr.mode != PlaceMode.Gate) return UiResult.No("not_a_gate");
                     if (commit) w.kind = "palisade";
                     return new UiResult { ok = true, plan = new List<UiWallPiece> { new UiWallPiece { from = w.from, to = w.to } } };
                 }

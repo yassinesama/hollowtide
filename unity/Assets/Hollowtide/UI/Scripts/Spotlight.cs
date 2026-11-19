@@ -14,15 +14,18 @@ namespace Hollowtide.UI
         // Panels with nothing for a guided step: hidden whole.
         public static readonly string[] Never = { "FocusRow", "Minimap", "Group", "GroupList", "Stamps", "PileMenu", "AdminPanel", "EnemyCard", "night holder" };
         // Panels whose buttons are sorted one by one.
-        static readonly string[] Sorted = { "TopStrip", "HeroPanel", "Selection", "StatsCard" };
+        static readonly string[] Sorted = { "TopStrip", "HeroPanel", "Selection", "StatsCard", "ThingCard" };
 
         // The token a button needs, by its name; null: always free (the menu, the sound toggles, a panel's close).
         public static string TokenOf(string name)
         {
             if (name == null) return null;
             if (name.StartsWith("rule")) return "card:target";
+            if (name.StartsWith("card ")) name = name.Substring(5);   // the one card's buttons: "card upgrade", "card gate"
             switch (name)
             {
+                case "pause": return "card:pause";
+                case "gate": return "card:makegate";   // Make gate on a wall piece, Back to wall on a gate (19 Nov)
                 case "dismantle": return "card:takedown";
                 case "edit": return "card:edit";
                 case "upgrade": return "card:reinforce";

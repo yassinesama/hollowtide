@@ -579,11 +579,19 @@ namespace Hollowtide.UI.Newcomer
             var c = sim.State.Hearthfire.Pos;
             if (kind.StartsWith("gate") && lastWall is (Vec2 a0, Vec2 b0))
             {
+                // 19 Nov (Yassine, "like in Age of Mythology"): a gate is made from the wall, not placed. He clicks the piece in the
+                // middle of the line he laid and presses Make gate (L) on its card.
                 var mid = new Vec2((a0.x + b0.x) / 2f, (a0.y + b0.y) / 2f);
-                bool across = Math.Abs(b0.x - a0.x) >= Math.Abs(b0.y - a0.y);
-                var g0 = across ? new Vec2(mid.x - 0.5f, mid.y) : new Vec2(mid.x, mid.y - 0.5f);
-                var g1 = across ? new Vec2(mid.x + 0.5f, mid.y) : new Vec2(mid.x, mid.y + 0.5f);
-                Do(new PlaceWall(g0, g1, kind), "a gate in his wall", refusals);
+                var ws = sim.State.Walls;
+                int best = -1; float bd = float.MaxValue;
+                for (int i = 0; i < ws.High; i++)
+                {
+                    if (!ws.IsAlive(i)) continue;
+                    var w = ws.Get(i);
+                    float mx = (w.From.x + w.To.x) / 2f - mid.x, my = (w.From.y + w.To.y) / 2f - mid.y;
+                    if (mx * mx + my * my < bd) { bd = mx * mx + my * my; best = i; }
+                }
+                if (best >= 0) Do(new MakeGate(ws.Get(best).Id), "click a piece of his wall, Make gate (L)", refusals);
                 return true;
             }
             // 17 Nov (content, seed 9 with the sawmill): a row north of the fire ran over the sawmill's belt and never counted. The

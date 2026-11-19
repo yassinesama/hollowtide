@@ -211,7 +211,8 @@ namespace Hollowtide.UI
             return r;
         }
 
-        public bool InRun(BarRow r) => r.ring <= maxRing && (loaded.Count == 0 || r.mode != PlaceMode.Point || loaded.Contains(r.kind));
+        // A gate is made from a wall's card, never placed (19 Nov, Yassine, "like in Age of Mythology"): no gate row on the bar.
+        public bool InRun(BarRow r) => r.mode != PlaceMode.Gate && r.ring <= maxRing && (loaded.Count == 0 || r.mode != PlaceMode.Point || loaded.Contains(r.kind));
         public List<string> groups = new List<string>();
         public List<string> pileOrder = new List<string>();
         public Dictionary<string, Color> itemColors = new Dictionary<string, Color>();

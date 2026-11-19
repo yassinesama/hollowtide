@@ -2457,20 +2457,45 @@ namespace Hollowtide.UI.Test
             // hovered, the piece that would become the gate lit gold on the ground.
             {
                 var gateWrong = new System.Text.StringBuilder();
-                var wallPiece = game.State.walls.Find(w => ui.Catalog.Row(w.kind) != null && ui.Catalog.Row(w.kind).mode == PlaceMode.Wall);
-                if (wallPiece == null) gateWrong.Append("ui-08q make gate: no wall piece in the fake game\n");
-                else
+                // A straight wooden wall of four pieces, and a lone piece for the refusal, on free ground near the fire.
+                float t = PlacementTool.Tile;
+                var o = PlacementTool.SnapPoint(game.State.hearthfire.pos + new Vector2(-7 * t, 5 * t));
+                var four = new System.Collections.Generic.List<UiWall>();
+                for (int i = 0; i < 4; i++)
                 {
-                    ui.Select(wallPiece.id);
-                    yield return Frames(3);
-                    ui.HoverGate(true);
-                    yield return new WaitForSeconds(0.3f);
-                    Debug.Log("ui shot: make gate preview " + ui.GatePreviewShown);
-                    yield return Shot(dir, "ui-08q-make-gate.png");
-                    if (!ui.GatePreviewShown) gateWrong.Append("ui-08q make gate: hovering Make gate lit nothing on the ground\n");
-                    ui.HoverGate(false); ui.Select(0);
-                    yield return Frames(2);
+                    var piece = new UiWall { id = 9000 + i, kind = "palisade", from = o + new Vector2(i * t, 0), to = o + new Vector2((i + 1) * t, 0), hp = 100, maxHp = 100, level = 1, maxLevel = 4 };
+                    game.State.walls.Add(piece); four.Add(piece);
                 }
+                var lone = new UiWall { id = 9010, kind = "palisade", from = o + new Vector2(0, 3 * t), to = o + new Vector2(t, 3 * t), hp = 100, maxHp = 100, level = 1, maxLevel = 4 };
+                game.State.walls.Add(lone);
+                ui.Select(four[1].id);
+                yield return new WaitForSeconds(0.3f);
+                yield return Shot(dir, "ui-08q-make-gate.png");
+                var gateBtn = System.Array.Find(ui.GetComponentsInChildren<UnityEngine.UI.Button>(), x => x.name == "card gate");
+                if (gateBtn == null) gateWrong.Append("ui-08q make gate: no Make gate on a wall piece's card\n");
+                ui.HoverGate(true);
+                yield return new WaitForSeconds(0.3f);
+                Debug.Log("ui shot: make gate preview " + ui.GatePreviewShown);
+                yield return Shot(dir, "ui-08q2-gate-preview.png");
+                if (!ui.GatePreviewShown) gateWrong.Append("ui-08q2 make gate: hovering Make gate lit nothing on the ground\n");
+                ui.HoverGate(false);
+                Press("card gate");
+                yield return new WaitForSeconds(0.4f);
+                int gates = four.FindAll(w => ui.Catalog.Row(w.kind) != null && ui.Catalog.Row(w.kind).mode == PlaceMode.Gate).Count;
+                Debug.Log("ui shot: gate made from " + gates + " pieces");
+                yield return Shot(dir, "ui-08q3-gate-made.png");
+                if (gates != 3) gateWrong.Append("ui-08q3 make gate: " + gates + " pieces became the gate, wanted 3\n");
+                ui.Select(lone.id);
+                yield return new WaitForSeconds(0.3f);
+                gateBtn = System.Array.Find(ui.GetComponentsInChildren<UnityEngine.UI.Button>(), x => x.name == "card gate");
+                string refused = gateBtn != null ? gateBtn.GetComponentInChildren<UnityEngine.UI.Text>().text : "";
+                Debug.Log("ui shot: make gate on a lone piece: '" + refused + "'");
+                yield return Shot(dir, "ui-08q4-gate-refused.png");
+                if (!refused.Contains("3 straight pieces") || (gateBtn != null && gateBtn.interactable)) gateWrong.Append("ui-08q4 make gate: a lone piece's button reads '" + refused + "'\n");
+                ui.Select(0);
+                foreach (var w in four) game.State.walls.Remove(w);
+                game.State.walls.Remove(lone);
+                yield return Frames(2);
                 if (gateWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), gateWrong.ToString());
             }
 

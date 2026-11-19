@@ -1302,9 +1302,10 @@ namespace Hollowtide.UI
             foreach (var r in s.rifts)
             {
                 if (!r.open || (r.nextWave.Count == 0 && !s.wakingRifts.Contains(r.id))) continue;
-                string side = CompassPlan.Side(s.hearthfire.pos.x, s.hearthfire.pos.y, r.pos.x, r.pos.y);
+                // The side it attacks (sim RiftSide, 18 Nov), else where it lies.
+                string side = CompassPlan.SideWord(r.side) ?? CompassPlan.Side(s.hearthfire.pos.x, s.hearthfire.pos.y, r.pos.x, r.pos.y);
                 bool isNew = RiftIsNew(s, r);
-                tonightSides.Add((CompassPlan.Degrees(s.hearthfire.pos.x, s.hearthfire.pos.y, r.pos.x, r.pos.y), isNew));
+                tonightSides.Add((r.side >= 0 ? SideMath.SimToAngle(r.side) : CompassPlan.Degrees(s.hearthfire.pos.x, s.hearthfire.pos.y, r.pos.x, r.pos.y), isNew));
                 if (side.Length > 0) names.Add(isNew ? CompassPlan.NewSideWords(side) : "from the " + side);
             }
             words = names.Count > 0 ? ". " + char.ToUpperInvariant(names[0][0]) + string.Join(", ", names).Substring(1) : "";

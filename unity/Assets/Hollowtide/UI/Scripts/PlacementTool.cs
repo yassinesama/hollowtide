@@ -684,6 +684,7 @@ namespace Hollowtide.UI
         // a longer one comes back too_long and the ghost turns red with its words.
         public const int TrapMaxTiles = 64;
         Vector2 trapPressed;
+        readonly List<string> skipWords = new List<string>();
         readonly List<Vector2> trapTiles = new List<Vector2>();
 
         void TrapFrame(UiInput input, Vector2 g, IUiGame game)
@@ -693,16 +694,34 @@ namespace Hollowtide.UI
             var last = pressing ? g + first - trapPressed : first;
             trapTiles.Clear();
             foreach (var (x, y) in RowPlan.Spots(first.x, first.y, last.x, last.y, Tile, TrapMaxTiles)) trapTiles.Add(new Vector2(x, y));
-            int facing = SideMath.FromRotation(Rotation);
+            // Away from the base square to the row by default (sim TrapFacingAway); R turns it a quarter from there.
+            var hf = game.State.hearthfire.pos;
+            int facing = (SideMath.TrapAway(trapTiles[0].x, trapTiles[0].y, trapTiles[trapTiles.Count - 1].x, trapTiles[trapTiles.Count - 1].y, hf.x, hf.y) + SideMath.FromRotation(Rotation)) % 4;
             var cmd = new PlaceTrap { kind = Row.kind, from = trapTiles[0], to = trapTiles[trapTiles.Count - 1], facing = facing };
             var check = Ask(game, cmd, out bool sure);
             var col = SpotColor(sure, check.ok);
             // A low base and stakes leaning the way they point (18 Nov, Yassine: R turns them, four ways, as for belts).
-            foreach (var t in trapTiles) { ghost.Box(Ghost.Ground(t, 0.08f), new Vector3(Tile * 0.9f, 0.16f, Tile * 0.9f), 0, col); Stakes(ghost, t, facing, col); }
+            // Each tile its own colour (sim LineTiles): the free ones lay, the skipped ones red with their reason in the words.
+            skipWords.Clear();
+            int skippedN = 0;
+            for (int i = 0; i < trapTiles.Count; i++)
+            {
+                var t = trapTiles[i];
+                bool skipped = check.lineTiles != null && i < check.lineTiles.Count && check.lineTiles[i].Blocked;
+                string st = skipped ? check.lineTiles[i].status : null;
+                var tc = skipped ? SpotColor(true, false) : col;
+                if (skipped) { skippedN++; if (!skipWords.Contains(st)) skipWords.Add(st); }
+                ghost.Box(Ghost.Ground(t, 0.08f), new Vector3(Tile * 0.9f, 0.16f, Tile * 0.9f), 0, tc); Stakes(ghost, t, facing, tc);
+            }
             var mid = (trapTiles[0] + trapTiles[trapTiles.Count - 1]) / 2f;
             DrawSocketOn(ghost.Over, mid, Tile, SideMath.SimToAngle(facing), false, UiKit.Gold, 0.9f);
             if (!sure) { CursorText = "Checking..."; CursorColor = UiKit.TextDim; }
-            else if (check.ok) { CursorText = trapTiles.Count + " tile" + (trapTiles.Count == 1 ? "" : "s") + " of " + Row.label.ToLower() + Priced(check.cost ?? TrapCost(trapTiles.Count)) + (pressing ? "" : ". Drag for a line"); CursorColor = UiKit.Text; }
+            else if (check.ok)
+            {
+                int laid = trapTiles.Count - skippedN;
+                CursorText = laid + " tile" + (laid == 1 ? "" : "s") + " of " + Row.label.ToLower() + Priced(check.cost ?? TrapCost(laid)) + TrapPlan.Skipped(trapTiles.Count - laid, skipWords.ConvertAll(catalog.ReasonText)) + (pressing ? "" : ". Drag for a line");
+                CursorColor = UiKit.Text;
+            }
             else { CursorText = catalog.ReasonText(check.reason); CursorColor = UiKit.Bad; }
             if (pressing && (input.leftUp || !input.leftHeld))
             {

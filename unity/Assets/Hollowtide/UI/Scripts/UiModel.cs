@@ -184,7 +184,8 @@ namespace Hollowtide.UI
     // A thing that finished coming down, and what it gave back (empty: nothing, so no toast).
     public class UiTakenDown { public int id; public Vector2 pos; public Dictionary<string, int> refund; }
     public struct UiWaveEntry { public string enemyKind; public int count; }
-    public class UiRift { public int id; public Vector2 pos; public bool open = true; public bool visible; public List<UiWaveEntry> nextWave = new List<UiWaveEntry>();
+    // side (sim RiftSide, 18 Nov): the side of the base it attacks, 0 north, 1 east, 2 south, 3 west, -1 unknown (then its place says).
+    public class UiRift { public int id; public Vector2 pos; public int side = -1; public bool open = true; public bool visible; public List<UiWaveEntry> nextWave = new List<UiWaveEntry>();
         public int opensNight; }   // sim Rift.OpensNight: the first night it sends (17 Nov: a new side is flagged the day before)
     public class UiOutpost { public int id; public Vector2 pos; public float radius; }
     // A laid trap row (sim World.Traps, 18 Nov): its tiles from first to last, the way its stakes point (sim side, -1 unknown),
@@ -636,7 +637,7 @@ namespace Hollowtide.UI
         public int upgraded;                      // for a wall line: weaker wall pieces it turns into this wall in place
         public int replaced;                    // for PlaceBuilding: belt pieces under the footprint it takes the place of (refund: what they give back)
         // For PlaceBelt (13 Nov, Yassine's all red drag): the game's answer per tile, in line order, so only truly blocked tiles
-        // show red. Null until sim and world send it; the ghost then colours the whole line by ok as before.
+        // show red. Null until sim and world send it; the ghost then colours the whole line by ok as before. A stake trap row too (sim rules 37, 18 Nov).
         public List<UiLineTile> lineTiles;
         public static UiResult Ok => new UiResult { ok = true };
         public static UiResult No(string reason) => new UiResult { ok = false, reason = reason };

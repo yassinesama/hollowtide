@@ -9,6 +9,9 @@ namespace Hollowtide.UI
     {
         static readonly string[] Names = { "east", "north east", "north", "north west", "west", "south west", "south", "south east" };
 
+        // A sim side (0 north, 1 east, 2 south, 3 west) as a word; null for an unknown side.
+        public static string SideWord(int side) => side == 0 ? "north" : side == 1 ? "east" : side == 2 ? "south" : side == 3 ? "west" : null;
+
         // Angle of the place from the base, in degrees, 0 east, 90 north.
         public static float Degrees(float bx, float by, float x, float y) => (float)(Math.Atan2(y - by, x - bx) * 180.0 / Math.PI);
 

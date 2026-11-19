@@ -12,6 +12,16 @@ namespace Hollowtide.UI
         // A side after the building is turned: rotation goes clockwise seen from above (90 takes
         // north to east), while side angles count counter clockwise from east, so it subtracts.
         public static int Turned(string side, int rotation) => ((SideAngle(side) - rotation) % 360 + 360) % 360;
+        // A trap row's stakes by default (sim World.TrapFacingAway, 18 Nov): square to the row, away from the base; one tile faces
+        // the side it lies on from the base.
+        public static int TrapAway(float fx, float fy, float tx, float ty, float bx, float by)
+        {
+            float mx = (fx + tx) / 2f - bx, my = (fy + ty) / 2f - by;
+            float rx = System.Math.Abs(tx - fx), ry = System.Math.Abs(ty - fy);
+            if (rx < 0.01f && ry < 0.01f) return SideOf(mx, my);
+            return rx >= ry ? (my >= 0 ? 0 : 2) : (mx >= 0 ? 1 : 3);
+        }
+
         // A clockwise rotation in degrees (0 north, 90 east) as a sim side: the way a trap's stakes point.
         public static int FromRotation(int rotation) => ((rotation / 90) % 4 + 4) % 4;
         public static int SimToAngle(int side) => side == 0 ? 90 : side == 1 ? 0 : side == 2 ? 270 : 180;

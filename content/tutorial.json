@@ -636,7 +636,7 @@
         {
           "id": "planks",
           "icon": "Items/plank",
-          "text": "Belt wood into the sawmill.",
+          "text": "Belt wood into the sawmill, on any side but its out side (the blue arrow).",
           "pass": {
             "trigger": "itemsMade",
             "kind": "sawmill",
@@ -649,7 +649,7 @@
           "mission": "Make planks",
           "helper": {
             "kind": "greenRoad",
-            "text": "A junction on the wood belt, then draw to the sawmill."
+            "text": "A junction on the wood belt, then draw to a side of the sawmill without the blue arrow."
           },
           "allow": [
             "bar:lumber_camp",
@@ -664,7 +664,7 @@
         {
           "id": "plankFire",
           "icon": "Items/plank",
-          "text": "Now belt the planks from the sawmill to the fire.",
+          "text": "Now belt the planks from the sawmill's out side (the blue arrow) to the fire.",
           "pass": {
             "trigger": "itemsArrived",
             "kind": "hearthfire",
@@ -1098,7 +1098,7 @@
         {
           "id": "stoneBelt",
           "icon": "Items/stone",
-          "text": "Belt the stone from the mine to the combiner.",
+          "text": "Belt the stone from the mine to the combiner, on any side but its out side (the blue arrow).",
           "pass": {
             "trigger": "itemsArrived",
             "kind": "combiner",

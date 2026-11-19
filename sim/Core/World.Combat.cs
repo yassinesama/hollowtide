@@ -1146,7 +1146,7 @@ namespace Hollowtide.Core
 
                 // 1. A unit within reach: fight it.
                 // 17 Nov, rules 31 (his abbey day attack): one on foot on its own dead soil attacks nothing; it walks off it first.
-                bool onSoil = Rules >= RulesSoilHold && !k.Flies && OnDeadSoil(pos);
+                bool onSoil = Rules >= RulesSoilHold && !k.Flies && OnDeadSoil(pos) && !(Rules >= RulesLobs && k.SiegeWalls);   // rules 65 (his night 6): a siege engine shoots from wherever it stands
                 int victim = k.AttacksNothing || onSoil ? -1 : NearestUnit(pos, reach + 0.5f, k);
                 if (victim >= 0 && !ShotClear(k, pos, new Vec2(Units.x[victim], Units.y[victim]))) victim = -1;
                 if (victim >= 0 && Units.IdOf(victim) == e.ignoreUnit[s]) victim = -1; // gave up on that one: walk on
@@ -1369,7 +1369,7 @@ namespace Hollowtide.Core
                 int holder = k.AttacksNothing || (Rules >= RulesShooterPath && Shooter(k)) ? 0 : WallHolding(k, pos, dir, step);   // rules 33: a shooter rounding a line's end walks on (its road says which wall to shoot)
                 if (holder != 0 && Rules >= RulesPilersGoRound && k.PileClimbs && !WallBlocksRoad(s, k, pos, holder)) holder = 0;   // rules 63: a runner rounding a wall's end walks on
                 if (holder != 0 && holder != e.ignoreUnit[s]) { AttackBlocker(s, k, holder, events); continue; }
-                if (DomeWalk(s, k, pos, ref dir, step)) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }   // rules 49: it keeps inside the dome
+                if (DomeWalk(s, k, pos, ref dir, step, events)) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }   // rules 49: it keeps inside the dome
                 MoveEnemy(s, k, pos, dir, step, events);
             }
         }
@@ -2384,6 +2384,7 @@ namespace Hollowtide.Core
         bool ShotClear(EnemyKind k, Vec2 a, Vec2 b)
         {
             if (Rules < RulesSoilHold || !Shooter(k)) return true;
+            if (Rules >= RulesLobs && k.SiegeWalls) return true;   // 19 Nov night, rules 65 (his night 6: siege engines stood mute behind a ridge): a lobbed rock flies over rock and cliffs
             float len = Vec2.Dist(a, b);
             int steps = Math.Max(1, (int)Math.Ceiling(len / (Grid.CellSize * 0.25f)));
             int prev = Grid.CellOf(a);
@@ -2466,6 +2467,9 @@ namespace Hollowtide.Core
             int bl = ThingAhead(k, Grid.CellOf(pos), ahead);
             if (bl != 0 && bl != GoalId) return false;   // walled off that way: its road decides
             MoveEnemy(s, k, pos, dir, step, events);
+            // 19 Nov night, rules 65 (his night 6: ten siege engines and an archer stood all night in a rock corner, pushing at the rock toward a
+            // building beyond it): a straight step that goes nowhere is no line; its road decides.
+            if (Rules >= RulesLobs && Enemies.x[s] == pos.x && Enemies.y[s] == pos.y) return false;
             return true;
         }
 

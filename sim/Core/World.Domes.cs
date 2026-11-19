@@ -109,6 +109,7 @@ namespace Hollowtide.Core
                         e.TryResolve(domes[i], out int hs);
                         if (follows >= 0 && e.kind[hs] != follows) continue;
                         float d = Vec2.Dist(new Vec2(e.x[s], e.y[s]), new Vec2(e.x[hs], e.y[hs]));
+                        if (Rules >= RulesDomeAhead && !DomeOnItsWay(s, k, hs)) continue;   // rules 66: never back for a dome
                         if ((follows >= 0 || d <= Tables.Enemies[e.kind[hs]].DomeGather) && d < bestD) { bestD = d; best = i; }
                     }
                     if (best < 0) continue;
@@ -131,6 +132,18 @@ namespace Hollowtide.Core
             shelterOf.Clear();
         }
 
+        /// <summary>Rules 66: how many tiles behind on its road a dome may be and still count as beside it.</summary>
+        const int DomeBesideTiles = 2;
+
+        /// <summary>Rules 66: this holder is ahead of the enemy in slot s on its road, or beside it (within DomeBesideTiles), and its road reaches it.</summary>
+        bool DomeOnItsWay(int s, EnemyKind k, int hs)
+        {
+            var f = FieldFor(Enemies.kind[s]);
+            int a = Grid.CellOf(new Vec2(Enemies.x[s], Enemies.y[s])), b = Grid.CellOf(new Vec2(Enemies.x[hs], Enemies.y[hs]));
+            if (a < 0 || b < 0 || f.dist[a] == FlowField.Unreachable || f.dist[b] == FlowField.Unreachable) return false;
+            return f.dist[b] <= f.dist[a] + DomeBesideTiles * FlowField.StraightCost;
+        }
+
         /// <summary>How far inside its rim a sheltering enemy keeps (a share of the radius): it walks back in from beyond this.</summary>
         const float DomeKeepIn = 0.75f;
 
@@ -138,13 +151,28 @@ namespace Hollowtide.Core
         /// A sheltering enemy's walk: outside the inner ring it heads for the holder; inside, its own way, but a step that would leave the dome is not
         /// taken (it waits for the holder to come on). True when the walk was decided here.
         /// </summary>
-        bool DomeWalk(int s, EnemyKind k, Vec2 pos, ref Vec2 dir, float step)
+        bool DomeWalk(int s, EnemyKind k, Vec2 pos, ref Vec2 dir, float step, EventBuffer events)
         {
             if (Rules < RulesDomes || shelterOf == null || shelterOf.Count == 0) return false;
             if (!shelterOf.TryGetValue(Enemies.IdOf(s), out int holder) || !Enemies.TryResolve(holder, out int hs)) return false;
             var at = new Vec2(Enemies.x[hs], Enemies.y[hs]);
             float r = Tables.Enemies[Enemies.kind[hs]].DomeRadius;
             float d = Vec2.Dist(pos, at);
+            // 19 Nov night, rules 66 (Yassine via design; his night 6: ten siege engines stood all night in a rock corner, pulled toward a dome beyond
+            // the rock): a dome never pulls one back. At a wall's rows or climbing it ignores domes; with the holder behind it on its road, or
+            // outside the dome with no straight walk back in, it leaves the dome and goes its own way.
+            if (Rules >= RulesDomeAhead)
+            {
+                int id = Enemies.IdOf(s);
+                bool leave = PileRow(id) >= 0 || Climbing(id) || !DomeOnItsWay(s, k, hs) || (d > r * DomeKeepIn && !LineWalkable(k, pos, at));
+                if (leave)
+                {
+                    shelterOf.Remove(id);
+                    followOf?.Remove(id);
+                    events.Add(CoreEvents.Unsheltered, id, Enemies.kind[s], holder, 0, pos);
+                    return false;
+                }
+            }
             if (d > r * DomeKeepIn) { dir = (at - pos).Normalized; return false; }   // back in, by the straight way
             var to = pos + dir * step;
             if (Vec2.Dist(to, at) > r * DomeKeepIn) return true;   // that step leaves: it holds

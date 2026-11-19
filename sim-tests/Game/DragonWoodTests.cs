@@ -20,7 +20,6 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };
             var c = G.Content();
-            ((Newtonsoft.Json.Linq.JObject)c.Enemies["ember_drake"])["breathSweepDegrees"] = 90;   // content's number for the sweep
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "plank", "block", "iron", "stone" }) Assert.True(sim.Apply(new DebugGive(item, 9000)).Ok);
@@ -61,6 +60,50 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(now.wallsLeft <= 2, $"{now.wallsLeft} wooden pieces still standing");
             var stone = Night(World.RulesNow, "stone");
             Assert.True(stone.wallsLeft >= 9, $"{stone.wallsLeft} stone pieces left");
+        }
+    
+        /// <summary>
+        /// World's scene (19 Nov night, design: "1 piece lit by the first breath"): a straight 10 piece palisade in open ground, the drake with
+        /// content's own row walking up to its middle from 15 m out. Pieces alight after its first breath, and standing after 15 s.
+        /// </summary>
+        (int litFirst, int standing) Face(int rules)
+        {
+            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };
+            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            Assert.True(sim.Apply(new DebugGive("wood", 9000)).Ok);
+            var h = sim.State.Hearthfire.Pos;
+            float y = h.y + 12;
+            Assert.True(sim.Apply(new PlaceWall(new Vec2(h.x - 5, y), new Vec2(h.x + 5, y), "palisade")).Ok);
+            G.Run(sim, 20 * 40);
+            var w = sim.World;
+            Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
+            Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
+            int drake = w.SpawnEnemy(sim.Content.Tables.FindEnemy("ember_drake"), new Vec2(h.x, y + 15), -1);
+            Assert.True(w.Enemies.TryResolve(drake, out int ds));
+            w.Enemies.hp[ds] = w.Enemies.maxHp[ds] = 1e6f;
+            int breaths = 0, litFirst = 0, standing = 0;
+            for (int t = 0; t < 20 * 40; t++)
+            {
+                foreach (var ev in sim.Tick().ToArray())
+                {
+                    if (ev.Type == CoreEvents.FireBreath && ev.Id == drake) breaths++;
+                    if (ev.Type == CoreEvents.CaughtFire && ev.Kind == 0 && breaths == 1) litFirst++;
+                }
+            }
+            standing = Enumerable.Range(0, w.Walls.High).Count(q => w.Walls.IsAlive(q));
+            output.WriteLine($"rules {rules}, world's scene, content's drake row: pieces lit by the first breath {litFirst} of 10, breaths {breaths}, standing after 40 s {standing}");
+            return (litFirst, standing);
+        }
+
+        [Fact]
+        public void One_breath_lights_the_whole_face_in_front()
+        {
+            var before = Face(World.RulesFlameAlong - 1);
+            Assert.True(before.litFirst < 10, $"before, {before.litFirst} lit");
+            var now = Face(World.RulesNow);
+            Assert.Equal(10, now.litFirst);
+            Assert.Equal(0, now.standing);
         }
     }
 }

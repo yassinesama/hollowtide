@@ -797,6 +797,7 @@ namespace Hollowtide.Core
             // wood"): anything of wood the flame catches burns down in BurnSecondsWood, whatever its size; stone and iron do not burn.
             bool woodBurnsDown = Rules >= RulesMaterials;
             float woodSecs = Math.Max(0.5f, Tables.BurnSecondsWood);
+            List<int> litNow = woodBurnsDown && Rules >= RulesFlameAlong && k.BreathSweepDegrees > 0 ? new List<int>() : null;
             for (int w = 0; w < Walls.High; w++)
             {
                 if (!Walls.IsAlive(w)) continue;
@@ -813,6 +814,38 @@ namespace Hollowtide.Core
                 if (tw.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tw.Id, 0, id, wsecs, m);
                 tw.BurnLeft = Math.Max(tw.BurnLeft, wsecs);
                 tw.BurnDps = Math.Max(tw.BurnDps, wdps);
+                litNow?.Add(w);
+            }
+            // 19 Nov night, rules 67 (world's scene: a drake facing the middle of a 10 piece wooden wall lit 1 to 3 pieces): a sweeping flame runs
+            // along the wooden face it hits, so every wooden piece on the same straight line within its flame length of a piece it lit catches too.
+            if (litNow != null && litNow.Count > 0)
+            {
+                int first = litNow.Count;
+                for (int w = 0; w < Walls.High; w++)
+                {
+                    if (!Walls.IsAlive(w) || litNow.Contains(w)) continue;
+                    ref Wall tw = ref Walls.items[w];
+                    if (Tables.Walls[tw.Kind].Material != Materials.Wood) continue;
+                    var m = (tw.From + tw.To) * 0.5f;
+                    bool along = false;
+                    for (int i = 0; i < first && !along; i++)
+                    {
+                        ref readonly Wall lw = ref Walls.items[litNow[i]];
+                        var d = lw.To - lw.From;
+                        float l2 = d.LengthSq;
+                        if (l2 < 1e-6f) continue;
+                        var lm = (lw.From + lw.To) * 0.5f;
+                        float cross = Math.Abs(d.x * (m.y - lm.y) - d.y * (m.x - lm.x)) / (float)Math.Sqrt(l2);   // off its line
+                        var e2 = tw.To - tw.From;
+                        float par = Math.Abs(d.x * e2.y - d.y * e2.x);
+                        if (cross < 0.05f && par < 0.05f * l2 && Vec2.Dist(m, lm) <= len + 0.5f) along = true;
+                    }
+                    if (!along) continue;
+                    float wdps = Math.Max(dps, tw.MaxHp / woodSecs / Math.Max(0.01f, Tables.Walls[tw.Kind].BurnRate));
+                    if (tw.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tw.Id, 0, id, woodSecs, m);
+                    tw.BurnLeft = Math.Max(tw.BurnLeft, woodSecs);
+                    tw.BurnDps = Math.Max(tw.BurnDps, wdps);
+                }
             }
             for (int b = 0; b < Buildings.High; b++)
             {
@@ -843,7 +876,10 @@ namespace Hollowtide.Core
                 {
                     if (!Traps.IsAlive(r)) continue;
                     ref Trap tt = ref Traps.items[r];
-                    if (Tables.Traps[tt.Kind].Material != Materials.Wood || !InCone(mouth, dir, len, cosHalf, tt.Mid, 0.5f)) continue;
+                    if (Tables.Traps[tt.Kind].Material != Materials.Wood) continue;
+                    // rules 67: a sweeping flame reaches every wooden trap in front of it within its length, as it does walls
+                    bool sweptTrap = Rules >= RulesFlameAlong && k.BreathSweepDegrees > 0 && Vec2.Dist(mouth, tt.Mid) <= len + 0.5f && (tt.Mid.x - mouth.x) * dir.x + (tt.Mid.y - mouth.y) * dir.y >= -0.5f;
+                    if (!sweptTrap && !InCone(mouth, dir, len, cosHalf, tt.Mid, 0.5f)) continue;
                     if (stoneStops && BehindStone(mouth, tt.Mid, 0)) continue;
                     if (tt.BurnLeft <= 0) events.Add(CoreEvents.TrapBurning, tt.Id, tt.Kind, id, woodSecs, tt.Mid);
                     tt.BurnLeft = tt.BurnLeft > 0 ? Math.Min(tt.BurnLeft, woodSecs) : woodSecs;

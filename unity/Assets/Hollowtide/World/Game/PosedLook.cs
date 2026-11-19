@@ -58,6 +58,34 @@ namespace Hollowtide.World
             mirrored = agree < 0f;
             for (int i = 0; i < partNames.Length; i++) joints[partNames[i]] = restPos[i];
             foreach (var p in ((JObject)table["poses"]).Properties()) solved[p.Name] = Solve((JObject)p.Value);
+            StrikeCheck();
+        }
+
+        // AXIS FACTS for every posed creature (19 Nov night, the bone giant came out in pieces, then with its shield flat):
+        //  1. Blender to Unity: the glTF import mirrors x. A table written in Blender's axes can disagree in sign with the parts' own
+        //     places; Solve flips a move's x and the y and z turns when it does (mirrored, logged on load). Joints are taken from the
+        //     parts' own pivots, not the table's numbers.
+        //  2. Turn direction: Blender turns counterclockwise for a positive angle, Unity's AngleAxis clockwise. Every turn is negated.
+        // The check: feel writes where the strike lands in notes.strike_point ("the X part local (x, y, z); at <pose> about U m up and
+        // A m ahead of the model root"). Solved here and compared; off by more than 0.5 m means the axes are wrong again, a loud warning
+        // and StrikeErrors (counted by the scenes).
+        public static int StrikeErrors;
+        public string StrikeResult { get; private set; }
+        void StrikeCheck()
+        {
+            var note = Notes?["strike_point"]?.ToString();
+            if (string.IsNullOrEmpty(note)) return;
+            var a = System.Text.RegularExpressions.Regex.Match(note, @"(\w+) part local \(([-\d.]+), ([-\d.]+), ([-\d.]+)\)");
+            var b = System.Text.RegularExpressions.Regex.Match(note, @"at (\S+) about ([-\d.]+) m up and ([-\d.]+) m ahead");
+            if (!a.Success || !b.Success) { StrikeResult = "strike note not readable: " + note; Debug.LogWarning("PosedLook " + Kind + ": " + StrikeResult); return; }
+            float F(System.Text.RegularExpressions.Group g) => float.Parse(g.Value, System.Globalization.CultureInfo.InvariantCulture);
+            int i = System.Array.IndexOf(partNames, Kind + "_" + a.Groups[1].Value);
+            if (i < 0 || !solved.TryGetValue(b.Groups[1].Value, out var pose)) { StrikeResult = "strike part or pose missing"; Debug.LogWarning("PosedLook " + Kind + ": " + StrikeResult); return; }
+            var at = pose.pos[i] + pose.rot[i] * new Vector3(F(a.Groups[2]), F(a.Groups[3]), F(a.Groups[4]));
+            float up = F(b.Groups[2]), ahead = F(b.Groups[3]);
+            bool ok = Mathf.Abs(at.y - up) < 0.5f && Mathf.Abs(at.z - ahead) < 0.5f;
+            StrikeResult = $"strike at {b.Groups[1].Value}: {at.y:0.00} m up, {at.z:0.00} m ahead, {at.x:0.00} m aside (sheet {up} up, {ahead} ahead): {(ok ? "matches" : "WRONG AXES")}";
+            if (ok) Debug.Log("PosedLook " + Kind + ": " + StrikeResult); else { StrikeErrors++; Debug.LogWarning("PosedLook " + Kind + ": " + StrikeResult); }
         }
 
         public static PosedLook Load(string kind)

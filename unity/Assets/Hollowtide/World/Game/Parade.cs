@@ -5839,6 +5839,7 @@ namespace Hollowtide.World
             yield return Frame();
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-at-night.png"));
             yield return new WaitForEndOfFrame(); yield return null;
+            Check("the posed creature's strike lands where feel's sheet says (axes right)", PosedLook.StrikeErrors == 0, $"{PosedLook.StrikeErrors} posed kinds off by more than 0.5 m; see the PosedLook lines in the log");
             Check("the bone giant walks, raises its shield under the dome and smashes the wall", wallWhy == "ok" && WorldGame.Current.GiantsDrawn > 0 && WorldGame.GiantRaises > raises0 && WorldGame.GiantSmashes > smashes0,
                   (wallWhy != "ok" ? "SETUP FAILED: the stone wall was refused (" + wallWhy + "); " : "") + $"drawn {WorldGame.Current.GiantsDrawn}, {WorldGame.GiantRaises - raises0} raises, {WorldGame.GiantSmashes - smashes0} smashes");
         }
@@ -5961,6 +5962,7 @@ namespace Hollowtide.World
             yield return new WaitForEndOfFrame(); yield return null;
             yield return new WaitForSeconds(6f);
             WorldGame.EventSeen -= OnSeen;
+            Check("the posed creature's strike lands where feel's sheet says (axes right)", PosedLook.StrikeErrors == 0, $"{PosedLook.StrikeErrors} posed kinds off by more than 0.5 m; see the PosedLook lines in the log");
             Check("the ram carrier walks, winds up and lands its head on the wall", wallWhy == "ok" && WorldGame.Current.RamsDrawn > 0 && windups > 0 && WorldGame.RamBlowsLanded > landedBefore && Mathf.Abs(WorldGame.RamFaceGap) < 0.5f,
                   $"wall {wallWhy ?? "no answer"}; drawn {WorldGame.Current.RamsDrawn}; {windups} wind ups, {WorldGame.RamBlowsLanded - landedBefore} blows landed, the iron face {WorldGame.RamFaceGap:F2} m from the wall face at contact");
         }

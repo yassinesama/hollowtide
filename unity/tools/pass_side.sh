@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# shift-world's side pass: builds into build/mac-side (HT_BUILD_DIR), smokes and parades that app, never touches build/mac-mono.
+# The Unity build runs under /usr/bin/time -l and prints its peak memory.
+# Usage: with-lock.sh bash unity/tools/pass_side.sh <sim commit> [parade scenes...]
+#   HOLLOWTIDE_CONTENT_DIR=<an export of a content commit> builds from that instead of the working tree.
+# 19 Nov 12:04 (the Mac froze with this script's shader step running beside his game, as on 18 Nov 23:29): it refuses to start while
+# his game (build/mac-mono) or any other Hollowtide app is running. Was in a scratch folder lost on each reset; kept here now.
+set -u
+ROOT=/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide
+SIM="$1"; shift
+SIDE="$ROOT/unity/build/${SIDE_DIR:-mac-side}"
+APP="$SIDE/Hollowtide.app"
+if pgrep -f "Hollowtide.app/Contents/MacOS/Hollowtide" > /dev/null; then
+  echo "pass side: a Hollowtide game is running (his or a test): no build beside it"; pgrep -fl "Hollowtide.app/Contents/MacOS/Hollowtide"; exit 75
+fi
+make -C "$ROOT" --no-print-directory sim-sync SIM_REF="$SIM" || exit 1
+"$HOME/.dotnet/dotnet" build "$ROOT/unity/tools/compile-check/Game/Game.csproj" -v q -nologo 2>&1 | grep -E " error |Error\(s\)" | sort -u
+[ "${PIPESTATUS[0]}" -eq 0 ] || { echo "compile check failed: no build"; exit 1; }
+echo "compile check: ok"
+if [ "${ICONS:-0}" = 1 ]; then
+  /Applications/Unity/Hub/Editor/6000.3.24f1/Unity.app/Contents/MacOS/Unity -batchmode -quit -projectPath "$ROOT/unity" -executeMethod Hollowtide.World.Editor.IconRender.All -logFile "$ROOT/unity/Logs/icons.log" > /dev/null 2>&1
+  echo "icons: $(grep -h "icons: .* pictures written" "$ROOT/unity/Logs/icons.log" | tail -1)"; grep -h "error CS" "$ROOT/unity/Logs/icons.log" | sort -u | head -5
+fi
+HT_BUILD_DIR="build/${SIDE_DIR:-mac-side}" /usr/bin/time -l /Applications/Unity/Hub/Editor/6000.3.24f1/Unity.app/Contents/MacOS/Unity -batchmode -quit -projectPath "$ROOT/unity" -executeMethod Hollowtide.World.Editor.MainScene.MacMono -logFile "$ROOT/unity/Logs/build-mac-side.log" > /dev/null 2> "$ROOT/unity/Logs/build-mac-side.time.txt"
+echo "unity build peak memory: $(awk '/maximum resident set size/ {print int($1 / 1048576)}' "$ROOT/unity/Logs/build-mac-side.time.txt") MB"
+[ -f "$APP/Contents/MacOS/Hollowtide" ] || { echo "no app built, see unity/Logs/build-mac-side.log"; exit 1; }
+echo "built: $APP"
+python3 -I "$ROOT/unity/tools/mac_smoke.py" --quick "$APP"; smoke=$?
+echo "smoke exit $smoke"
+[ $# -gt 0 ] && PARADE_APP="$APP" bash "$ROOT/unity/tools/parade.sh" "$@"
+[ $smoke -eq 0 ] || { echo "smoke was red"; exit 1; }
+exit 0

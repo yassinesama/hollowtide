@@ -5932,6 +5932,24 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(1f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-dome-up.png"));
             yield return new WaitForEndOfFrame(); yield return null;
+            // design (Yassine: "I should also see the circle around the enemy I selected"): the husk's card opened, its rings pictured.
+            {
+                var hudD = Object.FindFirstObjectByType<HollowtideUI>();
+                var en = Cur.Enemies; int huskId = 0;
+                int huskKind = -1; var names = runner.Sim.EnemyNames; for (int i = 0; i < names.Count; i++) if (names[i] == "shield_husk") huskKind = i;
+                for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Kind[i] == huskKind) { huskId = SimIds.Enemy(i, en.Generation[i]); break; }
+                int ringsBefore = WorldGame.EnemyRingsDrawn;
+                if (hudD != null && huskId != 0)
+                {
+                    hudD.Select(huskId);
+                    yield return new WaitForSeconds(0.6f);
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2b-selected-husk-rings.png"));
+                    yield return new WaitForEndOfFrame(); yield return null;
+                }
+                Check("a selected enemy shows its reach ring (and a husk its dome ring)", huskId != 0 && WorldGame.EnemyRingsDrawn > ringsBefore,
+                      huskId == 0 ? "SETUP FAILED: no shield husk alive to select" : $"card open on {hudD?.EnemyCardId}, {WorldGame.EnemyRingsDrawn - ringsBefore} ring frames drawn");
+                hudD?.Select(0);
+            }
             for (float t1 = Time.time; WorldGame.DomeFlashes <= flashesBefore && Time.time - t1 < 25f; ) { Send(new DebugFillHoppers(), "towers loaded"); yield return new WaitForSeconds(1f); }
             yield return new WaitForSeconds(0.05f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-arrow-stops-on-the-dome.png"));

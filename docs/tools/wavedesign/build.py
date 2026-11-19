@@ -5,8 +5,7 @@ Usage: build.py [<output html>]
 Every value comes from content at build time, and serve.py builds on every open (19 Nov rule: content JSON is the only
 source of numbers and words). Enemies: enemies.json (their "what" and "special" sentences too). Towers, traps and walls:
 buildings.json, one row per tower and ammo, ammo names from items.json. Units: units.json. Hero: hero.json. Waves with
-no save yet: maps/abbey.json. Growth and moon calendar defaults: read as data from content/hand_maps.py (asked content
-to move them into JSON). Counters: content/counters-page.json. Icons from unity/Assets/Hollowtide/UI/Resources/Icons
+no save yet: maps/abbey.json. Growth and moon calendar defaults: maps/abbey.json "waves.afterLastNight" and "moons". Counters: content/counters-page.json. Icons from unity/Assets/Hollowtide/UI/Resources/Icons
 (cropped and shrunk to 64 px with Pillow). The only words made here are the plain names of damage kinds and targets.
 serve.py saves what he places to content/maps/abbey-waves-design.json.
 """
@@ -128,15 +127,12 @@ def content_waves():
 NO_ICON = {"SWORD": "Sword", "Buildings/volley_tower": "Volley", "Buildings/stake_trap": "Stakes"}   # no game icon yet: a "?" tile with the name
 
 
-def maker_defaults(name):
-    """A default the wave maker uses (ABBEY_GROWTH, ABBEY_MOONS), read from content/hand_maps.py as it stands, never
-    copied here. Read as plain data, without running the file. Asked shift-content (19 Nov) to move both into JSON."""
-    import ast
-    tree = ast.parse((CONTENT / "hand_maps.py").read_text())
-    for node in tree.body:
-        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == name for t in node.targets):
-            return ast.literal_eval(node.value)
-    return {}
+def map_defaults():
+    """Growth after the last hand made night and the moon calendar as the game plays them: content/maps/abbey.json
+    "waves.afterLastNight" and "moons" (the sim's own keys; a full moon night is the enraged night). A save of the page
+    that carries its own "growth" or "moons" wins over these."""
+    abbey = read("maps/abbey.json")
+    return abbey.get("waves", {}).get("afterLastNight", {}), abbey.get("moons", {})
 
 
 def moon_forms():
@@ -283,7 +279,7 @@ def build():
         "walls": [{"id": w[0], "name": w[1], "icon": w[2], "level": w[3], "words": w[4]} for w in wl],
         "icons": icons, "measured": measured, "maxRing": abbey.get("maxRing", 3),
         "proposal": content_waves(), "seasons": read("seasons.json"),
-        "growthDefault": maker_defaults("ABBEY_GROWTH"), "moonsDefault": maker_defaults("ABBEY_MOONS"),
+        "growthDefault": map_defaults()[0], "moonsDefault": map_defaults()[1],
         "moonForms": moon_forms(), "dayForm": day_form(),
         "examples": {"runnerHp": runner_hp, "oxHp": enemies.get("rift_ox", {}).get("hp")},
         # When each rift first sends enemies: abbey.json's opensNight.

@@ -19,7 +19,7 @@ Archer reach 13, night 2's archers mixed into the first runners, night 3's explo
 | 1 | runners in rows (bats by day) | 0 of 16 | 0 of 5 | 500 | none |
 | 2 | hounds (archers by day, at night mixed into the runners) | 1 of 24 | 1 of 7 | 500 | none |
 | 3 | exploders, two groups behind the pile | 6 of 23 | 0 of 8 | 500 | none |
-| 4 | ember drake, domes over archers (full moon) | 17 of 25 | 3 of 9 | 410 | none |
+| 4 | ember drake, domes over archers (full moon, counts at 110% since cad9f448) | 13 of 25 | 3 of 9 | 500 | none |
 | 5 | two oxen, husks | 15 of 32 | 0 of 11 | 500 | none |
 | 6 | ram carriers under domes, skeleton catapults with escorts | 12 of 32 | 0 of 11 | 500 | catapults and escorts (35, 5340 life) |
 | 7 | bone dragon | 13 of 32 | 0 of 11 | 500 | 4 catapults |
@@ -34,3 +34,7 @@ Lost before the trims (same night): night 9, 38 runners and an ox the necromance
 What carries the pressure: archers under the Shield giants' domes shooting towers first (reach 13: at 12 they never shot, at 14 nights 4 and 9 were lost); catapults throwing their escorts over the walls; the colossus breaking towers on nights 10 and 12; the drake burning wood on night 4.
 
 Nights 2 and 3 are the teaching nights (first archers, first exploders): design keeps their counts and makes them teach with their own kind.
+
+## Sim rules 72 (aad63bb4): runners spread along the whole wall
+
+Nights 1 to 5 rerun at cad9f448. Nights 1, 2, 3 and 5 play as above. Night 4 was lost at 130%, to 10 runners (468 life) at the fire, so it is now 110%. The pile is no longer all or nothing: on his night 1 base, 177, 295 and 472 runners all spread along his 16 piece wall line, never stack three deep and die to his 5 towers, so night 1 costs him nothing at any of those counts. A runner night alone cannot cost him a wall while his line is that long; the pile now threatens only a short wall or ground that packs runners.

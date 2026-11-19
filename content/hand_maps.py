@@ -715,9 +715,9 @@ ABBEY_OPEN = [(-27, 0), (-21, 0), (-20, 2.5), (-10, 2.5),                     # 
               (-9, -2), (-13, -3), (-13, -8), (-7, -8.5), (-6, -5.5), (-1, -6.5),   # the clearing's south west and its stone bay
 
               (-1, -24), (12, -24),                                           # rift B's road: the straight's west side, the last run's bottom
-              (12, -16), (22, -16),                                           # the second drop's east side, the first run's bottom
-              (22, -2), (15, -2), (15, -10), (18, -10),                       # the first drop and rift B's pocket (x 15 to 22, y -10 to -2)
-              (18, -12), (8, -12),                                            # the first run west (y -16 to -12)
+              (12, -16), (19, -16),                                           # the second drop's east side, the first run's bottom
+              (19, -24), (26.5, -24), (26.5, -12),                            # 19 Nov night: rift B's pocket in the bottom right corner and its corridor north (x 19 to 26.5, y -24 to -12)
+              (8, -12),                                                       # the first run west (y -16 to -12), from the corridor
               (8, -20), (3, -20),                                             # the second drop (x 8 to 12), the last run west (y -24 to -20)
               (3, -6.5),                                                      # the straight stretch north (x -1 to 3), 35 m
               (4.5, -6.3), (4.5, -13), (4, -13), (4, -19), (7, -19), (7, -13), (6.5, -13), (6.5, -6),   # the plateau inside the hook, then its path up
@@ -737,7 +737,7 @@ ABBEY_PLATEAU_SLOPE = {"foot": [11, -16], "top": [11, -26], "width": 4}
 ABBEY_PLATEAU_HEIGHT = 3
 ABBEY_PATH_CLEAR = (3.5, 7.5, -19.5, -4)        # old tiles x0, x1, y0, y1: the path, the pad and a 2 tile approach, no trees or rocks
 ABBEY_RIFT_A = (-24, 4.5)
-ABBEY_RIFT_B = (18.5, -5.5)
+ABBEY_RIFT_B = (23.5, -22)   # 19 Nov night (Yassine): the bottom right corner, away from his base (was 18.5, -5.5 beside the clearing)
 ABBEY_PORTAL_W = 12             # one metre tiles: both pockets are about 18 m across
 ABBEY_WOOD_EAST = (6, 2.5, 9)    # touching the clearing's east side, 16 m from the fire
 ABBEY_WOOD_WEST = (-5, 6, 6)
@@ -868,8 +868,8 @@ def abbey():
     avoid += [(x, y, 2.0) for x in (4.5, 5.5, 6.5) for y in range(-19, -5)]                  # the plateau and its path: room for towers
     avoid += [(x, y, 2.0) for x in range(-1, 12) for y in (-23, -22, -21)]                   # the last run west
     avoid += [(x, y, 2.0) for x in (9, 10, 11) for y in range(-24, -12)]                     # the second drop
-    avoid += [(x, y, 2.0) for x in range(8, 22) for y in (-15, -14, -13)]                    # the first run west
-    avoid += [(x, y, 2.0) for x in (19, 20, 21) for y in range(-16, -1)]                     # the first drop
+    avoid += [(x, y, 2.0) for x in range(8, 26) for y in (-15, -14, -13)]                    # the first run west
+    avoid += [(x, y, 2.0) for x in (21, 22, 23, 24) for y in range(-24, -12)]                # rift B's corridor and pocket
     avoid += [(fire[0], fire[1], 7.0)]
     avoid += [(n["pos"][0], n["pos"][1], n["radius"] + 2.0) for n in m["nodes"] if n["kind"] != "woods"]   # room for a mine and its belt
     say = clusters.add(m, random.Random("abbey"), terrain, groves, share=0.12, avoid=avoid)

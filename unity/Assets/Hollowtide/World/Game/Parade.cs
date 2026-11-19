@@ -5682,6 +5682,8 @@ namespace Hollowtide.World
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-running-with-its-tnt.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return WaitFor(() => WorldGame.ExploderFuses > fuses, 60f);
+            // design: one mid laugh, close enough to see the head thrown back (the 01:38 picture was too far to tell).
+            if (rig != null) rig.Jump(WorldKit.ToWorld(hx, hy - 9f), 6f);
             yield return new WaitForSeconds(0.3f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-the-laugh.png"));
             yield return new WaitForEndOfFrame(); yield return null;

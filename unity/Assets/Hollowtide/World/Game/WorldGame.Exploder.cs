@@ -20,7 +20,7 @@ namespace Hollowtide.World
         public int ExplodersDrawn => bombs.Count;
 
         // feel (docs/art/enemies/poses/exploder.json "laugh"): Cheer (arms up) with the head thrown back 28 degrees about the body's right
-        // axis, turned side to side 9 degrees about its up axis (about 5 swings over the clip, so it reads however long the fuse), and the
+        // axis, turned side to side 9 degrees about its up axis (12 swings over the clip, feel: 6 a second over Cheer's 2.1 s, a cackle not a sway), and the
         // chest back 10 degrees; baked into the crowd body as its attack clip, played over the fuse.
         static CrowdRenderer.KindLook BakeExploder(Texture skel, string die, float s)
         {
@@ -35,7 +35,7 @@ namespace Hollowtide.World
                 }
                 var right = root.right; var up = root.up;
                 if (chest != null) chest.rotation = Quaternion.AngleAxis(-10f, right) * chest.rotation;
-                if (head != null) head.rotation = Quaternion.AngleAxis(Mathf.Sin(t * 5f * 2f * Mathf.PI) * 9f, up) * Quaternion.AngleAxis(-28f, right) * head.rotation;
+                if (head != null) head.rotation = Quaternion.AngleAxis(Mathf.Sin(t * 12f * 2f * Mathf.PI) * 9f, up) * Quaternion.AngleAxis(-28f, right) * head.rotation;
                 if (head == null && t == 0f) Debug.LogWarning("exploder laugh: no head bone found, baked as plain Cheer");
             };
             return CrowdRenderer.Bake("Characters/Skeleton_Rogue", skel, new Color(0.45f, 0.35f, 0.6f), Color.black, Clips.RunC, Clips.Cheer, die, s * 0.6f);

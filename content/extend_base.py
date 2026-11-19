@@ -3,13 +3,13 @@
 base level 3 from night 4). Each night past 6: one tower more in his mix (ballista, arrow, ballista, volley, ballista, arrow) by his plateau
 group, two towers one level up (wood to stone, then stone to iron, the oldest first), four wooden wall pieces to stone. Provisional until he
 plays that far. Writes n7.json to n12.json beside n6.json; tools/headless style-night plays them (README there).
-Usage: python3 -I content/extend_base.py [folder with n6.json; default docs/playtest/his-bases]"""
+Usage: python3 -I content/extend_base.py [folder with n6.json; default content/his-bases]"""
 import copy
 import json
 import os
 import sys
 
-SCR = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "playtest", "his-bases")
+SCR = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "his-bases")
 ADD = {7: "ballista_mast", 8: "arrow_tower", 9: "ballista_mast", 10: "volley_tower", 11: "ballista_mast", 12: "arrow_tower"}
 base = json.load(open(f"{SCR}/n6.json"))
 plateau = [t for t in base["towers"] if t["y"] < -20]

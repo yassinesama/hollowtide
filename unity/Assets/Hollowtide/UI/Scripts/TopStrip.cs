@@ -592,6 +592,35 @@ namespace Hollowtide.UI
             return fits;
         }
 
+        // A moon night (19 Nov, design): the season's disc becomes a small moon tile on the card look, white for a full moon, red for
+        // a blood moon, with content's words under the pointer (words.json "moons": "full", "blood"). Nothing else shows for it.
+        public int Moon;
+        UiLook.Tile moonTile;
+        public bool MoonShown => moonTile != null && moonTile.rect.gameObject.activeSelf;   // shots
+        public static string MoonWords(int moon)
+        {
+            string key = moon == 3 ? "blood" : "full";
+            string w = MiniJson.Str(MiniJson.Obj(ContentData.Words, "moons"), key);
+            return !string.IsNullOrEmpty(w) ? w : moon == 3 ? "Blood moon: the monsters are at their strongest tonight" : "Full moon: monsters are enraged tonight";
+        }
+        void MoonFrame()
+        {
+            bool on = Moon == 2 || Moon == 3;
+            if (moonTile == null)
+            {
+                if (!on) return;
+                moonTile = UiLook.MakeTile(stripRoot, 28f);
+                moonTile.rect.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(266, 0), new Vector2(28, 28));
+                moonTile.fill.raycastTarget = true;
+                UiKit.AddTip(moonTile.rect.gameObject, () => MoonWords(Moon));
+            }
+            if (moonTile.rect.gameObject.activeSelf != on) moonTile.rect.gameObject.SetActive(on);
+            if (seasonIcon.gameObject.activeSelf == on) seasonIcon.gameObject.SetActive(!on);
+            if (!on) return;
+            UiIcons.Apply(moonTile.pic, UiIcons.Group.Controls, "moon", Color.white);
+            moonTile.pic.color = Moon == 3 ? new Color(0.95f, 0.2f, 0.12f, 1f) : Color.white;
+        }
+
         public bool ClockShown => timeLeft.text.Length > 0 && phaseBarBack.gameObject.activeSelf;   // shots
 
         bool fonted;
@@ -615,6 +644,7 @@ namespace Hollowtide.UI
             string sn = c.seasonName;
             var tint = SeasonWords.Tint(sn);
             seasonIcon.color = new Color(tint.r, tint.g, tint.b);
+            MoonFrame();
             seasonText.text = SeasonWords.Name(sn);
             string nights = SeasonWords.StripLabel(c.phase == UiPhase.Night, c.day, c.nightCount);
             day.text = nights.Contains(" of ") ? nights.Replace(" of ", "<size=14> of ") + "</size>" : nights;   // the total smaller, so it fits

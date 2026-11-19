@@ -752,6 +752,9 @@ namespace Hollowtide.UI
         // Why the map asked for could not load (19 Nov, world 08377221: the game stays on the menu, never a quiet other map), null
         // when it loaded; cleared when the next game starts.
         string MapLoadProblem => null;
+        // The moon of this night (19 Nov, design: a moon tile in the strip instead of world's moon disc): 0 none, 2 full moon, 3 blood
+        // moon, from sim's FullMoonRose at dusk until the day comes.
+        int MoonTonight => 0;
         bool TryPickInRect(Rect screen, List<int> buildingIds, List<int> wallIds, List<int> unitIds) { buildingIds.Clear(); wallIds.Clear(); unitIds.Clear(); return false; }
         // A new game from the start menu: mode is StartMenu.Campaign (the valley), Endless, Play (mountain
         // hold), or "map:" plus a test map's id.

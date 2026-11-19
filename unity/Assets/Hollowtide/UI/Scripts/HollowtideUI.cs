@@ -1057,6 +1057,7 @@ namespace Hollowtide.UI
             WatchHoppers(s);
             hints.Refresh(s);
             DrawMarks(s);
+            top.Moon = Game.MoonTonight;
             top.Refresh(s, phaseLength);
             levelGoal.Refresh(s);
             sizeCard.Refresh(s);
@@ -1359,6 +1360,7 @@ namespace Hollowtide.UI
         FaultBanner faultBanner;
         AdviceLine adviceLine;
         public bool StripClockShown => top != null && top.ClockShown;   // shots
+        public bool StripMoonShown => top != null && top.MoonShown;   // shots
         public FaultBanner Fault => faultBanner;   // shots
         SizeCard sizeCard;
         public WavePanel Wave => wave;   // shots

@@ -98,6 +98,8 @@ namespace Hollowtide.UI.Test
         // Shots: the first day's checklist (19 Nov).
         public List<UiCheck> DayChecks;
         public IReadOnlyList<UiCheck> DayChecklist => DayChecks;
+        public int Moon;   // shots: 2 full moon, 3 blood moon
+        public int MoonTonight => Moon;
         public Vector2 BossAt;
         public bool BossHere;
         readonly List<(string kind, Vector2 at)> alertList = new List<(string, Vector2)>();

@@ -2067,6 +2067,12 @@ namespace Hollowtide.UI.Test
                 game.State.advice = new UiAdvice { id = "shot_advice", tick = 1, line = "Build many {lumber_camp}, about one for every 4 trees.", icon = "Buildings/lumber_camp" };
                 yield return Frames(4);
                 yield return Shot(dir, "ui-10a9-advice.png");
+                // 10a10. A blood moon night: the season's disc is a red moon tile (19 Nov, design).
+                game.Moon = 3;
+                yield return Frames(3);
+                yield return Shot(dir, "ui-10a10-blood-moon-tile.png");
+                if (!ui.StripMoonShown) listWrong.Append("ui-10a10 blood moon: no moon tile in the strip\n");
+                game.Moon = 0;
                 game.State.advice = null;
                 yield return Frames(2);
                 if (listWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), listWrong.ToString());

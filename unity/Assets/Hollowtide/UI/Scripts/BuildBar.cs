@@ -27,11 +27,12 @@ namespace Hollowtide.UI
             public Image frame, edge;
             public float x;                 // where it sits; a hovered or held tile lifts above it (18 Nov)
             public RectTransform chip;      // have/need of its first cost, over the held tile
-            public Image chipIcon;
-            public Text chipText;
+            public Image[] chipIcons = new Image[3];
+            public Text[] chipTexts = new Text[3];
         }
 
         readonly UiCatalog catalog;
+        readonly Dictionary<string, int> chipPrice = new Dictionary<string, int>();
         readonly List<Slot> slots = new List<Slot>();
         readonly System.Action<BarRow> onPick;
         readonly bool touch;
@@ -130,14 +131,18 @@ namespace Hollowtide.UI
             var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
             exit.callback.AddListener(_ => { if (hovered == s) hovered = null; });
             trigger.triggers.Add(enter); trigger.triggers.Add(exit);
-            // The cost chip over the held tile: its first cost's picture and "have/need".
+            // The cost chip over the held tile: its whole price, every item's picture with "have/need", green there, red short
+            // (18 Nov, Yassine: show WHAT is missing). Up to three items; a line tool shows one tile's price.
             var chip = UiLook.Round("cost chip", frame.transform, UiLook.InkDeep);
             s.chip = chip.rectTransform;
             s.chip.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(ButtonW + 6, 24));
-            s.chipIcon = UiKit.Image("cost icon", s.chip, Color.white); s.chipIcon.raycastTarget = false; s.chipIcon.preserveAspect = true;
-            s.chipIcon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(5, 0), new Vector2(18, 18));
-            s.chipText = UiLook.Label("cost", s.chip, "", 12, UiKit.Text, TextAnchor.MiddleCenter);
-            s.chipText.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(10, 0), new Vector2(-24, 0));
+            for (int c = 0; c < 3; c++)
+            {
+                var ic = UiKit.Image("cost icon " + c, s.chip, Color.white); ic.raycastTarget = false; ic.preserveAspect = true;
+                var tx = UiLook.Label("cost " + c, s.chip, "", 12, UiKit.Text, TextAnchor.MiddleLeft);
+                tx.horizontalOverflow = HorizontalWrapMode.Overflow;
+                s.chipIcons[c] = ic; s.chipTexts[c] = tx;
+            }
             s.chip.gameObject.SetActive(false);
             return s;
         }
@@ -456,17 +461,27 @@ namespace Hollowtide.UI
                 s.frame.color = lit ? new Color(0.26f, 0.21f, 0.15f, 1f) : s.open ? UiLook.TileFill : new Color(0.12f, 0.115f, 0.13f, 0.9f);
                 s.edge.color = lit ? UiKit.Gold : hovered == s ? UiLook.Line : s.open ? UiLook.TileEdge : new Color(0.22f, 0.21f, 0.23f);
                 s.rect.anchoredPosition = new Vector2(s.x, -EdgeY + (up ? 8f : 0f));
-                // The held tool's first cost, have over need (red when short).
+                // The held tool's whole price, have over need per item (red short, green there).
                 var held = lit && Active != null && Active.group == s.group ? Active : null;
-                string first = null; int need = 0;
-                if (held != null && !held.costIsPerMetre) foreach (var kv in held.cost) { first = kv.Key; need = kv.Value; break; }
-                s.chip.gameObject.SetActive(first != null && hovered != s);
-                if (first != null)
+                chipPrice.Clear();
+                if (held != null) foreach (var kv in held.cost) chipPrice[kv.Key] = held.costIsPerMetre ? Mathf.Max(1, held.LineCost(kv.Key, PlacementTool.Tile)) : kv.Value;
+                var rows = PricePlan.Rows(chipPrice, state.Pile);
+                int n = Mathf.Min(3, rows.Count);
+                s.chip.gameObject.SetActive(n > 0 && hovered != s);
+                const float per = 62f;
+                s.chip.sizeDelta = new Vector2(Mathf.Max(ButtonW + 6, n * per + 6), 24);
+                for (int c = 0; c < 3; c++)
                 {
-                    int have = state.Pile(first);
-                    UiIcons.Apply(s.chipIcon, UiIcons.Group.Items, first, catalog.ItemColor(first));
-                    s.chipText.text = have + "/" + need;
-                    s.chipText.color = have >= need ? UiKit.Text : UiKit.Bad;
+                    bool on = c < n;
+                    s.chipIcons[c].gameObject.SetActive(on); s.chipTexts[c].gameObject.SetActive(on);
+                    if (!on) continue;
+                    var r = rows[c];
+                    float x0 = -n * per / 2f + c * per;
+                    s.chipIcons[c].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 0.5f), new Vector2(x0 + 4, 0), new Vector2(18, 18));
+                    s.chipTexts[c].rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 0.5f), new Vector2(x0 + 24, 0), new Vector2(per - 24, 20));
+                    UiIcons.Apply(s.chipIcons[c], UiIcons.Group.Items, r.item, catalog.ItemColor(r.item));
+                    s.chipTexts[c].text = r.have + "/" + r.need;
+                    s.chipTexts[c].color = r.enough ? UiKit.Good : UiKit.Bad;
                 }
             }
 

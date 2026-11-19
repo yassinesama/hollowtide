@@ -4,7 +4,7 @@ camera trembling). Builds docs/sound/big-boom.html: four made booms and four fou
 the game moment (runs in, laughs, BOOM) and three going off close together. Nothing is written to the game: the current
 blast (tnt_blast_1 and 2) stays until he picks.
 
-Usage: build_big_boom.py <tnt download folder> <boom download folder>
+Usage: build_big_boom.py <tnt download folder> <boom download folder> [write]  (write puts his two picks out as tnt_boom_1 and 2)
 - tnt folder (fetch_oga.py, earlier tonight): 25-cc0-bang-firework-sfx, synthesized-explosion, muffled-distant-explosion.
 - boom folder (fetch_oga.py): chunky-explosion, explosion-0, battle-at-sea. All CC0, credited in CREDITS.md.
 Standing rule from him (19 Nov): every pick shows found clips and made ones side by side, each labelled.
@@ -25,7 +25,7 @@ import sys
 import numpy as np
 
 import build_choices as bc
-from build_steps import even
+from build_steps import even, report, write_clip
 from build_wall_hits import mix, speed, start
 from measure_steps import RATE, load
 
@@ -263,6 +263,13 @@ def lifted(x, want=-12.0):
 
 
 def main():
+    if len(sys.argv) > 3 and sys.argv[3] == "write":
+        # 19 Nov, Yassine picked "f3 and n0": the cannonball on a wall (F3) and the Chunky explosion (N0 is found 0 in the
+        # moment), written at the page's level as tnt_boom_1 and 2; the Exploded row picks one at random per blast.
+        f = {n: x for n, _, x, _ in found()}
+        for name, key in (("tnt_boom_1.ogg", "Cannonball on a wall"), ("tnt_boom_2.ogg", "Chunky")):
+            report(name, write_clip(f[key], AUDIO / name, LEVEL))
+        return
     rng = np.random.default_rng(1120)
     made = [("made", "Deep", "A deep heavy boom with a long low tail.", deep(rng), "Made here: a low thump from numbers, rubberduck's cannon slowed down, qubodup's synthesized explosion"),
             ("made", "Crack, rumble", "A sharp crack, then a rolling rumble like thunder.", crack_rumble(rng), "Made here: rubberduck's bang and shot, NenadSimic's muffled explosion, a rumble from numbers"),

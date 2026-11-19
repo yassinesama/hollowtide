@@ -190,7 +190,7 @@ On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound
 
 ## Big boom candidates (19 Nov 2026)
 
-On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/big-boom.html (made by build_big_boom.py), for the exploder's Exploded row. Not in the game yet: tnt_blast_1 and 2 stay until Yassine picks. All CC0, no credit needed. Four are made here (from the bangs above, NenadSimic's muffled explosion, clips already in the game and numbers) and four are found recordings:
+On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/big-boom.html (made by build_big_boom.py), for the exploder's Exploded row. Yassine picked two found ones (19 Nov), in the game as tnt_boom_1 (Thimras, cannonball on a wall) and tnt_boom_2 (Joth, Chunky explosion), in place of tnt_blast_1 and 2. All CC0, no credit needed. Four are made here (from the bangs above, NenadSimic's muffled explosion, clips already in the game and numbers) and four are found recordings:
 
 - Joth, Chunky explosion, CC0: https://opengameart.org/content/chunky-explosion
 - TinyWorlds, Explosion, CC0: https://opengameart.org/content/explosion-0

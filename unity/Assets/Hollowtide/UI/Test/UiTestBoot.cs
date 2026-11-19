@@ -2498,7 +2498,7 @@ namespace Hollowtide.UI.Test
                 string refused = gateBtn != null ? gateBtn.GetComponentInChildren<UnityEngine.UI.Text>().text : "";
                 Debug.Log("ui shot: make gate on a lone piece: '" + refused + "'");
                 yield return Shot(dir, "ui-08q4-gate-refused.png");
-                if (!refused.Contains("3 straight pieces") || (gateBtn != null && gateBtn.interactable)) gateWrong.Append("ui-08q4 make gate: a lone piece's button reads '" + refused + "'\n");
+                if (!refused.Contains("straight run") || (gateBtn != null && gateBtn.interactable)) gateWrong.Append("ui-08q4 make gate: a lone piece's button reads '" + refused + "'\n");
                 ui.Select(0);
                 foreach (var w in four) game.State.walls.Remove(w);
                 game.State.walls.Remove(lone);

@@ -6078,7 +6078,8 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(0.2f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-catapult-throws-at-the-tower.png"));
             yield return new WaitForEndOfFrame(); yield return null;
-            Check("a catapult from the moved rift walks within reach and shoots the tower, off the dead soil", tower != null && WorldGame.CatapultThrows > throws0 && !onDead,
+            // Sim rules 66 (820f7f32): a catapult may shoot from the dead soil; the check is that it reaches its range and throws.
+            Check("a catapult from the moved rift comes within reach and shoots the tower", tower != null && WorldGame.CatapultThrows > throws0,
                   (tower == null ? "SETUP FAILED: no tower placed; " : "") + $"{WorldGame.CatapultThrows - throws0} throws in 60 s, standing {stood:F1} m from the tower, {(onDead ? "ON the dead soil" : "off the dead soil")}");
         }
 

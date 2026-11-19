@@ -897,11 +897,52 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         /// <summary>19 Nov night (the tutorial, design): junctionSplit (a junction giving onto two belts, both carrying), ammoChanged (a tower now shoots another ammo), a belt demo to a named building.</summary>
+        [Theory]
+        [InlineData(World.RulesSplitCarried - 1, false)]
+        [InlineData(World.RulesSplitCarried, true)]
+        public void A_junction_step_passes_once_each_way_has_carried_even_never_both_at_once(int rules, bool passes)
+        {
+            // rules 85 (content, ui's bench seed 7): each way out ends in a tower that takes what comes, and the items come one at a time,
+            // so the two ways never carry at the same moment; from 85 each counts once it has carried.
+            const string json = @"{""games"": [{
+  ""name"": ""Tutorial"", ""map"": ""first"", ""ring"": 0, ""startPile"": {""wood"": 2000, ""plank"": 2000, ""iron"": 2000}, ""rules"": {""coreCanDie"": false},
+  ""steps"": [
+    {""id"": ""split"", ""allow"": [""belt"", ""place:belt_junction"", ""place:arrow_tower""], ""pass"": {""trigger"": ""junctionSplit"", ""kind"": ""belt_junction""}, ""then"": {""do"": ""next""}},
+    {""id"": ""end"", ""allow"": [""none""], ""pass"": {""trigger"": ""buttonPressed"", ""button"": ""Play""}, ""then"": {""do"": ""openRealGame""}}
+  ]}]}";
+            var c = G.Content();
+            c.Tutorial = JObject.Parse(json);
+            var map = G.Map();
+            map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
+            var sim = Hollowtide.Game.Sim.Create(map, c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, StartLevel = 5, Rules = rules });
+            sim.Tick();
+            Assert.True(sim.Apply(new PlaceBuilding("belt_junction", G.T(6, 4), 0)).Ok);
+            var west = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(new Vec2(2f, 5f), 2), 0));
+            var east = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(new Vec2(11f, 5f), 2), 0));
+            Assert.True(west.Ok && east.Ok, $"{west} {east}");
+            var input = sim.Apply(new PlaceBelt(L(6.5f, 9.5f, 6.5f, 5.5f)));
+            Assert.True(input.Ok, input.ToString());
+            var wb = sim.Apply(new PlaceBelt(L(5.5f, 4.5f, 3.5f, 4.5f)));
+            var eb = sim.Apply(new PlaceBelt(L(7.5f, 4.5f, 9.5f, 4.5f)));
+            Assert.True(wb.Ok && eb.Ok, $"{wb} {eb}");
+            G.Run(sim, 20);
+            int wood = sim.State.ItemIndex("wood");
+            for (int i = 0; i < 6 && sim.State.Tutorial.Id == "split"; i++)
+            {
+                Assert.True(sim.World.BeltPieces.TryResolve(input.Id, out int ip)); sim.World.AppendItem(ip, wood, 0f);
+                G.Run(sim, 20 * 6);   // one item at a time: it is in a tower before the next comes out
+            }
+            int took(int id) { sim.World.Buildings.TryResolve(id, out int s0); var b = sim.World.Buildings.items[s0]; return b.StockTotal + b.Shots.Sum(); }
+            output.WriteLine($"rules {rules}: step {sim.State.Tutorial.Id}, west took {took(west.Id)}, east took {took(east.Id)}");
+            Assert.True(took(west.Id) > 0 && took(east.Id) > 0, "both towers were fed");
+            Assert.Equal(passes, sim.State.Tutorial.Id != "split");
+        }
+
         [Fact]
-        public void Junction_split_ammo_change_and_a_demo_to_a_tower()
+                public void Junction_split_ammo_change_and_a_demo_to_a_tower()
         {
             const string json = @"{""games"": [{
-  ""name"": ""Tutorial"", ""map"": ""first"", ""ring"": 0, ""startPile"": {""wood"": 2000}, ""rules"": {""coreCanDie"": false},
+  ""name"": ""Tutorial"", ""map"": ""first"", ""ring"": 0, ""startPile"": {""wood"": 2000, ""plank"": 2000, ""iron"": 2000}, ""rules"": {""coreCanDie"": false},
   ""steps"": [
     {""id"": ""split"", ""allow"": [""belt"", ""place:belt_junction"", ""place:belt_overflow""], ""pass"": {""trigger"": ""junctionSplit"", ""kind"": ""belt_junction""}, ""then"": {""do"": ""next""}},
     {""id"": ""tower"", ""allow"": [""place:arrow_tower""], ""pass"": {""trigger"": ""buildingPlaced"", ""kind"": ""arrow_tower""}, ""then"": {""do"": ""next""}},

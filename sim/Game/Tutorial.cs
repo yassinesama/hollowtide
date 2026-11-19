@@ -582,11 +582,22 @@ namespace Hollowtide.Game
                         {
                             if (!World.Working(i) || Content.Tables.Buildings[b.items[i].Kind].Role != BuildingRole.Merge || b.items[i].OutWays == null) continue;
                             if (s.Kind != null && Content.Tables.Buildings[b.items[i].Kind].Name != s.Kind) continue;   // "kind": only that kind (a start set's overflow already splits)
-                            int carrying = 0;
+                            // rules 85 (content, ui's bench seed 7: a full tower backs its side up, so both never carried at the same moment):
+                            // each way out counts once it has carried since the step began.
+                            int carrying = 0, id = b.items[i].Id, seen = 0;
+                            bool since = World.Rules >= World.RulesSplitCarried;
+                            if (since) { tutAmmoAtStart ??= new Dictionary<int, int>(); tutAmmoAtStart.TryGetValue(-id, out seen); }
                             for (int o = 0; o < b.items[i].OutWayCount; o++)
                             {
                                 var way = b.items[i].OutWays[o];
-                                if (way.Kind == OutWayKind.BeltStart && LineCarries(way.Slot)) carrying++;
+                                if (way.Kind != OutWayKind.BeltStart) continue;
+                                if (LineCarries(way.Slot)) { carrying++; seen |= 1 << Math.Min(o, 30); }
+                            }
+                            if (since)
+                            {
+                                tutAmmoAtStart[-id] = seen;   // kept beside the ammo step's marks (negative keys: junction ids), cleared with them at each step
+                                int ways = 0; for (int v = seen; v != 0; v &= v - 1) ways++;
+                                carrying = ways;
                             }
                             if (carrying >= 2) return true;
                         }

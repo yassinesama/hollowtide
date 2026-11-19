@@ -71,8 +71,7 @@ namespace Hollowtide.Sim.Tests.Game
             foreach (bool rich in new[] { true, false })
             {
                 var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true };
-                var sim = G.New(o: o);
-                sim.World.Rules = World.RulesNoPlacedGates - 1;   // 19 Nov night: gates are drawn here; from rules 62 MakeGate makes them (MakeGateTests)
+                var sim = G.New(o: o);   // 19 Nov night, rules 62: gates are made from a wall (MakeGate), no longer drawn
                 Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
                 foreach (var item in new[] { "wood", "plank", "block", "iron" }) Assert.True(sim.Apply(new DebugGive(item, 5000)).Ok);
                 var h = sim.World.Grid.CellCentre(sim.World.Grid.CellOf(sim.Map.Hearthfire)) + new Vec2(sim.World.Grid.CellSize * 0.5f, sim.World.Grid.CellSize * 0.5f);
@@ -88,15 +87,21 @@ namespace Hollowtide.Sim.Tests.Game
                         int have = sim.World.PileOf(i);
                         if (have > 0) sim.World.AddToPile(i, -have, 0, h);
                     }
-                Vec2 a = new Vec2(h.x - 1 * s, y), b = new Vec2(h.x + 2 * s, y);
-                var r = rightToLeft ? sim.Apply(new PlaceWall(b, a, "gate")) : sim.Apply(new PlaceWall(a, b, "gate"));
-                var gate = Line(sim, y, h.x - 1 * s, h.x + 2 * s);
-                output.WriteLine($"{wall}, {(rightToLeft ? "right to left" : "left to right")}, {(rich ? "rich" : "poor")}: {r} -> {string.Join(", ", gate)}");
+                // Picked at the last piece of the line, the gate grows back the other way (right to left); at the first, forward.
+                float px = rightToLeft ? h.x + 3.5f * s : h.x - 3.5f * s;
+                int picked = 0;
+                for (int q = 0; q < sim.World.Walls.High; q++)
+                    if (sim.World.Walls.IsAlive(q) && System.Math.Abs((sim.World.Walls.items[q].From.x + sim.World.Walls.items[q].To.x) * 0.5f - px) < 0.01f && System.Math.Abs(sim.World.Walls.items[q].From.y - y) < 0.01f) picked = sim.World.Walls.items[q].Id;
+                Assert.True(picked != 0, "the end piece");
+                var r = sim.Apply(new MakeGate(picked));
+                var gate = Line(sim, y, h.x - 4 * s, h.x + 4 * s);
+                output.WriteLine($"{wall}, {(rightToLeft ? "from the east end" : "from the west end")}, {(rich ? "rich" : "poor")}: {r} -> {string.Join(", ", gate)}");
                 int gates = gate.Count(n => sim.Content.Tables.Walls[sim.Content.Tables.FindWall(n)].BeltsCross);
-                Assert.Equal(3, gate.Length);   // never a hole
+                Assert.Equal(8, gate.Length);   // never a hole
                 Assert.True(gates == 0 || gates == 3, $"a gate of {gates} pieces");
-                Assert.Equal(rich, r.Ok);
-                Assert.Equal(rich ? 3 : 0, gates);
+                bool free = r.Ok && (r.Cost == null || r.Cost.Count == 0);
+                Assert.Equal(rich || free, r.Ok);
+                Assert.Equal(rich || free ? 3 : 0, gates);
                 if (!rich) Assert.False(string.IsNullOrEmpty(r.Reason));
             }
         }

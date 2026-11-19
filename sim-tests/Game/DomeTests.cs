@@ -26,7 +26,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             var husk = (JObject)c.Enemies["shield_husk"];
-            husk["domeRadiusTiles"] = 4; husk["domeCapacity"] = 3;
+            // 19 Nov night: content's own dome numbers (his ask: radius 3.2, capacity 10, gathering from 7 tiles); the test reads them.
             ((JObject)c.Buildings["ballista_mast"])["piercesDome"] = true;
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5, MaxRing = 3 };
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
@@ -88,7 +88,8 @@ namespace Hollowtide.Sim.Tests.Game
             var before = Night(World.RulesDomes - 1, "arrow_tower");
             Assert.Equal(0, before.MaxSheltered);
             var now = Night(World.RulesNow, "arrow_tower");
-            Assert.Equal(3, now.MaxSheltered);
+            var hk = GameContent.Build(G.Content()).Tables.Enemies[GameContent.Build(G.Content()).Tables.FindEnemy("shield_husk")];
+            Assert.InRange(now.MaxSheltered, System.Math.Min(6, hk.DomeCapacity), hk.DomeCapacity);   // its six runners at least (the night's others may join), never past its capacity
             Assert.Equal(1, now.Ups);
             Assert.True(now.TicksOut * 10 < now.TicksIn, $"{now.TicksOut} ticks outside, {now.TicksIn} inside");
             Assert.Equal(0, now.HurtInside);

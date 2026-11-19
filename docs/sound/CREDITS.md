@@ -169,3 +169,11 @@ Music round one, Yassine liked none of them on 7 Nov 2026 (licences read on each
 Left out on purpose: Matthew Pablo's tracks. The OpenGameArt pages say CC-BY 3.0, but their credit link goes to http://www.matthewpablo.com/services which on 6 Nov 2026 says to contact him before using his music and that it is not automatically cleared. Also left out: covers or remixes of real game music, which are not free to use whatever licence a page shows.
 
 The packs are not kept in the repo. To rebuild a page, download them again from these links and run build_choices.py on the folder.
+
+## Full moon wolf howl (19 Nov 2026)
+
+Candidates on /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/full-moon.html (made by build_wolf_howl.py). Both recordings are works of the US government, so public domain, no credit needed. Pick 0 is in the game as moon_howl.ogg until Yassine picks.
+
+- US National Park Service, wolf howl recorded at Denali, public domain: https://www.nps.gov/subjects/sound/sounds-wolf.htm (file https://www.nps.gov/nps-audiovideo/legacy/mp3/nri/avElement/nri-WolfDENA.mp3 )
+- US Fish and Wildlife Service, Wolf howls, public domain: https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg
+- Pick 2 is made from numbers in build_wolf_howl.py, nothing to credit.

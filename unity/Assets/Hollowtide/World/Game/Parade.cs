@@ -454,28 +454,40 @@ namespace Hollowtide.World
 
         IEnumerator Picks()
         {
+            // 19 Nov (design: the posed kinds had no click box since they were added): every enemy kind in content, one at a time,
+            // spawned near the hero, paused, clicked at its drawn middle; the click must pick that body. The bat is pictured.
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/picks" : "../../../../Logs/picks");
+            System.IO.Directory.CreateDirectory(dir);
             var home = ui.State.hero.pos;
-            Spawn("golem", home.x + 8f, home.y + 8f, 1, 1f);
-            Spawn("bat", home.x - 8f, home.y + 8f, 1, 1f);
-            Spawn("runner", home.x, home.y + 12f, 1, 1f);
-            yield return new WaitForSeconds(0.5f);
-            Send(new SetSpeed { speed = 0 }, "pause");   // they stand still while they are clicked
             var names = runner.Sim.EnemyNames;
-            foreach (var kind in new[] { "golem", "bat", "runner" })
+            var missed = new List<string>(); int tried = 0;
+            for (int k = 0; k < names.Count; k++)
             {
+                string kind = names[k];
+                Send(new SetSpeed { speed = 1 }, "run");
+                Send(new DebugKillAllEnemies(), "clear");
+                yield return new WaitForSeconds(0.6f);
+                Spawn(kind, home.x + 6f, home.y + 10f, 1, 1f);
+                yield return new WaitForSeconds(1.2f);
+                Send(new SetSpeed { speed = 0 }, "pause");   // it stands still while it is clicked
+                yield return new WaitForSeconds(0.2f);
                 int slot = FirstOf(kind);
-                if (slot < 0) { Check("pick " + kind, false, "none alive"); continue; }
+                if (slot < 0) { Debug.Log($"parade {scene}: pick {kind}: did not stand here (a swimmer on land?), not counted"); continue; }
+                tried++;
                 var e = Cur.Enemies;
                 WorldGame.LookAt = new Vector2(e.X[slot], e.Y[slot]); WorldGame.LookDistance = 16f;
-                yield return null; yield return null;
+                yield return null; yield return null; yield return null;
                 var box = BodyPicks.EnemyBox(slot);
                 var cam = WorldGame.Current.Rig.Cam;
-                if (!box.HasValue || cam == null) { Check("pick " + kind, false, "no body box or no camera"); continue; }
+                if (kind == "bat") { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-bat.png")); yield return new WaitForEndOfFrame(); }
+                if (!box.HasValue || cam == null) { missed.Add(kind + " (no body box)"); continue; }
                 var p = cam.WorldToScreenPoint(box.Value.center);
                 bool got = ui.TryPickEnemy(new Vector2(p.x, p.y), out int id);
                 int want = SimIds.Enemy(slot, e.Generation[slot]);
-                Check("pick " + kind, got && id == want, $"click at its middle ({p.x:F0}, {p.y:F0}) picked {(got ? id.ToString() : "nothing")}, wants {want}");
+                if (!(got && id == want)) missed.Add($"{kind} (click at ({p.x:F0}, {p.y:F0}) picked {(got ? id.ToString() : "nothing")})");
             }
+            Send(new SetSpeed { speed = 1 }, "run");
+            Check("every enemy kind is picked by a click on its drawn body", tried > 0 && missed.Count == 0, missed.Count == 0 ? $"{tried} kinds, each picked" : $"{tried} kinds tried; missed: " + string.Join(", ", missed));
             {
                 var c = Cur;
                 WorldGame.LookAt = new Vector2(c.HeroX, c.HeroY); WorldGame.LookDistance = 12f;

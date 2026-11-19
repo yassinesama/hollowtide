@@ -151,8 +151,11 @@ namespace Hollowtide.World.Editor
         public static void MacMono() => WithBackend(ScriptingImplementation.Mono2x, () =>
         {
             NormalTraces();
-            FileUtil.DeleteFileOrDirectory("build/mac-mono");
-            Build(BuildTarget.StandaloneOSX, "build/mac-mono/Hollowtide.app");
+            // 18 Nov (he plays while we build): HT_BUILD_DIR builds into a side folder, so the app he is running is never written over.
+            string dir = System.Environment.GetEnvironmentVariable("HT_BUILD_DIR");
+            if (string.IsNullOrEmpty(dir)) dir = "build/mac-mono";
+            FileUtil.DeleteFileOrDirectory(dir);
+            Build(BuildTarget.StandaloneOSX, dir + "/Hollowtide.app");
         });
 
         // A failed build inside WithBackend stops by an exception, not by quitting Unity, so the backend is always set back first (an

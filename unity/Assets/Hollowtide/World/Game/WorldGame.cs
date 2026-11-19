@@ -180,6 +180,7 @@ namespace Hollowtide.World
         // 18 Nov (see through base): where the selected thing stands, in map metres, for the tall base to turn see through when it
         // hides it. Filled by ui (or a parade scene); null when nothing is selected.
         public static System.Func<Vector2?> SelectedAt;
+        public IReadOnlyList<(Transform bar, Vector3 at, Quaternion rest)> GateBarsForChecks => walls != null ? walls.GateBars : new List<(Transform, Vector3, Quaternion)>();   // the south gate scene
         public int WallsHurtShown => walls != null ? walls.WallsHurtShown : 0;   // feel's wall states (the oxcharge scene)
         public int WallRuinsShown => walls != null ? walls.RuinsShown : 0;
         public bool BaseSeenThrough => hearth != null && hearth.SeenThrough;
@@ -2128,8 +2129,12 @@ namespace Hollowtide.World
             sunPhaseLen = Mathf.Max(sunPhaseLen, s.SecondsLeftInPhase);
             float through = Mathf.Clamp01(1f - s.SecondsLeftInPhase / sunPhaseLen);
             float sunUp, sunAround; Color warm;
-            if (s.Phase == 0) { sunUp = Mathf.Lerp(16f, 58f, Mathf.Sin(through * Mathf.PI) * 0.85f + 0.15f * through); sunAround = Mathf.Lerp(-60f, 70f, through); warm = Color.Lerp(new Color(1f, 0.72f, 0.5f), Color.white, Mathf.Clamp01(through * 6f)); }
-            else if (s.Phase == 1) { sunUp = Mathf.Lerp(26f, 14f, through); sunAround = Mathf.Lerp(70f, 95f, through); warm = Color.Lerp(new Color(1f, 0.78f, 0.55f), new Color(1f, 0.55f, 0.32f), through); }
+            // 18 Nov, later (Yassine: "forget the moving sun", the shadows still trembled): the sun stands at one pleasant angle all day
+            // and dusk, so shadows never move; only its COLOURS keep the time of day: sunrise tones at the day's start, warming into
+            // sunset tones through dusk. The night keeps the cool moon from the north.
+            const float DayUp = 45f, DayAround = 30f;
+            if (s.Phase == 0) { sunUp = DayUp; sunAround = DayAround; warm = Color.Lerp(new Color(1f, 0.72f, 0.5f), Color.white, Mathf.Clamp01(through * 6f)); }
+            else if (s.Phase == 1) { sunUp = DayUp; sunAround = DayAround; warm = Color.Lerp(new Color(1f, 0.78f, 0.55f), new Color(1f, 0.55f, 0.32f), through); }
             else { sunUp = 40f; sunAround = 160f; warm = Color.white; }
             // 18 Nov (Yassine: mountain and tower shadows tremble as the sun moves): a sun turning a hair every frame makes the shadow map
             // shimmer. Its angles now move in 0.25 degree steps, each step taken at once (a shadow shifts by a few centimetres, not seen as a

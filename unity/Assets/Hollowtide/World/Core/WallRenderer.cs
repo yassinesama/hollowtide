@@ -44,7 +44,8 @@ namespace Hollowtide.World
         // shows. Fresh above 0.66 of its hp, hurt from 0.33, broken below; charred while it burns (feel's fire on top) and after (the scar).
         public const int Fresh = 0, Hurt = 1, Broken = 2, Charred = 3, Ruin = 4;
         static readonly string[] StateEnds = { "_fresh", "_hurt", "_broken", "_charred", "_ruin" };
-        readonly Dictionary<int, int> stateShown = new Dictionary<int, int>();
+        readonly Dictionary<int, int> stateShown = new Dictionary<int, int>();   // by holder (its instance id)
+        readonly Dictionary<Transform, int> worstOf = new Dictionary<Transform, int>();
         readonly HashSet<int> burntOnce = new HashSet<int>(), burningNow = new HashSet<int>();
         public int WallsHurtShown, WallsCharredShown;   // last frame, for the pictures
 
@@ -53,6 +54,8 @@ namespace Hollowtide.World
             burningNow.Clear();
             for (int i = 0; i < s.BurnCount; i++) if (s.BurnThing[i] == 0) burningNow.Add(s.BurnId[i]);
             WallsHurtShown = WallsCharredShown = 0;
+            // A holder shared by several pieces (a joined gate) shows the worst of them.
+            worstOf.Clear();
             for (int i = 0; i < s.WallCount; i++)
             {
                 int id = s.WallId[i];
@@ -61,9 +64,14 @@ namespace Hollowtide.World
                 float hp = s.WallHp01[i];
                 int st = burntOnce.Contains(id) ? Charred : hp > 0.66f ? Fresh : hp >= 0.33f ? Hurt : Broken;
                 if (st == Hurt || st == Broken) WallsHurtShown++; else if (st == Charred) WallsCharredShown++;
-                if (stateShown.TryGetValue(id, out var was) && was == st) continue;
-                stateShown[id] = st;
-                SetState(holder, st);
+                if (!worstOf.TryGetValue(holder, out var w) || st > w) worstOf[holder] = st;
+            }
+            foreach (var kv in worstOf)
+            {
+                int key = kv.Key.GetInstanceID();
+                if (stateShown.TryGetValue(key, out var was) && was == kv.Value) continue;
+                stateShown[key] = kv.Value;
+                SetState(kv.Key, kv.Value);
             }
         }
 
@@ -166,12 +174,61 @@ namespace Hollowtide.World
             if (lastLines.Count > 8192) lastLines.Clear();
             root = new GameObject("walls").transform;
             root.SetParent(transform, false);
+            // 18 Nov (Yassine's 22:13 shot): a gate the sim keeps as several 1 m pieces in a row is drawn as ONE gate across all of them.
+            // Gate pieces of one kind that meet end to end in a straight line are joined; each piece's id points at the one holder.
+            var groupOf = new int[s.WallCount];
+            for (int i = 0; i < s.WallCount; i++) groupOf[i] = i;
+            int Find(int i) { while (groupOf[i] != i) i = groupOf[i] = groupOf[groupOf[i]]; return i; }
+            string KindAt(int i) => KindNames != null && s.WallKind[i] >= 0 && s.WallKind[i] < KindNames.Count ? KindNames[s.WallKind[i]] : null;
             for (int i = 0; i < s.WallCount; i++)
             {
-                string kind = KindNames != null && s.WallKind[i] >= 0 && s.WallKind[i] < KindNames.Count ? KindNames[s.WallKind[i]] : null;
+                if (!IsGate(KindAt(i))) continue;
+                var di = new Vector2(s.WallToX[i] - s.WallFromX[i], s.WallToY[i] - s.WallFromY[i]).normalized;
+                for (int j = i + 1; j < s.WallCount; j++)
+                {
+                    if (s.WallKind[j] != s.WallKind[i]) continue;
+                    var dj = new Vector2(s.WallToX[j] - s.WallFromX[j], s.WallToY[j] - s.WallFromY[j]).normalized;
+                    if (Mathf.Abs(Vector2.Dot(di, dj)) < 0.99f) continue;
+                    bool touch = false;
+                    foreach (var (px, py) in new[] { (s.WallFromX[i], s.WallFromY[i]), (s.WallToX[i], s.WallToY[i]) })
+                        foreach (var (qx, qy) in new[] { (s.WallFromX[j], s.WallFromY[j]), (s.WallToX[j], s.WallToY[j]) })
+                            if (Mathf.Abs(px - qx) < 0.05f && Mathf.Abs(py - qy) < 0.05f) touch = true;
+                    if (touch) groupOf[Find(j)] = Find(i);
+                }
+            }
+            var groupLine = new Dictionary<int, (Vector2 a, Vector2 b, Vector2 dir)>();
+            for (int i = 0; i < s.WallCount; i++)
+            {
+                if (!IsGate(KindAt(i))) continue;
+                int g = Find(i);
+                var pa = new Vector2(s.WallFromX[i], s.WallFromY[i]); var pb = new Vector2(s.WallToX[i], s.WallToY[i]);
+                if (!groupLine.TryGetValue(g, out var gl)) { gl = (pa, pb, (pb - pa).normalized); }
+                // Stretch the group's line to cover this piece along its own direction.
+                foreach (var p in new[] { pa, pb })
+                {
+                    float t = Vector2.Dot(p - gl.a, gl.dir), tb = Vector2.Dot(gl.b - gl.a, gl.dir);
+                    if (t < 0f) gl.a = p; else if (t > tb) gl.b = p;
+                }
+                groupLine[g] = gl;
+            }
+            var groupHolder = new Dictionary<int, Transform>();
+            for (int i = 0; i < s.WallCount; i++)
+            {
+                string kind = KindAt(i);
                 var a = WorldKit.ToWorld(s.WallFromX[i], s.WallFromY[i]);
                 var b = WorldKit.ToWorld(s.WallToX[i], s.WallToY[i]);
-                var holder = Lay(kind, a, b, root, GateBars);
+                Transform holder;
+                if (IsGate(kind))
+                {
+                    int g = Find(i);
+                    var gl = groupLine[g];
+                    if (!groupHolder.TryGetValue(g, out holder))
+                    {
+                        holder = Lay(kind, WorldKit.ToWorld(gl.a.x, gl.a.y), WorldKit.ToWorld(gl.b.x, gl.b.y), root, GateBars);
+                        groupHolder[g] = holder;
+                    }
+                }
+                else holder = Lay(kind, a, b, root, GateBars);
                 if (holder == null) continue;
                 holders[s.WallId[i]] = holder;
                 lastLines[s.WallId[i]] = (kind, a, b);
@@ -235,7 +292,10 @@ namespace Hollowtide.World
             var flat = new Vector3(b.x - a.x, 0f, b.z - a.z);
             float len = flat.magnitude;
             var dir = len > 0.001f ? flat / len : Vector3.right;
-            int n = Mathf.Max(1, Mathf.RoundToInt(len / look.PieceLength));
+            // 18 Nov (Yassine: "the south wall is weird", a 6 m gate drawn as two gates side by side, two bars and four leaves): a gate
+            // is ONE model however long its line, centred on it and stretched along it to fit.
+            bool oneGate = IsGate(kind);
+            int n = oneGate ? 1 : Mathf.Max(1, Mathf.RoundToInt(len / look.PieceLength));
             // 14 Nov (Yassine, his valley wall ending at the cliff: a tall leaning piece up the face, "still there is a bug with the
             // walls"): a wall stops at the cliff foot. The ground is read a little to each side of the line too, since a leg laid on the
             // cell border at the foot of a cliff has the plateau on its line; a piece stands on the lowest ground beside its span, never
@@ -258,6 +318,7 @@ namespace Hollowtide.World
                 spot.position = mid;
                 spot.rotation = Quaternion.LookRotation(dir);
                 look.Piece(spot);
+                if (oneGate && Mathf.Abs(len - look.PieceLength) > 0.05f) spot.localScale = new Vector3(1f, 1f, len / look.PieceLength);
                 WorldKit.SnowPatches(spot.gameObject);   // winter: snow patches on the wall tops, not a coat (13 Nov)
                 SetState(spot, Fresh);
                 var bar = Oak.Find(spot, "gate_bar") ?? FindEnd(spot, "_bar");
@@ -313,7 +374,8 @@ namespace Hollowtide.World
             var flat = new Vector3(b.x - a.x, 0f, b.z - a.z);
             float len = flat.magnitude;
             var dir = len > 0.001f ? flat / len : Vector3.right;
-            int n = Mathf.Max(1, Mathf.RoundToInt(len / look.PieceLength));
+            bool oneGate = IsGate(kind);
+            int n = oneGate ? 1 : Mathf.Max(1, Mathf.RoundToInt(len / look.PieceLength));
             float lineLow = GroundSpan(a, b, dir).low;
             int used = 0;
             for (int k = 0; k < n; k++)
@@ -327,6 +389,7 @@ namespace Hollowtide.World
                 var mid = a + dir * (len * (k + 0.5f) / n);
                 mid.y = low;
                 spot.SetPositionAndRotation(mid, Quaternion.LookRotation(dir));
+                if (oneGate) spot.localScale = new Vector3(1f, 1f, Mathf.Abs(len - look.PieceLength) > 0.05f ? len / look.PieceLength : 1f);
             }
             for (int i = have.Count - 1; i >= used; i--) Destroy(have[i].gameObject);
             return true;

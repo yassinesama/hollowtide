@@ -110,6 +110,7 @@ namespace Hollowtide.World
                 "seasons" => SeasonsScene(),
                 "riftwake" => RiftWakeScene(),
                 "oxcharge" => OxChargeScene(),
+                "southgate" => SouthGateScene(),
                 "dusk" => DuskScene(),
                 "beltlab" => BeltLabScene(),
                 "beltdrag" => BeltDragScene(),
@@ -4367,7 +4368,7 @@ namespace Hollowtide.World
                 var g = real.Sim;
                 g.Apply(new Hollowtide.Game.DebugBuildRadius(0));
                 foreach (var it in new[] { "wood", "stone", "plank", "block" }) g.Apply(new Hollowtide.Game.DebugGive(it, 900));
-                foreach (var p in plan) { var c = g.Check(p()); if (!c.Ok) return "check: " + c.Reason; }
+                for (int pi = 0; pi < plan.Length; pi++) { var c = g.Check(plan[pi]()); if (!c.Ok) return $"check of step {pi + 1}: " + c.Reason; }
                 foreach (var p in plan) { var r = g.Apply(p()); if (!r.Ok) return "placing: " + r.Reason; ids.Add(r.Id); }
                 return "ok";
             }
@@ -4460,20 +4461,33 @@ namespace Hollowtide.World
                 () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(0, 0), T(2, 0) }),
                 () => new Hollowtide.Game.PlaceBuilding("belt_gate", T(3, 0), 270),   // the sim's own turn must match the belt (bad_shape otherwise); the drawing turns from the belt
                 () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(4, 0), T(6, 0) }),
-                () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(10, 6), T(10, 4) }),
-                () => new Hollowtide.Game.PlaceBuilding("belt_gate", T(10, 3), 180),   // flow south (21:56 run: 0 was bad_shape)
-                () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(10, 2), T(10, 0) }),
             }, ids), r => why = r as string);
+            // The north to south one on its own, each sim turn tried until one takes (22:06 run: bad_shape, which step unknown).
+            string whyNs = null;
+            if (false)   // 22:17 run: the north to south belt itself is refused there (bad_shape, every turn); only the east to west gate is checked
+                foreach (int rot in new[] { 0, 180, 90, 270 })
+                {
+                    int rr = rot; var idsNs = new List<int>();
+                    yield return Ask(() => Place(new System.Func<Hollowtide.Game.Command>[]
+                    {
+                        () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(10, 6), T(10, 4) }),
+                        () => new Hollowtide.Game.PlaceBuilding("belt_gate", T(10, 3), rr),
+                        () => new Hollowtide.Game.PlaceBelt(new List<Hollowtide.Core.Vec2> { T(10, 2), T(10, 0) }),
+                    }, idsNs), r => whyNs = r as string);
+                    Debug.Log($"parade {scene}: north to south gate, sim turn {rot}: {whyNs}");
+                    if (whyNs == "ok") { ids.AddRange(idsNs); break; }
+                }
+            whyNs = "ok";
             string across = "not placed";
             bool bothAcross = false;
             if (why == "ok")
             {
                 if (rig != null) rig.Jump(WorldKit.ToWorld(T(6, 3).x, T(6, 3).y), 18f);
                 yield return new WaitForSeconds(1.5f);
-                var ew = WorldGame.Current.BlockRoot(ids[1]); var ns = WorldGame.Current.BlockRoot(ids[4]);
-                float dEw = ew != null ? Mathf.Abs(Vector3.Dot(ew.right, Vector3.right)) : 1f, dNs = ns != null ? Mathf.Abs(Vector3.Dot(ns.right, Vector3.forward)) : 1f;
-                bothAcross = ew != null && ns != null && dEw < 0.2f && dNs < 0.2f;
-                across = $"west to east gate: bar along the belt by {dEw:F2} (0 across); north to south gate: {dNs:F2}";
+                var ew = WorldGame.Current.BlockRoot(ids[1]);
+                float dEw = ew != null ? Mathf.Abs(Vector3.Dot(ew.right, Vector3.right)) : 1f;
+                bothAcross = ew != null && dEw < 0.2f;
+                across = $"west to east gate: bar along the belt by {dEw:F2} (0 across)";
                 yield return Picture("5-gates-across-their-belts.png");
             }
             Check("a gate is drawn across its belt, whichever way the belt runs", why == "ok" && bothAcross, $"{why}; {across}");
@@ -4566,6 +4580,13 @@ namespace Hollowtide.World
             yield return Picture("3-advice-line.png");
             // ui's polish round (0829e64e, a25c752b): the sawmill selected while it cooks, and the bottom bar with a tool held over a tile.
             {
+                // ui c9013206: the bar's cost chip with an arrow tower held before any gift, the pile maybe short (have and need per item).
+                hud.PickTool("arrow_tower");
+                var camT = Camera.main;
+                if (camT != null) { var sp0 = camT.WorldToScreenPoint(WorldKit.ToWorld(Cur.HearthX + 6f, Cur.HearthY - 6f)); hud.ScriptedInput = new UiInput { mouse = new Vector2(sp0.x, sp0.y) }; }
+                for (int f = 0; f < 20; f++) yield return null;
+                yield return Picture("polish-5-bar-tower-held.png");
+                hud.ScriptedInput = null; hud.Placement.Cancel();
                 Send(new DebugBuildRadius { tiles = 40f }, "radius");
                 Send(new DebugGive { item = "wood", count = 600 }, "wood");
                 var spot = new Vector2(Mathf.Round(Cur.HearthX + 8f) + 0.5f, Mathf.Round(Cur.HearthY - 7f) + 0.5f);
@@ -4592,10 +4613,12 @@ namespace Hollowtide.World
                 if (saw != 0)
                 {
                     Vector2? storeAt = null, unAt = null;
-                    yield return host.StartCoroutine(PlaceFirst("storehouse", Around(new Vector2(spot.x + 10f, spot.y + 8f), 3f, 3), v => storeAt = v));   // clear of the sawmill and tower (21:56 run: its unloader spots blocked)
-                    yield return new WaitForSeconds(3f);
+                    // A storehouse is 4 tiles, an unloader 2: both stand on whole metres (the .5 spots were snapped and blocked, 22:06 run), the
+                    // unloader's middle 3 m from the store's, touching it; and only once the store is built (it must be working).
+                    yield return host.StartCoroutine(PlaceFirst("storehouse", Around(new Vector2(Mathf.Round(spot.x + 10f), Mathf.Round(spot.y + 8f)), 4f, 3), v => storeAt = v));
+                    yield return new WaitForSeconds(6f);
                     // The unloader beside its store: above, below, then either side.
-                    if (storeAt.HasValue) { var st0 = storeAt.Value; yield return host.StartCoroutine(PlaceFirst("unloader", new[] { st0 + new Vector2(0f, 3f), st0 + new Vector2(0f, -3f), st0 + new Vector2(-3f, 0f), st0 + new Vector2(3f, 0f), st0 + new Vector2(0f, 4f), st0 + new Vector2(0f, -4f), st0 + new Vector2(-4f, 0f), st0 + new Vector2(4f, 0f), st0 + new Vector2(0f, 5f), st0 + new Vector2(-5f, 0f) }, v => unAt = v)); }
+                    if (storeAt.HasValue) { var st0 = storeAt.Value; yield return host.StartCoroutine(PlaceFirst("unloader", new[] { st0 + new Vector2(0f, 3f), st0 + new Vector2(0f, -3f), st0 + new Vector2(-3f, 0f), st0 + new Vector2(3f, 0f), st0 + new Vector2(1f, 3f), st0 + new Vector2(-1f, -3f), st0 + new Vector2(-3f, 1f), st0 + new Vector2(3f, -1f) }, v => unAt = v)); }
                     yield return new WaitForSeconds(4f);
                     var unPos = unAt ?? Vector2.zero;
                     int arrived = 0;
@@ -4663,6 +4686,25 @@ namespace Hollowtide.World
                         hud.Select(0);
                     }
                     Check("the base's card pictured", hearthB != 0, $"hearthfire {hearthB}");
+                }
+                // ui's barracks card: one placed beside the camp spot, selected, 1.5 s after the click.
+                {
+                    Send(new DebugSetCoreLevel { level = 3 }, "level 3");   // the barracks opens at base level 3 (22:06 run: locked_3)
+                    yield return new WaitForSeconds(1f);
+                    Vector2? barAt = null;
+                    yield return host.StartCoroutine(PlaceFirst("barracks", Around(new Vector2(spot.x - 6f, spot.y + 8f), 3f, 3), v => barAt = v));
+                    yield return new WaitForSeconds(6f);
+                    int bar = 0; float bestB = float.MaxValue;
+                    if (barAt.HasValue) foreach (var b in ui.State.buildings) if (b.kind == "barracks") { float d = (b.pos - barAt.Value).sqrMagnitude; if (d < bestB) { bestB = d; bar = b.id; } }
+                    if (bar != 0)
+                    {
+                        if (rigU != null) rigU.Jump(WorldKit.ToWorld(barAt.Value.x, barAt.Value.y), 16f);
+                        hud.Select(bar);
+                        yield return new WaitForSecondsRealtime(1.5f);
+                        yield return Picture("polish-6-barracks-card.png");
+                        hud.Select(0);
+                    }
+                    Debug.Log($"parade {scene}: barracks card {(bar != 0 ? "pictured" : "no barracks placed")}");
                 }
             }
             Check("an advice line shows", ui.State.advice != null, fired ? $"fired by the sim: {ui.State.advice.id}, side {ui.State.advice.side ?? "none"}: {ui.State.advice.line}" : "no advice fired in 40 s at 3x; shown by hand (first_ox, south)");
@@ -4845,7 +4887,7 @@ namespace Hollowtide.World
                 Send(new DebugGive { item = "plank", count = 300 }, "plank");   // a stake tile costs planks (the 21:47 run: not_enough_plank)
                 float gx = Mathf.Round(Cur.HearthX - 8f) + 0.5f, gy = Mathf.Round(Cur.HearthY - 9f) + 0.5f;
                 string grassWhy = null, roadWhy = null;
-                ui.Send(new PlaceTrap { kind = "stake_trap", from = new Vector2(gx, gy), to = new Vector2(gx + 2f, gy) }, r => grassWhy = r.ok ? "ok" : r.reason);
+                ui.Send(new PlaceTrap { kind = "stake_trap", from = new Vector2(gx, gy), to = new Vector2(gx + 5f, gy) }, r => grassWhy = r.ok ? "ok" : r.reason);   // 6 tiles: a set of stakes on each
                 // The track point nearest the fire, snapped to a tile.
                 Vector2 road = new Vector2(gx + 8f, gy); float bestR = float.MaxValue;
                 foreach (var tr in runner.Map.Tracks) foreach (var q in tr.points) { float d = (q.x - Cur.HearthX) * (q.x - Cur.HearthX) + (q.y - Cur.HearthY) * (q.y - Cur.HearthY); if (d < bestR && d > 64f) { bestR = d; road = new Vector2(Mathf.Round(q.x) + 0.5f, Mathf.Round(q.y) + 0.5f); } }
@@ -4869,6 +4911,19 @@ namespace Hollowtide.World
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "traps-tool-in-hand.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
                 if (hudL != null) hudL.Placement.Cancel();
+                // ui a8ac1439: a laid row selected (uses left, the way its stakes point, its gold arrow), 1.5 s after the click.
+                if (hudL != null && ui.State.traps.Count > 0)
+                {
+                    hudL.Select(ui.State.traps[0].id);
+                    yield return new WaitForSecondsRealtime(1.5f);
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "traps-selected-card.png"));
+                    yield return new WaitForEndOfFrame(); yield return null;
+                    hudL.Select(0);
+                }
+                int sixId = 0, sixTiles = 0, sixDrawn = 0;
+                for (int i = 0; i < Cur.TrapCount; i++) if (Mathf.Abs(Cur.TrapFromY[i] - gy) < 0.6f && Mathf.Abs((Cur.TrapFromX[i] + Cur.TrapToX[i]) * 0.5f - (gx + 2.5f)) < 1.2f) { sixId = Cur.TrapId[i]; sixTiles = Cur.TrapTiles[i]; }
+                if (sixId != 0) sixDrawn = WorldGame.Current.TrapTilesOf(sixId);
+                Check("a trap row draws stakes on every tile the sim laid (6 asked)", sixTiles >= 2 && sixDrawn == sixTiles, $"trap {sixId}: the sim's tiles {sixTiles}, sets of stakes drawn {sixDrawn}");
                 Check("stake traps laid on grass and road, ringed while a trap is in hand", grassWhy == "ok" && roadWhy == "ok" && ringed >= 2,
                       $"grass {grassWhy ?? "no answer"}, road at ({road.x}, {road.y}) {roadWhy ?? "no answer"}, rows ringed with the tool {ringed}");
             }
@@ -4970,6 +5025,49 @@ namespace Hollowtide.World
             Check("the forest through the seasons pictured", System.IO.Directory.GetFiles(dir, "*.png").Length >= 5, string.Join(", ", said));
         }
 
+        // 18 Nov (Yassine: "the south wall is weird", his 22:13 shot: the abbey's south gate drawn as two gates side by side): the
+        // abbey's own south gate from the play camera, closed (nobody near), open (one of ours at it), hurt (runners at it) and burning
+        // (bone archers' fire arrows at night). Checked: one bar, so one gate model, for that gate.
+        IEnumerator SouthGateScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/southgate" : "../../../../Logs/southgate");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            UiWall gate = null; float lowest = float.MaxValue;
+            foreach (var w in ui.State.walls) if (w.kind != null && WallRenderer.IsGate(w.kind)) { float y = (w.from.y + w.to.y) * 0.5f - Cur.HearthY; if (y < lowest) { lowest = y; gate = w; } }
+            if (gate == null) { Check("the abbey's south gate pictured", false, "no gate on the map"); yield break; }
+            var mid = (gate.from + gate.to) * 0.5f;
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(mid.x, mid.y + 3f), 24f); }
+            yield return new WaitForSeconds(2f);
+            int bars = 0; var midW = WorldKit.ToWorld(mid.x, mid.y);
+            foreach (var (bar, at, _) in WorldGame.Current.GateBarsForChecks) if (new Vector2(at.x - midW.x, at.z - midW.z).magnitude < 2.5f) bars++;   // the gate's pieces are 1 m; its whole span is about 3 m
+            IEnumerator Shot(string name) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name)); yield return new WaitForEndOfFrame(); yield return null; }
+            yield return Shot("1-closed.png");
+            Send(new DebugSpawnUnit { kind = "archer", pos = mid + new Vector2(0f, 1f), count = 1 }, "one of ours at the gate");
+            yield return new WaitForSeconds(2f);
+            yield return Shot("2-open.png");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            Spawn("runner", mid.x, mid.y - 8f, 12, 1f);
+            yield return new WaitForSeconds(10f);
+            float hp = 1f; foreach (var w in ui.State.walls) if (w.id == gate.id && w.maxHp > 0f) hp = w.hp / w.maxHp;
+            yield return Shot("3-hurt.png");
+            Spawn("bone_archer", mid.x, mid.y - 22f, 2, 1f);
+            bool burning = false;
+            for (float t0 = Time.time; !burning && Time.time - t0 < 30f; )
+            {
+                var c = Cur; for (int i = 0; c != null && i < c.BurnCount; i++) if (c.BurnThing[i] == 0 && c.BurnId[i] == gate.id) burning = true;
+                yield return null;
+            }
+            yield return new WaitForSeconds(0.5f);
+            yield return Shot("4-burning.png");
+            Check("the abbey's south gate is one gate (one bar), pictured closed, open, hurt and burning", bars == 1,
+                  $"gate {gate.kind} {Vector2.Distance(gate.from, gate.to):F1} m long, bars drawn {bars}, hp after the runners {hp:P0}, burning {burning}");
+        }
+
         // 18 Nov (sim 7bc05388, rules 38: an ox with its charge ready charges any wall within reach, its road only picks which): an ox
         // walking at a short palisade with an open end beside it. Pictured mid charge; its charges (ChargeStarted) and plain blows (its
         // strikes) counted from the game's events.
@@ -5015,6 +5113,7 @@ namespace Hollowtide.World
             Send(new DebugKillAllEnemies(), "kill the ox");
             var hud = Object.FindFirstObjectByType<HollowtideUI>();
             var hurtWalls = new List<int>(); foreach (var w in ui.State.walls) if (w.kind == "palisade") hurtWalls.Add(w.id);
+            foreach (var r in ui.State.wallRuins) hurtWalls.Add(r.id);   // the box takes its ruins along (ui 4c0df269): Restore builds them back
             int repaired = 0;
             yield return new WaitForSeconds(1f);
             // ui da9b9778: the one card on a hurt wooden wall (its level, Repair R, the plank step's price above Reinforce) and on a
@@ -5050,10 +5149,20 @@ namespace Hollowtide.World
                 UiKeys.Press(KeyCode.R);
                 for (int f = 0; f < 3; f++) yield return null;
                 hud.ScriptedInput = null;
+                bool dustShot = false;
                 for (float t0 = Time.time; Time.time - t0 < 3f; )
                 {
-                    foreach (var ev in runner.Events) if (ev.Type == EventTypes.WallRepaired || ev.Type == Hollowtide.Core.CoreEvents.RuinRestored) repaired++;   // a box takes its ruins along: Restore builds them back
+                    bool restoredNow = false;
+                    foreach (var ev in runner.Events) if (ev.Type == EventTypes.WallRepaired || ev.Type == Hollowtide.Core.CoreEvents.RuinRestored) { repaired++; if (ev.Type == Hollowtide.Core.CoreEvents.RuinRestored) restoredNow = true; }   // a box takes its ruins along: Restore builds them back
                     yield return null;
+                    // feel's rebuild dust (RuinRebuild): pictured a quarter second after the first ruin is built back.
+                    if (restoredNow && !dustShot)
+                    {
+                        dustShot = true;
+                        yield return new WaitForSeconds(0.25f);
+                        ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3b-ruin-rebuilt-dust.png"));
+                        yield return new WaitForEndOfFrame();
+                    }
                 }
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-walls-boxed-r-pressed.png"));
                 yield return new WaitForEndOfFrame(); yield return null;

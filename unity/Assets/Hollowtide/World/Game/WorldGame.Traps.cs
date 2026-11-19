@@ -36,7 +36,8 @@ namespace Hollowtide.World
         }
 
         Material trapBed; HollowtideUI trapHud; bool trapToolHeld;
-        public int TrapsRinged { get; private set; }   // trap rows ringed this frame (a trap tool in hand), for the traps picture
+        public int TrapsRinged { get; private set; }
+        public int TrapTilesOf(int trapId) => traps.TryGetValue(trapId, out var t) ? t.Tiles.Count : 0;   // the traps picture's check   // trap rows ringed this frame (a trap tool in hand), for the traps picture
         void Traps(RenderSnapshot cur)
         {
             // The burnt ones TrapGone named this frame (Kind 1) are kept as wrecks; the rest just go.
@@ -56,12 +57,17 @@ namespace Hollowtide.World
                 if (model == null) continue;
                 var from = WorldKit.ToWorld(cur.TrapFromX[i], cur.TrapFromY[i]);
                 var to = WorldKit.ToWorld(cur.TrapToX[i], cur.TrapToY[i]);
-                int tiles = Mathf.Clamp(cur.TrapTiles[i], 1, 4);
+                // 18 Nov (Yassine: "only on 1 every 2 tiles"): one set of stakes on every tile of the row, as many as the sim's TrapTiles
+                // (a row was capped at 4 sets spread over its length, so a 7 tile row showed every other tile).
+                int tiles = Mathf.Clamp(cur.TrapTiles[i], 1, 64);
                 if (!traps.TryGetValue(id, out var t)) traps[id] = t = new TrapLook { Id = id, Row = new GameObject("stake trap " + id).transform };
                 if (t.Row.parent != Box(ref trapBox, "stake traps")) t.Row.SetParent(trapBox, false);
                 while (t.Tiles.Count < tiles)
                 {
-                    var c = Instantiate(model, t.Row).transform; c.name = "stake tile"; t.Tiles.Add(c); t.State = -1;
+                    // 18 Nov (Yassine: "not really the wood like it used to be"): made through Oak.Make, so the stakes take our toon over the
+                    // palette (warm wood, pale points) instead of the file's own imported materials, which drew them dark.
+                    var made = Oak.Make(t.Row, "stake_trap");
+                    var c = made != null ? made.transform : Instantiate(model, t.Row).transform; c.name = "stake tile"; t.Tiles.Add(c); t.State = -1;
                     // 18 Nov (Yassine could not see his own trap on the grass): a bed of dark turned earth under the stakes, so a laid
                     // trap reads from the play camera on grass and on the road, day and night.
                     trapBed ??= WorldKit.SharedToon(new Color(0.2f, 0.13f, 0.08f), null, 2f);

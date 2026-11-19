@@ -1482,7 +1482,8 @@ namespace Hollowtide.Bridge
         bool bloodMoonOn; Vector2 bloodMoonAt;
         // 19 Nov (ui: the moon tile in place of the screen disc): 2 full moon, 3 blood moon, from FullMoonRose at dusk until day; 0 otherwise.
         int moonTonight;
-        public int MoonTonight => moonTonight;
+        // The snapshot's own Moon at dusk and night covers a resumed game (no event replayed); the event path stays for the dusk it rises.
+        public int MoonTonight { get { var s = runner?.Cur; return s != null && s.Phase >= 1 && s.Moon >= 2 ? s.Moon : moonTonight; } }
         readonly HashSet<int> airNow = new HashSet<int>(), airBefore = new HashSet<int>();
         Vector2 airAtLast; float airSaidAt = -999f;
 

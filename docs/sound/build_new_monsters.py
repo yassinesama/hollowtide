@@ -230,7 +230,7 @@ def main():
     bc.build(page(made), "new-monsters.html")
     if len(sys.argv) > 2 and sys.argv[2] == "write":
         out = [("tnt_laugh_%d.ogg" % (k + 1), v[2], "laugh") for k, v in made["laughs"].items()]
-        out += [("tnt_blast_%d.ogg" % (i + 1), x, "blast") for i, x in enumerate(made["blasts"])]
+        # The blast is no longer written: 19 Nov Yassine picked two found booms instead (build_big_boom.py, tnt_boom_1 and 2).
         out += [("ram_windup.ogg", made["ram_windup"], "ram_windup")]
         out += [("ram_hit_%d.ogg" % (i + 1), x, "ram_hit") for i, x in enumerate(made["ram_hit"])]
         out += [("skullcat_shot.ogg", made["skullcat_shot"], "skullcat_shot"), ("skullcat_land.ogg", made["skullcat_land"], "skullcat_land")]

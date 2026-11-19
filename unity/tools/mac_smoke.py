@@ -637,7 +637,7 @@ PARALLEL = int(os.environ.get("PARALLEL", "1") or "1")
 # copy started 5 s after the previous; its own log file and its own data folder (-datadir: saves, replays, run logs); copies ended one at
 # a time, a few seconds apart, never killed together; after the pool, any new WindowServer or panic report fails the smoke loudly. The
 # measuring stage (perf) runs alone after the pool. The app keeps the screen awake itself (KeepAwake), no caffeinate beside it.
-WINDOW = ["-mute", "-screen-fullscreen", "0", "-screen-width", "960", "-screen-height", "540", "-ApplePersistenceIgnoreState", "YES"]
+WINDOW = ["-mute", "-screen-fullscreen", "0", "-screen-width", "960", "-screen-height", "540", "-fps", "30", "-ApplePersistenceIgnoreState", "YES"]   # 18 Nov: capped at 30 fps (his Mac froze at 23:29)
 HIDDEN = ["-batchmode", "-nographics", "-mute", "-ApplePersistenceIgnoreState", "YES"]
 
 

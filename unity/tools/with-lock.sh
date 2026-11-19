@@ -56,7 +56,12 @@ if [ "$need_grant" -eq 1 ]; then
   say "grant: $(tr '\n' ' ' < "$LOCK/grant")"
 fi
 say "taken for: $*"
-"$@"
+# 18 Nov (his Mac froze at 23:29 under a build plus test games): the run's peak memory, the biggest single program it started
+# (Unity's build, usually), printed by time -l as "maximum resident set size" in bytes, then said in MB.
+/usr/bin/time -l "$@" 2> >(tee "$LOCK/time.txt" >&2)
 status=$?
+sleep 1
+peak=$(awk '/maximum resident set size/ {print int($1 / 1048576)}' "$LOCK/time.txt" 2>/dev/null)
+[ -n "$peak" ] && say "peak memory of one program in this run: ${peak} MB"
 say "released (exit $status)"
 exit $status

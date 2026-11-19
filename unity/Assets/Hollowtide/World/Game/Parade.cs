@@ -35,6 +35,10 @@ namespace Hollowtide.World
         {
             this.runner = runner; this.ui = ui; this.host = host; this.scene = scene; this.quitAtEnd = quitAtEnd;
             watch = scene == "watchbuilds" || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-watch") >= 0;
+            // 18 Nov (his Mac froze at 23:29 under a build plus test games): -fps N caps a test game's frames so it takes less of the graphics chip.
+            var cl = System.Environment.GetCommandLineArgs();
+            int fi = System.Array.IndexOf(cl, "-fps");
+            if (fi >= 0 && fi + 1 < cl.Length && int.TryParse(cl[fi + 1], out int cap) && cap > 0) { QualitySettings.vSyncCount = 0; Application.targetFrameRate = cap; }
             host.StartCoroutine(Run());
         }
 
@@ -110,6 +114,8 @@ namespace Hollowtide.World
                 "seasons" => SeasonsScene(),
                 "riftwake" => RiftWakeScene(),
                 "oxcharge" => OxChargeScene(),
+                "hisgate" => HisGateScene(),
+                "gatelevels" => GateLevelsScene(),
                 "southgate" => SouthGateScene(),
                 "wavepanel" => WavePanelScene(),
                 "emberdrake" => EmberDrakeScene(),
@@ -5057,6 +5063,144 @@ namespace Hollowtide.World
 
         // 18 Nov (content 24d409ed brings the ember drake on night 6): the drake (the bone dragon's model at 0.6, tinted ember) at a stone
         // wall north of the base, pictured while it breathes; its FireBreath reach logged, shorter than its full cone when the wall stops it.
+        // 18 Nov (Yassine: "the gate of the iron wall is bugged", his 23:11 shot): hisgate -savefile <a check copy of his slot>: his game
+        // loaded at tick 23350, every wall and gate piece within 6 m of his gate (21,-37 to 18,-37) logged with its kind and level, the spot
+        // pictured from two sides, and the gate's card.
+        IEnumerator HisGateScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/hisgate" : "../../../../Logs/hisgate");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            bool loaded = false;
+            yield return LoadHisSave(ok => loaded = ok);
+            if (!loaded) yield break;
+            runner.SetSpeed(0);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            var mid = new Vector2(19.5f, -37f);
+            int gateId = 0;
+            foreach (var w in ui.State.walls)
+            {
+                var c = (w.from + w.to) / 2f;
+                if (Vector2.Distance(c, mid) > 6f) continue;
+                Debug.Log($"parade {scene}: piece {w.id} {w.kind} level {w.level}/{w.maxLevel} from ({w.from.x:F1},{w.from.y:F1}) to ({w.to.x:F1},{w.to.y:F1}) hp {w.hp:F0}/{w.maxHp:F0}");
+                if (WallRenderer.IsGate(w.kind) && gateId == 0) gateId = w.id;
+            }
+            CameraRig.NoInput = true;
+            if (rig != null)
+            {
+                rig.Locked = false;
+                foreach (var (yaw, name) in new[] { (0f, "1-his-gate-from-the-south.png"), (180f, "2-his-gate-from-the-north.png") })
+                {
+                    rig.Yaw = yaw; rig.Jump(WorldKit.ToWorld(mid.x, mid.y), 14f);
+                    for (int f = 0; f < 20; f++) yield return null;
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name));
+                    yield return new WaitForEndOfFrame(); yield return null;
+                }
+                rig.Yaw = 0f;
+            }
+            if (hud != null && gateId != 0)
+            {
+                hud.Select(gateId);
+                yield return new WaitForSeconds(1.5f);
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-his-gate-card.png"));
+                yield return new WaitForEndOfFrame(); yield return null;
+                hud.Select(0);
+            }
+            Check("his gate found", gateId != 0, gateId != 0 ? $"gate piece {gateId}" : "no gate piece within 6 m of (19.5, -37)");
+        }
+
+        // 18 Nov (design: a gate drawn as one gate across all its tiles, in the material of its level): each wall kind in its own row,
+        // a gate laid into it 1, 2 and 4 tiles wide, then upgraded to the row's gate level; every piece's kind logged and each row pictured.
+        IEnumerator GateLevelsScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/gatelevels" : "../../../../Logs/gatelevels");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugSetCoreLevel { level = 3 }, "level 3");
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            foreach (var it in new[] { "wood", "plank", "block", "iron" }) Send(new DebugGive { item = it, count = 3000 }, it);
+            yield return new WaitForSeconds(0.5f);
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            var rows = new[] { ("palisade", "gate"), ("plank", "gate_plank"), ("stone", "gate_stone"), ("reinforced", "gate_reinforced") };
+            var widths = new[] { 1, 2, 4 };
+            float RowY(int r) => hy + new[] { 8f, -8f, 18f, -18f }[r];   // the flat arena's south edge refused a row at -38 (23:24 run)
+            for (int r = 0; r < rows.Length; r++)
+            {
+                float y = RowY(r);
+                string why = null;
+                ui.Send(new PlaceWall { kind = rows[r].Item1, from = new Vector2(hx - 22f, y), to = new Vector2(hx + 22f, y) }, a => why = a.ok ? "ok" : a.reason);
+                yield return WaitFor(() => why != null, 5f);
+                Debug.Log($"parade {scene}: {rows[r].Item1} wall row at y {y}: {why}");
+            }
+            yield return new WaitForSeconds(3f);
+            for (int r = 0; r < rows.Length; r++)
+                for (int k = 0; k < widths.Length; k++)
+                {
+                    float y = RowY(r), cx = hx - 14f + 14f * k;
+                    string why = null;
+                    ui.Send(new PlaceWall { kind = "gate", from = new Vector2(cx, y), to = new Vector2(cx + widths[k], y) }, a => why = a.ok ? "ok" : a.reason);
+                    yield return WaitFor(() => why != null, 5f);
+                    Debug.Log($"parade {scene}: gate {widths[k]} wide into the {rows[r].Item1} row: {why}");
+                }
+            yield return new WaitForSeconds(4f);
+            for (int round = 0; round < 3; round++)
+            {
+                int sent = 0;
+                for (int r = 0; r < rows.Length; r++)
+                    foreach (var w in ui.State.walls)
+                        if (WallRenderer.IsGate(w.kind) && w.kind != rows[r].Item2 && Mathf.Abs(w.from.y - RowY(r)) < 0.1f && Mathf.Abs(w.to.y - RowY(r)) < 0.1f)
+                        { ui.Send(new UpgradeBuilding { id = w.id }, _ => { }); sent++; }
+                Debug.Log($"parade {scene}: upgrade round {round + 1}: {sent} gate pieces upgraded");
+                if (sent == 0) break;
+                yield return new WaitForSeconds(4f);
+            }
+            int wrong = 0;
+            for (int r = 0; r < rows.Length; r++)
+            {
+                float y = RowY(r);
+                var kinds = new SortedDictionary<string, int>();
+                foreach (var w in ui.State.walls)
+                    if (Mathf.Abs(w.from.y - y) < 0.1f && Mathf.Abs(w.to.y - y) < 0.1f)
+                    { kinds.TryGetValue(w.kind, out var n); kinds[w.kind] = n + 1; if (WallRenderer.IsGate(w.kind) && w.kind != rows[r].Item2) wrong++; }
+                var line = new System.Text.StringBuilder();
+                foreach (var kv in kinds) line.Append($"{kv.Key} x{kv.Value} ");
+                Debug.Log($"parade {scene}: {rows[r].Item1} row pieces: {line}");
+                if (rig != null)
+                {
+                    CameraRig.NoInput = true; rig.Locked = false; rig.Yaw = 0f;
+                    for (int k = 0; k < widths.Length; k++)
+                    {
+                        float cx = hx - 14f + 14f * k + widths[k] * 0.5f;
+                        rig.Jump(WorldKit.ToWorld(cx, y), 12f);
+                        for (int f = 0; f < 20; f++) yield return null;
+                        ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{r + 1}-{rows[r].Item2}-{widths[k]}-wide.png"));
+                        yield return new WaitForEndOfFrame(); yield return null;
+                    }
+                }
+            }
+            // design: each gate level at night too (the iron doors must read as a gate in the dark).
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            yield return WaitFor(() => Cur != null && Cur.Phase.ToString().Contains("Night"), 5f);
+            runner.SetSpeed(0);   // with no waves the night ended before the pictures (23:24 run): held still
+            yield return new WaitForSeconds(2f);
+            Debug.Log($"parade {scene}: night pictures in phase {Cur.Phase}");
+            if (rig != null)
+                for (int r = 0; r < rows.Length; r++)
+                {
+                    float y = RowY(r), cx = hx + 14f + 2f;   // the 4 wide gate
+                    rig.Jump(WorldKit.ToWorld(cx, y), 12f);
+                    for (int f = 0; f < 20; f++) yield return null;
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{r + 1}-{rows[r].Item2}-4-wide-night.png"));
+                    yield return new WaitForEndOfFrame(); yield return null;
+                }
+            Check("each row's gates reach the row's gate level", wrong == 0, $"{wrong} gate pieces not at their row's level");
+        }
+
         IEnumerator EmberDrakeScene()
         {
             string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/emberdrake" : "../../../../Logs/emberdrake");
@@ -5067,8 +5211,10 @@ namespace Hollowtide.World
             Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
             Send(new DebugSetPhase { phase = "Night" }, "night");
             Send(new DebugBuildRadius { tiles = 60f }, "radius");
-            foreach (var it in new[] { "wood", "stone", "block" }) Send(new DebugGive { item = it, count = 900 }, it);
+            foreach (var it in new[] { "wood", "stone", "block", "plank" }) Send(new DebugGive { item = it, count = 900 }, it);
             Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugSetCoreLevel { level = 2 }, "level 2");   // the stone wall is locked_2 at level 1 (23:08 run)
+            yield return new WaitForSeconds(0.5f);
             float hx = Cur.HearthX, hy = Cur.HearthY;
             string wallWhy = null;
             ui.Send(new PlaceWall { kind = "stone", from = new Vector2(hx - 6f, hy + 10f), to = new Vector2(hx + 6f, hy + 10f) }, r => wallWhy = r.ok ? "ok" : r.reason);
@@ -5159,9 +5305,13 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(2f);
             yield return Shot("2-open.png");
             Send(new DebugSetPhase { phase = "Night" }, "night");
-            Spawn("runner", mid.x, mid.y - 8f, 12, 1f);
-            yield return new WaitForSeconds(10f);
-            float hp = 1f; foreach (var w in ui.State.walls) if (w.id == gate.id && w.maxHp > 0f) hp = w.hp / w.maxHp;
+            // 18 Nov (design: make the scene hurt it itself): golems at the gate until it is below 60 %, then gone.
+            Spawn("husk", mid.x, mid.y - 3f, 8, 1f);
+            float hp = 1f;
+            for (float t0 = Time.time; hp > 0.6f && Time.time - t0 < 30f; )
+            { foreach (var w in ui.State.walls) if (w.id == gate.id && w.maxHp > 0f) hp = w.hp / w.maxHp; yield return null; }
+            Send(new DebugKillAllEnemies(), "golems gone");
+            yield return new WaitForSeconds(1f);
             yield return Shot("3-hurt.png");
             // ui 5429675e, sim 0edd38ca: the most hurt building the runners left (the abbey's tower by the gate), selected: its card offers
             // Repair; R mends it.
@@ -5170,6 +5320,20 @@ namespace Hollowtide.World
                 Send(new DebugGive { item = "wood", count = 600 }, "wood");
                 Send(new DebugGive { item = "stone", count = 300 }, "stone");
                 yield return new WaitForSeconds(1f);
+                // No building hurt yet: golems beside the nearest one to the gate until it is below 80 %.
+                {
+                    UiBuilding near = null; float best = float.MaxValue;
+                    foreach (var b in ui.State.buildings) if (b.kind != "hearthfire" && b.maxHp > 0f && Vector2.Distance(b.pos, mid) < best) { best = Vector2.Distance(b.pos, mid); near = b; }
+                    if (near != null)
+                    {
+                        Spawn("husk", near.pos.x, near.pos.y - 3f, 6, 1f);
+                        float bh = 1f;
+                        for (float t0 = Time.time; bh > 0.8f && Time.time - t0 < 25f; )
+                        { foreach (var b in ui.State.buildings) if (b.id == near.id && b.maxHp > 0f) bh = b.hp / b.maxHp; yield return null; }
+                        Send(new DebugKillAllEnemies(), "golems gone");
+                        yield return new WaitForSeconds(1f);
+                    }
+                }
                 UiBuilding hurtB = null; float least = 0.99f;
                 foreach (var b in ui.State.buildings) if (b.kind != "hearthfire" && b.maxHp > 0f && b.hp / b.maxHp < least) { least = b.hp / b.maxHp; hurtB = b; }
                 float after = -1f;
@@ -5192,7 +5356,8 @@ namespace Hollowtide.World
                 Check("a hurt building's card offers Repair and R mends it", hurtB == null || after >= 0.99f,
                       hurtB == null ? "no building hurt by the runners (nothing to repair)" : $"{hurtB.kind} {hurtB.id} at {least:P0}, after R {after:P0}");
             }
-            Spawn("bone_archer", mid.x, mid.y - 22f, 2, 1f);
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            Spawn("fire_elemental", mid.x, mid.y - 3f, 2, 1f);   // ignites what it touches
             bool burning = false;
             for (float t0 = Time.time; !burning && Time.time - t0 < 30f; )
             {

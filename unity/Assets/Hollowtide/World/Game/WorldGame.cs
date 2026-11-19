@@ -1726,6 +1726,8 @@ namespace Hollowtide.World
                 bool open = !GatesShutForPicture && Close(s.HeroX, s.HeroY);
                 for (int i = 0; i < s.BeltItemCount && !open && !GatesShutForPicture; i++) open = Close(s.ItemX[i], s.ItemY[i]);
                 for (int i = 0; i < s.Units.High && !open && !GatesShutForPicture; i++) open = s.Units.Alive[i] && Close(s.Units.X[i], s.Units.Y[i]);
+                // 18 Nov (design: a gate never opens for monsters): a monster at the gate keeps it drawn shut, even with one of ours beside it.
+                for (int i = 0; i < s.Enemies.High && open; i++) if (s.Enemies.Alive[i] && Close(s.Enemies.X[i], s.Enemies.Y[i])) open = false;
                 gateLift.TryGetValue(bar, out float lift);
                 lift = Mathf.MoveTowards(lift, open ? 1f : 0f, dt * 3f);
                 gateLift[bar] = lift;

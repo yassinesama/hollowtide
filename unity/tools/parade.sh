@@ -43,6 +43,8 @@ map_of() {
     seasons) echo maps/abbey ;;
     riftwake) echo maps/abbey ;;
     oxcharge) echo maps/abbey ;;
+    gatelevels) echo maps/test-flat-arena ;;
+    hisgate) echo maps/abbey ;;
     southgate) echo maps/abbey ;;
     wavepanel) echo maps/abbey ;;
     emberdrake) echo maps/abbey ;;
@@ -84,13 +86,13 @@ for scene in $scenes; do
   # FULLTEST=1 (nobody at the Mac): the screen scene also goes fullscreen and back out (it covers the whole screen for seconds).
   [ "$scene" = screen ] && [ "${FULLTEST:-0}" = 1 ] && look+=(-fulltest)
   # closeshots (14 Nov): close pictures of a save, so a bigger window; PARADE_SAVE is the save copy it loads (never his own slot).
-  extra=(); { [ "$scene" = closeshots ] || [ "$scene" = lookshots ] || [ "$scene" = groupshake ]; } && { look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0); extra=(-savefile "${PARADE_SAVE:-}" -shotdir "${PARADE_SHOTDIR:-$ROOT/unity/Logs/$scene}"); }
+  extra=(); { [ "$scene" = closeshots ] || [ "$scene" = hisgate ] || [ "$scene" = lookshots ] || [ "$scene" = groupshake ]; } && { look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}); extra=(-savefile "${PARADE_SAVE:-}" -shotdir "${PARADE_SHOTDIR:-$ROOT/unity/Logs/$scene}"); }
   # perfswitches and perfquick (15 Nov): short measuring runs of a save in a window (the make targets run them fullscreen for real numbers).
-  { [ "$scene" = perfswitches ] || [ "$scene" = perfquick ] || [ "$scene" = saveplay ] || [ "$scene" = savenight6 ] || [ "$scene" = duskglow ]; } && { look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0); extra=(-savefile "${PARADE_SAVE:-}"); }
-  [ "$scene" = cast ] && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)
-  [ "$scene" = forms ] && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)
-  [ "$scene" = rampcheck ] && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)
-  [ "$scene" = baselooks ] && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)
+  { [ "$scene" = perfswitches ] || [ "$scene" = perfquick ] || [ "$scene" = saveplay ] || [ "$scene" = savenight6 ] || [ "$scene" = duskglow ]; } && { look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}); extra=(-savefile "${PARADE_SAVE:-}"); }
+  [ "$scene" = cast ] && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})
+  [ "$scene" = forms ] && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})
+  [ "$scene" = rampcheck ] && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})
+  [ "$scene" = baselooks ] && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})
   # replayloop (16 Nov): a copy of content/maps and a live/ beside it under unity/Logs, so the check writes its changed wave there, never in the repo.
   # abbeydecor (16 Nov): the same kind of copy, its abbey.json replaced by ABBEY_DECOR (unity/tools/abbey_decor.py's output).
   if [ "$scene" = abbeydecor ]; then
@@ -99,23 +101,23 @@ for scene in $scenes; do
     mkdir -p "$copy/content/maps"
     cp "$ROOT"/content/maps/*.json "$copy/content/maps/"
     [ -n "${ABBEY_DECOR:-}" ] && cp "$ABBEY_DECOR" "$copy/content/maps/abbey.json"
-    look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0); extra=(-repomaps "$copy/content/maps")
+    look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}); extra=(-repomaps "$copy/content/maps")
   fi
   if [ "$scene" = replayloop ]; then
     copy="$ROOT/unity/Logs/replayloop/repo"
     [ -d "$copy" ] && find "$copy" -delete
     mkdir -p "$copy/content/maps" "$copy/live"
     cp "$ROOT"/content/maps/*.json "$copy/content/maps/"
-    look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0); extra=(-repomaps "$copy/content/maps")
+    look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}); extra=(-repomaps "$copy/content/maps")
   fi
-  [ "$scene" = abbeyfirst ] && { look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0); extra=(-repomaps); }
+  [ "$scene" = abbeyfirst ] && { look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}); extra=(-repomaps); }
   # magestep (16 Nov): ui's bench run of the guided wood game, MAGE_RUN, replayed on screen (-replay sets its own map, seed and game).
-  [ "$scene" = magestep ] && { look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0); extra=(-replay "${MAGE_RUN:-$ROOT/unity/build/newcomer/guided-run-guided-wood-seed7.jsonl}"); }
-  [ "$scene" = selectmarks ] && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)
-  [ "$scene" = barshots ] && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)
-  { [ "$scene" = gates ] || [ "$scene" = firewall ] || [ "$scene" = towerlevels ] || [ "$scene" = uiscreens ] || [ "$scene" = baselevels ] || [ "$scene" = looks ] || [ "$scene" = seasons ] || [ "$scene" = riftwake ] || [ "$scene" = oxcharge ] || [ "$scene" = southgate ] || [ "$scene" = wavepanel ] || [ "$scene" = emberdrake ] || [ "$scene" = easyrift ] || [ "$scene" = baselevels ] || [ "$scene" = looks ] || [ "$scene" = seasons ] || [ "$scene" = easyrift ]; } && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)   # 18 Nov: at the default 640 x 480 their pictures came out black
-  [ "$scene" = walkbuild ] && look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0)
-  [ "$scene" = daywave ] && { look=(-screen-width 1600 -screen-height 900 -screen-fullscreen 0); extra=(-repomaps); }   # 16 Nov: the map's "day" rows as his start reads them   # his maps from the repo, as his own start reads them
+  [ "$scene" = magestep ] && { look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}); extra=(-replay "${MAGE_RUN:-$ROOT/unity/build/newcomer/guided-run-guided-wood-seed7.jsonl}"); }
+  [ "$scene" = selectmarks ] && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})
+  [ "$scene" = barshots ] && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})
+  { [ "$scene" = gates ] || [ "$scene" = firewall ] || [ "$scene" = towerlevels ] || [ "$scene" = uiscreens ] || [ "$scene" = baselevels ] || [ "$scene" = looks ] || [ "$scene" = seasons ] || [ "$scene" = riftwake ] || [ "$scene" = oxcharge ] || [ "$scene" = gatelevels ] || [ "$scene" = southgate ] || [ "$scene" = wavepanel ] || [ "$scene" = emberdrake ] || [ "$scene" = easyrift ] || [ "$scene" = baselevels ] || [ "$scene" = looks ] || [ "$scene" = seasons ] || [ "$scene" = easyrift ]; } && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})   # 18 Nov: at the default 640 x 480 their pictures came out black
+  [ "$scene" = walkbuild ] && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})
+  [ "$scene" = daywave ] && { look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}); extra=(-repomaps); }   # 16 Nov: the map's "day" rows as his start reads them   # his maps from the repo, as his own start reads them
   # PARADE_SWITCH (14 Nov): one more -switch for this run, so a picture can be taken with a pass off (crowdvat=0, ssao=0).
   [ -n "${PARADE_SWITCH:-}" ] && extra+=(-switch "$PARADE_SWITCH")
   open -g -n "$APP" --args "${look[@]}" -mute -ApplePersistenceIgnoreState YES -logFile "$log" -map "$map" -parade "$scene" ${extra[@]+"${extra[@]}"}
@@ -126,7 +128,7 @@ for scene in $scenes; do
     sleep 0.5
   done
   if [ -z "$pid" ]; then echo "parade $scene: the game did not start"; bad=1; continue; fi
-  limit=$LIMIT; { [ "$scene" = hero ] || [ "$scene" = units ] || [ "$scene" = replay ] || [ "$scene" = nightframe ] || [ "$scene" = record ] || [ "$scene" = beltlab ] || [ "$scene" = beltdrag ] || [ "$scene" = leaks ] || [ "$scene" = closeshots ] || [ "$scene" = perfswitches ] || [ "$scene" = perfquick ] || [ "$scene" = lookshots ] || [ "$scene" = saveplay ] || [ "$scene" = groupshake ] || [ "$scene" = duskglow ]; } && limit=300; [ "$scene" = abbeyfirst ] && limit=480; [ "$scene" = cast ] && limit=1200; [ "$scene" = replayloop ] && limit=720; [ "$scene" = baselooks ] && limit=300; [ "$scene" = abbeydecor ] && limit=200; [ "$scene" = forms ] && limit=200; [ "$scene" = rampcheck ] && limit=300; [ "$scene" = daywave ] && limit=600; [ "$scene" = magestep ] && limit=200; [ "$scene" = selectmarks ] && limit=300; [ "$scene" = barshots ] && limit=360; [ "$scene" = uiscreens ] && limit=240; [ "$scene" = walkbuild ] && limit=360; { [ "$scene" = leaks ] || [ "$scene" = savenight6 ]; } && limit=480; [ "$scene" = perfreplay ] && limit=1500   # the hero walks to a wood and a quarry on the big valley map
+  limit=$LIMIT; { [ "$scene" = hero ] || [ "$scene" = units ] || [ "$scene" = replay ] || [ "$scene" = nightframe ] || [ "$scene" = record ] || [ "$scene" = beltlab ] || [ "$scene" = beltdrag ] || [ "$scene" = leaks ] || [ "$scene" = closeshots ] || [ "$scene" = hisgate ] || [ "$scene" = perfswitches ] || [ "$scene" = perfquick ] || [ "$scene" = lookshots ] || [ "$scene" = saveplay ] || [ "$scene" = groupshake ] || [ "$scene" = duskglow ]; } && limit=300; [ "$scene" = abbeyfirst ] && limit=480; [ "$scene" = cast ] && limit=1200; [ "$scene" = replayloop ] && limit=720; [ "$scene" = baselooks ] && limit=300; [ "$scene" = abbeydecor ] && limit=200; [ "$scene" = forms ] && limit=200; [ "$scene" = rampcheck ] && limit=300; [ "$scene" = daywave ] && limit=600; [ "$scene" = magestep ] && limit=200; [ "$scene" = selectmarks ] && limit=300; [ "$scene" = barshots ] && limit=360; [ "$scene" = uiscreens ] && limit=240; [ "$scene" = walkbuild ] && limit=360; { [ "$scene" = leaks ] || [ "$scene" = savenight6 ]; } && limit=480; [ "$scene" = perfreplay ] && limit=1500   # the hero walks to a wood and a quarry on the big valley map
   ends=$((SECONDS + limit))
   while kill -0 "$pid" 2>/dev/null; do
     if [ "$SECONDS" -ge "$ends" ]; then kill "$pid"; echo "parade $scene: stopped after ${limit}s"; bad=1; break; fi

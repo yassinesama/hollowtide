@@ -10,9 +10,14 @@ namespace Hollowtide.World
         float fullMoon; bool bloodMoon;
         Transform moon; Material moonMat, haloMat;
         public float MoonShown => fullMoon;
+        const bool MoonDisc = false;
 
         void ShowMoon()
         {
+            // 19 Nov (Yassine: "what's that stupid moon top right following my camera?"): no disc on the screen; a full or blood moon is
+            // told by the light, the howl at dusk and ui's small icon by the night label.
+            if (moon != null && moon.gameObject.activeSelf) moon.gameObject.SetActive(false);
+            if (!MoonDisc) return;
             var cam = rig != null ? rig.Cam : null;
             if (cam == null) return;
             if (fullMoon <= 0.01f) { if (moon != null) moon.gameObject.SetActive(false); return; }

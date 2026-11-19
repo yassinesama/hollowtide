@@ -12,11 +12,12 @@ namespace Hollowtide.World
     // timings: hovers, dives (dropping toward what it bites), bites, back to flying. Glow parts lit blue.
     public sealed partial class WorldGame
     {
-        sealed class FlyerSpec { public string Kind; public float Height, Beat, Drop, Hover, Dive, Bite, Back; }
+        sealed class FlyerSpec { public string Kind; public float Height, Beat, Drop, Hover, Dive, Bite, Back, Scale = 1f; }
         static readonly FlyerSpec[] FlyerSpecs =
         {
-            new FlyerSpec { Kind = "bone_drakeling", Height = 3f, Beat = 0.9f, Drop = 1.6f, Hover = 0.3f, Dive = 0.35f, Bite = 0.12f, Back = 0.3f },
-            new FlyerSpec { Kind = "bat", Height = 2.2f, Beat = 0.42f, Drop = 1.2f, Hover = 0.25f, Dive = 0.3f, Bite = 0.1f, Back = 0.25f },
+            // 19 Nov (the dragon to 3 m, design: the drakeling stays the small one, the bat below it): 3.3 m to 1.8 m, 2.4 m wide to 1.5 m.
+            new FlyerSpec { Kind = "bone_drakeling", Height = 2.6f, Beat = 0.9f, Drop = 1.2f, Hover = 0.3f, Dive = 0.35f, Bite = 0.12f, Back = 0.3f, Scale = 0.55f },
+            new FlyerSpec { Kind = "bat", Height = 2.2f, Beat = 0.42f, Drop = 1.0f, Hover = 0.25f, Dive = 0.3f, Bite = 0.1f, Back = 0.25f, Scale = 0.62f },
         };
         sealed class FlyerKind { public FlyerSpec Spec; public int Kind; public PosedLook Look; public string[] Fly; public Material Body, Glow; public readonly Dictionary<int, Drake> Drawn = new Dictionary<int, Drake>(); }
         sealed class Drake { public PosedLook.Body Body; public float Phase, AttackAt = -1f; public bool Seen; }
@@ -75,7 +76,7 @@ namespace Hollowtide.World
                 for (int s = 0; s < en.High; s++)
                 {
                     if (!en.Alive[s] || en.Kind[s] != f.Kind) continue;
-                    if (!f.Drawn.TryGetValue(s, out var d)) { d = new Drake { Body = f.Look.Make(transform, f.Body, f.Glow), Phase = (s * 0.37f) % 1f }; f.Drawn[s] = d; }
+                    if (!f.Drawn.TryGetValue(s, out var d)) { d = new Drake { Body = f.Look.Make(transform, f.Body, f.Glow), Phase = (s * 0.37f) % 1f }; d.Body.Root.transform.localScale = Vector3.one * sp.Scale; f.Drawn[s] = d; }
                     d.Seen = true;
                     float x = en.X[s], y = en.Y[s];
                     if (prev != null && s < prev.Enemies.High && prev.Enemies.Alive[s]) { x = Mathf.Lerp(prev.Enemies.X[s], x, alpha); y = Mathf.Lerp(prev.Enemies.Y[s], y, alpha); }

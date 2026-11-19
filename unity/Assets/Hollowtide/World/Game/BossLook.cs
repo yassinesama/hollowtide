@@ -53,6 +53,7 @@ namespace Hollowtide.World
         // 15 Nov, the abbey: kinds drawn with another boss's file, scaled to content's size against that file's
         // (ember_drake 2.4 against bone_dragon 4) and tinted ember red with an orange glow in place of the blue.
         public static string BorrowedFile(string kind) => Borrowed.TryGetValue(kind, out var b) ? b.file : null;   // the encyclopedia portrait
+        static readonly Dictionary<string, float> OwnScale = new Dictionary<string, float> { ["bone_dragon"] = 0.375f };
         static readonly Dictionary<string, (string file, float scale, Color tint, Color glow)> Borrowed = new Dictionary<string, (string, float, Color, Color)>
         {
             ["ember_drake"] = ("bone_dragon", 2.4f / 4f, new Color(1f, 0.42f, 0.28f, 1f), new Color(1.6f, 0.6f, 0.15f, 1f)),
@@ -533,6 +534,9 @@ namespace Hollowtide.World
             b.Go.name = file;
             b.KindName = file;
             Color? ownGlow = null;
+            // 19 Nov (Yassine: "the dragon is too big, make it 2, 3x smaller"): drawn at its own scale (8 m long to 3 m); the flame's mouth,
+            // the stride, the click box and the flight follow b.Scale.
+            if (OwnScale.TryGetValue(file, out var ownScale)) b.Scale = ownScale;
             if (borrowedBy.TryGetValue(kind, out var kn) && Borrowed.TryGetValue(kn, out var bw))
             {
                 b.KindName = kn; b.Go.name = kn;

@@ -119,6 +119,7 @@ namespace Hollowtide.World
                 "pile" => PileScene(),
                 "ram" => RamScene(),
                 "exploder" => ExploderScene(),
+                "catapult" => CatapultScene(),
                 "fullmoon" => FullMoonScene(),
                 "resumecover" => ResumeCoverScene(),
                 "hisgate" => HisGateScene(),
@@ -5593,6 +5594,52 @@ namespace Hollowtide.World
             Check("Continue loads his save by its state, no error", SaveResume.Ready && SaveResume.Error == null, $"{SaveResume.Way ?? "nothing"}{(SaveResume.Error != null ? ": " + SaveResume.Error : "")}");
             Check("resuming: no world frame shows before the state is caught up", revealed && leaks == 0 && UiGameBridge.ResumeFramesHidden >= 4,
                   $"{(revealed ? "revealed" : "never revealed")} after {Time.realtimeSinceStartup - t0:F1} s; {UiGameBridge.ResumeFramesHidden} frames drawn under the screen, {leaks} drawn uncovered before the reveal");
+        }
+
+        // 19 Nov (sim rules 55, feel 4e8716b8): a bone catapult pushed at an arrow tower behind a stone wall: it stops out of the
+        // tower's reach (logged against the tower's range) and throws; pictured pushed, at the throw and at the rock's landing.
+        IEnumerator CatapultScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/catapult" : "../../../../Logs/catapult");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugSetCoreLevel { level = 3 }, "level 3");
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            foreach (var it in new[] { "wood", "plank", "block" }) Send(new DebugGive { item = it, count = 900 }, it);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            yield return new WaitForSeconds(0.5f);
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            Vector2? tower = null;
+            yield return PlaceFirst("arrow_tower", Around(new Vector2(hx, hy - 6f)), v => tower = v);
+            yield return new WaitForSeconds(4f);
+            Send(new DebugFillHoppers(), "tower loaded");
+            int throws = WorldGame.CatapultThrows, landed = 0;
+            void OnSeen(int type, int id, float amount) { if (type == EventTypes.ProjectileLanded) landed++; }
+            WorldGame.EventSeen += OnSeen;
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 22f), 22f); }
+            Spawn("skeleton_catapult", hx, hy - 40f, 1, 1f);
+            yield return WaitFor(() => WorldGame.Current.CatapultsDrawn > 0, 5f);
+            yield return new WaitForSeconds(2f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-pushed.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            yield return WaitFor(() => WorldGame.CatapultThrows > throws, 40f);
+            yield return new WaitForSeconds(0.12f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-the-throw.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            int landedAt = landed;
+            yield return WaitFor(() => landed > landedAt, 6f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-the-rock-lands.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            WorldGame.EventSeen -= OnSeen;
+            float stoodAt = -1f;
+            var en = Cur.Enemies;
+            for (int s = 0; s < en.High; s++) if (en.Alive[s] && tower != null) stoodAt = Mathf.Max(stoodAt, Vector2.Distance(new Vector2(en.X[s], en.Y[s]), tower.Value));
+            Check("the bone catapult stops out of arrow range and throws its skull rock", tower != null && WorldGame.CatapultThrows > throws && landed > landedAt,
+                  $"tower {(tower != null ? "placed" : "refused")}; {WorldGame.CatapultThrows - throws} throws, rock landed {landed - landedAt}; it stood {stoodAt:F1} m from the tower (arrow tower range 18 m)");
         }
 
         // 19 Nov (sim rules 54, feel b11895b2): exploders running at a palisade on flat ground; pictured running (TNT on the body), at

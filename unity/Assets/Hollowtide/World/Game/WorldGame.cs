@@ -318,7 +318,7 @@ namespace Hollowtide.World
                 case 25: crowd.Show(prev, cur, a, view2); break;
                 case 26: if (bossLook != null) { bossLook.WallsFrom = cur; bossLook.WallNames = runner.Sim.WallNames; }   // the flame crash on stone (rules 35)
                     bossLook?.Show(prev, cur, a); break;
-                case 27: creatures?.Show(prev, cur, a); ShowRams(prev, cur, a); ShowExploders(prev, cur, a); break;
+                case 27: creatures?.Show(prev, cur, a); ShowRams(prev, cur, a); ShowExploders(prev, cur, a); ShowCatapults(prev, cur, a); break;
                 case 28: units.Show(prev, cur, a); break;
                 case 29: shots.Show(cur, a, view2); break;
                 case 30: bars.Show(prev, cur, a, view2, rig.Cam); break;
@@ -2024,20 +2024,20 @@ namespace Hollowtide.World
             {
                 "arrow" => new Color(0.85f, 0.7f, 0.45f), "ironArrow" => new Color(0.55f, 0.6f, 0.7f), "stoneArrow" => new Color(0.6f, 0.6f, 0.62f), "fireArrow" => new Color(1f, 0.45f, 0.1f),
                 "flame" => new Color(1f, 0.5f, 0.1f), "frost" => new Color(0.6f, 0.9f, 1f), "arc" => new Color(1f, 0.95f, 0.4f),
-                "holyPulse" => new Color(1f, 1f, 0.8f), "rock" => new Color(0.55f, 0.53f, 0.5f), "firePot" => new Color(0.8f, 0.2f, 0.1f),
+                "holyPulse" => new Color(1f, 1f, 0.8f), "rock" => new Color(0.55f, 0.53f, 0.5f), "skullRock" => new Color(0.9f, 0.87f, 0.78f), "firePot" => new Color(0.8f, 0.2f, 0.1f),
                 "icePot" => new Color(0.2f, 0.6f, 0.75f), _ => Color.white,
             };
             // Trails and lights for the hot, cold and heavy shots; plain arrows fly clean.
             bool hot = name == "flame" || name == "fireArrow" || name == "firePot";
             bool cold = name == "frost" || name == "icePot";
-            var trail = hot || cold || name == "rock" ? WorldKit.Flat(new Color(c.r, c.g, c.b, 0.55f)) : null;
+            var trail = hot || cold || (name == "rock" || name == "skullRock") ? WorldKit.Flat(new Color(c.r, c.g, c.b, 0.55f)) : null;
             var light = hot ? new Color(1f, 0.55f, 0.2f, 1f) : cold ? new Color(0.5f, 0.8f, 1f, 1f) : name == "arc" || name == "holyPulse" ? new Color(1f, 0.95f, 0.6f, 1f) : new Color(0, 0, 0, 0);
             // How high it arcs: arrows a little, pots and rocks a lot, bolts of flame and frost almost flat.
-            float arc = name == "rock" ? 5f : name.Contains("Pot") ? 4f : name.Contains("rrow") ? 2.5f : 0.6f;
+            float arc = (name == "rock" || name == "skullRock") ? 5f : name.Contains("Pot") ? 4f : name.Contains("rrow") ? 2.5f : 0.6f;
             // 18 Nov (feel 46e8e0b2): a projectile with a model file of its own name (Art/Feel/missiles: arrow, stoneArrow, ironArrow,
             // bolt, stoneBolt, ironBolt) is drawn from it, tip at its origin, flying point first. Volleys draw their own twelve arrows.
             // feel 2beeebdc: the catapult's rock from its own file, tumbling, keeping its high throw and its dust trail.
-            if (name == "rock" && ModelShot("rock", 14f, arc) is ProjectileRenderer.Look rk) { rk.ArcOfThrow = 0.25f; rk.Trail = trail; rk.Spin = 1.3f; return rk; }
+            if ((name == "rock" || name == "skullRock") && ModelShot("rock", 14f, arc) is ProjectileRenderer.Look rk) { rk.ArcOfThrow = 0.25f; rk.Trail = trail; rk.Spin = 1.3f; return rk; }
             if (!name.Contains("olley") && name != "fireArrow" && name != "rock" && ModelShot(name, name.Contains("olt") ? 30f : 18f, name.Contains("olt") ? 1f : arc) is ProjectileRenderer.Look own) return own;
             if (name.Contains("rrow") && arrow != null)
                 return new ProjectileRenderer.Look { Mesh = arrow, Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * 1.4f, Turn = Quaternion.Euler(90, 0, 0), Speed = 18f, Arc = arc, Trail = name == "fireArrow" ? null : trail, Light = light, Fireball = name == "fireArrow" ? 0.35f : 0f };
@@ -2052,15 +2052,15 @@ namespace Hollowtide.World
                 if (mf != null && mr != null && mr.sharedMaterial != null)
                     return new ProjectileRenderer.Look { Mesh = mf.sharedMesh, Material = new Material(mr.sharedMaterial) { name = "ballista bolt", enableInstancing = true }, Scale = mf.transform.lossyScale, Turn = mf.transform.rotation, Speed = 30f, Arc = 1f };
             }
-            float size = name == "rock" ? 0.6f : name.Contains("Pot") ? 0.5f : 0.35f;   // the rock 0.6 m across (design, 9 Nov)
+            float size = (name == "rock" || name == "skullRock") ? 0.6f : name.Contains("Pot") ? 0.5f : 0.35f;   // the rock 0.6 m across (design, 9 Nov)
             // The fire pot is the fireball picture (0.7 m) in place of a ball; the flame shot is drawn as
             // a cone from the tower (FlameCone), so its own ball is hidden.
             if (name == "firePot") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Light = light, Fireball = 0.7f, Hidden = true };
             if (name.Contains("olley")) return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Hidden = true };   // twelve arrows of its own (WorldGame.Volley)
             if (name == "arc") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Hidden = true };   // drawn as a bolt on landing
             if (name == "flame") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Light = light, Hidden = true };
-            if (!(name == "rock" || name.Contains("Pot") || name == "frost" || name == "holyPulse")) StandIns.Add("projectile " + name + " (a plain ball)");
-            return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f, c * 0.6f), Scale = Vector3.one * size, Speed = 14f, Arc = arc, Trail = trail, Light = light, ArcOfThrow = name == "rock" ? 0.25f : 0f };
+            if (!((name == "rock" || name == "skullRock") || name.Contains("Pot") || name == "frost" || name == "holyPulse")) StandIns.Add("projectile " + name + " (a plain ball)");
+            return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f, c * 0.6f), Scale = Vector3.one * size, Speed = 14f, Arc = arc, Trail = trail, Light = light, ArcOfThrow = (name == "rock" || name == "skullRock") ? 0.25f : 0f };
         }
 
         static ProjectileRenderer.Look ModelShot(string file, float speed, float arc)

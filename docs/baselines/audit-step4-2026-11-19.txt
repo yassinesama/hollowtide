@@ -1,0 +1,24 @@
+20:51:42 mac smoke: pool: quick passed
+20:51:42 mac smoke:   quick: parade quick: 8 checks, 0 failed
+20:51:42 mac smoke: quick passed in 10 s
+parade rockcells every sim rock cell has drawn rock over it, and no drawn rock stands on walkable cells: ok 0 sim rock cells look open, 0 walkable cells look like rock (both 6308); areas listed in the log
+parade rockcells no exceptions: ok 0 exceptions or draw steps that threw
+parade rockcells: 6 s
+parade window keys: ok, the player's window size is unchanged
+parade range starts: abbey from launch and the Range from its pick under 5 s each, no frame over 500 ms, the loading state shown: FAIL abbey launch to playable 2.40 s (world build 1697 ms); Range pick to playable 4.14 s 
+parade range radius: refused, bad_shape
+parade range every posed body drawn is its own live monster (no giant over an archer): ok 0 posed bodies on a slot of another kind or gone; 245 posed bodies drawn, 245 posed kind monsters alive
+parade range the Range loads bare: lanes known to ui, no mountain or rock drawn: ok 63 lanes, ui 63, bare True, rock renderers 0
+parade range every lane spawns and its monsters leave at the east end: ok 822 spawned for 63 lanes, 308 left
+parade range a tower on the first strip shoots and is counted, and the lane totals move: ok tower (-100.50, 610.50), damage 129672, kills 400, lanes' damage 129672
+parade range the ammo picker changes what the tower fires: ok before iron_arrow, set stone_arrow: ok, after stone_arrow
+parade range endless ammo on the Range: ok endlessAmmo True
+parade range every lane walking: frames hold (average under 40 ms at the test's 30 a second cap): ok average 33.6 ms, worst 82.5 ms, 495 walking; 1-first-strip-and-lane.png
+parade range no exceptions: ok 0 exceptions or draw steps that threw
+parade range: 56 s
+parade window keys: ok, the player's window size is unchanged
+parade enemykinds every enemy kind: clickable, bar over its head, circle at its feet, over the rock in flight, a body where it fell: FAIL 20 kinds; skull_colossus: feet -0.6 m off the ground (circle)
+parade enemykinds every left body is gone at dawn: ok 0 still lying 2.5 s after dawn
+parade enemykinds no exceptions: ok 0 exceptions or draw steps that threw
+parade enemykinds: 81 s
+parade window keys: ok, the player's window size is unchanged

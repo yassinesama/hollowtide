@@ -5889,6 +5889,8 @@ namespace Hollowtide.World
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-runner-leaves-the-cup.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return new WaitForSeconds(flight * 0.3f);
+            { var ce = Cur.Enemies; int ls = WorldGame.LastThrownSlot;
+              Debug.Log($"parade catapultthrow: mid flight, slot {ls} alive {(ls >= 0 && ls < ce.High && ce.Alive[ls])} at ({(ls >= 0 && ls < ce.High ? ce.X[ls] - hx : 0):0.0}, {(ls >= 0 && ls < ce.High ? ce.Y[ls] - hy : 0):0.0}) from the fire; arc drawn on {WorldGame.ThrowShapeCalls} frames"); }
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-runner-mid-tumble.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return WaitFor(() => WorldGame.RunnersLanded > landed0, 6f);

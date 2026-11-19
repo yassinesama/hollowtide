@@ -95,7 +95,8 @@ namespace Hollowtide.World
         // a third of the distance high) tumbling head over heels; ThrownLanded (81) ends it with dust, a small shake and a short tumble.
         sealed class Throw { public float At, Secs, High; public float LandedAt = -1f; }
         readonly Dictionary<int, Throw> thrown = new Dictionary<int, Throw>();
-        public static int RunnersThrown, RunnersLanded;   // checks
+        public static int RunnersThrown, RunnersLanded, ThrowShapeCalls;   // checks; ThrowShapeCalls: frames a flying runner was drawn on its arc
+        public static int LastThrownSlot = -1;
         void ThrowEvent(RenderSnapshot cur, WorldEvent e)
         {
             if (e.Type == 80 && SimIds.IsEnemy(e.Other))
@@ -104,7 +105,7 @@ namespace Hollowtide.World
                 float dist = 10f;
                 if (s >= 0 && s < cur.Enemies.High) dist = Vector2.Distance(new Vector2(cur.Enemies.X[s], cur.Enemies.Y[s]), new Vector2(e.X, e.Y));
                 thrown[s] = new Throw { At = Time.time, Secs = Mathf.Max(0.3f, e.Amount), High = Mathf.Clamp(dist * 0.33f, 2f, 9f) };
-                RunnersThrown++;
+                RunnersThrown++; LastThrownSlot = s;
                 CrowdRenderer.PileShape = PileShapeAt;
             }
             else if (e.Type == 81 && SimIds.IsEnemy(e.Id))
@@ -127,6 +128,7 @@ namespace Hollowtide.World
                 if (th.LandedAt < 0f)
                 {
                     float u = Mathf.Clamp01((Time.time - th.At) / th.Secs);
+                    ThrowShapeCalls++;
                     // Leaves from the cup (2.5 m up at the throw, feel's catapult points) and comes down to the ground on the arc.
                     offset = new Vector3(0f, 2.5f * (1f - u) + th.High * 4f * u * (1f - u), 0f);
                     tilt = Quaternion.Euler(u * 720f, 0f, 25f * Mathf.Sin(u * 20f));   // tumbling head over heels, limbs flailing

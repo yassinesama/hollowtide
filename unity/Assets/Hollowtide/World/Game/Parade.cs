@@ -5774,9 +5774,24 @@ namespace Hollowtide.World
             SoundPlayer.RowsAsked.Clear();
             if (rig != null) { rig.Locked = false; rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(hx, wy - 8f), 26f); }
             // Inside the arena (batch 24: 34 m south was "blocked", off the map): 27 m south, 19 m from the wall.
+            // A tower inside the wall for it to shoot at (it targets towers, not walls).
+            Vector2? tower = null;
+            yield return PlaceFirst("arrow_tower", Around(new Vector2(hx, hy - 4f)), v => tower = v);
+            Send(new DebugFillHoppers(), "tower loaded");
+            int skulls0 = WorldGame.CatapultThrows;
             Spawn("skeleton_catapult", hx, hy - 27f, 1, 1f);
-            Spawn("runner", hx + 2f, hy - 28f, 6, 1f);
-            yield return WaitFor(() => WorldGame.RunnersThrown > thrown0, 50f);
+            // Sim (rules 68, until runners follow their catapult): a runner is loaded only if it is within 3 tiles when the catapult
+            // shoots, and runners outrun it. So, as ThrownRunnerTests does: once it stands and shoots, a runner beside it every 3 s.
+            yield return WaitFor(() => WorldGame.CatapultThrows > skulls0, 60f);
+            int cs = -1; { var en = Cur.Enemies; int ck = IndexOfName(runner.Sim.EnemyNames, "skeleton_catapult"); for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Kind[i] == ck) cs = i; }
+            for (int n = 0; n < 6 && cs >= 0 && WorldGame.RunnersThrown - thrown0 < 2; n++)
+            {
+                var en = Cur.Enemies;
+                if (!en.Alive[cs]) break;
+                Spawn("runner", en.X[cs] + 1f, en.Y[cs] - 0.5f, 1, 1f);
+                yield return new WaitForSeconds(3f);
+            }
+            yield return WaitFor(() => WorldGame.RunnersThrown > thrown0, 20f);
             yield return new WaitForSeconds(0.5f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-runner-in-the-air.png"));
             yield return new WaitForEndOfFrame(); yield return null;

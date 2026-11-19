@@ -2296,7 +2296,7 @@ namespace Hollowtide.UI.Test
                     var tutWrong = new System.Text.StringBuilder();
                     Guided("Build a lumber camp on the marked trees.", null, "bar:lumber_camp", "place:lumber_camp");
                     tut.helperKind = "arrowToPlace"; tut.hasSpot = true; tut.spot = camp.pos + new Vector2(6, 2); tut.stalled = false;
-                    yield return Frames(4);
+                    yield return new WaitForSecondsRealtime(3.5f);   // the mission's big words dock into the quest log first
                     yield return Shot(dir, "ui-22z1-arrow-to-place.png");
                     var reachRow = ui.Catalog.rows.Find(r => r.isTower && r.range > 0f) ?? ui.Catalog.Row("ballista_mast");
                     float rangeWas = reachRow.range;
@@ -2307,11 +2307,12 @@ namespace Hollowtide.UI.Test
                     for (int i = -12; i <= 12; i++) game.RoadCellList.Add(new Vector2(i * PlacementTool.Tile, 28f));
                     ui.PickTool(reachRow.kind);
                     Mouse(new Vector2(2, 20));
-                    yield return Frames(4);
+                    yield return new WaitForSecondsRealtime(3.5f);
                     Debug.Log("ui shot: cover road, " + ui.Placement.RoadCovered + " cells, cursor '" + ui.Placement.CursorText + "'");
                     yield return Shot(dir, "ui-22z2-cover-road.png");
                     tut.why = "too_far_from_road";
                     yield return Frames(3);
+                    Debug.Log("ui shot: too far words in the quest log: " + ui.QuestLogWords);
                     yield return Shot(dir, "ui-22z3-too-far-from-road.png");
                     tut.why = "";
                     if (ui.Placement.RoadCovered <= 0) tutWrong.Append("ui-22z2 cover road: the tower in hand lit " + ui.Placement.RoadCovered + " road cells\n");

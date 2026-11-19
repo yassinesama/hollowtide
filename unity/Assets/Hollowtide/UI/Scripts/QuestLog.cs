@@ -21,6 +21,7 @@ namespace Hollowtide.UI
         readonly Text buttonText;
         public System.Action<string> OnStepButton, OnNextGame;
         public System.Func<string, string> WhyWords;   // a reason code in plain words (the catalog's)
+        public string Words => log != null && log.gameObject.activeInHierarchy ? title.text + ": " + sentence.text : "";   // shots
         public System.Action OnRealGame;
         string stepButton = "", nextGameId;
         bool realGame;

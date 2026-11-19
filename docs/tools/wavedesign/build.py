@@ -64,8 +64,9 @@ def feed_words(b, f):
 def defs():
     """Everything that can hurt an enemy, read from content at every build: one row per tower and ammo (buildings.json
     feeds, names from items.json), the traps, the units (units.json) and the hero's bow and sword (hero.json).
-    Row: id, name, icon, ammo icon, damage kind, damage, shots a second, hits (g ground, a air), level, ring, words.
-    A volley's shots a second counts every arrow of the volley."""
+    Row: id, name, icon, ammo icon, damage kind, damage, shots a second, hits (g ground, a air), level, ring, words,
+    counter (content's "vs" by monster class and its "counter" sentence, 19 Nov). A volley's shots a second counts every
+    arrow of the volley. A tower's ammo may carry its own "vs": its classes replace the tower's."""
     buildings, items, units, hero = read("buildings.json"), read("items.json"), read("units.json"), read("hero.json")
     out = []
     for k, b in buildings.items():
@@ -78,21 +79,23 @@ def defs():
                 out.append(("%s+%s" % (k, item), "%s, %s" % (b["displayName"], it.get("plural", item)), "Buildings/" + k,
                             it.get("icon", "Items/" + item), f["damageKind"], f["damage"],
                             f["shotsPerSecond"] * b.get("volleyArrows", 1), hits,
-                            max(b.get("level", 1), it.get("level", 1)), max(b.get("ring", 0), it.get("ring", 0)), feed_words(b, f)))
+                            max(b.get("level", 1), it.get("level", 1)), max(b.get("ring", 0), it.get("ring", 0)), feed_words(b, f),
+                            {"vs": dict(b.get("vs", {}), **f.get("vs", {})), "counter": b.get("counter", "")}))
         elif b.get("kind") == "trap":
             out.append(("trap:" + k, b["displayName"], "Buildings/" + k, None, b["damageKind"], b["damage"], 0, "g",
-                        b.get("level", 1), b.get("ring", 0), b.get("what", "")))
+                        b.get("level", 1), b.get("ring", 0), b.get("what", ""), {"vs": b.get("vs", {}), "counter": b.get("counter", "")}))
     barracks = buildings.get("barracks", {})
     for k, u in units.items():
         w = ["range %s m" % m(u["range"])] + (["blocks the road"] if u.get("blocks") else []) + ["made at the barracks"]
         out.append((k, u["displayName"], "Units/" + k, None, u["damageKind"], u["damage"], u["attacksPerSecond"],
-                    "g" + ("a" if u.get("hitsAir") else ""), barracks.get("level", 1), max(u.get("ring", 0), barracks.get("ring", 0)), ", ".join(w)))
+                    "g" + ("a" if u.get("hitsAir") else ""), barracks.get("level", 1), max(u.get("ring", 0), barracks.get("ring", 0)), ", ".join(w),
+                    {"vs": u.get("vs", {}), "counter": u.get("counter", "")}))
     if hero:
         out.append(("hero_bow", "Hero's bow", "Tech/hunters_bow", None, hero["bowDamageKind"], hero["bowDamage"],
-                    hero["bowShotsPerSecond"], "ga", 1, 0, "range %s m" % m(hero["bowRange"])))
+                    hero["bowShotsPerSecond"], "ga", 1, 0, "range %s m" % m(hero["bowRange"]), {"vs": hero.get("vs", {}), "counter": hero.get("counter", "")}))
         out.append(("hero_sword", "Hero's sword", "SWORD", None, hero["swordDamageKind"], hero["swordDamage"],
                     hero["swordHitsPerSecond"], "g", 1, 0, "a %s degree swing, range %s m, holds the enemy %s s"
-                    % (m(hero["swordArcDegrees"]), m(hero["swordRange"]), m(hero["swordStaggerSeconds"]))))
+                    % (m(hero["swordArcDegrees"]), m(hero["swordRange"]), m(hero["swordStaggerSeconds"])), {"vs": hero.get("vs", {}), "counter": hero.get("counter", "")}))
     return out
 
 
@@ -240,13 +243,16 @@ def enemy_card(key, e, boss, runner_hp=None):
         "weak": {KIND_WORD.get(k, k): v for k, v in e.get("weakTo", {}).items()},
         "resist": {KIND_WORD.get(k, k): v for k, v in e.get("resist", {}).items()},
         "special": special, "threat": threat(e, runner_hp),
+        "cls": e.get("class", ""), "colour": e.get("colour", ""), "specialName": e.get("specialName", ""),
+        "counter": e.get("counter", ""), "beats": e.get("beats", ""),
     }
 
 
 def def_rows():
     """The defence rows as the pages read them (wave designer, cast, ideas), built from content at every call."""
     return [{"id": d[0], "name": d[1], "icon": d[2], "ammo": d[3], "kind": KIND_WORD.get(d[4], d[4]), "dps": round(d[5] * d[6], 1),
-             "air": "a" in d[7], "ground": "g" in d[7], "level": d[8], "ring": d[9], "words": d[10]} for d in defs()]
+             "air": "a" in d[7], "ground": "g" in d[7], "level": d[8], "ring": d[9], "words": d[10],
+             "vs": d[11]["vs"], "counter": d[11]["counter"]} for d in defs()]
 
 
 def def_icons():

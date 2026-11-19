@@ -23,6 +23,50 @@ function dots(t) {
 }
 function cls(c) { return c.boss ? "boss" : c.shield ? "shield" : c.flies ? "fly" : ""; }
 
+// Counters (19 Nov, content dd8610cb): each monster has a class; each defence a "vs" table, class to damage multiplier.
+// Strong and weak are never typed in content: strong is a multiplier of 1.5 or more, weak 0.5 or less (content's rule).
+var STRONG = 1.5, WEAK = 0.5;
+function classChip(c) {
+  if (!c.cls) return "";
+  return '<span class="c" style="' + swatch(c.colour) + '">' + esc(c.cls) + "</span>";
+}
+// A class's own colour as a chip background, with dark or light text by how bright the colour is.
+function swatch(col) {
+  col = /^#[0-9a-fA-F]{6}$/.test(col || "") ? col : "#3a4252";
+  var n = parseInt(col.slice(1), 16), lum = 0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255);
+  return "background:" + col + ";color:" + (lum > 140 ? "#0b0e13" : "#f1f5f9") + ";font-weight:700";
+}
+function defsFor(klass, strong) {
+  return D.defs.filter(function (d) { var v = (d.vs || {})[klass]; return v != null && (strong ? v >= STRONG : v <= WEAK); });
+}
+function defPick(d, klass) {
+  return '<div class="pick go" data-go="def:' + d.id + '">' + defPic(d) + esc(d.name) + '<br><span class="tag calc">x' + d.vs[klass] + "</span></div>";
+}
+function enemiesOf(klass) { return D.cards.filter(function (c) { return c.cls === klass; }).map(function (c) { return c.key; }); }
+function counterLines(c) {
+  if (!c.cls) return "";
+  var h = "";
+  if (c.counter) h += '<div class="small" style="margin-top:6px"><b>Answer with:</b> ' + esc(c.counter) + "</div>";
+  if (c.beats) h += '<div class="small"><b>Beats:</b> ' + esc(c.beats) + "</div>";
+  var good = defsFor(c.cls, true), bad = defsFor(c.cls, false);
+  if (good.length) h += "<h4>Strong against it (" + esc(c.cls) + ")</h4><div class=\"picks\">" + good.map(function (d) { return defPick(d, c.cls); }).join("") + "</div>";
+  if (bad.length) h += "<h4>Weak against it</h4><div class=\"picks bad\">" + bad.map(function (d) { return defPick(d, c.cls); }).join("") + "</div>";
+  if (good.length || bad.length) h += '<div class="small">x1.5 means half again the damage on this class; x0.5 means half. From content\'s "vs" tables.</div>';
+  return h;
+}
+function vsLines(d) {
+  var vs = d.vs || {}, keys = Object.keys(vs), h = "";
+  if (d.counter) h += '<div class="small" style="margin-top:6px"><b>Use it for:</b> ' + esc(d.counter) + "</div>";
+  [[true, "Strong against", "picks"], [false, "Weak against", "picks bad"]].forEach(function (w) {
+    var ks = keys.filter(function (k) { return w[0] ? vs[k] >= STRONG : vs[k] <= WEAK; }).sort(function (a, b) { return w[0] ? vs[b] - vs[a] : vs[a] - vs[b]; });
+    ks.forEach(function (k) {
+      var col = (D.cards.filter(function (c) { return c.cls === k; })[0] || {}).colour;
+      h += "<h4>" + w[1] + ' <span class="c" style="' + swatch(col) + '">' + esc(k) + "</span> x" + vs[k] + '</h4><div class="' + w[2] + '">' + enemiesOf(k).map(enemyPick).join("") + "</div>";
+    });
+  });
+  return h;
+}
+
 function cardPop(c) {
   var m = D.measured[c.key] || {};
   var chips = '<span class="c">life ' + c.hp + '</span><span class="c">speed ' + c.speed + '</span><span class="c">hits ' + c.dmg + " x " + c.aps + " a second</span>";
@@ -41,9 +85,10 @@ function cardPop(c) {
   var worst = (m.worst || []).map(function (id) { var d = defOf(id), mf = (m.measuredFights || {})[id]; return '<div class="pick go" data-go="def:' + d.id + '">' + defPic(d) + esc(d.name) + (mf ? '<br><span class="tag ms">measured</span>' : "") + "</div>"; }).join("");
   var fights = Object.keys(m.measuredFights || {}).map(function (id) { var d = defOf(id); return '<div class="fight go" data-go="def:' + d.id + '">' + defPic(d) + "<div><b>" + esc(d.name) + "</b><br>" + esc(m.measuredFights[id].replace(/^measured: /, "")) + "</div></div>"; }).join("");
   var h = '<div class="top"><img src="' + ic("Enemies/" + c.key) + '" alt=""><div><b>' + esc(c.name) + "</b>" + dots(c.threat) + '<div class="small">about ' + c.threat + " runners of trouble (estimate)</div></div></div>";
-  h += '<div class="row">' + chips + "</div>";
+  h += '<div class="row">' + classChip(c) + (c.specialName ? '<span class="c y">' + esc(c.specialName) + "</span>" : "") + chips + "</div>";
   if (c.special.length) h += "<ul>" + c.special.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ul>";
   if (weak || imm || res) h += '<div class="row">' + weak + res + imm + "</div>";
+  h += counterLines(c);
   h += "<h4>Killed fastest by</h4>";
   h += best ? '<div class="picks">' + best + "</div>" : '<span class="tag nm">not measured</span>';
   if (how[0]) h += '<div class="small" style="margin-top:4px">' + how.map(esc).join("<br>") + "</div>";
@@ -69,6 +114,7 @@ function defSheet(d) {
   if (d.kind) h += '<div class="row"><span class="c">' + d.kind + '</span><span class="c">' + d.dps + ' damage a second</span><span class="c">' + (d.air && d.ground ? "ground and air" : d.air ? "air only" : "ground only") + '</span><span class="c">fire level ' + d.level + "</span>" + (off ? '<span class="c r">not on this map</span>' : "") + "</div>";
   if (d.words) h += '<div class="small" style="margin-top:6px">' + esc(d.words) + "</div>";
   if (d.kind) h += '<div class="small">Damage a second is from the rules file, one target, before weaknesses.</div>';
+  h += vsLines(d);
   h += "<h4>Among the fastest against</h4>" + (best.length ? '<div class="picks">' + best.map(enemyPick).join("") + "</div>" : '<span class="small">no enemy lists it</span>');
   if (none.length) h += '<h4>Does nothing to</h4><div class="picks bad">' + none.map(enemyPick).join("") + "</div>";
   h += '<div class="hint2">From content\'s counters: worked out from the numbers, some checked in measured fights. Open an enemy for the details.</div>';

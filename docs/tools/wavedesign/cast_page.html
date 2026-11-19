@@ -90,6 +90,8 @@ function tagsOf(p) {
       h += '<span class="t ' + m + '">in ' + (D.mapWord[m] || m) + (note ? ": " + esc(note) : s[m] === 0 ? " from the opening night" : " from night " + s[m]) + "</span>";
     });
   }
+  var c = !p.ours && CARD[p.kind];
+  if (c && c.cls) h = '<span class="t" style="' + swatch(c.colour) + '">' + esc(c.cls) + (c.specialName ? ", " + esc(c.specialName) : "") + "</span>" + h;
   p.warn.forEach(function (w) { h += '<span class="t warn">&#9888; ' + esc(w) + "</span>"; });
   if (!p.seen) h += '<span class="t wait">' + (D.worldSeen ? "not in the picture list" : "pictures not taken yet") + "</span>";
   return h;

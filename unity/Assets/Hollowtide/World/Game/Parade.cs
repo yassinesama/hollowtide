@@ -5963,7 +5963,8 @@ namespace Hollowtide.World
             foreach (var w in ui.State.walls) { float d = Vector2.Distance((w.from + w.to) * 0.5f, mid); if (d < best) { best = d; piece = w; } }
             int CountSouth() { int n = 0; var en = Cur.Enemies; for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Y[i] < -32.2f && en.Y[i] > -40f && en.X[i] > 14f && en.X[i] < 30f) n++; return n; }
             int CountNorth() { int n = 0; var en = Cur.Enemies; for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Y[i] > -31.5f && en.Y[i] < -24f && en.X[i] > 14f && en.X[i] < 30f) n++; return n; }
-            yield return new WaitForSeconds(1f);
+            // design: from state 7638 (before the piece broke at 8827), let the night run until runners are piled at that wall.
+            yield return WaitFor(() => CountSouth() >= 6, 120f);
             int south0 = CountSouth(), north0 = CountNorth();
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-the-pile-before.png"));
             yield return new WaitForEndOfFrame(); yield return null;
@@ -6029,9 +6030,11 @@ namespace Hollowtide.World
             Send(new DebugRevealAll { on = true }, "reveal");
             if (!(runner.Sim is RealSim rs) || rs.Sim == null) { Check("rock cells", false, "SETUP FAILED: no real sim"); yield break; }
             var grid = rs.Sim.World.Grid;
-            bool Rock(float x, float y) { byte t = grid.TerrainAt(new Hollowtide.Core.Vec2(x, y)); return t == 3 || t == 4; }
+            // Rock only (Mountain, 3): thick woods (Forest, 4) are drawn as trees, not rock, and are compared apart.
+            bool Rock(float x, float y) => grid.TerrainAt(new Hollowtide.Core.Vec2(x, y)) == 3;
+            bool Woods(float x, float y) => grid.TerrainAt(new Hollowtide.Core.Vec2(x, y)) == 4;
             // The whole map, cell by cell (one metre cells).
-            int simOnly = 0, drawnOnly = 0, both = 0;
+            int simOnly = 0, drawnOnly = 0, both = 0, woods = 0;
             var simOnlyAreas = new Dictionary<(int, int), int>(); var drawnOnlyAreas = new Dictionary<(int, int), int>();
             for (int cy = 0; cy < grid.Height; cy++)
                 for (int cx = 0; cx < grid.Width; cx++)
@@ -6040,11 +6043,12 @@ namespace Hollowtide.World
                     bool sim = Rock(x, y);
                     float ground = WorldKit.ToWorld(x, y).y;
                     bool drawn = WorldGame.Current.RockCoveredExact(x, y, ground + 0.4f);   // the rocks' real shapes (02:41: their boxes overcounted)
+                    if (!sim && Woods(x, y)) { woods++; continue; }
                     if (sim && drawn) both++;
                     else if (sim) { simOnly++; var k = (Mathf.FloorToInt(x / 8f), Mathf.FloorToInt(y / 8f)); simOnlyAreas.TryGetValue(k, out int n); simOnlyAreas[k] = n + 1; }
                     else if (drawn) { drawnOnly++; var k = (Mathf.FloorToInt(x / 8f), Mathf.FloorToInt(y / 8f)); drawnOnlyAreas.TryGetValue(k, out int n); drawnOnlyAreas[k] = n + 1; }
                 }
-            Debug.Log($"parade {scene}: {grid.Width}x{grid.Height} cells: rock in both {both}, sim rock with no drawn rock {simOnly}, drawn rock where the sim walks {drawnOnly}");
+            Debug.Log($"parade {scene}: {grid.Width}x{grid.Height} cells: rock in both {both}, sim rock with no drawn rock {simOnly}, drawn rock where the sim walks {drawnOnly}; {woods} woods cells left out (drawn as trees)");
             foreach (var kv in simOnlyAreas.OrderByDescending(k => k.Value).Take(15)) Debug.Log($"parade {scene}: sim rock, open on screen: {kv.Value} cells around ({kv.Key.Item1 * 8 + 4}, {kv.Key.Item2 * 8 + 4})");
             foreach (var kv in drawnOnlyAreas.OrderByDescending(k => k.Value).Take(15)) Debug.Log($"parade {scene}: drawn rock, walkable in the sim: {kv.Value} cells around ({kv.Key.Item1 * 8 + 4}, {kv.Key.Item2 * 8 + 4})");
             {

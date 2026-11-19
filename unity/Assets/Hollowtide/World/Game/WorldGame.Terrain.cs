@@ -124,6 +124,22 @@ namespace Hollowtide.World
                     var peakSeat = peakTurn * Vector3.Scale(peakScale, new Vector3(-pb.center.x, -pb.min.y, -pb.center.z));
                     rocks.Add(new Rock { Look = rockBatches.IndexOf(peak), Place = Matrix4x4.TRS(at + peakSeat, peakTurn, peakScale), X = at.x, Z = at.z });
                 }
+            // 19 Nov night (the rock cells check: 68 sim rock cells along the mountain edges showed grass, one cell past the drawn edge):
+            // every rock cell at the edge (an open cell beside it) inside a whole block gets its own small rock as well, so the drawn
+            // rock reaches exactly as far as the cells nobody walks. The rules and his saves are untouched.
+            int edgeRocks = 0;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    if (!IsRock(x, y)) continue;
+                    int bx = x - x % step, by = y - y % step;
+                    if (!BlockRock(bx, by)) continue;   // a partial block already laid one per rock cell
+                    bool edge = !IsRock(x - 1, y) || !IsRock(x + 1, y) || !IsRock(x, y - 1) || !IsRock(x, y + 1);
+                    if (!edge) continue;
+                    Lay(2, c, map.GridOriginX + (x + 0.5f) * c, map.GridOriginY + (y + 0.5f) * c, Quaternion.Euler(0, rng.Next(4) * 90f, 0));
+                    edgeRocks++;
+                }
+            Debug.Log($"rocks: {rocks.Count} laid, {edgeRocks} of them edge rocks so the drawn rock covers every rock cell");
             BuildRockTops(map);
         }
 

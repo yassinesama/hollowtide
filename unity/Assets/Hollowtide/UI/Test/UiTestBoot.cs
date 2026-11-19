@@ -713,6 +713,16 @@ namespace Hollowtide.UI.Test
             }
             yield return Frames(2);
 
+            // 1h. The loading screen as Continue shows it (19 Nov): the bar, then the turning ring, then lifted with no trace.
+            ui.ShowLoading(0.4f);
+            yield return Shot(dir, "ui-01h-loading-bar.png");
+            for (int f = 0; f < 6; f++) { ui.ShowLoading(-1f); yield return null; }
+            yield return Shot(dir, "ui-01h2-loading-ring.png");
+            ui.HideLoading();
+            yield return new WaitForSecondsRealtime(0.5f);
+            Debug.Log("ui shot: loading screen gone after hide: " + !ui.LoadingShown);
+            if (ui.LoadingShown) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "ui-01h: the loading screen still shows 0.5 s after HideLoading\n");
+
             // 1e. The Belts list (Belt and Junction only) and the junction ghost on the belt at x 13: the
             // one unit square, in from upstream, out downstream, dim on the two free sides.
             ui.PickTool("belt_junction");

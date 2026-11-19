@@ -27,27 +27,9 @@ namespace Hollowtide.World
         public static float MostPosedRockLift;   // checks: the most a posed flyer was lifted over a rock
         public static readonly HashSet<string> PosedFlyerKinds = new HashSet<string>();   // checks: kinds drawn here, not by the crowd
 
-        // 19 Nov (the bodies scene: the bat, the bone giant, the ram carrier and the catapult had no body box: not clickable, bar at a guess):
-        // every posed body answers the click pick with its model's bounds while it is shown.
-        System.Func<int, Bounds?> posedPicks;
-        void PosedPicksOn()
-        {
-            if (posedPicks != null) return;
-            posedPicks = PosedBox;
-            BodyPicks.Enemy.Add(posedPicks);
-        }
-        void PosedPicksOff() { if (posedPicks != null) BodyPicks.Enemy.Remove(posedPicks); }
-        Bounds? PosedBox(int slot)
-        {
-            GameObject root = null;
-            if (cats.TryGetValue(slot, out var c)) root = c.Body.Root;
-            else if (giants.TryGetValue(slot, out var g)) root = g.Body.Root;
-            else if (rams.TryGetValue(slot, out var r)) root = r.Body.Root;
-            else if (clogs.TryGetValue(slot, out var cl)) root = cl.Body.Root;
-            else if (flyerKinds != null) foreach (var f in flyerKinds) if (f.Drawn.TryGetValue(slot, out var d)) { root = d.Body.Root; break; }
-            if (root == null || !root.activeInHierarchy) return null;
-            return BodyPicks.Of(root.transform);
-        }
+        // 19 Nov: the click pick, the flight over rock and the left bodies are EnemyPresence's, shared with the crowd.
+        void PosedPicksOn() { EnemyPresence.Keep(); }
+        void PosedPicksOff() { }
 
         List<FlyerKind> Flyers()
         {
@@ -114,16 +96,18 @@ namespace Hollowtide.World
                     float h = sp.Height + 0.1f * Mathf.Sin(d.Phase * Mathf.PI * 2f) - sp.Drop * drop;
                     // Over the drawn rocks as the crowd's flyers are (barshots 12:59: posed bats were never lifted over the ridge).
                     var at = WorldKit.ToWorld(x, y, h);
-                    float rock = RockTopAt(at.x, at.z);
-                    if (rock > 0f && at.y < rock + 0.8f) { float lift = rock + 0.8f - at.y; at.y += lift; if (lift > MostPosedRockLift) MostPosedRockLift = lift; }
-                    d.Body.Root.transform.SetPositionAndRotation(at, WorldKit.Facing(en.Facing[s]));
+                    var facing = WorldKit.Facing(en.Facing[s]);
+                    float lift = EnemyPresence.FlightLift(s, at, facing);   // the one flight rule (the crowd's flyers use it too)
+                    at.y += lift; if (lift > MostPosedRockLift) MostPosedRockLift = lift;
+                    d.Body.Root.transform.SetPositionAndRotation(at, facing);
+                    EnemyPresence.Show(s, d.Body.Root);
                     d.Body.Root.transform.position += d.Body.Root.transform.rotation * f.Look.TableOffset;
                     d.Body.Root.SetActive(FogRenderer.Revealed(cur, x, y));
                     f.Look.Pose(d.Body, a, b, k);
                 }
                 List<int> gone = null;
                 foreach (var kv in f.Drawn) if (!kv.Value.Seen) (gone ??= new List<int>()).Add(kv.Key);
-                if (gone != null) foreach (var s in gone) { Destroy(f.Drawn[s].Body.Root); f.Drawn.Remove(s); }
+                if (gone != null) foreach (var s in gone) { EnemyPresence.Release(s, f.Drawn[s].Body.Root); f.Drawn.Remove(s); }
             }
         }
     }

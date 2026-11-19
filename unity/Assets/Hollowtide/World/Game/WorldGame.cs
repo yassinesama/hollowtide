@@ -91,6 +91,7 @@ namespace Hollowtide.World
         {
             dawnAt = Time.time;
             crowd?.ClearBodiesAtDawn();
+            EnemyPresence.Dawn();
         }
         void StickArrow(float x, float y)
         {

@@ -1,0 +1,85 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Hollowtide.World
+{
+    // 19 Nov (Yassine: "why did the new bat not follow the previous bat path and avoid entering mountains? why are we rebuilding the same
+    // things over and over?"): what every enemy body gets, whatever draws it. The crowd (instanced bodies) and the posed models (bat,
+    // drakeling, bone giant, ram carrier, catapult, clogger) only supply the mesh and the pose; these come from here:
+    // - FlightLift: a flyer rises over the drawn rock under it and 6 m ahead (eased up fast, down slowly), the same for every flyer.
+    // - Show: a posed body's root for this frame, so the click pick, the bar and the selection circle find it (one BodyPicks provider).
+    // - Release: a posed body that died is left lying (flattened) until dawn, like the crowd's bodies, under the same cap; one that left
+    //   the map without dying goes at once.
+    // - Dawn: the left bodies sink out over the same 1.5 s as the crowd's.
+    public static class EnemyPresence
+    {
+        public static System.Func<float, float, float> RockTop;   // WorldGame.RockTopAt
+        public const float AboveRock = 1.2f, LookAhead = 6f;
+        static readonly float[] lift = new float[8192];
+        static readonly int[] liftFrame = new int[8192];
+        public static float MostRockLift; public static int FramesInRock;   // checks
+
+        // How much a flyer at pos, facing that way, rises over the drawn rock this frame.
+        public static float FlightLift(int slot, Vector3 pos, Quaternion facing)
+        {
+            if (RockTop == null || slot < 0 || slot >= lift.Length) return 0f;
+            var ahead = facing * Vector3.forward * LookAhead;
+            float top = Mathf.Max(RockTop(pos.x, pos.z), RockTop(pos.x + ahead.x, pos.z + ahead.z));
+            float want = Mathf.Max(0f, top + AboveRock - pos.y);
+            bool fresh = liftFrame[slot] < Time.frameCount - 1;   // not drawn last frame: no easing from 0
+            lift[slot] = fresh ? want : Mathf.Lerp(lift[slot], want, 1f - Mathf.Exp(-(want > lift[slot] ? 12f : 3f) * Time.deltaTime));
+            liftFrame[slot] = Time.frameCount;
+            if (lift[slot] > MostRockLift) MostRockLift = lift[slot];
+            if (top > 0f && pos.y + lift[slot] < top) FramesInRock++;
+            return lift[slot];
+        }
+
+        // The posed bodies shown this frame, by enemy slot, for the one click pick.
+        static readonly Dictionary<int, GameObject> shown = new Dictionary<int, GameObject>();
+        static System.Func<int, Bounds?> picks;
+        public static void Show(int slot, GameObject root)
+        {
+            if (picks == null) { picks = s => shown.TryGetValue(s, out var r) && r != null && r.activeInHierarchy ? Hollowtide.Bridge.BodyPicks.Of(r.transform) : (Bounds?)null; Hollowtide.Bridge.BodyPicks.Enemy.Add(picks); }
+            shown[slot] = root;
+        }
+
+        // Deaths seen this frame (WorldGame's Died events), so a body that goes from the snapshot is left lying, not removed.
+        static readonly Dictionary<int, float> diedAt = new Dictionary<int, float>();
+        public static void Died(int slot) => diedAt[slot] = Time.time;
+
+        sealed class Left { public GameObject Root; public float Born, Dawn = -1f; public Vector3 Scale; }
+        static readonly List<Left> left = new List<Left>();
+        public static int LeftCount => left.Count;
+
+        public static void Release(int slot, GameObject root)
+        {
+            shown.Remove(slot);
+            if (root == null) return;
+            bool died = diedAt.TryGetValue(slot, out var at) && Time.time - at < 3f;
+            diedAt.Remove(slot);
+            if (!died || !CrowdRenderer.Battlefield) { Object.Destroy(root); return; }
+            if (left.Count >= CrowdRenderer.MaxBodies) { Object.Destroy(left[0].Root); left.RemoveAt(0); }
+            left.Add(new Left { Root = root, Born = Time.time, Scale = root.transform.localScale });
+        }
+
+        // Each frame: a left body settles flat over 0.4 s and, after dawn, sinks out over 1.5 s.
+        public static void Keep()
+        {
+            float t = Time.time;
+            for (int i = left.Count - 1; i >= 0; i--)
+            {
+                var l = left[i];
+                if (l.Root == null) { left.RemoveAt(i); continue; }
+                float flat = Mathf.Clamp01((t - l.Born) / 0.4f);
+                float sink = 0f;
+                if (l.Dawn > 0f) { float f = (t - l.Dawn) / 1.5f; if (f >= 1f) { Object.Destroy(l.Root); left.RemoveAt(i); continue; } sink = 0.8f * f; }
+                l.Root.transform.localScale = new Vector3(l.Scale.x, l.Scale.y * (1f - 0.75f * flat), l.Scale.z);
+                if (sink > 0f) l.Root.transform.position += Vector3.down * (0.8f * Time.deltaTime / 1.5f);
+            }
+        }
+
+        public static void Dawn() { float t = Time.time; foreach (var l in left) if (l.Dawn < 0f) l.Dawn = t; }
+
+        public static void Clear() { foreach (var l in left) if (l.Root != null) Object.Destroy(l.Root); left.Clear(); shown.Clear(); diedAt.Clear(); }
+    }
+}

@@ -105,10 +105,11 @@ namespace Hollowtide.World
                 catLook.Pose(c.Body, a, b, k);
                 foreach (var w in c.Wheels) if (w != null) w.Rotate(Vector3.right, c.Roll, Space.Self);   // on top of the pose: the real roll
                 if (c.Rock != null) c.Rock.gameObject.SetActive(rockShown);
+                EnemyPresence.Show(s, c.Body.Root);
             }
             List<int> gone = null;
             foreach (var kv in cats) if (!kv.Value.Seen) (gone ??= new List<int>()).Add(kv.Key);
-            if (gone != null) foreach (var s in gone) { Destroy(cats[s].Body.Root); cats.Remove(s); }
+            if (gone != null) foreach (var s in gone) { EnemyPresence.Release(s, cats[s].Body.Root); cats.Remove(s); }
         }
     }
 }

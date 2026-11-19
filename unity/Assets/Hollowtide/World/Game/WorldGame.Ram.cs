@@ -165,11 +165,12 @@ namespace Hollowtide.World
                 var at = WorldKit.ToWorld(x, y) - fwd * r.Pull;
                 r.Body.Root.transform.SetPositionAndRotation(at, facing);
                 r.Body.Root.SetActive(FogRenderer.Revealed(cur, x, y));
+                EnemyPresence.Show(s, r.Body.Root);
                 ramLook.Pose(r.Body, a, b, k);
             }
             List<int> gone = null;
             foreach (var kv in rams) if (!kv.Value.Seen) (gone ??= new List<int>()).Add(kv.Key);
-            if (gone != null) foreach (var s in gone) { Destroy(rams[s].Body.Root); rams.Remove(s); }
+            if (gone != null) foreach (var s in gone) { EnemyPresence.Release(s, rams[s].Body.Root); rams.Remove(s); }
         }
     }
 }

@@ -148,6 +148,7 @@ namespace Hollowtide.World
                 k = k * k * (3f - 2f * k); lk = lk * lk * (3f - 2f * lk);
                 g.Body.Root.transform.SetPositionAndRotation(WorldKit.ToWorld(x, y), WorldKit.Facing(en.Facing[s]));
                 g.Body.Root.SetActive(FogRenderer.Revealed(cur, x, y));
+                EnemyPresence.Show(s, g.Body.Root);
                 if (GiantPosed)
                 {
                     g.Body.Root.transform.position += giantLook.TableOffset;   // the table's frame stands on the ground; the model's root sits at the hips
@@ -170,7 +171,7 @@ namespace Hollowtide.World
             }
             List<int> gone = null;
             foreach (var kv in giants) if (!kv.Value.Seen) (gone ??= new List<int>()).Add(kv.Key);
-            if (gone != null) foreach (var s in gone) { Destroy(giants[s].Body.Root); giants.Remove(s); }
+            if (gone != null) foreach (var s in gone) { EnemyPresence.Release(s, giants[s].Body.Root); giants.Remove(s); }
         }
     }
 }

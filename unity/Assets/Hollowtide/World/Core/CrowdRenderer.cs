@@ -561,17 +561,8 @@ namespace Hollowtide.World
                 var pos = WorldKit.ToWorld(x, y, look.Lift);
                 // 17 Nov (design: flyers never inside rock; the 22:25 pass found bats are drawn here, not by CreatureLook): a flyer
                 // (a look lifted over 1 m) rises over the drawn rock under it and 3 m ahead, eased, as CreatureLook does.
-                if (look.Lift > 1f && RockTop != null && slot < rockLift.Length && st != 2)
-                {
-                    var ahead = WorldKit.Facing(face) * Vector3.forward * 6f;
-                    float top = Mathf.Max(RockTop(pos.x, pos.z), RockTop(pos.x + ahead.x, pos.z + ahead.z));
-                    float want = Mathf.Max(0f, top + 1.2f - pos.y);
-                    bool fresh = slot < drawnFrame.Length && drawnFrame[slot] < Time.frameCount - 1;   // not drawn last frame: no easing from 0
-                    rockLift[slot] = fresh ? want : Mathf.Lerp(rockLift[slot], want, 1f - Mathf.Exp(-(want > rockLift[slot] ? 12f : 3f) * Time.deltaTime));
-                    pos.y += rockLift[slot];
-                    if (rockLift[slot] > MostRockLift) MostRockLift = rockLift[slot];
-                    if (top > 0f && pos.y < top) FramesInRock++;
-                }
+                // 19 Nov: the one flight rule every flyer shares (EnemyPresence.FlightLift), posed or crowd.
+                if (look.Lift > 1f && !UseUnits && st != 2) { pos.y += EnemyPresence.FlightLift(slot, pos, WorldKit.Facing(face)); MostRockLift = EnemyPresence.MostRockLift; FramesInRock = EnemyPresence.FramesInRock; }
                 // 19 Nov (sim rules 51, the runner pile): heaped against a wall where a pile formed, climbing over each other.
                 Quaternion pileTilt = Quaternion.identity;
                 if (!UseUnits && PileShape != null && st != 2 && PileShape(slot, x, y, out var pileOff, out pileTilt)) pos += pileOff;

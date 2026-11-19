@@ -87,10 +87,11 @@ namespace Hollowtide.World
                 c.Body.Root.transform.position += clogLook.TableOffset;
                 c.Body.Root.SetActive(FogRenderer.Revealed(cur, x, y));
                 clogLook.Pose(c.Body, a, b, k);
+                EnemyPresence.Show(s, c.Body.Root);
             }
             List<int> gone = null;
             foreach (var kv in clogs) if (!kv.Value.Seen) (gone ??= new List<int>()).Add(kv.Key);
-            if (gone != null) foreach (var s in gone) { Destroy(clogs[s].Body.Root); clogs.Remove(s); }
+            if (gone != null) foreach (var s in gone) { EnemyPresence.Release(s, clogs[s].Body.Root); clogs.Remove(s); }
         }
     }
 }

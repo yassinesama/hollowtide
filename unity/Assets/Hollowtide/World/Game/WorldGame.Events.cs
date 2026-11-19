@@ -159,6 +159,7 @@ namespace Hollowtide.World
                     if (e.Other == 1) EnemyDeath(e);
                     if (e.Other == 1 && bossLook != null && bossLook.Owns(e.Kind)) bossLook.Died(SimIds.Slot(e.Id));
                     if (e.Other == 1 && creatures != null && creatures.Owns(e.Kind)) creatures.Died(SimIds.Slot(e.Id));
+                    if (e.Other == 1) EnemyPresence.Died(SimIds.Slot(e.Id));   // a posed body leaves lying (EnemyPresence)
                     int slot = SimIds.Slot(e.Id);
                     if (e.Other == 2) { units.Died(slot); continue; }   // our units fall as real models (UnitLook)
                     var movers = prev.Enemies;

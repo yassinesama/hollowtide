@@ -130,6 +130,12 @@ namespace Hollowtide.Core
             return id;
         }
 
+        /// <summary>
+        /// A new strip's charges: 18 Nov, rules 42 (design: he pays per tile), the kind's charges for each of its tiles; before, the kind's
+        /// charges whatever its length.
+        /// </summary>
+        public int TrapCharges(TrapKind k, int tiles) => Rules >= RulesTrapPerTile ? k.Charges * Math.Max(1, tiles) : k.Charges;
+
         /// <summary>Lays a strip checked by CheckTrap (cells in order); the caller pays. Its id.</summary>
         public int AddTrap(int kind, List<int> cells, EventBuffer events)
         {
@@ -137,7 +143,7 @@ namespace Hollowtide.Core
             var k = Tables.Traps[kind];
             Traps.items[slot] = new Trap
             {
-                Id = id, Kind = kind, Tiles = cells.Count, Charges = k.Charges,
+                Id = id, Kind = kind, Tiles = cells.Count, Charges = TrapCharges(k, cells.Count),
                 From = Grid.CellCentre(cells[0]), To = Grid.CellCentre(cells[cells.Count - 1]),
             };
             LayoutVersion++;
@@ -158,7 +164,7 @@ namespace Hollowtide.Core
             if (!Traps.TryResolve(id, out int s)) return "no_target";
             ref Trap t = ref Traps.items[s];
             var k = Tables.Traps[t.Kind];
-            if (refund && t.BurnLeft <= 0 && t.PushedBy == 0) Refund(k.Cost, t.Tiles * (float)t.Charges / Math.Max(1, k.Charges), id, t.Mid);
+            if (refund && t.BurnLeft <= 0 && t.PushedBy == 0) Refund(k.Cost, t.Tiles * (float)t.Charges / Math.Max(1, TrapCharges(k, t.Tiles)), id, t.Mid);
             TrapGone(s, 3, events);
             return null;
         }

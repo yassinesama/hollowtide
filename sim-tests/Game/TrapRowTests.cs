@@ -52,6 +52,15 @@ namespace Hollowtide.Sim.Tests.Game
             for (int i = 0; i < 6; i++) Assert.True(sim.World.TrapOn(g.CellOf(a + new Vec2(i, 0))) >= 0, $"tile {i} has no trap");
             var w = sim.World;
             Assert.Equal(6, Enumerable.Range(0, w.Traps.High).Where(w.Traps.IsAlive).Sum(s => w.Traps.items[s].Tiles));
+            // 18 Nov, rules 42 (design: he pays per tile): 8 uses a tile, 48 for the row; before, 8 for the whole row.
+            int perTile = sim.Content.Tables.Traps[sim.Content.Tables.FindTrap("stake_trap")].Charges;
+            Assert.True(w.Traps.TryResolve(r.Id, out int ts));
+            Assert.Equal(perTile * 6, w.Traps.items[ts].Charges);
+            var snap = new Hollowtide.Bridge.RenderSnapshot(Hollowtide.Bridge.Caps.Default(false));
+            new Hollowtide.View.SnapshotFiller(sim).Fill(snap);
+            Assert.Equal(perTile * 6, snap.TrapChargesMax[System.Array.IndexOf(snap.TrapId, r.Id)]);
+            w.Rules = World.RulesTrapPerTile - 1;
+            Assert.Equal(perTile, w.TrapCharges(sim.Content.Tables.Traps[w.Traps.items[ts].Kind], 6));
         }
 
         [Fact]

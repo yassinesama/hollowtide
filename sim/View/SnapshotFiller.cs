@@ -473,7 +473,7 @@ namespace Hollowtide.View
                 var k = sim.State.TrapKindOf(t.Kind);
                 s.TrapId[n] = t.Id; s.TrapKind[n] = t.Kind; s.TrapTiles[n] = t.Tiles; s.TrapFacing[n] = sim.State.TrapFacing(t.Id);
                 s.TrapFromX[n] = t.From.x; s.TrapFromY[n] = t.From.y; s.TrapToX[n] = t.To.x; s.TrapToY[n] = t.To.y;
-                s.TrapCharges[n] = t.Charges; s.TrapChargesMax[n] = k != null ? k.Charges : t.Charges;
+                s.TrapCharges[n] = t.Charges; s.TrapChargesMax[n] = k != null ? sim.World.TrapCharges(k, t.Tiles) : t.Charges;   // 18 Nov, rules 42: per tile
                 s.TrapBurn01[n] = t.BurnLeft > 0 && k != null && k.BurnSeconds > 0 ? Math.Min(1f, t.BurnLeft / k.BurnSeconds) : 0f;
                 s.TrapPushedBy[n] = t.PushedBy;
                 n++;

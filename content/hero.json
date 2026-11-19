@@ -22,5 +22,9 @@
   "winterBuildRadius": 9,
   "nightShrinkFrom": "winter",
   "nightShrinkSeconds": 0,
-  "respawnSeconds": 20
+  "respawnSeconds": 20,
+  "vs": {
+    "giant": 1,
+    "siege": 1.5
+  }
 }

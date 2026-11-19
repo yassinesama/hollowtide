@@ -1,0 +1,15 @@
+{
+ "_about": "The picture for each tower focus choice (19 Nov, one source rule: ui reads it, never types it).",
+ "boss": {
+  "icon": "Enemies/rift_ox"
+ },
+ "flyers": {
+  "icon": "Enemies/bat"
+ },
+ "nearest": {
+  "icon": "Enemies/runner"
+ },
+ "strongest": {
+  "icon": "Enemies/shield_husk"
+ }
+}

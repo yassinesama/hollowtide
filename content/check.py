@@ -1085,6 +1085,39 @@ def check_view(folder, label, walk_maps):
         if not os.path.exists(os.path.join(icons, "Enemies", kind + ".png")):
             errors.append(f"{kind}: sent by {', '.join(maps)} but has no icon Enemies/{kind}.png")
 
+    # 19 Nov (counter matrix, one source rule): each monster has a class, colour, special name, counter and beats sentences; each tower a
+    # "vs" table and a counter sentence; every class named in a "vs" is a monster class. Strong and weak are derived from "vs", never typed.
+    classes = {"swarm", "flyer", "archer", "siege", "armoured", "shielded", "giant"}
+    for kind, e in enemies.items():
+        if kind.startswith("_"):
+            continue
+        if e.get("class") not in classes:
+            errors.append(f"{kind}: class must be one of {sorted(classes)}, got {e.get('class')}")
+        for field in ("colour", "specialName", "counter", "beats"):
+            if not str(e.get(field, "")).strip():
+                errors.append(f"{kind}: no {field}")
+
+    def check_vs(where, vs):
+        for c, m in (vs or {}).items():
+            if c not in classes or not isinstance(m, (int, float)) or m < 0:
+                errors.append(f"{where}: vs {c} {m} (class must be one of {sorted(classes)}, multiplier 0 or more)")
+    for bname, b in rows.items():
+        if b.get("kind") == "tower":
+            if "vs" not in b or not str(b.get("counter", "")).strip():
+                errors.append(f"{bname}: a tower needs its vs table and its counter sentence")
+            check_vs(bname, b.get("vs"))
+            for item, feed in b.get("feeds", {}).items():
+                check_vs(f"{bname} {item}", feed.get("vs"))
+        if b.get("kind") == "trap":
+            check_vs(bname, b.get("vs"))
+    for uname, u in units.items():
+        check_vs(uname, u.get("vs"))
+    check_vs("hero", hero.get("vs"))
+    focus = load(folder, "focus.json")
+    for f, row in focus.items():
+        if not f.startswith("_") and not os.path.exists(os.path.join(icons, row.get("icon", "") + ".png")):
+            errors.append(f"focus.json: {f} icon {row.get('icon')}.png is missing")
+
     all_rows = dict(rows)
     all_rows.update(buildings["walls"])
     for bname, b in all_rows.items():

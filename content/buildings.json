@@ -1,19 +1,19 @@
 {
   "arrow_tower": {"group": "towers",
     "displayName": "Arrow tower", "what": "Eats wood, 1 = 6 arrows. Stone arrows hit 4 times as hard, 1 = 6. Arrow bundles, 1 = 20. Iron arrows for husks, 1 = 6.", 
-    "kind": "tower", "family": "arrows", "revealRadius": 27, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 60}, "stoneUpgradeCost": {"block": 50, "plank": 30}, "ironUpgradeCost": {"iron": 50, "block": 30}, "levelDamage": [1, 1.25, 1.6], "levelRange": [1, 1.1, 1.2], "levelRate": [1, 1.1, 1.25], "hp": 200, "tiles": 2,
+    "kind": "tower", "vs": {"swarm": 1.5, "flyer": 1.5, "archer": 1.5, "armoured": 0.25, "shielded": 0.25}, "counter": "Fast arrows for crowds, flyers and archers; iron arrows for armour.", "family": "arrows", "revealRadius": 27, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 60}, "stoneUpgradeCost": {"block": 50, "plank": 30}, "ironUpgradeCost": {"iron": 50, "block": 30}, "levelDamage": [1, 1.25, 1.6], "levelRange": [1, 1.1, 1.2], "levelRate": [1, 1.1, 1.25], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 18, "minRange": 0, "hitsAir": true, "feedPriority": ["iron_arrow", "arrow_bundle", "stone_arrow", "arrow", "wood"],
     "feeds": {
       "wood":       {"projectile": "arrow",     "damageKind": "physical", "damage": 4,  "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 6, "storeMax": 100},
       "stone_arrow": {"projectile": "stoneArrow", "damageKind": "physical", "damage": 16, "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 6, "storeMax": 100},
       "arrow_bundle": {"projectile": "stoneArrow", "damageKind": "physical", "damage": 16, "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 20, "storeMax": 100},
       "arrow":      {"projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
-      "iron_arrow": {"projectile": "ironArrow", "damageKind": "pierce",   "damage": 14, "shotsPerSecond": 1.0, "effect": "pierce", "shotsPerItem": 6, "storeMax": 100}
+      "iron_arrow": {"projectile": "ironArrow", "vs": {"armoured": 1.5, "shielded": 0.5}, "damageKind": "pierce",   "damage": 14, "shotsPerSecond": 1.0, "effect": "pierce", "shotsPerItem": 6, "storeMax": 100}
     }
   },
   "tesla_tower": {"group": "towers",
     "displayName": "Lightning tower", "what": "Lightning that jumps between enemies. Feed it copper.", 
-    "kind": "tower", "family": "lightning", "revealRadius": 24, "level": 3, "ring": 2, "buildSeconds": 4, "cost": {"wood": 10, "block": 3, "iron": 5, "copper": 5}, "stoneUpgradeCost": {"block": 70, "plank": 40}, "ironUpgradeCost": {"iron": 80, "copper": 40}, "levelDamage": [1, 1.25, 1.6], "levelRange": [1, 1.1, 1.2], "levelRate": [1, 1.1, 1.25], "hp": 200, "tiles": 2,
+    "kind": "tower", "vs": {"flyer": 1.5, "swarm": 1.5, "shielded": 1.5, "armoured": 0.5, "giant": 0.5}, "counter": "Lightning for flyers and tight groups; poor on armour and lone giants.", "family": "lightning", "revealRadius": 24, "level": 3, "ring": 2, "buildSeconds": 4, "cost": {"wood": 10, "block": 3, "iron": 5, "copper": 5}, "stoneUpgradeCost": {"block": 70, "plank": 40}, "ironUpgradeCost": {"iron": 80, "copper": 40}, "levelDamage": [1, 1.25, 1.6], "levelRange": [1, 1.1, 1.2], "levelRate": [1, 1.1, 1.25], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 16, "minRange": 0, "hitsAir": true, "feedPriority": ["silver", "copper"],
     "feeds": {
       "copper": {"projectile": "arc", "damageKind": "lightning", "damage": 12, "shotsPerSecond": 1.0, "effect": null,   "chain": 3},
@@ -22,7 +22,7 @@
   },
   "catapult": {"group": "towers",
     "displayName": "Catapult", "what": "Throws big rocks far. Feed it stone, 1 = 2 rocks.", 
-    "kind": "tower", "family": "siege", "revealRadius": 48, "level": 2, "ring": 2, "buildSeconds": 4, "cost": {"wood": 60, "block": 12}, "stoneUpgradeCost": {"block": 130, "plank": 60}, "ironUpgradeCost": {"iron": 100, "block": 60}, "levelDamage": [1, 1.25, 1.6], "levelRange": [1, 1.1, 1.2], "levelRate": [1, 1.1, 1.25], "hp": 250, "tiles": 3,
+    "kind": "tower", "vs": {"siege": 2, "archer": 2, "armoured": 2, "swarm": 1}, "counter": "Rocks that outrange everything: skeleton catapults, rams, piles. Cannot hit flyers.", "family": "siege", "revealRadius": 48, "level": 2, "ring": 2, "buildSeconds": 4, "cost": {"wood": 60, "block": 12}, "stoneUpgradeCost": {"block": 130, "plank": 60}, "ironUpgradeCost": {"iron": 100, "block": 60}, "levelDamage": [1, 1.25, 1.6], "levelRange": [1, 1.1, 1.2], "levelRate": [1, 1.1, 1.25], "hp": 250, "tiles": 3,
     "hopperMax": 10, "range": 32, "minRange": 5, "hitsAir": false,
     "feeds": {
       "stone":    {"projectile": "rock", "speed": 7,    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.143, "effect": null,     "splashRadius": 1.8, "fullUpToHp": 60, "shotsPerItem": 2, "storeMax": 20}
@@ -31,7 +31,7 @@
 
   "ballista_mast": {"group": "towers",
     "displayName": "Ballista mast", "what": "Hits air and ground, slowly, and pierces shield domes: the only tower whose bolts go through one. A bolt goes through the monsters behind it. 1 wood is 6 bolts, 1 stone arrow is 6, 1 arrow bundle is 20; iron bolts go through even more.", 
-    "kind": "tower", "family": "siege", "revealRadius": 27, "level": 1, "ring": 1, "buildSeconds": 4, "cost": {"wood": 90}, "stoneUpgradeCost": {"block": 80, "plank": 50}, "ironUpgradeCost": {"iron": 80, "plank": 40}, "levelDamage": [1, 1.25, 1.6], "levelRange": [1, 1.1, 1.2], "levelRate": [1, 1.1, 1.25], "hp": 200, "tiles": 2,
+    "kind": "tower", "vs": {"swarm": 0.3, "archer": 0.3, "flyer": 1.5, "armoured": 2, "shielded": 2, "siege": 2, "giant": 1.5}, "counter": "Heavy bolts for the big ones: domes, rams, catapults, oxen, dragons. Poor on runners and archers.", "family": "siege", "revealRadius": 27, "level": 1, "ring": 1, "buildSeconds": 4, "cost": {"wood": 90}, "stoneUpgradeCost": {"block": 80, "plank": 50}, "ironUpgradeCost": {"iron": 80, "plank": 40}, "levelDamage": [1, 1.25, 1.6], "levelRange": [1, 1.1, 1.2], "levelRate": [1, 1.1, 1.25], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 20, "minRange": 0, "hitsAir": true, "hitsGround": true, "piercesDome": true, "feedPriority": ["iron", "arrow_bundle", "stone_arrow", "wood"],
     "feeds": {
       "wood":  {"projectile": "bolt",     "damageKind": "physical", "damage": 70, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 5},
@@ -42,7 +42,7 @@
   },
   "volley_tower": {"group": "towers", "key": "J",
     "displayName": "Volley tower", "what": "Rains a volley of arrows on the thickest part of a crowd. Eats wood, 1 = 2 volleys. Stone arrows hit harder, 1 = 2. Arrow bundles, 1 = 7. Weak against one big enemy, blind to flyers.",
-    "kind": "tower", "family": "arrows", "revealRadius": 21, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 90}, "stoneUpgradeCost": {"block": 60, "plank": 40}, "ironUpgradeCost": {"iron": 60, "block": 30}, "levelDamage": [1, 1.25, 1.6], "levelRange": [1, 1.1, 1.2], "levelRate": [1, 1.1, 1.25], "hp": 200, "tiles": 2,
+    "kind": "tower", "vs": {"swarm": 1.5, "armoured": 0.5, "shielded": 0.5, "giant": 0.5}, "counter": "A rain of arrows for crowds, piles and exploders; poor on one big monster.", "family": "arrows", "revealRadius": 21, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 90}, "stoneUpgradeCost": {"block": 60, "plank": 40}, "ironUpgradeCost": {"iron": 60, "block": 30}, "levelDamage": [1, 1.25, 1.6], "levelRange": [1, 1.1, 1.2], "levelRate": [1, 1.1, 1.25], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 14, "minRange": 0, "hitsAir": false, "aim": "densest", "volleyArrows": 12, "feedPriority": ["arrow_bundle", "stone_arrow", "wood"],
     "feeds": {
       "wood":  {"projectile": "volley", "damageKind": "physical", "damage": 6, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.5, "shotsPerItem": 2, "storeMax": 40},
@@ -52,7 +52,7 @@
   },
   "stake_trap": {"group": "walls", "key": "P", "shape": "trap",
     "displayName": "Stake trap", "what": "A row of sharp stakes. Each enemy that steps on it is hurt and held a moment. Every tile adds stakes, so a longer row lasts longer. Fire arrows burn it.",
-    "kind": "trap", "level": 1, "ring": 0, "buildSeconds": 2, "cost": {"plank": 8}, "maxTiles": 0,
+    "kind": "trap", "vs": {"swarm": 1.5, "armoured": 1.5, "giant": 0.5}, "level": 1, "ring": 0, "buildSeconds": 2, "cost": {"plank": 8}, "maxTiles": 0,
     "charges": 8, "bigCharges": 1, "bigRadius": 0.8, "damage": 20, "damageKind": "pierce", "stopSeconds": 0.6, "burnSeconds": 4, "pushDamage": 30
   },
   "lumber_camp": {"group": "gather", "key": "L",

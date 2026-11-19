@@ -205,3 +205,14 @@ On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound
 - rubberduck, 100 CC0 SFX (wooden_01, pot_01, metal_06, slam_04), CC0: https://opengameart.org/content/100-cc0-sfx
 - rubberduck, 30 weird CC0 SFX (weird_08), CC0: https://opengameart.org/content/30-weird-cc0-sfx
 - Aureolus_Omicron, 15 strange retro SFX (fall2, fall3), CC0: https://opengameart.org/content/15-strange-retro-sfx
+
+## Runner fling candidates (19 Nov 2026)
+
+On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/runner-fling.html (made by build_runner_fling.py), for a runner the skeleton catapult throws over the wall: a yell in the air and a crash on landing. Nothing picked yet. The found ones, all CC0, no credit needed (the male yells are offered under CC0 or OGA-BY, we take CC0):
+
+- HaelDB, Male grunt and yelling sounds (2yell3, 1yell15, 3grunt4; 1yell9 is bent in made A2), CC0: https://opengameart.org/content/male-gruntyelling-sounds
+- Goblins sound pack (goblin-3, goblin-8, goblin-11), CC0: https://opengameart.org/content/goblins-sound-pack
+- High pitch scream sounds 2, CC0: https://opengameart.org/content/high-pitch-scream-sounds2
+- EZduzziteh, Hurt sound effects (hurt_03), CC0: https://opengameart.org/content/hurt-sound-effects
+- rubberduck, 100 CC0 SFX (slam_02, dishes_01, hit_01), CC0: https://opengameart.org/content/100-cc0-sfx
+- Already in the game: congusbongus, Bones rattle (die_runner) and AntumDeluge, Bones 2 (die_bones), both CC0

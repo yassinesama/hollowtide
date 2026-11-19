@@ -5204,7 +5204,10 @@ namespace Hollowtide.World
                             for (int f = 0; f < 60 && upWhy == null; f++) { if (ui.TryCheck(upAsk, out var r) && (r.ok || !string.IsNullOrEmpty(r.reason))) upWhy = r.ok ? "ok" : r.reason; yield return null; }
                             if (upWhy != "ok") c3 = "refused " + (upWhy ?? "no answer from the check");
                             Send(upAsk, "tier up");
-                            for (float tw = Time.time; T() != null && T().tier == start + k && Time.time - tw < 20f; ) yield return null;
+                            // 18:46 run: quick plays paused, so waiting on the clock never let the sim take the command; ticks it on, as the
+                            // old Reinforce steps did.
+                            yield return Ticks(20);
+                            for (int f = 0; f < 10; f++) yield return null;
                             steps.Add(T() != null && T().tier == start + k + 1 ? T().tier : -1);   // -1: this step did not take
                         }
                         string refused = c3; c3 = CardText();

@@ -643,7 +643,8 @@ namespace Hollowtide.World
             terrain = Add<TerrainRenderer>("terrain");
             terrain.Ground = ground;
             // The painted ground by zone (design, 10 Nov), when the map has ground zones; else the old flat green.
-            var paint = GroundPaint.Paint(sim.Map, new Vector2(runner.Cur.HearthX, runner.Cur.HearthY));
+            // 18:46 range run: painting the Range's 348 x 1140 cells took 3 s in one frame; a bare map is one flat colour.
+            var paint = sim.Map.Bare ? null : GroundPaint.Paint(sim.Map, new Vector2(runner.Cur.HearthX, runner.Cur.HearthY));
             groundPainted = paint != null;
             if (groundPainted) { ground.SetTexture("_BaseMap", paint); ground.SetColor("_BaseColor", Color.white); }
             terrain.Painted = groundPainted;
@@ -661,7 +662,7 @@ namespace Hollowtide.World
             BuildPlateaus(sim.Map); Mark("raised ground and ramps"); LoadingStage = "raised ground and ramps"; LoadingFraction = 5f / BuildSlicesCount; yield return null;
             if (!Bare) { props.Build(sim.Map); BuildRiftsAndRuins(sim.Map); }
             // His 17:26 Range run (step 3 threw): a bare map built no rifts, so the last map's rift looks (destroyed with it) were drawn.
-            else { riftLooks.Clear(); ruinLooks.Clear(); portalPlanes.Clear(); riftMotes.Clear(); riftLamps.Clear(); riftStones.Clear(); }   // content's detail props, drawn instanced (PropLayer)
+            else { rocks.Clear(); rockTop = null; riftLooks.Clear(); ruinLooks.Clear(); portalPlanes.Clear(); riftMotes.Clear(); riftLamps.Clear(); riftStones.Clear(); }   // content's detail props, drawn instanced (PropLayer)
             fog = Add<FogRenderer>("fog"); Mark("props, rifts, fog"); LoadingStage = "props, rifts, fog"; LoadingFraction = 6f / BuildSlicesCount; yield return null;
 
             // Belts and their items
@@ -837,8 +838,9 @@ namespace Hollowtide.World
 
             bars = Add<BarLayer>("health bars");
             bars.Kinds = EnemyBars(sim.EnemyNames);
+            Mark("crowd, units, shots"); LoadingStage = "crowd, units, shots"; yield return null;
             Sounds = Add<SoundPlayer>("sounds");
-            Sounds.Setup(runner, rig, content); Mark("crowd, units, shots, sounds"); LoadingStage = "crowd, units, shots, sounds"; LoadingFraction = 10f / BuildSlicesCount; yield return null;
+            Sounds.Setup(runner, rig, content); Mark("sounds"); LoadingStage = "sounds"; LoadingFraction = 10f / BuildSlicesCount; yield return null;
             Sounds.GroundAt = enemyRoad.GroundAt;
             hits = Add<HitEffects>("hits");
             // A hit is a short pale flash on the body, not a wide ring (rings from several hits

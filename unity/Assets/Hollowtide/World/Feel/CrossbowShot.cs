@@ -334,6 +334,8 @@ namespace Hollowtide.World
         // One clip's upper body copy at full weight, at that share of its length.
         void Pose(string clip, float share)
         {
+            // 18:46 range run: after a new run the hero's model (and its Animation) was destroyed under a shot still ticking.
+            if (anim == null) return;
             var st = anim[Copy + clip];
             if (st == null) return;
             if (playing != clip)

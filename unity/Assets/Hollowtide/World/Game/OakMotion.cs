@@ -106,8 +106,8 @@ namespace Hollowtide.World
         // model (<file>_stone) keeps the oak part names under its own root, so that root counts too.
         static bool UnderFile(Transform tr, string file)
         {
-            string stone = file + "_stone", iron = file + "_iron";
-            for (var up = tr.parent; up != null; up = up.parent) if (up.name == file || up.name == stone || up.name == iron) return true;
+            string stone = file + "_stone", iron = file + "_iron", plank = file + "_plank";   // 19 Nov: feel's plank tier (arrow tower) keeps the part names too
+            for (var up = tr.parent; up != null; up = up.parent) if (up.name == file || up.name == stone || up.name == iron || up.name == plank) return true;
             return false;
         }
 

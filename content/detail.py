@@ -204,6 +204,53 @@ def canyon(m, rng, t, taken, road, nodes, items, counts):
     return scree
 
 
+def centre_path(t, m, start, goal):
+    """19 Nov (Yassine wants the dirt trace in the middle of the path, not along the monsters' route, which hugs the rock): the
+    walk from start to goal that keeps furthest from rock, trees and water, each step costing more the closer it runs to them."""
+    import heapq
+    hw, hh = m["width"] / 2, m["height"] / 2
+    blocked = t.blocked("summer")
+    inside = lambda c: -hw < c[0] < hw and -hh < c[1] < hh
+    # clearance: steps to the nearest blocked cell or the map's edge
+    clear, todo = {}, []
+    for x in range(int(-hw), int(hw)):
+        for y in range(int(-hh), int(hh)):
+            c = (x + 0.5, y + 0.5)
+            if c in blocked or x in (int(-hw), int(hw) - 1) or y in (int(-hh), int(hh) - 1):
+                clear[c] = 0
+                todo.append(c)
+    for c in todo:
+        for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            n = (c[0] + d[0], c[1] + d[1])
+            if inside(n) and n not in clear:
+                clear[n] = clear[c] + 1
+                todo.append(n)
+    s = (math.floor(start[0]) + 0.5, math.floor(start[1]) + 0.5)
+    g = (math.floor(goal[0]) + 0.5, math.floor(goal[1]) + 0.5)
+    best, prev, heap = {s: 0.0}, {s: None}, [(0.0, s)]
+    while heap:
+        cost, c = heapq.heappop(heap)
+        if c == g:
+            break
+        if cost > best[c]:
+            continue
+        for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            n = (c[0] + d[0], c[1] + d[1])
+            if not inside(n) or n in blocked or not t.step_ok(c, n):
+                continue
+            nc = cost + 1 + 6.0 / (1 + clear.get(n, 0)) ** 2
+            if nc < best.get(n, 1e18):
+                best[n], prev[n] = nc, c
+                heapq.heappush(heap, (nc, n))
+    if g not in prev:
+        return []
+    out, c = [], g
+    while c is not None:
+        out.append(c)
+        c = prev[c]
+    return out[::-1]   # start first, like terrain.path
+
+
 def add(m):
     """Fills m["props"], m["tracks"] and m["groundZones"] (a map in one metre tiles). Returns a one-line summary."""
     t = terrain.Terrain(m)
@@ -233,6 +280,7 @@ def add(m):
         if not cells:
             continue
         road |= set(cells)
+        cells = centre_path(t, m, fire, r["pos"]) or cells   # the trace runs down the middle of the corridor
         # 17 Nov (sim, design): the fire is 6 tiles wide; the track stops at its edge and ends on the middle of the nearest side,
         # not along a row of the base 2.5 m off its centre line.
         pts = terrain.simplify(cells[::-1])

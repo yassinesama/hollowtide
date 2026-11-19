@@ -206,6 +206,7 @@ def check_terrain(m, mname, errors, buildings=None):
     check_on_tiles(m, mname, errors, buildings or {})
     check_prebuilt_belts(m, mname, errors, buildings)
     check_flat_start(m, mname, m.get("prebuilt", {}), {}, buildings, errors)
+    check_road_flat(m, mname, errors)
     check_groves(m, mname, errors)
     check_props(m, mname, errors)
     if not (m.get("mountains") or m.get("forest") or m.get("plateaus") or any(n["kind"] == "woods" for n in m["nodes"])):
@@ -499,6 +500,26 @@ def slope_tiles(m):
                     if near or (0 <= raw <= 1 and into < 0 and -into <= run):
                         out.add(c)
     return out
+
+
+FLAT_ROAD_MAPS = {"The abbey"}   # the valley sends its monsters up its ramps on purpose
+
+
+def check_road_flat(m, mname, errors):
+    """19 Nov (Yassine: "why isn't it plane anymore? Seems like the path of the monsters is curved"): the monsters' roads run on
+    flat ground, so no slope cell (a ramp and its run, as the sim marks them) lies on a rift's road to the fire."""
+    if m.get("name") not in FLAT_ROAD_MAPS:
+        return
+    slope = slope_tiles(m)
+    if not slope:
+        return
+    T = TERRAIN.Terrain(m)
+    for season in ("summer", "winter"):
+        seen = T.flood(m["hearthfire"]["pos"], season)
+        for r in m.get("rifts", []):
+            on = sorted(set(T.path(seen, r["pos"]) or []) & slope)
+            if on:
+                errors.append(f"{mname}: {len(on)} slope cells lie on {r['id']}'s {season} road, for example {list(on[0])}: keep ramps off the road")
 
 
 def check_flat_start(m, mname, pre, places, buildings, errors):

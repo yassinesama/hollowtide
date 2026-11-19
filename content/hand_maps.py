@@ -957,6 +957,10 @@ def point_in(pt, poly):
     return inside
 
 
+# 19 Nov (Yassine: "why isn't it plane anymore? Seems like the path of the monsters is curved"): slopes only on short, plain ramps
+ABBEY_RAMP_RUN = 3
+
+
 def abbey_apply_rows(m, mfd, d, pad):
     """The abbey's rock and raised ground from design rows: the designer's builder, the tower pad's slope, the west ground's ramp."""
     _, dm, _ = mfd.build(d)
@@ -974,14 +978,13 @@ def abbey_apply_rows(m, mfd, d, pad):
             if tops:
                 (a, b) = max(tops, key=lambda e: e[0][1])
                 y = a[1]
-                x0, x1 = max(min(a[0], b[0]), 8.0), min(max(a[0], b[0]), 14.0)
+                # 19 Nov (Yassine: "why isn't it plane anymore"): a short ramp, 4 m wide, its slope 3 m out on the low side only
+                x0, x1 = max(min(a[0], b[0]), 9.0), min(max(a[0], b[0]), 13.0)
                 p["ramps"] = [[[x0, y], [x1, y]]]
-                sl = dict(pad.get("slope") or {})
-                sl.update({"top": [11, y], "width": x1 - x0})
-                p["slope"] = sl
-    # the west ground's ramp faces west, with a short slope (5 m), away from the start set: on its north edge the slope ran over
+                p["slope"] = {"foot": [11, y + ABBEY_RAMP_RUN], "top": [11, y], "width": x1 - x0}
+    # the west ground's ramp faces west, with a short slope (ABBEY_RAMP_RUN), away from the start set: on its north edge the slope ran over
     # the camp, the overflow junction and their belts (19 Nov, Yassine: "A belt can't teleport resources ... just don't go that way").
-    # Its northmost west face of 4 m or more below y -10.
+    # Its northmost west face of 4 m or more below y -10, 4 m of it, its slope 3 m out.
     for p in m["plateaus"]:
         poly = p["polygon"]
         if max(q[0] for q in poly) >= 0:
@@ -995,9 +998,9 @@ def abbey_apply_rows(m, mfd, d, pad):
         if faces:
             _, a, b = max(faces)   # the northmost, nearest the base and its open ground
             y0, y1 = sorted((a[1], b[1]))
-            y1 = min(y1, y0 + 6)
+            y1 = min(y1, y0 + 4)
             p["ramps"] = [[[a[0], y0], [a[0], y1]]]
-            p["slope"] = {"foot": [a[0] - 5, (y0 + y1) / 2], "top": [a[0], (y0 + y1) / 2], "width": y1 - y0}
+            p["slope"] = {"foot": [a[0] - ABBEY_RAMP_RUN, (y0 + y1) / 2], "top": [a[0], (y0 + y1) / 2], "width": y1 - y0}
     # the game wants a ramp side of 4 tiles or more: the staircase of his drawn ramps keeps its long sides only
     for p in m["plateaus"]:
         p["ramps"] = [rp for rp in p["ramps"] if math.dist(rp[0], rp[1]) >= 4] or p["ramps"]

@@ -1066,7 +1066,7 @@
         {
           "id": "combiner",
           "icon": "Buildings/combiner",
-          "text": "Build a combiner: 2 wood and 1 stone make a stone arrow.",
+          "text": "Build a combiner: 2 wood and 1 stone make 3 stone arrows.",
           "pass": {
             "trigger": "buildingPlaced",
             "kind": "combiner"

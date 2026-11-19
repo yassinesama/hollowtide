@@ -453,6 +453,7 @@ namespace Hollowtide.UI
                     amount.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0), new Vector2(ItemS + 18, 0), new Vector2(-ItemS - 22, 18));
                     amount.horizontalOverflow = HorizontalWrapMode.Overflow;
                     var rate = UiLook.Label("rate", line, "", 12, UiLook.Muted, TextAnchor.UpperLeft);
+                    rate.horizontalOverflow = HorizontalWrapMode.Overflow;   // a narrow box wrapped "up to 30/min" and the cut line showed nothing (21:47 shot)
                     rate.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 1), new Vector2(ItemS + 18, -1), new Vector2(-ItemS - 22, 16));
                     lines.Add((tile, amount, rate, kv.Key, output));
                     i++;
@@ -484,6 +485,7 @@ namespace Hollowtide.UI
                     var name = UiLook.Label("name", rect, card.catalog.ItemName(item), 14, UiKit.Text, TextAnchor.UpperLeft);
                     name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(26 + ItemS + 14, y - 4), new Vector2(-ItemS - 60, 18));
                     var rate = UiLook.Label("rate", rect, "", 13, UiLook.Muted, TextAnchor.UpperLeft);
+                    rate.horizontalOverflow = HorizontalWrapMode.Overflow;
                     rate.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(26 + ItemS + 14, y - 24), new Vector2(-ItemS - 60, 18));
                     lines.Add((item, tile, rate));
                 }
@@ -638,7 +640,9 @@ namespace Hollowtide.UI
                 UiLook.Section(rect, "Numbers", -4, W - 40);
                 range = Line("Range", 0);
                 rate = Line("Shots a minute", 1);
-                hero = Line("Hero's ring", 2);
+                // The hero's line is a sentence of its own across the row (21:47 shot: it printed over its label).
+                hero = UiLook.Label("hero", rect, "", 13, UiLook.Muted, TextAnchor.MiddleLeft);
+                hero.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(26, -34 - 2 * 24), new Vector2(-52, 22));
             }
 
             Text Line(string what, int i)

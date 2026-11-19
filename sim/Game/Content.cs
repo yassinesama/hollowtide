@@ -570,6 +570,8 @@ namespace Hollowtide.Game
         [NotSaved] public string AdviceBloodMoon;
         /// <summary>19 Nov night, rules 80 (content, design: before each night with a new kind the game says what to build): rows with "when": "night_coming", "night": N and an optional "map" (matched against the map's name, case aside), fired once early on day N, the day before night N.</summary>
         [NotSaved] public List<(string id, int night, string map)> AdviceNightComing = new List<(string, int, string)>();
+        /// <summary>19 Nov night, rules 81: rows with "when": "dawn_hurt", "night": N, optional "map": fired at the dawn after night N if a wall, gate, tower or building is hurt or a ruin.</summary>
+        [NotSaved] public List<(string id, int night, string map)> AdviceDawnHurt = new List<(string, int, string)>();
         /// <summary>The ember tree, in file order, and the core level the first ember comes at (one per level from there).</summary>
         public readonly List<TechKind> Techs = new List<TechKind>();
         public int EmbersFromLevel = 2;
@@ -1204,6 +1206,7 @@ namespace Hollowtide.Game
                     if (when == "full_moon") g.AdviceFullMoon = aid;
                     if (when == "blood_moon") g.AdviceBloodMoon = aid;
                     if (when == "night_coming" && J.I(ao, "night", 0) > 0) g.AdviceNightComing.Add((aid, J.I(ao, "night", 0), J.S(ao, "map")));
+                    if (when == "dawn_hurt" && J.I(ao, "night", 0) > 0) g.AdviceDawnHurt.Add((aid, J.I(ao, "night", 0), J.S(ao, "map")));
                 }
             // 19 Nov, rules 52: "prefers", building names a shooter takes first.
             foreach (var ek in t.Enemies)

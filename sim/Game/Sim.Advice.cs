@@ -48,6 +48,7 @@ namespace Hollowtide.Game
                     foreach (var (id, _) in Content.AdviceFirstSeen) adviceIdList.Add(id);
                     if (Content.AdviceBloodMoon != null) adviceIdList.Add(Content.AdviceBloodMoon);   // rules 77: last, so the others keep their index
                     foreach (var (id, _, _) in Content.AdviceNightComing) adviceIdList.Add(id);         // rules 80: after those
+                    foreach (var (id, _, _) in Content.AdviceDawnHurt) adviceIdList.Add(id);            // rules 81
                 }
                 return adviceIdList;
             }
@@ -64,6 +65,23 @@ namespace Hollowtide.Game
             if (which < 0) return;
             events.Add((int)EventType.AdviceFired, which, side, 0, 0, at);
         }
+
+        /// <summary>19 Nov night (content, the repair lesson): a wall or gate piece, tower or building below full health, or a ruin.</summary>
+        internal bool SomethingHurt()
+        {
+            var w = World.Walls;
+            for (int i = 0; i < w.High; i++) if (w.IsAlive(i) && w.items[i].Hp < w.items[i].MaxHp) return true;
+            var b = World.Buildings;
+            for (int i = 0; i < b.High; i++)
+            {
+                if (!b.IsAlive(i)) continue;
+                ref readonly Building x = ref b.items[i];
+                if (x.Wrecked || (x.Hp < x.MaxHp && !x.Rising)) return true;
+            }
+            return false;
+        }
+
+        [NotSaved] HashSet<string> dawnLooked;   // lazy: a restored game gets no field initializers
 
         /// <summary>Lumber camps under this many at the first dusk: early_camps fires.</summary>
         const int FewCamps = 3;
@@ -91,6 +109,15 @@ namespace Hollowtide.Game
                     var at = Map.Hearthfire;
                     for (int i = 0; i < rifts.Count; i++) if (Live(i, night)) { at = rifts[i].Pos; break; }
                     AdviseRow(id, at, at.x == Map.Hearthfire.x && at.y == Map.Hearthfire.y ? -1 : SideOf(at));
+                }
+            // 19 Nov night, rules 81 (content, the repair lesson): a "dawn_hurt" row for night N fires at the dawn after it, only if something is hurt or a ruin.
+            if (World.Rules >= World.RulesDawnHurt && phase == Phase.Day && Content.AdviceDawnHurt.Count > 0)
+                foreach (var (id, night, map) in Content.AdviceDawnHurt)
+                {
+                    if (day != night + 1 || (map != null && Map.Name.IndexOf(map, System.StringComparison.OrdinalIgnoreCase) < 0)) continue;
+                    if (rowAdviceFired != null && rowAdviceFired.Contains(id)) continue;
+                    if (!(dawnLooked ??= new HashSet<string>()).Add(id)) continue;   // looked once, at the day's first second: hurt then or never
+                    if (SomethingHurt()) AdviseRow(id, Map.Hearthfire, -1);
                 }
             if (adviceFired == (1 << AdviceIds.Length) - 1) return;
             for (int s = 0; s < e.High; s++)

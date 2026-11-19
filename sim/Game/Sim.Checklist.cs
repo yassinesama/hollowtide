@@ -18,14 +18,15 @@ namespace Hollowtide.Game
     // Worked out with the guided steps' own checks (CoversDefence).
     public sealed partial class Sim
     {
-        [NotSaved] readonly List<ChecklistRow> checklist = new List<ChecklistRow>(4);
+        [NotSaved] List<ChecklistRow> checklist;   // lazy: a restored game gets no field initializers
         /// <summary>The day the level_up row was first seen done (0 not yet).</summary>
         [SaveAdded(25)] int levelUpDoneDay;
 
-        internal IReadOnlyList<ChecklistRow> Checklist => checklist;
+        internal IReadOnlyList<ChecklistRow> Checklist => checklist ??= new List<ChecklistRow>(4);
 
         void Row(int i, string id, bool done, string why)
         {
+            checklist ??= new List<ChecklistRow>(4);
             while (checklist.Count <= i) checklist.Add(new ChecklistRow());
             var r = checklist[i];
             r.Id = id; r.Done = done; r.Why = why ?? "";
@@ -70,6 +71,7 @@ namespace Hollowtide.Game
                     if (!done || day <= levelUpDoneDay) Row(n++, "level_up", done, "");
                 }
             }
+            checklist ??= new List<ChecklistRow>(4);
             if (checklist.Count > n) checklist.RemoveRange(n, checklist.Count - n);
         }
     }

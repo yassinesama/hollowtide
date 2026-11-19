@@ -97,5 +97,37 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.InRange(now.First(f => f.id == "night1").side, 0, 3);   // the side its rift lies on
             Assert.DoesNotContain(now, f => f.id == "elsewhere");
         }
+
+        /// <summary>19 Nov night, rules 81 (content, "teach about repair after the first night"): a dawn_hurt row for night 1 fires at dawn 2 only if something is hurt.</summary>
+        [Fact]
+        public void A_dawn_hurt_row_fires_only_when_the_night_hurt_something()
+        {
+            bool Fired81(int rules, bool hurt)
+            {
+                var c = G.Content();
+                c.Advice = JObject.Parse("{\"advice\": [{\"id\": \"mend\", \"when\": \"dawn_hurt\", \"night\": 1, \"line\": \"x\"}]}");
+                var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
+                var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
+                Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
+                Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+                Assert.True(sim.Apply(new DebugGive("wood", 500)).Ok);
+                var h = sim.State.Hearthfire.Pos;
+                var wall = sim.Apply(new PlaceWall(h + new Vec2(8, -4), h + new Vec2(8, 2), "palisade"));
+                Assert.True(wall.Ok, wall.ToString());
+                bool fired = false;
+                for (int t = 0; t < 20 * 1200 && sim.State.Clock.Day <= 2; t++)
+                {
+                    if (hurt && sim.State.Clock.Phase == Phase.Night && sim.World.Walls.TryResolve(wall.Id, out int ws) && sim.World.Walls.items[ws].Hp == sim.World.Walls.items[ws].MaxHp)
+                        sim.World.Walls.items[ws].Hp *= 0.5f;
+                    foreach (var ev in sim.Tick().ToArray())
+                        if (ev.Type == (int)EventType.AdviceFired && sim.AdviceIdList[ev.Id] == "mend") { fired = true; Assert.Equal(2, sim.State.Clock.Day); }
+                }
+                output.WriteLine($"rules {rules}, hurt {hurt}: fired {fired}");
+                return fired;
+            }
+            Assert.False(Fired81(World.RulesDawnHurt - 1, true));
+            Assert.True(Fired81(World.RulesNow, true));
+            Assert.False(Fired81(World.RulesNow, false));
+        }
     }
 }

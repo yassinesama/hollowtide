@@ -805,6 +805,55 @@ namespace Hollowtide.Sim.Tests.Game
             Until(sim, "go", 10);
         }
 
+        /// <summary>
+        /// 19 Nov night (content, the repair lesson): a "nothingHurt" step passes when every wall, tower and building is whole and no ruin stands;
+        /// passing on its first look it shows its "skippedText" instead of its text.
+        /// </summary>
+        [Fact]
+        public void A_nothing_hurt_step_waits_for_the_mend_or_skips_with_its_own_line()
+        {
+            Hollowtide.Game.Sim Run(bool hurt)
+            {
+                const string json = @"{""games"": [{
+  ""name"": ""Mend"", ""map"": ""first"", ""ring"": 0, ""startPile"": {""wood"": 500}, ""rules"": {""coreCanDie"": false},
+  ""steps"": [
+    {""id"": ""wall"", ""allow"": [""wall:palisade""], ""pass"": {""trigger"": ""wallEdges"", ""kind"": ""palisade"", ""count"": 4}, ""then"": {""do"": ""next""}},
+    {""id"": ""mend"", ""text"": ""Mend what the night broke."", ""skippedText"": ""Nothing was hurt tonight."", ""allow"": [""wall:repair""], ""pass"": {""trigger"": ""nothingHurt""}, ""then"": {""do"": ""next""}},
+    {""id"": ""end"", ""allow"": [""none""], ""pass"": {""trigger"": ""buttonPressed"", ""button"": ""Play""}, ""then"": {""do"": ""openRealGame""}}
+  ]}]}";
+                var c = G.Content();
+                c.Tutorial = JObject.Parse(json);
+                var sim = Hollowtide.Game.Sim.Create(G.Treeless(), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f });
+                sim.Tick();
+                var h = sim.State.Hearthfire.Pos;
+                var wall = sim.Apply(new PlaceWall(h + new Vec2(8, -2), h + new Vec2(8, 2), "palisade"));
+                Assert.True(wall.Ok, wall.ToString());
+                if (hurt)
+                {
+                    Assert.True(sim.World.Walls.TryResolve(wall.Id, out int ws));
+                    sim.World.Walls.items[ws].Hp *= 0.5f;
+                }
+                Until(sim, "mend", 10);
+                return sim;
+            }
+            var whole = Run(false);
+            Until(whole, "end", 10);
+            Assert.Equal("end", whole.State.Tutorial.Id);
+            var skipped = Run(false);
+            skipped.Tick();                                                                     // its first look
+            Assert.Equal("Nothing was hurt tonight.", skipped.State.Tutorial.Text);   // on the mend step, met at its first look
+
+            var hurt = Run(true);
+            Assert.Equal("Mend what the night broke.", hurt.State.Tutorial.Text);
+            for (int t = 0; t < 20 * 5; t++) hurt.Tick();
+            Assert.Equal("mend", hurt.State.Tutorial.Id);
+            int hurtId = 0;
+            for (int i = 0; i < hurt.World.Walls.High; i++) if (hurt.World.Walls.IsAlive(i) && hurt.World.Walls.items[i].Hp < hurt.World.Walls.items[i].MaxHp) hurtId = hurt.World.Walls.items[i].Id;
+            Assert.True(hurt.Apply(new RepairWall(hurtId)).Ok);
+            Until(hurt, "end", 30);
+            Assert.Equal("end", hurt.State.Tutorial.Id);
+        }
+
         [Fact]
         public void A_pile_floor_keeps_the_steps_own_action_paid_for()
         {

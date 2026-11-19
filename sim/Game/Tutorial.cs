@@ -55,6 +55,8 @@ namespace Hollowtide.Game
         [SaveAdded(6)] public string Weapon, Focus;
         /// <summary>19 Nov night (the guided opening): a "pileReached" step's items, {"items": {"wood": 160, "plank": 20}}, each at least that many in the pile.</summary>
         [SaveAdded(25)] public List<(string item, int count)> Need;
+        /// <summary>19 Nov night (content: the repair lesson): the line shown instead of Text when the step passes on its first look (the night did no damage). Null: Text.</summary>
+        [SaveAdded(25)] public string SkippedText;
         /// <summary>12 Nov, the quest log: the mission's title (steps next to each other with the same title are one mission); null: a mission of its own.</summary>
         public string Mission;
         /// <summary>This step counts toward its mission's count ("Build 3 towers": towerA, towerB, towerC).</summary>
@@ -163,6 +165,7 @@ namespace Hollowtide.Game
                     step.MissionCounts = J.B(s, "missionCounts", false);
                     step.Look = J.S(s, "look");
                     step.DoneSeconds = J.F(s, "doneSeconds", -1);
+                    step.SkippedText = J.S(s, "skippedText");
                     if (s["pass"] is JObject pass)
                     {
                         step.Trigger = J.S(pass, "trigger"); step.Item = J.S(pass, "item"); step.Kind = J.S(pass, "kind");
@@ -536,6 +539,7 @@ namespace Hollowtide.Game
                     }
                 case "coreLevel": return hearthfireLevel >= s.Count;
                 // 19 Nov night (design's guided opening): the pile holds these items; a tower of the kind covers the defence; one is fed by a belt.
+                case "nothingHurt": return !SomethingHurt();   // 19 Nov night: every wall, gate, tower and building whole, no ruin
                 case "pileReached":
                     {
                         if (s.Need == null) return false;
@@ -840,7 +844,7 @@ namespace Hollowtide.Game
             v.Say = tutSay;
             v.Stalled = tutStallTicks > tutorial.StallSeconds * SimTime.TicksPerSecond;
             var s = TutStep;
-            v.Id = s?.Id; v.Text = s?.Text; v.Icon = s?.Icon; v.TouchText = s?.TouchText ?? "";
+            v.Id = s?.Id; v.Text = tutMetAtStart && s?.SkippedText != null ? s.SkippedText : s?.Text; v.Icon = s?.Icon; v.TouchText = s?.TouchText ?? "";
             v.Bar = s?.Bar ?? v.Bar;
             v.Game = tutGame; v.Games = Math.Max(1, Content.Guided.Count);
             v.NextGame = tutNext; v.NextMap = tutNext >= 0 ? Content.Guided[tutNext].Map : null;

@@ -1,7 +1,7 @@
 {
   "runner": {
-    "displayName": "Runner", "what": "Rushes straight at your fire in big swarms.", "special": "Light and quick; arrow and volley towers cut a swarm down.", "plural": "runners",
-    "behaviour": "walker", "ring": 0, "hp": 60, "speed": 4.5,"size": 0.8, "range": 0.25, "damage": 5, "attacksPerSecond": 1.0, "windupSeconds": 0.4,
+    "displayName": "Runner", "what": "Rushes straight at your fire in big swarms, and piles up against a wall until the next ones climb over.", "special": "Light and quick; arrow and volley towers cut a swarm down. A stone wall takes a big pile to climb; an ironbound one cannot be climbed.", "plural": "runners",
+    "behaviour": "walker", "pileClimbs": true, "climbSeconds": 1, "ring": 0, "hp": 60, "speed": 4.5,"size": 0.8, "range": 0.25, "damage": 5, "attacksPerSecond": 1.0, "windupSeconds": 0.4,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
     "resist": {}, "immune": [], "weakTo": {"physical": 1.5, "pierce": 1.5, "fire": 1.5, "frost": 1.5}
   },

@@ -1465,3 +1465,8 @@ The camera moves only when he moves it or asks. Hero portrait top left: click se
 - 2026-11-19 (night, after playing to night 6 on the 02:05 build) His defence held up to night 6. Mix the shield husks with the ram carriers more. The shield dome a little bigger. Too many enemies all at once jam each other and most get stuck: send fewer at the same time. Runners that climbed the wall and then run back to stay under the shield is a bad mechanic: once over or committed, they go on.
 - 2026-11-19 (night) Correction: on click, a selected enemy gets a selection circle at its feet so he knows which one it is in the crowd. Its range ring is a separate thing and may show on hover.
 - 2026-11-19 (night) The skeleton catapult throws a real skull, if possible the same skull the runners have for a head.
+- 2026-11-19 (night) Shield husk reworked: a taller bone creature with a shield. It raises its shield up to trigger the protective field. The shield is blue like their eyes. Brief to Blender in his words: something really scary, awesome and beautiful.
+- 2026-11-19 (night) Shield husk rework, his reference for the feeling: a skeleton giant, like the undead giants of Game of Thrones. A mood to reach with our own design, not a copy.
+- 2026-11-19 (night) New: the skeleton catapults can throw whole runners. The runner flies, lands wherever it lands, deals damage on landing, takes 50 percent damage itself, and starts attacking from where it is.
+- 2026-11-19 (night) Abbey map: move the rift to the bottom right of the map so it is no longer near the base.
+- 2026-11-19 (night) Thrown runner sounds: the yell is A0 (cartoon waaah) and A1 (slide whistle up then down), one at random; the landing is all three C (thump, bone clatter, oof), one at random.

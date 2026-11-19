@@ -41,7 +41,7 @@ from mathutils import Vector
 W = "/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/"
 REPO = "/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/"
 WALL_OUT = REPO + "unity/Assets/Hollowtide/Art/Feel/walls"
-WPICS = REPO + "docs/playtest/2026-11-18-walls/"
+WPICS = os.environ.get("WALLS_PICS") or REPO + "docs/playtest/2026-11-18-walls/"
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 NO_BUILD = True
@@ -203,6 +203,12 @@ def plank_post():
 
 ST_W = 0.62
 ST_BODY = 1.05
+# The Ironbound wall is the one wall runners can never climb (Yassine, 19 Nov: "make those walls look a little taller than
+# the others so it is clear"). So it stands about 30 % taller than the stone wall (merlon tops 1.88 m against 1.43 m), its
+# cap juts out over both faces on an iron lip, and a row of iron spikes leans out from that lip. Same for its post and gate.
+IB_BODY = 1.45
+IB_POST = 2.0
+IB_PIER = 2.2
 
 
 def courses(s, y0, y1, n, wide, skip=None, z0=-H, z1=H):
@@ -232,28 +238,47 @@ def rivets(s, x, ys, zs, sx):
             s.lump((x + sx * 0.012, y, z), 0.024, (0.6, 1.0, 1.0), "iron", random.Random(int(y * 100 + z * 10)))
 
 
-def iron_dress(s, state):
+def spikes(s, x, y, zs, sx, long=0.3):
+    """A row of iron spikes standing on (x, y, z), leaning out toward sx: the sign that says "cannot be climbed"."""
+    for z in zs:
+        s.cyl((x, y - 0.02, z), (x, y + 0.06, z), 0.04, "iron_dark", sides=6, chamfer=0.0)
+        s.lathe((x, y + 0.06, z), (x + sx * long * 0.3, y + long, z), [(0, 0.035), (1, 0.0)], "iron", sides=5, smooth=False)
+
+
+def overhang(s, body, half_x, z0, z1, n_spikes, x_only=None):
+    """The Ironbound cap jutting out over the faces on an iron lip, with spikes leaning out from the lip."""
+    for sx in (x_only or (-1.0, 1.0)):
+        lip = sx * (half_x + 0.1)
+        s.box((sx * (half_x + 0.04), body - 0.03, (z0 + z1) / 2), (0.14, 0.09, z1 - z0), "iron_dark", chamfer=0.008)   # the corbel band
+        s.box((lip, body + 0.05, (z0 + z1) / 2), (0.1, 0.1, z1 - z0), "iron_dark", chamfer=0.01)                      # the lip
+        step = (z1 - z0) / n_spikes
+        spikes(s, lip + sx * 0.02, body + 0.1, [z0 + step * (k + 0.5) for k in range(n_spikes)], sx)
+
+
+def iron_dress(s, state, body=IB_BODY):
     """The Ironbound wall's iron on a stone piece (design, 18 Nov: heavy iron, not a cage): on both faces a broad riveted band
     along the base and under the cap, and one solid riveted plate set into the middle of the face. Hurt: the plate torn
     loose, hanging by a corner, on one face."""
+    pm = body * 0.5
     for sx in (-1.0, 1.0):
         f = sx * (ST_W / 2 + 0.012)
-        for yc, hh in ((0.16, 0.24), (ST_BODY - 0.12, 0.2)):                        # base band, band under the cap
+        for yc, hh in ((0.16, 0.24), (body - 0.2, 0.2)):                            # base band, band under the cap
             s.box((f, yc, 0.0), (0.035, hh, 1.0), "iron_dark", chamfer=0.008)
             rivets(s, f, (yc,), (-0.42, -0.25, -0.08, 0.08, 0.25, 0.42), sx)
         if state == "hurt" and sx > 0:
-            s.box((f + sx * 0.06, 0.36, 0.12), (0.035, 0.34, 0.4), "iron_dark", chamfer=0.008, turn=0.5)   # torn loose
-            s.box((f, 0.56, 0.0), (0.008, 0.32, 0.38), "coal", chamfer=0.0)                                  # its mark
+            s.box((f + sx * 0.06, pm - 0.22, 0.12), (0.035, 0.4, 0.4), "iron_dark", chamfer=0.008, turn=0.5)   # torn loose
+            s.box((f, pm, 0.0), (0.008, 0.4, 0.38), "coal", chamfer=0.0)                                         # its mark
             continue
-        s.box((f, 0.56, 0.0), (0.04, 0.4, 0.44), "iron_dark", chamfer=0.01)                                # the plate
-        rivets(s, f + sx * 0.005, (0.42, 0.7), (-0.17, 0.17), sx)
-        s.lathe((f, 0.56, 0.0), (f + sx * 0.06, 0.56, 0.0), [(0, 0.07), (1, 0.03)], "iron", sides=8, smooth=False)   # a boss
+        s.box((f, pm, 0.0), (0.04, 0.5, 0.44), "iron_dark", chamfer=0.01)                                      # the plate
+        rivets(s, f + sx * 0.005, (pm - 0.18, pm + 0.18), (-0.17, 0.17), sx)
+        s.lathe((f, pm, 0.0), (f + sx * 0.06, pm, 0.0), [(0, 0.07), (1, 0.03)], "iron", sides=8, smooth=False)   # a boss
 
 
 def stone_wall(state, prefix="wall_stone", iron=False):
     s = Shape(prefix + "_" + state)
+    body, n = (IB_BODY, 5) if iron else (ST_BODY, 4)
     if state == "ruin":
-        courses(s, 0.0, 0.3, 1, ST_W)
+        courses(s, 0.0, 0.42 if iron else 0.3, 2 if iron else 1, ST_W)
         for k, (x, z) in enumerate(((0.35, -0.3), (-0.38, 0.1), (0.3, 0.35))):
             s.box((x, 0.09, z), (0.3, 0.18, 0.22), "cut_stone", chamfer=0.03, turn=0.5 * k)
         lump(s, (0.0, 0.32, 0.1), 0.18, "cut_stone_dark", 3)
@@ -262,7 +287,7 @@ def stone_wall(state, prefix="wall_stone", iron=False):
             s.box((-0.45, 0.03, -0.25), (0.08, 0.04, 0.3), "iron_dark", chamfer=0.005, turn=0.7)
         return s
     if state == "broken":
-        courses(s, 0.0, ST_BODY * 0.6, 3, ST_W, skip=lambda i, j: i == 2 and j == 0)
+        courses(s, 0.0, body * 0.6, 3, ST_W, skip=lambda i, j: i == 2 and j == 0)
         for k, (x, z) in enumerate(((0.42, -0.2), (0.4, 0.25), (-0.44, 0.0))):
             s.box((x, 0.1, z), (0.3, 0.2, 0.24), "cut_stone", chamfer=0.03, turn=0.6 * k)
         lump(s, (0.3, 0.1, 0.4), 0.14, "cut_stone_dark", 5)
@@ -270,23 +295,26 @@ def stone_wall(state, prefix="wall_stone", iron=False):
             for sx in (-1.0, 1.0):
                 s.box((sx * (ST_W / 2 + 0.012), 0.3, 0.0), (0.03, 0.08, 1.0), "iron_dark", chamfer=0.006)
             s.beam((ST_W / 2 + 0.02, 0.6, -0.1), (ST_W / 2 + 0.3, 0.05, 0.35), 0.06, "iron_dark")   # a bent band
+            s.beam((-ST_W / 2 - 0.1, 0.05, -0.35), (-ST_W / 2 - 0.25, 0.05, 0.2), 0.05, "iron_dark")   # the spiked lip fallen
+            spikes(s, -ST_W / 2 - 0.18, 0.06, (-0.2, 0.05), -1.0, long=0.2)
         return s
-    courses(s, 0.0, ST_BODY, 4, ST_W, skip=(lambda i, j: i == 3 and j == 1) if state == "hurt" else None)
-    s.box((0.0, ST_BODY + 0.05, 0.0), (ST_W + 0.1, 0.1, 1.0), "cut_stone_dark", chamfer=0.02)   # the cap course
-    s.box((0.0, ST_BODY + 0.101, 0.0), (ST_W - 0.26, 0.004, 1.0), "mortar", chamfer=0.0)        # the walk on top
-    for x in (-(ST_W / 2 - 0.02), ST_W / 2 - 0.02):                                              # small merlons, both edges
+    courses(s, 0.0, body, n, ST_W, skip=(lambda i, j: i == n - 1 and j == 1) if state == "hurt" else None)
+    s.box((0.0, body + 0.05, 0.0), (ST_W + 0.1, 0.1, 1.0), "cut_stone_dark", chamfer=0.02)   # the cap course
+    s.box((0.0, body + 0.101, 0.0), (ST_W - 0.26, 0.004, 1.0), "mortar", chamfer=0.0)        # the walk on top
+    for x in (-(ST_W / 2 - 0.02), ST_W / 2 - 0.02):                                          # small merlons, both edges
         if state == "hurt" and x > 0:
-            lump(s, (x + 0.15, 0.08, 0.1), 0.1, "cut_stone", 9)                                   # fallen at the foot
+            lump(s, (x + 0.15, 0.08, 0.1), 0.1, "cut_stone", 9)                               # fallen at the foot
             continue
-        s.box((x, ST_BODY + 0.24, 0.0), (0.14, 0.28, 0.42), "cut_stone", chamfer=0.025)
+        s.box((x, body + 0.24, 0.0), (0.14, 0.28, 0.42), "cut_stone", chamfer=0.025)
         if iron:
-            s.box((x, ST_BODY + 0.405, 0.0), (0.18, 0.05, 0.46), "iron_dark", chamfer=0.008)     # its iron cap
+            s.box((x, body + 0.405, 0.0), (0.18, 0.05, 0.46), "iron_dark", chamfer=0.008)     # its iron cap
     if state == "hurt":
         for (y, z, l, t) in ((0.5, -0.1, 0.35, 0.6), (0.75, 0.2, 0.25, -0.5)):              # cracks on both faces
             for sx in (-1, 1):
                 s.box((sx * (ST_W / 2 + 0.004), y, z), (0.006, 0.025, l), "coal", chamfer=0.0, turn=0.0)
     if iron:
-        iron_dress(s, state)
+        iron_dress(s, state, body)
+        overhang(s, body, ST_W / 2, -H, H, 4)
     return s
 
 
@@ -310,14 +338,21 @@ def plated_pier(s, half, y0, y1, z=0.0):
 
 def stone_post(prefix="wall_stone", iron=False):
     s = Shape(prefix + "_post")
-    courses(s, 0.0, 1.5, 5, 0.86, z0=-0.43, z1=0.43)
-    s.box((0.0, 1.56, 0.0), (0.98, 0.12, 0.98), "cut_stone_dark", chamfer=0.025)
+    body, n = (IB_POST, 7) if iron else (1.5, 5)
+    courses(s, 0.0, body, n, 0.86, z0=-0.43, z1=0.43)
+    s.box((0.0, body + 0.06, 0.0), (0.98, 0.12, 0.98), "cut_stone_dark", chamfer=0.025)
     for cx, cz in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-        s.box((cx * 0.36, 1.78, cz * 0.36), (0.22, 0.32, 0.22), "cut_stone", chamfer=0.025)
+        s.box((cx * 0.36, body + 0.28, cz * 0.36), (0.22, 0.32, 0.22), "cut_stone", chamfer=0.025)
         if iron:
-            s.box((cx * 0.36, 1.96, cz * 0.36), (0.26, 0.05, 0.26), "iron_dark", chamfer=0.008)
+            s.box((cx * 0.36, body + 0.46, cz * 0.36), (0.26, 0.05, 0.26), "iron_dark", chamfer=0.008)
     if iron:
-        plated_pier(s, 0.43, 0.0, 1.5)
+        plated_pier(s, 0.43, 0.0, body - 0.08)
+        for sx in (-1.0, 1.0):                                    # spikes leaning out on all four sides
+            spikes(s, sx * 0.56, body + 0.04, (-0.15, 0.15), sx)
+            for z in (-0.15, 0.15):
+                s.cyl((z, body - 0.02, sx * 0.56), (z, body + 0.1, sx * 0.56), 0.04, "iron_dark", sides=6, chamfer=0.0)
+                s.lathe((z, body + 0.1, sx * 0.56), (z, body + 0.34, sx * 0.56 + sx * 0.09), [(0, 0.035), (1, 0.0)], "iron", sides=5, smooth=False)
+        s.box((0.0, body - 0.03, 0.0), (1.12, 0.09, 1.12), "iron_dark", chamfer=0.008)   # the iron lip jutting out
     return s
 
 
@@ -329,7 +364,7 @@ def door(name, kind, hinge_z, sign, hurt=False):
     d = Shape(name)
     w = HINGE - 0.02
     zc = sign * w / 2
-    hi = 1.3
+    hi = 1.85 if kind == "reinforced" else 1.3       # the Ironbound gate is taller, its leaves fill the higher arch
     if kind == "wood":
         n = 4
         for k in range(n):
@@ -348,7 +383,7 @@ def door(name, kind, hinge_z, sign, hurt=False):
             d.box((sx * 0.047, 0.06 + hi / 2, sign * k * w / 4), (0.005, hi - 0.04, 0.012), "peg", chamfer=0.0)
     if kind == "reinforced":                       # plated in iron: two plates a face with a rivet grid and a boss
         for sx in (-1, 1):
-            for yc in (0.4, 1.0):
+            for yc in (0.4, 1.0, 1.6):
                 d.box((sx * 0.055, yc, zc), (0.02, 0.5, w - 0.08), "iron_dark", chamfer=0.006)
                 for k in range(4):
                     for yy in (yc - 0.18, yc + 0.18):
@@ -410,31 +445,36 @@ def gate_frame(name, kind, hurt=False):
                 frame.box((sx * 0.152, 1.76, -0.4), (0.006, 0.03, 0.5), "coal", chamfer=0.0)        # a split in the beam
     else:
         iron = kind == "reinforced"
+        ph, n = (IB_PIER, 8) if iron else (1.7, 6)
+        ly = ph - 0.08                                                                              # the lintel's middle
         for z in (-1.5 + 0.3, 1.5 - 0.3):                                                           # the piers
-            courses(frame, 0.0, 1.7, 6, 0.8, z0=z - 0.3, z1=z + 0.3,
-                    skip=(lambda i, j: i == 5 and j == 0) if hurt and z < 0 else None)
-            frame.box((0.0, 1.76, z), (0.9, 0.12, 0.7), "cut_stone_dark", chamfer=0.025)
+            courses(frame, 0.0, ph, n, 0.8, z0=z - 0.3, z1=z + 0.3,
+                    skip=(lambda i, j: i == n - 1 and j == 0) if hurt and z < 0 else None)
+            frame.box((0.0, ph + 0.06, z), (0.9, 0.12, 0.7), "cut_stone_dark", chamfer=0.025)
             for k, zz in enumerate((z - 0.18, z + 0.18)):
                 for sx in (-1, 1):
                     if hurt and z > 0 and k == 1 and sx > 0:
                         lump(frame, (0.6, 0.1, zz), 0.1, "cut_stone", 13)                         # a merlon fallen
                         continue
-                    frame.box((sx * 0.3, 1.97, zz), (0.16, 0.3, 0.2), "cut_stone", chamfer=0.025)
+                    frame.box((sx * 0.3, ph + 0.27, zz), (0.16, 0.3, 0.2), "cut_stone", chamfer=0.025)
                     if iron:
-                        frame.box((sx * 0.3, 2.14, zz), (0.2, 0.05, 0.24), "iron_dark", chamfer=0.006)
+                        frame.box((sx * 0.3, ph + 0.44, zz), (0.2, 0.05, 0.24), "iron_dark", chamfer=0.006)
             if iron:
-                plated_pier(frame, 0.3, 0.0, 1.7, z=z) if not hurt or z > 0 else plated_pier(frame, 0.3, 0.0, 1.2, z=z)
+                plated_pier(frame, 0.3, 0.0, ph - 0.1, z=z) if not hurt or z > 0 else plated_pier(frame, 0.3, 0.0, ph - 0.6, z=z)
+                overhang(frame, ph, 0.4, z - 0.35, z + 0.35, 3)
             if hurt:
                 for sx in (-1, 1):
                     frame.box((sx * 0.404, 0.9, z + 0.05), (0.006, 0.025, 0.4), "coal", chamfer=0.0)
                     frame.box((sx * 0.404, 0.55, z - 0.1), (0.006, 0.025, 0.3), "coal", chamfer=0.0)
-        frame.box((0.0, 1.62, 0.0), (0.7, 0.24, 1.8), "cut_stone", chamfer=0.025)                  # the lintel stone
+        frame.box((0.0, ly, 0.0), (0.7, 0.24, 1.8), "cut_stone", chamfer=0.025)                    # the lintel stone
         for z in (-0.6, 0.0, 0.6):
-            frame.box((0.0, 1.62, z), (0.72, 0.25, 0.02), "mortar", chamfer=0.0)
-        frame.box((0.0, 1.62, 0.0), (0.74, 0.08, 0.26), "cut_stone_dark", chamfer=0.015)            # keystone
+            frame.box((0.0, ly, z), (0.72, 0.25, 0.02), "mortar", chamfer=0.0)
+        frame.box((0.0, ly, 0.0), (0.74, 0.08, 0.26), "cut_stone_dark", chamfer=0.015)              # keystone
         if iron:
             for z in (-0.6, 0.6):
-                frame.box((0.0, 1.62, z), (0.74, 0.26, 0.08), "iron_dark", chamfer=0.006)
+                frame.box((0.0, ly, z), (0.74, 0.26, 0.08), "iron_dark", chamfer=0.006)
+            for sx in (-1.0, 1.0):                                                                  # spikes along the lintel
+                spikes(frame, sx * 0.3, ly + 0.12, (-0.6, -0.2, 0.2, 0.6), sx, long=0.26)
     return frame
 
 

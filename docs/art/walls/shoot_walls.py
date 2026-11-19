@@ -123,12 +123,11 @@ def shoot_kind(kind):
     print("wrote", pic)
 
 
-def shoot_row():
-    """The four walls side by side, each a short line with its gate: fresh in front, hurt behind (gates' hurt look)."""
+def shoot_row(order=("palisade", "plank", "stone", "reinforced"), dist=22.0, name="walls_four.png", height=900):
+    """The walls side by side, each a short line with its gate: fresh in front, hurt behind (gates' hurt look)."""
     for o in list(bpy.data.objects):
         if o.type in ("MESH", "EMPTY") and o.name != "ground":
             bpy.data.objects.remove(o)
-    order = ("palisade", "plank", "stone", "reinforced")
     span = 8.5
     for c, kind in enumerate(order):
         seg_file, post_file, gate_file, _ = KINDS[kind]
@@ -140,7 +139,7 @@ def shoot_row():
         pose(built[gate_file][1], {}, {})
         for o in parts.values():
             o.hide_render = True
-        ox = (c - 1.5) * span - 3.5
+        ox = (c - (len(order) - 1) / 2) * span - 3.5
         for row, (rz, st, hs) in enumerate(((0.0, "fresh", ""), (3.2, "hurt", "_hurt"))):
             for n in (gate_file + "_frame" + hs, gate_file + "_door_a" + hs, gate_file + "_door_b" + hs, gate_file + "_bar"):
                 copy(parts[n], ox + 3.5, rz, 90.0, "row%d%d" % (c, row))
@@ -153,23 +152,22 @@ def shoot_row():
             o.name = "done_%d_%s" % (c, o.name)
             if o.data is not None:
                 o.data.name = "done_%d_%s" % (c, o.data.name)
-    sc.render.resolution_x, sc.render.resolution_y = 2400, 900
+    sc.render.resolution_x, sc.render.resolution_y = 2400, height
     cam = sc.camera
     cam.data.sensor_fit = "VERTICAL"
     cam.data.angle_y = math.radians(40.0)
-    dist = 22.0
     p = math.radians(68.0 - 34.0 * (110.0 - dist) / 102.0)
     d = Vector((0.0, math.cos(p), math.sin(p)))
     target = Vector(game_to_blender((0.0, 0.5, 1.6)))
     cam.location = target + d * dist
     cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
-    pic = WPICS + "walls_four.png"
+    pic = WPICS + name
     sc.render.filepath = pic
     bpy.ops.render.render(write_still=True)
     from bpy_extras.object_utils import world_to_camera_view
     labels = []
     for c, kind in enumerate(order):
-        v = world_to_camera_view(sc, cam, Vector(game_to_blender(((c - 1.5) * span, 0.5, 0.0))))
+        v = world_to_camera_view(sc, cam, Vector(game_to_blender(((c - (len(order) - 1) / 2) * span, 0.5, 0.0))))
         labels.append("%s@%d" % (kind, int(v.x * sc.render.resolution_x)))
     subprocess.run(["python3", W + "wood-set/label_picture.py", pic, pic, "24"] + labels)
     print("wrote", pic)
@@ -179,3 +177,5 @@ for kind in [k for k in os.environ.get("WALL_KINDS", "palisade,plank,stone,reinf
     shoot_kind(kind)
 if os.environ.get("WALL_ROW", "1") == "1":
     shoot_row()
+if os.environ.get("WALL_PAIR"):
+    shoot_row(("stone", "reinforced"), dist=11.0, name="walls_stone_ironbound.png", height=1100)   # close up, side by side

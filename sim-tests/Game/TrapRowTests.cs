@@ -36,6 +36,25 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_six_tile_drag_on_free_ground_covers_six_tiles()
+        {
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            Assert.True(sim.Apply(new DebugGive("plank", 500)).Ok);
+            Assert.True(sim.Apply(new DebugGive("wood", 500)).Ok);
+            var g = sim.World.Grid;
+            var h = g.CellCentre(g.CellOf(sim.Map.Hearthfire));
+            var a = h + new Vec2(-3, -10);
+            var r = sim.Apply(new PlaceTrap("stake_trap", a, a + new Vec2(5, 0)) { Facing = 2 });   // his 21:56 drag: from his newest abbey run, a facing given
+            Assert.True(r.Ok, r.ToString());
+            G.Run(sim, 20 * 5);
+            for (int i = 0; i < 6; i++) Assert.True(sim.World.TrapOn(g.CellOf(a + new Vec2(i, 0))) >= 0, $"tile {i} has no trap");
+            var w = sim.World;
+            Assert.Equal(6, Enumerable.Range(0, w.Traps.High).Where(w.Traps.IsAlive).Sum(s => w.Traps.items[s].Tiles));
+        }
+
+        [Fact]
         public void A_row_over_his_own_trap_lays_the_free_tiles_and_names_the_rest()
         {
             var old = AtHisSecondRow(World.RulesTrapSkip - 1).sim;

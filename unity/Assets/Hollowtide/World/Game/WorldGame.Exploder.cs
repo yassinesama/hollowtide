@@ -46,7 +46,8 @@ namespace Hollowtide.World
                 ExploderBlasts++;
                 if (bombs.TryGetValue(s, out var b)) { if (b.Tnt != null) Destroy(b.Tnt); bombs.Remove(s); }
                 if (!FogRenderer.Revealed(cur, e.X, e.Y)) return;
-                float r = Mathf.Max(0.8f, e.Amount);
+                // 01:34 run: next to feel's picture the blast read as a small puff; a fire ball about twice its radius, flying stones.
+                float r = Mathf.Max(1.2f, e.Amount) * 2f;
                 var at = WorldKit.ToWorld(e.X, e.Y, 0.3f);
                 marks.Spawn(GroundMarks.Kind.Fireball, at + Vector3.up * 0.4f, r * 0.5f, r * 1.1f, 0.45f, 1f, 0.5f);
                 marks.Spawn(GroundMarks.Kind.FireBurst, WorldKit.ToWorld(e.X, e.Y, 0.05f), r * 0.6f, r * 1.4f, 0.5f, 1f, 0.5f);
@@ -56,7 +57,7 @@ namespace Hollowtide.World
                 {
                     float ang = i * 36f + Random.Range(-12f, 12f);
                     var fly = Quaternion.Euler(0f, ang, 0f) * Vector3.forward * Random.Range(2.5f, 4.5f) + Vector3.up * Random.Range(2f, 4f);
-                    marks.Spawn(GroundMarks.Kind.Chip, at + Vector3.up * 0.4f, 0.18f, 0.12f, 0.7f, 0f, 0.3f, fly);
+                    marks.Spawn(i % 3 == 0 ? GroundMarks.Kind.Bone : GroundMarks.Kind.Chip, at + Vector3.up * 0.4f, 0.32f, 0.2f, 0.9f, 0f, 0.3f, fly);
                 }
                 rig?.Shake(0.35f, 0.5f);
             }

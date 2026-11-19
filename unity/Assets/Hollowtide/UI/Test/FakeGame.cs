@@ -1127,6 +1127,18 @@ namespace Hollowtide.UI.Test
                 case DebugEndlessPile ep:
                     if (commit) State.endlessPile = ep.on;
                     return UiResult.Ok;
+                case RepairBuilding rpb:
+                {
+                    var b = State.buildings.Find(x => x.id == rpb.id);
+                    if (b == null) return UiResult.No("no_target");
+                    if (b.wrecked) return UiResult.No("not_hurt");
+                    if (b.hp >= b.maxHp) return UiResult.No("not_hurt");
+                    var row = catalog.Row(b.kind);
+                    float part = b.maxHp > 0 ? 0.5f * (1f - b.hp / b.maxHp) : 0f;   // half the price of what is missing
+                    var r = Pay(row != null ? row.cost : new Dictionary<string, int>(), part, commit);
+                    if (r.ok && commit) b.hp = b.maxHp;
+                    return r;
+                }
                 case Rebuild rb:
                 {
                     var b = State.buildings.Find(x => x.id == rb.id);

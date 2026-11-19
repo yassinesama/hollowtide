@@ -1017,6 +1017,7 @@ namespace Hollowtide.UI
             snapDoor = null;
             if (s.doors == null || s.doors.Count == 0) return q;
             int near = id; bool outside = false;
+            if (near != 0 && !s.doors.Exists(d => d.building == near)) near = 0;   // a building with no doors: look beside it
             if (near == 0)
                 foreach (var d4 in new[] { Vector2.up, Vector2.right, Vector2.down, Vector2.left })
                 {

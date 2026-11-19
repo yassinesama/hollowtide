@@ -269,6 +269,7 @@ namespace Hollowtide.UI.Test
 
             // 20p. A click on an enemy with nothing selected opens its card.
             ui.Select(0);
+            ui.ScriptedInput = new UiInput { cancel = true }; yield return Frames(1); ui.ScriptedInput = null;   // the hero picked by 20h2 lets go
             var dragonAt = s.hero.pos + new Vector2(6f, 2f);
             game.AddEnemy("dragon", dragonAt, 600, 900);
             yield return Frames(2);
@@ -1137,7 +1138,7 @@ namespace Hollowtide.UI.Test
                 var rebuildWords = rebuildBtn != null ? rebuildBtn.GetComponentInChildren<UnityEngine.UI.Text>() : null;
                 string label = rebuildWords != null ? rebuildWords.text : "";
                 // The count of ruins stays ("Rebuild 4"); no distance ("m", "walk") and no other number.
-                string labelNoCount = System.Text.RegularExpressions.Regex.Replace(label, "^Rebuild \\d+", "Rebuild");
+                string labelNoCount = System.Text.RegularExpressions.Regex.Replace(label, "^(Rebuild|Restore) \\d+", "$1");
                 if (label.Contains("walk") || label.Contains(" m") || System.Text.RegularExpressions.Regex.IsMatch(labelNoCount, "\\d")) farWrong.Append("ui-06l-rebuild-greyed.png: the button still shows a distance: '" + label + "'\n");
                 if (rebuildWords != null && rebuildWords.color != UiKit.TextDim) farWrong.Append("ui-06l-rebuild-greyed.png: the too far button is not grey\n");
                 int sentBefore = game.Sent.Count;
@@ -2371,7 +2372,15 @@ namespace Hollowtide.UI.Test
             {
                 var trapWrong = new System.Text.StringBuilder();
                 float tt = PlacementTool.Tile;
-                var start = PlacementTool.SnapPoint(game.State.hearthfire.pos + new Vector2(-10 * tt, -12 * tt));
+                // A free row of seven tiles near the fire, on screen (a tile is 2 m: 24 m off was out of view and nothing ran).
+                var start = PlacementTool.SnapPoint(game.State.hearthfire.pos + new Vector2(-4 * tt, -5 * tt));
+                foreach (var off in new[] { new Vector2(-4, -5), new Vector2(-4, 4), new Vector2(-8, -3), new Vector2(1, -6), new Vector2(-8, 3) })
+                {
+                    var s0 = PlacementTool.SnapPoint(game.State.hearthfire.pos + off * tt);
+                    bool free = true;
+                    for (int k = 0; k <= 6 && free; k++) free = Picked.At(game.State, s0 + new Vector2(k * tt, 0), ui.Catalog, false).kind == Picked.Kind.None;
+                    if (free) { start = s0; break; }
+                }
                 ui.PickTool("stake_trap");
                 if (ui.Placement.Row == null || ui.Placement.Row.mode != PlaceMode.Trap) trapWrong.Append("ui-08p trap facing: no stake trap tool\n");
                 else

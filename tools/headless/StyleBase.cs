@@ -1,0 +1,182 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Newtonsoft.Json.Linq;
+
+namespace Hollowtide.Headless
+{
+    /// <summary>
+    /// 19 Nov night (Yassine via design, "his style base"): test a night on any map without his saves.
+    ///   his-layout state                     prints his base at that dusk as JSON: core level, towers (kind, place, turn, level), walls and
+    ///                                        gates (kind, ends), traps, the hero's place.
+    ///   style-night map.json layout wave     a new game on the map with that base built (same kinds, levels and places), towers kept full
+    ///                                        (stone arrows for arrow towers, arrow bundles for volley and ballista), focus as he plays
+    ///                                        (ballista strongest, volley lowest life, arrow towers archers, the hero archers), the hero
+    ///                                        by the towers, then the wave played to dawn. A lost night says what was still alive near the fire.
+    /// </summary>
+    static class StyleBase
+    {
+        public static int Layout(string content, string state)
+        {
+            var sim = HisNights.Load(content, state);
+            var w = sim.World; var t = sim.Content.Tables;
+            var towers = new JArray(); var walls = new JArray(); var traps = new JArray(); var others = new JArray();
+            for (int b = 0; b < w.Buildings.High; b++)
+            {
+                if (!w.Buildings.IsAlive(b)) continue;
+                var x = w.Buildings.Items[b];
+                var k = t.Buildings[x.Kind];
+                if (x.Wrecked) continue;
+                // 19 Nov night: his other buildings too (camps, mines, makers), so bats find what they found in his game, not the fire.
+                if (k.Role != BuildingRole.Tower) { if (k.Name != "hearthfire" && !k.Name.StartsWith("belt")) others.Add(new JObject { ["kind"] = k.Name, ["x"] = x.Pos.x, ["y"] = x.Pos.y, ["rot"] = x.Rotation }); continue; }
+                towers.Add(new JObject { ["kind"] = k.Name, ["x"] = x.Pos.x, ["y"] = x.Pos.y, ["rot"] = x.Rotation, ["level"] = x.Material });
+            }
+            for (int s = 0; s < w.Walls.High; s++)
+            {
+                if (!w.Walls.IsAlive(s)) continue;
+                var x = w.Walls.items[s];
+                walls.Add(new JObject { ["kind"] = t.Walls[x.Kind].Name, ["from"] = new JArray(x.From.x, x.From.y), ["to"] = new JArray(x.To.x, x.To.y) });
+            }
+            for (int s = 0; s < w.Traps.High; s++)
+            {
+                if (!w.Traps.IsAlive(s)) continue;
+                var x = w.Traps.items[s];
+                traps.Add(new JObject { ["kind"] = t.Traps[x.Kind].Name, ["from"] = new JArray(x.From.x, x.From.y), ["to"] = new JArray(x.To.x, x.To.y) });
+            }
+            float hx = 0, hy = 0;
+            for (int s = 0; s < w.Units.High; s++)
+                if (w.Units.IsAlive(s) && t.Units[w.Units.Kind[s]].Name == "hero") { hx = w.Units.X[s]; hy = w.Units.Y[s]; }
+            var o = new JObject { ["state"] = Path.GetFileName(state), ["night"] = sim.State.Clock.Day, ["level"] = sim.State.Hearthfire.Level,
+                                  ["fire"] = new JArray(sim.State.Hearthfire.Pos.x, sim.State.Hearthfire.Pos.y), ["hero"] = new JArray(hx, hy),
+                                  ["towers"] = towers, ["walls"] = walls, ["traps"] = traps, ["others"] = others };
+            Console.WriteLine(o.ToString(Newtonsoft.Json.Formatting.None));
+            return 0;
+        }
+
+        static readonly Dictionary<string, string> Ammo = new() { ["arrow_tower"] = "stone_arrow", ["volley_tower"] = "arrow_bundle", ["ballista_mast"] = "arrow_bundle" };
+        static readonly Dictionary<string, string> FocusOf = new() { ["arrow_tower"] = "ranged", ["volley_tower"] = "lowest_hp", ["ballista_mast"] = "boss", ["catapult"] = "boss", ["tesla_tower"] = "flyers" };
+
+        static Vec2 V(JToken a) => new Vec2((float)a[0], (float)a[1]);
+
+        public static int Night(string content, string mapFile, string layoutFile, string waveFile)
+        {
+            var map = MapData.FromFile(mapFile);
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(content), 1, new SimOptions { CrowdSpacingScale = 1f, IgnoreFog = true });
+            var L = JObject.Parse(File.ReadAllText(layoutFile));
+            var t = sim.Content.Tables; var w = sim.World;
+            var notes = new List<string>();
+            void Do(Command c, string what) { var r = sim.Apply(c); if (!r.Ok) notes.Add($"{what}: {r}"); }
+            Do(new DebugBuildRadius(0), "build anywhere");
+            Do(new DebugSetCoreLevel((int)L["level"]), "core level");
+            foreach (var item in new[] { "wood", "plank", "stone", "block", "iron", "coal", "copper", "stone_arrow", "arrow_bundle", "iron_arrow" })
+                Do(new DebugGive(item, 100000), "give " + item);
+            Do(new DebugSetPhase("day"), "day");
+            // Walls: each piece as laid; a gate piece is laid as its own wall first, then made a gate (rules 62).
+            var gateAt = new List<(Vec2 mid, string kind)>();
+            foreach (var p in L["walls"])
+            {
+                string kind = (string)p["kind"];
+                string baseKind = kind.StartsWith("gate") ? (kind == "gate" ? "palisade" : kind.Substring(5)) : kind;
+                Do(new PlaceWall(V(p["from"]), V(p["to"]), baseKind), "wall " + kind);
+                if (kind.StartsWith("gate")) gateAt.Add(((V(p["from"]) + V(p["to"])) * 0.5f, kind));
+            }
+            foreach (var p in L["traps"]) Do(new PlaceTrap((string)p["kind"], V(p["from"]), V(p["to"])), "trap");
+            var towerIds = new List<(int id, string kind, int level)>();
+            foreach (var p in L["towers"])
+            {
+                var r = sim.Apply(new PlaceBuilding((string)p["kind"], new Vec2((float)p["x"], (float)p["y"]), (int)p["rot"]));
+                if (!r.Ok) { notes.Add($"tower {p["kind"]} at {p["x"]},{p["y"]}: {r}"); continue; }
+                towerIds.Add((r.Id, (string)p["kind"], (int)p["level"]));
+            }
+            int othersBuilt = 0;
+            foreach (var p in L["others"] ?? new JArray())
+                if (sim.Apply(new PlaceBuilding((string)p["kind"], new Vec2((float)p["x"], (float)p["y"]), (int)p["rot"])).Ok) othersBuilt++;
+            notes.Add($"other buildings placed {othersBuilt} of {(L["others"] ?? new JArray()).Count()}");
+            for (int i = 0; i < 20 * 30; i++) sim.Tick();   // frames rise
+            foreach (var (id, kind, level) in towerIds) for (int l = 0; l < level; l++) Do(new UpgradeBuilding(id), "upgrade " + kind);
+            // Gates: one MakeGate per gate, on the wall piece nearest its middle (a gate grows three pieces along its line).
+            var madeNear = new List<Vec2>();
+            foreach (var (mid, kind) in gateAt)
+            {
+                if (madeNear.Any(m => Vec2.Dist(m, mid) < 2.5f)) continue;
+                int best = -1; float bd = 9;
+                for (int s = 0; s < w.Walls.High; s++)
+                    if (w.Walls.IsAlive(s)) { float d = Vec2.Dist((w.Walls.items[s].From + w.Walls.items[s].To) * 0.5f, mid); if (d < bd) { bd = d; best = s; } }
+                if (best >= 0) { Do(new MakeGate(w.Walls.IdOf(best)), "gate"); madeNear.Add(mid); }
+            }
+            for (int i = 0; i < 20 * 10; i++) sim.Tick();
+            foreach (var g in towerIds.GroupBy(x => x.kind))
+                if (FocusOf.TryGetValue(g.Key, out var rule)) Do(new SetFocus(g.Select(x => x.id).ToList(), rule), "focus " + g.Key);
+            void Feed() { sim.Apply(new DebugFillHoppers()); foreach (var kv in Ammo) sim.Apply(new DebugFeed(kv.Key, kv.Value, false)); }   // fill with the first feed, then turn it into his ammo (DebugKeepHoppers replaces this when sim lands it)
+            Feed();
+            // The hero by his towers, shooting archers first (DebugHeroGuard replaces this walk when sim lands it).
+            Vec2 guard = towerIds.Count > 0 ? new Vec2(0, 0) : V(L["hero"]);
+            if (towerIds.Count > 0)
+            {
+                float sx = 0, sy = 0;
+                foreach (var (id, _, _) in towerIds) { w.Buildings.TryResolve(id, out int s); sx += w.Buildings.Items[s].Pos.x; sy += w.Buildings.Items[s].Pos.y; }
+                guard = new Vec2(sx / towerIds.Count, sy / towerIds.Count);
+            }
+            int hero = -1;
+            for (int s = 0; s < w.Units.High; s++) if (w.Units.IsAlive(s) && t.Units[w.Units.Kind[s]].Name == "hero") hero = w.Units.IdOf(s);
+            if (hero > 0) { Do(new SetFocus(new List<int> { hero }, "ranged"), "hero focus"); Do(new HeroMove(guard), "hero to the towers"); }
+            var wr = sim.Apply(new SetNightWave(sim.State.Clock.Day, File.ReadAllText(waveFile)));
+            if (!wr.Ok) { Console.WriteLine("wave refused: " + wr); return 1; }
+
+            int walls0 = 0; for (int s = 0; s < w.Walls.High; s++) if (w.Walls.IsAlive(s)) walls0++;
+            int towers0 = Towers(sim);
+            Console.WriteLine($"built: {towers0} towers of {L["towers"].Count()}, {walls0} wall pieces of {L["walls"].Count()}, level {sim.State.Hearthfire.Level}; refused {notes.Count}" +
+                              (notes.Count > 0 ? ": " + string.Join("; ", notes.GroupBy(x => x).Select(g => $"{g.Key} x{g.Count()}")) : ""));
+            Do(new DebugSetPhase("night"), "night");
+            if (Environment.GetEnvironmentVariable("STYLE_DEBUG") != null)
+                for (int tk = 0; tk < 20 * 40; tk++) { sim.Tick(); if (tk % 400 == 399) foreach (var (id, kind, _) in towerIds) { w.Buildings.TryResolve(id, out int s); var x = w.Buildings.Items[s]; Console.WriteLine($"  {kind} {id} at {x.Pos.x},{x.Pos.y} m{x.Material} rising {x.Rising} wrecked {x.Wrecked} ammo {x.Ammo} stock {x.StockTotal} hold {x.HoldFire} idle {x.Idle} light {x.LightReason} focus {x.FocusFirst}"); } }
+            var fire = sim.State.Hearthfire.Pos;
+            float fireMin = sim.State.Hearthfire.Hp; int wallsLost = 0, nightStart = -1, end = -1; bool lost = false;
+            string near = "";
+            for (int tk = 1; tk <= 600 * 20; tk++)
+            {
+                foreach (var e in sim.Tick())
+                {
+                    if (e.Type == (int)EventType.WallDestroyed) wallsLost++;
+                    if (e.Type == (int)EventType.HearthfireOut || e.Type == (int)EventType.RunLost) lost = true;
+                }
+                if (tk % 40 == 0) Feed();
+                if (hero > 0 && tk % 100 == 0) sim.Apply(new HeroMove(guard));
+                fireMin = Math.Min(fireMin, sim.State.Hearthfire.Hp);
+                if (nightStart < 0 && sim.State.Clock.Phase == Phase.Night) nightStart = tk;
+                if (lost) { near = Near(sim, fire, 15f); end = tk; break; }
+                if (nightStart >= 0 && sim.State.Clock.Phase != Phase.Night && sim.State.Clock.Phase != Phase.Dusk) { end = tk; break; }
+            }
+            int left = 0; float leftHp = 0;
+            for (int s = 0; s < w.Enemies.High; s++) if (w.Enemies.IsAlive(s)) { left++; leftHp += w.Enemies.Hp[s]; }
+            string res = lost ? "FIRE OUT" : end > 0 ? "dawn" : "cut at 600 s";
+            Console.WriteLine($"result: {res}; fire lowest {fireMin:0} of {sim.State.Hearthfire.MaxHp:0}; walls lost {wallsLost} of {walls0}; towers {towers0} then {Towers(sim)}; " +
+                              $"enemies left {left} ({leftHp:0} life)" + (lost ? $"; near the fire when it fell: {near}" : ""));
+            return 0;
+        }
+
+        static string Near(Hollowtide.Game.Sim sim, Vec2 at, float radius)
+        {
+            var w = sim.World; var t = sim.Content.Tables;
+            var by = new SortedDictionary<string, (int n, float hp)>();
+            for (int s = 0; s < w.Enemies.High; s++)
+            {
+                if (!w.Enemies.IsAlive(s) || Vec2.Dist(new Vec2(w.Enemies.X[s], w.Enemies.Y[s]), at) > radius) continue;
+                string k = t.Enemies[w.Enemies.Kind[s]].Name;
+                var v = by.GetValueOrDefault(k);
+                by[k] = (v.n + 1, v.hp + w.Enemies.Hp[s]);
+            }
+            return by.Count == 0 ? "nothing within 15 m" : string.Join(", ", by.Select(kv => $"{kv.Key} {kv.Value.n} ({kv.Value.hp:0} life)")) + $"; total {by.Sum(kv => kv.Value.hp):0} life";
+        }
+
+        static int Towers(Hollowtide.Game.Sim sim)
+        {
+            int n = 0; var w = sim.World; var t = sim.Content.Tables;
+            for (int b = 0; b < w.Buildings.High; b++) if (w.Buildings.IsAlive(b) && t.Buildings[w.Buildings.Items[b].Kind].Role == BuildingRole.Tower && !w.Buildings.Items[b].Wrecked) n++;
+            return n;
+        }
+    }
+}

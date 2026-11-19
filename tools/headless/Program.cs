@@ -66,6 +66,10 @@ namespace Hollowtide.Headless
                 if (mode == "sieve") return Sieve.Run(content, args.Length > 1 && !args[1].StartsWith("--") ? args[1] : null);
                 if (mode == "necro-night") return NecroNight.Run(content, args);
                 if (mode == "night-from-state") return NightFromState.Run(content, args);
+                if (mode == "his-base") return HisNights.Base(content, System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Where(args, a => a.EndsWith(".state"))));
+                if (mode == "try-night" && args.Length > 2) return HisNights.Night(content, args[1], 600, args[2]);
+                if (mode == "his-layout" && args.Length > 1) return StyleBase.Layout(content, args[1]);
+                if (mode == "style-night" && args.Length > 3) return StyleBase.Night(content, args[1], args[2], args[3]);
                 // A map with an "endless" block is an equilibrium map; any other map is played like the first one, honest and full.
                 if (mapFile != null && MapData.FromFile(MapPath(content, mapFile)).Endless != null) return Equilibrium.PlayTwice(content, mapFile, seed, minutes);
                 return PlayTwice(content, seed, ring);

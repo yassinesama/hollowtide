@@ -1,0 +1,6 @@
+# Headless tools
+
+His nights (content, 19 Nov): play a night on his own base, with nobody at the controls.
+
+- On one of his saves: `Hollowtide.Headless try-night <runs>/<run>.<tick>.state <wave.json> --content content` loads his dusk save, sets that night's wave (a waves.nights row) and plays to dawn. `his-base <states...>` says what each save holds.
+- On any map, without his saves ("his style base"): `Hollowtide.Headless his-layout <state> --content content > layout.json` writes his base at that dusk (towers with kind, place and level; walls, gates, traps, his other buildings). Then `Hollowtide.Headless style-night content/maps/<map>.json layout.json <wave.json> --content content` builds that base in a new game on the map, keeps the towers full (stone arrows, arrow bundles), sets focus as he plays (ballista boss, volley lowest_hp, arrow towers ranged, the hero ranged), keeps the hero by the towers, plays the wave, and on a lost night says what was alive within 15 m of the fire and their total life. `STYLE_DEBUG=1` prints each tower's ammo and state at nightfall. The abbey's ladder over all nights: content's style_ladder runs in the scratch copy; the dusk ticks of his 02:06 run are 3497, 7638, 11799, 15689, 20714, 24460 (nights 1 to 6).

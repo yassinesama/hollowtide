@@ -158,10 +158,20 @@ namespace Hollowtide.Headless
             var domed = new HashSet<int>(); var shotOpen = new HashSet<int>(); var shotDomed = new HashSet<int>();
             int openShots = 0, domedShots = 0, archersDied = 0, diedUnshot = 0; float openDmg = 0, domedDmg = 0;
             int archerKind = t.FindEnemy("bone_archer");
+            // 19 Nov evening (content, tower prices from measurement): damage each tower kind deals, by enemy class, with STYLE_DAMAGE
+            var kindOf = new Dictionary<int, string>(); foreach (var x in towerIds) kindOf[x.id] = x.kind;
+            var dealt = new SortedDictionary<string, SortedDictionary<string, float>>();
             for (int tk = 1; tk <= 600 * 20; tk++)
             {
                 foreach (var e in sim.Tick())
                 {
+                    if (e.Type == (int)EventType.Hit && kindOf.TryGetValue(e.Other, out var tkName))
+                    {
+                        int es = Ids.Slot(e.Id);
+                        string cls = es < w.Enemies.High && w.Enemies.kind[es] < t.Enemies.Count && t.Enemies[w.Enemies.kind[es]].Class >= 0 ? t.EnemyClasses[t.Enemies[w.Enemies.kind[es]].Class] : "other";
+                        if (!dealt.TryGetValue(tkName, out var row)) dealt[tkName] = row = new SortedDictionary<string, float>();
+                        row[cls] = row.GetValueOrDefault(cls) + e.Amount;
+                    }
                     if (e.Type == (int)EventType.WallDestroyed) wallsLost++;
                     if (e.Type == (int)EventType.HearthfireOut || e.Type == (int)EventType.RunLost) lost = true;
                     if (e.Type == (int)EventType.Sheltered) domed.Add(e.Id);
@@ -178,6 +188,12 @@ namespace Hollowtide.Headless
                 if (lost) { near = Near(sim, fire, 15f); end = tk; break; }
                 if (nightStart >= 0 && sim.State.Clock.Phase != Phase.Night && sim.State.Clock.Phase != Phase.Dusk) { end = tk; break; }
             }
+            if (Environment.GetEnvironmentVariable("STYLE_DAMAGE") != null)
+                foreach (var kv in dealt)
+                {
+                    int n = towerIds.Count(x => x.kind == kv.Key);
+                    Console.WriteLine($"damage {kv.Key} x{n}: " + string.Join(", ", kv.Value.Select(c => $"{c.Key} {c.Value:0}")) + $"; per tower {kv.Value.Values.Sum() / Math.Max(1, n):0}");
+                }
             int left = 0; float leftHp = 0;
             for (int s = 0; s < w.Enemies.High; s++) if (w.Enemies.IsAlive(s)) { left++; leftHp += w.Enemies.Hp[s]; }
             if (Environment.GetEnvironmentVariable("STYLE_SURVIVORS") != null)   // 19 Nov night (sim): every enemy left, where and doing what

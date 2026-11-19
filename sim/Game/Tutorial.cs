@@ -433,6 +433,7 @@ namespace Hollowtide.Game
         bool Passed(TutorialStep s)
         {
             var place = s.Place != null && tutorial.Places.TryGetValue(s.Place, out var found) ? found : null;
+            if (tutButton && s.Button != null && s.Trigger != "buttonPressed") return true;   // 19 Nov night: skipped by its button
             switch (s.Trigger)
             {
                 case "heroNear": return place != null && place.Holds(heroPos);
@@ -688,7 +689,9 @@ namespace Hollowtide.Game
         Result DoTutorialButton(TutorialButton c, bool apply)
         {
             var s = tutorial == null || tutFinished ? null : TutStep;
-            if (s == null || s.Trigger != "buttonPressed" || (s.Button != null && c.Label != s.Button)) return Result.Fail(Reasons.GuidedStep);
+            // 19 Nov night (design: the ballista as a suggested step): any step with a "button" passes on its own check or on that button, a skip.
+            bool skip = s != null && s.Trigger != "buttonPressed" && s.Button != null && c.Label == s.Button;
+            if (s == null || (!skip && (s.Trigger != "buttonPressed" || (s.Button != null && c.Label != s.Button)))) return Result.Fail(Reasons.GuidedStep);
             if (apply) tutButton = true;
             return Result.Success;
         }
@@ -809,7 +812,7 @@ namespace Hollowtide.Game
             v.Game = tutGame; v.Games = Math.Max(1, Content.Guided.Count);
             v.NextGame = tutNext; v.NextMap = tutNext >= 0 ? Content.Guided[tutNext].Map : null;
             v.GameId = tutorial.Id; v.NextGameId = tutNext >= 0 ? Content.Guided[tutNext].Id : null;
-            v.Button = s?.Trigger == "buttonPressed" ? s.Button ?? "" : "";
+            v.Button = s?.Trigger == "buttonPressed" || s?.Button != null ? s.Button ?? "" : "";   // 19 Nov night: a skip button on any step that names one
             FillMission(v, s);
             v.MetAtStart = tutMetAtStart;
             v.BeltLine = s?.Helper?.Path != null ? s.Helper.Path.ToArray() : new Vec2[0];

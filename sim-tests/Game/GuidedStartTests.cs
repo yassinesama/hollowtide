@@ -584,14 +584,18 @@ namespace Hollowtide.Sim.Tests.Game
             Pass(sim, "wall", 10);
             At(sim, "gate");
             var made = sim.Apply(new MakeGate(wall.Id)); Assert.True(made.Ok, "a gate made of the wall: " + made);   // 19 Nov night: gates are made from a wall (rules 62)
-            // Content 6fe6a5e (16 Nov): the fire mage to the gate before the first wave.
-            At(sim, "mage");
-            var mages = new System.Collections.Generic.List<int>();
-            for (int u = 0; u < sim.World.Units.High; u++)
-                if (sim.World.Units.IsAlive(u) && sim.Content.Tables.Units[sim.World.Units.Kind[u]].Name == "pyromancer") mages.Add(sim.World.Units.IdOf(u));
-            Assert.NotEmpty(mages);
-            var moved = sim.Apply(new MoveUnits(mages, sim.tutorial.Places["gateSide"].Pos));
-            Assert.True(moved.Ok, moved.ToString());
+            // Content 6fe6a5e (16 Nov): the fire mage to the gate before the first wave. 19 Nov night (design: the mage is gone from every start):
+            // only while content still has the step.
+            for (int t = 0; t < 20 * 10 && v.Id == "gate"; t++) sim.Tick();
+            if (v.Id == "mage")
+            {
+                var mages = new System.Collections.Generic.List<int>();
+                for (int u = 0; u < sim.World.Units.High; u++)
+                    if (sim.World.Units.IsAlive(u) && sim.Content.Tables.Units[sim.World.Units.Kind[u]].Name == "pyromancer") mages.Add(sim.World.Units.IdOf(u));
+                Assert.NotEmpty(mages);
+                var moved = sim.Apply(new MoveUnits(mages, sim.tutorial.Places["gateSide"].Pos));
+                Assert.True(moved.Ok, moved.ToString());
+            }
             Assert.Equal(Phase.Night, (Phase)WaitFor(sim, () => sim.State.Clock.Phase == Phase.Night, 60));
             Pass(sim, "hold", 180);
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);
@@ -700,6 +704,37 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(Outcome.Running, sim.Outcome);
             output.WriteLine($"guided-stone done at {sim.TickCount / 20} s");
             CheckMatchesApplyTests.RoutesHold(sim, new System.Random(layout), 200, output);
+        }
+
+        /// <summary>
+        /// 19 Nov night (design: "the volley must be there, they have to build it" before night 1, the ballista suggested): a towerHolding step on
+        /// volley_tower passes only once one stands and holds ammo; a step with a "button" (the ballista) passes on its own check or on that button.
+        /// </summary>
+        [Fact]
+        public void A_volley_step_waits_for_a_fed_volley_and_a_suggested_step_can_be_skipped()
+        {
+            const string json = @"{""games"": [{
+  ""name"": ""Volley"", ""map"": ""first"", ""ring"": 0, ""startPile"": {""wood"": 2000, ""stone"": 2000, ""plank"": 2000, ""block"": 2000}, ""rules"": {""coreCanDie"": false},
+  ""steps"": [
+    {""id"": ""volley"", ""allow"": [""place:volley_tower""], ""pass"": {""trigger"": ""towerHolding"", ""kind"": ""volley_tower""}, ""then"": {""do"": ""next""}},
+    {""id"": ""ballista"", ""allow"": [""place:ballista_mast""], ""pass"": {""trigger"": ""buildingPlaced"", ""kind"": ""ballista_mast"", ""button"": ""Skip""}, ""then"": {""do"": ""next""}},
+    {""id"": ""end"", ""allow"": [""none""], ""pass"": {""trigger"": ""buttonPressed"", ""button"": ""Play""}, ""then"": {""do"": ""openRealGame""}}
+  ]}]}";
+            var c = G.Content();
+            c.Tutorial = JObject.Parse(json);
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, StartLevel = 5 });
+            sim.Tick();
+            Assert.Equal("", sim.State.Tutorial.Button);                                          // no skip on the volley step
+            Assert.False(sim.Apply(new TutorialButton("Skip")).Ok);
+            int volley = PlaceNear(sim, "volley_tower", new Vec2(6, -6), r => r.Warning == null);
+            for (int t = 0; t < 20 * 5; t++) sim.Tick();
+            Assert.Equal("volley", sim.State.Tutorial.Id);                                      // standing, empty: not yet
+            Assert.True(sim.World.Buildings.TryResolve(volley, out int vs));
+            Assert.True(sim.Apply(new DebugFillHoppers()).Ok);
+            Until(sim, "ballista", 10);
+            Assert.Equal("Skip", sim.State.Tutorial.Button);                                      // the suggested step shows its skip
+            Assert.True(sim.Apply(new TutorialButton("Skip")).Ok);
+            Until(sim, "end", 10);
         }
 
         [Fact]

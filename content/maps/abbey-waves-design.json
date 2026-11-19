@@ -124,13 +124,13 @@
     "rift_b": [
      {
       "enemy": "runner",
-      "count": 6,
-      "groups": 3
+      "count": 12,
+      "groups": 12
      },
      {
       "enemy": "bat",
       "count": 3,
-      "groups": 2
+      "groups": 1
      }
     ]
    }

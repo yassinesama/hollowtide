@@ -13,13 +13,17 @@ namespace Hollowtide.World
     public sealed partial class WorldGame
     {
         const string GiantKind = "shield_husk";
+        // 19 Nov night (design, batch 24): the giant's posing is not proven yet (unity/tools/pose_check.py must match feel's points
+        // first). Until then it is drawn in feel's rest pose, the shield and club where the model holds them, walking with a bob and
+        // leaning into its blow; the dome, the shield glow and the burnt shield still work. Set true once pose_check passes.
+        const bool GiantPosed = false;
         PosedLook giantLook; int giantKind = -2; Material giantBody;
         sealed class Giant
         {
             public PosedLook.Body Body; public Transform Shield; public Renderer ShieldGlow; public Material GlowMat;
             public float WalkPhase; public Vector2 Last; public bool Seen;
             public float DomeAt = -1f, DomeDownAt = -1f; public bool DomeUp;
-            public float WindAt = -1f, WindLen = 1f, StruckAt = -1f;
+            public float WindAt = -1f, WindLen = 1f, StruckAt = -1f; public float Lift;
         }
         readonly Dictionary<int, Giant> giants = new Dictionary<int, Giant>();
         public int GiantsDrawn => giants.Count;
@@ -82,6 +86,9 @@ namespace Hollowtide.World
                 {
                     g = new Giant { Body = giantLook.Make(transform, giantBody, WorldKit.Toon(new Color(0.45f, 0.88f, 1f), null, 0f, new Color(0.4f, 0.8f, 1.3f))), Last = new Vector2(en.X[s], en.Y[s]) };
                     g.Shield = giantLook.Part(g.Body, "shield_husk_shield");
+                    // Feet on the ground whatever the model's own root (the table measures from the feet, the model may not).
+                    { float low = float.MaxValue; var r0 = g.Body.Root.transform.position.y; foreach (var r in g.Body.Root.GetComponentsInChildren<Renderer>(true)) low = Mathf.Min(low, r.bounds.min.y); if (low < float.MaxValue) g.Lift = r0 - low; }
+                    Debug.Log($"giant: lifted {g.Lift:0.00} m to stand on the ground, posed {GiantPosed}");
                     foreach (var r in g.Body.Root.GetComponentsInChildren<Renderer>(true))
                         if (r.name.EndsWith("shield_glow")) { g.ShieldGlow = r; g.GlowMat = new Material(r.sharedMaterial); r.sharedMaterial = g.GlowMat; }
                     giants[s] = g;
@@ -134,8 +141,22 @@ namespace Hollowtide.World
                 k = k * k * (3f - 2f * k); lk = lk * lk * (3f - 2f * lk);
                 g.Body.Root.transform.SetPositionAndRotation(WorldKit.ToWorld(x, y), WorldKit.Facing(en.Facing[s]));
                 g.Body.Root.SetActive(FogRenderer.Revealed(cur, x, y));
-                if (la != null) giantLook.PoseMix(g.Body, a, b, k, LeftSide, la, lb, lk);
-                else giantLook.Pose(g.Body, a, b, k);
+                if (GiantPosed)
+                {
+                    g.Body.Root.transform.position += Vector3.up * g.Lift;
+                    if (la != null) giantLook.PoseMix(g.Body, a, b, k, LeftSide, la, lb, lk);
+                    else giantLook.Pose(g.Body, a, b, k);
+                }
+                else
+                {
+                    // Rest pose: a heavy bob twice per stride, a sway, and a lean forward into the blow (0 to 18 degrees).
+                    float lean = 0f;
+                    if (g.WindAt >= 0f) lean = g.StruckAt < 0f ? -8f * Mathf.Clamp01((t - g.WindAt) / g.WindLen) : 18f * Mathf.Clamp01(1f - (t - g.StruckAt) / 0.9f);
+                    float bob = 0.08f * Mathf.Abs(Mathf.Sin(g.WalkPhase * Mathf.PI * 2f)), sway = 3f * Mathf.Sin(g.WalkPhase * Mathf.PI * 2f);
+                    var root = g.Body.Root.transform;
+                    root.position += Vector3.up * (g.Lift + bob);
+                    root.rotation = root.rotation * Quaternion.Euler(lean, 0f, sway);
+                }
                 bool shieldGone = en.ShieldGone != null && s < en.ShieldGone.Length && en.ShieldGone[s];
                 if (g.Shield != null && g.Shield.gameObject.activeSelf == shieldGone) g.Shield.gameObject.SetActive(!shieldGone);
                 if (g.GlowMat != null) g.GlowMat.SetColor("_EmissionColor", new Color(0.4f, 0.8f, 1.3f) * (g.DomeUp ? 2.6f : 1f));

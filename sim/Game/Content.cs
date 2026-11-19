@@ -1392,7 +1392,7 @@ namespace Hollowtide.Game
                 DamageKind = Damage(J.S(f, "damageKind") ?? "physical", where),
                 Effect = Effect(J.S(f, "effect"), out bool pierce),
                 EffectSeconds = J.F(f, "effectSeconds", 2), Splash = Len(f, "splashRadius", 0),
-                ConeDegrees = J.F(f, "coneDegrees", 0), Chain = J.I(f, "chain", 0), PierceCount = Math.Max(1, J.I(f, "pierceCount", 1)), Skims = J.B(f, "skims", false), FullUpToHp = J.F(f, "fullUpToHp", 0),
+                ConeDegrees = J.F(f, "coneDegrees", 0), Chain = J.I(f, "chain", 0), PierceCount = Math.Max(1, J.I(f, "pierceCount", 1)), PierceAir = Math.Max(0, J.I(f, "pierceAir", 0)), Skims = J.B(f, "skims", false), FullUpToHp = J.F(f, "fullUpToHp", 0),
                 ShotsPerItem = Math.Max(1, J.I(f, "shotsPerItem", 1)), StoreMax = J.I(f, "storeMax", 0),
             };
             s.ArmorPierce = pierce;

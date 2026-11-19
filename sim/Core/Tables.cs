@@ -292,6 +292,9 @@ namespace Hollowtide.Core
         public float ChainRange = 3f;
         /// <summary>A bolt that goes on through (the ballista's iron bolt, 8 Nov): it hits this many in a line, the target and the nearest ones just behind it. 1: only the target.</summary>
         public int PierceCount = 1;
+        /// <summary>19 Nov night, rules 73 (Yassine via design, the ballista): when above 0, a shot at a flyer goes through up to this many along its
+        /// line, and a shot at one on the ground hits that one only ("pierceAir"); 0: PierceCount for both.</summary>
+        [SaveAdded(25)] public int PierceAir;
         /// <summary>
         /// 19 Nov, rules 58 (his counter matrix, content the one source): this shot's damage times this, by the target's class (Tables.EnemyClasses
         /// index; "vs": {class: multiplier} on the tower, its feed, the trap or the unit; a class not listed 1). Null: 1 for all.

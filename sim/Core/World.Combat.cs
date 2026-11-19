@@ -590,7 +590,7 @@ namespace Hollowtide.Core
             var firstAt = new Vec2(Enemies.x[targetSlot], Enemies.y[targetSlot]);
             int firstId = Enemies.IdOf(targetSlot);
             float firstDealt = DamageEnemy(targetSlot, damage, shot, events);
-            if (shot.PierceCount > 1)
+            if (PierceOf(shot, targetSlot) > 1)
             {
                 events.Add(CoreEvents.Pierced, firstId, 0, hitSource, firstDealt, firstAt);
                 Pierce(shot, damage, targetSlot, at, hitsAir, events);
@@ -630,6 +630,10 @@ namespace Hollowtide.Core
         /// A piercing bolt goes on through its target: up to PierceCount - 1 more, the nearest first, among those within PierceReach metres behind the
         /// target along the line from its shooter and PierceWidth to either side of it. The same air or ground rule as the target.
         /// </summary>
+        /// <summary>Rules 73: how many this shot goes through, its first target included: with PierceAir set, that many at a flyer and one on the ground.</summary>
+        int PierceOf(ShotKind shot, int targetSlot) =>
+            Rules >= RulesPierceAir && shot.PierceAir > 0 ? (Tables.Enemies[Enemies.kind[targetSlot]].Flies || Aloft(targetSlot) ? shot.PierceAir : 1) : shot.PierceCount;
+
         void Pierce(ShotKind shot, float damage, int targetSlot, Vec2 at, bool hitsAir, EventBuffer events)
         {
             bool flyer = Tables.Enemies[Enemies.kind[targetSlot]].Flies || Aloft(targetSlot);
@@ -637,7 +641,7 @@ namespace Hollowtide.Core
             if (!SourcePos(hitSource, out var from) || (at - from).LengthSq < 1e-6f) { events.Add(CoreEvents.BoltRest, hitSource, flyer ? 1 : 0, 0, 0, at); return; }
             var dir = (at - from).Normalized;
             var last = at;
-            int left = Math.Min(shot.PierceCount - 1, chainHit.Length - 1);
+            int left = Math.Min(PierceOf(shot, targetSlot) - 1, chainHit.Length - 1);
             int hits = 0;
             chainHit[hits++] = targetSlot;
             while (left-- > 0)

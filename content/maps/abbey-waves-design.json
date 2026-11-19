@@ -321,12 +321,6 @@
      "count": 10,
      "groups": 2,
      "delaySeconds": 10
-    },
-    {
-     "enemy": "fire_elemental",
-     "count": 55,
-     "groups": 2,
-     "delaySeconds": 10
     }
    ],
    "day": {
@@ -345,11 +339,6 @@
      {
       "enemy": "bone_archer",
       "count": 4,
-      "groups": 2
-     },
-     {
-      "enemy": "fire_elemental",
-      "count": 2,
       "groups": 2
      }
     ]
@@ -386,11 +375,6 @@
      "groups": 2
     },
     {
-     "enemy": "fire_elemental",
-     "count": 10,
-     "groups": 2
-    },
-    {
      "enemy": "ember_drake",
      "count": 1,
      "hpScale": 2.0
@@ -412,11 +396,6 @@
      {
       "enemy": "bone_archer",
       "count": 5,
-      "groups": 2
-     },
-     {
-      "enemy": "fire_elemental",
-      "count": 2,
       "groups": 2
      }
     ]
@@ -450,11 +429,6 @@
     {
      "enemy": "shield_husk",
      "count": 14,
-     "groups": 2
-    },
-    {
-     "enemy": "fire_elemental",
-     "count": 11,
      "groups": 2
     },
     {
@@ -519,11 +493,6 @@
      "count": 16,
      "groups": 2,
      "delaySeconds": 10
-    },
-    {
-     "enemy": "fire_elemental",
-     "count": 12,
-     "groups": 2
     },
     {
      "enemy": "ram_carrier",
@@ -607,7 +576,7 @@
     },
     {
      "enemy": "exploder",
-     "count": 29,
+     "count": 58,
      "groups": 2,
      "delaySeconds": 20,
      "follows": "shield_husk"
@@ -692,16 +661,6 @@
     {
      "enemy": "ram_carrier",
      "count": 6,
-     "groups": 2
-    },
-    {
-     "enemy": "fire_elemental",
-     "count": 9,
-     "groups": 2
-    },
-    {
-     "enemy": "ice_elemental",
-     "count": 9,
      "groups": 2
     },
     {

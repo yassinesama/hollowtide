@@ -28,6 +28,12 @@ namespace Hollowtide.World
         }
         readonly Dictionary<int, Giant> giants = new Dictionary<int, Giant>();
         public int GiantsDrawn => giants.Count;
+        // Where one of the first drawn giant's parts is now (its joint: for shield and club, the wrist, the fist round the grip).
+        public Vector3? GiantPartAt(string part)
+        {
+            foreach (var g in giants.Values) { var t = giantLook.Part(g.Body, "shield_husk_" + part); if (t != null) return t.position; }
+            return null;
+        }
         public static int GiantSmashes, GiantRaises;   // checks
         static readonly string[] GiantWalk = { "walk_0.000", "walk_0.275", "walk_0.550", "walk_0.825", "walk_1.100", "walk_1.375", "walk_1.650", "walk_1.925" };
         static bool LeftSide(string part) => part.EndsWith("_arm_l") || part.EndsWith("_forearm_l") || part.EndsWith("_shield") || part.EndsWith("_shield_glow");

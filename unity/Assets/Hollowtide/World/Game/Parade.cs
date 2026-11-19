@@ -5858,10 +5858,21 @@ namespace Hollowtide.World
             yield return Frame();
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-shield-raised-dome-up.png"));
             yield return new WaitForEndOfFrame(); yield return null;
-            // design: the grip he asked for, seen in the app: both fists close, from the giant's side (shield fist high, club fist).
-            yield return Frame(8f, 4.2f);   // 03:46 run: 5 m at 2.6 m high centred the chest and cut both raised fists off the top
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2b-fists-close.png"));
-            yield return new WaitForEndOfFrame(); yield return null;
+            // design: the grip he asked for, seen in the app. Held high (feel's points): the shield fist 4.3 m up, the club fist 1.7 m up
+            // with the club planted, 2.6 m apart, so one picture per fist, the camera aimed at that fist's own wrist joint, 4 m away.
+            // (03:46 run: one shot aimed at the chest cut both off.)
+            foreach (var (part, file) in new[] { ("shield", "2b-shield-fist-close.png"), ("club", "2c-club-fist-close.png") })
+            {
+                var at = WorldGame.Current.GiantPartAt(part);
+                if (at == null || rig == null) { Debug.Log("parade giant: no " + part + " part to frame"); continue; }
+                float keepMin = rig.MinDistance; rig.MinDistance = 3f;   // the rig stops at 8 m otherwise
+                rig.Yaw = 70f; rig.Jump(at.Value, 4f);
+                for (int f = 0; f < 3; f++) yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file));
+                yield return new WaitForEndOfFrame(); yield return null;
+                rig.MinDistance = keepMin;
+                Debug.Log($"parade giant: {part} fist framed at {at.Value}, camera {rig.Distance:0.0} m away");
+            }
             yield return WaitFor(() => WorldGame.GiantSmashes > smashes0, 30f);
             yield return new WaitForSeconds(0.04f);
             yield return Frame();

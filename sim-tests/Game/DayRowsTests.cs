@@ -30,6 +30,8 @@ namespace Hollowtide.Sim.Tests.Game
             };
             for (int g = 0; g < 20 * 300 && !(sim.State.Clock.Day == 1 && sim.State.Clock.Phase == Phase.Day); g++) sim.Tick();
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            sim.World.ClearSpawnJobs();   // the abbey may open by day (content's opening): its day 1 was scheduled before the rows above
+            sim.ScheduleDayWave();
             var jobs = new List<(Vec2 pos, int kind, int count, float seconds, int tag)>();
             sim.World.PendingJobs(jobs);
             output.WriteLine($"rules {rules}, day {sim.State.Clock.Day} ({sim.State.Clock.SecondsLeftInPhase:0} s left): " + string.Join("; ", jobs.Select(j => $"{t.Enemies[j.kind].Name} x{j.count} in {j.seconds:0} s")));

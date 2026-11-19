@@ -143,7 +143,7 @@ namespace Hollowtide.Sim.Tests.Core
         public void A_belt_or_a_building_crosses_a_cliff_only_at_the_ramp()
         {
             var w = Plateau();
-            Assert.Equal("cliff", w.CheckBelt(new System.Collections.Generic.List<Vec2> { new Vec2(32, 50), new Vec2(32, 38) }, out _));
+            Assert.Equal("too_steep", w.CheckBelt(new System.Collections.Generic.List<Vec2> { new Vec2(32, 50), new Vec2(32, 38) }, out _));   // rules 83's word (BeltStepsTests has the old "cliff")
             Assert.Null(w.CheckBelt(new System.Collections.Generic.List<Vec2> { new Vec2(14, 32), new Vec2(29, 32) }, out _)); // up the ramp
             Assert.Equal("cliff", w.CheckBuilding(TinyGame.Tower, new Vec2(40, 36), out _));   // astride the east edge
             Assert.Null(w.CheckBuilding(TinyGame.Tower, new Vec2(36, 36), out _));            // on top

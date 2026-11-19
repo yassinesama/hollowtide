@@ -21,7 +21,7 @@ namespace Hollowtide.Sim.Tests.Game
         readonly ITestOutputHelper output;
         public OpeningTests(ITestOutputHelper o) { output = o; }
 
-        const string Steps = @"{""id"": ""first_day"", ""name"": ""First day"", ""map"": ""abbey"", ""steps"": [
+        const string Steps = @"{""id"": ""test_opening"", ""name"": ""First day"", ""map"": ""abbey"", ""steps"": [
             {""id"": ""camps"", ""text"": ""Build two lumber camps."", ""spots"": ""lumber_camp"", ""pass"": {""trigger"": ""buildingPlaced"", ""kind"": ""lumber_camp"", ""count"": 3}, ""then"": {""do"": ""next""}},
             {""id"": ""card"", ""text"": ""Open a camp's card."", ""pass"": {""trigger"": ""selected"", ""kind"": ""lumber_camp""}, ""then"": {""do"": ""next""}}
         ]}";
@@ -29,7 +29,7 @@ namespace Hollowtide.Sim.Tests.Game
         Hollowtide.Game.Sim New()
         {
             var raw = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json")));
-            raw["opening"] = "first_day";
+            raw["opening"] = "test_opening";
             raw["opensAtNight"] = true;   // the opening opens by day all the same
             string path = Path.Combine(Path.GetTempPath(), "opening-abbey-" + System.Guid.NewGuid().ToString("N") + ".json");
             File.WriteAllText(path, raw.ToString());
@@ -57,7 +57,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(1, sim.State.Clock.Day);
             Assert.True(sim.State.Tutorial.Active);
             Assert.True(sim.State.Tutorial.Opening);
-            Assert.Equal("first_day", sim.State.Tutorial.GameId);
+            Assert.Equal("test_opening", sim.State.Tutorial.GameId);
             Assert.Equal("camps", sim.State.Tutorial.Id);
             Assert.Empty(sim.State.DayChecklist);   // the opening's steps show instead
 

@@ -158,7 +158,7 @@ namespace Hollowtide.Core
             for (int hops = 0; hops < 8; hops++)
             {
                 int behind = Neighbour(cell, Opposite(dir));
-                if (behind < 0 || WallBars(behind, cell)) return false;
+                if (behind < 0 || BeltBars(behind, cell)) return false;
                 if (OutOn(behind, dir) == dir) return true;                                    // a belt running into it that way
                 if (buildingAt[behind] == 0 || !IsJunction(buildingAt[behind] - 1)) return false;
                 cell = behind;                                                                  // a junction behind it: look past that one too
@@ -195,7 +195,7 @@ namespace Hollowtide.Core
             for (int s = 0; s < 4; s++)
             {
                 int n = Neighbour(cell, s);
-                if (n < 0 || WallBars(cell, n)) continue;
+                if (n < 0 || BeltBars(cell, n)) continue;
                 if (OutOn(n, Opposite(s)) == Opposite(s) || forkAt[n] > 0) return true;
                 if (buildingAt[n] > 0 && buildingAt[n] - 1 != slot && !IsJunction(buildingAt[n] - 1) && GivesOn(buildingAt[n] - 1, Opposite(s))) return true;
             }
@@ -316,7 +316,7 @@ namespace Hollowtide.Core
                         {
                             int d = k == 0 ? side : Opposite(side);
                             int n = Neighbour(cell, d);
-                            if (n < 0 || buildingAt[n] == 0 || WallBars(cell, n)) continue;
+                            if (n < 0 || buildingAt[n] == 0 || BeltBars(cell, n)) continue;
                             int o = buildingAt[n] - 1;
                             if (!IsJunction(o) || (junctionPush[o] & (1 << side)) != 0) continue;
                             junctionPush[o] |= 1 << side;
@@ -474,7 +474,7 @@ namespace Hollowtide.Core
         bool BeltEndArrives(int cell, int side)
         {
             int n = Neighbour(cell, side);
-            if (n < 0 || beltAt[n] == 0 || WallBars(n, cell)) return false;
+            if (n < 0 || beltAt[n] == 0 || BeltBars(n, cell)) return false;
             return BeltPieces.items[beltAt[n] - 1].Out == Opposite(side) && !BeltPieces.items[beltAt[n] - 1].Bridge;
         }
 
@@ -485,7 +485,7 @@ namespace Hollowtide.Core
         public bool EndTurnsInto(int cell, int side)
         {
             int n = Neighbour(cell, side), back = Opposite(side);
-            if (n < 0 || beltAt[n] == 0 || WallBars(n, cell) || Pinned(n)) return false;
+            if (n < 0 || beltAt[n] == 0 || BeltBars(n, cell) || Pinned(n)) return false;
             if (DrawnSide(n) >= 0) return false;                            // 12 Nov: an end that merely touches a new building does not turn into it
             int o = TileOut(n);
             if (o == back || TileHasNext(n, o) || InSide(n, o) == back) return false;
@@ -501,7 +501,7 @@ namespace Hollowtide.Core
         public bool TakesAsItStands(int cell, int side)
         {
             int n = Neighbour(cell, side);
-            if (n < 0 || beltAt[cell] == 0 || Pinned(cell) || WallBars(n, cell)) return false;
+            if (n < 0 || beltAt[cell] == 0 || Pinned(cell) || BeltBars(n, cell)) return false;
             int o = TileOut(cell);
             return o >= 0 && o != side && InSide(cell, o) == side && BeltTakesFrom(cell, side);
         }
@@ -529,7 +529,7 @@ namespace Hollowtide.Core
         public int LooseEndJoin(int junctionCell, int s)
         {
             int n = Neighbour(junctionCell, s), toward = Opposite(s);
-            if (LegacyBeltJoins || n < 0 || beltAt[n] == 0 || buildingAt[n] > 0 || Pinned(n) || WallBars(n, junctionCell)) return 0;
+            if (LegacyBeltJoins || n < 0 || beltAt[n] == 0 || buildingAt[n] > 0 || Pinned(n) || BeltBars(n, junctionCell)) return 0;
             ref readonly BeltPiece t = ref BeltPieces.items[beltAt[n] - 1];
             int o = t.Out, drawn = DrawnSide(n);
             if (o == toward) return 0;                                                           // it already runs into the junction
@@ -643,7 +643,7 @@ namespace Hollowtide.Core
         public bool TileHasNext(int cell, int outSide)
         {
             int n = Neighbour(cell, outSide);
-            if (n < 0 || WallBars(cell, n)) return false;
+            if (n < 0 || BeltBars(cell, n)) return false;
             if (forkAt[n] > 0) return true;
             if (OutOn(n, Opposite(outSide)) >= 0) return Rules >= RulesTakeOver && !LegacyBeltJoins ? InSide(n, OutOn(n, Opposite(outSide))) == Opposite(outSide) : BeltJoins(n, Opposite(outSide));
             return buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, Opposite(outSide));
@@ -906,8 +906,8 @@ namespace Hollowtide.Core
                 string wet = BeltWaterWhy(c, water, first || last);
                 if (wet != null) return wet;
                 if (!water && !BeltGround(c)) return Unbuildable(c);
-                if (i > 0 && Grid.CliffBetween(walkCells[i - 1], c)) return "cliff"; // a belt crosses a cliff only at a ramp
-                if (i > 0 && WallBars(walkCells[i - 1], c)) return "blocked";
+                if (i > 0 && Grid.CliffBetween(walkCells[i - 1], c)) return Rules >= RulesBeltSteps ? "too_steep" : "cliff"; // a belt crosses a cliff only at a ramp
+                if (i > 0 && BeltBars(walkCells[i - 1], c)) return "blocked";
                 int arriving = i > 0 ? walkOuts[i - 1] : -1;
                 if (buildingAt[c] > 0 && !first && !last && Buildings.items[buildingAt[c] - 1].Wrecked)
                 {
@@ -1226,7 +1226,7 @@ namespace Hollowtide.Core
             {
                 if (s == outSide) continue;
                 int n = Neighbour(cell, s);
-                if (n < 0 || beltAt[n] == 0 || WallBars(n, cell) || Pinned(n)) continue;
+                if (n < 0 || beltAt[n] == 0 || BeltBars(n, cell) || Pinned(n)) continue;
                 if (TileOut(n) != Opposite(s)) continue;                       // not aimed at this cell
                 if (s == back) return back;
                 found = s; count++;
@@ -1330,7 +1330,7 @@ namespace Hollowtide.Core
             {
                 if (s == outSide || s == Opposite(outSide)) continue;
                 int n = Neighbour(cell, s);
-                if (n < 0 || buildingAt[n] == 0 || WallBars(cell, n) || Grid.CliffBetween(cell, n)) continue;
+                if (n < 0 || buildingAt[n] == 0 || BeltBars(cell, n) || Grid.CliffBetween(cell, n)) continue;
                 int b = buildingAt[n] - 1;
                 if (Tables.Buildings[Buildings.items[b].Kind].Role == BuildingRole.Merge && TakesOn(b, Opposite(s))) return s;
             }
@@ -1676,7 +1676,7 @@ namespace Hollowtide.Core
                 q.NextType = BeltNext.None; q.NextSlot = -1;
                 int back = Opposite(q.Out);
                 int n = Neighbour(q.Cell, q.Out);
-                if (n < 0 || WallBars(q.Cell, n)) continue;
+                if (n < 0 || BeltBars(q.Cell, n)) continue;
                 if (forkAt[n] > 0) { q.NextType = BeltNext.Splitter; q.NextSlot = forkAt[n] - 1; continue; }
                 if (beltAt[n] > 0)
                 {
@@ -1869,13 +1869,13 @@ namespace Hollowtide.Core
                 ref readonly BeltPiece t = ref BeltPieces.items[p];
                 ids.Add(t.Id);
                 int ahead = Neighbour(t.Cell, t.Out);
-                if (ahead >= 0 && !WallBars(t.Cell, ahead))
+                if (ahead >= 0 && !BeltBars(t.Cell, ahead))
                 {
                     int q = PieceTouching(ahead, Opposite(t.Out));
                     if (q >= 0 && BeltPieces.items[q].In == Opposite(t.Out) && seen.Add(q)) todo.Enqueue(q);
                 }
                 int behind = Neighbour(t.Cell, t.In);
-                if (behind >= 0 && !WallBars(t.Cell, behind))
+                if (behind >= 0 && !BeltBars(t.Cell, behind))
                 {
                     int q = PieceTouching(behind, Opposite(t.In));
                     if (q >= 0 && BeltPieces.items[q].Out == Opposite(t.In) && seen.Add(q)) todo.Enqueue(q);
@@ -2206,6 +2206,6 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Can a belt step from this tile to the touching one? No cliff, no wall that belts cannot cross.</summary>
-        bool StepFree(int a, int b) => !Grid.CliffBetween(a, b) && !WallBars(a, b);
+        bool StepFree(int a, int b) => !Grid.CliffBetween(a, b) && !BeltBars(a, b);
     }
 }

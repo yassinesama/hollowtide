@@ -186,6 +186,25 @@ namespace Hollowtide.World.Editor
                 else Debug.LogWarning("icons: no model " + kind + " in the art table yet");
             }
 
+            // 19 Nov (ui and content, sim ae1e51d4): the posed monsters from feel's pose tables, standing in their first walk or flight
+            // pose, as the game draws them (glow parts lit blue); the bat too.
+            foreach (var k in new[] { "bone_clogger", "bone_drakeling", "bat" })
+            {
+                string kind = k, path = Path.Combine(enemiesDir, k + ".png");
+                var look = PosedLook.Load(kind);
+                if (look == null) { Debug.LogWarning("icons: no pose table for " + kind); continue; }
+                string first = null;
+                foreach (var pose in look.Poses) if (pose.StartsWith("walk_0") || pose.StartsWith("fly_0")) { if (first == null || string.CompareOrdinal(pose, first) < 0) first = pose; }
+                if (first == null) foreach (var pose in look.Poses) { first = pose; break; }
+                var bodyMat = new Material(CreatureLook.FlippedPalette());
+                var glowMat = WorldKit.Toon(new Color(0.45f, 0.88f, 1f), null, 0f, new Color(0.4f, 0.8f, 1.3f));
+                string f0 = first;
+                made += Shoot(cam, stage, path, r => { var b = look.Make(r, bodyMat, glowMat); look.Pose(b, f0, f0, 0f); return b.Root; }, true);
+            }
+            // The skull junk item (feel's item_skull), its own model: ui's belt and card picture of it.
+            if (Oak.Has("item_skull")) made += Shoot(cam, stage, Path.Combine(items, "skull.png"), r => Oak.Make(r, "item_skull"));
+            else Debug.LogWarning("icons: no model item_skull");
+
             // Our units for ui's cooking ring (content and design, 9 Nov): the same bodies and tints as WorldGame's unit look.
             var unitsDir = Path.Combine(Root, "Units");
             Directory.CreateDirectory(unitsDir);

@@ -159,6 +159,7 @@ namespace Hollowtide.World
         // 19 Nov (Yassine: no small rocks around the mountains; design: a mountain is a few big masses with a clean foot): every rock cell
         // under one solid mass MassHeight tall, its face straight up from the grass on the cells' own edge, the big peaks on top.
         public const float MassHeight = 0.5f;   // a low flat apron, not a wall (19 Nov: 3.5 m read as a block)
+        public int RocksLaid => rocks.Count;   // checks: rock models placed (0 on a bare map)
         public static int SmallRocksDrawn;   // checks: rock meshes under 4 m across (none since the rock mass)
         MapView massMap;
         void BuildRockMass(MapView map, Material mat)

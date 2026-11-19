@@ -81,6 +81,9 @@ namespace Hollowtide.World
         int stuckNext;
         InstancedBatch stuckBatch;
         // Dawn: the night's arrows and bodies go (a short sink), so the morning shows a clean field.
+        // -switch litter=0 (perf runs): the old short-lived arrows and bodies, to measure what the battlefield costs.
+        static bool? litterOn;
+        static bool LitterOn { get { if (litterOn == null) { litterOn = true; foreach (var (k, v) in LookChecks.Address()) if (k == "litter") litterOn = v != "0"; CrowdRenderer.Battlefield = litterOn.Value; } return litterOn.Value; } }
         void DawnClear()
         {
             dawnAt = Time.time;
@@ -108,6 +111,7 @@ namespace Hollowtide.World
             {
                 if (stuckBorn[i] <= 0f) continue;
                 float sink = 0f;
+                if (!LitterOn && now - stuckBorn[i] > 1.2f) { stuckBorn[i] = 0f; continue; }
                 if (dawnAt >= 0f && stuckBorn[i] <= dawnAt)
                 {
                     float f = (now - dawnAt) / DawnFade;

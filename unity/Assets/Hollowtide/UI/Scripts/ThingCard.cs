@@ -51,6 +51,16 @@ namespace Hollowtide.UI
         // The unloader's and the filter's item picker (G).
         public System.Action<int, Vector2> OnPick;
         public int ShownId => shownId;
+        public RectTransform Root => root;
+        // The hero (19 Nov): a press of one of his buttons (bow, sword, call, letgo, recall), sent through HeroControls.
+        public System.Action<string> OnHero;
+        RectTransform heroBox;
+        Text heroHint;
+        readonly (UiLook.Tile tile, Text words)[] carry = new (UiLook.Tile, Text)[2];
+        readonly Dictionary<string, UiLook.Tile> heroTiles = new Dictionary<string, UiLook.Tile>();
+        Text recallCount;
+        // The bow tile's middle in screen pixels while the hero shows on the card (the tutorial's Tab arrow), else null.
+        public Vector2? HeroWeaponOnScreen => heroBox != null && heroBox.gameObject.activeInHierarchy ? Spotlight.ScreenRect(heroTiles["bow"].rect).center : (Vector2?)null;
         // An enemy on the card (19 Nov): the hero goes for it, or the card closes.
         public System.Action<int> OnAttack;
         public System.Action OnClose;
@@ -262,10 +272,7 @@ namespace Hollowtide.UI
             float y = HeadH + noteH + 6f;
             y = ChipRow(0, "Resists", resists, UiKit.Bad, y);
             y = ChipRow(1, "Hurt most by", weakTo, UiKit.Good, y);
-            // Its own bottom row: nothing of the selection's buttons, which belong to a selected thing.
-            upgrade.gameObject.SetActive(false); pause.gameObject.SetActive(false); priceBox.gameObject.SetActive(false);
-            repairRow.Show(false, 0, null, null);
-            foreach (var a in actions) a.button.gameObject.SetActive(false);
+            HideButtons();
             attack.gameObject.SetActive(canAttack);
             close.gameObject.SetActive(true);
             float bw = (W - 36f - 8f) / 2f;
@@ -302,9 +309,108 @@ namespace Hollowtide.UI
             return y + ChipRowH;
         }
 
-        // What only a unit or an enemy shows, put away for anything else.
+        // The hero (19 Nov, the one card for everything): his health and ring, what he does or why he stopped, the two columns on his
+        // back as pictures with their counts, then his orders as picture tiles with their keys: bow and axe (the one in hand lit,
+        // Tab swaps), Call units (C), Let go (V), Recall (H, its countdown over it).
+        public void ShowHero(UiHero h, string status, Color statusColor, string col0, string col1, float ringRadius)
+        {
+            Plain(h.id != 0 ? h.id : -1, "hero");
+            note.gameObject.SetActive(false);
+            if (heroBox == null) BuildHero();
+            heroBox.gameObject.SetActive(true);
+            title.text = "HERO";
+            healthBack.SetActive(true);
+            SetHealth(h.hp, h.maxHp);
+            levelText.text = HeroBoostPlan.RingWord(ringRadius);
+            heroStatus.text = status ?? "";
+            heroStatus.color = statusColor;
+            for (int c = 0; c < 2; c++)
+            {
+                string item = h.ItemAt(c); int n = h.CountAt(c);
+                bool on = item != null && n > 0;
+                if (on) UiIcons.Apply(carry[c].tile.pic, UiIcons.Group.Items, item, catalog.ItemColor(item));
+                carry[c].tile.pic.enabled = on;
+                UiLook.Badge(carry[c].tile, on ? n.ToString() : "");
+                carry[c].words.text = on ? (c == 0 ? col0 : col1) : c == 0 ? "Nothing on his back" : "";
+                carry[c].words.color = on ? UiKit.Text : UiLook.Muted;
+            }
+            heroTiles["bow"].ring.enabled = h.weapon == UiWeapon.Bow;
+            heroTiles["sword"].ring.enabled = h.weapon == UiWeapon.Sword;
+            heroTiles["bow"].pic.color = h.weapon == UiWeapon.Bow ? Color.white : new Color(0.5f, 0.5f, 0.5f, 0.8f);
+            heroTiles["sword"].pic.color = h.weapon == UiWeapon.Sword ? Color.white : new Color(0.5f, 0.5f, 0.5f, 0.8f);
+            recallCount.text = h.recallIn > 0f ? Mathf.CeilToInt(h.recallIn).ToString() : "";
+            heroTiles["recall"].pic.color = h.recallIn > 0f ? new Color(1f, 1f, 1f, 0.35f) : Color.white;
+            HideButtons();
+            root.sizeDelta = new Vector2(W, HeadH + HeroH + 12f);
+        }
+
+        const float HeroH = 236f;
+        Text heroStatus;
+
+        void BuildHero()
+        {
+            heroBox = UiKit.Rect("hero", root).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -HeadH), new Vector2(0, HeroH));
+            heroStatus = UiLook.Label("status", heroBox, "", 14, UiKit.Text, TextAnchor.UpperLeft);
+            heroStatus.horizontalOverflow = HorizontalWrapMode.Wrap;
+            heroStatus.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, 0), new Vector2(-44, 22));
+            UiLook.Section(heroBox, "On his back", -24, W - 40);
+            for (int c = 0; c < 2; c++)
+            {
+                var t = UiLook.MakeTile(heroBox, 36f);
+                t.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26 + c * 166, -54), new Vector2(36, 36));
+                var w = UiLook.Label("column " + c, heroBox, "", 13, UiKit.Text, TextAnchor.MiddleLeft);
+                w.horizontalOverflow = HorizontalWrapMode.Wrap;
+                w.resizeTextForBestFit = true; w.resizeTextMinSize = 10; w.resizeTextMaxSize = 13;
+                w.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(68 + c * 166, -52), new Vector2(118, 40));
+                carry[c] = (t, w);
+            }
+            UiLook.Section(heroBox, "Orders", -100, W - 40);
+            (string id, UiIcons.Group g, string pic, string key, string tip)[] orders =
+            {
+                ("bow", UiIcons.Group.Tech, "hunters_bow", CardKeyPlan.Weapon, "Bow: shoots by itself from afar. Tab swaps"),
+                ("sword", UiIcons.Group.Units, "hero_sword", CardKeyPlan.Weapon, "Axe: hits hard up close. Tab swaps"),
+                ("call", UiIcons.Group.Controls, "call", CardKeyPlan.Call, "Call units: the units near the hero follow him (C)"),
+                ("letgo", UiIcons.Group.Controls, "letgo", CardKeyPlan.LetGo, "Let go: the units that follow him stay where they are (V)"),
+                ("recall", UiIcons.Group.Controls, "recall", CardKeyPlan.Recall, "Recall: the hero walks home to the fire (Shift+H)"),
+            };
+            const float S = 44f;
+            float step = S + 14f, x0 = -(orders.Length - 1) * step / 2f;
+            for (int i = 0; i < orders.Length; i++)
+            {
+                var o = orders[i];
+                var t = UiLook.MakeTile(heroBox, S);
+                t.rect.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * step, -132), new Vector2(S, S));
+                UiIcons.Apply(t.pic, o.g, o.pic, UiKit.Gold);
+                t.ring.enabled = false;
+                var btn = t.rect.gameObject.AddComponent<Button>();
+                btn.targetGraphic = t.fill;
+                t.fill.raycastTarget = true;
+                string id = o.id;
+                btn.onClick.AddListener(() => OnHero?.Invoke(id));
+                CardKeys.Keycap(t.rect, o.key);
+                string tip = o.tip;
+                UiKit.AddTip(t.rect.gameObject, () => tip);
+                heroTiles[id] = t;
+            }
+            recallCount = UiLook.Label("count", heroTiles["recall"].rect, "", 18, UiKit.Text, TextAnchor.MiddleCenter, true);
+            recallCount.rectTransform.Fill();
+            recallCount.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.95f);
+            heroHint = UiLook.Label("hint", heroBox, "Right click to walk, gather, load or unload", 13, UiLook.Muted, TextAnchor.MiddleCenter);
+            heroHint.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -196), new Vector2(-44, 22));
+        }
+
+        // The selection's buttons belong to a selected thing: none of them on an enemy's or the hero's card.
+        void HideButtons()
+        {
+            upgrade.gameObject.SetActive(false); pause.gameObject.SetActive(false); priceBox.gameObject.SetActive(false);
+            repairRow.Show(false, 0, null, null);
+            foreach (var a in actions) a.button.gameObject.SetActive(false);
+        }
+
+        // What only a unit, an enemy or the hero shows, put away for anything else.
         void ClearExtras()
         {
+            if (heroBox != null) heroBox.gameObject.SetActive(false);
             if (actorFocus != null) actorFocus.rect.gameObject.SetActive(false);
             for (int r = 0; r < 2; r++) chipRows[r].gameObject.SetActive(false);
             attack.gameObject.SetActive(false);

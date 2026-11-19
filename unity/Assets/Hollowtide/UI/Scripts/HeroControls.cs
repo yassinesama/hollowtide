@@ -138,6 +138,7 @@ namespace Hollowtide.UI
             UiKit.AddTip(rel.gameObject, () => "Let go: the units that follow him stay where they are (V)");
             // Recall to the fire, top right of the panel (11 Nov): the house picture, its countdown over it while it counts.
             var rc = UiKit.Button("recall", t, "", 18, () => send(new RecallHero(), null));
+            recallButton = rc;
             rc.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -8), new Vector2(34, 34));
             recallPic = UiKit.Picture(rc, UiIcons.Group.Controls, "recall", 4f);
             CardKeys.Keycap(rc.transform, CardKeyPlan.Recall);
@@ -156,6 +157,31 @@ namespace Hollowtide.UI
         static string Gives(UiNode n) => NodeItem.TryGetValue(n.kind, out var s) ? s : n.kind;
 
         Text recallText;
+        Button recallButton;
+
+        // On a computer the one card shows him (19 Nov): the old panel stays for the phone's compact line.
+        public bool OnCard;
+
+        // A press of one of his buttons from the one card: the same click as on the old panel.
+        public void Press(string id)
+        {
+            var b = id == "bow" ? weaponButton : id == "sword" ? swordButton : id == "call" ? callButton : id == "letgo" ? releaseButton : id == "recall" ? recallButton : null;
+            b?.onClick.Invoke();
+        }
+
+        // His words for the card: what he does or why he stopped, in its colour, and each column on his back.
+        public (string status, Color color, string col0, string col1) CardWords(UiState s)
+        {
+            var hero = s.hero;
+            string status;
+            if (hero.dead) status = "Down. Back at the Hearthfire in " + Mathf.CeilToInt(hero.respawnIn) + " s";
+            else if (hero.Carrying) status = "Carrying " + Load(hero, _ => true) + (hero.leadingUnits ? ", units follow him" : "");
+            else status = "Carrying nothing" + (hero.leadingUnits ? ", units follow him" : "");
+            var stopped = hero.dead ? null : LightWords.HeroIdle(hero.idle);
+            if (stopped != null) status = stopped;
+            var color = hero.dead ? UiKit.Bad : stopped != null ? UiKit.Flame : UiKit.Text;
+            return (status, color, Column(hero, 0) + Makes(s, hero, 0), Column(hero, 1) + Makes(s, hero, 1));
+        }
 
         // On: the picture in colour, a bright gold frame. Off: greyed, a dim frame.
         static void Lit(Button b, Image pic, bool on)
@@ -301,8 +327,8 @@ namespace Hollowtide.UI
             var hero = s.hero;
             // The marker sits where he will actually stop once the game says so, not on the click.
             if (hero.hasMoveTo && MoveMarkerAge < 1.5f) MoveMarker = hero.moveTo;
-            panel.gameObject.SetActive(panelVisible);
-            if (panelVisible)
+            panel.gameObject.SetActive(panelVisible && !OnCard);
+            if (panelVisible && !OnCard)
             {
                 recallText.text = hero.recallIn > 0f ? Mathf.CeilToInt(hero.recallIn).ToString() : "";
                 recallPic.color = hero.recallIn > 0f ? new Color(1f, 1f, 1f, 0.35f) : Color.white;

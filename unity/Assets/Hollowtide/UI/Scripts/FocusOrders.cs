@@ -76,7 +76,7 @@ namespace Hollowtide.UI
             focusSeen.Clear();
             foreach (var id in focusIds) focusSeen.Add(FocusOf(s, id));
             var lit = FocusPlan.Common(focusSeen, out bool mixed);
-            RectTransform under = group.Active ? group.Root : selection.SelectedId != 0 ? selection.Root : hero.Panel;
+            RectTransform under = group.Active ? group.Root : statsCard.ThingOpen ? statsCard.Card.Root : selection.SelectedId != 0 ? selection.Root : hero.Panel;
             float top = under != null && under.gameObject.activeInHierarchy ? under.anchoredPosition.y + under.sizeDelta.y : bar.Root.sizeDelta.y + 14f;
             // A lone tower or unit carries its row on the one card (design, 11 Nov; units 19 Nov): no second row here.
             bool loneTower = !group.Active && selection.SelectedId != 0;

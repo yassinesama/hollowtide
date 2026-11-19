@@ -484,7 +484,7 @@ namespace Hollowtide.UI
             {
                 keyHint = new KeyHint(safeRoot);
                 keyHint.BarButton = kind => bar.ButtonOnScreen(kind);
-                keyHint.WeaponButton = () => hero?.WeaponOnScreen;
+                keyHint.WeaponButton = () => hero != null && hero.OnCard ? statsCard?.Card.HeroWeaponOnScreen : hero?.WeaponOnScreen;
             }
             banners = new Banners(safeRoot, Catalog);
             banners.ToScreen = p => { var cam = Cam; if (cam == null) return null; var q = cam.WorldToScreenPoint(Ghost.Ground(p)); return q.z > 0 ? new Vector2(q.x, q.y) : (Vector2?)null; };
@@ -1120,7 +1120,16 @@ namespace Hollowtide.UI
                     nodeCard.Frame(s, Catalog, nodeSpot, safeRoot.rect.size);
                 }
             }
-            hero.Refresh(s, Cam, selection.SelectedId == 0 && !group.Active && !ended);
+            bool heroShows = selection.SelectedId == 0 && !group.Active && !ended;
+            hero.OnCard = !IsTouch;
+            hero.Refresh(s, Cam, heroShows);
+            // The hero on the one card (19 Nov) when nothing is selected; an enemy's card takes the card while it is open.
+            if (hero.OnCard && heroShows && !tech.Open && !pause.Open && (enemyCard == null || !enemyCard.Shown))
+            {
+                var hw = hero.CardWords(s);
+                statsCard.Card.OnHero = hero.Press;
+                statsCard.Card.ShowHero(s.hero, hw.status, hw.color, hw.col0, hw.col1, Catalog.heroBoostRadius);
+            }
             admin.Refresh(s, s.hearthfire.pos);
             // The admin panel uses the same corner: the minimap steps aside while it is open.
             minimap.Root.gameObject.SetActive(!admin.Open);

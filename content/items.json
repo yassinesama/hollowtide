@@ -9,6 +9,7 @@
   "plank":         {"color": "#c9975a", "raw": false, "level": 1, "ring": 0, "icon": "Items/plank",         "name": "plank",         "plural": "planks"},
   "block":         {"color": "#aeb4bb", "raw": false, "level": 2, "ring": 0, "icon": "Items/block",         "name": "block",         "plural": "blocks"},
   "arrow":         {"color": "#d6a76b", "raw": false, "level": 1, "ring": 0, "icon": "Items/arrow",         "name": "arrow",         "plural": "arrows"},
+  "skull": {"color": "#e8e2d0", "raw": false, "level": 1, "ring": 0, "icon": "Items/skull", "name": "skull", "plural": "skulls", "junk": true},
   "stone_arrow":   {"color": "#a3a8ad", "raw": false, "level": 2, "ring": 0, "icon": "Items/stone_arrow",   "name": "stone arrow",   "plural": "stone arrows"},
   "iron_arrow":    {"color": "#64748b", "raw": false, "level": 3, "ring": 1, "icon": "Items/iron_arrow",    "name": "iron arrow",    "plural": "iron arrows"},
   "stick":         {"color": "#b08350", "raw": false, "level": 2, "ring": 0, "icon": "Items/stick",         "name": "stick",         "plural": "sticks"},

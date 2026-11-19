@@ -36,6 +36,8 @@
     {"id": "level_up", "when": "night_coming", "night": 2, "map": "abbey", "line": "Your fire can grow: click it, then Grow. It opens new materials: stone at level 2, iron at level 3. Level 2 needs wood and planks.", "icon": "Buildings/hearthfire"},
     {"id": "arrows_rule", "when": "night_coming", "night": 1, "map": "abbey", "line": "Arrows: red goes in, blue comes out, yellow is the lane served first.", "icon": "Buildings/belt_overflow"},
     {"id": "start_overflow", "when": "night_coming", "night": 1, "map": "abbey", "line": "This overflow junction feeds the tower first: the yellow arrow shows that lane. When the tower is full, the rest goes to your fire. Use one to give any lane priority.", "icon": "Buildings/belt_overflow"},
-    {"id": "dawn_repair", "when": "dawn_hurt", "night": 1, "line": "Morning: repair the night's damage. Select a hurt wall or building, or drag a box over several, and press R: it repairs what is hurt and restores what is a ruin. A building costs at most half its price, a wall a little wood.", "icon": "Buildings/palisade"}
+    {"id": "dawn_repair", "when": "dawn_hurt", "night": 1, "line": "Morning: repair the night's damage. Select a hurt wall or building, or drag a box over several, and press R: it repairs what is hurt and restores what is a ruin. A building costs at most half its price, a wall a little wood.", "icon": "Buildings/palisade"},
+    {"id": "first_bone_drakeling", "when": "first_seen", "enemy": "bone_drakeling", "line": "Bone drakelings fly over your walls and spit fire at wood. Arrow towers reach them from afar.", "icon": "Enemies/bone_drakeling"},
+    {"id": "first_bone_clogger", "when": "first_seen", "enemy": "bone_clogger", "line": "Bone cloggers throw skulls onto your belts. A belt filter set to skulls turns them off the line.", "icon": "Enemies/bone_clogger"}
   ]
 }

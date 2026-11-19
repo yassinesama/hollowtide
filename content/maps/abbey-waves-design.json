@@ -249,6 +249,13 @@
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 78
+    },
+    {
+     "enemy": "bone_clogger",
+     "count": 2,
+     "groups": 1,
+     "secondsApart": 0,
+     "follows": "bone_archer"
     }
    ],
    "day": {
@@ -273,6 +280,12 @@
       "enemy": "exploder",
       "count": 3,
       "groups": 2
+     },
+     {
+      "enemy": "bone_clogger",
+      "count": 1,
+      "groups": 1,
+      "delaySeconds": 90
      }
     ]
    }
@@ -436,6 +449,13 @@
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 94
+    },
+    {
+     "enemy": "bone_clogger",
+     "count": 2,
+     "groups": 1,
+     "secondsApart": 0,
+     "follows": "bone_archer"
     }
    ],
    "day": {
@@ -669,6 +689,13 @@
      "enemy": "bone_dragon",
      "count": 1,
      "hpScale": 1.0
+    },
+    {
+     "enemy": "bone_drakeling",
+     "count": 5,
+     "groups": 2,
+     "secondsApart": 6,
+     "delaySeconds": 30
     }
    ],
    "day": {
@@ -693,6 +720,12 @@
       "enemy": "exploder",
       "count": 2,
       "groups": 2
+     },
+     {
+      "enemy": "bone_drakeling",
+      "count": 1,
+      "groups": 1,
+      "delaySeconds": 90
      }
     ]
    }
@@ -794,6 +827,13 @@
      "enemy": "rift_mother",
      "count": 1,
      "hpScale": 1.5
+    },
+    {
+     "enemy": "bone_drakeling",
+     "count": 6,
+     "groups": 2,
+     "secondsApart": 6,
+     "delaySeconds": 30
     }
    ],
    "day": {
@@ -919,6 +959,13 @@
      "enemy": "necromancer",
      "count": 1,
      "hpScale": 0.2
+    },
+    {
+     "enemy": "bone_drakeling",
+     "count": 5,
+     "groups": 2,
+     "secondsApart": 6,
+     "delaySeconds": 30
     }
    ],
    "day": {
@@ -1044,6 +1091,13 @@
      "enemy": "skull_colossus",
      "count": 1,
      "hpScale": 0.8
+    },
+    {
+     "enemy": "bone_drakeling",
+     "count": 6,
+     "groups": 2,
+     "secondsApart": 6,
+     "delaySeconds": 30
     }
    ],
    "day": {
@@ -1179,6 +1233,13 @@
      "enemy": "rift_mother",
      "count": 1,
      "hpScale": 1.5
+    },
+    {
+     "enemy": "bone_drakeling",
+     "count": 6,
+     "groups": 2,
+     "secondsApart": 6,
+     "delaySeconds": 30
     }
    ],
    "day": {
@@ -1309,6 +1370,13 @@
      "enemy": "rift_ox",
      "count": 1,
      "hpScale": 2.0
+    },
+    {
+     "enemy": "bone_drakeling",
+     "count": 6,
+     "groups": 2,
+     "secondsApart": 6,
+     "delaySeconds": 30
     }
    ],
    "day": {

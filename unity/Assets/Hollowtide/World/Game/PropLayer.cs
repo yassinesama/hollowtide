@@ -21,7 +21,8 @@ namespace Hollowtide.World
         }
         readonly List<Kind> kinds = new List<Kind>();
         public int Drawn { get; private set; }
-        public static int SkippedAtEdges;   // checks: props left out for standing at a cliff's edge
+        public static int SkippedAtEdges;
+        public static int DecorPinesSkipped;   // checks: decorative pines the map lists and the game leaves out (drawn: always 0)   // checks: props left out for standing at a cliff's edge
 
         // The 1 m grid of covered cells, over the map.
         float originX, originY; int gw, gh;
@@ -54,6 +55,10 @@ namespace Hollowtide.World
                 var (k, x, y, yaw, scale) = map.Props[i];
                 if (k >= 0 && k < map.PropKinds.Count && map.PropKinds[k] == "decor_saint") yaw = 180f;   // the saint faces the camera's usual side
                 if (k < 0 || k >= kinds.Count || kinds[k].Batch == null) continue;
+                // 19 Nov (Yassine: "all the sapin you've had as decoration can go"): no decorative pine, fir or conifer is drawn, whatever
+                // the map still lists; the trees he cuts are wood nodes, drawn elsewhere, and stay.
+                string kn = map.PropKinds[k];
+                if (kn.Contains("pine") || kn.Contains("fir") || kn.Contains("conifer")) { DecorPinesSkipped++; continue; }
                 // 19 Nov (Yassine: grass hovering over the cliff): no tuft, flower or stone within a cell of a change of floor.
                 float hHere = Ground.At(x, y);
                 bool nearEdge = false;

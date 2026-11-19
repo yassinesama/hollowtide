@@ -60,6 +60,7 @@ namespace Hollowtide.Sim.Tests.Game
             var arrived = ev.Where(e => e.Type == (int)EventType.BossArrived).ToList();
             Assert.NotEmpty(arrived);
             Assert.Equal(boss, arrived[0].Kind);
+            Assert.Equal(1, arrived[0].Other);   // with its wave's release, at night
             Assert.True(sim.World.Enemies.TryResolve(arrived[0].Id, out _));
             // the clock and the snapshot hold it through the night
             Assert.Equal(boss, sim.State.Clock.BossComing);

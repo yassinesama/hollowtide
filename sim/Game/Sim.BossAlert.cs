@@ -37,7 +37,7 @@ namespace Hollowtide.Game
         [NotSaved] HashSet<int> bossesTold;
 
         /// <summary>After the world's step: a boss that came onto the map is told (BossArrived, with where), and kept for the clock if none was.</summary>
-        void WatchBossArrivals()
+        void WatchBossArrivals(int from)
         {
             if (World.Rules < World.RulesBossAlert || phase == Phase.Day && World.Enemies.Count == 0) return;
             var t = Content.Tables;
@@ -50,7 +50,11 @@ namespace Hollowtide.Game
                 int id = e.IdOf(s);
                 if (!(bossesTold ??= new HashSet<int>()).Add(id)) continue;
                 if (bossTonight < 0) bossTonight = k;
-                events.Add((int)EventType.BossArrived, id, k, 0, 0, new Vec2(e.x[s], e.y[s]));
+                // Other, the cause (sound's ask): 2 called by the necromancer (Summoned this tick), 1 with its wave's release at night (WaveStarted
+                // covers it), 0 any other way (the day gathering on the dead soil, a roamer by day).
+                int cause = phase == Phase.Night && !e.Gathering[s] ? 1 : 0;
+                for (int i = from; i < events.Count; i++) if (events.Span[i].Type == CoreEvents.Summoned && events.Span[i].Other == id) { cause = 2; break; }
+                events.Add((int)EventType.BossArrived, id, k, cause, 0, new Vec2(e.x[s], e.y[s]));
             }
         }
     }

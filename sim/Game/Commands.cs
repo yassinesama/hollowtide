@@ -586,7 +586,7 @@ namespace Hollowtide.Game
         RiftWoke = 144,            // 18 Nov: Id the rift, Kind the side it lies on (0 north, 1 east, 2 south, 3 west), Other its first night, Pos the rift: a sleeping rift wakes at that night's dawn
         FullMoonRose = 146,        // 19 Nov, rules 56: Kind the moon of the coming night (2 full moon, 3 blood moon), Other the night, Pos the hearthfire: at dusk, before a moon night (the howl); every monster is in its moon form that night
         BossComing = 149,          // 19 Nov night, rules 75: Kind the boss's enemy kind, Other the night, Pos the hearthfire: at dusk before a night that brings it ("<boss> is coming"), once per boss kind
-        BossArrived = 150,         // Id the boss, Kind its enemy kind, Pos where it appeared: a boss came onto the map (its own EnemySpawned comes first)
+        BossArrived = 150,         // Id the boss, Kind its enemy kind, Other the cause (0 appeared by day or gathering, 1 with its wave's release at night, 2 called by the necromancer), Pos where it appeared: a boss came onto the map
         GateMade = 147,           // 19 Nov night: Id the first gate piece, Kind the gate kind, Other how many pieces, Pos the gate's middle: MakeGate turned wall into gate
         GateUnmade = 148,          // Id the first wall piece, Kind the wall kind, Other how many pieces, Pos the middle: GateToWall turned the gate back into wall
         BuildingRepaired = 145,    // 18 Nov: Id the building, Kind its kind, Amount the hit points mended, Pos it

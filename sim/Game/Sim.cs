@@ -290,7 +290,7 @@ namespace Hollowtide.Game
             else if (outcome == Outcome.Running) CalendarAfterStep();
             if (nightLive != null) TallyEvents(tallyFrom);
             if (!firstBossDown && Content.EmbersFirstBoss > 0) WatchFirstBoss(tallyFrom);
-            WatchBossArrivals();   // rules 75
+            WatchBossArrivals(tallyFrom);   // rules 75
             if (tutorial == null) AdviceStep();
             State.Refresh();
             returnedEvents = events.Count;

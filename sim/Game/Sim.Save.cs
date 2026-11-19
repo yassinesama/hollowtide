@@ -121,7 +121,13 @@ namespace Hollowtide.Game
             o.GuidedGame = h.GuidedGame;
             var sim = Create(map, content, h.Seed, o);
             var freshWaves = sim.Waves;
-            Snapshot.ReadInto(state, sim, sim.SnapshotExternals());
+            List<object> savedRoots = null;
+            if (o.SavedContent != null)
+            {
+                var so = o.Clone(); so.SavedContent = null; so.SavedMap = null;
+                savedRoots = new List<object>(Create(o.SavedMap ?? map, o.SavedContent, h.Seed, so).SnapshotExternals());
+            }
+            Snapshot.ReadInto(state, sim, sim.SnapshotExternals(), savedRoots);
             // A state from before 14 Nov holds its commands as objects: as text from here on.
             foreach (var (tick, cmd) in sim.played) sim.playedLines.Add(CommandLog.Line(tick, cmd));
             sim.played.Clear();

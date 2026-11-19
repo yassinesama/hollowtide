@@ -117,7 +117,7 @@ namespace Hollowtide.Game
         }
 
         /// <summary>Reads a state written by Write into root, a fresh object of the same type built from the same content and map.</summary>
-        public static void ReadInto(byte[] data, object root, IEnumerable<object> externalRoots)
+        public static void ReadInto(byte[] data, object root, IEnumerable<object> externalRoots, IEnumerable<object> savedExternalRoots = null)
         {
             var r = new BinaryReader(new MemoryStream(data));
             try
@@ -134,9 +134,28 @@ namespace Hollowtide.Game
                     if (g < 0) throw new SnapshotRefused("the game has changed since this save");
                     olderTypes[root.GetType()] = g;
                 }
-                var externals = Walk(externalRoots);
+                var newKeys = savedExternalRoots != null ? new List<string>() : null;
+                var externals = Walk(externalRoots, newKeys);
                 int savedCount = r.ReadInt32(); ulong savedShape = r.ReadUInt64();
-                if (savedCount != externals.list.Count || (savedShape != externals.shape && Array.IndexOf(externals.shapes, savedShape) < 0))   // 14 Nov: content numbers added since ([SaveAdded]) keep old saves
+                var externalList = externals.list;
+                if (savedExternalRoots != null)
+                {
+                    // 19 Nov (content's bench): the save's content is given; each of its objects is found in today's by its place. Today's may
+                    // only have gained rows: an old row missing or moved refuses.
+                    var oldKeys = new List<string>();
+                    var old = Walk(savedExternalRoots, oldKeys);
+                    if (savedCount != old.list.Count || (savedShape != old.shape && Array.IndexOf(old.shapes, savedShape) < 0))
+                        throw new SnapshotRefused($"the content given as the save's is not ({savedCount} content objects saved, {old.list.Count} given)");
+                    var byKey = new Dictionary<string, object>();
+                    for (int i = 0; i < newKeys.Count; i++) if (!byKey.ContainsKey(newKeys[i])) byKey[newKeys[i]] = externals.list[i];
+                    externalList = new List<object>(oldKeys.Count);
+                    foreach (var k in oldKeys)
+                    {
+                        if (!byKey.TryGetValue(k, out var o)) throw new SnapshotRefused("the content lost or moved a row since this save: " + k);
+                        externalList.Add(o);
+                    }
+                }
+                else if (savedCount != externals.list.Count || (savedShape != externals.shape && Array.IndexOf(externals.shapes, savedShape) < 0))   // 14 Nov: content numbers added since ([SaveAdded]) keep old saves
                     throw new SnapshotRefused($"the content has changed since this save ({savedCount} content objects, shape {savedShape:x16}; this build {externals.list.Count}, {externals.shape:x16})");
                 int nTypes = r.ReadInt32();
                 var types = new Type[nTypes];
@@ -160,7 +179,7 @@ namespace Hollowtide.Game
                 int len = r.ReadInt32();
                 var body = r.ReadBytes(len);
                 if (body.Length != len) throw new SnapshotRefused("the save is cut short");
-                var rd = new Reader(new BinaryReader(new MemoryStream(Unpack(body))), types, externals.list);
+                var rd = new Reader(new BinaryReader(new MemoryStream(Unpack(body))), types, externalList);
                 foreach (var ot in olderTypes) rd.older[ot.Key] = ot.Value;
                 rd.objects.Add(root);
                 rd.ReadFields(root, root.GetType(), root);   // the root is the fresh game itself: its fields are the templates of what replaces them
@@ -460,7 +479,11 @@ namespace Hollowtide.Game
         /// <summary>A leaf of the walk: its own object is matched but nothing inside it is followed (the content's JSON tree).</summary>
         static bool Leaf(Type t) => t.Namespace != null && t.Namespace.StartsWith("Newtonsoft", StringComparison.Ordinal);
 
-        static (List<object> list, Dictionary<object, int> index, ulong shape, ulong[] shapes) Walk(IEnumerable<object> roots)
+        /// <summary>
+        /// keys (19 Nov, content's bench): where each object sits, as a path of field names, list places with the row's Name, and dictionary keys,
+        /// in the list's order; null when not asked.
+        /// </summary>
+        static (List<object> list, Dictionary<object, int> index, ulong shape, ulong[] shapes) Walk(IEnumerable<object> roots, List<string> keys = null)
         {
             var list = new List<object>();
             var index = new Dictionary<object, int>(RefEq.Instance);
@@ -468,13 +491,25 @@ namespace Hollowtide.Game
             ulong h = 14695981039346656037UL;
             var ho = new ulong[TopGeneration + 1];   // the same over each generation's shapes, as a build of that generation saw the content
             for (int g = 0; g < ho.Length; g++) ho[g] = h;
-            void Visit(object o)
+            string Place(string at, int i, object e)
+            {
+                if (keys == null) return null;
+                string name = null;
+                if (e != null && !(e is string) && !e.GetType().IsPrimitive)
+                {
+                    var nf = e.GetType().GetField("Name");
+                    if (nf != null && nf.FieldType == typeof(string)) name = nf.GetValue(e) as string;
+                }
+                return at + "[" + i + (name != null ? ":" + name : "") + "]";
+            }
+            void Visit(object o, string at)
             {
                 if (o == null || o is string || o is Delegate || o is Type || index.ContainsKey(o)) return;
                 var t = o.GetType();
-                if (t.IsValueType) { if (!t.IsPrimitive && !t.IsEnum) foreach (var f in Fields(t)) Visit(f.GetValue(o)); return; }
+                if (t.IsValueType) { if (!t.IsPrimitive && !t.IsEnum) foreach (var f in Fields(t)) Visit(f.GetValue(o), keys == null ? null : at + "." + f.Name); return; }
                 index[o] = list.Count;
                 list.Add(o);
+                keys?.Add(at);
                 h ^= Shape(t); h *= 1099511628211UL;
                 for (int g = 0; g < ho.Length; g++) { ho[g] ^= ShapeAt(t, g); ho[g] *= 1099511628211UL; }
                 if (Leaf(t)) return;
@@ -482,19 +517,21 @@ namespace Hollowtide.Game
                 {
                     var et = t.GetElementType();
                     if (et.IsPrimitive || et.IsEnum) return;
-                    foreach (var e in a) Visit(e);
+                    int i = 0;
+                    foreach (var e in a) Visit(e, Place(at, i++, e));
                     return;
                 }
                 if (Collection(t) != CollectionKind.None)
                 {
                     // Its elements in its own order (keys then values for a dictionary), never its private fields: those differ between runtimes.
-                    if (o is System.Collections.IDictionary d) foreach (System.Collections.DictionaryEntry e in d) { Visit(e.Key); Visit(e.Value); }
-                    else foreach (var e in (System.Collections.IEnumerable)o) Visit(e);
+                    if (o is System.Collections.IDictionary d) foreach (System.Collections.DictionaryEntry e in d) { string k = keys == null ? null : at + "{" + e.Key + "}"; Visit(e.Key, k == null ? null : k + "#key"); Visit(e.Value, k); }
+                    else { int i = 0; foreach (var e in (System.Collections.IEnumerable)o) Visit(e, Place(at, i++, e)); }
                     return;
                 }
-                foreach (var f in Fields(t)) Visit(f.GetValue(o));
+                foreach (var f in Fields(t)) Visit(f.GetValue(o), keys == null ? null : at + "." + f.Name);
             }
-            foreach (var r in roots) Visit(r);
+            int ri = 0;
+            foreach (var r in roots) Visit(r, keys == null ? null : "root" + ri++);
             return (list, index, h, ho);
         }
 

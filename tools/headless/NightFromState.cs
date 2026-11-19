@@ -7,24 +7,26 @@ namespace Hollowtide.Headless
 {
     /// <summary>
     /// 18 Nov (content tuning the waves against Yassine's own base): plays nights from one of his saved states, with nobody at the controls.
-    ///   night-from-state STATE [--nights N] [--content DIR]
+    ///   night-from-state STATE [--nights N] [--content DIR] [--saved-content DIR]
     /// STATE is a .state file beside a run in ~/Library/Logs/hollowtide/runs (the game saves one at each dawn and dusk); the map comes from
     /// the state. The content directory (default the repo's content) must have the same rows as the state's build (numbers may change: wave
     /// counts, hp, damage); a row added or removed is refused. Prints one line per night: held or lost, its seconds, the fire's health,
-    /// enemies killed, walls, towers and buildings lost.
+    /// enemies killed, walls, towers and buildings lost. 19 Nov: --saved-content DIR is the content the state was saved on (git archive of the
+    /// header's content commit); then today's content may also have gained rows at the end of its tables (new enemy kinds): a row moved refuses.
     /// </summary>
     public static class NightFromState
     {
         public static int Run(string content, string[] args)
         {
-            string statePath = args.Length > 1 ? args[1] : throw new ArgumentException("night-from-state STATE [--nights N] [--content DIR]");
+            string statePath = args.Length > 1 ? args[1] : throw new ArgumentException("night-from-state STATE [--nights N] [--content DIR] [--saved-content DIR]");
             int nights = 1;
-            for (int i = 0; i + 1 < args.Length; i++) if (args[i] == "--nights") nights = int.Parse(args[i + 1]);
+            string saved = null;
+            for (int i = 0; i + 1 < args.Length; i++) { if (args[i] == "--nights") nights = int.Parse(args[i + 1]); if (args[i] == "--saved-content") saved = args[i + 1]; }
             var bytes = File.ReadAllBytes(statePath);
             var head = Snapshot.ReadHeader(bytes);
             var map = MapData.FromFile(Path.Combine(content, "maps", head.Map.EndsWith(".json") ? head.Map : head.Map + ".json"));
             Hollowtide.Game.Sim sim;
-            try { sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(content), bytes, new SimOptions { CrowdSpacingScale = 1f }); }
+            try { sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(content), bytes, new SimOptions { CrowdSpacingScale = 1f, SavedContent = saved != null ? ContentSet.FromDirectory(saved) : null, SavedMap = saved != null ? MapData.FromFile(Path.Combine(saved, "maps", head.Map.EndsWith(".json") ? head.Map : head.Map + ".json")) : null }); }
             catch (SnapshotRefused e) { Console.WriteLine("state refused: " + e.Message); return 2; }
             var st = sim.State;
             var w = sim.World;

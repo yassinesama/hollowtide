@@ -33,6 +33,12 @@ namespace Hollowtide.Game
         [SaveAdded(8)] public int Rules = 0;
         /// <summary>18 Nov: ResumeState keeps the wave schedule saved in the state instead of the map's (old replays whose fixture map is not what he played).</summary>
         [SaveAdded(22)] public bool KeepSavedWaves;
+        /// <summary>
+        /// 19 Nov (content's bench, never the game): ResumeState of a state saved on this content (and this map, null: the map given) into
+        /// today's content, which may only have gained rows at the end of its tables (new enemy kinds, new buildings) and new numbers.
+        /// </summary>
+        [NotSaved] public ContentSet SavedContent;
+        [NotSaved] public MapData SavedMap;
         public SimOptions Clone() => (SimOptions)MemberwiseClone();
     }
 

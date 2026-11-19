@@ -2238,10 +2238,11 @@ namespace Hollowtide.Bridge
                 rangeLanesOf = map; st.lanes.Clear();
                 foreach (var l in map.Lanes) st.lanes.Add(new UiLane { id = l.id, kind = Name(sim.EnemyNames, l.kind), from = new Vector2(l.fromX, l.fromY), to = new Vector2(l.toX, l.toY), width = l.width });
             }
+            // His 17:26 Range run: the counts lists changed while read (the sim thread fills them); read by index, a missing one skipped.
             st.towerCounts.Clear();
-            foreach (var c in s.TowerCounts) st.towerCounts.Add(new UiTowerCount { tower = c.Tower, kind = c.EnemyKind < 0 ? null : Name(sim.EnemyNames, c.EnemyKind), damage = c.Damage, damage20 = c.Damage20, kills = c.Kills, kills20 = c.Kills20, shots = c.Shots, shots20 = c.Shots20 });
+            var tc = s.TowerCounts; for (int i = 0; i < tc.Count; i++) { Hollowtide.Game.TowerCount c; try { c = tc[i]; } catch (System.ArgumentOutOfRangeException) { break; } if (c == null) continue; st.towerCounts.Add(new UiTowerCount { tower = c.Tower, kind = c.EnemyKind < 0 ? null : Name(sim.EnemyNames, c.EnemyKind), damage = c.Damage, damage20 = c.Damage20, kills = c.Kills, kills20 = c.Kills20, shots = c.Shots, shots20 = c.Shots20 }); }
             st.laneCounts.Clear();
-            foreach (var c in s.LaneCounts) st.laneCounts.Add(new UiLaneCount { lane = c.Lane, id = c.Id, damage = c.Damage, damage20 = c.Damage20, kills = c.Kills, kills20 = c.Kills20 });
+            var lc = s.LaneCounts; for (int i = 0; i < lc.Count; i++) { Hollowtide.Game.LaneCount c; try { c = lc[i]; } catch (System.ArgumentOutOfRangeException) { break; } if (c == null) continue; st.laneCounts.Add(new UiLaneCount { lane = c.Lane, id = c.Id, damage = c.Damage, damage20 = c.Damage20, kills = c.Kills, kills20 = c.Kills20 }); }
         }
         // ui's lane tag click and Shift+1 to 9: the camera over lane i, its middle (world's CameraRig through MainBoot).
         public static System.Action<Vector2> LookAt;

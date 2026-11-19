@@ -639,7 +639,9 @@ namespace Hollowtide.World
             terrain.Build(sim.Map);
             if (!Bare) { BuildMountains(sim.Map); BuildForest(sim.Map); }
             BuildPlateaus(sim.Map);
-            if (!Bare) { props.Build(sim.Map); BuildRiftsAndRuins(sim.Map); }   // content's detail props, drawn instanced (PropLayer)
+            if (!Bare) { props.Build(sim.Map); BuildRiftsAndRuins(sim.Map); }
+            // His 17:26 Range run (step 3 threw): a bare map built no rifts, so the last map's rift looks (destroyed with it) were drawn.
+            else { riftLooks.Clear(); ruinLooks.Clear(); portalPlanes.Clear(); riftMotes.Clear(); riftLamps.Clear(); riftStones.Clear(); }   // content's detail props, drawn instanced (PropLayer)
             fog = Add<FogRenderer>("fog");
 
             // Belts and their items

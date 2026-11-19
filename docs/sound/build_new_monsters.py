@@ -5,7 +5,8 @@ Usage: build_new_monsters.py <folder from fetch_oga.py> [write]
 The folder holds these OpenGameArt packs, all CC0 (in CREDITS.md): tiny-creatures-sounds witch-cackle evil-cackle-laugh-2
 synthesized-explosion 25-cc0-bang-firework-sfx. Everything else is made from clips already in the game or from numbers.
 Without "write" it builds docs/sound/new-monsters.html; with "write" it also writes the stand-in clips to Art/Audio
-(laugh pick 0 until he picks). Not picked by ear: shaped and levelled by measuring.
+(19 Nov, Yassine: "for the laughs, can use all of them", so all three are written as tnt_laugh_1 to 3 and the game picks
+one at random each time). Not picked by ear: shaped and levelled by measuring.
 
 Events (sim, 19 Nov), each with the enemy kind and a place:
 - exploder (the TNT guy): FuseLit at the start of a 1 s fuse, then Exploded. His ask: "I want the TNT guys to laugh with a
@@ -186,7 +187,7 @@ def main():
     made["pile_scrabble"] = pile(rng)
     bc.build(page(made), "new-monsters.html")
     if len(sys.argv) > 2 and sys.argv[2] == "write":
-        out = [("tnt_laugh.ogg", made["laughs"][0][2], "laugh")]
+        out = [("tnt_laugh_%d.ogg" % (k + 1), v[2], "laugh") for k, v in made["laughs"].items()]
         out += [("tnt_blast_%d.ogg" % (i + 1), x, "blast") for i, x in enumerate(made["blasts"])]
         out += [("ram_windup.ogg", made["ram_windup"], "ram_windup")]
         out += [("ram_hit_%d.ogg" % (i + 1), x, "ram_hit") for i, x in enumerate(made["ram_hit"])]

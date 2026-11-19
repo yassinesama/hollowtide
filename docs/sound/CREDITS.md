@@ -172,7 +172,7 @@ The packs are not kept in the repo. To rebuild a page, download them again from 
 
 ## Full moon wolf howl (19 Nov 2026)
 
-Candidates on /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/full-moon.html (made by build_wolf_howl.py). Both recordings are works of the US government, so public domain, no credit needed. Pick 0 is in the game as moon_howl.ogg until Yassine picks.
+Candidates on /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/full-moon.html (made by build_wolf_howl.py). Both recordings are works of the US government, so public domain, no credit needed. All three are in the game as moon_howl_1 to 3 (19 Nov, Yassine kept all three: one at random per full moon dusk).
 
 - US National Park Service, wolf howl recorded at Denali, public domain: https://www.nps.gov/subjects/sound/sounds-wolf.htm (file https://www.nps.gov/nps-audiovideo/legacy/mp3/nri/avElement/nri-WolfDENA.mp3 )
 - US Fish and Wildlife Service, Wolf howls, public domain: https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg
@@ -180,7 +180,7 @@ Candidates on /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide
 
 ## New monster sounds (19 Nov 2026)
 
-On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/new-monsters.html (made by build_new_monsters.py). All CC0, no credit needed. In the game as tnt_laugh (pick L0 until Yassine picks) and tnt_blast_1 and 2; the ram, catapult, dome and pile clips are made from clips already in the game and from numbers.
+On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/new-monsters.html (made by build_new_monsters.py). All CC0, no credit needed. In the game as tnt_laugh_1 to 3 (19 Nov, Yassine kept all three laughs, one at random each time) and tnt_blast_1 and 2; the ram, catapult, dome and pile clips are made from clips already in the game and from numbers.
 
 - fvcalderan, Tiny creatures sounds (laugh), CC0: https://opengameart.org/content/tiny-creatures-sounds
 - AntumDeluge, Witch cackle, CC0: https://opengameart.org/content/witch-cackle

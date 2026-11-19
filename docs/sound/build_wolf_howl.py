@@ -2,9 +2,9 @@
 """The full moon wolf howl at dusk (19 Nov 2026, Yassine via game design: "when full moon night, i want to hear the wolf
 screaming to indicate it is at the dusk"). Builds docs/sound/full-moon.html with three howls to pick from, each alone and
 then at the real dusk moment (the dusk horn, the day music fading out, the night wind coming in), and with "write"
-writes the picked one to Art/Audio/moon_howl.ogg.
+writes all three to Art/Audio/moon_howl_1 to 3 (he kept all three, 19 Nov).
 
-Usage: build_wolf_howl.py <folder with the downloads> [write <A|B|C>]
+Usage: build_wolf_howl.py <folder with the downloads> [write]  (write puts all three out as moon_howl_1 to 3)
 The folder holds (each downloaded by hand with curl, 19 Nov):
 - nps_wolf_denali.mp3: https://www.nps.gov/nps-audiovideo/legacy/mp3/nri/avElement/nri-WolfDENA.mp3 , US National Park
   Service, recorded at Denali, a work of the US government, so public domain (page: https://www.nps.gov/subjects/sound/sounds-wolf.htm ).
@@ -133,8 +133,11 @@ def page(dl):
 
 def main():
     dl = pathlib.Path(sys.argv[1])
-    if len(sys.argv) > 3 and sys.argv[2] == "write":
-        report("moon_howl.ogg", write_clip(howls(dl)[sys.argv[3]], AUDIO / "moon_howl.ogg", LEVEL))
+    if len(sys.argv) > 2 and sys.argv[2] == "write":
+        # 19 Nov, Yassine kept all three: one per full moon dusk, at random, so they go out as moon_howl_1 to 3.
+        for i, x in enumerate(howls(dl)[k] for k in "ABC"):
+            name = "moon_howl_%d.ogg" % (i + 1)
+            report(name, write_clip(x, AUDIO / name, LEVEL))
         return
     bc.build(page(dl), "full-moon.html")
 

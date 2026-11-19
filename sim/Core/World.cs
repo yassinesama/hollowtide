@@ -144,7 +144,7 @@ namespace Hollowtide.Core
 
         public bool ItemOpen(int item) => item >= Tables.ItemLevel.Length || Tables.ItemLevel[item] <= UnlockLevel;
 
-        bool RecipeOpen(Recipe r)
+        internal bool RecipeOpen(Recipe r)
         {
             for (int i = 0; i < r.Out.Length; i++) if (!ItemOpen(r.Out[i])) return false;
             return true;

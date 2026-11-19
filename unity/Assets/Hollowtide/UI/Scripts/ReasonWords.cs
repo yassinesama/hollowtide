@@ -21,6 +21,7 @@ namespace Hollowtide.UI
             ["bad_shape"] = "Lines run north, south, east or west only",
             ["no_door"] = "The base has no door here: use one of its doors",
             ["too_long"] = "That row is too long",
+            ["one_step"] = "Walls go up one level at a time: build the next level first",   // 18 Nov, sim a8c0875d: stone drawn straight over wood
             ["trap_here"] = "A trap is already here, pick another tile",   // 18 Nov, sim rules 37, content's words
             ["building_here"] = "A building stands here, pick another tile",
             ["out_of_map"] = "That is past the edge of the map",

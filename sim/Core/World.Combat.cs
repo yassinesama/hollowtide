@@ -2384,6 +2384,9 @@ namespace Hollowtide.Core
         /// 17 Nov, rules 31 (his abbey day attack, shooters hitting his mines over the ridge): a ground shooter's shot is stopped by rock and by a
         /// change of floor on its line (the ridge is a wall, as rules 20 made it for walkers). Melee, flyers and older rules: always clear.
         /// </summary>
+        /// <summary>Rules 69: how many rock cells deep a cliff face may be for an arrow to go up over it.</summary>
+        const int CliffFaceCells = 3;
+
         bool ShotClear(EnemyKind k, Vec2 a, Vec2 b)
         {
             if (Rules < RulesSoilHold || !Shooter(k)) return true;
@@ -2391,13 +2394,27 @@ namespace Hollowtide.Core
             float len = Vec2.Dist(a, b);
             int steps = Math.Max(1, (int)Math.Ceiling(len / (Grid.CellSize * 0.25f)));
             int prev = Grid.CellOf(a);
+            bool wentDown = false;
+            int rockRun = 0, last = prev;
             for (int i = 1; i <= steps; i++)
             {
                 var p = a + (b - a) * (i / (float)steps);
                 if (!Grid.InMap(p)) continue;
                 int c = Grid.CellOf(p);
-                if (c == prev) continue;
-                if (Grid.terrain[c] == Grid.Mountain || Grid.level[c] != Grid.level[prev]) return false;
+                if (c == prev || c == last) continue;
+                last = c;
+                // 19 Nov night, rules 69 (his night 6: archers stood under his tower plateau 3 m from the towers and never shot, while the towers
+                // shot down at them): an arrow climbs onto higher ground toward its target, over the rock face of the cliff (up to CliffFaceCells of
+                // rock that end on higher ground); rock on level ground, or a step down after a step up (a ridge), still stops it.
+                if (Grid.terrain[c] == Grid.Mountain)
+                {
+                    if (Rules < RulesShootUp || ++rockRun > CliffFaceCells) return false;
+                    continue;   // prev stays the last open cell before the rock
+                }
+                if (rockRun > 0 && Grid.level[c] <= Grid.level[prev]) return false;   // rock that leads nowhere higher: an outcrop
+                rockRun = 0;
+                if (Grid.level[c] != Grid.level[prev] && !(Rules >= RulesShootUp && Grid.level[c] > Grid.level[prev] && !wentDown)) return false;
+                if (Grid.level[c] < Grid.level[prev]) wentDown = true;
                 prev = c;
             }
             return true;

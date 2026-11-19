@@ -63,7 +63,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// His night 2 (02:05 run, state 5238): the short palisade at (16..24, -32) closes the pass (rock at both ends), so they pile; when
         /// a piece breaks at (23.5, -32) the archers walk through the hole, and so must the runners, out of their pile.
         /// </summary>
-        int ThroughHisHole(int rules)
+        (int through, int piledAfter) ThroughHisHole(int rules)
         {
             string replays = System.IO.Path.Combine(Fixtures.RepoRoot, "docs", "playtest", "replays");
             string content = System.IO.Path.Combine(replays, "2026-11-19-020635-abbey-content");
@@ -76,31 +76,39 @@ namespace Hollowtide.Sim.Tests.Game
             var w = sim.World; int runner = sim.Content.Tables.FindEnemy("runner");
             var prev = new Dictionary<int, Vec2>();
             var through = new HashSet<int>();
+            int holeAt = -1, piledAfter = 0;
+            var nearAfter = new HashSet<int>();
             while (sim.TickCount < 9600)
             {
                 while (next < cmds.Count && cmds[next].tick <= sim.TickCount) sim.Apply(cmds[next++].cmd);
                 int was = sim.TickCount;
-                sim.Tick();
+                foreach (var ev in sim.Tick().ToArray()) if (ev.Type == CoreEvents.WallDestroyed && ev.Pos.y > -33f && ev.Pos.y < -31f && ev.Pos.x > 15f && ev.Pos.x < 25f && holeAt < 0) holeAt = sim.TickCount;
                 if (sim.TickCount == was) break;
                 for (int s = 0; s < w.Enemies.High; s++)
                 {
                     if (!w.Enemies.IsAlive(s) || w.Enemies.kind[s] != runner) continue;
                     int id = w.Enemies.IdOf(s);
                     var p = new Vec2(w.Enemies.x[s], w.Enemies.y[s]);
+                    if (holeAt > 0 && w.PileRow(id) >= 0) piledAfter++;
+                    if (holeAt > 0 && p.y > -32f && p.y < -26f && p.x > 14f && p.x < 27f) nearAfter.Add(id);
                     if (prev.TryGetValue(id, out var q) && q.y > -32f && p.y <= -32f && p.x > 15f && p.x < 25f) through.Add(id);
                     prev[id] = p;
                 }
             }
-            output.WriteLine($"rules {rules}, his night 2: runners through the wall's line at (16..24, -32) by tick 9600: {through.Count}");
-            return through.Count;
+            output.WriteLine($"rules {rules}, his night 2: first piece of that wall down at tick {holeAt}, runners through its line at (16..24, -32) by tick 9600: {through.Count}; after the hole, runner-ticks in a pile {piledAfter}, runners north of it within 6 m {nearAfter.Count}");
+            return (through.Count, piledAfter);
         }
 
         [Fact]
         public void On_his_night_2_runners_take_the_hole_the_archers_took()
         {
-            int before = ThroughHisHole(World.RulesPilersGoRound - 1), now = ThroughHisHole(World.RulesNow);
-            Assert.True(before <= 5, $"{before} before");
-            Assert.True(now >= 15, $"{now} now");
+            // How many get through depends on his towers too (from rules 69 the archers shoot the towers and the runners die on the way):
+            // the rule is that none stays in its pile once the hole is open.
+            var before = ThroughHisHole(World.RulesPilersGoRound - 1);
+            var now = ThroughHisHole(World.RulesNow);
+            Assert.True(before.piledAfter > 500, $"before, {before.piledAfter} runner-ticks in a pile after the hole");
+            Assert.Equal(0, now.piledAfter);
+            Assert.True(now.through > before.through, $"{now.through} through now, {before.through} before");
         }
     }
 }

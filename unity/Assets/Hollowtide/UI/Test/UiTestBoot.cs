@@ -2037,7 +2037,7 @@ namespace Hollowtide.UI.Test
                 ft.active = true; ft.done = false; ft.finished = false; ft.gameId = "first_day"; ft.games = 0; ft.mission = -1;
                 ft.step = 0; ft.steps = 6; ft.text = "The turret needs {wood} to shoot."; ft.why = ""; ft.button = ""; ft.allow.Clear();
                 game.State.clock.phase = UiPhase.Day;
-                yield return Frames(4);
+                yield return new WaitForSecondsRealtime(0.8f);   // the card's pace: a new step settles 0.5 s before it shows
                 Debug.Log("ui shot: first day steps '" + ui.QuestLogWords + "', clock " + (ui.StripClockShown ? "shown" : "hidden"));
                 yield return Shot(dir, "ui-10a7-first-day-icon.png");
                 if (!ui.QuestLogWords.Contains("Step 1 of 6") || ui.QuestLogWords.Contains("{")) listWrong.Append("ui-10a7 first day: the card reads '" + ui.QuestLogWords + "'\n");
@@ -2045,8 +2045,12 @@ namespace Hollowtide.UI.Test
                 ft.step = 2; ft.text = "We need more {wood} to grow the base."; ft.barKind = "lumber_camp";
                 var hp = game.State.hearthfire.pos;
                 ft.spots.Clear(); ft.spots.Add(hp + new Vector2(8, 4)); ft.spots.Add(hp + new Vector2(-8, 5)); ft.spots.Add(hp + new Vector2(2, 9));
-                yield return Frames(4);
+                yield return new WaitForSecondsRealtime(4.6f);   // step 1 stays its 4 s, then Done
+                yield return Shot(dir, "ui-10a7c-first-day-done.png");
+                if (!ui.QuestLogWords.StartsWith("Done")) listWrong.Append("ui-10a7c first day: no Done after a step passed, reads '" + ui.QuestLogWords + "'\n");
+                yield return new WaitForSecondsRealtime(1.8f);   // Done 1.5 s, then the next step slides in
                 yield return Shot(dir, "ui-10a7b-first-day-spots.png");
+                if (!ui.QuestLogWords.Contains("Step 3 of 6")) listWrong.Append("ui-10a7b first day: the next step did not come in, reads '" + ui.QuestLogWords + "'\n");
                 ft.active = false; ft.gameId = null; ft.spots.Clear(); ft.text = null; ft.barKind = null; ft.steps = 0;
                 game.DayChecks = new System.Collections.Generic.List<UiCheck> { new UiCheck { id = "level_up", need = new System.Collections.Generic.Dictionary<string, int> { ["wood"] = 99999 } } };
                 yield return Frames(4);

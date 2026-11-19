@@ -472,6 +472,7 @@ namespace Hollowtide.UI
             questLog = new QuestLog(safeRoot, Catalog);
             questLog.WhyWords = r => Catalog.ReasonText(r);
             questLog.OnSkip = () => Send(new SkipTutorial());
+            questLog.OnSound = n => Sound(n);   // "step_new", "step_done" (sound's rows)
             questLog.OnRealGame = () => Send(new StartRealGame());
             questLog.OnStepButton = label => Send(new TutorialButton { label = label });
             // The next guided game, asked from the finish card (the bridge starts it: GuidedId and NextMap).

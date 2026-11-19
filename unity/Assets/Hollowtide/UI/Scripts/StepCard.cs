@@ -19,7 +19,9 @@ namespace Hollowtide.UI
         readonly Text buttonText;
         public string Words { get; private set; } = "";   // shots: title, step, the line in plain words
 
-        public StepCard(Transform parent, UiCatalog catalog, System.Action pressed)
+        readonly Button back;
+
+        public StepCard(Transform parent, UiCatalog catalog, System.Action pressed, System.Action onBack = null)
         {
             root = UiLook.Frame("StepCard", parent);
             root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -60), new Vector2(W, 120));
@@ -37,6 +39,11 @@ namespace Hollowtide.UI
             countBack.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(22, -110), new Vector2(-44, 8));
             countFill = UiLook.Round("count fill", countBack.transform, UiLook.Bar);
             countFill.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
+            // "<" rereads the step before (19 Nov, Yassine: steps went by before he could read them).
+            back = UiKit.Button("step back", root, "<", 14, () => onBack?.Invoke());
+            back.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(22, -52), new Vector2(26, 20));
+            UiKit.AddTip(back.gameObject, () => "The step before");
+            back.gameObject.SetActive(false);
             button = UiKit.Button("tutorial button", root, "Got it", 13, pressed);
             button.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-18, 14), new Vector2(130, 28));
             buttonText = button.GetComponentInChildren<Text>();
@@ -48,13 +55,17 @@ namespace Hollowtide.UI
         public Rect ScreenRect => Spotlight.ScreenRect(root);
 
         // count: 0 to 1 while the step counts something, below 0 none. done: the title turns green and reads Done.
-        public void Show(Vector2 dock, string head, string step, string words, string whyWords, bool done, float count, string buttonLabel)
+        // enter: 0 as a new step comes in, 1 settled (the card slides in a little and its title flashes); canBack: "<" shows.
+        public void Show(Vector2 dock, string head, string step, string words, string whyWords, bool done, float count, string buttonLabel, float enter = 1f, bool canBack = false)
         {
             if (!root.gameObject.activeSelf) root.gameObject.SetActive(true);
-            root.anchoredPosition = dock;
+            float e = Mathf.Clamp01(enter), ease = e * e * (3f - 2f * e);
+            root.anchoredPosition = dock + new Vector2(-28f * (1f - ease), 0f);
+            if (back.gameObject.activeSelf != canBack) back.gameObject.SetActive(canBack);
+            stepWords.rectTransform.localScale = Vector3.one * (1f + 0.3f * (1f - ease));
             string h = done ? "Done" : string.IsNullOrEmpty(head) ? "First day" : head;
             title.text = h.ToUpperInvariant();
-            title.color = done ? UiKit.Good : UiKit.Gold;
+            title.color = done ? UiKit.Good : Color.Lerp(Color.white, UiKit.Gold, ease);
             stepWords.text = step ?? "";
             float y = string.IsNullOrEmpty(step) ? -54f : -74f;
             line.Root.anchoredPosition = new Vector2(22f, y);

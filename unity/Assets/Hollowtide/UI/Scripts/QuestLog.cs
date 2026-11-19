@@ -19,6 +19,12 @@ namespace Hollowtide.UI
         public System.Func<string, string> WhyWords;   // a reason code in plain words (the catalog's)
         public string Words => card.Shown ? card.Words : "";   // shots
         public System.Action OnRealGame, OnSkip;
+        public System.Action<string> OnSound;   // "step_new", "step_done": the card's sound rows
+        // The step card's pace (StepPacePlan) and the "<" look at the step before, for PeekSeconds.
+        readonly StepPacePlan pace = new StepPacePlan();
+        const float PeekSeconds = 5f;
+        float peekUntil = -1f;
+        public StepPacePlan Pace => pace;   // shots
         string stepButton = "", nextGameId;
         bool realGame, skip;
         public const float Width = StepCard.W;
@@ -39,7 +45,7 @@ namespace Hollowtide.UI
             big.horizontalOverflow = HorizontalWrapMode.Wrap;
             big.rectTransform.Fill();
             bigRoot.gameObject.SetActive(false);
-            card = new StepCard(parent, catalog, Pressed);
+            card = new StepCard(parent, catalog, Pressed, () => peekUntil = Time.unscaledTime < peekUntil ? -1f : Time.unscaledTime + PeekSeconds);
         }
 
         void Pressed()
@@ -61,14 +67,32 @@ namespace Hollowtide.UI
         public void Refresh(UiTutorial t, float cover, bool otherPopup, float left = 8f)
         {
             Vector2 dock = new Vector2(left, -(cover + 8f));
-            if (OneStep(t))
+            bool one = OneStep(t);
+            if (one || pace.Head != null)
             {
+                // The card trails the game (19 Nov): each step at least 4 s, Done for 1.5 s, the next one slides in; a step already
+                // true when it came up is skipped silently.
+                float now = Time.unscaledTime;
+                pace.Update(now, one, one ? t.gameId + ":" + t.game + ":" + t.step : null, t.text, t.why, t.step, t.steps, one && t.done);
+                if (pace.Event != null) OnSound?.Invoke(pace.Event);
                 bigRoot.gameObject.SetActive(false);
+                if (pace.Now == StepPacePlan.Look.None) { card.Hide(); return; }
+                if (pace.Now == StepPacePlan.Look.Wait) return;   // a step that may be skipped: the card stays as it was
                 Buttons(t);
+                string head = FirstDay(t) || t.gameId == null ? ContentData.ChecklistLine("title") ?? "First day" : "Tutorial";
+                var prev = pace.Previous;
+                if (prev != null && now < peekUntil)
+                {
+                    card.Show(dock, "Done", StepLinePlan.StepWords(prev.step, prev.steps), prev.text, null, true, -1f, "", 1f, true);
+                    return;
+                }
+                var h = pace.Head;
+                bool live = one && h.leftAt < 0f;   // the step on the card is still the game's own: its tip and button apply
                 // An old tutorial's tip shows once the player stalls (the old card's "Tip:" line).
-                string why = Why(t.why) ?? (t.stalled && !t.done && !string.IsNullOrEmpty(t.helperText) ? t.helperText : null);
-                card.Show(dock, FirstDay(t) ? ContentData.ChecklistLine("title") ?? "First day" : "Tutorial", StepLinePlan.StepWords(t.step, t.steps), t.text, why, t.done,
-                    t.missionTotal > 0 ? t.missionCount / (float)t.missionTotal : -1f, ButtonLabel());
+                string why = Why(h.why) ?? (live && t.stalled && !string.IsNullOrEmpty(t.helperText) ? t.helperText : null);
+                card.Show(dock, head, StepLinePlan.StepWords(h.step, h.steps), h.text, why, pace.Now == StepPacePlan.Look.Done,
+                    live && t.missionTotal > 0 ? t.missionCount / (float)t.missionTotal : -1f, live ? ButtonLabel() : "",
+                    pace.EnterAge / StepPacePlan.EnterTime, prev != null);
                 return;
             }
             Plan.MinShowSeconds = t.missionMinShow;

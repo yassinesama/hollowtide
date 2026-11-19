@@ -104,6 +104,20 @@ def main():
     d, lanes, pairs, gap = design()
     _, m, _ = mfd.build(d)
     m["noWin"] = True
+    # 19 Nov night (Yassine: "on each strip, have 2 towers built: left column the arrow tower, volley in the middle and ballista on
+    # the last. Have a wall set for the volley one because they hardly hit moving targets"): two towers side by side on every strip's
+    # lane edge, the middle of its length; on every column B lane a reinforced wall across it, inside the volleys' reach, downstream
+    m["prebuilt"] = {"buildings": [], "splitters": [], "belts": [], "walls": []}
+    kind = {"A": "arrow_tower", "B": "volley_tower", "C": "ballista_mast"}
+    for pr, ln in zip(pairs, lanes):
+        (sx0, sy0), (sx1, sy1) = pr["strip"]
+        edge, mid = min(sy0, sy1), round((sx0 + sx1) / 2)
+        col = ln["label"]["column"]
+        for dx in (-1, 1):
+            m["prebuilt"]["buildings"].append({"kind": kind[col], "pos": [mid + dx, edge + 1], "rotation": 0})
+        if col == "B":
+            yc = ln["from"][1]
+            m["prebuilt"]["walls"].append({"from": [mid + 6, yc - LANE / 2], "to": [mid + 6, yc + LANE / 2], "kind": "reinforced"})
     e = json.load(open(os.path.join(HERE, "enemies.json")))
     m["maxRing"] = max(v.get("ring", 0) for k, v in e.items() if isinstance(v, dict) and k not in LEAVE_OUT)   # every kind exists
     m["range"] = {"lanes": lanes, "pairs": pairs, "gap": gap, "endlessPile": True, "allUnlocked": True, "buildAnywhere": True,

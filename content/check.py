@@ -202,7 +202,8 @@ def check_terrain(m, mname, errors, buildings=None):
     k = TERRAIN.scale(m)  # tiles per old two metre tile: the distances below were tuned in old tiles
     check_on_tiles(m, mname, errors, buildings or {})
     check_prebuilt_belts(m, mname, errors, buildings)
-    check_flat_start(m, mname, m.get("prebuilt", {}), {}, buildings, errors)
+    if "range" not in m:   # the Range's towers stand on his raised strips on purpose; it has no belts to keep level
+        check_flat_start(m, mname, m.get("prebuilt", {}), {}, buildings, errors)
     check_road_flat(m, mname, errors)
     check_no_decor_rock(m, mname, errors)
     check_ramps_cut_in(m, mname, errors)

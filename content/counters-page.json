@@ -8,7 +8,7 @@
   "worst": [],
   "measured": true,
   "computed": true,
-  "how": "Ballista mast with iron arrow: 49.5 a hit against 60 hp, 2 hits, 3.6 s each, 0.05 ammo a kill in a swarm, hurts 7 of a swarm at once | Pyromancer: 9 a hit against 60 hp, 7 hits, 4.4 s each, hurts 5 of a swarm at once | Hero's sword: 38 a hit against 60 hp, 2 hits, 1.3 s each, hurts 4 of a swarm at once",
+  "how": "Ballista mast with iron arrow: 99 a hit against 60 hp, 1 hit, 1.8 s each, 0.02 ammo a kill in a swarm, hurts 7 of a swarm at once | Pyromancer: 9 a hit against 60 hp, 7 hits, 4.4 s each, hurts 5 of a swarm at once | Hero's sword: 38 a hit against 60 hp, 2 hits, 1.3 s each, hurts 4 of a swarm at once",
   "needsSim": [],
   "measuredFights": {
    "catapult+stone": "measured: 10 of 10 in 23.6 s, 4 shots"
@@ -335,10 +335,10 @@
    "arrow_tower+stone_arrow",
    "arrow_tower+arrow_bundle",
    "volley_tower+iron_arrow",
-   "arrow_tower+arrow",
-   "arrow_tower+wood",
    "volley_tower+stone_arrow",
    "volley_tower+arrow_bundle",
+   "arrow_tower+arrow",
+   "arrow_tower+wood",
    "volley_tower+wood"
   ],
   "measuredFights": {}

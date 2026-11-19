@@ -62,6 +62,9 @@ def export_enemy(obs, name):
             used.add(cell)
             to = move[cell]
             loop.uv = ((to[0] + (u * CELLS - cell[0])) / CELLS, (to[1] + (v * CELLS - cell[1])) / CELLS)
+    if os.environ.get("ENEMY_PALETTE_REPORT"):
+        for cell in sorted(used):
+            print("PALETTE MAP:", cell, a[cell], "->", move[cell], b[move[cell]])
     for cell, col in sorted(missing):
         if cell in used:
             print("PALETTE: colour", col, "is not in content's picture; using the nearest")

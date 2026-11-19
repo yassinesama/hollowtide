@@ -229,3 +229,10 @@ On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound
 - bretbernhoft, Droning sound effects (drone55), CC0: https://opengameart.org/content/droning-sound-effects
 - StumpyStrust, Their coming generic horn sound, CC0: https://opengameart.org/content/their-coming-generic-horn-sound
 - Spring Spring, A kinda cool sound effect (sound 21), CC0: https://opengameart.org/content/a-kinda-cool-sound-effect
+
+Menu music, page /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/menu-music.html (made by build_menu_music.py, 19 Nov 2026), not picked yet; the stand-in in the game is The Britons (credit line at the top). Candidates, all Kevin MacLeod (incompetech.com), CC-BY 4.0, credit line needed only for the one picked:
+
+- Teller of the Tales: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400020
+- Angevin: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200110
+- Willow and the Light: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100591
+- Made M0, Night at the camp: the game's own night_wind_loop, night_crickets and night_fire_pops with a bell made from numbers

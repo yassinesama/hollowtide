@@ -121,6 +121,7 @@ namespace Hollowtide.World
                 "rockcells" => RockCellsScene(),
                 "gap" => GapScene(),
                 "holeopen" => HoleOpenScene(),
+                "abbeyse" => AbbeySouthEastScene(),
                 "drakewood" => DrakeWoodScene(),
                 "pile" => PileScene(),
                 "pileiron" => PileIronScene(),
@@ -5947,41 +5948,93 @@ namespace Hollowtide.World
                   (why != "ok" ? "SETUP FAILED: the wall was refused (" + why + "); " : first == 0 ? "SETUP FAILED: no climb started; " : "") + counts);
         }
 
-        // 19 Nov night (design, sim 3c28fd00: runners leave the pile when a hole opens): his night 2 (state 5238), the palisade piece at
-        // (23.5, -32) taken out under the pile; the runners must use the hole (counted crossing to the north of the wall's line).
+        // 19 Nov night (design, sim 3c28fd00: runners leave the pile when a hole opens; content 121f50df moved the south rift, so his
+        // night 2 save no longer loads): a fresh abbey game, a palisade across the new east corridor (x 38 to 53) at y -30, 30 runners
+        // from the corridor's south; once they pile at it, its middle piece is taken out and they must use the hole (counted crossing).
         IEnumerator HoleOpenScene()
         {
             string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/holeopen" : "../../../../Logs/holeopen");
             System.IO.Directory.CreateDirectory(dir);
             foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
-            bool loaded = false;
-            yield return LoadHisSave(ok => loaded = ok);
-            if (!loaded) yield break;
-            runner.SetSpeed(1);
-            Send(new DebugBuildRadius { tiles = 80f }, "reach");   // 02:58 run: the take-down was refused too_far (outside his build ring)
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
             var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
-            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(20f, -33f), 16f); }
-            var mid = new Vector2(23.5f, -32f);
-            UiWall piece = null; float best = 1.5f;
-            foreach (var w in ui.State.walls) { float d = Vector2.Distance((w.from + w.to) * 0.5f, mid); if (d < best) { best = d; piece = w; } }
-            int CountSouth() { int n = 0; var en = Cur.Enemies; for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Y[i] < -32.2f && en.Y[i] > -40f && en.X[i] > 14f && en.X[i] < 30f) n++; return n; }
-            int CountNorth() { int n = 0; var en = Cur.Enemies; for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Y[i] > -31.5f && en.Y[i] < -24f && en.X[i] > 14f && en.X[i] < 30f) n++; return n; }
-            // design: from state 7638 (before the piece broke at 8827), let the night run until runners are piled at that wall.
-            yield return WaitFor(() => CountSouth() >= 6, 120f);
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            Send(new DebugBuildRadius { tiles = 120f }, "reach");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugGive { item = "wood", count = 900 }, "wood");
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            const float wy = -30f;
+            string wallWhy = null;
+            ui.Send(new PlaceWall { kind = "palisade", from = new Vector2(36f, wy), to = new Vector2(56f, wy) }, r => wallWhy = r.ok ? "ok" : r.reason);
+            yield return new WaitForSeconds(4f);
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(46f, wy - 2f), 18f); }
+            Spawn("runner", 46f, -42f, 30, 1f);
+            int CountSouth() { int n = 0; var en = Cur.Enemies; for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Y[i] < wy - 0.2f && en.Y[i] > wy - 6f && en.X[i] > 34f && en.X[i] < 58f) n++; return n; }
+            int CountNorth() { int n = 0; var en = Cur.Enemies; for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Y[i] > wy + 0.5f) n++; return n; }
+            yield return WaitFor(() => CountSouth() >= 6, 60f);
             int south0 = CountSouth(), north0 = CountNorth();
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-the-pile-before.png"));
             yield return new WaitForEndOfFrame(); yield return null;
-            string why = piece == null ? "no wall piece near (23.5, -32)" : null;
+            UiWall piece = null; float best = 2f;
+            foreach (var w in ui.State.walls) { float d = Vector2.Distance((w.from + w.to) * 0.5f, new Vector2(46.5f, wy)); if (d < best) { best = d; piece = w; } }
+            string why = piece == null ? "no wall piece at the middle" : null;
             if (piece != null) ui.Send(new Remove { id = piece.id }, r => why = r.ok ? "ok" : r.reason);
             yield return WaitFor(() => why != null, 5f);
             yield return new WaitForSeconds(8f);
             int south1 = CountSouth(), north1 = CountNorth();
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-through-the-hole.png"));
             yield return new WaitForEndOfFrame(); yield return null;
-            SaveSlot.Held = true;
-            Check("runners leave the pile and use the hole when a wall piece goes", why == "ok" && south0 > 0 && north1 > north0,
-                  (why != "ok" ? "SETUP FAILED: the piece could not be taken out (" + why + "); " : south0 == 0 ? "SETUP FAILED: no runners at the wall at that moment; " : "")
-                  + $"piece {piece?.id} {piece?.kind}; before: {south0} south of the wall, {north0} north; 8 s after: {south1} south, {north1} north");
+            Check("runners leave the pile and use the hole when a wall piece goes", wallWhy == "ok" && why == "ok" && south0 > 0 && north1 > north0,
+                  (wallWhy != "ok" ? "SETUP FAILED: the palisade was refused (" + wallWhy + "); " : why != "ok" ? "SETUP FAILED: the piece could not be taken out (" + why + "); " : south0 == 0 ? "SETUP FAILED: no pile at the wall; " : "")
+                  + $"before: {south0} piled south, {north0} north; 8 s after the piece went: {south1} south, {north1} north");
+        }
+
+        // 19 Nov night (content 121f50df, design): the abbey's moved south rift and its east corridor, drawn: a picture from above of the
+        // south east corner; then a bone catapult from the rift must walk to within reach of an arrow tower at the corridor's top and
+        // shoot it, never standing on the dead soil when it throws.
+        IEnumerator AbbeySouthEastScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/abbeyse" : "../../../../Logs/abbeyse");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugBuildRadius { tiles = 120f }, "reach");
+            Send(new DebugSetCoreLevel { level = 3 }, "level 3");
+            foreach (var it in new[] { "wood", "plank", "stone", "stone_arrow" }) Send(new DebugGive { item = it, count = 900 }, it);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            yield return new WaitForSeconds(1f);
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(44f, -38f), 40f); }
+            for (int f = 0; f < 20; f++) yield return null;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-south-east-corner-from-above.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            Vector2? tower = null;
+            yield return PlaceFirst("arrow_tower", Around(new Vector2(44f, -22f)), v => tower = v);
+            yield return new WaitForSeconds(4f);
+            Send(new DebugFillHoppers(), "tower loaded");
+            int throws0 = WorldGame.CatapultThrows; bool onDead = false; float stood = -1f;
+            Spawn("skeleton_catapult", 47f, -42f, 1, 1f);
+            if (rig != null) rig.Jump(WorldKit.ToWorld(45f, -32f), 26f);
+            var grid = runner.Sim is RealSim rs && rs.Sim != null ? rs.Sim.World.Grid : null;
+            for (float t0 = Time.time; WorldGame.CatapultThrows == throws0 && Time.time - t0 < 60f; ) yield return null;
+            {
+                int catKind = -1; var names = runner.Sim.EnemyNames; for (int i = 0; i < names.Count; i++) if (names[i] == "skeleton_catapult") catKind = i;
+                var en = Cur.Enemies;
+                for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Kind[i] == catKind)
+                {
+                    if (tower != null) stood = Vector2.Distance(new Vector2(en.X[i], en.Y[i]), tower.Value);
+                    if (grid != null) onDead = grid.deadSoil[grid.CellOf(en.X[i], en.Y[i])];
+                }
+            }
+            yield return new WaitForSeconds(0.2f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-catapult-throws-at-the-tower.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            Check("a catapult from the moved rift walks within reach and shoots the tower, off the dead soil", tower != null && WorldGame.CatapultThrows > throws0 && !onDead,
+                  (tower == null ? "SETUP FAILED: no tower placed; " : "") + $"{WorldGame.CatapultThrows - throws0} throws in 60 s, standing {stood:F1} m from the tower, {(onDead ? "ON the dead soil" : "off the dead soil")}");
         }
 
         // 19 Nov night (sim rules 63: runners take a way round up to 30 tiles rather than break a wall): a palisade across flat ground

@@ -49,6 +49,7 @@ map_of() {
     rockcells) echo maps/abbey ;;
     gap) echo maps/test-flat-arena ;;
     holeopen) echo maps/abbey ;;
+    abbeyse) echo maps/abbey ;;
     drakewood) echo maps/test-flat-arena ;;
     pile) echo maps/test-flat-arena ;;
     pileiron) echo maps/test-flat-arena ;;
@@ -100,7 +101,7 @@ for scene in $scenes; do
   # FULLTEST=1 (nobody at the Mac): the screen scene also goes fullscreen and back out (it covers the whole screen for seconds).
   [ "$scene" = screen ] && [ "${FULLTEST:-0}" = 1 ] && look+=(-fulltest)
   # closeshots (14 Nov): close pictures of a save, so a bigger window; PARADE_SAVE is the save copy it loads (never his own slot).
-  extra=(); { [ "$scene" = closeshots ] || [ "$scene" = hisgate ] || [ "$scene" = holeopen ] || [ "$scene" = resumecover ] || [ "$scene" = lookshots ] || [ "$scene" = groupshake ]; } && { look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}); extra=(-savefile "${PARADE_SAVE:-}" -shotdir "${PARADE_SHOTDIR:-$ROOT/unity/Logs/$scene}"); }
+  extra=(); { [ "$scene" = closeshots ] || [ "$scene" = hisgate ] || [ "$scene" = resumecover ] || [ "$scene" = lookshots ] || [ "$scene" = groupshake ]; } && { look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}); extra=(-savefile "${PARADE_SAVE:-}" -shotdir "${PARADE_SHOTDIR:-$ROOT/unity/Logs/$scene}"); }
   # perfswitches and perfquick (15 Nov): short measuring runs of a save in a window (the make targets run them fullscreen for real numbers).
   { [ "$scene" = perfswitches ] || [ "$scene" = perfquick ] || [ "$scene" = saveplay ] || [ "$scene" = savenight6 ] || [ "$scene" = duskglow ]; } && { look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}); extra=(-savefile "${PARADE_SAVE:-}"); }
   [ "$scene" = cast ] && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})
@@ -129,7 +130,7 @@ for scene in $scenes; do
   [ "$scene" = magestep ] && { look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}); extra=(-replay "${MAGE_RUN:-$ROOT/unity/build/newcomer/guided-run-guided-wood-seed7.jsonl}"); }
   [ "$scene" = selectmarks ] && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})
   [ "$scene" = barshots ] && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})
-  { [ "$scene" = gates ] || [ "$scene" = firewall ] || [ "$scene" = towerlevels ] || [ "$scene" = uiscreens ] || [ "$scene" = baselevels ] || [ "$scene" = looks ] || [ "$scene" = seasons ] || [ "$scene" = riftwake ] || [ "$scene" = oxcharge ] || [ "$scene" = oxopen ] || [ "$scene" = dome ] || [ "$scene" = enemyselect ] || [ "$scene" = rockcells ] || [ "$scene" = gap ] || [ "$scene" = drakewood ] || [ "$scene" = pile ] || [ "$scene" = pileiron ] || [ "$scene" = ram ] || [ "$scene" = exploder ] || [ "$scene" = catapult ] || [ "$scene" = fullmoon ] || [ "$scene" = gatelevels ] || [ "$scene" = southgate ] || [ "$scene" = wavepanel ] || [ "$scene" = emberdrake ] || [ "$scene" = easyrift ] || [ "$scene" = baselevels ] || [ "$scene" = looks ] || [ "$scene" = seasons ] || [ "$scene" = easyrift ]; } && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})   # 18 Nov: at the default 640 x 480 their pictures came out black
+  { [ "$scene" = gates ] || [ "$scene" = firewall ] || [ "$scene" = towerlevels ] || [ "$scene" = uiscreens ] || [ "$scene" = baselevels ] || [ "$scene" = looks ] || [ "$scene" = seasons ] || [ "$scene" = riftwake ] || [ "$scene" = oxcharge ] || [ "$scene" = oxopen ] || [ "$scene" = dome ] || [ "$scene" = enemyselect ] || [ "$scene" = rockcells ] || [ "$scene" = gap ] || [ "$scene" = drakewood ] || [ "$scene" = holeopen ] || [ "$scene" = abbeyse ] || [ "$scene" = pile ] || [ "$scene" = pileiron ] || [ "$scene" = ram ] || [ "$scene" = exploder ] || [ "$scene" = catapult ] || [ "$scene" = fullmoon ] || [ "$scene" = gatelevels ] || [ "$scene" = southgate ] || [ "$scene" = wavepanel ] || [ "$scene" = emberdrake ] || [ "$scene" = easyrift ] || [ "$scene" = baselevels ] || [ "$scene" = looks ] || [ "$scene" = seasons ] || [ "$scene" = easyrift ]; } && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})   # 18 Nov: at the default 640 x 480 their pictures came out black
   [ "$scene" = walkbuild ] && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})
   [ "$scene" = daywave ] && { look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}); extra=(-repomaps); }   # 16 Nov: the map's "day" rows as his start reads them   # his maps from the repo, as his own start reads them
   # PARADE_SWITCH (14 Nov): one more -switch for this run, so a picture can be taken with a pass off (crowdvat=0, ssao=0).

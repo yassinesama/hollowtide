@@ -3101,6 +3101,7 @@ namespace Hollowtide.Core
             {
                 if (!Walls.IsAlive(s)) continue;
                 ref Wall w = ref Walls.items[s];
+                if (WallsHold && !w.Rising) { w.Hp = w.MaxHp; w.BurnLeft = 0; w.BurnDps = 0; continue; }   // the Range: blows land, nothing falls
                 if (w.Hp > 0) continue;
                 Stats.WallsLost++;
                 events.Add(CoreEvents.WallDestroyed, w.Id, w.Kind, w.BurnLeft > 0 ? 1 : 0, 0, new Vec2((w.From.x + w.To.x) * 0.5f, (w.From.y + w.To.y) * 0.5f));

@@ -171,6 +171,30 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(before, s.TowerCounts.Sum(c => c.Damage));
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void With_walls_hold_a_wall_across_a_lane_takes_blows_and_never_falls(bool hold)
+        {
+            var j = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "test-flat-arena.json")));
+            j["rifts"] = new JArray();
+            j["range"] = JObject.Parse(@"{""lanes"": [{""id"": ""husk_B"", ""enemy"": ""husk"", ""count"": 6, ""everySeconds"": 10, ""from"": [-26, 20], ""to"": [26, 20], ""width"": 4}],
+                ""endlessPile"": true, ""noNight"": true, ""noLose"": true, ""buildAnywhere"": true, ""wallsHold"": " + (hold ? "true" : "false") + "}");
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/test-range"), G.Content(), 1, new SimOptions());
+            var w = sim.Apply(new PlaceWall(new Vec2(0, 14), new Vec2(0, 26), "palisade"));
+            Assert.True(w.Ok, w.ToString());
+            int hits = 0, fell = 0;
+            for (int t = 0; t < 20 * 90; t++)
+                foreach (var e in sim.Tick())
+                {
+                    if (e.Type == CoreEvents.Hit && Ids.Kind(e.Id) == Ids.KindWall) hits++;
+                    if (e.Type == CoreEvents.WallDestroyed) fell++;
+                }
+            output.WriteLine($"hold {hold}: {hits} blows on the wall, {fell} pieces fell");
+            Assert.True(hits > 0, "nothing struck the wall");
+            if (hold) Assert.Equal(0, fell); else Assert.True(fell > 0);
+        }
+
         [Fact]
         public void Without_lanes_nothing_comes()
         {

@@ -37,7 +37,8 @@ namespace Hollowtide.Game
                     if (have < EndlessPileStock) World.AddToPile(i, EndlessPileStock - have);
                 }
             }
-            if (Map.BuildAnywhere) buildRadius = 0f;   // as DebugBuildRadius(0): no circle round the hero
+            if (Map.BuildAnywhere) buildRadius = 0f;
+            if (Map.WallsHold) World.WallsHold = true;   // as DebugBuildRadius(0): no circle round the hero
             if (Map.RevealAll) World.Fog.RevealAll();
             if (Map.Lanes != null)
                 foreach (var l in Map.Lanes)

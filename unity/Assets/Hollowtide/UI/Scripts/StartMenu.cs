@@ -37,7 +37,7 @@ namespace Hollowtide.UI
         readonly AspectRatioFitter pictureFit;
         public bool PictureShown => picture != null && picture.gameObject.activeSelf && picture.texture != null;   // shots
         readonly Text loadWords, testsHead;
-        readonly Button continueButton, abbeyButton, guidedButton, campaignButton, endlessButton;
+        readonly Button continueButton, abbeyButton, guidedButton, campaignButton, endlessButton, rangeButton;
         readonly Text abbeyLine, guidedLine, campaignLine, normalHead, replayHead;
         readonly RectTransform replayRow;
         readonly Text continueLine;
@@ -108,6 +108,8 @@ namespace Hollowtide.UI
             guidedButton = Choice(1, K("3") + "Tutorial", "Learn the game one step at a time.", "guided start", out guidedLine, () => Pick(GuidedStart));
             campaignButton = Choice(2, "Campaign", "The valley, twelve nights. The real game.", "campaign", out campaignLine, () => Pick(Campaign));
             endlessButton = UiKit.Button("endless", choices, "Endless", 20, () => Pick(Endless));
+            rangeButton = UiKit.Button("range", choices, "Range", 20, () => Pick(MenuPlan.Range));
+            UiKit.AddTip(rangeButton.gameObject, () => "A test ground: lanes of one monster kind each, build without limit and read each tower's numbers");
             normalHead = UiKit.Label("normal head", choices, "Normal game", 15, UiKit.TextDim, TextAnchor.MiddleCenter, true);
             // Replay one guided game.
             replayHead = UiKit.Label("replay head", choices, "Play a guided game again", 15, UiKit.TextDim, TextAnchor.MiddleCenter, true);
@@ -293,8 +295,10 @@ namespace Hollowtide.UI
             ((RectTransform)guidedButton.transform).anchoredPosition = new Vector2(0, 2); ((RectTransform)guidedButton.transform).sizeDelta = new Vector2(520, 56);
             At(guidedLine, -38, new Vector2(520, 22)); guidedLine.enabled = true;
             At(normalHead, -70, new Vector2(460, 22));
-            ((RectTransform)campaignButton.transform).anchoredPosition = new Vector2(-135, -104); ((RectTransform)campaignButton.transform).sizeDelta = row;
-            ((RectTransform)endlessButton.transform).anchoredPosition = new Vector2(135, -104); ((RectTransform)endlessButton.transform).sizeDelta = row;
+            var third = new Vector2(170, 50);
+            ((RectTransform)campaignButton.transform).anchoredPosition = new Vector2(-180, -104); ((RectTransform)campaignButton.transform).sizeDelta = third;
+            ((RectTransform)endlessButton.transform).anchoredPosition = new Vector2(0, -104); ((RectTransform)endlessButton.transform).sizeDelta = third;
+            ((RectTransform)rangeButton.transform).anchoredPosition = new Vector2(180, -104); ((RectTransform)rangeButton.transform).sizeDelta = third;
             campaignLine.enabled = false;
             replayHead.enabled = false; replayRow.gameObject.SetActive(false);
             At(continueButton, 190, new Vector2(460, 60)); At(continueLine, 150, new Vector2(460, 22));

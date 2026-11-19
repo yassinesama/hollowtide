@@ -12,6 +12,7 @@ namespace Hollowtide.UI
 
         public const string GuidedStart = "guided:", Campaign = "campaign", Endless = "endless", Exit = "exit", Replays = "replays";
         public const string Abbey = "map:abbey";   // the jam map (content maps/abbey.json)
+        public const string Range = "map:range";   // 19 Nov, his test map: lanes of one monster kind each (content maps/range.json)
         public const string GuidedWood = "guided-wood", GuidedStone = "guided-stone";
 
         public struct Entry
@@ -30,6 +31,7 @@ namespace Hollowtide.UI
             list.Add(new Entry("Tutorial", GuidedStart, false));
             list.Add(new Entry("Campaign", Campaign, false));
             list.Add(new Entry("Endless", Endless, false));
+            list.Add(new Entry("Range", Range, false));
             list.Add(new Entry("Replays", Replays, false));   // 13 Nov, Yassine: watch the bots' games
             list.Add(new Entry("Exit game", Exit, false));   // 12 Nov, Yassine: "there should be an exit button"
             return list;

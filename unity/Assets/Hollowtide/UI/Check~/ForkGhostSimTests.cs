@@ -29,7 +29,7 @@ namespace Hollowtide.UI.Check
             string dir = Path.Combine(Repo, "content");
             var gc = GameContent.Build(ContentSet.FromDirectory(dir), 3, "desktop");
             var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(dir, "maps", "first.json")), gc, 1, new SimOptions { IgnoreFog = true });
-            foreach (var item in new[] { "wood", "stone", "iron", "block" }) sim.Apply(new DebugGive(item, 500));
+            foreach (var item in new[] { "wood", "plank", "stone", "iron", "block" }) sim.Apply(new DebugGive(item, 500));   // planks too since content priced junctions and stores in them (19 Nov)
             sim.Apply(new DebugSetCoreLevel(5));   // these tests are about placing, not about what is unlocked
             return sim;
         }

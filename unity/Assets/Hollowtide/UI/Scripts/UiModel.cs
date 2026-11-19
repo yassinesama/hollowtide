@@ -386,6 +386,12 @@ namespace Hollowtide.UI
         // The last error the game hit (17 Nov, the bridge copies SimRunner.Last), null when none: the fault banner.
         public UiFault fault;
         public UiAdvice advice;
+        // The Range (19 Nov, sim 80d85382): the map's flags (TowerCounters: the readout shows; DayOnly: no day clock), its lanes
+        // (one monster kind each, "from" the west end), and the counters: per tower and enemy kind, per lane.
+        public bool rangeMap, dayOnly;
+        public List<UiLane> lanes = new List<UiLane>();
+        public List<UiTowerCount> towerCounts = new List<UiTowerCount>();
+        public List<UiLaneCount> laneCounts = new List<UiLaneCount>();
         // The base's doors (sim 842ef9e6 Door*): the middle of each door tile's outer edge and its side, 0 north to 3 west.
         public List<UiDoor> doors = new List<UiDoor>();
         public float playSeconds = -1f;   // real time played in this game, paused time left out, kept in the save (world, 18 Nov); -1 unknown   // the advice fired last (18 Nov, content/advice.json), null none
@@ -541,7 +547,12 @@ namespace Hollowtide.UI
     // end at pos, and its far end links like any belt end (the sim's PlaceBeltPiece).
     // Upgrade a placed building to stone (double health); refusals no_stone, already_stone.
     public sealed class UpgradeBuilding : UiCommand { public int id; }
-    public sealed class UpgradeTower : UiCommand { public int id; }   // 19 Nov, sim 0996268c: a tower one tier up, paid from the pile
+    public sealed class UpgradeTower : UiCommand { public int id; }
+    public sealed class ResetTowerCounters : UiCommand { public int id; }   // one tower; 0 every tower and every lane (sim 80d85382)
+    public class UiLane { public string id, kind; public Vector2 from, to; public float width; }
+    // A tower's counts against one enemy kind (null kind: a shot whose target was gone): since built or reset, and the last 20 s.
+    public class UiTowerCount { public int tower; public string kind; public float damage, damage20; public int kills, kills20, shots, shots20; }
+    public class UiLaneCount { public int lane; public string id; public float damage, damage20; public int kills, kills20; }   // 19 Nov, sim 0996268c: a tower one tier up, paid from the pile
     public sealed class PlaceBeltPiece : UiCommand { public Vector2 pos; public int toSide; public string kind; }   // kind as PlaceBelt
     // Edit mode: pick a placed building up and drop it elsewhere, turned (the sim's Move).
     public sealed class MoveBuilding : UiCommand { public int id; public Vector2 pos; public int rotation; }
@@ -763,6 +774,8 @@ namespace Hollowtide.UI
         // The camera's pose in words for the F12 log (19 Nov, world: design takes pictures from his exact spots): the rig's focus x
         // and z, yaw, pitch and distance, as the world reads them; null when it cannot say.
         string CameraPose => null;
+        // The Range: the camera over lane i (world, 19 Nov).
+        void FocusLane(int i) { }
         bool TryPickInRect(Rect screen, List<int> buildingIds, List<int> wallIds, List<int> unitIds) { buildingIds.Clear(); wallIds.Clear(); unitIds.Clear(); return false; }
         // A new game from the start menu: mode is StartMenu.Campaign (the valley), Endless, Play (mountain
         // hold), or "map:" plus a test map's id.

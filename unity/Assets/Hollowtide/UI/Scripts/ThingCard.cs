@@ -615,6 +615,7 @@ namespace Hollowtide.UI
                 var a = new AmmoSection(this, d.rect, b, row); Add(a, a.rect);
                 var n = new TowerNumbers(this, d.rect); Add(n, n.rect);
                 if (b.tierMax > 0) { var tu = new TierSection(this, d.rect, b); Add(tu, tu.rect); }
+                if (RangeOn) { var rc = new RangeSection(this, d.rect); Add(rc, rc.rect); }
                 if (row.hasTargetRule) { var fs = new FocusSection(this, d.rect); Add(fs, fs.rect); }
                 if (MiniJson.Obj(ContentData.Building(b.kind), "vs") != null) { var cs = new CounterSection(this, d.rect, b.kind); Add(cs, cs.rect); }
             }
@@ -1297,6 +1298,66 @@ namespace Hollowtide.UI
                 buttonText.text = ok || r == null ? TierWord : c.catalog.ReasonText(r.Value.reason);
                 buttonText.color = ok ? UiKit.Text : UiKit.TextDim;
                 c.TierShown = tierLine.text + " | " + rateLine.text + " | " + damageLine.text + " | " + buttonText.text;
+            }
+        }
+
+        // ----- The Range's readout (19 Nov): this tower's damage and kills by enemy kind, the last 20 s and since built or reset,
+        // each kind as its picture; Reset sets this tower's counts back to 0 -----
+        public static bool RangeOn;
+        public static List<UiTowerCount> Counts;
+        public string RangeShown { get; private set; } = "";   // shots
+        sealed class RangeSection : Section
+        {
+            const int Rows = 5; const float RowH = 34f;
+            public readonly RectTransform rect;
+            readonly Text total;
+            readonly List<(UiLook.Tile tile, Text words)> rows = new List<(UiLook.Tile, Text)>();
+            readonly string[] kinds = new string[Rows];
+            readonly Button reset;
+            int id; Vector2 at;
+
+            public RangeSection(ThingCard card, RectTransform parent)
+            {
+                height = 34f + 22f + Rows * RowH + 40f;
+                rect = UiKit.Rect("range", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, height));
+                UiLook.Section(rect, "Range counts", -4, W - 40);
+                total = UiLook.Label("total", rect, "", 13, UiKit.Gold, TextAnchor.MiddleLeft);
+                total.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(26, -34), new Vector2(-52, 20));
+                for (int i = 0; i < Rows; i++)
+                {
+                    var t = UiLook.MakeTile(rect, 28f);
+                    t.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, -58 - i * RowH), new Vector2(28, 28));
+                    t.fill.raycastTarget = true;
+                    int k = i;
+                    UiKit.AddTip(t.rect.gameObject, () => kinds[k] != null ? MiniJson.Str(ContentData.Enemy(kinds[k]), "displayName") ?? kinds[k] : "a shot whose target was gone");
+                    var w = UiLook.Label("counts", rect, "", 13, UiKit.Text, TextAnchor.MiddleLeft);
+                    w.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(62, -58 - i * RowH - 4), new Vector2(-88, 20));
+                    rows.Add((t, w));
+                }
+                reset = UiKit.Button("card range reset", rect, "Reset this tower's counts", 13, () => { if (id != 0) card.Send?.Invoke(new ResetTowerCounters { id = id }, at); });
+                reset.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -height + 36f), new Vector2(-36, 28));
+            }
+
+            public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
+            {
+                id = b.id; at = b.pos;
+                float d20 = 0, d = 0; int k20 = 0, k = 0, n = 0;
+                if (Counts != null)
+                    foreach (var x in Counts)
+                    {
+                        if (x.tower != b.id) continue;
+                        d20 += x.damage20; d += x.damage; k20 += x.kills20; k += x.kills;
+                        if (n >= Rows) continue;
+                        var (t, w) = rows[n];
+                        kinds[n] = x.kind;
+                        t.rect.gameObject.SetActive(true); w.gameObject.SetActive(true);
+                        UiIcons.Apply(t.pic, UiIcons.Group.Enemies, x.kind ?? "unknown", Color.white);
+                        w.text = Mathf.RoundToInt(x.damage20) + " damage, " + x.kills20 + " killed in 20 s   (" + Mathf.RoundToInt(x.damage) + ", " + x.kills + " in all)";
+                        n++;
+                    }
+                for (int i = n; i < Rows; i++) { rows[i].tile.rect.gameObject.SetActive(false); rows[i].words.gameObject.SetActive(false); kinds[i] = null; }
+                total.text = "Last 20 s: " + Mathf.RoundToInt(d20) + " damage, " + k20 + " killed.  In all: " + Mathf.RoundToInt(d) + ", " + k + " killed";
+                c.RangeShown = total.text;
             }
         }
 

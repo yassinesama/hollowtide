@@ -653,7 +653,7 @@ namespace Hollowtide.UI
             // the phase word stays (Day, Dusk, Night), the clock, its bar and the night count go.
             if (GuidedGame(s)) { day.text = ""; timeLeft.text = ""; phaseBar.rectTransform.sizeDelta = new Vector2(0, 0); }
             // No day timer on the very first day (19 Nov, Yassine via design): sim holds the day while its steps run.
-            bool held = c.dayHeld || (QuestLog.FirstDay(s.tutorial) && c.day <= 1 && c.phase == UiPhase.Day);
+            bool held = c.dayHeld || s.dayOnly || (QuestLog.FirstDay(s.tutorial) && c.day <= 1 && c.phase == UiPhase.Day);   // the Range: no day clock
             if (held) timeLeft.text = "";
             if (phaseBarBack.gameObject.activeSelf == held) phaseBarBack.gameObject.SetActive(!held);
             mapText.text = string.IsNullOrEmpty(s.mapName) ? "" : s.mapName;

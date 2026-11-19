@@ -381,6 +381,7 @@ namespace Hollowtide.UI
             // The next level's price, always on screen under "Level N" (16 Nov, design); a click opens the fire's card.
             levelGoal = new LevelGoal(safeRoot, Catalog, 44f);
             levelGoal.OnClick = () => { if (Game != null) Select(Game.State.hearthfire.id); };
+            range = new RangeOverlay(safeRoot, Catalog) { OnLane = i => Game?.FocusLane(i), Send = cmd => Send(cmd) };
             // At night: what is left of the wave, Find for the last few, the cap bar in its last minute (16 Nov).
             wave = new WavePanel(safeRoot, Catalog);
             faultBanner = new FaultBanner(safeRoot);
@@ -1027,7 +1028,8 @@ namespace Hollowtide.UI
             }
             // Ctrl or Cmd C: a box selection in hand as a stamp (14 Nov, Yassine); with nothing selected, the Copy tool's box.
             if (!ended && input.copy) { if (!CopyGroup()) PickTool("stamp"); }
-            if (!ended && !cardKeyUsed && ScriptedInput == null && !UiInput.CommandHeld && (touch == null || touch.DrawerOpen))
+            bool laneKey = Game.State.rangeMap && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));   // Shift+number: a Range lane, not a group
+            if (!ended && !cardKeyUsed && !laneKey && ScriptedInput == null && !UiInput.CommandHeld && (touch == null || touch.DrawerOpen))
             {
                 var keyed = bar.KeyPressed(numbersPickGroups);
                 if (keyed != null && !bar.RefuseShort(keyed)) PickRow(keyed);   // a key on a greyed member: as a click (19 Nov)
@@ -1063,7 +1065,9 @@ namespace Hollowtide.UI
             DrawMarks(s);
             top.Moon = Game.MoonTonight;
             top.Refresh(s, phaseLength);
-            levelGoal.Refresh(s);
+            if (s.rangeMap && s.dayOnly) { if (levelGoal.Showing) levelGoal.Hide(); } else levelGoal.Refresh(s);   // the Range opens every level: no level bar
+            ThingCard.RangeOn = s.rangeMap; ThingCard.Counts = s.towerCounts;
+            range?.Refresh(s, Cam, CoverUnits());
             sizeCard.Refresh(s);
             // One stack at the top centre (18 Nov evening): the wave panel under the strip, the dusk or dawn banner under it, the advice under that.
             wave.Refresh(s, CoverUnits(), tonightKinds, tonightWords, tonightRifts, BossLine() ?? banners.PhaseLine);
@@ -1367,6 +1371,9 @@ namespace Hollowtide.UI
         AdviceLine adviceLine;
         public bool StripClockShown => top != null && top.ClockShown;   // shots
         public bool StripMoonShown => top != null && top.MoonShown;   // shots
+        RangeOverlay range;
+        public int RangeTags => range != null ? range.TagsShown : 0;   // shots
+        public int RangeNumbers => range != null ? range.NumbersShown : 0;   // shots
         public FaultBanner Fault => faultBanner;   // shots
         SizeCard sizeCard;
         public WavePanel Wave => wave;   // shots

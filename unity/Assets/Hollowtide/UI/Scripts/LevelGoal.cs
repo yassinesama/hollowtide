@@ -54,6 +54,8 @@ namespace Hollowtide.UI
         }
 
         // Every frame: hidden at the top level, with the fire out, or with no price known.
+        public void Hide() => root.gameObject.SetActive(false);
+
         public void Refresh(UiState s)
         {
             var hf = s.hearthfire;

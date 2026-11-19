@@ -206,5 +206,49 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(sim.Content.Tables.Enemies[drake].Hp * 0.5f * sim.NightStrength(1), drakeHp, 1);
             Assert.False(oxCame);                                   // its rift is shut until night 2
         }
+
+        /// <summary>
+        /// 19 Nov night (content 6f21f02c, the abbey's start set): the camp's belt comes into an overflow junction; its front runs south to the
+        /// arrow tower, a second belt north to the fire. From tick 0 the tower fills first, then the fire gets wood. Today's abbey and content.
+        /// </summary>
+        [Fact]
+        public void The_start_sets_overflow_fills_the_tower_first_then_the_fire()
+        {
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json"));
+            var o = new SimOptions { FireCannotGoOut = true };
+            var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), 1, o);
+            Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
+            var t = sim.Content.Tables;
+            int overflow = t.FindBuilding("belt_overflow"), tower = t.FindBuilding("arrow_tower"), wood = sim.State.ItemIndex("wood");
+            int os = -1, ts = -1;
+            for (int b = 0; b < sim.World.Buildings.High; b++)
+            {
+                if (!sim.World.Buildings.IsAlive(b)) continue;
+                var x = sim.World.Buildings.items[b];
+                if (x.Kind == overflow && Vec2.Dist(x.Pos, new Vec2(-6.5f, -3.5f)) < 1f) os = b;
+                if (x.Kind == tower && Vec2.Dist(x.Pos, new Vec2(-1, -12)) < 1.5f) ts = b;
+            }
+            if (os < 0) return;   // content's start set without the overflow: nothing to prove
+            Assert.True(ts >= 0, "the arrow tower of the start set");
+            // it starts full ("fill": 1); emptied here so the order shows
+            ref var tw0 = ref sim.World.Buildings.items[ts];
+            if (tw0.Stock != null) System.Array.Clear(tw0.Stock, 0, tw0.Stock.Length);
+            if (tw0.Shots != null) System.Array.Clear(tw0.Shots, 0, tw0.Shots.Length);
+            tw0.StockTotal = 0; tw0.Ammo = -1;
+            int pile0 = sim.World.PileOf(wood), max = t.Buildings[tower].HopperMax;
+            int towerFullAt = -1, fireFirstAt = -1, towerAtFireFirst = -1;
+            for (int g = 0; g < 20 * 300 && (towerFullAt < 0 || fireFirstAt < 0); g++)
+            {
+                sim.Tick();
+                var tb = sim.World.Buildings.items[ts];
+                float full = sim.State.AmmoFraction(tb);
+                if (towerFullAt < 0 && full >= 0.999f) towerFullAt = g / 20;
+                if (fireFirstAt < 0 && sim.World.PileOf(wood) > pile0) { fireFirstAt = g / 20; towerAtFireFirst = (int)System.Math.Round(full * 100); }
+            }
+            System.Console.WriteLine($"tower full at {towerFullAt} s; the fire's first wood at {fireFirstAt} s, the tower then {towerAtFireFirst}% full");
+            Assert.True(towerFullAt >= 0, "the tower filled");
+            Assert.True(fireFirstAt >= 0, "the fire got wood");
+            Assert.True(fireFirstAt >= towerFullAt, $"the tower first: full at {towerFullAt} s, the fire's first wood at {fireFirstAt} s");
+        }
     }
 }

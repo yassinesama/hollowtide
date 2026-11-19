@@ -5622,13 +5622,14 @@ namespace Hollowtide.World
             WorldGame.EventSeen += OnSeen;
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 22f), 22f); }
             // 01:07 run: "blocked" at 40 m; the first spot the sim takes, outward.
+            bool spawned = false;
             foreach (var dy in new[] { 32f, 28f, 36f, 24f })
             {
                 string why = null;
                 runner.Ask(() => runner.Sim is RealSim real ? real.DebugSpawnAt("skeleton_catapult", hx, hy - dy, 1, 1f) : "no sim", r => why = r as string ?? "?");
                 yield return WaitFor(() => why != null, 3f);
                 Debug.Log($"parade {scene}: catapult spawn at {dy} m: {why}");
-                if (why == "ok") break;
+                if (why == "ok") { spawned = true; break; }
             }
             yield return WaitFor(() => WorldGame.Current.CatapultsDrawn > 0, 5f);
             yield return new WaitForSeconds(2f);
@@ -5647,7 +5648,8 @@ namespace Hollowtide.World
             var en = Cur.Enemies;
             for (int s = 0; s < en.High; s++) if (en.Alive[s] && tower != null) stoodAt = Mathf.Max(stoodAt, Vector2.Distance(new Vector2(en.X[s], en.Y[s]), tower.Value));
             Check("the bone catapult stops out of arrow range and throws its skull rock", tower != null && WorldGame.CatapultThrows > throws && landed > landedAt,
-                  $"tower {(tower != null ? "placed" : "refused")}; {WorldGame.CatapultThrows - throws} throws, rock landed {landed - landedAt}; it stood {stoodAt:F1} m from the tower (arrow tower range 18 m)");
+                  (!spawned ? "SETUP FAILED: the catapult could not be spawned at any spot; " : tower == null ? "SETUP FAILED: no tower placed; " : "")
+                  + $"tower {(tower != null ? "placed" : "refused")}; {WorldGame.CatapultThrows - throws} throws, rock landed {landed - landedAt}; it stood {stoodAt:F1} m from the tower (arrow tower range 18 m)");
         }
 
         // 19 Nov (sim rules 54, feel b11895b2): exploders running at a palisade on flat ground; pictured running (TNT on the body), at
@@ -5672,6 +5674,7 @@ namespace Hollowtide.World
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 12f), 16f); }
             Spawn("exploder", hx - 1f, hy - 16f, 3, 1f);   // 01:07 run: none reached the wall in 30 s from 12 m further
             yield return WaitFor(() => WorldGame.Current.ExplodersDrawn > 0, 5f);
+            bool drawnAny = WorldGame.Current.ExplodersDrawn > 0;
             yield return new WaitForSeconds(1.5f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-running-with-its-tnt.png"));
             yield return new WaitForEndOfFrame(); yield return null;
@@ -5685,7 +5688,8 @@ namespace Hollowtide.World
             yield return new WaitForEndOfFrame(); yield return null;
             yield return new WaitForSeconds(5f);
             Check("exploders run with their TNT, laugh at the wall and blow up", wallWhy == "ok" && WorldGame.ExploderFuses > fuses && WorldGame.ExploderBlasts > blasts,
-                  $"wall {wallWhy ?? "no answer"}; {WorldGame.ExploderFuses - fuses} fuses lit, {WorldGame.ExploderBlasts - blasts} blasts");
+                  (wallWhy != "ok" ? "SETUP FAILED: the wall was refused (" + wallWhy + "); " : drawnAny ? "" : "SETUP FAILED: no exploder was drawn (spawn refused or no exploder row); ")
+                  + $"wall {wallWhy ?? "no answer"}; {WorldGame.ExploderFuses - fuses} fuses lit, {WorldGame.ExploderBlasts - blasts} blasts");
         }
 
         // 19 Nov (sim rules 56): a full moon night: dusk set before the abbey's first full moon night, the moon rising and the night
@@ -5718,7 +5722,8 @@ namespace Hollowtide.World
             yield return new WaitForEndOfFrame(); yield return null;
             WorldGame.EventSeen -= OnSeen;
             Check("a full moon rises at dusk and lights the night", Cur.Moon == 2 && WorldGame.Current.MoonShown > 0.5f,
-                  $"day {Cur.Day}, moon {Cur.Moon}, FullMoonRose seen {rose} times, moon drawn {WorldGame.Current.MoonShown:F2}");
+                  (Cur.Day < 4 ? "SETUP FAILED: the scene never reached the full moon night (day 4); " : "")
+                  + $"day {Cur.Day}, moon {Cur.Moon}, FullMoonRose seen {rose} times, moon drawn {WorldGame.Current.MoonShown:F2}");
         }
 
         // 19 Nov (feel 3373f910): the ram carrier walking at a stone wall on flat ground: its walk, the step back of its wind up and

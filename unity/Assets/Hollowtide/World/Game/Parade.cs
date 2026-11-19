@@ -963,6 +963,9 @@ namespace Hollowtide.World
             var cam = Camera.main;
             bool camOff = Object.FindObjectsByType<CameraRig>(FindObjectsSortMode.None).All(r => r.Cam == null || !r.Cam.enabled);
             Debug.Log($"parade {scene}: playing worst {playMs:0.0} ms; menu {n} frames, average {sum / n:0.0} ms, worst {worst:0.0} ms, world skipped {WorldGame.MenuFrames - m0} of them, world camera off {camOff}");
+            // 19 Nov (his pick, sound a9ffb18c): behind the menu only music.menu (Willow and the Light), no world loop.
+            var heard = new List<string>(SoundPlayer.Audible);
+            Check("behind the menu only the menu music plays", heard.Contains("music.menu") && heard.Count == 1, "loops heard: " + (heard.Count == 0 ? "none" : string.Join(", ", heard)));
             Check("behind the menu the world draws nothing and its camera is off", left && WorldGame.MenuFrames - m0 >= n - 2 && camOff, $"left {left}, skipped {WorldGame.MenuFrames - m0} of {n} frames, camera off {camOff}");
             Check("the menu frames cost almost nothing", n > 0 && menuCpu < playCpu * 0.5f, $"process CPU {menuCpu * 100f:0}% of one core behind the menu against {playCpu * 100f:0}% playing; frames {sum / n:0.0} ms average (capped at 30 fps), worst {worst:0.0}; the sim thread slept paused {sleeps} times");
             bool started = false;
@@ -2983,7 +2986,7 @@ namespace Hollowtide.World
                 {
                     Spawn("bat", ridge.x, ridge.z, 3, 1f);
                     rig.Jump(new Vector3(ridge.x, 0f, ridge.z), 20f);
-                    CreatureLook.MostLift = 0f; CrowdRenderer.MostRockLift = 0f; int inRock0 = CrowdRenderer.FramesInRock;
+                    CreatureLook.MostLift = 0f; CrowdRenderer.MostRockLift = 0f; WorldGame.MostPosedRockLift = 0f; int inRock0 = CrowdRenderer.FramesInRock;
                     int inside = 0, frames = 0; bool shot = false; var wgf = WorldGame.Current;
                     for (float t0 = Time.time; Time.time - t0 < 12f; )
                     {
@@ -3003,7 +3006,7 @@ namespace Hollowtide.World
                         }
                     }
                     inside += CrowdRenderer.FramesInRock - inRock0;
-                    CreatureLook.MostLift = Mathf.Max(CreatureLook.MostLift, CrowdRenderer.MostRockLift);
+                    CreatureLook.MostLift = Mathf.Max(CreatureLook.MostLift, Mathf.Max(CrowdRenderer.MostRockLift, WorldGame.MostPosedRockLift));   // the bats are posed since 19 Nov
                     Check("flyers are never drawn inside rock", inside == 0 && CreatureLook.MostLift > 0.5f, $"tallest rock {bestTop:F1} m at ({ridge.x:F0}, {ridge.z:F0}); {inside} flyer frames inside rock over {frames} frames; most lift {CreatureLook.MostLift:F1} m; {(shot ? "7-bats-over-the-ridge.png" : "no bat came over the ridge to picture")}");
                 }
             }

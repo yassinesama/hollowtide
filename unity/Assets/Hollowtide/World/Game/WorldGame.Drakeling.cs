@@ -24,6 +24,7 @@ namespace Hollowtide.World
         public int DrakelingsDrawn => flyerKinds?.FirstOrDefault(f => f.Spec.Kind == "bone_drakeling")?.Drawn.Count ?? 0;
         public int PosedBatsDrawn => flyerKinds?.FirstOrDefault(f => f.Spec.Kind == "bat")?.Drawn.Count ?? 0;
         public static int DrakelingAttacks, FlyerAttacks;
+        public static float MostPosedRockLift;   // checks: the most a posed flyer was lifted over a rock
         public static readonly HashSet<string> PosedFlyerKinds = new HashSet<string>();   // checks: kinds drawn here, not by the crowd
 
         // 19 Nov (the bodies scene: the bat, the bone giant, the ram carrier and the catapult had no body box: not clickable, bar at a guess):
@@ -111,7 +112,11 @@ namespace Hollowtide.World
                         a = f.Fly[i0]; b = f.Fly[(i0 + 1) % f.Fly.Length]; k = fp - Mathf.Floor(fp);
                     }
                     float h = sp.Height + 0.1f * Mathf.Sin(d.Phase * Mathf.PI * 2f) - sp.Drop * drop;
-                    d.Body.Root.transform.SetPositionAndRotation(WorldKit.ToWorld(x, y, h), WorldKit.Facing(en.Facing[s]));
+                    // Over the drawn rocks as the crowd's flyers are (barshots 12:59: posed bats were never lifted over the ridge).
+                    var at = WorldKit.ToWorld(x, y, h);
+                    float rock = RockTopAt(at.x, at.z);
+                    if (rock > 0f && at.y < rock + 0.8f) { float lift = rock + 0.8f - at.y; at.y += lift; if (lift > MostPosedRockLift) MostPosedRockLift = lift; }
+                    d.Body.Root.transform.SetPositionAndRotation(at, WorldKit.Facing(en.Facing[s]));
                     d.Body.Root.transform.position += d.Body.Root.transform.rotation * f.Look.TableOffset;
                     d.Body.Root.SetActive(FogRenderer.Revealed(cur, x, y));
                     f.Look.Pose(d.Body, a, b, k);

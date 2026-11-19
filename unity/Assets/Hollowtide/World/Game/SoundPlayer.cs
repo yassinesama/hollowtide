@@ -52,6 +52,7 @@ namespace Hollowtide.World
         readonly Dictionary<string, Shot> shots = new Dictionary<string, Shot>();
         readonly Dictionary<string, int> playingPerKey = new Dictionary<string, int>();
         readonly List<Loop> loops = new List<Loop>();
+        public static readonly List<string> Audible = new List<string>();   // checks: the loops heard now (playing, above 5% volume)
         readonly List<RandomSound> randoms = new List<RandomSound>();
         readonly AudioSource[] voices = new AudioSource[Voices];
         readonly string[] voiceKey = new string[Voices];
@@ -254,6 +255,8 @@ namespace Hollowtide.World
                 l.Src.volume = Mathf.MoveTowards(l.Src.volume, want, Time.deltaTime * Mathf.Max(0.05f, l.Volume) / Mathf.Max(0.1f, fade));
                 if (want <= 0f && l.Src.isPlaying && l.Src.volume <= 0.001f) { l.Src.Stop(); Debug.Log($"playtest: sound loop stop: {l.Name} ({phase}, {season})"); }
             }
+            Audible.Clear();
+            foreach (var l in loops) if (l.Src.isPlaying && l.Src.volume > 0.05f * Mathf.Max(0.05f, l.Volume)) Audible.Add(l.Name);
 
             foreach (var r in randoms)
                 if (now >= r.Next)

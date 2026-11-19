@@ -1012,7 +1012,7 @@ namespace Hollowtide.Game
         /// </summary>
         void DemoBelt(TutorialStep s, List<Vec2> into)
         {
-            int camp = s.Look != null ? LookAtId(s.Look) : 0;
+            int camp = s.Look != null ? NewestOf(s.Look) : 0;   // the one just placed (a junction the step asked for), else below: the nearest camp
             if (camp == 0)
             {
                 int kind = Content.Tables.FindBuilding("lumber_camp");
@@ -1030,6 +1030,16 @@ namespace Hollowtide.Game
             if (to == 0 || to == camp) return;
             var r = RouteBelt(camp, to);
             if (r.Ok) into.AddRange(r.Points);
+        }
+
+        /// <summary>19 Nov night: the standing building of this kind placed last (the highest id), or 0.</summary>
+        int NewestOf(string kind)
+        {
+            var b = World.Buildings;
+            int best = 0;
+            for (int i = 0; i < b.High; i++)
+                if (b.IsAlive(i) && !b.items[i].Wrecked && Content.Tables.Buildings[b.items[i].Kind].Name == kind && b.items[i].Id > best) best = b.items[i].Id;
+            return best;
         }
 
         /// <summary>The first standing building of this kind, by id, or 0.</summary>

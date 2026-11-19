@@ -897,7 +897,7 @@ namespace Hollowtide.Sim.Tests.Game
     {""id"": ""split"", ""allow"": [""belt"", ""place:belt_junction""], ""pass"": {""trigger"": ""junctionSplit""}, ""then"": {""do"": ""next""}},
     {""id"": ""tower"", ""allow"": [""place:arrow_tower""], ""pass"": {""trigger"": ""buildingPlaced"", ""kind"": ""arrow_tower""}, ""then"": {""do"": ""next""}},
     {""id"": ""demo"", ""demo"": ""belt"", ""demoTo"": ""arrow_tower"", ""allow"": [""place:lumber_camp""], ""pass"": {""trigger"": ""buttonPressed"", ""button"": ""Go""}, ""then"": {""do"": ""next""}},
-    {""id"": ""ammo"", ""allow"": [""belt""], ""pass"": {""trigger"": ""ammoChanged"", ""kind"": ""arrow_tower""}, ""then"": {""do"": ""next""}},
+    {""id"": ""ammo"", ""allow"": [""belt"", ""place:belt_junction""], ""pass"": {""trigger"": ""ammoChanged"", ""kind"": ""arrow_tower""}, ""then"": {""do"": ""next""}},
     {""id"": ""end"", ""allow"": [""none""], ""pass"": {""trigger"": ""buttonPressed"", ""button"": ""Play""}, ""then"": {""do"": ""openRealGame""}}
   ]}]}";
             var c = G.Content();
@@ -932,6 +932,16 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(Vec2.Dist(line[line.Count - 1], B(sim, tower).Pos) < 2.5f, "it ends on the tower");
             Assert.True(sim.Apply(new TutorialButton("Go")).Ok);
             Until(sim, "ammo", 10);
+            // a demo from the junction just placed ("look": its kind) to the tower: the newest junction is the start
+            var step = sim.tutorial.Steps.First(x => x.Id == "ammo");
+            step.Demo = "belt"; step.DemoTo = "arrow_tower"; step.Look = "belt_junction";
+            int newJ = PlaceNear(sim, "belt_junction", new Vec2(-4, -2), r => r.Warning == null);
+            G.Run(sim, 2);
+            var fromJ = sim.State.Tutorial.DemoLine.ToList();
+            output.WriteLine("demo from the new junction: " + string.Join(" ", fromJ));
+            Assert.True(fromJ.Count >= 2);
+            Assert.True(Vec2.Dist(fromJ[0], B(sim, newJ).Pos) < 1.5f, "it starts at the junction just placed");
+            step.Demo = null;
             G.Run(sim, 20);
             Assert.Equal("ammo", sim.State.Tutorial.Id);
             Assert.True(sim.Apply(new DebugKeepHoppers("wood")).Ok);   // now it shoots wood

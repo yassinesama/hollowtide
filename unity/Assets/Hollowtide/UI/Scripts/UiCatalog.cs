@@ -144,7 +144,7 @@ namespace Hollowtide.UI
         public List<BarRow> Members(string group) => rows.FindAll(r => r.group == group && InRun(r) && (stepBar == null ? BarKeyMap.InList(r.level, coreLevel) : Shows(r)));
         public List<string> MemberKinds(string group) => Members(group).ConvertAll(r => r.kind);
         // Every member of the group in this run, locked or not, in the catalog's order: the second number's list (16 Nov).
-        public List<string> ChordKinds(string group) => rows.FindAll(r => r.group == group && InRun(r)).ConvertAll(r => r.kind);
+        public List<string> ChordKinds(string group) => rows.FindAll(r => r.group == group && InRun(r) && BarKeyMap.Shown(r.level, coreLevel)).ConvertAll(r => r.kind);   // only what shows (19 Nov)
         // "1 then 2" for a row, null when it has none.
         public string ChordOf(string kind) { var r = Row(kind); return r == null ? null : BarGroups.Chord(r.group, ChordKinds(r.group), kind); }
 

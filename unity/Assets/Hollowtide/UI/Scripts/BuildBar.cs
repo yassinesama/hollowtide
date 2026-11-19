@@ -36,6 +36,14 @@ namespace Hollowtide.UI
         // price the pile cannot pay is greyed, with the picture of the first missing material on its corner; pressing it says
         // what is missing and picks nothing; it lights up the moment the pile can pay. OnShort says the words (HollowtideUI).
         public static System.Action<string> OnShort;
+        // The kinds a level just brought, glowing NewSeconds from when they came (static: the bar is built again on a level change).
+        public static readonly HashSet<string> NewKinds = new HashSet<string>();
+        static HashSet<string> lastShown;
+        static int lastLevel;
+        static float newSince = -1f;
+        const float NewSeconds = 6f;
+        bool NewGlow(string kind) => NewKinds.Contains(kind) && newSince >= 0f && Time.unscaledTime - newSince < NewSeconds;
+        public bool NewShown => newSince >= 0f && Time.unscaledTime - newSince < NewSeconds && NewKinds.Count > 0;   // shots
         static readonly Color ShortIcon = new Color(0.6f, 0.58f, 0.56f, 0.85f);
         float shortCheckedAt = -1f;
 
@@ -118,8 +126,18 @@ namespace Hollowtide.UI
             float stepW = ButtonW * scale + gap;
 
             // Every group keeps its button; First Night's steps show just what they name.
+            // A group with nothing unlocked is not shown (19 Nov, Yassine), nor one a tutorial step leaves out.
             var groups = new List<string>();
-            foreach (var g in catalog.groups) if (catalog.stepBar == null || catalog.ShownRow(g) != null) groups.Add(g);
+            foreach (var g in catalog.groups) if (catalog.ShownRow(g) != null) groups.Add(g);
+
+            // What just came in with a level (19 Nov): its group button and its list line glow a few seconds, so he notices it.
+            var shown = new HashSet<string>();
+            foreach (var g in groups) foreach (var r in catalog.Members(g)) shown.Add(r.kind);
+            if (lastShown != null && lastShown.Count > 0 && shown.Count > lastShown.Count && catalog.coreLevel > lastLevel)
+                foreach (var k in shown) if (!lastShown.Contains(k)) NewKinds.Add(k);
+            if (catalog.coreLevel < lastLevel) NewKinds.Clear();   // a new run
+            if (NewKinds.Count > 0 && newSince < 0f) newSince = Time.unscaledTime;
+            lastShown = shown; lastLevel = catalog.coreLevel;
 
             // The bar floats (18 Nov, Yassine: "the menu at the bottom floating"): no plate, separate tiles over the ground.
             var bar = UiKit.Image("BuildBar", canvas, new Color(0, 0, 0, 0));
@@ -338,7 +356,7 @@ namespace Hollowtide.UI
                 string miss = open && !IsTool(e.row) ? Missing(e.row, state, catalog, out _) : null;
                 if (miss != null) e.icon.color = ShortIcon;
                 ShowNeed(e.need, miss);
-                e.name.color = !open ? UiKit.TextDim : e.row == (Active ?? listFor.row) ? UiKit.Gold : miss != null ? ShortName : UiKit.Text;
+                e.name.color = !open ? UiKit.TextDim : e.row == (Active ?? listFor.row) ? UiKit.Gold : NewGlow(e.row.kind) ? Color.Lerp(UiKit.Gold, Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)) : miss != null ? ShortName : UiKit.Text;
             }
         }
 
@@ -505,8 +523,11 @@ namespace Hollowtide.UI
                 bool lit = listFor == s || (Active != null && Active.group == s.group);
                 bool up = lit || hovered == s;
                 bool grey = !s.open || s.allShort;
+                bool fresh = false;
+                foreach (var r in catalog.Members(s.group)) if (NewGlow(r.kind)) { fresh = true; break; }
                 s.frame.color = lit ? new Color(0.26f, 0.21f, 0.15f, 1f) : !grey ? UiLook.TileFill : new Color(0.12f, 0.115f, 0.13f, 0.9f);
-                s.edge.color = lit ? UiKit.Gold : hovered == s ? UiLook.Line : s.open ? UiLook.TileEdge : new Color(0.22f, 0.21f, 0.23f);
+                s.edge.color = lit ? UiKit.Gold : fresh ? Color.Lerp(UiKit.Gold, Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)) : hovered == s ? UiLook.Line : s.open ? UiLook.TileEdge : new Color(0.22f, 0.21f, 0.23f);
+                if (!fresh && newSince >= 0f && Time.unscaledTime - newSince >= NewSeconds) { NewKinds.Clear(); newSince = -1f; }
                 s.rect.anchoredPosition = new Vector2(s.x, -EdgeY + (up ? 8f : 0f));
             }
 

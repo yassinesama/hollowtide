@@ -269,13 +269,12 @@ namespace Hollowtide.UI.Check
 
         [Theory]
         [InlineData(1, 1, true)]
-        [InlineData(2, 1, true)]
+        [InlineData(2, 1, false)]
         [InlineData(3, 1, false)]
         [InlineData(1, 2, true)]
-        [InlineData(3, 2, true)]
-        [InlineData(4, 2, false)]
-        [InlineData(5, 2, false)]
-        public void A_list_holds_the_unlocked_and_only_the_very_next_level(int rowLevel, int coreLevel, bool inList)
+        [InlineData(2, 2, true)]
+        [InlineData(3, 2, false)]
+        public void A_list_holds_only_what_is_unlocked(int rowLevel, int coreLevel, bool inList)
         {
             Assert.Equal(inList, BarKeyMap.InList(rowLevel, coreLevel));
         }

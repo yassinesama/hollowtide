@@ -755,11 +755,12 @@ namespace Hollowtide.UI.Test
             yield return Frames(2);
             yield return Shot(dir, "ui-01b-group-list.png");
             ui.CloseBarList();
-            Debug.Log("ui shot: list keeps next level, hides further: " + (ui.Catalog.MemberKinds("Towers").Contains("catapult") && !ui.Catalog.MemberKinds("Towers").Contains("tesla_tower")));
+            Debug.Log("ui shot: the list holds only what is unlocked: " + (!ui.Catalog.MemberKinds("Towers").Contains("catapult") && !ui.Catalog.MemberKinds("Towers").Contains("tesla_tower")));
+            if (ui.Catalog.MemberKinds("Towers").Contains("catapult")) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "ui-01b: a level 3 catapult shows in the level 1 list\n");
             ui.Catalog.Row("catapult").level = 1;
             ui.Catalog.Row("tesla_tower").level = 1;
 
-            // 1b2. Walls only one level away: a grey button with its list. Refine further: a grey button, no list.
+            // 1b2. Groups with nothing unlocked are not on the bar at all (19 Nov, Yassine).
             var farWalls = ui.Catalog.rows.FindAll(r => r.group == "Walls");
             var farRefine = ui.Catalog.rows.FindAll(r => r.group == "Refine");
             farWalls.ForEach(r => r.level = 3);
@@ -769,8 +770,9 @@ namespace Hollowtide.UI.Test
             ui.PressBarGroup("Refine");
             ui.PressBarGroup("Walls");
             yield return Frames(2);
-            Debug.Log("ui shot: grey groups give no tool: " + !ui.Placement.Active);
-            yield return Shot(dir, "ui-01b2-grey-groups.png");
+            Debug.Log("ui shot: locked groups hidden: Walls " + (ui.BarShows("Walls") ?? "none") + ", Refine " + (ui.BarShows("Refine") ?? "none"));
+            yield return Shot(dir, "ui-01b2-locked-groups-hidden.png");
+            if (ui.BarShows("Walls") != null || ui.BarShows("Refine") != null) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "ui-01b2: a group with nothing unlocked is on the bar\n");
             ui.CloseBarList();
             farWalls.ForEach(r => r.level = 1);
             farRefine.ForEach(r => r.level = 1);
@@ -799,6 +801,24 @@ namespace Hollowtide.UI.Test
                 game.State.pile["plank"] = planksWas;
                 for (int i = 0; i < stores.Count; i++) { stores[i].cost.Clear(); foreach (var kv in costsWas[i]) stores[i].cost[kv.Key] = kv.Value; }
                 if (gateWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), gateWrong.ToString());
+            }
+
+            // 1b5. Right after reaching level 2: what it brought glows on the bar (19 Nov).
+            {
+                var lvl2 = ui.Catalog.rows.FindAll(r => r.group == "Walls");
+                lvl2.ForEach(r => r.level = 2);
+                int levelWas = game.State.hearthfire.level;
+                game.State.hearthfire.level = 1;
+                ui.Catalog.loadedVersion++;
+                yield return Frames(3);
+                game.State.hearthfire.level = 2;
+                yield return Frames(4);
+                yield return Shot(dir, "ui-01b5-level-two-new.png");
+                if (!ui.BarNewShown) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "ui-01b5: no glow on what level 2 brought\n");
+                lvl2.ForEach(r => r.level = 1);
+                game.State.hearthfire.level = levelWas;
+                ui.Catalog.loadedVersion++;
+                yield return Frames(2);
             }
 
             // 1c. The Tools list: their marks, drawn, not pictures.

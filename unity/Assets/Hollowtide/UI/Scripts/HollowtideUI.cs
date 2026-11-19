@@ -586,6 +586,7 @@ namespace Hollowtide.UI
         public void PressBarGroup(string group) { var r = bar.PressGroup(group); if (r != null) PickRow(r); }
         public string BarShows(string group) => bar.ShownKind(group);
         public bool BarGroupGreyed(string group) => bar.GroupGreyed(group);   // shots
+        public bool BarNewShown => bar.NewShown;   // shots
         public string BarNeedOn(string group) => bar.NeedOn(group);   // shots
         public void OpenLoadMenu(int storehouseId, Vector2 pos) => hero.OpenLoadMenu(storehouseId, pos);
         public void CloseLoadMenu() => hero.CloseLoadMenu();

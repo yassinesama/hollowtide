@@ -25,8 +25,9 @@ namespace Hollowtide.UI
         // What the core has not unlocked cannot be picked, so its key picks nothing.
         public static bool Shown(int rowLevel, int coreLevel) => rowLevel <= coreLevel;
 
-        // A group's list holds what is unlocked and the very next level, grey; anything further stays hidden (Yassine, 7 Nov).
-        public static bool InList(int rowLevel, int coreLevel) => rowLevel <= coreLevel + 1;
+        // A group's list holds only what is unlocked (19 Nov, Yassine: "what is greyed is what you've unlocked but can't buy; you no
+        // longer see what the level above offers"). The next level's offer lives on the base's card and in the Tech window.
+        public static bool InList(int rowLevel, int coreLevel) => rowLevel <= coreLevel;
 
         // During First Night a step names the kinds it wants on the bar; stepBar is null outside it.
         public static bool OnStep(string kind, ICollection<string> stepBar) => stepBar == null || stepBar.Contains(kind);

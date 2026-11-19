@@ -46,7 +46,7 @@
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "chargeWithinTiles": 8, "chargeBackOffTiles": 4, "chargeSpeedScale": 2, "chargeDamage": 960, "chargeRecoverySeconds": 3, "chargeThrowTiles": 2, "chargeTrampleDamage": 36, "onDeath": {"enemy": "runner", "count": 5}
   },
   "bone_dragon": {
-    "displayName": "Bone dragon", "what": "A boss that walks to your fire, breathing fire as it comes.", "special": "It burns everything of wood in seconds: its flame sweeps a whole wall. Build in stone before it comes.", "plural": "bone dragons",
+    "displayName": "Bone dragon", "what": "The only dragon: a huge skeleton that walks to your fire, breathing fire as it comes. It first comes weaker, then stronger each time.", "special": "It burns everything of wood in seconds: its flame sweeps a whole wall. Build in stone before it comes.", "plural": "bone dragons",
     "behaviour": "walker", "class": "giant", "colour": "#cfc6b0", "specialName": "Fire breath", "counter": "Stone walls and ballistas", "beats": "Everything made of wood", "ring": 0, "boss": true, "hp": 4800, "speed": 3, "size": 4, "range": 0.75, "breathSweepDegrees": 90, "noStagger": true, "damage": 25, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "breathEverySeconds": 12,
     "breathTiles": 8, "breathDegrees": 60, "breathBurnSeconds": 6, "breathBurnPerSecond": 60, "breathUnitBurnPerSecond": 10, "breathUnitBurnSeconds": 3, "breathStoneScale": 0.1
@@ -86,8 +86,8 @@
   },
   "bone_archer": {
     "displayName": "Bone archer", "what": "Stays back and shoots your towers and workshops over your walls, the ballista first.", "special": "Now and then it fires a burning arrow; catapult rocks hit it twice as hard, and stone walls barely feel its arrows.", "plural": "bone archers",
-    "behaviour": "walker", "class": "archer", "colour": "#d8d0bc", "specialName": "Fire arrows", "counter": "Catapults and arrow towers", "beats": "Wooden walls, then towers, the ballista first", "ring": 1, "hp": 100, "speed": 3, "size": 0.8, "damage": 4, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
-    "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner", "prefers": ["ballista_mast", "arrow_tower", "volley_tower", "catapult", "tesla_tower"], "range": 13, "shootsOverWalls": true, "fireArrowEverySeconds": 5, "fireArrowDamage": 15, "wallDamageScale": 0.25
+    "behaviour": "walker", "class": "archer", "colour": "#d8d0bc", "specialName": "Fire arrows", "counter": "Catapults and arrow towers", "beats": "Wooden walls, then towers, the ballista first", "ring": 1, "hp": 70, "speed": 3, "size": 0.8, "damage": 4, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner", "prefers": ["ballista_mast", "arrow_tower", "volley_tower", "catapult", "tesla_tower"], "range": 12.5, "shootsOverWalls": true, "fireArrowEverySeconds": 5, "fireArrowDamage": 15, "wallDamageScale": 0.25
   },
   "shield_husk": {
     "displayName": "Shield giant", "what": "A bone giant that lifts a glowing blue shield to shelter the pack under a dome, and smashes walls with a bone club.", "special": "Its dome keeps tower shots off up to 10 monsters inside; only ballista bolts go through, so kill it first. Its club breaks a wooden wall piece in three blows; stone takes much longer.", "plural": "shield giants", "passives": [{"icon": "Enemies/shield_husk", "line": "Its dome stops tower arrows"}],
@@ -109,7 +109,7 @@
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire"
   },
   "skeleton_catapult": {
-    "displayName": "Skeleton catapult", "what": "A slow bone catapult that throws runners over your walls and lobs skulls at your towers from beyond their reach.", "special": "It throws runners over your walls: kill the catapult, keep a tower or soldiers inside. A runner in the air is hit only by what hits flyers, the ballista too. Arrow towers cannot reach the catapult itself.", "passives": [{"icon": "Enemies/runner", "line": "Throws runners over your walls"}], "plural": "skeleton catapults",
+    "displayName": "Skeleton catapult", "what": "A slow bone catapult that throws runners over your walls and lobs skulls at your towers from beyond their reach.", "special": "It throws runners over your walls: kill the catapult, keep a tower or soldiers inside. A runner in the air is hit only by what hits flyers, the ballista too. Arrow towers cannot reach the catapult itself.", "passives": [{"icon": "Enemies/runner", "line": "Throws runners over your walls"}, {"icon": "Units/hero_sword", "line": "Hero's axe: 2 hits"}], "plural": "skeleton catapults",
     "behaviour": "walker", "class": "siege", "colour": "#e6ddc6", "specialName": "Throws runners", "counter": "A ballista, a catapult tower or the hero; a tower or soldiers inside the walls", "beats": "Walls of any kind: runners land inside", "ring": 2, "hp": 600, "speed": 1.0, "size": 1.8, "range": 22, "damage": 25, "damageToBuildings": 60, "attacksPerSecond": 0.2, "windupSeconds": 1.5, "noStagger": true,
     "projectile": "skullRock", "siegeWalls": true, "throws": {"enemy": "runner", "loadReachTiles": 3, "landDamage": 30, "landRadiusTiles": 1.5, "lifeLoss": 0.5, "scatterTiles": 1.5, "flightSeconds": 1.5},
     "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner"

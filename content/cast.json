@@ -4,27 +4,23 @@
   "abbey": 0
  },
  "bat": {
-  "abbey": 1
+  "abbey": 3
  },
- "fire_elemental": {
-  "abbey": 6
- },
+ "fire_elemental": {},
  "husk": {
-  "abbey": 7
+  "abbey": 5
  },
- "ice_elemental": {
-  "abbey": 11
- },
+ "ice_elemental": {},
  "golem": {
   "valley": 7
  },
  "rift_mother": {
   "valley": 7,
-  "abbey": 10
+  "abbey": 8
  },
  "bone_hound": {
   "valley": 4,
-  "abbey": 3
+  "abbey": 2
  },
  "rift_ox": {
   "valley": 5,
@@ -32,22 +28,20 @@
  },
  "bone_dragon": {
   "valley": 8,
-  "abbey": 11
+  "abbey": 4
  },
- "ember_drake": {
-  "abbey": 7
- },
+ "ember_drake": {},
  "skull_colossus": {
   "valley": 8,
-  "abbey": 11
+  "abbey": 9
  },
  "necromancer": {
   "valley": 8,
-  "abbey": 11
+  "abbey": 9
  },
  "carrion_kite": {
   "valley": 1,
-  "abbey": 10
+  "abbey": 8
  },
  "mire_eel": {
   "valley": 1
@@ -64,13 +58,13 @@
   "abbey": 4
  },
  "ram_carrier": {
-  "abbey": 8
+  "abbey": 6
  },
  "exploder": {
-  "abbey": 10
+  "abbey": 3
  },
  "skeleton_catapult": {
-  "abbey": 9
+  "abbey": 6
  },
  "_notes": {
   "mire_eel": {
@@ -80,12 +74,11 @@
    "valley": "roams by a rift from the start"
   },
   "bone_dragon": {
-   "valley": "summoned by the necromancer, night 8 on",
-   "abbey": "summoned by the necromancer"
+   "valley": "summoned by the necromancer, night 8 on"
   },
   "skull_colossus": {
    "valley": "summoned by the necromancer, night 8 on",
-   "abbey": "summoned by the necromancer, night 11 on"
+   "abbey": "summoned by the necromancer, night 9 on"
   }
  },
  "_about": "Night each playable map first sends the kind (0 is the abbey's opening night); {} means no playable map sends it. Built by content/cast.py from the maps' waves, valley, abbey."

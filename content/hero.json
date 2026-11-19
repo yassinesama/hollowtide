@@ -26,5 +26,9 @@
   "vs": {
     "giant": 1,
     "siege": 1.5
+  },
+  "swordVs": {
+    "giant": 1,
+    "siege": 11.5
   }
 }

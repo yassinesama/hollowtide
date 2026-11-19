@@ -1203,6 +1203,53 @@ namespace Hollowtide.Game
         }
 
         /// <summary>Places the map's prebuilt list for free with the normal rules (snap, no overlap). Fails naming the entry that cannot go.</summary>
+        /// <summary>19 Nov night: a tower's fill of one chosen ammo, its share of the hopper.</summary>
+        void FillWith(int id, string kind, int i, string ammo, float share)
+        {
+            int item = Content.Tables.Items.Find(ammo);
+            if (item < 0) throw new ContentException($"prebuilt buildings[{i}] {kind}: unknown ammo {ammo}");
+            if (!World.Buildings.TryResolve(id, out int s)) return;
+            ref Building b = ref World.Buildings.items[s];
+            var k = Content.Tables.Buildings[b.Kind];
+            if (k.Role != BuildingRole.Tower || item >= k.FeedByItem.Length || k.FeedByItem[item] == null) throw new ContentException($"prebuilt buildings[{i}] {kind}: does not take {ammo}");
+            int n = (int)Math.Round(k.HopperMax * Math.Max(0f, Math.Min(1f, share)));
+            b.Stock[item] += n; b.StockTotal += n;
+            if (n > 0) b.Ammo = item;
+        }
+
+        /// <summary>19 Nov night: the start set's choices on a placed building: level, focus, target rule, filter, paused.</summary>
+        void PrebuiltChoices(Prebuilt p, int i, int id, string kind)
+        {
+            if (!World.Buildings.TryResolve(id, out int s)) return;
+            ref Building b = ref World.Buildings.items[s];
+            if (p.Level != null && p.Level.TryGetValue(i, out int level))
+                for (int m = b.Material; m < Math.Min(3, level) - 1; m++)
+                {
+                    float before = b.MaxHp;
+                    b.MaxHp = before * (b.Material == 0 ? Content.StoneHpScale : Content.IronHpScale);
+                    b.Hp += b.MaxHp - before;
+                    b.Material++;
+                }
+            if (p.Focus != null && p.Focus.TryGetValue(i, out string focus))
+            {
+                int code = FocusCode(focus);
+                if (code < 0) throw new ContentException($"prebuilt buildings[{i}] {kind}: unknown focus {focus}");
+                b.FocusFirst = code;
+            }
+            if (p.Rule != null && p.Rule.TryGetValue(i, out string rule))
+            {
+                if (!Enum.TryParse(rule, true, out Hollowtide.Core.TargetRule tr)) throw new ContentException($"prebuilt buildings[{i}] {kind}: unknown rule {rule}");
+                b.Rule = tr;
+            }
+            if (p.Filter != null && p.Filter.TryGetValue(i, out string filter))
+            {
+                int item = Content.Tables.Items.Find(filter);
+                if (item < 0) throw new ContentException($"prebuilt buildings[{i}] {kind}: unknown filter item {filter}");
+                World.SetFilter(id, item);
+            }
+            if (p.Paused != null && p.Paused.TryGetValue(i, out bool paused)) b.Paused = paused;
+        }
+
         void PlacePrebuilt()
         {
             var p = Map.Prebuilt;
@@ -1222,7 +1269,12 @@ namespace Hollowtide.Game
                     string why = World.CheckBuilding(k, pos, out int node);
                     if (why != null) throw new ContentException($"prebuilt buildings[{i}] {kind} at {pos}: {why}");
                     int made = World.AddBuilding(k, pos, Rotation(rot), node);
-                    if (p.Fill.TryGetValue(i, out float fill)) World.FillTower(made, fill);
+                    if (p.Fill.TryGetValue(i, out float fill))
+                    {
+                        if (p.Ammo != null && p.Ammo.TryGetValue(i, out string ammo)) FillWith(made, kind, i, ammo, fill);
+                        else World.FillTower(made, fill);
+                    }
+                    PrebuiltChoices(p, i, made, kind);
                     if (p.Rally.TryGetValue(i, out var rally) && World.Buildings.TryResolve(made, out int rs)) World.Buildings.items[rs].Rally = rally;
                     if (p.Item.TryGetValue(i, out string pick))
                     {

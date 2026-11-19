@@ -117,6 +117,14 @@ namespace Hollowtide.Game
         public readonly Dictionary<int, string> Item = new Dictionary<int, string>();
         /// <summary>16 Nov, the abbey: units standing on the map at the start ("units": [{"kind", "pos"}], one mage). Null: none.</summary>
         [SaveAdded(4)] public List<(string kind, Vec2 pos)> Units;
+        /// <summary>
+        /// 19 Nov night (design: "you'll make it the new start, just how I set the buildings"): by index in Buildings, what the player chose:
+        /// "level" (1 wood, 2 stone, 3 iron), "focus" (a focus word), "rule" (a target rule), "filter" (a filter's item), "paused", "ammo" (the
+        /// item its "fill" is of; none: as FillTower chooses). Null when the map gives none.
+        /// </summary>
+        [SaveAdded(26)] public Dictionary<int, int> Level;
+        [SaveAdded(26)] public Dictionary<int, string> Focus, Rule, Filter, Ammo;
+        [SaveAdded(26)] public Dictionary<int, bool> Paused;
     }
 
     /// <summary>Monsters that never stop, replacing the nightly waves: so many a minute, drawn from a weighted mix.</summary>
@@ -380,6 +388,13 @@ namespace Hollowtide.Game
                         if (b["fill"] != null) p.Fill[p.Buildings.Count] = J.F(b, "fill", 0f);
                         if (b["rally"] != null) p.Rally[p.Buildings.Count] = V(b["rally"]);
                         if (J.S(b, "item") is string pick) p.Item[p.Buildings.Count] = pick;
+                        int bi = p.Buildings.Count;
+                        if (b["level"] != null) (p.Level ??= new Dictionary<int, int>())[bi] = J.I(b, "level", 1);
+                        if (J.S(b, "focus") is string fo) (p.Focus ??= new Dictionary<int, string>())[bi] = fo;
+                        if (J.S(b, "rule") is string ru) (p.Rule ??= new Dictionary<int, string>())[bi] = ru;
+                        if (J.S(b, "filter") is string fi) (p.Filter ??= new Dictionary<int, string>())[bi] = fi;
+                        if (J.S(b, "ammo") is string am) (p.Ammo ??= new Dictionary<int, string>())[bi] = am;
+                        if (b["paused"] != null) (p.Paused ??= new Dictionary<int, bool>())[bi] = J.B(b, "paused", false);
                         p.Buildings.Add((J.S(b, "kind"), V(b["pos"]), J.I(b, "rotation", 0)));
                     }
                 if (pb["splitters"] is JArray ss) foreach (JObject sx in ss) p.Splitters.Add((V(sx["pos"]), J.I(sx, "rotation", 0)));

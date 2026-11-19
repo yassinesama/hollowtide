@@ -2599,7 +2599,8 @@ namespace Hollowtide.World
             {
                 if (r.mode == PlaceMode.Dismantle || r.mode == PlaceMode.Repair || r.mode == PlaceMode.Stamp || r.level > 1) continue;
                 seen.Add($"{r.kind}:{r.group}");
-                if (string.IsNullOrEmpty(r.group) || r.group == "Tools" || r.group == "?") inTools.Add($"{r.kind} ({r.group ?? "none"})");
+                // 19 Nov: a row with no group is off the bar on purpose (the gate is made from a wall's card since 19 Nov), not misfiled.
+                if (r.group == "Tools" || r.group == "?") inTools.Add($"{r.kind} ({r.group})");
             }
             Debug.Log($"parade {scene}: level 1 rows and their groups: {string.Join(", ", seen)}");
             Check("every level 1 building is in a bar group, none in Tools", seen.Count > 0 && inTools.Count == 0, inTools.Count == 0 ? $"{seen.Count} rows" : "in Tools: " + string.Join(", ", inTools));

@@ -180,6 +180,12 @@ namespace Hollowtide.Core
         [SaveAdded(23)] public float DomeRadius, DomeGather;
         [SaveAdded(23)] public int DomeCapacity;
         /// <summary>
+        /// 19 Nov, rules 51 (the runner pile): it piles against a wall with its own kind, and once at least the wall kind's PileToClimb of them
+        /// press on the same piece, the next to come climbs over it ("pileClimbs"), taking ClimbSeconds ("climbSeconds").
+        /// </summary>
+        [SaveAdded(23)] public bool PileClimbs;
+        [SaveAdded(23)] public float ClimbSeconds = 1f;
+        /// <summary>
         /// The dive (the carrion kite, 8 Nov): every DiveEverySeconds, a belt (DiveBelts) or maker (DiveRefiners) within DiveReach loses up to DiveTakes
         /// items (ItemLost each). 0 seconds: no dive. A diver with no target of its own flies to the nearest maker.
         /// </summary>
@@ -495,6 +501,8 @@ namespace Hollowtide.Core
         [SaveAdded(20)] public Cost RuinCost;
         /// <summary>18 Nov: the share of a boss's hurt this kind takes (content "bossTakes", 1 by default): an ox's charge, a boss's own blow and its wide hit.</summary>
         [SaveAdded(20)] public float BossTakes = 1f;
+        /// <summary>19 Nov, rules 51: how many pressing on a piece of this kind let the next one of a piling kind climb over ("pileToClimb"); 0 never.</summary>
+        [SaveAdded(23)] public int PileToClimb;
         /// <summary>18 Nov: what the upgrade command pays to make a piece of the kind below into this kind (content "upgradeCostPerTile", a gate's "upgradeCost"); null: this kind's build price.</summary>
         [SaveAdded(20)] public Cost UpgradeCost;
     }

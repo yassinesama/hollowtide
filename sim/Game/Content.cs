@@ -791,6 +791,7 @@ namespace Hollowtide.Game
                 k.WallDamageScale = J.F(e, "wallDamageScale", 1f); k.HurtFloor = J.F(e, "hurtFloor", 0f);
                 k.DomeRadius = Len(e, "domeRadiusTiles", 0); k.DomeCapacity = J.I(e, "domeCapacity", 0); k.DomeGather = Len(e, "domeGatherTiles", 0);
                 if (k.DomeGather <= 0) k.DomeGather = k.DomeRadius * 3f;
+                k.PileClimbs = J.B(e, "pileClimbs", false); k.ClimbSeconds = J.F(e, "climbSeconds", 1f);
                 // A ranged enemy's own arrow (feel, 8 Nov): "projectile", or boneArrow for one that shoots over walls.
                 string own = J.S(e, "projectile") ?? (J.B(e, "shootsOverWalls", false) ? "boneArrow" : null);
                 if (own != null)
@@ -945,7 +946,7 @@ namespace Hollowtide.Game
                             Name = w.Name, Level = J.I(wo, "level", 1), Hp = J.F(wo, "hp", 100), CostPerTile = CostOf(t, wo["costPerTile"] ?? wo["costPerMetre"]), FixedCost = CostOf(t, wo["cost"]),
                             Burns = J.B(wo, "burns", false), BeltsCross = gate || J.B(wo, "beltsCross", false), FixedLength = gate ? J.F(wo, "width", 3) : J.F(wo, "width", 0),
                             RepairPerItem = J.F(wo, "repairPerItem", 10), MaxAttackersPerEdge = J.I(wo, "maxAttackersPerEdge", 0), ArrowTakes = J.F(wo, "arrowTakes", 1f), BuildSeconds = J.F(wo, "buildSeconds", 0),
-                            Retired = J.B(wo, "retired", false), BurnRate = J.F(wo, "burnRate", 1f), BossTakes = J.F(wo, "bossTakes", 1f), UpgradeCost = wo["upgradeCostPerTile"] != null || wo["upgradeCost"] != null ? CostOf(t, wo["upgradeCostPerTile"] ?? wo["upgradeCost"]) : null, RuinCost = wo["ruinCostPerTile"] != null || wo["ruinCost"] != null ? CostOf(t, wo["ruinCostPerTile"] ?? wo["ruinCost"]) : null,
+                            Retired = J.B(wo, "retired", false), BurnRate = J.F(wo, "burnRate", 1f), BossTakes = J.F(wo, "bossTakes", 1f), PileToClimb = J.I(wo, "pileToClimb", 0), UpgradeCost = wo["upgradeCostPerTile"] != null || wo["upgradeCost"] != null ? CostOf(t, wo["upgradeCostPerTile"] ?? wo["upgradeCost"]) : null, RuinCost = wo["ruinCostPerTile"] != null || wo["ruinCost"] != null ? CostOf(t, wo["ruinCostPerTile"] ?? wo["ruinCost"]) : null,
                         });
                         // Mended by hand with what it is built of: its first cost item (wood for a palisade, stone for a stone wall).
                         var wk = t.Walls[t.Walls.Count - 1];

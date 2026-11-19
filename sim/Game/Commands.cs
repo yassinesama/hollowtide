@@ -504,7 +504,8 @@ namespace Hollowtide.Game
         ItemLost = CoreEvents.ItemLost,                // Id where it was taken from (a belt piece or a building), Kind the item, Other the enemy, Pos there: a carrion kite's dive
         EnemyShot = CoreEvents.EnemyShot,              // Id the enemy, Kind its kind, Other the building or unit it shot, Amount the damage, Pos where it stands: a ranged enemy's arrow (the bone archer), over walls
         FireArrow = CoreEvents.FireArrow,              // Id the archer, Kind its kind, Other the building, Amount the damage, Pos the building: the bone archer's fire arrow, every fireArrowEverySeconds (10 Nov)
-        DomeUp = CoreEvents.DomeUp,                    // 19 Nov, rules 49: Id the enemy holding the dome (the shield husk), Kind its kind, Other how many it shelters at most, Amount the radius in metres, Pos where it stands
+        PileFormed = CoreEvents.PileFormed,            // 19 Nov, rules 51: Id the wall piece, Kind its wall kind, Other the first climber, Amount how many press on it, Pos the spot: runners pile up and climb over (each climber raises EnemyLeapt)
+        DomeUp = CoreEvents.DomeUp,                   // 19 Nov, rules 49: Id the enemy holding the dome (the shield husk), Kind its kind, Other how many it shelters at most, Amount the radius in metres, Pos where it stands
         DomeDown = CoreEvents.DomeDown,                // Id the holder, Kind its kind (-1 gone), Pos where it stood: its shield burnt or it died
         Sheltered = CoreEvents.Sheltered,              // Id the enemy now in a dome, Kind its kind, Other the holder, Pos where it stands (RenderSnapshot Enemies.ShelterOf)
         Unsheltered = CoreEvents.Unsheltered,          // Id the enemy, Kind its kind (-1 gone), Other the holder, Pos where it stands: out of the dome

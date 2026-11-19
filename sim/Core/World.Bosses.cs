@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Hollowtide.Core
 {
@@ -21,7 +22,8 @@ namespace Hollowtide.Core
             if (e.leapLeft[s] > 0)
             {
                 e.leapLeft[s] -= dt;
-                float t = k.LeapSeconds > 0 ? Math.Min(1f, 1f - e.leapLeft[s] / k.LeapSeconds) : 1f;
+                float air = k.LeapsWallLevel <= 0 && k.PileClimbs ? k.ClimbSeconds : k.LeapSeconds;   // rules 51: a climber's own time over
+                float t = air > 0 ? Math.Min(1f, 1f - e.leapLeft[s] / air) : 1f;
                 if (e.leapLeft[s] <= 0) t = 1f;
                 e.x[s] = e.leapFromX[s] + (e.leapToX[s] - e.leapFromX[s]) * t;
                 e.y[s] = e.leapFromY[s] + (e.leapToY[s] - e.leapFromY[s]) * t;
@@ -149,8 +151,51 @@ namespace Hollowtide.Core
         bool StartLeap(int s, EnemyKind k, int wallId, EventBuffer events)
         {
             if (k.LeapsWallLevel <= 0 || !Walls.TryResolve(wallId, out int ws)) return false;
+            if (Tables.Walls[Walls.items[ws].Kind].Level > k.LeapsWallLevel) return false;
+            return LeapOver(s, k, wallId, k.LeapSeconds, events);
+        }
+
+        /// <summary>
+        /// 19 Nov, rules 51 (Yassine via design, "Spice" 2): one of a piling kind at a wall piece climbs over it when at least the piece's
+        /// PileToClimb others of piling kinds press on it (within a body and a metre and a half of it, on its side). PileFormed the first time a
+        /// piece's pile is high enough; each climber raises EnemyLeapt as a leap does.
+        /// </summary>
+        bool StartClimb(int s, EnemyKind k, int wallId, EventBuffer events)
+        {
+            if (Rules < RulesPile || !k.PileClimbs || !Walls.TryResolve(wallId, out int ws)) return false;
             ref readonly Wall w = ref Walls.items[ws];
-            if (Tables.Walls[w.Kind].Level > k.LeapsWallLevel) return false;
+            int need = Tables.Walls[w.Kind].PileToClimb;
+            if (need <= 0) return false;
+            var e = Enemies;
+            var pos = new Vec2(e.x[s], e.y[s]);
+            var spot = ClosestOnSegment(pos, w.From, w.To);
+            var side = pos - spot;
+            int pile = 0;
+            for (int j = 0; j < e.High && pile < need; j++)
+            {
+                if (j == s || !e.IsAlive(j) || e.hp[j] <= 0 || e.leapLeft[j] > 0) continue;
+                var jk = Tables.Enemies[e.kind[j]];
+                if (!jk.PileClimbs) continue;
+                var p = new Vec2(e.x[j], e.y[j]);
+                var at = ClosestOnSegment(p, w.From, w.To);
+                if (Vec2.Dist(p, at) > jk.Radius + 1.5f) continue;
+                var off = p - at;
+                if (off.x * side.x + off.y * side.y < 0) continue;   // the far side: not this pile
+                pile++;
+            }
+            if (pile < need) return false;
+            if (!LeapOver(s, k, wallId, k.ClimbSeconds, events)) return false;
+            if ((piledWalls ??= new HashSet<int>()).Add(wallId)) events.Add(CoreEvents.PileFormed, wallId, w.Kind, e.IdOf(s), pile, spot);
+            return true;
+        }
+
+        /// <summary>The wall pieces a pile has climbed (for PileFormed once a piece); screen only.</summary>
+        [NotSaved] HashSet<int> piledWalls;
+
+        bool LeapOver(int s, EnemyKind k, int wallId, float seconds, EventBuffer events)
+        {
+            if (!Walls.TryResolve(wallId, out int ws)) return false;
+            ref readonly Wall w = ref Walls.items[ws];
             var e = Enemies;
             var pos = new Vec2(e.x[s], e.y[s]);
             var at = ClosestOnSegment(pos, w.From, w.To);
@@ -159,14 +204,14 @@ namespace Hollowtide.Core
             var land = at + away.Normalized * (k.Radius + 0.5f);
             if (!Grid.InMap(land) || Grid.Solid(Grid.CellOf(land), lakesFrozen)) return false;
             if (!k.Flies && !k.Ethereal && !Joined(pos, land)) return false; // 11 Nov night: a leap lands on the floor it left
-            e.leapLeft[s] = Math.Max(SimTime.Dt, k.LeapSeconds);
+            e.leapLeft[s] = Math.Max(SimTime.Dt, seconds);
             e.leapFromX[s] = pos.x; e.leapFromY[s] = pos.y;
             e.leapToX[s] = land.x; e.leapToY[s] = land.y;
             FaceEnemy(s, away);
             e.state[s] = (byte)EnemyState.Walking;
             e.targetId[s] = 0;
             e.windup[s] = 0;
-            events.Add(CoreEvents.EnemyLeapt, e.IdOf(s), e.kind[s], wallId, k.LeapSeconds, land);
+            events.Add(CoreEvents.EnemyLeapt, e.IdOf(s), e.kind[s], wallId, seconds, land);
             return true;
         }
 

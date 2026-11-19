@@ -2416,6 +2416,7 @@ namespace Hollowtide.Core
                     if (!MeleeReaches(k, from, WallSpot(from, Walls.items[ws].From, Walls.items[ws].To))) { Enemies.state[s] = (byte)EnemyState.Idle; Enemies.targetId[s] = 0; Enemies.windup[s] = 0; return; } // across a cliff
                 }
                 if (StartLeap(s, k, blockerId, events)) return; // a low wall: over it, not through it
+                if (StartClimb(s, k, blockerId, events)) return; // rules 51: over the pile of its own kind
                 ref Wall w = ref Walls.items[ws];
                 // Melee only reaches what its body touches: it walks on up to the wall, and those behind the first line wait behind it.
                 if (k.AttackRange <= MeleeRange)

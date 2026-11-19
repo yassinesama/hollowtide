@@ -5644,12 +5644,21 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(0.8f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-runner-pile.png"));
             yield return new WaitForEndOfFrame(); yield return null;
-            yield return new WaitForSeconds(2f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-climbing-over.png"));
-            yield return new WaitForEndOfFrame(); yield return null;
+            // design: from the front (low, facing the wall) and from above.
+            if (rig != null)
+            {
+                rig.Yaw = 180f; rig.Jump(WorldKit.ToWorld(hx, hy - 8f), 9f);
+                for (int f = 0; f < 10; f++) yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-pile-from-the-front.png"));
+                yield return new WaitForEndOfFrame(); yield return null;
+                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 8f), 22f);
+                for (int f = 0; f < 10; f++) yield return null;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-pile-from-above.png"));
+                yield return new WaitForEndOfFrame(); yield return null;
+            }
             WorldGame.EventSeen -= OnSeen;
             Check("runners pile against the wall and climb over", wallWhy == "ok" && formed > 0 && WorldGame.PileBodiesLifted > 0,
-                  $"wall {wallWhy ?? "no answer"}; {formed} piles formed (content's pileToClimb and pileClimbs?), {leaps} leaps over, {WorldGame.PileBodiesLifted} bodies drawn lifted");
+                  $"wall {wallWhy ?? "no answer"}; {formed} piles formed, {leaps} leaps over, {WorldGame.PileBodiesLifted} bodies drawn lifted, the highest {WorldGame.PileHighest:F1} m up");
         }
 
         // 19 Nov (sim rules 49, Yassine: a transparent light blue dome with a small rise): a shield husk and runners walk at an arrow

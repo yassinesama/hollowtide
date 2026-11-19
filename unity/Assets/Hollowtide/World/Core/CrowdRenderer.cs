@@ -161,7 +161,8 @@ namespace Hollowtide.World
             x = calmX[slot]; y = calmY[slot];
         }
         public static float MostRockLift; public static int FramesInRock;
-        public static System.Func<int, float, float, float> PileLift;   // slot, sim x, y: metres up on a runner pile (WorldGame.Piles)
+        public delegate bool PileShapeFn(int slot, float x, float y, out Vector3 offset, out Quaternion tilt);
+        public static PileShapeFn PileShape;   // where a body on a runner pile is drawn and how it is tipped (WorldGame.Piles)
         // A wind-up (the sim's AttackWindup): the body holds its frame, weapon raised, until the blow.
         public void Hold(int slot, float seconds) { if (slot >= 0 && slot < holdUntil.Length) { holdUntil[slot] = Time.time + seconds; heldFrame[slot] = -1; } }
         readonly int[] heldFrame = new int[8192];
@@ -559,7 +560,8 @@ namespace Hollowtide.World
                     if (top > 0f && pos.y < top) FramesInRock++;
                 }
                 // 19 Nov (sim rules 51, the runner pile): heaped against a wall where a pile formed, climbing over each other.
-                if (!UseUnits && PileLift != null && st != 2) pos.y += PileLift(slot, x, y);
+                Quaternion pileTilt = Quaternion.identity;
+                if (!UseUnits && PileShape != null && st != 2 && PileShape(slot, x, y, out var pileOff, out pileTilt)) pos += pileOff;
                 var size = Vector3.one * look.Scale;
                 if (since < FlinchSeconds && st != 2)
                 {
@@ -583,7 +585,7 @@ namespace Hollowtide.World
                 if (!UseUnits && slot < c.Form.Length) { form = c.Form[slot]; if (c.Size[slot] > 0f) formScale = c.Size[slot]; }
                 if (!UseUnits && FormOverride != null && FormOverride(slot, x) is int forced) { form = forced; formScale = FormSizes[Mathf.Clamp(forced, 0, 3)]; }
                 size *= formScale;
-                var m = Matrix4x4.TRS(pos, WorldKit.Facing(face), size);
+                var m = Matrix4x4.TRS(pos, pileTilt * WorldKit.Facing(face), size);
                 bool asVat = vat && look.VatMesh != null;
                 if (asVat) vatBatches[kind].Add(m, st * Frames + frame + form * 1000, TintColors[tint]);
                 // From his play height the eyes are too small (design, 16 Nov): a full moon or blood moon body also lays a soft glow on

@@ -647,7 +647,7 @@ namespace Hollowtide.Bridge
             else
             {
                 ResumeCovered = false;
-                AudioListener.volume = volumeBefore;
+                AudioListener.volume = TestRun.Muted ? 0f : volumeBefore;   // a muted test run stays silent whatever came before
                 hud?.SendMessage("HideLoading", SendMessageOptions.DontRequireReceiver);
             }
         }

@@ -345,6 +345,20 @@ namespace Hollowtide.UI.Test
             if (ui.PauseOpen) { Press("resume"); yield return Frames(2); }
             Debug.Log("ui shot: Escape, enemy card " + ui.EnemyCardId + ", pause open " + ui.PauseOpen);
 
+            // 20d. The strip's day label (19 Nov, Yassine's shot "The first nightNight"): the longest words it can show fit before
+            // the phase word.
+            {
+                int n = Mathf.Max(12, game.State.clock.nightCount);
+                var longest = new[] { SeasonWords.NightName(0), SeasonWords.Nights(n, n), SeasonWords.StripLabel(false, n, n) };
+                foreach (var w in longest)
+                {
+                    string shown = w.Contains(" of ") ? w.Replace(" of ", "<size=14> of ") + "</size>" : w;
+                    bool fits = ui.StripDayFits(shown);
+                    Debug.Log("ui shot: strip day label '" + w + "' " + (fits ? "fits" : "runs into the phase word"));
+                    if (!fits) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "ui-20d strip: '" + w + "' runs into the phase word at " + Screen.width + "x" + Screen.height + "\n");
+                }
+            }
+
             // 20p. The performance numbers (14 Nov, Yassine): on, top right under the strip, covering nothing (ui-overlaps checks
             // the panel against the strip); then off. What he had before comes back.
             {

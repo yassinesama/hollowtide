@@ -1411,6 +1411,7 @@ namespace Hollowtide.UI
 
         WorldPointer worldPointer;   // the arrow on the map over a guided step's building (16 Nov)
         public bool WorldPointerShown => worldPointer != null && worldPointer.Shown;   // shots
+        public bool StripDayFits(string words) => top != null && top.DayFits(words);   // shots
         public KeyHint Keys => keyHint;   // shots
         string hintStep;
         readonly List<string> allowBefore = new List<string>(), allowNow = new List<string>();

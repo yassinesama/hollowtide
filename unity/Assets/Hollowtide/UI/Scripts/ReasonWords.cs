@@ -98,6 +98,7 @@ namespace Hollowtide.UI
             ["no_room"] = "No room for a belt: they touch",   // sim 9bf7d39
             ["already_linked"] = "Already connected here: nothing to lay",   // sim a08df40; the join pulses green (13 Nov)
             ["too_far_from_road"] = "That tower reaches neither the monsters' road nor a wall: build it closer to where they walk",   // 19 Nov, sim 2f27839e
+            ["too_steep"] = "Too steep: a belt cannot cross a cliff, go round it",   // 19 Nov, sim
             ["into_out_side"] = "That is its out side: bring the belt in at another side, or turn it",   // 19 Nov, a refiner's one out side (sim)
             ["out_of_in_side"] = "That is its in side: lead the belt out from the out side, or turn it",
             ["boxed_in"] = "No free tile beside it for a belt: leave room round it",   // a warning, it is still placed (sim, 12 Nov)

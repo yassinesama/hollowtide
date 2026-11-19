@@ -279,10 +279,10 @@ namespace Hollowtide.UI
 
             // Clock, left.
             day = UiKit.Label("day", t, "Day 1", 20, UiKit.Gold, TextAnchor.MiddleLeft, true);
-            day.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(116, 30));   // "Night 12 of 12": the count from content (8 Nov)
-            // A long name shrinks to fit its place (17 Nov, world's shot: "The first nig" under "Day").
-            day.resizeTextForBestFit = true; day.resizeTextMinSize = 11; day.resizeTextMaxSize = 20;
-            day.horizontalOverflow = HorizontalWrapMode.Wrap; day.verticalOverflow = VerticalWrapMode.Truncate;
+            day.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(DayWidth, 30));   // "Night 12 of 12": the count from content (8 Nov)
+            // A long name shrinks, one line, until it fits its place, which ends 6 short of the phase word (19 Nov, Yassine's shot
+            // "The first nightNight": Unity's own best fit let it run up to the word).
+            day.horizontalOverflow = HorizontalWrapMode.Overflow; day.verticalOverflow = VerticalWrapMode.Overflow;
             phase = UiKit.Label("phase", t, "Day", 18, UiKit.Text, TextAnchor.MiddleLeft, true);
             phase.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(128, 4), new Vector2(70, 24));
             timeLeft = UiKit.Label("time", t, "2:00", 18, UiKit.Text, TextAnchor.MiddleRight, true);
@@ -569,6 +569,29 @@ namespace Hollowtide.UI
             }
         }
 
+        const float DayWidth = 108f;   // from x 14, so it ends at 122 and the phase word starts at 128
+        const int DayMax = 20, DayMin = 11;
+        string dayFitFor;
+
+        // The day label one size smaller at a time until its words fit DayWidth on one line; only when the words change.
+        void FitDay()
+        {
+            if (day.text == dayFitFor) return;
+            dayFitFor = day.text;
+            day.fontSize = DayMax;
+            while (day.fontSize > DayMin && day.preferredWidth > DayWidth) day.fontSize--;
+        }
+
+        // Shots: whether these words fit the day label without reaching the phase word.
+        public bool DayFits(string words)
+        {
+            string was = day.text;
+            day.text = words; FitDay();
+            bool fits = day.preferredWidth <= DayWidth;
+            day.text = was; FitDay();
+            return fits;
+        }
+
         public void Refresh(UiState s, float phaseLength)
         {
             FitPile();
@@ -589,6 +612,7 @@ namespace Hollowtide.UI
             seasonText.text = SeasonWords.Name(sn);
             string nights = SeasonWords.StripLabel(c.phase == UiPhase.Night, c.day, c.nightCount);
             day.text = nights.Contains(" of ") ? nights.Replace(" of ", "<size=14> of ") + "</size>" : nights;   // the total smaller, so it fits
+            FitDay();
             // A guided game has no timer and no twelve nights (12 Nov, Yassine's shot "Night 1 of 12, Day 3:00"):
             // the phase word stays (Day, Dusk, Night), the clock, its bar and the night count go.
             if (GuidedGame(s)) { day.text = ""; timeLeft.text = ""; phaseBar.rectTransform.sizeDelta = new Vector2(0, 0); }

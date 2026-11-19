@@ -1367,6 +1367,7 @@ namespace Hollowtide.Core
                 }
                 // Level 11: held off a wall's line, often a tile back where the look above does not see it: it strikes the wall that holds it.
                 int holder = k.AttacksNothing || (Rules >= RulesShooterPath && Shooter(k)) ? 0 : WallHolding(k, pos, dir, step);   // rules 33: a shooter rounding a line's end walks on (its road says which wall to shoot)
+                if (holder != 0 && Rules >= RulesPilersGoRound && k.PileClimbs && !WallBlocksRoad(s, k, pos, holder)) holder = 0;   // rules 63: a runner rounding a wall's end walks on
                 if (holder != 0 && holder != e.ignoreUnit[s]) { AttackBlocker(s, k, holder, events); continue; }
                 if (DomeWalk(s, k, pos, ref dir, step)) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }   // rules 49: it keeps inside the dome
                 MoveEnemy(s, k, pos, dir, step, events);

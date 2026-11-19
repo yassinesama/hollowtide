@@ -60,6 +60,17 @@ namespace Hollowtide.Core
         }
         int[] kindClass;
 
+        /// <summary>19 Nov night, rules 63: how long a way round a piling kind takes rather than break a wall, in tiles.</summary>
+        public const int PilerDetourTiles = 30;
+
+        /// <summary>19 Nov night, rules 63: this road class holds a kind that piles at walls (the runner).</summary>
+        bool PilerClass(int i)
+        {
+            if (kindClass == null) return false;
+            for (int k = 0; k < kindClass.Length && k < Tables.Enemies.Count; k++) if (kindClass[k] == i && Tables.Enemies[k].PileClimbs) return true;
+            return false;
+        }
+
         public readonly Fog Fog;
         public readonly Rng Rng;
         public readonly WorldStats Stats = new WorldStats();
@@ -567,7 +578,11 @@ namespace Hollowtide.Core
             ref readonly Building g = ref Buildings.items[goalSlot];
             f.CostPerHp = i == ghostClass ? 0f : Tables.BlockerCostPerHp >= 0 ? Tables.BlockerCostPerHp : classCostPerHp[i];
             bool shooters = ShooterClass(i);   // 18 Nov, rules 33 (his abbey run 00:59): archers' road crossed a wooden line a metre from its open end
-            f.WallCostPerHp = classSeeksWeakSpot[i] || WalkersWeighWalls || (classCharger[i] && !shooters && Rules >= RulesOxRoute) || (shooters && Rules >= RulesShooterPath) ? f.CostPerHp : 0f;
+            // 19 Nov night, rules 63 (his 02:05 run: runners heaped on a short wall with open ground at both ends): a class with piling kinds
+            // weighs walls too, so they take a way round when there is one and pile only where there is none.
+            bool pilers = Rules >= RulesPilersGoRound && PilerClass(i);
+            f.WallCostPerHp = classSeeksWeakSpot[i] || WalkersWeighWalls || (classCharger[i] && !shooters && Rules >= RulesOxRoute) || (shooters && Rules >= RulesShooterPath) || pilers ? f.CostPerHp : 0f;
+            f.WallMinCost = pilers ? PilerDetourTiles * FlowField.StraightCost : 0;
             // 18 Nov, rules 46 (Yassine via design, his abbey run 23:06: archers shooting stone and Ironbound all night): a shooter's road goes
             // round any wall its arrows cannot burn whenever there is a way round; only with none does it cross one (and shoot it, WallOnRoad).
             if (shooterWallScale == null) shooterWallScale = ShooterWallScale;

@@ -81,6 +81,27 @@ namespace Hollowtide.Core
             }
         }
 
+        /// <summary>
+        /// 19 Nov night, rules 63 (his 02:05 run): this wall piece, or one of its line, stands across the enemy's own road within a few tiles: its
+        /// road goes through, so there is no way round worth taking. False when the road goes round it.
+        /// </summary>
+        bool WallBlocksRoad(int s, EnemyKind k, Vec2 pos, int wallId)
+        {
+            int c = Grid.CellOf(pos);
+            var field = FieldAt(Enemies.kind[s], c);
+            int next = field.NextCell(c);
+            if (next < 0) return true;   // no road known: what stops it is in its way
+            int on = WallOnRoad(k, field, c, next, pos, k.Radius + Grid.CellSize * 4f);
+            if (on == 0) return false;
+            if (on == wallId) return true;
+            // Another piece of the same straight line counts: the crowd reaches the wall along its face.
+            if (!Walls.TryResolve(on, out int a) || !Walls.TryResolve(wallId, out int b)) return false;
+            ref readonly Wall wa = ref Walls.items[a]; ref readonly Wall wb = ref Walls.items[b];
+            bool sameLine = Math.Abs(wa.From.y - wa.To.y) < 0.01f ? Math.Abs(wb.From.y - wb.To.y) < 0.01f && Math.Abs(wa.From.y - wb.From.y) < 0.01f
+                                                                 : Math.Abs(wb.From.x - wb.To.x) < 0.01f && Math.Abs(wa.From.x - wb.From.x) < 0.01f;
+            return sameLine;
+        }
+
         bool PileHeld(int wall, int slot, int row) => pileGrid != null && pileGrid.ContainsKey(PileKey(wall, slot, row));
 
         /// <summary>Stopped by a wall: take the best spot near (the shallowest row first, then the nearest). False: it acts as before.</summary>
@@ -90,6 +111,8 @@ namespace Hollowtide.Core
             int id = Enemies.IdOf(s);
             if (piles != null && piles.ContainsKey(id)) return false;
             if (!Walls.TryResolve(wallId, out int ws0)) return false;
+            var at0 = new Vec2(Enemies.x[s], Enemies.y[s]);
+            if (Rules >= RulesPilersGoRound && !WallBlocksRoad(s, k, at0, wallId)) return false;   // rules 63: a way round: it takes it, no pile
             var pos = new Vec2(Enemies.x[s], Enemies.y[s]);
             int bestWall = 0, bestSlot = 0, bestRow = 0, bestSide = 0;
             float bestCost = float.MaxValue;

@@ -86,7 +86,7 @@ namespace Hollowtide.Sim.Tests.Game
             return sum;
         }
 
-        Scene Run(string kind, string wallKind = "palisade", float seconds = 70f, int count = 1, Func<Hollowtide.Game.Sim, Vec2> spawnAt = null, Action<Hollowtide.Game.Sim> extra = null)
+        Scene Run(string kind, string wallKind = "palisade", float seconds = 70f, int count = 1, Func<Hollowtide.Game.Sim, Vec2> spawnAt = null, Action<Hollowtide.Game.Sim> extra = null, bool closed = false)
         {
             var sc = new Scene();
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5, MaxRing = 3 };
@@ -97,9 +97,18 @@ namespace Hollowtide.Sim.Tests.Game
             foreach (var item in new[] { "wood", "plank", "block", "iron", "stone", "copper", "silver" }) Assert.True(sim.Apply(new DebugGive(item, 9000)).Ok);
             var h = sim.State.Hearthfire.Pos;
             sc.Wall = h.y + 12;
-            var line = sim.Apply(new PlaceWall(new Vec2(h.x - 30, sc.Wall), new Vec2(h.x + 30, sc.Wall), wallKind));
-            Assert.True(line.Ok, "the wall: " + line);
-            sc.Wall0 = line.Id;
+            if (closed)
+            {
+                // A closed square round the base (no way round: a pile's place).
+                var ps = new[] { new Vec2(h.x - 20, sc.Wall), new Vec2(h.x + 20, sc.Wall), new Vec2(h.x + 20, h.y - 30), new Vec2(h.x - 20, h.y - 30), new Vec2(h.x - 20, sc.Wall) };
+                for (int i = 0; i + 1 < ps.Length; i++) { var lay = sim.Apply(new PlaceWall(ps[i], ps[i + 1], wallKind)); Assert.True(lay.Ok, "the square: " + lay); if (i == 0) sc.Wall0 = lay.Id; }
+            }
+            else
+            {
+                var line = sim.Apply(new PlaceWall(new Vec2(h.x - 30, sc.Wall), new Vec2(h.x + 30, sc.Wall), wallKind));
+                Assert.True(line.Ok, "the wall: " + line);
+                sc.Wall0 = line.Id;
+            }
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(h + new Vec2(6, 6), 2), 0));
             var ballista = sim.Apply(new PlaceBuilding("ballista_mast", sim.SnapBuilding(h + new Vec2(-14, 6), 2), 0));
             var saw = sim.Apply(new PlaceBuilding("sawmill", sim.SnapBuilding(h + new Vec2(-6, 6), 3), 0));
@@ -153,7 +162,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 case "piles and climbs":
                     {
-                        var sc = Run(kind, "palisade", 60f, 60);
+                        var sc = Run(kind, "palisade", 60f, 60, closed: true);
                         return Any(sc, CoreEvents.ClimbStarted) || Any(sc, CoreEvents.PileFormed) || sc.Events.Count(e => e.Type == CoreEvents.EnemyStruck) > 0;
                     }
                 case "goes for the least guarded": return plain.Events.Any(e => (e.Type == CoreEvents.EnemyStruck || e.Type == CoreEvents.EnemyShot) && e.Id == plain.Enemy && e.Other == plain.Bare) || plain.Died;

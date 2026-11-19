@@ -544,7 +544,15 @@ namespace Hollowtide.Core
         /// <summary>18 Nov, rules 46: a multiplier on one wall's cost by its id (null: 1). The shooters' road makes walls their arrows cannot burn dear.</summary>
         [NotSaved] public Func<int, float> WallScale;
 
-        int WallStep(int a, int b, int wallHp) => wallHp <= 0 ? 0 : WallScale == null ? (int)(wallHp * WallCostPerHp) : (int)(wallHp * WallCostPerHp * WallScale(grid.WallBetween(a, b)));
+        /// <summary>19 Nov night, rules 63: a wall on this road costs at least this (a detour this long is taken before a wall is broken); 0 none.</summary>
+        [NotSaved] public int WallMinCost;   // set at every build of the road (World.BuildClass)
+
+        int WallStep(int a, int b, int wallHp)
+        {
+            if (wallHp <= 0) return 0;
+            int cost = WallScale == null ? (int)(wallHp * WallCostPerHp) : (int)(wallHp * WallCostPerHp * WallScale(grid.WallBetween(a, b)));
+            return WallCostPerHp > 0 && cost < WallMinCost ? WallMinCost : cost;
+        }
 
         public void Build(Vec2 goalMin, Vec2 goalMax, int ignoreBlockerId, bool lakesFrozen)
         {

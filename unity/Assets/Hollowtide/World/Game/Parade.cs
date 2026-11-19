@@ -5324,10 +5324,11 @@ namespace Hollowtide.World
                 {
                     // 18 Nov 23:22 run: husks at the nearest building went for the walls instead. A lone arrow tower outside the gate, with
                     // nothing else to strike near it.
-                    var towerAt = new Vector2(Mathf.Round(mid.x) + 6f, Mathf.Round(mid.y) - 6f);
-                    string placed = null;
-                    ui.Send(new PlaceBuilding { kind = "arrow_tower", pos = towerAt, byPlayer = true }, a => placed = a.ok ? "ok" : a.reason ?? "refused");
-                    yield return WaitFor(() => placed != null, 5f);
+                    // 18 Nov 23:41 run: the one spot was rock. The first free spot around it, asked for real (PlaceFirst).
+                    Vector2? spot = null;
+                    yield return PlaceFirst("arrow_tower", Around(new Vector2(Mathf.Round(mid.x) + 6f, Mathf.Round(mid.y) - 6f)), v => spot = v);
+                    var towerAt = spot ?? Vector2.zero;
+                    string placed = spot != null ? "ok" : "every spot refused";
                     yield return new WaitForSeconds(4f);
                     UiBuilding near = null; float best = 3f;
                     foreach (var b in ui.State.buildings) if (b.kind == "arrow_tower" && Vector2.Distance(b.pos, towerAt) < best) { best = Vector2.Distance(b.pos, towerAt); near = b; }
@@ -5361,8 +5362,9 @@ namespace Hollowtide.World
                     yield return Shot("6-after-r.png");
                     hudG.Select(0);
                 }
-                Check("a hurt building's card offers Repair and R mends it", hurtB == null || after >= 0.99f,
-                      hurtB == null ? "no building hurt by the runners (nothing to repair)" : $"{hurtB.kind} {hurtB.id} at {least:P0}, after R {after:P0}");
+                // design: a setup that did not happen fails loudly (it was "not seen" four runs in a row).
+                Check("a hurt building's card offers Repair and R mends it", hurtB != null && after >= 0.99f,
+                      hurtB == null ? "SETUP FAILED: no building got hurt, so Repair was never shown" : $"{hurtB.kind} {hurtB.id} at {least:P0}, after R {after:P0}");
             }
             Send(new DebugSetPhase { phase = "Night" }, "night");
             Spawn("fire_elemental", mid.x, mid.y - 3f, 2, 1f);   // ignites what it touches

@@ -20,6 +20,8 @@ namespace Hollowtide.World
         public readonly Dictionary<Transform, List<(Transform door, Quaternion rest, float turn)>> GateDoors = new Dictionary<Transform, List<(Transform, Quaternion, float)>>();
         // The oak gates' bars, each with the middle of its gate, for the game layer to lift.
         public readonly List<(Transform bar, Vector3 at, Quaternion rest)> GateBars = new List<(Transform, Vector3, Quaternion)>();
+        public int ShortGatesDrawn;   // gates shorter than their model, drawn at full size (counted per rebuild, for checks)
+        readonly HashSet<int> shortGatesSaid = new HashSet<int>();
         public readonly Dictionary<string, Look> Looks = new Dictionary<string, Look>();
         public IReadOnlyList<string> KindNames;
         int version = -1;
@@ -167,7 +169,7 @@ namespace Hollowtide.World
             version = s.WallVersion;
             holders.Clear();
             stateShown.Clear();
-            GateBars.Clear();
+            GateBars.Clear(); ShortGatesDrawn = 0;
             GateDoors.Clear();
             batcher.Clear();
             if (root != null) Destroy(root.gameObject);
@@ -224,7 +226,18 @@ namespace Hollowtide.World
                     var gl = groupLine[g];
                     if (!groupHolder.TryGetValue(g, out holder))
                     {
-                        holder = Lay(kind, WorldKit.ToWorld(gl.a.x, gl.a.y), WorldKit.ToWorld(gl.b.x, gl.b.y), root, GateBars);
+                        var ga = WorldKit.ToWorld(gl.a.x, gl.a.y); var gb = WorldKit.ToWorld(gl.b.x, gl.b.y);
+                        // 18 Nov (his iron gate: one gate piece left of a 3 tile gate, drawn squashed into 1 m as a thin dark door):
+                        // a gate shorter than its model is drawn at its real size, centred on its pieces, so a gate the sim left short
+                        // shows plainly as wrong instead of as a narrow door. Said once in the log.
+                        if (Looks.TryGetValue(kind, out var gLook) && gLook.PieceLength > 0f && Vector3.Distance(ga, gb) < gLook.PieceLength - 0.5f)
+                        {
+                            var gm = (ga + gb) * 0.5f; var gd = (gb - ga).sqrMagnitude > 1e-6f ? (gb - ga).normalized : Vector3.right;
+                            if (shortGatesSaid.Add(s.WallId[i])) Debug.LogWarning($"WallRenderer: gate {s.WallId[i]} ({kind}) is {Vector3.Distance(ga, gb):F1} m, shorter than a gate ({gLook.PieceLength:F1} m): drawn at full size");
+                            ga = gm - gd * gLook.PieceLength * 0.5f; gb = gm + gd * gLook.PieceLength * 0.5f;
+                            ShortGatesDrawn++;
+                        }
+                        holder = Lay(kind, ga, gb, root, GateBars);
                         groupHolder[g] = holder;
                     }
                 }

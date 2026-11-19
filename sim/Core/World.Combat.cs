@@ -2325,6 +2325,7 @@ namespace Hollowtide.Core
         float WallHit(int s, EnemyKind k, int wallKind)
         {
             float hit = StructureHit(s, k) * k.WallDamageScale;
+            if (Rules >= RulesWallKindScale && k.WallKindScale != null && wallKind < k.WallKindScale.Length) hit *= k.WallKindScale[wallKind];   // 18 Nov: the ram carrier on stone
             return Rules >= RulesShooterOrder && Shooter(k) ? hit * Tables.Walls[wallKind].ArrowTakes : hit;
         }
 

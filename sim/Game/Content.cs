@@ -1137,6 +1137,24 @@ namespace Hollowtide.Game
             g.Waves.NightlyStrength = J.F(c.Waves, "nightlyStrength", 1f);
             ReadNights(c.Waves, t, c.Enemies, g.Waves, "waves.json");
 
+            // 18 Nov, rules 48 (the ram carrier): an enemy's "wallKindScale" {wall kind: multiplier} on its blows to that kind, and to that kind's
+            // own gate unless the gate is listed too. Read once the walls are known.
+            foreach (var ek in t.Enemies)
+            {
+                if (!(c.Enemies[ek.Name] is JObject er) || !(er["wallKindScale"] is JObject ws)) continue;
+                var scale = new float[t.Walls.Count];
+                for (int i = 0; i < scale.Length; i++) scale[i] = 1f;
+                foreach (var w in ws.Properties())
+                {
+                    int wi = t.FindWall(w.Name);
+                    if (wi < 0) continue;   // a wall of a later ring
+                    scale[wi] = (float)w.Value;
+                    int gi = t.Walls[wi].GateKind;
+                    if (gi >= 0 && ws[t.Walls[gi].Name] == null) scale[gi] = (float)w.Value;
+                }
+                ek.WallKindScale = scale;
+            }
+
             t.Seal();
             return g;
         }

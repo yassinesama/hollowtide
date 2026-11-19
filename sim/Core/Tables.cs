@@ -170,6 +170,8 @@ namespace Hollowtide.Core
         [SaveAdded(9)] public float WallDamageScale = 1f;
         /// <summary>17 Nov, rules 30: a hit below this many hit points is no hurt; such a target is not chosen (content "hurtFloor").</summary>
         [SaveAdded(12)] public float HurtFloor;
+        /// <summary>18 Nov, rules 48 (the ram carrier): its blows on each wall kind (by Tables.Walls index) times this ("wallKindScale"); null: 1 for all.</summary>
+        [SaveAdded(23)] public float[] WallKindScale;
         /// <summary>
         /// The dive (the carrion kite, 8 Nov): every DiveEverySeconds, a belt (DiveBelts) or maker (DiveRefiners) within DiveReach loses up to DiveTakes
         /// items (ItemLost each). 0 seconds: no dive. A diver with no target of its own flies to the nearest maker.

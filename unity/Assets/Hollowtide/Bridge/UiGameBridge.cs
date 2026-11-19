@@ -435,6 +435,7 @@ namespace Hollowtide.Bridge
             MoveBuilding a => new MoveBuilding { id = a.id, pos = a.pos, rotation = a.rotation },
             UpgradeBuilding a => new UpgradeBuilding { id = a.id },
             UpgradeTower a => new UpgradeTower { id = a.id },
+            ResetTowerCounters a => new ResetTowerCounters { id = a.id },
             PlaceBeltPiece a => new PlaceBeltPiece { pos = a.pos, toSide = a.toSide },
             PlaceBelt a => new PlaceBelt { kind = a.kind, pressedOn = a.pressedOn, releasedOn = a.releasedOn, points = a.points != null ? new List<Vector2>(a.points) : null },
             _ => null,
@@ -1890,6 +1891,7 @@ namespace Hollowtide.Bridge
                 g.enemy = s.NightKind[i]; g.swarms = swarms; g.count = s.NightTotal[i] / swarms; g.secondsApart = s.NightSecondsApart[i];
             }
             FillMinimap(s, sim);
+            FillRange(s, sim);
             st.mapName = mapLabel ??= sim.Map.Name + BuildStamp() + (LastMapError != null ? " (" + LastMapError + ")" : "");
             h.dead = s.HeroState == RenderSnapshot.HeroDead;
             h.idle = RenderSnapshot.HeroIdleName(s.HeroIdle);   // why he stopped gathering, "" while he works (sim bd47290)
@@ -2220,6 +2222,32 @@ namespace Hollowtide.Bridge
 
         // The sim's target rule (0 closest to the goal, 1 strongest, 2 weakest) in the UI's words.
         static UiTargetRule RuleOf(byte r) => r == 1 ? UiTargetRule.Strongest : r == 2 ? UiTargetRule.Weakest : r == 3 ? UiTargetRule.FlyersFirst : r == 4 ? UiTargetRule.Nearest : UiTargetRule.ClosestToHearthfire;
+
+        // The Range (19 Nov, sim 80d85382, ui 34d2e258): the map's flags, its lanes (once per map) and the counters every tick.
+        MapView rangeLanesOf;
+        void FillRange(RenderSnapshot s, ISimSource sim)
+        {
+            var st = State; var map = sim.Map;
+            st.rangeMap = map.TowerCounters; st.dayOnly = map.DayOnly;
+            if (rangeLanesOf != map)
+            {
+                rangeLanesOf = map; st.lanes.Clear();
+                foreach (var l in map.Lanes) st.lanes.Add(new UiLane { id = l.id, kind = Name(sim.EnemyNames, l.kind), from = new Vector2(l.fromX, l.fromY), to = new Vector2(l.toX, l.toY), width = l.width });
+            }
+            st.towerCounts.Clear();
+            foreach (var c in s.TowerCounts) st.towerCounts.Add(new UiTowerCount { tower = c.Tower, kind = c.EnemyKind < 0 ? null : Name(sim.EnemyNames, c.EnemyKind), damage = c.Damage, damage20 = c.Damage20, kills = c.Kills, kills20 = c.Kills20, shots = c.Shots, shots20 = c.Shots20 });
+            st.laneCounts.Clear();
+            foreach (var c in s.LaneCounts) st.laneCounts.Add(new UiLaneCount { lane = c.Lane, id = c.Id, damage = c.Damage, damage20 = c.Damage20, kills = c.Kills, kills20 = c.Kills20 });
+        }
+        // ui's lane tag click and Shift+1 to 9: the camera over lane i, its middle (world's CameraRig through MainBoot).
+        public static System.Action<Vector2> LookAt;
+        public void FocusLane(int i)
+        {
+            var st = State;
+            if (i < 0 || i >= st.lanes.Count) return;
+            var l = st.lanes[i];
+            LookAt?.Invoke((l.from + l.to) * 0.5f);
+        }
 
         static string Name(IReadOnlyList<string> list, int i) => i >= 0 && i < list.Count ? list[i] : null;
 

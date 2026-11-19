@@ -513,7 +513,8 @@ namespace Hollowtide.Bridge
                 case U.PlaceBeltPiece bp: return new G.PlaceBeltPiece(V(bp.pos), bp.toSide) { Kind = bp.kind };
                 case U.UpgradeBuilding ub: return new G.UpgradeBuilding(ub.id);
                 case U.MoveBuilding mb: return new G.MoveBuilding(mb.id, V(mb.pos), mb.rotation);
-                case U.UpgradeTower ut: return new G.UpgradeTower(ut.id);   // 19 Nov (ui e773f118): a tower one tier up
+                case U.UpgradeTower ut: return new G.UpgradeTower(ut.id);
+                case U.ResetTowerCounters rc: return new G.ResetTowerCounters(rc.id);   // the Range (sim 80d85382); SetTowerAmmo when sim has it   // 19 Nov (ui e773f118): a tower one tier up
                 case U.SetTargetRule r: return new G.SetTargetRule(r.id, Rule(r.rule));
                 case U.SetUnloaderItem u: return new G.SetUnloaderItem(u.id, u.item == null ? -1 : UnloaderItemIndex(u.item));
                 case U.RepairWall w: return new G.RepairWall(w.id);

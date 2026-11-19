@@ -199,6 +199,7 @@ namespace Hollowtide.World
                 Ghost.FootAt = (p, half) => Ground.Footprint(p.x, p.y, half);
                 BossLook.KindRadius = k => (runner?.Sim as RealSim)?.EnemyRadius(k) ?? 0f;
                 UiGameBridge.Pose = () => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; return r == null ? null : $"focus x {r.Focus.x:0.0} z {r.Focus.z:0.0}, yaw {r.Yaw:0}, distance {r.Distance:0.0}"; };
+                UiGameBridge.LookAt = p => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; if (r != null) r.Jump(WorldKit.ToWorld(p.x, p.y), r.Distance); };
                 Ghost.GroundTile = (p, yaw, scale, lift) => WorldKit.GroundTile(p, yaw, scale, lift);   // 19 Nov (ui a469e44e): the ghost's belt pieces on the slope, as built   // 19 Nov: a placing ghost stands where its building will (ui 3be73a70)
                 hud.SnapPoint = RealSim.SnapTile;
                 hud.SnapBuilding = RealSim.SnapBuilding;

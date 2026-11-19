@@ -113,6 +113,7 @@ namespace Hollowtide.World
                 "ghostground" => GhostGroundScene(),
                 "beltramp" => BeltRampScene(),
                 "pausequiet" => PauseQuietScene(),
+                "range" => RangeScene(),
                 "groundmatch" => GroundMatchScene(),
                 "lookaround" => LookAroundScene(),
                 "play" => PlayFromMenu(),
@@ -946,6 +947,55 @@ namespace Hollowtide.World
             }
             WorldGame.SetLitter(true);
             Check("the battlefield's cost on a thousand runner night", towers > 0, $"{towers} towers; " + string.Join("; ", results));
+        }
+
+        // range -map maps/range (19 Nov, ordered by him: lanes of monsters walking west to east past his raised strips, new ones every
+        // 20 s, gone at the east end): the map bare (no mountain, prop or forest drawn), lanes known to ui, monsters spawned and leaving,
+        // an arrow tower on the first strip shooting and counted; the frame time with every lane walking; a picture.
+        IEnumerator RangeScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/range" : "../../../../Logs/range");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var map = runner.Map; var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            int spawned = 0, left = 0;
+            void OnSeen(int type, int id, float amount) { if (type == EventTypes.EnemySpawned) spawned++; else if (type == 82) left++; }
+            WorldGame.EventSeen += OnSeen;
+            int lanes = map.Lanes.Count, uiLanes = hud.Game.State.lanes.Count;
+            bool bare = map.Bare && WorldGame.Bare;
+            int rocksDrawn = WorldGame.Current.GetComponentsInChildren<MeshRenderer>(true).Count(r => r.name.Contains("rock") || r.name.Contains("mountain"));
+            // An arrow tower on the first strip: from the lane's middle northward until a spot is accepted.
+            var l0 = map.Lanes.Count > 0 ? map.Lanes[0] : default;
+            var mid = new Vector2((l0.fromX + l0.toX) / 2f, (l0.fromY + l0.toY) / 2f);
+            Vector2 spot = default; bool found = false;
+            foreach (var it in new[] { "wood", "plank", "stone", "iron" }) Send(new DebugGive { item = it, count = 3000 }, it);
+            Send(new DebugBuildRadius { tiles = 400f }, "radius");
+            yield return new WaitForSeconds(0.3f);
+            for (float dy = 4f; dy <= 16f && !found && lanes > 0; dy += 1f)
+            {
+                var at = RealSim.SnapTile(mid + new Vector2(0f, dy)); string ans = null; var ask = new PlaceBuilding { kind = "arrow_tower", pos = at, byPlayer = true };
+                for (int f = 0; f < 30 && ans == null; f++) { if (ui.TryCheck(ask, out var r) && (r.ok || !string.IsNullOrEmpty(r.reason))) ans = r.ok ? "ok" : r.reason; yield return null; }
+                if (ans == "ok") { spot = at; found = true; }
+            }
+            if (found) Send(new PlaceBuilding { kind = "arrow_tower", pos = spot, byPlayer = true }, "arrow tower");
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig != null) { CameraRig.NoInput = true; rig.Locked = false; rig.Jump(WorldKit.ToWorld(mid.x, mid.y + 4f), 40f); }
+            // 45 s: two waves of every lane at 20 s apart, long enough for the first to cross.
+            float sum = 0f, worst = 0f; int n = 0; float w0 = Time.realtimeSinceStartup; bool shot = false;
+            while (Time.realtimeSinceStartup - w0 < 45f)
+            {
+                yield return null; float ms = Time.unscaledDeltaTime * 1000f; sum += ms; worst = Mathf.Max(worst, ms); n++;
+                if (!shot && Time.realtimeSinceStartup - w0 > 25f) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-first-strip-and-lane.png")); shot = true; }
+            }
+            WorldGame.EventSeen -= OnSeen;
+            float dmg = 0f; int kills = 0; foreach (var c in hud.Game.State.towerCounts) { dmg += c.damage; kills += c.kills; }
+            int walking = 0; for (int s = 0; s < Cur.Enemies.High; s++) if (Cur.Enemies.Alive[s]) walking++;
+            Debug.Log($"parade {scene}: {lanes} lanes ({uiLanes} for ui), bare {bare}, {rocksDrawn} rock renderers, tower at {spot} ({found}), {spawned} spawned, {left} left at the east end, {walking} walking now, tower damage {dmg:0} kills {kills}; frames average {sum / Mathf.Max(1, n):0.0} ms, worst {worst:0.0} ms over {n}");
+            Check("the Range loads bare: lanes known to ui, no mountain or rock drawn", lanes > 0 && uiLanes == lanes && bare && rocksDrawn == 0, $"{lanes} lanes, ui {uiLanes}, bare {bare}, rock renderers {rocksDrawn}");
+            Check("every lane spawns and its monsters leave at the east end", spawned >= lanes && left > 0, $"{spawned} spawned for {lanes} lanes, {left} left");
+            Check("a tower on the first strip shoots and is counted", found && dmg > 0f, $"tower {(found ? spot.ToString() : "not placed")}, damage {dmg:0}, kills {kills}");
+            Check("every lane walking: frames hold (average under 33 ms)", n > 0 && sum / n < 33f, $"average {sum / Mathf.Max(1, n):0.0} ms, worst {worst:0.0} ms, {walking} walking; 1-first-strip-and-lane.png");
         }
 
         // pausequiet (19 Nov, Yassine: "When I pause the game, why is it still pumping GPU and all?"; "just stop moving where we were,

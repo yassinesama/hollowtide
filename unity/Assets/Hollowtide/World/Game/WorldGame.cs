@@ -34,7 +34,7 @@ namespace Hollowtide.World
         readonly PropLayer props = new PropLayer();
         public static bool Bare;   // a functional map (the Range): nothing drawn but ground, strips, lanes
         // Placeholder until sim names the map's own flag (asked 19 Nov): false, so every map is drawn as before.
-        static bool BareOf(MapView map) => false;
+        static bool BareOf(MapView map) => map.Bare;   // sim 80d85382: content's "range": {"bare": true}
         readonly List<Vector3> chain = new List<Vector3>();
         ProjectileRenderer shots;
         BarLayer bars;
@@ -585,6 +585,8 @@ namespace Hollowtide.World
             // The fire is not always the map's centre (Mountain hold).
             var first = runner.Cur;
             rig.Jump(WorldKit.ToWorld(first.HearthX, first.HearthY), 46f);
+            // The Range (design: the camera starts on row 1, column A): over the first lane and the strip beside it.
+            if (sim.Map.Lanes.Count > 0) { var l0 = sim.Map.Lanes[0]; rig.Jump(WorldKit.ToWorld((l0.fromX + l0.toX) / 2f, (l0.fromY + l0.toY) / 2f + 6f), 46f); }
             // A prebuilt world (the equilibrium map): frame everything that stands at the start.
             if (first.BuildingCount > 8)
             {

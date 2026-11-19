@@ -117,6 +117,7 @@ namespace Hollowtide.World
                 "oxcharge" => OxChargeScene(),
                 "oxopen" => OxOpenScene(),
                 "dome" => DomeScene(),
+                "enemyselect" => EnemySelectScene(),
                 "pile" => PileScene(),
                 "pileiron" => PileIronScene(),
                 "ram" => RamScene(),
@@ -5895,6 +5896,38 @@ namespace Hollowtide.World
                   (why != "ok" ? "SETUP FAILED: the wall was refused (" + why + "); " : first == 0 ? "SETUP FAILED: no climb started; " : "") + counts);
         }
 
+        // 19 Nov night (Yassine: the circle at the feet of the one he clicked, so he knows which one it is in the crowd): 40 runners at
+        // a palisade, one clicked through the card; pictured from the game camera.
+        IEnumerator EnemySelectScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/enemyselect" : "../../../../Logs/enemyselect");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            Send(new DebugGive { item = "wood", count = 900 }, "wood");
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            ui.Send(new PlaceWall { kind = "palisade", from = new Vector2(hx - 10f, hy - 8f), to = new Vector2(hx + 10f, hy - 8f) }, _ => { });
+            yield return new WaitForSeconds(4f);
+            Spawn("runner", hx, hy - 20f, 40, 1f);
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 12f), 22f); }
+            yield return new WaitForSeconds(6f);
+            var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            var en = Cur.Enemies; int pick = 0;
+            for (int i = 0; i < en.High && pick == 0; i++) if (en.Alive[i]) pick = SimIds.Enemy(i, en.Generation[i]);
+            int feet0 = WorldGame.EnemyFeetDrawn;
+            if (hud != null && pick != 0) { hud.Select(pick); yield return new WaitForSeconds(0.6f); }
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-one-selected-in-40.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            Check("the clicked enemy shows a circle at its feet in a crowd of 40", pick != 0 && hud != null && hud.EnemyCardId == pick && WorldGame.EnemyFeetDrawn > feet0,
+                  pick == 0 ? "SETUP FAILED: no runner alive" : $"card on {hud?.EnemyCardId} (picked {pick}), {WorldGame.EnemyFeetDrawn - feet0} feet circle frames");
+            hud?.Select(0);
+        }
+
         // 19 Nov (sim rules 49, Yassine: a transparent light blue dome with a small rise): a shield husk and runners walk at an arrow
         // tower; the dome rises (pictured), arrows stop on it (pictured, counted from Bounced on a sheltering monster).
         IEnumerator DomeScene()
@@ -5938,16 +5971,16 @@ namespace Hollowtide.World
                 var en = Cur.Enemies; int huskId = 0;
                 int huskKind = -1; var names = runner.Sim.EnemyNames; for (int i = 0; i < names.Count; i++) if (names[i] == "shield_husk") huskKind = i;
                 for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Kind[i] == huskKind) { huskId = SimIds.Enemy(i, en.Generation[i]); break; }
-                int ringsBefore = WorldGame.EnemyRingsDrawn;
+                int feetBefore = WorldGame.EnemyFeetDrawn;
                 if (hudD != null && huskId != 0)
                 {
                     hudD.Select(huskId);
                     yield return new WaitForSeconds(0.6f);
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2b-selected-husk-rings.png"));
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2b-selected-husk-feet-circle.png"));
                     yield return new WaitForEndOfFrame(); yield return null;
                 }
-                Check("a selected enemy shows its reach ring (and a husk its dome ring)", huskId != 0 && WorldGame.EnemyRingsDrawn > ringsBefore,
-                      huskId == 0 ? "SETUP FAILED: no shield husk alive to select" : $"card open on {hudD?.EnemyCardId}, {WorldGame.EnemyRingsDrawn - ringsBefore} ring frames drawn");
+                Check("a selected enemy shows the circle at its feet", huskId != 0 && WorldGame.EnemyFeetDrawn > feetBefore,
+                      huskId == 0 ? "SETUP FAILED: no shield husk alive to select" : $"card open on {hudD?.EnemyCardId}, {WorldGame.EnemyFeetDrawn - feetBefore} feet circle frames drawn");
                 hudD?.Select(0);
             }
             for (float t1 = Time.time; WorldGame.DomeFlashes <= flashesBefore && Time.time - t1 < 25f; ) { Send(new DebugFillHoppers(), "towers loaded"); yield return new WaitForSeconds(1f); }

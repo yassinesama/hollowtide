@@ -69,30 +69,47 @@ namespace Hollowtide.World
             }
         }
 
-        // 19 Nov night (Yassine: "I should also see the circle around the enemy I selected"): the selected enemy's reach as a ring that
-        // follows it (its attack range, a melee one's reach the same field), and for a dome holder its dome's radius in the dome's blue.
-        public static System.Func<int> EnemySelected;
-        public static int EnemyRingsDrawn;   // checks
-        void ShowEnemyRing(RenderSnapshot prev, RenderSnapshot cur, float alpha)
+        // 19 Nov night (Yassine: "When you click on it, it shows the circle at its feet so you know which one it is in the crowd. Showing
+        // the range can be on hover."): the clicked enemy (ui's EnemyCardId) gets a bright red circle at its feet, sized to its body and
+        // gently pulsing, following it; the hovered one (ui's hovered enemy, the world or its card) shows its reach ring, and a dome
+        // holder its dome's radius in blue.
+        public static System.Func<int> EnemySelected, EnemyHovered;
+        public static int EnemyRingsDrawn, EnemyFeetDrawn;   // checks
+        bool EnemySpot(RenderSnapshot prev, RenderSnapshot cur, float alpha, int id, out int slot, out Vector3 at)
         {
-            int id = EnemySelected != null ? EnemySelected() : 0;
-            if (id == 0 || !SimIds.IsEnemy(id)) return;
-            int s = SimIds.Slot(id);
-            var en = cur.Enemies;
-            if (s < 0 || s >= en.High || !en.Alive[s]) return;
+            slot = -1; at = default;
+            if (id == 0 || !SimIds.IsEnemy(id)) return false;
+            int s = SimIds.Slot(id); var en = cur.Enemies;
+            if (s < 0 || s >= en.High || !en.Alive[s]) return false;
             float x = en.X[s], y = en.Y[s];
             if (prev != null && s < prev.Enemies.High && prev.Enemies.Alive[s]) { x = Mathf.Lerp(prev.Enemies.X[s], x, alpha); y = Mathf.Lerp(prev.Enemies.Y[s], y, alpha); }
-            var at = WorldKit.ToWorld(x, y, 0.06f);
-            float reach = en.Range != null && s < en.Range.Length ? en.Range[s] : 0f;
-            marks.Now(GroundMarks.Kind.WarnRing, at, Mathf.Max(1.2f, reach * 2f), 0.85f);
-            float dome = 0f;
-            if (runner.Sim is RealSim rs && rs.Sim != null)
+            slot = s; at = WorldKit.ToWorld(x, y, 0.06f);
+            return true;
+        }
+        void ShowEnemyRing(RenderSnapshot prev, RenderSnapshot cur, float alpha)
+        {
+            var en = cur.Enemies;
+            if (EnemySpot(prev, cur, alpha, EnemySelected != null ? EnemySelected() : 0, out int s, out var at))
             {
-                var kinds = rs.Sim.Content.Tables.Enemies; int k = en.Kind[s];
-                if (k >= 0 && k < kinds.Count) dome = kinds[k].DomeRadius;
+                float body = CrowdScale * 1.6f * (en.Size != null && s < en.Size.Length && en.Size[s] > 0f ? en.Size[s] : 1f);
+                float pulse = 1f + 0.08f * Mathf.Sin(Time.time * 6f);
+                marks.Now(GroundMarks.Kind.WarnRing, at, body * pulse, 1f);
+                marks.Now(GroundMarks.Kind.WarnRing, at, body * 0.8f * pulse, 0.6f);
+                EnemyFeetDrawn++;
             }
-            if (dome > 0f) marks.Now(GroundMarks.Kind.FrostRing, at, dome * 2f, 0.7f);
-            EnemyRingsDrawn++;
+            if (EnemySpot(prev, cur, alpha, EnemyHovered != null ? EnemyHovered() : 0, out s, out at))
+            {
+                float reach = en.Range != null && s < en.Range.Length ? en.Range[s] : 0f;
+                marks.Now(GroundMarks.Kind.GuideRing, at, Mathf.Max(1.2f, reach * 2f), 0.8f);
+                float dome = 0f;
+                if (runner.Sim is RealSim rs && rs.Sim != null)
+                {
+                    var kinds = rs.Sim.Content.Tables.Enemies; int k = en.Kind[s];
+                    if (k >= 0 && k < kinds.Count) dome = kinds[k].DomeRadius;
+                }
+                if (dome > 0f) marks.Now(GroundMarks.Kind.FrostRing, at, dome * 2f, 0.7f);
+                EnemyRingsDrawn++;
+            }
         }
 
         void ShowDomes(RenderSnapshot prev, RenderSnapshot cur, float alpha)

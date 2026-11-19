@@ -178,7 +178,7 @@ namespace Hollowtide.World.Editor
 
             // 19 Nov (ui and content: the new monsters need their icon before a map may send them): feel's models drawn as the game
             // draws a creature, whether or not content has the row yet.
-            foreach (var k in new[] { "ram_carrier", "skeleton_catapult" })
+            foreach (var k in new[] { "ram_carrier", "skeleton_catapult", "shield_husk" })   // shield_husk: feel's bone giant, 19 Nov night
             {
                 string kind = k, path = Path.Combine(enemiesDir, k + ".png");
                 if (ShotThisRun.Contains(path)) continue;

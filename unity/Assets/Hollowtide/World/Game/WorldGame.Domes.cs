@@ -143,7 +143,9 @@ namespace Hollowtide.World
                     if (t >= 1f) k = 1f + 0.015f * Mathf.Sin((Time.time - d.Born) * 2.2f);
                 }
                 d.Root.position = d.At;
-                d.Root.localScale = new Vector3(d.Radius, d.Radius * Mathf.Max(0.05f, k), d.Radius) * Mathf.Max(0.05f, Mathf.Min(1.05f, 0.6f + 0.4f * k));
+                // Tall enough to clear the giant's horns and its raised shield (design: about 4.5 m high), as wide as the sim's radius.
+                float high = Mathf.Max(d.Radius, 4.5f);
+                d.Root.localScale = new Vector3(d.Radius, high * Mathf.Max(0.05f, k), d.Radius) * Mathf.Max(0.05f, Mathf.Min(1.05f, 0.6f + 0.4f * k));
                 float f = d.Mat.GetFloat("_Flash");
                 if (f > 0f) d.Mat.SetFloat("_Flash", Mathf.Max(0f, f - Time.deltaTime * 5f));
             }

@@ -121,7 +121,8 @@ namespace Hollowtide.World
                 if (e.Type >= 75 && e.Type <= 79) PileEvent(cur, e);   // rules 61: the climb stages
                 if (e.Type == EventTypes.AttackWindup || e.Type == Hollowtide.Core.CoreEvents.EnemyStruck) RamEvent(cur, e);   // the ram carrier's blow
                 if (e.Type == 73 || e.Type == 74) ExploderEvent(cur, e);   // rules 54: FuseLit, Exploded
-                if (e.Type == EventTypes.AttackWindup || e.Type == EventTypes.ShotFired) CatapultEvent(cur, e);   // the bone catapult's throw   // rules 49: the shield husk's dome
+                if (e.Type == EventTypes.AttackWindup || e.Type == EventTypes.ShotFired) CatapultEvent(cur, e);   // the bone catapult's throw
+                if (e.Type == 68 || e.Type == 69 || e.Type == EventTypes.AttackWindup || e.Type == Hollowtide.Core.CoreEvents.EnemyStruck) GiantEvent(cur, e);   // the bone giant (shield husk)   // rules 49: the shield husk's dome
                 // 18 Nov (sim asks): the oxcharge scene logs every enemy blow and charge with what it struck (Other) and whether that
                 // is a wall or gate piece.
                 if (LogEnemyBlows && SimIds.IsEnemy(e.Id) && (e.Type == Hollowtide.Core.CoreEvents.EnemyStruck || e.Type == EventTypes.ChargeStarted))

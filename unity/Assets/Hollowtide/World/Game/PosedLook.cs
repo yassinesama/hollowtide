@@ -130,6 +130,26 @@ namespace Hollowtide.World
             b.From = a; b.To = to; b.Blend = k;
         }
 
+        // Two blends side by side (feel's giant: the left arm and shield from one pose, everything else from another): parts whose name
+        // passes side take side's blend, the rest the main one. Each part keeps its own pose's place, so an arm never mixes with another
+        // pose's forearm or held part as long as side names the whole arm.
+        public void PoseMix(Body b, string a, string to, float k, System.Func<string, bool> side, string sa, string sto, float sk)
+        {
+            if (!solved.TryGetValue(a, out var pa) || !solved.TryGetValue(sa, out var spa)) { Pose(b, a, to, k); return; }
+            if (to == null || !solved.TryGetValue(to, out var pb)) { pb = pa; k = 0f; }
+            if (sto == null || !solved.TryGetValue(sto, out var spb)) { spb = spa; sk = 0f; }
+            var root = b.Root.transform;
+            for (int i = 0; i < b.Parts.Length; i++)
+            {
+                var t = b.Parts[i];
+                if (t == null) continue;
+                bool alt = side(partNames[i]);
+                var p = alt ? Vector3.Lerp(spa.pos[i], spb.pos[i], sk) : Vector3.Lerp(pa.pos[i], pb.pos[i], k);
+                var q = alt ? Quaternion.Slerp(spa.rot[i], spb.rot[i], sk) : Quaternion.Slerp(pa.rot[i], pb.rot[i], k);
+                t.SetPositionAndRotation(root.TransformPoint(p), root.rotation * q);
+            }
+        }
+
         public Transform Part(Body b, string name)
         {
             for (int i = 0; i < partNames.Length; i++) if (partNames[i] == name) return b.Parts[i];

@@ -80,7 +80,7 @@ namespace Hollowtide.World
                         if (!IsRock(xx, yy)) return false;
                 return true;
             }
-            void Lay(int look, float size, float px, float py, Quaternion turn)
+            void Lay(int look, float size, float px, float py, Quaternion turn, float tall = 0f)
             {
                 var mesh = rockBatches[look].Mesh;
                 if (mesh == null) return;
@@ -89,6 +89,7 @@ namespace Hollowtide.World
                 float fit = size * 1.05f / Mathf.Max(0.001f, Mathf.Max(b.size.x, b.size.z));
                 // The small rocks keep their own shape, a little uneven: stretched, they read as columns.
                 var scale = new Vector3(fit, fit * (1f + (float)rng.NextDouble() * 0.2f), fit);
+                if (tall > 0f) scale.y = tall / Mathf.Max(0.001f, mesh.bounds.size.y) * (0.85f + (float)rng.NextDouble() * 0.3f);   // a low step of the same rock
                 var at = WorldKit.ToWorld(px, py);
                 var seat = turn * Vector3.Scale(scale, new Vector3(-b.center.x, -b.min.y, -b.center.z));
                 rocks.Add(new Rock { Look = look, Place = Matrix4x4.TRS(at + seat, turn, scale), X = at.x, Z = at.z });
@@ -113,7 +114,10 @@ namespace Hollowtide.World
                     // 19 Nov (design, from his own shots of the morning: the big faceted masses are what he accepts; only the skirt of
                     // small columns and the firs go): the mountain's body is this morning's, a mountain block on every inner block and the
                     // peaks; an edge block draws nothing of its own, the low apron under it covers its cells (no ring, no columns).
+                    // design 17:05 (the flat apron read as a grey rectangle on the grass): an edge block is a low step of the mountain's own
+                    // faceted rock, about a metre tall, so the foot climbs in steps to the body; no columns, no rectangle.
                     if (inner) Lay(rng.NextDouble() < 0.5 ? 0 : 1, bc, px, py, turn);
+                    else Lay(rng.NextDouble() < 0.5 ? 0 : 1, bc, px, py, turn, 1.1f);
                     var at = WorldKit.ToWorld(px, py);
                     // From just behind the valley's edge, one peak on a staggered grid of three blocks,
                     // climbing toward the spine. Its footprint stays inside the ridge: 1.5 blocks each way.
@@ -145,6 +149,7 @@ namespace Hollowtide.World
                     Lay(2, c, map.GridOriginX + (x + 0.5f) * c, map.GridOriginY + (y + 0.5f) * c, Quaternion.Euler(0, rng.Next(4) * 90f, 0));
                     edgeRocks++;
                 }
+            Blocked = (cx, cy) => BlockRock(cx - cx % step, cy - cy % step);
             BuildRockMass(map, mat);
             SmallRocksDrawn = 0;
             foreach (var r in rocks) { var b = rockBatches[r.Look].Mesh != null ? rockBatches[r.Look].Mesh.bounds.size : Vector3.zero; var s = r.Place.lossyScale; if (r.Look == 2) SmallRocksDrawn++; }   // the small boulder model (19 Nov: the mountain's own 2 m blocks are its accepted body)
@@ -162,6 +167,7 @@ namespace Hollowtide.World
         public int RocksLaid => rocks.Count;   // checks: rock models placed (0 on a bare map)
         public static int SmallRocksDrawn;   // checks: rock meshes under 4 m across (none since the rock mass)
         MapView massMap;
+        System.Func<int, int, bool> Blocked;   // a rock cell inside a whole block (drawn by the block's rock)
         void BuildRockMass(MapView map, Material mat)
         {
             massMap = map;
@@ -172,6 +178,7 @@ namespace Hollowtide.World
                 for (int x = 0; x < w; x++)
                 {
                     if (!Rock(x, y)) continue;
+                    if (Blocked != null && Blocked(x, y)) continue;   // under a block's own rock: no apron
                     float x0 = map.GridOriginX + x * c, y0 = map.GridOriginY + y * c, x1 = x0 + c, y1 = y0 + c;
                     // On its own cell's ground (16:58 rockcells: in a low hollow the apron at height 0 was under the ground).
                     float g = Ground.SimHeight(map, x0 + c * 0.5f, y0 + c * 0.5f), H = g + MassHeight;

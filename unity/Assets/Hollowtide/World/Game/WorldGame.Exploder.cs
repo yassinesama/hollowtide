@@ -128,7 +128,7 @@ namespace Hollowtide.World
                         }
                         // The prop is in the rig's own unscaled measures (hood top 2.31); the body is drawn at 0.6 of the crowd's size.
                         // design: the red belt must read from the game camera; drawn half again as big as the body's own.
-                        b.Tnt.transform.localScale = Vector3.one * CrowdScale * 0.6f * 1.5f;
+                        b.Tnt.transform.localScale = Vector3.one * CrowdScale * 0.6f * 1.15f;   // 1.5 (01:58 close-up) made a ring wider than the body
                     }
                     bombs[s] = b;
                 }

@@ -14,5 +14,8 @@
  },
  "nearest": {
   "icon": "Enemies/husk"
+ },
+ "furthest": {
+  "icon": "Controls/furthest"
  }
 }

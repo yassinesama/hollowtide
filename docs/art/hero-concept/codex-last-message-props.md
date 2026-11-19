@@ -1,0 +1,1 @@
+Generated exactly once with your prompt verbatim after inspecting both references. Saved to `docs/art/hero-concept/hero_weapons.png` (1536 × 1024 PNG).

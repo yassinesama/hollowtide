@@ -434,6 +434,7 @@ namespace Hollowtide.Bridge
             Remove a => new Remove { id = a.id },
             MoveBuilding a => new MoveBuilding { id = a.id, pos = a.pos, rotation = a.rotation },
             UpgradeBuilding a => new UpgradeBuilding { id = a.id },
+            UpgradeTower a => new UpgradeTower { id = a.id },
             PlaceBeltPiece a => new PlaceBeltPiece { pos = a.pos, toSide = a.toSide },
             PlaceBelt a => new PlaceBelt { kind = a.kind, pressedOn = a.pressedOn, releasedOn = a.releasedOn, points = a.points != null ? new List<Vector2>(a.points) : null },
             _ => null,
@@ -1954,6 +1955,8 @@ namespace Hollowtide.Bridge
                 b.upgradeCost.Clear();
                 // 17 Nov (sim 2a5a84f5, ui c345db98): the tower's level, 1 wood, 2 stone, 3 iron; the next level's price, none at 3.
                 b.level = Mathf.Max(1, s.BuildingLevel[i]);
+                b.tier = s.BuildingTier[i]; b.tierMax = s.BuildingTierMax[i];   // 19 Nov (ui e773f118): the tower's tiers and what the next one gives
+                b.nextRateScale = s.BuildingNextRateScale[i]; b.nextDamageScale = s.BuildingNextDamageScale[i]; b.nextHp = s.BuildingNextHp[i];
                 if (s.BuildingLevel[i] >= 1) b.stone = b.level >= 2;
                 // The belt blocks (sim 627ca758, ui eea03fd3).
                 b.gateOpen = s.BuildingGateOpen[i];

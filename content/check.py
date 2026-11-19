@@ -1440,6 +1440,18 @@ def check_view(folder, label, walk_maps):
             missing = [k for k in arrow_items if k not in feeds]
             if missing:
                 errors.append(f"{tname}: shoots arrows but has no feed for {', '.join(missing)} (every arrow tower takes every arrow item)")
+    # 19 Nov (Yassine: "iron should be better than stone arrows"): on every tower an iron arrow hits at least as hard as a stone
+    # arrow against every monster class (a feed's own "vs" replaces the tower's, sim rules 58; a class not listed is 1).
+    for tname, t in buildings.items():
+        feeds = t.get("feeds", {}) if isinstance(t, dict) else {}
+        if "stone_arrow" in feeds and "iron_arrow" in feeds:
+            vs_s = feeds["stone_arrow"].get("vs", t.get("vs", {}))
+            vs_i = feeds["iron_arrow"].get("vs", t.get("vs", {}))
+            for cls in sorted(set(vs_s) | set(vs_i) | {"(other)"}):
+                hit_s = feeds["stone_arrow"]["damage"] * vs_s.get(cls, 1)
+                hit_i = feeds["iron_arrow"]["damage"] * vs_i.get(cls, 1)
+                if hit_i < hit_s:
+                    errors.append(f"{tname}: an iron arrow hits {cls} for {hit_i:g}, less than a stone arrow's {hit_s:g}")
 
     # One arrow maker feeds one arrow tower at full fire, for every kind of arrow it makes (one maker per tower).
     # Not at ring 0, on purpose: there one maker feeds two towers through a belt fork, which is the lesson the fork is

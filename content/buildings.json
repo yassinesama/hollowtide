@@ -1,6 +1,6 @@
 {
   "arrow_tower": { "passives": [{"icon": "Enemies/bat", "line": "Hits flyers"}],"group": "towers",
-    "displayName": "Arrow tower", "what": "Eats wood, 1 = 6 arrows. Stone arrows hit 4 times as hard, 1 = 6. Arrow bundles, 1 = 20. Iron arrows for husks, 1 = 6.", 
+    "displayName": "Arrow tower", "what": "Eats wood, 1 = 6 arrows. Stone arrows hit 4 times as hard, 1 = 6. Arrow bundles, 1 = 20. Iron arrows, 1 = 6, hit hardest, husks most.", 
     "kind": "tower", "vs": {"swarm": 1.5, "flyer": 1.5, "archer": 1.5, "armoured": 0.25, "shielded": 0.25}, "counter": "Fast arrows for crowds, flyers and archers; iron arrows for armour.", "family": "arrows", "revealRadius": 27, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 60}, "stoneUpgradeCost": {"block": 50, "plank": 30}, "ironUpgradeCost": {"iron": 50, "block": 30}, "levelDamage": [1, 1.25, 1.6], "levelRange": [1, 1.1, 1.2], "levelRate": [1, 1.1, 1.25], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 18, "minRange": 0, "hitsAir": true, "feedPriority": ["iron_arrow", "arrow_bundle", "stone_arrow", "arrow", "wood"],
     "feeds": {
@@ -8,7 +8,7 @@
       "stone_arrow": {"projectile": "stoneArrow", "damageKind": "physical", "damage": 16, "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 6, "storeMax": 100},
       "arrow_bundle": {"projectile": "stoneArrow", "damageKind": "physical", "damage": 16, "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 20, "storeMax": 100},
       "arrow":      {"projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
-      "iron_arrow": {"projectile": "ironArrow", "vs": {"armoured": 1.5, "shielded": 0.5}, "damageKind": "pierce",   "damage": 14, "shotsPerSecond": 1.0, "effect": "pierce", "shotsPerItem": 6, "storeMax": 100}
+      "iron_arrow": {"projectile": "ironArrow", "vs": {"swarm": 1.5, "flyer": 1.5, "archer": 1.5, "armoured": 1.5, "shielded": 0.5}, "damageKind": "pierce", "damage": 20, "shotsPerSecond": 1.0, "effect": "pierce", "shotsPerItem": 6, "storeMax": 100}
     }
   },
   "tesla_tower": { "passives": [{"icon": "Enemies/bat", "line": "Hits flyers"}],"group": "towers",
@@ -30,7 +30,7 @@
   },
 
   "ballista_mast": { "passives": [{"icon": "Enemies/bat", "line": "Impales flyers in a line"}, {"icon": "Enemies/runner", "line": "One target on the ground"}, {"icon": "Enemies/shield_husk", "line": "Pierces shield domes"}],"group": "towers",
-    "displayName": "Ballista mast", "what": "Hits air and ground, slowly. On the ground a bolt hits one monster, through a shield dome: the only tower that pierces one. At flyers it impales up to 5 in its line (iron 7). 1 wood is 6 bolts, 1 stone arrow is 6, 1 arrow bundle is 20, 1 iron arrow is 6, and iron bars work too.", 
+    "displayName": "Ballista mast", "what": "Hits air and ground, slowly. On the ground a bolt hits one monster, through a shield dome: the only tower that pierces one. At flyers it impales up to 5 in its line (iron 7). 1 wood is 6 bolts, 1 stone arrow is 6, 1 arrow bundle is 20, 1 iron arrow is 6 and hits hardest, and iron bars work too.", 
     "kind": "tower", "vs": {"swarm": 0.3, "archer": 0.3, "flyer": 1.5, "armoured": 2, "shielded": 2, "siege": 2, "giant": 1.5}, "counter": "Heavy bolts for the big ones: domes, rams, catapults, oxen, dragons. Poor on runners and archers.", "family": "siege", "revealRadius": 27, "level": 1, "ring": 1, "buildSeconds": 4, "cost": {"wood": 90}, "stoneUpgradeCost": {"block": 80, "plank": 50}, "ironUpgradeCost": {"iron": 80, "plank": 40}, "levelDamage": [1, 1.25, 1.6], "levelRange": [1, 1.1, 1.2], "levelRate": [1, 1.1, 1.25], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 20, "minRange": 0, "hitsAir": true, "hitsGround": true, "piercesDome": true, "feedPriority": ["iron", "iron_arrow", "arrow_bundle", "stone_arrow", "wood"],
     "feeds": {
@@ -38,18 +38,18 @@
       "stone_arrow": {"projectile": "stoneBolt", "damageKind": "physical", "damage": 110, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 5, "pierceAir": 5},
       "arrow_bundle": {"projectile": "stoneBolt", "damageKind": "physical", "damage": 110, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 20, "storeMax": 50, "pierceCount": 5, "pierceAir": 5},
       "iron":  {"projectile": "ironBolt", "damageKind": "pierce",   "damage": 90, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 7, "pierceAir": 7},
-      "iron_arrow": {"projectile": "ironBolt", "damageKind": "pierce", "damage": 90, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 7, "pierceAir": 7}
+      "iron_arrow": {"projectile": "ironBolt", "vs": {"swarm": 0.3, "archer": 0.3, "flyer": 1.5, "armoured": 3, "shielded": 2, "siege": 2, "giant": 1.5}, "damageKind": "pierce", "damage": 130, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 7, "pierceAir": 7}
     }
   },
   "volley_tower": { "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}],"group": "towers", "key": "J",
-    "displayName": "Volley tower", "what": "Rains a volley of arrows on the thickest part of a crowd. Eats wood, 1 = 2 volleys. Stone arrows hit harder, 1 = 2. Arrow bundles, 1 = 7. Iron arrows for husks, 1 = 2. Weak against one big enemy, blind to flyers.",
+    "displayName": "Volley tower", "what": "Rains a volley of arrows on the thickest part of a crowd. Eats wood, 1 = 2 volleys. Stone arrows hit harder, 1 = 2. Arrow bundles, 1 = 7. Iron arrows, 1 = 2, hit hardest. Weak against one big enemy, blind to flyers.",
     "kind": "tower", "vs": {"swarm": 1.5, "armoured": 0.5, "shielded": 0.5, "giant": 0.5}, "counter": "A rain of arrows for crowds, piles and exploders; poor on one big monster.", "family": "arrows", "revealRadius": 21, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 90}, "stoneUpgradeCost": {"block": 60, "plank": 40}, "ironUpgradeCost": {"iron": 60, "block": 30}, "levelDamage": [1, 1.25, 1.6], "levelRange": [1, 1.1, 1.2], "levelRate": [1, 1.1, 1.25], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 14, "minRange": 0, "hitsAir": false, "aim": "densest", "volleyArrows": 12, "feedPriority": ["iron_arrow", "arrow_bundle", "stone_arrow", "wood"],
     "feeds": {
       "wood":  {"projectile": "volley", "damageKind": "physical", "damage": 6, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.5, "shotsPerItem": 2, "storeMax": 40},
       "stone_arrow": {"projectile": "stoneVolley", "damageKind": "physical", "damage": 14, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.5, "shotsPerItem": 2, "storeMax": 40},
       "arrow_bundle": {"projectile": "stoneVolley", "damageKind": "physical", "damage": 14, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.5, "shotsPerItem": 7, "storeMax": 40},
-      "iron_arrow": {"projectile": "stoneVolley", "vs": {"swarm": 1.5, "armoured": 0.75, "shielded": 0.5, "giant": 0.5}, "damageKind": "pierce", "damage": 12, "shotsPerSecond": 0.4, "effect": "pierce", "splashRadius": 2.5, "shotsPerItem": 2, "storeMax": 40}
+      "iron_arrow": {"projectile": "stoneVolley", "vs": {"swarm": 1.5, "armoured": 0.75, "shielded": 0.5, "giant": 0.5}, "damageKind": "pierce", "damage": 18, "shotsPerSecond": 0.4, "effect": "pierce", "splashRadius": 2.5, "shotsPerItem": 2, "storeMax": 40}
     }
   },
   "stake_trap": { "material": "wood", "passives": [{"icon": "Enemies/bone_dragon", "line": "Burns: wood burns down in seconds"}],"group": "walls", "key": "P", "shape": "trap",
@@ -105,11 +105,11 @@
   },
 
   "combiner": {"group": "refine", "key": "O",
-    "displayName": "Combiner", "what": "Wood and a mineral in on any side, arrows out at the blue arrow. 2 wood and a stone make 3 stone arrows, 2 wood and an iron 6 iron arrows, a stick and a stone point 3 arrow bundles.", 
+    "displayName": "Combiner", "what": "Wood and a mineral in on any side, arrows out at the blue arrow. 2 wood and a stone make 3 stone arrows, 2 wood and an iron 3 iron arrows, a stick and a stone point 3 arrow bundles.", 
     "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 60}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10, "outputCap": 20,
     "recipes": [
       {"in": {"wood": 2, "stone": 1}, "out": {"stone_arrow": 3},  "seconds": 2.0},
-      {"in": {"wood": 2, "iron": 1},  "out": {"iron_arrow": 6},    "seconds": 2.0},
+      {"in": {"wood": 2, "iron": 1},  "out": {"iron_arrow": 3},    "seconds": 2.0},
       {"in": {"stick": 1, "stone_point": 1}, "out": {"arrow_bundle": 3}, "seconds": 2.0}
     ]
   },

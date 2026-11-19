@@ -117,6 +117,7 @@ namespace Hollowtide.World
                 "oxopen" => OxOpenScene(),
                 "dome" => DomeScene(),
                 "pile" => PileScene(),
+                "pileiron" => PileIronScene(),
                 "ram" => RamScene(),
                 "exploder" => ExploderScene(),
                 "catapult" => CatapultScene(),
@@ -5683,7 +5684,7 @@ namespace Hollowtide.World
             yield return new WaitForEndOfFrame(); yield return null;
             yield return WaitFor(() => WorldGame.ExploderFuses > fuses, 60f);
             // design: one mid laugh, close enough to see the head thrown back (the 01:38 picture was too far to tell).
-            if (rig != null) rig.Jump(WorldKit.ToWorld(hx, hy - 9f), 6f);
+            if (rig != null) { rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(hx, hy - 9f), 6f); }   // from the side: the head-back reads
             yield return new WaitForSeconds(0.3f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-the-laugh.png"));
             yield return new WaitForEndOfFrame(); yield return null;
@@ -5774,13 +5775,16 @@ namespace Hollowtide.World
                   $"wall {wallWhy ?? "no answer"}; drawn {WorldGame.Current.RamsDrawn}; {windups} wind ups, {WorldGame.RamBlowsLanded - landedBefore} blows landed, the iron face {WorldGame.RamFaceGap:F2} m from the wall face at contact");
         }
 
-        // 19 Nov night (Yassine's rows, sim rules 61): 40 runners at a long stone wall and 40 at an Ironbound wall, side by side on flat
-        // ground. Rows pack along each wall; where the crowd is thick enough a back runner climbs over the heads in front, onto the
-        // top and down the far side (stone), or bumps under the spikes and slides back (Ironbound). Pictured from the front and from
-        // above, plus a frame sequence of the first climber over stone and of the first one blocked at Ironbound.
-        IEnumerator PileScene()
+        // 19 Nov night (Yassine's rows, sim rules 61): one long closed wall (with returns at both ends) of one kind, 80 runners at it
+        // on flat ground. pile: stone (rows, back runners climb over the heads, onto the top, down the far side); pileiron: Ironbound
+        // (they bump under the spikes and slide back, none over). Counted per case: rows deep, climbs started, heads stepped on,
+        // landed, bumped; and how far along the wall they spread (Yassine: "they really always go towards the same place").
+        // Pictured from the front and above, and one climber ringed and filmed from the side, frame by frame.
+        IEnumerator PileScene() => PileCase("stone", "pile");
+        IEnumerator PileIronScene() => PileCase("reinforced", "pileiron");
+        IEnumerator PileCase(string wallKind, string folder)
         {
-            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/pile" : "../../../../Logs/pile");
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/" + folder : "../../../../Logs/" + folder);
             System.IO.Directory.CreateDirectory(dir);
             foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
@@ -5793,72 +5797,60 @@ namespace Hollowtide.World
             Send(new DebugFireImmortal { on = true }, "fire immortal");
             yield return new WaitForSeconds(0.5f);
             float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
-            string stoneWhy = null, ironWhy = null;
-            // Two walls closing the south: stone on the west half, Ironbound on the east half, with rock-free flat ground before them.
-            // 01:59 run: a 4 m gap between the two walls let every runner through to the Ironbound side; now one closed line, stone
-            // to the west of the middle and Ironbound to the east, each with a short return so nothing walks round its end.
-            ui.Send(new PlaceWall { kind = "stone", from = new Vector2(hx - 20f, hy - 8f), to = new Vector2(hx, hy - 8f) }, r => stoneWhy = r.ok ? "ok" : r.reason);
-            ui.Send(new PlaceWall { kind = "reinforced", from = new Vector2(hx, hy - 8f), to = new Vector2(hx + 20f, hy - 8f) }, r => ironWhy = r.ok ? "ok" : r.reason);
-            ui.Send(new PlaceWall { kind = "stone", from = new Vector2(hx - 20f, hy - 8f), to = new Vector2(hx - 20f, hy + 6f) }, _ => { });
-            ui.Send(new PlaceWall { kind = "reinforced", from = new Vector2(hx + 20f, hy - 8f), to = new Vector2(hx + 20f, hy + 6f) }, _ => { });
+            string why = null;
+            ui.Send(new PlaceWall { kind = wallKind, from = new Vector2(hx - 20f, hy - 8f), to = new Vector2(hx + 20f, hy - 8f) }, r => why = r.ok ? "ok" : r.reason);
+            ui.Send(new PlaceWall { kind = wallKind, from = new Vector2(hx - 20f, hy - 8f), to = new Vector2(hx - 20f, hy + 6f) }, _ => { });
+            ui.Send(new PlaceWall { kind = wallKind, from = new Vector2(hx + 20f, hy - 8f), to = new Vector2(hx + 20f, hy + 6f) }, _ => { });
             yield return new WaitForSeconds(5f);
             int started0 = WorldGame.ClimbsStarted, over0 = WorldGame.ClimbsOver, blocked0 = WorldGame.ClimbsBlocked, steps0 = WorldGame.ClimbSteps;
-            int firstStone = 0, firstIron = 0; bool stoneOver = false, ironBack = false;
+            int first = 0; bool ended = false;
             void OnSeen(int type, int id, float amount)
             {
-                if (type == 75 && SimIds.IsEnemy(id))
-                {
-                    int s = SimIds.Slot(id); var en = Cur.Enemies;
-                    if (s >= 0 && s < en.High) { if (en.X[s] < hx && firstStone == 0) firstStone = id; else if (en.X[s] >= hx && firstIron == 0) firstIron = id; }
-                }
-                if (type == 78 && id == firstStone) stoneOver = true;
-                if (type == 79 && id == firstIron) ironBack = true;
+                if (type == 75 && first == 0 && SimIds.IsEnemy(id)) first = id;
+                if ((type == 78 || type == 79) && id == first) ended = true;
             }
             WorldGame.EventSeen += OnSeen;
-            Spawn("runner", hx - 11f, hy - 22f, 40, 1f);
-            Spawn("runner", hx + 11f, hy - 22f, 40, 1f);
-            // A frame sequence of one climber: the camera on it, a picture every 0.3 s until it lands (or slides back).
-            IEnumerator Follow(System.Func<int> who, System.Func<bool> ended, string name)
+            Spawn("runner", hx - 8f, hy - 24f, 40, 1f);
+            Spawn("runner", hx + 8f, hy - 24f, 40, 1f);
+            yield return WaitFor(() => first != 0, 50f);
+            // The followed climber, ringed, from the side, every 0.3 s until it lands or is bumped back.
+            if (first != 0 && rig != null)
             {
-                yield return WaitFor(() => who() != 0, 50f);
-                if (who() == 0) yield break;
-                for (int i = 0; i < 14 && !ended(); i++)
+                rig.Locked = false;
+                for (int i = 0; i < 16; i++)
                 {
-                    int s = SimIds.Slot(who()); var en = Cur.Enemies;
+                    int s = SimIds.Slot(first); var en = Cur.Enemies;
                     if (s < 0 || s >= en.High || !en.Alive[s]) break;
-                    // design wants to see any jump: a side view at a distance that shows the rows, and a ring on the one followed.
-                    if (rig != null) { rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(en.X[s], en.Y[s]), 11f); }
+                    rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(en.X[s], en.Y[s]), 11f);
                     WorldGame.Current.MarkFollowed(WorldKit.ToWorld(en.X[s], en.Y[s], 0.05f));
                     yield return null; yield return null;
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{name}-{i + 1:00}.png"));
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"3-climber-{i + 1:00}.png"));
                     yield return new WaitForEndOfFrame();
+                    if (ended && i > 2) break;
                     yield return new WaitForSeconds(0.3f);
                 }
-                yield return new WaitForSeconds(0.2f);
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{name}-end.png"));
-                yield return new WaitForEndOfFrame(); yield return null;
             }
-            if (rig != null) { rig.Locked = false; }
-            yield return Follow(() => firstStone, () => stoneOver, "3-stone-climber");
-            yield return Follow(() => firstIron, () => ironBack && WorldGame.Current.ClimbersNow == 0, "4-ironbound-blocked");
+            // Rows deep and the spread along the wall, from the snapshot.
+            int deepest = -1, atWall = 0; float minX = float.MaxValue, maxX = float.MinValue;
+            { var en = Cur.Enemies; for (int s = 0; s < en.High; s++) if (en.Alive[s] && en.PileRow != null && en.PileRow[s] >= 0) { atWall++; deepest = Mathf.Max(deepest, en.PileRow[s]); minX = Mathf.Min(minX, en.X[s]); maxX = Mathf.Max(maxX, en.X[s]); } }
             if (rig != null)
             {
                 rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 11f), 14f);
                 for (int f = 0; f < 10; f++) yield return null;
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-rows-from-the-front.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
-                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 10f), 34f);
+                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 10f), 40f);
                 for (int f = 0; f < 10; f++) yield return null;
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-rows-from-above.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
             }
             WorldGame.EventSeen -= OnSeen;
-            Check("runners stand in rows at the stone wall and climb over it", stoneWhy == "ok" && WorldGame.ClimbsOver > over0,
-                  (stoneWhy != "ok" ? "SETUP FAILED: the stone wall was refused (" + stoneWhy + "); " : "")
-                  + $"{WorldGame.ClimbsStarted - started0} climbs started, {WorldGame.ClimbSteps - steps0} heads stepped on, {WorldGame.ClimbsOver - over0} landed over, the highest drawn {WorldGame.PileHighest:F1} m");
-            Check("at the Ironbound wall the climbers bump and slide back, none over", ironWhy == "ok" && WorldGame.ClimbsBlocked > blocked0,
-                  (ironWhy != "ok" ? "SETUP FAILED: the Ironbound wall was refused (" + ironWhy + "); " : "")
-                  + $"{WorldGame.ClimbsBlocked - blocked0} bumps and slides back (content's blocksClimbers on Ironbound?)");
+            string counts = $"{atWall} runners in rows, {deepest + 1} rows deep, spread {(atWall > 0 ? maxX - minX : 0f):F1} m along a 40 m wall; {WorldGame.ClimbsStarted - started0} climbs started, {WorldGame.ClimbSteps - steps0} heads stepped on, {WorldGame.ClimbsOver - over0} landed over, {WorldGame.ClimbsBlocked - blocked0} bumped back";
+            Debug.Log($"parade {scene}: {counts}");
+            bool iron = wallKind == "reinforced";
+            Check(iron ? "at the Ironbound wall the climbers bump and slide back, none over" : "runners stand in rows at the stone wall and climb over it",
+                  why == "ok" && (iron ? WorldGame.ClimbsBlocked > blocked0 && WorldGame.ClimbsOver == over0 : WorldGame.ClimbsOver > over0),
+                  (why != "ok" ? "SETUP FAILED: the wall was refused (" + why + "); " : first == 0 ? "SETUP FAILED: no climb started; " : "") + counts);
         }
 
         // 19 Nov (sim rules 49, Yassine: a transparent light blue dome with a small rise): a shield husk and runners walk at an arrow

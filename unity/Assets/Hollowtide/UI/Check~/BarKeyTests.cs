@@ -12,6 +12,7 @@ namespace Hollowtide.UI.Check
     // The bar's keys against the table in docs/CONTRACT.md section 7a. The rows come from content, the
     // same place the bar gets them, and the keys are read from the contract itself, so a change to either
     // one that the bar does not follow fails here. Yassine, 5 Nov: L did nothing from hero mode.
+    [Collection("bar groups")]   // shares BarGroups' order with BarPlanTests: one at a time
     public class BarKeyTests
     {
         static BarKeyTests() => BarPlanContentTests.Apply();   // the letters, group order and best first groups are content's (17 Nov)

@@ -4,6 +4,9 @@ using Xunit;
 
 namespace Hollowtide.UI.Check
 {
+    // One at a time with BarKeyTests (19 Nov, a check failed one run in five): both use BarGroups' shared order, which this class
+    // loads while the other reads it when xunit runs the two classes side by side.
+    [Collection("bar groups")]
     public class BarPlanTests
     {
         static List<BarGroup> Groups() => new List<BarGroup>

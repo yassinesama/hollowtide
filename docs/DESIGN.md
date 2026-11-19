@@ -1490,3 +1490,5 @@ The camera moves only when he moves it or asks. Hero portrait top left: click se
 - 2026-11-19 (morning, playing) Since the hero has to go out to kill the catapults: not too many of them, and a catapult dies in 2 hits of his axe.
 - 2026-11-19 (morning, playing) The thrown runner must fly a clean parabola; the trajectory looks a little weird today.
 - 2026-11-19 (morning, playing) The catapults attack from so far that the night goes stale: they never reach the towers and, even if they destroy everything in range, they cannot win. Something must end that.
+- 2026-11-19 (morning, playing) Arrow production should be x3.
+- 2026-11-19 (morning, playing) Arrow production x3 is per combiner.

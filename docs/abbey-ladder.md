@@ -87,3 +87,25 @@ Design's call: the trims against his bare night 6 base were eating the design (n
 | 12 | 100% | 17 towers, 2 iron | 17 of 32 | 13 of 17 | 500 |
 
 Nights 1 to 6 stay as above (his own saves).
+
+
+## 19 Nov morning: archers weaker, one dragon, blood moon on night 9
+
+His calls, through design: the bone archer has less life and a shorter reach so more of his towers reach it; night 2 lighter for a newcomer; no ember drake, the bone dragon is the only dragon (first on night 4, weaker); the blood moon comes once, on the last night of winter.
+
+- Bone archer: life 70 (was 100), reach 12.5 (was 13). Reach searched at 13, 12.5 and 12.25 with life 70: 12.5 is the lowest where archers in the open still shoot on every night (night 4: 3 of them, night 9: 14) and archers under a dome still cost towers. At 12.25 night 4's archers were nearly harmless (2 shots in the open, 13 of 23 died before shooting, no tower lost).
+- Night 2 at 3.0 (was 3.55), judged on a beginner base (his night 1 base: 5 towers, a short wooden wall).
+- Night 4: the bone dragon at a quarter of its life (4800 x 0.25 = 1200, near the old drake's 1000), counts at 93.5% (trimmed when the dragon got bigger). The ember drake is out of the abbey and out of the boss pool past night 12; its row stays, unused.
+- Moons: full on nights 4, 8 and 12; blood on night 9 only (3 nights a season: winter is nights 7 to 9). Night 9 is 300 runners with domes, rams, catapults, exploders, kites and the necromancer.
+
+| Night | Base | Walls lost | Towers lost | Fire lowest | Archers |
+|---|---|---|---|---|---|
+| 1 | beginner (n1) | 0 of 16 | 0 of 5 | 500 | none |
+| 2 | beginner (n1) | 0 of 16 | 1 of 5 | 500 | 16 shot, 14 died before shooting |
+| 3 | beginner (n1) | 0 of 16 | 0 of 5 | 500 | 3 shot |
+| 4 | his n4 | 17 of 25 | 1 of 9 | 500 | open 3, under a dome 12 |
+| 6 | his n6 | 16 of 32 | 7 of 11 | 500 | open 8, under a dome 15 |
+| 7 | extended n7 | 16 of 32 | 6 of 12 | 500 | open 3, under a dome 8 |
+| 9 (blood moon) | extended n9 | 16 of 32 | 8 of 14 | 500 | open 14, under a dome 24 |
+
+Before these changes night 2 put out a beginner's fire (archers 100 life, reach 13, counts 3.55).

@@ -783,7 +783,12 @@ def read_design(path, rift_ids):
                     continue
                 g = row.get("groups", ABBEY_GROUPS.get(e, ABBEY_GROUPS["_"])[min(n, 4)])
                 apart = row.get("secondsApart", ABBEY_APART.get(e, ABBEY_APART["_"])[min(n, 4)])
-                by_rift[r].append({"enemy": e, "count": c, "groups": max(1, min(g, c)), "secondsApart": apart})
+                out = {"enemy": e, "count": c, "groups": max(1, min(g, c)), "secondsApart": apart}
+                # 19 Nov (sim rules 52, a wave is a composed attack): a row may come later and may keep under a dome.
+                for k in ("delaySeconds", "follows"):
+                    if k in row:
+                        out[k] = row[k]
+                by_rift[r].append(out)
         night = {"night": n, "byRift": by_rift}
         # 17 Nov (Yassine: "waves of monsters don't stop coming from the rift, during the day and the night"): the day before
         # this night has its own small rows; the sim spreads each row's groups evenly over the day, in the day form.

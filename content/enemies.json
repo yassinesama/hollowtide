@@ -101,9 +101,9 @@
     "resist": {}, "immune": [], "weakTo": {"fire": 1.5, "pierce": 1.5}
   },
   "bone_archer": {
-    "displayName": "Bone archer", "what": "Stays back and shoots your towers and workshops over your walls.", "special": "Now and then it fires a burning arrow; catapult rocks hit it twice as hard, and stone walls barely feel its arrows.", "plural": "bone archers",
+    "displayName": "Bone archer", "what": "Stays back and shoots your towers and workshops over your walls, the ballista first.", "special": "Now and then it fires a burning arrow; catapult rocks hit it twice as hard, and stone walls barely feel its arrows.", "plural": "bone archers",
     "behaviour": "walker", "ring": 1, "hp": 80, "speed": 3, "size": 0.8, "damage": 4, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
-    "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner", "range": 10, "shootsOverWalls": true, "fireArrowEverySeconds": 5, "fireArrowDamage": 15, "wallDamageScale": 0.25,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner", "prefers": ["ballista_mast"], "range": 10, "shootsOverWalls": true, "fireArrowEverySeconds": 5, "fireArrowDamage": 15, "wallDamageScale": 0.25,
     "resist": {}, "immune": [], "weakTo": {"rock": 2.0, "physical": 1.5}
   },
   "shield_husk": {
@@ -113,5 +113,12 @@
     "shield": {"arcDegrees": 180, "blocks": ["physical", "pierce"], "frontTakes": 0.25, "backTakes": 1.5}, "shieldBurns": true,
     "domeRadiusTiles": 2.5, "domeCapacity": 8, "domeGatherTiles": 6,
     "resist": {}, "immune": [], "weakTo": {"fire": 1.5, "lightning": 1.5}
+  },
+  "ram_carrier": {
+    "displayName": "Ram carrier", "what": "Two brutes behind a shield carry a log ram straight at your walls and gates.", "special": "Its ram breaks stone and ironbound walls three times as fast; its shield stops most arrows from the front. Kill it before it reaches the wall: ballistas, catapults, and stakes while it winds up.", "plural": "ram carriers",
+    "behaviour": "breaker", "ring": 2, "wallDamageScale": 1.5, "wallKindScale": {"stone": 3, "reinforced": 3}, "hp": 400, "speed": 1.3, "size": 2.6, "range": 0.4, "noStagger": true, "damage": 30, "attacksPerSecond": 0.4, "windupSeconds": 1.2,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
+    "shield": {"arcDegrees": 180, "blocks": ["physical", "pierce"], "frontTakes": 0.25, "backTakes": 1.5}, "shieldBurns": true,
+    "resist": {}, "immune": [], "weakTo": {"fire": 1.5, "lightning": 1.5, "rock": 1.5}
   }
 }

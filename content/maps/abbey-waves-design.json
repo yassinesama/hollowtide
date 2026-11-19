@@ -76,12 +76,12 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 50,
+     "count": 36,
      "groups": 4
     },
     {
      "enemy": "bat",
-     "count": 8,
+     "count": 4,
      "groups": 2
     }
    ],
@@ -90,12 +90,12 @@
     "rift_b": [
      {
       "enemy": "runner",
-      "count": 10,
+      "count": 8,
       "groups": 3
      },
      {
       "enemy": "bat",
-      "count": 3,
+      "count": 2,
       "groups": 2
      }
     ]
@@ -108,18 +108,19 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 140,
+     "count": 63,
      "groups": 4
     },
     {
      "enemy": "bat",
-     "count": 18,
+     "count": 4,
      "groups": 2
     },
     {
      "enemy": "bone_archer",
-     "count": 10,
-     "groups": 2
+     "count": 16,
+     "groups": 2,
+     "delaySeconds": 20
     }
    ],
    "day": {
@@ -127,12 +128,12 @@
     "rift_b": [
      {
       "enemy": "runner",
-      "count": 12,
+      "count": 10,
       "groups": 3
      },
      {
       "enemy": "bat",
-      "count": 4,
+      "count": 2,
       "groups": 2
      },
      {
@@ -150,23 +151,69 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 150,
+     "count": 46,
      "groups": 4
     },
     {
      "enemy": "bat",
-     "count": 18,
+     "count": 4,
      "groups": 2
     },
     {
      "enemy": "bone_archer",
-     "count": 12,
-     "groups": 2
+     "count": 6,
+     "groups": 2,
+     "delaySeconds": 10
     },
     {
      "enemy": "bone_hound",
-     "count": 3,
+     "count": 2,
      "hpScale": 0.3
+    }
+   ],
+   "day": {
+    "rift_a": [],
+    "rift_b": [
+     {
+      "enemy": "runner",
+      "count": 12,
+      "groups": 3
+     },
+     {
+      "enemy": "bat",
+      "count": 3,
+      "groups": 2
+     },
+     {
+      "enemy": "bone_archer",
+      "count": 2,
+      "groups": 2
+     }
+    ]
+   }
+  },
+  {
+   "night": 4,
+   "fire": 2,
+   "rift_a": [],
+   "rift_b": [
+    {
+     "enemy": "runner",
+     "count": 30,
+     "groups": 4
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 9,
+     "groups": 2,
+     "delaySeconds": 15
+    },
+    {
+     "enemy": "bone_archer",
+     "count": 52,
+     "groups": 2,
+     "delaySeconds": 20,
+     "follows": "shield_husk"
     }
    ],
    "day": {
@@ -180,58 +227,6 @@
      {
       "enemy": "bat",
       "count": 4,
-      "groups": 2
-     },
-     {
-      "enemy": "bone_archer",
-      "count": 3,
-      "groups": 2
-     }
-    ]
-   }
-  },
-  {
-   "night": 4,
-   "fire": 2,
-   "rift_a": [],
-   "rift_b": [
-    {
-     "enemy": "runner",
-     "count": 150,
-     "groups": 4
-    },
-    {
-     "enemy": "bat",
-     "count": 18,
-     "groups": 2
-    },
-    {
-     "enemy": "bone_archer",
-     "count": 12,
-     "groups": 2
-    },
-    {
-     "enemy": "husk",
-     "count": 2,
-     "groups": 2
-    },
-    {
-     "enemy": "shield_husk",
-     "count": 3,
-     "groups": 2
-    }
-   ],
-   "day": {
-    "rift_a": [],
-    "rift_b": [
-     {
-      "enemy": "runner",
-      "count": 16,
-      "groups": 3
-     },
-     {
-      "enemy": "bat",
-      "count": 6,
       "groups": 2
      },
      {
@@ -254,33 +249,30 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 220,
+     "count": 172,
      "groups": 4
     },
     {
      "enemy": "bat",
-     "count": 26,
+     "count": 6,
      "groups": 2
     },
     {
      "enemy": "bone_archer",
-     "count": 18,
-     "groups": 2
-    },
-    {
-     "enemy": "husk",
-     "count": 2,
-     "groups": 2
+     "count": 17,
+     "groups": 2,
+     "delaySeconds": 10
     },
     {
      "enemy": "shield_husk",
-     "count": 5,
-     "groups": 2
+     "count": 3,
+     "groups": 2,
+     "delaySeconds": 10
     },
     {
      "enemy": "rift_ox",
      "count": 1,
-     "hpScale": 1.5
+     "hpScale": 2.5
     }
    ],
    "day": {
@@ -288,12 +280,12 @@
     "rift_b": [
      {
       "enemy": "runner",
-      "count": 20,
+      "count": 18,
       "groups": 3
      },
      {
       "enemy": "bat",
-      "count": 6,
+      "count": 5,
       "groups": 2
      },
      {
@@ -474,8 +466,8 @@
      "groups": 2
     },
     {
-     "enemy": "ice_elemental",
-     "count": 14,
+     "enemy": "ram_carrier",
+     "count": 7,
      "groups": 2
     }
    ],
@@ -498,9 +490,9 @@
       "groups": 2
      },
      {
-      "enemy": "ice_elemental",
-      "count": 2,
-      "groups": 2
+      "enemy": "ram_carrier",
+      "count": 1,
+      "groups": 1
      }
     ]
    }
@@ -541,13 +533,13 @@
      "groups": 2
     },
     {
-     "enemy": "ice_elemental",
-     "count": 16,
+     "enemy": "ram_carrier",
+     "count": 8,
      "groups": 2
     },
     {
-     "enemy": "carrion_kite",
-     "count": 20,
+     "enemy": "ice_elemental",
+     "count": 16,
      "groups": 2
     }
    ],
@@ -570,7 +562,7 @@
       "groups": 2
      },
      {
-      "enemy": "carrion_kite",
+      "enemy": "ice_elemental",
       "count": 2,
       "groups": 2
      }
@@ -605,6 +597,11 @@
     {
      "enemy": "shield_husk",
      "count": 18,
+     "groups": 2
+    },
+    {
+     "enemy": "ram_carrier",
+     "count": 9,
      "groups": 2
     },
     {
@@ -685,6 +682,11 @@
      "groups": 2
     },
     {
+     "enemy": "ram_carrier",
+     "count": 8,
+     "groups": 2
+    },
+    {
      "enemy": "fire_elemental",
      "count": 12,
      "groups": 2
@@ -754,6 +756,11 @@
     {
      "enemy": "shield_husk",
      "count": 18,
+     "groups": 2
+    },
+    {
+     "enemy": "ram_carrier",
+     "count": 9,
      "groups": 2
     },
     {

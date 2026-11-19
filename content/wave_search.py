@@ -1,9 +1,10 @@
 """Wave search (19 Nov, Yassine via design: "a wave is a composed attack, not a count"). For one of his saved bases at dusk, headless with
 nobody at the controls, find the SMALLEST attack of each shape that breaks it: the fire is hurt, or at least BREAK_TOWERS of his towers are
-wrecked. The shipped wave is then set a little under the cheapest one, since the hero coming in to help is what the player adds.
+wrecked. The shipped wave is then set a little under it (about 80%), since the hero coming in to help is what the player adds.
 
-A shape is an ordered list of groups: (enemy, share, delay seconds after the night starts). The search scales every share by one number
-and bisects on it. Cost of an attack = the summed hit points of its monsters, so a shape is compared with another by what it spends.
+A shape is an ordered list of groups: (enemy, share, delay seconds after the wave starts[, extra]). extra is a dict of row fields such as
+{"follows": "shield_husk"} (sim rules 52: keep inside that kind's dome), or for a boss {"hpScale": 1.5}. The search scales every share by
+one number and bisects on it (a boss count too, never below 1). Cost of an attack = the summed hit points of its monsters.
 The night is played with the headless tool's try-night (sim SetNightWave on the loaded state); a save from an older content is loaded
 with the content it was saved on (docs/playtest/replays/<run>-content, sim e88d8fc8).
 
@@ -19,16 +20,19 @@ CONTENT = os.environ.get("CONTENT", HERE)
 TOOL = os.environ.get("TOOL", "")
 BREAK_TOWERS = 0.3          # a share of his towers wrecked counts as broken, as does any hurt to the fire
 LOW, HIGH, STEPS = 0.25, 16.0, 6
+DOME = {"follows": "shield_husk"}
 
-# Shapes: groups of (enemy, share at size 1, delay in seconds). Delay is how long after the night starts the group comes; the sim's wave rows
-# do not order groups yet, so a delay is read as that row's secondsApart until the format carries a real one (asked of sim).
 SHAPES = {
     "runner swarm": [("runner", 100, 0)],
+    "runners and bats": [("runner", 90, 0), ("bat", 10, 0)],
     "runners then archers": [("runner", 80, 0), ("bone_archer", 20, 20)],
-    "dome over archers": [("shield_husk", 4, 0), ("bone_archer", 24, 0)],
-    "runners first then dome and archers": [("runner", 60, 0), ("shield_husk", 3, 15), ("bone_archer", 18, 15)],
+    "hound pack in a crowd": [("runner", 80, 0), ("bone_archer", 10, 10), ("bone_hound", 3, 5, {"hpScale": 0.3})],
+    "dome over archers": [("shield_husk", 4, 0), ("bone_archer", 24, 5, DOME)],
+    "runners first then dome and archers": [("runner", 60, 0), ("shield_husk", 3, 15), ("bone_archer", 18, 20, DOME)],
+    "ox behind runners": [("runner", 100, 0), ("bone_archer", 10, 10), ("rift_ox", 1, 20, {"hpScale": 1.5})],
     "fire elementals in a crowd": [("runner", 60, 0), ("fire_elemental", 10, 10)],
-    "dome over husks": [("shield_husk", 3, 0), ("husk", 6, 0), ("runner", 40, 0)],
+    "dome over husks": [("shield_husk", 3, 0), ("husk", 6, 5, DOME), ("runner", 40, 0)],
+    "rams under domes": [("runner", 60, 0), ("shield_husk", 3, 10), ("ram_carrier", 3, 15, DOME), ("bone_archer", 12, 15, DOME)],
 }
 
 
@@ -37,21 +41,36 @@ def enemies():
         return json.load(f)
 
 
-def wave(shape, k):
-    rows = []
-    for e, share, delay in shape:
+def wave(shape, k, hp):
+    rows, bosses = [], []
+    for g in shape:
+        e, share, delay = g[:3]
+        extra = g[3] if len(g) > 3 else {}
         c = max(1, round(share * k))
-        rows.append({"enemy": e, "count": c, "groups": min(c, 2), "secondsApart": max(1, delay)})
-    return {"night": 0, "byRift": {"rift_a": [], "rift_b": rows}}
+        if hp[e].get("boss"):
+            bosses += [{"enemy": e, "rift": "rift_b", "hpScale": extra.get("hpScale", 1.0)}] * c
+            continue
+        row = {"enemy": e, "count": c, "groups": min(c, 2), "secondsApart": 10, "delaySeconds": delay}
+        row.update(extra)
+        rows.append(row)
+    w = {"night": 0, "byRift": {"rift_a": [], "rift_b": rows}}
+    if bosses:
+        w["bosses"] = bosses
+    return w
 
 
 def cost(w, hp):
-    return sum(r["count"] * hp[r["enemy"]]["hp"] for r in w["byRift"]["rift_b"])
+    return int(sum(r["count"] * hp[r["enemy"]]["hp"] for r in w["byRift"]["rift_b"]) + sum(hp[b["enemy"]]["hp"] * b["hpScale"] for b in w.get("bosses", [])))
+
+
+def describe(w):
+    return ", ".join(f"{r['enemy']} {r['count']}" for r in w["byRift"]["rift_b"]) + "".join(f", {b['enemy']} x{b['hpScale']}" for b in w.get("bosses", []))
 
 
 def play(state, w, tag):
-    os.makedirs(os.path.join(HERE, "..", "unity", "build", "wave_search"), exist_ok=True)
-    wf = os.path.join(HERE, "..", "unity", "build", "wave_search", tag + ".json")
+    folder = os.path.join(HERE, "..", "unity", "build", "wave_search")
+    os.makedirs(folder, exist_ok=True)
+    wf = os.path.join(folder, tag + ".json")
     json.dump(w, open(wf, "w"))
     out = subprocess.run([TOOL, "try-night", state, wf, "--content", CONTENT], capture_output=True, text=True,
                          env={"DOTNET_ROOT": os.path.expanduser("~/.dotnet"), "PATH": "/usr/bin:/bin"}).stdout
@@ -67,9 +86,9 @@ def play(state, w, tag):
     return broke, why
 
 
-def search(state, name, shape, hp):
+def search(state, shape, hp):
     lo, hi = LOW, HIGH
-    broke, why = play(state, wave(shape, hi), "probe")
+    broke, why = play(state, wave(shape, hi, hp), "probe")
     if broke is None:
         return None, why, None
     if not broke:
@@ -77,12 +96,12 @@ def search(state, name, shape, hp):
     best = (hi, why)
     for _ in range(STEPS):
         mid = (lo + hi) / 2
-        broke, why = play(state, wave(shape, mid), "probe")
+        broke, why = play(state, wave(shape, mid, hp), "probe")
         if broke:
             hi, best = mid, (mid, why)
         else:
             lo = mid
-    w = wave(shape, best[0])
+    w = wave(shape, best[0], hp)
     return w, best[1], cost(w, hp)
 
 
@@ -92,13 +111,13 @@ def main():
     hp = enemies()
     results = []
     for n in names:
-        w, why, c = search(state, n, SHAPES[n], hp)
+        w, why, c = search(state, SHAPES[n], hp)
         if w is None:
             print(f"{n}: {why}", flush=True)
             continue
-        rows = ", ".join(f"{r['enemy']} {r['count']}" for r in w["byRift"]["rift_b"])
-        print(f"{n}: breaks at {rows}; cost {c} hp; {why}", flush=True)
-        results.append((c, n, rows))
+        ship = wave(SHAPES[n], 0.8 * (cost(w, hp) / max(1, cost(wave(SHAPES[n], 1, hp), hp))), hp)
+        print(f"{n}: breaks at {describe(w)}; cost {c} hp; {why}; ship at 80%: {describe(ship)}", flush=True)
+        results.append((c, n, describe(w)))
     if results:
         c, n, rows = min(results)
         print(f"cheapest: {n} ({rows}), {c} hp")

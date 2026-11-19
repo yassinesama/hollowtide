@@ -10,10 +10,10 @@
   "abbey": 6
  },
  "husk": {
-  "abbey": 4
+  "abbey": 6
  },
  "ice_elemental": {
-  "abbey": 8
+  "abbey": 9
  },
  "golem": {
   "valley": 7
@@ -47,7 +47,7 @@
  },
  "carrion_kite": {
   "valley": 1,
-  "abbey": 9
+  "abbey": 10
  },
  "mire_eel": {
   "valley": 1
@@ -62,6 +62,9 @@
  "shield_husk": {
   "valley": 5,
   "abbey": 4
+ },
+ "ram_carrier": {
+  "abbey": 8
  },
  "_notes": {
   "mire_eel": {

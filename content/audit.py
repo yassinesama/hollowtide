@@ -377,6 +377,8 @@ DECIDED_STEPS = {
     ("abbey.json", 5): "18 Nov ladder (Yassine: barely survive): the stronger ox night, tuned against his own base after he held old night 5 easily (10 towers, state 21019)",
     ("abbey.json", 8): "18 Nov ladder: carrion kites and the rift mother as a mini boss after the ox and dragon night, tuned against his 10 tower base",
     ("abbey.json", 3): "Yassine's own wave page save of 17 Nov 14:54: night 3 opens the stone chapter with the archers (30 a rift)",
+    ("abbey.json", 4): "19 Nov wave search: the first domes over archers, sized at 80% of what breaks his own night 4 base (11 shield husks over 65 archers)",
+    ("abbey.json", 6): "19 Nov: night 5 is one heavy ox behind runners (few monsters, much hp); night 6 goes back to a crowd with fire elementals",
     ("valley.json", 3): "nights 3 and 4 as written 11 Nov (HOLD_EARLY, one new threat a night), kept 12 Nov",
     ("mountain-hold.json", 3): "nights 3 and 4 as written 11 Nov (HOLD_EARLY, one new threat a night), kept 12 Nov",
 }

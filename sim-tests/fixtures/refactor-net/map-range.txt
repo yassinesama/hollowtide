@@ -1,19 +1,19 @@
-loaded, map hash 3406231003261101140
-start hash 10123273994600403381
-after 200 ticks hash 2497630586790643740
-event AdviceFired 17
-event BoltRest 8
+loaded, map hash 15126484112737028486
+start hash 4323772058265102869
+after 200 ticks hash 6516154359926307385
+event AdviceFired 19
+event BoltRest 12
 event BossArrived 21
-event Died 72
+event Died 88
 event DomeUp 33
 event EnemyLeft 2
-event EnemySpawned 351
-event Hit 339
-event Pierced 11
-event ProjectileLanded 277
-event Resisted 25
+event EnemySpawned 411
+event Hit 396
+event Pierced 16
+event ProjectileLanded 327
+event Resisted 27
 event Sheltered 27
-event ShotAimed 292
-event ShotFired 292
-event ShotLanding 28
+event ShotAimed 344
+event ShotFired 344
+event ShotLanding 31
 event Unsheltered 2

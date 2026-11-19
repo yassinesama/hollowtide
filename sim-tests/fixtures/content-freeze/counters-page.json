@@ -206,6 +206,28 @@
   "needsSim": [],
   "measuredFights": {}
  },
+ "bone_drakeling": {
+  "best": [
+   "ballista_mast+iron_arrow",
+   "unit:archer",
+   "hero:bow"
+  ],
+  "worst": [
+   "catapult+stone",
+   "volley_tower+wood",
+   "volley_tower+stone_arrow",
+   "volley_tower+arrow_bundle",
+   "volley_tower+iron_arrow",
+   "unit:knight",
+   "unit:pyromancer",
+   "hero:sword"
+  ],
+  "measured": false,
+  "computed": true,
+  "how": "Ballista mast with iron arrow: 247.5 a hit against 90 hp, 1 hit, 1.1 s each, 0.17 ammo a kill | Archer: 12 a hit against 90 hp, 8 hits, 7.5 s each | Hero's bow: 20 a hit against 90 hp, 5 hits, 2.8 s each",
+  "needsSim": [],
+  "measuredFights": {}
+ },
  "carrion_kite": {
   "best": [
    "ballista_mast+iron_arrow",
@@ -322,6 +344,19 @@
   "measured": false,
   "computed": true,
   "how": "Ballista mast with iron arrow: 495 a hit against 400 hp, 1 hit, 2.4 s each, 0.17 ammo a kill | Knight: 22.5 a hit against 400 hp, 18 hits, 22.2 s each | Hero's sword: 38 a hit against 400 hp, 11 hits, 8.8 s each",
+  "needsSim": [],
+  "measuredFights": {}
+ },
+ "bone_clogger": {
+  "best": [
+   "arrow_tower+iron_arrow",
+   "unit:pyromancer",
+   "hero:sword"
+  ],
+  "worst": [],
+  "measured": false,
+  "computed": true,
+  "how": "Arrow tower with iron arrow: 44 a hit against 140 hp, 4 hits, 2.1 s each, 1.33 ammo a kill | Pyromancer: 9 a hit against 140 hp, 16 hits, 10.4 s each | Hero's sword: 38 a hit against 140 hp, 4 hits, 3.1 s each",
   "needsSim": [],
   "measuredFights": {}
  },

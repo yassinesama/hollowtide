@@ -1,4 +1,4 @@
-.count = 15
+.count = 16
 [0] = "wood"
 [1] = "stone"
 [2] = "iron_ore"
@@ -9,8 +9,9 @@
 [7] = "plank"
 [8] = "block"
 [9] = "arrow"
-[10] = "stone_arrow"
-[11] = "iron_arrow"
-[12] = "stick"
-[13] = "stone_point"
-[14] = "arrow_bundle"
+[10] = "skull"
+[11] = "stone_arrow"
+[12] = "iron_arrow"
+[13] = "stick"
+[14] = "stone_point"
+[15] = "arrow_bundle"

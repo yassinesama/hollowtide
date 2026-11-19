@@ -9,12 +9,14 @@ enemy bone_dragon: typed
 enemy ember_drake: typed
 enemy skull_colossus: typed
 enemy necromancer: typed
+enemy bone_drakeling: typed
 enemy carrion_kite: typed
 enemy mire_eel: typed
 enemy drowned: typed
 enemy bone_archer: typed
 enemy shield_husk: typed
 enemy ram_carrier: typed
+enemy bone_clogger: typed
 enemy exploder: typed
 enemy skeleton_catapult: typed
 building arrow_tower: typed
@@ -57,6 +59,7 @@ item iron: typed
 item plank: typed
 item block: typed
 item arrow: typed
+item skull: typed
 item stone_arrow: typed
 item iron_arrow: typed
 item stick: typed

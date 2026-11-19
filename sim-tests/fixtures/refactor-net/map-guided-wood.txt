@@ -1,6 +1,6 @@
 loaded, map hash 9303255911095456154
-start hash 14953120875747869623
-after 200 ticks hash 13465249971967098079
+start hash 5492862949600040119
+after 200 ticks hash 9781536616098527231
 event ItemArrived 2
 event ItemOut 10
 event ItemProduced 10

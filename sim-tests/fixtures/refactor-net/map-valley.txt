@@ -1,5 +1,5 @@
 loaded, map hash 1896367260859173301
-start hash 9525203024412902252
-after 200 ticks hash 14690744844466058699
+start hash 5531689962801853932
+after 200 ticks hash 14251161716101169083
 event AdviceFired 3
 event EnemySpawned 8

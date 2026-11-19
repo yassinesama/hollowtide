@@ -1448,3 +1448,6 @@ The camera moves only when he moves it or asks. Hero portrait top left: click se
 - 2026-11-19 (night) The exploder comes well before night 10, that was too late. Waves may now introduce up to 2 new kinds per day or night.
 - 2026-11-19 (night) Wave order: the dragon comes before the ox, because the dragon is the threat to wood, and wood comes first.
 - 2026-11-19 (night) Fire elementals and ice elementals are out of the waves for now.
+- 2026-11-19 (night) Exploder blast: the camera trembles and there is a big boom. He will pick the boom from candidates.
+- 2026-11-19 (night) Ironbound wall: another 25 percent taller than the first raised version.
+- 2026-11-19 (night) Gates are no longer placed from the build bar. He clicks a wall, and on its card chooses to turn that part into a gate; the gate is created starting from that point, at the wall level it is made from. Like Age of Mythology: a gate is something a wall becomes, not something you place.

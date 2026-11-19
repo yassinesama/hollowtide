@@ -204,11 +204,12 @@ def plank_post():
 ST_W = 0.62
 ST_BODY = 1.05
 # The Ironbound wall is the one wall runners can never climb (Yassine, 19 Nov: "make those walls look a little taller than
-# the others so it is clear"). So it stands about 30 % taller than the stone wall (merlon tops 1.88 m against 1.43 m), its
+# the others so it is clear", then "make it even more taller, like 25% more"). So it stands about 65 % taller than the stone
+# wall (merlon tops 2.35 m against 1.43 m), built of more courses of the same size of block rather than stretched ones, its
 # cap juts out over both faces on an iron lip, and a row of iron spikes leans out from that lip. Same for its post and gate.
-IB_BODY = 1.45
-IB_POST = 2.0
-IB_PIER = 2.2
+IB_BODY = 1.92
+IB_POST = 2.5
+IB_PIER = 2.75
 
 
 def courses(s, y0, y1, n, wide, skip=None, z0=-H, z1=H):
@@ -261,6 +262,9 @@ def iron_dress(s, state, body=IB_BODY):
     loose, hanging by a corner, on one face."""
     pm = body * 0.5
     for sx in (-1.0, 1.0):
+        if body > 1.6:                                                              # a tall face: a band across the middle too
+            s.box((sx * (ST_W / 2 + 0.012), pm + 0.45, 0.0), (0.035, 0.12, 1.0), "iron_dark", chamfer=0.008)
+            rivets(s, sx * (ST_W / 2 + 0.012), (pm + 0.45,), (-0.42, -0.14, 0.14, 0.42), sx)
         f = sx * (ST_W / 2 + 0.012)
         for yc, hh in ((0.16, 0.24), (body - 0.2, 0.2)):                            # base band, band under the cap
             s.box((f, yc, 0.0), (0.035, hh, 1.0), "iron_dark", chamfer=0.008)
@@ -276,9 +280,9 @@ def iron_dress(s, state, body=IB_BODY):
 
 def stone_wall(state, prefix="wall_stone", iron=False):
     s = Shape(prefix + "_" + state)
-    body, n = (IB_BODY, 5) if iron else (ST_BODY, 4)
+    body, n = (IB_BODY, 7) if iron else (ST_BODY, 4)
     if state == "ruin":
-        courses(s, 0.0, 0.42 if iron else 0.3, 2 if iron else 1, ST_W)
+        courses(s, 0.0, 0.55 if iron else 0.3, 2 if iron else 1, ST_W)
         for k, (x, z) in enumerate(((0.35, -0.3), (-0.38, 0.1), (0.3, 0.35))):
             s.box((x, 0.09, z), (0.3, 0.18, 0.22), "cut_stone", chamfer=0.03, turn=0.5 * k)
         lump(s, (0.0, 0.32, 0.1), 0.18, "cut_stone_dark", 3)
@@ -287,7 +291,8 @@ def stone_wall(state, prefix="wall_stone", iron=False):
             s.box((-0.45, 0.03, -0.25), (0.08, 0.04, 0.3), "iron_dark", chamfer=0.005, turn=0.7)
         return s
     if state == "broken":
-        courses(s, 0.0, body * 0.6, 3, ST_W, skip=lambda i, j: i == 2 and j == 0)
+        nb = 4 if iron else 3
+        courses(s, 0.0, body * 0.6, nb, ST_W, skip=lambda i, j: i == nb - 1 and j == 0)
         for k, (x, z) in enumerate(((0.42, -0.2), (0.4, 0.25), (-0.44, 0.0))):
             s.box((x, 0.1, z), (0.3, 0.2, 0.24), "cut_stone", chamfer=0.03, turn=0.6 * k)
         lump(s, (0.3, 0.1, 0.4), 0.14, "cut_stone_dark", 5)
@@ -338,7 +343,7 @@ def plated_pier(s, half, y0, y1, z=0.0):
 
 def stone_post(prefix="wall_stone", iron=False):
     s = Shape(prefix + "_post")
-    body, n = (IB_POST, 7) if iron else (1.5, 5)
+    body, n = (IB_POST, 9) if iron else (1.5, 5)
     courses(s, 0.0, body, n, 0.86, z0=-0.43, z1=0.43)
     s.box((0.0, body + 0.06, 0.0), (0.98, 0.12, 0.98), "cut_stone_dark", chamfer=0.025)
     for cx, cz in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
@@ -364,7 +369,7 @@ def door(name, kind, hinge_z, sign, hurt=False):
     d = Shape(name)
     w = HINGE - 0.02
     zc = sign * w / 2
-    hi = 1.85 if kind == "reinforced" else 1.3       # the Ironbound gate is taller, its leaves fill the higher arch
+    hi = 2.4 if kind == "reinforced" else 1.3       # the Ironbound gate is taller, its leaves fill the higher arch
     if kind == "wood":
         n = 4
         for k in range(n):
@@ -383,7 +388,7 @@ def door(name, kind, hinge_z, sign, hurt=False):
             d.box((sx * 0.047, 0.06 + hi / 2, sign * k * w / 4), (0.005, hi - 0.04, 0.012), "peg", chamfer=0.0)
     if kind == "reinforced":                       # plated in iron: two plates a face with a rivet grid and a boss
         for sx in (-1, 1):
-            for yc in (0.4, 1.0, 1.6):
+            for yc in (0.4, 1.0, 1.6, 2.2):
                 d.box((sx * 0.055, yc, zc), (0.02, 0.5, w - 0.08), "iron_dark", chamfer=0.006)
                 for k in range(4):
                     for yy in (yc - 0.18, yc + 0.18):
@@ -445,7 +450,7 @@ def gate_frame(name, kind, hurt=False):
                 frame.box((sx * 0.152, 1.76, -0.4), (0.006, 0.03, 0.5), "coal", chamfer=0.0)        # a split in the beam
     else:
         iron = kind == "reinforced"
-        ph, n = (IB_PIER, 8) if iron else (1.7, 6)
+        ph, n = (IB_PIER, 10) if iron else (1.7, 6)
         ly = ph - 0.08                                                                              # the lintel's middle
         for z in (-1.5 + 0.3, 1.5 - 0.3):                                                           # the piers
             courses(frame, 0.0, ph, n, 0.8, z0=z - 0.3, z1=z + 0.3,

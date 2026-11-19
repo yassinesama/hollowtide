@@ -42,8 +42,44 @@ namespace Hollowtide.World
             return clogKind >= 0;
         }
 
+        // Rules 86 (sim 724c74d6): JunkThrown (83, Id the thrower, Pos where it lands on a belt) is a skull arcing from the thrower's
+        // hand to the belt, 0.6 s; JunkDropped (84, Id the belt piece, Pos) a skull falling off an open belt end, 0.4 s. The skull then
+        // rides the belt as the item "skull" (item_skull), drawn by the belts.
+        sealed class Junk { public Transform T; public Vector3 From, To; public float At, Len, Arc; }
+        readonly List<Junk> junk = new List<Junk>();
+        public static int JunkThrownSeen, JunkDroppedSeen;
+        void JunkFly(Vector3 from, Vector3 to, float len, float arc)
+        {
+            if (junk.Count > 64) return;
+            var go = Oak.Has("skull_rock") ? Oak.Make(transform, "skull_rock") : null;
+            if (go == null) return;
+            go.transform.localScale *= 0.5f;
+            junk.Add(new Junk { T = go.transform, From = from, To = to, At = Time.time, Len = len, Arc = arc });
+        }
+        void ShowJunk()
+        {
+            for (int i = junk.Count - 1; i >= 0; i--)
+            {
+                var j = junk[i]; float k = (Time.time - j.At) / j.Len;
+                if (k >= 1f || j.T == null) { if (j.T != null) Destroy(j.T.gameObject); junk.RemoveAt(i); continue; }
+                j.T.position = Vector3.Lerp(j.From, j.To, k) + Vector3.up * j.Arc * 4f * k * (1f - k);
+                j.T.rotation = Quaternion.Euler(360f * k, 180f * k, 0f);
+            }
+        }
+
         void CloggerEvent(RenderSnapshot cur, WorldEvent e)
         {
+            if (e.Type == 83)
+            {
+                JunkThrownSeen++;
+                int s = SimIds.IsEnemy(e.Id) ? SimIds.Slot(e.Id) : -1;
+                var to = WorldKit.ToWorld(e.X, e.Y, 0.3f);
+                var from = s >= 0 && s < cur.Enemies.High ? WorldKit.ToWorld(cur.Enemies.X[s], cur.Enemies.Y[s], 1.6f) : to + Vector3.up * 3f;
+                JunkFly(from, to, 0.6f, 2f);
+                if (s >= 0 && clogs.TryGetValue(s, out var thrower)) { thrower.LobAt = Time.time; CloggerLobs++; }
+                return;
+            }
+            if (e.Type == 84) { JunkDroppedSeen++; var at = WorldKit.ToWorld(e.X, e.Y, 0.4f); JunkFly(at, WorldKit.ToWorld(e.X, e.Y, 0f) + Vector3.down * 0.1f, 0.4f, 0.3f); return; }
             if (!ClogReady() || !SimIds.IsEnemy(e.Id)) return;
             if (!clogs.TryGetValue(SimIds.Slot(e.Id), out var c)) return;
             if (e.Type == EventTypes.AttackWindup) { c.WindAt = Time.time; c.WindLen = Mathf.Max(0.3f, e.Other / 20f); c.LobAt = -1f; }
@@ -52,6 +88,7 @@ namespace Hollowtide.World
 
         void ShowCloggers(RenderSnapshot prev, RenderSnapshot cur, float alpha)
         {
+            ShowJunk();
             if (!ClogReady()) return;
             foreach (var c in clogs.Values) c.Seen = false;
             var en = cur.Enemies;

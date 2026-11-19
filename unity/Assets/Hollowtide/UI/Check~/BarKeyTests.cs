@@ -48,7 +48,8 @@ namespace Hollowtide.UI.Check
         // Display name to letter, from "Bar keys (...): Belt B, ... Take down X (...), Let go V (...). Group keys".
         // Let go is the hero's key, not a bar row, so it is kept apart.
         static Dictionary<string, string> AllKeys() => Pairs(Regex.Match(ContractLine, @"\): (.*?)\. Group keys").Groups[1].Value);
-        static Dictionary<string, string> Table() { var t = AllKeys(); t.Remove("Let go"); return t; }
+        // Gate leaves the bar (19 Nov: made from a wall's card, Make gate is L on the card); docs/CONTRACT.md still lists its G.
+        static Dictionary<string, string> Table() { var t = AllKeys(); t.Remove("Let go"); t.Remove("Gate"); return t; }
 
         // Every key that picks from the bar: the group numbers and every letter content gives a row, plus Take down and Repair.
         public static List<string> EveryBarKey()

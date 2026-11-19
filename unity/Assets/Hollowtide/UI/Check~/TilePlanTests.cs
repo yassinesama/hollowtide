@@ -121,32 +121,15 @@ namespace Hollowtide.UI.Check
             Assert.Equal(corner.y, two.y);
         }
 
-        // A gate drawn on its own is three tile edges along the line from its first corner (DESIGN.md
-        // "The grid is halved"), either way round.
-        [Theory]
-        [InlineData(-28f, -25f, -28f, -26f)]   // north to south, on a tile corner's x
-        [InlineData(-27f, -24f, -26f, -24f)]   // east to west, on a tile corner's y
-        public void A_gate_is_three_edges(float x0, float y0, float x1, float y1)
-        {
-            var sim = ForkGhostSimTests.Rich();
-            var r = sim.Check(new PlaceWall(new Vec2(x0, y0), new Vec2(x1, y1), "gate"));
-            Assert.True(r.Ok, r.ToString());
-            Assert.Equal(3, r.Plan.Count);
-        }
-
-        // What the gate ghost sends: three edges centred on the edge under the cursor, both ends on
-        // tile corners, laid as three pieces from end to end.
+        // A gate is made from a wall, never placed (19 Nov, Yassine, "like in Age of Mythology"; sim c1a1efcd): placing one is
+        // refused with the way to do it, and the bar never offers one.
         [Fact]
-        public void The_gate_ghost_sends_three_edges_centred_on_its_spot()
+        public void A_gate_is_not_placed_any_more()
         {
             var sim = ForkGhostSimTests.Rich();
-            var mid = new Vec2(-28f, -24.5f);   // the middle of a north to south edge
-            float half = 3 * GameContent.TileSize / 2f;
-            var r = sim.Check(new PlaceWall(new Vec2(mid.x, mid.y - half), new Vec2(mid.x, mid.y + half), "gate"));
-            Assert.True(r.Ok, r.ToString());
-            Assert.Equal(3, r.Plan.Count);
-            Assert.Equal(mid.y - half, Math.Min(r.Plan.Min(p => p.From.y), r.Plan.Min(p => p.To.y)));
-            Assert.Equal(mid.y + half, Math.Max(r.Plan.Max(p => p.From.y), r.Plan.Max(p => p.To.y)));
+            var r = sim.Check(new PlaceWall(new Vec2(-28f, -25f), new Vec2(-28f, -28f), "gate"));
+            Assert.False(r.Ok);
+            Assert.Equal("make_gate_instead", r.Reason);
         }
 
         static void OnTileCentre(float x, float y)

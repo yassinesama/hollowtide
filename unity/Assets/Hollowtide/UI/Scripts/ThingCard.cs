@@ -75,7 +75,6 @@ namespace Hollowtide.UI
         // The hero (19 Nov): a press of one of his buttons (bow, sword, call, letgo, recall), sent through HeroControls.
         public System.Action<string> OnHero;
         RectTransform heroBox;
-        Text heroHint;
         readonly (UiLook.Tile tile, Text words)[] carry = new (UiLook.Tile, Text)[2];
         readonly Dictionary<string, UiLook.Tile> heroTiles = new Dictionary<string, UiLook.Tile>();
         Text recallCount;
@@ -360,32 +359,46 @@ namespace Hollowtide.UI
             return y + ChipRowH;
         }
 
-        // The hero (19 Nov, the one card for everything): his health and ring, what he does or why he stopped, the two columns on his
-        // back as pictures with their counts, then his orders as picture tiles with their keys: bow and axe (the one in hand lit,
-        // Tab swaps), Call units (C), Let go (V), Recall (H, its countdown over it).
+        // The hero, compact (19 Nov, Yassine: "a little too big. Have the name 'hero' way smaller, no need to see what's on his back or
+        // at least not that size"): a small name, a thin health bar with his ring, one line of what he does or why he stopped, one thin
+        // line of what he carries only while he carries something, then his orders as small tiles with their keys: bow and axe (the
+        // one in hand lit, Tab swaps), Call (C), Let go (V), Recall (H, its countdown over it). About half the old card, and narrower.
+        const float HeroW = 250f, OrderS = 34f;
         public void ShowHero(UiHero h, string status, Color statusColor, string col0, string col1, float ringRadius)
         {
             Plain(h.id != 0 ? h.id : -1, "hero");
             note.gameObject.SetActive(false);
             if (heroBox == null) BuildHero();
+            Head(false);
             heroBox.gameObject.SetActive(true);
-            title.text = "HERO";
-            healthBack.SetActive(true);
-            SetHealth(h.hp, h.maxHp);
-            levelText.text = HeroBoostPlan.RingWord(ringRadius);
+            float hp = h.maxHp > 0 ? Mathf.Clamp01(h.hp / h.maxHp) : 0f;
+            heroHp.rectTransform.anchorMax = new Vector2(hp, 1);
+            int band = CardPlan.HealthBand(h.hp, h.maxHp);
+            heroHp.color = band == 0 ? UiLook.Bar : band == 1 ? UiKit.Flame : UiKit.Bad;
+            heroHpText.text = Mathf.CeilToInt(h.hp) + "/" + Mathf.CeilToInt(h.maxHp);
+            heroRing.text = HeroBoostPlan.RingWord(ringRadius);
             heroStatus.text = status ?? "";
             heroStatus.color = statusColor;
+            // What he carries: one thin line of small pictures with counts, nothing at all when empty.
+            bool carrying = false;
+            float cx = 0f;
             for (int c = 0; c < 2; c++)
             {
                 string item = h.ItemAt(c); int n = h.CountAt(c);
                 bool on = item != null && n > 0;
-                if (on) UiIcons.Apply(carry[c].tile.pic, UiIcons.Group.Items, item, catalog.ItemColor(item));
-                carry[c].tile.pic.enabled = on;
-                carry[c].tile.rect.gameObject.SetActive(on || c == 0);   // no empty second square
-                UiLook.Badge(carry[c].tile, on ? n.ToString() : "");
-                carry[c].words.text = on ? (c == 0 ? col0 : col1) : c == 0 ? "Nothing on his back" : "";
-                carry[c].words.color = on ? UiKit.Text : UiLook.Muted;
+                carry[c].tile.rect.gameObject.SetActive(on); carry[c].words.gameObject.SetActive(on);
+                if (!on) continue;
+                carrying = true;
+                UiIcons.Apply(carry[c].tile.pic, UiIcons.Group.Items, item, catalog.ItemColor(item));
+                carry[c].tile.rect.anchoredPosition = new Vector2(10 + cx, carry[c].tile.rect.anchoredPosition.y);
+                carry[c].words.text = n + "/" + h.stackMax;
+                carry[c].words.rectTransform.anchoredPosition = new Vector2(10 + cx + 22, carry[c].words.rectTransform.anchoredPosition.y);
+                cx += 22 + carry[c].words.preferredWidth + 12;
+                string tip = c == 0 ? col0 : col1;
+                carryTips[c] = tip;
             }
+            float y = carrying ? 74f : 54f;
+            heroOrders.anchoredPosition = new Vector2(0, -y);
             heroTiles["bow"].ring.enabled = h.weapon == UiWeapon.Bow;
             heroTiles["sword"].ring.enabled = h.weapon == UiWeapon.Sword;
             heroTiles["bow"].pic.color = h.weapon == UiWeapon.Bow ? Color.white : new Color(0.5f, 0.5f, 0.5f, 0.8f);
@@ -393,30 +406,58 @@ namespace Hollowtide.UI
             recallCount.text = h.recallIn > 0f ? Mathf.CeilToInt(h.recallIn).ToString() : "";
             heroTiles["recall"].pic.color = h.recallIn > 0f ? new Color(1f, 1f, 1f, 0.35f) : Color.white;
             HideButtons();
-            root.sizeDelta = new Vector2(W, HeadH + HeroH + 12f);
+            root.sizeDelta = new Vector2(HeroW, y + OrderS + 12f);
         }
 
-        const float HeroH = 236f;
-        Text heroStatus;
+        Text heroStatus, heroHpText, heroRing;
+        Image heroHp;
+        RectTransform heroOrders;
+        readonly string[] carryTips = new string[2];
+
+        // The big title plate, the health line and the level: off for the compact hero, on for everything else.
+        GameObject titlePlate;
+        void Head(bool on)
+        {
+            if (titlePlate == null) titlePlate = title.transform.parent.gameObject;
+            if (titlePlate.activeSelf != on) titlePlate.SetActive(on);
+            if (healthText.gameObject.activeSelf != on) healthText.gameObject.SetActive(on);
+            if (levelText.gameObject.activeSelf != on) levelText.gameObject.SetActive(on);
+            if (!on) healthBack.SetActive(false);
+        }
 
         void BuildHero()
         {
-            heroBox = UiKit.Rect("hero", root).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -HeadH), new Vector2(0, HeroH));
-            heroStatus = UiLook.Label("status", heroBox, "", 14, UiKit.Text, TextAnchor.UpperLeft);
+            heroBox = UiKit.Rect("hero", root).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 160));
+            var name = UiLook.Label("name", heroBox, "Hero", 13, UiKit.Gold, TextAnchor.MiddleLeft, true);
+            name.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(14, -8), new Vector2(60, 16));
+            UiKit.AddTip(name.gameObject, () => catalog.heroAuraWords ?? HeroBoostPlan.HeroLine(catalog.heroBoostRadius, catalog.heroBoostPct));
+            name.raycastTarget = true;
+            var back = UiLook.Round("hp", heroBox, UiLook.InkDeep);
+            back.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(64, -16), new Vector2(90, 8));
+            heroHp = UiLook.Round("fill", back.transform, UiLook.Bar);
+            heroHp.rectTransform.anchorMin = Vector2.zero; heroHp.rectTransform.anchorMax = Vector2.one;
+            heroHp.rectTransform.offsetMin = heroHp.rectTransform.offsetMax = Vector2.zero;
+            heroHpText = UiLook.Label("hp", heroBox, "", 11, UiKit.Text, TextAnchor.MiddleLeft);
+            heroHpText.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(160, -16), new Vector2(50, 14));
+            heroRing = UiLook.Label("ring", heroBox, "", 10, UiLook.Muted, TextAnchor.MiddleRight);
+            heroRing.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 0.5f), new Vector2(-12, -16), new Vector2(70, 14));
+            heroStatus = UiLook.Label("status", heroBox, "", 12, UiKit.Text, TextAnchor.MiddleLeft);
             heroStatus.horizontalOverflow = HorizontalWrapMode.Wrap;
-            heroStatus.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, 0), new Vector2(-44, 22));
-            UiLook.Section(heroBox, "On his back", -24, W - 40);
+            heroStatus.resizeTextForBestFit = true; heroStatus.resizeTextMinSize = 9; heroStatus.resizeTextMaxSize = 12;
+            heroStatus.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(14, -28), new Vector2(-28, 22));
             for (int c = 0; c < 2; c++)
             {
-                var t = UiLook.MakeTile(heroBox, 36f);
-                t.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26 + c * 166, -54), new Vector2(36, 36));
-                var w = UiLook.Label("column " + c, heroBox, "", 13, UiKit.Text, TextAnchor.MiddleLeft);
-                w.horizontalOverflow = HorizontalWrapMode.Wrap;
-                w.resizeTextForBestFit = true; w.resizeTextMinSize = 10; w.resizeTextMaxSize = 13;
-                w.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(68 + c * 166, -52), new Vector2(118, 40));
+                var t = UiLook.MakeTile(heroBox, 18f);
+                t.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -52), new Vector2(18, 18));
+                t.fill.raycastTarget = true;
+                int k = c;
+                UiKit.AddTip(t.rect.gameObject, () => carryTips[k]);
+                var w = UiLook.Label("column " + c, heroBox, "", 11, UiKit.Text, TextAnchor.MiddleLeft);
+                w.horizontalOverflow = HorizontalWrapMode.Overflow;
+                w.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(32, -52), new Vector2(60, 18));
                 carry[c] = (t, w);
             }
-            UiLook.Section(heroBox, "Orders", -100, W - 40);
+            heroOrders = UiKit.Rect("orders", heroBox).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -54), new Vector2(0, OrderS));
             (string id, UiIcons.Group g, string pic, string key, string tip)[] orders =
             {
                 ("bow", UiIcons.Group.Tech, "hunters_bow", CardKeyPlan.Weapon, "Bow: shoots by itself from afar. Tab swaps"),
@@ -425,13 +466,12 @@ namespace Hollowtide.UI
                 ("letgo", UiIcons.Group.Controls, "letgo", CardKeyPlan.LetGo, "Let go: the units that follow him stay where they are (V)"),
                 ("recall", UiIcons.Group.Controls, "recall", CardKeyPlan.Recall, "Recall: the hero walks home to the fire (Shift+H)"),
             };
-            const float S = 44f;
-            float step = S + 14f, x0 = -(orders.Length - 1) * step / 2f;
+            float step = OrderS + 10f, x0 = -(orders.Length - 1) * step / 2f;
             for (int i = 0; i < orders.Length; i++)
             {
                 var o = orders[i];
-                var t = UiLook.MakeTile(heroBox, S);
-                t.rect.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * step, -132), new Vector2(S, S));
+                var t = UiLook.MakeTile(heroOrders, OrderS);
+                t.rect.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * step, 0), new Vector2(OrderS, OrderS));
                 UiIcons.Apply(t.pic, o.g, o.pic, UiKit.Gold);
                 t.ring.enabled = false;
                 var btn = t.rect.gameObject.AddComponent<Button>();
@@ -440,15 +480,13 @@ namespace Hollowtide.UI
                 string id = o.id;
                 btn.onClick.AddListener(() => OnHero?.Invoke(id));
                 CardKeys.Keycap(t.rect, o.key);
-                string tip = o.tip;
+                string tip = o.tip + ". Right click the ground to walk, gather, load or unload";
                 UiKit.AddTip(t.rect.gameObject, () => tip);
                 heroTiles[id] = t;
             }
-            recallCount = UiLook.Label("count", heroTiles["recall"].rect, "", 18, UiKit.Text, TextAnchor.MiddleCenter, true);
+            recallCount = UiLook.Label("count", heroTiles["recall"].rect, "", 16, UiKit.Text, TextAnchor.MiddleCenter, true);
             recallCount.rectTransform.Fill();
             recallCount.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.95f);
-            heroHint = UiLook.Label("hint", heroBox, "Right click to walk, gather, load or unload", 13, UiLook.Muted, TextAnchor.MiddleCenter);
-            heroHint.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -196), new Vector2(-44, 22));
         }
 
         // The selection's buttons belong to a selected thing: none of them on an enemy's or the hero's card.
@@ -489,6 +527,7 @@ namespace Hollowtide.UI
         // What only a unit, an enemy or the hero shows, put away for anything else.
         void ClearExtras()
         {
+            Head(true);
             gateButton.gameObject.SetActive(false); GatePreview = null;
             if (wallPassives != null) wallPassives.rect.gameObject.SetActive(false);
             if (heroBox != null) heroBox.gameObject.SetActive(false);

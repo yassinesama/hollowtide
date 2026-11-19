@@ -80,7 +80,7 @@ namespace Hollowtide.UI
             float top = under != null && under.gameObject.activeInHierarchy ? under.anchoredPosition.y + under.sizeDelta.y : bar.Root.sizeDelta.y + 14f;
             // A lone tower or unit carries its row on the one card (design, 11 Nov; units 19 Nov): no second row here.
             bool loneTower = !group.Active && selection.SelectedId != 0;
-            focusRow.Refresh(focusIds.Count > 0 && !loneTower && !tech.Open && !pause.Open && !book.Open, lit, mixed, top + 6f);
+            focusRow.Refresh(focusIds.Count > 0 && !loneTower && !tech.Open && !pause.Open && !book.Open, lit, mixed, top + 2f);
 
             // The card: Escape, a new selection or the enemy gone closes it.
             if (enemyCard.Shown)
@@ -129,18 +129,19 @@ namespace Hollowtide.UI
         {
             var panel = UiKit.Framed("FocusRow", parent, UiKit.Panel);
             panel.raycastTarget = true;
-            root = panel.rectTransform.Place(Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(8, 0), new Vector2(330, 56));
-            caption = UiKit.Label("caption", panel.transform, "Focus first", 12, UiKit.TextDim, TextAnchor.MiddleLeft, true);
-            caption.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -4), new Vector2(-24, 16));
+            // Small and tight to the card under it (19 Nov, Yassine: "the what to attack first also being smaller").
+            root = panel.rectTransform.Place(Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(8, 0), new Vector2(178, 42));
+            caption = UiKit.Label("caption", panel.transform, "Focus first", 11, UiKit.TextDim, TextAnchor.MiddleLeft, true);
+            caption.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(10, -2), new Vector2(-20, 14));
             for (int i = 0; i < FocusPlan.Words.Length; i++)
             {
                 string w = FocusPlan.Words[i];
                 var b = UiKit.Button("focus " + w, panel.transform, FocusPlan.Label(w), 13, () => onWord(w));
-                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10 + i * 46, -20), new Vector2(40, 32));
+                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8 + i * 33, -16), new Vector2(29, 22));
                 frames[i] = b.GetComponent<Image>();
                 // 16 Nov: a picture per choice, the chosen one in colour with a bright frame, the others greyed; words in the tip.
                 var (g, k) = Picture(w);
-                pictures[i] = UiKit.Picture(b, g, k, 3f);
+                pictures[i] = UiKit.Picture(b, g, k, 2f);
                 string tip = FocusPlan.Tip(w);
                 var trig = b.gameObject.AddComponent<EventTrigger>();
                 var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };

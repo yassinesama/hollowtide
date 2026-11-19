@@ -26,7 +26,60 @@ namespace Hollowtide.UI
             public RectTransform rect;
             public Image frame, edge;
             public float x;                 // where it sits; a hovered or held tile lifts above it (18 Nov)
+            public Image icon;
+            public Color iconColor;         // its own colour, back when it can pay
+            public UiLook.Tile need;        // the first material its row cannot pay, on the tile's corner (19 Nov)
+            public bool allShort;           // every unlocked member is short: the whole group greys
         }
+
+        // Prices gate the start by material (19 Nov, Yassine: "the rest will be greyed because no planks yet"): a member whose
+        // price the pile cannot pay is greyed, with the picture of the first missing material on its corner; pressing it says
+        // what is missing and picks nothing; it lights up the moment the pile can pay. OnShort says the words (HollowtideUI).
+        public static System.Action<string> OnShort;
+        static readonly Color ShortIcon = new Color(0.6f, 0.58f, 0.56f, 0.85f);
+        float shortCheckedAt = -1f;
+
+        static UiLook.Tile NeedTile(Transform parent, float size, Vector2 anchor, Vector2 at)
+        {
+            var t = UiLook.MakeTile(parent, size);
+            t.rect.Place(anchor, anchor, new Vector2(0.5f, 0.5f), at, new Vector2(size, size));
+            t.rect.gameObject.SetActive(false);
+            return t;
+        }
+
+        void ShowNeed(UiLook.Tile t, string item)
+        {
+            bool on = item != null;
+            if (t.rect.gameObject.activeSelf != on) t.rect.gameObject.SetActive(on);
+            if (on) UiIcons.Apply(t.pic, UiIcons.Group.Items, item, catalog.ItemColor(item));
+        }
+
+        // What pressing a short member says: "Needs 3 more planks".
+        string ShortWords(BarRow row, string item, int shortBy) =>
+            "Needs " + (shortBy > 0 ? shortBy + " more " : "") + catalog.ItemName(item) + " for the " + row.label.ToLowerInvariant();
+
+        // Every quarter second: which groups have every unlocked member short, and each button's first missing material.
+        void RefreshShort(UiState state)
+        {
+            if (Time.unscaledTime - shortCheckedAt < 0.25f) return;
+            shortCheckedAt = Time.unscaledTime;
+            foreach (var s in slots)
+            {
+                bool anyOpen = false, anyPays = false;
+                foreach (var r in catalog.Members(s.group))
+                {
+                    if (IsTool(r) || !catalog.Unlocked(r.kind)) continue;
+                    anyOpen = true;
+                    if (Missing(r, state, catalog, out _) == null) { anyPays = true; break; }
+                }
+                s.allShort = anyOpen && !anyPays;
+                string miss = s.open && s.row != null && !IsTool(s.row) ? Missing(s.row, state, catalog, out _) : null;
+                if (s.need != null) ShowNeed(s.need, miss);
+                if (s.icon != null && s.row != null && s.open && !IsTool(s.row)) s.icon.color = miss != null ? ShortIcon : s.iconColor;
+            }
+        }
+        public bool GroupGreyed(string group) => slots.Exists(x => x.group == group && x.allShort);   // shots
+        public string NeedOn(string group) { var s = slots.Find(x => x.group == group); return s != null && s.need != null && s.need.rect.gameObject.activeSelf ? s.need.pic.sprite?.name : null; }   // shots
 
         readonly UiCatalog catalog;
         readonly List<Slot> slots = new List<Slot>();
@@ -98,6 +151,8 @@ namespace Hollowtide.UI
             if (row != null && !IsTool(row)) UiIcons.Apply(icon, UiIcons.Group.Buildings, row.kind, row.icon);
             if (row != null) DrawToolMark(icon, row);
             if (!s.open) icon.color = LockedIcon;
+            s.icon = icon; s.iconColor = icon.color;
+            s.need = NeedTile(frame.transform, 22f, new Vector2(1, 1), new Vector2(-9, -9));
 
             var name = UiLook.Label("name", frame.transform, group, 12, s.open ? UiKit.Text : UiKit.TextDim, TextAnchor.MiddleCenter);
             name.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -153,6 +208,7 @@ namespace Hollowtide.UI
             public Button button;
             public Image icon, keyBack;
             public Text name, key;
+            public UiLook.Tile need;
         }
 
         readonly List<ListEntry> listEntries = new List<ListEntry>();
@@ -219,6 +275,7 @@ namespace Hollowtide.UI
             e.name.resizeTextMaxSize = size;
             e.name.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(36, 0), new Vector2(-42, 0));
             // The member's own letter, on the corner of its icon as the group's number is on the bar.
+            e.need = NeedTile(e.button.transform, 18f, new Vector2(0, 0.5f), new Vector2(30, -7));
             e.keyBack = UiKit.Image("key", e.button.transform, new Color(0, 0, 0, 0.7f));
             e.key = UiKit.Label("k", e.keyBack.transform, "", 9, new Color(1f, 0.83f, 0.3f), TextAnchor.MiddleCenter, true);
             e.key.rectTransform.Fill();
@@ -249,6 +306,11 @@ namespace Hollowtide.UI
         // A pick closes the list and is the tool in hand.
         void PickFromList(BarRow row)
         {
+            if (row != null && !IsTool(row) && lastState != null && catalog.Unlocked(row.kind))
+            {
+                string miss = Missing(row, lastState, catalog, out int shortBy);
+                if (miss != null) { OnShort?.Invoke(ShortWords(row, miss, shortBy)); return; }   // greyed: says what is missing, picks nothing
+            }
             CloseList();
             if (Active != row) onPick(row);
         }
@@ -266,7 +328,9 @@ namespace Hollowtide.UI
                 if (IsTool(e.row)) e.icon.color = e.row.icon;
                 else UiIcons.Apply(e.icon, UiIcons.Group.Buildings, e.row.kind, e.row.icon);
                 if (!open) e.icon.color = LockedIcon;
-                string miss = open ? Missing(e.row, state, catalog, out _) : null;
+                string miss = open && !IsTool(e.row) ? Missing(e.row, state, catalog, out _) : null;
+                if (miss != null) e.icon.color = ShortIcon;
+                ShowNeed(e.need, miss);
                 e.name.color = !open ? UiKit.TextDim : e.row == (Active ?? listFor.row) ? UiKit.Gold : miss != null ? ShortName : UiKit.Text;
             }
         }
@@ -420,16 +484,21 @@ namespace Hollowtide.UI
             return item;
         }
 
+        UiState lastState;
+
         public void Refresh(UiState state)
         {
+            lastState = state;
             FollowGroups();
+            RefreshShort(state);
             WatchList();
             if (listFor != null) RefreshList(state);
             foreach (var s in slots)
             {
                 bool lit = listFor == s || (Active != null && Active.group == s.group);
                 bool up = lit || hovered == s;
-                s.frame.color = lit ? new Color(0.26f, 0.21f, 0.15f, 1f) : s.open ? UiLook.TileFill : new Color(0.12f, 0.115f, 0.13f, 0.9f);
+                bool grey = !s.open || s.allShort;
+                s.frame.color = lit ? new Color(0.26f, 0.21f, 0.15f, 1f) : !grey ? UiLook.TileFill : new Color(0.12f, 0.115f, 0.13f, 0.9f);
                 s.edge.color = lit ? UiKit.Gold : hovered == s ? UiLook.Line : s.open ? UiLook.TileEdge : new Color(0.22f, 0.21f, 0.23f);
                 s.rect.anchoredPosition = new Vector2(s.x, -EdgeY + (up ? 8f : 0f));
             }

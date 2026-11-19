@@ -777,6 +777,30 @@ namespace Hollowtide.UI.Test
             ui.Catalog.loadedVersion++;
             yield return Frames(2);
 
+            // 1b3. Prices gate the start by material (19 Nov, Yassine: "the rest will be greyed because no planks yet"): at 0 planks the
+            // Store members cost planks, greyed with the plank on their corner and the group greyed; at the first planks they light up.
+            {
+                var gateWrong = new System.Text.StringBuilder();
+                var stores = ui.Catalog.rows.FindAll(r => r.group == "Store" && !r.costIsPerMetre);
+                var costsWas = stores.ConvertAll(r => new System.Collections.Generic.Dictionary<string, int>(r.cost));
+                foreach (var r in stores) { r.cost.Clear(); r.cost["plank"] = 6; }
+                int planksWas = game.State.pile.TryGetValue("plank", out var pw) ? pw : 0;
+                game.State.pile["plank"] = 0;
+                if (stores.Count > 0) ui.ShowBarList(stores[0].kind);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Shot(dir, "ui-01b3-no-planks.png");
+                Debug.Log("ui shot: at 0 planks Store greyed " + ui.BarGroupGreyed("Store") + ", corner " + ui.BarNeedOn("Store"));
+                if (stores.Count > 0 && !ui.BarGroupGreyed("Store")) gateWrong.Append("ui-01b3 no planks: the Store group is not greyed\n");
+                game.State.pile["plank"] = 6;
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Shot(dir, "ui-01b4-first-planks.png");
+                if (ui.BarGroupGreyed("Store")) gateWrong.Append("ui-01b4 first planks: the Store group is still greyed\n");
+                ui.CloseBarList();
+                game.State.pile["plank"] = planksWas;
+                for (int i = 0; i < stores.Count; i++) { stores[i].cost.Clear(); foreach (var kv in costsWas[i]) stores[i].cost[kv.Key] = kv.Value; }
+                if (gateWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), gateWrong.ToString());
+            }
+
             // 1c. The Tools list: their marks, drawn, not pictures.
             ui.ShowBarList("repair");
             yield return Frames(2);

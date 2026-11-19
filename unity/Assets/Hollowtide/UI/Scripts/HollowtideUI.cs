@@ -390,6 +390,7 @@ namespace Hollowtide.UI
             wave.OnFind = p => OnMinimapGo?.Invoke(p);
             sizeCard = new SizeCard(safeRoot, Catalog);
             bar = new BuildBar(safeRoot, Catalog, PickRow, IsTouch);
+            BuildBar.OnShort = w => { Say(w); Refused("short", null); };   // a greyed member pressed (19 Nov)
             builtRing = Catalog.maxRing;
             selection = new SelectionPanel(safeRoot, Catalog, bar.Root.sizeDelta.y + 14f,
                 rule => Send(new SetTargetRule { id = selection.SelectedId, rule = rule }),
@@ -584,6 +585,8 @@ namespace Hollowtide.UI
         public void CloseBarList() => bar.CloseList();
         public void PressBarGroup(string group) { var r = bar.PressGroup(group); if (r != null) PickRow(r); }
         public string BarShows(string group) => bar.ShownKind(group);
+        public bool BarGroupGreyed(string group) => bar.GroupGreyed(group);   // shots
+        public string BarNeedOn(string group) => bar.NeedOn(group);   // shots
         public void OpenLoadMenu(int storehouseId, Vector2 pos) => hero.OpenLoadMenu(storehouseId, pos);
         public void CloseLoadMenu() => hero.CloseLoadMenu();
         public void OpenPickMenu(int id, Vector2 pos)

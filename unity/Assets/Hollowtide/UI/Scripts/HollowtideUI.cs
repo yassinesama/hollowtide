@@ -901,8 +901,20 @@ namespace Hollowtide.UI
             foreach (var (cmd, at) in go.cmds) Send(cmd, at);
         }
 
+        // The loading screen while a save resumes (19 Nov): world calls ShowLoading every frame until the run stands, then
+        // HideLoading once. Below 0: a turning ring instead of the bar. While it shows, the UI under it takes no input.
+        LoadingCover loadingCover;
+        public bool LoadingShown => loadingCover != null && loadingCover.Visible;   // shots
+        public void ShowLoading(float progress)
+        {
+            if (loadingCover == null) loadingCover = new LoadingCover(transform);
+            loadingCover.Show(progress);
+        }
+        public void HideLoading() => loadingCover?.Hide();
+
         void Update()
         {
+            if (loadingCover != null) { loadingCover.Tick(); if (loadingCover.Blocking) return; }
             if (Game == null || canvas == null) return;
             var s = Game.State;
             FitSafeArea();

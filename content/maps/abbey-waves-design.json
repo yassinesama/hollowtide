@@ -212,26 +212,26 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 91,
-     "groups": 4,
-     "secondsApart": 38
+     "count": 77,
+     "groups": 3,
+     "secondsApart": 50
     },
     {
      "enemy": "bat",
-     "count": 5,
+     "count": 4,
      "groups": 1,
      "secondsApart": 0
     },
     {
      "enemy": "shield_husk",
-     "count": 5,
+     "count": 4,
      "groups": 1,
      "delaySeconds": 10,
      "secondsApart": 0
     },
     {
      "enemy": "bone_archer",
-     "count": 32,
+     "count": 28,
      "groups": 1,
      "delaySeconds": 10,
      "follows": "shield_husk",

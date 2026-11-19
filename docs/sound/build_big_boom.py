@@ -178,7 +178,7 @@ def three(boom, rng):
 
 
 def limit(x, ceiling_db=-1.0, release=0.15):
-    """A soft limiter like the one asked of world's player: when the sum goes over the ceiling, turn it down at once and
+    """A soft limiter like world's MasterLimiter (19 Nov: -1 dB ceiling, instant, back up over 0.15 s): when the sum goes over the ceiling, turn it down at once and
     come back up over release seconds, so three booms together get louder without crackling."""
     c = 10 ** (ceiling_db / 20)
     want = np.minimum(1.0, c / (np.abs(x) + 1e-9))
@@ -228,7 +228,7 @@ def page(booms, rng):
         tr = limit(raw)
         groups["T"].append(dict(name=lab, line="Three TNT guys a quarter second apart: two laughs (the cap), three booms stacking.", made=[tr],
                                 source=("%s. Measured: added up as the game does today, the three peak at %.1f dB, over full scale, so they would crackle; "
-                                        "here they go through the soft limiter asked of world. Their loudest second is %.1f dB above one boom alone: the peaks stay at the top, "
+                                        "here they go through the soft limiter world put on the game (19 Nov, MasterLimiter.cs), as in the game from the next build. Their loudest second is %.1f dB above one boom alone: the peaks stay at the top, "
                                         "the boom gets thicker and longer." % (src, db(np.abs(raw).max()), loud50(tr, 1.0) - loud50(x, 1.0))),
                                 licence=lic, raw=True))
     sub = ("The exploder's boom, to pick one: four made here (B0 to B3) and four found real recordings, free to use (F0 to F3). "
@@ -238,8 +238,8 @@ def page(booms, rng):
     then = [
         ("Loud", "All at the same level: louder than the blast today and every sound in the game but the loudest boss roar."),
         ("Laptop speakers", "Each has a strong middle and a crack on top, so it still hits on a laptop, which plays almost no deep bass; the measured laptop loudness is in each tooltip."),
-        ("Many at once", "At most 3 booms and 2 laughs at the same time, as in the game today; three booms close together add up and get louder, as T shows."),
-        ("Camera shake", "The camera trembling on the boom is world's part; the sound starts with its biggest hit so the two land together."),
+        ("Many at once", "At most 3 booms and 2 laughs at the same time, as in the game today; three booms close together add up and get louder, as T and U show; a limiter on the game's whole sound (in from the next build) keeps them from crackling."),
+        ("Camera shake", "The camera trembling on the boom is in the game (world, 19 Nov): it shakes on the same moment the boom starts, stronger the closer to the middle of the view, so the biggest hit and the shake land together."),
         ("Free to use", "Found ones are CC0 from OpenGameArt, listed in CREDITS.md; made ones use CC0 bangs and clips already in the game."),
     ]
     split = []

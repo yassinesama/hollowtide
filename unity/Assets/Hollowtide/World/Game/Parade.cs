@@ -5899,6 +5899,18 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(0.3f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-runner-gets-up.png"));
             yield return new WaitForEndOfFrame(); yield return null;
+            // design: his PLAY camera, not the test's: 40 m back (pitch about 45 degrees, the rig's default), straight on from the south,
+            // focused between the catapult and the wall; the next runner pictured a third of the way through its flight.
+            if (rig != null) { rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, wy - 9f), 40f); }
+            int before = WorldGame.RunnersThrown;
+            yield return WaitFor(() => WorldGame.RunnersThrown > before, 25f);
+            if (WorldGame.RunnersThrown > before)
+            {
+                yield return new WaitForSeconds(flight * 0.4f);
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "5-play-camera-mid-flight.png"));
+                yield return new WaitForEndOfFrame(); yield return null;
+            }
+            else Debug.Log("parade catapultthrow: no second runner within 25 s for the play camera picture");
             yield return new WaitForSeconds(10f);
             int inside = 0; var en = Cur.Enemies; for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Y[i] > wy + 0.5f) inside++;
             int Asked(string k) => SoundPlayer.RowsAsked.TryGetValue(k, out var n) ? n : 0;

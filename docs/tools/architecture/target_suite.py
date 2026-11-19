@@ -319,6 +319,23 @@ def t_giant_files():
     return len(big), [f"{f}: {n} lines" for n, f in big[:6]]
 
 
+def t_code_name_shown_to_player():
+    """The code name "Hollowtide" typed as a text the player reads (menu title, loading screen, corner stamp, content words).
+    The game is "Feed the Towers": the title comes from ONE field in content. Folder, namespace and shader names are exempt."""
+    pat = re.compile(r'"Hollowtide(\s[^"]*)?"')
+    hits = []
+    files = list(cs_files("unity/Assets/Hollowtide/UI/Scripts")) + [os.path.join(UNITY, "Bridge", "BuildStamp.cs")]
+    for p in files:
+        for n, line in code_lines(p):
+            if pat.search(line):
+                hits.append(f"{short(p)}:{n}")
+    for f in ("words.json", "advice.json", "tutorial.json"):
+        p = os.path.join(CONTENT, f)
+        if os.path.exists(p) and "Hollowtide" in open(p, errors="ignore").read():
+            hits.append(f"content/{f}")
+    return len(hits), hits[:6]
+
+
 def t_drop_a_folder():
     """A new monster added by dropping one folder (packs/<game>/things/enemies/<id>/thing.json) with no code change. 1 until the pack loader exists."""
     packs = os.path.join(ROOT, "packs")
@@ -347,6 +364,7 @@ TARGETS = [
     ("B10", "Rules tests reading the live content folder", t_tests_on_live_content, 0, "jam"),
     ("B11", "Events compared with a bare number", t_raw_event_numbers, 0, "jam"),
     ("B13", "Code files over 1500 lines", t_giant_files, 0, "jam"),
+    ("B14", "Code name Hollowtide shown to the player", t_code_name_shown_to_player, 0, "jam"),
 ]
 
 # Measured by outside tools (jscpd through npx, lizard): a few seconds more, so only with --tools. `make health` runs them.

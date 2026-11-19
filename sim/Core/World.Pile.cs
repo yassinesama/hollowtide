@@ -151,6 +151,14 @@ namespace Hollowtide.Core
             var e = Enemies;
             var pos = new Vec2(e.x[s], e.y[s]);
             if (p.Stage >= 0) { StepClimb(s, k, p, ws, events); return true; }
+            // Rules 63 (his night 2: a piece broke, the archers walked through the hole and the pile kept striking): once a second it looks
+            // again; when the wall no longer closes its road (a hole opened, a way round), it leaves the pile and goes.
+            if (Rules >= RulesPilersGoRound && (Tick + s) % SimTime.TicksPerSecond == 0 && !WallBlocksRoad(s, k, pos, p.Wall))
+            {
+                pileGrid?.Remove(PileKey(p.Wall, p.Slot, p.Row));
+                piles.Remove(id);
+                return false;
+            }
             if (p.RetryIn > 0) p.RetryIn -= SimTime.Dt;
             // Move up when the row in front of its spot is free.
             if (p.Row > 0 && !PileHeld(p.Wall, p.Slot, p.Row - 1))

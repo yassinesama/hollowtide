@@ -58,5 +58,49 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(0, now.piled);
             Assert.True(now.past >= 20, $"{now.past} of 30 got round");
         }
+    
+        /// <summary>
+        /// His night 2 (02:05 run, state 5238): the short palisade at (16..24, -32) closes the pass (rock at both ends), so they pile; when
+        /// a piece breaks at (23.5, -32) the archers walk through the hole, and so must the runners, out of their pile.
+        /// </summary>
+        int ThroughHisHole(int rules)
+        {
+            string replays = System.IO.Path.Combine(Fixtures.RepoRoot, "docs", "playtest", "replays");
+            string content = System.IO.Path.Combine(replays, "2026-11-19-020635-abbey-content");
+            var map = MapData.FromFile(System.IO.Path.Combine(content, "maps", "abbey.json"));
+            var sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(content), System.IO.File.ReadAllBytes(System.IO.Path.Combine(replays, "2026-11-19-020635-abbey.5238.state")), new SimOptions { CrowdSpacingScale = 1f });
+            sim.World.Rules = rules; sim.World.MarkFlowDirty();
+            var cmds = CommandLog.Read(System.IO.File.ReadAllLines(System.IO.Path.Combine(replays, "2026-11-19-020635-abbey.jsonl"))).Commands;
+            int next = 0;
+            while (next < cmds.Count && cmds[next].tick < sim.TickCount) next++;
+            var w = sim.World; int runner = sim.Content.Tables.FindEnemy("runner");
+            var prev = new Dictionary<int, Vec2>();
+            var through = new HashSet<int>();
+            while (sim.TickCount < 9600)
+            {
+                while (next < cmds.Count && cmds[next].tick <= sim.TickCount) sim.Apply(cmds[next++].cmd);
+                int was = sim.TickCount;
+                sim.Tick();
+                if (sim.TickCount == was) break;
+                for (int s = 0; s < w.Enemies.High; s++)
+                {
+                    if (!w.Enemies.IsAlive(s) || w.Enemies.kind[s] != runner) continue;
+                    int id = w.Enemies.IdOf(s);
+                    var p = new Vec2(w.Enemies.x[s], w.Enemies.y[s]);
+                    if (prev.TryGetValue(id, out var q) && q.y > -32f && p.y <= -32f && p.x > 15f && p.x < 25f) through.Add(id);
+                    prev[id] = p;
+                }
+            }
+            output.WriteLine($"rules {rules}, his night 2: runners through the wall's line at (16..24, -32) by tick 9600: {through.Count}");
+            return through.Count;
+        }
+
+        [Fact]
+        public void On_his_night_2_runners_take_the_hole_the_archers_took()
+        {
+            int before = ThroughHisHole(World.RulesPilersGoRound - 1), now = ThroughHisHole(World.RulesNow);
+            Assert.True(before <= 5, $"{before} before");
+            Assert.True(now >= 15, $"{now} now");
+        }
     }
 }

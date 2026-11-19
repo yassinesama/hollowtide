@@ -35,7 +35,7 @@ map_of() {
     enemykinds) echo maps/abbey ;;
     ghostground) echo maps/abbey ;;
     beltramp) echo maps/abbey ;;
-    range) echo maps/range ;;
+    range) echo maps/abbey ;;
     groundmatch) echo maps/abbey ;;
     lookaround) echo maps/abbey ;;
     litternight) echo maps/test-flat-arena ;;

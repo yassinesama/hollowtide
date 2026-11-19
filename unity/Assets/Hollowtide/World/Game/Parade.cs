@@ -958,6 +958,14 @@ namespace Hollowtide.World
             System.IO.Directory.CreateDirectory(dir);
             foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            // As he reaches it (his 17:26 run: the abbey's rifts were still drawn after it): the scene starts on the abbey, then the
+            // menu entry's "map:range".
+            if (!runner.Map.Bare)
+            {
+                bool started = false; ui.StartGame("map:range", () => started = true);
+                yield return WaitFor(() => started, 30f);
+                yield return WaitFor(() => Cur != null && runner.Map.Bare && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            }
             var map = runner.Map; var hud = Object.FindFirstObjectByType<HollowtideUI>();
             int spawned = 0, left = 0;
             void OnSeen(int type, int id, float amount) { if (type == EventTypes.EnemySpawned) spawned++; else if (type == 82) left++; }

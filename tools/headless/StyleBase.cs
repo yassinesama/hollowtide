@@ -128,7 +128,7 @@ namespace Hollowtide.Headless
             for (int i = 0; i < 20 * 10; i++) sim.Tick();
             foreach (var g in towerIds.GroupBy(x => x.kind))
                 if (FocusOf.TryGetValue(g.Key, out var rule)) Do(new SetFocus(g.Select(x => x.id).ToList(), rule), "focus " + g.Key);
-            Do(new DebugKeepHoppers("stone_arrow"), "keep the towers full");   // sim 4fd386b5: every tower that takes stone arrows topped up each second
+            Do(new DebugKeepHoppers(Environment.GetEnvironmentVariable("STYLE_AMMO") ?? "stone_arrow"), "keep the towers full");   // 19 Nov: STYLE_AMMO=wood judges an opening fed wood   // sim 4fd386b5: every tower that takes stone arrows topped up each second
             // The hero by his towers, shooting archers first (DebugHeroGuard replaces this walk when sim lands it).
             Vec2 guard = towerIds.Count > 0 ? new Vec2(0, 0) : V(L["hero"]);
             if (towerIds.Count > 0)
@@ -154,12 +154,23 @@ namespace Hollowtide.Headless
             var fire = sim.State.Hearthfire.Pos;
             float fireMin = sim.State.Hearthfire.Hp; int wallsLost = 0, nightStart = -1, end = -1; bool lost = false;
             string near = "";
+            // 19 Nov (content, archer reach): who shoots, under a dome or in the open, and how many archers die before a shot
+            var domed = new HashSet<int>(); var shotOpen = new HashSet<int>(); var shotDomed = new HashSet<int>();
+            int openShots = 0, domedShots = 0, archersDied = 0, diedUnshot = 0; float openDmg = 0, domedDmg = 0;
+            int archerKind = t.FindEnemy("bone_archer");
             for (int tk = 1; tk <= 600 * 20; tk++)
             {
                 foreach (var e in sim.Tick())
                 {
                     if (e.Type == (int)EventType.WallDestroyed) wallsLost++;
                     if (e.Type == (int)EventType.HearthfireOut || e.Type == (int)EventType.RunLost) lost = true;
+                    if (e.Type == (int)EventType.Sheltered) domed.Add(e.Id);
+                    if (e.Type == (int)EventType.Unsheltered) domed.Remove(e.Id);
+                    if ((e.Type == (int)EventType.EnemyShot || e.Type == (int)EventType.FireArrow) && e.Kind == archerKind)
+                    {
+                        if (domed.Contains(e.Id)) { domedShots++; domedDmg += e.Amount; shotDomed.Add(e.Id); } else { openShots++; openDmg += e.Amount; shotOpen.Add(e.Id); }
+                    }
+                    if (e.Type == (int)EventType.Died && e.Other == 1 && e.Kind == archerKind) { archersDied++; if (!shotOpen.Contains(e.Id) && !shotDomed.Contains(e.Id)) diedUnshot++; }
                 }
                 fireMin = Math.Min(fireMin, sim.State.Hearthfire.Hp);
                 if (nightStart < 0 && sim.State.Clock.Phase == Phase.Night) nightStart = tk;
@@ -182,6 +193,9 @@ namespace Hollowtide.Headless
             string res = lost ? "FIRE OUT" : end > 0 ? "dawn" : "cut at 600 s";
             Console.WriteLine($"result: {res}; fire lowest {fireMin:0} of {sim.State.Hearthfire.MaxHp:0}; walls lost {wallsLost} of {walls0}; towers {towers0} then {Towers(sim)}; " +
                               $"enemies left {left} ({leftHp:0} life)" + (lost ? $"; near the fire when it fell: {near}" : ""));
+            { float hp = 0, max = 0, low = 1f; int hurt = 0; for (int q = 0; q < w.Walls.High; q++) if (w.Walls.IsAlive(q)) { var x = w.Walls.Items[q]; hp += x.Hp; max += x.MaxHp; if (x.Hp < x.MaxHp) hurt++; low = Math.Min(low, x.Hp / Math.Max(1f, x.MaxHp)); }
+              Console.WriteLine($"walls: {(max > 0 ? 100 * hp / max : 0):0}% life left in all, {hurt} pieces hurt, the weakest at {100 * low:0}%"); }   // 19 Nov: how hurt the wall ends
+            Console.WriteLine($"archers: open {openShots} shots by {shotOpen.Count} ({openDmg:0} damage); under a dome {domedShots} shots by {shotDomed.Count} ({domedDmg:0} damage); died {archersDied}, {diedUnshot} before any shot");
             var nr = sim.State.NightResult;
             if (lost && nr != null)
                 Console.WriteLine("margin: fire damage by " + string.Join(", ", nr.FireDamageBy.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value:0}")) +

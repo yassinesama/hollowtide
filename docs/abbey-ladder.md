@@ -38,3 +38,21 @@ Nights 2 and 3 are the teaching nights (first archers, first exploders): design 
 ## Sim rules 72 (aad63bb4): runners spread along the whole wall
 
 Nights 1 to 5 rerun at cad9f448. Nights 1, 2, 3 and 5 play as above. Night 4 was lost at 130%, to 10 runners (468 life) at the fire, so it is now 110%. The pile is no longer all or nothing: on his night 1 base, 177, 295 and 472 runners all spread along his 16 piece wall line, never stack three deep and die to his 5 towers, so night 1 costs him nothing at any of those counts. A runner night alone cannot cost him a wall while his line is that long; the pile now threatens only a short wall or ground that packs runners.
+
+## Ballista impales flyers, one target on the ground (a6dfe835, sim rules 73)
+
+Rerun of nights 2 to 12 on his rebuilt bases. With the ballista no longer thinning ground crowds, nights 8 to 12 were lost to crowds at the fire (night 8: 12 runners and 3 kites, 444 life; 9: 50 runners and an ox, 3265; 10: 27 runners, 1053; 11: 4 runners, 2 rams and 3 Shield giants, 287; 12: 28 runners and the colossus, 1235). Each was trimmed by 15% a try until it held.
+
+| Night | Counts | Walls lost | Towers lost | Fire lowest |
+|---|---|---|---|---|
+| 2 | as before | 1 of 24 | 1 of 7 | 500 |
+| 3 | as before | 7 of 23 | 0 of 8 | 500 |
+| 4 | 110% | 15 of 25 | 3 of 9 | 500 |
+| 5 | as before | 15 of 32 | 2 of 11 | 500 |
+| 6 | as before | 16 of 32 | 7 of 11 | 500 |
+| 7 | as before | 16 of 32 | 5 of 11 | 500 |
+| 8 | 85% | 14 of 32 | 1 of 11 | 500 |
+| 9 | 51% | 24 of 32 | 8 of 11 | 10 |
+| 10 | 64% | 24 of 32 | 7 of 11 | 500 |
+| 11 | 77% | 20 of 32 | 7 of 11 | 500 |
+| 12 | 54% | 18 of 32 | 7 of 11 | 500 |

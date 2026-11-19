@@ -20,7 +20,20 @@ HERE = REPO + "/docs/art/enemies/"
 v = {"__file__": HERE + "build_skeleton_catapult.py", "__name__": "catapult_v1"}
 exec(compile(open(HERE + "build_skeleton_catapult.py").read(), HERE + "build_skeleton_catapult.py", "exec"), v)
 Shape, skull, P, PIVOT, ARM_LONG, WHEEL_R, WHEELS, BAR = (v[k] for k in ("Shape", "skull", "P", "PIVOT", "ARM_LONG", "WHEEL_R", "WHEELS", "BAR"))
-DARK, PALE, SINEW = "mud", "bone_shade", "coal"   # old dark bone, paler knobs and teeth, black sinew
+# 18 Nov (Yassine, "very good", then colours only): what was brown is bone white, what was pale is the bosses' blue.
+# The blue is the creature palette's own glow blue, exactly; it rides in the "lapis" cell (nothing here uses lapis) so the
+# parts stay plain blue and do not light up the way faces named "glow" do. On export it lands on content's blue cell.
+DARK, PALE, SINEW = "bone", "lapis", "coal"
+BO = v["kit"]["bo"]
+BO.COLOURS["lapis"] = BO.COLOURS["glow"]
+_img = next(i for i in __import__("bpy").data.images if i.name.startswith("creature_palette"))
+_px = list(_img.pixels)
+_k = list(BO.COLOURS).index("lapis")
+for _y in range(BO.CELL):
+    for _x in range(BO.CELL):
+        _i = (((_k // BO.GRID) * BO.CELL + _y) * _img.size[0] + (_k % BO.GRID) * BO.CELL + _x) * 4
+        _px[_i:_i + 3] = BO.COLOURS["glow"]
+_img.pixels = _px
 
 
 def long_bone(s, a, b, r, colour=DARK, knob=1.7):
@@ -76,8 +89,10 @@ def build_cart():
         x = -0.36 + k * 0.12
         s.lathe((x, stop_y + 0.05, stop_z + 0.02), (x, stop_y + 0.17, stop_z + 0.05), [(0, 0.03), (1, 0)], PALE, sides=4, smooth=False)
     s.lathe((-0.16, stop_y, stop_z), (0.16, stop_y, stop_z), [(0, 0.12), (1, 0.12)], "rag", sides=8, smooth=False)   # its pad
-    s.lump((0.0, 0.95, 1.22), 0.42, (1.0, 0.95, 1.05), DARK, random.Random(77))   # the big round front skull, dark
-    skull(s, (0.0, 0.92, 1.4), 0.3, eyes=True, jaw=True)   # its pale face, eyes lit
+    s.lump((0.0, 0.95, 1.22), 0.42, (1.0, 0.95, 1.05), DARK, random.Random(77))   # the big round front skull
+    n0 = len(s.colour)
+    skull(s, (0.0, 0.92, 1.4), 0.3, eyes=True, jaw=True)   # its face, blue, eyes lit
+    s.colour[n0:] = [c if c.startswith("glow") else PALE for c in s.colour[n0:]]
     for sx in (-1.0, 1.0):   # its horns sweeping back
         pts = [(sx * 0.22, 1.1, 1.22), (sx * 0.42, 1.25, 1.12), (sx * 0.55, 1.42, 0.92), (sx * 0.52, 1.6, 0.72)]
         for k, (a, b) in enumerate(zip(pts, pts[1:])):

@@ -925,6 +925,76 @@
      10.0
     ]
    ]
+  },
+  "attack_spits": {
+   "bone_drakeling_wing_l": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rz",
+     -55.0
+    ]
+   ],
+   "bone_drakeling_wing_r": [
+    [
+     "ry",
+     -0.0
+    ],
+    [
+     "rz",
+     55.0
+    ]
+   ],
+   "bone_drakeling_hand_l": [
+    [
+     "rz",
+     10.0
+    ]
+   ],
+   "bone_drakeling_hand_r": [
+    [
+     "rz",
+     -10.0
+    ]
+   ],
+   "bone_drakeling_body": [
+    [
+     "rx",
+     15.0
+    ]
+   ],
+   "bone_drakeling_neck": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "bone_drakeling_head": [
+    [
+     "rx",
+     10.0
+    ]
+   ],
+   "bone_drakeling_jaw": [
+    [
+     "rx",
+     45.0
+    ]
+   ],
+   "bone_drakeling_legs": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "bone_drakeling_tail": [
+    [
+     "rx",
+     15.0
+    ]
+   ]
   }
  },
  "notes": {
@@ -937,6 +1007,7 @@
    "dives",
    "bites"
   ],
+  "spit": "attack_spits: held about 0.6 s while world spits fire from the 'spit' point (the throat fire at the jaw), forward and down",
   "attack_timing_s": {
    "hovers": 0.3,
    "dives": 0.35,

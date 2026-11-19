@@ -1,0 +1,1120 @@
+{
+ "joints": {
+  "bone_clogger_hips": [
+   0.0,
+   0.62,
+   0.0
+  ],
+  "bone_clogger_torso": [
+   0.0,
+   0.66,
+   0.0
+  ],
+  "bone_clogger_head": [
+   0.0,
+   1.083,
+   0.34
+  ],
+  "bone_clogger_jaw": [
+   0.0,
+   1.053,
+   0.36
+  ],
+  "bone_clogger_arm_l": [
+   -0.17,
+   1.027,
+   0.208
+  ],
+  "bone_clogger_forearm_l": [
+   -0.17,
+   0.757,
+   0.208
+  ],
+  "bone_clogger_arm_r": [
+   0.17,
+   1.027,
+   0.208
+  ],
+  "bone_clogger_forearm_r": [
+   0.17,
+   0.757,
+   0.208
+  ],
+  "bone_clogger_thigh_l": [
+   -0.09,
+   0.62,
+   0.0
+  ],
+  "bone_clogger_shin_l": [
+   -0.09,
+   0.31,
+   0.0
+  ],
+  "bone_clogger_thigh_r": [
+   0.09,
+   0.62,
+   0.0
+  ],
+  "bone_clogger_shin_r": [
+   0.09,
+   0.31,
+   0.0
+  ],
+  "bone_clogger_basket": [
+   0.0,
+   0.66,
+   0.0
+  ],
+  "bone_clogger_skull": [
+   0.17,
+   0.467,
+   0.208
+  ],
+  "bone_clogger_head_glow": [
+   0.0,
+   1.083,
+   0.34
+  ]
+ },
+ "poses": {
+  "walk_0.00": {
+   "bone_clogger_thigh_l": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "bone_clogger_thigh_r": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "bone_clogger_shin_l": [
+    [
+     "rx",
+     70.0
+    ]
+   ],
+   "bone_clogger_shin_r": [
+    [
+     "rx",
+     15.0
+    ]
+   ],
+   "bone_clogger_arm_l": [
+    [
+     "rx",
+     -35.0
+    ],
+    [
+     "rz",
+     12.0
+    ]
+   ],
+   "bone_clogger_forearm_l": [
+    [
+     "rx",
+     -95.0
+    ]
+   ],
+   "bone_clogger_arm_r": [
+    [
+     "rx",
+     -25.0
+    ],
+    [
+     "rz",
+     -10.0
+    ]
+   ],
+   "bone_clogger_forearm_r": [
+    [
+     "rx",
+     -45.0
+    ]
+   ],
+   "bone_clogger_torso": [
+    [
+     "rx",
+     8.0
+    ],
+    [
+     "ry",
+     0.0
+    ]
+   ],
+   "bone_clogger_basket": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "bone_clogger_head": [
+    [
+     "rx",
+     -6.0
+    ]
+   ],
+   "bone_clogger_jaw": [
+    [
+     "rx",
+     8.0
+    ]
+   ]
+  },
+  "walk_0.10": {
+   "bone_clogger_thigh_l": [
+    [
+     "rx",
+     -34.63
+    ]
+   ],
+   "bone_clogger_thigh_r": [
+    [
+     "rx",
+     10.63
+    ]
+   ],
+   "bone_clogger_shin_l": [
+    [
+     "rx",
+     53.89
+    ]
+   ],
+   "bone_clogger_shin_r": [
+    [
+     "rx",
+     15.0
+    ]
+   ],
+   "bone_clogger_arm_l": [
+    [
+     "rx",
+     -35.0
+    ],
+    [
+     "rz",
+     12.0
+    ]
+   ],
+   "bone_clogger_forearm_l": [
+    [
+     "rx",
+     -95.0
+    ]
+   ],
+   "bone_clogger_arm_r": [
+    [
+     "rx",
+     -42.68
+    ],
+    [
+     "rz",
+     -10.0
+    ]
+   ],
+   "bone_clogger_forearm_r": [
+    [
+     "rx",
+     -45.0
+    ]
+   ],
+   "bone_clogger_torso": [
+    [
+     "rx",
+     8.0
+    ],
+    [
+     "ry",
+     4.24
+    ]
+   ],
+   "bone_clogger_basket": [
+    [
+     "rx",
+     3.0
+    ]
+   ],
+   "bone_clogger_head": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "bone_clogger_jaw": [
+    [
+     "rx",
+     16.0
+    ]
+   ]
+  },
+  "walk_0.20": {
+   "bone_clogger_thigh_l": [
+    [
+     "rx",
+     -44.0
+    ]
+   ],
+   "bone_clogger_thigh_r": [
+    [
+     "rx",
+     20.0
+    ]
+   ],
+   "bone_clogger_shin_l": [
+    [
+     "rx",
+     15.0
+    ]
+   ],
+   "bone_clogger_shin_r": [
+    [
+     "rx",
+     15.0
+    ]
+   ],
+   "bone_clogger_arm_l": [
+    [
+     "rx",
+     -35.0
+    ],
+    [
+     "rz",
+     12.0
+    ]
+   ],
+   "bone_clogger_forearm_l": [
+    [
+     "rx",
+     -95.0
+    ]
+   ],
+   "bone_clogger_arm_r": [
+    [
+     "rx",
+     -50.0
+    ],
+    [
+     "rz",
+     -10.0
+    ]
+   ],
+   "bone_clogger_forearm_r": [
+    [
+     "rx",
+     -45.0
+    ]
+   ],
+   "bone_clogger_torso": [
+    [
+     "rx",
+     8.0
+    ],
+    [
+     "ry",
+     6.0
+    ]
+   ],
+   "bone_clogger_basket": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "bone_clogger_head": [
+    [
+     "rx",
+     -14.0
+    ]
+   ],
+   "bone_clogger_jaw": [
+    [
+     "rx",
+     8.0
+    ]
+   ]
+  },
+  "walk_0.30": {
+   "bone_clogger_thigh_l": [
+    [
+     "rx",
+     -34.63
+    ]
+   ],
+   "bone_clogger_thigh_r": [
+    [
+     "rx",
+     10.63
+    ]
+   ],
+   "bone_clogger_shin_l": [
+    [
+     "rx",
+     15.0
+    ]
+   ],
+   "bone_clogger_shin_r": [
+    [
+     "rx",
+     53.89
+    ]
+   ],
+   "bone_clogger_arm_l": [
+    [
+     "rx",
+     -35.0
+    ],
+    [
+     "rz",
+     12.0
+    ]
+   ],
+   "bone_clogger_forearm_l": [
+    [
+     "rx",
+     -95.0
+    ]
+   ],
+   "bone_clogger_arm_r": [
+    [
+     "rx",
+     -42.68
+    ],
+    [
+     "rz",
+     -10.0
+    ]
+   ],
+   "bone_clogger_forearm_r": [
+    [
+     "rx",
+     -45.0
+    ]
+   ],
+   "bone_clogger_torso": [
+    [
+     "rx",
+     8.0
+    ],
+    [
+     "ry",
+     4.24
+    ]
+   ],
+   "bone_clogger_basket": [
+    [
+     "rx",
+     -3.0
+    ]
+   ],
+   "bone_clogger_head": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "bone_clogger_jaw": [
+    [
+     "rx",
+     8.0
+    ]
+   ]
+  },
+  "walk_0.40": {
+   "bone_clogger_thigh_l": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "bone_clogger_thigh_r": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "bone_clogger_shin_l": [
+    [
+     "rx",
+     15.0
+    ]
+   ],
+   "bone_clogger_shin_r": [
+    [
+     "rx",
+     70.0
+    ]
+   ],
+   "bone_clogger_arm_l": [
+    [
+     "rx",
+     -35.0
+    ],
+    [
+     "rz",
+     12.0
+    ]
+   ],
+   "bone_clogger_forearm_l": [
+    [
+     "rx",
+     -95.0
+    ]
+   ],
+   "bone_clogger_arm_r": [
+    [
+     "rx",
+     -25.0
+    ],
+    [
+     "rz",
+     -10.0
+    ]
+   ],
+   "bone_clogger_forearm_r": [
+    [
+     "rx",
+     -45.0
+    ]
+   ],
+   "bone_clogger_torso": [
+    [
+     "rx",
+     8.0
+    ],
+    [
+     "ry",
+     0.0
+    ]
+   ],
+   "bone_clogger_basket": [
+    [
+     "rx",
+     -0.0
+    ]
+   ],
+   "bone_clogger_head": [
+    [
+     "rx",
+     -6.0
+    ]
+   ],
+   "bone_clogger_jaw": [
+    [
+     "rx",
+     8.0
+    ]
+   ]
+  },
+  "walk_0.50": {
+   "bone_clogger_thigh_l": [
+    [
+     "rx",
+     10.63
+    ]
+   ],
+   "bone_clogger_thigh_r": [
+    [
+     "rx",
+     -34.63
+    ]
+   ],
+   "bone_clogger_shin_l": [
+    [
+     "rx",
+     15.0
+    ]
+   ],
+   "bone_clogger_shin_r": [
+    [
+     "rx",
+     53.89
+    ]
+   ],
+   "bone_clogger_arm_l": [
+    [
+     "rx",
+     -35.0
+    ],
+    [
+     "rz",
+     12.0
+    ]
+   ],
+   "bone_clogger_forearm_l": [
+    [
+     "rx",
+     -95.0
+    ]
+   ],
+   "bone_clogger_arm_r": [
+    [
+     "rx",
+     -7.32
+    ],
+    [
+     "rz",
+     -10.0
+    ]
+   ],
+   "bone_clogger_forearm_r": [
+    [
+     "rx",
+     -45.0
+    ]
+   ],
+   "bone_clogger_torso": [
+    [
+     "rx",
+     8.0
+    ],
+    [
+     "ry",
+     -4.24
+    ]
+   ],
+   "bone_clogger_basket": [
+    [
+     "rx",
+     3.0
+    ]
+   ],
+   "bone_clogger_head": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "bone_clogger_jaw": [
+    [
+     "rx",
+     16.0
+    ]
+   ]
+  },
+  "walk_0.60": {
+   "bone_clogger_thigh_l": [
+    [
+     "rx",
+     20.0
+    ]
+   ],
+   "bone_clogger_thigh_r": [
+    [
+     "rx",
+     -44.0
+    ]
+   ],
+   "bone_clogger_shin_l": [
+    [
+     "rx",
+     15.0
+    ]
+   ],
+   "bone_clogger_shin_r": [
+    [
+     "rx",
+     15.0
+    ]
+   ],
+   "bone_clogger_arm_l": [
+    [
+     "rx",
+     -35.0
+    ],
+    [
+     "rz",
+     12.0
+    ]
+   ],
+   "bone_clogger_forearm_l": [
+    [
+     "rx",
+     -95.0
+    ]
+   ],
+   "bone_clogger_arm_r": [
+    [
+     "rx",
+     0.0
+    ],
+    [
+     "rz",
+     -10.0
+    ]
+   ],
+   "bone_clogger_forearm_r": [
+    [
+     "rx",
+     -45.0
+    ]
+   ],
+   "bone_clogger_torso": [
+    [
+     "rx",
+     8.0
+    ],
+    [
+     "ry",
+     -6.0
+    ]
+   ],
+   "bone_clogger_basket": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "bone_clogger_head": [
+    [
+     "rx",
+     -14.0
+    ]
+   ],
+   "bone_clogger_jaw": [
+    [
+     "rx",
+     8.0
+    ]
+   ]
+  },
+  "walk_0.70": {
+   "bone_clogger_thigh_l": [
+    [
+     "rx",
+     10.63
+    ]
+   ],
+   "bone_clogger_thigh_r": [
+    [
+     "rx",
+     -34.63
+    ]
+   ],
+   "bone_clogger_shin_l": [
+    [
+     "rx",
+     53.89
+    ]
+   ],
+   "bone_clogger_shin_r": [
+    [
+     "rx",
+     15.0
+    ]
+   ],
+   "bone_clogger_arm_l": [
+    [
+     "rx",
+     -35.0
+    ],
+    [
+     "rz",
+     12.0
+    ]
+   ],
+   "bone_clogger_forearm_l": [
+    [
+     "rx",
+     -95.0
+    ]
+   ],
+   "bone_clogger_arm_r": [
+    [
+     "rx",
+     -7.32
+    ],
+    [
+     "rz",
+     -10.0
+    ]
+   ],
+   "bone_clogger_forearm_r": [
+    [
+     "rx",
+     -45.0
+    ]
+   ],
+   "bone_clogger_torso": [
+    [
+     "rx",
+     8.0
+    ],
+    [
+     "ry",
+     -4.24
+    ]
+   ],
+   "bone_clogger_basket": [
+    [
+     "rx",
+     -3.0
+    ]
+   ],
+   "bone_clogger_head": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "bone_clogger_jaw": [
+    [
+     "rx",
+     8.0
+    ]
+   ]
+  },
+  "throw_reaches": {
+   "bone_clogger_thigh_l": [
+    [
+     "rx",
+     -30.0
+    ]
+   ],
+   "bone_clogger_shin_l": [
+    [
+     "rx",
+     35.0
+    ]
+   ],
+   "bone_clogger_thigh_r": [
+    [
+     "rx",
+     18.0
+    ]
+   ],
+   "bone_clogger_shin_r": [
+    [
+     "rx",
+     20.0
+    ]
+   ],
+   "bone_clogger_arm_l": [
+    [
+     "rx",
+     -35.0
+    ],
+    [
+     "rz",
+     12.0
+    ]
+   ],
+   "bone_clogger_forearm_l": [
+    [
+     "rx",
+     -95.0
+    ]
+   ],
+   "bone_clogger_torso": [
+    [
+     "rx",
+     -5.0
+    ],
+    [
+     "ry",
+     -20.0
+    ]
+   ],
+   "bone_clogger_head": [
+    [
+     "rx",
+     5.0
+    ],
+    [
+     "ry",
+     25.0
+    ]
+   ],
+   "bone_clogger_arm_r": [
+    [
+     "rx",
+     -205.0
+    ],
+    [
+     "rz",
+     -18.0
+    ]
+   ],
+   "bone_clogger_forearm_r": [
+    [
+     "rx",
+     -55.0
+    ]
+   ],
+   "bone_clogger_skull": [
+    [
+     "hide",
+     1
+    ]
+   ]
+  },
+  "throw_winds": {
+   "bone_clogger_thigh_l": [
+    [
+     "rx",
+     -30.0
+    ]
+   ],
+   "bone_clogger_shin_l": [
+    [
+     "rx",
+     35.0
+    ]
+   ],
+   "bone_clogger_thigh_r": [
+    [
+     "rx",
+     18.0
+    ]
+   ],
+   "bone_clogger_shin_r": [
+    [
+     "rx",
+     20.0
+    ]
+   ],
+   "bone_clogger_arm_l": [
+    [
+     "rx",
+     -35.0
+    ],
+    [
+     "rz",
+     12.0
+    ]
+   ],
+   "bone_clogger_forearm_l": [
+    [
+     "rx",
+     -95.0
+    ]
+   ],
+   "bone_clogger_torso": [
+    [
+     "rx",
+     -15.0
+    ],
+    [
+     "ry",
+     -30.0
+    ]
+   ],
+   "bone_clogger_head": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "bone_clogger_arm_r": [
+    [
+     "rx",
+     -170.0
+    ],
+    [
+     "rz",
+     -15.0
+    ]
+   ],
+   "bone_clogger_forearm_r": [
+    [
+     "rx",
+     -75.0
+    ]
+   ],
+   "bone_clogger_jaw": [
+    [
+     "rx",
+     25.0
+    ]
+   ]
+  },
+  "throw_lobs": {
+   "bone_clogger_thigh_l": [
+    [
+     "rx",
+     -30.0
+    ]
+   ],
+   "bone_clogger_shin_l": [
+    [
+     "rx",
+     35.0
+    ]
+   ],
+   "bone_clogger_thigh_r": [
+    [
+     "rx",
+     18.0
+    ]
+   ],
+   "bone_clogger_shin_r": [
+    [
+     "rx",
+     20.0
+    ]
+   ],
+   "bone_clogger_arm_l": [
+    [
+     "rx",
+     -35.0
+    ],
+    [
+     "rz",
+     12.0
+    ]
+   ],
+   "bone_clogger_forearm_l": [
+    [
+     "rx",
+     -95.0
+    ]
+   ],
+   "bone_clogger_torso": [
+    [
+     "rx",
+     25.0
+    ],
+    [
+     "ry",
+     20.0
+    ]
+   ],
+   "bone_clogger_head": [
+    [
+     "rx",
+     -15.0
+    ]
+   ],
+   "bone_clogger_arm_r": [
+    [
+     "rx",
+     -115.0
+    ],
+    [
+     "rz",
+     -8.0
+    ]
+   ],
+   "bone_clogger_forearm_r": [
+    [
+     "rx",
+     -15.0
+    ]
+   ],
+   "bone_clogger_jaw": [
+    [
+     "rx",
+     30.0
+    ]
+   ]
+  },
+  "throw_follows": {
+   "bone_clogger_thigh_l": [
+    [
+     "rx",
+     -30.0
+    ]
+   ],
+   "bone_clogger_shin_l": [
+    [
+     "rx",
+     35.0
+    ]
+   ],
+   "bone_clogger_thigh_r": [
+    [
+     "rx",
+     18.0
+    ]
+   ],
+   "bone_clogger_shin_r": [
+    [
+     "rx",
+     20.0
+    ]
+   ],
+   "bone_clogger_arm_l": [
+    [
+     "rx",
+     -35.0
+    ],
+    [
+     "rz",
+     12.0
+    ]
+   ],
+   "bone_clogger_forearm_l": [
+    [
+     "rx",
+     -95.0
+    ]
+   ],
+   "bone_clogger_torso": [
+    [
+     "rx",
+     30.0
+    ],
+    [
+     "ry",
+     25.0
+    ]
+   ],
+   "bone_clogger_head": [
+    [
+     "rx",
+     -20.0
+    ]
+   ],
+   "bone_clogger_arm_r": [
+    [
+     "rx",
+     -40.0
+    ],
+    [
+     "rz",
+     -5.0
+    ]
+   ],
+   "bone_clogger_forearm_r": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "bone_clogger_jaw": [
+    [
+     "rx",
+     12.0
+    ]
+   ],
+   "bone_clogger_skull": [
+    [
+     "hide",
+     1
+    ]
+   ]
+  }
+ },
+ "notes": {
+  "root": "joints, poses and points share one frame: x right, y up, z forward, origin on the ground under the hips",
+  "walk_period_s": 0.8,
+  "speed_m_s": 2.6,
+  "walk": "8 poses over one stride",
+  "throw_order": [
+   "reaches",
+   "winds",
+   "lobs",
+   "follows"
+  ],
+  "throw_timing_s": {
+   "reaches": 0.35,
+   "winds": 0.3,
+   "lobs": 0.12,
+   "follows": 0.3,
+   "back_to_walk": 0.3
+  },
+  "skull_leaves": "at lobs the held skull is still drawn; hide bone_clogger_skull from follows on and fly skull_rock from the 'release' point at about 0.5 of its size, landing as the belt item item_skull",
+  "hide": "[\"hide\", 1] hides a part in that pose (bone_clogger_skull at reaches and follows)"
+ }
+}

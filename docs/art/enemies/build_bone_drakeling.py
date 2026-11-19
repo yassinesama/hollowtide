@@ -163,7 +163,11 @@ def attack():
             ("dives", {**wings(15.0, 15.0, 55.0), P + "_body": [("rx", 40.0)], P + "_neck": [("rx", 10.0)], P + "_head": [("rx", -5.0)],
                        P + "_legs": [("rx", -40.0)], P + "_tail": [("rx", -15.0)]}),
             ("bites", {**wings(-20.0, 25.0), P + "_body": [("rx", 25.0)], P + "_neck": [("rx", 20.0)], P + "_head": [("rx", 5.0)],
-                       P + "_jaw": [("rx", 40.0)], P + "_legs": [("rx", 50.0)], P + "_tail": [("rx", 10.0)]})]
+                       P + "_jaw": [("rx", 40.0)], P + "_legs": [("rx", 50.0)], P + "_tail": [("rx", 10.0)]}),
+            # 19 Nov (content: it spits fire on wooden things): hanging in the air on spread wings, the head thrust down and
+            # forward, the jaw wide; world spits its fire from the "spit" point
+            ("spits", {**wings(55.0, -10.0), P + "_body": [("rx", 15.0)], P + "_neck": [("rx", 25.0)], P + "_head": [("rx", 10.0)],
+                       P + "_jaw": [("rx", 45.0)], P + "_legs": [("rx", -10.0)], P + "_tail": [("rx", 15.0)]})]
 
 
 GLOW_RGB = (0.35, 0.78, 1.0)
@@ -228,12 +232,12 @@ table = {k: plain(v) for k, v in poses.items()}
 os.makedirs(HERE + "poses", exist_ok=True)
 json.dump({"joints": {k: [round(c, 3) for c in v] for k, v in piv.items()}, "poses": table,
            "notes": {"root": "joints, poses and points share one frame: x right, y up, z forward, origin at the middle of the body (world lifts it into the air like the bat)",
-                     "fly_period_s": FLY_T, "fly": "8 poses over one wing beat", "scale": "built at 1.0 and grown by %.2f: every joint and point here is already at the grown size" % SCALE, "attack_order": ["hovers", "dives", "bites"],
+                     "fly_period_s": FLY_T, "fly": "8 poses over one wing beat", "scale": "built at 1.0 and grown by %.2f: every joint and point here is already at the grown size" % SCALE, "attack_order": ["hovers", "dives", "bites"], "spit": "attack_spits: held about 0.6 s while world spits fire from the 'spit' point (the throat fire at the jaw), forward and down",
                      "attack_timing_s": {"hovers": 0.3, "dives": 0.35, "bites": 0.12, "back_to_fly": 0.3},
                      "glow": "bone_drakeling_body_glow the core, bone_drakeling_head_glow the eyes, bone_drakeling_jaw_glow the throat fire"}},
           open(HERE + "poses/bone_drakeling.json", "w"), indent=1)
 kp["write"](HERE + "poses/bone_drakeling.points.json", piv, kids, table,
-            {"bite": (P + "_jaw", (0.0, 0.0, 0.2 * SCALE)), "snout": (P + "_head", (0.0, 0.0, 0.25 * SCALE)),
+            {"bite": (P + "_jaw", (0.0, 0.0, 0.2 * SCALE)), "spit": (P + "_jaw", (0.0, 0.02 * SCALE, 0.12 * SCALE)), "snout": (P + "_head", (0.0, 0.0, 0.25 * SCALE)),
              "wing_tip_l": (P + "_hand_l", (-0.68 * SCALE, 0.0, 0.1 * SCALE)), "wing_tip_r": (P + "_hand_r", (0.68 * SCALE, 0.0, 0.1 * SCALE))})
 if os.environ.get("ENEMY_EXPORT"):
     exec(open(HERE + "export_enemy.py").read(), globals())

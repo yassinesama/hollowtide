@@ -285,7 +285,11 @@ namespace Hollowtide.Core
         public const int TrapBurning = 60;       // Id the trap, Other the archer, Amount the seconds it burns, Pos its middle: a fire arrow set it alight (FireArrow is raised too, Other the trap)
         public const int TrapPushed = 61;        // Id the trap, Other the enemy pushing it (a shield husk), Pos its middle: it moves ahead of that enemy until it hits something of ours
         public const int TrapHit = 62;           // Id the trap, Other what it broke on (a building, wall or unit), Amount the damage, Pos there: the pushed trap hurts it once and is gone
-        public const int RuinCleared = 67;       // 18 Nov, rules 40: Id the ruin (the fallen piece's id), Kind its wall kind, Pos its middle: taken down
+        public const int DomeUp = 68;            // 19 Nov, rules 49: Id the enemy holding the dome, Kind its kind, Other how many it can shelter, Amount the radius in metres, Pos where it stands
+        public const int DomeDown = 69;          // Id the enemy that held it (gone or its shield burnt), Kind its kind, Pos where it stood: everyone in it is in the open again
+        public const int Sheltered = 70;         // Id the enemy now sheltering, Kind its kind, Other the dome's holder, Pos where it stands: it walks in the dome from now on
+        public const int Unsheltered = 71;       // Id the enemy, Kind its kind, Other the dome's holder, Pos where it stands: out of that dome (the dome went down, or it died)
+        public const int RuinCleared = 67;      // 18 Nov, rules 40: Id the ruin (the fallen piece's id), Kind its wall kind, Pos its middle: taken down
         public const int RuinRestored = 66;      // 18 Nov, rules 40: Id the new piece, Kind its wall kind, Other the ruin's id, Pos its middle: built up again
         public const int TrapSprungBig = 65;     // 18 Nov: the same fields as the TrapSprung of the same tick, raised only when the one impaled is big (a boss, or as wide as the trap's bigRadius)
         public const int SignalChanged = 64;     // 17 Nov: Id the signal block (a watcher), Kind 1 now on, 0 now off, Pos the block

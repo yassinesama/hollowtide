@@ -789,6 +789,8 @@ namespace Hollowtide.Game
                 if (e["resist"] is JObject res) foreach (var r in res.Properties()) k.DamageMultiplier[(int)Damage(r.Name, p.Name)] *= Math.Max(0f, 1f - (float)r.Value);
                 k.DamageToBuildings = J.F(e, "damageToBuildings", -1);
                 k.WallDamageScale = J.F(e, "wallDamageScale", 1f); k.HurtFloor = J.F(e, "hurtFloor", 0f);
+                k.DomeRadius = Len(e, "domeRadiusTiles", 0); k.DomeCapacity = J.I(e, "domeCapacity", 0); k.DomeGather = Len(e, "domeGatherTiles", 0);
+                if (k.DomeGather <= 0) k.DomeGather = k.DomeRadius * 3f;
                 // A ranged enemy's own arrow (feel, 8 Nov): "projectile", or boneArrow for one that shoots over walls.
                 string own = J.S(e, "projectile") ?? (J.B(e, "shootsOverWalls", false) ? "boneArrow" : null);
                 if (own != null)
@@ -980,7 +982,7 @@ namespace Hollowtide.Game
                 {
                     Name = p.Name, Cost = CostOf(t, b["cost"]), Hp = J.F(b, "hp", 100), Size = J.F(b, "tiles", 1) * TileSize,
                     HopperMax = J.I(b, "hopperMax", 10), Range = Len(b, "range", 8), MinRange = Len(b, "minRange", 0),
-                    HitsAir = J.B(b, "hitsAir", false), HitsGround = J.B(b, "hitsGround", true), ShorePlacement = J.S(b, "placement") == "shore", HitsWaterOnly = J.B(b, "hitsWaterOnly", false), WallRepairPerSecond = J.F(b, "wallRepairPerSecond", 0),
+                    HitsAir = J.B(b, "hitsAir", false), HitsGround = J.B(b, "hitsGround", true), PiercesDome = J.B(b, "piercesDome", false), ShorePlacement = J.S(b, "placement") == "shore", HitsWaterOnly = J.B(b, "hitsWaterOnly", false), WallRepairPerSecond = J.F(b, "wallRepairPerSecond", 0),
                     SecondsPerItem = J.F(b, "secondsPerItem", 1), RevealRadius = Len(b, "revealRadius", 6), WorkRadius = Len(b, "workRadius", 0),
                 };
                 bk.InputCap = bk.HopperMax;

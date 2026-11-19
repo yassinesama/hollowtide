@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hollowtide.Core
+{
+    // 19 Nov, rules 49 (Yassine via design, "Spice" 1): an enemy kind with a dome (EnemyKind.DomeRadius) holds it up while its shield stands.
+    // Others on foot gather in it, up to its capacity, and keep inside as it walks on; inside, a tower's shot does nothing to them unless that
+    // tower pierces domes. Traps, units and melee are not stopped by it, and the holder itself has only its shield.
+    public sealed partial class World
+    {
+        /// <summary>The enemies holding a dome up now, by id, in the order they raised it.</summary>
+        [SaveAdded(23)] List<int> domes;
+        /// <summary>Who shelters in whose dome: enemy id to the holder's id.</summary>
+        [SaveAdded(23)] Dictionary<int, int> shelterOf;
+
+        /// <summary>The holder of the dome this enemy shelters in, 0 for none. Read by the snapshot.</summary>
+        public int ShelterOf(int enemyId) => shelterOf != null && shelterOf.TryGetValue(enemyId, out int h) ? h : 0;
+
+        /// <summary>The enemies holding a dome up now (ids).</summary>
+        public IReadOnlyList<int> Domes => (IReadOnlyList<int>)domes ?? Array.Empty<int>();
+
+        bool HoldsDome(int s) => Enemies.IsAlive(s) && Enemies.hp[s] > 0 && !Enemies.shieldGone[s] && Tables.Enemies[Enemies.kind[s]].DomeRadius > 0;
+
+        /// <summary>A shot from this source on this enemy is stopped by the dome it shelters in.</summary>
+        bool DomeStops(int s, int sourceId)
+        {
+            if (Rules < RulesDomes || shelterOf == null || !Buildings.TryResolve(sourceId, out int b) || Tables.Buildings[Buildings.items[b].Kind].PiercesDome) return false;
+            if (!shelterOf.TryGetValue(Enemies.IdOf(s), out int holder) || !Enemies.TryResolve(holder, out int hs)) return false;
+            float r = Tables.Enemies[Enemies.kind[hs]].DomeRadius;
+            float dx = Enemies.x[s] - Enemies.x[hs], dy = Enemies.y[s] - Enemies.y[hs];
+            return dx * dx + dy * dy <= r * r;
+        }
+
+        void StepDomes(EventBuffer events)
+        {
+            if (Rules < RulesDomes) return;
+            var e = Enemies;
+            // Up and down.
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!HoldsDome(s)) continue;
+                int id = e.IdOf(s);
+                if (domes != null && domes.Contains(id)) continue;
+                (domes ??= new List<int>()).Add(id);
+                var k = Tables.Enemies[e.kind[s]];
+                events.Add(CoreEvents.DomeUp, id, e.kind[s], k.DomeCapacity, k.DomeRadius, new Vec2(e.x[s], e.y[s]));
+            }
+            if (domes == null || domes.Count == 0) { if (shelterOf != null && shelterOf.Count > 0) ReleaseAll(events); return; }
+            for (int i = domes.Count - 1; i >= 0; i--)
+            {
+                int id = domes[i];
+                bool up = e.TryResolve(id, out int hs) && HoldsDome(hs);
+                if (up) continue;
+                domes.RemoveAt(i);
+                bool there = e.TryResolve(id, out hs);
+                events.Add(CoreEvents.DomeDown, id, there ? e.kind[hs] : -1, 0, 0, there ? new Vec2(e.x[hs], e.y[hs]) : default);
+            }
+            // Those whose dome is down, or who died, are out.
+            if (shelterOf != null && shelterOf.Count > 0)
+            {
+                List<int> gone = null;
+                foreach (var kv in shelterOf)
+                    if (!domes.Contains(kv.Value) || !e.TryResolve(kv.Key, out int ss) || e.hp[ss] <= 0) (gone ??= new List<int>()).Add(kv.Key);
+                if (gone != null)
+                {
+                    gone.Sort();
+                    foreach (int id in gone)
+                    {
+                        int holder = shelterOf[id];
+                        shelterOf.Remove(id);
+                        bool alive = e.TryResolve(id, out int ss);
+                        events.Add(CoreEvents.Unsheltered, id, alive ? e.kind[ss] : -1, holder, 0, alive ? new Vec2(e.x[ss], e.y[ss]) : default);
+                    }
+                }
+            }
+            if (domes.Count == 0) return;
+            // Room left in each dome.
+            var room = new int[domes.Count];
+            for (int i = 0; i < domes.Count; i++) { e.TryResolve(domes[i], out int hs); room[i] = Tables.Enemies[e.kind[hs]].DomeCapacity; }
+            if (shelterOf != null) foreach (var kv in shelterOf) { int i = domes.IndexOf(kv.Value); if (i >= 0) room[i]--; }
+            // Newcomers: on foot, not a boss, not one with a dome of its own, within gathering reach of a dome with room; the nearest such dome.
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.IsAlive(s) || e.hp[s] <= 0) continue;
+                var k = Tables.Enemies[e.kind[s]];
+                if (k.Flies || k.Ethereal || k.Boss || k.Stationary || k.DomeRadius > 0 || e.homeR[s] > 0) continue;
+                int id = e.IdOf(s);
+                if (shelterOf != null && shelterOf.ContainsKey(id)) continue;
+                int best = -1; float bestD = float.MaxValue;
+                for (int i = 0; i < domes.Count; i++)
+                {
+                    if (room[i] <= 0) continue;
+                    e.TryResolve(domes[i], out int hs);
+                    float d = Vec2.Dist(new Vec2(e.x[s], e.y[s]), new Vec2(e.x[hs], e.y[hs]));
+                    if (d <= Tables.Enemies[e.kind[hs]].DomeGather && d < bestD) { bestD = d; best = i; }
+                }
+                if (best < 0) continue;
+                room[best]--;
+                (shelterOf ??= new Dictionary<int, int>())[id] = domes[best];
+                events.Add(CoreEvents.Sheltered, id, e.kind[s], domes[best], 0, new Vec2(e.x[s], e.y[s]));
+            }
+        }
+
+        void ReleaseAll(EventBuffer events)
+        {
+            var ids = new List<int>(shelterOf.Keys);
+            ids.Sort();
+            foreach (int id in ids)
+            {
+                int holder = shelterOf[id];
+                bool alive = Enemies.TryResolve(id, out int ss);
+                events.Add(CoreEvents.Unsheltered, id, alive ? Enemies.kind[ss] : -1, holder, 0, alive ? new Vec2(Enemies.x[ss], Enemies.y[ss]) : default);
+            }
+            shelterOf.Clear();
+        }
+
+        /// <summary>How far inside its rim a sheltering enemy keeps (a share of the radius): it walks back in from beyond this.</summary>
+        const float DomeKeepIn = 0.75f;
+
+        /// <summary>
+        /// A sheltering enemy's walk: outside the inner ring it heads for the holder; inside, its own way, but a step that would leave the dome is not
+        /// taken (it waits for the holder to come on). True when the walk was decided here.
+        /// </summary>
+        bool DomeWalk(int s, EnemyKind k, Vec2 pos, ref Vec2 dir, float step)
+        {
+            if (Rules < RulesDomes || shelterOf == null || shelterOf.Count == 0) return false;
+            if (!shelterOf.TryGetValue(Enemies.IdOf(s), out int holder) || !Enemies.TryResolve(holder, out int hs)) return false;
+            var at = new Vec2(Enemies.x[hs], Enemies.y[hs]);
+            float r = Tables.Enemies[Enemies.kind[hs]].DomeRadius;
+            float d = Vec2.Dist(pos, at);
+            if (d > r * DomeKeepIn) { dir = (at - pos).Normalized; return false; }   // back in, by the straight way
+            var to = pos + dir * step;
+            if (Vec2.Dist(to, at) > r * DomeKeepIn) return true;   // that step leaves: it holds
+            return false;
+        }
+    }
+}

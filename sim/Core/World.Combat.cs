@@ -707,7 +707,7 @@ namespace Hollowtide.Core
             bool shielded = Shielded(s, k, shot.DamageKind);
             if (shielded) amount *= k.ShieldFrontTakes;   // 17 Nov (Yassine: no one fully immune): the front takes a share, 0 none
             else if (k.ShieldBackTakes != 1f && ShieldSide(s, k) < 0) amount *= k.ShieldBackTakes;   // 17 Nov: its back is the weak spot
-            bool shrugged = ShrugsOff(k, hitSource) || (shielded && amount <= 0f);
+            bool shrugged = ShrugsOff(k, hitSource) || (shielded && amount <= 0f) || DomeStops(s, hitSource);   // rules 49: a tower's shot into a dome
             if (shrugged) amount = 0f;
             if (!EnemiesImmortal) Enemies.hp[s] -= amount;
             var pos = new Vec2(Enemies.x[s], Enemies.y[s]);
@@ -1357,6 +1357,7 @@ namespace Hollowtide.Core
                 // Level 11: held off a wall's line, often a tile back where the look above does not see it: it strikes the wall that holds it.
                 int holder = k.AttacksNothing || (Rules >= RulesShooterPath && Shooter(k)) ? 0 : WallHolding(k, pos, dir, step);   // rules 33: a shooter rounding a line's end walks on (its road says which wall to shoot)
                 if (holder != 0 && holder != e.ignoreUnit[s]) { AttackBlocker(s, k, holder, events); continue; }
+                if (DomeWalk(s, k, pos, ref dir, step)) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }   // rules 49: it keeps inside the dome
                 MoveEnemy(s, k, pos, dir, step, events);
             }
         }

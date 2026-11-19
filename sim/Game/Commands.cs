@@ -504,7 +504,11 @@ namespace Hollowtide.Game
         ItemLost = CoreEvents.ItemLost,                // Id where it was taken from (a belt piece or a building), Kind the item, Other the enemy, Pos there: a carrion kite's dive
         EnemyShot = CoreEvents.EnemyShot,              // Id the enemy, Kind its kind, Other the building or unit it shot, Amount the damage, Pos where it stands: a ranged enemy's arrow (the bone archer), over walls
         FireArrow = CoreEvents.FireArrow,              // Id the archer, Kind its kind, Other the building, Amount the damage, Pos the building: the bone archer's fire arrow, every fireArrowEverySeconds (10 Nov)
-        ShieldBurnt = CoreEvents.ShieldBurnt,          // Id the enemy, Kind its kind, Other whose fire did it, Pos the enemy: the shield husk's shield is gone for good (Enemies.ShieldGone)
+        DomeUp = CoreEvents.DomeUp,                    // 19 Nov, rules 49: Id the enemy holding the dome (the shield husk), Kind its kind, Other how many it shelters at most, Amount the radius in metres, Pos where it stands
+        DomeDown = CoreEvents.DomeDown,                // Id the holder, Kind its kind (-1 gone), Pos where it stood: its shield burnt or it died
+        Sheltered = CoreEvents.Sheltered,              // Id the enemy now in a dome, Kind its kind, Other the holder, Pos where it stands (RenderSnapshot Enemies.ShelterOf)
+        Unsheltered = CoreEvents.Unsheltered,          // Id the enemy, Kind its kind (-1 gone), Other the holder, Pos where it stands: out of the dome
+        ShieldBurnt = CoreEvents.ShieldBurnt,         // Id the enemy, Kind its kind, Other whose fire did it, Pos the enemy: the shield husk's shield is gone for good (Enemies.ShieldGone)
         Summoned = CoreEvents.Summoned,                // Id the necromancer, Kind the boss kind called, Other the boss's id, Amount its place in his list (1 the first), Pos where it stands; the boss also raises EnemySpawned (Other the necromancer, Amount 2: summoned, where 1 is raised from a body)
         ItemOut = CoreEvents.ItemOut,                 // Id the building, Kind the item, Other the belt piece, fork or building it went to, Pos there: the item really left (play the out hop on this, not on ItemProduced)
         TowerDry = CoreEvents.TowerDry,                // Id the tower, Kind its building kind, Other the enemy in range, Pos the tower: it would shoot but holds no ammo (at most one per 3 s per tower)

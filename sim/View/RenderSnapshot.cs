@@ -419,6 +419,8 @@ namespace Hollowtide.Bridge
         public readonly bool[] InWater;
         // Enemies: the shield husk's shield burnt away (sim e06fbbb, Enemies.ShieldGone); draw it without. Units false.
         public readonly bool[] ShieldGone;
+        // Enemies: 19 Nov, rules 49: the id of the enemy whose dome it shelters in (the shield husk), 0 for none; a tower shot without piercesDome bounces off it while inside. Units 0.
+        public readonly int[] ShelterOf;
         // Enemies: a day roamer wanders within this many metres of its rift (sim 639358a, Enemies.HomeRadius); 0 for a night attacker.
         public readonly float[] HomeRadius;
         // Enemies: part of a wave still gathering on the dead soil by day (sim Enemies.Gathering); false once released to march. Units false.
@@ -449,7 +451,7 @@ namespace Hollowtide.Bridge
             Alive = new bool[cap]; Generation = new int[cap]; Kind = new int[cap];
             X = new float[cap]; Y = new float[cap]; Facing = new float[cap]; Hp01 = new float[cap]; MaxHp = new float[cap];
             State = new byte[cap]; Effects = new byte[cap]; Rule = new byte[cap];
-            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap]; ShieldGone = new bool[cap]; HomeRadius = new float[cap]; Gathering = new bool[cap]; Healing = new bool[cap]; Focus = new string[cap]; Idle = new byte[cap]; Standing = new bool[cap]; Form = new byte[cap]; Size = new float[cap]; Range = new float[cap]; AimId = new int[cap]; MoveX = new float[cap]; MoveY = new float[cap]; HeadX = new float[cap]; HeadY = new float[cap];
+            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap]; ShieldGone = new bool[cap]; ShelterOf = new int[cap]; HomeRadius = new float[cap]; Gathering = new bool[cap]; Healing = new bool[cap]; Focus = new string[cap]; Idle = new byte[cap]; Standing = new bool[cap]; Form = new byte[cap]; Size = new float[cap]; Range = new float[cap]; AimId = new int[cap]; MoveX = new float[cap]; MoveY = new float[cap]; HeadX = new float[cap]; HeadY = new float[cap];
         }
 
         public int Capacity => Alive.Length;

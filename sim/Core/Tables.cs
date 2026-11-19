@@ -173,6 +173,13 @@ namespace Hollowtide.Core
         /// <summary>18 Nov, rules 48 (the ram carrier): its blows on each wall kind (by Tables.Walls index) times this ("wallKindScale"); null: 1 for all.</summary>
         [SaveAdded(23)] public float[] WallKindScale;
         /// <summary>
+        /// 19 Nov, rules 49 (the shield husk's dome): while its shield stands it holds a dome this many metres round it ("domeRadiusTiles"); 0 none.
+        /// Up to DomeCapacity others gather in it ("domeCapacity"), coming from DomeGather metres ("domeGatherTiles", 3 radii by default); while
+        /// inside, a tower's shot does nothing to them unless that tower pierces domes.
+        /// </summary>
+        [SaveAdded(23)] public float DomeRadius, DomeGather;
+        [SaveAdded(23)] public int DomeCapacity;
+        /// <summary>
         /// The dive (the carrion kite, 8 Nov): every DiveEverySeconds, a belt (DiveBelts) or maker (DiveRefiners) within DiveReach loses up to DiveTakes
         /// items (ItemLost each). 0 seconds: no dive. A diver with no target of its own flies to the nearest maker.
         /// </summary>
@@ -363,6 +370,8 @@ namespace Hollowtide.Core
         public bool HitsAir = true;
         /// <summary>False for a tower that only shoots at flyers (the ballista mast, 8 Nov).</summary>
         public bool HitsGround = true;
+        /// <summary>19 Nov, rules 49: its shots go through a dome and hurt those sheltering in it ("piercesDome"; the ballista mast).</summary>
+        [SaveAdded(23)] public bool PiercesDome;
         /// <summary>The harpoon pier (8 Nov): placed only across a shore, some tiles on land and some on lake or river water ("placement": "shore").</summary>
         public bool ShorePlacement;
         /// <summary>Aims only at swimmers while they are in the water (the harpoon pier, "hitsWaterOnly").</summary>

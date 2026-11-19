@@ -57,7 +57,7 @@ namespace Hollowtide.Headless
         }
 
         static readonly Dictionary<string, string> Ammo = new() { ["arrow_tower"] = "stone_arrow", ["volley_tower"] = "arrow_bundle", ["ballista_mast"] = "arrow_bundle" };
-        static readonly Dictionary<string, string> FocusOf = new() { ["arrow_tower"] = "ranged", ["volley_tower"] = "lowest_hp", ["ballista_mast"] = "boss", ["catapult"] = "boss", ["tesla_tower"] = "flyers" };
+        static readonly Dictionary<string, string> FocusOf = new() { ["arrow_tower"] = "ranged", ["volley_tower"] = "lowest_hp", ["ballista_mast"] = "strongest", ["catapult"] = "boss", ["tesla_tower"] = "flyers" };
 
         static Vec2 V(JToken a) => new Vec2((float)a[0], (float)a[1]);
 

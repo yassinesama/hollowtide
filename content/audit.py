@@ -600,7 +600,8 @@ notes.append(f"files checked: {len(plays)} clip uses on {len(fbx_clips)} models,
              f"{len(set(clip_names(sounds)))} sound clips, {len(guids)} project files by id")
 
 # Maps whose start walls are not meant to close the fire off, with why.
-OPEN_ON_PURPOSE = {"equilibrium.json": "a bench map: four stone wall pieces either side of a gap in the middle of each lane"}
+OPEN_ON_PURPOSE = {"equilibrium.json": "a bench map: four stone wall pieces either side of a gap in the middle of each lane",
+                   "range.json": "the Range: its walls hold the volley lanes; the fire sits in a sealed home pocket with nothing to defend"}
 
 # 11. wall_holes ------------------------------------------------------------------------------------------------
 # A map with walls built at the start must close the Hearthfire off: walking from any rift, a walker meets a wall or a

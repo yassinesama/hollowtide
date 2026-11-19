@@ -8,7 +8,7 @@ namespace Hollowtide.UI
     // writes them. A missing or broken file reads as empty.
     public static class ContentData
     {
-        static Dictionary<string, object> enemies, buildings, items, focus;
+        static Dictionary<string, object> enemies, buildings, items, focus, words;
         static readonly Dictionary<string, object> None = new Dictionary<string, object>();
 
         static Dictionary<string, object> Load(string name)
@@ -21,6 +21,9 @@ namespace Hollowtide.UI
         public static Dictionary<string, object> Buildings => buildings ??= Load("buildings");
         public static Dictionary<string, object> Items => items ??= Load("items");
         public static Dictionary<string, object> Focus => focus ??= Load("focus");
+        public static Dictionary<string, object> Words => words ??= Load("words");
+        // An alert's line from words.json "alerts" (19 Nov: "Bats heading for your {building}"), null when content has none.
+        public static string AlertLine(string kind) => kind != null ? MiniJson.Str(MiniJson.Obj(Words, "alerts"), kind) : null;
 
         public static Dictionary<string, object> Enemy(string id) => id != null ? MiniJson.Obj(Enemies, id) : null;
         public static Dictionary<string, object> Building(string id) => id != null ? MiniJson.Obj(Buildings, id) : null;

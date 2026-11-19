@@ -1919,6 +1919,23 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "ui-10a-alerts.png");
             game.State.attackPings.Clear(); game.State.spottedPings.Clear();
 
+            // 10a2. Bats heading for a building (19 Nov, Yassine "have an alert when bats approach sneaky"): the chip names it,
+            // an amber ring on the minimap, a click on the chip jumps the camera there.
+            {
+                var target = game.State.buildings.Find(b => b.kind == "ballista_mast") ?? game.State.buildings.Find(b => !b.wrecked);
+                game.BatsAt = target.pos;
+                yield return Frames(4);
+                string batsWords = ui.AlertWords;
+                Press("alert 0");
+                yield return Frames(3);
+                Debug.Log("ui shot: bats alert '" + batsWords + "' on " + target.kind + " at " + target.pos);
+                yield return Shot(dir, "ui-10a2-bats-alert.png");
+                if (!batsWords.Contains("Bats heading for your "))
+                    System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "ui-10a2 bats alert: chip reads '" + batsWords + "'\n");
+                game.BatsAt = null;
+                yield return Frames(2);
+            }
+
             // 10b. The necromancer holds the night: the bar, its countdown, Home jumps to him.
             game.State.nightHeld = true;
             game.State.holder = new UiNightHolder { enemyId = 999, kind = "necromancer", pos = new Vector2(10, 26), hp = 700, maxHp = 1000, nextSummonIn = 42f, nextSummonKind = "rift_mother" };

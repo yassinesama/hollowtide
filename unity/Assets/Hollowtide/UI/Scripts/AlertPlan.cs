@@ -39,11 +39,21 @@ namespace Hollowtide.UI
             {
                 case "attack": return UnderAttack(detail);
                 case "march": return Spotted(detail);
+                case "bats": return Bats(detail, null);
                 default:
                     if (string.IsNullOrEmpty(alert)) return "Alert";
                     var w = alert.Replace('_', ' ');
                     return char.ToUpperInvariant(w[0]) + w.Substring(1);
             }
+        }
+
+        // Bats flying at a building (19 Nov, Yassine "have an alert when bats approach sneaky"): content's line with the
+        // building's name in lower case for {building}; "Bats heading for a building" when the name is unknown.
+        public static string Bats(string building, string line)
+        {
+            if (string.IsNullOrEmpty(line)) line = "Bats heading for your {building}";
+            if (string.IsNullOrEmpty(building)) return line.Replace("your {building}", "a building").Replace("{building}", "a building");
+            return line.Replace("{building}", building.ToLowerInvariant());
         }
 
         // Red for an attack, amber for the rest.

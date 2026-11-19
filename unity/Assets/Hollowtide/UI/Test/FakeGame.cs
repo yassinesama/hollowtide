@@ -88,6 +88,21 @@ namespace Hollowtide.UI.Test
         public bool AttackAlertOn => State.attackPings.Count > 0;
         // The march alert stays on while any sighting ping is listed.
         public bool MarchAlertOn => State.spottedPings.Count > 0;
+        // Shots: bats flying at the building here (19 Nov). Null: no list, the screen reads the two flags.
+        public Vector2? BatsAt;
+        readonly List<(string kind, Vector2 at)> alertList = new List<(string, Vector2)>();
+        public IReadOnlyList<(string kind, Vector2 at)> ActiveAlerts
+        {
+            get
+            {
+                if (BatsAt == null) return null;
+                alertList.Clear();
+                if (AttackAlertOn) alertList.Add(("attack", State.attackPings[State.attackPings.Count - 1].pos));
+                if (MarchAlertOn) alertList.Add(("march", State.spottedPings[State.spottedPings.Count - 1].pos));
+                alertList.Add(("bats", BatsAt.Value));
+                return alertList;
+            }
+        }
         public string SaveSummary => "Night 3, Mountain hold";
         public string SaveCannotLoad { get; set; }   // shots: a save this build cannot load
         public float LoadProgress => 0.4f;

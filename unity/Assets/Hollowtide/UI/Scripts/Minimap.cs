@@ -27,6 +27,8 @@ namespace Hollowtide.UI
         Camera cam;
         public System.Action<Vector2> OnGo;
         public System.Action OnFindHero;
+        // The alerts on now (set by the chips each frame): bats get their own ring at the building they fly at (19 Nov).
+        public System.Collections.Generic.List<(string kind, Vector2 at)> Marks;
         public System.Func<Ray, Vector2?> PickGround;   // the world's ground pick, plateaus and ramps; unset: the flat plane
 
         static readonly Color32 Ground = new Color32(86, 140, 62, 255), Water = new Color32(46, 92, 170, 255), Ice = new Color32(170, 205, 235, 255),
@@ -84,6 +86,7 @@ namespace Hollowtide.UI
             float ring = Bounds.width / Px * 8f;
             foreach (var p in state.attackPings) if (p.age < AlertPlan.AttackSeconds && (sim - p.pos).magnitude < ring) { OnGo?.Invoke(p.pos); return; }
             foreach (var p in state.spottedPings) if (p.age < AlertPlan.SpottedSeconds && (sim - p.pos).magnitude < ring) { OnGo?.Invoke(p.pos); return; }
+            if (Marks != null) foreach (var m in Marks) if (m.kind == "bats" && (sim - m.at).magnitude < ring) { OnGo?.Invoke(m.at); return; }
             // A tap close to the hero dot re-locks the camera on him.
             float near = Bounds.width / Px * 5f;
             if (!state.hero.dead && (sim - state.hero.pos).magnitude < near) { OnFindHero?.Invoke(); return; }
@@ -277,6 +280,15 @@ namespace Hollowtide.UI
                     Ring(p.pos, onePx * r, Enemy); Ring(p.pos, onePx * (r + 0.6f), Enemy);
                     Dot(p.pos, 1, Enemy);
                 }
+            // Bats heading for a building: an amber double ring on it, growing again and again while the alert is on.
+            if (Marks != null)
+                foreach (var m in Marks)
+                    if (m.kind == "bats")
+                    {
+                        float r = AlertPlan.RingPixels(Time.unscaledTime);
+                        Ring(m.at, onePx * r, Wake); Ring(m.at, onePx * (r + 0.6f), Wake);
+                        Dot(m.at, 2, Wake);
+                    }
             CameraFrame();
 
             tex.SetPixels32(px);

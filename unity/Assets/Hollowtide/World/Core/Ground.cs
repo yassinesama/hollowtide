@@ -33,6 +33,19 @@ namespace Hollowtide.World
             return heights[cy * w + cx];
         }
 
+        // 19 Nov (Yassine: "the ghost on a slope ... shows inside the floor"): a footprint stands on the highest ground under it, so on a
+        // ramp or a plateau's edge no corner is buried. The placed building and the placing ghost both use it (Ghost.FootAt).
+        public static float Footprint(float x, float y, float half)
+        {
+            float m = At(x, y);
+            if (half <= 0f) return m;
+            float r = half * 0.95f;
+            for (int i = -1; i <= 1; i++)
+                for (int j = -1; j <= 1; j++)
+                    if (i != 0 || j != 0) m = Mathf.Max(m, At(x + i * r, y + j * r));
+            return m;
+        }
+
         public static void Clear() { heights = null; simMap = null; }
         static MapView simMap;
         // 16 Nov, sim 1e69c97: each plateau's slope length (RealSim.PlateauRuns, set before Build; null: the map's one GridRampRun),

@@ -72,7 +72,7 @@ namespace Hollowtide.World
 
         // Alerts (Yassine, 10 Nov), heard everywhere: rows Alert.EnemySpotted and Alert.UnderAttack. The bridge decides
         // when (UiGameBridge.FillAlerts: once per group, cooldowns per area) and gives the screen its pings.
-        void Alert(string what) { if (this != null) Play(what == "spotted" ? "Alert.EnemySpotted" : what == "air" ? (shots.ContainsKey("Alert.AirSpotted") ? "Alert.AirSpotted" : "Alert.EnemySpotted") : "Alert.UnderAttack", 1f, null); }   // air: "Aerial attack spotted" (19 Nov), the spotted call until sound adds its row
+        void Alert(string what) { if (this == null) return; string key = what == "spotted" ? "Alert.EnemySpotted" : what == "air" ? (shots.ContainsKey("Alert.AirSpotted") ? "Alert.AirSpotted" : "Alert.EnemySpotted") : what == "attack" ? "Alert.UnderAttack" : null; if (key != null) Play(key, 1f, null); }   // the boss alerts sound from sim's BossComing event, not here   // air: "Aerial attack spotted" (19 Nov), the spotted call until sound adds its row
         void OnDestroy() { UiGameBridge.Alerted -= Alert; }
 
         public void Setup(SimRunner runner, CameraRig rig, IReadOnlyDictionary<string, string> content)
@@ -165,7 +165,7 @@ namespace Hollowtide.World
                 // A building's stone (Material 1) is read from the last tick's rows: a broken one is gone from this one.
                 int stone = (e.Type == EventTypes.BuildingDamaged || e.Type == EventTypes.BuildingDestroyed) && stoneIds.Contains(e.Id) ? 2 : 0;
                 int detail = e.Type == EventTypes.ShotFired || e.Type == EventTypes.ProjectileLanded || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.HeroGathered
-                    || e.Type == EventTypes.FireArrow || e.Type == EventTypes.ShieldBurnt || e.Type == EventTypes.BossSpecial || e.Type == EventTypes.TowerDry ? e.Kind
+                    || e.Type == EventTypes.FireArrow || e.Type == EventTypes.ShieldBurnt || e.Type == EventTypes.BossSpecial || e.Type == EventTypes.TowerDry || e.Type == 149 ? e.Kind
                     : e.Type == EventTypes.Died ? (e.Other == 2 ? -2 : e.Kind)
                     : e.Type == EventTypes.Hit ? HitDetail(e.Id, e.Kind, s.HearthId)
                     : e.Type == EventTypes.WaveStarted ? (e.Kind >= 0 ? BossBase + e.Kind : -5)
@@ -178,7 +178,7 @@ namespace Hollowtide.World
                 long ck = ((long)e.Type << 32) | (uint)(detail + 16);
                 if (!keyCache.TryGetValue(ck, out var key)) keyCache[ck] = key = KeyFor(sim, e.Type, detail);
                 if (key != null) RowsAsked[key] = RowsAsked.TryGetValue(key, out var nAsked) ? nAsked + 1 : 1;   // checks: which rows events asked for
-                bool everywhere = e.Type == (int)Hollowtide.Game.EventType.RiftWoke || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.RunWon || e.Type == EventTypes.RunLost || e.Type == EventTypes.HearthfireLevel || e.Type == EventTypes.WaveStarted || e.Type == 146;   // 146 FullMoonRose (rules 56): the howl
+                bool everywhere = e.Type == (int)Hollowtide.Game.EventType.RiftWoke || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.RunWon || e.Type == EventTypes.RunLost || e.Type == EventTypes.HearthfireLevel || e.Type == EventTypes.WaveStarted || e.Type == 146 || e.Type == 149;   // 146 FullMoonRose (rules 56): the howl; 149 BossComing (rules 75): the sting
                 if (!everywhere && !FogRenderer.Revealed(s, e.X, e.Y)) continue;
                 float vol = everywhere ? 1f : Near(e.X, e.Y);
                 Vector2? where = everywhere ? (Vector2?)null : new Vector2(e.X, e.Y);
@@ -547,6 +547,12 @@ namespace Hollowtide.World
                 string boss = Name(sim.EnemyNames, detail - BossBase);
                 if (boss != null && shots.ContainsKey("WaveStarted.boss." + boss)) return "WaveStarted.boss." + boss;
                 extra = "boss";
+            }
+            else if (type == 149)
+            {
+                // 19 Nov (sound): BossComing.<boss>, else the plain BossComing sting.
+                string boss = Name(sim.EnemyNames, detail);
+                if (boss != null && shots.ContainsKey(name + "." + boss)) return name + "." + boss;
             }
             else if (type == EventTypes.HeroGathered) extra = Name(sim.ItemNames, detail);
             // 10 Nov: FireArrow.<enemy>, ShieldBurnt.<enemy>, BossSpecial.<boss>, TowerDry.<tower kind>, each falling back to the bare name.

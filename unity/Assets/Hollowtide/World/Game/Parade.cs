@@ -131,6 +131,10 @@ namespace Hollowtide.World
                 "catapultthrow" => CatapultThrowScene(),
                 "catapultstall" => CatapultStallScene(),
                 "pilespread" => PileSpreadScene(),
+                "airalert" => AirAlertScene(),
+                "ghostslope" => GhostSlopeScene(),
+                "bossalert" => BossAlertScene(),
+                "bloodmoon" => BloodMoonScene(),
                 "catapult" => CatapultScene(),
                 "fullmoon" => FullMoonScene(),
                 "resumecover" => ResumeCoverScene(),
@@ -5806,6 +5810,186 @@ namespace Hollowtide.World
 
         // 19 Nov night (design, batch 29): a catapult spawned OUT of reach behind a closed stone wall (the batch 28 setup, 23 m from the
         // tower, its spot 22 m): it should walk up to a spot in reach and throw over the wall. Reported apart: is sim's fix needed?
+        // 19 Nov (Yassine via design: "Aerial attack spotted" for bats and kites, ui 5104715d, world ceb9f493): bats sent at the base in
+        // two groups 2 s apart. The air alert must come on while they fly at a building, its voice said once for both groups (6 s apart
+        // at most), and go off when they are dead.
+        // ghostslope -map maps/abbey (19 Nov, Yassine: "The ghost on a slope isn't showing properly, it shows inside the floor"): the
+        // steepest spot near the first plateau's ramp, then a tower, a trap, a belt and a wall ghost there and on flat ground, pictured
+        // from the play camera. Fails when a footprint's height (Ghost.FootHeight, what ui stands the ghost on) is under any ground
+        // point of its footprint, and when a tower placed on the ramp stands lower than the ground under it.
+        // bossalert (19 Nov, Yassine via design: "<Boss name> is coming. Get ready", sim 8de1285d rules 75): a bone hound set on the
+        // coming night, then dusk. "boss_coming" must come on once with the boss's kind id (ui's picture), then "boss_here" once the
+        // hound is on the map, "boss_coming" off by then. Pictured each time.
+        // bloodmoon -map maps/abbey (19 Nov, sim rules 77, ui 0fa94b62): the abbey's blood moon is night 12. Skip to day 12's dusk:
+        // "blood_moon" must come on (ui's "Blood moon tonight") and go off when the day comes.
+        IEnumerator BloodMoonScene()
+        {
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null && UiGameBridge.Current != null, 30f);
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/bloodmoon" : "../../../../Logs/bloodmoon");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            bool On() { foreach (var a in UiGameBridge.Current.ActiveAlerts) if (a.kind == "blood_moon") return true; return false; }
+            for (int i = 0; i < 16 && Cur.Day < 12; i++) { int d0 = Cur.Day; Send(new DebugSkipNight(), "skip"); yield return WaitFor(() => Cur.Day > d0, 6f); yield return new WaitForSeconds(0.3f); }
+            Debug.Log($"parade {scene}: day {Cur.Day}, moon {Cur.Moon}");
+            if (Cur.Day != 12) { Check("a blood moon alert at dusk", false, $"SETUP FAILED: day {Cur.Day}, not 12"); yield break; }
+            bool before = On();
+            Send(new DebugSetPhase { phase = "Dusk" }, "dusk");
+            yield return WaitFor(On, 10f);
+            bool on = On();
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig != null) { CameraRig.NoInput = true; rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY), 40f); }
+            yield return new WaitForSeconds(2f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-blood-moon-alert.png"));
+            yield return new WaitForEndOfFrame();
+            Check("at the dusk of a blood moon night the blood moon alert comes on", !before && on, $"before {before}, after dusk {on}, moon {Cur.Moon}; 1-blood-moon-alert.png");
+            Send(new DebugSkipNight(), "to day");
+            yield return WaitFor(() => !On(), 8f);
+            Check("the blood moon alert goes off when the day comes", !On(), $"day {Cur.Day}, still on {On()}");
+        }
+
+        IEnumerator BossAlertScene()
+        {
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null && UiGameBridge.Current != null, 30f);
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/bossalert" : "../../../../Logs/bossalert");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            yield return new WaitForSeconds(0.5f);
+            // 16:50 run: a debug "next night" count is not a boss night to the sim (no BossComing). Night 3 of the waves file brings a
+            // bone hound: skip to day 3, then dusk.
+            for (int i = 0; i < 6 && Cur.Day < 3; i++) { int d0 = Cur.Day; Send(new DebugSkipNight(), "skip"); yield return WaitFor(() => Cur.Day > d0, 6f); yield return new WaitForSeconds(0.5f); }
+            Debug.Log($"parade {scene}: day {Cur.Day}");
+            if (Cur.Day != 3) { Check("at dusk before a boss night the boss coming alert shows once, with the boss's kind", false, $"SETUP FAILED: day {Cur.Day}, not 3"); yield break; }
+            int coming = 0, here = 0;
+            void OnAlert(string what) { if (what == "boss_coming") coming++; else if (what == "boss_here") here++; }
+            UiGameBridge.Alerted += OnAlert;
+            bool On(string kind) { foreach (var a in UiGameBridge.Current.ActiveAlerts) if (a.kind == kind) return true; return false; }
+            Send(new DebugSetPhase { phase = "Dusk" }, "dusk");
+            yield return WaitFor(() => On("boss_coming"), 10f);
+            bool comingOn = On("boss_coming"); string id = UiGameBridge.Current.BossComing;
+            if (comingOn) { yield return new WaitForSeconds(0.5f); ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-boss-coming.png")); yield return new WaitForEndOfFrame(); }
+            Check("at dusk before a boss night the boss coming alert shows once, with the boss's kind", comingOn && coming == 1 && id == "bone_hound", $"on {comingOn}, said {coming}, BossComing '{id}'; 1-boss-coming.png");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            yield return WaitFor(() => On("boss_here"), 60f);
+            bool hereOn = On("boss_here");
+            if (hereOn) { yield return new WaitForSeconds(0.5f); ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-boss-here.png")); yield return new WaitForEndOfFrame(); }
+            Check("when the boss appears the alert shows again at the boss, the coming one off", hereOn && here == 1 && !On("boss_coming"), $"here {hereOn}, said {here}, coming still on {On("boss_coming")}; 2-boss-here.png");
+            UiGameBridge.Alerted -= OnAlert;
+        }
+
+        IEnumerator GhostSlopeScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/ghostslope" : "../../../../Logs/ghostslope");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var map = runner.Map;
+            if (map == null || map.Plateaus.Count == 0 || map.Plateaus[0].ramps.Count == 0) { Check("a plateau with a ramp", false, "none on this map"); yield break; }
+            var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            if (hud == null) { Check("the ui", false, "none"); yield break; }
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugBuildRadius { tiles = 80f }, "radius");
+            foreach (var it in new[] { "wood", "plank", "block", "stone" }) Send(new DebugGive { item = it, count = 900 }, it);
+            float Drop(Vector2 c, float half) { float lo = 1e9f, hi = -1e9f; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { float g = Ground.At(c.x + i * half, c.y + j * half); lo = Mathf.Min(lo, g); hi = Mathf.Max(hi, g); } return hi - lo; }
+            // The footprint as the game reads it: its edges at 0.95 of the half width (Ground.Footprint).
+            float Highest(Vector2 c, float half) { float hi = -1e9f, r = half * 0.95f; for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) hi = Mathf.Max(hi, Ground.At(c.x + i * r / 4f, c.y + j * r / 4f)); return hi; }
+            // A ramp spot (16:50 run: the steepest drop was a rock face, "That is solid rock"): every point of a 3 m square on ramp cells.
+            bool RampCell(float x, float y) { int cx = Mathf.FloorToInt((x - map.GridOriginX) / map.GridCell), cy = Mathf.FloorToInt((y - map.GridOriginY) / map.GridCell); return cx >= 0 && cy >= 0 && cx < map.GridWidth && cy < map.GridHeight && map.GridRamp.Length == map.GridWidth * map.GridHeight && map.GridRamp[cy * map.GridWidth + cx]; }
+            bool AllRamp(Vector2 c) { for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) if (!RampCell(c.x + i * 1.5f, c.y + j * 1.5f)) return false; return true; }
+            Vector2 slope = default; float best = 0f;
+            foreach (var pl in map.Plateaus)
+                foreach (var (ax, ay, bx, by) in pl.ramps)
+                {
+                    var mid = new Vector2((ax + bx) / 2f, (ay + by) / 2f);
+                    for (float dx = -12f; dx <= 12f; dx += 0.5f)
+                        for (float dy = -12f; dy <= 12f; dy += 0.5f) { var c = mid + new Vector2(dx, dy); if (!AllRamp(c)) continue; float d = Drop(c, 1.5f); if (d > best) { best = d; slope = c; } }
+                }
+            if (best <= 0f) { Check("a ramp spot 3 m wide", false, "no spot on ramp cells near any plateau's ramp"); yield break; }
+            Vector2 flat = slope + new Vector2(0f, -25f);
+            for (int tries = 0; tries < 20 && Drop(flat, 1.5f) > 0.05f; tries++) flat += new Vector2(3f, -2f);
+            Debug.Log($"parade {scene}: ramp spot ({slope.x:0.0}, {slope.y:0.0}) drops {best:0.00} m over 3 m; flat spot ({flat.x:0.0}, {flat.y:0.0}) drops {Drop(flat, 1.5f):0.00} m");
+            var cam = Camera.main; var rig = cam != null ? cam.GetComponent<CameraRig>() : null;
+            if (rig == null) { Check("camera", false, "none"); yield break; }
+            CameraRig.NoInput = true; rig.Locked = false;
+            int n = 0, buried = 0; var lines = new List<string>();
+            foreach (var (tool, half) in new[] { ("arrow_tower", 1f), ("stake_trap", 0.5f), ("belt", 0.5f), ("stone", 0.5f) })
+                foreach (var (where, at) in new[] { ("ramp", slope), ("flat", flat) })
+                {
+                    hud.PickTool(tool);
+                    rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(at.x, at.y), 40f);
+                    for (int f = 0; f < 20; f++) { var sp = cam.WorldToScreenPoint(WorldKit.ToWorld(at.x, at.y)); hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y) }; yield return null; }
+                    n++;
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{n}-{tool}-ghost-{where}.png"));
+                    yield return new WaitForEndOfFrame();
+                    float foot = Ghost.FootHeight(at, half), top = Highest(at, half);
+                    if (foot < top - 0.02f) buried++;
+                    lines.Add($"{tool} {where}: foot {foot:0.00}, highest ground {top:0.00}");
+                    hud.ScriptedInput = new UiInput { mouse = Vector2.zero, cancel = true }; yield return null;
+                    hud.ScriptedInput = null; yield return null;
+                }
+            Check("every ghost stands on the highest ground under its footprint, on a ramp and on flat ground", buried == 0 && best > 0.3f, $"{buried} buried of {n}; ramp drop {best:0.00} m; " + string.Join("; ", lines) + "; pictures 1 to 8");
+            // A tower placed on the ramp: its model stands on the same rule.
+            Vector2? placedAt = null;
+            yield return PlaceFirst("arrow_tower", Around(slope, 1f, 2), v => placedAt = v);
+            yield return new WaitForSeconds(1f);
+            Debug.Log($"parade {scene}: tower on the ramp at {(placedAt.HasValue ? placedAt.Value.ToString() : "nowhere")}, drop there {(placedAt.HasValue ? Drop(placedAt.Value, 1f) : 0f):0.00} m");
+            Transform root = null; foreach (var b in hud.Game.State.buildings) if (b.kind == "arrow_tower") { var go = GameObject.Find("building " + b.id); if (go != null) root = go.transform; }
+            if (root == null) { Check("a tower placed on the ramp stands on the ground under it", false, "not placed (see the refusal above); the ghost check stands alone"); yield break; }
+            float rootY = root.position.y, under = Highest(new Vector2(root.position.x, root.position.z), 0.95f);
+            rig.Yaw = 90f; rig.Jump(root.position, 14f);
+            for (int f = 0; f < 20; f++) yield return null;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "9-tower-placed-on-ramp-side.png"));
+            yield return new WaitForEndOfFrame();
+            Check("a tower placed on the ramp stands on the ground under it", rootY >= under - 0.05f, $"base {rootY:0.00} m, highest ground under it {under:0.00} m; 9-tower-placed-on-ramp-side.png");
+        }
+
+        IEnumerator AirAlertScene()
+        {
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null && UiGameBridge.Current != null, 30f);
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/airalert" : "../../../../Logs/airalert");
+            System.IO.Directory.CreateDirectory(dir);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig == null) { Check("camera", false, "none"); yield break; }
+            CameraRig.NoInput = true; rig.Locked = false;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            yield return new WaitForSeconds(0.5f);
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            int said = 0; float firstSaid = -1f;
+            void OnAlert(string what) { if (what == "air") { said++; if (firstSaid < 0f) firstSaid = Time.time; } }
+            UiGameBridge.Alerted += OnAlert;
+            bool AirOn() { foreach (var a in UiGameBridge.Current.ActiveAlerts) if (a.kind == "air") return true; return false; }
+            Check("no air alert before any flyer", !AirOn() && said == 0, $"said {said}");
+            // A building of ours besides the hearthfire (16:50 run: bats flying the road at the fire pick none, Chase 0).
+            Send(new DebugBuildRadius { tiles = 40f }, "radius");
+            foreach (var it in new[] { "wood", "plank", "block" }) Send(new DebugGive { item = it, count = 900 }, it);
+            Vector2? camp = null;
+            yield return PlaceFirst("storehouse", Around(new Vector2(hx + 8f, hy + 10f), 4f, 3), v => camp = v);   // a bat picks a building that is not a tower, never the fire
+            if (camp == null) { Check("the air alert comes on while bats fly at a building, its voice once for two groups", false, "SETUP FAILED: no storehouse placed for the bats"); yield break; }
+            Debug.Log($"parade {scene}: storehouse for the bats at {(camp.HasValue ? camp.Value.ToString() : "nowhere")}");
+            rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy + 12f), 40f);
+            Spawn("bat", hx - 6f, hy + 30f, 3, 1f);
+            yield return WaitFor(AirOn, 15f);
+            bool on = AirOn();
+            { var en = Cur.Enemies; int bk = IndexOfName(runner.Sim.EnemyNames, "bat"); var sb = new System.Text.StringBuilder(); for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Kind[i] == bk) sb.Append($" ({en.X[i]:0},{en.Y[i]:0}) chase {en.Chase[i]} kind {Hollowtide.Core.Ids.Kind(en.Chase[i])}"); Debug.Log($"parade {scene}: bats{sb}; flying list {(runner.Sim.EnemyFlying != null ? "set" : "null")}"); }
+            Vector2 at = default; foreach (var a in UiGameBridge.Current.ActiveAlerts) if (a.kind == "air") at = a.at;
+            if (on) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-air-alert-on.png")); yield return new WaitForEndOfFrame(); }
+            yield return new WaitForSeconds(2f);
+            Spawn("bat", hx + 6f, hy + 30f, 3, 1f);
+            yield return new WaitForSeconds(3f);
+            Check("the air alert comes on while bats fly at a building, its voice once for two groups", on && said == 1,
+                $"on {on} at ({at.x:0.0}, {at.y:0.0}), hearth ({hx}, {hy}); voice said {said} times; see 1-air-alert-on.png for ui's chip");
+            Send(new DebugKillAllEnemies(), "kill all");
+            yield return WaitFor(() => !AirOn(), 10f);
+            Check("the air alert goes off when the flyers are gone", !AirOn(), AirOn() ? "still on 10 s after the kill" : "off");
+            UiGameBridge.Alerted -= OnAlert;
+        }
+
         IEnumerator CatapultStallScene()
         {
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);

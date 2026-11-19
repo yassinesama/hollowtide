@@ -1353,7 +1353,30 @@ namespace Hollowtide.Bridge
             foreach (var id in airNow) airBefore.Add(id);
             if (airNow.Count > 0) airAtLast = airSum / airNow.Count;
             if (airFresh && now - airSaidAt >= AirEvery) { airSaidAt = now; Alerted?.Invoke("air"); }
+            // Boss (19 Nov, Yassine via design: "<Boss name> is coming. Get ready"; sim 8de1285d rules 75): "boss_coming" from the dusk
+            // before its night (BossComing 149, at the hearthfire: the sim gives no entry point) until it appears, then "boss_here" at
+            // the boss while it lives (BossArrived 150). Each spoken once when it starts.
+            bossComing = s.BossComing >= 0 && sim.EnemyNames != null && s.BossComing < sim.EnemyNames.Count ? sim.EnemyNames[s.BossComing] : null;   // its kind id (ui looks up the picture and words)
+            foreach (var ev in runner.Events)
+            {
+                if (ev.Type == (int)Hollowtide.Game.EventType.BossComing) { bossComingAt = new Vector2(ev.X, ev.Y); bossComingOn = true; Alerted?.Invoke("boss_coming"); }
+                else if (ev.Type == (int)Hollowtide.Game.EventType.BossArrived) { bossHereId = ev.Id; bossComingOn = false; Alerted?.Invoke("boss_here"); }
+                // Blood moon (sim b140b71a rules 77, ui 0fa94b62): FullMoonRose with Kind 3 at dusk, on until the day comes.
+                else if (ev.Type == 146 && ev.Kind == 3) { bloodMoonOn = true; bloodMoonAt = new Vector2(s.HearthX, s.HearthY); }
+                else if (ev.Type == EventTypes.PhaseChanged && ev.Kind == 0) bloodMoonOn = false;
+            }
+            if (bossComing == null) bossComingOn = false;
+            bool bossHere = false; Vector2 bossAt = default;
+            if (bossHereId != 0)
+            {
+                int bs = SimIds.Slot(bossHereId);
+                if (bs >= 0 && bs < e.High && e.Alive[bs] && ((e.Generation[bs] << 20) | (1 << 16) | bs) == bossHereId) { bossHere = true; bossAt = new Vector2(e.X[bs], e.Y[bs]); }
+                else bossHereId = 0;
+            }
             activeAlerts.Clear();
+            if (bossComingOn) activeAlerts.Add(("boss_coming", bossComingAt));
+            if (bloodMoonOn) activeAlerts.Add(("blood_moon", bloodMoonAt));
+            if (bossHere) activeAlerts.Add(("boss_here", bossAt));
             if (airNow.Count > 0) activeAlerts.Add(("air", airAtLast));
             if (attackSaid) activeAlerts.Add(("attack", attackAtLast));
             if (marchSaid) activeAlerts.Add(("march", marchAtLast));
@@ -1362,6 +1385,10 @@ namespace Hollowtide.Bridge
         }
 
         const float RoamerNear = 25f, AirEvery = 6f;
+        // The boss coming tonight (its enemy kind id) from the dusk before until dawn, null when none (sim's snapshot BossComingName).
+        public string BossComing => bossComing;
+        string bossComing; bool bossComingOn; Vector2 bossComingAt; int bossHereId;
+        bool bloodMoonOn; Vector2 bloodMoonAt;
         readonly HashSet<int> airNow = new HashSet<int>(), airBefore = new HashSet<int>();
         Vector2 airAtLast; float airSaidAt = -999f;
 

@@ -187,3 +187,13 @@ On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound
 - Nocturnal_Vanguard, Evil cackle laugh 2, CC0: https://opengameart.org/content/evil-cackle-laugh-2
 - rubberduck, 25 CC0 bang and firework sfx (cannon_02, bang_06, bang_09), CC0: https://opengameart.org/content/25-cc0-bang-firework-sfx
 - qubodup, Synthesized explosion, CC0: https://opengameart.org/content/synthesized-explosion
+
+## Big boom candidates (19 Nov 2026)
+
+On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/big-boom.html (made by build_big_boom.py), for the exploder's Exploded row. Not in the game yet: tnt_blast_1 and 2 stay until Yassine picks. All CC0, no credit needed. Four are made here (from the bangs above, NenadSimic's muffled explosion, clips already in the game and numbers) and four are found recordings:
+
+- Joth, Chunky explosion, CC0: https://opengameart.org/content/chunky-explosion
+- TinyWorlds, Explosion, CC0: https://opengameart.org/content/explosion-0
+- Thimras, Battle at sea (ship_destroyed_short, cannon_hit_wall_no_splash), CC0: https://opengameart.org/content/battle-at-sea
+- rubberduck, 25 CC0 bang and firework sfx (shot_01, also used here), CC0: https://opengameart.org/content/25-cc0-bang-firework-sfx
+- NenadSimic, Muffled distant explosion, CC0: https://opengameart.org/content/muffled-distant-explosion

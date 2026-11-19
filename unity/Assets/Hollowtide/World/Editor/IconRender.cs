@@ -25,7 +25,7 @@ namespace Hollowtide.World.Editor
             var content = ContentSource.LoadAll();
             // 16 Nov (ui: the run wrote plank, gate_plank and sawmill again): kinds the wood merge removed, or content marks "retired", get no icon; the game keeps
             // their models only so an old save still draws.
-            Retired.Clear();
+            Retired.Clear(); ShotThisRun.Clear();
             // 18 Nov: planks, the sawmill and the plank wall are back (content 77b3db4); only content's own "retired" rows are skipped now.
             foreach (var file in new[] { "buildings", "items" })
                 if (content.TryGetValue(file, out var text))
@@ -82,7 +82,10 @@ namespace Hollowtide.World.Editor
                 foreach (var p in JObject.Parse(btext).Properties())
                 {
                     string k = p.Name;
-                    if (Retired.Contains(k) || !(p.Value is JObject) || !Oak.Has(k) || File.Exists(Path.Combine(buildings, k + ".png"))) continue;
+                    // 19 Nov (Yassine: the new buildings show no picture): a "?" tile left by an earlier run counts as no icon.
+                    // 19 Nov (Yassine: the new buildings show no picture; the "?" files ui left were not byte for byte ours): every content
+                    // building with its own model file is shot, unless this run already drew it another way above.
+                    if (Retired.Contains(k) || !(p.Value is JObject) || !Oak.Has(k) || ShotThisRun.Contains(Path.Combine(buildings, k + ".png"))) continue;
                     made += Shoot(cam, stage, Path.Combine(buildings, k + ".png"), r => Oak.Make(r, k));
                 }
             // 18 Nov (feel d7aaf6fe, ca479056; design): feel's walls by the sim's wall kinds, each file showing only its whole look (a
@@ -94,6 +97,8 @@ namespace Hollowtide.World.Editor
                 string f = file; bool g = gate;
                 made += Shoot(cam, stage, Path.Combine(buildings, kind + ".png"), r => FeelWall(r, f, g));
             }
+            // 19 Nov (ui): the stake trap's picture was a flat drawing; its model as the game lays it.
+            if (Oak.Has("stake_trap")) made += Shoot(cam, stage, Path.Combine(buildings, "stake_trap.png"), r => Oak.Make(r, "stake_trap"));
             if (Oak.Has("belt_bridge")) made += Shoot(cam, stage, Path.Combine(buildings, "belt_bridge.png"), r => Oak.Make(r, "belt_bridge", Oak.Tread()));
             else Debug.LogWarning("icons: no oak model for belt_bridge, icon still owed");
             if (Oak.Has("belt_water_straight")) made += Shoot(cam, stage, Path.Combine(buildings, "belt_water.png"), r => Oak.Make(r, "belt_water_straight", Oak.Tread()));
@@ -145,10 +150,10 @@ namespace Hollowtide.World.Editor
             })
             {
                 var unitTex = Resources.Load<Texture2D>(texName);
-                made += Shoot(cam, stage, Path.Combine(unitsDir, name + ".png"), r => WorldKit.Model(r, model, unitTex, tint, 2f, true), true);
+                made += ShootFace(cam, stage, Path.Combine(unitsDir, name + ".png"), r => WorldKit.Model(r, model, unitTex, tint, 2f, true));
             }
             // The hero for the multi selection panel (content, 13 Nov): as HeroLook draws him, same camera and size as the units.
-            made += Shoot(cam, stage, Path.Combine(unitsDir, "hero.png"), HeroBody, true);
+            made += ShootFace(cam, stage, Path.Combine(unitsDir, "hero.png"), HeroBody);
             // 16 Nov (ui, "the image of the axe or crossbow"): the hero's close weapon alone, the 1H axe he really holds.
             made += Shoot(cam, stage, Path.Combine(unitsDir, "hero_sword.png"), HeroAxe, true);
 
@@ -174,15 +179,37 @@ namespace Hollowtide.World.Editor
         }
 
         static readonly HashSet<string> Retired = new HashSet<string>();
+        static readonly HashSet<string> ShotThisRun = new HashSet<string>();
+
+        // 19 Nov (Yassine: the hero's picture is from the back, units are far shots): a face close up. The camera turns to the
+        // model's front at a low angle and frames the top part of it (head and shoulders), then is put back.
+        public static float FaceYaw = 155f;   // the front, a slight three-quarter turn (ui, 19 Nov)
+        static int ShootFace(Camera cam, Transform stage, string path, Func<Transform, GameObject> make)
+        {
+            var was = cam.transform.rotation;
+            cam.transform.rotation = Quaternion.Euler(5f, FaceYaw, 0f);   // about eye height
+            faceShot = true;
+            try { return Shoot(cam, stage, path, make, true); }
+            finally { faceShot = false; cam.transform.rotation = was; }
+        }
+        static bool faceShot;
 
         static int Shoot(Camera cam, Transform stage, string path, Func<Transform, GameObject> make, bool rimIfDark = false)
         {
             if (Retired.Contains(Path.GetFileNameWithoutExtension(path))) { Debug.Log("icons: " + Path.GetFileName(path) + " skipped, retired in content"); return 0; }
+            ShotThisRun.Add(path);
             var root = new GameObject("subject").transform;
             root.SetParent(stage, false);
             make(root);
             var b = WorldKit.Bounds(root);
             if (b.size == Vector3.zero) { UnityEngine.Object.DestroyImmediate(root.gameObject); Debug.LogWarning("icons: nothing drawn for " + path); return 0; }
+            if (faceShot)
+            {
+                // The head and shoulders: the top 55 percent of its height (these heads are big), as wide as tall. 38 percent cut the
+                // chins off (00:11 run).
+                float h = b.size.y * 0.55f;
+                b = new Bounds(new Vector3(b.center.x, b.max.y - h * 0.5f, b.center.z), new Vector3(h, h, h));
+            }
             // Frame the subject: its bounding box as the camera sees it fills about 90 percent of the
             // picture, so even a 16 px counter shows the shape.
             float radius = b.extents.magnitude;
@@ -409,6 +436,14 @@ namespace Hollowtide.World.Editor
             "runner" => ("Characters/Skeleton_Minion", Color.white),
             _ => (null, Color.white),   // no look: Unknown draws a "?"
         };
+
+        // Is this picture the "?" tile (the same bytes Unknown writes)?
+        static bool IsQuestion(string path)
+        {
+            string probe = Path.Combine(Path.GetTempPath(), "hollowtide-question-probe.png");
+            Unknown(probe);
+            try { return File.ReadAllBytes(probe).AsSpan().SequenceEqual(File.ReadAllBytes(path)); } catch { return false; }
+        }
 
         // The "?" tile, drawn straight into the picture (no model, no font): a dark rounded plate with a big light question
         // mark from a 5 by 7 pixel pattern, scaled up. Same size as every other icon.

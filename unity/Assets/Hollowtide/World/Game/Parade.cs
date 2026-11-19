@@ -5185,9 +5185,13 @@ namespace Hollowtide.World
                 }
             }
             // design: each gate level at night too (the iron doors must read as a gate in the dark).
+            // With no waves a night ends at once (23:24 and 00:00 runs: back to day before the pictures): one runner far off keeps it
+            // going, and the game is held still the moment the phase turns.
+            Spawn("runner", hx + 30f, hy + 30f, 1, 1f);
+            var dayPhase = System.Convert.ToInt32(Cur.Phase);
             Send(new DebugSetPhase { phase = "Night" }, "night");
-            yield return WaitFor(() => Cur != null && Cur.Phase.ToString().Contains("Night"), 5f);
-            runner.SetSpeed(0);   // with no waves the night ended before the pictures (23:24 run): held still
+            yield return WaitFor(() => Cur != null && System.Convert.ToInt32(Cur.Phase) != dayPhase, 5f);
+            runner.SetSpeed(0);
             yield return new WaitForSeconds(2f);
             Debug.Log($"parade {scene}: night pictures in phase {Cur.Phase}");
             if (rig != null)

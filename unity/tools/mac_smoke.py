@@ -248,6 +248,10 @@ def play_with_clicks():
 if not os.path.exists(binary):
     say("no app at " + binary)
     sys.exit(1)
+# 19 Nov (Yassine: the new buildings show no picture): every content kind has a real icon, or the smoke fails.
+if subprocess.run([sys.executable, "-I", os.path.join(here, "tools/icon_check.py")]).returncode != 0:
+    say("FAILED: a content kind has no icon or only the ? tile (icon_check.py)")
+    sys.exit(1)
 if subprocess.run(["bash", os.path.join(os.path.dirname(here), "tools/one-game.sh")]).returncode != 0:
     sys.exit(2)
 if clicks:

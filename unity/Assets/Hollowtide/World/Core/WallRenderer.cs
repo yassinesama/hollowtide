@@ -364,7 +364,39 @@ namespace Hollowtide.World
                 var off = mid - new Vector3(bb.center.x, mid.y, bb.center.z);
                 spot.position += off;
             }
+            // 19 Nov (design: the iron doors read as a wall in the dark): a small lit lantern over each face of a gate, so a gate shows
+            // as a gate at night. Not on the placing ghost (no bars list there).
+            if (oneGate && bars != null) GateLanterns(holder, a, b);
             return holder;
+        }
+
+        static Material lanternMat, lanternFrameMat;
+        static void Kill(UnityEngine.Object o) { if (o == null) return; if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o); }
+        public int LanternsMade;
+        void GateLanterns(Transform holder, Vector3 a, Vector3 b)
+        {
+            var bb = WorldKit.Bounds(holder);
+            if (bb.size == Vector3.zero) return;
+            lanternMat ??= WorldKit.Toon(new Color(1f, 0.78f, 0.4f), null, 1f, new Color(1.6f, 1.05f, 0.45f));
+            lanternFrameMat ??= WorldKit.Toon(new Color(0.12f, 0.1f, 0.09f), null, 1f);
+            var dir = (b - a); dir.y = 0f; dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward;
+            var right = Vector3.Cross(Vector3.up, dir);
+            var mid = (a + b) * 0.5f;
+            float y = bb.min.y + bb.size.y * 0.72f;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                var at = new Vector3(mid.x, y, mid.z) + right * side * (Thickness * 0.5f + 0.12f);
+                var frame = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                frame.name = "gate_lantern"; Kill(frame.GetComponent<Collider>());
+                frame.transform.SetParent(holder, true); frame.transform.position = at; frame.transform.rotation = Quaternion.LookRotation(dir);
+                frame.transform.localScale = new Vector3(0.22f, 0.3f, 0.22f);
+                frame.GetComponent<Renderer>().sharedMaterial = lanternFrameMat;
+                var glow = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                glow.name = "gate_lantern_glow"; Kill(glow.GetComponent<Collider>());
+                glow.transform.SetParent(frame.transform, false); glow.transform.localScale = new Vector3(1.12f, 0.7f, 1.12f);
+                glow.GetComponent<Renderer>().sharedMaterial = lanternMat;
+                LanternsMade++;
+            }
         }
 
         // The UI's wall ghost while dragging (14 Nov evening, shift-ui pooling its ghost): the same holder Lay made, fitted to new ends

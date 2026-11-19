@@ -61,7 +61,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Every_targets_value_in_content_is_understood()
         {
             var t = GameContent.Build(G.Content()).Tables;
-            Assert.Equal(EnemyTarget.Extractors, t.Enemies[t.FindEnemy("bat")].Targets);
+            Assert.Equal(EnemyTarget.LeastGuarded, t.Enemies[t.FindEnemy("bat")].Targets);   // 19 Nov, content dd674423: the saboteur bat (rules 53)
             Assert.Equal(EnemyTarget.Goal, t.Enemies[t.FindEnemy("runner")].Targets);
         }
     }

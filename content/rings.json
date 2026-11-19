@@ -9,7 +9,7 @@
       }
     },
     "enemies": {
-      "runner": {"hp": 16, "weakTo": {"physical": 1.0}}
+      "runner": {"hp": 16}
     },
     "waves": {
       "nights": [

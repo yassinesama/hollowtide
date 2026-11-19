@@ -39,13 +39,8 @@ MAP_RING = 2  # the abbey's maxRing: the best picks use only what it can build (
 
 
 def multiplier(e, kind, vs=None):
-    """19 Nov (one source rule): the attacker's vs table against the enemy's class is the truth (missing = 1). Without a vs table
-    (the ring 0 note below) the old damage kind numbers are read."""
-    if kind in e.get("immune", []):
-        return 0.0
-    if vs is not None:
-        return float(vs.get(e.get("class"), 1.0))
-    return max(0.0, 1.0 - e.get("resist", {}).get(kind, 0.0)) * e.get("weakTo", {}).get(kind, 1.0)
+    """19 Nov (one source rule, sim rules 60): the attacker's vs table against the enemy's class is the truth (missing = 1)."""
+    return float((vs or {}).get(e.get("class"), 1.0))
 
 
 def crowd_hit(area_m2, chain=0, pierce=0):
@@ -256,8 +251,7 @@ def main():
         entry["lostWhenMeasured"] = [f"{r['label']}: {r['measuredLine']}" for r in rows if r.get("measured") and not r["measured"]["allDead"]]
         if ename in RING0:
             r0 = dict(e, **RING0[ename])
-            r0["weakTo"] = dict(e.get("weakTo", {}), **RING0[ename].get("weakTo", {}))
-            entry["ring0Note"] = f"on ring 0 maps it has {r0['hp']} hp and takes physical x{r0['weakTo'].get('physical', 1)}: " + "; ".join(
+            entry["ring0Note"] = f"on ring 0 maps it has {r0['hp']} hp: " + "; ".join(
                 line(score(a, r0, r0["hp"]), r0, r0["hp"]) for a in att if a["id"] in ("arrow_tower+wood", "arrow_tower+stone_arrow", "hero:sword"))
         out["enemies"][ename] = entry
     path = os.path.join(HERE, "counters.json")

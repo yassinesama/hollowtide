@@ -303,7 +303,7 @@ namespace Hollowtide.UI.Test
             s.outposts.Add(new UiOutpost { id = nextId++, pos = new Vector2(0, 28), radius = 20 });
             var north = new UiRift { id = nextId++, pos = new Vector2(2, 44), visible = true };
             north.nextWave.Add(new UiWaveEntry { enemyKind = "runner", count = 14 });
-            north.nextWave.Add(new UiWaveEntry { enemyKind = "ice_elemental", count = 3 });
+            north.nextWave.Add(new UiWaveEntry { enemyKind = "bone_archer", count = 3 });
             s.rifts.Add(north);
             s.rifts.Add(new UiRift { id = nextId++, pos = new Vector2(-6, -52), visible = false });
 
@@ -1422,7 +1422,7 @@ namespace Hollowtide.UI.Test
             {
                 spawnTimer = 1.5f;
                 var rift = s.rifts[0];
-                AddEnemy(Random.value < 0.8f ? "runner" : "ice_elemental", rift.pos + new Vector2(Random.Range(-3f, 3f), 0), 30, 30);
+                AddEnemy(Random.value < 0.8f ? "runner" : "bone_archer", rift.pos + new Vector2(Random.Range(-3f, 3f), 0), 30, 30);
             }
             for (int i = 0; i < s.enemyCount; i++)
             {

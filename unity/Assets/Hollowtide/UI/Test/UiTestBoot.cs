@@ -1981,7 +1981,7 @@ namespace Hollowtide.UI.Test
             //    the mouse over the arrow tower saying how well it is fed.
             focus = new Vector3(0, 0, 6);
             game.SetPhase(UiPhase.Night, 95f);
-            for (int i = 0; i < 8; i++) game.AddEnemy(i % 4 == 0 ? "ice_elemental" : "runner", new Vector2(-6 + i * 2.2f, 24 + (i % 3)), 10 + i * 2.5f, 30);
+            for (int i = 0; i < 8; i++) game.AddEnemy(i % 4 == 0 ? "bone_archer" : "runner", new Vector2(-6 + i * 2.2f, 24 + (i % 3)), 10 + i * 2.5f, 30);
             ui.Select(game.State.buildings.Find(b => b.kind == "ballista_mast").id);
             yield return Frames(2); // let the camera come back before aiming the mouse
             Mouse(new Vector2(2, 12));

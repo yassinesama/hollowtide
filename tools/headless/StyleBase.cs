@@ -110,8 +110,7 @@ namespace Hollowtide.Headless
             for (int i = 0; i < 20 * 10; i++) sim.Tick();
             foreach (var g in towerIds.GroupBy(x => x.kind))
                 if (FocusOf.TryGetValue(g.Key, out var rule)) Do(new SetFocus(g.Select(x => x.id).ToList(), rule), "focus " + g.Key);
-            void Feed() { sim.Apply(new DebugFillHoppers()); foreach (var kv in Ammo) sim.Apply(new DebugFeed(kv.Key, kv.Value, false)); }   // fill with the first feed, then turn it into his ammo (DebugKeepHoppers replaces this when sim lands it)
-            Feed();
+            Do(new DebugKeepHoppers("stone_arrow"), "keep the towers full");   // sim 4fd386b5: every tower that takes stone arrows topped up each second
             // The hero by his towers, shooting archers first (DebugHeroGuard replaces this walk when sim lands it).
             Vec2 guard = towerIds.Count > 0 ? new Vec2(0, 0) : V(L["hero"]);
             if (towerIds.Count > 0)
@@ -122,7 +121,7 @@ namespace Hollowtide.Headless
             }
             int hero = -1;
             for (int s = 0; s < w.Units.High; s++) if (w.Units.IsAlive(s) && t.Units[w.Units.Kind[s]].Name == "hero") hero = w.Units.IdOf(s);
-            if (hero > 0) { Do(new SetFocus(new List<int> { hero }, "ranged"), "hero focus"); Do(new HeroMove(guard), "hero to the towers"); }
+            if (hero > 0) Do(new DebugHeroGuard(guard, 6f, "ranged"), "hero guard");   // sim 4fd386b5: by the towers with his bow, archers first, back within 6 m
             var wr = sim.Apply(new SetNightWave(sim.State.Clock.Day, File.ReadAllText(waveFile)));
             if (!wr.Ok) { Console.WriteLine("wave refused: " + wr); return 1; }
 
@@ -130,6 +129,7 @@ namespace Hollowtide.Headless
             int towers0 = Towers(sim);
             Console.WriteLine($"built: {towers0} towers of {L["towers"].Count()}, {walls0} wall pieces of {L["walls"].Count()}, level {sim.State.Hearthfire.Level}; refused {notes.Count}" +
                               (notes.Count > 0 ? ": " + string.Join("; ", notes.GroupBy(x => x).Select(g => $"{g.Key} x{g.Count()}")) : ""));
+            Do(new NightTrials(true), "night trials (the lost night's margin)");
             Do(new DebugSetPhase("night"), "night");
             if (Environment.GetEnvironmentVariable("STYLE_DEBUG") != null)
                 for (int tk = 0; tk < 20 * 40; tk++) { sim.Tick(); if (tk % 400 == 399) foreach (var (id, kind, _) in towerIds) { w.Buildings.TryResolve(id, out int s); var x = w.Buildings.Items[s]; Console.WriteLine($"  {kind} {id} at {x.Pos.x},{x.Pos.y} m{x.Material} rising {x.Rising} wrecked {x.Wrecked} ammo {x.Ammo} stock {x.StockTotal} hold {x.HoldFire} idle {x.Idle} light {x.LightReason} focus {x.FocusFirst}"); } }
@@ -143,10 +143,9 @@ namespace Hollowtide.Headless
                     if (e.Type == (int)EventType.WallDestroyed) wallsLost++;
                     if (e.Type == (int)EventType.HearthfireOut || e.Type == (int)EventType.RunLost) lost = true;
                 }
-                if (tk % 40 == 0) Feed();
-                if (hero > 0 && tk % 100 == 0) sim.Apply(new HeroMove(guard));
                 fireMin = Math.Min(fireMin, sim.State.Hearthfire.Hp);
                 if (nightStart < 0 && sim.State.Clock.Phase == Phase.Night) nightStart = tk;
+                if (sim.State.Hearthfire.Hp <= 0) lost = true;   // with night trials on, a lost night waits for a retry instead of ending
                 if (lost) { near = Near(sim, fire, 15f); end = tk; break; }
                 if (nightStart >= 0 && sim.State.Clock.Phase != Phase.Night && sim.State.Clock.Phase != Phase.Dusk) { end = tk; break; }
             }
@@ -155,6 +154,11 @@ namespace Hollowtide.Headless
             string res = lost ? "FIRE OUT" : end > 0 ? "dawn" : "cut at 600 s";
             Console.WriteLine($"result: {res}; fire lowest {fireMin:0} of {sim.State.Hearthfire.MaxHp:0}; walls lost {wallsLost} of {walls0}; towers {towers0} then {Towers(sim)}; " +
                               $"enemies left {left} ({leftHp:0} life)" + (lost ? $"; near the fire when it fell: {near}" : ""));
+            var nr = sim.State.NightResult;
+            if (lost && nr != null)
+                Console.WriteLine("margin: fire damage by " + string.Join(", ", nr.FireDamageBy.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value:0}")) +
+                                  "; last 10 s " + string.Join(", ", nr.FireDamageLast.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value:0}")) +
+                                  "; near at the fall " + string.Join(", ", nr.NearFireAtFall.Select(x => $"{x.Kind} {x.Count} ({x.LifeLeft:0} of {x.LifeFull:0} life)")));
             return 0;
         }
 

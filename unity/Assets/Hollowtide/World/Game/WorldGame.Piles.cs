@@ -123,7 +123,6 @@ namespace Hollowtide.World
         // The runner's own body on its arc, every frame of its flight: leaves the cup (2.5 m up), rises about a third of the way's length
         // and comes down, tumbling head over heels. One plain draw per flying body.
         public static int ThrownDrawn;   // checks: frames a flying body was drawn
-        readonly Dictionary<int, Material> thrownMats = new Dictionary<int, Material>();
         void DrawThrown(RenderSnapshot cur)
         {
             if (thrown.Count == 0 || crowd == null) return;
@@ -138,8 +137,9 @@ namespace Hollowtide.World
                 Mesh mesh = null;
                 for (int i = 0; i < look.Meshes.Length && mesh == null; i++) mesh = look.Meshes[i];
                 if (mesh == null) continue;
-                // A plain toon material with the body's own texture: the crowd's material wants per-instance data a single draw lacks.
-                if (!thrownMats.TryGetValue(kind, out var mat)) thrownMats[kind] = mat = WorldKit.Toon(look.SourceTint, look.SourceTex, 0f);
+                // The crowd's own material, untinted (batch 34: a plain toon with the source texture came out grey).
+                var mat = look.Tinted(0) ?? look.Material;
+                if (mat == null) continue;
                 float u = Mathf.Clamp01((Time.time - th.At) / th.Secs);
                 var pos = WorldKit.ToWorld(en.X[s], en.Y[s]) + Vector3.up * (2.5f * (1f - u) + th.High * 4f * u * (1f - u));
                 var rot = WorldKit.Facing(en.Facing[s]) * Quaternion.Euler(u * 720f, 0f, 25f * Mathf.Sin(u * 20f));
